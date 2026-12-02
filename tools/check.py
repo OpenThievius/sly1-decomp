@@ -377,12 +377,11 @@ def check_function(obj, name, key, resolver, image):
     retail = image.read_vaddr(addr, max(size or 0, n))
     words = lambda b, i: int.from_bytes(b[i:i + 4], "little")
     notes, uses_rodata = [], False
-    relocs = sorted((r for r in obj.relocations(text["name"]) if sym["value"] <= r[0] < sym["value"] + n),
-                    key=lambda r: r[0])
+    relocs = [r for r in obj.relocations(text["name"]) if sym["value"] <= r[0] < sym["value"] + n]
 
     def target(rsym, addend_bits):
         """The address a relocated field reaches, or None: by name, or for a section symbol by its
-        function or global (-ffunction-sections, -fdata-sections)."""
+        function or global (-ffunction-sections, -fdata-sections, tools/compile.py included_sections)."""
         if rsym["type"] == elf.STT_SECTION and rsym["shndx"] < len(obj.sections):
             secname = obj.sections[rsym["shndx"]]["name"]
             if secname.startswith((".text.", ".data.", ".rodata.")):
@@ -393,22 +392,22 @@ def check_function(obj, name, key, resolver, image):
                 named = [s for s in obj.symbols if s["shndx"] == rsym["shndx"] and s["name"]]
                 base = resolver.address(named[0]["name"]) if named else None
                 return None if base is None else base - named[0]["value"] + addend_bits
-            if secname in (".text", ".data"):
-                # The file's included assembly (include/asm_func.h): the function or the data label
-                # (INCLUDE_DATA) at that offset.
-                named = [s for s in obj.symbols if s["shndx"] == rsym["shndx"] and s["name"]
-                         and s["value"] <= addend_bits and resolver.address(s["name"]) is not None]
-                if named:
-                    near = max(named, key=lambda s: s["value"])
-                    return resolver.address(near["name"]) + addend_bits - near["value"]
             return None
         t = resolver.address(rsym["name"])
         return None if t is None else t + addend_bits
 
-    # Every relocation is resolved first, so that a difference shows real addresses. A HI16 waits
-    # for the next LO16 of its symbol; every HI16 pending for that symbol takes that LO16's address,
-    # as the GNU linker pairs them. A later LO16 without a pending HI16 reuses the last pairing's.
-    pending, last_hi, last_full, forward, failure = {}, {}, {}, {}, None
+    def next_hi(n_reloc, key_sym):
+        """(offset, addend bits) of the next HI16 of a symbol in the table, or (None, 0)."""
+        for o, t, s in relocs[n_reloc + 1:]:
+            if t == elf.R_MIPS_HI16 and (s["name"], s["shndx"]) == key_sym:
+                return o - sym["value"], (words(code, o - sym["value"]) & 0xFFFF) << 16
+        return None, 0
+
+    # Every relocation is resolved first, so that a difference shows real addresses. In the table's
+    # order, as the GNU linker reads it (the assembler puts each %hi just before its %lo, so not the
+    # offsets'), a HI16 waits for the next LO16 of its symbol, and every HI16 pending takes that
+    # LO16's address.
+    pending, last_hi, failure = {}, {}, None
     for n_reloc, (offset, rtype, rsym) in enumerate(relocs):
         i = offset - sym["value"]
         insn = words(code, i)
@@ -423,31 +422,19 @@ def check_function(obj, name, key, resolver, image):
                 continue
             code[i:i + 4] = ((insn & 0xFC000000) | ((t >> 2) & 0x3FFFFFF)).to_bytes(4, "little")
         elif rtype == elf.R_MIPS_HI16:
-            if i in forward:
-                # Its %lo came first and has formed the address already.
-                hi_insn = words(code, i)
-                code[i:i + 4] = ((hi_insn & 0xFFFF0000) | (((forward.pop(i) + 0x8000) >> 16) & 0xFFFF)).to_bytes(4, "little")
-            else:
-                pending.setdefault(key_sym, []).append(i)
+            pending.setdefault(key_sym, []).append(i)
         elif rtype == elf.R_MIPS_LO16:
-            his = pending.pop(key_sym, None)
+            his = pending.pop(key_sym, [])
             if his:
-                hi_addend = (words(code, his[0]) & 0xFFFF) << 16
-                last_hi[key_sym] = (his, hi_addend)
-            else:
-                his, hi_addend = last_hi.get(key_sym, ([], 0))
-            ahead = None
-            if not his:
-                # A %lo before its %hi (the lui sits later, in a loop's delay slot): pair it with the next one.
-                ahead = next((o2 - sym["value"] for o2, t2, s2 in relocs[n_reloc + 1:]
-                              if t2 == elf.R_MIPS_HI16 and (s2["name"], s2["shndx"]) == key_sym), None)
-                if ahead is not None:
-                    hi_addend = (words(code, ahead) & 0xFFFF) << 16
+                last_hi[key_sym] = (his[0], (words(code, his[0]) & 0xFFFF) << 16)
+            # A LO16 with no HI16 pending adds the last pairing's high half, or before any the next
+            # HI16's: usw's two stores reach offset and offset + 3, and the assembler moves the %hi
+            # just before the one at its own offset.
+            hi_at, hi_addend = last_hi.get(key_sym) or next_hi(n_reloc, key_sym)
             addend = hi_addend + s16(insn & 0xFFFF)
             if in_rodata:
                 # Retail's own constant: read the address retail's hi/lo pair forms and compare the bytes.
-                r_hi = (words(retail, his[0]) & 0xFFFF) << 16 if his else \
-                    ((words(retail, ahead) & 0xFFFF) << 16 if ahead is not None else 0)
+                r_hi = (words(retail, hi_at) & 0xFFFF) << 16 if hi_at is not None else 0
                 full = r_hi + s16(words(retail, i) & 0xFFFF)
                 section = obj.contents(obj.sections[rsym["shndx"]])
                 start = addend + rsym["value"]
@@ -464,14 +451,10 @@ def check_function(obj, name, key, resolver, image):
                     failure = failure or "the .rodata literal at +0x%X is not retail's constant at 0x%X" % (addend, full)
                 uses_rodata = True
             else:
-                t = target(rsym, 0)
-                if t is None:
+                full = target(rsym, addend)
+                if full is None:
                     failure = failure or "a reference to %s, which has no address in this version" % rsym["name"]
                     continue
-                full = t + addend
-            last_full[key_sym] = full
-            if ahead is not None:
-                forward[ahead] = full
             for h in his:
                 hi_insn = words(code, h)
                 code[h:h + 4] = ((hi_insn & 0xFFFF0000) | (((full + 0x8000) >> 16) & 0xFFFF)).to_bytes(4, "little")
@@ -480,12 +463,7 @@ def check_function(obj, name, key, resolver, image):
             failure = failure or "a 32-bit relocation in code (a jump table?): not supported yet"
         else:
             failure = failure or "relocation type %d is not supported yet" % rtype
-    # A %hi whose %lo came earlier (a lui in a loop's delay slot) takes the address that %lo formed.
-    for key_sym in list(pending):
-        if key_sym in last_full:
-            for h in pending.pop(key_sym):
-                hi_insn = words(code, h)
-                code[h:h + 4] = ((hi_insn & 0xFFFF0000) | (((last_full[key_sym] + 0x8000) >> 16) & 0xFFFF)).to_bytes(4, "little")
+    # A HI16 with no LO16 after it in the table has no address to take.
     if pending:
         failure = failure or "a %%hi without its %%lo (%s)" % ", ".join(k[0] for k in pending)
     shown = {"ours": bytes(code), "retail": retail, "address": addr}
