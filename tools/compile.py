@@ -304,6 +304,31 @@ def place_remnants(asm):
     return asm[:at] + moved + asm[at:]
 
 
+# An included assembly function, and an included .data label, as include/asm_func.h writes them.
+INCLUDED_TEXT = re.compile(r'\.section \.text(\n\t\.set noat\n\t\.set noreorder\n\t\.include "build/\w+/asm_func/(func_[0-9A-F]{8})\.s")')
+INCLUDED_FUNC = re.compile(r'\.include "build/\w+/asm_func/func_[0-9A-F]{8}\.s"')
+INCLUDED_DATA = re.compile(r'\.section \.data(\n\t\.include "build/\w+/asm_func/(D_[0-9A-F]{8})\.s")')
+INCLUDED_LABEL = re.compile(r'\.include "build/\w+/asm_func/D_[0-9A-F]{8}\.s"')
+INCLUDED_RODATA = re.compile(r'\.section \.rodata\n\t\.include "build/\w+/asm_func/D_[0-9A-F]{8}\.s"')
+
+
+def included_sections(asm):
+    """`asm` with each included assembly function and each included .data label in a section of its
+    own, as -ffunction-sections and -fdata-sections give each C function and global: packed in the
+    one .text or .data, a reference past one's end (func_X + 8) would resolve to the next one
+    (tools/check.py). A branch from one included function to a label of another would then cross
+    sections; none does."""
+    asm, n = INCLUDED_TEXT.subn(r'.section .text.\2,"ax",@progbits\1', asm)
+    if n != len(INCLUDED_FUNC.findall(asm)):
+        raise CompileError("INCLUDE_ASM is written in a form INCLUDED_TEXT does not match: "
+                           "keep tools/compile.py in step with include/asm_func.h")
+    asm, d = INCLUDED_DATA.subn(r'.section .data.\2,"aw",@progbits\1', asm)
+    if d != len(INCLUDED_LABEL.findall(asm)) - len(INCLUDED_RODATA.findall(asm)):
+        raise CompileError("INCLUDE_DATA or INCLUDE_RODATA is written in a form tools/compile.py does "
+                           "not match: keep it in step with include/asm_func.h")
+    return asm
+
+
 INSN_MARK = re.compile(r"[ \t]+#[ \t]+\d+[ \t]+\S+[ \t]+\[length = \d+\]$", re.M)
 
 
@@ -387,6 +412,8 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         if placed != asm:
             asm = placed
             s.write_text(asm)
+        if not whole:   # a whole file's object keeps its one .text, as retail's
+            asm = included_sections(asm)
         names = generated_names(source)
         if names:
             asm = rename_generated(asm, names, strict=(ROOT / "src") in Path(src).resolve().parents)
