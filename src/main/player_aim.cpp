@@ -3,6 +3,7 @@
 // the player's aim, and the turn toward the nearest class 0x75 object ahead. Its name is ours,
 // after the player's aim, which holds most of its code.
 #include "common.h"
+#include "player_state.h"
 #include "asm_func.h"
 #include "switched_collider.h"
 #include "fpu.h"
@@ -223,7 +224,7 @@ void SetPlayerAimMode(Player* self, s32 state)
     case 7:
     case 8:
     case 9:
-        if (self->state == 0) {
+        if (self->state == PLAYER_STATE_STAND) {
             TeleportStateWalker((StateWalker*)self->stateWalker, 0x146);
         }
         break;
@@ -274,7 +275,7 @@ void SetPlayerAimMode(Player* self, s32 state)
         TransformPointBetweenFrames(0, self, &((PlacedObject*)self->f23D4)->v140, &v);
         Vu0::Vec h = Vu0::Vec::Scalar(0.5f);
         Vu0::Q(v) = Vu0::MulXSum(Vu0::Vec::Of(v), h, Vu0::Vec::Of(((PlacedObject*)self->f61C)->pos), h).q;
-        if (self->state == 0) {
+        if (self->state == PLAYER_STATE_STAND) {
             if (D_00274C10 != 0) {
                 state = 6;
                 goto aim6;
@@ -454,29 +455,29 @@ void HandlePlayerAimButton(Player* self, PadRecord* other)
     s32 flag = 1;
     s32 held = other->flags & 0x80;
     switch (self->state) {
-    case 3:
+    case PLAYER_STATE_SWING:
         if (held == 0) goto tail;
         flag = 0;
-        SetPlayerState(self, 2, 2);
+        SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         break;
-    case 6:
+    case PLAYER_STATE_CONTEXT:
         if (self->targetMode < 6) {
             if (self->targetMode >= 4) break;
         }
         flag = 0;
         break;
-    case 2:
-    case 4:
-    case 7:
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 13:
+    case PLAYER_STATE_AIR:
+    case PLAYER_STATE_HURT:
+    case PLAYER_STATE_CLIMB:
+    case PLAYER_STATE_LEDGE_HANG:
+    case PLAYER_STATE_KEY_SCENE:
+    case PLAYER_STATE_DIVE:
+    case PLAYER_STATE_SCRIPTED:
+    case PLAYER_STATE_BINOCUCOM:
+    case PLAYER_STATE_ROLL:
         flag = 0;
         break;
-    case 0:
+    case PLAYER_STATE_STAND:
         if (self->aimAnim6 != 0 && self->aimAnim7 != 0) {
             switch (self->aimMode) {
             case 4:
@@ -622,8 +623,9 @@ void SetPlayerClass75AheadBlend(Player* s, TwoBlendWeights* out, void* ctx)
     }
 }
 
-// The same turn with search mask 8, offset 250 and a last limit argument of 1.0 (3.15 for mask 4).
-void TurnPlayerToClass75AheadMask8(Player* self)
+// On entering PLAYER_STATE_DIVE: the same turn with search mask 8, offset 250 and a last limit
+// argument of 1.0 (3.15 for mask 4).
+void AimPlayerDiveAhead(Player* self)
 {
     NearestAhead t;
     FindNearestClass75Ahead(self, 8, g_aimTurnSearchOffset8, &t.found, t.dir, 0.25f, 1.0f);
@@ -636,10 +638,11 @@ void TurnPlayerToClass75AheadMask8(Player* self)
     }
 }
 
-// Looks for the nearest class 0x75 object ahead (search mask 4, offset 125) and, if one is found,
+// On entering PLAYER_SUBSTATE_JUMP_ATTACK: looks for the nearest class 0x75 object ahead (search
+// mask 4, offset 125) and, if one is found,
 // turns the player's heading toward it; it also records the object as the aim target and clears
 // the aim curve.
-void TurnPlayerToClass75AheadMask4(Player* self)
+void AimPlayerJumpAttackAhead(Player* self)
 {
     NearestAhead t;
     FindNearestClass75Ahead(self, 4, g_aimTurnSearchOffset4, &t.found, t.dir, 0.25f, 3.15f);

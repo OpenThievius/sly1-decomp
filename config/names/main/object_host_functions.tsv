@@ -118,10 +118,10 @@ func_00105658	SetScriptFlashlightAgentLookId	builtin: two int arguments forwarde
 func_00105728	StartScriptChildGroupDelay	builtin wrapper: unpacks one value and passes it to func_0013BE00 (StartChildGroupDelay)
 func_001057D8	StepScriptChildGroupObject	builtin without arguments: calls func_0013BF68, the large step UpdateChildGroupObject also calls, which records the pose (RecordChildGroupPose) and then moves the group, empty result
 func_00105878	PlaceScriptPlayerOnGround	builtin: three arguments forwarded to PlacePlayerOnGround, empty result
-func_00105960	ReleaseScriptPlayerToState2	builtin: no arguments, calls ReleasePlayerToState2 on the object, empty result
-func_00105A00	IgnoreScriptPlayerArgument	builtin: one int argument passed to func_001777F8, an empty function, empty result; its sibling SwitchScriptPlayerState11 uses the real func_00177800 the same way
+func_00105960	DropScriptPlayerFromHold	builtin: no arguments, calls DropPlayerFromHold on the object, empty result
+func_00105A00	IgnoreScriptPlayerArgument	builtin: one int argument passed to func_001777F8, an empty function, empty result; its sibling SetScriptPlayerScripted uses the real func_00177800 the same way
 func_00105AB0	SetScriptPlayerPath	builtin: one argument forwarded to SetPlayerPath, empty result
-func_00105B60	SwitchScriptPlayerState11	builtin: one int argument forwarded to SwitchPlayerState11 (func_00177800), empty result
+func_00105B60	SetScriptPlayerScripted	builtin: one int argument forwarded to SetPlayerScripted (func_00177800), empty result
 func_00105C10	SetScriptStunActive	builtin: SetStunActive on the player with one argument
 func_00105CC0	SwapInScriptPlayerStandIn	host function: no arguments, calls SwapInPlayerStandIn on its object, returns the empty result
 func_00105D60	QueueScriptPlayerWalkerActivation	host function: one argument to QueuePlayerWalkerActivation on its object, returns the empty result

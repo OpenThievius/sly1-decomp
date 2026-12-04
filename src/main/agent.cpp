@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "player_state.h"
 #include "agent_state.h"
 #include "game_progress.h"
 #include "asm_functions.h"
@@ -2317,7 +2318,7 @@ void DeliverAgentAttackHits(Agent* self)
                                 goto out;
                             }
                         }
-                        if (g_player->state == 10 && g_gameTime[0] - g_player->stateStartTime < 0.25f) {
+                        if (g_player->state == PLAYER_STATE_DIVE && g_gameTime[0] - g_player->stateStartTime < 0.25f) {
                             goto out;
                         }
                         switch (g_player->subState) {

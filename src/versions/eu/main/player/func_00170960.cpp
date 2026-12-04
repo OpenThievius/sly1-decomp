@@ -18,16 +18,16 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
         } else if ((void*)msg == self->stateAnimPlayer) {
             switch (self->state) {
-            case 7:
-                if (self->subState == 0x1B || self->subState == 0x17) {
+            case PLAYER_STATE_CLIMB:
+                if (self->subState == PLAYER_SUBSTATE_CLIMB_TURN || self->subState == PLAYER_SUBSTATE_CLIMB_GRAB) {
                     self->pendingState = 7;
                     self->pendingSubState = 0x18;
                     self->pendingFlags |= 1;
                 }
                 break;
-            case 2:
-                if (self->subState != 7) {
-                    if (self->subState != 8) {
+            case PLAYER_STATE_AIR:
+                if (self->subState != PLAYER_SUBSTATE_JUMP_ATTACK) {
+                    if (self->subState != PLAYER_SUBSTATE_DIVE_COLLECTION) {
                         break;
                     }
                 }
@@ -35,26 +35,26 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 self->pendingSubState = 2;
                 self->pendingFlags |= 1;
                 break;
-            case 0xC:
-                if (self->subState == 0x21) {
+            case PLAYER_STATE_BINOCUCOM:
+                if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE) {
                     self->pendingState = 0xC;
                     self->pendingSubState = 0x22;
                     self->pendingFlags |= 1;
                     break;
                 }
-                if (self->subState != 0x23) {
+                if (self->subState != PLAYER_SUBSTATE_BINOCUCOM_LOWER) {
                     break;
                 }
-            case 9:
-            case 0xA:
-            case 0xE:
-            case 0xF:
-            case 0x10:
+            case PLAYER_STATE_KEY_SCENE:
+            case PLAYER_STATE_DIVE:
+            case PLAYER_STATE_DECOY:
+            case PLAYER_STATE_STUN:
+            case PLAYER_STATE_MINE:
                 self->pendingSubState = -1;
                 self->pendingState = 0;
                 self->pendingFlags |= 1;
                 break;
-            case 4:
+            case PLAYER_STATE_HURT:
                 self->pendingFlags |= 0x10;
                 break;
             }
@@ -63,8 +63,8 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
     case 7:
         if ((void*)msg == self->stateAnimPlayer) {
             switch (self->state) {
-            case 5:
-            case 6:
+            case PLAYER_STATE_WALK_EIGHT_WAY:
+            case PLAYER_STATE_CONTEXT:
                 self->eightWayHalf = -1;
                 break;
             }
@@ -98,7 +98,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             break;
         }
         case 0x13C:
-            if (self->subState == 8) {
+            if (self->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
                 self->spinTargetRate = (f32)g_spinTargetRateSubState8;
             } else {
                 self->spinTargetRate = (f32)g_spinTargetRateDefault;
@@ -221,13 +221,13 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
     case 2: {
         void* held;
         switch (self->state) {
-        case 3:
+        case PLAYER_STATE_SWING:
             held = (void*)self->boundObject;
             goto check;
-        case 7:
+        case PLAYER_STATE_CLIMB:
             held = (void*)self->aimCurve;
             goto check;
-        case 6:
+        case PLAYER_STATE_CONTEXT:
             if (self->targetMode == 4) {
                 goto pushed;
             }
@@ -237,12 +237,12 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             held = PS(void*, 0x23B8);
         check:
             if (held == (void*)msg) {
-                ReleasePlayerToState2(self);
+                DropPlayerFromHold(self);
             }
             break;
         pushed:
             if (self->targetTrack == (void*)msg) {
-                ReleasePlayerToState2(self);
+                DropPlayerFromHold(self);
             }
             break;
         }

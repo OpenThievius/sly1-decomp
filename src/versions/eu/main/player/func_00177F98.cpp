@@ -9,7 +9,7 @@ void ReceivePlayerNode(Player* self, InteractTarget* node)
         PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         return;
     }
-    if (self->state != 0xC) {
+    if (self->state != PLAYER_STATE_BINOCUCOM) {
         s32 f = self->pendingFlags;
         self->pendingSubState = 0x21;
         self->pendingCaption = node;

@@ -7,6 +7,7 @@
 // Its name is ours, after its largest family, the path follower's start and steps (class 0x19),
 // whose other functions follow in path_follower_helpers.cpp and world.cpp.
 #include "common.h"
+#include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "vu0.h"
@@ -249,13 +250,13 @@ void QueuePlayerMarkerRingDraw(Player* self, RingSource* a, void* b)
         f.group = 0xD;
         f.arg = self;
         switch (self->subState) {
-        case 0x37:
+        case PLAYER_SUBSTATE_ROLL:
             f.callback = (void*)DrawPlayerMarkerRing3;
             break;
-        case 0x25:
+        case PLAYER_SUBSTATE_HURT_SHOCKED:
             f.callback = (void*)DrawPlayerMarkerRing1;
             break;
-        case 0x26:
+        case PLAYER_SUBSTATE_HURT_BURNED:
             f.callback = (void*)DrawPlayerMarkerRing2;
             break;
         }
@@ -267,7 +268,7 @@ void QueuePlayerMarkerRingDraw(Player* self, RingSource* a, void* b)
         *(u32*)from = 0x800000A0;
         if (self->pulseActive != 0) {
             f32 t;
-            if (self->state != 4) {
+            if (self->state != PLAYER_STATE_HURT) {
                 t = (g_gameClock[1] - self->pulseFadeStart) / self->pulseFadeDuration;
             } else {
                 t = 0.0f;
@@ -290,28 +291,28 @@ void QueuePlayerMarkerRingDraw(Player* self, RingSource* a, void* b)
     }
 }
 
-// The phase of the player's request: in state 4 it is 1 before sub-state 45 and 2 from then on;
-// in other states it is whether the pulse is active (0 or 1).
-s32 GetPlayerRequestPhase(Player* self)
+// Whether the player is hurt: in PLAYER_STATE_HURT 1, or 2 once dying (PLAYER_SUBSTATE_DEATH_KNOCKED
+// and up); in other states 1 while invulnerable after a charm, else 0.
+s32 GetPlayerHurtPhase(Player* self)
 {
-    if (self->state != 4) {
+    if (self->state != PLAYER_STATE_HURT) {
         return self->pulseActive != 0;
     }
-    if (self->subState < 45) {
+    if (self->subState < PLAYER_SUBSTATE_DEATH_KNOCKED) {
         return 1;
     }
     return 2;
 }
 
 
-// Ends the player's current request: finishes the switched collider if one was active, then
-// either calls the pending message callback or, if there is none, launches the player with its
-// own velocity (z at least a minimum) into state 2 with argument 6; clears the jump speed.
-void FinishPlayerRequest(Player* self)
+// The player recovers from a hit: finishes the switched collider if one was active, then either
+// calls the hit's callback or, if there is none, launches the player with his own velocity (z at
+// least a minimum) into PLAYER_SUBSTATE_LAUNCHED; clears the jump speed.
+void RecoverPlayerFromHit(Player* self)
 {
-    if (self->requestAccepted != 0) {
+    if (self->hitCounted != 0) {
         FinishSwitchedCollider(self);
-        self->requestAccepted = 0;
+        self->hitCounted = 0;
     }
     if (self->lastMessage.fn != 0) {
         void (*fn)(void*, Player*) = self->lastMessage.fn;
@@ -322,10 +323,10 @@ void FinishPlayerRequest(Player* self)
         v.z = g_requestFinishMinSpeedZ >? v.z;
         const PlacedObjectDescriptor* d = self->desc02();
         d->m20(self, &v);
-        SetPlayerState(self, 2, 6);
+        SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
     }
     self->jumpSpeed = 0.0f;
-    self->f2498 = 0;
+    self->canDoubleJump = 0;
 }
 
 struct HitMessage {
@@ -357,7 +358,7 @@ void NotifyPlayerGroundObject(Player* self)
         Vec4 moved;
         p = self->v140;
         p.z = p.z + g_groundProbeLift;
-        if (self->subState == 0x27 || self->subState == 0x2F) {
+        if (self->subState == PLAYER_SUBSTATE_WATER_SURVIVE || self->subState == PLAYER_SUBSTATE_DEATH_DROWN) {
             p.z = p.z - 10.0f;
         }
         if (self->containingCollider->oscillatorBlock != 0) {
@@ -370,7 +371,7 @@ void NotifyPlayerGroundObject(Player* self)
     } else {
         i = 0;
     }
-    if (i != 0 && (self->v150.z < 0.0f || !(self->state == 2 || self->subState == 0x2C || self->subState == 0x2B))) {
+    if (i != 0 && (self->v150.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
         OwnerMessage msg;
         InitOwnerMessage(&msg, 3, self->containingCollider);
         if (((MessageHandlerFn)self->containingCollider->desc03()->m47)(self->containingCollider, 0, &msg) != 0) {
@@ -471,14 +472,14 @@ struct AttachedSet;
 void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 t)
 {
     switch (self->subState) {
-    case 6:
-    case 0x2B:
+    case PLAYER_SUBSTATE_LAUNCHED:
+    case PLAYER_SUBSTATE_KNOCKED_BACK:
         if (self->v150.z < 0.0f) {
             ApplyColliderAttachedSetContact(self, (AttachedSet*)other, t);
         }
         return;
-    case 0x27:
-    case 0x2F: {
+    case PLAYER_SUBSTATE_WATER_SURVIVE:
+    case PLAYER_SUBSTATE_DEATH_DROWN: {
         Vec4 point;
         Vec4 local;
         Vec4 q2;

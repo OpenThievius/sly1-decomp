@@ -7,6 +7,7 @@
 // curve_segment.cpp made on loop.c's threshold (that file's head), which no boundary signal shows.
 // Between the two it could still be several files.
 #include "common.h"
+#include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "vu0.h"
@@ -909,7 +910,7 @@ void UpdateStateTrigger(StateTrigger* self, f32 dt)
     if (self->state != 2) {
         goto done;
     }
-    if (g_player->state != 9) {
+    if (g_player->state != PLAYER_STATE_KEY_SCENE) {
         goto done;
     }
     for (s32 i = 0; i < self->count1; i++) {
@@ -5726,7 +5727,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
         if (rev) {
             on = !on;
         }
-        SwitchPlayerState11(g_player, on);
+        SetPlayerScripted(g_player, on);
         if (on && msg->aC.i != 0) {
             ApplyListedPoseSources(self, 1);
         }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "switched_collider.h"
@@ -221,7 +222,7 @@ void StepPlayerOnPath(Player* self)
     Vec4 k;
     Vec4 angle;
     PlaceOnPathAt(self, (PathObject*)self->aimCurve, &placed, self->pathPos);
-    if (self->subState == 0x17 || self->subState == 0x1B) {
+    if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
         PathWatch* w = (PathWatch*)self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
         f32 t = w->target->f34 - w->f14;
@@ -296,7 +297,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     f32 k;
 
     Vu0::Q(self->pathPoseOffset) = ApproachPointWithRamp(Vu0::Q(self->pathPoseOffset), Vu0::Q(g_zeroVector), g_gameClock.dt, (RampProfile*)g_pathVelocityRamp, 0);
-    if (self->subState == 0x17 || self->subState == 0x1B) {
+    if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
         Vu0::Set(self->headingVelocity, Vu0::Zero());
         return;
     }
@@ -313,20 +314,20 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         if (g_steepSlopeThreshold < __builtin_fabsf(dir.z)) {
             if (0.0f < dir.z) {
                 if (self->pathFlipped != 0) {
-                    SetPlayerState(self, 7, 0x1B);
+                    SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_TURN);
                     return;
                 }
             } else if (self->pathFlipped == 0) {
-                SetPlayerState(self, 7, 0x1B);
+                SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_TURN);
                 return;
             }
         }
         if (g_pathTurnThreshold < self->pathSpeedEased && self->pathFlipped != 0 && -g_pathFlipDirectionLimit < dir.z) {
-            SetPlayerState(self, 7, 0x1B);
+            SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_TURN);
             return;
         }
         if (self->pathSpeedEased < -g_pathTurnThreshold && self->pathFlipped == 0 && dir.z < g_pathFlipDirectionLimit) {
-            SetPlayerState(self, 7, 0x1B);
+            SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_TURN);
             return;
         }
     }
@@ -462,7 +463,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         self->blend103C[0].weight = 1.0f - amount;
         SetBlendItemWeights((BlendAnimationView*)self->pathBlendItem, 0x10, 2, self->f103C);
     }
-    SetPlayerState(self, 7, state);
+    SetPlayerState(self, PLAYER_STATE_CLIMB, state);
 }
 
 struct PooledContact;
@@ -541,7 +542,7 @@ void SetPlayerPath(Player* self, PathObject* path)
     Vec4 local;
     Vec4 world;
     if ((PathObject*)self->aimCurve != path) {
-        if (self->state == 7) {
+        if (self->state == PLAYER_STATE_CLIMB) {
             TriggerScriptEvent((BaseObject*)self->aimCurve, 3, 0, 0);
             ((PathObject*)self->aimCurve)->desc->m18((BaseObject*)self->aimCurve, self);
             TriggerScriptEvent((BaseObject*)path, 2, 0, 0);
@@ -564,5 +565,5 @@ void SetPlayerPath(Player* self, PathObject* path)
     Vu0::Q(local) = Vu0::Sub(Vu0::Q(local), Vu0::Q(self->v23E0));
     TransformPointBetweenFrames(self, 0, &local, &world);
     self->desc02()->m1D(self, &world);
-    SetPlayerState(self, 7, 0x17);
+    SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
 }

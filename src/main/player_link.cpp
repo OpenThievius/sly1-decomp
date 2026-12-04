@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "vu0.h"
@@ -241,7 +242,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     Vec4 w2;
     Vu0::Set(w2, Vu0::MulX(a2, Vu0::Vec::Scalar(Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g))) / dist)).q);
     f32 gain;
-    if (self->subState == 0x32 || self->subState == 0x34) {
+    if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD || self->subState == PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
         gain = g_linkSwingAcrossDrag;
     } else {
         gain = g_linkRestAcrossDrag;
@@ -253,10 +254,10 @@ void PlacePlayerOnLinkedObject(Player* self)
     SplitVectorAlongAxis(&acc, &rot.r[1], &accAlong, &accAcross);
     f32 dt = ClockDt((LinkClock*)g_gameClock);
     Vu0::Q(acc) = Vu0::MulXSum(Vu0::Q(accAlong), Vu0::Scalar(g_linkAlongDrag * dt + 1.0f), Vu0::Q(accAcross), Vu0::Scalar(gain * dt + 1.0f));
-    if (self->subState == 0x32 || self->subState == 0x34) {
+    if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD || self->subState == PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
         if (ClockTime((LinkClock*)g_gameClock) - self->subStateStartTime < g_linkKickDuration) {
             f32 push = dt * g_linkKickAcceleration[0];
-            if (self->subState == 0x32) {
+            if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD) {
                 push = -push;
             }
             if (self->linkReversed != 0) {
@@ -485,25 +486,25 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
         }
         break;
     }
-    SetPlayerState(self, 3, state);
+    SetPlayerState(self, PLAYER_STATE_SWING, state);
     PlacePlayerOnLinkedObject(self);
     if (self->linkSystem != 0) {
         ClearRootTries((PlacedObject*)(((LinkedRootHolder*)self->linkSystem)->root));
     }
     f32 w0;
     f32 w1;
-    if (self->subState == 0x35) {
+    if (self->subState == PLAYER_SUBSTATE_SWING_HANG_STILL) {
         return;
     }
     switch (self->subState) {
-    case 0x32:
+    case PLAYER_SUBSTATE_SWING_PUSH_TOWARD:
         w0 = w1 = 1.0f;
         break;
-    case 0x34:
+    case PLAYER_SUBSTATE_SWING_PUSH_AWAY:
         w0 = 1.0f;
         w1 = 0.0f;
         break;
-    case 0x33:
+    case PLAYER_SUBSTATE_SWING:
         w0 = 0.0f;
         w1 = (0.5f < self->linkTowardRamp) ? 1.0f : 0.0f;
         break;
@@ -587,7 +588,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     Vec4 d;
     Mat3 m;
     if (IsObjectAttached(node) == 0) {
-        SetPlayerState(self, 2, 2);
+        SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         return;
     }
     s32 each = flags & 2;
@@ -755,7 +756,7 @@ void UpdatePlayerLinkPose(Player* self)
 // collider.
 void GetPlayerPose(Player* self, f32 t, void* out, void* extra)
 {
-    if (self->state == 3) {
+    if (self->state == PLAYER_STATE_SWING) {
         GetPlacedObjectRotationAt(self, t, (Mat3*)out, (Vec4*)extra);
     } else {
         GetTurningColliderPose(self, out, (Vec4*)extra, t);

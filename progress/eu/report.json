@@ -1305,7 +1305,7 @@
      "address": "22680",
      "metadata": {
       "virtual_address": "1071456",
-      "demangled_name": "ReleaseScriptPlayerToState2"
+      "demangled_name": "DropScriptPlayerFromHold"
      }
     },
     {
@@ -1335,7 +1335,7 @@
      "address": "23192",
      "metadata": {
       "virtual_address": "1071968",
-      "demangled_name": "SwitchScriptPlayerState11"
+      "demangled_name": "SetScriptPlayerScripted"
      }
     },
     {
@@ -21437,7 +21437,7 @@
      "address": "10208",
      "metadata": {
       "virtual_address": "1516600",
-      "demangled_name": "UpdatePlayerState0"
+      "demangled_name": "UpdatePlayerStanding"
      }
     },
     {
@@ -21457,7 +21457,7 @@
      "address": "10728",
      "metadata": {
       "virtual_address": "1517120",
-      "demangled_name": "ReleasePlayerToState2"
+      "demangled_name": "DropPlayerFromHold"
      }
     },
     {
@@ -21697,7 +21697,7 @@
      "address": "33288",
      "metadata": {
       "virtual_address": "1539680",
-      "demangled_name": "SwitchPlayerState11"
+      "demangled_name": "SetPlayerScripted"
      }
     },
     {
@@ -21866,7 +21866,7 @@
      "address": "36768",
      "metadata": {
       "virtual_address": "1543160",
-      "demangled_name": "LaunchPlayerAtTarget"
+      "demangled_name": "TossPlayerAtTarget"
      }
     },
     {
@@ -22586,7 +22586,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1562792",
-      "demangled_name": "StepPlayerState2"
+      "demangled_name": "StepPlayerInAir"
      }
     },
     {
@@ -22596,7 +22596,7 @@
      "address": "912",
      "metadata": {
       "virtual_address": "1563704",
-      "demangled_name": "ControlPlayerState2"
+      "demangled_name": "ControlPlayerInAir"
      }
     },
     {
@@ -22676,7 +22676,7 @@
      "address": "7632",
      "metadata": {
       "virtual_address": "1570424",
-      "demangled_name": "UpdatePlayerState2"
+      "demangled_name": "UpdatePlayerInAir"
      }
     },
     {
@@ -36976,7 +36976,7 @@
      "address": "3904",
      "metadata": {
       "virtual_address": "1866576",
-      "demangled_name": "TurnPlayerToClass75AheadMask8"
+      "demangled_name": "AimPlayerDiveAhead"
      }
     },
     {
@@ -36986,7 +36986,7 @@
      "address": "4024",
      "metadata": {
       "virtual_address": "1866696",
-      "demangled_name": "TurnPlayerToClass75AheadMask4"
+      "demangled_name": "AimPlayerJumpAttackAhead"
      }
     }
    ],
@@ -38725,7 +38725,7 @@
      "address": "4600",
      "metadata": {
       "virtual_address": "1922512",
-      "demangled_name": "StepPlayerRequestState"
+      "demangled_name": "StepPlayerHurt"
      }
     },
     {
@@ -38735,7 +38735,7 @@
      "address": "5032",
      "metadata": {
       "virtual_address": "1922944",
-      "demangled_name": "UpdatePlayerRequestSubState"
+      "demangled_name": "UpdatePlayerHurt"
      }
     },
     {
@@ -38765,7 +38765,7 @@
      "address": "5656",
      "metadata": {
       "virtual_address": "1923568",
-      "demangled_name": "AcceptPlayerRequest"
+      "demangled_name": "ApplyHitToPlayer"
      }
     },
     {
@@ -38775,7 +38775,7 @@
      "address": "6832",
      "metadata": {
       "virtual_address": "1924744",
-      "demangled_name": "ContinuePlayerRequestKind0"
+      "demangled_name": "ContinueAfterPlayerKnockback"
      }
     },
     {
@@ -38795,7 +38795,7 @@
      "address": "7464",
      "metadata": {
       "virtual_address": "1925376",
-      "demangled_name": "ContinuePlayerSubState2A"
+      "demangled_name": "RecoverPlayerOrDie"
      }
     },
     {
@@ -38805,7 +38805,7 @@
      "address": "7544",
      "metadata": {
       "virtual_address": "1925456",
-      "demangled_name": "ContinuePlayerRequestKind1Or2"
+      "demangled_name": "RestorePlayerMotionAfterHold"
      }
     },
     {
@@ -38815,7 +38815,7 @@
      "address": "7664",
      "metadata": {
       "virtual_address": "1925576",
-      "demangled_name": "IsPlayerRequestBlocked"
+      "demangled_name": "IsPlayerImmuneToHit"
      }
     },
     {
@@ -38825,7 +38825,7 @@
      "address": "7984",
      "metadata": {
       "virtual_address": "1925896",
-      "demangled_name": "EndPlayerRequestState"
+      "demangled_name": "FinishPlayerDeath"
      }
     },
     {
@@ -38925,7 +38925,7 @@
      "address": "760",
      "metadata": {
       "virtual_address": "1929920",
-      "demangled_name": "GetPlayerRequestPhase"
+      "demangled_name": "GetPlayerHurtPhase"
      }
     },
     {
@@ -38935,7 +38935,7 @@
      "address": "808",
      "metadata": {
       "virtual_address": "1929968",
-      "demangled_name": "FinishPlayerRequest"
+      "demangled_name": "RecoverPlayerFromHit"
      }
     },
     {

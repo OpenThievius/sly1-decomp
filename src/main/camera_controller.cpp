@@ -13,6 +13,7 @@
 // symmetric_solve.cpp, agent_registration.cpp); this one ends at 0x14ABD0, where the item column, a
 // screen element, begins. The name is ours, after its role.
 #include "common.h"
+#include "player_state.h"
 #include "asm_func.h"
 #include "switched_collider.h"
 #include "pickup.h"
@@ -168,7 +169,7 @@ Quad16 GetTargetCameraControllerEyePoint(TargetCameraController* self)
     Quad16 r;
     Mat3 m;
     Vec4* offset;
-    if (g_player != 0 && g_player->subState == 0x22) {
+    if (g_player != 0 && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
         offset = &g_cameraEyeOffsetSubState22;
     } else {
         offset = &g_cameraEyeOffset;
@@ -466,7 +467,7 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
     case 1: {
         f32 x = ClampToMagnitude(pad->stickX + pad->secondStickX, 1.0f);
         f32 y = ClampToMagnitude(pad->stickY, 1.0f);
-        if (g_player != 0 && g_player == GetActiveSwitchedCollider() && g_player->subState != 0x22) {
+        if (g_player != 0 && g_player == GetActiveSwitchedCollider() && g_player->subState != PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             y = 0.0f;
             x = 0.0f;
         }
@@ -497,7 +498,7 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
         eye = GetTargetCameraControllerEyePoint(self);
         f32 since = (g_gameTime[0] - cam->controllerSwitchTime) * 2.0f;
         blend = ClampFloat(since, 0.0f, 1.0f);
-        if (g_player != 0 && g_player->subState == 0x22) {
+        if (g_player != 0 && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             flag = 0;
             rise = 0.0f;
             far = 0.0f;

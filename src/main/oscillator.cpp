@@ -33,6 +33,7 @@
 #include "hit_target.h"
 #include "value_range.h"
 #include "common.h"
+#include "player_state.h"
 #include "object_finder.h"
 #include "list_walk.h"
 #include "functions/buffered_stream.h"
@@ -229,7 +230,7 @@ void ChooseBestTargetCandidate(Player* self, s32 n, BaseObject** items, TargetHi
 void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc);
 void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out);
 void SetPlayerState(Player* self, s32 a, s32 b);
-void LaunchPlayerAtTarget(Player* self, TargetHit* s2, f32 f);
+void TossPlayerAtTarget(Player* self, TargetHit* s2, f32 f);
 
 struct BufferedStream;
 void ReadPropertyRecords(void* a, void* b);
@@ -1669,7 +1670,7 @@ void FillTrackedNodes(ContactTrackerRecord* self)
 // Launches the player at the best target of a tracked choice: when the choice has candidates it
 // computes the arc (ComputeTargetArc), places the player there with zero velocity and spin and
 // the heading, and sets player state 2/2; otherwise it launches at the target
-// (LaunchPlayerAtTarget).
+// (TossPlayerAtTarget).
 void LaunchPlayerAtTrackedNode(TrackedTargetChoice* ctx, Player* self)
 {
     TargetLaunchFrame f;
@@ -1681,9 +1682,9 @@ void LaunchPlayerAtTrackedNode(TrackedTargetChoice* ctx, Player* self)
         self->desc02()->m21(self, (Vec4*)&g_zeroVector);
         BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->heading, (Mat3*)f.c);
         self->desc02()->m1E(self, (Mat3*)f.c);
-        SetPlayerState(self, 2, 2);
+        SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     } else {
-        LaunchPlayerAtTarget(self, (TargetHit*)f.a, f.distance);
+        TossPlayerAtTarget(self, (TargetHit*)f.a, f.distance);
     }
 }
 

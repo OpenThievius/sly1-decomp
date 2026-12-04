@@ -9,6 +9,7 @@
 // helpers, the tempo agent with its beat presses and timelines, the VIF writer, the attached set
 // and the screen fade.
 #include "common.h"
+#include "player_state.h"
 #include "button_code.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
@@ -1974,7 +1975,7 @@ void ContinueWorld3BeatPressColliderRequest(PlacedObject* from, Player* self)
     self->desc02()->m20(self, &dir);
     self->heading = WrapAngle(ArctangentOfRatio(dir.y, dir.x) + 3.1415927f);
     TurnColliderTowardHeading(self);
-    SetPlayerState(self, 4, 0x2B);
+    SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 
 // Judges the pad against the beat-press timeline each frame. While judging, a face or d-pad press

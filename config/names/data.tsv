@@ -947,7 +947,7 @@ D_00262E20	g_soundEffect94Volume	the volume argument (0.7) of the StartSoundEffe
 D_00262E24	g_soundEffect7EVolume	the volume argument (0.6) of the StartSoundEffect(0x7E) calls in player.cpp and player_target.cpp
 D_00262E34	g_slideRateFirst	ComputePlayerSlideRates loads it into its first output when the player state f2220 is 0xD (read)
 D_00262E38	g_slideRateSecond	ComputePlayerSlideRates loads it into its second output when f2220 is 0xD (read)
-D_00262E3C	g_state13ExitDelay	player state 13 may only leave when g_gameTime minus f2224 exceeds it (0.25 s); read in player.cpp
+D_00262E3C	g_rollMinDuration	player state 13 may only leave when g_gameTime minus f2224 exceeds it (0.25 s); read in player.cpp
 D_00262E40	g_playerCharacterLinks	0x97-entry link table LoadPlayerCharacter (class 0x07 slot 10) installs through func_00124DF8
 D_00263558	g_playerObjectLinks	the 27-entry ObjectLink table InitPlayer-time LoadPlayer-side code passes to ResolveObjectLinks(self, 27, ...) (player.cpp:444)
 D_002636A0	g_phaseSoundInitial0	first of five 4-float records InitPlayer copies whole into phaseSoundStates[0]
@@ -1361,8 +1361,8 @@ D_00274BA0	g_aimModeChain	table of the aim mode that continues each aim mode (4 
 D_00274BD4	g_aimHitDistanceBias	-250.0: FindNearestClass75Ahead adds it to a candidate's hit distance when the root of its parent has flag 8
 D_00274BD8	g_aimBlendOverride	-1.0: SetPlayerClass75AheadBlend uses it as the blend weight t instead of the computed one when it is not negative
 D_00274BE0	g_aimBlendSearchOffset	vector (175, 0, 0, 0) SetPlayerClass75AheadBlend passes to FindNearestClass75Ahead (mask 2) as the offset of the search origin
-D_00274BF0	g_aimTurnSearchOffset8	vector (250, 0, 125, 0) TurnPlayerToClass75AheadMask8 passes to FindNearestClass75Ahead as the search offset
-D_00274C00	g_aimTurnSearchOffset4	vector (125, 0, 0, 0) TurnPlayerToClass75AheadMask4 passes to FindNearestClass75Ahead as the search offset
+D_00274BF0	g_aimTurnSearchOffset8	vector (250, 0, 125, 0) AimPlayerDiveAhead passes to FindNearestClass75Ahead as the search offset
+D_00274C00	g_aimTurnSearchOffset4	vector (125, 0, 0, 0) AimPlayerJumpAttackAhead passes to FindNearestClass75Ahead as the search offset
 D_00274C20	g_agentLoadLinks	ObjectLink table LoadAgent passes to ResolveObjectLinks (1 entry)
 D_00274C30	g_agentStartLinks	ObjectLink table StartAgent passes to ResolveObjectLinks (2 entries)
 D_00274C50	g_agentTurnBlendCoefficients	quadratic (1, -1, 0) StepAgent evaluates at the angle between the agent's heading and m660's, limited to 0..1, as its turn blend
@@ -1459,7 +1459,7 @@ D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawAngleSo
 D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 0x11 (player_request.cpp 1207)
 D_00275140	g_markerRingTintCurve	quadratic curve (1, 0, -0.75) QueuePlayerMarkerRingDraw evaluates at the time fraction t of the player's ring tint, clamped to g_unitRange
 D_00275150	g_markerRingPulseCurve	quadratic curve (0.7, 0.3, 0) QueuePlayerMarkerRingDraw evaluates at cosine(10 * time), clamped to g_unitRange, and multiplies with the tint weight to blend the ring colour toward 0x800000A0
-D_00275160	g_requestFinishMinSpeedZ	FinishPlayerRequest raises the z of the copy of the player's v150 (the velocity) to at least this 650.0 before handing it to the descriptor's m20 (>? operator)
+D_00275160	g_requestFinishMinSpeedZ	RecoverPlayerFromHit raises the z of the copy of the player's v150 (the velocity) to at least this 650.0 before handing it to the descriptor's m20 (>? operator)
 D_00275164	g_groundProbeTopOffset	ProbeColliderBelowPoint adds this 100.0 to z of the probe's upper end
 D_00275168	g_groundProbeBottomOffset	ProbeColliderBelowPoint adds this -100.0 to z of the probe's lower end, CollectTreeNodeSpans then looks for the surface between the two
 D_0027516C	g_groundProbeLift	50.0 added to the player's z before probing the ground object (NotifyPlayerGroundObject) and as the start of the contact ramp on the attached set (case 0x27/0x2F of the contact handler)

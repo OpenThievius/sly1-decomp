@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x17D248 to 0x17FE00: the player's mode 2 (StepPlayerState2, ControlPlayerState2,
-// UpdatePlayerState2) with its ledge contacts and jump velocities, then the point objects' list.
+// From 0x17D248 to 0x17FE00: the player's mode 2 (StepPlayerInAir, ControlPlayerInAir,
+// UpdatePlayerInAir) with its ledge contacts and jump velocities, then the point objects' list.
 // Its name is ours, after the player's mode 2, which holds nearly all of its code.
 #include "common.h"
+#include "player_state.h"
 #include "asm_functions.h"
 #include "point_object.h"
 #include "collider.h"
@@ -116,17 +117,17 @@ ObjectList g_pointObjects = {0};
 
 extern f32 g_gameClock[];
 
-// The step of state 2: turns toward the heading matrix, then by sub-state: 6 steers toward the
+// The step of PLAYER_STATE_AIR: turns toward the heading matrix, then by sub-state: 6 steers toward the
 // stick's target position, 8 holds the player up against gravity until a marker of its animation
 // and then steers to rest, 4 and 9 to 15 do nothing more, and the others push toward the stick's
 // wanted ground velocity with a lift when falling too slowly.
-void StepPlayerState2(Player* self)
+void StepPlayerInAir(Player* self)
 {
     Vec4 a;
     Vec4 b;
     TurnColliderTowardRotation(self, g_gameClock[2], &self->headingMatrix, &self->turnGain);
     switch (self->subState) {
-    case 6:
+    case PLAYER_SUBSTATE_LAUNCHED:
         if (0.0001f < self->stickLevel) {
             ComputePolarOffset((Vec3*)&a, self->stickHeading, self->stickLevel * self->jumpSpeed, 0.0f);
             Vu0::Q(b) = Vu0::Add(Vu0::Q(self->v2290), Vu0::Q(a));
@@ -134,7 +135,7 @@ void StepPlayerState2(Player* self)
             SteerColliderTowardPosition(self, 0, 0, &b, D_00263E90, g_gameClock[2]);
         }
         break;
-    case 8: {
+    case PLAYER_SUBSTATE_DIVE_COLLECTION: {
         f32 t0 = GetAnimationMarkerTime((Animation*)self->markerAnim, 0x1BA);
         f32 t1 = GetAnimationMarkerTime((Animation*)self->markerAnim, 0x1BB);
         if (((AnimationPlayer*)self->stateAnimPlayer)->time < t1) {
@@ -149,14 +150,14 @@ void StepPlayerState2(Player* self)
         SteerColliderTowardPosition(self, 0, 0, &b, D_00263EA0, g_gameClock[2]);
         break;
     }
-    case 4:
+    case PLAYER_SUBSTATE_LEAP_INTO_BARREL:
     case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-    case 15:
+    case PLAYER_SUBSTATE_LEAP_TO_SPIRE:
+    case PLAYER_SUBSTATE_LEAP_TO_RAIL:
+    case PLAYER_SUBSTATE_LEAP_TO_CURVE:
+    case PLAYER_SUBSTATE_LEAP_TO_POINT:
+    case PLAYER_SUBSTATE_LEAP_TO_HOOK:
+    case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
         break;
     default: {
         if (self->entryQueue != 0) {
@@ -181,7 +182,7 @@ void StepPlayerState2(Player* self)
         f32 s;
         f32 u;
         f32 x;
-        if (self->subState == 0) {
+        if (self->subState == PLAYER_SUBSTATE_JUMP) {
             if (b.x < len) {
                 s = D_00263E68;
             } else {
@@ -201,7 +202,7 @@ void StepPlayerState2(Player* self)
         c.z = 0.0f;
         c.y = u * b.y;
         c.x = s * (x - len);
-        if (self->subState != 6) {
+        if (self->subState != PLAYER_SUBSTATE_LAUNCHED) {
             f32 speed = self->gravityScale;
             if (self->v150.z < D_00263E78 * Fpu::Sqrt(speed)) {
                 c.z = (D_00263E78 * Fpu::Sqrt(speed) - self->v150.z) * D_00263E7C;
@@ -267,11 +268,11 @@ static inline f32 GroundDistanceSquared(const Vec4& a, const Vec4& b)
 
 static inline f32 MinF(f32 a, f32 b) { return a <? b; }
 
-// The pad control of state 2: sets the heading velocity from the stick (heading, level, jump
+// The pad control of PLAYER_STATE_AIR: sets the heading velocity from the stick (heading, level, jump
 // speed), keeping the current ground speed when the stick leans against it in some sub-states. In
 // the sub-states that may leap it looks for the cheapest target (a score of 1500 or less) among the
 // parts and point objects within 600 units and leaps at it (sub-state 4 for a part, 9 for a point).
-void ControlPlayerState2(Player* p, PadRecord* pad)
+void ControlPlayerInAir(Player* p, PadRecord* pad)
 {
     Vec4 aim;
     switch (p->subState) {
@@ -396,14 +397,14 @@ void ControlPlayerState2(Player* p, PadRecord* pad)
                 }
                 StartPlayerLeap(p, bestT, bestAim, bestLand);
                 p->heldObject = best;
-                SetPlayerState(p, 2, 4);
+                SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LEAP_INTO_BARREL);
                 return;
             }
         }
         if (bestPoint != 0) {
             StartPlayerLeap(p, bestT, bestAim, bestLand);
             p->leapTarget = bestPoint;
-            SetPlayerState(p, 2, 9);
+            SetPlayerState(p, PLAYER_STATE_AIR, 9);
         }
         return;
     }
@@ -954,7 +955,7 @@ struct AnimationPlayerClock { u8 pad00[0x14]; f32 f14; f32 f18; };
 // The airborne player's step. Each leap state reads the game clock through a pointer of its own,
 // formed before the leap record is loaded, as retail's order shows; state 6's test is written with
 // named values so that cross-jumping merges it into state 7's compare.
-void UpdatePlayerState2(Player* p)
+void UpdatePlayerInAir(Player* p)
 {
     Vec4 at;
     Vec4 b;
@@ -1022,22 +1023,22 @@ void UpdatePlayerState2(Player* p)
         }
         p->ledgeKey = key;
         p->ledgeOffset = at;
-        SetPlayerState(p, 8, -1);
+        SetPlayerState(p, PLAYER_STATE_LEDGE_HANG, PLAYER_SUBSTATE_NONE);
         return;
     }
     if (ShouldPlayerLaunchAtTarget(p) != 0) {
-        LaunchPlayerAtTarget(p, 0, 0.0f);
+        TossPlayerAtTarget(p, 0, 0.0f);
         return;
     }
     switch (p->subState) {
     case 0:
         if (p->v150.z < 0.0f) {
-            SetPlayerState(p, 2, 2);
+            SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         } else if (D_00263E50 < g_gameTime - p->subStateStartTime) {
             if (!(D_00262D18 & 0x40) && p->jumpStickPhase != 3) {
                 p->steerKeepsDirection = 1;
             }
-            SetPlayerState(p, 2, 1);
+            SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP_RISE);
         }
         break;
     case 1:
@@ -1045,7 +1046,7 @@ void UpdatePlayerState2(Player* p)
         if (p->groundContact != 0 && 0.15f < g_gameTime - p->stateStartTime) {
             SetPlayerState(p, ChoosePlayerNextState(p), -1);
         } else if (p->v150.z < 0.0f) {
-            SetPlayerState(p, 2, 2);
+            SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         }
         break;
     case 6:
@@ -1067,7 +1068,7 @@ void UpdatePlayerState2(Player* p)
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
             p->targetMode = 2;
-            SetPlayerState(p, 6, 0x10);
+            SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
         ComputeObjectFrameAtTime((PlacedObject*)p->heldObject, 0, rec->time - g_gameClock[1], &b, 0, &c, 0);
@@ -1095,7 +1096,7 @@ void UpdatePlayerState2(Player* p)
         const f32* clock = g_gameClock;
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
-            SetPlayerState(p, 2, 2);
+            SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             break;
         }
         b = ((LeapTargetObject*)p->leapTarget)->pos;
@@ -1112,7 +1113,7 @@ void UpdatePlayerState2(Player* p)
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
             p->targetMode = 5;
-            SetPlayerState(p, 6, 0x10);
+            SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
         b = ((LeapTargetObject*)p->targetNode)->pos;
@@ -1129,7 +1130,7 @@ void UpdatePlayerState2(Player* p)
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
             p->targetMode = 4;
-            SetPlayerState(p, 6, 0x10);
+            SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
         LeapTrack* t = ((LeapTrackOwner*)p->targetTrack)->track;
@@ -1146,7 +1147,7 @@ void UpdatePlayerState2(Player* p)
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
             p->targetMode = ((LeapTargetObject*)p->targetPoint)->pointAttachKind;
-            SetPlayerState(p, 6, 0x10);
+            SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
         PlaceOnTargetPoint((TargetPoint*)p->targetPoint, &b, 0, p->targetPointPlace);
@@ -1164,7 +1165,7 @@ void UpdatePlayerState2(Player* p)
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
             p->targetMode = ((LeapTargetObject*)p->targetCurve)->curveAttachKind;
-            SetPlayerState(p, 6, 0x10);
+            SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
         PlaceOnTargetCurve((TargetCurve*)p->targetCurve, &b, 0, p->targetCurvePos);
@@ -1180,7 +1181,7 @@ void UpdatePlayerState2(Player* p)
     case 14: {
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < g_gameTime) {
-            SetPlayerState(p, 3, 0x33);
+            SetPlayerState(p, PLAYER_STATE_SWING, PLAYER_SUBSTATE_SWING);
         } else {
             ScorePlayerLeapToPoint(p, (BaseObject*)(((LeapTrackOwner*)p->boundObject)->frame), rec->time - g_gameTime, &((LeapTargetObject*)p->boundObject)->pos, 0, &rec->aim, &rec->land);
         }
@@ -1188,7 +1189,7 @@ void UpdatePlayerState2(Player* p)
     }
     case 15:
         if (((LeapPoseSource*)p->selfPoseSource)->time < g_gameTime) {
-            SetPlayerState(p, 7, 0x17);
+            SetPlayerState(p, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
         }
         break;
     case 3:
@@ -1203,7 +1204,7 @@ void UpdatePlayerState2(Player* p)
             EvaluateHermiteVectorSegment(t, 0.0f, 1.0f, &p->pos, &p->v150, &((LeapPoseSource*)p->selfPoseSource)->aim, &((LeapPoseSource*)p->selfPoseSource)->land, 0, 0, &b);
             EvaluateHermiteVectorSegment(t, t, 1.0f, &p->pos, &p->v150, &((LeapPoseSource*)p->selfPoseSource)->aim, &((LeapPoseSource*)p->selfPoseSource)->land, 0, 0, &c);
             if (D_00264048[0] < (Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(b))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(c)))) * (t * 0.5f)) {
-                SetPlayerState(p, 2, 2);
+                SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             }
         }
     }
@@ -1257,7 +1258,7 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* out)
     }
     *out = self->v150;
     out->z = z;
-    if (self->state == 3) {
+    if (self->state == PLAYER_STATE_SWING) {
         out->z = z;
     } else {
         out->z = z;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "player_state.h"
 #include "game_progress.h"
 #include "button_code.h"
 #include "asm_functions.h"
@@ -570,12 +571,12 @@ void ResolvePlayerTableObjects(Player* self)
 // Per-frame forces of the request sub states: in 0x25, 0x26, 0x29 and 0x30 it cancels gravity and
 // steers the position toward rest (holding the height in 0x29 and 0x30 from the heading
 // velocity); always turns toward the heading matrix.
-void StepPlayerRequestState(Player* self)
+void StepPlayerHurt(Player* self)
 {
     Vec4 force;
     switch (self->subState) {
-    case 0x25:
-    case 0x26: {
+    case PLAYER_SUBSTATE_HURT_SHOCKED:
+    case PLAYER_SUBSTATE_HURT_BURNED: {
         Vec4 k;
         Vu0::Q(k) = Vu0::FromFloat(-1.0f);
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(k));
@@ -583,8 +584,8 @@ void StepPlayerRequestState(Player* self)
         SteerColliderTowardPosition(self, 0, 0, (Vec4*)&g_zeroVector, g_requestSteerProfile, g_gameClock.dt);
         break;
     }
-    case 0x29:
-    case 0x30: {
+    case PLAYER_SUBSTATE_PIT_SURVIVE:
+    case PLAYER_SUBSTATE_DEATH_PIT: {
         Vec4 aim;
         Vec4 k;
         Vu0::Q(k) = Vu0::FromFloat(-1.0f);
@@ -602,7 +603,7 @@ void StepPlayerRequestState(Player* self)
         }
         break;
     }
-    case 0x27: // the states that apply no force of their own
+    case PLAYER_SUBSTATE_WATER_SURVIVE: // the states that apply no force of their own
         break;
     case 0x2A:
         break;
@@ -619,9 +620,9 @@ s32 IsObjectOfKind(BaseObject* list, s32 key);
 // and calls the callback after 0.25 s on the ground; in 0x2C it waits for the animation's end and
 // then calls the callback or, if it touches a target of the right kinds, picks a target by cost
 // and moves to its state; otherwise it recomputes the arc to the target.
-void UpdatePlayerRequestSubState(Player* self) {
+void UpdatePlayerHurt(Player* self) {
     switch (self->subState) {
-    case 0x2B: {
+    case PLAYER_SUBSTATE_KNOCKED_BACK: {
         f32 t = ArctangentOfRatio(self->v150.y, self->v150.x);
         self->heading = ApproachAngleWithRamp(self->heading, t + 3.1415927f, g_gameClock.dt, g_requestTurnAwayRamp, 0);
         if (0.25f < g_gameClock.time - self->subStateStartTime && self->groundContact != 0) {
@@ -630,7 +631,7 @@ void UpdatePlayerRequestSubState(Player* self) {
         }
         break;
     }
-    case 0x2C: {
+    case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
         if (((OwnerSnapshotAttachment*)self->selfPoseSource)->time18 < g_gameClock.time) {
             RunPlayerCallback(self);
         } else if (self->touchedObject != 0 && ((OwnerSnapshotAttachment*)self->selfPoseSource)->time18 < g_gameClock.time + 0.25f &&
@@ -641,9 +642,9 @@ void UpdatePlayerRequestSubState(Player* self) {
                 RunPlayerCallback(self);
             } else {
                 void* o = self->touchedObject;
-                SetPlayerState(self, 2, 2);
+                SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
                 s32 r = ChoosePlayerTargetByCost((Chooser*)self, (TargetCand*)o);
-                SetPlayerState(self, 2, r);
+                SetPlayerState(self, PLAYER_STATE_AIR, r);
             }
         } else {
             ComputeTargetArc(self, (TargetArcSource*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time18 - g_gameClock.time, 0, &((OwnerSnapshotAttachment*)self->selfPoseSource)->pos, 0);
@@ -676,9 +677,9 @@ void RunPlayerCallback(Player* self)
         return;
     }
     if ((u32)(self->subState - 0x2D) < 5) {
-        EndPlayerRequestState(self);
+        FinishPlayerDeath(self);
     } else {
-        SetPlayerState(self, 2, 2);
+        SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     }
 }
 
@@ -694,23 +695,25 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 extern u32 g_buttonCodeFlags;
 extern f32 g_gameTime[];
 
-// The player's answer to an object's request (a message of kind 0 to 6): refuses when its own
-// check (slot 75) says no, or drops what it carries (state 6 mode 2); otherwise remembers the
-// message and by its kind enters sub state 0x25 to 0x31 of state 4 with a callback to continue.
-// Gives back whether it accepted (f2730) and sends event 0x17 when it did.
-s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
+// The player is hit (slot 76, a message of kind 0 to 6 from a guard or a hazard): refused when
+// IsPlayerImmuneToHit says so, or it only ends a context move of mode 2 [inference: the barrel];
+// otherwise it remembers the hit and by its kind enters a sub-state of PLAYER_STATE_HURT, a
+// survival one when Water Safety, Defy Gravity or a Lucky Charm saves him, a death one when not,
+// with a callback to continue. Gives back whether the hit counts (hitCounted) and then sends
+// event 0x17, on which the guards taunt.
+s32 ApplyHitToPlayer(Player* self, PlayerMessageRecord* msg)
 {
     if (self->desc05()->m4B(self, msg->kind) != 0) {
         return 0;
     }
-    if (self->state == 6 && self->targetMode == 2) {
+    if (self->state == PLAYER_STATE_CONTEXT && self->targetMode == 2) {
         PlayerMessageRecord* tmp = msg;
         TriggerScriptEvent((BaseObject*)self->heldObject, 0x13, 1, &tmp);
-        SetPlayerState(self, 2, 5);
+        SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
         return 0;
     }
     self->lastMessage = *msg;
-    if (self->state != 4 && self->state != 0xB && self->pulseActive == 0 && (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) == 0 &&
+    if (self->state != PLAYER_STATE_HURT && self->state != PLAYER_STATE_SCRIPTED && self->pulseActive == 0 && (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) == 0 &&
         IsPadSelectFlagHeld(self->world) == 0) {
         s32 c;
         switch (self->lastMessage.kind) {
@@ -721,14 +724,14 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
             c = GetUsableVaultRewards() & VAULT_REWARD_DEFY_GRAVITY;
             break;
         default:
-            self->requestAccepted = 1;
+            self->hitCounted = 1;
             goto check;
         }
         if (c == 0) {
-            self->requestAccepted = 1;
+            self->hitCounted = 1;
         }
     check:
-        if (self->requestAccepted != 0) {
+        if (self->hitCounted != 0) {
             if (HasLuckyCharm() != 0) {
                 self->pulseActive = 1;
                 self->pulseStartTime = g_gameTime[0];
@@ -745,10 +748,10 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
                 self->lastMessage.fn = 0;
                 fn(self->lastMessage.data, self);
             } else {
-                SetPlayerState(self, 4, 0x2B);
+                SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
             }
         }
-        SetPlayerCallback(self, ContinuePlayerRequestKind0);
+        SetPlayerCallback(self, ContinueAfterPlayerKnockback);
         break;
     case 6:
         {
@@ -757,7 +760,7 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
                 self->lastMessage.fn = 0;
                 fn(self->lastMessage.data, self);
             } else {
-                SetPlayerState(self, 4, 0x2B);
+                SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
             }
         }
         if (400.0f < self->v150.z) {
@@ -768,7 +771,7 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
     case 1:
     case 2: {
         s32 id;
-        if (self->state == 0xD) {
+        if (self->state == PLAYER_STATE_ROLL) {
             (*(Quad16*)&self->savedVelocity) = (*(Quad16*)&self->savedSpin) = *(const Quad16*)&g_zeroVector;
         } else {
             (*(Quad16*)&self->savedVelocity) = (*(Quad16*)&self->v150);
@@ -784,43 +787,43 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
             id = 0x26;
             break;
         }
-        SetPlayerState(self, 4, id);
-        SetPlayerCallback(self, ContinuePlayerRequestKind1Or2);
+        SetPlayerState(self, PLAYER_STATE_HURT, id);
+        SetPlayerCallback(self, RestorePlayerMotionAfterHold);
         break;
     }
     case 3:
-        if (self->requestAccepted == 0 || HasLuckyCharm() != 0) {
-            SetPlayerState(self, 4, 0x27);
-            SetPlayerCallback(self, FinishPlayerRequest);
+        if (self->hitCounted == 0 || HasLuckyCharm() != 0) {
+            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_WATER_SURVIVE);
+            SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
-            SetPlayerState(self, 4, 0x2F);
+            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_DROWN);
         }
         break;
     case 4:
         self->desc02()->m20(self, (Vec4*)g_requestDropVelocity);
         if (HasLuckyCharm() != 0) {
-            SetPlayerState(self, 4, 0x28);
-            SetPlayerCallback(self, FinishPlayerRequest);
+            SetPlayerState(self, PLAYER_STATE_HURT, 0x28);
+            SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
-            SetPlayerState(self, 4, 0x31);
+            SetPlayerState(self, PLAYER_STATE_HURT, 0x31);
         }
         break;
     case 5:
-        if (self->requestAccepted == 0 || HasLuckyCharm() != 0) {
-            SetPlayerState(self, 4, 0x29);
-            SetPlayerCallback(self, FinishPlayerRequest);
+        if (self->hitCounted == 0 || HasLuckyCharm() != 0) {
+            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_PIT_SURVIVE);
+            SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
-            SetPlayerState(self, 4, 0x30);
+            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_PIT);
         }
         break;
     }
-    if (self->requestAccepted != 0) {
+    if (self->hitCounted != 0) {
         PlayerRequestMessage m;
         m.self = self;
         m.v = msg->arg;
         self->desc->m0E(self, 0x17, &m);
     }
-    return self->requestAccepted;
+    return self->hitCounted;
 }
 
 s32 HasLuckyCharm(void);
@@ -831,29 +834,29 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 // kinds in state 0x2C, it finishes the switched collider and goes to the state for the chosen
 // target; otherwise to state 0x24 (finishing the request) or 0x2D when Sly has no lucky charm;
 // plays a sound whose volume follows the vertical velocity.
-void ContinuePlayerRequestKind0(Player* self)
+void ContinueAfterPlayerKnockback(Player* self)
 {
-    if (self->subState == 0x2C && self->touchedObject != 0 &&
+    if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject != 0 &&
         (IsObjectOfKind((BaseObject*)self->touchedObject, 0x70) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x71) ||
          IsObjectOfKind((BaseObject*)self->touchedObject, 0x81) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x6F) ||
          IsObjectOfKind((BaseObject*)self->touchedObject, 0x7F) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x76))) {
         if (HasLuckyCharm()) {
             FinishSwitchedCollider(self);
             void* p = self->touchedObject;
-            SetPlayerState(self, 2, 2);
+            SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             SetPlayerState(self, 2, ChoosePlayerTargetByCost((Chooser*)self, (TargetCand*)p));
         } else {
-            SetPlayerState(self, 4, 0x2D);
+            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
         }
     } else {
         if (HasLuckyCharm()) {
-            SetPlayerState(self, 4, 0x24);
-            SetPlayerCallback(self, FinishPlayerRequest);
+            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_HURT_RECOVER);
+            SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
-            SetPlayerState(self, 4, 0x2D);
+            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
         }
     }
-    if (self->state == 4) {
+    if (self->state == PLAYER_STATE_HURT) {
         f32 t = self->v150.z;
         f32 x = g_requestLandingVolumeCurve[0] + t * (g_requestLandingVolumeCurve[1] + t * g_requestLandingVolumeCurve[2]);
         f32 lo = g_requestLandingVolumeRange[0];
@@ -871,88 +874,88 @@ void ContinuePlayerRequestKind0(Player* self)
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-// Plays sound 0xA6, puts the player into state 4 sub-state 0x2A and sets ContinuePlayerSubState2A
+// Plays sound 0xA6, puts the player into state 4 sub-state 0x2A and sets RecoverPlayerOrDie
 // as the callback for when that ends.
 void ContinuePlayerRequestKind6(Player* self)
 {
     StartSoundEffect(0xA6, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-    SetPlayerState(self, 4, 0x2A);
-    SetPlayerCallback(self, ContinuePlayerSubState2A);
+    SetPlayerState(self, PLAYER_STATE_HURT, 0x2A);
+    SetPlayerCallback(self, RecoverPlayerOrDie);
 }
 
-// The callback of sub-state 0x2A: continue-method 0x50 when Sly has a lucky charm (HasLuckyCharm),
-// else state 4 sub-state 0x2D.
-void ContinuePlayerSubState2A(Player* self)
+// The callback of sub-state 0x2A: Sly recovers (slot 0x50, RecoverPlayerFromHit) when a Lucky Charm
+// takes the hit, else he dies (PLAYER_SUBSTATE_DEATH_KNOCKED).
+void RecoverPlayerOrDie(Player* self)
 {
     if (HasLuckyCharm()) {
         self->desc05()->m50(self);
     } else {
-        SetPlayerState(self, 4, 0x2D);
+        SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
     }
 }
 
-// Calls the player's methods 0x20 and 0x21 with its saved velocity and spin, then goes to the
-// continue-method 0x50 when Sly has a lucky charm (HasLuckyCharm), else to state 4 sub-state 0x2D.
-void ContinuePlayerRequestKind1Or2(Player* self)
+// Gives the player back the velocity and spin held during a shock or burn (slots 0x20 and 0x21),
+// then recovers (slot 0x50) when a Lucky Charm takes the hit, else dies (PLAYER_SUBSTATE_DEATH_KNOCKED).
+void RestorePlayerMotionAfterHold(Player* self)
 {
     self->desc02()->m20(self, &self->savedVelocity);
     self->desc02()->m21(self, &self->savedSpin);
     if (HasLuckyCharm()) {
         self->desc05()->m50(self);
     } else {
-        SetPlayerState(self, 4, 0x2D);
+        SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
     }
 }
 
 struct PlayerWorld;
 extern u32 g_buttonCodeFlags;
 
-// Tells whether the player cannot take a request of kind n now: for kinds 3 and 5 by its state
-// and sub state (carrying or busy states block), for the others when it is in state 4 or 11,
-// pulsing, has the button flag or the pad select is held.
-s32 IsPlayerRequestBlocked(Player* self, s32 n)
+// Whether a hit of kind n cannot touch the player now: for kinds 3 and 5 (water, pit) by his state
+// and sub-state, for the others while hurt or scripted, while invulnerable after a charm, under the
+// button flag or while the pad select is held.
+s32 IsPlayerImmuneToHit(Player* self, s32 n)
 {
     s32 v;
     s32 k;
     if (n == 3 || n == 5) {
         switch (self->state) {
-        case 4:
+        case PLAYER_STATE_HURT:
             switch (self->subState) {
-            case 0x27:
-            case 0x29:
-            case 0x2C:
-            case 0x2F:
-            case 0x30:
+            case PLAYER_SUBSTATE_WATER_SURVIVE:
+            case PLAYER_SUBSTATE_PIT_SURVIVE:
+            case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
+            case PLAYER_SUBSTATE_DEATH_DROWN:
+            case PLAYER_SUBSTATE_DEATH_PIT:
                 return 1;
             case 0x28:
             case 0x2A:
-            case 0x2B:
-            case 0x2D:
-            case 0x2E:
+            case PLAYER_SUBSTATE_KNOCKED_BACK:
+            case PLAYER_SUBSTATE_DEATH_KNOCKED:
+            case PLAYER_SUBSTATE_DEATH_COLLAPSE:
             default:
                 return 0;
             }
-        case 6:
+        case PLAYER_STATE_CONTEXT:
             k = self->targetMode;
             if (k != 3) { if (k != 6) return 1; }
             return 0;
-        case 2:
-            if (self->subState < 16) {
+        case PLAYER_STATE_AIR:
+            if (self->subState < PLAYER_SUBSTATE_CONTEXT_IDLE) {
                 if (!(self->subState < 9)) return 1;
             }
-        case 5:
+        case PLAYER_STATE_WALK_EIGHT_WAY:
         default: {
             s32 r = 0;
-            if (self->state == 11) goto set;
+            if (self->state == PLAYER_STATE_SCRIPTED) goto set;
             if (IsPadSelectFlagHeld((World*)self->world) != 0) {
 set:
                 r = 1;
             }
             return r;
         }
-        case 3:
-        case 7:
-        case 8:
+        case PLAYER_STATE_SWING:
+        case PLAYER_STATE_CLIMB:
+        case PLAYER_STATE_LEDGE_HANG:
             goto one;
         }
     }
@@ -972,9 +975,9 @@ zero:
 void SetCrossfadeRatioDeep(PlacedObject* self, f32 value);
 void LoseLife(void);
 
-// Ends a request state: sets the object's crossfade ratio to 1 through its tree and calls
-// LoseLife.
-void EndPlayerRequestState(void* self)
+// Ends a death sub-state: sets the object's crossfade ratio to 1 through its tree and loses a life
+// (LoseLife).
+void FinishPlayerDeath(void* self)
 {
     SetCrossfadeRatioDeep((PlacedObject*)self, 1.0f);
     LoseLife();

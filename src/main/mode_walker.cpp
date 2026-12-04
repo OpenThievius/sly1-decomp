@@ -6,6 +6,7 @@
 // several (class 0x72's methods have no role in common with the walker). Its name is ours, after
 // the mode walker, which holds most of its code.
 #include "common.h"
+#include "player_state.h"
 #include "vu0.h"
 #include "list_iter.h"
 #include "screen_element.h"
@@ -476,7 +477,7 @@ void LaunchPlayerFromModeWalker(void* unused, void* obj_)
     f32 r = ArctangentOfRatio(second.y, second.x);
     obj->heading = WrapAngle(r + 3.1415927f);
     TurnColliderTowardHeading(obj);
-    SetPlayerState(obj, 4, 0x2B);
+    SetPlayerState(obj, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 
 // Handles a request to the walker: refuses when its method m4B says no, starts the colour pulse
@@ -510,7 +511,7 @@ then_block:
     g_player->desc02()->m1F(g_player, (PlacedObject*)self->playerFrameObject);
     ((BaseObject*)self->playerFrameObject)->desc->m03((BaseObject*)self->playerFrameObject);
     SetSwitchedColliderEnabled((SwitchedCollider*)g_player, 1);
-    SetPlayerState(g_player, 2, 2);
+    SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     ActivateSwitchedCollider((void*)g_player);
     SetModeWalkerMode(self, 3);
     InitOwnerMessage((OwnerMessage*)&loc, 0, self);

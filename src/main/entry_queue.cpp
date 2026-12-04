@@ -2,6 +2,7 @@
 // The file from 0x17B998 to 0x17D248: the entry queue, class 0x8F (include/entry_queue.h), and
 // the adders of each kind of entry. Its name is ours, after the class.
 #include "common.h"
+#include "player_state.h"
 #include "switched_collider.h"
 #include "world5_boss.h"
 #include "world5_countdown.h"
@@ -251,7 +252,7 @@ void StartNextQueueEntry(EntryQueue* self)
         p->desc02()->m1E(p, &rot);
         p->desc02()->m20(p, (Vec4*)&g_zeroVector);
         p->desc02()->m21(p, (Vec4*)&g_zeroVector);
-        SetPlayerState(p, 2, 2);
+        SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         p->groundContact = 0;
         self->pendingEntry = 0;
         break;
@@ -265,7 +266,7 @@ void StartNextQueueEntry(EntryQueue* self)
             || IsObjectOfKind(obj, 0x70) || IsObjectOfKind(obj, 0x76)) {
             s32 t = ChooseNearbyPlayerTarget((PlayerTargetState*)p, obj, &p->targetMode);
             if (t != -1) {
-                SetPlayerState(p, 6, t);
+                SetPlayerState(p, PLAYER_STATE_CONTEXT, t);
             }
         }
         if (p->state == 6 && p->targetMode == 4) {
@@ -307,7 +308,7 @@ void StartNextQueueEntry(EntryQueue* self)
         self->pendingEntry = e;
         s32 sub = e->value != 0 ? 0 : 2;
         if (obj == 0) {
-            SetPlayerState(p, 2, sub);
+            SetPlayerState(p, PLAYER_STATE_AIR, sub);
             goto done;
         }
         start = p->pos;
@@ -355,7 +356,7 @@ void StartNextQueueEntry(EntryQueue* self)
         }
         f32 left;
         if (SolveArrivalTimeAtHeight(p, &start, &vel, &goal, &drift, &left)) {
-            SetPlayerState(p, 2, sub);
+            SetPlayerState(p, PLAYER_STATE_AIR, sub);
             Vu0::Q(goal) = Vu0::MulAddX(Vu0::Q(goal), Vu0::Q(drift), Vu0::Scalar(left));
             Vec4 v;
             Vu0::Set(v, Vu0::DivX(Vu0::Sub(Vu0::Q(goal), Vu0::Q(p->pos)), Vu0::Scalar(left + rise)));
@@ -391,10 +392,10 @@ void StartNextQueueEntry(EntryQueue* self)
             SetPlayerAimMode(p, 3);
             goto done;
         case 4:
-            SetPlayerState(p, 2, 7);
+            SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP_ATTACK);
             goto done;
         case 8:
-            SetPlayerState(p, 0xA, 0x1F);
+            SetPlayerState(p, PLAYER_STATE_DIVE, PLAYER_SUBSTATE_DIVE);
             goto done;
         }
         goto done;
@@ -481,7 +482,7 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e)
         if (pl->state == 2 && (u32)(pl->subState - 12) < 2) {
             done = 0;
         } else if (pl->state == 6 && (u32)pl->targetMode < 2) {
-            SetPlayerState(pl, 0, -1);
+            SetPlayerState(pl, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
             done = 1;
         } else {
             done = 1;
@@ -567,8 +568,8 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                     }
                 }
             }
-            if (e->value == 2 && p->subState == 2 && p->f2498 != 0) {
-                SetPlayerState(p, 2, 3);
+            if (e->value == 2 && p->subState == 2 && p->canDoubleJump != 0) {
+                SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_DOUBLE_JUMP);
             }
             p->stickLevel = 0.0f;
             return;

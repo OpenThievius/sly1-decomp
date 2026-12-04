@@ -9,6 +9,7 @@
 // cut is at 0x1E2420, the first on-off object function. It holds several families; its name is
 // ours, after the largest, the on-off object and its camera controller.
 #include "common.h"
+#include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "on_off_object.h"
@@ -939,7 +940,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
         }
         f32 speed;
         if (g_player != 0) {
-            if (g_player->state == 6 && g_player->targetMode == 0) {
+            if (g_player->state == PLAYER_STATE_CONTEXT && g_player->targetMode == 0) {
                 f32 one = 1.0f;
                 speed = one <? Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(offset), Vu0::Q(offset)))) * 0.005f;
             } else {

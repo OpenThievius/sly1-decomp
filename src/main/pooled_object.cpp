@@ -12,6 +12,7 @@
 // sequence is nearly as large, and none of its families names the whole.
 #include "listed_collision_part.h"
 #include "common.h"
+#include "player_state.h"
 #include "gauge_manager.h"
 #include "asm_func.h"
 #include "pooled_object.h"
@@ -628,7 +629,7 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
     Collider* c = (Collider*)FindContactingPart(self);
     if (c != 0) {
         s32 lands = 1;
-        if (c == (Collider*)g_player && (g_player->state != 6 || g_player->targetMode != 2)) {
+        if (c == (Collider*)g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->targetMode != 2)) {
             OwnerMessage m;
             InitOwnerMessage(&m, 0, self);
             m.fn = (void (*)())LaunchObjectFromPooledObject;
@@ -695,7 +696,7 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
         }
         return;
     }
-    if (g_player != 0 && g_player->state == 4) {
+    if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
         return;
     }
     Vec4 at;
@@ -1637,7 +1638,7 @@ s32 TestStepWaitConditions(StepSequence* self)
             if (0.8f < __builtin_fabsf(in->stickY)) r = 1;
             break;
         case 13:
-            if (g_player != 0 && g_player->state == 2) r = g_player->subState == 3;
+            if (g_player != 0 && g_player->state == PLAYER_STATE_AIR) r = g_player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP;
             break;
         case 14:
         {

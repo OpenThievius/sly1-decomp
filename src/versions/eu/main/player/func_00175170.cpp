@@ -26,19 +26,19 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
     self->pendingFlags &= ~1;
     if (self->state != state) {
         switch (self->state) {
-        case 2: {
+        case PLAYER_STATE_AIR: {
             self->penalizedTarget = 0;
-            if (state != 3 && state != 7) {
+            if (state != PLAYER_STATE_SWING && state != PLAYER_STATE_CLIMB) {
                 StartSoundEffect(0x49, 0, self, 0, 1000.0f, 500.0f, 0.7f, 0.0f, 0.0f, 0, 0);
             }
             self->jumpKind = -1;
-            if (self->aimMode == 0 && state != 7 && state != 3) {
+            if (self->aimMode == 0 && state != PLAYER_STATE_CLIMB && state != PLAYER_STATE_SWING) {
                 SetPlayerAimMode(self, -1);
             }
             if (self->containingCollider == 0) {
                 void* m = 0;
                 switch (state) {
-                case 6:
+                case PLAYER_STATE_CONTEXT:
                     switch (self->targetMode) {
                     case 4:
                     case 5:
@@ -53,12 +53,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         break;
                     }
                     break;
-                case 0:
-                case 1:
-                case 5:
-                case 9:
-                case 10:
-                case 12:
+                case PLAYER_STATE_STAND:
+                case PLAYER_STATE_RUN:
+                case PLAYER_STATE_WALK_EIGHT_WAY:
+                case PLAYER_STATE_KEY_SCENE:
+                case PLAYER_STATE_DIVE:
+                case PLAYER_STATE_BINOCUCOM:
                     m = PS(void*, 0x271C);
                     break;
                 }
@@ -71,11 +71,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             break;
         }
-        case 5:
+        case PLAYER_STATE_WALK_EIGHT_WAY:
             self->eightWayHalf = -1;
             break;
-        case 3: {
-            if (state == 2) {
+        case PLAYER_STATE_SWING: {
+            if (state == PLAYER_STATE_AIR) {
                 self->penalizedTarget = (void*)self->boundObject;
             }
             TriggerScriptEvent((BaseObject*)self->boundObject, 3, 0, 0);
@@ -99,8 +99,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             ResetTrailRing((TrailRing*)self->trail);
             break;
         }
-        case 7: {
-            if (state == 2) {
+        case PLAYER_STATE_CLIMB: {
+            if (state == PLAYER_STATE_AIR) {
                 self->penalizedTarget = (void*)self->aimCurve;
             }
             TriggerScriptEvent((BaseObject*)self->aimCurve, 3, 0, 0);
@@ -110,7 +110,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->previousAimCurve = self->aimCurve;
             PS(f32, 0x2218) = PS(f32, 0x220C);
             s32 aim = -1;
-            if (state == 2 && self->aimAnim11 != 0) {
+            if (state == PLAYER_STATE_AIR && self->aimAnim11 != 0) {
                 aim = 11;
             }
             SetPlayerAimMode(self, aim);
@@ -119,11 +119,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             ResetTrailRing((TrailRing*)self->trail);
             break;
         }
-        case 8:
+        case PLAYER_STATE_LEDGE_HANG:
             SetFlaggedLinkContactMask(self, (BaseObject*)self->ledgeCollider, 0);
             self->ledgeCollider = 0;
             break;
-        case 4:
+        case PLAYER_STATE_HURT:
             PS(s32, 0x23DC) = -1;
             if (PS(void*, 0x2490) != 0) {
                 AT(Vec4, PS(void*, 0x2490), 0x300) = g_zeroVector;
@@ -135,7 +135,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             ResetTrailRing((TrailRing*)self->trail);
             self->pulseFadeStart = g_gameTime[0];
             break;
-        case 6: {
+        case PLAYER_STATE_CONTEXT: {
             switch (self->targetMode) {
             case 2:
                 StopPlayerAnimation(self);
@@ -155,7 +155,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->heldObject = 0;
                 break;
             case 6:
-                if (self->aimMode == 0 && state != 7 && state != 3) {
+                if (self->aimMode == 0 && state != PLAYER_STATE_CLIMB && state != PLAYER_STATE_SWING) {
                     SetPlayerAimMode(self, -1);
                 }
                 break;
@@ -170,7 +170,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->heldObject = 0;
                 break;
             }
-            if (state == 2) {
+            if (state == PLAYER_STATE_AIR) {
                 if (self->targetCurve != 0) {
                     self->penalizedTarget = self->targetCurve;
                 } else if (self->targetPoint != 0) {
@@ -204,11 +204,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             break;
         }
-        case 11:
+        case PLAYER_STATE_SCRIPTED:
             SetColliderAnchors(self, 0, 0, 3, 0);
             SetColliderTreeContactsDropped(self, 0);
             break;
-        case 10: {
+        case PLAYER_STATE_DIVE: {
             BaseObject* o = (BaseObject*)self->slotObjects[2];
             self->aimTarget = 0;
             self->boundObject = 0;
@@ -217,17 +217,17 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             break;
         }
-        case 12:
+        case PLAYER_STATE_BINOCUCOM:
             RemoveCameraControllers(g_camera, 0xF, 6, (CameraController*)((u8*)g_camera + 0x460), self, 0);
             if (D_00270454 != 0) {
                 PopStackElement(&g_elementStack);
             }
             break;
-        case 9:
+        case PLAYER_STATE_KEY_SCENE:
             self->walkerHost = 0;
             self->desc05()->m4F(self, 0);
             break;
-        case 0:
+        case PLAYER_STATE_STAND:
             switch (self->aimMode) {
             case 6:
                 SetPlayerAimMode(self, 4);
@@ -241,9 +241,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             break;
-        case 1:
+        case PLAYER_STATE_RUN:
             break;
-        case 13:
+        case PLAYER_STATE_ROLL:
             self->flags538 &= ~((u64)1 << 40);
             self->hook = self->savedHook;
             if (self->stateNodes[13] != 0) {
@@ -253,15 +253,15 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
 
         switch (state) {
-        case 0:
+        case PLAYER_STATE_STAND:
             walkerId = 0x146;
             self->f118C = 0;
             walker = self->stateGraph;
-            if (self->state == 2) {
+            if (self->state == PLAYER_STATE_AIR) {
                 s32 late = self->f2250;
                 if (late == -1) {
                     f32 limit = 0.95f;
-                    if (self->subState == 3) {
+                    if (self->subState == PLAYER_SUBSTATE_DOUBLE_JUMP) {
                         limit = 1.25f;
                     }
                     late = limit < g_gameTime[0] - self->stateStartTime;
@@ -275,21 +275,21 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             layers = 3;
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             break;
-        case 1:
+        case PLAYER_STATE_RUN:
             anim = (void*)self->sixWayBlend;
             break;
-        case 5:
+        case PLAYER_STATE_WALK_EIGHT_WAY:
             anim = (void*)self->eightWayBlend;
             break;
-        case 2:
+        case PLAYER_STATE_AIR:
             if (self->jumpKind == -1) {
                 self->jumpKind = 0;
             }
             self->f2250 = -1;
-            self->f2498 = 0;
+            self->canDoubleJump = 0;
             PS(f32, 0x249C) = 3.40282347e+38f;
             break;
-        case 3: {
+        case PLAYER_STATE_SWING: {
             self->linkReturnState = -1;
             self->linkTowardRamp = self->linkMoveRamp = 1.0f;
             anim = self->linkBlend;
@@ -360,7 +360,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             PlacePlayerOnLinkedObject(self);
             break;
         }
-        case 7: {
+        case PLAYER_STATE_CLIMB: {
             TriggerScriptEvent((BaseObject*)self->aimCurve, 2, 0, 0);
             BaseObject* o = (BaseObject*)self->aimCurve;
             o->desc->m17(o, self);
@@ -412,7 +412,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(a));
             break;
         }
-        case 8: {
+        case PLAYER_STATE_LEDGE_HANG: {
             SetPlayerAimMode(self, -1);
             sound = 0x59;
             SetFlaggedLinkContactMask(self, (BaseObject*)self->ledgeCollider, 1);
@@ -430,7 +430,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             break;
         }
-        case 4:
+        case PLAYER_STATE_HURT:
             if (PS(void*, 0x2490) != 0) {
                 AT(Vec4, PS(void*, 0x2490), 0x300) = *(Vec4*)D_00263970;
             }
@@ -442,7 +442,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->f580 = 0;
             self->pulseFadeStart = 3.40282347e+38f;
             break;
-        case 6: {
+        case PLAYER_STATE_CONTEXT: {
             s32 loud = 0;
             switch (self->targetMode) {
             case 2:
@@ -503,7 +503,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             case 0:
             case 1:
                 loud = 1;
-                if (self->state != 2 || (self->subState != 12 && self->subState != 13)) {
+                if (self->state != PLAYER_STATE_AIR || (self->subState != PLAYER_SUBSTATE_LEAP_TO_CURVE && self->subState != PLAYER_SUBSTATE_LEAP_TO_POINT)) {
                     StartSoundEffect(0x94, 0, 0, &self->v140, 3000.0f, 300.0f, g_soundEffect94Volume, 0.0f, 0.0f, 0, 0);
                 }
                 break;
@@ -514,7 +514,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             break;
         }
-        case 9: {
+        case PLAYER_STATE_KEY_SCENE: {
             Vec4 d;
             if (self->walkerHost != 0) {
                 Vu0::Q(d) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->walkerHost)->v140), Vu0::Q(g_player->v140));
@@ -527,22 +527,22 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetPlayerAimMode(self, -1);
             break;
         }
-        case 11:
+        case PLAYER_STATE_SCRIPTED:
             SetPlayerAimMode(self, -1);
             SetColliderAnchors(self, 3, 0, 3, 0);
             SetColliderTreeContactsDropped(self, 1);
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->groundContact = 0;
             break;
-        case 10:
+        case PLAYER_STATE_DIVE:
             SetPlayerAimMode(self, -1);
             self->foundNodeCount = 0;
-            TurnPlayerToClass75AheadMask8(self);
+            AimPlayerDiveAhead(self);
             break;
-        case 12:
+        case PLAYER_STATE_BINOCUCOM:
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             break;
-        case 13:
+        case PLAYER_STATE_ROLL:
             self->savedHook = self->hook;
             self->hook = 0;
             self->flags538 |= (u64)1 << 40;
@@ -553,10 +553,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->headingVelocity = g_zeroVector;
             SetPlayerAimMode(self, -1);
             break;
-        case 16:
+        case PLAYER_STATE_MINE:
             self->headingVelocity = g_zeroVector;
             break;
-        case 14: {
+        case PLAYER_STATE_DECOY: {
             BaseObject* o = (BaseObject*)self->contactOwner;
             if (IsObjectAttached(o)) {
                 TakeCountedColliderTouch((CountedCollider*)self->contactOwner, self, 1);
@@ -571,7 +571,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->headingVelocity = g_zeroVector;
             break;
         }
-        case 15:
+        case PLAYER_STATE_STUN:
             anim = PS(void*, 0x2754);
             self->headingVelocity = g_zeroVector;
             break;
@@ -581,17 +581,17 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
 
     if (self->subState != sub) {
         switch (self->subState) {
-        case 17:
+        case PLAYER_SUBSTATE_CONTEXT_SNEAK:
             self->eightWayHalf = -1;
             break;
-        case 5: {
+        case PLAYER_SUBSTATE_BARREL_EXIT: {
             Collider* held = (Collider*)self->heldObject;
             self->heldObject = 0;
             InitContactPairFlags(held->world, held);
             break;
         }
-        case 4:
-            if (state != 6 || self->targetMode != 2) {
+        case PLAYER_SUBSTATE_LEAP_INTO_BARREL:
+            if (state != PLAYER_STATE_CONTEXT || self->targetMode != 2) {
                 Collider* held = (Collider*)self->heldObject;
                 self->heldObject = 0;
                 InitContactPairFlags(held->world, held);
@@ -612,36 +612,36 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->desc02()->m2B(self);
             self->headingVelocity = g_zeroVector;
             break;
-        case 10:
-            if (state != 6 || self->targetMode != 5) {
+        case PLAYER_SUBSTATE_LEAP_TO_SPIRE:
+            if (state != PLAYER_STATE_CONTEXT || self->targetMode != 5) {
                 self->targetNode = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
             self->desc02()->m2B(self);
             break;
-        case 11:
-            if (state != 6 || self->targetMode != 4) {
+        case PLAYER_SUBSTATE_LEAP_TO_RAIL:
+            if (state != PLAYER_STATE_CONTEXT || self->targetMode != 4) {
                 self->targetTrack = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
             self->desc02()->m2B(self);
             break;
-        case 13:
-            if (state != 6 || self->targetMode != AT(s32, self->targetPoint, 0x58)) {
+        case PLAYER_SUBSTATE_LEAP_TO_POINT:
+            if (state != PLAYER_STATE_CONTEXT || self->targetMode != AT(s32, self->targetPoint, 0x58)) {
                 self->targetPoint = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
             self->desc02()->m2B(self);
             break;
-        case 12:
-            if (state != 6 || self->targetMode != AT(s32, self->targetCurve, 0x40)) {
+        case PLAYER_SUBSTATE_LEAP_TO_CURVE:
+            if (state != PLAYER_STATE_CONTEXT || self->targetMode != AT(s32, self->targetCurve, 0x40)) {
                 self->targetCurve = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
             self->desc02()->m2B(self);
             break;
-        case 7:
-        case 8: {
+        case PLAYER_SUBSTATE_JUMP_ATTACK:
+        case PLAYER_SUBSTATE_DIVE_COLLECTION: {
             if (self->aimMode == -1) {
                 self->aimTarget = 0;
                 self->boundObject = 0;
@@ -656,36 +656,36 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             break;
         }
-        case 44:
+        case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
             SetColliderTreeContactsDropped(self, 0);
             FillMemory(&self->touchedObject, 0, 0x20);
-        case 14:
-        case 15:
+        case PLAYER_SUBSTATE_LEAP_TO_HOOK:
+        case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
             self->desc02()->m2B(self);
             break;
-        case 23:
-            if (state == 7) {
+        case PLAYER_SUBSTATE_CLIMB_GRAB:
+            if (state == PLAYER_STATE_CLIMB) {
                 SetPlayerAimMode(self, self->aimAnim10 != 0 ? 10 : 2);
             }
             break;
-        case 34: {
+        case PLAYER_SUBSTATE_BINOCUCOM_LOOK: {
             f32 full = 1.0f;
             SetVolumeChannelFactor(5, 0, full);
             SetVolumeChannelFactor(5, 1, full);
             break;
         }
-        case 39:
-        case 47:
+        case PLAYER_SUBSTATE_WATER_SURVIVE:
+        case PLAYER_SUBSTATE_DEATH_DROWN:
             AT(Vec4, PS(void*, 0x2490), 0x300) = g_zeroVector;
             break;
-        case 28:
+        case PLAYER_SUBSTATE_KEY_COLLECTED:
             if (self->forcedOnOffObject != 0) {
                 SetOnOffObjectForcedState((void*)self->forcedOnOffObject, 0);
                 self->forcedOnOffObject = 0;
             }
             break;
-        case 55: {
+        case PLAYER_SUBSTATE_ROLL: {
             BaseObject* o = (BaseObject*)self->slotObjects[4];
             if (o != 0) {
                 o->desc->m03(o);
@@ -695,12 +695,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
 
         switch (sub) {
-        case -1:
+        case PLAYER_SUBSTATE_NONE:
             break;
-        case 0: {
+        case PLAYER_SUBSTATE_JUMP: {
             Vec4 v;
             self->steerKeepsDirection = 0;
-            self->f2498 = 1;
+            self->canDoubleJump = 1;
             self->jumpStickPhase = 0;
             f32 now = g_gameTime[0];
             self->stickReleaseTime = now;
@@ -743,11 +743,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->desc02()->m20(self, &v);
             break;
         }
-        case 1:
+        case PLAYER_SUBSTATE_JUMP_RISE:
             skip = 1;
             break;
-        case 2:
-            if (self->subState != 1 && self->subState != 5) {
+        case PLAYER_SUBSTATE_FALL:
+            if (self->subState != PLAYER_SUBSTATE_JUMP_RISE && self->subState != PLAYER_SUBSTATE_BARREL_EXIT) {
                 switch (self->jumpKind) {
                 case 1:
                 case 3:
@@ -766,10 +766,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 skip = 1;
             }
             break;
-        case 4:
+        case PLAYER_SUBSTATE_LEAP_INTO_BARREL:
             ((Attachment*)self->selfPoseSource)->mode0 = 4;
             self->desc02()->m2B(self);
-            if (self->state == 2) {
+            if (self->state == PLAYER_STATE_AIR) {
                 skip = 1;
             } else {
                 anim = PS(void*, 0x1020);
@@ -780,7 +780,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case 9: {
             ((Attachment*)self->selfPoseSource)->mode0 = 4;
             self->desc02()->m2B(self);
-            if (self->state == 2) {
+            if (self->state == PLAYER_STATE_AIR) {
                 skip = 1;
             } else {
                 anim = PS(void*, 0x1020);
@@ -793,42 +793,42 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             break;
         }
-        case 10:
-        case 11: {
+        case PLAYER_SUBSTATE_LEAP_TO_SPIRE:
+        case PLAYER_SUBSTATE_LEAP_TO_RAIL: {
             Vec4 v;
             ComputeUpwardBoostVelocity(self, &v);
             self->desc02()->m20(self, &v);
             ((Attachment*)self->selfPoseSource)->mode0 = 4;
             self->desc02()->m2B(self);
             anim = PS(void*, 0x1030);
-            self->f2498 = 0;
+            self->canDoubleJump = 0;
             AsVec_175170(self->headingVelocity) = Vu0::Vec::Zero();
             StartSoundEffect(0x50, 0, 0, 0, 3000.0f, 300.0f, D_00263994, D_00263998, 0.0f, 0, 0);
             break;
         }
-        case 12:
-        case 13:
-        case 14:
-        case 15:
+        case PLAYER_SUBSTATE_LEAP_TO_CURVE:
+        case PLAYER_SUBSTATE_LEAP_TO_POINT:
+        case PLAYER_SUBSTATE_LEAP_TO_HOOK:
+        case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
             skip = 1;
             ((Attachment*)self->selfPoseSource)->mode0 = 4;
             self->desc02()->m2B(self);
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            self->f2498 = 0;
-            if (sub == 12 || sub == 13) {
+            self->canDoubleJump = 0;
+            if (sub == PLAYER_SUBSTATE_LEAP_TO_CURVE || sub == PLAYER_SUBSTATE_LEAP_TO_POINT) {
                 StartSoundEffect(0x94, 0, 0, &self->v140, 3000.0f, 300.0f, g_soundEffect94Volume, 0.0f, 0.0f, 0, 0);
             }
             break;
-        case 5: {
+        case PLAYER_SUBSTATE_BARREL_EXIT: {
             Vec4 v;
             anim = PS(void*, 0xE2C);
             Vu0::Q(v) = Vu0::Add(Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::Scalar(Fpu::Sqrt(self->gravityScale) * 800.0f)), Vu0::Q(self->v150));
             self->desc02()->m20(self, &v);
-            self->f2498 = 1;
+            self->canDoubleJump = 1;
             break;
         }
-        case 6:
-            self->f2498 = 1;
+        case PLAYER_SUBSTATE_LAUNCHED:
+            self->canDoubleJump = 1;
             self->steerKeepsDirection = 1;
             self->jumpStickPhase = 2;
             self->jumpSpeed = g_jumpSpeedBase * Fpu::Sqrt(self->gravityScale);
@@ -838,10 +838,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             anim = PS(void*, 0x1020);
             self->v2290.z = 0.0f;
             break;
-        case 44:
-            self->f2498 = 1;
+        case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
+            self->canDoubleJump = 1;
             self->groundContact = 0;
-            if (self->requestAccepted != 0) {
+            if (self->hitCounted != 0) {
                 anim = self->subStateAnims[43];
             } else {
                 anim = PS(void*, 0x1020);
@@ -856,31 +856,31 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetColliderTreeContactsDropped(self, 1);
             self->groundContact = 0;
             break;
-        case 7:
+        case PLAYER_SUBSTATE_JUMP_ATTACK:
             self->foundNodeCount = 0;
             self->steerKeepsDirection = 1;
             sound = 10;
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             anim = PS(void*, 0x25C0);
-            TurnPlayerToClass75AheadMask4(self);
+            AimPlayerJumpAttackAhead(self);
             self->aimEndTime = g_gameTime[0] + D_0026399C;
             break;
-        case 8:
+        case PLAYER_SUBSTATE_DIVE_COLLECTION:
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->steerKeepsDirection = 1;
             self->foundNodeCount = 0;
             anim = self->markerAnim;
             break;
-        case 3: {
+        case PLAYER_SUBSTATE_DOUBLE_JUMP: {
             Vec4 v;
-            self->f2498 = 0;
+            self->canDoubleJump = 0;
             anim = PS(void*, 0x1034);
             ComputeUpwardBoostVelocityUnitSlope(self, &v);
             self->desc02()->m20(self, &v);
             break;
         }
-        case 16:
-        case 21:
+        case PLAYER_SUBSTATE_CONTEXT_IDLE:
+        case PLAYER_SUBSTATE_CONTEXT_ENTER:
             switch (self->targetMode) {
             case 0:
                 anim = PS(void*, 0xB24);
@@ -914,7 +914,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             break;
-        case 17:
+        case PLAYER_SUBSTATE_CONTEXT_SNEAK:
             switch (self->targetMode) {
             case 0:
                 speed = 2.0f;
@@ -975,7 +975,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             break;
-        case 20:
+        case PLAYER_SUBSTATE_CONTEXT_MOVE:
             switch (self->targetMode) {
             case 2:
                 anim = PS(void*, 0xE20);
@@ -1008,7 +1008,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             break;
-        case 23:
+        case PLAYER_SUBSTATE_CLIMB_GRAB:
             anim = PS(void*, 0x1060);
             if (anim == 0) {
                 anim = PS(void*, 0x1068);
@@ -1017,47 +1017,47 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             self->pathSpeedEased = 0.0f;
             break;
-        case 24:
+        case PLAYER_SUBSTATE_CLIMB_IDLE:
             anim = self->f1064;
             break;
-        case 25:
+        case PLAYER_SUBSTATE_CLIMB_FORWARD:
             anim = self->pathBlendItem;
             break;
-        case 26:
+        case PLAYER_SUBSTATE_CLIMB_BACKWARD:
             anim = self->pathBlendItem;
             speed = -1.0f;
             break;
-        case 27:
+        case PLAYER_SUBSTATE_CLIMB_TURN:
             anim = PS(void*, 0x1068);
             self->pathFlipped = !self->pathFlipped;
             break;
-        case 28:
+        case PLAYER_SUBSTATE_KEY_COLLECTED:
         case 29:
-        case 30:
+        case PLAYER_SUBSTATE_KEY_UNLOCK:
             anim = self->subStateAnims[sub];
-            if (sub == 28 && PS(void*, 0x267C) != 0) {
+            if (sub == PLAYER_SUBSTATE_KEY_COLLECTED && PS(void*, 0x267C) != 0) {
                 self->forcedOnOffObject = PS(s32, 0x267C);
                 SetOnOffObjectForcedState(PS(void*, 0x267C), 1);
             }
-            if (sub == 30) {
+            if (sub == PLAYER_SUBSTATE_KEY_UNLOCK) {
                 self->desc05()->m4F(self, 3);
             }
             PopActiveSequenceElement(self->world);
             break;
-        case 31:
+        case PLAYER_SUBSTATE_DIVE:
             anim = PS(void*, 0x25B8);
             sound = 14;
             break;
         case 32:
             anim = PS(void*, 0x25BC);
             break;
-        case 33:
+        case PLAYER_SUBSTATE_BINOCUCOM_RAISE:
             if (PS(void*, 0x25CC) != 0) {
                 anim = PS(void*, 0x25CC);
             }
             PushCameraController(g_camera, 6, (CameraController*)((u8*)g_camera + 0x460), self, 0);
             break;
-        case 34: {
+        case PLAYER_SUBSTATE_BINOCUCOM_LOOK: {
             f32 dim = 0.6f;
             SetVolumeChannelFactor(5, 0, dim);
             SetVolumeChannelFactor(5, 1, dim);
@@ -1068,18 +1068,18 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
             break;
         }
-        case 35:
+        case PLAYER_SUBSTATE_BINOCUCOM_LOWER:
             if (PS(void*, 0x25D0) != 0) {
                 anim = PS(void*, 0x25D0);
             }
             RemoveCameraControllers(g_camera, 0xF, 6, (CameraController*)((u8*)g_camera + 0x460), self, 0);
             RequestCameraSnap(g_camera, 0);
             break;
-        case 39:
-        case 45:
-        case 46:
-        case 47:
-            if (sub == 45) {
+        case PLAYER_SUBSTATE_WATER_SURVIVE:
+        case PLAYER_SUBSTATE_DEATH_KNOCKED:
+        case PLAYER_SUBSTATE_DEATH_COLLAPSE:
+        case PLAYER_SUBSTATE_DEATH_DROWN:
+            if (sub == PLAYER_SUBSTATE_DEATH_KNOCKED) {
                 u128 vel = Vu0::Q(self->v150);
                 if (-250.0f < Vu0::ToFloatMoved(Vu0::Dot(vel, Vu0::Q(self->headingMatrix.r[0])))) {
                     sub = 46;
@@ -1102,28 +1102,28 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
             }
             anim = self->subStateAnims[sub];
-            if (sub == 47 || sub == 39) {
+            if (sub == PLAYER_SUBSTATE_DEATH_DROWN || sub == PLAYER_SUBSTATE_WATER_SURVIVE) {
                 if (PS(void*, 0x2490) != 0) {
                     AT(Vec4, PS(void*, 0x2490), 0x300) = *(Vec4*)D_00263980;
                 }
             }
-            if (sub == 47) {
+            if (sub == PLAYER_SUBSTATE_DEATH_DROWN) {
                 Vec4 d;
                 Vu0::Q(d) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->v140));
                 self->heading = ArctangentOfRatio(d.y, d.x);
             }
             break;
-        case 41:
-        case 48: {
+        case PLAYER_SUBSTATE_PIT_SURVIVE:
+        case PLAYER_SUBSTATE_DEATH_PIT: {
             Vec4 d;
             Vu0::Q(d) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->v140));
             self->heading = ArctangentOfRatio(d.y, d.x);
             anim = self->subStateAnims[sub];
             break;
         }
-        case 36:
+        case PLAYER_SUBSTATE_HURT_RECOVER:
         case 42:
-        case 43:
+        case PLAYER_SUBSTATE_KNOCKED_BACK:
             anim = self->subStateAnims[sub];
             break;
         case 40:
@@ -1132,8 +1132,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->heading = self->stickHeading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
             anim = self->subStateAnims[sub];
             break;
-        case 37:
-        case 38:
+        case PLAYER_SUBSTATE_HURT_SHOCKED:
+        case PLAYER_SUBSTATE_HURT_BURNED:
             flag = 0;
             self->heading = self->stickHeading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
             anim = self->subStateAnims[sub];
@@ -1141,9 +1141,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 speed = 0.0f;
             }
             break;
-        case 50:
-        case 51:
-        case 52:
+        case PLAYER_SUBSTATE_SWING_PUSH_TOWARD:
+        case PLAYER_SUBSTATE_SWING:
+        case PLAYER_SUBSTATE_SWING_PUSH_AWAY:
             if (self->stateAnimPlayer != 0 && AT(void*, self->stateAnimPlayer, 8) == self->linkBlend) {
                 skip = 1;
                 break;
@@ -1152,11 +1152,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             speed = 0.0f;
             start = ((Animation*)anim)->length * 0.5f;
             break;
-        case 53:
+        case PLAYER_SUBSTATE_SWING_HANG_STILL:
             walker = self->stateGraph;
             walkerId = 0x14B;
             break;
-        case 55: {
+        case PLAYER_SUBSTATE_ROLL: {
             Vec4 v;
             u128 vel = Vu0::Q(self->v150);
             f32 most = D_00262E2C;
@@ -1186,14 +1186,14 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             break;
         }
-        case 54:
-        case 56:
+        case PLAYER_SUBSTATE_ROLL_AIRBORNE:
+        case PLAYER_SUBSTATE_ROLL_END:
             anim = PS(void*, 0x25D4);
             break;
-        case 57:
+        case PLAYER_SUBSTATE_MINE_DROP:
             anim = PS(void*, 0x2760);
             break;
-        case 58:
+        case PLAYER_SUBSTATE_MINE_DETONATE:
             anim = PS(void*, 0x2764);
             break;
         }

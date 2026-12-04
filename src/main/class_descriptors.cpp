@@ -1335,9 +1335,9 @@ extern const ClassDescriptor<88> g_playerClass = { &g_turningColliderClass, 0x7,
     (Fn_Table)ComputePlayerSlideRates, (Fn_Table)ResolvePlayerContact, (Fn_Table)ClampPlayerContactLimit, (Fn_Table)PrunePlayerContacts,
     (Fn_Table)ReleasePlayerContacts, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SavePlayerPreviousPosition, (Fn_Table)CapturePlayerPose, (Fn_Table)ApplyPlayerAttachedSetContact, (Fn_Table)RequestColliderLaunch,
-    (Fn_Table)SetPlayerTracked, (Fn_Table)ControlPlayer, (Fn_Table)IsPlayerCameraFree, (Fn_Table)IsPlayerRequestBlocked,
-    (Fn_Table)AcceptPlayerRequest, (Fn_Table)GetPlayerRequestPhase, (Fn_Table)StartPlayerEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishPlayerRequest, (Fn_Table)GetPlayerInteractFlags, (Fn_Table)ReceivePlayerNode, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)SetPlayerTracked, (Fn_Table)ControlPlayer, (Fn_Table)IsPlayerCameraFree, (Fn_Table)IsPlayerImmuneToHit,
+    (Fn_Table)ApplyHitToPlayer, (Fn_Table)GetPlayerHurtPhase, (Fn_Table)StartPlayerEffect, (Fn_Table)SetSwitchedColliderMode,
+    (Fn_Table)RecoverPlayerFromHit, (Fn_Table)GetPlayerInteractFlags, (Fn_Table)ReceivePlayerNode, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetPlayerContactMode, (Fn_Table)IsPlayerGroundContact, 0,
 } };
 extern const ClassDescriptor<28> D_0021B7F8 = { &g_pointObjectClass, 0x80, 0x0, 0x70, {

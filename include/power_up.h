@@ -5,6 +5,8 @@
 #ifndef POWER_UP_H
 #define POWER_UP_H
 
+#include "player_state.h"   // the states the power-ups put the player in
+
 // g_selectedPowerUp, an index into g_powerUpRewards and g_powerUpLabels.
 enum PowerUp {
     POWER_UP_NONE = -1,
@@ -16,15 +18,6 @@ enum PowerUp {
     POWER_UP_DECOY = 5,     // "Decoy" (PLAYER_STATE_DECOY)
     POWER_UP_STUN = 6,      // "Stun" (PLAYER_STATE_STUN)
     POWER_UP_COUNT = 7,
-};
-
-// The player's states its power-ups put him in (Player::state, SetPlayerState). The others are
-// still numbers.
-enum PlayerPowerUpState {
-    PLAYER_STATE_ROLL = 13,     // sub-state 0x37 on the ground, 0x36 in the air
-    PLAYER_STATE_DECOY = 14,
-    PLAYER_STATE_STUN = 15,
-    PLAYER_STATE_MINE = 16,     // sub-state 0x39 to throw the hat, 0x3A to set it off
 };
 
 #endif

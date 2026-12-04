@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "switched_collider.h"
@@ -1297,7 +1298,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
             }
         }
         self->heading = heading;
-        if (self->subState == 0x15) {
+        if (self->subState == PLAYER_SUBSTATE_CONTEXT_ENTER) {
             f32 off = __builtin_fabsf(WrapAngle(ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x) - self->heading));
             if (D_00274E54 < off) {
                 sub = 0x15;
@@ -1306,7 +1307,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         break;
     }
     case 2:
-        if (self->subState == 0x10 || self->subState == 0x14) {
+        if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE || self->subState == PLAYER_SUBSTATE_CONTEXT_MOVE) {
             if (0.0f < self->stickLevel) {
                 sub = 0x14;
                 SetPlayerBlendWeights(self->stickHeading, self->stickLevel, self, (TurnBlendRecords*)self->sixItemsB, self->sixBlendB);
@@ -1497,7 +1498,7 @@ struct BlendSlot;
 void UpdatePlayerTargetPhase(Player* self)
 {
     switch (self->subState) {
-    case 0x11: {
+    case PLAYER_SUBSTATE_CONTEXT_SNEAK: {
         void* slots;
         BlendAnimationView* n;
         void* sounds;
@@ -1533,7 +1534,7 @@ void UpdatePlayerTargetPhase(Player* self)
         PlayPhaseCrossingSound(self, (f32*)sounds, t);
         break;
     }
-    case 0x14: {
+    case PLAYER_SUBSTATE_CONTEXT_MOVE: {
         switch (self->targetMode) {
         case 4:
             UpdateSixEntryBlendWeights(self, self->sixItemsC, self->sixBlendC, self->stateAnimPlayer);
@@ -1550,7 +1551,7 @@ void UpdatePlayerTargetPhase(Player* self)
         PlayPhaseCrossingSound(self, (f32*)self->phaseSoundStates, t);
         break;
     }
-    case 0x10:
+    case PLAYER_SUBSTATE_CONTEXT_IDLE:
         if (self->targetMode == 4) {
             f32 k = 5.0f;
             u8* p1 = (u8*)&self->footProbeA;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "player_state.h"
 #include "game_progress.h"
 #include "asm_func.h"
 #include "list_walk.h"
@@ -634,7 +635,7 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
                 u32 signs = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), v, ones, Vu0::Scalar(radius)) ^ 0xF0;
                 look = signs == 0;
                 if (look && g_player != 0 && self->f5D0 == 1) {
-                    if (g_player->state != 6 || g_player->targetMode != 3 || (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) == 0) {
+                    if (g_player->state != PLAYER_STATE_CONTEXT || g_player->targetMode != 3 || (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) == 0) {
                         hit = (Collider*)FindNearestSpanObject(0, &p0, &p1, 1, (Collider**)&g_player, &span);
                         look = 0;
                     }
@@ -1118,7 +1119,7 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
             }
             break;
         case 2:
-            if (g_player->subState == 0x10) {
+            if (g_player->subState == PLAYER_SUBSTATE_CONTEXT_IDLE) {
                 return;
             }
             break;

@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: CC0-1.0
+// The player's states (Player::state) and sub-states (Player::subState), which SetPlayerState
+// changes (player.cpp). Written for this project from what retail's code does. Sub-state numbers
+// are shared by all the states, each belonging to one (Player::subStateAnims is indexed by them);
+// the ones whose role is not shown keep their numbers.
+#ifndef PLAYER_STATE_H
+#define PLAYER_STATE_H
+
+enum PlayerState {
+    PLAYER_STATE_STAND = 0,
+    PLAYER_STATE_RUN = 1,
+    PLAYER_STATE_AIR = 2,           // jumping, falling, the air moves and the leaps
+    PLAYER_STATE_SWING = 3,         // on a hook (ControlPlayerOnLinkedObject)
+    PLAYER_STATE_HURT = 4,          // hit by a guard or a hazard, tossed back to safety, or dying
+    PLAYER_STATE_WALK_EIGHT_WAY = 5, // moving with an eight-way blend in place of the six-way one
+    PLAYER_STATE_CONTEXT = 6,       // a Circle move on a target: sneaking, a barrel, invisibility, a rail, a spire, a vault (Player::targetMode)
+    PLAYER_STATE_CLIMB = 7,         // along a path (SetPlayerPath) [inference: climbing a pipe or a rope]
+    PLAYER_STATE_LEDGE_HANG = 8,
+    PLAYER_STATE_KEY_SCENE = 9,     // a treasure key collected, or keys unlocking a door
+    PLAYER_STATE_DIVE = 10,         // the Dive power-up on the ground
+    PLAYER_STATE_SCRIPTED = 11,     // held by a script (SetPlayerScripted); hits are refused
+    PLAYER_STATE_BINOCUCOM = 12,    // L1 or R1, and Bentley's messages
+    PLAYER_STATE_ROLL = 13,         // the Roll power-up
+    PLAYER_STATE_DECOY = 14,        // the Decoy power-up
+    PLAYER_STATE_STUN = 15,         // the Stun power-up
+    PLAYER_STATE_MINE = 16,         // the Mine power-up
+};
+
+enum PlayerSubState {
+    PLAYER_SUBSTATE_NONE = -1,
+    // PLAYER_STATE_AIR
+    PLAYER_SUBSTATE_JUMP = 0,               // Cross: the jump's velocity and sound
+    PLAYER_SUBSTATE_JUMP_RISE = 1,          // still rising after the jump's start
+    PLAYER_SUBSTATE_FALL = 2,
+    PLAYER_SUBSTATE_DOUBLE_JUMP = 3,        // Cross in the air, once per jump (Player::canDoubleJump)
+    PLAYER_SUBSTATE_LEAP_INTO_BARREL = 4,   // ends in PLAYER_STATE_CONTEXT with a barrel [inference: the barrel]
+    PLAYER_SUBSTATE_BARREL_EXIT = 5,
+    PLAYER_SUBSTATE_LAUNCHED = 6,           // thrown on a ballistic path (LaunchPlayerTowardPoint)
+    PLAYER_SUBSTATE_JUMP_ATTACK = 7,        // Square in the air
+    PLAYER_SUBSTATE_DIVE_COLLECTION = 8,    // the Dive power-up in the air, with Dive Collection
+    PLAYER_SUBSTATE_LEAP_TO_SPIRE = 10,     // the automatic leaps, each ending on its target
+    PLAYER_SUBSTATE_LEAP_TO_RAIL = 11,
+    PLAYER_SUBSTATE_LEAP_TO_CURVE = 12,
+    PLAYER_SUBSTATE_LEAP_TO_POINT = 13,
+    PLAYER_SUBSTATE_LEAP_TO_HOOK = 14,
+    PLAYER_SUBSTATE_LEAP_TO_CLIMB = 15,
+    // PLAYER_STATE_CONTEXT
+    PLAYER_SUBSTATE_CONTEXT_IDLE = 16,
+    PLAYER_SUBSTATE_CONTEXT_SNEAK = 17,     // moving along a curve or around a point
+    PLAYER_SUBSTATE_CONTEXT_MOVE = 20,      // moving in a barrel, invisible or on a rail
+    PLAYER_SUBSTATE_CONTEXT_ENTER = 21,     // turning into place
+    // PLAYER_STATE_CLIMB
+    PLAYER_SUBSTATE_CLIMB_GRAB = 23,
+    PLAYER_SUBSTATE_CLIMB_IDLE = 24,
+    PLAYER_SUBSTATE_CLIMB_FORWARD = 25,
+    PLAYER_SUBSTATE_CLIMB_BACKWARD = 26,
+    PLAYER_SUBSTATE_CLIMB_TURN = 27,
+    // PLAYER_STATE_KEY_SCENE
+    PLAYER_SUBSTATE_KEY_COLLECTED = 28,
+    PLAYER_SUBSTATE_KEY_UNLOCK = 30,
+    // PLAYER_STATE_DIVE
+    PLAYER_SUBSTATE_DIVE = 31,
+    // PLAYER_STATE_BINOCUCOM
+    PLAYER_SUBSTATE_BINOCUCOM_RAISE = 33,
+    PLAYER_SUBSTATE_BINOCUCOM_LOOK = 34,
+    PLAYER_SUBSTATE_BINOCUCOM_LOWER = 35,
+    // PLAYER_STATE_HURT: the ones that end in LoseLife are the deaths
+    PLAYER_SUBSTATE_HURT_RECOVER = 36,      // a Lucky Charm took the hit
+    PLAYER_SUBSTATE_HURT_SHOCKED = 37,      // hit kind 1; motion held [inference: an electric hit, from its ring's texture]
+    PLAYER_SUBSTATE_HURT_BURNED = 38,       // hit kind 2; motion held [inference: a fire hit]
+    PLAYER_SUBSTATE_WATER_SURVIVE = 39,     // fell in water with Water Safety or a charm
+    PLAYER_SUBSTATE_PIT_SURVIVE = 41,       // fell into a pit with Defy Gravity or a charm
+    PLAYER_SUBSTATE_KNOCKED_BACK = 43,      // the plain hit
+    PLAYER_SUBSTATE_TOSSED_TO_SAFETY = 44,  // thrown back to a safe point (TossPlayerAtTarget)
+    PLAYER_SUBSTATE_DEATH_KNOCKED = 45,     // a hit with no charm left
+    PLAYER_SUBSTATE_DEATH_COLLAPSE = 46,
+    PLAYER_SUBSTATE_DEATH_DROWN = 47,
+    PLAYER_SUBSTATE_DEATH_PIT = 48,
+    // PLAYER_STATE_SWING
+    PLAYER_SUBSTATE_SWING_PUSH_TOWARD = 50,
+    PLAYER_SUBSTATE_SWING = 51,
+    PLAYER_SUBSTATE_SWING_PUSH_AWAY = 52,
+    PLAYER_SUBSTATE_SWING_HANG_STILL = 53,
+    // PLAYER_STATE_ROLL
+    PLAYER_SUBSTATE_ROLL_AIRBORNE = 54,
+    PLAYER_SUBSTATE_ROLL = 55,
+    PLAYER_SUBSTATE_ROLL_END = 56,
+    // PLAYER_STATE_MINE
+    PLAYER_SUBSTATE_MINE_DROP = 57,
+    PLAYER_SUBSTATE_MINE_DETONATE = 58,
+};
+
+#endif

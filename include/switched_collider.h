@@ -397,9 +397,9 @@ struct Player : TurningCollider {
     void* previousAimCurve;   // 0x2214: the same
     f32 f2218;               // 0x2218
     s32 pathFlipped;        // 0x221C: set, the path's frame is turned about (func_001D1630)
-    s32 state;              // 0x2220: the player's state, 0..16
+    s32 state;              // 0x2220: its PlayerState (player_state.h)
     f32 stateStartTime;     // 0x2224: the time the state was entered
-    s32 subState;           // 0x2228: the sub-state within the state
+    s32 subState;           // 0x2228: its PlayerSubState
     f32 subStateStartTime;  // 0x222C: the time the sub-state was entered
     ObjectMessage* stateAnimPlayer; // 0x2230: the message whose object set it lets go of (func_00198EF8)
     void* stateWalker;      // 0x2234: the player's state walker
@@ -422,7 +422,7 @@ struct Player : TurningCollider {
     f32 stickFullTime;      // 0x2278: the time the stick reached full during the jump
     f32 stickReleaseTime;   // 0x227C: the time the stick came off full during the jump
     u8 pad2280[0x2284 - 0x2280];
-    f32 f2284;              // 0x2284
+    f32 jumpPressTime;      // 0x2284: when Cross was pressed without a jump; the press still jumps within 0.1 s
     u8 pad2288[0x2290 - 0x2288];
     Vec4 v2290;            // 0x2290: the steer direction func_0017D5D8 keeps
     f32 linkPushTime;       // 0x22A0: the time the stick last pushed along or against the link (func_001CD0C8)
@@ -489,7 +489,7 @@ struct Player : TurningCollider {
     Vec4U phaseSoundStates[5]; // 0x2440: D_002636A0 to D_002636E0 at set-up, copied whole (InitPlayer)
     void* f2490;             // 0x2490
     void* f2494;             // 0x2494
-    s32 f2498;              // 0x2498
+    s32 canDoubleJump;      // 0x2498: set by a jump, cleared by the double jump and the air moves
     f32 f249C;               // 0x249C
     void* ledgeCollider;    // 0x24A0: the collider whose ledge the player holds
     u8 pad24A4[0x24B0 - 0x24A4];
@@ -564,7 +564,7 @@ struct Player : TurningCollider {
     f32 outerFadeScale;     // 0x2724: 1.0 at set-up (InitPlayer)
     f32 innerFadeScale;     // 0x2728: 1.0 at set-up
     BaseObject* f272C;       // 0x272C
-    s32 requestAccepted;    // 0x2730: set when the request message is taken
+    s32 hitCounted;         // 0x2730: set when a hit costs a charm or a life (ApplyHitToPlayer)
     f32 buttonPressTime;    // 0x2734: the time state 4 last took the pad's 0x40 press (ControlPlayer)
     s32 pressArmed;         // 0x2738: set, ControlPlayer runs the player's callback within D_00263910 of it
     void* savedHook;        // 0x273C: the hook (+0x3C8) put aside on entering state 13, given back on leaving it (func_00175170)

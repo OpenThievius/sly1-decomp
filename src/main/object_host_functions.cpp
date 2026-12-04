@@ -2542,8 +2542,8 @@ ScriptValue* PlaceScriptPlayerOnGround(ScriptValue* ret, Player* obj, s32 unused
 }
 
 // Script function: when the player is in state 3 or 7, releases it to state 2
-// (ReleasePlayerToState2).
-ScriptValue* ReleaseScriptPlayerToState2(ScriptValue* ret, Player* obj, s32 unused, ScriptValue* args)
+// (DropPlayerFromHold).
+ScriptValue* DropScriptPlayerFromHold(ScriptValue* ret, Player* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -2551,7 +2551,7 @@ ScriptValue* ReleaseScriptPlayerToState2(ScriptValue* ret, Player* obj, s32 unus
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    ReleasePlayerToState2(obj);
+    DropPlayerFromHold(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -2598,7 +2598,7 @@ ScriptValue* SetScriptPlayerPath(ScriptValue* ret, Player* obj, s32 unused, Scri
 
 // Script function: puts the player into state 11 when the flag is set and into state 0 when it is
 // clear.
-ScriptValue* SwitchScriptPlayerState11(ScriptValue* ret, Player* obj, s32 unused, ScriptValue* args)
+ScriptValue* SetScriptPlayerScripted(ScriptValue* ret, Player* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -2609,7 +2609,7 @@ ScriptValue* SwitchScriptPlayerState11(ScriptValue* ret, Player* obj, s32 unused
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SwitchPlayerState11(obj, out);
+    SetPlayerScripted(obj, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -5045,12 +5045,12 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 1368; p->putter = 1368; p->offset = 1368; p++;
     p->type = 0; p->flags = 0x82; p->getter = 1668; p->offset = 1668; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PlaceScriptPlayerOnGround; p->putter = 3; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ReleaseScriptPlayerToState2; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)DropScriptPlayerFromHold; p->putter = 0; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IgnoreScriptPlayerArgument; p->putter = 1; p++;
     p->type = 0; p->flags = 0x92; p->getter = 8640; p->putter = 8640; p->offset = 8640; p++;
     p->type = 4178; p->flags = 0x22; p->getter = 10008; p->putter = (sptr)SetPlayerPadSelectMode; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptPlayerPath; p->putter = 1; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SwitchScriptPlayerState11; p->putter = 1; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptPlayerScripted; p->putter = 1; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptStunActive; p->putter = 1; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SwapInScriptPlayerStandIn; p->putter = 0; p++;
     p->type = 0; p->flags = 0x92; p->getter = 11220; p->putter = 11220; p->offset = 11220; p++;

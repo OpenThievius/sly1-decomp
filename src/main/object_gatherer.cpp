@@ -9,6 +9,7 @@
 // is ours, after its largest family, the object gatherer (class 0x41); none of its families names
 // the whole.
 #include "common.h"
+#include "player_state.h"
 #include "switched_collider.h"
 #include "object_set.h"
 #include "object_gatherer.h"
@@ -1186,7 +1187,7 @@ void HandleVaultNotification(Vault* self, s32 msg, s32* rec)
         if (self->f654 != 0 && g_player != 0) {
             g_player->targetSwitch = self;
             g_player->targetMode = 7;
-            SetPlayerState(g_player, 6, 16);
+            SetPlayerState(g_player, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
         } else {
             s32 reaction;
             s32 found;

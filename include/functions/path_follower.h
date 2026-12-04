@@ -19,8 +19,8 @@ struct ValueRange;
 struct Vec4;
 
 void QueuePlayerMarkerRingDraw(Player* self, RingSource* a, void* b);
-s32 GetPlayerRequestPhase(Player* self);
-void FinishPlayerRequest(Player* self);
+s32 GetPlayerHurtPhase(Player* self);
+void RecoverPlayerFromHit(Player* self);
 void NotifyPlayerGroundObject(Player* self);
 s32 ProbeColliderBelowPoint(Player* self, Collider* col, Vec4* out);
 void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 t);

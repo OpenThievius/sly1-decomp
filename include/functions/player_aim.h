@@ -20,7 +20,7 @@ void UpdatePlayerAimTarget(Player* s);
 void HandlePlayerAimButton(Player* self, PadRecord* other);
 void FindNearestClass75Ahead(Player* self, s32 mode, void* tbl, void** found, f32* dir, f32 a, f32 b);
 void SetPlayerClass75AheadBlend(Player* s, TwoBlendWeights* out, void* ctx);
-void TurnPlayerToClass75AheadMask8(Player* self);
-void TurnPlayerToClass75AheadMask4(Player* self);
+void AimPlayerDiveAhead(Player* self);
+void AimPlayerJumpAttackAhead(Player* self);
 
 #endif

@@ -58,7 +58,7 @@ func_001F5218	InitC37	slot 0 of class 0x37: runs InitContactTracker, sets bit 43
 func_001F5268	UpdateC37	original assembly: slot 0x54 of class 0x37, its update slot: runs UpdateCollider, collects its mesh hits with the active switched collider (GetActiveSwitchedCollider, CollectMeshHits, AddMeshContacts) and offers the player a launch at its tracked nodes (OfferTrackedNodeLaunch)
 func_001F5590	InitTrackedNodes	sets the record's owner, zeroes 0x04 and sets 0x08 to 150.0
 func_001F55A8	FillTrackedNodes	adds the owner's children of id 0x7E or 0x6E to nodes (up to 32), then each object found for the ids in keys through AddTrackedNode
-func_001F56D8	LaunchPlayerAtTrackedNode	the callback OfferTrackedNodeLaunch hands over: picks the best target among the record's nodes (ChooseBestTargetCandidate); with nodes found sets the player on the arc to it and puts it in state 2, else LaunchPlayerAtTarget
+func_001F56D8	LaunchPlayerAtTrackedNode	the callback OfferTrackedNodeLaunch hands over: picks the best target among the record's nodes (ChooseBestTargetCandidate); with nodes found sets the player on the arc to it and puts it in state 2, else TossPlayerAtTarget
 func_001F57E0	OfferTrackedNodeLaunch	fills the request with the record's word +0x04, the record and LaunchPlayerAtTrackedNode as its callback, and raises script event 2 on the record's owner (RequestAttachedSetLaunch, RequestContactTrackerLaunch)
 func_001F5840	AddTrackedKey	appends an id to keys (up to 32) and counts it
 func_001F5868	AddTrackedNode	appends the object to nodes (up to 32) if it is of kind 0x7E, 0x6E, 0x76, 0x70, 0x71 or 0x81

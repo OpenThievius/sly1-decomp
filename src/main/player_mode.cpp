@@ -115,7 +115,7 @@ void SelectPowerUp(s32 powerUp)
         if (g_player == 0)
             goto tail;
         if (g_player->state == PLAYER_STATE_ROLL)
-            SetPlayerState(g_player, 0, -1);
+            SetPlayerState(g_player, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
         break;
     case POWER_UP_MINE:
         if (g_player == 0)
@@ -193,7 +193,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
             if (state == 10) {
                 break;
             }
-            if (state == 2 && g_player->subState == 8) {
+            if (state == 2 && g_player->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
                 break;
             }
         }
@@ -212,7 +212,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         ok = g_player->state != PLAYER_STATE_MINE;
         break;
     }
-    if (g_player != 0 && g_player->state == 4) {
+    if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
         ok = 0;
     }
     if (g_typedTextCaptionBox.mode != 0) {
@@ -239,7 +239,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
             self->slowDownHeld = 0;
         } else if (g_typedTextCaptionBox.state == 3) {
             self->slowDownHeld = 0;
-        } else if (self->state == 2) {
+        } else if (self->state == PLAYER_STATE_AIR) {
             if (pad->flags & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 self->slowDownHeld = 1;
@@ -261,9 +261,9 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         break;
     case POWER_UP_ROLL:
         switch (self->state) {
-        case 0:
-        case 1:
-        case 2:
+        case PLAYER_STATE_STAND:
+        case PLAYER_STATE_RUN:
+        case PLAYER_STATE_AIR:
             if (pad->flags & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 if (self->groundContact != 0) {
@@ -275,13 +275,13 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_DECOY:
-        if ((u32)self->state < 2 && (pad->flags & PAD_BUTTON_TRIANGLE) && self->contactOwner != 0) {
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->contactOwner != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             SetPlayerState(self, PLAYER_STATE_DECOY, -1);
         }
         break;
     case POWER_UP_STUN:
-        if ((u32)self->state < 2) {
+        if ((u32)self->state < PLAYER_STATE_AIR) {
             if (pad->flags & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 SetPlayerState(self, PLAYER_STATE_STUN, -1);
@@ -292,7 +292,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_MINE:
-        if ((u32)self->state < 2 && (pad->flags & PAD_BUTTON_TRIANGLE) && self->f1518 != 0) {
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->f1518 != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             if (IsObjectAttached((BaseObject*)self->f1518)) {
                 Vec4 d;

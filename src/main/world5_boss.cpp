@@ -2,6 +2,7 @@
 // From 0x1793C0 to 0x17B998: the mode collider, the gauge mode object and the countdown. Its name
 // is ours, after the mode collider, which holds most of its code.
 #include "common.h"
+#include "player_state.h"
 #include "asm_functions.h"
 #include "switched_collider.h"
 #include "world5_boss.h"
@@ -266,7 +267,7 @@ void UpdateWorld5ModeCollider(World5ModeCollider* self, f32 dt)
         if (g_player != 0) {
             g_player->desc->m02(g_player);
             SetSwitchedColliderEnabled(g_player, 1);
-            SetPlayerState(g_player, 2, 2);
+            SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             g_player->desc02()->m1F(g_player, (PlacedObject*)self->playerFrameObject);
             g_player->focusPoint = g_player->v140;
             ActivateSwitchedCollider(g_player);
