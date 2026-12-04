@@ -685,7 +685,7 @@ typedef void (*PlayerRequestFn)(void* data, Player* self);
 struct PlayerRequestMessage { Player* self; s32 v; };
 
 s32 MaskWorldBitsBySave(void);
-s32 HasSpareCount(void);
+s32 HasLuckyCharm(void);
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -727,7 +727,7 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
         }
     check:
         if (self->requestAccepted != 0) {
-            if (HasSpareCount() != 0) {
+            if (HasLuckyCharm() != 0) {
                 self->pulseActive = 1;
                 self->pulseStartTime = g_gameTime[0];
             }
@@ -787,7 +787,7 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
         break;
     }
     case 3:
-        if (self->requestAccepted == 0 || HasSpareCount() != 0) {
+        if (self->requestAccepted == 0 || HasLuckyCharm() != 0) {
             SetPlayerState(self, 4, 0x27);
             SetPlayerCallback(self, FinishPlayerRequest);
         } else {
@@ -796,7 +796,7 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
         break;
     case 4:
         self->desc02()->m20(self, (Vec4*)g_requestDropVelocity);
-        if (HasSpareCount() != 0) {
+        if (HasLuckyCharm() != 0) {
             SetPlayerState(self, 4, 0x28);
             SetPlayerCallback(self, FinishPlayerRequest);
         } else {
@@ -804,7 +804,7 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
         }
         break;
     case 5:
-        if (self->requestAccepted == 0 || HasSpareCount() != 0) {
+        if (self->requestAccepted == 0 || HasLuckyCharm() != 0) {
             SetPlayerState(self, 4, 0x29);
             SetPlayerCallback(self, FinishPlayerRequest);
         } else {
@@ -821,7 +821,7 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
     return self->requestAccepted;
 }
 
-s32 HasSpareCount(void);
+s32 HasLuckyCharm(void);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
@@ -835,7 +835,7 @@ void ContinuePlayerRequestKind0(Player* self)
         (IsObjectOfKind((BaseObject*)self->touchedObject, 0x70) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x71) ||
          IsObjectOfKind((BaseObject*)self->touchedObject, 0x81) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x6F) ||
          IsObjectOfKind((BaseObject*)self->touchedObject, 0x7F) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x76))) {
-        if (HasSpareCount()) {
+        if (HasLuckyCharm()) {
             FinishSwitchedCollider(self);
             void* p = self->touchedObject;
             SetPlayerState(self, 2, 2);
@@ -844,7 +844,7 @@ void ContinuePlayerRequestKind0(Player* self)
             SetPlayerState(self, 4, 0x2D);
         }
     } else {
-        if (HasSpareCount()) {
+        if (HasLuckyCharm()) {
             SetPlayerState(self, 4, 0x24);
             SetPlayerCallback(self, FinishPlayerRequest);
         } else {
@@ -878,11 +878,11 @@ void ContinuePlayerRequestKind6(Player* self)
     SetPlayerCallback(self, ContinuePlayerSubState2A);
 }
 
-// The callback of sub-state 0x2A: continue-method 0x50 when HasSpareCount says there is a spare,
+// The callback of sub-state 0x2A: continue-method 0x50 when HasLuckyCharm says there is a spare,
 // else state 4 sub-state 0x2D.
 void ContinuePlayerSubState2A(Player* self)
 {
-    if (HasSpareCount()) {
+    if (HasLuckyCharm()) {
         self->desc05()->m50(self);
     } else {
         SetPlayerState(self, 4, 0x2D);
@@ -890,12 +890,12 @@ void ContinuePlayerSubState2A(Player* self)
 }
 
 // Calls the player's methods 0x20 and 0x21 with its saved velocity and spin, then goes to the
-// continue-method 0x50 when HasSpareCount says there is a spare, else to state 4 sub-state 0x2D.
+// continue-method 0x50 when HasLuckyCharm says there is a spare, else to state 4 sub-state 0x2D.
 void ContinuePlayerRequestKind1Or2(Player* self)
 {
     self->desc02()->m20(self, &self->savedVelocity);
     self->desc02()->m21(self, &self->savedSpin);
-    if (HasSpareCount()) {
+    if (HasLuckyCharm()) {
         self->desc05()->m50(self);
     } else {
         SetPlayerState(self, 4, 0x2D);
@@ -968,14 +968,14 @@ zero:
 }
 
 void SetCrossfadeRatioDeep(PlacedObject* self, f32 value);
-void SpendReserveUnit(void);
+void LoseLife(void);
 
 // Ends a request state: sets the object's crossfade ratio to 1 through its tree and calls
-// SpendReserveUnit.
+// LoseLife.
 void EndPlayerRequestState(void* self)
 {
     SetCrossfadeRatioDeep((PlacedObject*)self, 1.0f);
-    SpendReserveUnit();
+    LoseLife();
 }
 
 struct AnimRecord;

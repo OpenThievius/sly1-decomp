@@ -6,8 +6,8 @@ void StartPauseMenuExitFade(void)
     FadeRequest args;
     args.kind = 1;
     args.text = g_sessionFadeKey + D_eu_00263710 * 32;
-    args.f08 = -1;
-    args.f0C = -1;
+    args.arrivalKeyA = -1;
+    args.arrivalKeyB = -1;
     args.flags = 4;
     StartScreenFade(&g_screenFade, &args, 0);
 }

@@ -38,8 +38,8 @@ l4490:
 larg:
     args.kind = 1;
     args.key = &D_00275B04;
-    args.f08 = -1;
-    args.f0C = -1;
+    args.arrivalKeyA = -1;
+    args.arrivalKeyB = -1;
     args.flags = 0;
     StartScreenFade(&g_screenFade, &args, n);
 }

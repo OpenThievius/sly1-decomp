@@ -13,7 +13,7 @@ void HandleWorld5ModeColliderActivation(World5ModeCollider* self, void* active)
     if (active) {
         Vu0::Q(((T217D_BF0Aim*)&g_spinningSpriteElement)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     } else {
-        g_spinningSpriteElement.vt->m16(&g_spinningSpriteElement, 0);
+        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 0);
         self->pulseActive = 0;
     }
 }

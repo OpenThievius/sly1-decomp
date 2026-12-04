@@ -3,6 +3,7 @@
 // selector (three pick-one screens, each with its input, opening and drawing), and the box styles
 // its static initialiser builds. Its name is ours, after that role.
 #include "common.h"
+#include "pause_menu_page.h"
 #include "asm_func.h"
 #include "switched_collider.h"
 #include "state_trigger.h"
@@ -268,30 +269,30 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     StateWalker* p = self->walkers[0].walker;
 
     if (p->currentEntry != p->index) {
-        g_copiedTextCaption.vt->m08(&g_copiedTextCaption, "");
+        g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "");
     } else if (self->choice == 0) {
-        g_copiedTextCaption.vt->m08(&g_copiedTextCaption, "Bentley");
+        g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Bentley");
     } else {
         s32 flags = g_saveData->levels[self->choice].f448;
         if (flags & 1) {
             SetElementTextFromIndexedCounts(&g_copiedTextCaption, self->choice);
         } else if (self->choice == self->walkerChoice) {
-            g_copiedTextCaption.vt->m08(&g_copiedTextCaption, "Murray");
+            g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Murray");
         } else {
             s1 = 1;
-            g_copiedTextCaption.vt->m08(&g_copiedTextCaption, "");
+            g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "");
         }
     }
 
     SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
     g_copiedTextCaption.announce = 0;
-    g_copiedTextCaption.vt->m14(&g_copiedTextCaption);
+    g_copiedTextCaption.vt->show(&g_copiedTextCaption);
 
     if (s1 != 0) {
-        g_selectionCaption.vt->m08(&g_selectionCaption, "Press &2X&. to Start Mission!");
-        g_selectionCaption.vt->m14(&g_selectionCaption);
+        g_selectionCaption.vt->setText(&g_selectionCaption, "Press &2X&. to Start Mission!");
+        g_selectionCaption.vt->show(&g_selectionCaption);
     } else {
-        g_selectionCaption.vt->m15(&g_selectionCaption);
+        g_selectionCaption.vt->hide(&g_selectionCaption);
     }
 }
 
@@ -523,7 +524,7 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* arg)
     }
     if ((arg->flags & 0x800) || (arg->connectionMode == 1 && 5.0f <= g_gameTime[0])) {
         ClearPadPressedBits(arg, 0x800);
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x17);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
     if ((arg->flags & 0x140) != 0) {
@@ -554,8 +555,8 @@ void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 v)
             self->sound = 0;
         }
         ClearPadSelectFlags(1);
-        self->vt->m15(self);
-        g_copiedTextCaption.vt->m15(&g_copiedTextCaption);
+        self->vt->hide(self);
+        g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
     }
     self->open = v;
 }
@@ -718,7 +719,7 @@ void SetGridSelectorOpen(ChoiceGridCaption* self, s32 flag)
         s32 bit = 15;
         SetPadSelectFlags(1);
         ResetPadStepRepeat(&g_padRecord);
-        self->vt->m14(self);
+        self->vt->show(self);
         s32 mask = TestGridEntryBit(15);
         GameProgress* g = g_saveData;
         for (; bit > 0; bit--) {
@@ -730,7 +731,7 @@ void SetGridSelectorOpen(ChoiceGridCaption* self, s32 flag)
         self->cursor = bit;
     } else {
         ClearPadSelectFlags(1);
-        self->vt->m15(self);
+        self->vt->hide(self);
     }
     self->open = flag;
 }

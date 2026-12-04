@@ -70,8 +70,9 @@
 #define g_lookupObjectClass                               D_00217A90
 #define g_coneVolumeClass                                 D_00217B60
 #define g_switchedColliderClass                           D_00217C30
-#define g_reserveCountCaptionMethods                      D_00217E30
+#define g_livesCaptionMethods                             D_00217E30
 #define g_collectedItemCaptionMethods                     D_00217E80
+#define g_coinCountCaptionMethods                         D_00217F20
 #define g_pairControllerCountCaptionMethods               D_00217F70
 #define g_gaugeAmountCaptionMethods                       D_00217FC0
 #define g_pathFollowerSecondCountCaptionMethods           D_00218060
@@ -1210,8 +1211,9 @@
 #define g_padPatterns                                     D_0026B8B0
 #define g_padPatternSetting                               D_0026C3DC
 #define g_elementPlaces                                   D_0026C3E0
-#define g_reserveCountCaption                             D_0026C6C8
+#define g_livesCaption                                    D_0026C6C8
 #define g_collectedItemCaption                            D_0026C948
+#define g_coinCountCaption                                D_0026CE48
 #define g_pairControllerCountCaption                      D_0026D0C8
 #define g_gaugeAmountCaption                              D_0026D348
 #define g_pathFollowerFirstCountCaption                   D_0026D5C8
@@ -3179,7 +3181,7 @@
 #define UpdateTimeRangeNotifier                           func_00147FB0
 #define PlaceSpareSoundNotifier                           func_00148038
 #define AddReserveUnit                                    func_00148178
-#define CountPickupTowardHundred                          func_001481A0
+#define CollectCoin                                       func_001481A0
 #define SetEffectNotifierState                            func_00148298
 #define InitSoundNotifier                                 func_00148400
 #define SetSoundNotifierState                             func_00148470
@@ -3617,7 +3619,7 @@
 #define ResumeAtSavedLevel                                func_00160948
 #define ComputeCompletionPercent                          func_00160B28
 #define SetSpareCount                                     func_00160C48
-#define HasSpareCount                                     func_00160C58
+#define HasLuckyCharm                                     func_00160C58
 #define GetIndexedTargetSlot                              func_00160CA0
 #define ClearTwoWords                                     func_00160CC8
 #define ResetCounter                                      func_00160CE8
@@ -3626,7 +3628,7 @@
 #define MaskWorldBitsBySave                               func_00160D10
 #define GetCurrentLevelBit                                func_00160D30
 #define GetSpareCountLimit                                func_00160D98
-#define SpendReserveUnit                                  func_00160DA0
+#define LoseLife                                          func_00160DA0
 #define ClearRecordBody                                   func_00160E80
 #define CopyMeshTransformed                               func_00160EA0
 #define CollectEntriesForKey                              func_00161028

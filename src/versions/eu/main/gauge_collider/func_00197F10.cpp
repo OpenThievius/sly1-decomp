@@ -32,9 +32,9 @@ void HandleGaugeColliderNotification(GaugeCollider* self, s32 kind, void* rec)
             }
             if (code < 0x3F6) {
                 StopTimer(&g_timerElement);
-                g_gaugeAmountCaption.vt->m15(&g_gaugeAmountCaption);
-                g_gaugeColliderCaption.vt->m15(&g_gaugeColliderCaption);
-                g_timerElement.vt->m15(&g_timerElement);
+                g_gaugeAmountCaption.vt->hide(&g_gaugeAmountCaption);
+                g_gaugeColliderCaption.vt->hide(&g_gaugeColliderCaption);
+                g_timerElement.vt->hide(&g_timerElement);
                 SetWorldActiveFollower(self->world, 0);
             }
         }

@@ -545,20 +545,20 @@ void UpdatePathFollowerScreenElements(PathFollower* self)
         break;
     }
     if (a != 0) {
-        D_0026D848.vt->m14(&D_0026D848);
-        g_pathFollowerFirstCountCaption.vt->m14(&g_pathFollowerFirstCountCaption);
-        g_pathFollowerSecondCountCaption.vt->m14(&g_pathFollowerSecondCountCaption);
+        D_0026D848.vt->show(&D_0026D848);
+        g_pathFollowerFirstCountCaption.vt->show(&g_pathFollowerFirstCountCaption);
+        g_pathFollowerSecondCountCaption.vt->show(&g_pathFollowerSecondCountCaption);
     } else {
-        D_0026D848.vt->m15(&D_0026D848);
-        g_pathFollowerFirstCountCaption.vt->m15(&g_pathFollowerFirstCountCaption);
-        g_pathFollowerSecondCountCaption.vt->m15(&g_pathFollowerSecondCountCaption);
+        D_0026D848.vt->hide(&D_0026D848);
+        g_pathFollowerFirstCountCaption.vt->hide(&g_pathFollowerFirstCountCaption);
+        g_pathFollowerSecondCountCaption.vt->hide(&g_pathFollowerSecondCountCaption);
     }
     if (b != 0) {
-        g_firstTallyCaption.vt->m14(&g_firstTallyCaption);
-        g_secondTallyCaption.vt->m14(&g_secondTallyCaption);
+        g_firstTallyCaption.vt->show(&g_firstTallyCaption);
+        g_secondTallyCaption.vt->show(&g_secondTallyCaption);
     } else {
-        g_firstTallyCaption.vt->m15(&g_firstTallyCaption);
-        g_secondTallyCaption.vt->m15(&g_secondTallyCaption);
+        g_firstTallyCaption.vt->hide(&g_firstTallyCaption);
+        g_secondTallyCaption.vt->hide(&g_secondTallyCaption);
     }
 }
 
@@ -1097,7 +1097,7 @@ void ResetWorldSubsystems(World* a0)
         ResetFrontMemory();
         // a field access here changes retail's code: the elements' callback words (onDone, onWarn)
         // are stored packed, and the elements are reached through byte pointers
-        u8* c = (u8*)&D_0026CE48;
+        u8* c = (u8*)&g_coinCountCaption;
         u8* e = (u8*)&g_timerElement;
         g_camera = 0;
         g_coloredTriangleSet = 0;
@@ -2213,7 +2213,7 @@ void ShowCountedScreenElement(World* self)
 {
     if (++self->elementHolds == 1) {
         SetScreenElementHoldTime(&g_letterboxElement, 0.0f);
-        g_letterboxElement.vt->m14(&g_letterboxElement);
+        g_letterboxElement.vt->show(&g_letterboxElement);
     }
 }
 
@@ -2221,7 +2221,7 @@ void ShowCountedScreenElement(World* self)
 void HideCountedScreenElement(World* self)
 {
     if (--self->elementHolds == 0) {
-        g_letterboxElement.vt->m15(&g_letterboxElement);
+        g_letterboxElement.vt->hide(&g_letterboxElement);
     }
 }
 
@@ -2272,10 +2272,10 @@ void ClearWorldFlagBit(World* self, s32 bit)
 
 void GetSaveSpareCount(void* self, s32* out)
 {
-    *out = g_saveData->spareCount;
+    *out = g_saveData->luckyCharms;
 }
 
 void GetReserveUnitCount(void* unused, s32* out)
 {
-    *out = g_saveData->reserveCount;
+    *out = g_saveData->lives;
 }

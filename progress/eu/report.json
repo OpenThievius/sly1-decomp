@@ -13991,7 +13991,7 @@
      "address": "8352",
      "metadata": {
       "virtual_address": "1344672",
-      "demangled_name": "CountPickupTowardHundred"
+      "demangled_name": "CollectCoin"
      }
     },
     {
@@ -18887,7 +18887,7 @@
      "address": "6008",
      "metadata": {
       "virtual_address": "1446584",
-      "demangled_name": "HasSpareCount"
+      "demangled_name": "HasLuckyCharm"
      }
     },
     {
@@ -18986,7 +18986,7 @@
      "address": "6336",
      "metadata": {
       "virtual_address": "1446912",
-      "demangled_name": "SpendReserveUnit"
+      "demangled_name": "LoseLife"
      }
     },
     {

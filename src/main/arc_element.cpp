@@ -1004,7 +1004,7 @@ void UpdateArc(HeldItemSparkle* self)
         }
         break;
     }
-    self->vt->m16(self, state);
+    self->vt->setMode(self, state);
     SetArcPhase(self, sub);
 }
 
@@ -1294,17 +1294,17 @@ void SetArcTarget(HeldItemSparkle* self, void* value)
 {
     if (value == self->target) return;
     if (self->target == 0) {
-        g_typedTextCaptionBox.vt->m08(&g_typedTextCaptionBox, 0);
+        g_typedTextCaptionBox.vt->setText(&g_typedTextCaptionBox, 0);
     }
     self->target = value;
     if (g_typedTextCaptionBox.state == 4) {
         ApplyArcTarget(self);
         if (self->target != 0) {
-            self->vt->m16(self, 2);
+            self->vt->setMode(self, 2);
             SetArcPhase(self, 1);
             SetArcFade(self, 0);
         } else {
-            self->vt->m16(self, 0);
+            self->vt->setMode(self, 0);
             SetArcPhase(self, 3);
             SetArcFade(self, 0);
             SetArcSpecialObject(self, 0);

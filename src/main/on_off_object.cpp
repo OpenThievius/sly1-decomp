@@ -1384,7 +1384,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     RestoreSelectionCaptionCamera(&g_selectionCaption);
     UpdateWorldContacts(g_currentWorld, 0);
     UpdateCamera(g_camera, 0, g_frameStep);
-    if (self->flags & 0x10) g_reserveCountCaption.vt->m14(&g_reserveCountCaption);
+    if (self->flags & 0x10) g_livesCaption.vt->show(&g_livesCaption);
     SetGameClockScale(1.0f);
 end:
     ResetVolumeChannelFactors();

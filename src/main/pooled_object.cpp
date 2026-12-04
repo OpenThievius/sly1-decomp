@@ -1506,7 +1506,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         nm = msg->text;
         if (nm && *nm) {
-            g_typedTextCaptionBox.vt->m08(&g_typedTextCaptionBox, (const char*)nm);
+            g_typedTextCaptionBox.vt->setText(&g_typedTextCaptionBox, (const char*)nm);
             if (s2) {
                 *(Rgba4*)&g_typedTextCaptionBox.highlight = s2->color;
             } else {
@@ -1843,12 +1843,12 @@ void UpdateScatterLevelLimits(ScatterController* self)
 {
     if (D_00275B00 & 8) {
                 if (((ScatterTable*)self->table)->bandStart1 <= g_currentEntry->dt && g_currentEntry->dt < ((ScatterTable*)self->table)->bandStart2) {
-            if (g_saveData->spareCount < ((ScatterTable*)self->table)->spareCount1) {
+            if (g_saveData->luckyCharms < ((ScatterTable*)self->table)->spareCount1) {
                 SetSpareCount(((ScatterTable*)self->table)->spareCount1);
                 self->spareRaised = 1;
             }
         } else if (((ScatterTable*)self->table)->bandStart2 <= g_currentEntry->dt) {
-            if (g_saveData->spareCount < ((ScatterTable*)self->table)->spareCount2) {
+            if (g_saveData->luckyCharms < ((ScatterTable*)self->table)->spareCount2) {
                 SetSpareCount(((ScatterTable*)self->table)->spareCount2);
                 self->spareRaised = 1;
             }
@@ -1871,7 +1871,7 @@ void RaiseScatterLevels(ScatterController* self, f32 amount)
 {
     f32 x = g_currentEntry->dt + amount * ((ScatterTable*)self->table)->levelScale;
     SetScatterLevel(self, x);
-    s32 index = g_saveData->reserveCount;
+    s32 index = g_saveData->lives;
     f32 y;
     if (index < 0) {
         y = ((ScatterTable*)self->table)->f40;

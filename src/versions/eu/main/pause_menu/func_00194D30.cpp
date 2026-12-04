@@ -45,7 +45,7 @@ void SetPauseMenuLayerPage(Self_194D30_eu* self, s32 idx, s32 value)
             } else {
                 self->f588 = s2;
                 self->f584 = 1;
-                ((ScreenElement*)self)->vt->m16((ScreenElement*)self, 3);
+                ((ScreenElement*)self)->vt->setMode((ScreenElement*)self, 3);
             }
           }
         }

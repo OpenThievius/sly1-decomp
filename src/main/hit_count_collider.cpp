@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "pause_menu_page.h"
 #include "asm_functions.h"
 #include "id_linked_object.h"
 #include "asm_func.h"
@@ -212,11 +213,11 @@ s32 AreMenusAndFadeClear();
 void ShowHitCountColliderCounters()
 {
     if (AreMenusAndFadeClear()) {
-        g_hitCountCaptionA.vt->m14(&g_hitCountCaptionA);
-        g_hitCountCaptionB.vt->m14(&g_hitCountCaptionB);
+        g_hitCountCaptionA.vt->show(&g_hitCountCaptionA);
+        g_hitCountCaptionB.vt->show(&g_hitCountCaptionB);
     } else {
-        g_hitCountCaptionA.vt->m15(&g_hitCountCaptionA);
-        g_hitCountCaptionB.vt->m15(&g_hitCountCaptionB);
+        g_hitCountCaptionA.vt->hide(&g_hitCountCaptionA);
+        g_hitCountCaptionB.vt->hide(&g_hitCountCaptionB);
     }
 }
 
@@ -344,7 +345,7 @@ s32 AcceptHitCountColliderRequest(HitCountCollider* self, OwnerMessage* arg)
         if (!(m < 2)) return 1;
     }
     if (self->acceptedMark != 0) return 1;
-    if (HasSpareCount()) {
+    if (HasLuckyCharm()) {
         SetHitCountColliderState(self, 2);
         self->acceptedMark = 1;
         self->acceptedTime = g_gameTime[0];
@@ -442,7 +443,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
     case 2: s2 = self->stateAnims[2]; self->markStartTime = 3.4028235e+38f; break;
     case 3: s2 = self->stateAnims[3]; break;
     case 4:
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x1A);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);
         s2 = self->stateAnims[3];
         f12 = s2->length;
         break;

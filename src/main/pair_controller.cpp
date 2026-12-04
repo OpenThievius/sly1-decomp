@@ -10,6 +10,7 @@
 // .data is the globals below. Its name is ours, after its largest family, the pair controller and
 // the paired objects (classes 0x5F and 0x42); none of its families names the whole.
 #include "common.h"
+#include "pause_menu_page.h"
 #include "asm_functions.h"
 #include "vu0.h"
 #include "list_iter.h"
@@ -1068,9 +1069,9 @@ void ShowPairControllerElement(PairController* self)
         p = AreMenusAndFadeClear();
     }
     if (p != 0) {
-        g_pairControllerCountCaption.vt->m14(&g_pairControllerCountCaption);
+        g_pairControllerCountCaption.vt->show(&g_pairControllerCountCaption);
     } else {
-        g_pairControllerCountCaption.vt->m15(&g_pairControllerCountCaption);
+        g_pairControllerCountCaption.vt->hide(&g_pairControllerCountCaption);
     }
 }
 
@@ -1174,11 +1175,11 @@ void SetPairControllerState(PairController* self, s32 state)
         RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f);
         break;
     case 4:
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x1A);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);
         break;
     case 6:
         SetWalkerColliderState((WalkerCollider*)(self->watchedObject), 3);
-        g_buttonHintElement.vt->m15(&g_buttonHintElement);
+        g_buttonHintElement.vt->hide(&g_buttonHintElement);
         break;
     }
 }

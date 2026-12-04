@@ -832,8 +832,8 @@ LINKER_REMNANT(func_0016F470);
 extern const char g_scrambledPassword[24];
 
 
-// If the save is at level 4, entry 0 with the completion mask having bits 1 and 2, pickupCount 99
-// and reserveCount 0, decodes a short scrambled string (xor 0x23 per byte), formats it into the
+// If the save is at level 4, entry 0 with the completion mask having bits 1 and 2, coins 99
+// and lives 0, decodes a short scrambled string (xor 0x23 per byte), formats it into the
 // message and shows it on the button hint element for 10 seconds.
 void ShowPasswordMessage(void)
 {
@@ -842,7 +842,7 @@ void ShowPasswordMessage(void)
 
     if ((g_saveData->levelIndex << 8 | g_saveData->entryIndex) == 0x400) {
         if ((ComputeCompletionMask() & 6) == 6) {
-            if (g_saveData->pickupCount == 99 && g_saveData->reserveCount == 0) {
+            if (g_saveData->coins == 99 && g_saveData->lives == 0) {
                 char* p = buf;
                 CopyString(p, (const char*)g_scrambledPassword);
                 while (*p != 0) {
@@ -850,9 +850,9 @@ void ShowPasswordMessage(void)
                     p++;
                 }
                 FormatToString(text, (const char*)g_passwordMessageFormat, buf);
-                g_buttonHintElement.vt->m08(&g_buttonHintElement, text);
+                g_buttonHintElement.vt->setText(&g_buttonHintElement, text);
                 SetScreenElementHoldTime(&g_buttonHintElement, 10.0f);
-                g_buttonHintElement.vt->m14(&g_buttonHintElement);
+                g_buttonHintElement.vt->show(&g_buttonHintElement);
             }
         }
     }

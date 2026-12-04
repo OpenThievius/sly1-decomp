@@ -461,7 +461,7 @@ void InitTextPanel(CaptionBox* self, s32 a1)
 // scroll to 0.4.
 void ClearTextPanel(CaptionBox* self)
 {
-    self->vt->m08(self, 0);
+    self->vt->setText(self, 0);
     SetTextPanelSubject(self, 0);
     self->value = 0;
     self->stickX = 0;
@@ -1295,7 +1295,7 @@ void SetTextPanelState(CaptionBox* self, s32 mode)
             break;
         case 4:
             ((CaptionAnnounceTail*)&g_copiedTextCaption)->v = 0;
-            g_copiedTextCaption.vt->m15(&g_copiedTextCaption);
+            g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             self->state = mode;
             break;
         default:
@@ -1578,7 +1578,7 @@ void SetTextPanelOpen(CaptionBox* self, s32 on)
     self->open = on;
     self->palette = 0;
     if (on != 0) {
-        self->vt->m16(self, 2);
+        self->vt->setMode(self, 2);
         GetCurrentLevelBit((u32*)&in);
         if (MaskWorldBitsBySave() & in.v) {
             if (MaskWorldBitsBySave() & g_panelBankReleaseMasks[self->savedBank]) ReleasePanelEntries(self, self->savedBank, 1);
@@ -1593,7 +1593,7 @@ void SetTextPanelOpen(CaptionBox* self, s32 on)
             }
         }
     } else {
-        self->vt->m16(self, 0);
+        self->vt->setMode(self, 0);
         self->savedBank = self->bankState;
         ReleasePanelEntries(self, 0, 1);
     }

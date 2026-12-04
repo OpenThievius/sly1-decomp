@@ -32,7 +32,7 @@
 #include "ramp_profile.h"
 
 extern f32 g_timeScale;
-extern T217D_Vt g_buttonHintElementMethods;
+extern ScreenElementMethods g_buttonHintElementMethods;
 
 
 // Initialiser of the item column: a screen element that owns four items of the item's method
@@ -45,7 +45,7 @@ void InitItemColumn(StackedCaptionGroup* self)
     ButtonHintElement* e = self->items;
     for (n = 0; n < 4; n++) {
         e->vt = &g_buttonHintElementMethods;
-        g_buttonHintElementMethods.m00(e, 0x12);
+        g_buttonHintElementMethods.init(e, 0x12);
         e++;
     }
 }
@@ -61,7 +61,7 @@ void SetupItemColumn(StackedCaptionGroup* self)
     SetupScreenElementText(e);
     e = self->items;
     for (i = 0; i < 4; i++) {
-        e->vt->m01(e);
+        e->vt->setUp(e);
         e->frame = 0;
         e->font->sx = 0.8f;
         e->font->sy = 0.8f;
@@ -78,7 +78,7 @@ void UpdateItemColumn(StackedCaptionGroup* self, f32* clock)
     SetScreenElementClock(self, clock);
     ButtonHintElement* e = self->items;
     for (u32 i = 0; i < 4; i++) {
-        e->vt->m17(e, clock);
+        e->vt->setClock(e, clock);
         e++;
     }
 }
@@ -89,7 +89,7 @@ void UpdateItemColumnSlide(StackedCaptionGroup* self)
     UpdateScreenElementSlide(self);
     for (s32 i = 0; i < self->count; i++) {
         ButtonHintElement* s = &self->items[i];
-        s->vt->m02(s);
+        s->vt->updateSlide(s);
     }
 }
 
@@ -108,7 +108,7 @@ void DrawItemColumn(StackedCaptionGroup* self)
             e->y = acc;
             e->x = base;
             e->blend = scaled;
-            e->vt->m09(e);
+            e->vt->draw(e);
             e->blend = saved;
             acc += e->h;
         }
@@ -124,13 +124,13 @@ void ResizeItemColumn(StackedCaptionGroup* self, s32 n, f32 x, f32 y)
     self->count = n;
     Font* q = self->font;
     SetScreenElementSize(self, self->w, (f32)q->height * q->sy * (f32)n);
-    self->vt->m16(self, 2);
+    self->vt->setMode(self, 2);
 }
 
 // Calls slot 16 of the column with 0, which clears it.
 void ClearItemColumn(StackedCaptionGroup* self)
 {
-    self->vt->m16(self, 0);
+    self->vt->setMode(self, 0);
 }
 
 // Sets the text of item index in a column of screen items (underscores become spaces), resizes the
@@ -145,7 +145,7 @@ void PostItemColumnEntry(StackedCaptionGroup* self, s32 index, char* text, f32 h
             *p = ' ';
         }
     }
-    item->vt->m08(item, text);
+    item->vt->setText(item, text);
     f32 width = 0.0f;
     for (s32 i = 0; i < self->count; i++) {
         width = self->items[i].w >? width;
@@ -154,13 +154,13 @@ void PostItemColumnEntry(StackedCaptionGroup* self, s32 index, char* text, f32 h
     SetScreenElementSize(self, width, (f32)q->height * q->sy * (f32)self->count);
     if (hold != 0.0f) {
         item = &self->items[index];
-        f32 span = item->vt->m11(item);
-        span += item->vt->m13(item);
+        f32 span = item->vt->slideInTime(item);
+        span += item->vt->slideOutTime(item);
         hold -= span;
         if (hold <= 0.0f) {
             hold = 0.016666668f;
         }
         SetScreenElementHoldTime(item, hold);
-        item->vt->m14(item);
+        item->vt->show(item);
     }
 }

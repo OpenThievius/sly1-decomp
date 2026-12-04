@@ -53,11 +53,11 @@ void UpdateElementStack(ElementStack* obj)
             s1 = obj->state;
         } else if (v & 0x100) {
             ClearPadPressedBits(s2, 0x100);
-            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x17);
+            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
             s1 = obj->state;
         } else if (D_eu_002636EC >= 2 && (v & 0x10)) {
             ClearPadPressedBits(s2, 0x10);
-            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x21);
+            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x21);    // a page only PAL has; its title is on the disc
             s1 = obj->state;
         }
         break;
@@ -68,7 +68,7 @@ void UpdateElementStack(ElementStack* obj)
         {
             u32 v = s2->flags;
             if ((v & 0x800) || (s2->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
-                SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0);
+                SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_PAUSED);
                 s1 = obj->state;
                 ClearPadPressedBits(s2, 0x800);
             } else if ((v = s2->flags) & 0x100) {
@@ -110,8 +110,8 @@ void UpdateElementStack(ElementStack* obj)
     {
         ScreenElement* e = obj->items[obj->count - 1];
         if (e) {
-            if (e->vt->m04) {
-                e->vt->m04(e, s2);
+            if (e->vt->handlePad) {
+                e->vt->handlePad(e, s2);
             }
         } else if (s5) {
             SetElementStackState(obj, 3);

@@ -9,6 +9,7 @@
 // helpers, the tempo agent with its beat presses and timelines, the VIF writer, the attached set
 // and the screen fade.
 #include "common.h"
+#include "pause_menu_page.h"
 #include "asm_functions.h"
 #include "scaled_transform.h"
 #include "switched_collider.h"
@@ -161,7 +162,7 @@ void GetObjectWorldRotation(BaseObject* self, Mat3* out);
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-s32 HasSpareCount(void);
+s32 HasLuckyCharm(void);
 void ActivateSwitchedCollider(void* value);
 void ContinueWorld3BeatPressColliderRequest(PlacedObject* from, Player* self);
 void EndHeldWorld3Timeline(World3Boss* o);
@@ -837,9 +838,9 @@ void UpdateWorld1BossState(World1Boss* self)
 void ShowElementWhenMenusClear(void)
 {
     if (AreMenusAndFadeClear()) {
-        g_gaugeBarElement.vt->m14(&g_gaugeBarElement);
+        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
     } else {
-        g_gaugeBarElement.vt->m15(&g_gaugeBarElement);
+        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
     }
 }
 
@@ -936,7 +937,7 @@ void UpdateElementStack(ElementStack* obj)
             s1 = obj->state;
         } else if (v & 0x100) {
             ClearPadPressedBits(s2, 0x100);
-            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x17);
+            SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
             s1 = obj->state;
         }
         break;
@@ -947,7 +948,7 @@ void UpdateElementStack(ElementStack* obj)
         {
             u32 v = s2->flags;
             if ((v & 0x800) || (s2->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
-                SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0);
+                SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_PAUSED);
                 s1 = obj->state;
                 ClearPadPressedBits(s2, 0x800);
             } else if ((v = s2->flags) & 0x100) {
@@ -989,8 +990,8 @@ void UpdateElementStack(ElementStack* obj)
     {
         ScreenElement* e = obj->items[obj->count - 1];
         if (e) {
-            if (e->vt->m04) {
-                e->vt->m04(e, s2);
+            if (e->vt->handlePad) {
+                e->vt->handlePad(e, s2);
             }
         } else if (s5) {
             SetElementStackState(obj, 3);
@@ -1010,12 +1011,12 @@ void PushStackElement(ElementStack* self, ScreenElement* node)
     }
     if (self->count >= 2) {
         ScreenElement* last = self->items[self->count - 1];
-        if (last->vt->m03) {
-            last->vt->m03(last, 0);
+        if (last->vt->setTopOfStack) {
+            last->vt->setTopOfStack(last, 0);
         }
     }
-    if (node->vt->m03) {
-        node->vt->m03(node, 1);
+    if (node->vt->setTopOfStack) {
+        node->vt->setTopOfStack(node, 1);
     }
     s32 index = self->count;
     self->items[index] = node;
@@ -1031,11 +1032,11 @@ void PushStackElement(ElementStack* self, ScreenElement* node)
 void PopStackElement(ElementStack* g)
 {
     ScreenElement* item = g->items[--g->count];
-    if (item->vt->m03) item->vt->m03(item, 0);
+    if (item->vt->setTopOfStack) item->vt->setTopOfStack(item, 0);
     if (item->vt->m07) item->vt->m07(item);
     if (g->count >= 2) {
         ScreenElement* other = g->items[g->count - 1];
-        if (other->vt->m03) other->vt->m03(other, 1);
+        if (other->vt->setTopOfStack) other->vt->setTopOfStack(other, 1);
     }
     if (IsStreamVoiceLocked()) {
         if (g->count == 1) ResumeStreamVoice();
@@ -1084,8 +1085,8 @@ void SetElementStackState(ElementStack* self, s32 state)
     if (self->state != state) {
         if (self->state != 0) {
             if (self->state == 1) {
-                g_titleElement.vt->m15(&g_titleElement);
-                g_promptElement.vt->m15(&g_promptElement);
+                g_titleElement.vt->hide(&g_titleElement);
+                g_promptElement.vt->hide(&g_promptElement);
                 ReleasePadSelectFlag(g_currentWorld);
             }
         }
@@ -1099,8 +1100,8 @@ void SetElementStackState(ElementStack* self, s32 state)
         break;
     case 1:
         ApplyStackTimeScale(self, 1.0f);
-        g_titleElement.vt->m14(&g_titleElement);
-        g_promptElement.vt->m14(&g_promptElement);
+        g_titleElement.vt->show(&g_titleElement);
+        g_promptElement.vt->show(&g_promptElement);
         AcquirePadSelectFlag(g_currentWorld);
         InitPadPatternSetting();
         break;
@@ -1116,10 +1117,10 @@ void SetElementStackState(ElementStack* self, s32 state)
         ApplyStackTimeScale(self, 0.0f);
         break;
     case 8:
-        g_reserveCountCaption.vt->m15(&g_reserveCountCaption);
-        g_collectedItemCaption.vt->m15(&g_collectedItemCaption);
-        D_0026CBC8.vt->m15(&D_0026CBC8);
-        D_0026CE48.vt->m15(&D_0026CE48);
+        g_livesCaption.vt->hide(&g_livesCaption);
+        g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
+        D_0026CBC8.vt->hide(&D_0026CBC8);
+        g_coinCountCaption.vt->hide(&g_coinCountCaption);
         break;
     }
     }
@@ -2038,7 +2039,7 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
                 return;
             }
             StartSoundEffect(0x51, 0, 0, 0, 30000.0f, 20000.0f, 1.5f, 0.3f, 0.0f, 0, 0);
-            if (HasSpareCount() == 0 && self->desc05()->m4B(self, 0) == 0) {
+            if (HasLuckyCharm() == 0 && self->desc05()->m4B(self, 0) == 0) {
                 OwnerMessage msg;
                 World3Boss* o;
                 ActivateSwitchedCollider(g_player);
@@ -2830,8 +2831,8 @@ void ShowWorld3BossGauge(World3Boss* self)
     if (code == 0x4F1 || (code < 0x4F2 ? code == 0x4EE : (code == 0x4F4 || code == 0x4F7))) {
         obj = AreMenusAndFadeClear();
     }
-    if (obj) g_gaugeBarElement.vt->m14(&g_gaugeBarElement);
-    else g_gaugeBarElement.vt->m15(&g_gaugeBarElement);
+    if (obj) g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+    else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
 // Slot 94 of the third boss: in states 12 and 13 it heads for the object at +0xC48 (or stays on its
@@ -3037,23 +3038,23 @@ void RunWorld3TimelineEntry(World3Timeline* self, TimelineEntry* msg)
     }
     case 2:
         ((World3Boss*)self->found)->beatPressCollider->judging = 1;
-        g_beatPressGlyphElement.vt->m16(&g_beatPressGlyphElement, 2);
+        g_beatPressGlyphElement.vt->setMode(&g_beatPressGlyphElement, 2);
         ResetPadStepRepeat(&g_padRecord);
         StartSoundEffect(0, 0, 0, 0, 80000.0f, 70000.0f, 1.5f, 0.5f, 0.0f, 0, 0);
         break;
     case 3:
         ((World3Boss*)self->found)->beatPressCollider->judging = 0;
         ((World3Boss*)self->found)->beatPressCollider->runEnded = 0;
-        g_beatPressGlyphElement.vt->m16(&g_beatPressGlyphElement, 0);
+        g_beatPressGlyphElement.vt->setMode(&g_beatPressGlyphElement, 0);
         break;
     case 4:
         ((World3Boss*)self->found)->fC4C = 1;
-        g_bossBeatGlyphElement.vt->m16(&g_bossBeatGlyphElement, 2);
+        g_bossBeatGlyphElement.vt->setMode(&g_bossBeatGlyphElement, 2);
         StartSoundEffect(0, 0, 0, 0, 80000.0f, 70000.0f, 1.5f, -0.25f, 0.0f, 0, 0);
         break;
     case 5:
         ((World3Boss*)self->found)->fC4C = 0;
-        g_bossBeatGlyphElement.vt->m16(&g_bossBeatGlyphElement, 0);
+        g_bossBeatGlyphElement.vt->setMode(&g_bossBeatGlyphElement, 0);
         break;
     }
 }
@@ -4459,7 +4460,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
 L02A0:
     if (self->active.kind != 0) {
         FadeRequest* q = &self->active;
-        QueueWorldLoad((WorldLoadRequest*)&g_worldLoadRequest, (WorldKeyBlock*)q->key, q->f08, q->f0C, q->flags);
+        QueueWorldLoad((WorldLoadRequest*)&g_worldLoadRequest, (WorldKeyBlock*)q->key, q->arrivalKeyA, q->arrivalKeyB, q->flags);
     }
     self->active.kind = 0;
     self->opacity = 1.0f;
@@ -4542,7 +4543,7 @@ L0410:
 }
 
 // Starts the screen fade with a request of kind 1 for the given object and value (count passed on).
-// Retail leaves the request's f0C (the second arrival key QueueWorldLoad passes on) unset: it is
+// Retail leaves the request's arrivalKeyB (the second arrival key QueueWorldLoad passes on) unset: it is
 // whatever the stack held, and StartScreenFade keeps it. Harmless while the first key is -1
 // (FindArrivalPoint then ignores the second); nothing may rely on its value.
 void StartObjectFade(IdentityKey* obj, s32 value, s32 count)
@@ -4550,7 +4551,7 @@ void StartObjectFade(IdentityKey* obj, s32 value, s32 count)
     FadeRequest m;
     m.kind = 1;
     m.key = obj;
-    m.f08 = value;
+    m.arrivalKeyA = value;
     m.flags = 0;
     StartScreenFade(&g_screenFade, &m, count);
 }
@@ -4732,14 +4733,14 @@ void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
     SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->levelIndex << 8) | g_saveData->entryIndex) == 4 ? 0.5f : 2.0f);
-    g_letterboxElement.vt->m16(&g_letterboxElement, 2);
+    g_letterboxElement.vt->setMode(&g_letterboxElement, 2);
     CopiedTextCaption* e = &g_copiedTextCaption;
     e->pending = 0;
-    e->vt->m16(e, 0);
+    e->vt->setMode(e, 0);
     SetElementTextFromEntry(e, g_saveData->levelIndex, g_saveData->entryIndex);
     e->announce = 1;
     SetScreenElementHoldTime(e, 0.0f);
-    e->vt->m16(e, 2);
+    e->vt->setMode(e, 2);
     Animation* sl = self->entries[g_pendingWarpEntry].animation;
     if (sl != 0) {
         f32 f = 0.0f;
@@ -4801,7 +4802,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
             if (self->warpChosen == 0) {
                 SelectWarpPageEntry(self, self->cursor);
                 SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
-                g_copiedTextCaption.vt->m14(&g_copiedTextCaption);
+                g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }
             // Read as a 64-bit value: GCSE then does not take this read for the later
             // `target = self->cursor`, which retail loads again (docs/TOOLCHAIN.md, "GCSE").
@@ -4926,7 +4927,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         break;
     case 2:
         if (self->warpChosen == 0) {
-            g_copiedTextCaption.vt->m15(&g_copiedTextCaption);
+            g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
         }
         for (s32 k = 0; k < 11; k++) {
             self->entries[k].dimTarget = 0;
@@ -5006,7 +5007,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             self->smoothPoint = self->targetPoint;
             SelectWarpPageEntry(self, self->cursor);
             SetScreenElementHoldTime(&g_copiedTextCaption, z);
-            g_copiedTextCaption.vt->m14(&g_copiedTextCaption);
+            g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             StartSoundEffect(0x8A, (PlayingSound**)&self->sound, 0, 0, 3000.0f, 300.0f, 1.0f, z, z, 0, 0);
             for (i = 0; i < 11; i++) {
                 WarpEntry* s = &self->entries[i];
@@ -5029,7 +5030,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
     }
     case 4: {
         if (self->warpChosen == 0) {
-            g_copiedTextCaption.vt->m15(&g_copiedTextCaption);
+            g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             if (self->openKind == 2) {
                 StartSoundEffect(0x8B, (PlayingSound**)&self->sound, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }
@@ -5205,7 +5206,7 @@ void InitWarpMenu(WarpPageList* self) {
     SetScreenElementHoldTime(self, 0.0f);
     SetScreenElementScale(self, 0.6f);
     self->color = 0xDF7F7F7F;
-    self->vt->m08(self, g_warpMenuHint);
+    self->vt->setText(self, g_warpMenuHint);
     self->current = 0;
     FillMemory(self->nodes, 0, 0x18);
 }
@@ -5285,12 +5286,12 @@ void SetWarpMenuOpen(WarpPageList* self, s32 a1)
         if (((g->levelIndex << 8) | g->entryIndex) == 0x308) {
             PauseStagedBankVoice();
         }
-        self->vt->m14(self);
+        self->vt->show(self);
         SetPadSelectFlags(1);
         ResetPadStepRepeat(&g_padRecord);
         SetElementStackState(&g_elementStack, 7);
     } else {
-        self->vt->m15(self);
+        self->vt->hide(self);
         if (self->current->warpChosen == 0) {
             BeginWarpPageClose(self->current);
             Animation* an = self->current->closeAnimation;

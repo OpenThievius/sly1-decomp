@@ -47,9 +47,9 @@ struct GameProgress {
     G27C230 levels[6];      // 0x10: func_001603E8
     s32 levelIndex;         // 0x19D8: func_00146470, func_001481A0, func_00151A88, func_0019A088 and more
     s32 entryIndex;         // 0x19DC: func_00146470, func_001F0468, func_001DFEB8
-    s32 reserveCount;       // 0x19E0: func_00148F80, func_001481A0
-    s32 spareCount;         // 0x19E4: func_00148038, func_00151D28, func_001DDCB0
-    s32 pickupCount;        // 0x19E8: func_001481A0
+    s32 lives;              // 0x19E0: 5 at the start, at most 99; LoseLife's game over is a count below 0
+    s32 luckyCharms;        // 0x19E4: charms Sly wears, 0 to GetSpareCountLimit's 2 (HasLuckyCharm)
+    s32 coins;              // 0x19E8: 0 to 99; the 100th buys a lucky charm or a life (CollectCoin)
     union {
         s32 optionFlags;    // 0x19EC: func_0016B300, func_00199850, func_001A7E90, func_001A7EE8
         u32 u19EC;          // 0x19EC: func_00195958 (u32)

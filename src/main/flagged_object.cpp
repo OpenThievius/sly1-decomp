@@ -80,12 +80,12 @@ void StartScreenFadeFromFlagTable(FlagTable* r)
     args.kind = 1;
     args.key = &D_00275B04;
     if (r->hasFade != 0) {
-        args.f08 = r->fadeA;
-        args.f0C = r->fadeB;
+        args.arrivalKeyA = r->fadeA;
+        args.arrivalKeyB = r->fadeB;
         args.flags = 0x11;
     } else {
-        args.f08 = -1;
-        args.f0C = -1;
+        args.arrivalKeyA = -1;
+        args.arrivalKeyB = -1;
         args.flags = 0x10;
     }
     StartScreenFade(&g_screenFade, &args, 1);

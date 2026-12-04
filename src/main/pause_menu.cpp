@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "pause_menu_page.h"
 #include "asm_func.h"
 #include "list_iter.h"
 #include "screen_element.h"
@@ -790,7 +791,7 @@ void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b)
         if (a < 18) {
             if (a > 15) {
             call:
-                g_buttonHintElement.vt->m15(&g_buttonHintElement);
+                g_buttonHintElement.vt->hide(&g_buttonHintElement);
             }
         }
     }
@@ -809,11 +810,11 @@ void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b)
         break;
     }
     case -1:
-        g_reserveCountCaption.vt->m15(&g_reserveCountCaption);
-        g_collectedItemCaption.vt->m15(&g_collectedItemCaption);
-        D_0026CBC8.vt->m15(&D_0026CBC8);
-        D_0026CE48.vt->m15(&D_0026CE48);
-        g_completionPercentCaption.vt->m15(&g_completionPercentCaption);
+        g_livesCaption.vt->hide(&g_livesCaption);
+        g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
+        D_0026CBC8.vt->hide(&D_0026CBC8);
+        g_coinCountCaption.vt->hide(&g_coinCountCaption);
+        g_completionPercentCaption.vt->hide(&g_completionPercentCaption);
         break;
     }
 }
@@ -836,7 +837,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 mode) {
             }
         }
         ChangePauseMenuPage(self, -1, self->page);
-        self->vt->m14(self);
+        self->vt->show(self);
         SetPadSelectFlags((PadSelectBits)1);
         ResetPadStepRepeat(&g_padRecord);
     } else {
@@ -852,7 +853,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 mode) {
             SetElementStackState(&g_elementStack, 6);
         }
         ChangePauseMenuPage(self, self->page, -1);
-        self->vt->m15(self);
+        self->vt->hide(self);
         ClearPadSelectFlags((PadSelectBits)1);
     }
     self->open = mode;
@@ -860,7 +861,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 mode) {
 
 void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2)
 {
-    SetPauseMenuLayerPage(a0, 0, -1);
+    SetPauseMenuLayerPage(a0, 0, PAUSE_MENU_PAGE_NONE);
     GameProgress* g = g_saveData;
     s32 key = (g->levelIndex << 8) | g->entryIndex;
     if (key == 0x106) {
@@ -868,8 +869,8 @@ void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2)
             FadeRequest r;
             r.kind = 1;
             r.key = &D_00275B04;
-            r.f08 = -1;
-            r.f0C = -1;
+            r.arrivalKeyA = -1;
+            r.arrivalKeyB = -1;
             r.flags = 0;
             StartScreenFade(&g_screenFade, &r, a2);
         } else {
@@ -882,8 +883,8 @@ void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2)
         FadeRequest r;
         r.kind = 1;
         r.key = &D_00275B04;
-        r.f08 = -1;
-        r.f0C = -1;
+        r.arrivalKeyA = -1;
+        r.arrivalKeyB = -1;
         r.flags = 0x10;
         StartScreenFade(&g_screenFade, &r, a2);
     } else {
@@ -896,8 +897,8 @@ void StartPauseMenuExitFade(void)
     FadeRequest args;
     args.kind = 1;
     args.text = g_sessionFadeKey;
-    args.f08 = -1;
-    args.f0C = -1;
+    args.arrivalKeyA = -1;
+    args.arrivalKeyB = -1;
     args.flags = 4;
     StartScreenFade(&g_screenFade, &args, 0);
 }
@@ -925,15 +926,15 @@ void UpdatePauseMenu(PauseMenu* self)
         break;
     }
     if (on) {
-        g_reserveCountCaption.vt->m14(&g_reserveCountCaption);
-        g_collectedItemCaption.vt->m14(&g_collectedItemCaption);
-        D_0026CBC8.vt->m14(&D_0026CBC8);
-        D_0026CE48.vt->m14(&D_0026CE48);
+        g_livesCaption.vt->show(&g_livesCaption);
+        g_collectedItemCaption.vt->show(&g_collectedItemCaption);
+        D_0026CBC8.vt->show(&D_0026CBC8);
+        g_coinCountCaption.vt->show(&g_coinCountCaption);
     } else {
-        g_reserveCountCaption.vt->m15(&g_reserveCountCaption);
-        g_collectedItemCaption.vt->m15(&g_collectedItemCaption);
-        D_0026CBC8.vt->m15(&D_0026CBC8);
-        D_0026CE48.vt->m15(&D_0026CE48);
+        g_livesCaption.vt->hide(&g_livesCaption);
+        g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
+        D_0026CBC8.vt->hide(&D_0026CBC8);
+        g_coinCountCaption.vt->hide(&g_coinCountCaption);
     }
     switch (self->page) {
     case 0:
@@ -941,10 +942,10 @@ void UpdatePauseMenu(PauseMenu* self)
     case 17:
         g_completionPercentCaption.own = ComputeCompletionPercent(g_saveData);
         g_completionPercentCaption.target = &g_completionPercentCaption.own;
-        g_completionPercentCaption.vt->m14(&g_completionPercentCaption);
+        g_completionPercentCaption.vt->show(&g_completionPercentCaption);
         break;
     default:
-        g_completionPercentCaption.vt->m15(&g_completionPercentCaption);
+        g_completionPercentCaption.vt->hide(&g_completionPercentCaption);
         break;
     }
     if (self->sound != 0) {
@@ -989,7 +990,7 @@ void UpdatePauseMenu(PauseMenu* self)
             CardSlot* e = &g_cardSlots[row->items[self->cursor]];
             if (e->f0C != 0.0f) {
                 g_cardSlotInAction = e;
-                SetPauseMenuLayerPage(self, 1, 0x12);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CONFIRM_ERASE);
             }
         }
         return;
@@ -1041,26 +1042,26 @@ void UpdatePauseMenu(PauseMenu* self)
                 CardSlot* e = &g_cardSlots[id];
                 if (self->page == 16) {
                     if (e->f0C != 0.0f) {
-                        g_buttonHintElement.vt->m08(&g_buttonHintElement, "&2S&. : Erase Game");
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2S&. : Erase Game");
                     } else {
-                        g_buttonHintElement.vt->m08(&g_buttonHintElement, "&2X&. : New Game");
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : New Game");
                     }
                 } else if (self->page == 17) {
                     if (e->f0C != 0.0f) {
-                        g_buttonHintElement.vt->m08(&g_buttonHintElement, "&2X&. : Load Game");
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Load Game");
                     } else {
-                        g_buttonHintElement.vt->m08(&g_buttonHintElement, "&2X&. : New Game");
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : New Game");
                     }
                 } else {
                     if (e->f0C != 0.0f) {
-                        g_buttonHintElement.vt->m08(&g_buttonHintElement, "&2X&. : Overwrite Game\n&2S&. : Erase Game");
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Overwrite Game\n&2S&. : Erase Game");
                     } else {
-                        g_buttonHintElement.vt->m08(&g_buttonHintElement, "&2X&. : Save Game");
+                        g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Save Game");
                     }
                 }
-                g_buttonHintElement.vt->m14(&g_buttonHintElement);
+                g_buttonHintElement.vt->show(&g_buttonHintElement);
             } else {
-                g_buttonHintElement.vt->m15(&g_buttonHintElement);
+                g_buttonHintElement.vt->hide(&g_buttonHintElement);
             }
         }
         break;
@@ -1086,7 +1087,7 @@ void UpdatePauseMenu(PauseMenu* self)
     case 10:
     case 32:
         if (D_00264A4C == 5) {
-            SetPauseMenuLayerPage(&g_pauseMenuElement, 1, -1);
+            SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NONE);
         }
         break;
     case 5: {
@@ -1094,9 +1095,9 @@ void UpdatePauseMenu(PauseMenu* self)
         if (IsBackgroundJobRunning(p) == 0) {
             if (p->result == 0) {
                 StartBackgroundJob(p, (void*)(void (*)(MemoryCard*))CreateMemoryCardSaveFiles, ((u8*)&g_memoryCard));
-                SetPauseMenuLayerPage(self, 1, 8);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
             } else {
-                SetPauseMenuLayerPage(self, 1, 6);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_FORMAT_FAILED);
             }
         }
         break;
@@ -1105,9 +1106,9 @@ void UpdatePauseMenu(PauseMenu* self)
         BackgroundJob* p = &g_backgroundJob;
         if (IsBackgroundJobRunning(p) == 0) {
             if (p->result == 0) {
-                SetPauseMenuLayerPage(self, 1, -1);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
             } else {
-                SetPauseMenuLayerPage(self, 1, 9);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CREATE_FAILED);
             }
         }
         break;
@@ -1116,13 +1117,13 @@ void UpdatePauseMenu(PauseMenu* self)
         BackgroundJob* p = &g_backgroundJob;
         if (IsBackgroundJobRunning(p) == 0) {
             if (p->result == 0) {
-                SetPauseMenuLayerPage(self, 1, -1);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
                 if (self->stage == 2) {
                     StartPauseMenuExitFade();
                 }
             } else {
-                SetPauseMenuLayerPage(self, 0, 0x17);
-                SetPauseMenuLayerPage(self, 1, 0xF);
+                SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVE_FAILED);
             }
         }
         break;
@@ -1132,10 +1133,10 @@ void UpdatePauseMenu(PauseMenu* self)
         if (IsBackgroundJobRunning(p) == 0) {
             g_cardSlotInAction = 0;
             if (p->result == 0) {
-                SetPauseMenuLayerPage(self, 1, -1);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
             } else {
-                SetPauseMenuLayerPage(self, 0, 0x17);
-                SetPauseMenuLayerPage(self, 1, 0xF);
+                SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVE_FAILED);
             }
         }
         break;
@@ -1176,7 +1177,7 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value)
             } else {
                 self->queuedPage = s2;
                 self->queued = 1;
-                self->vt->m16(self, 3);
+                self->vt->setMode(self, 3);
             }
           }
         }
@@ -1410,12 +1411,12 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case 0:
         switch (sel) {
         case 3:
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
             return;
         case 4: {
             WarpPageList* s = &g_mapScreenList;
             if (s->current != 0) {
-                SetPauseMenuLayerPage(self, 0, -1);
+                SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
                 PushStackElement(&g_elementStack, s);
                 return;
             }
@@ -1435,7 +1436,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
                     }
                 }
             }
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
             return;
         }
         case 19:
@@ -1443,21 +1444,21 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             ExitLevelFromPauseMenu(self, 1, 1);
             return;
         case 21:
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
             BeginLevelExit(1, 2);
             return;
         case 22:
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
             StartObjectFade((IdentityKey*)g_objectFadeIn, -1, 2);
             return;
         case 9:
-            SetPauseMenuLayerPage(self, 0, 2);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_CONFIRM_QUIT);
             return;
         case 5:
-            SetPauseMenuLayerPage(self, 0, 0x17);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
             return;
         case 23:
-            SetPauseMenuLayerPage(self, 0, 0x1F);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_CONTROLS);
             return;
         }
         return;
@@ -1465,15 +1466,15 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         switch (sel) {
         case 6:
             SetMemoryCardDisplayMode(&g_memoryCard, 1);
-            SetPauseMenuLayerPage(self, 0, 0x10);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NEW_GAME);
             return;
         case 7:
             SetMemoryCardDisplayMode(&g_memoryCard, 1);
-            SetPauseMenuLayerPage(self, 0, 0x11);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_LOAD_GAME);
             return;
         case 8:
             SetMemoryCardDisplayMode(&g_memoryCard, 1);
-            SetPauseMenuLayerPage(self, 0, 0xB);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_SAVE_GAME);
             return;
         case 13:
             TogglePadPatternSetting(g_saveData);
@@ -1509,10 +1510,10 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         }
         case 14:
-            SetPauseMenuLayerPage(self, 0, 0x18);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_SCREEN_POSITION);
             return;
         case 23:
-            SetPauseMenuLayerPage(self, 0, 0x1F);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_CONTROLS);
             return;
         }
         return;
@@ -1534,7 +1535,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         s32 a = self->walker;
         self->walker = 0;
         SetStateWalkerTarget((StateWalker*)a, sel == 0 ? 0x434 : 0x435);
-        SetPauseMenuLayerPage(self, 0, -1);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         return;
     }
     case 2:
@@ -1543,18 +1544,18 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             if (b->f4F44 != 0) {
                 self->stage = 2;
                 if ((g_saveData->u19EC & 0x100) == 0) {
-                    SetPauseMenuLayerPage(self, 1, 0x14);
+                    SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
                 } else {
-                    SetPauseMenuLayerPage(self, 1, 0xC);
+                    SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVING);
                     StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, b);
                 }
             } else {
                 StartPauseMenuExitFade();
             }
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
             return;
         }
-        SetPauseMenuLayerPage(self, 0, -1);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         return;
     case 31:
         switch (sel) {
@@ -1585,19 +1586,19 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         if (sel == 0) {
             goto c6030;
         }
-        SetPauseMenuLayerPage(self, 1, -1);
+        SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         return;
     case 4:
         if (sel == 0) {
             StartBackgroundJob(&g_backgroundJob, (void*)RunMemoryCardFormatJob, &g_memoryCard);
-            SetPauseMenuLayerPage(self, 1, 5);
+            SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_FORMATTING);
             return;
         }
         goto c5EC0;
     case 7:
         if (sel == 0) {
             StartBackgroundJob(&g_backgroundJob, (void*)CreateMemoryCardSaveFiles, &g_memoryCard);
-            SetPauseMenuLayerPage(self, 1, 8);
+            SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
             return;
         }
         goto c5EC0;
@@ -1609,7 +1610,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case 32:
     c5EC0: {
         s32 v;
-        SetPauseMenuLayerPage(self, 1, -1);
+        SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         SetMemoryCardDisplayMode(&g_memoryCard, 2);
         v = self->want[0];
         if (v == 0xB) {
@@ -1627,12 +1628,12 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     }
     case 24:
     c5F08:
-        SetPauseMenuLayerPage(self, 0, 0x17);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     case 16: {
         CardSlot* e = &g_cardSlots[sel];
         if (e->f0C == 0.0f) {
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
             g_memoryCard.f4F44 = e;
             ApplyMemoryCardImage(&g_memoryCard);
             ResumeAtSavedLevel();
@@ -1642,7 +1643,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         return;
     }
     case 17:
-        SetPauseMenuLayerPage(self, 0, -1);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         g_memoryCard.f4F44 = &g_cardSlots[sel];
         ApplyMemoryCardImage(&g_memoryCard);
         ResumeAtSavedLevel();
@@ -1661,27 +1662,27 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             b->f4F44 = b->f4F4C;
             self->stage = 0xB;
             if ((g_saveData->u19EC & 0x100) == 0) {
-                SetPauseMenuLayerPage(self, 1, 0x14);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
             } else {
-                SetPauseMenuLayerPage(self, 1, 0xC);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVING);
                 StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, b);
             }
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
             return;
         }
-        SetPauseMenuLayerPage(self, 1, 0xE);
+        SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CONFIRM_OVERWRITE);
         return;
     }
     case 18:
         if (sel == 0) {
             StartBackgroundJob(&g_backgroundJob, (void*)WriteSelectedMemoryCardSlot, &g_memoryCard);
-            SetPauseMenuLayerPage(self, 1, 0x13);
+            SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_ERASING);
             return;
         }
-        SetPauseMenuLayerPage(self, 1, -1);
+        SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         return;
     case 13:
-        SetPauseMenuLayerPage(self, 1, -1);
+        SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         return;
     case 20: {
         g_saveData->u19EC |= 0x100;
@@ -1689,11 +1690,11 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         switch (v) {
         case 2:
         case 0xB:
-            SetPauseMenuLayerPage(self, 1, 0xC);
+            SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVING);
             break;
         case -1:
-            SetPauseMenuLayerPage(self, 1, -1);
-            g_cyclingGlyphElement.vt->m14(&g_cyclingGlyphElement);
+            SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
+            g_cyclingGlyphElement.vt->show(&g_cyclingGlyphElement);
             break;
         }
         StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, &g_memoryCard);
@@ -1706,14 +1707,14 @@ void CancelPauseMenuPage(PauseMenu* self)
 {
     switch (self->page) {
     case 0:
-        SetPauseMenuLayerPage(self, 0, -1);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         break;
     case 23:
         if ((u32)(g_elementStack.resumeState - 1) < 2) {
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
             break;
         }
-        SetPauseMenuLayerPage(self, 0, 0);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_PAUSED);
         break;
     case 24: {
         DisplayPositionRegs* g = &g_displayRegisters;
@@ -1729,24 +1730,24 @@ void CancelPauseMenuPage(PauseMenu* self)
         b.mid = w;
         g->displayRegB = a;
         g->displayRegA = b;
-        SetPauseMenuLayerPage(self, 0, 0x17);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
         break;
     }
     case 2:
-        SetPauseMenuLayerPage(self, 0, 0);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_PAUSED);
         break;
     case 13:
-        SetPauseMenuLayerPage(self, 1, -1);
+        SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         break;
     case 11:
     case 16:
     case 17:
     case 31:
-        SetPauseMenuLayerPage(self, 0, 0x17);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
         break;
     case 14:
     case 18:
-        SetPauseMenuLayerPage(self, 1, -1);
+        SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         break;
     }
 }

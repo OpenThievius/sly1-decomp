@@ -410,13 +410,13 @@ void UpdateScreenElementSlide(ScreenElement* self) {
     s32 s = self->mode;
     switch (s) {
     case 2: {
-        f32 d = self->vt->m12(self);
+        f32 d = self->vt->holdTime(self);
         if (d != 0.0f) {
             if (d <= t - self->since) s = 3;
         }
         break; }
     case 1: {
-        f32 d = self->vt->m11(self);
+        f32 d = self->vt->slideInTime(self);
         f32 zero = 0.0f;
         f32 x;
         if (d != zero) {
@@ -429,7 +429,7 @@ void UpdateScreenElementSlide(ScreenElement* self) {
         if (self->blend >= 1.0f) s = 2;
         break; }
     case 3: {
-        f32 d = self->vt->m13(self);
+        f32 d = self->vt->slideOutTime(self);
         f32 zero = 0.0f;
         f32 x;
         if (d != zero) {
@@ -448,7 +448,7 @@ void UpdateScreenElementSlide(ScreenElement* self) {
         self->y = self->hiddenY + k * (self->shownY - self->hiddenY);
         PlaceAnchoredScreenElements(self);
     }
-    self->vt->m16(self, s);
+    self->vt->setMode(self, s);
 }
 
 // Copies the text into the element (or clears it) and sizes the element to the text measured at
@@ -592,7 +592,7 @@ void SetScreenElementSlideOutTime(ScreenElement* self, f32 v)
 // Puts the element back to mode 0 (m16, 0).
 void ResetScreenElement(ScreenElement* self)
 {
-    self->vt->m16(self, 0);
+    self->vt->setMode(self, 0);
 }
 
 // Shows the element: in mode 0 or 3 it starts the slide-in (m16, 1), in mode 2 it only restarts
@@ -613,7 +613,7 @@ void ShowScreenElement(ScreenElement* self)
         return;
     }
 call:
-    self->vt->m16(self, 1);
+    self->vt->setMode(self, 1);
     return;
 store:
     self->since = *self->clock;
@@ -625,7 +625,7 @@ void HideScreenElement(ScreenElement* self)
     s32 m = self->mode;
     if (m < 3) {
         if (m > 0) {
-            self->vt->m16(self, 3);
+            self->vt->setMode(self, 3);
         }
     }
 }
@@ -643,9 +643,9 @@ void SetScreenElementMode(ScreenElement* self, s32 mode)
     case 1:
     case 3:
         if (mode == 1) {
-            self->offset = self->blend * self->vt->m11(self);
+            self->offset = self->blend * self->vt->slideInTime(self);
         } else {
-            self->offset = (1.0f - self->blend) * self->vt->m13(self);
+            self->offset = (1.0f - self->blend) * self->vt->slideOutTime(self);
         }
         if (self->mode == 0 || self->mode == 2) {
             notify = 1;
@@ -716,7 +716,7 @@ void PlaceScreenElement(ScreenElement* self) {
         T217D_Place* recs = (T217D_Place*)&g_elementPlaces;
         do {
             ScreenElement* o = objs[r->anchor];
-            if (o->vt->m18(o, self)) {
+            if (o->vt->isOnScreenWith(o, self)) {
                 switch (r->relation) {
                 case 0:
                     if (o->w != 0.0f) x0 = o->x + o->w;
@@ -815,7 +815,7 @@ void InitCounterCaption(CounterCaption* self)
     self->rate = 6000.0f;
     switch (self->index) {
     case 3:
-        self->target = &g_saveData->reserveCount;
+        self->target = &g_saveData->lives;
         break;
     case 4:
         self->target = &g_currentEntry->count64;
@@ -825,7 +825,7 @@ void InitCounterCaption(CounterCaption* self)
         self->target = &g_currentLevelRecord->f438;
         break;
     case 6:
-        self->target = &g_saveData->pickupCount;
+        self->target = &g_saveData->coins;
         break;
     case 7: case 8: case 9: case 10: case 11: case 12: case 13: case 14: case 15:
     case 28: case 29:
@@ -1027,7 +1027,7 @@ void UpdateTimerElement(TimerElement* self)
         s32 close = (1.0f <= g_gameTime - self->stateSince);
         if ((u32)(self->mode - 1) < 2) {
             if (self->hideWhenStopped != 0 || close) {
-                self->vt->m15(self);
+                self->vt->hide(self);
             }
         }
     } else {
@@ -1097,7 +1097,7 @@ void StartTimer(TimerElement* self, f32 x)
     self->time = x;
     SetTimerState(self, 1);
     StepTimer(self, 0.0f);
-    self->vt->m14(self);
+    self->vt->show(self);
 }
 
 void SetTimerRate(TimerElement* self, f32 value)
@@ -1530,7 +1530,7 @@ void SetElementTextAfterSlideOut(PointerTextCaption* self, const char* v)
     if (CompareStrings(self->text, v) != 0) {
         self->pendingText = v;
         self->pending = 1;
-        self->vt->m16(self, 3);
+        self->vt->setMode(self, 3);
     }
 done:
     return;
@@ -1686,7 +1686,7 @@ void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* v)
     } else {
         self->pendingText[0] = 0;
     }
-    self->vt->m16(self, 3);
+    self->vt->setMode(self, 3);
 }
 
 // Writes into buf the glyphs for the flags of a progress entry that mask asks for: bit 2 and bit
@@ -1734,7 +1734,7 @@ void SetElementTextFromPackedEntry(ScreenElement* self, s32 value)
     if (value != -1) {
         SetElementTextFromEntry(self, value >> 8, (u8)value);
     } else {
-        self->vt->m08(self, "<unknown>");
+        self->vt->setText(self, "<unknown>");
     }
 }
 
@@ -1759,7 +1759,7 @@ void SetElementTextFromEntry(ScreenElement* self, s32 a1, s32 a2)
     } else {
         CopyString(str, GetEntryName(packed));
     }
-    self->vt->m08(self, (const char*)str);
+    self->vt->setText(self, (const char*)str);
 }
 
 // The names the level picker shows, by level (the first, empty, for none).
@@ -1781,7 +1781,7 @@ void SetElementTextFromIndexedCounts(ScreenElement* self, s32 idx)
         d += FormatToString(d, "%s&1%d^10~b2a83d/%d~.^.&.&3v&.", a ? ((char*)" ") : ((char*)""), s1->f43C, b);
     if (c)
         FormatToString(d, "%s&1%d^10~b2a83d/%d~.^.h&.", (a || b) ? ((char*)" ") : ((char*)""), s1->f440, c);
-    self->vt->m08(self, buf);
+    self->vt->setText(self, buf);
 }
 
 // Sets the element's mode; a pending copied text is applied first when the mode is 0, which
@@ -1894,7 +1894,7 @@ void InitHintGlyphElement(HintGlyphElement* self)
     vt = o->vt;
     // the class's this-adjustment from its vtable, not a field
     self->font = vt->clone((Font*)((u8*)o + vt->adj1), 1.0f, 1.0f);
-    self->vt->m08(self, "B");
+    self->vt->setText(self, "B");
     self->flag = 0;
 }
 
@@ -1911,11 +1911,11 @@ void UpdateHintGlyphElement(HintGlyphElement* self)
     if (g != 0 && g->state == 6) goto tail;
     m = &g_elementStack;
     if (m->state == 3 && m->count < 2) {
-        self->vt->m14(self);
+        self->vt->show(self);
         return;
     }
 tail:
-    self->vt->m15(self);
+    self->vt->hide(self);
 }
 
 // Draws the element's text plus the glyph "L" of font 1 on top, with its size pulsing with the
@@ -1973,12 +1973,12 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 newval)
                     if (g_saveData->levelIndex != 0 && g_activeStepSequence == 0) {
                         g = &g_copiedTextCaption;
                         g->pending = 0;
-                        g->vt->m16(g, 0);
+                        g->vt->setMode(g, 0);
                         gg = g_saveData;
                         SetElementTextFromEntry(g, gg->levelIndex, gg->entryIndex);
                         g->announce = 1;
                         SetScreenElementHoldTime(g, 0.0f);
-                        g->vt->m16(g, 2);
+                        g->vt->setMode(g, 2);
                     }
                 }
             }
@@ -1986,11 +1986,11 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 newval)
         if (self->mode != newval && newval == 0) {
             CopiedTextCaption* a = &g_copiedTextCaption;
             if (a->announce != 0) {
-                a->vt->m16(a, 0);
+                a->vt->setMode(a, 0);
             }
             CyclingGlyphElement* b = &g_cyclingGlyphElement;
             if (b->flag != 0) {
-                b->vt->m16(b, 0);
+                b->vt->setMode(b, 0);
             }
         }
     }
@@ -2034,7 +2034,7 @@ void InitTitleElement(TitleElement* self)
     if (self->icon != 0) {
         SetScreenElementSize(self, 366.75f, 165.75f);
     } else {
-        self->vt->m08(self, "Sly Cooper
+        self->vt->setText(self, "Sly Cooper
 and the Thievius Raccoonus");
     }
 }
@@ -2301,7 +2301,7 @@ void InitCyclingGlyphElement(CyclingGlyphElement* self)
     v = GetCyclingGlyph();
     fl[1] = 0;
     fl[0] = v;
-    self->vt->m08(self, fl);
+    self->vt->setText(self, fl);
     self->text[0] = 0;
 }
 
@@ -2348,7 +2348,7 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
         if (self->mode == 2) {
             if (1.0f < d) {
                 if (IsBackgroundJobRunning((BackgroundJob*)g_backgroundJob) == 0) {
-                    self->vt->m15(self);
+                    self->vt->hide(self);
                 }
             }
         }

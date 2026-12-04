@@ -29,7 +29,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
 L02A0:
     if (self->active.kind != 0) {
         FadeRequest* q = &self->active;
-        QueueWorldLoad((WorldLoadRequest*)&g_worldLoadRequest, (WorldKeyBlock*)q->key, q->f08, q->f0C, q->flags);
+        QueueWorldLoad((WorldLoadRequest*)&g_worldLoadRequest, (WorldKeyBlock*)q->key, q->arrivalKeyA, q->arrivalKeyB, q->flags);
     }
     self->active.kind = 0;
     self->opacity = 1.0f;

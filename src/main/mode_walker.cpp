@@ -392,10 +392,10 @@ void HandleModeWalkerActivation(ModeWalker* self, void* active)
     HandlePathFollowerActivation(self, active);
     if (active) {
         AimReticle* e = &g_spinningSpriteElement;
-        e->vt->m16(e, 2);
+        e->vt->setMode(e, 2);
         Vu0::Q(e->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     } else {
-        g_spinningSpriteElement.vt->m16(&g_spinningSpriteElement, 0);
+        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 0);
         self->pulseActive = 0;
     }
 }
@@ -492,11 +492,11 @@ s32 AcceptModeWalkerRequest(ModeWalker* self, s32* arg)
     if (self->desc05()->m4B(self, arg[0])) {
         return 0;
     }
-    if (HasSpareCount()) {
+    if (HasLuckyCharm()) {
         self->pulseActive = 1;
     }
     self->pulseStartTime = g_gameTime;
-    r = HasSpareCount();
+    r = HasLuckyCharm();
     if (r == 0) {
         g = g_player;
         if (g != 0) {

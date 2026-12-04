@@ -1170,8 +1170,8 @@ l4490:
 larg:
     args.kind = 1;
     args.key = &D_00275B04;
-    args.f08 = -1;
-    args.f0C = -1;
+    args.arrivalKeyA = -1;
+    args.arrivalKeyB = -1;
     args.flags = 0;
     StartScreenFade(&g_screenFade, &args, n);
 }
@@ -1239,7 +1239,7 @@ void SetObjectSubGroupState(ObjectSubGroup* self, s32 state)
 {
     if (state != self->state) {
         if (self->state == 4 && state != 5)
-            g_copiedTextCaption.vt->m15(&g_copiedTextCaption);
+            g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
         if (state == 5) {
             self->flags = (self->flags & ~0x30000000000ULL) | 0x10000000000ULL;
             AcquirePadSelectFlag(self->world);
@@ -1319,12 +1319,12 @@ void StartObjectSubGroupFade(ObjectSubGroup* self)
     }
     if (ok) {
         m.text = (u8*)self->flaggedFadeText;
-        m.f08 = self->flaggedFadeValue;
+        m.arrivalKeyA = self->flaggedFadeValue;
     } else {
         m.text = (u8*)self->levelEntry;
-        m.f08 = self->defaultFadeValue;
+        m.arrivalKeyA = self->defaultFadeValue;
     }
-    m.f0C = -1;
+    m.arrivalKeyB = -1;
     m.flags = 0;
     StartScreenFade(&g_screenFade, &m, self->exitTarget);
 }
@@ -1364,12 +1364,12 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
         if (D_0026FA64 == 0) {
             if (D_002701C4 != 0 || g_typedTextCaptionBox.state == 1 || g_typedTextCaptionBox.state == 2
                 || (g_typedTextCaptionBox.state == 3 && g_typedTextCaptionBox.text[0] != 0)) {
-                g_copiedTextCaption.vt->m15(&g_copiedTextCaption);
+                g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
                 SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
                 SetElementTextFromPackedEntry(&g_copiedTextCaption, GetEntryIdByKey(self->levelEntry));
                 g_copiedTextCaption.announce = 0;
-                g_copiedTextCaption.vt->m14(&g_copiedTextCaption);
+                g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }
         }
     case 0:

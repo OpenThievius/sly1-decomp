@@ -184,10 +184,10 @@ extern void* const g_screenElements[];
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 
-extern const Fn_Table g_reserveCountCaptionMethods[];
+extern const Fn_Table g_livesCaptionMethods[];
 extern const Fn_Table g_collectedItemCaptionMethods[];
 extern const Fn_Table D_00217ED0[];
-extern const Fn_Table D_00217F20[];
+extern const Fn_Table g_coinCountCaptionMethods[];
 extern const Fn_Table g_pairControllerCountCaptionMethods[];
 extern const Fn_Table g_gaugeAmountCaptionMethods[];
 extern const Fn_Table D_00218010[];
@@ -368,10 +368,10 @@ ElementPlaceTable g_elementPlaces = {
 
 // The 37 screen objects, in address order (D_002486B0 lists them in another order). They have
 // no initialiser: func_001A9C68 installs their tables at run time.
-CounterCaption g_reserveCountCaption;
+CounterCaption g_livesCaption;
 CounterCaption g_collectedItemCaption;
 CounterCaption D_0026CBC8;
-CounterCaption D_0026CE48;
+CounterCaption g_coinCountCaption;
 CounterCaption g_pairControllerCountCaption;
 CounterCaption g_gaugeAmountCaption;
 CounterCaption g_pathFollowerFirstCountCaption;
@@ -1277,9 +1277,9 @@ void UpdateWorld4Boss(World4Boss* self, f32 dt)
 void UpdateWorld4BossVisibility(void)
 {
     if (AreMenusAndFadeClear()) {
-        g_gaugeBarElement.vt->m14(&g_gaugeBarElement);
+        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
     } else {
-        g_gaugeBarElement.vt->m15(&g_gaugeBarElement);
+        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
     }
 }
 
@@ -1339,45 +1339,45 @@ void SetWorld4BossValues(World4Boss* self, Animation* a, Animation* b, Animation
 // the screen fade.
 void InstallScreenElements()
 {
-    g_reserveCountCaption.vt = (const T217D_Vt*)g_reserveCountCaptionMethods;
-    g_collectedItemCaption.vt = (const T217D_Vt*)g_collectedItemCaptionMethods;
-    D_0026CBC8.vt = (const T217D_Vt*)D_00217ED0;
-    D_0026CE48.vt = (const T217D_Vt*)D_00217F20;
-    g_pairControllerCountCaption.vt = (const T217D_Vt*)g_pairControllerCountCaptionMethods;
-    g_gaugeAmountCaption.vt = (const T217D_Vt*)g_gaugeAmountCaptionMethods;
-    g_pathFollowerFirstCountCaption.vt = (const T217D_Vt*)g_pathFollowerFirstCountCaptionMethods;
-    D_0026D848.vt = (const T217D_Vt*)D_00218010;
-    g_pathFollowerSecondCountCaption.vt = (const T217D_Vt*)g_pathFollowerSecondCountCaptionMethods;
-    g_hitCountCaptionA.vt = (const T217D_Vt*)g_hitCountCaptionAMethods;
-    g_hitCountCaptionB.vt = (const T217D_Vt*)g_hitCountCaptionBMethods;
-    g_gaugeBarElement.vt = (const T217D_Vt*)g_gaugeBarElementMethods;
-    g_gaugeColliderCaption.vt = (const T217D_Vt*)g_gaugeColliderCaptionMethods;
-    g_timerElement.vt = (const T217D_Vt*)g_timerElementMethods;
-    g_timerCaption.vt = (const T217D_Vt*)g_timerCaptionMethods;
-    g_buttonHintElement.vt = (const T217D_Vt*)g_buttonHintElementMethods;
-    g_pointerTextCaption.vt = (const T217D_Vt*)g_pointerTextCaptionMethods;
-    g_copiedTextCaption.vt = (const T217D_Vt*)g_copiedTextCaptionMethods;
-    g_hintGlyphElement.vt = (const T217D_Vt*)g_hintGlyphElementMethods;
-    g_mapScreenList.vt = (const T217D_Vt*)g_mapScreenListMethods;
-    g_selectionCaption.vt = (const T217D_Vt*)g_selectionCaptionMethods;
-    g_gridSelector.vt = (const T217D_Vt*)g_gridSelectorMethods;
-    g_pauseMenuElement.vt = (const T217D_Vt*)g_pauseMenuElementMethods;
-    g_typedTextCaptionBox.vt = (const T217D_Vt*)g_typedTextCaptionBoxMethods;
-    g_spinningSpriteElement.vt = (const T217D_Vt*)g_spinningSpriteElementMethods;
-    g_leftArcElement.vt = (const T217D_Vt*)g_arcElementMethods;
-    g_rightArcElement.vt = (const T217D_Vt*)g_arcElementMethods;
-    g_firstTallyCaption.vt = (const T217D_Vt*)g_firstTallyCaptionMethods;
-    g_secondTallyCaption.vt = (const T217D_Vt*)g_secondTallyCaptionMethods;
-    g_titleElement.vt = (const T217D_Vt*)g_titleElementMethods;
-    g_promptElement.vt = (const T217D_Vt*)g_promptElementMethods;
-    g_letterboxElement.vt = (const T217D_Vt*)g_letterboxElementMethods;
-    g_stackedCaptionGroup.vt = (const T217D_Vt*)g_stackedCaptionGroupMethods;
-    g_bossBeatGlyphElement.vt = (const T217D_Vt*)g_letterGlyphElementMethods;
-    g_beatPressGlyphElement.vt = (const T217D_Vt*)g_letterGlyphElementMethods;
-    g_cyclingGlyphElement.vt = (const T217D_Vt*)g_cyclingGlyphElementMethods;
-    g_completionPercentCaption.vt = (const T217D_Vt*)g_completionPercentCaptionMethods;
+    g_livesCaption.vt = (const ScreenElementMethods*)g_livesCaptionMethods;
+    g_collectedItemCaption.vt = (const ScreenElementMethods*)g_collectedItemCaptionMethods;
+    D_0026CBC8.vt = (const ScreenElementMethods*)D_00217ED0;
+    g_coinCountCaption.vt = (const ScreenElementMethods*)g_coinCountCaptionMethods;
+    g_pairControllerCountCaption.vt = (const ScreenElementMethods*)g_pairControllerCountCaptionMethods;
+    g_gaugeAmountCaption.vt = (const ScreenElementMethods*)g_gaugeAmountCaptionMethods;
+    g_pathFollowerFirstCountCaption.vt = (const ScreenElementMethods*)g_pathFollowerFirstCountCaptionMethods;
+    D_0026D848.vt = (const ScreenElementMethods*)D_00218010;
+    g_pathFollowerSecondCountCaption.vt = (const ScreenElementMethods*)g_pathFollowerSecondCountCaptionMethods;
+    g_hitCountCaptionA.vt = (const ScreenElementMethods*)g_hitCountCaptionAMethods;
+    g_hitCountCaptionB.vt = (const ScreenElementMethods*)g_hitCountCaptionBMethods;
+    g_gaugeBarElement.vt = (const ScreenElementMethods*)g_gaugeBarElementMethods;
+    g_gaugeColliderCaption.vt = (const ScreenElementMethods*)g_gaugeColliderCaptionMethods;
+    g_timerElement.vt = (const ScreenElementMethods*)g_timerElementMethods;
+    g_timerCaption.vt = (const ScreenElementMethods*)g_timerCaptionMethods;
+    g_buttonHintElement.vt = (const ScreenElementMethods*)g_buttonHintElementMethods;
+    g_pointerTextCaption.vt = (const ScreenElementMethods*)g_pointerTextCaptionMethods;
+    g_copiedTextCaption.vt = (const ScreenElementMethods*)g_copiedTextCaptionMethods;
+    g_hintGlyphElement.vt = (const ScreenElementMethods*)g_hintGlyphElementMethods;
+    g_mapScreenList.vt = (const ScreenElementMethods*)g_mapScreenListMethods;
+    g_selectionCaption.vt = (const ScreenElementMethods*)g_selectionCaptionMethods;
+    g_gridSelector.vt = (const ScreenElementMethods*)g_gridSelectorMethods;
+    g_pauseMenuElement.vt = (const ScreenElementMethods*)g_pauseMenuElementMethods;
+    g_typedTextCaptionBox.vt = (const ScreenElementMethods*)g_typedTextCaptionBoxMethods;
+    g_spinningSpriteElement.vt = (const ScreenElementMethods*)g_spinningSpriteElementMethods;
+    g_leftArcElement.vt = (const ScreenElementMethods*)g_arcElementMethods;
+    g_rightArcElement.vt = (const ScreenElementMethods*)g_arcElementMethods;
+    g_firstTallyCaption.vt = (const ScreenElementMethods*)g_firstTallyCaptionMethods;
+    g_secondTallyCaption.vt = (const ScreenElementMethods*)g_secondTallyCaptionMethods;
+    g_titleElement.vt = (const ScreenElementMethods*)g_titleElementMethods;
+    g_promptElement.vt = (const ScreenElementMethods*)g_promptElementMethods;
+    g_letterboxElement.vt = (const ScreenElementMethods*)g_letterboxElementMethods;
+    g_stackedCaptionGroup.vt = (const ScreenElementMethods*)g_stackedCaptionGroupMethods;
+    g_bossBeatGlyphElement.vt = (const ScreenElementMethods*)g_letterGlyphElementMethods;
+    g_beatPressGlyphElement.vt = (const ScreenElementMethods*)g_letterGlyphElementMethods;
+    g_cyclingGlyphElement.vt = (const ScreenElementMethods*)g_cyclingGlyphElementMethods;
+    g_completionPercentCaption.vt = (const ScreenElementMethods*)g_completionPercentCaptionMethods;
     for (s32 i = 0x24; i >= 0; i--) {
-        ((ScreenElement**)g_screenElements)[i]->vt->m00(((ScreenElement**)g_screenElements)[i], i);
+        ((ScreenElement**)g_screenElements)[i]->vt->init(((ScreenElement**)g_screenElements)[i], i);
     }
     ResetScreenFade((ScreenFade*)g_screenFade);
 }
@@ -1390,7 +1390,7 @@ void InitScreenElements(void)
     s32 i = 0x24;
     do {
         i--;
-        (*p)->vt->m01(*p);
+        (*p)->vt->setUp(*p);
         p--;
     } while (i >= 0);
 }
@@ -1402,7 +1402,7 @@ void UpdateScreenElements(void)
     ScreenElement** slots = (ScreenElement**)g_screenElements;
     for (s32 i = 36; i >= 0; i--) {
         ScreenElement* o = slots[i];
-        o->vt->m02(o);
+        o->vt->updateSlide(o);
     }
     u8* g = g_screenFade;
     void* b;
@@ -1423,7 +1423,7 @@ void HideScreenElements(void)
     do {
         ScreenElement* o = *p;
         p--;
-        o->vt->m16(o, 0);
+        o->vt->setMode(o, 0);
         i--;
     } while (i >= 0);
 }
@@ -1436,7 +1436,7 @@ void ResetScreenElements(void)
     do {
         n--;
         ScreenElement* o = *p;
-        o->vt->m05(o);
+        o->vt->reset(o);
         p++;
     } while (n >= 0);
 }
@@ -1468,7 +1468,7 @@ void DrawScreenElements(void)
     for (i = 0; i < 0x25; i++) {
         ScreenElement* p = ((ScreenElement**)g_screenElements)[i];
         if (p->mode != 0) {
-            p->vt->m09(p);
+            p->vt->draw(p);
         }
     }
     DrawScreenFade((ScreenFade*)g_screenFade);

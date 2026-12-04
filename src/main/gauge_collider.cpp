@@ -894,14 +894,14 @@ void UpdateGaugeColliderVisibility(GaugeCollider* self)
     s32 p = 0;
     if (v == 0x3F3) p = AreMenusAndFadeClear();
     if (p != 0) {
-        g_gaugeAmountCaption.vt->m14(&g_gaugeAmountCaption);
-        g_gaugeColliderCaption.vt->m14(&g_gaugeColliderCaption);
-        g_timerElement.vt->m14(&g_timerElement);
+        g_gaugeAmountCaption.vt->show(&g_gaugeAmountCaption);
+        g_gaugeColliderCaption.vt->show(&g_gaugeColliderCaption);
+        g_timerElement.vt->show(&g_timerElement);
         return;
     }
-    g_gaugeAmountCaption.vt->m15(&g_gaugeAmountCaption);
-    g_gaugeColliderCaption.vt->m15(&g_gaugeColliderCaption);
-    g_timerElement.vt->m15(&g_timerElement);
+    g_gaugeAmountCaption.vt->hide(&g_gaugeAmountCaption);
+    g_gaugeColliderCaption.vt->hide(&g_gaugeColliderCaption);
+    g_timerElement.vt->hide(&g_timerElement);
 }
 
 // Once the next place time has come, takes the first unattached agent and places it at a random
@@ -1071,9 +1071,9 @@ void HandleGaugeColliderNotification(GaugeCollider* self, s32 kind, void* rec)
             }
             if (code < 0x3F6) {
                 StopTimer(&g_timerElement);
-                g_gaugeAmountCaption.vt->m15(&g_gaugeAmountCaption);
-                g_gaugeColliderCaption.vt->m15(&g_gaugeColliderCaption);
-                g_timerElement.vt->m15(&g_timerElement);
+                g_gaugeAmountCaption.vt->hide(&g_gaugeAmountCaption);
+                g_gaugeColliderCaption.vt->hide(&g_gaugeColliderCaption);
+                g_timerElement.vt->hide(&g_timerElement);
                 SetWorldActiveFollower(self->world, 0);
             }
         }

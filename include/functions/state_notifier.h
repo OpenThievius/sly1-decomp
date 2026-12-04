@@ -44,7 +44,7 @@ void HandleTimeRangeNotifierNotification(TimeRangeNotifier* self, s32 kind, void
 void UpdateTimeRangeNotifier(TimeRangeNotifier* self, f32 dt);
 void PlaceSpareSoundNotifier(World* self);
 void AddReserveUnit(void);
-void CountPickupTowardHundred(void* self);
+void CollectCoin(TimeRangeNotifier* coin);
 void SetEffectNotifierState(TimeRangeNotifier* self, s32 mode);
 void InitSoundNotifier(SoundNotifier* self);
 void SetSoundNotifierState(SoundNotifier* self, s32 mode);

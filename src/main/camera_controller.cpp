@@ -93,7 +93,7 @@ extern u8 g_identityMatrix[];
 extern u8 g_identityMatrix[];
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-extern T217D_Vt g_buttonHintElementMethods;
+extern ScreenElementMethods g_buttonHintElementMethods;
 
 
 extern f32 g_gameTime[];

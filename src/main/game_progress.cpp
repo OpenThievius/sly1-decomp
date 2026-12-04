@@ -8,6 +8,8 @@
 // ours, after its largest family, the game progress (the level entries, the completion and the
 // saved counts); the object groups, the GIF packet writer and the vertex batch share it.
 #include "common.h"
+#include "button_code.h"
+#include "pause_menu_page.h"
 #include "asm_functions.h"
 #include "id_lookup_object.h"
 #include "placed_object.h"
@@ -609,7 +611,7 @@ void ResetGameSessionAndFade(void);
 void ResumeAtSavedLevel(void);
 s32 ComputeCompletionPercent(GameProgress* progress);
 void SetSpareCount(s32 value);
-s32 HasSpareCount();
+s32 HasLuckyCharm();
 void* GetIndexedTargetSlot(void* self, s32 index);
 void ClearTwoWords(void* p);
 void ResetCounter(Counter* c);
@@ -618,7 +620,7 @@ void ReleaseCounterRef(RefCounted* self);
 s32 MaskWorldBitsBySave();
 void GetCurrentLevelBit(u32* out);
 s32 GetSpareCountLimit(void);
-void SpendReserveUnit(void);
+void LoseLife(void);
 void ClearRecordBody(ClearedRecord* self);
 s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 maxOut, KeyedEdge** out);
 PacketWriter* InitGifPacket(PacketWriter* self);
@@ -1251,7 +1253,7 @@ void ResetGameProgress(GameProgress* self)
     self->f19F0 = 0;
     self->size = 0x1A00;
     self->entryIndex = 3;
-    self->reserveCount = 5;
+    self->lives = 5;
     self->lastHintMode = -1;
     ApplyPadPatternSetting(self);
 }
@@ -1277,7 +1279,7 @@ void SetCurrentLevelEntry(KeyedEntry* key, s32 flags)
     s32 lo = (r != -1) ? (r & 0xFF) : 0;
     G27C230* base = &g_saveData->levels[hi];
     GameProgress* g = g_saveData;
-    s32 gate = g->reserveCount;
+    s32 gate = g->lives;
     g_currentLevelRecord = base;
     // address arithmetic over a variable index
     g_currentEntry = (G27C230*)((u8*)base + lo * 0x78);
@@ -1340,12 +1342,12 @@ void ResetGameSession(void)
     ResetReserveCounts();
 }
 
-// Sets the reserve count to 5 and the spare count to 0 in the save and resets the flag table.
+// Gives Sly the five lives he starts with and no lucky charms, and clears the level's flag table.
 void ResetReserveCounts(void)
 {
     GameProgress* g = g_saveData;
-    g->reserveCount = 5;
-    g->spareCount = 0;
+    g->lives = 5;
+    g->luckyCharms = 0;
     ResetFlagTable((FlagTable*)g_flagTable);
 }
 
@@ -1431,14 +1433,15 @@ s32 ComputeCompletionPercent(GameProgress* progress)
 
 void SetSpareCount(s32 value)
 {
-    g_saveData->spareCount = value;
+    g_saveData->luckyCharms = value;
 }
 
-// 1 if the save has a spare count above 0 or bit 2 of the button-code flags is set, else 0.
-s32 HasSpareCount()
+// Whether a hit knocks off a lucky charm instead of costing a life: Sly wears at least one charm,
+// or the Infinite Lucky Charms debug code is on.
+s32 HasLuckyCharm()
 {
-    s32 result=0;
-    if (g_saveData->spareCount>0 || (g_buttonCodeFlags&2)) result=1;
+    s32 result = 0;
+    if (g_saveData->luckyCharms > 0 || (g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS)) result = 1;
     return result;
 }
 
@@ -1502,34 +1505,38 @@ s32 GetSpareCountLimit(void)
     return 2;
 }
 
-// Spends one reserve unit (reserveCount - 1): pops the active sequence element, stops the locked
-// voice, then starts a screen fade (from the entry at D_00275B04 when in entry 1, from the flag
-// table when reserves remain) or shows the pause menu page when reserves are out, and raises the
-// scatter levels.
-void SpendReserveUnit(void)
+// Takes a life when Sly dies, then restarts play:
+// - in a hub (entry 1 of an episode), the hub reloads at the point Sly arrived at, even on the
+//   last life; a count below 0 goes back to 5 when the hub is entered (SetCurrentLevelEntry);
+// - elsewhere, while the count is still 0 or more, the level restarts from the checkpoint the
+//   flag table saved last (SaveFlagTableSnapshot), or from its start when none was saved;
+// - otherwise the pause menu opens on page 1, "Game Over. Try again?".
+// Each death also raises the current level's scatter level (RaiseScatterLevels).
+// UpdateScatterLevelLimits gives lucky charms once that level passes the table's thresholds. That
+// fits the mercy charms players report after dying repeatedly in a level [inference].
+void LoseLife(void)
 {
-    GameProgress* o = g_saveData;
-    u8* x = (u8*)g_currentWorld;
-    s32 t = o->reserveCount - 1;
-    o->reserveCount = t;
-    PopActiveSequenceElement((World*)x);
+    g_saveData->lives--;
+    // What these two stop in game terms is not known: the element sequence on screen, if any, and
+    // the streamed voice line holding the lock.
+    PopActiveSequenceElement(g_currentWorld);
     StopLockedStreamVoice();
-    GameProgress* p = g_saveData;
-    s32 m = p->entryIndex;
-    if (m == 1) {
-        FadeRequest args;
-        args.kind = m;
-        args.text = (u8*)&D_00275B04;
-        // the record's type is not known (it lies behind a global's address)
-        u8* base = args.text - 0x14;
-        args.f08 = *(s32*)(base + 0x8);
-        args.f0C = *(s32*)(base + 0xC);
-        args.flags = 0x10;
-        StartScreenFade(&g_screenFade, &args, 1);
-    } else if (p->reserveCount >= 0) {
+    if (g_saveData->entryIndex == 1) {
+        FadeRequest reload;
+        reload.kind = 1;
+        // D_00275B04 is g_worldLoadRequest.current, the key of the level loaded last. Retail reads
+        // the request's arrival keys (+0x8, +0xC) back from that address; WorldLoadRequest is
+        // only declared in on_off_object.cpp.
+        reload.key = &D_00275B04;
+        u8* request = (u8*)reload.key - 0x14;
+        reload.arrivalKeyA = *(s32*)(request + 0x8);
+        reload.arrivalKeyB = *(s32*)(request + 0xC);
+        reload.flags = 0x10;    // show the lives counter once the level is in
+        StartScreenFade(&g_screenFade, &reload, 1);
+    } else if (g_saveData->lives >= 0) {
         StartScreenFadeFromFlagTable((FlagTable*)g_flagTable);
     } else {
-        SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 0, 1);
+        SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 0, PAUSE_MENU_PAGE_GAME_OVER);
     }
     RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f);
 }

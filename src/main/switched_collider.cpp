@@ -441,7 +441,7 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 {
     UpdateCollider(self, dt);
 
-    s32 cnt = g_saveData->spareCount;
+    s32 cnt = g_saveData->luckyCharms;
     s32 lim = ClampInt::Of(cnt, 0, 2);
 
     for (s32 i = 0; i < 3; i++) {
@@ -470,8 +470,8 @@ void FinishSwitchedCollider(SwitchedCollider* self)
 {
     s32 flags = g_buttonCodeFlags & 2;
     if (flags == 0) {
-        s32 n = g_saveData->spareCount - 1;
-        g_saveData->spareCount = flags < n ? n : 0;
+        s32 n = g_saveData->luckyCharms - 1;
+        g_saveData->luckyCharms = flags < n ? n : 0;
     }
 
     PlacedObject* s1 = self->f604;

@@ -54,29 +54,30 @@ struct ElementPlaceTable {
 struct ScreenElement;
 struct StepSequence;    // include/step_sequence.h
 
-// The 20 slots. Those the base fills are the generic ones; the derived tables replace
-// slots 0, 1, 2, 8, 9, 14, 15, 16 and so on with their own.
-struct T217D_Vt {
-    void (*m00)(ScreenElement* self, s32 index);        // 0x00: init (func_001AA1F0)
-    void (*m01)(ScreenElement* self);                   // 0x04: set up (func_001AA268 in the base)
-    void (*m02)(ScreenElement* self);                   // 0x08: update the slide (func_001AA298)
-    void (*m03)(ScreenElement* self, s32 top);          // 0x0C: told it is (1) or is no longer (0) the top of a stack (func_001E9498)
-    void (*m04)(ScreenElement* self, PadRecord* pad);   // 0x10: handle the pad as the top of the stack (func_001E9108)
-    void (*m05)(ScreenElement* self);                   // 0x14: reset, m16(self, 0) (func_001AA8C8)
-    void (*m06)(ScreenElement* self);                   // 0x18: not used by these files
-    void (*m07)(ScreenElement* self);                   // 0x1C: not used by these files
-    void (*m08)(ScreenElement* self, const char* text); // 0x20: set the text (func_001AA4F0)
-    void (*m09)(ScreenElement* self);                   // 0x24: draw (func_001AA790)
-    void (*m10)(ScreenElement* self);                   // 0x28: not used by these files
-    f32 (*m11)(ScreenElement* self);                    // 0x2C: seconds to slide in
-    f32 (*m12)(ScreenElement* self);                    // 0x30: seconds to stay, 0 for always
-    f32 (*m13)(ScreenElement* self);                    // 0x34: seconds to slide out
-    void (*m14)(ScreenElement* self);                   // 0x38: show (func_001AA8F0)
-    void (*m15)(ScreenElement* self);                   // 0x3C: hide (func_001AA958)
-    void (*m16)(ScreenElement* self, s32 mode);         // 0x40: go to a mode (func_001AA998)
-    void (*m17)(ScreenElement* self, f32* clock);       // 0x44: use another clock (func_001AAF58)
-    s32 (*m18)(ScreenElement* self, ScreenElement* other);      // 0x48: both on screen together (func_001AAAC8)
-    void (*m19)(ScreenElement* self);                   // 0x4C: unused, 0 in every table
+// A screen element's method table: 20 slots. Those the base fills are the generic ones; the
+// derived tables replace init, setUp, updateSlide, setText, draw, show, hide, setMode and so on
+// with their own.
+struct ScreenElementMethods {
+    void (*init)(ScreenElement* self, s32 index);                  // 0x00: func_001AA1F0
+    void (*setUp)(ScreenElement* self);                            // 0x04: func_001AA268 in the base
+    void (*updateSlide)(ScreenElement* self);                      // 0x08: func_001AA298
+    void (*setTopOfStack)(ScreenElement* self, s32 top);           // 0x0C: told it is (1) or is no longer (0) the top of a stack (func_001E9498)
+    void (*handlePad)(ScreenElement* self, PadRecord* pad);        // 0x10: the pad, while the top of the stack (func_001E9108)
+    void (*reset)(ScreenElement* self);                            // 0x14: setMode(self, 0) (func_001AA8C8)
+    void (*m06)(ScreenElement* self);                              // 0x18: role not shown
+    void (*m07)(ScreenElement* self);                              // 0x1C: role not shown
+    void (*setText)(ScreenElement* self, const char* text);        // 0x20: func_001AA4F0
+    void (*draw)(ScreenElement* self);                             // 0x24: func_001AA790
+    void (*m10)(ScreenElement* self);                              // 0x28: role not shown
+    f32 (*slideInTime)(ScreenElement* self);                       // 0x2C: seconds to slide in
+    f32 (*holdTime)(ScreenElement* self);                          // 0x30: seconds to stay, 0 for always
+    f32 (*slideOutTime)(ScreenElement* self);                      // 0x34: seconds to slide out
+    void (*show)(ScreenElement* self);                             // 0x38: func_001AA8F0
+    void (*hide)(ScreenElement* self);                             // 0x3C: func_001AA958
+    void (*setMode)(ScreenElement* self, s32 mode);                // 0x40: func_001AA998
+    void (*setClock)(ScreenElement* self, f32* clock);             // 0x44: use another clock (func_001AAF58)
+    s32 (*isOnScreenWith)(ScreenElement* self, ScreenElement* other);  // 0x48: both on screen together (func_001AAAC8)
+    void (*m19)(ScreenElement* self);                              // 0x4C: unused, 0 in every table
 };
 
 // The types of the table's slots, to define a table with.
@@ -90,7 +91,7 @@ typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 
 // The base element, 0x260 bytes (the four sub-elements of D_00218720's object are this big).
 struct ScreenElement {
-    const T217D_Vt* vt;         // 0x00
+    const ScreenElementMethods* vt;         // 0x00
     Font* font;                // 0x04: the font object (func_0015C1C0) the text is drawn with
     char text[0x200];           // 0x08: the text; its first byte is the element's visible flag
     union {
@@ -406,10 +407,10 @@ void SetScreenElementClock(ScreenElement* self, f32* clock);
 // The 37 objects, in .data in address order (GCC writes uninitialised globals in the order
 // they are first declared; D_002486B0 lists them in its own order). Each is of the variant of
 // its table (D_0026EC70 and the four sub-elements of D_00272E08 have the base's table D_00218330).
-extern CounterCaption g_reserveCountCaption;    // D_00217E30
+extern CounterCaption g_livesCaption;    // D_00217E30
 extern CounterCaption g_collectedItemCaption;    // D_00217E80
 extern CounterCaption D_0026CBC8;    // D_00217ED0
-extern CounterCaption D_0026CE48;    // D_00217F20
+extern CounterCaption g_coinCountCaption;    // D_00217F20
 extern CounterCaption g_pairControllerCountCaption;    // D_00217F70
 extern CounterCaption g_gaugeAmountCaption;    // D_00217FC0
 extern CounterCaption g_pathFollowerFirstCountCaption;    // D_002180B0

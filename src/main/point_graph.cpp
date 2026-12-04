@@ -523,7 +523,7 @@ s32 AcceptSeekingAgentRequest(SeekingAgent* self, AgentRequest* arg)
 s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, AgentEvent* msg)
 {
     EventNotice args;
-    if (HasSpareCount() != 0 && self->requestInPool == 0) {
+    if (HasLuckyCharm() != 0 && self->requestInPool == 0) {
         self->hitsLeft = 1;
     } else {
         self->hitsLeft = 0;
@@ -622,14 +622,14 @@ s32 GetSeekingAgentStateKind(SeekingAgent* self)
 }
 
 // Handles the agent's notification and, for kind 0x13 from the agent's state player with code
-// 0x53A, calls SpendReserveUnit.
+// 0x53A, calls LoseLife.
 void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, SourceNotice* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code == 0x13) {
         if (req->f_0 == (s32)self->statePlayer) {
             if (req->f_8 == 0x53A) {
-                SpendReserveUnit();
+                LoseLife();
             }
         }
     }

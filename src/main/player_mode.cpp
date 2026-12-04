@@ -129,8 +129,8 @@ tail:
     if (mode != g_saveData->lastHintMode && (u32)mode < 7) {
         SetScreenElementHoldTime(&g_buttonHintElement, (g_player != 0 && (void*)g_player == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
-        g_buttonHintElement.vt->m08(&g_buttonHintElement, g_modeLabels[mode]);
-        g_buttonHintElement.vt->m14(&g_buttonHintElement);
+        g_buttonHintElement.vt->setText(&g_buttonHintElement, g_modeLabels[mode]);
+        g_buttonHintElement.vt->show(&g_buttonHintElement);
         g_saveData->lastHintMode = mode;
     }
 }

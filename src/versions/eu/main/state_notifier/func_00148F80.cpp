@@ -12,15 +12,15 @@ struct Obj_148F80_eu {
 
 void AddReserveUnitNow(void* self)
 {
-    Obj_148F80_eu* obj = (Obj_148F80_eu*)&g_reserveCountCaption;
+    Obj_148F80_eu* obj = (Obj_148F80_eu*)&g_livesCaption;
     obj->vtbl[14](obj);
     GameProgress* g = g_saveData;
-    if (g->reserveCount < 0x63) {
-        g->reserveCount = g->reserveCount + 1;
+    if (g->lives < 0x63) {
+        g->lives = g->lives + 1;
         obj->f26C = 250.0f;
         obj->f274 = 0;
         obj->f278 = 0;
     } else {
-        g->reserveCount = 0x63;
+        g->lives = 0x63;
     }
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "pause_menu_page.h"
 #include "asm_func.h"
 #include "key_id.h"
 #include "functions/iop_commands.h"
@@ -159,7 +160,7 @@ void StepDiscSectorCheck(void)
         if (CheckDiscChanged(2, tmp) != 0) {
             if (tmp[0] != 0) {
                 if (RefreshDiscStatus() == 0) {
-                    SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 2, 0x16);
+                    SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 2, PAUSE_MENU_PAGE_DISC_REMOVED);
                     g_discSectorCheckState = 1;
                 }
             }
@@ -189,7 +190,7 @@ void StepDiscSectorCheck(void)
             if ((s32)crc != (s32)g_discCheckExpectedCrc[0]) {
                 g_discSectorCheckState = 1;
             } else {
-                SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 2, -1);
+                SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 2, PAUSE_MENU_PAGE_NONE);
                 g_discSectorCheckState = 3;
             }
         }

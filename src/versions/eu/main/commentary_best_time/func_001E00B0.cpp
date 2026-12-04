@@ -47,7 +47,7 @@ void UpdateBestTimeState(Obj_1E00B0_eu* self)
         if (g_currentEntry->flags & 8) {
             s32 b = 0;
             if (r && D_002701C4 == 0 && g_currentEntry->f08 < ((Obj_1E00B0_eu*)&g_timerElement)->f578) b = 1;
-            if (b) g_timerCaption.vt->m14(&g_timerCaption); else g_timerCaption.vt->m15(&g_timerCaption);
+            if (b) g_timerCaption.vt->show(&g_timerCaption); else g_timerCaption.vt->hide(&g_timerCaption);
         }
     }
     break;

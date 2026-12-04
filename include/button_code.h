@@ -16,6 +16,17 @@
 
 #include "common.h"
 
+// The bits of g_buttonCodeFlags (pad_input.cpp). The codes share a ten-button prefix (Down, L2,
+// R2, Cross, Down, L2, R2, Cross, Left, Circle); the button each ends with is from its sequence.
+// What players call each code is from public guides to the game.
+enum ButtonCodeFlag {
+    BUTTON_CODE_FLAG_BLOCK_REQUESTS = 0x1,      // the request-blocked tests refuse every request; no code in retail sets it
+    BUTTON_CODE_FLAG_INFINITE_CHARMS = 0x2,     // ends in Circle, "Infinite Lucky Charms": hits never cost a life
+    BUTTON_CODE_FLAG_LOW_GRAVITY = 0x4,         // ends in Left: world gravity -900 instead of -1500 (players call it slippery movement)
+    BUTTON_CODE_FLAG_SLIPPERY_OBJECTS = 0x8,    // ends in Right, "Slippery Objects": surface friction a fifth
+    BUTTON_CODE_FLAG_RELOAD = 0x4000,           // not kept: SetButtonCodeFlags reloads the level instead
+};
+
 typedef void (*ButtonCodeFn)(s32 arg);
 
 struct ButtonCode {

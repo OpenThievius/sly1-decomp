@@ -646,7 +646,7 @@ void CollectNumberedItem(NumberedItem* self)
 {
     Quad16 loc;
     CounterCaption* g = &g_collectedItemCaption;
-    g->vt->m14(g);
+    g->vt->show(g);
     Effect* n = CreateEffect(0x10, 0);
     if (n != 0) {
         if (g_currentEntry->count64 + 1 >= g_currentWorld->count2300) {
@@ -813,7 +813,7 @@ void FlagAllNumberedItems(void)
             p--;
         } while (i >= 0);
     }
-    g_collectedItemCaption.vt->m14(&g_collectedItemCaption);
+    g_collectedItemCaption.vt->show(&g_collectedItemCaption);
 }
 
 // Stores the saved world bits.
@@ -1183,7 +1183,7 @@ void HandleC17ColliderNotification(ProgressCollider* self, s32 msg, s32* rec)
             s32 k;
             s32 a;
             s32 b;
-            g_collectedItemCaption.vt->m14(&g_collectedItemCaption);
+            g_collectedItemCaption.vt->show(&g_collectedItemCaption);
             a = g_currentEntry->count64;
             b = g_currentWorld->count2300;
             k = -1;

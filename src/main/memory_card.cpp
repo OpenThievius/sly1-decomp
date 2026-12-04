@@ -3,6 +3,7 @@
 // memory card (include/memory_card.h): its states, its save files and the calls to the card.
 // Its name is ours, after the card.
 #include "common.h"
+#include "pause_menu_page.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "memory_card.h"
@@ -475,15 +476,15 @@ void UpdateMemoryCard(MemoryCard* self)
     if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
     if (self->displayMode == 1 && g_elapsedTime[0] - self->stateTime >= 0.3f) {
         if (self->i4F44 != 0) {
-            if (self->state != 5) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, 0x15);
+            if (self->state != 5) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_REMOVED);
         } else if (g_pauseMenuElement.open != 0 && g_pauseMenuElement.want[0] == 0x11) {
-            if (self->state != 5) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, 0x20);
+            if (self->state != 5) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE);
         } else {
             switch (self->state) {
-            case 1: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, 3); break;
-            case 2: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, 4); break;
-            case 3: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, 7); break;
-            case 4: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, 10); break;
+            case 1: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NO_MEMORY_CARD); break;
+            case 2: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_UNFORMATTED); break;
+            case 3: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NO_SAVE_FILE); break;
+            case 4: SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_FULL); break;
             }
         }
     }
@@ -757,12 +758,12 @@ void StartMemoryCardSave(MemoryCard* self)
     if (self->i4F44 != 0) {
         if ((g_saveData->optionFlags & 0x100) == 0) {
             g_pauseMenuElement.stage = -1;
-            SetPauseMenuLayerPage(&g_pauseMenuElement, 1, 0x14);
+            SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
         } else {
             StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, self);
             CyclingGlyphElement* obj = &g_cyclingGlyphElement;
             ((T217D_Word*)&obj->flag)->v = 0;
-            obj->vt->m14(obj);
+            obj->vt->show(obj);
         }
     }
 }

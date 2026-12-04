@@ -19,7 +19,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
     SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->levelIndex << 8) | g_saveData->entryIndex) == 4 ? 0.5f : 2.0f);
-    g_letterboxElement.vt->m16(&g_letterboxElement, 2);
+    g_letterboxElement.vt->setMode(&g_letterboxElement, 2);
     Eng_eu_1F0908* e = ((Eng_eu_1F0908*)&g_copiedTextCaption);
     e->i570 = 0;
     e->vt->set((Eng_1F0908*)e, 0);

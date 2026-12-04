@@ -192,7 +192,7 @@ held:
         s32 target;
         switch (state) {
         case 4:
-            if (HasSpareCount()) {
+            if (HasLuckyCharm()) {
                 if (pad->flags & 0x40) {
                     ClearPadPressedBits(pad, 0x40);
                     self->buttonPressTime = g_gameTime[0];

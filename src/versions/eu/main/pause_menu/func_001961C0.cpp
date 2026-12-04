@@ -12,14 +12,14 @@ void CancelPauseMenuPage(Self_1961C0_eu* self)
 {
     switch (self->state) {
     case 0:
-        SetPauseMenuLayerPage(self, 0, -1);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         break;
     case 23:
         if ((u32)(g_elementStack.resumeState - 1) < 2) {
-            SetPauseMenuLayerPage(self, 0, -1);
+            SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
             break;
         }
-        SetPauseMenuLayerPage(self, 0, 0);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_PAUSED);
         break;
     case 24: {
         DisplayPositionRegs* g = &g_displayRegisters;
@@ -35,27 +35,27 @@ void CancelPauseMenuPage(Self_1961C0_eu* self)
         b.mid = w;
         g->displayRegB = a;
         g->displayRegA = b;
-        SetPauseMenuLayerPage(self, 0, 0x17);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
         break;
     }
     case 2:
-        SetPauseMenuLayerPage(self, 0, 0);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_PAUSED);
         break;
     case 33:
-        SetPauseMenuLayerPage(self, 0, -1);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         break;
     case 13:
-        SetPauseMenuLayerPage(self, 1, -1);
+        SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         break;
     case 11:
     case 16:
     case 17:
     case 31:
-        SetPauseMenuLayerPage(self, 0, 0x17);
+        SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
         break;
     case 14:
     case 18:
-        SetPauseMenuLayerPage(self, 1, -1);
+        SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         break;
     }
 }

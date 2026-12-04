@@ -76,7 +76,7 @@ void HandleSelectionCaptionInput(Obj_16B580_eu* self, PadRecord* arg)
     }
     if ((arg->flags & 0x800) || (arg->connectionMode == 1 && 5.0f <= g_gameTime[0])) {
         ClearPadPressedBits(arg, 0x800);
-        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x17);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
     if ((arg->flags & 0x140) != 0) {

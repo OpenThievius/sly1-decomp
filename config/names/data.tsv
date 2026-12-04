@@ -61,8 +61,9 @@ D_002179C0	g_objectSubGroupClass	class descriptor of ObjectSubGroup (class_descr
 D_00217A90	g_lookupObjectClass	class descriptor of LookupObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named LookupObject methods and its parent chain is read from the descriptor)
 D_00217B60	g_coneVolumeClass	class descriptor of ConeVolume (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ConeVolume methods and its parent chain is read from the descriptor)
 D_00217C30	g_switchedColliderClass	class descriptor of SwitchedCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named SwitchedCollider methods and its parent chain is read from the descriptor)
-D_00217E30	g_reserveCountCaptionMethods	plain-caption table InstallScreenElements (object_pool.cpp) stores in g_reserveCountCaption
+D_00217E30	g_livesCaptionMethods	plain-caption table InstallScreenElements (object_pool.cpp) stores in g_livesCaption
 D_00217E80	g_collectedItemCaptionMethods	plain-caption table InstallScreenElements stores in g_collectedItemCaption
+D_00217F20	g_coinCountCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_coinCountCaption
 D_00217F70	g_pairControllerCountCaptionMethods	plain-caption table InstallScreenElements stores in g_pairControllerCountCaption
 D_00217FC0	g_gaugeAmountCaptionMethods	plain-caption table object_pool.cpp stores in g_gaugeAmountCaption
 D_00218060	g_pathFollowerSecondCountCaptionMethods	plain-caption table InstallScreenElements stores in g_pathFollowerSecondCountCaption
@@ -1201,8 +1202,9 @@ D_0026B8A0	g_objectCreatorLinks	the one-entry ObjectLink table LoadObjectCreator
 D_0026B8B0	g_padPatterns	eleven 0x104-byte entries (count then pairs of two bytes and a delay float) indexed by func_001A7CE8 only
 D_0026C3DC	g_padPatternSetting	0 to 3: written by func_001A7E70 and func_001A7F50, read by func_001A7E90 and func_001A7EE8; no other reader in src
 D_0026C3E0	g_elementPlaces	the array of 20-byte placement records (T217D_Place) func_001AAB60 and InstallScreenElements read, one per screen element in the order of D_002486B0
-D_0026C6C8	g_reserveCountCaption	caption AddReserveUnitNow shows after incrementing g_saveData->f19E0 (capped at 99)
+D_0026C6C8	g_livesCaption	screen element 3, the counter caption InitCounterCaption points at g_saveData->lives; AddReserveUnitNow and CollectCoin show it when a life is added
 D_0026C948	g_collectedItemCaption	caption shown (vt->m14) by CollectNumberedItem when a numbered item is collected; hidden with the pause menu's other HUD captions
+D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetEffectNotifierState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
 D_0026D0C8	g_pairControllerCountCaption	caption PairController sets in state 2: target=&self->f3C4, limit=&self->limit3B8, shown by ShowPairControllerElement when the menus are clear
 D_0026D348	g_gaugeAmountCaption	a plain caption (CounterCaption) whose target counter HandleGaugeManagerNotification points at the gauge manager's amount and HandleGaugeColliderNotification at the gauge collider's +0x680
 D_0026D5C8	g_pathFollowerFirstCountCaption	caption HandlePathFollowerActivation points at the follower's 0xB00 count and 0xB04 limit, shown and hidden by world.cpp
@@ -1571,8 +1573,8 @@ D_00275880	g_tintBlendPulseCurve	quadratic in the cosine pulse that is the secon
 D_00275890	g_tintEffectImpulseScale	the pending impulse (rotated into the effect's frame) is subtracted from the effect's v150 scaled by it
 D_00275894	g_tintLaunchSpeed	horizontal speed given to the other object along its normalised horizontal velocity
 D_00275898	g_tintLaunchLift	z component of that launch velocity
-D_0027589C	g_tintPushSpeedWithSpare	speed along the heading given to the collider when HasSpareCount is true
-D_002758A0	g_tintPushSpeed	the same speed when HasSpareCount is false
+D_0027589C	g_tintPushSpeedWithSpare	speed along the heading given to the collider when HasLuckyCharm is true
+D_002758A0	g_tintPushSpeed	the same speed when HasLuckyCharm is false
 D_002758A4	g_tintBodyPushSpeed	speed along the heading given to the tint body
 D_002758A8	g_tintBodyPushLift	z of the tint body's pushed velocity (-100)
 D_002758AC	g_tintBodySpinSpeed	speed along the perpendicular given to the body's slot-0x21 (angular) method

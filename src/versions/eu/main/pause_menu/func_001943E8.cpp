@@ -54,15 +54,15 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
         break;
     }
     if (on) {
-        g_reserveCountCaption.vt->m14(&g_reserveCountCaption);
-        g_collectedItemCaption.vt->m14(&g_collectedItemCaption);
-        D_0026CBC8.vt->m14(&D_0026CBC8);
-        D_0026CE48.vt->m14(&D_0026CE48);
+        g_livesCaption.vt->show(&g_livesCaption);
+        g_collectedItemCaption.vt->show(&g_collectedItemCaption);
+        D_0026CBC8.vt->show(&D_0026CBC8);
+        g_coinCountCaption.vt->show(&g_coinCountCaption);
     } else {
-        g_reserveCountCaption.vt->m15(&g_reserveCountCaption);
-        g_collectedItemCaption.vt->m15(&g_collectedItemCaption);
-        D_0026CBC8.vt->m15(&D_0026CBC8);
-        D_0026CE48.vt->m15(&D_0026CE48);
+        g_livesCaption.vt->hide(&g_livesCaption);
+        g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
+        D_0026CBC8.vt->hide(&D_0026CBC8);
+        g_coinCountCaption.vt->hide(&g_coinCountCaption);
     }
     switch (self->f570) {
     case 0:
@@ -70,10 +70,10 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
     case 17:
         HUD_EU->f58C = ComputeCompletionPercent(g_saveData);
         HUD_EU->f574 = &HUD_EU->f58C;
-        g_completionPercentCaption.vt->m14(&g_completionPercentCaption);
+        g_completionPercentCaption.vt->show(&g_completionPercentCaption);
         break;
     default:
-        g_completionPercentCaption.vt->m15(&g_completionPercentCaption);
+        g_completionPercentCaption.vt->hide(&g_completionPercentCaption);
         break;
     }
     if (self->f598 != 0) {
@@ -118,7 +118,7 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
             CardSlot* e = &D_eu_00255538[row->items[self->f574]];
             if (e->f0C != 0.0f) {
                 g_cardSlotInAction = e;
-                SetPauseMenuLayerPage(self, 1, 0x12);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CONFIRM_ERASE);
             }
         }
         return;
@@ -169,15 +169,15 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
             if ((u32)(id - 10) < 3) {
                 CardSlot* e = &D_eu_00255538[id];
                 if (self->f570 == 16) {
-                    if (e->f0C != 0.0f) { g_buttonHintElement.vt->m08(&g_buttonHintElement, GetTextTableEntry(157)); } else { g_buttonHintElement.vt->m08(&g_buttonHintElement, GetTextTableEntry(158)); }
+                    if (e->f0C != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(157)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(158)); }
                 } else if (self->f570 == 17) {
-                    if (e->f0C != 0.0f) { g_buttonHintElement.vt->m08(&g_buttonHintElement, GetTextTableEntry(159)); } else { g_buttonHintElement.vt->m08(&g_buttonHintElement, GetTextTableEntry(158)); }
+                    if (e->f0C != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(159)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(158)); }
                 } else {
-                    if (e->f0C != 0.0f) { g_buttonHintElement.vt->m08(&g_buttonHintElement, GetTextTableEntry(160)); } else { g_buttonHintElement.vt->m08(&g_buttonHintElement, GetTextTableEntry(161)); }
+                    if (e->f0C != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(160)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(161)); }
                 }
-                g_buttonHintElement.vt->m14(&g_buttonHintElement);
+                g_buttonHintElement.vt->show(&g_buttonHintElement);
             } else {
-                g_buttonHintElement.vt->m15(&g_buttonHintElement);
+                g_buttonHintElement.vt->hide(&g_buttonHintElement);
             }
         }
         break;
@@ -221,7 +221,7 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
     case 10:
     case 32:
         if (D_00264A4C == 5) {
-            SetPauseMenuLayerPage((Self_1943E8_eu*)&g_pauseMenuElement, 1, -1);
+            SetPauseMenuLayerPage((Self_1943E8_eu*)&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NONE);
         }
         break;
     case 5: {
@@ -229,9 +229,9 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
         if (IsBackgroundJobRunning(p) == 0) {
             if (p->result == 0) {
                 StartBackgroundJob(p, (void*)(void (*)(MemoryCard*))CreateMemoryCardSaveFiles, ((u8*)&g_memoryCard));
-                SetPauseMenuLayerPage(self, 1, 8);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
             } else {
-                SetPauseMenuLayerPage(self, 1, 6);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_FORMAT_FAILED);
             }
         }
         break;
@@ -240,9 +240,9 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
         BackgroundJob* p = &g_backgroundJob;
         if (IsBackgroundJobRunning(p) == 0) {
             if (p->result == 0) {
-                SetPauseMenuLayerPage(self, 1, -1);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
             } else {
-                SetPauseMenuLayerPage(self, 1, 9);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CREATE_FAILED);
             }
         }
         break;
@@ -251,13 +251,13 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
         BackgroundJob* p = &g_backgroundJob;
         if (IsBackgroundJobRunning(p) == 0) {
             if (p->result == 0) {
-                SetPauseMenuLayerPage(self, 1, -1);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
                 if (self->f58C == 2) {
                     StartPauseMenuExitFade();
                 }
             } else {
-                SetPauseMenuLayerPage(self, 0, 0x17);
-                SetPauseMenuLayerPage(self, 1, 0xF);
+                SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVE_FAILED);
             }
         }
         break;
@@ -267,10 +267,10 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
         if (IsBackgroundJobRunning(p) == 0) {
             g_cardSlotInAction = 0;
             if (p->result == 0) {
-                SetPauseMenuLayerPage(self, 1, -1);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
             } else {
-                SetPauseMenuLayerPage(self, 0, 0x17);
-                SetPauseMenuLayerPage(self, 1, 0xF);
+                SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
+                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVE_FAILED);
             }
         }
         break;

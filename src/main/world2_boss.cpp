@@ -415,9 +415,9 @@ void ShowWorld2BossBar(World2Boss* self)
         break;
     }
     if (pick)
-        g_gaugeBarElement.vt->m14(&g_gaugeBarElement);
+        g_gaugeBarElement.vt->show(&g_gaugeBarElement);
     else
-        g_gaugeBarElement.vt->m15(&g_gaugeBarElement);
+        g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
 void SetAgentGoalPoint(Agent* self, Vec4* p);

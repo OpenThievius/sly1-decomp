@@ -40,7 +40,7 @@ func_00160918	ResetGameSessionAndFade	runs ResetGameSession and starts the fade 
 func_00160948	ResumeAtSavedLevel	finds the entry of g_saveData's level key (0x19D8, 0x19DC) and fades to it, or, when the element stack is in state 1 at that level, stops the animation players of object 0x494 and moves the element stack to state 3
 func_00160B28	ComputeCompletionPercent	counts the done bits of every keyed entry and the five level-done bits against their total, returns 0, 100 or the percentage clamped to 1..99
 func_00160C48	SetSpareCount	stores g_saveData's spare count 0x19E4 (UpdateScatterLevelLimits calls it)
-func_00160C58	HasSpareCount	1 when g_saveData's spare count 0x19E4 is above 0 or flag 2 of g_buttonCodeFlags is set
+func_00160C58	HasLuckyCharm	1 when g_saveData->luckyCharms (0x19E4) is above 0 or g_buttonCodeFlags has bit 2, the bit the button code ending in Circle sets (the Infinite Lucky Charms debug code); the player's hit handlers ask it whether a hit costs a charm or a life, and the death state lets Cross skip ahead only when it is true
 func_00160CA0	GetIndexedTargetSlot	returns the word of the object for an index from 0x33B to 0x346 (the object plus index times 4 less 0xCD8), else 0 (StartStepSequence and AddSequenceExtraTarget call it)
 func_00160CC8	ClearTwoWords	zeroes eight bytes (ResetGameSession and ResumeAtSavedLevel clear D_002623D8 with it)
 func_00160CE8	ResetCounter	sets a counter's word at +0 to 0 (RunPendingWorldLoad calls it)
@@ -48,8 +48,8 @@ func_00160CF0	IncrementCounter	adds one to a counter's word at +0 and returns it
 func_00160D00	ReleaseCounterRef	subtracts one from the reference count at +0 (func_00123888 calls it)
 func_00160D10	MaskWorldBitsBySave	returns g_saveData's word 0x19F0 masked by the current world's bits (seventeen functions test it)
 func_00160D30	GetCurrentLevelBit	maps the current level number (+0x19D8) to a one-bit mask 0x10000000..0x80000000 (0 for levels 0 and 5) and stores it in *out when out is set
-func_00160D98	GetSpareCountLimit	returns 2, the limit PlaceSpareSoundNotifier and CountPickupTowardHundred hold the spare count 0x19E4 to
-func_00160DA0	SpendReserveUnit	lowers g_saveData's reserve count 0x19E0, stops the locked stream voice and starts a screen fade, a fade from the flag table, or the pause menu's page when the count is below 0; then RaiseScatterLevels by 1
+func_00160D98	GetSpareCountLimit	returns 2, the limit PlaceSpareSoundNotifier and CollectCoin hold the spare count 0x19E4 to
+func_00160DA0	LoseLife	lowers g_saveData->lives (0x19E0) by one, then reloads the hub (entry 1) at its arrival point, restarts the level from the flag table's saved arrival point while lives are 0 or more, or opens pause-menu page 1, "Game Over. Try again?", when they run out; called when the player's death state ends (EndPlayerRequestState) and from HandleSeekingAgentNotification
 func_00160E80	ClearRecordBody	zeroes the six words from +0x04 to +0x18 of a record (func_001B7968 calls it)
 func_00160EA0	CopyMeshTransformed	original assembly: copies a mesh's point, face, normal and plane arrays (counts at +0x4 and +0xC) into front memory (CopyToFrontMemory) and, given a matrix, transforms the points (w 1) and the face normals (w 0) by it and recomputes each face's plane distance; CopyCollider, LoadCollider and CopyColliderMeshesInFrame call it
 func_00161028	CollectEntriesForKey	runs a query over src's data and gathers up to maxOut distinct entries whose k0 or k1 equals key into out, returning the count

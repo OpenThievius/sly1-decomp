@@ -29,8 +29,8 @@ struct FadeRequest {
         IdentityKey* key;       // 0x04: func_001EFFA0 (Text_1EFFA0 reads words 2 and 6), func_001F00F0
         u8* text;           // 0x04: func_00160DA0
     };
-    s32 f08;                // 0x08
-    s32 f0C;                // 0x0C
+    s32 arrivalKeyA;        // 0x08: where the player arrives in the level loaded, -1 for none (FindArrivalPoint);
+    s32 arrivalKeyB;        // 0x0C: SetScreenFadeMode hands both to QueueWorldLoad (WorldLoadRequest)
     s32 flags;              // 0x10: func_001EFFA0 and func_001F00F0 set 8 when there is no key or it is D_00275B04, clear it otherwise
 };
 

@@ -4,6 +4,7 @@
 // func_001DFE80 here) points to; its .data is the style its static initialiser builds and the
 // buffer the best time is written into.
 #include "common.h"
+#include "pause_menu_page.h"
 #include "asm_func.h"
 #include "switched_collider.h"
 #include "state_trigger.h"
@@ -146,9 +147,9 @@ void InitCommentaryPromptElement(SprintCaption* self)
     }
     if (g_currentEntry->bits & 8) {
         if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
-            self->vt->m08(self, "Press &2L&. for Bonus Commentary");
+            self->vt->setText(self, "Press &2L&. for Bonus Commentary");
             SetScreenElementHoldTime(self, 5.0f);
-            self->vt->m14(self);
+            self->vt->show(self);
             self->pressed = 1;
         } else {
             self->pressed = 0;
@@ -188,13 +189,13 @@ void UpdateBestTimeState(SprintCaption* self)
             StartLockedStreamVoice((KeyRecord*)g_currentWorld->commentaryRecord);
             if (g_currentWorld->creditsText != 0) {
                 SetScreenElementHoldTime(self, 15.0f);
-                self->vt->m08(self, (const char*)g_currentWorld->creditsText);
+                self->vt->setText(self, (const char*)g_currentWorld->creditsText);
             } else {
-                self->vt->m15(self);
+                self->vt->hide(self);
             }
             self->pressed = 0;
         } else if (g_gameTime >= 5.0f) {
-            self->vt->m15(self);
+            self->vt->hide(self);
             self->pressed = 0;
         }
         }
@@ -210,11 +211,11 @@ void UpdateBestTimeState(SprintCaption* self)
         }
         SetTimerRate(o, -Power(2.0f, (f32)g_timerRateExponent));
         r = AreMenusAndFadeClear();
-        if (r) o->vt->m14(o); else o->vt->m15(o);
+        if (r) o->vt->show(o); else o->vt->hide(o);
         if (g_currentEntry->flags & 8) {
             s32 b = 0;
             if (r && D_002701C4 == 0 && g_currentEntry->f08 < g_timerElement.time) b = 1;
-            if (b) g_timerCaption.vt->m14(&g_timerCaption); else g_timerCaption.vt->m15(&g_timerCaption);
+            if (b) g_timerCaption.vt->show(&g_timerCaption); else g_timerCaption.vt->hide(&g_timerCaption);
         }
     }
     break;
@@ -241,14 +242,14 @@ void SetBestTimeState(SprintCaption* self, s32 n)
     switch (self->state) {
     case 1:
         if (self->pressed != 0) {
-            self->vt->m15(self);
+            self->vt->hide(self);
             self->pressed = 0;
         }
         break;
     case 2:
         StopTimer(&g_timerElement);
-        g_timerElement.vt->m15(&g_timerElement);
-        self->vt->m15(self);
+        g_timerElement.vt->hide(&g_timerElement);
+        self->vt->hide(self);
         break;
     }
     switch (n) {
@@ -274,12 +275,12 @@ void SetBestTimeState(SprintCaption* self, s32 n)
                 FormatToString((char*)&g_bestTimeText, "Best time: &1%d:%02d", minutes, seconds);
             }
             SetScreenElementHoldTime(self, zero);
-            self->vt->m08(self, g_bestTimeText.c);
+            self->vt->setText(self, g_bestTimeText.c);
         } else {
             SetScreenElementHoldTime(self, 5.0f);
-            self->vt->m08(self, "Beginning Master Thief Sprint!");
+            self->vt->setText(self, "Beginning Master Thief Sprint!");
         }
-        self->vt->m14(self);
+        self->vt->show(self);
         break;
     }
     case 3: {
@@ -291,13 +292,13 @@ void SetBestTimeState(SprintCaption* self, s32 n)
             if (cam->flags & 8) {
                 if (cam->f08 < t) {
                     cam->f08 = t;
-                    id = 0x1D;
+                    id = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
                     StartMemoryCardSave(&g_memoryCard);
                 } else {
-                    id = 0x1E;
+                    id = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
                 }
             } else {
-                id = 0x1B;
+                id = PAUSE_MENU_PAGE_SPRINT_BEATEN;
                 cam->flags |= 8;
                 cam->f08 = o->time;
                 g_currentLevelRecord->f440 = g_currentLevelRecord->f440 + 1;
@@ -307,9 +308,9 @@ void SetBestTimeState(SprintCaption* self, s32 n)
                 }
             }
         } else {
-            id = 0x1C;
+            id = PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
             if (g_currentEntry->flags & 8) {
-                id = 0x1E;
+                id = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
             }
         }
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, id);

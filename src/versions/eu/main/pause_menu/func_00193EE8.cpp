@@ -28,7 +28,7 @@ void ChangePauseMenuPage(Self_193EE8_eu* self, s32 a, s32 b)
         if (a < 18) {
             if (a > 15) {
             call:
-                g_buttonHintElement.vt->m15(&g_buttonHintElement);
+                g_buttonHintElement.vt->hide(&g_buttonHintElement);
             }
         }
     }
@@ -54,11 +54,11 @@ void ChangePauseMenuPage(Self_193EE8_eu* self, s32 a, s32 b)
         break;
     }
     case -1:
-        g_reserveCountCaption.vt->m15(&g_reserveCountCaption);
-        g_collectedItemCaption.vt->m15(&g_collectedItemCaption);
-        D_0026CBC8.vt->m15(&D_0026CBC8);
-        D_0026CE48.vt->m15(&D_0026CE48);
-        g_completionPercentCaption.vt->m15(&g_completionPercentCaption);
+        g_livesCaption.vt->hide(&g_livesCaption);
+        g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
+        D_0026CBC8.vt->hide(&D_0026CBC8);
+        g_coinCountCaption.vt->hide(&g_coinCountCaption);
+        g_completionPercentCaption.vt->hide(&g_completionPercentCaption);
         break;
     }
 }

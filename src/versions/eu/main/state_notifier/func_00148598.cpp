@@ -10,7 +10,7 @@ void SetSaveNotifierState(SaveNotifier* self, s32 mode)
             fl->flags = bits | 2;
             g_currentLevelRecord->f438++;
         }
-        D_0026CBC8.vt->m14(&D_0026CBC8);
+        D_0026CBC8.vt->show(&D_0026CBC8);
         SwitchedCollider* r = GetActiveSwitchedCollider();
         if (r != 0) {
             r->desc05()->m4E(r, 0, self);

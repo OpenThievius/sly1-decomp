@@ -24,7 +24,7 @@ void SetTextPanelState(Obj_1356C0_eu* self, s32 mode)
             break;
         case 4:
             ((Tail_1356C0_eu*)&g_copiedTextCaption)->v = 0;
-            g_copiedTextCaption.vt->m15(&g_copiedTextCaption);
+            g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             self->state = mode;
             break;
         default:

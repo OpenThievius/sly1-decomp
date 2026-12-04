@@ -87,9 +87,11 @@ struct ListenerMessage {
 
 extern u8 g_flagTable[];
 
+// g_coinCountCaption's rate (CounterCaption::rate) as a byte-packed field: CollectCoin's first
+// store to it is unaligned in retail.
 struct __attribute__((packed)) CaptionBoxView {
     u8 pad0[0x26C];
-    f32 f26C;
+    f32 rate;
 };
 
 void PlaceSpareSoundNotifier(World* self);
@@ -153,7 +155,7 @@ extern NotifierQuad g_spareNotifierVelocity;
 s32 GatherObjectsOfKind(World* self, s32 kind, s32 max, StateNotifier** out);
 
 extern void* g_effectNotifierParams[28];
-void CountPickupTowardHundred(void* self);
+void CollectCoin(TimeRangeNotifier* coin);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
@@ -192,7 +194,7 @@ void* g_effectNotifierParams[28] = {
     (void*)0x3F800000, (void*)0x40400000, 0, 0,
     0, 0, (void*)0x3F800000, 0,
     (void*)0x3F800000, (void*)0xBF4CCCCD, 0, 0,
-    (void*)CountPickupTowardHundred, 0, 0, 0
+    (void*)CollectCoin, 0, 0, 0
 };
 f32 g_scatterStagger = 0.05f;
 f32 g_scatterSpeedRange[2] = { 75.0f, 1e+02f };
@@ -822,7 +824,7 @@ void UpdateStateNotifier(StateNotifier* self, f32 dt)
         s32* active = (s32*)GetActiveSwitchedColliderData();
         if (*active != 0) {
             GameProgress* g = g_saveData;
-            if (g->spareCount < GetSpareCountLimit()) {
+            if (g->luckyCharms < GetSpareCountLimit()) {
                 goto spare;
             }
         }
@@ -836,7 +838,7 @@ void UpdateStateNotifier(StateNotifier* self, f32 dt)
         break;
     spare:
         if (g_notifierArriveTime < g_gameTime - self->stateSince) {
-            g_saveData->spareCount++;
+            g_saveData->luckyCharms++;
             self->desc02()->m2F(self, 2);
             CompleteSoundNotifiers(g_currentWorld);
         }
@@ -1095,9 +1097,9 @@ void PlaceSpareSoundNotifier(World* self)
     if (GatherObjectsOfKind(self, 0x56, 1, (StateNotifier**)&obj) == 0) {
         g = g_saveData;
         n = GetSpareCountLimit();
-        c = g->spareCount + 1;
+        c = g->luckyCharms + 1;
         c = (c < n) ? c : n;
-        g_saveData->spareCount = c;
+        g_saveData->luckyCharms = c;
     } else {
         obj->desc->m02(obj);
         obj->desc->m15(obj, 0);
@@ -1117,39 +1119,39 @@ void AddReserveUnit(void)
 {
     GameProgress* g = g_saveData;
     s32 r = 99;
-    if (g->reserveCount + 1 <= 98) r = g->reserveCount + 1;
-    g->reserveCount = r;
+    if (g->lives + 1 <= 98) r = g->lives + 1;
+    g->lives = r;
 }
 
-// Counts one pickup in the save data; at 100 it resets the count and starts a spare (a particle
-// system that calls PlaceSpareSoundNotifier when done) when the spare count is below its limit,
-// else adds a reserve unit when fewer than 99.
-void CountPickupTowardHundred(void* self)
+// Adds a coin. Every 100 coins buy a lucky charm while Sly wears fewer than the most he can
+// (GetSpareCountLimit, 2), or else an extra life while he has fewer than 99 lives. With 99 lives
+// the count stops at 99. The reward comes once the coin counter on screen has counted down to 0:
+// the counter's done callback launches the charm pickup (PlaceSpareSoundNotifier) or adds the
+// life (AddReserveUnit).
+//
+// A coin (class 0x58) calls this when its collect effect ends (g_effectNotifierParams), or at once
+// when no effect was free (SetEffectNotifierState).
+void CollectCoin(TimeRangeNotifier* coin)
 {
-    Effect* s = (Effect*)self;
-    GameProgress* g = g_saveData;
-    s32 c = g->pickupCount + 1;
-    s32 r;
-    g->pickupCount = c;
-    if (c >= 100) {
-        r = GetSpareCountLimit();
-        if (g->spareCount < r) {
-            g_saveData->pickupCount = 0;
-            ((CaptionBoxView*)&D_0026CE48)->f26C = 250.0f;
-            D_0026CE48.onDone = (void (*)(void*))PlaceSpareSoundNotifier;
-            D_0026CE48.doneArg = s->prev;
+    GameProgress* save = g_saveData;
+    if (++save->coins >= 100) {
+        if (save->luckyCharms < GetSpareCountLimit()) {
+            g_saveData->coins = 0;
+            // The counter's rate. Retail stores this one unaligned (swl/swr), which the packed view
+            // gives.
+            ((CaptionBoxView*)&g_coinCountCaption)->rate = 250.0f;
+            g_coinCountCaption.onDone = (void (*)(void*))PlaceSpareSoundNotifier;
+            g_coinCountCaption.doneArg = coin->world;
             return;
         }
-        if (g_saveData->reserveCount < 99) {
-            g_saveData->pickupCount = 0;
-            D_0026CE48.rate = 250.0f;
-            D_0026CE48.doneArg = 0;
-            D_0026CE48.onDone = (void (*)(void*))AddReserveUnit;
-            {
-                g_reserveCountCaption.vt->m14(&g_reserveCountCaption);
-            }
+        if (g_saveData->lives < 99) {
+            g_saveData->coins = 0;
+            g_coinCountCaption.rate = 250.0f;
+            g_coinCountCaption.doneArg = 0;
+            g_coinCountCaption.onDone = (void (*)(void*))AddReserveUnit;
+            g_livesCaption.vt->show(&g_livesCaption);
         } else {
-            g_saveData->pickupCount = 99;
+            g_saveData->coins = 99;
         }
     }
 }
@@ -1178,9 +1180,9 @@ void SetEffectNotifierState(TimeRangeNotifier* self, s32 mode)
                     n->rotation[1] = s->m110.r[1];
                     n->rotation[2] = s->m110.r[2];
                 } else {
-                    CountPickupTowardHundred(self);
+                    CollectCoin(self);
                 }
-                D_0026CE48.vt->m14(&D_0026CE48);
+                g_coinCountCaption.vt->show(&g_coinCountCaption);
                 f32 z = 0.0f;
                 StartSoundEffect(0x78, 0, 0, 0, 3000.0f, 300.0f, 1.0f, z, z, 0, 0);
                 if (s->listener != 0) {
@@ -1264,7 +1266,7 @@ void SetSaveNotifierState(SaveNotifier* self, s32 mode)
             fl->flags = bits | 2;
             s32 g = D_00275C34; s32 old = cx->f438; cx->f438 = old + 1; if (g != 0) cx->f438 = old;
         }
-        D_0026CBC8.vt->m14(&D_0026CBC8);
+        D_0026CBC8.vt->show(&D_0026CBC8);
         SwitchedCollider* r = GetActiveSwitchedCollider();
         if (r != 0) {
             r->desc05()->m4E(r, 0, self);
@@ -1470,7 +1472,7 @@ void CompleteSoundNotifiers(World* self)
     GameProgress* g = g_saveData;
     if (((g->levelIndex << 8) | g->entryIndex) == 0x308) return;
     s32 r = GetSpareCountLimit();
-    if (g->spareCount < r) {
+    if (g->luckyCharms < r) {
         if (D_0026EC58 < 2) return;
     }
     StateNotifier* p = (StateNotifier*)self->list1C54.head;
@@ -1543,16 +1545,16 @@ void CountDownNotifierTimer(CountdownNotifier* self, f32 dt)
 // and restarts the caption's count at rate 250.
 void AddReserveUnitNow(void* self)
 {
-    CounterCaption* obj = &g_reserveCountCaption;
-    obj->vt->m14(obj);
+    CounterCaption* obj = &g_livesCaption;
+    obj->vt->show(obj);
     GameProgress* g = g_saveData;
-    if (g->reserveCount < 0x63) {
-        g->reserveCount = g->reserveCount + 1;
+    if (g->lives < 0x63) {
+        g->lives = g->lives + 1;
         obj->rate = 250.0f;
         obj->onDone = 0;
         obj->doneArg = 0;
     } else {
-        g->reserveCount = 0x63;
+        g->lives = 0x63;
     }
 }
 
@@ -1587,7 +1589,7 @@ one_case:
         } else {
             AddReserveUnitNow(self);
         }
-        g_reserveCountCaption.vt->m14(&g_reserveCountCaption);
+        g_livesCaption.vt->show(&g_livesCaption);
         SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);
         StartSoundEffect(0x69, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         if (self->listener != 0) {

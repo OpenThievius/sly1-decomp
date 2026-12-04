@@ -26,7 +26,7 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
         break;
     case 2:
         StopTimer(&g_timerElement);
-        g_timerElement.vt->m15(&g_timerElement);
+        g_timerElement.vt->hide(&g_timerElement);
         self->vt->m3C(self);
         break;
     }
@@ -74,13 +74,13 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
             if (cam->flags & 8) {
                 if (cam->f08 < t) {
                     cam->f08 = t;
-                    id = 0x1D;
+                    id = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
                     StartMemoryCardSave(&g_memoryCard);
                 } else {
-                    id = 0x1E;
+                    id = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
                 }
             } else {
-                id = 0x1B;
+                id = PAUSE_MENU_PAGE_SPRINT_BEATEN;
                 cam->flags |= 8;
                 cam->f08 = o->f578;
                 g_currentLevelRecord->f440 = g_currentLevelRecord->f440 + 1;
@@ -90,9 +90,9 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
                 }
             }
         } else {
-            id = 0x1C;
+            id = PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
             if (g_currentEntry->flags & 8) {
-                id = 0x1E;
+                id = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
             }
         }
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, id);

@@ -4863,8 +4863,8 @@ void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEv
             H0(e->a8.i) = ReadBufferedS16((BufferedStream*)r);
             e->aC.i = (s32)AllocateZeroedFrontMemory(0x14);
             ((FadeRequest*)e->aC.i)->kind = 1;
-            ((FadeRequest*)e->aC.i)->f08 = ReadBufferedS16((BufferedStream*)r);
-            ((FadeRequest*)e->aC.i)->f0C = -1;
+            ((FadeRequest*)e->aC.i)->arrivalKeyA = ReadBufferedS16((BufferedStream*)r);
+            ((FadeRequest*)e->aC.i)->arrivalKeyB = -1;
             ((FadeRequest*)e->aC.i)->flags = 0;
             ((FadeRequest*)e->aC.i)->text = (u8*)AllocateZeroedFrontMemory(0x20);
             ReadBufferedStreamBytes((BufferedStream*)r, 0x20, ((FadeRequest*)e->aC.i)->text);
@@ -6021,11 +6021,11 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
         QueueMovie((MoviePlayer*)g_moviePlayer, (void*)msg->a8.i);
         break;
     case 52:
-        g_stackedCaptionGroup.vt->m17(&g_stackedCaptionGroup, &self->time);
+        g_stackedCaptionGroup.vt->setClock(&g_stackedCaptionGroup, &self->time);
         ResizeItemColumn(&g_stackedCaptionGroup, msg->aC.h.lo, (f32)msg->a8.h.lo, (f32)msg->a8.h.hi);
         break;
     case 53:
-        g_stackedCaptionGroup.vt->m17(&g_stackedCaptionGroup, 0);
+        g_stackedCaptionGroup.vt->setClock(&g_stackedCaptionGroup, 0);
         ClearItemColumn(&g_stackedCaptionGroup);
         break;
     case 54:

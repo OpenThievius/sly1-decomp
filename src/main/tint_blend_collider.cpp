@@ -727,7 +727,7 @@ void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider
 
 
 // The collider's answer to a request: refused (0) when method 0x4B says so; otherwise it takes the
-// tint when a count allows (HasSpareCount), clears the root's state bits and, for a request of mode
+// tint when a count allows (HasLuckyCharm), clears the root's state bits and, for a request of mode
 // 0 that has a reply, calls it and throws the collider and its attached object away from its
 // horizontal heading with fixed speeds and a spin.
 s32 AcceptTintBlendColliderRequest(TintBlendCollider* self, OwnerMessage* req)
@@ -735,7 +735,7 @@ s32 AcceptTintBlendColliderRequest(TintBlendCollider* self, OwnerMessage* req)
     if (self->desc05()->m4B(self, req->mode)) {
         return 0;
     }
-    if (HasSpareCount()) {
+    if (HasLuckyCharm()) {
         self->tinted = 1;
     }
     self->tintStartTime = g_gameClock[1];
@@ -755,7 +755,7 @@ s32 AcceptTintBlendColliderRequest(TintBlendCollider* self, OwnerMessage* req)
         } else {
             Vu0::Set(dir, Vu0::DivX(Vu0::Q(dir), len));
         }
-        if (HasSpareCount()) {
+        if (HasLuckyCharm()) {
             Vu0::Set(v, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_tintPushSpeedWithSpare)));
         } else {
             Vu0::Set(v, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_tintPushSpeed)));
@@ -772,7 +772,7 @@ s32 AcceptTintBlendColliderRequest(TintBlendCollider* self, OwnerMessage* req)
 }
     }
     OwnerMessage msg;
-    if (HasSpareCount() || g_player == 0) {
+    if (HasLuckyCharm() || g_player == 0) {
         SetTintBlendColliderState(self, 2);
     } else {
         g_player->desc->m02(g_player);

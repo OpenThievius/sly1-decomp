@@ -18,7 +18,7 @@ void ResetWorldSubsystems(s32 a0)
         ShutDownScriptValuePools();
         ResetElementStack(&g_elementStack);
         ResetFrontMemory();
-        u8* c = (u8*)&D_0026CE48;
+        u8* c = (u8*)&g_coinCountCaption;
         u8* e = (u8*)&g_timerElement;
         g_camera = 0;
         g_coloredTriangleSet = 0;

@@ -12,7 +12,7 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
     f32 hiY;
     f32 loY;
 
-    if (self->mode == 3 && HasSpareCount() != 0) {
+    if (self->mode == 3 && HasLuckyCharm() != 0) {
         World5ModeColliderSource* src = (World5ModeColliderSource*)self->modeAnimPlayer;
         if (src == 0 || src->f18 == 0.0f) {
             self->desc05()->m50(self);

@@ -85,6 +85,14 @@ header that holds a type is named after it in `snake_case` (`include/button_code
 | a type | `PascalCase`, a noun | `ButtonCode`, `ButtonCodeSlot` |
 | a field, a parameter, a local | `camelCase` | `length`, `pos`, `next` |
 | a function-pointer type | the type it serves and `Fn` | `ButtonCodeFn` |
+| a constant | `SCREAMING_SNAKE_CASE`, an enumerator of the type it is a value of, prefixed with that type's name | `PAUSE_MENU_PAGE_GAME_OVER`, `BUTTON_CODE_FLAG_INFINITE_CHARMS` |
+
+A number with a meaning shown by the code (a menu page, a flag bit, an object's state) is written
+as a named constant where the meaning is known: an `enum` named for what the values are, in the
+header of the type or family they belong to (`include/pause_menu_page.h`,
+`include/button_code.h`), each enumerator with the evidence for its meaning. The compiler gives
+the same code for the enumerator as for the number. A value whose meaning is not known stays a
+number.
 
 No name takes a Hungarian prefix: no `p` for a pointer, `a` for an array, `c` for a count, `grf`
 for flags, `f` for a flag. The original developers wrote their identifiers that way, so a

@@ -620,11 +620,11 @@ void ShowGaugeManagerDisplays(GaugeManager* self)
         p = AreMenusAndFadeClear();
     }
     if (p) {
-        g_gaugeAmountCaption.vt->m14(&g_gaugeAmountCaption);
-        g_timerElement.vt->m14(&g_timerElement);
+        g_gaugeAmountCaption.vt->show(&g_gaugeAmountCaption);
+        g_timerElement.vt->show(&g_timerElement);
     } else {
-        g_gaugeAmountCaption.vt->m15(&g_gaugeAmountCaption);
-        g_timerElement.vt->m15(&g_timerElement);
+        g_gaugeAmountCaption.vt->hide(&g_gaugeAmountCaption);
+        g_timerElement.vt->hide(&g_timerElement);
     }
 }
 
@@ -862,8 +862,8 @@ void HandleGaugeManagerNotification(GaugeManager* self, s32 kind, void* key)
                 StartTimerCounting(&g_timerElement);
             }
             if (self->tag430 == 0x3FD) {
-                g_gaugeAmountCaption.vt->m15(&g_gaugeAmountCaption);
-                g_timerElement.vt->m15(&g_timerElement);
+                g_gaugeAmountCaption.vt->hide(&g_gaugeAmountCaption);
+                g_timerElement.vt->hide(&g_timerElement);
                 SetWorldActiveFollower(self->world, 0);
             }
             self->tag430 = out;

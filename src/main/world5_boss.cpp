@@ -283,9 +283,9 @@ void UpdateWorld5ModeCollider(World5ModeCollider* self, f32 dt)
         }
     }
     if (self == GetActiveSwitchedCollider() && (g_padSelectFlags & 2) == 0) {
-        g_spinningSpriteElement.vt->m16(&g_spinningSpriteElement, 2);
+        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 2);
     } else {
-        g_spinningSpriteElement.vt->m16(&g_spinningSpriteElement, 0);
+        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 0);
     }
     ComputeObjectMotionInFrame((PlacedObject*)self->f668, 0, &self->pos, &a, 0, 0, 0);
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->v150), Vu0::Q(a));
@@ -369,7 +369,7 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
     f32 hiY;
     f32 loY;
 
-    if (self->mode == 3 && HasSpareCount() != 0) {
+    if (self->mode == 3 && HasLuckyCharm() != 0) {
         World5ModeColliderSource* src = (World5ModeColliderSource*)self->modeAnimPlayer;
         if (src == 0 || src->f18 == 0.0f) {
             self->desc05()->m50(self);
@@ -535,7 +535,7 @@ void HandleWorld5ModeColliderActivation(World5ModeCollider* self, void* active)
     if (active) {
         Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     } else {
-        g_spinningSpriteElement.vt->m16(&g_spinningSpriteElement, 0);
+        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 0);
         self->pulseActive = 0;
     }
 }
@@ -636,7 +636,7 @@ s32 AcceptWorld5ModeColliderRequest(World5ModeCollider* self, s32* arg)
     if (self->desc05()->m4B(self, *arg) != 0) {
         return 0;
     }
-    if (HasSpareCount() != 0) {
+    if (HasLuckyCharm() != 0) {
         self->pulseActive = 1;
         self->pulseStartTime = *(f32*)&g_gameTime;
     }
@@ -647,7 +647,7 @@ s32 AcceptWorld5ModeColliderRequest(World5ModeCollider* self, s32* arg)
         TransformStateToAncestorFrame((PlacedObject*)self->f668, 0, (Vec4*)bufA, 0, (Vec4*)bufB, 0);
         self->desc02()->m20(self, (Vec4*)bufB);
     }
-    if (HasSpareCount() != 0) {
+    if (HasLuckyCharm() != 0) {
         SetWorld5ModeColliderMode(self, 3);
     } else {
         SetWorld5ModeColliderMode(self, 4);
@@ -708,7 +708,7 @@ void SetWorld5ModeColliderMode(World5ModeCollider* self, s32 mode)
     case 2: {
         Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
         *(Vec4*)&g_spinningSpriteElement.rateX = g_zeroVector;
-        g_spinningSpriteElement.vt->m16(&g_spinningSpriteElement, 2);
+        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 2);
         anim = self->weightBlend;
         break;
     }
@@ -872,8 +872,8 @@ void ShowWorld5BossBar(World5Boss* self)
             }
         }
     }
-    if (busy) g_gaugeBarElement.vt->m14(&g_gaugeBarElement);
-    else g_gaugeBarElement.vt->m15(&g_gaugeBarElement);
+    if (busy) g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+    else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
 void PlayWorld5BossTarget(World5Boss* self);
@@ -923,7 +923,7 @@ void SetWorld5BossMode(World5Boss* self, s32 mode)
             SetWorldActiveFollower(self->world, self);
         } else if (mode < 4) {
             GaugeBar* sys = &g_gaugeBarElement;
-            sys->vt->m15(sys);
+            sys->vt->hide(sys);
             SetWorldActiveFollower(self->world, 0);
         }
     }
@@ -1022,8 +1022,8 @@ void UpdateWorld5CountdownVisibility(World5Countdown* self)
     if (self->mode == 1 && AreMenusAndFadeClear() != 0) {
         if (g_displayMode != 3 || (D_00270B54 == 0 && D_002717CC == 0)) busy = 1;
     }
-    if (busy) g_gaugeBarElement.vt->m14(&g_gaugeBarElement);
-    else g_gaugeBarElement.vt->m15(&g_gaugeBarElement);
+    if (busy) g_gaugeBarElement.vt->show(&g_gaugeBarElement);
+    else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
 // NEAR: 0x558 clamp uses movz with the operand order ours does not reproduce; msg->fC mask load goes to the other register

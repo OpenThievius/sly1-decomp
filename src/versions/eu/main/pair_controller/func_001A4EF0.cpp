@@ -68,11 +68,11 @@ void SetPairControllerState(PairController* self, s32 state)
         RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f);
         break;
     case 4:
-        SetPauseMenuLayerPage((PauseMenu*)&g_pauseMenuElement, 0, 0x1A);
+        SetPauseMenuLayerPage((PauseMenu*)&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);
         break;
     case 6:
         SetWalkerColliderState((WalkerCollider*)(P(self, 0x354)), 3);
-        g_buttonHintElement.vt->m15(&g_buttonHintElement);
+        g_buttonHintElement.vt->hide(&g_buttonHintElement);
         break;
     }
 }

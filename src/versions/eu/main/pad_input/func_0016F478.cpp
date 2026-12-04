@@ -10,7 +10,7 @@ void ShowPasswordMessage(void)
 
     if ((g_saveData->levelIndex << 8 | g_saveData->entryIndex) == 0x400) {
         if ((ComputeCompletionMask() & 6) == 6) {
-            if (g_saveData->pickupCount == 99 && g_saveData->reserveCount == 0) {
+            if (g_saveData->coins == 99 && g_saveData->lives == 0) {
                 u8* p = buf;
                 CopyString((char*)p, (const char*)D_eu_0024AFF8);
                 while (*p != 0) {
@@ -20,7 +20,7 @@ void ShowPasswordMessage(void)
                 FormatToString(text, (const char*)g_passwordMessageFormat, buf);
                 SetScreenElementByteText(&g_buttonHintElement, text);
                 SetScreenElementHoldTime(&g_buttonHintElement, 10.0f);
-                g_buttonHintElement.vt->m14(&g_buttonHintElement);
+                g_buttonHintElement.vt->show(&g_buttonHintElement);
             }
         }
     }
