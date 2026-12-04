@@ -14,7 +14,7 @@ void InitPointerTextCaption(PalPointerTextCaption* self)
     self->font = vt->clone((Font*)((u8*)font + vt->adj1), 0.9f, 0.9f);
     self->color = 0xDF7F7F7F;
     if (IsFontLoaded(2) != 0) {
-        self->frame = (Font**)&g_pointerCaptionStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_pointerCaptionStyle;
+        self->frame->font = GetFontById(2);
     }
 }

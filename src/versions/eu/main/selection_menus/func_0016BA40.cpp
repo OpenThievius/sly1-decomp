@@ -7,8 +7,8 @@ void InitMovieSelector(PalMovieSelector* self)
 {
     SetupScreenElementText((ScreenElement*)self);
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_movieSelectorFrame;
-        *self->frame = GetFontById(2);
+        self->frame = &g_movieSelectorFrame;
+        self->frame->font = GetFontById(2);
     }
     Font* a1 = self->font;
     f32 f20 = 60.0f;

@@ -34,12 +34,12 @@ void DrawSelectionCaption(PalObjectScreenCaption* self)
         out.SetVerticalAlign(1);
         out.SetVerticalPlacement(1);
 
-        u8* h = (u8*)self->frame;
+        FrameStyle* h = self->frame;
         if (h != 0) {
-            slot = *(S32P*)(h + 0x18);
-            h[0x1B] = (u8)((f32)h[0x1B] * self->blend);
+            slot = *(S32P*)&h->color;
+            ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(S32P*)((u8*)self->frame + 0x18) = slot;
+            *(S32P*)&self->frame->color = slot;
         }
         f32 r = Sine(g_elapsedTime * 10.0f);
         f32 t = r * 0.5f + 0.5f;

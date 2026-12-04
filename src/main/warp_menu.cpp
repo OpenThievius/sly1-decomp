@@ -5039,8 +5039,8 @@ extern const char g_warpMenuHint[40] = "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp
 void InitWarpMenu(WarpPageList* self) {
     SetupScreenElementText(self);
     if (IsFontLoaded(2) != 0) {
-        self->frame = (Font**)&g_warpTextStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_warpTextStyle;
+        self->frame->font = GetFontById(2);
     }
     SetScreenElementHoldTime(self, 0.0f);
     SetScreenElementScale(self, 0.6f);

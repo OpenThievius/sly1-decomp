@@ -38,6 +38,7 @@
 #include "functions/value_pools.h"
 #include "functions/world.h"
 #include "functions/warp_menu.h"
+#include "color_quad.h"
 struct Mat3;
 
 
@@ -145,7 +146,6 @@ struct LinePoints { f32 x; f32 y; };
 
 
 
-struct ColorQuad;
 
 
 

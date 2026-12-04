@@ -40,12 +40,12 @@ void DrawFramedText(PalSprintCaption* self)
         out.SetVerticalAlign(0);
         out.SetVerticalPlacement(0);
 
-        FrameStyle* h = (FrameStyle*)self->frame;
+        FrameStyle* h = self->frame;
         if (h != 0) {
             slot = *(S32P*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             FrameFont::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(S32P*)&((FrameStyle*)self->frame)->color = slot;
+            *(S32P*)&self->frame->color = slot;
         }
         InitWideTextReader(&loc, self->text, self->font, 0);
         DrawWrappedAlignedText(&loc, &out, 0, &g_gsPacketWriter);

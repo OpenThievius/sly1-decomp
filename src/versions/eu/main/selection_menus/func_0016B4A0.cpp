@@ -7,8 +7,8 @@ void InitSelectionCaption(PalObjectScreenCaption* self)
 {
     SetupScreenElementText((ScreenElement*)self);
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_selectionCaptionFrame;
-        *self->frame = GetFontById(2);
+        self->frame = &g_selectionCaptionFrame;
+        self->frame->font = GetFontById(2);
     }
     SetScreenElementHoldTime((ScreenElement*)self, 0.0f);
     self->node = 0;

@@ -115,8 +115,8 @@ void InitCommentaryPromptElement(SprintCaption* self)
         }
     }
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_commentaryFrameStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_commentaryFrameStyle;
+        self->frame->font = GetFontById(2);
     }
     SetScreenElementScale(self, 0.6f);
     // retail needs the alias flags of the address (docs/toolchain/alias-classes.md)
@@ -304,12 +304,12 @@ void SetBestTimeState(SprintCaption* self, s32 n)
 }
 
 struct FrameFont {
-    static void Draw(Font** h, LayoutBuilder* out, void* tbl)
+    static void Draw(FrameStyle* h, LayoutBuilder* out, void* tbl)
     {
-        if (*h != 0) {
-            const FontVt* vt = (*h)->vt;
+        if (h->font != 0) {
+            const FontVt* vt = h->font->vt;
             // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)*h + vt->adj9), h, out, tbl);
+            vt->drawBox((Font*)((u8*)h->font + vt->adj9), h, out, tbl);
         }
     }
 };
@@ -347,12 +347,12 @@ void DrawFramedText(SprintCaption* self)
         out.SetHorizontalAlign(TEXT_ALIGN_START);
         out.SetVerticalAlign(TEXT_ALIGN_START);
 
-        FrameStyle* h = (FrameStyle*)self->frame;
+        FrameStyle* h = self->frame;
         if (h != 0) {
             slot = *(S32P*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             FrameFont::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(S32P*)&((FrameStyle*)self->frame)->color = slot;
+            *(S32P*)&self->frame->color = slot;
         }
         InitTextReader((TextReader*)loc, &self->text[0], self->font);
         DrawAlignedText((TextReader*)loc, &out, 0, &g_gsPacketWriter);

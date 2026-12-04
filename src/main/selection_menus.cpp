@@ -63,12 +63,12 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern BuiltFrameStyle g_selectionCaptionFrame;
 extern s32 D_00272420;
 struct CaptionDrawer {
-    static void Draw(Font** h, TextBoxLayout* out, void* tbl)
+    static void Draw(FrameStyle* h, TextBoxLayout* out, void* tbl)
     {
-        if (*h != 0) {
-            const FontVt* vt = (*h)->vt;
+        if (h->font != 0) {
+            const FontVt* vt = h->font->vt;
             // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)*h + vt->adj9), h, out, tbl);
+            vt->drawBox((Font*)((u8*)h->font + vt->adj9), h, out, tbl);
         }
     }
 };
@@ -375,8 +375,8 @@ void InitSelectionCaption(ObjectScreenCaption* self)
 {
     SetupScreenElementText(self);
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_selectionCaptionFrame;
-        *self->frame = GetFontById(2);
+        self->frame = &g_selectionCaptionFrame;
+        self->frame->font = GetFontById(2);
     }
     SetScreenElementHoldTime(self, 0.0f);
     self->node = 0;
@@ -526,12 +526,12 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
         out.SetHorizontalAlign(TEXT_ALIGN_CENTER);
         out.SetVerticalAlign(TEXT_ALIGN_CENTER);
 
-        FrameStyle* h = (FrameStyle*)self->frame;
+        FrameStyle* h = self->frame;
         if (h != 0) {
             slot = *(S32P*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(S32P*)&((FrameStyle*)self->frame)->color = slot;
+            *(S32P*)&self->frame->color = slot;
         }
         f32 r = Sine(g_elapsedTime * 10.0f);
         f32 t = r * 0.5f + 0.5f;
@@ -551,8 +551,8 @@ void InitMovieSelector(MovieSelector* self)
 {
     SetupScreenElementText(self);
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_movieSelectorFrame;
-        *self->frame = GetFontById(2);
+        self->frame = &g_movieSelectorFrame;
+        self->frame->font = GetFontById(2);
     }
     Font* a1 = self->font;
     f32 f20 = 60.0f;
@@ -696,12 +696,12 @@ void DrawMovieSelector(MovieSelector* self)
         out.Color(color);
         out.SetHorizontalAlign(TEXT_ALIGN_CENTER);
         out.SetVerticalAlign(TEXT_ALIGN_START);
-        FrameStyle* h = (FrameStyle*)self->frame;
+        FrameStyle* h = self->frame;
         if (h != 0) {
             slot = *(S32P*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(S32P*)&((FrameStyle*)self->frame)->color = slot;
+            *(S32P*)&self->frame->color = slot;
         }
     }
     const char* title = "???";

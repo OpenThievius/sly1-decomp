@@ -3,7 +3,7 @@
 // PAL's InitCopiedTextCaption: a copy of font 0 at scale 1.0, text scale 0.8, a slide-out of half
 // a second and the frame font (D_eu_0027DB60, PAL's g_copiedCaptionStyle); the fields sit 0x310
 // later than in US.
-extern s32 D_eu_0027DB60[];
+extern FrameStyle D_eu_0027DB60;
 void SetupScreenElementText(PalScreenElement* self);
 s32 IsFontLoaded(s32 i);
 
@@ -17,8 +17,8 @@ void InitCopiedTextCaption(PalCopiedTextCaption* self)
     self->scale = 0.8f;
     self->outTime = 0.5f;
     if (IsFontLoaded(2) != 0) {
-        self->frame = (Font**)D_eu_0027DB60;
+        self->frame = &D_eu_0027DB60;
         Font* r = GetFontById(2);
-        *self->frame = r;
+        self->frame->font = r;
     }
 }

@@ -21,8 +21,8 @@ void InitPromptElement(PalPromptElement* self)
     // the class's this-adjustment from its vtable, not a field
     self->font = b->clone((Font*)((u8*)a + b->adj1), D_eu_0027DBBC, D_eu_0027DBC0);
     if (GetFontById(2) != 0) {
-        self->frame = (Font**)&g_promptStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_promptStyle;
+        self->frame->font = GetFontById(2);
     }
     self->flagA = D_eu_00263EEC == 3;
     self->flagB = 0;

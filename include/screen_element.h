@@ -21,6 +21,7 @@
 struct BaseObject;
 
 struct Font;       // the font (include/font.h): a game object with a GCC vtable at +0x4C
+struct FrameStyle;  // a text frame's style (include/font_frame.h)
 struct WarpPage;    // a warp page, class 0x67 (include/warp_page.h)
 struct PadRecord;   // the pad's state (include/pad_record.h)
 
@@ -102,7 +103,7 @@ struct ScreenElement {
         RgbaBytes rgba;        // 0x208
     };
     f32 scale;                  // 0x20C: text size
-    Font** frame;              // 0x210: a cell holding the object drawn behind the text, or 0
+    FrameStyle* frame;         // 0x210: the style of the frame drawn behind the text (its font first), or 0
     s32 index;                  // 0x214: position in D_002486B0
     ElementPlace* place;         // 0x218: its record of D_0026C3E0
     f32 x;                      // 0x21C: where it is now

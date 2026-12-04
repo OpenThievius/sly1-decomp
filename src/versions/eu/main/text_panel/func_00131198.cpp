@@ -21,8 +21,8 @@ void SetupTextPanel(PalCaptionBox* self)
     small->testWord = 0x3F001;
     self->font = self->font->Clone(0.75f, sy);
     if (IsFontLoaded(2) != 0) {
-        self->frame = (Font**)&g_panelFrameStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_panelFrameStyle;
+        self->frame->font = GetFontById(2);
     }
     g_compassLabelWidth = 0.0f;
     for (u32 i = 0; i < 8; i++) {

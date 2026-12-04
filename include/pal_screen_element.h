@@ -51,7 +51,7 @@ struct PalScreenElement {
         RgbaBytes rgba;         // 0x518
     };
     f32 scale;                  // 0x51C: text size
-    Font** frame;               // 0x520: a cell holding the object drawn behind the text, or 0
+    FrameStyle* frame;          // 0x520: the style of the frame drawn behind the text (its font first), or 0
     s32 index;                  // 0x524: position in the element list
     ElementPlace* place;        // 0x528
     f32 x;                      // 0x52C: where it is now

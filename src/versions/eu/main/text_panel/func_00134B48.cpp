@@ -104,11 +104,11 @@ void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* q)
         ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
         style.paddingX *= obj->labelScale;
         style.paddingY *= obj->labelScale;
-        StyleDrawer::Draw((Font**)&style, &layout, q);
+        StyleDrawer::Draw(&style, &layout, q);
         ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
         DrawWrappedAlignedText(&reader, &layout, 0, q);
         BeginGifTag(q, 0xC1, 3, 0x441);
-        AddGifRgbaEntry(q, ((FrameStyle*)self->frame)->color);
+        AddGifRgbaEntry(q, self->frame->color);
         AddGifXyzfEntry(q, PalScreenToGs::X(x + g_labelPointerOffsetX * obj->labelScale), PalScreenToGs::Y(y + self->lines.height + g_labelPointerOffsetY * obj->labelScale), 0, 0);
         y = screen.y * -234.305084f + 234.305084f;
         x = screen.x * 320.0f + 320.0f;

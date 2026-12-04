@@ -44,7 +44,7 @@ void DrawSlidingGlyphElement(PalScreenElement* self)
         out.SetHorizontalAlign(0);
         out.SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(&out, 0);
-        Font* o = *self->frame;
+        Font* o = self->frame->font;
         if (o != 0) {
             o->vt->drawBox((Font*)((u8*)o + o->vt->adj9), self->frame, &out, &g_gsPacketWriter);
         }

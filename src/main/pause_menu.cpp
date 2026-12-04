@@ -720,8 +720,8 @@ void InitPauseMenu(PauseMenu* self)
 {
     SetupScreenElementText(self);
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_pauseMenuBoxStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_pauseMenuBoxStyle;
+        self->frame->font = GetFontById(2);
     }
     self->page = -1;
     self->stage = -1;
@@ -1228,7 +1228,7 @@ void DrawPauseMenu(PauseMenu* self)
     }
     self->fade = ApproachValueWithRamp(self->fade, fade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->fade * 255.0f);
-    if (((FrameStyle*)self->frame) != 0) {
+    if (self->frame != 0) {
         TextBoxLayout out;
         s32 backColor = 0xFF808080;
         out.Pos(cx, cy);
@@ -1240,14 +1240,14 @@ void DrawPauseMenu(PauseMenu* self)
         }
         out.SetHorizontalAlign(TEXT_ALIGN_START);
         out.SetVerticalAlign(TEXT_ALIGN_START);
-        Rgba4 saved = *(Rgba4*)&((FrameStyle*)self->frame)->color;
+        Rgba4 saved = *(Rgba4*)&self->frame->color;
         {
             Rgba4 t = saved;
             t.a = alpha;
-            *(Rgba4*)&((FrameStyle*)self->frame)->color = t;
+            *(Rgba4*)&self->frame->color = t;
         }
         if (menu->count == 0) {
-            FrameStyle* cur = ((FrameStyle*)self->frame);
+            FrameStyle* cur = self->frame;
             Rgba4 gray;
             gray.r = 0x6F; 
             gray.g = 0x6F; 
@@ -1257,8 +1257,8 @@ void DrawPauseMenu(PauseMenu* self)
             LerpColor::Do(&res, *(Rgba4*)&cur->color, gray, pulse * pulse);
             *(Rgba4*)&cur->color = res;
         }
-        DrawBoxWithFont::Do(((FrameStyle*)self->frame), &out, &g_gsPacketWriter);
-        *(Rgba4*)&((FrameStyle*)self->frame)->color = saved;
+        DrawBoxWithFont::Do(self->frame, &out, &g_gsPacketWriter);
+        *(Rgba4*)&self->frame->color = saved;
     }
     if (menu->title != 0) {
         TextReader buf;

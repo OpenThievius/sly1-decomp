@@ -99,7 +99,6 @@ struct MarkStacks;
 struct ModelRecord;
 struct MoviePlayer;
 struct PlayingSound;
-struct ColorQuad;
 struct PackedRampProfile;
 struct RampProfile;
 struct RefCounted;
@@ -217,6 +216,7 @@ struct SetupStores {
 #include "functions/pose_source.h"
 #include "functions/script_machine.h"
 #include "functions/world.h"
+#include "color_quad.h"
 struct BufferedStream;
 
 void ClearRootTries(PlacedObject* self);

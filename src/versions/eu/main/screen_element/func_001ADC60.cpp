@@ -5,7 +5,7 @@
 // size when there is one, else the title's text from PAL's text table (entry 0xB).
 extern f32 D_eu_0027DB98;
 extern f32 D_eu_0027DB9C;
-extern u8 D_eu_0027DBA0[];
+extern FrameStyle D_eu_0027DBA0;
 
 void SetupScreenElementText(PalScreenElement* self);
 void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
@@ -18,8 +18,8 @@ void InitTitleElement(PalTitleElement* self)
     // the class's this-adjustment from its vtable, not a field
     self->font = in->vt->clone((Font*)((u8*)in + in->vt->adj1), D_eu_0027DB98, D_eu_0027DB9C);
     if (GetFontById(2) != 0) {
-        self->frame = (Font**)D_eu_0027DBA0;
-        *self->frame = GetFontById(2);
+        self->frame = &D_eu_0027DBA0;
+        self->frame->font = GetFontById(2);
     }
     AnimRecord* r = FindAnimRecord(0x493);
     self->icon = r;

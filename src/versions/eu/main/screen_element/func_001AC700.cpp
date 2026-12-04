@@ -15,9 +15,9 @@ struct PalFadedFrameLayout : PalLayoutBuilder {
 };
 // Draws a frame style's box behind a layout through its font's drawBox (US StyleDrawerBuilder).
 struct PalFrameStyleDrawer {
-    static void Draw(Font** h, PalFadedFrameLayout* out, void* tbl)
+    static void Draw(FrameStyle* h, PalFadedFrameLayout* out, void* tbl)
     {
-        Font* sub = *h;
+        Font* sub = h->font;
         if (sub != 0) {
             const FontVt* d = sub->vt;
             d->drawBox((Font*)((u8*)sub + d->adj9), h, (void*)out, tbl);
@@ -49,13 +49,13 @@ void DrawElementWithFadedFrame(PalScreenElement* self)
         L.Link(link);
         L.SetVerticalAlign(0);
         L.SetVerticalPlacement(0);
-        FrameStyle* obj = (FrameStyle*)self->frame;
+        FrameStyle* obj = self->frame;
         f32 v;
         if (obj != 0) {
             S32P saved = *(S32P*)&obj->color;
             ((u8*)&obj->color)[3] = (u8)((f32)((u8*)&obj->color)[3] * self->blend);
             PalFrameStyleDrawer::Draw(self->frame, &L, D_eu_00263590);
-            *(S32P*)&((FrameStyle*)self->frame)->color = saved;
+            *(S32P*)&self->frame->color = saved;
         }
         v = self->scale;
         PushFontScale(self->font, v, v);

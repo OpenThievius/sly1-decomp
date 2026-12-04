@@ -79,14 +79,14 @@ void DrawPauseMenu(PalPauseMenu* self)
         out.SetHorizontalAlign(0);
         out.SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(&out, 0);
-        Rgba4 saved = *(Rgba4*)&((FrameStyle*)self->frame)->color;
+        Rgba4 saved = *(Rgba4*)&self->frame->color;
         {
             Rgba4 t = saved;
             t.a = alpha;
-            *(Rgba4*)&((FrameStyle*)self->frame)->color = t;
+            *(Rgba4*)&self->frame->color = t;
         }
         if (menu->count == 0) {
-            FrameStyle* cur = (FrameStyle*)self->frame;
+            FrameStyle* cur = self->frame;
             Rgba4 gray;
             gray.r = 0x6F; 
             gray.g = 0x6F; 
@@ -96,8 +96,8 @@ void DrawPauseMenu(PalPauseMenu* self)
             LerpColor::Do(&res, *(Rgba4*)&cur->color, gray, pulse * pulse);
             *(Rgba4*)&cur->color = res;
         }
-        DrawBoxWithFont::Do((FrameStyle*)self->frame, &out, &g_gsPacketWriter);
-        *(Rgba4*)&((FrameStyle*)self->frame)->color = saved;
+        DrawBoxWithFont::Do(self->frame, &out, &g_gsPacketWriter);
+        *(Rgba4*)&self->frame->color = saved;
     }
     if (menu->title != -1) {
         PalTextReader buf;

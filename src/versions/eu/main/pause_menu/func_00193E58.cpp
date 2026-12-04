@@ -6,8 +6,8 @@ void InitPauseMenu(PalPauseMenu* self)
 {
     SetupScreenElementText((ScreenElement*)self);
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_pauseMenuBoxStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_pauseMenuBoxStyle;
+        self->frame->font = GetFontById(2);
     }
     self->page = -1;
     self->stage = -1;

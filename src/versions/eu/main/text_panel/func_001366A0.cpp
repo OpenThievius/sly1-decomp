@@ -83,7 +83,7 @@ void DrawTextPanel(PalCaptionBox* self)
     Rgba4 color = *(Rgba4*)&self->highlight;
     Rgba4 frameColor;
     if (self->frame != 0) {
-        frameColor = *(Rgba4*)&((FrameStyle*)self->frame)->color;
+        frameColor = *(Rgba4*)&self->frame->color;
     } else {
         *(u32*)&frameColor = 0;
     }
@@ -124,11 +124,11 @@ void DrawTextPanel(PalCaptionBox* self)
         frameColor = u;
     }
     if (self->state == 3 && self->frame != 0) {
-        FrameStyle* style = (FrameStyle*)self->frame;
+        FrameStyle* style = self->frame;
         Rgba4 saved = *(Rgba4*)&style->color;
         *(Rgba4*)&style->color = frameColor;
         StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter);
-        *(Rgba4*)&((FrameStyle*)self->frame)->color = saved;
+        *(Rgba4*)&self->frame->color = saved;
     }
     if (self->text[0] != 0) {
         PalTextReader all;

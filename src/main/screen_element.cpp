@@ -227,12 +227,12 @@ extern GlyphCycleTable g_cyclingGlyphSet;
 extern s32 g_worldLoadFlags;
 
 struct StyleDrawerBuilder {
-    static void Draw(Font** h, LayoutBuilder* out, void* tbl)
+    static void Draw(FrameStyle* h, LayoutBuilder* out, void* tbl)
     {
-        if (*h != 0) {
-            const FontVt* vt = (*h)->vt;
+        if (h->font != 0) {
+            const FontVt* vt = h->font->vt;
             // the class's this-adjustment from its vtable, not a field
-            vt->drawBox((Font*)((u8*)*h + vt->adj9), h, out, tbl);
+            vt->drawBox((Font*)((u8*)h->font + vt->adj9), h, out, tbl);
         }
     }
 };
@@ -1339,8 +1339,8 @@ void InitFramedElement(ButtonHintElement* self)
     // the class's this-adjustment from its vtable, not a field
     self->font = vt->clone((Font*)((u8*)self->font + vt->adj1), 1.25f, 1.25f);
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_framedElementStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_framedElementStyle;
+        self->frame->font = GetFontById(2);
     }
 }
 
@@ -1387,12 +1387,12 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         out.SetHorizontalAlign(TEXT_ALIGN_START);
         out.SetVerticalAlign(TEXT_ALIGN_START);
 
-        FrameStyle* h = (FrameStyle*)self->frame;
+        FrameStyle* h = self->frame;
         if (h != 0) {
             slot = *(S32P*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             StyleDrawerBuilder::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(S32P*)&((FrameStyle*)self->frame)->color = slot;
+            *(S32P*)&self->frame->color = slot;
         }
         PushFontScale(self->font, self->scale, self->scale);
         InitTextReader((TextReader*)loc, &self->text[0], self->font);
@@ -1414,8 +1414,8 @@ void InitPointerTextCaption(PointerTextCaption* self)
     self->font = vt->clone((Font*)((u8*)self->font + vt->adj1), 0.9f, 0.9f);
     self->color = 0xDF7F7F7Fu;
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_pointerCaptionStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_pointerCaptionStyle;
+        self->frame->font = GetFontById(2);
     }
 }
 
@@ -1524,7 +1524,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         out.Color(grey);
         out.SetHorizontalAlign(TEXT_ALIGN_START);
         out.SetVerticalAlign(TEXT_ALIGN_START);
-        Font* o = *self->frame;
+        Font* o = self->frame->font;
         if (o != 0) {
             // the class's this-adjustment from its vtable, not a field
             o->vt->drawBox((Font*)((u8*)o + o->vt->adj9), self->frame, &out, &g_gsPacketWriter);
@@ -1561,8 +1561,8 @@ void InitCopiedTextCaption(CopiedTextCaption* self)
     self->scale = 0.8f;
     self->outTime = 0.5f;
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_copiedCaptionStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_copiedCaptionStyle;
+        self->frame->font = GetFontById(2);
     }
 }
 
@@ -1934,8 +1934,8 @@ void InitTitleElement(TitleElement* self)
     // the class's this-adjustment from its vtable, not a field
     self->font = in->vt->clone((Font*)((u8*)in + in->vt->adj1), g_titleFontScaleX, g_titleFontScaleY);
     if (GetFontById(2) != 0) {
-        self->frame = (Font**)&g_titleStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_titleStyle;
+        self->frame->font = GetFontById(2);
     }
     self->icon = FindAnimRecord(0x493);
     if (self->icon != 0) {
@@ -1990,8 +1990,8 @@ void InitPromptElement(PromptElement* self)
     // the class's this-adjustment from its vtable, not a field
     self->font = vt->clone((Font*)((u8*)self->font + vt->adj1), g_promptFontScaleX, g_promptFontScaleY[0]);
     if (GetFontById(2)) {
-        self->frame = (Font**)&g_promptStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_promptStyle;
+        self->frame->font = GetFontById(2);
     }
     s32 a1 = 0;
     self->flagB = 0; *(s32*)&self->flagA = (D_00262C84 == 3);

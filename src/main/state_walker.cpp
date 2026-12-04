@@ -50,7 +50,6 @@ struct FreeSlot { FreeSlot* next; };
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 struct EffectEndHook;
 struct World;
-struct __attribute__((aligned(16))) ColorQuad { f32 v[4]; };
 struct AgentNotification;
 struct Agent;
 // A class descriptor of two words: the parent's and the class id (config/us/classes.tsv, kind head).

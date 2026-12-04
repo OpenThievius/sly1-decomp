@@ -400,8 +400,8 @@ void SetupTextPanel(CaptionBox* self)
     small->testWord = 0x3F001;
     self->font = self->font->Clone(0.75f, sy);
     if (IsFontLoaded(2) != 0) {
-        self->frame = (Font**)&g_panelFrameStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_panelFrameStyle;
+        self->frame->font = GetFontById(2);
     }
     g_compassLabelWidth = MeasureFontString(self->smallFont, g_compassDirectionNames[0]);
     for (u32 i = 1; i < 8; i++) {
@@ -989,11 +989,11 @@ s32 CompareEntriesFarthestFirst(void** a, void** b)
 }
 
 struct StyleDrawer {
-    static void Draw(Font** h, TextBoxLayout* out, void* tbl)
+    static void Draw(FrameStyle* h, TextBoxLayout* out, void* tbl)
     {
-        if (*h != 0) {
-            const FontVt* vt = (*h)->vt;
-            vt->drawBox((Font*)((u8*)*h + vt->adj9), h, out, tbl);
+        if (h->font != 0) {
+            const FontVt* vt = h->font->vt;
+            vt->drawBox((Font*)((u8*)h->font + vt->adj9), h, out, tbl);
         }
     }
 };
@@ -1087,11 +1087,11 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
         ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
         style.paddingX *= obj->labelScale;
         style.paddingY *= obj->labelScale;
-        StyleDrawer::Draw((Font**)&style, &layout, q);
+        StyleDrawer::Draw(&style, &layout, q);
         ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
         DrawFontString(self->font, buf, &layout, 0, q);
         BeginGifTag(q, 0xC1, 3, 0x441);
-        AddGifRgbaEntry(q, ((FrameStyle*)self->frame)->color);
+        AddGifRgbaEntry(q, self->frame->color);
         AddGifXyzfEntry(q, CenterFrameMath::ScreenX(x + g_labelPointerOffsetX * obj->labelScale), CenterFrameMath::ScreenY(y + h + g_labelPointerOffsetY * obj->labelScale), 0, 0);
         y = screen.y * -246.400009f + 246.400009f;
         x = screen.x * 320.0f + 320.0f;
@@ -1681,7 +1681,7 @@ void DrawTextPanel(CaptionBox* self)
     Rgba4 color = *(Rgba4*)&self->highlight;
     Rgba4 frameColor;
     if (self->frame != 0) {
-        frameColor = *(Rgba4*)&((FrameStyle*)self->frame)->color;
+        frameColor = *(Rgba4*)&self->frame->color;
     } else {
         *(u32*)&frameColor = 0;
     }
@@ -1722,11 +1722,11 @@ void DrawTextPanel(CaptionBox* self)
         frameColor = u;
     }
     if (self->state == 3 && self->frame != 0) {
-        FrameStyle* style = (FrameStyle*)self->frame;
+        FrameStyle* style = self->frame;
         Rgba4 saved = *(Rgba4*)&style->color;
         *(Rgba4*)&style->color = frameColor;
         StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter);
-        *(Rgba4*)&((FrameStyle*)self->frame)->color = saved;
+        *(Rgba4*)&self->frame->color = saved;
     }
     if (self->text[0] != 0) {
         TextScratch all;

@@ -39,6 +39,7 @@
 #include "attachment.h"
 #include "state_walker.h"
 #include "asm_func.h"
+#include "color_quad.h"
 
 extern u8* g_bufferedBlockData;
 // A GIF register word, built from a zeroed doubleword.
@@ -81,7 +82,6 @@ struct PartDrawRequest;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct __attribute__((aligned(16))) ColorQuad { f32 v[4]; };
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 extern const Fn_Table g_frameRunAnimatorMethods[];

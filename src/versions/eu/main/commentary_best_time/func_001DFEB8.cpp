@@ -23,8 +23,8 @@ void InitCommentaryPromptElement(PalSprintCaption* self)
         }
     }
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_commentaryFrameStyle;
-        *self->frame = GetFontById(2);
+        self->frame = &g_commentaryFrameStyle;
+        self->frame->font = GetFontById(2);
     }
     SetScreenElementScale(self, 0.6f);
     *(s32*)&self->color = (s32)0xDF7F7F7Fu;
