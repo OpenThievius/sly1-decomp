@@ -528,7 +528,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, void** 
         ComputeObjectFrameAtTime((PlacedObject*)n->parent, 0, leadTime, &objOrigin, &objRot, 0, 0);
         GetObjectWorldPosition(n, &delta);
         Vu0::Q(delta) = Vu0::Add(Vu0::Q(delta), Vu0::Q(local));
-        Vu0::Q(hitPoint) = Vu0::Add(Vu0::Rotate(objRot, Vu0::Q(*(Vec4*)&n->pos)), Vu0::Q(objOrigin));
+        Vu0::Q(hitPoint) = Vu0::Add(Vu0::Rotate(objRot, Vu0::Q(n->pos)), Vu0::Q(objOrigin));
         MeasurePointToSegment(&world, &delta, &hitPoint, &hit[0], &hit[1]);
         if (n->parent != 0) {
             if (((PlacedObject*)n->parent)->root->desc->flags & 8) {

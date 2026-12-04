@@ -1085,7 +1085,7 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* ou
         local = &self->point;
     } else {
         frame = self->aimSpot->parent;
-        local = (Vec4*)&self->aimSpot->pos;
+        local = &self->aimSpot->pos;
     }
     switch (self->aimMode) {
     case OBJECT_POOL_AIM_MODE_CURRENT:

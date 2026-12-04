@@ -852,7 +852,6 @@ src/main/world_listed_object.cpp:LookSourceTail.f190	role not shown	copied to pa
 src/main/world_listed_object.cpp:LookSourceTail.f194	role not shown	copied to a field of another class)
 type C35	role not shown	role not shown (only a draw method forwarding to Collider)
 type C52	role not shown	role not shown (only a draw method forwarding to PlacedObject)
-type C71	role not shown	role not shown (one of six landing-target kinds; OBJECTS.md gives no more)
 type Class75Link	role not shown	list link of class 0x75, whose role is not shown (OBJECTS.md: a count and a scale only)
 type Class75Object	role not shown	role not shown (OBJECTS.md: transform object with a count and a scale)
 type Crc32	kept: the number is a size or standard	standard (CRC-32 step)

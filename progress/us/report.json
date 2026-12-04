@@ -28310,7 +28310,7 @@
      "address": "9600",
      "metadata": {
       "virtual_address": "1683200",
-      "demangled_name": "InitC71Object"
+      "demangled_name": "InitRail"
      }
     },
     {
@@ -28320,7 +28320,7 @@
      "address": "9656",
      "metadata": {
       "virtual_address": "1683256",
-      "demangled_name": "RegisterC71Object"
+      "demangled_name": "RegisterRail"
      }
     },
     {
@@ -28330,7 +28330,7 @@
      "address": "9712",
      "metadata": {
       "virtual_address": "1683312",
-      "demangled_name": "UnregisterC71Object"
+      "demangled_name": "UnregisterRail"
      }
     },
     {
@@ -28340,7 +28340,7 @@
      "address": "9768",
      "metadata": {
       "virtual_address": "1683368",
-      "demangled_name": "StartC71Object"
+      "demangled_name": "StartRail"
      }
     },
     {
@@ -28350,7 +28350,7 @@
      "address": "9840",
      "metadata": {
       "virtual_address": "1683440",
-      "demangled_name": "CopyC71Object"
+      "demangled_name": "CopyRail"
      }
     },
     {
@@ -38102,7 +38102,7 @@
      "address": "2120",
      "metadata": {
       "virtual_address": "1894400",
-      "demangled_name": "PlaceOnTargetObject"
+      "demangled_name": "PlaceOnRail"
      }
     },
     {
@@ -38112,7 +38112,7 @@
      "address": "2608",
      "metadata": {
       "virtual_address": "1894888",
-      "demangled_name": "ScoreTargetObjectAt"
+      "demangled_name": "ScoreRailAt"
      }
     },
     {

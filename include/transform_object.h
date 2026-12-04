@@ -17,15 +17,12 @@
 struct MemberGroup;
 
 
-struct __attribute__((aligned(16))) Vec4_73 { f32 x, y, z, w; };
-struct __attribute__((aligned(16))) Mat3_73 { Vec4_73 row[3]; };
-
 // 0x73: position and orientation; func_001F39F8 sets the orientation to identity
 // (D_002483D0), func_001F3A90/func_001F3AF0 move both into and out of the parent's frame.
 struct TransformObject : BaseObject {
     u8 pad34[0x40 - 0x34];
-    Vec4_73 pos;            // 0x40
-    Mat3_73 rot;            // 0x50
+    Vec4 pos;               // 0x40
+    Mat3 rot;               // 0x50
 };
 
 // 0x7B (0x90 bytes): a placed transform with a mesh of points and links read from the level

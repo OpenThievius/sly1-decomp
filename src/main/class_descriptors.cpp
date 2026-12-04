@@ -100,7 +100,7 @@ struct PathSpeedCollider;
 struct C35;
 struct OverlapTracker;
 struct C52;
-struct C71;
+struct Rail;
 struct TargetFindingPoint;
 struct Camera;
 struct CameraController;
@@ -2334,11 +2334,11 @@ extern const ClassDescriptor<28> g_listedPointObjectClass = { &g_pointObjectClas
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };
 extern const ClassDescriptor<28> D_0021F338 = { &g_pathCurveObjectClass, 0x71, 0x0, 0x5C, {
-    (Fn_Table)InitC71Object, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
-    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterC71Object, (Fn_Table)UnregisterC71Object,
-    (Fn_Table)CloneObject, (Fn_Table)CopyC71Object, (Fn_Table)LoadPathCurveObject, 0,
+    (Fn_Table)InitRail, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterRail, (Fn_Table)UnregisterRail,
+    (Fn_Table)CloneObject, (Fn_Table)CopyRail, (Fn_Table)LoadPathCurveObject, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
-    (Fn_Table)StartC71Object, 0, 0, 0,
+    (Fn_Table)StartRail, 0, 0, 0,
     0, (Fn_Table)ReparentPathCurveObject, 0, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };

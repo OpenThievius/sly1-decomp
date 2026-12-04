@@ -853,8 +853,8 @@ void AddOscillatorEntryVectorB(void* self, f32 a, f32 b, f32 c, f32 d)
 void InitTransformObject(TransformObject* self)
 {
     InitObject(self);
-    Mat3_73* dst = &self->rot;
-    *dst = *(Mat3_73*)&g_identityMatrix;
+    Mat3* dst = &self->rot;
+    *dst = *(Mat3*)&g_identityMatrix;
 }
 
 // Reads a transform object from the level data: a rotation, a position, then the property
@@ -870,8 +870,8 @@ void ReadTransformObject(TransformObject* self, void* stream)
 // parent's frame to the new one's so it stays where it is.
 void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* other)
 {
-    TransformPointBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)other, (Vec4*)&self->pos, (Vec4*)&self->pos);
-    TransformRotationBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)other, (Mat3*)&self->rot, (Mat3*)&self->rot);
+    TransformPointBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)other, &self->pos, &self->pos);
+    TransformRotationBetweenFrames((PlacedObject*)self->parent, (PlacedObject*)other, &self->rot, &self->rot);
     ReparentObject(self, other);
 }
 
@@ -879,8 +879,8 @@ void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* other)
 // place).
 void TransformObjectIntoFrame(TransformObject* self, BaseObject* other)
 {
-    TransformPointBetweenFrames((PlacedObject*)other, 0, (Vec4*)&self->pos, (Vec4*)&self->pos);
-    TransformRotationBetweenFrames((PlacedObject*)other, 0, (Mat3*)&self->rot, (Mat3*)&self->rot);
+    TransformPointBetweenFrames((PlacedObject*)other, 0, &self->pos, &self->pos);
+    TransformRotationBetweenFrames((PlacedObject*)other, 0, &self->rot, &self->rot);
 }
 
 // The world point p in the object's own frame: into its parent's frame, less the position,

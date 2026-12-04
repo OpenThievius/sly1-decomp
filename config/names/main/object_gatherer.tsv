@@ -48,11 +48,11 @@ func_0019A6A8	ControlVaultDials	slot 0x134 of class 0x17: left and right pick a 
 func_0019AB78	HandleVaultNotification	after HandleSwitchedColliderNotification, the trigger's message 12 shows the bottle counter and plays a reaction group by the share of bottles found (VaultReaction), or puts Sly at the vault
 func_0019AD30	AddVaultReactionKey	adds a key to one of the vault's six reaction groups; the script built-in AddScriptVaultReactionKey calls it
 func_0019AD68	OpenVault	records the level's vault opened (LEVEL_FLAG_VAULT, EpisodeRecord::vaultsOpened), adds its reward to GameProgress::vaultRewards, unlocks the every-vault reward when due and saves the game (not for the Paris file)
-func_0019AF00	InitC71Object	slot 0 (+0x10) of class 0x71: InitObject, then sets the target id to -1 and +0x4C to the largest float
-func_0019AF38	RegisterC71Object	slot 6 (+0x28) of class 0x71: RegisterObject, then appends itself to the world's list at +0x1C90
-func_0019AF70	UnregisterC71Object	slot 7 (+0x2C) of class 0x71: UnregisterObject, then removes itself from the world's list at +0x1C90
-func_0019AFA8	StartC71Object	slot 16 (+0x50) of class 0x71: StartObject, then finds its target by its id (FindFirstObjectById)
-func_0019AFF0	CopyC71Object	slot 9 (+0x34) of class 0x71: keeps its own bits across the base copy CopyObjectData
+func_0019AF00	InitRail	slot 0 (+0x10) of class 0x71: InitObject, then sets the target id to -1 and +0x4C to the largest float
+func_0019AF38	RegisterRail	slot 6 (+0x28) of class 0x71: RegisterObject, then appends itself to the world's list at +0x1C90
+func_0019AF70	UnregisterRail	slot 7 (+0x2C) of class 0x71: UnregisterObject, then removes itself from the world's list at +0x1C90
+func_0019AFA8	StartRail	slot 16 (+0x50) of class 0x71: StartObject, then finds its target by its id (FindFirstObjectById)
+func_0019AFF0	CopyRail	slot 9 (+0x34) of class 0x71: keeps its own bits across the base copy CopyObjectData
 func_0019B038	InitObjectGatherer	slot 0 of the 0x41 class: runs the base set-up, sets 0x608 to 0.5 and 0x60C to 1.0, stores func_001EAB48 of the clock and sets 0x664 to -1
 func_0019B0A0	LoadObjectGatherer	slot 10 of the 0x41 class: runs the base load, func_00159478 for its group record, then finds the objects of ids 0x269..0x287 and files each in the low or high array
 func_0019B188	StartObjectGatherer	slot 16 of the 0x41 class: registers its table D_0026ABA0, sets state -1, enters mode 1 with func_0019C1C0 and copies its position (v140) to 0x650

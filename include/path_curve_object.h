@@ -14,7 +14,7 @@
 #include "path_curve.h"
 
 // The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
-// g_targetVectors, World::list1C90, World::list1C9C), which a copy keeps (slot 9: saved, the
+// g_targetVectors, World::rails, World::list1C9C), which a copy keeps (slot 9: saved, the
 // parent's copy, restored); retail moves it as one unaligned doubleword, and a walk of the list
 // reads its first word as the next object (ChoosePlayerTargetByCost).
 struct __attribute__((packed)) PathCurveObjectLink { u64 bits; };
@@ -61,16 +61,19 @@ struct TargetVector : PathCurveObject {
     u8 pad6C[0x70 - 0x6C];
 };
 
-// 0x71: registers itself in the world's list at +0x1C90 (slots 6 and 7); a float and an object
-// id resolved when it starts. Its role is not known yet, so it keeps its id.
-struct C71 : PathCurveObject {
-    PathCurveObjectLink link; // 0x38: the link in World::list1C90
-    u8 pad40[0x4C - 0x40];
+// 0x71, a rail: a curve the player leaps onto (PLAYER_SUBSTATE_LEAP_TO_RAIL) and rides in
+// PLAYER_CONTEXT_MODE_RAIL, walking along it with the stick, or sliding along a slick one to its
+// end; on the world's list World::rails (slots 6 and 7).
+struct Rail : PathCurveObject {
+    PathCurveObjectLink link; // 0x38: the link in World::rails
+    s32 slides;             // 0x40: nonzero on a slick rail: the player slides, the stick is ignored and he runs off the end
+    f32 slideSpeedLimit;    // 0x44: the largest speed along a slick rail (StepPlayerAlongTarget)
+    f32 slideGravityScale;  // 0x48: the share of gravity that drives the slide [inference]
     f32 maxHeightAbove;     // 0x4C: how far the player may be above it for it to be a landing
-                            // target, D_0024C8C4 at setup (ChoosePlayerTargetByCost)
+                            // target, no limit at setup (ChoosePlayerTargetByCost)
     u8 pad50[0x54 - 0x50];
-    s32 targetId;           // 0x54: -1 for none
-    BaseObject* target;     // 0x58: what func_0015A418 returns for targetId
+    s32 steerGuideId;       // 0x54: -1 for none
+    PathCurveObject* steerGuide; // 0x58: the curve whose direction the stick is compared with to choose the way along the rail, when set (ControlPlayerOnTarget) [inference]
 };
 
 // 0x72: registers itself in the world's list at +0x1C9C (slots 6 and 7, RegisterListedKeepObject)
@@ -83,7 +86,7 @@ struct ListedKeepObject : PathCurveObject {
 typedef char check_PathCurveObject[sizeof(PathCurveObject) == 0x38 ? 1 : -1];
 typedef char check_TargetCurve[sizeof(TargetCurve) == 0x60 ? 1 : -1];
 typedef char check_TargetVector[sizeof(TargetVector) == 0x70 ? 1 : -1];
-typedef char check_C71[sizeof(C71) == 0x5C ? 1 : -1];
+typedef char check_Rail[sizeof(Rail) == 0x5C ? 1 : -1];
 typedef char check_ListedKeepObject[sizeof(ListedKeepObject) == 0x40 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
@@ -99,11 +102,11 @@ void RegisterTargetVector(TargetVector* self);                         // 0x70 s
 void UnregisterTargetVector(TargetVector* self);                         // 0x70 slot 7
 void CopyTargetVector(TargetVector* self, TargetVector* src);                         // 0x70 slot 9
 void StartTargetVector(TargetVector* self);                         // 0x70 slot 16
-void InitC71Object(C71* self);                                  // 0x71 slot 0
-void RegisterC71Object(C71* self);                                  // 0x71 slot 6
-void UnregisterC71Object(C71* self);                                  // 0x71 slot 7
-void CopyC71Object(C71* self, C71* src);                                  // 0x71 slot 9
-void StartC71Object(C71* self);                                  // 0x71 slot 16
+void InitRail(Rail* self);                                  // 0x71 slot 0
+void RegisterRail(Rail* self);                                  // 0x71 slot 6
+void UnregisterRail(Rail* self);                                  // 0x71 slot 7
+void CopyRail(Rail* self, Rail* src);                                  // 0x71 slot 9
+void StartRail(Rail* self);                                  // 0x71 slot 16
 void RegisterListedKeepObject(ListedKeepObject* self);                     // 0x72 slot 6
 void UnregisterListedKeepObject(ListedKeepObject* self);                     // 0x72 slot 7
 void CopyListedKeepObject(ListedKeepObject* self, ListedKeepObject* src); // 0x72 slot 9

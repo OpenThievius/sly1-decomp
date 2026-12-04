@@ -7,19 +7,19 @@
 #include "common.h"
 
 struct BaseObject;
-struct C71;
 struct PadRecord;
 struct PathScoreArgs;
 struct PathScoreContext;
 struct Player;
+struct Rail;
 struct TargetCostContext;
 struct TargetProbe;
 struct Vec4;
 
 s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out);
 void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
-void PlaceOnTargetObject(Player* self, C71* node, Vec4* outA, Vec4* outB, f32 t);
-f32 ScoreTargetObjectAt(TargetCostContext* self, f32 t);
+void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t);
+f32 ScoreRailAt(TargetCostContext* self, f32 t);
 f32 ScoreTargetPointAt(TargetCostContext* self, f32 t);
 f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t);
 void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f32* out1, Vec4* out2, Vec4* out3);

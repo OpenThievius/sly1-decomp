@@ -1424,10 +1424,10 @@ D_00274E08	g_targetReach	player target scoring: distance less this reach is the 
 D_00274E0C	g_farTargetDistance	a target farther than this (compared as distance and as squared distance) from the player counts as far (player_target.cpp 871, 918)
 D_00274E10	g_targetCostWeight	the weight the target cost functions take as a const reference in the two curve-scoring paths (player_target.cpp 965, 1007)
 D_00274E18	g_vaultUseDistance	how near Sly must be to the vault's use object for the vault to become his target (player_target.cpp)
-D_00274E1C	g_pathEdgeRampTime	the ramp time (RampProfile::rampTime, +0x08) of the ramp the target path's edge limits are eased with (player_target.cpp, PlaceOnTargetObject)
+D_00274E1C	g_pathEdgeRampTime	the ramp time (RampProfile::rampTime, +0x08) of the ramp the target path's edge limits are eased with (player_target.cpp, PlaceOnRail)
 D_00274E20	g_targetMaxCost	candidates whose cost reaches it are dropped (cost >= it, player_target.cpp 788, 829, 884, 930); also the maxCost of the scoring paths (966, 1008)
 D_00274E24	g_placementTargetBias	AddRepeatTargetPenalty bias for placement targets
-D_00274E28	g_pathTargetBias	AddRepeatTargetPenalty bias for path targets
+D_00274E28	g_railTargetBias	AddRepeatTargetPenalty bias for path targets
 D_00274E2C	g_hookTargetBias	AddRepeatTargetPenalty bias for the class 0x75 candidates (the LEAP_TO_HOOK kind) in ChoosePlayerTargetByCost
 D_00274E30	g_nearestPathTargetBias	AddRepeatTargetPenalty bias for targets scored by ScoreTargetPathNearest
 D_00274E34	g_curveTargetBias	AddRepeatTargetPenalty bias for ScoreTargetCurveAt targets

@@ -1048,7 +1048,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->list1C6C, 0x90);
     SetListLinkOffset(&self->list1C78, 0x56C);
     SetListLinkOffset(&self->list1C84, 0x50);
-    SetListLinkOffset(&self->list1C90, 0x38);
+    SetListLinkOffset(&self->rails, 0x38);
     SetListLinkOffset(&self->list1C9C, 0x38);
     SetListLinkOffset(&self->list1CA8, 0xAF0);
     SetListLinkOffset(&self->list1CB4, 0x630);

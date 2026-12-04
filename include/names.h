@@ -1436,7 +1436,7 @@
 #define g_pathEdgeRampTime                                D_00274E1C
 #define g_targetMaxCost                                   D_00274E20
 #define g_placementTargetBias                             D_00274E24
-#define g_pathTargetBias                                  D_00274E28
+#define g_railTargetBias                                  D_00274E28
 #define g_hookTargetBias                                  D_00274E2C
 #define g_nearestPathTargetBias                           D_00274E30
 #define g_curveTargetBias                                 D_00274E34
@@ -4484,11 +4484,11 @@
 #define HandleVaultNotification                           func_0019AB78
 #define AddVaultReactionKey                               func_0019AD30
 #define OpenVault                                         func_0019AD68
-#define InitC71Object                                     func_0019AF00
-#define RegisterC71Object                                 func_0019AF38
-#define UnregisterC71Object                               func_0019AF70
-#define StartC71Object                                    func_0019AFA8
-#define CopyC71Object                                     func_0019AFF0
+#define InitRail                                          func_0019AF00
+#define RegisterRail                                      func_0019AF38
+#define UnregisterRail                                    func_0019AF70
+#define StartRail                                         func_0019AFA8
+#define CopyRail                                          func_0019AFF0
 #define InitObjectGatherer                                func_0019B038
 #define LoadObjectGatherer                                func_0019B0A0
 #define StartObjectGatherer                               func_0019B188
@@ -5390,8 +5390,8 @@
 #define GetPlayerPose                                     func_001CDF78
 #define ChooseNearbyPlayerTarget                          func_001CDFB8
 #define ScorePlayerTargetPlacement                        func_001CE590
-#define PlaceOnTargetObject                               func_001CE800
-#define ScoreTargetObjectAt                               func_001CE9E8
+#define PlaceOnRail                                       func_001CE800
+#define ScoreRailAt                                       func_001CE9E8
 #define ScoreTargetPointAt                                func_001CEA58
 #define ScoreTargetCurveAt                                func_001CEAB8
 #define ScorePlayerLeapToPoint                            func_001CEB18

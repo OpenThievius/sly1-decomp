@@ -69,7 +69,7 @@ float g_vaultUseDistance = 250.0f;
 float g_pathEdgeRampTime = 0.200000003f;
 float g_targetMaxCost = 2500.0f;
 float g_placementTargetBias = -250.0f;
-f32 g_pathTargetBias = 0;
+f32 g_railTargetBias = 0;
 f32 g_hookTargetBias = 0;
 float g_nearestPathTargetBias = 1250.0f;
 float g_curveTargetBias = 500.0f;
@@ -318,7 +318,7 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 // world) and the offset along its curve's direction in outB, which follows the stick (its heading
 // and length) projected on the direction and is clamped by two ramps that start at the curve's two
 // ends.
-void PlaceOnTargetObject(Player* self, C71* node, Vec4* outA, Vec4* outB, f32 t)
+void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t)
 {
     Vec4 a;
     Vec4 b;
@@ -356,15 +356,15 @@ void PlaceOnTargetObject(Player* self, C71* node, Vec4* outA, Vec4* outB, f32 t)
 struct TargetCostContext { Player* p0; BaseObject* p4; u8 pad1[0x10 - 8]; Vec4 point; };
 struct ObjectPlacementScore { u8 vecA[0x10]; u8 vecB[0x10]; f32 result; };
 
-void PlaceOnTargetObject(Player* self, C71* node, Vec4* outA, Vec4* outB, f32 t);
+void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t);
 void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
 
 // The score of landing on a target object at parameter t: places the point on the object and
 // rates it for the player (ScorePlayerTargetPlacement).
-f32 ScoreTargetObjectAt(TargetCostContext* self, f32 t)
+f32 ScoreRailAt(TargetCostContext* self, f32 t)
 {
     ObjectPlacementScore f;
-    PlaceOnTargetObject(self->p0, (C71*)self->p4, (Vec4*)f.vecA, (Vec4*)f.vecB, t);
+    PlaceOnRail(self->p0, (Rail*)self->p4, (Vec4*)f.vecA, (Vec4*)f.vecB, t);
     ScorePlayerTargetPlacement(self->p0, &self->point, self->p4->parent, (Vec4*)f.vecA, (Vec4*)f.vecB, 0, &f.result, 0, 0);
     return f.result;
 }
@@ -375,7 +375,7 @@ struct TargetPoint;
 struct TargetCurve;
 void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
 
-// Same as ScoreTargetObjectAt for a target point at parameter t.
+// Same as ScoreRailAt for a target point at parameter t.
 f32 ScoreTargetPointAt(TargetCostContext* self, f32 t)
 {
     PointPlacementScore f;
@@ -386,7 +386,7 @@ f32 ScoreTargetPointAt(TargetCostContext* self, f32 t)
 
 void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
 
-// Same as ScoreTargetObjectAt for a target curve at parameter t.
+// Same as ScoreRailAt for a target curve at parameter t.
 f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t)
 {
     PointPlacementScore f;
@@ -601,7 +601,7 @@ void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 a, f32 b);
 s32 AddTargetObstructionCost(f32 limit, BaseObject* self, void* a1, void* a2, void* pa, void* pb, Vec4* pc, void* pd, Vec4* pe);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
-void PlaceOnTargetObject(Player* self, C71* node, Vec4* outA, Vec4* outB, f32 t);
+void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t);
 void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f32* out1, Vec4* out2, Vec4* out3);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 struct PlayingSound;
@@ -644,7 +644,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     f32 tCurveBest;
     s32 kind = -1;
     ListedPointObject* bestSpire;
-    C71* bestRail;
+    Rail* bestRail;
     TargetPoint* bestPoint;
     TargetCurve* bestCurve;
     AimSpot* bestHook;
@@ -689,7 +689,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestCost = bestCost <? cost;
         bestT = t;
     }
-    for (C71* path = (C71*)self->world->list1C90.head; path != 0; path = *(C71**)&path->link) {
+    for (Rail* path = (Rail*)self->world->rails.head; path != 0; path = *(Rail**)&path->link) {
         Vec4 at2;
         CostContext ctx;
         Vec4 q;
@@ -708,19 +708,19 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         f32 start = tPath;
         f32 step = GetPathCurveSearchStep(path->curve);
         f32 lo = path->curve->vt->m06(path->curve, g_targetPathEdgeInset);
-        FindLocalMinimum((MinimumFn)ScoreTargetObjectAt, c, start, step, lo,
+        FindLocalMinimum((MinimumFn)ScoreRailAt, c, start, step, lo,
                          path->curve->vt->m06(path->curve, path->curve->vt->m08(path->curve) - g_targetPathEdgeInset),
                          &tPathBest, &cost);
         if (path != keep) {
             if (cost >= g_targetMaxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty(self, path, cost, g_pathTargetBias);
+            cost = AddRepeatTargetPenalty(self, path, cost, g_railTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
         }
-        PlaceOnTargetObject(self, path, &at2, &q, tPathBest);
+        PlaceOnRail(self, path, &at2, &q, tPathBest);
         ScorePlayerTargetPlacement(self, &from, path->parent, &at2, &q, &t, 0, &cur0, &cur1);
         cur1.z = from.z + t * self->gravity.z;
         if (path != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &from, &cur0, &cur1, 0)) {
@@ -763,7 +763,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         Vec4 p;
         args.self = self;
         args.obj = o->parent;
-        args.c = *(Vec4*)&o->pos;
+        args.c = o->pos;
         FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &args, 0.5f, 0.25f, 0.25f, 3.0f, &t, &cost);
         ScorePlayerLeapToPoint(self, args.obj, t, &args.c, 0, &cur0, &cur1);
         if (o != keep) {

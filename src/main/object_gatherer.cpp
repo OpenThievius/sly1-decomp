@@ -1302,38 +1302,38 @@ void OpenVault(Vault* self)
     }
 }
 
-// Initialises the object, with no target and the largest float in f4C.
-void InitC71Object(C71* self)
+// Initialises a rail, with no steering guide and no height limit.
+void InitRail(Rail* self)
 {
     InitObject(self);
-    self->targetId = -1;
+    self->steerGuideId = -1;
     self->maxHeightAbove = 3.4028235e+38f;
 }
 
-// Registers the object and appends it to the world list at 0x1C90.
-void RegisterC71Object(C71* obj)
+// Registers the rail and appends it to the world's rails.
+void RegisterRail(Rail* obj)
 {
     RegisterObject(obj);
-    AppendToList(&obj->world->list1C90, obj);
+    AppendToList(&obj->world->rails, obj);
 }
 
-// Unregisters the object and removes it from the world list at 0x1C90.
-void UnregisterC71Object(C71* obj)
+// Unregisters the rail and removes it from the world's rails.
+void UnregisterRail(Rail* obj)
 {
     UnregisterObject(obj);
-    RemoveFromList(&obj->world->list1C90, obj);
+    RemoveFromList(&obj->world->rails, obj);
 }
 
-// Starts the object and looks up its target by id, if it has one.
-void StartC71Object(C71* obj)
+// Starts the rail and looks up its steering guide by id, if it has one.
+void StartRail(Rail* obj)
 {
     StartObject(obj);
-    if (obj->targetId != -1)
-        obj->target = FindFirstObjectById(obj->world, 4, obj->targetId, obj);
+    if (obj->steerGuideId != -1)
+        obj->steerGuide = (PathCurveObject*)FindFirstObjectById(obj->world, 4, obj->steerGuideId, obj);
 }
 
-// Copies the object's data but keeps this object's own list link.
-void CopyC71Object(C71* self, C71* src)
+// Copies the rail's data but keeps its own list link.
+void CopyRail(Rail* self, Rail* src)
 {
     PathCurveObjectLink tmp;
 

@@ -22,7 +22,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     f32 tCurveBest;
     s32 kind = -1;
     ListedPointObject* bestSpire;
-    C71* bestRail;
+    Rail* bestRail;
     TargetPoint* bestPoint;
     TargetCurve* bestCurve;
     AimSpot* bestHook;
@@ -67,7 +67,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestCost = bestCost <? cost;
         bestT = t;
     }
-    for (C71* path = (C71*)self->world->list1C90.head; path != 0; path = *(C71**)&path->link) {
+    for (Rail* path = (Rail*)self->world->rails.head; path != 0; path = *(Rail**)&path->link) {
         Vec4 at2;
         CostContext ctx;
         Vec4 q;
@@ -86,19 +86,19 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         f32 start = tPath;
         f32 step = GetPathCurveSearchStep(path->curve);
         f32 lo = path->curve->vt->m06(path->curve, g_targetPathEdgeInset);
-        FindLocalMinimum((MinimumFn)ScoreTargetObjectAt, c, start, step, lo,
+        FindLocalMinimum((MinimumFn)ScoreRailAt, c, start, step, lo,
                          path->curve->vt->m06(path->curve, path->curve->vt->m08(path->curve) - g_targetPathEdgeInset),
                          &tPathBest, &cost);
         if (path != keep) {
             if (cost >= g_targetMaxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty(self, path, cost, g_pathTargetBias);
+            cost = AddRepeatTargetPenalty(self, path, cost, g_railTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
         }
-        PlaceOnTargetObject(self, path, &at2, &q, tPathBest);
+        PlaceOnRail(self, path, &at2, &q, tPathBest);
         ScorePlayerTargetPlacement(self, &from, path->parent, &at2, &q, &t, 0, &cur0, &cur1);
         cur1.z = from.z + t * self->gravity.z;
         if (path != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &from, &cur0, &cur1, 0)) {
@@ -141,7 +141,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         Vec4 p;
         args.self = self;
         args.obj = o->parent;
-        args.c = *(Vec4*)&o->pos;
+        args.c = o->pos;
         FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &args, 0.5f, 0.25f, 0.25f, 3.0f, &t, &cost);
         ScorePlayerLeapToPoint(self, args.obj, t, &args.c, 0, &cur0, &cur1);
         if (o != keep) {

@@ -143,8 +143,8 @@ f32 D_00262E30 = 50.0f;
 
 // NEAR: frame, saves, the vtable call and the branch tree match; the 0xD path loads its two floats into $f1/$f0 where retail uses $f0/$f1, so the shared store tail differs
 
-// The path the player follows (0x23B8, 0x23BC): its frame, its curve, and whether it is a rail.
-struct PathRecord { u8 pad00[0x18]; PlacedObject* frame; u8 pad1C[0x34 - 0x1C]; PathCurve* curve; u8 pad38[0x40 - 0x38]; s32 isRail; };
+// The path the player follows (0x23B8, 0x23BC): its frame and its curve.
+struct PathRecord { u8 pad00[0x18]; PlacedObject* frame; u8 pad1C[0x34 - 0x1C]; PathCurve* curve; };
 typedef s32 (*VFn_170410)(Player* self, void* out, s32 end);
 
 f32 g_slideRateFirst = 0.8f;
@@ -797,7 +797,7 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
     } else if (self->state == PLAYER_STATE_CLIMB) {
         goto zero_both;
     } else if (((VFn_170410*)self->desc)[90](self, out, end) != 0) {
-        if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && ((PathRecord*)self->targetTrack)->isRail != 0) {
+        if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && ((Rail*)self->targetTrack)->slides != 0) {
             goto zero_both;
         }
         a = D_002637B8;
@@ -1338,7 +1338,7 @@ void PosePlayerTargetPart(Player* self)
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (u32)(self->caneMode - PLAYER_CANE_MODE_ATTACK_A) < 2) {
         void* angles;
         mode = 2;
-        if (((PathRecord*)self->targetTrack)->isRail != 0) {
+        if (((Rail*)self->targetTrack)->slides != 0) {
             Vu0::Q(((PosedPart*)self->rigPoseSource)->offset) = Vu0::Q(*(Vec4*)D_00263820);
             angles = D_00263830;
         } else {
@@ -1399,7 +1399,7 @@ void PosePlayerTargetPart(Player* self)
                     ((void (*)(PathCurve*, f32, Vec4*, Vec4*))c->vt->m01)(c, self->trackPos, &pos, &vel);
                 TransformPointBetweenFrames(frame, 0, &pos, &pos);
                 at = &pos;
-                if (((PathRecord*)self->targetTrack)->isRail != 0) {
+                if (((Rail*)self->targetTrack)->slides != 0) {
                     Vu0::Q(vel) = Vu0::DivX(Vu0::Q(vel), Vu0::Length(Vu0::Q(vel)));
                     f32 speed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->v150), Vu0::Q(vel)));
                     Vu0::Q(k) = Vu0::FromFloat(speed);
@@ -4296,8 +4296,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 walkerId = PLAYER_WALKER_ENTRY_SPIRE_ENTER;
                 break;
             case PLAYER_CONTEXT_MODE_RAIL:
-                // the object's class is not known
-                if (AT(s32, self->targetTrack, 0x40) != 0 && self->pathLeanBlend != 0) {
+                if (((Rail*)self->targetTrack)->slides != 0 && self->pathLeanBlend != 0) {
                     anim = self->pathLeanBlend;
                     self->pathLean = self->pathLeanRate = 0.0f;
                 } else {

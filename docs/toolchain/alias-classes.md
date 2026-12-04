@@ -2636,7 +2636,7 @@ the `t` of the min in $f1.
 
 ### A float parameter last: the entry copies' order and a0 (func_001CE800)
 
-PlaceOnTargetObject's first statement loads `node->f34` and tests a method of it, then calls
+PlaceOnRail's first statement loads `node->f34` and tests a method of it, then calls
 the method with the shape in a0. Declared `(f32 t, Player* self, ...)`, the entry copies are
 emitted in parameter order, $f12's first; in sched1 they all have priority 2 and the tie falls
 to INSN_LUID, so `t`'s copy took the cycle's second slot and the shape's load issued before

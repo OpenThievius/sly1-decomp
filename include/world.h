@@ -147,7 +147,7 @@ struct World : BaseObject {
     ObjectList list1C6C;        // 0x1C6C: class 0x7C's objects (func_0019C3D0, func_0019C408)
     ObjectList list1C78;        // 0x1C78: class 0x46's objects (offset 0x56C)
     ObjectList list1C84;        // 0x1C84: class 0x81's objects
-    ObjectList list1C90;        // 0x1C90: class 0x71's objects
+    ObjectList rails;           // 0x1C90: the rails (class 0x71)
     ObjectList list1C9C;        // 0x1C9C: class 0x72's objects
     ObjectList list1CA8;        // 0x1CA8: class 0x31's objects (offset 0xAF0)
     ObjectList list1CB4;        // 0x1CB4: class 0x4D's objects

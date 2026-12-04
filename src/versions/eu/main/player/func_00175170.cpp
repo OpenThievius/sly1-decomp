@@ -897,7 +897,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 walkerId = PLAYER_WALKER_ENTRY_SPIRE_ENTER;
                 break;
             case PLAYER_CONTEXT_MODE_RAIL:
-                if (AT(s32, self->targetTrack, 0x40) != 0 && self->pathLeanBlend != 0) {
+                if (((Rail*)self->targetTrack)->slides != 0 && self->pathLeanBlend != 0) {
                     anim = self->pathLeanBlend;
                     self->pathLean = self->pathLeanRate = 0.0f;
                 } else {
