@@ -141,15 +141,15 @@ void DrawMuggshotBossMarkerRing(DeferredRequest* request)
 // follows it.
 s32 g_muggshotBossBlockerKinds[5] = { 4, 5, 60, 41, 76 };
 f32 g_bossNearestHitRange = 1.5e+02f;
-f32 D_002649C8 = 0.25f;
-f32 D_002649D0[2] = { 0.0f, 0.25f };
+f32 g_muggshotBossAimLookaheadTime = 0.25f;
+f32 g_muggshotBossLeadTimeLimits[2] = { 0.0f, 0.25f };
 s32 g_muggshotBossPhaseEndStates[4] = { 16, 16, 11, 0 };
 s32 g_muggshotBossRetreatStages[6] = { 1083, 1085, 1087, 0, 0, 0 };
 f32 g_bossNearCurve[4] = { 0.0f, 0.00125f, 0.0f, 0.0f };
 f32 g_bossFarCurve[4] = { 0.0f, 0.0004f, 0.0f, 0.0f };
-f32 D_00264A20[5] = { 1.3f, -0.2546479f, 0.0f, 0.0f, 0.1f };
-f32 D_00264A34 = 20.0f;
-f32 D_00264A38 = 20.0f;
+f32 g_muggshotBossTurnBlendCurve[5] = { 1.3f, -0.2546479f, 0.0f, 0.0f, 0.1f };
+f32 g_muggshotBossShotHeight = 20.0f;
+f32 g_muggshotBossShotRaise = 20.0f;
 
 // The record an agent's draw method is given: the point and the weights it measures against.
 struct AgentDrawArgs {
@@ -314,7 +314,7 @@ s32 HasMuggshotBossClearLine(MuggshotBoss* self)
 one:
     return 1;
 second:
-    ComputeObjectFrameAtTime((PlacedObject*)sub, 0, D_002649C8, (Vec4*)loc.buf, 0, 0, 0);
+    ComputeObjectFrameAtTime((PlacedObject*)sub, 0, g_muggshotBossAimLookaheadTime, (Vec4*)loc.buf, 0, 0, 0);
     if (IsMuggshotBossLineBlocked(self, &self->v140, loc.buf) == 0) {
         goto one;
     }
@@ -498,7 +498,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         }
         f32 heading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
         f32 turn = __builtin_fabsf(WrapAngle(heading - self->heading));
-        f32 k = g_unitRange.Clamp(((QuadraticCurve*)D_00264A20)->Eval(turn));
+        f32 k = g_unitRange.Clamp(((QuadraticCurve*)g_muggshotBossTurnBlendCurve)->Eval(turn));
         SetPlayerBlendWeights(self->heading, weight * k, self, (TurnBlendRecords*)self->blendItems, self->blendView);
         // One mover and one sequence variable for both objects: set twice, they are left to
         // global-alloc, which gives retail's v0 and a0 (docs/TOOLCHAIN.md, local-alloc).
@@ -531,7 +531,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         f32 level;
         GetMuggshotBossLevelFactor(self, &level);
         f32 rest = 1.0f - level;
-        f32 limit = (1.0f - rest) * D_002649D0[0] + rest * D_002649D0[1];
+        f32 limit = (1.0f - rest) * g_muggshotBossLeadTimeLimits[0] + rest * g_muggshotBossLeadTimeLimits[1];
         Agent* tgt = (Agent*)self->desc08()->m62(self);
         if (tgt != 0) {
             f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(tgt->v140), Vec::Of(self->v140)).q,
@@ -581,11 +581,11 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 a1, MessageBody* key
             case MUGGSHOT_STAGE_FIGHT_1:
             case MUGGSHOT_STAGE_FIGHT_2:
                 obj->target.point = self->launchPoint;
-                obj->target.point.z = self->v140.z + D_00264A34;
+                obj->target.point.z = self->v140.z + g_muggshotBossShotHeight;
                 break;
             case MUGGSHOT_STAGE_FIGHT_3:
                 obj->target.point = self->launchPoint;
-                obj->target.point.z = obj->target.point.z + D_00264A38;
+                obj->target.point.z = obj->target.point.z + g_muggshotBossShotRaise;
                 break;
             }
             LaunchChosenPoolObject(obj, 1);

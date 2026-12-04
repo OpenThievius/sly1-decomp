@@ -155,10 +155,10 @@ s32 g_lightCount = 0;
 void* g_sortedLights[256] = {0};
 s32 g_lightGroupCount = 0;
 LightGroup g_lightGroups[16] = {};
-Vec4 D_00264770 = { 0.0f, 1.0f, 0.0f, 0.0f };
-Vec4 D_00264780 = { -3.4028234663852886e38f, 3.4028234663852886e38f, 0.0f, 0.0f };
-Vec4 D_00264790 = { 0.0f, 1.0f, 0.0f, 0.0f };
-ValueRange D_002647A0 = { -1.0f, 1.0f };
+Vec4 g_defaultAimYawCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
+Vec4 g_defaultAimYawLimits = { -3.4028234663852886e38f, 3.4028234663852886e38f, 0.0f, 0.0f };
+Vec4 g_defaultAimPitchCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
+ValueRange g_defaultAimPitchLimits = { -1.0f, 1.0f };
 const char* g_iopModuleNames[6] = {
     "sio2man.irx", "padman.irx", "mcman.irx",
     "mcserv.irx", "libsd.irx", "989snd.irx",
@@ -369,10 +369,10 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
     InitPoseSource(self, owner);
     self->targetId = -1;
     self->aimRange = 800.0f;
-    self->v50 = *(Vec4*)&D_00264770;
-    self->p60 = *(Pk8_2195*)&D_00264780;
-    self->v70 = *(Vec4*)&D_00264790;
-    self->p80 = *(Pk8_2195*)&D_002647A0;
+    self->v50 = *(Vec4*)&g_defaultAimYawCurve;
+    self->p60 = *(Pk8_2195*)&g_defaultAimYawLimits;
+    self->v70 = *(Vec4*)&g_defaultAimPitchCurve;
+    self->p80 = *(Pk8_2195*)&g_defaultAimPitchLimits;
     self->nearKey = 1;
     self->farKey = -1;
 }

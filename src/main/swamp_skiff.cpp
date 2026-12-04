@@ -112,7 +112,7 @@ void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
 
 
 
-extern u8 D_0026E744[];
+extern u8 g_swampSkiffFuelCaptionTarget[];
 
 
 void SetWorldActiveFollower(World* self, void* v);
@@ -241,31 +241,31 @@ ObjectLink g_swampSkiffStartLinks[13] = {
     { 0x24, 0x3EB, 0x678 },
     { 0x1, 0x3F1, 0x6B4 },
 };
-f32 D_0026A7D8[6] = { 7.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f };
-Vec4 D_0026A7F0 = { 3.0f, -2.0f, -1.0f, 0.0f };
-Vec4 D_0026A800 = { 0.25f, 0.0f, 0.0f, 0.0f };
-Vec4 D_0026A810 = { 1.2f, -1.2f, 0.0f, 0.0f };
-f32 D_0026A820 = 60.0f;
-f32 D_0026A824 = -30.0f;
-f32 D_0026A828 = 0.25f;
-f32 D_0026A82C = 0.7f;
+f32 g_swampSkiffTurnGain[6] = { 7.0f, 0.0f, 0.1f, 0.0f, 0.0f, 0.0f };
+Vec4 g_swampSkiffDriveTurnCurve = { 3.0f, -2.0f, -1.0f, 0.0f };
+Vec4 g_swampSkiffAirborneTime = { 0.25f, 0.0f, 0.0f, 0.0f };
+Vec4 g_swampSkiffAirborneDriveCurve = { 1.2f, -1.2f, 0.0f, 0.0f };
+f32 g_swampSkiffProbeTop = 60.0f;
+f32 g_swampSkiffProbeBottom = -30.0f;
+f32 g_swampSkiffTorchLookaheadTime = 0.25f;
+f32 g_swampSkiffTorchMaxAngle = 0.7f;
 f32 g_swampSkiffTorchSearchRange = 250.0f;
 f32 g_swampSkiffTorchLightDelay = 0.25f;
 f32 g_piranhaSpawnInterval = 0.5f;
 f32 g_swampSkiffContactBounce = 0.2f;
 f32 g_swampSkiffContactFriction = 0.1f;
-f32 D_0026A844 = 1.3f;
-Vec4 D_0026A850 = { 0.0f, 3.0f, 0.0f, 0.0f };
-Vec4 D_0026A860 = { 0.0f, 0.75f, 0.0f, 0.0f };
-Vec4 D_0026A870 = { 5000.0f, 0.0f, 0.0f, 0.0f };
-Vec4 D_0026A880 = { 3.0f, -2.0f, -1.0f, 0.0f };
+f32 g_swampSkiffContactNormalGainBias = 1.3f;
+Vec4 g_swampSkiffContactVelocityGain = { 0.0f, 3.0f, 0.0f, 0.0f };
+Vec4 g_swampSkiffContactSpinGain = { 0.0f, 0.75f, 0.0f, 0.0f };
+Vec4 g_piranhaMaxAcceleration = { 5000.0f, 0.0f, 0.0f, 0.0f };
+Vec4 g_piranhaAccelTurnCurve = { 3.0f, -2.0f, -1.0f, 0.0f };
 Vec4 g_piranhaWanderMinDistance = { 500.0f, 0.0f, 0.0f, 0.0f };
-Vec4 D_0026A8A0 = { 1.8f, -0.00024999998f, 0.0f, 0.0f };
-Vec4 D_0026A8B0 = { 1.1f, 1.6f, 0.0f, 0.0f };
-Vec4 D_0026A8C0 = { 1.4f, -0.005f, 0.0f, 0.0f };
-f32 D_0026A8D0[2] = { 0.9f, 1.2f };
-f32 D_0026A8D8 = 2000.0f;
-f32 D_0026A8DC = 1100.0f;
+Vec4 g_piranhaAnimSpeedCurve = { 1.8f, -0.00024999998f, 0.0f, 0.0f };
+Vec4 g_piranhaAnimSpeedRange = { 1.1f, 1.6f, 0.0f, 0.0f };
+Vec4 g_piranhaAssistAnimSpeedCurve = { 1.4f, -0.005f, 0.0f, 0.0f };
+f32 g_piranhaAssistAnimSpeedRange[2] = { 0.9f, 1.2f };
+f32 g_piranhaLoseSightDistance = 2000.0f;
+f32 g_piranhaSightDistance = 1100.0f;
 ObjectLink g_tikiTorchLinks[3] = { { 0x0, 0x3E4, 0x558 }, { 0x0, 0x3E5, 0x554 }, { 0x20, 0x3E6, 0x55C } };
 // The object func_00196938 registers itself as; filled at run time.
 SwampSkiff* g_swampSkiff = 0;
@@ -559,7 +559,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
         Vu0::Set(z, p2);
         b = r;
     }
-    TurnColliderTowardRotation(self, dt, &b, D_0026A7D8);
+    TurnColliderTowardRotation(self, dt, &b, g_swampSkiffTurnGain);
     Mat3 u;
     Mat3 v;
     Mat3 c;
@@ -568,9 +568,9 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     c = MultiplyByTransposedMatrix3x3(u, c);
     Vec4 force;
     f32 turn = __builtin_fabsf(WrapAngle(ArctangentOfRatio(v.r[0].y, v.r[0].x) - self->heading));
-    f32 k1 = g_unitRange.Limit(D_0026A7F0.x + turn * (D_0026A7F0.y + turn * D_0026A7F0.z));
-    f32 phase = (g_gameClock.time - self->lastGroundTime) / D_0026A800.x;
-    f32 k2 = g_unitRange.Limit(D_0026A810.x + phase * (D_0026A810.y + phase * D_0026A810.z));
+    f32 k1 = g_unitRange.Limit(g_swampSkiffDriveTurnCurve.x + turn * (g_swampSkiffDriveTurnCurve.y + turn * g_swampSkiffDriveTurnCurve.z));
+    f32 phase = (g_gameClock.time - self->lastGroundTime) / g_swampSkiffAirborneTime.x;
+    f32 k2 = g_unitRange.Limit(g_swampSkiffAirborneDriveCurve.x + phase * (g_swampSkiffAirborneDriveCurve.y + phase * g_swampSkiffAirborneDriveCurve.z));
     Vu0::Q(force) = Vu0::MulX(Vu0::Q(c.r[0]), Vu0::Scalar(k1 * k2 * self->push));
     AddColliderForce(self, &force);
     Vec4 drag;
@@ -594,8 +594,8 @@ extern f32 g_swampSkiffNoticeTopSpeed;
 extern f32 g_swampSkiffNoticePushStrength;
 extern f32 g_swampSkiffFloorTopSpeed;
 extern f32 g_swampSkiffFloorPushStrength;
-extern f32 D_0026A820;
-extern f32 D_0026A824;
+extern f32 g_swampSkiffProbeTop;
+extern f32 g_swampSkiffProbeBottom;
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 
@@ -644,8 +644,8 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         ConvertPositionToWorld((BaseObject*)self->groundProbes[i], pp);
         hi = pos;
         lo = pos;
-        hi.z = hi.z + D_0026A820;
-        lo.z = lo.z + D_0026A824;
+        hi.z = hi.z + g_swampSkiffProbeTop;
+        lo.z = lo.z + g_swampSkiffProbeBottom;
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, 0, &hi, &lo, AcceptColliderOfOtherRoot, self, np, lp);
         Collider* hit = FindNearestSpanObject(1, &hi, &lo, n, list, &span);
@@ -701,7 +701,7 @@ TikiTorchView* FindUnlitTorchAhead(SwampSkiff* self)
     Vec4 diff;
     TikiTorchView* best = 0;
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &rot);
-    Vu0::Q(ahead) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), Vu0::Vec::Of(self->v150), Vu0::Vec::ScalarAt(D_0026A828)).q;
+    Vu0::Q(ahead) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), Vu0::Vec::Of(self->v150), Vu0::Vec::ScalarAt(g_swampSkiffTorchLookaheadTime)).q;
     ConvertPositionToWorld((BaseObject*)self->carryNode, &here);
     Vu0::Q(start) = Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(((TikiTorchAimNode*)self->carryNode)->q40)), Vu0::Vec::Of(ahead)).q;
     Vu0::Q(diff) = Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(here)).q;
@@ -719,14 +719,14 @@ TikiTorchView* FindUnlitTorchAhead(SwampSkiff* self)
         if (o->taken != 0) {
             continue;
         }
-        ComputeObjectFrameAtTime((PlacedObject*)o->anchor->target, 0, D_0026A828, &framePos, &frameRot, 0, 0);
+        ComputeObjectFrameAtTime((PlacedObject*)o->anchor->target, 0, g_swampSkiffTorchLookaheadTime, &framePos, &frameRot, 0, 0);
         ConvertPositionToWorld((BaseObject*)o->anchor, &world);
         Vu0::Q(world) = Vu0::Add(Vu0::Vec::Of(world), Vu0::Vec::Of(diff)).q;
         Vu0::Q(end) = Vu0::Add(Vu0::Rotate(frameRot, Vu0::Vec::Of(o->anchor->q40)), Vu0::Vec::Of(framePos)).q;
         MeasurePointToSegment(&start, &world, &end, &dist, &t);
         if (t < nearest) {
             Vu0::Q(d) = Vu0::Sub(Vu0::Q(world), Vu0::Q(self->v140));
-            if (__builtin_fabsf(WrapAngle(ArctangentOfRatio(d.y, d.x) - self->heading)) > D_0026A82C) {
+            if (__builtin_fabsf(WrapAngle(ArctangentOfRatio(d.y, d.x) - self->heading)) > g_swampSkiffTorchMaxAngle) {
                 continue;
             }
             nearest = t;
@@ -986,26 +986,26 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
         GetAttachedSetPointMotion(set, &self->v140, (Quad16*)&at, (Quad16*)&atVel);
         Vu0::Q(v) = Vu0::Sub(Vu0::Q(at), Vu0::Q(self->v150));
         SplitVectorAlongAxis(&v, &normal, &along, &rest);
-        f32 k = D_0026A844 + depth;
+        f32 k = g_swampSkiffContactNormalGainBias + depth;
         for (i = 0; i < 3; i++) {
-            (&gains.x)[i] = (&D_0026A850.x)[i] * k * hold;
+            (&gains.x)[i] = (&g_swampSkiffContactVelocityGain.x)[i] * k * hold;
         }
         Vu0::Q(aim) = Vu0::Add(Vu0::Q(self->v150), Vu0::Q(along));
         SteerColliderTowardPosition(self, 0, 0, &aim, &gains.x, dt);
         for (i = 0; i < 3; i++) {
-            (&gains.x)[i] = (&D_0026A850.x)[i] * depth * hold;
+            (&gains.x)[i] = (&g_swampSkiffContactVelocityGain.x)[i] * depth * hold;
         }
         Vu0::Q(aim2) = Vu0::Add(Vu0::Q(self->v150), Vu0::Q(rest));
         SteerColliderTowardPosition(self, 0, 0, &aim2, &gains.x, dt);
         Vu0::Q(w) = Vu0::Sub(Vu0::Q(g_zeroVector), Vu0::Q(self->v160));
         SplitVectorAlongAxis(&w, &normal, &spinAlong, &spinRest);
         for (i = 0; i < 3; i++) {
-            (&gains.x)[i] = (&D_0026A860.x)[i] * depth * hold;
+            (&gains.x)[i] = (&g_swampSkiffContactSpinGain.x)[i] * depth * hold;
         }
         Vu0::Q(aim3) = Vu0::Add(Vu0::Q(self->v160), Vu0::Q(spinAlong));
         SteerColliderTowardRotation(self, 0, 0, &aim3, &gains.x, dt);
         for (i = 0; i < 3; i++) {
-            (&gains.x)[i] = (&D_0026A860.x)[i] * hold;
+            (&gains.x)[i] = (&g_swampSkiffContactSpinGain.x)[i] * hold;
         }
         Vu0::Q(aim4) = Vu0::Add(Vu0::Q(self->v160), Vu0::Q(spinRest));
         SteerColliderTowardRotation(self, 0, 0, &aim4, &gains.x, dt);
@@ -1039,7 +1039,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
         }
         GetStateWalkerCurrentKey((StateWalker*)rec, &code);
         if (code == SWAMP_SKIFF_STAGE_PLAYING) {
-            *(void**)D_0026E744 = &self->fuelShots;
+            *(void**)g_swampSkiffFuelCaptionTarget = &self->fuelShots;
             g_minigameCountCaption.target = &self->litTorchCount;
             g_minigameCountCaption.limit = &self->torchCount;
             SetWorldActiveFollower(self->world, self);
@@ -1082,8 +1082,8 @@ void StepPiranhaAgent(PiranhaAgent* self, f32 dt)
         Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->v150)), Vu0::Scalar(dt));
         f32 turn = WrapAngle(self->heading - ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x));
         f32 a = __builtin_fabsf(turn);
-        f32 t = g_unitRange.Limit(D_0026A880.x + a * (D_0026A880.y + a * D_0026A880.z));
-        ClampVectorLength(&accel, &accel, D_0026A870.x * t);
+        f32 t = g_unitRange.Limit(g_piranhaAccelTurnCurve.x + a * (g_piranhaAccelTurnCurve.y + a * g_piranhaAccelTurnCurve.z));
+        ClampVectorLength(&accel, &accel, g_piranhaMaxAcceleration.x * t);
         AddColliderForce(self, &accel);
         if (self->parent == 0 && (self->flags538 & 0x8000000000000ULL) == 0) {
             Vec4 local;
@@ -1210,10 +1210,10 @@ void UpdatePiranhaAgentState(PiranhaAgent* self)
         return;
     }
     for (s32 i = 0; i < 3; i++) {
-        q[i] = g_currentLevel->assistLevel * ((f32*)&D_0026A8C0)[i] + (1.0f - g_currentLevel->assistLevel) * ((f32*)&D_0026A8A0)[i];
+        q[i] = g_currentLevel->assistLevel * ((f32*)&g_piranhaAssistAnimSpeedCurve)[i] + (1.0f - g_currentLevel->assistLevel) * ((f32*)&g_piranhaAnimSpeedCurve)[i];
     }
     for (s32 i = 0; i < 2; i++) {
-        r[i] = g_currentLevel->assistLevel * D_0026A8D0[i] + (1.0f - g_currentLevel->assistLevel) * ((f32*)&D_0026A8B0)[i];
+        r[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedRange[i] + (1.0f - g_currentLevel->assistLevel) * ((f32*)&g_piranhaAnimSpeedRange)[i];
     }
     u128 p = Vu0::Q(self->v140);
     SwitchedCollider* c = (SwitchedCollider*)GetActiveSwitchedCollider();
@@ -1295,10 +1295,10 @@ s32 CanPiranhaAgentSeeTarget(PiranhaAgent* self)
     u128 d = Vu0::Sub(Vu0::Q(c->v140), Vu0::Q(self->v140));
     f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
     if (self->nearCollider != 0) {
-        if (D_0026A8D8 < dist) {
+        if (g_piranhaLoseSightDistance < dist) {
             self->nearCollider = 0;
         }
-    } else if (dist < D_0026A8DC) {
+    } else if (dist < g_piranhaSightDistance) {
         self->nearCollider = 1;
     }
     return self->nearCollider;

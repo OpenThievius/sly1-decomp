@@ -43,7 +43,7 @@ extern const ClassDescriptor<74> g_massScalingColliderClass;
 extern const ClassDescriptor<74> g_latchedSwitchColliderClass;
 extern const ClassDescriptor<72> g_zoneColliderClass;
 extern const ClassDescriptor<72> g_triggerZoneClass;
-extern const ClassDescriptor<28> D_002191E0;
+extern const ClassDescriptor<28> g_idLookupObjectClass;
 extern const ClassDescriptor<48> D_00219260;
 extern const ClassDescriptor<72> D_00219330;
 extern const ClassDescriptor<28> g_valueListObjectClass;
@@ -68,21 +68,21 @@ extern const ClassDescriptor<28> g_targetPointClass;
 extern const ClassDescriptor<72> g_listedCollisionPartClass;
 extern const ClassDescriptor<28> g_aimBlendGridClass;
 extern const ClassDescriptor<88> g_turningColliderClass;
-extern const ClassDescriptor<74> D_0021A9D0;
+extern const ClassDescriptor<74> g_countedObjectClass;
 extern const ClassDescriptor<72> g_stateTriggerClass;
 extern const ClassDescriptor<78> g_timedObjectClass;
 extern const ClassDescriptor<78> g_timedGroupClass;
 extern const ClassDescriptor<78> g_sequencedObjectClass;
 extern const ClassDescriptor<78> g_blinkObjectClass;
-extern const ClassDescriptor<28> D_0021B158;
-extern const ClassDescriptor<28> D_0021B1D8;
+extern const ClassDescriptor<28> g_aimSpotClass;
+extern const ClassDescriptor<28> g_hookSpotClass;
 extern const ClassDescriptor<28> g_targetVectorClass;
 extern const ClassDescriptor<72> g_idFilterObjectClass;
 extern const ClassDescriptor<48> g_chainLinkClass;
 extern const ClassDescriptor<72> g_childGroupObjectClass;
 extern const ClassDescriptor<28> g_entryQueueClass;
 extern const ClassDescriptor<88> g_playerClass;
-extern const ClassDescriptor<28> D_0021B7F8;
+extern const ClassDescriptor<28> g_targetFindingPointClass;
 extern const ClassDescriptor<72> g_standInClass;
 extern const ClassDescriptor<72> g_countedColliderClass;
 extern const ClassDescriptor<28> g_agentSquadClass;
@@ -90,8 +90,8 @@ extern const ClassDescriptor<100> g_agentClass;
 extern const ClassDescriptor<100> g_coneAgentClass;
 extern const ClassDescriptor<100> g_flashlightAgentClass;
 extern const ClassDescriptor<72> g_contactTrackerClass;
-extern const ClassDescriptor<72> D_0021C168;
-extern const ClassDescriptor<28> D_0021C298;
+extern const ClassDescriptor<72> g_overlapTrackerClass;
+extern const ClassDescriptor<28> g_flagShapeObjectClass;
 extern const ClassDescriptor<72> g_flaggedObjectClass;
 extern const ClassDescriptor<28> g_pointGraphObjectClass;
 extern const ClassDescriptor<48> g_cameraPositionedObjectClass;
@@ -108,8 +108,8 @@ extern const ClassDescriptor<76> g_flaggedObjectSetClass;
 extern const ClassDescriptor<76> g_clueBottleClass;
 extern const ClassDescriptor<48> g_stateWalkerObjectClass;
 extern const ClassDescriptor<48> g_stateWalkerGroupClass;
-extern const ClassDescriptor<84> D_0021D1D8;
-extern const ClassDescriptor<28> D_0021D338;
+extern const ClassDescriptor<84> g_vaultClass;
+extern const ClassDescriptor<28> g_gatherTargetClass;
 extern const ClassDescriptor<72> g_objectGathererClass;
 extern const ClassDescriptor<48> g_pairControllerClass;
 extern const ClassDescriptor<84> g_walkerColliderClass;
@@ -137,7 +137,7 @@ extern const ClassDescriptor<48> g_entryTableObjectClass;
 extern const ClassDescriptor<72> g_followableObjectClass;
 extern const ClassDescriptor<72> g_targetFollowerClass;
 extern const ClassDescriptor<28> g_listedPointObjectClass;
-extern const ClassDescriptor<28> D_0021F338;
+extern const ClassDescriptor<28> g_railClass;
 extern const ClassDescriptor<28> g_listedKeepObjectClass;
 extern const ClassDescriptor<28> g_oscillatorClass;
 extern const ClassDescriptor<88> g_tintBlendColliderClass;
@@ -155,11 +155,11 @@ extern const ClassDescriptor<84> g_pathFollowerClass;
 extern const ClassDescriptor<84> g_jetpackClass;
 extern const ClassDescriptor<72> g_clockwerkBossClass;
 extern const ClassDescriptor<72> g_clockwerkHeadClass;
-extern const ClassDescriptor<74> D_00220958;
+extern const ClassDescriptor<74> g_pathSpeedColliderClass;
 extern const ClassDescriptor<84> g_modeWalkerObjectClass;
-extern const ClassDescriptor<28> D_00220C40;
+extern const ClassDescriptor<28> g_colorFadeClass;
 extern const ClassDescriptor<84> g_hitCountColliderClass;
-extern const ClassDescriptor<72> D_00220E20;
+extern const ClassDescriptor<72> g_modelPartColliderClass;
 extern const ClassDescriptor<48> g_idLinkedObjectClass;
 extern const ClassDescriptor<48> g_warpPageClass;
 extern const ClassDescriptor<48> g_partHolderObjectClass;
@@ -360,7 +360,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_objectClass,
     &g_placedObjectClass,
     &g_colliderClass,
-    &D_00220E20,
+    &g_modelPartColliderClass,
     &g_switchedColliderClass,
     &g_turningColliderClass,
     &g_playerClass,
@@ -379,7 +379,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_tintBlendColliderClass,
     &g_walkerColliderClass,
     &g_playerLinkedColliderClass,
-    &D_0021D1D8,
+    &g_vaultClass,
     &g_swampSkiffClass,
     &g_pathFollowerClass,
     &g_modeWalkerObjectClass,
@@ -390,9 +390,9 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_attachedSetClass,
     &g_maskedColliderClass,
     &g_playerFlaggedColliderClass,
-    &D_0021A9D0,
+    &g_countedObjectClass,
     &g_pooledHolderClass,
-    &D_00220958,
+    &g_pathSpeedColliderClass,
     &g_massScalingColliderClass,
     &g_latchedSwitchColliderClass,
     &g_timedStateClass,
@@ -411,7 +411,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_idFilterObjectClass,
     &D_002198F0,
     &g_contactTrackerClass,
-    &D_0021C168,
+    &g_overlapTrackerClass,
     &g_flaggedObjectClass,
     &g_scaledOffsetObjectClass,
     &g_listedCollisionPartClass,
@@ -469,29 +469,29 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_pathCurveObjectClass,
     &g_targetCurveClass,
     &g_targetVectorClass,
-    &D_0021F338,
+    &g_railClass,
     &g_listedKeepObjectClass,
     &g_transformObjectClass,
     &g_arrivalPointClass,
-    &D_0021B158,
-    &D_0021B1D8,
+    &g_aimSpotClass,
+    &g_hookSpotClass,
     &g_memberObjectClass,
     &g_groupMembersClass,
     &g_recordMemberClass,
     &g_holdingMemberClass,
-    &D_0021C298,
-    &D_0021D338,
+    &g_flagShapeObjectClass,
+    &g_gatherTargetClass,
     &g_objectSubGroupClass,
     &g_pointObjectClass,
     &g_targetPointClass,
-    &D_0021B7F8,
+    &g_targetFindingPointClass,
     &g_listedPointObjectClass,
     &g_textPointObjectClass,
     &g_animationClass,
     &g_skipAnimationPlayerClass,
     &D_002194E0,
     &g_valueListObjectClass,
-    &D_002191E0,
+    &g_idLookupObjectClass,
     &g_stateGraphClass,
     &g_agentSquadClass,
     &g_pointGraphObjectClass,
@@ -501,7 +501,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_coloredTriangleSetClass,
     &g_entryQueueClass,
     &g_mzRubyTimelineClass,
-    &D_00220C40,
+    &g_colorFadeClass,
     &g_animationPlayerMethods,
     &g_stateWalkerMethods,
     &g_emptyClass

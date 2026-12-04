@@ -139,9 +139,9 @@ f32 g_jumpKind3SpeedScale = 0.699999988f;
 f32 g_jumpKind4SpeedScale = 0.600000024f;
 f32 g_soundEffect94Volume = 0.699999988f;
 f32 g_soundEffect7EVolume = 0.600000024f;
-f32 D_00262E28 = 1000.0f;
-f32 D_00262E2C = 850.0f;
-f32 D_00262E30 = 50.0f;
+f32 g_rollSpeed = 1000.0f;
+f32 g_rollMinStartSpeed = 850.0f;
+f32 g_rollRadius = 50.0f;
 
 // NEAR: frame, saves, the vtable call and the branch tree match; the 0xD path loads its two floats into $f1/$f0 where retail uses $f0/$f1, so the shared store tail differs
 
@@ -343,83 +343,83 @@ f32 g_playerGravityScale = 1.29999995f;
 f32 g_playerMass = 238689.0f;
 f32 D_00263708 = 0.0f;
 f32 D_0026370C = 0.0f;
-f32 D_00263710[4] = { -1.5f, 0.00100000005f, 0.0f, 0.0f };
+f32 g_caneTrailSpeedAlphaCurve[4] = { -1.5f, 0.00100000005f, 0.0f, 0.0f };
 
 // Globals typed by worker dv02, from retail's bytes and their readers.
-f32 D_00263720[4] = { 1.0f, -4.0f, 0.0f, 0.0f };
+f32 g_caneTrailAgeAlphaCurve[4] = { 1.0f, -4.0f, 0.0f, 0.0f };
 RampProfile g_playerTiltRampProfile = { 10.0f, 0.0f, 0.5f, 50.0f };
 RampProfile g_steeringRampProfileSlow = { 40.0f, 0.0f, 0.25f, 200.0f };
 RampProfile g_steeringRampProfileFast = { 15.0f, 0.0f, 0.25f, 100.0f };
 f32 g_steeringBlendBySpeedCurve[4] = { -0.200000003f, 0.00200000009f, 0.0f, 0.0f };
 f32 g_steeringBlendByLeanCurve[4] = { 0.200000003f, 0.0f, 0.800000012f, 0.0f };
 f32 g_turnTowardRotationRates[4] = { 40.0f, 0.0f, 0.100000001f, 0.0f };
-f32 D_00263790[4] = { 0.0f, 2.5f, 0.0f, 0.0f };
-f32 D_002637A0[4] = { 0.0f, 5.0f, 0.0f, 0.0f };
-f32 D_002637B0 = 1.0f;
-f32 D_002637B4 = 0.3f;
-f32 D_002637B8 = 1.5f;
+f32 g_rollSpinGain[4] = { 0.0f, 2.5f, 0.0f, 0.0f };
+f32 g_keySceneStopGain[4] = { 0.0f, 5.0f, 0.0f, 0.0f };
+f32 g_hurtContactFriction = 1.0f;
+f32 g_hurtContactBounce = 0.3f;
+f32 g_standContactFriction = 1.5f;
 
-f32 D_002637BC = 2.0f;
+f32 g_hurtContactLimitRate = 2.0f;
 
-f32 D_002637C0[3] = { 0.1f, 2.0f, 0.0f };
-f32 D_002637CC = 0.875999987f;
+f32 g_hurtContactLimitScale[3] = { 0.1f, 2.0f, 0.0f };
+f32 g_keyEffectScale = 0.875999987f;
 s32 g_spinTargetRateDefault = 50;
 s32 g_spinTargetRateSubState8 = 100;
 f32 g_motionLookaheadTime = 0.100000001f;
 f32 g_followPullRange = 1000.0f;
-f32 D_002637E0 = 20.0f;
-f32 D_002637E4 = -7.5f;
-f32 D_002637E8[2] = { 0.5f, 0.0f };
+f32 g_followPullOffset = 20.0f;
+f32 g_followPullDrop = -7.5f;
+f32 g_followPullArmScale[2] = { 0.5f, 0.0f };
 f32 g_followPullCurve[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
-f32 D_00263800[4] = { -20.0f, 5.0f, -25.0f, 0.0f };
-f32 D_00263810[4] = { 0.0f, -0.600000024f, 0.5f, 0.0f };
-f32 D_00263820[4] = { -20.0f, 5.0f, -25.0f, 0.0f };
-f32 D_00263830[4] = { 0.0f, -0.600000024f, 0.5f, 0.0f };
-f32 D_00263840[4] = { 0.0f, 0.0f, -100.0f, 0.0f };
-f32 D_00263850 = -0.5f;
-f32 D_00263854 = 100.0f;
+f32 g_railWalkAttackRigOffset[4] = { -20.0f, 5.0f, -25.0f, 0.0f };
+f32 g_railWalkAttackRigAngles[4] = { 0.0f, -0.600000024f, 0.5f, 0.0f };
+f32 g_railSlideAttackRigOffset[4] = { -20.0f, 5.0f, -25.0f, 0.0f };
+f32 g_railSlideAttackRigAngles[4] = { 0.0f, -0.600000024f, 0.5f, 0.0f };
+f32 g_railWalkAttackRigPivot[4] = { 0.0f, 0.0f, -100.0f, 0.0f };
+f32 g_railWalkAttackTiltScale = -0.5f;
+f32 g_railWalkFootSpan = 100.0f;
 f32 g_hookTurnRamp[6] = { 4.0f, 0.0f, 0.5f, 10.0f, 0.0f, 0.0f };
-f32 D_00263870[4] = { 0.0f, 0.5f, 0.0f, 0.0f };
-f32 D_00263880 = 50.0f;
-f32 D_00263884 = -50.0f;
+f32 g_followPullFootCurve[4] = { 0.0f, 0.5f, 0.0f, 0.0f };
+f32 g_footProbeTopOffset = 50.0f;
+f32 g_footProbeBottomOffset = -50.0f;
 f32 g_scaleApproachRamp[3] = { 5.0f, 0.0f, 0.100000001f };
-f32 D_00263894 = 0.349999994f;
-f32 D_00263898 = 0.0f;
+f32 g_invisibleOuterFadeScale = 0.349999994f;
+f32 g_invisibleInnerFadeScale = 0.0f;
 SpinRampParams g_spinRampParams = { 50.0f, 0.0f, 0.25f, 0.0f, 0x16F, 0x170 };
 f32 g_cameraPoseMaxOffset = 75.0f;
 f32 g_cameraPoseMinOffset = -325.0f;
 f32 g_cameraHeightMaxOffset = -50.0f;
 f32 g_cameraHeightMinOffset = -350.0f;
 f32 g_cameraHeightStartOffset[2] = { -300.0f, 0.0f };
-f32 D_002638D0[4] = { 1.5f, -0.5f, 0.0f, 0.0f };
+f32 g_standPoseWeightCurve[4] = { 1.5f, -0.5f, 0.0f, 0.0f };
 f32 g_pivotApproachRamp[4] = { 1500.0f, 0.0f, 0.5f, 0.0f };
 f32 g_heightApproachRamp[4] = { 4000.0f, 0.0f, 4.0f, 0.0f };
 f32 g_forceApproachRamp[4] = { 600.0f, 300.0f, 0.100000001f, 50.0f };
 f32 g_playerCallbackWindow[2] = { 0.150000006f, 0.25f };
 f32 g_positionApproachRamp[3] = { 1000.0f, 0.0f, 0.25f };
 f32 g_uprightThreshold = 0.899999976f;
-f32 D_00263928[2] = { 8.0f, 0.0f };
+f32 g_rollEndSpinThreshold[2] = { 8.0f, 0.0f };
 
 s32 g_stateFallbackChain[16] = { -1, 36, 36, 36, -1, 36, 36, 36, 36, -1, 45, 45, 41, 40, 0, 0 };
-f32 D_00263970[4] = { 0.0f, 0.0f, -750.0f, 0.0f };
-f32 D_00263980[4] = { 0.0f, 0.0f, 500.0f, 0.0f };
-f32 D_00263990 = -0.200000003f;
-f32 D_00263994 = 1.0f;
-f32 D_00263998 = 0.5f;
+f32 g_hurtChainGravity[4] = { 0.0f, 0.0f, -750.0f, 0.0f };
+f32 g_waterChainGravity[4] = { 0.0f, 0.0f, 500.0f, 0.0f };
+f32 g_railReverseFacingDot = -0.200000003f;
+f32 g_soundEffect50Volume = 1.0f;
+f32 g_soundEffect50Pitch = 0.5f;
 f32 g_jumpAttackStrikeDuration = 0.25f;
-f32 D_002639A0[4] = { -1.0f, 0.00400000019f, 0.0f, 0.0f };
-f32 D_002639B0[2] = { 150.0f, -0.75f };
+f32 g_knockedTurnCurve[4] = { -1.0f, 0.00400000019f, 0.0f, 0.0f };
+f32 g_rollHeadingStartSpeed[2] = { 150.0f, -0.75f };
 // read as a scalar (func_00175170), so a word, and the word after it
-s32 D_002639B8 = 0;
+s32 g_freezeShockedAnimation = 0;
 s32 D_002639BC = 0;
-f32 D_002639C0[4] = { 0.0f, 0.0f, 75.0f, 0.0f };
-f32 D_002639D0[4] = { 0.0f, 0.0f, -225.0f, 0.0f };
-f32 D_002639E0[2] = { -75.0f, 0.0f };
+f32 g_targetArcEndOffset[4] = { 0.0f, 0.0f, 75.0f, 0.0f };
+f32 g_hookArcEndOffset[4] = { 0.0f, 0.0f, -225.0f, 0.0f };
+f32 g_targetVectorArcBackOffset[2] = { -75.0f, 0.0f };
 f32 g_targetArcDurations[10] = { 0.699999988f, 0.800000012f, 0.899999976f, 1.0f, 1.20000005f, 1.39999998f, 1.60000002f, 1.79999995f, 2.0f, 0.0f };
 f32 g_hitRingOffsets[32] = { 40.0f, 0.0f, 0.0f, 0.0f, 28.2999992f, 28.2999992f, 0.0f, 0.0f, 0.0f, 40.0f, 0.0f, 0.0f, -28.2999992f, 28.2999992f, 0.0f, 0.0f, -40.0f, 0.0f, 0.0f, 0.0f, -28.2999992f, -28.2999992f, 0.0f, 0.0f, 0.0f, -40.0f, 0.0f, 0.0f, 28.2999992f, -28.2999992f, 0.0f, 0.0f };
 f32 g_searchBoxMargin[4] = { 200.0f, 200.0f, 200.0f, 0.0f };
-f32 D_00263AA0[4] = { 400.0f, -1.0f, 0.0f, 0.0f };
-f32 D_00263AB0[4] = { 0.0f, 1000.0f, 0.0f, 0.0f };
+f32 g_landingCrowdCostCurve[4] = { 400.0f, -1.0f, 0.0f, 0.0f };
+f32 g_landingCrowdCostRange[4] = { 0.0f, 1000.0f, 0.0f, 0.0f };
 
 
 // Set-up of a new player object after the turning collider's: marks the state, aim mode, sub-state
@@ -510,8 +510,8 @@ void StartPlayer(Player* self)
     self->trailOwner = self->cane;
     self->trailAnimRecord = FindAnimRecord(0x15A);
     self->f1530 = 0.5f;
-    self->f1560 = *(Vec4*)D_00263710;
-    self->f1570 = *(Vec4*)D_00263720;
+    self->f1560 = *(Vec4*)g_caneTrailSpeedAlphaCurve;
+    self->f1570 = *(Vec4*)g_caneTrailAgeAlphaCurve;
     self->f1538 = 2;
     TransformPointBetweenFrames(0, (PlacedObject*)self->cane, &((PlacedObject*)self->caneTip)->v140, &self->f1540);
     f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->f1540)));
@@ -748,8 +748,8 @@ void StepPlayer(Player* self, f32 t)
             break;
         case PLAYER_SUBSTATE_ROLL_AIRBORNE:
         case PLAYER_SUBSTATE_ROLL: {
-            ComputePolarOffset((Vec3*)&m.r[0], self->heading + 1.5707964f, self->stickLevel * D_00262E28 / self->radius3CC, 0.0f);
-            u8* table = (u8*)D_00263790;
+            ComputePolarOffset((Vec3*)&m.r[0], self->heading + 1.5707964f, self->stickLevel * g_rollSpeed / self->radius3CC, 0.0f);
+            u8* table = (u8*)g_rollSpinGain;
             StoreFloatAsQuadword((u128*)&a, self->stickLevel);
             qa = a;
             CopyQuadword((u128*)&b, table);
@@ -764,7 +764,7 @@ void StepPlayer(Player* self, f32 t)
             Vu0::Q(m.r[1]) = Vu0::FromFloat(-1.0f);
             Vu0::Q(m.r[0]) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(m.r[1]));
             AddColliderForce(self, &m.r[0]);
-            SteerColliderTowardPosition(self, 0, 0, (Vec4*)&g_zeroVector, D_002637A0, t);
+            SteerColliderTowardPosition(self, 0, 0, (Vec4*)&g_zeroVector, g_keySceneStopGain, t);
             TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
         } else {
             ApplyPlayerDefaultSteering(self);
@@ -796,7 +796,7 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
         if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->targetTrack->slides != 0) {
             goto zero_both;
         }
-        a = D_002637B8;
+        a = g_standContactFriction;
         out->bounce = 0.0f;
         out->friction = a;
         goto divide;
@@ -806,13 +806,13 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
         }
         s32 v = self->subState;
         if (v == 0x28 || v == 0x31) {
-            a = D_002637B0;
+            a = g_hurtContactFriction;
             out->bounce = 0.0f;
             out->friction = a;
             goto divide;
         }
-        a = D_002637B0;
-        b = D_002637B4;
+        a = g_hurtContactFriction;
+        b = g_hurtContactBounce;
     }
     out->friction = a;
     out->bounce = b;
@@ -823,7 +823,7 @@ zero_both:
 divide:
     out->friction = out->friction / self->gravityScale;
 }
-extern f32 D_002637C0[3];
+extern f32 g_hurtContactLimitScale[3];
 
 
 // In state 4 with flag 0x10, lowers the contact limit to the weight (mass times gravity), scaled by
@@ -834,9 +834,9 @@ void ClampPlayerContactLimit(Player* self, s32 flags, ContactLimit03* out)
         if (flags & 0x10) {
             f32 v;
             if (flags & 1) {
-                v = -self->mass * self->gravity.z * g_gameClock.dt * D_002637BC;
+                v = -self->mass * self->gravity.z * g_gameClock.dt * g_hurtContactLimitRate;
             } else {
-                v = -self->mass * self->gravity.z * D_002637C0[0];
+                v = -self->mass * self->gravity.z * g_hurtContactLimitScale[0];
             }
             if (v < out->limit) {
                 out->limit = v;
@@ -993,7 +993,7 @@ void AddEffectListener(void* obj, void* arg);
 f32 GetAnimationMarkerTime(Animation* self, s32 key);
 f32* FindAnimationMarkerEvent(Animation* anim, s32 key);
 void DropPlayerFromHold(Player* self);
-extern f32 D_002637CC;
+extern f32 g_keyEffectScale;
 extern s32 g_spinTargetRateDefault;
 extern s32 g_spinTargetRateSubState8;
 
@@ -1129,7 +1129,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 self->effects[self->effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&self->trailSources[0]->v140, D_002637CC, 0);
+                    fx->vt->m00(fx, (u8*)&self->trailSources[0]->v140, g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
                     PlacedObject* to = (PlacedObject*)h->f2D8;
                     f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->v140), Vu0::Q(self->trailSources[0]->v140))));
@@ -1178,7 +1178,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 self->effects[self->effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&((PlacedObject*)h->f2D8)->v140, 1.0f / D_002637CC, 0);
+                    fx->vt->m00(fx, (u8*)&((PlacedObject*)h->f2D8)->v140, 1.0f / g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
                     f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->f2D8)->v140), Vu0::Q(self->trailSources[0]->v140))));
                     fx->p20 = self->trailSources[0];
@@ -1329,16 +1329,16 @@ void PosePlayerTargetPart(Player* self)
         void* angles;
         mode = 2;
         if (self->targetTrack->slides != 0) {
-            Vu0::Q(((PosedPart*)self->rigPoseSource)->offset) = Vu0::Q(*(Vec4*)D_00263820);
-            angles = D_00263830;
+            Vu0::Q(((PosedPart*)self->rigPoseSource)->offset) = Vu0::Q(*(Vec4*)g_railSlideAttackRigOffset);
+            angles = g_railSlideAttackRigAngles;
         } else {
             Vec4 d;
             Mat3 m;
             Vu0::Q(d) = Vu0::Sub(Vu0::Q(((PosedPart*)self->footPartA)->offset), Vu0::Q(((PosedPart*)self->footPartB)->offset));
-            f32 angle = D_00263850 * ArctangentOfRatio(d.z, D_00263854);
+            f32 angle = g_railWalkAttackTiltScale * ArctangentOfRatio(d.z, g_railWalkFootSpan);
             BuildAxisAngleMatrix((const Vec4*)&g_unitYVector, angle, (Mat3*)&m);
-            Vu0::Q(((PosedPart*)self->rigPoseSource)->offset) = Vu0::Add(Vu0::Q(*(Vec4*)D_00263840), Vu0::Rotate(m, Vu0::Sub(Vu0::Q(*(Vec4*)D_00263800), Vu0::Q(*(Vec4*)D_00263840))));
-            angles = D_00263810;
+            Vu0::Q(((PosedPart*)self->rigPoseSource)->offset) = Vu0::Add(Vu0::Q(*(Vec4*)g_railWalkAttackRigPivot), Vu0::Rotate(m, Vu0::Sub(Vu0::Q(*(Vec4*)g_railWalkAttackRigOffset), Vu0::Q(*(Vec4*)g_railWalkAttackRigPivot))));
+            angles = g_railWalkAttackRigAngles;
         }
         BuildEulerRotationMatrix((f32*)angles, (f32*)(&((PosedPart*)self->rigPoseSource)->rotation));
     } else {
@@ -1450,13 +1450,13 @@ motion:
         else if (hi < g)
             g = hi;
         Vu0::Q(k) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(k));
-        Vu0::Q(push) = Vu0::FromFloats(k.x * D_002637E0 * g / dist, k.y * D_002637E0 * g / dist, D_002637E4 * g);
+        Vu0::Q(push) = Vu0::FromFloats(k.x * g_followPullOffset * g / dist, k.y * g_followPullOffset * g / dist, g_followPullDrop * g);
     } else {
         Vu0::Q(push) = Vu0::Q(g_zeroVector);
     }
     Vu0::Q(((PosedPart*)self->rigAttachment)->offset) = Vu0::Q(push);
-    f32 e1 = EvalCurve3(D_00263870, ((PosedPart*)self->footPartA)->offset.z);
-    f32 e2 = EvalCurve3(D_00263870, ((PosedPart*)self->footPartB)->offset.z);
+    f32 e1 = EvalCurve3(g_followPullFootCurve, ((PosedPart*)self->footPartA)->offset.z);
+    f32 e2 = EvalCurve3(g_followPullFootCurve, ((PosedPart*)self->footPartB)->offset.z);
     f32 z;
     if (push.z < e1)
         z = e2 <? push.z;
@@ -1464,7 +1464,7 @@ motion:
         z = e2 <? e1;
     ((PosedPart*)self->rigAttachment)->offset.z = z;
     if (self->caneMode == PLAYER_CANE_MODE_NONE) {
-        u128 s = Vu0::MulX(Vu0::Q(push), Vu0::ScalarAt(D_002637E8[0]));
+        u128 s = Vu0::MulX(Vu0::Q(push), Vu0::ScalarAt(g_followPullArmScale[0]));
         Vu0::Q(((PosedPart*)self->f2504)->offset) = s;
         Vu0::Q(((PosedPart*)self->f2508)->offset) = s;
     } else {
@@ -1536,8 +1536,8 @@ void MeasurePlayerFootProbe(void* self, void* a, void* b, void* part, f32 k, voi
     ProbeBody* body = obj->body;
     rec->radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->f84->v100))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->v70))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
-    *(Vu0::Vec*)&v60 = Vu0::MulAddX(Vu0::Vec::Of(v0), up, Vu0::Vec::ScalarAtValue(D_00263880));
-    *(Vu0::Vec*)&v70 = Vu0::MulAddX(Vu0::Vec::Of(v0), up, Vu0::Vec::ScalarAtValue(D_00263884));
+    *(Vu0::Vec*)&v60 = Vu0::MulAddX(Vu0::Vec::Of(v0), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset));
+    *(Vu0::Vec*)&v70 = Vu0::MulAddX(Vu0::Vec::Of(v0), up, Vu0::Vec::ScalarAtValue(g_footProbeBottomOffset));
     rec->hit = 0 < CollectBoundsSpans(&rec->v20, &v60, &v70, rec->radius, 1, &span);
     rec->v10 = v0;
     rec->v30 = *(Vec4*)&span.q[0];
@@ -1690,8 +1690,8 @@ void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t)
     MulRotationCopiedVia(out, a, c, ((PlacedObject*)self->armPartB)->rot);
 }
 
-extern f32 D_00263894;
-extern f32 D_00263898;
+extern f32 g_invisibleOuterFadeScale;
+extern f32 g_invisibleInnerFadeScale;
 extern f32 g_scaleApproachRamp[3];
 void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform* dst);
 void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t);
@@ -1719,8 +1719,8 @@ void BlendPlayerPose(Player* self, void* a, void* b)
             k = g_gameClock.dt / (0.5f - since);
         }
         f32 ramp = self->outerFadeScale;
-        target = D_00263898;
-        self->outerFadeScale = k * D_00263894 + (1.0f - k) * ramp;
+        target = g_invisibleInnerFadeScale;
+        self->outerFadeScale = k * g_invisibleOuterFadeScale + (1.0f - k) * ramp;
     } else {
         f32 one = 1.0f;
         self->outerFadeScale = ApproachValueWithRamp(self->outerFadeScale, one, g_gameClock.dt, (RampProfile*)g_scaleApproachRamp, 0);
@@ -2110,7 +2110,7 @@ extern f32 g_cameraPoseMinOffset;
 extern f32 g_cameraHeightMaxOffset;
 extern f32 g_cameraHeightMinOffset;
 extern f32 g_cameraHeightStartOffset[2];
-extern f32 D_002638D0[4];
+extern f32 g_standPoseWeightCurve[4];
 extern f32 g_pivotApproachRamp[4];
 extern f32 g_heightApproachRamp[4];
 
@@ -2245,7 +2245,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
     switch (self->state) {
     case PLAYER_STATE_STAND: {
         f32 a = __builtin_fabsf(self->v160.z);
-        f32 k = D_002638D0[0] + a * (D_002638D0[1] + a * D_002638D0[2]);
+        f32 k = g_standPoseWeightCurve[0] + a * (g_standPoseWeightCurve[1] + a * g_standPoseWeightCurve[2]);
         f32* range = (f32*)&g_unitRange;
         f32 lo = range[0];
         f32 hi = range[1];
@@ -3033,7 +3033,7 @@ void UpdatePlayer(Player* self, f32 dt)
     case PLAYER_STATE_ROLL:
         if (self->subState == PLAYER_SUBSTATE_ROLL_END) {
             if (g_uprightThreshold < self->rot.r[2].z) {
-                s32 slow = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->v160), Vu0::Q(self->v160)))) < D_00263928[0];
+                s32 slow = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->v160), Vu0::Q(self->v160)))) < g_rollEndSpinThreshold[0];
                 if (slow) {
                     SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
                 }
@@ -3759,10 +3759,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         case PLAYER_STATE_HURT:
             if (self->tailChain != 0) {
-                self->tailChain->gravity = *(Vec4*)D_00263970;
+                self->tailChain->gravity = *(Vec4*)g_hurtChainGravity;
             }
             if (self->secondChain != 0) {
-                self->secondChain->gravity = *(Vec4*)D_00263970;
+                self->secondChain->gravity = *(Vec4*)g_hurtChainGravity;
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
@@ -3801,7 +3801,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 dir.z = 0.0f;
                 AsVec_175170(dir) = NormalizeOrElse_175170(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
                 s32 back = 1;
-                if (!(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->m110.r[0]))) < D_00263990)) {
+                if (!(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->m110.r[0]))) < g_railReverseFacingDot)) {
                     back = 0;
                 }
                 self->trackReversed = back;
@@ -3873,7 +3873,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->savedHook = self->hook;
             self->hook = 0;
             self->flags538 |= (u64)1 << 40;
-            self->radius3CC = D_00262E30;
+            self->radius3CC = g_rollRadius;
             if (self->stateNodes[13] != 0) {
                 SetTurningColliderFollowedMesh(self, 0, 0);
             }
@@ -4133,7 +4133,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             anim = self->f1030;
             self->canDoubleJump = 0;
             AsVec_175170(self->headingVelocity) = Vu0::Vec::Zero();
-            StartSoundEffect(0x50, 0, 0, 0, 3000.0f, 300.0f, D_00263994, D_00263998, 0.0f, 0, 0);
+            StartSoundEffect(0x50, 0, 0, 0, 3000.0f, 300.0f, g_soundEffect50Volume, g_soundEffect50Pitch, 0.0f, 0, 0);
             break;
         }
         case PLAYER_SUBSTATE_LEAP_TO_CURVE:
@@ -4415,7 +4415,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     sub = 46;
                 } else {
                     f32 len = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(vel, vel)));
-                    f32 k = D_002639A0[0] + len * (D_002639A0[1] + len * D_002639A0[2]);
+                    f32 k = g_knockedTurnCurve[0] + len * (g_knockedTurnCurve[1] + len * g_knockedTurnCurve[2]);
                     f32* range = (f32*)&g_unitRange;
                     f32 lo = range[0];
                     f32 hi = range[1];
@@ -4434,7 +4434,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             anim = self->subStateAnims[sub];
             if (sub == PLAYER_SUBSTATE_DEATH_DROWN || sub == PLAYER_SUBSTATE_WATER_SURVIVE) {
                 if (self->tailChain != 0) {
-                    self->tailChain->gravity = *(Vec4*)D_00263980;
+                    self->tailChain->gravity = *(Vec4*)g_waterChainGravity;
                 }
             }
             if (sub == PLAYER_SUBSTATE_DEATH_DROWN) {
@@ -4467,7 +4467,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             flag = 0;
             self->heading = self->stickHeading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
             anim = self->subStateAnims[sub];
-            if (D_002639B8 != 0) {
+            if (g_freezeShockedAnimation != 0) {
                 speed = 0.0f;
             }
             break;
@@ -4489,9 +4489,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_ROLL: {
             Vec4 v;
             u128 vel = Vu0::Q(self->v150);
-            f32 most = D_00262E2C;
+            f32 most = g_rollMinStartSpeed;
             Vu0::Q(v) = vel;
-            s32 slow = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(vel, vel))) < D_002639B0[0];
+            s32 slow = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(vel, vel))) < g_rollHeadingStartSpeed[0];
             if (slow) {
                 ComputePolarOffset((Vec3*)&v, self->heading, most, 0.0f);
             } else {
@@ -5044,13 +5044,13 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
     Vec4 p;
     Vec4 v1;
     Vec4 a;
-    Vec4 off = *(Vec4*)D_002639C0;
+    Vec4 off = *(Vec4*)g_targetArcEndOffset;
     BaseObject* parent;
     if (src->target != 0) {
         parent = src->target->parent;
         if (IsObjectOfKind(src->target, 0x76)) {
             p = *(Vec4*)&((TransformObject*)src->target)->pos;
-            off = *(Vec4*)D_002639D0;
+            off = *(Vec4*)g_hookArcEndOffset;
         } else if (IsObjectOfKind(src->target, 0x70)) {
             TargetVector* obj = (TargetVector*)src->target;
             PathCurve* shape = obj->curve;
@@ -5059,7 +5059,7 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
             }
             Mat3 frame;
             PlaceOnPathAt(self, obj, &frame, src->t);
-            Vu0::Q(off) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(D_002639E0[0]));
+            Vu0::Q(off) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::ScalarAt(g_targetVectorArcBackOffset[0]));
         } else if (IsObjectOfKind(src->target, 0x6F)) {
             PlaceOnTargetCurve((TargetCurve*)src->target, &p, 0, src->t);
             TransformPointBetweenFrames(0, (PlacedObject*)parent, &p, &p);
@@ -5210,8 +5210,8 @@ void ChooseTargetArcTime(PlacedObject* self, void* target, s32 count, Collider**
 
 extern f32 g_hitRingOffsets[32];
 extern f32 g_searchBoxMargin[4];
-extern f32 D_00263AA0[4];
-extern f32 D_00263AB0[4];
+extern f32 g_landingCrowdCostCurve[4];
+extern f32 g_landingCrowdCostRange[4];
 
 // Scores a leap target candidate, 0 being a clean one: adds penalties when the landing point has no
 // floor (2000), has an obstacle above it (2000) or lacks floor around it (1500), and a cost from
@@ -5279,9 +5279,9 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* cand, s32 n, TurningCollider**
             at = hit.q1;
         }
         f32 dist = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vec::Of(o->v140), Vec::Of(at))).q) - o->radius3D0;
-        f32 x = D_00263AA0[0] + dist * (D_00263AA0[1] + dist * D_00263AA0[2]);
-        f32 l = D_00263AB0[0];
-        f32 h = D_00263AB0[1];
+        f32 x = g_landingCrowdCostCurve[0] + dist * (g_landingCrowdCostCurve[1] + dist * g_landingCrowdCostCurve[2]);
+        f32 l = g_landingCrowdCostRange[0];
+        f32 h = g_landingCrowdCostRange[1];
         if (x < l) {
             x = l;
         } else if (h < x) {
@@ -5328,9 +5328,9 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
 
 // NEAR: last call (func_001B9D10) loads a2 before $f12 is moved; retail moves $f12 first. Otherwise every instruction matches.
 
-extern f32 D_00263C20[];
-extern f32 D_00263C30[];
-extern f32 D_00263C40[];
+extern f32 g_jetpackAnchorPositionGain[];
+extern f32 g_jetpackAnchorVelocityGain[];
+extern f32 g_jetpackRotationGain[];
 
 
 

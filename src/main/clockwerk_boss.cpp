@@ -52,7 +52,7 @@ struct ScaledTransform;
 // at 0x24AFF4; its .data runs from 0x263AC0 to 0x263E34, in retail's order.
 
 // The float func_0017AF38 reads as zero; the word after it is padding before the link table.
-f32 D_00263AC0 = 0.0f;
+f32 g_clockwerkFourthBlendWeight = 0.0f;
 
 ObjectLink g_jetpackLinks[26] = {
     { 0, 0x453, 0x688 },
@@ -85,9 +85,9 @@ ObjectLink g_jetpackLinks[26] = {
 f32 D_00263C00[4] = { 0.0f, -600.0f, 0.0f, 0.0f };
 f32 D_00263C10[4] = { 0.0f, -300.0f, 0.0f, 0.0f };
 
-f32 D_00263C20[4] = { 0.0f, 20.0f, 0.0f, 0.0f };
-f32 D_00263C30[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
-f32 D_00263C40[3] = { 25.0f, 0.0f, 0.5f };
+f32 g_jetpackAnchorPositionGain[4] = { 0.0f, 20.0f, 0.0f, 0.0f };
+f32 g_jetpackAnchorVelocityGain[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
+f32 g_jetpackRotationGain[3] = { 25.0f, 0.0f, 0.5f };
 f32 g_jetpackLeanSmoothing = 0.699999988f;
 f32 g_jetpackButtonWindow[2] = { 0.150000006f, 0.0f };
 f32 g_jetpackAimBoundsRamp[4] = { 1.5f, 0.0f, 0.75f, 0.0f };
@@ -105,8 +105,8 @@ f32 g_jetpackTiltLimits[2] = { 0.0f, 0.300000012f };
 f32 g_jetpackPartRotationRamp[4] = { 30.0f, 0.0f, 0.5f, 0.0f };
 f32 g_jetpackAimRotationRamp[6] = { 30.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
 
-f32 D_00263D30[4] = { 1.0f, 0.0f, -0.75f, 0.0f };
-f32 D_00263D40[6] = { 0.7f, 0.3f, 0.0f, 0.0f, 7e+02f, 6.5e+02f };
+f32 g_jetpackHurtTintFadeCurve[4] = { 1.0f, 0.0f, -0.75f, 0.0f };
+f32 g_jetpackHurtTintPulseCurve[6] = { 0.7f, 0.3f, 0.0f, 0.0f, 7e+02f, 6.5e+02f };
 
 ObjectLink g_clockwerkBossLinks[13] = {
     { 0, 0x468, 0x584 },
@@ -123,10 +123,10 @@ ObjectLink g_clockwerkBossLinks[13] = {
     { 2, 0x473, 0x5EC },
     { 2, 0x474, 0x5F8 }
 };
-f32 D_00263DF4 = 0.5f;
-f32 D_00263DF8 = 1250.0f;
-f32 D_00263DFC = 750.0f;
-f32 D_00263E00 = 750.0f;
+f32 g_clockwerkBlendLookaheadTime = 0.5f;
+f32 g_clockwerkFlyBlendSpeed = 1250.0f;
+f32 g_clockwerkHoverBlendSpeedX = 750.0f;
+f32 g_clockwerkHoverBlendSpeedY = 750.0f;
 
 extern s32 g_clockwerkHeadStateRequest;
 extern s32 g_clockwerkHeadEndingStarted;
@@ -191,9 +191,9 @@ ASM_FUNC(func_001794E0);
 
 // NEAR: last call (func_001B9D10) loads a2 before $f12 is moved; retail moves $f12 first. Otherwise every instruction matches.
 
-extern f32 D_00263C20[];
-extern f32 D_00263C30[];
-extern f32 D_00263C40[];
+extern f32 g_jetpackAnchorPositionGain[];
+extern f32 g_jetpackAnchorVelocityGain[];
+extern f32 g_jetpackRotationGain[];
 
 
 // Per-frame forces of the jetpack: in modes 0 and 1 the ordinary collider step; in
@@ -225,8 +225,8 @@ path3:
     a = *(Vec4*)&self->pos;
     b = g_zeroVector;
 tail:
-    SteerColliderTowardPosition(self, &a, D_00263C20, &b, D_00263C30, f);
-    TurnColliderTowardRotation(self, f, &self->m620, D_00263C40);
+    SteerColliderTowardPosition(self, &a, g_jetpackAnchorPositionGain, &b, g_jetpackAnchorVelocityGain, f);
+    TurnColliderTowardRotation(self, f, &self->m620, g_jetpackRotationGain);
 }
 
 
@@ -556,7 +556,7 @@ void ApplyJetpackHurtTint(Jetpack* self, void* s, void* out)
             t = 0.0f;
         }
         u = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
-        a = D_00263D30[0] + t * (D_00263D30[1] + t * D_00263D30[2]);
+        a = g_jetpackHurtTintFadeCurve[0] + t * (g_jetpackHurtTintFadeCurve[1] + t * g_jetpackHurtTintFadeCurve[2]);
         hi = g_unitRange.hi;
         if (a < g_unitRange.lo) {
             c1 = g_unitRange.lo;
@@ -565,7 +565,7 @@ void ApplyJetpackHurtTint(Jetpack* self, void* s, void* out)
         } else {
             c1 = a;
         }
-        b = D_00263D40[0] + u * (D_00263D40[1] + u * D_00263D40[2]);
+        b = g_jetpackHurtTintPulseCurve[0] + u * (g_jetpackHurtTintPulseCurve[1] + u * g_jetpackHurtTintPulseCurve[2]);
         lo = g_unitRange.lo;
         hi = g_unitRange.hi;
         if (b < lo) {
@@ -779,26 +779,26 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     if (self->mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
         ComputeObjectMotionInFrame(self, 0, &self->v140, &v0, 0, 0, 0);
         Vu0::Q(local) = Vu0::RotateTransposed(self->m110, Vu0::Q(v0));
-        ComputeObjectFrameAtTime(self, 0, D_00263DF4, &pos, &rot, &vel, 0);
+        ComputeObjectFrameAtTime(self, 0, g_clockwerkBlendLookaheadTime, &pos, &rot, &vel, 0);
         Vu0::Q(local2) = Vu0::RotateTransposed(rot, Vu0::Q(vel));
         if (self->mode == CLOCKWERK_BOSS_MODE_FLY) {
-            f32 c = ClampBetween(local2.x / D_00263DF8, -1.0f, 1.0f);
+            f32 c = ClampBetween(local2.x / g_clockwerkFlyBlendSpeed, -1.0f, 1.0f);
             f32 a = MaxF(0.0f, c);
             f32 b = MaxF(0.0f, -c);
             self->wA[0].w = a;
             self->wA[1].w = 1.0f - a - b;
             self->wA[2].w = b;
-            self->wA[3].w = D_00263AC0;
-            f32 k = 1.0f - D_00263AC0;
+            self->wA[3].w = g_clockwerkFourthBlendWeight;
+            f32 k = 1.0f - g_clockwerkFourthBlendWeight;
             self->wA[0].w *= k;
             self->wA[2].w *= k;
             self->wA[1].w *= k;
             SetBlendItemWeights((BlendAnimationView*)self->flightBlend, 12, 4, self->wA);
         } else {
-            f32 a = ClampBetween(local2.x / D_00263DFC, 0.0f, 1.0f);
-            f32 b = ClampBetween(local2.y / D_00263E00, -1.0f, 1.0f);
+            f32 a = ClampBetween(local2.x / g_clockwerkHoverBlendSpeedX, 0.0f, 1.0f);
+            f32 b = ClampBetween(local2.y / g_clockwerkHoverBlendSpeedY, -1.0f, 1.0f);
             f32 s = 1.0f / MaxF(1.0f, __builtin_fabsf(a) + __builtin_fabsf(b));
-            s = s * (1.0f - D_00263AC0);
+            s = s * (1.0f - g_clockwerkFourthBlendWeight);
             b *= s;
             a *= s;
             self->wB[1].w = a;

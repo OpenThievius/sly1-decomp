@@ -94,7 +94,7 @@ extern const PropertyEntry g_colliderProperties[149] = {
     PROP(0xF7, 144), PROP(0xF8, 145), PROP(0xFC, 146), PROP(0xFE, 147),
     PROP(0xFF, 148),
 };
-extern const PropertyEntry D_00221EF8[149] = {
+extern const PropertyEntry g_modelPartColliderProperties[149] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -1022,7 +1022,7 @@ extern const PropertyEntry g_playerLinkedColliderProperties[160] = {
     PROP(0x1BA, 284), PROP(0x216, 1044), PROP(0x2A1, 1041), PROP(0x429, 1039),
     PROP(0x42A, 1040), PROP(0x42B, 1042), PROP(0x42C, 1043), PROP(0x42D, 1045),
 };
-extern const PropertyEntry D_00228D48[158] = {
+extern const PropertyEntry g_vaultProperties[158] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -1498,7 +1498,7 @@ extern const PropertyEntry g_playerFlaggedColliderProperties[179] = {
     PROP(0x196, 235), PROP(0x197, 236), PROP(0x198, 237), PROP(0x199, 238),
     PROP(0x19A, 239), PROP(0x19B, 240), PROP(0x19C, 241),
 };
-extern const PropertyEntry D_0022C5A8[180] = {
+extern const PropertyEntry g_countedObjectProperties[180] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -1594,7 +1594,7 @@ extern const PropertyEntry g_pooledHolderProperties[186] = {
     PROP(0x35E, 817), PROP(0x35F, 818), PROP(0x360, 819), PROP(0x361, 820),
     PROP(0x362, 821), PROP(0x363, 822),
 };
-extern const PropertyEntry D_0022D118[184] = {
+extern const PropertyEntry g_pathSpeedColliderProperties[184] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -2413,7 +2413,7 @@ extern const PropertyEntry g_contactTrackerProperties[156] = {
     PROP(0xFF, 148), PROP(0x177, 610), PROP(0x178, 611), PROP(0x179, 612),
     PROP(0x17A, 613), PROP(0x17B, 614), PROP(0x17C, 615), PROP(0x1A1, 609),
 };
-extern const PropertyEntry D_002331F0[156] = {
+extern const PropertyEntry g_overlapTrackerProperties[156] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4525,7 +4525,7 @@ extern const PropertyEntry g_targetVectorProperties[30] = {
     PROP(0x1EE, 651), PROP(0x2BD, 643), PROP(0x2BE, 646), PROP(0x2BF, 647),
     PROP(0x2C0, 649), PROP(0x2C1, 650),
 };
-extern const PropertyEntry D_002428D0[28] = {
+extern const PropertyEntry g_railProperties[28] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4562,7 +4562,7 @@ extern const PropertyEntry g_arrivalPointProperties[35] = {
     PROP(0x102, 156), PROP(0x103, 157), PROP(0x104, 158), PROP(0x105, 159),
     PROP(0x106, 160), PROP(0x10A, 161), PROP(0x10B, 162),
 };
-extern const PropertyEntry D_00242C38[28] = {
+extern const PropertyEntry g_aimSpotProperties[28] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4571,7 +4571,7 @@ extern const PropertyEntry D_00242C38[28] = {
     PROP(0x20, 20), PROP(0x3A, 149), PROP(0x3C, 151), PROP(0x3D, 150),
     PROP(0x3F, 152), PROP(0xAB, 616), PROP(0xAC, 617), PROP(0xAD, 618),
 };
-extern const PropertyEntry D_00242D18[35] = {
+extern const PropertyEntry g_hookSpotProperties[35] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4639,7 +4639,7 @@ extern const PropertyEntry g_holdingMemberProperties[93] = {
     PROP(0x23B, 487), PROP(0x23C, 488), PROP(0x23D, 444), PROP(0x23E, 445),
     PROP(0x23F, 482),
 };
-extern const PropertyEntry D_00243418[26] = {
+extern const PropertyEntry g_flagShapeObjectProperties[26] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4648,7 +4648,7 @@ extern const PropertyEntry D_00243418[26] = {
     PROP(0x20, 20), PROP(0x3A, 149), PROP(0x3C, 151), PROP(0x3D, 150),
     PROP(0x3F, 152), PROP(0xFE, 1103),
 };
-extern const PropertyEntry D_002434E8[26] = {
+extern const PropertyEntry g_gatherTargetProperties[26] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4686,7 +4686,7 @@ extern const PropertyEntry g_targetPointProperties[30] = {
     PROP(0x1EE, 631), PROP(0x2B6, 626), PROP(0x2B7, 627), PROP(0x2B8, 628),
     PROP(0x2B9, 629), PROP(0x2BA, 630),
 };
-extern const PropertyEntry D_00243870[25] = {
+extern const PropertyEntry g_targetFindingPointProperties[25] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4750,7 +4750,7 @@ extern const PropertyEntry g_valueListObjectProperties[21] = {
     PROP(0x1C, 16), PROP(0x1D, 17), PROP(0x1E, 18), PROP(0x1F, 19),
     PROP(0x20, 20),
 };
-extern const PropertyEntry D_00243E18[22] = {
+extern const PropertyEntry g_idLookupObjectProperties[22] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4851,7 +4851,7 @@ extern const PropertyEntry g_mzRubyTimelineProperties[27] = {
     PROP(0x20, 20), PROP(0x3F4, 1162), PROP(0x471, 1161), PROP(0x489, 1163),
     PROP(0x48A, 1164), PROP(0x48B, 1165), PROP(0x48C, 1166),
 };
-extern const PropertyEntry D_002447A8[29] = {
+extern const PropertyEntry g_colorFadeProperties[29] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4874,19 +4874,19 @@ extern const PropertyEntry g_stateWalkerProperties[11] = {
 };
 extern const PropertyRegistry g_classPropertyLists = { {
     { 2, g_classRootProperties }, { 21, g_objectProperties }, { 127, g_placedObjectProperties }, { 149, g_colliderProperties },
-    { 149, D_00221EF8 }, { 153, g_switchedColliderProperties }, { 156, g_turningColliderProperties }, { 170, g_playerProperties },
+    { 149, g_modelPartColliderProperties }, { 153, g_switchedColliderProperties }, { 156, g_turningColliderProperties }, { 170, g_playerProperties },
     { 198, g_agentProperties }, { 211, g_flashlightAgentProperties }, { 208, g_coneAgentProperties }, { 208, g_raleighBossProperties },
     { 203, g_muggshotBossProperties }, { 201, g_pandaKingBossProperties }, { 201, g_seekingAgentProperties }, { 198, g_piranhaAgentProperties },
     { 198, g_worldListedAgentProperties }, { 199, g_chickenAgentProperties }, { 198, g_bombRoosterAgentProperties }, { 207, g_mzRubyBossProperties },
-    { 158, g_tintBlendColliderProperties }, { 154, g_walkerColliderProperties }, { 160, g_playerLinkedColliderProperties }, { 158, D_00228D48 },
+    { 158, g_tintBlendColliderProperties }, { 154, g_walkerColliderProperties }, { 160, g_playerLinkedColliderProperties }, { 158, g_vaultProperties },
     { 156, g_swampSkiffProperties }, { 176, g_pathFollowerProperties }, { 177, g_modeWalkerObjectProperties }, { 156, g_jetpackProperties },
     { 155, g_mzRubyDodgeColliderProperties }, { 159, g_hitCountColliderProperties }, { 149, g_effectOwnerProperties }, { 160, g_attachedSetProperties },
-    { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, D_0022C5A8 }, { 186, g_pooledHolderProperties },
-    { 184, D_0022D118 }, { 183, g_massScalingColliderProperties }, { 184, g_latchedSwitchColliderProperties }, { 153, g_timedStateProperties },
+    { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, g_countedObjectProperties }, { 186, g_pooledHolderProperties },
+    { 184, g_pathSpeedColliderProperties }, { 183, g_massScalingColliderProperties }, { 184, g_latchedSwitchColliderProperties }, { 153, g_timedStateProperties },
     { 165, g_triggerZoneProperties }, { 163, g_zoneColliderProperties }, { 167, g_followableObjectProperties }, { 149, D_0022F690 },
     { 152, g_objectSetProperties }, { 152, g_flaggedObjectSetProperties }, { 155, g_clueBottleProperties }, { 158, g_stateTriggerProperties },
     { 163, g_timedObjectProperties }, { 167, g_timedGroupProperties }, { 167, g_sequencedObjectProperties }, { 179, g_blinkObjectProperties },
-    { 153, g_idFilterObjectProperties }, { 149, D_00232868 }, { 156, g_contactTrackerProperties }, { 156, D_002331F0 },
+    { 153, g_idFilterObjectProperties }, { 149, D_00232868 }, { 156, g_contactTrackerProperties }, { 156, g_overlapTrackerProperties },
     { 152, g_flaggedObjectProperties }, { 150, g_scaledOffsetObjectProperties }, { 152, g_listedCollisionPartProperties }, { 169, g_childGroupObjectProperties },
     { 175, g_contactListObjectProperties }, { 178, g_contactListObjectWithoutGravityProperties }, { 179, g_timedContactListObjectProperties }, { 169, g_standInProperties },
     { 167, g_objectCyclerProperties }, { 160, g_objectGathererProperties }, { 150, g_pairedObjectProperties }, { 153, g_hitTargetProperties },
@@ -4901,15 +4901,15 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 136, g_entryTableObjectProperties }, { 140, g_stepSequenceProperties }, { 139, g_idLinkedObjectProperties }, { 127, g_warpPageProperties },
     { 149, g_chickenHuntManagerProperties }, { 127, g_currentPlacedObjectProperties }, { 127, g_partHolderObjectProperties }, { 127, g_codeChecksumProperties },
     { 81, g_worldProperties }, { 39, g_cameraProperties }, { 21, g_pathCurveObjectProperties }, { 28, g_targetCurveProperties },
-    { 30, g_targetVectorProperties }, { 28, D_002428D0 }, { 21, g_listedKeepObjectProperties }, { 25, g_transformObjectProperties },
-    { 35, g_arrivalPointProperties }, { 28, D_00242C38 }, { 35, D_00242D18 }, { 25, g_memberObjectProperties },
-    { 27, g_groupMembersProperties }, { 44, g_recordMemberProperties }, { 93, g_holdingMemberProperties }, { 26, D_00243418 },
-    { 26, D_002434E8 }, { 34, g_objectSubGroupProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
-    { 25, D_00243870 }, { 25, g_listedPointObjectProperties }, { 23, g_textPointObjectProperties }, { 33, g_animationProperties },
-    { 33, g_skipAnimationPlayerProperties }, { 21, D_00243CC8 }, { 21, g_valueListObjectProperties }, { 22, D_00243E18 },
+    { 30, g_targetVectorProperties }, { 28, g_railProperties }, { 21, g_listedKeepObjectProperties }, { 25, g_transformObjectProperties },
+    { 35, g_arrivalPointProperties }, { 28, g_aimSpotProperties }, { 35, g_hookSpotProperties }, { 25, g_memberObjectProperties },
+    { 27, g_groupMembersProperties }, { 44, g_recordMemberProperties }, { 93, g_holdingMemberProperties }, { 26, g_flagShapeObjectProperties },
+    { 26, g_gatherTargetProperties }, { 34, g_objectSubGroupProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
+    { 25, g_targetFindingPointProperties }, { 25, g_listedPointObjectProperties }, { 23, g_textPointObjectProperties }, { 33, g_animationProperties },
+    { 33, g_skipAnimationPlayerProperties }, { 21, D_00243CC8 }, { 21, g_valueListObjectProperties }, { 22, g_idLookupObjectProperties },
     { 23, g_stateGraphProperties }, { 23, g_agentSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },
     { 62, g_objectPoolProperties }, { 41, g_oscillatorProperties }, { 21, g_coloredTriangleSetProperties }, { 38, g_entryQueueProperties },
-    { 27, g_mzRubyTimelineProperties }, { 29, D_002447A8 }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },
+    { 27, g_mzRubyTimelineProperties }, { 29, g_colorFadeProperties }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },
 }, { 0, g_classPropertyLists.lists, 0x2000 },
     { 0x2000, 0x1, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x5, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x6, 0x6, 0x2000, 0x1000, 0x1000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000, 0x2000, 0x1000, 0x2000, 0x5, 0x2000, 0x2000, 0x2000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000 } };
 #undef PROP

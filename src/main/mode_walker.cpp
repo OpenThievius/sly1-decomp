@@ -141,14 +141,14 @@ ObjectLink g_modeWalkerLinks[10] = {
 };
 f32 g_walkerButtonPressWindow = 0.150000006f;
 f32 g_walkerRotationRamp[3] = { 30.0f, 0.0f, 0.5f };
-f32 D_0026413C = 0.5f;
-f32 D_00264140[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
-f32 D_00264150 = 6.0f;
-f32 D_00264154 = 3.0f;
-Vec4 D_00264160 = { 1.0f, 0.0f, -0.75f, 0.0f };
-Vec4 D_00264170 = { 0.699999988f, 0.300000012f, 0.0f, 0.0f };
-Vec4 D_00264180 = { -300.0f, 0.0f, 200.0f, 0.0f };
-f32 D_00264190 = 150.0f;
+f32 g_modeWalkerAimShare = 0.5f;
+f32 g_modeWalkerSpringRampCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
+f32 g_modeWalkerPositionSpring = 6.0f;
+f32 g_modeWalkerRotationSpring = 3.0f;
+Vec4 g_modeWalkerTintFadeCurve = { 1.0f, 0.0f, -0.75f, 0.0f };
+Vec4 g_modeWalkerTintPulseCurve = { 0.699999988f, 0.300000012f, 0.0f, 0.0f };
+Vec4 g_modeWalkerLaunchPoint = { -300.0f, 0.0f, 200.0f, 0.0f };
+f32 g_modeWalkerLaunchApexHeight = 150.0f;
 f32 g_walkerAimRateRamp[3] = { 20.0f, 0.0f, 0.100000001f };
 f32 g_walkerAimRateScale = 1.5f;
 f32 g_walkerAimDistanceRamp[4] = { 5000.0f, 500.0f, 0.150000006f, 0.0f };
@@ -281,14 +281,14 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
             (*(FrameFn**)self->fBC0)[34](self->fBC0, &m);
             u128 v = Vu0::Q(self->vBE0);
             u128 rot = Vu0::RotateUntied(m, v);
-            Vu0::Q(d) = Vu0::MulX(Vu0::Sub(rot, v), Vu0::ScalarAt(D_0026413C));
+            Vu0::Q(d) = Vu0::MulX(Vu0::Sub(rot, v), Vu0::ScalarAt(g_modeWalkerAimShare));
             Mat3 m2;
             Vec4 k;
             TransformDirectionBetweenFrames((PlacedObject*)self->fBC0->parent, (PlacedObject*)self->fBCC->parent, &d, &self->fBD0->pos);
             MultiplyMatrices3x3(&self->fBC0->m1A0, &m, &m2);
             TransformRotationBetweenFrames((PlacedObject*)self->fBC0->parent, (PlacedObject*)self->fBCC->parent, &m2, &m2);
             MatrixToAxisAngle(&m2, &angle, &k);
-            BuildAxisAngleMatrix(&k, D_0026413C * angle, &self->fBD0->rot);
+            BuildAxisAngleMatrix(&k, g_modeWalkerAimShare * angle, &self->fBD0->rot);
             ClearRootTries(self);
         }
     }
@@ -321,7 +321,7 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
         self->contactChainHead = 0;
     }
     f32 t = g_gameClock.time - self->pulseStartTime;
-    f32 v = D_00264140[0] + t * (D_00264140[1] + t * D_00264140[2]);
+    f32 v = g_modeWalkerSpringRampCurve[0] + t * (g_modeWalkerSpringRampCurve[1] + t * g_modeWalkerSpringRampCurve[2]);
     ValueRange* r = &g_unitRange;
     f32 lo = g_unitRange.lo;
     f32 hi = r->hi;
@@ -329,8 +329,8 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
     if (v < lo) x = lo;
     else if (hi < v) x = hi;
     else x = v;
-    SetScaledPositionSpring(self->fBCC, x * D_00264150);
-    SetScaledRotationSpring(self->fBCC, x * D_00264154);
+    SetScaledPositionSpring(self->fBCC, x * g_modeWalkerPositionSpring);
+    SetScaledRotationSpring(self->fBCC, x * g_modeWalkerRotationSpring);
     if (self->pulseActive != 0 && self->walkerMode != 2 && g_gameClock.time - self->pulseFadeStart > 2.0f) self->pulseActive = 0;
 }
 
@@ -408,9 +408,9 @@ void ApplyModeWalkerTint(ModeWalker* o, void* a, void* b)
             t = 0.0f;
         }
         f32 s = Cosine((g_gameClock.time - o->pulseStartTime) * 10.0f);
-        f32 p = D_00264160.x + t * (D_00264160.y + t * D_00264160.z);
+        f32 p = g_modeWalkerTintFadeCurve.x + t * (g_modeWalkerTintFadeCurve.y + t * g_modeWalkerTintFadeCurve.z);
         f32 x = ClampHelper::Of(p, g_unitRange.lo, g_unitRange.hi);
-        f32 q = D_00264170.x + s * (D_00264170.y + s * D_00264170.z);
+        f32 q = g_modeWalkerTintPulseCurve.x + s * (g_modeWalkerTintPulseCurve.y + s * g_modeWalkerTintPulseCurve.z);
         f32 y = ClampHelper::Of(q, g_unitRange.lo, g_unitRange.hi);
         f32 w = x * y;
         f32 u = 1.0f - w;
@@ -462,8 +462,8 @@ void LaunchPlayerFromModeWalker(void* unused, void* obj_)
     Vec4 first;
     Vec4 second;
 
-    TransformPointBetweenFrames((PlacedObject*)unused, 0, &D_00264180, &first);
-    ComputeColliderJumpVelocity(obj, (f32*)&first, (f32*)&second, D_00264190);
+    TransformPointBetweenFrames((PlacedObject*)unused, 0, &g_modeWalkerLaunchPoint, &first);
+    ComputeColliderJumpVelocity(obj, (f32*)&first, (f32*)&second, g_modeWalkerLaunchApexHeight);
     obj->desc02()->m20(obj, &second);
     f32 r = ArctangentOfRatio(second.y, second.x);
     obj->heading = WrapAngle(r + 3.1415927f);

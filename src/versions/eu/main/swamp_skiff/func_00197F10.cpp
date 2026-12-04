@@ -18,7 +18,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
         GetStateWalkerCurrentKey((StateWalker*)rec, &code);
         if (code == SWAMP_SKIFF_STAGE_PLAYING) {
             u8* tbl;
-            *(void**)D_0026E744 = (u8*)self + 0x67C;
+            *(void**)g_swampSkiffFuelCaptionTarget = (u8*)self + 0x67C;
             tbl = (u8*)&g_minigameCountCaption;
             *(void**)(tbl + 0x574) = (u8*)self + 0x680;
             *(void**)(tbl + 0x578) = (u8*)self + 0x684;

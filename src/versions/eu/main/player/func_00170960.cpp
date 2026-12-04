@@ -127,7 +127,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 self->effects[self->effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&self->trailSources[0]->v140, D_002637CC, 0);
+                    fx->vt->m00(fx, (u8*)&self->trailSources[0]->v140, g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
                     PlacedObject* to = (PlacedObject*)h->f2D8;
                     f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->v140), Vu0::Q(self->trailSources[0]->v140))));
@@ -176,7 +176,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 self->effects[self->effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&((PlacedObject*)h->f2D8)->v140, 1.0f / D_002637CC, 0);
+                    fx->vt->m00(fx, (u8*)&((PlacedObject*)h->f2D8)->v140, 1.0f / g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
                     f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->f2D8)->v140), Vu0::Q(self->trailSources[0]->v140))));
                     fx->p20 = self->trailSources[0];

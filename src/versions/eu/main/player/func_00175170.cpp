@@ -432,10 +432,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         case PLAYER_STATE_HURT:
             if (self->tailChain != 0) {
-                self->tailChain->gravity = *(Vec4*)D_00263970;
+                self->tailChain->gravity = *(Vec4*)g_hurtChainGravity;
             }
             if (self->secondChain != 0) {
-                self->secondChain->gravity = *(Vec4*)D_00263970;
+                self->secondChain->gravity = *(Vec4*)g_hurtChainGravity;
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
@@ -474,7 +474,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 dir.z = 0.0f;
                 AsVec_175170(dir) = NormalizeOrElse_175170(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
                 s32 back = 1;
-                if (!(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->m110.r[0]))) < D_00263990)) {
+                if (!(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->m110.r[0]))) < g_railReverseFacingDot)) {
                     back = 0;
                 }
                 self->trackReversed = back;
@@ -546,7 +546,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->savedHook = self->hook;
             self->hook = 0;
             self->flags538 |= (u64)1 << 40;
-            self->radius3CC = D_00262E30;
+            self->radius3CC = g_rollRadius;
             if (self->stateNodes[13] != 0) {
                 SetTurningColliderFollowedMesh(self, 0, 0);
             }
@@ -803,7 +803,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             anim = PS(void*, 0x1030);
             self->canDoubleJump = 0;
             AsVec_175170(self->headingVelocity) = Vu0::Vec::Zero();
-            StartSoundEffect(0x50, 0, 0, 0, 3000.0f, 300.0f, D_00263994, D_00263998, 0.0f, 0, 0);
+            StartSoundEffect(0x50, 0, 0, 0, 3000.0f, 300.0f, g_soundEffect50Volume, g_soundEffect50Pitch, 0.0f, 0, 0);
             break;
         }
         case PLAYER_SUBSTATE_LEAP_TO_CURVE:
@@ -1085,7 +1085,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     sub = 46;
                 } else {
                     f32 len = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(vel, vel)));
-                    f32 k = D_002639A0[0] + len * (D_002639A0[1] + len * D_002639A0[2]);
+                    f32 k = g_knockedTurnCurve[0] + len * (g_knockedTurnCurve[1] + len * g_knockedTurnCurve[2]);
                     f32* range = (f32*)&g_unitRange;
                     f32 lo = range[0];
                     f32 hi = range[1];
@@ -1104,7 +1104,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             anim = self->subStateAnims[sub];
             if (sub == PLAYER_SUBSTATE_DEATH_DROWN || sub == PLAYER_SUBSTATE_WATER_SURVIVE) {
                 if (self->tailChain != 0) {
-                    self->tailChain->gravity = *(Vec4*)D_00263980;
+                    self->tailChain->gravity = *(Vec4*)g_waterChainGravity;
                 }
             }
             if (sub == PLAYER_SUBSTATE_DEATH_DROWN) {
@@ -1137,7 +1137,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             flag = 0;
             self->heading = self->stickHeading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
             anim = self->subStateAnims[sub];
-            if (D_002639B8 != 0) {
+            if (g_freezeShockedAnimation != 0) {
                 speed = 0.0f;
             }
             break;
@@ -1159,9 +1159,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_ROLL: {
             Vec4 v;
             u128 vel = Vu0::Q(self->v150);
-            f32 most = D_00262E2C;
+            f32 most = g_rollMinStartSpeed;
             Vu0::Q(v) = vel;
-            s32 slow = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(vel, vel))) < D_002639B0[0];
+            s32 slow = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(vel, vel))) < g_rollHeadingStartSpeed[0];
             if (slow) {
                 ComputePolarOffset((Vec3*)&v, self->heading, most, 0.0f);
             } else {

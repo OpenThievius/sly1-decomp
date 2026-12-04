@@ -703,7 +703,7 @@ extern const ClassDescriptor<72> g_triggerZoneClass = { &g_colliderClass, 0x28, 
     (Fn_Table)ReleaseTriggerZoneContacts, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
 } };
-extern const ClassDescriptor<28> D_002191E0 = { &g_objectClass, 0x87, 0x0, 0x68, {
+extern const ClassDescriptor<28> g_idLookupObjectClass = { &g_objectClass, 0x87, 0x0, 0x68, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)LoadObjectProperties, 0,
@@ -1087,7 +1087,7 @@ extern const T2195_Vt g_childSumPoseSourceMethods = {
     (AttachGetPos)SumChildPoseOffsets, (AttachGetRot)CombineChildPoseRotations, (AttachGetValue)GetOwnerValue, (AttachGetMatrix)GetIdentityMatrix,
     (AttachGetIndexed)GetOwnerIndexedValue, 0,
 };
-extern const ClassDescriptor<74> D_0021A9D0 = { &g_playerFlaggedColliderClass, 0x22, 0x13, 0x6D0, {
+extern const ClassDescriptor<74> g_countedObjectClass = { &g_playerFlaggedColliderClass, 0x22, 0x13, 0x6D0, {
     (Fn_Table)InitPlayerFlaggedCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyMaskedCollider, (Fn_Table)LoadMaskedCollider, 0,
@@ -1216,7 +1216,7 @@ extern const ClassDescriptor<78> g_blinkObjectClass = { &g_timedObjectClass, 0x3
     (Fn_Table)ChooseBlinkObjectState, (Fn_Table)SetBlinkObjectMode, (Fn_Table)RequestBlinkObjectEnd, (Fn_Table)FinishBlinkObject,
     (Fn_Table)SetTimedObjectTarget, (Fn_Table)EnterBlinkObjectState,
 } };
-extern const ClassDescriptor<28> D_0021B158 = { &g_transformObjectClass, 0x75, 0x0, 0xA0, {
+extern const ClassDescriptor<28> g_aimSpotClass = { &g_transformObjectClass, 0x75, 0x0, 0xA0, {
     (Fn_Table)InitAimSpot, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterAimSpot, (Fn_Table)UnregisterAimSpot,
     (Fn_Table)CloneObject, (Fn_Table)CopyAimSpotData, (Fn_Table)ReadTransformObject, 0,
@@ -1225,7 +1225,7 @@ extern const ClassDescriptor<28> D_0021B158 = { &g_transformObjectClass, 0x75, 0
     0, (Fn_Table)ReparentObjectKeepingTransform, (Fn_Table)TransformObjectIntoFrame, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };
-extern const ClassDescriptor<28> D_0021B1D8 = { &D_0021B158, 0x76, 0x0, 0xC0, {
+extern const ClassDescriptor<28> g_hookSpotClass = { &g_aimSpotClass, 0x76, 0x0, 0xC0, {
     (Fn_Table)InitHookSpot, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterAimSpot, (Fn_Table)UnregisterAimSpot,
     (Fn_Table)CloneObject, (Fn_Table)CopyAimSpotData, (Fn_Table)LoadHookSpot, 0,
@@ -1330,7 +1330,7 @@ extern const ClassDescriptor<88> g_playerClass = { &g_turningColliderClass, 0x7,
     (Fn_Table)RecoverPlayerFromHit, (Fn_Table)GetPlayerInteractFlags, (Fn_Table)ReceivePlayerNode, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetPlayerContactMode, (Fn_Table)IsPlayerGroundContact, 0,
 } };
-extern const ClassDescriptor<28> D_0021B7F8 = { &g_pointObjectClass, 0x80, 0x0, 0x70, {
+extern const ClassDescriptor<28> g_targetFindingPointClass = { &g_pointObjectClass, 0x80, 0x0, 0x70, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterPointObject, (Fn_Table)UnregisterPointObject,
     (Fn_Table)CloneObject, (Fn_Table)CopyPointObject, (Fn_Table)LoadPointObject, 0,
@@ -1489,7 +1489,7 @@ extern const ClassDescriptor<72> g_contactTrackerClass = { &g_colliderClass, 0x3
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareContactTrackerHit,
 } };
-extern const ClassDescriptor<72> D_0021C168 = { &g_contactTrackerClass, 0x37, 0x3, 0x860, {
+extern const ClassDescriptor<72> g_overlapTrackerClass = { &g_contactTrackerClass, 0x37, 0x3, 0x860, {
     (Fn_Table)InitOverlapTracker, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyContactTracker, (Fn_Table)LoadCollider, 0,
@@ -1509,7 +1509,7 @@ extern const ClassDescriptor<72> D_0021C168 = { &g_contactTrackerClass, 0x37, 0x
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareContactTrackerHit,
 } };
-extern const ClassDescriptor<28> D_0021C298 = { &g_transformObjectClass, 0x7B, 0x0, 0x90, {
+extern const ClassDescriptor<28> g_flagShapeObjectClass = { &g_transformObjectClass, 0x7B, 0x0, 0x90, {
     (Fn_Table)InitTransformObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)ReadObjectTransformAndTables, 0,
@@ -1770,7 +1770,7 @@ extern const ClassDescriptor<48> g_stateWalkerGroupClass = { &g_placedObjectClas
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
-extern const ClassDescriptor<84> D_0021D1D8 = { &g_switchedColliderClass, 0x17, 0xB, 0x800, {
+extern const ClassDescriptor<84> g_vaultClass = { &g_switchedColliderClass, 0x17, 0xB, 0x800, {
     (Fn_Table)InitVault, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterSwitchedCollider, (Fn_Table)UnregisterSwitchedCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopySwitchedCollider, (Fn_Table)LoadCollider, 0,
@@ -1793,7 +1793,7 @@ extern const ClassDescriptor<84> D_0021D1D8 = { &g_switchedColliderClass, 0x17, 
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
 } };
-extern const ClassDescriptor<28> D_0021D338 = { &D_0021C298, 0x7C, 0x0, 0xA0, {
+extern const ClassDescriptor<28> g_gatherTargetClass = { &g_flagShapeObjectClass, 0x7C, 0x0, 0xA0, {
     (Fn_Table)InitTransformObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterGatherTarget, (Fn_Table)UnregisterGatherTarget,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)ReadObjectTransformAndTables, 0,
@@ -2330,7 +2330,7 @@ extern const ClassDescriptor<28> g_listedPointObjectClass = { &g_pointObjectClas
     0, (Fn_Table)ReparentPointObject, (Fn_Table)ConvertPointObjectPosition, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };
-extern const ClassDescriptor<28> D_0021F338 = { &g_pathCurveObjectClass, 0x71, 0x0, 0x5C, {
+extern const ClassDescriptor<28> g_railClass = { &g_pathCurveObjectClass, 0x71, 0x0, 0x5C, {
     (Fn_Table)InitRail, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterRail, (Fn_Table)UnregisterRail,
     (Fn_Table)CloneObject, (Fn_Table)CopyRail, (Fn_Table)LoadPathCurveObject, 0,
@@ -2702,7 +2702,7 @@ extern const ClassDescriptor<72> g_clockwerkHeadClass = { &g_colliderClass, 0x4B
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
 } };
-extern const ClassDescriptor<74> D_00220958 = { &g_playerFlaggedColliderClass, 0x24, 0x13, 0x6F0, {
+extern const ClassDescriptor<74> g_pathSpeedColliderClass = { &g_playerFlaggedColliderClass, 0x24, 0x13, 0x6F0, {
     (Fn_Table)InitPathSpeedCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyMaskedCollider, (Fn_Table)LoadMaskedCollider, 0,
@@ -2747,7 +2747,7 @@ extern const ClassDescriptor<84> g_modeWalkerObjectClass = { &g_pathFollowerClas
     (Fn_Table)FinishModeWalker, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ScreenElementMethods g_spinningSpriteElementMethods = { (ElementIntFn)InitScreenElement, (ElementFn)SetupScreenElementText, (ElementFn)UpdateScreenElementSlide, 0, 0, (ElementFn)ResetScreenElement, 0, 0, (ElementTextFn)SetScreenElementText, (ElementFn)DrawSpinningSpriteElement, 0, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetScreenElementMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
-extern const ClassDescriptor<28> D_00220C40 = { &g_objectClass, 0x91, 0x0, 0x60, {
+extern const ClassDescriptor<28> g_colorFadeClass = { &g_objectClass, 0x91, 0x0, 0x60, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)LoadObjectProperties, 0,
@@ -2779,7 +2779,7 @@ extern const ClassDescriptor<84> g_hitCountColliderClass = { &g_switchedCollider
     (Fn_Table)ApplyHitToHitCountCollider, (Fn_Table)HasHitCountColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishHitCountCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
 } };
-extern const ClassDescriptor<72> D_00220E20 = { &g_colliderClass, 0x4, 0x3, 0x550, {
+extern const ClassDescriptor<72> g_modelPartColliderClass = { &g_colliderClass, 0x4, 0x3, 0x550, {
     (Fn_Table)InitCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyCollider, (Fn_Table)LoadCollider, 0,
