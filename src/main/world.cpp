@@ -788,7 +788,7 @@ void FindPathFollowerPathPosition(PathFollower* self)
         Vec4 side;
         PathCurve* o = self->path->curve;
         if (o->vt->m11) {
-            o->vt->m11(o, self->pathTime, (u8*)&self->pos, 0, (f32*)&p, (f32*)&tangent, &self->pathTime, 0);
+            o->vt->m11(o, self->pathTime, &self->pos, 0, &p, &tangent, &self->pathTime, 0);
         }
         u128 c = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
         Vu0::Q(side) = Vu0::DivX(c, Vu0::Length(c));
@@ -859,7 +859,7 @@ void SetPathFollowerPath(PathFollower* self, PathCurveObject* arg)
 {
     self->path = arg;
     PathCurve* o = arg->curve;
-    if (o->vt->m10) o->vt->m10(o, (u8*)&self->pos, 0, 0, 0, &self->pathTime, 0);
+    if (o->vt->m10) o->vt->m10(o, &self->pos, 0, 0, 0, &self->pathTime, 0);
     FindPathFollowerPathPosition(self);
     self->sideTarget = self->sideOffset;
     self->pathLength = self->path->curve->vt->m08(self->path->curve);
@@ -869,7 +869,7 @@ void SetPathFollowerPath(PathFollower* self, PathCurveObject* arg)
             s32 loc[4];
             GetObjectWorldPosition((BaseObject*)e->item, (Vec4*)loc);
             PathCurve* o2 = self->path->curve;
-            if (o2->vt->m10) o2->vt->m10(o2, loc, 0, 0, 0, 0, &e->pathLength);
+            if (o2->vt->m10) o2->vt->m10(o2, (Vec4*)loc, 0, 0, 0, 0, &e->pathLength);
         }
     }
 }
@@ -885,7 +885,7 @@ void SetPathFollowerSecondPath(u8* self, PathCurveObject* obj)
     f->sidePath = obj;
     inner = obj->curve;
     if (inner->vt->m10 != 0) {
-        inner->vt->m10(inner, &f->pos, 0, loc, 0, &f->sidePathTime, 0);
+        inner->vt->m10(inner, &f->pos, 0, (Vec4*)loc, 0, &f->sidePathTime, 0);
     }
 }
 
@@ -915,12 +915,12 @@ void AddPathFollowerEntry(PathFollower* self, void* item)
         e->index = e->next->index + 1;
     }
     if (self->path != 0) {
-        Quad16 tmp;
-        GetObjectWorldPosition((BaseObject*)item, (Vec4*)&tmp);
+        Vec4 at;
+        GetObjectWorldPosition((BaseObject*)item, &at);
         PathCurve* o = self->path->curve;
-        void (*fn)(PathCurve*, void*, void*, void*, void*, f32*, f32*) = o->vt->m10;
+        void (*fn)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = o->vt->m10;
         if (fn != 0) {
-            fn(o, &tmp, 0, 0, 0, 0, &e->pathLength);
+            fn(o, &at, 0, 0, 0, 0, &e->pathLength);
         }
     }
 }

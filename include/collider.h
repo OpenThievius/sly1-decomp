@@ -16,6 +16,14 @@
 
 struct Collider;
 
+// What a vector is constrained by: an axis, and how (0 none, 1 the part along the axis removed,
+// 2 only the part along it kept, 3 zero) (ConstrainVectorByAnchor; the anchor of the path
+// curves' nearest-point searches, include/path_curve.h).
+struct VectorConstraint {
+    Vec4 axis;             // 0x00
+    s32 kind;               // 0x10
+};
+
 // A collision mesh as the loader keeps it (func_00137FB0 reads it, func_00160EA0 copies it,
 // func_00160E80 clears it): the radius of its bounding sphere, its vertices and its faces
 // (0x20 bytes each). The rest is the edge records and what the loader builds from them.

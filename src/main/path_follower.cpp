@@ -505,31 +505,31 @@ void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 t)
     ApplyColliderAttachedSetContact(self, (AttachedSet*)other, t);
 }
 
-// Puts the player's stand-in object into play: picks the first of the player's four attached
-// objects that is attached (or the fallback), calls the stand-in's methods with it, records the
+// Puts the player's mine stand-in into play: picks the first of the player's four swap targets
+// that is attached (or the fallback), calls the stand-in's methods with it, records the
 // start time and sets it running.
 void SwapInPlayerStandIn(Player* self)
 {
-    StandIn* obj = (StandIn*)self->f1518;
+    StandIn* obj = self->mine;
     if (obj != 0) {
         BaseObject* s0 = 0;
         u32 i = 0;
         while (i < 4) {
-            s0 = (BaseObject*)self->f1508[i];
+            s0 = self->mineSwapTargets[i];
             if (s0 != 0 && IsObjectAttached(s0) != 0) {
                 break;
             }
             i++;
         }
         if (i >= 4) {
-            s0 = (BaseObject*)self->f1504;
+            s0 = self->mineSwapFallback;
         }
         obj->desc->m02(obj);
         ((VFnB)((void**)obj->desc)[25])(obj, 0);
         ((VFnB)((void**)obj->desc)[35])(obj, s0);
         obj->startTime = g_gameClock[1];
         obj->running = 1;
-        if (s0 != self->f1504) {
+        if (s0 != self->mineSwapFallback) {
             s0->desc->m03(s0);
         }
     }
@@ -1174,7 +1174,7 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
     c->vt->m06(c, self->pathDistance + g_pathLookAhead);
     c = self->path->curve;
     if (c->vt->m02) {
-        ((void (*)(PathCurve*, f32, Vec4*, Vec4*))c->vt->m02)(c, self->pathDistance + g_pathLookAhead, &pos, &tangent);
+        c->vt->m02(c, self->pathDistance + g_pathLookAhead, &pos, &tangent);
     }
     u128 side = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
     Vu0::Q(dir) = Vu0::DivX(side, Vu0::Length(side));
@@ -1220,7 +1220,7 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
     if (self->path != 0) {
         PathCurve* o = self->path->curve;
         if (o->vt->m02 != 0) {
-            ((void (*)(PathCurve*, f32, void*, void*))o->vt->m02)(o, self->pathDistance + g_pathLookAhead, &pos, &tangent);
+            o->vt->m02(o, self->pathDistance + g_pathLookAhead, &pos, &tangent);
         }
         u128 base = Vu0::Q(pos);
         u128 c = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
@@ -1233,7 +1233,7 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
         self->targetHeading = ArctangentOfRatio(w.y, w.x);
         o = self->path->curve;
         if (o->vt->m02 != 0) {
-            ((void (*)(PathCurve*, f32, void*, void*))o->vt->m02)(o, self->pathDistance + g_pathLookAhead + g_turnProbeLength, 0, &ahead);
+            o->vt->m02(o, self->pathDistance + g_pathLookAhead + g_turnProbeLength, 0, &ahead);
         }
         f32 turn = ComputeAngleBetweenVectors(&tangent, &ahead, 0);
         self->targetSpeed = self->pace * self->maxSpeed;

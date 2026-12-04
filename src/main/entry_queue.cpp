@@ -104,8 +104,7 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* n, Vec4* out, f32* ou
         TransformPointBetweenFrames(0, (PlacedObject*)n->parent, &s1->pos, &a);
         {
             PathCurve* curve = ((PathCurveObject*)n)->curve;
-            void (*fn)(void*, Vec4*, s32, Vec4*, Vec4*, s32, s32) =
-                (void (*)(void*, Vec4*, s32, Vec4*, Vec4*, s32, s32))curve->vt->m10;
+            void (*fn)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->m10;
             if (fn)
             {
                 fn(curve, &a, 0, &a, &b, 0, 0);
@@ -196,23 +195,6 @@ void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next)
     }
 }
 
-// The holder a player keeps at f23BC and f2208 for a kind 6 or 7 entry: the frame its point is
-// put in, and an object whose slot 10 takes the point.
-struct QueueTargetDriver;
-struct QueueTargetDriverVt {
-    u8 pad00[0x28];
-    void (*m0A)(QueueTargetDriver* self, Vec4* p, s32 a, s32 b, s32 c, void* d, void* e);    // 0x28
-};
-struct QueueTargetDriver {
-    const QueueTargetDriverVt* vt;
-};
-struct QueueTargetHolder {
-    u8 pad00[0x18];
-    void* frame;            // 0x18
-    u8 pad1C[0x34 - 0x1C];
-    QueueTargetDriver* driver;  // 0x34
-};
-
 extern f32 g_gameTime;
 
 // Moves an entry queue (a scripted sequence that drives the player) to its next entry and starts
@@ -271,12 +253,12 @@ void StartNextQueueEntry(EntryQueue* self)
         if (p->state == PLAYER_STATE_CONTEXT && p->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
             Vec4 pos;
             GetNodeAnchorAndHeading(self, obj, &pos, 0);
-            TransformPointBetweenFrames(0, (PlacedObject*)(((QueueTargetHolder*)p->targetTrack)->frame), &pos, &pos);
-            QueueTargetDriver* d = ((QueueTargetHolder*)p->targetTrack)->driver;
-            if (d->vt->m0A == 0) {
+            TransformPointBetweenFrames(0, (PlacedObject*)p->targetTrack->parent, &pos, &pos);
+            PathCurve* d = p->targetTrack->curve;
+            if (d->vt->m10 == 0) {
                 break;
             }
-            d->vt->m0A(d, &pos, 0, 0, 0, &self->targetTrackPos, 0);
+            d->vt->m10(d, &pos, 0, 0, 0, &self->targetTrackPos, 0);
         }
         goto done;
     }
@@ -284,12 +266,12 @@ void StartNextQueueEntry(EntryQueue* self)
         Vec4 pos;
         self->pendingEntry = e;
         GetNodeAnchorAndHeading(self, obj, &pos, 0);
-        TransformPointBetweenFrames(0, (PlacedObject*)(((QueueTargetHolder*)p->aimCurve)->frame), &pos, &pos);
-        QueueTargetDriver* d = ((QueueTargetHolder*)p->aimCurve)->driver;
-        if (d->vt->m0A == 0) {
+        TransformPointBetweenFrames(0, (PlacedObject*)p->aimCurve->parent, &pos, &pos);
+        PathCurve* d = p->aimCurve->curve;
+        if (d->vt->m10 == 0) {
             break;
         }
-        d->vt->m0A(d, &pos, 0, 0, 0, 0, &self->targetPathPos);
+        d->vt->m10(d, &pos, 0, 0, 0, 0, &self->targetPathPos);
         goto done;
     }
     case 4:
@@ -511,18 +493,6 @@ void AdvanceEntryQueue(EntryQueue* self)
 extern f32 g_gameTime;
 extern f32 g_pathProbeDistance;
 
-struct EntryTrackShape;
-struct EntryTrackShapeClass {
-    void* m0;
-    void (*m1)(EntryTrackShape* self, f32 t, Vec4* pos, Vec4* dir);   // 0x04
-    void (*m2)(EntryTrackShape* self, f32 t, Vec4* pos, s32 a);        // 0x08
-    u8 pad0C[0x1C - 0x0C];
-    f32 (*m7)(EntryTrackShape* self);                                   // 0x1C: the length
-    f32 (*m8)(EntryTrackShape* self);                                   // 0x20: the length
-};
-struct EntryTrackShape { EntryTrackShapeClass* desc; u8 pad04[4]; s32 looped; };
-struct EntryTrackOwner { u8 pad00[0x18]; void* frame; u8 pad1C[0x34 - 0x1C]; EntryTrackShape* shape; };
-
 // Per-frame, fakes the pad input the player reads while an entry runs: sets the stick heading
 // toward the node (or along the path curve in the direction of the target position) and its level
 // from the entry's value, presses the button bit 0x20 where the state asks for it, and for kind 5
@@ -573,11 +543,11 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
         case 6:
             if (o != 0) {
                 if (p->state == PLAYER_STATE_CONTEXT && p->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-                    EntryTrackOwner* r = (EntryTrackOwner*)p->targetTrack;
-                    EntryTrackShape* s = r->shape;
-                    void* frame = r->frame;
-                    if (s->desc->m1 != 0) {
-                        s->desc->m1(s, p->trackPos, &a, &b);
+                    Rail* r = p->targetTrack;
+                    PathCurve* s = r->curve;
+                    BaseObject* frame = r->parent;
+                    if (s->vt->m01 != 0) {
+                        s->vt->m01(s, p->trackPos, &a, &b);
                     }
                     TransformPointBetweenFrames((PlacedObject*)frame, 0, &a, &c);
                     TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &b, &d);
@@ -585,16 +555,16 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                     Vu0::Set(d, Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_unitXVector)));
                     s32 flip = 0;
                     p->stickHeading = ArctangentOfRatio(d.y, d.x);
-                    s = ((EntryTrackOwner*)p->targetTrack)->shape;
-                    if (s->looped != 0) {
+                    s = p->targetTrack->curve;
+                    if (s->wrap != 0) {
                         f32 fwd;
                         f32 back;
                         if (self->targetTrackPos < p->trackPos) {
                             fwd = p->trackPos - self->targetTrackPos;
-                            back = s->desc->m7(s) + self->targetTrackPos - p->trackPos;
+                            back = s->vt->m07(s) + self->targetTrackPos - p->trackPos;
                         } else {
                             back = self->targetTrackPos - p->trackPos;
-                            fwd = s->desc->m7(s) + p->trackPos - self->targetTrackPos;
+                            fwd = s->vt->m07(s) + p->trackPos - self->targetTrackPos;
                         }
                         if (fwd < back) {
                             flip = 1;
@@ -617,16 +587,16 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
             }
             return;
         case 7: {
-            EntryTrackShape* s = ((EntryTrackOwner*)p->aimCurve)->shape;
-            if (s->desc->m2 != 0) {
-                s->desc->m2(s, p->pathPos + g_pathProbeDistance, &a, 0);
-                s = ((EntryTrackOwner*)p->aimCurve)->shape;
-                if (s->desc->m2 != 0) {
-                    s->desc->m2(s, p->pathPos - g_pathProbeDistance, &b, 0);
+            PathCurve* s = p->aimCurve->curve;
+            if (s->vt->m02 != 0) {
+                s->vt->m02(s, p->pathPos + g_pathProbeDistance, &a, 0);
+                s = p->aimCurve->curve;
+                if (s->vt->m02 != 0) {
+                    s->vt->m02(s, p->pathPos - g_pathProbeDistance, &b, 0);
                 }
             }
-            TransformPointBetweenFrames((PlacedObject*)(((EntryTrackOwner*)p->aimCurve)->frame), 0, &a, &a);
-            TransformPointBetweenFrames((PlacedObject*)(((EntryTrackOwner*)p->aimCurve)->frame), 0, &b, &b);
+            TransformPointBetweenFrames((PlacedObject*)p->aimCurve->parent, 0, &a, &a);
+            TransformPointBetweenFrames((PlacedObject*)p->aimCurve->parent, 0, &b, &b);
             ProjectPointToCamera(g_camera, &a, (f32*)&c);
             ProjectPointToCamera(g_camera, &b, (f32*)&d);
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(c), Vu0::Q(d));
@@ -636,16 +606,16 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
             p->stickHeading = ArctangentOfRatio(dir.y, dir.x);
             pad->stickX = dir.x;
             pad->stickY = dir.y;
-            s = ((EntryTrackOwner*)p->aimCurve)->shape;
-            if (s->looped != 0) {
+            s = p->aimCurve->curve;
+            if (s->wrap != 0) {
                 f32 fwd;
                 f32 back;
                 if (self->targetPathPos < p->pathPos) {
                     fwd = p->pathPos - self->targetPathPos;
-                    back = s->desc->m8(s) + self->targetPathPos - p->pathPos;
+                    back = s->vt->m08(s) + self->targetPathPos - p->pathPos;
                 } else {
                     back = self->targetPathPos - p->pathPos;
-                    fwd = s->desc->m8(s) + p->pathPos - self->targetPathPos;
+                    fwd = s->vt->m08(s) + p->pathPos - self->targetPathPos;
                 }
                 if (fwd < back) {
                     flip = 1;

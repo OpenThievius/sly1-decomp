@@ -144,8 +144,6 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
 }
 
 typedef void (*WeightCurveFn)(void* curve, void* owner, s32 a2, f32* out0, f32* out1, f32 x, f32 y);
-typedef void (*CurveSampleDirFn)(PathCurve* self, f32 len, Vec4* pos, Vec4* dir);
-
 
 // Moves the path-speed object to the point and velocity its curve table gives for the current
 // level, turns it toward the velocity (with the acceleration relative to gravity as its up hint)
@@ -161,7 +159,7 @@ void MoveC24Object(PathSpeedCollider* self, s32 a1, f32 dt)
         f32 o0, o1;
         ((WeightCurveFn)(*(void***)self->curveTable)[0])(self->curveTable, self, 0, &o0, &o1, self->level, self->levelRate);
         PathCurve* curve = ((PathCurveObject*)self->path)->curve;
-        CurveSampleDirFn sample = (CurveSampleDirFn)curve->vt->m02;
+        void (*sample)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->m02;
         if (sample) {
             sample(curve, o0, &pos, &dir);
         }
@@ -206,7 +204,6 @@ struct CurveEntry {
     f32 d;                  // 0x14
 };
 
-typedef void (*CurveSampleFn)(PathCurve* self, s32 zero, Vec4* out, f32 t);
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 void* AllocateBackMemory(s32 bytes);
@@ -232,9 +229,9 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 s
     f32* lens = (f32*)AllocateBackMemory(n << 2);
     for (i = 0; i < n; i++) {
         if (curve->vt->m02 != 0) {
-            ((CurveSampleFn)curve->vt->m02)(curve, 0, &p0, curve->lengths[i] - 0.5f);
+            curve->vt->m02(curve, curve->lengths[i] - 0.5f, 0, &p0);
             if (curve->vt->m02 != 0) {
-                ((CurveSampleFn)curve->vt->m02)(curve, 0, &p1, curve->lengths[i] + 0.5f);
+                curve->vt->m02(curve, curve->lengths[i] + 0.5f, 0, &p1);
             }
         }
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(p0), Vu0::Q(p1))));

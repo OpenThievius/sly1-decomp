@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct AimSpot;
 struct ChildPoseSource;
 struct Mat3;
 struct PadRecord;
@@ -18,7 +19,7 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec
 void SetPlayerCaneMode(Player* self, s32 state);
 void UpdatePlayerAimTarget(Player* s);
 void HandlePlayerSquareButton(Player* self, PadRecord* other);
-void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, void** found, f32* dir, f32 leadTime, f32 maxAngle);
+void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot** found, f32* dir, f32 leadTime, f32 maxAngle);
 void AimPlayerCaneAttackAhead(Player* s, TwoBlendWeights* out, void* ctx);
 void AimPlayerDiveAhead(Player* self);
 void AimPlayerJumpAttackAhead(Player* self);

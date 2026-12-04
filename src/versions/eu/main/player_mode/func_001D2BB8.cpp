@@ -118,7 +118,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_DECOY:
-        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->contactOwner != 0) {
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->decoy != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             SetPlayerState(self, PLAYER_STATE_DECOY, PLAYER_SUBSTATE_NONE);
         }
@@ -135,11 +135,11 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_MINE:
-        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->f1518 != 0) {
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->mine != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-            if (IsObjectAttached((BaseObject*)self->f1518)) {
+            if (IsObjectAttached(self->mine)) {
                 Vec4 d;
-                Vu0::Q(d) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f1518)->v140), Vu0::Q(self->v140));
+                Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->mine->v140), Vu0::Q(self->v140));
                 self->heading = ArctangentOfRatio(d.y, d.x);
                 TurnColliderTowardHeading(self);
                 SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);

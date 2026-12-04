@@ -1934,11 +1934,11 @@ void LoadMzRubyDodgeCollider(MzRubyDodgeCollider* self, BufferedStream* stream)
     ResolveObjectLinks(self, 1, g_mzRubyDodgeColliderLoadLinks);
 }
 
-// Copies the player's 0x580 block and the word at +0x604 into the dodge collider.
+// Copies the player's 0x580 block and its charm-loss object into the dodge collider.
 void CopyPlayerAttachBlock(MzRubyDodgeCollider* a0)
 {
     a0->blk580 = g_player->blk580;
-    a0->f604 = g_player->f604;
+    a0->charmLossObject = g_player->charmLossObject;
 }
 
 // Slot 16 of the dodge collider: starts the placed object, resolves its links, creates its

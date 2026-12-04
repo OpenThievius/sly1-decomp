@@ -11,6 +11,7 @@
 #include "object_message.h"
 #include "asm_func.h"
 #include "switched_collider.h"
+#include "counted_collider.h"
 #include "fpu.h"
 #include "globals.h"
 #include "agent_squad.h"
@@ -24,6 +25,8 @@
 #include "anim_curve.h"
 #include "vu0.h"
 #include "object_finder.h"
+#include "path_curve_object.h"
+#include "point_object.h"
 #include "functions/agent.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -539,14 +542,14 @@ void UpdateAgent(Agent* self, f32 dt)
         if (((AgentLinks*)self->squad)->state != AGENT_SQUAD_STATE_ALERTED) {
             Player* target = (Player*)self->desc08()->m62(self);
             if (target != 0 && target == g_player) {
-                if (target->contactOwner != 0 && IsObjectAttached((Collider*)target->contactOwner) != 0) {
-                    SetAgentDecoyTarget(self, g_player->contactOwner);
+                if (target->decoy != 0 && IsObjectAttached(target->decoy) != 0) {
+                    SetAgentDecoyTarget(self, g_player->decoy);
                     if (self->desc08()->m57(self) == 0) {
                         SetAgentDecoyTarget(self, 0);
                     } else {
                         for (s32 i = 0; i < ((AgentLinks*)self->squad)->count; i++) {
                             if (((AgentLinks*)self->squad)->found[i] != self) {
-                                SetAgentDecoyTarget(self, g_player->contactOwner);
+                                SetAgentDecoyTarget(self, g_player->decoy);
                             }
                         }
                     }
@@ -2405,16 +2408,6 @@ s32 CanAgentSeeTarget(void)
     return 0;
 }
 
-// What func_001CB3D0 reads of the player's f23A0 and f23A8: a word that, set, ends the test.
-struct Blocker_23A0 {
-    u8 pad00[0x54];
-    s32 untargetable;       // 0x54: non-zero when the object the player holds stops agents targeting it
-};
-struct Blocker_23A8 {
-    u8 pad00[0x6C];
-    s32 untargetable;       // 0x6C: non-zero when the object the player holds stops agents targeting it
-};
-
 s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // Whether the agent should leave the player alone: only when its target is the player in state 6,
@@ -2442,10 +2435,10 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
         }
         break;
     case PLAYER_CONTEXT_MODE_SNEAK:
-        if (t->targetCurve != 0 && ((Blocker_23A0*)t->targetCurve)->untargetable != 0) {
+        if (t->targetCurve != 0 && t->targetCurve->revealsPlayer != 0) {
             return 0;
         }
-        if (t->targetPoint != 0 && ((Blocker_23A8*)t->targetPoint)->untargetable != 0) {
+        if (t->targetPoint != 0 && t->targetPoint->revealsPlayer != 0) {
             return 0;
         }
         if (Vu0::ToFloat(Vu0::Dot(dv, Vu0::Q(t->m110.r[0]))) > 0.0f) {
@@ -2453,10 +2446,10 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
         }
         break;
     case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
-        if (t->targetCurve != 0 && ((Blocker_23A0*)t->targetCurve)->untargetable != 0) {
+        if (t->targetCurve != 0 && t->targetCurve->revealsPlayer != 0) {
             return 0;
         }
-        if (t->targetPoint != 0 && ((Blocker_23A8*)t->targetPoint)->untargetable != 0) {
+        if (t->targetPoint != 0 && t->targetPoint->revealsPlayer != 0) {
             return 0;
         }
         if (Vu0::ToFloat(Vu0::Dot(diff, Vu0::Q(t->m110.r[0]))) < 0.0f) {

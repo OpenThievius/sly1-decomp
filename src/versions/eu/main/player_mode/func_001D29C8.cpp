@@ -14,17 +14,17 @@ void SelectPowerUp(s32 powerUp)
     case POWER_UP_MINE:
         if ((*(Player**)&g_player) == 0)
             goto tail;
-        if (((PlayerHeldObject*)(*(Player**)&g_player)->f1518) != 0) {
-            if (IsObjectAttached((BaseObject*)(*(Player**)&g_player)->f1518) != 0)
-                FadeOutPlacedObject((Collider*)(((PlayerHeldObject*)(*(Player**)&g_player)->f1518)), 0.5f);
+        if ((*(Player**)&g_player)->mine != 0) {
+            if (IsObjectAttached((*(Player**)&g_player)->mine) != 0)
+                FadeOutPlacedObject((*(Player**)&g_player)->mine, 0.5f);
         }
         break;
     }
     if ((*(Player**)&g_player) != 0) {
         g_stepScale = 1.0f;
-        if (((PlayerHeldObject*)(*(Player**)&g_player)->contactOwner) != 0) {
-            if (IsObjectAttached((BaseObject*)(*(Player**)&g_player)->contactOwner) != 0)
-                TakeCountedColliderTouch((CountedCollider*)(*(Player**)&g_player)->contactOwner, (*(Player**)&g_player), 1);
+        if ((*(Player**)&g_player)->decoy != 0) {
+            if (IsObjectAttached((*(Player**)&g_player)->decoy) != 0)
+                TakeCountedColliderTouch((*(Player**)&g_player)->decoy, (*(Player**)&g_player), 1);
         }
         SetStunActive((*(Player**)&g_player), 0);
         if ((*(Player**)&g_player) != 0) {

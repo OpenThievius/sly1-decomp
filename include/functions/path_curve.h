@@ -6,11 +6,14 @@
 
 #include "common.h"
 
+struct BufferedStream;
+struct Mat4A;
 struct NearestTimeQuery;
 struct PathCurve;
 struct Quad16;
 struct SplinePathCurve;
 struct Vec4;
+struct VectorConstraint;
 
 f32 AccumulateSegmentLengths(s32 n, void* buf, void* other);
 f32 WrapCurveTime(s32 count, f32* table, s32 wrap, f32 x);
@@ -24,35 +27,35 @@ f32 GetBaseCurveLengthAtTime(void);
 f32 GetBaseCurveTimeAtLength(void);
 s32 FindPathCurveSegmentByTime(PathCurve* self, f32 t, f32* a, f32* b);
 s32 FindPathCurveSegmentByLength(PathCurve* self, f32 t, f32* a1, f32* a2);
-f32 MeasureSplinePathDistance(NearestTimeQuery* self);
+f32 MeasureSplinePathDistance(NearestTimeQuery* self, f32 t);
 f32 GetPathCurveEndTime(PathCurve* obj);
 f32 GetPathCurveEndLength(PathCurve* obj);
-f32 MeasurePathCurveDistance(NearestTimeQuery* self);
+f32 MeasurePathCurveDistance(NearestTimeQuery* self, f32 t);
 void FindPathCurveNearestTime(PathCurve* self, Vec4* a1, Vec4* a2, Vec4* a3, Vec4* a4, f32* a5, f32* a6, f32 f12);
 f32 GetPathCurveSearchStep(PathCurve* self);
-void ReadPathCurve(PathCurve* self, void* src);
+void ReadPathCurve(PathCurve* self, BufferedStream* src);
 void SamplePathCurveAtTime(PathCurve* self, f32 t, Vec4* pos, Vec4* tan);
 void SamplePathCurveAtLength(PathCurve* self, f32 t, Vec4* pos, Vec4* tan);
-void DrawPathCurveSegment(PathCurve* self, s32 idx, void* a2, u8* a3, void* a4, s32 a5);
-void TransformPathCurvePoints(PathCurve* self,void* a,void* b);
+void DrawPathCurveSegment(PathCurve* self, s32 idx, Quad16* m, u8* a3, void* color, s32 a5);
+void TransformPathCurvePoints(PathCurve* self, Mat4A* from, Mat4A* to);
 f32 GetPathCurveLengthAtTime(PathCurve* self, f32 t0);
 f32 GetPathCurveTimeAtLength(PathCurve* self, f32 t0);
 f32 FillPathCurveLengths(PathCurve* self);
-void FindPathCurveNearestPoint(PathCurve* self, void* a1, void* a2, void* a3, void* a4, f32* out0, f32* out1);
-void ProjectOntoPathCurveNearTime(PathCurve* self, f32 t, void* a1, void* a2, f32* a3, f32* a4, f32* a5, f32* a6);
-void ProjectOntoPathCurveNearLength(PathCurve* self, f32 t, void* a1, void* a2, f32* a3, f32* a4, f32* a5, f32* a6);
-void ReadSplinePathCurve(SplinePathCurve* self, void* src);
+void FindPathCurveNearestPoint(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
+void ProjectOntoPathCurveNearTime(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
+void ProjectOntoPathCurveNearLength(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
+void ReadSplinePathCurve(SplinePathCurve* self, BufferedStream* src);
 void ResetSplineSegmentCache(SplinePathCurve* obj);
 void SampleSplineSegment(SplinePathCurve* self, s32 i);
-void SampleSplinePathAtTime(SplinePathCurve* self, f32 t, void* a1, Vec4* a2);
-void SampleSplinePathAtLength(SplinePathCurve* self, f32 length, void* a1, void* a2);
+void SampleSplinePathAtTime(SplinePathCurve* self, f32 t, Vec4* pos, Vec4* dir);
+void SampleSplinePathAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4* dir);
 void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* m, u8* a3, void* a4);
-void TransformSplinePathPoints(SplinePathCurve* self, void* a, void* b);
+void TransformSplinePathPoints(SplinePathCurve* self, Mat4A* from, Mat4A* to);
 f32 GetSplineLengthAtTime(SplinePathCurve* self, f32 t0);
 f32 GetSplineTimeAtLength(SplinePathCurve* self, f32 t0);
 void FillSplinePathLengths(SplinePathCurve* self);
-void FindSplinePathNearestPoint(SplinePathCurve* self, Vec4* pos, void* anchor, void* a3, void* a4, f32* a5, f32* a6);
-void FindSplinePathNearestTime(SplinePathCurve* self, Vec4* a1, void* a2, void* a3, void* a4, f32* a5, f32* a6, f32 f12);
-void ProjectOntoSplinePathNearLength(SplinePathCurve* self, f32 length, Vec4* a1, void* a2, void* a3, void* a4, f32* a5, f32* a6);
+void FindSplinePathNearestPoint(SplinePathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
+void FindSplinePathNearestTime(SplinePathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
+void ProjectOntoSplinePathNearLength(SplinePathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 
 #endif

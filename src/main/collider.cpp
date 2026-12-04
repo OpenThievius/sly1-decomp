@@ -88,12 +88,6 @@ void PopBackMemoryMark(void);
 void* AllocateBackMemory(u32 bytes);
 void* AllocateBackMemory(s32 size);
 s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
-// What a vector is constrained by: an axis, and how (0 none, 1 the part along the axis removed,
-// 2 only the part along it kept, 3 zero).
-struct VectorConstraint {
-    Vec4 axis;             // 0x00
-    s32 kind;               // 0x10
-};
 // A quadword passed by value in one register (func_001B8820's position).
 typedef u64 Qword128 __attribute__((mode(TI)));
 void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, Qword128 q, Mat3* c);

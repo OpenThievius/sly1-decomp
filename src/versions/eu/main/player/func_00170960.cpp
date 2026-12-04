@@ -127,15 +127,15 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 self->effects[self->effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)self->f59C + 0x140, D_002637CC, 0);
+                    fx->vt->m00(fx, (u8*)&self->trailSources[0]->v140, D_002637CC, 0);
                     AddEffectListener(fx, self);
                     PlacedObject* to = (PlacedObject*)h->f2D8;
-                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->v140), Vu0::Q(((PlacedObject*)self->f59C)->v140))));
+                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->v140), Vu0::Q(self->trailSources[0]->v140))));
                     fx->p20 = to;
                     d = nearest >? d;
                     fx->life = left <? (d * 0.00055555557f);
                     fx->vC0 = g_currentWorld->gravity;
-                    fx->p134 = (void*)self->f59C;
+                    fx->p134 = self->trailSources[0];
                 }
             }
             break;
@@ -176,10 +176,10 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 self->effects[self->effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)h->f2D8 + 0x140, 1.0f / D_002637CC, 0);
+                    fx->vt->m00(fx, (u8*)&((PlacedObject*)h->f2D8)->v140, 1.0f / D_002637CC, 0);
                     AddEffectListener(fx, self);
-                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->f2D8)->v140), Vu0::Q(((PlacedObject*)self->f59C)->v140))));
-                    fx->p20 = (void*)self->f59C;
+                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->f2D8)->v140), Vu0::Q(self->trailSources[0]->v140))));
+                    fx->p20 = self->trailSources[0];
                     d = nearest >? d;
                     f32 life = left <? (d * 0.0016666667f);
                     fx->life = life;
@@ -222,10 +222,10 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         void* held;
         switch (self->state) {
         case PLAYER_STATE_SWING:
-            held = (void*)self->boundObject;
+            held = self->boundObject;
             goto check;
         case PLAYER_STATE_CLIMB:
-            held = (void*)self->aimCurve;
+            held = self->aimCurve;
             goto check;
         case PLAYER_STATE_CONTEXT:
             if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x5E (RedirectObject) (descriptor D_0021B408, 0x340 bytes), a placed object that can point at itself
-// (func_001DE768 raises a flag when it does) and keeps a four-word value at 0x320. Written for
-// this project from what retail's code does (config/us/classes.tsv).
+// (func_001DE768 raises a flag when it does) and keeps a four-word value at 0x320. It hangs a chain
+// of objects below it and moves them each frame with gravity and drag (SimulateRedirectChain): the
+// player's two chains (Player::tailChain, secondChain) are of this class [inference: same layout].
+// Written for this project
+// from what retail's code does (config/us/classes.tsv).
 //
 // Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
 // field at its retail offset.

@@ -180,7 +180,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
     if (state != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE) {
         chained = state == g_caneModeStanceCounterpart.mode[old];
     }
-    PlacedObject* hitbox = (PlacedObject*)self->slotObjects[0];
+    Collider* hitbox = self->attackVolumes[ATTACK_VOLUME_CANE];
     if (hitbox != 0 && chained == 0) {
         hitbox->desc->m03(hitbox);
     }
@@ -494,7 +494,7 @@ tail:
 // be after leadTime) to the line ahead of the player (from the offset, moved by the velocity
 // over leadTime), within 300 units and within maxAngle radians of the heading, and gives the
 // best spot in *found and the vector to its hit point in dir.
-void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, void** found, f32* dir, f32 leadTime, f32 maxAngle)
+void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot** found, f32* dir, f32 leadTime, f32 maxAngle)
 {
     ListFrame frame;
     Mat3 rot;
@@ -555,7 +555,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, void** 
 // 0 for none.
 struct NearestAhead {
     f32 dir[4];
-    void* found;
+    AimSpot* found;
 };
 // Two entries of a blend record, 0xC bytes apart, whose weights func_001399F8 takes.
 struct TwoBlendWeights { f32 a; u8 pad[0xC - 4]; f32 b; };

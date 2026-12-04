@@ -14,8 +14,8 @@ struct BufferedStream;
 // 0x3A: slot 6 appends it to the list (func_00152470), slot 7 removes it (func_00152600),
 // slot 9 keeps the link across the copy.
 struct ListedCollisionPart : Collider {
-    s32 skipSteering;       // 0x550: 0 means func_0016A580 (slot 28) lets the parts follow it
-    u8 pad554[0x558 - 0x554];
+    s32 heldByPlayer;       // 0x550: 1 while the player holds it (SetPartHeldByPlayer); slot 28 (StepListedCollisionPart) steers it upright only while 0
+    f32 holdTime;           // 0x554: the clock when heldByPlayer last changed
     ObjectListLink listLink;         // 0x558: the link in the list (func_00152438 gets the offset)
     f32 ringRadius;         // 0x560: the radius of the ring round it the player circles
                             // (ChooseNearbyPlayerTarget; FindRingPointTowardCollider stands 70 out)

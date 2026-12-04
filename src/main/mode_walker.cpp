@@ -340,8 +340,6 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
     if (self->pulseActive != 0 && self->walkerMode != 2 && g_gameClock[1] - self->pulseFadeStart > 2.0f) self->pulseActive = 0;
 }
 
-typedef void (*PathSampleFn)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);
-
 // A matrix set from three rows passed by reference as the signed 128-bit type: the unsigned rows
 // the caller passes are each copied to a temporary of their own, a scalar's memory, which retail's
 // frame keeps after the matrix locals (docs/TOOLCHAIN.md, "Rows bound by reference as s128").
@@ -364,7 +362,7 @@ void RecomputeModeWalker(ModeWalker* self)
         Mat3 m1;
         Mat3 m2;
         PathCurve* curve = self->path->curve;
-        PathSampleFn fn = (PathSampleFn)curve->vt->m01;
+        void (*fn)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->m01;
         if (fn) {
             fn(curve, self->pathTime, &pos, &dir);
         }

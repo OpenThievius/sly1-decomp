@@ -497,8 +497,6 @@ include/on_off_object.h:OnOffObject.f2DC	role not shown	ReadMeshTables output on
 include/on_off_object.h:OnOffObject.f384	role not shown	nonzero stops the forced-state check for a player in state 2; meaning unclear)
 include/pad_record.h:PadRecord.f20	role not shown	union with lastReadTime)
 include/pad_record.h:PadRecord.fA8	role not shown	union with buttons)
-include/path_curve_object.h:TargetCurve.f4C	no reader	1 at setup)
-include/path_curve_object.h:TargetCurve.f50	no reader	3 at setup)
 include/placed_model_parts.h:BatchVertexWords.f20	role not shown	a packet word)
 include/placed_model_parts.h:StripHeader.f14	role not shown	a byte read from the stream, scaled into a packet word)
 include/placed_model_parts.h:StripUnpack.f10	role not shown	a packet header constant, 3 or 4)
@@ -508,7 +506,6 @@ include/placed_object.h:PlacedObject.f2A4	role not shown	a radius set with bound
 include/placed_object.h:PlacedObject.f8C	role not shown	read as a face tree by TestPointAgainstObjectShape; no writer found)
 include/placed_object.h:PlacedObject.f98	role not shown	
 include/placed_object.h:PlacedObjectElement.f14	role not shown	
-include/point_object.h:TargetPoint.f68	no reader	1 at set-up)
 include/point_object.h:TextPointObject.f54	no reader	0.5 set when the text panel gathers the object)
 include/point_object.h:TextPointObject.f58	no reader	0.5 set when the text panel gathers the object)
 include/pooled_object.h:PooledObject.f57C	role not shown	union with holder, which already names it)
@@ -568,9 +565,6 @@ include/switched_collider.h:Player.f1060	role not shown	read in a few places, no
 include/switched_collider.h:Player.f1064	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f1068	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f118C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1504	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1508	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1518	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f1530	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f1538	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f1540	role not shown	read in a few places, none shows what it holds
@@ -592,8 +586,6 @@ include/switched_collider.h:Player.f23E0	role not shown	read in a few places, no
 include/switched_collider.h:Player.f23E4	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f23F0	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f23F4	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2490	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2494	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f2498	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f249C	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f24FC	role not shown	read in a few places, none shows what it holds
@@ -602,18 +594,11 @@ include/switched_collider.h:Player.f2508	role not shown	read in a few places, no
 include/switched_collider.h:Player.f25B8	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f25BC	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f25C0	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f25CC	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f25D0	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f25D4	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f267C	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f26A0	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f26B0	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f271C	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f2720	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f272C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f274C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2754	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2760	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f2764	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f2770	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f2B74	no reader	never accessed by name in src/ or include/
@@ -645,15 +630,11 @@ include/switched_collider.h:PlayerLinkedCollider.f658	role not shown	read in a f
 include/switched_collider.h:PlayerLinkedCollider.f65C	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Vault.f654	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:SwitchedCollider.f580	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:SwitchedCollider.f584	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:SwitchedCollider.f588	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:SwitchedCollider.f594	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:SwitchedCollider.f598	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:SwitchedCollider.f59C	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:SwitchedCollider.f5E0	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:SwitchedCollider.f5F0	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:SwitchedCollider.f600	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:SwitchedCollider.f604	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:TintBlendCollider.f73C	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:TurningCollider.f618	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:TurningCollider.f61C	role not shown	read in a few places, none shows what it holds

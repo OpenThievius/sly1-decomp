@@ -250,7 +250,7 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
                 AddEffectListener(n, self);
                 f32 r = GetAnimationMarkerTime((Animation*)self->f5F0, 0x13F);
                 n->life = r;
-                n->i20 = self->f59C;
+                n->i20 = (s32)self->trailSources[0];
                 n->vC0 = other->world->gravity;
                 n->p134 = other;
             }
@@ -435,9 +435,9 @@ void HandleStepSequenceSkipButtons(void* self, PadRecord* rec)
     ClearPadPressedBits(rec, 0xC);
 }
 
-// Per-frame update of a switched collider: updates it as a collider, then, of its three slot
-// objects, calls slot method 6 on the one at the level read from the save's counter (0 to 2) unless
-// it is hidden, and method 7 on the others; in states 1 and 3 it emits trail points.
+// Per-frame update of a switched collider: updates it as a collider, then, of its three charm
+// displays, calls slot method 6 on the one at the save's charm count (0 to 2) unless it is
+// hidden, and method 7 on the others; in states 1 and 3 it emits trail points.
 void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -446,7 +446,7 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
     s32 lim = ClampInt::Of(cnt, 0, 2);
 
     for (s32 i = 0; i < 3; i++) {
-        void* e = self->f588[i];
+        BaseObject* e = self->charmDisplays[i];
         if ((self->flags & ((u64)1 << 32)) == 0 && i == lim) {
             if (e != 0) {
                 (*(SlotFn**)e)[6](e);
@@ -464,9 +464,9 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 }
 
 // Ends a switched collider's turn: takes one lucky charm (not below 0) unless the
-// Infinite Lucky Charms code is on, then, when it has an object f604, places that object at the collider's
-// frame and starts its animation (found by id 0x18C), otherwise spawns an effect at the collider
-// with the object in slot 1.
+// Infinite Lucky Charms code is on, then, when it has a charm-loss object, places that object at
+// the charm anchor's frame and starts its animation (found by id 0x18C), otherwise spawns an effect
+// at the anchor with the second charm display.
 void FinishSwitchedCollider(SwitchedCollider* self)
 {
     s32 flags = g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS;
@@ -475,13 +475,13 @@ void FinishSwitchedCollider(SwitchedCollider* self)
         g_saveData->luckyCharms = flags < n ? n : 0;
     }
 
-    PlacedObject* s1 = self->f604;
+    PlacedObject* s1 = self->charmLossObject;
     if (s1 != 0) {
         Mat3 tmp;
         s1->desc->m02(s1);
         s1->desc->m15(s1, 0);
-        RotateMatrixUpright(&((PlacedObject*)self->f584)->m110, 0, &tmp);
-        s1->desc02()->m1D(s1, &((PlacedObject*)self->f584)->v140);
+        RotateMatrixUpright(&self->charmAnchor->m110, 0, &tmp);
+        s1->desc02()->m1D(s1, &self->charmAnchor->v140);
         s1->desc02()->m1E(s1, &tmp);
         s1->desc02()->m20(s1, (Vec4*)&g_zeroVector);
         s1->desc02()->m21(s1, (Vec4*)&g_zeroVector);
@@ -490,11 +490,11 @@ void FinishSwitchedCollider(SwitchedCollider* self)
             CreateAnimationPlayerWithoutPresetTargets((Animation*)r, s1, 0.0f, 1.0f, 0, 0);
         }
     } else {
-        s32 v = (s32)self->f588[1];
+        s32 v = (s32)self->charmDisplays[1];
         if (v != 0) {
             u8* g = (u8*)&g_switchedEffectParams;
             *(s32*)(g + 0x28) = v;
-            SpawnEffectsAt((Quad16*)&((PlacedObject*)self->f584)->v140, (Quad16*)&g_unitZVector, 1, (SpawnTail*)g, (SpawnBlock*)&g_switchedEffectBlock, 0, 0);
+            SpawnEffectsAt((Quad16*)&self->charmAnchor->v140, (Quad16*)&g_unitZVector, 1, (SpawnTail*)g, (SpawnBlock*)&g_switchedEffectBlock, 0, 0);
         }
     }
 }
@@ -524,10 +524,10 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
     s32 count;
     if (sink != 0) {
         PlacedObject* target = 0;
-        void** nodes = (void**)&self->f59C;
+        PlacedObject** nodes = self->trailSources;
         for (u32 k = 0; k < 4; k++) {
-            if (nodes[k] != 0 && IsObjectAttached((BaseObject*)nodes[k]) != 0) {
-                target = (PlacedObject*)nodes[k];
+            if (nodes[k] != 0 && IsObjectAttached(nodes[k]) != 0) {
+                target = nodes[k];
                 break;
             }
         }

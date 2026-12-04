@@ -138,7 +138,7 @@ void* GetAgentStateClip(Agent* self, s32 index);
 void AddAgentExtraClip(Agent* self, s32 a, s32 b);
 void SetAgentSecondaryClipId(Agent* p, s32 a, s32 b);
 void AddAgentAttackPart(Agent* self, s32 a, s32 b);
-struct PathObject;
+struct TargetVector;
 void AddAgentClipGroup(Agent* self, s32 a1, s32 a2, s32 a3, s32 a4);
 void SetAgentMainClip(Agent* self, void* value);
 void AddPathFollowerEntry(PathFollower* self, void* item);
@@ -2577,13 +2577,14 @@ ScriptValue* IgnoreScriptPlayerArgument(ScriptValue* ret, Player* obj, s32 unuse
     return ret;
 }
 
-// Script function: binds the player to the given path object (SetPlayerPath).
+// Script function: binds the player to the given path object (SetPlayerPath), a climbable target
+// vector by the fields it reads (the class is not checked) [inference].
 ScriptValue* SetScriptPlayerPath(ScriptValue* ret, Player* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
     s32 kinds;
-    PathObject* out;
+    TargetVector* out;
     InitScriptValue(&q);
     kinds = 0x2000;
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
@@ -2659,7 +2660,7 @@ ScriptValue* QueueScriptPlayerWalkerActivation(ScriptValue* ret, Player* obj, s3
     ScriptValue q;
     ScriptValue t;
     s32 kinds;
-    u8* out;
+    StateWalkerGroup* out;
     InitScriptValue(&q);
     kinds = 0x2000;
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);

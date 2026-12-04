@@ -3768,7 +3768,7 @@
 #define CopyKeepingListLink                               func_0016A500
 #define TestListedCollisionPartMayContact                 func_0016A548
 #define StepListedCollisionPart                           func_0016A580
-#define SetPooledObjectPlayerHold                         func_0016A5F0
+#define SetPartHeldByPlayer                               func_0016A5F0
 #define CountHeldPooledChildren                           func_0016A758
 #define FindEarliestPooledChild                           func_0016A820
 #define FindRingPointTowardCollider                       func_0016A910
@@ -3872,7 +3872,7 @@
 #define SavePlayerPreviousPosition                        func_00172AE0
 #define SetPlayerBoundsPoints                             func_00172B08
 #define UpdatePlayerBounds                                func_00172B88
-#define FindFirstAttachedSlotObject                       func_00172BF8
+#define FindFirstAttachedAttackVolume                     func_00172BF8
 #define CollidePlayerWithObject                           func_00172CF0
 #define GetPlayerContactMode                              func_00172EB8
 #define CapturePlayerPose                                 func_00172EE0

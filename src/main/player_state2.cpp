@@ -727,7 +727,7 @@ void SendDiveLandingEvents(Player* self)
     AimSpot* n;
     s32 i;
 
-    if (!IsObjectAttached((BaseObject*)self->slotObjects[3])) {
+    if (!IsObjectAttached(self->attackVolumes[ATTACK_VOLUME_DIVE_COLLECTION])) {
         return;
     }
     RecordCameraTimestamp(g_camera);
@@ -926,9 +926,6 @@ extern f32 g_gameTime;
 extern f32 g_gameClock[];
 extern u16 D_00262D18;
 
-// Slot 1 of a rail's curve as this function calls it: the point at a length.
-typedef void (*RailPointFn)(PathCurve* self, f32 t, Vec4* out, s32 a);
-
 // The airborne player's step. Each leap state reads the game clock through a pointer of its own,
 // formed before the leap record is loaded, as retail's order shows; state 6's test is written with
 // named values so that cross-jumping merges it into state 7's compare.
@@ -941,10 +938,10 @@ void UpdatePlayerInAir(Player* p)
     if (p->caneMode == PLAYER_CANE_MODE_NONE) {
         switch (p->subState) {
         case 13:
-            ((void (*)(void*, s32, f32*, f32))PlaceOnTargetPoint)(p->targetPoint, 0, &p->heading, p->targetPointPlace);
+            PlaceOnTargetPoint(p->targetPoint, 0, &p->heading, p->targetPointPlace);
             break;
         case 12:
-            ((void (*)(void*, s32, f32*, f32))PlaceOnTargetCurve)(p->targetCurve, 0, &p->heading, p->targetCurvePos);
+            PlaceOnTargetCurve(p->targetCurve, 0, &p->heading, p->targetCurvePos);
             break;
         default:
             if (D_00263E54 < Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(p->v150), Vu0::Q(p->v150))))) {
@@ -1076,9 +1073,9 @@ void UpdatePlayerInAir(Player* p)
             SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             break;
         }
-        b = *(Vec4*)&((TargetFindingPoint*)p->leapTarget)->pos;
+        b = *(Vec4*)&p->leapTarget->pos;
         c = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)((TargetFindingPoint*)p->leapTarget)->parent, 0, rec->time18 - g_gameClock[1], &b, 0, &c, 0);
+        TransformPointAtTime((PlacedObject*)p->leapTarget->parent, 0, rec->time18 - g_gameClock[1], &b, 0, &c, 0);
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
@@ -1093,9 +1090,9 @@ void UpdatePlayerInAir(Player* p)
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        b = *(Vec4*)&((ListedPointObject*)p->targetNode)->pos;
+        b = *(Vec4*)&p->targetNode->pos;
         c = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)((ListedPointObject*)p->targetNode)->parent, 0, rec->time18 - g_gameClock[1], &b, 0, &c, 0);
+        TransformPointAtTime((PlacedObject*)p->targetNode->parent, 0, rec->time18 - g_gameClock[1], &b, 0, &c, 0);
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
@@ -1110,11 +1107,11 @@ void UpdatePlayerInAir(Player* p)
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        PathCurve* t = ((Rail*)p->targetTrack)->curve;
+        PathCurve* t = p->targetTrack->curve;
         if (t->vt->m01 != 0) {
-            ((RailPointFn)t->vt->m01)(t, p->trackPos, &b, 0);
+            t->vt->m01(t, p->trackPos, &b, 0);
         }
-        TransformPointAtTime((PlacedObject*)((Rail*)p->targetTrack)->parent, 0, ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1], &b, 0, 0, 0);
+        TransformPointAtTime((PlacedObject*)p->targetTrack->parent, 0, ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1], &b, 0, 0, 0);
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         break;
@@ -1123,14 +1120,14 @@ void UpdatePlayerInAir(Player* p)
         const f32* clock = g_gameClock;
         OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)p->selfPoseSource;
         if (rec->time18 < clock[1]) {
-            p->contextMode = ((TargetPoint*)p->targetPoint)->sneakMode;
+            p->contextMode = p->targetPoint->sneakMode;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        PlaceOnTargetPoint((TargetPoint*)p->targetPoint, &b, 0, p->targetPointPlace);
-        TransformPointBetweenFrames(0, (PlacedObject*)((TargetPoint*)p->targetPoint)->parent, &b, &b);
+        PlaceOnTargetPoint(p->targetPoint, &b, 0, p->targetPointPlace);
+        TransformPointBetweenFrames(0, (PlacedObject*)p->targetPoint->parent, &b, &b);
         c = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)((TargetPoint*)p->targetPoint)->parent, 0, ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1], &b, 0, &c, 0);
+        TransformPointAtTime((PlacedObject*)p->targetPoint->parent, 0, ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1], &b, 0, &c, 0);
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
@@ -1141,14 +1138,14 @@ void UpdatePlayerInAir(Player* p)
         const f32* clock = g_gameClock;
         OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)p->selfPoseSource;
         if (rec->time18 < clock[1]) {
-            p->contextMode = ((TargetCurve*)p->targetCurve)->sneakMode;
+            p->contextMode = p->targetCurve->sneakMode;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        PlaceOnTargetCurve((TargetCurve*)p->targetCurve, &b, 0, p->targetCurvePos);
-        TransformPointBetweenFrames(0, (PlacedObject*)((TargetCurve*)p->targetCurve)->parent, &b, &b);
+        PlaceOnTargetCurve(p->targetCurve, &b, 0, p->targetCurvePos);
+        TransformPointBetweenFrames(0, (PlacedObject*)p->targetCurve->parent, &b, &b);
         c = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)((TargetCurve*)p->targetCurve)->parent, 0, ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1], &b, 0, &c, 0);
+        TransformPointAtTime((PlacedObject*)p->targetCurve->parent, 0, ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1], &b, 0, &c, 0);
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
@@ -1160,7 +1157,7 @@ void UpdatePlayerInAir(Player* p)
         if (rec->time18 < g_gameTime) {
             SetPlayerState(p, PLAYER_STATE_SWING, PLAYER_SUBSTATE_SWING);
         } else {
-            ScorePlayerLeapToPoint(p, ((HookSpot*)p->boundObject)->parent, rec->time18 - g_gameTime, &((HookSpot*)p->boundObject)->pos, 0, &rec->pos, &rec->vec);
+            ScorePlayerLeapToPoint(p, p->boundObject->parent, rec->time18 - g_gameTime, &p->boundObject->pos, 0, &rec->pos, &rec->vec);
         }
         break;
     }

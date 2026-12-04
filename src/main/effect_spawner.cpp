@@ -812,7 +812,7 @@ void LoadEffectSpawner(EffectSpawner* self, BufferedStream* count)
     if (index != -1) {
         PathCurve* obj = CreatePathCurve(index);
         self->rec->curve20 = obj;
-        void (*fn)(PathCurve* self, void* stream) = obj->vt->m00;
+        void (*fn)(PathCurve* self, BufferedStream* stream) = obj->vt->m00;
         if (fn != 0) {
             fn(obj, count);
         }
@@ -2482,7 +2482,7 @@ void LoadRecordMember(RecordMember* self, void* stream)
         TransformRecord* n = GetOwnedSpawnRecord(self, 1);
         n->curve20 = CreatePathCurve(idx);
         if (n->curve20->vt->m00 != 0) {
-            n->curve20->vt->m00(n->curve20, stream);
+            n->curve20->vt->m00(n->curve20, (BufferedStream*)stream);
         }
     }
     TransformRecord* q = self->rec;

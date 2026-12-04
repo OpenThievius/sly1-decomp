@@ -413,11 +413,11 @@ held:
                     break;
                 }
             }
-            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE && self->f25CC == 0 && g_gameTime[0] - self->subStateStartTime >= 0.5f) {
+            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE && self->binocucomRaiseAnim == 0 && g_gameTime[0] - self->subStateStartTime >= 0.5f) {
                 sub = 0x22;
                 break;
             }
-            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOWER && self->f25D0 == 0 && g_gameTime[0] - self->subStateStartTime >= 0.25f) {
+            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOWER && self->binocucomLowerAnim == 0 && g_gameTime[0] - self->subStateStartTime >= 0.25f) {
                 state = 0;
                 sub = -1;
             }

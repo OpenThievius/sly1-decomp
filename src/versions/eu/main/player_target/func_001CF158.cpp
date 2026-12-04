@@ -25,7 +25,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     Rail* bestRail;
     TargetPoint* bestPoint;
     TargetCurve* bestCurve;
-    AimSpot* bestHook;
+    HookSpot* bestHook;
     TargetVector* bestClimb;
     f32 bestCost;
     f32 bestT;
@@ -160,7 +160,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         best0 = cur0;
         best1 = cur1;
         best0.z -= 75.0f;
-        bestHook = o;
+        bestHook = (HookSpot*)o;
         kind = 6;
         bestCost = cost <? bestCost;
         bestT = t;
@@ -202,7 +202,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         args.self = self;
         args.obj = o->parent;
         if (o->curve->vt->m02) {
-            ((PathShapeSampleFn)o->curve->vt->m02)(o->curve, tVectorBest, &args.c, 0);
+            o->curve->vt->m02(o->curve, tVectorBest, &args.c, 0);
         }
         FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &args, 0.5f, 0.25f, 0.25f, 3.0f, &t, 0);
         ScorePlayerLeapToPoint(self, args.obj, t, &args.c, 0, &cur0, &cur1);

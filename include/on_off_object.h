@@ -34,21 +34,13 @@ struct __attribute__((packed)) OnOffPackedPair {
     u64 v;
 };
 
-// A list of floats the loader finds by index (func_0014D9A8): its count and its values. It is
-// the key-frame curve PathCurve (include/path_curve.h): count is PathCurve::count and data is
-// PathCurve::lengths; func_001E2648 (on_off_object.cpp) can read it as a PathCurve through `curve`.
-struct OnOffCurve { u8 pad0[0xC]; s32 count; u8 pad1[4]; f32* data; };
-
 struct OnOffObject : PlacedObject {
     void* switchedCollider; // 0x2D0: the switched collider the object last saw active
     s32 f2D4;               // 0x2D4
     u8 f2D8[4];             // 0x2D8
     s32 f2DC;               // 0x2DC
     void* faceTree;         // 0x2E0: the face tree the active collider is tested against
-    union {
-        OnOffCurve* obj;         // 0x2E4: the list the stream names, or 0
-        PathCurve* curve;       // 0x2E4: the same, as the key-frame curve it is
-    };
+    PathCurve* curve;       // 0x2E4: the rail curve the stream names (func_0014D9A8), or 0; also the target curve's while the player sneaks along it (SetPlayerState)
     u8 f2E8[0x2F0 - 0x2E8]; // 0x2E8
     OnOffCameraBlock block2F0;       // 0x2F0
     s32 usesCylindricalFrame; // 0x380: nonzero: the camera frame is tracked as an angle

@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BaseObject;
+struct BufferedStream;
 struct Collider;
 struct PathCurveObject;
 struct Quad16;
@@ -33,7 +34,7 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt);
 void BuildRangeRecordPacket(RangeRecord* self);
 void QueueRangeRecordPacket(RangeRecord* o);
 void CollectRangeRecordsInReach(World* self, void* a1, s32 max, s32* outCount, RangeRecord** out, f32 f);
-void LoadPathCurveObject(PathCurveObject* self, void* obj);
+void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream);
 void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other);
 
 #endif

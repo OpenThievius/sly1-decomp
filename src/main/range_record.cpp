@@ -469,15 +469,15 @@ void CollectRangeRecordsInReach(World* self, void* a1, s32 max, s32* outCount, R
 
 // Loads a path-curve object: creates its curve from the stream's first byte, lets the curve read
 // its own data from the stream and then reads the property records.
-void LoadPathCurveObject(PathCurveObject* self, void* obj)
+void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
 {
-    PathCurve* p = CreatePathCurve(ReadBufferedU8((BufferedStream*)obj));
+    PathCurve* p = CreatePathCurve(ReadBufferedU8(stream));
     self->curve = p;
-    void (*fn)(PathCurve* self, void* stream) = p->vt->m00;
+    void (*fn)(PathCurve* self, BufferedStream* stream) = p->vt->m00;
     if (fn != 0) {
-        fn(p, obj);
+        fn(p, stream);
     }
-    ReadPropertyRecords(self, obj);
+    ReadPropertyRecords(self, stream);
 }
 
 // Gives the object a new parent. The path curve is told (its method at +4) the transforms of the

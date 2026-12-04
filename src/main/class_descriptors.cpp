@@ -274,18 +274,15 @@ struct AttachmentAndCurveBases {
 // Defined in src/main/anim_record.cpp.
 struct DrawnPart;
 
-// The types of PathCurveVt's slots.
-typedef void (*PathLoad)(PathCurve* self, void* stream);
-typedef void (*PathM01)(PathCurve* self, s32 a1, s32 a2);
-typedef void (*PathM02)(PathCurve* self, s32 a1, s32 a2);
-typedef void (*PathM03)(PathCurve* self, s32 idx, void* a2, u8* a3, void* a4, s32 a5);
-typedef void (*PathTransform)(PathCurve* self, void* a, void* b);
+// The types of PathCurveVt's slots, for the spline's functions, which take a SplinePathCurve.
+typedef void (*PathLoad)(PathCurve* self, BufferedStream* stream);
+typedef void (*PathSample)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);
+typedef void (*PathDraw)(PathCurve* self, s32 idx, Quad16* m, u8* a3, void* color, s32 a5);
+typedef void (*PathTransform)(PathCurve* self, Mat4A* from, Mat4A* to);
 typedef f32 (*PathArcAt)(PathCurve* self, f32 t);
-typedef f32 (*PathTimeAt)(PathCurve* self, f32 t);
-typedef f32 (*PathLast)(PathCurve* self);
 typedef f32 (*PathFill)(PathCurve* self);
-typedef void (*PathM10)(PathCurve* self, void* a1, void* a2, void* a3, void* a4, f32* out0, f32* out1);
-typedef void (*PathM11)(PathCurve* self, f32 t, void* a1, void* a2, f32* a3, f32* a4, f32* a5, f32* a6);
+typedef void (*PathNearest)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
+typedef void (*PathNearestFrom)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
 
 void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode);
 void InitPauseMenu(PauseMenu* self);
@@ -363,8 +360,8 @@ extern const ClassDescriptor<86> g_colliderClass = { &g_placedObjectClass, 0x3, 
     (Fn_Table)GetPathCurveEndLength, 0, 0, 0,
     0, 0,
 } };
-extern const PathCurveVt g_pathCurveKind0Methods = { (PathLoad)ReadPathCurve, (PathM01)SamplePathCurveAtTime, (PathM02)SamplePathCurveAtLength, (PathM03)DrawPathCurveSegment, (PathTransform)TransformPathCurvePoints, (PathArcAt)GetPathCurveLengthAtTime, (PathTimeAt)GetPathCurveTimeAtLength, (PathLast)GetPathCurveEndTime, (PathLast)GetPathCurveEndLength, (PathFill)FillPathCurveLengths, (PathM10)FindPathCurveNearestPoint, (PathM11)ProjectOntoPathCurveNearTime, (PathM11)ProjectOntoPathCurveNearLength, 0 };
-extern const PathCurveVt g_pathCurveKind1Methods = { (PathLoad)ReadSplinePathCurve, (PathM01)SampleSplinePathAtTime, (PathM02)SampleSplinePathAtLength, (PathM03)DrawSplinePathSegment, (PathTransform)TransformSplinePathPoints, (PathArcAt)GetSplineLengthAtTime, (PathTimeAt)GetSplineTimeAtLength, (PathLast)GetPathCurveEndTime, (PathLast)GetPathCurveEndLength, (PathFill)FillSplinePathLengths, (PathM10)FindSplinePathNearestPoint, (PathM11)FindSplinePathNearestTime, (PathM11)ProjectOntoSplinePathNearLength, 0 };
+extern const PathCurveVt g_pathCurveKind0Methods = { ReadPathCurve, SamplePathCurveAtTime, SamplePathCurveAtLength, DrawPathCurveSegment, TransformPathCurvePoints, GetPathCurveLengthAtTime, GetPathCurveTimeAtLength, GetPathCurveEndTime, GetPathCurveEndLength, FillPathCurveLengths, FindPathCurveNearestPoint, ProjectOntoPathCurveNearTime, ProjectOntoPathCurveNearLength, 0 };
+extern const PathCurveVt g_pathCurveKind1Methods = { (PathLoad)ReadSplinePathCurve, (PathSample)SampleSplinePathAtTime, (PathSample)SampleSplinePathAtLength, (PathDraw)DrawSplinePathSegment, (PathTransform)TransformSplinePathPoints, (PathArcAt)GetSplineLengthAtTime, (PathArcAt)GetSplineTimeAtLength, GetPathCurveEndTime, GetPathCurveEndLength, (PathFill)FillSplinePathLengths, (PathNearest)FindSplinePathNearestPoint, (PathNearestFrom)FindSplinePathNearestTime, (PathNearestFrom)ProjectOntoSplinePathNearLength, 0 };
 extern const ClassDescriptor<28> g_pathCurveObjectClass = { &g_objectClass, 0x6E, 0x0, 0x38, {
     (Fn_Table)InitObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,

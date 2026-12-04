@@ -8,6 +8,8 @@
 #include "switched_collider.h"
 #include "attachment.h"
 #include "value_range.h"
+#include "transform_object.h"
+#include "path_curve_object.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
 #include "functions/camera.h"
@@ -186,7 +188,6 @@ extern f32 g_gameClock[];
 struct LinkClock { s32 running; f32 time; f32 dt; };
 static inline const f32& ClockDt(const LinkClock* c) { return c->dt; }
 static inline f32 ClockTime(const LinkClock* c) { return c->time; }
-struct LinkAnchor { u8 pad0[0x18]; void* parent; u8 pad1C[0xB0 - 0x1C]; f32 fB0; };
 struct LinkSystem { u8 pad0[4]; PlacedObject* object; };
 
 f32 ApproachValueClampingVelocity(f32 a, f32 b, f32 c, f32 d, void* self, f32* out);
@@ -221,10 +222,10 @@ void PlacePlayerOnLinkedObject(Player* self)
     Vec4 along;
     Vec4 n1;
     Vec4 w1;
-    LinkAnchor* anchor = (LinkAnchor*)self->boundObject;
-    GetObjectWorldPosition((BaseObject*)anchor, &pos);
-    GetObjectWorldRotation((BaseObject*)self->boundObject, &rot);
-    ComputeObjectMotionInFrame((PlacedObject*)(((LinkAnchor*)self->boundObject)->parent), 0, &pos, &vel, 0, 0, 0);
+    HookSpot* anchor = self->boundObject;
+    GetObjectWorldPosition(anchor, &pos);
+    GetObjectWorldRotation(self->boundObject, &rot);
+    ComputeObjectMotionInFrame((PlacedObject*)self->boundObject->parent, 0, &pos, &vel, 0, 0, 0);
     Vu0::Q(delta) = Vu0::Q(dir) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(pos));
     f32 dist = NormalizeInPlace(&dir, g_unitZVector);
     Vu0::Q(rel) = Vu0::Sub(Vu0::Q(self->v150), Vu0::Q(vel));
@@ -271,7 +272,7 @@ void PlacePlayerOnLinkedObject(Player* self)
         }
     }
     f32 rate;
-    f32 r = ApproachValueClampingVelocity(dist, speed, g_linkLengthMax - ((LinkAnchor*)self->boundObject)->fB0, ClockDt((LinkClock*)g_gameClock), g_linkLengthRamp, &rate);
+    f32 r = ApproachValueClampingVelocity(dist, speed, g_linkLengthMax - self->boundObject->linkOffset, ClockDt((LinkClock*)g_gameClock), g_linkLengthRamp, &rate);
     f32 lo = g_linkLengthMin;
     f32 hi = g_linkLengthMax;
     Vu0::Q(acc) = Vu0::MulX(Vu0::Q(acc), Vu0::Scalar((hi <? dist) / (lo >? r)));
@@ -354,7 +355,7 @@ void TurnPlayerTowardLinkedObject(Player* self)
     Mat3 b;
     Mat3 r;
     AddColliderForce(self, &self->linkAcceleration);
-    GetObjectWorldPosition((BaseObject*)self->boundObject, &pos);
+    GetObjectWorldPosition(self->boundObject, &pos);
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->v140));
     BuildShortestArcRotation(&g_unitZVector, &d, &a);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &b);
@@ -426,7 +427,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     } else {
         self->linkReturnState = -1;
     }
-    GetObjectWorldPosition((BaseObject*)self->boundObject, &pos);
+    GetObjectWorldPosition(self->boundObject, &pos);
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->v140)), Vu0::Q(g_unitZVector)));
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &m);
     Vu0::Q(local) = Vu0::RotateTransposed(m, Vu0::Q(dir));
@@ -521,35 +522,26 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     ((LinkAimMessage*)self->stateAnimPlayer)->f18 = ClampToMagnitude((((LinkedPartBlend*)self->linkBlend)->f34 * (c + 1.0f) * 0.5f - ((LinkAimMessage*)self->stateAnimPlayer)->f14) / g_gameClock[2], g_linkAngleRateLimit);
 }
 
-
-// The object a link was made to: its parent is the frame it is in, then the item to ask and
-// a point of its own.
-struct LinkedFrame : BaseObject {
-    BaseObject* item;       // 0x34
-    u8 pad38[0x40 - 0x38];
-    Vec4 point;            // 0x40
-};
-typedef void (*LinkItemFn)(BaseObject* self, Vec4* a, f32 t, s32 b, Vec4* c, s32 d, s32 e, void* f);
-
 // Lets go of a linked object that has got too far: the first beyond 50 units, the second, after
 // asking its item, beyond 50 units squared.
 void ReleaseFarPlayerLinks(Player* self)
 {
     Vec4 pos;
     Vec4 q;
-    LinkedFrame* a = (LinkedFrame*)self->previousBoundObject;
+    HookSpot* a = self->previousBoundObject;
     if (a != 0) {
-        TransformPointBetweenFrames((PlacedObject*)a->parent, 0, &a->point, &pos);
+        TransformPointBetweenFrames((PlacedObject*)a->parent, 0, &a->pos, &pos);
         if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)self->caneTip)->v140), Vu0::Q(pos)))) > 50.0f) {
             self->previousBoundObject = 0;
             self->stateBits = 0;
         }
     } else {
         if (self->previousAimCurve != 0) {
-            TransformPointBetweenFrames(0, (PlacedObject*)((LinkedFrame*)self->previousAimCurve)->parent, &((PlacedObject*)self->caneTip)->v140, &pos);
-            LinkItemFn fn = (LinkItemFn)((void**)((LinkedFrame*)self->previousAimCurve)->item->desc)[12];
+            TransformPointBetweenFrames(0, (PlacedObject*)self->previousAimCurve->parent, &((PlacedObject*)self->caneTip)->v140, &pos);
+            PathCurve* curve = self->previousAimCurve->curve;
+            void (*fn)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->m12;
             if (fn != 0) {
-                fn(((LinkedFrame*)self->previousAimCurve)->item, &pos, self->f2218, 0, &q, 0, 0, &self->f2218);
+                fn(curve, self->f2218, &pos, 0, &q, 0, 0, &self->f2218);
             }
             if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(q), Vu0::Q(q))) > 2500.0f) {
                 self->previousAimCurve = 0;
@@ -638,25 +630,15 @@ struct HeadingVector {
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// Gives the heading, as an angle in the x/y plane, of the linked owner's direction in the world
+// Gives the heading, as an angle in the x/y plane, of the bound hook's first axis in the world
 // frame.
 void GetLinkedObjectHeading(Player* self, f32* heading)
 {
     HeadingVector v;
-    BaseObject* owner = self->boundObject;
-    // the bound object's class is not known: a vector at 0x50
-    TransformDirectionBetweenFrames((PlacedObject*)owner->parent, 0, (Vec4*)((u8*)owner + 0x50), (Vec4*)&v);
+    HookSpot* owner = self->boundObject;
+    TransformDirectionBetweenFrames((PlacedObject*)owner->parent, 0, &owner->rot.r[0], (Vec4*)&v);
     *heading = ArctangentOfRatio(v.y, v.x);
 }
-
-struct LinkSource {
-    u8 pad00[0x18];
-    void* frame;            // 0x18
-    u8 pad1C[0x40 - 0x1C];
-    Vec4 point;            // 0x40
-    u8 pad50[0xB0 - 0x50];
-    f32 reach;              // 0xB0
-};
 
 struct LinkRecord {
     u8 pad00[0x80];
@@ -674,14 +656,14 @@ void ComputePlayerLinkPose(Player* self, Vec4* pos, Mat3* rotA, Mat3* rotB)
     Mat3 arc;
     Mat3 axis;
     Vec4 k;
-    LinkSource* source = (LinkSource*)self->boundObject;
+    HookSpot* source = self->boundObject;
     PlacedObject* held = ((LinkRecord*)((PlacedObject*)self->f61C)->linkRecord)->object;
-    TransformPointBetweenFrames((PlacedObject*)source->frame, self, &source->point, &a);
+    TransformPointBetweenFrames((PlacedObject*)source->parent, self, &source->pos, &a);
     TransformPointBetweenFrames(0, self, &held->v140, &b);
     Vu0::Q(gap) = Vu0::Sub(Vu0::Q(a), Vu0::Q(b));
     BuildShortestArcRotation(&g_unitXVector, &gap, &arc);
     u128 here = Vu0::Q(a);
-    u128 reach = Vu0::FromFloatAt(((LinkSource*)self->boundObject)->reach);
+    u128 reach = Vu0::FromFloatAt(self->boundObject->linkOffset);
     Vu0::Q(k) = reach;
     Vu0::Q(a) = Vu0::MulAddX(here, Vu0::NormalizeOr(Vu0::Q(gap), Vu0::Q(g_zeroVector)), reach);
     BuildAxisAngleMatrix(&g_unitXVector, g_linkPoseTiltA, &axis);

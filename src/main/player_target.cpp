@@ -105,7 +105,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     f32 vectorT;
     s32 kind = -1;
     f32 best = target != 0 ? -3.40282347e+38f : g_targetSearchLimit;
-    AimSpot* obj;
+    HookSpot* obj;
     TargetCurve* curve;
     ListedCollisionPart* part;
     TargetPoint* point;
@@ -154,7 +154,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
             f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(self->v140)))) - g_targetReach;
             if (d < (best <? 0.0f) || o == target) {
                 best = best <? d;
-                obj = o;
+                obj = (HookSpot*)o;
                 kind = 6;
             }
         }
@@ -296,8 +296,6 @@ void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4
     }
 }
 
-typedef void (*PathShapeSampleFn)(void* self, f32 t, Vec4* pos, Vec4* tan);
-
 f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
@@ -330,7 +328,7 @@ void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t)
     f32 hi;
     PathCurve* curve = node->curve;
     if (curve->vt->m01 != 0) {
-        ((PathShapeSampleFn)curve->vt->m01)(curve, t, &a, &b);
+        curve->vt->m01(curve, t, &a, &b);
     }
     TransformPointBetweenFrames((PlacedObject*)node->parent, 0, &a, &c);
     TransformDirectionBetweenFrames((PlacedObject*)node->parent, 0, &b, &d);
@@ -505,7 +503,7 @@ f32 ScoreTargetPathNearest(PathScoreContext* self, f32 t)
     TargetVector* n = self->target;
     PathCurve* o = n->curve;
     if (o->vt->m02 != 0) {
-        ((PathShapeSampleFn)o->vt->m02)(o, t, &l.a, 0);
+        o->vt->m02(o, t, &l.a, 0);
     }
     f32 q = 0.25f;
     l.args.self = self->self;
@@ -647,7 +645,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     Rail* bestRail;
     TargetPoint* bestPoint;
     TargetCurve* bestCurve;
-    AimSpot* bestHook;
+    HookSpot* bestHook;
     TargetVector* bestClimb;
     f32 bestCost;
     f32 bestT;
@@ -782,7 +780,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         best0 = cur0;
         best1 = cur1;
         best0.z -= 75.0f;
-        bestHook = o;
+        bestHook = (HookSpot*)o;
         kind = 6;
         bestCost = cost <? bestCost;
         bestT = t;
@@ -824,7 +822,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         args.self = self;
         args.obj = o->parent;
         if (o->curve->vt->m02) {
-            ((PathShapeSampleFn)o->curve->vt->m02)(o->curve, tVectorBest, &args.c, 0);
+            o->curve->vt->m02(o->curve, tVectorBest, &args.c, 0);
         }
         FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &args, 0.5f, 0.25f, 0.25f, 3.0f, &t, 0);
         ScorePlayerLeapToPoint(self, args.obj, t, &args.c, 0, &cur0, &cur1);
@@ -986,35 +984,6 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     return state;
 }
 
-// What CollectPlayerTargetSpans reads: the player's record at +0x23BC (a frame at +0x18 and a mover at
-// +0x34), the angle at +0x23C4 and its flip flag at +0x23C8, and the target (a flag at +0x04,
-// the radius at +0x08, a point at +0x10, a pair of points at +0x20).
-struct TargetMover {
-    struct Vt { u8 pad0[4]; void (*placeAt)(TargetMover* self, f32 angle, s32 flag, void* out); void (*place)(TargetMover* self, f32 angle, void* out, s32 flag); u8 pad0C[0x20 - 0x0C]; f32 (*limit)(TargetMover* self); u8 pad24[0x28 - 0x24]; void (*nearest)(TargetMover* self, void* pos, s32 a, void* b, void* dir, void* c, f32* t); void (*track)(TargetMover* self, f32 angle, void* pos, s32 zero, void* dir, void* up, f32* angleOut, f32* limitOut); };
-    const Vt* vt;           // 0x00
-    u8 pad04[4];
-    s32 wraps;              // 0x08
-    s32 count;              // 0x0C
-    const f32* ends;        // 0x10: the angles the mover's pieces end at (ControlPlayerOnTarget reads the last)
-    const f32* low;         // 0x14: the angles the mover's pieces start at
-};
-// StepPlayerAlongTarget reads the record's active flag (+0x40), its limit (+0x44) and scale (+0x48), and
-// the player's float at +0x23C0.
-struct TargetFrameRecord {
-    u8 pad0[0x18];
-    void* frame;            // 0x18
-    u8 pad1C[0x34 - 0x1C];
-    TargetMover* mover;     // 0x34
-    u8 pad38[0x40 - 0x38];
-    s32 active;             // 0x40
-    f32 limit;              // 0x44
-    f32 scale;              // 0x48
-    u8 pad4C[0x50 - 0x4C];
-    u32 sides;              // 0x50: bits 0 and 1, the sides ControlPlayerOnTarget may leave it by
-    u8 pad54[0x58 - 0x54];
-    TargetFrameRecord* facing;  // 0x58: a record whose direction ControlPlayerOnTarget faces instead
-};
-
 // The phase clip a player's sub-states 0x11 and 0x14 advance (+0x2230): its clip, whose length
 // is at +0x34, the time and the speed.
 struct PhaseClip {
@@ -1077,11 +1046,11 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
     case PLAYER_CONTEXT_MODE_SNEAK:
     case PLAYER_CONTEXT_MODE_SNEAK_REVERSED: {
         if (self->targetCurve != 0) {
-            FindTargetCurveLengthNearCollider((TargetCurve*)self->targetCurve, &self->targetCurvePos, &a, &heading);
+            FindTargetCurveLengthNearCollider(self->targetCurve, &self->targetCurvePos, &a, &heading);
         } else if (self->targetPoint != 0) {
-            PlaceTargetPointNearCollider((TargetPoint*)self->targetPoint, &a, &heading);
+            PlaceTargetPointNearCollider(self->targetPoint, &a, &heading);
         } else {
-            FindRingPointTowardCollider((ListedCollisionPart*)self->heldObject, &a, &heading);
+            FindRingPointTowardCollider(self->heldObject, &a, &heading);
         }
         f32 speed;
         if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
@@ -1116,10 +1085,10 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         f32 v = side * speed;
         v = Fpu::Sqrt(speed * speed - Vu0::ToFloat(Vu0::Dot(Vu0::Q(c), Vu0::Q(c)))) <? v;
         f32 t;
-        if (self->targetCurve != 0 && ((TargetFrameRecord*)self->targetCurve)->mover->wraps == 0) {
+        if (self->targetCurve != 0 && self->targetCurve->curve->wrap == 0) {
             ApproachValueWithRamp(self->targetCurvePos, 30.0f, g_gameClock.dt, (RampProfile*)&b, &lo);
-            TargetMover* m = ((TargetFrameRecord*)self->targetCurve)->mover;
-            ApproachValueWithRamp(self->targetCurvePos, m->low[m->count - 1] - 30.0f, g_gameClock.dt, (RampProfile*)&b, &hi);
+            PathCurve* m = self->targetCurve->curve;
+            ApproachValueWithRamp(self->targetCurvePos, m->lengths[m->count - 1] - 30.0f, g_gameClock.dt, (RampProfile*)&b, &hi);
             t = ClampBetween(v, lo, hi);
         } else {
             t = v;
@@ -1146,9 +1115,9 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
             }
         } else {
             sub = PLAYER_SUBSTATE_CONTEXT_IDLE;
-            if (v < -g_driveSpeedThreshold && (((TargetFrameRecord*)self->targetCurve)->sides & 1)) {
+            if (v < -g_driveSpeedThreshold && (self->targetCurve->openEnds & 1)) {
                 sub = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? 0x13 : 0x12;
-            } else if (g_driveSpeedThreshold < v && (((TargetFrameRecord*)self->targetCurve)->sides & 2)) {
+            } else if (g_driveSpeedThreshold < v && (self->targetCurve->openEnds & 2)) {
                 sub = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? 0x12 : 0x13;
             }
             if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
@@ -1194,17 +1163,17 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         Vu0::Q(self->headingVelocity) = Vu0::Zero();
         break;
     case PLAYER_CONTEXT_MODE_RAIL: {
-        TargetFrameRecord* rec = (TargetFrameRecord*)self->targetTrack;
-        void* frame = rec->frame;
-        TargetMover* m = rec->mover;
+        Rail* rec = self->targetTrack;
+        BaseObject* frame = rec->parent;
+        PathCurve* m = rec->curve;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, (Vec4*)self->probeVertex, &a);
-        if (m->vt->track != 0) {
-            m->vt->track(m, self->trackPos, &a, 0, &b, &c, &self->trackPos, &self->trackDistance);
+        if (m->vt->m11 != 0) {
+            m->vt->m11(m, self->trackPos, &a, 0, &b, &c, &self->trackPos, &self->trackDistance);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &b, &d);
         TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &c, &e);
-        if (rec->active != 0 && m->wraps == 0) {
-            if (self->trackPos <= 0.0f || m->ends[m->count - 1] <= self->trackPos) {
+        if (rec->slides != 0 && m->wrap == 0) {
+            if (self->trackPos <= 0.0f || m->times[m->count - 1] <= self->trackPos) {
                 mode = PLAYER_STATE_AIR;
                 sub = PLAYER_SUBSTATE_FALL;
                 break;
@@ -1214,14 +1183,14 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         *(Vu0::Vec*)&e = NormalizeOrElse(Vu0::Vec::Of(e), Vu0::Vec::Of(g_unitXVector));
         f32 angle = ArctangentOfRatio(e.y, e.x);
         ComputePolarOffset((Vec3*)&h, self->stickHeading, 1.0f, 0.0f);
-        if (rec->facing == 0) {
+        if (rec->steerGuide == 0) {
             f = e;
         } else {
-            void* frame2 = rec->facing->frame;
+            BaseObject* frame2 = rec->steerGuide->parent;
             TransformPointBetweenFrames(0, (PlacedObject*)frame2, (Vec4*)self->probeVertex, &i);
-            TargetMover* m2 = rec->facing->mover;
-            if (m2->vt->nearest != 0) {
-                m2->vt->nearest(m2, &i, 0, 0, &j, 0, 0);
+            PathCurve* m2 = rec->steerGuide->curve;
+            if (m2->vt->m10 != 0) {
+                m2->vt->m10(m2, &i, 0, 0, &j, 0, 0);
             }
             TransformDirectionBetweenFrames((PlacedObject*)frame2, 0, &j, &f);
         }
@@ -1261,20 +1230,20 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
             self->trackReversed = 1;
             break;
         }
-        if (rec->active != 0) {
+        if (rec->slides != 0) {
             along = 0.0f;
         } else {
             // a field inside the blend items' byte array (the item record type is not known)
             i.y = -*(f32*)((u8*)self + 0xE40);
             i.x = -*(f32*)((u8*)self + 0xE90);
             i.z = g_railEdgeRampTime;
-            if (m->wraps != 0) {
+            if (m->wrap != 0) {
                 end = i.x;
             } else if (self->trackReversed != 0) {
                 ApproachValueWithRamp(self->trackDistance, g_targetPathEdgeInset, g_frameDt, (RampProfile*)&i, &end);
                 end = -end;
             } else {
-                ApproachValueWithRamp(self->trackDistance, m->vt->limit(m) - g_targetPathEdgeInset, g_frameDt, (RampProfile*)&i, &end);
+                ApproachValueWithRamp(self->trackDistance, m->vt->m08(m) - g_targetPathEdgeInset, g_frameDt, (RampProfile*)&i, &end);
             }
             f32 r = (end - i.y) / (i.x - i.y);
             along = ClampBetween(self->stickLevel, 0.0f, r);
@@ -1320,22 +1289,22 @@ void CollectPlayerTargetSpans(Player* self, TargetProbe* t, u8* out)
         *(Vec4*)(out + 0x20) = g_zeroVector;
         return;
     }
-    TargetFrameRecord* rec = (TargetFrameRecord*)self->targetTrack;
-    TargetMover* m = rec->mover;
-    void* frame = rec->frame;
+    Rail* rec = self->targetTrack;
+    PathCurve* m = rec->curve;
+    BaseObject* frame = rec->parent;
     f32 off = t->point.x;
     if (self->trackReversed != 0) {
         off = -off;
     }
-    f32 limit = m->vt->limit(m);
+    f32 limit = m->vt->m08(m);
     f32 angle;
-    if (m->wraps != 0) {
+    if (m->wrap != 0) {
         angle = WrapModulo(self->trackDistance + off, limit);
     } else {
-        angle = ClampBetween(self->trackDistance + off, *m->low, limit);
+        angle = ClampBetween(self->trackDistance + off, *m->lengths, limit);
     }
-    if (m->vt->place != 0) {
-        m->vt->place(m, angle, &pos, 0);
+    if (m->vt->m02 != 0) {
+        m->vt->m02(m, angle, &pos, 0);
     }
     TransformPointBetweenFrames((PlacedObject*)frame, self, &pos, &local);
     if (CollectBoundsSpans(&t->end, &t->point, &local, t->radius, 1, &span) > 0) {
@@ -1438,28 +1407,28 @@ void PinPlayerToTarget(Player* self)
     s32 code;
     switch (self->contextMode) {
     case PLAYER_CONTEXT_MODE_SPIRE:
-        ConvertPositionToWorld((BaseObject*)self->targetNode, &pos);
-        AddPlayerObjectContacts(self, 0x23, (BaseObject*)self->targetNode, &pos, 0, (Vec4*)self->probeVertex);
+        ConvertPositionToWorld(self->targetNode, &pos);
+        AddPlayerObjectContacts(self, 0x23, self->targetNode, &pos, 0, (Vec4*)self->probeVertex);
         break;
     case PLAYER_CONTEXT_MODE_RAIL: {
-        TargetFrameRecord* rec = (TargetFrameRecord*)self->targetTrack;
-        void* frame = rec->frame;
-        TargetMover* m = rec->mover;
+        Rail* rec = self->targetTrack;
+        BaseObject* frame = rec->parent;
+        PathCurve* m = rec->curve;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, (Vec4*)self->probeVertex, &pos);
-        if (m->vt->track != 0) {
-            m->vt->track(m, self->trackPos, &pos, 0, &local, &dir0, &self->trackPos, &self->trackDistance);
+        if (m->vt->m11 != 0) {
+            m->vt->m11(m, self->trackPos, &pos, 0, &local, &dir0, &self->trackPos, &self->trackDistance);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &local, &world);
         TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &dir0, &dir);
         code = 0x22;
-        if (((TargetFrameRecord*)self->targetTrack)->active == 0 && m->wraps == 0) {
+        if (self->targetTrack->slides == 0 && m->wrap == 0) {
             f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->v150), Vu0::Q(dir)));
             f32 side = -Vu0::ToFloat(Vu0::Dot(Vu0::Rotate(self->rot, Vu0::Q(self->headingVelocity)), Vu0::Q(dir)));
             if (along < -2.0f || side < 2.0f) {
-                f32 lim = m->low[0] + g_targetPathEdgeInset;
+                f32 lim = m->lengths[0] + g_targetPathEdgeInset;
                 if (self->trackDistance < lim) {
-                    if (m->vt->place != 0) {
-                        m->vt->place(m, lim, &local, 0);
+                    if (m->vt->m02 != 0) {
+                        m->vt->m02(m, lim, &local, 0);
                     }
                     TransformPointBetweenFrames((PlacedObject*)frame, 0, &local, &world);
                     code = 0x2A;
@@ -1467,10 +1436,10 @@ void PinPlayerToTarget(Player* self)
                 }
             }
             if (2.0f < along || -2.0f < side) {
-                f32 lim = m->low[m->count - 1] - g_targetPathEdgeInset;
+                f32 lim = m->lengths[m->count - 1] - g_targetPathEdgeInset;
                 if (lim < self->trackDistance) {
-                    if (m->vt->place != 0) {
-                        m->vt->place(m, lim, &local, 0);
+                    if (m->vt->m02 != 0) {
+                        m->vt->m02(m, lim, &local, 0);
                     }
                     TransformPointBetweenFrames((PlacedObject*)frame, 0, &local, &world);
                     Vu0::Q(k) = Vu0::FromFloat(-1.0f);
@@ -1481,7 +1450,7 @@ void PinPlayerToTarget(Player* self)
             }
         }
     call:
-        AddPlayerObjectContacts(self, code, (BaseObject*)self->targetTrack, &world, &dir, (Vec4*)self->probeVertex);
+        AddPlayerObjectContacts(self, code, self->targetTrack, &world, &dir, (Vec4*)self->probeVertex);
         break;
     }
     }
@@ -1526,7 +1495,7 @@ void ResetPlayerOnOffObject(Player* self)
     o->i414 = 5;
     o->f2D4 = 0;
     o->f2DC = 0;
-    o->obj = 0;
+    o->curve = 0;
     o->block2F0 = *(OnOffCameraBlock*)&g_onOffObjectDefaults;
     o->holdEnabled = 1;
     o->controllerKindBase = 3;
@@ -1553,19 +1522,19 @@ void StepPlayerAlongTarget(Player* self)
     Vec4 k;
     f32 bounds[2];
     if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-        TargetFrameRecord* rec = (TargetFrameRecord*)self->targetTrack;
-        if (rec->active != 0) {
-            TargetMover* m = rec->mover;
-            if (m->vt->placeAt != 0) {
-                m->vt->placeAt(m, self->trackPos, 0, &dir);
+        Rail* rec = self->targetTrack;
+        if (rec->slides != 0) {
+            PathCurve* m = rec->curve;
+            if (m->vt->m01 != 0) {
+                m->vt->m01(m, self->trackPos, 0, &dir);
             }
-            TransformDirectionBetweenFrames((PlacedObject*)rec->frame, 0, &dir, &dir);
+            TransformDirectionBetweenFrames((PlacedObject*)rec->parent, 0, &dir, &dir);
             f32 down = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->gravity)));
             f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->v150)));
             float* ramp = g_railSpeedRamp;
-            ApproachValueWithRamp(along, rec->limit, g_gameClock.dt, (RampProfile*)ramp, &bounds[0]);
-            ApproachValueWithRamp(along, -rec->limit, g_gameClock.dt, (RampProfile*)ramp, &bounds[1]);
-            f32 v = rec->scale * down;
+            ApproachValueWithRamp(along, rec->slideSpeedLimit, g_gameClock.dt, (RampProfile*)ramp, &bounds[0]);
+            ApproachValueWithRamp(along, -rec->slideSpeedLimit, g_gameClock.dt, (RampProfile*)ramp, &bounds[1]);
+            f32 v = rec->slideGravityScale * down;
             f32 hi = bounds[0];
             f32 lo = bounds[1];
             if (v < lo) {

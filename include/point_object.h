@@ -38,8 +38,9 @@ struct TargetPoint : PointObject {
     f32 radius5C;           // 0x5C: the radius of the circle round the point
     s32 targetId;           // 0x60: -1 for none (-1 at setup)
     void* target;           // 0x64: the object targetId names
-    s32 f68;                // 0x68: 1 at setup
-    u8 pad6C[0x70 - 0x6C];
+    s32 sneakUsesOnOffObject; // 0x68: 1 at setup: sneaking round it, the player hands his on-off object to target, or to his own orbiting the point (SetPlayerState)
+    s32 revealsPlayer;      // 0x6C: nonzero, the player sneaking round it is not hidden from agents on either
+                            // side (IsPlayerHiddenFromAgent)
     f32 maxHeightAbove;     // 0x70: how far the player may be above it for it to be a landing
                             // target, no limit at setup (InitTargetPoint, ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0x74: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)

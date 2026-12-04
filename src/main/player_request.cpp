@@ -26,6 +26,7 @@
 #include "ring_params.h"
 #include "deferred_request.h"
 #include "object_finder.h"
+#include "camera.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
@@ -1035,12 +1036,12 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
         for (s32 k = 0; k < nOffsets; k++) {
             Point2* off = &offsets[k];
             f32 s = anchor->scale;
-            u8* cam = (u8*)g_camera;
+            Camera* cam = g_camera;
             base = Vu0::Vec::Of(anchor->obj->v140);
             Vu0::Vec sx = Vu0::Vec::Scalar(off->x * s);
-            Vu0::Vec ax = Vu0::Vec::Of(*(Vec4*)(cam + 0x90));
+            Vu0::Vec ax = Vu0::Vec::Of(cam->rot80.r[1]);
             Vu0::Vec sy = Vu0::Vec::Scalar(off->y * s);
-            Vu0::Vec ay = Vu0::Vec::Of(*(Vec4*)(cam + 0xA0));
+            Vu0::Vec ay = Vu0::Vec::Of(cam->rot80.r[2]);
             *(Vu0::Vec*)&pt = Vu0::MulAddX2(base, ax, sx, ay, sy);
             e = &entries[n];
             ProjectPointToCamera(g_camera, &pt, (f32*)e);

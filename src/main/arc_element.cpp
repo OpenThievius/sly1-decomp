@@ -105,10 +105,10 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
         self->agent = r;
         ((OwnedAgent*)r)->owner = self;
         self->f598 = r;
-        self->f584 = (void*)FindFirstObjectById(self->world, 1, 0x160, r);
+        self->charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, 1, 0x160, r);
         i = 0;
         do {
-            self->f588[i] = (void*)FindFirstObjectById(self->world, 1, i + 0x161, r);
+            self->charmDisplays[i] = FindFirstObjectById(self->world, 1, i + 0x161, r);
             i++;
         } while (i < 3);
         self->f594 = 300.0f;

@@ -102,7 +102,7 @@ void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 k2, s32
 void ReadBufferedRotation3(BufferedStream* self, void* out);
 void ReadBufferedVector3(BufferedStream* src, void* dst);
 s32 ReadBufferedS8(BufferedStream* self);
-void* CreatePathCurve(s32 idx);
+PathCurve* CreatePathCurve(s32 kind);
 void ReadPropertyRecords(void* a, void* b);
 
 
@@ -297,8 +297,8 @@ void UnregisterOnOffObject(OnOffObject* self)
 }
 
 // Reads an on/off object: rotation, position, its mesh tables, then either a rail curve (created
-// from an index, with the last value of its data kept) or an own frame (rotation and position),
-// and its property records.
+// from an index, with its total length kept) or an own frame (rotation and position), and its
+// property records.
 void LoadOnOffObject(OnOffObject* self, void* a1)
 {
     ReadBufferedRotation3((BufferedStream*)a1, &self->rot);
@@ -310,20 +310,20 @@ void LoadOnOffObject(OnOffObject* self, void* a1)
     ReadMeshTables(a1, &self->f2D4, self->f2D8, &self->f2DC, &self->faceTree);
     s32 idx = ReadBufferedS8((BufferedStream*)a1);
     if (idx != -1) {
-        OnOffCurve* o = (OnOffCurve*)CreatePathCurve(idx);
-        self->obj = o;
-        void** curveTable = *(void***)o;
-        if (curveTable[0] != 0) {
-            ((void (*)(void*, void*))curveTable[0])(o, a1);
+        PathCurve* o = CreatePathCurve(idx);
+        self->curve = o;
+        void (*load)(PathCurve*, BufferedStream*) = o->vt->m00;
+        if (load != 0) {
+            load(o, (BufferedStream*)a1);
         }
-        OnOffCurve* p = self->obj;
-        self->lastCurveValue = p->data[p->count - 1];
+        PathCurve* p = self->curve;
+        self->lastCurveValue = p->lengths[p->count - 1];
     } else {
         ReadBufferedRotation3((BufferedStream*)a1, &self->rot3B0);
         ReadBufferedVector3((BufferedStream*)a1, &self->v3E0);
         *(s32*)&self->lastCurveValue = 0;
     }
-    self->i414 = (self->obj != 0) ? 7 : 5;
+    self->i414 = (self->curve != 0) ? 7 : 5;
     ReadPropertyRecords(self, a1);
 }
 
@@ -422,8 +422,6 @@ void SetOnOffObjectFrozen(OnOffObject* self, s32 p)
 // Sets the block's current and target values to value and its factor at 0x78 to 1.
 void SetOnOffObjectBlockValue(OnOffObject* self, f32 value) { self->block2F0.f74 = value; self->block2F0.f78 = 1.0f; self->block2F0.f70 = value; }
 
-typedef void (*OnOffShapeFn)(f32 angle, OnOffCurve* obj, Vec4* out, Vec4* dir);
-
 // Gives the eye point in the rail's local frame at the object's current rail angle (for a curve,
 // a circle, or the object's own frame), and the rail's tangent direction in *dir.
 void PlaceOnOffCameraFrame(OnOffObject* self, Vec4* eye, Vec4* out, Vec4* dir)
@@ -432,10 +430,10 @@ void PlaceOnOffCameraFrame(OnOffObject* self, Vec4* eye, Vec4* out, Vec4* dir)
     Vec4 b;
     Mat3 m;
     TransformPointBetweenFrames(0, self, eye, &a);
-    if (self->obj != 0) {
-        OnOffShapeFn fn = (OnOffShapeFn)((PathCurve*)self->obj)->vt->m02;
+    if (self->curve != 0) {
+        void (*fn)(PathCurve*, f32, Vec4*, Vec4*) = self->curve->vt->m02;
         if (fn != 0) {
-            fn(self->angle3A0, self->obj, &b, dir);
+            fn(self->curve, self->angle3A0, &b, dir);
         }
         BuildBasisFromXAndZHint(dir, &g_unitZVector, &m);
         Vu0::Q(*out) = Vu0::RotateTransposed(m, Vu0::Sub(Vu0::Q(a), Vu0::Q(b)));
@@ -488,16 +486,16 @@ void PlaceOnOffCameraOrbit(f32 angle, f32 offset, OnOffObject* self, f32* x, f32
     if (self->usesCylindricalFrame != 0) {
         ComputePolarOffset((Vec3*)&v, v.x, v.y, v.z);
     }
-    if (self->obj != 0) {
+    if (self->curve != 0) {
         f32 a;
         if (mode != 1) {
             a = angle - offset;
         } else {
             a = angle + offset;
         }
-        OnOffShapeFn fn = (OnOffShapeFn)((PathCurve*)self->obj)->vt->m02;
+        void (*fn)(PathCurve*, f32, Vec4*, Vec4*) = self->curve->vt->m02;
         if (fn != 0) {
-            fn(a, self->obj, &t, &dir);
+            fn(self->curve, a, &t, &dir);
         }
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &m);
         Vu0::Q(r) = Vu0::Rotate(m, Vu0::Q(v));
@@ -566,7 +564,7 @@ struct OnOffCameraView {
     f32 f60;
 };
 struct OnOffEventObject { u8 pad[0x434]; s32 snapsCamera; f32 zoomOverride; f32 savedZoom; };
-typedef void (*OnOffPoseFn)(OnOffCurve* obj, Vec4* out, s32 a, s32 b, s32 c, s32 d, f32* angle);
+
 struct TargetRecord_00143418;
 struct Camera;
 
@@ -592,11 +590,11 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
     GetCameraTargetPlacement(cam, target, (TargetRecord_00143418*)&place, 0.0f);
     BlendOnOffCameraPoint(block, &place, &blended, 0);
     if (object != 0) {
-        if (object->obj != 0) {
+        if (object->curve != 0) {
             TransformPointBetweenFrames(0, object, &blended, &here);
-            OnOffPoseFn fn = (OnOffPoseFn)((PathCurve*)object->obj)->vt->m10;
+            void (*fn)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = object->curve->vt->m10;
             if (fn != 0) {
-                fn(object->obj, &here, 0, 0, 0, 0, &object->angle3A0);
+                fn(object->curve, &here, 0, 0, 0, 0, &object->angle3A0);
             }
         } else if (object->orbitsPoint != 0) {
             ComputeOnOffCameraHeading(self, &place);
@@ -665,16 +663,15 @@ void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* eye
     OnOffObject* object = (OnOffObject*)self->ptr;
     if (!object)
         return;
-    if (!object->obj && !object->orbitsPoint)
+    if (!object->curve && !object->orbitsPoint)
         return;
     BlendOnOffCameraPoint(GetOnOffObjectBlock(object), eye, &blended, 0);
     TransformPointBetweenFrames(0, object, &blended, &here);
-    if (object->obj) {
-        typedef void (*Fn)(f32, OnOffCurve*, Vec4*, s32, s32, s32, s32, f32*);
-        Fn fn = (Fn)((PathCurve*)object->obj)->vt->m12;
+    if (object->curve) {
+        void (*fn)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = object->curve->vt->m12;
         if (!fn)
             return;
-        fn(object->angle3A0, object->obj, &here, 0, 0, 0, 0, &object->angle3A0);
+        fn(object->curve, object->angle3A0, &here, 0, 0, 0, 0, &object->angle3A0);
     } else {
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(here), Vu0::Q(object->v400));
         f32 angle = ArctangentOfRatio(delta.y, delta.x);
@@ -906,7 +903,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
         }
         f32 weight;
         f32 goal;
-        if (object->obj == 0 && object->orbitsPoint == 0) {
+        if (object->curve == 0 && object->orbitsPoint == 0) {
             weight = 1.0f;
             goal = angle1;
         } else if (target == g_player && object == target->ownOnOffObject) {

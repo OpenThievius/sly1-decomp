@@ -205,7 +205,7 @@ func_0012B1A0	SetColorRecordSecondColor	makes the color record and copies a 16-b
 func_0012B1E0	GetColorRecordSecondColor	copies the 16 bytes at +0x20 of the color record (SetColorRecordSecondColor) to the caller, D_00248D30 when there is none
 func_0012B200	SetColorRecordFactor	makes the color record and stores a float at +0x30 (2.0 in the presets)
 func_0012B238	GetColorRecordFactor	float at +0x30 of the color record, 0.0 when there is none
-func_0012B250	SetMeleeEventFlags	script property setter (type 0x1043): stores its argument in the event-flag bytes of the cane, Dive and jump attack (+0x2B0..+0x2B2), the three kinds the player's attached hitboxes make (FindFirstAttachedSlotObject's index 0 to 2)
+func_0012B250	SetMeleeEventFlags	script property setter (type 0x1043): stores its argument in the event-flag bytes of the cane, Dive and jump attack (+0x2B0..+0x2B2), the three kinds the player's attached hitboxes make (FindFirstAttachedAttackVolume's group 0 to 2)
 func_0012B260	GetMeleeEventFlags	the getter of SetMeleeEventFlags: stores the cane's event-flag byte (+0x2B0)
 func_0012B270	SetCaneEventFlags	stores its argument in the event-flag byte DeliverObjectEvent gives an ATTACK_KIND_CANE event (+0x2B0)
 func_0012B278	GetCaneEventFlags	stores the event-flag byte of ATTACK_KIND_CANE (+0x2B0)

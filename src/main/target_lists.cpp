@@ -11,6 +11,7 @@
 #include "system.h"
 #include "listed_collision_part.h"
 #include "pooled_object.h"
+#include "collider.h"
 #include "path_curve_object.h"
 #include "point_object.h"
 #include "list_iter.h"
@@ -206,14 +207,13 @@ struct ChildListWalk {
 };
 
 
-// What FindTargetCurveLengthNearCollider asks the curve (slot 10): a point and a direction in
-// the curve's parent's frame, and the arc length it answers.
+// What FindTargetCurveLengthNearCollider asks the curve (slot 10): a point in the curve's
+// parent's frame, the constraint that drops the part along the up axis from the difference, and
+// the arc length it answers.
 struct CurveProbe {
-    Quad16 a;
-    Quad16 b;
-    s32 c;
-    u8 pad[0xC];
-    f32 x;
+    Vec4 pos;
+    VectorConstraint anchor;
+    f32 length;
 };
 
 void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
@@ -291,14 +291,14 @@ void ClearObjectLists()
     ClearList(&g_partList);
 }
 
-// Initialiser of the target curve (class 0x6F): no target id (-1), f4C = 1, f50 = 3 and the
+// Initialiser of the target curve (class 0x6F): no target id (-1), sneakUsesOnOffObject set, both ends open and the
 // largest float as its range.
 void InitTargetCurve(TargetCurve* self)
 {
     InitObject(self);
     self->targetId = -1;
-    self->f4C = 1;
-    self->f50 = 3;
+    self->sneakUsesOnOffObject = 1;
+    self->openEnds = 3;
     self->maxHeightAbove = 3.4028235e+38f;
 }
 
@@ -384,35 +384,35 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* out, void* a2, vo
     CurveProbe f;
     PlacedObject* node = (PlacedObject*)GetActiveSwitchedCollider();
     PathCurve* o = self->curve;
-    f.c = 1;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &node->v140, (Vec4*)&f.a);
-    TransformDirectionBetweenFrames(0, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, (Vec4*)&f.b);
+    f.anchor.kind = 1;
+    TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &node->v140, &f.pos);
+    TransformDirectionBetweenFrames(0, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, &f.anchor.axis);
     if (o->vt->m10 != 0) {
-        o->vt->m10(o, &f.a, &f.b, 0, 0, 0, &f.x);
+        o->vt->m10(o, &f.pos, &f.anchor, 0, 0, 0, &f.length);
     }
     if (o->wrap == 0) {
         f32 k = 30.0f;
         f32 t = self->curve->vt->m08(self->curve) - k;
-        f32 r = f.x;
+        f32 r = f.length;
         if (r < k) {
             r = k;
         } else if (t < r) {
             r = t;
         }
-        f.x = r;
+        f.length = r;
     }
-    PlaceOnTargetCurve(self, (Vec4*)a2, (f32*)a3, f.x);
-    *out = f.x;
+    PlaceOnTargetCurve(self, (Vec4*)a2, (f32*)a3, f.length);
+    *out = f.length;
 }
 
-// Initialiser of the target point (class 0x7F): no target id (-1), f68 = 1 and no height limit
+// Initialiser of the target point (class 0x7F): no target id (-1), sneakUsesOnOffObject set and no height limit
 // (the largest float).
 void InitTargetPoint(TargetPoint* self)
 {
     InitObject(self);
     f32 k = 3.4028235e+38f;
     self->targetId = -1;
-    self->f68 = 1;
+    self->sneakUsesOnOffObject = 1;
     self->maxHeightAbove = k;
 }
 
@@ -560,32 +560,32 @@ s32 TestListedCollisionPartMayContact(Collider* a0, Collider* a1)
     return TestCollidersMayContact(a0, a1);
 }
 
-// Per-frame step of a listed collision part: the collider's, then, unless steering is skipped,
+// Per-frame step of a listed collision part: the collider's, then, unless the player holds it,
 // steers it toward its own rotation made upright.
 void StepListedCollisionPart(ListedCollisionPart* self, f32 t)
 {
     Mat3U buf;
 
     StepCollider(self, t);
-    if (self->skipSteering != 0) {
+    if (self->heldByPlayer != 0) {
         return;
     }
     RotateMatrixUpright(&self->rot, 0, (Mat3*)&buf);
     SteerColliderTowardRotation(self, (Mat3*)&buf, (f32*)self->p214, (Vec4*)&g_zeroVector, (f32*)self->p218, t);
 }
 
-// Changes the state of a pooled object that the player can pick up: leaving state 1 (held) lets go
-// of the player, clears the anchors and raises script event 3; entering state 1 takes the player as
-// its holder, zeroes its velocities, anchors it and stores the rotation of the player's upright
-// frame relative to its own, raising script event 2. The state time is stamped.
-void SetPooledObjectPlayerHold(PooledObject* self, s32 v)
+// Sets whether the player holds the part: letting go reparents it to nothing, clears the anchors
+// and raises script event 3; taking it reparents it to the player, zeroes its velocities, anchors
+// it and stores the rotation of the player's upright frame relative to its own, raising script
+// event 2. The time of the change is stamped.
+void SetPartHeldByPlayer(ListedCollisionPart* self, s32 v)
 {
     HoldMatrices f;
 
-    if (self->state == v) {
+    if (self->heldByPlayer == v) {
         return;
     }
-    if (self->state == 1) {
+    if (self->heldByPlayer == 1) {
         self->desc->m15(self, 0);
         SetColliderAnchors(self, 0, 0, 0, 0);
         TriggerScriptEvent(self, 3, 0, 0);
@@ -601,8 +601,8 @@ void SetPooledObjectPlayerHold(PooledObject* self, s32 v)
         MultiplyMatrices3x3((Mat3*)f.a, (Mat3*)f.b, (Mat3*)self->linkRecord);
         TriggerScriptEvent(self, 2, 0, 0);
     }
-    self->state = v;
-    self->stateTime = g_gameTime[0];
+    self->heldByPlayer = v;
+    self->holdTime = g_gameTime[0];
 }
 
 // The number of the object's children of class 70 (a pooled object) whose state is 3 or 4, that

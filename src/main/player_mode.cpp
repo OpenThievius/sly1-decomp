@@ -5,6 +5,7 @@
 #include "asm_func.h"
 #include "counted_collider.h"
 #include "switched_collider.h"
+#include "child_group_object.h"
 #include "globals.h"
 #include "game_progress.h"
 #include "pad_record.h"
@@ -80,7 +81,6 @@ void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* pull, Vec4* 
 struct PooledContact;
 
 
-struct PlayerHeldObject;
 extern f32 g_stepScale;
 
 void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
@@ -109,17 +109,17 @@ void SelectPowerUp(s32 powerUp)
     case POWER_UP_MINE:
         if (g_player == 0)
             goto tail;
-        if (((PlayerHeldObject*)g_player->f1518) != 0) {
-            if (IsObjectAttached((BaseObject*)g_player->f1518) != 0)
-                FadeOutPlacedObject((Collider*)((g_player->f1518)), 0.5f);
+        if (g_player->mine != 0) {
+            if (IsObjectAttached(g_player->mine) != 0)
+                FadeOutPlacedObject(g_player->mine, 0.5f);
         }
         break;
     }
     if (g_player != 0) {
         g_stepScale = 1.0f;
-        if (((PlayerHeldObject*)g_player->contactOwner) != 0) {
-            if (IsObjectAttached((BaseObject*)g_player->contactOwner) != 0)
-                TakeCountedColliderTouch((CountedCollider*)g_player->contactOwner, g_player, 1);
+        if (g_player->decoy != 0) {
+            if (IsObjectAttached(g_player->decoy) != 0)
+                TakeCountedColliderTouch(g_player->decoy, g_player, 1);
         }
         SetStunActive(g_player, 0);
         if (g_player != 0) {
@@ -264,7 +264,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_DECOY:
-        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->contactOwner != 0) {
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->decoy != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             SetPlayerState(self, PLAYER_STATE_DECOY, PLAYER_SUBSTATE_NONE);
         }
@@ -281,11 +281,11 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         }
         break;
     case POWER_UP_MINE:
-        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->f1518 != 0) {
+        if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->mine != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-            if (IsObjectAttached((BaseObject*)self->f1518)) {
+            if (IsObjectAttached(self->mine)) {
                 Vec4 d;
-                Vu0::Q(d) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f1518)->v140), Vu0::Q(self->v140));
+                Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->mine->v140), Vu0::Q(self->v140));
                 self->heading = ArctangentOfRatio(d.y, d.x);
                 TurnColliderTowardHeading(self);
                 SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);

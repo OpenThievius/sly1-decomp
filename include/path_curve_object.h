@@ -34,9 +34,11 @@ struct TargetCurve : PathCurveObject {
     s32 sneakMode;          // 0x40: the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetCurve, ChooseNearbyPlayerTarget)
     s32 targetId;           // 0x44: -1 for none
     void* target;           // 0x48: the object targetId names
-    s32 f4C;                // 0x4C: 1 at setup
-    s32 f50;                // 0x50: 3 at setup
-    u8 pad54[0x58 - 0x54];
+    s32 sneakUsesOnOffObject; // 0x4C: 1 at setup: sneaking along it, the player hands his on-off object to target, or to his own following the curve (SetPlayerState)
+    s32 openEnds;           // 0x50: bit 0, the player may go on past the curve's start, bit 1 past its end: the
+                            // stick then leaves it there (ControlPlayerOnTarget) and the push point goes 100 beyond (FillPlayerPushRecord); 3 at setup
+    s32 revealsPlayer;      // 0x54: nonzero, the player sneaking along it is not hidden from agents on either
+                            // side (IsPlayerHiddenFromAgent)
     f32 maxHeightAbove;     // 0x58: how far the player may be above it for it to be a landing
                             // target, the largest float at setup (D_0024A794, ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
@@ -90,7 +92,7 @@ typedef char check_Rail[sizeof(Rail) == 0x5C ? 1 : -1];
 typedef char check_ListedKeepObject[sizeof(ListedKeepObject) == 0x40 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
-void LoadPathCurveObject(PathCurveObject* self, void* obj);        // 0x6E slot 10
+void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream); // 0x6E slot 10
 void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other);   // 0x6E slot 21
 void InitTargetCurve(TargetCurve* self);                          // 0x6F slot 0
 void RegisterTargetCurve(TargetCurve* self);                          // 0x6F slot 6

@@ -465,7 +465,7 @@ void AddStateWalkerGroupId(StateWalkerGroup* queue, void* item)
 
 void QueueWalkerActivationOnPlayer(StateWalkerGroup* group) {
     if (g_player != 0) {
-        (void)QueuePlayerWalkerActivation(g_player, (u8*)group);
+        (void)QueuePlayerWalkerActivation(g_player, group);
     }
 }
 
@@ -1011,7 +1011,7 @@ tail:
         }
         if (g_player != 0) {
             self->blk580 = g_player->blk580;
-            self->f604 = g_player->f604;
+            self->charmLossObject = g_player->charmLossObject;
         }
     } else {
         if (r != 0x38F) {
@@ -2230,18 +2230,18 @@ void TrackAimTargetObject(Player* self, AimBlendGrid* x, void* y)
 // nearest accepted point on the grid's cells and blends the cell's corner records toward it.
 void TrackAimTargetPoint(Player* self, AimBlendGrid* dst, PathCurveObject* src, f32* k)
 {
-    Quad16 q0;
-    Quad16 q1;
+    Vec4 local;
+    Vec4 onCurve;
     Quad16 q2;
     Quad16 q3;
     GridCell* w40;
     s32 w44;
-    TransformPointBetweenFrames(0, (PlacedObject*)src->parent, &self->v140, (Vec4*)&q0);
+    TransformPointBetweenFrames(0, (PlacedObject*)src->parent, &self->v140, &local);
     PathCurve* o = src->curve;
     if (o->vt->m12 != 0) {
-        o->vt->m12(o, *k, &q0, 0, (f32*)&q1, 0, 0, k);
+        o->vt->m12(o, *k, &local, 0, &onCurve, 0, 0, k);
     }
-    TransformPointBetweenFrames((PlacedObject*)src->parent, (PlacedObject*)self, (Vec4*)&q1, (Vec4*)&q2);
+    TransformPointBetweenFrames((PlacedObject*)src->parent, (PlacedObject*)self, &onCurve, (Vec4*)&q2);
     FindNearestAcceptedPointOnSegment(dst, &q2, &q3, &w40, &w44);
     BlendCellCornerRecords(dst, w40, &q3);
 }

@@ -27,7 +27,7 @@ func_00172898	PrunePlayerContacts	slot 63 of class 0x07: walks the contact table
 func_00172AE0	SavePlayerPreviousPosition	slot 68 of class 0x07: runs SaveColliderPreviousPosition and clears the extra point count 0x21CC
 func_00172B08	SetPlayerBoundsPoints	slot 27 of class 0x07: stores the partner at 0x23D4 position in the point list at 0x21D0, runs func_001BC088 with the frame time and, when 0x223C is 0, sets three points (own, partner) and the count 0x21CC to 3
 func_00172B88	UpdatePlayerBounds	slot 50 of class 0x07: runs UpdateColliderBounds, then widens the bounds with each of the 0x21CC extra points at 0x21D0 (func_001B8420 with the radius 0x2420)
-func_00172BF8	FindFirstAttachedSlotObject	tests the five slot objects at f25D8 in a fixed priority order, returns the first attached one and writes its group index (0, 1 or 2)
+func_00172BF8	FindFirstAttachedAttackVolume	tests the player's five attack volumes (Player::attackVolumes at 0x25D8, the colliders ApplyPlayerAttackHits reaches with) in a fixed priority order, returns the first attached one and writes its group index (0, 1 or 2)
 func_00172CF0	CollidePlayerWithObject	slot 58 of class 0x07: per state runs the base func_001C5C10, tests the object against the mesh from func_00172BF8 (func_001879C0 or func_00186BA8) and fills the result block at 0x2670
 func_00172EB8	GetPlayerContactMode	slot 0x164 of class 0x07: 0 in states 3 and 0xD, else 3
 func_00172EE0	CapturePlayerPose	slot 0x124 of class 0x07, the slot CaptureColliderPose fills for class 0x03: runs the base func_00192380 and then fills the record per state (0x2220) from the player's target, camera and timers

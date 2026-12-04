@@ -20322,7 +20322,7 @@
      "address": "2456",
      "metadata": {
       "virtual_address": "1485896",
-      "demangled_name": "SetPooledObjectPlayerHold"
+      "demangled_name": "SetPartHeldByPlayer"
      }
     },
     {
@@ -21557,7 +21557,7 @@
      "address": "13824",
      "metadata": {
       "virtual_address": "1520216",
-      "demangled_name": "FindFirstAttachedSlotObject"
+      "demangled_name": "FindFirstAttachedAttackVolume"
      }
     },
     {

@@ -9,6 +9,7 @@
 #include "vu0.h"
 #include "placed_object.h"
 #include "collider.h"
+#include "path_curve_object.h"
 #include "aim_blend_grid.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
@@ -66,40 +67,6 @@ void CreatePlayerTwoEntryBlend(Player* self)
     self->f23E0 = avg;
 }
 
-// The path object (+0x2208): a frame at +0x18, a holder at +0x34 whose descriptor has the
-// methods the player calls (slots 1, 2, 8 and 10), and an offset at +0x40 (func_001D1630).
-struct PathHolder;
-struct PathHolderDesc {
-    u8 pad00[4];
-    void (*m1)(PathHolder* self, Vec4* pos, f32 t, Vec4* tangent);  // 0x04
-    void (*m2)(PathHolder* self, Vec4* pos, f32 t, Vec4* dir);      // 0x08
-    u8 pad0C[0x20 - 0x0C];
-    f32 (*m8)(PathHolder* self);                                      // 0x20: the length
-    u8 pad24[0x28 - 0x24];
-    void (*m10)(PathHolder* self, Vec4* in, s32 a, s32 b, s32 c, s32 d, f32* out);
-};
-struct PathHolder {
-    PathHolderDesc* desc;
-    u8 pad04[4];
-    s32 closed;             // 0x08: set, a length wraps around the path (func_001D1630)
-    s32 count;              // 0x0C: the number of lengths at first
-    f32* start;             // 0x10: the length the path starts at (func_001D1630)
-    f32* first;             // 0x14: the smallest length it takes (func_001D1630)
-};
-struct PathObject {
-    const BaseObjectDescriptor* desc;
-    u8 pad04[0x14];
-    PlacedObject* frame;    // 0x18
-    u8 pad1C[0x34 - 0x1C];
-    PathHolder* holder;     // 0x34
-    u8 pad38[0x40 - 0x38];
-    Vec4 v40;              // 0x40
-    u8 pad50[0x68 - 0x50];
-    PathObject* guide;      // 0x68: a path the camera follows instead (ControlPlayerOnPath)
-};
-
-
-
 // v made unit length, or fallback when shorter than 0.0001, as an if with the fallback in its
 // first arm: retail's bc1f to the divide, with the fallback's qmtc2 in the slot of the branch
 // over it (Vu0::NormalizeOr's early return lays the arms out the other way).
@@ -119,16 +86,16 @@ static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 // out on both sides until the direction there turns less than 0.9 away from it, the shortest-arc
 // rotation of the path's offset, and the frame built from the first direction and that offset,
 // turned about when 0x221C is set.
-void PlaceOnPathAt(Player* self, PathObject* path, Mat3* out, f32 length)
+void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
 {
     Vec4 start;
     Vec4 first;
     Vec4 dir;
     Vec4 ahead;
-    PathHolder* h = path->holder;
-    f32 total = h->desc->m8(h);
-    if (h->desc->m1 != 0) {
-        h->desc->m1(h, 0, *h->start, &start);
+    PathCurve* h = path->curve;
+    f32 total = h->vt->m08(h);
+    if (h->vt->m01 != 0) {
+        h->vt->m01(h, *h->times, 0, &start);
     }
     Vu0::Q(start) = Vu0::NormalizeOr(Vu0::Q(start), Vu0::Q(g_unitXVector));
     s32 i = 0;
@@ -140,8 +107,8 @@ void PlaceOnPathAt(Player* self, PathObject* path, Mat3* out, f32 length)
             step = (f32)i * -g_pathPlaceStep[0];
         }
         f32 at = length + step;
-        if (h->closed == 0) {
-            if (at < *h->first) {
+        if (h->wrap == 0) {
+            if (at < *h->lengths) {
                 continue;
             }
             if (total < length) {
@@ -151,10 +118,10 @@ void PlaceOnPathAt(Player* self, PathObject* path, Mat3* out, f32 length)
             at = WrapModulo(at, total);
         }
         Vec4 behind;
-        if (h->desc->m2 != 0) {
-            h->desc->m2(h, &ahead, at + g_pathProbeDistance, 0);
-            if (h->desc->m2 != 0) {
-                h->desc->m2(h, &behind, at - g_pathProbeDistance, 0);
+        if (h->vt->m02 != 0) {
+            h->vt->m02(h, at + g_pathProbeDistance, &ahead, 0);
+            if (h->vt->m02 != 0) {
+                h->vt->m02(h, at - g_pathProbeDistance, &behind, 0);
             }
         }
         Vu0::Vec d = NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(ahead), Vu0::Vec::Of(behind)), Vu0::Vec::Of(g_unitZVector));
@@ -168,9 +135,9 @@ void PlaceOnPathAt(Player* self, PathObject* path, Mat3* out, f32 length)
     }
     Mat3 arc;
     BuildShortestArcRotation(&start, &dir, &arc);
-    Vu0::Q(ahead) = Vu0::Rotate(arc, Vu0::Q(path->v40));
-    TransformDirectionBetweenFrames(path->frame, 0, &first, &first);
-    TransformDirectionBetweenFrames(path->frame, 0, &ahead, &ahead);
+    Vu0::Q(ahead) = Vu0::Rotate(arc, Vu0::Q(path->q40));
+    TransformDirectionBetweenFrames((PlacedObject*)path->parent, 0, &first, &first);
+    TransformDirectionBetweenFrames((PlacedObject*)path->parent, 0, &ahead, &ahead);
     Mat3 m;
     u128 z = Vu0::NormalizeOr(Vu0::Q(first), Vu0::Q(g_unitZVector));
     Vu0::Q(m.r[2]) = z;
@@ -221,7 +188,7 @@ void StepPlayerOnPath(Player* self)
     Vec4 axis;
     Vec4 k;
     Vec4 angle;
-    PlaceOnPathAt(self, (PathObject*)self->aimCurve, &placed, self->pathPos);
+    PlaceOnPathAt(self, self->aimCurve, &placed, self->pathPos);
     if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
         PathWatch* w = (PathWatch*)self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
@@ -280,8 +247,8 @@ static inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 // the path.
 void ControlPlayerOnPath(Player* self, PathPad* pad)
 {
-    PathObject* path = (PathObject*)self->aimCurve;
-    PathHolder* holder = path->holder;
+    TargetVector* path = self->aimCurve;
+    PathCurve* holder = path->curve;
     Vec4 a;
     Vec4 b;
     Vec4 pa;
@@ -301,14 +268,14 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         Vu0::Set(self->headingVelocity, Vu0::Zero());
         return;
     }
-    if (holder->desc->m2) {
-        holder->desc->m2(holder, &a, self->pathPos + g_pathProbeDistance, 0);
+    if (holder->vt->m02) {
+        holder->vt->m02(holder, self->pathPos + g_pathProbeDistance, &a, 0);
     }
-    if (holder->desc->m2) {
-        holder->desc->m2(holder, &b, self->pathPos - g_pathProbeDistance, 0);
+    if (holder->vt->m02) {
+        holder->vt->m02(holder, self->pathPos - g_pathProbeDistance, &b, 0);
     }
-    TransformPointBetweenFrames(path->frame, 0, &a, &a);
-    TransformPointBetweenFrames(path->frame, 0, &b, &b);
+    TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &a, &a);
+    TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &b, &b);
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Q(g_unitZVector)));
     if (self->padSelectMode == -1) {
         if (g_steepSlopeThreshold < __builtin_fabsf(dir.z)) {
@@ -331,26 +298,26 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
             return;
         }
     }
-    if (path->guide == 0) {
+    if (path->target == 0) {
         ProjectPointToCamera(g_camera, &a, (f32*)&pa);
         ProjectPointToCamera(g_camera, &b, (f32*)&pb);
     } else {
         Vec4 c;
         Vec4 d;
-        void* frame = path->guide->frame;
-        PathHolder* guide = path->guide->holder;
+        BaseObject* frame = path->target->parent;
+        PathCurve* guide = ((PathCurveObject*)path->target)->curve;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, &self->v140, &c);
-        if (guide->desc->m10) {
-            guide->desc->m10(guide, &c, 0, 0, 0, 0, &t);
+        if (guide->vt->m10) {
+            guide->vt->m10(guide, &c, 0, 0, 0, 0, &t);
         }
-        t = ClampBetween(t, g_pathProbeDistance, guide->desc->m8(guide) - g_pathProbeDistance);
-        if (guide->desc->m2) {
-            guide->desc->m2(guide, &c, t + g_pathProbeDistance, 0);
+        t = ClampBetween(t, g_pathProbeDistance, guide->vt->m08(guide) - g_pathProbeDistance);
+        if (guide->vt->m02) {
+            guide->vt->m02(guide, t + g_pathProbeDistance, &c, 0);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &c, &d);
         ProjectPointToCamera(g_camera, &c, (f32*)&pa);
-        if (guide->desc->m2) {
-            guide->desc->m2(guide, &c, t - g_pathProbeDistance, 0);
+        if (guide->vt->m02) {
+            guide->vt->m02(guide, t - g_pathProbeDistance, &c, 0);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &c, &d);
         ProjectPointToCamera(g_camera, &c, (f32*)&pb);
@@ -433,15 +400,15 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     ramp.f04 = 0.0f;
     ramp.f08 = 0.2f;
     self->pathSpeedEased = -k * vel / ramp.rate + (1.0f - k) * self->pathSpeedEased;
-    if (holder->closed == 0) {
+    if (holder->wrap == 0) {
         f32 start;
         f32 end;
         if (rev != 0) {
-            start = holder->first[0] + g_pathFinishMargin;
-            end = holder->first[holder->count - 1] - g_pathStartMargin;
+            start = holder->lengths[0] + g_pathFinishMargin;
+            end = holder->lengths[holder->count - 1] - g_pathStartMargin;
         } else {
-            start = holder->first[0] + g_pathStartMargin;
-            end = holder->first[holder->count - 1] - g_pathFinishMargin;
+            start = holder->lengths[0] + g_pathStartMargin;
+            end = holder->lengths[holder->count - 1] - g_pathFinishMargin;
         }
         ApproachValueWithRamp(self->pathPos, start, g_gameClock.dt, (RampProfile*)&ramp, &lo);
         ApproachValueWithRamp(self->pathPos, end, g_gameClock.dt, (RampProfile*)&ramp, &hi);
@@ -449,8 +416,8 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     }
     self->pathSpeed = -vel;
     self->pathPos += -vel * g_gameClock.dt;
-    if (holder->closed != 0) {
-        self->pathPos = WrapModulo(self->pathPos, holder->desc->m8(holder));
+    if (holder->wrap != 0) {
+        self->pathPos = WrapModulo(self->pathPos, holder->vt->m08(holder));
     }
     if (__builtin_fabsf(vel) < 0.01f) {
         state = 0x18;
@@ -482,12 +449,12 @@ void PinPlayerToPath(Player* self)
     Vec4 local;
     Vec4 delta;
     Vec4 perp[2];
-    PathObject* path = (PathObject*)self->aimCurve;
+    TargetVector* path = self->aimCurve;
     BodyContact** link;
     ContactRow03* row;
-    if (path->frame != 0 && (path->frame->desc->flags & 2) != 0) {
+    if (path->parent != 0 && (path->parent->desc->flags & 2) != 0) {
         ContactRow03* r = self->contacts->head;
-        Collider* key = (Collider*)path->frame->root;
+        Collider* key = (Collider*)((PlacedObject*)path->parent)->root;
         while (r != 0 && r->other != key) {
             r = r->next;
         }
@@ -497,18 +464,18 @@ void PinPlayerToPath(Player* self)
         link = &self->contacts4B4;
         row = (ContactRow03*)link;
     }
-    if (((PathObject*)self->aimCurve)->holder->desc->m2 != 0) {
-        ((PathObject*)self->aimCurve)->holder->desc->m2(((PathObject*)self->aimCurve)->holder, &pos, self->pathPos, &dir);
+    if (self->aimCurve->curve->vt->m02 != 0) {
+        self->aimCurve->curve->vt->m02(self->aimCurve->curve, self->pathPos, &pos, &dir);
     }
-    TransformPointBetweenFrames(((PathObject*)self->aimCurve)->frame, 0, &pos, &pos);
-    TransformDirectionBetweenFrames(((PathObject*)self->aimCurve)->frame, 0, &dir, &dir);
+    TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &pos, &pos);
+    TransformDirectionBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &dir, &dir);
     Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(dir), *(const u128*)&g_unitZVector));
     BuildPerpendicularPair(&dir, perp, &g_unitXVector, &g_unitZVector);
     TransformPointBetweenFrames(self, 0, &self->v23E0, &local);
     Vu0::Q(delta) = Vu0::Sub(Vu0::Add(Vu0::Q(local), Vu0::Q(self->pathPoseOffset)), Vu0::Q(pos));
-    CreatePooledContact(self, path->frame, &local, &perp[0], Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(perp[0]))), 0xB, 0, 0, row);
-    CreatePooledContact(self, path->frame, &local, &perp[1], Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(perp[1]))), 0xB, 0, 0, row);
-    CreatePooledContact(self, path->frame, &local, &dir, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(dir))), 0xB, 0, 0, row);
+    CreatePooledContact(self, path->parent, &local, &perp[0], Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(perp[0]))), 0xB, 0, 0, row);
+    CreatePooledContact(self, path->parent, &local, &perp[1], Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(perp[1]))), 0xB, 0, 0, row);
+    CreatePooledContact(self, path->parent, &local, &dir, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(dir))), 0xB, 0, 0, row);
     *link = (BodyContact*)row->head;
 }
 
@@ -535,33 +502,33 @@ void SetPlayerPadSelectMode(Player* a0, s32 a1)
 // it sends the old one script event 3 and its leave method and the new one event 2 and its enter
 // method, then stores the path, clears the bound object and aim target, and places the player on
 // it.
-void SetPlayerPath(Player* self, PathObject* path)
+void SetPlayerPath(Player* self, TargetVector* path)
 {
     Vec4 pos;
     Mat3 rot;
     Vec4 local;
     Vec4 world;
-    if ((PathObject*)self->aimCurve != path) {
+    if (self->aimCurve != path) {
         if (self->state == PLAYER_STATE_CLIMB) {
-            TriggerScriptEvent((BaseObject*)self->aimCurve, 3, 0, 0);
-            ((PathObject*)self->aimCurve)->desc->m18((BaseObject*)self->aimCurve, self);
-            TriggerScriptEvent((BaseObject*)path, 2, 0, 0);
-            path->desc->m17((BaseObject*)path, self);
+            TriggerScriptEvent(self->aimCurve, 3, 0, 0);
+            self->aimCurve->desc->m18(self->aimCurve, self);
+            TriggerScriptEvent(path, 2, 0, 0);
+            path->desc->m17(path, self);
         }
         self->aimCurve = path;
         self->boundObject = 0;
         self->aimTarget = 0;
-        TransformPointBetweenFrames(0, path->frame, &self->v140, &pos);
-        if (path->holder->desc->m10 != 0) {
-            path->holder->desc->m10(path->holder, &pos, 0, 0, 0, 0, &self->aimCurvePos);
+        TransformPointBetweenFrames(0, (PlacedObject*)path->parent, &self->v140, &pos);
+        if (path->curve->vt->m10 != 0) {
+            path->curve->vt->m10(path->curve, &pos, 0, 0, 0, 0, &self->aimCurvePos);
         }
     }
     PlaceOnPathAt(self, path, &rot, self->aimCurvePos);
     self->desc02()->m1E(self, &rot);
-    if (path->holder->desc->m2 != 0) {
-        path->holder->desc->m2(path->holder, &pos, self->aimCurvePos, 0);
+    if (path->curve->vt->m02 != 0) {
+        path->curve->vt->m02(path->curve, self->aimCurvePos, &pos, 0);
     }
-    TransformPointBetweenFrames(path->frame, self, &pos, &local);
+    TransformPointBetweenFrames((PlacedObject*)path->parent, self, &pos, &local);
     Vu0::Q(local) = Vu0::Sub(Vu0::Q(local), Vu0::Q(self->v23E0));
     TransformPointBetweenFrames(self, 0, &local, &world);
     self->desc02()->m1D(self, &world);

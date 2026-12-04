@@ -18,7 +18,7 @@ enum AttackKind {
 // The index of an object's byte of ObjectEventFlag bits for each kind of attack
 // (PlacedObject::eventFlagsByAttack): DeliverObjectEvent reads the byte of the event's AttackKind,
 // and CollidePlayerWithObject the byte of the player's attached hitbox (cane, Dive or Roll, jump
-// attack), whose index FindFirstAttachedSlotObject gives.
+// attack), whose index FindFirstAttachedAttackVolume gives.
 enum AttackEventSlot {
     ATTACK_EVENT_SLOT_CANE = 0,             // ATTACK_KIND_CANE
     ATTACK_EVENT_SLOT_DIVE = 1,             // ATTACK_KIND_DIVE
