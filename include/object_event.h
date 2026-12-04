@@ -20,7 +20,7 @@ extern "C" void* FillMemory(void* dst, s32 value, s32 size);
 enum ObjectEventFlag {
     OBJECT_EVENT_FLAG_STOP = 0x1,           // the attack stops: the player's hitbox leaves, a roll ends (ApplyPlayerAttackHits)
     OBJECT_EVENT_FLAG_RECOIL = 0x2,         // the cane bounces off (PLAYER_CANE_MODE_RECOIL_A/B)
-    OBJECT_EVENT_FLAG_4 = 0x4,              // set, a trigger zone ignores the event (HandleTriggerZoneEvent)
+    OBJECT_EVENT_FLAG_ABSORB = 0x4,         // the object takes the event without reacting: a masked collider neither moves nor counts it, a trigger zone is not set off
     OBJECT_EVENT_FLAG_KNOCK = 0x8,          // pushes the object (HandleObjectEvent applies an impulse at pos from velocity)
     OBJECT_EVENT_FLAG_STRIKE = 0x10,        // collects a clue bottle or a pickup, steps a hit target, breaks a group of children
     OBJECT_EVENT_FLAG_DAMAGE = 0x20,        // costs a guard or a boss a hit; the receiver clears it once taken

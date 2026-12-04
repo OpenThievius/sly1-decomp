@@ -226,7 +226,8 @@ struct PathFollower;
 extern u8 g_padRecord[];
 
 // The masked collider's reaction to an event from another object: ignored while it holds something
-// or if the source is not one of its kinds or accepted (IsObjectAccepted). On a knock it applies an
+// or if the source is not one of its kinds or accepted (IsObjectAccepted), and taken without effect
+// when absorbed (OBJECT_EVENT_FLAG_ABSORB). On a knock it applies an
 // impulse, and on a strike it shakes the pad when the player did it (not with a projectile), raises
 // script event 0x14 and calls its method 0x48 once the count reaches its limit.
 s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
@@ -258,7 +259,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
             return 0;
         }
     }
-    if ((ev->eventFlags & OBJECT_EVENT_FLAG_4) != 0) {
+    if ((ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) != 0) {
         return 1;
     }
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
@@ -1789,12 +1790,12 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
 }
 
 
-// After the base event handling, a handled event whose flags lack bit 4 sets mode 1 on a zone
-// that is in state 3 and in mode 0.
+// After the base event handling, a handled event the zone does not absorb
+// (OBJECT_EVENT_FLAG_ABSORB) sets mode 1 on a zone that is in state 3 and in mode 0.
 s32 HandleTriggerZoneEvent(TriggerZone* a0, ObjectEvent* ev)
 {
     s32 r = HandleObjectEvent(a0, ev);
-    if (r != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_4) == 0 && a0->state == 3 && a0->zone.mode == 0) {
+    if (r != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) == 0 && a0->state == 3 && a0->zone.mode == 0) {
         SetTriggerZoneMode(a0, 1);
     }
     return r;
