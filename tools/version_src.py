@@ -131,21 +131,34 @@ def definition_span(text, name):
     raise VersionSourceError("no definition of %s" % name)
 
 
-def unit_text(shared, definitions, key="eu", keep_data=False):
+def unit_text(shared, definitions, key="eu", keep_data=False, lines_root=None):
     """The shared file's text with each function or global of `definitions` ({name: file}) defined by its file.
 
     A function only the version has (OWN_NAME) replaces nothing: it is added at the end, in name order.
     The unit starts by defining VERSION_EU (VERSION_<KEY>), so that a declaration whose type differs
     between the versions can say so (docs/VERSIONS.md); it changes nothing else.
+
+    lines_root: a directory the files lie in; when given, `#line` directives name each part's own
+    file (relative to it) and line, so a compiler's messages point at the files (tools/modern_check.py).
+    The units the build compiles have none.
     """
-    text = "#define VERSION_%s 1\n" % key.upper() + Path(shared).read_text()
+    def mark(path, line):
+        return '#line %d "%s"\n' % (line, Path(path).relative_to(lines_root).as_posix()) if lines_root else ""
+
+    text = "#define VERSION_%s 1\n" % key.upper() + mark(shared, 1) + Path(shared).read_text()
+    # the line of the shared file a position of `text` is on, past the lines added before it
+    added = 1 + bool(lines_root)
     own = sorted(n for n in definitions if OWN_NAME.match(n))
     spans = sorted(((definition_span(text, name), path) for name, path in definitions.items() if name not in own),
                    reverse=True)
     for (start, end), path in spans:
-        text = text[:start] + Path(path).read_text().rstrip() + "\n" + text[end:]
+        piece = Path(path).read_text().rstrip() + "\n"
+        if lines_root:
+            piece = ("" if text[start - 1] == "\n" else "\n") + mark(path, 1) + piece \
+                + mark(shared, text.count("\n", 0, end) + 1 - added)
+        text = text[:start] + piece + text[end:]
     for name in own:
-        text = text.rstrip("\n") + "\n\n" + Path(definitions[name]).read_text().rstrip() + "\n"
+        text = text.rstrip("\n") + "\n\n" + mark(definitions[name], 1) + Path(definitions[name]).read_text().rstrip() + "\n"
     # A whole file includes US assembly (include/asm_func.h); the version's unit leaves it out, so
     # its C reaches those functions and data by name, at the version's addresses. A unit built to
     # check the version's data (keep_data) keeps the data it includes, which is part of the
@@ -153,7 +166,8 @@ def unit_text(shared, definitions, key="eu", keep_data=False):
     kinds = "INCLUDE_ASM|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?"
     if not keep_data:
         kinds = "INCLUDE_(?:ASM|RODATA|DATA)|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?"
-    return re.sub(r"^(?:%s)\(\w+\);\n" % kinds, "", text, flags=re.M)
+    # with line directives, a line left out stays as an empty line, so the lines after it keep their numbers
+    return re.sub(r"^(?:%s)\(\w+\);\n" % kinds, "\n" if lines_root else "", text, flags=re.M)
 
 
 def only_here(key):
