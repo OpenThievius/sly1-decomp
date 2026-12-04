@@ -65,7 +65,7 @@
 #include "functions/screen_element.h"
 #include "functions/selection_menus.h"
 #include "functions/sound_system.h"
-#include "functions/state_notifier.h"
+#include "functions/pickup.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/target_follower.h"

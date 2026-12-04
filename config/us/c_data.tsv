@@ -18,7 +18,7 @@ D_00249E18	00249E18	36	.rodata	src/main/disc_access.cpp
 D_00249E3C	00249E3C	8	.rodata	src/main/flagged_object.cpp
 D_00249E44	00249E44	8	.rodata	src/main/collider_span.cpp
 D_00249E4C	00249E4C	4	.rodata	src/main/camera.cpp
-D_00249E50	00249E50	68	.rodata	src/main/state_notifier.cpp
+D_00249E50	00249E50	68	.rodata	src/main/pickup.cpp
 D_00249EA0	00249EA0	68	.rodata	src/main/camera_controller.cpp
 D_00249EF0	00249EF0	204	.rodata	src/main/gauge_manager.cpp
 D_00249FBC	00249FBC	24	.rodata	src/main/path_curve.cpp
@@ -147,7 +147,7 @@ D_002613F0	002613F0	32	.data	src/main/disc_access.cpp
 D_00261410	00261410	1088	.data	src/main/flagged_object.cpp
 D_00261850	00261850	48	.data	src/main/game_clock.cpp
 D_00261880	00261880	276	.data	src/main/camera.cpp
-D_002619A0	002619A0	584	.data	src/main/state_notifier.cpp
+D_002619A0	002619A0	584	.data	src/main/pickup.cpp
 D_00261BF0	00261BF0	160	.data	src/main/camera_controller.cpp
 D_00261C90	00261C90	52	.data	src/main/gauge_manager.cpp
 D_00261CC8	00261CC8	608	.data	src/main/pooled_object.cpp

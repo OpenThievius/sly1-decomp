@@ -56,7 +56,7 @@ func_00140258, func_001F2EF0, func_001F3408):
 
 ### A `for` over a call's count, and a zero named in the body (func_00149190)
 
-Measured with `-dL` dumps (2026-11-10, the armed notifier's push loop, src/main/state_notifier.cpp):
+Measured with `-dL` dumps (2026-11-10, the armed notifier's push loop, src/main/pickup.cpp):
 
 - **The pretest on the call's result.** Retail's `blez v0` tests GatherObjectsById's result
   before `move s2,v0`. A `do { } while (p++, --n != 0)` under `if (n > 0)` tests n's own
@@ -1259,7 +1259,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_00140258 | zone_collider.cpp | 8-17 |
 | func_00142278 | collider_span.cpp | 8-19 |
 | func_00142B78 | collider_span.cpp | 12-31 |
-| func_00146518 | state_notifier.cpp | 9-31 |
+| func_00146518 | pickup.cpp | 9-31 |
 | func_0014D3A8 | path_curve.cpp | 10-31 |
 | func_0014D680 | path_curve.cpp | 8-25 |
 | func_00154370 | active_set_solver.cpp | 10-17 |

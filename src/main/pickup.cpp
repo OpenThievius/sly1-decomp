@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x146100 to 0x149398 (its .rodata from 0x249E50, its .data from 0x2619A0):
 // class 0x39's methods (0x146100 to 0x146340), then class 0x55 and the classes 0x56 to 0x5B
-// derived from it, with their helpers: the pickups (include/pickup.h). Its name is ours, given
-// before these classes were known to be the pickups.
+// derived from it, with their helpers: the pickups (include/pickup.h). Its name is ours, after
+// them.
 #include "common.h"
 #include "asm_functions.h"
 #include "vu0.h"

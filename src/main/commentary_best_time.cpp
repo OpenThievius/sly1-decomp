@@ -22,7 +22,7 @@
 #include "functions/pad_input.h"
 #include "functions/screen_element.h"
 #include "functions/sound_system.h"
-#include "functions/state_notifier.h"
+#include "functions/pickup.h"
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"

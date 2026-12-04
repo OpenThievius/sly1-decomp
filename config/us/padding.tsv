@@ -66,7 +66,7 @@ address	size	align	before
 0025025B	5	8	src/lib/mpeg_macroblock.cpp .rodata
 002502F9	7	8	src/lib/mpeg_ipu_decode.cpp .rodata
 0026131C	4	16	src/main/child_group_object.cpp .data
-00261994	12	16	src/main/state_notifier.cpp .data
+00261994	12	16	src/main/pickup.cpp .data
 00261BE8	8	16	src/main/camera_controller.cpp .data
 00261CC4	4	8	src/main/pooled_object.cpp .data
 00261F28	8	16	src/main/active_set_solver.cpp .data

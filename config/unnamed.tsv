@@ -889,8 +889,7 @@ src/main/selection_menus.cpp:BoxStyle.f4	value only	set to the constant 0x2D by 
 src/main/selection_menus.cpp:ChoiceLevelEntry.f0	no reader	never used
 src/main/selection_menus.cpp:ChoiceLevelEntry.f1C	role not shown	compared with f4
 src/main/selection_menus.cpp:ChoiceLevelEntry.f4	role not shown	compared with f1C by StartObjectFade, meaning not seen
-src/main/state_notifier.cpp:CaptionBoxView.f26C	role not shown	a single float set to 250.0 through a view of a global)
-src/main/state_notifier.cpp:NotifierLead.f00	no reader	no use found)
+src/main/pickup.cpp:PickupLead.f00	no reader	no use found)
 src/main/target_follower.cpp:ChaseObject.f6F0	role not shown	end speed for class 0x3D, flight time for class 0x3E)
 src/main/target_follower.cpp:FollowTune.f334	role not shown	negated into a vector along Z of a class 0x3E item; velocity or acceleration unclear)
 src/main/target_lists.cpp:TargetedObject.f398	role not shown	one word of a partial view)

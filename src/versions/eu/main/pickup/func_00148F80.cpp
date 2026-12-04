@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's CollectExtraLife: the same as US's (src/main/state_notifier.cpp), but PAL's counter
+// PAL's CollectExtraLife: the same as US's (src/main/pickup.cpp), but PAL's counter
 // captions are larger, so the lives counter's rate, onDone and doneArg are at 0x57C, 0x584 and
 // 0x588 (US 0x26C, 0x274, 0x278).
 struct Obj_148F80_eu {

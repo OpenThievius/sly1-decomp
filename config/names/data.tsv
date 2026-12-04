@@ -425,7 +425,7 @@ D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields 
 D_00248D10	g_unitYVector	constant quad (0,1,0,0) copied into object axis fields and listed as an axis in the table in collider.cpp
 D_00248D20	g_unitZVector	constant quad (0,0,1,0) used as the rotation axis of the heading matrix (BuildTurningColliderHeadingMatrix) and copied into direction fields
 D_00248D30	g_zeroVector	all-zero quad: the default velocity and spin (SetPlacedObjectVelocity/Spin in pose_source.cpp, ComputeObjectSteeringHeading when an attachment is absent), and the camera fallbacks in pose_source.cpp
-D_00248D40	g_unitScale	quad (1,1,1,0): the scale BuildScaledTransformMatrix gets in placed_object.cpp, and the factor the bounding box corners are made with (centre -/+ radius, state_notifier.cpp; camera.cpp's corner shift)
+D_00248D40	g_unitScale	quad (1,1,1,0): the scale BuildScaledTransformMatrix gets in placed_object.cpp, and the factor the bounding box corners are made with (centre -/+ radius, pickup.cpp; camera.cpp's corner shift)
 D_00248D80	g_createScriptObjectCopyArgKinds	argument-kind list the script host function CreateScriptObjectCopy hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptFollowObjects
 D_00248D88	g_setScriptExtraObjectPropertyBoolArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyBool hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248D90	g_setScriptExtraObjectPropertyIntArgKinds	argument-kind list the script host function SetScriptExtraObjectPropertyInt hands to StoreScriptArguments (object_host_functions.cpp)

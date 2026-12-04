@@ -13670,7 +13670,7 @@
    }
   },
   {
-   "name": "game/state_notifier",
+   "name": "game/pickup",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "12852",
@@ -14176,7 +14176,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/state_notifier.cpp"
+    "source_path": "src/main/pickup.cpp"
    }
   },
   {

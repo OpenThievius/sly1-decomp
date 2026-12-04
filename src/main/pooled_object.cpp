@@ -71,7 +71,7 @@
 #include "functions/player.h"
 #include "functions/screen_element.h"
 #include "functions/sound_system.h"
-#include "functions/state_notifier.h"
+#include "functions/pickup.h"
 #include "functions/state_walker.h"
 #include "functions/symmetric_solve.h"
 #include "functions/text_panel.h"

@@ -66,7 +66,7 @@
 #include "functions/player_state2.h"
 #include "functions/point_graph.h"
 #include "functions/screen_element.h"
-#include "functions/state_notifier.h"
+#include "functions/pickup.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/target_lists.h"
