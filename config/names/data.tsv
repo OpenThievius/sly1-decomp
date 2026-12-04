@@ -912,25 +912,25 @@ D_002629D0	g_targetFollowerLoadLinks	five-entry id table LoadTargetFollowerRecor
 D_00262A10	g_targetFollowerResolveLinks	two-entry table ResolveTargetFollowerLinks (class 0x47 slot 20) loads
 D_00262A30	g_stickDirectionAxes	four 2D directions (1,0) (0,1) (.7,.7) (.7,-.7) the pad code dots with the stick to find the nearest of its directions
 D_00262A50	g_padButtonMasks	button mask for each of 12 indices that GetPadButtonAnalog tests against the pad's key word
-D_00262A68	g_worldLoadButtonSequence	button sequence of g_worldLoadButtonCode
-D_00262A80	g_worldLoadButtonCode	button-code slot whose callback is RequestWorldLoadByMode; RegisterButtonCodes adds it
-D_00262AA0	g_clearFlagsButtonSequence	button sequence of g_clearFlagsButtonCode
-D_00262AB8	g_clearFlagsButtonCode	button-code slot whose callback is ClearButtonCodeFlags
-D_00262AD8	g_setFlags4004ButtonSequence	button sequence (6 words) of the first code registered by RegisterButtonCodes, with flags 0x4004
-D_00262AF0	g_setFlags4004ButtonCode	ButtonCodeSlot RegisterButtonCodes adds with SetButtonCodeFlags and 0x4004 (sequence D_00262AD8)
-D_00262B10	g_setFlag8ButtonSequence	button sequence of the code that sets flag 0x8 through SetButtonCodeFlags
-D_00262B28	g_setFlag8ButtonCode	ButtonCodeSlot RegisterButtonCodes adds with SetButtonCodeFlags and 0x8
-D_00262B48	g_setFlagsButtonSequenceC	button sequence of g_setFlagsButtonCodeC
-D_00262B60	g_setFlagsButtonCodeC	button-code slot whose callback is SetButtonCodeFlags with argument 2
-D_00262B80	g_flagNumberedItemsButtonSequence	button sequence of g_flagNumberedItemsButtonCode
-D_00262B98	g_flagNumberedItemsButtonCode	button-code slot whose callback is FlagAllNumberedItems
-D_00262BB8	g_setWorldBitsButtonSequence	button sequence of the code that calls SetSavedWorldBits with 0xF000FFFF
-D_00262BD0	g_setWorldBitsButtonCode	ButtonCodeSlot RegisterButtonCodes adds with SetSavedWorldBits and 0xF000FFFF
-D_00262BF0	g_completeRecordsButtonSequence	button sequence of the code that calls MarkAllLevelRecordsComplete
-D_00262C08	g_completeRecordsButtonCode	ButtonCodeSlot RegisterButtonCodes adds with MarkAllLevelRecordsComplete
+D_00262A68	g_reloadButtonSequence	the button sequence of g_reloadButtonCode: the shared prefix, then Select
+D_00262A80	g_reloadButtonCode	the button code ending in Select (players' "plain reload"): ReloadLevel(0)
+D_00262AA0	g_disableCodesButtonSequence	the button sequence of g_disableCodesButtonCode: the shared prefix, then Start
+D_00262AB8	g_disableCodesButtonCode	the button code ending in Start (players' "reload + disable cheats"): DisableButtonCodes
+D_00262AD8	g_lowGravityButtonSequence	the button sequence of g_lowGravityButtonCode: the shared prefix, then Left
+D_00262AF0	g_lowGravityButtonCode	the button code ending in Left (players' "reload + slippery movement"): SetButtonCodeFlags with BUTTON_CODE_FLAG_LOW_GRAVITY and BUTTON_CODE_FLAG_RELOAD
+D_00262B10	g_slipperyObjectsButtonSequence	the button sequence of g_slipperyObjectsButtonCode: the shared prefix, then Right
+D_00262B28	g_slipperyObjectsButtonCode	the button code ending in Right (players' "Slippery Objects"): SetButtonCodeFlags with BUTTON_CODE_FLAG_SLIPPERY_OBJECTS
+D_00262B48	g_infiniteCharmsButtonSequence	the button sequence of g_infiniteCharmsButtonCode: the shared prefix, then Circle
+D_00262B60	g_infiniteCharmsButtonCode	the button code ending in Circle (players' "Infinite Lucky Charms"): SetButtonCodeFlags with BUTTON_CODE_FLAG_INFINITE_CHARMS
+D_00262B80	g_allClueBottlesButtonSequence	the button sequence of g_allClueBottlesButtonCode: the shared prefix, then Up
+D_00262B98	g_allClueBottlesButtonCode	the button code ending in Up (players' "Collect All Clue Bottles in Current Level"): CollectAllClueBottles
+D_00262BB8	g_allPagesButtonSequence	the button sequence of g_allPagesButtonCode: the shared prefix, then Down
+D_00262BD0	g_allPagesButtonCode	the button code ending in Down (players' "Unlock All Thievius Raccoonus Pages"): SetSavedWorldBits(0xF000FFFF)
+D_00262BF0	g_allLevelsButtonSequence	the button sequence of g_allLevelsButtonCode: the shared prefix, then Triangle
+D_00262C08	g_allLevelsButtonCode	the button code ending in Triangle (players' "Unlock All Levels"): UnlockAllLevels
 D_00262C28	g_passwordMessageButtonSequence	button sequence of g_passwordMessageButtonCode
 D_00262C48	g_passwordMessageButtonCode	button-code record whose callback is ShowPasswordMessage
-D_00262C64	g_buttonCodeFlags	flag word the button-code callbacks SetButtonCodeFlags / ClearButtonCodeFlags change; many callers test its bits
+D_00262C64	g_buttonCodeFlags	flag word the button-code callbacks SetButtonCodeFlags / DisableButtonCodes change; many callers test its bits
 D_00262C68	g_padRouting	the mask of which readers see g_padRecord rather than g_blankPadRecord (bits 1, 2 and 4, tested by the camera, the step sequence and others); UpdatePadRouting sets it
 D_00262C6C	g_padSelectFlags	the flags SetPadSelectFlags sets and ClearPadSelectFlags clears, from which UpdatePadRouting sets g_padRouting
 D_00262C70	g_padRecord	the pad record InitPadSystem initialises with InitPadRecord and readers pick when the selection bit is set

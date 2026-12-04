@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "button_code.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "fpu.h"
@@ -64,14 +65,14 @@ struct SurfacePair { s32 a; s32 b; };
 extern s32 g_buttonCodeFlags;
 
 // The friction of two surface types together: the sum of their b values over the sum of their a
-// values, at least 0, and a fifth of that when bit 3 of g_buttonCodeFlags is set.
+// values, at least 0, and a fifth of that while the Slippery Objects code is on.
 f32 GetSurfacePairFriction(SurfacePair* p)
 {
     f32 num = g_surfaceFriction[p->a].b + g_surfaceFriction[p->b].b;
     f32 den = g_surfaceFriction[p->a].a + g_surfaceFriction[p->b].a;
     f32 r = num / den;
     if (r < 0.0f) r = 0.0f;
-    if (g_buttonCodeFlags & 8) r = r * 0.2f;
+    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_SLIPPERY_OBJECTS) r = r * 0.2f;
     return r;
 }
 

@@ -71,7 +71,7 @@ func_001DD758	CheckEntryTwoBitRequirement	takes the flags of an entry (func_0016
 func_001DD7A0	CheckEntryThreeBitRequirement	as CheckEntryTwoBitRequirement but with the low three bits and enabling bit 8
 func_001DD7E8	SetEntrySlotValue	in the four key/value slots after offset 0x44 of the record func_00160810 returns, finds the slot with the key (or the first empty one) and stores key and value
 func_001DD888	GetEntrySlotValue	searches the four key/value slots at offset 0x44 of the record func_00160810 returns and returns the value of the one with the key, else 0
-func_001DD8E8	IsLevelRecordComplete	the script built-in func_00103C10 calls it: returns bit 0 of word +0x448 of the save data's level record n, which MarkLevelRecordComplete sets
+func_001DD8E8	IsLevelRecordComplete	the script built-in func_00103C10 calls it: returns bit 0 of word +0x448 of the save data's level record n, which MarkEpisodeVisited sets
 func_001DD908	IsLevelDone	the script built-in func_00103CC0 calls it: returns bit 0x20 of word +0x448 of the save data's level record n, which MarkLevelDone sets
 func_001DD928	RecomputeSaveCompletion	the script built-in func_00103D70 calls: runs ComputeCompletionPercent on the save data g_saveData
 func_001DD950	ScatterRandomObjects	picks a count with RandomIntInRange(a, b) and, if nonzero, calls ScatterObjectsAroundCircle on the current world with that count

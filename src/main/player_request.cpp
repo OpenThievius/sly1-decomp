@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "button_code.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "switched_collider.h"
@@ -708,7 +709,7 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
         return 0;
     }
     self->lastMessage = *msg;
-    if (self->state != 4 && self->state != 0xB && self->pulseActive == 0 && (g_buttonCodeFlags & 1) == 0 &&
+    if (self->state != 4 && self->state != 0xB && self->pulseActive == 0 && (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) == 0 &&
         IsPadSelectFlagHeld(self->world) == 0) {
         s32 c;
         switch (self->lastMessage.kind) {
@@ -958,7 +959,7 @@ set:
     if (v == 4) goto one;
     if (v == 11) goto one;
     if (self->pulseActive != 0) goto one;
-    if ((g_buttonCodeFlags & 1) != 0) goto one;
+    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) != 0) goto one;
     if (IsPadSelectFlagHeld((World*)self->world) != 0) goto one;
     goto zero;
 one:

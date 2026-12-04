@@ -793,30 +793,33 @@ void SpinNumberedItemTransform(NumberedItem* self, void* a1, void* a2)
     ApplyPlacedObjectTransform(self, (Camera*)a1, (ScaledTransform*)&base);
 }
 
-// Flags every numbered item in the world (up to 256, found through id 0x2E): each is flagged and a
-// parent of kind 0x20 gets its slot 3 called; then the collected-item caption's slot 20 is called.
-void FlagAllNumberedItems(void)
+// The code ending in Up ("Collect All Clue Bottles in Current Level"): collects every clue bottle
+// of the level (class 0x2E, up to 256), last first, turns off (slot 3) the class 0x20 object a
+// bottle sits in, then shows the bottle counter.
+void CollectAllClueBottles(void)
 {
-    void* arr[0x100];
-    s32 i = GatherObjectsById(g_currentWorld, 0x105, 0x2E, 0, 0x100, arr) - 1;
+    void* bottles[0x100];
+    s32 i = GatherObjectsById(g_currentWorld, 0x105, 0x2E, 0, 0x100, bottles) - 1;
     if (i >= 0) {
-        void** p = (void**)(i * 4 + (s32)arr);
+        void** bottle = (void**)(i * 4 + (s32)bottles);
         do {
-            FlagNumberedItem((NumberedItem*)*p);
-            if (((BaseObject*)*p)->parent != 0) {
-                if (IsObjectOfKind(((BaseObject*)*p)->parent, 0x20) != 0) {
-                    BaseObject* s = ((BaseObject*)*p)->parent;
-                    s->desc->m03(s);
+            FlagNumberedItem((NumberedItem*)*bottle);
+            if (((BaseObject*)*bottle)->parent != 0) {
+                if (IsObjectOfKind(((BaseObject*)*bottle)->parent, 0x20) != 0) {
+                    BaseObject* holder = ((BaseObject*)*bottle)->parent;
+                    holder->desc->m03(holder);
                 }
             }
             i--;
-            p--;
+            bottle--;
         } while (i >= 0);
     }
     g_collectedItemCaption.vt->show(&g_collectedItemCaption);
 }
 
-// Stores the saved world bits.
+// Stores the saved world bits (GameProgress::u19F0). The code ending in Down ("Unlock All Thievius
+// Raccoonus Pages") stores 0xF000FFFF; the vault (C17 collider) adds a bit (CompletesWorldBits),
+// so these are the pages Sly has [inference]: which bit is which page is not mapped yet.
 void SetSavedWorldBits(u32 value)
 {
     g_saveData->u19F0 = value;
@@ -844,26 +847,29 @@ s32 CompletesWorldBits(s32 bits)
     return r;
 }
 
-// Sets bit 1 in every task record of the level (the current level for -1) and the five low bits of
-// its total at 0x448.
-void MarkLevelRecordComplete(s32 index)
+// Marks an episode (GameProgress::levels[index], the current one for -1) and every level in it
+// visited: bit 0 of each level's word and of the episode's word, the bits SetCurrentLevelEntry
+// sets on entering them, and bits 1 to 4 of the episode's word, whose meaning is not shown.
+void MarkEpisodeVisited(s32 index)
 {
     if (index == -1) index = g_saveData->levelIndex;
-    G27C230* level = &g_saveData->levels[index];
-    LevelTaskRecord* p = (LevelTaskRecord*)level;
-    LevelTaskRecord* end = (LevelTaskRecord*)&level->f438;
+    G27C230* episode = &g_saveData->levels[index];
+    LevelTaskRecord* level = (LevelTaskRecord*)episode;
+    LevelTaskRecord* end = (LevelTaskRecord*)&episode->f438;
     do {
-        p->flags |= 1;
-        p++;
-    } while ((s32)p < (s32)end);
-    level->f448 |= 0x1F;
+        level->flags |= 1;
+        level++;
+    } while ((s32)level < (s32)end);
+    episode->f448 |= 0x1F;
 }
 
-// Marks levels 0 to 5 complete; asks for a world load when the resume state is 2.
-void MarkAllLevelRecordsComplete()
+// The code ending in Triangle ("Unlock All Levels"): marks all six episodes visited, and players see
+// every level open. It reloads the level when the element stack's resume state is 2; what that
+// state is, is not known (players report the code reloads the hideout).
+void UnlockAllLevels()
 {
-    for (s32 i = 0; i < 6; i++) MarkLevelRecordComplete(i);
-    if (g_elementStack.resumeState == 2) RequestWorldLoadByMode(0);
+    for (s32 i = 0; i < 6; i++) MarkEpisodeVisited(i);
+    if (g_elementStack.resumeState == 2) ReloadLevel(0);
 }
 
 // Initialises the switched collider with its trigger and extra ids unset (-1).

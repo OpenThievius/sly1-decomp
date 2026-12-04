@@ -1393,9 +1393,11 @@ end:
     self->state = 0;
 }
 
-// Mutes IOP channel 8 and asks for a world load: mode 0, 2 and 3 queue a load with kind 0, 2 and 4;
-// mode 1 starts the screen fade instead.
-void RequestWorldLoadByMode(s32 mode)
+// Reloads the level loaded last, at its default arrival point, after muting IOP volume channel 8.
+// The mode picks what SetCurrentLevelEntry does on arrival: 0 keeps lives and charms, 2 resets
+// them, 3 resets the whole session. Mode 1 restarts from the last checkpoint instead
+// (StartScreenFadeFromFlagTable).
+void ReloadLevel(s32 mode)
 {
     s32 n;
     SetIopVolumeChannel8(0.0f);

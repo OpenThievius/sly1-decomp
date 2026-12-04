@@ -10,6 +10,7 @@
 // collider's functions begin. Its name is ours, after its largest family, the point graph and its
 // searches.
 #include "common.h"
+#include "button_code.h"
 #include "transform_object.h"
 #include "asm_func.h"
 #include "switched_collider.h"
@@ -487,11 +488,11 @@ void UpdateSeekingAgentState(SeekingAgent* self)
     }
 }
 
-// Blocked while button-code flag bit 1 is set or the pad-select flag is held, else as the agent's
+// Blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held, else as the agent's
 // own test decides.
 s32 IsSeekingAgentRequestBlocked(SeekingAgent* self, s32 a1)
 {
-    if (g_buttonCodeFlags & 1) {
+    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) {
         return 1;
     }
     if (IsPadSelectFlagHeld(self->world) == 0) {

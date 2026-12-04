@@ -9,6 +9,7 @@
 // helpers, the tempo agent with its beat presses and timelines, the VIF writer, the attached set
 // and the screen fade.
 #include "common.h"
+#include "button_code.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
 #include "scaled_transform.h"
@@ -2092,11 +2093,11 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
     }
 }
 
-// Slot 75 of the beat-press collider: a request is blocked while a button code flag or the pad-
-// select hold is set, or after its run has ended.
+// Slot 75 of the beat-press collider: a request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS or the
+// pad-select hold is set, or after its run has ended.
 s32 IsWorld3BeatPressColliderRequestBlocked(World3BeatPressCollider* self)
 {
-    if (g_buttonCodeFlags & 1) return 1;
+    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) return 1;
     if (IsPadSelectFlagHeld(self->world) == 0) return self->runEnded != 0;
     return 1;
 }

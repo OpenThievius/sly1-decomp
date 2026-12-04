@@ -43,6 +43,6 @@ void FindFreeOnOffCameraAngle(CameraController* self, Vec4* p, Vec4* q, Vec4* ou
 void ReadMeshTables(void* stream, void* nOut, void* pointsOut, void* mOut, void* linksOut);
 void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 a2, s32 a3, s32 flags);
 void RunPendingWorldLoad(WorldLoadRequest* self);
-void RequestWorldLoadByMode(s32 mode);
+void ReloadLevel(s32 mode);
 
 #endif

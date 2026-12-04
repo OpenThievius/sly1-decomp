@@ -21198,7 +21198,7 @@
      "address": "4944",
      "metadata": {
       "virtual_address": "1505888",
-      "demangled_name": "ClearButtonCodeFlags"
+      "demangled_name": "DisableButtonCodes"
      }
     },
     {
@@ -28248,7 +28248,7 @@
      "address": "5560",
      "metadata": {
       "virtual_address": "1682560",
-      "demangled_name": "FlagAllNumberedItems"
+      "demangled_name": "CollectAllClueBottles"
      }
     },
     {
@@ -28278,7 +28278,7 @@
      "address": "5896",
      "metadata": {
       "virtual_address": "1682896",
-      "demangled_name": "MarkLevelRecordComplete"
+      "demangled_name": "MarkEpisodeVisited"
      }
     },
     {
@@ -28288,7 +28288,7 @@
      "address": "6000",
      "metadata": {
       "virtual_address": "1683000",
-      "demangled_name": "MarkAllLevelRecordsComplete"
+      "demangled_name": "UnlockAllLevels"
      }
     },
     {
@@ -41544,7 +41544,7 @@
      "address": "11864",
      "metadata": {
       "virtual_address": "1991328",
-      "demangled_name": "RequestWorldLoadByMode"
+      "demangled_name": "ReloadLevel"
      }
     },
     {

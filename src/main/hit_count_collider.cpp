@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "button_code.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
 #include "id_linked_object.h"
@@ -321,9 +322,9 @@ void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 
 
 extern s32 g_buttonCodeFlags;
 
-// A request is blocked while button-code flag bit 1 is set or the pad-select flag is held.
+// A request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held.
 s32 IsHitCountColliderRequestBlocked(HitCountCollider* self)
-{ if ((g_buttonCodeFlags & 1) || IsPadSelectFlagHeld(self->world)) return 1; return 0; }
+{ if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1; return 0; }
 
 // What slot 76 tells its own slot 14 (kind 0x17) when it is hit: itself and the message's owner.
 struct OwnerNotice { void* sender; void* owner; };

@@ -7,6 +7,7 @@
 // D_002751D4 and D_002751DC, which path_follower.cpp defines. Its name is ours, after its largest
 // family, the world and its script functions; it opens with the rest of the path follower.
 #include "common.h"
+#include "button_code.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "vu0.h"
@@ -1056,7 +1057,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->list1CCC, 0xC10);
     SetListLinkOffset(&self->list1CD8, 0x34);
     x = -1500.0f;
-    if (g_buttonCodeFlags & 4) {
+    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_LOW_GRAVITY) {
         x = -900.0f;
     }
     SetWorldGravityZ(self, x);

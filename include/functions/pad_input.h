@@ -29,7 +29,7 @@ void AddButtonCode(ButtonCode* node);
 void ResetButtonCodes(void);
 void AdvanceButtonCodes(PadRecord* self, s32 value);
 void RunCompletedButtonCode(void);
-void ClearButtonCodeFlags(void);
+void DisableButtonCodes(void);
 void SetButtonCodeFlags(s32 flags);
 void ShowPasswordMessage(void);
 void RegisterButtonCodes(void);

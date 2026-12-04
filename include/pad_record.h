@@ -12,6 +12,30 @@
 #include "common.h"
 #include "value_range.h"
 
+// The bits of a pad's button words (PadRecord::buttons, and flags and released for the buttons just
+// pressed and let go), as PollPadInput builds them: the first button byte of the pad's report in
+// the high half, the second in the low half, inverted so that a bit is set while its button is
+// down. The order is the pad's own (public DualShock 2
+// documentation), and g_padButtonMasks lists them in the order of the pad's pressure bytes.
+enum PadButton {
+    PAD_BUTTON_L2 = 0x0001,
+    PAD_BUTTON_R2 = 0x0002,
+    PAD_BUTTON_L1 = 0x0004,
+    PAD_BUTTON_R1 = 0x0008,
+    PAD_BUTTON_TRIANGLE = 0x0010,
+    PAD_BUTTON_CIRCLE = 0x0020,
+    PAD_BUTTON_CROSS = 0x0040,
+    PAD_BUTTON_SQUARE = 0x0080,
+    PAD_BUTTON_SELECT = 0x0100,
+    PAD_BUTTON_L3 = 0x0200,
+    PAD_BUTTON_R3 = 0x0400,
+    PAD_BUTTON_START = 0x0800,
+    PAD_BUTTON_UP = 0x1000,
+    PAD_BUTTON_RIGHT = 0x2000,
+    PAD_BUTTON_DOWN = 0x4000,
+    PAD_BUTTON_LEFT = 0x8000,
+};
+
 struct PadRecord {
     u8 pad00[0x04];
     s32 port;               // 0x04: func_0016E1A0, func_0016E238, func_0016E940

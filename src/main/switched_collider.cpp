@@ -10,6 +10,7 @@
 // the code is a choice: any function start from 0x191FD8 to 0x192380 (point_graph.cpp says why);
 // the cut is at 0x1921A8, the first switched collider function. Its name is ours, after the class.
 #include "common.h"
+#include "button_code.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "switched_collider.h"
@@ -205,10 +206,10 @@ void ActivateSwitchedColliderUnlessActive(void* self)
     if (self != GetActiveSwitchedCollider()) ActivateSwitchedCollider(self);
 }
 
-// A request is blocked while button-code flag bit 1 is set or the pad-select flag is held.
+// A request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held.
 s32 IsSwitchedColliderRequestBlocked(SwitchedCollider* self)
 {
-    if ((g_buttonCodeFlags & 1) || IsPadSelectFlagHeld(self->world)) return 1;
+    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1;
     return 0;
 }
 
@@ -462,13 +463,13 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
     }
 }
 
-// Ends a switched collider's turn: lowers the save's counter at 0x19E4 by one (not below 0) unless
-// button code flag 2 is set, then, when it has an object f604, places that object at the collider's
+// Ends a switched collider's turn: takes one lucky charm (not below 0) unless the
+// Infinite Lucky Charms code is on, then, when it has an object f604, places that object at the collider's
 // frame and starts its animation (found by id 0x18C), otherwise spawns an effect at the collider
 // with the object in slot 1.
 void FinishSwitchedCollider(SwitchedCollider* self)
 {
-    s32 flags = g_buttonCodeFlags & 2;
+    s32 flags = g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS;
     if (flags == 0) {
         s32 n = g_saveData->luckyCharms - 1;
         g_saveData->luckyCharms = flags < n ? n : 0;
