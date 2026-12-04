@@ -67,6 +67,7 @@
 #include "functions/zone_collider.h"
 #include "functions/buffered_stream.h"
 #include "functions/heap.h"
+#include "functions/world.h"
 struct HitRequest;
 struct Mat3;
 struct Matrix3x4;
@@ -78,9 +79,6 @@ struct ScriptValueFilter;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-BodyContactTable* TakeContactTable(World* owner, Collider* self);
-void ReleaseContactTable(World* owner, BodyContactTable* handle);
-void FreeTouchNodes(World* owner, TouchedObjectLink* node);
 struct ClearedRecord;
 struct ScriptScope;
 // A quadword passed by value in one register (func_001B8820's position).
@@ -91,8 +89,6 @@ struct AnchorPreset { const Vec4* quad; s32 value; };
 extern AnchorPreset g_anchorPresets[8];
 // Matched by indexing the end as (u32)e + (i << 6).
 
-void FreeTouchNodes(World* owner, TouchedObjectLink* node);
-TouchedObjectLink* AllocateTouchNode(World* self);
 // NEAR: 14 lines: retail preloads f400/f40C into s0 (lw s0 before loop and in the bnel delay slot), we load into v1; f408 loop test reload; last loop pointer s2 vs index
 
 

@@ -28,6 +28,7 @@
 #include "functions/texture_upload.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
+#include "functions/warp_menu.h"
 struct Mat3;
 struct Vec4;
 
@@ -71,7 +72,6 @@ void InvalidateRangeRecordPacket(RangeRecord* self)
     self->packetValid = 0;
 }
 
-s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 eps);
 
 // Recomputes halfLength and the centre point v50 of the record's bounding sphere from its inner and
 // outer distances along its direction and its near and far ranges (the slab is a box when the
@@ -147,7 +147,6 @@ void StoreRangeRecordFar(RangeRecord* o, f32 v)
     InvalidateRangeRecordPacket(o);
 }
 
-s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 tolerance);
 
 // Two floats within 1e-4 of each other, as an inline function of its own: retail sets the
 // tolerance again before each of a vector's three tests, where the constant written at each call
@@ -321,11 +320,6 @@ struct RangeUniforms {
     u8 pad58[4];
     f32 clipZ;
 };
-void* InitPacketWriter(PacketWriter* p);
-void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
-void WriteVifMscal(PacketWriter* s, void* program);
-void WriteVifFlushE(PacketWriter* s);
-s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 eps);
 extern u8 g_rangeRecordProgram[];
 extern f32 g_rangeRecordClipMargin;
 

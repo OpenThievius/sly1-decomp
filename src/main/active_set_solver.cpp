@@ -154,7 +154,7 @@ void InitActiveSetSolver(ActiveSetSolver* self, s32 count)
 	s32 n = count << 1;
 	self->slots = n;
 	s32 size = 0x60 * n;
-	self->items = AllocateBackMemory(size);
+	self->items = (u8*)AllocateBackMemory(size);
 	(void)FillMemory(self->items, 0, size);
 	SetListLinkOffset(&self->active, 0x4C);
 	SetListLinkOffset(&self->atLow, 0x4C);

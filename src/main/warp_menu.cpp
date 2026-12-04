@@ -71,6 +71,7 @@
 #include "functions/flagged_object.h"
 #include "functions/game_clock.h"
 #include "functions/group_marker.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/memory_card.h"
 #include "functions/object_pool.h"
@@ -81,6 +82,7 @@
 #include "functions/player.h"
 #include "functions/pose_source.h"
 #include "functions/screen_element.h"
+#include "functions/script_machine.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/turning_collider.h"
@@ -89,6 +91,13 @@
 #include "functions/agent.h"
 #include "functions/font.h"
 #include "functions/pooled_object.h"
+#include "functions/buffered_stream.h"
+#include "functions/game_progress.h"
+#include "functions/oscillator.h"
+#include "functions/placed_object.h"
+#include "functions/random.h"
+#include "functions/switched_collider.h"
+#include "functions/world.h"
 struct BufferedStream;
 struct WorldObjectNode;
 
@@ -107,57 +116,36 @@ struct ScaledTransform;
 
 void InitElementStack(ElementStack* self);
 struct StateGraph;
-void StartPlacedObject(PlacedObject* self);
-void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 void CopyPlayerAttachBlock(MzRubyDodgeCollider* self);
 struct SwitchedCollider;
-void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator);
-s32 IsPadSelectFlagHeld(World* self);
 void SetElementStackState(ElementStack* self, s32 state);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 s32 IsInsideRange(ValueRange* span, f32 x);
 f32 WrapModulo(f32 x, f32 y);
 PlacedObject* FindNearestRaleighPlatform(void* a, void* b);
-void* FindObjectHandle(PlacedObject* self, s32 key);
 typedef void* (*TargetObjectFn)(void* self);
-void GetObjectWorldPosition(BaseObject* self, Vec4* out);
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 struct FlagTable;
-void SetWorldActiveFollower(World* self, void* v);
 s32 AreMenusAndFadeClear(void);
 extern s32 g_displayMode;
 extern s32 g_mzRubyPendingMusicSection;
-void* AllocateFrontMemory(s32 size);
 void PopStackElement(ElementStack* g);
 f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 f32 WrapAngle(f32 a);
 f32 ApproachValueClampingVelocity(f32 a, f32 b, f32 c, f32 d, void* self, f32* out);
-s32 NextRandom(void);
 s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots);
-void* CopyToFrontMemory(s32 size, void* name);
 // An object Mz. Ruby finds by id at its start (func_001EBFB0 copies D_00275D48 to
 // 0xC9C and fills each obj).
 struct TempoObjectRef { s32 id; f32 f04; BaseObject* obj; };
 void ApplyStackTimeScale(ElementStack* a, f32 f);
-void ReleasePadSelectFlag(World* self);
-void AcquirePadSelectFlag(World* a0);
 extern s32 D_002701B8;
-extern void* FindActiveObjectSubGroup(void);
-extern void StartObjectSubGroupFinish(ObjectSubGroup* self);
-extern void ResetGameProgress(GameProgress* self);
-extern void ResumeAtSavedLevel(void);
 extern void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 extern void PushStackElement(ElementStack* o, ScreenElement* g);
 extern void ApplyStackTimeScale(ElementStack* o, f32 v);
 extern void SetElementStackState(ElementStack* o, s32 mode);
 typedef s32 (*MzRubyDodgeColliderSlotFn)(MzRubyDodgeCollider* self, void* arg);
 typedef void (*PlayerSlotFn)(Player* g, void* arg);
-void GetObjectWorldPosition(BaseObject* self, Vec4* out);
-void GetObjectWorldRotation(BaseObject* self, Mat3* out);
 struct PlayingSound;
-s32 HasLuckyCharm(void);
-void ActivateSwitchedCollider(void* value);
 void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self);
 void EndMzRubyBossTimeline(MzRubyBoss* o);
 extern s32 g_memoryChecksumFailed;
@@ -169,10 +157,8 @@ extern u32 g_crc32Table[];
 struct Crc32 {
     static u32 Step(u32 h, u8 b) { return g_crc32Table[(h ^ b) & 0xFF] ^ (h >> 8); }
 };
-void InitSwitchedCollider(SwitchedCollider* self);
 f32 RandomFloatInRange(f32 lo, f32 hi);
 extern "C" f32 Logarithm(f32 x);
-s32 IsPadSelectFlagHeld(World* p);
 #include "double_bits.h"
 extern "C" double AddDoubles(double a, double b);
 // An object of the world's lists at 0x78, 0x1B70 and 0x1C30 as func_001E9EE8 walks them: the
@@ -205,9 +191,6 @@ struct NextNode {
 struct EndNodeWalk {
     static void Of(ListFrame* it) { g_activeListFrames = it->prev; }
 };
-void UpdateObjectTree(void* self, f32 f);
-void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt);
-void RunQueuedCalls(World* self);
 struct BeginByteWalk {
     static void Of(ListFrame* it, ObjectList* list)
     {
@@ -233,10 +216,6 @@ struct EndByteWalk {
     }
 };
 void StepMemoryChecksum(void);
-SwitchedCollider* GetActiveSwitchedCollider(void);
-void UpdateWorldObjectLists(World* self);
-void UpdateObjectTree(void* self, f32 f);
-void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt);
 struct NextActor {
     static UpdatedObject* Of(ListFrame* it)
     {
@@ -258,52 +237,32 @@ struct BeginActorWalk {
 void UpdateWorldStepLists(World* self, f32 t);
 void UpdateWorldDeltaLists(World* self, f32 t);
 void UpdateUnflaggedParts(World* self);
-s32 IsObjectTreeAtRest(UpdatedObject* n);
-void ClearRootTries(PlacedObject* self);
-void RunDueDelayedScriptCalls(World* self, f32 t);
-void NotifyWorldActiveFollower(World* self);
-void ReleaseWorldListEntry(void* a0);
 void StepWorldValueTowardTarget(World* self, f32 t);
 void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* msg);
 TimelineEntry* AppendMzRubyTimelineEntry(MzRubyTimeline* self, s32 a, s32 b, f32 c);
 // What ComputeSinCos writes for func_001ED650.
 struct SinCos { f32 sine; f32 cosine; };
 void ComputeSinCos(f32 angle, f32* sinOut, f32* cosOut);
-void RegisterSwitchedCollider(SwitchedCollider* self);
-void AddAnimationPlayerRecordCallback(AnimationPlayer* a0, PlacedObject** a1);
 s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, u8* rec);
 s32 WriteVifUnpackHeader(PacketWriter* self, s32 a, s32 b, s32 c);
-void ReleaseAttachRecords(World* self, ColliderAttachment* node);
-void UnregisterObjectGroup(World* self, FoundList* s);
-void RegisterObjectGroup(World* self, FoundList* group);
 struct ContactTrackerRecord;
 struct HitRequest;
-void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* a1, HitRequest* out);
-void InitPlacedObject(PlacedObject* self);
 void SetStateAndNotify(void* self, s32 b);
 struct ZoneTargetEntry;
-void UnregisterSwitchedCollider(SwitchedCollider* self);
 void EndMzRubyTimeline(void* p);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
 typedef u64 Bits128 __attribute__((mode(TI)));
 void QueryValueTreeMask(ValueListObject* self, sptr node, Bits128 point, f32 radius, s32* out);
 typedef void (*AttachNotifyFn)(void* self, void* arg);
-void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform* dst);
-void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform* xf);
 void PadPacketToQuadSlot(void* s, s32 target);
 s32 WriteVifUnpackHeader(PacketWriter* self, s32 a, s32 b, s32 c);
 struct BufferedStream;
 struct BufferedStream;
 struct LinkedItem;
-void ReadLinkedItemArray(BufferedStream* src, s32* count, LinkedItem** out);
-u16 ReadBufferedU16(BufferedStream* self);
-s32 ReadBufferedU32(BufferedStream* self);
 // The message (kind 11) func_001EF3D8 sends the object it detaches.
 struct DetachMsg { AttachedSet* self; Collider* obj; };
 void RebuildAttachedSet(AttachedSet* self);
-void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* arg);
-void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b);
 extern s32 g_worldLoadRequest;
 s32 StartFadeSkip(ScreenFade* self, PadRecord* o, s32 mode);
 void SetScreenFadeMode(ScreenFade* self, s32 state);
@@ -312,7 +271,6 @@ void RestartMzRubyTimeline(MzRubyTimeline* sub);
 void RunDueMzRubyTimelineEntries(MzRubyTimeline* sub);
 void SyncMzRubyBossPlayersToBeat(MzRubyBoss* self);
 extern void* g_stateResetGroupMethods[6];
-void* AllocateZeroedFrontMemory(s32 n);
 void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
 struct ColoredTriangleSet;
 extern ColoredTriangleSet* g_coloredTriangleSet;
@@ -324,8 +282,6 @@ struct ChildWalkFrame {
     ChildWalkFrame(s32* p) : a(p), b(p), c(p[2]), prev((ChildWalkFrame*)g_activeListFrames) {}
     ~ChildWalkFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
-void StartPlacedObject(PlacedObject* self);
-void FillTrackedNodes(ContactTrackerRecord* self);
 // The message (kind 0x16) func_001EF900 sends with a state change: the old and new states.
 struct StateChangeMsg {
     void* self;
@@ -339,11 +295,9 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // The dead "li v0,2" after the func_001ED090 call is the compare constant of an
 // "if (n == 2)" whose two arms compile identically: jump2 cross-jumps the arms after
 // reload, deletes the branch and leaves the constant load.
-void MarkBossBeaten(s32 n);
 struct FlaggedObject;
 struct AssistController;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void CopyMemory(void* dst, void* src, u32 size);
 void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* e);
 // An array-move helper: its parameter copies give retail its (i * 4 + self) base shared by both pointers.
 // Moves n bytes of the item list down over a removed item.
@@ -353,7 +307,6 @@ struct MoveItemsDown {
         MoveMemory(dst, src, n);
     }
 };
-void PopActiveSequenceElement(World* x);
 struct SameAsFixedKey {
     static s32 Of(IdentityKey* t)
     {
@@ -373,19 +326,15 @@ struct FadeRequestBlock {
     QuadP pair;
     s32 mid;
 };
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 void SetWarpPageSelectedEntry(void* self, s32 value);
 extern s32 g_pendingWarpEntryAtEnd;
 void StartScreenFade(ScreenFade* dst, FadeRequest* args, s32 count);
 void SetWarpPageMode(WarpPage* self, u32 next);
-void* AllocateFrontMemory(int size);
 // The pad (PadRecord, include/pad_record.h): its buttons at +0xAA, its direction timers at +0x30 .. 0x3C.
 s32 IsWarpEntryAvailable(WarpPage* o, s32 n, s32* a, s32* b);
 void MoveWarpCursor(WarpPage* o, s32 n);
 s32 GetCurrentWarpEntry(void);
 void PopStackElement(ElementStack* q);
-IdentityKey* LookupLevelInfo(s32 k);
 void StartLevelFade(IdentityKey* v, s32 m, s32 n);
 s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB);
 void SetWarpCursor(WarpPage* self, s32 a1, s32 a2);
@@ -406,20 +355,13 @@ extern s32 g_previousEpisodeIndex;
 struct WorldLoadRequest;
 struct WorldKeyBlock;
 struct LevelInfo;
-s32 GetLevelIdByKey(LevelInfo* key);
-void ShowCountedScreenElement(World* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern f32 g_warpInnerCircleScale;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern void StartPlacedObject(PlacedObject* self);
 s32 IsWarpEntryReachable(void* self, s32 code);
 void SelectWarpPageEntry(WarpPage* o, s32 n);
 void AnnouncePendingWarpEntry(WarpPage* o);
 void SetWarpPageSelectedEntry(WarpPage* o, s32 n);
-void EnsureObjectWorldNode(PlacedObject* o);
-void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
-void PostLoadPlacedObject(PlacedObject* self);
-void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
 struct NextPageNode {
     static BaseObject* Of(ListFrame* it)
     {
@@ -443,10 +385,6 @@ extern s32 (*g_warpCursorTables[6])[4];
 enum WarpCursorSound { WARP_SOUND_MOVE = 0x79, WARP_SOUND_REFUSE = 0x7B };
 // A point of the fan func_001F1E38 draws: its colour and, at 0x10, its position.
 struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
-void BeginGifTag(PacketWriter* f, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(PacketWriter* f, u64 a, u64 b);
-void AddGifRgbaEntry(PacketWriter* self, u32 value);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
 void InitElementStack(ElementStack* self);
 void PushStackElement(ElementStack* self, ScreenElement* node);
 void SetElementStackState(ElementStack* self, s32 state);
@@ -1195,7 +1133,7 @@ void StepMemoryChecksum(void) {
 void UpdateWorldDeltaLists(World* self, f32 dt)
 {
     StepMemoryChecksum();
-    SwitchedCollider* h = GetActiveSwitchedCollider();
+    SwitchedCollider* h = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (h != 0) {
         const SwitchedColliderDescriptor* vt = h->desc05();
         if (vt->m49 != 0) {
@@ -2077,7 +2015,6 @@ struct RotatedFramePoint {
     Mat3 m50;              // 0x50
 };
 
-void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin);
 
 // Position and velocity of the collider at time t: the plain placed-object answer, or, when it is
 // anchored to a point on another object, that point's position and velocity in the other object's
@@ -2220,9 +2157,6 @@ s32 CanMzRubyBossSeeTarget(void)
 }
 
 typedef int Quadword128 __attribute__((mode(TI)));
-void* StoreFloatAsQuadword(u128* out, f32 f);
-void* CopyQuadword(u128* out, void* src);
-void* StoreQuadword(u128* out, u128 v);
 extern f32 g_ringSevenPoints[14];
 
 // k times the quadword at p, into dst (the quadword helpers' product).
@@ -2807,7 +2741,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     case MZ_RUBY_STAGE_CAST_2:
     case MZ_RUBY_STAGE_CAST_3:
     case MZ_RUBY_STAGE_CAST_4:
-        p = GetActiveSwitchedCollider();
+        p = (SwitchedCollider*)GetActiveSwitchedCollider();
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(p->v140), Vu0::Q(self->v140));
         goto fromDiff;
     case MZ_RUBY_STAGE_INTRO:
@@ -2827,7 +2761,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     case MZ_RUBY_STAGE_SLAM_4:
         if (self->state >= 15) goto other;
         if (self->state < 13) goto other;
-        p = GetActiveSwitchedCollider();
+        p = (SwitchedCollider*)GetActiveSwitchedCollider();
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(p->v140));
     fromDiff:
         y = diff.y;
@@ -3726,9 +3660,6 @@ void StartAttachedSet(AttachedSet* self)
 }
 
 struct Oscillator;
-void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void TransformStateToAncestorFrame(PlacedObject* self, PlacedObject* top, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin);
-void ComputeOscillatorDisplacement(Oscillator* self, f32 time, Vec4* in, Vec4* deltas, Vec4* outA, Vec4* outDeltas, Vec4* outB);
 
 // Gives the position (outA) and velocity (outB) that a point in (given in world space) of the
 // attached set has, by taking it into the set's frame and moving it with the set's state up the
@@ -3792,7 +3723,6 @@ void ReconcileColliderAttachments(void* owner, ColliderAttachment** head)
     ReleaseAttachRecords((World*)owner, removed);
 }
 
-ColliderAttachment* TakeAttachRecord(World* self);
 f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* nOut, Vec4* hitOut);
 
 // Per-frame update of an attached set (a collider others ride on): after the base update it clears
@@ -4027,7 +3957,6 @@ f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* 
 }
 
 void UpdateColliderBounds(Collider* self);
-void ComputeOscillatorMaxDisplacement(Oscillator* osc, Vec4* out);
 
 // Grows the box and both radii by the oscillator's largest swing.
 void UpdateAttachedSetBounds(AttachedSet* self)
@@ -4681,8 +4610,6 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     g_pendingWarpEntry = -1;
 }
 
-void UpdatePlacedObject(PlacedObject* self, f32 f);
-void StopAnimationPlayer(AnimationPlayer* self);
 
 // Every frame: by mode, closes the page's animations (0), moves the highlight to the cursor's
 // entry (2) or plays the opening of the chosen one (3); then eases every entry's values.
@@ -5066,7 +4993,6 @@ void MoveWarpCursor(WarpPage* self, s32 idx)
     }
 }
 
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 
 // Gives in out the screen position (in 640x492.8 pixel units) of one of an entry's two anchor
 // objects (picked by flag): its point is taken into the camera's view and projected; the screen
@@ -5168,7 +5094,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* t)
         ClearPadPressedBits(&g_padRecord, 0x40);
         if (self->current->cursor != GetCurrentWarpEntry()) {
             if (s3 != 0) {
-                IdentityKey* v = LookupLevelInfo((loc[0] << 8) | loc[1]);
+                IdentityKey* v = (IdentityKey*)LookupLevelInfo((loc[0] << 8) | loc[1]);
                 self->current->warpChosen = 1;
                 PopStackElement(&g_elementStack);
                 StartLevelFade(v, -1, SCREEN_FADE_STYLE_MAP);

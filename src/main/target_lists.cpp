@@ -42,6 +42,8 @@
 #include "functions/texture_upload.h"
 #include "functions/placed_object.h"
 #include "functions/pooled_object.h"
+#include "functions/game_progress.h"
+#include "functions/warp_menu.h"
 struct BufferedStream;
 struct BaseObject;
 struct Vec4;
@@ -62,10 +64,8 @@ struct Vec4;
 
 #include "gathered_event_object.h"
 
-void* CreateStateResetGroup(void);
 struct StateResetObject;
 struct StateResetGroup;
-void AppendToSmallList(StateResetGroup* self, StateResetObject* value);
 
 
 
@@ -89,18 +89,11 @@ extern s32 g_imageSlotsA;
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
-void* InitGifPacket(PacketWriter* f);
-void BeginGifTag(PacketWriter* f, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(PacketWriter* f, s32 a, u64 b);
-void EndGifPacket(PacketWriter* f);
 
 
 
 
 
-void BeginGifTag(void* p, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(void* p, s32 a, u64 b);
-void AddGifImageTag(void* p, s32 x);
 
 
 
@@ -212,10 +205,6 @@ extern s32 g_imageRecordCountA;
 extern s32 g_imageSlotsB;
 extern s32 g_imageSlotsA;
 
-void* InitPacketWriter(PacketWriter* f);
-void WriteVifFlush(PacketWriter* f);
-void WriteVifDirect(PacketWriter* self, s32 n, void* buf, s32 flag);
-void WriteVifDirectRef(PacketWriter* f, s32 a, void* b, s32 c);
 
 // The file's .data, in retail's order (0x2626E8 to 0x262714): the three object lists.
 ObjectList g_targetCurveList = { 0 };
@@ -283,7 +272,6 @@ void CopyTargetCurve(TargetCurve* self, TargetCurve* src)
     self->link = saved;
 }
 
-f32 WrapAngle(f32 a);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Gives the place on a target curve at length t where the player is held: the curve's point (in the
@@ -397,8 +385,6 @@ void CopyTargetPoint(TargetPoint* self, TargetPoint* src)
     self->link = saved;
 }
 
-void ComputePolarOffset(Vec3* out, f32 angle, f32 scale, f32 z);
-f32 WrapAngle(f32 a);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Gives the place on a target point's ring at distance t along it (an angle of t over the ring's
@@ -575,7 +561,7 @@ s32 CountHeldPooledChildren(PlacedObject* self)
 
 // Finds the child of kind 0x46 in state 4 whose state time is the earliest (the one that has been
 // in that state longest); null when there is none.
-void* FindEarliestPooledChild(PlacedObject* self)
+PooledObject* FindEarliestPooledChild(PlacedObject* self)
 {
     ChildListWalk w(&self->children);
     void* best = 0;
@@ -591,10 +577,9 @@ void* FindEarliestPooledChild(PlacedObject* self)
         }
         node = w.Next();
     }
-    return best;
+    return (PooledObject*)best;
 }
 
-f32 WrapAngle(f32 a);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Gives the point on the ring around a listed part the player holds (its ring radius plus 70) in

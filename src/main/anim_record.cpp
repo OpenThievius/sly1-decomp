@@ -17,12 +17,14 @@
 #include "functions/anim_record.h"
 #include "functions/buffered_stream.h"
 #include "functions/font.h"
+#include "functions/heap.h"
 #include "functions/object_pool.h"
 #include "functions/placed_object_model.h"
 #include "functions/pooled_object.h"
 #include "functions/texture_upload.h"
 #include "functions/warp_menu.h"
 #include "functions/world_listed_object.h"
+#include "functions/game_progress.h"
 #define TEST_1B3510(ate, atst, aref, afail, date, datm, zte, ztst) \
     ((u64)(ate) | ((u64)(atst) << 1) | ((u64)(aref) << 4) | ((u64)(afail) << 12) | ((u64)(date) << 14) | \
      ((u64)(datm) << 15) | ((u64)(zte) << 16) | ((u64)(ztst) << 17))
@@ -42,15 +44,12 @@ extern u8* g_bufferedBlockData;
 struct GifWord {
     u64 bits;
 };
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern s32 g_imageRecordCountB;
 extern s32 g_imageSlotsB;
-void* AllocateZeroedFrontMemory(s32 bytes);
 extern s32 g_imageRecordCountA;
 extern s32 g_imageSlotsA;
 extern s32 g_activeImageMask;
-u32* AllocateFrontMemory(s32 bytes);
 extern s32 g_fieldOffsetMode;
 // EXACT (us)
 
@@ -59,13 +58,6 @@ extern s32 g_cursorAnimatorCount;
 extern CursorAnimator** g_cursorAnimators;
 extern void* g_maskImageUploads[];
 extern void* g_maskedImagesPacket;
-void* InitGifPacket(PacketWriter* b);
-void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 nloop, s32 nreg, u64 data, u8** out);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void CloseGifTag(PacketWriter* b, s32 n);
-void AddGifStEntry(PacketWriter* b, f32 x, f32 y, f32 z);
-void AddGifRgbaEntry(PacketWriter* b, u32 c);
 void* AllocateOrThrow(u32 size);
 // A font of the level's table (g_fontRecords), built with the font's table in place.
 struct LoadedFont : Font {
@@ -84,7 +76,6 @@ struct DrawnPart {
 struct PartDrawRequest;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
-void* AllocateZeroedFrontMemory(s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 struct __attribute__((aligned(16))) ColorQuad { f32 v[4]; };
 // An entry of a table of functions defined at the end of this file.

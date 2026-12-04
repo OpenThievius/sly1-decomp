@@ -21,6 +21,7 @@
 #include "functions/collider.h"
 #include "functions/collider_span.h"
 #include "functions/effect_spawner.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
 #include "functions/path_follower.h"
@@ -32,6 +33,7 @@
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
 #include "functions/collider_contact.h"
+#include "functions/switched_collider.h"
 struct BufferedStream;
 struct Quad16;
 
@@ -88,7 +90,6 @@ void LoadChildGroupObject(ChildGroupObject* self, BufferedStream* stream)
     FindOrBuildMemberGroup(&self->member5BC, self);
 }
 
-u8* CopyToFrontMemory(s32 size, void* src);
 
 // Copies the collider and, if the source has a slot record (0x24 bytes), makes a copy of it in
 // front memory for this object.
@@ -112,7 +113,6 @@ struct ChildListFrame {
     ~ChildListFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
 
-void* AllocateFrontMemory(s32 size);
 
 // Start of a child group: starts the placed object and collects its children of class 0x27 (at most
 // 16) into the group's array, resolving and starting each.
@@ -258,7 +258,6 @@ struct ContactPair {
     Vec4 v80;              // 0x80
 };
 
-Collider* GetActiveSwitchedCollider(void);
 
 // Called for a contact of the group with another collider (side which of the pair); unless a pose
 // is already recorded, it works from the group's contact mode (mode 1 ignores it) and the span of
@@ -280,7 +279,7 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
     case 1:
         return;
     case 2: {
-        Collider* other = GetActiveSwitchedCollider();
+        Collider* other = (Collider*)GetActiveSwitchedCollider();
         if (other == 0) {
             return;
         }
@@ -426,17 +425,12 @@ void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other)
     }
 }
 
-Collider* GetActiveSwitchedCollider();
 extern f32 g_childGroupApproachCurve[4];
 extern f32 g_childGroupDistanceCurve[4];
 
-void PushBackMemoryMark();
-void PopBackMemoryMark();
-void* AllocateBackMemory(s32 size);
 struct FaceRef;
 struct CollisionMesh;
 struct MeshHitEntry;
-void CopyMemory(void* dst, void* src, u32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 struct PlayingSound;
 struct TimedStateObject;

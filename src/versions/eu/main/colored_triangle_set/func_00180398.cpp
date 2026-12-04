@@ -8,7 +8,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 t)
     SwitchedCollider* o;
 
     BuildUniformScaleAboutPoint(0, mat, (1.0f - t) * (1280.0f / self->width) + t * (4.0f / self->width));
-    o = GetActiveSwitchedCollider();
+    o = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (o != 0 && (o = o->desc05()->m53(o)) != 0 && o->desc05()->m4D(o) == 2) {
         Vec4 v;
         f32 x, y;

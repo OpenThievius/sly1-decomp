@@ -19,6 +19,7 @@
 #include "pad_record.h"
 #include "functions/base_object.h"
 #include "functions/effect_spawner.h"
+#include "functions/heap.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
 #include "functions/random.h"
@@ -29,6 +30,8 @@
 #include "functions/world.h"
 #include "functions/collider_span.h"
 #include "functions/matrix.h"
+#include "functions/object_properties.h"
+#include "functions/value_pools.h"
 struct HomogeneousMatrix;
 
 struct BaseObject;
@@ -87,51 +90,25 @@ struct MarkStacks {
 // func_001EA408).
 typedef f32 (*MathFn_259938)(f32 x);
 
-// The pooled payloads (value_pools.cpp): the 16-byte vectors of tags 0x16 and 0x18, the 0x40-byte
-// block of tag 0x17, the two and three floats of tags 0x19 and 0x1A.
-f32* AcquireVectorAPayload(void);
-f32* AcquireMatrixPayload(void);
-f32* AcquireVectorBPayload(void);
-f32* AcquirePairPayload(void);
-f32* AcquireTriplePayload(void);
-KeyedScriptValue* NewKeyedValue(void);
-void CopyKeyedValueChain(KeyedScriptValue* src, KeyedScriptValue* dst, s32 first);
 
-// The pools (value.cpp) and the collector's calls on them (value_pools.cpp).
+// The pools (value.cpp).
 extern EntryPool g_valueNodePool;
 extern EntryPool g_scopePool;
 extern EntryPool g_keyedValuePool;
 extern EntryPool g_payloadPool;
 extern EntryPool g_propertyRefPool;
-void* TakePoolEntry(EntryPool* self);
-void MarkPoolLiveEnd(EntryPool* self);
-void ClearPoolLiveStates(EntryPool* self);
-void ReleaseDeadPoolEntries(EntryPool* self);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void CopyMemory(void* dst, void* src, u32 size);
 
 // Other files' functions the built-ins call.
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 struct ValueRange;
-ScriptValue* UpdateObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value);
-ScriptValue* SetExtraObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value);
-ScriptValue* AddObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value);
-ScriptValue* GetObjectProperty(ScriptValue* self, BaseObject* p, s32 n);
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
 struct PlayingSound;
-ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx);
-ScriptScope* GetScriptEntryScope(s32 index, World* self);
 
 // The table's records (script_builtin.h): D_00259DE8 is the count word of the last record of the first
 // label (func_00117668's, 0x259DE4), the one word func_00117668 reads.
 extern ScriptBuiltin g_scriptBuiltins[];
 extern s32 D_00259DE8;
-
-// The collector's calls on the pooled entries (value_pools.cpp).
-s32 IsPoolEntryUnmarked(void* payload);
-void MarkPoolEntryUsed(void* payload);
 
 
 // This file's functions. The built-ins (ScriptBuiltinFn) and their helpers:
@@ -648,7 +625,6 @@ static inline ScriptMatrixPayload ScaledMatrix(const ScriptMatrixPayload* m, u12
 }
 u128* StoreFloatAsQuadword(u128* out, f32 f);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-void FreeMatrixPayload(void* p);
 
 // The script's * built-in: multiplies the first argument by each further one. Number times number
 // is a number (an int only if all are ints); a scalar scales a vector (0x16 or 0x18), a matrix or a
@@ -2476,7 +2452,6 @@ ScriptValue* TransformScriptMatrixByObject(ScriptValue* ret, s32 count, ScriptVa
 }
 
 typedef f32 (*MathFn_259938)(f32 x);
-f32* AcquireMatrixPayload(void);
 
 
 // The script's rotation-blend built-in: takes the rotation between the matrices args[0] and args[1]
@@ -3462,7 +3437,6 @@ struct __attribute__((aligned(16))) ScriptSampleRotation {
     f32 f[12];
 };
 
-void* AllocateBackMemory(s32 size);
 
 // The script's animation-sampling built-in: samples the animation args[0] (two float arguments,
 // then the objects args[3] and args[4], through SampleAnimationFrameChain) for n entries and gives

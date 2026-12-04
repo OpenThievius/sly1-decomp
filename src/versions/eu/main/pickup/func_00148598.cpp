@@ -11,7 +11,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
             g_currentEpisode->keysFound++;
         }
         g_keyCountCaption.vt->show(&g_keyCountCaption);
-        SwitchedCollider* r = GetActiveSwitchedCollider();
+        SwitchedCollider* r = (SwitchedCollider*)GetActiveSwitchedCollider();
         if (r != 0) {
             r->desc05()->m4E(r, 0, self);
         }

@@ -37,6 +37,7 @@
 #include "functions/effect.h"
 #include "functions/flagged_object.h"
 #include "functions/game_progress.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/memory_card.h"
 #include "functions/placed_object.h"
@@ -45,6 +46,7 @@
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
 #include "functions/world.h"
+#include "functions/switched_collider.h"
 struct PlacedObject;
 
 struct Mat3;
@@ -101,7 +103,6 @@ void AddLife(void);
 
 
 extern s32 g_timerCaptionState;
-SwitchedCollider* GetActiveSwitchedCollider(void);
 
 
 extern s32 g_memoryChecksumFailed;
@@ -126,11 +127,8 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 extern u8 g_timerCaptionActive[];
 
 extern f32 g_scatterStagger;
-void PushBackMemoryMark(void);
-Pickup** AllocateBackMemory(s32 size);
 s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out);
 struct ValueListObject;
-void PopBackMemoryMark(void);
 
 
 struct __attribute__((aligned(16))) PickupQuad {
@@ -329,7 +327,6 @@ extern f32 g_pickupArriveTime;
 extern f32 g_pickupOrbitTarget[4];
 extern f32 g_pickupRollRamp[4];
 extern f32 g_pickupOrbitRamps[12];
-SwitchedColliderData* GetActiveSwitchedColliderData(void);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // The sources an object's animation gives (slot 0 of each): an offset or a frame, and a spin.
@@ -1224,7 +1221,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
             s32 g = g_memoryChecksumFailed; s32 old = cx->keysFound; cx->keysFound = old + 1; if (g != 0) cx->keysFound = old;
         }
         g_keyCountCaption.vt->show(&g_keyCountCaption);
-        SwitchedCollider* r = GetActiveSwitchedCollider();
+        SwitchedCollider* r = (SwitchedCollider*)GetActiveSwitchedCollider();
         if (r != 0) {
             r->desc05()->m4E(r, 0, self);
         }
@@ -1344,7 +1341,7 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
         return 0;
     }
     PushBackMemoryMark();
-    SwitchedCollider* viewer = GetActiveSwitchedCollider();
+    SwitchedCollider* viewer = (SwitchedCollider*)GetActiveSwitchedCollider();
     Vec4* src;
     if (viewer != 0) {
         src = &viewer->v140;
@@ -1389,7 +1386,7 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
     f32 step;
     PushBackMemoryMark();
     if (out == 0) {
-        out = AllocateBackMemory(n * 4);
+        out = (Pickup**)AllocateBackMemory(n * 4);
     }
     count = GatherFreePickups(self, kind, n, out);
     i = 0;

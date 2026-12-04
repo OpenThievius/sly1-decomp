@@ -41,6 +41,9 @@
 #include "functions/anim_record.h"
 #include "functions/sound_system.h"
 #include "functions/text_format.h"
+#include "functions/base_object.h"
+#include "functions/font.h"
+#include "functions/game_progress.h"
 struct BaseObject;
 struct Mat3;
 
@@ -52,16 +55,9 @@ extern void* const g_screenElements[];
 
 // The font object's calls.
 struct Font;
-Font* GetFontById(s32 k);
-void PushFontScale(Font* font, f32 x, f32 y);
-f32 MeasureFontString(Font* self, const char* s);
 struct PacketWriter;
 struct TextBoxLayout;
 struct Vec4U;
-void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
-void PopFontScale(Font* font);
-void* InitTextReader(TextReader* self, char* text, Font* font);
-void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWriter* s);
 
 void StepTimer(TimerElement* self, f32 value);
 
@@ -86,7 +82,6 @@ typedef void (*Fn_Table)();
 
 extern s8 g_fontEscapeKeys[];
 extern u8 g_charClassFlags[];
-PlacedObject* CreateObjectCopy(PlacedObject* a, World* b, BaseObject* c);
 
 void DrawCyclingGlyphElement(u8* a);
 extern Quadratic16 g_slideEaseOutCoefficients;
@@ -139,13 +134,10 @@ void DrawLetterGlyphElement();
 void InitCyclingGlyphElement();
 void SetElementModeClearingFlag();
 
-void MeasureText(TextReader*, f32, f32*, f32*);
 
 void FormatCounterCaption(CounterCaption* self);
-f32 SumTextWidth(TextReader* loc);
 
 
-s32 IsFontLoaded(s32 k);
 
 // A text reader and the size MeasureText gives for it.
 struct MeasuredText {
@@ -154,7 +146,6 @@ struct MeasuredText {
     f32 y;
 };
 
-void MeasureText(TextReader* self, f32 f, f32* out1, f32* out2);
 
 void RebuildPromptText(PromptElement* self);
 
@@ -168,7 +159,6 @@ extern "C" s32 CompareStrings(const char* a, const char* b);
 
 
 
-s32 MatchesObjectId(void* key, s32 item);
 
 
 extern FrameStyle g_copiedCaptionStyle;
@@ -196,17 +186,13 @@ extern f32 g_promptFontScaleX;
 extern f32 g_promptFontScaleY[2];
 extern FrameStyle g_promptStyle;
 
-s32 MatchesObjectId(s32 value, s32 item);
 
-s32 MatchesObjectId(void* a, s32 b);
 
 typedef void (*VFn_1AF3B8)(void* self);
-void* CreateObjectCopy(void* a, void* b, void* c);
 
 extern f32 D_0027240C;
 extern s32 D_00272420;
 
-s32 ComputeCompletionPercent(GameProgress* progress);
 
 
 void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
@@ -228,8 +214,6 @@ struct ProgressEntry {
 
 
 
-u32 GetLevelFlags(s32 id);
-char* GetLevelName(s32 id);
 
 extern "C" f32 Cosine(f32 x);
 
@@ -239,30 +223,18 @@ extern const char* g_noControllerText;
 // A colour and a text reader, one frame slot (func_001ADFF0).
 struct ColoredText { RgbaBytes col; u8 pad[12]; TextReader reader; };
 
-f32 MeasureTextWidth(TextReader* self);
-f32 MeasureTextHeight(TextReader* self, f32 limit);
 
 
 extern const char* g_episodeTitles[];
 
-void CountEpisodeLevelFlags(s32 key, s32* a1, s32* a2, s32* a3);
 
 struct GlyphCycleTable { s8* p; s32 pad; };
 extern GlyphCycleTable g_cyclingGlyphSet;
 
 
 
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* p, u64 a, u64 b);
-void AddGifRgbaEntry(PacketWriter* p, u32 value);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
 
 
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* p, u64 a, u64 b);
-void AddGifRgbaEntry(PacketWriter* p, u32 value);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-void CloseGifTag(PacketWriter* p, s32 a);
 
 extern s32 g_worldLoadFlags;
 
@@ -280,18 +252,9 @@ struct StyleDrawerBuilder {
 
 
 
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* p, u64 a, u64 b);
-void AddGifRgbaEntry(PacketWriter* p, u32 rgba);
-void AddGifUvEntry(PacketWriter* p, s32 a, s32 b);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
 
 
 
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* f, u64 a, u64 b);
-void AddGifRgbaEntry(PacketWriter* f, u32 v);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
 
 struct FontCalls {
     // the class's this-adjustment from its vtable, not a field

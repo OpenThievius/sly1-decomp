@@ -28,6 +28,7 @@
 #include "functions/pose_source.h"
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
+#include "functions/switched_collider.h"
 struct BaseObject;
 struct TransformObject;
 struct Vec4;
@@ -317,7 +318,6 @@ void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src)
 }
 
 extern s32 g_timerCaptionState;
-PlacedObject* GetActiveSwitchedCollider();
 
 // Per-frame update: when the active player enters the shape of one of the B objects and the
 // object's flag is not yet set (or was set far away), it saves that object's position in the flag
@@ -329,7 +329,7 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
         self->desc->m03(self);
         return;
     }
-    PlacedObject* player = GetActiveSwitchedCollider();
+    PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
     if (player == 0) {
         return;
     }

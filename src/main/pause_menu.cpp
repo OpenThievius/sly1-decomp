@@ -42,6 +42,7 @@
 #include "functions/warp_menu.h"
 #include "functions/font.h"
 #include "functions/group_marker.h"
+#include "functions/game_progress.h"
 
 struct BaseObject;
 struct PairController;
@@ -68,13 +69,10 @@ extern f32 g_screenAdjustSavedX;
 extern f32 g_screenAdjustSavedY;
 
 
-void* GetLevelName(s32 v);
 
 // The packet DrawLoadProgressBar builds on its stack: its memory, then the writer.
 struct BarPacket { u8 bytes[0x400]; PacketWriter f; };
 
-void* InitGifPacket(PacketWriter* f);
-void EndGifPacket(PacketWriter* f);
 
 
 
@@ -114,12 +112,9 @@ extern CardSlot g_cardSlots[];
 void CancelPauseMenuPage(PauseMenu* self);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
-void ResumeAtSavedLevel(void);
 void BuildPauseMenuPage(PauseMenu* self);
 struct PathFollower;
 struct StateWalker;
-s32 ComputeCompletedGoals(void);
-void FadeOutToGoalMovie(s32 n);
 void StartPauseMenuExitFade(void);
 struct PlayingSound;
 struct BaseObject;
@@ -142,7 +137,6 @@ extern ScreenAdjustRate g_screenAdjustRateY;
 extern f32 g_screenAdjustX;
 extern f32 g_screenAdjustY;
 
-s32 ComputeCompletionPercent(GameProgress* progress);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);

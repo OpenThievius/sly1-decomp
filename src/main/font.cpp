@@ -37,26 +37,23 @@
 #include "scope_marker.h"
 #include "vu0.h"
 #include "functions/buffered_stream.h"
+#include "functions/heap.h"
 #include "functions/pooled_object.h"
 #include "functions/texture_upload.h"
+#include "functions/game_progress.h"
 struct BumpAllocator;
 
 
 
-void* AllocateFrontMemory(s32 size);
 
-void* AllocateFrontMemory(s32 size);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void CopyMemory(void* dst, void* src, u32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void CopyMemory(void* dst, void* src, u32 size);
 
 
 // An entry of a GCC 2.95 vtable as this file defines D_0024A220 (the font table).
 #include "vtable_entry.h"
 extern const VtableEntry g_fontMethods[22];
-void* AllocateObjectMemory(u32);
 void CopyFont(Font*, Font*);
 
 extern Font* g_fonts[];
@@ -66,9 +63,6 @@ extern Font* g_defaultFont;
 void RewindTextReader(TextReader* self);
 s32 ReadTextChar(TextReader* self);
 
-void* InitGifPacket(void* p);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
 
 void CopyFontMetrics(Font* self, Font* dst);
 FontGlyph* FindFontGlyph(Font* self, u8 key);
@@ -77,20 +71,13 @@ FontGlyph* FindFontGlyph(Font* self, u8 key);
 
 void SetFontClipRect(Font* unused, Vec4U* v, PacketWriter* obj);
 s32 AddFontImagesToFrame(Font* self, void* obj);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void BeginGifRegListTag(PacketWriter* self, u32 a1, u64 a2);
 
 extern Font* g_defaultFont;
 
-void CopyMemory(void* dst, void* src, u32 size);
 
 
-void* InitGifPacket(void* p);
 
 
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
 
 
 void RewindTextReader(TextReader* self);
@@ -114,7 +101,6 @@ s32 WrapFontString(Font* self, u8* s, f32 w);
 // pointer loads differ in register choice; everything else matches.
 
 #include "font_frame.h"
-PacketWriter* InitGifPacket(PacketWriter* p);
 
 // Matched: for loop over i with D_00262264 + i * 0x88.
 
@@ -123,9 +109,6 @@ extern s32 g_fontCount;
 void UploadFontImages(Font* self, void* arg);
 
 
-void AddGifRegListFloat(PacketWriter* self, s32 tag, f32 value);
-void AddGifUvRegListEntry(PacketWriter* s, s32 a, s32 b);
-void AddGifXyzfRegListEntry(PacketWriter* self, s32 a1, s32 a2, u32 a3, u32 a4);
 
 
 s32 WrapTextLines(TextReader* self, f32 limit);
@@ -146,17 +129,10 @@ struct FontHeader {
 
 
 struct BufferedStream;
-void* AllocateFrontMemory(s32 n);
 extern s32 g_glyphUOffset;
 extern s32 g_glyphVOffset;
 
 s32 AddFontImagesToFrame(Font* self, void* obj);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void BeginGifRegListTag(PacketWriter* self, u32 a1, u64 a2);
-void AddGifRegListFloat(PacketWriter* self, s32 tag, f32 value);
-void AddGifUvRegListEntry(PacketWriter* s, s32 a, s32 b);
-void AddGifXyzfRegListEntry(PacketWriter* self, s32 a1, s32 a2, u32 a3, u32 a4);
 void func_0015E678(void);
 
 void RewindTextReader(TextReader* self);

@@ -58,6 +58,7 @@
 #include "functions/collider_contact.h"
 #include "functions/collider_span.h"
 #include "functions/display.h"
+#include "functions/heap.h"
 #include "functions/iop_commands.h"
 #include "functions/matrix.h"
 #include "functions/object_properties.h"
@@ -69,8 +70,10 @@
 #include "functions/placed_object_model.h"
 #include "functions/player_state2.h"
 #include "functions/point_graph.h"
+#include "functions/pose_source.h"
 #include "functions/screen_element.h"
 #include "functions/pickup.h"
+#include "functions/script_machine.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/target_lists.h"
@@ -79,6 +82,10 @@
 #include "functions/zone_collider.h"
 #include "point_object.h"
 #include "functions/curve_segment.h"
+#include "functions/buffered_stream.h"
+#include "functions/game_progress.h"
+#include "functions/pooled_object.h"
+#include "functions/warp_menu.h"
 struct ColliderPose;
 struct ParentFrame;
 struct PlacedObject;
@@ -121,10 +128,7 @@ struct NoticeLink { u8 pad[0x50]; void* owner; };
 struct CountedNotice { u8 pad0[8]; s32 kind; u8 pad1[0x6CC - 0xC]; NoticeLink* link; };
 
 
-void AlignBufferedStreamPosition(BufferedStream* self, s32 n);
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
 
-void SetListLinkOffset(ObjectList* self, s32 offset);
 
 void UpdateColliderBounds(Collider* self);
 void ExpandColliderBoundsBySphere(void* self, void* p, f32 f);
@@ -135,20 +139,13 @@ void SetWorldActiveFollower(World* self, void* v);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
 
 
-s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n);
-s32 ReadBufferedS32(BufferedStream* self);
 
 
-s32 AreMenusAndFadeClear(void);
 
 struct MarkStacks;
-void MarkPoolLiveEnds(MarkStacks* stacks);
 struct ScriptScope;
-s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 flag, ScriptValue* out);
 struct ScriptValueNode;
 struct ScriptValue;
-ScriptValue* EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
-void* AssignScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
 extern u8 g_markStacks[];
 
 
@@ -157,16 +154,13 @@ extern u8 g_markStacks[];
 void ProcessPathFollowerContacts(PathFollower* self);
 
 struct AssistController;
-void RaiseAssistForFailure(AssistController* self, f32 amount);
 
 // A quadratic by its three coefficients (func_001DB290).
 #include "quadratic_curve.h"
 
 
 void SetIopChannel2Setting(World* self, s32 a, s32 b);
-void* AllocateZeroedFrontMemory(s32 size);
 void InitContactTables(World* self);
-void SetListLinkOffset(ObjectList* self, s32 offset);
 void SetWorldGravityZ(World* self, f32 x);
 
 
@@ -181,16 +175,11 @@ extern f32 g_stepScale;
 extern s32 g_controlBlockingElementCount;
 
 void StopAllSoundsAndWait(void);
-void ResetElementStack(ElementStack* self);
-void ResetFrontMemory(void);
 
 struct __attribute__((packed)) PackedWord { s32 v; };
 
 typedef int Quadword __attribute__((mode(TI)));
 
-void *StoreFloatAsQuadword(u128* out, f32 f);
-void* CopyQuadword(u128* out, void* src);
-void* StoreQuadword(u128* out, u128 v);
 Quadword AddWeightedVectors(Quadword a, Quadword b, Quadword c, Quadword d);
 
 struct BlendRange {
@@ -215,25 +204,19 @@ struct RangeClamp {
     }
 };
 
-s32 GetLevelRecordFlags(s32 key);
 
 // The four key/value slots after offset 0x44 of a level entry (SetEntrySlotValue, GetEntrySlotValue).
 struct EntrySlot { s32 key; s32 value; };
 struct EntrySlotTable { u8 pad[0x44]; EntrySlot slots[4]; };
 
-LevelRecord* GetLevelRecord(s32 id);
 
-s32 ComputeCompletionPercent(GameProgress* progress);
 
-f32 ClampToRange(ValueRange* span, f32 x);
 
 void* PushSoundLevel(s32 level);
 
 
-s32 RandomIntInRange(s32 a, s32 b);
 
 struct AssistController;
-void SetAssistLevel(AssistController* object, f32 level);
 
 struct SoundLevelEntry;
 struct SoundLevelEntry;
@@ -245,16 +228,12 @@ struct ActiveFollowerChild { ActiveFollowerFn* vtbl; };
 void UnlinkContactTable(BodyContactTable* node, BodyContactTable** head);
 void PushContactTable(BodyContactTable* node, BodyContactTable** head);
 
-void PopStackElement(ElementStack* g);
 
 struct __attribute__((packed)) PackedPageWord { s32 v; };
 
 void SetPauseMenuLayerPage(PauseMenu* self, s32 mode, s32 value);
 
-s32 ReadBufferedU32(BufferedStream* self);
-void SkipBufferedBlock(BufferedStream* self);
 
-void* AllocateFrontMemory(s32 size);
 
 s32 HasStreamVoice(void);
 
@@ -271,11 +250,8 @@ void DrawProjectedLine(ClipPoint* a, ClipPoint* b, PackedColor* c, u8* obj, s32 
 
 void SetVolumeChannelFactor(s32 a, s32 b, f32 x);
 
-void* AllocateZeroedFrontMemory(u32 n);
-
 s32 IsPadSelectFlagHeld(World* self);
 
-ConeVolume* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 
 
 typedef u64 UQuadword __attribute__((mode(TI)));
@@ -296,7 +272,6 @@ struct ClassCopyCount { s32 classId; s32 count; };
 
 
 
-u32 GetLevelFlags(s32 id);
 
 struct ClipPlane { f32 x, y, z, w; };
 
@@ -629,10 +604,8 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 a2, 
 
 ASM_FUNC(func_001DA6E0);
 
-typedef u64 Quad_1DA7E0 __attribute__((mode(TI)));
 struct Vec4;
 struct RampProfile;
-Quad_1DA7E0 ApproachPointWithRamp(u128 from, u128 to, f32 limit, RampProfile* ramp, Vec4* vel);
 
 static inline void MulMatInto(Mat3* out, const Mat3& a, const Mat3& b)
 {
@@ -669,7 +642,7 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
             TransformPointBetweenFrames(0, self, &s->contactPoint, &s->placedPos);
             s->placedPos.z = s->placedPos.z + (((s32)i < 2) ? self->frontWheelRadius : self->rearWheelRadius);
         } else {
-            *(Quad_1DA7E0*)&s->placedPos = ApproachPointWithRamp(*(Quad_1DA7E0*)&s->placedPos, *(Quad_1DA7E0*)&s->obj->v190, g_gameClock.dt, (RampProfile*)g_wheelAttachRamp, 0);
+            *(u128*)&s->placedPos = ApproachPointWithRamp(*(u128*)&s->placedPos, *(u128*)&s->obj->v190, g_gameClock.dt, (RampProfile*)g_wheelAttachRamp, 0);
         }
         if ((s32)i < 2) {
             BuildAxisAngleMatrix(&g_unitZVector, self->steerAngle, &tilt);
@@ -1165,11 +1138,11 @@ void RefreshCachedVoiceParamBuiltin(void* unused, s32 a1, s32 a2)
 s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 value) { return (obj->desc->flags & 2) && self->bodyCount >= 0xF7 && value == 0; }
 
 // Takes a 16-byte attach record from the world's pool, zeroed.
-void* TakeAttachRecord(World* self)
+ColliderAttachment* TakeAttachRecord(World* self)
 {
     void* p = TakePoolSlot(&self->attachRecordPool);
     FillMemory(p, 0, 16);
-    return p;
+    return (ColliderAttachment*)p;
 }
 
 // Gives a chain of attach records (linked through nextOwn) back to the world's attach pool.
@@ -1369,11 +1342,11 @@ void RunDueDelayedScriptCalls(World* self, f32 limit)
 }
 
 // Takes an 8-byte touch node from the world's pool, zeroed.
-void* AllocateTouchNode(World* self)
+TouchedObjectLink* AllocateTouchNode(World* self)
 {
     void* p = TakePoolSlot(&self->touchNodePool);
     FillMemory(p, 0, 0x8);
-    return p;
+    return (TouchedObjectLink*)p;
 }
 
 // Gives a chain of touch nodes back to the world's touch-node pool.
@@ -1431,7 +1404,6 @@ struct ColliderListWalker {
         return n;
     }
 };
-void* AllocateBackMemory(s32 size);
 
 // Collects the world's colliders whose bounding boxes touch the box between a and b, apart from
 // skip and those the filter callback refuses, into a back-memory array (*out), and gives their
@@ -1643,7 +1615,7 @@ void CreateConeVolumes(World* self)
     ConeVolume* p;
 
     if (g_coneVolumeMask[0] & 1) {
-        p = CreateTypedRecord(0x51, self, 0, 0x201, -1);
+        p = (ConeVolume*)CreateTypedRecord(0x51, self, 0, 0x201, -1);
         SetConeVolumeColor(p, (Quad16*)g_coneVolumeColor);
         SetConeVolumeFirstAngle(p, g_coneVolumeFirstAngle);
         SetConeVolumeSecondLevel(p, g_coneVolumeSecondLevel);
@@ -1653,7 +1625,7 @@ void CreateConeVolumes(World* self)
         SetConeVolumeDirection(p, (Quad16*)&g_coneVolumeDirection);
     }
     if (g_coneVolumeMask[0] & 2) {
-        p = CreateTypedRecord(0x51, self, 0, 0x201, -1);
+        p = (ConeVolume*)CreateTypedRecord(0x51, self, 0, 0x201, -1);
         SetConeVolumeMode(p, 1);
         SetConeVolumeColor(p, (Quad16*)g_coneVolumeColor);
         SetConeVolumeFirstAngle(p, g_coneVolumeFirstAngle);
@@ -1665,7 +1637,7 @@ void CreateConeVolumes(World* self)
         p->desc02()->m1D(p, (Vec4*)g_coneVolumePosition);
     }
     if (g_coneVolumeMask[0] & 4) {
-        p = CreateTypedRecord(0x51, self, 0, 0x201, -1);
+        p = (ConeVolume*)CreateTypedRecord(0x51, self, 0, 0x201, -1);
         SetConeVolumeMode(p, 2);
         SetConeVolumeColor(p, (Quad16*)g_coneVolumeColor);
         SetConeVolumeFirstAngle(p, g_coneVolumeFirstAngle);
@@ -1678,7 +1650,7 @@ void CreateConeVolumes(World* self)
         p->desc02()->m1D(p, (Vec4*)g_coneVolumePosition);
     }
     if (g_coneVolumeMask[0] & 8) {
-        p = CreateTypedRecord(0x51, self, 0, 0x201, -1);
+        p = (ConeVolume*)CreateTypedRecord(0x51, self, 0, 0x201, -1);
         SetConeVolumeMode(p, 3);
         SetConeVolumeColor(p, (Quad16*)g_coneVolumeColor);
         SetConeVolumeFirstAngle(p, g_coneVolumeFirstAngle);
@@ -1736,26 +1708,16 @@ void SpawnListedObjectCopies(World* self)
     }
 }
 
-void ResetAssistForLevel(AssistController* self);
-s32 ReadBufferedU8(BufferedStream* s);
-s32 ReadBufferedS16(BufferedStream* s);
 void SkipBufferedBlocks(BufferedStream* s);
-void ReadPropertyRecords(void* self, void* obj);
-void ReadOptionalBufferedBlock(BufferedStream* self, u8** out);
-void ReadBufferedString(BufferedStream* self, u8** out);
-void ReadSlotObjects(World* self, void* a1, void* a2);
 void ReadBufferedBlockBody(BufferedStream* s);
 s32 EnsureSoundBankLoaded(s32 bank);
 void SilenceVolumeChannel2(void);
 struct KeyRecord;
 void RequestStagedBank(KeyRecord* self);
-s32 IsListEmpty(ObjectList* list);
 void CreateConeVolumes(World* self);
 extern u8 g_screenClearPacketA[];
 void SpawnListedObjectCopies(World* self);
 void RunQueuedCalls(World* self);
-void ApplyLevelEntryAssist(AssistController* self);
-void ResumeElementStackState(void* stack);
 void PlayStagedBank(void* self);
 void StartWorldSoundEntries(World* self);
 

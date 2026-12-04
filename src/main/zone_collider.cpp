@@ -28,6 +28,7 @@
 #include "functions/collider_contact.h"
 #include "functions/effect_spawner.h"
 #include "functions/flagged_object.h"
+#include "functions/heap.h"
 #include "functions/iop_commands.h"
 #include "functions/matrix.h"
 #include "functions/object_gatherer.h"
@@ -43,6 +44,7 @@
 #include "functions/zone_collider.h"
 #include "functions/object_properties.h"
 #include "functions/world.h"
+#include "functions/placed_object.h"
 struct BufferedStream;
 struct Quad16;
 
@@ -94,7 +96,6 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
     }
 }
 
-void* CopyToFrontMemory(s32 size, void* owner);
 
 // Copies the collider but keeps its own flag-table index, and gives the copy its own 0x24-byte
 // copy of the sound parameters.
@@ -133,7 +134,6 @@ struct Mat3;
 
 typedef void (*Hook_CE40)(void* self);
 
-void StartPlacedObject(PlacedObject* self);
 
 // Starts the placed object and queues AttachMaskedColliderChildren for it.
 void StartMaskedCollider(MaskedCollider* self)
@@ -146,7 +146,6 @@ void StartMaskedCollider(MaskedCollider* self)
 // func_00199C10 reads for each child.
 struct ListFrameWithFlag { s32 list; s32 cursor; s32 link; s32 prev; s32 out; };
 struct ClueBottle;
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // Registers the children of a masked collider in its slot table: skips the kinds that are not its
 // business (0x75, 0x7A, 0x53), for a busy collider only the clue bottles not yet found,
@@ -290,7 +289,6 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
 // The larger of two floats, b first in max.s (retail's operand order, as pair_controller.cpp's).
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 struct AssistController;
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 struct PlayingSound;
 
 // The sound a released zone plays (the block at 0x6B4, func_0013DAF0).
@@ -539,7 +537,6 @@ void* GetMaskedColliderSoundParams(MaskedCollider* self)
     return self->soundParams;
 }
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // Whether a masked collider accepts an object by its mask: no mask accepts everything; bit 0
 // accepts the active switched collider, bit 4 any object of flag 0x20, and bit 2 an object whose id
@@ -595,7 +592,6 @@ void UpdateTimedState(TimedStateObject* self, f32 dt)
     SetTimedState(self, next);
 }
 
-void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* arg);
 
 // After the base handling, notification 0xF about this object starts the timed state 1.
 void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectMessage* msg)
@@ -608,7 +604,6 @@ void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectMessag
     }
 }
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 // Whether the contact counts: no for an object with flag bit 55, yes when it accepts all, and
 // otherwise no for an object of kind 0x27 unless its child allows it.
 s32 TestTimedStateContact(TimedStateObject* node, Collider* src)
@@ -624,7 +619,6 @@ s32 TestTimedStateContact(TimedStateObject* node, Collider* src)
     return 1;
 }
 
-void FadeOutPlacedObject(Collider* self, f32 time);
 
 // Changes the timed state and stamps the time; entering state 2 fades the object out.
 void SetTimedState(TimedStateObject* self, s32 state)
@@ -680,7 +674,6 @@ void LatchContactObject(MassScalingCollider* self, u8* table, s32 index)
     self->mass = self->mass * self->scale;
 }
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // After LatchContactObject, remembers the other object of the contact pair as the collider's
 // switched collider when it is of kind 5 and accepted.
@@ -933,7 +926,6 @@ LINKER_REMNANT(func_0013E650);
 
 ASM_FUNC(func_0013E658);
 
-void* AllocateFrontMemory(s32 size);
 
 // Copies a collision tree for a copy of its mesh: the counts, and a new node array (from front
 // memory) in which every face and node pointer is moved by the offset between the old mesh and the
@@ -1077,7 +1069,6 @@ void SetZoneEntry(TriggerZoneRecord* self, s32 a, s32 b, s32 c, s32 d)
     UpsertKeyedEntry((ZoneTargetEntry*)self->table14C, 8, &self->count148, a, b, c, d);
 }
 
-void ClearRootTries(PlacedObject* self);
 
 // Changes the zone record's mode and stamps the time; going from 0 to 1 activates the record,
 // going to 0 from any mode but -1 deactivates it.
@@ -1152,7 +1143,6 @@ s32 UpsertKeyedEntry(ZoneTargetEntry* tab, s32 cap, s32* count, s32 flag, s32 k1
     return 1;
 }
 
-void* FindObjectHandle(PlacedObject* self, s32 key);
 
 // For each of n entries, gathers the object with the entry's id, finds the walker handle with the
 // entry's key on it and sets that walker's target to the entry's on-state (flag set) or off-state
@@ -1188,7 +1178,6 @@ void SetGatheredWalkerTargets(void* self, s32 n, ZoneTargetEntry* ent, void* arg
 }
 
 struct StepSequence;
-void* FindOrCreateSeekedAnimationPlayer(void* self, BaseObject* key, s32 a2, s32 a3, f32 fa, f32 fb);
 
 // An object queued in a zone (func_0013ED90): the id of the object it goes to and a flag.
 struct ZoneQueuedObject { u8 pad[0x40]; s32 key40; s32 flag44; };
@@ -1364,12 +1353,6 @@ struct ZoneListFrame {
     ~ZoneListFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
 
-void StartPlacedObject(PlacedObject* self);
-s32 IsObjectOfKind(BaseObject* list, s32 key);
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* in, Mat3* out);
-void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void CopyMemory(void* dst, void* src, u32 size);
 
 static inline Vec4* RowOf(Mat3* m, s32 i)
 {
@@ -1492,7 +1475,6 @@ void SetTriggerZoneMode(TriggerZone* state, s32 mode) {
 	SetZoneMode(&state->zone, mode);
 }
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // Whether an object may set a trigger zone off: if the zone lists ids to accept, the object must
 // match one, otherwise it must match none of the ids to refuse; the same then for the lists of
@@ -1667,7 +1649,6 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
 
 
 s32 FindNearestStoredPoint(TriggerZone* self, f32* out);
-void ClearRootTries(PlacedObject* self);
 
 // The trigger zone's per-frame update: after the collider's, sets the zone mode by its state. Mode
 // 2 times out to mode 4, and mode 4 settles to mode 0 or 1. In modes 0 and 1, states 2 to 4 test
@@ -1800,7 +1781,6 @@ void LoadZoneCollider(ZoneCollider* self, BufferedStream* stream)
     }
 }
 
-void StartPlacedObject(PlacedObject* self);
 
 
 // Starts the placed object and its zone record, sets mode 0, resolves each listed id to its
@@ -1852,7 +1832,6 @@ struct ZoneTarget {
     Vec4 v140;             // 0x140
 };
 
-void CopyMemory(void* dst, void* src, u32 size);
 
 // The zone collider's per-frame update: after the collider's, a timed mode (2) ends when its
 // duration is over. Otherwise it tests whether any of its objects (or the active switched collider)

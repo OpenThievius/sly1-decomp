@@ -985,7 +985,7 @@ s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* k, const char* n
 
     PushBackMemoryMark();
     code = -1;
-    (void)InitBufferedStream(&obj, 0x8040, AllocateBackMemory(0x8040), 0);
+    (void)InitBufferedStream(&obj, 0x8040, (u8*)AllocateBackMemory(0x8040), 0);
     FormatToString(text, g_pathJoinFormat, dir, name);
     status = OpenMemoryCardFile(self, text, 0x202, &code);
     if (status == 0) {

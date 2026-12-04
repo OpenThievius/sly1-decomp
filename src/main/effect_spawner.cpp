@@ -52,13 +52,16 @@
 #include "functions/effect.h"
 #include "functions/font.h"
 #include "functions/group_marker.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/object_cycler.h"
 #include "functions/on_off_object.h"
 #include "functions/path_curve.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
+#include "functions/pose_source.h"
 #include "functions/render_frame.h"
+#include "functions/script_machine.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/system_calls.h"
@@ -67,6 +70,11 @@
 #include "functions/collider_span.h"
 #include "functions/text_format.h"
 #include "functions/world.h"
+#include "functions/base_object.h"
+#include "functions/buffered_stream.h"
+#include "functions/game_progress.h"
+#include "functions/pooled_object.h"
+#include "functions/warp_menu.h"
 struct CappedWordList;
 struct EffectOwnerSlot;
 struct PlacedObject;
@@ -113,25 +121,12 @@ struct SpawnSetup {
     u8 tail[0x18];
 };
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
 void GenerateSpawnArrays(s32 n, void* b, sptr* out);
 
-struct StreamWord {
-    s32 value;
-};
-
-
-void* AllocateFrontMemory(s32 size);
 struct BufferedStream;
-s32 ReadBufferedU8(BufferedStream* self);
-StreamWord ReadBufferedU32(BufferedStream* self);
 
-void* AllocateFrontMemory(s32 size);
 void InitSpawnRecord(void* mem);
-s32 ReadBufferedS8(BufferedStream* self);
 void ReadSpawnMesh(void* p, void* other);
-u16 ReadBufferedU16(BufferedStream* self);
 EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
 struct CappedWordList;
 void ReadCappedWordList(CappedWordList* self, s32 count, void* unused, void* src);
@@ -142,31 +137,22 @@ struct SpawnerLinkedObject { u8 pad00[0x18]; void* target; u8 pad1C[0x18]; s32 v
 EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
 void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
 
-void* CopyToFrontMemory(s32 size, void* owner);
 
 s32 IsEffectSpawnerActive(EffectSpawner* self);
 
-void SetListLinkOffset(ObjectList* self, s32 offset);
 
 struct RangeEmitter;
 void AddRangeEntry(RangeEmitter* self, s32 a1, s32 a2, f32 f12, f32 f13, f32 f14, f32 f15, void* owner);
 
 struct LookSource;
 struct WorldListedObject;
-f32 RandomFloatInRange(f32,f32);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-void* AllocateBackMemory(s32 size);
-void CopyMemory(void* dst, void* src, u32 size);
 
 struct EffectOwnerSlot { s32* particleOwnerCache; s32* effectOwnerCache; void* ownerArgument; };
-f32 RandomFloatInRange(f32 a, f32 b);
-s32 IsListEmpty(ObjectList* p);
 
 typedef void (*VFn)();
 
@@ -183,8 +169,6 @@ struct SpawnRing {
     f32 out10;
 };
 
-f32 WrapAngle(f32 x);
-f32 RandomFloatInRange(f32 a, f32 b);
 
 
 struct BroadcastMessage {
@@ -210,7 +194,6 @@ void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* flags);
 typedef void (*EffectStartFn)(Effect* self, void* a, s32 z, f32 f);
 
 
-void StartObject(BaseObject* self);
 
 struct EmptyMessage { u8 data[0x50]; };
 
@@ -226,12 +209,9 @@ struct TwoVectorMessage {
     u8 pad1[0x50 - 0x38];
 };
 
-void CopyObjectData(BaseObject* self, BaseObject* src);
-MemberObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent);
 
 void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode);
 
-s32 IsObjectAttached(BaseObject* self);
 void RemoveObjectNodeFromWorld(WorldObjectNode* self);
 extern PackedFloatPair g_cyclerTargetRadiusRange;
 extern PackedFloatPair g_cyclerTargetHeightRange;
@@ -243,7 +223,6 @@ extern PackedFloatPair g_cyclerAdvanceDelayRange;
 extern PackedFloatPair g_cyclerWrapDelayRange;
 extern PackedFloatPair g_cyclerMessageIntervalRange;
 
-void AppendToList(ObjectList* self, void* item);
 
 struct MemberTargetObject;
 
@@ -253,14 +232,10 @@ struct MemberTargetObject;
 struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body; f32 due; u8 link[8]; /* 0x64: the link in World::delayedMessages */ };
 
 struct ListLink;
-void ClearListLinks(ListLink* p);
-void AppendToList(ObjectList* self, void* item);
 void HandleSpawnMessage(void* self, void* body);
 
 
 
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
-void CopyMemory(void* dst, void* src, u32 size);
 
 struct MemberTargetObject {
     u8 pad0[0x18];
@@ -275,27 +250,20 @@ struct MemberTargetObject {
 
 void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
 
-f32 RandomFloatInRange(f32 a, f32 b);
-
-f32 RandomFloatInRange(f32 a, f32 b);
 
 
-void* AllocateZeroedFrontMemory(s32 size);
+
 void InitSpawnRecord(void* p);
 
-f32 RandomFloatInRange(f32 a, f32 b);
 
 
 
-void AppendToList(ObjectList* self, void* item);
 
 
 
-void RemoveFromList(ObjectList* list, void* item);
 
 struct RampProfile;
 
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 struct ScaledDrawFrame { Quad16 q0; u8 pad1[0x30]; Quad16 m40[4]; u8 pad2[0x10]; Quad16 m90[4]; };
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
@@ -303,11 +271,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
 
-void BeginDmaTag(PacketWriter* self);
-void WriteVifDirect(PacketWriter* self, s32 n, void* buf, s32 flag);
-void CloseDmaTag(PacketWriter* self);
 
-void AppendToList(ObjectList* self, void* item);
 
 
 
@@ -326,8 +290,6 @@ struct __attribute__((aligned(16))) GroupForwardMessage {
 // NEAR: the last float zero (f16) is scheduled into the jal delay slot instead of before the integer argument moves.
 
 
-s32 IsInList(ObjectList* self, void* item);
-void RemoveFromList(ObjectList* list, void* item);
 struct PlayingSound;
 
 
@@ -337,7 +299,6 @@ struct __attribute__((aligned(4))) FadeColor { u8 c[4]; };
 struct FadeEffectRequest { void* fn; f32 f; s32 mode; u8 pad[0x54]; FadeColor col; u8 pad2[0x1C]; };
 
 extern s32 g_displayMode;
-void RemoveFromList(ObjectList* list, void* item);
 void DrawScreenFill(u8* a0);
 
 struct RangeEntry {
@@ -357,27 +318,21 @@ struct RangeEmitter {
     RangeEntry* entries;
 };
 
-void* AllocateZeroedFrontMemory(s32 bytes);
 
 
 // A cell of a group's list (ObjectGroup::cells): the object and the next cell.
 
-s32 ReadBufferedS16(BufferedStream* self);
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 
 struct ClassKindNode { ClassKindNode* next; s32 value; };
 
 extern u8 g_classDescriptorTable[];
 
-s32 IsObjectAttached(BaseObject* self);
 
 typedef int Quadword128 __attribute__((mode(TI)));
 
 s32 FindObjectCyclerGroundPoint(ObjectCycler* self, Quadword128* out);
-f32 RandomFloatInRange(f32 a, f32 b);
 
 void HandleSpawnMessage(void* a, void* b);
-void RemoveFromList(ObjectList* list, void* item);
 
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
@@ -394,14 +349,11 @@ template <class T> struct NextInList {
 
 struct BufferedStream;
 void FindOrBuildMemberGroup(void** out, void* self);
-s32 IsInList(ObjectList* self, void* item);
-void RemoveFromList(ObjectList* list, void* item);
 
 #include "cycler_draw_params.h"
 extern f32 g_cyclerShrinkCurve[4];
 extern f32 g_cyclerGrowCurve[4];
 
-s32 IsObjectAttached(BaseObject* self);
 s32 IsClassOfKind(s32 index, s32 value);
 void CollectObjectByMode(PlacedObject* obj, s32 kind, s32 all, s32 zero, PlacedObject* root, s32 max,
                    s32* countOut, PlacedObject** found, s32* minOut);
@@ -411,7 +363,6 @@ void CollectObjectByMode(PlacedObject* obj, s32 kind, s32 all, s32 zero, PlacedO
 // An entry of a GCC 2.95 vtable as this file defines D_0024A220 (the font table).
 #include "vtable_entry.h"
 struct FloatPair2 { f32 x; f32 y; };
-void* AllocateObjectMemory(u32);
 
 extern Font* g_fonts[];
 extern Font* g_defaultFont;
@@ -424,28 +375,13 @@ typedef u64 UQuadword128 __attribute__((mode(TI)));
 extern u8 g_groupMicroprogram[];
 extern u8 g_groupMicroprogramEnd[];
 
-void* InitGifPacket(void* p);
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void BeginGifTag(void* p, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(void* p, s32 a, s32 b);
-void EndGifPacket(void* p);
-void WriteVifFlush(PacketWriter* b);
-void WriteVifDirectFromWriter(PacketWriter* a0, PacketWriter* a1);
-void AddDmaEndTag(PacketWriter* self);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 
 
 
-void CloseDmaTag(PacketWriter* self);
-void BeginDmaTag(PacketWriter* self);
 
-void BeginGifTag(void* obj, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(void* obj, s32 tag, s64 value);
-void BeginGifRegListTag(void* obj, s32 tag, s64 value);
 
 extern Font* g_defaultFont;
 
-void CopyMemory(void* dst, void* src, u32 size);
 
 
 struct DmaChannel;
@@ -454,24 +390,12 @@ extern DmaChannel* g_gifChannel;
 
 
 
-void* InitGifPacket(void* p);
-void* InitPacketWriter(PacketWriter* self);
 
 typedef s32 (*ObjectFilterFn)(void* a, void* b);
 
 struct GroundCandidate;
 struct GroundFilterContext;
-void PushBackMemoryMark(void* self);
-void PopBackMemoryMark(void);
 
-
-void BeginGifTag(void* obj, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(void* obj, s32 a, s32 b);
-void EndGifPacket(void* obj);
-void AddDmaEndTag(PacketWriter* self);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
-
-void ClearList(ObjectList* p);
 extern "C" s32 PostSemaphore(s32 sema);
 
 extern ObjectList g_deferredReleaseListA;
@@ -503,9 +427,6 @@ extern Font* g_fonts[];
 // pointer loads differ in register choice; everything else matches.
 
 #include "font_frame.h"
-PacketWriter* InitGifPacket(PacketWriter* p);
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, void** out, s32 flags);
 
 // Matched: for loop over i with D_00262264 + i * 0x88.
 
@@ -513,9 +434,6 @@ extern s32 g_fontCount;
 
 
 
-void AddGifRegListFloat(PacketWriter* s, u32 tag, f32 value);
-void AddGifUvRegListEntry(PacketWriter* s, s32 a, s32 b);
-void AddGifXyzfRegListEntry(PacketWriter* s, s32 a, s32 b, s32 c, s32 d);
 
 
 
@@ -534,24 +452,15 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 
 
 
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
-void* AllocateFrontMemory(s32 n);
 extern s32 g_glyphUOffset;
 extern s32 g_glyphVOffset;
 
-void BeginGifTag(PacketWriter* s, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(PacketWriter* s, s32 a, u64 b);
-void BeginGifRegListTag(PacketWriter* s, s32 a, u64 b);
-void AddGifRegListFloat(PacketWriter* s, u32 tag, f32 value);
-void AddGifUvRegListEntry(PacketWriter* s, s32 a, s32 b);
-void AddGifXyzfRegListEntry(PacketWriter* s, s32 a, s32 b, s32 c, s32 d);
 
 // NEAR: CRC table loop: retail keeps inner counter k in v1 and n*4 in a1; ours swaps them (5 insns)
 
 extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
 extern s32 g_frameReadySemaphore;
 extern s32 g_frameDoneSemaphore;
-void SetListLinkOffset(ObjectList* self, s32 value);
 void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
 void func_0015E678(void);
 
@@ -571,10 +480,6 @@ extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
 
 
-s32 IsListEmpty(ObjectList* l);
-void RemoveFromList(ObjectList* list, void* item);
-void AppendToList(ObjectList* self, void* item);
-void ClearList(ObjectList* l);
 
 
 
@@ -598,8 +503,6 @@ extern s32 g_frameDoneSemaphore;
 extern s32 g_nextBuildFrameIndex;
 
 extern "C" s32 AwaitSemaphore(s32 sema);
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void BeginDmaTag(PacketWriter* self);
 
 // The spawn record (SpawnRecord above, 0x200 bytes) as InitSpawnRecord fills it: nine vectors,
 // an effect's spawn block (EffectSpawnData, the block SpawnBlock is a view of) and a table of thirteen
@@ -660,9 +563,7 @@ void InitEffectSpawner(EffectSpawner* self)
     SetListLinkOffset((ObjectList*)self->list314,0x320);
 }
 
-f32 ReadBufferedFloat(BufferedStream* r);
 struct BufferedStream;
-void ReadBufferedVector3(BufferedStream* src, void* dst);
 
 struct MeshTriangle {
     s32 corner[3];          // 0x00
@@ -726,7 +627,7 @@ void ReadCappedWordList(CappedWordList* self, s32 count, void* unused, void* src
     self->items = (U32P*)AllocateFrontMemory(cap * 4);
     self->source = ReadBufferedU8((BufferedStream*)src);
     for (s32 i = 0; i < count; i++) {
-        StreamWord tmp = ReadBufferedU32((BufferedStream*)src);
+        u32 tmp = ReadBufferedU32((BufferedStream*)src);
         if (i < self->cap) {
             self->items[i] = *(U32P*)&tmp;
         }
@@ -954,7 +855,6 @@ void AddSpawnRangeEntry(EffectSpawner* self, s32 a, s32 b, f32 x, f32 y, f32 z, 
     AddRangeEntry((RangeEmitter*)(p+16),a,b,x,y,z,w,self);
 }
 
-f32 WrapModulo(f32 x, f32 m);
 
 // Wraps the spawner's particles into a box of half-side `margin` around its target (or around
 // the origin): every coordinate outside the box comes back in on the other side.
@@ -1012,7 +912,6 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
 }
 
 void RandomizeEffectSpawnerDelay(EffectSpawner* self);
-s32 CountListItems(ObjectList* list);
 void WrapSpawnerParticlesIntoBox(EffectSpawner* self);
 void SetEffectSpawnerActiveFor(EffectSpawner* self, f32 f);
 void SetEffectSpawnerActiveForever(EffectSpawner* self);
@@ -1347,7 +1246,6 @@ struct __attribute__((aligned(16))) SplashTail {
     s32 f3C;                // 0x3C
 };
 extern s32 g_surfaceContactSounds[74];
-s32 RandomIntInRange(s32 a, s32 b);
 void SpawnEffectsAt(Quad16* self, Quad16* a1, s32 a2, SpawnTail* a3, SpawnBlock* a4, s32 a5, s32 a6);
 
 // A playing sound, as far as the surface-contact effects reach into it.
@@ -1510,8 +1408,6 @@ struct SpawnShape {
     void* anchor;           // 0x6C
 };
 
-s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots);
-void ComputePolarOffset(Vec3* out, f32 angle, f32 scale, f32 z);
 
 static inline f32 RandomInRange(const SpawnRange& r)
 {
@@ -1713,7 +1609,6 @@ void ConvertSpawnToAnchorSpace(AnchoredSpawn* self, Vec4* pos, Vec4* dir)
 // slot), the step between rings, the first phase half a step in, and a random starting angle.
 void InitSpawnRing(s32 n, SpawnSpan* span, s32 k, SpawnRing* out) { if (n > 0) { out->count = n < k ? n : k; } else { out->count = k; } s32 steps = k - 1; steps += out->count; steps = steps / out->count; f32 w = WrapAngle(span->hi - span->lo); f32 rate = 6.2831855f / (f32)out->count; f32 step = w / (f32)steps; out->rate = rate; out->step = step; out->phase = span->lo + step * 0.5f; out->out10 = RandomFloatInRange(0.0f, 6.2831855f); }
 
-void ComputeDirectionFromAngles(Vec3* out, f32 first, f32 second, f32 scale);
 
 // Gives the direction of particle number index of a ring spawn: the index is split into a step
 // along the ring (index / count) and one across it (index % count), each adds an angle (with
@@ -1859,7 +1754,6 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qu
 
 struct WorldListedObject;
 struct OwnedRecord;
-s32 RandomIntInRange(s32 a, s32 b);
 
 // A chunk of particles an effect owner keeps (its 0x624 word, the next at 0x1090): this frame's
 // positions, velocities and records and a copy of them for the frame before, 0x2C of each.
@@ -2001,7 +1895,6 @@ void GenerateSpawnArrays(s32 n, void* b, sptr* out)
     }
 }
 
-s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 eps);
 void ComputeChainedWorldFrame(void* a, void* frame, void* out);
 
 // Generates two sets of spawn arrays for the record (for the effects that need a start and an end):
@@ -2365,7 +2258,7 @@ void CopyGroupMembers(MemberGroup* self, MemberGroup* src)
 {
     CopyObjectData(self, src);
     for (s32 i = 0; i < self->count; i++) {
-        MemberObject* o = CreateObjectCopy(self->members[i], self->world, self->parent);
+        MemberObject* o = (MemberObject*)CreateObjectCopy(self->members[i], self->world, self->parent);
         o->desc->m03(o);
         self->members[i] = o;
         o->group = self;
@@ -2632,11 +2525,7 @@ struct __attribute__((aligned(16))) ChainFrame {
     void Clear() { FillMemory(this, 0, sizeof(*this)); }
 };
 
-void *StoreFloatAsQuadword(u128* out, f32 f);
-void* CopyQuadword(u128* out, void* src);
-void* StoreQuadword(u128* out, u128 v);
 struct ValueRange;
-f32 ClampToRange(ValueRange* span, f32 x);
 void ComputeChainedWorldFrame(void* a, void* frame, void* out);
 extern f32 g_spawnScaleRatioRange[2];
 

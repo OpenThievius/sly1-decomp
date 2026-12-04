@@ -10,12 +10,13 @@ struct BaseObject;
 struct BufferedStream;
 struct PropertyDescriptor;
 struct ScriptListBuilder;
+struct ScriptScope;
 struct ScriptValue;
 struct ScriptValueFilter;
 struct World;
 
 void LoadScriptEntryTable(World* self, BufferedStream* arg);
-void* GetScriptEntryScope(s32 index, World* self);
+ScriptScope* GetScriptEntryScope(s32 index, World* self);
 ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx);
 PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key);
 ScriptValue* ReadPropertyValue(ScriptValue* out, void* base, PropertyDescriptor* d);

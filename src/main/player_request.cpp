@@ -44,6 +44,7 @@
 #include "functions/world.h"
 #include "functions/collider_span.h"
 #include "functions/game_progress.h"
+#include "functions/placed_object.h"
 
 // Types other files define, named by the parameters of their functions declared here.
 struct TargetArcSource;
@@ -82,7 +83,6 @@ struct BlendSlotObject {
 
 struct BlendAnimation;
 struct Collider;
-BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key);
 struct PlayerBlendCurve { u8 pad00[0x10]; void* f10; };
 
 
@@ -558,7 +558,6 @@ void StepPlayerHurt(Player* self)
 }
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // Per-frame update of the request sub states: in 0x2B it turns the player away from its velocity
 // and calls the callback after 0.25 s on the ground; in 0x2C it waits for the animation's end and
@@ -909,7 +908,6 @@ zero:
     return 0;
 }
 
-void SetCrossfadeRatioDeep(PlacedObject* self, f32 value);
 
 // Ends a death sub-state: sets the object's crossfade ratio to 1 through its tree and loses a life
 // (LoseLife).

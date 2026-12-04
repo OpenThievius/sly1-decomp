@@ -47,11 +47,14 @@
 #include "functions/on_off_object.h"
 #include "functions/path_follower.h"
 #include "functions/placed_object.h"
+#include "functions/pose_source.h"
 #include "functions/screen_element.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
+#include "functions/base_object.h"
+#include "functions/game_progress.h"
 struct PlacedObject;
 struct World;
 
@@ -88,26 +91,19 @@ void* GetOscillatorEntryForVectors(void* self, s32 mode);
 void AppendVector4ToBuffer(VectorList4* buf, f32 x, f32 y, f32 z, f32 w);
 
 struct BufferedStream;
-void ReadPropertyRecords(void* a, void* b);
-
-void ReparentObject(BaseObject* self, BaseObject* parent);
 
 
 
-void InitObject(void* self);
+
 
 struct SlotPointers { u8 pad0[4]; void* listA[4]; void* listB[1]; };
 struct AttachmentElement { u8 pad0[0x20]; SlotPointers* sub20; u8 pad1[0x2C]; };
 struct NodeAttachment { u8 pad0[0x54]; OscPart* node54; s32 count58; AttachmentElement* elems5C; };
 
 
-void ReadPropertyRecords(void* a, void* b);
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 struct BufferedStream;
 
 
-void StartObject(BaseObject* self);
-void ResolveAndStartObject(BaseObject* self);
 
 void* GetOscillatorCurrentEntry(Oscillator* obj, s32 value, s32 flag);
 
@@ -121,7 +117,6 @@ struct OscillatorAxisEntry {
     s32 row;
 };
 
-void InitObject(BaseObject* self);
 
 // NEAR: the two counter increments (0x38 and 0x6D0) are computed in the reverse
 // order of retail (addiu v0 before addiu v1); no statement order tried changed it.
@@ -137,8 +132,6 @@ struct OscillatorPlaneEntry {
     f32 firstBlendScale;
 };
 
-void CopyObjectData(BaseObject* self, BaseObject* src);
-BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent);
 
 f32 HashToUnitFloat(s32 i);
 
@@ -179,8 +172,6 @@ void PlaceAtArrivalPoint(TransformSet* self);
 
 // NEAR: only the vtbl[19] load differs: retail loads it into $v1 (lw v1,76(v1)), we use $v0 for the test and the call.
 
-s32 GetLevelIdByKey(LevelInfo* key);
-s32 GetLevelRecordFlags(s32 a0);
 
 
 
@@ -190,14 +181,12 @@ s32 GetLevelRecordFlags(s32 a0);
 
 
 
-void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
 
 
 extern u8 g_hideoutLevelKey[];
 
 // What StartLevelFade (func_001F0428) fades: the entry LookupLevelInfo gives for a level.
 struct LevelFadeEntry { s32 unused; };
-LevelFadeEntry* LookupLevelInfo(s32 k);
 void StartObjectSubGroupFinish(ObjectSubGroup* self);
 
 struct TrackedTargetChoice {
@@ -219,8 +208,6 @@ struct TargetLaunchFrame {
 
 
 struct BufferedStream;
-void ReadPropertyRecords(void* a, void* b);
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 
 
 struct NextListed {
@@ -236,7 +223,6 @@ struct NextListed {
 void AddTrackedNode(ContactTrackerRecord* self, BaseObject* n);
 
 
-s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 struct AddGathererContact {
@@ -257,10 +243,8 @@ struct AddGathererContact {
 
 
 
-s32 GetLevelIdByKey(LevelInfo* key);
 void SetObjectSubGroupState(ObjectSubGroup* self, s32 state);
 void BeginLevelExit(s32 flag, s32 fadeStyle);
-void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
 
 // Initialiser of the oscillator: no pending id, no entry current and no last time.
 void InitOscillator(Oscillator* self)
@@ -1103,7 +1087,7 @@ lm1:
     StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, fadeStyle);
     return;
 l4470:
-    k = LookupLevelInfo((ctx->episodeIndex << 8) | 1);
+    k = (LevelFadeEntry*)LookupLevelInfo((ctx->episodeIndex << 8) | 1);
     StartLevelFade((IdentityKey*)k, 0x1BD, fadeStyle);
     return;
 l4490:
@@ -1283,7 +1267,6 @@ extern s32 D_002701C4;
 extern s32 D_0026F388;
 extern CopiedTextCaption g_copiedTextCaption;
 extern CaptionBox g_typedTextCaptionBox;
-s32 GetLevelIdByKey(LevelInfo* key);
 struct TreeNode03;
 struct FacePoint;
 void StartObjectSubGroupFinish(ObjectSubGroup* self);

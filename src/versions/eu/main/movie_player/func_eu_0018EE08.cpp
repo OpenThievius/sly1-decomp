@@ -8,11 +8,6 @@ struct Obj_eu_18EE08 {
     s32 stride;
 };
 
-void PushBackMemoryMark(void);
-u8* AllocateBackMemory(s32 n);
-void CopyMemory(void* dst, void* src, u32 size);
-void PopBackMemoryMark(void);
-
 void GroupRingBlockColumns(Obj_eu_18EE08* self, s32 len, u8* dst)
 {
     if (self->kind != 0x10) {
@@ -24,7 +19,7 @@ void GroupRingBlockColumns(Obj_eu_18EE08* self, s32 len, u8* dst)
     PushBackMemoryMark();
     s32 chunk = self->cols << 10;
     u8* p = dst;
-    u8* buf = AllocateBackMemory(chunk);
+    u8* buf = (u8*)AllocateBackMemory(chunk);
     s32 rem = len;
     while (rem != 0) {
         s32 col = 0;

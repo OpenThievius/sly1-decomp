@@ -28,6 +28,7 @@
 #include "functions/camera.h"
 #include "functions/entry_queue.h"
 #include "functions/game_clock.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/on_off_object.h"
 #include "functions/oscillator.h"
@@ -61,7 +62,6 @@ f32 g_queuePathReachTolerance = 15.0f;
 f32 g_entrySubState2Delay = 0.200000003f;
 f32 g_entrySubState3Delay = 0.5f;
 
-void* AllocateFrontMemory(int size);
 
 // Initialises the object, allocates the entry buffer (0xA00 bytes, 0x80 entries) and sets flag68.
 void InitEntryQueue(EntryQueue* self)

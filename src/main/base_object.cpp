@@ -29,11 +29,15 @@
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/effect_spawner.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
 #include "functions/pooled_object.h"
+#include "functions/pose_source.h"
+#include "functions/script_machine.h"
 #include "functions/value_pools.h"
 #include "functions/world.h"
+#include "functions/warp_menu.h"
 struct Mat3;
 
 
@@ -51,27 +55,22 @@ void SetExtraObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptVal
 
 ScriptValue* BuildScriptListFromPairs(ScriptValue* self, s32 n, s32* keys, sptr* vals);
 
-int AreFloatsNearlyEqual(f32 a, f32 b, f32 eps);
 
 
 
 
 
 
-s32 AreFloatsNearlyEqual(f32 a, f32 b, f32 c);
-
-void* AllocateFrontMemory(s32 size);
 
 
 
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
+
 
 
 
 
 
 struct ValueRange;
-s32 IsInsideRange(ValueRange* span, f32 x);
 
 
 
@@ -85,21 +84,15 @@ struct __attribute__((packed)) PairValuePayload { u64 v; };
 extern u8 g_markStacks[];
 
 struct MarkStacks;
-void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list);
-
-void CopyMemory(void* dst, void* src, u32 size);
 
 
 
 
-ScriptScope* NewScriptScope(void);
 
-void MarkPoolLiveEnds(MarkStacks* stacks);
 
-void CopyScriptScope(ScriptScope* src, ScriptScope* dst);
+
 
 struct MarkEntry;
-void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
 
 
 
@@ -121,7 +114,6 @@ struct World;
 
 
 
-void ReadPropertyRecords(void* a, void* b);
 
 // The script function func_001834A0 calls (the value of a script variable): the scope it was
 // made in, its parameters, its body.
@@ -131,15 +123,10 @@ struct ScriptParams { s32 pad0; s32 selfName; ScriptParam* head; };
 
 struct ScriptMethod { ScriptScope* scope; ScriptParams* params; s32 pad8; s32 padC; void* body; };
 
-void MarkPoolLiveEnds(MarkStacks* stacks);
 
-s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 flag, ScriptValue* out);
 
-void SetScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
 
-void* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
 
-void* EvalScriptBody(ScriptValue* ret, ScriptValueNode* list, ScriptScope* scope);
 
 extern const s32 g_scriptEventOffsets[];
 extern s32 g_scriptEventPairs[];
@@ -343,7 +330,7 @@ LINKER_REMNANT(func_00183050);
 
 // Creates a new object of the same class and id under parent in world and has it copy this one's
 // data (method 8).
-void* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent)
+BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent)
 {
     BaseObject* r = (BaseObject*)CreateTypedRecord(self->desc->id, world, parent, self->id, -1);
     r->desc->m08(r, self);
@@ -876,10 +863,6 @@ void NoteConeVolumeLightingChange(ConeVolume* self)
     }
 }
 
-void *InitPacketWriter(PacketWriter* p);
-void CopyWordsToWriter(PacketWriter* s, s32 a1, s32 size, u32* src, s32 a4);
-void WriteVifMscal(PacketWriter* s, void* program);
-void WriteVifFlushE(PacketWriter* p);
 extern u8 g_coneProgramMode0[];
 extern u8 g_coneProgramMode1[];
 extern u8 g_coneProgramMode23[];
@@ -1114,7 +1097,6 @@ void UpdateConeVolumeTangents(ConeVolume* self)
 }
 
 struct ValueListObject;
-void QueryValueListMask(ValueListObject* self, f32 radius, u128* vec, s32* out);
 
 // Updates the mask of which value leaves the cone volume touches: all of them in mode 0, those
 // within rangeMax of the volume in mode 1, and in modes 2 and 3 those within the sphere that

@@ -58,35 +58,28 @@
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
+#include "functions/pooled_object.h"
 #define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
 
 extern "C" f32 Cosine(f32 x);
 extern "C" f32 Sine(f32 x);
 void ReleaseSoundLevel(SoundLevelEntry* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void AppendToList(ObjectList* self, void* item);
-void RemoveFromList(ObjectList* list, void* item);
-void RemoveFromList(ObjectList* list, void* item);
-void AppendToList(ObjectList* self, void* item);
 #include "random_range_low.h"
 extern s32 g_streamVoiceLocked;
 void StopStreamVoice(void);
 extern s32 g_stagedBankVoice;
 void RequestStagedBank(KeyRecord* self);
 extern "C" void SyncDataCache(s32 a);
-void RemoveFromList(ObjectList* list, void* item);
 extern u8 g_soundBankHandles[];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 s32 EnsureSoundBankLoaded(s32 a);
 void ResetVolumeChannelFactors(void);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void AppendToList(ObjectList* self, void* item);
-void RemoveFromList(ObjectList* list, void* item);
 void FreeSoundRecord(PlayingSound* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void ApplySoundRecordVolumePan(PlayingSound* self);
 void SetVolumeChannelFactor(s32 a, s32 b, f32 x);
-void AppendToList(ObjectList* self, void* item);
 extern s32 D_002748EC;
 extern s32 g_currentSoundLevel;
 void RemoveSoundLevelEntry(void* self);
@@ -116,7 +109,6 @@ void StopStagedBankVoice(void);
 void UnloadStagedBank(void);
 void StoreStagedBankHandle(s32 h, s64 arg);
 void StartSoundBankLoad(s32 a0, s32 a1, IopCallbackFn a2, s64 a3);
-s32 IsListEmpty(ObjectList* p);
 void* AllocateSoundLevelEntry(void);
 // A row of g_soundEntries (global_tables.cpp defines it): the bank a sound is in, -1 for none, and
 // its index in that bank.
@@ -154,9 +146,7 @@ void StopSoundRecord(PlayingSound* self, s32 n);
 extern U64P g_defaultSoundRepeat;
 extern U64P g_defaultSoundRange;
 extern s32 g_cachedVoiceParams[];
-void RemoveFromList(ObjectList* list, void* item);
 void SetCachedVoiceParam(s32 index, s32 value);
-void AppendToList(ObjectList* self, void* item);
 extern s32 g_iopChannel2Values[6];
 extern f32 g_volumeChannelFactors[11][4];
 void ApplyVolumeChannelFactors(s32 column);

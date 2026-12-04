@@ -28,9 +28,11 @@
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
 #include "functions/pooled_object.h"
+#include "functions/pose_source.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
+#include "functions/switched_collider.h"
 struct BufferedStream;
 
 // Types other files define, named by the parameters of their functions declared here.
@@ -97,7 +99,6 @@ void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream)
 }
 
 void FollowObjectById(TargetFollower* self, s32 x);
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 
 // Starts the placed object and resolves its links: creates its state walker, finds the launch
 // pool, works out the height offset of the follower above its anchor, and follows the object with
@@ -164,7 +165,6 @@ void StepTargetFollower(TargetFollower* self, f32 t)
 void PlayPendingFollowerSound(TargetFollower* self);
 s32 ChooseTargetFollowerMode(TargetFollower* self);
 void SetTargetFollowerMode(TargetFollower* self, s32 mode);
-Collider* GetActiveSwitchedCollider(void);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Per-frame update: updates the collider and any pending sound; only the current target follower
@@ -188,7 +188,7 @@ void UpdateTargetFollower(TargetFollower* self, f32 dt)
         break;
     case 2:
     case 4:
-        Collider* other = GetActiveSwitchedCollider();
+        Collider* other = (Collider*)GetActiveSwitchedCollider();
         if (other == 0) {
             return;
         }
@@ -501,7 +501,6 @@ call928:
 
 void PlaceTargetFollowerOnFollowed(TargetFollower* self);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-Collider* GetActiveSwitchedCollider(void);
 
 void* ChooseEntryTableObject(EntryTableObject* self);
 
@@ -665,7 +664,7 @@ void* ChooseEntryTableObject(EntryTableObject* self)
         }
         f32 best = 3.40282347e+38f;
         void* found = 0;
-        Collider* player = GetActiveSwitchedCollider();
+        Collider* player = (Collider*)GetActiveSwitchedCollider();
         for (s32 i = 0; i < self->entryCount; i++) {
             void* obj = ((void**)self->entries)[i];
             Vec4 pos;

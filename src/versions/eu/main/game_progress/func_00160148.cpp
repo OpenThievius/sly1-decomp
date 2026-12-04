@@ -5,7 +5,7 @@ struct Obj_eu_00160750 { u8 pad[0xA4]; s32 fA4; };
 void* FindLevelInfo(s32 key);
 char* GetTextTableEntry(s32 id);
 
-void* GetLevelName(s32 key)
+char* GetLevelName(s32 key)
 {
     Obj_eu_00160750* o = (Obj_eu_00160750*)FindLevelInfo(key);
     if (o != 0) {

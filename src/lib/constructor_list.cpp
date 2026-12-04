@@ -10,6 +10,7 @@
 #include "functions/arc_element.h"
 #include "functions/frame_info_registration.h"
 #include "functions/render_frame.h"
+#include "functions/screen_element.h"
 
 extern "C" void ConstructScriptMachineStaticsAtStartup();
 extern "C" void ConstructValuePoolsAtStartup();
@@ -18,7 +19,6 @@ extern "C" void ConstructCameraStaticColorAtStartup();
 extern "C" void ConstructDefaultRgbaColorAtStartup();
 extern "C" void ConstructBoxStylesAtStartup();
 extern "C" void ConstructMenuBoxStyleAtStartup();
-void ConstructScreenTextStylesAtStartup();
 extern "C" void ConstructBestTimeTextStyleAtStartup();
 extern "C" void ConstructWarpTextStyleGlobalsAtStartup();
 extern "C" void ConstructTriangleGroupColorsAtStartup();

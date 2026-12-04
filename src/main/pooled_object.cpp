@@ -84,6 +84,8 @@
 #include "functions/text_panel.h"
 #include "functions/texture_upload.h"
 #include "functions/zone_collider.h"
+#include "functions/switched_collider.h"
+#include "functions/target_lists.h"
 struct BufferedStream;
 struct Pickup;
 struct Vec4;
@@ -179,7 +181,7 @@ PooledObject* FindFirstAttachedPooledObject(PooledHolder* self);
 // NEAR: the tail stores differ in order and register: retail does sw f6C8, then lui v1 / li v0,1 / lwc1 v1, we do lui v0 before the sw and use v0 for the address.
 
 
-u32 IsListEmpty(ObjectList* p);
+s32 IsListEmpty(ObjectList* p);
 void SelectEarliestPooledObject(PooledHolder* self);
 
 // NEAR: the search index is kept in a0 where retail uses a2, and hi is saved in s3 before the call in retail; the loop shape is otherwise the same.
@@ -215,7 +217,6 @@ extern const Fn_Table g_pathCurveKind1Methods[14];
 extern const ChickenHuntParams g_defaultChickenHuntParams;
 
 
-PooledObject* FindEarliestPooledChild(PlacedObject* self);
 
 
 
@@ -313,7 +314,6 @@ extern s32 D_002717A8;
 
 void SetStepSequenceState(StepSequence* self, s32 mode);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-StepSequenceHost* GetActiveSwitchedCollider(void);
 void ChooseStepSequenceState(StepSequence* self);
 void ShowStepSequenceText(StepSequence* value, StepSequenceHost* object);
 void SkipRemainingSteps(StepSequence* self);
@@ -517,7 +517,6 @@ void LaunchObjectFromPooledObject(PlacedObject* self, PlacedObject* other)
     }
 }
 
-s32 CountHeldPooledChildren(PlacedObject* self);
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -1245,7 +1244,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         }
     }
     FillMemory(q, 0, 8);
-    s2 = GetActiveSwitchedCollider();
+    s2 = (StepSequenceHost*)GetActiveSwitchedCollider();
     if (IsTopCameraController(&g_camera->ctl454) != 0) {
         q[1] = 0;
         q[0] = 0;
@@ -2028,7 +2027,7 @@ done:
     return result;
 }
 
-u32 IsListEmpty(ObjectList* p)
+s32 IsListEmpty(ObjectList* p)
 {
 	return p->head == 0;
 }
@@ -2112,7 +2111,7 @@ void RewindPacketBuffer(PacketWriter* p)
 void AllocatePacketBuffer(PacketWriter* self, s32 count)
 {
     s32 size = count << 4;
-    u8* base = ReservePermanentMemory(size);
+    u8* base = (u8*)ReservePermanentMemory(size);
     self->cur = base;
     self->end = base + size;
     self->begin = base;
@@ -2122,7 +2121,7 @@ void AllocatePacketBuffer(PacketWriter* self, s32 count)
 void AllocateQuadwordBuffer(PacketWriter* buffer, u32 count, u32 kind)
 {
 	u32 bytes = count << 4;
-	u8* memory = AllocateFrontMemory(bytes);
+	u8* memory = (u8*)AllocateFrontMemory(bytes);
 	buffer->cur = memory;
 	buffer->end = memory + bytes;
 	buffer->begin = memory;
@@ -2132,7 +2131,7 @@ void AllocateQuadwordBuffer(PacketWriter* buffer, u32 count, u32 kind)
 void AllocateTempPacketBuffer(PacketWriter* buffer, u32 count)
 {
 	u32 bytes = count << 4;
-	u8* memory = AllocateBackMemory(bytes);
+	u8* memory = (u8*)AllocateBackMemory(bytes);
 	buffer->cur = memory;
 	buffer->end = memory + bytes;
 	buffer->begin = memory;

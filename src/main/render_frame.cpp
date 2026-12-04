@@ -44,6 +44,8 @@
 #include "functions/system_calls.h"
 #include "thread_params.h"
 #include "functions/text_format.h"
+#include "functions/pooled_object.h"
+#include "functions/warp_menu.h"
 
 // The world and the camera (globals.h, which this file does not include: it defines the packet
 // writers that header declares as PacketWriter, at their own sizes, below).
@@ -85,27 +87,15 @@ typedef char check_VifWriterState[sizeof(VifWriterState) == 0x24 ? 1 : -1];
 extern GsWriterState g_gsPacketWriter;
 extern VifWriterState g_vifPacketWriter;
 
-void SetListLinkOffset(ObjectList* self, s32 offset);
-s32 IsListEmpty(ObjectList* p);
-void AppendToList(ObjectList* self, void* item);
 
 // A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
 // list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
 #include "delayed_message_body.h"
-void AppendToList(ObjectList* self, void* item);
-void AppendToList(ObjectList* self, void* item);
 
 
 
-void RemoveFromList(ObjectList* list, void* item);
-void BeginDmaTag(PacketWriter* self);
-void CloseDmaTag(PacketWriter* self);
 
 
-void AppendToList(ObjectList* self, void* item);
-void RemoveFromList(ObjectList* list, void* item);
-void RemoveFromList(ObjectList* list, void* item);
-void RemoveFromList(ObjectList* list, void* item);
 
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
@@ -119,7 +109,6 @@ template <class T> struct NextInList {
         return obj;
     }
 };
-void RemoveFromList(ObjectList* list, void* item);
 
 // The packet memory a GIF writer fills: quadwords.
 typedef u64 UQuadword128 __attribute__((mode(TI)));
@@ -127,22 +116,13 @@ typedef u64 UQuadword128 __attribute__((mode(TI)));
 extern u8 g_groupMicroprogram[];
 extern u8 g_groupMicroprogramEnd[];
 
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void WriteVifFlush(PacketWriter* b);
-void WriteVifDirectFromWriter(PacketWriter* a0, PacketWriter* a1);
-void AddDmaEndTag(PacketWriter* self);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 
-void CloseDmaTag(PacketWriter* self);
-void AddDmaRefTag(PacketWriter* self, s32 lo, void* hi);
-void BeginDmaTag(PacketWriter* self);
 
 
 struct DmaChannel;
 extern DmaChannel* g_vif1Channel;
 extern DmaChannel* g_gifChannel;
 
-void* InitPacketWriter(PacketWriter* self);
 void ActivateRenderFrame(void* a, s32 b);
 
 
@@ -150,12 +130,9 @@ void ConstructPacketWriters(s32 flag, s32 code);
 
 extern void* g_lastDmaRefStart;
 
-void AddDmaEndTag(PacketWriter* self);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 
 void WriteGsFinishPacket(void* self, void* p, u8** n);
 void CloseDrawBuffer(void* obj, void* a, u8** b);
-void ClearList(ObjectList* p);
 extern "C" s32 PostSemaphore(s32 sema);
 
 extern ObjectList g_deferredReleaseListA;
@@ -172,7 +149,6 @@ extern DmaChannel* g_gifChannel;
 
 struct DmaChannel;
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
 
 
 
@@ -194,7 +170,6 @@ void ReleaseFrameNodes(RenderFrame* self);
 extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
 extern s32 g_frameReadySemaphore;
 extern s32 g_frameDoneSemaphore;
-void SetListLinkOffset(ObjectList* self, s32 value);
 void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
 void func_0015E678(void);
 
@@ -221,10 +196,6 @@ struct FrameNode {
 };
 
 
-s32 IsListEmpty(ObjectList* l);
-void RemoveFromList(ObjectList* list, void* item);
-void AppendToList(ObjectList* self, void* item);
-void ClearList(ObjectList* l);
 extern void* g_drawingFrame;
 extern s32 g_frameReadySemaphore;
 extern volatile s32 g_renderThreadWaiting;
@@ -233,8 +204,6 @@ extern s32 g_frameDoneSemaphore;
 extern s32 g_nextBuildFrameIndex;
 
 extern "C" s32 AwaitSemaphore(s32 sema);
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void BeginDmaTag(PacketWriter* self);
 
 
 // A frame's colour record, as func_0015E6A8 reads it: 64-byte entries whose quadwords at +0x10

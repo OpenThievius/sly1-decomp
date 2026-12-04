@@ -55,6 +55,7 @@
 #include "functions/pose_source.h"
 #include "functions/script_machine.h"
 #include "functions/world.h"
+#include "functions/placed_object.h"
 struct GraphQueryOwner;
 
 struct World;
@@ -155,7 +156,6 @@ void InitAgent(Agent* self)
 
 struct BufferedStream;
 struct Collider;
-void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
 
 // Slot 10 of the agent: loads the collider, resolves its links and then the state and secondary
 // clips.
@@ -180,7 +180,6 @@ void CopyAgent(Agent* self, void* src)
     self->copySource = src;
 }
 
-void PostLoadPlacedObject(PlacedObject* self);
 
 // Slot 15 of the agent: after loading, looks up the path graph, the secondary target and the member
 // group by their ids (or builds the group when none is given).
@@ -297,7 +296,6 @@ void RegisterAgent(Agent* self)
 }
 
 
-void StopAnimationPlayer(AnimationPlayer* self);
 
 // Slot 7 of the agent: ends its two animation players, leaves its squad and clears its
 // requests and deadlines (to the largest float).
@@ -467,7 +465,6 @@ void SettleAgentState(Agent* self)
     }
 }
 
-void ComputeObjectSteeringHeading(f32 a, f32 b, PlacedObject* self, f32* p1, f32* p3, f32* out0, f32* out1, f32* out2);
 
 // Turns the agent the way its animation moves it: takes the heading (and pitch) from the clip's
 // motion, and scales the clip's speed by the ratio of the agent's real speed to the clip's so the
@@ -486,7 +483,6 @@ void FaceAgentFromAnimationMotion(Agent* self)
     SetAgentFacingAngles(self, out[0], y);
 }
 
-void ClearRootTries(PlacedObject* self);
 extern f32 g_contactSideSigns[];
 
 struct AgentBody {
@@ -870,7 +866,6 @@ s32 HasAgentReachedPathEnd(Agent* self)
 }
 
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // Filter of the agent's path search: refuses an object with flag bit 43 (unless it can be pushed)
 // and one of kinds 5, 0x40 or 0x41, and accepts the rest.
@@ -1042,8 +1037,6 @@ void FaceAgentTowardGoalPoint(Agent* self)
     SetAgentFacingAngles(self, x, y);
 }
 
-void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos, Vec4* outDir);
-BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key);
 
 // Keeps the agent's goal point for its state: states 7, 10, 12, 13 and 14 aim at the position of
 // its target (method 0x62), and on flag, state 4 aims at the nearest point on the main clip's path
@@ -1091,9 +1084,6 @@ void UpdateAgentGoal(Agent* self, s32 flag)
 // Writes 1 to *out when the path is valid and the agent is within the last two points, else 0.
 void IsAgentNearPathEnd(Agent* self, s32* out) { if (self->pathValid && self->pathIndex >= self->pathCount - 2) { *out = 1; return; } *out = 0; }
 
-void CreateAnimationPlayer(Animation* self, BaseObject* alt, s32 npairs, TargetBinding* pairs, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
-void AddAnimationPlayerRecordCallback(AnimationPlayer* a0, PlacedObject** a1);
-Attachment* FindPlayerAttachmentByOwner(AnimationPlayer* a0, s32 owner);
 
 // Creates the agent's main animation player from its state object's clip, binds it to the object
 // and puts the agent's own position and orientation attachments, when it has them, into mode 5.
@@ -1116,8 +1106,6 @@ void CreateAgentAnimationPlayer(Agent* self)
     }
 }
 
-s32 HasAnimationDrivenAttachment(SwitchedCollider *self);
-void ComputeObjectSteeringHeading(f32 a, f32 b, PlacedObject* self, f32* p1, f32* p3, f32* out0, f32* out1, f32* out2);
 
 // The per-frame facing of the agent by state: states 1 and 2 take it from the animation's motion
 // when an attachment drives it, state 3 from the animation's steering heading, states 4, 5 and 12
@@ -1193,7 +1181,6 @@ void ForceAgentState(Agent* self, s32 mode, void* value)
     }
 }
 
-void StopAnimationPlayer(AnimationPlayer* self);
 
 // Cleans up when the agent leaves its state: remembers the clip's phase, clears the clip-motion,
 // facing, state-lock and loop-back flags and runs method 3 on the mesh key objects. Per state it
@@ -1255,14 +1242,7 @@ void LeaveAgentState(Agent* self, s32 mode)
 
 
 
-void SetAnimationPlayerSpeed(AnimationPlayer* t, f32 x);
 struct AssistController;
-void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 fa, f32 fb, s32 flags, AnimationPlayer** out);
-void CreateAnimationPlayer(Animation* self, BaseObject* alt, s32 npairs, TargetBinding* pairs, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
-Attachment* FindPlayerAttachmentByOwner(AnimationPlayer* a0, s32 owner);
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void GatherAnimationEventObjects(Animation* self, BaseObject* ctx, s32* outCount, BaseObject*** outArr);
-void FadeOutPlacedObject(Collider* self, f32 time);
 
 // Set-up on entering the agent's new state: follows the state's secondary clip as the mesh, does
 // the per-state work (a main player in state 1, the coin drop, flag bit, fade-out and contact change
@@ -1516,7 +1496,6 @@ s32 IsAgentImmuneToHit(Agent* self, s32 unused1) { return self->requestsBlocked 
 
 
 
-void StopAnimationPlayer(AnimationPlayer* self);
 
 // Acts on the agent's request bits: bit 1 ends the state player (once defeated it parks it at its
 // end instead), bit 0 changes to the requested state.
@@ -1583,8 +1562,6 @@ void SteerAgentAlongPath(Agent* self)
     }
 }
 
-f32 GetAnimationMarkerTime(Animation* self, s32 key);
-void SeekAnimationPlayer(AnimationPlayer* self, s32 mode, f32 a, f32 b);
 
 // Slot 96 of the agent: clears the loop-back arming, the path flag and arrival time, and seeks the
 // state player to the marker 0x1B1 of its clip.
@@ -1640,7 +1617,6 @@ struct AgentNotification {
     s32 code;               // 0x08
 };
 
-AnimEvent* FindAnimationMarkerEvent(Animation* self, s32 key);
 typedef void (*AgentSlotFn)(Agent* self);
 
 // The agent's message handler, after the switched collider's: kind 5 (an animation player ended)
@@ -1944,7 +1920,6 @@ void AddAgentExtraClip(Agent* self, s32 a1, s32 a2)
     }
 }
 
-void MoveObjectAnimationTrackToEnd(Animation* a0, BaseObject* owner);
 
 // Finds the animation object with the id in the world and prepares it for this agent (disabled,
 // tracks moved to the end, started); returns it or 0.
@@ -2194,7 +2169,6 @@ void AddAgentClipGroup(Agent* self, s32 a, s32 b, s32 c, s32 d) { if ((u32)self-
 
 struct FaceRef;
 struct PooledContact;
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // The agent's collision callback: adds a probe contact unless contacts are disabled and, for its
 // own target (or a parentless object of kind 0x4C), adds the mesh contacts between each attached
@@ -2226,7 +2200,6 @@ void CollideAgentWithObject(Agent* a0, Collider* a1, s32 a2, FaceRef* a3, u8* a4
     }
 }
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // Gives the other object the agent's launch velocity (at +0xAB0) and, when it is the player, puts
 // the player into state 4 with 0x2B.
@@ -2238,7 +2211,6 @@ void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other)
     }
 }
 
-void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* origin, Vec4* vel, Vec4* velSum, Vec4* spin, Vec4* spinSum);
 
 // The event an agent's contact sends: the agent, the part it touched as target and where the
 // agent is.
@@ -2348,7 +2320,6 @@ out:
     self->attackContacts = 0;
 }
 
-void StopAnimationPlayer(AnimationPlayer* self);
 void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
                    Vec4* outDir);
 
@@ -2389,7 +2360,6 @@ s32 CanAgentSeeTarget(void)
     return 0;
 }
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // Whether the agent should leave the player alone: only when its target is the player in state 6,
 // by target mode: mode 3 under some world save bits, modes 0 and 1 by the side of the agent the
@@ -2574,7 +2544,6 @@ struct GatheredStateResetObjects {
     StateResetObject** items;
 };
 
-void GatherAnimationEventObjects(Animation* self, BaseObject* ctx, s32* outCount, BaseObject*** outArr);
 
 // Groups the state objects that the members' main clips refer to: for each member agent it gathers
 // the objects its clip triggers and gives each its own timeout group (owned by the keeper), putting
@@ -2761,7 +2730,6 @@ s32 AreAgentSquadMembersDoneSearching(AgentSquad* a0)
 // Adds a trigger to the keeper's list of at most 4 unless it is already in it.
 void AddAgentSquadStateTrigger(AgentSquad* self, StateTrigger* value) { for (s32 i = 0; i < self->triggerCount; i++) if (value == self->triggers[i]) return; s32 i = self->triggerCount; if ((u32)i < 4) { s32 next = i + 1; self->triggers[i] = value; self->triggerCount = next; } }
 
-void SetStateTriggerStateFromMessage(StateTrigger* object, s32 mode);
 
 // Passes a mode to each of the keeper's state triggers; SetAgentSquadState sends 1, 0 and 2 on
 // entering states 0, 2 and 3.

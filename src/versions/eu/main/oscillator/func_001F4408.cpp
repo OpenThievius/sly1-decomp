@@ -22,7 +22,7 @@ lm1:
     StartLevelFade((IdentityKey*)(g_hideoutLevelKey + 0x80 + D_eu_00263710 * 32), -1, fadeStyle);
     return;
 l4470:
-    k = LookupLevelInfo((ctx->episodeIndex << 8) | 1);
+    k = (LevelFadeEntry*)LookupLevelInfo((ctx->episodeIndex << 8) | 1);
     StartLevelFade((IdentityKey*)k, 0x1BD, fadeStyle);
     return;
 l4490:

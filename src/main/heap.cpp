@@ -54,7 +54,7 @@ void InitHeap(void)
 
 // Takes size bytes (rounded up to 16) at the permanent cursor and moves the front cursor and its
 // reset mark past them, so ResetFrontMemory no longer frees them.
-u8* ReservePermanentMemory(s32 size)
+void* ReservePermanentMemory(s32 size)
 {
     u8* result;
     u8* next;
@@ -79,7 +79,7 @@ void CheckAllocationSize(s32 size)
 
 // Bump-allocates size bytes (rounded up to 16) at the heap's front cursor; gives back 0 for a size
 // of 0. Never freed one by one: ResetFrontMemory drops all of them.
-u8* AllocateFrontMemory(s32 size)
+void* AllocateFrontMemory(s32 size)
 {
     u8* result;
 
@@ -102,9 +102,9 @@ void ResetFrontMemory(void)
 
 // Allocates size bytes from the front of the heap and copies src into them; gives back the new
 // block, or 0 for a zero size.
-u8* CopyToFrontMemory(s32 size, void* src)
+void* CopyToFrontMemory(s32 size, void* src)
 {
-    u8* result = AllocateFrontMemory(size);
+    void* result = AllocateFrontMemory(size);
 
     if (result != 0) {
         CopyMemory(result, src, size);
@@ -133,7 +133,7 @@ void PushBackMemoryMark(void)
 
 // Bump-allocates size bytes (rounded up to 16) downward from the heap's top end; gives back 0 for a
 // size of 0. PopBackMemoryMark releases everything allocated since the matching mark.
-u8* AllocateBackMemory(s32 size)
+void* AllocateBackMemory(s32 size)
 {
     u8* result;
 
@@ -150,7 +150,7 @@ u8* AllocateBackMemory(s32 size)
 // AllocateBackMemory, then clears the size bytes; 0 if nothing was allocated.
 void* AllocateZeroedBackMemory(s32 size)
 {
-    u8* p = AllocateBackMemory(size);
+    void* p = AllocateBackMemory(size);
     if (p) {
         FillMemory(p, 0, size);
     }

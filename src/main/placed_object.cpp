@@ -3555,7 +3555,7 @@ StateWalker* FindObjectHandle(PlacedObject* self, s32 key)
 
 // Walks up from the object through its parents to the first one with a track pose source on its
 // position or orientation, and gives back that source's animation player; 0 if none.
-void* FindTrackPlayer(PlacedObject* node)
+AnimationPlayer* FindTrackPlayer(PlacedObject* node)
 {
     while (node != 0) {
         Attachment* a = node->positionAttachment;
@@ -5027,7 +5027,7 @@ s32 HasAnimationEventKind19(Animation* a0)
     return 0;
 }
 
-void* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key);
+BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key);
 void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, PlacedObject* owner, Vec4* point, f32 t, f32* outT,
                    Vec4* outPos, Vec4* outDir);
 
@@ -5112,7 +5112,7 @@ f32 GetAnimationMarkerTime(Animation* self, s32 key)
 }
 
 // The entry of the blend view's list (0x1C bytes each) whose key matches the object id, or 0.
-void* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key)
+BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key)
 {
     for (s32 i = 0; i < self->sourceCount; i++) {
         BlendSourceEntry* e = (BlendSourceEntry*)(self->sourceTable + i * 0x1C);

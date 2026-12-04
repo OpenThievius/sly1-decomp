@@ -40,6 +40,7 @@
 #include "functions/collider_contact.h"
 #include "functions/game_progress.h"
 #include "functions/group_marker.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/object_pool.h"
 #include "functions/object_properties.h"
@@ -86,15 +87,9 @@ extern "C" void SyncDataCache(s32 a);
 struct RampProfile;
 #include "object_event.h"
 struct BufferedStream;
-void* AllocateZeroedFrontMemory(s32 n);
-void* AllocateFrontMemory(s32 n);
 void MeasurePointGraphEdges(PointGraph* m);
 // NEAR: the frame, calls and branch shape match; the saved registers are swapped (retail keeps the input base in $s2 and the moving "last" pointer in $s3, ours the other way round), which changes 18 lines.
 
-void PushBackMemoryMark(void);
-s32* AllocateBackMemory(s32 bytes);
-void CopyMemory(void* dst, void* src, u32 size);
-void PopBackMemoryMark(void);
 s32 IsPointPathShortcutBlocked(void* self, Vec4* a, Vec4* b);
 // Up to d spans between two points of the graph (0xE0 bytes for d = 2: two ColliderSpans).
 s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, ColliderSpan* spans);
@@ -837,7 +832,6 @@ s32 IsPointPathShortcutBlocked(void* a, Vec4* b, Vec4* c)
 // The index of the 32-byte graph point at address x in the graph's point array.
 s32 GetPointGraphItemIndex(PointGraph* p, s32 x) { return (x - (s32)p->points) >> 5; }
 
-s32* AllocateZeroedBackMemory(s32 bytes);
 
 struct SearchLink {
     GraphPoint* a;
@@ -877,7 +871,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
     SearchNode start;
     SearchNode* open;
     PushBackMemoryMark();
-    s32* seen = AllocateZeroedBackMemory(graph->pointCount << 2);
+    s32* seen = (s32*)AllocateZeroedBackMemory(graph->pointCount << 2);
     open = 0;
     SearchNode* cur = &start;
     outPath[0] = from;

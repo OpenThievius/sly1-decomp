@@ -33,19 +33,13 @@
 #include "key_id.h"
 #include "list_iter.h"
 #include "functions/blend_animation.h"
+#include "functions/heap.h"
 #include "functions/placed_object.h"
+#include "functions/pose_source.h"
 #include "functions/warp_menu.h"
 
 
-void CopyMemory(void* dst, void* src, u32 size);
-void* AllocateFrontMemory(s32 size);
-void* AllocateZeroedFrontMemory(s32 size);
-void* AllocateFrontMemory(s32 size);
-void* AllocateZeroedFrontMemory(s32 size);
-void* AllocateZeroedFrontMemory(s32 size);
-void* AllocateZeroedFrontMemory(s32 bytes);
 
-void* AllocateFrontMemory(s32 size);
 
 
 // Loops min(a, c) times doing nothing; probably what is left of a compiled-out loop.
@@ -75,16 +69,6 @@ struct BlendAnimation {
     u8 pad80[0xB0 - 0x80]; s32 stride; s32 nitems; void* data; s32 nkeys; BlendSequence* keys;
 };
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-BlendAnimation* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
-void* AllocateFrontMemory(s32 size);
-void* AllocateZeroedFrontMemory(s32 size);
-BlendTrack* AllocateZeroedBackMemory(s32 size);
-u8* CopyToFrontMemory(s32 size, void* src);
-BlendCurveView* CreatePositionCurve(s32 kind);
-BlendCurveView* CreateRotationCurve(s32 kind);
-BlendCurveView* CreateWeightCurve(u32 kind);
 
 // Builds one blend animation (a record of class 0x84) from count items a stride apart, each holding
 // a source animation: it makes the key table (nkeys sequences of keyA and keyB entries) and, for
@@ -105,7 +89,7 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
     }
     BlendSourceAnim* src = item->src;
     PushBackMemoryMark();
-    BlendAnimation* anim = CreateTypedRecord(0x84, ctx->world, ctx, -1, -1);
+    BlendAnimation* anim = (BlendAnimation*)CreateTypedRecord(0x84, ctx->world, ctx, -1, -1);
     anim->vtbl[7](anim);
     anim->nitems = count;
     anim->stride = stride;
@@ -123,7 +107,7 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
         item = (BlendItem*)(items + i * stride);
         if (item->src != 0) total += item->src->count;
     }
-    buf = AllocateZeroedBackMemory(total * 0x1C);
+    buf = (BlendTrack*)AllocateZeroedBackMemory(total * 0x1C);
     s32 used = 0;
     for (i = 0; i < count; i++) {
         item = (BlendItem*)(items + i * stride);
@@ -141,7 +125,7 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
         have:
             if (g->a != 0) {
                 if (e->a == 0) {
-                    BlendCurveView* t = CreatePositionCurve(2);
+                    BlendCurveView* t = (BlendCurveView*)CreatePositionCurve(2);
                     t->fC = (s32)anim;
                     t->f10 = (s32)anim->keys;
                     t->f14 = (s32)AllocateZeroedFrontMemory(count << 2);
@@ -153,7 +137,7 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
             }
             if (g->b != 0) {
                 if (e->b == 0) {
-                    BlendCurveView* t = CreateRotationCurve(2);
+                    BlendCurveView* t = (BlendCurveView*)CreateRotationCurve(2);
                     t->fC = (s32)anim;
                     t->f10 = (s32)anim->keys;
                     t->f14 = (s32)AllocateZeroedFrontMemory(count << 2);
@@ -165,7 +149,7 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
             }
             if (g->c != 0) {
                 if (e->c == 0) {
-                    BlendCurveView* t = CreateWeightCurve(3);
+                    BlendCurveView* t = (BlendCurveView*)CreateWeightCurve(3);
                     t->f8 = (s32)anim;
                     t->fC = (s32)anim->keys;
                     t->f10 = (s32)AllocateZeroedFrontMemory(count << 2);
@@ -183,7 +167,7 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
                     if (v != 0) {
                         BlendCurveView* t = e->d[q];
                         if (t == 0) {
-                            BlendCurveView* nt = CreateWeightCurve(4);
+                            BlendCurveView* nt = (BlendCurveView*)CreateWeightCurve(4);
                             nt->f8 = (s32)anim;
                             nt->fC = (s32)anim->keys;
                             nt->f10 = (s32)AllocateZeroedFrontMemory(count << 2);
@@ -358,7 +342,6 @@ LINKER_REMNANT(func_001399F0);
 #include "list_iter.h"
 
 
-void CopyMemory(void* dst, void* src, u32 size);
 
 // Sets the weights of a blend animation's items (a2 items a1 bytes apart at a3): copies them into
 // the blend, recomputes its duration for each key sequence (ComputeBlendedDuration) and rescales

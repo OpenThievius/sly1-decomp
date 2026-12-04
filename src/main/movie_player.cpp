@@ -202,7 +202,7 @@ extern u8 g_moviePlayerChecksumEnd[];
 
 
 s32 FindKeyIndex(IdentityKey* key);
-u8* GetMovieTitle(s32 index);
+const char* GetMovieTitle(s32 index);
 void QueueMovieByIndex(s32 idx);
 void QueueMovieWithSuccessor(s32 idx, u32 n);
 void RunMovieDecodeThread(void);
@@ -562,15 +562,15 @@ s32 FindKeyIndex(IdentityKey* key)
 }
 
 // The title of a movie (Movie), "Nil" for MOVIE_NONE, otherwise "(unknown)".
-u8* GetMovieTitle(s32 index)
+const char* GetMovieTitle(s32 index)
 {
     if ((u32)index < MOVIE_COUNT) {
-        return (u8*)g_movieTitles[index];
+        return g_movieTitles[index];
     }
     if (index == MOVIE_NONE) {
-        return (u8*)"Nil";
+        return "Nil";
     }
-    return (u8*)"(unknown)";
+    return "(unknown)";
 }
 
 // Queues the movie with key number idx.

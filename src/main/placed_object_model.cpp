@@ -54,6 +54,7 @@
 #include "functions/texture_upload.h"
 #include "functions/warp_menu.h"
 #include "functions/heap.h"
+#include "functions/anim_record.h"
 struct NodeAttachment;
 struct Oscillator;
 
@@ -166,7 +167,6 @@ void BuildAttachmentDmaChain(void* self, void* entry, void* sub, void* ctx);
 
 
 
-s32 ClaimAnimatorStep(CursorAnimator* a0);
 
 extern u8 g_litBatchFinishProgram[];
 extern u8 g_litBatchSecondFinishProgram[];
@@ -376,6 +376,9 @@ struct MovedPointer {
 
 struct BufferedStream;
 s32 ReadBufferedU8(BufferedStream* self);
+// Declared returning an int, not the definition's u16: with u16, ReadPlacedObjectModel spills its
+// values to other stack slots than retail's (ReadTextureTable, in anim_record.cpp, needs the u16).
+// So this file does not include functions/buffered_stream.h.
 s32 ReadBufferedU16(BufferedStream* self);
 s32 ReadBufferedS16(BufferedStream* self);
 s32 ReadBufferedS8(BufferedStream* self);
@@ -387,7 +390,6 @@ struct BufferedStream;
 void ReadBufferedVector3(BufferedStream* src, void* dst);
 void ReadBufferedVector4(BufferedStream* self, void* out);
 void AlignBufferedStreamPosition(BufferedStream* self, s32 n);
-ModelAnimator* ReadAnimator(void* stream);
 void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp);
 void BuildStripMeshPacket(MeshBuildState* self, StripMeshOwner* obj, s32 mode, StripHeader* hdr, StripMesh* mesh,
                    Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 n, VertexRefs* recs,
@@ -522,7 +524,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
         }
         part->near = part->far <? part->near;
         if (hasAnimator) {
-            part->animator = ReadAnimator(stream);
+            part->animator = (ModelAnimator*)ReadAnimator(stream);
             self->nanimators++;
         }
         if (hasVecs) {
@@ -1460,7 +1462,6 @@ struct PartRecord {
     u8 pad00[0x04];
     u8* packets;            // 0x04: 0x30 bytes an entry
 };
-s32 GetAnimatorSize(s32 type);
 
 // Moves a pointer that points into the block at `from` (`size` bytes) to the same place in the
 // block at `to`.

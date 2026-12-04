@@ -59,10 +59,12 @@
 #include "functions/curve_segment.h"
 #include "functions/effect.h"
 #include "functions/effect_spawner.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
 #include "functions/placed_object.h"
 #include "functions/pooled_object.h"
+#include "functions/script_machine.h"
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
@@ -256,11 +258,8 @@ struct EndListWalk {
     }
 };
 
-void PushBackMemoryMark(void);
 
-void* AllocateBackMemory(s32 size);
 
-void PopBackMemoryMark(void);
 
 struct PlaneTreeNode;
 struct PlaneTreeOutput;
@@ -316,12 +315,9 @@ typedef int Quadword128 __attribute__((mode(TI)));
 
 void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
 
-void *StoreFloatAsQuadword(u128* out, f32 f);
-
-void* CopyQuadword(u128* out, void* src);
 
 
-void* StoreQuadword(u128* out, u128 v);
+
 
 extern f32 g_trailSegmentAlphaCurve[4];
 
@@ -340,7 +336,6 @@ extern f32 g_phaseFadeInAlphaCurve[4];
 
 extern f32 g_phaseFadeOutAlphaCurve[4];
 
-void* StoreQuadword(u128* out, u128 v);
 
 extern f32 g_spawningEffectSizeCurve[4];
 
@@ -2349,11 +2344,6 @@ s32 IsEffectAimCandidate(EffectSpawnerRecord* self, Collider* other)
 }
 
 typedef int Quadword128 __attribute__((mode(TI)));
-void *StoreFloatAsQuadword(u128* out, f32 f);
-void* CopyQuadword(u128* out, void* src);
-void* StoreQuadword(u128* out, u128 v);
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
 
 // Aims an effect along its direction: works out how far it can travel from the peak of the
 // source's curve and sweeps that segment against the candidate colliders; if something is hit the

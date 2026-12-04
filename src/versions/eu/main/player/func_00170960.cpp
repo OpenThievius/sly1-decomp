@@ -123,7 +123,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 n = MinOfCounts(count, most);
             for (s32 i = 0; i < n; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
-                PlayerNoticeEffect* fx = CreateEffect(0x1A, 0);
+                PlayerNoticeEffect* fx = (PlayerNoticeEffect*)CreateEffect(0x1A, 0);
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
@@ -161,7 +161,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             } else {
                 SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->f2D8), 0x230);
             }
-            f32* e = FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x13F);
+            f32* e = (f32*)FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x13F);
             if (e == 0) {
                 break;
             }
@@ -172,7 +172,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 n = MinOfCounts(count, most);
             for (i = 0; i < n; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
-                PlayerNoticeEffect* fx = CreateEffect(0x1A, 0);
+                PlayerNoticeEffect* fx = (PlayerNoticeEffect*)CreateEffect(0x1A, 0);
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;

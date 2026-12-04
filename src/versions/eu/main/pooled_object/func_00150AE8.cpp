@@ -20,7 +20,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         }
     }
     FillMemory(q, 0, 8);
-    s2 = GetActiveSwitchedCollider();
+    s2 = (StepSequenceHost*)GetActiveSwitchedCollider();
     if (IsTopCameraController(&(g_camera)->ctl454) != 0) {
         q[1] = 0;
         q[0] = 0;

@@ -32,7 +32,7 @@ void StepContactListObjectWithoutGravity(ContactListGlider* self, f32 dt);
 void LaunchTimedContactListObject(ContactListGlider* self, PlacedObject* target, Vec4* offset);
 void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt);
 s32 FindKeyIndex(IdentityKey* key);
-u8* GetMovieTitle(s32 index);
+const char* GetMovieTitle(s32 index);
 void QueueMovieByIndex(s32 idx);
 void QueueMovieWithSuccessor(s32 idx, u32 n);
 void RunMovieDecodeThread(void);

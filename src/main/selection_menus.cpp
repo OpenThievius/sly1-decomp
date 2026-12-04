@@ -45,6 +45,9 @@
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/font.h"
+#include "functions/game_progress.h"
+#include "functions/movie_player.h"
 
 extern s32 g_previousEpisodeIndex;
 extern s32 g_currentPlacedObject;
@@ -78,8 +81,6 @@ struct CaptionDrawer {
 };
 extern BuiltFrameStyle g_movieSelectorFrame;
 
-u32 GetLevelFlags(s32 idx);
-LevelRecord* GetLevelRecord(s32 id);
 // Starts the placed object and resolves its nine part links. Objects 0x515 to 0x519 stand for
 // episodes 1 to 5: part i of one is turned on (slot 6) when level i of the episode is done (its key
 // found, or for a level without a key, visited), and the ninth when the episode's boss is beaten.
@@ -117,7 +118,6 @@ void CallFlaggedParts(PartHolderObject* self)
     }
 }
 
-s32 ComputeCompletedGoals();
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
 // Sets up the choice screen: creates the state walkers of the four walker slots that have a graph,
 // finds the last available choice from the save's level flags (from 5), starts the finished level
@@ -274,8 +274,6 @@ void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* a1)
     SetCurrentObjectChoice(self, n, 0);
 }
 
-void* LookupLevelInfo(s32 key);
-void UnlockEpisodeMovie(s32 idx);
 struct IdentityKey;
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
 // Confirms the current choice: for a level not yet done other than the walker's one it marks its
@@ -379,8 +377,6 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
     self->choiceTime = g_gameClock.time;
 }
 
-s32 IsFontLoaded(s32 index);
-Font* GetFontById(s32 index);
 // Sets up the screen element text with font 2 if loaded, no hold time, no node, a fixed colour and
 // the last sound time set back by the choice sound gap.
 void InitSelectionCaption(ObjectScreenCaption* self)
@@ -512,14 +508,10 @@ void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 v)
 }
 
 extern "C" f32 Sine(f32 x);
-void PushFontScale(Font* font, f32 a, f32 b);
 struct TextReader;
-void* InitTextReader(TextReader* self, char* text, Font* font);
 struct TextBoxLayout;
 struct TextBoxLayout;
 struct TextReader;
-void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWriter* s);
-void PopFontScale(Font* font);
 // Draws the selection caption when it has a node and text: its frame with alpha applied, and the
 // text, scaled by a pulse (between 0.9 and 1) driven by the elapsed time.
 void DrawSelectionCaption(ObjectScreenCaption* self)
@@ -560,9 +552,6 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
     }
 }
 
-s32 IsFontLoaded(s32 k);
-void PushFontScale(Font* font, f32 x, f32 y);
-void PopFontScale(Font* font);
 // Sets the grid selector up: text element, the frame from font 2 (if loaded), a clone of its font,
 // its colour (0xDF7F7F7F) and its size, computed from the font heights and four cells of font 4 at
 // scale 1.3, plus margins (60 high, 90 wide).
@@ -605,7 +594,6 @@ u32 IsMovieUnlocked(u32 movie)
     return g_saveData->unlockedMovies & mask;
 }
 
-void QueueMovieByIndex(s32 index);
 struct PlayingSound;
 // Input of the movie selector: the buttons 0x9B0 (or no pad for 5 s) close it; Cross plays the
 // cursor's movie if it is unlocked, else plays sound 0x7B; the d-pad or stick steps move the
@@ -683,7 +671,6 @@ void SetMovieSelectorOpen(MovieSelector* self, s32 flag)
     self->open = flag;
 }
 
-void PushFontScale(Font* font, f32 x, f32 y);
 // One scale for both axes: the argument goes straight into $f12 and $f13 (an inline's unmodified
 // parameter is its constant), so no pseudo of the push's 1.3 is left for the loop's 1.3 to copy.
 inline void PushUniformFontScale(Font* font, f32 s) { PushFontScale(font, s, s); }
@@ -691,8 +678,6 @@ struct Font;
 struct PacketWriter;
 struct TextBoxLayout;
 struct Vec4U;
-void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
-const char* GetMovieTitle(s32 index);
 // Draws the movie selector: the frame (with the element's alpha applied to its colour), the title
 // of the cursor's movie ("???" until it is unlocked), sixteen cells of letters 'a'..'p' (an
 // underscore for a locked movie) with the cursor's cell pulsing in size, and a line under the

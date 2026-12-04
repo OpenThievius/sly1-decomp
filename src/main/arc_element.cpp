@@ -28,11 +28,13 @@
 #include "functions/collider.h"
 #include "functions/game_progress.h"
 #include "functions/group_marker.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/object_pool.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
 #include "functions/pooled_object.h"
+#include "functions/pose_source.h"
 #include "functions/screen_element.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
@@ -49,7 +51,6 @@ struct Vec4;
 struct DeferredRequest;
 // Types other files define, named by the parameters of their functions declared here.
 
-void* AllocateFrontMemory(s32 size);
 
 // Initialises the collider: the switched collider's defaults, f644 = 1, two 0x40-byte front-heap
 // tables (linkedObjects, linkedIds) and the ranges -1.5 to 1.5 and -0.7 to 0.7 at 0x650-0x65C.
@@ -245,9 +246,6 @@ struct SpanHit {
     u8 pad10[0x60];
 };
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-void PopBackMemoryMark(void);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Chooses which collider the player-linked object points at: when its pool has a choice, takes the
@@ -507,7 +505,6 @@ struct ConeSprite { ConeSpriteFn* vtbl; };
 
 struct ConeVolume;
 struct U64P;
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 
 // Creates the arc's sprite: a cone volume object (class 0x51) in mode 1 with the global cone volume
 // colour, angles and levels and the arc's own range.
@@ -1140,8 +1137,6 @@ struct ArcDrawRequest {
     HeldItemSparkle* arc;         // 0x60
 };
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
 
 void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* buf, s32 a);
 

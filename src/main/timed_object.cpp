@@ -12,6 +12,7 @@
 #include "functions/base_object.h"
 #include "functions/collider.h"
 #include "functions/game_progress.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/path_follower.h"
 #include "functions/player.h"
@@ -22,6 +23,8 @@
 #include "functions/world.h"
 #include "functions/collider_span.h"
 #include "functions/warp_menu.h"
+#include "functions/effect_spawner.h"
+#include "functions/placed_object.h"
 
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
@@ -40,18 +43,14 @@ struct BufferedStream;
 struct EffectSpawner;
 
 
-TrackPlayer* FindTrackPlayer(PlacedObject* node);
 
 ObjectLink g_timedGroupLinks[2] = { { 2, 0x28A, 0xAE4 }, { 2, 0x28B, 0xAE8 } };
 
-void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 s32 g_groupStaggerDirty = 0;
 
 
-void StartPlacedObject(PlacedObject* self);
 
 ObjectLink g_sequencedObjectLinks[2] = {
     { 2, 0x28C, 0x5D0 },
@@ -67,7 +66,6 @@ struct TimedAimRecord {
 
 
 struct PlayingSound;
-void SetEffectSpawnerActiveForever(EffectSpawner* self);
 
 
 struct AnimCursor;
@@ -154,7 +152,7 @@ s32 IsSoleAcceptedObject(TimedObject* o, void* p)
 // node's; UpdateTimedObject gives the value back.
 void StopTrackPlayer(TimedObject* self)
 {
-    TrackPlayer* node = FindTrackPlayer(self);
+    TrackPlayer* node = (TrackPlayer*)FindTrackPlayer(self);
 
     if (node != 0) {
         self->heldValue = node->f18.f;
@@ -247,10 +245,7 @@ template <class T> struct NextInList {
     }
 };
 
-void PostLoadPlacedObject(PlacedObject* self);
 struct ValueListObject;
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void SetEffectSpawnerActiveForever(EffectSpawner* self);
 
 // The curve object at 0x34 of a path curve object.
 struct GroupCurveObject {
@@ -483,10 +478,6 @@ struct DrawPoints {
     Vec4* points;
 };
 
-void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* b, Vec4* p, Vec4* q, f32 sx, f32 sy);
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-Vec4* AllocateBackMemory(s32 size);
 
 // Draws the group's collider and, in states 0 to 7, for each child group a chain of beam segments
 // through its points (in this object's frame), cut off at the length ComputeTimedGroupRamp gives;
@@ -512,7 +503,7 @@ void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
     }
     s32 i = 0;
     PushBackMemoryMark();
-    Vec4* buf = AllocateBackMemory(self->widestCurveCount << 4);
+    Vec4* buf = (Vec4*)AllocateBackMemory(self->widestCurveCount << 4);
     while (i < self->groupCount) {
         TimedGroupChild* g = &self->groups[i];
         f32 acc = 0.0f;
@@ -582,8 +573,6 @@ s32 IsTimedGroupCandidate(TimedObject* a0, Collider* a1)
 
 }
 
-void* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
-void SetEffectSpawnerInactive(EffectSpawner* self);
 
 // Slot 72 of class 0x31: walks each group's points (its child's curve, in the world) in pieces,
 // looks for the nearest object across each piece that is in view (the player first when the
@@ -602,7 +591,7 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
     s32 i = 0;
     self->nextStepTime = g_gameClock.time + 0.033333335f;
     PushBackMemoryMark();
-    Vec4* pts = AllocateBackMemory(self->widestCurveCount << 4);
+    Vec4* pts = (Vec4*)AllocateBackMemory(self->widestCurveCount << 4);
     while (i < self->groupCount) {
         TimedGroupChild* g = &self->groups[i];
         f32 acc = 0.0f;
@@ -947,8 +936,6 @@ struct SequencedTransform {
     f32 innerFade;
     u8 pad48[8];
 };
-void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform* dst);
-void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* b, Vec4* p, Vec4* q, f32 sx, f32 sy);
 
 static inline f32 ClampRange(f32 v, f32 lo, f32 hi)
 {
@@ -1075,8 +1062,6 @@ s32 IsSequencedObjectCandidate(TimedObject* self, Collider* other)
     return ((s32)t ^ 1) & 1;
 }
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
 
 // Slot 72 of class 0x32: picks the state from the player's place (inside the object or not, and
 // which way it faces by the mode), writing 2 or 6 into state when nothing stands between.

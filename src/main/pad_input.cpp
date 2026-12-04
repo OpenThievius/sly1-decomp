@@ -13,6 +13,7 @@
 #include "fpu.h"
 #include "libm.h"
 #include "functions/game_progress.h"
+#include "functions/heap.h"
 #include "functions/object_gatherer.h"
 #include "functions/on_off_object.h"
 #include "functions/pair_controller.h"
@@ -139,7 +140,6 @@ void UpdatePadRouting()
 }
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void* ReservePermanentMemory(s32 size);
 extern "C" s32 OpenPadPort(s32 port, s32 slot, u8* buffer);
 void SetPadConnectionState(PadRecord* self, s32 mode, s32 n);
 
@@ -426,7 +426,6 @@ void ReadAnalogStick(PadRecord* p, u8 x, u8 y, f32* outX, f32* outY, f32* outMag
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 ReadPadFrame(s32 port, s32 slot, u8* data);
-void CopyMemory(void* dst, void* src, u32 size);
 void AdvanceButtonCodes(PadRecord* p, s32 old);
 
 // Reads one frame of the pad into the record: buttons (inverted, with newly pressed and released

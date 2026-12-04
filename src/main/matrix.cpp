@@ -7,6 +7,7 @@
 #include "vu0.h"
 #include "placed_object.h"
 #include "globals.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/warp_menu.h"
 struct HomogeneousMatrix;
@@ -21,10 +22,6 @@ struct Vec4;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Arcsine(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void PushBackMemoryMark(void);
-void* AllocateBackMemory(s32 size);
-void CopyMemory(void* dst, void* src, u32 size);
-void PopBackMemoryMark(void);
 
 // A 4x4 matrix as func_001884C0 writes it: the last word of the first three rows, then the
 // fourth row as one quadword.

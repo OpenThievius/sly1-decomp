@@ -17,9 +17,11 @@
 #include "functions/buffered_stream.h"
 #include "functions/camera.h"
 #include "functions/game_progress.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/pose_source.h"
 #include "functions/anim_record.h"
+#include "functions/switched_collider.h"
 
 
 
@@ -46,8 +48,6 @@ ColoredTriangleSet* g_coloredTriangleSet;
 // NEAR: only li s8,12 / ori s7 (pre-loop hoist order) swapped; the rest matches
 
 struct BufferedStream;
-TrianglePoint* AllocateZeroedFrontMemory(s32 bytes);
-TriangleIndices* AllocateFrontMemory(s32 bytes);
 struct AnimRecord;
 
 
@@ -104,7 +104,7 @@ void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* rd)
 
     ReadPropertyRecords(self, rd);
     self->pointCount = ReadBufferedU16((BufferedStream*)rd);
-    self->points = AllocateZeroedFrontMemory(self->pointCount << 4);
+    self->points = (TrianglePoint*)AllocateZeroedFrontMemory(self->pointCount << 4);
     for (i = 0; i < self->pointCount; i++) {
         self->points[i].x = ReadBufferedFloat((BufferedStream*)rd);
         self->points[i].y = -ReadBufferedFloat((BufferedStream*)rd);
@@ -132,7 +132,7 @@ void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* rd)
             r->col = d;
         }
         r->count = ReadBufferedU16((BufferedStream*)rd);
-        r->triangles = AllocateFrontMemory(r->count * 12);
+        r->triangles = (TriangleIndices*)AllocateFrontMemory(r->count * 12);
         for (j = 0; j < r->count; j++) {
             TriangleIndices* e = &r->triangles[j];
             e->a = ReadBufferedU16((BufferedStream*)rd);
@@ -201,7 +201,6 @@ struct BlendColor {
     }
 };
 
-SwitchedCollider* GetActiveSwitchedCollider(void);
 
 // Draws the five coloured triangle lists of a set (the last first) as GS triangles, scaled about a
 // centre from full size at t = 0 to a small one at t = 1 and faded in over the first 0.4 of t; the
@@ -213,7 +212,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 t)
     SwitchedCollider* o;
 
     BuildUniformScaleAboutPoint(0, mat, (1.0f - t) * (1280.0f / self->width) + t * (4.0f / self->width));
-    o = GetActiveSwitchedCollider();
+    o = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (o != 0 && (o = o->desc05()->m53(o)) != 0 && o->desc05()->m4D(o) == 2) {
         Vec4 v;
         f32 x, y;

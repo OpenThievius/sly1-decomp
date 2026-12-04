@@ -40,6 +40,7 @@
 #include "functions/effect.h"
 #include "functions/effect_spawner.h"
 #include "functions/game_progress.h"
+#include "functions/heap.h"
 #include "functions/iop_commands.h"
 #include "functions/iop_file_client.h"
 #include "functions/object_gatherer.h"
@@ -77,7 +78,6 @@ BufferedStream* InitBufferedStream(BufferedStream* self, s32 a1, u8* a2, s32 a3)
 // Newly matched US functions from the small-function wave.
 extern void ConstructTextPanelStatics(s32, s32);
 extern void CloseBufferedStream(BufferedStream* self);
-extern void FreeObjectMemory(void*);
 extern void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
 
 // Closes the stream and frees it when bit 0 of flags is set.
@@ -405,7 +405,6 @@ extern u8 func_00135E40[];
 // and keeps the loaded count in $a2 where retail uses $v1.
 void UnpackBufferedStream(BufferedStream* self);
 void RefillBufferedStream(BufferedStream* self);
-void CopyMemory(void* dst, void* src, u32 size);
 
 // Reads the given number of bytes from the stream into out, refilling the buffer (by unpacking or
 // reading the next block) whenever it runs dry. Does nothing for a stream in an error state.
@@ -636,15 +635,11 @@ u16 ReadBufferedU16(BufferedStream* self);
 s32 ReadBufferedU8(BufferedStream* self);
 f32 ReadBufferedFloat(BufferedStream* r);
 void ReadBufferedVector3(BufferedStream* src, void* dst);
-void* AllocateFrontMemory(s32 size);
-void* AllocateZeroedFrontMemory(s32 size);
 
 
 
 s32 ReadBufferedU8(BufferedStream* self);
 f32 ReadBufferedFloat(BufferedStream* r);
-void* AllocateFrontMemory(s32 size);
-void* AllocateZeroedFrontMemory(s32 size);
 
 // Reads a collision mesh from the stream: the radius, the vertices (16 bytes each), then the faces
 // (32 bytes each) with their points and words, and the edge data.
@@ -712,7 +707,6 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
 
 
 u16 ReadBufferedU16(BufferedStream* self);
-void* AllocateZeroedFrontMemory(s32 size);
 
 // Reads a face tree (a binary tree over a mesh's faces) from the stream: the counts, then for each
 // node the face, the two child indexes (0xFFFF for none) and the rest of its record, linked to the
@@ -749,7 +743,6 @@ struct LinkedItem {
 };
 
 u16 ReadBufferedU16(BufferedStream* self);
-void* AllocateZeroedFrontMemory(s32 bytes);
 void ReadBufferedVector3(BufferedStream* src, void* dst);
 f32 ReadBufferedFloat(BufferedStream* r);
 u32 ReadBufferedU32(BufferedStream* self);
@@ -783,7 +776,6 @@ void ReadLinkedItemArray(BufferedStream* src, s32* count, LinkedItem** out)
     }
 }
 
-void* AllocateFrontMemory(s32 size);
 // Reads a 16-bit length and that many bytes into freshly allocated front memory, zero-
 // terminated, and gives its address through *out.
 void ReadBufferedString(BufferedStream* self, u8** out)
@@ -812,7 +804,6 @@ struct OptionalBlock {
 };
 
 void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
-u8* CopyToFrontMemory(s32 size, void* src);
 
 // Reads a 0x20-byte block and gives a copy of it in front memory through *out, or 0 when its
 // two key words (1 and 7) are equal, which marks it as absent.
@@ -821,7 +812,7 @@ void ReadOptionalBufferedBlock(BufferedStream* self, u8** out)
     OptionalBlock r;
     ReadBufferedStreamBytes(self, 0x20, &r);
     if (r.w[1] != r.w[7]) {
-        *out = CopyToFrontMemory(0x20, &r);
+        *out = (u8*)CopyToFrontMemory(0x20, &r);
     } else {
         *out = 0;
     }

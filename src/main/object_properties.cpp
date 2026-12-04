@@ -38,8 +38,11 @@
 #include "active_set_solver.h"
 #include "sound_level.h"
 #include "spr_transfer.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
+#include "functions/value_pools.h"
+#include "functions/buffered_stream.h"
 struct HomogeneousMatrix;
 
 struct ScriptListBuilder;
@@ -48,10 +51,8 @@ struct ScriptValueFilter;
 #define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void* AllocateFrontMemory(s32 size);
 s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val);
 s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
-s32 ReadBufferedU32(BufferedStream* in);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -105,14 +106,11 @@ extern "C" void StartDmaChainToMemory(DmaChannel* ch);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // (if/else with the small path first moved $s0/$s1)
 ScriptValue *ReadPropertyValue(ScriptValue* out, void* base, PropertyDescriptor* d);
-s32 ReadBufferedU32(BufferedStream* self);
-void* AllocateFrontMemory(u32 size);
-void SkipBufferedBlock(BufferedStream* self);
 ScriptScope* NewScriptScope(void);
 void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
 struct ScriptScope;
 struct ScriptValue;
-void* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
+ScriptValue* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
 extern u32 g_scriptStreamExtras;
 // NEAR: the entry pointer is loaded into v0 where retail uses v1 (register choice only); five lines differ.
 
@@ -128,15 +126,10 @@ void EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* 
 // The payloads of script values of kind 10 and 11 (two and three words), copied word by word.
 struct ScriptPair { s32 w[2]; };
 struct ScriptTriple { s32 w[3]; };
-extern void* AcquireVectorAPayload(void);
-extern void* AcquireMatrixPayload(void);
-extern void* AcquireVectorBPayload(void);
-extern void* AcquirePairPayload(void);
-extern void* AcquireTriplePayload(void);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 void LoadScriptEntryTable(World* self, BufferedStream* arg);
-void* GetScriptEntryScope(s32 index, World* self);
+ScriptScope* GetScriptEntryScope(s32 index, World* self);
 ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx);
 PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key);
 ScriptValue* BuildScriptListFromCallback(ScriptValue* self, void* ctx, s32 v, PropertyGetter cb);
@@ -208,13 +201,13 @@ void LoadScriptEntryTable(World* self, BufferedStream* arg) {
 }
 
 // Gives the scope of script entry index in the world (null for -1), marking it as a root to keep.
-void* GetScriptEntryScope(s32 index, World* self)
+ScriptScope* GetScriptEntryScope(s32 index, World* self)
 {
     if (index == -1) {
         return 0;
     } else {
         WorldScriptEntry* e = (WorldScriptEntry*)((index << 3) + (u32)self->scriptEntries);
-        void* p = e->scope;
+        ScriptScope* p = e->scope;
         if (p != 0) AddUniqueMarkRoot((MarkStacks*)g_markStacks, (MarkEntry*)p);
         return p;
     }

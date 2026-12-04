@@ -30,7 +30,7 @@ s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target);
 void ReparentObject(BaseObject* self, BaseObject* parent);
 s32 IsObjectAttached(BaseObject* self);
 void GetObjectAttached(BaseObject* a0, s32* out);
-void* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent);
+BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent);
 void CloneObject(BaseObject* self, BaseObject* src);
 void CopyObjectData(BaseObject* self, BaseObject* src);
 void AddCallbackNode(World* world, ObjectCallback** head, void* fn, void* ctx);

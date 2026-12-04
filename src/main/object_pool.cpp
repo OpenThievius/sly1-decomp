@@ -13,6 +13,8 @@
 #include "asm_functions.h"
 #include "attachment.h"
 #include "list_walk.h"
+#include "functions/base_object.h"
+#include "functions/font.h"
 
 #include "switched_collider.h"
 #include "list_iter.h"
@@ -40,6 +42,7 @@
 #include "functions/collider.h"
 #include "functions/commentary_best_time.h"
 #include "functions/game_progress.h"
+#include "functions/heap.h"
 #include "functions/item_column.h"
 #include "functions/matrix.h"
 #include "functions/memory_card.h"
@@ -72,21 +75,13 @@ struct Vec4;
 struct MemoryCard;
 
 // The font object's calls.
-Font* GetFontById(s32 k);
-void PushFontScale(Font* font, f32 x, f32 y);
-f32 MeasureFontString(Font* self, const char* s);
 struct Font;
 struct TextBoxLayout;
-void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
-void PopFontScale(Font* font);
-void* InitTextReader(TextReader* self, char* text, Font* font);
 struct TextBoxLayout;
 struct PacketWriter;
 struct TextReader;
 struct Vec4U;
-void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWriter* s);
 
-void UnregisterObject(BaseObject* self);
 void ClearObjectPoolChoice(ObjectPool* p);
 
 
@@ -117,10 +112,8 @@ extern GaugeBar g_gaugeBarElement;
 
 extern ElementPlaceTable g_elementPlaces;
 
-void* AllocateZeroedFrontMemory(s32 n);
 
 
-void StartObject(BaseObject* self);
 
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -135,9 +128,7 @@ void ClearObjectPoolChoice(ObjectPool* p);
 
 ObjectPoolEntry* FindObjectPoolEntry(ObjectPool* table, s32 key);
 
-void CopyObjectData(BaseObject* self, BaseObject* src);
 void* GetObjectPoolShare(void* self);
-u8* CopyToFrontMemory(s32 size, void* src);
 
 
 
@@ -199,8 +190,6 @@ extern s8 g_fontEscapeKeys[];
 extern u8 g_charClassFlags[];
 
 
-void* AllocateFrontMemory(s32 size);
-PlacedObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent);
 
 
 
@@ -230,7 +219,6 @@ extern ElementPlaceTable g_elementPlaces;
 
 
 
-void* AllocateZeroedFrontMemory(s32 n);
 
 
 extern s32 D_002751D4;
@@ -266,12 +254,9 @@ void SetWarpMenuOpen();
 void DrawWarpMenu();
 
 
-void MeasureText(TextReader*, f32, f32*, f32*);
-
-f32 SumTextWidth(TextReader* loc);
 
 
-s32 IsObjectAttached(BaseObject* self);
+
 
 // The list walk (list_iter.h): push a frame, step through the elements, pop it.
 
@@ -371,7 +356,6 @@ CounterCaption g_completionPercentCaption;
 
 
 
-void InitObject(BaseObject* self);
 
 void SpawnObjectPoolCopies(ObjectPool* self);
 
@@ -489,7 +473,7 @@ void SpawnObjectPoolCopies(ObjectPool* self)
         if (cnt > 0) {
             s32 k = cnt;
             do {
-                PlacedObject* o2 = CreateObjectCopy(obj, obj->world, obj->parent);
+                PlacedObject* o2 = (PlacedObject*)CreateObjectCopy(obj, obj->world, obj->parent);
                 e->objects[e->total++] = o2;
                 if (o2->desc->m0F != 0) o2->desc->m0F(o2);
                 o2->desc->m10(o2);
@@ -808,7 +792,6 @@ void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* a1, Vec4* a2, vo
 void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, void* to);
 void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame);
 void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, void* frame);
-void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
 
 // v made a unit vector, or the fallback when shorter than 1e-4; its length.
 static inline u128 NormalizeVectorOr(Vec4& v, const Vec4& fallback)

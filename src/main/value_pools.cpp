@@ -212,7 +212,7 @@ struct FreeListPool;
 
 // Takes a cleared slot from the vector A payload pool; if the pool is empty it runs the script
 // value collector and takes from what that frees.
-void* AcquireVectorAPayload(void)
+f32* AcquireVectorAPayload(void)
 {
     void* p = PopFreeSlot((FreeListPool*)&g_vectorAPayloadPool);
     if (p != 0) {
@@ -221,7 +221,7 @@ void* AcquireVectorAPayload(void)
         CollectScriptPools((MarkStacks*)g_markStacks);
         p = PopZeroedFreeSlot((FreeListPool*)&g_vectorAPayloadPool);
     }
-    return p;
+    return (f32*)p;
 }
 
 extern u8* g_vectorAPayloadBase;
@@ -256,7 +256,7 @@ extern u8 g_matrixPayloadPool[];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // The same as AcquireVectorAPayload, for the matrix payload pool.
-void* AcquireMatrixPayload(void)
+f32* AcquireMatrixPayload(void)
 {
     void* s0 = PopFreeSlot((FreeListPool*)g_matrixPayloadPool);
     if (s0 != 0) {
@@ -265,7 +265,7 @@ void* AcquireMatrixPayload(void)
         CollectScriptPools((MarkStacks*)g_markStacks);
         s0 = PopZeroedFreeSlot((FreeListPool*)g_matrixPayloadPool);
     }
-    return s0;
+    return (f32*)s0;
 }
 
 extern u8* g_matrixPayloadBase;
@@ -301,7 +301,7 @@ void FreeMatrixPayload(void* item)
 extern u8 g_vectorBPayloadPool[];
 
 // The same as AcquireVectorAPayload, for the vector B payload pool.
-void* AcquireVectorBPayload(void)
+f32* AcquireVectorBPayload(void)
 {
     void* s0 = PopFreeSlot((FreeListPool*)g_vectorBPayloadPool);
     if (s0 != 0) {
@@ -310,7 +310,7 @@ void* AcquireVectorBPayload(void)
         CollectScriptPools((MarkStacks*)g_markStacks);
         s0 = PopZeroedFreeSlot((FreeListPool*)g_vectorBPayloadPool);
     }
-    return s0;
+    return (f32*)s0;
 }
 
 extern u8* g_vectorBPayloadBase;
@@ -342,7 +342,7 @@ LINKER_REMNANT(func_0011C850);
 extern u8 g_pairPayloadPool[];
 
 // The same as AcquireVectorAPayload, for the pair payload pool.
-void* AcquirePairPayload(void)
+f32* AcquirePairPayload(void)
 {
     void* s0 = PopFreeSlot((FreeListPool*)g_pairPayloadPool);
     if (s0 != 0) {
@@ -351,7 +351,7 @@ void* AcquirePairPayload(void)
         CollectScriptPools((MarkStacks*)g_markStacks);
         s0 = PopZeroedFreeSlot((FreeListPool*)g_pairPayloadPool);
     }
-    return s0;
+    return (f32*)s0;
 }
 
 extern u8* g_pairPayloadBase;
@@ -381,18 +381,17 @@ void ReleasePairPayload(void* payload)
 LINKER_REMNANT(func_0011C960);
 
 extern s32 g_triplePayloadPool[];
-struct TriplePayloadSlot;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // The same as AcquireVectorAPayload, for the triple payload pool (12-byte slots).
-TriplePayloadSlot* AcquireTriplePayload(void)
+f32* AcquireTriplePayload(void)
 {
-    TriplePayloadSlot* p = (TriplePayloadSlot*)PopFreeSlot((FreeListPool*)g_triplePayloadPool);
+    f32* p = (f32*)PopFreeSlot((FreeListPool*)g_triplePayloadPool);
     if (p) {
         FillMemory(p, 0, g_triplePayloadPool[0]);
     } else {
         CollectScriptPools((MarkStacks*)g_markStacks);
-        p = (TriplePayloadSlot*)PopZeroedFreeSlot((FreeListPool*)g_triplePayloadPool);
+        p = (f32*)PopZeroedFreeSlot((FreeListPool*)g_triplePayloadPool);
     }
     return p;
 }

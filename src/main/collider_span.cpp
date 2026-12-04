@@ -9,6 +9,7 @@
 #include "globals.h"
 #include "functions/collider_contact.h"
 #include "functions/collider_span.h"
+#include "functions/heap.h"
 #include "functions/warp_menu.h"
 #include "functions/zone_collider.h"
 
@@ -375,9 +376,6 @@ s32 CompareSpanEndpoints(SpanEvent* a, SpanEvent* b)
     return a->end - b->end;
 }
 
-void PushBackMemoryMark(void);
-SpanEvent* AllocateBackMemory(s32 size);
-void PopBackMemoryMark(void);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
 // Merges overlapping spans of the array in place: sorts the endpoints of all spans by time and
@@ -394,7 +392,7 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
     s32 depth;
 
     PushBackMemoryMark();
-    mem = AllocateBackMemory(count * 0x60);
+    mem = (SpanEvent*)AllocateBackMemory(count * 0x60);
     rec = mem;
     for (i = 0; i < count; i++) {
         for (j = 0; j < 2; j++) {

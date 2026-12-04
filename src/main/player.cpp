@@ -77,6 +77,7 @@
 #include "functions/effect_spawner.h"
 #include "functions/entry_queue.h"
 #include "functions/game_progress.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/on_off_object.h"
 #include "functions/oscillator.h"
@@ -91,7 +92,9 @@
 #include "functions/player_target.h"
 #include "functions/point_graph.h"
 #include "functions/pooled_object.h"
+#include "functions/pose_source.h"
 #include "functions/screen_element.h"
+#include "functions/script_machine.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
@@ -103,6 +106,9 @@
 #include "functions/world_contacts.h"
 #include "functions/anim_record.h"
 #include "functions/collider_span.h"
+#include "functions/effect.h"
+#include "functions/placed_object.h"
+#include "functions/world.h"
 
 // The pose source of the child-sum kind (g_childSumPoseSourceMethods): the attachment base and a
 // word of its own at 0x1C.
@@ -447,7 +453,6 @@ void InitPlayer(Player* self)
     self->pulseFadeDuration = 2.0f;
 }
 
-void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
 
 // Loads the collider, resolves the player's links, builds its member group, resets two timestamps
 // to -1 and makes this the current player.
@@ -461,14 +466,8 @@ void LoadPlayer(Player* self, BufferedStream* stream)
     g_player = self;
 }
 
-u8* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table);
-void InsertAttachment(PlacedObject* self, Attachment* src);
-void AddMatrixAttachment(PlacedObject* self, s32 key, Attachment** out);
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
-void* AllocateZeroedFrontMemory(s32 n);
 extern u8 g_childSumPoseSourceMethods[];
 extern u8 g_snapshotPoseSourceMethods[];
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 void SetPlayerState(Player* self, s32 state, s32 sub);
 
 
@@ -695,9 +694,6 @@ void ApplyPlayerDefaultSteering(Player* self)
 }
 
 void ApplyPlayerDefaultSteering(Player* self);
-void *StoreFloatAsQuadword(u128* out, f32 f);
-void* CopyQuadword(u128* out, void* src);
-void* StoreQuadword(u128* out, u128 v);
 
 // Stores v as the direction at dir and steers the player toward the offset along it. Both
 // addresses are the inline's parameters, so each call forms its frame address again where
@@ -845,7 +841,6 @@ void ClampPlayerContactLimit(Player* self, s32 flags, ContactLimit03* out)
 }
 
 void SetPlayerState(Player* self, s32 state, s32 sub);
-void ComputeObjectSteeringHeading(f32 a, f32 b, PlacedObject* self, f32* p1, f32* p3, f32* out0, f32* out1, f32* out2);
 
 // Carries out what was asked of the player since the last frame, by flags: 8 takes the jump kind, 1
 // sets the state and sub-state, 2 the aim mode, 0x10 runs the callback.
@@ -870,7 +865,6 @@ void ApplyPendingPlayerStateRequest(Player* self)
     }
 }
 
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 // Frees the player's chain of pooled contacts and, for the states that are pinned to something,
 // puts a contact back: state 7 pins to the path, state 6 to the target, and state 8 (holding a
 // ledge) adds an object contact at the ledge point, offset by the ledge slack and the hand offset.
@@ -985,10 +979,6 @@ struct PlayerNoticeEffect {
     u8 padD0[0x134 - 0xD0];
     void* p134;             // 0x134
 };
-PlayerNoticeEffect* CreateEffect(s32 kind, EffectOwner* sys);
-void AddEffectListener(void* obj, void* arg);
-f32 GetAnimationMarkerTime(Animation* self, s32 key);
-f32* FindAnimationMarkerEvent(Animation* anim, s32 key);
 void DropPlayerFromHold(Player* self);
 extern f32 g_keyEffectScale;
 extern s32 g_spinTargetRateDefault;
@@ -1122,7 +1112,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 n = MinOfCounts(count, most);
             for (s32 i = 0; i < n; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
-                PlayerNoticeEffect* fx = CreateEffect(0x1A, 0);
+                PlayerNoticeEffect* fx = (PlayerNoticeEffect*)CreateEffect(0x1A, 0);
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
@@ -1160,7 +1150,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             } else {
                 SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->f2D8), 0x230);
             }
-            f32* e = FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x13F);
+            f32* e = (f32*)FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x13F);
             if (e == 0) {
                 break;
             }
@@ -1171,7 +1161,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 n = MinOfCounts(count, most);
             for (i = 0; i < n; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
-                PlayerNoticeEffect* fx = CreateEffect(0x1A, 0);
+                PlayerNoticeEffect* fx = (PlayerNoticeEffect*)CreateEffect(0x1A, 0);
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
@@ -1251,7 +1241,6 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
 }
 #undef PS
 
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Turns the player's heading toward the aim target (an object) or, failing that, the point on the
@@ -1288,9 +1277,6 @@ s32 AimPlayerAtTarget(Player* self)
 // for (0x11), its offset and its rotation (BuildEulerRotationMatrix).
 struct PosedPart { u8 pad00[0x10]; s8 state; s8 next; u8 pad12[0x20 - 0x12]; Vec4 offset; u8 pad30[0x40 - 0x30]; Mat3 rotation; };
 
-void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* origin, Vec4* vel, Vec4* velSum, Vec4* spin, Vec4* spinSum);
-void TransformPointAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin);
 
 // The smaller of two floats (min.s; through an inline function the result takes b's register).
 static inline f32 MinF(f32 a, f32 b) { return a <? b; }
@@ -1510,7 +1496,7 @@ void MeasurePlayerFootProbe(void* self, void* a, void* b, void* part, f32 k, voi
     }
     rec->animation = node->animation;
     f32 x = 0.0f;
-    f32* found = FindAnimationMarkerEvent(node->animation, 0x142);
+    f32* found = (f32*)FindAnimationMarkerEvent(node->animation, 0x142);
     if (found != 0) {
         x = *found;
     }
@@ -1541,9 +1527,6 @@ void MeasurePlayerFootProbe(void* self, void* a, void* b, void* part, f32 k, voi
 }
 
 struct ProbeResult { u8 pad00[0x20]; Vec4 v20; };
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
 
 
 // Checks one foot's ground with the probe MeasurePlayerFootProbe stored: casts the stored segment
@@ -1585,7 +1568,6 @@ s32 ProbePlayerFootGround(Player* self, void* record, void* part)
 s32 AimPlayerAtTarget(void* self);
 
 void MeasurePlayerFootProbe(void* self, void* a, void* b, void* part, f32 k, void* d);
-void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* origin, Vec4* vel, Vec4* velSum, Vec4* spin, Vec4* spinSum);
 
 
 // The per-frame update of PLAYER_STATE_STAND: turns the heading toward the aim target or, standing on a moving
@@ -1688,9 +1670,7 @@ void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t)
 extern f32 g_invisibleOuterFadeScale;
 extern f32 g_invisibleInnerFadeScale;
 extern f32 g_scaleApproachRamp[3];
-void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform* dst);
 void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t);
-void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform* xf);
 // The player's draw-time pose: eases the two scale factors (f2724, f2728) toward 1, or toward fixed
 // values in state 6 mode 3 when no object is active, and scales the transform while they are under
 // 1. It then sets the bounds radius to 500, adds a trail point (from the spin part while spinning)
@@ -1795,7 +1775,6 @@ clear:
     self->footProbeA.valid = 0;
 }
 
-void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform* dst);
 void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t);
 
 // Draws the player: places the two foot parts at their probe spans, and while the spin is on draws
@@ -1868,8 +1847,6 @@ void UpdatePlayerSpin(Player* self)
 
 // EXACT: callee func_001300E8 declared with a third parameter and called with k, which puts k in a2
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 
 // Filters the player's contact list after collision: contacts with the held object go back to the
 // pool unless the other side is of kind 0x46, and contacts with the decoy that method 56
@@ -2109,7 +2086,6 @@ extern f32 g_standPoseWeightCurve[4];
 extern f32 g_pivotApproachRamp[4];
 extern f32 g_heightApproachRamp[4];
 
-void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 struct PushRecord;
 void FillPlayerPushRecord(Player* self, PushRecord* out);
 #include "value_range.h"
@@ -2389,9 +2365,6 @@ void SetPlayerTracked(Player* a, void* b)
     SelectPowerUp(id);
 }
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
 
 // Whether there is ground within offset of the player's lowest vertex: gathers the colliders in the
 // box from that vertex to vertex + offset and gives 1 if any span they give along that segment has
@@ -2426,10 +2399,7 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
 #include "step_sequence.h"
 #include "identity_key.h"
 
-s32 HasAnimationDrivenAttachment(SwitchedCollider *self);
-void ReleaseAnimationDrivenAttachments(Player* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 extern s32 g_selectedPowerUp;
 void ApplyPlayerAttackHits(Player* self);
 extern s32 g_controlBlockingElementCount;
@@ -2924,9 +2894,7 @@ held:
     ApplyPlayerAttackHits(self);
 }
 
-s32 HasAnimationDrivenAttachment(SwitchedCollider *self);
 void UpdatePlayerWhileAnimationDriven(Player* self);
-void ClearRootTries(PlacedObject* self);
 void PosePlayerTargetPart(Player* self);
 void RecordPlayerTargetMemo(Player* self);
 void RunPlayerQueuedActivations(Player* self);
@@ -3238,10 +3206,6 @@ void SetPlayerPartLayers(Player* self, s32 flags)
 
 
 
-void CreateAnimationPlayer(Animation* self, BaseObject* alt, s32 npairs, TargetBinding* pairs, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
-ColliderAttachment* TakeAttachRecord(World* self);
-void ReleaseAttachRecords(World* self, ColliderAttachment* node);
-void PopActiveSequenceElement(World* world);
 
 extern s32 D_00270454;
 extern f32 g_pathFinishMargin;
@@ -3256,10 +3220,6 @@ struct AnimationArgument {
 };
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-f32 GetAnimationMarkerTime(Animation* self, s32 key);
-void StopAnimationPlayer(AnimationPlayer* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 static inline void StopPlayerAnimation(Player* self)
@@ -4860,9 +4820,6 @@ void SetPlayerPosition(Player* self, Vec4* pos)
 
 
 
-void StartPlacedObject(void* self);
-void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
-void SetFollowObjects(void* a, s32 b, s32 c);
 
 
 
@@ -4939,7 +4896,6 @@ walker:
 
 
 
-void TransformStateToAncestorFrame(PlacedObject* self, PlacedObject* top, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin);
 
 
 
@@ -4947,10 +4903,8 @@ void TransformStateToAncestorFrame(PlacedObject* self, PlacedObject* top, Vec4* 
 
 extern s32 g_clockwerkHeadStateRequest;
 
-void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
 
 
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 
 // Matches retail's bytes (EXACT us and eu): the call result is tested directly with a goto to the zero return.
 
@@ -4975,7 +4929,6 @@ void QueuePlayerWalkerActivation(Player* self, StateWalkerGroup* other)
 
 
 
-void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
 
 
 
@@ -4986,15 +4939,10 @@ void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, Anima
 extern s32 g_clockwerkHeadStateRequest;
 
 
-void StartPlacedObject(void* self);
-void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
 
 
-void TransformStateToAncestorFrame(PlacedObject* self, PlacedObject* top, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin);
 
 
-void StartPlacedObject(void* self);
-void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
 
 
 
@@ -5025,8 +4973,6 @@ struct TargetArcSource {
     u8 pad08[8];
     Vec4 v10;
 };
-s32 IsObjectOfKind(BaseObject* list, s32 key);
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 // EXACT: gravity read in each expression that weights it, as a value of its own: the -0.5 dt
 // weight then comes before the load in the insn order, and sched1 keeps it there
 // (docs/TOOLCHAIN.md, "sched1").
@@ -5292,14 +5238,11 @@ ASM_FUNC(func_00178D18);
 
 
 
-void SetWorldActiveFollower(World* self, void* v);
-void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
 
 
 extern s32 g_clockwerkHeadStateRequest;
 extern s32 g_clockwerkHeadEndingStarted;
 
-void StopAnimationPlayer(AnimationPlayer* self);
 
 
 extern s32 g_displayMode;
@@ -5312,8 +5255,6 @@ extern s32 D_00270B54;
 extern s32 D_002717CC;
 
 extern "C" f32 Cosine(f32 x);
-void SetObjectTreeRecordValue(Jetpack* o, u32 value);
-void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform* xf);
 
 
 // NEAR: last call (func_001B9D10) loads a2 before $f12 is moved; retail moves $f12 first. Otherwise every instruction matches.
@@ -5332,11 +5273,6 @@ struct TargetCandidate {
     u8 pad08[8];
     u8 point[16];           // 0x10: the point ComputeTargetArc gives
 };
-void PushBackMemoryMark(void);
-TargetCandidate* AllocateZeroedBackMemory(s32 size);
-void PopBackMemoryMark(void);
-s32 IsObjectOfKind(BaseObject* list, s32 key);
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc);
 s32 CompareDistanceFromPlayer(TargetCandidate* a, TargetCandidate* b);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
@@ -5361,7 +5297,7 @@ void ChooseBestTargetCandidate(Player* self, s32 n, BaseObject** items, TargetHi
 
     v = GatherObjectsById(self->world, 5, 8, 0, 0x20, (PlacedObject**)scratch);
     PushBackMemoryMark();
-    buf = AllocateZeroedBackMemory(n << 5);
+    buf = (TargetCandidate*)AllocateZeroedBackMemory(n << 5);
     for (s32 i = 0; i < n; i++) {
         BaseObject* node = items[i];
         if (IsObjectAttached(node) != 0) {

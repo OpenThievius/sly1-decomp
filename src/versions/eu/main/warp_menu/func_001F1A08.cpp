@@ -45,7 +45,7 @@ void HandleWarpMenuInput(Obj_1F1A08_eu* self, PadRecord* t)
         ClearPadPressedBits(&g_padRecord, 0x40);
         if (self->f570->cursor != GetCurrentWarpEntry()) {
             if (s3 != 0) {
-                IdentityKey* v = LookupLevelInfo((loc[0] << 8) | loc[1]);
+                IdentityKey* v = (IdentityKey*)LookupLevelInfo((loc[0] << 8) | loc[1]);
                 self->f570->warpChosen = 1;
                 PopStackElement(&g_elementStack);
                 StartLevelFade(v, -1, SCREEN_FADE_STYLE_MAP);

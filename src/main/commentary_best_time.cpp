@@ -28,6 +28,7 @@
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/font.h"
 
 extern const char g_levelCredits0100[24] = "Nate Fox\nHokyo Lim";
 extern const char g_levelCredits0102[32] = "Rob McDaniel\nSuzanne Kaufmann";
@@ -90,8 +91,6 @@ struct CommentaryRecord { u8 pad0[4]; s32 a; u8 pad1[0x1C - 8]; s32 b; static s3
 
 
 void* FindLevelEntry(s32 k);
-s32 IsFontLoaded(s32 k);
-Font* GetFontById(s32 k);
 void SetBestTimeState(SprintCaption* self, s32 n);
 
 // Sets up the commentary prompt element: its text, the level entry's timer length, commentary
@@ -317,16 +316,12 @@ struct FrameFont {
 
 struct Font;
 extern f32 D_0027240C;
-void PushFontScale(Font* font, f32 a, f32 b);
 struct TextReader;
 struct TextBoxLayout;
-void* InitTextReader(TextReader* self, char* text, Font* font);
 struct TextBoxLayout;
 struct PacketWriter;
 struct TextReader;
 struct Vec4U;
-void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWriter* s);
-void PopFontScale(Font* font);
 
 // Draws the element's text in its frame: with a text set, scales the font, fades the colour and the
 // frame's by blend, draws the frame font box at the shown position (the vertical offset applied)

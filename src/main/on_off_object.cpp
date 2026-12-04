@@ -42,6 +42,7 @@
 #include "functions/flagged_object.h"
 #include "functions/game_clock.h"
 #include "functions/game_progress.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/memory_card.h"
 #include "functions/on_off_object.h"
@@ -50,6 +51,7 @@
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
 #include "functions/pooled_object.h"
+#include "functions/pose_source.h"
 #include "functions/selection_menus.h"
 #include "functions/sound_system.h"
 #include "functions/switched_collider.h"
@@ -57,6 +59,7 @@
 #include "functions/world_contacts.h"
 #include "functions/path_curve.h"
 #include "functions/world.h"
+#include "functions/buffered_stream.h"
 struct Mat3;
 struct Vec4;
 
@@ -90,10 +93,6 @@ extern f32 g_onOffObjectBlockDefaults[16];
 
 
 
-void ReadBufferedRotation3(BufferedStream* self, void* out);
-void ReadBufferedVector3(BufferedStream* src, void* dst);
-s32 ReadBufferedS8(BufferedStream* self);
-void ReadPropertyRecords(void* a, void* b);
 
 
 
@@ -185,16 +184,10 @@ extern u8 D_002623D8[];
 
 extern f32 g_frameStep;
 
-void ClearKeyId(KeyId* q);
 LoadProgress* InitLoadProgress(LoadProgress* q, U32P* a, U32P* b, U32P* c, U32P* d);
-void* InitBufferedStream(BufferedStream* q, s32 a, u8* b, s32 c);
 void BeginLoadProgress(LoadProgress* p);
-s32 OpenBufferedSectorStreamRange(BufferedStream* q, KeyId* k);
-void DestroyBufferedStream(BufferedStream* q, s32 n);
 struct GameClock;
 struct LevelInfo;
-World* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
-void CloseBufferedStream(BufferedStream* q);
 void EndLoadProgress(LoadProgress* p);
 struct Counter;
 f32 g_onOffCameraMoveCooldown = 0.5f;
@@ -1077,8 +1070,6 @@ done:
 
 extern f32 g_onOffCameraMoveCooldown;
 extern f32 g_onOffCameraRetryDelay;
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
 // Checks whether the camera can see five probe points around the target; when it cannot for
 // longer than a delay it queues a camera snap. Skipped while the pad select flag is held, a flag
 // is set or the last move is recent.
@@ -1222,10 +1213,6 @@ struct MeshLink {
     MeshLink* next[2];
 };
 
-u16 ReadBufferedU16(BufferedStream* s);
-s32 ReadBufferedS16(BufferedStream* s);
-f32 ReadBufferedFloat(BufferedStream* s);
-void* AllocateFrontMemory(s32 size);
 
 // Sets a link's other link from its index in the table, -1 for none.
 static inline void SetLink(MeshLink* link, s32 which, MeshLink* links, s32 k)
@@ -1328,7 +1315,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             SetPadSelectFlags(0x80);
             self->current = blob;
             EnterLevel((LevelInfo*)s2, self->flags);
-            g_currentWorld = CreateTypedRecord(0x6C, 0, 0, 3, -1);
+            g_currentWorld = (World*)CreateTypedRecord(0x6C, 0, 0, 3, -1);
             SetVolumeChannelFactor(0xA, 0, 0.0f);
             g_currentWorld->desc->m0A(g_currentWorld, &sub);
             CloseBufferedStream(&sub);

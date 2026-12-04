@@ -12,6 +12,7 @@
 #include "functions/collider.h"
 #include "functions/collider_contact.h"
 #include "functions/curve_segment.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/world.h"
@@ -52,8 +53,6 @@ extern const Fn_Table g_pathCurveKind1Methods[];
 struct CurvePoint;
 struct BufferedStream;
 struct BufferedStream;
-void* AllocateFrontMemory(s32 size);
-void* AllocateZeroedFrontMemory(s32 n);
 typedef f32 (*MinimumFn)(void* ctx, f32 x);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 

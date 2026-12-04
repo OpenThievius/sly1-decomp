@@ -23,6 +23,7 @@
 #include "functions/effect_spawner.h"
 #include "functions/flagged_object.h"
 #include "functions/group_marker.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/object_gatherer.h"
 #include "functions/object_properties.h"
@@ -30,6 +31,7 @@
 #include "functions/pair_controller.h"
 #include "functions/placed_object.h"
 #include "functions/point_graph.h"
+#include "functions/pose_source.h"
 #include "functions/render_frame.h"
 #include "functions/screen_element.h"
 #include "functions/script_machine.h"
@@ -135,18 +137,12 @@ extern u8 g_aimSwitchPoseSourceMethods[];
 
 struct StateGraph;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table);
-void* AllocateFrontMemory(s32 size);
 
 
 
 
 struct BufferedStream;
-PlacedObject* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
-GroupCell* AllocateZeroedFrontMemory(s32 n);
 struct ScriptScope;
-void ReadPropertyRecords(void* self, void* obj);
-void ReadSlotObjects(World* self, void* a1, void* a2);
 
 // The id that names no object.
 struct NoId {
@@ -319,11 +315,11 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
         else
         {
             s32 a = ReadBufferedS16((BufferedStream*)rd);
-            c = CreateTypedRecord(id, self->world, 0, a, ReadBufferedS16((BufferedStream*)rd));
+            c = (PlacedObject*)CreateTypedRecord(id, self->world, 0, a, ReadBufferedS16((BufferedStream*)rd));
             c->desc->m0A(c, rd);
             PushCloneBatch(self->world, c, ReadBufferedS16((BufferedStream*)rd));
         }
-        cell = AllocateZeroedFrontMemory(16);
+        cell = (GroupCell*)AllocateZeroedFrontMemory(16);
         cell->node = c;
         cell->id = self->id;
         c->alias = (ObjectAlias*)cell;
@@ -576,12 +572,8 @@ extern f32 g_swampSkiffFloorTopSpeed;
 extern f32 g_swampSkiffFloorPushStrength;
 extern f32 g_swampSkiffProbeTop;
 extern f32 g_swampSkiffProbeBottom;
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
 
 struct Oscillator;
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
 
 // Per-frame update of the swamp skiff: after the base update it sets top speed and push strength

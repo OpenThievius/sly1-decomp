@@ -25,7 +25,6 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
 void BuildPauseMenuPage(Menu_195958_eu* self);
 void PushStackElement(ElementStack* self, ScreenElement* node);
 void SelectLanguage(s32 a);
-u8* LookupLevelInfo(s32 a);
 
 void ActivatePauseMenuSelection(Menu_195958_eu* self)
 {

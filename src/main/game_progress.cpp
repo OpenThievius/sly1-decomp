@@ -43,6 +43,7 @@
 #include "functions/base_object.h"
 #include "functions/collider.h"
 #include "functions/flagged_object.h"
+#include "functions/heap.h"
 #include "functions/link_constraint.h"
 #include "functions/matrix.h"
 #include "functions/movie_player.h"
@@ -56,6 +57,7 @@
 #include "functions/zone_collider.h"
 #include "functions/main_loop.h"
 #include "functions/pooled_object.h"
+#include "functions/warp_menu.h"
 struct NodeAttachment;
 struct Oscillator;
 
@@ -96,7 +98,6 @@ void MergeObjectGroupMembers(World* self, FoundList* group);
 
 struct PlayingSound;
 
-void* AllocateFrontMemory(s32 size);
 void RegisterObjectGroup(World* self, FoundList* group);
 
 
@@ -152,7 +153,6 @@ struct FlagTable;
 void ResetGameSession(void);
 
 
-void* AllocateFrontMemory(s32 size);
 
 #include "placed_model_parts.h"
 
@@ -167,7 +167,6 @@ struct Counter
 };
 
 
-void FreeObjectMemory(void* self);
 
 void FlushVertexBatch(VertexBatch* batch);
 
@@ -210,16 +209,12 @@ struct KeyedEdge { s16 k0; s16 k1; u8 pad[4]; KeyedEdge* next; };
 struct EdgeHolder { u8 pad0[0x14]; KeyedEdge* head; };
 struct ContactHit { EdgeHolder* holder; u8 pad[8]; };
 
-void PushBackMemoryMark(void);
-u8* AllocateBackMemory(s32 size);
-void PopBackMemoryMark(void);
 struct PlaneTreeNode;
 struct PlaneTreeOutput;
 
 extern u8 g_flushBatchProgram[];
 extern u8 g_stripMeshMode1Program[];
 
-void WriteVifMscal(PacketWriter* s, void* program);
 
 extern u8 g_morphTargetMode0Program[];
 extern u8 g_morphTargetMode1Program[];
@@ -285,9 +280,7 @@ struct PlayerListWalk {
 extern s32 g_screenFadeMode;
 
 void ClearTwoWords(void* p);
-void StartLevelFade(IdentityKey* obj, s32 value, s32 count);
 struct ElementStack;
-void SetElementStackState(ElementStack* self, s32 state);
 
 extern u8 g_flushBatchProgram[];
 extern u8 g_stripMeshMode1Program[];
@@ -301,7 +294,6 @@ extern u8 g_morphTargetMode1Program[];
 
 
 struct AssistController;
-void StartScreenFade(ScreenFade* dst, FadeRequest* args, s32 count);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
 
@@ -309,11 +301,9 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
 extern u8 g_hideoutLevelKey[];
 
-void StartLevelFade(IdentityKey* obj, s32 value, s32 count);
 
 
 void ResetGameSession(void);
-void StartLevelFade(IdentityKey* obj, s32 value, s32 count);
 
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
@@ -341,16 +331,11 @@ extern u8 g_morphTargetBlendProgram[];
 extern u8 g_morphTargetTailProgram[];
 extern u8 g_morphTargetEndProgram[];
 
-void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void BeginGifTag(PacketWriter* f, s32 a, s32 b, u64 c);
 void AddGifRegisterWrite(PacketWriter* f, s32 a, u64 b);
 void CloseGifTag(PacketWriter* f, s32 n);
-void CopyWordsToWriter(PacketWriter* s, s32 a1, s32 size, u32* src, s32 a4);
 void AddGifXyzfEntry(PacketWriter* f, s32 a1, s32 a2, s32 a3, s32 a4);
-void WriteVifStrow(PacketWriter* s, u32* src);
-void WriteVifStmask(PacketWriter* s, s32 value);
-void WriteVifFlushE(PacketWriter* s);
 
 
 
@@ -369,7 +354,6 @@ struct FlushedVertexBatch { u8 pad0[0xF8]; u8* mode; u8 pad1[0x28]; s32 vertexCo
 
 extern u8 g_flushBatchProgram[];
 
-s32 WriteVifUnpackHeader(PacketWriter* s, s32 a, s32 b, s32 c);
 void ResetVertexBatch(VertexBatch* batch);
 void BuildUnlitVertexPacket(VertexBatch* batch);
 void BuildLitVertexPacket(VertexBatch* batch);
@@ -384,7 +368,6 @@ struct AppendVertexBatch {
     BatchVertexWords recs[1];
 };
 
-void CopyMemory(void* dst, void* src, u32 size);
 void FlushVertexBatch(VertexBatch* batch);
 void SetVertexBatchMode(VertexBatch* batch, u8* value);
 
@@ -407,7 +390,6 @@ struct UnlitUnpackHeader { u16 arrayOffset; u16 frameDataOffset; u8 pad[4]; u16 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern u8 g_unlitBatchProgram[];
 extern u8 g_unlitBatchFinishProgram[];
-void CopyMemory(void* dst, void* src, u32 size);
 
 // A run of bytes, for the fill and copy calls.
 
@@ -453,11 +435,7 @@ extern u8 g_litBatchSecondProgram[];
 extern u8 g_litBatchThirdProgram[];
 extern u8 g_litBatchFinishProgram[];
 
-void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void WriteVifMscalf(PacketWriter* s, void* program);
-void WriteVifFlushE(PacketWriter* s);
-void CopyMemory(void* dst, void* src, u32 size);
 
 
 // A vertex's indices into the position, normal and uv arrays, and its flags.
@@ -474,16 +452,8 @@ extern u8 g_positionDeltaProgram[];
 extern u8 g_extraStreamFirstProgram[];
 extern u8 g_unlitExtraStreamSecondProgram[];
 
-void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void WriteVifStcycl(PacketWriter* b, u32 x, u32 y);
-void WriteVifStrow(PacketWriter* s, u32* src);
-void WriteVifStmask(PacketWriter* s, s32 value);
-void WriteVifFlushE(PacketWriter* s);
-void CopyWordsToWriter(PacketWriter* s, s32 a1, s32 size, u32* src, s32 a4);
-void* AllocateZeroedFrontMemory(s32 bytes);
 
-void WriteVifBaseOffset(PacketWriter* s, u32 a, u32 b);
 
 
 
@@ -506,14 +476,8 @@ extern u8 g_litBatchFinishProgram[];
 extern u8 g_litBatchSecondFinishProgram[];
 
 
-void* InitPacketWriter(PacketWriter* self);
-void WriteVifStcycl(PacketWriter* b, u32 x, u32 y);
-void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
 
 
-void CopyMemory(void* dst, void* src, u32 size);
-void* AllocateZeroedFrontMemory(s32 n);
-void* CopyToFrontMemory(s32 size, void* src);
 void CollectNonNullRefs(AttachmentCopy* o);
 
 // Index written (i << 4) * 9: a plain &items[i] gives a mult that loop.c does not strength-reduce (no s4 offset giv).
@@ -535,14 +499,7 @@ extern u8 g_nodeLinkProgram[];
 extern u8 g_extraStreamFirstProgram[];
 extern u8 g_litExtraStreamSecondProgram[];
 
-void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void WriteVifStcycl(PacketWriter* b, u32 x, u32 y);
-void WriteVifStrow(PacketWriter* b, u32* src);
-void WriteVifStmask(PacketWriter* self, s32 value);
-void WriteVifFlushE(PacketWriter* b);
-void CopyWordsToWriter(PacketWriter* s, s32 a1, s32 size, u32* src, s32 a4);
-void* AllocateZeroedFrontMemory(s32 bytes);
 
 void QueueObjectForRegroup(World* owner, PlacedObject* obj);
 void MergeObjectLinkLists(World* ctx, PlacedObject* self, PlacedObject* other);
@@ -560,10 +517,10 @@ void AddLookupId(IdLookupObject* obj, s32 value);
 void RunResetGameSession();
 LevelInfo* FindLevelInfoByKey(LevelInfo* key);
 void* FindLevelInfo(s32 key);
-void* GetLevelName(s32 id);
+char* GetLevelName(s32 id);
 void* LookupLevelInfo(s32 id);
 s32 GetLevelIdByKey(LevelInfo* key);
-s32 GetLevelFlags(s32 id);
+u32 GetLevelFlags(s32 id);
 void CountEpisodeLevelFlags(s32 key, s32* a1, s32* a2, s32* a3);
 s32 ComputeCompletedGoals(void);
 void UnlockEpisodeMovie(s32 n);
@@ -1034,13 +991,13 @@ void* FindLevelInfo(s32 id)
 }
 
 // The name of the level with the id, or "<none>".
-void* GetLevelName(s32 id)
+char* GetLevelName(s32 id)
 {
     void* level = FindLevelInfo(id);
     if (level == 0) {
         return g_missingLevelName;
     }
-    return (void*)((LevelInfo*)level)->name;
+    return (char*)((LevelInfo*)level)->name;
 }
 
 LINKER_REMNANT(func_00160178);
@@ -1063,7 +1020,7 @@ s32 GetLevelIdByKey(LevelInfo* worldKey)
 LINKER_REMNANT(func_001601D0);
 
 // What the level with the id has (LevelFlag bits: key, vault, sprint), or 0 when no level has it.
-s32 GetLevelFlags(s32 id)
+u32 GetLevelFlags(s32 id)
 {
     LevelInfo* level = (LevelInfo*)FindLevelInfo(id);
     s32 flags = 0;
@@ -1548,7 +1505,7 @@ s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 ma
     sptr buf[4];
 
     PushBackMemoryMark();
-    u8* k = AllocateBackMemory(src->count * 12);
+    u8* k = (u8*)AllocateBackMemory(src->count * 12);
     buf[0] = (sptr)k;
     if (QueryPlaneTreePoint((PlaneTreeNode*)src->base, (Vec4*)(dst->base + key * 16), 1.0f, (PlaneTreeOutput*)buf) != 2) {
         PopBackMemoryMark();

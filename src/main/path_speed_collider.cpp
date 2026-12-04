@@ -33,6 +33,7 @@
 #include "list_walk.h"
 #include "functions/base_object.h"
 #include "functions/effect_spawner.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/path_follower.h"
 #include "functions/placed_object.h"
@@ -50,7 +51,6 @@ struct Mat3;
 
 struct WeightCurve;
 
-void* AllocateFrontMemory(s32 size);
 
 
 struct HitRequest;
@@ -204,9 +204,6 @@ struct CurveEntry {
     f32 d;                  // 0x14
 };
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-void* AllocateBackMemory(s32 bytes);
 
 // Builds the speed table for travelling a path curve in a set time: at each curve node the speed
 // is limited by the curve's sharpness (from points half a unit either side) and by a ramp toward

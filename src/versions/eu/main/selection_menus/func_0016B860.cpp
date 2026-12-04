@@ -22,7 +22,6 @@ struct Obj_16B860_eu {
 
 f32 Sine(f32 x);
 void PushFontScale(s32 handle, f32 a, f32 b);
-void* InitTextReader(TextReader* self, char* text, Font* font);
 void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWriter* s);
 void PopFontScale(s32 handle);
 

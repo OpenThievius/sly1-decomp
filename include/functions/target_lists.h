@@ -10,6 +10,7 @@ struct BufferedStream;
 struct Collider;
 struct ListedCollisionPart;
 struct PlacedObject;
+struct PooledObject;
 struct TargetCurve;
 struct TargetPoint;
 struct Vec4;
@@ -39,7 +40,7 @@ s32 TestListedCollisionPartMayContact(Collider* a0, Collider* a1);
 void StepListedCollisionPart(ListedCollisionPart* self, f32 t);
 void SetPartHeldByPlayer(ListedCollisionPart* self, s32 v);
 s32 CountHeldPooledChildren(PlacedObject* self);
-void* FindEarliestPooledChild(PlacedObject* self);
+PooledObject* FindEarliestPooledChild(PlacedObject* self);
 void FindRingPointTowardCollider(ListedCollisionPart* self, Vec4* out, f32* angleOut);
 
 #endif

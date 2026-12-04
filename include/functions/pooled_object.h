@@ -90,7 +90,7 @@ void PrependToList(ObjectList* self, void* item);
 void InsertBeforeInList(ObjectList* self, void* before, void* item);
 void RemoveFromList(ObjectList* list, void* item);
 s32 IsInList(ObjectList* self, void* item);
-u32 IsListEmpty(ObjectList* p);
+s32 IsListEmpty(ObjectList* p);
 void SpliceListToEnd(ObjectList* dst, ObjectList* src);
 s32 CountListItems(ObjectList* list);
 void InitDmaChannels();

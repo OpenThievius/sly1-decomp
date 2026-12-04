@@ -318,7 +318,7 @@ struct CaptionBox : ScreenElement {
         struct {
             u8 pad358[0x35C - 0x358];
             GlyphBankSlot entries[31]; // 0x35C: `count` of them; 31 fill the object to D_00270650 (0x458 bytes)
-        };
+        } bank;                 // named: Sony's compiler, which builds the libraries, rejects an anonymous struct
         CaptionMarker markers[31];   // 0x358: the same `count`, read as each object and its effect (func_001358D0)
     };
 };

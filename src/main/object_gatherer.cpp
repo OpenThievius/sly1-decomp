@@ -50,6 +50,7 @@
 #include "functions/effect_spawner.h"
 #include "functions/flagged_object.h"
 #include "functions/game_progress.h"
+#include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/memory_card.h"
 #include "functions/object_gatherer.h"
@@ -77,10 +78,8 @@ typedef s32 (*SlotTest)(void* self);
 typedef void (*SlotFn)(void* self);
 struct StateWalker;
 struct StateGraph;
-void CopyMemory(void* dst, void* src, u32 size);
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 struct FlagTable;
-void* AllocateFrontMemory(s32 size);
 typedef void (*SlotFnInt)(void* self, s32 a);
 extern s32 D_00270454;
 extern s32 g_memoryChecksumFailed;
@@ -103,7 +102,6 @@ struct LoadStream;
 struct BufferedStream;
 struct BufferedStream;
 struct CollisionMesh;
-void* AllocateZeroedFrontMemory(s32 n);
 // A list walk's frame (as ListFrame) that pushes itself and pops itself when it goes.
 struct ListWalker;
 struct ListWalker {

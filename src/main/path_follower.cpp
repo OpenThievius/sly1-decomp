@@ -59,6 +59,7 @@
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/player_request.h"
+#include "functions/script_machine.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
@@ -119,9 +120,6 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x); f32 WrapAngle(f32 a); f32 ClampT
 
 typedef int Quadword __attribute__((mode(TI)));
 
-void *StoreFloatAsQuadword(u128* out, f32 f);
-void* CopyQuadword(u128* out, void* src);
-void* StoreQuadword(u128* out, u128 v);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -811,9 +809,6 @@ extern f32 g_wheelSpinCurve[];
 extern f32 g_wheelSpinRange[];
 extern f32 g_forceLeverDrop;
 
-void* StoreFloatAsQuadword(u128* out, f32 f);
-void* CopyQuadword(u128* out, void* src);
-void* StoreQuadword(u128* out, u128 v);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
 

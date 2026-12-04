@@ -11,14 +11,14 @@ struct LibcState;
 
 void ClearKeyId(KeyId* p);
 void InitHeap(void);
-u8* ReservePermanentMemory(s32 size);
+void* ReservePermanentMemory(s32 size);
 void CheckAllocationSize(s32 size);
-u8* AllocateFrontMemory(s32 size);
+void* AllocateFrontMemory(s32 size);
 void ResetFrontMemory(void);
-u8* CopyToFrontMemory(s32 size, void* src);
+void* CopyToFrontMemory(s32 size, void* src);
 void* AllocateZeroedFrontMemory(s32 n);
 void PushBackMemoryMark(void);
-u8* AllocateBackMemory(s32 size);
+void* AllocateBackMemory(s32 size);
 void* AllocateZeroedBackMemory(s32 size);
 void PopBackMemoryMark(void);
 extern "C" void* EnterRuntimeLock(u32 size);
