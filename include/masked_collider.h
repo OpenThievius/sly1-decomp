@@ -67,10 +67,10 @@ struct MaskedCollider : Collider {
     s32 hitLimit;           // 0x68C: 1 at set-up
     s32 hitCount;           // 0x690: the hits that reached the script (slot 48 counts it up against f68C)
     u8 pad694[0x698 - 0x694];
-    s32 scatterCount;       // 0x698: -1 in class 0x21
+    s32 coinDropCount;      // 0x698: the coins it drops (CoinDropCount): COIN_DROP_ASSISTED in class 0x21
     u8 pad69C[0x6A0 - 0x69C];
     Vec4 point6A0;         // 0x6A0: where slot 72 scatters, in its own frame
-    s32 scatter6B0;         // 0x6B0: what it scatters (func_00152010)
+    s32 coinDropKeepsCountdowns; // 0x6B0: set, its drop does not advance the assist controller's countdowns
     void* soundParams;      // 0x6B4: a block of 0x24 bytes (slot 9 copies it; func_0013DAF0 makes it)
     u8 pad6B8[0x6C0 - 0x6B8];
 

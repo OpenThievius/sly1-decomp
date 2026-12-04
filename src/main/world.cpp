@@ -155,10 +155,10 @@ extern u8 g_markStacks[];
 
 void ProcessPathFollowerContacts(PathFollower* self);
 
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 
-struct ScatterController;
-void RaiseScatterLevels(ScatterController* self, f32 amount);
+struct AssistController;
+void RaiseAssistForFailure(AssistController* self, f32 amount);
 
 // A quadratic by its three coefficients (func_001DB290).
 #include "quadratic_curve.h"
@@ -239,8 +239,8 @@ void* PushSoundLevel(s32 level);
 
 s32 RandomIntInRange(s32 a, s32 b);
 
-struct ScatterController;
-void SetScatterLevel(ScatterController* object, f32 level);
+struct AssistController;
+void SetAssistLevel(AssistController* object, f32 level);
 
 struct SoundLevelEntry;
 struct SoundLevelEntry;
@@ -506,7 +506,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                     SetStateWalkerTarget((StateWalker*)dev, 0x432);
                 } else if (g_secondTallyCaption.own >= D_002751D4) {
                     SetStateWalkerTarget((StateWalker*)dev, 0x431);
-                    RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f);
+                    RaiseAssistForFailure((AssistController*)g_assistController, 1.0f);
                 }
             }
         }
@@ -944,7 +944,7 @@ void SetPathFollowerMode(PathFollower* self, s32 mode)
 }
 
 // Puts the follower back at the start: lap 1, the first marker, the timers at -10 (long ago) and
-// the pace blend recomputed from the current entry's time (dt).
+// the pace blend recomputed from the level's assist level.
 void ResetPathFollower(PathFollower* self)
 {
     self->lap = 1;
@@ -955,7 +955,7 @@ void ResetPathFollower(PathFollower* self)
     self->pushedTime = -10.0f;
     self->placeChangeTime = -10.0f;
     LevelRecord* rec = g_currentLevel;
-    f32 t = ((QuadraticCurve*)&self->paceBlendCurve)->Eval(rec->scatterLevel);
+    f32 t = ((QuadraticCurve*)&self->paceBlendCurve)->Eval(rec->assistLevel);
     f32 l = g_unitRange.lo;
     f32 h = g_unitRange.hi;
     f32 x;
@@ -1072,7 +1072,7 @@ void InitWorldPools(World* self)
     self->timerDuration = 180.0f;
     self->value = 1.0f;
     self->valueTarget = 1.0f;
-    self->scatterCountEnabled = 1;
+    self->coinsEnabled = 1;
     self->flagBits = 0xF03FFFFF;
 }
 
@@ -1750,7 +1750,7 @@ void SpawnListedObjectCopies(World* self)
     }
 }
 
-void ResetScatterController(ScatterController* self);
+void ResetAssistForLevel(AssistController* self);
 s32 ReadBufferedU8(BufferedStream* s);
 s32 ReadBufferedS16(BufferedStream* s);
 void SkipBufferedBlocks(BufferedStream* s);
@@ -1768,13 +1768,13 @@ void CreateConeVolumes(World* self);
 extern u8 g_screenClearPacketA[];
 void SpawnListedObjectCopies(World* self);
 void RunQueuedCalls(World* self);
-void UpdateScatterLevelLimits(ScatterController* self);
+void ApplyLevelEntryAssist(AssistController* self);
 void ResumeElementStackState(void* stack);
 void PlayStagedBank(void* self);
 void StartWorldSoundEntries(World* self);
 
 // Loads a level's world from its stream and brings it to a running state. In order:
-//  1. resets the scatter controller and the script value pools; reads the script stream extras
+//  1. resets the assist controller and the script value pools; reads the script stream extras
 //     byte and the world's sound bank id, skips a block;
 //  2. creates the camera (type 0x6D) and the pools of 10 (type 0x1E) and 0x28 (type 0x4D) helper
 //     records, calling each one's method 3 (probably its initialiser);
@@ -1788,7 +1788,7 @@ void StartWorldSoundEntries(World* self);
 //     object in the main list (list48) that has one, runs the queued calls again, calls method
 //     0x10 of every object of that list (walked under a ListFrame so the list may change), and
 //     runs the queued calls a third time;
-//  7. updates the scatter level limits, resumes the element stack, and when no map screen is
+//  7. updates the level-entry assist, resumes the element stack, and when no map screen is
 //     current on a level other than 0 reserves 0x80000 bytes of zeroed front memory;
 //  8. places the camera, updates the world's contacts, plays the staged bank and starts the
 //     world's sound entries.
@@ -1798,7 +1798,7 @@ void LoadWorld(World* self, BufferedStream* s)
     ListFrame walk;
     ListFrame frame;
     s32 i;
-    ResetScatterController((ScatterController*)g_scatterController);
+    ResetAssistForLevel((AssistController*)g_assistController);
     InitScriptValuePools();
     g_scriptStreamExtras = ReadBufferedU8(s);
     self->soundBank = ReadBufferedS16(s);
@@ -1860,7 +1860,7 @@ void LoadWorld(World* self, BufferedStream* s)
     }
     g_activeListFrames = frame.prev;
     RunQueuedCalls(self);
-    UpdateScatterLevelLimits((ScatterController*)g_scatterController);
+    ApplyLevelEntryAssist((AssistController*)g_assistController);
     ResumeElementStackState(&g_elementStack);
     if (g_mapScreenList.current == 0 && g_saveData->episodeIndex != 0) {
         AllocateZeroedFrontMemory(0x80000);
@@ -2119,9 +2119,9 @@ s32 RecomputeSaveCompletion(void* self)
     return ComputeCompletionPercent(g_saveData);
 }
 
-// Picks a random count between a and b and, if it is not 0, scatters that many objects (type
+// Picks a random count between a and b and, if it is not 0, scatters that many coins (type
 // 0x58) around the point c in the current world.
-void ScatterRandomObjects(void* unused, s32 a, s32 b, void* c)
+void ScatterRandomCoins(void* unused, s32 a, s32 b, void* c)
 {
     s32 r = RandomIntInRange(a, b);
     if (r != 0) {
@@ -2129,26 +2129,26 @@ void ScatterRandomObjects(void* unused, s32 a, s32 b, void* c)
     }
 }
 
-void SetScatterLevelBuiltin(f32 level)
+void SetScriptAssistLevel(f32 level)
 {
-    SetScatterLevel((ScatterController*)g_scatterController, level);
+    SetAssistLevel((AssistController*)g_assistController, level);
 }
 
-void GetGameStateDeltaTime(void* unused, f32* out)
+void GetScriptAssistLevel(void* unused, f32* out)
 {
-    *out = g_currentLevel->scatterLevel;
+    *out = g_currentLevel->assistLevel;
 }
 
 // Clamps level to the unit range and stores it in the current entry.
-void SetCurrentScatterLevel(void* unused, f32 level)
+void SetScriptExtraLifeMeter(void* unused, f32 level)
 {
     f32 r = ClampToRange(&g_unitRange, level);
-    g_currentLevel->secondScatterLevel = r;
+    g_currentLevel->extraLifeMeter = r;
 }
 
-void GetCurrentScatterLevel(void* unused, f32* out)
+void GetScriptExtraLifeMeter(void* unused, f32* out)
 {
-    *out = g_currentLevel->secondScatterLevel;
+    *out = g_currentLevel->extraLifeMeter;
 }
 
 // Counts one more hold on the pad-select flag; the first hold sets pad select flag 2.

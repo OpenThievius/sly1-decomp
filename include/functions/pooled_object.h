@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct AssistController;
 struct BufferedStream;
 struct Collider;
 struct DmaChannel;
@@ -17,7 +18,6 @@ struct PlacedObject;
 struct PooledHolder;
 struct PooledObject;
 struct RangeRecord;
-struct ScatterController;
 struct SequenceMessage;
 struct SequenceStep;
 struct StepSequence;
@@ -71,16 +71,16 @@ void ShowStepSequenceText(StepSequence* value, StepSequenceHost* object);
 void ChooseStepSequenceState(StepSequence* self);
 void ResetStepSequence(StepSequence* self);
 void AddSequenceExtraTarget(StepSequence* collection, s32 key, u32 kind);
-void* GetScatterController(void);
-void ClearScatterController(void* state);
-void ResetScatterController(ScatterController* self);
-void UpdateScatterLevelLimits(ScatterController* self);
-void NotifyScatterControllerLoaded(void* self);
-void RaiseScatterLevels(ScatterController* self, f32 amount);
-void RaiseScatterLevelForObject(ScatterController* obj, FlaggedObject* node);
-void ResetScatterLevels(ScatterController* object);
-void ScatterObjectsAtPoint(ScatterController* self, void* p, s32 n, s32 flag);
-void SetScatterLevel(ScatterController* object, f32 level);
+void* GetAssistController(void);
+void ClearAssistController(void* state);
+void ResetAssistForLevel(AssistController* self);
+void ApplyLevelEntryAssist(AssistController* self);
+void NotifyAssistControllerLoaded(void* self);
+void RaiseAssistForFailure(AssistController* self, f32 amount);
+void LowerAssistForProgress(AssistController* obj, FlaggedObject* node);
+void ResetAssist(AssistController* object);
+void DropRewardPickups(AssistController* self, void* p, s32 n, s32 keepCountdowns);
+void SetAssistLevel(AssistController* object, f32 level);
 void SetListLinkOffset(ObjectList* self, s32 offset);
 void ClearList(ObjectList* p);
 void ClearListLinks(ListLink* p);

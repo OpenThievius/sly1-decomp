@@ -23,7 +23,7 @@
 #include "pooled_object.h"
 #include "masked_collider.h"
 #include "object_link.h"
-#include "scatter_controller.h"
+#include "assist_controller.h"
 #include "shapes.h"
 #include "object_pool.h"
 #include "hit_request.h"

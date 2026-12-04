@@ -331,7 +331,7 @@ void StartPadPattern(PadPatternPlayer* self, PadPattern* p, f32 f);
 extern f32 g_frameStep;
 
 
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 
 
 
@@ -339,7 +339,7 @@ void SetPairedState(PairedObject* self, s32 mode);
 
 void SetWalkerColliderState(WalkerCollider* self, s32 n);
 
-struct ScatterController;
+struct AssistController;
 
 
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
@@ -982,7 +982,7 @@ void ResolvePairControllerLinks(PairController* self)
 }
 
 // Starts the object and, if this is the entry variant it belongs to, blends its two tables of 48
-// values by a clamped quadratic of the current entry's time (poseOut = (1 - t) * poseA + t *
+// values by a clamped quadratic of the level's assist level (poseOut = (1 - t) * poseA + t *
 // poseB), updates the tuning values at 0 and enters state 0; for another variant the object is
 // turned off.
 void BlendPairControllerPose(PairController* self)
@@ -992,8 +992,8 @@ void BlendPairControllerPose(PairController* self)
         self->desc->m03(self);
     } else {
         BlendMotion* k = &self->kin;
-        f32 dt = g_currentLevel->scatterLevel;
-        f32 v = k->pos + dt * (k->vel + dt * k->acc);
+        f32 assist = g_currentLevel->assistLevel;
+        f32 v = k->pos + assist * (k->vel + assist * k->acc);
         f32 lo = g_unitRange.lo;
         f32 hi = g_unitRange.hi;
         f32 t;
@@ -1113,7 +1113,7 @@ s32 ChoosePairControllerState(PairController* self)
 
 // Switches the controller's state: 1 shows a caption from object 0x33B (some entry variants); 2
 // points the count caption at the finished and limit counts and becomes the world's active
-// follower; 5 shows 0x33D, sets the active objects to state 8 and resets scatter levels; 3 shows
+// follower; 5 shows 0x33D, sets the active objects to state 8 and resets assist level and extra-life meter; 3 shows
 // 0x33E, sets unpaired ones to 7; 4 opens pause page 0x1A; 6 sets the watched object to state 3.
 void SetPairControllerState(PairController* self, s32 state)
 {
@@ -1159,7 +1159,7 @@ void SetPairControllerState(PairController* self, s32 state)
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         }
         for (o = self->head384; o; o = o->nextActive) SetPairedState(o, 8);
-        ResetScatterLevels((ScatterController*)g_scatterController);
+        ResetAssist((AssistController*)g_assistController);
         break;
     case 3:
         v = FindFirstObjectById(self->world, 0x105, 0x33E, 0);
@@ -1172,7 +1172,7 @@ void SetPairControllerState(PairController* self, s32 state)
             BaseObject* l = (BaseObject*)o->partner;
             if (l == 0 || l->parent != o) SetPairedState(o, 7);
         }
-        RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f);
+        RaiseAssistForFailure((AssistController*)g_assistController, 1.0f);
         break;
     case 4:
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);

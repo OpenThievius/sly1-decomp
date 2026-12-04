@@ -10,8 +10,8 @@ func_0014BF88	EnterBombRoosterAgentState	a method of class 0x12 (overriding Ente
 func_0014C018	InitChickenHuntManager	Slot 0 of class 0x68: sets the maximum amount to 50, copies the two parameter sets and the timer defaults and stores itself in D_0027C00C.
 func_0014C138	StartChickenHuntManager	Slot 16 of class 0x68: fills o5E0 with the mix of params0 and params1 weighted by a clamped polynomial of the clock.
 func_0014C2F0	ComputeChickenHuntRates	clamps amount/maxAmount to 0..1 and from it fills the seven outputs at 0x434.. and 0x44C by evaluating each parameter polynomial and lerping between two parameter values
-func_0014C5E8	ApplyChickenHuntRatioToScatter	clamps amount/maxAmount to 0..1 and passes 1 - ratio * 0.8 to func_00151E20 on D_00261EF0
-func_0014C668	EndChickenHuntOnTimeout	the callback HandleChickenHuntManagerNotification gives g_timerElement with SetTimerLimit: on mode 1, unless either tag of the gauge manager's device (func_001B6568, func_001B6598) is 0x3FE, moves the device to state 0x3FF and applies the gauge ratio (ApplyChickenHuntRatioToScatter)
+func_0014C5E8	RaiseAssistForChickenHuntResult	clamps amount/maxAmount to 0..1 and passes 1 - ratio * 0.8 to func_00151E20 on D_00261EF0
+func_0014C668	EndChickenHuntOnTimeout	the callback HandleChickenHuntManagerNotification gives g_timerElement with SetTimerLimit: on mode 1, unless either tag of the gauge manager's device (func_001B6568, func_001B6598) is 0x3FE, moves the device to state 0x3FF and applies the gauge ratio (RaiseAssistForChickenHuntResult)
 func_0014C6E0	UpdateChickenHuntManager	slot 17 of class 0x68: runs UpdatePlacedObject, and while the device is in state 0x3FD runs func_0014C858 and ReleaseChickenAtRandomSpawn when their timers 0x45C and 0x460 have passed
 func_0014C788	ShowChickenHuntDisplays	slot 0xC8 of class 0x68: while the device is in state 0x3FD and AreMenusAndFadeClear holds, calls slot 14 of g_minigameCountCaption and g_timerElement, else their slot 15
 func_0014C820	GetChickenHuntParams	Returns the address of the parameter set at 0x480 + setIndex * 0xB0 of a class 0x68 object.

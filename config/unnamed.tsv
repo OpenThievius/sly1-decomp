@@ -561,13 +561,7 @@ include/remote_call_client.h:RemoteCallClient.f18	role not shown	a word of the b
 include/remote_call_client.h:RemoteCallClient.fC	no reader	
 include/scaled_transform.h:ScaledTransform.f48	no reader	never accessed by name
 include/scaled_transform.h:ScaledTransform.f4c	no reader	never accessed by name
-include/scatter_controller.h:ScatterTable.f00	no reader	never accessed by name in pooled_object.cpp)
-include/scatter_controller.h:ScatterTable.f04	no reader	never accessed by name in pooled_object.cpp)
-include/scatter_controller.h:ScatterTable.f3C	no reader	never accessed by name in pooled_object.cpp)
-include/scatter_controller.h:ScatterTable.f40	no reader	never accessed by name in pooled_object.cpp)
-include/scatter_controller.h:ScatterTable.f4C	no reader	never accessed by name in pooled_object.cpp)
-include/scatter_controller.h:ScatterTable.f50	no reader	never accessed by name in pooled_object.cpp)
-include/scatter_controller.h:ScatterTable.f5C	no reader	never accessed by name in pooled_object.cpp)
+include/assist_controller.h:AssistTuning.f5C	no reader	never accessed by name in pooled_object.cpp)
 include/screen_element.h:PauseMenu.f280	role not shown	read two ways: a state walker held as an s32, and a page value
 include/screen_element.h:SprintCaption.f270	no reader	only cleared)
 include/screen_fade.h:FadeRequest.f08	role not shown	copied through to WorldLoadRequest.f8; meaning of the word is not seen

@@ -103,13 +103,13 @@ void AppendToList(ObjectList* self, void* item);
 
 
 
-extern u8 g_scatterController[];
-struct ScatterController;
-void RaiseScatterLevels(ScatterController* self, f32 amount);
+extern u8 g_assistController[];
+struct AssistController;
+void RaiseAssistForFailure(AssistController* self, f32 amount);
 
 
 
-void ApplySwampSkiffRatioToScatter(SwampSkiff* self);
+void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
 
 
 
@@ -292,7 +292,7 @@ void InitSwampSkiff(SwampSkiff* self);
 void LoadSwampSkiff(SwampSkiff* self, BufferedStream* stream);
 void StartSwampSkiff(SwampSkiff* self);
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
-void ApplySwampSkiffRatioToScatter(SwampSkiff* self);
+void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
 void EndSwampSkiffOnTimeout(s32 unused, s32 flag);
 void HandleSwampSkiffActivation(SwampSkiff* a, void* b);
 void ShowSwampSkiffDisplays(SwampSkiff* self);
@@ -755,9 +755,9 @@ TikiTorchView* FindUnlitTorchAhead(SwampSkiff* self)
     return best;
 }
 
-// Takes the delivered count over the delivery limit, clamped to 0..1, and lowers the scatter
-// controller's levels to 1 minus 0.8 of it.
-void ApplySwampSkiffRatioToScatter(SwampSkiff* self)
+// When the time runs out: raises the assist level and extra-life meter as a failure scaled by how
+// much was missed, 1 - 0.8 * (torches lit / torches), the ratio clamped to 0..1.
+void RaiseAssistForSwampSkiffResult(SwampSkiff* self)
 {
     f32 one = 1.0f;
     f32 t = (f32)self->litTorchCount / (f32)self->torchCount;
@@ -769,7 +769,7 @@ void ApplySwampSkiffRatioToScatter(SwampSkiff* self)
     } else {
         c = t;
     }
-    RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f - c * 0.8f);
+    RaiseAssistForFailure((AssistController*)g_assistController, 1.0f - c * 0.8f);
 }
 
 // Timer end callback: when flag is 1 and the stage walker is neither at nor heading to SWAMP_SKIFF_STAGE_WON,
@@ -783,7 +783,7 @@ void EndSwampSkiffOnTimeout(s32 unused, s32 flag)
             GetStateWalkerCurrentKey((StateWalker*)g_swampSkiff->stageWalker, &out[1]);
             if (out[0] != SWAMP_SKIFF_STAGE_WON && out[1] != SWAMP_SKIFF_STAGE_WON) {
                 SetStateWalkerTarget((StateWalker*)g_swampSkiff->stageWalker, SWAMP_SKIFF_STAGE_TIMED_OUT);
-                ApplySwampSkiffRatioToScatter(g_swampSkiff);
+                RaiseAssistForSwampSkiffResult(g_swampSkiff);
             }
         }
     }
@@ -1220,7 +1220,7 @@ void EnterPiranhaAgentState(PiranhaAgent* self, s32 evt, Animation* arg)
 extern LevelRecord* g_currentLevel;
 
 // In state 12, the animation runs at a speed that grows with the distance on the ground from
-// the active collider (a quadratic, clamped), both blended by the entry's dt.
+// the active collider (a quadratic, clamped), both blended by the level's assist level.
 void UpdatePiranhaAgentState(PiranhaAgent* self)
 {
     f32 q[3];
@@ -1230,10 +1230,10 @@ void UpdatePiranhaAgentState(PiranhaAgent* self)
         return;
     }
     for (s32 i = 0; i < 3; i++) {
-        q[i] = g_currentLevel->scatterLevel * ((f32*)&D_0026A8C0)[i] + (1.0f - g_currentLevel->scatterLevel) * ((f32*)&D_0026A8A0)[i];
+        q[i] = g_currentLevel->assistLevel * ((f32*)&D_0026A8C0)[i] + (1.0f - g_currentLevel->assistLevel) * ((f32*)&D_0026A8A0)[i];
     }
     for (s32 i = 0; i < 2; i++) {
-        r[i] = g_currentLevel->scatterLevel * D_0026A8D0[i] + (1.0f - g_currentLevel->scatterLevel) * ((f32*)&D_0026A8B0)[i];
+        r[i] = g_currentLevel->assistLevel * D_0026A8D0[i] + (1.0f - g_currentLevel->assistLevel) * ((f32*)&D_0026A8B0)[i];
     }
     u128 p = Vu0::Q(self->v140);
     SwitchedCollider* c = (SwitchedCollider*)GetActiveSwitchedCollider();

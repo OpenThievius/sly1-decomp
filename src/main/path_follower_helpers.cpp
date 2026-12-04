@@ -47,9 +47,9 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 struct RampProfile;
 
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 
-struct ScatterController;
+struct AssistController;
 
 // A quadratic by its three coefficients (func_001D8E40, func_001D9678).
 #include "quadratic_curve.h"
@@ -207,7 +207,7 @@ void UseNitro(PathFollower* self)
 }
 
 // Records the follower's race progress: from its lap and marker (3 markers per lap, a tenth each,
-// kept 0..1) it raises the scatter levels when it is in the first places (or the place's bit is set
+// kept 0..1) it raises the assist level and extra-life meter when it is in the first places (or the place's bit is set
 // in the entry), and then goes on with the places behind it.
 void RecordPathFollowerProgress(PathFollower* self)
 {
@@ -224,20 +224,20 @@ void RecordPathFollowerProgress(PathFollower* self)
     s32 t = 0;
     if (s0 >= 3) {
         s32 mk = 1 << (s0 & 7);
-        t = g_currentLevel->markBits[s0 / 8] & mk;
+        t = g_currentLevel->progressMarks[s0 / 8] & mk;
     }
     if (s0 < 3 || t) {
-        RaiseScatterLevels((ScatterController*)g_scatterController, f);
+        RaiseAssistForFailure((AssistController*)g_assistController, f);
     }
     if (s0 >= 0) {
         do {
             LevelRecord* g = g_currentLevel;
-            u8* bb = g->markBits;
+            u8* bb = g->progressMarks;
             u8* byte = bb + s0 / 8;
             s32 mask = 1 << (s0 & 7);
             if ((*byte & mask) == 0) {
                 *byte = (u8)(*byte | mask);
-                g->markCount++;
+                g->progressMarkCount++;
             }
             s0--;
         } while (s0 >= 0);
@@ -281,7 +281,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 v)
                         case 0x42F:
                             if (self == GetActiveSwitchedCollider()) {
                                 SetStateWalkerTarget((StateWalker*)w, 0x432);
-                                ResetScatterLevels((ScatterController*)g_scatterController);
+                                ResetAssist((AssistController*)g_assistController);
                             } else {
                                 SetStateWalkerTarget((StateWalker*)w, 0x430);
                             }

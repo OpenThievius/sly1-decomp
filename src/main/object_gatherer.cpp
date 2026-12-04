@@ -65,8 +65,8 @@ struct ScaledTransform;
 struct Mat4A;
 // Types other files define, named by the parameters of their functions declared here.
 
-struct ScatterController;
-extern u8 g_scatterController[];
+struct AssistController;
+extern u8 g_assistController[];
 // A descriptor slot called by its index (the slots past class 0x01's, whose types the
 // descriptors give differently).
 typedef s32 (*SlotTest)(void* self);
@@ -1352,7 +1352,7 @@ void InitObjectGatherer(ObjectGatherer* self)
     self->idleTimeMax = 1.0f;
     self->idleTimeMin = 0.5f;
     self->nextSoundTime = RandomGaussian(*(f32*)g_gameTime + 3.0f, 1.0f, 2.5f);
-    self->scatterCount = -1;
+    self->coinDropCount = -1;
 }
 
 // Loads the collider, joins its member group, resolves its links, and gathers the objects with ids
@@ -1753,7 +1753,7 @@ void SetObjectGathererSuspended(ObjectGatherer *self, s32 a1) {
 // Switches the gatherer to a new mode (nothing if unchanged): leaving 4 un-suspends it; mode 0 is
 // idle (a random time between idleTimeMin and idleTimeMax), 1 is wandering to a random point within
 // wanderRadius for 3 to 5 s, 2 goes to a chosen candidate for up to 10 s, 3 plays sound 0x3A and
-// scatters objects at its position, and 4 suspends it for 3 to 15 s.
+// drops its coins at its position (DropRewardPickups), and 4 suspends it for 3 to 15 s.
 void SetObjectGathererState(ObjectGatherer* self, s32 mode)
 {
     Vec4 offset;
@@ -1788,7 +1788,7 @@ void SetObjectGathererState(ObjectGatherer* self, s32 mode)
         break;
     case 3:
         StartSoundEffect(0x3A, 0, 0, &self->v140, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-        ScatterObjectsAtPoint((ScatterController*)g_scatterController, &self->v140, self->scatterCount, self->scatterHoldsCounts);
+        DropRewardPickups((AssistController*)g_assistController, &self->v140, self->coinDropCount, self->coinDropKeepsCountdowns);
         self->desc->m03(self);
         break;
     case 4:

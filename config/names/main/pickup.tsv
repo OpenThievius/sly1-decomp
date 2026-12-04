@@ -28,7 +28,7 @@ func_00148298	SetCoinPickupState	slot 47 of class 0x58: at rest draws a life for
 func_00148400	InitLuckyCharmPickup	slot 0 of class 0x56 (a lucky charm pickup): InitPickup and its movement numbers
 func_00148470	SetLuckyCharmPickupState	slot 47 of class 0x56: collected, plays sound 0x74, sends script event 2 and orbits Sly (PICKUP_STATE_ORBITING) until it reaches him
 func_00148510	InitTreasureKey	slot 0 of class 0x59 (a treasure key): InitPickup and its movement numbers; starts gone when the level's key is already found (LEVEL_FLAG_KEY)
-func_00148598	SetTreasureKeyState	slot 47 of class 0x59: collected, records the level's key (LEVEL_FLAG_KEY, EpisodeRecord::keysFound), shows the key counter, tells the player, sends script event 2, resets the scatter levels and saves to the memory card
+func_00148598	SetTreasureKeyState	slot 47 of class 0x59: collected, records the level's key (LEVEL_FLAG_KEY, EpisodeRecord::keysFound), shows the key counter, tells the player, sends script event 2, resets the assist level and extra-life meter and saves to the memory card
 func_00148698	InitSprintHourglass	slot 0 of class 0x5A (the Master Thief Sprint hourglass): InitPickup and its movement numbers; starts gone unless the sprint caption is active (a sprint is available)
 func_00148718	StartSprintHourglass	slot 16 of class 0x5A: StartPickup and stores the object in g_sprintHourglass
 func_00148748	FinishSprintHourglassVanish	puts the hourglass in PICKUP_STATE_GONE; HandleSprintHourglassNotification queues it

@@ -184,14 +184,14 @@ void SetVertexColor(VertexBatch* batch, void* src);
 
 
 
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 extern U32P D_00269984;
 extern s32 g_buttonCodeFlags;
 extern s32 g_previousEpisodeIndex;
 
 void ResetGameProgress(void* self);
 void ClearTwoWords(void* self);
-void ClearScatterController(void* self);
+void ClearAssistController(void* self);
 void ResetLivesAndCharms(void);
 
 
@@ -308,14 +308,14 @@ extern u8 g_morphTargetMode1Program[];
 extern u8 g_flagTable[];
 
 
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 extern u8 g_flagTable[];
 extern u8 g_pauseMenuElement[];
 
-struct ScatterController;
+struct AssistController;
 void StartScreenFade(ScreenFade* dst, FadeRequest* args, s32 count);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-void RaiseScatterLevels(ScatterController* self, f32 amount);
+void RaiseAssistForFailure(AssistController* self, f32 amount);
 
 
 
@@ -1325,14 +1325,14 @@ s32 GetLevelRecordFlags(s32 id)
     return flags;
 }
 
-// Resets the whole game session: clears the save record, a couple of globals and the scatter
+// Resets the whole game session: clears the save record, a couple of globals and the assist
 // controller, forgets the previous level and resets lives and charms.
 void ResetGameSession(void)
 {
     ResetGameProgress(g_saveData);
     D_00269984.v = 0;
     ClearTwoWords(D_002623D8);
-    ClearScatterController(g_scatterController);
+    ClearAssistController(g_assistController);
     g_buttonCodeFlags = 0;
     g_previousEpisodeIndex = -1;
     ResetLivesAndCharms();
@@ -1508,8 +1508,8 @@ s32 GetMaxLuckyCharms(void)
 // - elsewhere, while the count is still 0 or more, the level restarts from the checkpoint the
 //   flag table saved last (SaveFlagTableSnapshot), or from its start when none was saved;
 // - otherwise the pause menu opens on page 1, "Game Over. Try again?".
-// Each death also raises the current level's scatter level (RaiseScatterLevels).
-// UpdateScatterLevelLimits gives lucky charms once that level passes the table's thresholds. That
+// Each death also raises the current level's assist level (RaiseAssistForFailure).
+// ApplyLevelEntryAssist gives lucky charms once that level passes the table's thresholds. That
 // fits the mercy charms players report after dying repeatedly in a level [inference].
 void LoseLife(void)
 {
@@ -1535,7 +1535,7 @@ void LoseLife(void)
     } else {
         SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 0, PAUSE_MENU_PAGE_GAME_OVER);
     }
-    RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f);
+    RaiseAssistForFailure((AssistController*)g_assistController, 1.0f);
 }
 
 // Zeroes the six words after the first word of a record.

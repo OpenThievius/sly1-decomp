@@ -401,11 +401,11 @@ void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value)
 
 extern f32 g_gameClock[];
 extern s32 D_0026E228[8];
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 f32 WrapAngle(f32 a);
-struct ScatterController;
+struct AssistController;
 f32 ApproachAngleWithRamp(f32 a, f32 b, f32 c, void* self, f32* out);
 void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
 
@@ -435,7 +435,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
         self->desc02()->m21(self, (Vec4*)&q);
         self->hitsLeft = 0;
         D_0026E228[0] = -1;
-        if (state == 3) RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f);
+        if (state == 3) RaiseAssistForFailure((AssistController*)g_assistController, 1.0f);
     }
     f12 = 0.0f;
     switch (state) {

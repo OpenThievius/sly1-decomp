@@ -947,7 +947,7 @@ void FormatCounterCaption(CounterCaption* self)
         }
         break;
     case 6:
-        if (g_currentWorld->scatterCountEnabled != 0) {
+        if (g_currentWorld->coinsEnabled != 0) {
             FormatToStringBounded(self->text, 0x200, "%c%d", 0x43, self->shown);
         } else {
             self->text[0] = 0;

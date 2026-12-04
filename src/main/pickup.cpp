@@ -103,9 +103,9 @@ SwitchedCollider* GetActiveSwitchedCollider(void);
 
 
 extern s32 g_memoryChecksumFailed;
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 extern u8 g_memoryCard[];
-struct ScatterController;
+struct AssistController;
 extern void* g_sprintHourglass;
 void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
@@ -1260,7 +1260,7 @@ void InitTreasureKey(TreasureKey* self)
 
 // The treasure key's state setter: collected, it records the level's key and counts it in the
 // episode (once; not when the running code checksum failed, g_memoryChecksumFailed), shows the key counter,
-// tells the player (m4E), sends script event 2, resets the scatter levels and saves the game.
+// tells the player (m4E), sends script event 2, resets the assist level and extra-life meter and saves the game.
 void SetTreasureKeyState(TreasureKey* self, s32 state)
 {
     if (self->state == state) return;
@@ -1279,7 +1279,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
         }
         TriggerScriptEvent(self, 2, 0, 0);
         state = PICKUP_STATE_GONE;
-        ResetScatterLevels((ScatterController*)g_scatterController);
+        ResetAssist((AssistController*)g_assistController);
         StartMemoryCardSave((MemoryCard*)g_memoryCard);
     }
     SetPickupState(self, state);

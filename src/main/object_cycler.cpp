@@ -190,7 +190,7 @@ void InitObjectCycler(ObjectCycler* self)
     self->p660.pk = g_cyclerWrapDelayRange;
     self->p670.pk = g_cyclerMessageIntervalRange;
     self->indexStep = 1;
-    self->scatterCount = -1;
+    self->coinDropCount = -1;
     AppendToList(&self->world->list1C48, self);
 }
 
@@ -507,15 +507,15 @@ s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, CyclerEventMessage* r)
     return 1;
 }
 
-struct ScatterController;
-extern u8 g_scatterController[];
+struct AssistController;
+extern u8 g_assistController[];
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 // Leaves the old state (stopping its flag, calling method 2, or for 6 clearing anchors and
 // scheduling the next message) and enters the new one. States 0, 3 and 5 pick a random target and
 // tangent and end after a whole number of 1/60 s ticks found from the curve limits; 1 plays sound
-// 0x3A and scatters objects; 2 calls method 3; 6 sets up the alternative pose.
+// 0x3A and drops its coins (DropRewardPickups); 2 calls method 3; 6 sets up the alternative pose.
 void SetObjectCyclerState(ObjectCycler* self, s32 state)
 {
     if (self->state == state) {
@@ -580,7 +580,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
     }
     case 1:
         StartSoundEffect(0x3A, 0, 0, &self->v140, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-        ScatterObjectsAtPoint((ScatterController*)g_scatterController, &self->v140, self->scatterCount, self->scatterSkipsCountdown);
+        DropRewardPickups((AssistController*)g_assistController, &self->v140, self->coinDropCount, self->coinDropKeepsCountdowns);
         self->stateEnd += 2.0f;
         break;
     case 2:

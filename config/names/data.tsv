@@ -446,7 +446,7 @@ D_00248E38	g_releaseScriptPlayerAttachmentArgKinds	argument-kind list the script
 D_00248E40	g_addScriptSpawnRangeEntryArgKinds	argument-kind list the script host function AddScriptSpawnRangeEntry hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptRecordMemberRangeEntry
 D_00248E58	g_sendScriptTwoVectorMessageC7AArgKinds	argument-kind list the script host function SendScriptTwoVectorMessageC7A hands to StoreScriptArguments (object_host_functions.cpp); also read by SendScriptTwoVectorMessageC78
 D_00248E70	g_createScriptStateWalkerArgKinds	argument-kind list the script host function CreateScriptStateWalker hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248E80	g_scatterScriptRandomObjectsArgKinds	argument-kind list the script host function ScatterScriptRandomObjects hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248E80	g_scatterScriptRandomCoinsArgKinds	argument-kind list the script host function ScatterScriptRandomCoins hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E90	g_setScriptIopChannel2SettingArgKinds	argument-kind list the script host function SetScriptIopChannel2Setting hands to StoreScriptArguments (object_host_functions.cpp); also read by PushScriptIopChannel2Setting
 D_00248E98	g_setScriptEntrySlotValueArgKinds	argument-kind list the script host function SetScriptEntrySlotValue hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248EA8	g_getScriptEntrySlotValueArgKinds	argument-kind list the script host function GetScriptEntrySlotValue hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptSequenceExtraTarget
@@ -815,11 +815,11 @@ D_00261CE0	g_takerLinks	three-entry link table StartTaker (class 0x23) resolves 
 D_00261D08	g_stepWaitButtonMasks	16 pad flag masks TestStepWaitConditions ANDs with the pad record's flags (default case, indexed by the wait kind k): 0x40, 0x40, 0x80, 0x20, 0x10, 4, 1, 8, 2 and zeros
 D_00261D28	g_stepWaitButtonGlyphs	16 character codes TestStepWaitConditions stores into the typed-text caption box (f2F8) while the wait of kind k is not met, one per kind (0x58, 0x58, 0x53, 0x4F, 0x54, ...)
 D_00261D38	g_controlBlockingElementCount	incremented when a screen element enters state 1 and decremented when it leaves it (pooled_object.cpp); ControlPlayer treats a count above 0 like an activation queued and gives the player a blank pad
-D_00261D40	g_thresholdRanges	four ThresholdRange entries that func_00151A88 scans for the first whose threshold is <= the value, then draws a count from low..high
-D_00261D70	g_scatterTablesPlain	two ScatterTables ResetScatterController selects when the save is past the early game and the current entry's flag 2 is clear
-D_00261E30	g_scatterTableFlagged	the ScatterTable ResetScatterController selects when the save is past the early game and the current entry's flag 2 is set
-D_00261E90	g_scatterTableEarlyGame	the ScatterTable ResetScatterController selects when the save's f19D8 is 0 or 5 or f19DC is 1
-D_00261EF0	g_scatterController	the 0x24-byte record ResetScatterController sets up and ScatterObjectsAtPoint counts down: count ranges, two counts and the table of level bands
+D_00261D40	g_extraLifeIntervals	the drops between two extra lives by the extra-life meter: from 0.8 2 to 5, from 0.4 6 to 10, from 0.2 15 to 25, else 50 to 100; four ThresholdRange entries that func_00151A88 scans for the first whose threshold is <= the value, then draws a count from low..high
+D_00261D70	g_assistTuningNormal	two AssistTunings ResetAssistForLevel selects when the save is past the early game and the current entry's flag 2 is clear
+D_00261E30	g_assistTuningKeyFound	the tuning of a level whose treasure key is found: no assist; the AssistTuning ResetAssistForLevel selects when the save is past the early game and the current entry's flag 2 is set
+D_00261E90	g_assistTuningNoCarryOver	the tuning of the prologue, the last episode and the hubs: the assist level starts at 0 on entering; the AssistTuning ResetAssistForLevel selects when the save's f19D8 is 0 or 5 or f19DC is 1
+D_00261EF0	g_assistController	the assist controller (AssistController): the level's assist tuning and its coin and extra-life countdowns; the 0x24-byte record ResetAssistForLevel sets up and DropRewardPickups counts down: count ranges, two counts and the table of level bands
 D_00261F14	g_vif0Channel	handle func_00152810 gets from func_002027A0(0) (DMA channel 0, VIF0); main_loop.cpp sets bit 0x40 in its first word
 D_00261F18	g_vif1Channel	handle from func_002027A0(1) (DMA channel 1, VIF1): the render thread sends it the buffer of the second packet writer (bufB)
 D_00261F1C	g_gifChannel	handle from func_002027A0(2) (DMA channel 2, GIF): the render thread sends it the buffer of the first packet writer (bufA)
@@ -1623,7 +1623,7 @@ D_00275C40	g_zeroQuad	a 16-byte zero vector: StepStandIn uses it as a pull and G
 D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and pair-controller initialisers copy it into their q40 and q3D0 fields
 D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that func_001EB0F8 clamps the level record's word 0x10 to (pooled_object.cpp) and func_001EB460 clamps its blend factor to.
 D_00275C70	g_mzRubyTimingWindowRange	InitMzRubyDodgeCollider blends the timingWindow between [0] and [1]
-D_00275C80	g_mzRubyTimingWindowCurve	quadratic of the level's scatter level, clamped to the unit range: the blend between the two widths of g_mzRubyTimingWindowRange (InitMzRubyDodgeCollider)
+D_00275C80	g_mzRubyTimingWindowCurve	quadratic of the level's assist level, clamped to the unit range: the blend between the two widths of g_mzRubyTimingWindowRange (InitMzRubyDodgeCollider)
 D_00275C90	g_mzRubyDodgeColliderLoadLinks	the 1-entry ObjectLink table LoadMzRubyDodgeCollider resolves (1871)
 D_00275CA0	g_mzRubyDodgeColliderStartLinks	the 4-entry ObjectLink table StartMzRubyDodgeCollider resolves (1883)
 D_00275CD0	g_beatPressRequestSideSpeed	ContinueMzRubyDodgeColliderRequest velocity: minus it along the collider's x axis

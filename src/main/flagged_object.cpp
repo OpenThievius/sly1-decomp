@@ -372,17 +372,18 @@ s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev)
     return HandleObjectEvent(self, ev);
 }
 
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 
-struct ScatterController;
+struct AssistController;
 struct FlaggedObject;
 
-// Sets the object's bit in the flag table: notes it to the scatter controller, saves a snapshot
+// Sets the object's bit in the flag table (a checkpoint reached): lowers the assist level for it
+// (LowerAssistForProgress), saves a snapshot
 // of the flag table with the child's id and the alias id of its tree, starts the animations of
 // the A list and moves its state walker to key 0x548 or 0x549.
 void RaiseObjectFlag(FlaggedObject* self)
 {
-    RaiseScatterLevelForObject((ScatterController*)g_scatterController, self);
+    LowerAssistForProgress((AssistController*)g_assistController, self);
     s32 sel;
     if (self->handle != 0) {
         sel = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? 0x549 : 0x548;

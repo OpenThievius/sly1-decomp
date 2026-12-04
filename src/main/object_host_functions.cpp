@@ -159,7 +159,7 @@ s32 GetEntrySlotValue(void* self, s32 obj, s32 key);
 s32 IsEpisodeVisited(void* x, s32 v);
 s32 IsBossBeaten(void* self, s32 index);
 s32 RecomputeSaveCompletion(void* self);
-void ScatterRandomObjects(void* unused, s32 a, s32 b, void* c);
+void ScatterRandomCoins(void* unused, s32 a, s32 b, void* c);
 void AcquirePadSelectFlag(World* a0);
 void ReleasePadSelectFlag(World* self);
 void PopActiveSequenceElement(World* world);
@@ -192,7 +192,7 @@ extern const Kinds2 g_releaseScriptPlayerAttachmentArgKinds = { { 6, 0x1000 } };
 extern const s32 g_addScriptSpawnRangeEntryArgKinds[6] = { 6, 6, 1, 1, 1, 1 };
 extern const s32 g_sendScriptTwoVectorMessageC7AArgKinds[6] = { 0x1000, 0x2000, 2, 2, 1, 1 };
 extern const s32 g_createScriptStateWalkerArgKinds[4] = { 0x2000, 6, 0x1000, 0 };
-extern const s32 g_scatterScriptRandomObjectsArgKinds[4] = { 5, 5, 2, 0 };
+extern const s32 g_scatterScriptRandomCoinsArgKinds[4] = { 5, 5, 2, 0 };
 extern const s32 g_setScriptIopChannel2SettingArgKinds[2] = { 0x1000, 5 };
 extern const s32 g_setScriptEntrySlotValueArgKinds[4] = { 15, 6, 5, 0 };
 extern const Kinds2 g_getScriptEntrySlotValueArgKinds = { { 0xF, 6 } };
@@ -1510,8 +1510,8 @@ ScriptValue* DestroyScriptStateWalker(ScriptValue* ret, void* obj, s32 unused, S
 }
 
 // Script call: scatters a random number of objects (between the two integers) around a point
-// given as a vector (ScatterRandomObjects).
-ScriptValue* ScatterScriptRandomObjects(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
+// given as a vector (ScatterRandomCoins).
+ScriptValue* ScatterScriptRandomCoins(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds3 kinds;
@@ -1520,11 +1520,11 @@ ScriptValue* ScatterScriptRandomObjects(ScriptValue* ret, World* obj, s32 unused
     s32 a;
     s32 b;
     InitScriptValue(&q);
-    kinds = *(Kinds3*)&g_scatterScriptRandomObjectsArgKinds;
+    kinds = *(Kinds3*)&g_scatterScriptRandomCoinsArgKinds;
     (void)StoreScriptArgumentsVa(&t, 3, args, &kinds, &a, &b, &vec);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    ScatterRandomObjects(obj, a, b, &vec);
+    ScatterRandomCoins(obj, a, b, &vec);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -4285,10 +4285,10 @@ void SetWorldLightingParamB(World* self, f32 v);
 void SetWorldSoundLevel(void* self, f32 x);
 void SetWorldValueAndTarget(World* self, f32 v);
 void SetWorldValueTarget(World* self, f32 value);
-void GetGameStateDeltaTime(void* unused, f32* out);
-void SetScatterLevelBuiltin(f32 level);
-void GetCurrentScatterLevel(void* unused, f32* out);
-void SetCurrentScatterLevel(void* unused, f32 level);
+void GetScriptAssistLevel(void* unused, f32* out);
+void SetScriptAssistLevel(f32 level);
+void GetScriptExtraLifeMeter(void* unused, f32* out);
+void SetScriptExtraLifeMeter(void* unused, f32 level);
 void GetHasStreamVoice(void* self, s32* out);
 void GetSavedLuckyCharms(void* self, s32* out);
 void GetSavedLives(void* unused, s32* out);
@@ -4854,13 +4854,13 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x22; p->getter = 8984; p->putter = (sptr)SetWorldSoundLevel; p++;
     p->type = 1; p->flags = 0x22; p->getter = 9036; p->putter = (sptr)SetWorldValueAndTarget; p++;
     p->type = 1; p->flags = 0x22; p->getter = 9040; p->putter = (sptr)SetWorldValueTarget; p++;
-    p->type = 5; p->flags = 0x1092; p->getter = 4; p->putter = 4; p->offset = 4; p->target = (PropertyTarget)GetScatterController; p++;
-    p->type = 5; p->flags = 0x1092; p->getter = 8; p->putter = 8; p->offset = 8; p->target = (PropertyTarget)GetScatterController; p++;
-    p->type = 5; p->flags = 0x1092; p->getter = 12; p->putter = 12; p->offset = 12; p->target = (PropertyTarget)GetScatterController; p++;
-    p->type = 5; p->flags = 0x1092; p->getter = 16; p->putter = 16; p->offset = 16; p->target = (PropertyTarget)GetScatterController; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ScatterScriptRandomObjects; p->putter = 3; p++;
-    p->type = 1; p->flags = 0x24; p->getter = (sptr)GetGameStateDeltaTime; p->putter = (sptr)SetScatterLevelBuiltin; p++;
-    p->type = 1; p->flags = 0x24; p->getter = (sptr)GetCurrentScatterLevel; p->putter = (sptr)SetCurrentScatterLevel; p++;
+    p->type = 5; p->flags = 0x1092; p->getter = 4; p->putter = 4; p->offset = 4; p->target = (PropertyTarget)GetAssistController; p++;
+    p->type = 5; p->flags = 0x1092; p->getter = 8; p->putter = 8; p->offset = 8; p->target = (PropertyTarget)GetAssistController; p++;
+    p->type = 5; p->flags = 0x1092; p->getter = 12; p->putter = 12; p->offset = 12; p->target = (PropertyTarget)GetAssistController; p++;
+    p->type = 5; p->flags = 0x1092; p->getter = 16; p->putter = 16; p->offset = 16; p->target = (PropertyTarget)GetAssistController; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ScatterScriptRandomCoins; p->putter = 3; p++;
+    p->type = 1; p->flags = 0x24; p->getter = (sptr)GetScriptAssistLevel; p->putter = (sptr)SetScriptAssistLevel; p++;
+    p->type = 1; p->flags = 0x24; p->getter = (sptr)GetScriptExtraLifeMeter; p->putter = (sptr)SetScriptExtraLifeMeter; p++;
     p->type = 14; p->flags = 0x120; p->putter = (sptr)AddWorldSoundEntry; p->offset = (sptr)AddWorldSoundEntry; p++;
     p->type = 10; p->flags = 0x120; p->putter = (sptr)SetLastWorldSoundEntryFromPoint; p->offset = (sptr)SetLastWorldSoundEntryFromPoint; p++;
     p->type = 10; p->flags = 0x120; p->putter = (sptr)SetLastWorldSoundEntryValues; p->offset = (sptr)SetLastWorldSoundEntryValues; p++;

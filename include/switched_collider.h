@@ -684,10 +684,10 @@ struct Agent : TurningCollider {
     s32 secondaryTargetKey; // 0xB4C: the id of the objects PickAgentSecondaryTarget picks from
     void* decoyTarget;      // 0xB50: the decoy it goes after while the squad is not alerted [inference: the Decoy power-up]
     void* target;           // 0xB54
-    s32 coinDropCount;      // 0xB58: the coins it drops when defeated: -1 (at set-up) a random count from the level's table or now and then an extra life, 0 none
+    s32 coinDropCount;      // 0xB58: the coins it drops when defeated (CoinDropCount), COIN_DROP_ASSISTED at set-up, 0 none
     s32 fB5C;               // 0xB5C
     u8 coinDropOffset[0x10]; // 0xB60: where they drop from, in its own frame
-    s32 coinDropKeepsCountdowns; // 0xB70: set, the drop does not advance the scatter controller's countdowns
+    s32 coinDropKeepsCountdowns; // 0xB70: set, its drop does not advance the assist controller's countdowns
     void* copySource;       // 0xB74: the object CopyAgent copied it from, where its clips are looked up
     s32 followsClipMotion;  // 0xB78: set while the clip's own motion moves it
     s32 facingLocked;       // 0xB7C

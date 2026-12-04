@@ -16,6 +16,6 @@ struct ThresholdRange {
 
 typedef char check_ThresholdRange[sizeof(ThresholdRange) == 0xC ? 1 : -1];
 
-extern ThresholdRange g_thresholdRanges[4];   // pooled_object.cpp
+extern ThresholdRange g_extraLifeIntervals[4];   // pooled_object.cpp
 
 #endif

@@ -26,7 +26,7 @@
 #include "pooled_object.h"
 #include "masked_collider.h"
 #include "object_link.h"
-#include "scatter_controller.h"
+#include "assist_controller.h"
 #include "shapes.h"
 #include "object_pool.h"
 #include "hit_request.h"
@@ -97,7 +97,7 @@ extern u8 g_camera[];
 extern u8 g_zeroVector[];
 extern u8 g_zeroVector[];
 
-void ApplyChickenHuntRatioToScatter(ChickenHuntManager* self);
+void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
 extern f32 g_gameClock[];
 void ReleaseBombRoosterPair(ChickenHuntManager* self);
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
@@ -505,7 +505,7 @@ void StartChickenHuntManager(ChickenHuntManager* self)
         s->anchor = FindFirstObjectByIdMode1(n->world, 0x3F6, n);
     }
     f32* p = self->poly;
-    f32 g = g_currentLevel->scatterLevel;
+    f32 g = g_currentLevel->assistLevel;
     f32 v = self->poly[0] + g * (p[1] + g * p[2]);
     f32 lo = g_unitRange.lo;
     f32 hi = g_unitRange.hi;
@@ -558,9 +558,9 @@ void ComputeChickenHuntRates(ChickenHuntManager* o)
     }
 }
 
-// Sets the scatter effect's levels from the count: 1 - 0.8 * (amount / maximum), the ratio
-// clamped to 0..1.
-void ApplyChickenHuntRatioToScatter(ChickenHuntManager* self)
+// When the time runs out: raises the assist level and extra-life meter as a failure scaled by how
+// much was missed, 1 - 0.8 * (count / goal), the ratio clamped to 0..1.
+void RaiseAssistForChickenHuntResult(ChickenHuntManager* self)
 {
     f32 one = 1.0f;
     f32 ratio = (f32)self->chickenCount / (f32)self->chickenGoal;
@@ -572,7 +572,7 @@ void ApplyChickenHuntRatioToScatter(ChickenHuntManager* self)
     } else {
         c = ratio;
     }
-    RaiseScatterLevels(&g_scatterController, 1.0f - c * 0.8f);
+    RaiseAssistForFailure(&g_assistController, 1.0f - c * 0.8f);
 }
 
 // Timer callback: when the timer ends (mode 1) and the manager's state walker is not heading to or
@@ -585,7 +585,7 @@ void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode)
         GetStateWalkerCurrentKey((StateWalker*)g_chickenHuntManager->stageWalker, &t[1]);
         if (t[0] != CHICKEN_HUNT_STAGE_WON && t[1] != CHICKEN_HUNT_STAGE_WON) {
             SetStateWalkerTarget((StateWalker*)g_chickenHuntManager->stageWalker, CHICKEN_HUNT_STAGE_TIMED_OUT);
-            ApplyChickenHuntRatioToScatter(g_chickenHuntManager);
+            RaiseAssistForChickenHuntResult(g_chickenHuntManager);
         }
     }
 }

@@ -89,7 +89,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                     SetStateWalkerTarget((StateWalker*)dev, 0x432);
                 } else if (((Counter_1D9D78_eu*)&g_secondTallyCaption)->count >= D_002751D4) {
                     SetStateWalkerTarget((StateWalker*)dev, 0x431);
-                    RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f);
+                    RaiseAssistForFailure((AssistController*)g_assistController, 1.0f);
                 }
             }
         }

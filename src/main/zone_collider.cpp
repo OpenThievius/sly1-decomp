@@ -299,12 +299,12 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ContactEvent_0013D0B0* ev)
 // The larger of two floats, b first in max.s (retail's operand order, as pair_controller.cpp's).
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 value);
-struct ScatterController;
+struct AssistController;
 void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 extern u8 g_zeroVector[];
 
 // The sound a released zone plays (the block at 0x6B4, func_0013DAF0).
@@ -419,7 +419,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 SendPointEventToWorldListener((Quad16*)&self->v140, radius);
             }
             TransformPointBetweenFrames(self, 0, &self->point6A0, &point);
-            ScatterObjectsAtPoint((ScatterController*)g_scatterController, &point, self->scatterCount, self->scatter6B0);
+            DropRewardPickups((AssistController*)g_assistController, &point, self->coinDropCount, self->coinDropKeepsCountdowns);
             ZoneSound* sound = (ZoneSound*)self->soundParams;
             if (sound != 0) {
                 StartSoundEffect(sound->sound, 0, 0, &self->v140, sound->farRange, sound->nearRange, sound->volume, 0.0f, 0.0f, 0, 0);
@@ -665,7 +665,7 @@ void InitPlayerFlaggedCollider(PlayerFlaggedCollider* self)
 {
     InitMaskedCollider(self);
     self->mask = 5;
-    self->scatterCount = -1;
+    self->coinDropCount = -1;
 }
 
 // Initialises the masked collider with mask 1, scale 1.0 and no anchor presets.

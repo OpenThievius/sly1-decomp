@@ -34,12 +34,12 @@ func_00160690	EnterLevel	makes a level current: looks its id up by world key, po
 func_001607D0	AddElapsedTime	adds dx to the progress total at +0xC, the current level's total at +0x444 and the current entry's at +4
 func_00160810	GetLevelRecord	the record (0x78 bytes) of the level with the id in g_saveData, or 0 for -1
 func_00160850	GetLevelRecordFlags	the LevelFlag bits done in the level with the id (GetLevelRecord), or 0
-func_00160880	ResetGameSession	resets g_saveData (ResetGameProgress), D_00269984, the pair D_002623D8, g_scatterController, g_buttonCodeFlags and g_previousEpisodeIndex, then the reserve counts (ResetLivesAndCharms)
+func_00160880	ResetGameSession	resets g_saveData (ResetGameProgress), D_00269984, the pair D_002623D8, g_assistController, g_buttonCodeFlags and g_previousEpisodeIndex, then the reserve counts (ResetLivesAndCharms)
 func_001608E0	ResetLivesAndCharms	sets g_saveData->lives to 5 (the manual's starting lives) and luckyCharms to 0 and resets the flag table (ResetFlagTable); ResetGameSession calls it, and EnterLevel when lives are below 0 or its flag 2 is set
 func_00160918	ResetGameSessionAndFade	runs ResetGameSession and starts the fade of D_00247AB0
 func_00160948	ResumeAtSavedLevel	finds the entry of g_saveData's level key (0x19D8, 0x19DC) and fades to it, or, when the element stack is in state 1 at that level, stops the animation players of object 0x494 and moves the element stack to state 3
 func_00160B28	ComputeCompletionPercent	counts the done bits of every keyed entry and the five level-done bits against their total, returns 0, 100 or the percentage clamped to 1..99
-func_00160C48	SetLuckyCharms	stores g_saveData->luckyCharms; UpdateScatterLevelLimits raises the charms with it, and the sprint start (func_001E02C8) clears them, as players see worn charms taken at a Master Thief Sprint's start
+func_00160C48	SetLuckyCharms	stores g_saveData->luckyCharms; ApplyLevelEntryAssist raises the charms with it, and the sprint start (func_001E02C8) clears them, as players see worn charms taken at a Master Thief Sprint's start
 func_00160C58	HasLuckyCharm	1 when g_saveData->luckyCharms (0x19E4) is above 0 or g_buttonCodeFlags has bit 2, the bit the button code ending in Circle sets (the Infinite Lucky Charms debug code); the player's hit handlers ask it whether a hit costs a charm or a life, and the death state lets Cross skip ahead only when it is true
 func_00160CA0	GetIndexedTargetSlot	returns the word of the object for an index from 0x33B to 0x346 (the object plus index times 4 less 0xCD8), else 0 (StartStepSequence and AddSequenceExtraTarget call it)
 func_00160CC8	ClearTwoWords	zeroes eight bytes (ResetGameSession and ResumeAtSavedLevel clear D_002623D8 with it)

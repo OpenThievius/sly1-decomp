@@ -74,11 +74,11 @@ func_001DD888	GetEntrySlotValue	searches the four key/value slots at offset 0x44
 func_001DD8E8	IsEpisodeVisited	the script built-in IsScriptEpisodeVisited calls it: EPISODE_FLAG_VISITED of episode n
 func_001DD908	IsBossBeaten	the script built-in IsScriptBossBeaten calls it: EPISODE_FLAG_BOSS_BEATEN of episode n, which MarkBossBeaten sets
 func_001DD928	RecomputeSaveCompletion	the script built-in func_00103D70 calls: runs ComputeCompletionPercent on the save data g_saveData
-func_001DD950	ScatterRandomObjects	picks a count with RandomIntInRange(a, b) and, if nonzero, calls ScatterPickups on the current world with that count
-func_001DD9A0	SetScatterLevelBuiltin	passes its value to SetScatterLevel on g_scatterController, for the script built-ins (func_00109488)
-func_001DD9C0	GetGameStateDeltaTime	writes the dt field of D_002623C8 through its out pointer
-func_001DD9D8	SetCurrentScatterLevel	clamps its value to g_unitRange (ClampToRange) and stores it as g_currentLevel's scatter level (+0x10), for the script built-ins
-func_001DDA08	GetCurrentScatterLevel	writes g_currentLevel's scatter level (+0x10) through its out pointer, for the script built-ins
+func_001DD950	ScatterRandomCoins	picks a count with RandomIntInRange(a, b) and, if nonzero, calls ScatterPickups on the current world with that count
+func_001DD9A0	SetScriptAssistLevel	passes its value to SetAssistLevel on g_assistController, for the script built-ins (func_00109488)
+func_001DD9C0	GetScriptAssistLevel	reads the level's assist level (LevelRecord::assistLevel) through its out pointer
+func_001DD9D8	SetScriptExtraLifeMeter	clamps its value to g_unitRange (ClampToRange) and stores it as g_currentLevel's extra-life meter (+0x10), for the script built-ins
+func_001DDA08	GetScriptExtraLifeMeter	writes g_currentLevel's extra-life meter (+0x10) through its out pointer, for the script built-ins
 func_001DDA20	AcquirePadSelectFlag	increments a use count at +0x231C and on the 0 to 1 transition calls SetPadSelectFlags(2); its pair func_001DDA50 releases it
 func_001DDA50	ReleasePadSelectFlag	decrements the use count at +0x231C and on reaching 0 calls ClearPadSelectFlags(2)
 func_001DDA80	IsPadSelectFlagHeld	returns whether the world's use count at +0x231C, which AcquirePadSelectFlag raises and ReleasePadSelectFlag lowers, is above 0 (AreMenusAndFadeClear and the request-blocked tests call it)

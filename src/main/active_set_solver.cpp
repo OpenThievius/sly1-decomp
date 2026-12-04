@@ -25,7 +25,7 @@
 #include "world.h"
 #include "screen_element.h"
 #include "object_link.h"
-#include "scatter_controller.h"
+#include "assist_controller.h"
 #include "shapes.h"
 #include "list_iter.h"
 #include "texture_render_object.h"

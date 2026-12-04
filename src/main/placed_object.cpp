@@ -4938,13 +4938,13 @@ void CopyAnimation(Animation* self, Animation* src)
 }
 
 // Starts the object, then computes its output as position + t*(velocity + t*acceleration) at the
-// entry's dt, clamped to its low and high limits; when enabled, queues StartLinkedObjectAnimation
+// level's assist level, clamped to its low and high limits; when enabled, queues StartLinkedObjectAnimation
 // for it.
 void StartClampedKinematicValue(Animation* self)
 {
     StartObject(self);
     MotionState* k = &self->kin;
-    f32 t = g_currentLevel->scatterLevel;
+    f32 t = g_currentLevel->assistLevel;
     f32 v = k->pos + t * (k->vel + t * k->acc);
     f32 lo = self->lo;
     f32 hi = self->hi;

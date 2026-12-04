@@ -64,7 +64,7 @@ func_00102F10	SendScriptEmptyMessageC78	builtin: no arguments, calls SendEmptyMe
 func_00102FB0	SendScriptTwoVectorMessageC78	builtin: six arguments forwarded to SendTwoVectorMessage (on a class 0x78 object), empty result
 func_001030E0	CreateScriptStateWalker	builtin: three arguments to CreateStateWalker, result returned as a script pointer
 func_001031C0	DestroyScriptStateWalker	builtin without arguments: calls DestroyStateWalker, empty result
-func_00103260	ScatterScriptRandomObjects	builtin: three arguments forwarded to ScatterRandomObjects, empty result
+func_00103260	ScatterScriptRandomCoins	builtin: three arguments forwarded to ScatterRandomCoins, empty result
 func_00103350	SetScriptIopChannel2Setting	builtin: two arguments forwarded to SetIopChannel2Setting, empty result
 func_00103420	PushScriptIopChannel2Setting	builtin: two arguments forwarded to PushIopChannel2Setting, empty result
 func_001034F0	PopScriptIopChannel2Setting	builtin without arguments: calls PopIopChannel2Setting, empty result

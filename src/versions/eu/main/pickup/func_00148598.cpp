@@ -17,7 +17,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
         }
         TriggerScriptEvent(self, 2, 0, 0);
         state = 2;
-        ResetScatterLevels((ScatterController*)g_scatterController);
+        ResetAssist((AssistController*)g_assistController);
         StartMemoryCardSave((MemoryCard*)g_memoryCard);
     }
     SetPickupState(self, state);

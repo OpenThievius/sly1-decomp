@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // 0x14EE40 to 0x1533A8 (its .rodata from 0x249FE0, its .data from 0x261CC8 to 0x261F28): the
-// methods of classes 0x46, 0x23, 0x65 and 0x61, the threshold tables of ScatterController and the
+// methods of classes 0x46, 0x23, 0x65 and 0x61, the threshold tables of AssistController and the
 // display-list writer (PacketWriter, with its base vtable D_0024A0E0). Its .rodata ends with
 // that vtable at 0x24A100: GCC 2.95 writes a file's vtables after all of its functions' literals
 // and jump tables, so PivotActiveSet's jump table after it starts the next file
@@ -21,7 +21,7 @@
 #include "world.h"
 #include "screen_element.h"
 #include "object_link.h"
-#include "scatter_controller.h"
+#include "assist_controller.h"
 #include "shapes.h"
 #include "list_iter.h"
 #include "texture_render_object.h"
@@ -183,7 +183,7 @@ f32 RandomFloatInRange(f32 a, f32 b);
 extern f32 g_gameTime[];
 
 
-void RaiseScatterLevels(ScatterController* self, f32 amount);
+void RaiseAssistForFailure(AssistController* self, f32 amount);
 
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
@@ -269,7 +269,7 @@ extern void* GetIndexedTargetSlot(void* self, s32 index);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 f32 ClampToRange(ValueRange* span, f32 x);
-void SetScatterLevel(ScatterController* object, f32 level);
+void SetAssistLevel(AssistController* object, f32 level);
 f32 ClampToRange(ValueRange* span, f32 x);
 
 extern f32 ClampToRange(ValueRange* span, f32 x);
@@ -329,7 +329,7 @@ void ClearList(ObjectList* node);
 extern s32 D_00275B00;
 void SetLuckyCharms(s32 value);
 f32 ClampToRange(ValueRange* span, f32 x);
-void SetScatterLevel(void*, f32);
+void SetAssistLevel(void*, f32);
 
 // An entry of a GCC 2.95 vtable as this file defines D_0024A0E0 (packet_writer.h).
 #include "vtable_entry.h"
@@ -410,12 +410,12 @@ void HideCountedScreenElement(World* self);
 s32 RandomIntInRange(s32 lo, s32 hi);
 f32 ClampToRange(ValueRange* span, f32 x);
 
-// Draws a count between two bounds by the level (g_currentLevel->dt), rounding toward the second.
-struct LevelLerp
+// Draws a count between two bounds by the level's assist level (0 gives the first, 1 the second).
+struct AssistLerp
 {
     static s32 Get(s32 lo, s32 hi)
     {
-        f32 s = g_currentLevel->scatterLevel;
+        f32 s = g_currentLevel->assistLevel;
         if (lo == hi) return hi;
         if (lo < hi) return lo + (s32)(s * ((f32)hi + 0.999f - (f32)lo));
         return hi + (s32)((1.0f - s) * ((f32)lo + 0.999f - (f32)hi));
@@ -448,9 +448,9 @@ void WriteVifFlush(PacketWriter* p);
 
 
 
-extern ScatterTable g_scatterTablesPlain[2];
-extern ScatterTable g_scatterTableFlagged;
-extern ScatterTable g_scatterTableEarlyGame;
+extern AssistTuning g_assistTuningNormal[2];
+extern AssistTuning g_assistTuningKeyFound;
+extern AssistTuning g_assistTuningNoCarryOver;
 s32 RandomIntInRange(s32 a, s32 b);
 
 
@@ -1785,42 +1785,42 @@ void AddSequenceExtraTarget(StepSequence* collection, s32 key, u32 kind)
 	collection->extraTargetCount = count + 1;
 }
 
-void* GetScatterController(void)
+void* GetAssistController(void)
 {
-    return &g_scatterController;
+    return &g_assistController;
 }
 
 // Zeroes the controller's 0x24 bytes.
-void ClearScatterController(void* state)
+void ClearAssistController(void* state)
 {
 	FillMemory(state, 0, 0x24);
 }
 
-// Resets the scatter controller for a new level: refill and count ranges to defaults, the table
-// chosen by the save data's level (an early-game table, or a plain or flagged one by the current
-// entry's flags), the scatter level from the entry's progress value, and the starting counts
-// interpolated between the table's start and end values.
-void ResetScatterController(ScatterController* self)
+// Resets the assist controller for a new level: the coin ranges to their defaults, the tuning by
+// the level (no carry-over in the prologue, the last episode and the hubs, none once the treasure
+// key is found, else the normal one), the assist level clamped to it, and the countdowns to the
+// next bonus drop (by the assist level) and the next extra life (by the extra-life meter).
+void ResetAssistForLevel(AssistController* self)
 {
-    self->refillLo = 4;
-    self->refillHi = 6;
-    self->countLo = 1;
-    self->countHi = 3;
+    self->bonusCoinsMin = 4;
+    self->bonusCoinsMax = 6;
+    self->coinsMin = 1;
+    self->coinsMax = 3;
     GameProgress* g = g_saveData;
-    if (g->episodeIndex == 0 || g->episodeIndex == 5 || g->levelIndex == 1) self->table = &g_scatterTableEarlyGame;
-    else if (!(g_currentLevel->flags & 2)) self->table = g_scatterTablesPlain;
-    else self->table = &g_scatterTableFlagged;
-    SetScatterLevel(self, g_currentLevel->scatterLevel);
-    s32 a = ((ScatterTable*)self->table)->countLoStart;
-    s32 b = ((ScatterTable*)self->table)->countLoEnd;
-    f32 t = g_currentLevel->scatterLevel;
+    if (g->episodeIndex == 0 || g->episodeIndex == 5 || g->levelIndex == 1) self->table = &g_assistTuningNoCarryOver;
+    else if (!(g_currentLevel->flags & 2)) self->table = g_assistTuningNormal;
+    else self->table = &g_assistTuningKeyFound;
+    SetAssistLevel(self, g_currentLevel->assistLevel);
+    s32 a = ((AssistTuning*)self->table)->bonusIntervalMinAtZero;
+    s32 b = ((AssistTuning*)self->table)->bonusIntervalMinAtFull;
+    f32 t = g_currentLevel->assistLevel;
     s32 ra;
     if (a == b) ra = b;
     else if (a < b) ra = a + (s32)(t * ((f32)b + 0.99900001f - (f32)a));
     else ra = b + (s32)((1.0f - t) * ((f32)a + 0.99900001f - (f32)b));
-    s32 c = ((ScatterTable*)self->table)->countHiStart;
-    s32 d = ((ScatterTable*)self->table)->countHiEnd;
-    t = g_currentLevel->scatterLevel;
+    s32 c = ((AssistTuning*)self->table)->bonusIntervalMaxAtZero;
+    s32 d = ((AssistTuning*)self->table)->bonusIntervalMaxAtFull;
+    t = g_currentLevel->assistLevel;
     s32 rc;
     if (c == d) rc = d;
     else if (c < d) rc = c + (s32)(t * ((f32)d + 0.99900001f - (f32)c));
@@ -1828,167 +1828,170 @@ void ResetScatterController(ScatterController* self)
     s32 r = RandomIntInRange(ra, rc);
     s32 i = 0;
     ThresholdRange* e = 0;
-    self->countdown = r;
-    for (; i < ((ScatterTable*)self->table)->count; i++) {
-        e = &((ScatterTable*)self->table)->ranges[i];
-        if (e->threshold <= g_currentLevel->secondScatterLevel) break;
+    self->dropsUntilBonus = r;
+    for (; i < ((AssistTuning*)self->table)->lifeIntervalCount; i++) {
+        e = &((AssistTuning*)self->table)->lifeIntervals[i];
+        if (e->threshold <= g_currentLevel->extraLifeMeter) break;
     }
-    self->bandCountdown = RandomIntInRange(e->low, e->high);
-    self->spareRaised = 0;
+    self->dropsUntilLife = RandomIntInRange(e->low, e->high);
+    self->mercyCharmsGiven = 0;
 }
 
-// Keeps the scatter level in step with the save: when the flag in D_00275B00 bit 3 is set, raises
-// the lucky charms to the table's value for the band the entry is in; otherwise sets the scatter
-// level from the entry's progress value through the table's range; then RemoveLuckyCharmPickups.
-void UpdateScatterLevelLimits(ScatterController* self)
+// On entering a level: when it is the level just played being reloaded (bit 8 of the load
+// request's flags, D_00275B00), gives Sly the lucky charms his assist level has earned (one from
+// mercyCharmLevel1, two from mercyCharmLevel2); on a fresh entry clamps the assist level to the
+// tuning's entry range. Then RemoveLuckyCharmPickups.
+void ApplyLevelEntryAssist(AssistController* self)
 {
     if (D_00275B00 & 8) {
-                if (((ScatterTable*)self->table)->bandStart1 <= g_currentLevel->scatterLevel && g_currentLevel->scatterLevel < ((ScatterTable*)self->table)->bandStart2) {
-            if (g_saveData->luckyCharms < ((ScatterTable*)self->table)->spareCount1) {
-                SetLuckyCharms(((ScatterTable*)self->table)->spareCount1);
-                self->spareRaised = 1;
+                if (((AssistTuning*)self->table)->mercyCharmLevel1 <= g_currentLevel->assistLevel && g_currentLevel->assistLevel < ((AssistTuning*)self->table)->mercyCharmLevel2) {
+            if (g_saveData->luckyCharms < ((AssistTuning*)self->table)->mercyCharms1) {
+                SetLuckyCharms(((AssistTuning*)self->table)->mercyCharms1);
+                self->mercyCharmsGiven = 1;
             }
-        } else if (((ScatterTable*)self->table)->bandStart2 <= g_currentLevel->scatterLevel) {
-            if (g_saveData->luckyCharms < ((ScatterTable*)self->table)->spareCount2) {
-                SetLuckyCharms(((ScatterTable*)self->table)->spareCount2);
-                self->spareRaised = 1;
+        } else if (((AssistTuning*)self->table)->mercyCharmLevel2 <= g_currentLevel->assistLevel) {
+            if (g_saveData->luckyCharms < ((AssistTuning*)self->table)->mercyCharms2) {
+                SetLuckyCharms(((AssistTuning*)self->table)->mercyCharms2);
+                self->mercyCharmsGiven = 1;
             }
         }
     } else {
-        f32 v = ClampToRange((ValueRange*)((u8*)((ScatterTable*)self->table)->levelRange), g_currentLevel->scatterLevel);
-        SetScatterLevel(self, v);
+        f32 v = ClampToRange((ValueRange*)((u8*)((AssistTuning*)self->table)->entryLevelRange), g_currentLevel->assistLevel);
+        SetAssistLevel(self, v);
     }
     RemoveLuckyCharmPickups(g_currentWorld);
 }
 
-void NotifyScatterControllerLoaded(void* self)
+void NotifyAssistControllerLoaded(void* self)
 {
 }
 
-// Raises the scatter level by amount scaled by the controller table's rate, and the second level of
-// the current entry by amount times a rate that depends on the lives left, clamped to
-// 0..1.
-void RaiseScatterLevels(ScatterController* self, f32 amount)
+// A failure (a life lost, a race or minigame lost; amount 1 or less for a minigame done in part):
+// raises the assist level by amount times the tuning's failure step, and the extra-life meter by
+// amount times a step that grows with few lives left or after a game over, clamped to 0..1.
+void RaiseAssistForFailure(AssistController* self, f32 amount)
 {
-    f32 x = g_currentLevel->scatterLevel + amount * ((ScatterTable*)self->table)->levelScale;
-    SetScatterLevel(self, x);
+    f32 x = g_currentLevel->assistLevel + amount * ((AssistTuning*)self->table)->failureStep;
+    SetAssistLevel(self, x);
     s32 index = g_saveData->lives;
     f32 y;
     if (index < 0) {
-        y = ((ScatterTable*)self->table)->f40;
+        y = ((AssistTuning*)self->table)->lifeMeterStepGameOver;
     } else {
-        y = ((ScatterTable*)self->table)->f3C;
-        if (index <= ((ScatterTable*)self->table)->f4C) {
-            y += ((ScatterTable*)self->table)->f50;
+        y = ((AssistTuning*)self->table)->lifeMeterStep;
+        if (index <= ((AssistTuning*)self->table)->lowLives) {
+            y += ((AssistTuning*)self->table)->lifeMeterStepLowLives;
         }
     }
-    f32 result = ((f32 (*)(void*, f32))ClampToRange)(&g_unitRange, g_currentLevel->secondScatterLevel + amount * y);
-    g_currentLevel->secondScatterLevel = result;
+    f32 result = ((f32 (*)(void*, f32))ClampToRange)(&g_unitRange, g_currentLevel->extraLifeMeter + amount * y);
+    g_currentLevel->extraLifeMeter = result;
 }
 
-// Raises the scatter level for picking up an object: by the table's "seen" amount when the object's
-// ordinal bit is already set in the entry's bits, else by the "new" amount, then sets that bit.
-void RaiseScatterLevelForObject(ScatterController* obj, FlaggedObject* node)
+// Progress (a checkpoint, or a boss phase hit): lowers the assist level by the tuning's step for a
+// checkpoint reached for the first time (none for one reached before), then marks it.
+void LowerAssistForProgress(AssistController* obj, FlaggedObject* node)
 {
     f32 value;
     if (node != 0) {
         s32 idx = node->ordinal;
         s32 bit = 1 << (idx & 7);
-        if (g_currentLevel->markBits[idx / 8] & bit) {
-            value = ((ScatterTable*)obj->table)->raiseSeen;
+        if (g_currentLevel->progressMarks[idx / 8] & bit) {
+            value = ((AssistTuning*)obj->table)->repeatProgressStep;
             goto have;
         }
     }
-    value = ((ScatterTable*)obj->table)->raiseNew;
+    value = ((AssistTuning*)obj->table)->newProgressStep;
 have:
-    SetScatterLevel(obj, g_currentLevel->scatterLevel + value);
+    SetAssistLevel(obj, g_currentLevel->assistLevel + value);
     if (node != 0) {
         LevelRecord* m = g_currentLevel;
         s32 idx = node->ordinal;
         s32 bit = 1 << (idx & 7);
-        u8 cur = m->markBits[idx / 8];
+        u8 cur = m->progressMarks[idx / 8];
         if (cur & bit) return;
-        m->markBits[idx / 8] = cur | bit;
-        m->markCount = m->markCount + 1;
+        m->progressMarks[idx / 8] = cur | bit;
+        m->progressMarkCount = m->progressMarkCount + 1;
     }
 }
 
-// Sets the scatter level to 0 and clears the current entry's second level, its count and its bit at
-// 0x74.
-void ResetScatterLevels(ScatterController* object)
+// Success (the treasure key, a race or a pair job won): the assist level and the extra-life meter
+// back to 0, and the progress marks cleared.
+void ResetAssist(AssistController* object)
 {
-	SetScatterLevel(object, 0.0f);
+	SetAssistLevel(object, 0.0f);
 	LevelRecord* manager = g_currentLevel;
-	manager->secondScatterLevel = 0.0f;
-	manager->markCount = 0;
-	FillMemory(manager->markBits, 0, 1);
+	manager->extraLifeMeter = 0.0f;
+	manager->progressMarkCount = 0;
+	FillMemory(manager->progressMarks, 0, 1);
 }
 
-// Scatters n pooled objects around a point: with n above 0 it spreads them around a circle (class
-// 0x58). With a negative n it lowers the controller's level by a band step once the countdowns run
-// out, and moves the thresholds as the level crosses the table's ranges.
-void ScatterObjectsAtPoint(ScatterController* self, void* p, s32 n, s32 flag)
+// What a defeated guard or a broken object drops at a point (while the world's coins are enabled):
+// n coins for n above 0, nothing for 0, and for COIN_DROP_ASSISTED an extra life when its
+// countdown has run out and the extra-life meter allows (which costs the meter), else a bonus of
+// 4 to 6 coins when its countdown has run out, else 1 to 3. Unless keepCountdowns is set the drop
+// counts down both countdowns and wears the meter down a little.
+void DropRewardPickups(AssistController* self, void* p, s32 n, s32 keepCountdowns)
 {
     s32 did = 0;
-    if ((g_currentWorld)->scatterCountEnabled != 0 && n != 0) {
-        if (!flag) {
-            self->bandCountdown--;
-            self->countdown--;
+    if ((g_currentWorld)->coinsEnabled != 0 && n != 0) {
+        if (!keepCountdowns) {
+            self->dropsUntilLife--;
+            self->dropsUntilBonus--;
         }
         if (n > 0) {
             ScatterPickups(g_currentWorld, 0x58, (Vec4*)p, n, 0);
         } else {
-            if (self->bandCountdown < 0) {
-                if (g_currentLevel->secondScatterLevel != 0.0f) {
+            if (self->dropsUntilLife < 0) {
+                if (g_currentLevel->extraLifeMeter != 0.0f) {
                     did = 1;
-                    g_currentLevel->secondScatterLevel = ClampToRange(&g_unitRange, g_currentLevel->secondScatterLevel + ((ScatterTable*)self->table)->bandLevelStep);
+                    g_currentLevel->extraLifeMeter = ClampToRange(&g_unitRange, g_currentLevel->extraLifeMeter + ((AssistTuning*)self->table)->lifeMeterCostPerLife);
                 }
                 s32 i = 0;
                 ThresholdRange* r = 0;
-                while (i < ((ScatterTable*)self->table)->count) {
-                    r = &((ScatterTable*)self->table)->ranges[i];
-                    if (g_currentLevel->secondScatterLevel >= r->threshold) break;
+                while (i < ((AssistTuning*)self->table)->lifeIntervalCount) {
+                    r = &((AssistTuning*)self->table)->lifeIntervals[i];
+                    if (g_currentLevel->extraLifeMeter >= r->threshold) break;
                     i++;
                 }
-                self->bandCountdown = RandomIntInRange(r->low, r->high);
+                self->dropsUntilLife = RandomIntInRange(r->low, r->high);
             }
-            if (!flag) {
-                for (s32 i = 0; i < ((ScatterTable*)self->table)->count - 1; i++) {
-                    if (((ScatterTable*)self->table)->ranges[i].threshold <= g_currentLevel->secondScatterLevel) {
-                        s32 v = RandomIntInRange(((ScatterTable*)self->table)->ranges[i].low, ((ScatterTable*)self->table)->ranges[i].high);
-                        self->bandCountdown = (self->bandCountdown < v) ? self->bandCountdown : v;
+            if (!keepCountdowns) {
+                for (s32 i = 0; i < ((AssistTuning*)self->table)->lifeIntervalCount - 1; i++) {
+                    if (((AssistTuning*)self->table)->lifeIntervals[i].threshold <= g_currentLevel->extraLifeMeter) {
+                        s32 v = RandomIntInRange(((AssistTuning*)self->table)->lifeIntervals[i].low, ((AssistTuning*)self->table)->lifeIntervals[i].high);
+                        self->dropsUntilLife = (self->dropsUntilLife < v) ? self->dropsUntilLife : v;
                         goto done;
                     }
                 }
             done:;
             }
             if (did) {
-                ScatterPickups(g_currentWorld, 0x57, (Vec4*)p, 1, 0);
+                ScatterPickups(g_currentWorld, 0x57, (Vec4*)p, 1, 0);  // an extra life (ExtraLifePickup)
             } else {
                 s32 a, b;
-                if (self->countdown < 0) {
-                    a = self->refillLo;
-                    b = self->refillHi;
-                    self->countdown = RandomIntInRange(LevelLerp::Get(((ScatterTable*)self->table)->countLoStart, ((ScatterTable*)self->table)->countLoEnd), LevelLerp::Get(((ScatterTable*)self->table)->countHiStart, ((ScatterTable*)self->table)->countHiEnd));
+                if (self->dropsUntilBonus < 0) {
+                    a = self->bonusCoinsMin;
+                    b = self->bonusCoinsMax;
+                    self->dropsUntilBonus = RandomIntInRange(AssistLerp::Get(((AssistTuning*)self->table)->bonusIntervalMinAtZero, ((AssistTuning*)self->table)->bonusIntervalMinAtFull), AssistLerp::Get(((AssistTuning*)self->table)->bonusIntervalMaxAtZero, ((AssistTuning*)self->table)->bonusIntervalMaxAtFull));
                 } else {
-                    a = self->countLo;
-                    b = self->countHi;
+                    a = self->coinsMin;
+                    b = self->coinsMax;
                 }
                 n = RandomIntInRange(a, b);
                 if (n) ScatterPickups(g_currentWorld, 0x58, (Vec4*)p, n, 0);
             }
         }
     }
-    if (!flag) {
-        g_currentLevel->secondScatterLevel = ClampToRange(&g_unitRange, g_currentLevel->secondScatterLevel + ((ScatterTable*)self->table)->levelStep);
+    if (!keepCountdowns) {
+        g_currentLevel->extraLifeMeter = ClampToRange(&g_unitRange, g_currentLevel->extraLifeMeter + ((AssistTuning*)self->table)->lifeMeterDecayPerDrop);
     }
 }
 
-// Stores the level, clamped to the table's range, in the current entry's first level.
-void SetScatterLevel(ScatterController* object, f32 level)
+// Stores the assist level, clamped to the tuning's bounds.
+void SetAssistLevel(AssistController* object, f32 level)
 {
 	f32 value = ClampToRange((ValueRange*)object->table, level);
-	g_currentLevel->scatterLevel = value;
+	g_currentLevel->assistLevel = value;
 }
 
 void SetListLinkOffset(ObjectList* self, s32 offset)
@@ -2521,17 +2524,17 @@ u16 g_stepWaitButtonMasks[16] = {0x40,0x40,0x80,0x20,0x10,4,1,8,2,0,0,0,0,0,0,0}
 u8 g_stepWaitButtonGlyphs[16] = {0x58,0x58,0x53,0x4F,0x54,0x4C,0x6C,0x52,0x72,0x28,0x29,0x28,0x28,0x58,0,0};
 // size: s32 counter (lw/sw), 4 bytes before an 8-aligned next label
 s32 g_controlBlockingElementCount = 0;
-ThresholdRange g_thresholdRanges[4] = {
+ThresholdRange g_extraLifeIntervals[4] = {
     { 0.8f, 2, 5 }, { 0.4f, 6, 10 }, { 0.2f, 15, 25 }, { 0.0f, 50, 100 }
 };
-ScatterTable g_scatterTablesPlain[2] = {
-    { 0, 1.0f, 0.0f, 0.6f, 0.1f, -0.8f, 0.0f, 4, 6, 0, 2, 0.399f, 1, 0.799f, 2, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_thresholdRanges, 0 },
-    { 0, 0.5f, 0.0f, 0.2f, 0.1f, -0.4f, -0.4f, 4, 6, 0, 2, 0.399f, 0, 0.799f, 0, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_thresholdRanges, 0 },
+AssistTuning g_assistTuningNormal[2] = {
+    { 0, 1.0f, 0.0f, 0.6f, 0.1f, -0.8f, 0.0f, 4, 6, 0, 2, 0.399f, 1, 0.799f, 2, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_extraLifeIntervals, 0 },
+    { 0, 0.5f, 0.0f, 0.2f, 0.1f, -0.4f, -0.4f, 4, 6, 0, 2, 0.399f, 0, 0.799f, 0, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_extraLifeIntervals, 0 },
 };
-ScatterTable g_scatterTableFlagged = { 0, 0.0f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, 4, 6, 0, 2, 0.399f, 0, 0.799f, 0, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_thresholdRanges, 0 };
-ScatterTable g_scatterTableEarlyGame = { 0, 1.0f, 0.0f, 0.0f, 0.1f, -0.8f, 0.0f, 4, 6, 0, 2, 0.399f, 1, 0.799f, 2, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_thresholdRanges, 0 };
+AssistTuning g_assistTuningKeyFound = { 0, 0.0f, 0.0f, 0.2f, 0.0f, 0.0f, 0.0f, 4, 6, 0, 2, 0.399f, 0, 0.799f, 0, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_extraLifeIntervals, 0 };
+AssistTuning g_assistTuningNoCarryOver = { 0, 1.0f, 0.0f, 0.0f, 0.1f, -0.8f, 0.0f, 4, 6, 0, 2, 0.399f, 1, 0.799f, 2, 0.075f, 0.25f, -0.2f, -0.003f, 2, 0.075f, 4, g_extraLifeIntervals, 0 };
 // size: func_00151A68 clears 0x24 bytes of it
-ScatterController g_scatterController = {};
+AssistController g_assistController = {};
 // size: semaphore id from func_002027A0 (lw/sw), 4-byte label
 DmaChannel* g_vif0Channel = 0;
 DmaChannel* g_vif1Channel = 0;

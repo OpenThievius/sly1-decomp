@@ -363,9 +363,9 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void EnterAgentState(Agent* self, s32 evt, Animation* arg);
 void MarkBossBeaten(s32 n);
 struct FlaggedObject;
-struct ScatterController;
-void RaiseScatterLevelForObject(ScatterController* obj, FlaggedObject* node);
-extern u8 g_scatterController[];
+struct AssistController;
+void LowerAssistForProgress(AssistController* obj, FlaggedObject* node);
+extern u8 g_assistController[];
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void CopyMemory(void* dst, void* src, u32 size);
 void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* e);
@@ -705,7 +705,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 a, Animation* b)
             break;
         }
         if (TestFlagTableBit((FlagTable*)g_flagTable, self->phaseFlagIndices[slot]) == 0) {
-            RaiseScatterLevelForObject((ScatterController*)g_scatterController, 0);
+            LowerAssistForProgress((AssistController*)g_assistController, 0);
         }
         SetFlagTableBit((FlagTable*)g_flagTable, self->phaseFlagIndices[slot]);
         self->phasesLeft = 3 - slot;
@@ -1909,11 +1909,11 @@ LINKER_REMNANT(func_001EB458);
 
 // Start-up of the dodge collider: runs InitSwitchedCollider, then sets its timing window by
 // blending between the two widths of g_mzRubyTimingWindowRange with a quadratic of the level's
-// scatter level (g_mzRubyTimingWindowCurve), clamped to the unit range.
+// assist level (g_mzRubyTimingWindowCurve), clamped to the unit range.
 void InitMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 {
     InitSwitchedCollider(self);
-    f32 t = g_currentLevel->scatterLevel;
+    f32 t = g_currentLevel->assistLevel;
     f32 x = g_mzRubyTimingWindowCurve[0] + t * (g_mzRubyTimingWindowCurve[1] + t * g_mzRubyTimingWindowCurve[2]);
     f32 lo = g_unitRange.lo;
     f32 hi = g_unitRange.hi;

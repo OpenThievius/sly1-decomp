@@ -31,7 +31,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt);
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
 void UpdateSwampSkiff(SwampSkiff* self, f32 dt);
 TikiTorchView* FindUnlitTorchAhead(SwampSkiff* self);
-void ApplySwampSkiffRatioToScatter(SwampSkiff* self);
+void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
 void EndSwampSkiffOnTimeout(s32 unused, s32 flag);
 void HandleSwampSkiffActivation(SwampSkiff* a, void* b);
 void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt);

@@ -1265,7 +1265,7 @@ void LeaveAgentState(Agent* self, s32 mode)
 
 
 void SetAnimationPlayerSpeed(AnimationPlayer* t, f32 x);
-struct ScatterController;
+struct AssistController;
 void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 fa, f32 fb, s32 flags, AnimationPlayer** out);
 void CreateAnimationPlayer(Animation* self, BaseObject* alt, s32 npairs, TargetBinding* pairs, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
 Attachment* FindPlayerAttachmentByOwner(AnimationPlayer* a0, s32 owner);
@@ -1274,10 +1274,10 @@ void GatherAnimationEventObjects(Animation* self, BaseObject* ctx, s32* outCount
 void FadeOutPlacedObject(Collider* self, f32 time);
 
 extern u8 g_flagTable[];
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 
 // Set-up on entering the agent's new state: follows the state's secondary clip as the mesh, does
-// the per-state work (a main player in state 1, the scatter, flag bit, fade-out and contact change
+// the per-state work (a main player in state 1, the coin drop, flag bit, fade-out and contact change
 // in state 11, one hit used up in state 16, deadlines reset in 6, 7 and 10), then starts the
 // state's clip on the state player at the remembered phase and faces along the path or at the goal.
 void EnterAgentState(Agent* self, s32 evt, Animation* arg)
@@ -1328,7 +1328,7 @@ void EnterAgentState(Agent* self, s32 evt, Animation* arg)
         s32 count;
         BaseObject** list;
         TransformPointBetweenFrames(self, 0, (Vec4*)self->coinDropOffset, (Vec4*)&vec);
-        ScatterObjectsAtPoint((ScatterController*)g_scatterController, &vec, self->coinDropCount, self->coinDropKeepsCountdowns);
+        DropRewardPickups((AssistController*)g_assistController, &vec, self->coinDropCount, self->coinDropKeepsCountdowns);
         InitContactPairFlags(g_currentWorld, self);
         if (((Animation*)self->mainClip) != 0) {
             s32 i;

@@ -12,7 +12,7 @@ void LoadWorld(World* self, BufferedStream* s)
     ListFrame walk;
     ListFrame frame;
     s32 i;
-    ResetScatterController((ScatterController*)g_scatterController);
+    ResetAssistForLevel((AssistController*)g_assistController);
     InitScriptValuePools();
     g_scriptStreamExtras = ReadBufferedU8(s);
     self->soundBank = ReadBufferedS16(s);
@@ -78,7 +78,7 @@ void LoadWorld(World* self, BufferedStream* s)
     }
     g_activeListFrames = frame.prev;
     RunQueuedCalls(self);
-    UpdateScatterLevelLimits((ScatterController*)g_scatterController);
+    ApplyLevelEntryAssist((AssistController*)g_assistController);
     ResumeElementStackState(&g_elementStack);
     if (((MapScreen_eu*)&g_mapScreenList)->current == 0 && g_saveData->episodeIndex != 0) {
         AllocateZeroedFrontMemory(0x80000);

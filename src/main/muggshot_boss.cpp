@@ -612,7 +612,7 @@ void GetMuggshotBossLevelFactor(MuggshotBoss* a0, f32* a1)
     switch (kind) {
     case MUGGSHOT_STAGE_FIGHT_1:
         {
-            f32 v = g_currentLevel->scatterLevel * 1.3f - 0.3f;
+            f32 v = g_currentLevel->assistLevel * 1.3f - 0.3f;
             f32 one = 1.0f;
             if (v < 0.0f) {
                 v = 0.0f;
@@ -624,7 +624,7 @@ void GetMuggshotBossLevelFactor(MuggshotBoss* a0, f32* a1)
         break;
     case MUGGSHOT_STAGE_FIGHT_2:
         {
-            f32 v = g_currentLevel->scatterLevel * 1.3f - 0.3f;
+            f32 v = g_currentLevel->assistLevel * 1.3f - 0.3f;
             f32 one = 1.0f;
             if (v < 0.0f) {
                 v = 0.0f;
@@ -635,7 +635,7 @@ void GetMuggshotBossLevelFactor(MuggshotBoss* a0, f32* a1)
         }
         break;
     default:
-        *a1 = g_currentLevel->scatterLevel * g_currentLevel->scatterLevel;
+        *a1 = g_currentLevel->assistLevel * g_currentLevel->assistLevel;
         break;
     }
 }

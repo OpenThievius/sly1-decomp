@@ -52,7 +52,7 @@ void SetPairControllerState(PairController* self, s32 state)
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         }
         for (o = O(self, 0x384); o; o = O(o, 0x5B0)) SetPairedState((PairedObject*)o, 8);
-        ResetScatterLevels((ScatterController*)g_scatterController);
+        ResetAssist((AssistController*)g_assistController);
         break;
     case 3:
         v = FindFirstObjectById(self->world, 0x105, 0x33E, 0);
@@ -65,7 +65,7 @@ void SetPairControllerState(PairController* self, s32 state)
             BaseObject* l = (BaseObject*)P(o, 0x55C);
             if (l == 0 || l->parent != o) SetPairedState((PairedObject*)o, 7);
         }
-        RaiseScatterLevels((ScatterController*)g_scatterController, 1.0f);
+        RaiseAssistForFailure((AssistController*)g_assistController, 1.0f);
         break;
     case 4:
         SetPauseMenuLayerPage((PauseMenu*)&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);

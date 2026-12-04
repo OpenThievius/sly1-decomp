@@ -765,7 +765,7 @@
      "address": "12696",
      "metadata": {
       "virtual_address": "1061472",
-      "demangled_name": "ScatterScriptRandomObjects"
+      "demangled_name": "ScatterScriptRandomCoins"
      }
     },
     {
@@ -14851,7 +14851,7 @@
      "address": "3904",
      "metadata": {
       "virtual_address": "1362072",
-      "demangled_name": "ApplyChickenHuntRatioToScatter"
+      "demangled_name": "RaiseAssistForChickenHuntResult"
      }
     },
     {
@@ -15929,7 +15929,7 @@
      "address": "11296",
      "metadata": {
       "virtual_address": "1383696",
-      "demangled_name": "GetScatterController"
+      "demangled_name": "GetAssistController"
      }
     },
     {
@@ -15939,7 +15939,7 @@
      "address": "11312",
      "metadata": {
       "virtual_address": "1383712",
-      "demangled_name": "ClearScatterController"
+      "demangled_name": "ClearAssistController"
      }
     },
     {
@@ -15949,7 +15949,7 @@
      "address": "11344",
      "metadata": {
       "virtual_address": "1383744",
-      "demangled_name": "ResetScatterController"
+      "demangled_name": "ResetAssistForLevel"
      }
     },
     {
@@ -15959,7 +15959,7 @@
      "address": "12016",
      "metadata": {
       "virtual_address": "1384416",
-      "demangled_name": "UpdateScatterLevelLimits"
+      "demangled_name": "ApplyLevelEntryAssist"
      }
     },
     {
@@ -15969,7 +15969,7 @@
      "address": "12256",
      "metadata": {
       "virtual_address": "1384656",
-      "demangled_name": "NotifyScatterControllerLoaded"
+      "demangled_name": "NotifyAssistControllerLoaded"
      }
     },
     {
@@ -15979,7 +15979,7 @@
      "address": "12264",
      "metadata": {
       "virtual_address": "1384664",
-      "demangled_name": "RaiseScatterLevels"
+      "demangled_name": "RaiseAssistForFailure"
      }
     },
     {
@@ -15989,7 +15989,7 @@
      "address": "12448",
      "metadata": {
       "virtual_address": "1384848",
-      "demangled_name": "RaiseScatterLevelForObject"
+      "demangled_name": "LowerAssistForProgress"
      }
     },
     {
@@ -15999,7 +15999,7 @@
      "address": "12688",
      "metadata": {
       "virtual_address": "1385088",
-      "demangled_name": "ResetScatterLevels"
+      "demangled_name": "ResetAssist"
      }
     },
     {
@@ -16009,7 +16009,7 @@
      "address": "12760",
      "metadata": {
       "virtual_address": "1385160",
-      "demangled_name": "ScatterObjectsAtPoint"
+      "demangled_name": "DropRewardPickups"
      }
     },
     {
@@ -16019,7 +16019,7 @@
      "address": "13784",
      "metadata": {
       "virtual_address": "1386184",
-      "demangled_name": "SetScatterLevel"
+      "demangled_name": "SetAssistLevel"
      }
     },
     {
@@ -27638,7 +27638,7 @@
      "address": "4096",
      "metadata": {
       "virtual_address": "1671456",
-      "demangled_name": "ApplySwampSkiffRatioToScatter"
+      "demangled_name": "RaiseAssistForSwampSkiffResult"
      }
     },
     {
@@ -40090,7 +40090,7 @@
      "address": "16336",
      "metadata": {
       "virtual_address": "1959808",
-      "demangled_name": "ScatterRandomObjects"
+      "demangled_name": "ScatterRandomCoins"
      }
     },
     {
@@ -40100,7 +40100,7 @@
      "address": "16416",
      "metadata": {
       "virtual_address": "1959888",
-      "demangled_name": "SetScatterLevelBuiltin"
+      "demangled_name": "SetScriptAssistLevel"
      }
     },
     {
@@ -40110,7 +40110,7 @@
      "address": "16448",
      "metadata": {
       "virtual_address": "1959920",
-      "demangled_name": "GetGameStateDeltaTime"
+      "demangled_name": "GetScriptAssistLevel"
      }
     },
     {
@@ -40120,7 +40120,7 @@
      "address": "16472",
      "metadata": {
       "virtual_address": "1959944",
-      "demangled_name": "SetCurrentScatterLevel"
+      "demangled_name": "SetScriptExtraLifeMeter"
      }
     },
     {
@@ -40130,7 +40130,7 @@
      "address": "16520",
      "metadata": {
       "virtual_address": "1959992",
-      "demangled_name": "GetCurrentScatterLevel"
+      "demangled_name": "GetScriptExtraLifeMeter"
      }
     },
     {

@@ -24,7 +24,7 @@ void EnterBombRoosterAgentState(BombRoosterAgent* self, s32 evt, Animation* arg)
 void InitChickenHuntManager(ChickenHuntManager* self);
 void StartChickenHuntManager(ChickenHuntManager* self);
 void ComputeChickenHuntRates(ChickenHuntManager* o);
-void ApplyChickenHuntRatioToScatter(ChickenHuntManager* self);
+void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
 void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
 void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt);
 void ShowChickenHuntDisplays(ChickenHuntManager* self);

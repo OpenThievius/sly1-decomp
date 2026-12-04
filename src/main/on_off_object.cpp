@@ -196,7 +196,7 @@ struct OwnedStream : BufferedStream {
 };
 
 extern u8 g_packetBufferMemory[];
-extern u8 g_scatterController[];
+extern u8 g_assistController[];
 extern u8 D_002623D8[];
 
 extern f32 g_frameStep;
@@ -1380,7 +1380,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     UpdateSoundEmitters();
     SetVolumeChannelFactor(0xA, 0, 1.0f);
     FindOrActivateSwitchedCollider(g_currentWorld, self->arrivalKeyA, self->arrivalKeyB);
-    NotifyScatterControllerLoaded(g_scatterController);
+    NotifyAssistControllerLoaded(g_assistController);
     ResetCounter((Counter*)D_002623D8);
     RestoreSelectionCaptionCamera(&g_selectionCaption);
     UpdateWorldContacts(g_currentWorld, 0);

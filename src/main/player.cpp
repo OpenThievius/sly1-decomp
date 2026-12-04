@@ -23,7 +23,7 @@
 #include "font.h"
 #include "level_entry.h"
 #include "threshold_range.h"
-#include "scatter_controller.h"
+#include "assist_controller.h"
 #include "render_frame.h"
 #include "background_job.h"
 #include "vu0.h"
