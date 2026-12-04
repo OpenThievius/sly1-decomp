@@ -10,7 +10,7 @@
 #include "switched_collider.h"
 #include "node_query.h"
 #include "clockwerk_boss.h"
-#include "world5_countdown.h"
+#include "clockwerk_head.h"
 #include "entry_queue.h"
 #include "object_link.h"
 #include "message_body.h"
@@ -5038,7 +5038,7 @@ void TransformStateToAncestorFrame(PlacedObject* self, PlacedObject* top, Vec4* 
 
 // NEAR: 0x558 clamp uses movz with the operand order ours does not reproduce; msg->fC mask load goes to the other register
 
-extern s32 g_world5CountdownRequest;
+extern s32 g_clockwerkHeadStateRequest;
 
 void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
 
@@ -5077,7 +5077,7 @@ void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, Anima
 
 
 
-extern s32 g_world5CountdownRequest;
+extern s32 g_clockwerkHeadStateRequest;
 
 
 void StartPlacedObject(void* self);
@@ -5399,8 +5399,8 @@ void SetWorldActiveFollower(World* self, void* v);
 void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
 
 
-extern s32 g_world5CountdownRequest;
-extern s32 g_timeoutFired;
+extern s32 g_clockwerkHeadStateRequest;
+extern s32 g_clockwerkHeadEndingStarted;
 
 void StopAnimationPlayer(AnimationPlayer* self);
 
@@ -5419,7 +5419,7 @@ extern f32 g_gameClock[];
 extern Rgba4 g_defaultModelColor;
 
 extern "C" f32 Cosine(f32 x);
-void SetObjectTreeRecordValue(World5ModeCollider* o, u32 value);
+void SetObjectTreeRecordValue(Jetpack* o, u32 value);
 void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform* xf);
 
 

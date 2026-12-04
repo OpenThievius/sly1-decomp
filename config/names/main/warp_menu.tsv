@@ -40,7 +40,7 @@ func_001EA620	ApproachValueClampingVelocity	runs ApproachValueWithRamp, then whe
 func_001EA728	ApproachAngleWithRamp	wraps the angle difference with WrapAngle, runs ApproachValueWithRamp on it and wraps the sum with the start angle
 func_001EA798	ApproachAngleClampingVelocity	wraps the angle difference, runs ApproachValueClampingVelocity on it and wraps the sum with the start angle
 func_001EA818	ApproachPointWithRamp	original assembly: moves a point toward a target along the line between them by ApproachValueWithRamp of the distance, writing the new point and, when asked, the velocity; UpdatePlayer, UpdatePanelStick and the player's path and target controls call it
-func_001EA918	ApproachRotationWithRamp	original assembly: turns a rotation toward a target rotation: the axis and angle between them (MultiplyMatrices3x3, MatrixToAxisAngle), ApproachValueWithRamp on the angle and the rotation about the axis (BuildAxisAngleMatrix); ControlWorld5ModeCollider, ControlModeWalker and UpdatePlayerLinkPose call it
+func_001EA918	ApproachRotationWithRamp	original assembly: turns a rotation toward a target rotation: the axis and angle between them (MultiplyMatrices3x3, MatrixToAxisAngle), ApproachValueWithRamp on the angle and the rotation about the axis (BuildAxisAngleMatrix); ControlJetpack, ControlModeWalker and UpdatePlayerLinkPose call it
 func_001EAA70	RandomIntInRange	returns a + (random value mod b - a + 1) for a != b, using func_001F6708
 func_001EAAE0	RandomFloatInRange	returns a when a == b, else a + (b - a) times a random 31-bit integer from func_001F6708 scaled by 2^-31
 func_001EAB48	RandomGaussian	draws points in the unit circle by RandomFloatInRange, applies the polar transform with log and square root, scales by deviation, adds mean and clamps to mean +- limit when limit is nonzero
@@ -78,7 +78,7 @@ func_001EC0B8	RegisterMzRubyBoss	slot 6 of class 0x13: runs RegisterSwitchedColl
 func_001EC0D8	CanMzRubyBossAttackTarget	slot 93 of class 0x13: decides by the state its walker is in (func_001B6598): the 0x4ED group while +0xC20 is set, the 0x4EE group by the phase +0xC94 (0 moves it to 1)
 func_001EC188	CanMzRubyBossSeeTarget	slot 0x16C of class 0x13, the slot of CanConeAgentSeeTarget and CanMuggshotBossSeeTarget: always 1
 func_001EC190	DrawMzRubyBossHurtRing	the deferred draw DrawMzRubyBoss queues: fills its parameter block once, finds an anim record (FindAnimRecord), scales its colours (ScaleQuadword) and draws the agent's ring of entries with DrawAngleSortedRing
-func_001EC380	ApplyMzRubyBossTransform	slot 0xA0 of class 0x13, the slot BlendPlayerPose and ApplyWorld5ModeColliderTint fill: in state 16 (+0x724) builds its own transform (BuildPlacedObjectTransform) with +0x44 cleared and passes it to the base func_00125C90 instead of the given one
+func_001EC380	ApplyMzRubyBossTransform	slot 0xA0 of class 0x13, the slot BlendPlayerPose and ApplyJetpackHurtTint fill: in state 16 (+0x724) builds its own transform (BuildPlacedObjectTransform) with +0x44 cleared and passes it to the base func_00125C90 instead of the given one
 func_001EC3D8	DrawMzRubyBoss	slot 37 of class 0x13, its override of DrawAgent
 func_001EC478	LeaveMzRubyBossState	slot 91 of class 0x13: runs LeaveAgentState and, leaving state 16, resets the phase +0xC94 and moves its walker from 0x4EE, 0x4F1 or 0x4F4 to the next state
 func_001EC528	DecrementMzRubyBossGauge	the script built-in func_00108B48 calls it: lowers the gauge bar's count (DecrementGaugeCount), sets +0xA68 to 2 and snaps the bar's fill to its target

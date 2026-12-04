@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the D_00270650 aim at 0x580 (US 0x270; PAL's ScreenElement is 0x310 bytes longer).
 
-void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
+void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
 {
     Mat3 mats[2];
     s32 i;
@@ -12,8 +12,8 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
     f32 hiY;
     f32 loY;
 
-    if (self->mode == 3 && HasLuckyCharm() != 0) {
-        World5ModeColliderSource* src = (World5ModeColliderSource*)self->modeAnimPlayer;
+    if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm() != 0) {
+        JetpackSource* src = (JetpackSource*)self->modeAnimPlayer;
         if (src == 0 || src->f18 == 0.0f) {
             self->desc05()->m50(self);
         } else {
@@ -21,7 +21,7 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
                 ClearPadPressedBits(pad, 0x40);
                 self->buttonPressTime = g_gameTime;
             }
-            if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_world5ButtonWindow[0]) {
+            if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_jetpackButtonWindow[0]) {
                 self->desc05()->m50(self);
             }
         }
@@ -38,39 +38,39 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
         SetStateWalkerTarget((StateWalker*)self->stateWalker, key);
     }
     switch (self->mode) {
-    case 2:
-    case 3:
-    case 4: {
+    case JETPACK_MODE_FLY:
+    case JETPACK_MODE_CHARM_HIT:
+    case JETPACK_MODE_FALL: {
         Vec4 at;
         Vec4 pos;
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->v140, &at);
-        f32 u = (at.y - g_world5AimMapY[0]) / g_world5AimMapY[1];
-        f32 v = (at.z - g_world5AimMapZ[0]) / g_world5AimMapZ[1];
-        ApproachValueWithRamp(self->aimX, u + g_world5AimMargin[1], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &hiX);
-        ApproachValueWithRamp(self->aimX, u + g_world5AimMargin[0], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &loX);
-        ApproachValueWithRamp(self->aimY, v + g_world5AimMargin[1], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &hiY);
-        ApproachValueWithRamp(self->aimY, v + g_world5AimMargin[0], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &loY);
+        f32 u = (at.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
+        f32 v = (at.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
+        ApproachValueWithRamp(self->aimX, u + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
+        ApproachValueWithRamp(self->aimX, u + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loX);
+        ApproachValueWithRamp(self->aimY, v + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiY);
+        ApproachValueWithRamp(self->aimY, v + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loY);
         f32 stickY = pad->stickY;
         if (g_saveData->optionFlags & 0x800) {
             stickY = -stickY;
         }
         f32 tx;
         f32 ty;
-        if (self->mode == 2) {
+        if (self->mode == JETPACK_MODE_FLY) {
             tx = loX + (pad->stickX + 1.0f) * ((hiX - loX) * 0.5f);
             ty = loY + (stickY + 1.0f) * ((hiY - loY) * 0.5f);
         } else {
             tx = (loX + hiX) * 0.5f;
             ty = (loY + hiY) * 0.5f;
         }
-        self->aimRateX = ApproachValueWithRamp(self->aimRateX, tx, dt, (RampProfile*)g_world5AimSpeedRamp, 0);
-        self->aimRateY = ApproachValueWithRamp(self->aimRateY, ty, dt, (RampProfile*)g_world5AimSpeedRamp, 0);
-        self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, u + g_world5AimMargin[0], u + g_world5AimMargin[1]);
-        f32 w = ClampBetween(self->aimY + dt * self->aimRateY, v + g_world5AimMargin[0], v + g_world5AimMargin[1]);
+        self->aimRateX = ApproachValueWithRamp(self->aimRateX, tx, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
+        self->aimRateY = ApproachValueWithRamp(self->aimRateY, ty, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
+        self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, u + g_jetpackAimMargin[0], u + g_jetpackAimMargin[1]);
+        f32 w = ClampBetween(self->aimY + dt * self->aimRateY, v + g_jetpackAimMargin[0], v + g_jetpackAimMargin[1]);
         self->aimY = w;
         f32 h = self->aimX;
-        Vu0::Q(pos) = Vu0::FromFloats(at.x, g_world5AimMapY[0] + h * (g_world5AimMapY[1] + h * g_world5AimMapY[2]),
-                                      g_world5AimMapZ[0] + w * (g_world5AimMapZ[1] + w * g_world5AimMapZ[2]));
+        Vu0::Q(pos) = Vu0::FromFloats(at.x, g_jetpackAimMapY[0] + h * (g_jetpackAimMapY[1] + h * g_jetpackAimMapY[2]),
+                                      g_jetpackAimMapZ[0] + w * (g_jetpackAimMapZ[1] + w * g_jetpackAimMapZ[2]));
         TransformPointBetweenFrames((PlacedObject*)self->aimFrame, 0, &pos, &pos);
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &pos, (Vec4*)((u8*)self->f650 + 0xF0));
         ProjectPointToCamera(g_camera, &pos, (f32*)((u8*)&g_spinningSpriteElement + 0x580));
@@ -80,27 +80,27 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
             BuildBasisFromXAndZHint(&dir, &g_unitZVector, &mats[i]);
             TransformRotationBetweenFrames(0, (PlacedObject*)self->turnedParts[i]->parent, &mats[i], &mats[i]);
         }
-        ApproachValueWithRamp(self->poseX, g_world5SteerLimits[1], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &hiX);
-        ApproachValueWithRamp(self->poseX, g_world5SteerLimits[0], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &loX);
-        ApproachValueWithRamp(self->poseY, g_world5SteerLimits[1], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &hiY);
-        ApproachValueWithRamp(self->poseY, g_world5SteerLimits[0], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &loY);
-        RampProfile3 prof = *(RampProfile3*)g_world5SteerRamp;
-        if (self->mode == 2) {
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loX);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiY);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loY);
+        RampProfile3 prof = *(RampProfile3*)g_jetpackSteerRamp;
+        if (self->mode == JETPACK_MODE_FLY) {
             tx = loX + (pad->stickX + 1.0f) * ((hiX - loX) * 0.5f);
             ty = loY + (stickY + 1.0f) * ((hiY - loY) * 0.5f);
         } else {
-            f32 k = (g_gameTime - self->modeStartTime) / ((World5ModeColliderSource*)self->modeAnimPlayer)->lengthRecord->length;
-            f32 s = g_world5SteerProgressCoefficients[0] + k * (g_world5SteerProgressCoefficients[1] + k * g_world5SteerProgressCoefficients[2]);
+            f32 k = (g_gameTime - self->modeStartTime) / ((JetpackSource*)self->modeAnimPlayer)->lengthRecord->length;
+            f32 s = g_jetpackSteerProgressCoefficients[0] + k * (g_jetpackSteerProgressCoefficients[1] + k * g_jetpackSteerProgressCoefficients[2]);
             tx = (loX + hiX) * 0.5f;
             ty = hiY;
             s = ClampBetween(s, g_unitRange.lo, g_unitRange.hi);
             prof.maxSpeed *= s;
             prof.endSpeed *= s;
         }
-        self->poseRateX = ApproachValueWithRamp(self->poseRateX, tx, dt, (RampProfile*)&prof, 0);
-        self->poseRateY = ApproachValueWithRamp(self->poseRateY, ty, dt, (RampProfile*)&prof, 0);
-        self->poseX = ClampBetween(self->poseX + dt * self->poseRateX, g_world5SteerLimits[0], g_world5SteerLimits[1]);
-        self->poseY = ClampBetween(self->poseY + dt * self->poseRateY, g_world5SteerLimits[0], g_world5SteerLimits[1]);
+        self->steerRateX = ApproachValueWithRamp(self->steerRateX, tx, dt, (RampProfile*)&prof, 0);
+        self->steerRateY = ApproachValueWithRamp(self->steerRateY, ty, dt, (RampProfile*)&prof, 0);
+        self->steerX = ClampBetween(self->steerX + dt * self->steerRateX, g_jetpackSteerLimits[0], g_jetpackSteerLimits[1]);
+        self->steerY = ClampBetween(self->steerY + dt * self->steerRateY, g_jetpackSteerLimits[0], g_jetpackSteerLimits[1]);
 
         Mat3 pitch;
         Mat3 yaw;
@@ -114,13 +114,13 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
         if (rel.x < 0.0f) {
             sx = -sx;
         }
-        BuildAxisAngleMatrix(&g_unitXVector, g_world5PitchCoefficients[0] + sx * (g_world5PitchCoefficients[1] + sx * g_world5PitchCoefficients[2]), &pitch);
+        BuildAxisAngleMatrix(&g_unitXVector, g_jetpackPitchCoefficients[0] + sx * (g_jetpackPitchCoefficients[1] + sx * g_jetpackPitchCoefficients[2]), &pitch);
         f32 sy = pad->stickY;
-        BuildAxisAngleMatrix(&g_unitYVector, g_world5YawCoefficients[0] + sy * (g_world5YawCoefficients[1] + sy * g_world5YawCoefficients[2]), &yaw);
+        BuildAxisAngleMatrix(&g_unitYVector, g_jetpackYawCoefficients[0] + sy * (g_jetpackYawCoefficients[1] + sy * g_jetpackYawCoefficients[2]), &yaw);
         *(Vu0::Vec*)&to = Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)self->aimFrame)->v140), Vu0::Vec::Of(self->v140));
         BuildBasisFromXAndZHint(&to, &g_unitZVector, &face);
         f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->v150), Vu0::Q(self->v150))));
-        f32 angle = ClampBetween(g_world5TiltCoefficients[0] + speed * (g_world5TiltCoefficients[1] + speed * g_world5TiltCoefficients[2]), g_world5TiltLimits[0], g_world5TiltLimits[1]);
+        f32 angle = ClampBetween(g_jetpackTiltCoefficients[0] + speed * (g_jetpackTiltCoefficients[1] + speed * g_jetpackTiltCoefficients[2]), g_jetpackTiltLimits[0], g_jetpackTiltLimits[1]);
         Vu0::Vec n;
         n.q = Vu0::FromFloats(-self->v150.y, self->v150.x, 0.0f);
         *(Vu0::Vec*)&axis = n;
@@ -148,12 +148,12 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
     }
     Mat3 rot;
     for (i = 0; i < 2; i++) {
-        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &mats[i], (RampProfile*)g_world5PartRotationRamp, dt, &rot, 0);
+        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &mats[i], (RampProfile*)g_jetpackPartRotationRamp, dt, &rot, 0);
         self->turnedParts[i]->desc02()->m1E(self->turnedParts[i], &rot);
     }
     if (self->thirdTurnedPart->orientationAttachment == 0) {
         MulRotationRowsIndexed(&aim, aim, self->thirdTurnedPart->m1A0);
-        ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &aim, (RampProfile*)g_world5AimRotationRamp, dt, &rot, 0);
+        ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &aim, (RampProfile*)g_jetpackAimRotationRamp, dt, &rot, 0);
         self->thirdTurnedPart->desc02()->m1E(self->thirdTurnedPart, &rot);
     }
     HandleStepSequenceSkipButtons(self, pad);

@@ -8,6 +8,7 @@
 // of the file's .data in definition order. Its name is ours, after its first and largest family,
 // the object pool.
 #include "common.h"
+#include "agent_state.h"
 #include "asm_functions.h"
 #include "attachment.h"
 #include "list_walk.h"
@@ -1223,7 +1224,7 @@ s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0)
         return 0;
-    return self->freeFlag;
+    return self->seesTarget;
 }
 
 // Slot 94 of the fourth boss: the agent's goal, and in state 0x10 the position of the object its
@@ -1231,7 +1232,7 @@ s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
 void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 flag)
 {
     UpdateAgentGoal(self, flag);
-    if (self->state == 0x10) {
+    if (self->state == AGENT_STATE_HURT) {
         void* r = ((VFn_1A9960*)self->desc)[102](self);
         if (r != 0)
             SetAgentGoalPoint(self, &((PlacedObject*)r)->v140);
@@ -1243,16 +1244,16 @@ void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 flag)
 void UpdatePandaKingBossState(PandaKingBoss* self)
 {
     UpdateAgentState(self);
-    if (self->state == 0x10)
+    if (self->state == AGENT_STATE_HURT)
         FaceAgentTowardGoalPoint(self);
 }
 
-// Slot 92 of the fourth boss: enters the agent state; on state 0xB it marks level part 4 done and
-// starts a memory card save.
+// Slot 92 of the Panda King: enters the agent state; on his defeat it marks the boss of episode 4
+// beaten (MarkBossBeaten(4)) and saves the game.
 void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
-    if (self->state == 0xB) {
+    if (self->state == AGENT_STATE_DEFEATED) {
         MarkBossBeaten(4);
         StartMemoryCardSave((MemoryCard*)g_memoryCard);
     }

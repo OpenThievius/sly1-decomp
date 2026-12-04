@@ -18,7 +18,7 @@ struct Mat4A;
 struct RangeRecord;
 struct TreeNode03;
 struct Vec4;
-struct World5ModeCollider;
+struct Jetpack;
 
 // main/script_machine.cpp's window (0x118D30): a quadword scaled by another.
 u128 ScaleQuadword(u128 a, u128 b);
@@ -26,7 +26,7 @@ u128 ScaleQuadword(u128 a, u128 b);
 s32 FindPlaneTreeNodeForPoint(Vec4* pos, TreeNode03* nodes);
 // Fills the look-direction block out from its source.
 void FillLookDirectionBlock(void* out, LookSource* src);
-void ComputeWorld5ModeColliderAnchors(World5ModeCollider* self, Vec4* a, Vec4* b);
+void ComputeJetpackAnchor(Jetpack* self, Vec4* a, Vec4* b);
 Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
 s32 ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale);
 u128 TransformVector4(void* m, u128 v);

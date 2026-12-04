@@ -9,34 +9,34 @@ struct T217D_BF0Rates {
     Vec4 aim;                  // 0x580
 };
 
-void SetWorld5ModeColliderMode(World5ModeCollider* self, s32 mode)
+void SetJetpackMode(Jetpack* self, s32 mode)
 {
     s32 old = self->mode;
     if (mode == old) return;
     switch (old) {
-    case 3:
-    case 4:
+    case JETPACK_MODE_CHARM_HIT:
+    case JETPACK_MODE_FALL:
         self->pulseFadeStart = g_gameClock[1];
         break;
     }
     void* anim = 0;
     switch (mode) {
-    case 2: {
+    case JETPACK_MODE_FLY: {
         Vu0::Q(((T217D_BF0Rates*)&g_spinningSpriteElement)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
         ((T217D_BF0Rates*)&g_spinningSpriteElement)->rates = g_zeroVector;
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 2);
-        anim = self->weightBlend;
+        anim = self->leanBlend;
         break;
     }
     case 1:
         anim = self->mode1Anim;
         break;
-    case 3:
-        anim = self->mode3Anim;
+    case JETPACK_MODE_CHARM_HIT:
+        anim = self->charmHitAnim;
         self->pulseFadeStart = 3.4028235e+38f;
         break;
-    case 4:
-        anim = self->mode4Anim;
+    case JETPACK_MODE_FALL:
+        anim = self->fallAnim;
         self->pulseFadeStart = 3.4028235e+38f;
         SetFollowObjects((PlacedObject*)self->f6E8, self, self);
         break;

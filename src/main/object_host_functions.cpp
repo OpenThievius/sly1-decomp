@@ -3735,7 +3735,7 @@ ScriptValue* StartScriptColorFade(ScriptValue* ret, BaseObject* obj, s32 unused,
 }
 
 // Script function: plays the world 5 boss's target animation on its target player.
-ScriptValue* PlayScriptClockwerkBossTarget(ScriptValue* ret, ClockwerkBoss* obj, s32 unused, ScriptValue* args)
+ScriptValue* PlayScriptClockwerkBossHitAnimation(ScriptValue* ret, ClockwerkBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3743,7 +3743,7 @@ ScriptValue* PlayScriptClockwerkBossTarget(ScriptValue* ret, ClockwerkBoss* obj,
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    PlayClockwerkBossTarget(obj);
+    PlayClockwerkBossHitAnimation(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3752,7 +3752,7 @@ ScriptValue* PlayScriptClockwerkBossTarget(ScriptValue* ret, ClockwerkBoss* obj,
 
 // Script function: sets the world 5 boss's target to the first object of class 0x101 with the
 // given id, or to none for -1.
-ScriptValue* SetScriptClockwerkBossTarget(ScriptValue* ret, ClockwerkBoss* obj, s32 unused, ScriptValue* args)
+ScriptValue* SetScriptClockwerkBossHitAnimation(ScriptValue* ret, ClockwerkBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3763,7 +3763,7 @@ ScriptValue* SetScriptClockwerkBossTarget(ScriptValue* ret, ClockwerkBoss* obj, 
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    (void)SetClockwerkBossTarget(obj, out);
+    (void)SetClockwerkBossHitAnimation(obj, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3772,7 +3772,7 @@ ScriptValue* SetScriptClockwerkBossTarget(ScriptValue* ret, ClockwerkBoss* obj, 
 
 // Script function: places the collider at its anchor point and gives it the anchor's velocity
 // vector (through its class methods 0x1D and 0x20).
-ScriptValue* PlaceScriptWorld5ModeColliderAtAnchor(ScriptValue* ret, World5ModeCollider* obj, s32 unused, ScriptValue* args)
+ScriptValue* PlaceScriptJetpackAtAnchor(ScriptValue* ret, Jetpack* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3780,7 +3780,7 @@ ScriptValue* PlaceScriptWorld5ModeColliderAtAnchor(ScriptValue* ret, World5ModeC
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    PlaceWorld5ModeColliderAtAnchor(obj);
+    PlaceJetpackAtAnchor(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -4120,7 +4120,7 @@ ScriptValue* TakeScriptCountedColliderTouch(ScriptValue* ret, CountedCollider* o
 // their files define them, after the types of theirs that this file does not use otherwise
 // (U128 is placed_object.cpp's 128-bit word).
 struct ConeVolume;
-struct World5Countdown;
+struct ClockwerkHead;
 struct FlaggedObject;
 struct ChickenHuntManager;
 struct IdFilterObject;
@@ -5454,14 +5454,14 @@ void FillObjectPropertyTable()
     p->type = 4188; p->flags = 0x92; p->getter = 88; p->putter = 88; p->offset = 88; p++;
     p->type = 8195; p->flags = 0x12; p->getter = 1544; p->putter = 1544; p++;
     p->type = 4190; p->flags = 0x22; p->getter = 1360; p->putter = (sptr)SetClockwerkBossMode; p++;
-    p->type = 0; p->flags = 0x20; p->putter = (sptr)PlayClockwerkBossLoop; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PlayScriptClockwerkBossTarget; p->putter = 0; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptClockwerkBossTarget; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x20; p->putter = (sptr)SetClockwerkBossLookEnabled; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PlayScriptClockwerkBossHitAnimation; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptClockwerkBossHitAnimation; p->putter = 1; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1788; p->putter = 1788; p->offset = 1788; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1792; p->putter = 1792; p->offset = 1792; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PlaceScriptWorld5ModeColliderAtAnchor; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PlaceScriptJetpackAtAnchor; p->putter = 0; p++;
     p->type = 5; p->flags = 0x92; p->getter = 1368; p->putter = 1368; p->offset = 1368; p++;
-    p->type = 4191; p->flags = 0xA2; p->getter = 1360; p->putter = (sptr)SetWorld5CountdownState; p->offset = 1360; p++;
+    p->type = 4191; p->flags = 0xA2; p->getter = 1360; p->putter = (sptr)SetClockwerkHeadState; p->offset = 1360; p++;
     p->type = 5; p->flags = 0x122; p->getter = 3164; p->putter = (sptr)SetMzRubyBossTempo; p->offset = (sptr)SetMzRubyBossTempo; p++;
     p->type = 5; p->flags = 0x122; p->getter = 3168; p->putter = (sptr)SetMzRubyBossResponseDelay; p->offset = (sptr)SetMzRubyBossResponseDelay; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptMzRubyBossPendingTimeline; p->putter = 1; p++;

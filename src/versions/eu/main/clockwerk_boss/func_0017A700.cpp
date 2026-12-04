@@ -7,7 +7,7 @@ struct T217D_BF0Aim {
     Vec4 aim;                  // 0x580
 };
 
-void HandleWorld5ModeColliderActivation(World5ModeCollider* self, void* active)
+void HandleJetpackActivation(Jetpack* self, void* active)
 {
     HandleSwitchedColliderActivation(self, active);
     if (active) {

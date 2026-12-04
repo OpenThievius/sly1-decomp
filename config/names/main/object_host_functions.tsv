@@ -181,9 +181,9 @@ func_001083C8	AddScriptQueueEntryKind9	builtin: two arguments forwarded to AddQu
 func_00108498	AddScriptQueueEntryKind11	builtin: one argument forwarded to AddQueueEntryKind11, empty result
 func_00108548	AddScriptQueueEntryKind12	builtin: no arguments, calls AddQueueEntryKind12 on the object, empty result
 func_001085E8	StartScriptColorFade	builtin wrapper: no arguments, calls func_00159ED0 (StartColorFade)
-func_00108688	PlayScriptClockwerkBossTarget	builtin: no arguments, calls PlayClockwerkBossTarget on the object, empty result
-func_00108728	SetScriptClockwerkBossTarget	builtin: one argument forwarded to SetClockwerkBossTarget, empty result
-func_001087D8	PlaceScriptWorld5ModeColliderAtAnchor	builtin wrapper: no arguments, calls func_0017AD50 (PlaceWorld5ModeColliderAtAnchor)
+func_00108688	PlayScriptClockwerkBossHitAnimation	builtin: no arguments, calls PlayClockwerkBossHitAnimation on the object, empty result
+func_00108728	SetScriptClockwerkBossHitAnimation	builtin: one argument forwarded to SetClockwerkBossHitAnimation, empty result
+func_001087D8	PlaceScriptJetpackAtAnchor	builtin wrapper: no arguments, calls func_0017AD50 (PlaceJetpackAtAnchor)
 func_00108878	SetScriptMzRubyBossPendingTimeline	host function: its argument to SetMzRubyBossPendingTimeline on its object, returns the empty result
 func_00108928	EndScriptMzRubyBossTimeline	builtin: no arguments, calls EndMzRubyBossTimeline on the object, empty result
 func_001089C8	AddScriptMzRubyBossSyncedPlayer	builtin: two arguments forwarded to AddMzRubyBossSyncedPlayer, empty result

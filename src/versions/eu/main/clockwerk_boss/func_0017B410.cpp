@@ -9,15 +9,15 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
         goto done;
     }
     x = 0;
-    if (mode != 0) {
-        if (mode == 1) {
-            x = self->mode1Handle;
+    if (mode != CLOCKWERK_BOSS_MODE_FLY) {
+        if (mode == CLOCKWERK_BOSS_MODE_HOVER) {
+            x = self->hoverBlend;
         }
     } else {
-        x = self->mode0Handle;
+        x = self->flightBlend;
     }
-    if (mode >= 0) {
-        if (mode < 2) {
+    if (mode >= CLOCKWERK_BOSS_MODE_FLY) {
+        if (mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
             Sys_17B410_eu* sys = (Sys_17B410_eu*)&g_gaugeBarElement;
             sys->f588 = 1.0f;
             sys->f57C = sys->f570;

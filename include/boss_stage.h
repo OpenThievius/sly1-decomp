@@ -84,4 +84,30 @@ enum MzRubySlamGate {
     MZ_RUBY_SLAM_GATE_OPEN = 2,
 };
 
+// Clockwerk's fight. Sly flies Bentley's jetpack (Jetpack, class 0x1B): the stick aims and steers,
+// Square fires its rockets [inference: from the fight's tutorial line]. Its modes:
+enum JetpackMode {
+    JETPACK_MODE_NONE = -1,
+    JETPACK_MODE_FLY = 2,           // flying: the stick moves the aim reticle; modes 0 and 1 are set by no C
+    JETPACK_MODE_CHARM_HIT = 3,     // hit with a Lucky Charm: Cross in its window, or the clip's end, recovers
+    JETPACK_MODE_FALL = 4,          // hit without one: Sly falls (HIT_KIND_PIT) at the clip's event 0x467
+};
+
+// ClockwerkBoss::mode (class 0x4A), set by the level's script; 2 and 3 are not told apart by the
+// code.
+enum ClockwerkBossMode {
+    CLOCKWERK_BOSS_MODE_NONE = -1,
+    CLOCKWERK_BOSS_MODE_FLY = 0,    // its blend follows its forward speed; the power meter shown [inference: the chase]
+    CLOCKWERK_BOSS_MODE_HOVER = 1,  // its blend follows its forward and side speeds [inference]
+};
+
+// ClockwerkHead::state (class 0x4B), the end of the fight: 16 hits (4 segments of 4 on the power
+// meter).
+enum ClockwerkHeadState {
+    CLOCKWERK_HEAD_STATE_NONE = -1, // in g_clockwerkHeadStateRequest only: no request
+    CLOCKWERK_HEAD_STATE_IDLE = 0,
+    CLOCKWERK_HEAD_STATE_FIGHT = 1, // the power meter shown
+    CLOCKWERK_HEAD_STATE_DEFEATED = 2, // the boss beaten (MarkBossBeaten(5)), the game saved, then the ending movie
+};
+
 #endif

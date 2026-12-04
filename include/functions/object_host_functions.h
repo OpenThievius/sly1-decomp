@@ -25,6 +25,7 @@ struct EntryQueue;
 struct FlashlightAgent;
 struct HitCountCollider;
 struct HoldingMember;
+struct Jetpack;
 struct LookupObject;
 struct MaskedCollider;
 struct MemberGroup;
@@ -57,7 +58,6 @@ struct TransformObject;
 struct TriggerZone;
 struct Vault;
 struct World;
-struct World5ModeCollider;
 struct ZoneCollider;
 
 ScriptValue* TestScriptObjectOfKind(ScriptValue* ret, void* obj, s32 unused, ScriptValue* args);
@@ -242,9 +242,9 @@ ScriptValue* AddScriptQueueEntryKind9(ScriptValue* ret, EntryQueue* obj, s32 unu
 ScriptValue* AddScriptQueueEntryKind11(ScriptValue* ret, EntryQueue* obj, s32 unused, ScriptValue* args);
 ScriptValue* AddScriptQueueEntryKind12(ScriptValue* ret, EntryQueue* obj, s32 unused, ScriptValue* args);
 ScriptValue* StartScriptColorFade(ScriptValue* ret, BaseObject* obj, s32 unused, ScriptValue* args);
-ScriptValue* PlayScriptClockwerkBossTarget(ScriptValue* ret, ClockwerkBoss* obj, s32 unused, ScriptValue* args);
-ScriptValue* SetScriptClockwerkBossTarget(ScriptValue* ret, ClockwerkBoss* obj, s32 unused, ScriptValue* args);
-ScriptValue* PlaceScriptWorld5ModeColliderAtAnchor(ScriptValue* ret, World5ModeCollider* obj, s32 unused, ScriptValue* args);
+ScriptValue* PlayScriptClockwerkBossHitAnimation(ScriptValue* ret, ClockwerkBoss* obj, s32 unused, ScriptValue* args);
+ScriptValue* SetScriptClockwerkBossHitAnimation(ScriptValue* ret, ClockwerkBoss* obj, s32 unused, ScriptValue* args);
+ScriptValue* PlaceScriptJetpackAtAnchor(ScriptValue* ret, Jetpack* obj, s32 unused, ScriptValue* args);
 ScriptValue* SetScriptMzRubyBossPendingTimeline(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args);
 ScriptValue* EndScriptMzRubyBossTimeline(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args);
 ScriptValue* AddScriptMzRubyBossSyncedPlayer(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args);

@@ -152,9 +152,9 @@ extern const ClassDescriptor<100> g_chickenAgentClass;
 extern const ClassDescriptor<100> g_bombRoosterAgentClass;
 extern const ClassDescriptor<48> g_chickenHuntManagerClass;
 extern const ClassDescriptor<84> g_pathFollowerClass;
-extern const ClassDescriptor<84> g_world5ModeColliderClass;
+extern const ClassDescriptor<84> g_jetpackClass;
 extern const ClassDescriptor<72> g_clockwerkBossClass;
-extern const ClassDescriptor<72> g_countdownColliderClass;
+extern const ClassDescriptor<72> g_clockwerkHeadClass;
 extern const ClassDescriptor<74> D_00220958;
 extern const ClassDescriptor<84> g_modeWalkerObjectClass;
 extern const ClassDescriptor<28> D_00220C40;
@@ -383,7 +383,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_swampSkiffClass,
     &g_pathFollowerClass,
     &g_modeWalkerObjectClass,
-    &g_world5ModeColliderClass,
+    &g_jetpackClass,
     &g_mzRubyDodgeColliderClass,
     &g_hitCountColliderClass,
     &g_effectOwnerClass,
@@ -431,7 +431,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_tikiTorchClass,
     &g_contactlessColliderClass,
     &g_clockwerkBossClass,
-    &g_countdownColliderClass,
+    &g_clockwerkHeadClass,
     &g_countedColliderClass,
     &g_worldListedObjectClass,
     &g_lookupObjectClass,

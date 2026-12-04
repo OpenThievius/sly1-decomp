@@ -252,9 +252,9 @@ D_00220028	g_chickenAgentClass	class descriptor of ChickenAgent (class_descripto
 D_002201C8	g_bombRoosterAgentClass	class descriptor of BombRoosterAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named BombRoosterAgent methods and its parent chain is read from the descriptor)
 D_00220368	g_chickenHuntManagerClass	class descriptor of ChickenHuntManager (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ChickenHuntManager methods and its parent chain is read from the descriptor)
 D_00220438	g_pathFollowerClass	class descriptor of PathFollower (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named PathFollower methods and its parent chain is read from the descriptor)
-D_00220598	g_world5ModeColliderClass	class descriptor of World5ModeCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World5ModeCollider methods and its parent chain is read from the descriptor)
+D_00220598	g_jetpackClass	class descriptor of Jetpack (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Jetpack methods and its parent chain is read from the descriptor)
 D_002206F8	g_clockwerkBossClass	class descriptor of ClockwerkBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ClockwerkBoss methods and its parent chain is read from the descriptor)
-D_00220828	g_countdownColliderClass	class descriptor of World5Countdown (include/world5_countdown.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_00220828	g_clockwerkHeadClass	class descriptor of ClockwerkHead (include/clockwerk_head.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_00220A90	g_modeWalkerObjectClass	class descriptor of ModeWalkerObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ModeWalkerObject methods and its parent chain is read from the descriptor)
 D_00220BF0	g_spinningSpriteElementMethods	screen-element table (SetupScreenElementText, DrawSpinningSpriteElement)
 D_00220CC0	g_hitCountColliderClass	class descriptor of HitCountCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named HitCountCollider methods and its parent chain is read from the descriptor)
@@ -294,7 +294,7 @@ D_00228848	g_playerLinkedColliderProperties	the 160 (property id, descriptor) pa
 D_00229238	g_swampSkiffProperties	the 156 (property id, descriptor) pairs of class g_swampSkiffClass in g_classPropertyLists[24]; ObjectProperties indexes that registry by the object's class id
 D_00229718	g_pathFollowerProperties	the 176 (property id, descriptor) pairs of class g_pathFollowerClass in g_classPropertyLists[25]; ObjectProperties indexes that registry by the object's class id
 D_00229C98	g_modeWalkerObjectProperties	the 177 (property id, descriptor) pairs of class g_modeWalkerObjectClass in g_classPropertyLists[26]; ObjectProperties indexes that registry by the object's class id
-D_0022A220	g_world5ModeColliderProperties	the 156 (property id, descriptor) pairs of class g_world5ModeColliderClass in g_classPropertyLists[27]; ObjectProperties indexes that registry by the object's class id
+D_0022A220	g_jetpackProperties	the 156 (property id, descriptor) pairs of class g_jetpackClass in g_classPropertyLists[27]; ObjectProperties indexes that registry by the object's class id
 D_0022A700	g_mzRubyDodgeColliderProperties	the 155 (property id, descriptor) pairs of class g_mzRubyDodgeColliderClass in g_classPropertyLists[28]; ObjectProperties indexes that registry by the object's class id
 D_0022ABD8	g_hitCountColliderProperties	the 159 (property id, descriptor) pairs of class g_hitCountColliderClass in g_classPropertyLists[29]; ObjectProperties indexes that registry by the object's class id
 D_0022B0D0	g_effectOwnerProperties	the 149 (property id, descriptor) pairs of class g_effectOwnerClass in g_classPropertyLists[30]; ObjectProperties indexes that registry by the object's class id
@@ -337,7 +337,7 @@ D_00238208	g_targetFollowerProperties	the 156 (property id, descriptor) pairs of
 D_002386E8	g_tikiTorchProperties	the 149 (property id, descriptor) pairs of class g_tikiTorchClass in g_classPropertyLists[72]; ObjectProperties indexes that registry by the object's class id
 D_00238B90	g_boxColliderProperties	the 152 (property id, descriptor) pairs of class g_boxColliderClass in g_classPropertyLists[73]; ObjectProperties indexes that registry by the object's class id
 D_00239050	g_clockwerkBossProperties	the 154 (property id, descriptor) pairs of class g_clockwerkBossClass in g_classPropertyLists[74]; ObjectProperties indexes that registry by the object's class id
-D_00239520	g_countdownColliderProperties	the 151 (property id, descriptor) pairs of class g_countdownColliderClass in g_classPropertyLists[75]; ObjectProperties indexes that registry by the object's class id
+D_00239520	g_clockwerkHeadProperties	the 151 (property id, descriptor) pairs of class g_clockwerkHeadClass in g_classPropertyLists[75]; ObjectProperties indexes that registry by the object's class id
 D_002399D8	g_countedColliderProperties	the 152 (property id, descriptor) pairs of class g_countedColliderClass in g_classPropertyLists[76]; ObjectProperties indexes that registry by the object's class id
 D_00239E98	g_worldListedObjectProperties	the 127 (property id, descriptor) pairs of class g_worldListedObjectClass in g_classPropertyLists[77]; ObjectProperties indexes that registry by the object's class id
 D_0023A290	g_lookupObjectProperties	the 133 (property id, descriptor) pairs of class g_lookupObjectClass in g_classPropertyLists[78]; ObjectProperties indexes that registry by the object's class id
@@ -987,28 +987,28 @@ D_00263930	g_stateFallbackChain	16-entry table of states: ChoosePlayerState walk
 D_002639E8	g_targetArcDurations	nine candidate durations the target-arc search in player.cpp (around 5303) tries in turn, keeping the one with the lowest score
 D_00263A10	g_hitRingOffsets	eight 2D offsets (radius 40, every 45 degrees) added to the hit point to probe around it
 D_00263A90	g_searchBoxMargin	200,200,200: subtracted from the low corner and added to the high corner of a search box
-D_00263AC8	g_modeColliderLinks	26-entry link table StartWorld5ModeCollider (class 0x1B) installs through func_00124DF8
-D_00263C4C	g_world5AimSmoothing	0.7: UpdateWorld5ModeCollider blends the new aim deltas with the stored f704/f708 as k*new + (1-k)*old
-D_00263C50	g_world5ButtonWindow	0.15 s: ControlWorld5ModeCollider calls the m50 method while less than this time has passed since the 0x40 pad button was pressed (f6DC)
-D_00263C58	g_world5AimBoundsRamp	RampProfile ControlWorld5ModeCollider approaches the low and high bounds of the aim range with
-D_00263C68	g_world5AimSpeedRamp	RampProfile the aim speeds f6F4/f6F8 approach their targets with
-D_00263C78	g_world5AimMargin	{-1, 1}: low and high margin around the aim centre u or v that the aim position is clamped to
-D_00263C80	g_world5SteerRamp	RampProfile copied and scaled by the progress curve for the f704/f708 steering speeds
-D_00263C90	g_world5SteerLimits	{-1, 1}: bounds the steering positions f6FC/f700 are clamped to
-D_00263CA0	g_world5AimMapY	linear-to-quadratic map (0, -750, 0): turns the target's y into u and back into the aim position y
-D_00263CB0	g_world5AimMapZ	map (0, -450, 0): turns the target's z into v and back into the aim position z
-D_00263CC0	g_world5SteerProgressCoefficients	quadratic (0, 2, -1) evaluated at the fraction of the source's length elapsed to scale the steering ramp
-D_00263CD0	g_world5PitchCoefficients	quadratic of the stick x giving the pitch angle of the aimed rotation
-D_00263CE0	g_world5YawCoefficients	quadratic of the stick y giving the yaw angle of the aimed rotation
-D_00263CF0	g_world5TiltCoefficients	quadratic of the horizontal speed giving the tilt angle about the axis perpendicular to the velocity
-D_00263D00	g_world5TiltLimits	{0, 0.3}: ClampBetween bounds of the tilt angle
-D_00263D08	g_world5PartRotationRamp	RampProfile the two child parts' rotations approach their targets with (ApproachRotationWithRamp)
-D_00263D18	g_world5AimRotationRamp	RampProfile the aiming part's rotation approaches its target with
-D_00263D58	g_gaugeHolderLinks	13-entry link table StartGaugeHolder (class 0x4A) installs through func_00124DF8
-D_00263E04	g_timeoutLimit	the float 3.0 that UpdateWorld5Countdown compares the time elapsed since the object's start time against
-D_00263E08	g_countdownTable	the three-entry table StartWorld5Countdown hands to func_00124DF8
-D_00263E2C	g_world5CountdownRequest	clockwerk_boss.cpp resets it to -1, sets it to 2 when the countdown reaches 0, and passes it to SetWorld5CountdownState when it is not -1
-D_00263E30	g_timeoutFired	defined in clockwerk_boss.cpp only: InitWorld5Countdown clears it and UpdateWorld5Countdown sets it to 1 once, calling func_00160578(2), when the elapsed time passes the limit
+D_00263AC8	g_jetpackLinks	26-entry link table StartJetpack (class 0x1B) installs through func_00124DF8
+D_00263C4C	g_jetpackLeanSmoothing	0.7: UpdateJetpack blends the new aim deltas with the stored f704/f708 as k*new + (1-k)*old
+D_00263C50	g_jetpackButtonWindow	0.15 s: ControlJetpack calls the m50 method while less than this time has passed since the 0x40 pad button was pressed (f6DC)
+D_00263C58	g_jetpackAimBoundsRamp	RampProfile ControlJetpack approaches the low and high bounds of the aim range with
+D_00263C68	g_jetpackAimSpeedRamp	RampProfile the aim speeds f6F4/f6F8 approach their targets with
+D_00263C78	g_jetpackAimMargin	{-1, 1}: low and high margin around the aim centre u or v that the aim position is clamped to
+D_00263C80	g_jetpackSteerRamp	RampProfile copied and scaled by the progress curve for the f704/f708 steering speeds
+D_00263C90	g_jetpackSteerLimits	{-1, 1}: bounds the steering positions f6FC/f700 are clamped to
+D_00263CA0	g_jetpackAimMapY	linear-to-quadratic map (0, -750, 0): turns the target's y into u and back into the aim position y
+D_00263CB0	g_jetpackAimMapZ	map (0, -450, 0): turns the target's z into v and back into the aim position z
+D_00263CC0	g_jetpackSteerProgressCoefficients	quadratic (0, 2, -1) evaluated at the fraction of the source's length elapsed to scale the steering ramp
+D_00263CD0	g_jetpackPitchCoefficients	quadratic of the stick x giving the pitch angle of the aimed rotation
+D_00263CE0	g_jetpackYawCoefficients	quadratic of the stick y giving the yaw angle of the aimed rotation
+D_00263CF0	g_jetpackTiltCoefficients	quadratic of the horizontal speed giving the tilt angle about the axis perpendicular to the velocity
+D_00263D00	g_jetpackTiltLimits	{0, 0.3}: ClampBetween bounds of the tilt angle
+D_00263D08	g_jetpackPartRotationRamp	RampProfile the two child parts' rotations approach their targets with (ApproachRotationWithRamp)
+D_00263D18	g_jetpackAimRotationRamp	RampProfile the aiming part's rotation approaches its target with
+D_00263D58	g_clockwerkBossLinks	13-entry link table StartClockwerkBoss (class 0x4A) installs through func_00124DF8
+D_00263E04	g_clockwerkHeadEndingDelay	the float 3.0 that UpdateClockwerkHead compares the time elapsed since the object's start time against
+D_00263E08	g_clockwerkHeadLinks	the three-entry table StartClockwerkHead hands to func_00124DF8
+D_00263E2C	g_clockwerkHeadStateRequest	clockwerk_boss.cpp resets it to -1, sets it to 2 when the countdown reaches 0, and passes it to SetClockwerkHeadState when it is not -1
+D_00263E30	g_clockwerkHeadEndingStarted	defined in clockwerk_boss.cpp only: InitClockwerkHead clears it and UpdateClockwerkHead sets it to 1 once, calling func_00160578(2), when the elapsed time passes the limit
 D_00263E38	g_queueGoalReachDistance	entry-queue completion test for the case that compares the player's distance to a node anchor with it (entry_queue.cpp 439)
 D_00263E3C	g_queuePathReachTolerance	entry-queue completion test for case 7: |f2410 - f64| below it (entry_queue.cpp 443)
 D_00263E40	g_entrySubState2Delay	0.2: seconds in subState 2 before the entry queue lets the player pick a target
@@ -1518,7 +1518,7 @@ D_002754E8	g_steerAngleRamp	ramp profile (8, 0, 0.25) SteerPathFollower passes t
 D_002754F4	g_steerAngleLimit	0.7: SteerPathFollower clamps the steering target to this magnitude
 D_002754F8	g_steerAngleGain	0.5: SteerPathFollower multiplies the wrapped heading error by it for the steering target
 D_00275500	g_wheelParticleTurnRange	range of the random turn angle EmitPathFollowerWheelParticles uses (0.4..0.8) unless the world kind f1D70 is 3
-D_00275508	g_wheelParticleTurnRangeWorld3	range (0.05..0.3) of the random turn angle EmitPathFollowerWheelParticles uses when g_currentWorld->f1D70 is 3
+D_00275508	g_wheelParticleTurnRangeBank3	range (0.05..0.3) of the random turn angle EmitPathFollowerWheelParticles uses when g_currentWorld->f1D70 is 3
 D_00275510	g_wheelParticleTiltRange	range (0.1..0.4) of the random tilt of each wheel particle
 D_00275518	g_followerSpeedRamp	RampProfile UpdatePathFollowerSound approaches the speed fraction fBA0 with
 D_00275524	g_followerSoundSpeedScale	4000: speed and forward speed are divided by it to get the 0..1 sound fractions

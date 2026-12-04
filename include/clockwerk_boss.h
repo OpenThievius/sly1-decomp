@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x4A (descriptor D_002206F8, 0x620 bytes), a gauge mode object: an object with collision
-// that switches between modes (SetClockwerkBossMode sets the mode, takes or gives up the
-// world's gauge object and starts the handle it keeps for modes 0 and 1), shows or hides the
-// gauge bar by its mode (ShowClockwerkBossBar) and hands out three handles it makes when it
-// starts (StartClockwerkBoss). Written for this project from what retail's code does
+// Class 0x4A (descriptor D_002206F8, 0x620 bytes), the flying Clockwerk of the last fight: the
+// level's script sets its mode (ClockwerkBossMode, boss_stage.h; SetClockwerkBossMode makes it the
+// world's active follower and starts that mode's blend animation), it shows its power meter
+// (ShowClockwerkBossBar), turns its head to the jetpack (its look blend) and plays a hit animation
+// when hit where the script says (weakPointId) [inference: the spot Carmelita marks]. Written for this project from what retail's code does
 // (config/us/classes.tsv; src/main/clockwerk_boss.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
@@ -19,9 +19,8 @@ struct BlendWeight3 {
     u8 pad04[8];
 };
 
-// Clockwerk, the last boss (MarkBossBeaten(5)).
 struct ClockwerkBoss : Collider {
-    s32 mode;               // 0x550: -1 at set-up; SetClockwerkBossMode sets it
+    s32 mode;               // 0x550: its ClockwerkBossMode
     f32 modeTime;           // 0x554: the clock when the mode was set
     u8 modePlayer[4];       // 0x558: the mode's player (ReplaceAnimationPlayer)
     union {
@@ -32,7 +31,7 @@ struct ClockwerkBoss : Collider {
         };
         BlendWeight3 wA[4]; // 0x55C: its four weights (func_0017AF38)
     };
-    void* mode0Handle;      // 0x58C: the handle mode 0 starts
+    void* flightBlend;      // 0x58C: the blend mode 0 plays
     union {
         struct {
             f32 fB;         // 0x590: 1.0, the second group
@@ -40,7 +39,7 @@ struct ClockwerkBoss : Collider {
         };
         BlendWeight3 wB[4]; // 0x590: its four weights
     };
-    void* mode1Handle;      // 0x5C0: the handle mode 1 starts
+    void* hoverBlend;       // 0x5C0: the blend mode 1 plays
     union {
         struct {
             f32 fC;         // 0x5C4: 1.0, the third group
@@ -48,11 +47,11 @@ struct ClockwerkBoss : Collider {
         };
         BlendWeight3 wC[5]; // 0x5C4: its five weights
     };
-    void* loopHandle;       // 0x600: the handle PlayClockwerkBossLoop starts
-    u8 loopPlayer[4];       // 0x604: its player (ReplaceAnimationPlayer)
-    s32 eventId;            // 0x608: compared with a message's id by HandleClockwerkBossEvent
-    void* target;           // 0x60C: the object SetClockwerkBossTarget finds
-    u8 targetPlayer[0x620 - 0x610]; // 0x610: its player (PlayClockwerkBossTarget)
+    void* lookBlend;        // 0x600: the five-way blend that turns his head to the jetpack (SetClockwerkBossLookEnabled)
+    u8 lookPlayer[4];       // 0x604: its player (ReplaceAnimationPlayer)
+    s32 weakPointId;        // 0x608: set by the script; a hit counts only with this id (HandleClockwerkBossObjectEvent)
+    void* hitAnimation;     // 0x60C: the animation a hit plays (SetClockwerkBossHitAnimation finds it by id)
+    u8 hitPlayer[0x620 - 0x610]; // 0x610: its player (PlayClockwerkBossHitAnimation)
 };
 
 typedef char check_ClockwerkBoss[sizeof(ClockwerkBoss) == 0x620 ? 1 : -1];

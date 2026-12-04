@@ -438,7 +438,7 @@ A second function with func_001D87C8's blocker (2026-11-08, ApplyLinkConstraint,
 
 ### The Scalar slot against a method-table load (func_0017ABE8)
 
-SetWorld5ModeColliderMode's mode 2 (`aim = FromFloats(0, 0, 2000); rates = D_00248D30;
+SetJetpackMode's mode 2 (`aim = FromFloats(0, 0, 2000); rates = D_00248D30;
 D_00270650.vt->m16(&D_00270650, 2)`) is the same wall, and all of its 20 differing words come
 from it (read from haifa-sched.c, alias.c, expr.c, stmt.c, integrate.c and cp/class.c with `-dS
 -fsched-verbose-6` dumps, 2026-11-09, still a near miss):

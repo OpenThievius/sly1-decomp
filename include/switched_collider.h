@@ -814,7 +814,7 @@ struct PandaKingBoss : Agent {
     Animation* altHitAnimation; // 0xC18
     Animation* thirdHitAnimation; // 0xC1C
     AnimationPlayer* hitPlayer; // 0xC20: the animation player of the hit it plays
-    s32 freeFlag;           // 0xC24
+    s32 seesTarget;         // 0xC24: set by the level's script; his sight test (CanPandaKingBossSeeTarget) gives it
     u8 padC28[0xC30 - 0xC28];
 };
 
@@ -1193,8 +1193,8 @@ struct ModeWalker : PathFollower {
     u8 padC0C[0xC10 - 0xC0C];
 };
 
-struct World5ModeCollider : SwitchedCollider {
-    s32 mode;               // 0x610: the mode (SetWorld5ModeColliderMode)
+struct Jetpack : SwitchedCollider {
+    s32 mode;               // 0x610: the mode (SetJetpackMode)
     f32 modeStartTime;      // 0x614: the clock when the mode was set
     s32 modeAnimPlayer;     // 0x618: the player of the mode's animation
     f32 heading;            // 0x61C: the angle about z of the matrix at 0x620 outside modes 2 to 4 (func_00179A68)
@@ -1209,7 +1209,7 @@ struct World5ModeCollider : SwitchedCollider {
     u8 pad66C[0x674 - 0x66C];
     PlacedObject* turnedParts[2]; // 0x674: the two objects func_00179A68 turns toward the aimed point
     PlacedObject* thirdTurnedPart; // 0x67C: a third, turned by its own attachment's frame (func_00179A68)
-    BaseObject* f680;       // 0x680: an object g_modeColliderLinks links (func_00124DF8)
+    BaseObject* f680;       // 0x680: an object g_jetpackLinks links (func_00124DF8)
     f32 restWeight;         // 0x684: the weight of the neutral animation
     u8 pad688[0x690 - 0x688];
     f32 negXWeight;         // 0x690: the weight of the animation for a negative x aim
@@ -1220,10 +1220,10 @@ struct World5ModeCollider : SwitchedCollider {
     u8 pad6AC[0x6B4 - 0x6AC];
     f32 posYWeight;         // 0x6B4: the weight of the animation for a positive y aim
     u8 pad6B8[0x6C0 - 0x6B8];
-    void* weightBlend;      // 0x6C0: the animations of modes 2, 1, 3 and 4 (SetWorld5ModeColliderMode)
+    void* leanBlend;      // 0x6C0: the animations of modes 2, 1, 3 and 4 (SetJetpackMode)
     void* mode1Anim;        // 0x6C4: the animation of mode 1
-    void* mode3Anim;        // 0x6C8: the animation of mode 3
-    void* mode4Anim;        // 0x6CC: the animation of mode 4
+    void* charmHitAnim;        // 0x6C8: the animation of mode 3
+    void* fallAnim;        // 0x6CC: the animation of mode 4
     s32 pulseActive;        // 0x6D0: set while the marker pulses
     f32 pulseStartTime;     // 0x6D4: the time the pulse began
     f32 pulseFadeStart;     // 0x6D8: the time the pulse's fade began
@@ -1235,11 +1235,11 @@ struct World5ModeCollider : SwitchedCollider {
     f32 aimY;               // 0x6F0: the aim's y value, eased by its rate
     f32 aimRateX;           // 0x6F4: their speeds
     f32 aimRateY;           // 0x6F8: the rate of aimY
-    f32 poseX;              // 0x6FC: the pose's two values, eased by f704 and f708 (func_00179A68)
-    f32 poseY;              // 0x700: the pose's y value, eased by its rate
-    f32 poseRateX;          // 0x704: the rate of poseX
-    f32 poseRateY;          // 0x708: the rate of poseY
-    s32 releasePending;     // 0x70C: set, the player is handed back to its own control
+    f32 steerX;              // 0x6FC: the pose's two values, eased by f704 and f708 (func_00179A68)
+    f32 steerY;              // 0x700: the pose's y value, eased by its rate
+    f32 steerRateX;          // 0x704: the rate of poseX
+    f32 steerRateY;          // 0x708: the rate of poseY
+    s32 fallReleasePending;     // 0x70C: set, the player is handed back to its own control
 };
 
 // 0x1C, Mz. Ruby's dodge collider: judges Sly's presses against her notes on the beat
@@ -1324,7 +1324,7 @@ typedef char check_C17[sizeof(Vault) == 0x800 ? 1 : -1];
 typedef char check_SwampSkiff[sizeof(SwampSkiff) == 0x6C0 ? 1 : -1];
 typedef char check_PathFollower[sizeof(PathFollower) == 0xBB0 ? 1 : -1];
 typedef char check_ModeWalker[sizeof(ModeWalker) == 0xC10 ? 1 : -1];
-typedef char check_World5ModeCollider[sizeof(World5ModeCollider) == 0x710 ? 1 : -1];
+typedef char check_Jetpack[sizeof(Jetpack) == 0x710 ? 1 : -1];
 typedef char check_MzRubyDodgeCollider[sizeof(MzRubyDodgeCollider) == 0x690 ? 1 : -1];
 typedef char check_C1D[sizeof(HitCountCollider) == 0x760 ? 1 : -1];
 typedef char check_Desc05[sizeof(SwitchedColliderDescriptor) == 0x160 ? 1 : -1];

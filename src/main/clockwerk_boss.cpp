@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// From 0x1793C0 to 0x17B998: the mode collider, the gauge mode object and the countdown. Its name
-// is ours, after the mode collider, which holds most of its code.
+// From 0x1793C0 to 0x17B998: Clockwerk's fight: Sly's jetpack, the flying Clockwerk and his head. Its name
+// is ours, after the jetpack, which holds most of its code.
 #include "common.h"
+#include "hit_request.h"
+#include "boss_stage.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "asm_functions.h"
 #include "switched_collider.h"
 #include "clockwerk_boss.h"
-#include "world5_countdown.h"
+#include "clockwerk_head.h"
 #include "globals.h"
 #include "object_link.h"
 #include "message_body.h"
@@ -44,13 +46,13 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
 
-// Classes 0x1B, 0x4A and 0x4B (the countdown). Its .rodata is func_0017ABE8's FLT_MAX literal
+// Classes 0x1B, 0x4A and 0x4B (Clockwerk's head). Its .rodata is func_0017ABE8's FLT_MAX literal
 // at 0x24AFF4; its .data runs from 0x263AC0 to 0x263E34, in retail's order.
 
 // The float func_0017AF38 reads as zero; the word after it is padding before the link table.
 f32 D_00263AC0 = 0.0f;
 
-ObjectLink g_modeColliderLinks[26] = {
+ObjectLink g_jetpackLinks[26] = {
     { 0, 0x453, 0x688 },
     { 0, 0x454, 0x694 },
     { 0, 0x455, 0x6A0 },
@@ -84,28 +86,28 @@ f32 D_00263C10[4] = { 0.0f, -300.0f, 0.0f, 0.0f };
 f32 D_00263C20[4] = { 0.0f, 20.0f, 0.0f, 0.0f };
 f32 D_00263C30[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
 f32 D_00263C40[3] = { 25.0f, 0.0f, 0.5f };
-f32 g_world5AimSmoothing = 0.699999988f;
-f32 g_world5ButtonWindow[2] = { 0.150000006f, 0.0f };
-f32 g_world5AimBoundsRamp[4] = { 1.5f, 0.0f, 0.75f, 0.0f };
-f32 g_world5AimSpeedRamp[4] = { 20.0f, 0.0f, 0.100000001f, 0.0f };
-f32 g_world5AimMargin[2] = { -1.0f, 1.0f };
-f32 g_world5SteerRamp[4] = { 10.0f, 0.0f, 0.100000001f, 0.0f };
-f32 g_world5SteerLimits[4] = { -1.0f, 1.0f, 0.0f, 0.0f };
-f32 g_world5AimMapY[4] = { 0.0f, -750.0f, 0.0f, 0.0f };
-f32 g_world5AimMapZ[4] = { 0.0f, -450.0f, 0.0f, 0.0f };
-f32 g_world5SteerProgressCoefficients[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
-f32 g_world5PitchCoefficients[4] = { 0.0f, 0.5f, 0.0f, 0.0f };
-f32 g_world5YawCoefficients[4] = { 0.0f, 0.300000012f, 0.0f, 0.0f };
-f32 g_world5TiltCoefficients[4] = { 0.0f, 0.00100000005f, 0.0f, 0.0f };
-f32 g_world5TiltLimits[2] = { 0.0f, 0.300000012f };
-f32 g_world5PartRotationRamp[4] = { 30.0f, 0.0f, 0.5f, 0.0f };
-f32 g_world5AimRotationRamp[6] = { 30.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
+f32 g_jetpackLeanSmoothing = 0.699999988f;
+f32 g_jetpackButtonWindow[2] = { 0.150000006f, 0.0f };
+f32 g_jetpackAimBoundsRamp[4] = { 1.5f, 0.0f, 0.75f, 0.0f };
+f32 g_jetpackAimSpeedRamp[4] = { 20.0f, 0.0f, 0.100000001f, 0.0f };
+f32 g_jetpackAimMargin[2] = { -1.0f, 1.0f };
+f32 g_jetpackSteerRamp[4] = { 10.0f, 0.0f, 0.100000001f, 0.0f };
+f32 g_jetpackSteerLimits[4] = { -1.0f, 1.0f, 0.0f, 0.0f };
+f32 g_jetpackAimMapY[4] = { 0.0f, -750.0f, 0.0f, 0.0f };
+f32 g_jetpackAimMapZ[4] = { 0.0f, -450.0f, 0.0f, 0.0f };
+f32 g_jetpackSteerProgressCoefficients[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
+f32 g_jetpackPitchCoefficients[4] = { 0.0f, 0.5f, 0.0f, 0.0f };
+f32 g_jetpackYawCoefficients[4] = { 0.0f, 0.300000012f, 0.0f, 0.0f };
+f32 g_jetpackTiltCoefficients[4] = { 0.0f, 0.00100000005f, 0.0f, 0.0f };
+f32 g_jetpackTiltLimits[2] = { 0.0f, 0.300000012f };
+f32 g_jetpackPartRotationRamp[4] = { 30.0f, 0.0f, 0.5f, 0.0f };
+f32 g_jetpackAimRotationRamp[6] = { 30.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
 
 extern f32 g_gameClock[];
 f32 D_00263D30[4] = { 1.0f, 0.0f, -0.75f, 0.0f };
 f32 D_00263D40[6] = { 0.7f, 0.3f, 0.0f, 0.0f, 7e+02f, 6.5e+02f };
 
-ObjectLink g_gaugeHolderLinks[13] = {
+ObjectLink g_clockwerkBossLinks[13] = {
     { 0, 0x468, 0x584 },
     { 0, 0x469, 0x56C },
     { 0, 0x46A, 0x560 },
@@ -125,60 +127,60 @@ f32 D_00263DF8 = 1250.0f;
 f32 D_00263DFC = 750.0f;
 f32 D_00263E00 = 750.0f;
 
-extern s32 g_world5CountdownRequest;
-extern s32 g_timeoutFired;
-f32 g_timeoutLimit = 3.0f;
+extern s32 g_clockwerkHeadStateRequest;
+extern s32 g_clockwerkHeadEndingStarted;
+f32 g_clockwerkHeadEndingDelay = 3.0f;
 
-ObjectLink g_countdownTable[3] = {
+ObjectLink g_clockwerkHeadLinks[3] = {
     { 0, 0x478, 0x55C },
     { 0, 0x479, 0x560 },
     { 0, 0x47A, 0x564 }
 };
 // size: s32, word load/store only
-s32 g_world5CountdownRequest = 0;
+s32 g_clockwerkHeadStateRequest = 0;
 
-extern s32 g_world5CountdownRequest;
-s32 g_timeoutFired = 0;
+extern s32 g_clockwerkHeadStateRequest;
+s32 g_clockwerkHeadEndingStarted = 0;
 
 
-// Initialiser of the mode collider: a switched collider with no mode yet (-1).
-void InitWorld5ModeCollider(World5ModeCollider* self)
+// Initialiser of the jetpack: a switched collider with no mode yet (-1).
+void InitJetpack(Jetpack* self)
 {
     InitSwitchedCollider(self);
-    self->mode = -1;
+    self->mode = JETPACK_MODE_NONE;
 }
 
-// The object the link at 0x650 of a World5ModeCollider resolves to: it keeps the frame object of the
-// collider (0x660) at 0xE0 and, at 0xF0, a position in that frame (StartWorld5ModeCollider, UpdateWorld5ModeCollider).
-struct World5ModeColliderLinked {
+// The object the link at 0x650 of a Jetpack resolves to: it keeps the frame object of the
+// collider (0x660) at 0xE0 and, at 0xF0, a position in that frame (StartJetpack, UpdateJetpack).
+struct JetpackAimMarker {
     u8 pad0[0xE0];
     void* frame;            // 0xE0
 };
-typedef char check_World5ModeColliderLinked[sizeof(World5ModeColliderLinked) == 0xE4 ? 1 : -1];
+typedef char check_JetpackAimMarker[sizeof(JetpackAimMarker) == 0xE4 ? 1 : -1];
 
 struct StateGraph;
 struct BlendAnimation;
 struct Collider;
 struct BlendAnimationView;
-void SetWorld5ModeColliderMode(World5ModeCollider* self, s32 mode);
+void SetJetpackMode(Jetpack* self, s32 mode);
 struct AnimRecord;
 AnimRecord* FindAnimRecord(s32 key);
 
-// Starts the world 5 mode collider: resolves its links, makes its follow objects and state
+// Starts the jetpack: resolves its links, makes its follow objects and state
 // walker, builds the five-weight blend animation (rest, minus and plus x and y) with the rest
-// weight at 1, enters mode 2 and gives the spinning sprite element its icon (animation record
+// weight at 1, enters mode 2 and gives the aim reticle its icon (animation record
 // 0x36A).
-void StartWorld5ModeCollider(World5ModeCollider* self)
+void StartJetpack(Jetpack* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 0x1A, g_modeColliderLinks);
+    ResolveObjectLinks(self, 0x1A, g_jetpackLinks);
     SetFollowObjects((PlacedObject*)self->f6E8, self->f680, self->f680);
-    ((World5ModeColliderLinked*)self->f650)->frame = self->aimFrame;
+    ((JetpackAimMarker*)self->f650)->frame = self->aimFrame;
     self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
-    BuildCombinedBlendAnimation(self, 0xC, 5, (u8*)&self->restWeight, 0, 0, 0, (BlendAnimation**)&self->weightBlend);
+    BuildCombinedBlendAnimation(self, 0xC, 5, (u8*)&self->restWeight, 0, 0, 0, (BlendAnimation**)&self->leanBlend);
     self->restWeight = 1.0f;
-    SetBlendItemWeights((BlendAnimationView*)self->weightBlend, 0xC, 5, &self->restWeight);
-    SetWorld5ModeColliderMode(self, 2);
+    SetBlendItemWeights((BlendAnimationView*)self->leanBlend, 0xC, 5, &self->restWeight);
+    SetJetpackMode(self, JETPACK_MODE_FLY);
     AimReticle* base = &g_spinningSpriteElement;
     ((T217D_Float*)&base->alphaScale)->v = 0.0f;
     base->icon = FindAnimRecord(0x36A);
@@ -193,28 +195,28 @@ extern f32 D_00263C30[];
 extern f32 D_00263C40[];
 
 
-// Per-frame forces of the world 5 mode collider: in modes 0 and 1 the ordinary collider step; in
+// Per-frame forces of the jetpack: in modes 0 and 1 the ordinary collider step; in
 // modes 2 and 3 it steers toward the anchor point (taken to the frame of its parent object), in
 // mode 4 toward its own current position, and always turns toward its target rotation.
-void StepWorld5ModeCollider(World5ModeCollider* self, f32 f)
+void StepJetpack(Jetpack* self, f32 f)
 {
     Vec4 a;
     Vec4 b;
     s32 mode = self->mode;
-    if (mode < 2) {
+    if (mode < JETPACK_MODE_FLY) {
         goto single;
     }
-    if (mode < 4) {
+    if (mode < JETPACK_MODE_FALL) {
         goto path2;
     }
-    if (mode == 4) {
+    if (mode == JETPACK_MODE_FALL) {
         goto path3;
     }
 single:
     StepCollider(self, f);
     return;
 path2:
-    ComputeWorld5ModeColliderAnchors(self, &a, &b);
+    ComputeJetpackAnchor(self, &a, &b);
     b = g_zeroVector;
     TransformStateToAncestorFrame((PlacedObject*)self->f668, 0, &a, 0, &b, 0);
     goto tail;
@@ -228,7 +230,7 @@ tail:
 
 
 // Moves the collider, then calls slot 0x12 of its descriptor if it has one.
-void MoveWorld5ModeCollider(World5ModeCollider* self, f32 t, s32 flag)
+void MoveJetpack(Jetpack* self, f32 t, s32 flag)
 {
     MoveCollider(self, t, 0);
     void (*fn)(BaseObject*) = self->desc->m12;
@@ -251,11 +253,11 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
     return v;
 }
 
-// Per-frame update of the world 5 mode collider: when a release is pending it hands control back
+// Per-frame update of the jetpack: when a release is pending it hands control back
 // to the player; fades out the pulse after 2 s; shows or hides the spinning sprite by whether
 // this is the active collider; and turns its motion relative to the parent into the weights of
 // its five-way blend animation.
-void UpdateWorld5ModeCollider(World5ModeCollider* self, f32 dt)
+void UpdateJetpack(Jetpack* self, f32 dt)
 {
     Vec4 a;
     Vec4 d;
@@ -263,8 +265,8 @@ void UpdateWorld5ModeCollider(World5ModeCollider* self, f32 dt)
     f32 wx;
     f32 wy;
     UpdateSwitchedCollider(self, dt);
-    if (self->releasePending != 0) {
-        self->releasePending = 0;
+    if (self->fallReleasePending != 0) {
+        self->fallReleasePending = 0;
         if (g_player != 0) {
             g_player->desc->m02(g_player);
             SetSwitchedColliderEnabled(g_player, 1);
@@ -279,7 +281,7 @@ void UpdateWorld5ModeCollider(World5ModeCollider* self, f32 dt)
         self->flags538 = self->flags538 | (0x8000ULL << 27);
         ClearRootObjectStateBits(self->world, self, 7);
     }
-    if (self->pulseActive != 0 && self->mode != 3) {
+    if (self->pulseActive != 0 && self->mode != JETPACK_MODE_CHARM_HIT) {
         if (g_gameTime - self->pulseFadeStart > 2.0f) {
             self->pulseActive = 0;
         }
@@ -294,10 +296,10 @@ void UpdateWorld5ModeCollider(World5ModeCollider* self, f32 dt)
     TransformDirectionBetweenFrames(0, (PlacedObject*)self->f668, &d, &d);
     wx = d.y * -0.0016666667f;
     wy = d.z * -0.0033333334f;
-    f32 k = g_world5AimSmoothing;
+    f32 k = g_jetpackLeanSmoothing;
     f32 m = 1.0f - k;
-    wx = k * wx + m * self->poseRateX;
-    wy = k * wy + m * self->poseRateY;
+    wx = k * wx + m * self->steerRateX;
+    wy = k * wy + m * self->steerRateY;
     TransformPointBetweenFrames(0, (PlacedObject*)self->f668, &((PlacedObject*)self->aimFrame)->v140, &tmp);
     if (tmp.x < 0.0f) {
         wx = -wx;
@@ -312,18 +314,18 @@ void UpdateWorld5ModeCollider(World5ModeCollider* self, f32 dt)
     self->negYWeight = ClampBetween(-wy, 0.0f, 1.0f);
     self->posYWeight = ClampBetween(wy, 0.0f, 1.0f);
     self->restWeight = 1.0f - self->negXWeight - self->posXWeight - self->negYWeight - self->posYWeight;
-    SetBlendItemWeights((BlendAnimationView*)self->weightBlend, 0xC, 5, &self->restWeight);
+    SetBlendItemWeights((BlendAnimationView*)self->leanBlend, 0xC, 5, &self->restWeight);
 }
 
-// The record World5ModeCollider::modeAnimPlayer points at in mode 3: a value tested against zero and an object
+// The record Jetpack::modeAnimPlayer points at in mode 3: a value tested against zero and an object
 // whose 0x34 is the mode's length.
-struct World5ModeColliderLength {
+struct JetpackLength {
     u8 pad00[0x34];
     f32 length;             // 0x34
 };
-struct World5ModeColliderSource {
+struct JetpackSource {
     u8 pad00[0x08];
-    World5ModeColliderLength* lengthRecord; // 0x08: the record whose word at 0x34 is the mode's length
+    JetpackLength* lengthRecord; // 0x08: the record whose word at 0x34 is the mode's length
     u8 pad0C[0x18 - 0x0C];
     f32 f18;                // 0x18: 0.0 ends the mode at once
 };
@@ -360,7 +362,7 @@ static inline void RotationProductInto(Mat3* out, const Mat3& a, const Mat3& b)
 // the bound's load and the bound takes the product's $f0 (docs/TOOLCHAIN.md, "sched1").
 // The function's insn count at GCSE sets the hash table, and with it the order of the address
 // spill slots: the last `to` stored through Vu0::Q keeps it in retail's range.
-void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
+void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
 {
     Mat3 mats[2];
     s32 i;
@@ -371,8 +373,8 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
     f32 hiY;
     f32 loY;
 
-    if (self->mode == 3 && HasLuckyCharm() != 0) {
-        World5ModeColliderSource* src = (World5ModeColliderSource*)self->modeAnimPlayer;
+    if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm() != 0) {
+        JetpackSource* src = (JetpackSource*)self->modeAnimPlayer;
         if (src == 0 || src->f18 == 0.0f) {
             self->desc05()->m50(self);
         } else {
@@ -380,7 +382,7 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
                 ClearPadPressedBits(pad, 0x40);
                 self->buttonPressTime = g_gameTime;
             }
-            if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_world5ButtonWindow[0]) {
+            if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_jetpackButtonWindow[0]) {
                 self->desc05()->m50(self);
             }
         }
@@ -397,39 +399,39 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
         SetStateWalkerTarget((StateWalker*)self->stateWalker, key);
     }
     switch (self->mode) {
-    case 2:
-    case 3:
-    case 4: {
+    case JETPACK_MODE_FLY:
+    case JETPACK_MODE_CHARM_HIT:
+    case JETPACK_MODE_FALL: {
         Vec4 at;
         Vec4 pos;
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->v140, &at);
-        f32 u = (at.y - g_world5AimMapY[0]) / g_world5AimMapY[1];
-        f32 v = (at.z - g_world5AimMapZ[0]) / g_world5AimMapZ[1];
-        ApproachValueWithRamp(self->aimX, u + g_world5AimMargin[1], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &hiX);
-        ApproachValueWithRamp(self->aimX, u + g_world5AimMargin[0], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &loX);
-        ApproachValueWithRamp(self->aimY, v + g_world5AimMargin[1], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &hiY);
-        ApproachValueWithRamp(self->aimY, v + g_world5AimMargin[0], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &loY);
+        f32 u = (at.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
+        f32 v = (at.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
+        ApproachValueWithRamp(self->aimX, u + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
+        ApproachValueWithRamp(self->aimX, u + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loX);
+        ApproachValueWithRamp(self->aimY, v + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiY);
+        ApproachValueWithRamp(self->aimY, v + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loY);
         f32 stickY = pad->stickY;
         if (g_saveData->optionFlags & 0x800) {
             stickY = -stickY;
         }
         f32 tx;
         f32 ty;
-        if (self->mode == 2) {
+        if (self->mode == JETPACK_MODE_FLY) {
             tx = loX + (pad->stickX + 1.0f) * ((hiX - loX) * 0.5f);
             ty = loY + (stickY + 1.0f) * ((hiY - loY) * 0.5f);
         } else {
             tx = (loX + hiX) * 0.5f;
             ty = (loY + hiY) * 0.5f;
         }
-        self->aimRateX = ApproachValueWithRamp(self->aimRateX, tx, dt, (RampProfile*)g_world5AimSpeedRamp, 0);
-        self->aimRateY = ApproachValueWithRamp(self->aimRateY, ty, dt, (RampProfile*)g_world5AimSpeedRamp, 0);
-        self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, u + g_world5AimMargin[0], u + g_world5AimMargin[1]);
-        f32 w = ClampBetween(self->aimY + dt * self->aimRateY, v + g_world5AimMargin[0], v + g_world5AimMargin[1]);
+        self->aimRateX = ApproachValueWithRamp(self->aimRateX, tx, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
+        self->aimRateY = ApproachValueWithRamp(self->aimRateY, ty, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
+        self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, u + g_jetpackAimMargin[0], u + g_jetpackAimMargin[1]);
+        f32 w = ClampBetween(self->aimY + dt * self->aimRateY, v + g_jetpackAimMargin[0], v + g_jetpackAimMargin[1]);
         self->aimY = w;
         f32 h = self->aimX;
-        Vu0::Q(pos) = Vu0::FromFloats(at.x, g_world5AimMapY[0] + h * (g_world5AimMapY[1] + h * g_world5AimMapY[2]),
-                                      g_world5AimMapZ[0] + w * (g_world5AimMapZ[1] + w * g_world5AimMapZ[2]));
+        Vu0::Q(pos) = Vu0::FromFloats(at.x, g_jetpackAimMapY[0] + h * (g_jetpackAimMapY[1] + h * g_jetpackAimMapY[2]),
+                                      g_jetpackAimMapZ[0] + w * (g_jetpackAimMapZ[1] + w * g_jetpackAimMapZ[2]));
         TransformPointBetweenFrames((PlacedObject*)self->aimFrame, 0, &pos, &pos);
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &pos, &((PlacedObject*)self->f650)->rot.r[2]);
         ProjectPointToCamera(g_camera, &pos, g_spinningSpriteElement.aim);
@@ -439,27 +441,27 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
             BuildBasisFromXAndZHint(&dir, &g_unitZVector, &mats[i]);
             TransformRotationBetweenFrames(0, (PlacedObject*)self->turnedParts[i]->parent, &mats[i], &mats[i]);
         }
-        ApproachValueWithRamp(self->poseX, g_world5SteerLimits[1], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &hiX);
-        ApproachValueWithRamp(self->poseX, g_world5SteerLimits[0], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &loX);
-        ApproachValueWithRamp(self->poseY, g_world5SteerLimits[1], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &hiY);
-        ApproachValueWithRamp(self->poseY, g_world5SteerLimits[0], 0.0f, (RampProfile*)g_world5AimBoundsRamp, &loY);
-        RampProfile3 prof = *(RampProfile3*)g_world5SteerRamp;
-        if (self->mode == 2) {
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loX);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiY);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loY);
+        RampProfile3 prof = *(RampProfile3*)g_jetpackSteerRamp;
+        if (self->mode == JETPACK_MODE_FLY) {
             tx = loX + (pad->stickX + 1.0f) * ((hiX - loX) * 0.5f);
             ty = loY + (stickY + 1.0f) * ((hiY - loY) * 0.5f);
         } else {
-            f32 k = (g_gameTime - self->modeStartTime) / ((World5ModeColliderSource*)self->modeAnimPlayer)->lengthRecord->length;
-            f32 s = g_world5SteerProgressCoefficients[0] + k * (g_world5SteerProgressCoefficients[1] + k * g_world5SteerProgressCoefficients[2]);
+            f32 k = (g_gameTime - self->modeStartTime) / ((JetpackSource*)self->modeAnimPlayer)->lengthRecord->length;
+            f32 s = g_jetpackSteerProgressCoefficients[0] + k * (g_jetpackSteerProgressCoefficients[1] + k * g_jetpackSteerProgressCoefficients[2]);
             tx = (loX + hiX) * 0.5f;
             ty = hiY;
             s = ClampBetween(s, g_unitRange.lo, g_unitRange.hi);
             prof.maxSpeed *= s;
             prof.endSpeed *= s;
         }
-        self->poseRateX = ApproachValueWithRamp(self->poseRateX, tx, dt, (RampProfile*)&prof, 0);
-        self->poseRateY = ApproachValueWithRamp(self->poseRateY, ty, dt, (RampProfile*)&prof, 0);
-        self->poseX = ClampBetween(self->poseX + dt * self->poseRateX, g_world5SteerLimits[0], g_world5SteerLimits[1]);
-        self->poseY = ClampBetween(self->poseY + dt * self->poseRateY, g_world5SteerLimits[0], g_world5SteerLimits[1]);
+        self->steerRateX = ApproachValueWithRamp(self->steerRateX, tx, dt, (RampProfile*)&prof, 0);
+        self->steerRateY = ApproachValueWithRamp(self->steerRateY, ty, dt, (RampProfile*)&prof, 0);
+        self->steerX = ClampBetween(self->steerX + dt * self->steerRateX, g_jetpackSteerLimits[0], g_jetpackSteerLimits[1]);
+        self->steerY = ClampBetween(self->steerY + dt * self->steerRateY, g_jetpackSteerLimits[0], g_jetpackSteerLimits[1]);
 
         Mat3 pitch;
         Mat3 yaw;
@@ -473,13 +475,13 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
         if (rel.x < 0.0f) {
             sx = -sx;
         }
-        BuildAxisAngleMatrix(&g_unitXVector, g_world5PitchCoefficients[0] + sx * (g_world5PitchCoefficients[1] + sx * g_world5PitchCoefficients[2]), &pitch);
+        BuildAxisAngleMatrix(&g_unitXVector, g_jetpackPitchCoefficients[0] + sx * (g_jetpackPitchCoefficients[1] + sx * g_jetpackPitchCoefficients[2]), &pitch);
         f32 sy = pad->stickY;
-        BuildAxisAngleMatrix(&g_unitYVector, g_world5YawCoefficients[0] + sy * (g_world5YawCoefficients[1] + sy * g_world5YawCoefficients[2]), &yaw);
+        BuildAxisAngleMatrix(&g_unitYVector, g_jetpackYawCoefficients[0] + sy * (g_jetpackYawCoefficients[1] + sy * g_jetpackYawCoefficients[2]), &yaw);
         *(Vu0::Vec*)&to = Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)self->aimFrame)->v140), Vu0::Vec::Of(self->v140));
         BuildBasisFromXAndZHint(&to, &g_unitZVector, &face);
         f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->v150), Vu0::Q(self->v150))));
-        f32 angle = ClampBetween(g_world5TiltCoefficients[0] + speed * (g_world5TiltCoefficients[1] + speed * g_world5TiltCoefficients[2]), g_world5TiltLimits[0], g_world5TiltLimits[1]);
+        f32 angle = ClampBetween(g_jetpackTiltCoefficients[0] + speed * (g_jetpackTiltCoefficients[1] + speed * g_jetpackTiltCoefficients[2]), g_jetpackTiltLimits[0], g_jetpackTiltLimits[1]);
         Vu0::Vec n;
         n.q = Vu0::FromFloats(-self->v150.y, self->v150.x, 0.0f);
         *(Vu0::Vec*)&axis = n;
@@ -507,31 +509,31 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
     }
     Mat3 rot;
     for (i = 0; i < 2; i++) {
-        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &mats[i], (RampProfile*)g_world5PartRotationRamp, dt, &rot, 0);
+        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &mats[i], (RampProfile*)g_jetpackPartRotationRamp, dt, &rot, 0);
         self->turnedParts[i]->desc02()->m1E(self->turnedParts[i], &rot);
     }
     if (self->thirdTurnedPart->orientationAttachment == 0) {
         MulRotationRowsIndexed(&aim, aim, self->thirdTurnedPart->m1A0);
-        ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &aim, (RampProfile*)g_world5AimRotationRamp, dt, &rot, 0);
+        ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &aim, (RampProfile*)g_jetpackAimRotationRamp, dt, &rot, 0);
         self->thirdTurnedPart->desc02()->m1E(self->thirdTurnedPart, &rot);
     }
     HandleStepSequenceSkipButtons(self, pad);
     ClearRootTries(self);
 }
 
-void SetWorld5ModeColliderMode(World5ModeCollider* self, s32 mode);
+void SetJetpackMode(Jetpack* self, s32 mode);
 
 // Finishes the switched collider and puts it in mode 2.
-void FinishWorld5ModeCollider(World5ModeCollider* self)
+void FinishJetpackHit(Jetpack* self)
 {
     FinishSwitchedCollider(self);
-    SetWorld5ModeColliderMode(self, 2);
+    SetJetpackMode(self, JETPACK_MODE_FLY);
 }
 
-// Reacts to the mode collider becoming the active switched collider (or no longer being it): the
+// Reacts to the jetpack becoming the active switched collider (or no longer being it): the
 // spinning sprite is aimed at (0, 0, 2000) on activation, and hidden with the pulse cleared on
 // deactivation.
-void HandleWorld5ModeColliderActivation(World5ModeCollider* self, void* active)
+void HandleJetpackActivation(Jetpack* self, void* active)
 {
     HandleSwitchedColliderActivation(self, active);
     if (active) {
@@ -545,10 +547,10 @@ extern Rgba4 g_defaultModelColor;
 
 extern "C" f32 Cosine(f32 x);
 
-// Draw-time tint of the world 5 mode collider: sets its object-tree colour to the base colour
+// Draw-time tint of the jetpack: sets its object-tree colour to the base colour
 // mixed toward a fixed colour by a pulse (a cosine of the time since the pulse started, faded by
 // a curve), then applies the placed object's transform.
-void ApplyWorld5ModeColliderTint(World5ModeCollider* self, void* s, void* out)
+void ApplyJetpackHurtTint(Jetpack* self, void* s, void* out)
 {
     Rgba4 res;
     f32 t;
@@ -564,7 +566,7 @@ void ApplyWorld5ModeColliderTint(World5ModeCollider* self, void* s, void* out)
     if ((self->flags & 0x100000000ULL) != 0) return;
     *(u32*)col = 0x800000A0;
     if (self->pulseActive != 0) {
-        if (self->mode != 3) {
+        if (self->mode != JETPACK_MODE_CHARM_HIT) {
             t = (g_gameClock[1] - self->pulseFadeStart) * 0.5f;
         } else {
             t = 0.0f;
@@ -601,12 +603,12 @@ void ApplyWorld5ModeColliderTint(World5ModeCollider* self, void* s, void* out)
 
 // Matches retail's bytes (EXACT us and eu): the call result is tested directly with a goto to the zero return.
 
-s32 IsWorld5ModeColliderImmuneToHit(World5ModeCollider* self, s32 a1)
+s32 IsJetpackImmuneToHit(Jetpack* self, s32 a1)
 {
     if (a1 == HIT_KIND_PIT) goto one;
-    if (self->mode == 3) goto one;
+    if (self->mode == JETPACK_MODE_CHARM_HIT) goto one;
     if (self->mode == 0) goto one;
-    if (self->mode == 4) goto one;
+    if (self->mode == JETPACK_MODE_FALL) goto one;
     if (self->pulseActive != 0) goto one;
     if (IsPadSelectFlagHeld(self->world) == 0) goto zero;
 one:
@@ -617,25 +619,20 @@ zero:
 
 // NEAR: the float store of f6D4 is scheduled before the li/sw of f6D0; retail stores f6D0 first
 
-// What func_0017AA40 tells its listeners (kind 0x17): itself and the second word of its argument.
-struct SenderValueMessage {
-    void* self;
-    s32 v;
-};
 
-void SetWorld5ModeColliderMode(World5ModeCollider* self, s32 mode);
+void SetJetpackMode(Jetpack* self, s32 mode);
 
 extern f32 g_gameTime;
 
 // The collider's answer to a request message: refuses when its own check (slot 75) says no;
 // otherwise starts the pulse while Sly has a lucky charm, moves toward the anchor, enters mode 3
 // (with a charm) or 4 (without), and sends event 0x17. Gives 1 when accepted.
-s32 ApplyHitToWorld5ModeCollider(World5ModeCollider* self, s32* arg)
+s32 ApplyHitToJetpack(Jetpack* self, HitRequest* arg)
 {
     u8 bufA[16];
     u8 bufB[16];
 
-    if (self->desc05()->m4B(self, *arg) != 0) {
+    if (self->desc05()->m4B(self, arg->kind) != 0) {
         return 0;
     }
     if (HasLuckyCharm() != 0) {
@@ -643,21 +640,21 @@ s32 ApplyHitToWorld5ModeCollider(World5ModeCollider* self, s32* arg)
         self->pulseStartTime = *(f32*)&g_gameTime;
     }
     if (self->pulseActive != 0) {
-        self->poseRateX = 0.0f;
-        self->poseRateY = 3.0f;
-        ComputeWorld5ModeColliderAnchors((World5ModeCollider*)self, (Vec4*)bufA, (Vec4*)bufB);
+        self->steerRateX = 0.0f;
+        self->steerRateY = 3.0f;
+        ComputeJetpackAnchor((Jetpack*)self, (Vec4*)bufA, (Vec4*)bufB);
         TransformStateToAncestorFrame((PlacedObject*)self->f668, 0, (Vec4*)bufA, 0, (Vec4*)bufB, 0);
         self->desc02()->m20(self, (Vec4*)bufB);
     }
     if (HasLuckyCharm() != 0) {
-        SetWorld5ModeColliderMode(self, 3);
+        SetJetpackMode(self, JETPACK_MODE_CHARM_HIT);
     } else {
-        SetWorld5ModeColliderMode(self, 4);
+        SetJetpackMode(self, JETPACK_MODE_FALL);
     }
     {
-        SenderValueMessage* m = (SenderValueMessage*)bufA;
-        m->self = self;
-        m->v = arg[1];
+        HitNotice* m = (HitNotice*)bufA;
+        m->receiver = self;
+        m->source = arg->source;
         self->desc->m0E(self, 0x17, bufA);
     }
     return 1;
@@ -667,7 +664,7 @@ s32 ApplyHitToWorld5ModeCollider(World5ModeCollider* self, s32* arg)
 // Notification handler: for a kind 0x13 message from its mode animation player, codes 0x15E and
 // 0x15F set and clear f6E0 and code 0x467 sets releasePending; then the switched collider's own
 // handler runs.
-void HandleWorld5ModeColliderNotification(World5ModeCollider* self, s32 kind, MessageBody* rec)
+void HandleJetpackNotification(Jetpack* self, s32 kind, MessageBody* rec)
 {
     if (kind == 0x13 && rec->sourceId == self->modeAnimPlayer) {
         switch (rec->code) {
@@ -678,15 +675,15 @@ void HandleWorld5ModeColliderNotification(World5ModeCollider* self, s32 kind, Me
             self->pressArmed = 0;
             break;
         case 0x467:
-            self->releasePending = 1;
+            self->fallReleasePending = 1;
             break;
         }
     }
     HandleSwitchedColliderNotification(self, kind, rec);
 }
 
-// Whether the mode collider's pulse is active.
-s32 HasWorld5ModeColliderAcceptedRequest(World5ModeCollider* self)
+// Whether the jetpack's pulse is active.
+s32 HasJetpackAcceptedHit(Jetpack* self)
 {
     return self->pulseActive != 0;
 }
@@ -695,34 +692,34 @@ s32 HasWorld5ModeColliderAcceptedRequest(World5ModeCollider* self)
 // Changes the collider's mode (1 to 4) and starts the animation of the new mode (mode 2 the five-
 // way blend); mode 2 resets and shows the spinning sprite, modes 3 and 4 hold the pulse, and mode
 // 4 also sets its follow objects.
-void SetWorld5ModeColliderMode(World5ModeCollider* self, s32 mode)
+void SetJetpackMode(Jetpack* self, s32 mode)
 {
     s32 old = self->mode;
     if (mode == old) return;
     switch (old) {
-    case 3:
-    case 4:
+    case JETPACK_MODE_CHARM_HIT:
+    case JETPACK_MODE_FALL:
         self->pulseFadeStart = g_gameClock[1];
         break;
     }
     void* anim = 0;
     switch (mode) {
-    case 2: {
+    case JETPACK_MODE_FLY: {
         Vu0::Q(g_spinningSpriteElement.aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
         *(Vec4*)&g_spinningSpriteElement.rateX = g_zeroVector;
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 2);
-        anim = self->weightBlend;
+        anim = self->leanBlend;
         break;
     }
     case 1:
         anim = self->mode1Anim;
         break;
-    case 3:
-        anim = self->mode3Anim;
+    case JETPACK_MODE_CHARM_HIT:
+        anim = self->charmHitAnim;
         self->pulseFadeStart = 3.4028235e+38f;
         break;
-    case 4:
-        anim = self->mode4Anim;
+    case JETPACK_MODE_FALL:
+        anim = self->fallAnim;
         self->pulseFadeStart = 3.4028235e+38f;
         SetFollowObjects((PlacedObject*)self->f6E8, self, self);
         break;
@@ -735,11 +732,11 @@ void SetWorld5ModeColliderMode(World5ModeCollider* self, s32 mode)
 
 // Computes the collider's two anchor points, converts them to the ancestor frame and passes them
 // to descriptor slots 0x1D and 0x20 of the collider.
-void PlaceWorld5ModeColliderAtAnchor(World5ModeCollider* self)
+void PlaceJetpackAtAnchor(Jetpack* self)
 {
     u8 bufA[16];
     u8 bufB[16];
-    ComputeWorld5ModeColliderAnchors((World5ModeCollider*)self, (Vec4*)bufA, (Vec4*)bufB);
+    ComputeJetpackAnchor((Jetpack*)self, (Vec4*)bufA, (Vec4*)bufB);
     TransformStateToAncestorFrame((PlacedObject*)self->f668, 0, (Vec4*)bufA, 0, (Vec4*)bufB, 0);
     self->desc02()->m1D(self, (Vec4*)bufA);
     self->desc02()->m20(self, (Vec4*)bufB);
@@ -750,34 +747,34 @@ void PlaceWorld5ModeColliderAtAnchor(World5ModeCollider* self)
 void InitClockwerkBoss(ClockwerkBoss* self)
 {
     InitCollider(self);
-    self->mode = -1;
+    self->mode = CLOCKWERK_BOSS_MODE_NONE;
 }
 
 void SetClockwerkBossMode(ClockwerkBoss* self, s32 a1);
-void PlayClockwerkBossLoop(ClockwerkBoss* self, s32 a1);
+void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 a1);
 
-// Starts the world 5 boss: resolves its links, builds its three combined blend animations (mode
+// Starts the flying Clockwerk: resolves its links, builds its three combined blend animations (mode
 // 0, mode 1 and a loop) each at weight 1, enters mode 0 and starts the loop animation.
 void StartClockwerkBoss(ClockwerkBoss* self)
 {
     StartPlacedObject(self);
     f32 one = 1.0f;
-    ResolveObjectLinks(self, 13, g_gaugeHolderLinks);
+    ResolveObjectLinks(self, 13, g_clockwerkBossLinks);
 
-    BuildCombinedBlendAnimation(self, 12, 4, self->grpA, 0, 0, 0, (BlendAnimation**)&self->mode0Handle);
+    BuildCombinedBlendAnimation(self, 12, 4, self->grpA, 0, 0, 0, (BlendAnimation**)&self->flightBlend);
     self->fA = one;
-    SetBlendItemWeights((BlendAnimationView*)self->mode0Handle, 12, 4, self->grpA);
+    SetBlendItemWeights((BlendAnimationView*)self->flightBlend, 12, 4, self->grpA);
 
-    BuildCombinedBlendAnimation(self, 12, 4, (u8*)&self->fB, 0, 0, 0, (BlendAnimation**)&self->mode1Handle);
+    BuildCombinedBlendAnimation(self, 12, 4, (u8*)&self->fB, 0, 0, 0, (BlendAnimation**)&self->hoverBlend);
     self->fB = one;
-    SetBlendItemWeights((BlendAnimationView*)self->mode1Handle, 12, 4, &self->fB);
+    SetBlendItemWeights((BlendAnimationView*)self->hoverBlend, 12, 4, &self->fB);
 
-    BuildCombinedBlendAnimation(self, 12, 5, (u8*)&self->fC, 0, 0, 0, (BlendAnimation**)&self->loopHandle);
+    BuildCombinedBlendAnimation(self, 12, 5, (u8*)&self->fC, 0, 0, 0, (BlendAnimation**)&self->lookBlend);
     self->fC = one;
-    SetBlendItemWeights((BlendAnimationView*)self->loopHandle, 12, 5, &self->fC);
+    SetBlendItemWeights((BlendAnimationView*)self->lookBlend, 12, 5, &self->fC);
 
-    SetClockwerkBossMode(self, 0);
-    PlayClockwerkBossLoop(self, 1);
+    SetClockwerkBossMode(self, CLOCKWERK_BOSS_MODE_FLY);
+    SetClockwerkBossLookEnabled(self, 1);
 }
 
 
@@ -796,13 +793,13 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     Mat3 rot;
 
     UpdateCollider(self, dt);
-    if (self->mode >= 0) {
-    if (self->mode < 2) {
+    if (self->mode >= CLOCKWERK_BOSS_MODE_FLY) {
+    if (self->mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
         ComputeObjectMotionInFrame(self, 0, &self->v140, &v0, 0, 0, 0);
         Vu0::Q(local) = Vu0::RotateTransposed(self->m110, Vu0::Q(v0));
         ComputeObjectFrameAtTime(self, 0, D_00263DF4, &pos, &rot, &vel, 0);
         Vu0::Q(local2) = Vu0::RotateTransposed(rot, Vu0::Q(vel));
-        if (self->mode == 0) {
+        if (self->mode == CLOCKWERK_BOSS_MODE_FLY) {
             f32 c = ClampBetween(local2.x / D_00263DF8, -1.0f, 1.0f);
             f32 a = MaxF(0.0f, c);
             f32 b = MaxF(0.0f, -c);
@@ -814,7 +811,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
             self->wA[0].w *= k;
             self->wA[2].w *= k;
             self->wA[1].w *= k;
-            SetBlendItemWeights((BlendAnimationView*)self->mode0Handle, 12, 4, self->wA);
+            SetBlendItemWeights((BlendAnimationView*)self->flightBlend, 12, 4, self->wA);
         } else {
             f32 a = ClampBetween(local2.x / D_00263DFC, 0.0f, 1.0f);
             f32 b = ClampBetween(local2.y / D_00263E00, -1.0f, 1.0f);
@@ -826,7 +823,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
             self->wB[2].w = ClampBetween(b, 0.0f, 1.0f);
             self->wB[3].w = ClampBetween(-b, 0.0f, 1.0f);
             self->wB[0].w = 1.0f - a - __builtin_fabsf(b);
-            SetBlendItemWeights((BlendAnimationView*)self->mode1Handle, 12, 4, self->wB);
+            SetBlendItemWeights((BlendAnimationView*)self->hoverBlend, 12, 4, self->wB);
         }
     }
     }
@@ -846,13 +843,13 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         self->wC[4].w = zn;
         self->wC[2].w = yn;
         self->wC[0].w = 1.0f - yp - yn - zp - zn;
-        SetBlendItemWeights((BlendAnimationView*)self->loopHandle, 12, 5, self->wC);
+        SetBlendItemWeights((BlendAnimationView*)self->lookBlend, 12, 5, self->wC);
     }
-    void* target = *(void**)self->targetPlayer;
+    void* target = *(void**)self->hitPlayer;
     if (target != 0) {
         if (((AnimationPlayer*)target)->speed == 0.0f) {
             StopAnimationPlayer((AnimationPlayer*)target);
-            *(void**)self->targetPlayer = 0;
+            *(void**)self->hitPlayer = 0;
         }
     }
 }
@@ -861,14 +858,14 @@ extern s32 g_displayMode;
 extern s32 D_00270B54;
 extern s32 D_002717CC;
 
-// Shows the shared gauge bar while the boss object is in mode 0 or 1 and nothing else (menus, a
+// Shows his power meter while he is in mode 0 or 1 and nothing else (menus, a
 // fade) is covering the screen, otherwise hides it.
 void ShowClockwerkBossBar(ClockwerkBoss* self)
 {
     s32 busy = 0;
     s32 mode = self->mode;
-    if (mode < 2) {
-        if (mode >= 0) {
+    if (mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
+        if (mode >= CLOCKWERK_BOSS_MODE_FLY) {
             if (AreMenusAndFadeClear() != 0) {
                 if (g_displayMode != 3 || (D_00270B54 == 0 && D_002717CC == 0)) busy = 1;
             }
@@ -878,17 +875,17 @@ void ShowClockwerkBossBar(ClockwerkBoss* self)
     else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
-void PlayClockwerkBossTarget(ClockwerkBoss* self);
+void PlayClockwerkBossHitAnimation(ClockwerkBoss* self);
 
-// Event handler of the boss object: an event with flag 0x10 and the boss's own id takes one
-// away from the gauge count, plays the target's animation and sends script event 2. Always gives
-// 1.
-s32 HandleClockwerkBossEvent(ClockwerkBoss* self, ObjectEvent* msg)
+// A hit on the flying Clockwerk: an event with flag 0x10 and the id the script set (weakPointId)
+// takes one away from his power meter, plays his hit animation and sends script event 2. Always
+// gives 1.
+s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* msg)
 {
     if (msg->extraFlags & 0x10) {
-        if (msg->id == self->eventId) {
+        if (msg->id == self->weakPointId) {
             DecrementGaugeCount(&g_gaugeBarElement);
-            PlayClockwerkBossTarget(self);
+            PlayClockwerkBossHitAnimation(self);
             TriggerScriptEvent(self, 2, 0, 0);
         }
     }
@@ -908,15 +905,15 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
         goto done;
     }
     x = 0;
-    if (mode != 0) {
-        if (mode == 1) {
-            x = self->mode1Handle;
+    if (mode != CLOCKWERK_BOSS_MODE_FLY) {
+        if (mode == CLOCKWERK_BOSS_MODE_HOVER) {
+            x = self->hoverBlend;
         }
     } else {
-        x = self->mode0Handle;
+        x = self->flightBlend;
     }
-    if (mode >= 0) {
-        if (mode < 2) {
+    if (mode >= CLOCKWERK_BOSS_MODE_FLY) {
+        if (mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
             GaugeBar* sys = &g_gaugeBarElement;
             sys->fillTarget = 1.0f;
             sys->segmentsLeft = sys->segmentCount;
@@ -939,58 +936,58 @@ done:
 
 
 // Starts the boss's looping animation (or replaces it by none when flag is 0) on the loop player.
-void PlayClockwerkBossLoop(ClockwerkBoss* self, s32 flag)
+void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 flag)
 {
     void* p = 0;
     if (flag != 0) {
-        p = self->loopHandle;
+        p = self->lookBlend;
     }
-    ReplaceAnimationPlayer((Animation*)p, self, 1, (AnimationPlayer**)self->loopPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer((Animation*)p, self, 1, (AnimationPlayer**)self->lookPlayer, 0.0f, 1.0f);
 }
 
 
-// Sets the object the boss plays animations on: the object found by id index, or none for -1.
-void SetClockwerkBossTarget(ClockwerkBoss* self, s32 index)
+// Sets his hit animation: the animation found by id index, or none for -1.
+void SetClockwerkBossHitAnimation(ClockwerkBoss* self, s32 index)
 {
     if (index == -1) {
-        self->target = 0;
+        self->hitAnimation = 0;
     } else {
-        self->target = (void*)FindFirstObjectById(self->world, 0x101, index, self);
+        self->hitAnimation = (void*)FindFirstObjectById(self->world, 0x101, index, self);
     }
 }
 
-// Plays the target's animation on the target player.
-void PlayClockwerkBossTarget(ClockwerkBoss* self)
+// Plays his hit animation on himself (hitPlayer).
+void PlayClockwerkBossHitAnimation(ClockwerkBoss* self)
 {
-    ReplaceAnimationPlayer((Animation*)self->target, self, 1, (AnimationPlayer**)self->targetPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer((Animation*)self->hitAnimation, self, 1, (AnimationPlayer**)self->hitPlayer, 0.0f, 1.0f);
 }
 
-// Initialiser of the countdown: a count of 0x10, no pending request and the timeout not fired.
-void InitWorld5Countdown(World5Countdown* self)
+// Initialiser of Clockwerk's head: 16 hits left, no pending state request and the ending not started.
+void InitClockwerkHead(ClockwerkHead* self)
 {
     InitCollider(self);
-    self->countdown = 0x10;
-    g_world5CountdownRequest = -1;
-    g_timeoutFired = 0;
+    self->hitsLeft = 0x10;
+    g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_NONE;
+    g_clockwerkHeadEndingStarted = 0;
 }
 
 
-// Start of the countdown: the placed object's start, then resolves its three links.
-void StartWorld5Countdown(World5Countdown* self)
+// Start of Clockwerk's head: the placed object's start, then resolves its three hit animations.
+void StartClockwerkHead(ClockwerkHead* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 3, g_countdownTable);
+    ResolveObjectLinks(self, 3, g_clockwerkHeadLinks);
 }
 extern f32 g_gameTime;
 
-void SetWorld5CountdownState(World5Countdown* self, s32 state);
+void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 
-// Per-frame update of the countdown: ends its animation record once it has run out, applies a
-// pending mode request (g_world5CountdownRequest), and in mode 2 queues a movie (after a fade)
-// once g_timeoutLimit seconds have passed.
-void UpdateWorld5Countdown(World5Countdown* self, f32 dt)
+// Per-frame update of Clockwerk's head: stops its hit player once it has run out, applies a pending
+// state request (g_clockwerkHeadStateRequest), and once defeated fades out to the ending movie
+// after g_clockwerkHeadEndingDelay seconds.
+void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
 {
-    World5CountdownRecord* p;
+    ClockwerkHeadRecord* p;
 
     UpdateCollider(self, dt);
     p = self->record;
@@ -1000,13 +997,13 @@ void UpdateWorld5Countdown(World5Countdown* self, f32 dt)
             self->record = 0;
         }
     }
-    if (g_world5CountdownRequest != -1) {
-        SetWorld5CountdownState(self, g_world5CountdownRequest);
+    if (g_clockwerkHeadStateRequest != CLOCKWERK_HEAD_STATE_NONE) {
+        SetClockwerkHeadState(self, g_clockwerkHeadStateRequest);
     }
-    if (self->mode == 2) {
-        if (g_timeoutLimit < g_gameTime - self->startTime) {
-            if (g_timeoutFired == 0) {
-                g_timeoutFired = 1;
+    if (self->state == CLOCKWERK_HEAD_STATE_DEFEATED) {
+        if (g_clockwerkHeadEndingDelay < g_gameTime - self->startTime) {
+            if (g_clockwerkHeadEndingStarted == 0) {
+                g_clockwerkHeadEndingStarted = 1;
                 FadeOutToGoalMovie(LEVEL_FLAG_KEY);
             }
         }
@@ -1017,11 +1014,11 @@ extern s32 g_displayMode;
 extern s32 D_00270B54;
 extern s32 D_002717CC;
 
-// Same as ShowClockwerkBossBar for the countdown object, which shows the bar in mode 1 only.
-void UpdateWorld5CountdownVisibility(World5Countdown* self)
+// Same as ShowClockwerkBossBar for Clockwerk's head, which shows the bar in mode 1 only.
+void ShowClockwerkHeadBar(ClockwerkHead* self)
 {
     s32 busy = 0;
-    if (self->mode == 1 && AreMenusAndFadeClear() != 0) {
+    if (self->state == CLOCKWERK_HEAD_STATE_FIGHT && AreMenusAndFadeClear() != 0) {
         if (g_displayMode != 3 || (D_00270B54 == 0 && D_002717CC == 0)) busy = 1;
     }
     if (busy) g_gaugeBarElement.vt->show(&g_gaugeBarElement);
@@ -1030,41 +1027,41 @@ void UpdateWorld5CountdownVisibility(World5Countdown* self)
 
 // NEAR: 0x558 clamp uses movz with the operand order ours does not reproduce; msg->fC mask load goes to the other register
 
-extern s32 g_world5CountdownRequest;
+extern s32 g_clockwerkHeadStateRequest;
 
 
-// Object event handler of the world 5 countdown object: on an event with flag 0x20 it decrements
-// the countdown and the gauge, sets the world's request to 2 when it reaches 0, otherwise picks
+// A hit on Clockwerk's head: on an event with flag 0x20 it decrements
+// its hits left and its power meter, requests CLOCKWERK_HEAD_STATE_DEFEATED when they reach 0, otherwise picks
 // one of three animations by the event's extra flags and the player's aim mode, plays it and
 // sends script event 2; then handles the event as an object.
-s32 HandleWorld5CountdownObjectEvent(World5Countdown* self, ObjectEvent* msg)
+s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
 {
     void* p;
     if (msg->eventFlags & 0x20) {
-        s32 n = self->countdown - 1;
+        s32 n = self->hitsLeft - 1;
         s32 pos = (0 < n);
-        self->countdown = pos ? n : 0;
+        self->hitsLeft = pos ? n : 0;
         DecrementGaugeCount(&g_gaugeBarElement);
-        if (self->countdown == 0) {
-            g_world5CountdownRequest = 2;
+        if (self->hitsLeft == 0) {
+            g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_DEFEATED;
             p = 0;
         } else {
             s32 flags = msg->extraFlags;
             if (flags & 2) {
                 if (g_player == 0) {
-                    p = self->f55C;
+                    p = self->hitAnimation;
                 } else {
                     s32 t = g_player->aimMode;
                     if (t == 4 || t == 6) {
-                        p = self->f55C;
+                        p = self->hitAnimation;
                     } else {
-                        p = self->f560;
+                        p = self->altHitAnimation;
                     }
                 }
             } else if (flags & 4) {
-                p = self->f564;
+                p = self->thirdHitAnimation;
             } else {
-                p = self->f55C;
+                p = self->hitAnimation;
             }
         }
         ReplaceAnimationPlayer((Animation*)p, self, 1, (AnimationPlayer**)&self->record, 0.0f, 1.0f);
@@ -1075,17 +1072,17 @@ s32 HandleWorld5CountdownObjectEvent(World5Countdown* self, ObjectEvent* msg)
 }
 
 
-// Switches the countdown object's mode. Mode 1 sets up the shared gauge bar (4 segments of 4
-// cells, 0x10 in all, empty) and makes the object the world's active follower; mode 2 marks level
-// 5 done and starts a memory card save. Records the time of the change.
-void SetWorld5CountdownState(World5Countdown* self, s32 state)
+// Switches Clockwerk's head's state. The fight sets up his power meter (4 segments of 4 cells, 16
+// hits, empty) and makes him the world's active follower; defeat marks the boss of episode 5 beaten
+// (MarkBossBeaten(5)) and saves the game. Records the time of the change.
+void SetClockwerkHeadState(ClockwerkHead* self, s32 state)
 {
-    if (state == self->mode) {
+    if (state == self->state) {
         return;
     }
-    g_world5CountdownRequest = -1;
+    g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_NONE;
     switch (state) {
-    case 1:
+    case CLOCKWERK_HEAD_STATE_FIGHT:
         {
             GaugeBar* bar = &g_gaugeBarElement;
             bar->segmentsLeft = bar->segmentCount = 4;
@@ -1097,11 +1094,11 @@ void SetWorld5CountdownState(World5Countdown* self, s32 state)
         }
         SetWorldActiveFollower(self->world, self);
         break;
-    case 2:
+    case CLOCKWERK_HEAD_STATE_DEFEATED:
         MarkBossBeaten(5);
         StartMemoryCardSave(&g_memoryCard);
         break;
     }
-    self->mode = state;
+    self->state = state;
     self->startTime = g_gameClock[1];
 }

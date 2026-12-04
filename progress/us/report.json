@@ -1935,7 +1935,7 @@
      "address": "34240",
      "metadata": {
       "virtual_address": "1083016",
-      "demangled_name": "PlayScriptClockwerkBossTarget"
+      "demangled_name": "PlayScriptClockwerkBossHitAnimation"
      }
     },
     {
@@ -1945,7 +1945,7 @@
      "address": "34400",
      "metadata": {
       "virtual_address": "1083176",
-      "demangled_name": "SetScriptClockwerkBossTarget"
+      "demangled_name": "SetScriptClockwerkBossHitAnimation"
      }
     },
     {
@@ -1955,7 +1955,7 @@
      "address": "34576",
      "metadata": {
       "virtual_address": "1083352",
-      "demangled_name": "PlaceScriptWorld5ModeColliderAtAnchor"
+      "demangled_name": "PlaceScriptJetpackAtAnchor"
      }
     },
     {
@@ -21893,7 +21893,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1545152",
-      "demangled_name": "InitWorld5ModeCollider"
+      "demangled_name": "InitJetpack"
      }
     },
     {
@@ -21903,7 +21903,7 @@
      "address": "48",
      "metadata": {
       "virtual_address": "1545200",
-      "demangled_name": "StartWorld5ModeCollider"
+      "demangled_name": "StartJetpack"
      }
     },
     {
@@ -21913,7 +21913,7 @@
      "address": "288",
      "metadata": {
       "virtual_address": "1545440",
-      "demangled_name": "ComputeWorld5ModeColliderAnchors"
+      "demangled_name": "ComputeJetpackAnchor"
      }
     },
     {
@@ -21923,7 +21923,7 @@
      "address": "464",
      "metadata": {
       "virtual_address": "1545616",
-      "demangled_name": "StepWorld5ModeCollider"
+      "demangled_name": "StepJetpack"
      }
     },
     {
@@ -21933,7 +21933,7 @@
      "address": "720",
      "metadata": {
       "virtual_address": "1545872",
-      "demangled_name": "MoveWorld5ModeCollider"
+      "demangled_name": "MoveJetpack"
      }
     },
     {
@@ -21943,7 +21943,7 @@
      "address": "784",
      "metadata": {
       "virtual_address": "1545936",
-      "demangled_name": "UpdateWorld5ModeCollider"
+      "demangled_name": "UpdateJetpack"
      }
     },
     {
@@ -21953,7 +21953,7 @@
      "address": "1704",
      "metadata": {
       "virtual_address": "1546856",
-      "demangled_name": "ControlWorld5ModeCollider"
+      "demangled_name": "ControlJetpack"
      }
     },
     {
@@ -21963,7 +21963,7 @@
      "address": "4880",
      "metadata": {
       "virtual_address": "1550032",
-      "demangled_name": "FinishWorld5ModeCollider"
+      "demangled_name": "FinishJetpackHit"
      }
     },
     {
@@ -21973,7 +21973,7 @@
      "address": "4928",
      "metadata": {
       "virtual_address": "1550080",
-      "demangled_name": "HandleWorld5ModeColliderActivation"
+      "demangled_name": "HandleJetpackActivation"
      }
     },
     {
@@ -21983,7 +21983,7 @@
      "address": "5064",
      "metadata": {
       "virtual_address": "1550216",
-      "demangled_name": "ApplyWorld5ModeColliderTint"
+      "demangled_name": "ApplyJetpackHurtTint"
      }
     },
     {
@@ -21993,7 +21993,7 @@
      "address": "5664",
      "metadata": {
       "virtual_address": "1550816",
-      "demangled_name": "IsWorld5ModeColliderImmuneToHit"
+      "demangled_name": "IsJetpackImmuneToHit"
      }
     },
     {
@@ -22003,7 +22003,7 @@
      "address": "5760",
      "metadata": {
       "virtual_address": "1550912",
-      "demangled_name": "ApplyHitToWorld5ModeCollider"
+      "demangled_name": "ApplyHitToJetpack"
      }
     },
     {
@@ -22013,7 +22013,7 @@
      "address": "6040",
      "metadata": {
       "virtual_address": "1551192",
-      "demangled_name": "HandleWorld5ModeColliderNotification"
+      "demangled_name": "HandleJetpackNotification"
      }
     },
     {
@@ -22023,7 +22023,7 @@
      "address": "6168",
      "metadata": {
       "virtual_address": "1551320",
-      "demangled_name": "HasWorld5ModeColliderAcceptedRequest"
+      "demangled_name": "HasJetpackAcceptedHit"
      }
     },
     {
@@ -22033,7 +22033,7 @@
      "address": "6184",
      "metadata": {
       "virtual_address": "1551336",
-      "demangled_name": "SetWorld5ModeColliderMode"
+      "demangled_name": "SetJetpackMode"
      }
     },
     {
@@ -22043,7 +22043,7 @@
      "address": "6544",
      "metadata": {
       "virtual_address": "1551696",
-      "demangled_name": "PlaceWorld5ModeColliderAtAnchor"
+      "demangled_name": "PlaceJetpackAtAnchor"
      }
     },
     {
@@ -22093,7 +22093,7 @@
      "address": "8168",
      "metadata": {
       "virtual_address": "1553320",
-      "demangled_name": "HandleClockwerkBossEvent"
+      "demangled_name": "HandleClockwerkBossObjectEvent"
      }
     },
     {
@@ -22113,7 +22113,7 @@
      "address": "8528",
      "metadata": {
       "virtual_address": "1553680",
-      "demangled_name": "PlayClockwerkBossLoop"
+      "demangled_name": "SetClockwerkBossLookEnabled"
      }
     },
     {
@@ -22123,7 +22123,7 @@
      "address": "8592",
      "metadata": {
       "virtual_address": "1553744",
-      "demangled_name": "SetClockwerkBossTarget"
+      "demangled_name": "SetClockwerkBossHitAnimation"
      }
     },
     {
@@ -22133,7 +22133,7 @@
      "address": "8664",
      "metadata": {
       "virtual_address": "1553816",
-      "demangled_name": "PlayClockwerkBossTarget"
+      "demangled_name": "PlayClockwerkBossHitAnimation"
      }
     },
     {
@@ -22143,7 +22143,7 @@
      "address": "8720",
      "metadata": {
       "virtual_address": "1553872",
-      "demangled_name": "InitWorld5Countdown"
+      "demangled_name": "InitClockwerkHead"
      }
     },
     {
@@ -22153,7 +22153,7 @@
      "address": "8784",
      "metadata": {
       "virtual_address": "1553936",
-      "demangled_name": "StartWorld5Countdown"
+      "demangled_name": "StartClockwerkHead"
      }
     },
     {
@@ -22163,7 +22163,7 @@
      "address": "8840",
      "metadata": {
       "virtual_address": "1553992",
-      "demangled_name": "UpdateWorld5Countdown"
+      "demangled_name": "UpdateClockwerkHead"
      }
     },
     {
@@ -22173,7 +22173,7 @@
      "address": "9040",
      "metadata": {
       "virtual_address": "1554192",
-      "demangled_name": "UpdateWorld5CountdownVisibility"
+      "demangled_name": "ShowClockwerkHeadBar"
      }
     },
     {
@@ -22183,7 +22183,7 @@
      "address": "9192",
      "metadata": {
       "virtual_address": "1554344",
-      "demangled_name": "HandleWorld5CountdownObjectEvent"
+      "demangled_name": "HandleClockwerkHeadObjectEvent"
      }
     },
     {
@@ -22193,7 +22193,7 @@
      "address": "9472",
      "metadata": {
       "virtual_address": "1554624",
-      "demangled_name": "SetWorld5CountdownState"
+      "demangled_name": "SetClockwerkHeadState"
      }
     }
    ],
