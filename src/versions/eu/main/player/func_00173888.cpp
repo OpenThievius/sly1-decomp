@@ -205,7 +205,7 @@ held:
             }
             break;
         case 0:
-            if ((self->aimMode == 8 || self->aimMode == 9) && self->f2248 == 0) {
+            if ((self->caneMode == PLAYER_CANE_MODE_RECOIL_A || self->caneMode == PLAYER_CANE_MODE_RECOIL_B) && self->nextAttackAllowed == 0) {
                 break;
             }
             if (jump) {
@@ -318,19 +318,19 @@ held:
             if (ready) {
                 if (pad->flags & 0x20) {
                     ClearPadPressedBits(pad, 0x20);
-                    SetPlayerAimMode(self, -1);
+                    SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                     sub = ChoosePlayerTargetByCost((Chooser*)self, 0);
                     break;
                 }
                 if ((sub != 6 || self->jumpSpeed != 0.0f) && (pad->flags & 0x80)) {
-                    SetPlayerAimMode(self, -1);
+                    SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                     sub = 7;
                     ClearPadPressedBits(pad, 0x80);
                     break;
                 }
             }
             if (ready && modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE_COLLECTION)) {
-                SetPlayerAimMode(self, -1);
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                 sub = 8;
                 break;
             }
@@ -446,7 +446,7 @@ held:
         jump = 0;
         falling = 0;
     }
-    HandlePlayerAimButton(self, pad);
+    HandlePlayerSquareButton(self, pad);
     switch (self->state) {
     case PLAYER_STATE_WALK_EIGHT_WAY:
         SetPlayerVelocityFromHeading(self, (const Vec4*)((u8*)self + 0x910), self->eightWayBlend, self->stickHeading, self->stickLevel);

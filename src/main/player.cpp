@@ -410,7 +410,7 @@ f32 D_00263980[4] = { 0.0f, 0.0f, 500.0f, 0.0f };
 f32 D_00263990 = -0.200000003f;
 f32 D_00263994 = 1.0f;
 f32 D_00263998 = 0.5f;
-f32 D_0026399C = 0.25f;
+f32 g_jumpAttackStrikeDuration = 0.25f;
 f32 D_002639A0[4] = { -1.0f, 0.00400000019f, 0.0f, 0.0f };
 f32 D_002639B0[2] = { 150.0f, -0.75f };
 // read as a scalar (func_00175170), so a word, and the word after it
@@ -433,7 +433,7 @@ void InitPlayer(Player* self)
 {
     InitTurningCollider(self);
     self->state = -1;
-    self->aimMode = -1;
+    self->caneMode = PLAYER_CANE_MODE_NONE;
     self->subState = -1;
     self->jumpKind = -1;
     self->phaseSoundStates[0] = *(Vec4U*)g_phaseSoundInitial0;
@@ -463,7 +463,7 @@ void LoadPlayer(Player* self, BufferedStream* stream)
     ResolveObjectLinks(self, 0x97, g_playerCharacterLinks);
     FindOrBuildMemberGroup((void**)self->pad2428, self);
     self->jumpPressTime = -1.0f;
-    self->aimHeldTime = -1.0f;
+    self->squarePressTime = -1.0f;
     g_player = self;
 }
 
@@ -520,10 +520,10 @@ void StartPlayer(Player* self)
     TransformPointBetweenFrames(0, (PlacedObject*)self->f23D0, &((PlacedObject*)self->f23D4)->v140, &self->f1540);
     f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->f1540)));
     Vu0::Q(self->f1540) = Vu0::MulX(Vu0::Q(self->f1540), Vu0::Scalar((len + self->boundsRadius) / len));
-    BuildCombinedBlendAnimation(self, 12, 2, self->aimBlend4, 0, 0, 0, (BlendAnimation**)&self->aimAnim4);
-    BuildCombinedBlendAnimation(self, 12, 2, self->aimBlend5, 0, 0, 0, (BlendAnimation**)&self->aimAnim5);
-    BuildCombinedBlendAnimation(self, 12, 2, self->aimBlend6, 0, 0, 0, (BlendAnimation**)&self->aimAnim6);
-    BuildCombinedBlendAnimation(self, 12, 2, self->aimBlend7, 0, 0, 0, (BlendAnimation**)&self->aimAnim7);
+    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendA, 0, 0, 0, (BlendAnimation**)&self->attackAnimA);
+    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendB, 0, 0, 0, (BlendAnimation**)&self->attackAnimB);
+    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendAStanding, 0, 0, 0, (BlendAnimation**)&self->attackAnimAStanding);
+    BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendBStanding, 0, 0, 0, (BlendAnimation**)&self->attackAnimBStanding);
     BaseObject* o = (BaseObject*)self->textureObject;
     if (o != 0) {
         o->desc->m02(o);
@@ -874,7 +874,7 @@ void ApplyPendingPlayerStateRequest(Player* self)
         SetPlayerState(self, self->pendingState, self->pendingSubState);
     }
     if (self->pendingFlags & 2) {
-        SetPlayerAimMode(self, self->pendingAimMode);
+        SetPlayerCaneMode(self, self->pendingCaneMode);
     }
     if (self->pendingFlags & 0x10) {
         RunPlayerCallback(self);
@@ -1020,12 +1020,12 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
     HandleSwitchedColliderNotification(self, kind, msg);
     switch (kind) {
     case 5:
-        if ((void*)msg == self->aimAnimPlayer) {
+        if ((void*)msg == self->caneAnimPlayer) {
             self->pendingFlags |= 2;
-            if (self->aimMode == 10) {
-                self->pendingAimMode = 2;
+            if (self->caneMode == PLAYER_CANE_MODE_CLIMB_GRAB) {
+                self->pendingCaneMode = PLAYER_CANE_MODE_CLIMB;
             } else {
-                self->pendingAimMode = -1;
+                self->pendingCaneMode = PLAYER_CANE_MODE_NONE;
             }
         } else if ((void*)msg == self->stateAnimPlayer) {
             switch (self->state) {
@@ -1083,7 +1083,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         break;
     case 0x13: {
         PlayerNoticePlayer* src = (PlayerNoticePlayer*)msg->source;
-        if (src != (void*)self->stateAnimPlayer && src != self->aimAnimPlayer) {
+        if (src != (void*)self->stateAnimPlayer && src != self->caneAnimPlayer) {
             void* other = self->stateWalker;
             if (other == 0 || src != (void*)((StateWalker*)other)->player) {
                 break;
@@ -1211,7 +1211,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             self->pendingFlags |= 0x10;
             break;
         case 0x143:
-            self->f2248 = 1;
+            self->nextAttackAllowed = 1;
             break;
         }
         break;
@@ -1339,7 +1339,7 @@ static inline void SampleCurveDirection(PathCurve* c, PlacedObject* frame, f32 t
 void PosePlayerTargetPart(Player* self)
 {
     s32 mode;
-    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (u32)(self->aimMode - 4) < 2) {
+    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (u32)(self->caneMode - PLAYER_CANE_MODE_ATTACK_A) < 2) {
         void* angles;
         mode = 2;
         if (((PathRecord*)self->targetTrack)->isRail != 0) {
@@ -1477,7 +1477,7 @@ motion:
     else
         z = e2 <? e1;
     ((PosedPart*)self->rigAttachment)->offset.z = z;
-    if (self->aimMode == -1) {
+    if (self->caneMode == PLAYER_CANE_MODE_NONE) {
         u128 s = Vu0::MulX(Vu0::Q(push), Vu0::ScalarAt(D_002637E8[0]));
         Vu0::Q(((PosedPart*)self->f2504)->offset) = s;
         Vu0::Q(((PosedPart*)self->f2508)->offset) = s;
@@ -1509,11 +1509,11 @@ void MeasurePlayerFootProbe(void* self, void* a, void* b, void* part, f32 k, voi
     ProbeRecord* rec = (ProbeRecord*)d;
     ProbeNode* node;
     if (pl->state == 0) {
-        if (pl->aimMode < 10) {
-            if (pl->aimMode < 6) {
+        if (pl->caneMode < PLAYER_CANE_MODE_CLIMB_GRAB) {
+            if (pl->caneMode < PLAYER_CANE_MODE_ATTACK_A_STANDING) {
                 node = (ProbeNode*)((StateWalker*)pl->stateWalker)->player;
             } else {
-                node = (ProbeNode*)pl->aimAnimPlayer;
+                node = (ProbeNode*)pl->caneAnimPlayer;
             }
         } else {
             node = (ProbeNode*)((StateWalker*)pl->stateWalker)->player;
@@ -1995,7 +1995,7 @@ void SetPlayerBoundsPoints(Player* self)
     self->boundsPoints[1] = ((PlacedObject*)self->f23D4)->v140;
     self->boundsPointCount = 0;
     MoveCollider(self, g_frameDt[0], 0);
-    if (self->aimMode == 0) {
+    if (self->caneMode == PLAYER_CANE_MODE_REACH) {
         self->boundsPoints[0] = self->v140;
         self->boundsPoints[2] = ((PlacedObject*)self->f23D4)->v140;
         self->boundsPointCount = 3;
@@ -2684,7 +2684,7 @@ held:
             }
             break;
         case 0:
-            if ((self->aimMode == 8 || self->aimMode == 9) && self->f2248 == 0) {
+            if ((self->caneMode == PLAYER_CANE_MODE_RECOIL_A || self->caneMode == PLAYER_CANE_MODE_RECOIL_B) && self->nextAttackAllowed == 0) {
                 break;
             }
             if (jump) {
@@ -2797,19 +2797,19 @@ held:
             if (ready) {
                 if (pad->flags & 0x20) {
                     ClearPadPressedBits(pad, 0x20);
-                    SetPlayerAimMode(self, -1);
+                    SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                     sub = ChoosePlayerTargetByCost((Chooser*)self, 0);
                     break;
                 }
                 if ((sub != 6 || self->jumpSpeed != 0.0f) && (pad->flags & 0x80)) {
-                    SetPlayerAimMode(self, -1);
+                    SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                     sub = 7;
                     ClearPadPressedBits(pad, 0x80);
                     break;
                 }
             }
             if (ready && modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE_COLLECTION)) {
-                SetPlayerAimMode(self, -1);
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                 sub = 8;
                 break;
             }
@@ -2925,7 +2925,7 @@ held:
         jump = 0;
         falling = 0;
     }
-    HandlePlayerAimButton(self, pad);
+    HandlePlayerSquareButton(self, pad);
     switch (self->state) {
     case PLAYER_STATE_WALK_EIGHT_WAY:
         SetPlayerVelocityFromHeading(self, (const Vec4*)self->eightWaySlots, self->eightWayBlend, self->stickHeading, self->stickLevel);
@@ -3092,7 +3092,7 @@ void UpdatePlayer(Player* self, f32 dt)
     ReleaseFarPlayerLinks(self);
     NotifyPlayerGroundObject(self);
     ClearRootTries(self);
-    if (self->aimMode == 0) {
+    if (self->caneMode == PLAYER_CANE_MODE_REACH) {
         Vec4 local;
         Vec4 pts[3];
         Vec4 dirs[3];
@@ -3168,7 +3168,7 @@ void UpdatePlayerWhileAnimationDriven(Player* self)
         break;
     }
     s32 state = self->state;
-    SetPlayerAimMode(self, -1);
+    SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
     switch (state) {
     case 2:
     case 3:
@@ -3424,8 +3424,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 StartSoundEffect(0x49, 0, self, 0, 1000.0f, 500.0f, 0.7f, 0.0f, 0.0f, 0, 0);
             }
             self->jumpKind = -1;
-            if (self->aimMode == 0 && state != PLAYER_STATE_CLIMB && state != PLAYER_STATE_SWING) {
-                SetPlayerAimMode(self, -1);
+            if (self->caneMode == PLAYER_CANE_MODE_REACH && state != PLAYER_STATE_CLIMB && state != PLAYER_STATE_SWING) {
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             }
             if (self->containingCollider == 0) {
                 void* m = 0;
@@ -3474,7 +3474,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             BaseObject* o = (BaseObject*)self->boundObject;
             o->desc->m18(o, self);
             self->previousBoundObject = self->boundObject;
-            SetPlayerAimMode(self, -1);
+            SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             ((Attachment*)self->snapshotPoseFirst)->mode0 = -1;
             ((Attachment*)self->snapshotPoseFirst)->mode1 = -1;
             PlacedObject* p = (PlacedObject*)self->f61C;
@@ -3501,11 +3501,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetFlaggedLinkContactMask(self, (BaseObject*)self->aimCurve, 0);
             self->previousAimCurve = self->aimCurve;
             self->f2218 = self->aimCurvePos;
-            s32 aim = -1;
-            if (state == PLAYER_STATE_AIR && self->aimAnim11 != 0) {
-                aim = 11;
+            s32 aim = PLAYER_CANE_MODE_NONE;
+            if (state == PLAYER_STATE_AIR && self->climbReleaseAnim != 0) {
+                aim = PLAYER_CANE_MODE_CLIMB_RELEASE;
             }
-            SetPlayerAimMode(self, aim);
+            SetPlayerCaneMode(self, aim);
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(self->pos));
             self->poseOffset.z = 0.0f;
             ResetTrailRing((TrailRing*)self->trail);
@@ -3549,8 +3549,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->heldObject = 0;
                 break;
             case PLAYER_CONTEXT_MODE_REACH:
-                if (self->aimMode == 0 && state != PLAYER_STATE_CLIMB && state != PLAYER_STATE_SWING) {
-                    SetPlayerAimMode(self, -1);
+                if (self->caneMode == PLAYER_CANE_MODE_REACH && state != PLAYER_STATE_CLIMB && state != PLAYER_STATE_SWING) {
+                    SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                 }
                 break;
             case PLAYER_CONTEXT_MODE_VAULT: {
@@ -3622,16 +3622,16 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->desc05()->m4F(self, 0);
             break;
         case PLAYER_STATE_STAND:
-            switch (self->aimMode) {
-            case 6:
-                SetPlayerAimMode(self, 4);
+            switch (self->caneMode) {
+            case PLAYER_CANE_MODE_ATTACK_A_STANDING:
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_ATTACK_A);
                 break;
-            case 7:
-                SetPlayerAimMode(self, 5);
+            case PLAYER_CANE_MODE_ATTACK_B_STANDING:
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_ATTACK_B);
                 break;
-            case 8:
-            case 9:
-                SetPlayerAimMode(self, -1);
+            case PLAYER_CANE_MODE_RECOIL_A:
+            case PLAYER_CANE_MODE_RECOIL_B:
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
                 break;
             }
             break;
@@ -3738,7 +3738,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             u128 zero = Vu0::Zero();
             // the object's class is not known
             sound = AT(s32, self->boundObject, 0xA8);
-            SetPlayerAimMode(self, 1);
+            SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
             for (Collider* c = (Collider*)((BaseObject*)self->boundObject)->parent; c != 0; c = (Collider*)c->parent) {
                 if (c->desc->flags & 2) {
                     if ((c->mode450 != 3 && c->positionAttachment != 0 && c->positionAttachment->mode0 == 1) ||
@@ -3811,7 +3811,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         }
         case PLAYER_STATE_LEDGE_HANG: {
-            SetPlayerAimMode(self, -1);
+            SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             sound = 0x59;
             SetFlaggedLinkContactMask(self, (BaseObject*)self->ledgeCollider, 1);
             Vec4 pos;
@@ -3838,7 +3838,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 AT(Vec4, self->f2494, 0x300) = *(Vec4*)D_00263970;
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            SetPlayerAimMode(self, -1);
+            SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             self->f580 = 0;
             self->pulseFadeStart = 3.40282347e+38f;
             break;
@@ -3924,18 +3924,18 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->heading = ArctangentOfRatio(d.y, d.x);
             TurnColliderTowardHeading(self);
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            SetPlayerAimMode(self, -1);
+            SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             break;
         }
         case PLAYER_STATE_SCRIPTED:
-            SetPlayerAimMode(self, -1);
+            SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             SetColliderAnchors(self, 3, 0, 3, 0);
             SetColliderTreeContactsDropped(self, 1);
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->groundContact = 0;
             break;
         case PLAYER_STATE_DIVE:
-            SetPlayerAimMode(self, -1);
+            SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             self->foundNodeCount = 0;
             AimPlayerDiveAhead(self);
             break;
@@ -3951,7 +3951,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 SetTurningColliderFollowedMesh(self, 0, 0);
             }
             self->headingVelocity = g_zeroVector;
-            SetPlayerAimMode(self, -1);
+            SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             break;
         case PLAYER_STATE_MINE:
             self->headingVelocity = g_zeroVector;
@@ -4043,7 +4043,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_SUBSTATE_JUMP_ATTACK:
         case PLAYER_SUBSTATE_DIVE_COLLECTION: {
-            if (self->aimMode == -1) {
+            if (self->caneMode == PLAYER_CANE_MODE_NONE) {
                 self->aimTarget = 0;
                 self->boundObject = 0;
             }
@@ -4067,7 +4067,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_SUBSTATE_CLIMB_GRAB:
             if (state == PLAYER_STATE_CLIMB) {
-                SetPlayerAimMode(self, self->aimAnim10 != 0 ? 10 : 2);
+                SetPlayerCaneMode(self, self->climbGrabAnim != 0 ? PLAYER_CANE_MODE_CLIMB_GRAB : PLAYER_CANE_MODE_CLIMB);
             }
             break;
         case PLAYER_SUBSTATE_BINOCUCOM_LOOK: {
@@ -4269,7 +4269,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             anim = self->f25C0;
             AimPlayerJumpAttackAhead(self);
-            self->aimEndTime = g_gameTime[0] + D_0026399C;
+            self->caneModeEndTime = g_gameTime[0] + g_jumpAttackStrikeDuration;
             break;
         case PLAYER_SUBSTATE_DIVE_COLLECTION:
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
@@ -4734,7 +4734,7 @@ void UpdatePlayerGrabs(Player* self)
     if (self->subState == PLAYER_SUBSTATE_JUMP_ATTACK) {
         target = (Collider*)self->slotObjects[1];
         mask = 4;
-    } else if (self->aimMode == 4 || self->aimMode == 6 || self->aimMode == 5 || self->aimMode == 7) {
+    } else if (self->caneMode == PLAYER_CANE_MODE_ATTACK_A || self->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING || self->caneMode == PLAYER_CANE_MODE_ATTACK_B || self->caneMode == PLAYER_CANE_MODE_ATTACK_B_STANDING) {
         target = (Collider*)self->slotObjects[0];
         mask = 2;
     } else if (self->state == PLAYER_STATE_DIVE) {
@@ -4811,16 +4811,16 @@ void UpdatePlayerGrabs(Player* self)
         }
         if (rec->out & 2) {
             if (mask & 2) {
-                if (self->aimMode == 6 || self->aimMode == 4) {
+                if (self->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING || self->caneMode == PLAYER_CANE_MODE_ATTACK_A) {
                     SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
-                    SetPlayerAimMode(self, 8);
+                    SetPlayerCaneMode(self, PLAYER_CANE_MODE_RECOIL_A);
                 } else {
                     SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
-                    SetPlayerAimMode(self, 9);
+                    SetPlayerCaneMode(self, PLAYER_CANE_MODE_RECOIL_B);
                 }
             } else if (mask & 4) {
                 SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
-                SetPlayerAimMode(self, 8);
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_RECOIL_A);
             }
         }
         if (rec->out & 1) {

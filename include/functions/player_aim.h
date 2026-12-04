@@ -15,9 +15,9 @@ struct Vec4;
 
 void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vec);
 void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec, f32 t);
-void SetPlayerAimMode(Player* self, s32 state);
+void SetPlayerCaneMode(Player* self, s32 state);
 void UpdatePlayerAimTarget(Player* s);
-void HandlePlayerAimButton(Player* self, PadRecord* other);
+void HandlePlayerSquareButton(Player* self, PadRecord* other);
 void FindNearestClass75Ahead(Player* self, s32 mode, void* tbl, void** found, f32* dir, f32 a, f32 b);
 void SetPlayerClass75AheadBlend(Player* s, TwoBlendWeights* out, void* ctx);
 void AimPlayerDiveAhead(Player* self);

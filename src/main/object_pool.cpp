@@ -8,6 +8,7 @@
 // of the file's .data in definition order. Its name is ours, after its first and largest family,
 // the object pool.
 #include "common.h"
+#include "player_state.h"
 #include "agent_state.h"
 #include "asm_functions.h"
 #include "attachment.h"
@@ -1311,7 +1312,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
         }
         Animation* which;
         if ((ev->attackMask & 2) != 0) {
-            if (g_player == 0 || g_player->aimMode == 4 || g_player->aimMode == 6)
+            if (g_player == 0 || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING)
                 which = self->hitAnimation;
             else
                 which = self->altHitAnimation;

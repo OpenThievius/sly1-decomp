@@ -11,10 +11,10 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
     case 5:
         if ((void*)msg == PS(void*, 0x2244)) {
             self->pendingFlags |= 2;
-            if (self->aimMode == 10) {
-                self->pendingAimMode = 2;
+            if (self->caneMode == PLAYER_CANE_MODE_CLIMB_GRAB) {
+                self->pendingCaneMode = PLAYER_CANE_MODE_CLIMB;
             } else {
-                self->pendingAimMode = -1;
+                self->pendingCaneMode = PLAYER_CANE_MODE_NONE;
             }
         } else if ((void*)msg == self->stateAnimPlayer) {
             switch (self->state) {
@@ -200,7 +200,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             self->pendingFlags |= 0x10;
             break;
         case 0x143:
-            self->f2248 = 1;
+            self->nextAttackAllowed = 1;
             break;
         }
         break;

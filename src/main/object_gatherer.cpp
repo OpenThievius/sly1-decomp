@@ -2217,7 +2217,7 @@ void TrackAimTargetObject(Player* self, AimBlendGrid* x, void* y)
     GridCell* w20;
     s32 w24;
     if (y != 0) {
-        f32 d = self->aimEndTime - g_gameClock[1];
+        f32 d = self->caneModeEndTime - g_gameClock[1];
         if (d < g_gameClock[2]) {
             d = g_gameClock[2];
         }

@@ -2300,12 +2300,12 @@ void DeliverAgentAttackHits(Agent* self)
                 if (h != 0) {
                     h = ((BaseObject*)h)->parent;
                     if (h != 0 && ((PlacedObject*)h)->root == self) {
-                        switch (p->aimMode) {
-                        case 4:
-                        case 5:
-                        case 6:
-                        case 7:
-                            if (g_gameTime[0] - p->aimStartTime < 0.25f) {
+                        switch (p->caneMode) {
+                        case PLAYER_CANE_MODE_ATTACK_A:
+                        case PLAYER_CANE_MODE_ATTACK_B:
+                        case PLAYER_CANE_MODE_ATTACK_A_STANDING:
+                        case PLAYER_CANE_MODE_ATTACK_B_STANDING:
+                            if (g_gameTime[0] - p->caneModeStartTime < 0.25f) {
                                 goto out;
                             }
                         }

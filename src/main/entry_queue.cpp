@@ -389,7 +389,7 @@ void StartNextQueueEntry(EntryQueue* self)
     case 8:
         switch (e->value) {
         case 2:
-            SetPlayerAimMode(p, 3);
+            SetPlayerCaneMode(p, PLAYER_CANE_MODE_ATTACK);
             goto done;
         case 4:
             SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP_ATTACK);
@@ -465,7 +465,7 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e)
     case 8:
         switch (e->value) {
         case 2:
-            done = pl->aimMode == -1;
+            done = pl->caneMode == PLAYER_CANE_MODE_NONE;
             break;
         case 4:
             done = pl->state != 2;

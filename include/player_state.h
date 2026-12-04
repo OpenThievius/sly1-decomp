@@ -108,4 +108,24 @@ enum PlayerContextMode {
     PLAYER_CONTEXT_MODE_VAULT = 7,          // at the level's vault once every clue bottle is found
 };
 
+// What the player's cane is doing (Player::caneMode), changed by SetPlayerCaneMode. An attack's
+// side, A or B, is where the cane's point is in the player's frame (y below 0 or not) [inference:
+// which way the swing goes]; the moving attacks are layered over running or a rail, the standing
+// ones take the whole body.
+enum PlayerCaneMode {
+    PLAYER_CANE_MODE_NONE = -1,
+    PLAYER_CANE_MODE_REACH = 0,             // reaching for a hook or a climbable (PLAYER_CONTEXT_MODE_REACH, the leaps to them)
+    PLAYER_CANE_MODE_HOOK = 1,              // hanging on a hook (PLAYER_STATE_SWING)
+    PLAYER_CANE_MODE_CLIMB = 2,             // holding a climbable
+    PLAYER_CANE_MODE_ATTACK = 3,            // Square: never stored, SetPlayerCaneMode resolves it to one of the four attacks
+    PLAYER_CANE_MODE_ATTACK_A = 4,          // moving
+    PLAYER_CANE_MODE_ATTACK_B = 5,
+    PLAYER_CANE_MODE_ATTACK_A_STANDING = 6,
+    PLAYER_CANE_MODE_ATTACK_B_STANDING = 7,
+    PLAYER_CANE_MODE_RECOIL_A = 8,          // the cane bounced off what it hit, after side A or a jump attack
+    PLAYER_CANE_MODE_RECOIL_B = 9,
+    PLAYER_CANE_MODE_CLIMB_GRAB = 10,       // grabbing a climbable; CLIMB follows
+    PLAYER_CANE_MODE_CLIMB_RELEASE = 11,    // letting go of a climbable into the air
+};
+
 #endif

@@ -42,20 +42,24 @@ struct ChildPoseSource : Attachment {
     s32 count;              // 0x1C
 };
 
-struct AimModeTable { s32 a[12]; f32 b; };
+// Each cane mode's counterpart in the other stance (an attack moving or standing), and a float
+// nothing reads.
+struct CaneModeCounterparts { s32 mode[12]; f32 unread; };
 
 // The file's .data, in retail's order.
-f32 g_aimStartDelay = 0.06666667f;
-f32 g_aimDurationLong = 0.16666667f;
-f32 g_aimDurationShort = 0.116666675f;
-AimModeTable g_aimModeChain = { { (s32)0xFFFFFFFF, (s32)0xFFFFFFFF, (s32)0xFFFFFFFF, (s32)0xFFFFFFFF, 6, 7, 4, 5, (s32)0xFFFFFFFF, (s32)0xFFFFFFFF, (s32)0xFFFFFFFF, (s32)0xFFFFFFFF }, 0.15f };
+f32 g_attackItemDelay = 0.06666667f;
+f32 g_attackADuration = 0.16666667f;
+f32 g_attackBDuration = 0.116666675f;
+CaneModeCounterparts g_caneModeStanceCounterpart = { { PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE,
+    PLAYER_CANE_MODE_ATTACK_A_STANDING, PLAYER_CANE_MODE_ATTACK_B_STANDING, PLAYER_CANE_MODE_ATTACK_A, PLAYER_CANE_MODE_ATTACK_B,
+    PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE, PLAYER_CANE_MODE_NONE }, 0.15f };
 float g_aimHitDistanceBias = -250.0f;
 f32 g_aimBlendOverride = -1.0f;
 f32 g_aimBlendSearchOffset[4] = { 175.0f, 0.0f, 0.0f, 0.0f };
 f32 g_aimTurnSearchOffset8[4] = { 250.0f, 0.0f, 125.0f, 0.0f };
 f32 g_aimTurnSearchOffset4[4] = { 125.0f, 0.0f, 0.0f, 0.0f };
-s32 D_00274C10 = 0;
-s32 D_00274C14 = 0;
+s32 g_forceAttackA = 0;
+s32 g_forceAttackB = 0;
 
 // Gives the owner's position (v190) plus the offsets of the pose sources attached to it (each
 // source's position minus the owner's) in *pos, and the sum of their second vectors in *vec, at
@@ -183,25 +187,27 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 struct StateGraph;
 struct TwoBlendWeights;
-extern f32 g_aimStartDelay;
-extern f32 g_aimDurationLong;
-extern f32 g_aimDurationShort;
-extern s32 D_00274C10;
-extern s32 D_00274C14;
+extern f32 g_attackItemDelay;
+extern f32 g_attackADuration;
+extern f32 g_attackBDuration;
+extern s32 g_forceAttackA;
+extern s32 g_forceAttackB;
 
-// Changes the player's aim mode (-1 none, 0 to 11 the aiming variants): leaves the old mode (its
-// sound, the held slot object, the state walker), picks the animation, sound, delay and end time
-// of the new one (modes 4 to 7 blend toward the nearest class 75 object ahead; mode 3 chooses
-// among 4 to 7), continues the animation smoothly when the modes are chained, and starts it.
-void SetPlayerAimMode(Player* self, s32 state)
+// Changes what the player's cane does (PlayerCaneMode): leaves the old mode (the hook's or the
+// climbable's sound, the held slot object, the state walker), picks the animation, sound, delay
+// and end time of the new one (the attacks blend toward the nearest class 75 object ahead;
+// PLAYER_CANE_MODE_ATTACK picks the side by the cane's point and the stance by the player's
+// state), continues the animation when the new mode is the old one's stance counterpart, and
+// starts it.
+void SetPlayerCaneMode(Player* self, s32 state)
 {
-    s32 old = self->aimMode;
+    s32 old = self->caneMode;
     if (old == state) {
         return;
     }
     s32 chained = 0;
-    if (state != -1 && old != -1) {
-        chained = state == g_aimModeChain.a[old];
+    if (state != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE) {
+        chained = state == g_caneModeStanceCounterpart.mode[old];
     }
     AimSlotObject* hold = (AimSlotObject*)self->slotObjects[0];
     if (hold != 0 && chained == 0) {
@@ -209,26 +215,26 @@ void SetPlayerAimMode(Player* self, s32 state)
     }
     s32 id;
     self->pendingFlags &= ~2;
-    switch (self->aimMode) {
-    case 1:
+    switch (self->caneMode) {
+    case PLAYER_CANE_MODE_HOOK:
         id = ((AimSoundSource*)self->boundObject)->fAC;
         goto play;
-    case 2:
+    case PLAYER_CANE_MODE_CLIMB:
         id = ((AimSoundPoint*)self->aimCurve)->f54;
     play:
         StartSoundEffect(id, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-    case 0:
+    case PLAYER_CANE_MODE_REACH:
         self->stateBits = 0;
         break;
-    case 6:
-    case 7:
-    case 8:
-    case 9:
+    case PLAYER_CANE_MODE_ATTACK_A_STANDING:
+    case PLAYER_CANE_MODE_ATTACK_B_STANDING:
+    case PLAYER_CANE_MODE_RECOIL_A:
+    case PLAYER_CANE_MODE_RECOIL_B:
         if (self->state == PLAYER_STATE_STAND) {
             TeleportStateWalker((StateWalker*)self->stateWalker, 0x146);
         }
         break;
-    case -1:
+    case PLAYER_CANE_MODE_NONE:
         break;
     }
     f32 start = 0.0f;
@@ -237,26 +243,26 @@ void SetPlayerAimMode(Player* self, s32 state)
     f32 delay = 0.0f;
     s32 sound = -1;
     switch (state) {
-    case -1:
+    case PLAYER_CANE_MODE_NONE:
         self->aimTarget = 0;
         self->boundObject = 0;
         self->aimCurve = 0;
         break;
-    case 1:
+    case PLAYER_CANE_MODE_HOOK:
         self->stateBits = 0;
         break;
-    case 2:
+    case PLAYER_CANE_MODE_CLIMB:
         self->stateBits = 0;
         break;
-    case 10:
+    case PLAYER_CANE_MODE_CLIMB_GRAB:
         self->stateBits = 0;
-        anim = self->aimAnim10;
+        anim = self->climbGrabAnim;
         break;
-    case 11:
+    case PLAYER_CANE_MODE_CLIMB_RELEASE:
         self->stateBits = 0;
-        anim = self->aimAnim11;
+        anim = self->climbReleaseAnim;
         break;
-    case 0: {
+    case PLAYER_CANE_MODE_REACH: {
         BlendAnimationView* g = ((AimTarget*)self->aimGrid)->f3E4;
         anim = g;
         sound = 13;
@@ -265,118 +271,118 @@ void SetPlayerAimMode(Player* self, s32 state)
         self->stateBits = 0;
         self->previousBoundObject = 0;
         self->previousAimCurve = 0;
-        self->aimEndTime = g_gameClock.time + 0.1f;
+        self->caneModeEndTime = g_gameClock.time + 0.1f;
         break;
     }
-    case 3: {
+    case PLAYER_CANE_MODE_ATTACK: {
         Vec4 v;
         self->foundNodeCount = 0;
-        self->aimHeldTime = -1.0f;
+        self->squarePressTime = -1.0f;
         TransformPointBetweenFrames(0, self, &((PlacedObject*)self->f23D4)->v140, &v);
         Vu0::Vec h = Vu0::Vec::Scalar(0.5f);
         Vu0::Q(v) = Vu0::MulXSum(Vu0::Vec::Of(v), h, Vu0::Vec::Of(((PlacedObject*)self->f61C)->pos), h).q;
         if (self->state == PLAYER_STATE_STAND) {
-            if (D_00274C10 != 0) {
-                state = 6;
+            if (g_forceAttackA != 0) {
+                state = PLAYER_CANE_MODE_ATTACK_A_STANDING;
                 goto aim6;
             }
-            if (D_00274C14 != 0) {
-                state = 7;
+            if (g_forceAttackB != 0) {
+                state = PLAYER_CANE_MODE_ATTACK_B_STANDING;
                 goto aim7;
             }
             if (v.y < 0.0f) {
-                state = 6;
+                state = PLAYER_CANE_MODE_ATTACK_A_STANDING;
                 goto aim6;
             }
-            state = 7;
+            state = PLAYER_CANE_MODE_ATTACK_B_STANDING;
             goto aim7;
         } else {
-            if (D_00274C10 != 0) {
-                state = 4;
+            if (g_forceAttackA != 0) {
+                state = PLAYER_CANE_MODE_ATTACK_A;
                 goto aim4;
             }
-            if (D_00274C14 != 0) {
-                state = 5;
+            if (g_forceAttackB != 0) {
+                state = PLAYER_CANE_MODE_ATTACK_B;
                 goto aim5;
             }
             if (v.y < 0.0f) {
-                state = 4;
+                state = PLAYER_CANE_MODE_ATTACK_A;
                 goto aim4;
             }
-            state = 5;
+            state = PLAYER_CANE_MODE_ATTACK_B;
             goto aim5;
         }
     }
-    case 4:
+    case PLAYER_CANE_MODE_ATTACK_A:
     aim4:
         self->foundNodeCount = 0;
-        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->aimBlend4, self->aimAnim4);
+        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->attackBlendA, self->attackAnimA);
         sound = 11;
-        delay = g_aimStartDelay;
-        anim = self->aimAnim4;
-        self->aimEndTime = g_gameClock.time + g_aimDurationLong;
+        delay = g_attackItemDelay;
+        anim = self->attackAnimA;
+        self->caneModeEndTime = g_gameClock.time + g_attackADuration;
         break;
-    case 5:
+    case PLAYER_CANE_MODE_ATTACK_B:
     aim5:
         self->foundNodeCount = 0;
-        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->aimBlend5, self->aimAnim5);
+        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->attackBlendB, self->attackAnimB);
         sound = 11;
-        delay = g_aimStartDelay;
-        anim = self->aimAnim5;
-        self->aimEndTime = g_gameClock.time + g_aimDurationShort;
+        delay = g_attackItemDelay;
+        anim = self->attackAnimB;
+        self->caneModeEndTime = g_gameClock.time + g_attackBDuration;
         break;
-    case 6:
+    case PLAYER_CANE_MODE_ATTACK_A_STANDING:
     aim6:
         self->foundNodeCount = 0;
-        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->aimBlend6, (void*)self->aimAnim6);
+        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->attackBlendAStanding, (void*)self->attackAnimAStanding);
         sound = 11;
-        delay = g_aimStartDelay;
-        anim = (void*)self->aimAnim6;
+        delay = g_attackItemDelay;
+        anim = (void*)self->attackAnimAStanding;
         if (FindStateEntryIndex((StateGraph*)self->stateGraph, 0x14F) >= 0) {
             TeleportStateWalker((StateWalker*)self->stateWalker, 0x14F);
         }
-        self->aimEndTime = g_gameClock.time + g_aimDurationLong;
+        self->caneModeEndTime = g_gameClock.time + g_attackADuration;
         break;
-    case 7:
+    case PLAYER_CANE_MODE_ATTACK_B_STANDING:
     aim7:
         self->foundNodeCount = 0;
-        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->aimBlend7, (void*)self->aimAnim7);
+        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->attackBlendBStanding, (void*)self->attackAnimBStanding);
         sound = 11;
-        delay = g_aimStartDelay;
-        anim = (void*)self->aimAnim7;
+        delay = g_attackItemDelay;
+        anim = (void*)self->attackAnimBStanding;
         if (FindStateEntryIndex((StateGraph*)self->stateGraph, 0x14F) >= 0) {
             TeleportStateWalker((StateWalker*)self->stateWalker, 0x14F);
         }
-        self->aimEndTime = g_gameClock.time + g_aimDurationShort;
+        self->caneModeEndTime = g_gameClock.time + g_attackBDuration;
         break;
-    case 8:
-        anim = self->aimAnim8;
+    case PLAYER_CANE_MODE_RECOIL_A:
+        anim = self->recoilAnimA;
         break;
-    case 9:
-        anim = self->aimAnim9;
+    case PLAYER_CANE_MODE_RECOIL_B:
+        anim = self->recoilAnimB;
         break;
     }
     if (chained != 0) {
-        f32 s = ((AimPlayer*)self->aimAnimPlayer)->speed;
-        start = ((AimPlayer*)self->aimAnimPlayer)->time;
+        f32 s = ((AimPlayer*)self->caneAnimPlayer)->speed;
+        start = ((AimPlayer*)self->caneAnimPlayer)->time;
         if (s == 0.0f) {
             if (start == 0.0f) {
                 speed = -1.0f;
-            } else if (start == ((AimPlayer*)self->aimAnimPlayer)->anim->blendedDuration) {
+            } else if (start == ((AimPlayer*)self->caneAnimPlayer)->anim->blendedDuration) {
                 speed = 1.0f;
             }
         } else {
             speed = s;
         }
         sound = -1;
-        speed /= ((AimPlayer*)self->aimAnimPlayer)->rate;
+        speed /= ((AimPlayer*)self->caneAnimPlayer)->rate;
     } else {
-        self->f2248 = 0;
+        self->nextAttackAllowed = 0;
     }
-    s32 wasPair = self->aimMode == 11 || self->aimMode == 2;
-    s32 isPair = state == 11 || state == 2;
+    s32 wasPair = self->caneMode == PLAYER_CANE_MODE_CLIMB_RELEASE || self->caneMode == PLAYER_CANE_MODE_CLIMB;
+    s32 isPair = state == PLAYER_CANE_MODE_CLIMB_RELEASE || state == PLAYER_CANE_MODE_CLIMB;
     if (wasPair != isPair) {
-        if (state == 11 || state == 2) {
+        if (state == PLAYER_CANE_MODE_CLIMB_RELEASE || state == PLAYER_CANE_MODE_CLIMB) {
             AimSlotObject* a = (AimSlotObject*)self->f23D8;
             a->vt[6](a);
             a = (AimSlotObject*)self->f23D8;
@@ -392,12 +398,12 @@ void SetPlayerAimMode(Player* self, s32 state)
             a->vt[7](a);
         }
     }
-    self->aimMode = state;
-    self->aimStartTime = g_gameClock.time;
+    self->caneMode = state;
+    self->caneModeStartTime = g_gameClock.time;
     self->boundsPointCount = 0;
-    ReplaceAnimationPlayer((Animation*)anim, self, 1, (AnimationPlayer**)&self->aimAnimPlayer, start, speed);
+    ReplaceAnimationPlayer((Animation*)anim, self, 1, (AnimationPlayer**)&self->caneAnimPlayer, start, speed);
     if (delay != 0.0f) {
-        AimPlayerItem* it = ((AimPlayer*)self->aimAnimPlayer)->items;
+        AimPlayerItem* it = ((AimPlayer*)self->caneAnimPlayer)->items;
         if (it != 0) {
             do {
                 if (it->state10 == 3) {
@@ -418,21 +424,21 @@ void SetPlayerAimMode(Player* self, s32 state)
 }
 
 
-// Drops the aim target when it is no longer attached (leaving aim mode with it when the mode was
-// 0), then, in mode 0, keeps tracking the target object, or else the aim curve's point, through
-// the aim grid.
+// Drops the aim target when it is no longer attached (leaving the cane mode with it when the
+// cane was reaching), then, while it reaches, keeps tracking the target object, or else the aim
+// curve's point, through the aim grid.
 void UpdatePlayerAimTarget(Player* s)
 {
     if (s->aimTarget != 0 && IsObjectAttached((BaseObject*)s->aimTarget) == 0) {
-        s32 v = s->aimMode;
+        s32 v = s->caneMode;
         s->aimTarget = 0;
         s->boundObject = 0;
-        if (v != 0) {
+        if (v != PLAYER_CANE_MODE_REACH) {
             return;
         }
-        SetPlayerAimMode(s, -1);
+        SetPlayerCaneMode(s, PLAYER_CANE_MODE_NONE);
     }
-    if (s->aimMode != 0) {
+    if (s->caneMode != PLAYER_CANE_MODE_REACH) {
         return;
     }
     void* p = s->aimTarget;
@@ -446,14 +452,14 @@ void UpdatePlayerAimTarget(Player* s)
 }
 
 
-// The player's reaction to the aim button: in some states it forces the aim mode (state 3 returns
-// the player to state 2, state 0 moves modes 4 and 5 to 6 and 7), otherwise it records the press
-// time and enters aim mode 3 when the button was pressed less than 0.35 s ago and nothing else
-// forbids it.
-void HandlePlayerAimButton(Player* self, PadRecord* other)
+// The player's reaction to Square: on a hook a press lets go (the player falls), standing turns a
+// moving attack into its standing counterpart; then a press less than 0.35 s ago starts a cane
+// attack, from no mode or, while the next attack is allowed, from an attack (the combo), unless
+// the state forbids it.
+void HandlePlayerSquareButton(Player* self, PadRecord* other)
 {
     s32 flag = 1;
-    s32 held = other->flags & 0x80;
+    s32 held = other->flags & PAD_BUTTON_SQUARE;
     switch (self->state) {
     case PLAYER_STATE_SWING:
         if (held == 0) goto tail;
@@ -478,36 +484,36 @@ void HandlePlayerAimButton(Player* self, PadRecord* other)
         flag = 0;
         break;
     case PLAYER_STATE_STAND:
-        if (self->aimAnim6 != 0 && self->aimAnim7 != 0) {
-            switch (self->aimMode) {
-            case 4:
-                SetPlayerAimMode(self, 6);
+        if (self->attackAnimAStanding != 0 && self->attackAnimBStanding != 0) {
+            switch (self->caneMode) {
+            case PLAYER_CANE_MODE_ATTACK_A:
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_ATTACK_A_STANDING);
                 break;
-            case 5:
-                SetPlayerAimMode(self, 7);
+            case PLAYER_CANE_MODE_ATTACK_B:
+                SetPlayerCaneMode(self, PLAYER_CANE_MODE_ATTACK_B_STANDING);
                 break;
             }
         }
         break;
     }
     if (held != 0)
-        self->aimHeldTime = g_gameTime[0];
+        self->squarePressTime = g_gameTime[0];
 tail:
-    s32 st = self->aimMode;
-    if (st == -1) {
+    s32 st = self->caneMode;
+    if (st == PLAYER_CANE_MODE_NONE) {
         if (flag != 0) {
-            if (g_gameTime[0] - self->aimHeldTime < 0.35f) st = 3;
+            if (g_gameTime[0] - self->squarePressTime < 0.35f) st = PLAYER_CANE_MODE_ATTACK;
         }
-    } else if (st >= -1) {
-        if (st < 8) {
-            if (st >= 4) {
-                if (flag != 0 && self->f2248 != 0) {
-                    if (g_gameTime[0] - self->aimHeldTime < 0.35f) st = 3;
+    } else if (st >= PLAYER_CANE_MODE_NONE) {
+        if (st < PLAYER_CANE_MODE_RECOIL_A) {
+            if (st >= PLAYER_CANE_MODE_ATTACK_A) {
+                if (flag != 0 && self->nextAttackAllowed != 0) {
+                    if (g_gameTime[0] - self->squarePressTime < 0.35f) st = PLAYER_CANE_MODE_ATTACK;
                 }
             }
         }
     }
-    SetPlayerAimMode(self, st);
+    SetPlayerCaneMode(self, st);
 }
 
 // Finds the class 75 object nearest the player's line of sight: for each object in the list

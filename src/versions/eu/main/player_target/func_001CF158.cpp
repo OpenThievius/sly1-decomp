@@ -339,7 +339,7 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
         self->aimVector = 0;
         self->aimObject = bestClass75;
         self->f2200 = bestClass75;
-        SetPlayerAimMode((Player*)self, 0);
+        SetPlayerCaneMode((Player*)self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget((Player*)self);
         state = 0xE;
         break;
@@ -348,7 +348,7 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
         self->aimVectorPlace = bestVectorT;
         self->aimObject = 0;
         self->f2200 = 0;
-        SetPlayerAimMode((Player*)self, 0);
+        SetPlayerCaneMode((Player*)self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget((Player*)self);
         state = 0xF;
         break;

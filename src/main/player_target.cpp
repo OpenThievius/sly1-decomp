@@ -258,7 +258,7 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
         self->aimObject = obj;
         self->f2200 = obj;
         self->aimVector = 0;
-        SetPlayerAimMode((Player*)self, 0);
+        SetPlayerCaneMode((Player*)self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget((Player*)self);
         *out = PLAYER_CONTEXT_MODE_REACH;
         r = PLAYER_SUBSTATE_CONTEXT_IDLE;
@@ -268,7 +268,7 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
         self->aimVectorPlace = vectorU;
         self->aimObject = 0;
         self->f2200 = 0;
-        SetPlayerAimMode((Player*)self, 0);
+        SetPlayerCaneMode((Player*)self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget((Player*)self);
         *out = PLAYER_CONTEXT_MODE_REACH;
         r = PLAYER_SUBSTATE_CONTEXT_IDLE;
@@ -1103,7 +1103,7 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
         self->aimVector = 0;
         self->aimObject = bestClass75;
         self->f2200 = bestClass75;
-        SetPlayerAimMode((Player*)self, 0);
+        SetPlayerCaneMode((Player*)self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget((Player*)self);
         state = 0xE;
         break;
@@ -1112,7 +1112,7 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
         self->aimVectorPlace = bestVectorT;
         self->aimObject = 0;
         self->f2200 = 0;
-        SetPlayerAimMode((Player*)self, 0);
+        SetPlayerCaneMode((Player*)self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget((Player*)self);
         state = 0xF;
         break;

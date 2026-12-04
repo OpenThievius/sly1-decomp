@@ -984,6 +984,7 @@ D_00263910	g_playerCallbackWindow	0.15: ControlPlayer runs the player's callback
 D_00263918	g_positionApproachRamp	RampProfile for ApproachPointWithRamp moving v24D0 to the origin (player.cpp 3036)
 D_00263924	g_uprightThreshold	0.9: the player's rot z axis must have z above it for the branch of state code at player.cpp 3088
 D_00263930	g_stateFallbackChain	16-entry table of states: ChoosePlayerState walks it from state 0x24 on to fall back when a node is missing
+D_0026399C	g_jumpAttackStrikeDuration	0.25: entering PLAYER_SUBSTATE_JUMP_ATTACK sets caneModeEndTime to the game time plus this (player.cpp)
 D_002639E8	g_targetArcDurations	nine candidate durations the target-arc search in player.cpp (around 5303) tries in turn, keeping the one with the lowest score
 D_00263A10	g_hitRingOffsets	eight 2D offsets (radius 40, every 45 degrees) added to the hit point to probe around it
 D_00263A90	g_searchBoxMargin	200,200,200: subtracted from the low corner and added to the high corner of a search box
@@ -1354,15 +1355,17 @@ D_00274B64	g_phaseTimeOffset	added (times speed) to the animation phase time bef
 D_00274B68	g_turningColliderHookRamp	ApproachValueWithRamp profile moving each hooked vertex toward its world position
 D_00274B74	g_turningColliderContactFriction	ComputeTurningColliderContactValue sets friction to it (bounce 0) when slot 0x168 says so
 D_00274B80	g_turningColliderTurnRampDefaults	ScaleTurningColliderRamp resets turnGain and two more values from these three words
-D_00274B90	g_aimStartDelay	0.0667: the delay SetPlayerAimMode adds to the game time for the start time of the aim items (it->time) in aim modes 4 to 7
-D_00274B94	g_aimDurationLong	0.1667: SetPlayerAimMode sets f2424 (the end time of the aim) to the game time plus this in modes 4 and 6
-D_00274B98	g_aimDurationShort	0.1167: SetPlayerAimMode sets f2424 to the game time plus this in modes 5 and 7
-D_00274BA0	g_aimModeChain	table of the aim mode that continues each aim mode (4 to 6, 5 to 7, 6 to 4, 7 to 5, the rest -1) SetPlayerAimMode compares the new mode with to decide whether the animation is chained; the float after it is 0.15
+D_00274B90	g_attackItemDelay	0.0667: the delay SetPlayerCaneMode adds to the game time for the start time of the animation items (it->time) of a cane attack (modes 4 to 7)
+D_00274B94	g_attackADuration	0.1667: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side A (modes 4 and 6)
+D_00274B98	g_attackBDuration	0.1167: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side B (modes 5 and 7)
+D_00274BA0	g_caneModeStanceCounterpart	each cane attack's counterpart in the other stance (4 to 6, 5 to 7, 6 to 4, 7 to 5, the rest -1): SetPlayerCaneMode continues the animation when the new mode is the old one's counterpart; the float after it, 0.15, is read by nothing
 D_00274BD4	g_aimHitDistanceBias	-250.0: FindNearestClass75Ahead adds it to a candidate's hit distance when the root of its parent has flag 8
 D_00274BD8	g_aimBlendOverride	-1.0: SetPlayerClass75AheadBlend uses it as the blend weight t instead of the computed one when it is not negative
 D_00274BE0	g_aimBlendSearchOffset	vector (175, 0, 0, 0) SetPlayerClass75AheadBlend passes to FindNearestClass75Ahead (mask 2) as the offset of the search origin
 D_00274BF0	g_aimTurnSearchOffset8	vector (250, 0, 125, 0) AimPlayerDiveAhead passes to FindNearestClass75Ahead as the search offset
 D_00274C00	g_aimTurnSearchOffset4	vector (125, 0, 0, 0) AimPlayerJumpAttackAhead passes to FindNearestClass75Ahead as the search offset
+D_00274C10	g_forceAttackA	[inference: a debug switch] when set, SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side A (4 or 6) whatever the cane's position; nothing writes it
+D_00274C14	g_forceAttackB	[inference: a debug switch] when set (and g_forceAttackA is not), SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side B (5 or 7); nothing writes it
 D_00274C20	g_agentLoadLinks	ObjectLink table LoadAgent passes to ResolveObjectLinks (1 entry)
 D_00274C30	g_agentStartLinks	ObjectLink table StartAgent passes to ResolveObjectLinks (2 entries)
 D_00274C50	g_agentTurnBlendCoefficients	quadratic (1, -1, 0) StepAgent evaluates at the angle between the agent's heading and m660's, limited to 0..1, as its turn blend

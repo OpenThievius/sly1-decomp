@@ -321,8 +321,8 @@ struct Player : TurningCollider {
     u8 sixItemsC[0x1E0];    // 0xE30: the six items of the third six-entry blend
     BlendAnimationView* sixBlendC; // 0x1010
     void* f1014;             // 0x1014
-    void* aimAnim10;        // 0x1018: the animation of aim state 10 (func_001C61E0)
-    void* aimAnim11;        // 0x101C: that of aim state 11
+    void* climbGrabAnim;    // 0x1018: the animation of PLAYER_CANE_MODE_CLIMB_GRAB (SetPlayerCaneMode)
+    void* climbReleaseAnim; // 0x101C: that of PLAYER_CANE_MODE_CLIMB_RELEASE
     void* jumpAnimDefault;   // 0x1020: the jump animation of kind 0 and the fallback
     void* jumpAnimKind2;     // 0x1024
     void* jumpAnimKinds134;  // 0x1028
@@ -379,14 +379,14 @@ struct Player : TurningCollider {
     };
     s32 trailEnabled;       // 0x21C0: set, the trail ribbon is drawn
     AimBlendGrid* aimGrid;  // 0x21C4: the aim grid TrackAimTargetObject and TrackAimTargetPoint blend
-    f32 aimHeldTime;        // 0x21C8: the clock when the aim input was last held
+    f32 squarePressTime;    // 0x21C8: the clock when Square was last pressed (-1 once an attack starts)
     s32 boundsPointCount;   // 0x21CC: how many points boundsPoints holds
     Vec4 boundsPoints[3];  // 0x21D0: the points the player's bounds are expanded over
     void* aimTarget;        // 0x2200: the object aimed at
     BaseObject* boundObject; // 0x2204: the object aimed at (player_target.cpp)
     void* aimCurve;           // 0x2208: the curve object aimed at or ridden
     f32 aimCurvePos;        // 0x220C: the time along the aim path (TrackAimTargetPoint)
-    BaseObject* previousBoundObject; // 0x2210: the last f2204; cleared by aim state 0 (func_001C61E0)
+    BaseObject* previousBoundObject; // 0x2210: the last f2204; cleared by PLAYER_CANE_MODE_REACH (SetPlayerCaneMode)
     void* previousAimCurve;   // 0x2214: the same
     f32 f2218;               // 0x2218
     s32 pathFlipped;        // 0x221C: set, the path's frame is turned about (func_001D1630)
@@ -397,16 +397,16 @@ struct Player : TurningCollider {
     ObjectMessage* stateAnimPlayer; // 0x2230: the message whose object set it lets go of (func_00198EF8)
     void* stateWalker;      // 0x2234: the player's state walker
     f32 f2238; // 0x2238
-    s32 aimMode;            // 0x223C: the aim mode, -1 or 0..11
-    f32 aimStartTime;       // 0x2240: a time, compared with the clock while f223C is 4..7 (func_001CAF38)
-    void* aimAnimPlayer;    // 0x2244: the aim's animation player (func_001C61E0 replaces it)
-    s32 f2248;              // 0x2248
+    s32 caneMode;           // 0x223C: the PlayerCaneMode
+    f32 caneModeStartTime;  // 0x2240: the clock when caneMode was set; a guard ignores the first 0.25 s of an attack (func_001CAF38)
+    void* caneAnimPlayer;   // 0x2244: the cane mode's animation player (SetPlayerCaneMode replaces it)
+    s32 nextAttackAllowed;  // 0x2248: set by an attack animation's marker 0x143: Square may start the next attack of the combo; cleared on a change that is not a stance switch
     s32 jumpKind;           // 0x224C: which jump the player makes (-1 none, 0..4)
     s32 f2250;              // 0x2250
     s32 pendingFlags;       // 0x2254: which deferred changes ApplyPendingPlayerStateRequest carries out
     s32 pendingState;       // 0x2258: the state of a pending change
     s32 pendingSubState;    // 0x225C: the sub-state of a pending change
-    s32 pendingAimMode;     // 0x2260: the aim mode of a pending change
+    s32 pendingCaneMode;    // 0x2260: the PlayerCaneMode of a pending change
     s32 pendingJumpKind;    // 0x2264: the jump kind a pending change sets
     s32 steerKeepsDirection; // 0x2268: set, the steer keeps its direction (func_0017D5D8)
     f32 jumpSpeed;          // 0x226C: the horizontal speed of the jump
@@ -452,7 +452,7 @@ struct Player : TurningCollider {
     f32 trackDistance;      // 0x23C4: added to f23C0 with the speed along the record (func_00171238)
     s32 trackReversed;      // 0x23C8: set, the turn is the other way (func_00171238)
     void* targetSwitch;     // 0x23CC: the vault that set target mode 7 (HandleVaultNotification, ChooseNearbyPlayerTarget)
-    void* f23D0;            // 0x23D0: an object whose slots 6, 7 and 35 the aim states 2 and 11 swap with f23D8 (func_001C61E0)
+    void* f23D0;            // 0x23D0: an object whose slots 6, 7 and 35 PLAYER_CANE_MODE_CLIMB and CLIMB_RELEASE swap with f23D8 (SetPlayerCaneMode)
     void* f23D4;            // 0x23D4
     void* f23D8;            // 0x23D8: the other of the pair
     s32 f23DC;               // 0x23DC
@@ -472,7 +472,7 @@ struct Player : TurningCollider {
     f32 pathSpeedEased;     // 0x2418: the eased speed the path's turn checks read (ControlPlayerOnPath)
     s32 pathStickSide;      // 0x241C: -1, 0 or 1: which way the stick holds the player on the path
     f32 boundsRadius;       // 0x2420: the radius the bounds are expanded by around each point
-    f32 aimEndTime;         // 0x2424: the clock time the aim mode ends
+    f32 caneModeEndTime;    // 0x2424: the clock time the cane's reach or strike ends (a pulled pickup arrives by then)
     u8 pad2428[0x242C - 0x2428];
     f32 spinTargetRate;     // 0x242C: the angular rate the spin approaches
     f32 spinRate;           // 0x2430: the angular rate
@@ -505,16 +505,16 @@ struct Player : TurningCollider {
     Attachment* snapshotPoseSecond;  // 0x2520: a snapshot pose source on f23D0
     u8 pad2524[0x2530 - 0x2524];
     Vec4 poseOffset;       // 0x2530: an offset of the pose eased to zero (func_00172EE0)
-    u8 aimBlend4[0x18];     // 0x2540: the blend set up for aim state 4 (func_001C6D00), with its animation
-    void* aimAnim4;         // 0x2558: the animation of aim mode 4
-    u8 aimBlend5[0x18];     // 0x255C: state 5's
-    void* aimAnim5;         // 0x2574: the animation of aim mode 5
-    u8 aimBlend6[0x18];     // 0x2578: state 6's
-    s32 aimAnim6;           // 0x2590: the animation of aim mode 6
-    u8 aimBlend7[0x18];     // 0x2594: state 7's
-    s32 aimAnim7;           // 0x25AC: the animation of aim mode 7
-    void* aimAnim8;         // 0x25B0: the animation of aim state 8 (func_001C61E0)
-    void* aimAnim9;         // 0x25B4: that of aim state 9
+    u8 attackBlendA[0x18];  // 0x2540: the blend set up for PLAYER_CANE_MODE_ATTACK_A (func_001C6D00), with its animation
+    void* attackAnimA;      // 0x2558: the animation of PLAYER_CANE_MODE_ATTACK_A
+    u8 attackBlendB[0x18];  // 0x255C: PLAYER_CANE_MODE_ATTACK_B's
+    void* attackAnimB;      // 0x2574: the animation of PLAYER_CANE_MODE_ATTACK_B
+    u8 attackBlendAStanding[0x18]; // 0x2578: PLAYER_CANE_MODE_ATTACK_A_STANDING's
+    s32 attackAnimAStanding; // 0x2590: the animation of PLAYER_CANE_MODE_ATTACK_A_STANDING
+    u8 attackBlendBStanding[0x18]; // 0x2594: PLAYER_CANE_MODE_ATTACK_B_STANDING's
+    s32 attackAnimBStanding; // 0x25AC: the animation of PLAYER_CANE_MODE_ATTACK_B_STANDING
+    void* recoilAnimA;      // 0x25B0: the animation of PLAYER_CANE_MODE_RECOIL_A (SetPlayerCaneMode)
+    void* recoilAnimB;      // 0x25B4: that of PLAYER_CANE_MODE_RECOIL_B
     void* f25B8;             // 0x25B8
     void* f25BC;             // 0x25BC
     void* f25C0;             // 0x25C0
@@ -524,7 +524,7 @@ struct Player : TurningCollider {
     s32 f25D0;              // 0x25D0: the same for step 0x23
     void* f25D4;             // 0x25D4
     void* slotObjects[5];   // 0x25D8
-    s32 foundNodeCount;     // 0x25EC: the number of f25F0 entries (func_00177990 adds up to 32); cleared by aim states 3 to 7 (func_001C61E0)
+    s32 foundNodeCount;     // 0x25EC: the number of f25F0 entries (func_00177990 adds up to 32); cleared by the cane attacks (func_001C61E0)
     PlacedObject* foundNodes[32]; // 0x25F0: the nodes func_00177990 found, which FindNodeForQuery skips
     BodyContact* queryContacts; // 0x2670: contacts func_00177990 reads, then gives back to the world's pool
     s32 forcedOnOffObject;  // 0x2674: func_001D1200 compares it with f2678

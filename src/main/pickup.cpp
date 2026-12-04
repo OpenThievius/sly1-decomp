@@ -500,7 +500,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
     }
     case PICKUP_STATE_PULLED: {
         Vec4 v;
-        f32 t = g_player->aimEndTime - g_gameTime;
+        f32 t = g_player->caneModeEndTime - g_gameTime;
         t = t >? 0.0f;
         f32 k = dt / (t + dt);
         ComputeObjectFrameAtTime((PlacedObject*)g_player->f23D4, 0, t, &v, 0, 0, 0);
@@ -848,7 +848,7 @@ void UpdatePickup(Pickup* self, f32 dt)
         break;
     }
     case PICKUP_STATE_PULLED:
-        if (g_player->aimEndTime <= g_gameTime) {
+        if (g_player->caneModeEndTime <= g_gameTime) {
             self->desc02()->m2F(self, PICKUP_STATE_COLLECTED);
         }
         break;

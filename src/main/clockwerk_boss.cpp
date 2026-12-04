@@ -1039,8 +1039,8 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
                 if (g_player == 0) {
                     p = self->hitAnimation;
                 } else {
-                    s32 t = g_player->aimMode;
-                    if (t == 4 || t == 6) {
+                    s32 t = g_player->caneMode;
+                    if (t == PLAYER_CANE_MODE_ATTACK_A || t == PLAYER_CANE_MODE_ATTACK_A_STANDING) {
                         p = self->hitAnimation;
                     } else {
                         p = self->altHitAnimation;

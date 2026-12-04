@@ -962,7 +962,7 @@ void UpdatePlayerInAir(Player* p)
     Vec4 b;
     Vec4 c;
     s32 end;
-    if (p->aimMode == -1) {
+    if (p->caneMode == PLAYER_CANE_MODE_NONE) {
         switch (p->subState) {
         case 13:
             ((void (*)(void*, s32, f32*, f32))PlaceOnTargetPoint)(p->targetPoint, 0, &p->heading, p->targetPointPlace);

@@ -36873,7 +36873,7 @@
      "address": "712",
      "metadata": {
       "virtual_address": "1860064",
-      "demangled_name": "SetPlayerAimMode"
+      "demangled_name": "SetPlayerCaneMode"
      }
     },
     {
@@ -36893,7 +36893,7 @@
      "address": "2576",
      "metadata": {
       "virtual_address": "1861928",
-      "demangled_name": "HandlePlayerAimButton"
+      "demangled_name": "HandlePlayerSquareButton"
      }
     },
     {
