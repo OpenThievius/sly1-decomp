@@ -28,6 +28,6 @@ s32 PollMemoryCard(MemoryCard* o)
         o->targetState = 1;
         r = 11;
     }
-    o->nextPollTime = g_elapsedTime[0] + 0.3f;
+    o->nextPollTime = g_gameClock.elapsed + 0.3f;
     return r;
 }

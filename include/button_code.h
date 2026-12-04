@@ -27,6 +27,8 @@ enum ButtonCodeFlag {
     BUTTON_CODE_FLAG_RELOAD = 0x4000,           // not kept: SetButtonCodeFlags reloads the level instead
 };
 
+extern s32 g_buttonCodeFlags;      // the ButtonCodeFlag bits on (pad_input.cpp)
+
 typedef void (*ButtonCodeFn)(s32 arg);
 
 struct ButtonCode {

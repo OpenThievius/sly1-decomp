@@ -8,6 +8,7 @@
 // 0x139C38. The alpha state packets belong here: their two words are this file's .data, which
 // WriteListedObjectParticlePacket reads. The name is ours, after its role.
 #include "common.h"
+#include "game_clock.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "list_iter.h"
@@ -236,8 +237,6 @@ void ReleaseWorldListedObject(WorldListedObject* self)
 }
 
 
-extern s32 g_animRecords;
-
 // Looks up the animation record x for the object (a default one when none is found), takes its four
 // colour bytes halved on the first call, and rebuilds its entries.
 void AssignAnimRecord(WorldListedObject* self, s32 x)
@@ -245,7 +244,7 @@ void AssignAnimRecord(WorldListedObject* self, s32 x)
     AnimRecord* r = FindAnimRecord(x);
     self->flagRecord = r;
     if (r == 0) {
-        self->flagRecord = (AnimRecord*)g_animRecords;
+        self->flagRecord = g_animRecords;
     }
     if (self->colorCount == 0) {
         self->colorCount = 1;
@@ -436,8 +435,6 @@ void CopyWorldListedObject(WorldListedObject* self, BaseObject* src)
     }
 }
 
-extern f32 g_gameTime;
-
 // Runs the microprogram at 0x10 over count particles (Vu0::ParticleFilter): a particle whose
 // extra.w has passed is dropped, the others are packed down in all three arrays with the
 // microprogram's results, and the two bounds come back updated. Returns how many were dropped.
@@ -473,13 +470,12 @@ s32 FilterParticleVerticesVu0(const f32* m, u128 scaleBits, Vec4* pos, Vec4* ext
 
 
 
-extern void* g_toSprChannel;
+#include "dma_channel.h"
 
 // Block n of the current scratchpad transfer.
 
 
 struct EffectSpinRecord;
-struct DmaChannel;
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
 // The object's filter mode (0x618), read into the caller's variable.
@@ -522,8 +518,8 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
     Vec4* p = node->points[node->bank];
     StartToSprChain(node->count * 16, p, node->count * 16, p + 0x2C, node->count * 16, p + 0x58, 0, 0);
     while (node != 0) {
-        void* ch = g_toSprChannel;
-        WaitDmaChannel((DmaChannel*)ch, 0, 0);
+        DmaChannel* ch = g_toSprChannel;
+        WaitDmaChannel(ch, 0, 0);
         g_sprTransferIndex = 1 - g_sprTransferIndex;
         SprTransfer* t = &g_sprTransfers[g_sprTransferIndex];
         t->state = 2;
@@ -560,8 +556,6 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
     }
     *(sptr*)&g_activeListFrames = fr.prev;
 }
-
-extern f32 g_gameClock[];
 
 // One entry of a record's extra block: the two vectors a mode-2 point's segment ends on.
 struct VecPair { Vec4 a; Vec4 b; };
@@ -613,7 +607,7 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
             Vec4* npos = &nxt[out];
             Vec4* nvel = &nxt[0x2C + out];
             f32 end = vel->w;
-            if (end <= g_gameClock[1]) {
+            if (end <= g_gameClock.time) {
                 removed++;
                 continue;
             }
@@ -625,7 +619,7 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
                 break;
             }
             case 2: {
-                end -= g_gameClock[1];
+                end -= g_gameClock.time;
                 EvaluateHermiteVectorSegment(end, end <? dt, 1.0f, pos, vel, &((VecPair*)node->extraRecord)[j].a, &((VecPair*)node->extraRecord)[j].b, npos, nvel, 0);
                 if (out != j) {
                     ((VecPair*)node->extraRecord)[out] = ((VecPair*)node->extraRecord)[j];
@@ -690,7 +684,6 @@ void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* unused, Scaled
     QueueDeferredRequest((DeferredRequest*)&blk);
 }
 
-extern f32 g_gameClock[];
 extern s32 g_alphaStatePacket1;
 extern s32 g_alphaStatePacket2;
 s32 IsListEmpty(ObjectList* p);
@@ -808,14 +801,14 @@ void WriteListedObjectParticlePacket(void* self)
             p[0] = cam->fC0;
             p[1] = cam->fD4;
             p[2] = obj->f61C;
-            p[3] = g_gameClock[1];
+            p[3] = g_gameClock.time;
             ReserveVifUnpack(&g_vifPacketWriter, 0xC, 1, 6, 0, (u8**)&q);
             q[0] = 0;
             if (obj->pairedColors != 0)
                 q[0] |= 1;
             q[1] = obj->colorCount;
             q[2] = obj->regCount;
-            *(f32*)&q[3] = g_gameClock[5];
+            *(f32*)&q[3] = g_gameClock.step;
             CopyWordsToWriter(&g_vifPacketWriter, 0xE, obj->colorCount, (u32*)obj->color, 0x30 - obj->colorCount);
             CopyWordsToWriter(&g_vifPacketWriter, 8, 1, (u32*)obj->curve2F0, 1);
             CopyWordsToWriter(&g_vifPacketWriter, 8, 1, (u32*)obj->curve2E0, 2);

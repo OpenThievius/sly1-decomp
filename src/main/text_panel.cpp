@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_clock.h"
 #include "asm_func.h"
 #include "object_finder.h"
 #include "list_walk.h"
@@ -100,26 +101,6 @@ struct BorderColorMix
 };
 
 
-struct CameraHeading {
-    u8 pad0[0x40];
-    s32 position[4];        // 0x40: the eye
-    f32 planes[3][4];       // 0x50: the view planes' normals, as columns (camera.h)
-    u8 pad80[0x1C4 - 0x80];
-    f32 zoom;               // 0x1C4: the camera's current zoom
-    u8 pad1C8[0x1E0 - 0x1C8];
-    f32 aspectScale;        // 0x1E0: scales the yaw offset with zoom
-    u8 pad1E4[0x468 - 0x1E4];
-    f32 heading;            // 0x468
-    u8 pad46C[0x470 - 0x46C];
-    f32 pitch;              // 0x470
-    u8 pad474[0x478 - 0x474];
-    f32 zoomFraction;
-};
-
-extern s32 g_padRouting;
-extern f32 g_frameDt;
-extern CameraHeading* g_camera;
-
 void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
 void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
 void AddGifRgbaEntry(PacketWriter* gs, u32 color);
@@ -194,15 +175,11 @@ struct PercentClampStore {
     }
 };
 
-extern f32 g_gameTime;
-
 struct TextReader;
 struct StringLayout;
 struct Vec4U;
 Font* InitTextReader(TextReader* self, char* text, Font* font);
 s32 CountTextChars(void* self);
-
-extern f32 g_gameClock[];
 
 struct TextScratch {
     u8 bytes[0xB0];
@@ -215,7 +192,6 @@ void RewindTextReader(TextReader* self);
 s32 ReadTextChar(TextReader* self);
 
 struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x464]; s32 v; };
-extern f32 g_gameTime;
 
 void ClearTextPanel(CaptionBox* self);
 struct PlayingSound;
@@ -223,7 +199,6 @@ struct BaseObject;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-extern World* g_currentWorld;
 extern u8 func_00135E20[];
 extern u8 func_00135E40[];
 
@@ -267,8 +242,6 @@ struct ListWalkNextPlayer {
 
 
 
-
-extern World* g_currentWorld;
 
 void GetEpisodeBlueprintsReward(u32* out);
 s32 GetUsableVaultRewards(void);
@@ -605,7 +578,7 @@ void DrawCompassStrip(CaptionBox* self, PacketWriter* gs)
     s32 grey = 0xFF808080;
     f32 half = 0.5f;
     f32 row = 6.0f;
-    f32 a = WrapModulo(g_camera->heading + 0.39269909f, 6.2831855f);
+    f32 a = WrapModulo(g_camera->ctl460.g08 + 0.39269909f, 6.2831855f);
     f32 w = g_compassLabelWidth + 4.0f;
     s32 cur = (s32)(a / 0.78539819f);
     s32 prev = (cur + 7) & 7;
@@ -704,7 +677,7 @@ void DrawTextPanelControlLabels(CaptionBox* self, PacketWriter* gs)
     AddGifRegisterWrite(gs, 0x42, 0x44);
     BeginGifTag(gs, 0x84, 5, 0x44441);
     for (s32 i = 0; i < 8; i++) {
-        f32 zoom = g_camera->zoomFraction;
+        f32 zoom = g_camera->ctl460.zoomFraction;
         const PanelColor* const lit = &g_arcTickColorFrom;
         const PanelColor* const dim = &g_arcTickColorTo;
         f32 step = 1.0f / 15.0f;
@@ -806,7 +779,7 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
     }
     self->spin = WrapAngle(self->spin + g_frameDt * k);
 
-    alpha = (s32)(g_camera->zoomFraction * 24.999f) + 0x30;
+    alpha = (s32)(g_camera->ctl460.zoomFraction * 24.999f) + 0x30;
     switch (self->palette) {
     case 0:
         if (self->state == 5) {
@@ -846,7 +819,7 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
     }
 
     GetTextPanelCenter(self, &posX, &posY);
-    scale = g_camera->zoomFraction + 1.0f;
+    scale = g_camera->ctl460.zoomFraction + 1.0f;
 
     {
         f32 step = 1.0f / 24.0f;
@@ -1115,7 +1088,7 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
     for (i = 0; i < count; i++) {
         TextPointObject* obj = objs[i];
         ConvertPositionToWorld(obj, &pos);
-        Camera* cam = (Camera*)g_camera;
+        Camera* cam = g_camera;
         Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(cam->position));
         if (4000.0f < Vu0::ToFloat(Vu0::Length(d))) {
             continue;
@@ -1126,7 +1099,7 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
             ResetTextPointToHalf(obj);
         } else {
             objs[shown++] = obj;
-            ProjectPointToCamera((Camera*)g_camera, &pos, (f32*)&screen);
+            ProjectPointToCamera(g_camera, &pos, (f32*)&screen);
             Vu0::Vec e = Vu0::Sub(Vu0::Vec::Of(screen), Vu0::Vec::Of(g_panelFocusPoint));
             f32 c = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(e, e)));
             if (c < best) {
@@ -1156,7 +1129,7 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
         *t = 0;
         const f32* k = g_labelAlphaCoefficients;
         const ValueRange* lim = &g_unitRange;
-        ProjectPointToCamera((Camera*)g_camera, &pos, (f32*)&screen);
+        ProjectPointToCamera(g_camera, &pos, (f32*)&screen);
         Vu0::Vec e = Vu0::Vec::Of(screen);
         f32 len = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(e.q, e.q)));
         f32 scale = k[0] + len * (k[1] + len * k[2]);
@@ -1164,8 +1137,8 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
         if (obj != nearest) {
             alpha *= g_otherLabelAlphaFactor;
         }
-        obj->f54 = ApproachValueWithRamp(obj->f54, alpha, g_gameClock[5], (RampProfile*)g_labelAlphaRamp, 0);
-        obj->f58 = ApproachValueWithRamp(obj->f58, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock[5], (RampProfile*)g_labelScaleRamp, 0);
+        obj->f54 = ApproachValueWithRamp(obj->f54, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
+        obj->f58 = ApproachValueWithRamp(obj->f58, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
         PushFontScale(self->font, obj->f58, obj->f58);
         ScreenLayout::Reset(&layout);
         f32 h = MeasureFontStringHeight(self->font, (u8*)buf, g_labelBaseWidth * obj->f58);
@@ -1217,10 +1190,10 @@ void DrawTextPanelBlocks(CaptionBox* self, PacketWriter* q)
             *(u32*)c0 = 0xFF408080;
             *(u32*)c1 = 0xFF406060;
             *(u32*)c2 = 0xFF404040;
-            f32 t = Cosine(g_gameClock[1] * g_panelBlockPulseRate[0]) * 0.5f + 0.5f;
+            f32 t = Cosine(g_gameClock.time * g_panelBlockPulseRate[0]) * 0.5f + 0.5f;
             for (u32 i = 0; i < 4; i++)
             {
-                f32 r = ApproachValueWithRamp(self->blockB[i], self->blockA[i] ? 1.0f : 0.0f, g_gameClock[2], (RampProfile*)&g_panelBlockPulseRate[2], 0);
+                f32 r = ApproachValueWithRamp(self->blockB[i], self->blockA[i] ? 1.0f : 0.0f, g_gameClock.dt, (RampProfile*)&g_panelBlockPulseRate[2], 0);
                 self->blockB[i] = r;
                 for (s32 j = 0; j < 4; j++)
                 {
@@ -1377,7 +1350,7 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* a2, void* a3, 
     HeapSortRecords(entries, n, 0x20, (s32 (*)(void*, void*))(kind == 0x2E ? CompareEntriesFlaggedLast : CompareEntriesByAttachedKey));
     s32 mayStart = 1;
     FillMemory(self->blockA, 0, 0x10);
-    if (!(g_panelStartCooldown < g_gameClock[1] - *(f32*)&self->countA)) {
+    if (!(g_panelStartCooldown < g_gameClock.time - *(f32*)&self->countA)) {
         mayStart = 0;
     }
     for (i = 0; i < n;) {
@@ -1388,7 +1361,7 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* a2, void* a3, 
         } else {
             want = self->state == 1 && IsObjectAttached((BaseObject*)e->obj) && i < limit && e->key < range;
         }
-        CameraHeading* cam = g_camera;
+        Camera* cam = g_camera;
         u128 ones = Vu0::Ones();
         Vu0::Q(d) = Vu0::Sub(Vu0::Q(e->v), Vu0::Q(cam->position));
         u32 signs = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), Vu0::Q(d), ones, Vu0::ScalarAt(e->radius)) ^ 0xF0;
@@ -1397,8 +1370,8 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* a2, void* a3, 
             f32 yaw = ArctangentOfRatio(d.y, d.x);
             u128 v = Vu0::Q(d);
             f32 rise = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(v, v))));
-            yaw = WrapAngle(yaw - g_camera->heading);
-            f32 pitch = WrapAngle(rise - g_camera->pitch);
+            yaw = WrapAngle(yaw - g_camera->ctl460.g08);
+            f32 pitch = WrapAngle(rise - g_camera->ctl460.pitch);
             if (g_camera->zoom * (g_camera->aspectScale * 0.45f) < yaw) {
                 self->blockA[0] = 1;
             } else if (yaw < g_camera->zoom * (g_camera->aspectScale * -0.45f)) {
@@ -1433,7 +1406,7 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* a2, void* a3, 
                 fx->params = (const T219C_Params*)a3;
                 fx->p134 = e->obj;
                 SetEffectPhase(fx, 0);
-                *(f32*)&self->countA = g_gameClock[1];
+                *(f32*)&self->countA = g_gameClock.time;
                 self->markers[self->count].obj = e->obj;
                 self->markers[self->count].effect = fx;
                 self->count++;
@@ -1544,8 +1517,8 @@ void UpdatePanelStick(CaptionBox* self, PadRecord* p)
         vb.x = u * 50.0f;
         vb.y = v * 50.0f;
         vb.z = 0;
-        f32* g = ((f32*)g_gameClock);
-        *(Quad_136040*)&r = ApproachPointWithRamp(*(Quad_136040*)&va, *(Quad_136040*)&vb, g[2], (RampProfile*)((0.0001f < p->stickMagnitude + p->secondStickMagnitude) ? &t0 : &t1), 0);
+        GameClock* g = &g_gameClock;
+        *(Quad_136040*)&r = ApproachPointWithRamp(*(Quad_136040*)&va, *(Quad_136040*)&vb, g->dt, (RampProfile*)((0.0001f < p->stickMagnitude + p->secondStickMagnitude) ? &t0 : &t1), 0);
         self->tickScroll += u * -0.08f;
         self->stickX = r.x;
         self->stickY = r.y;
@@ -1619,7 +1592,7 @@ void SetTextPanelText(CaptionBox* self, const char* name)
     s32 idx;
     f32 scale;
     f32 lim;
-    f32* tab;
+    GameClock* tab;
 
     self->lineCount = 0;
     if (name == 0) goto fail;
@@ -1648,8 +1621,8 @@ void SetTextPanelText(CaptionBox* self, const char* name)
 fail:
     self->text[0] = 0;
 tail:
-    tab = (f32*)g_gameClock;
-    self->textSince = tab[1];
+    tab = &g_gameClock;
+    self->textSince = tab->time;
 }
 
 // True when the text is empty or the typing effect (elapsed time times characters per second) has
@@ -1832,7 +1805,7 @@ void DrawTextPanel(CaptionBox* self)
         TextScratch all;
         InitTextReader((TextReader*)&all, self->text, self->font);
         s32 total = CountTextChars(&all);
-        s32 shown = (s32)((g_gameClock[1] - self->textSince) * self->charsPerSecond);
+        s32 shown = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
         if (!(shown < total)) {
             shown = total;
         }
@@ -1846,7 +1819,7 @@ void DrawTextPanel(CaptionBox* self)
         if (row > 0 && row < self->lineCount) {
             f32 start = (f32)self->lineBreaks[row - 1] / self->charsPerSecond;
             f32 end = (f32)self->lineBreaks[row] / self->charsPerSecond;
-            scroll = ((g_gameClock[1] - self->textSince) - start) / (end - start);
+            scroll = ((g_gameClock.time - self->textSince) - start) / (end - start);
         } else {
             scroll = 0.0f;
         }
@@ -1860,7 +1833,7 @@ void DrawTextPanel(CaptionBox* self)
         if (shown < total) {
             cursor = 1;
         } else {
-            cursor = (s32)(g_gameClock[1] * 4.0f) & 1;
+            cursor = (s32)(g_gameClock.time * 4.0f) & 1;
         }
         if (cursor != 0) {
             AppendString(text, "&.~ffffff|");

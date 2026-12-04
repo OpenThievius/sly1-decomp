@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_clock.h"
 #include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -183,11 +184,9 @@ extern f32 g_linkKickCurve[4];
 extern f32 g_linkLengthRamp[4];
 extern f32 g_linkLengthMin;
 extern f32 g_linkLengthMax;
-extern f32 g_gameClock[];
 // The game clock as the link reads it.
-struct LinkClock { s32 running; f32 time; f32 dt; };
-static inline const f32& ClockDt(const LinkClock* c) { return c->dt; }
-static inline f32 ClockTime(const LinkClock* c) { return c->time; }
+static inline const f32& ClockDt(const GameClock* c) { return c->dt; }
+static inline f32 ClockTime(const GameClock* c) { return c->time; }
 struct LinkSystem { u8 pad0[4]; PlacedObject* object; };
 
 f32 ApproachValueClampingVelocity(f32 a, f32 b, f32 c, f32 d, void* self, f32* out);
@@ -251,12 +250,12 @@ void PlacePlayerOnLinkedObject(Player* self)
     Vec4 acc;
     Vec4 accAlong;
     Vec4 accAcross;
-    Vu0::Q(acc) = Vu0::MulAddX(Vu0::Q(w1), Vu0::Q(w2), Vu0::ScalarAt(ClockDt((LinkClock*)g_gameClock)));
+    Vu0::Q(acc) = Vu0::MulAddX(Vu0::Q(w1), Vu0::Q(w2), Vu0::ScalarAt(ClockDt(&g_gameClock)));
     SplitVectorAlongAxis(&acc, &rot.r[1], &accAlong, &accAcross);
-    f32 dt = ClockDt((LinkClock*)g_gameClock);
+    f32 dt = ClockDt(&g_gameClock);
     Vu0::Q(acc) = Vu0::MulXSum(Vu0::Q(accAlong), Vu0::Scalar(g_linkAlongDrag * dt + 1.0f), Vu0::Q(accAcross), Vu0::Scalar(gain * dt + 1.0f));
     if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD || self->subState == PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
-        if (ClockTime((LinkClock*)g_gameClock) - self->subStateStartTime < g_linkKickDuration) {
+        if (ClockTime(&g_gameClock) - self->subStateStartTime < g_linkKickDuration) {
             f32 push = dt * g_linkKickAcceleration[0];
             if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD) {
                 push = -push;
@@ -272,7 +271,7 @@ void PlacePlayerOnLinkedObject(Player* self)
         }
     }
     f32 rate;
-    f32 r = ApproachValueClampingVelocity(dist, speed, g_linkLengthMax - self->boundObject->linkOffset, ClockDt((LinkClock*)g_gameClock), g_linkLengthRamp, &rate);
+    f32 r = ApproachValueClampingVelocity(dist, speed, g_linkLengthMax - self->boundObject->linkOffset, ClockDt(&g_gameClock), g_linkLengthRamp, &rate);
     f32 lo = g_linkLengthMin;
     f32 hi = g_linkLengthMax;
     Vu0::Q(acc) = Vu0::MulX(Vu0::Q(acc), Vu0::Scalar((hi <? dist) / (lo >? r)));
@@ -286,7 +285,7 @@ void PlacePlayerOnLinkedObject(Player* self)
             Vec4 p;
             Vec4 v;
             a->vt->getPos(a, 0.0f, &p, &v);
-            ComputePositionSpringAcceleration(o, ClockDt((LinkClock*)g_gameClock), &p, &v, &lin);
+            ComputePositionSpringAcceleration(o, ClockDt(&g_gameClock), &p, &v, &lin);
             TransformDirectionBetweenFrames((PlacedObject*)o->parent, 0, &lin, &lin);
         } else {
             lin = g_zeroVector;
@@ -296,12 +295,12 @@ void PlacePlayerOnLinkedObject(Player* self)
             Mat3 m;
             Vec4 w;
             a->vt->getRot(a, 0.0f, &m, &w);
-            ComputeRotationSpringAcceleration(o, ClockDt((LinkClock*)g_gameClock), &m, &w, &ang);
+            ComputeRotationSpringAcceleration(o, ClockDt(&g_gameClock), &m, &w, &ang);
             TransformDirectionBetweenFrames((PlacedObject*)o->parent, 0, &ang, &ang);
         } else {
             ang = g_zeroVector;
         }
-        u128 h = Vu0::ScalarAt(ClockDt((LinkClock*)g_gameClock));
+        u128 h = Vu0::ScalarAt(ClockDt(&g_gameClock));
         Vu0::Q(v2) = Vu0::MulAddX2(Vu0::Q(vel), Vu0::Q(lin), h, Vu0::Cross(Vu0::Q(ang), Vu0::Sub(Vu0::Q(pos), Vu0::Q(o->v140))), h);
     } else {
         v2 = vel;
@@ -309,7 +308,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     Vec4 p;
     Vec4 v;
     Mat3 m;
-    Vu0::Q(lin) = Vu0::MulX(Vu0::Add(Vu0::Q(w1), Vu0::Q(acc)), Vu0::Scalar(ClockDt((LinkClock*)g_gameClock) * 0.5f));
+    Vu0::Q(lin) = Vu0::MulX(Vu0::Add(Vu0::Q(w1), Vu0::Q(acc)), Vu0::Scalar(ClockDt(&g_gameClock) * 0.5f));
     BuildRotationFromVector(&lin, &m);
     u128 nd = Vu0::Rotate(m, Vu0::Q(dir));
     // The new direction times the length is written at each use: cse1 merges the two products
@@ -317,7 +316,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     // (docs/toolchain/sched1.md, "A weight written again in the next statement").
     Vu0::Q(p) = Vu0::Add(Vu0::Q(pos), Vu0::MulX(nd, Vu0::Scalar(r)));
     Vu0::Q(v) = Vu0::Add(Vu0::Add(Vu0::Q(v2), Vu0::Cross(Vu0::Q(acc), Vu0::MulX(nd, Vu0::Scalar(r)))), Vu0::MulX(nd, Vu0::ScalarAt(rate)));
-    *(u128*)&g = Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(v), Vu0::Q(self->v150)), Vu0::ScalarAt(ClockDt((LinkClock*)g_gameClock))), Vu0::Q(self->gravity));
+    *(u128*)&g = Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(v), Vu0::Q(self->v150)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity));
     Vu0::Q(ang) = nd;
     if (self->linkSystem != 0) {
         SolvePlayerLinkSystem(self, ((LinkSystem*)self->linkSystem)->object, &pos, (const LinkVector*)&g, (LinkRow*)&self->linkAcceleration);
@@ -342,8 +341,6 @@ static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
     *out = r;
 }
 
-extern f32 g_frameDt[];
-
 // Turns the player toward its bound object: adds the collider force, builds the rotation from the z
 // axis to the direction of the object and spins it by the player's heading, and turns the collider
 // toward it with the link turn ramp.
@@ -360,7 +357,7 @@ void TurnPlayerTowardLinkedObject(Player* self)
     BuildShortestArcRotation(&g_unitZVector, &d, &a);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &b);
     MulRotation(&r, a, b);
-    TurnColliderTowardRotation(self, g_frameDt[0], &r, g_linkTurnRamp);
+    TurnColliderTowardRotation(self, g_gameClock.dt, &r, g_linkTurnRamp);
 }
 
 struct LinkTargetHolder { s32 pad0; void* target; };
@@ -379,8 +376,6 @@ f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
 f32 ClampToMagnitude(f32 a, f32 b);
-extern f32 g_gameTime;
-extern f32 g_gameClock[];
 
 static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 {
@@ -510,8 +505,8 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
         w1 = (0.5f < self->linkTowardRamp) ? 1.0f : 0.0f;
         break;
     }
-    self->linkMoveRamp = ApproachValueWithRamp(self->linkMoveRamp, w0, g_gameClock[2], (RampProfile*)g_linkWeightRamp, 0);
-    f32 b = ApproachValueWithRamp(self->linkTowardRamp, w1, g_gameClock[2], (RampProfile*)g_linkBlendRamp, 0);
+    self->linkMoveRamp = ApproachValueWithRamp(self->linkMoveRamp, w0, g_gameClock.dt, (RampProfile*)g_linkWeightRamp, 0);
+    f32 b = ApproachValueWithRamp(self->linkTowardRamp, w1, g_gameClock.dt, (RampProfile*)g_linkBlendRamp, 0);
     self->linkTowardRamp = b;
     f32 a = self->linkMoveRamp;
     self->linkTowardWeight = a * b;
@@ -519,7 +514,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     self->linkIdleWeight = 1.0f - a;
     SetBlendItemWeights((BlendAnimationView*)self->linkBlend, 0xC, 3, &self->linkTowardWeight);
     f32 c = ClampBetween(angle / g_linkAngleScale, -1.0f, 1.0f);
-    ((LinkAimMessage*)self->stateAnimPlayer)->f18 = ClampToMagnitude((((LinkedPartBlend*)self->linkBlend)->f34 * (c + 1.0f) * 0.5f - ((LinkAimMessage*)self->stateAnimPlayer)->f14) / g_gameClock[2], g_linkAngleRateLimit);
+    ((LinkAimMessage*)self->stateAnimPlayer)->f18 = ClampToMagnitude((((LinkedPartBlend*)self->linkBlend)->f34 * (c + 1.0f) * 0.5f - ((LinkAimMessage*)self->stateAnimPlayer)->f14) / g_gameClock.dt, g_linkAngleRateLimit);
 }
 
 // Lets go of a linked object that has got too far: the first beyond 50 units, the second, after
@@ -682,7 +677,6 @@ typedef u64 Quad128 __attribute__((mode(TI)));
 Quad128 ApproachPointWithRamp(u128 from, u128 to, f32 limit, RampProfile* ramp, Vec4* vel);
 struct Mat3;
 void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 limit, Mat3* outRot, Vec4* outSpin);
-extern f32 g_gameClock[];
 
 struct LinkPoseTarget {
     u8 pad00[0x20];
@@ -723,9 +717,9 @@ void UpdatePlayerLinkPose(Player* self)
     Mat3 b;
     LinkPoseView* v = (LinkPoseView*)self;
     ComputePlayerLinkPose(self, &pos, &a, &b);
-    *(Quad128*)&v->offset = ApproachPointWithRamp(*(Quad128*)&v->offset, *(const Quad128*)&g_zeroVector, g_gameClock[2], (RampProfile*)g_linkPoseOffsetRamp, 0);
-    ApproachRotationWithRamp(&v->rotA, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock[2], &v->rotA, 0);
-    ApproachRotationWithRamp(&v->rotB, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock[2], &v->rotB, 0);
+    *(Quad128*)&v->offset = ApproachPointWithRamp(*(Quad128*)&v->offset, *(const Quad128*)&g_zeroVector, g_gameClock.dt, (RampProfile*)g_linkPoseOffsetRamp, 0);
+    ApproachRotationWithRamp(&v->rotA, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &v->rotA, 0);
+    ApproachRotationWithRamp(&v->rotB, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &v->rotB, 0);
     Vu0::Q(((LinkPoseTarget*)self->snapshotPoseFirst)->pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(v->offset));
     MulRotationInto((LinkPoseTarget*)self->snapshotPoseFirst, v->rotA, a);
     MulRotationInto((LinkPoseTarget*)self->snapshotPoseSecond, v->rotB, b);

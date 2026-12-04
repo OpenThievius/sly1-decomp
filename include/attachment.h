@@ -133,6 +133,10 @@ struct AnimationPlayer {
 
 typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];   // the pool's records (func_001DB4C8)
 
+// The table every animation player's vt points at (class_descriptors.cpp defines it): the root
+// class and id 0x92, a class head with no methods.
+extern const ClassHead g_animationPlayerMethods;
+
 struct __attribute__((packed)) Pk8_2195 { u64 v; };
 struct __attribute__((packed)) Pair2195 { s32 lo; s32 hi; };
 

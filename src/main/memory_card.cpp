@@ -30,7 +30,6 @@
 MemoryCard g_memoryCard = {};
 BackgroundJob g_backgroundJob = {0};
 
-extern f32 g_elapsedTime[];
 extern u8 g_backgroundJobThread[];
 extern const u32 g_memoryCardIconKey[8];
 extern u8 g_cardDirectoryBuffer[];
@@ -468,13 +467,13 @@ void UpdateMemoryCard(MemoryCard* self)
 {
     if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
     if (self->state == self->targetState) {
-        if (self->nextPollTime <= g_elapsedTime[0])
+        if (self->nextPollTime <= g_gameClock.elapsed)
             StartBackgroundJob(&g_backgroundJob, (void*)PollMemoryCard, self);
     } else {
         SetMemoryCardState(self, self->targetState);
     }
     if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
-    if (self->displayMode == 1 && g_elapsedTime[0] - self->stateTime >= 0.3f) {
+    if (self->displayMode == 1 && g_gameClock.elapsed - self->stateTime >= 0.3f) {
         if (self->i4F44 != 0) {
             if (self->state != 5) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_REMOVED);
         } else if (g_pauseMenuElement.open != 0 && g_pauseMenuElement.want[0] == 0x11) {
@@ -568,7 +567,7 @@ void SetMemoryCardDisplayMode(MemoryCard* self, s32 value)
     if (value != self->displayMode) {
         if (value == 2) self->i4F44 = 0;
         self->displayMode = value;
-        self->displayModeTime = g_elapsedTime[0];
+        self->displayModeTime = g_gameClock.elapsed;
     }
 }
 
@@ -1113,7 +1112,7 @@ s32 PollMemoryCard(MemoryCard* o)
             o->targetState = 2;
         break;
     }
-    o->nextPollTime = g_elapsedTime[0] + 0.3f;
+    o->nextPollTime = g_gameClock.elapsed + 0.3f;
     return r;
 }
 

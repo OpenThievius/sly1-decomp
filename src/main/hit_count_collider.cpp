@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "assist_controller.h"
+#include "game_clock.h"
 #include "hit_kind.h"
 #include "button_code.h"
 #include "pause_menu_page.h"
@@ -106,9 +108,7 @@ void StartHitCountCollider(HitCountCollider* self)
     SetHitCountColliderState(self, 1);
 }
 
-extern f32 g_gameTime[];
 extern f32 g_stepScale;
-extern f32 g_gameClock[];
 extern s32 D_0026E228[8];
 
 struct Vec4;
@@ -171,7 +171,7 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
     self->radius3D0 = w;
     self->radius3CC = w;
     if (self->acceptedMark) {
-        if (g_gameTime[0] - self->markStartTime > 2.0f) self->acceptedMark = 0;
+        if (g_gameClock.time - self->markStartTime > 2.0f) self->acceptedMark = 0;
     }
     f32 ang = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->aimHeading - ang, (Mat3*)buf);
@@ -181,9 +181,9 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
     cb[0] = 0x800000FF;
     if (self->acceptedMark) {
         f32 q;
-        if (self->state != 2) q = (g_gameClock[1] - self->stateTime) * 0.5f;
+        if (self->state != 2) q = (g_gameClock.time - self->stateTime) * 0.5f;
         else q = 0.0f;
-        f32 z = Cosine((g_gameClock[1] - self->acceptedTime) * 10.0f);
+        f32 z = Cosine((g_gameClock.time - self->acceptedTime) * 10.0f);
         f32 x0 = D_00274A70.c[0] + q * (D_00274A70.c[1] + q * D_00274A70.c[2]);
         f32 lo = g_unitRange.lo;
         f32 hi = g_unitRange.hi;
@@ -321,8 +321,6 @@ void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 
     }
 }
 
-extern s32 g_buttonCodeFlags;
-
 // A request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held.
 s32 IsHitCountColliderImmuneToHit(HitCountCollider* self)
 { if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1; return 0; }
@@ -349,7 +347,7 @@ s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* arg)
     if (HasLuckyCharm()) {
         SetHitCountColliderState(self, 2);
         self->acceptedMark = 1;
-        self->acceptedTime = g_gameTime[0];
+        self->acceptedTime = g_gameClock.time;
     } else {
         SetHitCountColliderState(self, 3);
     }
@@ -399,9 +397,7 @@ void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value)
     self->desc05()->m4C(self, (void*)&local);
 }
 
-extern f32 g_gameClock[];
 extern s32 D_0026E228[8];
-extern u8 g_assistController[];
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 f32 WrapAngle(f32 a);
@@ -418,7 +414,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
     f32 f12;
     if (state == self->state) return;
     if (self->state == 2) {
-        f32 t = g_gameClock[1];
+        f32 t = g_gameClock.time;
         self->hitsLeft = 3;
         self->markStartTime = t;
     }
@@ -435,7 +431,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
         self->desc02()->m21(self, (Vec4*)&q);
         self->hitsLeft = 0;
         D_0026E228[0] = -1;
-        if (state == 3) RaiseAssistForFailure((AssistController*)g_assistController, 1.0f);
+        if (state == 3) RaiseAssistForFailure(&g_assistController, 1.0f);
     }
     f12 = 0.0f;
     switch (state) {
@@ -451,7 +447,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
     }
     ReplaceAnimationPlayer(s2, self, 1, &self->animPlayer, f12, 1.0f);
     self->state = state;
-    self->stateTime = g_gameClock[1];
+    self->stateTime = g_gameClock.time;
 }
 
 // Appends value to the collider's list of place points.

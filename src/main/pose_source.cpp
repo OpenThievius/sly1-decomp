@@ -120,7 +120,6 @@ extern void PopBackMemoryMark(void);
 // descriptor, then the word before the next one.
 struct PropertyListSlot { void* node; s32 pad; };
 
-extern u8 g_classPropertyLists[];
 
 void* InitBufferedStream(BufferedStream* self, s32 a, u8* b, s32 c);
 
@@ -173,8 +172,6 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 
 
-extern World* g_currentWorld;
-
 void CopyMemory(void* dst, void* src, u32 size);
 
 // Gives the owner the position and the orientation this attachment gives (slots 29, 30, 32, 33).
@@ -191,11 +188,6 @@ typedef void (*OrientationToldFn)(PlacedObject* self, Mat3* b, Vec4* q);
 
 typedef void (*OwnerToldFn)(PlacedObject* self);
 
-
-
-extern f32 g_gameTime[];
-
-
 struct KeyedCurveClosure {
     u8 a[0x30];
     u8 b[0x30];
@@ -206,10 +198,6 @@ struct KeyedCurveClosure {
 
 f32 g_valueRampProfile[4] = { 3.0f, 1.0f, 0.1f, 0.0f };
 extern f32 g_frameStep;
-extern f32 g_frameDt;
-
-
-
 
 // The position curves' tables, defined at the end of this file.
 extern const PositionCurveVt g_positionCurveKind0Methods;
@@ -217,8 +205,6 @@ extern const PositionCurveVt g_positionCurveKind1Methods;
 extern const PositionCurveVt g_positionCurveKind2Methods;
 
 extern u8 g_zeroVector[];
-
-extern u8 g_identityMatrix[];
 
 
 extern const RotationCurveVt g_rotationCurveKind0Methods;
@@ -554,9 +540,9 @@ void ReadSlotObjects(World* self, void* a1, void* a2)
 void ApplyObjectClassDefaults(BaseObject* self)
 {
     BufferedStream buf;
-    s32 off = self->desc->id << 3;
-    s32 n = *(s32*)(g_classPropertyLists + off);
-    u8* list = *(u8**)(g_classPropertyLists + off + 4);
+    s32 id = self->desc->id;
+    s32 n = g_classPropertyLists.lists[id].count;
+    u8* list = (u8*)g_classPropertyLists.lists[id].entries;
     if (n > 0) {
         PropertyListSlot* p = (PropertyListSlot*)(list + 4);
         s32 i = n;
@@ -1746,7 +1732,7 @@ void GetOwnerValue(Attachment* self, f32* value, f32* slope)
 // Copies the 3-row identity matrix into out.
 void GetIdentityMatrix(Attachment* unused, Mat3* out)
 {
-    Mat3* src = (Mat3*)g_identityMatrix;
+    Mat3* src = (Mat3*)&g_identityMatrix;
     out->r[0] = src->r[0];
     out->r[1] = src->r[1];
     out->r[2] = src->r[2];
@@ -2234,7 +2220,7 @@ void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* src)
             self->f80 = p->initialAngle;
         }
     }
-    Vec4* table = (Vec4*)g_identityMatrix;
+    Vec4* table = (Vec4*)g_identityMatrix.r;
     self->m90.r[0] = table[0];
     self->m90.r[1] = table[1];
     self->m90.r[2] = table[2];
@@ -2305,7 +2291,7 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* src)
             self->p2C = &o->initialAngle;
         }
     }
-    self->ident = (Mat3*)g_identityMatrix;
+    self->ident = (Mat3*)&g_identityMatrix;
 }
 
 // Gives the linked position and vector, then calls the owner's slot-28 method if it has one.
@@ -2356,7 +2342,7 @@ f32 GetLinkedIndexedValue(OwnerPointerAttachment* self, s32 i)
 void InitIdentityPoseSource(IdentityMatrixAttachment* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
-    Vec4* src = (Vec4*)g_identityMatrix;
+    Vec4* src = (Vec4*)g_identityMatrix.r;
     Vec4* d1 = self->m40.r;
     Vec4* d2 = self->m90.r;
     self->m40.r[0] = src[0];
@@ -2525,7 +2511,7 @@ void GetTrackPosition(TrackFollowAttachment* self, Vec4* a1, Vec4* a2, f32 f)
             tmp[0] = track->time;
         }
         if (self->mode0 == 4) {
-            f32 d = self->endTime - g_gameTime[0] - track->delay;
+            f32 d = self->endTime - g_gameClock.time - track->delay;
             if (0.0f < d) {
                 tmp[0] = tmp[0] + d * track->speed;
             }
@@ -2556,7 +2542,7 @@ void GetTrackRotation(TrackFollowAttachment* self, Mat3* a1, Vec4* a2, f32 f)
             tmp[0] = track->time;
         }
         if (self->mode1 == 4) {
-            f32 d = self->endTime - g_gameTime[0] - track->delay;
+            f32 d = self->endTime - g_gameClock.time - track->delay;
             if (0.0f < d) {
                 tmp[0] = tmp[0] + d * track->speed;
             }

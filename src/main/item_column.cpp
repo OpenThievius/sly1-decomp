@@ -32,7 +32,6 @@
 #include "ramp_profile.h"
 
 extern f32 g_timeScale;
-extern ScreenElementMethods g_buttonHintElementMethods;
 
 
 // Initialiser of the item column: a screen element that owns four items of the item's method
@@ -45,7 +44,8 @@ void InitItemColumn(StackedCaptionGroup* self)
     ButtonHintElement* e = self->items;
     for (n = 0; n < 4; n++) {
         e->vt = &g_buttonHintElementMethods;
-        g_buttonHintElementMethods.init(e, 0x12);
+        // Read through a non-const view: retail loads the slot again after each store.
+        ((ScreenElementMethods*)&g_buttonHintElementMethods)->init(e, 0x12);
         e++;
     }
 }

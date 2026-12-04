@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_clock.h"
 #include "screen_fade.h"
 #include "movie.h"
 #include "asm_functions.h"
@@ -76,12 +77,6 @@ const char* g_movieTitles[MOVIE_COUNT] = {
 MoviePlayer g_moviePlayer;
 s32 g_movieChecksumFailed;
 s32 g_keyedMovieWatched;
-
-extern u8 g_gameClock[];
-
-
-
-
 
 // A transfer to the IOP's memory, as StartIopDma takes it.
 struct IopDmaTransfer {
@@ -421,7 +416,6 @@ void StepContactListObjectWithoutGravity(ContactListGlider* self, f32 dt)
 }
 
 void LaunchContactListObject(ContactListObject* self);
-extern f32 g_gameTime;
 
 // Launches the object like LaunchContactListObject and sets the time at which it should reach the
 // anchor: speed6F0 seconds from now when that is positive, otherwise computed from the distance to
@@ -476,7 +470,7 @@ struct GliderListFrame {
 void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
 {
     Vec4 accel;
-    f32 now = *(f32*)(g_gameClock + 4);
+    f32 now = g_gameClock.time;
     if (now < self->time6FC) {
         Vec4 pos;
         Vec4 vel;
@@ -1008,7 +1002,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
     if (KeyIdOfMovie::Of(&pr, key) && OpenSectorStreamRange(&loc, &pr)) {
         InitMoviePlayback(self, &loc);
         while (!GetMpegDecoderStatus((MpegHandle*)&self->decoder)) {
-            AdvanceGameClockElapsed((GameClock*)g_gameClock);
+            AdvanceGameClockElapsed(&g_gameClock);
             UpdatePadConnection(&g_padRecord);
             s32 flag = 0;
             if (SameMovieKey::Of(key, &g_watchedMovieKey)) flag = g_keyedMovieWatched != 0;

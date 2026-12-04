@@ -65,7 +65,6 @@ void DrawC52Object(C52* self, void* arg1, void* arg2)
 
 extern "C" f32 Arccosine(f32 x);
 extern Vec4 g_zeroVector;
-extern Mat3 g_identityMatrix;
 extern Vec4 g_unitXVector;
 
 // v made unit length, or fallback when shorter than 0.0001.

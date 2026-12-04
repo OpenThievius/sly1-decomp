@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_clock.h"
 #include "hit_kind.h"
 #include "asm_func.h"
 #include "list_iter.h"
@@ -156,8 +157,6 @@ void HandleChildGroupNotification(ChildGroupObject* self, s32 kind, ObjectMessag
     }
 }
 
-extern f32 g_gameTime;
-
 // Per-frame update: once the blast time has passed, or the speed has dropped under the settle
 // speed, applies the repulsion from the group; otherwise moves the collider as usual and
 // refreshes its contacts while it is active.
@@ -173,8 +172,6 @@ void UpdateChildGroupObject(ChildGroupObject* self, f32 dt)
         }
     }
 }
-
-extern ObjectList g_aimSpotList;
 
 // Rebuilds the group's list of up to 4 contacting attached objects: it first clears the contact
 // flags set for the old ones, then looks through the class 75 list for objects whose bounds touch
@@ -192,7 +189,7 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
         }
     }
     self->entryCount = 0;
-    for (AimSpot* n = (AimSpot*)g_aimSpotList.head; n != 0; n = *(AimSpot**)&n->link) {
+    for (AimSpot* n = (AimSpot*)g_aimSpotList.list.head; n != 0; n = *(AimSpot**)&n->link) {
         if (n->enabled == 0) {
             continue;
         }
@@ -383,15 +380,13 @@ void RecordChildGroupPose(ChildGroupObject* self, Collider* obj, Vec4* pos, Vec4
         break;
     }
     case 1:
-        BuildBasisFromXAndZHint(&self->v650, (const Vec4*)&g_unitZVector, &self->m620);
+        BuildBasisFromXAndZHint(&self->v650, &g_unitZVector, &self->m620);
         break;
     case 2:
         (self->m620) = self->rot;
         break;
     }
 }
-
-extern f32 g_gameTime;
 
 // Sets the blast time to the game time plus delta (the group reacts once that time has passed).
 void StartChildGroupDelay(ChildGroupObject* self, f32 delta)
@@ -448,8 +443,6 @@ struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 struct TimedStateObject;
-extern const Vec4 g_unitZVector;
-extern ValueRange g_unitRange;
 
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 

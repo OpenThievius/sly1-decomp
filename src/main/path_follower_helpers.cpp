@@ -19,6 +19,8 @@
 // at 0x275600. No .rodata, no .bss. Its name is ours, after its role: five of the path follower's
 // helpers.
 #include "common.h"
+#include "assist_controller.h"
+#include "game_clock.h"
 #include "asm_func.h"
 #include "vu0.h"
 #include "mul_rotation.h"
@@ -39,15 +41,10 @@
 #include "functions/warp_menu.h"
 struct Mat3;
 
-
-extern f32 g_gameTime;
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 
 struct RampProfile;
-
-extern u8 g_assistController[];
 
 struct AssistController;
 
@@ -227,7 +224,7 @@ void RecordPathFollowerProgress(PathFollower* self)
         t = g_currentLevel->progressMarks[s0 / 8] & mk;
     }
     if (s0 < 3 || t) {
-        RaiseAssistForFailure((AssistController*)g_assistController, f);
+        RaiseAssistForFailure(&g_assistController, f);
     }
     if (s0 >= 0) {
         do {
@@ -281,7 +278,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 v)
                         case 0x42F:
                             if (self == GetActiveSwitchedCollider()) {
                                 SetStateWalkerTarget((StateWalker*)w, 0x432);
-                                ResetAssist((AssistController*)g_assistController);
+                                ResetAssist(&g_assistController);
                             } else {
                                 SetStateWalkerTarget((StateWalker*)w, 0x430);
                             }

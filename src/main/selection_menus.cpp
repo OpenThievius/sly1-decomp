@@ -3,6 +3,8 @@
 // selector (three pick-one screens, each with its input, opening and drawing), and the box styles
 // its static initialiser builds. Its name is ours, after that role.
 #include "common.h"
+#include "key_record.h"
+#include "game_clock.h"
 #include "screen_fade.h"
 #include "movie.h"
 #include "pause_menu_page.h"
@@ -29,6 +31,8 @@
 #include "shapes.h"
 #include "object_finder.h"
 #include "layout_137228.h"
+#include "memory_card.h"
+#include "object_link.h"
 #include "functions/iop_commands.h"
 #include "functions/memory_card.h"
 #include "functions/oscillator.h"
@@ -40,20 +44,8 @@
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
 
-// Types other files define, named by the parameters of their functions declared here.
-struct MemoryCard;
-struct ObjectLink;
-
-extern f32 g_gameTime[];
-extern f32 g_elapsedTime;
 extern s32 g_previousEpisodeIndex;
-extern u8 g_memoryCard[];
 extern s32 g_currentPlacedObject;
-// An entry of the choice tables D_00262718 and D_00262788 (three words).
-struct ChoiceEntry { s32 a; s32 b; s32 c; };
-struct ChoiceTable { ChoiceEntry e[9]; s32 end; };
-extern ChoiceTable g_partHolderLinks;
-extern ChoiceEntry g_currentPlacedObjectLinks[18];
 // The entry LookupLevelInfo gives for a choice's level: StartLevelFade fades it when its
 // two words differ.
 struct ChoiceLevelEntry {
@@ -66,10 +58,6 @@ struct ChoiceLevelEntry {
 struct ChoiceKeys { s32 walkerKey; s32 targetKey; };
 extern ChoiceKeys g_choiceKeys[6];
 // A sound request of a choice (D_00262890 by choice, D_00262950), 0x20 bytes.
-struct ChoiceSound { u32 w[8]; };
-extern ChoiceSound g_choiceSounds[6];
-extern ChoiceSound g_defaultChoiceSound;
-extern f32 g_gameClock[];
 extern f32 g_choiceSoundGap;
 extern s32 g_streamVoiceActive;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -136,7 +124,7 @@ LevelRecord* GetLevelRecord(s32 id);
 void CallFlaggedParts(PartHolderObject* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 9, (ObjectLink*)&g_partHolderLinks);
+    ResolveObjectLinks(self, 9, g_partHolderLinks.links);
 
     if ((u32)(self->id - 0x515) < 5) {
         s32 t = self->id - 0x514;
@@ -257,7 +245,7 @@ void BecomeCurrentObject(CurrentPlacedObject* self)
     g_currentPlacedObject = (s32)self;
     g_elementStack.resumeState = 2;
     SetElementStackState(&g_elementStack, 2);
-    ResolveObjectLinks(self, 0x12, (ObjectLink*)g_currentPlacedObjectLinks);
+    ResolveObjectLinks(self, 0x12, g_currentPlacedObjectLinks);
     self->choice = -1;
     AppendQueuedCall(self->world, (void*)SetupCurrentObjectChoices, self, 0, 0);
 }
@@ -394,23 +382,22 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
 {
     if (a == self->choice && b == self->keyIndex) return;
     if (a != self->walkerChoice && a > 0) {
-        ChoiceSound* slot = 0;
+        KeyRecord* slot = 0;
         if (g_saveData->episodes[a].flags & 1) {
             s32 fl = g_saveData->optionFlags;
             if (!(fl & 2)) {
                 g_saveData->optionFlags = fl | 2;
-                slot = (ChoiceSound*)&g_defaultChoiceSound;
+                slot = &g_defaultChoiceSound;
             }
         } else {
-            f32 t = g_gameClock[1];
+            f32 t = g_gameClock.time;
             if (g_choiceSoundGap <= t - g_selectionCaption.lastAt) {
                 g_selectionCaption.lastAt = t;
-                // address arithmetic over a variable index
-                slot = (ChoiceSound*)((u8*)g_choiceSounds + (a << 5));
+                slot = &g_choiceSounds[a];
             }
         }
         if (slot) {
-            OpenKeyRecord((KeyRecord*)slot);
+            OpenKeyRecord(slot);
             g_streamVoiceActive = HasStreamVoice();
         }
     }
@@ -428,7 +415,7 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
     }
     self->choice = a;
     self->keyIndex = b;
-    self->choiceTime = g_gameClock[1];
+    self->choiceTime = g_gameClock.time;
 }
 
 s32 IsFontLoaded(s32 index);
@@ -498,14 +485,14 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* arg)
     StateWalker* p = o->walkers[0].walker;
     if (o->pendingSequence != 0) {
         if (o->pendingSequence == o->sequences[0]) {
-            StartMemoryCardSave((MemoryCard*)g_memoryCard);
+            StartMemoryCardSave(&g_memoryCard);
         }
         ChooseStepSequenceState((StepSequence*)o->pendingSequence);
         o->pendingSequence = 0;
     }
     ShowCurrentObjectCaptions(o);
     f32 delay = 0.3f;
-    if (o->keyIndex == 1 && (p->currentEntry == p->index || delay <= g_gameTime[0] - o->choiceTime)) {
+    if (o->keyIndex == 1 && (p->currentEntry == p->index || delay <= g_gameClock.time - o->choiceTime)) {
         s32 idx = o->choice;
         if (idx == 0) {
             if (g_movieSelector.mode != 0) {
@@ -524,7 +511,7 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* arg)
     if (p->currentEntry != p->index) {
         return;
     }
-    if ((arg->flags & 0x800) || (arg->connectionMode == 1 && 5.0f <= g_gameTime[0])) {
+    if ((arg->flags & 0x800) || (arg->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
         ClearPadPressedBits(arg, 0x800);
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
@@ -670,7 +657,7 @@ void HandleMovieSelectorInput(MovieSelector* ctx, PadRecord* o)
     s32 s1;
     s32 r2;
 
-    if ((o->flags & 0x9B0) != 0 || (o->connectionMode == 1 && 5.0f <= g_gameTime[0])) {
+    if ((o->flags & 0x9B0) != 0 || (o->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
         ClearPadPressedBits(o, 0x9B0);
         PopStackElement(&g_elementStack);
         return;
@@ -689,8 +676,8 @@ void HandleMovieSelectorInput(MovieSelector* ctx, PadRecord* o)
     if (s1 == 0 && r2 == 0) {
         return;
     }
-    o->nextStepTimeX = g_gameClock[4] + o->stepDelayX;
-    o->nextStepTimeY = g_gameClock[4] + o->stepDelayY;
+    o->nextStepTimeX = g_gameClock.elapsed + o->stepDelayX;
+    o->nextStepTimeY = g_gameClock.elapsed + o->stepDelayY;
 
     {
         s32 n = ctx->cursor;
@@ -811,7 +798,7 @@ void DrawMovieSelector(MovieSelector* self)
             out.y = y;
             f32 k = 1.0f;
             if (n == self->cursor)
-                k = (k - (Sine(g_gameClock[4] * 10.0f) * 0.5f + 0.5f)) * 0.1f + k;
+                k = (k - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + k;
             f32 v = self->blend * (k * 1.3f);
             PushFontScale(f, v, v);
             DrawFontString(f, s, (StringLayout*)&out, 0, &g_gsPacketWriter);
@@ -830,13 +817,13 @@ void DrawMovieSelector(MovieSelector* self)
 // The rodata from 0x24A7A0 is func_0016AF80's strings ("" to the mission prompt) and
 // func_0016BEA0's "???", all literals.
 
-ChoiceTable g_partHolderLinks = {
+PartHolderLinks g_partHolderLinks = {
     { { 2, 0x51A, 0x2D0 }, { 2, 0x51B, 0x2D4 }, { 2, 0x51C, 0x2D8 }, { 2, 0x51D, 0x2DC },
       { 2, 0x51E, 0x2E0 }, { 2, 0x51F, 0x2E4 }, { 2, 0x520, 0x2E8 }, { 2, 0x521, 0x2EC },
       { 2, 0x522, 0x2F0 } },
     0
 };
-ChoiceEntry g_currentPlacedObjectLinks[18] = {
+ObjectLink g_currentPlacedObjectLinks[18] = {
     { 0, 0x4F9, 0x2DC }, { 0, 0x4FA, 0x2E4 }, { 0, 0x4FB, 0x2EC }, { 1, 0x4FC, 0x2F4 },
     { 0, 0x50B, 0x328 }, { 0, 0x50C, 0x32C }, { 0, 0x50D, 0x330 }, { 0, 0x50E, 0x334 },
     { 0, 0x50F, 0x338 }, { 1, 0x510, 0x310 }, { 1, 0x511, 0x314 }, { 1, 0x512, 0x318 },
@@ -847,15 +834,15 @@ ChoiceKeys g_choiceKeys[6] = {
     { 0x4FF, 0x505 }, { 0x500, 0x506 }, { 0x501, 0x507 }, { 0x502, 0x508 }, { 0x503, 0x509 },
     { 0x504, 0x50A }
 };
-ChoiceSound g_choiceSounds[6] = {
-    { { 0, 0, 0, 0, 0, 0, 0, 0 } },
-    { { 0x635DE216, 0x4EC49A4B, 0xE334472E, 0xCEF69512, 0x21FD26D6, 0x635CED13, 0xE33445A7, 0x4EC400FB } },
-    { { 0x3FB4CB9D, 0xE4C59CDC, 0xB54DAA16, 0x74DAA291, 0x4E0ADF39, 0x3FB04A25, 0xB54DA89D, 0xE4C5FF1C } },
-    { { 0x51EAF76B, 0xB417FD43, 0x999B48BC, 0xA609B70E, 0x7503D2C5, 0x51EAB865, 0x999B4A34, 0xB41790D3 } },
-    { { 0xA46F3D2E, 0x368721CE, 0xF314B84E, 0x702E7249, 0x5011BB12, 0xA47BDDCC, 0xF314BAC4, 0x3687A2FE } },
-    { { 0x4BEF3327, 0x61E51B24, 0x2E2955B0, 0xFEF61D5D, 0x4AC1B015, 0x4BE71C67, 0x2E29573C, 0x61E5EF04 } }
+KeyRecord g_choiceSounds[6] = {
+    { 0, 0, 0, 0, 0, 0, 0, 0 },
+    { 0x635DE216, 0x4EC49A4B, 0xE334472E, 0xCEF69512, 0x21FD26D6, 0x635CED13, 0xE33445A7, 0x4EC400FB },
+    { 0x3FB4CB9D, 0xE4C59CDC, 0xB54DAA16, 0x74DAA291, 0x4E0ADF39, 0x3FB04A25, 0xB54DA89D, 0xE4C5FF1C },
+    { 0x51EAF76B, 0xB417FD43, 0x999B48BC, 0xA609B70E, 0x7503D2C5, 0x51EAB865, 0x999B4A34, 0xB41790D3 },
+    { 0xA46F3D2E, 0x368721CE, 0xF314B84E, 0x702E7249, 0x5011BB12, 0xA47BDDCC, 0xF314BAC4, 0x3687A2FE },
+    { 0x4BEF3327, 0x61E51B24, 0x2E2955B0, 0xFEF61D5D, 0x4AC1B015, 0x4BE71C67, 0x2E29573C, 0x61E5EF04 }
 };
-ChoiceSound g_defaultChoiceSound = { { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 } };
+KeyRecord g_defaultChoiceSound = { 0xAD5AA16C, 0xC4D11624, 0x183E0989, 0x9870DBBF, 0xC74A50B2, 0xAD59F526, 0x183E0BF2, 0xC4D06934 };
 // Six words of floats; the code reads only the first (func_0016B300, func_0016B4A0).
 f32 g_choiceSoundGap = 20.0f;
 f32 D_00262974 = 0.5f;

@@ -16,4 +16,8 @@ struct SoundLevelEntry {
 
 typedef char check_SoundLevelEntry[sizeof(SoundLevelEntry) == 0xC ? 1 : -1];
 
+// The level the current one replaced (func_001BEEF8, func_001BF0D8), or -100 for none
+// (func_001E96F8 sets it so); sound_system.cpp defines it.
+extern s32 g_previousSoundLevel;
+
 #endif

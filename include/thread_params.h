@@ -20,4 +20,9 @@ struct ThreadParams {
 
 typedef char check_ThreadParams[sizeof(ThreadParams) == 0x30 ? 1 : -1];
 
+// The ids of the main thread and of the render thread func_001E2398 makes (text_format.cpp
+// defines it; func_0015E810 starts the render thread).
+struct ThreadIds { s32 main; s32 render; };
+extern ThreadIds g_mainAndRenderThreads;
+
 #endif

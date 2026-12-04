@@ -16,6 +16,7 @@
 // The sounds' table: each sound's bank and its index in the bank, by id (func_001BE4A8 reads it;
 // func_001C0070 reads it from its second word, D_00245024).
 #include "sound_entry.h"
+#include "attachment.h"
 
 void UpdateColliderBounds();
 
@@ -48,7 +49,6 @@ extern const ClassDescriptor<72> D_00219330;
 extern const ClassDescriptor<28> g_valueListObjectClass;
 extern const ClassDescriptor<28> D_002194E0;
 extern const ClassDescriptor<28> g_animationClass;
-extern const ClassHead g_animationPlayerMethods;
 extern const ClassDescriptor<28> g_skipAnimationPlayerClass;
 extern const ClassDescriptor<28> g_stateGraphClass;
 extern const ClassHead g_stateWalkerMethods;
@@ -78,7 +78,7 @@ extern const ClassDescriptor<28> D_0021B158;
 extern const ClassDescriptor<28> D_0021B1D8;
 extern const ClassDescriptor<28> g_targetVectorClass;
 extern const ClassDescriptor<72> g_idFilterObjectClass;
-extern const ClassDescriptor<48> g_redirectObjectClass;
+extern const ClassDescriptor<48> g_chainLinkClass;
 extern const ClassDescriptor<72> g_childGroupObjectClass;
 extern const ClassDescriptor<28> g_entryQueueClass;
 extern const ClassDescriptor<88> g_playerClass;
@@ -450,7 +450,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_nitroPickupClass,
     &g_stateWalkerObjectClass,
     &g_stateWalkerGroupClass,
-    &g_redirectObjectClass,
+    &g_chainLinkClass,
     &g_pairControllerClass,
     &g_scalingVolumeClass,
     &g_textureRenderObjectClass,
@@ -704,7 +704,7 @@ extern const Vec4 g_unitXVector = { 1.0f, 0.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitYVector = { 0.0f, 1.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitZVector = { 0.0f, 0.0f, 1.0f, 0.0f };
 extern const Vec4 g_zeroVector = { 0.0f, 0.0f, 0.0f, 0.0f };
-extern const f32 g_unitScale[4] = { 1.0f, 1.0f, 1.0f, 0.0f };
+extern const Vec4 g_unitScale = { 1.0f, 1.0f, 1.0f, 0.0f };
 extern const f32 D_00248D50[4] = { 3.40282347e+38f, 3.40282347e+38f, 3.40282347e+38f, 0.0f };
 // Read only by func_001B8540, which is original assembly (16 bytes, then 16 no code reads).
 extern const u32 D_00248D60[8] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FFFFF, 0, 0x53DE6B03, 0xF1409707, 0x45DE6074, 0xD41837D9 };

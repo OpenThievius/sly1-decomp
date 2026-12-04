@@ -12,6 +12,7 @@
 
 #include "base_object.h"
 #include "path_curve.h"
+#include "placed_object.h"
 
 // The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
 // g_targetVectors, World::rails, World::list1C9C), which a copy keeps (slot 9: saved, the
@@ -44,14 +45,12 @@ struct TargetCurve : PathCurveObject {
     s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
 };
 
-struct __attribute__((aligned(16))) TargetVectorQuad { u8 b[16]; };
-
 // 0x70, a target vector (a climbable the player takes hold of with the cane): registers itself in the list D_00269BA8 (g_targetVectors, slots 6
-// and 7); a 16-byte value set from D_00248D00 (the unit X vector), three integers, a float
+// and 7); a side axis set from D_00248D00 (the unit X vector), three integers, a float
 // and an object id resolved when it starts.
 struct TargetVector : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in g_targetVectors
-    TargetVectorQuad q40;   // 0x40
+    Vec4 sideAxis;          // 0x40: unit X at setup (InitTargetVector); turned with the curve from its start, it sets the side (x) axis of the player's frame on it (PlaceOnPathAt) [inference]
     s32 grabSound;          // 0x50: 8 at setup, played as the player takes hold (SetPlayerState)
     s32 releaseSound;       // 0x54: 9 at setup, played as the player lets go (SetPlayerCaneMode)
     s32 climbFlip;          // 0x58: 0, the player climbs it as it runs; 1, flipped; otherwise (-1 at setup) chosen by its slope where he takes hold (SetPlayerState)
@@ -59,7 +58,7 @@ struct TargetVector : PathCurveObject {
                             // target, no limit at setup (ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0x60: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
     s32 targetId;           // 0x64: -1 for none
-    BaseObject* target;     // 0x68: what func_0015A418 returns for targetId
+    PathCurveObject* target; // 0x68: the object targetId names (StartTargetVector); the curve ControlPlayerOnPath projects the player onto [inference]
     u8 pad6C[0x70 - 0x6C];
 };
 

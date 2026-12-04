@@ -96,21 +96,13 @@ static inline SprTransfer MakeSprTransfer(s32 i)
     t.base = 0x70000000 + i * 0x2000;
     return t;
 }
-// The registers of the scratchpad DMA channels (g_fromSprChannel, g_toSprChannel) the code sets.
-struct SprDmaChannel {
-    s32 chcr;               // 0x00: its control register (bit 6 cleared or set)
-    u8 pad4[0x7C];
-    s32 sadr;               // 0x80: the scratchpad address
-};
-extern SprDmaChannel* g_fromSprChannel;
-struct DmaChannel;
+#include "dma_channel.h"
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 extern "C" void StartDmaChainToMemory(DmaChannel* ch);
 // A script list being built (func_001C1530 hands one to a getter; func_001C1A28 appends a value
 // of `type` to it).
 #include "script_list.h"
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern PropertyList g_classPropertyLists[];
 // (if/else with the small path first moved $s0/$s1)
 ScriptValue *ReadPropertyValue(ScriptValue* out, void* base, PropertyDescriptor* d);
 s32 ReadBufferedU32(BufferedStream* self);
@@ -141,7 +133,6 @@ extern void* AcquireMatrixPayload(void);
 extern void* AcquireVectorBPayload(void);
 extern void* AcquirePairPayload(void);
 extern void* AcquireTriplePayload(void);
-extern SprDmaChannel* g_toSprChannel;
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 void LoadScriptEntryTable(World* self, BufferedStream* arg);
@@ -254,7 +245,7 @@ ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx)
 // Binary search of the property list of the object's class for key; null if absent.
 PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 key)
 {
-    PropertyList* entry = &g_classPropertyLists[self->desc->id];
+    const PropertyList* entry = &g_classPropertyLists.lists[self->desc->id];
     s32 lo = 0;
     s32 hi = entry->count - 1;
     const PropertyEntry* items = entry->entries;
@@ -786,7 +777,7 @@ void StartToSprChain(s32 size, ...)
     ap = (char*)__builtin_next_arg(size) - (8 - __builtin_args_info(0)) * 8;
     u32 addr = e->base;
     if (e->state == 3) {
-        WaitDmaChannel((DmaChannel*)((*(void**)&g_fromSprChannel)), 0, 0);
+        WaitDmaChannel(g_fromSprChannel, 0, 0);
     }
     e->state = 1;
     s32 data = VA_ARG_WORD(ap, s32);
@@ -808,10 +799,10 @@ void StartToSprChain(s32 size, ...)
         } while (size != 0);
     }
     e->count = n;
-    SprDmaChannel* c = g_toSprChannel;
+    DmaChannel* c = g_toSprChannel;
     c->chcr |= 0x40;
     c->sadr = (e->base & 0x0FFFFFFF) | 0x80000000;
-    StartDmaChain((DmaChannel*)c, (void*)((u32)e->tags & 0x0FFFFFFF));
+    StartDmaChain(c, (void*)((u32)e->tags & 0x0FFFFFFF));
 }
 
 // Starts a DMA chain from the scratchpad back to main memory for the buffers given as the arguments
@@ -824,7 +815,7 @@ void StartFromSprChain(void* first, ...) {
     s32 n = 0;
     s32 x = (s32)first;
     r->state = 3;
-    WaitDmaChannel((DmaChannel*)g_fromSprChannel, 0, 0);
+    WaitDmaChannel(g_fromSprChannel, 0, 0);
     void* ap = (char*)__builtin_next_arg(first) - 56;
     while (x) {
         buf[n] = x;
@@ -839,11 +830,11 @@ void StartFromSprChain(void* first, ...) {
         n++;
         i++;
     }
-    SprDmaChannel* d = g_fromSprChannel;
+    DmaChannel* d = g_fromSprChannel;
     *(u64*)(r->addrs[n] - 0x10) = ((r->sizes[n] >> 4) | 0x70000000) | ((u64)buf[i] << 32);
     d->chcr &= ~0x40;
     d->sadr = (r->base & 0xFFFFFFF) + 0x80000000;
-    StartDmaChainToMemory((DmaChannel*)d);
+    StartDmaChainToMemory(d);
     r = &g_sprTransfers[1 - g_sprTransferIndex];
     if (r->state == 3) r->state = 0;
 }

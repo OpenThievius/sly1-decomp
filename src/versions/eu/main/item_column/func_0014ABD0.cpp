@@ -13,7 +13,8 @@ void InitItemColumn(PalItemEntry* self)
     self = (PalItemEntry*)((u8*)self + 0x574);
     for (n = 0; n < 4; n++) {
         self->link = (void*)&g_buttonHintElementMethods;
-        g_buttonHintElementMethods.init((ScreenElement*)self, 0x12);
+        // Read through a non-const view: retail loads the slot again after each store.
+        ((ScreenElementMethods*)&g_buttonHintElementMethods)->init((ScreenElement*)self, 0x12);
         self = (PalItemEntry*)((u8*)self + 0x570);
     }
 }

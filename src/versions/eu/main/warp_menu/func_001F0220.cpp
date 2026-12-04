@@ -9,7 +9,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     if (self->mode == mode) goto L0410;
     if (self->mode == 2) {
         if (g_currentWarpPage != 0) {
-            SetWarpPageMode((WarpPage*)g_currentWarpPage, 0);
+            SetWarpPageMode(g_currentWarpPage, 0);
         }
     }
     if (mode == 1) goto L02E0;
@@ -53,7 +53,7 @@ L0300:
         if (v == -1) goto L034C;
         s32 a1 = 10;
         if (a3 != 0) a1 = a2;
-        SetWarpCursor((WarpPage*)g_currentWarpPage, a1, 3);
+        SetWarpCursor(g_currentWarpPage, a1, 3);
         ShowCountedScreenElement(g_currentWorld);
         goto L0364;
     }
@@ -107,7 +107,7 @@ L03EC:
 L0400:
     self->mode = mode;
 L0404:
-    self->modeStartTime = g_elapsedTime[0];
+    self->modeStartTime = g_gameClock.elapsed;
 L0410:
     return;
 }

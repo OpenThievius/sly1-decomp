@@ -138,7 +138,6 @@ tail:
 }
 
 extern f32 g_frameStep;
-extern s32 g_padSelectFlags;
 void SelectPowerUp(s32 powerUp);
 struct RampProfile;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);

@@ -185,7 +185,7 @@
 #define g_blinkObjectClass                                D_0021B010
 #define g_targetVectorClass                               D_0021B258
 #define g_idFilterObjectClass                             D_0021B2D8
-#define g_redirectObjectClass                             D_0021B408
+#define g_chainLinkClass                                  D_0021B408
 #define g_childGroupObjectClass                           D_0021B4D8
 #define g_entryQueueClass                                 D_0021B608
 #define g_playerClass                                     D_0021B688
@@ -363,7 +363,7 @@
 #define g_nitroPickupProperties                           D_0023DA90
 #define g_stateWalkerObjectProperties                     D_0023DEB8
 #define g_stateWalkerGroupProperties                      D_0023E2B0
-#define g_redirectObjectProperties                        D_0023E6C0
+#define g_chainLinkProperties                             D_0023E6C0
 #define g_pairControllerProperties                        D_0023EAF8
 #define g_scalingVolumeProperties                         D_0023EFF8
 #define g_textureRenderObjectProperties                   D_0023F3F8
@@ -1584,7 +1584,7 @@
 #define g_bufferedBlockSize                               D_00275720
 #define g_bufferedBlockKey                                D_00275724
 #define g_bufferedBlockStart                              D_00275728
-#define g_redirectObjectDefaultQuad                       D_00275730
+#define g_chainLinkDefaultTipOffset                       D_00275730
 #define g_tintBlendHeadingWeightCurve                     D_00275740
 #define g_tintBlendColliderLinks                          D_00275750
 #define g_tintSpringCurve                                 D_002757C0
@@ -5584,10 +5584,10 @@
 #define ClearWorldFlagBit                                 func_001DDC90
 #define GetSavedLuckyCharms                               func_001DDCB0
 #define GetSavedLives                                     func_001DDCC8
-#define InitRedirectObject                                func_001DDCE0
-#define StartRedirectObject                               func_001DDD18
-#define SimulateRedirectChain                             func_001DDE90
-#define MarkRedirectToSelf                                func_001DE768
+#define InitChainLink                                     func_001DDCE0
+#define StartChainLink                                    func_001DDD18
+#define SimulateChain                                     func_001DDE90
+#define CopyChainLinkFrame                                func_001DE768
 #define InitTintBlendCollider                             func_001DE798
 #define StartTintBlendCollider                            func_001DE808
 #define UpdateTintBlendCollider                           func_001DE910

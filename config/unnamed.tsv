@@ -512,7 +512,6 @@ include/pooled_object.h:PooledObject.f57C	role not shown	union with holder, whic
 include/pooled_object.h:PooledObject.f580	no reader	zeroed when the state leaves 2)
 include/pooled_object.h:PooledObject.f584	role not shown	union with holdHeight, which already names it)
 include/property_descriptor.h:PropertyDescriptor.f10	role not shown	kept in a property reference by the getter code, never interpreted)
-include/redirect_object.h:RedirectObject.f310	role not shown	selects the first step index and a pinned first link of the chain; meaning unclear)
 include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService)
 include/remote_call_client.h:RemoteCallClient.f10	no reader	only cleared)
 include/remote_call_client.h:RemoteCallClient.f14	role not shown	a word of the bind's reply)
@@ -599,7 +598,6 @@ include/switched_collider.h:Player.f26B0	role not shown	read in a few places, no
 include/switched_collider.h:Player.f271C	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f2720	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f272C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2764	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f2770	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Player.f2B74	no reader	never accessed by name in src/ or include/
 include/switched_collider.h:Player.f2B78	no reader	never accessed by name in src/ or include/

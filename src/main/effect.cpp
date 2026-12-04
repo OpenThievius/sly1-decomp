@@ -11,6 +11,7 @@
 // padding marks either edge, so the cut could lie at any function start from 0x1A3598 to
 // 0x1A3B20, or the two could be one file. Its name is ours, after its role.
 #include "common.h"
+#include "game_clock.h"
 #include "asm_functions.h"
 #include "vu0.h"
 #include "list_iter.h"
@@ -76,22 +77,7 @@ struct BriefEffectSource;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-
-
-
-
-
-
-
-extern f32 g_gameClock[];
-
 void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
-
-
-
-extern f32 g_gameTime;
-
-
 
 struct TreeNode03;
 
@@ -104,8 +90,6 @@ struct Oscillator;
 
 
 
-
-extern Camera* g_camera;
 
 
 
@@ -537,7 +521,7 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
     self->boundsMax.x = self->boundsMax.y = self->boundsMax.z = -3.4028235e+38f;
     Effect* e = (Effect*)walk.First();
     while (e != 0) {
-        if (e->start <= g_gameClock[1]) {
+        if (e->start <= g_gameClock.time) {
             e->vt->m03(e, dt);
         }
         Vu0::Q(self->boundsMin) = Vu0::Min(Vu0::Q(self->boundsMin), Vu0::Min(Vu0::Q(e->pos), Vu0::Q(e->prevPos)));
@@ -572,7 +556,7 @@ void UpdateEffectOwner(EffectOwner* self, f32 t)
     BeginListWalk::Of(&it, &self->list558);
     Effect* node;
     while ((node = NextEffect::Of(&it)) != 0) {
-        if (node->start >= g_gameClock[1]) {
+        if (node->start >= g_gameClock.time) {
             continue;
         }
         CountEffectUse(node);
@@ -626,7 +610,7 @@ void CollideEffects(EffectOwner* self)
             {
                 Effect* n;
                 for (n = (Effect*)NextListItem::Of(&it1); n != 0; n = (Effect*)NextListItem::Of(&it1)) {
-                    if (n->start >= g_gameClock[1]) continue;
+                    if (n->start >= g_gameClock.time) continue;
                     s32 cnt = CollectColliderSpansInTree(s2, buf, &n->prevPos, &n->pos, 4, hits);
                     s32 i;
                     for (i = 0; i < cnt; i++) {
@@ -664,7 +648,7 @@ void DrawEffects(EffectOwner* self, void* arg, void* arg2)
     s32 n = h;
     while (n != 0) {
         Effect* node = (Effect*)n;
-        if (node->start >= g_gameClock[1]) {
+        if (node->start >= g_gameClock.time) {
         } else {
             node->vt->m05(node, arg);
         }
@@ -781,13 +765,13 @@ void EndEffect(Effect* value, s32 enabled)
 // its curve already played.
 void ShortenEffectLife(Effect* self, f32 x)
 {
-    f32 span = g_gameClock[1] - self->start;
+    f32 span = g_gameClock.time - self->start;
     f32 t = self->life - span;
     if (x < t) {
         f32 r = t / self->life;
         f32 q = x / r;
         self->life = q;
-        self->start = g_gameClock[1] - (1.0f - r) * q;
+        self->start = g_gameClock.time - (1.0f - r) * q;
     }
 }
 
@@ -1196,7 +1180,7 @@ void UpdateDroppingEffect(Effect* self, f32 dt)
     while (self->target != 0 && IsObjectAttached(self->target) == 0) {
         self->target = (Collider*)self->target->parent;
     }
-    if (g_gameClock[1] - self->start > 0.15f) {
+    if (g_gameClock.time - self->start > 0.15f) {
         Vu0::Q(k) = Vu0::FromFloat(0.5f);
         self->fB0 = -8.0f;
         Vu0::Q(self->vC0) = Vu0::MulX(Vu0::Q(g_currentWorld->gravity), Vu0::Q(k));
@@ -1974,7 +1958,7 @@ void SetEffectPhase(Effect* self, s32 mode)
         return;
     }
     f32 one = 1.0f;
-    x = (g_gameClock[1] - self->start) / self->life;
+    x = (g_gameClock.time - self->start) / self->life;
     if (x < 0.0f) {
         t = 0.0f;
     } else if (one < x) {
@@ -2001,7 +1985,7 @@ void SetEffectPhase(Effect* self, s32 mode)
     } else {
         t = 0.0f;
     }
-    self->start = g_gameClock[1] - t * self->life;
+    self->start = g_gameClock.time - t * self->life;
     self->i120 = mode;
 }
 
@@ -2646,9 +2630,9 @@ void MoveDelayedEffect(Effect* self, f32 f)
     Mat3 turn;
     f32 t;
 
-    if (!(g_gameClock[1] < self->start)) {
+    if (!(g_gameClock.time < self->start)) {
         self->prevPos = self->pos;
-        t = self->start + self->life - g_gameClock[1];
+        t = self->start + self->life - g_gameClock.time;
         t = f >? t;
         ComputeObjectFrameAtTime((PlacedObject*)self->p20, 0, t, &pos, &rot, 0, 0);
         u128 d = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos));
@@ -2669,12 +2653,12 @@ void MoveDelayedEffect(Effect* self, f32 f)
 // of its life calls slot 2 of the object it holds and removes itself.
 void UpdateDelayedEffect(Effect* self)
 {
-    if (self->start <= g_gameClock[1]) {
+    if (self->start <= g_gameClock.time) {
         if (self->i134 != 0) {
             TakeDelayedEffectSourcePose(self);
         }
     }
-    f32 span = g_gameClock[1] - self->start;
+    f32 span = g_gameClock.time - self->start;
     if (self->life < span) {
         BaseObject* o = (BaseObject*)self->p20;
         o->desc->m02(o);

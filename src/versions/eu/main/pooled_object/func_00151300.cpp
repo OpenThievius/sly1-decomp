@@ -34,7 +34,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (g_camera->ctl460.zoomFraction == ((Sc_151300_eu*)&g_typedTextCaptionBox)->f58C) flags &= 0xFFFFFFBF;
     }
     if (flags & 0x80) {
-        if (self->waitDeadline <= g_gameTime[0]) flags &= 0xFFFFFF7F;
+        if (self->waitDeadline <= g_gameClock.time) flags &= 0xFFFFFF7F;
     }
     ((Sc_151300_eu*)&g_typedTextCaptionBox)->f584 = 0;
     if (flags == 0x100) {

@@ -2,6 +2,7 @@
 // The file from 0x17B998 to 0x17D248: the entry queue, class 0x8F (include/entry_queue.h), and
 // the adders of each kind of entry. Its name is ours, after the class.
 #include "common.h"
+#include "game_clock.h"
 #include "player_state.h"
 #include "switched_collider.h"
 #include "clockwerk_boss.h"
@@ -194,8 +195,6 @@ void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next)
         SetOnOffObjectForcedState(next, 1);
     }
 }
-
-extern f32 g_gameTime;
 
 // Moves an entry queue (a scripted sequence that drives the player) to its next entry and starts
 // it by kind: 0 remembers the object, 1 puts the player at an arrival point or node, 4 waits, 5
@@ -399,8 +398,6 @@ done:
     self->entryStartTime = g_gameTime;
 }
 
-extern f32 g_gameTime;
-
 // Tells whether the running entry has finished: kind 4 when its time has passed, 5 when the
 // player left state 2, 6 when the player is near the node, 7 when its path position is near the
 // target, 8 by the player's aim mode or state, 9 when the entry's animation has ended, 12 when
@@ -490,7 +487,6 @@ void AdvanceEntryQueue(EntryQueue* self)
         self->pendingEntry = 0;
 }
 
-extern f32 g_gameTime;
 extern f32 g_pathProbeDistance;
 
 // Per-frame, fakes the pad input the player reads while an entry runs: sets the stick heading

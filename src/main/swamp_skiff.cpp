@@ -3,6 +3,8 @@
 // and the tiki torch's start. Its name is ours, after the swamp skiff and its piranhas, which hold
 // most of its code.
 #include "common.h"
+#include "assist_controller.h"
+#include "game_clock.h"
 #include "object_event.h"
 #include "minigame_stage.h"
 #include "asm_functions.h"
@@ -36,7 +38,6 @@
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
 
-extern f32 g_gameTime[];
 #include "list_iter.h"
 #include "object_group.h"
 #include "world.h"
@@ -102,7 +103,6 @@ void AppendToList(ObjectList* self, void* item);
 
 
 
-extern u8 g_assistController[];
 struct AssistController;
 void RaiseAssistForFailure(AssistController* self, f32 amount);
 
@@ -118,10 +118,6 @@ extern u8 D_0026E744[];
 void SetWorldActiveFollower(World* self, void* v);
 void EndSwampSkiffOnTimeout(s32 unused, s32 flag);
 
-
-
-
-extern f32 g_gameClock[];
 extern s32 CountListItems(ObjectList* list);
 extern void RemoveFromList(ObjectList* list, void* item);
 extern void AppendToList(ObjectList* self, void* item);
@@ -575,7 +571,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     Vec4 force;
     f32 turn = __builtin_fabsf(WrapAngle(ArctangentOfRatio(v.r[0].y, v.r[0].x) - self->heading));
     f32 k1 = g_unitRange.Limit(D_0026A7F0.x + turn * (D_0026A7F0.y + turn * D_0026A7F0.z));
-    f32 phase = (g_gameTime[0] - self->lastGroundTime) / D_0026A800.x;
+    f32 phase = (g_gameClock.time - self->lastGroundTime) / D_0026A800.x;
     f32 k2 = g_unitRange.Limit(D_0026A810.x + phase * (D_0026A810.y + phase * D_0026A810.z));
     Vu0::Q(force) = Vu0::MulX(Vu0::Q(c.r[0]), Vu0::Scalar(k1 * k2 * self->push));
     AddColliderForce(self, &force);
@@ -596,7 +592,6 @@ s32 AcceptColliderOfOtherRoot(void* root, Collider* self)
     return self->root != root;
 }
 
-extern float g_gameTime[];
 extern f32 g_swampSkiffNoticeTopSpeed;
 extern f32 g_swampSkiffNoticePushStrength;
 extern f32 g_swampSkiffFloorTopSpeed;
@@ -634,11 +629,11 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
 
     UpdateSwitchedCollider(self, dt);
     if (FindColliderFloorContact(self, 0, 0) != 0) {
-        self->lastGroundTime = g_gameTime[0];
+        self->lastGroundTime = g_gameClock.time;
         self->topSpeed = g_swampSkiffFloorTopSpeed;
         self->pushStrength = g_swampSkiffFloorPushStrength;
     } else if (self->noticeValue != 0) {
-        self->lastGroundTime = g_gameTime[0];
+        self->lastGroundTime = g_gameClock.time;
         self->topSpeed = g_swampSkiffNoticeTopSpeed;
         self->pushStrength = g_swampSkiffNoticePushStrength;
     }
@@ -759,7 +754,7 @@ void RaiseAssistForSwampSkiffResult(SwampSkiff* self)
     } else {
         c = t;
     }
-    RaiseAssistForFailure((AssistController*)g_assistController, 1.0f - c * 0.8f);
+    RaiseAssistForFailure(&g_assistController, 1.0f - c * 0.8f);
 }
 
 // Timer end callback: when flag is 1 and the stage walker is neither at nor heading to SWAMP_SKIFF_STAGE_WON,
@@ -795,7 +790,6 @@ struct SkiffFlame : BaseObject {
 };
 
 TikiTorchView* FindUnlitTorchAhead(SwampSkiff* self);
-extern f32 g_gameTime[];
 extern f32 g_swampSkiffTorchLightDelay;
 
 // Pad control: the stick sets the heading (camera-relative) and the push. A button press (0xC0) at
@@ -825,12 +819,12 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
                 ((SkiffFlame*)self->carrier)->rec->f18C = self->f678;
                 SetStateWalkerTarget(self->carryWalker, 0x3DC);
                 self->fuelShots--;
-                self->fireTime = g_gameTime[0];
+                self->fireTime = g_gameClock.time;
             }
         }
     }
     TikiTorchView* held = (TikiTorchView*)self->targetTorch;
-    if (held != 0 && self->fireTime + g_swampSkiffTorchLightDelay < g_gameTime[0]) {
+    if (held != 0 && self->fireTime + g_swampSkiffTorchLightDelay < g_gameClock.time) {
         held->taken = 1;
         BaseObject* o = ((TikiTorchView*)self->targetTorch)->object;
         o->desc->m02(o);
@@ -902,7 +896,7 @@ void ShowSwampSkiffDisplays(SwampSkiff* self)
 void SpawnPiranhaAtRandomNode(SwampSkiff* self)
 {
     ListFrame frame;
-    if (g_gameClock[1] < self->nextPiranhaSpawnTime) return;
+    if (g_gameClock.time < self->nextPiranhaSpawnTime) return;
     s32 i = 0;
     for (; i < self->piranhaCount; i++) {
         if (IsObjectAttached(((PiranhaAgent**)self->piranhas)[i]) == 0) break;
@@ -930,7 +924,7 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     ChangeAgentState(o, 0x10, 0);
     o->node = nd;
     SetSoundStateObjectState(nd, 1);
-    self->nextPiranhaSpawnTime = g_gameClock[1] + g_piranhaSpawnInterval;
+    self->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
 }
 
 
@@ -1084,7 +1078,7 @@ void StartPiranhaAgent(PiranhaAgent* self)
 // the force steps of the attached objects; otherwise it steps as a plain agent.
 void StepPiranhaAgent(PiranhaAgent* self, f32 dt)
 {
-    if (self->noticeValue != 0 && *(f32*)&self->arrivalTime <= g_gameTime[0]) {
+    if (self->noticeValue != 0 && *(f32*)&self->arrivalTime <= g_gameClock.time) {
         Vec4 accel;
         Vec4 moved;
         ApplyTurningColliderDrive(self);
@@ -1281,7 +1275,7 @@ void UpdatePiranhaAgent(PiranhaAgent* s1, f32 f)
                         }
                         s0->fuelShots = n;
                         if (s0->nextPiranhaSpawnTime == 3.4028235e+38f) {
-                            s0->nextPiranhaSpawnTime = g_gameTime[0] + g_piranhaSpawnInterval;
+                            s0->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
                         }
                     }
                 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_clock.h"
 #include "path_curve_object.h"
 #include "cursor_animator.h"
 #include "world.h"
@@ -49,13 +50,11 @@ void* AllocateZeroedFrontMemory(s32 bytes);
 extern s32 g_imageRecordCountA;
 extern s32 g_imageSlotsA;
 extern s32 g_activeImageMask;
-extern f32 g_gameTime;
 u32* AllocateFrontMemory(s32 bytes);
 extern s32 g_fieldOffsetMode;
 // EXACT (us)
 
 extern s32 g_animRecordCount;
-extern AnimRecord* g_animRecords;
 extern s32 g_cursorAnimatorCount;
 extern CursorAnimator** g_cursorAnimators;
 extern void* g_maskImageUploads[];
@@ -67,7 +66,6 @@ void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
 void CloseGifTag(PacketWriter* b, s32 n);
 void AddGifStEntry(PacketWriter* b, f32 x, f32 y, f32 z);
 void AddGifRgbaEntry(PacketWriter* b, u32 c);
-extern u8 g_fontMethods[];
 void* AllocateOrThrow(u32 size);
 // A font of the level's table (g_fontRecords), built with the font's table in place.
 struct LoadedFont : Font {
@@ -75,7 +73,6 @@ struct LoadedFont : Font {
     void* operator new[](__SIZE_TYPE__ size) { return AllocateOrThrow(size); }
 };
 extern s32 g_fontCount;
-extern LoadedFont* g_fontRecords;
 extern Font* g_defaultFont;
 extern AnimCursor* g_lastPendingCursor;
 extern AnimCursor* g_pendingCursors;

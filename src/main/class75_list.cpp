@@ -12,20 +12,20 @@
 #include "functions/oscillator.h"
 #include "functions/pooled_object.h"
 
-u8 g_aimSpotList[16] = {0};
+AimSpotList g_aimSpotList = {0};
 
 
 
 void InitAimSpotList()
 {
-    SetListLinkOffset((ObjectList*)g_aimSpotList, 0x80);
+    SetListLinkOffset(&g_aimSpotList.list, 0x80);
 }
 
 
 
 void ClearAimSpotList()
 {
-    ClearList((ObjectList*)g_aimSpotList);
+    ClearList(&g_aimSpotList.list);
 }
 
 
@@ -44,7 +44,7 @@ void InitAimSpot(void* self)
 void RegisterAimSpot(void* self)
 {
     RegisterObject((BaseObject*)self);
-    AppendToList((ObjectList*)g_aimSpotList, self);
+    AppendToList(&g_aimSpotList.list, self);
 }
 
 
@@ -52,7 +52,7 @@ void RegisterAimSpot(void* self)
 void UnregisterAimSpot(void* self)
 {
     UnregisterObject((BaseObject*)self);
-    RemoveFromList((ObjectList*)g_aimSpotList, self);
+    RemoveFromList(&g_aimSpotList.list, self);
 }
 
 

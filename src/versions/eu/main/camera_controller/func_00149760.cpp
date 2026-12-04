@@ -46,12 +46,12 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
             Vec4 d;
             Vec4 e;
             f32 size = (0.0f < self->sizeOverride) ? self->sizeOverride : *(f32*)(obj + 0x2A8);
-            f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of((*(Camera**)g_camera)->position), Vu0::Vec::Of(*(Vec4*)(obj + 0x140)))));
+            f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(g_camera->position), Vu0::Vec::Of(*(Vec4*)(obj + 0x140)))));
             f32 fov = 2.0f * Arctangent(size / (self->distanceFactor * dist));
             fov = self->zoomMin >? fov;
             ComputeObjectFrameAtTime((PlacedObject*)obj, 0, 0.1f, &pos, 0, 0, 0);
             Vu0::Q(span) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(*(Vec4*)(obj + 0x140))).q;
-            Camera* gc = *(Camera**)g_camera;
+            Camera* gc = g_camera;
             Vu0::Q(mid) = Vu0::Add(Vu0::Vec::Of(*(Vec4*)(obj + 0x140)), Vu0::MulX(Vu0::Vec::Of(span), Vu0::Vec::Scalar(0.5f))).q;
             f32 reach = size + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(span))) * 0.5f;
             Vu0::Q(d) = Vu0::Sub(Vu0::Vec::Of(mid), Vu0::Vec::Of(gc->position)).q;
@@ -137,7 +137,7 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
             y = 0.0f;
             x = 0.0f;
         }
-        f32 z = (*(Camera**)g_camera)->zoom;
+        f32 z = g_camera->zoom;
         f32 limit = z * 1.3f;
         f32 scale = (1.0f - z) * 0.5f + z;
         if (mode == 0) {
@@ -162,7 +162,7 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
         self->g08 = WrapAngle(self->g08 + self->yawSpeed * dt);
         self->pitch = ClampFloat(self->pitch + self->pitchSpeed * dt, g_cameraPitchMin, g_cameraPitchMax);
         eye = GetTargetCameraControllerEyePoint(self);
-        f32 since = (g_gameTime[0] - cam->controllerSwitchTime) * 2.0f;
+        f32 since = (g_gameClock.time - cam->controllerSwitchTime) * 2.0f;
         blend = ClampFloat(since, 0.0f, 1.0f);
         if (g_player != 0 && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             flag = 0;
@@ -196,7 +196,7 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
             r1.q = rows[1];
             r2.q = rows[2];
             Vu0::Q(ahead) = Vu0::Add(Vu0::Vec::Of(pt), Vu0::RotateRowsTied(r0, r1, r2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
-            ProjectPointToCamera(*(Camera**)g_camera, &ahead, (f32*)&screen);
+            ProjectPointToCamera(g_camera, &ahead, (f32*)&screen);
             push.x = pad->stickX;
             if (g_saveData->optionFlags & 0x400) {
                 push.y = pad->stickY;
@@ -205,7 +205,7 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
             }
             push.z = 0.0f;
             Vu0::Q(moved) = Vu0::MulAddX(Vu0::Vec::Of(screen), Vu0::Vec::Of(push), Vu0::Vec::Scalar(g_cameraAimPushSpeed * dt)).q;
-            UnprojectCameraPoint(*(Camera**)g_camera, (f32*)&moved, &world);
+            UnprojectCameraPoint(g_camera, (f32*)&moved, &world);
             Vu0::Q(dir) = Vu0::Sub(Vu0::Vec::Of(world), Vu0::Vec::Of(pt)).q;
         }
         BuildBasisFromX(&dir, &basis);

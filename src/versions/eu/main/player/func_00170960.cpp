@@ -185,7 +185,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                     fx->life = life;
                     fx->vC0 = g_currentWorld->gravity;
                     fx->p134 = h->f2D8;
-                    fx->start = g_gameClock[1] + (left - life);
+                    fx->start = g_gameClock.time + (left - life);
                 }
             }
             break;

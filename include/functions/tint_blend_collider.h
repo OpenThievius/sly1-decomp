@@ -6,17 +6,17 @@
 
 #include "common.h"
 
+struct ChainLink;
 struct HitRequest;
 struct MessageBody;
 struct PadRecord;
 struct PlacedObject;
-struct RedirectObject;
 struct TintBlendCollider;
 
-void InitRedirectObject(RedirectObject* self);
-void StartRedirectObject(RedirectObject* self);
-void SimulateRedirectChain(RedirectObject* self);
-void MarkRedirectToSelf(RedirectObject* self, PlacedObject* other);
+void InitChainLink(ChainLink* self);
+void StartChainLink(ChainLink* self);
+void SimulateChain(ChainLink* self);
+void CopyChainLinkFrame(ChainLink* self, PlacedObject* other);
 void InitTintBlendCollider(TintBlendCollider* self);
 void StartTintBlendCollider(TintBlendCollider* self);
 void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt);

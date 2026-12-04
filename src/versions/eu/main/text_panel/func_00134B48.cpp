@@ -76,7 +76,7 @@ void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
     for (i = 0; i < count; i++) {
         TextPointObject* obj = objs[i];
         ConvertPositionToWorld(obj, &pos);
-        Camera* cam = (Camera*)g_camera;
+        Camera* cam = g_camera;
         Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(cam->position));
         if (4000.0f < Vu0::ToFloat(Vu0::Length(d))) {
             continue;
@@ -87,7 +87,7 @@ void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
             ResetTextPointToHalf(obj);
         } else {
             objs[shown++] = obj;
-            ProjectPointToCamera((Camera*)g_camera, &pos, (f32*)&screen);
+            ProjectPointToCamera(g_camera, &pos, (f32*)&screen);
             Vu0::Vec e = Vu0::Sub(Vu0::Vec::Of(screen), Vu0::Vec::Of(g_panelFocusPoint));
             f32 c = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(e, e)));
             if (c < best) {
@@ -104,7 +104,7 @@ void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
         TextReader_eu_134CE0 reader;
         const f32* k = g_labelAlphaCoefficients;
         const ValueRange* lim = &g_unitRange;
-        ProjectPointToCamera((Camera*)g_camera, &pos, (f32*)&screen);
+        ProjectPointToCamera(g_camera, &pos, (f32*)&screen);
         Vu0::Vec e = Vu0::Vec::Of(screen);
         f32 len = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(e.q, e.q)));
         f32 scale = k[0] + len * (k[1] + len * k[2]);
@@ -112,8 +112,8 @@ void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
         if (obj != nearest) {
             alpha *= g_otherLabelAlphaFactor;
         }
-        obj->f54 = ApproachValueWithRamp(obj->f54, alpha, g_gameClock[5], (RampProfile*)g_labelAlphaRamp, 0);
-        obj->f58 = ApproachValueWithRamp(obj->f58, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock[5], (RampProfile*)g_labelScaleRamp, 0);
+        obj->f54 = ApproachValueWithRamp(obj->f54, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
+        obj->f58 = ApproachValueWithRamp(obj->f58, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
         PushFontScale(self->font, obj->f58, obj->f58);
         ScreenLayout_eu_134CE0::Reset(&layout);
         InitWideTextReader(&reader, obj->text, self->font, 0);

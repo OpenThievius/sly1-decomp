@@ -20,6 +20,7 @@
 #include "game_clock.h"
 #include "aim_blend_grid.h"
 #include "placed_object.h"
+#include "listed_collision_part.h"
 #include "vertex_batch.h"
 #include "packet_writer.h"
 #include "vu0.h"
@@ -691,8 +692,6 @@ s32 HasLuckyCharm(void);
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-extern u32 g_buttonCodeFlags;
-extern f32 g_gameTime[];
 
 // The player is hit (slot 76, a message of kind 0 to 6 from a guard or a hazard): refused when
 // IsPlayerImmuneToHit says so, or it only ends a context move of mode 2 [inference: the barrel];
@@ -707,7 +706,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     }
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
         HitRequest* tmp = msg;
-        TriggerScriptEvent((BaseObject*)self->heldObject, 0x13, 1, &tmp);
+        TriggerScriptEvent(self->heldObject, 0x13, 1, &tmp);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
         return 0;
     }
@@ -733,7 +732,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         if (self->hitCounted != 0) {
             if (HasLuckyCharm() != 0) {
                 self->pulseActive = 1;
-                self->pulseStartTime = g_gameTime[0];
+                self->pulseStartTime = g_gameClock.time;
             }
         }
     }
@@ -907,7 +906,6 @@ void RestorePlayerMotionAfterHold(Player* self)
 }
 
 struct PlayerWorld;
-extern u32 g_buttonCodeFlags;
 
 // Whether a hit of kind n cannot touch the player now: for kinds 3 and 5 (water, pit) by his state
 // and sub-state, for the others while hurt or scripted, while invulnerable after a charm, under the

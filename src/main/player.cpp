@@ -3,6 +3,7 @@
 // include/switched_collider.h), its methods, its state changes and its target choice. Its name
 // is ours, after the class.
 #include "common.h"
+#include "game_clock.h"
 #include "screen_fade.h"
 #include "hit_kind.h"
 #include "power_up.h"
@@ -52,7 +53,7 @@
 #include "mul_rotation.h"
 #include "value_range.h"
 #include "counted_collider.h"
-#include "redirect_object.h"
+#include "chain_link.h"
 #include "state_walker_group.h"
 #include "warp_page.h"
 #include "pooled_object.h"
@@ -126,9 +127,6 @@ struct ScaledTransform;
 struct ThreeBlendRecord;
 struct TrailRing;
 struct TurnBlendRecords;
-
-extern f32 g_frameDt[];
-extern f32 g_gameTime[];
 
 // The ramp ApproachValueWithRamp turns the player's spin angle (0x2434) back to zero with
 // (func_001727B0); the two ids are those of the spin's links (0x16F, 0x170).
@@ -579,7 +577,7 @@ void StartPlayer(Player* self)
     if (self->pathLeanBlend != 0) {
         SetBlendItemWeights((BlendAnimationView*)(self->pathLeanBlend), 12, 3, (u8*)&self->pathLeanRight);
     }
-    RedirectObject* tail = self->tailChain;
+    ChainLink* tail = self->tailChain;
     if (tail != 0) {
         tail->iterations = 2;
     }
@@ -589,9 +587,6 @@ void StartPlayer(Player* self)
 
 // x + t (y + t z) of a curve's three coefficients.
 static inline f32 EvalCurve3(const f32* c, f32 t) { return c[0] + t * (c[1] + t * c[2]); }
-
-extern f32 g_gameClock[];
-
 
 // a blended toward b by t.
 static inline f32 BlendRamp(f32 t, f32 a, f32 b)
@@ -677,9 +672,9 @@ void ApplyPlayerDefaultSteering(Player* self)
     Vu0::Q(axis2) = up;
     f32 w = SplitVectorAlongAxis(&self->v160, &axis, &along, &rest);
     f32 w2 = Vu0::ToFloat(Vu0::Dot(Vu0::Q(rest), Vu0::Q(axis2)));
-    ApproachValueClampingVelocity(0.0f, w, tilt, g_gameClock[2], &g_playerTiltRampProfile, &tiltSpeed);
-    ApproachValueClampingVelocity(0.0f, w2, heading, g_gameClock[2], &ramp, &headingSpeed);
-    f32 dt = g_gameClock[2];
+    ApproachValueClampingVelocity(0.0f, w, tilt, g_gameClock.dt, &g_playerTiltRampProfile, &tiltSpeed);
+    ApproachValueClampingVelocity(0.0f, w2, heading, g_gameClock.dt, &ramp, &headingSpeed);
+    f32 dt = g_gameClock.dt;
     Vu0::Q(spin) = Vu0::MulXSum(Vu0::Q(axis), Vu0::ScalarAt(tiltSpeed), Vu0::Q(axis2), Vu0::ScalarAt(headingSpeed));
     Vu0::Q(torque) = Vu0::MulXSum(Vu0::Q(spin), Vu0::Scalar(1.0f / dt), Vu0::Q(self->v160), Vu0::Scalar(-1.0f / dt));
     AddColliderTorque(self, &torque);
@@ -749,7 +744,7 @@ void StepPlayer(Player* self, f32 t)
         switch (self->subState) {
         case PLAYER_SUBSTATE_ROLL_END:
             BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->heading, (Mat3*)&m);
-            TurnColliderTowardRotation(self, g_frameDt[0], &m, g_turnTowardRotationRates);
+            TurnColliderTowardRotation(self, g_gameClock.dt, &m, g_turnTowardRotationRates);
             break;
         case PLAYER_SUBSTATE_ROLL_AIRBORNE:
         case PLAYER_SUBSTATE_ROLL: {
@@ -765,12 +760,12 @@ void StepPlayer(Player* self, f32 t)
         }
         break;
     case PLAYER_STATE_KEY_SCENE:
-        if (g_gameClock[1] - self->stateStartTime > 0.25f) {
+        if (g_gameClock.time - self->stateStartTime > 0.25f) {
             Vu0::Q(m.r[1]) = Vu0::FromFloat(-1.0f);
             Vu0::Q(m.r[0]) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(m.r[1]));
             AddColliderForce(self, &m.r[0]);
             SteerColliderTowardPosition(self, 0, 0, (Vec4*)&g_zeroVector, D_002637A0, t);
-            TurnColliderTowardRotation(self, g_gameClock[2], &self->headingMatrix, &self->turnGain);
+            TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
         } else {
             ApplyPlayerDefaultSteering(self);
         }
@@ -839,7 +834,7 @@ void ClampPlayerContactLimit(Player* self, s32 flags, ContactLimit03* out)
         if (flags & 0x10) {
             f32 v;
             if (flags & 1) {
-                v = -self->mass * self->gravity.z * g_frameDt[0] * D_002637BC;
+                v = -self->mass * self->gravity.z * g_gameClock.dt * D_002637BC;
             } else {
                 v = -self->mass * self->gravity.z * D_002637C0[0];
             }
@@ -1001,7 +996,6 @@ void DropPlayerFromHold(Player* self);
 extern f32 D_002637CC;
 extern s32 g_spinTargetRateDefault;
 extern s32 g_spinTargetRateSubState8;
-extern f32 g_gameClock[];
 
 static inline s32 MinOfCounts(s32 a, s32 b)
 {
@@ -1193,7 +1187,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                     fx->life = life;
                     fx->vC0 = g_currentWorld->gravity;
                     fx->p134 = h->f2D8;
-                    fx->start = g_gameClock[1] + (left - life);
+                    fx->start = g_gameClock.time + (left - life);
                 }
             }
             break;
@@ -1421,7 +1415,7 @@ void PosePlayerTargetPart(Player* self)
                         f32 turn = ClampBetween(SplitVectorAlongAxis(&rest, &k, 0, &rest) / g_followPullRange, -1.0f, 1.0f);
                         if (self->trackReversed != 0)
                             turn = -turn;
-                        f32 r = ApproachValueClampingVelocity(self->pathLean, self->pathLeanRate, turn * (2.0f - __builtin_fabsf(turn)), g_frameDt[0], g_hookTurnRamp, &self->pathLeanRate);
+                        f32 r = ApproachValueClampingVelocity(self->pathLean, self->pathLeanRate, turn * (2.0f - __builtin_fabsf(turn)), g_gameClock.dt, g_hookTurnRamp, &self->pathLeanRate);
                         self->pathLean = r;
                         f32 a = r >? 0.0f;
                         f32 b = -r >? 0.0f;
@@ -1609,7 +1603,7 @@ void UpdatePlayerStanding(Player* self)
         if (self->groundContact != 0) {
             ComputeObjectMotionInFrame((PlacedObject*)self->groundContactPart, 0, &self->groundContactPoint, 0, (Vec4*)&loc, 0, 0);
             loc.z = ClampToMagnitude(loc.z, 10.0f);
-            self->heading = self->heading + loc.z * g_frameDt[0];
+            self->heading = self->heading + loc.z * g_gameClock.dt;
         }
     }
     if (self->footPartA == 0) return;
@@ -1689,14 +1683,13 @@ void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t)
     } else {
         axis = g_unitXVector;
     }
-    BuildAxisAngleMatrix((const Vec4*)&axis, self->spinAngle - g_frameDt[0] * self->spinRate * t, (Mat3*)&m);
+    BuildAxisAngleMatrix((const Vec4*)&axis, self->spinAngle - g_gameClock.dt * self->spinRate * t, (Mat3*)&m);
     Mat3 a;
     Mat3 c;
     MulRotationThenCopy(&c, self->rot, m);
     MulRotationCopiedVia(out, a, c, ((PlacedObject*)self->f61C)->rot);
 }
 
-extern WarpPage* g_currentWarpPage;
 extern f32 D_00263894;
 extern f32 D_00263898;
 extern f32 g_scaleApproachRamp[3];
@@ -1718,22 +1711,22 @@ void BlendPlayerPose(Player* self, void* a, void* b)
     }
     f32 target;
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE && HasNoAlertedAgentSquad(self) != 0) {
-        f32 since = g_gameClock[1] - self->stateStartTime;
+        f32 since = g_gameClock.time - self->stateStartTime;
         f32 k;
         if (0.5f <= since) {
             k = 1.0f;
         } else {
-            k = g_gameClock[2] / (0.5f - since);
+            k = g_gameClock.dt / (0.5f - since);
         }
         f32 ramp = self->outerFadeScale;
         target = D_00263898;
         self->outerFadeScale = k * D_00263894 + (1.0f - k) * ramp;
     } else {
         f32 one = 1.0f;
-        self->outerFadeScale = ApproachValueWithRamp(self->outerFadeScale, one, g_gameClock[2], (RampProfile*)g_scaleApproachRamp, 0);
+        self->outerFadeScale = ApproachValueWithRamp(self->outerFadeScale, one, g_gameClock.dt, (RampProfile*)g_scaleApproachRamp, 0);
         target = one;
     }
-    f32 spin = ApproachValueWithRamp(self->innerFadeScale, target, g_gameClock[2], (RampProfile*)g_scaleApproachRamp, 0);
+    f32 spin = ApproachValueWithRamp(self->innerFadeScale, target, g_gameClock.dt, (RampProfile*)g_scaleApproachRamp, 0);
     self->innerFadeScale = spin;
     if (self->outerFadeScale < 1.0f || spin < 1.0f) {
         BuildPlacedObjectTransform(self, (Quad16*)b, &out);
@@ -1752,7 +1745,7 @@ void BlendPlayerPose(Player* self, void* a, void* b)
         Vu0::Q(pos) = Vu0::RotateRows(r0, r1, r2, Vu0::Q(obj->pos));
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(((Collider*)self->f61C)->v140), Vu0::Q(pos));
         MulRotationCopied(&turned, m90, *b3);
-        AddTrailPoint((TrailRing*)self->trail, &pos, &turned, 0, self->spinRate, g_gameClock[2]);
+        AddTrailPoint((TrailRing*)self->trail, &pos, &turned, 0, self->spinRate, g_gameClock.dt);
         ((Collider*)self->f61C)->flags |= (0x8000ULL << 17);
     } else {
         s32 flag;
@@ -1766,7 +1759,7 @@ void BlendPlayerPose(Player* self, void* a, void* b)
             flag = 0;
             break;
         }
-        AddTrailPoint((TrailRing*)self->trail, 0, 0, flag, 0.0f, g_gameClock[2]);
+        AddTrailPoint((TrailRing*)self->trail, 0, 0, flag, 0.0f, g_gameClock.dt);
     }
     if (self->state == PLAYER_STATE_BINOCUCOM && self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
         return;
@@ -1865,12 +1858,12 @@ void UpdatePlayerSpin(Player* self)
     }
     if (self->spinTargetRate != 0.0f) {
         self->spinRate = self->spinTargetRate;
-        self->spinAngle = FloatRemainder(self->spinAngle + self->spinTargetRate * g_frameDt[0], 6.2831855f);
+        self->spinAngle = FloatRemainder(self->spinAngle + self->spinTargetRate * g_gameClock.dt, 6.2831855f);
     } else {
         if (self->spinAngle == 0.0f) {
             return;
         }
-        f32 r = ApproachValueWithRamp(self->spinAngle, 6.2831855f, g_frameDt[0], (RampProfile*)&g_spinRampParams, &self->spinRate);
+        f32 r = ApproachValueWithRamp(self->spinAngle, 6.2831855f, g_gameClock.dt, (RampProfile*)&g_spinRampParams, &self->spinRate);
         self->spinAngle = r;
         if (r == 6.2831855f) {
             self->spinAngle = 0.0f;
@@ -1929,7 +1922,7 @@ void PrunePlayerContacts(Player* self)
     CollectTurningColliderContacts(self);
     if (self->state == PLAYER_STATE_LEDGE_HANG) {
         self->groundContact = 1;
-        self->groundContactTime = g_gameTime[0];
+        self->groundContactTime = g_gameClock.time;
         TransformPointBetweenFrames((PlacedObject*)self->ledgeCollider, 0, (Vec4*)self->ledgeLocalPoint, &self->groundContactPoint);
         self->groundContactNormal = g_unitZVector;
         self->groundContactPart = self->ledgeCollider;
@@ -1979,7 +1972,7 @@ void SetPlayerBoundsPoints(Player* self)
 {
     self->boundsPoints[1] = ((PlacedObject*)self->caneTip)->v140;
     self->boundsPointCount = 0;
-    MoveCollider(self, g_frameDt[0], 0);
+    MoveCollider(self, g_gameClock.dt, 0);
     if (self->caneMode == PLAYER_CANE_MODE_REACH) {
         self->boundsPoints[0] = self->v140;
         self->boundsPoints[2] = ((PlacedObject*)self->caneTip)->v140;
@@ -2180,7 +2173,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
             if (g_camera->snapping != 0) {
                 pose->position.z = z;
             } else {
-                f32 v = ApproachValueWithRamp(last.z, z, g_gameClock[2], (RampProfile*)g_heightApproachRamp, 0);
+                f32 v = ApproachValueWithRamp(last.z, z, g_gameClock.dt, (RampProfile*)g_heightApproachRamp, 0);
                 pose->position.z = v;
                 f32 zlo = self->pos.z + g_cameraPoseMinOffset;
                 f32 zhi = self->pos.z + g_cameraPoseMaxOffset;
@@ -2246,7 +2239,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         break;
     }
     if (stamp != 0) {
-        self->poseStampTime = g_gameTime[0];
+        self->poseStampTime = g_gameClock.time;
     }
     pose->stampTime = self->poseStampTime;
     switch (self->state) {
@@ -2299,7 +2292,7 @@ struct PushRecord { u8 pad00[0x30]; f32 heading; s32 f34; };
 void FillPlayerPushRecord(Player* self, PushRecord* out)
 {
     out->heading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
-    if (self->forcedOnOffObject != (s32)self->ownOnOffObject) {
+    if (self->forcedOnOffObject != self->ownOnOffObject) {
         return;
     }
     out->f34 = 0;
@@ -2385,7 +2378,7 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
     }
     OnOffObject* target = self->ownOnOffObject;
     f32* slot = &target->block2F0.f10[0];
-    self->ownOnOffObject->block2F0.f10[0] = ApproachValueWithRamp(*slot, force, g_frameDt[0], (RampProfile*)g_forceApproachRamp, 0);
+    self->ownOnOffObject->block2F0.f10[0] = ApproachValueWithRamp(*slot, force, g_gameClock.dt, (RampProfile*)g_forceApproachRamp, 0);
 }
 
 
@@ -2444,14 +2437,11 @@ void ReleaseAnimationDrivenAttachments(Player* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 s32 IsObjectOfKind(BaseObject* list, s32 key);
 extern s32 g_selectedPowerUp;
-extern s32 g_padRouting;
-extern s32 g_padSelectFlags;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 void ApplyPlayerAttackHits(Player* self);
 extern s32 g_controlBlockingElementCount;
 extern s32 g_screenFadeMode;
-extern StepSequence* g_playerStepSequence;
 
 // Slot 73 of class 0x07: the player's control for a frame. Without control (an activation queued, the
 // entry queue running) the pad is a cleared record. It works out a jump (the pad's 0x40 bit near a
@@ -2477,7 +2467,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
             }
             break;
         case PLAYER_STATE_LEDGE_HANG:
-            if (g_gameTime[0] - self->stateStartTime > 0.2f) {
+            if (g_gameClock.time - self->stateStartTime > 0.2f) {
                 self->jumpKind = 4;
                 SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP);
             }
@@ -2565,7 +2555,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         default: {
             Vec4 off;
             *(u128*)&off = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
-            if (g_gameTime[0] - self->groundContactTime < 0.1f || HasFloorAtPlayerOffset(self, &off)) {
+            if (g_gameClock.time - self->groundContactTime < 0.1f || HasFloorAtPlayerOffset(self, &off)) {
                 jump = 1;
             }
             break;
@@ -2577,9 +2567,9 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
             break;
         }
         if (!jump) {
-            self->jumpPressTime = g_gameTime[0];
+            self->jumpPressTime = g_gameClock.time;
         }
-    } else if (g_gameTime[0] - self->jumpPressTime < 0.1f && g_gameTime[0] - self->groundContactTime < 0.1f) {
+    } else if (g_gameClock.time - self->jumpPressTime < 0.1f && g_gameClock.time - self->groundContactTime < 0.1f) {
         jump = 1;
     }
 held:
@@ -2591,7 +2581,7 @@ held:
     case PLAYER_STATE_DECOY:
     case PLAYER_STATE_STUN:
     case PLAYER_STATE_MINE:
-        if (g_gameTime[0] - self->groundContactTime > 0.1f) {
+        if (g_gameClock.time - self->groundContactTime > 0.1f) {
             Vec4 off;
             if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
                 Vu0::Q(off) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 200.0f));
@@ -2647,10 +2637,10 @@ held:
             if (HasLuckyCharm()) {
                 if (pad->flags & 0x40) {
                     ClearPadPressedBits(pad, 0x40);
-                    self->buttonPressTime = g_gameTime[0];
+                    self->buttonPressTime = g_gameClock.time;
                 }
             }
-            if (self->pressArmed != 0 && g_gameTime[0] - self->buttonPressTime < g_playerCallbackWindow[0]) {
+            if (self->pressArmed != 0 && g_gameClock.time - self->buttonPressTime < g_playerCallbackWindow[0]) {
                 RunPlayerCallback(self);
                 state = self->state;
                 sub = self->subState;
@@ -2766,7 +2756,7 @@ held:
             break;
         case 2: {
             s32 ready = !(sub == 10 || sub == 11 || sub == 13 || sub == 12 || sub == 14 || sub == 15 || sub == 8)
-                && (sub != 5 || g_gameTime[0] - self->subStateStartTime > 0.05f);
+                && (sub != 5 || g_gameClock.time - self->subStateStartTime > 0.05f);
             if (ready) {
                 if (pad->flags & 0x20) {
                     ClearPadPressedBits(pad, 0x20);
@@ -2865,17 +2855,17 @@ held:
                     break;
                 }
             }
-            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE && self->binocucomRaiseAnim == 0 && g_gameTime[0] - self->subStateStartTime >= 0.5f) {
+            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE && self->binocucomRaiseAnim == 0 && g_gameClock.time - self->subStateStartTime >= 0.5f) {
                 sub = 0x22;
                 break;
             }
-            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOWER && self->binocucomLowerAnim == 0 && g_gameTime[0] - self->subStateStartTime >= 0.25f) {
+            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOWER && self->binocucomLowerAnim == 0 && g_gameClock.time - self->subStateStartTime >= 0.25f) {
                 state = 0;
                 sub = -1;
             }
             break;
         case 13:
-            if (!(pad->buttons & 0x10) && g_gameTime[0] - self->stateStartTime > g_rollMinDuration) {
+            if (!(pad->buttons & 0x10) && g_gameClock.time - self->stateStartTime > g_rollMinDuration) {
                 sub = 0x38;
                 break;
             }
@@ -2986,7 +2976,7 @@ void UpdatePlayer(Player* self, f32 dt)
     if (HasAnimationDrivenAttachment(self) != 0) {
         UpdatePlayerWhileAnimationDriven(self);
     }
-    if (self->pulseActive != 0 && self->state != PLAYER_STATE_HURT && self->pulseFadeDuration < g_gameTime[0] - self->pulseFadeStart) {
+    if (self->pulseActive != 0 && self->state != PLAYER_STATE_HURT && self->pulseFadeDuration < g_gameClock.time - self->pulseFadeStart) {
         self->pulseActive = 0;
     }
     switch (self->state) {
@@ -3153,7 +3143,7 @@ void UpdatePlayerWhileAnimationDriven(Player* self)
         f32 heading;
         f32 speed;
         state = 0;
-        ComputeObjectSteeringHeading(g_frameDt[0], self->heading, self, 0, 0, &heading, 0, &speed);
+        ComputeObjectSteeringHeading(g_gameClock.dt, self->heading, self, 0, 0, &heading, 0, &speed);
         if (speed > 0.0f) {
             state = 1;
         }
@@ -3470,7 +3460,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             self->f580 = 1;
             ResetTrailRing((TrailRing*)self->trail);
-            self->pulseFadeStart = g_gameTime[0];
+            self->pulseFadeStart = g_gameClock.time;
             break;
         case PLAYER_STATE_CONTEXT: {
             switch (self->contextMode) {
@@ -3527,7 +3517,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->targetNode = 0;
             self->targetTrack = 0;
             if (self->forcedOnOffObject != 0) {
-                SetOnOffObjectForcedState((void*)self->forcedOnOffObject, 0);
+                SetOnOffObjectForcedState(self->forcedOnOffObject, 0);
                 self->forcedOnOffObject = 0;
             }
             self->cameraSpringMode = 0;
@@ -3601,7 +3591,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     if (self->subState == PLAYER_SUBSTATE_DOUBLE_JUMP) {
                         limit = 1.25f;
                     }
-                    late = limit < g_gameTime[0] - self->stateStartTime;
+                    late = limit < g_gameClock.time - self->stateStartTime;
                 }
                 if (late == 1 && FindStateEntryIndex((StateGraph*)walker, PLAYER_WALKER_ENTRY_LAND_HARD)) {
                     walkerId = PLAYER_WALKER_ENTRY_LAND_HARD;
@@ -3630,7 +3620,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->linkReturnState = -1;
             self->linkTowardRamp = self->linkMoveRamp = 1.0f;
             anim = self->linkBlend;
-            self->linkPushTime = g_gameTime[0];
+            self->linkPushTime = g_gameClock.time;
             start = 0.5f;
             SetTurningColliderLinkFlag(self, 0);
             speed = 0.0f;
@@ -4018,7 +4008,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_SUBSTATE_KEY_COLLECTED:
             if (self->forcedOnOffObject != 0) {
-                SetOnOffObjectForcedState((void*)self->forcedOnOffObject, 0);
+                SetOnOffObjectForcedState(self->forcedOnOffObject, 0);
                 self->forcedOnOffObject = 0;
             }
             break;
@@ -4039,7 +4029,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->steerKeepsDirection = 0;
             self->canDoubleJump = 1;
             self->jumpStickPhase = 0;
-            f32 now = g_gameTime[0];
+            f32 now = g_gameClock.time;
             self->stickReleaseTime = now;
             self->stickFullTime = now;
             self->jumpStartTime = now;
@@ -4203,7 +4193,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             anim = self->f25C0;
             AimPlayerJumpAttackAhead(self);
-            self->caneModeEndTime = g_gameTime[0] + g_jumpAttackStrikeDuration;
+            self->caneModeEndTime = g_gameClock.time + g_jumpAttackStrikeDuration;
             break;
         case PLAYER_SUBSTATE_DIVE_COLLECTION:
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
@@ -4265,44 +4255,44 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         if (o->sneakUsesOnOffObject == 0) {
                             self->forcedOnOffObject = 0;
                         } else if (o->target != 0) {
-                            self->forcedOnOffObject = (s32)o->target;
+                            self->forcedOnOffObject = (OnOffObject*)o->target;
                         } else {
-                            self->forcedOnOffObject = (s32)self->ownOnOffObject;
+                            self->forcedOnOffObject = self->ownOnOffObject;
                             ResetPlayerOnOffObject(self);
-                            OnOffObject* p = (OnOffObject*)self->forcedOnOffObject;
+                            OnOffObject* p = self->forcedOnOffObject;
                             p->desc->m15(p, self->targetCurve->parent);
-                            ((OnOffObject*)self->forcedOnOffObject)->curve = self->targetCurve->curve;
+                            self->forcedOnOffObject->curve = self->targetCurve->curve;
                         }
                     } else if (self->targetPoint != 0) {
                         TargetPoint* o = self->targetPoint;
                         if (o->sneakUsesOnOffObject == 0) {
                             self->forcedOnOffObject = 0;
                         } else if (o->target != 0) {
-                            self->forcedOnOffObject = (s32)o->target;
+                            self->forcedOnOffObject = (OnOffObject*)o->target;
                         } else {
-                            self->forcedOnOffObject = (s32)self->ownOnOffObject;
+                            self->forcedOnOffObject = self->ownOnOffObject;
                             ResetPlayerOnOffObject(self);
-                            OnOffObject* p = (OnOffObject*)self->forcedOnOffObject;
+                            OnOffObject* p = self->forcedOnOffObject;
                             p->desc->m15(p, self->targetPoint->parent);
-                            ((OnOffObject*)self->forcedOnOffObject)->orbitsPoint = 1;
-                            ((OnOffObject*)self->forcedOnOffObject)->v400 = *(Vec4*)&self->targetPoint->pos;
-                            ((OnOffObject*)self->forcedOnOffObject)->orbitRadius = self->targetPoint->radius5C;
+                            self->forcedOnOffObject->orbitsPoint = 1;
+                            self->forcedOnOffObject->v400 = *(Vec4*)&self->targetPoint->pos;
+                            self->forcedOnOffObject->orbitRadius = self->targetPoint->radius5C;
                         }
                     }
-                    if ((OnOffObject*)self->forcedOnOffObject == self->ownOnOffObject) {
+                    if (self->forcedOnOffObject == self->ownOnOffObject) {
                         const Vec4* z = &g_zeroVector;
-                        OnOffObject* p = (OnOffObject*)self->forcedOnOffObject;
+                        OnOffObject* p = self->forcedOnOffObject;
                         p->desc02()->m1D(p, (Vec4*)z);
-                        p = (OnOffObject*)self->forcedOnOffObject;
+                        p = self->forcedOnOffObject;
                         p->desc02()->m1E(p, (Mat3*)&g_identityMatrix);
-                        p = (OnOffObject*)self->forcedOnOffObject;
+                        p = self->forcedOnOffObject;
                         p->desc02()->m20(p, (Vec4*)z);
-                        p = (OnOffObject*)self->forcedOnOffObject;
+                        p = self->forcedOnOffObject;
                         p->desc02()->m21(p, (Vec4*)z);
                     }
                     if (self->forcedOnOffObject != 0) {
-                        ((OnOffObject*)self->forcedOnOffObject)->switchedCollider = self;
-                        SetOnOffObjectForcedState((void*)self->forcedOnOffObject, 1);
+                        self->forcedOnOffObject->switchedCollider = self;
+                        SetOnOffObjectForcedState(self->forcedOnOffObject, 1);
                     }
                 }
                 break;
@@ -4376,7 +4366,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_KEY_UNLOCK:
             anim = self->subStateAnims[sub];
             if (sub == PLAYER_SUBSTATE_KEY_COLLECTED && self->keyCollectedOnOffObject != 0) {
-                self->forcedOnOffObject = (s32)self->keyCollectedOnOffObject;
+                self->forcedOnOffObject = self->keyCollectedOnOffObject;
                 SetOnOffObjectForcedState(self->keyCollectedOnOffObject, 1);
             }
             if (sub == PLAYER_SUBSTATE_KEY_UNLOCK) {
@@ -4534,18 +4524,18 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             anim = self->mineDropAnim;
             break;
         case PLAYER_SUBSTATE_MINE_DETONATE:
-            anim = self->f2764;
+            anim = self->mineDetonateAnim;
             break;
         }
     }
 
     if (state != self->state) {
         self->state = state;
-        self->stateStartTime = g_gameTime[0];
+        self->stateStartTime = g_gameClock.time;
     }
     if (sub != self->subState) {
         self->subState = sub;
-        self->subStateStartTime = g_gameTime[0];
+        self->subStateStartTime = g_gameClock.time;
     }
     SelectPlayerStateAnimation(self);
     SetPlayerPartLayers(self, layers);
@@ -4629,7 +4619,6 @@ s32 CompareKeysAscending(ObjectEvent* a, ObjectEvent* b)
     return r;
 }
 
-extern ObjectList g_aimSpotList;
 typedef s32 (*SortCompareFn)(void* a, void* b);
 void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -4679,7 +4668,7 @@ void ApplyPlayerAttackHits(Player* self)
     if (IsObjectAttached(target)) {
         f32 scale = 1000.0f;
         AimSpot* o;
-        for (o = (AimSpot*)g_aimSpotList.head; o != 0; o = *(AimSpot**)&o->link) {
+        for (o = (AimSpot*)g_aimSpotList.list.head; o != 0; o = *(AimSpot**)&o->link) {
             if (o->enabled == 0) {
                 continue;
             }
@@ -5165,7 +5154,7 @@ void TossPlayerAtTarget(Player* self, TargetHit* s2, f32 f)
     }
     void* q1 = &fr.q1;
     ComputeTargetArc(self, (TargetArcSource*)s2, fr.fl, (Vec4*)q1, &fr.q0, &fr.q2);
-    ((TargetLaunch*)self->selfPoseSource)->landTime = g_gameTime[0] + fr.fl;
+    ((TargetLaunch*)self->selfPoseSource)->landTime = g_gameClock.time + fr.fl;
     ((TargetLaunch*)self->selfPoseSource)->q20 = fr.q0;
     ((TargetLaunch*)self->selfPoseSource)->q30 = fr.q2;
     self->desc02()->m20(self, (Vec4*)q1);
@@ -5332,8 +5321,6 @@ extern s32 g_displayMode;
 extern s32 D_00270B54;
 extern s32 D_002717CC;
 
-
-extern f32 g_gameClock[];
 extern Rgba4 g_defaultModelColor;
 
 extern "C" f32 Cosine(f32 x);
@@ -5443,7 +5430,6 @@ done:
     PopBackMemoryMark();
 }
 
-extern const Vec4 g_zeroVector;
 // Keeps the player's memo of places it has stood (up to 32 entries of key object, position or
 // distance along it, and time). Each frame it makes the entry for the current place (the object the
 // state is bound to, the path position or the ground contact; some states record nothing), moves an
@@ -5578,5 +5564,5 @@ void RecordPlayerTargetMemo(Player* self)
     self->targetMemo[0].key = key;
     self->targetMemo[0].pos = pos;
     self->targetMemo[0].along = w;
-    self->targetMemo[0].time = g_gameClock[1];
+    self->targetMemo[0].time = g_gameClock.time;
 }

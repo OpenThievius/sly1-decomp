@@ -3,6 +3,7 @@
 // (include/base_object.h), with its callbacks, properties and script events, then the cone
 // volume and its fitting helpers. Its name is ours, after the class.
 #include "common.h"
+#include "render_frame.h"
 #include "screen_element.h"
 #include "switched_collider.h"
 #include "path_curve_object.h"
@@ -157,10 +158,6 @@ extern "C" f32 Cosine(f32 x);
 
 struct LinePoints { f32 x; f32 y; };
 
-
-extern s32 g_frameCount;
-
-extern s32 g_lightingChangeFrame;
 
 
 struct Quad_001B4580;

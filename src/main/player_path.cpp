@@ -135,7 +135,7 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
     }
     Mat3 arc;
     BuildShortestArcRotation(&start, &dir, &arc);
-    Vu0::Q(ahead) = Vu0::Rotate(arc, Vu0::Q(path->q40));
+    Vu0::Q(ahead) = Vu0::Rotate(arc, Vu0::Q(path->sideAxis));
     TransformDirectionBetweenFrames((PlacedObject*)path->parent, 0, &first, &first);
     TransformDirectionBetweenFrames((PlacedObject*)path->parent, 0, &ahead, &ahead);
     Mat3 m;
@@ -305,7 +305,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         Vec4 c;
         Vec4 d;
         BaseObject* frame = path->target->parent;
-        PathCurve* guide = ((PathCurveObject*)path->target)->curve;
+        PathCurve* guide = path->target->curve;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, &self->v140, &c);
         if (guide->vt->m10) {
             guide->vt->m10(guide, &c, 0, 0, 0, 0, &t);

@@ -46,14 +46,14 @@ void HandleSelectionCaptionInput(Obj_16B580_eu* self, PadRecord* arg)
     StateWalker* p = self->f2E0;
     if (self->f308 != 0) {
         if (self->f308 == self->f33C) {
-            StartMemoryCardSave((MemoryCard*)g_memoryCard);
+            StartMemoryCardSave(&g_memoryCard);
         }
         ChooseStepSequenceState((StepSequence*)self->f308);
         self->f308 = 0;
     }
     ShowCurrentObjectCaptions(self);
     f32 delay = 0.3f;
-    if (self->f2D4 == 1 && (p->currentEntry == p->index || delay <= g_gameTime[0] - self->f2D8)) {
+    if (self->f2D4 == 1 && (p->currentEntry == p->index || delay <= g_gameClock.time - self->f2D8)) {
         s32 idx = self->f2D0;
         if (idx == 0) {
             Obj_16B580_eu* g = (Obj_16B580_eu*)&g_movieSelector;
@@ -74,7 +74,7 @@ void HandleSelectionCaptionInput(Obj_16B580_eu* self, PadRecord* arg)
     if (p->currentEntry != p->index) {
         return;
     }
-    if ((arg->flags & 0x800) || (arg->connectionMode == 1 && 5.0f <= g_gameTime[0])) {
+    if ((arg->flags & 0x800) || (arg->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
         ClearPadPressedBits(arg, 0x800);
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;

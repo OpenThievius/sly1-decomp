@@ -8,6 +8,8 @@
 // ours, after its largest family, the game progress (the level entries, the completion and the
 // saved counts); the object groups, the GIF packet writer and the vertex batch share it.
 #include "common.h"
+#include "flag_table.h"
+#include "assist_controller.h"
 #include "movie.h"
 #include "button_code.h"
 #include "pause_menu_page.h"
@@ -146,7 +148,7 @@ struct RefCounted
 s32 ComputeCompletedGoals(void);
 
 extern s32 g_previousEpisodeIndex;
-extern u8 g_flagTable[];
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 
 void ResetLivesAndCharms(void);
 struct FlagTable;
@@ -168,8 +170,6 @@ struct Counter
 };
 
 
-extern World* g_currentWorld;
-
 void FreeObjectMemory(void* self);
 
 void FlushVertexBatch(VertexBatch* batch);
@@ -184,9 +184,7 @@ void SetVertexColor(VertexBatch* batch, void* src);
 
 
 
-extern u8 g_assistController[];
 extern U32P D_00269984;
-extern s32 g_buttonCodeFlags;
 extern s32 g_previousEpisodeIndex;
 
 void ResetGameProgress(void* self);
@@ -305,11 +303,7 @@ extern u8 g_morphTargetMode1Program[];
 
 
 
-extern u8 g_flagTable[];
 
-
-extern u8 g_assistController[];
-extern u8 g_flagTable[];
 extern u8 g_pauseMenuElement[];
 
 struct AssistController;
@@ -939,7 +933,6 @@ void SetColliderFrozen(Collider* self, s32 flag)
     }
 }
 
-extern u8* g_camera;
 void AppendToList(ObjectList* self, void* item);
 void RemoveFromList(ObjectList* list, void* item);
 
@@ -955,7 +948,7 @@ void UpdateGroupsNearCamera(World* self)
         PlacedObject* first = m;
         s32 active;
         for (; m != 0; m = (PlacedObject*)m->link58.next) {
-            Camera* cam = (Camera*)g_camera;
+            Camera* cam = g_camera;
             s32 mode = (s32)(m->flags >> 40) & 3;
             if (mode == 1) {
                 goto done;
@@ -1287,11 +1280,11 @@ void EnterLevel(LevelInfo* worldKey, s32 flags)
     if (lives < 0 || (flags & WORLD_LOAD_FLAG_RESET_LIVES) != 0) {
         ResetLivesAndCharms();
     } else if ((flags & WORLD_LOAD_FLAG_RESTORE_CHECKPOINT) != 0) {
-        RestoreFlagTableSnapshot((FlagTable*)g_flagTable);
+        RestoreFlagTableSnapshot(&g_flagTable);
     } else if ((flags & WORLD_LOAD_FLAG_NEW_SESSION) != 0) {
         ResetGameSession();
     } else {
-        ResetFlagTable((FlagTable*)g_flagTable);
+        ResetFlagTable(&g_flagTable);
     }
     save = g_saveData;
     g_previousEpisodeIndex = save->episodeIndex;
@@ -1333,7 +1326,7 @@ void ResetGameSession(void)
     ResetGameProgress(g_saveData);
     D_00269984.v = 0;
     ClearTwoWords(D_002623D8);
-    ClearAssistController(g_assistController);
+    ClearAssistController(&g_assistController);
     g_buttonCodeFlags = 0;
     g_previousEpisodeIndex = -1;
     ResetLivesAndCharms();
@@ -1346,7 +1339,7 @@ void ResetLivesAndCharms(void)
     GameProgress* save = g_saveData;
     save->lives = 5;
     save->luckyCharms = 0;
-    ResetFlagTable((FlagTable*)g_flagTable);
+    ResetFlagTable(&g_flagTable);
 }
 
 void ResetGameSessionAndFade(void)
@@ -1532,11 +1525,11 @@ void LoseLife(void)
         reload.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
         StartScreenFade(&g_screenFade, &reload, SCREEN_FADE_STYLE_SLOW);
     } else if (g_saveData->lives >= 0) {
-        StartScreenFadeFromFlagTable((FlagTable*)g_flagTable);
+        StartScreenFadeFromFlagTable(&g_flagTable);
     } else {
         SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 0, PAUSE_MENU_PAGE_GAME_OVER);
     }
-    RaiseAssistForFailure((AssistController*)g_assistController, 1.0f);
+    RaiseAssistForFailure(&g_assistController, 1.0f);
 }
 
 // Zeroes the six words after the first word of a record.
@@ -1887,7 +1880,7 @@ u8* InitVertexBatch(VertexBatch* batch)
     }
     FillMemory(&batch->x, 0, 0x28);
     FillMemory(batch, 0, 0xB0);
-    Camera* camera = (Camera*)g_camera;
+    Camera* camera = g_camera;
     batch->f98 = 1;
     batch->scale = 1.0f;
     batch->camera080 = *(CameraBlock16*)camera->fogTerms;

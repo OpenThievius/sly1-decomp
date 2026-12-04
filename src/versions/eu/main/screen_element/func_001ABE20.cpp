@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: state and timer sit 784 (0x310) bytes further on than in US.
-extern f32 g_gameTime;
 
 struct Obj_1ABE20_eu { u8 pad[0x260 + 0x310]; s32 state; f32 timer; };
 

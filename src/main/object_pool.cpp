@@ -30,6 +30,9 @@
 #include "asm_func.h"
 #include "vu0.h"
 #include "object_finder.h"
+#include "memory_card.h"
+#include "pad_record.h"
+#include "screen_fade.h"
 #include "functions/agent.h"
 #include "functions/arc_element.h"
 #include "functions/collider.h"
@@ -85,13 +88,6 @@ void ClearObjectPoolChoice(ObjectPool* p);
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-
-
-
-extern f32 g_gameTime;
-extern f32 g_frameDt;
-
-
 extern Font* g_defaultFont;
 
 typedef void (*VirtualCall_1AA790)(void* a, void* b, void* c, void* d);
@@ -109,7 +105,6 @@ typedef void* (*VFn_1A9960)(void* self);
 
 
 
-extern u8 g_memoryCard[];
 
 
 
@@ -119,8 +114,6 @@ extern GaugeBar g_gaugeBarElement;
 
 
 extern ElementPlaceTable g_elementPlaces;
-extern u8 g_elapsedTime[];
-
 
 void* AllocateZeroedFrontMemory(s32 n);
 
@@ -140,12 +133,6 @@ void ClearObjectPoolChoice(ObjectPool* p);
 
 ObjectPoolEntry* FindObjectPoolEntry(ObjectPool* table, s32 key);
 
-
-
-
-
-extern u8 g_elapsedTime[];
-
 void CopyObjectData(BaseObject* self, BaseObject* src);
 void* GetObjectPoolShare(void* self);
 u8* CopyToFrontMemory(s32 size, void* src);
@@ -159,10 +146,6 @@ u8* CopyToFrontMemory(s32 size, void* src);
 
 
 extern void* const g_screenElements[];
-extern u8 g_padRouting[];
-extern u8 g_padRecord[];
-extern u8 g_blankPadRecord[];
-extern u8 g_screenFade[];
 
 struct ScreenFade;
 
@@ -189,7 +172,6 @@ extern const Fn_Table g_completionPercentCaptionMethods[];
 extern const Fn_Table g_firstTallyCaptionMethods[];
 extern const Fn_Table g_secondTallyCaptionMethods[];
 extern const Fn_Table g_gaugeBarElementMethods[];
-extern const Fn_Table g_buttonHintElementMethods[];
 extern const Fn_Table g_pointerTextCaptionMethods[];
 extern const Fn_Table g_copiedTextCaptionMethods[];
 extern const Fn_Table g_hintGlyphElementMethods[];
@@ -208,7 +190,6 @@ extern const Fn_Table g_mapScreenListMethods[];
 extern const Fn_Table g_selectionCaptionMethods[];
 extern const Fn_Table g_movieSelectorMethods[];
 extern const Fn_Table g_timerCaptionMethods[];
-extern u8 g_screenFade[];
 
 
 
@@ -243,7 +224,6 @@ extern ElementPlaceTable g_elementPlaces;
 
 // allocator puts the count in $s1 and the pointer in $s0; retail is the other way round.
 
-extern u8 g_screenFade[];
 
 
 
@@ -288,8 +268,6 @@ void DrawWarpMenu();
 
 
 void MeasureText(TextReader*, f32, f32*, f32*);
-
-extern f32 g_frameDt;
 
 f32 SumTextWidth(TextReader* loc);
 
@@ -798,7 +776,6 @@ s32 HasObjectPoolChoice(ObjectPool* self)
 #include "object_message.h"
 #include "hit_target.h"
 #include "value_range.h"
-extern const Vec4 g_unitXVector;
 struct ReleasedObject;
 typedef void (*ReleasedFn_1A8C90)(ReleasedObject* self, void* a, void* b);
 struct ReleasedObjectClass {
@@ -1182,7 +1159,7 @@ void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* arg)
     EnterAgentState(self, evt, arg);
     if (self->state == AGENT_STATE_DEFEATED) {
         MarkBossBeaten(4);
-        StartMemoryCardSave((MemoryCard*)g_memoryCard);
+        StartMemoryCardSave(&g_memoryCard);
     }
 }
 
@@ -1216,8 +1193,6 @@ void ShowPandaKingBossBar(void)
 
 typedef void (*VFn_1A9AE8)(void* self, SlotMessage* msg);
 struct Agent;
-extern Player* g_player;
-extern const Vec4 g_unitXVector;
 
 
 // Object event handler of the world 4 boss: on an event with flag 0x20 it counts the hit, lowers
@@ -1281,7 +1256,7 @@ void InstallScreenElements()
     g_swampSkiffFuelCaption.vt = (const ScreenElementMethods*)g_swampSkiffFuelCaptionMethods;
     g_timerElement.vt = (const ScreenElementMethods*)g_timerElementMethods;
     g_timerCaption.vt = (const ScreenElementMethods*)g_timerCaptionMethods;
-    g_buttonHintElement.vt = (const ScreenElementMethods*)g_buttonHintElementMethods;
+    g_buttonHintElement.vt = &g_buttonHintElementMethods;
     g_pointerTextCaption.vt = (const ScreenElementMethods*)g_pointerTextCaptionMethods;
     g_copiedTextCaption.vt = (const ScreenElementMethods*)g_copiedTextCaptionMethods;
     g_hintGlyphElement.vt = (const ScreenElementMethods*)g_hintGlyphElementMethods;
@@ -1306,7 +1281,7 @@ void InstallScreenElements()
     for (s32 i = 0x24; i >= 0; i--) {
         ((ScreenElement**)g_screenElements)[i]->vt->init(((ScreenElement**)g_screenElements)[i], i);
     }
-    ResetScreenFade((ScreenFade*)g_screenFade);
+    ResetScreenFade(&g_screenFade);
 }
 
 // Initialises every screen element (slot 1, last to first).
@@ -1331,14 +1306,14 @@ void UpdateScreenElements(void)
         ScreenElement* o = slots[i];
         o->vt->updateSlide(o);
     }
-    u8* g = g_screenFade;
+    ScreenFade* g = &g_screenFade;
     void* b;
-    if (*(s32*)g_padRouting & 4) {
-        b = g_padRecord;
+    if (g_padRouting & 4) {
+        b = &g_padRecord;
     } else {
-        b = g_blankPadRecord;
+        b = &g_blankPadRecord;
     }
-    UpdateScreenFade((ScreenFade*)g, (PadRecord*)b);
+    UpdateScreenFade(g, (PadRecord*)b);
 }
 
 // Hides every screen element (slot 16 with 0).
@@ -1398,7 +1373,7 @@ void DrawScreenElements(void)
             p->vt->draw(p);
         }
     }
-    DrawScreenFade((ScreenFade*)g_screenFade);
+    DrawScreenFade(&g_screenFade);
     DrawCyclingGlyphElement((CyclingGlyphElement*)&g_cyclingGlyphElement);
 }
 
@@ -1409,7 +1384,7 @@ void InitScreenElement(ScreenElement* self, s32 index)
     self->place = (T217D_Place*)((u8*)&g_elementPlaces + index * 20);
     self->outTime = 0.25f;
     self->inTime = 0.25f;
-    self->clock = (f32*)g_elapsedTime;
+    self->clock = &g_elapsedTime;
     self->index = index;
     SetScreenElementSize(self, self->w, self->h);
     self->x = self->hiddenX;

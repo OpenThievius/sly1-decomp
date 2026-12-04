@@ -94,7 +94,7 @@ void DrawMovieSelector(Obj_16BEA0_eu* self)
             out.y = y;
             f32 k = 1.0f;
             if (n == self->cursor)
-                k = (k - (Sine(g_gameClock[4] * 10.0f) * 0.5f + 0.5f)) * 0.1f + k;
+                k = (k - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + k;
             f32 v = self->blend * (k * 1.3f);
             PushFontScale(f, v, v);
             DrawFontString(f, s, (StringLayout*)&out, 0, &g_gsPacketWriter);

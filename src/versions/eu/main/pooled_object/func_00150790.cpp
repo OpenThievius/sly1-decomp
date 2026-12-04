@@ -94,5 +94,5 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         self->state2D4 = next;
         break;
     }
-    self->time2D8 = g_gameTime[0];
+    self->time2D8 = g_gameClock.time;
 }

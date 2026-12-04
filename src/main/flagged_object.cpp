@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "assist_controller.h"
 #include "screen_element.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -41,6 +42,8 @@ struct AnimationPlayer;
 // The file's .data, in retail's order: the loader's link table of class 0x38, then the flag
 // table (its bitmap and the snapshot func_00140E10 saves, 0x430 bytes in two labels).
 u32 g_flaggedObjectLinks[4] = { 2, 0x545, 0x5A8, 0 };
+// Retail has two labels over the one FlagTable (D_00261630 at its 0x210), so it is defined as two
+// byte arrays; the other files declare it as FlagTable.
 u8 g_flagTable[528] = {0};
 u8 g_flagTableSaved[544] = {0};
 
@@ -372,8 +375,6 @@ s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev)
     return HandleObjectEvent(self, ev);
 }
 
-extern u8 g_assistController[];
-
 struct AssistController;
 struct FlaggedObject;
 
@@ -383,7 +384,7 @@ struct FlaggedObject;
 // the A list and moves its state walker to key 0x548 or 0x549.
 void RaiseObjectFlag(FlaggedObject* self)
 {
-    LowerAssistForProgress((AssistController*)g_assistController, self);
+    LowerAssistForProgress(&g_assistController, self);
     s32 sel;
     if (self->handle != 0) {
         sel = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? 0x549 : 0x548;

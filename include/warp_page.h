@@ -56,6 +56,9 @@ struct WarpPage : PlacedObject {
 
 typedef char check_WarpPage[sizeof(WarpPage) == 0x570 ? 1 : -1];
 
+// The warp page on view, or none: warp_menu.cpp changes its mode and cursor. No C defines it.
+extern WarpPage* g_currentWarpPage;
+
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);  // 0x67 slot 13
 void PostLoadWarpPage(WarpPage* self);                       // 0x67 slot 15

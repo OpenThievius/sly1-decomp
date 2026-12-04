@@ -25,7 +25,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
             }
             break;
         case PLAYER_STATE_LEDGE_HANG:
-            if (g_gameTime[0] - self->stateStartTime > 0.2f) {
+            if (g_gameClock.time - self->stateStartTime > 0.2f) {
                 self->jumpKind = 4;
                 SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP);
             }
@@ -113,7 +113,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         default: {
             Vec4 off;
             *(u128*)&off = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
-            if (g_gameTime[0] - self->groundContactTime < 0.1f || HasFloorAtPlayerOffset(self, &off)) {
+            if (g_gameClock.time - self->groundContactTime < 0.1f || HasFloorAtPlayerOffset(self, &off)) {
                 jump = 1;
             }
             break;
@@ -125,9 +125,9 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
             break;
         }
         if (!jump) {
-            self->jumpPressTime = g_gameTime[0];
+            self->jumpPressTime = g_gameClock.time;
         }
-    } else if (g_gameTime[0] - self->jumpPressTime < 0.1f && g_gameTime[0] - self->groundContactTime < 0.1f) {
+    } else if (g_gameClock.time - self->jumpPressTime < 0.1f && g_gameClock.time - self->groundContactTime < 0.1f) {
         jump = 1;
     }
 held:
@@ -139,7 +139,7 @@ held:
     case PLAYER_STATE_DECOY:
     case PLAYER_STATE_STUN:
     case PLAYER_STATE_MINE:
-        if (g_gameTime[0] - self->groundContactTime > 0.1f) {
+        if (g_gameClock.time - self->groundContactTime > 0.1f) {
             Vec4 off;
             if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
                 Vu0::Q(off) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 200.0f));
@@ -195,10 +195,10 @@ held:
             if (HasLuckyCharm()) {
                 if (pad->flags & 0x40) {
                     ClearPadPressedBits(pad, 0x40);
-                    self->buttonPressTime = g_gameTime[0];
+                    self->buttonPressTime = g_gameClock.time;
                 }
             }
-            if (self->pressArmed != 0 && g_gameTime[0] - self->buttonPressTime < g_playerCallbackWindow[0]) {
+            if (self->pressArmed != 0 && g_gameClock.time - self->buttonPressTime < g_playerCallbackWindow[0]) {
                 RunPlayerCallback(self);
                 state = self->state;
                 sub = self->subState;
@@ -314,7 +314,7 @@ held:
             break;
         case 2: {
             s32 ready = !(sub == 10 || sub == 11 || sub == 13 || sub == 12 || sub == 14 || sub == 15 || sub == 8)
-                && (sub != 5 || g_gameTime[0] - self->subStateStartTime > 0.05f);
+                && (sub != 5 || g_gameClock.time - self->subStateStartTime > 0.05f);
             if (ready) {
                 if (pad->flags & 0x20) {
                     ClearPadPressedBits(pad, 0x20);
@@ -413,17 +413,17 @@ held:
                     break;
                 }
             }
-            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE && self->binocucomRaiseAnim == 0 && g_gameTime[0] - self->subStateStartTime >= 0.5f) {
+            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_RAISE && self->binocucomRaiseAnim == 0 && g_gameClock.time - self->subStateStartTime >= 0.5f) {
                 sub = 0x22;
                 break;
             }
-            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOWER && self->binocucomLowerAnim == 0 && g_gameTime[0] - self->subStateStartTime >= 0.25f) {
+            if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOWER && self->binocucomLowerAnim == 0 && g_gameClock.time - self->subStateStartTime >= 0.25f) {
                 state = 0;
                 sub = -1;
             }
             break;
         case 13:
-            if (!(pad->buttons & 0x10) && g_gameTime[0] - self->stateStartTime > g_rollMinDuration) {
+            if (!(pad->buttons & 0x10) && g_gameClock.time - self->stateStartTime > g_rollMinDuration) {
                 sub = 0x38;
                 break;
             }

@@ -112,7 +112,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestT = t;
         bestPathT = tPathBest;
     }
-    for (AimSpot* o = (AimSpot*)g_aimSpotList.head; o != 0; o = *(AimSpot**)&o->link) {
+    for (AimSpot* o = (AimSpot*)g_aimSpotList.list.head; o != 0; o = *(AimSpot**)&o->link) {
         if (o != keep) {
             if (keep != 0) {
                 continue;

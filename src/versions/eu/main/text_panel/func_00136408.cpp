@@ -22,7 +22,7 @@ void SetTextPanelText(Entry_00136408_eu* self, const char* name)
     s32 r;
     f32 scale;
     f32 lim;
-    f32* tab;
+    GameClock* tab;
 
     if (name == 0) goto fail;
     if ((r = GetWideStringLength(name)) == 0) goto fail;
@@ -40,6 +40,6 @@ void SetTextPanelText(Entry_00136408_eu* self, const char* name)
 fail:
     self->name08[0] = 0;
 tail:
-    tab = (f32*)g_gameClock;
-    self->f578 = tab[1];
+    tab = &g_gameClock;
+    self->f578 = tab->time;
 }

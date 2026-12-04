@@ -2,6 +2,7 @@
 // From 0x1793C0 to 0x17B998: Clockwerk's fight: Sly's jetpack, the flying Clockwerk and his head. Its name
 // is ours, after the jetpack, which holds most of its code.
 #include "common.h"
+#include "game_clock.h"
 #include "hit_request.h"
 #include "boss_stage.h"
 #include "hit_kind.h"
@@ -104,7 +105,6 @@ f32 g_jetpackTiltLimits[2] = { 0.0f, 0.300000012f };
 f32 g_jetpackPartRotationRamp[4] = { 30.0f, 0.0f, 0.5f, 0.0f };
 f32 g_jetpackAimRotationRamp[6] = { 30.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
 
-extern f32 g_gameClock[];
 f32 D_00263D30[4] = { 1.0f, 0.0f, -0.75f, 0.0f };
 f32 D_00263D40[6] = { 0.7f, 0.3f, 0.0f, 0.0f, 7e+02f, 6.5e+02f };
 
@@ -239,8 +239,6 @@ void MoveJetpack(Jetpack* self, f32 t, s32 flag)
 }
 
 extern AimReticle g_spinningSpriteElement;
-extern f32 g_gameTime;
-extern s32 g_padSelectFlags;
 struct HitRequest;
 
 static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
@@ -555,11 +553,11 @@ void ApplyJetpackHurtTint(Jetpack* self, void* s, void* out)
     *(u32*)col = 0x800000A0;
     if (self->pulseActive != 0) {
         if (self->mode != JETPACK_MODE_CHARM_HIT) {
-            t = (g_gameClock[1] - self->pulseFadeStart) * 0.5f;
+            t = (g_gameClock.time - self->pulseFadeStart) * 0.5f;
         } else {
             t = 0.0f;
         }
-        u = Cosine((g_gameClock[1] - self->pulseStartTime) * 10.0f);
+        u = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
         a = D_00263D30[0] + t * (D_00263D30[1] + t * D_00263D30[2]);
         hi = g_unitRange.hi;
         if (a < g_unitRange.lo) {
@@ -610,8 +608,6 @@ zero:
 
 void SetJetpackMode(Jetpack* self, s32 mode);
 
-extern f32 g_gameTime;
-
 // The collider's answer to a request message: refuses when its own check (slot 75) says no;
 // otherwise starts the pulse while Sly has a lucky charm, moves toward the anchor, enters mode 3
 // (with a charm) or 4 (without), and sends event 0x17. Gives 1 when accepted.
@@ -625,7 +621,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* arg)
     }
     if (HasLuckyCharm() != 0) {
         self->pulseActive = 1;
-        self->pulseStartTime = *(f32*)&g_gameTime;
+        self->pulseStartTime = g_gameClock.time;
     }
     if (self->pulseActive != 0) {
         self->steerRateX = 0.0f;
@@ -687,7 +683,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     switch (old) {
     case JETPACK_MODE_CHARM_HIT:
     case JETPACK_MODE_FALL:
-        self->pulseFadeStart = g_gameClock[1];
+        self->pulseFadeStart = g_gameClock.time;
         break;
     }
     void* anim = 0;
@@ -713,7 +709,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
         break;
     }
     self->mode = mode;
-    self->modeStartTime = g_gameClock[1];
+    self->modeStartTime = g_gameClock.time;
     ReplaceAnimationPlayer((Animation*)anim, self, 1, &self->modeAnimPlayer, 0.0f, 1.0f);
 }
 
@@ -880,9 +876,6 @@ s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* ev)
     return 1;
 }
 
-extern f32 g_gameTime;
-
-
 // Changes the boss's mode (0 to 3) and starts the animation of the mode: modes 0 and 1 reset and
 // show the gauge bar and make the boss the world's active follower, modes 2 and 3 hide the gauge
 // and release the follower.
@@ -966,7 +959,6 @@ void StartClockwerkHead(ClockwerkHead* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, g_clockwerkHeadLinks);
 }
-extern f32 g_gameTime;
 
 void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 
@@ -1088,5 +1080,5 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state)
         break;
     }
     self->state = state;
-    self->startTime = g_gameClock[1];
+    self->startTime = g_gameClock.time;
 }

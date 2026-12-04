@@ -3,6 +3,8 @@
 // a half circle, with its outline and ticks) and the grey colour its static initialiser builds.
 // Its name is ours, after the arc, which holds most of its code.
 #include "common.h"
+#include "world.h"
+#include "game_clock.h"
 #include "switched_collider.h"
 #include "asm_func.h"
 #include "fpu.h"
@@ -44,7 +46,6 @@ struct DeferredRequest;
 // Types other files define, named by the parameters of their functions declared here.
 
 extern u8* g_player;
-extern u8* g_currentWorld;
 
 void* AllocateFrontMemory(s32 size);
 
@@ -99,7 +100,7 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, (ObjectLink*)g_playerLinkedColliderLinks);
     self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
-    r = FindFirstObjectByIdMode4((World*)g_currentWorld, 7, self);
+    r = FindFirstObjectByIdMode4(g_currentWorld, 7, self);
     if (r != 0) {
         self->target = r;
         self->agent = r;
@@ -198,8 +199,6 @@ void ControlPlayerLinkedCollider(PlayerLinkedCollider* self, void* obj, f32 t)
         }
     }
 }
-
-extern Camera* g_camera;
 
 
 // Called when the collider is switched on (p non-zero) or off: on, pushes the caption box and a
@@ -511,7 +510,6 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
     }
 }
 
-extern u8* g_currentWorld;
 extern u8 g_coneVolumeColor[];
 extern f32 g_arcSpriteRange[2];
 extern f32 g_coneVolumeFirstAngle;
@@ -670,8 +668,6 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
     }
 }
 
-
-extern f32 g_elapsedTime;
 extern Rgba4 g_arcTickColorFrom;
 extern Rgba4 g_arcTickColorTo;
 
@@ -767,8 +763,6 @@ void DrawArc(HeldItemSparkle* self)
     }
 }
 
-extern f32 g_elapsedTime;
-
 // Sets the arc's fade state and notes the elapsed time it changed at.
 void SetArcFade(HeldItemSparkle* a0, s32 a1)
 {
@@ -804,7 +798,6 @@ void ApplyArcTarget(HeldItemSparkle* self)
     }
 }
 
-extern f32 g_gameClock[];
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -841,7 +834,7 @@ void SetArcPhase(HeldItemSparkle* self, s32 mode)
         break;
     }
     self->phase = mode;
-    self->phaseSince = g_gameClock[4];
+    self->phaseSince = g_gameClock.elapsed;
 }
 
 extern s32 g_displayMode;
@@ -869,7 +862,6 @@ done:
     SetArcPhase(self, 3);
 }
 
-extern f32 g_gameClock[];
 extern s32 D_00270448;
 extern s32 g_displayMode;
 
@@ -903,7 +895,7 @@ void UpdateArc(HeldItemSparkle* self)
         {
         case 0:
         {
-            f32 f = self->size + g_gameClock[5] * 5.0f;
+            f32 f = self->size + g_gameClock.step * 5.0f;
             self->size = f;
             if (1.0f <= f)
             {
@@ -914,7 +906,7 @@ void UpdateArc(HeldItemSparkle* self)
         }
         case 2:
         {
-            f32 f = self->size - g_gameClock[5] * 5.0f;
+            f32 f = self->size - g_gameClock.step * 5.0f;
             self->size = f;
             if (f <= 0.0f)
             {
@@ -936,7 +928,7 @@ void UpdateArc(HeldItemSparkle* self)
         }
         if (g_displayMode != 4)
         {
-            self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock[5], (RampProfile*)&self->pulseA, 0);
+            self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, 0);
             if (AreFloatsNearlyEqual(self->pulse, self->pulseTarget, 1e-4f) != 0)
             {
                 self->pulse = 1.0f;
@@ -995,7 +987,7 @@ void UpdateArc(HeldItemSparkle* self)
                 }
                 else
                 {
-                    e->level = ApproachValueWithRamp(e->level, e->target, g_gameClock[5], (RampProfile*)q, 0);
+                    e->level = ApproachValueWithRamp(e->level, e->target, g_gameClock.step, (RampProfile*)q, 0);
                 }
             }
         }

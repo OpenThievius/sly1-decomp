@@ -5,13 +5,13 @@
 struct Gl_eu_16B300 { u8 pad[0x578]; f32 f578; };
 extern s32 D_eu_00263BC0[];
 extern s32 D_eu_00275374;
-ChoiceSound* GetLoadedKeyRecord(s32 id);
+KeyRecord* GetLoadedKeyRecord(s32 id);
 
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
 {
     if (a == self->choice && b == self->keyIndex) return;
     if (a != self->walkerChoice && a > 0) {
-        ChoiceSound* slot = 0;
+        KeyRecord* slot = 0;
         if (g_saveData->episodes[a].flags & 1) {
             if (!(g_saveData->optionFlags & 2)) {
                 slot = GetLoadedKeyRecord(5);
@@ -19,13 +19,13 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
             }
         } else {
             Gl_eu_16B300* gp = (Gl_eu_16B300*)&g_selectionCaption;
-            if (g_choiceSoundGap <= g_gameClock[1] - gp->f578) {
+            if (g_choiceSoundGap <= g_gameClock.time - gp->f578) {
                 slot = GetLoadedKeyRecord(D_eu_00263BC0[a]);
-                gp->f578 = g_gameClock[1];
+                gp->f578 = g_gameClock.time;
             }
         }
         if (slot) {
-            OpenKeyRecord((KeyRecord*)slot);
+            OpenKeyRecord(slot);
             D_eu_00275374 = HasStreamVoice();
         }
     }
@@ -42,5 +42,5 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
     }
     self->choice = a;
     self->keyIndex = b;
-    self->choiceTime = g_gameClock[1];
+    self->choiceTime = g_gameClock.time;
 }

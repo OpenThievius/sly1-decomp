@@ -78,7 +78,6 @@ PadRecord g_blankPadRecord = {};
 
 ButtonCode* g_buttonCodes = 0;
 
-extern f32 g_elapsedTime[];
 struct ButtonCodeTimer { f32 time; f32 pad[3]; };
 ButtonCodeTimer g_buttonCodeTimer = { 0.0f, { 0.0f, 0.0f, 0.0f } };
 
@@ -94,7 +93,6 @@ void InitPadSystem(void)
     InitPadRecord(&g_padRecord, 0, 0);
 }
 
-extern s32 g_padSelectFlags;
 
 void UpdatePadRouting();
 
@@ -115,8 +113,6 @@ void ClearPadSelectFlags(u32 mask)
     UpdatePadRouting();
 }
 
-extern s32 g_padSelectFlags;
-extern s32 g_padRouting;
 
 // Chooses the pad routing from the pad-select flags: 0 when bit 0x84 is set, else 5 for bit 1,
 // 4 for bit 2, otherwise 7.
@@ -491,7 +487,7 @@ s32 PollPadInput(PadRecord* self)
             self->lastActiveTime = g_gameClock.elapsed;
         }
     } else {
-        if (g_elapsedTime[0] - self->lastReadTime >= 2.0f) res = 0;
+        if (g_gameClock.elapsed - self->lastReadTime >= 2.0f) res = 0;
     }
     return res;
 }
@@ -519,8 +515,6 @@ LINKER_REMNANT(func_0016EC80);
 
 // Zeroes the pad record's two step-repeat counters.
 void ResetPadStepRepeat(PadRecord* p) { p->stepX = 0; p->stepY = 0; }
-
-extern f32 g_elapsedTime[];
 
 // Gives -1, 0 or 1: a left or right step from the d-pad or the stick, with auto-repeat. The first
 // press steps at once; while it is held the next step comes after a delay that starts at 1/3 s and
@@ -554,7 +548,7 @@ s32 GetPadHorizontalStep(PadRecord* self)
         }
         c = 0.33329999446868896f;
         self->stepDelayX = c;
-        base = g_elapsedTime[0];
+        base = g_gameClock.elapsed;
     } else {
         s32 v1 = 0;
         if (self->stepX < 0) {
@@ -636,7 +630,7 @@ s32 GetPadVerticalStep(PadRecord* self)
         }
         c = 0.33329999446868896f;
         self->stepDelayY = c;
-        base = g_elapsedTime[0];
+        base = g_gameClock.elapsed;
     } else {
         s32 v1 = 0;
         if (self->stepY < 0) {
@@ -786,7 +780,7 @@ void RunCompletedButtonCode(void)
     if (g_buttonCodeTimer.time == 0.0f) {
         return;
     }
-    if (!(g_buttonCodeTimer.time <= g_elapsedTime[0])) {
+    if (!(g_buttonCodeTimer.time <= g_gameClock.elapsed)) {
         return;
     }
     ButtonCode* best = 0;

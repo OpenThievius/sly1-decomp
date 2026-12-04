@@ -119,7 +119,6 @@ PacketWriter* InitGifPacket(PacketWriter* p);
 // Matched: for loop over i with D_00262264 + i * 0x88.
 
 extern s32 g_fontCount;
-extern u8* g_fontRecords;
 
 void UploadFontImages(Font* self, void* arg);
 
@@ -1149,7 +1148,7 @@ void UploadAllFontImages(void)
     u8 buf[16];
     InitBumpAllocator((BumpAllocator*)buf, 0x1400, 0x1E00);
     for (s32 i = 0; i < g_fontCount; i++) {
-        UploadFontImages((Font*)(g_fontRecords + i * 0x88), buf);
+        UploadFontImages(&g_fontRecords[i], buf);
     }
 }
 
@@ -1162,7 +1161,7 @@ s32 g_glyphVOffset = -8;
 // size: s32 (lw/sw), 4-byte label
 s32 g_fontCount = 0;
 // size: pointer to array allocated by new Ent[D_00262260] (lw/sw), 4-byte label
-u8* g_fontRecords = 0;
+Font* g_fontRecords = 0;
 // size: loop bound 5, stride 4 in func_0015C200
 Font* g_fonts[5] = {0};
 // size: s32 (lw/sw), 4-byte label

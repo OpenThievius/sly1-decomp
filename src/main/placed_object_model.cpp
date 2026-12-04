@@ -15,6 +15,9 @@
 // the vertex batch before it (0x1619C0 to 0x162890) could belong to either file or to a third.
 // The name is ours, after its role.
 #include "common.h"
+#include "cursor_animator.h"
+#include "render_frame.h"
+#include "game_clock.h"
 #include "asm_functions.h"
 #include "cone_volume.h"
 #include "attachment.h"
@@ -64,8 +67,6 @@ void* AllocateFrontMemory(s32 size);
 
 
 
-
-extern World* g_currentWorld;
 
 
 void PushBackMemoryMark(void);
@@ -225,8 +226,6 @@ void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 f);
 void UpdateLinkConstraint(PlacedObject* self);
 void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* par);
 void FlipVifBaseOffset(void);
-
-extern u8* g_camera;
 
 // The lights a batch is lit by: CollectLightsForSphere (main_loop.cpp) takes the world, the
 // sphere's centre in a1 and its radius in $f12, which this function passes on untouched (the
@@ -414,7 +413,6 @@ void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, MorphTargetHeader* h
                    void* extraData, WeightIndices* ents, Vec3* verts, void* data, PacketWriter* pkt);
 void BuildPartVifPackets(PartPacketContext* a, PartPacketSource* b, PartPackets* c);
 extern s32 g_meshQueueCount;
-extern u8* g_animRecords;
 
 // The file's .data, in retail's order, from 0x2623E0.
 ColorWord g_defaultModelColor(0x80101010);
@@ -574,7 +572,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
         part->f34 = ReadBufferedU8((BufferedStream*)stream);
         part->f14 = ReadBufferedU8((BufferedStream*)stream);
         part->f2C = ReadBufferedU8((BufferedStream*)stream);
-        ComputeCameraFogTerms((Camera*)g_camera, part->fog, part->f3C);
+        ComputeCameraFogTerms(g_camera, part->fog, part->f3C);
         if (copied) {
             CopyAttachmentPart((AttachmentCopy*)self, part, pose);
         } else {
@@ -619,7 +617,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
                 ReadBufferedStreamBytes((BufferedStream*)stream, nuvs * 8, uvs);
                 refs = (VertexRefs*)AllocateBackMemory(nrefs * 4);
                 ReadBufferedStreamBytes((BufferedStream*)stream, nrefs * 4, refs);
-                mesh = (StripMesh*)(g_animRecords + ReadBufferedU16((BufferedStream*)stream) * 0x28);
+                mesh = (StripMesh*)&g_animRecords[ReadBufferedU16((BufferedStream*)stream)];
                 strip->mesh = mesh;
                 strip->f14 = ReadBufferedU8((BufferedStream*)stream);
                 strip->nkeys = ReadBufferedU8((BufferedStream*)stream);
@@ -1862,12 +1860,7 @@ struct PartHeaderBatch {
 };
 struct ModelVifQuadword { u64 lo; u64 hi; };
 struct ModelWorldView { u8 pad0[0x234C]; f32 f234C; };
-extern s32 g_lightingChangeFrame;
 extern s32 g_lightCount;
-extern s32 g_frameCount;
-extern Quad4* g_buildFrameData;
-extern f32 g_gameClock[];
-extern f32 g_gameTime;
 struct VifPacketWriter {
     static u32* Open(PacketWriter* w)
     {
@@ -2062,7 +2055,7 @@ void DrawModelPart(PartDrawRequest* self)
         if (useCache) {
             for (i = 0; i < part->nmeshes; i++) {
                 MeshRangeCache* t = &cache->items[i];
-                if (t->count != 0 && t->lastTime == g_gameClock[1]) {
+                if (t->count != 0 && t->lastTime == g_gameClock.time) {
                     goto slow;
                 }
             }

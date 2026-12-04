@@ -160,6 +160,15 @@ struct HookSpot : AimSpot {
     u8 padBC[0xC0 - 0xBC];
 };
 
+// The list every registered aim spot is on (InitAimSpotList links it through 0x80, RegisterAimSpot
+// appends, UnregisterAimSpot removes): a list head, then the rest of its 16-byte label.
+struct AimSpotList {
+    ObjectList list;        // 0x00
+    u8 pad0C[0x10 - 0x0C];
+};
+
+extern AimSpotList g_aimSpotList;      // class75_list.cpp
+
 // Each class ends at its descriptor's size.
 typedef char check_TransformObject[sizeof(TransformObject) == 0x80 ? 1 : -1];
 typedef char check_TransformSet[sizeof(TransformSet) == 0x100 ? 1 : -1];
@@ -169,6 +178,7 @@ typedef char check_RecordMember[sizeof(RecordMember) == 0xA0 ? 1 : -1];
 typedef char check_HoldingMember[sizeof(HoldingMember) == 0xD0 ? 1 : -1];
 typedef char check_AimSpot[sizeof(AimSpot) == 0xA0 ? 1 : -1];
 typedef char check_HookSpot[sizeof(HookSpot) == 0xC0 ? 1 : -1];
+typedef char check_AimSpotList[sizeof(AimSpotList) == 0x10 ? 1 : -1];
 typedef char check_Rec79[sizeof(TransformRecord) == 0x200 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.

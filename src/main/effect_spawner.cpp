@@ -8,6 +8,7 @@
 // smaller groups after them could be files of their own. Its name is ours, after its largest
 // family, the effect spawner, whose spawn record the member objects share.
 #include "common.h"
+#include "game_clock.h"
 #include "screen_element.h"
 #include "asm_functions.h"
 #include "effect_spawner.h"
@@ -101,10 +102,6 @@ struct PointEventMessage {
     u8 pad1[0x50 - 0x38];
 };
 
-
-
-extern f32 g_gameTime;
-
 struct SpawnSetup {
     sptr out[4];
     s32 flag;
@@ -144,11 +141,6 @@ void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
 void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 void* CopyToFrontMemory(s32 size, void* owner);
-
-extern f32 g_gameTime;
-
-
-
 
 s32 IsEffectSpawnerActive(EffectSpawner* self);
 
@@ -271,8 +263,6 @@ struct MemberTargetObject;
 #include "delayed_message_body.h"
 struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body; f32 due; u8 link[8]; /* 0x64: the link in World::list1BDC */ };
 
-extern f32 g_gameClock[];
-
 struct ListLink;
 void ClearListLinks(ListLink* p);
 void AppendToList(ObjectList* self, void* item);
@@ -296,16 +286,13 @@ struct MemberTargetObject {
 
 void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
 
-extern f32 g_gameTime;
 f32 RandomFloatInRange(f32 a, f32 b);
 
-extern f32 g_gameTime;
 f32 RandomFloatInRange(f32 a, f32 b);
 
 
 void* AllocateZeroedFrontMemory(s32 size);
 void InitSpawnRecord(void* p);
-extern s32 g_objectCyclerStartLinks[6];
 
 f32 RandomFloatInRange(f32 a, f32 b);
 
@@ -317,7 +304,6 @@ void AppendToList(ObjectList* self, void* item);
 
 void RemoveFromList(ObjectList* list, void* item);
 
-extern f32 g_frameDt;
 struct RampProfile;
 
 f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
@@ -331,9 +317,6 @@ struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
 void BeginDmaTag(PacketWriter* self);
 void WriteVifDirect(PacketWriter* self, s32 n, void* buf, s32 flag);
 void CloseDmaTag(PacketWriter* self);
-
-extern f32 g_gameTime;
-
 
 void AppendToList(ObjectList* self, void* item);
 
@@ -372,7 +355,6 @@ struct __attribute__((aligned(4))) FadeColor { u8 c[4]; };
 struct FadeEffectRequest { void* fn; f32 f; s32 mode; u8 pad[0x54]; FadeColor col; u8 pad2[0x1C]; };
 
 extern s32 g_displayMode;
-extern f32 g_gameTime;
 void RemoveFromList(ObjectList* list, void* item);
 void DrawScreenFill(u8* a0);
 
@@ -409,16 +391,10 @@ s32 IsObjectAttached(BaseObject* self);
 
 typedef int Quadword128 __attribute__((mode(TI)));
 
-extern f32 g_gameClock[];
-
 s32 FindObjectCyclerGroundPoint(ObjectCycler* self, Quadword128* out);
 f32 RandomFloatInRange(f32 a, f32 b);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
-
-extern f32 g_gameClock[];
-
 
 void HandleSpawnMessage(void* a, void* b);
 void RemoveFromList(ObjectList* list, void* item);
@@ -435,7 +411,6 @@ template <class T> struct NextInList {
         return obj;
     }
 };
-extern s32 g_objectCyclerLoadLinks[6];
 
 struct BufferedStream;
 void FindOrBuildMemberGroup(void** out, void* self);
@@ -443,10 +418,8 @@ s32 IsInList(ObjectList* self, void* item);
 void RemoveFromList(ObjectList* list, void* item);
 
 #include "cycler_draw_params.h"
-extern f32 g_gameTime;
 extern f32 g_cyclerShrinkCurve[4];
 extern f32 g_cyclerGrowCurve[4];
-extern f32 g_unitRange[];
 
 s32 IsObjectAttached(BaseObject* self);
 s32 IsClassOfKind(s32 index, s32 value);
@@ -458,7 +431,6 @@ void CollectObjectByMode(PlacedObject* obj, s32 kind, s32 all, s32 zero, PlacedO
 // An entry of a GCC 2.95 vtable as this file defines D_0024A220 (the font table).
 #include "vtable_entry.h"
 struct FloatPair2 { f32 x; f32 y; };
-extern const VtableEntry g_fontMethods[22];
 void* AllocateObjectMemory(u32);
 
 extern Font* g_fonts[];
@@ -505,10 +477,6 @@ extern DmaChannel* g_gifChannel;
 void* InitGifPacket(void* p);
 void* InitPacketWriter(PacketWriter* self);
 
-
-
-extern f32 g_gameClock[];
-
 typedef s32 (*ObjectFilterFn)(void* a, void* b);
 
 struct GroundCandidate;
@@ -531,7 +499,6 @@ extern "C" s32 PostSemaphore(s32 sema);
 extern ObjectList g_deferredReleaseListA;
 extern ObjectList g_deferredReleaseListB;
 extern ObjectList g_deferredReleaseListC;
-extern s32 g_buildFrameData;
 extern s32 g_frameReadySemaphore;
 
 
@@ -565,7 +532,6 @@ void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, void** o
 // Matched: for loop over i with D_00262264 + i * 0x88.
 
 extern s32 g_fontCount;
-extern u8* g_fontRecords;
 
 
 
@@ -577,7 +543,6 @@ void AddGifXyzfRegListEntry(PacketWriter* s, s32 a, s32 b, s32 c, s32 d);
 
 
 
-extern u32 g_packetBufferMemory[];
 extern u8 g_codeChecksumSize[];
 extern s32 g_codeChecksumFailed;
 
@@ -608,7 +573,6 @@ void AddGifXyzfRegListEntry(PacketWriter* s, s32 a, s32 b, s32 c, s32 d);
 extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
 extern s32 g_frameReadySemaphore;
 extern s32 g_frameDoneSemaphore;
-extern s32 g_mainAndRenderThreads[];
 void SetListLinkOffset(ObjectList* self, s32 value);
 void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
 s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
@@ -662,7 +626,6 @@ extern volatile s32 g_renderThreadWaiting;
 
 extern s32 g_frameDoneSemaphore;
 extern s32 g_nextBuildFrameIndex;
-extern s32 g_buildFrameData;
 
 extern "C" s32 AwaitSemaphore(s32 sema);
 void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
@@ -1229,9 +1192,9 @@ spawn:
         self->rec->target = prev;
     }
 timer:
-    if (self->nextRateTime <= g_gameClock[1]) {
+    if (self->nextRateTime <= g_gameClock.time) {
         self->rate = RandomFloatInRange(self->delayMin, self->delayMax);
-        self->nextRateTime = g_gameClock[1] + self->rateInterval;
+        self->nextRateTime = g_gameClock.time + self->rateInterval;
     }
     WrapSpawnerParticlesIntoBox(self);
 }
@@ -1827,7 +1790,7 @@ void ChooseSpawnDirectionAndLifetime(SpawnPlacement* self, SpawnRing* ring, s32 
 {
     Vec4 k;
     ComputeSpawnRingDirection(ring, &self->range, axis, index, dir, self->jitter, self->flatten);
-    *start = g_gameClock[1] - RandomFloatInRange(self->lo60, self->hi64);
+    *start = g_gameClock.time - RandomFloatInRange(self->lo60, self->hi64);
     *end = *start + self->life;
     f32 along = RandomFloatInRange(self->lo58, self->hi5C);
     if (along != 0.0f) {
@@ -1867,7 +1830,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qu
         if (h->effectOwnerCache) node = (EffectOwner*)*h->effectOwnerCache;
     }
     if (!node) {
-        node = AcquireEffectOwner((World*)g_currentWorld, c->ownerFlag);
+        node = AcquireEffectOwner(g_currentWorld, c->ownerFlag);
         if (!node) return;
         if (h) {
             if (h->effectOwnerCache) *h->effectOwnerCache = (s32)node;
@@ -2098,7 +2061,7 @@ void GenerateSpawnSetupPair(s32 n, void* owner, SpawnSetup* first, SpawnSetup* s
     f32 last = 3.40282347e+38f;
     for (s32 i = 0; i < n; i++) {
         if (((EffectSpawnerRecord*)r->rec)->target != 0) {
-            f32 t = ((f32*)first->out[3])[i] - g_gameClock[1];
+            f32 t = ((f32*)first->out[3])[i] - g_gameClock.time;
             if (!AreFloatsNearlyEqual(t, last, 0.0001f)) {
                 last = t;
                 ComputeObjectFrameAtTime((PlacedObject*)(((EffectSpawnerRecord*)r->rec)->target), 0, last, &P, &M, &V, &W);
@@ -2615,7 +2578,7 @@ void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other)
 void SendMessageAfterDelay(HoldingMember* self, void* message)
 {
     QueuedDelayedMessage* r;
-    f32* k;
+    GameClock* k;
     s32 done = 0;
 
     if (0.0f < self->delay) {
@@ -2624,8 +2587,8 @@ void SendMessageAfterDelay(HoldingMember* self, void* message)
             r->owner = self;
             r->body = *(DelayedMessageBody*)message;
             done = 1;
-            k = (f32*)g_gameClock;
-            r->due = k[1] + self->delay;
+            k = &g_gameClock;
+            r->due = k->time + self->delay;
             ClearListLinks((ListLink*)r->link);
             AppendToList(&self->world->list1BDC, r);
         }
@@ -2706,7 +2669,6 @@ struct ValueRange;
 f32 ClampToRange(ValueRange* span, f32 x);
 void ComputeChainedWorldFrame(void* a, void* frame, void* out);
 extern f32 g_spawnScaleRatioRange[2];
-extern const Vec4 g_zeroVector;
 
 // The sound a spawner member plays (HoldingMember::soundParams): the sound, two radii, a volume and a pitch.
 struct SpawnSoundParams {
@@ -2867,7 +2829,7 @@ void DispatchDelayedMessages(World* self)
     BeginListWalk::Of(&it, &self->list1BDC);
     QueuedDelayedMessage* node;
     while ((node = NextInList<QueuedDelayedMessage>::Of(&it)) != 0) {
-        if (!(g_gameClock[1] < node->due)) {
+        if (!(g_gameClock.time < node->due)) {
             HandleSpawnMessage(node->owner, &node->body);
             RemoveFromList(&self->list1BDC, node);
             PushFreeSlot(&self->pool1BD0, node);

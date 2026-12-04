@@ -33,6 +33,8 @@
 #include "object_link.h"
 #include "target_binding.h"
 #include "globals.h"
+#include "pad_record.h"
+#include "movie_player.h"
 #include "object_cycler.h"
 #include "paired_object.h"
 #include "buffered_stream.h"
@@ -147,22 +149,19 @@ extern void EvaluateVectorKeyCurve(s32, VectorKey*, void*, f32*, s32, f32, f32);
 extern void ReadVectorKeys(s32*, VectorKey**, Stream83*);
 
 
-extern World* g_currentWorld;
-
 void CopyMemory(void* dst, void* src, u32 size);
 
 void InitPoseSource(Attachment* self, PlacedObject* value);
 
 void ReleasePoseSource(Attachment* self, s32 flags);
 
-extern f32 g_gameTime[];
 void GetOwnerPosition(Attachment* self, Vec4* a1, Vec4* a2);
 s32 ApplyAnimationLoopMode(AnimationPlayer* t, f32* a, f32* b);
 
 void GetOwnerRotation(Attachment* self, Mat3* a, Vec4* b);
 
 
-extern u8 g_flagTable[];
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 
 
 
@@ -189,7 +188,6 @@ struct DrawPart {
 
 extern f32 g_valueRampProfile[4];
 extern f32 g_frameStep;
-extern f32 g_frameDt;
 
 void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 void StartPlacedObject(void* self);
@@ -323,7 +321,6 @@ void CopyMemory(void* dst, void* src, u32 size);
 // storing them (and computes the loop end in $v0), ours interleaves load and store.
 
 
-extern u8 g_unitScale[];
 
 
 
@@ -728,8 +725,6 @@ void StartChunkRead(StreamReader* self);
 
 s32 PollChunkRead(StreamReader* a0);
 
-struct AnimationPlayerTable { const void* tinfo; s32 f4; };
-extern const AnimationPlayerTable g_animationPlayerMethods;
 
 
 void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
@@ -766,8 +761,6 @@ union EventScratch {
 
 
 
-extern u8 g_padRecord[];
-extern u8 g_moviePlayer[];
 
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -839,7 +832,7 @@ void InitStateTrigger(StateTrigger* self)
 {
     InitCollider(self);
     self->state = -1;
-    self->id6B0 = TakeFlagTableIndex((FlagTable*)g_flagTable);
+    self->id6B0 = TakeFlagTableIndex(&g_flagTable);
 }
 
 // Start of a state trigger: queues ResolveStateTriggerObjects, starts the placed object, and scans
@@ -895,7 +888,7 @@ void UpdateStateTrigger(StateTrigger* self, f32 dt)
 {
     UpdateCollider(self, dt);
     if (self->state == 2 && self->timeout != 0.0f) {
-        if (self->timeout < g_gameTime[0] - self->stateTime) {
+        if (self->timeout < g_gameClock.time - self->stateTime) {
             SetStateTriggerState(self, 0);
             goto done;
         }
@@ -953,7 +946,7 @@ void ResolveStateTriggerObjects(StateTrigger* self)
             AddAgentStateTrigger((Agent*)node, self);
         }
     }
-    if (TestFlagTableBit((FlagTable*)g_flagTable, self->id6B0)) {
+    if (TestFlagTableBit(&g_flagTable, self->id6B0)) {
         SetStateTriggerState(self, 1);
     } else {
         SetStateTriggerState(self, 0);
@@ -987,7 +980,7 @@ void SetStateTriggerState(StateTrigger* self, s32 mode)
     }
 store:
     self->state = mode;
-    self->stateTime = g_gameTime[0];
+    self->stateTime = g_gameClock.time;
     if (mode == 1) {
         goto arm1;
     }
@@ -1012,12 +1005,12 @@ arm1:
         TeleportStateWalker(self->walker, 0x220);
     }
     EndStateTriggerOutputs(self);
-    if (TestFlagTableBit((FlagTable*)g_flagTable, self->id6B0) != 0) {
+    if (TestFlagTableBit(&g_flagTable, self->id6B0) != 0) {
         TriggerScriptEvent(self, 0x16, 0, 0);
     } else {
         TriggerScriptEvent(self, 3, 0, 0);
     }
-    SetFlagTableBit((FlagTable*)g_flagTable, self->id6B0);
+    SetFlagTableBit(&g_flagTable, self->id6B0);
     return;
 arm2:
     if (self->walker != 0) {
@@ -1236,7 +1229,7 @@ void RegisterPlacedObject(PlacedObject* self)
         self->desc02()->m1E(self, &rot);
         self->desc02()->m21(self, &v0);
     }
-    if (self->flags & 0x1000000000ULL) AddCameraObject((Camera*)g_camera, self);
+    if (self->flags & 0x1000000000ULL) AddCameraObject(g_camera, self);
     if (self->rangeRecord) AppendToList(&self->world->list1C00, self->rangeRecord);
     if (self->desc->m12) self->desc->m12(self);
     TriggerScriptEvent(self, 4, 0, 0);
@@ -1914,7 +1907,7 @@ void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform
             *dst = *(ScaledTransform*)src;
         }
     } else {
-        BuildScaledTransformMatrix((f32*)&self->v140, (float (*)[4])&self->m110, (f32*)g_unitScale, (float (*)[4])dst);
+        BuildScaledTransformMatrix((f32*)&self->v140, (float (*)[4])&self->m110, (f32*)&g_unitScale, (float (*)[4])dst);
         dst->innerFade = 1.0f;
         dst->outerFade = 1.0f;
     }
@@ -2352,7 +2345,7 @@ void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt)
 {
     Vec4 hsv;
     ColorRecord* r = self->colorRecord;
-    f32 c = Sine(FloatRemainder(g_gameTime[0], r->factor) * 6.2831855f / r->factor) * 0.5f + 0.5f;
+    f32 c = Sine(FloatRemainder(g_gameClock.time, r->factor) * 6.2831855f / r->factor) * 0.5f + 0.5f;
     Vu0::Q(hsv) = Vu0::Add(Vu0::MulX(Vu0::Q(r->c10), Vu0::Scalar(c)), Vu0::MulX(Vu0::Q(r->c20), Vu0::Scalar(1.0f - c)));
     f32 rgb[4];
     u8 color[4];
@@ -2553,7 +2546,7 @@ void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* arg)
     if (mode == 1) {
         SoundRecord* s = self->soundRecord;
         if (s != 0) {
-            if (g_gameTime[0] != 0.0f) {
+            if (g_gameClock.time != 0.0f) {
                 if (s->soundWord == 0) {
                     StartSoundEffect(s->soundId, (PlayingSound**)&s->soundWord, self, 0, s->outerRange, s->innerRange, s->baseVolume, s->pitch, s->startParam, (f32*)&s->b14, 0);
                 }
@@ -5885,7 +5878,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
         break;
     }
     case 37:
-        StartPadRecordPattern((PadRecord*)g_padRecord, msg->a8.h.hi, (f32)msg->a8.h.lo * 0.016666668f);
+        StartPadRecordPattern(&g_padRecord, msg->a8.h.hi, (f32)msg->a8.h.lo * 0.016666668f);
         break;
     case 38: {
         Collider* t;
@@ -6021,7 +6014,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
         HideCountedScreenElement(world);
         break;
     case 51:
-        QueueMovie((MoviePlayer*)g_moviePlayer, (void*)msg->a8.i);
+        QueueMovie(&g_moviePlayer, (void*)msg->a8.i);
         break;
     case 52:
         g_stackedCaptionGroup.vt->setClock(&g_stackedCaptionGroup, &self->time);

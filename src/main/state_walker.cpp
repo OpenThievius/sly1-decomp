@@ -39,7 +39,6 @@
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"
 
-extern f32 g_gameTime;
 // Two floats (CopyVec2).
 struct SoundLevelEntry;
 // A free slot of a world pool (FreeListPool): its first word links the next.

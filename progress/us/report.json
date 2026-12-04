@@ -40279,7 +40279,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1957088",
-      "demangled_name": "InitRedirectObject"
+      "demangled_name": "InitChainLink"
      }
     },
     {
@@ -40289,7 +40289,7 @@
      "address": "56",
      "metadata": {
       "virtual_address": "1957144",
-      "demangled_name": "StartRedirectObject"
+      "demangled_name": "StartChainLink"
      }
     },
     {
@@ -40299,7 +40299,7 @@
      "address": "432",
      "metadata": {
       "virtual_address": "1957520",
-      "demangled_name": "SimulateRedirectChain"
+      "demangled_name": "SimulateChain"
      }
     },
     {
@@ -40309,7 +40309,7 @@
      "address": "2696",
      "metadata": {
       "virtual_address": "1959784",
-      "demangled_name": "MarkRedirectToSelf"
+      "demangled_name": "CopyChainLinkFrame"
      }
     },
     {

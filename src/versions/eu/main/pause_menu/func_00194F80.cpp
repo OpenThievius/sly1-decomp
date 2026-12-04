@@ -80,14 +80,14 @@ void DrawPauseMenu(Self_eu_194F80* self)
         cy = self->f228 * s + y0 * (1.0f - s); 
         h = hh * s; 
     }
-    pulse = Sine(g_gameClock[4] * 10.0f) * 0.5f + 0.5f;
+    pulse = Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f;
     page = self->f260;
     menu = &((Menu_eu_194F80*)&g_pauseMenuPages)[page];
     fade = 1.0f;
     if (page == 0 && g_elementStack.count == 2) {
         fade = 1.0f - D_00262CEC;
     }
-    self->f284 = ApproachValueWithRamp(self->f284, fade, g_gameClock[5], (RampProfile*)g_fadeRampProfile, 0);
+    self->f284 = ApproachValueWithRamp(self->f284, fade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->f284 * 255.0f);
     if (self->f210 != 0) {
         Out_eu_194F80 out;

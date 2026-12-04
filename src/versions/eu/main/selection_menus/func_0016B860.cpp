@@ -20,7 +20,6 @@ struct Obj_16B860_eu {
     s32 f570;
 };
 
-extern f32 g_elapsedTime;
 f32 Sine(f32 x);
 void PushFontScale(s32 handle, f32 a, f32 b);
 void* InitTextReader(TextReader* self, char* text, Font* font);

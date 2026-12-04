@@ -7,12 +7,16 @@
 // D_002751D4 and D_002751DC, which path_follower.cpp defines. Its name is ours, after its largest
 // family, the world and its script functions; it opens with the rest of the path follower.
 #include "common.h"
+#include "render_frame.h"
+#include "assist_controller.h"
+#include "game_clock.h"
 #include "button_code.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "pad_record.h"
+#include "sound_level.h"
 #include "deferred_request.h"
 #include "list_iter.h"
 #include "switched_collider.h"
@@ -34,7 +38,7 @@
 #include "value_range.h"
 #include "script_value.h"
 #include "cone_volume.h"
-#include "redirect_object.h"
+#include "chain_link.h"
 #include "font.h"
 #include "level_entry.h"
 #include "message_body.h"
@@ -85,9 +89,6 @@ struct Mat3;
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
 
-extern f32 g_gameClock[];
-
-
 void ResetPathFollower(void* self);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -106,8 +107,6 @@ void RefreshCachedVoiceParam(s32 i, s32 unused1);
 
 
 void* TakeCallRecord(World* self);
-
-extern f32 g_gameTime;
 
 void ReleaseCallRecords(World* self, T219CHook* node);
 
@@ -155,16 +154,12 @@ extern u8 g_markStacks[];
 
 void ProcessPathFollowerContacts(PathFollower* self);
 
-extern u8 g_assistController[];
-
 struct AssistController;
 void RaiseAssistForFailure(AssistController* self, f32 amount);
 
 // A quadratic by its three coefficients (func_001DB290).
 #include "quadratic_curve.h"
 
-
-extern s32 g_buttonCodeFlags;
 
 void SetIopChannel2Setting(World* self, s32 a, s32 b);
 void* AllocateZeroedFrontMemory(s32 size);
@@ -178,7 +173,6 @@ typedef s32 VoiceParamIndex;
 s32 GetCachedVoiceParam(s32 index);
 
 extern s32 g_switchedColliderCount;
-extern s32 g_padSelectFlags;
 struct ColoredTriangleSet;
 extern ColoredTriangleSet* g_coloredTriangleSet;
 extern f32 g_stepScale;
@@ -229,9 +223,6 @@ LevelRecord* GetLevelRecord(s32 id);
 
 s32 ComputeCompletionPercent(GameProgress* progress);
 
-extern void* g_frameCount;
-extern void* g_lightingChangeFrame;
-
 f32 ClampToRange(ValueRange* span, f32 x);
 
 void* PushSoundLevel(s32 level);
@@ -281,7 +272,6 @@ struct ClipPoint;
 struct PackedColor;
 void DrawProjectedLine(ClipPoint* a, ClipPoint* b, PackedColor* c, u8* obj, s32 k);
 
-extern u8 g_previousSoundLevel[];
 
 void SetVolumeChannelFactor(s32 a, s32 b, f32 x);
 
@@ -375,7 +365,7 @@ void ProcessPathFollowerContacts(PathFollower* self)
             self->pushed[self->pushedCount++] = other;
         }
         if (IsObjectOfKind(other, 0x19)) {
-            ((PathFollower*)other)->pushedTime = g_gameClock[1];
+            ((PathFollower*)other)->pushedTime = g_gameClock.time;
         } else if (IsObjectOfKind(other, 8)) {
             ChangeAgentState((Agent*)other, 0x10, 0);
         }
@@ -473,7 +463,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                 GetStateWalkerCurrentKey((StateWalker*)dev, &code);
             }
             if (code < 0x431) {
-                if (code >= 0x42F && 0.5f < g_gameClock[1] - self->placeChangeTime && self->path != 0) {
+                if (code >= 0x42F && 0.5f < g_gameClock.time - self->placeChangeTime && self->path != 0) {
                     PathFollower* found[16];
                     s32 n = GatherObjectsById(self->world, 5, 0x19, 0, 0x10, found);
                     s32 place = 1;
@@ -485,7 +475,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                     if (place != self->place || n != self->placeCount) {
                         self->place = place;
                         self->placeCount = n;
-                        self->placeChangeTime = g_gameClock[1];
+                        self->placeChangeTime = g_gameClock.time;
                     }
                 }
             }
@@ -506,7 +496,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                     SetStateWalkerTarget((StateWalker*)dev, 0x432);
                 } else if (g_secondTallyCaption.own >= D_002751D4) {
                     SetStateWalkerTarget((StateWalker*)dev, 0x431);
-                    RaiseAssistForFailure((AssistController*)g_assistController, 1.0f);
+                    RaiseAssistForFailure(&g_assistController, 1.0f);
                 }
             }
         }
@@ -679,12 +669,12 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
         Mat3 world;
         Mat3 tilt;
         Mat3 turn;
-        s->turnAngle += s->turnRate * g_gameClock[2];
+        s->turnAngle += s->turnRate * g_gameClock.dt;
         if (s->contactStamp == self->contactStamp) {
             TransformPointBetweenFrames(0, self, &s->contactPoint, &s->placedPos);
             s->placedPos.z = s->placedPos.z + (((s32)i < 2) ? self->frontWheelRadius : self->rearWheelRadius);
         } else {
-            *(Quad_1DA7E0*)&s->placedPos = ApproachPointWithRamp(*(Quad_1DA7E0*)&s->placedPos, *(Quad_1DA7E0*)&s->obj->v190, g_gameClock[2], (RampProfile*)g_wheelAttachRamp, 0);
+            *(Quad_1DA7E0*)&s->placedPos = ApproachPointWithRamp(*(Quad_1DA7E0*)&s->placedPos, *(Quad_1DA7E0*)&s->obj->v190, g_gameClock.dt, (RampProfile*)g_wheelAttachRamp, 0);
         }
         if ((s32)i < 2) {
             BuildAxisAngleMatrix(&g_unitZVector, self->steerAngle, &tilt);
@@ -1798,7 +1788,7 @@ void LoadWorld(World* self, BufferedStream* s)
     ListFrame walk;
     ListFrame frame;
     s32 i;
-    ResetAssistForLevel((AssistController*)g_assistController);
+    ResetAssistForLevel(&g_assistController);
     InitScriptValuePools();
     g_scriptStreamExtras = ReadBufferedU8(s);
     self->soundBank = ReadBufferedS16(s);
@@ -1860,7 +1850,7 @@ void LoadWorld(World* self, BufferedStream* s)
     }
     g_activeListFrames = frame.prev;
     RunQueuedCalls(self);
-    ApplyLevelEntryAssist((AssistController*)g_assistController);
+    ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
     if (g_mapScreenList.current == 0 && g_saveData->episodeIndex != 0) {
         AllocateZeroedFrontMemory(0x80000);
@@ -1995,7 +1985,7 @@ void SetWorldSoundLevel(void* self, f32 x)
     World* s = (World*)self;
 
     s->soundLevel = x;
-    *(s32*)g_previousSoundLevel = -100;
+    g_previousSoundLevel = -100;
     SetVolumeChannelFactor(7, 1, 1.0f);
     SendIopSoundLevel((s32)(s->soundLevel + 0.5f));
 }
@@ -2131,7 +2121,7 @@ void ScatterRandomCoins(void* unused, s32 a, s32 b, void* c)
 
 void SetScriptAssistLevel(f32 level)
 {
-    SetAssistLevel((AssistController*)g_assistController, level);
+    SetAssistLevel(&g_assistController, level);
 }
 
 void GetScriptAssistLevel(void* unused, f32* out)

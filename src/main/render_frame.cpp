@@ -42,11 +42,10 @@
 #include "functions/point_graph.h"
 #include "functions/state_walker.h"
 #include "functions/system_calls.h"
+#include "thread_params.h"
 
 // The world and the camera (globals.h, which this file does not include: it defines the packet
 // writers that header declares as PacketWriter, at their own sizes, below).
-extern World* g_currentWorld;
-extern Camera* g_camera;
 
 // The two packet writers this file defines, as retail lays them out: labels of 0x28 and 0x24
 // bytes. The GS writer is a GIF writer: InitGifPacket sets its fields through the entry count at
@@ -161,7 +160,6 @@ extern "C" s32 PostSemaphore(s32 sema);
 extern ObjectList g_deferredReleaseListA;
 extern ObjectList g_deferredReleaseListB;
 extern ObjectList g_deferredReleaseListC;
-extern s32 g_buildFrameData;
 extern s32 g_frameReadySemaphore;
 
 
@@ -177,7 +175,6 @@ void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
 
 
 
-extern u32 g_packetBufferMemory[];
 extern u8 g_codeChecksumSize[];
 extern s32 g_codeChecksumFailed;
 
@@ -196,7 +193,6 @@ void ReleaseFrameNodes(RenderFrame* self);
 extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
 extern s32 g_frameReadySemaphore;
 extern s32 g_frameDoneSemaphore;
-extern s32 g_mainAndRenderThreads[];
 void SetListLinkOffset(ObjectList* self, s32 value);
 void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
 s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
@@ -235,7 +231,6 @@ extern volatile s32 g_renderThreadWaiting;
 
 extern s32 g_frameDoneSemaphore;
 extern s32 g_nextBuildFrameIndex;
-extern s32 g_buildFrameData;
 
 extern "C" s32 AwaitSemaphore(s32 sema);
 void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
@@ -309,7 +304,7 @@ void InitRenderFrames(void)
 {
     for (u32 i = 0; i < 2; i++) {
         RenderFrame* r = &g_renderFrames[i];
-        r->bufA = (u8*)g_packetBufferMemory + i * 0x80000;
+        r->bufA = g_packetBufferMemory + i * 0x80000;
         r->bufB = g_vifPacketMemory + i * 0x100000;
         r->frameData = g_renderFrameDataMemory + i * 0x10600;
         SetListLinkOffset(&r->releasedObjects, 0x630);
@@ -336,7 +331,7 @@ void InitRenderFrames(void)
         *(u32*)((u8*)tab + off) = c;
         n++;
     } while (n < 256);
-    RunThread(g_mainAndRenderThreads[1], 0);
+    RunThread(g_mainAndRenderThreads.render, 0);
 }
 
 // Starts building a frame: waits until a frame is free (the done semaphore), takes the next of
@@ -364,7 +359,7 @@ void BeginRenderFrame(void)
         UsePacketBufferMemory((PacketWriter*)&g_gsPacketWriter, 0x8000, slot->bufA);
     }
     UsePacketBufferMemory((PacketWriter*)&g_vifPacketWriter, 0x10000, g_buildFrame->bufB);
-    g_buildFrameData = g_buildFrame->frameDataWord;
+    g_buildFrameData = (Quad4*)g_buildFrame->frameData;
     BeginDmaTag((PacketWriter*)&g_gsPacketWriter);
     BeginDmaTag((PacketWriter*)&g_vifPacketWriter);
 }
@@ -446,7 +441,7 @@ void ActivateRenderFrame(RenderFrame* self)
 // (g_codeChecksumSize bytes) and sets the failure flag if the result is not 0.
 void VerifyCodeChecksum(void)
 {
-    const u8* table = (const u8*)g_packetBufferMemory;
+    const u8* table = g_packetBufferMemory;
     s32 n = (s32)g_codeChecksumSize;
     u32 crc = 0xFFFFFFFF;
     u32* p = (u32*)0x00100000;
@@ -652,8 +647,8 @@ void ResetPacketWriters(void)
 GsWriterState g_gsPacketWriter = {0};
 VifWriterState g_vifPacketWriter = {0};
 s32 g_frameCount = 1;
-// size: s32 (lw/sw), 4-byte label
-s32 g_buildFrameData = 0;
+// size: pointer (lw/sw), 4-byte label
+Quad4* g_buildFrameData = 0;
 // size: s32 (lw/sw), 4-byte label
 s32 g_drawFrameData = 0;
 // size: pointer (lw/sw), 4 bytes before an 8-aligned next label

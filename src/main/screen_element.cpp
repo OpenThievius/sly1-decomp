@@ -8,6 +8,7 @@
 // strings of the name tables land between their neighbours' as in retail. Named after the
 // screen elements (screen_element.h) whose methods it holds.
 #include "common.h"
+#include "background_job.h"
 #include "switched_collider.h"
 #include "list_iter.h"
 #include "world.h"
@@ -28,6 +29,7 @@
 #include "ramp_profile.h"
 #include "asm_func.h"
 #include "fpu.h"
+#include "pad_record.h"
 #include "functions/group_marker.h"
 #include "functions/memory_card.h"
 #include "functions/oscillator.h"
@@ -69,10 +71,6 @@ void PopFontScale(Font* font);
 void* InitTextReader(TextReader* self, char* text, Font* font);
 void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWriter* s);
 
-
-extern f32 g_gameTime;
-extern f32 g_frameDt;
-
 void StepTimer(TimerElement* self, f32 value);
 
 extern Font* g_defaultFont;
@@ -90,7 +88,6 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 
 
-extern u8 g_padRouting[];
 
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
@@ -223,10 +220,8 @@ s32 MatchesObjectId(void* a, s32 b);
 typedef void (*VFn_1AF3B8)(void* self);
 void* CreateObjectCopy(void* a, void* b, void* c);
 
-extern f32 g_elapsedTime;
 extern f32 D_0027240C;
 extern s32 D_00272420;
-extern u8 g_backgroundJob[];
 
 s32 ComputeCompletionPercent(GameProgress* progress);
 
@@ -1160,7 +1155,7 @@ void StepTimer(TimerElement* self, f32 dt)
     self->lastTenth = tenth;
     self->lastSecond = sec;
 
-    if (g_gameClock.running != 0 && self->state == 2 && (*(s32*)g_padRouting & 2))
+    if (g_gameClock.running != 0 && self->state == 2 && (g_padRouting & 2))
     {
         s32 warn = 0;
         s32 end = 0;
@@ -2347,7 +2342,7 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
         adj = 0.0f;
         if (self->mode == 2) {
             if (1.0f < d) {
-                if (IsBackgroundJobRunning((BackgroundJob*)g_backgroundJob) == 0) {
+                if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
                     self->vt->hide(self);
                 }
             }

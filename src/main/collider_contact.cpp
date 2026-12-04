@@ -62,8 +62,6 @@ SurfaceWeight g_surfaceBounce[13] = {
 // Two surface kinds, indexes into the weight tables.
 struct SurfacePair { s32 a; s32 b; };
 
-extern s32 g_buttonCodeFlags;
-
 // The friction of two surface types together: the sum of their b values over the sum of their a
 // values, at least 0, and a fifth of that while the Slippery Objects code is on.
 f32 GetSurfacePairFriction(SurfacePair* p)

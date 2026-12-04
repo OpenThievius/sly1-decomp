@@ -10,6 +10,7 @@
 // the code is a choice: any function start from 0x191FD8 to 0x192380 (point_graph.cpp says why);
 // the cut is at 0x1921A8, the first switched collider function. Its name is ours, after the class.
 #include "common.h"
+#include "game_clock.h"
 #include "button_code.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -60,13 +61,10 @@ struct InteractFlags {
     s32 a;
     s32 b;
 };
-extern s32 g_buttonCodeFlags;
 void* CreateEffect(s32 kind, EffectOwner* sys);
 void AddEffectListener(void* node, void* owner);
 // Descriptor slot 72 as func_00192880 calls it, with the collider switched from or to.
 typedef void (*ActivationHook)(void* self, s32 mode, void* other);
-extern s32 g_padRouting;
-extern u8* g_playerStepSequence;
 // A record whose 16-bit flags sit at 0xAA.
 
 
@@ -79,7 +77,6 @@ struct RampProfile;
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
 f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
-extern s32 g_buttonCodeFlags;
 // The parameters SpawnEffectsAt is given (word 0x28 set by the caller).
 struct EffectSpawnParams { s32 f0, f4, f8, fC; f32 f10, f14; s32 f18, f1C; f32 f20, f24; s32 f28, f2C, f30, f34, f38, f3C; };
 struct SpawnTail;
@@ -118,7 +115,6 @@ EffectSpawnData g_switchedEffectBlock = {
 };
 s32 g_switchedColliderCount;
 void* g_switchedColliders[16];
-extern f32 g_gameClock[];
 
 // Initialises the collider, points f598 at itself, sets f580 to 1 and enables it.
 void InitSwitchedCollider(SwitchedCollider* self)
@@ -430,7 +426,7 @@ void HandleStepSequenceSkipButtons(void* self, PadRecord* rec)
         && *(s32*)ctx->target304 != 0) {
         SkipRemainingSteps(ctx);
     } else if ((rec->flags & 0xC) != 0 && g_playerStepSequence != 0) {
-        SetStepSequenceState((StepSequence*)g_playerStepSequence, 1);
+        SetStepSequenceState(g_playerStepSequence, 1);
     }
     ClearPadPressedBits(rec, 0xC);
 }
@@ -549,7 +545,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
             count = 0;
             for (s32 k = 0; k < self->effectCount; k++) {
                 TrailNode* n = (TrailNode*)self->effects[k];
-                if (n != 0 && g_gameClock[1] >= n->time) {
+                if (n != 0 && g_gameClock.time >= n->time) {
                     from[count] = n->v90;
                     to[count] = n->v80;
                     count++;

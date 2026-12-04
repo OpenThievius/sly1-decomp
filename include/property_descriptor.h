@@ -53,4 +53,13 @@ struct PropertyList {
     const PropertyEntry* entries;   // 0x04
 };
 
+struct PropertyListTable { s32 f0; const PropertyList* lists; s32 f8; };
+// The lists by class id, the record that names them, then the lists of values (each ending in
+// 0x2000) that base_object.cpp reads from D_00244DFC by D_00244EC0's offsets: a word-aligned array
+// right after the record, so a part of the same object (an array of its own would be 8-aligned).
+struct PropertyRegistry { PropertyList lists[148]; PropertyListTable table; s32 valueLists[49]; };
+
+// The registry (property_registry.cpp defines it, in .rodata).
+extern const PropertyRegistry g_classPropertyLists;
+
 #endif

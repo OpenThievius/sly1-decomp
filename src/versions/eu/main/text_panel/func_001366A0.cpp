@@ -173,7 +173,7 @@ void DrawTextPanel(Obj_eu_1367B8* self)
         TextReader_eu_1367B8 all;
         InitWideTextReader(&all, self->text, self->font, 0);
         s32 total = CountTextChars(&all);
-        s32 shown = (s32)((g_gameClock[1] - self->textSince) * self->charsPerSecond);
+        s32 shown = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
         u16 text[0x200];
         TextLines_eu_1367B8 lines = self->lines;
         if (!(shown < total)) {
@@ -202,14 +202,14 @@ void DrawTextPanel(Obj_eu_1367B8* self)
             if (row > 0 && row < self->lines.count) {
                 f32 start = (f32)self->lines.lines[row - 1].start / self->charsPerSecond;
                 f32 end = (f32)self->lines.lines[row].start / self->charsPerSecond;
-                scroll = ((g_gameClock[1] - self->textSince) - start) / (end - start);
+                scroll = ((g_gameClock.time - self->textSince) - start) / (end - start);
             }
         }
         s32 cursor;
         if (shown < total) {
             cursor = 1;
         } else {
-            cursor = (s32)(g_gameClock[1] * 4.0f) & 1;
+            cursor = (s32)(g_gameClock.time * 4.0f) & 1;
         }
         if (cursor != 0) {
             AppendStringToWide(text, (const u8*)"&.~ffffff|");

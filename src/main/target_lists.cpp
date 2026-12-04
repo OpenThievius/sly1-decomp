@@ -7,6 +7,7 @@
 // (texture_upload.cpp): the lists are this file's .data and only its functions read them, so
 // the cut could lie from 0x169B18 to 0x169C58. The name is ours, after its role.
 #include "common.h"
+#include "game_clock.h"
 #include "asm_func.h"
 #include "system.h"
 #include "listed_collision_part.h"
@@ -227,10 +228,6 @@ struct HoldMatrices {
     u8 e[0x10];
 };
 
-extern f32 g_gameTime[];
-
-
-
 // The start of what a queue entry copies: two GIF tags whose words func_001694A0 marks (bit
 // 15) when the entry has a flag.
 
@@ -240,12 +237,6 @@ extern "C" s32 GetGsInterruptMask(void);
 extern "C" s32 SwapGsInterruptMask(s32 mask);
 extern "C" void SyncDataCache(s32 a);
 extern "C" s32 AwaitSemaphore(s32 sema);
-
-
-extern f32 g_gameTime[];
-
-
-
 
 void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
 
@@ -602,7 +593,7 @@ void SetPartHeldByPlayer(ListedCollisionPart* self, s32 v)
         TriggerScriptEvent(self, 2, 0, 0);
     }
     self->heldByPlayer = v;
-    self->holdTime = g_gameTime[0];
+    self->holdTime = g_gameClock.time;
 }
 
 // The number of the object's children of class 70 (a pooled object) whose state is 3 or 4, that

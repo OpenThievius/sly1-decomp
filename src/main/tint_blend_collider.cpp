@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x5E (RedirectObject) and class 0x14 (TintBlendCollider), from 0x1DDCE0 to 0x1DFD48. Its .data opens
+// Class 0x5E (ChainLink) and class 0x14 (TintBlendCollider), from 0x1DDCE0 to 0x1DFD48. Its .data opens
 // with the vector func_001DDCE0 reads (0x275730), just after the zeroed globals that close the
 // previous file's, and ends at 0x2758D0, where class75_list.cpp's starts; its .rodata is the one
 // float func_001DFBE0 reads (0x24DCA8).
 #include "common.h"
+#include "render_frame.h"
+#include "game_clock.h"
 #include "hit_kind.h"
 #include "asm_functions.h"
 #include "vu0.h"
@@ -11,7 +13,7 @@
 #include "switched_collider.h"
 #include "state_trigger.h"
 #include "cone_volume.h"
-#include "redirect_object.h"
+#include "chain_link.h"
 #include "world.h"
 #include "screen_element.h"
 #include "font.h"
@@ -58,7 +60,7 @@ struct ColliderLink { s32 flags, id, offset; };
 struct ColliderLinkTable { ColliderLink e[9]; s32 end; };
 
 
-Quad16 g_redirectObjectDefaultQuad = { 0x42C80000, 0, 0, 0 };
+Quad16 g_chainLinkDefaultTipOffset = { 0x42C80000, 0, 0, 0 };
 Quad16 g_tintBlendHeadingWeightCurve = { { 0x3F800000, 0, 0, 0 } };
 ColliderLinkTable g_tintBlendColliderLinks = { {
     { 0x0, 0x34D, 0x6DC }, { 0x0, 0x350, 0x758 }, { 0x4, 0x60, 0x748 },
@@ -94,23 +96,24 @@ f32 D_002758C0[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 
 
 
-// Initialises the placed object and sets its quad at +0x320 from a constant.
-void InitRedirectObject(RedirectObject* self)
+// Initialises the placed object and sets its tip offset (100 along x).
+void InitChainLink(ChainLink* self)
 {
     InitPlacedObject(self);
-    self->q320 = g_redirectObjectDefaultQuad;
+    self->tipOffset = g_chainLinkDefaultTipOffset;
 }
 
 
-// The start method of a redirect object: starts the placed object and, unless its parent is a
-// redirect object (the head of a chain starts the chain), counts the chain of redirect children,
-// allocates the 0x40-byte step of each link (its object, position, length and the point below it)
-// and the extra last step; with fewer than two links and f310 clear the chain is dropped.
-void StartRedirectObject(RedirectObject* self)
+// The start method of a chain link: starts the placed object and, unless its parent is a link
+// (the head of a chain starts the chain), counts the links (each link's first child of the class),
+// allocates the 0x40-byte step of each link (its object, position, length and the next link's
+// offset) and the extra step of the tip; with fewer than two links and headSwings clear the chain
+// is dropped.
+void StartChainLink(ChainLink* self)
 {
     PlacedObject* p;
     BaseObject* c;
-    RedirectStep* step;
+    ChainStep* step;
 
     StartPlacedObject(self);
     if (self->parent != 0 && IsObjectOfKind(self->parent, 0x5E) != 0) {
@@ -119,7 +122,7 @@ void StartRedirectObject(RedirectObject* self)
     p = self;
     if (self != 0) {
         do {
-            self->chainCount++;
+            self->stepCount++;
             c = (BaseObject*)p->children.head;
             while (c != 0 && IsObjectOfKind(c, 0x5E) == 0) {
                 c = c->next;
@@ -127,17 +130,17 @@ void StartRedirectObject(RedirectObject* self)
             p = (PlacedObject*)c;
         } while (c != 0);
     }
-    if (self->chainCount < 2 && self->f310 == 0) {
-        self->chainCount = 0;
+    if (self->stepCount < 2 && self->headSwings == 0) {
+        self->stepCount = 0;
         return;
     }
-    self->chainCount++;
-    self->steps = (RedirectStep*)AllocateZeroedFrontMemory(self->chainCount << 6);
+    self->stepCount++;
+    self->steps = (ChainStep*)AllocateZeroedFrontMemory(self->stepCount << 6);
     step = self->steps;
     p = self;
     if (self != 0) {
         do {
-            ((RedirectObject*)p)->target = self;
+            ((ChainLink*)p)->head = self;
             step->node = p;
             step->pos = p->v140;
             *(u32*)&step->length = Vu0::ToBits(Vu0::Length(Vu0::Q(p->pos)));
@@ -147,23 +150,21 @@ void StartRedirectObject(RedirectObject* self)
             }
             p = (PlacedObject*)c;
             if (c != 0) {
-                step->below = p->pos;
+                step->restOffset = p->pos;
             } else {
-                step->below = *(Vec4*)&self->q320;
+                step->restOffset = *(Vec4*)&self->tipOffset;
             }
             step++;
         } while (c != 0);
     }
-    TransformPointBetweenFrames(step[-1].node, 0, &step[-1].below, &step->pos);
+    TransformPointBetweenFrames(step[-1].node, 0, &step[-1].restOffset, &step->pos);
     step->length = step[-1].length;
 }
 
-extern s32 g_frameCount;
-extern f32 g_gameClock[];
 void OrthonormalizeMatrix(Mat3* m);
 
-// The clock's step, read through the clock's address.
-static inline const f32& ClockStep(const f32* clock) { return clock[2]; }
+// The clock's dt, read through the clock's address.
+static inline const f32& ClockDt(const GameClock* clock) { return clock->dt; }
 // The product a b of two rotations, returned (g++'s named return value, so that the rows are
 // stored where the caller's temporary is, with no address register). b's rows are read through a
 // pointer (mul_rotation.h's Indexed forms: retail's `lqc2 0x30(v0); addiu v0, v0, 0x30; lqc2
@@ -201,11 +202,11 @@ static inline Mat3 MulRotationValue2(const Mat3& a, const Mat3& b) return r
     *(u128*)&r.r[2] = Vu0::Q(z) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[2]));
 }
 
-// Steps the chain of redirect objects (once per frame): each link after the first is a point with a
+// Steps the chain of links (once per frame): each link after the first is a point with a
 // velocity and a fixed length. Gravity is added, then in sub-steps each link is bent back to within
 // maxBend of the one before it, damped by drag, pulled by the bend stiffness, moved and set back to
 // its length; at the end each link's object is turned along its segment.
-void SimulateRedirectChain(RedirectObject* self)
+void SimulateChain(ChainLink* self)
 {
     typedef Vu0::Vec Vec;
     if (self->frameStamp == g_frameCount) {
@@ -216,54 +217,54 @@ void SimulateRedirectChain(RedirectObject* self)
     if (self->steps == 0) {
         return;
     }
-    s32 first = self->f310 != 0 ? 1 : 2;
+    s32 first = self->headSwings != 0 ? 1 : 2;
     if (self->steps[first - 1].node->orientationAttachment != 0) {
-        self->targetIsSelf = 1;
+        self->resync = 1;
         return;
     }
     s32 i;
-    RedirectStep* step;
-    RedirectStep* prev;
+    ChainStep* step;
+    ChainStep* prev;
     Vec4 a;
     Vec4 d;
     Vec4 axis;
     Vec4 b;
     Vec4 c;
-    if (self->targetIsSelf != 0) {
-        for (i = 0; i < self->chainCount - 1; i++) {
+    if (self->resync != 0) {
+        for (i = 0; i < self->stepCount - 1; i++) {
             step = &self->steps[i];
             step->pos = step->node->v140;
         }
-        TransformPointBetweenFrames(step[-1].node, 0, &step[-1].below, &step->pos);
-        for (i = 0; i < self->chainCount - 1; i++) {
+        TransformPointBetweenFrames(step[-1].node, 0, &step[-1].restOffset, &step->pos);
+        for (i = 0; i < self->stepCount - 1; i++) {
             ComputeObjectMotionInFrame(step->node, 0, &step[1].pos, &step[1].vel, 0, 0, 0);
         }
-        self->targetIsSelf = 0;
+        self->resync = 0;
     }
     step = self->steps;
     step->pos = self->v140;
     ComputeObjectMotionInFrame(self, 0, &step->pos, &step->vel, 0, 0, 0);
-    if (self->f310 == 0) {
+    if (self->headSwings == 0) {
         step++;
-        TransformPointBetweenFrames(self, 0, &step[-1].below, &step->pos);
+        TransformPointBetweenFrames(self, 0, &step[-1].restOffset, &step->pos);
         ComputeObjectMotionInFrame(self, 0, &step->pos, &step->vel, 0, 0, 0);
     }
-    for (i = first; i < self->chainCount; i++) {
+    for (i = first; i < self->stepCount; i++) {
         step = &self->steps[i];
-        *(Vec*)&step->vel = Vu0::MulAddX(Vec::Of(step->vel), Vec::Of(self->gravity), Vec::ScalarAt(ClockStep(g_gameClock)));
+        *(Vec*)&step->vel = Vu0::MulAddX(Vec::Of(step->vel), Vec::Of(self->gravity), Vec::ScalarAt(ClockDt(&g_gameClock)));
     }
-    f32 h = ClockStep(g_gameClock) / (f32)self->iterations;
+    f32 h = ClockDt(&g_gameClock) / (f32)self->iterations;
     s32 k;
     for (k = 0; k < self->iterations; k++) {
-        if (self->f310 != 0) {
-            *(Vec*)&d = Vu0::RotateUntied(self->m1A0, Vec::Of(self->steps[0].below));
+        if (self->headSwings != 0) {
+            *(Vec*)&d = Vu0::RotateUntied(self->m1A0, Vec::Of(self->steps[0].restOffset));
             if (self->parent != 0) {
                 *(Vec*)&d = Vu0::RotateUntied(((PlacedObject*)self->parent)->m110, Vec::Of(d));
             }
         } else {
             *(Vec*)&d = Vu0::Sub(Vec::Of(self->steps[1].pos), Vec::Of(self->steps[0].pos));
         }
-        for (i = first; i < self->chainCount; i++) {
+        for (i = first; i < self->stepCount; i++) {
             step = &self->steps[i];
             prev = &self->steps[i - 1];
             *(Vec*)&a = Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos));
@@ -287,7 +288,7 @@ void SimulateRedirectChain(RedirectObject* self)
             *(Vec*)&step->pos = Vu0::MulAddX(Vec::Of(step->pos), Vec::Of(step->vel), Vec::Scalar(h));
             d = a;
         }
-        for (i = first; i < self->chainCount; i++) {
+        for (i = first; i < self->stepCount; i++) {
             step = &self->steps[i];
             prev = &self->steps[i - 1];
             Vec diff = Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos));
@@ -305,7 +306,7 @@ void SimulateRedirectChain(RedirectObject* self)
     Mat3 R;
     Mat3 M;
     Mat3 m;
-    if (self->f310 != 0) {
+    if (self->headSwings != 0) {
         if (self->parent != 0) {
             m = ((PlacedObject*)self->parent)->m110;
         } else {
@@ -314,7 +315,7 @@ void SimulateRedirectChain(RedirectObject* self)
     } else {
         m = self->m110;
     }
-    for (i = first - 1; i < self->chainCount - 1; i++) {
+    for (i = first - 1; i < self->stepCount - 1; i++) {
         step = &self->steps[i];
         *(Vec*)&a = Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos));
         Rec2195_224* rec = step->node->linkRecord;
@@ -324,7 +325,7 @@ void SimulateRedirectChain(RedirectObject* self)
         } else {
             M = MulRotationValue(m, step->node->m1A0);
         }
-        *(Vec*)&v = Vu0::Rotate(M, Vec::Of(step->below));
+        *(Vec*)&v = Vu0::Rotate(M, Vec::Of(step->restOffset));
         BuildRotationBetweenVectors(&v, &a, (f32*)&R);
         M = MulRotationValue2(R, M);
         OrthonormalizeMatrix(&M);
@@ -339,12 +340,12 @@ void SimulateRedirectChain(RedirectObject* self)
 }
 
 
-// Marks the object as redirecting to itself when its target is itself, and copies the other
+// Marks the chain for a resync when this link is its head (it was moved), and copies the other
 // object's frame.
-void MarkRedirectToSelf(RedirectObject* self, PlacedObject* other)
+void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
 {
-    if (self->target == self) {
-        self->targetIsSelf = 1;
+    if (self->head == self) {
+        self->resync = 1;
     }
     CopyPlacedObjectFrame(self, other);
 }
@@ -409,8 +410,6 @@ void StartTintBlendCollider(TintBlendCollider* self)
 struct TintGlowEffect;
 typedef s32 (*PrepareHitFn)(void* self, void* a1, void* a2);
 typedef void (*OwnerMessageFn)(void* self, void* a1);
-extern f32 g_gameClock[];
-
 
 // The collider's per-frame update: the turning collider's, resets its orientation when an
 // attachment drives it, sends the contacts it holds to their claiming owners (method 0x47, then
@@ -457,7 +456,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
         self->heldContacts = 0;
     }
     {
-        f32 d = g_gameClock[1] - self->tintStartTime;
+        f32 d = g_gameClock.time - self->tintStartTime;
         f32 x = g_tintSpringCurve[0] + d * (g_tintSpringCurve[1] + d * g_tintSpringCurve[2]);
         f32 c0 = ((f32*)&g_unitRange)[0];
         f32 c1 = ((f32*)&g_unitRange)[1];
@@ -472,14 +471,12 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
     SetScaledPositionSpring((PlacedObject*)self->primaryPart, f20 * g_tintPositionSpringScale[0]);
     SetScaledRotationSpring((PlacedObject*)self->primaryPart, f20 * g_tintRotationSpringScale);
     if (self->tinted != 0 && self->state != 2) {
-        f32 e = g_gameClock[1] - self->tintFadeTime;
+        f32 e = g_gameClock.time - self->tintFadeTime;
         if (2.0f < e) {
             self->tinted = 0;
         }
     }
 }
-
-extern f32 g_frameDt;
 
 // Recomputes the steering heading and pitch for this frame, stores the heading, rebuilds the
 // yaw-pitch matrix and sets the heading velocity to (-speed, 0, 0).
@@ -629,7 +626,6 @@ void SetTintBlendColliderTracked(TintBlendCollider* self, void* p)
     }
 }
 
-extern f32 g_gameClock[];
 extern Rgba4 g_defaultModelColor;
 
 struct UnitClamp {
@@ -654,11 +650,11 @@ void ApplyTintBlendColliderTint(TintBlendCollider* self, void* a1, void* a2)
         *(u32*)&col = 0x800000A0;
         if (self->tinted != 0) {
             if (self->state != 2) {
-                t = (g_gameClock[1] - self->tintFadeTime) * 0.5f;
+                t = (g_gameClock.time - self->tintFadeTime) * 0.5f;
             } else {
                 t = 0.0f;
             }
-            f32 r = Cosine((g_gameClock[1] - self->tintStartTime) * 10.0f);
+            f32 r = Cosine((g_gameClock.time - self->tintStartTime) * 10.0f);
             f32 a = g_tintBlendTimeCurve.x + t * (g_tintBlendTimeCurve.y + t * g_tintBlendTimeCurve.z);
             a = UnitClamp::Of(a, ((f32*)&g_unitRange)[0], ((f32*)&g_unitRange)[1]);
             f32 b = g_tintBlendPulseCurve[0] + r * (g_tintBlendPulseCurve[1] + r * g_tintBlendPulseCurve[2]);
@@ -739,7 +735,7 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
     if (HasLuckyCharm()) {
         self->tinted = 1;
     }
-    self->tintStartTime = g_gameClock[1];
+    self->tintStartTime = g_gameClock.time;
     ClearRootObjectStateBits(self->world, self, 7);
     if (req->kind == HIT_KIND_KNOCKBACK && req->onHit != 0) {
         req->onHit(req->context, self);
@@ -804,8 +800,6 @@ void CollectTintBlendColliderContacts(TintBlendCollider* self)
 struct TintBlendOutput { u8 pad0[0x94]; f32 contactValue; s32 f98; };
 
 typedef s32 (*TintBlendTestFn)(void* self, void* out, s32 end);
-
-extern f32 g_gameTime;
 
 // Sets the contact's value: when the class's method 56 says so, a quadratic ramp in the time
 // since the tint started, clamped to the unit range and scaled by a constant; otherwise 0.
@@ -872,11 +866,6 @@ s32 GetTintBlendColliderRequestPhase(TintBlendCollider* self)
     return self->tinted != 0;
 }
 
-extern f32 g_gameClock[];
-
-
-
-
 // Changes the collider's state: leaving state 2 or 3 stamps the tint fade time; entering 0 or 1
 // sets the walker's target (0x351, 0x352), and 2 or 3 teleport it to 0x354 or 0x355 (state 3 also
 // sets partMode) with the fade time held; states 0, 2 and 3 clear the heading velocity and face
@@ -887,11 +876,11 @@ void SetTintBlendColliderState(TintBlendCollider* self, s32 mode)
     if (mode != old) {
         switch (old) {
         case 2:
-            self->tintFadeTime = g_gameClock[1];
+            self->tintFadeTime = g_gameClock.time;
             break;
         case 3:
             self->partMode = 0;
-            self->tintFadeTime = g_gameClock[1];
+            self->tintFadeTime = g_gameClock.time;
             break;
         }
         switch (mode) {
@@ -925,6 +914,6 @@ void SetTintBlendColliderState(TintBlendCollider* self, s32 mode)
             break;
         }
         self->state = mode;
-        self->stateTime = g_gameClock[1];
+        self->stateTime = g_gameClock.time;
     }
 }

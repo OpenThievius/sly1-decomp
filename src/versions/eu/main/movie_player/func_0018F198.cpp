@@ -10,7 +10,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
     if (KeyIdOfMovie::Of(&pr, key) && OpenSectorStreamRange(&loc, &pr)) {
         InitMoviePlayback(self, &loc);
         while (!GetMpegDecoderStatus((MpegHandle*)&self->decoder)) {
-            AdvanceGameClockElapsed((GameClock*)g_gameClock);
+            AdvanceGameClockElapsed(&g_gameClock);
             UpdatePadConnection(&g_padRecord);
             s32 flag = 0;
             if (SameMovieKey::Of(key, &g_watchedMovieKey)) flag = g_keyedMovieWatched != 0;

@@ -40,7 +40,7 @@ struct PathCurveObject;   // path_curve_object.h
 struct AimBlendGrid;      // aim_blend_grid.h
 struct StateTrigger;      // state_trigger.h
 struct PlacedObject;
-struct RedirectObject;   // class 0x5E (redirect_object.h)
+struct ChainLink;        // class 0x5E (chain_link.h)
 struct StandIn;          // class 0x3F (child_group_object.h)
 struct CountedCollider;  // class 0x4C (counted_collider.h)
 struct OwnerSnapshotAttachment;         // attachment.h
@@ -502,8 +502,8 @@ struct Player : TurningCollider {
     Collider* containingCollider; // 0x2438: the object it is aimed at (func_001D66A8)
     void* textureObject;     // 0x243C
     Vec4U phaseSoundStates[5]; // 0x2440: D_002636A0 to D_002636E0 at set-up, copied whole (InitPlayer)
-    RedirectObject* tailChain; // 0x2490: link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water) [inference: Sly's ringed tail]
-    RedirectObject* secondChain; // 0x2494: link 0x5A; SetPlayerState gives it the same gravity as tailChain on entering and leaving HURT
+    ChainLink* tailChain;   // 0x2490: link 0x51; StartPlayer sets its iterations to 2, SetPlayerState its gravity (down when hurt, up in water) [inference: Sly's ringed tail]
+    ChainLink* secondChain; // 0x2494: link 0x5A; SetPlayerState gives it the same gravity as tailChain on entering and leaving HURT
     s32 canDoubleJump;      // 0x2498: set by a jump, cleared by the double jump and the air moves
     f32 f249C;               // 0x249C
     void* ledgeCollider;    // 0x24A0: the collider whose ledge the player holds
@@ -549,7 +549,7 @@ struct Player : TurningCollider {
     s32 foundNodeCount;     // 0x25EC: the number of f25F0 entries (func_00177990 adds up to 32); cleared by the cane attacks (func_001C61E0)
     PlacedObject* foundNodes[32]; // 0x25F0: the objects func_00177990's events reached, which DeliverObjectEvent skips
     BodyContact* queryContacts; // 0x2670: contacts func_00177990 reads, then gives back to the world's pool
-    s32 forcedOnOffObject;  // 0x2674: func_001D1200 compares it with f2678
+    OnOffObject* forcedOnOffObject; // 0x2674: the on-off object the player has forced on while sneaking or collecting a key (SetPlayerState); SetPlayerOnOffPhase compares it with ownOnOffObject
     OnOffObject* ownOnOffObject;    // 0x2678: the record func_001D1260 fills
     OnOffObject* keyCollectedOnOffObject; // 0x267C: link 0x169; on KEY_COLLECTED SetPlayerState makes it forcedOnOffObject and forces it to state 1
     f32 poseStampTime;      // 0x2680: the last time the pose was stamped (func_00172EE0)
@@ -592,7 +592,7 @@ struct Player : TurningCollider {
     f32 stunTime;           // 0x2758: when the stun was last turned on or off (SetStunActive)
     s32 stunActive;         // 0x275C: set while the stun is on
     void* mineDropAnim;     // 0x2760: link 0x155; SetPlayerState plays it in MINE_DROP
-    void* f2764;             // 0x2764
+    void* mineDetonateAnim; // 0x2764: link 0x156; SetPlayerState plays it in MINE_DETONATE
     s32 targetMemoCount;    // 0x2768: how many targetMemo entries are used (up to 0x20)
     u8 pad276C[0x2770 - 0x276C];
     union {

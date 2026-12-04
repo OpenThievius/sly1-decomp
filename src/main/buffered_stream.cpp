@@ -7,6 +7,7 @@
 // .data of its own, so the cut could lie from 0x138550 to 0x1385A0. The name is ours, after its
 // role.
 #include "common.h"
+#include "game_clock.h"
 #include "asm_func.h"
 #include "list_iter.h"
 #include "buffered_stream.h"
@@ -130,8 +131,6 @@ s32 OpenBufferedSectorStreamRange(BufferedStream* a, KeyId* pair)
 {
     return OpenBufferedSectorStream(a, pair->first, pair->second);
 }
-
-extern f32 g_gameClock[];
 
 void PushFontScale(s32 a, f32 x, f32 y);
 struct TextReader;
@@ -397,9 +396,6 @@ void UnpackBufferedStream(BufferedStream* d)
     d->unpackFlags = flags;
 }
 
-
-extern f32 g_gameTime;
-
 struct BaseObject;
 struct PlayingSound;
 struct Vec4;
@@ -617,8 +613,6 @@ void ReadBufferedRotation3(BufferedStream* self, void* out)
     ReadBufferedStreamBytes(self, 0xC, buffer + 0x20);
 }
 
-extern f32 g_gameTime;
-
 struct Font;
 struct TextReader;
 void* InitTextReader(TextReader* self, char* text, Font* font);
@@ -809,11 +803,6 @@ void ReadBufferedString(BufferedStream* self, u8** out)
 }
 
 LINKER_REMNANT(func_00138510);
-
-extern f32 g_gameTime;
-
-
-
 
 u16 ReadBufferedU16(BufferedStream* self);
 void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);

@@ -54,9 +54,7 @@ extern u8 g_groupMicroprogram[];
 extern u8 g_groupMicroprogramEnd[];
 void UploadProjectionConstants(void);
 void UploadCameraOncePerFrame(void);
-extern WarpPage* g_currentWarpPage;   // the warp page on view (warp_menu sets its mode and cursor)
 extern void* g_maskImageUploads[];
-extern Camera* g_camera;
 void SnapCameraZoom(void* self, f32 x);
 void WriteCameraMatricesPacket(Camera* self);
 typedef s32 (*SortCompareFn)(void* a, void* b);

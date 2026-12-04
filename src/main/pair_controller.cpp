@@ -10,6 +10,8 @@
 // .data is the globals below. Its name is ours, after its largest family, the pair controller and
 // the paired objects (classes 0x5F and 0x42); none of its families names the whole.
 #include "common.h"
+#include "assist_controller.h"
+#include "game_clock.h"
 #include "screen_fade.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
@@ -71,23 +73,6 @@ struct BaseObject;
 
 struct BaseObject;
 
-
-
-
-
-
-
-
-
-extern f32 g_gameClock[];
-
-
-
-extern f32 g_gameTime;
-
-
-extern Camera* g_camera;
-
 // A list walk whose frame pushes itself when it is made and pops itself when it goes out of scope.
 
 // The loop walks an intrusive list with an iterator that registers itself on a global stack
@@ -136,9 +121,6 @@ struct HeadingFrame {
 };
 
 extern const f32 g_walkerControlRamp[4];
-
-extern f32 g_frameDt;
-
 
 void ReadWalkerColliderInput(WalkerCollider* self, PadRecord* src);
 
@@ -330,8 +312,6 @@ void StartPadPattern(PadPatternPlayer* self, PadPattern* p, f32 f);
 
 extern f32 g_frameStep;
 
-
-extern u8 g_assistController[];
 
 
 
@@ -1037,11 +1017,11 @@ void UpdatePairController(PairController* self, f32 dt)
         break;
     case 2:
         if (self->count3BC < self->limit3B8) {
-            if (self->nextStartTime < g_gameClock[1]) {
+            if (self->nextStartTime < g_gameClock.time) {
                 SpawnPairedObject(self);
             }
         }
-        if (self->nextAttachTime < g_gameClock[1]) {
+        if (self->nextAttachTime < g_gameClock.time) {
             StartPairedObjects(self);
         }
         break;
@@ -1099,8 +1079,8 @@ s32 ChoosePairControllerState(PairController* self)
         break;
     case 5:
         if (self->target) {
-            if (self->target->state == 3 && self->target->stateTime + 3.0f < g_gameClock[1]) s = 6;
-        } else if (self->stateStartTime + 5.0f < g_gameClock[1]) {
+            if (self->target->state == 3 && self->target->stateTime + 3.0f < g_gameClock.time) s = 6;
+        } else if (self->stateStartTime + 5.0f < g_gameClock.time) {
             if (!self->link || self->link->f2D4 != 3) s = 6;
         }
         break;
@@ -1122,7 +1102,7 @@ void SetPairControllerState(PairController* self, s32 state)
     ListFrame frame;
     if (self->state == state) return;
     self->state = state;
-    self->stateStartTime = g_gameClock[1];
+    self->stateStartTime = g_gameClock.time;
     self->link = 0;
     switch (state) {
     case 0:
@@ -1159,7 +1139,7 @@ void SetPairControllerState(PairController* self, s32 state)
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         }
         for (o = self->head384; o; o = o->nextActive) SetPairedState(o, 8);
-        ResetAssist((AssistController*)g_assistController);
+        ResetAssist(&g_assistController);
         break;
     case 3:
         v = FindFirstObjectById(self->world, 0x105, 0x33E, 0);
@@ -1172,7 +1152,7 @@ void SetPairControllerState(PairController* self, s32 state)
             BaseObject* l = (BaseObject*)o->partner;
             if (l == 0 || l->parent != o) SetPairedState(o, 7);
         }
-        RaiseAssistForFailure((AssistController*)g_assistController, 1.0f);
+        RaiseAssistForFailure(&g_assistController, 1.0f);
         break;
     case 4:
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);
@@ -1310,7 +1290,7 @@ void StartPairedObjects(PairController* self)
             owner->maxSpeed = self->blendedSpeed;
             owner->maxTurn = self->blendedTurn;
             f32* fp = &self->attachDelayMin;
-            self->nextAttachTime = g_gameClock[1] + RandomFloatInRange(self->attachDelayMin, fp[1]);
+            self->nextAttachTime = g_gameClock.time + RandomFloatInRange(self->attachDelayMin, fp[1]);
             StartSoundEffect(-1, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             StartSoundEffect(0x14E, 0, (BaseObject*)node, 0, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         }
@@ -1345,7 +1325,7 @@ void UpdatePairControllerTuning(PairController* self, f32 dt)
     ClampedQuadratic::Get(t4, &self->blend.limit.q, dt);
     s32 n = (s32)((1.0f - t4) * self->blend.limit.value[0] + t4 * self->blend.limit.value[1]);
     if (self->limit624 < n && self->count380 == self->limit624) {
-        self->nextStartTime = g_gameClock[1] + RandomFloatInRange(self->startDelayMin, self->startDelayMax);
+        self->nextStartTime = g_gameClock.time + RandomFloatInRange(self->startDelayMin, self->startDelayMax);
     }
     self->limit624 = n;
 
@@ -1353,7 +1333,7 @@ void UpdatePairControllerTuning(PairController* self, f32 dt)
     ClampedQuadratic::Get(t5, &self->blend.attachLimit.q, dt);
     n = (s32)((1.0f - t5) * self->blend.attachLimit.value[0] + t5 * self->blend.attachLimit.value[1]);
     if (self->attachLimit < n && self->count39C == self->attachLimit) {
-        self->nextAttachTime = g_gameClock[1] + RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
+        self->nextAttachTime = g_gameClock.time + RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
     }
     self->attachLimit = n;
 }
@@ -1386,7 +1366,7 @@ void RemoveFinishedHitTarget(PairController* self, HitTarget* obj)
     obj->desc->m03(obj);
     if (self->count380 == self->limit624) {
         f32 t = RandomFloatInRange(self->startDelayMin, self->startDelayMax);
-        self->nextStartTime = g_gameClock[1] + t;
+        self->nextStartTime = g_gameClock.time + t;
     }
     self->count380 = self->count380 - 1;
 }
@@ -1463,12 +1443,12 @@ void FinishPairedObjectTransition(PairController* self, PairedObject* obj)
     obj->partner = 0;
     if (self->count380 == self->limit624) {
         f32 t = RandomFloatInRange(self->startDelayMin, self->startDelayMax);
-        self->nextStartTime = g_gameClock[1] + t;
+        self->nextStartTime = g_gameClock.time + t;
     }
     self->count380 = self->count380 - 1;
     if (self->count39C == self->attachLimit) {
         f32 t2 = RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
-        self->nextAttachTime = g_gameClock[1] + t2;
+        self->nextAttachTime = g_gameClock.time + t2;
     }
     self->count39C = self->count39C - 1;
     StartSoundEffect(0x51, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
@@ -1503,7 +1483,7 @@ void RemovePairedObject(PairController* self, PairedObject* obj)
     obj->desc->m03(obj);
     if (self->count39C == self->attachLimit) {
         f32 r = RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
-        self->nextAttachTime = g_gameClock[1] + r;
+        self->nextAttachTime = g_gameClock.time + r;
     }
     self->count39C = self->count39C - 1;
 }
@@ -1704,9 +1684,9 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
         SteerPairedObjectWithinArea(self, &v, 0);
         break;
     case 2: {
-        if (self->nextOffsetTime < g_gameClock[1] || GroundDistance(Vu0::Q(self->v140), Vu0::Q(self->offset570)) < 50.0f) {
+        if (self->nextOffsetTime < g_gameClock.time || GroundDistance(Vu0::Q(self->v140), Vu0::Q(self->offset570)) < 50.0f) {
             RandomizePairedObjectOffset((PairController*)self->controller, self);
-            self->nextOffsetTime = g_gameClock[1] + RandomFloatInRange(self->offsetWaitMin, self->offsetWaitMax);
+            self->nextOffsetTime = g_gameClock.time + RandomFloatInRange(self->offsetWaitMin, self->offsetWaitMax);
         }
         SteerPairedObjectWithinArea(self, &self->offset570, 0);
         break;
@@ -1785,7 +1765,7 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
     if (0.05235988f < __builtin_fabsf(turn)) {
         self->desc02()->m20(self, (Vec4*)&g_zeroVector);
     } else {
-        f32 speed = MinF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(delta))) / g_gameClock[2], self->maxSpeed);
+        f32 speed = MinF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
         if (backwards) {
             speed = -speed;
         }
@@ -1793,7 +1773,7 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
         Vu0::Q(v) = Vu0::FromFloats(speed, 0.0f, 0.0f);
         SetPlacedObjectLocalVelocity(self, &v);
     }
-    f32 w = turn / g_gameClock[2];
+    f32 w = turn / g_gameClock.dt;
     f32 lo = -self->maxTurn;
     if (w < lo) {
         w = lo;
@@ -1913,7 +1893,7 @@ void SetPairedState(PairedObject* self, s32 mode)
     self->state = mode;
     h = 0;
     s3 = 0;
-    self->stateTime = g_gameClock[1];
+    self->stateTime = g_gameClock.time;
     w = buf;
     switch (mode) {
     case 0: case 10:
@@ -2115,7 +2095,7 @@ s32 ApplyHitTargetHit(HitTarget* self, ObjectEvent* ev)
     if (st == 9) {
         goto done;
     }
-    if (g_gameClock[1] < self->stateTime + self->hitInterval) {
+    if (g_gameClock.time < self->stateTime + self->hitInterval) {
         goto done;
     }
     st += 1;
@@ -2152,7 +2132,7 @@ s32 ChooseHitTargetState(HitTarget* self)
             }
             goto end;
         }
-        f32 t = g_gameClock[1] - self->stateTime;
+        f32 t = g_gameClock.time - self->stateTime;
         if (self->recoverDelay < t) {
             v -= 1;
         }
@@ -2178,7 +2158,7 @@ void SetHitTargetState(HitTarget* self, s32 value)
         RemoveFinishedHitTarget((PairController*)self->controller, self);
     }
     self->state = value;
-    self->stateTime = g_gameClock[1];
+    self->stateTime = g_gameClock.time;
     void* a2 = self->soundHandle;
     if (a2 != 0) {
         s32 item = g_hitTargetStateIds[value];
@@ -2254,7 +2234,7 @@ void SetSoundStateObjectState(SoundStateObject* self, s32 idx)
     if (old == idx) return;
     self->state = idx;
     void* child = self->soundHandle;
-    f32 d = g_gameClock[1];
+    f32 d = g_gameClock.time;
     self->stateTime = d;
     if (child == 0) return;
     s32 v = g_soundStateSoundIds[idx];
@@ -2346,7 +2326,7 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
         }
         self->state = idx;
         void* s2 = 0;
-        self->stateTime = g_gameClock[1];
+        self->stateTime = g_gameClock.time;
         switch (idx) {
         case 1: {
             void* a2 = self->notifyRecord;
@@ -2426,10 +2406,10 @@ void RequestPadPattern(PadPatternPlayer* self, s32 a1, s32 a2)
 // the output while the step time lasts, then changes state (to 1 from state 3).
 void UpdatePadPattern(PadPatternPlayer* s)
 {
-    f32 dt = g_gameClock[5];
+    f32 dt = g_gameClock.step;
     switch (s->state) {
     case 2:
-        if (*(s32*)g_gameClock != 0 && s->timeLeft > 0.0f) {
+        if (g_gameClock.running != 0 && s->timeLeft > 0.0f) {
             s->stepTime -= dt;
             if (s->stepTime <= 0.0f) {
                 s->step++;

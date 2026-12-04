@@ -133,7 +133,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             self->f580 = 1;
             ResetTrailRing((TrailRing*)self->trail);
-            self->pulseFadeStart = g_gameTime[0];
+            self->pulseFadeStart = g_gameClock.time;
             break;
         case PLAYER_STATE_CONTEXT: {
             switch (self->contextMode) {
@@ -190,7 +190,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->targetNode = 0;
             self->targetTrack = 0;
             if (self->forcedOnOffObject != 0) {
-                SetOnOffObjectForcedState((void*)self->forcedOnOffObject, 0);
+                SetOnOffObjectForcedState(self->forcedOnOffObject, 0);
                 self->forcedOnOffObject = 0;
             }
             self->cameraSpringMode = 0;
@@ -264,7 +264,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     if (self->subState == PLAYER_SUBSTATE_DOUBLE_JUMP) {
                         limit = 1.25f;
                     }
-                    late = limit < g_gameTime[0] - self->stateStartTime;
+                    late = limit < g_gameClock.time - self->stateStartTime;
                 }
                 if (late == 1 && FindStateEntryIndex((StateGraph*)walker, PLAYER_WALKER_ENTRY_LAND_HARD)) {
                     walkerId = PLAYER_WALKER_ENTRY_LAND_HARD;
@@ -293,7 +293,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->linkReturnState = -1;
             self->linkTowardRamp = self->linkMoveRamp = 1.0f;
             anim = self->linkBlend;
-            self->linkPushTime = g_gameTime[0];
+            self->linkPushTime = g_gameClock.time;
             start = 0.5f;
             SetTurningColliderLinkFlag(self, 0);
             speed = 0.0f;
@@ -681,7 +681,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_SUBSTATE_KEY_COLLECTED:
             if (self->forcedOnOffObject != 0) {
-                SetOnOffObjectForcedState((void*)self->forcedOnOffObject, 0);
+                SetOnOffObjectForcedState(self->forcedOnOffObject, 0);
                 self->forcedOnOffObject = 0;
             }
             break;
@@ -702,7 +702,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->steerKeepsDirection = 0;
             self->canDoubleJump = 1;
             self->jumpStickPhase = 0;
-            f32 now = g_gameTime[0];
+            f32 now = g_gameClock.time;
             self->stickReleaseTime = now;
             self->stickFullTime = now;
             self->jumpStartTime = now;
@@ -863,7 +863,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             anim = PS(void*, 0x25C0);
             AimPlayerJumpAttackAhead(self);
-            self->caneModeEndTime = g_gameTime[0] + g_jumpAttackStrikeDuration;
+            self->caneModeEndTime = g_gameClock.time + g_jumpAttackStrikeDuration;
             break;
         case PLAYER_SUBSTATE_DIVE_COLLECTION:
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
@@ -925,44 +925,44 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         if (o->sneakUsesOnOffObject == 0) {
                             self->forcedOnOffObject = 0;
                         } else if (o->target != 0) {
-                            self->forcedOnOffObject = (s32)o->target;
+                            self->forcedOnOffObject = (OnOffObject*)o->target;
                         } else {
-                            self->forcedOnOffObject = (s32)self->ownOnOffObject;
+                            self->forcedOnOffObject = self->ownOnOffObject;
                             ResetPlayerOnOffObject(self);
-                            OnOffObject* p = (OnOffObject*)self->forcedOnOffObject;
+                            OnOffObject* p = self->forcedOnOffObject;
                             p->desc->m15(p, self->targetCurve->parent);
-                            ((OnOffObject*)self->forcedOnOffObject)->curve = self->targetCurve->curve;
+                            self->forcedOnOffObject->curve = self->targetCurve->curve;
                         }
                     } else if (self->targetPoint != 0) {
                         TargetPoint* o = self->targetPoint;
                         if (o->sneakUsesOnOffObject == 0) {
                             self->forcedOnOffObject = 0;
                         } else if (o->target != 0) {
-                            self->forcedOnOffObject = (s32)o->target;
+                            self->forcedOnOffObject = (OnOffObject*)o->target;
                         } else {
-                            self->forcedOnOffObject = (s32)self->ownOnOffObject;
+                            self->forcedOnOffObject = self->ownOnOffObject;
                             ResetPlayerOnOffObject(self);
-                            OnOffObject* p = (OnOffObject*)self->forcedOnOffObject;
+                            OnOffObject* p = self->forcedOnOffObject;
                             p->desc->m15(p, self->targetPoint->parent);
-                            ((OnOffObject*)self->forcedOnOffObject)->orbitsPoint = 1;
-                            ((OnOffObject*)self->forcedOnOffObject)->v400 = *(Vec4*)&self->targetPoint->pos;
-                            ((OnOffObject*)self->forcedOnOffObject)->orbitRadius = self->targetPoint->radius5C;
+                            self->forcedOnOffObject->orbitsPoint = 1;
+                            self->forcedOnOffObject->v400 = *(Vec4*)&self->targetPoint->pos;
+                            self->forcedOnOffObject->orbitRadius = self->targetPoint->radius5C;
                         }
                     }
-                    if ((OnOffObject*)self->forcedOnOffObject == self->ownOnOffObject) {
+                    if (self->forcedOnOffObject == self->ownOnOffObject) {
                         const Vec4* z = &g_zeroVector;
-                        OnOffObject* p = (OnOffObject*)self->forcedOnOffObject;
+                        OnOffObject* p = self->forcedOnOffObject;
                         p->desc02()->m1D(p, (Vec4*)z);
-                        p = (OnOffObject*)self->forcedOnOffObject;
+                        p = self->forcedOnOffObject;
                         p->desc02()->m1E(p, (Mat3*)&g_identityMatrix);
-                        p = (OnOffObject*)self->forcedOnOffObject;
+                        p = self->forcedOnOffObject;
                         p->desc02()->m20(p, (Vec4*)z);
-                        p = (OnOffObject*)self->forcedOnOffObject;
+                        p = self->forcedOnOffObject;
                         p->desc02()->m21(p, (Vec4*)z);
                     }
                     if (self->forcedOnOffObject != 0) {
-                        ((OnOffObject*)self->forcedOnOffObject)->switchedCollider = self;
-                        SetOnOffObjectForcedState((void*)self->forcedOnOffObject, 1);
+                        self->forcedOnOffObject->switchedCollider = self;
+                        SetOnOffObjectForcedState(self->forcedOnOffObject, 1);
                     }
                 }
                 break;
@@ -1036,7 +1036,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_KEY_UNLOCK:
             anim = self->subStateAnims[sub];
             if (sub == PLAYER_SUBSTATE_KEY_COLLECTED && self->keyCollectedOnOffObject != 0) {
-                self->forcedOnOffObject = (s32)self->keyCollectedOnOffObject;
+                self->forcedOnOffObject = self->keyCollectedOnOffObject;
                 SetOnOffObjectForcedState(self->keyCollectedOnOffObject, 1);
             }
             if (sub == PLAYER_SUBSTATE_KEY_UNLOCK) {
@@ -1194,18 +1194,18 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             anim = self->mineDropAnim;
             break;
         case PLAYER_SUBSTATE_MINE_DETONATE:
-            anim = PS(void*, 0x2764);
+            anim = self->mineDetonateAnim;
             break;
         }
     }
 
     if (state != self->state) {
         self->state = state;
-        self->stateStartTime = g_gameTime[0];
+        self->stateStartTime = g_gameClock.time;
     }
     if (sub != self->subState) {
         self->subState = sub;
-        self->subStateStartTime = g_gameTime[0];
+        self->subStateStartTime = g_gameClock.time;
     }
     SelectPlayerStateAnimation(self);
     SetPlayerPartLayers(self, layers);

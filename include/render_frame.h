@@ -14,6 +14,8 @@
 
 #include "base_object.h"
 
+struct Quad4;           // a quadword (shapes.h)
+
 struct RenderFrame {
     u8 pad00[0x04];
     u8* bufA;               // 0x04: render_frame.cpp (g_renderFrames), func_0015E810, func_0015EE80
@@ -36,5 +38,14 @@ typedef char check_RenderFrame[sizeof(RenderFrame) == 0x48 ? 1 : -1];
 
 extern RenderFrame g_renderFrames[2];   // render_frame.cpp
 extern RenderFrame* g_buildFrame;     // render_frame.cpp
+// Where the frame being built writes its next quadword of frame data (BeginRenderFrame points it
+// at the frame's data; the model drawing advances it a quadword at a time).
+extern Quad4* g_buildFrameData;     // render_frame.cpp
+extern s32 g_frameCount;            // the frames run so far (render_frame.cpp; main_loop.cpp counts)
+extern s32 g_lightingChangeFrame;   // g_frameCount when the lighting last changed (main_loop.cpp)
+// The memory of the frames' GS packet buffers (bufA, 0x80000 bytes each, func_0015E810), which
+// no C defines. func_0015E810 first writes the CRC-32 table func_0015EDB8 reads into it; the
+// movie player (func_0018F198) and the world loader (func_001E4EA8) use it as a stream buffer.
+extern u8 g_packetBufferMemory[];
 
 #endif

@@ -31,7 +31,7 @@ void CollectPanelEntriesOfClass(PanelMarkers_1358D0_eu* self, s32 kind, void* a2
     HeapSortRecords(entries, n, 0x20, kind == 0x2E ? CompareEntriesFlaggedLast : CompareEntriesByAttachedKey);
     s32 mayStart = 1;
     FillMemory(self->blockA, 0, 0x10);
-    if (!(g_panelStartCooldown < g_gameClock[1] - *(f32*)&self->countA)) {
+    if (!(g_panelStartCooldown < g_gameClock.time - *(f32*)&self->countA)) {
         mayStart = 0;
     }
     for (i = 0; i < n;) {
@@ -42,7 +42,7 @@ void CollectPanelEntriesOfClass(PanelMarkers_1358D0_eu* self, s32 kind, void* a2
         } else {
             want = self->state == 1 && IsObjectAttached((BaseObject*)e->obj) && i < limit && e->key < range;
         }
-        CameraHeading* cam = g_camera;
+        Camera* cam = g_camera;
         u128 ones = Vu0::Ones();
         Vu0::Q(d) = Vu0::Sub(Vu0::Q(e->v), Vu0::Q(cam->position));
         u32 signs = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), Vu0::Q(d), ones, Vu0::ScalarAt(e->radius)) ^ 0xF0;
@@ -51,8 +51,8 @@ void CollectPanelEntriesOfClass(PanelMarkers_1358D0_eu* self, s32 kind, void* a2
             f32 yaw = ArctangentOfRatio(d.y, d.x);
             u128 v = Vu0::Q(d);
             f32 rise = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(v, v))));
-            yaw = WrapAngle(yaw - g_camera->heading);
-            f32 pitch = WrapAngle(rise - g_camera->pitch);
+            yaw = WrapAngle(yaw - g_camera->ctl460.g08);
+            f32 pitch = WrapAngle(rise - g_camera->ctl460.pitch);
             if (g_camera->zoom * (g_camera->aspectScale * 0.45f) < yaw) {
                 self->blockA[0] = 1;
             } else if (yaw < g_camera->zoom * (g_camera->aspectScale * -0.45f)) {
@@ -87,7 +87,7 @@ void CollectPanelEntriesOfClass(PanelMarkers_1358D0_eu* self, s32 kind, void* a2
                 *(void**)((u8*)fx + 0x130) = a3;
                 *(void**)((u8*)fx + 0x134) = e->obj;
                 SetEffectPhase((Effect*)fx, 0);
-                *(f32*)&self->countA = g_gameClock[1];
+                *(f32*)&self->countA = g_gameClock.time;
                 self->markers[self->count].obj = e->obj;
                 self->markers[self->count].effect = fx;
                 self->count++;

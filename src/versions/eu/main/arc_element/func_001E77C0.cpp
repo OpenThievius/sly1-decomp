@@ -55,7 +55,7 @@ void UpdateArc(Obj_1E77C0_eu* self)
         {
         case 0:
         {
-            f32 f = self->fC70 + g_gameClock[5] * 5.0f;
+            f32 f = self->fC70 + g_gameClock.step * 5.0f;
             self->fC70 = f;
             if (1.0f <= f)
             {
@@ -66,7 +66,7 @@ void UpdateArc(Obj_1E77C0_eu* self)
         }
         case 2:
         {
-            f32 f = self->fC70 - g_gameClock[5] * 5.0f;
+            f32 f = self->fC70 - g_gameClock.step * 5.0f;
             self->fC70 = f;
             if (f <= 0.0f)
             {
@@ -88,7 +88,7 @@ void UpdateArc(Obj_1E77C0_eu* self)
         }
         if (g_displayMode != 4)
         {
-            self->fC5C = ApproachValueWithRamp(self->fC5C, self->fC60, g_gameClock[5], (RampProfile*)&self->fC64, 0);
+            self->fC5C = ApproachValueWithRamp(self->fC5C, self->fC60, g_gameClock.step, (RampProfile*)&self->fC64, 0);
             if (AreFloatsNearlyEqual(self->fC5C, self->fC60, 1e-4f) != 0)
             {
                 self->fC5C = 1.0f;
@@ -147,7 +147,7 @@ void UpdateArc(Obj_1E77C0_eu* self)
                 }
                 else
                 {
-                    e->f18 = ApproachValueWithRamp(e->f18, e->f1C, g_gameClock[5], (RampProfile*)q, 0);
+                    e->f18 = ApproachValueWithRamp(e->f18, e->f1C, g_gameClock.step, (RampProfile*)q, 0);
                 }
             }
         }

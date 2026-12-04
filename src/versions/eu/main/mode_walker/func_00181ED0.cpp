@@ -20,7 +20,7 @@ void SteerWalkerAimAtNearestTarget(AimReticle* element, PadStick* pad)
     f32 bestScore = 3.40282347e+38f;
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     AimSpot* chosen = 0;
-    for (AimSpot* o = *(AimSpot**)g_aimSpotList; o != 0; o = *(AimSpot**)&o->link) {
+    for (AimSpot* o = (AimSpot*)g_aimSpotList.list.head; o != 0; o = *(AimSpot**)&o->link) {
         GetObjectWorldPosition(o, &p);
         ProjectPointToCamera(g_camera, &p, (f32*)&p);
         if (p.z < 100.0f) {
@@ -40,15 +40,15 @@ void SteerWalkerAimAtNearestTarget(AimReticle* element, PadStick* pad)
             chosen = o;
         }
     }
-    self->rateX = ApproachValueWithRamp(self->rateX, pad->x, g_gameClock[2], (RampProfile*)g_walkerAimRateRamp, 0);
+    self->rateX = ApproachValueWithRamp(self->rateX, pad->x, g_gameClock.dt, (RampProfile*)g_walkerAimRateRamp, 0);
     f32 y = pad->y;
     if (g_saveData->optionFlags & 0x400) {
         y = -y;
     }
-    self->rateY = ApproachValueWithRamp(self->rateY, y, g_gameClock[2], (RampProfile*)g_walkerAimRateRamp, 0);
-    self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock[2] * self->rateX * g_walkerAimRateScale, -1.0f, 1.0f);
-    self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock[2] * self->rateY * g_walkerAimRateScale, -1.0f, 1.0f);
+    self->rateY = ApproachValueWithRamp(self->rateY, y, g_gameClock.dt, (RampProfile*)g_walkerAimRateRamp, 0);
+    self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock.dt * self->rateX * g_walkerAimRateScale, -1.0f, 1.0f);
+    self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock.dt * self->rateY * g_walkerAimRateScale, -1.0f, 1.0f);
     f32 far = 1000.0f;
-    self->aim[2] = ApproachValueWithRamp(self->aim[2], far >? best.z, g_gameClock[2], (RampProfile*)g_walkerAimDistanceRamp, 0);
+    self->aim[2] = ApproachValueWithRamp(self->aim[2], far >? best.z, g_gameClock.dt, (RampProfile*)g_walkerAimDistanceRamp, 0);
     self->target = chosen;
 }

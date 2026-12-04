@@ -13,6 +13,7 @@
 #define FONT_H
 
 #include "common.h"
+#include "vtable_entry.h"
 
 struct Font;
 
@@ -133,5 +134,10 @@ struct Font {
 };
 
 typedef char check_Font[sizeof(Font) == 0x88 ? 1 : -1];
+
+// The font's method table (font.cpp defines it, in .rodata), and the level's fonts, an array of
+// g_fontCount fonts LoadFonts allocates (font.cpp defines the pointer).
+extern const VtableEntry g_fontMethods[22];
+extern Font* g_fontRecords;
 
 #endif

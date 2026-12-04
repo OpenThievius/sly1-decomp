@@ -9,6 +9,8 @@
 // helpers, Mz. Ruby with her beat presses and timelines, the VIF writer, the attached set
 // and the screen fade.
 #include "common.h"
+#include "flag_table.h"
+#include "assist_controller.h"
 #include "agent_state.h"
 #include "boss_stage.h"
 #include "hit_kind.h"
@@ -35,6 +37,7 @@
 #include "state_reset_object.h"
 #include "attached_set.h"
 #include "packet_writer.h"
+#include "sound_level.h"
 #include "screen_fade.h"
 #include "transform_object.h"
 #include "oscillator.h"
@@ -107,13 +110,11 @@ void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 void CopyPlayerAttachBlock(MzRubyDodgeCollider* self);
 struct SwitchedCollider;
 void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator);
-extern s32 g_buttonCodeFlags;
 s32 IsPadSelectFlagHeld(World* self);
 s32 TestAgentMayContact(Agent* self, Collider* obj);
 void SetElementStackState(ElementStack* self, s32 state);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 s32 IsInsideRange(ValueRange* span, f32 x);
-extern float g_gameTime[];
 f32 WrapModulo(f32 x, f32 y);
 PlacedObject* FindNearestRaleighPlatform(void* a, void* b);
 void* FindObjectHandle(PlacedObject* self, s32 key);
@@ -124,7 +125,7 @@ void UpdateAgentGoal(Agent* self, s32 flag);
 void GetObjectWorldPosition(BaseObject* self, Vec4* out);
 void FaceAgentTowardGoalPoint(Agent* self);
 void UpdateAgentState(Agent* self);
-extern u8 g_flagTable[];
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 struct FlagTable;
 void SetWorldActiveFollower(World* self, void* v);
 s32 AreMenusAndFadeClear(void);
@@ -144,13 +145,9 @@ void* CopyToFrontMemory(s32 size, void* name);
 // 0xC9C and fills each obj).
 struct TempoObjectRef { s32 id; f32 f04; BaseObject* obj; };
 s32 ChooseAgentState(Agent* self);
-extern s32 g_previousSoundLevel;
-extern f32 g_elapsedTime[];
 void ApplyStackTimeScale(ElementStack* a, f32 f);
 void ReleasePadSelectFlag(World* self);
 void AcquirePadSelectFlag(World* a0);
-extern u32 g_padRouting;
-extern u32 g_padSelectFlags;
 extern s32 D_002701B8;
 extern void* FindActiveObjectSubGroup(void);
 extern void StartObjectSubGroupFinish(ObjectSubGroup* self);
@@ -364,7 +361,6 @@ void MarkBossBeaten(s32 n);
 struct FlaggedObject;
 struct AssistController;
 void LowerAssistForProgress(AssistController* obj, FlaggedObject* node);
-extern u8 g_assistController[];
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void CopyMemory(void* dst, void* src, u32 size);
 void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* e);
@@ -427,7 +423,6 @@ struct SameKeys {
         return ((o->signedWords[2] ^ o->signedWords[6]) ^ (t->signedWords[2] ^ t->signedWords[6])) == 0;
     }
 };
-extern void* g_currentWarpPage;
 extern s32 g_previousEpisodeIndex;
 struct WorldLoadRequest;
 struct WorldKeyBlock;
@@ -559,7 +554,6 @@ TempoObjectRef g_mzRubyBossObjectRefs[9] = {
 extern s32 g_mzRubyMusicSyncState;
 extern s32 g_unpackBytesPerElement[16];
 extern s32 g_stateResetObjectLinks[92];
-extern ScreenFade g_screenFade;
 extern f32 g_scaleTargetSmall;
 extern s32 g_warpSlotKindMasks[6];
 extern ObjectLink g_warpPageLinks[52];
@@ -620,7 +614,7 @@ void StartRaleighBoss(RaleighBoss* self)
     }
     self->phasesLeft = 4;
     for (u32 i = 0; i < 4; i++) {
-        self->phaseFlagIndices[i] = TakeFlagTableIndex((FlagTable*)g_flagTable);
+        self->phaseFlagIndices[i] = TakeFlagTableIndex(&g_flagTable);
     }
     StartConeAgent(self);
 }
@@ -703,10 +697,10 @@ void EnterRaleighBossState(RaleighBoss* self, s32 a, Animation* b)
             slot = 3;
             break;
         }
-        if (TestFlagTableBit((FlagTable*)g_flagTable, self->phaseFlagIndices[slot]) == 0) {
-            LowerAssistForProgress((AssistController*)g_assistController, 0);
+        if (TestFlagTableBit(&g_flagTable, self->phaseFlagIndices[slot]) == 0) {
+            LowerAssistForProgress(&g_assistController, 0);
         }
-        SetFlagTableBit((FlagTable*)g_flagTable, self->phaseFlagIndices[slot]);
+        SetFlagTableBit(&g_flagTable, self->phaseFlagIndices[slot]);
         self->phasesLeft = 3 - slot;
         DecrementGaugeCount(&g_gaugeBarElement);
         break;
@@ -1070,10 +1064,10 @@ void ResetElementStack(ElementStack* self)
     }
     s32 one = 1;
     self->resumeState = -1;
-    u8* base = (u8*)&g_padRecord;
+    PadRecord* pad = &g_padRecord;
     self->count = one;
     self->items[0] = 0;
-    SetPadPatternState((PadPatternPlayer*)((PadRecord*)base)->patternPlayer, 3);
+    SetPadPatternState((PadPatternPlayer*)pad->patternPlayer, 3);
     ResetScreenElements();
 }
 
@@ -1096,7 +1090,7 @@ void SetElementStackState(ElementStack* self, s32 state)
             }
         }
         self->state = state;
-    self->stateTime = g_elapsedTime[0];
+    self->stateTime = g_gameClock.elapsed;
     switch (state) {
     case 0:
         if (g_memoryCard.displayMode == 0) SetMemoryCardDisplayMode(&g_memoryCard, 1);
@@ -1135,7 +1129,7 @@ void SetElementStackState(ElementStack* self, s32 state)
 // channels toward 1.0 (factor 0.6) so sound follows the slow-down.
 void ApplyStackTimeScale(ElementStack* stack, f32 x)
 {
-    if (0.0f < g_gameTime[0]) {
+    if (0.0f < g_gameClock.time) {
         float t = (1.0f - x) * 0.6f + x;
         SetVolumeChannelFactor(4, 1, t);
         SetVolumeChannelFactor(4, 0, t);
@@ -1148,7 +1142,7 @@ void ApplyStackTimeScale(ElementStack* stack, f32 x)
 s32 AreMenusAndFadeClear(void)
 {
     if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE) goto fail;
-    if (IsPadSelectFlagHeld((World*)g_currentWorld) != 0) goto fail;
+    if (IsPadSelectFlagHeld(g_currentWorld) != 0) goto fail;
     if (g_pauseMenuElement.open != 0 && g_pauseMenuElement.page != 0) goto fail;
     if (g_mapScreenList.open != 0) goto fail;
     if (g_mapScreenList.mode != 0) goto fail;
@@ -1255,7 +1249,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
         const SwitchedColliderDescriptor* vt = h->desc05();
         if (vt->m49 != 0) {
             PadRecord* a;
-            if ((*(s32*)&g_padRouting) & 2)
+            if (g_padRouting & 2)
                 a = &g_padRecord;
             else
                 a = &g_blankPadRecord;
@@ -2053,7 +2047,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 g_player->desc05()->m4C(g_player, &msg);
                 o = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, 5, 0x13, 0);
                 EndMzRubyBossTimeline(o);
-                o->tauntTime = g_gameTime[0];
+                o->tauntTime = g_gameClock.time;
                 SetCachedVoiceParam(2, 1);
                 goto next;
             }
@@ -2063,7 +2057,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 Player* gl = g_player;
                 self->charmSpent = 1;
                 gl->pulseActive = 1;
-                f32 v = g_gameTime[0];
+                f32 v = g_gameClock.time;
                 gl->pulseFadeStart = v;
                 gl->pulseStartTime = v;
                 l = ((MzRubyBoss*)self->boss)->timeline;
@@ -2641,7 +2635,7 @@ void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e)
     clip = self->noteClips[dir];
     self->castNote = dir;
     self->castClip = clip;
-    self->castTime = g_gameTime[0];
+    self->castTime = g_gameClock.time;
     entry.note = dir;
     entry.beat = (f32)e->bar * 4.0f + e->beat + (f32)self->responseDelayBeats;
     AppendMzRubyExpectedPress(self->dodgeCollider, (const U64P*)&entry);
@@ -2679,7 +2673,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
             ChooseObjectPoolItem(line);
             ObjectPoolLaunch* sub = &line->launch;
             f32 half = self->beatLength * 0.5f;
-            f32 t = self->responseDelaySeconds + self->castTime - g_gameTime[0] + ((MzRubyDodgeCollider*)self->dodgeCollider)->timingWindowBeats * half;
+            f32 t = self->responseDelaySeconds + self->castTime - g_gameClock.time + ((MzRubyDodgeCollider*)self->dodgeCollider)->timingWindowBeats * half;
             u8* r = (u8*)line->chosenObject;
             FramePoint_001EBD10* fp = (FramePoint_001EBD10*)((MzRubyDodgeCollider*)self->dodgeCollider)->noteTargets[self->castNote];
             GetObjectPoolLaunchTransform(sub, &a, b.r, 0);
@@ -2740,7 +2734,7 @@ done:
 // at the next beat time (one more full length when that point has already passed).
 void SyncMzRubyBossPlayersToBeat(MzRubyBoss* self)
 {
-    f32 den = self->nextBeatTime - (*(f32*)&g_gameTime);
+    f32 den = self->nextBeatTime - g_gameTime;
     for (s32 k = 0; k < self->syncedPlayerCount; k++) {
         BeatSyncedPlayer* e = &self->syncedPlayers[k];
         AnimationPlayer* o = e->player;
@@ -4169,17 +4163,17 @@ void SetStateAndNotify(StateResetObject* self, s32 state)
     if (self->id2D0 != state) {
         if (state != 0) {
             if (state == 2)
-                SetGatheredWalkerTargets((World*)g_currentWorld, self->targetCount, (ZoneTargetEntry*)self->targets, self, 1);
+                SetGatheredWalkerTargets(g_currentWorld, self->targetCount, (ZoneTargetEntry*)self->targets, self, 1);
         } else {
             if (self->id2D0 == 2)
-                SetGatheredWalkerTargets((World*)g_currentWorld, self->targetCount, (ZoneTargetEntry*)self->targets, self, 0);
+                SetGatheredWalkerTargets(g_currentWorld, self->targetCount, (ZoneTargetEntry*)self->targets, self, 0);
         }
         StateChangeMsg evt;
         evt.old = self->id2D0;
         evt.self = self;
         evt.cur = state;
         self->id2D0 = state;
-        self->stateTime = g_gameTime[0];
+        self->stateTime = g_gameClock.time;
         self->desc->m0E(self, 0x16, &evt);
     }
 }
@@ -4432,7 +4426,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     if (self->mode == mode) goto L0410;
     if (self->mode == SCREEN_FADE_MODE_LOADING) {
         if (g_currentWarpPage != 0) {
-            SetWarpPageMode((WarpPage*)g_currentWarpPage, 0);
+            SetWarpPageMode(g_currentWarpPage, 0);
         }
     }
     if (mode == SCREEN_FADE_MODE_FADING_OUT) goto L02E0;
@@ -4476,7 +4470,7 @@ L0300:
         if (v == -1) goto L034C;
         s32 a1 = 10;
         if (a3 != 0) a1 = a2;
-        SetWarpCursor((WarpPage*)g_currentWarpPage, a1, 3);
+        SetWarpCursor(g_currentWarpPage, a1, 3);
         ShowCountedScreenElement(g_currentWorld);
         goto L0364;
     }
@@ -4529,7 +4523,7 @@ L03EC:
 L0400:
     self->mode = mode;
 L0404:
-    self->modeStartTime = g_elapsedTime[0];
+    self->modeStartTime = g_gameClock.elapsed;
 L0410:
     return;
 }

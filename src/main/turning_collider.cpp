@@ -233,7 +233,6 @@ void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad)
     g_previousStickLevel = level;
 }
 
-extern f32 g_gameTime[];
 extern s32 g_lastPhaseSoundId;
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
@@ -247,7 +246,7 @@ void PlayPhaseCrossingSound(Player* self, f32* p, f32 f) {
     f32 old = self->stepPhase;
     f32 ang;
     self->stepPhase = f;
-    if (g_gameTime[0] - self->f6C8 < g_phaseSoundMinInterval[0]) return;
+    if (g_gameClock.time - self->f6C8 < g_phaseSoundMinInterval[0]) return;
     if (WrapModulo(f - p[0], 1.0f) < 0.5f && 0.5f < WrapModulo(old - p[0], 1.0f)) {
         ang = p[2];
     } else if (WrapModulo(self->stepPhase - p[1], 1.0f) < 0.5f && 0.5f < WrapModulo(old - p[1], 1.0f)) {
@@ -417,8 +416,6 @@ void StepTurningCollider(TurningCollider* self, f32 dt)
     StepCollider(self, dt);
     ApplyTurningColliderDrive(self);
 }
-
-extern f32 g_frameDt;
 
 // Turns the collider toward its heading matrix at the current frame's step (turnGain), then, when
 // it follows a mesh, adds two constrained forces derived from cross products of its two angular

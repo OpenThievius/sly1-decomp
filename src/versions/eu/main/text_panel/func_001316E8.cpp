@@ -100,7 +100,7 @@ void DrawCompassStrip(Obj_eu_1316E8* self, PacketWriter* gs)
     s32 grey = 0xFF808080;
     f32 half = 0.5f;
     f32 row = 6.0f;
-    f32 a = WrapModulo(g_camera->heading + 0.39269909f, 6.2831855f);
+    f32 a = WrapModulo(g_camera->ctl460.g08 + 0.39269909f, 6.2831855f);
     f32 w = g_compassLabelWidth + 4.0f;
     s32 cur = (s32)(a / 0.78539819f);
     s32 prev = (cur + 7) & 7;

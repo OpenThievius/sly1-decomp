@@ -4,6 +4,7 @@
 // func_001DFE80 here) points to; its .data is the style its static initialiser builds and the
 // buffer the best time is written into.
 #include "common.h"
+#include "game_clock.h"
 #include "pause_menu_page.h"
 #include "asm_func.h"
 #include "switched_collider.h"
@@ -164,7 +165,6 @@ void SetBestTimeState(SprintCaption* self, s32 n);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-extern f32 g_gameTime;
 extern s32 D_002701C4;
 extern s32 g_timerRateExponent;
 

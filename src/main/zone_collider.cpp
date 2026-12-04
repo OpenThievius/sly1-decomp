@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "assist_controller.h"
+#include "game_clock.h"
 #include "pickup.h"
 #include "asm_functions.h"
 #include "flag_table.h"
@@ -50,7 +52,7 @@ f32* g_planeTreeEmptyBelow[4] = { g_planeTreeBelowBounds, 0, 0, 0 };
 f32* g_planeTreeEmptyAbove[3] = { g_planeTreeAboveBounds, 0, 0 };
 s32 g_discSectorCheckState = 0;
 
-extern u8 g_flagTable[];
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 
 // Initialises a masked collider: scale range 0.8 to 1.2, tint of 16 in each channel, a new
 // flag-table index and no receiver.
@@ -67,7 +69,7 @@ void InitMaskedCollider(MaskedCollider* self)
     o->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK] = OBJECT_EVENT_FLAG_STRIKE;
     o->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE] = OBJECT_EVENT_FLAG_STRIKE;
     o->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE] = OBJECT_EVENT_FLAG_STRIKE;
-    o->id688 = TakeFlagTableIndex((FlagTable*)g_flagTable);
+    o->id688 = TakeFlagTableIndex(&g_flagTable);
     o->receiverKey = -1;
 }
 
@@ -137,8 +139,6 @@ void StartMaskedCollider(MaskedCollider* self)
     AppendQueuedCall(self->world, (void*)AttachMaskedColliderChildren, self, 0, 0);
 }
 
-extern u8 g_flagTable[];
-
 // A list walk's frame (ListFrame's words) with one more word after it, the flag
 // func_00199C10 reads for each child.
 struct ListFrameWithFlag { s32 list; s32 cursor; s32 link; s32 prev; s32 out; };
@@ -155,7 +155,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
     MaskedCollider* n;
     s32 i;
     MaskedQueueEntry* e;
-    if (TestFlagTableBit((FlagTable*)g_flagTable, self->id688)) self->busy = 1;
+    if (TestFlagTableBit(&g_flagTable, self->id688)) self->busy = 1;
     s32 l = (s32)&self->children;
     fr.cursor = l;
     fr.list = l;
@@ -293,7 +293,6 @@ void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in,
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-extern u8 g_assistController[];
 extern u8 g_zeroVector[];
 
 // The sound a released zone plays (the block at 0x6B4, func_0013DAF0).
@@ -318,7 +317,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
     if (self->hold != 0) {
         return;
     }
-    wasSet = TestFlagTableBit((FlagTable*)g_flagTable, self->id688) != 0;
+    wasSet = TestFlagTableBit(&g_flagTable, self->id688) != 0;
     if (self->quiet == 0) {
         for (i = 0; i < self->count550; i++) {
             MaskedQueueEntry* e = &self->slots[i];
@@ -408,7 +407,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 SendPointEventToWorldListener((Quad16*)&self->v140, radius);
             }
             TransformPointBetweenFrames(self, 0, &self->point6A0, &point);
-            DropRewardPickups((AssistController*)g_assistController, &point, self->coinDropCount, self->coinDropKeepsCountdowns);
+            DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropKeepsCountdowns);
             ZoneSound* sound = (ZoneSound*)self->soundParams;
             if (sound != 0) {
                 StartSoundEffect(sound->sound, 0, 0, &self->v140, sound->farRange, sound->nearRange, sound->volume, 0.0f, 0.0f, 0, 0);
@@ -421,7 +420,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
         }
     }
     self->hold = 1;
-    SetFlagTableBit((FlagTable*)g_flagTable, self->id688);
+    SetFlagTableBit(&g_flagTable, self->id688);
     self->desc->m0E(self, 14, self);
     if (wasSet) {
         TriggerScriptEvent(self, 0x16, 0, 0);
@@ -430,17 +429,15 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
     }
 }
 
-extern u8 g_flagTable[];
-
 
 // Sets the hold flag and mirrors it in the collider's flag-table bit.
 void SetObjectHold(MaskedCollider* self, s32 v)
 {
     self->hold = v;
     if (v != 0) {
-        SetFlagTableBit((FlagTable*)g_flagTable, self->id688);
+        SetFlagTableBit(&g_flagTable, self->id688);
     } else {
-        ClearFlagTableBit((FlagTable*)g_flagTable, self->id688);
+        ClearFlagTableBit(&g_flagTable, self->id688);
     }
 }
 
@@ -582,8 +579,6 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* msg)
     return 0;
 }
 
-extern f32 g_gameTime;
-
 // Updates the collider; state 1 moves to state 2 once the object has been tried twice or its
 // time limit has passed since the stamp.
 void UpdateTimedState(TimedStateObject* self, f32 dt)
@@ -631,7 +626,6 @@ s32 TestTimedStateContact(TimedStateObject* node, Collider* src)
     return 1;
 }
 
-extern f32 g_gameTime;
 void FadeOutPlacedObject(Collider* self, f32 time);
 
 // Changes the timed state and stamps the time; entering state 2 fades the object out.
@@ -1007,12 +1001,10 @@ bool AppendToObjectQueue(IdQueue* queue, s32 value) {
 	return queue->count < 16;
 }
 
-extern u8 g_flagTable[];
-
 // Gives the zone record a flag-table index and no sequence.
 void InitZoneRecord(TriggerZoneRecord* s)
 {
-    s->id120 = TakeFlagTableIndex((FlagTable*)g_flagTable);
+    s->id120 = TakeFlagTableIndex(&g_flagTable);
     s->sequenceId = -1;
 }
 
@@ -1042,8 +1034,6 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* a1)
     g_activeListFrames = (ListFrame*)it.prev;
 }
 
-extern u8 g_flagTable[];
-
 void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 // Starts a zone record: mode -1, resolves the objects of both pairs, and, for a persistent
@@ -1063,7 +1053,7 @@ void StartZoneRecord(TriggerZoneRecord* self)
         p++;
     } while (--n >= 0);
     if (self->persistent != 0) {
-        if (TestFlagTableBit((FlagTable*)g_flagTable, self->id120)) {
+        if (TestFlagTableBit(&g_flagTable, self->id120)) {
             AppendQueuedCall((World*)target, (void*)DeferZoneRecordActivation, self, 0, 0);
         }
     }
@@ -1090,7 +1080,6 @@ void SetZoneEntry(TriggerZoneRecord* self, s32 a, s32 b, s32 c, s32 d)
     UpsertKeyedEntry((ZoneTargetEntry*)self->table14C, 8, &self->count148, a, b, c, d);
 }
 
-extern f32 g_gameTime;
 void ClearRootTries(PlacedObject* self);
 
 // Changes the zone record's mode and stamps the time; going from 0 to 1 activates the record,
@@ -1260,8 +1249,6 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 mode, s32 p, s32 q)
 
 enum Kind_13EF50 { kind_13EF50_2 = 2 };
 
-extern u8 g_flagTable[];
-
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
@@ -1285,7 +1272,7 @@ void ActivateZoneRecord(TriggerZoneRecord* self, s32 p, s32 q)
         SetZoneMode(self, 2);
     }
     if (self->persistent != 0) {
-        SetFlagTableBit((FlagTable*)g_flagTable, self->id120);
+        SetFlagTableBit(&g_flagTable, self->id120);
     }
     self->owner->desc->m0E(self->owner, 0xC, self);
 }
@@ -1423,7 +1410,7 @@ void StartTriggerZone(TriggerZone* self)
                 node->desc->m03(node);
             }
             if (IsObjectOfKind(node, 0x76)) {
-                self->markerNode = (s32)node;
+                self->hook = (HookSpot*)node;
             }
             void* next = *(void**)frame.cursor;
             frame.cursor = (void*)((s32)next + frame.next_off);
@@ -1689,7 +1676,6 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
 }
 
 extern Player* g_player;
-extern f32 g_gameTime;
 
 s32 FindNearestStoredPoint(TriggerZone* self, f32* out);
 void ClearRootTries(PlacedObject* self);
@@ -1706,7 +1692,7 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
         Player* g = g_player;
         f32 t;
         if (g) {
-            if (g->state == 3 && (s32)g->boundObject == self->markerNode) self->zone.stamp = g_gameTime;
+            if (g->state == 3 && g->boundObject == self->hook) self->zone.stamp = g_gameTime;
         }
         t = self->zone.duration;
         if (0.0f <= t) {
@@ -1739,7 +1725,7 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
             Player* g = g_player;
             r = 0;
             if (g) {
-                if (g->state == 3) r = (s32)g->boundObject == self->markerNode;
+                if (g->state == 3) r = g->boundObject == self->hook;
             }
             break;
         }
@@ -2053,7 +2039,6 @@ void AddIncludedKind(TriggerZone* self, s32 value)
 }
 
 struct Camera;
-extern void* g_camera;
 
 // Adds a kind to the zone's list of kinds that do not count.
 void AddExcludedKind(TriggerZone* self, s32 value)

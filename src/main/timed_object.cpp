@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_clock.h"
 #include "hit_kind.h"
 #include "object_event.h"
 #include "player_state.h"
@@ -45,14 +46,10 @@ void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
 
 s32 IsObjectOfKind(BaseObject* list, s32 key);
 
-extern f32 g_gameClock[];
 s32 g_groupStaggerDirty = 0;
 
 
 void StartPlacedObject(PlacedObject* self);
-
-
-extern f32 g_gameTime[];
 
 ObjectLink g_sequencedObjectLinks[2] = {
     { 2, 0x28C, 0x5D0 },
@@ -101,7 +98,7 @@ void EnterTimedObjectState(TimedObject* self, s32 state)
         TriggerScriptEvent(self, 2, 0, 0);
     }
     self->state = state;
-    self->stateStartTime = g_gameTime[0];
+    self->stateStartTime = g_gameClock.time;
 }
 
 // Whether a timed object takes value: always when it accepts everything, otherwise when value is
@@ -379,7 +376,7 @@ void StaggerGroupOffsets()
         n = (TimedGroup*)g_currentWorld->list1CA8.head;
         while (n != 0) {
             if (n->state != 8) {
-                n->nextStepTime = g_gameClock[1] + (0.03333333507180214f / (f32)count) * (f32)idx;
+                n->nextStepTime = g_gameClock.time + (0.03333333507180214f / (f32)count) * (f32)idx;
                 idx++;
             }
             n = n->listNext;
@@ -413,7 +410,7 @@ void UpdateTimedGroup(TimedGroup* self, f32 amount)
     cmd = self->state;
     switch (cmd) {
     case 0:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime)
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime)
             cmd = 1;
         if (self->desc30()->m48)
             self->desc30()->m48(self, &cmd);
@@ -424,7 +421,7 @@ void UpdateTimedGroup(TimedGroup* self, f32 amount)
             self->desc30()->m48(self, &cmd);
         break;
     case 3:
-        if (self->endDuration < g_gameTime[0] - self->stateStartTime) {
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
             if (self->repeating == 0) {
                 cmd = 8;
                 break;
@@ -440,7 +437,7 @@ void UpdateTimedGroup(TimedGroup* self, f32 amount)
             self->desc30()->m48(self, &cmd);
         break;
     case 4:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime)
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime)
             cmd = 5;
         if (self->desc30()->m48)
             self->desc30()->m48(self, &cmd);
@@ -452,7 +449,7 @@ void UpdateTimedGroup(TimedGroup* self, f32 amount)
             self->desc30()->m48(self, &cmd);
         break;
     case 7:
-        if (self->repeatEndDuration < g_gameTime[0] - self->stateStartTime)
+        if (self->repeatEndDuration < g_gameClock.time - self->stateStartTime)
             cmd = 8;
         else if (self->desc30()->m48)
             self->desc30()->m48(self, &cmd);
@@ -601,11 +598,11 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
     Vec4 p0;
     Vec4 p1;
     Vec4 mid;
-    if (g_gameTime[0] < self->nextStepTime) {
+    if (g_gameClock.time < self->nextStepTime) {
         return;
     }
     s32 i = 0;
-    self->nextStepTime = g_gameTime[0] + 0.033333335f;
+    self->nextStepTime = g_gameClock.time + 0.033333335f;
     PushBackMemoryMark();
     Vec4* pts = AllocateBackMemory(self->widestCurveCount << 4);
     while (i < self->groupCount) {
@@ -794,7 +791,7 @@ f32 ComputeTimedGroupRamp(TimedGroup* o, TimedGroupChild* c)
         if (t0 == 0.0f) {
             r = o->fade;
         } else {
-            f32 q = (g_gameTime[0] - o->stateStartTime) / t0;
+            f32 q = (g_gameClock.time - o->stateStartTime) / t0;
             m = o->fade;
             if (q < 0.0f)
                 r = 0.0f;
@@ -818,7 +815,7 @@ f32 ComputeTimedGroupRamp(TimedGroup* o, TimedGroupChild* c)
             r = 0.0f;
         } else {
             f32 m = o->fade;
-            r = 1.0f - (g_gameTime[0] - o->stateStartTime) / t;
+            r = 1.0f - (g_gameClock.time - o->stateStartTime) / t;
             if (r < 0.0f)
                 r = 0.0f;
             else if (m < r)
@@ -882,16 +879,16 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt) {
     st = self->state;
     switch (self->state) {
     case 0:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime) st = 1;
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime) st = 1;
         break;
     case 2:
         st = 3;
         break;
     case 3:
-        if (self->endDuration < g_gameTime[0] - self->stateStartTime) st = 8;
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) st = 8;
         break;
     case 4:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime) st = 5;
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime) st = 5;
         break;
     case 1:
     case 5:
@@ -905,7 +902,7 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt) {
         case 0:
             if (g_player && g_player->desc06()->m4B(g_player, HIT_KIND_BURN)) {
                 s1 = 2;
-            } else if (self->substate0Duration < g_gameTime[0] - self->substateStartTime) {
+            } else if (self->substate0Duration < g_gameClock.time - self->substateStartTime) {
                 if (g_player) {
                     u8 buf[16];
                     InitHitRequest((HitRequest*)buf, HIT_KIND_BURN, self);
@@ -919,10 +916,10 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt) {
             }
             break;
         case 1:
-            if (self->substate1Duration < g_gameTime[0] - self->substateStartTime) s1 = 2;
+            if (self->substate1Duration < g_gameClock.time - self->substateStartTime) s1 = 2;
             break;
         case 2:
-            if (self->substate2Duration < g_gameTime[0] - self->substateStartTime) {
+            if (self->substate2Duration < g_gameClock.time - self->substateStartTime) {
                 s1 = -1;
                 st = 5;
             }
@@ -931,7 +928,7 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt) {
         EnterSequencedSubstate(self, s1);
         goto tail;
     case 7:
-        if (self->endDuration < g_gameTime[0] - self->stateStartTime) st = 8;
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) st = 8;
         break;
     case 8:
         if (self->triggerHeld == 0) {
@@ -984,7 +981,7 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
             if (self->beginDuration == 0.0f) {
                 t = 1.0f;
             } else {
-                t = (g_gameTime[0] - self->stateStartTime) / self->beginDuration;
+                t = (g_gameClock.time - self->stateStartTime) / self->beginDuration;
                 t = ClampRange(t, 0.0f, 1.0f);
             }
             Vu0::Q(scale) = Vu0::Splat(t);
@@ -997,7 +994,7 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
             if (self->endDuration == 0.0f) {
                 t = 0.0f;
             } else {
-                t = 1.0f - (g_gameTime[0] - self->stateStartTime) / self->endDuration;
+                t = 1.0f - (g_gameClock.time - self->stateStartTime) / self->endDuration;
                 t = ClampRange(t, 0.0f, 1.0f);
             }
             Vu0::Q(scale) = Vu0::Splat(t);
@@ -1017,7 +1014,7 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
                 if (self->substate0Duration == 0.0f) {
                     r = 0.1f;
                 } else {
-                    r = 1.0f - (g_gameTime[0] - self->substateStartTime) / self->substate0Duration;
+                    r = 1.0f - (g_gameClock.time - self->substateStartTime) / self->substate0Duration;
                     if (r < 0.1f) {
                         r = 0.1f;
                         scale.z = scale.y = r;
@@ -1033,7 +1030,7 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
                     if (self->substate1Duration == 0.0f) {
                         w = 1.0f;
                     } else {
-                        w = ClampRange((g_gameTime[0] - self->substateStartTime) / self->substate1Duration, 0.0f, 1.0f);
+                        w = ClampRange((g_gameClock.time - self->substateStartTime) / self->substate1Duration, 0.0f, 1.0f);
                     }
                     Vec4 blend;
                     Vu0::Q(blend) = Vu0::MulXSum(Vu0::Q(self->v140), Vu0::Scalar(1.0f - w), Vu0::Q(((Collider*)g_player)->v140), Vu0::Scalar(w));
@@ -1046,7 +1043,7 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
                 if (self->substate2Duration == 0.0f) {
                     r = 1.0f;
                 } else {
-                    r = (g_gameTime[0] - self->substateStartTime) / self->substate2Duration;
+                    r = (g_gameClock.time - self->substateStartTime) / self->substate2Duration;
                     r = ClampRange(r, 0.1f, 1.0f);
                 }
                 scale.z = scale.y = r;
@@ -1156,7 +1153,7 @@ void RequestSequencedObjectEnd(SequencedObject* self)
     StateTrigger* r = self->trigger;
     if (r != 0) {
         if (r->state == 1) {
-            if (__builtin_fabsf(g_gameTime[0] - r->stateTime) < 0.2f) {
+            if (__builtin_fabsf(g_gameClock.time - r->stateTime) < 0.2f) {
                 self->triggerHeld = r->state;
             }
         }
@@ -1235,7 +1232,7 @@ void EnterSequencedSubstate(SequencedObject* self, s32 arg)
         break;
     }
     self->state5D8 = arg;
-    self->substateStartTime = g_gameTime[0];
+    self->substateStartTime = g_gameClock.time;
 }
 
 // Initialiser of the blink object: the timed object's, with its animation ranges and frame
@@ -1279,13 +1276,13 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
     state = self->state;
     switch (state) {
     case 0:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime) {
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
             state = 1;
         }
         break;
     case 1:
         if (0.0f <= self->blinkDuration) {
-            if (self->blinkDuration < g_gameTime[0] - self->stateStartTime) {
+            if (self->blinkDuration < g_gameClock.time - self->stateStartTime) {
                 state = 3;
                 break;
             }
@@ -1295,18 +1292,18 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
         }
         break;
     case 3:
-        if (self->endDuration < g_gameTime[0] - self->stateStartTime) {
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
             state = 8;
         }
         break;
     case 4:
-        if (self->beginDuration < g_gameTime[0] - self->stateStartTime) {
+        if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
             state = 5;
         }
         break;
     case 5:
         if (0.0f <= self->blinkDuration) {
-            if (self->blinkDuration < g_gameTime[0] - self->stateStartTime) {
+            if (self->blinkDuration < g_gameClock.time - self->stateStartTime) {
                 state = 7;
                 break;
             }
@@ -1316,13 +1313,13 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
         }
         break;
     case 7:
-        if (self->endDuration < g_gameTime[0] - self->stateStartTime) {
+        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
             state = 8;
         }
         break;
     case 8:
         if (self->triggerHeld == 0) {
-            if (self->restartDelay < g_gameTime[0] - self->stateStartTime) {
+            if (self->restartDelay < g_gameClock.time - self->stateStartTime) {
                 switch (self->repeating) {
                 case 0:
                     state = 0;
@@ -1413,7 +1410,7 @@ void RequestBlinkObjectEnd(BlinkObject* self)
     StateTrigger* r = self->trigger;
     if (r != 0) {
         if (r->state == 1) {
-            if (__builtin_fabsf(g_gameTime[0] - r->stateTime) < 0.2f) {
+            if (__builtin_fabsf(g_gameClock.time - r->stateTime) < 0.2f) {
                 self->triggerHeld = r->state;
             }
         }
@@ -1506,7 +1503,7 @@ void SetBlinkObjectFrame(BlinkObject* self)
         start = self->stateStartTime;
         break;
     case 3:
-        frame = (s32)((g_gameTime[0] - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
+        frame = (s32)((g_gameClock.time - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
         if (frame != 0) {
             first = self->animB.first;
             last = self->animB.last;
@@ -1519,7 +1516,7 @@ void SetBlinkObjectFrame(BlinkObject* self)
         }
         break;
     case 7:
-        frame = (s32)((g_gameTime[0] - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
+        frame = (s32)((g_gameClock.time - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
         if (frame != 0) {
             first = self->animC.first;
             last = self->animC.last;
@@ -1546,11 +1543,11 @@ void SetBlinkObjectFrame(BlinkObject* self)
     } else {
         switch (mode) {
         case 0:
-            frame = (s32)((g_gameTime[0] - start) / (duration / (f32)count)) % count;
+            frame = (s32)((g_gameClock.time - start) / (duration / (f32)count)) % count;
             break;
         case 1: {
             s32 period = count * 2 - 2;
-            frame = (s32)((g_gameTime[0] - start) / (duration / (f32)period)) % period;
+            frame = (s32)((g_gameClock.time - start) / (duration / (f32)period)) % period;
             if (frame >= count)
                 frame -= (frame - count + 1) * 2;
             break;

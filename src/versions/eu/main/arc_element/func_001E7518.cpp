@@ -44,5 +44,5 @@ void SetArcPhase(Obj_1E7518_eu* self, s32 mode)
         break;
     }
     self->f578 = mode;
-    self->f57C = g_gameClock[4];
+    self->f57C = g_gameClock.elapsed;
 }

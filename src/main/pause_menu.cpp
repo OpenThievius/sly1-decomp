@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "warp_page.h"
+#include "step_sequence.h"
+#include "world.h"
+#include "game_clock.h"
 #include "pause_menu_page.h"
 #include "asm_func.h"
 #include "list_iter.h"
@@ -73,8 +77,6 @@ void EndGifPacket(PacketWriter* f);
 
 
 
-extern World* g_currentWorld;
-
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
 void BuildPauseMenuPage(PauseMenu* self);
@@ -133,7 +135,6 @@ struct GlyphMark {
     u8 glyph;
 };
 
-extern f32 g_elapsedTime;
 extern CardSlot* g_cardSlotInAction;
 extern s32 D_00264A4C;
 extern f32 g_screenAdjustRateX;
@@ -158,8 +159,6 @@ extern "C" s32 ConvertFloatToU32(f32 value);
 enum PadSelectBits {
     PAD_SELECT_NONE = 0
 };
-
-extern u8* g_activeStepSequence;
 
 void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b);
 
@@ -194,7 +193,6 @@ struct MenuBoxStyle {
 struct MenuPage { char* title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
 extern MenuPage g_pauseMenuPages[33];
 
-extern f32 g_gameClock[];
 extern f32 D_00262CEC;
 extern u8 g_fadeRampProfile[];
 extern u8 g_gsPacketWriter[];
@@ -522,7 +520,6 @@ s32 FindObject42CStateWalker(void)
     return v;
 }
 
-extern s32 g_currentWarpPage;
 extern s32 g_timerCaptionState;
 extern s32 D_00269984;
 void *CopyString(void* dst, const char* src);
@@ -877,7 +874,7 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
             r.flags = 0;
             StartScreenFade(&g_screenFade, &r, fadeStyle);
         } else {
-            void* p = FindFirstObjectByIdGathered((World*)g_currentWorld, 5, 0x5F, 0);
+            void* p = FindFirstObjectByIdGathered(g_currentWorld, 5, 0x5F, 0);
             SetPairControllerState((PairController*)p, 6);
         }
         return;
@@ -1264,13 +1261,13 @@ void DrawPauseMenu(PauseMenu* self)
         cy = self->shownY * s + y0 * (1.0f - s); 
         h = hh * s; 
     }
-    pulse = Sine(g_gameClock[4] * 10.0f) * 0.5f + 0.5f;
+    pulse = Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f;
     menu = &g_pauseMenuPages[self->page];
     fade = 1.0f;
     if (self->page == 0 && g_elementStack.count == 2) {
         fade = 1.0f - D_00262CEC;
     }
-    self->fade = ApproachValueWithRamp(self->fade, fade, g_gameClock[5], (RampProfile*)g_fadeRampProfile, 0);
+    self->fade = ApproachValueWithRamp(self->fade, fade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->fade * 255.0f);
     if (((MenuBoxStyle*)self->frame) != 0) {
         TextBoxLayout out;

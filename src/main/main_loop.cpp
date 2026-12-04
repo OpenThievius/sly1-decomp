@@ -2,6 +2,7 @@
 // The file from 0x184D78 to 0x185C18: an object sort, the aim helpers, the main loop with the
 // IOP modules it loads and the startup initializers it runs. Its name is ours, after the loop.
 #include "common.h"
+#include "render_frame.h"
 #include "screen_element.h"
 #include "asm_func.h"
 #include "functions/camera.h"
@@ -96,7 +97,6 @@ struct DmaChannelFlags {
 
 
 extern s32 g_worldLoadRequest;
-extern s32 g_frameCount;
 
 void RunStartupInitializers(void);
 struct WorldLoadRequest;

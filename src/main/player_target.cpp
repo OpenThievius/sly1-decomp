@@ -90,7 +90,6 @@ OnOffDefaultsBlock g_onOffObjectDefaults = {
       0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f }
 };
 float g_railSpeedRamp[3] = {2500.0f, 0.0f, 1.0f};
-extern ObjectList g_aimSpotList;
 
 // Chooses the Circle move: the nearest of the target curves, points, parts, grab objects and target
 // vectors (and the vault once every clue bottle is found), or target if given; with nothing near,
@@ -148,7 +147,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
             kind = 2;
         }
     }
-    for (AimSpot* o = (AimSpot*)g_aimSpotList.head; o != 0; o = *(AimSpot**)&o->link) {
+    for (AimSpot* o = (AimSpot*)g_aimSpotList.list.head; o != 0; o = *(AimSpot**)&o->link) {
         if (o != self->previousBoundObject && (o->attackMask & ATTACK_KIND_HOOK) && (target == 0 || o == target) && IsObjectOfKind(o, 0x76) != 0) {
             GetObjectWorldPosition(o, &a);
             f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(self->v140)))) - g_targetReach;
@@ -732,7 +731,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         bestT = t;
         bestPathT = tPathBest;
     }
-    for (AimSpot* o = (AimSpot*)g_aimSpotList.head; o != 0; o = *(AimSpot**)&o->link) {
+    for (AimSpot* o = (AimSpot*)g_aimSpotList.list.head; o != 0; o = *(AimSpot**)&o->link) {
         if (o != keep) {
             if (keep != 0) {
                 continue;
@@ -1004,7 +1003,6 @@ void SetPlayerOnOffPhase(Player* self, s32 n);
 struct BlendAnimationView;
 struct TurnBlendRecords;
 struct TurningCollider;
-extern f32 g_frameDt;
 
 // v made unit length, or fallback when shorter than 0.0001 (as player_path.cpp's).
 static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
@@ -1349,7 +1347,7 @@ void UpdatePlayerTargetPhase(Player* self)
         UpdateEightEntryBlendWeights(self, (BlendSlot*)slots, n);
         PhasePlayer* ph = (PhasePlayer*)self->stateAnimPlayer;
         f32 t = WrapModulo((ph->time + g_phaseTimeOffset * ph->speed) / ph->clip->length, 1.0f);
-        if (self->forcedOnOffObject == (s32)self->ownOnOffObject) {
+        if (self->forcedOnOffObject == self->ownOnOffObject) {
             s32 m = self->onOffPhase;
             if (m < 3) {
                 if (m > 0) {
@@ -1477,8 +1475,8 @@ void SetPlayerOnOffPhase(Player* self, s32 n)
         return;
     }
     {
-        s32 v = self->forcedOnOffObject;
-        if (v == (s32)self->ownOnOffObject) {
+        OnOffObject* v = self->forcedOnOffObject;
+        if (v == self->ownOnOffObject) {
             self->cameraSpringMode = 2;
         } else {
             self->cameraSpringMode = 0;

@@ -12,6 +12,7 @@
 // sequence is nearly as large, and none of its families names the whole.
 #include "listed_collision_part.h"
 #include "common.h"
+#include "game_clock.h"
 #include "screen_fade.h"
 #include "pickup.h"
 #include "hit_kind.h"
@@ -116,15 +117,6 @@ extern ObjectLink g_pooledObjectLinks[1];
 
 extern ChickenHuntManager* g_chickenHuntManager;
 
-
-extern f32 g_gameClock[];
-
-
-
-
-
-extern f32 g_gameTime[];
-
 f32 RandomFloatInRange(f32 a, f32 b);
 
 
@@ -173,17 +165,7 @@ void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 extern ObjectLink g_chickenHuntManagerLinks[3];
 
-
-extern f32 g_gameTime[];
-
-
-
 f32 RandomFloatInRange(f32 a, f32 b);
-
-
-
-extern f32 g_gameTime[];
-
 
 void RaiseAssistForFailure(AssistController* self, f32 amount);
 
@@ -239,10 +221,6 @@ extern const Fn_Table g_pathCurveKind1Methods[14];
 
 void SetWorldActiveFollower(World* self, void* v);
 
-
-
-
-extern f32 g_gameClock[];
 extern const ChickenHuntParams g_defaultChickenHuntParams;
 
 
@@ -283,11 +261,9 @@ void PrependToList(ObjectList*, u32);
 
 extern "C" s32 ResetDmaController(s32 mode);
 extern void ResetGsPaths();
-struct DmaChannel;
+#include "dma_channel.h"
 extern "C" DmaChannel* GetDmaChannel(u32 index);
 extern DmaChannel* g_vif0Channel;
-extern DmaChannel* g_fromSprChannel;
-extern DmaChannel* g_toSprChannel;
 extern DmaChannel* g_vif1Channel;
 extern DmaChannel* g_gifChannel;
 
@@ -340,7 +316,6 @@ void ClearPacketBuffer(PacketWriter* p);
 
 
 extern s32 g_controlBlockingElementCount;
-extern f32 g_gameTime[];
 
 void ReleasePadSelectFlag(World* self);
 void AcquirePadSelectFlag(World* a0);
@@ -374,7 +349,6 @@ void PopStackElement(ElementStack* g);
 void RunStepSequence(StepSequence* self);
 
 
-extern s32 g_padRouting;
 extern u16 g_stepWaitButtonMasks[16];
 extern u8 g_stepWaitButtonGlyphs[16];
 
@@ -401,7 +375,7 @@ struct SequenceMessage {
     s32 f18, f1C, f20, f24;
 };
 
-extern u8 g_moviePlayer[];
+#include "movie_player.h"
 
 extern "C" u32 GetStringLength(const char* s);
 struct MoviePlayer;
@@ -541,8 +515,8 @@ void UpdatePooledObject(PooledObject* self, f32 f)
         UpdateHeldPooledObject(self, f);
         break;
     case 4:
-        if (self->delay < g_gameTime[0] - self->stateTime) {
-            if (g_player == 0 || self->parent != (BaseObject*)g_player->heldObject)
+        if (self->delay < g_gameClock.time - self->stateTime) {
+            if (g_player == 0 || self->parent != g_player->heldObject)
                 SetPooledObjectState(self, 5);
         }
         break;
@@ -563,7 +537,7 @@ void SetPooledObjectState(PooledObject* self, s32 state)
             self->taker = 0;
             self->state = state;
         }
-        self->stateTime = g_gameTime[0];
+        self->stateTime = g_gameClock.time;
         if (state == 5) {
             (void)FadeOutPlacedObject(self, self->fadeOutTime);
         }
@@ -923,7 +897,7 @@ void UpdatePooledHolderAim(PooledHolder* self, s32* state)
 {
     if (*state == 0x2B8) {
         ((HeldAimAttachment*)self->p734->aimAttachment)->aimAtTarget = 0;
-        if (self->acquireDelay < g_gameTime[0] - self->acquireTime) {
+        if (self->acquireDelay < g_gameClock.time - self->acquireTime) {
             if (AcquirePooledObject(self)) {
                 *state = 0x2BA;
             }
@@ -938,7 +912,7 @@ void UpdatePooledHolderAim(PooledHolder* self, s32* state)
         return;
     }
     AssignAimTarget((AimAttachment*)self->p734->aimAttachment, self->targetObject, (Vec4*)&g_zeroVector);
-    if (self->acquireDelay < g_gameTime[0] - self->acquireTime) {
+    if (self->acquireDelay < g_gameClock.time - self->acquireTime) {
         if (AcquirePooledObject(self)) {
             *state = 0x2BB;
         }
@@ -974,7 +948,7 @@ s32 AcquirePooledObject(PooledHolder* self) {
     s0->desc03()->m21(s0, (Vec4*)&g_zeroVector);
     SetPooledObjectState(s0, 1);
     self->heldObject = s0;
-    self->acquireTime = g_gameTime[0];
+    self->acquireTime = g_gameClock.time;
     return 1;
 }
 
@@ -1302,7 +1276,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         self->state2D4 = next;
         break;
     }
-    self->time2D8 = g_gameTime[0];
+    self->time2D8 = g_gameClock.time;
 }
 
 // Per-frame update of a step sequence: updates the placed object, drops back to state 0 when a
@@ -1372,7 +1346,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             break;
         }
     timer:
-        if (g_gameTime[0] - self->time2D8 >= 5.0f) s1 = 0;
+        if (g_gameClock.time - self->time2D8 >= 5.0f) s1 = 0;
         break;
     case 3:
         if (self->mode2D0 != 2) {
@@ -1529,7 +1503,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         if (msg->f8.f >= 0.0f) {
             self->waitFlags |= 0x80;
-            self->waitDeadline = g_gameTime[0] + msg->f8.f;
+            self->waitDeadline = g_gameClock.time + msg->f8.f;
         }
         if (msg->f20 != -1) {
             BaseObject* r = FindFirstObjectById(self->world, 0x104, msg->f20, self->root ? self->root : self);
@@ -1560,7 +1534,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         HideCountedScreenElement(self->world);
         break;
     case 7:
-        QueueMovie((MoviePlayer*)g_moviePlayer, msg->f4.p);
+        QueueMovie(&g_moviePlayer, msg->f4.p);
         break;
     }
 }
@@ -1608,7 +1582,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (g_camera->ctl460.zoomFraction == g_typedTextCaptionBox.value) flags &= 0xFFFFFFBF;
     }
     if (flags & 0x80) {
-        if (self->waitDeadline <= g_gameTime[0]) flags &= 0xFFFFFF7F;
+        if (self->waitDeadline <= g_gameClock.time) flags &= 0xFFFFFF7F;
     }
     g_typedTextCaptionBox.buttonGlyph = 0;
     if (flags == 0x100) {

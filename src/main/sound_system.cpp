@@ -16,6 +16,7 @@
 // FLT_MAX, off 16, so classes 0x66 and 0x81 stay here unless they were a file of their own. Its
 // name is ours, after the sound system, which holds most of its code.
 #include "common.h"
+#include "game_clock.h"
 #include "sound_record.h"
 #include "script_value.h"
 #include "cursor_animator.h"
@@ -61,7 +62,6 @@
 
 extern "C" f32 Cosine(f32 x);
 extern "C" f32 Sine(f32 x);
-extern f32 g_gameTime[];
 void ReleaseSoundLevel(SoundLevelEntry* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void AppendToList(ObjectList* self, void* item);
@@ -89,7 +89,6 @@ void SetVolumeChannelFactor(s32 a, s32 b, f32 x);
 void AppendToList(ObjectList* self, void* item);
 extern s32 D_002748EC;
 extern s32 g_currentSoundLevel;
-extern s32 g_previousSoundLevel;
 void RemoveSoundLevelEntry(void* self);
 void RecomputeSoundLevel(SoundLevelEntry* entry);
 typedef signed int s32;
@@ -119,7 +118,6 @@ void StoreStagedBankHandle(s32 h, s64 arg);
 void StartSoundBankLoad(s32 a0, s32 a1, IopCallbackFn a2, s64 a3);
 s32 IsListEmpty(ObjectList* p);
 void* AllocateSoundLevelEntry(void);
-extern f32 g_gameClock[];
 // A row of g_soundEntries (global_tables.cpp defines it): the bank a sound is in, -1 for none, and
 // its index in that bank.
 #include "sound_entry.h"
@@ -1023,7 +1021,7 @@ void StartSoundRecordVoice(PlayingSound* self, s32 idx)
         self->bank = link;
     }
     self->entry = idx;
-    self->startTime = g_gameTime[0];
+    self->startTime = g_gameClock.time;
     if (idx == -2) {
         v3 = g_streamVoice;
         self->silent = 0;
@@ -1048,7 +1046,7 @@ void StartSoundRecordVoice(PlayingSound* self, s32 idx)
 // range, on the ground plane.
 void ScheduleAmbientSoundRecord(PlayingSound* self)
 {
-    self->nextTime = g_gameTime[0] + RandomFloatInRange(self->interval.value, (&self->interval.value)[1]);
+    self->nextTime = g_gameClock.time + RandomFloatInRange(self->interval.value, (&self->interval.value)[1]);
     if (self->object == 0) {
         f32 angle = RandomFloatInRange(0.0f, 6.2831855f);
         f32 r = RandomFloatInRange(self->f80.value, (&self->f80.value)[1]);
@@ -1097,7 +1095,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
         if (s1) {
             if (0.0f <= s1->interval.value) {
                 ScheduleAmbientSoundRecord(s1);
-                s1->nextTime = (*(f32*)&g_gameTime) + RandomFloatInRange(0.0f, s1->interval.value);
+                s1->nextTime = g_gameTime + RandomFloatInRange(0.0f, s1->interval.value);
             }
             StartSoundRecordVoice(s1, id);
         }
@@ -1225,14 +1223,14 @@ void UpdateSoundEmitters(void)
                 }
             }
             if (0.0f <= e->interval.value) {
-                f32* s1 = g_gameClock;
-                if (s1[1] < e->nextTime) {
+                GameClock* s1 = &g_gameClock;
+                if (s1->time < e->nextTime) {
                     if (e->silent != 0) goto next;
                 } else {
                     ScheduleAmbientSoundRecord(e);
                     if (e->silent != 0) {
-                        if (s1[1] - g_lastSilentSoundTime < 1.0f) goto next;
-                        g_lastSilentSoundTime = s1[1];
+                        if (s1->time - g_lastSilentSoundTime < 1.0f) goto next;
+                        g_lastSilentSoundTime = s1->time;
                     }
                 }
             }

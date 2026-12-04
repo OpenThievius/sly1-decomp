@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_clock.h"
 #include "boss_stage.h"
 #include "object_pool.h"
 #include "asm_func.h"
@@ -58,8 +59,6 @@ GaugeTarget g_muggshotBossGaugeTargets[6] = {
     { 0x35, 50.0f, 0 }, { 0x36, 50.0f, 0 }, { 0x38, 80.0f, 0 },
     { 0x3B, 80.0f, 0 }, { 0x60, 70.0f, 0 }, { 0x50, 220.0f, 0 }
 };
-
-extern f32 g_gameTime;
 
 void InitAgent(Agent* self);
 void LoadAgent(Agent* self, void* reader);
@@ -457,7 +456,6 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag)
 
 #include "quadratic_curve.h"
 
-extern ValueRange g_unitRange;
 void UpdateAgentState(Agent* self);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 struct TurnBlendRecords;

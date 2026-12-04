@@ -247,9 +247,6 @@ extern "C" double AddDoubles(double a, double b);
 
 extern u8 g_renderThreadStack[];
 extern u8 g_globalPointer[];
-// The ids of the main thread and of the render thread func_001E2398 starts.
-struct ThreadIds { s32 main; s32 render; };
-extern ThreadIds g_mainAndRenderThreads;
 
 extern "C" s32 GetCurrentThreadId(void);
 void SetThreadPriority(s32 a, s32 b);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_clock.h"
 #include "asm_functions.h"
 #include "vu0.h"
 #include "entry_pool.h"
@@ -131,7 +132,6 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx);
 ScriptScope* GetScriptEntryScope(s32 index, World* self);
 
-extern f32 g_gameTime;
 extern u8 g_padRecord[];
 
 // The table's records (script_builtin.h): D_00259DE8 is the count word of the last record of the first
@@ -4181,12 +4181,12 @@ ScriptValue* EvalScriptImportScope(ScriptValue* ret, R11B008Node* expr, ScriptSc
 
     InitScriptValue(&a);
     id = expr->node->next->i;
-    found = GetScriptEntryScope(id, (World*)g_currentWorld);
+    found = GetScriptEntryScope(id, g_currentWorld);
     if (found == 0) {
-        EvalScriptEntry(&b, id, (World*)g_currentWorld);
+        EvalScriptEntry(&b, id, g_currentWorld);
         AssignScriptValue(&a, &b);
         DestroyScriptValue(&b, 2);
-        found = GetScriptEntryScope(id, (World*)g_currentWorld);
+        found = GetScriptEntryScope(id, g_currentWorld);
     }
     AddScriptScopeParent(scope, found);
     SetScriptValueTag(&a, 0x22);

@@ -11,6 +11,8 @@
 // largest family, the chicken hunt manager (class 0x68), which holds most of its code.
 #include "point_graph_object.h"
 #include "common.h"
+#include "render_frame.h"
+#include "game_clock.h"
 #include "minigame_stage.h"
 #include "hit_kind.h"
 #include "asm_func.h"
@@ -93,12 +95,10 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev);
 
 void RemoveBombRooster(ChickenHuntManager* self, BombRoosterAgent* agent);
 
-extern u8 g_camera[];
 extern u8 g_zeroVector[];
 extern u8 g_zeroVector[];
 
 void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
-extern f32 g_gameClock[];
 void ReleaseBombRoosterPair(ChickenHuntManager* self);
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
 // The active collider seen as its table of slots: slot 81 (func_0014C6E0, func_0014CDC8).
@@ -106,13 +106,9 @@ typedef void (*ColliderSlotFn)(void* self);
 
 struct ColliderSlots { ColliderSlotFn* vtbl; };
 
-extern f32 g_gameTime[];
-
-
 struct StateGraph;
 
 void ComputeChickenHuntRates(ChickenHuntManager* self);
-extern f32 g_gameTime[];
 
 void CountWhackedChicken(ChickenHuntManager* self, ChickenAgent* arg);
 typedef s32 (*ColliderQueryFn)(void* self);
@@ -120,7 +116,6 @@ typedef s32 (*ColliderQueryFn)(void* self);
 struct ColliderQuerySlots { ColliderQueryFn* vtbl; };
 
 void ComputeChickenHuntRates(ChickenHuntManager* self);
-extern f32 g_gameTime[];
 extern u8 g_zeroVector[];
 extern u8 g_zeroVector[];
 
@@ -181,8 +176,6 @@ struct BlendedChickenHuntParams {
     Quadratic qA0;
 };
 
-extern f32 g_gameClock[];
-
 // The file's statics (.bss from 0x27C00C).
 static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, set by its set-up (func_0014C018)
 
@@ -191,7 +184,6 @@ f32 g_chickenNearRadius = 900.0f;
 f32 g_chickenFarRadius = 1200.0f;
 ObjectLink g_chickenHuntManagerLinks[3] = { { 5, 0x3F8, 0x420 }, { 5, 0x3F9, 0x424 }, { 1, 0x3FA, 0x428 } };
 
-extern s32 g_frameCount;
 typedef ChickenAgent* (*TargetOfFn)(ChickenAgent* self);
 
 // Chooses where an agent heads next. In states 12 and 13, every few frames (staggered by its
@@ -554,7 +546,7 @@ void ComputeChickenHuntRates(ChickenHuntManager* o)
 
     if (p->triggerFraction < t && o->roostersStarted == 0) {
         o->roostersStarted = 1;
-        o->nextRoosterTime = g_gameClock[1];
+        o->nextRoosterTime = g_gameClock.time;
     }
 }
 
@@ -599,10 +591,10 @@ void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt)
     UpdatePlacedObject(self, dt);
     GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &tag);
     if (tag == CHICKEN_HUNT_STAGE_PLAYING) {
-        if (self->nextRoosterTime < g_gameClock[1]) {
+        if (self->nextRoosterTime < g_gameClock.time) {
             ReleaseBombRoosterPair(self);
         }
-        if (self->nextChickenTime < g_gameClock[1]) {
+        if (self->nextChickenTime < g_gameClock.time) {
             ReleaseChickenAtRandomSpawn(self);
         }
         void* p = GetActiveSwitchedCollider();
@@ -689,7 +681,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
                 }
                 GetObjectWorldPosition((BaseObject*)cand->anchor, (Vec4*)&pos);
                 if (pass == 0) {
-                    ProjectPointToCamera(*(Camera**)g_camera, &((PlacedObject*)cand->obj)->v140, screen);
+                    ProjectPointToCamera(g_camera, &((PlacedObject*)cand->obj)->v140, screen);
                     if (screen[0] < -1.0f || 1.0f < screen[0] || screen[1] < -1.0f || 1.0f < screen[1]) {
                         continue;
                     }
@@ -730,7 +722,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         made++;
         AddAnimationPlayerRecordCallback((AnimationPlayer*)slot->key, (PlacedObject**)self);
         self->bombRoostersOut = self->bombRoostersOut + 1;
-        self->nextRoosterTime = g_gameClock[1] + RandomFloatInRange(self->roosterWaitMin, wait[1]);
+        self->nextRoosterTime = g_gameClock.time + RandomFloatInRange(self->roosterWaitMin, wait[1]);
         agent->slot = slot;
         slot->taken = 1;
         agent->clipSpeed = self->clipSpeed;
@@ -772,7 +764,7 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     AddAnimationPlayerRecordCallback((AnimationPlayer*)s->key, (PlacedObject**)self);
     self->chickensOut = self->chickensOut + 1;
     f32 r = RandomFloatInRange(self->chickenDelayMin, self->chickenDelayMax);
-    self->nextChickenTime = (*(f32*)&g_gameTime) + r;
+    self->nextChickenTime = g_gameTime + r;
     c->slot = s;
     s->taken = 1;
 }
@@ -782,7 +774,7 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
 void RemoveBombRooster(ChickenHuntManager* self, BombRoosterAgent* agent)
 {
     if (self->bombRoostersOut == self->maxBombRoosters) {
-        self->nextRoosterTime = g_gameTime[0] + RandomFloatInRange(self->roosterWaitMin, self->roosterWaitMax);
+        self->nextRoosterTime = g_gameClock.time + RandomFloatInRange(self->roosterWaitMin, self->roosterWaitMax);
     }
     self->bombRoostersOut = self->bombRoostersOut - 1;
 }
@@ -827,7 +819,7 @@ void CountWhackedChicken(ChickenHuntManager* self, ChickenAgent* arg)
     }
     ComputeChickenHuntRates(self);
     if (self->chickensOut == self->maxChickens) {
-        self->nextChickenTime = g_gameTime[0] + RandomFloatInRange(self->chickenDelayMin, self->chickenDelayMax);
+        self->nextChickenTime = g_gameClock.time + RandomFloatInRange(self->chickenDelayMin, self->chickenDelayMax);
     }
     self->chickensOut = self->chickensOut - 1;
 }

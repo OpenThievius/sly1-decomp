@@ -27,5 +27,5 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state)
         break;
     }
     self->state = state;
-    self->startTime = g_gameClock[1];
+    self->startTime = g_gameClock.time;
 }

@@ -32,9 +32,6 @@
 #include "functions/warp_menu.h"
 struct BaseObject;
 
-
-extern f32 g_gameTime[];
-extern u8 g_aimSpotList[];
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern const T2195_Vt g_ownerPoseSourceMethods;
 
@@ -188,10 +185,10 @@ void SetPlayerCaneMode(Player* self, s32 state)
     self->pendingFlags &= ~2;
     switch (self->caneMode) {
     case PLAYER_CANE_MODE_HOOK:
-        id = ((HookSpot*)self->boundObject)->releaseSound;
+        id = self->boundObject->releaseSound;
         goto play;
     case PLAYER_CANE_MODE_CLIMB:
-        id = ((TargetVector*)self->aimCurve)->releaseSound;
+        id = self->aimCurve->releaseSound;
     play:
         StartSoundEffect(id, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     case PLAYER_CANE_MODE_REACH:
@@ -402,7 +399,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
 // curve's point, through the aim grid.
 void UpdatePlayerAimTarget(Player* s)
 {
-    if (s->aimTarget != 0 && IsObjectAttached((BaseObject*)s->aimTarget) == 0) {
+    if (s->aimTarget != 0 && IsObjectAttached(s->aimTarget) == 0) {
         s32 v = s->caneMode;
         s->aimTarget = 0;
         s->boundObject = 0;
@@ -414,13 +411,13 @@ void UpdatePlayerAimTarget(Player* s)
     if (s->caneMode != PLAYER_CANE_MODE_REACH) {
         return;
     }
-    void* p = s->aimTarget;
+    AimSpot* p = s->aimTarget;
     if (p != 0) {
         TrackAimTargetObject(s, s->aimGrid, p);
         return;
     }
     if (s->aimCurve != 0) {
-        TrackAimTargetPoint(s, s->aimGrid, (PathCurveObject*)s->aimCurve, &s->aimCurvePos);
+        TrackAimTargetPoint(s, s->aimGrid, s->aimCurve, &s->aimCurvePos);
     }
 }
 
@@ -470,18 +467,18 @@ void HandlePlayerSquareButton(Player* self, PadRecord* other)
         break;
     }
     if (held != 0)
-        self->squarePressTime = g_gameTime[0];
+        self->squarePressTime = g_gameClock.time;
 tail:
     s32 st = self->caneMode;
     if (st == PLAYER_CANE_MODE_NONE) {
         if (flag != 0) {
-            if (g_gameTime[0] - self->squarePressTime < 0.35f) st = PLAYER_CANE_MODE_ATTACK;
+            if (g_gameClock.time - self->squarePressTime < 0.35f) st = PLAYER_CANE_MODE_ATTACK;
         }
     } else if (st >= PLAYER_CANE_MODE_NONE) {
         if (st < PLAYER_CANE_MODE_RECOIL_A) {
             if (st >= PLAYER_CANE_MODE_ATTACK_A) {
                 if (flag != 0 && self->nextAttackAllowed != 0) {
-                    if (g_gameTime[0] - self->squarePressTime < 0.35f) st = PLAYER_CANE_MODE_ATTACK;
+                    if (g_gameClock.time - self->squarePressTime < 0.35f) st = PLAYER_CANE_MODE_ATTACK;
                 }
             }
         }
@@ -507,7 +504,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
     Vec4 delta;
     Vec4 hitPoint;
     Vec4 bestPoint;
-    u8* list = g_aimSpotList;
+    ObjectList* list = &g_aimSpotList.list;
     f32 bestDist = 300.0f;
     AimSpot* best = 0;
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &rot);
@@ -519,7 +516,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
     TransformPointBetweenFrames(self, 0, (Vec4*)offset, &here);
     Vu0::Q(world) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(*(Vec4*)offset)), Vu0::Q(eye));
     Vu0::Q(local) = Vu0::Sub(Vu0::Q(world), Vu0::Q(here));
-    for (AimSpot* n = *(AimSpot**)list; n != 0; n = *(AimSpot**)&n->link) {
+    for (AimSpot* n = (AimSpot*)list->head; n != 0; n = *(AimSpot**)&n->link) {
         Vec4 bestDir;
         f32 hit[2];
         if ((n->attackMask & attackMask) == 0) {

@@ -10,6 +10,7 @@
 // lie at any function start from 0x1BB378 to 0x1BE1E8 (0x1BE068 would give the sort to the next
 // file), or the two could be one file. Its name is ours, after its class.
 #include "common.h"
+#include "game_clock.h"
 #include "asm_functions.h"
 #include "sound_record.h"
 #include "script_value.h"
@@ -73,7 +74,6 @@ struct ScriptValueFilter;
 #define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern f32 g_gameTime[];
 u16 ReadBufferedU16(BufferedStream* self);
 void* AllocateZeroedFrontMemory(s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -123,7 +123,6 @@ void* AllocateZeroedFrontMemory(s32 bytes);
 // The comparison func_001BE0A8's heap sort orders its records by.
 typedef s32 (*SortCompareFn)(void* a, void* b);
 void CopyMemory(void* dst, void* src, u32 size);
-extern f32 g_gameClock[];
 // The counts func_001BD678 fills for func_001BDD00 (its two lists of connected colliders).
 struct ConnectedCounts { s32 pad; s32 n1; s32 n2; };
 // What the update pass calls through slot 27 of a collider's class (func_001BDD00).
@@ -355,8 +354,6 @@ void ApplyColliderPendingImpulse(Collider* self, s32 moved)
     ListWalkSteps::End(&it);
 }
 
-extern f32 g_frameDt[];
-
 // Like ApplyColliderPendingImpulse, but also advances the position and rotation by half a frame
 // (g_frameDt * 0.5) of the queued change, so the integration is centred in the step; calls slot
 // 18 when something moved and flag is 0.
@@ -371,7 +368,7 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
     }
     if (!still) {
         Vu0::Q(self->v150) = Vu0::Add(Vu0::Q(self->v150), Vu0::Q(self->v490));
-        Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->v490), Vu0::Scalar(g_frameDt[0] * 0.5f));
+        Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->v490), Vu0::Scalar(g_gameClock.dt * 0.5f));
         if (self->positionAttachment != 0) {
             SettlePoseSourceModes(self->positionAttachment);
         }
@@ -388,7 +385,7 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
         Vec4 delta;
         Mat3 turn;
         *(Vu0::Vec*)&self->v160 = Vu0::Add(Vu0::Vec::Of(self->v160), Vu0::Vec::Of(self->spin4A0));
-        Vu0::Q(delta) = Vu0::MulX(Vu0::Q(self->spin4A0), Vu0::Scalar(g_frameDt[0] * 0.5f));
+        Vu0::Q(delta) = Vu0::MulX(Vu0::Q(self->spin4A0), Vu0::Scalar(g_gameClock.dt * 0.5f));
         BuildRotationFromVector(&delta, &turn);
         MulRotationIntoRot(self, turn, self->rot);
         if (self->orientationAttachment != 0) {
@@ -1075,7 +1072,7 @@ void CaptureColliderPose(Collider* self, ColliderPose* out)
     out->heading = ArctangentOfRatio(-tmp[0].y, -tmp[0].x);
     out->weight = 100.0f;
     out->flags = 0;
-    out->stampTime = g_gameTime[0];
+    out->stampTime = g_gameClock.time;
     out->f3C = 0;
 }
 
@@ -2647,7 +2644,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 f)
             Collider* node = (Collider*)p;
             if (!(node->desc->flags & 2) || (node->flags538 & (1ULL << 55))) {
                 if (node->tries < 2) {
-                    ((ColliderStepFn)node->desc->m1B)(node, 0, g_gameClock[2]);
+                    ((ColliderStepFn)node->desc->m1B)(node, 0, g_gameClock.dt);
                 }
             }
             s32 nx = *(s32*)fr.link;
@@ -2671,7 +2668,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 f)
                 if (j >= c.n2) continue;
             }
             for (i = 0; i < c.n1; i++) {
-                ((ColliderStepFn)arr1[i]->desc->m1B)(arr1[i], 0, g_gameClock[2]);
+                ((ColliderStepFn)arr1[i]->desc->m1B)(arr1[i], 0, g_gameClock.dt);
             }
         }
         ProcessColliderGroup(self, c.n1, arr1, f, flags);

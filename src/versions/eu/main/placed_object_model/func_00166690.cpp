@@ -90,7 +90,7 @@ void DrawModelPart(PartDrawRequest* self)
         if (useCache) {
             for (i = 0; i < part->nmeshes; i++) {
                 MeshRangeCache* t = &cache->items[i];
-                if (t->count != 0 && t->lastTime == g_gameClock[1]) {
+                if (t->count != 0 && t->lastTime == g_gameClock.time) {
                     goto slow;
                 }
             }

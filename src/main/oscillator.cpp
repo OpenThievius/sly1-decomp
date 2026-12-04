@@ -144,8 +144,6 @@ struct OscillatorPlaneEntry {
 void CopyObjectData(BaseObject* self, BaseObject* src);
 BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent);
 
-extern f32 g_gameTime;
-
 f32 HashToUnitFloat(s32 i);
 
 
@@ -181,10 +179,6 @@ HoldingMember* FindArrivalPoint(s32 id, s32 parent);
 void PlaceAtArrivalPoint(TransformSet* self);
 
 // NEAR: only the vtbl[19] load differs: retail loads it into $v1 (lw v1,76(v1)), we use $v0 for the test and the call.
-
-
-
-extern f32 g_gameTime;
 
 s32 GetLevelIdByKey(LevelInfo* key);
 s32 GetLevelRecordFlags(s32 a0);
@@ -1279,11 +1273,11 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
     }
     if (found == 0) {
         if (self->fadeDelay > 0.0f) {
-            self->fadeTime = ((f32*)&g_gameTime)[0] + self->fadeDelay;
+            self->fadeTime = g_gameTime + self->fadeDelay;
         } else if (self->count > 0) {
-            self->fadeTime = ((f32*)&g_gameTime)[0] + ((Animation*)self->items[0])->length;
+            self->fadeTime = g_gameTime + ((Animation*)self->items[0])->length;
         } else {
-            self->fadeTime = ((f32*)&g_gameTime)[0];
+            self->fadeTime = g_gameTime;
         }
     }
 tail:

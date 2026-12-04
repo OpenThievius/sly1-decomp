@@ -119,7 +119,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         if (msg->f8.f >= 0.0f) {
             self->waitFlags |= 0x80;
-            self->waitDeadline = g_gameTime[0] + msg->f8.f;
+            self->waitDeadline = g_gameClock.time + msg->f8.f;
         }
         if (msg->f20 != -1) {
             BaseObject* r = FindFirstObjectById(self->world, 0x104, msg->f20, self->root ? self->root : self);
@@ -150,7 +150,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         HideCountedScreenElement(self->world);
         break;
     case 7:
-        QueueMovie((MoviePlayer*)g_moviePlayer, msg->f4.p);
+        QueueMovie(&g_moviePlayer, msg->f4.p);
         break;
     }
 }

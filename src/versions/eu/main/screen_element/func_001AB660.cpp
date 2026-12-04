@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: mode, flag, timer and extra sit 784 (0x310) bytes further on than in US.
-extern f32 g_gameTime;
-extern f32 g_frameDt;
 
 typedef void (*VFn_1AB660)(void* self);
 

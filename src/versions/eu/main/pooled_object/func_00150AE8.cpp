@@ -21,7 +21,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     }
     FillMemory(q, 0, 8);
     s2 = GetActiveSwitchedCollider();
-    if (IsTopCameraController(&((Camera*)g_camera)->ctl454) != 0) {
+    if (IsTopCameraController(&(g_camera)->ctl454) != 0) {
         q[1] = 0;
         q[0] = 0;
     } else if (s2 != 0) {
@@ -54,7 +54,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         goto timer;
     case 1:
         if (q[1] != 0) {
-            StepSequence* o = (StepSequence*)g_activeStepSequence;
+            StepSequence* o = g_activeStepSequence;
             if (o == 0) {
                 ShowStepSequenceText(self, s2);
                 s1 = self->state2D4;
@@ -66,7 +66,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             break;
         }
     timer:
-        if (g_gameTime[0] - self->time2D8 >= 5.0f) s1 = 0;
+        if (g_gameClock.time - self->time2D8 >= 5.0f) s1 = 0;
         break;
     case 3:
         if (self->mode2D0 != 2) {

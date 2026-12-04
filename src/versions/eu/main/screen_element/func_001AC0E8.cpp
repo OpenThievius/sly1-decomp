@@ -15,7 +15,6 @@ struct Self_eu_1ACEE0 {
     u8 pad4[0x584 - 0x57D]; f32 f584; f32 f588; f32 f58C; f32 f590; f32 f594; f32 f598; f32 f59C; f32 f5A0; f32 f5A4;
 };
 struct Q3_eu_1ACEE0;
-struct Clock_eu_1ACEE0 { f32 f0; f32 f4; f32 f8; f32 fC; f32 f10; };
 struct Col_eu_1ACEE0 { s32 v[4]; };
 
 extern Q3_eu_1ACEE0 D_eu_0027DB10;
@@ -55,12 +54,12 @@ void DrawGauge(Self_eu_1ACEE0* self)
     f32 t = 0.0f;
     s32 flag = 0;
     if (self->f58C != t) {
-        f32 d = ((Clock_eu_1ACEE0*)&g_gameClock)->f4 - self->f58C;
+        f32 d = g_gameClock.time - self->f58C;
         if (d < 0.5f) t = 1.0f - (d + d);
         flag = d < 0.75f;
     }
     u32 grey = 0xFF808080;
-    self->f584 = ApproachValueWithRamp(self->f584, self->f588, ((Clock_eu_1ACEE0*)&g_gameClock)->f8, (RampProfile*)&D_eu_0027DB10, 0);
+    self->f584 = ApproachValueWithRamp(self->f584, self->f588, g_gameClock.dt, (RampProfile*)&D_eu_0027DB10, 0);
     f32 y = self->f59C;
     f32 h = self->f584 * y;
     y -= h;
@@ -97,8 +96,8 @@ void DrawGauge(Self_eu_1ACEE0* self)
     f32 dx = 0.0f;
     f32 dy = dx;
     if (flag) {
-        dx = Sine(((Clock_eu_1ACEE0*)&g_gameClock)->f10 * 40.0f) * 8.0f;
-        dy = Cosine(((Clock_eu_1ACEE0*)&g_gameClock)->f10 * 15.0f) * 4.0f;
+        dx = Sine(g_gameClock.elapsed * 40.0f) * 8.0f;
+        dy = Cosine(g_gameClock.elapsed * 15.0f) * 4.0f;
     }
     out.x = self->f52C + self->f5A0 + dx;
     out.y = self->f530 + self->f5A4 + dy;

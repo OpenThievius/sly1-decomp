@@ -198,7 +198,6 @@ void UpdateTargetFollower(TargetFollower* self, f32 dt)
     }
 }
 
-extern f32 g_gameTime;
 typedef s32 (*VFnRet_16D1E0)(void* self);
 void* ChooseEntryTableObject(EntryTableObject* self);
 
@@ -283,9 +282,6 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
     return mode;
 }
 
-extern s32 g_padSelectFlags;
-
-extern s32 g_padSelectFlags;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -323,8 +319,6 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* x)
     }
 }
 
-extern f32 g_gameTime;
-extern const Vec4 g_unitZVector;
 
 struct ChaseObject {
     u8 pad00[0x350];
@@ -429,8 +423,6 @@ void PlaceTargetFollowerOnFollowed(TargetFollower* self) {
     v.z = v.z + self->heightOffset;
     ((VFn_16D788*)self->desc)[33](self, &v);
 }
-
-extern f32 g_gameTime;
 
 // Throws the follower at the followed object: the target is the anchor's position raised by
 // heightOffset, the ballistic launch velocity to it is computed and applied, and the arrival time
@@ -537,9 +529,7 @@ void PlaceTargetFollowerOnFollowed(TargetFollower* self);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 Collider* GetActiveSwitchedCollider(void);
 
-extern const Mat3 g_identityMatrix;
 void* ChooseEntryTableObject(EntryTableObject* self);
-extern GameClock g_gameClock;
 
 struct FollowerTrail { u8 pad00[0x40]; Vec4 v40; Vec4 v50; Vec4 v60; Vec4 v70; };
 

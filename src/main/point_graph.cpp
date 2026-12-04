@@ -10,6 +10,7 @@
 // collider's functions begin. Its name is ours, after its largest family, the point graph and its
 // searches.
 #include "common.h"
+#include "game_clock.h"
 #include "hit_request.h"
 #include "hit_kind.h"
 #include "button_code.h"
@@ -77,7 +78,6 @@ struct SeekPartner {
     void* p618;
 };
 void LeaveAgentState(Agent* self, s32 mode);
-extern s32 g_buttonCodeFlags;
 struct BufferedStream;
 s32 IsAgentImmuneToHit(Agent* self, s32 unused1);
 extern void ChangeAgentState(Agent* self, s32 state, void* context);
@@ -96,7 +96,6 @@ struct RampProfile;
 #include "object_event.h"
 struct BufferedStream;
 s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev);
-extern s32 g_buttonCodeFlags;
 void* AllocateZeroedFrontMemory(s32 n);
 void* AllocateFrontMemory(s32 n);
 void MeasurePointGraphEdges(PointGraph* m);
@@ -165,8 +164,7 @@ extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-extern void* g_toSprChannel;
-extern f32 g_gameClock[];
+#include "dma_channel.h"
 extern const Mat4A g_identityMatrix4;
 
 // Queues a draw request (DrawModelPart) for each model part of the object that the camera can see,
@@ -190,7 +188,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
     }
     StartToSprChain(n * 0x70, self->drawParts, n * 0x28, self->partStates, 0, 0);
     while (i < self->drawPartCount) {
-        WaitDmaChannel((DmaChannel*)g_toSprChannel, 0, 0);
+        WaitDmaChannel(g_toSprChannel, 0, 0);
         s32 next = i + n;
         g_sprTransferIndex = 1 - g_sprTransferIndex;
         g_sprTransfers[g_sprTransferIndex].state = 2;
@@ -228,12 +226,12 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
                 }
             }
             f32 target = 1.0f;
-            if (g_gameClock[4] < st->until) {
+            if (g_gameClock.elapsed < st->until) {
                 target = 0.5f;
             }
             if (target != st->fade) {
                 ModelPartState* home = (ModelPartState*)((u8*)self->partStates + (j + i) * 0x28);
-                f32 a = ApproachValueWithRamp(st->fade, target, g_gameClock[2], (RampProfile*)g_pointFadeRamp, 0);
+                f32 a = ApproachValueWithRamp(st->fade, target, g_gameClock.dt, (RampProfile*)g_pointFadeRamp, 0);
                 st->fade = a;
                 home->fade = a;
             }
@@ -1357,7 +1355,7 @@ void ClearTargetVectorList(void)
 void InitTargetVector(TargetVector* self)
 {
     InitObject(self);
-    self->q40 = *(TargetVectorQuad*)&g_unitXVector;
+    self->sideAxis = g_unitXVector;
     self->releaseSound = 9;
     self->grabSound = 8;
     self->climbFlip = -1;
@@ -1385,7 +1383,7 @@ void StartTargetVector(TargetVector* self)
 {
     StartObject(self);
     if (self->targetId != -1) {
-        self->target = FindFirstObjectById(self->world, 4, self->targetId, self);
+        self->target = (PathCurveObject*)FindFirstObjectById(self->world, 4, self->targetId, self);
     }
 }
 

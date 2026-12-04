@@ -9,6 +9,7 @@
 
 #include "collider.h"
 struct BufferedStream;
+struct HookSpot;
 
 // Up to sixteen values, counted (func_0013E8F8 appends).
 struct IdQueue {
@@ -86,7 +87,7 @@ struct TriggerZone : Collider {
     Vec4 v860;             // 0x860: state 0: the unit line through the quads; state 1: a row of the last
                             //        rotation (func_0013F290); negated so that it faces away from v870
     Vec4 v870;             // 0x870: state 0: -v860; state 1: the next row (func_0013F290)
-    s32 markerNode;         // 0x880: compared with the world's object at +0x2204 (func_0013FD20)
+    HookSpot* hook;         // 0x880: the last hook (class 0x76) among its children (StartTriggerZone); modes 2 and 4 test that the player swings on it (Player::boundObject, UpdateTriggerZone)
     u8 pad884[0x890 - 0x884];
 };
 

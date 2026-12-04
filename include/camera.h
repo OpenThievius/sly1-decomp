@@ -128,6 +128,9 @@ struct Camera : BaseObject {
 
 typedef char check_Camera[sizeof(Camera) == 0x590 ? 1 : -1];
 
+// The camera, class 0x6D. camera.cpp defines it (= 0).
+extern Camera* g_camera;
+
 void InitCamera(Camera* self);   // slot 0
 
 #endif

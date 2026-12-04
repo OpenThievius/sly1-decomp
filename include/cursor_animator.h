@@ -236,6 +236,8 @@ struct CrossfadeAnimator : CursorAnimator {
 typedef char check_AnimatorParams[sizeof(AnimatorParams) == 0x1C ? 1 : -1];
 typedef char check_AnimCursor[sizeof(AnimCursor) == 0x1C ? 1 : -1];
 typedef char check_AnimRecord[sizeof(AnimRecord) == 0x28 ? 1 : -1];
+
+extern AnimRecord* g_animRecords;      // the level's animation records (anim_record.cpp)
 typedef char check_CursorAnimator[sizeof(CursorAnimator) == 0x2C ? 1 : -1];
 typedef char check_FrameRunAnimator[sizeof(FrameRunAnimator) == 0x4C ? 1 : -1];
 typedef char check_FramePingPongAnimator[sizeof(FramePingPongAnimator) == 0x4C ? 1 : -1];

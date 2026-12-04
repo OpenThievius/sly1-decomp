@@ -6,13 +6,13 @@ void UpdateMemoryCard(MemoryCard* self)
 {
     if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
     if (self->state == self->targetState) {
-        if (self->nextPollTime <= g_elapsedTime[0])
+        if (self->nextPollTime <= g_gameClock.elapsed)
             StartBackgroundJob(&g_backgroundJob, (void*)PollMemoryCard, self);
     } else {
         SetMemoryCardState(self, self->targetState);
     }
     if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
-    if (self->displayMode == 1 && g_elapsedTime[0] - self->stateTime >= 0.3f) {
+    if (self->displayMode == 1 && g_gameClock.elapsed - self->stateTime >= 0.3f) {
         if (self->i4F44 != 0) {
             if (self->state != 5) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_REMOVED);
         } else if (((Glob_18BDC8_eu*)&g_pauseMenuElement)->f56C != 0 && ((Glob_18BDC8_eu*)&g_pauseMenuElement)->f578 == 0x11) {

@@ -80,6 +80,10 @@ struct ScreenElementMethods {
     void (*m19)(ScreenElement* self);                              // 0x4C: unused, 0 in every table
 };
 
+// The base screen element's table (class_descriptors.cpp defines it): g_buttonHintElement's, and
+// item_column.cpp's sub-elements'.
+extern const ScreenElementMethods g_buttonHintElementMethods;
+
 // The types of the table's slots, to define a table with.
 typedef void (*ElementFn)(ScreenElement* self);
 typedef void (*ElementIntFn)(ScreenElement* self, s32 value);

@@ -202,7 +202,6 @@ struct BlendColor {
 };
 
 SwitchedCollider* GetActiveSwitchedCollider(void);
-extern Camera* g_camera;
 
 // Draws the five coloured triangle lists of a set (the last first) as GS triangles, scaled about a
 // centre from full size at t = 0 to a small one at t = 1 and faded in over the first 0.4 of t; the

@@ -170,8 +170,6 @@ void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out)
 
 struct __attribute__((aligned(16))) Matrix3x4 { f32 f[3][4]; };
 
-extern Matrix3x4 g_identityMatrix;
-
 // Rotation about the vector's direction by its length in radians, or the identity when the vector
 // is shorter than 0.0001.
 void BuildRotationFromVector(Vec4* v, Mat3* mat)
@@ -185,7 +183,7 @@ void BuildRotationFromVector(Vec4* v, Mat3* mat)
         Vu0::Q(axis) = Vu0::MulX(q, Vu0::Q(k));
         BuildAxisAngleMatrix(&axis, len, mat);
     } else {
-        *(Matrix3x4*)mat = g_identityMatrix;
+        *mat = g_identityMatrix;
     }
 }
 
@@ -514,7 +512,7 @@ s32 InvertMatrix3x3(Matrix3x4* in, Matrix3x4* out)
     f32 t;
     s32 ok = 0;
     m = *in;
-    *out = g_identityMatrix;
+    *(Mat3*)out = g_identityMatrix;
     for (i = 0; i < 3; i++) {
         j = i;
         f32 best = __builtin_fabsf(m.f[i][j]);
@@ -710,7 +708,7 @@ void BuildRotationBetweenVectors(Vec4* a, Vec4* b, f32* m)
     f32 la = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*a)));
     f32 lb = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*b)));
     if (la < 0.0001f || lb < 0.0001f) {
-        *(Matrix3x4*)m = g_identityMatrix;
+        *(Mat3*)m = g_identityMatrix;
         return;
     }
     u128 c = Vu0::Cross(Vu0::Q(*a), Vu0::Q(*b));

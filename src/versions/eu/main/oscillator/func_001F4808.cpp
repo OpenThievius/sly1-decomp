@@ -40,11 +40,11 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
     }
     if (found == 0) {
         if (self->fadeDelay > 0.0f) {
-            self->fadeTime = ((f32*)&g_gameTime)[0] + self->fadeDelay;
+            self->fadeTime = g_gameTime + self->fadeDelay;
         } else if (self->count > 0) {
-            self->fadeTime = ((f32*)&g_gameTime)[0] + ((Animation*)self->items[0])->length;
+            self->fadeTime = g_gameTime + ((Animation*)self->items[0])->length;
         } else {
-            self->fadeTime = ((f32*)&g_gameTime)[0];
+            self->fadeTime = g_gameTime;
         }
     }
 tail:

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The game clock at D_00261858 (.data): 59 declarations read it as a float array. Written for
+// The game clock at D_00261858 (.data, game_clock.cpp defines it). Written for
 // this project from what retail's code does (globals.tsv): func_00142F10 runs it (the tick
 // count at 0x18, the accumulators), func_00143030 and func_001430B8 read parts of it, and the
 // other readers take the time at 0x04, the step at 0x08 and the times at 0x10 and 0x14.
@@ -20,5 +20,11 @@ struct GameClock {
 };
 
 extern GameClock g_gameClock;
+
+// Retail's code also reaches three of the clock's fields through labels of their own, at the
+// clock's 0x04, 0x08 and 0x10 (the same addresses as g_gameClock.time, .dt and .elapsed).
+extern f32 g_gameTime;      // D_0026185C
+extern f32 g_frameDt;       // D_00261860
+extern f32 g_elapsedTime;   // D_00261868
 
 #endif

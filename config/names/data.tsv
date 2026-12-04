@@ -176,7 +176,7 @@ D_0021AEC8	g_sequencedObjectClass	class descriptor of SequencedObject (class_des
 D_0021B010	g_blinkObjectClass	class descriptor of BlinkObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named BlinkObject methods and its parent chain is read from the descriptor)
 D_0021B258	g_targetVectorClass	class descriptor of TargetVector (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TargetVector methods and its parent chain is read from the descriptor)
 D_0021B2D8	g_idFilterObjectClass	class descriptor of IdFilterObject (include/id_filter_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_0021B408	g_redirectObjectClass	class descriptor of RedirectObject (include/redirect_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_0021B408	g_chainLinkClass	class descriptor of ChainLink, class 0x5E (include/chain_link.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021B4D8	g_childGroupObjectClass	class descriptor of ChildGroupObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ChildGroupObject methods and its parent chain is read from the descriptor)
 D_0021B608	g_entryQueueClass	class descriptor of EntryQueue (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named EntryQueue methods and its parent chain is read from the descriptor)
 D_0021B688	g_playerClass	class descriptor of Player (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Player methods and its parent chain is read from the descriptor)
@@ -354,7 +354,7 @@ D_0023D660	g_sprintHourglassProperties	the 134 (property id, descriptor) pairs o
 D_0023DA90	g_nitroPickupProperties	the 133 (property id, descriptor) pairs of class g_nitroPickupClass in g_classPropertyLists[91]; ObjectProperties indexes that registry by the object's class id
 D_0023DEB8	g_stateWalkerObjectProperties	the 127 (property id, descriptor) pairs of class g_stateWalkerObjectClass in g_classPropertyLists[92]; ObjectProperties indexes that registry by the object's class id
 D_0023E2B0	g_stateWalkerGroupProperties	the 130 (property id, descriptor) pairs of class g_stateWalkerGroupClass in g_classPropertyLists[93]; ObjectProperties indexes that registry by the object's class id
-D_0023E6C0	g_redirectObjectProperties	the 135 (property id, descriptor) pairs of class g_redirectObjectClass in g_classPropertyLists[94]; ObjectProperties indexes that registry by the object's class id
+D_0023E6C0	g_chainLinkProperties	the 135 (property id, descriptor) pairs of class g_chainLinkClass in g_classPropertyLists[94]; ObjectProperties indexes that registry by the object's class id
 D_0023EAF8	g_pairControllerProperties	the 160 (property id, descriptor) pairs of class g_pairControllerClass in g_classPropertyLists[95]; ObjectProperties indexes that registry by the object's class id
 D_0023EFF8	g_scalingVolumeProperties	the 128 (property id, descriptor) pairs of class g_scalingVolumeClass in g_classPropertyLists[96]; ObjectProperties indexes that registry by the object's class id
 D_0023F3F8	g_textureRenderObjectProperties	the 127 (property id, descriptor) pairs of class g_textureRenderObjectClass in g_classPropertyLists[97]; ObjectProperties indexes that registry by the object's class id
@@ -1575,7 +1575,7 @@ D_0027571C	g_bufferedBlockLoad	flag ReadBufferedBlockHeader sets when the block'
 D_00275720	g_bufferedBlockSize	byte size of the block ReadBufferedBlockHeader read; ReadBufferedBlockBody reads that many bytes
 D_00275724	g_bufferedBlockKey	the second word of the block header; a different value from the last block's makes ReadBufferedBlockHeader set g_bufferedBlockLoad
 D_00275728	g_bufferedBlockStart	the stream position (f14) ReadBufferedBlockBody saved before reading; ReadBufferedBlockHeader steps the stream back by it when the block is reused
-D_00275730	g_redirectObjectDefaultQuad	InitRedirectObject copies it into q320
+D_00275730	g_chainLinkDefaultTipOffset	InitChainLink copies it into ChainLink::tipOffset: (100, 0, 0, 0), where the last link's segment ends in its frame
 D_00275740	g_tintBlendHeadingWeightCurve	InitTintBlendCollider copies it into headingWeightCurve
 D_00275750	g_tintBlendColliderLinks	the ColliderLinkTable (9 links) the start resolves with ResolveObjectLinks(self, 9, ...) (tint_blend_collider.cpp 370)
 D_002757C0	g_tintSpringCurve	quadratic in time since tintStartTime, clamped to the unit range; scales the effect's position and rotation springs

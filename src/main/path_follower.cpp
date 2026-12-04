@@ -7,6 +7,7 @@
 // Its name is ours, after its largest family, the path follower's start and steps (class 0x19),
 // whose other functions follow in path_follower_helpers.cpp and world.cpp.
 #include "common.h"
+#include "game_clock.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "asm_functions.h"
@@ -34,7 +35,7 @@
 #include "value_range.h"
 #include "script_value.h"
 #include "cone_volume.h"
-#include "redirect_object.h"
+#include "chain_link.h"
 #include "font.h"
 #include "level_entry.h"
 #include "message_body.h"
@@ -70,9 +71,6 @@ struct BaseObject;
 
 struct Mat3;
 
-
-extern f32 g_gameClock[];
-
 typedef void (*VFnB)(void* self, void* arg);
 
 
@@ -97,12 +95,6 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 f32 GetWrappedDifference(f32 x, f32 lim, f32 base);
 
-
-
-
-
-extern f32 g_gameClock[];
-
 struct RampProfile;
 
 
@@ -120,7 +112,6 @@ void SteerPathFollower(PathFollower* self);
 
 extern f32 g_steerAngleGain;
 extern f32 g_steerAngleLimit;
-extern f32 g_frameDt;
 extern f32 g_steerAngleRamp[3];
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x); f32 WrapAngle(f32 a); f32 ClampToMagnitude(f32 a, f32 b);
 
@@ -134,13 +125,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-extern f32 g_gameClock[];
 void InitHitRequest(HitRequest* self, s32 kind, void* source);
-
-extern f32 g_gameClock[];
-
-
-extern f32 g_gameClock[];
 
 float g_markerRingTintCurve[4] = {1.0f, 0.0f, -0.75f, 0.0f};
 float g_markerRingPulseCurve[4] = {0.699999988f, 0.300000012f, 0.0f, 0.0f};
@@ -223,7 +208,7 @@ struct RingSource {
 
 typedef void (*RingDrawFn)(void* request);
 extern "C" f32 Cosine(f32 x);
-extern Rgba4 g_defaultModelColor[];
+extern Rgba4 g_defaultModelColor;
 
 struct RingClamp {
     static f32 Of(f32 x, f32 lo, f32 hi)
@@ -271,23 +256,23 @@ void QueuePlayerEffectRingDraw(Player* self, RingSource* a, void* b)
         if (self->pulseActive != 0) {
             f32 t;
             if (self->state != PLAYER_STATE_HURT) {
-                t = (g_gameClock[1] - self->pulseFadeStart) / self->pulseFadeDuration;
+                t = (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;
             } else {
                 t = 0.0f;
             }
-            f32 s = Cosine((g_gameClock[1] - self->pulseStartTime) * 10.0f);
+            f32 s = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
             f32 p = g_markerRingTintCurve[0] + t * (g_markerRingTintCurve[1] + t * g_markerRingTintCurve[2]);
             f32 x = RingClamp::Of(p, g_unitRange.lo, g_unitRange.hi);
             f32 q = g_markerRingPulseCurve[0] + s * (g_markerRingPulseCurve[1] + s * g_markerRingPulseCurve[2]);
             f32 y = RingClamp::Of(q, g_unitRange.lo, g_unitRange.hi);
             f32 w = x * y;
             f32 u = 1.0f - w;
-            c.r = (u8)(u * g_defaultModelColor[0].r + w * from[0]);
-            c.g = (u8)(u * g_defaultModelColor[0].g + w * from[1]);
-            c.b = (u8)(u * g_defaultModelColor[0].b + w * from[2]);
-            c.a = g_defaultModelColor[0].a;
+            c.r = (u8)(u * g_defaultModelColor.r + w * from[0]);
+            c.g = (u8)(u * g_defaultModelColor.g + w * from[1]);
+            c.b = (u8)(u * g_defaultModelColor.b + w * from[2]);
+            c.a = g_defaultModelColor.a;
         } else {
-            c = g_defaultModelColor[0];
+            c = g_defaultModelColor;
         }
         SetObjectTreeRecordValue(self, *(u32*)&c);
     }
@@ -391,7 +376,7 @@ void NotifyPlayerGroundObject(Player* self)
         if (obj == 0) {
             continue;
         }
-        if (g_gameClock[1] - rec->time < fresh) {
+        if (g_gameClock.time - rec->time < fresh) {
             continue;
         }
         Collider* list[8];
@@ -411,7 +396,7 @@ void NotifyPlayerGroundObject(Player* self)
             GetObjectWorldPosition(o, &lo);
             // the object's class is not known
             hi = *(Vec4*)((u8*)o + 0x40);
-            TransformPointAtTime((PlacedObject*)((BaseObject*)obj)->parent, 0, g_gameClock[2], &hi, 0, 0, 0);
+            TransformPointAtTime((PlacedObject*)((BaseObject*)obj)->parent, 0, g_gameClock.dt, &hi, 0, 0, 0);
             if (out.z <= lo.z) {
                 if (hi.z <= out.z) {
                     hit = 1;
@@ -432,7 +417,7 @@ void NotifyPlayerGroundObject(Player* self)
                     m.source = self->containingCollider;
                 }
                 ((HitFn*)o->desc)[31](o, &m);
-                rec->time = g_gameClock[1];
+                rec->time = g_gameClock.time;
             }
         }
     }
@@ -527,7 +512,7 @@ void SwapInPlayerStandIn(Player* self)
         obj->desc->m02(obj);
         ((VFnB)((void**)obj->desc)[25])(obj, 0);
         ((VFnB)((void**)obj->desc)[35])(obj, s0);
-        obj->startTime = g_gameClock[1];
+        obj->startTime = g_gameClock.time;
         obj->running = 1;
         if (s0 != self->mineSwapFallback) {
             s0->desc->m03(s0);
@@ -567,7 +552,7 @@ void StepStandIn(StandIn* self, f32 t)
     Vec4 q50;
     Vec4 q60;
     StepCollider(self, t);
-    f32 since = g_gameClock[1] - self->startTime;
+    f32 since = g_gameClock.time - self->startTime;
     f32 age = g_unitRange.Limit(g_standInAgeCurve[0] + since * (g_standInAgeCurve[1] + since * g_standInAgeCurve[2]));
     RotateMatrixUpright(&self->rot, 0, &upright);
     StoreScaledQuadword(&q50, age, (u8*)g_standInRotationPull);
@@ -800,7 +785,6 @@ void StartPathFollower(PathFollower* self)
     ResetPathFollower(self);
 }
 
-extern f32 g_gameClock[];
 extern float g_nitroBoostTime;
 extern float g_leanCurve[];
 extern float g_leanRange[];
@@ -854,7 +838,7 @@ static inline f32 NormalizeInto(Vec4& out, Vec4 v)
 void StepPathFollower(PathFollower* self, f32 dt)
 {
     StepCollider(self, dt);
-    if (g_gameClock[1] - self->uprightTime > g_uprightSteerDelay && g_gameClock[1] - self->pushedTime > g_uprightRampTime) {
+    if (g_gameClock.time - self->uprightTime > g_uprightSteerDelay && g_gameClock.time - self->pushedTime > g_uprightRampTime) {
         Mat3 upright;
         RotateMatrixUpright(&self->rot, 0, &upright);
         SteerColliderTowardRotation(self, &upright, (f32*)&g_uprightPull, 0, 0, dt);
@@ -921,7 +905,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         sum += Vu0::ToFloat(Vu0::Dot(Vu0::Q(force), Vu0::Q(self->rot.r[2])));
     }
     if (sum == 0.0f) {
-        f32 t = (g_gameClock[1] - self->pushedTime) / g_uprightRampTime;
+        f32 t = (g_gameClock.time - self->pushedTime) / g_uprightRampTime;
         f32 k = g_unitRange.Clamp(((QuadraticCurve*)g_airSteerCurve)->Eval(t));
         u8* p = (u8*)g_airSteerTurn;
         Quadword q;
@@ -944,7 +928,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     f32 grip = self->activeZone != 0 ? self->activeZone->grip : self->grip;
     // For g_nitroBoostTime after a nitro the traction limit is raised (and the lean below follows
     // the same progress).
-    f32 boost = (g_gameClock[1] - self->nitroTime) / g_nitroBoostTime;
+    f32 boost = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
     f32 limit = g_gripLimitCap <? grip * sum / self->mass;
     f32 w = ((ValueRange*)g_nitroGripRange)->Clamp(((QuadraticCurve*)g_nitroGripCurve)->Eval(boost));
     if (1.0f < self->pace) {
@@ -1019,7 +1003,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         s = &self->wheels[i];
         if (s->contactStamp == self->contactStamp) {
             f32 p = ((ValueRange*)g_wheelSpinRange)->Limit(((QuadraticCurve*)g_wheelSpinCurve)->Eval(Vu0::ToFloat(Vu0::Length(Vu0::Q(delta))) * dt));
-            s->firstEmitterOwed += p * g_gameClock[2];
+            s->firstEmitterOwed += p * g_gameClock.dt;
         }
     }
     Vec4 tq3;
@@ -1068,8 +1052,8 @@ f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
 void UpdatePathFollowerPace(PathFollower* self)
 {
     if (self != GetActiveSwitchedCollider()) {
-        self->pace = ApproachValueWithRamp(self->pace, self->paceTarget, g_gameClock[2], (RampProfile*)g_paceRamp, 0);
-        if (!(g_gameClock[1] < self->paceChangeTime)) {
+        self->pace = ApproachValueWithRamp(self->pace, self->paceTarget, g_gameClock.dt, (RampProfile*)g_paceRamp, 0);
+        if (!(g_gameClock.time < self->paceChangeTime)) {
             f32 one = 1.0f;  // hoisted: retail holds 1.0f in $f3 before the multiply
             s32 idx = 3 * (self->lap - 1) + self->currentMarker->index;
             f32 t = (f32)idx * 0.1f;
@@ -1093,7 +1077,7 @@ void UpdatePathFollowerPace(PathFollower* self)
             f32 r = RandomFloatInRange(-0.05f, 0.05f);
             self->paceTarget = self->paceTarget + r;
             f32 r2 = RandomFloatInRange(g_paceChangeInterval[0], g_paceChangeInterval[1]);
-            self->paceChangeTime = g_gameClock[1] + r2;
+            self->paceChangeTime = g_gameClock.time + r2;
         }
     }
 }
@@ -1182,7 +1166,7 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
     Vu0::Q(hi) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(dir), Vu0::ScalarAt(g_lateralOffsetRange.hi));
     FindPathCurveNearestTime(self->sidePath->curve, &lo, &hi, &out, 0, &self->sidePathTime, 0, self->sidePathTime);
     f32 ahead = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(out), Vu0::Q(pos)), Vu0::Q(dir)));
-    f32 want = ApproachValueWithRamp(self->sideTarget, ahead, g_gameClock[2], (RampProfile*)g_lateralOffsetRamp, 0);
+    f32 want = ApproachValueWithRamp(self->sideTarget, ahead, g_gameClock.dt, (RampProfile*)g_lateralOffsetRamp, 0);
     f32 best = FindNearestValueOutsideSpans(k, spans, want);
     if (!IsInsideRange(&g_lateralOffsetRange, best)) {
         best = want;

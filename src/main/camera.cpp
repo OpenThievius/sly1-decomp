@@ -17,6 +17,7 @@
 #include "mul_rotation.h"
 #include "value_range.h"
 #include "mesh_hit_sample.h"
+#include "globals.h"
 #include "functions/active_set_solver.h"
 #include "functions/base_object.h"
 #include "functions/camera_controller.h"
@@ -164,7 +165,6 @@ struct __attribute__((aligned(16))) FrameRow {
 void UpdateCameraProjection(Camera* self);
 void ResetCamera(Camera* self, s32 a1);
 
-extern u8 g_identityMatrix[];
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 extern const Fn_Table g_cameraControllerMethods[];
@@ -175,7 +175,6 @@ extern const Fn_Table g_onOffCameraControllerMethods[];
 
 
 
-extern s32 g_padRouting;
 
 struct Tracking_001433E0;
 void ResetCameraTargetTracking(Tracking_001433E0* self, void* a1, Target_00143148* a2);
@@ -194,47 +193,14 @@ typedef void (*VFn_143E40)(void* self, f32 dt, void* a);
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-extern f32 g_gameTime;
-
-
-
-
-
-
-
-
-
-
 void BuildCameraGroundFrame(void* self);
 void LookupValueTreeLeaf(void* a, void* b, void* c);
 
-extern World* g_currentWorld;
 
 
 
 
 
-
-extern u8 g_vifPacketWriter[];
 
 struct PacketWriter;
 
@@ -266,15 +232,6 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
 void ApplyLookFrameCoordinates(Quad16* a, Quad16* b, Quad16* out, f32 x, f32 y, f32 z);
 void ComputeLookFrameCoordinates(Quad16* a, Quad16* b, Quad16* out, f32* x, f32* y, f32* z);
 void BuildBasisFromX(Vec4* x, Mat3* out);
-
-
-
-
-
-
-
-
-extern f32 g_gameTime;
 
 void InitCameraModule(void);
 void ComputeOffsetBehindTarget(void* a0, void* a1, Target_00143148* a2, void* a3);
@@ -394,8 +351,6 @@ struct Record_00143208 {
     Vec4 v40;              // 0x40
 };
 
-extern Player* g_player;
-extern const Vec4 g_zeroVector;
 void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, Vec4* target, f32 k, f32 damp, f32 dt);
 void ComputeOffsetBehindTarget(void* a0, void* a1, Target_00143148* a2, void* a3);
 
@@ -541,9 +496,9 @@ void InitCamera(Camera* self)
     self->fogFar = y;
     self->fogStrength = z;
     *(struct FogColorWord*)&self->fogColor = *(struct FogColorWord*)&g_cameraDefaultFogColor;
-    *(struct FrameRow*)&self->rot80.r[0] = *(struct FrameRow*)g_identityMatrix;
-    *(struct FrameRow*)&self->rot80.r[1] = *(struct FrameRow*)(g_identityMatrix + 0x10);
-    *(struct FrameRow*)&self->rot80.r[2] = *(struct FrameRow*)(g_identityMatrix + 0x20);
+    *(struct FrameRow*)&self->rot80.r[0] = *(struct FrameRow*)&g_identityMatrix.r[0];
+    *(struct FrameRow*)&self->rot80.r[1] = *(struct FrameRow*)&g_identityMatrix.r[1];
+    *(struct FrameRow*)&self->rot80.r[2] = *(struct FrameRow*)&g_identityMatrix.r[2];
     UpdateCameraProjection(self);
     self->ctl454.vt = (const CameraControllerVt*)g_cameraControllerMethods;
     SetCameraControllerOwner(&self->ctl454, self);
@@ -971,7 +926,6 @@ void BuildFrustumSideNormals(Mat3* m, Vec4* out, f32 x, f32 y)
     Vu0::Q(out[3]) = Vu0::Cross(Vu0::Q(m->r[1]), Unit(Vu0::MulAddX(Vu0::Q(m->r[0]), Vu0::Q(m->r[2]), Vu0::Scalar(ny))));
 }
 
-extern const f32 g_unitScale[4];
 extern "C" f32 Sine(f32 x);
 void BuildRotationFromVector(Vec4* v, Mat3* mat);
 
@@ -1001,7 +955,7 @@ void UpdateCameraMatrices(Camera* self)
         Vec4 corner;
         Vec4 tilt;
         Mat4 proj;
-        Vu0::Q(corner) = Vu0::MulAddX(Vu0::Q(*(Vec4*)g_unitScale), Vu0::Q(*(Vec4*)g_cameraSwingCornerShift), Vu0::Scalar(swing));
+        Vu0::Q(corner) = Vu0::MulAddX(Vu0::Q(g_unitScale), Vu0::Q(*(Vec4*)g_cameraSwingCornerShift), Vu0::Scalar(swing));
         Vu0::Q(tilt) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraSwingTiltShift), Vu0::Scalar(swing));
         BuildProjectionMatrix(&proj, corner.x * 640.0f / (self->projectionScaleX * 4096.0f), corner.y * 224.0f / (self->projectionScaleY * 4096.0f), tilt.x, tilt.y, self->nearDistance, self->farDistance);
         BuildViewProjectionMatrix((f32*)&pos, (f32*)&rotation, &proj, (Quad16*)&self->viewProjection);
@@ -1029,11 +983,11 @@ void UpdateCameraMatrices(Camera* self)
 // base offset 0.
 void WriteCameraMatricesPacket(Camera* self)
 {
-    BeginDmaTag((PacketWriter*)g_vifPacketWriter);
-    WriteVifBaseOffset((PacketWriter*)g_vifPacketWriter, 0, 0);
-    CopyWordsToWriter((PacketWriter*)g_vifPacketWriter, 0xC, 4, (u32*)&self->viewProjection, 4);
-    CopyWordsToWriter((PacketWriter*)g_vifPacketWriter, 0xC, 4, (u32*)&self->inverseViewProjection, 8);
-    CloseDmaTag((PacketWriter*)g_vifPacketWriter);
+    BeginDmaTag(&g_vifPacketWriter);
+    WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
+    CopyWordsToWriter(&g_vifPacketWriter, 0xC, 4, (u32*)&self->viewProjection, 4);
+    CopyWordsToWriter(&g_vifPacketWriter, 0xC, 4, (u32*)&self->inverseViewProjection, 8);
+    CloseDmaTag(&g_vifPacketWriter);
 }
 
 // Sets the camera's position and/or its three orientation vectors (either may be 0 to keep it),
@@ -1416,7 +1370,6 @@ void RequestPlainCameraSnap(void* p)
     RequestCameraSnap((Camera*)p, 0);
 }
 
-extern const Vec4 g_zeroVector;
 
 // The view ray through the screen point (x, y): from the camera 100 units along the direction
 // (1, -x f1F0, y f1F4) in its frame, the point of it nearest p; v230 is that point less p.

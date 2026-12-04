@@ -55,7 +55,7 @@ void DrawCyclingGlyphElement(Obj_1AE820_eu* self)
         adj = 0.0f;
         if (self->f250 == 2) {
             if (1.0f < d) {
-                if (IsBackgroundJobRunning((BackgroundJob*)g_backgroundJob) == 0) {
+                if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
                     self->vtbl[0x3C / 4](self);
                 }
             }

@@ -77,6 +77,12 @@ struct StepSequence : PlacedObject {
 
 typedef char check_StepSequence[sizeof(StepSequence) == 0x340 ? 1 : -1];
 
+// An object of class 0x65 or none: func_001516C0 and func_00192A70 read its fields.
+extern StepSequence* g_activeStepSequence;
+// The step sequence a button press moves to state 1, or none (func_00173888, func_00192A70);
+// no C defines it.
+extern StepSequence* g_playerStepSequence;
+
 void InitStepSequence(StepSequence* self);                          // 0x65 slot 0
 void LoadStepSequence(StepSequence* self, void* arg);               // 0x65 slot 10
 void HandleStepSequenceNotification(StepSequence* self, s32 mode, void* value);     // 0x65 slot 13

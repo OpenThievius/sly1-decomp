@@ -9,6 +9,9 @@
 // is ours, after its largest family, the object gatherer (class 0x41); none of its families names
 // the whole.
 #include "common.h"
+#include "flag_table.h"
+#include "assist_controller.h"
+#include "game_clock.h"
 #include "player_state.h"
 #include "switched_collider.h"
 #include "object_set.h"
@@ -37,6 +40,7 @@
 #include "shapes.h"
 #include "object_finder.h"
 #include "list_walk.h"
+#include "memory_card.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
 #include "functions/buffered_stream.h"
@@ -66,7 +70,6 @@ struct Mat4A;
 // Types other files define, named by the parameters of their functions declared here.
 
 struct AssistController;
-extern u8 g_assistController[];
 // A descriptor slot called by its index (the slots past class 0x01's, whose types the
 // descriptors give differently).
 typedef s32 (*SlotTest)(void* self);
@@ -79,13 +82,11 @@ struct ActiveColliderData {
 struct StateWalker;
 struct StateGraph;
 void CopyMemory(void* dst, void* src, u32 size);
-extern u8 g_flagTable[];
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 struct FlagTable;
 void* AllocateFrontMemory(s32 size);
 typedef void (*SlotFnInt)(void* self, s32 a);
-extern f32 g_gameTime[];
 extern s32 D_00270454;
-extern u8 g_memoryCard[];
 extern s32 g_memoryChecksumFailed;
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
@@ -101,7 +102,6 @@ struct ListWalkFrame {
         *(s32*)&g_activeListFrames = (s32)this;
     }
 };
-extern f32 g_gameClock[];
 // A cell of the grid func_0019D0E0 finds a point in: the indices of its four corners in the
 // point table at 0xA8 and the record table at 0xC4.
 struct GridCell { s32 corner[4]; };
@@ -366,7 +366,7 @@ void LatchObjectSetContact(ObjectSet* self, BodyContact* elems, s32 idx)
 void InitFlaggedObjectSet(FlaggedObjectSet* self)
 {
     InitObjectSet(self);
-    self->flagIndex = TakeFlagTableIndex((FlagTable*)g_flagTable);
+    self->flagIndex = TakeFlagTableIndex(&g_flagTable);
 }
 
 // Copies the collider but keeps this set's own flag index.
@@ -383,7 +383,7 @@ s32 GetFlaggedObjectSetActivationState(FlaggedObjectSet* self)
 {
     s32 r = GetObjectSetActivationState(self);
     if (r == 1) {
-        r = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? 0 : r;
+        r = TestFlagTableBit(&g_flagTable, self->flagIndex) ? 0 : r;
     }
     return r;
 }
@@ -391,7 +391,7 @@ s32 GetFlaggedObjectSetActivationState(FlaggedObjectSet* self)
 // Sets the set's bit in the flag table and collects it.
 void CollectFlaggedObjectSet(FlaggedObjectSet* self)
 {
-    SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);
+    SetFlagTableBit(&g_flagTable, self->flagIndex);
     CollectObjectSet(self);
 }
 
@@ -762,7 +762,7 @@ void SpinClueBottleTransform(ClueBottle* self, void* a1, void* a2)
     if (self->flags & ((u64)0x8000 << 17)) {
         return;
     }
-    self->spinAngle = self->spinAngle + self->spinSpeed * g_gameClock[2];
+    self->spinAngle = self->spinAngle + self->spinSpeed * g_gameClock.dt;
     BuildAxisAngleMatrix(&g_unitZVector, self->spinAngle, &axis);
     MulRotation(&turned, *&self->m110, axis);
     if (self->parent != 0) {
@@ -772,7 +772,7 @@ void SpinClueBottleTransform(ClueBottle* self, void* a1, void* a2)
     BuildMatrixFromRotationAndTranslation(&self->v140, &turned, (Mat4A*)&base);
     if (self->keyframeCount > 0) {
         SpinFrame4 key;
-        self->cycleTime = self->cycleTime + g_gameClock[2];
+        self->cycleTime = self->cycleTime + g_gameClock.dt;
         while (self->halfCycle + self->halfCycle <= self->cycleTime) {
             self->cycleTime = self->cycleTime - (self->halfCycle + self->halfCycle);
         }
@@ -1282,7 +1282,7 @@ void OpenVault(Vault* self)
         sel = 0x37E;
         if (self->reward != 1) {
             sel = 0x37F;
-            StartMemoryCardSave((MemoryCard*)g_memoryCard);
+            StartMemoryCardSave(&g_memoryCard);
         }
 
         r = (BaseObject*)FindFirstObjectById(self->world, 0x101, sel, self);
@@ -1349,7 +1349,7 @@ void InitObjectGatherer(ObjectGatherer* self)
     InitCollider(self);
     self->idleTimeMax = 1.0f;
     self->idleTimeMin = 0.5f;
-    self->nextSoundTime = RandomGaussian(*(f32*)g_gameTime + 3.0f, 1.0f, 2.5f);
+    self->nextSoundTime = RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
     self->coinDropCount = -1;
 }
 
@@ -1472,9 +1472,9 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
         Vu0::Q(target) = Vu0::MulAddX(pos, Vu0::Q(act->v150), Vu0::Scalar(0.5f));
     }
     if (state < 3) {
-        if (state >= 0 && self->nextSoundTime < g_gameClock[1]) {
+        if (state >= 0 && self->nextSoundTime < g_gameClock.time) {
             StartSoundEffect(0x3B, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-            self->nextSoundTime = RandomGaussian(g_gameClock[1] + 3.0f, 1.0f, 2.5f);
+            self->nextSoundTime = RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
         }
     }
     if (act != 0 && (u32)state < 2 && Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(target), Vu0::Q(self->v140)), Vu0::Sub(Vu0::Q(target), Vu0::Q(self->v140)))) < 90000.0f) {
@@ -1496,13 +1496,13 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
         s32 go;
         switch (state) {
         case 0:
-            if (self->modeEndTime < g_gameTime[0]) {
+            if (self->modeEndTime < g_gameClock.time) {
                 state = 1;
             }
             break;
         case 1: {
             go = 0;
-            if (self->ring == 0 && self->modeStartTime + 0.5f < g_gameTime[0] && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->v150))) < self->state1Speed * 0.1f) {
+            if (self->ring == 0 && self->modeStartTime + 0.5f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->v150))) < self->state1Speed * 0.1f) {
                 go = FindColliderFloorContact(self, 0, &side) != 0;
             }
             if (go) {
@@ -1511,7 +1511,7 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
                 self->desc02()->m20(self, &push);
                 break;
             }
-            if (self->modeEndTime < g_gameTime[0]) {
+            if (self->modeEndTime < g_gameClock.time) {
                 state = 0;
                 break;
             }
@@ -1522,7 +1522,7 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
         }
         case 2: {
             go = 0;
-            if (self->ring == 0 && self->modeStartTime + 0.7f < g_gameTime[0] && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->v150))) < self->state2Speed * 0.3f) {
+            if (self->ring == 0 && self->modeStartTime + 0.7f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->v150))) < self->state2Speed * 0.3f) {
                 go = FindColliderFloorContact(self, 0, &side) != 0;
             }
             if (go) {
@@ -1531,7 +1531,7 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
                 self->desc02()->m20(self, &push);
                 break;
             }
-            if (self->modeEndTime < g_gameTime[0]) {
+            if (self->modeEndTime < g_gameClock.time) {
                 state = 1;
                 break;
             }
@@ -1543,7 +1543,7 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
         case 3:
             break;
         case 4:
-            if (self->modeEndTime < g_gameClock[1] && act != 0 && 360000.0f < Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140)), Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140))))) {
+            if (self->modeEndTime < g_gameClock.time && act != 0 && 360000.0f < Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140)), Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140))))) {
                 ListFrame frame;
                 s32 any = 0;
                 BeginListWalk::Of(&frame, &self->world->list1C60);
@@ -1554,7 +1554,7 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
                     }
                 }
                 if (any != 0) {
-                    self->modeEndTime = g_gameClock[1] + RandomFloatInRange(0.2f, 3.0f);
+                    self->modeEndTime = g_gameClock.time + RandomFloatInRange(0.2f, 3.0f);
                 } else {
                     state = 1;
                 }
@@ -1763,7 +1763,7 @@ void SetObjectGathererState(ObjectGatherer* self, s32 mode)
         self->candidate = 0;
     }
     ((PlacedObject*)self->companionObject)->visibilityMask = 14;
-    self->modeEndTime = g_gameClock[1];
+    self->modeEndTime = g_gameClock.time;
     switch (mode) {
     case 0:
         self->modeEndTime = self->modeEndTime + RandomFloatInRange(self->idleTimeMin, self->idleTimeMax);
@@ -1786,7 +1786,7 @@ void SetObjectGathererState(ObjectGatherer* self, s32 mode)
         break;
     case 3:
         StartSoundEffect(0x3A, 0, 0, &self->v140, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-        DropRewardPickups((AssistController*)g_assistController, &self->v140, self->coinDropCount, self->coinDropKeepsCountdowns);
+        DropRewardPickups(&g_assistController, &self->v140, self->coinDropCount, self->coinDropKeepsCountdowns);
         self->desc->m03(self);
         break;
     case 4:
@@ -1795,7 +1795,7 @@ void SetObjectGathererState(ObjectGatherer* self, s32 mode)
         break;
     }
     self->state = mode;
-    self->modeStartTime = g_gameClock[1];
+    self->modeStartTime = g_gameClock.time;
 }
 
 // Registers the object and appends it to the world list at 0x1C6C.
@@ -2215,9 +2215,9 @@ void TrackAimTargetObject(Player* self, AimBlendGrid* x, void* y)
     GridCell* w20;
     s32 w24;
     if (y != 0) {
-        f32 d = self->caneModeEndTime - g_gameClock[1];
-        if (d < g_gameClock[2]) {
-            d = g_gameClock[2];
+        f32 d = self->caneModeEndTime - g_gameClock.time;
+        if (d < g_gameClock.dt) {
+            d = g_gameClock.dt;
         }
         PlaceFramePointInOwnerFrame(x, y, &q0, d);
         FindNearestAcceptedPointOnSegment(x, &q0, &q1, &w20, &w24);

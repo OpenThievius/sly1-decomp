@@ -9,6 +9,8 @@
 // cut is at 0x1E2420, the first on-off object function. It holds several families; its name is
 // ours, after the largest, the on-off object and its camera controller.
 #include "common.h"
+#include "assist_controller.h"
+#include "game_clock.h"
 #include "screen_fade.h"
 #include "player_state.h"
 #include "asm_functions.h"
@@ -34,6 +36,7 @@
 #include "pad_record.h"
 #include "ramp_profile.h"
 #include "value_range.h"
+#include "render_frame.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/flagged_object.h"
@@ -60,18 +63,6 @@ struct Vec4;
 
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-
-
-
-
-extern f32 g_gameTime;
-
-
-
-
-
-
-
 
 void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
@@ -139,9 +130,6 @@ struct FacePoint {
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-extern f32 g_gameClock[];
-
-
 struct SpanCandidate { u8 pad[0x20]; f32 value; };
 
 
@@ -179,7 +167,7 @@ struct WorldLoadRequest {
 
 
 
-extern FlagTable g_flagTable;
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 
 
 
@@ -196,8 +184,6 @@ struct OwnedStream : BufferedStream {
     void SetOwner(void* o) { owner = o; }
 };
 
-extern u8 g_packetBufferMemory[];
-extern u8 g_assistController[];
 extern u8 D_002623D8[];
 
 extern f32 g_frameStep;
@@ -568,8 +554,6 @@ struct OnOffEventObject { u8 pad[0x434]; s32 snapsCamera; f32 zoomOverride; f32 
 struct TargetRecord_00143418;
 struct Camera;
 
-extern f32 g_gameClock[];
-
 // Starts the controller on an object: reads the target's placement, computes the blended point
 // and, for a curved or circular rail, its angle, then stores the camera's angle, distance and
 // height relative to it, snaps the camera when the object asks and applies the object's zoom
@@ -615,9 +599,9 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
     if (object != 0 && ((OnOffEventObject*)object)->snapsCamera != 0) {
         RequestCameraSnap(cam, 0);
     }
-    view->f60 = g_gameClock[1];
-    view->f40 = g_gameClock[1];
-    view->lastTurnTime = g_gameClock[1] - 10.0f;
+    view->f60 = g_gameClock.time;
+    view->f40 = g_gameClock.time;
+    view->lastTurnTime = g_gameClock.time - 10.0f;
     view->userTurned = 0;
     if (object != 0) {
         f32 fov = ((OnOffEventObject*)object)->zoomOverride;
@@ -694,7 +678,6 @@ extern f32 g_onOffCameraAngleProfileScales[6];
 extern f32 g_onOffCameraTurnBlendCoefficients[4];
 extern RampProfile g_onOffCameraFadeRamp;
 extern RampProfile g_onOffCameraAngleRamp;
-extern ValueRange g_unitRange;
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
 f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
@@ -711,9 +694,9 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
     OnOffCameraView* view = (OnOffCameraView*)self;
     f32 step;
     if (D_0026FA64 != 0) {
-        step = g_gameClock[2];
+        step = g_gameClock.dt;
     } else {
-        step = g_gameClock[5];
+        step = g_gameClock.step;
     }
     Camera* cam = self->owner;
     OnOffObject* object = (OnOffObject*)self->ptr;
@@ -792,8 +775,8 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
         } else {
             view->mode = 2;
         }
-        view->f40 = g_gameClock[1];
-        view->lastTurnTime = g_gameClock[1] - 10.0f;
+        view->f40 = g_gameClock.time;
+        view->lastTurnTime = g_gameClock.time - 10.0f;
     }
     if ((view->mode & flags) == 0 && 0 < view->mode && view->mode < 3) {
         view->mode = 4;
@@ -826,7 +809,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
             StartSoundEffect(3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             view->turningToGoal = 1;
             view->goalAngle = WrapAngle(eye->q[3].x);
-            view->lastTurnTime = g_gameClock[1];
+            view->lastTurnTime = g_gameClock.time;
             view->userTurned = 1;
             goto done;
         }
@@ -855,7 +838,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
                 angle = WrapAngle(view->angle + nv * step);
             }
             view->mode = 4;
-            view->lastTurnTime = g_gameClock[1];
+            view->lastTurnTime = g_gameClock.time;
             view->userTurned = 1;
             goto done;
         }
@@ -894,7 +877,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
         f32 turn = ClampToMagnitude(Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(axis))) / dist, g_onOffCameraTurnLimit) * view->turnScale;
         f32 y = stick.y;
         turn *= ((ValueRange*)g_onOffCameraTurnTiltLimits)->Clamp(g_onOffCameraTurnTiltCoefficients[0] + y * (g_onOffCameraTurnTiltCoefficients[1] + y * g_onOffCameraTurnTiltCoefficients[2]));
-        f32 t = g_gameClock[1] - view->lastTurnTime;
+        f32 t = g_gameClock.time - view->lastTurnTime;
         turn *= g_unitRange.Limit(g_onOffCameraTurnBlendCoefficients[0] + t * (g_onOffCameraTurnBlendCoefficients[1] + t * g_onOffCameraTurnBlendCoefficients[2]));
         f32 next = WrapAngle(angle + turn * dt);
         if (!(flags & 3)) {
@@ -950,8 +933,8 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
         }
         speed *= block->followSpeed;
         if (limit != 0) {
-            f32 t1 = g_gameClock[1] - (view->f40 + 0.75f);
-            f32 t2 = g_gameClock[1] - (view->lastTurnTime + 10.0f);
+            f32 t1 = g_gameClock.time - (view->f40 + 0.75f);
+            f32 t2 = g_gameClock.time - (view->lastTurnTime + 10.0f);
             f32 ramp = object->limitRampTime;
             f32 s = 0.0f;
             if (0.0f < ramp) {
@@ -969,7 +952,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
         if (hold != 0 && view->userTurned == 0) {
             f32 s;
             if (0.0f < object->holdRampTime) {
-                s = ClampToRange(&g_unitRange, (g_gameClock[1] - object->stateChangeTime) / object->holdRampTime);
+                s = ClampToRange(&g_unitRange, (g_gameClock.time - object->stateChangeTime) / object->holdRampTime);
             } else {
                 s = 1.0f;
             }
@@ -1104,11 +1087,8 @@ done:
 }
 
 
-extern s32 g_padSelectFlags;
 extern f32 g_onOffCameraMoveCooldown;
 extern f32 g_onOffCameraRetryDelay;
-extern f32 g_gameClock[];
-extern f32 g_gameTime;
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
@@ -1138,7 +1118,7 @@ void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center)
     if (D_00275978 != 0) {
         return;
     }
-    if (g_gameClock[1] - ((OnOffCameraController*)self)->lastMoveTime < g_onOffCameraMoveCooldown) {
+    if (g_gameClock.time - ((OnOffCameraController*)self)->lastMoveTime < g_onOffCameraMoveCooldown) {
         return;
     }
     lo = hi = *(Vec4*)cam->position;
@@ -1159,12 +1139,12 @@ void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center)
         tmp.z = cam->nearDistance;
         UnprojectCameraPoint(cam, (f32*)&tmp, &tmp);
         if (FindFirstFreeSpan(count, list, &pts[i], &tmp, 0.0f, 0, &spanEnd) != 0 && 1.0f <= spanEnd) {
-            ((OnOffCameraController*)self)->lastMoveTime = g_gameClock[1];
+            ((OnOffCameraController*)self)->lastMoveTime = g_gameClock.time;
             break;
         }
     }
     PopBackMemoryMark();
-    if (g_onOffCameraRetryDelay < g_gameClock[1] - ((OnOffCameraController*)self)->lastMoveTime) {
+    if (g_onOffCameraRetryDelay < g_gameClock.time - ((OnOffCameraController*)self)->lastMoveTime) {
         QueueCameraSnap(cam);
     }
 }
@@ -1357,7 +1337,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             ResetWorldSubsystems(g_currentWorld);
             g_currentWorld = 0;
             ReadBufferedBlockHeader(ne, &sub);
-            SetGameClockTime((GameClock*)&g_gameClock, 0.0f);
+            SetGameClockTime(&g_gameClock, 0.0f);
             SetPadSelectFlags(0x80);
             self->current = blob;
             EnterLevel((LevelInfo*)s2, self->flags);
@@ -1378,7 +1358,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     UpdateSoundEmitters();
     SetVolumeChannelFactor(0xA, 0, 1.0f);
     FindOrActivateSwitchedCollider(g_currentWorld, self->arrivalKeyA, self->arrivalKeyB);
-    NotifyAssistControllerLoaded(g_assistController);
+    NotifyAssistControllerLoaded(&g_assistController);
     ResetCounter((Counter*)D_002623D8);
     RestoreSelectionCaptionCamera(&g_selectionCaption);
     UpdateWorldContacts(g_currentWorld, 0);

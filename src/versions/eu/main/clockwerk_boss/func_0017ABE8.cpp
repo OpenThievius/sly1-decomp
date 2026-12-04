@@ -16,7 +16,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     switch (old) {
     case JETPACK_MODE_CHARM_HIT:
     case JETPACK_MODE_FALL:
-        self->pulseFadeStart = g_gameClock[1];
+        self->pulseFadeStart = g_gameClock.time;
         break;
     }
     void* anim = 0;
@@ -42,6 +42,6 @@ void SetJetpackMode(Jetpack* self, s32 mode)
         break;
     }
     self->mode = mode;
-    self->modeStartTime = g_gameClock[1];
+    self->modeStartTime = g_gameClock.time;
     ReplaceAnimationPlayer((Animation*)anim, self, 1, &self->modeAnimPlayer, 0.0f, 1.0f);
 }

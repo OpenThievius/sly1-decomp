@@ -23,9 +23,9 @@ void InitCamera(Camera* self)
     *(f32*)(s + 0x1FC) = y;
     *(f32*)(s + 0x200) = z;
     *(struct FogColorWord*)(s + 0x204) = *(struct FogColorWord*)&g_cameraDefaultFogColor;
-    *(struct FrameRow*)(s + 0x80) = *(struct FrameRow*)g_identityMatrix;
-    *(struct FrameRow*)(s + 0x90) = *(struct FrameRow*)(g_identityMatrix + 0x10);
-    *(struct FrameRow*)(s + 0xA0) = *(struct FrameRow*)(g_identityMatrix + 0x20);
+    *(struct FrameRow*)(s + 0x80) = *(struct FrameRow*)&g_identityMatrix.r[0];
+    *(struct FrameRow*)(s + 0x90) = *(struct FrameRow*)&g_identityMatrix.r[1];
+    *(struct FrameRow*)(s + 0xA0) = *(struct FrameRow*)&g_identityMatrix.r[2];
     UpdateCameraProjection((Camera*)self);
     self->ctl454.vt = (const CameraControllerVt*)g_cameraControllerMethods;
     SetCameraControllerOwner(&self->ctl454, self);

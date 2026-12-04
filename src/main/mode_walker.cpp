@@ -6,6 +6,8 @@
 // several (class 0x72's methods have no role in common with the walker). Its name is ours, after
 // the mode walker, which holds most of its code.
 #include "common.h"
+#include "pad_record.h"
+#include "game_clock.h"
 #include "hit_request.h"
 #include "hit_kind.h"
 #include "player_state.h"
@@ -33,6 +35,7 @@
 #include "path_curve.h"
 #include "clamp_helper.h"
 #include "collider_pose.h"
+#include "value_range.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/collider.h"
@@ -105,12 +108,6 @@ struct HitRequest;
 
 void LaunchPlayerFromModeWalker(void* unused, void* obj_);
 
-extern f32 g_gameTime;
-
-
-extern f32 g_gameClock[];
-
-extern f32 g_unitRange[];
 
 
 
@@ -129,7 +126,7 @@ AnimRecord* FindAnimRecord(s32 key);
 
 
 
-extern Rgba4 g_defaultModelColor[];
+extern Rgba4 g_defaultModelColor;
 
 extern "C" f32 Cosine(f32 x);
 
@@ -223,7 +220,6 @@ struct PadStick {
 };
 
 extern AimReticle g_spinningSpriteElement;
-extern u8 g_blankPadRecord[];
 extern u8 g_modeWalkerScreenPoint[];
 void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad);
 typedef void (*FrameFn)(void* self, Mat3* m);
@@ -270,7 +266,7 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
     if ((u32)(cur - 0x35F) < 2) {
         if (target == -1 || target == 0x35F || target == 0x360) {
             if (self->walkerMode == 2) {
-                pad = (PadStick*)g_blankPadRecord;
+                pad = (PadStick*)&g_blankPadRecord;
             }
             SteerWalkerAimAtNearestTarget(&g_spinningSpriteElement, pad);
             Vu0::Q(m.r[2]) = Vu0::Q(self->m110.r[2]);
@@ -282,7 +278,7 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
             (*(FrameFn**)self->fBC4)[34](self->fBC4, &m);
             UnprojectCameraPoint(g_camera, (f32*)g_modeWalkerScreenPoint, &pos);
             Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->fBC0->v140));
-            BuildBasisFromXAndZHint(&d, (const Vec4*)&g_unitZVector, &m);
+            BuildBasisFromXAndZHint(&d, &g_unitZVector, &m);
             TransformRotationBetweenFrames(0, (PlacedObject*)(self->fBC0->parent), &m, &m);
             (*(FrameFn**)self->fBC0)[34](self->fBC0, &m);
             u128 v = Vu0::Q(self->vBE0);
@@ -326,18 +322,18 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
         FreePooledContactChain((World*)self->world, (BodyContact*)self->contactChainHead);
         self->contactChainHead = 0;
     }
-    f32 t = g_gameClock[1] - self->pulseStartTime;
+    f32 t = g_gameClock.time - self->pulseStartTime;
     f32 v = D_00264140[0] + t * (D_00264140[1] + t * D_00264140[2]);
-    f32* r = g_unitRange;
-    f32 lo = g_unitRange[0];
-    f32 hi = r[1];
+    ValueRange* r = &g_unitRange;
+    f32 lo = g_unitRange.lo;
+    f32 hi = r->hi;
     f32 x;
     if (v < lo) x = lo;
     else if (hi < v) x = hi;
     else x = v;
     SetScaledPositionSpring(self->fBCC, x * D_00264150);
     SetScaledRotationSpring(self->fBCC, x * D_00264154);
-    if (self->pulseActive != 0 && self->walkerMode != 2 && g_gameClock[1] - self->pulseFadeStart > 2.0f) self->pulseActive = 0;
+    if (self->pulseActive != 0 && self->walkerMode != 2 && g_gameClock.time - self->pulseFadeStart > 2.0f) self->pulseActive = 0;
 }
 
 // A matrix set from three rows passed by reference as the signed 128-bit type: the unsigned rows
@@ -367,7 +363,7 @@ void RecomputeModeWalker(ModeWalker* self)
             fn(curve, self->pathTime, &pos, &dir);
         }
         MultiplyMatrices3x3(&self->m1A0, &self->pathFrameObject->m1A0, &m1);
-        BuildBasisFromXAndZHint(&dir, (const Vec4*)&g_unitZVector, &m2);
+        BuildBasisFromXAndZHint(&dir, &g_unitZVector, &m2);
         u128 r0 = Vu0::Q(m1.r[0]);
         u128 r1 = Vu0::Q(m1.r[1]);
         u128 r2 = Vu0::Q(m1.r[2]);
@@ -409,23 +405,23 @@ void ApplyModeWalkerTint(ModeWalker* o, void* a, void* b)
     if (o->pulseActive) {
         f32 t;
         if (o->walkerMode != 2) {
-            t = (g_gameClock[1] - o->pulseFadeStart) * 0.5f;
+            t = (g_gameClock.time - o->pulseFadeStart) * 0.5f;
         } else {
             t = 0.0f;
         }
-        f32 s = Cosine((g_gameClock[1] - o->pulseStartTime) * 10.0f);
+        f32 s = Cosine((g_gameClock.time - o->pulseStartTime) * 10.0f);
         f32 p = D_00264160.x + t * (D_00264160.y + t * D_00264160.z);
-        f32 x = ClampHelper::Of(p, g_unitRange[0], g_unitRange[1]);
+        f32 x = ClampHelper::Of(p, g_unitRange.lo, g_unitRange.hi);
         f32 q = D_00264170.x + s * (D_00264170.y + s * D_00264170.z);
-        f32 y = ClampHelper::Of(q, g_unitRange[0], g_unitRange[1]);
+        f32 y = ClampHelper::Of(q, g_unitRange.lo, g_unitRange.hi);
         f32 w = x * y;
         f32 u = 1.0f - w;
-        c.r = (u8)(u * g_defaultModelColor[0].r + w * from[0]);
-        c.g = (u8)(u * g_defaultModelColor[0].g + w * from[1]);
-        c.b = (u8)(u * g_defaultModelColor[0].b + w * from[2]);
-        c.a = g_defaultModelColor[0].a;
+        c.r = (u8)(u * g_defaultModelColor.r + w * from[0]);
+        c.g = (u8)(u * g_defaultModelColor.g + w * from[1]);
+        c.b = (u8)(u * g_defaultModelColor.b + w * from[2]);
+        c.a = g_defaultModelColor.a;
     } else {
-        c = g_defaultModelColor[0];
+        c = g_defaultModelColor;
     }
     SetObjectTreeRecordValue(o, *(u32*)&c);
     ApplyPlacedObjectTransform(o, (Camera*)a, (ScaledTransform*)b);
@@ -563,7 +559,7 @@ void SetModeWalkerMode(ModeWalker* self, s32 mode)
     old = self->walkerMode;
     if (old < 4) {
         if (old >= 2) {
-            self->pulseFadeStart = g_gameClock[1];
+            self->pulseFadeStart = g_gameClock.time;
         }
     }
     switch (mode) {
@@ -594,10 +590,8 @@ void SetModeWalkerMode(ModeWalker* self, s32 mode)
         self->f580 = 1;
     }
     self->walkerMode = mode;
-    self->walkerModeTime = g_gameClock[1];
+    self->walkerModeTime = g_gameClock.time;
 }
-
-extern u8 g_aimSpotList[];
 
 
 // Moves the element's aim point toward the nearest candidate: each object of the class 75 list that
@@ -611,7 +605,7 @@ void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad)
     f32 bestScore = 3.40282347e+38f;
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     AimSpot* chosen = 0;
-    for (AimSpot* o = *(AimSpot**)g_aimSpotList; o != 0; o = *(AimSpot**)&o->link) {
+    for (AimSpot* o = (AimSpot*)g_aimSpotList.list.head; o != 0; o = *(AimSpot**)&o->link) {
         GetObjectWorldPosition(o, &p);
         ProjectPointToCamera(g_camera, &p, (f32*)&p);
         if (p.z < 100.0f) {
@@ -631,16 +625,16 @@ void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad)
             chosen = o;
         }
     }
-    self->rateX = ApproachValueWithRamp(self->rateX, pad->x, g_gameClock[2], (RampProfile*)g_walkerAimRateRamp, 0);
+    self->rateX = ApproachValueWithRamp(self->rateX, pad->x, g_gameClock.dt, (RampProfile*)g_walkerAimRateRamp, 0);
     f32 y = pad->y;
     if (g_saveData->optionFlags & 0x400) {
         y = -y;
     }
-    self->rateY = ApproachValueWithRamp(self->rateY, y, g_gameClock[2], (RampProfile*)g_walkerAimRateRamp, 0);
-    self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock[2] * self->rateX * g_walkerAimRateScale, -1.0f, 1.0f);
-    self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock[2] * self->rateY * g_walkerAimRateScale, -1.0f, 1.0f);
+    self->rateY = ApproachValueWithRamp(self->rateY, y, g_gameClock.dt, (RampProfile*)g_walkerAimRateRamp, 0);
+    self->aim[0] = ClampHelper::Of(self->aim[0] + g_gameClock.dt * self->rateX * g_walkerAimRateScale, -1.0f, 1.0f);
+    self->aim[1] = ClampHelper::Of(self->aim[1] - g_gameClock.dt * self->rateY * g_walkerAimRateScale, -1.0f, 1.0f);
     f32 far = 1000.0f;
-    self->aim[2] = ApproachValueWithRamp(self->aim[2], far >? best.z, g_gameClock[2], (RampProfile*)g_walkerAimDistanceRamp, 0);
+    self->aim[2] = ApproachValueWithRamp(self->aim[2], far >? best.z, g_gameClock.dt, (RampProfile*)g_walkerAimDistanceRamp, 0);
     self->target = chosen;
 }
 
