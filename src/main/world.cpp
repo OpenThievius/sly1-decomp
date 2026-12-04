@@ -2270,12 +2270,13 @@ void ClearWorldFlagBit(World* self, s32 bit)
     self->flagBits &= ~m;
 }
 
-void GetSaveSpareCount(void* self, s32* out)
+// Script properties: the lucky charms Sly wears and his lives (object_host_functions.cpp).
+void GetSavedLuckyCharms(void* unused, s32* out)
 {
     *out = g_saveData->luckyCharms;
 }
 
-void GetReserveUnitCount(void* unused, s32* out)
+void GetSavedLives(void* unused, s32* out)
 {
     *out = g_saveData->lives;
 }

@@ -32,9 +32,9 @@ void InitCommentaryPromptElement(Obj_11A338_eu* self)
     SetScreenElementScale(self, 0.6f);
     *(s32*)((u8*)self + 0x518) = (s32)0xDF7F7F7Fu;
     if (CheckEntryThreeBitRequirement(g_currentWorld, (g_saveData->levelIndex << 8) | g_saveData->entryIndex)) {
-        SetBestTimeState((SprintCaption*)self, 1);
+        SetBestTimeState((SprintCaption*)self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {
-        SetBestTimeState((SprintCaption*)self, 0);
+        SetBestTimeState((SprintCaption*)self, SPRINT_CAPTION_STATE_OFF);
     }
     if (g_currentEntry->bits & 8) {
         if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {

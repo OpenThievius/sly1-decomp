@@ -38,7 +38,7 @@ void UpdateBestTimeState(Obj_1E00B0_eu* self)
         Obj_1E00B0_eu* o = (Obj_1E00B0_eu*)&g_timerElement;
         s32 r;
         if (o->f570 == 0) {
-            SetBestTimeState((SprintCaption*)self, 3);
+            SetBestTimeState((SprintCaption*)self, SPRINT_CAPTION_STATE_FINISHED);
             return;
         }
         SetTimerRate(o, -Power(2.0f, (f32)g_timerRateExponent));

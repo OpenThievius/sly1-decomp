@@ -18,7 +18,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         goto tail;
     }
     if (((Gl_eu_1F4808*)&g_timerCaption)->f570 >= 2) {
-        SetBestTimeState(&g_timerCaption, 4);
+        SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
     }
     if (self->exitsLevel != 0) {
         BeginLevelExit(1, self->exitTarget);

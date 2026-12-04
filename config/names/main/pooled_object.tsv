@@ -49,7 +49,7 @@ func_001519E0	AddSequenceExtraTarget	looks up an entry by name and kind and appe
 func_00151A58	GetScatterController	returns the address of g_scatterController (func_00109488 calls it)
 func_00151A68	ClearScatterController	zeroes the 0x24 bytes of a scatter controller (func_00160880 calls it)
 func_00151A88	ResetScatterController	sets the scatter controller's count ranges (4..6, 1..3), picks its table by g_saveData's progress words and g_currentEntry's flag 2, sets the level and draws its two counts from the table's ranges
-func_00151D28	UpdateScatterLevelLimits	with flag 8 of D_00275B00 raises g_saveData's 0x19E4 count (func_00160C48) to the table's value for the level's band, else clamps the level to the table's range; then runs CompleteSoundNotifiers (func_001DCEA0 calls it)
+func_00151D28	UpdateScatterLevelLimits	with flag 8 of D_00275B00 raises g_saveData's 0x19E4 count (func_00160C48) to the table's value for the level's band, else clamps the level to the table's range; then runs RemoveLuckyCharmPickups (func_001DCEA0 calls it)
 func_00151E18	NotifyScatterControllerLoaded	does nothing; RunPendingWorldLoad calls it with g_scatterController
 func_00151E20	RaiseScatterLevels	raises g_currentEntry's level (+0x0C, SetScatterLevel) by an amount times the table's rate and its second level (+0x10) by the amount times a rate chosen by g_saveData's 0x19E0 count, clamped to 0..1
 func_00151ED8	RaiseScatterLevelForObject	raises the level by the table's +0x14, or +0x18 when the object's ordinal bit is already set in g_currentEntry's bits at +0x74, and sets that bit, counting it at +0x70

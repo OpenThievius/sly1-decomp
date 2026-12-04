@@ -780,8 +780,8 @@ D_00261A70	g_notifierLaunchOffset	vector (-250, 0, 600, 0) UpdateStateNotifier r
 D_00261A80	g_notifierGrowScaleCurve	quadratic curve (1, -0.3, 0) ApplyStateNotifierScale evaluates at the clamped time fraction in state 4 for the drawn scale
 D_00261A90	g_notifierArriveScaleCurve	quadratic curve (0.7, -0.4, 0) ApplyStateNotifierScale evaluates at the clamped time fraction in state 5 for the drawn scale
 D_00261AA0	g_notifierStartVelocity	vector (0, 800, 1200, 0) SetStateNotifierState stores in v300 when entering state 4 (after ConvertOffsetToCylindrical)
-D_00261AB0	g_spareNotifierScreenPoint	vector (-0.6, 0.85, 300) PlaceSpareSoundNotifier passes to UnprojectCameraPoint to get the position of the spare notifier
-D_00261AC0	g_spareNotifierVelocity	record (5.0, -500.0, 0, 0) PlaceSpareSoundNotifier stores at +0x300 (v300) of the notifier it places
+D_00261AB0	g_awardedCharmScreenPoint	screen point (-0.6, 0.85) at depth 300 AwardLuckyCharm unprojects (UnprojectCameraPoint) to place the charm pickup it launches
+D_00261AC0	g_awardedCharmVelocity	velocity (5, -500, 0, 0) AwardLuckyCharm gives the charm pickup it launches (+0x300)
 D_00261AD0	g_effectNotifierParams	28-word effect parameter table SetEffectNotifierState gives the effect (kind 0x10) it creates as params
 D_00261B40	g_scatterStagger	0.05: ScatterObjectsAroundCircle sets each object's f2E0 to its index times this
 D_00261B48	g_scatterSpeedRange	range (75, 100) ScatterObjectsAroundCircle draws the horizontal radius of each object's polar offset (stored at +0x300) from
@@ -1202,7 +1202,7 @@ D_0026B8A0	g_objectCreatorLinks	the one-entry ObjectLink table LoadObjectCreator
 D_0026B8B0	g_padPatterns	eleven 0x104-byte entries (count then pairs of two bytes and a delay float) indexed by func_001A7CE8 only
 D_0026C3DC	g_padPatternSetting	0 to 3: written by func_001A7E70 and func_001A7F50, read by func_001A7E90 and func_001A7EE8; no other reader in src
 D_0026C3E0	g_elementPlaces	the array of 20-byte placement records (T217D_Place) func_001AAB60 and InstallScreenElements read, one per screen element in the order of D_002486B0
-D_0026C6C8	g_livesCaption	screen element 3, the counter caption InitCounterCaption points at g_saveData->lives; AddReserveUnitNow and CollectCoin show it when a life is added
+D_0026C6C8	g_livesCaption	screen element 3, the counter caption InitCounterCaption points at g_saveData->lives; CollectExtraLife and CollectCoin show it when a life is added
 D_0026C948	g_collectedItemCaption	caption shown (vt->m14) by CollectNumberedItem when a numbered item is collected; hidden with the pause menu's other HUD captions
 D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetEffectNotifierState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
 D_0026D0C8	g_pairControllerCountCaption	caption PairController sets in state 2: target=&self->f3C4, limit=&self->limit3B8, shown by ShowPairControllerElement when the menus are clear
@@ -1215,6 +1215,7 @@ D_0026E248	g_gaugeBarElement	the screen element of t217d.h that is a filled bar 
 D_0026E4E0	g_gaugeColliderCaption	caption UpdateGaugeColliderVisibility shows with g_gaugeAmountCaption and g_timerElement while the walker is in state 0x3F3
 D_0026E760	g_timerElement	the on-screen timer object of t217d.h (TimerElement: counts up or down, minutes and seconds); UpdateBestTimeState reads its time
 D_0026E9F8	g_timerCaption	the screen element t217d.h documents as the caption of the timed sprint (SprintCaption)
+D_0026EC58	g_timerCaptionState	g_timerCaption's state word (SprintCaption::state at +0x260, given its own label by the split): SetBestTimeState sets it, 2 while a Master Thief Sprint runs; the pause menu offers "Restart Sprint" only then, checkpoints are not saved (UpdateFlaggedObject) and lucky charm pickups are removed (RemoveLuckyCharmPickups)
 D_0026EC68	g_deadlineNotifier	StartDeadlineNotifier stores the class 0x5A object here; func_00149398's file reads it
 D_0026EC70	g_buttonHintElement	the screen element that shows the button prompts: ShowModeLabel sets its hold time and scale and shows the mode label on it (slots 8 and 14), and the save screens of pause_menu.cpp show "&2X&. : Save Game" and the like on it
 D_0026EED0	g_pointerTextCaption	screen element whose table is g_pointerTextCaptionMethods (object_pool.cpp)

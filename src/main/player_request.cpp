@@ -827,7 +827,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 
 // The callback after a kind 0 request has run: when the player touched a target of one of six
 // kinds in state 0x2C, it finishes the switched collider and goes to the state for the chosen
-// target; otherwise to state 0x24 (finishing the request) or 0x2D when no spare count is left;
+// target; otherwise to state 0x24 (finishing the request) or 0x2D when Sly has no lucky charm;
 // plays a sound whose volume follows the vertical velocity.
 void ContinuePlayerRequestKind0(Player* self)
 {
@@ -878,7 +878,7 @@ void ContinuePlayerRequestKind6(Player* self)
     SetPlayerCallback(self, ContinuePlayerSubState2A);
 }
 
-// The callback of sub-state 0x2A: continue-method 0x50 when HasLuckyCharm says there is a spare,
+// The callback of sub-state 0x2A: continue-method 0x50 when Sly has a lucky charm (HasLuckyCharm),
 // else state 4 sub-state 0x2D.
 void ContinuePlayerSubState2A(Player* self)
 {
@@ -890,7 +890,7 @@ void ContinuePlayerSubState2A(Player* self)
 }
 
 // Calls the player's methods 0x20 and 0x21 with its saved velocity and spin, then goes to the
-// continue-method 0x50 when HasLuckyCharm says there is a spare, else to state 4 sub-state 0x2D.
+// continue-method 0x50 when Sly has a lucky charm (HasLuckyCharm), else to state 4 sub-state 0x2D.
 void ContinuePlayerRequestKind1Or2(Player* self)
 {
     self->desc02()->m20(self, &self->savedVelocity);

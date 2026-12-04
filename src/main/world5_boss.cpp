@@ -626,8 +626,8 @@ void SetWorld5ModeColliderMode(World5ModeCollider* self, s32 mode);
 extern f32 g_gameTime;
 
 // The collider's answer to a request message: refuses when its own check (slot 75) says no;
-// otherwise starts the pulse when a spare count is left, moves toward the anchor, enters mode 3
-// (with a spare count) or 4 (without), and sends event 0x17. Gives 1 when accepted.
+// otherwise starts the pulse while Sly has a lucky charm, moves toward the anchor, enters mode 3
+// (with a charm) or 4 (without), and sends event 0x17. Gives 1 when accepted.
 s32 AcceptWorld5ModeColliderRequest(World5ModeCollider* self, s32* arg)
 {
     u8 bufA[16];

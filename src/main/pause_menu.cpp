@@ -523,7 +523,7 @@ s32 FindObject42CStateWalker(void)
 }
 
 extern s32 g_currentWarpPage;
-extern s32 D_0026EC58;
+extern s32 g_timerCaptionState;
 extern s32 D_00269984;
 void *CopyString(void* dst, const char* src);
 s32 IsPadPatternEnabled(GameProgress* g);
@@ -571,7 +571,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 break;
             }
             case 19:
-                show = D_0026EC58 == 2;
+                show = g_timerCaptionState == SPRINT_CAPTION_STATE_RUNNING;
                 break;
             case 20: {
                 s32 key = (g_saveData->levelIndex << 8) | g_saveData->entryIndex;

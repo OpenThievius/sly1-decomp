@@ -35,7 +35,7 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
         f32 zero = 0.0f;
         f32 one = 1.0f;
         StartSoundEffect(0x6D, 0, 0, 0, 3000.0f, 300.0f, one, zero, zero, 0, 0);
-        SetSpareCount(0);
+        SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
         StartTimer(&g_timerElement, g_currentWorld->timerDuration + 0.99f);
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_timerRateExponent));
@@ -102,7 +102,7 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
     self->f570 = n;
     self->f574 = *self->f568;
     if (n == 2) {
-        CompleteSoundNotifiers(g_currentWorld);
+        RemoveLuckyCharmPickups(g_currentWorld);
     }
     self->f578 = (self->f570 != 0);
 }

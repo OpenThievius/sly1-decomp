@@ -325,7 +325,7 @@ void ClearList(ObjectList* node);
 
 
 extern s32 D_00275B00;
-void SetSpareCount(s32 value);
+void SetLuckyCharms(s32 value);
 f32 ClampToRange(ValueRange* span, f32 x);
 void SetScatterLevel(void*, f32);
 
@@ -1836,20 +1836,19 @@ void ResetScatterController(ScatterController* self)
 }
 
 // Keeps the scatter level in step with the save: when the flag in D_00275B00 bit 3 is set, raises
-// the spare count to the table's value for the band the entry is in; otherwise sets the scatter
-// level from the entry's progress value through the table's range, and completes the sound
-// notifiers.
+// the lucky charms to the table's value for the band the entry is in; otherwise sets the scatter
+// level from the entry's progress value through the table's range; then RemoveLuckyCharmPickups.
 void UpdateScatterLevelLimits(ScatterController* self)
 {
     if (D_00275B00 & 8) {
                 if (((ScatterTable*)self->table)->bandStart1 <= g_currentEntry->dt && g_currentEntry->dt < ((ScatterTable*)self->table)->bandStart2) {
             if (g_saveData->luckyCharms < ((ScatterTable*)self->table)->spareCount1) {
-                SetSpareCount(((ScatterTable*)self->table)->spareCount1);
+                SetLuckyCharms(((ScatterTable*)self->table)->spareCount1);
                 self->spareRaised = 1;
             }
         } else if (((ScatterTable*)self->table)->bandStart2 <= g_currentEntry->dt) {
             if (g_saveData->luckyCharms < ((ScatterTable*)self->table)->spareCount2) {
-                SetSpareCount(((ScatterTable*)self->table)->spareCount2);
+                SetLuckyCharms(((ScatterTable*)self->table)->spareCount2);
                 self->spareRaised = 1;
             }
         }
@@ -1857,7 +1856,7 @@ void UpdateScatterLevelLimits(ScatterController* self)
         f32 v = ClampToRange((ValueRange*)((u8*)((ScatterTable*)self->table)->levelRange), g_currentEntry->dt);
         SetScatterLevel(self, v);
     }
-    CompleteSoundNotifiers(g_currentWorld);
+    RemoveLuckyCharmPickups(g_currentWorld);
 }
 
 void NotifyScatterControllerLoaded(void* self)
@@ -1865,7 +1864,7 @@ void NotifyScatterControllerLoaded(void* self)
 }
 
 // Raises the scatter level by amount scaled by the controller table's rate, and the second level of
-// the current entry by amount times a rate that depends on the save's reserve count, clamped to
+// the current entry by amount times a rate that depends on the lives left, clamped to
 // 0..1.
 void RaiseScatterLevels(ScatterController* self, f32 amount)
 {

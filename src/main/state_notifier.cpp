@@ -94,11 +94,11 @@ struct __attribute__((packed)) CaptionBoxView {
     f32 rate;
 };
 
-void PlaceSpareSoundNotifier(World* self);
-void AddReserveUnit(void);
+void AwardLuckyCharm(World* world);
+void AddLife(void);
 
 
-extern s32 D_0026EC58;
+extern s32 g_timerCaptionState;
 SwitchedCollider* GetActiveSwitchedCollider(void);
 
 
@@ -124,7 +124,7 @@ extern void* g_countdownNotifierParams[28];
 extern u8 g_flagTable[];
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-void AddReserveUnitNow(void* self);
+void CollectExtraLife(CountdownNotifier* pickup);
 
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -148,10 +148,10 @@ struct __attribute__((aligned(16))) NotifierQuad {
 };
 
 struct Ctx_148038;
-extern f32 g_spareNotifierScreenPoint[4];
+extern f32 g_awardedCharmScreenPoint[4];
 extern u8 g_identityMatrix[];
 extern u8 g_zeroVector[];
-extern NotifierQuad g_spareNotifierVelocity;
+extern NotifierQuad g_awardedCharmVelocity;
 s32 GatherObjectsOfKind(World* self, s32 kind, s32 max, StateNotifier** out);
 
 extern void* g_effectNotifierParams[28];
@@ -185,8 +185,8 @@ f32 g_notifierLaunchOffset[4] = { -250.0f, 0.0f, 600.0f, 0.0f };
 f32 g_notifierGrowScaleCurve[4] = { 1.0f, -0.300000012f, 0.0f, 0.0f };
 f32 g_notifierArriveScaleCurve[4] = { 0.699999988f, -0.400000006f, 0.0f, 0.0f };
 f32 g_notifierStartVelocity[4] = { 0.0f, 800.0f, 1200.0f, 0.0f };
-f32 g_spareNotifierScreenPoint[4] = { -0.6f, 0.85f, 300.0f, 0.0f };
-NotifierQuad g_spareNotifierVelocity = { 0x40A00000, (s32)0xC3FA0000, 0, 0 };
+f32 g_awardedCharmScreenPoint[4] = { -0.6f, 0.85f, 300.0f, 0.0f };
+NotifierQuad g_awardedCharmVelocity = { 0x40A00000, (s32)0xC3FA0000, 0, 0 };
 void* g_effectNotifierParams[28] = {
     (void*)0xBF59999A, (void*)0x3F4CCCCD, (void*)0x42C80000, 0,
     (void*)0xBF800000, (void*)0xBF800000, 0, 0,
@@ -206,7 +206,7 @@ void* g_countdownNotifierParams[28] = {
     (void*)0x3F800000, (void*)0x40400000, 0, 0,
     0, 0, (void*)0x3F800000, 0,
     (void*)0x3F800000, (void*)0xBF4CCCCD, 0, 0,
-    (void*)(void (*)(void))AddReserveUnitNow, 0, 0, 0
+    (void*)(void (*)(void))CollectExtraLife, 0, 0, 0
 };
 f32 g_armedProbeOffset[4] = { 0.0f, 0.0f, 200.0f, 0.0f };
 f32 g_armedPushScale = 0.75f;
@@ -740,7 +740,7 @@ extern f32 g_gameClock[];
 extern Player* g_player;
 void BounceStateNotifierOffSurfaces(StateNotifier* self);
 void TriggerStateNotifierNearPlayer(StateNotifier* self);
-void CompleteSoundNotifiers(World* self);
+void RemoveLuckyCharmPickups(World* self);
 void* GetActiveSwitchedColliderData(void);
 extern World* g_currentWorld;
 
@@ -824,8 +824,8 @@ void UpdateStateNotifier(StateNotifier* self, f32 dt)
         s32* active = (s32*)GetActiveSwitchedColliderData();
         if (*active != 0) {
             GameProgress* g = g_saveData;
-            if (g->luckyCharms < GetSpareCountLimit()) {
-                goto spare;
+            if (g->luckyCharms < GetMaxLuckyCharms()) {
+                goto charmArrives;
             }
         }
         {
@@ -836,11 +836,11 @@ void UpdateStateNotifier(StateNotifier* self, f32 dt)
             self->desc02()->m2F(self, 3);
         }
         break;
-    spare:
+    charmArrives:
         if (g_notifierArriveTime < g_gameTime - self->stateSince) {
             g_saveData->luckyCharms++;
             self->desc02()->m2F(self, 2);
-            CompleteSoundNotifiers(g_currentWorld);
+            RemoveLuckyCharmPickups(g_currentWorld);
         }
         break;
     }
@@ -1083,51 +1083,53 @@ void UpdateTimeRangeNotifier(TimeRangeNotifier* self, f32 dt)
     }
 }
 
-// Gives the player a spare: when no sound notifier of class 0x56 is free it raises the spare count
-// by one (up to the limit), otherwise it starts that notifier and places it where the spare
-// counter's screen point is unprojected into the world.
-void PlaceSpareSoundNotifier(World* self)
+// Gives Sly the lucky charm his 100th coin bought (CollectCoin sets this as the coin counter's done
+// callback). A free charm pickup (class 0x56) is launched from a fixed point on the screen
+// (g_awardedCharmScreenPoint) and flies to him; the charm counts once it arrives
+// (UpdateStateNotifier, state 5). With no pickup free the charm is added at once.
+void AwardLuckyCharm(World* world)
 {
-    SoundNotifier* obj;
-    s32 buf[4];
-    GameProgress* g;
-    s32 n;
-    s32 c;
+    SoundNotifier* charm;
+    s32 launchPoint[4];
+    GameProgress* save;
+    s32 maxCharms;
+    s32 charms;
 
-    if (GatherObjectsOfKind(self, 0x56, 1, (StateNotifier**)&obj) == 0) {
-        g = g_saveData;
-        n = GetSpareCountLimit();
-        c = g->luckyCharms + 1;
-        c = (c < n) ? c : n;
-        g_saveData->luckyCharms = c;
+    if (GatherObjectsOfKind(world, 0x56, 1, (StateNotifier**)&charm) == 0) {
+        save = g_saveData;
+        maxCharms = GetMaxLuckyCharms();
+        charms = save->luckyCharms + 1;
+        charms = (charms < maxCharms) ? charms : maxCharms;
+        g_saveData->luckyCharms = charms;
     } else {
-        obj->desc->m02(obj);
-        obj->desc->m15(obj, 0);
-        UnprojectCameraPoint(*(Camera**)g_camera, g_spareNotifierScreenPoint, (Vec4*)buf);
-        obj->desc02()->m1D(obj, (Vec4*)buf);
-        obj->desc02()->m1E(obj, (Mat3*)g_identityMatrix);
-        obj->desc02()->m20(obj, (Vec4*)g_zeroVector);
-        obj->desc02()->m21(obj, (Vec4*)g_zeroVector);
-        obj->desc02()->m2F(obj, 4);
-        *(NotifierQuad*)&obj->motionVel = g_spareNotifierVelocity;
-        QueryValueListMask((ValueListObject*)self->valueListObject, obj->boundRadius, (u128*)&obj->v140, &obj->visibilityMask);
+        charm->desc->m02(charm);
+        charm->desc->m15(charm, 0);
+        UnprojectCameraPoint(*(Camera**)g_camera, g_awardedCharmScreenPoint, (Vec4*)launchPoint);
+        charm->desc02()->m1D(charm, (Vec4*)launchPoint);
+        charm->desc02()->m1E(charm, (Mat3*)g_identityMatrix);
+        charm->desc02()->m20(charm, (Vec4*)g_zeroVector);
+        charm->desc02()->m21(charm, (Vec4*)g_zeroVector);
+        charm->desc02()->m2F(charm, 4);
+        *(NotifierQuad*)&charm->motionVel = g_awardedCharmVelocity;
+        QueryValueListMask((ValueListObject*)world->valueListObject, charm->boundRadius, (u128*)&charm->v140, &charm->visibilityMask);
     }
 }
 
-// Adds one to the saved reserve count, at most 99.
-void AddReserveUnit(void)
+// Gives Sly the extra life his 100th coin bought (CollectCoin sets this as the coin counter's done
+// callback), up to 99 lives.
+void AddLife(void)
 {
-    GameProgress* g = g_saveData;
-    s32 r = 99;
-    if (g->lives + 1 <= 98) r = g->lives + 1;
-    g->lives = r;
+    GameProgress* save = g_saveData;
+    s32 lives = 99;
+    if (save->lives + 1 <= 98) lives = save->lives + 1;
+    save->lives = lives;
 }
 
 // Adds a coin. Every 100 coins buy a lucky charm while Sly wears fewer than the most he can
-// (GetSpareCountLimit, 2), or else an extra life while he has fewer than 99 lives. With 99 lives
+// (GetMaxLuckyCharms, 2), or else an extra life while he has fewer than 99 lives. With 99 lives
 // the count stops at 99. The reward comes once the coin counter on screen has counted down to 0:
-// the counter's done callback launches the charm pickup (PlaceSpareSoundNotifier) or adds the
-// life (AddReserveUnit).
+// the counter's done callback launches the charm pickup (AwardLuckyCharm) or adds the
+// life (AddLife).
 //
 // A coin (class 0x58) calls this when its collect effect ends (g_effectNotifierParams), or at once
 // when no effect was free (SetEffectNotifierState).
@@ -1135,12 +1137,12 @@ void CollectCoin(TimeRangeNotifier* coin)
 {
     GameProgress* save = g_saveData;
     if (++save->coins >= 100) {
-        if (save->luckyCharms < GetSpareCountLimit()) {
+        if (save->luckyCharms < GetMaxLuckyCharms()) {
             g_saveData->coins = 0;
             // The counter's rate. Retail stores this one unaligned (swl/swr), which the packed view
             // gives.
             ((CaptionBoxView*)&g_coinCountCaption)->rate = 250.0f;
-            g_coinCountCaption.onDone = (void (*)(void*))PlaceSpareSoundNotifier;
+            g_coinCountCaption.onDone = (void (*)(void*))AwardLuckyCharm;
             g_coinCountCaption.doneArg = coin->world;
             return;
         }
@@ -1148,7 +1150,7 @@ void CollectCoin(TimeRangeNotifier* coin)
             g_saveData->coins = 0;
             g_coinCountCaption.rate = 250.0f;
             g_coinCountCaption.doneArg = 0;
-            g_coinCountCaption.onDone = (void (*)(void*))AddReserveUnit;
+            g_coinCountCaption.onDone = (void (*)(void*))AddLife;
             g_livesCaption.vt->show(&g_livesCaption);
         } else {
             g_saveData->coins = 99;
@@ -1344,7 +1346,7 @@ void SetDeadlineNotifierState(DeadlineNotifier* self, s32 mode)
     ListenerMessage msg;
     if (self->state == mode) return;
     if (mode == 1) {
-        SetBestTimeState(&g_timerCaption, 2);
+        SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_RUNNING);
         StateListener* dev = self->listener;
         if (dev != 0) {
             msg.state = mode;
@@ -1465,24 +1467,25 @@ s32 ScatterObjectsAroundCircle(World* self, s32 a1, Vec4* a2, s32 n, StateNotifi
     return count;
 }
 
-// Puts every notifier of kind 0x56 in the world's list into mode 2 (done), unless the save is at
-// entry 0x308 or the spare count is under its limit and D_0026EC58 is under 2.
-void CompleteSoundNotifiers(World* self)
+// Takes the level's lucky charm pickups (class 0x56) away, by putting them in state 2, once Sly
+// wears as many charms as he can or a Master Thief Sprint is running. A Deadly Dance (level 0x308,
+// the fight with Mz. Ruby) keeps them.
+void RemoveLuckyCharmPickups(World* world)
 {
-    GameProgress* g = g_saveData;
-    if (((g->levelIndex << 8) | g->entryIndex) == 0x308) return;
-    s32 r = GetSpareCountLimit();
-    if (g->luckyCharms < r) {
-        if (D_0026EC58 < 2) return;
+    GameProgress* save = g_saveData;
+    if (((save->levelIndex << 8) | save->entryIndex) == 0x308) return;
+    s32 maxCharms = GetMaxLuckyCharms();
+    if (save->luckyCharms < maxCharms) {
+        if (g_timerCaptionState < SPRINT_CAPTION_STATE_RUNNING) return;
     }
-    StateNotifier* p = (StateNotifier*)self->list1C54.head;
-    if (p == 0) return;
+    StateNotifier* pickup = (StateNotifier*)world->list1C54.head;
+    if (pickup == 0) return;
     do {
-        if (IsObjectOfKind(p, 0x56) != 0) {
-            p->desc02()->m2F(p, 2);
+        if (IsObjectOfKind(pickup, 0x56) != 0) {
+            pickup->desc02()->m2F(pickup, 2);
         }
-        p = p->next374;
-    } while (p != 0);
+        pickup = pickup->next374;
+    } while (pickup != 0);
 }
 
 // Initialises the state notifier with its radii, speeds and retention factors, and a time range of
@@ -1541,26 +1544,27 @@ void CountDownNotifierTimer(CountdownNotifier* self, f32 dt)
     }
 }
 
-// Calls slot 20 of the reserve count caption, then adds one to the saved reserve count (at most 99)
-// and restarts the caption's count at rate 250.
-void AddReserveUnitNow(void* self)
+// Adds the life an extra-life pickup (class 0x57) gives, up to 99, and shows the lives counter
+// counting up to it. The pickup calls this when its collect effect ends (g_countdownNotifierParams),
+// or at once when no effect was free (SetCountdownNotifierState).
+void CollectExtraLife(CountdownNotifier* pickup)
 {
-    CounterCaption* obj = &g_livesCaption;
-    obj->vt->show(obj);
-    GameProgress* g = g_saveData;
-    if (g->lives < 0x63) {
-        g->lives = g->lives + 1;
-        obj->rate = 250.0f;
-        obj->onDone = 0;
-        obj->doneArg = 0;
+    CounterCaption* caption = &g_livesCaption;
+    caption->vt->show(caption);
+    GameProgress* save = g_saveData;
+    if (save->lives < 99) {
+        save->lives = save->lives + 1;
+        caption->rate = 250.0f;
+        caption->onDone = 0;
+        caption->doneArg = 0;
     } else {
-        g->lives = 0x63;
+        save->lives = 99;
     }
 }
 
 // Switches the countdown notifier's state: 0 picks a random time left (seconds, timeMin to timeMax)
-// when f338 is set, and 1 creates its effect (or adds a reserve unit when no effect is free), shows
-// the reserve count caption, sets its flag-table bit, plays sound 0x69 and tells its listener, then
+// when f338 is set, and 1 creates its effect (or adds the life at once when no effect is free), shows
+// the lives counter, sets its flag-table bit, plays sound 0x69 and tells its listener, then
 // goes on to state 2.
 void SetCountdownNotifierState(CountdownNotifier* self, s32 mode)
 {
@@ -1587,7 +1591,7 @@ one_case:
             c->rotation[1] = self->m110.r[1];
             c->rotation[2] = self->m110.r[2];
         } else {
-            AddReserveUnitNow(self);
+            CollectExtraLife(self);
         }
         g_livesCaption.vt->show(&g_livesCaption);
         SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);

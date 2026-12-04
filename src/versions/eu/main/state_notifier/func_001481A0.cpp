@@ -20,10 +20,10 @@ void CollectCoin(TimeRangeNotifier* coin)
 {
     GameProgress* save = g_saveData;
     if (++save->coins >= 100) {
-        if (save->luckyCharms < GetSpareCountLimit()) {
+        if (save->luckyCharms < GetMaxLuckyCharms()) {
             g_saveData->coins = 0;
             ((PSys_1481A0_eu*)&g_coinCountCaption)->rate = 250.0f;
-            ((Sys_1481A0_eu*)&g_coinCountCaption)->onDone = (void (*)(void))PlaceSpareSoundNotifier;
+            ((Sys_1481A0_eu*)&g_coinCountCaption)->onDone = (void (*)(void))AwardLuckyCharm;
             ((Sys_1481A0_eu*)&g_coinCountCaption)->doneArg = coin->world;
             return;
         }
@@ -31,7 +31,7 @@ void CollectCoin(TimeRangeNotifier* coin)
             g_saveData->coins = 0;
             ((Sys_1481A0_eu*)&g_coinCountCaption)->rate = 250.0f;
             ((Sys_1481A0_eu*)&g_coinCountCaption)->doneArg = 0;
-            ((Sys_1481A0_eu*)&g_coinCountCaption)->onDone = AddReserveUnit;
+            ((Sys_1481A0_eu*)&g_coinCountCaption)->onDone = AddLife;
             g_livesCaption.vt->show(&g_livesCaption);
         } else {
             g_saveData->coins = 99;

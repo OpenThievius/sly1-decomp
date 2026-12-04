@@ -331,7 +331,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state);
 
 // Handles a request to take over the collider: refused when m4B says so, replies to a mode 0
 // request, and when it is in state 2 to 4 or has a mark it just reports it accepted; otherwise,
-// with a spare available, it goes to state 2 and sets the accepted mark.
+// while Sly has a lucky charm (HasLuckyCharm), it goes to state 2 and sets the accepted mark.
 s32 AcceptHitCountColliderRequest(HitCountCollider* self, OwnerMessage* arg)
 {
     OwnerNotice local;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "screen_element.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "list_iter.h"
@@ -313,7 +314,7 @@ void CopyFlaggedObject(FlaggedObject* self, FlaggedObject* src)
     }
 }
 
-extern s32 D_0026EC58;
+extern s32 g_timerCaptionState;
 PlacedObject* GetActiveSwitchedCollider();
 
 // Per-frame update: when the active player enters the shape of one of the B objects and the
@@ -322,7 +323,7 @@ PlacedObject* GetActiveSwitchedCollider();
 void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    if (D_0026EC58 >= 2) {
+    if (g_timerCaptionState >= SPRINT_CAPTION_STATE_RUNNING) {
         self->desc->m03(self);
         return;
     }

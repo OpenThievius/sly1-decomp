@@ -63,7 +63,7 @@ void BuildPauseMenuPage(Self_1936A0_eu* self)
                 break;
             }
             case 19:
-                show = D_0026EC58 == 2;
+                show = g_timerCaptionState == SPRINT_CAPTION_STATE_RUNNING;
                 break;
             case 20: {
                 s32 key = (g_saveData->levelIndex << 8) | g_saveData->entryIndex;

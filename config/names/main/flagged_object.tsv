@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_00140D90	ResetFlagTable	zeroes the words at 0x4/0x8, the 0x200 bytes at 0xC and the 0x20C bytes at 0x220, fills the four floats at 0x210 with D_00249E3C and sets 0x424/0x428 to -1; ResetReserveCounts and SetCurrentLevelEntry call it on g_flagTable
+func_00140D90	ResetFlagTable	zeroes the words at 0x4/0x8, the 0x200 bytes at 0xC and the 0x20C bytes at 0x220, fills the four floats at 0x210 with D_00249E3C and sets 0x424/0x428 to -1; ResetLivesAndCharms and SetCurrentLevelEntry call it on g_flagTable
 func_00140E10	SaveFlagTableSnapshot	clears the word at +0x20C, copies the 0x204-byte bitmap block at +8 to the second block, stores its two arguments at 0x424 and 0x428 and sets the saved flag at 0x42C
 func_00140ED0	StartScreenFadeFromFlagTable	starts a screen fade (func_001EFFA0 on g_screenFade) with the table's saved values at 0x424 and 0x428 when the saved flag at 0x42C is set, else with -1, -1; func_001E5278 calls it with D_00261420
 func_00140F48	RestoreFlagTableSnapshot	clears the counter at +4, copies the saved 0x204-byte block back over the bitmap at +8 and clears the changed flag at +0x20C

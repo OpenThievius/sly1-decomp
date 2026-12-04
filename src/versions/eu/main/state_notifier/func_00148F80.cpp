@@ -1,26 +1,27 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: f26C, f274 and f278 are at 0x57C, 0x584 and 0x588 (US 0x26C, 0x274, 0x278).
-typedef void (*VFn_148F80)(void* self);
+// PAL's CollectExtraLife: the same as US's (src/main/state_notifier.cpp), but PAL's counter
+// captions are larger, so the lives counter's rate, onDone and doneArg are at 0x57C, 0x584 and
+// 0x588 (US 0x26C, 0x274, 0x278).
 struct Obj_148F80_eu {
-    VFn_148F80* vtbl;
+    const ScreenElementMethods* vt;
     u8 pad004[0x57C - 0x004];
-    f32 f26C;
+    f32 rate;
     s32 f270;
-    s32 f274;
-    s32 f278;
+    s32 onDone;
+    s32 doneArg;
 };
 
-void AddReserveUnitNow(void* self)
+void CollectExtraLife(CountdownNotifier* pickup)
 {
-    Obj_148F80_eu* obj = (Obj_148F80_eu*)&g_livesCaption;
-    obj->vtbl[14](obj);
-    GameProgress* g = g_saveData;
-    if (g->lives < 0x63) {
-        g->lives = g->lives + 1;
-        obj->f26C = 250.0f;
-        obj->f274 = 0;
-        obj->f278 = 0;
+    Obj_148F80_eu* caption = (Obj_148F80_eu*)&g_livesCaption;
+    caption->vt->show((ScreenElement*)caption);
+    GameProgress* save = g_saveData;
+    if (save->lives < 99) {
+        save->lives = save->lives + 1;
+        caption->rate = 250.0f;
+        caption->onDone = 0;
+        caption->doneArg = 0;
     } else {
-        g->lives = 0x63;
+        save->lives = 99;
     }
 }

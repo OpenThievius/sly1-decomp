@@ -13917,7 +13917,7 @@
      "address": "7992",
      "metadata": {
       "virtual_address": "1343544",
-      "demangled_name": "PlaceSpareSoundNotifier"
+      "demangled_name": "AwardLuckyCharm"
      }
     },
     {
@@ -13927,7 +13927,7 @@
      "address": "8312",
      "metadata": {
       "virtual_address": "1343864",
-      "demangled_name": "AddReserveUnit"
+      "demangled_name": "AddLife"
      }
     },
     {
@@ -14087,7 +14087,7 @@
      "address": "11232",
      "metadata": {
       "virtual_address": "1346784",
-      "demangled_name": "CompleteSoundNotifiers"
+      "demangled_name": "RemoveLuckyCharmPickups"
      }
     },
     {
@@ -14137,7 +14137,7 @@
      "address": "11904",
      "metadata": {
       "virtual_address": "1347456",
-      "demangled_name": "AddReserveUnitNow"
+      "demangled_name": "CollectExtraLife"
      }
     },
     {
@@ -18774,7 +18774,7 @@
      "address": "4712",
      "metadata": {
       "virtual_address": "1444064",
-      "demangled_name": "ResetReserveCounts"
+      "demangled_name": "ResetLivesAndCharms"
      }
     },
     {
@@ -18814,7 +18814,7 @@
      "address": "5584",
      "metadata": {
       "virtual_address": "1444936",
-      "demangled_name": "SetSpareCount"
+      "demangled_name": "SetLuckyCharms"
      }
     },
     {
@@ -18913,7 +18913,7 @@
      "address": "5920",
      "metadata": {
       "virtual_address": "1445272",
-      "demangled_name": "GetSpareCountLimit"
+      "demangled_name": "GetMaxLuckyCharms"
      }
     },
     {
@@ -40229,7 +40229,7 @@
      "address": "16872",
      "metadata": {
       "virtual_address": "1957040",
-      "demangled_name": "GetSaveSpareCount"
+      "demangled_name": "GetSavedLuckyCharms"
      }
     },
     {
@@ -40239,7 +40239,7 @@
      "address": "16896",
      "metadata": {
       "virtual_address": "1957064",
-      "demangled_name": "GetReserveUnitCount"
+      "demangled_name": "GetSavedLives"
      }
     }
    ],

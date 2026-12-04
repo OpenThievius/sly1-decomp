@@ -805,8 +805,8 @@ void SetScreenElementClock(ScreenElement* self, f32* p)
 }
 
 // Sets up a counter caption (font 2, rate 6000) and points its value at the counter its index
-// names: reserve count (3), current entry's count (4, limit in the world), level record field
-// (5), pickup count (6), or its own shown value for the other indices.
+// names: lives (3), current entry's count (4, limit in the world), level record field (5), coins
+// (6), or its own shown value for the other indices.
 void InitCounterCaption(CounterCaption* self)
 {
     SetupScreenElementText(self);

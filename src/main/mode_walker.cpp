@@ -480,8 +480,8 @@ void LaunchPlayerFromModeWalker(void* unused, void* obj_)
 }
 
 // Handles a request to the walker: refuses when its method m4B says no, starts the colour pulse
-// when a spare is available, records the time, and then sends a launch message that starts the
-// walker's reaction (see the spare-count branches).
+// while Sly has a lucky charm (HasLuckyCharm), records the time, and then sends a launch message
+// that starts the walker's reaction.
 s32 AcceptModeWalkerRequest(ModeWalker* self, s32* arg)
 {
     LaunchMessage loc;

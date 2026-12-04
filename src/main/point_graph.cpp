@@ -517,7 +517,7 @@ s32 AcceptSeekingAgentRequest(SeekingAgent* self, AgentRequest* arg)
     return AcceptAgentRequest(self, arg);
 }
 
-// Sets hitsLeft to 1 when a spare is available and the request was not from the pool, else 0; runs
+// Sets hitsLeft to 1 when Sly has a lucky charm (HasLuckyCharm) and the request was not from the pool, else 0; runs
 // the agent's event handling and, if it took the event, notifies the agent's method 0x0E with kind
 // 0x17 and the event's id. Returns 1 when handled.
 s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, AgentEvent* msg)

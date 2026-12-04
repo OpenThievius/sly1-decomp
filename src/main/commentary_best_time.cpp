@@ -141,9 +141,9 @@ void InitCommentaryPromptElement(SprintCaption* self)
     // a field access here changes retail's code
     *(s32*)((u8*)self + 0x208) = (s32)0xDF7F7F7Fu;
     if (CheckEntryThreeBitRequirement(g_currentWorld, (g_saveData->levelIndex << 8) | g_saveData->entryIndex)) {
-        SetBestTimeState(self, 1);
+        SetBestTimeState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {
-        SetBestTimeState(self, 0);
+        SetBestTimeState(self, SPRINT_CAPTION_STATE_OFF);
     }
     if (g_currentEntry->bits & 8) {
         if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
@@ -180,8 +180,8 @@ void UpdateBestTimeState(SprintCaption* self)
 {
     UpdateScreenElementSlide(self);
     switch (self->state) {
-    case 0:
-    case 1:
+    case SPRINT_CAPTION_STATE_OFF:
+    case SPRINT_CAPTION_STATE_AVAILABLE:
     {
         if (self->pressed != 0) {
         if (g_padRecord.flags & 4) {
@@ -201,12 +201,12 @@ void UpdateBestTimeState(SprintCaption* self)
         }
     break;
     }
-    case 2:
+    case SPRINT_CAPTION_STATE_RUNNING:
     {
         TimerElement* o = &g_timerElement;
         s32 r;
         if (o->state == 0) {
-            SetBestTimeState(self, 3);
+            SetBestTimeState(self, SPRINT_CAPTION_STATE_FINISHED);
             return;
         }
         SetTimerRate(o, -Power(2.0f, (f32)g_timerRateExponent));
@@ -240,24 +240,24 @@ void SetBestTimeState(SprintCaption* self, s32 n)
         return;
     }
     switch (self->state) {
-    case 1:
+    case SPRINT_CAPTION_STATE_AVAILABLE:
         if (self->pressed != 0) {
             self->vt->hide(self);
             self->pressed = 0;
         }
         break;
-    case 2:
+    case SPRINT_CAPTION_STATE_RUNNING:
         StopTimer(&g_timerElement);
         g_timerElement.vt->hide(&g_timerElement);
         self->vt->hide(self);
         break;
     }
     switch (n) {
-    case 2: {
+    case SPRINT_CAPTION_STATE_RUNNING: {
         f32 zero = 0.0f;
         f32 one = 1.0f;
         StartSoundEffect(0x6D, 0, 0, 0, 3000.0f, 300.0f, one, zero, zero, 0, 0);
-        SetSpareCount(0);
+        SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
         StartTimer(&g_timerElement, g_currentWorld->timerDuration + 0.99f);
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_timerRateExponent));
@@ -283,7 +283,7 @@ void SetBestTimeState(SprintCaption* self, s32 n)
         self->vt->show(self);
         break;
     }
-    case 3: {
+    case SPRINT_CAPTION_STATE_FINISHED: {
         TimerElement* o = &g_timerElement;
         s32 id;
         f32 t = o->time;
@@ -319,10 +319,10 @@ void SetBestTimeState(SprintCaption* self, s32 n)
     }
     self->state = n;
     self->stateSince = *self->clock;
-    if (n == 2) {
-        CompleteSoundNotifiers(g_currentWorld);
+    if (n == SPRINT_CAPTION_STATE_RUNNING) {
+        RemoveLuckyCharmPickups(g_currentWorld);
     }
-    self->active = (self->state != 0);
+    self->active = (self->state != SPRINT_CAPTION_STATE_OFF);
 }
 
 struct TextLayout;

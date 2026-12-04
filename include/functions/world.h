@@ -120,7 +120,7 @@ void SetWorldActiveFollower(World* self, void* v);
 void NotifyWorldActiveFollower(World* self);
 void SetWorldFlagBit(World* self, s32 bit);
 void ClearWorldFlagBit(World* self, s32 bit);
-void GetSaveSpareCount(void* self, s32* out);
-void GetReserveUnitCount(void* unused, s32* out);
+void GetSavedLuckyCharms(void* unused, s32* out);
+void GetSavedLives(void* unused, s32* out);
 
 #endif

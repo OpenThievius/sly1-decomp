@@ -149,7 +149,7 @@ s32 ComputeCompletionMask(void);
 extern s32 g_previousLevelIndex;
 extern u8 g_flagTable[];
 
-void ResetReserveCounts(void);
+void ResetLivesAndCharms(void);
 struct FlagTable;
 void ResetGameSession(void);
 
@@ -193,7 +193,7 @@ extern s32 g_previousLevelIndex;
 void ResetGameProgress(void* self);
 void ClearTwoWords(void* self);
 void ClearScatterController(void* self);
-void ResetReserveCounts(void);
+void ResetLivesAndCharms(void);
 
 
 
@@ -606,11 +606,11 @@ void AddElapsedTime(f32 dx);
 void* GetLevelEntryByKey(s32 key);
 s32 GetLevelEntryWord(s32 key);
 void ResetGameSession(void);
-void ResetReserveCounts(void);
+void ResetLivesAndCharms(void);
 void ResetGameSessionAndFade(void);
 void ResumeAtSavedLevel(void);
 s32 ComputeCompletionPercent(GameProgress* progress);
-void SetSpareCount(s32 value);
+void SetLuckyCharms(s32 value);
 s32 HasLuckyCharm();
 void* GetIndexedTargetSlot(void* self, s32 index);
 void ClearTwoWords(void* p);
@@ -619,7 +619,7 @@ s32 IncrementCounter(Counter* c);
 void ReleaseCounterRef(RefCounted* self);
 s32 MaskWorldBitsBySave();
 void GetCurrentLevelBit(u32* out);
-s32 GetSpareCountLimit(void);
+s32 GetMaxLuckyCharms(void);
 void LoseLife(void);
 void ClearRecordBody(ClearedRecord* self);
 s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 maxOut, KeyedEdge** out);
@@ -1270,8 +1270,8 @@ s32 ChecksumGameProgress(GameProgress* s)
 }
 
 // Makes the entry key the current one (g_currentEntry and the level record it belongs to), then, by
-// flags, resets the reserve counts (bit 2 or a negative count), restores the flag table snapshot
-// (bit 1) or resets the session (bit 4).
+// flags, resets lives and charms (bit 2, or lives below 0 after a game over), restores the flag
+// table snapshot (bit 1) or resets the session (bit 4).
 void SetCurrentLevelEntry(KeyedEntry* key, s32 flags)
 {
     s32 r = GetEntryIdByKey(key);
@@ -1284,7 +1284,7 @@ void SetCurrentLevelEntry(KeyedEntry* key, s32 flags)
     // address arithmetic over a variable index
     g_currentEntry = (G27C230*)((u8*)base + lo * 0x78);
     if (gate < 0 || (flags & 2) != 0) {
-        ResetReserveCounts();
+        ResetLivesAndCharms();
     } else if ((flags & 1) != 0) {
         RestoreFlagTableSnapshot((FlagTable*)g_flagTable);
     } else if ((flags & 4) != 0) {
@@ -1330,7 +1330,7 @@ s32 GetLevelEntryWord(s32 key)
 }
 
 // Resets the whole game session: clears the save record, a couple of globals and the scatter
-// controller, forgets the previous level and resets the reserve counts.
+// controller, forgets the previous level and resets lives and charms.
 void ResetGameSession(void)
 {
     ResetGameProgress(g_saveData);
@@ -1339,15 +1339,16 @@ void ResetGameSession(void)
     ClearScatterController(g_scatterController);
     g_buttonCodeFlags = 0;
     g_previousLevelIndex = -1;
-    ResetReserveCounts();
+    ResetLivesAndCharms();
 }
 
-// Gives Sly the five lives he starts with and no lucky charms, and clears the level's flag table.
-void ResetReserveCounts(void)
+// Gives Sly the five lives he starts with and no lucky charms, and clears the level's flag table:
+// a new game, or a level entered after a game over.
+void ResetLivesAndCharms(void)
 {
-    GameProgress* g = g_saveData;
-    g->lives = 5;
-    g->luckyCharms = 0;
+    GameProgress* save = g_saveData;
+    save->lives = 5;
+    save->luckyCharms = 0;
     ResetFlagTable((FlagTable*)g_flagTable);
 }
 
@@ -1431,9 +1432,9 @@ s32 ComputeCompletionPercent(GameProgress* progress)
     return PercentClampS32::Of(done * 100 / total, 1, 99);
 }
 
-void SetSpareCount(s32 value)
+void SetLuckyCharms(s32 charms)
 {
-    g_saveData->luckyCharms = value;
+    g_saveData->luckyCharms = charms;
 }
 
 // Whether a hit knocks off a lucky charm instead of costing a life: Sly wears at least one charm,
@@ -1499,8 +1500,8 @@ void GetCurrentLevelBit(u32* out)
     if (out) *out = m;
 }
 
-// The most spare units the game allows: always 2.
-s32 GetSpareCountLimit(void)
+// The most lucky charms Sly can wear at once: a blue charm, then a gold one over it.
+s32 GetMaxLuckyCharms(void)
 {
     return 2;
 }

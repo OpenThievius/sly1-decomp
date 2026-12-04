@@ -1271,8 +1271,8 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         SetObjectSubGroupState(self, 2);
         goto tail;
     }
-    if (g_timerCaption.state >= 2) {
-        SetBestTimeState(&g_timerCaption, 4);
+    if (g_timerCaption.state >= SPRINT_CAPTION_STATE_RUNNING) {
+        SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
     }
     if (self->exitsLevel != 0) {
         BeginLevelExit(1, self->exitTarget);

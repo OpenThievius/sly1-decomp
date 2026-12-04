@@ -48,7 +48,7 @@ struct GameProgress {
     s32 levelIndex;         // 0x19D8: func_00146470, func_001481A0, func_00151A88, func_0019A088 and more
     s32 entryIndex;         // 0x19DC: func_00146470, func_001F0468, func_001DFEB8
     s32 lives;              // 0x19E0: 5 at the start, at most 99; LoseLife's game over is a count below 0
-    s32 luckyCharms;        // 0x19E4: charms Sly wears, 0 to GetSpareCountLimit's 2 (HasLuckyCharm)
+    s32 luckyCharms;        // 0x19E4: charms Sly wears, 0 to GetMaxLuckyCharms's 2 (HasLuckyCharm)
     s32 coins;              // 0x19E8: 0 to 99; the 100th buys a lucky charm or a life (CollectCoin)
     union {
         s32 optionFlags;    // 0x19EC: func_0016B300, func_00199850, func_001A7E90, func_001A7EE8

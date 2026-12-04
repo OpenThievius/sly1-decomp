@@ -355,9 +355,18 @@ struct ChoiceGridCaption : ScreenElement {
     s32 cursor;                 // 0x260: the chosen one of 16 (4 by 4, func_0016BBA8); func_0016BDD0 starts it at the highest bit set in the game state's word at +0x19F4
 };
 
+// The states of g_timerCaption (SprintCaption::state), the Master Thief Sprint's caption.
+enum SprintCaptionState {
+    SPRINT_CAPTION_STATE_OFF = 0,
+    SPRINT_CAPTION_STATE_AVAILABLE = 1,     // at the level's start when its entry passes CheckEntryThreeBitRequirement: the sprint can be started [inference]
+    SPRINT_CAPTION_STATE_RUNNING = 2,       // "Beginning Master Thief Sprint!": the timer counts down (SetBestTimeState)
+    SPRINT_CAPTION_STATE_FINISHED = 3,      // the timer stopped: the result page is opened (SetBestTimeState)
+    SPRINT_CAPTION_STATE_LEFT_LEVEL = 4,    // set when the level is left while the state is 2 or more (oscillator.cpp)
+};
+
 // D_00221380 (D_0026E9F8): the caption of the timed sprint.
 struct SprintCaption : ScreenElement {
-    s32 state;                  // 0x260: 0 off, 1, 2 the sprint on, 3 (func_001E02C8)
+    s32 state;                  // 0x260: a SprintCaptionState (SetBestTimeState)
     f32 stateSince;             // 0x264: the clock when `state` was set
     s32 active;                 // 0x268: state != 0
     s32 pressed;                // 0x26C: 1 while "Press L for Bonus Commentary" is up (func_001DFEB8)

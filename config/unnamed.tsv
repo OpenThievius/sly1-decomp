@@ -227,7 +227,6 @@ D_0026D848	role not shown	tuning value or table used in global_tables.cpp, objec
 D_0026DAAC	role not shown	tuning value or table used in world.cpp; the use does not show what it controls)
 D_0026E228	no reader	defined or declared, never read in C)
 D_0026E744	role not shown	tuning value or table used in gauge_collider.cpp; the use does not show what it controls)
-D_0026EC58	role not shown	tuning value or table used in flagged_object.cpp, pause_menu.cpp, state_notifier.cpp; the use does not show what it controls)
 D_0026EC60	role not shown	tuning value or table used in state_notifier.cpp; the use does not show what it controls)
 D_0026F388	role not shown	tuning value or table used in oscillator.cpp; the use does not show what it controls)
 D_0026FA64	role not shown	tuning value or table used in on_off_object.cpp, oscillator.cpp; the use does not show what it controls)
