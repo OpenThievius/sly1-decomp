@@ -48,7 +48,7 @@ void HandleWarpMenuInput(Obj_1F1A08_eu* self, PadRecord* t)
                 IdentityKey* v = LookupLevelInfo((loc[0] << 8) | loc[1]);
                 self->f570->warpChosen = 1;
                 PopStackElement(&g_elementStack);
-                StartObjectFade(v, -1, 2);
+                StartLevelFade(v, -1, SCREEN_FADE_STYLE_MAP);
             } else {
                 StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }

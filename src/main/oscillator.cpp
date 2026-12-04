@@ -201,9 +201,9 @@ void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
 
 void CopyMemory(void* dst, void* src, u32 size);
 
-extern u8 g_objectFadeIn[];
+extern u8 g_hideoutLevelKey[];
 
-// What StartObjectFade (func_001F0428) fades: the entry LookupLevelInfo gives for a level.
+// What StartLevelFade (func_001F0428) fades: the entry LookupLevelInfo gives for a level.
 struct LevelFadeEntry { s32 unused; };
 LevelFadeEntry* LookupLevelInfo(s32 k);
 void StartObjectSubGroupFinish(ObjectSubGroup* self);
@@ -282,7 +282,7 @@ struct AddGathererContact {
 
 s32 GetLevelIdByKey(LevelInfo* key);
 void SetObjectSubGroupState(ObjectSubGroup* self, s32 state);
-void BeginLevelExit(s32 flag, s32 n);
+void BeginLevelExit(s32 flag, s32 fadeStyle);
 void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
 
 // Initialiser of the oscillator: no pending id, no entry current and no last time.
@@ -939,7 +939,7 @@ HoldingMember* FindArrivalPoint(s32 id, s32 parent)
                 found = e;
                 break;
             }
-            if (g_screenFade.mode != 0 && g_screenFade.style == 2 && e->id94 != 0) {
+            if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE && g_screenFade.style == SCREEN_FADE_STYLE_MAP && e->id94 != 0) {
                 other = e;
             }
             if (e->rec != 0) {
@@ -1124,10 +1124,9 @@ ObjectSubGroup* FindActiveObjectSubGroup(void)
 }
 
 // Starts leaving the level: depending on the current level and entry it starts a fade-out to the
-// entry (StartObjectFade), finishes the active sub group (clearing its object count when flag is
-// set) or starts the screen fade with a default request. n is passed on to the fade as its
-// argument.
-void BeginLevelExit(s32 flag, s32 n)
+// entry (StartLevelFade), finishes the active sub group (clearing its object count when flag is
+// set) or starts the screen fade with a reload of the level. The fade is in fadeStyle.
+void BeginLevelExit(s32 flag, s32 fadeStyle)
 {
     GameProgress* ctx = g_saveData;
     LevelRecord* hub;
@@ -1145,11 +1144,11 @@ void BeginLevelExit(s32 flag, s32 n)
         goto l4470;
     }
 lm1:
-    StartObjectFade((IdentityKey*)g_objectFadeIn, -1, n);
+    StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, fadeStyle);
     return;
 l4470:
     k = LookupLevelInfo((ctx->episodeIndex << 8) | 1);
-    StartObjectFade((IdentityKey*)k, 0x1BD, n);
+    StartLevelFade((IdentityKey*)k, 0x1BD, fadeStyle);
     return;
 l4490:
     v = (ObjectSubGroup*)FindActiveObjectSubGroup();
@@ -1162,12 +1161,12 @@ l4490:
     StartObjectSubGroupFinish(v);
     return;
 larg:
-    args.kind = 1;
+    args.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     args.key = &g_loadedLevelKey;
     args.arrivalKeyA = -1;
     args.arrivalKeyB = -1;
     args.flags = 0;
-    StartScreenFade(&g_screenFade, &args, n);
+    StartScreenFade(&g_screenFade, &args, fadeStyle);
 }
 
 // Reads an object sub group from a stream: its entries and keys, rotation, position, mesh tables
@@ -1269,7 +1268,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
     }
     if (self->exitsLevel != 0) {
-        BeginLevelExit(1, self->exitTarget);
+        BeginLevelExit(1, self->exitFadeStyle);
         SetObjectSubGroupState(self, 0);
         return;
     }
@@ -1305,7 +1304,7 @@ void StartObjectSubGroupFade(ObjectSubGroup* self)
 {
     FadeRequest m;
     s32 ok = 0;
-    m.kind = 1;
+    m.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     switch (self->flagSource) {
     case 0: ok = GetLevelRecordFlags(GetLevelIdByKey(self->levelEntry)) >> 1; goto fin;
     case 1: ok = g_currentLevel->flags >> 1;
@@ -1320,7 +1319,7 @@ void StartObjectSubGroupFade(ObjectSubGroup* self)
     }
     m.arrivalKeyB = -1;
     m.flags = 0;
-    StartScreenFade(&g_screenFade, &m, self->exitTarget);
+    StartScreenFade(&g_screenFade, &m, self->exitFadeStyle);
 }
 
 extern s32 D_0026FA64;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "screen_fade.h"
 #include "movie.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -179,7 +180,6 @@ struct KeyIdOfMovie {
 };
 
 extern u8 g_packetBufferMemory[];
-extern u8 g_screenFade[];
 extern s32 g_discSectorCheckState;
 
 struct GameClock;
@@ -1017,7 +1017,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
             else m = 1u << self->movieIndex;
             if (g_saveData->watchedMovies & m) flag = 1;
             if (flag) {
-                if (RestoreFadeRequest((ScreenFade*)g_screenFade, &g_padRecord, 2)) break;
+                if (StartFadeSkip(&g_screenFade, &g_padRecord, SCREEN_FADE_MODE_LOADING)) break;
                 if (g_padRecord.flags & 0x91F) {
                     ClearPadPressedBits(&g_padRecord, 0x91F);
                     break;

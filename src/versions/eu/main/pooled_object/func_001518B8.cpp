@@ -9,7 +9,7 @@ void ChooseStepSequenceState(StepSequence* self)
         return;
     if (IsStreamVoiceLocked() != 0)
         return;
-    if (g_resumeSoundSetupDone == 1)
+    if (g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT)
         return;
     if (self == g_activeStepSequence)
         return;

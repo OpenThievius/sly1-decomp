@@ -4863,7 +4863,7 @@ void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEv
         case 26:
             H0(e->a8.i) = ReadBufferedS16((BufferedStream*)r);
             e->aC.i = (s32)AllocateZeroedFrontMemory(0x14);
-            ((FadeRequest*)e->aC.i)->kind = 1;
+            ((FadeRequest*)e->aC.i)->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
             ((FadeRequest*)e->aC.i)->arrivalKeyA = ReadBufferedS16((BufferedStream*)r);
             ((FadeRequest*)e->aC.i)->arrivalKeyB = -1;
             ((FadeRequest*)e->aC.i)->flags = 0;
@@ -5789,7 +5789,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
         StartScreenFade(&g_screenFade, (FadeRequest*)msg->aC.i, msg->a8.h.lo);
         break;
     case 26:
-        SaveFadeRequest(&g_screenFade, (FadeRequestBlock*)msg->aC.i, msg->a8.h.lo);
+        SetFadeSkipRequest(&g_screenFade, (FadeRequestBlock*)msg->aC.i, msg->a8.h.lo);
         break;
     case 27: {
         Player* g = g_player;

@@ -173,12 +173,12 @@ func_001EFB20	UpdateItemTimeouts	over the up-to-8 items of the set, sets state 0
 func_001EFC98	ScheduleItemTimeouts	sets the flag at +0x28 once and schedules func_001EFB20 on the world with func_001DBCC8
 func_001EFCE8	ResetScreenFade	sets mode to -1 and then to 0 through func_001F0220
 func_001EFD10	UpdateScreenFade	switches on the mode each frame: mode 0 tries func_001F00F0, mode 1 ramps opacity up over 0.5 or 1.5 seconds from modeStartTime, mode 3 ramps it back down over 0.25 or 1.0, then it calls func_001F0220 with the mode it reached
-func_001EFEE0	DrawScreenFade	when style is 0 or 1, draws a black rectangle over the screen (640 by 492.8) with an alpha of opacity times 255 through func_0019DDA0
+func_001EFEE0	DrawScreenFade	the quick style (0) draws a black rectangle over the screen (640 by 492.8) with an alpha of opacity times 255 through func_0019DDA0; the slow style (1) draws the coloured triangle set at that opacity instead when there is one; styles 2 and 3 draw nothing
 func_001EFFA0	StartScreenFade	only in mode 0: copies the request into the active one, stores its second argument as the style, and enters mode 1 (mode 2 when D_00275710 is 0)
-func_001F00C0	SaveFadeRequest	copies a 0x14-byte request from its second argument into the queued request and stores its third argument as queuedStyle
-func_001F00F0	RestoreFadeRequest	when a queued request exists and bit 0x800 of the object's flags is set, clears that bit, copies the queued request over the active one, copies queuedStyle into style and calls func_001F0220 with its third argument
+func_001F00C0	SetFadeSkipRequest	copies a 0x14-byte request from its second argument into the skip request and stores its third argument as skipStyle
+func_001F00F0	StartFadeSkip	while the pad select flag is held (the player has no control) and a skip request exists, Start (0x800 of the pad's flags) is cleared, the skip request is copied over the active one, skipStyle into style, and func_001F0220 switches to the mode it is given (FADING_OUT from the idle fade, LOADING from the movie player); "skip" is [inference]
 func_001F0220	SetScreenFadeMode	switches the fade to another mode: mode 2 carries out the pending request through func_001E4E80 and sets the opacity to 1, then the mode and the clock time are stored
-func_001F0428	StartObjectFade	fills a request (kind 1, object, value, last 0) and starts the screen fade with it through func_001EFFA0 and the count argument
+func_001F0428	StartLevelFade	fills a request (kind 1 = load a level, the level key, the arrival key, flags 0) and starts the screen fade with it through func_001EFFA0 in the style it is given; the pause menu's "Exit to Hideout" and the warp menu's confirm call it
 func_001F0468	GetCurrentWarpEntry	returns 10 when D_00275BF0 is 2, else the low byte of the saved location at +0x19DC; func_001F1A08 compares the page's cursor with it before confirming
 func_001F0490	IsWarpEntryAvailable	tests bit 0 of entry kind's record in the save data (D_002623C0 + mode * 0x44C + kind * 0x78 + 0x10) with special cases for kinds 9 and 10 and mode 5, and can give back the pair (mode, kind) that func_001F1A08 turns into a lookup key
 func_001F0580	IsWarpEntryReachable	for a page mode, IsWarpEntryAvailable of the entry, falling back to entries 1 or 9 for codes 2 to 7 depending on the mode; always 0 for code 9

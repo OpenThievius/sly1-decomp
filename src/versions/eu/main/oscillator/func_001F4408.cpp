@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL picks the element D_eu_00263710 (32 bytes each) of the table at D_00247AD0 + 0x80 for the first call.
 extern s32 D_eu_00263710;
-void BeginLevelExit(s32 flag, s32 n)
+void BeginLevelExit(s32 flag, s32 fadeStyle)
 {
     GameProgress* ctx = g_saveData;
     LevelRecord* hub;
@@ -19,11 +19,11 @@ void BeginLevelExit(s32 flag, s32 n)
         goto l4470;
     }
 lm1:
-    StartObjectFade((IdentityKey*)(g_objectFadeIn + 0x80 + D_eu_00263710 * 32), -1, n);
+    StartLevelFade((IdentityKey*)(g_hideoutLevelKey + 0x80 + D_eu_00263710 * 32), -1, fadeStyle);
     return;
 l4470:
     k = LookupLevelInfo((ctx->episodeIndex << 8) | 1);
-    StartObjectFade((IdentityKey*)k, 0x1BD, n);
+    StartLevelFade((IdentityKey*)k, 0x1BD, fadeStyle);
     return;
 l4490:
     v = (ObjectSubGroup*)FindActiveObjectSubGroup();
@@ -36,10 +36,10 @@ l4490:
     StartObjectSubGroupFinish(v);
     return;
 larg:
-    args.kind = 1;
+    args.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     args.key = &g_loadedLevelKey;
     args.arrivalKeyA = -1;
     args.arrivalKeyB = -1;
     args.flags = 0;
-    StartScreenFade(&g_screenFade, &args, n);
+    StartScreenFade(&g_screenFade, &args, fadeStyle);
 }

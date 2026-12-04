@@ -21,9 +21,9 @@ struct FlagTable {
     s32 changed;            // 0x20C: set when a bit changes; SaveFlagTableSnapshot and RestoreFlagTableSnapshot clear it
     f32 point[4] __attribute__((aligned(16)));  // 0x210: where the last flag was raised (func_00141690), FLT_MAX when cleared
     FlagBits saved;         // 0x220: the snapshot
-    s32 fadeA;              // 0x424: the two words SaveFlagTableSnapshot keeps for StartScreenFadeFromFlagTable
-    s32 fadeB;              // 0x428
-    s32 hasFade;            // 0x42C: 1 once SaveFlagTableSnapshot has stored them
+    s32 checkpointArrivalKeyA;              // 0x424: the two words SaveFlagTableSnapshot keeps for StartScreenFadeFromFlagTable
+    s32 checkpointArrivalKeyB;              // 0x428
+    s32 hasCheckpointArrival;            // 0x42C: 1 once SaveFlagTableSnapshot has stored them
 };
 
 typedef char check_FlagBits[sizeof(FlagBits) == 0x204 ? 1 : -1];

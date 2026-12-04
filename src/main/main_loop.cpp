@@ -485,7 +485,7 @@ extern "C" void RunMainLoop(s32 a, s32 b)
     D_00264838 = b;
     RunStartupInitializers();
     while (1) {
-        if (g_moviePlayer.queued != 0 && g_screenFade.mode != 1) {
+        if (g_moviePlayer.queued != 0 && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
         }
@@ -493,7 +493,7 @@ extern "C" void RunMainLoop(s32 a, s32 b)
             DrainRenderFrames(1);
             RunPendingWorldLoad((WorldLoadRequest*)&g_worldLoadRequest);
         }
-        if (g_moviePlayer.queued != 0 && g_screenFade.mode != 1) {
+        if (g_moviePlayer.queued != 0 && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
         }

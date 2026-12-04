@@ -288,11 +288,11 @@ struct PlayerListWalk {
     }
 };
 
-extern SessionKey g_sessionFadeKey;
-extern s32 g_resumeSoundSetupDone;
+extern SessionKey g_titleLevelKey;
+extern s32 g_screenFadeMode;
 
 void ClearTwoWords(void* p);
-void StartObjectFade(IdentityKey* obj, s32 value, s32 count);
+void StartLevelFade(IdentityKey* obj, s32 value, s32 count);
 struct ElementStack;
 void SetElementStackState(ElementStack* self, s32 state);
 
@@ -320,13 +320,13 @@ void RaiseAssistForFailure(AssistController* self, f32 amount);
 
 
 
-extern u8 g_objectFadeIn[];
+extern u8 g_hideoutLevelKey[];
 
-void StartObjectFade(IdentityKey* obj, s32 value, s32 count);
+void StartLevelFade(IdentityKey* obj, s32 value, s32 count);
 
 
 void ResetGameSession(void);
-void StartObjectFade(IdentityKey* obj, s32 value, s32 count);
+void StartLevelFade(IdentityKey* obj, s32 value, s32 count);
 
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
@@ -1237,7 +1237,7 @@ void FadeOutToGoalMovie(s32 goal)
     s32 movie = MOVIE_NONE;
 
     if (goal != LEVEL_FLAG_VAULT) { if (goal < 5) { if (goal == LEVEL_FLAG_KEY) { movie = MOVIE_TEN_SECONDS; } } } else { movie = MOVIE_THIEVIUS_RACCOONUS; }
-    StartObjectFade((IdentityKey*)g_objectFadeIn, -1, 1);
+    StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_SLOW);
     if (movie != MOVIE_NONE) {
         QueueMovieWithSuccessor(movie, MOVIE_CREDITS);
     }
@@ -1352,7 +1352,7 @@ void ResetLivesAndCharms(void)
 void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
-    StartObjectFade(&g_sessionFadeKey, -1, 0);
+    StartLevelFade(&g_titleLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
 }
 
 // Resumes the game at the level and entry in the save data: looks the entry up, and starts the
@@ -1362,13 +1362,13 @@ void ResumeAtSavedLevel(void)
 {
     SessionKey* k = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (k == 0) {
-        k = &g_sessionFadeKey;
+        k = &g_titleLevelKey;
     }
     ClearTwoWords(D_002623D8);
     if (g_elementStack.resumeState != 1 || g_saveData->totalTime != 0.0f || !SessionKey::Same(k, (SessionKey*)&g_loadedLevelKey)) {
-        StartObjectFade(k, -1, 1);
+        StartLevelFade(k, -1, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == 1) {
-        if (g_resumeSoundSetupDone == 0) {
+        if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
             SilenceVolumeChannel3(g_saveData->optionFlags & 0x80);
             ApplySoundOptionFlag(g_saveData->optionFlags & 0x40);
             Animation* r = (Animation*)FindFirstObjectById(g_currentWorld, 0x105, 0x494, 0);
@@ -1521,7 +1521,7 @@ void LoseLife(void)
     StopLockedStreamVoice();
     if (g_saveData->levelIndex == 1) {
         FadeRequest reload;
-        reload.kind = 1;
+        reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
         // g_loadedLevelKey is g_worldLoadRequest.current, the key of the level loaded last. Retail reads
         // the request's arrival keys (+0x8, +0xC) back from that address; WorldLoadRequest is
         // only declared in on_off_object.cpp.
@@ -1530,7 +1530,7 @@ void LoseLife(void)
         reload.arrivalKeyA = *(s32*)(request + 0x8);
         reload.arrivalKeyB = *(s32*)(request + 0xC);
         reload.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
-        StartScreenFade(&g_screenFade, &reload, 1);
+        StartScreenFade(&g_screenFade, &reload, SCREEN_FADE_STYLE_SLOW);
     } else if (g_saveData->lives >= 0) {
         StartScreenFadeFromFlagTable((FlagTable*)g_flagTable);
     } else {

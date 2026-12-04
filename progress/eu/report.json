@@ -43797,7 +43797,7 @@
      "address": "30784",
      "metadata": {
       "virtual_address": "2036024",
-      "demangled_name": "SaveFadeRequest"
+      "demangled_name": "SetFadeSkipRequest"
      }
     },
     {
@@ -43807,7 +43807,7 @@
      "address": "30832",
      "metadata": {
       "virtual_address": "2036072",
-      "demangled_name": "RestoreFadeRequest"
+      "demangled_name": "StartFadeSkip"
      }
     },
     {
@@ -43836,7 +43836,7 @@
      "address": "31664",
      "metadata": {
       "virtual_address": "2036904",
-      "demangled_name": "StartObjectFade"
+      "demangled_name": "StartLevelFade"
      }
     },
     {

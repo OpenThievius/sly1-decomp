@@ -56,9 +56,9 @@ void ResetFlagTable(FlagTable* r)
     r->changed = 0;
     Vu0::Q(r->point) = Vu0::FromFloats(3.4028235e+38f, 3.4028235e+38f, 3.4028235e+38f);
     FillMemory(&r->saved, 0, 0x20C);
-    r->hasFade = 0;
-    r->fadeA = -1;
-    r->fadeB = -1;
+    r->hasCheckpointArrival = 0;
+    r->checkpointArrivalKeyA = -1;
+    r->checkpointArrivalKeyB = -1;
 }
 
 // Saves a copy of the live flags (clearing the changed mark) together with the two fade values
@@ -67,9 +67,9 @@ void SaveFlagTableSnapshot(FlagTable* r, s32 a, s32 b)
 {
     r->changed = 0;
     r->saved = r->live;
-    r->fadeA = a;
-    r->fadeB = b;
-    r->hasFade = 1;
+    r->checkpointArrivalKeyA = a;
+    r->checkpointArrivalKeyB = b;
+    r->hasCheckpointArrival = 1;
 }
 
 
@@ -78,18 +78,18 @@ void SaveFlagTableSnapshot(FlagTable* r, s32 a, s32 b)
 void StartScreenFadeFromFlagTable(FlagTable* r)
 {
     FadeRequest args;
-    args.kind = 1;
+    args.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     args.key = &g_loadedLevelKey;
-    if (r->hasFade != 0) {
-        args.arrivalKeyA = r->fadeA;
-        args.arrivalKeyB = r->fadeB;
+    if (r->hasCheckpointArrival != 0) {
+        args.arrivalKeyA = r->checkpointArrivalKeyA;
+        args.arrivalKeyB = r->checkpointArrivalKeyB;
         args.flags = WORLD_LOAD_FLAG_RESTORE_CHECKPOINT | WORLD_LOAD_FLAG_SHOW_LIVES;
     } else {
         args.arrivalKeyA = -1;
         args.arrivalKeyB = -1;
         args.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
     }
-    StartScreenFade(&g_screenFade, &args, 1);
+    StartScreenFade(&g_screenFade, &args, SCREEN_FADE_STYLE_SLOW);
 }
 
 // Puts the saved flags back as the live ones and clears the changed mark and the index counter.

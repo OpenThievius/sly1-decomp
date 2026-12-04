@@ -7,13 +7,13 @@ void ResumeAtSavedLevel(void)
 {
     SessionKey* k = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (k == 0) {
-        k = (SessionKey*)((u8*)&g_sessionFadeKey + D_eu_00263710 * 0x20);
+        k = (SessionKey*)((u8*)&g_titleLevelKey + D_eu_00263710 * 0x20);
     }
     ClearTwoWords(D_002623D8);
     if (g_elementStack.resumeState != 1 || g_saveData->totalTime != 0.0f || !SessionKey::Same(k, (SessionKey*)&g_loadedLevelKey)) {
-        StartObjectFade(k, -1, 1);
+        StartLevelFade(k, -1, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == 1) {
-        if (g_resumeSoundSetupDone == 0) {
+        if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
             SilenceVolumeChannel3(g_saveData->optionFlags & 0x80);
             ApplySoundOptionFlag(g_saveData->optionFlags & 0x40);
             Animation* r = (Animation*)FindFirstObjectById(g_currentWorld, 0x105, 0x494, 0);

@@ -84,7 +84,7 @@ void SetPauseMenuPage(void* self, s32 v);
 void ChangePauseMenuPage(void* self, s32 a, s32 b);
 void SetPauseMenuPage(void* self, s32 v);
 
-extern u8 g_sessionFadeKey[];
+extern u8 g_titleLevelKey[];
 
 
 
@@ -108,12 +108,12 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 extern "C" s32 ConvertFloatToU32(f32 value);
 
 
-extern u8 g_objectFadeIn[];
+extern u8 g_hideoutLevelKey[];
 extern CardSlot g_cardSlots[];
 
 void CancelPauseMenuPage(PauseMenu* self);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2);
+void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
 void ResumeAtSavedLevel(void);
 void BuildPauseMenuPage(PauseMenu* self);
 struct PathFollower;
@@ -411,7 +411,7 @@ s32 FindObject42CStateWalker(void);
 void InitPauseMenu(PauseMenu* self);
 void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b);
 void SetPauseMenuOpen(PauseMenu* self, s32 mode);
-void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2);
+void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
 void StartPauseMenuExitFade(void);
 void UpdatePauseMenu(PauseMenu* self);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
@@ -859,48 +859,51 @@ void SetPauseMenuOpen(PauseMenu* self, s32 mode) {
     self->open = mode;
 }
 
-void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2)
+// Leaves the level from the pause menu, in a fade style: restart reloads the level just played
+// (showing the lives counter); otherwise BeginLevelExit takes the player out. In the level with
+// the key 0x106, leaving hands over to its pair controller instead.
+void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
 {
-    SetPauseMenuLayerPage(a0, 0, PAUSE_MENU_PAGE_NONE);
+    SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
     GameProgress* g = g_saveData;
     s32 key = (g->episodeIndex << 8) | g->levelIndex;
     if (key == 0x106) {
-        if (a1 != 0) {
+        if (restart != 0) {
             FadeRequest r;
-            r.kind = 1;
+            r.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
             r.key = &g_loadedLevelKey;
             r.arrivalKeyA = -1;
             r.arrivalKeyB = -1;
             r.flags = 0;
-            StartScreenFade(&g_screenFade, &r, a2);
+            StartScreenFade(&g_screenFade, &r, fadeStyle);
         } else {
             void* p = FindFirstObjectByIdGathered((World*)g_currentWorld, 5, 0x5F, 0);
             SetPairControllerState((PairController*)p, 6);
         }
         return;
     }
-    if (a1 != 0) {
+    if (restart != 0) {
         FadeRequest r;
-        r.kind = 1;
+        r.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
         r.key = &g_loadedLevelKey;
         r.arrivalKeyA = -1;
         r.arrivalKeyB = -1;
         r.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
-        StartScreenFade(&g_screenFade, &r, a2);
+        StartScreenFade(&g_screenFade, &r, fadeStyle);
     } else {
-        BeginLevelExit(0, a2);
+        BeginLevelExit(0, fadeStyle);
     }
 }
 
 void StartPauseMenuExitFade(void)
 {
     FadeRequest args;
-    args.kind = 1;
-    args.text = g_sessionFadeKey;
+    args.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+    args.text = g_titleLevelKey;
     args.arrivalKeyA = -1;
     args.arrivalKeyB = -1;
     args.flags = WORLD_LOAD_FLAG_NEW_SESSION;
-    StartScreenFade(&g_screenFade, &args, 0);
+    StartScreenFade(&g_screenFade, &args, SCREEN_FADE_STYLE_QUICK);
 }
 
 void UpdatePauseMenu(PauseMenu* self)
@@ -1441,15 +1444,15 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         }
         case 19:
         case 20:
-            ExitLevelFromPauseMenu(self, 1, 1);
+            ExitLevelFromPauseMenu(self, 1, SCREEN_FADE_STYLE_SLOW);
             return;
         case 21:
             SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
-            BeginLevelExit(1, 2);
+            BeginLevelExit(1, SCREEN_FADE_STYLE_MAP);
             return;
         case 22:
             SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
-            StartObjectFade((IdentityKey*)g_objectFadeIn, -1, 2);
+            StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, SCREEN_FADE_STYLE_MAP);
             return;
         case 9:
             SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_CONFIRM_QUIT);
@@ -1522,14 +1525,14 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             FadeOutToGoalMovie(LEVEL_FLAG_SPRINT);
             return;
         }
-        ExitLevelFromPauseMenu(self, 0, 2);
+        ExitLevelFromPauseMenu(self, 0, SCREEN_FADE_STYLE_MAP);
         return;
     case 1:
     case 26:
     case 28:
     case 29:
     case 30:
-        ExitLevelFromPauseMenu(self, (u32)sel < 1, 1);
+        ExitLevelFromPauseMenu(self, (u32)sel < 1, SCREEN_FADE_STYLE_SLOW);
         return;
     case 25: {
         s32 a = self->walker;

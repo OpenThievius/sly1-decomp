@@ -34,7 +34,7 @@ struct ObjectSubGroup : PlacedObject {
     s32 flaggedFadeValue;   // 0x30C
     s32 count;              // 0x310: how many children
     BaseObject** items;            // 0x314: the children, each created by func_0011E580
-    s32 exitTarget;         // 0x318
+    s32 exitFadeStyle;      // 0x318: the ScreenFadeStyle of the fade out of the level
     f32 fadeTime;           // 0x31C
     f32 nearWaitTime;       // 0x320: the time the player must have been in range of f2E8 (func_001F4AE0)
     f32 fadeDelay;          // 0x324

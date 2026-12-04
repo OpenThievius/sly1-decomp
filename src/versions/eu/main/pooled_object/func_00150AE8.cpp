@@ -9,7 +9,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     StepSequenceHost* s2;
 
     UpdatePlacedObject(self, dt);
-    if (!(((Gl_150AE8_eu*)&g_timerCaption)->f570 < 2 && ((Gl_150AE8_eu*)&g_timerCaption)->f57C == 0 && IsStreamVoiceLocked() == 0 && g_resumeSoundSetupDone != 1)) {
+    if (!(((Gl_150AE8_eu*)&g_timerCaption)->f570 < 2 && ((Gl_150AE8_eu*)&g_timerCaption)->f57C == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
         s32 st = self->state2D4;
         switch (st) {
         case 1:
@@ -33,7 +33,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     switch (s1) {
     case 0:
         if (self->startPending != 0) {
-            if (g_resumeSoundSetupDone == 0 && q[1] != 0) {
+            if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE && q[1] != 0) {
                 self->startPending = 0;
                 ChooseStepSequenceState(self);
                 s1 = self->state2D4;
@@ -70,7 +70,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         break;
     case 3:
         if (self->mode2D0 != 2) {
-            if (!(self->step2E4 < self->count2DC) || g_resumeSoundSetupDone == 1) {
+            if (!(self->step2E4 < self->count2DC) || g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT) {
                 PopStackElement(&g_elementStack);
                 s1 = self->state2D4;
             }

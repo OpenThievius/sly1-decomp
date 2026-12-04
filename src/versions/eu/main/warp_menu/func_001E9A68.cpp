@@ -7,7 +7,7 @@ extern s32 g_displayMode;
 s32 IsArcDrawAllowed(void)
 {
     s32 m;
-    if (g_screenFade.mode != 0) goto fail;
+    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE) goto fail;
     if (((Gate_1E9A68_eu*)&g_pauseMenuElement)->f56C != 0) goto fail;
     if (((Gate_1E9A68_eu*)&g_pauseMenuElement)->f560 != 0) goto fail;
     if (((Gate_1E9A68_eu*)&g_mapScreenList)->f56C != 0) goto fail;

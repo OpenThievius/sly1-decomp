@@ -410,8 +410,8 @@ D_002476A0	g_crc32Table	lookup table StepMemoryChecksum and StepDiscSectorCheck 
 D_00247AA0	g_discCheckReadMode	the ReadMode StartDiscRead and ReadDiscSectors are given (disc_access.cpp 164, 216, 226)
 D_00247AA4	g_discCheckSector	the sector the disc check reads into g_discCheckSectorBuffer (disc_access.cpp 164)
 D_00247AA8	g_discCheckExpectedCrc	the checksum the CRC of the sector read must equal; a mismatch sends the check back to state 1 (181)
-D_00247AB0	g_sessionFadeKey	the default key ResetGameSessionAndFade fades with, and ResumeAtSavedLevel's fallback when LookupLevelInfo finds no entry for the saved level (1469, 1476)
-D_00247AD0	g_objectFadeIn	the identity key FadeOutToGoalMovie hands to StartObjectFade(key, -1, 1) (game_progress.cpp 1368)
+D_00247AB0	g_titleLevelKey	[inference] the title\'s level: the default key ResetGameSessionAndFade fades with, and ResumeAtSavedLevel's fallback when LookupLevelInfo finds no entry for the saved level (1469, 1476)
+D_00247AD0	g_hideoutLevelKey	the level key the pause menu's "Exit to Hideout" (item 22) and BeginLevelExit fade to, and FadeOutToGoalMovie's StartLevelFade(key, -1, 1) (game_progress.cpp 1368)
 D_00247AF0	g_levelInfos	the 46 levels of the game (LevelInfo, 0x2C bytes each): world key, level id (episode << 8 | level), name and LevelFlag bits; FindLevelInfo, FindLevelInfoByKey and CountEpisodeLevelFlags walk it
 D_002482D8	g_streamVoiceKeys	seven 32-byte KeyRecords StartRandomStreamVoice picks one of at random to open a stream voice
 D_002483B8	g_scrambledPassword	8-character string ShowPasswordMessage copies into a buffer and XORs with 0x23 before printing it with the format D_0024A848 (pad_input.cpp)
@@ -1640,7 +1640,7 @@ D_00275DBC	g_mzRubyPendingMusicSection	the voice number the boss set into cached
 D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count for a VIF unpack header
 D_00275E10	g_stateResetObjectLinks	the ObjectLink table StartStateResetObject resolves with count 1 (3940); data is an object-link record
 D_00275F80	g_screenFade	the one ScreenFade record: func_001EFFA0 starts a fade on it, func_001EFD10 advances it, func_001EFEE0 draws it
-D_00275F84	g_resumeSoundSetupDone	ResumeAtSavedLevel applies the saved sound flags and the objects' resume only while it is 0 (1482); inferred meaning, read only
+D_00275F84	g_screenFadeMode	g_screenFade.mode (ScreenFade+0x04, given its own label by the split): the ScreenFadeMode; pooled_object, game_progress and player test it for IDLE or FADING_OUT
 D_00275FC0	g_scaleTargetSmall	the scaleTarget when s3 is 0 (1.0 otherwise)
 D_00275FC8	g_warpSlotKindMasks	per slot mask tested against the kind bits (comment at IsWarpEntryCounted)
 D_00275FE0	g_warpPageLinks	the 52-entry ObjectLink table PostLoadWarpPage resolves (4412)

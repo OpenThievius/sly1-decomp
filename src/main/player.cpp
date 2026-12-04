@@ -3,6 +3,7 @@
 // include/switched_collider.h), its methods, its state changes and its target choice. Its name
 // is ours, after the class.
 #include "common.h"
+#include "screen_fade.h"
 #include "hit_kind.h"
 #include "power_up.h"
 #include "asm_functions.h"
@@ -2476,7 +2477,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 void UpdatePlayerGrabs(Player* self);
 extern s32 g_controlBlockingElementCount;
-extern s32 g_resumeSoundSetupDone;
+extern s32 g_screenFadeMode;
 extern StepSequence* g_playerStepSequence;
 
 // Slot 73 of class 0x07: the player's control for a frame. Without control (an activation queued, the
@@ -2528,7 +2529,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     if (self->state != PLAYER_STATE_HURT) {
     if (self->entryQueue != 0 && IsEntryQueueRunning(self->entryQueue)) {
         EntryQueue* q = self->entryQueue;
-        if ((g_padRecord.flags & 0x800) && g_resumeSoundSetupDone == 0) {
+        if ((g_padRecord.flags & 0x800) && g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
             s32 start = q->entryIndex;
             if (start >= 0) {
                 for (s32 i = start; i < q->entryCount; i++) {
@@ -2536,7 +2537,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
                     if (e->kind == 1) {
                         BaseObject* o = FindFirstObjectById(q->world, 0x104, e->id, (void*)q->lastFoundObject);
                         if (o != 0 && IsObjectOfKind(o, 0x74)) {
-                            StartObjectFade(&g_loadedLevelKey, o->id, 1);
+                            StartLevelFade(&g_loadedLevelKey, o->id, SCREEN_FADE_STYLE_SLOW);
                             ClearPadPressedBits(&g_padRecord, 0x800);
                             break;
                         }

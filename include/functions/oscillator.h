@@ -66,7 +66,7 @@ s32 SetTransformObjectKeyedValue(TransformObject* self, s32 flag, s32 k1, s32 k2
 void StoreValueAndMarkSet(TimedValue* self, f32 value);
 void FindOrActivateSwitchedCollider(World* unused, s32 a, s32 b);
 ObjectSubGroup* FindActiveObjectSubGroup(void);
-void BeginLevelExit(s32 flag, s32 n);
+void BeginLevelExit(s32 flag, s32 fadeStyle);
 void LoadObjectSubGroup(ObjectSubGroup* self, void* s3);
 void StartObjectSubGroup(ObjectSubGroup* self);
 void SetObjectSubGroupState(ObjectSubGroup* self, s32 state);

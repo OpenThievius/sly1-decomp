@@ -4,15 +4,15 @@
 // and g3641).
 //
 // D_00275F80 is not an object of class 0x67 (0x570 bytes): its label is a word, the next one
-// (D_00275F84, which pooled_object.cpp reads) runs to D_00275FC0, and every reader stays inside
-// those 0x40 bytes. Its functions are func_001EFCE8, func_001EFD10, func_001EFEE0, func_001EFFA0
-// (warp_menu.cpp), func_001F00C0, func_001F00F0 and func_001F0220 (warp_menu.cpp), each taking it
-// as the first parameter; func_001AD970, func_001F3C38 and func_001F4408 name it.
-// warp_menu.cpp defines it whole, as zeros; D_00275F84 is its mode.
+// (g_screenFadeMode, its mode) runs to D_00275FC0, and every reader stays inside those 0x40
+// bytes. warp_menu.cpp defines it whole, as zeros, with its functions: ResetScreenFade,
+// UpdateScreenFade, DrawScreenFade, StartScreenFade, SetFadeSkipRequest, StartFadeSkip and
+// SetScreenFadeMode.
 //
-// A black fade over the screen: `opacity` goes from 0 to 1 over the time since
-// modeStartTime (func_001EFD10), func_001EFEE0 draws the black rectangle with it, and the
-// request it was started for is carried out (func_001F0220, mode 2) once the fade is done.
+// The fade between levels: the screen fades out (opacity 0 to 1 over the time since
+// modeStartTime), the level of the request is loaded, and it fades back in. The skip request is
+// a second one a scene stores (placed-object message 26) and Start carries out while the player
+// has no control [inference: the skip of an in-engine scene or a watched movie].
 #ifndef SCREEN_FADE_H
 #define SCREEN_FADE_H
 
@@ -29,33 +29,55 @@ enum WorldLoadFlag {
     WORLD_LOAD_FLAG_SHOW_LIVES = 0x10,          // the lives counter is shown once the level is in
 };
 
-// A request: func_001EFFA0 takes one as its second parameter and copies it into the record
-// (its callers build it on their stacks: func_00160DA0, func_001F4408, func_001F4A30), and
-// func_001F00F0 copies the saved one over the current one as 0x14 bytes (Blk20_1F00F0: two
-// unaligned doublewords and a word).
+// ScreenFade::mode, by SetScreenFadeMode.
+enum ScreenFadeMode {
+    SCREEN_FADE_MODE_RESET = -1,        // ResetScreenFade only: makes the switch to IDLE act
+    SCREEN_FADE_MODE_IDLE = 0,
+    SCREEN_FADE_MODE_FADING_OUT = 1,
+    SCREEN_FADE_MODE_LOADING = 2,       // the request's level is loaded (QueueWorldLoad) and awaited
+    SCREEN_FADE_MODE_FADING_IN = 3,
+};
+
+// ScreenFade::style: how the screen fades.
+enum ScreenFadeStyle {
+    SCREEN_FADE_STYLE_QUICK = 0,        // black, 0.5 s out and 0.25 s in
+    SCREEN_FADE_STYLE_SLOW = 1,         // 1.5 s out and 1 s in, drawn with g_coloredTriangleSet when there is one
+    SCREEN_FADE_STYLE_MAP = 2,          // the warp page's map is shown over the load instead of black
+    SCREEN_FADE_STYLE_CUT = 3,          // no fade out: the load starts at once
+};
+
+// FadeRequest::kind.
+enum FadeRequestKind {
+    FADE_REQUEST_KIND_NONE = 0,
+    FADE_REQUEST_KIND_LOAD_LEVEL = 1,   // the only kind any sender stores
+};
+
+// A level load the fade carries out: StartScreenFade copies one into the record from its
+// callers' stacks; StartFadeSkip copies the skip request over the active one as 0x14 bytes
+// (FadeRequestBlock: two unaligned doublewords and a word).
 struct FadeRequest {
-    s32 kind;               // 0x00
+    s32 kind;               // 0x00: FadeRequestKind
     union {
-        IdentityKey* key;       // 0x04: func_001EFFA0 (Text_1EFFA0 reads words 2 and 6), func_001F00F0
-        u8* text;           // 0x04: func_00160DA0
+        IdentityKey* key;       // 0x04: the level to load; StartScreenFade and StartFadeSkip compare it with g_loadedLevelKey
+        u8* text;           // 0x04: the same key, as some callers spell it
     };
     s32 arrivalKeyA;        // 0x08: where the player arrives in the level loaded, -1 for none (FindArrivalPoint);
     s32 arrivalKeyB;        // 0x0C: SetScreenFadeMode hands both to QueueWorldLoad (WorldLoadRequest)
-    s32 flags;              // 0x10: WorldLoadFlag bits; StartScreenFade and func_001F00F0 set WORLD_LOAD_FLAG_SAME_LEVEL when there is no key or it is g_loadedLevelKey
+    s32 flags;              // 0x10: WorldLoadFlag bits; StartScreenFade and StartFadeSkip set WORLD_LOAD_FLAG_SAME_LEVEL when there is no key or it is g_loadedLevelKey
 };
 
 struct ScreenFade {
-    s32 f00;                // 0x00: func_001AD970, func_001EFFA0
-    s32 mode;               // 0x04: func_001AD970, func_001EFCE8, func_001EFD10, func_001F0220, func_001F3C38
-    f32 modeStartTime;      // 0x08: func_001EFD10, func_001F0220 (the clock when mode was set)
+    s32 f00;                // 0x00: read or written by nothing
+    s32 mode;               // 0x04: ScreenFadeMode (g_screenFadeMode)
+    f32 modeStartTime;      // 0x08: the clock when mode was set
     union {
-        f32 opacity;        // 0x0C: func_001EFD10, func_001EFEE0
-        s32 opacityWord;    // 0x0C: func_001F0220
+        f32 opacity;        // 0x0C: 0 clear to 1 black
+        s32 opacityWord;    // 0x0C: SetScreenFadeMode clears it as a word
     };
-    FadeRequest active;     // 0x10: func_001EFFA0 (args), func_001F00F0 (pair, flags)
-    s32 style;              // 0x24: func_001EFEE0, func_001EFFA0 (its count), func_001F3C38; func_001F00F0 copies queuedStyle into it
-    FadeRequest queued;     // 0x28: func_001F00C0, func_001F00F0 (spair, mid)
-    s32 queuedStyle;        // 0x3C: func_001F00C0, func_001F00F0
+    FadeRequest active;     // 0x10: the load under way
+    s32 style;              // 0x24: ScreenFadeStyle
+    FadeRequest skipRequest; // 0x28: the load Start skips to (SetFadeSkipRequest, StartFadeSkip)
+    s32 skipStyle;          // 0x3C: its style
 };
 
 typedef char check_FadeRequest[sizeof(FadeRequest) == 0x14 ? 1 : -1];

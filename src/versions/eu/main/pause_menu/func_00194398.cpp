@@ -4,10 +4,10 @@ extern s32 D_eu_00263710;
 void StartPauseMenuExitFade(void)
 {
     FadeRequest args;
-    args.kind = 1;
-    args.text = g_sessionFadeKey + D_eu_00263710 * 32;
+    args.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+    args.text = g_titleLevelKey + D_eu_00263710 * 32;
     args.arrivalKeyA = -1;
     args.arrivalKeyB = -1;
     args.flags = 4;
-    StartScreenFade(&g_screenFade, &args, 0);
+    StartScreenFade(&g_screenFade, &args, SCREEN_FADE_STYLE_QUICK);
 }

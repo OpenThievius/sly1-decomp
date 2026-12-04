@@ -86,7 +86,7 @@ void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEv
         case 26:
             H0(e->a8.i) = ReadBufferedS16((BufferedStream*)r);
             e->aC.i = (s32)AllocateZeroedFrontMemory(0x14);
-            ((FadeRequest*)e->aC.i)->kind = 1;
+            ((FadeRequest*)e->aC.i)->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
             ((FadeRequest*)e->aC.i)->arrivalKeyA = ReadBufferedS16((BufferedStream*)r);
             ((FadeRequest*)e->aC.i)->arrivalKeyB = -1;
             ((FadeRequest*)e->aC.i)->flags = 0;

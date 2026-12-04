@@ -1960,12 +1960,12 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 newval)
     GameProgress* gg;
 
     if (self->mode != newval) {
-        if (g_screenFade.mode == 1) {
+        if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT) {
             if (newval == 3 || newval == 0) {
                 newval = self->mode;
             }
         }
-        if (g_screenFade.mode == 3) {
+        if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_IN) {
             if ((u32)(newval - 1) < 2) {
                 newval = 0;
                 if ((g_worldLoadFlags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0) {

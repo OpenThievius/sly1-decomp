@@ -20,7 +20,7 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
             if (g_saveData->watchedMovies & m) flag = 1;
             if (flag) {
                 s32 stop = 0;
-                if (RestoreFadeRequest((ScreenFade*)g_screenFade, &g_padRecord, 2)) {
+                if (StartFadeSkip(&g_screenFade, &g_padRecord, SCREEN_FADE_MODE_LOADING)) {
                     stop = 1;
                 } else if (g_padRecord.flags & 0x91F) {
                     ClearPadPressedBits(&g_padRecord, 0x91F);

@@ -322,7 +322,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void SetListLinkOffset(ObjectList* self, s32 offset);
 
 
-extern s32 g_resumeSoundSetupDone;
+extern s32 g_screenFadeMode;
 void SetStepSequenceState(StepSequence* self, s32 mode);
 
 void ClearList(ObjectList* node);
@@ -360,7 +360,7 @@ void ShowCountedScreenElement(World* self);
 void HideCountedScreenElement(World* self);
 void PopStackElement(ElementStack* g);
 
-extern s32 g_resumeSoundSetupDone;
+extern s32 g_screenFadeMode;
 extern s32 D_00270B30;
 extern s32 D_002717A8;
 
@@ -1326,7 +1326,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     StepSequenceHost* s2;
 
     UpdatePlacedObject(self, dt);
-    if (!(g_timerCaption.state < 2 && g_timerCaption.pressed == 0 && IsStreamVoiceLocked() == 0 && g_resumeSoundSetupDone != 1)) {
+    if (!(g_timerCaption.state < 2 && g_timerCaption.pressed == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
         s32 st = self->state2D4;
         switch (st) {
         case 1:
@@ -1350,7 +1350,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
     switch (s1) {
     case 0:
         if (self->startPending != 0) {
-            if (g_resumeSoundSetupDone == 0 && q[1] != 0) {
+            if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE && q[1] != 0) {
                 self->startPending = 0;
                 ChooseStepSequenceState(self);
                 s1 = self->state2D4;
@@ -1387,7 +1387,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         break;
     case 3:
         if (self->mode2D0 != 2) {
-            if (!(self->step2E4 < self->count2DC) || g_resumeSoundSetupDone == 1) {
+            if (!(self->step2E4 < self->count2DC) || g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT) {
                 PopStackElement(&g_elementStack);
                 s1 = self->state2D4;
             }
@@ -1744,7 +1744,7 @@ void ChooseStepSequenceState(StepSequence* self)
         return;
     if (IsStreamVoiceLocked() != 0)
         return;
-    if (g_resumeSoundSetupDone == 1)
+    if (g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT)
         return;
     if (self == g_activeStepSequence)
         return;

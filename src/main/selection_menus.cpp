@@ -3,6 +3,7 @@
 // selector (three pick-one screens, each with its input, opening and drawing), and the box styles
 // its static initialiser builds. Its name is ours, after that role.
 #include "common.h"
+#include "screen_fade.h"
 #include "movie.h"
 #include "pause_menu_page.h"
 #include "asm_func.h"
@@ -53,7 +54,7 @@ struct ChoiceEntry { s32 a; s32 b; s32 c; };
 struct ChoiceTable { ChoiceEntry e[9]; s32 end; };
 extern ChoiceTable g_partHolderLinks;
 extern ChoiceEntry g_currentPlacedObjectLinks[18];
-// The entry LookupLevelInfo gives for a choice's level: StartObjectFade fades it when its
+// The entry LookupLevelInfo gives for a choice's level: StartLevelFade fades it when its
 // two words differ.
 struct ChoiceLevelEntry {
     s32 f0;
@@ -359,7 +360,7 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
                     flag = (a->f4 != a->f1C);
                 }
                 if (flag) {
-                    StartObjectFade((IdentityKey*)a, -1, 1);
+                    StartLevelFade((IdentityKey*)a, -1, SCREEN_FADE_STYLE_SLOW);
                 } else {
                     s2 = 0;
                 }

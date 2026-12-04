@@ -4,5 +4,5 @@ extern s32 D_eu_00263710;
 void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
-    StartObjectFade((IdentityKey*)((u8*)&g_sessionFadeKey + D_eu_00263710 * 32), -1, 0);
+    StartLevelFade((IdentityKey*)((u8*)&g_titleLevelKey + D_eu_00263710 * 32), -1, SCREEN_FADE_STYLE_QUICK);
 }

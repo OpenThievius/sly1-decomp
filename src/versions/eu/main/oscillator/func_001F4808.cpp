@@ -21,7 +21,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
     }
     if (self->exitsLevel != 0) {
-        BeginLevelExit(1, self->exitTarget);
+        BeginLevelExit(1, self->exitFadeStyle);
         SetObjectSubGroupState(self, 0);
         return;
     }

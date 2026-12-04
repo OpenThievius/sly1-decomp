@@ -146,7 +146,6 @@ s32 ChooseAgentState(Agent* self);
 extern s32 g_previousSoundLevel;
 extern f32 g_elapsedTime[];
 void ApplyStackTimeScale(ElementStack* a, f32 f);
-void SetScreenFadeMode(u8* a, s32 v);
 void ReleasePadSelectFlag(World* self);
 void AcquirePadSelectFlag(World* a0);
 extern u32 g_padRouting;
@@ -285,7 +284,6 @@ void AddAnimationPlayerRecordCallback(AnimationPlayer* a0, PlacedObject** a1);
 s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, u8* rec);
 s32 WriteVifUnpackHeader(PacketWriter* self, s32 a, s32 b, s32 c);
 void ReleaseAttachRecords(World* self, ColliderAttachment* node);
-void SetScreenFadeMode(void* o, s32 mode);
 void UnregisterObjectGroup(World* self, FoundList* s);
 void RegisterObjectGroup(World* self, FoundList* group);
 struct ContactTrackerRecord;
@@ -320,7 +318,7 @@ void RebuildAttachedSet(AttachedSet* self);
 void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* arg);
 void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b);
 extern s32 g_worldLoadRequest;
-s32 RestoreFadeRequest(ScreenFade* self, PadRecord* o, s32 mode);
+s32 StartFadeSkip(ScreenFade* self, PadRecord* o, s32 mode);
 void SetScreenFadeMode(ScreenFade* self, s32 state);
 typedef void (*TempoCallFn)(void);
 void UpdateAgent(Agent* self, f32 dt);
@@ -410,7 +408,7 @@ void MoveWarpCursor(WarpPage* o, s32 n);
 s32 GetCurrentWarpEntry(void);
 void PopStackElement(ElementStack* q);
 IdentityKey* LookupLevelInfo(s32 k);
-void StartObjectFade(IdentityKey* v, s32 m, s32 n);
+void StartLevelFade(IdentityKey* v, s32 m, s32 n);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB);
@@ -511,7 +509,7 @@ void RestartMzRubyTimeline(MzRubyTimeline* self);
 void EndMzRubyTimeline(MzRubyTimeline* self);
 void RunDueMzRubyTimelineEntries(MzRubyTimeline* self);
 void SetStateAndNotify(StateResetObject* self, s32 state);
-s32 RestoreFadeRequest(ScreenFade* self, PadRecord* o, s32 mode);
+s32 StartFadeSkip(ScreenFade* self, PadRecord* o, s32 mode);
 void SetWarpPageMode(WarpPage* self, u32 next);
 void SetWarpCursor(WarpPage* self, s32 a1, s32 a2);
 void SetWarpPageSelectedEntry(WarpPage* self, s32 idx);
@@ -1101,7 +1099,7 @@ void SetElementStackState(ElementStack* self, s32 state)
     switch (state) {
     case 0:
         if (g_memoryCard.displayMode == 0) SetMemoryCardDisplayMode(&g_memoryCard, 1);
-        SetScreenFadeMode(&g_screenFade, 0);
+        SetScreenFadeMode(&g_screenFade, SCREEN_FADE_MODE_IDLE);
         ApplyStackTimeScale(self, 1.0f);
         break;
     case 1:
@@ -1148,7 +1146,7 @@ void ApplyStackTimeScale(ElementStack* stack, f32 x)
 // map list closed and the other screen mode not 1, 2 or 4.
 s32 AreMenusAndFadeClear(void)
 {
-    if (g_screenFade.mode != 0) goto fail;
+    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE) goto fail;
     if (IsPadSelectFlagHeld((World*)g_currentWorld) != 0) goto fail;
     if (g_pauseMenuElement.open != 0 && g_pauseMenuElement.page != 0) goto fail;
     if (g_mapScreenList.open != 0) goto fail;
@@ -1165,7 +1163,7 @@ ok:
 // True when no screen fade is on and neither the pause menu nor the map list is open or in a mode.
 s32 AreMenusClosed(void)
 {
-    if (g_screenFade.mode != 0) goto fail;
+    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE) goto fail;
     if (g_pauseMenuElement.open != 0) goto fail;
     if (g_pauseMenuElement.mode != 0) goto fail;
     if (g_mapScreenList.open != 0) goto fail;
@@ -1181,7 +1179,7 @@ ok:
 s32 IsArcDrawAllowed(void)
 {
     s32 m;
-    if (g_screenFade.mode != 0) goto fail;
+    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE) goto fail;
     if (g_pauseMenuElement.open != 0) goto fail;
     if (g_pauseMenuElement.mode != 0) goto fail;
     if (g_mapScreenList.open != 0) goto fail;
@@ -1198,7 +1196,7 @@ ok:
 // The same test as AreMenusClosed, a separate copy used beside the arc functions.
 s32 AreArcMenusClosed(void)
 {
-    if (g_screenFade.mode != 0) goto fail;
+    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE) goto fail;
     if (g_pauseMenuElement.open != 0) goto fail;
     if (g_pauseMenuElement.mode != 0) goto fail;
     if (g_mapScreenList.open != 0) goto fail;
@@ -4278,17 +4276,19 @@ void ScheduleItemTimeouts(StateResetGroup* self)
 
 LINKER_REMNANT(func_001EFCE0);
 
-// Puts the fade's mode to -1 and back to 0 so that it switches off.
+// Puts the fade's mode to RESET and back to IDLE so that it switches off.
 void ResetScreenFade(ScreenFade* o)
 {
-    o->mode = -1;
-    SetScreenFadeMode(o, 0);
+    o->mode = SCREEN_FADE_MODE_RESET;
+    SetScreenFadeMode(o, SCREEN_FADE_MODE_IDLE);
 }
 
-// Per-frame update of the screen fade by its mode: 0 checks for a restore request, 1 fades out (0.5
-// s, or 1.5 s for style 1) raising the opacity and lowering the volume on channel 6 and then goes
-// to mode 2, 2 waits for the world load to finish and goes to 3, 3 fades back in (0.25 s, or 1 s
-// for style 1) and ends at mode 0.
+// Per-frame update of the screen fade by its mode: IDLE checks for a skip, FADING_OUT raises the
+// opacity (0.5 s, or 1.5 s for the slow style) and lowers the music (volume channel 6) unless the
+// same level is reloaded, then goes to LOADING, which waits for the world load and goes to
+// FADING_IN, which lowers the opacity (0.25 s, or 1 s for the slow style) and ends at IDLE. The
+// map style leaves the timing to the warp page (HandleWarpPageNotification); the cut style ends
+// its fade in with another, quick one.
 void UpdateScreenFade(ScreenFade* self, PadRecord* a1)
 {
     s32 s = self->mode;
@@ -4296,15 +4296,15 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* a1)
     f32 thr;
     f32 r;
     switch (s) {
-    case 0:
-        if (RestoreFadeRequest(self, a1, 1) != 0) return;
+    case SCREEN_FADE_MODE_IDLE:
+        if (StartFadeSkip(self, a1, SCREEN_FADE_MODE_FADING_OUT) != 0) return;
         break;
-    case 1:
-        if (self->style != 2) {
+    case SCREEN_FADE_MODE_FADING_OUT:
+        if (self->style != SCREEN_FADE_STYLE_MAP) {
             thr = 0.5f;
-            if (self->style == s) thr = 1.5f;
+            if (self->style == s) thr = 1.5f;   // s is FADING_OUT, the value of SCREEN_FADE_STYLE_SLOW: retail compares with the register
             if (thr < t) {
-                s = 2;
+                s = SCREEN_FADE_MODE_LOADING;
                 SetVolumeChannel6Factors(((self->active.flags >> 3) ^ 1) & 1, 0.0f);
             } else {
                 r = t / thr;
@@ -4317,18 +4317,18 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* a1)
             }
         }
         break;
-    case 3: {
+    case SCREEN_FADE_MODE_FADING_IN: {
         s32 v = self->style;
-        if (v != 2) {
+        if (v != SCREEN_FADE_STYLE_MAP) {
             thr = 0.25f;
-            if (v == 1) thr = 1.0f;
+            if (v == SCREEN_FADE_STYLE_SLOW) thr = 1.0f;
             if (thr < t) {
-                if (v == s) {
-                    self->style = 0;
+                if (v == s) {   // SCREEN_FADE_STYLE_CUT, the value of s (FADING_IN): another, quick fade in
+                    self->style = SCREEN_FADE_STYLE_QUICK;
                     self->modeStartTime = g_gameClock.elapsed;
                     self->opacity = 1.0f;
                 } else {
-                    s = 0;
+                    s = SCREEN_FADE_MODE_IDLE;
                 }
             } else {
                 self->opacity = 1.0f - t / thr;
@@ -4336,26 +4336,26 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* a1)
         }
         break;
     }
-    case 2:
-        if (self->active.kind == 0 && g_worldLoadRequest != 0) {
+    case SCREEN_FADE_MODE_LOADING:
+        if (self->active.kind == FADE_REQUEST_KIND_NONE && g_worldLoadRequest != 0) {
         } else {
-            s = 3;
+            s = SCREEN_FADE_MODE_FADING_IN;
         }
         break;
     }
     SetScreenFadeMode(self, s);
 }
 
-// Draws the screen fade when one is active: style 0 is a black full-screen sprite with alpha
-// opacity * 255, style 1 draws the coloured triangle set at that opacity (or the sprite when there
-// is none).
+// Draws the screen fade when one is active: the quick style is a black full-screen sprite with
+// alpha opacity * 255, the slow style draws the coloured triangle set at that opacity (or the
+// sprite when there is none); the map and cut styles draw nothing.
 void DrawScreenFade(ScreenFade* self)
 {
-    if (g_currentWorld != 0 && g_screenFade.mode != 0) {
-        s32 mode = self->style;
-        if (mode != 1) {
-            if (mode < 2) {
-                if (mode == 0) goto draw;
+    if (g_currentWorld != 0 && g_screenFade.mode != SCREEN_FADE_MODE_IDLE) {
+        s32 style = self->style;
+        if (style != SCREEN_FADE_STYLE_SLOW) {
+            if (style < SCREEN_FADE_STYLE_MAP) {
+                if (style == SCREEN_FADE_STYLE_QUICK) goto draw;
             }
             return;
         }
@@ -4369,58 +4369,58 @@ void DrawScreenFade(ScreenFade* self)
     }
 }
 
-// Starts a screen fade to the request args (a world to load) with the style count, only if no fade
-// is running: pops an active step sequence element unless it is in its state 2, flags whether the
-// request's key is the fixed one, and begins mode 1 (fade out) when a world exists, or mode 2
-// straight away.
-void StartScreenFade(ScreenFade* dst, FadeRequest* args, s32 count)
+// Starts a screen fade to the request (a level to load) in a style, only if no fade is running:
+// pops an active step sequence element unless it is in its state 2, flags whether the request
+// reloads the level just played, and begins FADING_OUT when a world exists, or LOADING straight
+// away.
+void StartScreenFade(ScreenFade* self, FadeRequest* request, s32 style)
 {
     IdentityKey* p;
     s32 mode;
 
-    if (dst->mode == 0) {
+    if (self->mode == SCREEN_FADE_MODE_IDLE) {
         if (g_activeStepSequence != 0) {
             if (g_activeStepSequence->mode2D0 != 2) {
                 PopActiveSequenceElement(g_currentWorld);
             }
         }
-        if (args->key == 0 || SameAsFixedKey::Of(args->key)) {
-            args->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
+        if (request->key == 0 || SameAsFixedKey::Of(request->key)) {
+            request->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
-            args->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
+            request->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
         }
-        dst->active = *args;
-        dst->style = count;
-        mode = 2;
+        self->active = *request;
+        self->style = style;
+        mode = SCREEN_FADE_MODE_LOADING;
         if (g_currentWorld != 0) {
-            mode = 1;
+            mode = SCREEN_FADE_MODE_FADING_OUT;
         }
-        SetScreenFadeMode(dst, mode);
+        SetScreenFadeMode(self, mode);
     }
 }
 
 
-// Stores a fade request and its style as the screen fade's queued one.
-void SaveFadeRequest(ScreenFade* dst, FadeRequestBlock* src, s32 last)
+// Stores a fade request and its style as the screen fade's skip request.
+void SetFadeSkipRequest(ScreenFade* dst, FadeRequestBlock* src, s32 style)
 {
     s32 mid = src->mid;
     u64 lo = src->pair.lo;
     u64 hi = src->pair.hi;
-    ((QuadP*)&dst->queued)->lo = lo;
-    ((QuadP*)&dst->queued)->hi = hi;
-    dst->queuedStyle = last;
-    dst->queued.flags = mid;
+    ((QuadP*)&dst->skipRequest)->lo = lo;
+    ((QuadP*)&dst->skipRequest)->hi = hi;
+    dst->skipStyle = style;
+    dst->skipRequest.flags = mid;
 }
 
-// When the pad select flag is held, a fade request is queued and button 0x800 is pressed, copies
-// the queued request into the active one (flagging whether its key is the fixed one), switches the
-// fade to mode and gives 1; otherwise gives 0.
-s32 RestoreFadeRequest(ScreenFade* self, PadRecord* o, s32 mode)
+// While the player has no control (the pad select flag is held) and a skip request is stored,
+// Start copies it into the active one (flagging whether it reloads the level just played),
+// switches the fade to the mode and gives 1; otherwise gives 0.
+s32 StartFadeSkip(ScreenFade* self, PadRecord* o, s32 mode)
 {
-    if (IsPadSelectFlagHeld(g_currentWorld) != 0 && self->queued.kind != 0 && (o->flags & 0x800) != 0) {
-        ClearPadPressedBits(o, 0x800);
-        *(FadeRequestBlock*)&self->active = *(FadeRequestBlock*)&self->queued;
-        self->style = self->queuedStyle;
+    if (IsPadSelectFlagHeld(g_currentWorld) != 0 && self->skipRequest.kind != FADE_REQUEST_KIND_NONE && (o->flags & PAD_BUTTON_START) != 0) {
+        ClearPadPressedBits(o, PAD_BUTTON_START);
+        *(FadeRequestBlock*)&self->active = *(FadeRequestBlock*)&self->skipRequest;
+        self->style = self->skipStyle;
         FadeRequest* rr = &self->active;
         IdentityKey* kk = rr->key;
         if (kk == 0 || SameKeys::Of(kk, &g_loadedLevelKey)) {
@@ -4436,47 +4436,48 @@ s32 RestoreFadeRequest(ScreenFade* self, PadRecord* o, s32 mode)
 
 LINKER_REMNANT(func_001F0218);
 
-// Switches the screen fade to a mode (nothing if unchanged): leaving 2 closes the warp page, mode 0
-// clears the opacity, mode 1 sets up the fade out (for style 2 the warp cursor of the destination
-// entry), mode 2 starts the queued world load (and sets the opacity to 1), mode 3 starts fading
-// back in.
+// Switches the screen fade to a mode (nothing if unchanged): leaving LOADING closes the warp page,
+// IDLE clears the opacity, FADING_OUT sets up the fade out (for the map style the warp cursor of
+// the destination entry; the cut style goes straight to LOADING), LOADING queues the request's
+// world load (and sets the opacity to 1), FADING_IN starts fading back in (for the map style the
+// map page opens, the cut style fades in from black).
 void SetScreenFadeMode(ScreenFade* self, s32 mode)
 {
     if (self->mode == mode) goto L0410;
-    if (self->mode == 2) {
+    if (self->mode == SCREEN_FADE_MODE_LOADING) {
         if (g_currentWarpPage != 0) {
             SetWarpPageMode((WarpPage*)g_currentWarpPage, 0);
         }
     }
-    if (mode == 1) goto L02E0;
-    if (mode < 2) {
-        if (mode == 0) {
+    if (mode == SCREEN_FADE_MODE_FADING_OUT) goto L02E0;
+    if (mode < SCREEN_FADE_MODE_LOADING) {
+        if (mode == SCREEN_FADE_MODE_IDLE) {
             self->opacityWord = 0;
             goto L0400;
         }
         self->mode = mode;
         goto L0404;
     }
-    if (mode == 2) goto L02A0;
-    if (mode == 3) goto L0374;
+    if (mode == SCREEN_FADE_MODE_LOADING) goto L02A0;
+    if (mode == SCREEN_FADE_MODE_FADING_IN) goto L0374;
     self->mode = mode;
     goto L0404;
 
 L02A0:
-    if (self->active.kind != 0) {
+    if (self->active.kind != FADE_REQUEST_KIND_NONE) {
         FadeRequest* q = &self->active;
         QueueWorldLoad((WorldLoadRequest*)&g_worldLoadRequest, (WorldKeyBlock*)q->key, q->arrivalKeyA, q->arrivalKeyB, q->flags);
     }
-    self->active.kind = 0;
+    self->active.kind = FADE_REQUEST_KIND_NONE;
     self->opacity = 1.0f;
-    self->queued.kind = 0;
+    self->skipRequest.kind = FADE_REQUEST_KIND_NONE;
     goto L0400;
 
 L02E0:
     {
         s32 v = self->style;
-        if (v == 2) goto L0300;
-        if (v == 3) goto L0354;
+        if (v == SCREEN_FADE_STYLE_MAP) goto L0300;
+        if (v == SCREEN_FADE_STYLE_CUT) goto L0354;
         goto L0364;
     }
 
@@ -4495,11 +4496,11 @@ L0300:
     }
 
 L034C:
-    self->style = 0;
+    self->style = SCREEN_FADE_STYLE_QUICK;
     goto L0364;
 
 L0354:
-    mode = 2;
+    mode = SCREEN_FADE_MODE_LOADING;
     goto L02A0;
 
 L0364:
@@ -4510,8 +4511,8 @@ L0364:
 L0374:
     {
         s32 a = self->style;
-        if (a == 2) goto L038C;
-        if (a == mode) goto L03EC;
+        if (a == SCREEN_FADE_STYLE_MAP) goto L038C;
+        if (a == mode) goto L03EC;  // SCREEN_FADE_STYLE_CUT, the value of mode (FADING_IN): retail compares with the register
         self->mode = mode;
         goto L0404;
     }
@@ -4530,13 +4531,13 @@ L038C:
             self->mode = mode;
             goto L0404;
         }
-        self->style = 3;
+        self->style = SCREEN_FADE_STYLE_CUT;
         goto L0400;
     }
 
 L03EC:
     FadeScreenToBlack(0.25f);
-    self->style = 0;
+    self->style = SCREEN_FADE_STYLE_QUICK;
     goto L0400;
 
 L0400:
@@ -4547,18 +4548,18 @@ L0410:
     return;
 }
 
-// Starts the screen fade with a request of kind 1 for the given object and value (count passed on).
+// Starts the screen fade, in a style, to load a level and arrive at an arrival point.
 // Retail leaves the request's arrivalKeyB (the second arrival key QueueWorldLoad passes on) unset: it is
 // whatever the stack held, and StartScreenFade keeps it. Harmless while the first key is -1
 // (FindArrivalPoint then ignores the second); nothing may rely on its value.
-void StartObjectFade(IdentityKey* obj, s32 value, s32 count)
+void StartLevelFade(IdentityKey* levelKey, s32 arrivalKey, s32 style)
 {
     FadeRequest m;
-    m.kind = 1;
-    m.key = obj;
-    m.arrivalKeyA = value;
+    m.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+    m.key = levelKey;
+    m.arrivalKeyA = arrivalKey;
     m.flags = 0;
-    StartScreenFade(&g_screenFade, &m, count);
+    StartScreenFade(&g_screenFade, &m, style);
 }
 
 // The warp entry the player is at: the saved location's entry, or 10 when the warp mode flag is 2;
@@ -4902,13 +4903,13 @@ L_one:
     SetWarpPageMode(self, self->openKind);
     return;
 L_three:
-    SetScreenFadeMode(&g_screenFade, 2);
+    SetScreenFadeMode(&g_screenFade, SCREEN_FADE_MODE_LOADING);
     return;
 L_four:
     if ((AnimationPlayer*)msg != self->closePlayer) return;
     ScreenFade* g = &g_screenFade;
-    if (g->mode == 3) {
-        SetScreenFadeMode(g, 0);
+    if (g->mode == SCREEN_FADE_MODE_FADING_IN) {
+        SetScreenFadeMode(g, SCREEN_FADE_MODE_IDLE);
     }
     SetWarpPageMode(self, 0);
 }
@@ -5254,7 +5255,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* t)
                 IdentityKey* v = LookupLevelInfo((loc[0] << 8) | loc[1]);
                 self->current->warpChosen = 1;
                 PopStackElement(&g_elementStack);
-                StartObjectFade(v, -1, 2);
+                StartLevelFade(v, -1, SCREEN_FADE_STYLE_MAP);
             } else {
                 StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }

@@ -419,8 +419,8 @@
 #define g_discCheckReadMode                               D_00247AA0
 #define g_discCheckSector                                 D_00247AA4
 #define g_discCheckExpectedCrc                            D_00247AA8
-#define g_sessionFadeKey                                  D_00247AB0
-#define g_objectFadeIn                                    D_00247AD0
+#define g_titleLevelKey                                   D_00247AB0
+#define g_hideoutLevelKey                                 D_00247AD0
 #define g_levelInfos                                      D_00247AF0
 #define g_streamVoiceKeys                                 D_002482D8
 #define g_scrambledPassword                               D_002483B8
@@ -1649,7 +1649,7 @@
 #define g_unpackBytesPerElement                           D_00275DD0
 #define g_stateResetObjectLinks                           D_00275E10
 #define g_screenFade                                      D_00275F80
-#define g_resumeSoundSetupDone                            D_00275F84
+#define g_screenFadeMode                                  D_00275F84
 #define g_scaleTargetSmall                                D_00275FC0
 #define g_warpSlotKindMasks                               D_00275FC8
 #define g_warpPageLinks                                   D_00275FE0
@@ -5877,10 +5877,10 @@
 #define UpdateScreenFade                                  func_001EFD10
 #define DrawScreenFade                                    func_001EFEE0
 #define StartScreenFade                                   func_001EFFA0
-#define SaveFadeRequest                                   func_001F00C0
-#define RestoreFadeRequest                                func_001F00F0
+#define SetFadeSkipRequest                                func_001F00C0
+#define StartFadeSkip                                     func_001F00F0
 #define SetScreenFadeMode                                 func_001F0220
-#define StartObjectFade                                   func_001F0428
+#define StartLevelFade                                    func_001F0428
 #define GetCurrentWarpEntry                               func_001F0468
 #define IsWarpEntryAvailable                              func_001F0490
 #define IsWarpEntryReachable                              func_001F0580

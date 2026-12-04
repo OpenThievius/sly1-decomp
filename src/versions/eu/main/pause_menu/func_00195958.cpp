@@ -21,7 +21,7 @@ extern CardSlot D_eu_00255538[];
 
 void CancelPauseMenuPage(Menu_195958_eu* self);
 void SetPauseMenuLayerPage(Menu_195958_eu* self, s32 a, s32 b);
-void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2);
+void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
 void BuildPauseMenuPage(Menu_195958_eu* self);
 void PushStackElement(ElementStack* self, ScreenElement* node);
 void SelectLanguage(s32 a);
@@ -72,11 +72,11 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
             return;
         case 21:
             SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
-            BeginLevelExit(1, 2);
+            BeginLevelExit(1, SCREEN_FADE_STYLE_MAP);
             return;
         case 22:
             SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
-            StartObjectFade((IdentityKey*)D_eu_00249050[D_eu_00263710], -1, 2);
+            StartLevelFade((IdentityKey*)D_eu_00249050[D_eu_00263710], -1, SCREEN_FADE_STYLE_MAP);
             return;
         case 9:
             SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_CONFIRM_QUIT);
@@ -218,7 +218,7 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
             return;
         }
         SelectLanguage(sel - 0x1B);
-        StartObjectFade((IdentityKey*)(LookupLevelInfo(3)), 0x1BE, 1);
+        StartLevelFade((IdentityKey*)(LookupLevelInfo(3)), 0x1BE, SCREEN_FADE_STYLE_SLOW);
         return;
     case 34:
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);

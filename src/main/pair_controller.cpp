@@ -10,6 +10,7 @@
 // .data is the globals below. Its name is ours, after its largest family, the pair controller and
 // the paired objects (classes 0x5F and 0x42); none of its families names the whole.
 #include "common.h"
+#include "screen_fade.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
 #include "vu0.h"
@@ -612,7 +613,7 @@ void SetWalkerColliderState(WalkerCollider* self, s32 n)
     case 3:
         snd = 0x290;
         h = self->f67C;
-        BeginLevelExit(0, 1);
+        BeginLevelExit(0, SCREEN_FADE_STYLE_SLOW);
         break;
     }
     for (s32 i = 0; i < self->spawnerCount; i++) {

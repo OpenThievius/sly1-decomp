@@ -33,7 +33,7 @@ L02A0:
     }
     self->active.kind = 0;
     self->opacity = 1.0f;
-    self->queued.kind = 0;
+    self->skipRequest.kind = 0;
     goto L0400;
 
 L02E0:
