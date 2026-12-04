@@ -60,7 +60,7 @@ extern f32 g_screenAdjustSavedX;
 extern f32 g_screenAdjustSavedY;
 
 
-void* GetEntryName(s32 v);
+void* GetLevelName(s32 v);
 
 // The packet DrawLoadProgressBar builds on its stack: its memory, then the writer.
 struct BarPacket { u8 bytes[0x400]; PacketWriter f; };
@@ -118,7 +118,7 @@ void ResumeAtSavedLevel(void);
 void BuildPauseMenuPage(PauseMenu* self);
 struct PathFollower;
 struct StateWalker;
-s32 ComputeCompletionMask(void);
+s32 ComputeCompletedGoals(void);
 void FadeOutAndQueueMovie(s32 n);
 void StartPauseMenuExitFade(void);
 struct PlayingSound;
@@ -503,7 +503,7 @@ char* GetMenuChoiceLabel(s32 index)
 void FormatGameSummary(GameProgress* self, char* dst)
 {
     s32 a = ComputeCompletionPercent(self);
-    void* b = GetEntryName((self->levelIndex << 8) | self->entryIndex);
+    void* b = GetLevelName((self->episodeIndex << 8) | self->levelIndex);
     s32 v = (s32)(self->totalTime * (1.0f / 60.0f));
     s32 t = v > 0 ? v : 1;
     FormatToString(dst, "%d%% - %s - %d:%02d", a, b, t / 60, t % 60);
@@ -554,7 +554,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 show = 1;
                 break;
             case 18: {
-                s32 key = (g_saveData->levelIndex << 8) | g_saveData->entryIndex;
+                s32 key = (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
                 if (key != 0x204 && key != 0x407) {
                     show = 0;
                     break;
@@ -574,7 +574,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 show = g_timerCaptionState == SPRINT_CAPTION_STATE_RUNNING;
                 break;
             case 20: {
-                s32 key = (g_saveData->levelIndex << 8) | g_saveData->entryIndex;
+                s32 key = (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
                 show = 0;
                 if (key == 0x304 || key == 0x307 || key == 0x502) {
                     show = 1;
@@ -582,10 +582,10 @@ void BuildPauseMenuPage(PauseMenu* self)
                 break;
             }
             case 21:
-                if (g_saveData->levelIndex == 0) {
+                if (g_saveData->episodeIndex == 0) {
                     show = 0;
-                } else if (g_saveData->levelIndex == 5 || g_saveData->entryIndex == 1 ||
-                           (g_saveData->entryIndex == 0 && (*(s32*)(g_currentLevelRecord->bits74 + 4) & 1) == 0)) {
+                } else if (g_saveData->episodeIndex == 5 || g_saveData->levelIndex == 1 ||
+                           (g_saveData->levelIndex == 0 && (g_currentEpisode->levels[1].flags & LEVEL_FLAG_VISITED) == 0)) {
                     item = 0x16;
                 }
                 break;
@@ -812,7 +812,7 @@ void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b)
     case -1:
         g_livesCaption.vt->hide(&g_livesCaption);
         g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
-        D_0026CBC8.vt->hide(&D_0026CBC8);
+        g_keyCountCaption.vt->hide(&g_keyCountCaption);
         g_coinCountCaption.vt->hide(&g_coinCountCaption);
         g_completionPercentCaption.vt->hide(&g_completionPercentCaption);
         break;
@@ -822,7 +822,7 @@ void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b)
 void SetPauseMenuOpen(PauseMenu* self, s32 mode) {
     if (self->open == mode) return;
     if (mode != 0) {
-        s32 key = (g_saveData->levelIndex << 8) | g_saveData->entryIndex;
+        s32 key = (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
         if (key == 0x308) {
             PauseStagedBankVoice();
             SetElementStackState(&g_elementStack, 5);
@@ -841,7 +841,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 mode) {
         SetPadSelectFlags((PadSelectBits)1);
         ResetPadStepRepeat(&g_padRecord);
     } else {
-        s32 key = (g_saveData->levelIndex << 8) | g_saveData->entryIndex;
+        s32 key = (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
         if (key == 0x308) {
             ResumeStagedBankVoice();
             SetElementStackState(&g_elementStack, 3);
@@ -863,7 +863,7 @@ void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2)
 {
     SetPauseMenuLayerPage(a0, 0, PAUSE_MENU_PAGE_NONE);
     GameProgress* g = g_saveData;
-    s32 key = (g->levelIndex << 8) | g->entryIndex;
+    s32 key = (g->episodeIndex << 8) | g->levelIndex;
     if (key == 0x106) {
         if (a1 != 0) {
             FadeRequest r;
@@ -912,7 +912,7 @@ void UpdatePauseMenu(PauseMenu* self)
     PadRecord* pad;
 
     on = 0;
-    switch ((g->levelIndex << 8) | g->entryIndex) {
+    switch ((g->episodeIndex << 8) | g->levelIndex) {
     case 0x106:
     case 0x204:
     case 0x304:
@@ -928,12 +928,12 @@ void UpdatePauseMenu(PauseMenu* self)
     if (on) {
         g_livesCaption.vt->show(&g_livesCaption);
         g_collectedItemCaption.vt->show(&g_collectedItemCaption);
-        D_0026CBC8.vt->show(&D_0026CBC8);
+        g_keyCountCaption.vt->show(&g_keyCountCaption);
         g_coinCountCaption.vt->show(&g_coinCountCaption);
     } else {
         g_livesCaption.vt->hide(&g_livesCaption);
         g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
-        D_0026CBC8.vt->hide(&D_0026CBC8);
+        g_keyCountCaption.vt->hide(&g_keyCountCaption);
         g_coinCountCaption.vt->hide(&g_coinCountCaption);
     }
     switch (self->page) {
@@ -1518,7 +1518,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         }
         return;
     case 27:
-        if ((ComputeCompletionMask() & 8) != 0) {
+        if ((ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0) {
             FadeOutAndQueueMovie(8);
             return;
         }

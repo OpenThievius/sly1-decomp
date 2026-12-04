@@ -31,7 +31,7 @@
 #include "packet_writer.h"
 #include "game_progress.h"
 #include "screen_fade.h"
-#include "keyed_entry.h"
+#include "level_info.h"
 #include "identity_key.h"
 #include "strip_mesh.h"
 #include "vertex_batch.h"

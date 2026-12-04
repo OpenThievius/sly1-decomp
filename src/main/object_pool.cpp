@@ -186,7 +186,7 @@ typedef void (*Fn_Table)();
 
 extern const Fn_Table g_livesCaptionMethods[];
 extern const Fn_Table g_collectedItemCaptionMethods[];
-extern const Fn_Table D_00217ED0[];
+extern const Fn_Table g_keyCountCaptionMethods[];
 extern const Fn_Table g_coinCountCaptionMethods[];
 extern const Fn_Table g_pairControllerCountCaptionMethods[];
 extern const Fn_Table g_gaugeAmountCaptionMethods[];
@@ -370,7 +370,7 @@ ElementPlaceTable g_elementPlaces = {
 // no initialiser: func_001A9C68 installs their tables at run time.
 CounterCaption g_livesCaption;
 CounterCaption g_collectedItemCaption;
-CounterCaption D_0026CBC8;
+CounterCaption g_keyCountCaption;
 CounterCaption g_coinCountCaption;
 CounterCaption g_pairControllerCountCaption;
 CounterCaption g_gaugeAmountCaption;
@@ -1253,7 +1253,7 @@ void EnterWorld4BossState(World4Boss* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     if (self->state == 0xB) {
-        MarkLevelDone(4);
+        MarkBossBeaten(4);
         StartMemoryCardSave((MemoryCard*)g_memoryCard);
     }
 }
@@ -1341,7 +1341,7 @@ void InstallScreenElements()
 {
     g_livesCaption.vt = (const ScreenElementMethods*)g_livesCaptionMethods;
     g_collectedItemCaption.vt = (const ScreenElementMethods*)g_collectedItemCaptionMethods;
-    D_0026CBC8.vt = (const ScreenElementMethods*)D_00217ED0;
+    g_keyCountCaption.vt = (const ScreenElementMethods*)g_keyCountCaptionMethods;
     g_coinCountCaption.vt = (const ScreenElementMethods*)g_coinCountCaptionMethods;
     g_pairControllerCountCaption.vt = (const ScreenElementMethods*)g_pairControllerCountCaptionMethods;
     g_gaugeAmountCaption.vt = (const ScreenElementMethods*)g_gaugeAmountCaptionMethods;

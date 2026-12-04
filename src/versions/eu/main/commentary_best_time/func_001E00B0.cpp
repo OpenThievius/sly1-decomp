@@ -44,9 +44,9 @@ void UpdateBestTimeState(Obj_1E00B0_eu* self)
         SetTimerRate(o, -Power(2.0f, (f32)g_timerRateExponent));
         r = AreMenusAndFadeClear();
         if (r) o->vt->m38(o); else o->vt->m3C(o);
-        if (g_currentEntry->flags & 8) {
+        if (g_currentLevel->flags & 8) {
             s32 b = 0;
-            if (r && D_002701C4 == 0 && g_currentEntry->f08 < ((Obj_1E00B0_eu*)&g_timerElement)->f578) b = 1;
+            if (r && D_002701C4 == 0 && g_currentLevel->sprintBestTimeLeft < ((Obj_1E00B0_eu*)&g_timerElement)->f578) b = 1;
             if (b) g_timerCaption.vt->show(&g_timerCaption); else g_timerCaption.vt->hide(&g_timerCaption);
         }
     }

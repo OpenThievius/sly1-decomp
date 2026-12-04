@@ -9,7 +9,7 @@
 #define OBJECT_SUB_GROUP_H
 
 #include "placed_object.h"
-struct KeyedEntry;
+struct LevelInfo;
 struct ObjectSubGroup;
 
 
@@ -27,7 +27,7 @@ struct ObjectSubGroup : PlacedObject {
     void* f2F0;             // 0x2F0: the points ReadMeshTables reads
     s32 f2F4;               // 0x2F4
     void* faceTree;         // 0x2F8: and the links (the face tree)
-    KeyedEntry* levelEntry; // 0x2FC: the level entry it shows (GetEntryIdByKey)
+    LevelInfo* levelEntry; // 0x2FC: the level entry it shows (GetLevelIdByKey)
     s32 defaultFadeValue;   // 0x300
     s32 flagSource;         // 0x304: which entry word holds the flag
     s32 flaggedFadeText;    // 0x308

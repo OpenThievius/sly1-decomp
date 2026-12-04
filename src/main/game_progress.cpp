@@ -24,7 +24,7 @@
 #include "packet_writer.h"
 #include "game_progress.h"
 #include "screen_fade.h"
-#include "keyed_entry.h"
+#include "level_info.h"
 #include "identity_key.h"
 #include "strip_mesh.h"
 #include "vertex_batch.h"
@@ -141,12 +141,10 @@ struct RefCounted
 
 
 
-struct EntryFlags { u8 pad0[0x28]; s32 flags; };
 
+s32 ComputeCompletedGoals(void);
 
-s32 ComputeCompletionMask(void);
-
-extern s32 g_previousLevelIndex;
+extern s32 g_previousEpisodeIndex;
 extern u8 g_flagTable[];
 
 void ResetLivesAndCharms(void);
@@ -188,7 +186,7 @@ void SetVertexColor(VertexBatch* batch, void* src);
 extern u8 g_scatterController[];
 extern U32P D_00269984;
 extern s32 g_buttonCodeFlags;
-extern s32 g_previousLevelIndex;
+extern s32 g_previousEpisodeIndex;
 
 void ResetGameProgress(void* self);
 void ClearTwoWords(void* self);
@@ -334,7 +332,7 @@ typedef void (*Fn_Table)();
 extern const Fn_Table g_gifPacketMethods[];
 PacketWriter* InitPacketBuffer(PacketWriter* a);
 
-void ApplyCompletionFlags(s32 mode);
+void UnlockGoalRewards(s32 mode);
 
 // EXACT: self->block store ahead of self->f20 store.
 
@@ -346,10 +344,10 @@ void ApplyCompletionFlags(s32 mode);
 // The file's .data, in retail's order. It begins with the game progress pointers
 // (game_progress.h), which this file's functions read and render_frame.cpp's do not.
 GameProgress* g_saveData = &g_saveDataBlock;
-G27C230* g_currentLevelRecord = D_0027C230;
-G27C230* g_currentEntry = D_0027C230;
-s32 g_previousLevelIndex = -1;
-char g_missingEntryName[8] = "<none>";
+EpisodeRecord* g_currentEpisode = D_0027C230;
+LevelRecord* g_currentLevel = D_0027C230[0].levels;
+s32 g_previousEpisodeIndex = -1;
+char g_missingLevelName[8] = "<none>";
 u8 D_002623D8[4] = { 0 };
 s32 g_timerRateExponent = 0;
 extern u8 g_morphTargetBlendProgram[];
@@ -587,24 +585,24 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 flag);
 void UpdateWorldObjectLists(World* self);
 void AddLookupId(IdLookupObject* obj, s32 value);
 void RunResetGameSession();
-KeyedEntry* FindKeyEntry(KeyedEntry* key);
-void* FindEntryById(s32 key);
-void* GetEntryName(s32 id);
-void* LookupEntryById(s32 id);
-s32 GetEntryIdByKey(KeyedEntry* key);
-s32 GetEntryFlags(s32 id);
-void CountCategoryFlags(s32 key, s32* a1, s32* a2, s32* a3);
-s32 ComputeCompletionMask(void);
+LevelInfo* FindLevelInfoByKey(LevelInfo* key);
+void* FindLevelInfo(s32 key);
+void* GetLevelName(s32 id);
+void* LookupLevelInfo(s32 id);
+s32 GetLevelIdByKey(LevelInfo* key);
+s32 GetLevelFlags(s32 id);
+void CountEpisodeLevelFlags(s32 key, s32* a1, s32* a2, s32* a3);
+s32 ComputeCompletedGoals(void);
 void MarkProgressStageFlag(s32 n);
-void MarkLevelDone(s32 n);
-void ApplyCompletionFlags(s32 mode);
+void MarkBossBeaten(s32 n);
+void UnlockGoalRewards(s32 mode);
 void FadeOutAndQueueMovie(s32 kind);
 void ResetGameProgress(GameProgress* self);
 s32 ChecksumGameProgress(GameProgress* s);
-void SetCurrentLevelEntry(KeyedEntry* key, s32 flags);
+void EnterLevel(LevelInfo* key, s32 flags);
 void AddElapsedTime(f32 dx);
-void* GetLevelEntryByKey(s32 key);
-s32 GetLevelEntryWord(s32 key);
+LevelRecord* GetLevelRecord(s32 id);
+s32 GetLevelRecordFlags(s32 key);
 void ResetGameSession(void);
 void ResetLivesAndCharms(void);
 void ResetGameSessionAndFade(void);
@@ -663,54 +661,53 @@ void BuildLitStripMeshPacket(MeshBuildState* self, StripMeshOwner* obj, s32 unus
                    s32 n, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
                    f32* weights, PacketSlot* pkt, s32** outs);
 
-// The 46 names of the keyed entries (keyed_entry.h; D_00247AF0, which this file's functions
-// walk), which begin the file's .rodata, before its functions' own literals.
-extern const char g_entryNameSplash[8] = "Splash";
-extern const char g_entryNameParisFrance[16] = "Paris, France";
-extern const char g_entryNameTheHideout[16] = "The Hideout";
-extern const char g_entryNameAStealthyApproach[24] = "A Stealthy Approach";
-extern const char g_entryNameProwlingTheGrounds[24] = "Prowling the Grounds";
-extern const char g_entryNameHighClassHeist[24] = "High Class Heist";
-extern const char g_entryNameIntoTheMachine[24] = "Into the Machine";
-extern const char g_entryNameACunningDisguise[24] = "A Cunning Disguise";
-extern const char g_entryNameTheFireDownBelow[24] = "The Fire Down Below";
-extern const char g_entryNameTreasureInTheDepths[24] = "Treasure in the Depths";
-extern const char g_entryNameTheGunboatGraveyard[24] = "The Gunboat Graveyard";
-extern const char g_entryNameTheEyeOfTheStorm[24] = "The Eye of the Storm";
-extern const char g_entryNameARockyStart[16] = "A Rocky Start";
-extern const char g_entryNameMuggshotsTurf[16] = "Muggshot's Turf";
-extern const char g_entryNameBoneyardCasino[16] = "Boneyard Casino";
-extern const char g_entryNameMurraysBigGamble[24] = "Murray's Big Gamble";
-extern const char g_entryNameAtTheDogTrack[24] = "At the Dog Track";
-extern const char g_entryNameTwoToTango[16] = "Two to Tango";
-extern const char g_entryNameStraightToTheTop[24] = "Straight to the Top";
-extern const char g_entryNameBackAlleyHeist[24] = "Back Alley Heist";
-extern const char g_entryNameLastCall[16] = "Last Call";
-extern const char g_entryNameTheDreadSwampPath[24] = "The Dread Swamp Path";
-extern const char g_entryNameTheSwampsDarkCenter[24] = "The Swamp's Dark Center";
-extern const char g_entryNameTheLairOfTheBeast[24] = "The Lair of the Beast";
-extern const char g_entryNameAGraveUndertaking[24] = "A Grave Undertaking";
-extern const char g_entryNamePiranhaLake[16] = "Piranha Lake";
-extern const char g_entryNameDescentIntoDanger[24] = "Descent into Danger";
-extern const char g_entryNameAGhastlyVoyage[24] = "A Ghastly Voyage";
-extern const char g_entryNameDownHomeCooking[24] = "Down Home Cooking";
-extern const char g_entryNameADeadlyDance[16] = "A Deadly Dance";
-extern const char g_entryNameAPerilousAscent[24] = "A Perilous Ascent";
-extern const char g_entryNameInsideTheStronghold[24] = "Inside the Stronghold";
-extern const char g_entryNameFlamingTempleOfFlame[24] = "Flaming Temple of Flame";
-extern const char g_entryNameTheUnseenFoe[16] = "The Unseen Foe";
-extern const char g_entryNameTheKingOfTheHill[24] = "The King of the Hill";
-extern const char g_entryNameRapidFireAssault[24] = "Rapid Fire Assault";
-extern const char g_entryNameDuelByTheDragon[24] = "Duel by the Dragon";
-extern const char g_entryNameADesperateRace[24] = "A Desperate Race";
-extern const char g_entryNameFlameFu[16] = "Flame Fu!";
-extern const char g_entryNameAHazardousPath[24] = "A Hazardous Path";
-extern const char g_entryNameBurningRubber[16] = "Burning Rubber";
-extern const char g_entryNameADaringRescue[16] = "A Daring Rescue";
-extern const char g_entryNameBentleyComesThrough[24] = "Bentley Comes Through";
-extern const char g_entryNameATemporaryTruce[24] = "A Temporary Truce";
-extern const char g_entryNameSinkingPeril[16] = "Sinking Peril";
-extern const char g_entryNameAStrangeReunion[24] = "A Strange Reunion";
+// The 46 level names of g_levelInfos (level_info.h), which this file's functions walk, which begin the file's .rodata, before its functions' own literals.
+extern const char g_levelNameSplash[8] = "Splash";
+extern const char g_levelNameParisFrance[16] = "Paris, France";
+extern const char g_levelNameTheHideout[16] = "The Hideout";
+extern const char g_levelNameAStealthyApproach[24] = "A Stealthy Approach";
+extern const char g_levelNameProwlingTheGrounds[24] = "Prowling the Grounds";
+extern const char g_levelNameHighClassHeist[24] = "High Class Heist";
+extern const char g_levelNameIntoTheMachine[24] = "Into the Machine";
+extern const char g_levelNameACunningDisguise[24] = "A Cunning Disguise";
+extern const char g_levelNameTheFireDownBelow[24] = "The Fire Down Below";
+extern const char g_levelNameTreasureInTheDepths[24] = "Treasure in the Depths";
+extern const char g_levelNameTheGunboatGraveyard[24] = "The Gunboat Graveyard";
+extern const char g_levelNameTheEyeOfTheStorm[24] = "The Eye of the Storm";
+extern const char g_levelNameARockyStart[16] = "A Rocky Start";
+extern const char g_levelNameMuggshotsTurf[16] = "Muggshot's Turf";
+extern const char g_levelNameBoneyardCasino[16] = "Boneyard Casino";
+extern const char g_levelNameMurraysBigGamble[24] = "Murray's Big Gamble";
+extern const char g_levelNameAtTheDogTrack[24] = "At the Dog Track";
+extern const char g_levelNameTwoToTango[16] = "Two to Tango";
+extern const char g_levelNameStraightToTheTop[24] = "Straight to the Top";
+extern const char g_levelNameBackAlleyHeist[24] = "Back Alley Heist";
+extern const char g_levelNameLastCall[16] = "Last Call";
+extern const char g_levelNameTheDreadSwampPath[24] = "The Dread Swamp Path";
+extern const char g_levelNameTheSwampsDarkCenter[24] = "The Swamp's Dark Center";
+extern const char g_levelNameTheLairOfTheBeast[24] = "The Lair of the Beast";
+extern const char g_levelNameAGraveUndertaking[24] = "A Grave Undertaking";
+extern const char g_levelNamePiranhaLake[16] = "Piranha Lake";
+extern const char g_levelNameDescentIntoDanger[24] = "Descent into Danger";
+extern const char g_levelNameAGhastlyVoyage[24] = "A Ghastly Voyage";
+extern const char g_levelNameDownHomeCooking[24] = "Down Home Cooking";
+extern const char g_levelNameADeadlyDance[16] = "A Deadly Dance";
+extern const char g_levelNameAPerilousAscent[24] = "A Perilous Ascent";
+extern const char g_levelNameInsideTheStronghold[24] = "Inside the Stronghold";
+extern const char g_levelNameFlamingTempleOfFlame[24] = "Flaming Temple of Flame";
+extern const char g_levelNameTheUnseenFoe[16] = "The Unseen Foe";
+extern const char g_levelNameTheKingOfTheHill[24] = "The King of the Hill";
+extern const char g_levelNameRapidFireAssault[24] = "Rapid Fire Assault";
+extern const char g_levelNameDuelByTheDragon[24] = "Duel by the Dragon";
+extern const char g_levelNameADesperateRace[24] = "A Desperate Race";
+extern const char g_levelNameFlameFu[16] = "Flame Fu!";
+extern const char g_levelNameAHazardousPath[24] = "A Hazardous Path";
+extern const char g_levelNameBurningRubber[16] = "Burning Rubber";
+extern const char g_levelNameADaringRescue[16] = "A Daring Rescue";
+extern const char g_levelNameBentleyComesThrough[24] = "Bentley Comes Through";
+extern const char g_levelNameATemporaryTruce[24] = "A Temporary Truce";
+extern const char g_levelNameSinkingPeril[16] = "Sinking Peril";
+extern const char g_levelNameAStrangeReunion[24] = "A Strange Reunion";
 
 // Adds the object to the world's regroup queue, once: bit 0x80 of its high flags marks it as
 // queued (cleared by RegroupQueuedObjects).
@@ -1034,140 +1031,138 @@ void RunResetGameSession() { ResetGameSessionAndFade(); }
 
 LINKER_REMNANT(func_00160090);
 
-// Gives back the entry of the keyed-entry table whose key equals the key of the entry passed in
-// (or the same entry), or 0.
-KeyedEntry* FindKeyEntry(KeyedEntry* key)
+// The level whose world has this key (the key is the first member of a LevelInfo, so callers pass
+// a world key cast to one), or 0.
+LevelInfo* FindLevelInfoByKey(LevelInfo* worldKey)
 {
-    KeyedEntry* p = (KeyedEntry*)g_keyedEntries;
-    KeyedEntry* end = (KeyedEntry*)(g_keyedEntries + 46);
-    s32 m;
+    LevelInfo* level = (LevelInfo*)g_levelInfos;
+    LevelInfo* end = (LevelInfo*)(g_levelInfos + 46);
+    s32 same;
 
     do {
-        if (key == p) {
-            m = 1;
-        } else if (key == 0 || p == 0) {
-            m = 0;
+        if (worldKey == level) {
+            same = 1;
+        } else if (worldKey == 0 || level == 0) {
+            same = 0;
         } else {
-            m = ((key->key.signedWords[2] ^ key->key.signedWords[6]) ^ (p->key.signedWords[2] ^ p->key.signedWords[6])) == 0;
+            same = ((worldKey->key.signedWords[2] ^ worldKey->key.signedWords[6]) ^ (level->key.signedWords[2] ^ level->key.signedWords[6])) == 0;
         }
-        if (!m) {
-            p++;
+        if (!same) {
+            level++;
         } else {
-            return p;
+            return level;
         }
-    } while (p < end);
+    } while (level < end);
     return 0;
 }
 
-// Gives the keyed entry whose id (at +0x20) equals key, or 0.
-void* FindEntryById(s32 key)
+// The level with the id ((episode << 8) | level), or 0.
+void* FindLevelInfo(s32 id)
 {
-    KeyedEntry* p = (KeyedEntry*)g_keyedEntries;
-    const KeyedEntry* end = g_keyedEntries + 46;
+    LevelInfo* level = (LevelInfo*)g_levelInfos;
+    const LevelInfo* end = g_levelInfos + 46;
     for (;;) {
-        if (key != p->id) {
-            p++;
-            if ((u32)p < (u32)end) {
+        if (id != level->id) {
+            level++;
+            if ((u32)level < (u32)end) {
                 continue;
             }
             return 0;
         }
-        return p;
+        return level;
     }
 }
 
-// The name of the keyed entry with that id, or the shared "missing" name when there is none.
-void* GetEntryName(s32 id)
+// The name of the level with the id, or "<none>".
+void* GetLevelName(s32 id)
 {
-    void* p = FindEntryById(id);
-    if (p == 0)
-    {
-        return g_missingEntryName;
+    void* level = FindLevelInfo(id);
+    if (level == 0) {
+        return g_missingLevelName;
     }
-    return (void*)((KeyedEntry*)p)->name;
+    return (void*)((LevelInfo*)level)->name;
 }
 
 LINKER_REMNANT(func_00160178);
 
-void* LookupEntryById(s32 id)
+void* LookupLevelInfo(s32 id)
 {
-    return FindEntryById(id);
+    return FindLevelInfo(id);
 }
 
-// The id of the entry found by FindKeyEntry, or -1.
-s32 GetEntryIdByKey(KeyedEntry* key)
+// The id of the level whose world has this key, or -1.
+s32 GetLevelIdByKey(LevelInfo* worldKey)
 {
-    s32 v;
-    KeyedEntry* r = FindKeyEntry(key);
-    v = -1;
-    if (r != 0) v = r->id;
-    return v;
+    s32 id;
+    LevelInfo* level = FindLevelInfoByKey(worldKey);
+    id = -1;
+    if (level != 0) id = level->id;
+    return id;
 }
 
 LINKER_REMNANT(func_001601D0);
 
-// The flag word of the keyed entry with that id, or 0.
-s32 GetEntryFlags(s32 id)
+// What the level with the id has (LevelFlag bits: key, vault, sprint), or 0 when no level has it.
+s32 GetLevelFlags(s32 id)
 {
-    EntryFlags* e = (EntryFlags*)FindEntryById(id);
-    s32 r = 0;
-    if (e != 0) {
-        r = e->flags;
+    LevelInfo* level = (LevelInfo*)FindLevelInfo(id);
+    s32 flags = 0;
+    if (level != 0) {
+        flags = level->flags;
     }
-    return r;
+    return flags;
 }
 
-// Counts, over the keyed entries whose id (>> 8) equals key, how many have bit 2, bit 4 and bit
-// 8 of their flag word, into *a1, *a2 and *a3.
-void CountCategoryFlags(s32 key, s32* a1, s32* a2, s32* a3)
+// Counts the levels of an episode that have a treasure key, a vault and a Master Thief Sprint.
+void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints)
 {
-    KeyedEntry* p;
-    KeyedEntry* end;
+    LevelInfo* level;
+    LevelInfo* end;
 
-    *a3 = 0;
-    *a2 = 0;
-    p = (KeyedEntry*)g_keyedEntries;
-    *a1 = 0;
-    end = (KeyedEntry*)(g_keyedEntries + 46);
+    *sprints = 0;
+    *vaults = 0;
+    level = (LevelInfo*)g_levelInfos;
+    *keys = 0;
+    end = (LevelInfo*)(g_levelInfos + 46);
     do {
-        if ((p->id >> 8) == key) {
-            if (p->i28 & 2) {
-                (*a1)++;
+        if ((level->id >> 8) == episode) {
+            if (level->signedFlags & LEVEL_FLAG_KEY) {
+                (*keys)++;
             }
-            if (p->i28 & 4) {
-                (*a2)++;
+            if (level->signedFlags & LEVEL_FLAG_VAULT) {
+                (*vaults)++;
             }
-            if (p->i28 & 8) {
-                (*a3)++;
+            if (level->signedFlags & LEVEL_FLAG_SPRINT) {
+                (*sprints)++;
             }
         }
-        p++;
-    } while (p < end);
+        level++;
+    } while (level < end);
 }
 
-// Builds the completion mask (bits 2, 4 and 8, starting from 0xE): the keyed-entry table can
-// only clear bits whose requirement the entry's level record lacks, and bit 2 is also cleared
-// if any of levels 1 to 5 is not marked done (0x20).
-s32 ComputeCompletionMask(void) {
-    u32 mask = 0xE;
-    KeyedEntry* p = (KeyedEntry*)g_keyedEntries;
-    KeyedEntry* end = (KeyedEntry*)(g_keyedEntries + 46);
+// The goals reached over the whole game, as LevelFlag bits: a goal counts once every level that
+// has it has done it (every key found, every vault opened, every sprint beaten). The key goal is
+// the story: it also needs the bosses of episodes 1 to 5 beaten.
+s32 ComputeCompletedGoals(void) {
+    u32 goals = LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT;
+    LevelInfo* level = (LevelInfo*)g_levelInfos;
+    LevelInfo* end = (LevelInfo*)(g_levelInfos + 46);
     do {
-        u32* r = (u32*)GetLevelEntryByKey(p->id);
-        mask &= ~p->flags | *r;
-        p++;
-    } while (p < end);
-    s32 clear = -3;
+        LevelRecord* record = GetLevelRecord(level->id);
+        goals &= ~level->flags | record->bits;
+        level++;
+    } while (level < end);
+    s32 notStory = ~LEVEL_FLAG_KEY;
     s32 n = 4;
-    // a field access here changes retail's code (walks levels[1..5].f448 by 0x44C)
-    u8* q = (u8*)&g_saveData->levels[1].f448;
+    // Walks episodes[1..5].flags by address: a field access here changes retail's code.
+    u8* episodeFlags = (u8*)&g_saveData->episodes[1].flags;
     do {
-        u32 flag = *(u32*)q & 0x20;
-        mask = (flag == 0) ? (mask & (u32)clear) : mask;
-        q += 0x44C;
+        u32 beaten = *(u32*)episodeFlags & EPISODE_FLAG_BOSS_BEATEN;
+        goals = (beaten == 0) ? (goals & (u32)notStory) : goals;
+        episodeFlags += sizeof(EpisodeRecord);
         n--;
     } while (n >= 0);
-    return mask;
+    return goals;
 }
 
 // Sets, for stage 1 to 5, one progress bit (0x10, 0x40, 0x100, 0x400, 0x1000) in the save's
@@ -1183,12 +1178,14 @@ void MarkProgressStageFlag(s32 n)
     }
 }
 
-// Marks level n finished in the save (flag 0x20 of its record) and sets the matching progress
-// bits in the save's two flag words; level 5 goes through ApplyCompletionFlags(2).
-void MarkLevelDone(s32 n)
+// Records an episode's boss as beaten and sets the progress bits that go with it (0x19F4, whose
+// meaning per bit is not shown; for episode 3 also 0x10000 of the vault rewards, the Invisibility
+// ancestor page [inference: the boss of episode 3 gives that page]). Beating episode 5's boss
+// finishes the story.
+void MarkBossBeaten(s32 episode)
 {
-    g_saveData->levels[n].f448 |= 0x20;
-    switch (n) {
+    g_saveData->episodes[episode].flags |= EPISODE_FLAG_BOSS_BEATEN;
+    switch (episode) {
     case 1:
         g_saveData->f19F4 |= 0x20;
         break;
@@ -1203,27 +1200,29 @@ void MarkLevelDone(s32 n)
         g_saveData->f19F4 |= 0x800;
         break;
     case 5:
-        ApplyCompletionFlags(2);
+        UnlockGoalRewards(LEVEL_FLAG_KEY);
         break;
     }
 }
 
-// Sets the save's progress bits for a completion mode: 2 always, 4 and 8 only when
-// ComputeCompletionMask says that completion was reached (mode 8 also sets movie bits 0xC).
-void ApplyCompletionFlags(s32 mode)
+// Unlocks what reaching a goal over the whole game gives (progress bits in 0x19F4 and bonus movie
+// bits): the story (LEVEL_FLAG_KEY) when the last boss is beaten, and every vault or every sprint
+// when ComputeCompletedGoals confirms it. The two movies every sprint gives fit the public
+// "The Making of Sly Cooper" and "Commercials & Outtakes" rewards [inference].
+void UnlockGoalRewards(s32 goal)
 {
-    switch (mode) {
-    case 2:
+    switch (goal) {
+    case LEVEL_FLAG_KEY:
         g_saveData->f19F4 |= 0xA002;
         g_saveData->movieBits |= 2;
         break;
-    case 4:
-        if ((ComputeCompletionMask() & 4) != 0) {
+    case LEVEL_FLAG_VAULT:
+        if ((ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0) {
             g_saveData->f19F4 |= 0xC000;
         }
         break;
-    case 8:
-        if ((ComputeCompletionMask() & 8) != 0) {
+    case LEVEL_FLAG_SPRINT:
+        if ((ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0) {
             g_saveData->f19F4 |= 0xC;
             g_saveData->movieBits |= 0xC;
         }
@@ -1243,16 +1242,16 @@ void FadeOutAndQueueMovie(s32 kind)
     }
 }
 
-// Clears the whole 0x1A00-byte save record and sets its defaults (type 0x12, size, entry 3,
-// five reserves, no last hint mode), then applies the pad pattern setting.
+// Starts a new saved game: all zeros, then its type (0x12) and size, five lives, no last hint mode,
+// and level 0x003 (Paris, France) as the one to play, then applies the pad pattern setting.
 void ResetGameProgress(GameProgress* self)
 {
     FillMemory(self, 0, 0x1A00);
     self->type = 0x12;
-    self->levelIndex = 0;
+    self->episodeIndex = 0;
     self->f19F0 = 0;
     self->size = 0x1A00;
-    self->entryIndex = 3;
+    self->levelIndex = 3;
     self->lives = 5;
     self->lastHintMode = -1;
     ApplyPadPatternSetting(self);
@@ -1269,21 +1268,21 @@ s32 ChecksumGameProgress(GameProgress* s)
     return sum;
 }
 
-// Makes the entry key the current one (g_currentEntry and the level record it belongs to), then, by
-// flags, resets lives and charms (bit 2, or lives below 0 after a game over), restores the flag
-// table snapshot (bit 1) or resets the session (bit 4).
-void SetCurrentLevelEntry(KeyedEntry* key, s32 flags)
+// Makes the level whose world has this key the current one (g_currentEpisode, g_currentLevel and
+// the indexes in the saved game) and marks it and its episode visited. Before that, by the load's
+// flags: lives and charms are reset (2, or always after a game over), the checkpoint's flag table
+// is restored (1), or the whole session is reset (4); otherwise the level's flag table is cleared.
+void EnterLevel(LevelInfo* worldKey, s32 flags)
 {
-    s32 r = GetEntryIdByKey(key);
-    s32 hi = (r != -1) ? (r >> 8) : 0;
-    s32 lo = (r != -1) ? (r & 0xFF) : 0;
-    G27C230* base = &g_saveData->levels[hi];
-    GameProgress* g = g_saveData;
-    s32 gate = g->lives;
-    g_currentLevelRecord = base;
-    // address arithmetic over a variable index
-    g_currentEntry = (G27C230*)((u8*)base + lo * 0x78);
-    if (gate < 0 || (flags & 2) != 0) {
+    s32 id = GetLevelIdByKey(worldKey);
+    s32 episodeIndex = (id != -1) ? (id >> 8) : 0;
+    s32 levelIndex = (id != -1) ? (id & 0xFF) : 0;
+    EpisodeRecord* episode = &g_saveData->episodes[episodeIndex];
+    GameProgress* save = g_saveData;
+    s32 lives = save->lives;
+    g_currentEpisode = episode;
+    g_currentLevel = &episode->levels[levelIndex];
+    if (lives < 0 || (flags & 2) != 0) {
         ResetLivesAndCharms();
     } else if ((flags & 1) != 0) {
         RestoreFlagTableSnapshot((FlagTable*)g_flagTable);
@@ -1292,41 +1291,37 @@ void SetCurrentLevelEntry(KeyedEntry* key, s32 flags)
     } else {
         ResetFlagTable((FlagTable*)g_flagTable);
     }
-    g = g_saveData;
-    g_previousLevelIndex = g->levelIndex;
-    g->levelIndex = hi;
-    g->entryIndex = lo;
-    g_currentLevelRecord->f448 |= 1;
-    g_currentEntry->flags |= 1;
+    save = g_saveData;
+    g_previousEpisodeIndex = save->episodeIndex;
+    save->episodeIndex = episodeIndex;
+    save->levelIndex = levelIndex;
+    g_currentEpisode->flags |= EPISODE_FLAG_VISITED;
+    g_currentLevel->flags |= LEVEL_FLAG_VISITED;
 }
 
-// Adds dx (seconds) to the save's total time, the current level's elapsed time and the current
-// entry's elapsed time.
+// Adds the frame's seconds to the time played: in all, in the episode and in the level.
 void AddElapsedTime(f32 dx)
 {
     g_saveData->totalTime += dx;
-    g_currentLevelRecord->levelElapsedTime += dx;
-    g_currentEntry->elapsedTime += dx;
+    g_currentEpisode->elapsedTime += dx;
+    g_currentLevel->elapsedTime += dx;
 }
 
-// Gives the level entry of a key (level number in the bits above 8, entry number in the low
-// byte, 0x78 bytes per entry), or 0 for -1.
-void* GetLevelEntryByKey(s32 key)
+// The saved record of the level with the id, or 0 for -1.
+LevelRecord* GetLevelRecord(s32 id)
 {
-    // address arithmetic over a variable index
-    return key == -1 ? 0 : (u8*)&g_saveData->levels[key >> 8] + (key & 0xFF) * 0x78;
+    return id == -1 ? 0 : &g_saveData->episodes[id >> 8].levels[id & 0xFF];
 }
 
-// The first word of the level entry for key, or 0 if there is none.
-s32 GetLevelEntryWord(s32 key)
+// What the level with the id has done (LevelFlag bits), or 0 for -1.
+s32 GetLevelRecordFlags(s32 id)
 {
-    s32* p = (s32*)GetLevelEntryByKey(key);
-    s32 value = 0;
-    if (p)
-    {
-        value = *p;
+    LevelRecord* level = GetLevelRecord(id);
+    s32 flags = 0;
+    if (level) {
+        flags = level->flags;
     }
-    return value;
+    return flags;
 }
 
 // Resets the whole game session: clears the save record, a couple of globals and the scatter
@@ -1338,7 +1333,7 @@ void ResetGameSession(void)
     ClearTwoWords(D_002623D8);
     ClearScatterController(g_scatterController);
     g_buttonCodeFlags = 0;
-    g_previousLevelIndex = -1;
+    g_previousEpisodeIndex = -1;
     ResetLivesAndCharms();
 }
 
@@ -1363,7 +1358,7 @@ void ResetGameSessionAndFade(void)
 // sound options and the player's animations.
 void ResumeAtSavedLevel(void)
 {
-    SessionKey* k = (SessionKey*)LookupEntryById((g_saveData->levelIndex << 8) | g_saveData->entryIndex);
+    SessionKey* k = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (k == 0) {
         k = &g_sessionFadeKey;
     }
@@ -1393,39 +1388,39 @@ void ResumeAtSavedLevel(void)
     }
 }
 
-// Percentage of the save's completion: counts each keyed entry's done flags (bit 0, plus the bits 1
-// to 3 the entry has) and 5 further flags (bit 5 of each level's record), and gives done * 100 /
-// total, kept between 1 and 99 unless none or all are done.
+// The completion percentage shown on the pause screen. Every level outside episode 0 (Paris and
+// the hideout) is worth a point for being visited and one for each goal it has (key, vault, sprint)
+// that is done, and each of the five bosses a point; the result is clamped to 1..99 unless nothing
+// or everything is done.
 s32 ComputeCompletionPercent(GameProgress* progress)
 {
-    u8* p = (u8*)progress;
+    u8* save = (u8*)progress;
     s32 total = 0;
     s32 done = 0;
     u32 i;
     s32 k;
     for (i = 0; i < 0x2E; i++) {
-        KeyedEntry* e = (KeyedEntry*)g_keyedEntries + i;
-        u32 v = e->id;
-        s32 idx = (s32)v >> 8;
-        if (idx != 0) {
-            u32 flags = e->flags;
-            // address arithmetic over a variable index
-            u32* w = (u32*)(p + (idx * 0x44C + 0x10) + (v & 0xFF) * 0x78);
-            u32 bit;
+        LevelInfo* level = (LevelInfo*)g_levelInfos + i;
+        u32 id = level->id;
+        s32 episode = (s32)id >> 8;
+        if (episode != 0) {
+            u32 has = level->flags;
+            u32* record = &progress->episodes[episode].levels[id & 0xFF].bits;
+            u32 goal;
             total++;
-            done += *w & 1;
-            for (bit = 2; bit & 0xE; bit <<= 1) {
-                if (flags & bit) {
+            done += *record & LEVEL_FLAG_VISITED;
+            for (goal = LEVEL_FLAG_KEY; goal & (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT); goal <<= 1) {
+                if (has & goal) {
                     total++;
-                    if (*w & bit) done++;
+                    if (*record & goal) done++;
                 }
             }
         }
     }
     for (k = 0; k < 5; k++) {
         total++;
-        // a field access here changes retail's code (it is levels[k + 1].f448)
-        if (*(u32*)(p + 0x8A4 + k * 0x44C) & 0x20) done++;
+        // episodes[k + 1].flags by address: a field access here changes retail's code
+        if (*(u32*)(save + 0x8A4 + k * 0x44C) & EPISODE_FLAG_BOSS_BEATEN) done++;
     }
     if (done == 0) return 0;
     if (done == total) return 100;
@@ -1489,7 +1484,7 @@ s32 MaskWorldBitsBySave()
 void GetCurrentLevelBit(u32* out)
 {
     s32 m;
-    switch (g_saveData->levelIndex) {
+    switch (g_saveData->episodeIndex) {
     case 4: m = 0x10000000; break;
     case 1: m = 0x20000000; break;
     case 2: m = 0x40000000; break;
@@ -1508,7 +1503,7 @@ s32 GetMaxLuckyCharms(void)
 
 // Takes a life when Sly dies, then restarts play:
 // - in a hub (entry 1 of an episode), the hub reloads at the point Sly arrived at, even on the
-//   last life; a count below 0 goes back to 5 when the hub is entered (SetCurrentLevelEntry);
+//   last life; a count below 0 goes back to 5 when the hub is entered (EnterLevel);
 // - elsewhere, while the count is still 0 or more, the level restarts from the checkpoint the
 //   flag table saved last (SaveFlagTableSnapshot), or from its start when none was saved;
 // - otherwise the pause menu opens on page 1, "Game Over. Try again?".
@@ -1522,7 +1517,7 @@ void LoseLife(void)
     // the streamed voice line holding the lock.
     PopActiveSequenceElement(g_currentWorld);
     StopLockedStreamVoice();
-    if (g_saveData->entryIndex == 1) {
+    if (g_saveData->levelIndex == 1) {
         FadeRequest reload;
         reload.kind = 1;
         // D_00275B04 is g_worldLoadRequest.current, the key of the level loaded last. Retail reads

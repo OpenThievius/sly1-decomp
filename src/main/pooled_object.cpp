@@ -261,7 +261,7 @@ struct __attribute__((packed)) CaptionBoxPacked { u8 pad0[0x324]; void* child; }
 
 void SetStepSequenceState(StepSequence* self, s32 arg);
 
-extern void* GetLevelEntryByKey(s32 key);
+LevelRecord* GetLevelRecord(s32 id);
 extern void* GetIndexedTargetSlot(void* self, s32 index);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -408,12 +408,12 @@ void HideCountedScreenElement(World* self);
 s32 RandomIntInRange(s32 lo, s32 hi);
 f32 ClampToRange(ValueRange* span, f32 x);
 
-// Draws a count between two bounds by the level (g_currentEntry->dt), rounding toward the second.
+// Draws a count between two bounds by the level (g_currentLevel->dt), rounding toward the second.
 struct LevelLerp
 {
     static s32 Get(s32 lo, s32 hi)
     {
-        f32 s = g_currentEntry->dt;
+        f32 s = g_currentLevel->scatterLevel;
         if (lo == hi) return hi;
         if (lo < hi) return lo + (s32)(s * ((f32)hi + 0.999f - (f32)lo));
         return hi + (s32)((1.0f - s) * ((f32)lo + 0.999f - (f32)hi));
@@ -1187,7 +1187,7 @@ void StartStepSequence(StepSequence* self)
     if (self->first30C == -1) {
         self->first30C = self->id;
     }
-    void* v = GetIndexedTargetSlot(g_currentEntry, self->first30C);
+    void* v = GetIndexedTargetSlot(g_currentLevel, self->first30C);
     self->target304 = v;
     if (!v) {
         self->target304 = self->fallback308;
@@ -1641,7 +1641,7 @@ s32 TestStepWaitConditions(StepSequence* self)
             break;
         case 14:
         {
-            G27C230* fl = g_currentEntry;
+            LevelRecord* fl = g_currentLevel;
             u32 t = fl->bits & 4;
             r = t != 0;
         }
@@ -1774,7 +1774,7 @@ void ResetStepSequence(StepSequence* self)
 void AddSequenceExtraTarget(StepSequence* collection, s32 key, u32 kind)
 {
 	if ((u32)collection->extraTargetCount >= 4) return;
-	void* item = GetLevelEntryByKey(key);
+	void* item = GetLevelRecord(key);
 	if (!item) return;
 	void* value = GetIndexedTargetSlot(item, kind);
 	if (!value) return;
@@ -1805,20 +1805,20 @@ void ResetScatterController(ScatterController* self)
     self->countLo = 1;
     self->countHi = 3;
     GameProgress* g = g_saveData;
-    if (g->levelIndex == 0 || g->levelIndex == 5 || g->entryIndex == 1) self->table = &g_scatterTableEarlyGame;
-    else if (!(g_currentEntry->flags & 2)) self->table = g_scatterTablesPlain;
+    if (g->episodeIndex == 0 || g->episodeIndex == 5 || g->levelIndex == 1) self->table = &g_scatterTableEarlyGame;
+    else if (!(g_currentLevel->flags & 2)) self->table = g_scatterTablesPlain;
     else self->table = &g_scatterTableFlagged;
-    SetScatterLevel(self, g_currentEntry->dt);
+    SetScatterLevel(self, g_currentLevel->scatterLevel);
     s32 a = ((ScatterTable*)self->table)->countLoStart;
     s32 b = ((ScatterTable*)self->table)->countLoEnd;
-    f32 t = g_currentEntry->dt;
+    f32 t = g_currentLevel->scatterLevel;
     s32 ra;
     if (a == b) ra = b;
     else if (a < b) ra = a + (s32)(t * ((f32)b + 0.99900001f - (f32)a));
     else ra = b + (s32)((1.0f - t) * ((f32)a + 0.99900001f - (f32)b));
     s32 c = ((ScatterTable*)self->table)->countHiStart;
     s32 d = ((ScatterTable*)self->table)->countHiEnd;
-    t = g_currentEntry->dt;
+    t = g_currentLevel->scatterLevel;
     s32 rc;
     if (c == d) rc = d;
     else if (c < d) rc = c + (s32)(t * ((f32)d + 0.99900001f - (f32)c));
@@ -1829,7 +1829,7 @@ void ResetScatterController(ScatterController* self)
     self->countdown = r;
     for (; i < ((ScatterTable*)self->table)->count; i++) {
         e = &((ScatterTable*)self->table)->ranges[i];
-        if (e->threshold <= g_currentEntry->f10) break;
+        if (e->threshold <= g_currentLevel->secondScatterLevel) break;
     }
     self->bandCountdown = RandomIntInRange(e->low, e->high);
     self->spareRaised = 0;
@@ -1841,19 +1841,19 @@ void ResetScatterController(ScatterController* self)
 void UpdateScatterLevelLimits(ScatterController* self)
 {
     if (D_00275B00 & 8) {
-                if (((ScatterTable*)self->table)->bandStart1 <= g_currentEntry->dt && g_currentEntry->dt < ((ScatterTable*)self->table)->bandStart2) {
+                if (((ScatterTable*)self->table)->bandStart1 <= g_currentLevel->scatterLevel && g_currentLevel->scatterLevel < ((ScatterTable*)self->table)->bandStart2) {
             if (g_saveData->luckyCharms < ((ScatterTable*)self->table)->spareCount1) {
                 SetLuckyCharms(((ScatterTable*)self->table)->spareCount1);
                 self->spareRaised = 1;
             }
-        } else if (((ScatterTable*)self->table)->bandStart2 <= g_currentEntry->dt) {
+        } else if (((ScatterTable*)self->table)->bandStart2 <= g_currentLevel->scatterLevel) {
             if (g_saveData->luckyCharms < ((ScatterTable*)self->table)->spareCount2) {
                 SetLuckyCharms(((ScatterTable*)self->table)->spareCount2);
                 self->spareRaised = 1;
             }
         }
     } else {
-        f32 v = ClampToRange((ValueRange*)((u8*)((ScatterTable*)self->table)->levelRange), g_currentEntry->dt);
+        f32 v = ClampToRange((ValueRange*)((u8*)((ScatterTable*)self->table)->levelRange), g_currentLevel->scatterLevel);
         SetScatterLevel(self, v);
     }
     RemoveLuckyCharmPickups(g_currentWorld);
@@ -1868,7 +1868,7 @@ void NotifyScatterControllerLoaded(void* self)
 // 0..1.
 void RaiseScatterLevels(ScatterController* self, f32 amount)
 {
-    f32 x = g_currentEntry->dt + amount * ((ScatterTable*)self->table)->levelScale;
+    f32 x = g_currentLevel->scatterLevel + amount * ((ScatterTable*)self->table)->levelScale;
     SetScatterLevel(self, x);
     s32 index = g_saveData->lives;
     f32 y;
@@ -1880,8 +1880,8 @@ void RaiseScatterLevels(ScatterController* self, f32 amount)
             y += ((ScatterTable*)self->table)->f50;
         }
     }
-    f32 result = ((f32 (*)(void*, f32))ClampToRange)(&g_unitRange, g_currentEntry->f10 + amount * y);
-    g_currentEntry->f10 = result;
+    f32 result = ((f32 (*)(void*, f32))ClampToRange)(&g_unitRange, g_currentLevel->secondScatterLevel + amount * y);
+    g_currentLevel->secondScatterLevel = result;
 }
 
 // Raises the scatter level for picking up an object: by the table's "seen" amount when the object's
@@ -1892,22 +1892,22 @@ void RaiseScatterLevelForObject(ScatterController* obj, FlaggedObject* node)
     if (node != 0) {
         s32 idx = node->ordinal;
         s32 bit = 1 << (idx & 7);
-        if (g_currentEntry->bits74[idx / 8] & bit) {
+        if (g_currentLevel->markBits[idx / 8] & bit) {
             value = ((ScatterTable*)obj->table)->raiseSeen;
             goto have;
         }
     }
     value = ((ScatterTable*)obj->table)->raiseNew;
 have:
-    SetScatterLevel(obj, g_currentEntry->dt + value);
+    SetScatterLevel(obj, g_currentLevel->scatterLevel + value);
     if (node != 0) {
-        G27C230* m = g_currentEntry;
+        LevelRecord* m = g_currentLevel;
         s32 idx = node->ordinal;
         s32 bit = 1 << (idx & 7);
-        u8 cur = m->bits74[idx / 8];
+        u8 cur = m->markBits[idx / 8];
         if (cur & bit) return;
-        m->bits74[idx / 8] = cur | bit;
-        m->count70 = m->count70 + 1;
+        m->markBits[idx / 8] = cur | bit;
+        m->markCount = m->markCount + 1;
     }
 }
 
@@ -1916,10 +1916,10 @@ have:
 void ResetScatterLevels(ScatterController* object)
 {
 	SetScatterLevel(object, 0.0f);
-	G27C230* manager = g_currentEntry;
-	manager->f10 = 0.0f;
-	manager->count70 = 0;
-	FillMemory(manager->bits74, 0, 1);
+	LevelRecord* manager = g_currentLevel;
+	manager->secondScatterLevel = 0.0f;
+	manager->markCount = 0;
+	FillMemory(manager->markBits, 0, 1);
 }
 
 // Scatters n pooled objects around a point: with n above 0 it spreads them around a circle (class
@@ -1937,22 +1937,22 @@ void ScatterObjectsAtPoint(ScatterController* self, void* p, s32 n, s32 flag)
             ScatterObjectsAroundCircle(g_currentWorld, 0x58, (Vec4*)p, n, 0);
         } else {
             if (self->bandCountdown < 0) {
-                if (g_currentEntry->f10 != 0.0f) {
+                if (g_currentLevel->secondScatterLevel != 0.0f) {
                     did = 1;
-                    g_currentEntry->f10 = ClampToRange(&g_unitRange, g_currentEntry->f10 + ((ScatterTable*)self->table)->bandLevelStep);
+                    g_currentLevel->secondScatterLevel = ClampToRange(&g_unitRange, g_currentLevel->secondScatterLevel + ((ScatterTable*)self->table)->bandLevelStep);
                 }
                 s32 i = 0;
                 ThresholdRange* r = 0;
                 while (i < ((ScatterTable*)self->table)->count) {
                     r = &((ScatterTable*)self->table)->ranges[i];
-                    if (g_currentEntry->f10 >= r->threshold) break;
+                    if (g_currentLevel->secondScatterLevel >= r->threshold) break;
                     i++;
                 }
                 self->bandCountdown = RandomIntInRange(r->low, r->high);
             }
             if (!flag) {
                 for (s32 i = 0; i < ((ScatterTable*)self->table)->count - 1; i++) {
-                    if (((ScatterTable*)self->table)->ranges[i].threshold <= g_currentEntry->f10) {
+                    if (((ScatterTable*)self->table)->ranges[i].threshold <= g_currentLevel->secondScatterLevel) {
                         s32 v = RandomIntInRange(((ScatterTable*)self->table)->ranges[i].low, ((ScatterTable*)self->table)->ranges[i].high);
                         self->bandCountdown = (self->bandCountdown < v) ? self->bandCountdown : v;
                         goto done;
@@ -1978,7 +1978,7 @@ void ScatterObjectsAtPoint(ScatterController* self, void* p, s32 n, s32 flag)
         }
     }
     if (!flag) {
-        g_currentEntry->f10 = ClampToRange(&g_unitRange, g_currentEntry->f10 + ((ScatterTable*)self->table)->levelStep);
+        g_currentLevel->secondScatterLevel = ClampToRange(&g_unitRange, g_currentLevel->secondScatterLevel + ((ScatterTable*)self->table)->levelStep);
     }
 }
 
@@ -1986,7 +1986,7 @@ void ScatterObjectsAtPoint(ScatterController* self, void* p, s32 n, s32 flag)
 void SetScatterLevel(ScatterController* object, f32 level)
 {
 	f32 value = ClampToRange((ValueRange*)object->table, level);
-	g_currentEntry->dt = value;
+	g_currentLevel->scatterLevel = value;
 }
 
 void SetListLinkOffset(ObjectList* self, s32 offset)

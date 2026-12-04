@@ -70,7 +70,7 @@ void DrawWarpMenu(WarpMenu_eu* self)
         f32 size = e->dim * self->blend;
         if (AreFloatsNearlyEqual(size, 1.0f, 0.0001f) && i < 9) {
             s32 slot = self->current->slot;
-            if ((GetEntryFlags((slot << 8) | i) & 2)
+            if ((GetLevelFlags((slot << 8) | i) & 2)
                 && !(*(s32*)((u8*)g_saveData + (slot * 0x44C + i * 0x78) + 0x10) & 2)) {
                 size = Sine(g_gameClock.elapsed * 20.0f) * 0.2f + 0.8f;
             }
@@ -83,7 +83,7 @@ void DrawWarpMenu(WarpMenu_eu* self)
         DrawColoredCircle(pos[0], pos[1], size * D_eu_0027FDB0, -e->phase, 10, (s32*)&b, (s32*)&a, 3);
         if (i < 9) {
             s32 slot = self->current->slot;
-            if (GetEntryFlags((slot << 8) | i) & 2) {
+            if (GetLevelFlags((slot << 8) | i) & 2) {
                 f32 scale = e->dim;
                 s32 flags = *(s32*)((u8*)g_saveData + (slot * 0x44C + i * 0x78) + 0x10);
                 Font* font = GetFontById(3);

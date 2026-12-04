@@ -1216,7 +1216,7 @@ void EnterGaugeColliderAgentState(GaugeColliderAgent* self, s32 evt, Animation* 
     }
 }
 
-extern G27C230* g_currentEntry;
+extern LevelRecord* g_currentLevel;
 
 // In state 12, the animation runs at a speed that grows with the distance on the ground from
 // the active collider (a quadratic, clamped), both blended by the entry's dt.
@@ -1229,10 +1229,10 @@ void UpdateGaugeColliderAgentState(GaugeColliderAgent* self)
         return;
     }
     for (s32 i = 0; i < 3; i++) {
-        q[i] = g_currentEntry->dt * ((f32*)&D_0026A8C0)[i] + (1.0f - g_currentEntry->dt) * ((f32*)&D_0026A8A0)[i];
+        q[i] = g_currentLevel->scatterLevel * ((f32*)&D_0026A8C0)[i] + (1.0f - g_currentLevel->scatterLevel) * ((f32*)&D_0026A8A0)[i];
     }
     for (s32 i = 0; i < 2; i++) {
-        r[i] = g_currentEntry->dt * D_0026A8D0[i] + (1.0f - g_currentEntry->dt) * ((f32*)&D_0026A8B0)[i];
+        r[i] = g_currentLevel->scatterLevel * D_0026A8D0[i] + (1.0f - g_currentLevel->scatterLevel) * ((f32*)&D_0026A8B0)[i];
     }
     u128 p = Vu0::Q(self->v140);
     SwitchedCollider* c = (SwitchedCollider*)GetActiveSwitchedCollider();

@@ -325,7 +325,7 @@ void StartStateNotifier(StateNotifier* self)
         ((void (*)(void*))((void**)*(void***)r)[7])(r);
     }
     GameProgress* g = g_saveData;
-    if (((g->levelIndex << 8) | g->entryIndex) != 0x308) {
+    if (((g->episodeIndex << 8) | g->levelIndex) != 0x308) {
         if (TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex)) {
             self->initialMode = 2;
         }
@@ -1243,7 +1243,7 @@ void InitSaveNotifier(SaveNotifier* self)
     f32 k500 = 500.0f;
     f32 k250 = 250.0f;
     f32 k075 = 0.75f;
-    G27C230* fl = g_currentEntry;
+    LevelRecord* fl = g_currentLevel;
     o->triggerRadius = o->collisionRadius = k35;
     o->f344 = k500;
     o->minBounceSpeed = k250;
@@ -1261,14 +1261,14 @@ void SetSaveNotifierState(SaveNotifier* self, s32 mode)
 {
     if (self->state == mode) return;
     if (mode == 1) {
-        G27C230* fl = g_currentEntry;
+        LevelRecord* fl = g_currentLevel;
         s32 bits = fl->flags;
         if ((bits & 2) == 0) {
-            G27C230* cx = g_currentLevelRecord;
+            EpisodeRecord* cx = g_currentEpisode;
             fl->flags = bits | 2;
-            s32 g = D_00275C34; s32 old = cx->f438; cx->f438 = old + 1; if (g != 0) cx->f438 = old;
+            s32 g = D_00275C34; s32 old = cx->keysFound; cx->keysFound = old + 1; if (g != 0) cx->keysFound = old;
         }
-        D_0026CBC8.vt->show(&D_0026CBC8);
+        g_keyCountCaption.vt->show(&g_keyCountCaption);
         SwitchedCollider* r = GetActiveSwitchedCollider();
         if (r != 0) {
             r->desc05()->m4E(r, 0, self);
@@ -1473,7 +1473,7 @@ s32 ScatterObjectsAroundCircle(World* self, s32 a1, Vec4* a2, s32 n, StateNotifi
 void RemoveLuckyCharmPickups(World* world)
 {
     GameProgress* save = g_saveData;
-    if (((save->levelIndex << 8) | save->entryIndex) == 0x308) return;
+    if (((save->episodeIndex << 8) | save->levelIndex) == 0x308) return;
     s32 maxCharms = GetMaxLuckyCharms();
     if (save->luckyCharms < maxCharms) {
         if (g_timerCaptionState < SPRINT_CAPTION_STATE_RUNNING) return;

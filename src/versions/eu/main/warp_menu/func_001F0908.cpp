@@ -18,12 +18,12 @@ struct Eng_eu_1F0908 {
 void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
-    SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->levelIndex << 8) | g_saveData->entryIndex) == 4 ? 0.5f : 2.0f);
+    SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 4 ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, 2);
     Eng_eu_1F0908* e = ((Eng_eu_1F0908*)&g_copiedTextCaption);
     e->i570 = 0;
     e->vt->set((Eng_1F0908*)e, 0);
-    SetElementTextFromEntry((Eng_1F0908*)e, g_saveData->levelIndex, g_saveData->entryIndex);
+    SetElementTextFromEntry((Eng_1F0908*)e, g_saveData->episodeIndex, g_saveData->levelIndex);
     e->i974 = 1;
     SetScreenElementHoldTime((Eng_1F0908*)e, 0.0f);
     e->vt->set((Eng_1F0908*)e, 2);

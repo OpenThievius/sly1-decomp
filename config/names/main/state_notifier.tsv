@@ -27,8 +27,8 @@ func_001481A0	CollectCoin	the end callback of the effect a class 0x58 pickup sta
 func_00148298	SetEffectNotifierState	a method of class 0x58 (overriding SetStateNotifierState): state 0 draws a random time, state 1 creates an effect object (CreateEffect), plays sound 0x78, tells the listener and moves to 2
 func_00148400	InitSoundNotifier	slot 0x10 of class 0x56 (its SetState is SetSoundNotifierState): runs InitStateNotifier, then sets its movement numbers (0.35, 300, 0.75, 0.5, 60)
 func_00148470	SetSoundNotifierState	a method of class 0x56 (overriding SetStateNotifierState): on state 1 plays sound 0x74, sends script event 2 and moves to state 4
-func_00148510	InitSaveNotifier	slot 0x10 of class 0x59: runs InitStateNotifier, sets its movement numbers and starts in state 2 when g_currentEntry's flag 2 is set
-func_00148598	SetSaveNotifierState	slot 0xCC of class 0x59 (overriding SetStateNotifierState): on state 1 sets g_currentEntry's flag 2, triggers script event 2, starts a memory-card save (StartMemoryCardSave) and moves to state 2
+func_00148510	InitSaveNotifier	slot 0x10 of class 0x59: runs InitStateNotifier, sets its movement numbers and starts in state 2 when g_currentLevel's flag 2 is set
+func_00148598	SetSaveNotifierState	slot 0xCC of class 0x59 (overriding SetStateNotifierState): on state 1 sets g_currentLevel's flag 2, triggers script event 2, starts a memory-card save (StartMemoryCardSave) and moves to state 2
 func_00148698	InitDeadlineNotifier	slot 0x10 of class 0x5A: runs InitStateNotifier, sets its movement numbers and starts in state 2 when D_0026EC60's word is 0
 func_00148718	StartDeadlineNotifier	slot 0x50 of class 0x5A: runs StartStateNotifier and stores the object in g_deadlineNotifier
 func_00148748	CompleteDeadlineNotifier	calls the class 0x5A object's slot 51 (its SetState, 0xCC) with state 2; HandleDeadlineNotifierNotification queues it

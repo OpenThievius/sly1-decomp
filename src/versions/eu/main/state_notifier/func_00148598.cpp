@@ -4,13 +4,13 @@ void SetSaveNotifierState(SaveNotifier* self, s32 mode)
 {
     if (self->state == mode) return;
     if (mode == 1) {
-        G27C230* fl = g_currentEntry;
+        LevelRecord* fl = g_currentLevel;
         s32 bits = fl->flags;
         if ((bits & 2) == 0) {
             fl->flags = bits | 2;
-            g_currentLevelRecord->f438++;
+            g_currentEpisode->keysFound++;
         }
-        D_0026CBC8.vt->show(&D_0026CBC8);
+        g_keyCountCaption.vt->show(&g_keyCountCaption);
         SwitchedCollider* r = GetActiveSwitchedCollider();
         if (r != 0) {
             r->desc05()->m4E(r, 0, self);

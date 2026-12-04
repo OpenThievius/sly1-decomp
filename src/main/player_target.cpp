@@ -220,7 +220,7 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
         }
     }
     TargetWorldView* w = self->world;
-    s32 n = g_currentEntry->count64;
+    s32 n = g_currentLevel->clueBottlesFound;
     ProgressColliderView* c = w->f1CE4;
     if (c != 0 && n >= w->count2300 && CompletesWorldBits(c->worldBits) == 0) {
         GetObjectWorldPosition((BaseObject*)self->world->f1CE4->f618, &a);

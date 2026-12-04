@@ -4943,7 +4943,7 @@ void StartClampedKinematicValue(Animation* self)
 {
     StartObject(self);
     MotionState* k = &self->kin;
-    f32 t = g_currentEntry->dt;
+    f32 t = g_currentLevel->scatterLevel;
     f32 v = k->pos + t * (k->vel + t * k->acc);
     f32 lo = self->lo;
     f32 hi = self->hi;
@@ -5792,7 +5792,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
         break;
     case 27: {
         Player* g = g_player;
-        if (g != 0 && g->state == 9 && g->subState == 0x1C && g_currentEntry == g_currentLevelRecord) {
+        if (g != 0 && g->state == 9 && g->subState == 0x1C && g_currentLevel == g_currentEpisode->levels) {
             return;
         }
         BeginLevelExit(msg->a8.i, msg->aC.i);

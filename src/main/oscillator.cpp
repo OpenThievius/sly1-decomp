@@ -155,7 +155,7 @@ extern s32 (*g_warpCursorTables[6])[4];
 
 
 #include "common.h"
-struct KeyedEntry;
+struct LevelInfo;
 struct TrackedNodeOffer;
 struct ScaledTransform;
 struct Mat3;
@@ -184,8 +184,8 @@ void PlaceAtArrivalPoint(TransformSet* self);
 
 extern f32 g_gameTime;
 
-s32 GetEntryIdByKey(KeyedEntry* key);
-s32 GetLevelEntryWord(s32 a0);
+s32 GetLevelIdByKey(LevelInfo* key);
+s32 GetLevelRecordFlags(s32 a0);
 
 
 
@@ -203,15 +203,9 @@ void CopyMemory(void* dst, void* src, u32 size);
 
 extern u8 g_objectFadeIn[];
 
-// The word at 0x78 of the current level's record (G27C230): bit 0 picks the level's own fade.
-struct LevelRecordWord78 {
-    u8 pad00[0x78];
-    s32 flags;
-};
-
-// What StartObjectFade (func_001F0428) fades: the entry LookupEntryById gives for a level.
+// What StartObjectFade (func_001F0428) fades: the entry LookupLevelInfo gives for a level.
 struct LevelFadeEntry { s32 unused; };
-LevelFadeEntry* LookupEntryById(s32 k);
+LevelFadeEntry* LookupLevelInfo(s32 k);
 void StartObjectSubGroupFinish(ObjectSubGroup* self);
 
 struct TrackedTargetChoice {
@@ -286,7 +280,7 @@ struct AddGathererContact {
 
 
 
-s32 GetEntryIdByKey(KeyedEntry* key);
+s32 GetLevelIdByKey(LevelInfo* key);
 void SetObjectSubGroupState(ObjectSubGroup* self, s32 state);
 void BeginLevelExit(s32 flag, s32 n);
 void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
@@ -1136,25 +1130,25 @@ ObjectSubGroup* FindActiveObjectSubGroup(void)
 void BeginLevelExit(s32 flag, s32 n)
 {
     GameProgress* ctx = g_saveData;
-    LevelRecordWord78* o;
+    LevelRecord* hub;
     ObjectSubGroup* v;
     LevelFadeEntry* k;
     FadeRequest args;
-    if (ctx->levelIndex == 5) {
+    if (ctx->episodeIndex == 5) {
         goto lm1;
     }
-    if (ctx->entryIndex != 0) {
+    if (ctx->levelIndex != 0) {
         goto l4490;
     }
-    o = (LevelRecordWord78*)g_currentLevelRecord;
-    if ((o->flags & 1) != 0) {
+    hub = &g_currentEpisode->levels[1];
+    if ((hub->flags & LEVEL_FLAG_VISITED) != 0) {
         goto l4470;
     }
 lm1:
     StartObjectFade((IdentityKey*)g_objectFadeIn, -1, n);
     return;
 l4470:
-    k = LookupEntryById((ctx->levelIndex << 8) | 1);
+    k = LookupLevelInfo((ctx->episodeIndex << 8) | 1);
     StartObjectFade((IdentityKey*)k, 0x1BD, n);
     return;
 l4490:
@@ -1222,7 +1216,7 @@ void StartObjectSubGroup(ObjectSubGroup* self)
         e2->desc->m10(e2);
     }
     if (self->f2D4 != 0) {
-        s32* g = (s32*)(void*)g_currentEntry;
+        s32* g = (s32*)(void*)g_currentLevel;
         if ((g[0] & 2) == 0) {
             BaseObject* a = self;
             while (a->parent != 0) {
@@ -1266,7 +1260,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
     key = (BaseObject*)GetActiveSwitchedCollider();
     if (g_timerCaption.state == 2
         && (self->finishesTimedRun != 0 || self->f2D4 != 0
-            || (g_saveData->entryIndex == 0 && (u8)GetEntryIdByKey(self->levelEntry) == 1))) {
+            || (g_saveData->levelIndex == 0 && (u8)GetLevelIdByKey(self->levelEntry) == 1))) {
         FinishBestTimeRun(&g_timerCaption);
         SetObjectSubGroupState(self, 2);
         goto tail;
@@ -1313,8 +1307,8 @@ void StartObjectSubGroupFade(ObjectSubGroup* self)
     s32 ok = 0;
     m.kind = 1;
     switch (self->flagSource) {
-    case 0: ok = GetLevelEntryWord(GetEntryIdByKey(self->levelEntry)) >> 1; goto fin;
-    case 1: ok = g_currentEntry->flags >> 1;
+    case 0: ok = GetLevelRecordFlags(GetLevelIdByKey(self->levelEntry)) >> 1; goto fin;
+    case 1: ok = g_currentLevel->flags >> 1;
     fin: ok &= 1;
     }
     if (ok) {
@@ -1334,7 +1328,7 @@ extern s32 D_002701C4;
 extern s32 D_0026F388;
 extern CopiedTextCaption g_copiedTextCaption;
 extern CaptionBox g_typedTextCaptionBox;
-s32 GetEntryIdByKey(KeyedEntry* key);
+s32 GetLevelIdByKey(LevelInfo* key);
 struct TreeNode03;
 struct FacePoint;
 void StartObjectSubGroupFinish(ObjectSubGroup* self);
@@ -1367,7 +1361,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
                 g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
                 SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
-                SetElementTextFromPackedEntry(&g_copiedTextCaption, GetEntryIdByKey(self->levelEntry));
+                SetElementTextFromPackedEntry(&g_copiedTextCaption, GetLevelIdByKey(self->levelEntry));
                 g_copiedTextCaption.announce = 0;
                 g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }

@@ -2,7 +2,7 @@ symbol	name	evidence
 func_001E88D0	InitWorld1Boss	slot 0 of class 0x0B: runs InitConeAgent, sets the mode +0xC58 to 0x2D8 and its ranges (30000.0, 3e7, 3e6, 3e6) and a full turn (2 pi) at +0xC2C
 func_001E8948	StartWorld1Boss	slot 16 of class 0x0B: resolves its links (D_00275B60), makes itself the world's active follower (SetWorldActiveFollower), creates its state walker, takes four flag-table indices into +0xC80 and starts the cone agent
 func_001E89F0	FindNearestAgentKey	returns the one of the six key objects at +0xC64 of a class 0x0B agent whose position (+0x140) is nearest a point in x and y
-func_001E8A50	EnterWorld1BossState	slot 92 of class 0x0B, its override of EnterAgentState. Boss of world 1: one of the five calls of MarkLevelDone, with world 1, and the class's only object in retail's levels is in level 0x108, the last of world 1
+func_001E8A50	EnterWorld1BossState	slot 92 of class 0x0B, its override of EnterAgentState. Boss of world 1: one of the five calls of MarkBossBeaten, with world 1, and the class's only object in retail's levels is in level 0x108, the last of world 1
 func_001E8D58	ChooseWorld1BossState	slot 89 of class 0x0B: with its count at +0xC5C used up clears the deadline +0xBFC to FLT_MAX; keeps state 10 while +0x7E0 is set (else 8), otherwise asks ChooseAgentState
 func_001E8DB0	IsWorld1BossFree	slot 0x16C of class 0x0B, the slot of IsConeAgentFree and IsWorld2BossFree: 0 while +0xC40 is set, else whether the count at +0xC5C is nonzero
 func_001E8DD0	IsWorld1BossTargetInRange	slot 93 of class 0x0B: true only in mode 0x2DB with the count at +0xC5C neither 0 nor 5
@@ -58,7 +58,7 @@ func_001EB0F8	ClampToRange	returns lo when x is below it, hi when above it, else
 func_001EB128	CompareFloats	compares the floats two pointers refer to and returns 1, -1 or 0 (a comparison function with qsort's shape)
 func_001EB160	IgnoreStackLocal	an empty function; func_00127B20 calls it with the address of a 16-byte local of its frame
 func_001EB168	FindLocalMinimum	from a start value clamped to the range samples the function (by $f12 with its context) one step below and above, walks toward the lower side and narrows the step until the bracket closes, writing the lowest argument and value; ChoosePlayerTargetByCost passes it the ScoreTarget*At functions
-func_001EB460	InitWorld3BeatPressCollider	slot 0 of class 0x1C: runs InitSwitchedCollider and sets the timing window +0x684 between the two values D_00275C70 by the polynomial D_00275C80 of g_currentEntry's dt, clamped to g_unitRange
+func_001EB460	InitWorld3BeatPressCollider	slot 0 of class 0x1C: runs InitSwitchedCollider and sets the timing window +0x684 between the two values D_00275C70 by the polynomial D_00275C80 of g_currentLevel's dt, clamped to g_unitRange
 func_001EB518	LoadWorld3BeatPressCollider	slot 10 of class 0x1C: runs LoadCollider and resolves its link (D_00275C90)
 func_001EB550	CopyPlayerAttachBlock	copies the block at +0x580 and the word at +0x604 of the player g_player into the class 0x1C object (its slot 16 calls it)
 func_001EB598	StartWorld3BeatPressCollider	slot 16 of class 0x1C: starts the placed object, resolves its links (D_00275CA0), creates its state walker at 0x4CA and queues CopyPlayerAttachBlock for itself
@@ -82,7 +82,7 @@ func_001EC380	ApplyWorld3BossTransform	slot 0xA0 of class 0x13, the slot BlendPl
 func_001EC3D8	DrawWorld3Boss	slot 37 of class 0x13, its override of DrawAgent
 func_001EC478	LeaveWorld3BossState	slot 91 of class 0x13: runs LeaveAgentState and, leaving state 16, resets the phase +0xC94 and moves its walker from 0x4EE, 0x4F1 or 0x4F4 to the next state
 func_001EC528	DecrementWorld3BossGauge	the script built-in func_00108B48 calls it: lowers the gauge bar's count (DecrementGaugeCount), sets +0xA68 to 2 and snaps the bar's fill to its target
-func_001EC570	EnterWorld3BossState	slot 92 of class 0x13: lowers the gauge bar on states 16 and 11 (11 also marks level 3 done and saves), runs EnterAgentState, then sets the clip rates from the beat length +0xC88 and adds its entry for states 2 and 13 (AddWorld3BossEntry). Boss of world 3: one of the five calls of MarkLevelDone, with world 3, and the class's only object in retail's levels is in level 0x308, the last of world 3
+func_001EC570	EnterWorld3BossState	slot 92 of class 0x13: lowers the gauge bar on states 16 and 11 (11 also marks level 3 done and saves), runs EnterAgentState, then sets the clip rates from the beat length +0xC88 and adds its entry for states 2 and 13 (AddWorld3BossEntry). Boss of world 3: one of the five calls of MarkBossBeaten, with world 3, and the class's only object in retail's levels is in level 0x308, the last of world 3
 func_001EC7A8	ScheduleWorld3BossBeatPress	RunWorld3TimelineEntry's kind 0: stores the entry's direction (+0xC) at +0xC40, its object (+0xC10 by direction) at +0xC20 and the time at +0xC44, and appends a (direction, time) entry, the beat four times the entry's bar plus its beat after +0xC60, to the beat-press collider at +0xC3C (AppendWorld3BeatPressEntry)
 func_001EC828	HandleWorld3BossNotification	slot 13 of class 0x13
 func_001ECB18	SyncWorld3BossEntries	queued each frame by UpdateWorld3Boss: sets each entry's object rate (+0x18) so that it reaches its next division of the beat count +0xC74 by the next beat time +0xC84

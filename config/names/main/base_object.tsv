@@ -6,7 +6,7 @@ func_00182D00	AttachObject	slot 4: runs the hook slot 6, then slot 14 with kind 
 func_00182D48	RegisterObject	slot 6: empty in the base; class 0x02's override (func_001240F8) is what puts the object into the world's lists and AttachObject calls it first
 func_00182D50	RemoveObjectFromParentList	slot 3: unlinks itself from its parent's children list (or the world's list at +0x48) if present, running slot 5 first when the chain to the world was linked
 func_00182DD8	AddObjectKeyToOwner	pushes a node with its own id on the key list at +0x2CC of itself (descriptor flag 1) or of its parent
-func_00182E40	AddObjectKeyIfLevelInRange	runs AddObjectKeyToOwner when the target's range holds g_currentEntry's level (IsInsideRange); a script built-in of func_00109488
+func_00182E40	AddObjectKeyIfLevelInRange	runs AddObjectKeyToOwner when the target's range holds g_currentLevel's level (IsInsideRange); a script built-in of func_00109488
 func_00182E88	DetachObject	slot 5: runs the hook slot 7, then slot 14 with kind 2 (RemoveObjectFromParentList calls it)
 func_00182ED0	UnregisterObject	slot 7: empty in the base; class 0x02's override (func_001243E0) takes the object out of the world's lists and DetachObject calls it first
 func_00182ED8	ResolveAndStartObject	when the object is attached (IsObjectAttached), calls its resolve slot (15) if any, its start slot (16) and its slot 3 (a dozen loaders call it)

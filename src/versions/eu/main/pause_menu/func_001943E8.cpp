@@ -40,7 +40,7 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
     PadRecord* pad;
 
     on = 0;
-    switch ((g->levelIndex << 8) | g->entryIndex) {
+    switch ((g->episodeIndex << 8) | g->levelIndex) {
     case 0x106:
     case 0x204:
     case 0x304:
@@ -56,12 +56,12 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
     if (on) {
         g_livesCaption.vt->show(&g_livesCaption);
         g_collectedItemCaption.vt->show(&g_collectedItemCaption);
-        D_0026CBC8.vt->show(&D_0026CBC8);
+        g_keyCountCaption.vt->show(&g_keyCountCaption);
         g_coinCountCaption.vt->show(&g_coinCountCaption);
     } else {
         g_livesCaption.vt->hide(&g_livesCaption);
         g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
-        D_0026CBC8.vt->hide(&D_0026CBC8);
+        g_keyCountCaption.vt->hide(&g_keyCountCaption);
         g_coinCountCaption.vt->hide(&g_coinCountCaption);
     }
     switch (self->f570) {

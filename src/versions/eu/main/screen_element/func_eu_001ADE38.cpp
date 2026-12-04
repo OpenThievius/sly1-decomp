@@ -21,8 +21,8 @@ void SetElementWideTextFromEntry(void* self, s32 a1, s32 a2)
     Frame_eu_1ADE38 f;
     s32 key = (a1 << 8) | a2;
     u8* rec = ((u8*)D_eu_002636F0 + (a1 * 0x44C + 0x10)) + a2 * 0x78;
-    s32 s2 = GetEntryFlags(key);
-    char* name = GetEntryName(key);
+    s32 s2 = GetLevelFlags(key);
+    char* name = GetLevelName(key);
     CopyWideString(f.first, name);
     u8* text = f.second;
     FormatFlagGlyphs(text, rec, s2);

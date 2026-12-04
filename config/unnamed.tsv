@@ -1,7 +1,6 @@
 item	reason	what the code shows
 D_0020DED0	no reader	constant in .text of original assembly, only a comment)
 D_00217380	no reader	24 zero bytes defined as a ClassDescriptor<2>, nothing reads it)
-D_00217ED0	role not shown	table of caption D_0026CBC8, unnamed; its owner is another worker's)
 D_00218010	role not shown	table of caption D_0026D848, unnamed)
 D_002191E0	role not shown	class descriptor of a class with no name yet: its methods are still named by class id)
 D_00219260	role not shown	class descriptor of a class with no name yet: its methods are still named by class id)
@@ -222,7 +221,6 @@ D_0026ABD0	role not shown	tuning value or table used in object_gatherer.cpp; the
 D_0026ABD8	role not shown	tuning value or table used in object_gatherer.cpp; the use does not show what it controls)
 D_0026ABE0	role not shown	tuning value or table used in object_gatherer.cpp; the use does not show what it controls)
 D_0026B530	no reader	defined or declared, never read in C)
-D_0026CBC8	role not shown	tuning value or table used in global_tables.cpp, object_pool.cpp, pause_menu.cpp, screen_element.h, state_notifier.cpp, warp_menu.cpp; the use does not show what it controls)
 D_0026D848	role not shown	tuning value or table used in global_tables.cpp, object_pool.cpp, screen_element.h, world.cpp; the use does not show what it controls)
 D_0026DAAC	role not shown	tuning value or table used in world.cpp; the use does not show what it controls)
 D_0026E228	no reader	defined or declared, never read in C)
@@ -459,13 +457,7 @@ include/effect_spawner.h:EffectSpawnerRecord.f1F4	role not shown	kind-dependent 
 include/effect_spawner.h:EffectSpawnerRecord.f1F8	role not shown	kind 24's third parameter, copied to an effect's f128)
 include/flag_table.h:FlagTable.f000	no reader	no use found)
 include/font.h:Font.f00	no reader	no use found)
-include/game_progress.h:G27C230.f08	role not shown	read through extern views in other files)
-include/game_progress.h:G27C230.f10	role not shown	read through extern views in other files)
-include/game_progress.h:G27C230.f14	role not shown	read through extern views in other files)
-include/game_progress.h:G27C230.f438	role not shown	read through extern views in other files)
-include/game_progress.h:G27C230.f43C	role not shown	read through extern views in other files)
-include/game_progress.h:G27C230.f440	role not shown	read through extern views in other files)
-include/game_progress.h:G27C230.f448	role not shown	read through extern views in other files)
+include/game_progress.h:LevelRecord.f14	role not shown	read through extern views in other files)
 include/game_progress.h:GameProgress.f19F0	role not shown	mask word used as unsigned bits in several files)
 include/game_progress.h:GameProgress.f19F4	role not shown	bits set by level, read through extern views)
 include/gauge_counted_object.h:GaugeCountedObject.f554	no reader	loaded by id; f55C only copied to a record field elsewhere)
@@ -913,7 +905,6 @@ src/main/tint_blend_collider.cpp:f20	role not shown	not a field (a local variabl
 src/main/warp_menu.cpp:WarpLabelLayout.f14	role not shown	always set to 0 by SetF14 callers
 src/main/warp_menu.cpp:WarpLabelLayout.f18	role not shown	always set to 0 by SetF18 callers
 src/main/world.cpp:DrawScale.f40	role not shown	a scale word read in a draw)
-src/main/world.cpp:world.cpp:f10	role not shown	g_currentEntry->f10, a word copied out)
 src/main/world5_boss.cpp:World5ModeColliderSource.f18	role not shown	tested for 0.0 to end the mode; the record is an animation player and the field is not named
 src/main/world_listed_object.cpp:LookSource.fC0	role not shown	compared with 0 as part of the stillness test)
 src/main/world_listed_object.cpp:LookSource.fC4	role not shown	as fC0)

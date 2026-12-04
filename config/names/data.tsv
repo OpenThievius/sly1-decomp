@@ -63,6 +63,7 @@ D_00217B60	g_coneVolumeClass	class descriptor of ConeVolume (class_descriptors.c
 D_00217C30	g_switchedColliderClass	class descriptor of SwitchedCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named SwitchedCollider methods and its parent chain is read from the descriptor)
 D_00217E30	g_livesCaptionMethods	plain-caption table InstallScreenElements (object_pool.cpp) stores in g_livesCaption
 D_00217E80	g_collectedItemCaptionMethods	plain-caption table InstallScreenElements stores in g_collectedItemCaption
+D_00217ED0	g_keyCountCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_keyCountCaption
 D_00217F20	g_coinCountCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_coinCountCaption
 D_00217F70	g_pairControllerCountCaptionMethods	plain-caption table InstallScreenElements stores in g_pairControllerCountCaption
 D_00217FC0	g_gaugeAmountCaptionMethods	plain-caption table object_pool.cpp stores in g_gaugeAmountCaption
@@ -408,9 +409,9 @@ D_002476A0	g_crc32Table	lookup table StepMemoryChecksum and StepDiscSectorCheck 
 D_00247AA0	g_discCheckReadMode	the ReadMode StartDiscRead and ReadDiscSectors are given (disc_access.cpp 164, 216, 226)
 D_00247AA4	g_discCheckSector	the sector the disc check reads into g_discCheckSectorBuffer (disc_access.cpp 164)
 D_00247AA8	g_discCheckExpectedCrc	the checksum the CRC of the sector read must equal; a mismatch sends the check back to state 1 (181)
-D_00247AB0	g_sessionFadeKey	the default key ResetGameSessionAndFade fades with, and ResumeAtSavedLevel's fallback when LookupEntryById finds no entry for the saved level (1469, 1476)
+D_00247AB0	g_sessionFadeKey	the default key ResetGameSessionAndFade fades with, and ResumeAtSavedLevel's fallback when LookupLevelInfo finds no entry for the saved level (1469, 1476)
 D_00247AD0	g_objectFadeIn	the identity key FadeOutAndQueueMovie hands to StartObjectFade(key, -1, 1) (game_progress.cpp 1368)
-D_00247AF0	g_keyedEntries	the table of 46 keyed entries (0x2C bytes each) that func_001600A0, func_00160110 and func_00160208 walk
+D_00247AF0	g_levelInfos	the 46 levels of the game (LevelInfo, 0x2C bytes each): world key, level id (episode << 8 | level), name and LevelFlag bits; FindLevelInfo, FindLevelInfoByKey and CountEpisodeLevelFlags walk it
 D_002482D8	g_streamVoiceKeys	seven 32-byte KeyRecords StartRandomStreamVoice picks one of at random to open a stream voice
 D_002483B8	g_scrambledPassword	8-character string ShowPasswordMessage copies into a buffer and XORs with 0x23 before printing it with the format D_0024A848 (pad_input.cpp)
 D_002483D0	g_identityMatrix	identity matrix (1 on the diagonal, 3 rows) copied by GetIdentityMatrix and InitIdentityPoseSource and used by dozens of callers as the default matrix
@@ -496,52 +497,52 @@ D_00249E38	g_emptyPathPrefix	the empty string used as the path's first part when
 D_00249F00	g_defaultGaugeParams	44-word parameter block the gauge manager's constructor copies into both of its parameter sets
 D_0024A0E0	g_packetWriterVtable	base vtable InitPacketBuffer stores in every PacketWriter's vt (4 entries, only slot 1, SkipDisplayListWriterSlot, filled); pooled_object.cpp defines it
 D_0024A220	g_fontMethods	method table of the font object; CloneFont is its slot 1 and fonts install it as vt
-D_0024A2D0	g_entryNameSplash	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Splash"
-D_0024A2D8	g_entryNameParisFrance	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Paris, France"
-D_0024A2E8	g_entryNameTheHideout	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "The Hideout"
-D_0024A2F8	g_entryNameAStealthyApproach	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Stealthy Approach"
-D_0024A310	g_entryNameProwlingTheGrounds	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Prowling the Grounds"
-D_0024A328	g_entryNameHighClassHeist	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "High Class Heist"
-D_0024A340	g_entryNameIntoTheMachine	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Into the Machine"
-D_0024A358	g_entryNameACunningDisguise	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Cunning Disguise"
-D_0024A370	g_entryNameTheFireDownBelow	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "The Fire Down Below"
-D_0024A388	g_entryNameTreasureInTheDepths	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Treasure in the Depths"
-D_0024A3A0	g_entryNameTheGunboatGraveyard	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "The Gunboat Graveyard"
-D_0024A3B8	g_entryNameTheEyeOfTheStorm	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "The Eye of the Storm"
-D_0024A3D0	g_entryNameARockyStart	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Rocky Start"
-D_0024A3E0	g_entryNameMuggshotsTurf	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Muggshot's Turf"
-D_0024A3F0	g_entryNameBoneyardCasino	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Boneyard Casino"
-D_0024A400	g_entryNameMurraysBigGamble	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Murray's Big Gamble"
-D_0024A418	g_entryNameAtTheDogTrack	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "At the Dog Track"
-D_0024A430	g_entryNameTwoToTango	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Two to Tango"
-D_0024A440	g_entryNameStraightToTheTop	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Straight to the Top"
-D_0024A458	g_entryNameBackAlleyHeist	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Back Alley Heist"
-D_0024A470	g_entryNameLastCall	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Last Call"
-D_0024A480	g_entryNameTheDreadSwampPath	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "The Dread Swamp Path"
-D_0024A498	g_entryNameTheSwampsDarkCenter	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "The Swamp's Dark Center"
-D_0024A4B0	g_entryNameTheLairOfTheBeast	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "The Lair of the Beast"
-D_0024A4C8	g_entryNameAGraveUndertaking	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Grave Undertaking"
-D_0024A4E0	g_entryNamePiranhaLake	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Piranha Lake"
-D_0024A4F0	g_entryNameDescentIntoDanger	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Descent into Danger"
-D_0024A508	g_entryNameAGhastlyVoyage	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Ghastly Voyage"
-D_0024A520	g_entryNameDownHomeCooking	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Down Home Cooking"
-D_0024A538	g_entryNameADeadlyDance	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Deadly Dance"
-D_0024A548	g_entryNameAPerilousAscent	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Perilous Ascent"
-D_0024A560	g_entryNameInsideTheStronghold	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Inside the Stronghold"
-D_0024A578	g_entryNameFlamingTempleOfFlame	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Flaming Temple of Flame"
-D_0024A590	g_entryNameTheUnseenFoe	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "The Unseen Foe"
-D_0024A5A0	g_entryNameTheKingOfTheHill	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "The King of the Hill"
-D_0024A5B8	g_entryNameRapidFireAssault	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Rapid Fire Assault"
-D_0024A5D0	g_entryNameDuelByTheDragon	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Duel by the Dragon"
-D_0024A5E8	g_entryNameADesperateRace	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Desperate Race"
-D_0024A600	g_entryNameFlameFu	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Flame Fu!"
-D_0024A610	g_entryNameAHazardousPath	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Hazardous Path"
-D_0024A628	g_entryNameBurningRubber	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Burning Rubber"
-D_0024A638	g_entryNameADaringRescue	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Daring Rescue"
-D_0024A648	g_entryNameBentleyComesThrough	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Bentley Comes Through"
-D_0024A660	g_entryNameATemporaryTruce	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Temporary Truce"
-D_0024A678	g_entryNameSinkingPeril	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "Sinking Peril"
-D_0024A688	g_entryNameAStrangeReunion	one of the 46 keyed-entry names (comment at game_progress.cpp 841) written out as the string "A Strange Reunion"
+D_0024A2D0	g_levelNameSplash	the name of one of the 46 levels in g_levelInfos
+D_0024A2D8	g_levelNameParisFrance	the name of one of the 46 levels in g_levelInfos
+D_0024A2E8	g_levelNameTheHideout	the name of one of the 46 levels in g_levelInfos
+D_0024A2F8	g_levelNameAStealthyApproach	the name of one of the 46 levels in g_levelInfos
+D_0024A310	g_levelNameProwlingTheGrounds	the name of one of the 46 levels in g_levelInfos
+D_0024A328	g_levelNameHighClassHeist	the name of one of the 46 levels in g_levelInfos
+D_0024A340	g_levelNameIntoTheMachine	the name of one of the 46 levels in g_levelInfos
+D_0024A358	g_levelNameACunningDisguise	the name of one of the 46 levels in g_levelInfos
+D_0024A370	g_levelNameTheFireDownBelow	the name of one of the 46 levels in g_levelInfos
+D_0024A388	g_levelNameTreasureInTheDepths	the name of one of the 46 levels in g_levelInfos
+D_0024A3A0	g_levelNameTheGunboatGraveyard	the name of one of the 46 levels in g_levelInfos
+D_0024A3B8	g_levelNameTheEyeOfTheStorm	the name of one of the 46 levels in g_levelInfos
+D_0024A3D0	g_levelNameARockyStart	the name of one of the 46 levels in g_levelInfos
+D_0024A3E0	g_levelNameMuggshotsTurf	the name of one of the 46 levels in g_levelInfos
+D_0024A3F0	g_levelNameBoneyardCasino	the name of one of the 46 levels in g_levelInfos
+D_0024A400	g_levelNameMurraysBigGamble	the name of one of the 46 levels in g_levelInfos
+D_0024A418	g_levelNameAtTheDogTrack	the name of one of the 46 levels in g_levelInfos
+D_0024A430	g_levelNameTwoToTango	the name of one of the 46 levels in g_levelInfos
+D_0024A440	g_levelNameStraightToTheTop	the name of one of the 46 levels in g_levelInfos
+D_0024A458	g_levelNameBackAlleyHeist	the name of one of the 46 levels in g_levelInfos
+D_0024A470	g_levelNameLastCall	the name of one of the 46 levels in g_levelInfos
+D_0024A480	g_levelNameTheDreadSwampPath	the name of one of the 46 levels in g_levelInfos
+D_0024A498	g_levelNameTheSwampsDarkCenter	the name of one of the 46 levels in g_levelInfos
+D_0024A4B0	g_levelNameTheLairOfTheBeast	the name of one of the 46 levels in g_levelInfos
+D_0024A4C8	g_levelNameAGraveUndertaking	the name of one of the 46 levels in g_levelInfos
+D_0024A4E0	g_levelNamePiranhaLake	the name of one of the 46 levels in g_levelInfos
+D_0024A4F0	g_levelNameDescentIntoDanger	the name of one of the 46 levels in g_levelInfos
+D_0024A508	g_levelNameAGhastlyVoyage	the name of one of the 46 levels in g_levelInfos
+D_0024A520	g_levelNameDownHomeCooking	the name of one of the 46 levels in g_levelInfos
+D_0024A538	g_levelNameADeadlyDance	the name of one of the 46 levels in g_levelInfos
+D_0024A548	g_levelNameAPerilousAscent	the name of one of the 46 levels in g_levelInfos
+D_0024A560	g_levelNameInsideTheStronghold	the name of one of the 46 levels in g_levelInfos
+D_0024A578	g_levelNameFlamingTempleOfFlame	the name of one of the 46 levels in g_levelInfos
+D_0024A590	g_levelNameTheUnseenFoe	the name of one of the 46 levels in g_levelInfos
+D_0024A5A0	g_levelNameTheKingOfTheHill	the name of one of the 46 levels in g_levelInfos
+D_0024A5B8	g_levelNameRapidFireAssault	the name of one of the 46 levels in g_levelInfos
+D_0024A5D0	g_levelNameDuelByTheDragon	the name of one of the 46 levels in g_levelInfos
+D_0024A5E8	g_levelNameADesperateRace	the name of one of the 46 levels in g_levelInfos
+D_0024A600	g_levelNameFlameFu	the name of one of the 46 levels in g_levelInfos
+D_0024A610	g_levelNameAHazardousPath	the name of one of the 46 levels in g_levelInfos
+D_0024A628	g_levelNameBurningRubber	the name of one of the 46 levels in g_levelInfos
+D_0024A638	g_levelNameADaringRescue	the name of one of the 46 levels in g_levelInfos
+D_0024A648	g_levelNameBentleyComesThrough	the name of one of the 46 levels in g_levelInfos
+D_0024A660	g_levelNameATemporaryTruce	the name of one of the 46 levels in g_levelInfos
+D_0024A678	g_levelNameSinkingPeril	the name of one of the 46 levels in g_levelInfos
+D_0024A688	g_levelNameAStrangeReunion	the name of one of the 46 levels in g_levelInfos
 D_0024A6F8	g_gifPacketMethods	method table InitGifPacket installs; slot 3 is CloseGifTag
 D_0024A848	g_passwordMessageFormat	"The password is: %s" format ShowPasswordMessage prints the decoded password with
 D_0024B260	g_unitWQuad	the quadword (0, 0, 0, 1): ResetMatrixHomogeneous stores it as the matrix's last row q30 (the homogeneous origin)
@@ -869,10 +870,10 @@ D_002623B0	g_frameReadySemaphore	semaphore func_0015EC68 signals when a frame is
 D_002623B4	g_frameDoneSemaphore	semaphore the render thread signals after drawing a frame and BeginRenderFrame waits on
 D_002623B8	g_renderThreadWaiting	volatile flag the render thread sets to 1 before waiting for a frame and clears after; func_0015C000.cpp:707 spins on it
 D_002623C0	g_saveData	pointer to the 0x1A00-byte block at D_0027C220 that is checksummed and written to the card (G27C220)
-D_002623C4	g_currentLevelRecord	the level record base = levels[hi] that func_00160690 selects from a level key
-D_002623C8	g_currentEntry	the record at base + lo * 0x78 that func_00160690 selects; readers use its flags, dt and bit sets
-D_002623CC	g_previousLevelIndex	func_00160690 stores the old level index (word 0x19D8) here before overwriting it; reset to -1 by func_00160880
-D_002623D0	g_missingEntryName	the string "<none>" GetEntryName returns when FindEntryById finds no entry (game_progress.cpp 1228)
+D_002623C4	g_currentEpisode	the record of the episode being played, &g_saveData->episodes[episode], which EnterLevel selects from a level id
+D_002623C8	g_currentLevel	the record of the level being played, g_currentEpisode->levels[level], which EnterLevel selects from a level id
+D_002623CC	g_previousEpisodeIndex	EnterLevel stores the episode being left here before it changes GameProgress::episodeIndex; ResetGameSession sets it to -1
+D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id no level has
 D_002623DC	g_timerRateExponent	the exponent the best-time screen's timer rate is -2 to the power of (SetTimerRate(o, -Power(2, D_002623DC)) in UpdateBestTimeState and its sibling; game_progress.cpp defines it as 0)
 D_002623E0	g_defaultModelColor	0x80101010 RGBA word placed_object_model.cpp writes as the colour register value of its GIF packets (r|g<<8|b<<16|a<<24)
 D_002623E8	g_morphStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildMorphTargetPacket indexes by the header's count and writes before the data copy
@@ -1204,6 +1205,7 @@ D_0026C3DC	g_padPatternSetting	0 to 3: written by func_001A7E70 and func_001A7F5
 D_0026C3E0	g_elementPlaces	the array of 20-byte placement records (T217D_Place) func_001AAB60 and InstallScreenElements read, one per screen element in the order of D_002486B0
 D_0026C6C8	g_livesCaption	screen element 3, the counter caption InitCounterCaption points at g_saveData->lives; CollectExtraLife and CollectCoin show it when a life is added
 D_0026C948	g_collectedItemCaption	caption shown (vt->m14) by CollectNumberedItem when a numbered item is collected; hidden with the pause menu's other HUD captions
+D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCaption points at g_currentEpisode->keysFound; SetSaveNotifierState shows it when a treasure key is picked up
 D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetEffectNotifierState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
 D_0026D0C8	g_pairControllerCountCaption	caption PairController sets in state 2: target=&self->f3C4, limit=&self->limit3B8, shown by ShowPairControllerElement when the menus are clear
 D_0026D348	g_gaugeAmountCaption	a plain caption (CounterCaption) whose target counter HandleGaugeManagerNotification points at the gauge manager's amount and HandleGaugeColliderNotification at the gauge collider's +0x680
@@ -1256,7 +1258,7 @@ D_002743C0	g_gaugeFillRamp	RampProfile DrawGauge approaches the fill level fillT
 D_002743D0	g_framedElementStyle	TextStyle InitFramedElement stores as the frame of its element (and DrawGauge uses); built by ConstructScreenTextStyles
 D_002743F0	g_pointerCaptionStyle	TextStyle InitPointerTextCaption stores as its frame; built by ConstructScreenTextStyles
 D_00274410	g_copiedCaptionStyle	TextStyle InitCopiedTextCaption stores as its frame; built by ConstructScreenTextStyles
-D_00274430	g_worldTitles	the six world title strings (empty first) SetElementTextFromIndexedCounts copies for level index idx before it appends the counts
+D_00274430	g_episodeTitles	the six episode titles ("", "Tide of Terror", ... "The Cold Heart of Hate") SetEpisodeSummaryText starts its text with
 D_00274448	g_titleFontScaleX	0.9: horizontal scale of the font clone InitTitleElement makes
 D_0027444C	g_titleFontScaleY	0.9: vertical scale of the font clone InitTitleElement makes
 D_00274450	g_titleStyle	TextStyle InitTitleElement stores as its frame; built by ConstructScreenTextStyles

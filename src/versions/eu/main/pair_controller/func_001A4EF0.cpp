@@ -24,7 +24,7 @@ void SetPairControllerState(PairController* self, s32 state)
     case 1: {
         if (W(self, 0x64C) < 3) {
             if (W(self, 0x64C) >= 0) {
-                if (g_currentEntry->f14) {
+                if (g_currentLevel->f14) {
                     W(self, 0x658) = 0;
                 } else {
                     P(self, 0x658) = FindFirstObjectById(self->world, 0x105, 0x33B, 0);

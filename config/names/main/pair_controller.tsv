@@ -21,7 +21,7 @@ func_001A4860	SetPairControllerSecondTemplateId	script built-in: stores the id a
 func_001A4868	SetPairControllerHostId	script built-in: stores the id at 0x2D8 of the object ResolvePairControllerLinks finds into 0x354, giving it a link back at +0x678
 func_001A4870	SetPairControllerExtraId	script built-in: stores the id at 0x2DC (-1 for none) of the optional object ResolvePairControllerLinks finds into 0x358
 func_001A4878	AppendPairControllerId	appends its argument to the PairController's ids array and increments idCount
-func_001A4898	GetCurrentEntryVariant	2 when bit 2 of g_currentEntry's flags is set, else 1 or 0 by bit 1; ResolvePairControllerLinks and BlendPairControllerPose act only when it equals the controller's 0x64C
+func_001A4898	GetCurrentEntryVariant	2 when bit 2 of g_currentLevel's flags is set, else 1 or 0 by bit 1; ResolvePairControllerLinks and BlendPairControllerPose act only when it equals the controller's 0x64C
 func_001A48C0	ResolvePairControllerLinks	slot 0x4C of class 0x5F (as ResolveListIds): PostLoadPlacedObject, then finds its objects by id, copies them into its lists and gathers the class-0x44 objects
 func_001A4B30	BlendPairControllerPose	slot 16: steps the blend weight by the frame time, clamps it and mixes poseA and poseB into poseOut
 func_001A4C48	UpdatePairController	slot 17 of the 0x5F class: runs the base update, moves the state to the one func_001A4DC0 chooses, then by state spawns paired objects (func_001A5120 below the limit, func_001A54F8 on a timer) or sets its creator target to state 1

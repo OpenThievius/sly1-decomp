@@ -25,7 +25,7 @@ void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2);
 void BuildPauseMenuPage(Menu_195958_eu* self);
 void PushStackElement(ElementStack* self, ScreenElement* node);
 void SelectLanguage(s32 a);
-u8* LookupEntryById(s32 a);
+u8* LookupLevelInfo(s32 a);
 
 void ActivatePauseMenuSelection(Menu_195958_eu* self)
 {
@@ -145,7 +145,7 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
         }
         return;
     case 27:
-        if ((ComputeCompletionMask() & 8) != 0) {
+        if ((ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0) {
             FadeOutAndQueueMovie(8);
             return;
         }
@@ -218,7 +218,7 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
             return;
         }
         SelectLanguage(sel - 0x1B);
-        StartObjectFade((IdentityKey*)(LookupEntryById(3)), 0x1BE, 1);
+        StartObjectFade((IdentityKey*)(LookupLevelInfo(3)), 0x1BE, 1);
         return;
     case 34:
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);

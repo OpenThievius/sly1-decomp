@@ -62,23 +62,23 @@ func_001DD548	DrawProjectedCurve	fills ten points with func_00130B48 and draws e
 func_001DD5F8	SetWorldLightingParamA	stores the world's lighting value at +0x1D6C and records the frame (g_lightingChangeFrame from g_frameCount); the script built-ins (func_00109488) call it
 func_001DD610	SetWorldLightingParamB	stores the world's lighting value at +0x1D68 and records the frame (g_lightingChangeFrame from g_frameCount); the script built-ins (func_00109488) call it
 func_001DD628	SetWorldSoundLevel	stores the level at +0x2318, resets g_previousSoundLevel to -100, sets volume channel 7's factor to 1.0 (SetVolumeChannelFactor) and sends the rounded level to the IOP (func_0011D928); the script built-ins (func_00109488) call it
-func_001DD690	TestLevelEntryFlag1	the script built-in func_00103590 calls it: returns bit 0x1 of the level entry's word (GetLevelEntryWord)
-func_001DD6B0	TestLevelEntryFlag2	the script built-in func_00103640 calls it: returns bit 0x2 of the level entry's word (GetLevelEntryWord)
-func_001DD6D0	TestLevelEntryFlag4	the script built-in func_001036F0 calls it: returns bit 0x4 of the level entry's word (GetLevelEntryWord)
-func_001DD6F0	TestLevelEntryFlag8	the script built-in func_001037A0 calls it: returns bit 0x8 of the level entry's word (GetLevelEntryWord)
-func_001DD710	CheckEntryOneBitRequirement	as CheckEntryTwoBitRequirement with one bit: when bit 2 of the entry's flags (GetEntryFlags) is set returns whether bit 0 of g_currentEntry's flags is set, else 0
-func_001DD758	CheckEntryTwoBitRequirement	takes the flags of an entry (func_001601D8); when bit 4 is set returns whether the low two bits are all set in the flags word of D_002623C8, else 0
-func_001DD7A0	CheckEntryThreeBitRequirement	as CheckEntryTwoBitRequirement but with the low three bits and enabling bit 8
+func_001DD690	IsLevelVisited	LEVEL_FLAG_VISITED of the level with the id (GetLevelRecordFlags); the script built-in IsScriptLevelVisited calls it
+func_001DD6B0	IsKeyFound	LEVEL_FLAG_KEY of the level with the id; the script built-in IsScriptKeyFound calls it
+func_001DD6D0	IsVaultOpened	LEVEL_FLAG_VAULT of the level with the id; the script built-in IsScriptVaultOpened calls it
+func_001DD6F0	IsSprintBeaten	LEVEL_FLAG_SPRINT of the level with the id; the script built-in IsScriptSprintBeaten calls it
+func_001DD710	IsKeyUnlocked	when the level with the id has a key (LevelInfo::flags 2), whether the current level is visited; else 0. Named after IsSprintUnlocked, its three-goal twin [inference]
+func_001DD758	IsVaultUnlocked	when the level with the id has a vault (4), whether the current level has the bits below it the level has (visited, key); else 0 [inference, as IsSprintUnlocked]
+func_001DD7A0	IsSprintUnlocked	when the level with the id has a sprint (8), whether the current level has the bits below it (visited, key, vault); InitCommentaryPromptElement makes the sprint available on it
 func_001DD7E8	SetEntrySlotValue	in the four key/value slots after offset 0x44 of the record func_00160810 returns, finds the slot with the key (or the first empty one) and stores key and value
 func_001DD888	GetEntrySlotValue	searches the four key/value slots at offset 0x44 of the record func_00160810 returns and returns the value of the one with the key, else 0
-func_001DD8E8	IsLevelRecordComplete	the script built-in func_00103C10 calls it: returns bit 0 of word +0x448 of the save data's level record n, which MarkEpisodeVisited sets
-func_001DD908	IsLevelDone	the script built-in func_00103CC0 calls it: returns bit 0x20 of word +0x448 of the save data's level record n, which MarkLevelDone sets
+func_001DD8E8	IsEpisodeVisited	the script built-in IsScriptEpisodeVisited calls it: EPISODE_FLAG_VISITED of episode n
+func_001DD908	IsBossBeaten	the script built-in IsScriptBossBeaten calls it: EPISODE_FLAG_BOSS_BEATEN of episode n, which MarkBossBeaten sets
 func_001DD928	RecomputeSaveCompletion	the script built-in func_00103D70 calls: runs ComputeCompletionPercent on the save data g_saveData
 func_001DD950	ScatterRandomObjects	picks a count with RandomIntInRange(a, b) and, if nonzero, calls ScatterObjectsAroundCircle on the current world with that count
 func_001DD9A0	SetScatterLevelBuiltin	passes its value to SetScatterLevel on g_scatterController, for the script built-ins (func_00109488)
 func_001DD9C0	GetGameStateDeltaTime	writes the dt field of D_002623C8 through its out pointer
-func_001DD9D8	SetCurrentScatterLevel	clamps its value to g_unitRange (ClampToRange) and stores it as g_currentEntry's scatter level (+0x10), for the script built-ins
-func_001DDA08	GetCurrentScatterLevel	writes g_currentEntry's scatter level (+0x10) through its out pointer, for the script built-ins
+func_001DD9D8	SetCurrentScatterLevel	clamps its value to g_unitRange (ClampToRange) and stores it as g_currentLevel's scatter level (+0x10), for the script built-ins
+func_001DDA08	GetCurrentScatterLevel	writes g_currentLevel's scatter level (+0x10) through its out pointer, for the script built-ins
 func_001DDA20	AcquirePadSelectFlag	increments a use count at +0x231C and on the 0 to 1 transition calls SetPadSelectFlags(2); its pair func_001DDA50 releases it
 func_001DDA50	ReleasePadSelectFlag	decrements the use count at +0x231C and on reaching 0 calls ClearPadSelectFlags(2)
 func_001DDA80	IsPadSelectFlagHeld	returns whether the world's use count at +0x231C, which AcquirePadSelectFlag raises and ReleasePadSelectFlag lowers, is above 0 (AreMenusAndFadeClear and the request-blocked tests call it)

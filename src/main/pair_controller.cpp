@@ -903,7 +903,7 @@ void AppendPairControllerId(PairController* list, s32 value)
 // else 0; the pair controller acts only when it equals its own.
 s32 GetCurrentEntryVariant(void)
 {
-    s32 flags = g_currentEntry->flags;
+    s32 flags = g_currentLevel->flags;
     if ((flags & 4) == 0) {
         s32 bit = flags & 2;
         return bit != 0;
@@ -992,7 +992,7 @@ void BlendPairControllerPose(PairController* self)
         self->desc->m03(self);
     } else {
         BlendMotion* k = &self->kin;
-        f32 dt = g_currentEntry->dt;
+        f32 dt = g_currentLevel->scatterLevel;
         f32 v = k->pos + dt * (k->vel + dt * k->acc);
         f32 lo = g_unitRange.lo;
         f32 hi = g_unitRange.hi;
@@ -1130,7 +1130,7 @@ void SetPairControllerState(PairController* self, s32 state)
     case 1: {
         if (self->id64C < 3) {
             if (self->id64C >= 0) {
-                if (g_currentEntry->f14) {
+                if (g_currentLevel->f14) {
                     self->link = 0;
                 } else {
                     self->link = (LinkedObject*)FindFirstObjectById(self->world, 0x105, 0x33B, 0);
@@ -2401,7 +2401,7 @@ acc:
 two:
     r = 2;
 flags:
-    g = *(s32**)&g_currentEntry;
+    g = *(s32**)&g_currentLevel;
     bits = *g;
     r = (bits & 2) ? 3 : r;
 out:

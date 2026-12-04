@@ -25,11 +25,11 @@ void InitCounterCaption(Obj_1AAF88_eu* self)
         self->f264 = &g_saveData->lives;
         break;
     case 4:
-        self->f264 = &g_currentEntry->count64;
+        self->f264 = &g_currentLevel->clueBottlesFound;
         self->f268 = &g_currentWorld->count2300;
         break;
     case 5:
-        self->f264 = &g_currentLevelRecord->f438;
+        self->f264 = &g_currentEpisode->keysFound;
         break;
     case 6:
         self->f264 = &g_saveData->coins;

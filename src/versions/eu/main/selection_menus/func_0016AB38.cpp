@@ -13,13 +13,13 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
         s32 c = self->lastChoice;
         if (c < 2) break;
         s32 d = c - 1;
-        if (g_saveData->levels[d].f448 & 0x20) break;
-        if (g_saveData->levels[c].f448 & 1) break;
+        if (g_saveData->episodes[d].flags & 0x20) break;
+        if (g_saveData->episodes[c].flags & 1) break;
         self->lastChoice = d;
     }
     for (s32 i = 1; i <= self->lastChoice; i++) {
         StateTrigger* o = self->levelObjects[i - 1];
-        if (o && (g_saveData->levels[i].f448 & 1)) o->desc->m02(o);
+        if (o && (g_saveData->episodes[i].flags & 1)) o->desc->m02(o);
     }
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
@@ -28,9 +28,9 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
             s32 v = 0;
             switch (i) {
             case 0: v = 1; break;
-            case 1: v = ComputeCompletionMask() >> 1; v &= 1; break;
-            case 2: v = ComputeCompletionMask() >> 2; v &= 1; break;
-            case 3: v = ComputeCompletionMask() >> 3; v &= 1; break;
+            case 1: v = ComputeCompletedGoals() >> 1; v &= 1; break;
+            case 2: v = ComputeCompletedGoals() >> 2; v &= 1; break;
+            case 3: v = ComputeCompletedGoals() >> 3; v &= 1; break;
             }
             if (v) {
                 self->pendingSequence = c;
@@ -41,12 +41,12 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
     s32 idx;
     if (self->pendingSequence) {
         idx = 0;
-    } else if (g_previousLevelIndex != -1 && (g_saveData->levels[g_previousLevelIndex].f448 & 1)) {
-        idx = g_previousLevelIndex;
+    } else if (g_previousEpisodeIndex != -1 && (g_saveData->episodes[g_previousEpisodeIndex].flags & 1)) {
+        idx = g_previousEpisodeIndex;
     } else {
         s32 c = self->lastChoice;
         idx = c;
-        if ((g_saveData->levels[c].f448 & 1) == 0) idx = c - 1;
+        if ((g_saveData->episodes[c].flags & 1) == 0) idx = c - 1;
     }
     SetCurrentObjectChoice(self, idx, 0);
     if (self->walkers[2].walker || self->walkers[3].walker) {

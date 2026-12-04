@@ -1126,7 +1126,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         case 0x13E: {
             f32 left = GetAnimationMarkerTime(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x140) - msg->time;
             self->effectCount = 0;
-            s32 most = g_currentLevelRecord->f438;
+            s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
             s32 n = MinOfCounts(count, most);
             for (s32 i = 0; i < n; i++) {
@@ -1152,7 +1152,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 i;
             for (i = 0; i < ((WalkerHost*)self->walkerHost)->count; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
-                s32 most = g_currentLevelRecord->f438;
+                s32 most = g_currentEpisode->keysFound;
                 if (i < most) {
                     if (!(most < ((WalkerHost*)self->walkerHost)->count)) {
                         SetStateWalkerTarget((StateWalker*)h->walker, 0x22F);
@@ -1163,9 +1163,9 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                     SetStateWalkerTarget((StateWalker*)h->walker, 0x231);
                 }
             }
-            if (!(g_currentLevelRecord->f438 < ((WalkerHost*)self->walkerHost)->count)) {
+            if (!(g_currentEpisode->keysFound < ((WalkerHost*)self->walkerHost)->count)) {
                 SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->f2D8), 0x22F);
-                g_currentLevelRecord->f448 |= ((WalkerHost*)self->walkerHost)->levelFlag;
+                g_currentEpisode->flags |= ((WalkerHost*)self->walkerHost)->levelFlag;
             } else {
                 SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->f2D8), 0x230);
             }
@@ -1175,7 +1175,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
             f32 left = e[0] - ((PlayerNoticePlayer*)self->stateAnimPlayer)->time;
             self->effectCount = 0;
-            s32 most = g_currentLevelRecord->f438;
+            s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
             s32 n = MinOfCounts(count, most);
             for (i = 0; i < n; i++) {
@@ -5010,7 +5010,7 @@ walker:
         if (target != cur && target != -1) {
             return;
         }
-        if (g_currentLevelRecord->f438 > 0) {
+        if (g_currentEpisode->keysFound > 0) {
             g_player->walkerHost = host;
             SetPlayerState(g_player, 9, 0x1E);
             return;

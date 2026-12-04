@@ -60,7 +60,7 @@ s32 TestStepWaitConditions(StepSequence* self)
             break;
         case 14:
         {
-            G27C230* fl = g_currentEntry;
+            LevelRecord* fl = g_currentLevel;
             u32 t = fl->bits & 4;
             r = t != 0;
         }

@@ -839,7 +839,7 @@ extern const char g_scrambledPassword[24];
 
 
 // The code ending in Square, Square, Square: a test left in the game. In A Perilous Ascent (level
-// 0x400) with completion mask bits 2 and 4 (ComputeCompletionMask), 99 coins and no lives left, it
+// 0x400) with completion mask bits 2 and 4 (ComputeCompletedGoals), 99 coins and no lives left, it
 // shows "The password is: chetkido" for 10 seconds. The word is kept scrambled (each byte xor 0x23)
 // and decoded into a buffer here.
 void ShowPasswordMessage(void)
@@ -847,8 +847,8 @@ void ShowPasswordMessage(void)
     char text[0x40];
     char buf[0x10];
 
-    if ((g_saveData->levelIndex << 8 | g_saveData->entryIndex) == 0x400) {
-        if ((ComputeCompletionMask() & 6) == 6) {
+    if ((g_saveData->episodeIndex << 8 | g_saveData->levelIndex) == 0x400) {
+        if ((ComputeCompletedGoals() & 6) == 6) {
             if (g_saveData->coins == 99 && g_saveData->lives == 0) {
                 char* p = buf;
                 CopyString(p, (const char*)g_scrambledPassword);

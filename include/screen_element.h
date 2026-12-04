@@ -358,7 +358,7 @@ struct ChoiceGridCaption : ScreenElement {
 // The states of g_timerCaption (SprintCaption::state), the Master Thief Sprint's caption.
 enum SprintCaptionState {
     SPRINT_CAPTION_STATE_OFF = 0,
-    SPRINT_CAPTION_STATE_AVAILABLE = 1,     // at the level's start when its entry passes CheckEntryThreeBitRequirement: the sprint can be started [inference]
+    SPRINT_CAPTION_STATE_AVAILABLE = 1,     // at the level's start when its entry passes IsSprintUnlocked: the sprint can be started [inference]
     SPRINT_CAPTION_STATE_RUNNING = 2,       // "Beginning Master Thief Sprint!": the timer counts down (SetBestTimeState)
     SPRINT_CAPTION_STATE_FINISHED = 3,      // the timer stopped: the result page is opened (SetBestTimeState)
     SPRINT_CAPTION_STATE_LEFT_LEVEL = 4,    // set when the level is left while the state is 2 or more (oscillator.cpp)
@@ -418,7 +418,7 @@ void SetScreenElementClock(ScreenElement* self, f32* clock);
 // its table (D_0026EC70 and the four sub-elements of D_00272E08 have the base's table D_00218330).
 extern CounterCaption g_livesCaption;    // D_00217E30
 extern CounterCaption g_collectedItemCaption;    // D_00217E80
-extern CounterCaption D_0026CBC8;    // D_00217ED0
+extern CounterCaption g_keyCountCaption;    // D_00217ED0
 extern CounterCaption g_coinCountCaption;    // D_00217F20
 extern CounterCaption g_pairControllerCountCaption;    // D_00217F70
 extern CounterCaption g_gaugeAmountCaption;    // D_00217FC0

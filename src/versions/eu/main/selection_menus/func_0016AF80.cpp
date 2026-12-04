@@ -4,7 +4,7 @@ typedef void (*VFnV_16AF80)(void* self);
 typedef void (*VFnS_16AF80)(void* self, const char* s);
 const char* GetTextTableEntry(s32 id);
 void SetScreenElementByteText(void* self, const char* s);
-void SetElementWideTextFromIndexedCounts(void* self);
+void SetEpisodeSummaryWideText(void* self);
 extern char D_eu_0024CC20[];
 struct Obj_16AF80_eu {
     void** vtbl;
@@ -23,9 +23,9 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
         void** vt = *(void***)(&g_copiedTextCaption);
         ((VFnS_16AF80)vt[8])((&g_copiedTextCaption), GetTextTableEntry(0x16));
     } else {
-        s32 flags = g_saveData->levels[self->choice].f448;
+        s32 flags = g_saveData->episodes[self->choice].flags;
         if (flags & 1) {
-            SetElementWideTextFromIndexedCounts((&g_copiedTextCaption));
+            SetEpisodeSummaryWideText((&g_copiedTextCaption));
         } else if (self->choice == self->walkerChoice) {
             void** vt = *(void***)(&g_copiedTextCaption);
             ((VFnS_16AF80)vt[8])((&g_copiedTextCaption), GetTextTableEntry(0x18));

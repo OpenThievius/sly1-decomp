@@ -42,7 +42,7 @@ void SetWarpMenuOpen(Obj_1F1C90_eu* self, s32 a1)
             SetScreenElementSlideInTime(self, an->length);
         }
         GameProgress* g = g_saveData;
-        if (((g->levelIndex << 8) | g->entryIndex) == 0x308) {
+        if (((g->episodeIndex << 8) | g->levelIndex) == 0x308) {
             PauseStagedBankVoice();
         }
         self->vtbl[14](self);
@@ -60,7 +60,7 @@ void SetWarpMenuOpen(Obj_1F1C90_eu* self, s32 a1)
             ClearPadSelectFlags(1);
             SetElementStackState(&g_elementStack, 3);
             GameProgress* g = g_saveData;
-            if (((g->levelIndex << 8) | g->entryIndex) == 0x308) {
+            if (((g->episodeIndex << 8) | g->levelIndex) == 0x308) {
                 ResumeStagedBankVoice();
             }
         }

@@ -5,7 +5,7 @@ extern s32 D_eu_00263710;
 
 void ResumeAtSavedLevel(void)
 {
-    SessionKey* k = (SessionKey*)LookupEntryById((g_saveData->levelIndex << 8) | g_saveData->entryIndex);
+    SessionKey* k = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (k == 0) {
         k = (SessionKey*)((u8*)&g_sessionFadeKey + D_eu_00263710 * 0x20);
     }

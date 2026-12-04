@@ -1096,7 +1096,7 @@ void SetWorld5CountdownState(World5Countdown* self, s32 state)
         SetWorldActiveFollower(self->world, self);
         break;
     case 2:
-        MarkLevelDone(5);
+        MarkBossBeaten(5);
         StartMemoryCardSave(&g_memoryCard);
         break;
     }

@@ -8,7 +8,7 @@
 #include "class_descriptor.h"
 #include "asm_func.h"
 #include "anim_curve.h"
-#include "keyed_entry.h"
+#include "level_info.h"
 #include "key_record.h"
 #include "screen_element.h"
 #include "level_entry.h"
@@ -167,52 +167,52 @@ extern const ClassDescriptor<48> g_currentPlacedObjectClass;
 extern const ClassDescriptor<48> g_codeChecksumClass;
 extern const ClassDescriptor<28> g_worldClass;
 extern const ClassDescriptor<28> g_cameraClass;
-extern const char g_entryNameSplash[8];
-extern const char g_entryNameParisFrance[16];
-extern const char g_entryNameTheHideout[16];
-extern const char g_entryNameAStealthyApproach[24];
-extern const char g_entryNameProwlingTheGrounds[24];
-extern const char g_entryNameHighClassHeist[24];
-extern const char g_entryNameIntoTheMachine[24];
-extern const char g_entryNameACunningDisguise[24];
-extern const char g_entryNameTheFireDownBelow[24];
-extern const char g_entryNameTreasureInTheDepths[24];
-extern const char g_entryNameTheGunboatGraveyard[24];
-extern const char g_entryNameTheEyeOfTheStorm[24];
-extern const char g_entryNameARockyStart[16];
-extern const char g_entryNameMuggshotsTurf[16];
-extern const char g_entryNameBoneyardCasino[16];
-extern const char g_entryNameMurraysBigGamble[24];
-extern const char g_entryNameAtTheDogTrack[24];
-extern const char g_entryNameTwoToTango[16];
-extern const char g_entryNameStraightToTheTop[24];
-extern const char g_entryNameBackAlleyHeist[24];
-extern const char g_entryNameLastCall[16];
-extern const char g_entryNameTheDreadSwampPath[24];
-extern const char g_entryNameTheSwampsDarkCenter[24];
-extern const char g_entryNameTheLairOfTheBeast[24];
-extern const char g_entryNameAGraveUndertaking[24];
-extern const char g_entryNamePiranhaLake[16];
-extern const char g_entryNameDescentIntoDanger[24];
-extern const char g_entryNameAGhastlyVoyage[24];
-extern const char g_entryNameDownHomeCooking[24];
-extern const char g_entryNameADeadlyDance[16];
-extern const char g_entryNameAPerilousAscent[24];
-extern const char g_entryNameInsideTheStronghold[24];
-extern const char g_entryNameFlamingTempleOfFlame[24];
-extern const char g_entryNameTheUnseenFoe[16];
-extern const char g_entryNameTheKingOfTheHill[24];
-extern const char g_entryNameRapidFireAssault[24];
-extern const char g_entryNameDuelByTheDragon[24];
-extern const char g_entryNameADesperateRace[24];
-extern const char g_entryNameFlameFu[16];
-extern const char g_entryNameAHazardousPath[24];
-extern const char g_entryNameBurningRubber[16];
-extern const char g_entryNameADaringRescue[16];
-extern const char g_entryNameBentleyComesThrough[24];
-extern const char g_entryNameATemporaryTruce[24];
-extern const char g_entryNameSinkingPeril[16];
-extern const char g_entryNameAStrangeReunion[24];
+extern const char g_levelNameSplash[8];
+extern const char g_levelNameParisFrance[16];
+extern const char g_levelNameTheHideout[16];
+extern const char g_levelNameAStealthyApproach[24];
+extern const char g_levelNameProwlingTheGrounds[24];
+extern const char g_levelNameHighClassHeist[24];
+extern const char g_levelNameIntoTheMachine[24];
+extern const char g_levelNameACunningDisguise[24];
+extern const char g_levelNameTheFireDownBelow[24];
+extern const char g_levelNameTreasureInTheDepths[24];
+extern const char g_levelNameTheGunboatGraveyard[24];
+extern const char g_levelNameTheEyeOfTheStorm[24];
+extern const char g_levelNameARockyStart[16];
+extern const char g_levelNameMuggshotsTurf[16];
+extern const char g_levelNameBoneyardCasino[16];
+extern const char g_levelNameMurraysBigGamble[24];
+extern const char g_levelNameAtTheDogTrack[24];
+extern const char g_levelNameTwoToTango[16];
+extern const char g_levelNameStraightToTheTop[24];
+extern const char g_levelNameBackAlleyHeist[24];
+extern const char g_levelNameLastCall[16];
+extern const char g_levelNameTheDreadSwampPath[24];
+extern const char g_levelNameTheSwampsDarkCenter[24];
+extern const char g_levelNameTheLairOfTheBeast[24];
+extern const char g_levelNameAGraveUndertaking[24];
+extern const char g_levelNamePiranhaLake[16];
+extern const char g_levelNameDescentIntoDanger[24];
+extern const char g_levelNameAGhastlyVoyage[24];
+extern const char g_levelNameDownHomeCooking[24];
+extern const char g_levelNameADeadlyDance[16];
+extern const char g_levelNameAPerilousAscent[24];
+extern const char g_levelNameInsideTheStronghold[24];
+extern const char g_levelNameFlamingTempleOfFlame[24];
+extern const char g_levelNameTheUnseenFoe[16];
+extern const char g_levelNameTheKingOfTheHill[24];
+extern const char g_levelNameRapidFireAssault[24];
+extern const char g_levelNameDuelByTheDragon[24];
+extern const char g_levelNameADesperateRace[24];
+extern const char g_levelNameFlameFu[16];
+extern const char g_levelNameAHazardousPath[24];
+extern const char g_levelNameBurningRubber[16];
+extern const char g_levelNameADaringRescue[16];
+extern const char g_levelNameBentleyComesThrough[24];
+extern const char g_levelNameATemporaryTruce[24];
+extern const char g_levelNameSinkingPeril[16];
+extern const char g_levelNameAStrangeReunion[24];
 extern const char g_levelCredits0100[];
 extern const char g_levelCredits0102[];
 extern const char g_levelCredits0103[];
@@ -545,53 +545,53 @@ extern const u32 g_discCheckSector = 0x14E0EF;
 extern const u32 g_discCheckExpectedCrc[2] = { 0x2E774159, 0 };
 extern const u32 g_sessionFadeKey[8] = { 0xFDC02D54, 0x0AB32899, 0x6BD9B0B8, 0x3C8FB5B8, 0x02EF0F96, 0xFDCCA9C0, 0x6BD9B0AD, 0x0AB165D8 };
 extern const u32 g_objectFadeIn[8] = { 0x2F5A2B8C, 0x7C1B2134, 0xF6CA6520, 0x75002C27, 0xB708AA18, 0x2F5705BF, 0xF6CA6529, 0x7C35CE16 };
-extern const KeyedEntry g_keyedEntries[46] = {
-    { { 0xFDC02D54, 0x0AB32899, 0x6BD9B0B8, 0x3C8FB5B8, 0x02EF0F96, 0xFDCCA9C0, 0x6BD9B0AD, 0x0AB165D8 }, 0x00000002, g_entryNameSplash, 0x00000000 },
-    { { 0x70692A0C, 0x7C1ADFDF, 0x8DDAB8A2, 0xFEC7AC06, 0xCF2C336D, 0x7065AED2, 0x8DDAB8A8, 0x7C53A53E }, 0x00000003, g_entryNameParisFrance, 0x00000000 },
-    { { 0x2F5A2B8C, 0x7C1B2134, 0xF6CA6520, 0x75002C27, 0xB708AA18, 0x2F5705BF, 0xF6CA6529, 0x7C35CE16 }, 0x00000004, g_entryNameTheHideout, 0x00000000 },
-    { { 0x21AE2EFD, 0x8032D4F4, 0x57308A08, 0xFCC368AF, 0x5AE57D3A, 0x21A31573, 0x57308A2D, 0x8078262F }, 0x00000100, g_entryNameAStealthyApproach, 0x0000000E },
-    { { 0x3A18A984, 0x43DF3FC4, 0x462872FD, 0x368F2E0E, 0xC389BEF7, 0x3A1358E8, 0x462872DB, 0x439A73E7 }, 0x00000101, g_entryNameProwlingTheGrounds, 0x00000000 },
-    { { 0x8AFD3960, 0xAC2F4521, 0xF66CA215, 0x7550F254, 0x1C0429D2, 0x8AF1EF1F, 0xF66CA234, 0xAC131937 }, 0x00000102, g_entryNameHighClassHeist, 0x0000000E },
-    { { 0xFA00A4D4, 0x2B9592C6, 0x19333451, 0xF3021496, 0xED95088F, 0xFA0CDD98, 0x19333475, 0x2BC71397 }, 0x00000103, g_entryNameIntoTheMachine, 0x0000000E },
-    { { 0x55782648, 0x7C38E297, 0x6512C668, 0xB5AF751C, 0x49FAB8FB, 0x55741958, 0x6512C648, 0x7C0F6898 }, 0x00000104, g_entryNameACunningDisguise, 0x0000000E },
-    { { 0x5ED07C40, 0x4ACAA4FF, 0x4CF76E84, 0xDF64A3A2, 0xA0F55FC3, 0x5EDC7797, 0x4CF76E9B, 0x4AF304E9 }, 0x00000105, g_entryNameTheFireDownBelow, 0x0000000E },
-    { { 0x59A2D291, 0x6F41BEA4, 0xCEEE7857, 0xBF734963, 0x588DB2A7, 0x59AF9F96, 0xCEEE7870, 0x6F4D10EA }, 0x00000106, g_entryNameTreasureInTheDepths, 0x00000002 },
-    { { 0x0AF17BCA, 0x357EBDDD, 0x65AEC442, 0x209BF707, 0x2AA7CBEF, 0x0AFDDFA6, 0x65AEC46A, 0x354038F4 }, 0x00000107, g_entryNameTheGunboatGraveyard, 0x0000000E },
-    { { 0xBD799A28, 0xBB675614, 0xA2CFD3E5, 0x18D9F2E5, 0x1C494DB2, 0xBD75AA4A, 0xA2CFD3C7, 0xBB4013AF }, 0x00000108, g_entryNameTheEyeOfTheStorm, 0x00000000 },
-    { { 0x9443A65C, 0x6A8C5C73, 0xF461374C, 0xB7E0CF07, 0x32B103EF, 0x94481DBB, 0xF4613740, 0x6ADA3CC7 }, 0x00000200, g_entryNameARockyStart, 0x0000000E },
-    { { 0xB2C1322F, 0x027AF1AE, 0x73D1F95C, 0x7EDA6F1F, 0x65366029, 0xB2CDECDB, 0x73D1F953, 0x022CC41B }, 0x00000201, g_entryNameMuggshotsTurf, 0x00000000 },
-    { { 0xF6AA3766, 0x6EE44033, 0xC8CEDC91, 0xF54C0C2A, 0x413C17A4, 0xF6A6DD11, 0xC8CEDC9F, 0x6EA20BE1 }, 0x00000202, g_entryNameBoneyardCasino, 0x0000000E },
-    { { 0x96B81254, 0x87BFCA5D, 0x16A6D62F, 0x976F1995, 0xFE4CA8EC, 0x96B4DC09, 0x16A6D63D, 0x87866960 }, 0x00000203, g_entryNameMurraysBigGamble, 0x00000002 },
-    { { 0xE3D43512, 0x27982FB7, 0x516A4462, 0x7C1565F7, 0x1DEDAD16, 0xE3D8C137, 0x516A4471, 0x27A5D3A9 }, 0x00000204, g_entryNameAtTheDogTrack, 0x00000002 },
-    { { 0x3F452A5A, 0xE7DFCB19, 0x3D2FF024, 0x0A466EB9, 0xADD4FA33, 0x3F487850, 0x3D2FF034, 0xE79BCC30 }, 0x00000205, g_entryNameTwoToTango, 0x0000000E },
-    { { 0x27EEDC0C, 0x42D1114A, 0x2AFB9928, 0xAACE171D, 0xE50F8A06, 0x27E220C6, 0x2AFB9939, 0x4290349A }, 0x00000206, g_entryNameStraightToTheTop, 0x0000000E },
-    { { 0xB3590529, 0x2936FC1F, 0xE38710D4, 0xC8802051, 0xF19B17C4, 0xB35516D2, 0xE38710C0, 0x290A1469 }, 0x00000207, g_entryNameBackAlleyHeist, 0x0000000E },
-    { { 0x21CADA41, 0x635F5DD8, 0x1756DB03, 0x3DE92F94, 0x3CC24DD3, 0x21C12619, 0x1756DB0E, 0x636B749E }, 0x00000208, g_entryNameLastCall, 0x00000000 },
-    { { 0x4792B776, 0xDB3479C6, 0xD5D60AD4, 0x49270025, 0x0648E89D, 0x479ED350, 0xD5D60AFD, 0xDB7E83B6 }, 0x00000300, g_entryNameTheDreadSwampPath, 0x0000000E },
-    { { 0x70F7F5BA, 0xF3A4A6F8, 0x2B0CE758, 0x1B2E85EF, 0x941D6918, 0x70FAF97B, 0x2B0CE775, 0xF3F82427 }, 0x00000301, g_entryNameTheSwampsDarkCenter, 0x00000000 },
-    { { 0x4288AE87, 0xF946ECEE, 0x2EC30CB4, 0x9FDEF57C, 0xF31E36E5, 0x42840398, 0x2EC30C85, 0xF90AC054 }, 0x00000302, g_entryNameTheLairOfTheBeast, 0x0000000E },
-    { { 0x18553E3D, 0x147C896A, 0x2A4B495D, 0x98E7B7BC, 0xAD4148A7, 0x1859FC84, 0x2A4B4971, 0x1429F912 }, 0x00000303, g_entryNameAGraveUndertaking, 0x0000000E },
-    { { 0x14ADD7B5, 0x26637BFA, 0xF61DDB5C, 0xC6091F6E, 0x0E0C8BE4, 0x14A09263, 0xF61DDB73, 0x264A610B }, 0x00000304, g_entryNamePiranhaLake, 0x00000002 },
-    { { 0xD5FA54DB, 0x352BF531, 0xF504CCE4, 0xA52CA674, 0x56FC4BC8, 0xD5F64852, 0xF504CCD4, 0x35621799 }, 0x00000305, g_entryNameDescentIntoDanger, 0x0000000E },
-    { { 0xFC736514, 0x7BDCD02C, 0x07BCD396, 0x04D7BB91, 0xABA60A6C, 0xFC7F3E08, 0x07BCD3B8, 0x7B9C0BDE }, 0x00000306, g_entryNameAGhastlyVoyage, 0x00000002 },
-    { { 0x552F9A6D, 0x851FEF4D, 0x7ED446BB, 0xD56439EA, 0xEE405DE8, 0x5523D7FF, 0x7ED44690, 0x8506AECD }, 0x00000307, g_entryNameDownHomeCooking, 0x00000002 },
-    { { 0x631E0C66, 0x786F0552, 0x5CD8547B, 0x790F7F64, 0xE5763F4F, 0x6315D77D, 0x5CD85451, 0x782D1F0A }, 0x00000308, g_entryNameADeadlyDance, 0x00000000 },
-    { { 0xDDE3089F, 0xF6445E0B, 0x839A18B5, 0x12B38073, 0x24AD5171, 0xDDEE11AF, 0x839A18A3, 0xF613C5C4 }, 0x00000400, g_entryNameAPerilousAscent, 0x0000000E },
-    { { 0x09FCA124, 0x2FDB235A, 0x4E7C6634, 0x244D8BD6, 0xA817793B, 0x09F0CF50, 0x4E7C662D, 0x2F94FF1B }, 0x00000401, g_entryNameInsideTheStronghold, 0x00000000 },
-    { { 0x073DAB55, 0x33416024, 0x8CC5FB13, 0x38B05273, 0x2EBC58F1, 0x07364F1B, 0x8CC5FB08, 0x33176720 }, 0x00000402, g_entryNameFlamingTempleOfFlame, 0x0000000E },
-    { { 0x69193071, 0x64C2907F, 0x9D7744B7, 0x0D7B899C, 0xBCDFE0BF, 0x691561D2, 0x9D7744A0, 0x6486EFC7 }, 0x00000403, g_entryNameTheUnseenFoe, 0x0000000E },
-    { { 0x31C24155, 0x2A93133E, 0xF733F040, 0x1C2232DE, 0xB2A034DB, 0x31CF6446, 0xF733F05C, 0x2AD267C8 }, 0x00000404, g_entryNameTheKingOfTheHill, 0x00000002 },
-    { { 0x55F238FD, 0xA436D1AD, 0xF5C88A4C, 0x1862E8EB, 0xD61AFAD8, 0x55FE1E59, 0xF5C88A52, 0xA471F3B7 }, 0x00000405, g_entryNameRapidFireAssault, 0x00000002 },
-    { { 0x2390CCDD, 0xE7ABA666, 0x0A8E45C4, 0x6643FE22, 0x97D2FB1E, 0x239B04E5, 0x0A8E45DE, 0xE7F898A4 }, 0x00000406, g_entryNameDuelByTheDragon, 0x0000000E },
-    { { 0x0F84BC15, 0x5C2652BF, 0xBD31382E, 0x11FED1F7, 0xB4E14DA6, 0x0F880B96, 0xBD313833, 0x5C16E898 }, 0x00000407, g_entryNameADesperateRace, 0x00000002 },
-    { { 0xE4806B75, 0x1DE290C8, 0xDFCAEBC4, 0x4A1C6170, 0x71E1A8DE, 0xE48C2D92, 0xDFCAEBDC, 0x1DC193FE }, 0x00000408, g_entryNameFlameFu, 0x00000000 },
-    { { 0xD5B67B6A, 0x4854289A, 0xE1FCA832, 0x4F3C70E6, 0x2C782027, 0xD5BA4D2A, 0xE1FCA83A, 0x48678D7B }, 0x00000500, g_entryNameAHazardousPath, 0x00000000 },
-    { { 0xCB5C1CD2, 0x7DA13F74, 0xD29AD321, 0x41CC84D6, 0x212F6EC3, 0xCB50A252, 0xD29AD326, 0x7DBB77CD }, 0x00000502, g_entryNameBurningRubber, 0x00000000 },
-    { { 0x36E5CD84, 0x066ED834, 0x3DA04171, 0x7BE81ABD, 0x86A774CA, 0x36EE1EF8, 0x3DA04177, 0x06477F5B }, 0x00000503, g_entryNameADaringRescue, 0x00000000 },
-    { { 0x981B0998, 0x35E939CD, 0xE0016E8A, 0x7210407C, 0x923436E4, 0x9816461F, 0xE0016E88, 0x35E27074 }, 0x00000504, g_entryNameBentleyComesThrough, 0x00000000 },
-    { { 0x48C10A2C, 0xED11F262, 0xBF175611, 0x9D181905, 0x86D2E9A9, 0x48CC0FF3, 0xBF175614, 0xED3E4BF8 }, 0x00000505, g_entryNameATemporaryTruce, 0x00000000 },
-    { { 0x9EAE1C3C, 0xC2FEDE9B, 0x2AFD4D95, 0x573AF42F, 0xA18F6572, 0x9EA328CC, 0x2AFD4D91, 0xC2D3B7FC }, 0x00000506, g_entryNameSinkingPeril, 0x00000000 },
-    { { 0xAC0C665D, 0x524AA938, 0x33CB5B57, 0xE1FFC9B9, 0x35BE9ACD, 0xAC006598, 0x33CB5B54, 0x527D9E86 }, 0x00000508, g_entryNameAStrangeReunion, 0x00000000 },
+extern const LevelInfo g_levelInfos[46] = {
+    { { 0xFDC02D54, 0x0AB32899, 0x6BD9B0B8, 0x3C8FB5B8, 0x02EF0F96, 0xFDCCA9C0, 0x6BD9B0AD, 0x0AB165D8 }, 0x00000002, g_levelNameSplash, 0x00000000 },
+    { { 0x70692A0C, 0x7C1ADFDF, 0x8DDAB8A2, 0xFEC7AC06, 0xCF2C336D, 0x7065AED2, 0x8DDAB8A8, 0x7C53A53E }, 0x00000003, g_levelNameParisFrance, 0x00000000 },
+    { { 0x2F5A2B8C, 0x7C1B2134, 0xF6CA6520, 0x75002C27, 0xB708AA18, 0x2F5705BF, 0xF6CA6529, 0x7C35CE16 }, 0x00000004, g_levelNameTheHideout, 0x00000000 },
+    { { 0x21AE2EFD, 0x8032D4F4, 0x57308A08, 0xFCC368AF, 0x5AE57D3A, 0x21A31573, 0x57308A2D, 0x8078262F }, 0x00000100, g_levelNameAStealthyApproach, 0x0000000E },
+    { { 0x3A18A984, 0x43DF3FC4, 0x462872FD, 0x368F2E0E, 0xC389BEF7, 0x3A1358E8, 0x462872DB, 0x439A73E7 }, 0x00000101, g_levelNameProwlingTheGrounds, 0x00000000 },
+    { { 0x8AFD3960, 0xAC2F4521, 0xF66CA215, 0x7550F254, 0x1C0429D2, 0x8AF1EF1F, 0xF66CA234, 0xAC131937 }, 0x00000102, g_levelNameHighClassHeist, 0x0000000E },
+    { { 0xFA00A4D4, 0x2B9592C6, 0x19333451, 0xF3021496, 0xED95088F, 0xFA0CDD98, 0x19333475, 0x2BC71397 }, 0x00000103, g_levelNameIntoTheMachine, 0x0000000E },
+    { { 0x55782648, 0x7C38E297, 0x6512C668, 0xB5AF751C, 0x49FAB8FB, 0x55741958, 0x6512C648, 0x7C0F6898 }, 0x00000104, g_levelNameACunningDisguise, 0x0000000E },
+    { { 0x5ED07C40, 0x4ACAA4FF, 0x4CF76E84, 0xDF64A3A2, 0xA0F55FC3, 0x5EDC7797, 0x4CF76E9B, 0x4AF304E9 }, 0x00000105, g_levelNameTheFireDownBelow, 0x0000000E },
+    { { 0x59A2D291, 0x6F41BEA4, 0xCEEE7857, 0xBF734963, 0x588DB2A7, 0x59AF9F96, 0xCEEE7870, 0x6F4D10EA }, 0x00000106, g_levelNameTreasureInTheDepths, 0x00000002 },
+    { { 0x0AF17BCA, 0x357EBDDD, 0x65AEC442, 0x209BF707, 0x2AA7CBEF, 0x0AFDDFA6, 0x65AEC46A, 0x354038F4 }, 0x00000107, g_levelNameTheGunboatGraveyard, 0x0000000E },
+    { { 0xBD799A28, 0xBB675614, 0xA2CFD3E5, 0x18D9F2E5, 0x1C494DB2, 0xBD75AA4A, 0xA2CFD3C7, 0xBB4013AF }, 0x00000108, g_levelNameTheEyeOfTheStorm, 0x00000000 },
+    { { 0x9443A65C, 0x6A8C5C73, 0xF461374C, 0xB7E0CF07, 0x32B103EF, 0x94481DBB, 0xF4613740, 0x6ADA3CC7 }, 0x00000200, g_levelNameARockyStart, 0x0000000E },
+    { { 0xB2C1322F, 0x027AF1AE, 0x73D1F95C, 0x7EDA6F1F, 0x65366029, 0xB2CDECDB, 0x73D1F953, 0x022CC41B }, 0x00000201, g_levelNameMuggshotsTurf, 0x00000000 },
+    { { 0xF6AA3766, 0x6EE44033, 0xC8CEDC91, 0xF54C0C2A, 0x413C17A4, 0xF6A6DD11, 0xC8CEDC9F, 0x6EA20BE1 }, 0x00000202, g_levelNameBoneyardCasino, 0x0000000E },
+    { { 0x96B81254, 0x87BFCA5D, 0x16A6D62F, 0x976F1995, 0xFE4CA8EC, 0x96B4DC09, 0x16A6D63D, 0x87866960 }, 0x00000203, g_levelNameMurraysBigGamble, 0x00000002 },
+    { { 0xE3D43512, 0x27982FB7, 0x516A4462, 0x7C1565F7, 0x1DEDAD16, 0xE3D8C137, 0x516A4471, 0x27A5D3A9 }, 0x00000204, g_levelNameAtTheDogTrack, 0x00000002 },
+    { { 0x3F452A5A, 0xE7DFCB19, 0x3D2FF024, 0x0A466EB9, 0xADD4FA33, 0x3F487850, 0x3D2FF034, 0xE79BCC30 }, 0x00000205, g_levelNameTwoToTango, 0x0000000E },
+    { { 0x27EEDC0C, 0x42D1114A, 0x2AFB9928, 0xAACE171D, 0xE50F8A06, 0x27E220C6, 0x2AFB9939, 0x4290349A }, 0x00000206, g_levelNameStraightToTheTop, 0x0000000E },
+    { { 0xB3590529, 0x2936FC1F, 0xE38710D4, 0xC8802051, 0xF19B17C4, 0xB35516D2, 0xE38710C0, 0x290A1469 }, 0x00000207, g_levelNameBackAlleyHeist, 0x0000000E },
+    { { 0x21CADA41, 0x635F5DD8, 0x1756DB03, 0x3DE92F94, 0x3CC24DD3, 0x21C12619, 0x1756DB0E, 0x636B749E }, 0x00000208, g_levelNameLastCall, 0x00000000 },
+    { { 0x4792B776, 0xDB3479C6, 0xD5D60AD4, 0x49270025, 0x0648E89D, 0x479ED350, 0xD5D60AFD, 0xDB7E83B6 }, 0x00000300, g_levelNameTheDreadSwampPath, 0x0000000E },
+    { { 0x70F7F5BA, 0xF3A4A6F8, 0x2B0CE758, 0x1B2E85EF, 0x941D6918, 0x70FAF97B, 0x2B0CE775, 0xF3F82427 }, 0x00000301, g_levelNameTheSwampsDarkCenter, 0x00000000 },
+    { { 0x4288AE87, 0xF946ECEE, 0x2EC30CB4, 0x9FDEF57C, 0xF31E36E5, 0x42840398, 0x2EC30C85, 0xF90AC054 }, 0x00000302, g_levelNameTheLairOfTheBeast, 0x0000000E },
+    { { 0x18553E3D, 0x147C896A, 0x2A4B495D, 0x98E7B7BC, 0xAD4148A7, 0x1859FC84, 0x2A4B4971, 0x1429F912 }, 0x00000303, g_levelNameAGraveUndertaking, 0x0000000E },
+    { { 0x14ADD7B5, 0x26637BFA, 0xF61DDB5C, 0xC6091F6E, 0x0E0C8BE4, 0x14A09263, 0xF61DDB73, 0x264A610B }, 0x00000304, g_levelNamePiranhaLake, 0x00000002 },
+    { { 0xD5FA54DB, 0x352BF531, 0xF504CCE4, 0xA52CA674, 0x56FC4BC8, 0xD5F64852, 0xF504CCD4, 0x35621799 }, 0x00000305, g_levelNameDescentIntoDanger, 0x0000000E },
+    { { 0xFC736514, 0x7BDCD02C, 0x07BCD396, 0x04D7BB91, 0xABA60A6C, 0xFC7F3E08, 0x07BCD3B8, 0x7B9C0BDE }, 0x00000306, g_levelNameAGhastlyVoyage, 0x00000002 },
+    { { 0x552F9A6D, 0x851FEF4D, 0x7ED446BB, 0xD56439EA, 0xEE405DE8, 0x5523D7FF, 0x7ED44690, 0x8506AECD }, 0x00000307, g_levelNameDownHomeCooking, 0x00000002 },
+    { { 0x631E0C66, 0x786F0552, 0x5CD8547B, 0x790F7F64, 0xE5763F4F, 0x6315D77D, 0x5CD85451, 0x782D1F0A }, 0x00000308, g_levelNameADeadlyDance, 0x00000000 },
+    { { 0xDDE3089F, 0xF6445E0B, 0x839A18B5, 0x12B38073, 0x24AD5171, 0xDDEE11AF, 0x839A18A3, 0xF613C5C4 }, 0x00000400, g_levelNameAPerilousAscent, 0x0000000E },
+    { { 0x09FCA124, 0x2FDB235A, 0x4E7C6634, 0x244D8BD6, 0xA817793B, 0x09F0CF50, 0x4E7C662D, 0x2F94FF1B }, 0x00000401, g_levelNameInsideTheStronghold, 0x00000000 },
+    { { 0x073DAB55, 0x33416024, 0x8CC5FB13, 0x38B05273, 0x2EBC58F1, 0x07364F1B, 0x8CC5FB08, 0x33176720 }, 0x00000402, g_levelNameFlamingTempleOfFlame, 0x0000000E },
+    { { 0x69193071, 0x64C2907F, 0x9D7744B7, 0x0D7B899C, 0xBCDFE0BF, 0x691561D2, 0x9D7744A0, 0x6486EFC7 }, 0x00000403, g_levelNameTheUnseenFoe, 0x0000000E },
+    { { 0x31C24155, 0x2A93133E, 0xF733F040, 0x1C2232DE, 0xB2A034DB, 0x31CF6446, 0xF733F05C, 0x2AD267C8 }, 0x00000404, g_levelNameTheKingOfTheHill, 0x00000002 },
+    { { 0x55F238FD, 0xA436D1AD, 0xF5C88A4C, 0x1862E8EB, 0xD61AFAD8, 0x55FE1E59, 0xF5C88A52, 0xA471F3B7 }, 0x00000405, g_levelNameRapidFireAssault, 0x00000002 },
+    { { 0x2390CCDD, 0xE7ABA666, 0x0A8E45C4, 0x6643FE22, 0x97D2FB1E, 0x239B04E5, 0x0A8E45DE, 0xE7F898A4 }, 0x00000406, g_levelNameDuelByTheDragon, 0x0000000E },
+    { { 0x0F84BC15, 0x5C2652BF, 0xBD31382E, 0x11FED1F7, 0xB4E14DA6, 0x0F880B96, 0xBD313833, 0x5C16E898 }, 0x00000407, g_levelNameADesperateRace, 0x00000002 },
+    { { 0xE4806B75, 0x1DE290C8, 0xDFCAEBC4, 0x4A1C6170, 0x71E1A8DE, 0xE48C2D92, 0xDFCAEBDC, 0x1DC193FE }, 0x00000408, g_levelNameFlameFu, 0x00000000 },
+    { { 0xD5B67B6A, 0x4854289A, 0xE1FCA832, 0x4F3C70E6, 0x2C782027, 0xD5BA4D2A, 0xE1FCA83A, 0x48678D7B }, 0x00000500, g_levelNameAHazardousPath, 0x00000000 },
+    { { 0xCB5C1CD2, 0x7DA13F74, 0xD29AD321, 0x41CC84D6, 0x212F6EC3, 0xCB50A252, 0xD29AD326, 0x7DBB77CD }, 0x00000502, g_levelNameBurningRubber, 0x00000000 },
+    { { 0x36E5CD84, 0x066ED834, 0x3DA04171, 0x7BE81ABD, 0x86A774CA, 0x36EE1EF8, 0x3DA04177, 0x06477F5B }, 0x00000503, g_levelNameADaringRescue, 0x00000000 },
+    { { 0x981B0998, 0x35E939CD, 0xE0016E8A, 0x7210407C, 0x923436E4, 0x9816461F, 0xE0016E88, 0x35E27074 }, 0x00000504, g_levelNameBentleyComesThrough, 0x00000000 },
+    { { 0x48C10A2C, 0xED11F262, 0xBF175611, 0x9D181905, 0x86D2E9A9, 0x48CC0FF3, 0xBF175614, 0xED3E4BF8 }, 0x00000505, g_levelNameATemporaryTruce, 0x00000000 },
+    { { 0x9EAE1C3C, 0xC2FEDE9B, 0x2AFD4D95, 0x573AF42F, 0xA18F6572, 0x9EA328CC, 0x2AFD4D91, 0xC2D3B7FC }, 0x00000506, g_levelNameSinkingPeril, 0x00000000 },
+    { { 0xAC0C665D, 0x524AA938, 0x33CB5B57, 0xE1FFC9B9, 0x35BE9ACD, 0xAC006598, 0x33CB5B54, 0x527D9E86 }, 0x00000508, g_levelNameAStrangeReunion, 0x00000000 },
 };
 extern const KeyRecord g_streamVoiceKeys[7] = {
     {0x239C1F4B, 0x4F1B6BCE, 0x332880C9, 0xDC1FC810, 0xB3EF7189, 0x239FB500, 0x332882F6, 0x4F1B486E},
@@ -631,7 +631,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_spinningSpriteElement,
     (void*)&g_livesCaption,
     (void*)&g_collectedItemCaption,
-    (void*)&D_0026CBC8,
+    (void*)&g_keyCountCaption,
     (void*)&g_coinCountCaption,
     (void*)&g_pairControllerCountCaption,
     (void*)&g_gaugeAmountCaption,

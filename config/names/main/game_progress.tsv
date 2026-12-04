@@ -16,26 +16,26 @@ func_0015FF58	UpdateWorldObjectLists	runs RegroupQueuedObjects, then UpdateGroup
 func_0015FF88	ResolveLookupIds	looks each of the idCount ids up with func_0015A480 and appends the non-null hits to found, then passes found to func_0015F8B0; slot 16
 func_00160050	AddLookupId	stores a value at ids[idCount] and increments idCount
 func_00160070	RunResetGameSession	a menu callback (D_0026482C): runs ResetGameSessionAndFade
-func_001600A0	FindKeyEntry	walks the 46 entries (stride 0x2C) of D_00247AF0 and returns the one whose key has the same words 2 ^ 6 as the argument's, or 0
-func_00160110	FindEntryById	walks the 46 keyed entries of D_00247AF0 and returns the one whose id equals its argument
-func_00160148	GetEntryName	returns the name field (+0x24) of the entry func_00160110 finds, or D_002623D0 when there is none
-func_00160180	LookupEntryById	returns what FindEntryById returns for the id it is given (ResumeAtSavedLevel and three others call it)
-func_001601A0	GetEntryIdByKey	returns the id of the entry func_001600A0 finds, or -1 when there is none
-func_001601D8	GetEntryFlags	returns the flags field (+0x28) of the entry func_00160110 finds, or 0
-func_00160208	CountCategoryFlags	over the entries whose id >> 8 equals the key, counts those with flag bit 2, 4 and 8 into its three out pointers
-func_001602A0	ComputeCompletionMask	starts from bits 1 to 3 and clears each bit some keyed entry's level entry lacks, and bit 1 when one of the five level records lacks flag 0x20 at +0x448 (func_001604B8 and seven others read it)
+func_001600A0	FindLevelInfoByKey	walks the 46 entries of g_levelInfos and returns the one whose world key is the same as the argument's (words 2 ^ 6), or 0
+func_00160110	FindLevelInfo	walks the 46 entries of g_levelInfos and returns the one with the level id (episode << 8 | level), or 0
+func_00160148	GetLevelName	the name ("A Stealthy Approach", ...) of the level with the id (FindLevelInfo), or g_missingLevelName
+func_00160180	LookupLevelInfo	returns FindLevelInfo of the id (ResumeAtSavedLevel and three others call it)
+func_001601A0	GetLevelIdByKey	the level id of the entry FindLevelInfoByKey finds for a world key, or -1
+func_001601D8	GetLevelFlags	the LevelFlag bits a level has (LevelInfo::flags: key, vault, sprint), or 0 when there is no such level
+func_00160208	CountEpisodeLevelFlags	over the levels of an episode (id >> 8), counts those that have a key, a vault and a sprint (LevelInfo::flags 2, 4, 8) into its three out pointers
+func_001602A0	ComputeCompletedGoals	the LevelFlag bits (key, vault, sprint) that every level having them has done; the key bit also needs the five bosses beaten (EPISODE_FLAG_BOSS_BEATEN)
 func_00160340	MarkProgressStageFlag	sets one of the bits 0x10, 0x40, 0x100, 0x400 and 0x1000 of g_saveData's word 0x19F4 for stages 1 to 5 (func_0016B190 calls it)
-func_001603E8	MarkLevelDone	sets bit 0x20 of the level record n (the bit func_00160B28 and func_001602A0 count) and the matching progress flag bits
-func_001604B8	ApplyCompletionFlags	sets bits of g_saveData's words 0x19F4 and 0x19F8 for modes 2, 4 and 8, the last two only when ComputeCompletionMask has the bit (MarkLevelDone calls it)
+func_001603E8	MarkBossBeaten	sets EPISODE_FLAG_BOSS_BEATEN (0x20) of an episode and its progress bits (0x19F4, and 0x10000 of 0x19F0 for episode 3), and for episode 5 UnlockGoalRewards(2); the fourth boss calls it (object_pool.cpp)
+func_001604B8	UnlockGoalRewards	sets the save's progress bits for a goal: 2 (the story) always, with movie bit 2; 4 (every vault) and 8 (every sprint, with movie bits 0xC) only when ComputeCompletedGoals has that goal
 func_00160578	FadeOutAndQueueMovie	starts the fade of D_00247AD0 and, for kind 2 or 4, queues movie 0xD or 0xE followed by 0xF (QueueMovieWithSuccessor)
 func_001605E8	ResetGameProgress	zeroes the 0x1A00-byte progress block, then sets its type 0x12, size, current-level fields and -1 slot before func_001A7E90
 func_00160650	ChecksumGameProgress	adds up every byte of the progress block from +0xC to its end
-func_00160690	SetCurrentLevelEntry	finds the entry by key (func_001601A0), splits it into level (>>8) and entry (&0xFF, 0x78 bytes each), stores both pointers in D_002623C4/C8 and marks both visited
+func_00160690	EnterLevel	makes a level current: looks its id up by world key, points g_currentEpisode and g_currentLevel at its records, applies the arrival flags (reset lives and charms, restore the checkpoint, reset the session) and marks both visited
 func_001607D0	AddElapsedTime	adds dx to the progress total at +0xC, the current level's total at +0x444 and the current entry's at +4
-func_00160810	GetLevelEntryByKey	maps key (level<<8 | entry) to the 0x78-byte entry inside the level table of D_002623C0, or 0 for -1
-func_00160850	GetLevelEntryWord	returns the first word of the level entry GetLevelEntryByKey finds, or 0
-func_00160880	ResetGameSession	resets g_saveData (ResetGameProgress), D_00269984, the pair D_002623D8, g_scatterController, g_buttonCodeFlags and g_previousLevelIndex, then the reserve counts (ResetLivesAndCharms)
-func_001608E0	ResetLivesAndCharms	sets g_saveData->lives to 5 (the manual's starting lives) and luckyCharms to 0 and resets the flag table (ResetFlagTable); ResetGameSession calls it, and SetCurrentLevelEntry when lives are below 0 or its flag 2 is set
+func_00160810	GetLevelRecord	the record (0x78 bytes) of the level with the id in g_saveData, or 0 for -1
+func_00160850	GetLevelRecordFlags	the LevelFlag bits done in the level with the id (GetLevelRecord), or 0
+func_00160880	ResetGameSession	resets g_saveData (ResetGameProgress), D_00269984, the pair D_002623D8, g_scatterController, g_buttonCodeFlags and g_previousEpisodeIndex, then the reserve counts (ResetLivesAndCharms)
+func_001608E0	ResetLivesAndCharms	sets g_saveData->lives to 5 (the manual's starting lives) and luckyCharms to 0 and resets the flag table (ResetFlagTable); ResetGameSession calls it, and EnterLevel when lives are below 0 or its flag 2 is set
 func_00160918	ResetGameSessionAndFade	runs ResetGameSession and starts the fade of D_00247AB0
 func_00160948	ResumeAtSavedLevel	finds the entry of g_saveData's level key (0x19D8, 0x19DC) and fades to it, or, when the element stack is in state 1 at that level, stops the animation players of object 0x494 and moves the element stack to state 3
 func_00160B28	ComputeCompletionPercent	counts the done bits of every keyed entry and the five level-done bits against their total, returns 0, 100 or the percentage clamped to 1..99
@@ -87,4 +87,4 @@ func_001626D8	AddVertex	stores the current vertex into the list and, when the li
 func_00162810	CollectNonNullRefs	allocates capacity words and copies in the non-null ref of each item, leaving the compacted array at refs
 func_eu_00160568	SelectLanguageFromSystem	only in PAL: maps its argument, the system language GetSystemLanguage returns, through the 7-word table D_eu_0024CB00 and stores in D_eu_00263710 the index of the first of the five language ids D_eu_002636D8 that matches; PAL's func_00160538 (paired with RunResetGameSession) calls it after clearing D_eu_00263710
 func_eu_00160620	SelectLanguage	only in PAL: stores in D_eu_00263710 the index of its argument among the five language ids D_eu_002636D8; ActivatePauseMenuSelection calls it for the menu rows 0x1B to 0x21 with the row less 0x1B
-func_eu_00160680	FindKeyEntryByAnyKey	only in PAL, in place of US FindKeyEntry (func_001600A0, absent from PAL): walks the 0xAC-byte records of D_eu_002490F0, each with five 0x20-byte keys, and returns the record holding a key equal to the argument (or with the same words 2 ^ 6), else 0; GetEntryIdByKey reads the record's id at +0xA0
+func_eu_00160680	FindLevelInfoByAnyKey	only in PAL, in place of US FindLevelInfoByKey (func_001600A0, absent from PAL): walks PAL's level table D_eu_002490F0 (0xAC-byte records, each with five 0x20-byte world keys, one per language [inference]) and returns the record holding the key

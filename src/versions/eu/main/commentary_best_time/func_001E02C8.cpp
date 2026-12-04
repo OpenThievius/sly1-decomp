@@ -41,11 +41,11 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_timerRateExponent));
         SetTimerLimit(&g_timerElement, zero, 0);
         StartTimerCounting(&g_timerElement);
-        G27C230* cam = g_currentEntry;
+        LevelRecord* cam = g_currentLevel;
         if (cam->flags & 8) {
             char time[32];
             u16 text[128];
-            f32 t = cam->f08;
+            f32 t = cam->sprintBestTimeLeft;
             if (t < one) {
                 FormatToString(time, " &10.%d", (s32)(t * 10.0f));
             } else {
@@ -70,10 +70,10 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
         s32 id;
         f32 t = o->f578;
         if (0.0f < t) {
-            G27C230* cam = g_currentEntry;
+            LevelRecord* cam = g_currentLevel;
             if (cam->flags & 8) {
-                if (cam->f08 < t) {
-                    cam->f08 = t;
+                if (cam->sprintBestTimeLeft < t) {
+                    cam->sprintBestTimeLeft = t;
                     id = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
                     StartMemoryCardSave(&g_memoryCard);
                 } else {
@@ -82,16 +82,16 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
             } else {
                 id = PAUSE_MENU_PAGE_SPRINT_BEATEN;
                 cam->flags |= 8;
-                cam->f08 = o->f578;
-                g_currentLevelRecord->f440 = g_currentLevelRecord->f440 + 1;
-                if (ComputeCompletionMask() & 8) {
-                    ApplyCompletionFlags(8);
+                cam->sprintBestTimeLeft = o->f578;
+                g_currentEpisode->sprintsBeaten = g_currentEpisode->sprintsBeaten + 1;
+                if (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) {
+                    UnlockGoalRewards(LEVEL_FLAG_SPRINT);
                     StartMemoryCardSave(&g_memoryCard);
                 }
             }
         } else {
             id = PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
-            if (g_currentEntry->flags & 8) {
+            if (g_currentLevel->flags & 8) {
                 id = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
             }
         }

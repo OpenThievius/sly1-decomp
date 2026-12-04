@@ -9,7 +9,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
     u32 i;
     s32 k;
     for (i = 0; i < 0x2E; i++) {
-        u8* e = (u8*)g_keyedEntries + i * 0xAC;
+        u8* e = (u8*)g_levelInfos + i * 0xAC;
         u32 v = *(u32*)(e + 0xA0);
         s32 idx = (s32)v >> 8;
         if (idx != 0) {

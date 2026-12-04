@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// Returns the text id 0xA4 of the object FindEntryById gives (passing its key through), or PAL's empty string D_eu_0027F0B0 when there is none.
+// Returns the text id 0xA4 of the object FindLevelInfo gives (passing its key through), or PAL's empty string D_eu_0027F0B0 when there is none.
 extern char D_eu_0027F0B0[];
 struct Obj_eu_00160750 { u8 pad[0xA4]; s32 fA4; };
-void* FindEntryById(s32 key);
+void* FindLevelInfo(s32 key);
 char* GetTextTableEntry(s32 id);
 
-void* GetEntryName(s32 key)
+void* GetLevelName(s32 key)
 {
-    Obj_eu_00160750* o = (Obj_eu_00160750*)FindEntryById(key);
+    Obj_eu_00160750* o = (Obj_eu_00160750*)FindLevelInfo(key);
     if (o != 0) {
         return GetTextTableEntry(o->fA4);
     }

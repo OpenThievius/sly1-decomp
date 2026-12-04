@@ -147,17 +147,17 @@ void ResetPathFollower(PathFollower* st);
 void SetCachedVoiceParamBuiltin(void* self, s32 a, s32 b);
 s32 GetCachedVoiceParamBuiltin(void*,s32);
 void RefreshCachedVoiceParamBuiltin(void* unused, s32 a1, s32 a2);
-s32 TestLevelEntryFlag1(void* self, s32 obj);
-s32 TestLevelEntryFlag2(void* self, s32 obj);
-s32 TestLevelEntryFlag4(void* self, s32 obj);
-s32 TestLevelEntryFlag8(void* self, s32 obj);
-s32 CheckEntryOneBitRequirement(World* a0, s32 a1);
-s32 CheckEntryTwoBitRequirement(void* x, s32 v);
-s32 CheckEntryThreeBitRequirement(void* x, s32 v);
+s32 IsLevelVisited(void* self, s32 obj);
+s32 IsKeyFound(void* self, s32 obj);
+s32 IsVaultOpened(void* self, s32 obj);
+s32 IsSprintBeaten(void* self, s32 obj);
+s32 IsKeyUnlocked(World* a0, s32 a1);
+s32 IsVaultUnlocked(void* x, s32 v);
+s32 IsSprintUnlocked(void* x, s32 v);
 void SetEntrySlotValue(void* self, s32 obj, s32 key, s32 value);
 s32 GetEntrySlotValue(void* self, s32 obj, s32 key);
-s32 IsLevelRecordComplete(void* x, s32 v);
-s32 IsLevelDone(void* self, s32 index);
+s32 IsEpisodeVisited(void* x, s32 v);
+s32 IsBossBeaten(void* self, s32 index);
 s32 RecomputeSaveCompletion(void* self);
 void ScatterRandomObjects(void* unused, s32 a, s32 b, void* c);
 void AcquirePadSelectFlag(World* a0);
@@ -1590,7 +1590,7 @@ ScriptValue* PopScriptIopChannel2Setting(ScriptValue* ret, World* obj, s32 unuse
 }
 
 // Script function: whether bit 0x1 of the level entry's word is set, as a bool.
-ScriptValue* TestScriptLevelEntryFlag1(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
+ScriptValue* IsScriptLevelVisited(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1601,14 +1601,14 @@ ScriptValue* TestScriptLevelEntryFlag1(ScriptValue* ret, World* obj, s32 unused,
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetScriptValueBool(&q, TestLevelEntryFlag1(obj, out));
+    SetScriptValueBool(&q, IsLevelVisited(obj, out));
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
     return ret;
 }
 
 // Script function: whether bit 0x2 of the level entry's word is set, as a bool.
-ScriptValue* TestScriptLevelEntryFlag2(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
+ScriptValue* IsScriptKeyFound(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1619,14 +1619,14 @@ ScriptValue* TestScriptLevelEntryFlag2(ScriptValue* ret, World* obj, s32 unused,
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetScriptValueBool(&q, TestLevelEntryFlag2(obj, out));
+    SetScriptValueBool(&q, IsKeyFound(obj, out));
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
     return ret;
 }
 
 // Script function: whether bit 0x4 of the level entry's word is set, as a bool.
-ScriptValue* TestScriptLevelEntryFlag4(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
+ScriptValue* IsScriptVaultOpened(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1637,14 +1637,14 @@ ScriptValue* TestScriptLevelEntryFlag4(ScriptValue* ret, World* obj, s32 unused,
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetScriptValueBool(&q, TestLevelEntryFlag4(obj, out));
+    SetScriptValueBool(&q, IsVaultOpened(obj, out));
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
     return ret;
 }
 
 // Script function: whether bit 0x8 of the level entry's word is set, as a bool.
-ScriptValue* TestScriptLevelEntryFlag8(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
+ScriptValue* IsScriptSprintBeaten(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1655,7 +1655,7 @@ ScriptValue* TestScriptLevelEntryFlag8(ScriptValue* ret, World* obj, s32 unused,
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetScriptValueBool(&q, TestLevelEntryFlag8(obj, out));
+    SetScriptValueBool(&q, IsSprintBeaten(obj, out));
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
     return ret;
@@ -1663,7 +1663,7 @@ ScriptValue* TestScriptLevelEntryFlag8(ScriptValue* ret, World* obj, s32 unused,
 
 // Script function: whether the entry has a one-bit requirement (its flag 2) and the current entry
 // has bit 1 set, as a bool.
-ScriptValue* CheckScriptEntryOneBitRequirement(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
+ScriptValue* IsScriptKeyUnlocked(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1674,7 +1674,7 @@ ScriptValue* CheckScriptEntryOneBitRequirement(ScriptValue* ret, World* obj, s32
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetScriptValueBool(&q, CheckEntryOneBitRequirement(obj, out));
+    SetScriptValueBool(&q, IsKeyUnlocked(obj, out));
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
     return ret;
@@ -1682,7 +1682,7 @@ ScriptValue* CheckScriptEntryOneBitRequirement(ScriptValue* ret, World* obj, s32
 
 // Script function: whether the entry has a two-bit requirement (its flag 4) and the current entry
 // has all of its two low bits set, as a bool.
-ScriptValue* CheckScriptEntryTwoBitRequirement(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
+ScriptValue* IsScriptVaultUnlocked(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1693,7 +1693,7 @@ ScriptValue* CheckScriptEntryTwoBitRequirement(ScriptValue* ret, World* obj, s32
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetScriptValueBool(&q, CheckEntryTwoBitRequirement(obj, out));
+    SetScriptValueBool(&q, IsVaultUnlocked(obj, out));
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
     return ret;
@@ -1701,7 +1701,7 @@ ScriptValue* CheckScriptEntryTwoBitRequirement(ScriptValue* ret, World* obj, s32
 
 // Script function: whether the entry has a three-bit requirement (its flag 8) and the current
 // entry has all of its three low bits set, as a bool.
-ScriptValue* CheckScriptEntryThreeBitRequirement(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
+ScriptValue* IsScriptSprintUnlocked(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1712,7 +1712,7 @@ ScriptValue* CheckScriptEntryThreeBitRequirement(ScriptValue* ret, World* obj, s
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetScriptValueBool(&q, CheckEntryThreeBitRequirement(obj, out));
+    SetScriptValueBool(&q, IsSprintUnlocked(obj, out));
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
     return ret;
@@ -1761,8 +1761,8 @@ ScriptValue* GetScriptEntrySlotValue(ScriptValue* ret, World* obj, s32 unused, S
     return ret;
 }
 
-// Script function: whether bit 1 of the saved level record's flags is set, as a bool.
-ScriptValue* IsScriptLevelRecordComplete(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
+// Script function: whether an episode has been visited (IsEpisodeVisited), as a bool.
+ScriptValue* IsScriptEpisodeVisited(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1773,14 +1773,14 @@ ScriptValue* IsScriptLevelRecordComplete(ScriptValue* ret, World* obj, s32 unuse
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetScriptValueBool(&q, IsLevelRecordComplete(obj, out));
+    SetScriptValueBool(&q, IsEpisodeVisited(obj, out));
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
     return ret;
 }
 
-// Script function: whether bit 0x20 of the saved level record's flags is set, as a bool.
-ScriptValue* IsScriptLevelDone(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
+// Script function: whether an episode's boss is beaten (IsBossBeaten), as a bool.
+ScriptValue* IsScriptBossBeaten(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1791,7 +1791,7 @@ ScriptValue* IsScriptLevelDone(ScriptValue* ret, World* obj, s32 unused, ScriptV
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetScriptValueBool(&q, IsLevelDone(obj, out));
+    SetScriptValueBool(&q, IsBossBeaten(obj, out));
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
     return ret;
@@ -4867,17 +4867,17 @@ void FillObjectPropertyTable()
     p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptIopChannel2Setting; p->f10 = 0; p->putter = 2; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PushScriptIopChannel2Setting; p->putter = 2; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PopScriptIopChannel2Setting; p->putter = 0; p++;
-    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)TestScriptLevelEntryFlag1; p->putter = 1; p++;
-    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)TestScriptLevelEntryFlag2; p->putter = 1; p++;
-    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)TestScriptLevelEntryFlag4; p->putter = 1; p++;
-    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)TestScriptLevelEntryFlag8; p->putter = 1; p++;
-    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)CheckScriptEntryOneBitRequirement; p->putter = 1; p++;
-    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)CheckScriptEntryTwoBitRequirement; p->putter = 1; p++;
-    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)CheckScriptEntryThreeBitRequirement; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptLevelVisited; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptKeyFound; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptVaultOpened; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptSprintBeaten; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptKeyUnlocked; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptVaultUnlocked; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptSprintUnlocked; p->putter = 1; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptEntrySlotValue; p->putter = 3; p++;
     p->type = 5; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)GetScriptEntrySlotValue; p->putter = 2; p++;
-    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptLevelRecordComplete; p->putter = 1; p++;
-    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptLevelDone; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptEpisodeVisited; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)IsScriptBossBeaten; p->putter = 1; p++;
     p->type = 5; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)RecomputeScriptSaveCompletion; p->putter = 0; p++;
     p->type = 0; p->flags = 0x4; p->getter = (sptr)GetHasStreamVoice; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PopScriptActiveSequenceElement; p->putter = 0; p++;

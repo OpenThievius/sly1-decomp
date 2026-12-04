@@ -503,7 +503,7 @@ void BlendParamSets(GaugeManager* self)
         s->anchor = FindFirstObjectByIdMode1(n->world, 0x3F6, n);
     }
     f32* p = self->poly;
-    f32 g = g_currentEntry->dt;
+    f32 g = g_currentLevel->scatterLevel;
     f32 v = self->poly[0] + g * (p[1] + g * p[2]);
     f32 lo = g_unitRange.lo;
     f32 hi = g_unitRange.hi;

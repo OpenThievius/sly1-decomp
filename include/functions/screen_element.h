@@ -79,7 +79,7 @@ void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* v);
 void FormatFlagGlyphs(char* buf, ProgressEntry* info, u32 mask);
 void SetElementTextFromPackedEntry(ScreenElement* self, s32 value);
 void SetElementTextFromEntry(ScreenElement* self, s32 a1, s32 a2);
-void SetElementTextFromIndexedCounts(ScreenElement* self, s32 idx);
+void SetEpisodeSummaryText(ScreenElement* self, s32 episode);
 void SetElementModeApplyingCopiedText(CopiedTextCaption* self, s32 flag);
 void ShowElementUnlessCopiedTextPending(CopiedTextCaption* self);
 void HideElementOrDropCopiedText(CopiedTextCaption* self);

@@ -253,8 +253,8 @@ extern void* AppendString(void* dst, const char* src);
 
 
 
-u32 GetEntryFlags(s32 id);
-char* GetEntryName(s32 id);
+u32 GetLevelFlags(s32 id);
+char* GetLevelName(s32 id);
 
 extern "C" f32 Cosine(f32 x);
 
@@ -270,9 +270,9 @@ f32 MeasureTextWidth(TextReader* self);
 f32 MeasureTextHeight(TextReader* self, f32 limit);
 
 
-extern const char* g_worldTitles[];
+extern const char* g_episodeTitles[];
 
-void CountCategoryFlags(s32 key, s32* a1, s32* a2, s32* a3);
+void CountEpisodeLevelFlags(s32 key, s32* a1, s32* a2, s32* a3);
 extern "C" s32 GetStringLength(const char* s);
 
 struct GlyphCycleTable { s8* p; s32 pad; };
@@ -805,8 +805,8 @@ void SetScreenElementClock(ScreenElement* self, f32* p)
 }
 
 // Sets up a counter caption (font 2, rate 6000) and points its value at the counter its index
-// names: lives (3), current entry's count (4, limit in the world), level record field (5), coins
-// (6), or its own shown value for the other indices.
+// names: lives (3), the clue bottles found in the level out of its total (4), the treasure keys
+// found in the episode (5), coins (6), or its own shown value for the other indices.
 void InitCounterCaption(CounterCaption* self)
 {
     SetupScreenElementText(self);
@@ -818,11 +818,11 @@ void InitCounterCaption(CounterCaption* self)
         self->target = &g_saveData->lives;
         break;
     case 4:
-        self->target = &g_currentEntry->count64;
+        self->target = &g_currentLevel->clueBottlesFound;
         self->limit = &g_currentWorld->count2300;
         break;
     case 5:
-        self->target = &g_currentLevelRecord->f438;
+        self->target = &g_currentEpisode->keysFound;
         break;
     case 6:
         self->target = &g_saveData->coins;
@@ -940,7 +940,7 @@ void FormatCounterCaption(CounterCaption* self)
         }
         break;
     case 5:
-        if ((u32)(g_saveData->levelIndex - 1) < 4) {
+        if ((u32)(g_saveData->episodeIndex - 1) < 4) {
             FormatToStringBounded(self->text, 0x200, "%d%c", self->shown, 0x4B);
         } else {
             self->text[0] = 0;
@@ -1282,7 +1282,7 @@ void InitGauge(GaugeBar* self)
     self->scale = 1.0f;
     self->fillTarget = 1.0f;
     self->fill = 0;
-    switch (g_saveData->levelIndex) {
+    switch (g_saveData->episodeIndex) {
     case 1:
         self->segmentCount = 4;
         self->cellsPerSegment = 1;
@@ -1752,35 +1752,35 @@ void SetElementTextFromEntry(ScreenElement* self, s32 a1, s32 a2)
     p += a1 * 0x44C + 0x10;
     p += a2 * 0x78;
     packed = (a1 << 8) | a2;
-    FormatFlagGlyphs(buf, (ProgressEntry*)p, GetEntryFlags(packed));
+    FormatFlagGlyphs(buf, (ProgressEntry*)p, GetLevelFlags(packed));
     if (GetStringLength(buf)) {
-        FormatToString(str, (const char*)"%s%s%s", GetEntryName(packed),
+        FormatToString(str, (const char*)"%s%s%s", GetLevelName(packed),
                       GetStringLength(buf) ? (const char*)" " : (const char*)"", buf);
     } else {
-        CopyString(str, GetEntryName(packed));
+        CopyString(str, GetLevelName(packed));
     }
     self->vt->setText(self, (const char*)str);
 }
 
 // The names the level picker shows, by level (the first, empty, for none).
-const char* g_worldTitles[6] = { "", "Tide of Terror", "Sunset Snake Eyes", "Vicious Voodoo", "Fire in the Sky", "The Cold Heart of Hate" };
+const char* g_episodeTitles[6] = { "", "Tide of Terror", "Sunset Snake Eyes", "Vicious Voodoo", "Fire in the Sky", "The Cold Heart of Hate" };
 
-// Sets the element's text to a world's title followed by its collected counts for each category
-// that has any (count and total, with a glyph).
-void SetElementTextFromIndexedCounts(ScreenElement* self, s32 idx)
+// Sets the element's text to an episode's title followed by found / total, with its glyph, for each
+// goal its levels have: treasure keys, vaults and Master Thief Sprints.
+void SetEpisodeSummaryText(ScreenElement* self, s32 episode)
 {
     char buf[0x200];
-    s32 a, b, c;
-    CountCategoryFlags(idx, &a, &b, &c);
-    G27C230* s1 = &g_saveData->levels[idx];
-    CopyString(buf, g_worldTitles[idx]);
-    char* d = buf + GetStringLength(buf);
-    if (a)
-        d += FormatToString(d, " &1%d^10~b2a83d/%d~.^.&.&3k&.", s1->f438, a);
-    if (b)
-        d += FormatToString(d, "%s&1%d^10~b2a83d/%d~.^.&.&3v&.", a ? ((char*)" ") : ((char*)""), s1->f43C, b);
-    if (c)
-        FormatToString(d, "%s&1%d^10~b2a83d/%d~.^.h&.", (a || b) ? ((char*)" ") : ((char*)""), s1->f440, c);
+    s32 keys, vaults, sprints;
+    CountEpisodeLevelFlags(episode, &keys, &vaults, &sprints);
+    EpisodeRecord* record = &g_saveData->episodes[episode];
+    CopyString(buf, g_episodeTitles[episode]);
+    char* end = buf + GetStringLength(buf);
+    if (keys)
+        end += FormatToString(end, " &1%d^10~b2a83d/%d~.^.&.&3k&.", record->keysFound, keys);
+    if (vaults)
+        end += FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.&.&3v&.", keys ? ((char*)" ") : ((char*)""), record->vaultsOpened, vaults);
+    if (sprints)
+        FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.h&.", (keys || vaults) ? ((char*)" ") : ((char*)""), record->sprintsBeaten, sprints);
     self->vt->setText(self, buf);
 }
 
@@ -1970,12 +1970,12 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 newval)
                 newval = 0;
                 if ((*(s32*)D_00275B00 & 8) == 0) {
                     newval = 2;
-                    if (g_saveData->levelIndex != 0 && g_activeStepSequence == 0) {
+                    if (g_saveData->episodeIndex != 0 && g_activeStepSequence == 0) {
                         g = &g_copiedTextCaption;
                         g->pending = 0;
                         g->vt->setMode(g, 0);
                         gg = g_saveData;
-                        SetElementTextFromEntry(g, gg->levelIndex, gg->entryIndex);
+                        SetElementTextFromEntry(g, gg->episodeIndex, gg->levelIndex);
                         g->announce = 1;
                         SetScreenElementHoldTime(g, 0.0f);
                         g->vt->setMode(g, 2);

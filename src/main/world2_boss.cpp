@@ -360,7 +360,7 @@ void EnterWorld2BossState(World2Boss* self, s32 evt, Animation* arg)
             self->hitsLeft = n + 1;
         }
     } else {
-        MarkLevelDone(2);
+        MarkBossBeaten(2);
         StartMemoryCardSave(&g_memoryCard);
     }
 }
@@ -611,7 +611,7 @@ void GetWorld2BossLevelFactor(World2Boss* a0, f32* a1)
     switch (kind) {
     case 0x43A:
         {
-            f32 v = g_currentEntry->dt * 1.3f - 0.3f;
+            f32 v = g_currentLevel->scatterLevel * 1.3f - 0.3f;
             f32 one = 1.0f;
             if (v < 0.0f) {
                 v = 0.0f;
@@ -623,7 +623,7 @@ void GetWorld2BossLevelFactor(World2Boss* a0, f32* a1)
         break;
     case 0x43C:
         {
-            f32 v = g_currentEntry->dt * 1.3f - 0.3f;
+            f32 v = g_currentLevel->scatterLevel * 1.3f - 0.3f;
             f32 one = 1.0f;
             if (v < 0.0f) {
                 v = 0.0f;
@@ -634,7 +634,7 @@ void GetWorld2BossLevelFactor(World2Boss* a0, f32* a1)
         }
         break;
     default:
-        *a1 = g_currentEntry->dt * g_currentEntry->dt;
+        *a1 = g_currentLevel->scatterLevel * g_currentLevel->scatterLevel;
         break;
     }
 }

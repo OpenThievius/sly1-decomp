@@ -1,39 +1,62 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x1A00-byte block at D_0027C220 (.bss) and the records in it. Written for this project
-// from what retail's code does.
+// The saved game: the 0x1A00-byte block at D_0027C220 (.bss) and the records in it. Written for
+// this project from what retail's code does.
 //
-// The block is what func_00160650 checksums and func_0018CDD8 writes out (a type, a size, a
-// sum, then the data): after a 0x10-byte head come six records of 0x44C bytes, one per level
-// (func_001603E8 reaches record n's word 0x448 at 0x458 + n * 0x44C), and the game's own words
-// at 0x19D8..0x19FC. D_002623C0 points to the block; D_002623C4 and D_002623C8 both point to a
-// record, the first one at D_0027C230 to begin with (game_progress.cpp defines all three pointers).
+// The block is what ChecksumGameProgress sums and func_0018CDD8 writes to the memory card (a type,
+// a size, a sum, then the data): after a 0x10-byte head come six episode records of 0x44C bytes
+// (episode 0 is Paris, with the hideout; 1 to 5 are the game's five episodes), then the game's
+// own words at 0x19D8..0x19FC. Each episode record holds nine level records of 0x78 bytes, one per
+// level of the episode, indexed by the level's number in its id (g_levelInfos: (episode << 8) |
+// level). g_saveData points to the block, g_currentEpisode and g_currentLevel to the records of
+// the level being played (game_progress.cpp defines all three pointers).
 #ifndef GAME_PROGRESS_H
 #define GAME_PROGRESS_H
 
 #include "common.h"
 
-// One level's record. Its readers reach it through D_002623C8 (the flags, the timers, the two
-// bit sets) and D_002623C4 (the words at its end).
-struct G27C230 {
+// What a level has (LevelInfo::flags, the static table) and what of it has been done
+// (LevelRecord::flags): the same bits. ComputeCompletionPercent counts one point for each bit a
+// level has and one when its record has it too. 19 levels have the vault and the sprint, as the
+// game has 19 vaults and 19 Master Thief Sprints.
+enum LevelFlag {
+    LEVEL_FLAG_VISITED = 0x1,   // record only: set on entering the level (EnterLevel)
+    LEVEL_FLAG_KEY = 0x2,       // the level's treasure key (the class 0x59 pickup sets it)
+    LEVEL_FLAG_VAULT = 0x4,     // the level's vault
+    LEVEL_FLAG_SPRINT = 0x8,    // the level's Master Thief Sprint (SetBestTimeState sets it on a win)
+};
+
+// EpisodeRecord::flags.
+enum EpisodeFlag {
+    EPISODE_FLAG_VISITED = 0x1,         // set on entering one of its levels (EnterLevel)
+    EPISODE_FLAG_BOSS_BEATEN = 0x20,    // MarkBossBeaten: the episode's boss is beaten
+};
+
+// One level's record in the saved game.
+struct LevelRecord {
     union {
-        s32 flags;          // 0x00: func_00148598, func_0019AD68, func_001DD710 (s32)
-        u32 bits;           // 0x00: func_00151300, func_0019A1E0, func_001DFEB8 (u32)
+        s32 flags;          // 0x00: LevelFlag bits
+        u32 bits;           // 0x00: the same, read unsigned (func_00151300, func_0019A1E0, func_001DFEB8)
     };
-    f32 elapsedTime;        // 0x04: func_00160690
-    f32 f08;                // 0x08: func_001E02C8
-    f32 dt;                 // 0x0C: func_00151D28, func_00151ED8, func_001A4898 and six extern views
-    f32 f10;                // 0x10: func_001DD9D8, func_001DDA08
+    f32 elapsedTime;        // 0x04: seconds played in the level (AddElapsedTime)
+    f32 sprintBestTimeLeft; // 0x08: the most time left on beating the Master Thief Sprint (SetBestTimeState)
+    f32 scatterLevel;       // 0x0C: func_00151D28, func_00151ED8, func_001A4898 and six extern views
+    f32 secondScatterLevel; // 0x10: SetCurrentScatterLevel, GetCurrentScatterLevel
     void* f14;              // 0x14: func_001A4EF0
     u8 pad18[0x64 - 0x18];
-    s32 count64;            // 0x64: the bits of bits68 (func_00199500, func_00199850, func_00199B18)
-    u8 bits68[0x70 - 0x68]; // 0x68
-    s32 count70;            // 0x70: the bits of bits74 (func_00151ED8, func_001D9338)
-    u8 bits74[0x438 - 0x74]; // 0x74: no code bounds it; it runs to the next known word
-    s32 f438;               // 0x438: func_00148598
-    s32 f43C;               // 0x43C: object_gatherer.cpp (Ctx_002623C4)
-    s32 f440;               // 0x440: commentary_best_time.cpp (Cnt_1E02C8)
-    f32 levelElapsedTime;   // 0x444: func_00160690 (Obj_002623C4)
-    s32 f448;               // 0x448: func_00199218; func_001603E8 sets 0x20 in record n's
+    s32 clueBottlesFound;   // 0x64: the bits set in clueBottleBits (FlagNumberedItem)
+    u8 clueBottleBits[0x70 - 0x68]; // 0x68: one bit per clue bottle, by its number
+    s32 markCount;          // 0x70: the bits set in markBits (func_00151ED8, func_001D9338)
+    u8 markBits[0x78 - 0x74];   // 0x74: one bit per ordinal of a flagged object or a path follower's lap; what they are in the game is not known
+};
+
+// One episode's record in the saved game.
+struct EpisodeRecord {
+    LevelRecord levels[9];  // 0x000: by the level's number within the episode
+    s32 keysFound;          // 0x438: the treasure keys found (SetSaveNotifierState), the count screen element 5 shows
+    s32 vaultsOpened;       // 0x43C: RecordC17ColliderCompletion counts one
+    s32 sprintsBeaten;      // 0x440: SetBestTimeState counts one on a first win
+    f32 elapsedTime;        // 0x444: seconds played in the episode (AddElapsedTime)
+    s32 flags;              // 0x448: EpisodeFlag bits; bits 1 to 4 are set too (MarkEpisodeVisited), meaning not shown
 };
 
 // The block. The head's words are func_00160650's and func_0018CDD8's (Save_160650,
@@ -44,9 +67,9 @@ struct GameProgress {
     s32 size;               // 0x04
     s32 sum;                // 0x08: func_00160650's checksum (func_0018CDD8 keeps a handle there)
     f32 totalTime;          // 0x0C: func_00160690, func_00160948, func_001935B0
-    G27C230 levels[6];      // 0x10: func_001603E8
-    s32 levelIndex;         // 0x19D8: func_00146470, func_001481A0, func_00151A88, func_0019A088 and more
-    s32 entryIndex;         // 0x19DC: func_00146470, func_001F0468, func_001DFEB8
+    EpisodeRecord episodes[6];  // 0x10: Paris and the five episodes
+    s32 episodeIndex;       // 0x19D8: the episode being played
+    s32 levelIndex;     // 0x19DC: the level being played, its number within the episode
     s32 lives;              // 0x19E0: 5 at the start, at most 99; LoseLife's game over is a count below 0
     s32 luckyCharms;        // 0x19E4: charms Sly wears, 0 to GetMaxLuckyCharms's 2 (HasLuckyCharm)
     s32 coins;              // 0x19E8: 0 to 99; the 100th buys a lucky charm or a life (CollectCoin)
@@ -66,13 +89,14 @@ struct GameProgress {
     s32 lastHintMode;       // 0x19FC: func_001605E8
 };
 
-typedef char check_G27C230[sizeof(G27C230) == 0x44C ? 1 : -1];
+typedef char check_LevelRecord[sizeof(LevelRecord) == 0x78 ? 1 : -1];
+typedef char check_EpisodeRecord[sizeof(EpisodeRecord) == 0x44C ? 1 : -1];
 typedef char check_GameProgress[sizeof(GameProgress) == 0x1A00 ? 1 : -1];
 
 extern GameProgress g_saveDataBlock;      // .bss: the head (label D_0027C220, 0x10) and D_0027C230 (0x19F0)
-extern G27C230 D_0027C230[];    // .bss: D_0027C220.levels, the label the two record pointers name
+extern EpisodeRecord D_0027C230[];  // .bss: D_0027C220.episodes, the label the two record pointers name
 extern GameProgress* g_saveData;     // game_progress.cpp: = D_0027C220
-extern G27C230* g_currentLevelRecord;     // game_progress.cpp: = D_0027C230
-extern G27C230* g_currentEntry;     // game_progress.cpp: = D_0027C230
+extern EpisodeRecord* g_currentEpisode;     // game_progress.cpp: = D_0027C230
+extern LevelRecord* g_currentLevel;     // game_progress.cpp: = D_0027C230
 
 #endif

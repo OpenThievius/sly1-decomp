@@ -68,17 +68,17 @@ func_00103260	ScatterScriptRandomObjects	builtin: three arguments forwarded to S
 func_00103350	SetScriptIopChannel2Setting	builtin: two arguments forwarded to SetIopChannel2Setting, empty result
 func_00103420	PushScriptIopChannel2Setting	builtin: two arguments forwarded to PushIopChannel2Setting, empty result
 func_001034F0	PopScriptIopChannel2Setting	builtin without arguments: calls PopIopChannel2Setting, empty result
-func_00103590	TestScriptLevelEntryFlag1	host function: one argument to TestLevelEntryFlag1 on its world, returned as a script bool
-func_00103640	TestScriptLevelEntryFlag2	host function: one argument to TestLevelEntryFlag2 on its world, returned as a script bool
-func_001036F0	TestScriptLevelEntryFlag4	host function: one argument to TestLevelEntryFlag4 on its world, returned as a script bool
-func_001037A0	TestScriptLevelEntryFlag8	host function: one argument to TestLevelEntryFlag8 on its world, returned as a script bool
-func_00103850	CheckScriptEntryOneBitRequirement	host function: one argument to CheckEntryOneBitRequirement, returned as a script bool (CheckScriptEntryTwoBitRequirement's one-bit twin)
-func_00103900	CheckScriptEntryTwoBitRequirement	builtin: one argument to CheckEntryTwoBitRequirement, returned as a script bool
-func_001039B0	CheckScriptEntryThreeBitRequirement	builtin: one argument to CheckEntryThreeBitRequirement, returned as a script bool
+func_00103590	IsScriptLevelVisited	builtin: one argument to IsLevelVisited, returned as a script bool
+func_00103640	IsScriptKeyFound	builtin: one argument to IsKeyFound, returned as a script bool
+func_001036F0	IsScriptVaultOpened	builtin: one argument to IsVaultOpened, returned as a script bool
+func_001037A0	IsScriptSprintBeaten	builtin: one argument to IsSprintBeaten, returned as a script bool
+func_00103850	IsScriptKeyUnlocked	builtin: one argument to IsKeyUnlocked, returned as a script bool
+func_00103900	IsScriptVaultUnlocked	builtin: one argument to IsVaultUnlocked, returned as a script bool
+func_001039B0	IsScriptSprintUnlocked	builtin: one argument to IsSprintUnlocked, returned as a script bool
 func_00103A60	SetScriptEntrySlotValue	builtin: three arguments forwarded to SetEntrySlotValue, empty result
 func_00103B40	GetScriptEntrySlotValue	builtin: two arguments to GetEntrySlotValue, result returned as a script int
-func_00103C10	IsScriptLevelRecordComplete	host function: one argument to IsLevelRecordComplete, returned as a script bool
-func_00103CC0	IsScriptLevelDone	host function: one argument to IsLevelDone, returned as a script bool
+func_00103C10	IsScriptEpisodeVisited	builtin: one argument to IsEpisodeVisited, returned as a script bool
+func_00103CC0	IsScriptBossBeaten	builtin: one argument to IsBossBeaten, returned as a script bool
 func_00103D70	RecomputeScriptSaveCompletion	builtin: no arguments, the result of RecomputeSaveCompletion returned as a script int
 func_00103E10	PopScriptActiveSequenceElement	builtin: no arguments, calls PopActiveSequenceElement on the object, empty result
 func_00103EB0	ShowScriptPauseMenuPageWith	builtin: two arguments forwarded to ShowPauseMenuPageWith, empty result

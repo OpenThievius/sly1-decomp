@@ -75,8 +75,6 @@ struct ActiveColliderData {
     u8 pad0[0x18];
     void* collider;
 };
-// One of the nine 0x78-byte records at the start of a level's record (G27C230): its flags.
-struct LevelTaskRecord { s32 flags; u8 rest[0x74]; };
 struct StateWalker;
 struct StateGraph;
 void CopyMemory(void* dst, void* src, u32 size);
@@ -438,7 +436,7 @@ void StartStateWalkerGroup(StateWalkerGroup* self)
             }
         }
     }
-    s32 s4 = (g_currentLevelRecord->f448 & self->flagMask) ? 0x22F : 0x22E;
+    s32 s4 = (g_currentEpisode->flags & self->flagMask) ? 0x22F : 0x22E;
     for (i = 0; i < self->objectCount; i++) {
         e = (StateWalkerObject*)self->objects[i];
         e->walker = CreateStateWalker((StateGraph*)e->stateGraph, e, -1, 0);
@@ -533,19 +531,19 @@ void StartNumberedItem(NumberedItem* self)
     {
         s32 bit = self->itemNumber;
         s32 mask = one << (bit & 7);
-        if (g_currentEntry->bits68[bit / 8] & mask) {
+        if (g_currentLevel->clueBottleBits[bit / 8] & mask) {
             self->desc->m03(self);
         }
     }
 
     if (D_00275C34 != 0) {
         if (RandomIntInRange(0, 100) < 20) {
-            G27C230* d = g_currentEntry;
+            LevelRecord* d = g_currentLevel;
             s32 bit = self->itemNumber;
             s32 mask = one << (bit & 7);
-            if (d->bits68[bit / 8] & mask) {
-                d->bits68[bit / 8] = d->bits68[bit / 8] & ~mask;
-                d->count64--;
+            if (d->clueBottleBits[bit / 8] & mask) {
+                d->clueBottleBits[bit / 8] = d->clueBottleBits[bit / 8] & ~mask;
+                d->clueBottlesFound--;
             }
             self->desc->m03(self);
         }
@@ -600,19 +598,19 @@ void UpdateNumberedItem(NumberedItem* self, f32 dt)
 void SetNumberedItemFlag(NumberedItem* self)
 {
     f32 zf;
-    G27C230* ctx = g_currentEntry;
+    LevelRecord* ctx = g_currentLevel;
     zf = 0.0f;
     s32 n = self->itemNumber;
-    u8* p = ctx->bits68;
+    u8* p = ctx->clueBottleBits;
     s32 byte = n / 8;
     p += byte;
     s32 b = *p;
     s32 mask = 1 << (n & 7);
     if ((b & mask) == 0) {
         *p = (u8)(b | mask);
-        ctx->count64++;
+        ctx->clueBottlesFound++;
     }
-    s32 count = g_currentEntry->count64;
+    s32 count = g_currentLevel->clueBottlesFound;
     s32 s0 = -1;
     s32 s1 = 0;
     if (((g_saveData->optionFlags ^ 1) & 1) != 0) {
@@ -649,7 +647,7 @@ void CollectNumberedItem(NumberedItem* self)
     g->vt->show(g);
     Effect* n = CreateEffect(0x10, 0);
     if (n != 0) {
-        if (g_currentEntry->count64 + 1 >= g_currentWorld->count2300) {
+        if (g_currentLevel->clueBottlesFound + 1 >= g_currentWorld->count2300) {
             f32 z = 0.0f;
             StartSoundEffect(0x21, 0, 0, 0, 3000.0f, 300.0f, 1.0f, z, z, 0, 0);
         }
@@ -675,13 +673,13 @@ void FlagNumberedItem(NumberedItem* self)
 {
     self->desc->m03(self);
     s32 n = self->itemNumber;
-    G27C230* m = g_currentEntry;
+    LevelRecord* m = g_currentLevel;
     s32 idx = n / 8;
-    u8 cur = m->bits68[idx];
+    u8 cur = m->clueBottleBits[idx];
     s32 mask = 1 << (n & 7);
     if (!(cur & mask)) {
-        m->bits68[idx] = cur | mask;
-        m->count64 = m->count64 + 1;
+        m->clueBottleBits[idx] = cur | mask;
+        m->clueBottlesFound = m->clueBottlesFound + 1;
     }
     s32 i = self->count570;
     i--;
@@ -698,7 +696,7 @@ void GetNumberedItemFlag(NumberedItem* self, s32* out)
     s32 n = self->itemNumber;
     s32 byte = n / 8;
     s32 bit = n & 7;
-    u8 b = g_currentEntry->bits68[byte];
+    u8 b = g_currentLevel->clueBottleBits[byte];
     s32 mask = 1;
     mask <<= bit;
     *out = (b & mask) != 0;
@@ -835,7 +833,7 @@ s32 CompletesWorldBits(s32 bits)
     if ((g_saveData->f19F0 & mask) == mask) {
         return 0;
     }
-    if (ComputeCompletionMask() & 2) {
+    if (ComputeCompletedGoals() & 2) {
         return 0;
     }
     GameProgress* c = g_saveData;
@@ -847,20 +845,20 @@ s32 CompletesWorldBits(s32 bits)
     return r;
 }
 
-// Marks an episode (GameProgress::levels[index], the current one for -1) and every level in it
-// visited: bit 0 of each level's word and of the episode's word, the bits SetCurrentLevelEntry
-// sets on entering them, and bits 1 to 4 of the episode's word, whose meaning is not shown.
+// Marks an episode (GameProgress::episodes[index], the current one for -1) and every level in it
+// visited, as entering them does (EnterLevel), and sets bits 1 to 4 of the episode's flags, whose
+// meaning is not shown.
 void MarkEpisodeVisited(s32 index)
 {
-    if (index == -1) index = g_saveData->levelIndex;
-    G27C230* episode = &g_saveData->levels[index];
-    LevelTaskRecord* level = (LevelTaskRecord*)episode;
-    LevelTaskRecord* end = (LevelTaskRecord*)&episode->f438;
+    if (index == -1) index = g_saveData->episodeIndex;
+    EpisodeRecord* episode = &g_saveData->episodes[index];
+    LevelRecord* level = episode->levels;
+    LevelRecord* end = episode->levels + 9;
     do {
-        level->flags |= 1;
+        level->flags |= LEVEL_FLAG_VISITED;
         level++;
     } while ((s32)level < (s32)end);
-    episode->f448 |= 0x1F;
+    episode->flags |= 0x1F;
 }
 
 // The code ending in Triangle ("Unlock All Levels"): marks all six episodes visited, and players see
@@ -903,7 +901,7 @@ void StartC17Collider(ProgressCollider* o)
     o->levelBitIndex = -1;
     o->stateWalker = h;
 
-    if (g_currentEntry->bits & 4) {
+    if (g_currentLevel->bits & 4) {
         SetStateWalkerTarget(h, 0x38F);
         return;
     }
@@ -923,19 +921,19 @@ void StartC17Collider(ProgressCollider* o)
     o->triggerObject = FindFirstObjectByIdMode4(o->world, o->triggerId, o);
     if (((BaseObject*)o->triggerObject))
         ((BaseObject*)o->triggerObject)->desc->m17(((BaseObject*)o->triggerObject), o);
-    if (((g_saveData->levelIndex << 8) | g_saveData->entryIndex) == 3) {
+    if (((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 3) {
         o->levelBit = 1;
     } else {
         GetCurrentLevelBit((u32*)&o->levelBit);
         if (o->levelBit & 0xF000FFFFl) {
             s32 cnt = 0;
-            LevelTaskRecord* p = (LevelTaskRecord*)g_currentLevelRecord;
-            LevelTaskRecord* end = p + 9;
+            LevelRecord* level = g_currentEpisode->levels;
+            LevelRecord* end = level + 9;
             do {
-                if (p->flags & 4)
+                if (level->flags & LEVEL_FLAG_VAULT)
                     cnt++;
-                p++;
-            } while (p < end);
+                level++;
+            } while (level < end);
             if (cnt != 2)
                 o->levelBit = 0;
             if (o->levelBit & 0xF000FFFFl) {
@@ -1018,7 +1016,7 @@ tail:
             SetStateWalkerTarget(self->stateWalker, 0x384);
         }
         self->queueCount = 0;
-        if ((ComputeCompletionMask() & 4) != 0) {
+        if ((ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0) {
             FadeOutAndQueueMovie(4);
         }
     }
@@ -1161,7 +1159,7 @@ void ControlC17Collider(ProgressCollider* self, PadRecord* pad, f32 dt)
             if (c - 0x390 != code / 100 % 10)
                 break;
         }
-        if (i >= 3 && (g_currentEntry->flags & 4) == 0) {
+        if (i >= 3 && (g_currentLevel->flags & 4) == 0) {
             RecordC17ColliderCompletion(self);
             return;
         }
@@ -1190,7 +1188,7 @@ void HandleC17ColliderNotification(ProgressCollider* self, s32 msg, s32* rec)
             s32 a;
             s32 b;
             g_collectedItemCaption.vt->show(&g_collectedItemCaption);
-            a = g_currentEntry->count64;
+            a = g_currentLevel->clueBottlesFound;
             b = g_currentWorld->count2300;
             k = -1;
             if (a == b) {
@@ -1256,11 +1254,11 @@ void RecordC17ColliderCompletion(ProgressCollider* self)
         PopStackElement(&g_elementStack);
     }
     if ((self->levelBit & (s64)0xF000FFFF) != 0) {
-        G27C230* ctx = g_currentLevelRecord;
+        EpisodeRecord* ctx = g_currentEpisode;
         GameProgress* g = g_saveData;
-        G27C230* ctl = g_currentEntry;
+        LevelRecord* ctl = g_currentLevel;
 
-        ctx->f43C = ctx->f43C + 1;
+        ctx->vaultsOpened = ctx->vaultsOpened + 1;
         g->f19F0 = g->f19F0 | self->levelBit;
         self->world->f1CE4 = 0;
         ctl->flags = ctl->flags | 4;
@@ -1272,8 +1270,8 @@ void RecordC17ColliderCompletion(ProgressCollider* self)
             g->optionFlags = v | 0x10;
         }
 
-        if (ComputeCompletionMask() & 4) {
-            ApplyCompletionFlags(4);
+        if (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) {
+            UnlockGoalRewards(LEVEL_FLAG_VAULT);
         }
 
         sel = 0x37E;

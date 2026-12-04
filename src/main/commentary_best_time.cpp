@@ -121,7 +121,7 @@ void InitCommentaryPromptElement(SprintCaption* self)
     const LevelEntry* e;
 
     SetupScreenElementText(self);
-    e = (const LevelEntry*)FindLevelEntry((g_saveData->levelIndex << 8) | g_saveData->entryIndex);
+    e = (const LevelEntry*)FindLevelEntry((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (e) {
         if (e->timerDuration != 0.0f) {
             g_currentWorld->timerDuration = e->timerDuration;
@@ -140,12 +140,12 @@ void InitCommentaryPromptElement(SprintCaption* self)
     SetScreenElementScale(self, 0.6f);
     // a field access here changes retail's code
     *(s32*)((u8*)self + 0x208) = (s32)0xDF7F7F7Fu;
-    if (CheckEntryThreeBitRequirement(g_currentWorld, (g_saveData->levelIndex << 8) | g_saveData->entryIndex)) {
+    if (IsSprintUnlocked(g_currentWorld, (g_saveData->episodeIndex << 8) | g_saveData->levelIndex)) {
         SetBestTimeState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {
         SetBestTimeState(self, SPRINT_CAPTION_STATE_OFF);
     }
-    if (g_currentEntry->bits & 8) {
+    if (g_currentLevel->bits & 8) {
         if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
             self->vt->setText(self, "Press &2L&. for Bonus Commentary");
             SetScreenElementHoldTime(self, 5.0f);
@@ -212,9 +212,9 @@ void UpdateBestTimeState(SprintCaption* self)
         SetTimerRate(o, -Power(2.0f, (f32)g_timerRateExponent));
         r = AreMenusAndFadeClear();
         if (r) o->vt->show(o); else o->vt->hide(o);
-        if (g_currentEntry->flags & 8) {
+        if (g_currentLevel->flags & 8) {
             s32 b = 0;
-            if (r && D_002701C4 == 0 && g_currentEntry->f08 < g_timerElement.time) b = 1;
+            if (r && D_002701C4 == 0 && g_currentLevel->sprintBestTimeLeft < g_timerElement.time) b = 1;
             if (b) g_timerCaption.vt->show(&g_timerCaption); else g_timerCaption.vt->hide(&g_timerCaption);
         }
     }
@@ -263,9 +263,9 @@ void SetBestTimeState(SprintCaption* self, s32 n)
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_timerRateExponent));
         SetTimerLimit(&g_timerElement, zero, 0);
         StartTimerCounting(&g_timerElement);
-        G27C230* cam = g_currentEntry;
+        LevelRecord* cam = g_currentLevel;
         if (cam->flags & 8) {
-            f32 t = cam->f08;
+            f32 t = cam->sprintBestTimeLeft;
             if (t < one) {
                 FormatToString((char*)&g_bestTimeText, "Best time: &10.%d", (s32)(t * 10.0f));
             } else {
@@ -288,10 +288,10 @@ void SetBestTimeState(SprintCaption* self, s32 n)
         s32 id;
         f32 t = o->time;
         if (0.0f < t) {
-            G27C230* cam = g_currentEntry;
+            LevelRecord* cam = g_currentLevel;
             if (cam->flags & 8) {
-                if (cam->f08 < t) {
-                    cam->f08 = t;
+                if (cam->sprintBestTimeLeft < t) {
+                    cam->sprintBestTimeLeft = t;
                     id = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
                     StartMemoryCardSave(&g_memoryCard);
                 } else {
@@ -300,16 +300,16 @@ void SetBestTimeState(SprintCaption* self, s32 n)
             } else {
                 id = PAUSE_MENU_PAGE_SPRINT_BEATEN;
                 cam->flags |= 8;
-                cam->f08 = o->time;
-                g_currentLevelRecord->f440 = g_currentLevelRecord->f440 + 1;
-                if (ComputeCompletionMask() & 8) {
-                    ApplyCompletionFlags(8);
+                cam->sprintBestTimeLeft = o->time;
+                g_currentEpisode->sprintsBeaten = g_currentEpisode->sprintsBeaten + 1;
+                if (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) {
+                    UnlockGoalRewards(LEVEL_FLAG_SPRINT);
                     StartMemoryCardSave(&g_memoryCard);
                 }
             }
         } else {
             id = PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
-            if (g_currentEntry->flags & 8) {
+            if (g_currentLevel->flags & 8) {
                 id = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
             }
         }

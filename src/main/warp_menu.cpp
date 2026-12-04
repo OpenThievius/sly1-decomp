@@ -357,7 +357,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // "if (n == 2)" whose two arms compile identically: jump2 cross-jumps the arms after
 // reload, deletes the branch and leaves the constant load.
 void EnterAgentState(Agent* self, s32 evt, Animation* arg);
-void MarkLevelDone(s32 n);
+void MarkBossBeaten(s32 n);
 struct FlaggedObject;
 struct ScatterController;
 void RaiseScatterLevelForObject(ScatterController* obj, FlaggedObject* node);
@@ -405,7 +405,7 @@ s32 IsWarpEntryAvailable(WarpPage* o, s32 n, s32* a, s32* b);
 void MoveWarpCursor(WarpPage* o, s32 n);
 s32 GetCurrentWarpEntry(void);
 void PopStackElement(ElementStack* q);
-IdentityKey* LookupEntryById(s32 k);
+IdentityKey* LookupLevelInfo(s32 k);
 void StartObjectFade(IdentityKey* v, s32 m, s32 n);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -425,11 +425,11 @@ struct SameKeys {
     }
 };
 extern void* g_currentWarpPage;
-extern s32 g_previousLevelIndex;
+extern s32 g_previousEpisodeIndex;
 struct WorldLoadRequest;
 struct WorldKeyBlock;
-struct KeyedEntry;
-s32 GetEntryIdByKey(KeyedEntry* key);
+struct LevelInfo;
+s32 GetLevelIdByKey(LevelInfo* key);
 void ShowCountedScreenElement(World* self);
 struct WarpTextStyle;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -717,7 +717,7 @@ void EnterWorld1BossState(World1Boss* self, s32 a, Animation* b)
         }
         self->stagesLeft = 0;
         DecrementGaugeCount(&g_gaugeBarElement);
-        MarkLevelDone(1);
+        MarkBossBeaten(1);
         StartMemoryCardSave(&g_memoryCard);
         break;
     case 10:
@@ -1120,7 +1120,7 @@ void SetElementStackState(ElementStack* self, s32 state)
     case 8:
         g_livesCaption.vt->hide(&g_livesCaption);
         g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
-        D_0026CBC8.vt->hide(&D_0026CBC8);
+        g_keyCountCaption.vt->hide(&g_keyCountCaption);
         g_coinCountCaption.vt->hide(&g_coinCountCaption);
         break;
     }
@@ -1908,7 +1908,7 @@ LINKER_REMNANT(func_001EB458);
 void InitWorld3BeatPressCollider(World3BeatPressCollider* self)
 {
     InitSwitchedCollider(self);
-    f32 t = g_currentEntry->dt;
+    f32 t = g_currentLevel->scatterLevel;
     f32 x = g_beatPressTimingCurve[0] + t * (g_beatPressTimingCurve[1] + t * g_beatPressTimingCurve[2]);
     f32 lo = g_unitRange.lo;
     f32 hi = g_unitRange.hi;
@@ -2572,7 +2572,7 @@ void EnterWorld3BossState(World3Boss* self, s32 a, Animation* b)
         break;
     case 0xB:
         DecrementGaugeCount(&g_gaugeBarElement);
-        MarkLevelDone(3);
+        MarkBossBeaten(3);
         StartMemoryCardSave(&g_memoryCard);
         break;
     }
@@ -4478,7 +4478,7 @@ L02E0:
 
 L0300:
     {
-        s32 v = GetEntryIdByKey((KeyedEntry*)self->active.key);
+        s32 v = GetLevelIdByKey((LevelInfo*)self->active.key);
         s32 a3 = v >> 8;
         s32 a2 = v & 0xFF;
         if (g_currentWarpPage == 0) goto L034C;
@@ -4515,7 +4515,7 @@ L0374:
 L038C:
     {
         if (self->style == g_elementStack.resumeState) {
-            s32 idx = g_previousLevelIndex;
+            s32 idx = g_previousEpisodeIndex;
             if (idx != -1) {
                 g_mapScreenList.current = g_mapScreenList.nodes[idx];
             }
@@ -4562,7 +4562,7 @@ void StartObjectFade(IdentityKey* obj, s32 value, s32 count)
 s32 GetCurrentWarpEntry(void)
 {
     if (g_elementStack.resumeState != 2) {
-        return g_saveData->entryIndex;
+        return g_saveData->levelIndex;
     }
     return 10;
 }
@@ -4591,7 +4591,7 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB)
                 s32 m = mode * 0x44C;
                 // address arithmetic over a variable index
                 if (*(s32*)((u8*)g_saveData + m + 0x88) & 1) {
-                    s32 q = g_saveData->levels[mode].f448;
+                    s32 q = g_saveData->episodes[mode].flags;
                     flag = (q & g_warpSlotKindMasks[mode]) != 0;
                 }
             }
@@ -4660,7 +4660,7 @@ s32 IsWarpEntryReachable(void* self, s32 code)
 void StartWarpPage(WarpPage* o) {
     StartPlacedObject(o);
     o->flags = (o->flags & ~(3UL << 40)) | (1UL << 40);
-    if (g_saveData->levelIndex) {
+    if (g_saveData->episodeIndex) {
         u8* t = (u8*)&g_mapScreenList;
         ((PtrP*)&((WarpPageList*)t)->current)->v = o;
     }
@@ -4670,7 +4670,7 @@ void StartWarpPage(WarpPage* o) {
     case 0x1C9: o->slot = 3; break;
     case 0x1C6: o->slot = 4; break;
     case 0x1CA: o->slot = 5; break;
-    default: o->slot = g_saveData->levelIndex; break;
+    default: o->slot = g_saveData->episodeIndex; break;
     }
     g_mapScreenList.nodes[o->slot] = o;
 }
@@ -4733,12 +4733,12 @@ void SetPendingWarpEntry(s32 unused, s32 a, s32 b)
 void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
-    SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->levelIndex << 8) | g_saveData->entryIndex) == 4 ? 0.5f : 2.0f);
+    SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 4 ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, 2);
     CopiedTextCaption* e = &g_copiedTextCaption;
     e->pending = 0;
     e->vt->setMode(e, 0);
-    SetElementTextFromEntry(e, g_saveData->levelIndex, g_saveData->entryIndex);
+    SetElementTextFromEntry(e, g_saveData->episodeIndex, g_saveData->levelIndex);
     e->announce = 1;
     SetScreenElementHoldTime(e, 0.0f);
     e->vt->setMode(e, 2);
@@ -5247,7 +5247,7 @@ void HandleWarpMenuInput(WarpPageList* self, PadRecord* t)
         ClearPadPressedBits(&g_padRecord, 0x40);
         if (self->current->cursor != GetCurrentWarpEntry()) {
             if (s3 != 0) {
-                IdentityKey* v = LookupEntryById((loc[0] << 8) | loc[1]);
+                IdentityKey* v = LookupLevelInfo((loc[0] << 8) | loc[1]);
                 self->current->warpChosen = 1;
                 PopStackElement(&g_elementStack);
                 StartObjectFade(v, -1, 2);
@@ -5284,7 +5284,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 a1)
             SetScreenElementSlideInTime(self, an->length);
         }
         GameProgress* g = g_saveData;
-        if (((g->levelIndex << 8) | g->entryIndex) == 0x308) {
+        if (((g->episodeIndex << 8) | g->levelIndex) == 0x308) {
             PauseStagedBankVoice();
         }
         self->vt->show(self);
@@ -5302,7 +5302,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 a1)
             ClearPadSelectFlags(1);
             SetElementStackState(&g_elementStack, 3);
             GameProgress* g = g_saveData;
-            if (((g->levelIndex << 8) | g->entryIndex) == 0x308) {
+            if (((g->episodeIndex << 8) | g->levelIndex) == 0x308) {
                 ResumeStagedBankVoice();
             }
         }
@@ -5340,7 +5340,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
 
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 a, f32 b, f32 c, f32 d);
 extern "C" f32 Sine(f32 x);
-u32 GetEntryFlags(s32 id);
+u32 GetLevelFlags(s32 id);
 void PushFontScale(Font* font, f32 x, f32 y);
 struct Font;
 struct PacketWriter;
@@ -5442,7 +5442,7 @@ void DrawWarpMenu(WarpPageList* self)
         f32 size = e->dim * self->blend;
         if (AreFloatsNearlyEqual(size, 1.0f, 0.0001f) && i < 9) {
             s32 slot = self->current->slot;
-            if ((GetEntryFlags((slot << 8) | i) & 2)
+            if ((GetLevelFlags((slot << 8) | i) & 2)
                 && !(*(s32*)((u8*)g_saveData + (slot * 0x44C + i * 0x78) + 0x10) & 2)) {
                 size = Sine(g_gameClock.elapsed * 20.0f) * 0.2f + 0.8f;
             }
@@ -5455,7 +5455,7 @@ void DrawWarpMenu(WarpPageList* self)
         DrawColoredCircle(pos[0], pos[1], size * g_warpInnerCircleScale, -e->phase, 10, (s32*)&b, (s32*)&a, 3);
         if (i < 9) {
             s32 slot = self->current->slot;
-            if (GetEntryFlags((slot << 8) | i) & 2) {
+            if (GetLevelFlags((slot << 8) | i) & 2) {
                 f32 scale = e->dim;
                 s32 flags = *(s32*)((u8*)g_saveData + (slot * 0x44C + i * 0x78) + 0x10);
                 Font* font = GetFontById(3);

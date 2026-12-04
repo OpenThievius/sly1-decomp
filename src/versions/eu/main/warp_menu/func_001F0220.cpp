@@ -46,7 +46,7 @@ L02E0:
 
 L0300:
     {
-        s32 v = GetEntryIdByKey((KeyedEntry*)self->active.key);
+        s32 v = GetLevelIdByKey((LevelInfo*)self->active.key);
         s32 a3 = v >> 8;
         s32 a2 = v & 0xFF;
         if (g_currentWarpPage == 0) goto L034C;
@@ -84,7 +84,7 @@ L0374:
 L038C:
     {
         if (self->style == g_elementStack.resumeState) {
-            s32 idx = g_previousLevelIndex;
+            s32 idx = g_previousEpisodeIndex;
             if (idx != -1) {
                 D_eu_00274868.f570 = D_eu_00274868.f574[idx];
             }

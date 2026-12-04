@@ -44,7 +44,7 @@ struct ObjectLink;
 
 extern f32 g_gameTime[];
 extern f32 g_elapsedTime;
-extern s32 g_previousLevelIndex;
+extern s32 g_previousEpisodeIndex;
 extern u8 g_memoryCard[];
 extern s32 g_currentPlacedObject;
 // An entry of the choice tables D_00262718 and D_00262788 (three words).
@@ -52,7 +52,7 @@ struct ChoiceEntry { s32 a; s32 b; s32 c; };
 struct ChoiceTable { ChoiceEntry e[9]; s32 end; };
 extern ChoiceTable g_partHolderLinks;
 extern ChoiceEntry g_currentPlacedObjectLinks[18];
-// The entry LookupEntryById gives for a choice's level: StartObjectFade fades it when its
+// The entry LookupLevelInfo gives for a choice's level: StartObjectFade fades it when its
 // two words differ.
 struct ChoiceLevelEntry {
     s32 f0;
@@ -126,11 +126,11 @@ struct CaptionDrawer {
 };
 extern BoxStyle g_gridSelectorFrame;
 
-u32 GetEntryFlags(s32 idx);
-u32* GetLevelEntryByKey(s32 idx);
-// Starts the placed object and resolves its nine part links. For ids 0x515 to 0x519, each existing
-// part whose flag is set (a level bit 0x20 for the ninth, else the entry's own flag, 2 or 1 by its
-// flags) has its method at slot 6 called.
+u32 GetLevelFlags(s32 idx);
+LevelRecord* GetLevelRecord(s32 id);
+// Starts the placed object and resolves its nine part links. Objects 0x515 to 0x519 stand for
+// episodes 1 to 5: part i of one is turned on (slot 6) when level i of the episode is done (its key
+// found, or for a level without a key, visited), and the ninth when the episode's boss is beaten.
 void CallFlaggedParts(PartHolderObject* self)
 {
     StartPlacedObject(self);
@@ -146,15 +146,15 @@ void CallFlaggedParts(PartHolderObject* self)
             }
             s32 flag;
             if (i == 8) {
-                flag = g_saveData->levels[t].f448 & 0x20;
+                flag = g_saveData->episodes[t].flags & EPISODE_FLAG_BOSS_BEATEN;
             } else {
-                s32 idx = s4 | i;
-                u32 r = GetEntryFlags(idx);
-                u32* p = GetLevelEntryByKey(idx);
-                if ((r & 2) != 0) {
-                    flag = *p & 2;
+                s32 id = s4 | i;
+                u32 has = GetLevelFlags(id);
+                LevelRecord* level = GetLevelRecord(id);
+                if ((has & LEVEL_FLAG_KEY) != 0) {
+                    flag = level->bits & LEVEL_FLAG_KEY;
                 } else {
-                    flag = *p & 1;
+                    flag = level->bits & LEVEL_FLAG_VISITED;
                 }
             }
             if (flag != 0) {
@@ -165,7 +165,7 @@ void CallFlaggedParts(PartHolderObject* self)
     }
 }
 
-s32 ComputeCompletionMask();
+s32 ComputeCompletedGoals();
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
 // Sets up the choice screen: creates the state walkers of the four walker slots that have a graph,
 // finds the last available choice from the save's level flags (from 5), starts the finished level
@@ -181,14 +181,14 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
     for (;;) {
         s32 c = self->lastChoice;
         if (c < 3) break;
-        if (g_saveData->levels[c - 2].f448 & 0x20) break;
+        if (g_saveData->episodes[c - 2].flags & 0x20) break;
         s32 d = c - 1;
-        if (g_saveData->levels[d].f448 & 1) break;
+        if (g_saveData->episodes[d].flags & 1) break;
         self->lastChoice = d;
     }
     for (s32 i = 1; i <= self->lastChoice; i++) {
         StateTrigger* o = self->levelObjects[i - 1];
-        if (o && (g_saveData->levels[i].f448 & 1)) o->desc->m02(o);
+        if (o && (g_saveData->episodes[i].flags & 1)) o->desc->m02(o);
     }
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
@@ -197,9 +197,9 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
             s32 v = 0;
             switch (i) {
             case 0: v = 1; break;
-            case 1: v = ComputeCompletionMask() >> 1; goto mask;
-            case 2: v = ComputeCompletionMask() >> 2; goto mask;
-            case 3: v = ComputeCompletionMask() >> 3;
+            case 1: v = ComputeCompletedGoals() >> 1; goto mask;
+            case 2: v = ComputeCompletedGoals() >> 2; goto mask;
+            case 3: v = ComputeCompletedGoals() >> 3;
             mask: v &= 1; break;
             default: break;
             }
@@ -213,14 +213,14 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
     if (self->pendingSequence) {
         idx = 0;
     } else {
-        s32 a = g_previousLevelIndex;
-        if (a != -1 && (g_saveData->levels[a].f448 & 1)) {
+        s32 a = g_previousEpisodeIndex;
+        if (a != -1 && (g_saveData->episodes[a].flags & 1)) {
             idx = a;
         } else {
             s32 c = self->lastChoice;
-            if ((g_saveData->levels[c - 1].f448 & 1) == 0) {
+            if ((g_saveData->episodes[c - 1].flags & 1) == 0) {
                 idx = c - 2;
-            } else if ((g_saveData->levels[c].f448 & 1) == 0) {
+            } else if ((g_saveData->episodes[c].flags & 1) == 0) {
                 idx = c - 1;
             } else {
                 idx = c;
@@ -234,8 +234,8 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
             self->walkerChoice = idx;
         } else {
             GameProgress* t = g_saveData;
-            if (t->levels[4].f448 & 0x20) self->walkerChoice = 0;
-            else if (t->levels[5].f448 & 1) self->walkerChoice = 0;
+            if (t->episodes[4].flags & 0x20) self->walkerChoice = 0;
+            else if (t->episodes[5].flags & 1) self->walkerChoice = 0;
             else self->walkerChoice = idx;
         }
         if (self->walkers[2].walker) TeleportStateWalker(self->walkers[2].walker, g_choiceKeys[self->walkerChoice].walkerKey);
@@ -273,9 +273,9 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     } else if (self->choice == 0) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Bentley");
     } else {
-        s32 flags = g_saveData->levels[self->choice].f448;
+        s32 flags = g_saveData->episodes[self->choice].flags;
         if (flags & 1) {
-            SetElementTextFromIndexedCounts(&g_copiedTextCaption, self->choice);
+            SetEpisodeSummaryText(&g_copiedTextCaption, self->choice);
         } else if (self->choice == self->walkerChoice) {
             g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Murray");
         } else {
@@ -323,7 +323,7 @@ void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* a1)
     SetCurrentObjectChoice(self, n, 0);
 }
 
-void* LookupEntryById(s32 key);
+void* LookupLevelInfo(s32 key);
 void MarkProgressStageFlag(s32 idx);
 struct IdentityKey;
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
@@ -336,7 +336,7 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
     s32 callB = 1;
     s32 idx = self->choice;
     if (idx != 0) {
-        if ((g_saveData->levels[idx].f448 & 1) == 0) {
+        if ((g_saveData->episodes[idx].flags & 1) == 0) {
         if (idx != self->walkerChoice) {
             s32 s2 = 1;
             void* elt;
@@ -352,7 +352,7 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
                 }
             }
             {
-                ChoiceLevelEntry* a = (ChoiceLevelEntry*)LookupEntryById(self->choice << 8);
+                ChoiceLevelEntry* a = (ChoiceLevelEntry*)LookupLevelInfo(self->choice << 8);
                 s32 flag = 0;
                 if (a != 0) {
                     flag = (a->f4 != a->f1C);
@@ -393,7 +393,7 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
     if (a == self->choice && b == self->keyIndex) return;
     if (a != self->walkerChoice && a > 0) {
         ChoiceSound* slot = 0;
-        if (g_saveData->levels[a].f448 & 1) {
+        if (g_saveData->episodes[a].flags & 1) {
             s32 fl = g_saveData->optionFlags;
             if (!(fl & 2)) {
                 g_saveData->optionFlags = fl | 2;

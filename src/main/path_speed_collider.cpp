@@ -128,7 +128,7 @@ void UpdateC24Object(PathSpeedCollider* self, f32 dt)
             hold = 1;
         }
         if (hold) {
-            InitOwnerMessage((OwnerMessage*)msg, ((g_saveData->levelIndex << 8) | g_saveData->entryIndex) == 0x505 ? 2 : 0, self);
+            InitOwnerMessage((OwnerMessage*)msg, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 0x505 ? 2 : 0, self);
             target->desc05()->m4C(target, msg);
             SendEmptyMessage((MemberObject*)self->x6EC);
             self->desc->m03(self);

@@ -259,7 +259,7 @@ void AddObjectKeyToOwner(BaseObject* self)
 // Adds the object's key to its owner only when the current entry's level value lies in the range.
 void AddObjectKeyIfLevelInRange(BaseObject* self, void* target)
 {
-    if (IsInsideRange((ValueRange*)target, g_currentEntry->dt)) {
+    if (IsInsideRange((ValueRange*)target, g_currentLevel->scatterLevel)) {
         AddObjectKeyToOwner(self);
     }
 }

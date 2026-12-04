@@ -159,7 +159,7 @@ struct WorldLoadRequest {
     WorldKeyBlock* key;     // 0x04: the level to load, or 0 to stay
     s32 arrivalKeyA;        // 0x08: the ids FindOrActivateSwitchedCollider starts from
     s32 arrivalKeyB;        // 0x0C
-    s32 flags;              // 0x10: handed to SetCurrentLevelEntry; 0x10 shows D_0026C6C8
+    s32 flags;              // 0x10: handed to EnterLevel; 0x10 shows D_0026C6C8
     WorldKeyBlock current;  // 0x14: the level loaded last
     WorldLoadRequest();
 };
@@ -209,7 +209,7 @@ void DestroyBufferedStream(BufferedStream* q, s32 n);
 void ResetWorldSubsystems(World* q);
 void ReadBufferedBlockHeader(s32 a, BufferedStream* q);
 struct GameClock;
-struct KeyedEntry;
+struct LevelInfo;
 World* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 void CloseBufferedStream(BufferedStream* q);
 void EndLoadProgress(LoadProgress* p);
@@ -1361,7 +1361,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             SetGameClockTime((GameClock*)&g_gameClock, 0.0f);
             SetPadSelectFlags(0x80);
             self->current = blob;
-            SetCurrentLevelEntry((KeyedEntry*)s2, self->flags);
+            EnterLevel((LevelInfo*)s2, self->flags);
             g_currentWorld = CreateTypedRecord(0x6C, 0, 0, 3, -1);
             SetVolumeChannelFactor(0xA, 0, 0.0f);
             g_currentWorld->desc->m0A(g_currentWorld, &sub);
@@ -1369,7 +1369,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             if (sub.owner != 0) EndLoadProgress((LoadProgress*)sub.owner);
             if (g_saveData->optionFlags & 0x100) {
                 GameProgress* c = g_memoryCard.image;
-                if (c != 0 && (c->levelIndex != g_saveData->levelIndex || c->entryIndex != g_saveData->entryIndex))
+                if (c != 0 && (c->episodeIndex != g_saveData->episodeIndex || c->levelIndex != g_saveData->levelIndex))
                     StartMemoryCardSave(&g_memoryCard);
             }
             DestroyBufferedStream(&sub, 2);
@@ -1394,7 +1394,7 @@ end:
 }
 
 // Reloads the level loaded last, at its default arrival point, after muting IOP volume channel 8.
-// The mode picks what SetCurrentLevelEntry does on arrival: 0 keeps lives and charms, 2 resets
+// The mode picks what EnterLevel does on arrival: 0 keeps lives and charms, 2 resets
 // them, 3 resets the whole session. Mode 1 restarts from the last checkpoint instead
 // (StartScreenFadeFromFlagTable).
 void ReloadLevel(s32 mode)

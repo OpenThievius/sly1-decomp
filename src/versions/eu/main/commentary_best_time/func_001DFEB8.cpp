@@ -16,7 +16,7 @@ void InitCommentaryPromptElement(Obj_11A338_eu* self)
     Ent_11A338_eu* e;
 
     SetupScreenElementText(self);
-    e = (Ent_11A338_eu*)FindLevelEntry((g_saveData->levelIndex << 8) | g_saveData->entryIndex);
+    e = (Ent_11A338_eu*)FindLevelEntry((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (e) {
         if (e->f4 != 0.0f) {
             g_currentWorld->timerDuration = e->f4;
@@ -31,12 +31,12 @@ void InitCommentaryPromptElement(Obj_11A338_eu* self)
     }
     SetScreenElementScale(self, 0.6f);
     *(s32*)((u8*)self + 0x518) = (s32)0xDF7F7F7Fu;
-    if (CheckEntryThreeBitRequirement(g_currentWorld, (g_saveData->levelIndex << 8) | g_saveData->entryIndex)) {
+    if (IsSprintUnlocked(g_currentWorld, (g_saveData->episodeIndex << 8) | g_saveData->levelIndex)) {
         SetBestTimeState((SprintCaption*)self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {
         SetBestTimeState((SprintCaption*)self, SPRINT_CAPTION_STATE_OFF);
     }
-    if (g_currentEntry->bits & 8) {
+    if (g_currentLevel->bits & 8) {
         if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
             self->vt->f20(self, GetTextTableEntry(0xAA));
             SetScreenElementHoldTime(self, 5.0f);

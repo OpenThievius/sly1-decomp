@@ -225,20 +225,20 @@ void RecordPathFollowerProgress(PathFollower* self)
     s32 t = 0;
     if (s0 >= 3) {
         s32 mk = 1 << (s0 & 7);
-        t = g_currentEntry->bits74[s0 / 8] & mk;
+        t = g_currentLevel->markBits[s0 / 8] & mk;
     }
     if (s0 < 3 || t) {
         RaiseScatterLevels((ScatterController*)g_scatterController, f);
     }
     if (s0 >= 0) {
         do {
-            G27C230* g = g_currentEntry;
-            u8* bb = g->bits74;
+            LevelRecord* g = g_currentLevel;
+            u8* bb = g->markBits;
             u8* byte = bb + s0 / 8;
             s32 mask = 1 << (s0 & 7);
             if ((*byte & mask) == 0) {
                 *byte = (u8)(*byte | mask);
-                g->count70++;
+                g->markCount++;
             }
             s0--;
         } while (s0 >= 0);

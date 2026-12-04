@@ -12,7 +12,7 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
     if (a == self->choice && b == self->keyIndex) return;
     if (a != self->walkerChoice && a > 0) {
         ChoiceSound* slot = 0;
-        if (g_saveData->levels[a].f448 & 1) {
+        if (g_saveData->episodes[a].flags & 1) {
             if (!(g_saveData->optionFlags & 2)) {
                 slot = GetLoadedKeyRecord(5);
                 g_saveData->optionFlags |= 2;

@@ -805,7 +805,7 @@
      "address": "13512",
      "metadata": {
       "virtual_address": "1062288",
-      "demangled_name": "TestScriptLevelEntryFlag1"
+      "demangled_name": "IsScriptLevelVisited"
      }
     },
     {
@@ -815,7 +815,7 @@
      "address": "13688",
      "metadata": {
       "virtual_address": "1062464",
-      "demangled_name": "TestScriptLevelEntryFlag2"
+      "demangled_name": "IsScriptKeyFound"
      }
     },
     {
@@ -825,7 +825,7 @@
      "address": "13864",
      "metadata": {
       "virtual_address": "1062640",
-      "demangled_name": "TestScriptLevelEntryFlag4"
+      "demangled_name": "IsScriptVaultOpened"
      }
     },
     {
@@ -835,7 +835,7 @@
      "address": "14040",
      "metadata": {
       "virtual_address": "1062816",
-      "demangled_name": "TestScriptLevelEntryFlag8"
+      "demangled_name": "IsScriptSprintBeaten"
      }
     },
     {
@@ -845,7 +845,7 @@
      "address": "14216",
      "metadata": {
       "virtual_address": "1062992",
-      "demangled_name": "CheckScriptEntryOneBitRequirement"
+      "demangled_name": "IsScriptKeyUnlocked"
      }
     },
     {
@@ -855,7 +855,7 @@
      "address": "14392",
      "metadata": {
       "virtual_address": "1063168",
-      "demangled_name": "CheckScriptEntryTwoBitRequirement"
+      "demangled_name": "IsScriptVaultUnlocked"
      }
     },
     {
@@ -865,7 +865,7 @@
      "address": "14568",
      "metadata": {
       "virtual_address": "1063344",
-      "demangled_name": "CheckScriptEntryThreeBitRequirement"
+      "demangled_name": "IsScriptSprintUnlocked"
      }
     },
     {
@@ -895,7 +895,7 @@
      "address": "15176",
      "metadata": {
       "virtual_address": "1063952",
-      "demangled_name": "IsScriptLevelRecordComplete"
+      "demangled_name": "IsScriptEpisodeVisited"
      }
     },
     {
@@ -905,7 +905,7 @@
      "address": "15352",
      "metadata": {
       "virtual_address": "1064128",
-      "demangled_name": "IsScriptLevelDone"
+      "demangled_name": "IsScriptBossBeaten"
      }
     },
     {
@@ -18566,7 +18566,7 @@
      "address": "2600",
      "metadata": {
       "virtual_address": "1441952",
-      "demangled_name": "FindKeyEntry"
+      "demangled_name": "FindLevelInfoByKey"
      }
     },
     {
@@ -18576,7 +18576,7 @@
      "address": "2712",
      "metadata": {
       "virtual_address": "1442064",
-      "demangled_name": "FindEntryById"
+      "demangled_name": "FindLevelInfo"
      }
     },
     {
@@ -18586,7 +18586,7 @@
      "address": "2768",
      "metadata": {
       "virtual_address": "1442120",
-      "demangled_name": "GetEntryName"
+      "demangled_name": "GetLevelName"
      }
     },
     {
@@ -18605,7 +18605,7 @@
      "address": "2824",
      "metadata": {
       "virtual_address": "1442176",
-      "demangled_name": "LookupEntryById"
+      "demangled_name": "LookupLevelInfo"
      }
     },
     {
@@ -18615,7 +18615,7 @@
      "address": "2856",
      "metadata": {
       "virtual_address": "1442208",
-      "demangled_name": "GetEntryIdByKey"
+      "demangled_name": "GetLevelIdByKey"
      }
     },
     {
@@ -18634,7 +18634,7 @@
      "address": "2912",
      "metadata": {
       "virtual_address": "1442264",
-      "demangled_name": "GetEntryFlags"
+      "demangled_name": "GetLevelFlags"
      }
     },
     {
@@ -18644,7 +18644,7 @@
      "address": "2960",
      "metadata": {
       "virtual_address": "1442312",
-      "demangled_name": "CountCategoryFlags"
+      "demangled_name": "CountEpisodeLevelFlags"
      }
     },
     {
@@ -18654,7 +18654,7 @@
      "address": "3112",
      "metadata": {
       "virtual_address": "1442464",
-      "demangled_name": "ComputeCompletionMask"
+      "demangled_name": "ComputeCompletedGoals"
      }
     },
     {
@@ -18674,7 +18674,7 @@
      "address": "3440",
      "metadata": {
       "virtual_address": "1442792",
-      "demangled_name": "MarkLevelDone"
+      "demangled_name": "MarkBossBeaten"
      }
     },
     {
@@ -18684,7 +18684,7 @@
      "address": "3648",
      "metadata": {
       "virtual_address": "1443000",
-      "demangled_name": "ApplyCompletionFlags"
+      "demangled_name": "UnlockGoalRewards"
      }
     },
     {
@@ -18724,7 +18724,7 @@
      "address": "4120",
      "metadata": {
       "virtual_address": "1443472",
-      "demangled_name": "SetCurrentLevelEntry"
+      "demangled_name": "EnterLevel"
      }
     },
     {
@@ -18744,7 +18744,7 @@
      "address": "4504",
      "metadata": {
       "virtual_address": "1443856",
-      "demangled_name": "GetLevelEntryByKey"
+      "demangled_name": "GetLevelRecord"
      }
     },
     {
@@ -18754,7 +18754,7 @@
      "address": "4568",
      "metadata": {
       "virtual_address": "1443920",
-      "demangled_name": "GetLevelEntryWord"
+      "demangled_name": "GetLevelRecordFlags"
      }
     },
     {
@@ -31837,7 +31837,7 @@
      "address": "12160",
      "metadata": {
       "virtual_address": "1757672",
-      "demangled_name": "SetElementTextFromIndexedCounts"
+      "demangled_name": "SetEpisodeSummaryText"
      }
     },
     {
@@ -39890,7 +39890,7 @@
      "address": "15304",
      "metadata": {
       "virtual_address": "1955472",
-      "demangled_name": "TestLevelEntryFlag1"
+      "demangled_name": "IsLevelVisited"
      }
     },
     {
@@ -39900,7 +39900,7 @@
      "address": "15336",
      "metadata": {
       "virtual_address": "1955504",
-      "demangled_name": "TestLevelEntryFlag2"
+      "demangled_name": "IsKeyFound"
      }
     },
     {
@@ -39910,7 +39910,7 @@
      "address": "15368",
      "metadata": {
       "virtual_address": "1955536",
-      "demangled_name": "TestLevelEntryFlag4"
+      "demangled_name": "IsVaultOpened"
      }
     },
     {
@@ -39920,7 +39920,7 @@
      "address": "15400",
      "metadata": {
       "virtual_address": "1955568",
-      "demangled_name": "TestLevelEntryFlag8"
+      "demangled_name": "IsSprintBeaten"
      }
     },
     {
@@ -39930,7 +39930,7 @@
      "address": "15432",
      "metadata": {
       "virtual_address": "1955600",
-      "demangled_name": "CheckEntryOneBitRequirement"
+      "demangled_name": "IsKeyUnlocked"
      }
     },
     {
@@ -39940,7 +39940,7 @@
      "address": "15504",
      "metadata": {
       "virtual_address": "1955672",
-      "demangled_name": "CheckEntryTwoBitRequirement"
+      "demangled_name": "IsVaultUnlocked"
      }
     },
     {
@@ -39950,7 +39950,7 @@
      "address": "15576",
      "metadata": {
       "virtual_address": "1955744",
-      "demangled_name": "CheckEntryThreeBitRequirement"
+      "demangled_name": "IsSprintUnlocked"
      }
     },
     {
@@ -39980,7 +39980,7 @@
      "address": "15904",
      "metadata": {
       "virtual_address": "1956072",
-      "demangled_name": "IsLevelRecordComplete"
+      "demangled_name": "IsEpisodeVisited"
      }
     },
     {
@@ -39990,7 +39990,7 @@
      "address": "15936",
      "metadata": {
       "virtual_address": "1956104",
-      "demangled_name": "IsLevelDone"
+      "demangled_name": "IsBossBeaten"
      }
     },
     {

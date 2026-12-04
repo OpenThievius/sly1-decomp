@@ -219,13 +219,13 @@ struct RangeClamp {
     }
 };
 
-s32 GetLevelEntryWord(s32 key);
+s32 GetLevelRecordFlags(s32 key);
 
 // The four key/value slots after offset 0x44 of a level entry (SetEntrySlotValue, GetEntrySlotValue).
 struct EntrySlot { s32 key; s32 value; };
 struct EntrySlotTable { u8 pad[0x44]; EntrySlot slots[4]; };
 
-void* GetLevelEntryByKey(s32 key);
+LevelRecord* GetLevelRecord(s32 id);
 
 s32 ComputeCompletionPercent(GameProgress* progress);
 
@@ -310,7 +310,7 @@ struct ClassCopyCount { s32 classId; s32 count; };
 
 
 
-u32 GetEntryFlags(s32 id);
+u32 GetLevelFlags(s32 id);
 
 struct ClipPlane { f32 x, y, z, w; };
 
@@ -953,8 +953,8 @@ void ResetPathFollower(PathFollower* self)
     self->paceChangeTime = -10.0f;
     self->pushedTime = -10.0f;
     self->placeChangeTime = -10.0f;
-    G27C230* rec = g_currentEntry;
-    f32 t = ((QuadraticCurve*)&self->paceBlendCurve)->Eval(rec->dt);
+    LevelRecord* rec = g_currentLevel;
+    f32 t = ((QuadraticCurve*)&self->paceBlendCurve)->Eval(rec->scatterLevel);
     f32 l = g_unitRange.lo;
     f32 h = g_unitRange.hi;
     f32 x;
@@ -1861,7 +1861,7 @@ void LoadWorld(World* self, BufferedStream* s)
     RunQueuedCalls(self);
     UpdateScatterLevelLimits((ScatterController*)g_scatterController);
     ResumeElementStackState(&g_elementStack);
-    if (g_mapScreenList.current == 0 && g_saveData->levelIndex != 0) {
+    if (g_mapScreenList.current == 0 && g_saveData->episodeIndex != 0) {
         AllocateZeroedFrontMemory(0x80000);
     }
     UpdateCameraLocation(g_camera);
@@ -1999,75 +1999,72 @@ void SetWorldSoundLevel(void* self, f32 x)
     SendIopSoundLevel((s32)(s->soundLevel + 0.5f));
 }
 
-// Whether bit 1 of the level entry's first word is set (script builtin).
-s32 TestLevelEntryFlag1(void* self, s32 obj)
+// Script built-ins: what the level with the id has done (LevelFlag bits of its record).
+s32 IsLevelVisited(void* unused, s32 id)
 {
-    return GetLevelEntryWord(obj) & 0x1;
+    return GetLevelRecordFlags(id) & LEVEL_FLAG_VISITED;
 }
 
-// Whether bit 2 of the level entry's first word is set (script builtin).
-s32 TestLevelEntryFlag2(void* self, s32 obj)
+s32 IsKeyFound(void* unused, s32 id)
 {
-    return GetLevelEntryWord(obj) & 0x2;
+    return GetLevelRecordFlags(id) & LEVEL_FLAG_KEY;
 }
 
-// Whether bit 4 of the level entry's first word is set (script builtin).
-s32 TestLevelEntryFlag4(void* self, s32 obj)
+s32 IsVaultOpened(void* unused, s32 id)
 {
-    return GetLevelEntryWord(obj) & 0x4;
+    return GetLevelRecordFlags(id) & LEVEL_FLAG_VAULT;
 }
 
-// Whether bit 8 of the level entry's first word is set (script builtin).
-s32 TestLevelEntryFlag8(void* self, s32 obj)
+s32 IsSprintBeaten(void* unused, s32 id)
 {
-    return GetLevelEntryWord(obj) & 0x8;
+    return GetLevelRecordFlags(id) & LEVEL_FLAG_SPRINT;
 }
 
-// True when the entry's flags have bit 2 set and the current entry has flag bit 1.
-s32 CheckEntryOneBitRequirement(World* a0, s32 a1)
+// The three below (script built-ins) answer whether a goal of a level is open: the level with the
+// id has the goal, and the current level has done every goal it has before it, in the game's
+// order (visited, key, vault, sprint). The sprint's is how the game decides a Master Thief Sprint
+// can be started (InitCommentaryPromptElement); that the key's and the vault's gate those goals
+// the same way is an inference.
+s32 IsKeyUnlocked(World* unused, s32 id)
 {
     s32 one = 1;
-    u32 m = GetEntryFlags(a1);
-    s32 r = 0;
-    if (m & 2) r = (g_currentEntry->flags & 1) ? one : 0;
-    return r;
+    u32 has = GetLevelFlags(id);
+    s32 open = 0;
+    if (has & LEVEL_FLAG_KEY) open = (g_currentLevel->flags & LEVEL_FLAG_VISITED) ? one : 0;
+    return open;
 }
 
-// True when the entry's flags have bit 4 set and the current entry has every flag bit in the
-// low two bits of the entry's flags.
-s32 CheckEntryTwoBitRequirement(void* self, s32 obj)
+s32 IsVaultUnlocked(void* unused, s32 id)
 {
-    u32 flags = GetEntryFlags(obj);
-    u32 bits = flags & 3;
-    s32 r = 0;
-    if (flags & 4) {
-        G27C230* g = g_currentEntry;
-        u32 m = (u32)g->flags;
-        r = ((bits & m) ^ bits) < 1;
+    u32 has = GetLevelFlags(id);
+    u32 needed = has & (LEVEL_FLAG_VISITED | LEVEL_FLAG_KEY);
+    s32 open = 0;
+    if (has & LEVEL_FLAG_VAULT) {
+        LevelRecord* level = g_currentLevel;
+        u32 done = (u32)level->flags;
+        open = ((needed & done) ^ needed) < 1;
     }
-    return r;
+    return open;
 }
 
-// True when the entry's flags have bit 8 set and the current entry has every flag bit in the
-// low three bits of the entry's flags.
-s32 CheckEntryThreeBitRequirement(void* self, s32 obj)
+s32 IsSprintUnlocked(void* unused, s32 id)
 {
-    u32 flags = GetEntryFlags(obj);
-    u32 bits = flags & 7;
-    s32 r = 0;
-    if (flags & 8) {
-        G27C230* g = g_currentEntry;
-        u32 m = (u32)g->flags;
-        r = ((bits & m) ^ bits) < 1;
+    u32 has = GetLevelFlags(id);
+    u32 needed = has & (LEVEL_FLAG_VISITED | LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT);
+    s32 open = 0;
+    if (has & LEVEL_FLAG_SPRINT) {
+        LevelRecord* level = g_currentLevel;
+        u32 done = (u32)level->flags;
+        open = ((needed & done) ^ needed) < 1;
     }
-    return r;
+    return open;
 }
 
 // Stores value under key in the first of the four slots of the level entry obj, reusing the
 // slot that already has that key and otherwise the first free one.
 void SetEntrySlotValue(void* self, s32 obj, s32 key, s32 value)
 {
-    EntrySlotTable* t = (EntrySlotTable*)GetLevelEntryByKey(obj);
+    EntrySlotTable* t = (EntrySlotTable*)GetLevelRecord(obj);
     if (t) {
         EntrySlot* found = 0;
         for (u32 i = 0; i < 4; i++) {
@@ -2091,7 +2088,7 @@ void SetEntrySlotValue(void* self, s32 obj, s32 key, s32 value)
 // The value stored under key in the four slots of the level entry obj, or 0.
 s32 GetEntrySlotValue(void* self, s32 obj, s32 key)
 {
-    EntrySlotTable* t = (EntrySlotTable*)GetLevelEntryByKey(obj);
+    EntrySlotTable* t = (EntrySlotTable*)GetLevelRecord(obj);
     if (t != 0) {
         EntrySlot* p = t->slots;
         for (u32 i = 0; i < 4; i++) {
@@ -2104,16 +2101,16 @@ s32 GetEntrySlotValue(void* self, s32 obj, s32 key)
     return 0;
 }
 
-// Whether bit 1 of the saved level record's flag word is set.
-s32 IsLevelRecordComplete(void* self, s32 index)
+// Whether the episode has been visited (one of its levels entered).
+s32 IsEpisodeVisited(void* unused, s32 episode)
 {
-    return g_saveData->levels[index].f448 & 1;
+    return g_saveData->episodes[episode].flags & EPISODE_FLAG_VISITED;
 }
 
-// Whether bit 0x20 (set by MarkLevelDone) of the saved level record's flag word is set.
-s32 IsLevelDone(void* self, s32 index)
+// Whether the episode's boss is beaten (MarkBossBeaten).
+s32 IsBossBeaten(void* unused, s32 episode)
 {
-    return g_saveData->levels[index].f448 & 0x20;
+    return g_saveData->episodes[episode].flags & EPISODE_FLAG_BOSS_BEATEN;
 }
 
 s32 RecomputeSaveCompletion(void* self)
@@ -2138,19 +2135,19 @@ void SetScatterLevelBuiltin(f32 level)
 
 void GetGameStateDeltaTime(void* unused, f32* out)
 {
-    *out = g_currentEntry->dt;
+    *out = g_currentLevel->scatterLevel;
 }
 
 // Clamps level to the unit range and stores it in the current entry.
 void SetCurrentScatterLevel(void* unused, f32 level)
 {
     f32 r = ClampToRange(&g_unitRange, level);
-    g_currentEntry->f10 = r;
+    g_currentLevel->secondScatterLevel = r;
 }
 
 void GetCurrentScatterLevel(void* unused, f32* out)
 {
-    *out = g_currentEntry->f10;
+    *out = g_currentLevel->secondScatterLevel;
 }
 
 // Counts one more hold on the pad-select flag; the first hold sets pad select flag 2.

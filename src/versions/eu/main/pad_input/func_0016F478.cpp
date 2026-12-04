@@ -8,8 +8,8 @@ void ShowPasswordMessage(void)
     char text[0x40];
     u8 buf[0x10];
 
-    if ((g_saveData->levelIndex << 8 | g_saveData->entryIndex) == 0x400) {
-        if ((ComputeCompletionMask() & 6) == 6) {
+    if ((g_saveData->episodeIndex << 8 | g_saveData->levelIndex) == 0x400) {
+        if ((ComputeCompletedGoals() & 6) == 6) {
             if (g_saveData->coins == 99 && g_saveData->lives == 0) {
                 u8* p = buf;
                 CopyString((char*)p, (const char*)D_eu_0024AFF8);
