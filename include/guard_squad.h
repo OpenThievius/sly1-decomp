@@ -6,8 +6,8 @@
 //
 // The fields follow the parent's and end at the size the descriptor gives; the pads keep
 // every field at its retail offset. Fields are named for what the code does with them.
-#ifndef AGENT_SQUAD_H
-#define AGENT_SQUAD_H
+#ifndef GUARD_SQUAD_H
+#define GUARD_SQUAD_H
 
 #include "base_object.h"
 #include "placed_object.h"
