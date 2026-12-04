@@ -1,10 +1,10 @@
 symbol	name	evidence
-func_001E88D0	InitRaleighBoss	slot 0 of class 0x0B: runs InitConeAgent, sets the mode +0xC58 to 0x2D8 and its ranges (30000.0, 3e7, 3e6, 3e6) and a full turn (2 pi) at +0xC2C
-func_001E8948	StartRaleighBoss	slot 16 of class 0x0B: resolves its links (D_00275B60), makes itself the world's active follower (SetWorldActiveFollower), creates its state walker, takes four flag-table indices into +0xC80 and starts the cone agent
+func_001E88D0	InitRaleighBoss	slot 0 of class 0x0B: runs InitConeGuard, sets the mode +0xC58 to 0x2D8 and its ranges (30000.0, 3e7, 3e6, 3e6) and a full turn (2 pi) at +0xC2C
+func_001E8948	StartRaleighBoss	slot 16 of class 0x0B: resolves its links (D_00275B60), makes itself the world's active follower (SetWorldActiveFollower), creates its state walker, takes four flag-table indices into +0xC80 and starts the cone guard
 func_001E89F0	FindNearestRaleighPlatform	returns the one of the six key objects at +0xC64 of a class 0x0B agent whose position (+0x140) is nearest a point in x and y
 func_001E8A50	EnterRaleighBossState	slot 92 of class 0x0B, its override of EnterAgentState. Boss of world 1: one of the five calls of MarkBossBeaten, with world 1, and the class's only object in retail's levels is in level 0x108, the last of world 1
 func_001E8D58	ChooseRaleighBossState	slot 89 of class 0x0B: with its count at +0xC5C used up clears the deadline +0xBFC to FLT_MAX; keeps state 10 while +0x7E0 is set (else 8), otherwise asks ChooseAgentState
-func_001E8DB0	CanRaleighBossSeeTarget	slot 0x16C of class 0x0B, the slot of CanConeAgentSeeTarget and CanMuggshotBossSeeTarget: 0 while +0xC40 is set, else whether the count at +0xC5C is nonzero
+func_001E8DB0	CanRaleighBossSeeTarget	slot 0x16C of class 0x0B, the slot of CanConeGuardSeeTarget and CanMuggshotBossSeeTarget: 0 while +0xC40 is set, else whether the count at +0xC5C is nonzero
 func_001E8DD0	CanRaleighBossAttackTarget	slot 93 of class 0x0B: true only in mode 0x2DB with the count at +0xC5C neither 0 nor 5
 func_001E8E08	SteerRaleighBossAlongPath	slot 97 of class 0x0B: outside mode 0x2DA lowers the count at +0xC5C by one (not below 0), then runs SteerAgentAlongPath
 func_001E8E48	RestartRaleighBossClip	slot 96 of class 0x0B: in mode 0x2DA and state 12, when the nearest key (FindNearestRaleighPlatform) has changed, lowers the count at +0xC5C and points that key's state walker at 0x2E0; then runs RestartAgentClip
@@ -76,7 +76,7 @@ func_001EBFB0	StartMzRubyBoss	slot 16 of class 0x13: starts the agent, makes its
 func_001EC098	UnregisterMzRubyBoss	slot 7 of class 0x13: runs UnregisterSwitchedCollider
 func_001EC0B8	RegisterMzRubyBoss	slot 6 of class 0x13: runs RegisterSwitchedCollider
 func_001EC0D8	CanMzRubyBossAttackTarget	slot 93 of class 0x13: decides by the state its walker is in (func_001B6598): the 0x4ED group while +0xC20 is set, the 0x4EE group by the phase +0xC94 (0 moves it to 1)
-func_001EC188	CanMzRubyBossSeeTarget	slot 0x16C of class 0x13, the slot of CanConeAgentSeeTarget and CanMuggshotBossSeeTarget: always 1
+func_001EC188	CanMzRubyBossSeeTarget	slot 0x16C of class 0x13, the slot of CanConeGuardSeeTarget and CanMuggshotBossSeeTarget: always 1
 func_001EC190	DrawMzRubyBossHurtRing	the deferred draw DrawMzRubyBoss queues: fills its parameter block once, finds an anim record (FindAnimRecord), scales its colours (ScaleQuadword) and draws the agent's ring of entries with DrawAngleSortedRing
 func_001EC380	ApplyMzRubyBossTransform	slot 0xA0 of class 0x13, the slot BlendPlayerPose and ApplyJetpackHurtTint fill: in state 16 (+0x724) builds its own transform (BuildPlacedObjectTransform) with +0x44 cleared and passes it to the base func_00125C90 instead of the given one
 func_001EC3D8	DrawMzRubyBoss	slot 37 of class 0x13, its override of DrawAgent
@@ -116,7 +116,7 @@ func_001ED780	BuildPerpendicularPair	writes the normalised cross product of a ve
 func_001ED840	ComputeUnitPerpendicular	writes a unit vector perpendicular to the given one: crosses it with a vector built by swapping and negating two of its components chosen by their magnitudes; BuildBasisFromXAndYHint and BuildBasisFromXAndZHint use it
 func_001ED908	ComputeAngleBetweenVectors	returns the angle between two vectors (Arccosine of their normalised dot product) and writes the unit axis of their cross product (ComputeUnitPerpendicular when they are parallel), 0 and the unit X axis (g_unitXVector) when one is too short
 func_001EDA80	FindSegmentClosestParams	original assembly: for two segments writes the two parameters of their closest points from cross products of their directions, 0 and 0 when they are parallel
-func_001EDC08	FindClosestPointsOnSegments	original assembly: clamps the parameters of FindSegmentClosestParams to 0..1 and writes the two closest points of the segments; UpdatePlayer and UpdateChickenAgentFleeGoal call it
+func_001EDC08	FindClosestPointsOnSegments	original assembly: clamps the parameters of FindSegmentClosestParams to 0..1 and writes the two closest points of the segments; UpdatePlayer and UpdateChickenFleeGoal call it
 func_001EDDB0	GetVectorAngles	writes the wrapped atan2 of (y, x) and the wrapped atan2 of z against the length of (x, y)
 func_001EDE38	RotateVectorByTwoAngles	takes sines and cosines of two angles and writes the rotated copy of a vector from products of them
 func_001EDEF0	ComputeBallisticLaunchVelocity	original assembly: the velocity that carries an object from one point to another at a launch angle (Sine, Cosine, Tangent, ArctangentOfRatio) under its gravity (+0x350) or the world's (+0x1EE0 of D_00275710); PlacePlayerOnGround and LaunchTargetFollowerAtFollowed call it
@@ -166,7 +166,7 @@ func_001EF8C0	AddStateResetEntry	the script built-in func_001063D0 calls it: add
 func_001EF8F8	UpdateStateResetObject	slot 0x54 of class 0x62, its update slot (UpdatePlacedObject for class 0x02): does nothing
 func_001EF900	SetStateAndNotify	sets the state +0x2D0 of a class 0x62 object when it changes: entering or leaving state 2 adds or removes its keyed entries (+0x2E4, +0x2E8) with func_0013ECB0, stamps the clock at +0x2D4 and sends message 0x16 with the old and new state (slot 14)
 func_001EF9C8	HandleStateResetNotification	slot 13 of class 0x62: runs the base handler func_00127378 and for kind 5 with the object's id at +0x2DC resets its state to 0 with SetStateAndNotify
-func_001EFA30	CreateStateResetGroup	allocates 48 zeroed bytes from the front memory and sets their table to D_002505C0: the StateResetGroup (state_reset_object.h) the class 0x62 objects that share an id keep (agent.cpp, cone_agent.cpp)
+func_001EFA30	CreateStateResetGroup	allocates 48 zeroed bytes from the front memory and sets their table to D_002505C0: the StateResetGroup (state_reset_object.h) the class 0x62 objects that share an id keep (agent.cpp, cone_guard.cpp)
 func_001EFA60	AppendToSmallList	stores a value in the list's next slot (count at +4) while fewer than 8 are in
 func_001EFA88	RemoveFromSmallList	finds a value in the list and moves the following items down over it, decrementing the count
 func_001EFB20	UpdateItemTimeouts	over the up-to-8 items of the set, sets state 0 on each item in state 2 whose elapsed time since its start exceeds its limit, or when the owner's link matches and every item is in state 1 sets them all to state 2

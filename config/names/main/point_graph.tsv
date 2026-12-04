@@ -33,9 +33,9 @@ func_00191570	SnapPointToPointGraph	returns at once when the point lies in a tri
 func_001916D0	LoadPointGraph	reads the point count, link and triangle records, per-point link lists and the faces with their neighbours from the level stream into the graph; slot 10
 func_001919F8	MeasurePointGraphEdges	stores in each 12-byte edge of the graph (+0x10, count +0x8) the horizontal distance between its two points; LoadPointGraph calls it
 func_00191A68	FindOwnerGraphPath	FindPointGraphPath on the point graph the object holds; BuildAgentPath calls it
-func_00191A88	SnapPointToOwnerGraph	SnapPointToPointGraph on the point graph the object holds; BuildAgentPath, UpdatePiranhaAgentGoal and func_001C8418 call it
+func_00191A88	SnapPointToOwnerGraph	SnapPointToPointGraph on the point graph the object holds; BuildAgentPath, UpdatePiranhaGoal and func_001C8418 call it
 func_00191AA8	TestOwnerGraphSpan	runs func_001909F0 on the point graph the object holds (+0x54), passing the other arguments through; sibling of FindOwnerGraphPath and SnapPointToOwnerGraph, called by func_00191AC8 with a mode of 1
-func_00191AC8	FitStepToPointGraph	original VU0 code: tries up to 11 candidate turns of a step vector from D_00269B78 (BuildAxisAngleMatrix), asks func_00191AA8 whether the graph accepts each, keeps the one with the best fraction and writes the step scaled by it; UpdatePiranhaAgentGoal calls it
+func_00191AC8	FitStepToPointGraph	original VU0 code: tries up to 11 candidate turns of a step vector from D_00269B78 (BuildAxisAngleMatrix), asks func_00191AA8 whether the graph accepts each, keeps the one with the best fraction and writes the step scaled by it; UpdatePiranhaGoal calls it
 func_00191C78	PickRandomPointOnPointGraph	adds the signed areas of the graph's triangles, picks one by a random number in that total and returns a random point inside it as a weighted sum of its three corners
 func_00191E70	SetScreenOwner	stores which activity draws to the screen in g_screenOwner, syncing the data cache (SyncDataCache) when it changes: the startup loading screen (1), BeginRenderFrame (3) and PlayMovie (4)
 func_00191EB0	ClearScreenOwner	sets g_screenOwner back to 0; the startup loading screen, DrainRenderFrames (after BeginRenderFrame's 3) and PlayMovie call it when they finish

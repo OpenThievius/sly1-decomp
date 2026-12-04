@@ -16,7 +16,7 @@
 #include "counted_collider.h"
 #include "fpu.h"
 #include "globals.h"
-#include "agent_squad.h"
+#include "guard_squad.h"
 #include "flag_table.h"
 #include "state_reset_object.h"
 #include "object_pool.h"
@@ -94,12 +94,12 @@ f32 g_agentDisabledContactBounce[1] = { 0 };
 float g_agentHitVelocityBoost = 0.25f;
 float g_agentHitMinUpSpeed = 700.0f;
 float g_agentHitMaxSpeed = 1200.0f;
-f32 g_agentSearchTimeRange[2] = { 0.0f, 4.0f };
-f32 g_agentAlertReactDelayRange[2] = { 0.0f, 1.5f };
-f32 g_agentLoseTargetDelayRange[2] = { 0.0f, 0.3f };
-float g_agentSquadSearchSpacing[2] = {700.0f, 0.0f};
-float g_agentSquadSearchAngleJitter[2] = {-0.200000003f, 0.200000003f};
-PaddedQuadratic g_agentSquadSearchRadiusScale = { { 0.800000012f, 1.20000005f, 0.0f } };
+f32 g_guardSearchTimeRange[2] = { 0.0f, 4.0f };
+f32 g_guardAlertReactDelayRange[2] = { 0.0f, 1.5f };
+f32 g_guardLoseTargetDelayRange[2] = { 0.0f, 0.3f };
+float g_guardSquadSearchSpacing[2] = {700.0f, 0.0f};
+float g_guardSquadSearchAngleJitter[2] = {-0.200000003f, 0.200000003f};
+PaddedQuadratic g_guardSquadSearchRadiusScale = { { 0.800000012f, 1.20000005f, 0.0f } };
 
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 
@@ -220,9 +220,9 @@ void StartAgent(Agent* self)
     StartTurningCollider(self);
     ResolveObjectLinks(self, 2, (ObjectLink*)g_agentStartLinks);
     if (self->squad == 0) {
-        void* t = CreateAgentSquad(self->world);
+        void* t = CreateGuardSquad(self->world);
         self->squad = t;
-        AddAgentSquadMember((AgentSquad*)t, self);
+        AddGuardSquadMember((GuardSquad*)t, self);
     }
     ResolveAgentClips(self);
     for (s32 i = 0; i < 17; i++) {
@@ -291,7 +291,7 @@ void RegisterAgent(Agent* self)
 {
     RegisterSwitchedCollider(self);
     if (self->squad != 0) {
-        AddAgentSquadMember((AgentSquad*)self->squad, self);
+        AddGuardSquadMember((GuardSquad*)self->squad, self);
     }
 }
 
@@ -311,7 +311,7 @@ void UnregisterAgent(Agent* self)
         self->mainPlayer = 0;
     }
     if (self->squad != 0) {
-        RemoveAgentSquadMember((AgentSquad*)self->squad, self);
+        RemoveGuardSquadMember((GuardSquad*)self->squad, self);
     }
     self->requestBits = 0;
     self->pathValid = 0;
@@ -565,7 +565,7 @@ void UpdateAgent(Agent* self, f32 dt)
     self->desc08()->updateGoal(self, 0);
     ((void (*)(Agent*))self->desc08()->updateState)(self);
     if (self->squad != 0) {
-        QueueAgentSquadUpdate((AgentSquad*)self->squad);
+        QueueGuardSquadUpdate((GuardSquad*)self->squad);
     }
     DeliverAgentAttackHits(self);
     if (self->alignsToFloor != 0) {
@@ -593,7 +593,7 @@ void UpdateAgent(Agent* self, f32 dt)
 s32 ChooseAgentState(Agent* self)
 {
     s32 s = self->state;
-    s32 m = GetAgentSquadState(self);
+    s32 m = GetGuardSquadState(self);
 
     if (self->tauntTime < g_gameClock.time) {
         if (self->state != AGENT_STATE_DEFEATED && self->state != AGENT_STATE_HURT) {
@@ -1400,7 +1400,7 @@ void EnterAgentState(Agent* self, s32 evt, Animation* arg)
 }
 
 // The state of the agent's keeper (3 when it has none).
-s32 GetAgentSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE_EMPTY; return ((AgentSquad*)self->squad)->state; }
+s32 GetGuardSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE_EMPTY; return ((GuardSquad*)self->squad)->state; }
 
 #include "object_message.h"
 struct HitRequest;
@@ -1638,12 +1638,12 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         self->requestedState = AGENT_STATE_PATROL_ACTION;
         s32 state;
         s32 id = ((StateResetObject*)self->stateObject)->id2E0;
-        AgentSquad* keeper;
-        if (id != -1 && (keeper = (AgentSquad*)self->squad) != 0) {
+        GuardSquad* keeper;
+        if (id != -1 && (keeper = (GuardSquad*)self->squad) != 0) {
             if (keeper->selectedId == -1) {
                 keeper->selectedId = id;
             }
-            state = ((AgentSquad*)self->squad)->selectedId == ((StateResetObject*)self->stateObject)->id2E0 ? 1 : 2;
+            state = ((GuardSquad*)self->squad)->selectedId == ((StateResetObject*)self->stateObject)->id2E0 ? 1 : 2;
         } else {
             state = 2;
         }
@@ -1809,7 +1809,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     }
 }
 
-// Slot 0x170 of the agent: always 2, the answer AreAgentSquadMembersDoneSearching takes as an immediate yes.
+// Slot 0x170 of the agent: always 2, the answer AreGuardSquadMembersDoneSearching takes as an immediate yes.
 s32 AnswerAgentSearchPoll(void)
 {
     return 2;
@@ -2153,7 +2153,7 @@ void SetAgentAttackAngleDegrees(Agent* self, f32 value) { self->attackAngleLimit
 
 void AddAgentStateTrigger(Agent* self, StateTrigger* value)
 {
-    AddAgentSquadStateTrigger((AgentSquad*)self->squad, value);
+    AddGuardSquadStateTrigger((GuardSquad*)self->squad, value);
 }
 
 // Adds a group of four clip ids (at most 8 groups); EnterAgentState looks for the old and new clip
@@ -2331,7 +2331,7 @@ void SetAgentMainClip(Agent* self, void* value)
         self->mainPlayer = 0;
     }
     self->mainClip = value;
-    if (GetAgentSquadState(self) == AGENT_SQUAD_STATE_CALM) {
+    if (GetGuardSquadState(self) == AGENT_SQUAD_STATE_CALM) {
         self->requestedState = AGENT_STATE_DECIDE;
         self->requestBits = self->requestBits | 1;
     }
@@ -2435,7 +2435,7 @@ set:
 
 // Creates a keeper record (class 0x89) and queues GroupAnimationEventObjects on it; StartAgent
 // calls it.
-void* CreateAgentSquad(void* a0)
+void* CreateGuardSquad(void* a0)
 {
     void* obj = CreateTypedRecord(0x89, a0, 0, 0x436, -1);
     AppendQueuedCall(g_currentWorld, (void*)GroupAnimationEventObjects, obj, 0, 0);
@@ -2444,7 +2444,7 @@ void* CreateAgentSquad(void* a0)
 
 
 // Slot 0 of the keeper: base init and the selected id set to -1.
-void InitAgentSquad(AgentSquad* self)
+void InitGuardSquad(GuardSquad* self)
 {
     InitObject(self);
     self->selectedId = -1;
@@ -2453,12 +2453,12 @@ void InitAgentSquad(AgentSquad* self)
 
 // Adds an agent to the keeper's list of at most 16, setting the keeper to state 0 when the list was
 // empty.
-void AddAgentSquadMember(AgentSquad* self, Agent* value)
+void AddGuardSquadMember(GuardSquad* self, Agent* value)
 {
     u32 n;
 
     if (self->members.count == 0) {
-        SetAgentSquadState(self, AGENT_SQUAD_STATE_CALM);
+        SetGuardSquadState(self, AGENT_SQUAD_STATE_CALM);
     }
     n = self->members.count;
     if (n < 0x10) {
@@ -2468,14 +2468,14 @@ void AddAgentSquadMember(AgentSquad* self, Agent* value)
 }
 
 // Adds a wanted id to the keeper's owned group while it has fewer than 16.
-void AddAgentSquadMemberId(AgentSquad* self, s32 value) { u32 i = self->members.wantedCount; if (i < 16) { self->members.wanted[i] = value; self->members.wantedCount = i + 1; } }
+void AddGuardSquadMemberId(GuardSquad* self, s32 value) { u32 i = self->members.wantedCount; if (i < 16) { self->members.wanted[i] = value; self->members.wantedCount = i + 1; } }
 
 // Adds a wanted id to the keeper's listed group while it has fewer than 16.
-void AddAgentSquadSearchSpotId(AgentSquad* self, s32 value) { u32 i = self->searchSpots.wantedCount; if (i < 16) { self->searchSpots.wanted[i] = value; self->searchSpots.wantedCount = i + 1; } }
+void AddGuardSquadSearchSpotId(GuardSquad* self, s32 value) { u32 i = self->searchSpots.wantedCount; if (i < 16) { self->searchSpots.wanted[i] = value; self->searchSpots.wantedCount = i + 1; } }
 
 
 // Removes an agent from the keeper's member list and sets the keeper to state 3 when none are left.
-void RemoveAgentSquadMember(AgentSquad* self, Agent* value)
+void RemoveGuardSquadMember(GuardSquad* self, Agent* value)
 {
     s32 i = 0;
     if (self->members.count > 0) {
@@ -2490,7 +2490,7 @@ void RemoveAgentSquadMember(AgentSquad* self, Agent* value)
             Agent** d = &self->members.found[i];
             CopyMemory(d, d + 1, (m - i) * 4);
             if (self->members.count <= 0) {
-                SetAgentSquadState(self, AGENT_SQUAD_STATE_EMPTY);
+                SetGuardSquadState(self, AGENT_SQUAD_STATE_EMPTY);
             }
         }
     }
@@ -2501,7 +2501,7 @@ void RemoveAgentSquadMember(AgentSquad* self, Agent* value)
 // Resolves the squad's lists of wanted ids into agents: each found object of the owned list
 // is added to its members and told its squad, and each of the listed list is added to the keeper's
 // list, up to 16 of each.
-void ResolveAgentSquadIds(AgentSquad* a0)
+void ResolveGuardSquadIds(GuardSquad* a0)
 {
     for (s32 i = 0; i < a0->members.wantedCount; i++) {
         Agent* r = (Agent*)FindFirstObjectByIdMode4(g_currentWorld, a0->members.wanted[i], a0);
@@ -2541,7 +2541,7 @@ struct GatheredStateResetObjects {
 // Groups the state objects that the members' main clips refer to: for each member agent it gathers
 // the objects its clip triggers and gives each its own timeout group (owned by the keeper), putting
 // objects with the same id (id2E0) of later members into the same group.
-void GroupAnimationEventObjects(AgentSquad* self)
+void GroupAnimationEventObjects(GuardSquad* self)
 {
     GatheredStateResetObjects* arr;
     s32 i;
@@ -2585,11 +2585,11 @@ void GroupAnimationEventObjects(AgentSquad* self)
 
 
 
-// Queues UpdateAgentSquad on the world once, unless the keeper is in state 3 or already queued;
+// Queues UpdateGuardSquad on the world once, unless the keeper is in state 3 or already queued;
 // UpdateAgent calls it.
-void QueueAgentSquadUpdate(AgentSquad* a0)
+void QueueGuardSquadUpdate(GuardSquad* a0)
 {
-    AgentSquad* self = a0;
+    GuardSquad* self = a0;
     if (self->state == AGENT_SQUAD_STATE_EMPTY) {
         return;
     }
@@ -2600,12 +2600,12 @@ void QueueAgentSquadUpdate(AgentSquad* a0)
         s32 one = 1;
         void* owner = *(void**)&g_currentWorld;
         self->queued = one;
-        AppendQueuedCall((World*)owner, (void*)(void (*)(void*))UpdateAgentSquad, self, -1, 0);
+        AppendQueuedCall((World*)owner, (void*)(void (*)(void*))UpdateGuardSquad, self, -1, 0);
     }
 }
 
 // The target (slot 98) of the keeper's first member.
-void* GetAgentSquadTarget(AgentSquad* self)
+void* GetGuardSquadTarget(GuardSquad* self)
 {
     Agent* item = self->members.found[0];
     return item->desc08()->selectTarget(item);
@@ -2614,20 +2614,20 @@ void* GetAgentSquadTarget(AgentSquad* self)
 
 
 // The keeper's queued update: unless in state 3, records whether any member is free and changes
-// state until ChooseAgentSquadState keeps the current one.
-void UpdateAgentSquad(AgentSquad* self)
+// state until ChooseGuardSquadState keeps the current one.
+void UpdateGuardSquad(GuardSquad* self)
 {
     s32 v;
 
     self->queued = 0;
     if (self->state != AGENT_SQUAD_STATE_EMPTY) {
-        self->targetSeen = DoesAnyAgentSquadMemberSeeTarget(self);
+        self->targetSeen = DoesAnyGuardSquadMemberSeeTarget(self);
         for (;;) {
-            v = ChooseAgentSquadState(self);
+            v = ChooseGuardSquadState(self);
             if (v == self->state) {
                 break;
             }
-            SetAgentSquadState(self, v);
+            SetGuardSquadState(self, v);
         }
     }
 }
@@ -2640,7 +2640,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 // Chooses the squad's next state (0, 1 or 2) from whether any member is free: state 0 goes to
 // 2 when one is (with a sound if no member is of kind 9), state 1 to 2 when one is free or to 0
 // when the members' poll succeeds, and state 2 back to 1 when none is.
-s32 ChooseAgentSquadState(AgentSquad* self)
+s32 ChooseGuardSquadState(GuardSquad* self)
 {
     s32 state = self->state;
     s32 i;
@@ -2662,7 +2662,7 @@ s32 ChooseAgentSquadState(AgentSquad* self)
     case AGENT_SQUAD_STATE_SEARCHING:
         if (self->targetSeen != 0) {
             state = AGENT_SQUAD_STATE_ALERTED;
-        } else if (AreAgentSquadMembersDoneSearching(self) != 0) {
+        } else if (AreGuardSquadMembersDoneSearching(self) != 0) {
             state = AGENT_SQUAD_STATE_CALM;
         }
         break;
@@ -2676,7 +2676,7 @@ s32 ChooseAgentSquadState(AgentSquad* self)
 }
 
 // True when some member answers that it is free; the keeper then also takes its target's position.
-s32 DoesAnyAgentSquadMemberSeeTarget(AgentSquad* self)
+s32 DoesAnyGuardSquadMemberSeeTarget(GuardSquad* self)
 {
     s32 i = 0;
     Agent** p = self->members.found;
@@ -2695,7 +2695,7 @@ s32 DoesAnyAgentSquadMemberSeeTarget(AgentSquad* self)
         return 0;
     }
     {
-        PlacedObject* r = (PlacedObject*)GetAgentSquadTarget(self);
+        PlacedObject* r = (PlacedObject*)GetGuardSquadTarget(self);
         if (r != 0) {
             self->lastSeenTargetPos = r->worldPos;
         }
@@ -2705,7 +2705,7 @@ s32 DoesAnyAgentSquadMemberSeeTarget(AgentSquad* self)
 
 // Asks every member for its search answer: any 2 gives 1 at once, any 0 makes the result 0,
 // otherwise 1.
-s32 AreAgentSquadMembersDoneSearching(AgentSquad* a0)
+s32 AreGuardSquadMembersDoneSearching(GuardSquad* a0)
 {
     s32 result = 1;
     for (s32 i = 0; i < a0->members.count; i++) {
@@ -2721,12 +2721,12 @@ s32 AreAgentSquadMembersDoneSearching(AgentSquad* a0)
 }
 
 // Adds a trigger to the keeper's list of at most 4 unless it is already in it.
-void AddAgentSquadStateTrigger(AgentSquad* self, StateTrigger* value) { for (s32 i = 0; i < self->triggerCount; i++) if (value == self->triggers[i]) return; s32 i = self->triggerCount; if ((u32)i < 4) { s32 next = i + 1; self->triggers[i] = value; self->triggerCount = next; } }
+void AddGuardSquadStateTrigger(GuardSquad* self, StateTrigger* value) { for (s32 i = 0; i < self->triggerCount; i++) if (value == self->triggers[i]) return; s32 i = self->triggerCount; if ((u32)i < 4) { s32 next = i + 1; self->triggers[i] = value; self->triggerCount = next; } }
 
 
-// Passes a mode to each of the keeper's state triggers; SetAgentSquadState sends 1, 0 and 2 on
+// Passes a mode to each of the keeper's state triggers; SetGuardSquadState sends 1, 0 and 2 on
 // entering states 0, 2 and 3.
-void SetAgentSquadTriggerStates(AgentSquad* self, s32 mode)
+void SetGuardSquadTriggerStates(GuardSquad* self, s32 mode)
 {
     for (s32 i = 0; i < self->triggerCount; i++) {
         SetStateTriggerStateFromMessage(self->triggers[i], mode);
@@ -2739,7 +2739,7 @@ struct SoundLevelEntry;
 // state-8 deadline; leaving 1 gives each a random state-6 deadline. Entering 2 pushes the sound
 // level 0x6B and sets the trigger states and the members' fBF8 times, entering 1 assigns the
 // members' places, and 0 and 3 set the triggers' states to 1 and 2.
-void SetAgentSquadState(AgentSquad* self, s32 ns)
+void SetGuardSquadState(GuardSquad* self, s32 ns)
 {
     s32 i;
     if (self->state == ns)
@@ -2755,7 +2755,7 @@ void SetAgentSquadState(AgentSquad* self, s32 ns)
                 Agent* it = *p;
                 f32 t = g_gameClock.time;
                 i++;
-                f32 r = RandomFloatInRange(g_agentLoseTargetDelayRange[0], g_agentLoseTargetDelayRange[1]);
+                f32 r = RandomFloatInRange(g_guardLoseTargetDelayRange[0], g_guardLoseTargetDelayRange[1]);
                 it->loseTargetTime = g_gameClock.time + r;
                 p++;
             } while (i < self->members.count);
@@ -2768,7 +2768,7 @@ void SetAgentSquadState(AgentSquad* self, s32 ns)
             do {
                 f32 t = g_gameClock.time;
                 j++;
-                f32 r = RandomFloatInRange(g_agentSearchTimeRange[0], g_agentSearchTimeRange[1]);
+                f32 r = RandomFloatInRange(g_guardSearchTimeRange[0], g_guardSearchTimeRange[1]);
                 (*p)->searchEndTime = g_gameClock.time + r;
                 p++;
             } while (j < self->members.count);
@@ -2780,7 +2780,7 @@ void SetAgentSquadState(AgentSquad* self, s32 ns)
     case AGENT_SQUAD_STATE_ALERTED:
         i = 0;
         self->alertSoundLevel = PushSoundLevel(0x6B);
-        SetAgentSquadTriggerStates(self, 0);
+        SetGuardSquadTriggerStates(self, 0);
         if (self->members.count > 0) {
             Agent** p = self->members.found;
             do {
@@ -2788,7 +2788,7 @@ void SetAgentSquadState(AgentSquad* self, s32 ns)
                 if (it->desc08()->canSeeTarget(it) != 0) {
                     it->alertReactTime = g_gameClock.time;
                 } else {
-                    f32 r = RandomFloatInRange(g_agentAlertReactDelayRange[0], g_agentAlertReactDelayRange[1]);
+                    f32 r = RandomFloatInRange(g_guardAlertReactDelayRange[0], g_guardAlertReactDelayRange[1]);
                     it->alertReactTime = g_gameClock.time + r;
                 }
                 i++;
@@ -2797,13 +2797,13 @@ void SetAgentSquadState(AgentSquad* self, s32 ns)
         }
         break;
     case AGENT_SQUAD_STATE_SEARCHING:
-        AssignAgentSquadSearchSpots(self);
+        AssignGuardSquadSearchSpots(self);
         break;
     case AGENT_SQUAD_STATE_CALM:
-        SetAgentSquadTriggerStates(self, 1);
+        SetGuardSquadTriggerStates(self, 1);
         break;
     case AGENT_SQUAD_STATE_EMPTY:
-        SetAgentSquadTriggerStates(self, 2);
+        SetGuardSquadTriggerStates(self, 2);
         break;
     }
     self->state = ns;
@@ -2819,7 +2819,7 @@ static inline s32 MinOfCounts(s32 a, s32 b)
 // Places the owned members: each of the first ones on the listed object nearest the target
 // (taken once, in a zeroed back-memory array), with its heading; the rest at random around the
 // target, on a ring whose radius grows with their count.
-void AssignAgentSquadSearchSpots(AgentSquad* self)
+void AssignGuardSquadSearchSpots(GuardSquad* self)
 {
     Vec4 offset;
     Mat3 rot;
@@ -2851,9 +2851,9 @@ void AssignAgentSquadSearchSpots(AgentSquad* self)
     PopBackMemoryMark();
     if (i != self->members.count) {
         f32 cnt = (f32)self->members.count;
-        f32 radius = cnt * g_agentSquadSearchSpacing[0] * 0.15915494f;
+        f32 radius = cnt * g_guardSquadSearchSpacing[0] * 0.15915494f;
         f32 step = 6.2831855f / cnt;
-        PlacedObject* target = (PlacedObject*)GetAgentSquadTarget(self);
+        PlacedObject* target = (PlacedObject*)GetGuardSquadTarget(self);
         f32 ang0;
         if (target != 0) {
             ang0 = ArctangentOfRatio(target->velocity.y, target->velocity.x);
@@ -2862,9 +2862,9 @@ void AssignAgentSquadSearchSpots(AgentSquad* self)
         }
         for (; i < self->members.count; i++) {
             Agent* m = self->members.found[i];
-            f32 r = RandomFloatInRange(g_agentSquadSearchAngleJitter[0], g_agentSquadSearchAngleJitter[1]);
+            f32 r = RandomFloatInRange(g_guardSquadSearchAngleJitter[0], g_guardSquadSearchAngleJitter[1]);
             f32 ang = WrapAngle(ang0 + r * step);
-            f32 r2 = RandomFloatInRange(g_agentSquadSearchRadiusScale.c[0], g_agentSquadSearchRadiusScale.c[1]);
+            f32 r2 = RandomFloatInRange(g_guardSquadSearchRadiusScale.c[0], g_guardSquadSearchRadiusScale.c[1]);
             ComputePolarOffset((Vec3*)&offset, ang, r2 * radius, 0.0f);
             u128 q = Vu0::Add(Vu0::Q(self->lastSeenTargetPos), Vu0::Q(offset));
             m->searchHeading = ang;

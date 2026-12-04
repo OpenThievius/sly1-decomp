@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The guards' states (agent.cpp). Written for this project from what retail's code does: each
 // guard (Agent::state) changes state by ChooseAgentState, from its own state, its squad's state
-// (AgentSquad::state) and the clock; the squad changes by ChooseAgentSquadState, from whether any
+// (GuardSquad::state) and the clock; the squad changes by ChooseGuardSquadState, from whether any
 // of its guards sees the target.
 #ifndef AGENT_STATE_H
 #define AGENT_STATE_H
@@ -28,8 +28,8 @@ enum AgentState {
     AGENT_STATE_HURT = 16,          // hit with hits left
 };
 
-// AgentSquad::state.
-enum AgentSquadState {
+// GuardSquad::state.
+enum GuardSquadState {
     AGENT_SQUAD_STATE_CALM = 0,
     AGENT_SQUAD_STATE_SEARCHING = 1,    // no guard sees the target any more: they search where it was last seen
     AGENT_SQUAD_STATE_ALERTED = 2,      // a guard sees the target

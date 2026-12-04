@@ -360,7 +360,7 @@ s32 ChooseMuggshotBossState(MuggshotBoss* self)
         s32 kind;
         GetStateWalkerCurrentKey((StateWalker*)self->walker, &kind);
         if (kind == MUGGSHOT_STAGE_START) {
-            if (GetAgentSquadState(self) == 0)
+            if (GetGuardSquadState(self) == 0)
                 return 2;
         }
     }

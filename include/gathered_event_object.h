@@ -5,7 +5,7 @@
 
 #include "common.h"
 
-// An object an animation's events name, as the cone agent reads it: a StateResetObject
+// An object an animation's events name, as the cone guard reads it: a StateResetObject
 // (state_reset_object.h), whose group it creates when there is none.
 struct GatheredEventObject {
     u8 pad0[0x328];

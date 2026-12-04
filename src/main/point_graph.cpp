@@ -60,7 +60,7 @@ struct BaseObject;
 struct Mat3;
 struct Mat4A;
 struct DeferredRequest;
-struct AgentSquad;
+struct GuardSquad;
 struct HitRequest;
 struct Agent;
 
@@ -308,7 +308,7 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 a1, Animation* a2)
             a2v = self->removeClip;
         }
         if (self->squad != 0) {
-            RemoveAgentSquadMember((AgentSquad*)self->squad, self);
+            RemoveGuardSquadMember((GuardSquad*)self->squad, self);
         }
         break;
     }

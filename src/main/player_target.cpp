@@ -7,7 +7,7 @@
 #include "switched_collider.h"
 #include "on_off_object.h"
 #include "game_clock.h"
-#include "agent_squad.h"
+#include "guard_squad.h"
 #include "agent_state.h"
 #include "attachment.h"
 #include "shapes.h"
@@ -1535,12 +1535,12 @@ void StepPlayerAlongTarget(Player* self)
 
 // Whether no guard squad of the world (up to 64, class 0x89) is searching or alerted; true when
 // there are no squads.
-s32 HasNoAlertedAgentSquad(Player* self)
+s32 HasNoAlertedGuardSquad(Player* self)
 {
     void* arr[64];
     s32 n = GatherObjectsById(self->world, 5, 0x89, 0, 0x40, arr);
     for (s32 i = 0; i < n; i++) {
-        AgentSquad* o = (AgentSquad*)arr[i];
+        GuardSquad* o = (GuardSquad*)arr[i];
         s32 v = o->state;
         if (v < AGENT_SQUAD_STATE_EMPTY) {
             if (v > AGENT_SQUAD_STATE_CALM) {

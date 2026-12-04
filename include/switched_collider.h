@@ -241,7 +241,8 @@ struct TurningColliderDescriptor : SwitchedColliderDescriptor {
     s32 (*canSeeTarget)(Agent* self);       // 0x16C: slot 87, 0 in 0x06 (CanAgentSeeTarget and its kinds' sight tests)
 };
 
-// Class 0x08's descriptor (and its subclasses'): twelve more slots.
+// Class 0x08's descriptor (and its subclasses'): twelve more slots. Agent is a character the AI
+// drives (see struct Agent): the guards, the bosses and the minigame creatures.
 struct AgentDescriptor : TurningColliderDescriptor {
     s32 (*answerSearchPoll)(Agent* self);   // 0x170: slot 88, whether the guard is done searching (AnswerAgentSearchPoll)
     s32 (*chooseState)(Agent* self);        // 0x174: slot 89, the next state (ChooseAgentState)
@@ -635,13 +636,16 @@ struct Player : TurningCollider {
     u8 pad2BEC[0x2BF0 - 0x2BEC];
 };
 
+// Class 0x08: a character the AI drives (state machine, path, targets, attacks). The base of the
+// guards (FlashlightGuard, ConeGuard), the bosses and the minigame creatures (Piranha, Chicken,
+// BombRooster); its squad, alert and search fields serve the guards.
 struct Agent : TurningCollider {
-    void* squad;            // 0x720: the AgentSquad it belongs to, which holds the alert shared by its guards
+    void* squad;            // 0x720: the GuardSquad it belongs to, which holds the alert shared by its guards
     s32 state;              // 0x724: its AgentState
     f32 stateTime;          // 0x728: the clock when the state last changed
     s32 requestBits;        // 0x72C: bit 0 asks to change state to requestedState, bit 1 to end the second player
     s32 requestedState;     // 0x730: the state func_001C9A58 hands to func_001C8F20 (0 from func_001CB328)
-    PlacedObject* sightOrigin; // 0x734: link 0x50 (g_agentStartLinks); when set, CanFlashlightAgentSeeTarget casts its sight rays from this object's position instead of its own
+    PlacedObject* sightOrigin; // 0x734: link 0x50 (g_agentStartLinks); when set, CanFlashlightGuardSeeTarget casts its sight rays from this object's position instead of its own
     s32 attackRangeMin;     // 0x738: the nearest distance it attacks a target at
     f32 attackRangeMax;     // 0x73C: the furthest distance it attacks a target at
     f32 attackCooldownMin;  // 0x740: the shortest wait after an attack before the next
@@ -659,7 +663,7 @@ struct Agent : TurningCollider {
     IdObjectSlot secondaryClips[17]; // 0x870: ids -1 at set-up (slot 0)
     void* defaultSecondaryClip; // 0x8F8
     u8 pad8FC[0x900 - 0x8FC];
-    Vec4 searchSpot;        // 0x900: where its squad sends it to search (AssignAgentSquadSearchSpots)
+    Vec4 searchSpot;        // 0x900: where its squad sends it to search (AssignGuardSquadSearchSpots)
     f32 searchHeading;      // 0x910: its heading there
     f32 resumeTime;         // 0x914: the animation time the next player starts at
     f32 savedClipTime;      // 0x918: the animation time saved when a clip stops
@@ -738,10 +742,10 @@ struct Agent : TurningCollider {
     f32 contactValue;       // 0xBE8
     s32 bindingKey;         // 0xBEC: the id its state player's extra target binding uses (-1 none)
     s32 bindingObject;      // 0xBF0: the object that binding gives the state player
-    f32 searchEndTime;      // 0xBF4: the clock when it stops searching after its squad has (g_agentSearchTimeRange)
-    f32 alertReactTime;     // 0xBF8: FLT_MAX at set-up: the clock when it reacts to its squad's alert; now for the guard that saw the target, later for the others (g_agentAlertReactDelayRange)
+    f32 searchEndTime;      // 0xBF4: the clock when it stops searching after its squad has (g_guardSearchTimeRange)
+    f32 alertReactTime;     // 0xBF8: FLT_MAX at set-up: the clock when it reacts to its squad's alert; now for the guard that saw the target, later for the others (g_guardAlertReactDelayRange)
     f32 tauntTime;          // 0xBFC: the clock when it taunts (AGENT_STATE_TAUNT)
-    f32 loseTargetTime;     // 0xC00: the clock when it gives the chase up after the alert ends (g_agentLoseTargetDelayRange)
+    f32 loseTargetTime;     // 0xC00: the clock when it gives the chase up after the alert ends (g_guardLoseTargetDelayRange)
     s32 contactsDisabled;   // 0xC04: set in states 11 and 16
     s32 alignsToFloor;      // 0xC08: set, UpdateAgent turns it to the floor's normal
     u8 padC0C[0xC10 - 0xC0C];
@@ -752,7 +756,7 @@ struct Agent : TurningCollider {
 struct ObjectGatherer;
 // 0x09, the flashlight guard [inference: from its beam]: it sees only what its beam (a class 0x60
 // volume it aims, AimFlashlightBeam) takes in, or what comes close to it.
-struct FlashlightAgent : Agent {
+struct FlashlightGuard : Agent {
     s32 beamId;             // 0xC10: the id of its beam
     void* beam;             // 0xC14: its beam, a class 0x60 volume whose scale it sets (1.0 calm, 1.3 searching or alerted)
     f32 reachRadius;        // 0xC18: the horizontal reach from the beam
@@ -765,21 +769,21 @@ struct FlashlightAgent : Agent {
     void* beamAim;          // 0xC34: the attachment that aims the beam (AimFlashlightBeam)
     IdObjectSlot lookEntries[17]; // 0xC38: ids -1 at set-up (func_001B6EC8), resolved by func_001B6F50
     void* soundLevel;       // 0xCC0: a sound level (-0x14) pushed while the target is within closeRadius
-    s32 searchClipCount;    // 0xCC4: the search clips played (AnswerFlashlightAgentSearchPoll)
-    s32 alwaysSees;         // 0xCC8: set, CanFlashlightAgentSeeTarget reports the target seen at once
-    s32 blinded;            // 0xCCC: set, CanFlashlightAgentSeeTarget reports nothing seen
+    s32 searchClipCount;    // 0xCC4: the search clips played (AnswerFlashlightGuardSearchPoll)
+    s32 alwaysSees;         // 0xCC8: set, CanFlashlightGuardSeeTarget reports the target seen at once
+    s32 blinded;            // 0xCCC: set, CanFlashlightGuardSeeTarget reports nothing seen
     s32 sightFlags;         // 0xCD0: FlashlightSightFlag bits
     s32 excludedCount;      // 0xCD4
     IdObjectSlot excludedObjects[5]; // 0xCD8: fCD4 of them, resolved by slot 16 (func_001B7128)
 };
 
-// FlashlightAgent::sightFlags (CanFlashlightAgentSeeTarget).
+// FlashlightGuard::sightFlags (CanFlashlightGuardSeeTarget).
 enum FlashlightSightFlag {
     FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING = 1,   // sees the player even while IsPlayerHiddenFromAgent
     FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT = 2, // sees without testing for blockers on the way to the target's corners
 };
 
-struct ConeAgent : Agent {
+struct ConeGuard : Agent {
     f32 leashDistance;      // 0xC10: the furthest the target may be from its home
     f32 leashHeight;        // 0xC14: the greatest height difference to a target
     s32 zoneId;             // 0xC18: the id of the zone the target must be in
@@ -801,7 +805,7 @@ struct ConeAgent : Agent {
 // 0x0B, Sir Raleigh, the boss of episode 1 (MarkBossBeaten(1)): a cone guard that bounces after Sly
 // over a ring of six platforms and is hit once he deflates, four times (RaleighPhase,
 // boss_stage.h).
-struct RaleighBoss : ConeAgent {
+struct RaleighBoss : ConeGuard {
     void* stateGraph;       // 0xC50: the graph of his phase walker
     void* stateWalker;      // 0xC54: his phase walker
     s32 phase;              // 0xC58: his RaleighPhase
@@ -865,8 +869,8 @@ struct SeekingAgent : Agent {
 };
 
 // 0x0F, a piranha of Piranha Lake [inference: from its timer, its count of torches and its fleeing
-// the boat (UpdatePiranhaAgentGoal)].
-struct PiranhaAgent : Agent {
+// the boat (UpdatePiranhaGoal)].
+struct Piranha : Agent {
     s32 noticeValue;        // 0xC10
     void* node;             // 0xC14: the node it holds from the gauge collider
     s32 nearCollider;       // 0xC18: set within 1100 of the active collider on the ground, cleared past 2000 (func_00198860)
@@ -879,8 +883,8 @@ struct WorldListedAgent : Agent {
 };
 
 // 0x11, a chicken of the chicken hunt (Down Home Cooking): flees Sly, and each one caught adds to
-// the hunt's count (EnterChickenAgentState).
-struct ChickenAgent : WorldListedAgent {
+// the hunt's count (EnterChickenState).
+struct Chicken : WorldListedAgent {
     s32 targetNear;         // 0xC20: latched when the target is near and ahead of it
     s32 gaugeValue;         // 0xC24: 1 at set-up
     void* slot;             // 0xC28: the gauge slot it holds
@@ -888,8 +892,8 @@ struct ChickenAgent : WorldListedAgent {
 };
 
 // 0x12, a bomb rooster of the chicken hunt: released in pairs, it blows up on touching Sly or
-// another rooster (ChooseBombRoosterAgentState).
-struct BombRoosterAgent : WorldListedAgent {
+// another rooster (ChooseBombRoosterState).
+struct BombRooster : WorldListedAgent {
     void* slot;             // 0xC20: the gauge slot it holds
     f32 clipSpeed;          // 0xC24: the speed its state clip plays at
     u8 padC28[0xC30 - 0xC28];
@@ -1078,7 +1082,7 @@ struct SwampSkiff : SwitchedCollider {
     PointObject* carryNode; // 0x670: the point FindUnlitTorchAhead measures from (its world position and pos)
     TikiTorch* targetTorch; // 0x674: the unlit torch ahead it aims its flamethrower at (FindUnlitTorchAhead)
     void* freeFlameMember;  // 0x678: the flamethrower record's member while it fires at no torch (ControlSwampSkiff)
-    s32 fuelShots;          // 0x67C: one per piranha caught (UpdatePiranhaAgent), at most g_swampSkiffMaxFuelShots
+    s32 fuelShots;          // 0x67C: one per piranha caught (UpdatePiranha), at most g_swampSkiffMaxFuelShots
     s32 litTorchCount;      // 0x680: the torches lit, which g_minigameCountCaption shows
     s32 torchCount;         // 0x684: one per tiki torch (StartTikiTorch)
     f32 timeLimit;          // 0x688: 120 seconds at setup
@@ -1337,16 +1341,16 @@ typedef char check_SwitchedCollider[sizeof(SwitchedCollider) == 0x610 ? 1 : -1];
 typedef char check_TurningCollider[sizeof(TurningCollider) == 0x720 ? 1 : -1];
 typedef char check_Player[sizeof(Player) == 0x2BF0 ? 1 : -1];
 typedef char check_Agent[sizeof(Agent) == 0xC10 ? 1 : -1];
-typedef char check_FlashlightAgent[sizeof(FlashlightAgent) == 0xD00 ? 1 : -1];
-typedef char check_ConeAgent[sizeof(ConeAgent) == 0xC50 ? 1 : -1];
+typedef char check_FlashlightGuard[sizeof(FlashlightGuard) == 0xD00 ? 1 : -1];
+typedef char check_ConeGuard[sizeof(ConeGuard) == 0xC50 ? 1 : -1];
 typedef char check_RaleighBoss[sizeof(RaleighBoss) == 0xCA0 ? 1 : -1];
 typedef char check_MuggshotBoss[sizeof(MuggshotBoss) == 0xE50 ? 1 : -1];
 typedef char check_PandaKingBoss[sizeof(PandaKingBoss) == 0xC30 ? 1 : -1];
 typedef char check_SeekingAgent[sizeof(SeekingAgent) == 0xC50 ? 1 : -1];
-typedef char check_PiranhaAgent[sizeof(PiranhaAgent) == 0xC20 ? 1 : -1];
+typedef char check_Piranha[sizeof(Piranha) == 0xC20 ? 1 : -1];
 typedef char check_WorldListedAgent[sizeof(WorldListedAgent) == 0xC20 ? 1 : -1];
-typedef char check_ChickenAgent[sizeof(ChickenAgent) == 0xC30 ? 1 : -1];
-typedef char check_BombRoosterAgent[sizeof(BombRoosterAgent) == 0xC30 ? 1 : -1];
+typedef char check_Chicken[sizeof(Chicken) == 0xC30 ? 1 : -1];
+typedef char check_BombRooster[sizeof(BombRooster) == 0xC30 ? 1 : -1];
 typedef char check_MzRubyBoss[sizeof(MzRubyBoss) == 0xCA0 ? 1 : -1];
 typedef char check_TintBlendCollider[sizeof(TintBlendCollider) == 0x760 ? 1 : -1];
 typedef char check_WalkerCollider[sizeof(WalkerCollider) == 0x690 ? 1 : -1];

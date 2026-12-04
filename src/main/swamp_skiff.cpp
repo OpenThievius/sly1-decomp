@@ -167,7 +167,7 @@ struct NoId {
 
 
 
-void ReleasePiranhaSpawnNode(SwampSkiff* self, PiranhaAgent* ctx);
+void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* ctx);
 
 
 
@@ -259,16 +259,16 @@ void EndSwampSkiffOnTimeout(s32 unused, s32 flag);
 void HandleSwampSkiffActivation(SwampSkiff* a, void* b);
 void ShowSwampSkiffDisplays(SwampSkiff* self);
 void SpawnPiranhaAtRandomNode(SwampSkiff* self);
-void ReleasePiranhaSpawnNode(SwampSkiff* self, PiranhaAgent* ctx);
+void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* ctx);
 void ComputeSwampSkiffContactValue(SwampSkiff* ctx, BodyContact* out);
 void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec);
-void StartPiranhaAgent(PiranhaAgent* self);
-s32 ChoosePiranhaAgentState(PiranhaAgent* self);
-void LeavePiranhaAgentState(PiranhaAgent* self, s32 arg);
-void EnterPiranhaAgentState(PiranhaAgent* self, s32 evt, Animation* arg);
-void HandlePiranhaAgentNotification(PiranhaAgent* self, s32 code, AgentValueNotice* req);
-void UpdatePiranhaAgent(PiranhaAgent* s1, f32 f);
-u32 CanPiranhaAgentAttackTarget(void);
+void StartPiranha(Piranha* self);
+s32 ChoosePiranhaState(Piranha* self);
+void LeavePiranhaState(Piranha* self, s32 arg);
+void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
+void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req);
+void UpdatePiranha(Piranha* s1, f32 f);
+u32 CanPiranhaAttackTarget(void);
 void StartTikiTorch(TikiTorch* self);
 
 // Initialises the placed object and appends it to the world's list at 0x1C3C.
@@ -838,13 +838,13 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     if (g_gameClock.time < self->nextPiranhaSpawnTime) return;
     s32 i = 0;
     for (; i < self->piranhaCount; i++) {
-        if (IsObjectAttached(((PiranhaAgent**)self->piranhas)[i]) == 0) break;
+        if (IsObjectAttached(((Piranha**)self->piranhas)[i]) == 0) break;
     }
     if (i >= self->piranhaCount) {
         self->nextPiranhaSpawnTime = 3.4028235e+38f;
         return;
     }
-    PiranhaAgent* o = ((PiranhaAgent**)self->piranhas)[i];
+    Piranha* o = ((Piranha**)self->piranhas)[i];
     s32 n = RandomIntInRange(0, CountListItems(&self->freeSpawnNodes) - 1);
     SoundStateObject* nd = (SoundStateObject*)self->freeSpawnNodes.head;
     if (n > 0) {
@@ -869,7 +869,7 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
 
 // Gives the agent's node back: sets its sound state object state to 0, moves it from the used
 // list (0x6A8) to the other list (0x69C) and clears the agent's node.
-void ReleasePiranhaSpawnNode(SwampSkiff* self, PiranhaAgent* ctx)
+void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* ctx)
 {
     void* p = ctx->node;
     SetSoundStateObjectState((SoundStateObject*)p, 0);
@@ -1005,7 +1005,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
     }
 }
 
-void StartPiranhaAgent(PiranhaAgent* self)
+void StartPiranha(Piranha* self)
 {
     StartAgent(self);
 }
@@ -1015,7 +1015,7 @@ void StartPiranhaAgent(PiranhaAgent* self)
 // has passed, it applies the turning collider's drive, an acceleration toward the heading velocity
 // (limited by a curve of the turn angle), gravity if it has no parent and the flag is clear, and
 // the force steps of the attached objects; otherwise it steps as a plain agent.
-void StepPiranhaAgent(PiranhaAgent* self, f32 dt)
+void StepPiranha(Piranha* self, f32 dt)
 {
     if (self->noticeValue != 0 && *(f32*)&self->arrivalTime <= g_gameClock.time) {
         Vec4 accel;
@@ -1044,13 +1044,13 @@ void StepPiranhaAgent(PiranhaAgent* self, f32 dt)
 // The agent's next state: from state 2 it goes to 4 when the squad's state is 0; state 0x10 is
 // kept until a notice value is set, then it becomes 0; other cases take the ordinary agent
 // choice.
-s32 ChoosePiranhaAgentState(PiranhaAgent* self)
+s32 ChoosePiranhaState(Piranha* self)
 {
     s32 r;
 
     switch (self->state) {
     case 2:
-        if (GetAgentSquadState(self) == 0) {
+        if (GetGuardSquadState(self) == 0) {
             r = 4;
             break;
         }
@@ -1073,7 +1073,7 @@ s32 ChoosePiranhaAgentState(PiranhaAgent* self)
 // The agent's next goal by state: 800 on from the active collider, away on the ground (12
 // and 13); a random point of its graph at least D_0026A890 away (4); its own place on the
 // graph (16); the agent's own choice otherwise. States 4 and 16 only when asked.
-void UpdatePiranhaAgentGoal(PiranhaAgent* self, s32 pick)
+void UpdatePiranhaGoal(Piranha* self, s32 pick)
 {
     Vec4 d;
     Vec4 t;
@@ -1119,7 +1119,7 @@ void UpdatePiranhaAgentGoal(PiranhaAgent* self, s32 pick)
 
 // Leaving state 0x10 releases the agent's node on the active collider and gives the agent its own
 // velocity with z cleared; then the ordinary agent leave.
-void LeavePiranhaAgentState(PiranhaAgent* self, s32 arg)
+void LeavePiranhaState(Piranha* self, s32 arg)
 {
     if (self->state == 0x10) {
         void* h = GetActiveSwitchedCollider();
@@ -1132,7 +1132,7 @@ void LeavePiranhaAgentState(PiranhaAgent* self, s32 arg)
 }
 
 // The ordinary agent enter, and then in state 0x10 turns the agent along its path.
-void EnterPiranhaAgentState(PiranhaAgent* self, s32 evt, Animation* arg)
+void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     if (self->state == 0x10) {
@@ -1144,7 +1144,7 @@ extern LevelRecord* g_currentLevel;
 
 // In state 12, the animation runs at a speed that grows with the distance on the ground from
 // the active collider (a quadratic, clamped), both blended by the level's assist level.
-void UpdatePiranhaAgentState(PiranhaAgent* self)
+void UpdatePiranhaState(Piranha* self)
 {
     f32 q[3];
     f32 r[2];
@@ -1175,7 +1175,7 @@ void UpdatePiranhaAgentState(PiranhaAgent* self)
 
 // Handles the agent notification and tracks a notice value: kind 10 aimed at this agent stores
 // the message's value, kind 11 aimed at it clears it.
-void HandlePiranhaAgentNotification(PiranhaAgent* self, s32 code, AgentValueNotice* req)
+void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code != 10) {
@@ -1195,7 +1195,7 @@ void HandlePiranhaAgentNotification(PiranhaAgent* self, s32 code, AgentValueNoti
 // attached and the agent is inside that zone and takes a cane event of its own (DeliverObjectEvent), it counts one more waiting
 // agent for that collider (limited by a maximum) and, if no placement is scheduled, schedules one.
 // Then does the base agent's update.
-void UpdatePiranhaAgent(PiranhaAgent* s1, f32 f)
+void UpdatePiranha(Piranha* s1, f32 f)
 {
     SwampSkiff* s0 = (SwampSkiff*)GetActiveSwitchedCollider();
 
@@ -1225,11 +1225,11 @@ void UpdatePiranhaAgent(PiranhaAgent* s1, f32 f)
 }
 
 // Always 0: this agent never counts its target as in range.
-u32 CanPiranhaAgentAttackTarget(void) { return 0; }
+u32 CanPiranhaAttackTarget(void) { return 0; }
 
 // Whether the active collider, if it is of kind 0x18, is near the agent in the XY plane; the
 // answer has hysteresis, switching to near under one distance and back only past a larger one.
-s32 CanPiranhaAgentSeeTarget(PiranhaAgent* self)
+s32 CanPiranhaSeeTarget(Piranha* self)
 {
     SwitchedCollider* c = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (c == 0 || IsObjectOfKind(c, 0x18) == 0) {

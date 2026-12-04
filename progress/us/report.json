@@ -1265,7 +1265,7 @@
      "address": "21904",
      "metadata": {
       "virtual_address": "1070680",
-      "demangled_name": "SetScriptFlashlightAgentLookId"
+      "demangled_name": "SetScriptFlashlightGuardLookId"
      }
     },
     {
@@ -14627,7 +14627,7 @@
      "address": "184",
      "metadata": {
       "virtual_address": "1357320",
-      "demangled_name": "InitChickenAgent"
+      "demangled_name": "InitChicken"
      }
     },
     {
@@ -14637,7 +14637,7 @@
      "address": "240",
      "metadata": {
       "virtual_address": "1357376",
-      "demangled_name": "StartChickenAgent"
+      "demangled_name": "StartChicken"
      }
     },
     {
@@ -14687,7 +14687,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1357480",
-      "demangled_name": "UpdateChickenAgentFleeGoal"
+      "demangled_name": "UpdateChickenFleeGoal"
      }
     },
     {
@@ -14697,7 +14697,7 @@
      "address": "1120",
      "metadata": {
       "virtual_address": "1358600",
-      "demangled_name": "CanChickenAgentSeeTarget"
+      "demangled_name": "CanChickenSeeTarget"
      }
     },
     {
@@ -14707,7 +14707,7 @@
      "address": "1600",
      "metadata": {
       "virtual_address": "1359080",
-      "demangled_name": "HandleChickenAgentObjectEvent"
+      "demangled_name": "HandleChickenObjectEvent"
      }
     },
     {
@@ -14717,7 +14717,7 @@
      "address": "1680",
      "metadata": {
       "virtual_address": "1359160",
-      "demangled_name": "EnterChickenAgentState"
+      "demangled_name": "EnterChickenState"
      }
     },
     {
@@ -14727,7 +14727,7 @@
      "address": "1824",
      "metadata": {
       "virtual_address": "1359304",
-      "demangled_name": "ChooseBombRoosterAgentState"
+      "demangled_name": "ChooseBombRoosterState"
      }
     },
     {
@@ -14737,7 +14737,7 @@
      "address": "2048",
      "metadata": {
       "virtual_address": "1359528",
-      "demangled_name": "CanBombRoosterAgentSeeTarget"
+      "demangled_name": "CanBombRoosterSeeTarget"
      }
     },
     {
@@ -14747,7 +14747,7 @@
      "address": "2128",
      "metadata": {
       "virtual_address": "1359608",
-      "demangled_name": "HandleBombRoosterAgentObjectEvent"
+      "demangled_name": "HandleBombRoosterObjectEvent"
      }
     },
     {
@@ -14757,7 +14757,7 @@
      "address": "2272",
      "metadata": {
       "virtual_address": "1359752",
-      "demangled_name": "EnterBombRoosterAgentState"
+      "demangled_name": "EnterBombRoosterState"
      }
     },
     {
@@ -19542,7 +19542,7 @@
    }
   },
   {
-   "name": "game/cone_agent",
+   "name": "game/cone_guard",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "960",
@@ -19569,7 +19569,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1473896",
-      "demangled_name": "InitConeAgent"
+      "demangled_name": "InitConeGuard"
      }
     },
     {
@@ -19579,7 +19579,7 @@
      "address": "160",
      "metadata": {
       "virtual_address": "1474056",
-      "demangled_name": "StartConeAgent"
+      "demangled_name": "StartConeGuard"
      }
     },
     {
@@ -19589,7 +19589,7 @@
      "address": "392",
      "metadata": {
       "virtual_address": "1474288",
-      "demangled_name": "DrawConeAgent"
+      "demangled_name": "DrawConeGuard"
      }
     },
     {
@@ -19599,7 +19599,7 @@
      "address": "424",
      "metadata": {
       "virtual_address": "1474320",
-      "demangled_name": "CanConeAgentSeeTarget"
+      "demangled_name": "CanConeGuardSeeTarget"
      }
     }
    ],
@@ -19608,7 +19608,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/cone_agent.cpp"
+    "source_path": "src/main/cone_guard.cpp"
    }
   },
   {
@@ -27670,7 +27670,7 @@
      "address": "7352",
      "metadata": {
       "virtual_address": "1671312",
-      "demangled_name": "StartPiranhaAgent"
+      "demangled_name": "StartPiranha"
      }
     },
     {
@@ -27680,7 +27680,7 @@
      "address": "7384",
      "metadata": {
       "virtual_address": "1671344",
-      "demangled_name": "StepPiranhaAgent"
+      "demangled_name": "StepPiranha"
      }
     },
     {
@@ -27690,7 +27690,7 @@
      "address": "7880",
      "metadata": {
       "virtual_address": "1671840",
-      "demangled_name": "ChoosePiranhaAgentState"
+      "demangled_name": "ChoosePiranhaState"
      }
     },
     {
@@ -27700,7 +27700,7 @@
      "address": "8000",
      "metadata": {
       "virtual_address": "1671960",
-      "demangled_name": "UpdatePiranhaAgentGoal"
+      "demangled_name": "UpdatePiranhaGoal"
      }
     },
     {
@@ -27710,7 +27710,7 @@
      "address": "8416",
      "metadata": {
       "virtual_address": "1672376",
-      "demangled_name": "LeavePiranhaAgentState"
+      "demangled_name": "LeavePiranhaState"
      }
     },
     {
@@ -27720,7 +27720,7 @@
      "address": "8536",
      "metadata": {
       "virtual_address": "1672496",
-      "demangled_name": "EnterPiranhaAgentState"
+      "demangled_name": "EnterPiranhaState"
      }
     },
     {
@@ -27730,7 +27730,7 @@
      "address": "8600",
      "metadata": {
       "virtual_address": "1672560",
-      "demangled_name": "UpdatePiranhaAgentState"
+      "demangled_name": "UpdatePiranhaState"
      }
     },
     {
@@ -27740,7 +27740,7 @@
      "address": "8976",
      "metadata": {
       "virtual_address": "1672936",
-      "demangled_name": "HandlePiranhaAgentNotification"
+      "demangled_name": "HandlePiranhaNotification"
      }
     },
     {
@@ -27750,7 +27750,7 @@
      "address": "9096",
      "metadata": {
       "virtual_address": "1673056",
-      "demangled_name": "UpdatePiranhaAgent"
+      "demangled_name": "UpdatePiranha"
      }
     },
     {
@@ -27760,7 +27760,7 @@
      "address": "9344",
      "metadata": {
       "virtual_address": "1673304",
-      "demangled_name": "CanPiranhaAgentAttackTarget"
+      "demangled_name": "CanPiranhaAttackTarget"
      }
     },
     {
@@ -27770,7 +27770,7 @@
      "address": "9352",
      "metadata": {
       "virtual_address": "1673312",
-      "demangled_name": "CanPiranhaAgentSeeTarget"
+      "demangled_name": "CanPiranhaSeeTarget"
      }
     },
     {
@@ -33891,7 +33891,7 @@
      "address": "6464",
      "metadata": {
       "virtual_address": "1797832",
-      "demangled_name": "InitFlashlightAgent"
+      "demangled_name": "InitFlashlightGuard"
      }
     },
     {
@@ -33901,7 +33901,7 @@
      "address": "6600",
      "metadata": {
       "virtual_address": "1797968",
-      "demangled_name": "ResolveFlashlightAgentObjects"
+      "demangled_name": "ResolveFlashlightGuardObjects"
      }
     },
     {
@@ -33911,7 +33911,7 @@
      "address": "6952",
      "metadata": {
       "virtual_address": "1798320",
-      "demangled_name": "SetFlashlightAgentLookId"
+      "demangled_name": "SetFlashlightGuardLookId"
      }
     },
     {
@@ -33921,7 +33921,7 @@
      "address": "7032",
      "metadata": {
       "virtual_address": "1798400",
-      "demangled_name": "AddFlashlightAgentExcludedId"
+      "demangled_name": "AddFlashlightGuardExcludedId"
      }
     },
     {
@@ -33931,7 +33931,7 @@
      "address": "7072",
      "metadata": {
       "virtual_address": "1798440",
-      "demangled_name": "StartFlashlightAgent"
+      "demangled_name": "StartFlashlightGuard"
      }
     },
     {
@@ -33951,7 +33951,7 @@
      "address": "7416",
      "metadata": {
       "virtual_address": "1798784",
-      "demangled_name": "CanFlashlightAgentSeeTarget"
+      "demangled_name": "CanFlashlightGuardSeeTarget"
      }
     },
     {
@@ -33961,7 +33961,7 @@
      "address": "8320",
      "metadata": {
       "virtual_address": "1799688",
-      "demangled_name": "UpdateFlashlightAgent"
+      "demangled_name": "UpdateFlashlightGuard"
      }
     },
     {
@@ -33981,7 +33981,7 @@
      "address": "8712",
      "metadata": {
       "virtual_address": "1800080",
-      "demangled_name": "EnterFlashlightAgentState"
+      "demangled_name": "EnterFlashlightGuardState"
      }
     },
     {
@@ -33991,7 +33991,7 @@
      "address": "8848",
      "metadata": {
       "virtual_address": "1800216",
-      "demangled_name": "CanFlashlightAgentAttackTarget"
+      "demangled_name": "CanFlashlightGuardAttackTarget"
      }
     },
     {
@@ -34001,7 +34001,7 @@
      "address": "8920",
      "metadata": {
       "virtual_address": "1800288",
-      "demangled_name": "AnswerFlashlightAgentSearchPoll"
+      "demangled_name": "AnswerFlashlightGuardSearchPoll"
      }
     },
     {
@@ -34011,7 +34011,7 @@
      "address": "9016",
      "metadata": {
       "virtual_address": "1800384",
-      "demangled_name": "HandleFlashlightAgentNotification"
+      "demangled_name": "HandleFlashlightGuardNotification"
      }
     },
     {
@@ -34021,7 +34021,7 @@
      "address": "9112",
      "metadata": {
       "virtual_address": "1800480",
-      "demangled_name": "SetFlashlightAgentFrozen"
+      "demangled_name": "SetFlashlightGuardFrozen"
      }
     }
    ],
@@ -37273,7 +37273,7 @@
      "address": "10096",
      "metadata": {
       "virtual_address": "1873592",
-      "demangled_name": "GetAgentSquadState"
+      "demangled_name": "GetGuardSquadState"
      }
     },
     {
@@ -37703,7 +37703,7 @@
      "address": "18032",
      "metadata": {
       "virtual_address": "1881528",
-      "demangled_name": "CreateAgentSquad"
+      "demangled_name": "CreateGuardSquad"
      }
     },
     {
@@ -37713,7 +37713,7 @@
      "address": "18128",
      "metadata": {
       "virtual_address": "1881624",
-      "demangled_name": "InitAgentSquad"
+      "demangled_name": "InitGuardSquad"
      }
     },
     {
@@ -37723,7 +37723,7 @@
      "address": "18176",
      "metadata": {
       "virtual_address": "1881672",
-      "demangled_name": "AddAgentSquadMember"
+      "demangled_name": "AddGuardSquadMember"
      }
     },
     {
@@ -37733,7 +37733,7 @@
      "address": "18272",
      "metadata": {
       "virtual_address": "1881768",
-      "demangled_name": "AddAgentSquadMemberId"
+      "demangled_name": "AddGuardSquadMemberId"
      }
     },
     {
@@ -37743,7 +37743,7 @@
      "address": "18312",
      "metadata": {
       "virtual_address": "1881808",
-      "demangled_name": "AddAgentSquadSearchSpotId"
+      "demangled_name": "AddGuardSquadSearchSpotId"
      }
     },
     {
@@ -37753,7 +37753,7 @@
      "address": "18352",
      "metadata": {
       "virtual_address": "1881848",
-      "demangled_name": "RemoveAgentSquadMember"
+      "demangled_name": "RemoveGuardSquadMember"
      }
     },
     {
@@ -37763,7 +37763,7 @@
      "address": "18520",
      "metadata": {
       "virtual_address": "1882016",
-      "demangled_name": "ResolveAgentSquadIds"
+      "demangled_name": "ResolveGuardSquadIds"
      }
     },
     {
@@ -37783,7 +37783,7 @@
      "address": "19288",
      "metadata": {
       "virtual_address": "1882784",
-      "demangled_name": "QueueAgentSquadUpdate"
+      "demangled_name": "QueueGuardSquadUpdate"
      }
     },
     {
@@ -37793,7 +37793,7 @@
      "address": "19376",
      "metadata": {
       "virtual_address": "1882872",
-      "demangled_name": "GetAgentSquadTarget"
+      "demangled_name": "GetGuardSquadTarget"
      }
     },
     {
@@ -37803,7 +37803,7 @@
      "address": "19416",
      "metadata": {
       "virtual_address": "1882912",
-      "demangled_name": "UpdateAgentSquad"
+      "demangled_name": "UpdateGuardSquad"
      }
     },
     {
@@ -37813,7 +37813,7 @@
      "address": "19520",
      "metadata": {
       "virtual_address": "1883016",
-      "demangled_name": "ChooseAgentSquadState"
+      "demangled_name": "ChooseGuardSquadState"
      }
     },
     {
@@ -37823,7 +37823,7 @@
      "address": "19824",
      "metadata": {
       "virtual_address": "1883320",
-      "demangled_name": "DoesAnyAgentSquadMemberSeeTarget"
+      "demangled_name": "DoesAnyGuardSquadMemberSeeTarget"
      }
     },
     {
@@ -37833,7 +37833,7 @@
      "address": "19984",
      "metadata": {
       "virtual_address": "1883480",
-      "demangled_name": "AreAgentSquadMembersDoneSearching"
+      "demangled_name": "AreGuardSquadMembersDoneSearching"
      }
     },
     {
@@ -37843,7 +37843,7 @@
      "address": "20184",
      "metadata": {
       "virtual_address": "1883680",
-      "demangled_name": "AddAgentSquadStateTrigger"
+      "demangled_name": "AddGuardSquadStateTrigger"
      }
     },
     {
@@ -37853,7 +37853,7 @@
      "address": "20264",
      "metadata": {
       "virtual_address": "1883760",
-      "demangled_name": "SetAgentSquadTriggerStates"
+      "demangled_name": "SetGuardSquadTriggerStates"
      }
     },
     {
@@ -37863,7 +37863,7 @@
      "address": "20384",
      "metadata": {
       "virtual_address": "1883880",
-      "demangled_name": "SetAgentSquadState"
+      "demangled_name": "SetGuardSquadState"
      }
     },
     {
@@ -37873,7 +37873,7 @@
      "address": "20952",
      "metadata": {
       "virtual_address": "1884448",
-      "demangled_name": "AssignAgentSquadSearchSpots"
+      "demangled_name": "AssignGuardSquadSearchSpots"
      }
     },
     {
@@ -38272,7 +38272,7 @@
      "address": "13504",
      "metadata": {
       "virtual_address": "1905784",
-      "demangled_name": "HasNoAlertedAgentSquad"
+      "demangled_name": "HasNoAlertedGuardSquad"
      }
     }
    ],

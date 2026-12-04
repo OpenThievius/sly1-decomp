@@ -595,7 +595,7 @@ func_0018DA40, stores them), though dropping them leaves the bytes unchanged her
 
 ### A weight that dies at its multiply gives the product its register (func_001980B0)
 
-StepPiranhaAgent rotates `MulX(v640, Scalar(-1.0f))` by the matrix at 0x110. Retail keeps
+StepPiranha rotates `MulX(v640, Scalar(-1.0f))` by the matrix at 0x110. Retail keeps
 the -1 weight (vf6) live past the vmulx and stores its slot after it, so local-alloc ties the
 product to v640's register (vf3, which Rotate's "0" ties on to the rotated result) and dt's
 weight is vf7. With Vu0::Rotate (rows read through a `const u128*`, no alias flag) the `-dS`
@@ -2449,7 +2449,7 @@ match retail except the spill slot of its count pointer (retail 0x24, ours 0x20)
 
 ### A switch case that falls into the default; a third unread object (func_0014B6A8)
 
-Measured 2026-11-09 on UpdateChickenAgentFleeGoal (func_0014B6A8), whose code and registers now
+Measured 2026-11-09 on UpdateChickenFleeGoal (func_0014B6A8), whose code and registers now
 match retail except the slots of its two distance floats:
 
 - **A fall-through is one store fewer in the weighted refs.** The hit count's switch sets the
@@ -2492,7 +2492,7 @@ match retail except the slots of its two distance floats:
   after it; which class that was is still unknown.
 
 - **Landed with ScopeMarker (2026-11-10).** Approved by the maintainer as above
-  (func_001DC4D0): UpdateChickenAgentFleeGoal declares `ScopeMarker scope;` right after `hits`
+  (func_001DC4D0): UpdateChickenFleeGoal declares `ScopeMarker scope;` right after `hits`
   and matches; SetSinCosPair's prototype is `(f32 value, SinCosPair* self)`, since its caller's
   argument moves follow the parameter order. GatherObjectsByMode (func_0015A198) has the same
   slot at 0x10 below its address-taken count, min and id and matches with the object among its

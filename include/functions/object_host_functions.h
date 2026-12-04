@@ -22,7 +22,7 @@ struct ContactTracker;
 struct CountedCollider;
 struct EffectSpawner;
 struct EntryQueue;
-struct FlashlightAgent;
+struct FlashlightGuard;
 struct HitCountCollider;
 struct HoldingMember;
 struct Jetpack;
@@ -175,7 +175,7 @@ ScriptValue* ForceScriptAgentState(ScriptValue* ret, Agent* obj, s32 unused, Scr
 ScriptValue* SetScriptAgentSecondaryClipId(ScriptValue* ret, Agent* obj, s32 unused, ScriptValue* args);
 ScriptValue* SteerScriptAgentAlongPath(ScriptValue* ret, Agent* obj, s32 unused, ScriptValue* args);
 ScriptValue* SetScriptAgentMainClip(ScriptValue* ret, Agent* obj, s32 unused, ScriptValue* args);
-ScriptValue* SetScriptFlashlightAgentLookId(ScriptValue* ret, FlashlightAgent* obj, s32 unused, ScriptValue* args);
+ScriptValue* SetScriptFlashlightGuardLookId(ScriptValue* ret, FlashlightGuard* obj, s32 unused, ScriptValue* args);
 ScriptValue* StartScriptChildGroupDelay(ScriptValue* ret, ChildGroupObject* obj, s32 unused, ScriptValue* args);
 ScriptValue* StepScriptChildGroupObject(ScriptValue* ret, ChildGroupObject* obj, s32 unused, ScriptValue* args);
 ScriptValue* PlaceScriptPlayerOnGround(ScriptValue* ret, Player* obj, s32 unused, ScriptValue* args);

@@ -7,20 +7,20 @@
 #include "common.h"
 
 struct Animation;
-struct BombRoosterAgent;
-struct ChickenAgent;
+struct BombRooster;
+struct Chicken;
 struct ChickenHuntManager;
 struct ObjectEvent;
 struct TimerElement;
 
-void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag);
-s32 CanChickenAgentSeeTarget(ChickenAgent* self);
-s32 HandleChickenAgentObjectEvent(ChickenAgent* self, ObjectEvent* ev);
-void EnterChickenAgentState(ChickenAgent* self, s32 evt, Animation* arg);
-s32 ChooseBombRoosterAgentState(BombRoosterAgent* self);
-s32 CanBombRoosterAgentSeeTarget(BombRoosterAgent* self);
-s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ObjectEvent* ev);
-void EnterBombRoosterAgentState(BombRoosterAgent* self, s32 evt, Animation* arg);
+void UpdateChickenFleeGoal(Chicken* self, s32 flag);
+s32 CanChickenSeeTarget(Chicken* self);
+s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* ev);
+void EnterChickenState(Chicken* self, s32 evt, Animation* arg);
+s32 ChooseBombRoosterState(BombRooster* self);
+s32 CanBombRoosterSeeTarget(BombRooster* self);
+s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* ev);
+void EnterBombRoosterState(BombRooster* self, s32 evt, Animation* arg);
 void InitChickenHuntManager(ChickenHuntManager* self);
 void StartChickenHuntManager(ChickenHuntManager* self);
 void ComputeChickenHuntRates(ChickenHuntManager* o);
@@ -32,8 +32,8 @@ void* GetChickenHuntParams(ChickenHuntManager* self);
 void AppendChickenHuntSpawn(ChickenHuntManager* self, s32 value);
 void ReleaseBombRoosterPair(ChickenHuntManager* self);
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
-void RemoveBombRooster(ChickenHuntManager* self, BombRoosterAgent* agent);
-void CountWhackedChicken(ChickenHuntManager* self, ChickenAgent* arg);
+void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
+void CountWhackedChicken(ChickenHuntManager* self, Chicken* arg);
 void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* key);
 
 #endif

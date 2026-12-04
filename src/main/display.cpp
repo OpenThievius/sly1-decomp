@@ -2,8 +2,8 @@
 // The display, 0x168130 to 0x168D00 (its .data from 0x262480, its .bss from 0x2BE460): the
 // field and flip handling, the vertical-blank and GS interrupt handlers with their semaphores,
 // the GS packets sent and waited on, the screen fill and the fade to black. Its edges are not
-// proved by retail, only by the change of role: the cone agent's methods before it
-// (cone_agent.cpp) and the texture upload after it (texture_upload.cpp) read no .data of this
+// proved by retail, only by the change of role: the cone guard's methods before it
+// (cone_guard.cpp) and the texture upload after it (texture_upload.cpp) read no .data of this
 // file, and this file's .data and .bss (the display records, the flip state, the semaphores)
 // are read by its functions only, in their order; the cut before lies at 0x168130 or a function
 // before it, the one after from 0x168B68 to 0x168D00. The name is ours, after its role.

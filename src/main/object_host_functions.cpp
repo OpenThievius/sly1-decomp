@@ -2417,7 +2417,7 @@ ScriptValue* SetScriptAgentMainClip(ScriptValue* ret, Agent* obj, s32 unused, Sc
 }
 
 // Script function: sets the id of the flashlight guard's look entry (index, id).
-ScriptValue* SetScriptFlashlightAgentLookId(ScriptValue* ret, FlashlightAgent* obj, s32 unused, ScriptValue* args)
+ScriptValue* SetScriptFlashlightGuardLookId(ScriptValue* ret, FlashlightGuard* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -2429,7 +2429,7 @@ ScriptValue* SetScriptFlashlightAgentLookId(ScriptValue* ret, FlashlightAgent* o
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &o1, &o2);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetFlashlightAgentLookId(obj, o1, o2);
+    SetFlashlightGuardLookId(obj, o1, o2);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -4822,8 +4822,8 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 3048; p->putter = 3048; p->offset = 3048; p++;
     p->type = 0; p->flags = 0x92; p->getter = 3032; p->putter = 3032; p->offset = 3032; p++;
     p->type = 0; p->flags = 0x92; p->getter = 3080; p->putter = 3080; p->offset = 3080; p++;
-    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddAgentSquadMemberId; p++;
-    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddAgentSquadSearchSpotId; p++;
+    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddGuardSquadMemberId; p++;
+    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddGuardSquadSearchSpotId; p++;
     p->type = 1; p->flags = 0x92; p->getter = 3096; p->putter = 3096; p->offset = 3096; p++;
     p->type = 1; p->flags = 0x92; p->getter = 3100; p->putter = 3100; p->offset = 3100; p++;
     p->type = 1; p->flags = 0x92; p->getter = 3104; p->putter = 3104; p->offset = 3104; p++;
@@ -4831,12 +4831,12 @@ void FillObjectPropertyTable()
     p->type = 6; p->flags = 0x92; p->getter = 3112; p->putter = 3112; p->offset = 3112; p++;
     p->type = 6; p->flags = 0x80; p->offset = 3088; p++;
     p->type = 8288; p->flags = 0x2; p->getter = 3092; p++;
-    p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptFlashlightAgentLookId; p->method = 0; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptFlashlightGuardLookId; p->method = 0; p->putter = 2; p++;
     p->type = 0; p->flags = 0x92; p->getter = 3272; p->putter = 3272; p->offset = 3272; p++;
     p->type = 0; p->flags = 0x92; p->getter = 3276; p->putter = 3276; p->offset = 3276; p++;
     p->type = 4197; p->flags = 0x92; p->getter = 3280; p->putter = 3280; p->offset = 3280; p++;
     p->type = 6; p->flags = 0x92; p->getter = 3052; p->putter = 3052; p->offset = 3052; p++;
-    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddFlashlightAgentExcludedId; p++;
+    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddFlashlightGuardExcludedId; p++;
     p->type = 1; p->flags = 0x880; p->offset = 1740; p->floatValue = 35.0f; p++;
     p->type = 1; p->flags = 0x120; p->putter = (sptr)ScaleTurningColliderRamp; p->offset = (sptr)ScaleTurningColliderRamp; p++;
     p->type = 1; p->flags = 0x122; p->getter = 1792; p->putter = (sptr)SetTurningColliderGravityScale; p->offset = (sptr)SetTurningColliderGravityScale; p++;

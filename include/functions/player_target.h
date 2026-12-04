@@ -35,6 +35,6 @@ void PinPlayerToTarget(Player* self);
 void SetPlayerOnOffPhase(Player* self, s32 n);
 void ResetPlayerOnOffObject(Player* self);
 void StepPlayerAlongTarget(Player* self);
-s32 HasNoAlertedAgentSquad(Player* self);
+s32 HasNoAlertedGuardSquad(Player* self);
 
 #endif

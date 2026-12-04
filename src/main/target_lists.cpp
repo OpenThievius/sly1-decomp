@@ -29,7 +29,7 @@
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
-#include "functions/cone_agent.h"
+#include "functions/cone_guard.h"
 #include "functions/display.h"
 #include "functions/group_marker.h"
 #include "functions/heap.h"

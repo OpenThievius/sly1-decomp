@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The cone agent (class 0x0A), 0x167D68 to 0x168130 (no .rodata, .data or .bss of its own): its
+// The cone guard (class 0x0A), 0x167D68 to 0x168130 (no .rodata, .data or .bss of its own): its
 // set-up, start, draw and free test. Its start is placed_object_model.cpp's proved end (that
 // file's static initialiser); its end is not proved by retail, only by the change of role to
 // the display (display.cpp): these four methods read no .rodata or .data, so the cut could lie
@@ -21,7 +21,7 @@
 #include "vu0.h"
 #include "object_finder.h"
 #include "functions/agent.h"
-#include "functions/cone_agent.h"
+#include "functions/cone_guard.h"
 #include "functions/flagged_object.h"
 #include "functions/heap.h"
 #include "functions/warp_menu.h"
@@ -43,7 +43,7 @@ struct StateResetGroup;
 
 // Initialises the agent with its sight cone: ranges 1000 and 1500, angles 45 and 180 degrees, a
 // leash of 2000 by 300, target range up to 300 and a limit of 60 degrees, and both zone ids unset.
-void InitConeAgent(ConeAgent* self)
+void InitConeGuard(ConeGuard* self)
 {
     InitAgent(self);
     self->nearRange = 1000.0f;
@@ -62,7 +62,7 @@ void InitConeAgent(ConeAgent* self)
 // Starts the agent, then resolves its zone and sight zone objects by id (where the ids are set)
 // and, if it has a main clip, gives each animation event object it gathers a state reset record
 // (once) holding that object.
-void StartConeAgent(ConeAgent* self)
+void StartConeGuard(ConeGuard* self)
 {
     GatheredObjects out;
     s32 i;
@@ -89,7 +89,7 @@ void StartConeAgent(ConeAgent* self)
     }
 }
 
-void DrawConeAgent(ConeAgent* self, void* arg1, void* arg2)
+void DrawConeGuard(ConeGuard* self, void* arg1, void* arg2)
 {
     DrawAgent(self, arg1, arg2);
 }
@@ -101,7 +101,7 @@ struct ObjectGatherer;
 // flag is held, in states 0x10 and 0xB, or when the target is outside the leash (height, XY
 // distance or a zone shape), which also clears engaged. Otherwise the target must be in the sight
 // zone or within farRange and a bearing limit blended from nearAngle to farAngle, and targetable.
-s32 CanConeAgentSeeTarget(ConeAgent* self)
+s32 CanConeGuardSeeTarget(ConeGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0) {
         return 0;

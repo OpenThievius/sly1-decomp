@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x14B550 to 0x14B6A8 (its .bss from 0x27C008): class 0x10's register, unregister
-// and copy, class 0x11's first two methods (InitChickenAgent and StartChickenAgent, which share
+// and copy, class 0x11's first two methods (InitChicken and StartChicken, which share
 // the running count D_0027C008) and SetSinCosPair. Its start is not proved by retail, only by the
 // change of role from the symmetric solve (symmetric_solve.cpp). Its end is chicken_hunt.cpp's
 // .rodata start, the one edge here retail proves in the data; but any function start from
@@ -62,10 +62,10 @@ void UnregisterWorldListedAgent(WorldListedAgent* self) { UnregisterAgent(self);
 void CopyWorldListedAgent(WorldListedAgent* self, void* other) { AgentListLink save=self->listLink; CopyAgent(self,other); self->listLink=save; }
 
 // Initialises the agent, sets its field PathSpeedCollider to 1 and resets the shared running count to 0.
-void InitChickenAgent(ChickenAgent* self) { InitAgent(self); self->gaugeValue=1; g_chickenCounter=0; }
+void InitChicken(Chicken* self) { InitAgent(self); self->gaugeValue=1; g_chickenCounter=0; }
 
 // Starts the agent and gives it the next number from a running count shared by all of them.
-void StartChickenAgent(ChickenAgent* self) { StartAgent(self); self->number=g_chickenCounter++; }
+void StartChicken(Chicken* self) { StartAgent(self); self->number=g_chickenCounter++; }
 
 // Stores the sine and cosine of value in the pair's first two floats and clears its third word.
 void SetSinCosPair(f32 value, SinCosPair* self)

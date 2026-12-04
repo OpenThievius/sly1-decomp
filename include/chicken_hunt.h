@@ -46,8 +46,8 @@ struct ChickenHuntTimerState {
 
 // The table at +0x2E0: an object, two things found from it, a key (func_0014CF30 clears the
 // key of a slot whose object goes away; func_0014CBA8 starts an animation player into it).
-// func_0014CBA8 hands a free slot to the pool's chosen agent (ChickenAgent::slot), which
-// clears `taken` when it is done with it (func_0014BD38, func_0014BF88 through BombRoosterAgent::slot).
+// func_0014CBA8 hands a free slot to the pool's chosen agent (Chicken::slot), which
+// clears `taken` when it is done with it (func_0014BD38, func_0014BF88 through BombRooster::slot).
 struct ChickenHuntSpawn {
     union {
         s32 id;             // 0x00: the object's id, until PostLoad finds it
@@ -79,7 +79,7 @@ struct ChickenHuntManager : PlacedObject {
             f32 roosterWaitMin;    // 0x43C: the shortest wait before the next pair of roosters
             f32 roosterWaitMax;    // 0x440: the longest
             f32 clipSpeed;         // 0x444: the speed a rooster's clip plays at
-            f32 chickenRunSpeed;   // 0x448: the animation speed of a chicken running (EnterChickenAgentState)
+            f32 chickenRunSpeed;   // 0x448: the animation speed of a chicken running (EnterChickenState)
         };
     };
     s32 maxChickens;        // 0x44C: the most chickens out at once

@@ -911,7 +911,7 @@ void NotifyStateWalkerChange(StateWalker* self, s32 idx1, s32 idx2)
 
 // Initialises the agent: close radius 2000, reach radius and heights 300, no close zone, no
 // beam, and its 17 look entries set to id -1.
-void InitFlashlightAgent(FlashlightAgent* self)
+void InitFlashlightGuard(FlashlightGuard* self)
 {
     InitAgent(self);
     self->closeRadius = 2000.0f;
@@ -933,7 +933,7 @@ void InitFlashlightAgent(FlashlightAgent* self)
 // Finds the objects the flashlight guard uses: its sixteen look-at entries by id, and, among the
 // objects of class 0x60, the one that matches its beam id (the others are started); then
 // attaches an aim pose source to it.
-void ResolveFlashlightAgentObjects(FlashlightAgent* self)
+void ResolveFlashlightGuardObjects(FlashlightGuard* self)
 {
     s32 best = -1;
     s32 j = 16;
@@ -978,14 +978,14 @@ void ResolveFlashlightAgentObjects(FlashlightAgent* self)
 }
 
 // Sets the id of one of the agent's look entries.
-void SetFlashlightAgentLookId(FlashlightAgent* self, s32 index, s32 value)
+void SetFlashlightGuardLookId(FlashlightGuard* self, s32 index, s32 value)
 {
     (void)IsAgentSlotIndex(index);
     self->lookEntries[index].id = value;
 }
 
 // Adds an object id to the agent's list of excluded objects (at most 4).
-void AddFlashlightAgentExcludedId(FlashlightAgent* self, s32 value)
+void AddFlashlightGuardExcludedId(FlashlightGuard* self, s32 value)
 {
     s32 n = self->excludedCount;
     if ((u32)n < 4) {
@@ -997,10 +997,10 @@ void AddFlashlightAgentExcludedId(FlashlightAgent* self, s32 value)
 
 // Starts the agent, resolves its objects, its close zone (by id, lookup mode 4) and each of its
 // excluded objects (lookup mode 0x104).
-void StartFlashlightAgent(FlashlightAgent* self)
+void StartFlashlightGuard(FlashlightGuard* self)
 {
     StartAgent(self);
-    ResolveFlashlightAgentObjects(self);
+    ResolveFlashlightGuardObjects(self);
     if (self->closeZoneId != -1) {
         self->closeZone = (ObjectGatherer*)FindFirstObjectByIdMode4(self->world, self->closeZoneId, self);
     }
@@ -1018,7 +1018,7 @@ void StartFlashlightAgent(FlashlightAgent* self)
 // Whether the collider counts as something that blocks the flashlight guard: not one with flag
 // bit 43, not a root of kind 5 or 0x4C, and not a descendant of one of the agent's excluded
 // objects.
-s32 IsFlashlightSightBlocker(FlashlightAgent* self, Collider* ent)
+s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
 {
     if (ent->flags538 & (1ULL << 43)) {
         return 0;
@@ -1050,7 +1050,7 @@ struct ObjectGatherer;
 // set in each arm of the switch and never on the default path, so it stays a variable equal to
 // 4 that global-alloc leaves without a register (retail's `li v0,4` at each use), and it bounds
 // both loops, which share one index (docs/toolchain/loops.md, "A count set in each arm").
-s32 CanFlashlightAgentSeeTarget(FlashlightAgent* self)
+s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0 || self->blinded != 0) return 0;
     if (self->alwaysSees != 0) return 1;
@@ -1090,7 +1090,7 @@ s32 CanFlashlightAgentSeeTarget(FlashlightAgent* self)
             if (self->reachRadius < dist) return 0;
             if (self->reachHeight < __builtin_fabsf(delta.z)) return 0;
         }
-        s32 v = GetAgentSquadState(self);
+        s32 v = GetGuardSquadState(self);
         if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0) {
             if (v != 2) {
                 if (IsPlayerHiddenFromAgent(self) != 0) return 0;
@@ -1136,7 +1136,7 @@ s32 CanFlashlightAgentSeeTarget(FlashlightAgent* self)
 
 
 // Updates the agent, then aims its pose.
-void UpdateFlashlightAgent(FlashlightAgent* self, f32 dt)
+void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt)
 {
     UpdateAgent(self, dt);
     AimFlashlightBeam(self);
@@ -1145,7 +1145,7 @@ void UpdateFlashlightAgent(FlashlightAgent* self, f32 dt)
 // Aims the beam's aim each frame: at its look target, or at itself, or at the
 // agent's own target depending on the agent's squad state, and sets the beam's scale-like
 // value (field 2F0) to 1.0, 1.3 or 0.1 for the state.
-void AimFlashlightBeam(FlashlightAgent *self) {
+void AimFlashlightBeam(FlashlightGuard *self) {
     AimAttachment *t;
     s32 r;
     s32 res;
@@ -1155,7 +1155,7 @@ void AimFlashlightBeam(FlashlightAgent *self) {
         return;
     }
     t = (AimAttachment *)self->beamAim;
-    r = GetAgentSquadState(self);
+    r = GetGuardSquadState(self);
     switch (r) {
     case 0:
     case 1:
@@ -1202,7 +1202,7 @@ void AimFlashlightBeam(FlashlightAgent *self) {
 // After the base state entry: state 6 resets the clip-end count, state 0xB tells the beam
 // and releases the sound level; the look target is then set from a table indexed by the new
 // state.
-void EnterFlashlightAgentState(FlashlightAgent* self, s32 evt, Animation* arg)
+void EnterFlashlightGuardState(FlashlightGuard* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     switch (self->state) {
@@ -1224,7 +1224,7 @@ void EnterFlashlightAgentState(FlashlightAgent* self, s32 evt, Animation* arg)
 }
 
 // Whether the target is in range by the base test and by the class's own method (slot 87).
-s32 CanFlashlightAgentAttackTarget(FlashlightAgent* self)
+s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
 {
     if (CanAgentAttackTarget(self) == 0) {
         return 0;
@@ -1234,7 +1234,7 @@ s32 CanFlashlightAgentAttackTarget(FlashlightAgent* self)
 
 // The agent's answer to a search poll: 1 in state 11, 2 in state 6 once a clip has ended and
 // more than 5 s have passed in the state, 1 in state 6 sooner after a clip end, otherwise 0.
-s32 AnswerFlashlightAgentSearchPoll(FlashlightAgent* self)
+s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
 {
     s32 r;
     if (self->state == 11) {
@@ -1259,7 +1259,7 @@ ret0:
 
 // After the base handling, notification 7 from the agent's state player counts one more clip
 // end.
-void HandleFlashlightAgentNotification(FlashlightAgent* self, s32 code, void* req)
+void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code == 7) {
@@ -1270,7 +1270,7 @@ void HandleFlashlightAgentNotification(FlashlightAgent* self, s32 code, void* re
 }
 
 // Freezes or unfreezes the collider; freezing also releases the agent's sound level.
-void SetFlashlightAgentFrozen(FlashlightAgent* self, s32 p)
+void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 p)
 {
     SetColliderFrozen(self, p);
     if (p != 0) {

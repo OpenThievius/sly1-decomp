@@ -1262,7 +1262,7 @@ tails). The mechanism, from the .rtl and .cse dumps:
 
 ### A case that seems to store the compare's register: reorg's redundant constant (func_001E8A50)
 
-The keyed cone agent's state hook (src/main/warp_menu.cpp) was 8 bytes long. Read from cse.c
+The keyed cone guard's state hook (src/main/warp_menu.cpp) was 8 bytes long. Read from cse.c
 and reorg.c with `-dj -dJ -dd` dumps (2026-11-10):
 
 - **The size was a wrong constant.** In its inner switch, retail's case 0x2DA is `b S; li s3,2`,

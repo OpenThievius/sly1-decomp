@@ -85,7 +85,7 @@ extern const ClassDescriptor<88> g_playerClass;
 extern const ClassDescriptor<28> g_targetFindingPointClass;
 extern const ClassDescriptor<72> g_standInClass;
 extern const ClassDescriptor<72> g_countedColliderClass;
-extern const ClassDescriptor<28> g_agentSquadClass;
+extern const ClassDescriptor<28> g_guardSquadClass;
 extern const ClassDescriptor<100> g_agentClass;
 extern const ClassDescriptor<100> g_coneAgentClass;
 extern const ClassDescriptor<100> g_flashlightAgentClass;
@@ -493,7 +493,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_valueListObjectClass,
     &g_idLookupObjectClass,
     &g_stateGraphClass,
-    &g_agentSquadClass,
+    &g_guardSquadClass,
     &g_pointGraphObjectClass,
     &g_aimBlendGridClass,
     &g_objectPoolClass,

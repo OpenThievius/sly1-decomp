@@ -93,7 +93,7 @@ struct Agent;
 #include "sin_cos_pair.h"
 
 
-void RemoveBombRooster(ChickenHuntManager* self, BombRoosterAgent* agent);
+void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
 
 void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
 void ReleaseBombRoosterPair(ChickenHuntManager* self);
@@ -107,7 +107,7 @@ struct StateGraph;
 
 void ComputeChickenHuntRates(ChickenHuntManager* self);
 
-void CountWhackedChicken(ChickenHuntManager* self, ChickenAgent* arg);
+void CountWhackedChicken(ChickenHuntManager* self, Chicken* arg);
 typedef s32 (*ColliderQueryFn)(void* self);
 
 struct ColliderQuerySlots { ColliderQueryFn* vtbl; };
@@ -176,13 +176,13 @@ f32 g_chickenNearRadius = 900.0f;
 f32 g_chickenFarRadius = 1200.0f;
 ObjectLink g_chickenHuntManagerLinks[3] = { { 5, 0x3F8, 0x420 }, { 5, 0x3F9, 0x424 }, { 1, 0x3FA, 0x428 } };
 
-typedef ChickenAgent* (*TargetOfFn)(ChickenAgent* self);
+typedef Chicken* (*TargetOfFn)(Chicken* self);
 
 // Chooses where an agent heads next. In states 12 and 13, every few frames (staggered by its
 // number), it tries 16 directions around the circle and scores each probe point (walls, its
 // target, the other agents' paths, the turn needed); the lowest score becomes the goal point. In
 // state 4 it stays put; other states use the default update.
-void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
+void UpdateChickenFleeGoal(Chicken* self, s32 flag)
 {
     typedef Vu0::Vec Vec;
     switch (self->state) {
@@ -233,7 +233,7 @@ void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
                     }
                     score = score + c * 4.0f;
                 }
-                ChickenAgent* tgt = ((TargetOfFn)((void**)self->desc)[0x198 / 4])(self);
+                Chicken* tgt = ((TargetOfFn)((void**)self->desc)[0x198 / 4])(self);
                 if (tgt != 0) {
                     Vec4 other;
                     Vec from = Vec::Of(tgt->worldPos);
@@ -254,8 +254,8 @@ void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
                     score = score + (1.0f - q) * 3.0f;
                 }
                 f32 next = angle + step;
-                for (ChickenAgent* o = (ChickenAgent*)self->world->listedAgents.head; o != 0;
-                     o = *(ChickenAgent**)&o->listLink) {
+                for (Chicken* o = (Chicken*)self->world->listedAgents.head; o != 0;
+                     o = *(Chicken**)&o->listLink) {
                     if (o == self) {
                         continue;
                     }
@@ -302,7 +302,7 @@ void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
 // Tells whether an agent is free to take part: not while pad select is held or in states 4, 0xB
 // or 0x10, and only when its target is near (within the near radius and in front of the target's
 // velocity), with a hysteresis out to the far radius.
-s32 CanChickenAgentSeeTarget(ChickenAgent* self)
+s32 CanChickenSeeTarget(Chicken* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0) {
         return 0;
@@ -339,7 +339,7 @@ s32 CanChickenAgentSeeTarget(ChickenAgent* self)
 
 // Event handler of a chicken: ignored in states 0xB and 0x10; otherwise the agent's own
 // handler, which then clears its targetNear flag.
-s32 HandleChickenAgentObjectEvent(ChickenAgent* self, ObjectEvent* ev)
+s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* ev)
 {
     if (self->state == 0x10) {
         return 1;
@@ -356,7 +356,7 @@ s32 HandleChickenAgentObjectEvent(ChickenAgent* self, ObjectEvent* ev)
 
 // State change of a chicken: state 0xB adds it to the count and frees its slot;
 // state 0xC frees its slot and sets its animation speed from the manager.
-void EnterChickenAgentState(ChickenAgent* self, s32 evt, Animation* arg)
+void EnterChickenState(Chicken* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     switch (self->state) {
@@ -374,7 +374,7 @@ void EnterChickenAgentState(ChickenAgent* self, s32 evt, Animation* arg)
 // Chooses an agent's next state; when the agent is in contact with the active switched collider
 // it sends it a message and goes to state 0xB, and puts every other agent of kind 0x12 that
 // touches it into state 0xB too.
-s32 ChooseBombRoosterAgentState(BombRoosterAgent* self)
+s32 ChooseBombRoosterState(BombRooster* self)
 {
     s32 result = ChooseAgentState(self);
     if (result == 0xB) return result;
@@ -395,7 +395,7 @@ s32 ChooseBombRoosterAgentState(BombRoosterAgent* self)
 
 // Whether the bomb rooster can be used: not while the pad select flag is held, and not in
 // states 0xB or 0x10.
-s32 CanBombRoosterAgentSeeTarget(BombRoosterAgent* self)
+s32 CanBombRoosterSeeTarget(BombRooster* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0) return 0;
     if (self->state == 0xB || self->state == 0x10) return 0;
@@ -405,7 +405,7 @@ s32 CanBombRoosterAgentSeeTarget(BombRoosterAgent* self)
 // Event handler of a bomb rooster: ignored in states 0xB and 0x10; otherwise the agent's own
 // handler, and when the event came from the active switched collider it sends that a hit request
 // (slot 0x50).
-s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ObjectEvent* ev)
+s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* ev)
 {
     if (self->state == 0x10 || self->state == 0xB) return 1;
     if (HandleAgentObjectEvent(self, ev) == 0) return 0;
@@ -421,7 +421,7 @@ s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ObjectEvent* ev)
 
 // State change of a bomb rooster: state 0xB counts one contact down on the manager and frees its
 // slot; state 0xC frees its slot and sets its animation speed from its own clip speed.
-void EnterBombRoosterAgentState(BombRoosterAgent* self, s32 evt, Animation* arg)
+void EnterBombRoosterState(BombRooster* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     switch (self->state) {
@@ -694,7 +694,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
             return;
         }
         ObjectPool* h = self->bombRoosterPool;
-        BombRoosterAgent* agent = (BombRoosterAgent*)h->chosenObject;
+        BombRooster* agent = (BombRooster*)h->chosenObject;
         slot = (ChickenHuntSpawn*)((u8*)self->spawns + best * slotSize);
         LaunchChosenPoolObject(h, 0);
         posp = &pos;
@@ -741,7 +741,7 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     if (n <= 0) return;
     s32 idx = RandomIntInRange(0, n - 1);
     ObjectPool* h = self->chickenPool;
-    ChickenAgent* c = (ChickenAgent*)h->chosenObject;
+    Chicken* c = (Chicken*)h->chosenObject;
     ChickenHuntSpawn* s = list[idx];
     (void)LaunchChosenPoolObject(h, 0);
     GetObjectWorldPosition((BaseObject*)s->anchor, (Vec4*)v0);
@@ -761,7 +761,7 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
 
 // One bomb rooster less on the manager; when it was at its maximum, picks the time of the next
 // contact event at random between waitMin and waitMax.
-void RemoveBombRooster(ChickenHuntManager* self, BombRoosterAgent* agent)
+void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent)
 {
     if (self->bombRoostersOut == self->maxBombRoosters) {
         self->nextRoosterTime = g_gameClock.time + RandomFloatInRange(self->roosterWaitMin, self->roosterWaitMax);
@@ -772,7 +772,7 @@ void RemoveBombRooster(ChickenHuntManager* self, BombRoosterAgent* agent)
 // Adds an agent's value to the count (kept between 0 and the maximum); at the maximum it
 // sends the state walker to CHICKEN_HUNT_STAGE_WON and puts every agent of kind 0x12 into state 0xB, and stops
 // the timer. Recomputes the outputs and gives back one slot.
-void CountWhackedChicken(ChickenHuntManager* self, ChickenAgent* arg)
+void CountWhackedChicken(ChickenHuntManager* self, Chicken* arg)
 {
     s32 hi = self->chickenGoal;
     s32 v = self->chickenCount + arg->gaugeValue;

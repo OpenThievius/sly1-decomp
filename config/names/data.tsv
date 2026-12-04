@@ -187,10 +187,10 @@ D_0021B688	g_playerClass	class descriptor of Player (class_descriptors.cpp defin
 D_0021B7F8	g_targetFindingPointClass	class descriptor of TargetFindingPoint, class 0x80 (class_descriptors.cpp defines it; config/us/classes.tsv maps its own methods to TargetFindingPoint methods and its parent chain is read from the descriptor)
 D_0021B878	g_standInClass	class descriptor of StandIn (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named StandIn methods and its parent chain is read from the descriptor)
 D_0021B9A8	g_countedColliderClass	class descriptor of CountedCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named CountedCollider methods and its parent chain is read from the descriptor)
-D_0021BAD8	g_agentSquadClass	class descriptor of AgentSquad (include/agent_squad.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_0021BAD8	g_guardSquadClass	class descriptor of GuardSquad (include/guard_squad.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021BB58	g_agentClass	class descriptor of Agent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Agent methods and its parent chain is read from the descriptor)
-D_0021BCF8	g_coneAgentClass	class descriptor of ConeAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ConeAgent methods and its parent chain is read from the descriptor)
-D_0021BE98	g_flashlightAgentClass	class descriptor of FlashlightAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named FlashlightAgent methods and its parent chain is read from the descriptor)
+D_0021BCF8	g_coneAgentClass	class descriptor of ConeGuard (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ConeGuard methods and its parent chain is read from the descriptor)
+D_0021BE98	g_flashlightAgentClass	class descriptor of FlashlightGuard (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named FlashlightGuard methods and its parent chain is read from the descriptor)
 D_0021C038	g_contactTrackerClass	class descriptor of ContactTracker (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ContactTracker methods and its parent chain is read from the descriptor)
 D_0021C168	g_overlapTrackerClass	class descriptor of OverlapTracker, class 0x37 (class_descriptors.cpp defines it; config/us/classes.tsv maps its own methods to OverlapTracker methods and its parent chain is read from the descriptor)
 D_0021C298	g_flagShapeObjectClass	class descriptor of class 0x7B (class_descriptors.cpp defines it): an object with a transform and mesh tables (ReadObjectTransformAndTables) that FlaggedObject (class 0x38) collects as its B list, raising its flag when the player enters one of their shapes (docs/OBJECTS.md)
@@ -254,12 +254,12 @@ D_0021F4B8	g_tintBlendColliderClass	class descriptor of TintBlendCollider (class
 D_0021F628	g_playerLinkedColliderClass	class descriptor of PlayerLinkedCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named PlayerLinkedCollider methods and its parent chain is read from the descriptor)
 D_0021F788	g_seekingAgentClass	class descriptor of SeekingAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named SeekingAgent methods and its parent chain is read from the descriptor)
 D_0021F928	g_swampSkiffClass	class descriptor of SwampSkiff (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named SwampSkiff methods and its parent chain is read from the descriptor)
-D_0021FA88	g_piranhaAgentClass	class descriptor of PiranhaAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named PiranhaAgent methods and its parent chain is read from the descriptor)
+D_0021FA88	g_piranhaAgentClass	class descriptor of Piranha (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Piranha methods and its parent chain is read from the descriptor)
 D_0021FC28	g_tikiTorchClass	class descriptor of TikiTorch (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TikiTorch methods and its parent chain is read from the descriptor)
 D_0021FD58	g_contactlessColliderClass	class descriptor of ContactlessCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ContactlessCollider methods and its parent chain is read from the descriptor)
 D_0021FE88	g_worldListedAgentClass	class descriptor of WorldListedAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named WorldListedAgent methods and its parent chain is read from the descriptor)
-D_00220028	g_chickenAgentClass	class descriptor of ChickenAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ChickenAgent methods and its parent chain is read from the descriptor)
-D_002201C8	g_bombRoosterAgentClass	class descriptor of BombRoosterAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named BombRoosterAgent methods and its parent chain is read from the descriptor)
+D_00220028	g_chickenAgentClass	class descriptor of Chicken (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Chicken methods and its parent chain is read from the descriptor)
+D_002201C8	g_bombRoosterAgentClass	class descriptor of BombRooster (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named BombRooster methods and its parent chain is read from the descriptor)
 D_00220368	g_chickenHuntManagerClass	class descriptor of ChickenHuntManager (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ChickenHuntManager methods and its parent chain is read from the descriptor)
 D_00220438	g_pathFollowerClass	class descriptor of PathFollower (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named PathFollower methods and its parent chain is read from the descriptor)
 D_00220598	g_jetpackClass	class descriptor of Jetpack (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Jetpack methods and its parent chain is read from the descriptor)
@@ -414,7 +414,7 @@ D_00243BC0	g_skipAnimationPlayerProperties	the 33 (property id, descriptor) pair
 D_00243D70	g_valueListObjectProperties	the 21 (property id, descriptor) pairs of class g_valueListObjectClass in g_classPropertyLists[134]; ObjectProperties indexes that registry by the object's class id
 D_00243E18	g_idLookupObjectProperties	the 22 (property id, descriptor) pairs of class g_idLookupObjectClass in g_classPropertyLists[0x87]; ObjectProperties indexes that registry by the object's class id
 D_00243EC8	g_stateGraphProperties	the 23 (property id, descriptor) pairs of class g_stateGraphClass in g_classPropertyLists[136]; ObjectProperties indexes that registry by the object's class id
-D_00243F80	g_agentSquadProperties	the 23 (property id, descriptor) pairs of class g_agentSquadClass in g_classPropertyLists[137]; ObjectProperties indexes that registry by the object's class id
+D_00243F80	g_guardSquadProperties	the 23 (property id, descriptor) pairs of class g_guardSquadClass in g_classPropertyLists[137]; ObjectProperties indexes that registry by the object's class id
 D_00244038	g_pointGraphObjectProperties	the 22 (property id, descriptor) pairs of class g_pointGraphObjectClass in g_classPropertyLists[138]; ObjectProperties indexes that registry by the object's class id
 D_002440E8	g_aimBlendGridProperties	the 27 (property id, descriptor) pairs of class g_aimBlendGridClass in g_classPropertyLists[139]; ObjectProperties indexes that registry by the object's class id
 D_002441C0	g_objectPoolProperties	the 62 (property id, descriptor) pairs of class g_objectPoolClass in g_classPropertyLists[140]; ObjectProperties indexes that registry by the object's class id
@@ -481,7 +481,7 @@ D_00248EB8	g_setScriptCachedVoiceParamArgKinds	argument-kind list the script hos
 D_00248EC0	g_refreshScriptCachedVoiceParamArgKinds	argument-kind list the script host function RefreshScriptCachedVoiceParam hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248EC8	g_setScriptCameraControllerSettingsArgKinds	argument-kind list the script host function SetScriptCameraControllerSettings hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248ED8	g_testScriptSphereInCameraViewArgKinds	argument-kind list the script host function TestScriptSphereInCameraView hands to StoreScriptArguments (object_host_functions.cpp); also read by PlaceScriptPlayerOnGround
-D_00248EE8	g_setScriptAgentStateClipIdArgKinds	argument-kind list the script host function SetScriptAgentStateClipId hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAgentStateClip, AddScriptAgentExtraClip, SetScriptAgentSecondaryClipId, SetScriptFlashlightAgentLookId, AddScriptVaultReactionKey
+D_00248EE8	g_setScriptAgentStateClipIdArgKinds	argument-kind list the script host function SetScriptAgentStateClipId hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAgentStateClip, AddScriptAgentExtraClip, SetScriptAgentSecondaryClipId, SetScriptFlashlightGuardLookId, AddScriptVaultReactionKey
 D_00248EF0	g_addScriptAgentClipGroupArgKinds	argument-kind list the script host function AddScriptAgentClipGroup hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F00	g_setScriptAimBlendGridVectorArgKinds	argument-kind list the script host function SetScriptAimBlendGridVector hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAimBlendGridVectorFlagged
 D_00248F10	g_addScriptObjectPoolEntryArgKinds	argument-kind list the script host function AddScriptObjectPoolEntry hands to StoreScriptArguments (object_host_functions.cpp)
@@ -830,9 +830,9 @@ D_00261C60	g_cameraZoomSpeedDecayRamp	RampProfile that ApproachValueWithRamp use
 D_00261C70	g_cameraZoomFractionRamp	RampProfile for ApproachValueWithRamp on zoomFraction in case 3 of the camera controller update
 D_00261C80	g_cameraTurnSpeedDecayRamp	RampProfile that brings yawSpeed and pitchSpeed to 0 each frame before the stick input is added
 D_00261C8C	g_cameraAimPushSpeed	24.0: times dt it scales the stick push added to the projected screen point in the camera controller
-D_00261C90	g_chickenGoalPeriod	4: UpdateChickenAgentFleeGoal does its search only on frames where the frame count modulo this equals the agent's fC2C modulo this
-D_00261C94	g_chickenNearRadius	900.0: CanChickenAgentSeeTarget sets the agent's active flag fC20 when its target is closer than this
-D_00261C98	g_chickenFarRadius	1200.0: CanChickenAgentSeeTarget clears the active flag fC20 when the target is farther than this
+D_00261C90	g_chickenGoalPeriod	4: UpdateChickenFleeGoal does its search only on frames where the frame count modulo this equals the agent's fC2C modulo this
+D_00261C94	g_chickenNearRadius	900.0: CanChickenSeeTarget sets the agent's active flag fC20 when its target is closer than this
+D_00261C98	g_chickenFarRadius	1200.0: CanChickenSeeTarget clears the active flag fC20 when the target is farther than this
 D_00261CA0	g_chickenHuntManagerLinks	three-entry link table the ChickenHuntManager function func_0014C138 installs through func_00124DF8
 D_00261CC8	g_pooledObjectLinks	one-entry link table StartPooledObject (class 0x46) resolves through func_00124DF8
 D_00261CD4	g_launchHorizontalSpeed	500.0: LaunchObjectFromPooledObject multiplies the unit horizontal direction of the pooled object's velocity by it for the launch velocity it gives the other object
@@ -969,7 +969,7 @@ D_00262E10	g_player	singleton LoadPlayerCharacter (class 0x07 slot 10) stores it
 D_00262E14	g_jumpSpeedBase	455.0: jumpSpeed = it * sqrt(gravityScale) in the two places that start a jump
 D_00262E18	g_jumpKind3SpeedScale	0.7: multiplies jumpSpeed when jumpKind is 3
 D_00262E1C	g_jumpKind4SpeedScale	0.6: multiplies jumpSpeed when jumpKind is 4
-D_00262E20	g_soundEffect94Volume	the volume argument (0.7) of the StartSoundEffect(0x94) calls in player.cpp (the sound played when HasNoAlertedAgentSquad holds)
+D_00262E20	g_soundEffect94Volume	the volume argument (0.7) of the StartSoundEffect(0x94) calls in player.cpp (the sound played when HasNoAlertedGuardSquad holds)
 D_00262E24	g_soundEffect7EVolume	the volume argument (0.6) of the StartSoundEffect(0x7E) calls in player.cpp and player_target.cpp
 D_00262E28	g_rollSpeed	[inference] 1000: StepPlayer in PLAYER_SUBSTATE_ROLL and ROLL_AIRBORNE aims the angular velocity at stickLevel * it / radius3CC about the axis a quarter turn from the heading (ComputePolarOffset(m.r[0], heading + pi/2, ...)), the spin of a ball of that radius rolling at this speed
 D_00262E2C	g_rollMinStartSpeed	850: SetPlayerState entering PLAYER_SUBSTATE_ROLL raises the velocity to at least this length (or sets it along the heading at this length when slower than g_rollHeadingStartSpeed) before handing it to slot m20
@@ -1023,7 +1023,7 @@ D_00263870	g_followPullFootCurve	(0, 0.5, 0): PosePlayerTargetPart evaluates it 
 D_00263880	g_footProbeTopOffset	50: MeasurePlayerFootProbe starts the probe segment it gives CollectBoundsSpans this far above the sampled foot point (along g_unitZVector)
 D_00263884	g_footProbeBottomOffset	-50: MeasurePlayerFootProbe ends that probe segment this far along g_unitZVector (below the point)
 D_00263888	g_scaleApproachRamp	RampProfile for ApproachValueWithRamp of f2724/f2728 (player.cpp 1686, 1689)
-D_00263894	g_invisibleOuterFadeScale	0.35: BlendPlayerPose eases outerFadeScale to it over 0.5 s in PLAYER_CONTEXT_MODE_INVISIBLE while HasNoAlertedAgentSquad holds
+D_00263894	g_invisibleOuterFadeScale	0.35: BlendPlayerPose eases outerFadeScale to it over 0.5 s in PLAYER_CONTEXT_MODE_INVISIBLE while HasNoAlertedGuardSquad holds
 D_00263898	g_invisibleInnerFadeScale	0.0: the target BlendPlayerPose ramps innerFadeScale toward (g_scaleApproachRamp) in that case; 1 otherwise
 D_002638A0	g_spinRampParams	SpinRampParams passed to ApproachValueWithRamp to return the spin angle f2434 to a full turn (player.cpp 1829)
 D_002638B8	g_cameraPoseMaxOffset	75: upper clamp of the camera pose z relative to the player's pos.z (zhi)
@@ -1243,7 +1243,7 @@ D_0026A710	g_swampSkiffNoticeTopSpeed	2200: topSpeed while the collider has no f
 D_0026A714	g_swampSkiffNoticePushStrength	4000: pushStrength in the same case
 D_0026A718	g_swampSkiffFloorTopSpeed	2000: topSpeed set at init and while the collider has floor contact
 D_0026A71C	g_swampSkiffFloorPushStrength	4000: pushStrength set at init and while the collider has floor contact
-D_0026A720	g_swampSkiffMaxFuelShots	5: the most UpdatePiranhaAgent lets the gauge collider's count at 0x67C reach
+D_0026A720	g_swampSkiffMaxFuelShots	5: the most UpdatePiranha lets the gauge collider's count at 0x67C reach
 D_0026A728	g_swampSkiffLoadLinks	the one-entry ObjectLink table LoadSwampSkiff installs
 D_0026A738	g_swampSkiffStartLinks	the 13-entry ObjectLink table StartSwampSkiff installs
 D_0026A7D8	g_swampSkiffTurnGain	(7, 0, 0.1, 0, 0, 0): StepSwampSkiff passes it to TurnColliderTowardRotation toward the heading tilted to groundNormal
@@ -1262,15 +1262,15 @@ D_0026A840	g_swampSkiffContactFriction	0.1: written to out->friction
 D_0026A844	g_swampSkiffContactNormalGainBias	1.3: ApplySwampSkiffAttachedSetContact scales g_swampSkiffContactVelocityGain by it plus the depth for the velocity along the contact normal
 D_0026A850	g_swampSkiffContactVelocityGain	(0, 3, 0): ApplySwampSkiffAttachedSetContact's gain of SteerColliderTowardPosition toward the set's point velocity: times (g_swampSkiffContactNormalGainBias + depth) along the normal, times depth across, times the drag factor
 D_0026A860	g_swampSkiffContactSpinGain	(0, 0.75, 0): ApplySwampSkiffAttachedSetContact's gain of SteerColliderTowardRotation toward no spin: times depth along the normal, unscaled across, times the drag factor
-D_0026A870	g_piranhaMaxAcceleration	{5000}: StepPiranhaAgent clamps its acceleration toward the heading velocity to .x times the factor of g_piranhaAccelTurnCurve
-D_0026A880	g_piranhaAccelTurnCurve	(3, -2, -1): StepPiranhaAgent evaluates it at |turn to the heading|, limited to g_unitRange, for the most acceleration
-D_0026A890	g_piranhaWanderMinDistance	UpdatePiranhaAgentGoal picks a random graph point only if it is farther than it from the agent (swamp_skiff.cpp 1163, 1192)
-D_0026A8A0	g_piranhaAnimSpeedCurve	(1.8, -0.00025, 0): UpdatePiranhaAgentState in state 12: the animation speed as a quadratic of the ground distance to the active collider at assist level 0 (blended toward g_piranhaAssistAnimSpeedCurve by assistLevel)
+D_0026A870	g_piranhaMaxAcceleration	{5000}: StepPiranha clamps its acceleration toward the heading velocity to .x times the factor of g_piranhaAccelTurnCurve
+D_0026A880	g_piranhaAccelTurnCurve	(3, -2, -1): StepPiranha evaluates it at |turn to the heading|, limited to g_unitRange, for the most acceleration
+D_0026A890	g_piranhaWanderMinDistance	UpdatePiranhaGoal picks a random graph point only if it is farther than it from the agent (swamp_skiff.cpp 1163, 1192)
+D_0026A8A0	g_piranhaAnimSpeedCurve	(1.8, -0.00025, 0): UpdatePiranhaState in state 12: the animation speed as a quadratic of the ground distance to the active collider at assist level 0 (blended toward g_piranhaAssistAnimSpeedCurve by assistLevel)
 D_0026A8B0	g_piranhaAnimSpeedRange	{1.1, 1.6}: the clamp of that animation speed at assist level 0 (blended toward g_piranhaAssistAnimSpeedRange)
-D_0026A8C0	g_piranhaAssistAnimSpeedCurve	(1.4, -0.005, 0): UpdatePiranhaAgentState's animation speed curve at full assist level
+D_0026A8C0	g_piranhaAssistAnimSpeedCurve	(1.4, -0.005, 0): UpdatePiranhaState's animation speed curve at full assist level
 D_0026A8D0	g_piranhaAssistAnimSpeedRange	{0.9, 1.2}: the clamp of that animation speed at full assist level
-D_0026A8D8	g_piranhaLoseSightDistance	2000: CanPiranhaAgentSeeTarget clears nearCollider when the skiff is farther than it on the ground plane
-D_0026A8DC	g_piranhaSightDistance	1100: CanPiranhaAgentSeeTarget sets nearCollider when the skiff comes nearer than it
+D_0026A8D8	g_piranhaLoseSightDistance	2000: CanPiranhaSeeTarget clears nearCollider when the skiff is farther than it on the ground plane
+D_0026A8DC	g_piranhaSightDistance	1100: CanPiranhaSeeTarget sets nearCollider when the skiff comes nearer than it
 D_0026A8E0	g_tikiTorchLinks	the 3-entry ObjectLink table StartTikiTorch installs
 D_0026A904	g_swampSkiff	the one class 0x18 gauge collider: InitSwampSkiff stores itself here and EndSwampSkiffOnTimeout reads its walker at 0x6B8 through it
 D_0026A910	g_objectSetPushSpeed	100.0: UpdateObjectSet adds this much along the horizontal direction away from the target to the target's velocity for the object's new velocity (setVelocity)
@@ -1446,8 +1446,8 @@ D_00274568	g_stripOrderOdd	vertex order table UpdateTriangleAnimatorCursor takes
 D_00274578	g_stripNextOdd	next-vertex table pairing with g_stripOrderOdd
 D_00274588	g_sjisCharTable	34 SjisCharEntry codes MapCharToCode indexes by the character minus its range base
 D_00274610	g_sjisCharRanges	four SjisCharEntry (first id and first code) MapCharToCode maps a character in a range with
-D_00274620	g_flashlightSightPointsAlerted	four points CanFlashlightAgentSeeTarget tests for state 2
-D_00274660	g_flashlightSightPointsCalm	four points CanFlashlightAgentSeeTarget tests for states 0 and 1
+D_00274620	g_flashlightSightPointsAlerted	four points CanFlashlightGuardSeeTarget tests for state 2
+D_00274660	g_flashlightSightPointsCalm	four points CanFlashlightGuardSeeTarget tests for states 0 and 1
 D_002746A0	g_defaultLookPoint	the state walker's look point (1000,0,0) when there is no look target
 D_002746C0	g_colliderPositionGains	per-axis gains (0, 3, 0) ApplyColliderAttachedSetContact scales by contact depth and drag for the two position steers
 D_002746D0	g_colliderRotationGains	per-axis gains (0, 0.75, 0) it scales by depth and drag for the two rotation steers
@@ -1531,12 +1531,12 @@ D_00274CF8	g_agentDisabledContactBounce	ComputeAgentContactValue bounce while co
 D_00274CFC	g_agentHitVelocityBoost	fraction (0.25): DeliverAgentAttackHits multiplies the launch velocity by 1 plus it
 D_00274D00	g_agentHitMinUpSpeed	700: the lowest z the launch velocity of an agent contact hit may have (z = 700 >? z)
 D_00274D04	g_agentHitMaxSpeed	1200: the length ClampVectorLength limits the launch velocity to
-D_00274D08	g_agentSearchTimeRange	random range (seconds) after the squad stops searching that each member keeps searching (Agent::searchEndTime); random range added to now for each owned agent's state6Deadline
-D_00274D10	g_agentAlertReactDelayRange	random range (seconds) before a squad member that did not see the target itself reacts to the alert (Agent::alertReactTime, SetAgentSquadState)
-D_00274D18	g_agentLoseTargetDelayRange	random range (seconds) after the squad's alert ends before each member gives the chase up (Agent::loseTargetTime); random range added to now for each owned agent's state8Deadline
-D_00274D20	g_agentSquadSearchSpacing	700: arc length per member; AssignAgentSquadSearchSpots takes the ring radius as members * it / 2 pi
-D_00274D28	g_agentSquadSearchAngleJitter	range (-0.2, 0.2) of the random fraction of one angular step added to each member's place angle
-D_00274D30	g_agentSquadSearchRadiusScale	range (0.8, 1.2) of the random factor applied to each member's place radius
+D_00274D08	g_guardSearchTimeRange	random range (seconds) after the squad stops searching that each member keeps searching (Agent::searchEndTime); random range added to now for each owned agent's state6Deadline
+D_00274D10	g_guardAlertReactDelayRange	random range (seconds) before a squad member that did not see the target itself reacts to the alert (Agent::alertReactTime, SetGuardSquadState)
+D_00274D18	g_guardLoseTargetDelayRange	random range (seconds) after the squad's alert ends before each member gives the chase up (Agent::loseTargetTime); random range added to now for each owned agent's state8Deadline
+D_00274D20	g_guardSquadSearchSpacing	700: arc length per member; AssignGuardSquadSearchSpots takes the ring radius as members * it / 2 pi
+D_00274D28	g_guardSquadSearchAngleJitter	range (-0.2, 0.2) of the random fraction of one angular step added to each member's place angle
+D_00274D30	g_guardSquadSearchRadiusScale	range (0.8, 1.2) of the random factor applied to each member's place radius
 D_00274D40	g_linkAlongDrag	-0.25: PlacePlayerOnLinkedObject multiplies the part of the acceleration along the link axis by (this * dt + 1)
 D_00274D44	g_linkSwingAcrossDrag	-2.5: the rate PlacePlayerOnLinkedObject uses to damp the acceleration across the link axis in states 0x32 and 0x34
 D_00274D48	g_linkRestAcrossDrag	-1.0: the same rate for every other state
@@ -1932,7 +1932,7 @@ D_0027B4C8	g_iopCommandRpc	the first RPC channel InitIopCommandChannels binds (i
 D_0027B4F0	g_iopBankLoadRpc	the second RPC channel InitIopCommandChannels binds (id 0x123457); LoadSoundBankAtLocation and StartSoundBankLoad send command 3 over it
 D_0027B520	g_sharedRangeRecord	the RangeRecord GetRangeRecord initialises and returns for objects without their own f284 (placed_object.cpp 3484)
 D_0027B800	g_discCheckSectorBuffer	the sector buffer StepDiscSectorCheck reads the checked sector into (StartDiscRead, one sector) and runs the CRC-32 over (0x800 bytes) to compare with the expected value
-D_0027C008	g_chickenCounter	running count: InitChickenAgent resets it to 0 and StartChickenAgent hands it out (post-increment) as each agent's fC2C index
+D_0027C008	g_chickenCounter	running count: InitChicken resets it to 0 and StartChicken hands it out (post-increment) as each agent's fC2C index
 D_0027C00C	g_chickenHuntManager	pointer to the gauge manager, set by InitChickenHuntManager and read by the numbered and contact agents (CountWhackedChicken, RemoveBombRooster) and EndChickenHuntOnTimeout
 D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp 373)
 D_0027DC20	g_meshQueueEntries	the pool of mesh queue entries: QueueMeshStrip (texture_upload.cpp) takes entry g_meshQueueCount from it and CopyAttachmentPart reads entries of it as FrameTarget

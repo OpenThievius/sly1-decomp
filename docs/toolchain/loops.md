@@ -1136,7 +1136,7 @@ kinds of insn are in that count that the final code never shows:
 
 ### A count set in each arm: `li v0,4` at every use, and a bound both loops share (func_001B7280, matched 2026-11-12)
 
-CanFlashlightAgentSeeTarget (src/main/state_walker.cpp) allocates `n << 4` bytes, walks n
+CanFlashlightGuardSeeTarget (src/main/state_walker.cpp) allocates `n << 4` bytes, walks n
 corners and then tests n spans, and retail never folds the 4: `li v0,4; sll a0,v0,4`, `li v0,4;
 blez v0`, `li s1,4` for the first loop's counter, `slti s2,s1,4` in the second. Read from the
 `-dl -dg` dumps and local-alloc.c, global.c, reload1.c, jump.c and gcse.c of GCC 2.95.3:

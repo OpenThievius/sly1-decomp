@@ -490,7 +490,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     o->desc->addToParent(o);
                     loud = 1;
                 }
-                if (HasNoAlertedAgentSquad(self)) {
+                if (HasNoAlertedGuardSquad(self)) {
                     StartSoundEffect(0x94, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect94Volume, 0.0f, 0.0f, 0, 0);
                 } else {
                     StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);

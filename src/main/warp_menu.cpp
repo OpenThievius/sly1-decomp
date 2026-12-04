@@ -44,7 +44,7 @@
 #include "object_pool.h"
 #include "camera.h"
 #include "game_progress.h"
-#include "agent_squad.h"
+#include "guard_squad.h"
 #include "attachment.h"
 #include "animation.h"
 #include "ramp_profile.h"
@@ -63,7 +63,7 @@
 #include "functions/camera.h"
 #include "functions/collider.h"
 #include "functions/colored_triangle_set.h"
-#include "functions/cone_agent.h"
+#include "functions/cone_guard.h"
 #include "functions/disc_access.h"
 #include "functions/display.h"
 #include "functions/effect_spawner.h"
@@ -477,7 +477,7 @@ extern char D_00276670[12];
 // as the arena reaches, starting in RALEIGH_PHASE_1.
 void InitRaleighBoss(RaleighBoss* self)
 {
-    InitConeAgent(self);
+    InitConeGuard(self);
     self->phase = RALEIGH_PHASE_1;
     self->leashHeight = 30000.0f;
     self->leashDistance = 30000000.0f;
@@ -504,7 +504,7 @@ void StartRaleighBoss(RaleighBoss* self)
     for (u32 i = 0; i < 4; i++) {
         self->phaseFlagIndices[i] = TakeFlagTableIndex(&g_flagTable);
     }
-    StartConeAgent(self);
+    StartConeGuard(self);
 }
 
 ASM_FUNC(func_001E89F0);
