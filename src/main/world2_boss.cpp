@@ -117,7 +117,7 @@ void StartWorld2Boss(World2Boss* self)
 
 extern f32 g_ringSevenPoints[14];
 
-// DrawPlayerMarkerRing2's counterpart (player_request.cpp): the same block, built once as a
+// DrawPlayerBurnRing's counterpart (player_request.cpp): the same block, built once as a
 // function-local static with a brace initialiser (include/ring_params.h). DrawWorld2Boss queues
 // it as a deferred request's callback, with the agent as the request's argument.
 void DrawWorld2BossMarkerRing(DeferredRequest* request)

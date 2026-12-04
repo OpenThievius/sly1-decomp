@@ -10,11 +10,11 @@ func_00181658	RecomputeModeWalker	original assembly: slot 0x58 of class 0x1A
 func_00181780	HandleModeWalkerActivation	slot 0x130 of class 0x1A, the slot HandleSwitchedColliderActivation fills for 0x05: runs HandlePathFollowerActivation, then updates D_00270650 through its slots by the activation
 func_00181818	ApplyModeWalkerTint	slot 36 of class 0x1A: blends the base colour with a fixed one by two clamped ramps while the flag at 0xBF0 is set, passes it to func_00126A48 and runs func_00125C90
 func_00181A58	CaptureModeWalkerTarget	slot 0x124 of class 0x1A: runs func_001DAE48 and copies the position (+0x140) of its object at +0xBC0 to the output's +0x10
-func_00181A98	IsModeWalkerRequestBlocked	slot 0x13C of class 0x1A (as IsWorld5ModeColliderRequestBlocked for 0x1B): 1 unless its mode +0xBB0 is 1, its accepted flag +0xBF0 is clear and func_001DDA80 does not hold for the world
+func_00181A98	IsModeWalkerImmuneToHit	slot 0x13C of class 0x1A (as IsWorld5ModeColliderImmuneToHit for 0x1B): 1 unless its mode +0xBB0 is 1, its accepted flag +0xBF0 is clear and func_001DDA80 does not hold for the world
 func_00181AE0	HasModeWalkerAcceptedRequest	slot 0x144 of class 0x1A: whether +0xBF0 is set
 func_00181AF0	FinishModeWalker	slot 0x150 of class 0x1A: runs func_00192C58, then SetModeWalkerMode with 1
-func_00181B20	LaunchPlayerFromModeWalker	the callback AcceptModeWalkerRequest gives the player: places it from D_00264180 through D_00264190 (func_001BC260), turns it to face the other way and sets state 4/0x2B (SetPlayerState)
-func_00181BC8	AcceptModeWalkerRequest	slot 0x140 of class 0x1A: unless its slot 79 refuses, sets +0xBF0 when HasLuckyCharm holds; without one and with a player, takes the player over (state 2/2, mode 3, LaunchPlayerFromModeWalker as its callback), else mode 2; then sends itself message 0x17
+func_00181B20	LaunchPlayerFromModeWalker	the callback ApplyHitToModeWalker gives the player: places it from D_00264180 through D_00264190 (func_001BC260), turns it to face the other way and sets state 4/0x2B (SetPlayerState)
+func_00181BC8	ApplyHitToModeWalker	slot 0x140 of class 0x1A: unless its slot 79 refuses, sets +0xBF0 when HasLuckyCharm holds; without one and with a player, takes the player over (state 2/2, mode 3, LaunchPlayerFromModeWalker as its callback), else mode 2; then sends itself message 0x17
 func_00181D28	HandleModeWalkerNotification	slot 13 of class 0x1A: on message 0x13 from the walker target's source sets the flag at 0xC00 for 0x15E and clears it for 0x15F, then the base handler
 func_00181D88	ExtractModeWalkerContacts	slot 67 of class 0x1A: ExtractContactsByPartMode on its sub-record at 0xC04
 func_00181DA8	SetModeWalkerMode	changes the mode word at 0xBB0 and drives its walker with SetStateWalkerTarget (0x35E, 0x35F) or TeleportStateWalker (0x361, 0x362)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "hit_kind.h"
 #include "asm_func.h"
 #include "list_iter.h"
 #include "child_group_object.h"
@@ -11,7 +12,7 @@
 #include "transform_object.h"
 #include "attachment.h"
 #include "fpu.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "hit_target.h"
 #include "value_range.h"
 #include "functions/base_object.h"
@@ -77,7 +78,7 @@ void InitChildGroupObject(ChildGroupObject* self)
     self->spinRange = *(ChildValueRange*)&g_childGroupSpreadRange;
     self->announceBlast = 1;
     self->selectable = 1;
-    self->ownerMessageMode = 0;
+    self->ownerMessageMode = HIT_KIND_KNOCKBACK;
 }
 
 
@@ -516,8 +517,8 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
                 continue;
         }
         if (IsObjectOfKind(c, 5)) {
-            OwnerMessage msg;
-            InitOwnerMessage(&msg, self->ownerMessageMode, self);
+            HitRequest msg;
+            InitHitRequest(&msg, self->ownerMessageMode, self);
             msg.fn = (void (*)())ApplyChildGroupKnockback;
             ((const SwitchedColliderDescriptor*)c->desc)->m4C((SwitchedCollider*)c, &msg);
             continue;

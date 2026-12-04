@@ -3,6 +3,7 @@
 // include/switched_collider.h), its methods, its state changes and its target choice. Its name
 // is ours, after the class.
 #include "common.h"
+#include "hit_kind.h"
 #include "power_up.h"
 #include "asm_functions.h"
 #include "globals.h"
@@ -32,7 +33,7 @@
 #include "camera.h"
 #include "path_curve_object.h"
 #include "asm_func.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "transform_object.h"
 #include "list_iter.h"
 #include "vu0.h"
@@ -1854,7 +1855,7 @@ void DrawPlayer(Player* self, void* a, void* b)
     {
         QueueTrailRibbonDraw((TrailRing*)self->trail, (u8*)a);
     }
-    QueuePlayerMarkerRingDraw(self, (RingSource*)a, b);
+    QueuePlayerEffectRingDraw(self, (RingSource*)a, b);
 }
 
 
@@ -2289,7 +2290,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         case PLAYER_SUBSTATE_DEATH_COLLAPSE:
         case PLAYER_SUBSTATE_DEATH_DROWN:
         case PLAYER_SUBSTATE_DEATH_PIT:
-        case 49:
+        case PLAYER_SUBSTATE_DEATH_SINK:
             pose->weight = 0.0f;
         }
         break;
@@ -2985,9 +2986,9 @@ struct AimedTarget { u8 pad00[0x8C]; f32 radius; };
 struct ContactedObject;
 struct ContactedObjectDescriptor {
     u8 pad00[0x12C];
-    s32 (*m12C)(ContactedObject* self, BodyContact* c, OwnerMessage* msg);
+    s32 (*m12C)(ContactedObject* self, BodyContact* c, HitRequest* msg);
     u8 pad130[0x140 - 0x130];
-    void (*m140)(ContactedObject* self, OwnerMessage* msg);
+    void (*m140)(ContactedObject* self, HitRequest* msg);
     u8 pad144[0x160 - 0x144];
     void (*m160)(ContactedObject* self);
 };
@@ -3132,8 +3133,8 @@ void UpdatePlayer(Player* self, f32 dt)
                 o = o->parent;
             }
             if (o != 0 && (o->f4E0 == 1 || o->f4E0 == 4)) {
-                OwnerMessage msg;
-                InitOwnerMessage(&msg, 0, o);
+                HitRequest msg;
+                InitHitRequest(&msg, HIT_KIND_KNOCKBACK, o);
                 for (; o != 0; o = o->parent) {
                     if (o->desc->m12C(o, c, &msg) != 0) {
                         break;
@@ -3189,7 +3190,7 @@ void UpdatePlayerWhileAnimationDriven(Player* self)
         }
         self->heading = heading;
         Vu0::Q(self->headingVelocity) = Vu0::FromFloats(-speed, 0.0f, 0.0f);
-        SetPlayerState(self, state, -1);
+        SetPlayerState(self, state, PLAYER_SUBSTATE_NONE);
     }
     }
 }
@@ -4528,12 +4529,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         }
         case PLAYER_SUBSTATE_HURT_RECOVER:
-        case 42:
+        case PLAYER_SUBSTATE_KNOCKED_DOWN:
         case PLAYER_SUBSTATE_KNOCKED_BACK:
             anim = self->subStateAnims[sub];
             break;
-        case 40:
-        case 49:
+        case PLAYER_SUBSTATE_SINK_SURVIVE:
+        case PLAYER_SUBSTATE_DEATH_SINK:
             self->desc02()->m21(self, (Vec4*)&g_zeroVector);
             self->heading = self->stickHeading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
             anim = self->subStateAnims[sub];

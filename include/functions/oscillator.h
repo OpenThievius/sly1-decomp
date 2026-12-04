@@ -85,8 +85,8 @@ void ApplyContactTrackerTransform(ContactTracker* self, Camera* cam, ScaledTrans
 int RequestContactTrackerLaunch(ContactTracker* self, void* source, TrackedNodeOffer* offer);
 void* GetContactTrackerRecord(void* self);
 void ClearTrackedNodes(ContactTracker* self);
-void InitC37(OverlapTracker* o);
-void UpdateC37(OverlapTracker* self, f32 dt);
+void InitOverlapTracker(OverlapTracker* o);
+void UpdateOverlapTracker(OverlapTracker* self, f32 dt);
 void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b);
 void FillTrackedNodes(ContactTrackerRecord* self);
 void LaunchPlayerAtTrackedNode(TrackedTargetChoice* ctx, Player* self);

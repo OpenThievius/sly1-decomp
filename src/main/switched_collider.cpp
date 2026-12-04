@@ -207,14 +207,14 @@ void ActivateSwitchedColliderUnlessActive(void* self)
 }
 
 // A request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held.
-s32 IsSwitchedColliderRequestBlocked(SwitchedCollider* self)
+s32 IsSwitchedColliderImmuneToHit(SwitchedCollider* self)
 {
     if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1;
     return 0;
 }
 
 // Always refuses a request (0); the subclasses override it.
-s32 AcceptSwitchedColliderRequest(SwitchedCollider* self)
+s32 ApplyHitToSwitchedCollider(SwitchedCollider* self)
 {
     return 0;
 }

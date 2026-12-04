@@ -33,6 +33,7 @@
 #include "hit_target.h"
 #include "value_range.h"
 #include "common.h"
+#include "hit_kind.h"
 #include "player_state.h"
 #include "object_finder.h"
 #include "list_walk.h"
@@ -1518,7 +1519,7 @@ void ClearTrackedNodes(ContactTracker* self) { self->rec.found = 0; }
 
 // Initialiser of class 0x37: the contact tracker's, one more flag bit and collider anchors
 // (3, 0, 3, 0).
-void InitC37(OverlapTracker* o) {
+void InitOverlapTracker(OverlapTracker* o) {
     InitContactTracker(o);
     o->flags538 |= ((u64)0x8000 << 28);
     SetColliderAnchors(o, 3, 0, 3, 0);
@@ -1538,7 +1539,7 @@ struct FaceRef;
 struct CollisionMesh;
 struct MeshHitEntry;
 struct PooledContact;
-struct OwnerMessage;
+struct HitRequest;
 void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, TrackedNodeOffer* out);
 struct TreeNode03;
 
@@ -1546,7 +1547,7 @@ struct TreeNode03;
 // mode 1 or 4): checks that the bounding spheres overlap, then tests the other's mesh or point
 // against its own tree and builds the contacts (sphere-sphere, mesh, or mesh pair). Returns early
 // when nothing touches.
-void UpdateC37(OverlapTracker* self, f32 dt)
+void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
 {
     TrackerHit hit;
     PooledContact* result;
@@ -1574,7 +1575,7 @@ void UpdateC37(OverlapTracker* self, f32 dt)
         return;
     }
     result = 0;
-    if (self->rec.f04 == 5) {
+    if (self->rec.f04 == HIT_KIND_PIT) {
         if (0.0f < target->v150.z) {
             return;
         }
@@ -1632,14 +1633,14 @@ void UpdateC37(OverlapTracker* self, f32 dt)
             }
         }
     }
-    InitOwnerMessage((OwnerMessage*)&hit, self->rec.f04, self);
+    InitHitRequest((HitRequest*)&hit, self->rec.f04, self);
     OfferTrackedNodeLaunch(&self->rec, (void*)result, (TrackedNodeOffer*)&hit);
     ((SwitchedCollider*)target)->desc05()->m4C((SwitchedCollider*)target, &hit);
     FreePooledContactChain((World*)self->world, (BodyContact*)result);
 }
 
 // Initialises the tracked-node record: its owner, f04 = 0 and f08 = 150.
-void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b) { a->owner = b; a->f04 = 0; a->f08 = 150.0f; }
+void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b) { a->owner = b; a->f04 = HIT_KIND_KNOCKBACK; a->f08 = 150.0f; }
 
 // Fills the tracker's node list: the owner's children of class 0x7E or 0x6E, then the objects
 // found by each stored key (AddTrackedNode filters those). Called when the tracker starts.

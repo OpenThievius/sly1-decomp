@@ -1147,7 +1147,7 @@ ScriptValue* ActivateScriptSwitchedColliderUnlessActive(ScriptValue* ret, Switch
 
 // Script function: asks the switched collider's class (method 0x4B) whether the given request is
 // blocked, and gives the answer as a bool.
-ScriptValue* TestScriptRequestBlocked(ScriptValue* ret, SwitchedCollider* obj, s32 unused, ScriptValue* args)
+ScriptValue* TestScriptImmuneToHit(ScriptValue* ret, SwitchedCollider* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -4595,7 +4595,7 @@ void FillObjectPropertyTable()
     p->type = 4187; p->flags = 0x22; p->getter = 1772; p->putter = (sptr)SetZoneColliderMode; p++;
     p->type = 0; p->flags = 0x122; p->getter = 1360; p->putter = (sptr)SetSwitchedColliderEnabled; p->offset = (sptr)SetSwitchedColliderEnabled; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ActivateScriptSwitchedColliderUnlessActive; p->putter = 0; p++;
-    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)TestScriptRequestBlocked; p->putter = 1; p++;
+    p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)TestScriptImmuneToHit; p->putter = 1; p++;
     p->type = 4198; p->flags = 0x4; p->getter = (sptr)StoreSwitchedColliderAccepted; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)AddLookupId; p++;
     p->type = 1; p->flags = 0x880; p->offset = 1360; p->floatValue = 100.0f; p++;

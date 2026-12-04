@@ -585,7 +585,7 @@
      "address": "9008",
      "metadata": {
       "virtual_address": "1057784",
-      "demangled_name": "TestScriptRequestBlocked"
+      "demangled_name": "TestScriptImmuneToHit"
      }
     },
     {
@@ -22056,7 +22056,7 @@
      "address": "5664",
      "metadata": {
       "virtual_address": "1552448",
-      "demangled_name": "IsWorld5ModeColliderRequestBlocked"
+      "demangled_name": "IsWorld5ModeColliderImmuneToHit"
      }
     },
     {
@@ -22066,7 +22066,7 @@
      "address": "5760",
      "metadata": {
       "virtual_address": "1552544",
-      "demangled_name": "AcceptWorld5ModeColliderRequest"
+      "demangled_name": "ApplyHitToWorld5ModeCollider"
      }
     },
     {
@@ -23016,7 +23016,7 @@
      "address": "3048",
      "metadata": {
       "virtual_address": "1581304",
-      "demangled_name": "IsModeWalkerRequestBlocked"
+      "demangled_name": "IsModeWalkerImmuneToHit"
      }
     },
     {
@@ -23056,7 +23056,7 @@
      "address": "3352",
      "metadata": {
       "virtual_address": "1581608",
-      "demangled_name": "AcceptModeWalkerRequest"
+      "demangled_name": "ApplyHitToModeWalker"
      }
     },
     {
@@ -23156,7 +23156,7 @@
      "address": "104",
      "metadata": {
       "virtual_address": "1583928",
-      "demangled_name": "StartC24Object"
+      "demangled_name": "StartPathSpeedCollider"
      }
     },
     {
@@ -23166,7 +23166,7 @@
      "address": "216",
      "metadata": {
       "virtual_address": "1584040",
-      "demangled_name": "UpdateC24Object"
+      "demangled_name": "UpdatePathSpeedCollider"
      }
     },
     {
@@ -26390,7 +26390,7 @@
      "address": "2664",
      "metadata": {
       "virtual_address": "1642360",
-      "demangled_name": "IsSeekingAgentRequestBlocked"
+      "demangled_name": "IsSeekingAgentImmuneToHit"
      }
     },
     {
@@ -26400,7 +26400,7 @@
      "address": "2760",
      "metadata": {
       "virtual_address": "1642456",
-      "demangled_name": "AcceptSeekingAgentRequest"
+      "demangled_name": "ApplyHitToSeekingAgent"
      }
     },
     {
@@ -26940,7 +26940,7 @@
      "address": "680",
      "metadata": {
       "virtual_address": "1650648",
-      "demangled_name": "IsSwitchedColliderRequestBlocked"
+      "demangled_name": "IsSwitchedColliderImmuneToHit"
      }
     },
     {
@@ -26950,7 +26950,7 @@
      "address": "736",
      "metadata": {
       "virtual_address": "1650704",
-      "demangled_name": "AcceptSwitchedColliderRequest"
+      "demangled_name": "ApplyHitToSwitchedCollider"
      }
     },
     {
@@ -36426,7 +36426,7 @@
      "address": "2456",
      "metadata": {
       "virtual_address": "1853984",
-      "demangled_name": "IsHitCountColliderRequestBlocked"
+      "demangled_name": "IsHitCountColliderImmuneToHit"
      }
     },
     {
@@ -37346,7 +37346,7 @@
      "address": "10824",
      "metadata": {
       "virtual_address": "1877640",
-      "demangled_name": "AcceptAgentRequest"
+      "demangled_name": "ApplyHitToAgent"
      }
     },
     {
@@ -37356,7 +37356,7 @@
      "address": "11008",
      "metadata": {
       "virtual_address": "1877824",
-      "demangled_name": "IsAgentRequestBlocked"
+      "demangled_name": "IsAgentImmuneToHit"
      }
     },
     {
@@ -38785,7 +38785,7 @@
      "address": "7336",
      "metadata": {
       "virtual_address": "1925248",
-      "demangled_name": "ContinuePlayerRequestKind6"
+      "demangled_name": "ContinueAfterPlayerKnockdown"
      }
     },
     {
@@ -38855,7 +38855,7 @@
      "address": "10424",
      "metadata": {
       "virtual_address": "1928336",
-      "demangled_name": "DrawPlayerMarkerRing1"
+      "demangled_name": "DrawPlayerShockRing"
      }
     },
     {
@@ -38865,7 +38865,7 @@
      "address": "10688",
      "metadata": {
       "virtual_address": "1928600",
-      "demangled_name": "DrawPlayerMarkerRing2"
+      "demangled_name": "DrawPlayerBurnRing"
      }
     },
     {
@@ -38875,7 +38875,7 @@
      "address": "10968",
      "metadata": {
       "virtual_address": "1928880",
-      "demangled_name": "DrawPlayerMarkerRing3"
+      "demangled_name": "DrawPlayerElectricRollRing"
      }
     }
    ],
@@ -38915,7 +38915,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1929160",
-      "demangled_name": "QueuePlayerMarkerRingDraw"
+      "demangled_name": "QueuePlayerEffectRingDraw"
      }
     },
     {
@@ -39025,7 +39025,7 @@
      "address": "3512",
      "metadata": {
       "virtual_address": "1932672",
-      "demangled_name": "InitOwnerMessage"
+      "demangled_name": "InitHitRequest"
      }
     },
     {
@@ -40489,7 +40489,7 @@
      "address": "6336",
      "metadata": {
       "virtual_address": "1967056",
-      "demangled_name": "IsTintBlendColliderRequestBlocked"
+      "demangled_name": "IsTintBlendColliderImmuneToHit"
      }
     },
     {
@@ -40509,7 +40509,7 @@
      "address": "6688",
      "metadata": {
       "virtual_address": "1967408",
-      "demangled_name": "AcceptTintBlendColliderRequest"
+      "demangled_name": "ApplyHitToTintBlendCollider"
      }
     },
     {
@@ -42661,7 +42661,7 @@
      "address": "13320",
      "metadata": {
       "virtual_address": "2018560",
-      "demangled_name": "IsWorld3BeatPressColliderRequestBlocked"
+      "demangled_name": "IsWorld3BeatPressColliderImmuneToHit"
      }
     },
     {
@@ -44675,7 +44675,7 @@
      "address": "10960",
      "metadata": {
       "virtual_address": "2056728",
-      "demangled_name": "InitC37"
+      "demangled_name": "InitOverlapTracker"
      }
     },
     {
@@ -44685,7 +44685,7 @@
      "address": "11040",
      "metadata": {
       "virtual_address": "2056808",
-      "demangled_name": "UpdateC37"
+      "demangled_name": "UpdateOverlapTracker"
      }
     },
     {

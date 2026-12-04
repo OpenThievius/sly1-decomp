@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "hit_kind.h"
 #include "player_state.h"
 #include "game_progress.h"
 #include "asm_func.h"
@@ -29,7 +30,7 @@ struct NodeQuery;
 #include "globals.h"
 #include "object_link.h"
 #include "state_trigger.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "vu0.h"
 #include "path_curve.h"
 struct BufferedStream;
@@ -669,8 +670,8 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
                         case 6:
                         case 7:
                             if (*state == 6 && hit == (Collider*)g_player) {
-                                OwnerMessage buf;
-                                InitOwnerMessage(&buf, 2, self);
+                                HitRequest buf;
+                                InitHitRequest(&buf, HIT_KIND_BURN, self);
                                 if (g_player->desc06()->m4C(g_player, &buf) != 0) {
                                     StopTrackPlayer(self);
                                 }
@@ -902,12 +903,12 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt) {
         s1 = self->state5D8;
         switch (s1) {
         case 0:
-            if (g_player && g_player->desc06()->m4B(g_player, 2)) {
+            if (g_player && g_player->desc06()->m4B(g_player, HIT_KIND_BURN)) {
                 s1 = 2;
             } else if (self->substate0Duration < g_gameTime[0] - self->substateStartTime) {
                 if (g_player) {
                     u8 buf[16];
-                    InitOwnerMessage((OwnerMessage*)buf, 2, self);
+                    InitHitRequest((HitRequest*)buf, HIT_KIND_BURN, self);
                     if (g_player->desc06()->m4C(g_player, buf)) {
                         s1 = 1;
                         StopTrackPlayer(self);
@@ -1094,7 +1095,7 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
     if (g_player == 0) {
         return;
     }
-    if (((s32 (*)(Player*, s32))((void**)g_player->desc)[79])(g_player, 2) != 0) {
+    if (((s32 (*)(Player*, s32))((void**)g_player->desc)[79])(g_player, HIT_KIND_BURN) != 0) {
         return;
     }
     Player* pl = g_player;
@@ -1367,7 +1368,7 @@ inline void TouchQuery::Init(BlinkObject* s, Collider* o, const Vec4* k)
 // accepts) or sends a touch query for another object.
 void ChooseBlinkObjectState(BlinkObject* self, s32* out)
 {
-    OwnerMessage buf;
+    HitRequest buf;
     TouchQuery req;
     Collider* owner = (Collider*)self->root;
     s32 lastSide = 1;       // a contact has two ends: end[lastSide - x] is the other one
@@ -1387,7 +1388,7 @@ void ChooseBlinkObjectState(BlinkObject* self, s32* out)
                         }
                         if ((u32)(*out - 5) < 2) {
                             if (o == g_player) {
-                                InitOwnerMessage(&buf, 1, self);
+                                InitHitRequest(&buf, HIT_KIND_SHOCK, self);
                                 if (g_player->desc05()->m4C(g_player, &buf) != 0) {
                                     StopTrackPlayer(self);
                                 }

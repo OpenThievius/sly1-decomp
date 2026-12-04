@@ -46,7 +46,7 @@ func_001020D0	HandleScriptMaskedColliderActivation	builtin without arguments: ca
 func_00102178	SetScriptTriggerZoneEntry	builtin: four arguments forwarded to func_00140750 (SetTriggerZoneEntry), empty result
 func_00102268	SetScriptZoneColliderEntry	builtin: four arguments forwarded to func_00140770 (SetZoneColliderEntry), empty result
 func_00102358	ActivateScriptSwitchedColliderUnlessActive	builtin without arguments: calls ActivateSwitchedColliderUnlessActive, empty result
-func_001023F8	TestScriptRequestBlocked	builtin: one argument, the result of slot 75 (IsSwitchedColliderRequestBlocked, IsAgentRequestBlocked) returned as a script bool
+func_001023F8	TestScriptImmuneToHit	builtin: one argument, the result of slot 75 (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit) returned as a script bool
 func_001024B0	SetScriptStateTriggerStateFromMessage	builtin: one argument forwarded to SetStateTriggerStateFromMessage, empty result
 func_00102560	AddScriptStateTriggerTableEntry	builtin: four int arguments forwarded to AddStateTriggerTableEntry, empty result
 func_00102650	SetScriptTimedObjectMode	builtin: one argument forwarded to slot 73, when present (SetTimedGroupMode, SetSequencedObjectMode), empty result

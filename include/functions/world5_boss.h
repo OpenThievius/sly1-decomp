@@ -22,8 +22,8 @@ void ControlWorld5ModeCollider(World5ModeCollider* self, f32 dt, PadRecord* pad)
 void FinishWorld5ModeCollider(World5ModeCollider* self);
 void HandleWorld5ModeColliderActivation(World5ModeCollider* self, void* active);
 void ApplyWorld5ModeColliderTint(World5ModeCollider* self, void* s, void* out);
-s32 IsWorld5ModeColliderRequestBlocked(World5ModeCollider* self, s32 a1);
-s32 AcceptWorld5ModeColliderRequest(World5ModeCollider* self, s32* arg);
+s32 IsWorld5ModeColliderImmuneToHit(World5ModeCollider* self, s32 a1);
+s32 ApplyHitToWorld5ModeCollider(World5ModeCollider* self, s32* arg);
 void HandleWorld5ModeColliderNotification(World5ModeCollider* self, s32 kind, MessageBody* rec);
 s32 HasWorld5ModeColliderAcceptedRequest(World5ModeCollider* self);
 void SetWorld5ModeColliderMode(World5ModeCollider* self, s32 mode);

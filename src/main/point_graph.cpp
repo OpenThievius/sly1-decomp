@@ -10,6 +10,7 @@
 // collider's functions begin. Its name is ours, after its largest family, the point graph and its
 // searches.
 #include "common.h"
+#include "hit_kind.h"
 #include "button_code.h"
 #include "transform_object.h"
 #include "asm_func.h"
@@ -66,7 +67,7 @@ void* ResolveAgentClip(Agent* self, s32 id);
 void RemoveAgentSquadMember(AgentSquad* self, Agent* value);
 void EnterAgentState(Agent* self, s32 evt, Animation* arg);
 struct ObjectPool;
-s32 AcceptAgentRequest(Agent* self, AgentRequest* req);
+s32 ApplyHitToAgent(Agent* self, AgentRequest* req);
 // The object a seeking agent of kind 0x10 keeps at 0xC2C: a method table, and at 0x618 what
 // func_001A8820 tests a request's argument against.
 typedef void (*ChildFn)(void* self);
@@ -78,7 +79,7 @@ struct SeekPartner {
 void LeaveAgentState(Agent* self, s32 mode);
 extern s32 g_buttonCodeFlags;
 struct BufferedStream;
-s32 IsAgentRequestBlocked(Agent* self, s32 unused1);
+s32 IsAgentImmuneToHit(Agent* self, s32 unused1);
 extern void ChangeAgentState(Agent* self, s32 state, void* context);
 // Notification 0x13: its source and an id.
 struct SourceNotice { s32 f_0; u8 pad4[4]; s32 f_8; };
@@ -490,32 +491,32 @@ void UpdateSeekingAgentState(SeekingAgent* self)
 
 // Blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held, else as the agent's
 // own test decides.
-s32 IsSeekingAgentRequestBlocked(SeekingAgent* self, s32 a1)
+s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 a1)
 {
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) {
         return 1;
     }
     if (IsPadSelectFlagHeld(self->world) == 0) {
-        return IsAgentRequestBlocked(self, a1);
+        return IsAgentImmuneToHit(self, a1);
     }
     return 1;
 }
 
 // Refuses a request that method 0x4B blocks; otherwise records its kind and whether the requester
 // (for kind 0) is in the partner's object pool, then lets the agent accept it.
-s32 AcceptSeekingAgentRequest(SeekingAgent* self, AgentRequest* arg)
+s32 ApplyHitToSeekingAgent(SeekingAgent* self, AgentRequest* arg)
 {
     if (self->desc05()->m4B(self, arg->kind00)) {
         return 0;
     }
     self->requestInPool = 0;
     self->requestKind = arg->kind00;
-    if (arg->kind00 == 0 && arg->ref04 != 0) {
+    if (arg->kind00 == HIT_KIND_KNOCKBACK && arg->ref04 != 0) {
         if (IsObjectInPool((ObjectPool*)((SeekPartner*)self->partner)->p618, arg->ref04)) {
             self->requestInPool = 1;
         }
     }
-    return AcceptAgentRequest(self, arg);
+    return ApplyHitToAgent(self, arg);
 }
 
 // Sets hitsLeft to 1 when Sly has a lucky charm (HasLuckyCharm) and the request was not from the pool, else 0; runs

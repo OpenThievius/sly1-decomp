@@ -227,7 +227,7 @@ Measured on this compiler; add to this list when you learn something.
   emitted with its function, after every global defined above it, so retail's `.data` order
   shows where the function sits among the file's data; and the file's `.bss` column in
   `config/us/files.tsv` gives the records' start. The parameter blocks of
-  `DrawPlayerMarkerRing1` and its kin (func_001D5FA8, func_001D60B0, func_001D61C8, whose
+  `DrawPlayerShockRing` and its kin (func_001D5FA8, func_001D60B0, func_001D61C8, whose
   three guards end player_request.cpp's `.data`, and func_0018A510, whose guard sits before
   world2_boss.cpp's later globals, so those are defined after the function) are the known
   cases: each is a brace initialiser that runs once (include/ring_params.h; a record cleared

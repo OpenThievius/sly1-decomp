@@ -8,6 +8,7 @@
 // side has .rodata here, so the cut could lie from 0x1821B0 to 0x182470. The name is ours,
 // after its role.
 #include "common.h"
+#include "hit_kind.h"
 #include "vu0.h"
 #include "list_iter.h"
 #include "screen_element.h"
@@ -52,7 +53,7 @@ WeightCurve* CreateWeightCurve(u32 kind);
 void* AllocateFrontMemory(s32 size);
 
 
-struct OwnerMessage;
+struct HitRequest;
 
 
 
@@ -79,7 +80,7 @@ void InitC24Object(PathSpeedCollider* self)
 
 // Starts a path-speed collider: starts it as a masked collider, resolves its links, creates its
 // state walker and allocates a 0xC00-byte curve table (an empty weight curve plus its storage).
-void StartC24Object(PathSpeedCollider* self)
+void StartPathSpeedCollider(PathSpeedCollider* self)
 {
     StartMaskedCollider(self);
     ResolveObjectLinks(self, 2, g_pathSpeedColliderLinks);
@@ -97,7 +98,7 @@ void StartC24Object(PathSpeedCollider* self)
 // levelLimit), and when it reaches the limit (or the player is near the end, in state key 0x36F)
 // sends the player a message, notifies its member, calls slot 3 on itself and sends script event
 // 2; near the end it moves its state walker to key 0x36F.
-void UpdateC24Object(PathSpeedCollider* self, f32 dt)
+void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
 {
     SwitchedCollider* target;
     u8 msg[0x10];
@@ -128,7 +129,7 @@ void UpdateC24Object(PathSpeedCollider* self, f32 dt)
             hold = 1;
         }
         if (hold) {
-            InitOwnerMessage((OwnerMessage*)msg, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 0x505 ? 2 : 0, self);
+            InitHitRequest((HitRequest*)msg, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 0x505 ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->desc05()->m4C(target, msg);
             SendEmptyMessage((MemberObject*)self->x6EC);
             self->desc->m03(self);

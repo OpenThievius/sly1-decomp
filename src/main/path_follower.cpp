@@ -7,6 +7,7 @@
 // Its name is ours, after its largest family, the path follower's start and steps (class 0x19),
 // whose other functions follow in path_follower_helpers.cpp and world.cpp.
 #include "common.h"
+#include "hit_kind.h"
 #include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -21,7 +22,7 @@
 #include "screen_element.h"
 #include "object_link.h"
 #include "object_message.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "output_buffer.h"
 #include "shapes.h"
 #include "globals.h"
@@ -134,7 +135,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 extern f32 g_gameClock[];
-void InitOwnerMessage(OwnerMessage* self, s32 mode, void* owner);
+void InitHitRequest(HitRequest* self, s32 mode, void* owner);
 
 extern f32 g_gameClock[];
 
@@ -237,10 +238,11 @@ struct RingClamp {
     }
 };
 
-// When the player is in sub state 0x25, 0x26 (or 0x37 with a world bit set), queues a deferred
-// draw of the matching marker ring (DrawPlayerMarkerRing1 to 3), and tints the player's object
-// tree record with a colour pulsing with time while its pulse is active.
-void QueuePlayerMarkerRingDraw(Player* self, RingSource* a, void* b)
+// While the player is shocked or burned (or rolls with the Electric Roll page), queues a deferred
+// draw of the matching ring (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing),
+// and tints the player's object tree record with a colour pulsing with time while he is
+// invulnerable after a charm.
+void QueuePlayerEffectRingDraw(Player* self, RingSource* a, void* b)
 {
     s32 state = self->subState;
     if (state >= 0x25 && (state < 0x27 || (state == 0x37 && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) != 0))) {
@@ -251,13 +253,13 @@ void QueuePlayerMarkerRingDraw(Player* self, RingSource* a, void* b)
         f.arg = self;
         switch (self->subState) {
         case PLAYER_SUBSTATE_ROLL:
-            f.callback = (void*)DrawPlayerMarkerRing3;
+            f.callback = (void*)DrawPlayerElectricRollRing;
             break;
         case PLAYER_SUBSTATE_HURT_SHOCKED:
-            f.callback = (void*)DrawPlayerMarkerRing1;
+            f.callback = (void*)DrawPlayerShockRing;
             break;
         case PLAYER_SUBSTATE_HURT_BURNED:
-            f.callback = (void*)DrawPlayerMarkerRing2;
+            f.callback = (void*)DrawPlayerBurnRing;
             break;
         }
         QueueDeferredRequest(&f);
@@ -314,10 +316,10 @@ void RecoverPlayerFromHit(Player* self)
         FinishSwitchedCollider(self);
         self->hitCounted = 0;
     }
-    if (self->lastMessage.fn != 0) {
-        void (*fn)(void*, Player*) = self->lastMessage.fn;
-        self->lastMessage.fn = 0;
-        fn(self->lastMessage.data, self);
+    if (self->lastHit.fn != 0) {
+        void (*fn)(void*, Player*) = self->lastHit.fn;
+        self->lastHit.fn = 0;
+        fn(self->lastHit.data, self);
     } else {
         Vec4 v = self->v150;
         v.z = g_requestFinishMinSpeedZ >? v.z;
@@ -342,7 +344,7 @@ struct HitMessage {
 struct Oscillator;
 struct TreeNode03;
 s32 ProbeColliderBelowPoint(Player* self, Collider* col, Vec4* out);
-typedef s32 (*MessageHandlerFn)(Collider* self, s32 a, OwnerMessage* msg);
+typedef s32 (*MessageHandlerFn)(Collider* self, s32 a, HitRequest* msg);
 typedef void (*HitFn)(Collider* self, HitMessage* msg);
 
 // For the player standing on an object (f2438): tests whether the player's feet are inside its
@@ -372,8 +374,8 @@ void NotifyPlayerGroundObject(Player* self)
         i = 0;
     }
     if (i != 0 && (self->v150.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
-        OwnerMessage msg;
-        InitOwnerMessage(&msg, 3, self->containingCollider);
+        HitRequest msg;
+        InitHitRequest(&msg, HIT_KIND_WATER, self->containingCollider);
         if (((MessageHandlerFn)self->containingCollider->desc03()->m47)(self->containingCollider, 0, &msg) != 0) {
             self->desc05()->m4C(self, (void*)&msg);
         }
@@ -605,7 +607,7 @@ void HandleStandInNotification(StandIn* self, s32 kind, ObjectMessage* ref)
 
 // Clears the 16 bytes of the message and fills in its mode and owner (the owner goes in two
 // fields).
-void InitOwnerMessage(OwnerMessage* self, s32 mode, void* owner) { FillMemory(self, 0, 0x10); self->owner = owner; self->mode = mode; self->c = owner; }
+void InitHitRequest(HitRequest* self, s32 mode, void* owner) { FillMemory(self, 0, 0x10); self->owner = owner; self->mode = mode; self->c = owner; }
 
 LINKER_REMNANT(func_001D70E8);
 

@@ -6,8 +6,8 @@
 
 #include "common.h"
 
+struct HitRequest;
 struct MessageBody;
-struct OwnerMessage;
 struct PadRecord;
 struct PlacedObject;
 struct RedirectObject;
@@ -26,9 +26,9 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad);
 void SetTintBlendColliderTracked(TintBlendCollider* self, void* p);
 void ApplyTintBlendColliderTint(TintBlendCollider* self, void* a1, void* a2);
 void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved);
-s32 IsTintBlendColliderRequestBlocked(TintBlendCollider* self, s32 mode);
+s32 IsTintBlendColliderImmuneToHit(TintBlendCollider* self, s32 mode);
 void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider* other);
-s32 AcceptTintBlendColliderRequest(TintBlendCollider* self, OwnerMessage* req);
+s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req);
 void CollectTintBlendColliderContacts(TintBlendCollider* self);
 void ComputeTintBlendColliderContactValue(TintBlendCollider* self, void* out, s32 end);
 void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, MessageBody* rec);

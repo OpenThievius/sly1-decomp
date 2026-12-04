@@ -8,9 +8,9 @@
 
 struct Collider;
 struct ContactPair;
+struct HitRequest;
 struct ObjectMessage;
 struct OutputBuffer;
-struct OwnerMessage;
 struct PathFollower;
 struct Player;
 struct RingSource;
@@ -18,7 +18,7 @@ struct StandIn;
 struct ValueRange;
 struct Vec4;
 
-void QueuePlayerMarkerRingDraw(Player* self, RingSource* a, void* b);
+void QueuePlayerEffectRingDraw(Player* self, RingSource* a, void* b);
 s32 GetPlayerHurtPhase(Player* self);
 void RecoverPlayerFromHit(Player* self);
 void NotifyPlayerGroundObject(Player* self);
@@ -29,7 +29,7 @@ s32 TestStandInMayContact(StandIn* self, Collider* value);
 void StepStandIn(StandIn* self, f32 t);
 void StopStandIn(StandIn* self, ContactPair* pair, s32 kind);
 void HandleStandInNotification(StandIn* self, s32 kind, ObjectMessage* ref);
-void InitOwnerMessage(OwnerMessage* self, s32 mode, void* owner);
+void InitHitRequest(HitRequest* self, s32 mode, void* owner);
 OutputBuffer* InitOutputBuffer(OutputBuffer* self, s32 handle);
 OutputBuffer* InitStringOutputBuffer(OutputBuffer* self, u8* target, s32 capacity);
 void DestroyOutputBuffer(OutputBuffer* a0, s32 a1);

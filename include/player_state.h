@@ -66,16 +66,19 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_BINOCUCOM_LOWER = 35,
     // PLAYER_STATE_HURT: the ones that end in LoseLife are the deaths
     PLAYER_SUBSTATE_HURT_RECOVER = 36,      // a Lucky Charm took the hit
-    PLAYER_SUBSTATE_HURT_SHOCKED = 37,      // hit kind 1; motion held [inference: an electric hit, from its ring's texture]
-    PLAYER_SUBSTATE_HURT_BURNED = 38,       // hit kind 2; motion held [inference: a fire hit]
+    PLAYER_SUBSTATE_HURT_SHOCKED = 37,      // HIT_KIND_SHOCK; motion held, a ring of the Electric Roll's texture drawn
+    PLAYER_SUBSTATE_HURT_BURNED = 38,       // HIT_KIND_BURN; motion held, a ring of the texture drawn on Muggshot's burns
     PLAYER_SUBSTATE_WATER_SURVIVE = 39,     // fell in water with Water Safety or a charm
+    PLAYER_SUBSTATE_SINK_SURVIVE = 40,      // HIT_KIND_SINK with a charm
     PLAYER_SUBSTATE_PIT_SURVIVE = 41,       // fell into a pit with Defy Gravity or a charm
+    PLAYER_SUBSTATE_KNOCKED_DOWN = 42,      // HIT_KIND_KNOCKDOWN on the ground after the knockback
     PLAYER_SUBSTATE_KNOCKED_BACK = 43,      // the plain hit
     PLAYER_SUBSTATE_TOSSED_TO_SAFETY = 44,  // thrown back to a safe point (TossPlayerAtTarget)
     PLAYER_SUBSTATE_DEATH_KNOCKED = 45,     // a hit with no charm left
     PLAYER_SUBSTATE_DEATH_COLLAPSE = 46,
     PLAYER_SUBSTATE_DEATH_DROWN = 47,
     PLAYER_SUBSTATE_DEATH_PIT = 48,
+    PLAYER_SUBSTATE_DEATH_SINK = 49,        // HIT_KIND_SINK without a charm
     // PLAYER_STATE_SWING
     PLAYER_SUBSTATE_SWING_PUSH_TOWARD = 50,
     PLAYER_SUBSTATE_SWING = 51,

@@ -12,6 +12,7 @@
 // sequence is nearly as large, and none of its families names the whole.
 #include "listed_collision_part.h"
 #include "common.h"
+#include "hit_kind.h"
 #include "player_state.h"
 #include "gauge_manager.h"
 #include "asm_func.h"
@@ -44,7 +45,7 @@
 #include "deferred_request.h"
 #include "cursor_animator.h"
 #include "texture_table.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "switched_collider.h"
 #include "vu0.h"
 #include "fpu.h"
@@ -630,8 +631,8 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
     if (c != 0) {
         s32 lands = 1;
         if (c == (Collider*)g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
-            OwnerMessage m;
-            InitOwnerMessage(&m, 0, self);
+            HitRequest m;
+            InitHitRequest(&m, HIT_KIND_KNOCKBACK, self);
             m.fn = (void (*)())LaunchObjectFromPooledObject;
             ((s32 (*)(void*, void*))((void**)g_player->desc)[0x140 / 4])(g_player, &m);
         } else if (IsObjectOfKind(c, 0x3A)) {

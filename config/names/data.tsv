@@ -1033,7 +1033,7 @@ D_002641B8	g_walkerAlphaRamp	RampProfile that moves alphaScale toward its target
 D_002641C4	g_walkerSpinRate	3.0: g_gameTime times it is the angle of the matrix that turns the walker's quad corners
 D_002641C8	g_walkerQuadTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
 D_002641F0	g_walkerQuadCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
-D_00264230	g_pathSpeedColliderLinks	the two ObjectLink entries StartC24Object passes to ResolveObjectLinks
+D_00264230	g_pathSpeedColliderLinks	the two ObjectLink entries StartPathSpeedCollider passes to ResolveObjectLinks
 D_00264250	g_pathSpeedColliderRotationRamp	RampProfile MoveC24Object approaches the object's rotation with
 D_00264260	g_lightingChangeFrame	set to the frame count D_002622CC whenever a lighting setting changes (NoteConeVolumeLightingChange, func_001DD5F8 and func_001DD610 for the world's +0x1D6C and +0x1D68); func_00166690 reads it
 D_00264264	g_lightCount	the number of cone volumes UploadLightVolumes sorted into g_sortedLights this frame
@@ -1457,8 +1457,8 @@ D_00275060	g_requestLandingVolumeRange	clamp range (0..0.7) of that quadratic's 
 D_0027506C	g_hullAngleStep	the angle gap in the hull walk is divided by it to count the filler steps
 D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawAngleSortedRing call with count 7 uses: the player, the world 2 boss and the world 3 boss rings
 D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 0x11 (player_request.cpp 1207)
-D_00275140	g_markerRingTintCurve	quadratic curve (1, 0, -0.75) QueuePlayerMarkerRingDraw evaluates at the time fraction t of the player's ring tint, clamped to g_unitRange
-D_00275150	g_markerRingPulseCurve	quadratic curve (0.7, 0.3, 0) QueuePlayerMarkerRingDraw evaluates at cosine(10 * time), clamped to g_unitRange, and multiplies with the tint weight to blend the ring colour toward 0x800000A0
+D_00275140	g_markerRingTintCurve	quadratic curve (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the time fraction t of the player's ring tint, clamped to g_unitRange
+D_00275150	g_markerRingPulseCurve	quadratic curve (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange, and multiplies with the tint weight to blend the ring colour toward 0x800000A0
 D_00275160	g_requestFinishMinSpeedZ	RecoverPlayerFromHit raises the z of the copy of the player's v150 (the velocity) to at least this 650.0 before handing it to the descriptor's m20 (>? operator)
 D_00275164	g_groundProbeTopOffset	ProbeColliderBelowPoint adds this 100.0 to z of the probe's upper end
 D_00275168	g_groundProbeBottomOffset	ProbeColliderBelowPoint adds this -100.0 to z of the probe's lower end, CollectTreeNodeSpans then looks for the surface between the two

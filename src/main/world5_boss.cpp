@@ -2,6 +2,7 @@
 // From 0x1793C0 to 0x17B998: the mode collider, the gauge mode object and the countdown. Its name
 // is ours, after the mode collider, which holds most of its code.
 #include "common.h"
+#include "hit_kind.h"
 #include "player_state.h"
 #include "asm_functions.h"
 #include "switched_collider.h"
@@ -237,7 +238,7 @@ void MoveWorld5ModeCollider(World5ModeCollider* self, f32 t, s32 flag)
 extern AimReticle g_spinningSpriteElement;
 extern f32 g_gameTime;
 extern s32 g_padSelectFlags;
-struct OwnerMessage;
+struct HitRequest;
 
 static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 {
@@ -271,7 +272,7 @@ void UpdateWorld5ModeCollider(World5ModeCollider* self, f32 dt)
             g_player->desc02()->m1F(g_player, (PlacedObject*)self->playerFrameObject);
             g_player->focusPoint = g_player->v140;
             ActivateSwitchedCollider(g_player);
-            InitOwnerMessage((OwnerMessage*)&a, 5, self);
+            InitHitRequest((HitRequest*)&a, HIT_KIND_PIT, self);
             g_player->desc05()->m4C(g_player, &a);
         }
         ((BaseObject*)self->playerFrameObject)->desc->m03((BaseObject*)self->playerFrameObject);
@@ -600,9 +601,9 @@ void ApplyWorld5ModeColliderTint(World5ModeCollider* self, void* s, void* out)
 
 // Matches retail's bytes (EXACT us and eu): the call result is tested directly with a goto to the zero return.
 
-s32 IsWorld5ModeColliderRequestBlocked(World5ModeCollider* self, s32 a1)
+s32 IsWorld5ModeColliderImmuneToHit(World5ModeCollider* self, s32 a1)
 {
-    if (a1 == 5) goto one;
+    if (a1 == HIT_KIND_PIT) goto one;
     if (self->mode == 3) goto one;
     if (self->mode == 0) goto one;
     if (self->mode == 4) goto one;
@@ -629,7 +630,7 @@ extern f32 g_gameTime;
 // The collider's answer to a request message: refuses when its own check (slot 75) says no;
 // otherwise starts the pulse while Sly has a lucky charm, moves toward the anchor, enters mode 3
 // (with a charm) or 4 (without), and sends event 0x17. Gives 1 when accepted.
-s32 AcceptWorld5ModeColliderRequest(World5ModeCollider* self, s32* arg)
+s32 ApplyHitToWorld5ModeCollider(World5ModeCollider* self, s32* arg)
 {
     u8 bufA[16];
     u8 bufB[16];

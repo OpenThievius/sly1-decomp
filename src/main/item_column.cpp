@@ -24,7 +24,7 @@
 #include "scatter_controller.h"
 #include "shapes.h"
 #include "object_pool.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "vu0.h"
 #include "scope_marker.h"
 #include "mul_rotation.h"

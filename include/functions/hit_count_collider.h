@@ -9,7 +9,7 @@
 struct BaseObject;
 struct BodyContact;
 struct HitCountCollider;
-struct OwnerMessage;
+struct HitRequest;
 struct PadRecord;
 struct PlacedObject;
 
@@ -21,8 +21,8 @@ void ControlHitCountCollider(HitCountCollider* self, PadRecord* ev, f32 dt);
 void StepHitCountCollider(HitCountCollider* self, f32 dt);
 void NoteHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 end);
 void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 end);
-s32 IsHitCountColliderRequestBlocked(HitCountCollider* self);
-s32 AcceptHitCountColliderRequest(HitCountCollider* self, OwnerMessage* arg);
+s32 IsHitCountColliderImmuneToHit(HitCountCollider* self);
+s32 AcceptHitCountColliderRequest(HitCountCollider* self, HitRequest* arg);
 s32 HasHitCountColliderAcceptedRequest(HitCountCollider* self);
 void FinishHitCountCollider(HitCountCollider* self);
 void PushRequesterAwayFromSender(void* c, void* receiver);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "hit_kind.h"
 #include "player_state.h"
 #include "agent_state.h"
 #include "game_progress.h"
@@ -19,7 +20,7 @@
 #include "animation.h"
 #include "attachment.h"
 #include "aim_blend_grid.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "anim_curve.h"
 #include "vu0.h"
 #include "object_finder.h"
@@ -1524,7 +1525,7 @@ PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list);
 // Slot 76 of the agent: refuses (0) when slot 75 refuses the kind; otherwise builds a node query
 // from the request (its object, kind and the agent's position) and returns whether a node accepts
 // it.
-s32 AcceptAgentRequest(Agent* self, AgentRequest* req)
+s32 ApplyHitToAgent(Agent* self, AgentRequest* req)
 {
     NodeQuery f;
 
@@ -1532,7 +1533,7 @@ s32 AcceptAgentRequest(Agent* self, AgentRequest* req)
     FillMemory(&f, 0, 0x40);
     f.p00 = req->ref04;
     f.hold = self;
-    if (req->kind00 == 4) {
+    if (req->kind00 == HIT_KIND_SINK) {
         f.kind = req->kind00;
     } else if (f.p00 == 0) {
         f.kind = 2;
@@ -1546,7 +1547,7 @@ s32 AcceptAgentRequest(Agent* self, AgentRequest* req)
 }
 
 // Slot 75 of the agent: true while the agent's requests are blocked.
-s32 IsAgentRequestBlocked(Agent* self, s32 unused1) { return self->requestsBlocked != 0; }
+s32 IsAgentImmuneToHit(Agent* self, s32 unused1) { return self->requestsBlocked != 0; }
 
 
 
@@ -2345,18 +2346,18 @@ void DeliverAgentAttackHits(Agent* self)
             if (i < self->attackPartCount) {
                 ContactEnd03* other = &c->end[1 - j];
                 Collider* part = other->part;
-                OwnerMessage msg;
+                HitRequest msg;
                 Vec4 vel;
                 if (IsObjectOfKind(part, 5) != 0) {
-                    InitOwnerMessage(&msg, e->messageKind, self);
+                    InitHitRequest(&msg, e->messageKind, self);
                     switch (msg.mode) {
-                    case 6:
+                    case HIT_KIND_KNOCKDOWN:
                         if (self->usesPitch != 0) {
                             msg.fn = (void (*)(void))LaunchObjectWithAgentVelocity;
                             self->launchVelocity = g_zeroVector;
                             break;
                         }
-                    case 0:
+                    case HIT_KIND_KNOCKBACK:
                         ComputeObjectMotionInFrame(c->end[j].part, 0, &c->end[1 - j].point, &vel, 0, 0, 0);
                         Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(vel), Vu0::Vec::Scalar(g_agentHitVelocityBoost + 1.0f)).q;
                         ClampVectorLength(&vel, &vel, g_agentHitMaxSpeed);

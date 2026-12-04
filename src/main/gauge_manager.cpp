@@ -11,6 +11,7 @@
 // largest family, the gauge manager (class 0x68), which holds most of its code.
 #include "point_graph_object.h"
 #include "common.h"
+#include "hit_kind.h"
 #include "asm_func.h"
 #include "switched_collider.h"
 #include "pickup.h"
@@ -27,7 +28,7 @@
 #include "scatter_controller.h"
 #include "shapes.h"
 #include "object_pool.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "vu0.h"
 #include "scope_marker.h"
 #include "mul_rotation.h"
@@ -72,7 +73,7 @@ struct ListedAgentView {
     ListedAgentView* next;
 };
 
-// The 32-byte block func_0014BDC8 builds its owner message in (InitOwnerMessage fills the
+// The 32-byte block func_0014BDC8 builds its owner message in (InitHitRequest fills the
 // first 16 bytes; the frame has room for 32).
 struct Scratch_0014BDC8 {
     s32 words[8];
@@ -397,7 +398,7 @@ s32 ChooseAgentStateByContact(ContactAgent* self)
     ListedAgentView* n = (ListedAgentView*)GetActiveSwitchedCollider();
     if (n != 0 && IsContactBetweenParts(self, n) != 0) {
         Scratch_0014BDC8 buf;
-        InitOwnerMessage((OwnerMessage*)&buf, 0, self);
+        InitHitRequest((HitRequest*)&buf, HIT_KIND_KNOCKBACK, self);
         result = 0xB;
         n->vtbl[0x50](n, &buf);
     }
@@ -428,8 +429,8 @@ s32 HandleContactAgentObjectEvent(ContactAgent* self, ListedAgentView** slot)
     ListedAgentView* found = (ListedAgentView*)GetActiveSwitchedCollider();
     ListedAgentView* n = *slot;
     if (n == found) {
-        OwnerMessage buf;
-        InitOwnerMessage(&buf, 0, self);
+        HitRequest buf;
+        InitHitRequest(&buf, HIT_KIND_KNOCKBACK, self);
         n->vtbl[0x50](n, &buf);
     }
     return 1;

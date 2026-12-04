@@ -110,9 +110,9 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
             if (pad->flags & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 if (self->groundContact != 0) {
-                    SetPlayerState(self, PLAYER_STATE_ROLL, 0x37);
+                    SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL);
                 } else {
-                    SetPlayerState(self, PLAYER_STATE_ROLL, 0x36);
+                    SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL_AIRBORNE);
                 }
             }
         }
@@ -120,14 +120,14 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     case POWER_UP_DECOY:
         if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->contactOwner != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-            SetPlayerState(self, PLAYER_STATE_DECOY, -1);
+            SetPlayerState(self, PLAYER_STATE_DECOY, PLAYER_SUBSTATE_NONE);
         }
         break;
     case POWER_UP_STUN:
         if ((u32)self->state < PLAYER_STATE_AIR) {
             if (pad->flags & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-                SetPlayerState(self, PLAYER_STATE_STUN, -1);
+                SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
             }
         }
         if (self->stunActive != 0 && 3.0f < g_gameClock.time - self->stunTime) {
@@ -142,9 +142,9 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
                 Vu0::Q(d) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f1518)->v140), Vu0::Q(self->v140));
                 self->heading = ArctangentOfRatio(d.y, d.x);
                 TurnColliderTowardHeading(self);
-                SetPlayerState(self, PLAYER_STATE_MINE, 0x3A);
+                SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);
             } else {
-                SetPlayerState(self, PLAYER_STATE_MINE, 0x39);
+                SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DROP);
             }
         }
         break;

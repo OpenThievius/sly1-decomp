@@ -9,6 +9,7 @@
 // helpers, the tempo agent with its beat presses and timelines, the VIF writer, the attached set
 // and the screen fade.
 #include "common.h"
+#include "hit_kind.h"
 #include "player_state.h"
 #include "button_code.h"
 #include "pause_menu_page.h"
@@ -23,7 +24,7 @@
 #include "globals.h"
 #include "shapes.h"
 #include "object_link.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "game_clock.h"
 #include "pad_record.h"
 #include "memory_card.h"
@@ -2041,11 +2042,11 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
                 return;
             }
             StartSoundEffect(0x51, 0, 0, 0, 30000.0f, 20000.0f, 1.5f, 0.3f, 0.0f, 0, 0);
-            if (HasLuckyCharm() == 0 && self->desc05()->m4B(self, 0) == 0) {
-                OwnerMessage msg;
+            if (HasLuckyCharm() == 0 && self->desc05()->m4B(self, HIT_KIND_KNOCKBACK) == 0) {
+                HitRequest msg;
                 World3Boss* o;
                 ActivateSwitchedCollider(g_player);
-                InitOwnerMessage(&msg, 0, self);
+                InitHitRequest(&msg, HIT_KIND_KNOCKBACK, self);
                 msg.fn = (void (*)(void))ContinueWorld3BeatPressColliderRequest;
                 g_player->desc05()->m4C(g_player, &msg);
                 o = (World3Boss*)FindFirstObjectByIdGathered(self->world, 5, 0x13, 0);
@@ -2054,7 +2055,7 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
                 SetCachedVoiceParam(2, 1);
                 goto next;
             }
-            if (self->desc05()->m4B(self, 0) == 0) {
+            if (self->desc05()->m4B(self, HIT_KIND_KNOCKBACK) == 0) {
                 World3Timeline* l;
                 self->desc05()->m50(self);
                 Player* gl = g_player;
@@ -2096,7 +2097,7 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
 
 // Slot 75 of the beat-press collider: a request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS or the
 // pad-select hold is set, or after its run has ended.
-s32 IsWorld3BeatPressColliderRequestBlocked(World3BeatPressCollider* self)
+s32 IsWorld3BeatPressColliderImmuneToHit(World3BeatPressCollider* self)
 {
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) return 1;
     if (IsPadSelectFlagHeld(self->world) == 0) return self->runEnded != 0;
@@ -3782,7 +3783,7 @@ void InitAttachedSet(AttachedSet* self)
     self->pushFactor = 1.0f;
     SetColliderAnchors(self, 3, 0, 3, 0);
     InitTrackedNodes(&self->trackedNodes, (ContactTracker*)self);
-    self->trackedNodes.f04 = 3;
+    self->trackedNodes.f04 = HIT_KIND_WATER;
 }
 
 // Slot 16 of the attached set: starts the placed object, fills the tracked nodes, allocates the

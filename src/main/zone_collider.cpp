@@ -716,7 +716,7 @@ void LatchAcceptedSwitchedCollider(LatchedSwitchCollider* self, u8* table, s32 i
     }
 }
 
-struct OwnerMessage;
+struct HitRequest;
 
 // Updates the masked collider and, if a switched collider was latched, sends it the owner
 // message when it is still the active one, then forgets it.
@@ -729,7 +729,7 @@ void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt)
             self->sel6D4 = 0;
             return;
         }
-        InitOwnerMessage((OwnerMessage*)local, self->ownerMessageMode, self);
+        InitHitRequest((HitRequest*)local, self->ownerMessageMode, self);
         SwitchedCollider* p = self->sel6D4;
         p->desc05()->m4C(p, local);
         self->sel6D4 = 0;

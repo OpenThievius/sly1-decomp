@@ -111,7 +111,7 @@ void StartWorld3BeatPressCollider(World3BeatPressCollider* self);
 void HandleWorld3BeatPressColliderActivation(World3BeatPressCollider* self, void* p);
 void ContinueWorld3BeatPressColliderRequest(PlacedObject* from, Player* self);
 void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32 dt);
-s32 IsWorld3BeatPressColliderRequestBlocked(World3BeatPressCollider* self);
+s32 IsWorld3BeatPressColliderImmuneToHit(World3BeatPressCollider* self);
 void AppendWorld3BeatPressEntry(World3BeatPressCollider* list, const U64P* src);
 s32 AcceptWorld3BeatPressColliderRequest(void);
 void GetWorld3BeatPressColliderPositionAt(World3BeatPressCollider* self, f32 t, Vec4* pos, Vec4* vel);

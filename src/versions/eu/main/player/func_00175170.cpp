@@ -1122,12 +1122,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         }
         case PLAYER_SUBSTATE_HURT_RECOVER:
-        case 42:
+        case PLAYER_SUBSTATE_KNOCKED_DOWN:
         case PLAYER_SUBSTATE_KNOCKED_BACK:
             anim = self->subStateAnims[sub];
             break;
-        case 40:
-        case 49:
+        case PLAYER_SUBSTATE_SINK_SURVIVE:
+        case PLAYER_SUBSTATE_DEATH_SINK:
             self->desc02()->m21(self, (Vec4*)&g_zeroVector);
             self->heading = self->stickHeading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
             anim = self->subStateAnims[sub];

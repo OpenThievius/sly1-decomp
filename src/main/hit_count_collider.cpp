@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "hit_kind.h"
 #include "button_code.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
@@ -12,7 +13,7 @@
 #include "screen_element.h"
 #include "attachment.h"
 #include "animation.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "pad_record.h"
 #include "object_finder.h"
 #include "functions/base_object.h"
@@ -323,7 +324,7 @@ void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 
 extern s32 g_buttonCodeFlags;
 
 // A request is blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held.
-s32 IsHitCountColliderRequestBlocked(HitCountCollider* self)
+s32 IsHitCountColliderImmuneToHit(HitCountCollider* self)
 { if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1; return 0; }
 
 // What slot 76 tells its own slot 14 (kind 0x17) when it is hit: itself and the message's owner.
@@ -333,12 +334,12 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state);
 // Handles a request to take over the collider: refused when m4B says so, replies to a mode 0
 // request, and when it is in state 2 to 4 or has a mark it just reports it accepted; otherwise,
 // while Sly has a lucky charm (HasLuckyCharm), it goes to state 2 and sets the accepted mark.
-s32 AcceptHitCountColliderRequest(HitCountCollider* self, OwnerMessage* arg)
+s32 AcceptHitCountColliderRequest(HitCountCollider* self, HitRequest* arg)
 {
     OwnerNotice local;
     s32 m;
     if (self->desc05()->m4B(self, arg->mode)) return 0;
-    if (arg->mode == 0) {
+    if (arg->mode == HIT_KIND_KNOCKBACK) {
         if (arg->reply != 0) arg->reply(arg->c, self);
     }
     m = self->state;
@@ -392,8 +393,8 @@ void PushRequesterAwayFromSender(void* c, void* receiver)
 // through the collider's method 0x4C.
 void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value)
 {
-    OwnerMessage local;
-    InitOwnerMessage(&local, 0, value);
+    HitRequest local;
+    InitHitRequest(&local, HIT_KIND_KNOCKBACK, value);
     local.c = value;
     local.reply = PushRequesterAwayFromSender;
     self->desc05()->m4C(self, (void*)&local);

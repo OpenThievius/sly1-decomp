@@ -6,6 +6,7 @@
 // several (class 0x72's methods have no role in common with the walker). Its name is ours, after
 // the mode walker, which holds most of its code.
 #include "common.h"
+#include "hit_kind.h"
 #include "player_state.h"
 #include "vu0.h"
 #include "list_iter.h"
@@ -99,13 +100,13 @@ typedef void (*LaunchFn)(void* unused, void* obj);
 
 
 
-struct OwnerMessage;
+struct HitRequest;
 
 void LaunchPlayerFromModeWalker(void* unused, void* obj_);
 
 extern f32 g_gameTime;
 
-// What func_00181BC8 builds on its stack: an owner message (InitOwnerMessage) whose function
+// What func_00181BC8 builds on its stack: an owner message (InitHitRequest) whose function
 // the player calls (slot 76), then the two words it tells its listeners (kind 0x17).
 struct LaunchMessage { void* self; s32 val; s32 pad8; LaunchFn fn; };
 
@@ -315,7 +316,7 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
             Collider* c = n->end[1 - j].part;
             while (c != 0 && c->partMode == 0) c = (Collider*)c->parent;
             if (c != 0 && (c->partMode == 1 || c->partMode == 4)) {
-                InitOwnerMessage((OwnerMessage*)buf, 0, c);
+                InitHitRequest((HitRequest*)buf, HIT_KIND_KNOCKBACK, c);
                 while (c != 0) {
                     if (((s32 (*)(Collider*, BodyContact*, void*))c->desc03()->m47)(c, n, buf) != 0) break;
                     c = (Collider*)c->parent;
@@ -446,7 +447,7 @@ void CaptureModeWalkerTarget(ModeWalker* self, void* outv)
 
 // Gives 1 (blocked) unless the walker is in mode 1 with no pulse running and the pad select flag
 // not held.
-s32 IsModeWalkerRequestBlocked(ModeWalker* self)
+s32 IsModeWalkerImmuneToHit(ModeWalker* self)
 {
     if (self->walkerMode != 1 || self->pulseActive != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
     return 0;
@@ -483,7 +484,7 @@ void LaunchPlayerFromModeWalker(void* unused, void* obj_)
 // Handles a request to the walker: refuses when its method m4B says no, starts the colour pulse
 // while Sly has a lucky charm (HasLuckyCharm), records the time, and then sends a launch message
 // that starts the walker's reaction.
-s32 AcceptModeWalkerRequest(ModeWalker* self, s32* arg)
+s32 ApplyHitToModeWalker(ModeWalker* self, s32* arg)
 {
     LaunchMessage loc;
     s32 r;
@@ -514,7 +515,7 @@ then_block:
     SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     ActivateSwitchedCollider((void*)g_player);
     SetModeWalkerMode(self, 3);
-    InitOwnerMessage((OwnerMessage*)&loc, 0, self);
+    InitHitRequest((HitRequest*)&loc, HIT_KIND_KNOCKBACK, self);
     gp = g_player;
     gp = g_player;
     loc.fn = LaunchPlayerFromModeWalker;

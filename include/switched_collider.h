@@ -117,10 +117,10 @@ struct VaultReactionGroup {
     s32 pick;               // 0x28
 };
 
-// A message class 0x07's slot 75 keeps (+0x26B4): its kind, an argument, and a callback with
-// its data that slot 75 calls once.
-struct PlayerMessageRecord {
-    s32 kind;               // 0x00
+// The last hit the player took (+0x26B4), a copy of the HitRequest: its kind, its sender, and a
+// callback with its data that ApplyHitToPlayer calls once.
+struct PlayerHitRecord {
+    s32 kind;               // 0x00: a HitKind
     s32 arg;                // 0x04
     void* data;             // 0x08: what the callback is called with (the sending object)
     void (*fn)(void* sender, Player* self);   // 0x0C
@@ -550,7 +550,7 @@ struct Player : TurningCollider {
         s32 f26B0;          // 0x26B0: set by func_001D4C90 (a function's address, or 0)
         void (*cb26B0)(Player* self);  // 0x26B0: called once by func_001D4C98
     };
-    PlayerMessageRecord lastMessage;       // 0x26B4: the last message slot 75 took (func_001D4D08)
+    PlayerHitRecord lastHit;    // 0x26B4: the last hit taken (ApplyHitToPlayer)
     s32 pulseActive;        // 0x26C4: set while the marker pulses
     f32 pulseStartTime;     // 0x26C8: the time the pulse began
     f32 pulseFadeStart;     // 0x26CC: the time the pulse's fade began

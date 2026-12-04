@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "hit_kind.h"
 #include "player_state.h"
 #include "game_progress.h"
 #include "button_code.h"
@@ -12,7 +13,7 @@
 #include "screen_element.h"
 #include "object_link.h"
 #include "object_message.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "output_buffer.h"
 #include "shapes.h"
 #include "globals.h"
@@ -605,7 +606,7 @@ void StepPlayerHurt(Player* self)
     }
     case PLAYER_SUBSTATE_WATER_SURVIVE: // the states that apply no force of their own
         break;
-    case 0x2A:
+    case PLAYER_SUBSTATE_KNOCKED_DOWN:
         break;
     }
     TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
@@ -676,7 +677,7 @@ void RunPlayerCallback(Player* self)
         fn(self);
         return;
     }
-    if ((u32)(self->subState - 0x2D) < 5) {
+    if ((u32)(self->subState - PLAYER_SUBSTATE_DEATH_KNOCKED) < 5) {  // one of the five deaths
         FinishPlayerDeath(self);
     } else {
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
@@ -701,26 +702,26 @@ extern f32 g_gameTime[];
 // survival one when Water Safety, Defy Gravity or a Lucky Charm saves him, a death one when not,
 // with a callback to continue. Gives back whether the hit counts (hitCounted) and then sends
 // event 0x17, on which the guards taunt.
-s32 ApplyHitToPlayer(Player* self, PlayerMessageRecord* msg)
+s32 ApplyHitToPlayer(Player* self, PlayerHitRecord* msg)
 {
     if (self->desc05()->m4B(self, msg->kind) != 0) {
         return 0;
     }
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
-        PlayerMessageRecord* tmp = msg;
+        PlayerHitRecord* tmp = msg;
         TriggerScriptEvent((BaseObject*)self->heldObject, 0x13, 1, &tmp);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
         return 0;
     }
-    self->lastMessage = *msg;
+    self->lastHit = *msg;
     if (self->state != PLAYER_STATE_HURT && self->state != PLAYER_STATE_SCRIPTED && self->pulseActive == 0 && (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) == 0 &&
         IsPadSelectFlagHeld(self->world) == 0) {
         s32 c;
-        switch (self->lastMessage.kind) {
-        case 3:
+        switch (self->lastHit.kind) {
+        case HIT_KIND_WATER:
             c = GetUsableVaultRewards() & VAULT_REWARD_WATER_SAFETY;
             break;
-        case 5:
+        case HIT_KIND_PIT:
             c = GetUsableVaultRewards() & VAULT_REWARD_DEFY_GRAVITY;
             break;
         default:
@@ -740,25 +741,25 @@ s32 ApplyHitToPlayer(Player* self, PlayerMessageRecord* msg)
     }
     SetPlayerCallback(self, 0);
     switch (msg->kind) {
-    case 0:
+    case HIT_KIND_KNOCKBACK:
         StartSoundEffect(0xA3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         {
-            PlayerRequestFn fn = (PlayerRequestFn)self->lastMessage.fn;
+            PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.fn;
             if (fn != 0) {
-                self->lastMessage.fn = 0;
-                fn(self->lastMessage.data, self);
+                self->lastHit.fn = 0;
+                fn(self->lastHit.data, self);
             } else {
                 SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
             }
         }
         SetPlayerCallback(self, ContinueAfterPlayerKnockback);
         break;
-    case 6:
+    case HIT_KIND_KNOCKDOWN:
         {
-            PlayerRequestFn fn = (PlayerRequestFn)self->lastMessage.fn;
+            PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.fn;
             if (fn != 0) {
-                self->lastMessage.fn = 0;
-                fn(self->lastMessage.data, self);
+                self->lastHit.fn = 0;
+                fn(self->lastHit.data, self);
             } else {
                 SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
             }
@@ -766,10 +767,10 @@ s32 ApplyHitToPlayer(Player* self, PlayerMessageRecord* msg)
         if (400.0f < self->v150.z) {
             StartSoundEffect(0xA3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         }
-        SetPlayerCallback(self, ContinuePlayerRequestKind6);
+        SetPlayerCallback(self, ContinueAfterPlayerKnockdown);
         break;
-    case 1:
-    case 2: {
+    case HIT_KIND_SHOCK:
+    case HIT_KIND_BURN: {
         s32 id;
         if (self->state == PLAYER_STATE_ROLL) {
             (*(Quad16*)&self->savedVelocity) = (*(Quad16*)&self->savedSpin) = *(const Quad16*)&g_zeroVector;
@@ -780,18 +781,18 @@ s32 ApplyHitToPlayer(Player* self, PlayerMessageRecord* msg)
         self->desc02()->m20(self, (Vec4*)&g_zeroVector);
         self->desc02()->m21(self, (Vec4*)&g_zeroVector);
         switch (msg->kind) {
-        case 1:
-            id = 0x25;
+        case HIT_KIND_SHOCK:
+            id = PLAYER_SUBSTATE_HURT_SHOCKED;
             break;
-        case 2:
-            id = 0x26;
+        case HIT_KIND_BURN:
+            id = PLAYER_SUBSTATE_HURT_BURNED;
             break;
         }
         SetPlayerState(self, PLAYER_STATE_HURT, id);
         SetPlayerCallback(self, RestorePlayerMotionAfterHold);
         break;
     }
-    case 3:
+    case HIT_KIND_WATER:
         if (self->hitCounted == 0 || HasLuckyCharm() != 0) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_WATER_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
@@ -799,16 +800,16 @@ s32 ApplyHitToPlayer(Player* self, PlayerMessageRecord* msg)
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_DROWN);
         }
         break;
-    case 4:
+    case HIT_KIND_SINK:
         self->desc02()->m20(self, (Vec4*)g_requestDropVelocity);
         if (HasLuckyCharm() != 0) {
-            SetPlayerState(self, PLAYER_STATE_HURT, 0x28);
+            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_SINK_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
         } else {
-            SetPlayerState(self, PLAYER_STATE_HURT, 0x31);
+            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_SINK);
         }
         break;
-    case 5:
+    case HIT_KIND_PIT:
         if (self->hitCounted == 0 || HasLuckyCharm() != 0) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_PIT_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
@@ -874,12 +875,12 @@ void ContinueAfterPlayerKnockback(Player* self)
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-// Plays sound 0xA6, puts the player into state 4 sub-state 0x2A and sets RecoverPlayerOrDie
-// as the callback for when that ends.
-void ContinuePlayerRequestKind6(Player* self)
+// After a knockdown's knockback: plays sound 0xA6, puts the player down on the ground
+// (PLAYER_SUBSTATE_KNOCKED_DOWN) and sets RecoverPlayerOrDie as the callback for when that ends.
+void ContinueAfterPlayerKnockdown(Player* self)
 {
     StartSoundEffect(0xA6, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-    SetPlayerState(self, PLAYER_STATE_HURT, 0x2A);
+    SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_DOWN);
     SetPlayerCallback(self, RecoverPlayerOrDie);
 }
 
@@ -917,7 +918,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 n)
 {
     s32 v;
     s32 k;
-    if (n == 3 || n == 5) {
+    if (n == HIT_KIND_WATER || n == HIT_KIND_PIT) {
         switch (self->state) {
         case PLAYER_STATE_HURT:
             switch (self->subState) {
@@ -927,8 +928,8 @@ s32 IsPlayerImmuneToHit(Player* self, s32 n)
             case PLAYER_SUBSTATE_DEATH_DROWN:
             case PLAYER_SUBSTATE_DEATH_PIT:
                 return 1;
-            case 0x28:
-            case 0x2A:
+            case PLAYER_SUBSTATE_SINK_SURVIVE:
+            case PLAYER_SUBSTATE_KNOCKED_DOWN:
             case PLAYER_SUBSTATE_KNOCKED_BACK:
             case PLAYER_SUBSTATE_DEATH_KNOCKED:
             case PLAYER_SUBSTATE_DEATH_COLLAPSE:
@@ -1205,8 +1206,8 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
 
 // The three rings each keep their parameter block as a function-local static with a brace
 // initialiser (include/ring_params.h); the textures are looked up at every call. Each is a
-// deferred request's callback (QueuePlayerMarkerRingDraw), the player the request's argument.
-void DrawPlayerMarkerRing1(DeferredRequest* request)
+// deferred request's callback (QueuePlayerEffectRingDraw), the player the request's argument.
+void DrawPlayerShockRing(DeferredRequest* request)
 {
     Player* player = (Player*)request->arg;
     static RingParams params = {
@@ -1225,7 +1226,7 @@ void DrawPlayerMarkerRing1(DeferredRequest* request)
 // Deferred draw callback of the second marker ring: draws the ring of seven points around the
 // player from the player's ring anchors with a fixed parameter set and the texture of animation
 // record 0x15D.
-void DrawPlayerMarkerRing2(DeferredRequest* request)
+void DrawPlayerBurnRing(DeferredRequest* request)
 {
     Player* player = (Player*)request->arg;
     static RingParams params = {
@@ -1244,7 +1245,7 @@ void DrawPlayerMarkerRing2(DeferredRequest* request)
 
 // Deferred draw callback of the third marker ring: draws a ring of 17 points around the player
 // with the texture of animation record 0x15C, scaled to 60.
-void DrawPlayerMarkerRing3(DeferredRequest* request)
+void DrawPlayerElectricRollRing(DeferredRequest* request)
 {
     Player* player = (Player*)request->arg;
     static RingParams params = {

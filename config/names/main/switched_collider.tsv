@@ -6,8 +6,8 @@ func_001922E8	HandleSwitchedColliderActivation	table offset 0x130 of class 5, th
 func_00192380	CaptureSwitchedColliderPose	slot 69 (+0x124) of class 0x05, the slot CaptureModeWalkerTarget fills: CaptureColliderPose, then, unless +0x554 is set or the camera has a record at +0x224, eases the output's +0x18 from +0x568 towards the height +0x148 (ApproachValueWithRamp)
 func_00192410	IsSwitchedColliderCameraFree	slot 74 (+0x138) of class 0x05, the slot IsPlayerCameraFree fills for 0x07: returns 1
 func_00192418	ActivateSwitchedColliderUnlessActive	calls ActivateSwitchedCollider for the object unless it is already the one GetActiveSwitchedCollider returns
-func_00192450	IsSwitchedColliderRequestBlocked	class 5 at table offset 0x13C, where IsAgentRequestBlocked sits in class 8: returns 1 when D_00262C64 bit 0 is set or func_001DDA80 of the world is nonzero, else 0
-func_00192488	AcceptSwitchedColliderRequest	slot 76 (+0x140) of class 0x05, the slot AcceptWorld5ModeColliderRequest and AcceptModeWalkerRequest fill: returns 0
+func_00192450	IsSwitchedColliderImmuneToHit	class 5 at table offset 0x13C, where IsAgentImmuneToHit sits in class 8: returns 1 when D_00262C64 bit 0 is set or func_001DDA80 of the world is nonzero, else 0
+func_00192488	ApplyHitToSwitchedCollider	slot 76 (+0x140) of class 0x05, the slot ApplyHitToWorld5ModeCollider and ApplyHitToModeWalker fill: returns 0
 func_00192490	HasSwitchedColliderAcceptedRequest	slot 77 (+0x144) of class 0x05, the slot HasWorld5ModeColliderAcceptedRequest and HasModeWalkerAcceptedRequest fill: returns 0
 func_00192498	StoreSwitchedColliderAccepted	stores through the pointer what the collider's slot 77 (HasSwitchedColliderAcceptedRequest and its overrides) returns
 func_001924C8	StartSwitchedColliderEffect	slot 78 of class 0x05: for mode 0 creates effect 0x1A at the other object's position, keeps it at 0x5AC, sets its range from clip 0x13F and its gravity, then calls slot 0x4F with 1; for mode 1 calls slot 0x4F with 2

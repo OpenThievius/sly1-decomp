@@ -49,7 +49,7 @@
 #include "deferred_request.h"
 #include "cursor_animator.h"
 #include "texture_table.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "switched_collider.h"
 #include "vu0.h"
 #include "fpu.h"

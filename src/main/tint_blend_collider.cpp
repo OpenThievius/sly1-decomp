@@ -4,6 +4,7 @@
 // previous file's, and ends at 0x2758D0, where class75_list.cpp's starts; its .rodata is the one
 // float func_001DFBE0 reads (0x24DCA8).
 #include "common.h"
+#include "hit_kind.h"
 #include "asm_functions.h"
 #include "vu0.h"
 #include "asm_func.h"
@@ -18,7 +19,7 @@
 #include "game_progress.h"
 #include "level_entry.h"
 #include "message_body.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "shapes.h"
 #include "state_walker.h"
 #include "pad_record.h"
@@ -417,7 +418,7 @@ extern f32 g_gameClock[];
 // the tint began, and ends the tint two seconds after the state left 2.
 void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
 {
-    OwnerMessage loc;
+    HitRequest loc;
     f32 f20;
     BodyContact* s1;
     Collider* s0;
@@ -440,7 +441,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
             if (s0 != 0) {
                 v = s0->partMode;
                 if (v == 1 || v == 4) {
-                    InitOwnerMessage(&loc, 0, s0);
+                    InitHitRequest(&loc, HIT_KIND_KNOCKBACK, s0);
                     while (s0 != 0) {
                         if (((ContactClaimFn)s0->desc03()->m47)(s0, s1, &loc)) {
                             break;
@@ -696,9 +697,9 @@ void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved)
 
 // Whether a request is refused: mode 5, states 0, 2 or 3, an object already tinted or a held
 // pad-select flag.
-s32 IsTintBlendColliderRequestBlocked(TintBlendCollider* self, s32 mode)
+s32 IsTintBlendColliderImmuneToHit(TintBlendCollider* self, s32 mode)
 {
-    if (mode == 5 || self->state == 2 || self->state == 0 || self->state == 3 || self->tinted != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
+    if (mode == HIT_KIND_PIT || self->state == 2 || self->state == 0 || self->state == 3 || self->tinted != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
     return 0;
 }
 
@@ -730,7 +731,7 @@ void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider
 // tint when a count allows (HasLuckyCharm), clears the root's state bits and, for a request of mode
 // 0 that has a reply, calls it and throws the collider and its attached object away from its
 // horizontal heading with fixed speeds and a spin.
-s32 AcceptTintBlendColliderRequest(TintBlendCollider* self, OwnerMessage* req)
+s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
 {
     if (self->desc05()->m4B(self, req->mode)) {
         return 0;
@@ -740,7 +741,7 @@ s32 AcceptTintBlendColliderRequest(TintBlendCollider* self, OwnerMessage* req)
     }
     self->tintStartTime = g_gameClock[1];
     ClearRootObjectStateBits(self->world, self, 7);
-    if (req->mode == 0 && req->reply != 0) {
+    if (req->mode == HIT_KIND_KNOCKBACK && req->reply != 0) {
         req->reply(req->c, self);
         {
         Vec4 dir;
@@ -771,7 +772,7 @@ s32 AcceptTintBlendColliderRequest(TintBlendCollider* self, OwnerMessage* req)
         ((PlacedObject*)self->primaryPart)->desc02()->m21((PlacedObject*)self->primaryPart, &w);
 }
     }
-    OwnerMessage msg;
+    HitRequest msg;
     if (HasLuckyCharm() || g_player == 0) {
         SetTintBlendColliderState(self, 2);
     } else {
@@ -780,7 +781,7 @@ s32 AcceptTintBlendColliderRequest(TintBlendCollider* self, OwnerMessage* req)
         ((BaseObject*)self->playerFrameObject)->desc->m03((BaseObject*)self->playerFrameObject);
         ActivateSwitchedCollider(g_player);
         SetTintBlendColliderState(self, 3);
-        InitOwnerMessage(&msg, 0, self);
+        InitHitRequest(&msg, HIT_KIND_KNOCKBACK, self);
         msg.reply = (void (*)(void*, void*))ContinueTintBlendColliderRequest;
         g_player->desc05()->m4C(g_player, &msg);
         self->partMode = 3;

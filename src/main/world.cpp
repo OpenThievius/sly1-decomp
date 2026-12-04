@@ -22,7 +22,7 @@
 #include "screen_element.h"
 #include "object_link.h"
 #include "object_message.h"
-#include "owner_message.h"
+#include "hit_request.h"
 #include "output_buffer.h"
 #include "shapes.h"
 #include "globals.h"
