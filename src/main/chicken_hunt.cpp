@@ -673,7 +673,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
             return;
         }
         ChooseObjectPoolItem((ObjectPool*)self->bombRoosterPool);
-        if (((ObjectPool*)self->bombRoosterPool)->chosenItem == 0) {
+        if (((ObjectPool*)self->bombRoosterPool)->chosenObject == 0) {
             return;
         }
         player = GetActiveSwitchedCollider();
@@ -711,7 +711,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
             return;
         }
         ObjectPool* h = (ObjectPool*)self->bombRoosterPool;
-        BombRoosterAgent* agent = (BombRoosterAgent*)h->chosenItem;
+        BombRoosterAgent* agent = (BombRoosterAgent*)h->chosenObject;
         slot = (ChickenHuntSpawn*)((u8*)self->spawns + best * slotSize);
         LaunchChosenPoolObject(h, 0);
         posp = &pos;
@@ -749,7 +749,7 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
         return;
     }
     ChooseObjectPoolItem((ObjectPool*)self->chickenPool);
-    if (!((ObjectPool*)self->chickenPool)->chosenItem) return;
+    if (!((ObjectPool*)self->chickenPool)->chosenObject) return;
     s32 n = 0;
     for (s32 i = 0; i < self->spawnCount; i++) {
         ChickenHuntSpawn* s = &self->spawns[i];
@@ -758,7 +758,7 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     if (n <= 0) return;
     s32 idx = RandomIntInRange(0, n - 1);
     ObjectPool* h = (ObjectPool*)self->chickenPool;
-    ChickenAgent* c = (ChickenAgent*)h->chosenItem;
+    ChickenAgent* c = (ChickenAgent*)h->chosenObject;
     ChickenHuntSpawn* s = list[idx];
     (void)LaunchChosenPoolObject(h, 0);
     GetObjectWorldPosition((BaseObject*)s->anchor, (Vec4*)v0);

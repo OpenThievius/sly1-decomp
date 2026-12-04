@@ -249,7 +249,7 @@ s32 IsPlayerLinkedColliderCandidate(PlayerLinkedCollider* self, Collider* node)
         return 0;
     }
     a = node->root03();
-    b = (Collider*)self->pool->chosenItem;
+    b = (Collider*)self->pool->chosenObject;
     if (a->desc03()->m38(a, b) != 0 || b->desc03()->m38(b, a) != 0) {
         return 0;
     }
@@ -265,7 +265,7 @@ void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 void PopBackMemoryMark(void);
-struct PlacementRecord;
+struct ObjectPoolLaunch;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Chooses which collider the player-linked object points at: when its pool has a choice, takes the
@@ -275,9 +275,9 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
     if (HasObjectPoolChoice(self->pool) != 0) {
         ObjectPool* pool = self->pool;
-        u8* place = (u8*)&pool->f60;
-        u8* e0 = (u8*)&pool->fE0;
-        u8* ang = (u8*)&pool->f150;
+        u8* place = (u8*)&pool->launchPointObject;
+        u8* e0 = (u8*)&pool->targetFrameObject;
+        u8* ang = (u8*)&pool->heading;
         f32 cx;
         f32 cy;
         Vec4 a;
@@ -299,7 +299,7 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         Collider* found = FindNearestSpanObject(0, &lo, &hi, n, list, (ColliderSpan*)&hit);
         if (found != 0 && found->id != 1) {
             *(u8**)e0 = (u8*)found;
-            TransformPointBetweenFrames(0, (PlacedObject*)found, (Vec4*)&hit, (Vec4*)&pool->fF0);
+            TransformPointBetweenFrames(0, (PlacedObject*)found, (Vec4*)&hit, (Vec4*)&pool->targetPoint);
             pos = hit.point;
             if (IsObjectOfKind(found->root, 0xE) != 0 || IsObjectOfKind(found->root, 7) != 0) {
                 g_typedTextCaptionBox.palette = 2;
@@ -336,7 +336,7 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         Vec4 c0;
         Mat3 rot;
         Vec4 d;
-        GetPlacementRecordTransform((PlacementRecord*)place, &c0, rot.r, 0);
+        GetObjectPoolLaunchTransform((ObjectPoolLaunch*)place, &c0, rot.r, 0);
         Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(c0));
         // a field access here changes retail's code (the record pointer is kept in a register)
         *(f32*)(ang + 8) = ArctangentOfRatio(d.y, d.x);

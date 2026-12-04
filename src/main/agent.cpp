@@ -1816,8 +1816,8 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         case 0x1A5: {
             ObjectPool* g = (ObjectPool*)self->projectilePool;
             if (g != 0) {
-                if (g->id50 == -1) {
-                    g->fE0 = self->desc08()->m62(self);
+                if (g->targetId == -1) {
+                    g->targetFrameObject = self->desc08()->m62(self);
                 }
                 LaunchChosenPoolObject((ObjectPool*)self->projectilePool, 1);
             }

@@ -1545,7 +1545,7 @@
      "address": "27048",
      "metadata": {
       "virtual_address": "1075824",
-      "demangled_name": "ResetScriptPlacementRecord"
+      "demangled_name": "ResetScriptObjectPoolLaunch"
      }
     },
     {
@@ -1555,7 +1555,7 @@
      "address": "27208",
      "metadata": {
       "virtual_address": "1075984",
-      "demangled_name": "ResetScriptObjectPoolReleaseRecord"
+      "demangled_name": "ResetScriptObjectPoolTarget"
      }
     },
     {
@@ -1565,7 +1565,7 @@
      "address": "27368",
      "metadata": {
       "virtual_address": "1076144",
-      "demangled_name": "ClearScriptObjectPoolHeadingRecord"
+      "demangled_name": "ClearScriptObjectPoolHeading"
      }
     },
     {
@@ -30988,7 +30988,7 @@
      "address": "5120",
      "metadata": {
       "virtual_address": "1741800",
-      "demangled_name": "ResetPlacementRecord"
+      "demangled_name": "ResetObjectPoolLaunch"
      }
     },
     {
@@ -30998,7 +30998,7 @@
      "address": "5200",
      "metadata": {
       "virtual_address": "1741880",
-      "demangled_name": "ResetObjectPoolReleaseRecord"
+      "demangled_name": "ResetObjectPoolTarget"
      }
     },
     {
@@ -31008,7 +31008,7 @@
      "address": "5296",
      "metadata": {
       "virtual_address": "1741976",
-      "demangled_name": "ClearObjectPoolHeadingRecord"
+      "demangled_name": "ClearObjectPoolHeading"
      }
     },
     {
@@ -31018,7 +31018,7 @@
      "address": "5336",
      "metadata": {
       "virtual_address": "1742016",
-      "demangled_name": "GetPlacementRecordTransform"
+      "demangled_name": "GetObjectPoolLaunchTransform"
      }
     },
     {
@@ -31028,7 +31028,7 @@
      "address": "5608",
      "metadata": {
       "virtual_address": "1742288",
-      "demangled_name": "ComputeFrameFollowerPoint"
+      "demangled_name": "ComputeObjectPoolTargetPoint"
      }
     },
     {
@@ -31038,7 +31038,7 @@
      "address": "6112",
      "metadata": {
       "virtual_address": "1742792",
-      "demangled_name": "GetPlacementRecordAngle"
+      "demangled_name": "GetObjectPoolHeadingYaw"
      }
     },
     {
@@ -31048,7 +31048,7 @@
      "address": "6272",
      "metadata": {
       "virtual_address": "1742952",
-      "demangled_name": "GetPlacementRecordPitch"
+      "demangled_name": "GetObjectPoolHeadingPitch"
      }
     },
     {
@@ -38272,7 +38272,7 @@
      "address": "13504",
      "metadata": {
       "virtual_address": "1905784",
-      "demangled_name": "HasNoActiveObject89"
+      "demangled_name": "HasNoAlertedAgentSquad"
      }
     }
    ],

@@ -3004,7 +3004,7 @@ ScriptValue* ReleaseScriptObjectPoolItem(ScriptValue* ret, ObjectPool* obj, s32 
 
 // Script function: clears the pool's placement record (0x80 bytes at 0x60) and sets its matrix to
 // the identity.
-ScriptValue* ResetScriptPlacementRecord(ScriptValue* ret, ObjectPool* obj, s32 unused, ScriptValue* args)
+ScriptValue* ResetScriptObjectPoolLaunch(ScriptValue* ret, ObjectPool* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3012,7 +3012,7 @@ ScriptValue* ResetScriptPlacementRecord(ScriptValue* ret, ObjectPool* obj, s32 u
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    ResetPlacementRecord((u8*)obj);
+    ResetObjectPoolLaunch(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3021,7 +3021,7 @@ ScriptValue* ResetScriptPlacementRecord(ScriptValue* ret, ObjectPool* obj, s32 u
 
 // Script function: resets the pool's release record to its defaults (cleared, with a scale of 1
 // and a distance limit of 20000).
-ScriptValue* ResetScriptObjectPoolReleaseRecord(ScriptValue* ret, ObjectPool* obj, s32 unused, ScriptValue* args)
+ScriptValue* ResetScriptObjectPoolTarget(ScriptValue* ret, ObjectPool* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3029,7 +3029,7 @@ ScriptValue* ResetScriptObjectPoolReleaseRecord(ScriptValue* ret, ObjectPool* ob
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    ResetObjectPoolReleaseRecord(obj);
+    ResetObjectPoolTarget(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3037,7 +3037,7 @@ ScriptValue* ResetScriptObjectPoolReleaseRecord(ScriptValue* ret, ObjectPool* ob
 }
 
 // Script function: clears the pool's heading record (0x18 bytes at 0x150).
-ScriptValue* ClearScriptObjectPoolHeadingRecord(ScriptValue* ret, ObjectPool* obj, s32 unused, ScriptValue* args)
+ScriptValue* ClearScriptObjectPoolHeading(ScriptValue* ret, ObjectPool* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3045,7 +3045,7 @@ ScriptValue* ClearScriptObjectPoolHeadingRecord(ScriptValue* ret, ObjectPool* ob
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    ClearObjectPoolHeadingRecord((u8*)obj);
+    ClearObjectPoolHeading(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -5229,7 +5229,7 @@ void FillObjectPropertyTable()
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ChooseScriptObjectPoolItem; p->putter = 0; p++;
     p->type = 0; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ReleaseScriptObjectPoolItem; p->putter = 1; p++;
     p->type = 8195; p->flags = 0x2; p->getter = 72; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ResetScriptPlacementRecord; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ResetScriptObjectPoolLaunch; p->putter = 0; p++;
     p->type = 6; p->flags = 0x80; p->offset = 76; p++;
     p->type = 8194; p->flags = 0x12; p->getter = 104; p->putter = 104; p++;
     p->type = 8318; p->flags = 0x12; p->getter = 96; p->putter = 96; p++;
@@ -5240,7 +5240,7 @@ void FillObjectPropertyTable()
     p->type = 2; p->flags = 0x92; p->getter = 192; p->putter = 192; p->offset = 192; p++;
     p->type = 10; p->flags = 0x92; p->getter = 208; p->putter = 208; p->offset = 208; p++;
     p->type = 1; p->flags = 0x92; p->getter = 216; p->putter = 216; p->offset = 216; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ResetScriptObjectPoolReleaseRecord; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ResetScriptObjectPoolTarget; p->putter = 0; p++;
     p->type = 6; p->flags = 0x92; p->getter = 80; p->putter = 80; p->offset = 80; p++;
     p->type = 8194; p->flags = 0x12; p->getter = 224; p->putter = 224; p++;
     p->type = 8309; p->flags = 0x12; p->getter = 228; p->putter = 228; p++;
@@ -5251,7 +5251,7 @@ void FillObjectPropertyTable()
     p->type = 10; p->flags = 0x92; p->getter = 320; p->putter = 320; p->offset = 320; p++;
     p->type = 9; p->flags = 0x92; p->getter = 272; p->putter = 272; p->offset = 272; p++;
     p->type = 10; p->flags = 0x92; p->getter = 288; p->putter = 288; p->offset = 288; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ClearScriptObjectPoolHeadingRecord; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ClearScriptObjectPoolHeading; p->putter = 0; p++;
     p->type = 4153; p->flags = 0x92; p->getter = 336; p->putter = 336; p->offset = 336; p++;
     p->type = 6; p->flags = 0x80; p->offset = 84; p++;
     p->type = 8307; p->flags = 0x12; p->getter = 352; p->putter = 352; p++;

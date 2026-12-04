@@ -142,9 +142,9 @@ func_001067A0	DisableScriptObjectPoolEntry	builtin wrapper: one value to func_00
 func_00106850	SetScriptObjectPoolEntryCount	builtin wrapper: two ints to func_001A87E0 (SetObjectPoolEntryCount)
 func_00106920	ChooseScriptObjectPoolItem	builtin wrapper: no arguments, calls func_001A8AF8 (ChooseObjectPoolItem)
 func_001069C0	ReleaseScriptObjectPoolItem	builtin: one int argument to func_001A8C90, which places the pool's chosen item and releases it (LaunchPoolItemAtTarget calls it), result returned as a script bool
-func_00106A70	ResetScriptPlacementRecord	host function: calls ResetPlacementRecord on its object, returns the empty result
-func_00106B10	ResetScriptObjectPoolReleaseRecord	builtin without arguments: calls func_001A9438, which zeroes the 0x70 bytes at +0xE0 and resets the values at +0x110, +0x120 and +0x124 (1, 0, 20000) that func_001A8C90 clamps its release distance by, empty result
-func_00106BB0	ClearScriptObjectPoolHeadingRecord	builtin without arguments: calls func_001A9498, which zeroes the 0x18-byte record at +0x150 that func_001A8C90 passes to GetPlacementRecordAngle, empty result
+func_00106A70	ResetScriptObjectPoolLaunch	host function: calls ResetObjectPoolLaunch on its object, returns the empty result
+func_00106B10	ResetScriptObjectPoolTarget	builtin without arguments: calls func_001A9438, which zeroes the 0x70 bytes at +0xE0 and resets the values at +0x110, +0x120 and +0x124 (1, 0, 20000) that func_001A8C90 clamps its release distance by, empty result
+func_00106BB0	ClearScriptObjectPoolHeading	builtin without arguments: calls func_001A9498, which zeroes the 0x18-byte record at +0x150 that func_001A8C90 passes to GetObjectPoolHeadingYaw, empty result
 func_00106C50	SetScriptStepSequenceModeOne	builtin: no arguments, calls SetStepSequenceModeOne on the object, empty result
 func_00106CF0	SetScriptStepSequenceCameraMode	builtin: no arguments, calls SetStepSequenceCameraMode on the object, empty result
 func_00106D90	AddScriptSequenceExtraTarget	builtin wrapper: two values to func_001519E0 (AddSequenceExtraTarget)

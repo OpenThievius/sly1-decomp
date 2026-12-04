@@ -2668,7 +2668,7 @@ struct TempoLine {
     Vec4 vF0;              // 0xF0
 };
 
-struct PlacementRecord;
+struct ObjectPoolLaunch;
 struct AgentNotification;
 struct Agent;
 void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg);
@@ -2696,7 +2696,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
             f32 t = self->responseDelaySeconds + self->castTime - g_gameTime[0] + ((MzRubyDodgeCollider*)self->dodgeCollider)->timingWindowBeats * half;
             u8* r = line->rec;
             FramePoint_001EBD10* fp = (FramePoint_001EBD10*)((MzRubyDodgeCollider*)self->dodgeCollider)->noteTargets[self->castNote];
-            GetPlacementRecordTransform((PlacementRecord*)sub, &a, b.r, 0);
+            GetObjectPoolLaunchTransform((ObjectPoolLaunch*)sub, &a, b.r, 0);
             ComputeObjectFrameAtTime((PlacedObject*)fp->object, 0, t, &p, &rot, 0, 0);
             Vu0::Q(line->vF0) = Vu0::Add(Vu0::Q(p), Vu0::Rotate(rot, Vu0::Q(fp->point)));
             f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(line->vF0)))) / t;
