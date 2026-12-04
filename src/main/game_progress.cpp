@@ -37,6 +37,8 @@
 #include "object_finder.h"
 #include "element_stack.h"
 #include "mesh_face03.h"
+#include "screen_element.h"
+#include "globals.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
@@ -91,8 +93,6 @@ void RemoveValueFromArray(CountedArray* list, void** arr, void* value);
 
 
 void MergeObjectGroupMembers(World* self, FoundList* group);
-
-extern u8 g_zeroVector[];
 
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
@@ -286,7 +286,6 @@ struct PlayerListWalk {
     }
 };
 
-extern SessionKey g_titleLevelKey;
 extern s32 g_screenFadeMode;
 
 void ClearTwoWords(void* p);
@@ -304,7 +303,6 @@ extern u8 g_morphTargetMode1Program[];
 
 
 
-extern u8 g_pauseMenuElement[];
 
 struct AssistController;
 void StartScreenFade(ScreenFade* dst, FadeRequest* args, s32 count);
@@ -377,7 +375,6 @@ struct PercentClampS32 {
 
 struct FlushedVertexBatch { u8 pad0[0xF8]; u8* mode; u8 pad1[0x28]; s32 vertexCount; };
 
-extern PacketWriter g_vifPacketWriter;
 extern u8 g_flushBatchProgram[];
 
 s32 WriteVifUnpackHeader(PacketWriter* s, s32 a, s32 b, s32 c);
@@ -898,8 +895,8 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 flag)
         if (self->soundRecord != 0) {
             StopSoundRecord((PlayingSound*)self->soundRecord->sound, 0);
         }
-        self->desc02()->m20(self, (Vec4*)g_zeroVector);
-        self->desc02()->m21(self, (Vec4*)g_zeroVector);
+        self->desc02()->m20(self, (Vec4*)&g_zeroVector);
+        self->desc02()->m21(self, (Vec4*)&g_zeroVector);
         self->flags |= (u64)1 << 38;
     } else {
         self->flags &= ~((u64)1 << 38);
@@ -1345,7 +1342,7 @@ void ResetLivesAndCharms(void)
 void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
-    StartLevelFade(&g_titleLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
+    StartLevelFade((IdentityKey*)&g_titleLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
 }
 
 // Resumes the game at the level and entry in the save data: looks the entry up, and starts the
@@ -1355,7 +1352,7 @@ void ResumeAtSavedLevel(void)
 {
     SessionKey* k = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (k == 0) {
-        k = &g_titleLevelKey;
+        k = (SessionKey*)&g_titleLevelKey;
     }
     ClearTwoWords(D_002623D8);
     if (g_elementStack.resumeState != 1 || g_saveData->totalTime != 0.0f || !SessionKey::Same(k, (SessionKey*)&g_loadedLevelKey)) {
@@ -1527,7 +1524,7 @@ void LoseLife(void)
     } else if (g_saveData->lives >= 0) {
         StartScreenFadeFromFlagTable(&g_flagTable);
     } else {
-        SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 0, PAUSE_MENU_PAGE_GAME_OVER);
+        SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_GAME_OVER);
     }
     RaiseAssistForFailure(&g_assistController, 1.0f);
 }

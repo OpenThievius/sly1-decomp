@@ -165,7 +165,6 @@ s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 #include "dma_channel.h"
-extern const Mat4A g_identityMatrix4;
 
 // Queues a draw request (DrawModelPart) for each model part of the object that the camera can see,
 // without the per-part masks of QueuePlacedObjectModelParts: the parts and their states are
@@ -277,7 +276,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
             }
             QueueDeferredRequest((DeferredRequest*)&rec);
             if (part->matrix != 0 || part->cameraFacing != 0) {
-                rec.m = g_identityMatrix4;
+                rec.m = g_identityMatrix4.m;
             }
         }
         i = next;

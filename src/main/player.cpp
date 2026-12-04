@@ -5321,8 +5321,6 @@ extern s32 g_displayMode;
 extern s32 D_00270B54;
 extern s32 D_002717CC;
 
-extern Rgba4 g_defaultModelColor;
-
 extern "C" f32 Cosine(f32 x);
 void SetObjectTreeRecordValue(Jetpack* o, u32 value);
 void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform* xf);

@@ -47,6 +47,10 @@ typedef void (*AttachGetValue)(Attachment* self, f32* value, f32* slope);
 typedef void (*AttachGetMatrix)(Attachment* self, Mat3* out);
 typedef f32 (*AttachGetIndexed)(Attachment* self, s32 index);
 
+// The table of the attachments that take their pose from the owner itself (GetOwnerPosition,
+// GetOwnerRotation, ...; class_descriptors.cpp defines it).
+extern const T2195_Vt g_ownerPoseSourceMethods;
+
 // The link in the owner's list (an unaligned doubleword, as PlacedObject::link40 and the others).
 struct __attribute__((packed)) Link2195 {
     Attachment* next;            // 0x00

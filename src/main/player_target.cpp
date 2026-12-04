@@ -392,8 +392,6 @@ f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t)
     return f.result;
 }
 
-extern const Vec4 g_zeroVector;
-
 // v made unit length, or fallback when shorter than 0.0001; returns its length.
 static inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 {

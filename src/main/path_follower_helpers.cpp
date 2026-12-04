@@ -306,7 +306,6 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 v)
 }
 
 struct PlayingSound;
-extern const Vec4 g_unitXVector;
 
 // Per-frame update of the follower's engine sound (when its sound is playing): eases a speed value
 // toward the target speed (as a 0..1 fraction of g_followerSoundSpeedScale) and derives the sound's

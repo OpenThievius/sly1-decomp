@@ -527,8 +527,6 @@ void StartSwampSkiff(SwampSkiff* self)
     AddStateWalkerListener((StateWalker*)self->stageWalker, (PlacedObject**)self);
 }
 
-extern const Vec4 g_unitZVector;
-
 
 // Physics step of the swamp skiff: turns it toward the heading rotation tilted to the ground
 // normal, then adds a driving force along its forward axis (scaled by the push, by how far it has
@@ -606,8 +604,6 @@ void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
-extern const Vec4 g_unitZVector;
-extern const Vec4 g_unitXVector;
 
 // The record PlacedObject::oscillatorBlock points at (a swinging part's oscillator): its oscillator at 0xC.
 struct OscillatorBlock { u8 pad00[0x0C]; Oscillator* oscillator; };

@@ -1080,7 +1080,6 @@ s32 IsSequencedObjectCandidate(TimedObject* self, Collider* other)
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
-extern const Vec4 g_unitXVector;
 
 // Slot 72 of class 0x32: picks the state from the player's place (inside the object or not, and
 // which way it faces by the mode), writing 2 or 6 into state when nothing stands between.

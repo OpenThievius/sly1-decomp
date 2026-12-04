@@ -31,6 +31,7 @@
 #include "camera.h"
 #include "point_object.h"
 #include "value_range.h"
+#include "globals.h"
 struct BaseObject;
 struct Vec4;
 
@@ -1679,7 +1680,6 @@ f32 GetTextPanelSlideOutTime(CaptionBox* s) {
     }
 }
 
-extern PacketWriter g_gsPacketWriter;
 s32 AreMenusClosed(void);
 void DrawCompassStrip(CaptionBox* self, PacketWriter* gs);
 void DrawTextPanelControlLabels(CaptionBox* self, PacketWriter* gs);

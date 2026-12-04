@@ -224,8 +224,6 @@ extern const ScaleCurveVt g_scaleCurveKind0Methods;
 extern const ScaleCurveVt g_scaleCurveKind1Methods;
 void* AllocateZeroedFrontMemory(s32 n);
 
-extern u8 g_ownerPoseSourceMethods[];
-
 
 // The dispatch tables func_00121160 gives each kind of curve: three functions, or one and a
 // shared one, each table followed by a zero word.
@@ -385,8 +383,6 @@ Attachment* CreatePoseSource(World* root, PlacedObject* value, const T2195_Vt* t
 void SetOrientationSourceMode(PlacedObject* self, s32 value);
 
 void EnsureAimAttachment(void* self);
-
-extern u8 g_zeroQuad[];
 
 
 extern RangeRecord g_sharedRangeRecord;
@@ -3551,7 +3547,7 @@ void SetRotationDegrees(PlacedObject* self, f32* src)
 void EnsureBaseAttachment(PlacedObject* self)
 {
     if (self->baseAttachment == 0) {
-        Attachment* v = CreatePoseSource(self->world, self, (const T2195_Vt*)g_ownerPoseSourceMethods);
+        Attachment* v = CreatePoseSource(self->world, self, &g_ownerPoseSourceMethods);
         self->baseAttachment = v;
         InsertAttachment(self, v);
     }
@@ -3985,7 +3981,7 @@ void SetAimYawCurve(PlacedObject* self, Vec4* src)
 // Gives the aim attachment's yaw curve vector, or zero when the object has none.
 void GetAimYawCurve(PlacedObject* self, Quad16* out)
 {
-    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->v50 : (Quad16*)g_zeroQuad;
+    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->v50 : &g_zeroQuad;
     *out = *src;
 }
 
@@ -4013,7 +4009,7 @@ void SetAimPitchCurve(PlacedObject* self, Vec4* src)
 // Gives the aim attachment's pitch curve vector, or zero when the object has none.
 void GetAimPitchCurve(PlacedObject* self, Quad16* out)
 {
-    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->v70 : (Quad16*)g_zeroQuad;
+    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->v70 : &g_zeroQuad;
     *out = *src;
 }
 

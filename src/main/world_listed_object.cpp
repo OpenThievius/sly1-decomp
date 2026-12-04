@@ -704,7 +704,6 @@ s32 CountListItems(ObjectList* list);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 void BeginDmaTag(PacketWriter* w);
 void CloseDmaTag(PacketWriter* w);
-extern const f32 g_identityMatrix4[28];
 extern u8 g_listedParticleProgram0[];
 extern u8 g_listedParticleProgram1[];
 extern u8 g_listedParticleProgram2[];
@@ -784,7 +783,7 @@ void WriteListedObjectParticlePacket(void* self)
     } else {
         frames = &one;
         count = 1;
-        *(Mat4x4Copy*)one.m = *(const Mat4x4Copy*)g_identityMatrix4;
+        *(Mat4x4Copy*)one.m = *(const Mat4x4Copy*)&g_identityMatrix4.m;
         one.fade = req->radius;
     }
     s32 sent = 0;

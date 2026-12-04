@@ -19,6 +19,8 @@
 #include "vu0.h"
 #include "pad_record.h"
 #include "object_finder.h"
+#include "object_link.h"
+#include "globals.h"
 #include "functions/agent.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -44,8 +46,6 @@ struct Mat3;
 struct Vec4;
 struct DeferredRequest;
 // Types other files define, named by the parameters of their functions declared here.
-
-extern u8* g_player;
 
 void* AllocateFrontMemory(s32 size);
 
@@ -84,9 +84,6 @@ struct OwnedAgent {
     PlayerLinkedCollider* owner;
 };
 
-extern s32 g_playerLinkedColliderLinks[10];
-
-
 // Start of a player-linked collider: starts the placed object, resolves its links, creates its
 // state walker from its state graph, then finds the agent it belongs to (class 7) and the objects
 // with ids 0x160 and 0x161... that it uses.
@@ -98,7 +95,7 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
     void* r;
 
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 3, (ObjectLink*)g_playerLinkedColliderLinks);
+    ResolveObjectLinks(self, 3, g_playerLinkedColliderLinks);
     self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
     r = FindFirstObjectByIdMode4(g_currentWorld, 7, self);
     if (r != 0) {
@@ -115,7 +112,7 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
         self->f594 = 300.0f;
         ((ListenerObject*)r)->vtbl[27](r, self);
     } else {
-        self->target = (void*)g_player;
+        self->target = g_player;
     }
 
     n = 0;
@@ -166,9 +163,6 @@ void UpdatePlayerLinkedCollider(PlayerLinkedCollider* self, f32 dt)
     }
 }
 
-extern u8* g_player;
-
-
 void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self);
 void AdvancePlayerLinkedColliderWalker(PlayerLinkedCollider* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -179,7 +173,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void ControlPlayerLinkedCollider(PlayerLinkedCollider* self, void* obj, f32 t)
 {
     u8 buf[0xC4];
-    u8* o;
+    Player* o;
 
     ChoosePlayerLinkedColliderTarget(self);
     if (((PadRecord*)obj)->flags & 0xC0) {
@@ -188,12 +182,12 @@ void ControlPlayerLinkedCollider(PlayerLinkedCollider* self, void* obj, f32 t)
     }
     o = g_player;
     if (o != 0) {
-        if (((Player*)o)->entryQueue != 0) {
-            if (IsObjectAttached((BaseObject*)o)) {
+        if (o->entryQueue != 0) {
+            if (IsObjectAttached(o)) {
                 FillMemory(buf, 0, 0xC4);
                 o = g_player;
-                if (((Player*)o)->desc05()->m49 != 0) {
-                    ((Player*)o)->desc05()->m49((Player*)o, t, (PadRecord*)buf);
+                if (o->desc05()->m49 != 0) {
+                    o->desc05()->m49(o, t, (PadRecord*)buf);
                 }
             }
         }
@@ -744,7 +738,6 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
     AddGifXyzfEntry(buf, GIF_SCREEN_X(xe), GIF_SCREEN_Y(yb), 0, 0);
 }
 
-extern u8 g_gsPacketWriter[];
 
 void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf);
 void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf);
@@ -753,13 +746,13 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf);
 // the arc's point and tick vertices to the GS packet.
 void DrawArc(HeldItemSparkle* self)
 {
-    u8* s = g_gsPacketWriter;
+    PacketWriter* s = &g_gsPacketWriter;
     if (IsArcDrawAllowed()) {
-        BeginGifTag((PacketWriter*)s, 0, 1, 0xE);
-        AddGifRegisterWrite((PacketWriter*)s, 0x47, 0x31001);
-        AddGifRegisterWrite((PacketWriter*)s, 0x42, 0x44);
-        WriteArcPointVertices(self, (PacketWriter*)s);
-        WriteArcTickVertices(self, (PacketWriter*)s);
+        BeginGifTag(s, 0, 1, 0xE);
+        AddGifRegisterWrite(s, 0x47, 0x31001);
+        AddGifRegisterWrite(s, 0x42, 0x44);
+        WriteArcPointVertices(self, s);
+        WriteArcTickVertices(self, s);
     }
 }
 
@@ -997,7 +990,6 @@ void UpdateArc(HeldItemSparkle* self)
     SetArcPhase(self, sub);
 }
 
-extern PadRecord g_padRecord;
 struct ArcDrawRequest;
 void DrawArcOutlinePacket(ArcDrawRequest* request);
 void DrawArcTickPacket(ArcDrawRequest* request);
@@ -1160,7 +1152,6 @@ struct ArcDrawRequest {
     HeldItemSparkle* arc;         // 0x60
 };
 
-extern PacketWriter g_vifPacketWriter;
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 
@@ -1343,6 +1334,6 @@ void ConstructGreyColorAtStartup(void)
     ConstructGreyColor(1, 0xFFFF);
 }
 
-s32 g_playerLinkedColliderLinks[10] = { 0x00000000, 0x00000356, 0x00000618, 0x00000000, 0x00000357, 0x00000610, 0x00000002, 0x0000035C, 0x0000061C, 0x00000000 };
+ObjectLink g_playerLinkedColliderLinks[3] = { { 0, 0x356, 0x618 }, { 0, 0x357, 0x610 }, { 2, 0x35C, 0x61C } };
 u8 g_arcGreyColor[8] = { 0 };
 f32 g_arcSpriteRange[2] = { 500.0f, 2500.0f };

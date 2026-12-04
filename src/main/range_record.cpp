@@ -34,10 +34,8 @@ struct Vec4;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern s32 g_meshQueueCount;
-extern u8 g_meshQueueEntries[];
 struct BufferedStream;
 extern "C" f32 Tangent(f32 x);
-extern u8 g_identityMatrix4[];
 
 // The file's .data, in retail's order.
 f32 g_rangeRecordClipMargin = 50.0f;
@@ -59,7 +57,7 @@ void PrepareRangeRecord(RangeRecord* self)
     if ((self->link->maskC & 0x10000000) == 0) {
         s32 idx = g_meshQueueCount;
         if (idx < 0x4000) {
-            u8* p = g_meshQueueEntries + idx * 16;
+            FrameTarget* p = &g_meshQueueEntries[idx];
             self->meshQueueEntry = p;
             g_meshQueueCount = idx + 1;
             FillMemory(p, 0, 16);
@@ -347,24 +345,24 @@ void BuildRangeRecordPacket(RangeRecord* self)
         }
         if (ok != 0) {
             PacketWriter pw;
-            u8 spare[16];
+            FrameTarget spare;
             Vec4 pos;
             Mat3 basis;
             Mat4A proj;
             Vec4 axis;
             RangeUniforms* p;
             InitPacketWriter(&pw);
-            u8* dst = self->meshQueueEntry;
+            FrameTarget* dst = self->meshQueueEntry;
             if (dst == 0) {
-                dst = spare;
+                dst = &spare;
             }
             UsePacketBufferMemory(&pw, 0x20, self->packetBlock);
             ReserveVifUnpack(&pw, 0xC, 6, 0x16, 0, (u8**)&p);
             AnimRecordEntry* ents = self->link->ents;
-            ReserveVifUnpack(&pw, 0xC, ents->type, 0x1C, (s32*)dst, (u8**)(dst + 8));
-            *(s32*)(dst + 4) = ents->addr;
-            *(s32*)(dst + 0xC) = 0;
-            SubmitMeshQueueEntry((FrameTarget*)dst);
+            ReserveVifUnpack(&pw, 0xC, ents->type, 0x1C, &dst->count, &dst->dstAddr);
+            dst->value = ents->addr;
+            dst->flag = 0;
+            SubmitMeshQueueEntry(dst);
             WriteVifMscal(&pw, g_rangeRecordProgram);
             WriteVifFlushE(&pw);
             DetachPacketBuffer(&pw, (u32*)&self->packetValid, 0);
@@ -491,12 +489,12 @@ void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other)
     if (self->parent) {
         BuildMatrixFromRotationAndTranslation(&((PlacedObject*)self->parent)->v140, &((PlacedObject*)self->parent)->m110, &a);
     } else {
-        a = *(Mat4A*)g_identityMatrix4;
+        a = g_identityMatrix4.m;
     }
     if (other) {
         BuildMatrixFromRotationAndTranslation(&((PlacedObject*)other)->v140, &((PlacedObject*)other)->m110, &b);
     } else {
-        b = *(Mat4A*)g_identityMatrix4;
+        b = g_identityMatrix4.m;
     }
     h = self->curve;
     if (h->vt->m04) {

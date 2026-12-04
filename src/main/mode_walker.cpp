@@ -126,8 +126,6 @@ AnimRecord* FindAnimRecord(s32 key);
 
 
 
-extern Rgba4 g_defaultModelColor;
-
 extern "C" f32 Cosine(f32 x);
 
 
@@ -421,7 +419,7 @@ void ApplyModeWalkerTint(ModeWalker* o, void* a, void* b)
         c.b = (u8)(u * g_defaultModelColor.b + w * from[2]);
         c.a = g_defaultModelColor.a;
     } else {
-        c = g_defaultModelColor;
+        c = g_defaultModelColor.color;
     }
     SetObjectTreeRecordValue(o, *(u32*)&c);
     ApplyPlacedObjectTransform(o, (Camera*)a, (ScaledTransform*)b);

@@ -55,6 +55,9 @@ struct FrameTarget {
     };
     s32 flag;               // 0x0C: or-ed into the first tag (func_001694A0)
 };
+// The pool of mesh queue entries (in .bss): QueueMeshStrip and PrepareRangeRecord take the next
+// one, up to 0x4000.
+extern FrameTarget g_meshQueueEntries[];
 struct FrameLink {
     FrameSource* src;      // 0x00
     FrameTarget* dst;       // 0x04

@@ -12,6 +12,7 @@
 #include "fpu.h"
 #include "asm_func.h"
 #include "c35.h"
+#include "globals.h"
 #include "functions/class75_list.h"
 #include "functions/collider.h"
 #include "functions/matrix.h"
@@ -64,8 +65,6 @@ void DrawC52Object(C52* self, void* arg1, void* arg2)
 }
 
 extern "C" f32 Arccosine(f32 x);
-extern Vec4 g_zeroVector;
-extern Vec4 g_unitXVector;
 
 // v made unit length, or fallback when shorter than 0.0001.
 static inline void NormalizeVector(Vec4& v, const Vec4& fallback)
@@ -168,7 +167,7 @@ void ApplyLinkConstraint(PlacedObject* self)
         if (reach < d) {
             *(Vec*)&diff = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / d));
             *(Vec*)&to = Vu0::Add(Vec::Of(((PlacedObject*)rec->linkParent)->v140), Vec::Of(diff));
-            SetPlacedObjectVelocity(self, &g_zeroVector);
+            SetPlacedObjectVelocity(self, (Vec4*)&g_zeroVector);
             TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &to, &to);
             self->desc02()->m1D(self, &to);
         }

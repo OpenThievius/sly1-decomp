@@ -20,6 +20,8 @@
 #include "vu0.h"
 #include "object_finder.h"
 #include "list_walk.h"
+#include "pad_record.h"
+#include "globals.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/collider.h"
@@ -223,7 +225,6 @@ void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
 
 struct PathFollower;
 
-extern u8 g_padRecord[];
 
 // The masked collider's reaction to an event from another object: ignored while it holds something
 // or if the source is not one of its kinds or accepted (IsObjectAccepted), and taken without effect
@@ -273,7 +274,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     }
     if (ev->source == GetActiveSwitchedCollider()) {
         if ((ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
-            StartPadRecordPattern((PadRecord*)g_padRecord, 9, 0.3f);
+            StartPadRecordPattern(&g_padRecord, 9, 0.3f);
         }
     }
     counter = &self->hitCount;
@@ -293,7 +294,6 @@ void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in,
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-extern u8 g_zeroVector[];
 
 // The sound a released zone plays (the block at 0x6B4, func_0013DAF0).
 struct ZoneSound {
@@ -363,13 +363,13 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             }
             if (node->desc->flags & 1) {
                 if ((u32)(e->kind - 2) < 2) {
-                    node->desc02()->m20(node, (Vec4*)g_zeroVector);
-                    node->desc02()->m21(node, (Vec4*)g_zeroVector);
+                    node->desc02()->m20(node, (Vec4*)&g_zeroVector);
+                    node->desc02()->m21(node, (Vec4*)&g_zeroVector);
                 } else if (IsObjectOfKind(node, 0x2E) || IsObjectOfKind(node, PICKUP_CLASS_PICKUP)) {
                     Mat3 m;
                     RotateMatrixUpright(&node->rot, 0, &m);
                     node->desc02()->m1E(node, &m);
-                    node->desc02()->m21(node, (Vec4*)g_zeroVector);
+                    node->desc02()->m21(node, (Vec4*)&g_zeroVector);
                     if (IsObjectOfKind(node, 0x2E)) {
                         SetColliderAnchors(node, 0, 0, 3, 0);
                     } else if (IsObjectOfKind(node, PICKUP_CLASS_TREASURE_KEY)) {
@@ -766,7 +766,7 @@ s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* a, Vec4* b, s32* groups, s32 ma
                     span->face54 = top->face;
                     Quad16* src = (Quad16*)top->face;
                     if (src == 0) {
-                        src = (Quad16*)g_zeroVector;
+                        src = (Quad16*)&g_zeroVector;
                     }
                     span->q[3] = *src;
                     span->time[1] = top->t;
@@ -1374,9 +1374,6 @@ void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in,
 void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* in, Mat3* out);
 void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 void CopyMemory(void* dst, void* src, u32 size);
-extern const Vec4 g_unitXVector;
-extern const Vec4 g_unitYVector;
-extern const Vec4 g_unitZVector;
 
 static inline Vec4* RowOf(Mat3* m, s32 i)
 {
@@ -1586,9 +1583,6 @@ s32 FindLargestEntryIndex(TriggerZone* s, f32* out)
     return idx;
 }
 
-extern u8 g_zeroVector[];
-
-
 // The trigger zone's per-step motion: the collider's, then, in state 0 or 1, steers the zone toward
 // the stored point (state 0) or rotation (state 1) of its chosen index, or the first one while in
 // mode 4.
@@ -1602,7 +1596,7 @@ void StepTriggerZone(TriggerZone* self, f32 t)
             if (self->zone.mode != 4) {
                 p += self->chosenIndex << 4;
             }
-            SteerColliderTowardPosition(self, (Vec4*)p, (f32*)self->p20C, (Vec4*)g_zeroVector, (f32*)self->p210, t);
+            SteerColliderTowardPosition(self, (Vec4*)p, (f32*)self->p20C, (Vec4*)&g_zeroVector, (f32*)self->p210, t);
         }
         break;
     case 1:
@@ -1611,7 +1605,7 @@ void StepTriggerZone(TriggerZone* self, f32 t)
             if (self->zone.mode != 4) {
                 p += self->chosenIndex * 0x30;
             }
-            SteerColliderTowardRotation(self, (Mat3*)p, (f32*)self->p214, (Vec4*)g_zeroVector, (f32*)self->p218, t);
+            SteerColliderTowardRotation(self, (Mat3*)p, (f32*)self->p214, (Vec4*)&g_zeroVector, (f32*)self->p218, t);
         }
         break;
     }
@@ -1675,7 +1669,6 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
     }
 }
 
-extern Player* g_player;
 
 s32 FindNearestStoredPoint(TriggerZone* self, f32* out);
 void ClearRootTries(PlacedObject* self);

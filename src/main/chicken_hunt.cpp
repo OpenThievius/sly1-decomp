@@ -39,6 +39,7 @@
 #include "pad_record.h"
 #include "ramp_profile.h"
 #include "object_finder.h"
+#include "globals.h"
 #include "functions/agent.h"
 #include "functions/agent_registration.h"
 #include "functions/camera.h"
@@ -95,9 +96,6 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev);
 
 void RemoveBombRooster(ChickenHuntManager* self, BombRoosterAgent* agent);
 
-extern u8 g_zeroVector[];
-extern u8 g_zeroVector[];
-
 void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
 void ReleaseBombRoosterPair(ChickenHuntManager* self);
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
@@ -116,11 +114,6 @@ typedef s32 (*ColliderQueryFn)(void* self);
 struct ColliderQuerySlots { ColliderQueryFn* vtbl; };
 
 void ComputeChickenHuntRates(ChickenHuntManager* self);
-extern u8 g_zeroVector[];
-extern u8 g_zeroVector[];
-
-extern u8 g_zeroVector[];
-
 typedef void (*TimerDoneFn)(void* self);
 void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
 
@@ -306,8 +299,6 @@ void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
         break;
     }
 }
-
-extern const Vec4 g_unitXVector;
 
 // Tells whether an agent is free to take part: not while pad select is held or in states 4, 0xB
 // or 0x10, and only when its target is near (within the near radius and in front of the target's
@@ -713,8 +704,8 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         GetObjectWorldRotation((BaseObject*)slot->anchor, (Mat3*)rotp);
         agent->desc02()->m1D(agent, posp);
         agent->desc02()->m1E(agent, (Mat3*)rotp);
-        agent->desc02()->m20(agent, (Vec4*)g_zeroVector);
-        agent->desc02()->m21(agent, (Vec4*)g_zeroVector);
+        agent->desc02()->m20(agent, (Vec4*)&g_zeroVector);
+        agent->desc02()->m21(agent, (Vec4*)&g_zeroVector);
         if (made == 0) {
             anchor = pos;
         }
@@ -758,8 +749,8 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     GetObjectWorldRotation((BaseObject*)s->anchor, (Mat3*)v1);
     c->desc02()->m1D(c, (Vec4*)v0);
     c->desc02()->m1E(c, (Mat3*)v1);
-    c->desc02()->m20(c, (Vec4*)g_zeroVector);
-    c->desc02()->m21(c, (Vec4*)g_zeroVector);
+    c->desc02()->m20(c, (Vec4*)&g_zeroVector);
+    c->desc02()->m21(c, (Vec4*)&g_zeroVector);
     CreateAnimationPlayerWithoutPresetTargets((Animation*)s->animation, (BaseObject*)s->obj, 0.0f, 1.0f, 0, (AnimationPlayer**)&s->key);
     AddAnimationPlayerRecordCallback((AnimationPlayer*)s->key, (PlacedObject**)self);
     self->chickensOut = self->chickensOut + 1;

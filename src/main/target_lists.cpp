@@ -101,8 +101,6 @@ void EndGifPacket(PacketWriter* f);
 void AddDmaEndTag(PacketWriter* f);
 void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 
-extern FrameTarget g_meshQueueEntries[];
-
 void AppendToList(ObjectList* self, void* item);
 void RemoveFromList(ObjectList* list, void* item);
 

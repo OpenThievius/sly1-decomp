@@ -16,6 +16,7 @@
 #include "aim_blend_grid.h"
 #include "vu0.h"
 #include "object_finder.h"
+#include "pad_record.h"
 #include "functions/base_object.h"
 #include "functions/effect_spawner.h"
 #include "functions/pad_input.h"
@@ -131,8 +132,6 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx);
 ScriptScope* GetScriptEntryScope(s32 index, World* self);
-
-extern u8 g_padRecord[];
 
 // The table's records (script_builtin.h): D_00259DE8 is the count word of the last record of the first
 // label (func_00117668's, 0x259DE4), the one word func_00117668 reads.
@@ -3442,10 +3441,10 @@ ScriptValue* StartScriptPadRecordPattern(ScriptValue* ret, s32 count, ScriptValu
     ScriptValue t;
     ScriptValue u;
     InitScriptValue(&t);
-    void* p = g_padRecord;
+    PadRecord* p = &g_padRecord;
     s32 n = args[0].i;
     ConvertScriptValueToFloat(&u, args + 1);
-    StartPadRecordPattern((PadRecord*)p, n, u.f);
+    StartPadRecordPattern(p, n, u.f);
     DestroyScriptValue(&u, 2);
     CopyConstructScriptValue(ret, &t);
     DestroyScriptValue(&t, 2);

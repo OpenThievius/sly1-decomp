@@ -11,6 +11,7 @@
 
 #include "placed_object.h"
 struct AnimRecord;
+struct FrameTarget;
 
 struct RangeRecord {
     AnimRecord* link;       // 0x00: what func_001B4688 finds for a key (func_001B1CF8; 0x2C when -1); func_001B1B38 reads its word 0xC
@@ -35,7 +36,7 @@ struct RangeRecord {
     u8 padC4[0xD0 - 0xC4];
     u8 packetBlock[0x20];   // 0xD0: the packet buffer memory the record's packet is built in
     u8 padF0[0x2D0 - 0xF0];
-    u8* meshQueueEntry;     // 0x2D0: func_001B1B38
+    FrameTarget* meshQueueEntry;    // 0x2D0: its entry of g_meshQueueEntries (func_001B1B38)
     u8 pad2D4[0x2E0 - 0x2D4];
 };
 

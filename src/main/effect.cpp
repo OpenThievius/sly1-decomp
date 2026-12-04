@@ -2353,7 +2353,6 @@ void* CopyQuadword(u128* out, void* src);
 void* StoreQuadword(u128* out, u128 v);
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
-extern const Vec4 g_unitZVector;
 
 // Aims an effect along its direction: works out how far it can travel from the peak of the
 // source's curve and sweeps that segment against the candidate colliders; if something is hit the
@@ -2707,7 +2706,3 @@ void SendEffectMessagesAtRate(Effect* self, f32 scale)
 }
 
 LINKER_REMNANT(func_001A3AC8);
-
-extern const Vec4 g_unitZVector;
-
-

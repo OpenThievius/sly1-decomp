@@ -71,6 +71,21 @@ struct Rgba4 {
     u8 a;                   // 0x03
 };
 
+// A colour as its four channels or as one word (r | g << 8 | b << 16 | a << 24), built from the
+// word.
+struct ColorWord {
+    union {
+        struct { u8 r, g, b, a; };
+        u32 rgba;
+        Rgba4 color;
+    };
+    ColorWord(u32 v) { rgba = v; }
+};
+
+// The colour a model is drawn with when it has none of its own, and the one the tints blend from:
+// 0x80101010 (placed_object_model.cpp defines it, set by its static initialiser).
+extern ColorWord g_defaultModelColor;
+
 // Three floats: a point or a direction without the fourth word (24 views).
 struct Vec3 {
     f32 x;                  // 0x00
@@ -104,6 +119,12 @@ struct __attribute__((aligned(16))) Mat4A {
     f32 m[4][4];            // 0x00
 };
 
+// A Mat4A and the 0x30 zero bytes after it, which one label holds: the 4x4 identity's.
+struct PaddedMat4A {
+    Mat4A m;                // 0x00
+    f32 zeros[12];          // 0x40: read by nothing
+};
+
 typedef char check_Quadratic16[sizeof(Quadratic16) == 0x10 && __alignof__(Quadratic16) == 16 ? 1 : -1];
 typedef char check_Quad16[sizeof(Quad16) == 0x10 && __alignof__(Quad16) == 16 ? 1 : -1];
 typedef char check_Quad4[sizeof(Quad4) == 0x10 && __alignof__(Quad4) == 4 ? 1 : -1];
@@ -116,5 +137,14 @@ typedef char check_Vec4U[sizeof(Vec4U) == 0x10 && __alignof__(Vec4U) == 4 ? 1 : 
 typedef char check_Mat3U[sizeof(Mat3U) == 0x30 && __alignof__(Mat3U) == 4 ? 1 : -1];
 typedef char check_Mat4[sizeof(Mat4) == 0x40 && __alignof__(Mat4) == 4 ? 1 : -1];
 typedef char check_Mat4A[sizeof(Mat4A) == 0x40 && __alignof__(Mat4A) == 16 ? 1 : -1];
+typedef char check_PaddedMat4A[sizeof(PaddedMat4A) == 0x70 ? 1 : -1];
+
+// The 4x4 identity, in .rodata (global_tables.cpp defines it): effect_spawner, range_record,
+// world_listed_object and point_graph copy its matrix as a starting transform.
+extern const PaddedMat4A g_identityMatrix4;
+
+// Sixteen zero bytes (warp_menu.cpp defines it): the fallback GetAimYawCurve and GetAimPitchCurve
+// copy when the object has no aim attachment, and the pull StepStandIn steers with when idle.
+extern Quad16 g_zeroQuad;
 
 #endif

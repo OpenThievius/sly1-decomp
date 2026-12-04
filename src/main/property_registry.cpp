@@ -7,10 +7,6 @@
 #include "common.h"
 #include "property_descriptor.h"
 
-
-
-extern PropertyDescriptor g_objectPropertyDescriptors[1179];
-
 // The property lists, by class: (id, descriptor of D_002505D8, filled at startup).
 #define PROP(id, n) { id, &g_objectPropertyDescriptors[n] }
 extern const PropertyEntry g_classRootProperties[2] = {

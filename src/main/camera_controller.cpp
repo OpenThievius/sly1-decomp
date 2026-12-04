@@ -38,6 +38,7 @@
 #include "mul_rotation.h"
 #include "pad_record.h"
 #include "ramp_profile.h"
+#include "globals.h"
 #include "functions/agent.h"
 #include "functions/camera.h"
 #include "functions/iop_commands.h"
@@ -56,8 +57,6 @@ struct BaseObject;
 struct Mat3;
 struct Vec4;
 
-
-extern Player* g_player;
 extern f32 g_timeScale;
 
 void SetCameraControllerOwner(CameraController* self, Camera* owner);
@@ -258,7 +257,6 @@ static inline f32 ClampFloat(f32 v, f32 lo, f32 hi)
     }
     return v;
 }
-extern Player* g_player;
 extern f32 g_cameraPlacementEase;
 extern f32 g_cameraPitchMin;
 extern f32 g_cameraPitchMax;
@@ -314,9 +312,6 @@ static inline f32 Blend(f32 t, f32 a, f32 b)
     return (1.0f - t) * a + t * b;
 }
 
-extern const Vec4 g_unitXVector;
-extern const Vec4 g_unitYVector;
-extern const Vec4 g_unitZVector;
 extern void* D_002704F4;
 extern f32 D_002704F8;
 extern s32 D_00270518;

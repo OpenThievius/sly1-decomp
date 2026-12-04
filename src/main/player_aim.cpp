@@ -33,7 +33,6 @@
 struct BaseObject;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern const T2195_Vt g_ownerPoseSourceMethods;
 
 // The pose source that adds up the offsets of the attachments after it (D_0021A9A8): the number
 // of them to take.

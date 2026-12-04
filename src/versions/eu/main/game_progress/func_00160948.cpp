@@ -7,7 +7,7 @@ void ResumeAtSavedLevel(void)
 {
     SessionKey* k = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (k == 0) {
-        k = (SessionKey*)((u8*)&g_titleLevelKey + D_eu_00263710 * 0x20);
+        k = (SessionKey*)((IdentityKey*)&g_titleLevelKey + D_eu_00263710);
     }
     ClearTwoWords(D_002623D8);
     if (g_elementStack.resumeState != 1 || g_saveData->totalTime != 0.0f || !SessionKey::Same(k, (SessionKey*)&g_loadedLevelKey)) {

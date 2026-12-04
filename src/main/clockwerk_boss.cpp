@@ -529,8 +529,6 @@ void HandleJetpackActivation(Jetpack* self, void* active)
         self->pulseActive = 0;
     }
 }
-extern Rgba4 g_defaultModelColor;
-
 extern "C" f32 Cosine(f32 x);
 
 // Draw-time tint of the jetpack: sets its object-tree colour to the base colour
@@ -581,7 +579,7 @@ void ApplyJetpackHurtTint(Jetpack* self, void* s, void* out)
         res.b = (s32)((1.0f - k) * g_defaultModelColor.b + k * col[2]);
         res.a = g_defaultModelColor.a;
     } else {
-        res = g_defaultModelColor;
+        res = g_defaultModelColor.color;
     }
     SetObjectTreeRecordValue(self, *(u32*)&res);
     ApplyPlacedObjectTransform(self, (Camera*)s, (ScaledTransform*)out);

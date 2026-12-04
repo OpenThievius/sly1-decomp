@@ -3,11 +3,9 @@
 #include "pause_menu_page.h"
 #include "asm_func.h"
 #include "key_id.h"
+#include "screen_element.h"
 #include "functions/iop_commands.h"
 #include "functions/text_format.h"
-
-// Types other files define, named by the parameters of their functions declared here.
-struct PauseMenu;
 
 // The sector check's state, the word before this file's .data: GCC aligns the read errors
 // (24 bytes) to 8, so a .data that started at 0x2613EC would put them at 0x261400.
@@ -27,7 +25,6 @@ extern const u32 g_discCheckExpectedCrc[2];
 extern u8 D_002701B8[];
 extern u8 g_discCheckSectorBuffer[];
 extern u32 g_crc32Table[];
-extern u8 g_pauseMenuElement[];
 
 struct ReadMode;
 s32 StartDiscRead(s32 a0, s32 a1, void* a2, ReadMode* a3);
@@ -160,7 +157,7 @@ void StepDiscSectorCheck(void)
         if (CheckDiscChanged(2, tmp) != 0) {
             if (tmp[0] != 0) {
                 if (RefreshDiscStatus() == 0) {
-                    SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 2, PAUSE_MENU_PAGE_DISC_REMOVED);
+                    SetPauseMenuLayerPage(&g_pauseMenuElement, 2, PAUSE_MENU_PAGE_DISC_REMOVED);
                     g_discSectorCheckState = 1;
                 }
             }
@@ -190,7 +187,7 @@ void StepDiscSectorCheck(void)
             if ((s32)crc != (s32)g_discCheckExpectedCrc[0]) {
                 g_discSectorCheckState = 1;
             } else {
-                SetPauseMenuLayerPage((PauseMenu*)g_pauseMenuElement, 2, PAUSE_MENU_PAGE_NONE);
+                SetPauseMenuLayerPage(&g_pauseMenuElement, 2, PAUSE_MENU_PAGE_NONE);
                 g_discSectorCheckState = 3;
             }
         }

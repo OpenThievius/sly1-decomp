@@ -626,8 +626,6 @@ void SetTintBlendColliderTracked(TintBlendCollider* self, void* p)
     }
 }
 
-extern Rgba4 g_defaultModelColor;
-
 struct UnitClamp {
     static f32 Of(f32 v, f32 lo, f32 hi)
     {
@@ -666,7 +664,7 @@ void ApplyTintBlendColliderTint(TintBlendCollider* self, void* a1, void* a2)
             out.b = (s32)(inv * g_defaultModelColor.b + k * col.b);
             out.a = g_defaultModelColor.a;
         } else {
-            out = g_defaultModelColor;
+            out = g_defaultModelColor.color;
         }
         SetObjectTreeRecordValue(self, *(u32*)&out);
         ApplyPlacedObjectTransform(self, (Camera*)a1, (ScaledTransform*)a2);

@@ -2271,20 +2271,19 @@ struct EffectSpinRecord {
     s32 mode;           // 0x40
     void* frame;        // 0x44
 };
-extern const Mat4A g_identityMatrix4;
 
 // Builds the spawner's per-step transform: a scale and translation, turned by the spin's axis (in
 // the spin frame's world axes when the mode is 1) at rate times dt, multiplied and scaled by dt;
 // the result goes to out.
 void TurnMatrixBySpin(EffectSpinRecord* spin, f32 dt, f32* out)
 {
-    Mat4A place = g_identityMatrix4;
+    Mat4A place = g_identityMatrix4.m;
     Mat4A turn;
     place.m[2][2] = place.m[1][1] = place.m[0][0] = spin->scale;
     place.m[3][0] = spin->tx;
     place.m[3][1] = spin->ty;
     place.m[3][2] = spin->tz;
-    turn = g_identityMatrix4;
+    turn = g_identityMatrix4.m;
     if (spin->rate != 0.0f) {
         Quad16 axis;
         if (spin->mode == 1 && spin->frame != 0) {

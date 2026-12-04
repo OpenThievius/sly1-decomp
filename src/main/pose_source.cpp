@@ -44,12 +44,9 @@
 #include "script_value.h"
 
 #include "ramp_profile.h"
+#include "globals.h"
 
 void* AllocateBackMemory(s32 size);
-
-
-
-extern u8 g_objectPropertyDescriptors[];
 
 
 s32 ReadBufferedS16(BufferedStream* self);
@@ -204,8 +201,6 @@ extern const PositionCurveVt g_positionCurveKind0Methods;
 extern const PositionCurveVt g_positionCurveKind1Methods;
 extern const PositionCurveVt g_positionCurveKind2Methods;
 
-extern u8 g_zeroVector[];
-
 
 extern const RotationCurveVt g_rotationCurveKind0Methods;
 extern const RotationCurveVt g_rotationCurveKind1Methods;
@@ -214,8 +209,6 @@ extern const RotationCurveVt g_rotationCurveKind2Methods;
 extern const ScaleCurveVt g_scaleCurveKind0Methods;
 extern const ScaleCurveVt g_scaleCurveKind1Methods;
 void* AllocateZeroedFrontMemory(s32 n);
-
-extern u8 g_ownerPoseSourceMethods[];
 
 typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
 
@@ -500,7 +493,7 @@ void ReadPropertyRecords(void* self, void* obj)
 {
     s32 r;
     while ((r = ReadBufferedS16((BufferedStream*)obj)) >= 0) {
-        ApplyPropertyRecord(self, (PropertyDescriptor*)(g_objectPropertyDescriptors + (r << 5)), (BufferedStream*)obj);
+        ApplyPropertyRecord(self, &g_objectPropertyDescriptors[r], (BufferedStream*)obj);
     }
 }
 
@@ -1236,7 +1229,7 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* o, PlacedObject* cam, s32 
                 u128 w = Vu0::FromFloat(wt);
                 u128 acc = Vu0::Q(*out0);
                 Vu0::Q(k) = w;
-                Vu0::Q(*out0) = Vu0::MulAddX(acc, Vu0::Q(cam ? cam->v190 : *(Vec4*)g_zeroVector), w);
+                Vu0::Q(*out0) = Vu0::MulAddX(acc, Vu0::Q(cam ? cam->v190 : g_zeroVector), w);
             }
         } else {
             f32 a, b;
@@ -1326,7 +1319,7 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* o, PlacedObject* cam, s32 
         if (!tg) {
             if (!out0)
                 continue;
-            Vu0::Set(x0, Vu0::Q(cam ? cam->v1D0 : *(Vec4*)g_zeroVector));
+            Vu0::Set(x0, Vu0::Q(cam ? cam->v1D0 : g_zeroVector));
         } else {
             f32 a, b;
             if (!seq) {
@@ -1645,7 +1638,7 @@ Attachment* CreatePoseSource(World* root, PlacedObject* value, const T2195_Vt* t
 // Creates an owner-type pose source on the given world and owner and copies this one into it.
 Attachment* ClonePoseSource(Attachment* self, World* a, PlacedObject* b)
 {
-    Attachment* node = CreatePoseSource(a, b, (const T2195_Vt*)g_ownerPoseSourceMethods);
+    Attachment* node = CreatePoseSource(a, b, &g_ownerPoseSourceMethods);
     node->vt->copy(node, self);
     return node;
 }
@@ -1688,7 +1681,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
             ConstrainColliderVector(m, (u8*)&((Collider*)m)->v440, (u8*)&m->v150, local, 0);
             m->desc02()->m20(m, (Vec4*)local);
         } else {
-            SetPlacedObjectVelocity(m, (Vec4*)g_zeroVector);
+            SetPlacedObjectVelocity(m, (Vec4*)&g_zeroVector);
         }
     }
     if (self == b && m->orientationAttachment == 0 && (flags & 2) != 0) {
@@ -1696,7 +1689,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
             ConstrainColliderVector(m, (u8*)&((Collider*)m)->v460, (u8*)&m->v160, local, 0);
             m->desc02()->m21(m, (Vec4*)local);
         } else {
-            SetPlacedObjectSpin(m, (Vec4*)g_zeroVector);
+            SetPlacedObjectSpin(m, (Vec4*)&g_zeroVector);
         }
     }
     PushFreeSlot(&m->world->pool1B20, self);
@@ -1707,7 +1700,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
 void GetOwnerPosition(Attachment* self, Vec4* out1, Vec4* out2)
 {
     *out1 = self->owner->v190;
-    *out2 = *(Vec4*)g_zeroVector;
+    *out2 = g_zeroVector;
     if (self->owner->desc02()->m28 != 0) {
         ((PositionOutToldFn)self->owner->desc02()->m28)(self->owner, out1);
     }
@@ -1717,7 +1710,7 @@ void GetOwnerPosition(Attachment* self, Vec4* out1, Vec4* out2)
 void GetOwnerRotation(Attachment* self, Mat3* out1, Vec4* out2)
 {
     *out1 = self->owner->m1A0;
-    *out2 = *(Vec4*)g_zeroVector;
+    *out2 = g_zeroVector;
     ((FrameOutToldFn)self->owner->desc02()->m29)(self->owner, out1, out2);
 }
 
@@ -1803,7 +1796,7 @@ void ApplyPoseSource(Attachment* self, s32 flag)
 // limited by 1 over the frame time).
 void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* a, Vec4* b, Vec4* out)
 {
-    Vec4 force = *(Vec4*)g_zeroVector;
+    Vec4 force = g_zeroVector;
     Vec4 d;
     f32* k = (f32*)self->p20C;
     f32* k2;
@@ -1836,7 +1829,6 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* a, Vec4
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
 extern f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
-extern const Vec4 g_unitXVector;
 
 // Moves the owner's position toward what the pose source gives (position A and velocity B), once
 // per frame, by mode: 2 and 7 copy it; 1 integrates a spring acceleration; 3, 6 and 9 move toward
@@ -1950,7 +1942,7 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
 // p218, limited by 1 over the frame time).
 void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* rot, Vec4* spin, Vec4* out)
 {
-    Vec4 force = *(Vec4*)g_zeroVector;
+    Vec4 force = g_zeroVector;
     if (self->p214 != 0) {
         Mat3 m;
         Vec4 axis;
@@ -2105,7 +2097,7 @@ void ApplyPoseSourceRotation(Attachment* self)
             }
             if (still) {
                 owner->rot = A;
-                owner->v160 = *(Vec4*)g_zeroVector;
+                owner->v160 = g_zeroVector;
             } else {
                 Vec4 w;
                 Mat3 m;
@@ -2281,13 +2273,13 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* src)
     self->pos = &src->v190;
     self->rot = &src->m1A0;
     self->count = &src->valueCount;
-    self->vec = (Vec4*)g_zeroVector;
-    self->vec2 = (Vec4*)g_zeroVector;
+    self->vec = (Vec4*)&g_zeroVector;
+    self->vec2 = (Vec4*)&g_zeroVector;
     self->values = src->defaultValues;
     Rec2195_224* o = (Rec2195_224*)src->linkRecord;
     if (o != 0) {
         if (o->flags & 0x20) {
-            self->p30 = (f32*)g_zeroVector;
+            self->p30 = (f32*)&g_zeroVector;
             self->p2C = &o->initialAngle;
         }
     }
@@ -2467,7 +2459,7 @@ void GetAimPoseRotation(TiltValueAttachment* self, Mat3* out, Vec4* vec)
         Vu0::Q(dir) = Vu0::MulAddX(Vu0::Q(dir), Vu0::DivX(Vu0::Sub(Vu0::Q(vel), Vu0::Q(owner->v150)), Vu0::ScalarAt(self->sampleTime)), w1);
     }
     BuildBasisFromXAndZHint(&owner->v150, &dir, out);
-    *vec = *(Vec4*)g_zeroVector;
+    *vec = g_zeroVector;
 }
 
 // Removes the track's pose source from its player's list, clears the player's driven pointer if it

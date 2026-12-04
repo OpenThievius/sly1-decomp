@@ -40,6 +40,10 @@ struct PropertyDescriptor {
 
 typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -1];
 
+// The 1,179 descriptors FillObjectPropertyTable fills at startup (object_host_functions.cpp
+// defines them); the registry's lists point into them.
+extern PropertyDescriptor g_objectPropertyDescriptors[1179];
+
 // One property of a class in the registry (g_classPropertyLists, D_00244950): its id and its
 // descriptor. A class's list is sorted by id; FindPropertyDescriptor binary-searches it.
 struct PropertyEntry {

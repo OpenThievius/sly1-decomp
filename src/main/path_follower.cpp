@@ -208,7 +208,6 @@ struct RingSource {
 
 typedef void (*RingDrawFn)(void* request);
 extern "C" f32 Cosine(f32 x);
-extern Rgba4 g_defaultModelColor;
 
 struct RingClamp {
     static f32 Of(f32 x, f32 lo, f32 hi)
@@ -272,7 +271,7 @@ void QueuePlayerEffectRingDraw(Player* self, RingSource* a, void* b)
             c.b = (u8)(u * g_defaultModelColor.b + w * from[2]);
             c.a = g_defaultModelColor.a;
         } else {
-            c = g_defaultModelColor;
+            c = g_defaultModelColor.color;
         }
         SetObjectTreeRecordValue(self, *(u32*)&c);
     }
@@ -528,8 +527,6 @@ s32 TestStandInMayContact(StandIn* self, Collider* value)
     }
     return TestCollidersMayContact(self, value);
 }
-
-extern Quad16 g_zeroQuad;
 
 // k times the vector at p, into dst (the quadword helpers' product).
 static inline void StoreScaledQuadword(Vec4* dst, f32 k, u8* p)

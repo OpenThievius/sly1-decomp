@@ -487,7 +487,6 @@ void FaceAgentFromAnimationMotion(Agent* self)
 
 void ClearRootTries(PlacedObject* self);
 extern f32 g_contactSideSigns[];
-extern const Vec4 g_zeroVector;
 
 struct AgentBody {
     u8 pad00[0x80];
@@ -1433,9 +1432,6 @@ s32 GetAgentSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE
 
 #include "object_message.h"
 struct HitRequest;
-
-
-extern const Vec4 g_unitXVector;
 
 // The agent's reaction to a hit on an object: ignored while requests are blocked or the object is
 // in the target pool; otherwise the generic handler runs. When the hit counts, the agent turns away

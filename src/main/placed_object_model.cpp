@@ -42,6 +42,7 @@
 #include "word_copy.h"
 #include "camera.h"
 #include "object_finder.h"
+#include "globals.h"
 #include "functions/camera.h"
 #include "functions/game_progress.h"
 #include "functions/link_constraint.h"
@@ -112,7 +113,6 @@ void WriteMorphTargetMscal(s32 mode, void* obj);
 
 
 
-extern PacketWriter g_vifPacketWriter;
 extern u8 g_flushBatchProgram[];
 
 void FlipVifBaseOffset(void);
@@ -1472,7 +1472,6 @@ struct PartRecord {
     u8 pad00[0x04];
     u8* packets;            // 0x04: 0x30 bytes an entry
 };
-extern FrameTarget g_meshQueueEntries[];
 s32 GetAnimatorSize(s32 type);
 
 // Moves a pointer that points into the block at `from` (`size` bytes) to the same place in the

@@ -15,6 +15,7 @@
 #include "vu0.h"
 #include "object_finder.h"
 #include "list_walk.h"
+#include "pad_record.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/collider.h"
@@ -355,10 +356,6 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
     }
 }
 
-extern u8 g_padRecord[];
-
-struct PadRecord;
-
 // An event from the active switched collider gives a short pad pattern (unless the event's flag
 // 0x10 is set) and raises the object's flag, and counts as handled; any other event takes the
 // base handling.
@@ -367,7 +364,7 @@ s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev)
     void* r = GetActiveSwitchedCollider();
     if (ev->source == r) {
         if ((ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
-            StartPadRecordPattern((PadRecord*)g_padRecord, 2, 0.2f);
+            StartPadRecordPattern(&g_padRecord, 2, 0.2f);
         }
         RaiseObjectFlag(self);
         return 1;

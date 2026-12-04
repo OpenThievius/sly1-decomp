@@ -1626,7 +1626,7 @@ D_00275AA0	g_onOffCameraProbeOffsets	five offsets (centre, -y 50, +y 50, +z 75, 
 D_00275AF0	g_worldLoadRequest	the WorldLoadRequest built at start-up by its constructor (func_001E4E38) that QueueWorldLoad fills and RunPendingWorldLoad consumes
 D_00275B00	g_worldLoadFlags	g_worldLoadRequest.flags (WorldLoadRequest+0x10, given its own label by the split): the WorldLoadFlag bits of the load under way; ApplyLevelEntryAssist and the level caption test WORLD_LOAD_FLAG_SAME_LEVEL in it
 D_00275B04	g_loadedLevelKey	g_worldLoadRequest.current (WorldLoadRequest+0x14, given its own label by the split): the key of the level loaded last; reloads, checkpoints and the pause menu load it again
-D_00275B28	g_playerLinkedColliderLinks	10 words (three ObjectLink records and a terminator word) StartPlayerLinkedCollider resolves with ResolveObjectLinks(self, 3, ...)
+D_00275B28	g_playerLinkedColliderLinks	the three ObjectLink records StartPlayerLinkedCollider resolves with ResolveObjectLinks(self, 3, ...); the label's tenth word is the next table's alignment on 8
 D_00275B50	g_arcGreyColor	4-byte colour ConstructGreyColor sets to grey (0x80 in each channel) in some case; WriteArcPointVertices blends each point's colour toward it by the point's level
 D_00275B58	g_arcSpriteRange	pair (500, 2500) CreateArcSprite gives the cone volume with SetConeVolumeRange
 D_00275B60	g_raleighBossLinks	the 8-entry ObjectLink table StartRaleighBoss passes to ResolveObjectLinks (warp_menu.cpp 675)

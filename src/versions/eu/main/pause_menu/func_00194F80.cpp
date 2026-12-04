@@ -119,7 +119,7 @@ void DrawPauseMenu(Self_eu_194F80* self)
             LerpColor::Do(&res, cur->color, gray, pulse * pulse);
             cur->color = res;
         }
-        DrawBoxWithFont::Do(self->f210, (TextBoxLayout*)&out, g_gsPacketWriter);
+        DrawBoxWithFont::Do(self->f210, (TextBoxLayout*)&out, &g_gsPacketWriter);
         self->f210->color = saved;
     }
     if (menu->title != -1) {
@@ -135,7 +135,7 @@ void DrawPauseMenu(Self_eu_194F80* self)
         c.b = 0x7F;
         c.a = alpha;
         Setup_eu_194F80::Do(&out, cx, cy, w, h, *(s32*)&c, &self->lines, 1);
-        DrawWrappedAlignedText(&buf, &out, 0, g_gsPacketWriter);
+        DrawWrappedAlignedText(&buf, &out, 0, &g_gsPacketWriter);
         cy += self->lines.height;
         PopFontScale(self->f4);
     }
@@ -197,7 +197,7 @@ void DrawPauseMenu(Self_eu_194F80* self)
         th = (f32)self->f4->height * self->f4->sy;
         Out_eu_194F80 out;
         Setup_eu_194F80::Do(&out, x + (width - width2) * 0.5f, cy + (lineH - th) * 0.5f, w, th, *(s32*)&col, 0, 0);
-        DrawWrappedAlignedText(&buf, &out, 0, g_gsPacketWriter);
+        DrawWrappedAlignedText(&buf, &out, 0, &g_gsPacketWriter);
         PopFontScale(self->f4);
         if (menu->vertical != 0) {
             cy += (f32)self->f4->height * self->f4->sy;

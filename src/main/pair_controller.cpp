@@ -397,8 +397,6 @@ s32 g_padPatternSetting = 0;
 
 
 
-extern const Vec4 g_unitZVector;
-
 // Slot 0 of the walker collider: switched-collider init, both states -1 and a speed scale of
 // 2000.0.
 void InitWalkerCollider(WalkerCollider* self)
@@ -1164,7 +1162,6 @@ void SetPairControllerState(PairController* self, s32 state)
     }
 }
 
-extern const Vec4 g_unitZVector;
 
 // Whether the spot is within reach of n: the xy distance to its position is less than the two radii.
 static inline s32 IsNearSpot(const Vec4& pos, PairedObject* n, PairedObject* o)

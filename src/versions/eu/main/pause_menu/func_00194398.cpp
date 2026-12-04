@@ -5,7 +5,7 @@ void StartPauseMenuExitFade(void)
 {
     FadeRequest args;
     args.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-    args.text = g_titleLevelKey + D_eu_00263710 * 32;
+    args.key = (IdentityKey*)&g_titleLevelKey + D_eu_00263710;
     args.arrivalKeyA = -1;
     args.arrivalKeyB = -1;
     args.flags = 4;

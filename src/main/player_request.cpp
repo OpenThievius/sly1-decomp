@@ -993,7 +993,6 @@ struct __attribute__((aligned(16))) RingEntry {
 s32 CompareSortedTargets(RingEntry* a, RingEntry* b) { if (a->angle < b->angle) return -1; return 1; }
 
 
-extern PacketWriter g_vifPacketWriter;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 void* InitVertexBatch(VertexBatch* b);

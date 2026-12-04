@@ -6,6 +6,7 @@
 #include "shapes.h"
 #include "vu0.h"
 #include "placed_object.h"
+#include "globals.h"
 #include "functions/matrix.h"
 #include "functions/warp_menu.h"
 struct HomogeneousMatrix;
@@ -16,8 +17,6 @@ struct Vec4;
 // Matrices and vectors: identity and transposition, rotations from angles and an axis, the
 // transforms of placed objects, angles back from a matrix or a vector, inversion, a projection;
 // many of them VU0 assembly.
-
-extern u8 g_unitZVector[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Arcsine(f32 x);
@@ -373,8 +372,6 @@ void VectorToAngles(Vec3* v, f32* a1, f32* a2)
     *a2 = ArctangentOfRatio(v->z, Fpu::Sqrt(v->x * v->x + v->y * v->y));
 }
 
-extern u8 g_unitYVector[];
-
 // The product a b of two rotations into out: b's rows each rotated by a.
 static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
 {
@@ -396,15 +393,15 @@ void BuildYawPitchMatrix(f32 yaw, f32 pitch, Mat3* out)
 {
     Mat3 a;
     Mat3 b;
-    BuildAxisAngleMatrix((const Vec4*)g_unitZVector, yaw, &a);
-    BuildAxisAngleMatrix((const Vec4*)g_unitYVector, -pitch, &b);
+    BuildAxisAngleMatrix(&g_unitZVector, yaw, &a);
+    BuildAxisAngleMatrix(&g_unitYVector, -pitch, &b);
     MulRotation(out, a, b);
 }
 
 // Builds a rotation basis whose x axis is x, taking up (z) as the hint for the other axes.
 void BuildBasisFromX(Vec4* x, Mat3* out)
 {
-    BuildBasisFromXAndZHint(x, (const Vec4*)g_unitZVector, out);
+    BuildBasisFromXAndZHint(x, &g_unitZVector, out);
 }
 
 
@@ -416,7 +413,7 @@ void RotateMatrixUpright(Mat3* self, Mat3* scratch, Mat3* out)
     Mat3 m;
     Mat3 t;
     Mat3* z = scratch ? scratch : &local;
-    BuildShortestArcRotation(&self->r[2], (const Vec4*)g_unitZVector, z);
+    BuildShortestArcRotation(&self->r[2], &g_unitZVector, z);
     if (out) {
         u128 x0 = Vu0::RotateUntied(*z, Vu0::Q(self->r[0]));
         u128 x1 = Vu0::RotateUntied(*z, Vu0::Q(self->r[1]));
@@ -570,7 +567,6 @@ s32 InvertMatrix4x4(void* a0, void* a1)
 	return InvertSquareMatrix(4, (f32*)a0, (f32*)a1);
 }
 
-extern const Vec4 g_unitXVector;
 
 // Builds a rotation basis whose x row is the direction x (normalised) and whose z row is
 // perpendicular to both it and the hint, so that the y row lies as near the hint as the x row
@@ -621,8 +617,8 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
     Vec4 a = *from;
     Vec4 b = *to;
     Vec4 axis;
-    Vu0::Q(a) = Vu0::NormalizeOr(Vu0::Q(a), Vu0::Q(*(Vec4*)g_unitZVector));
-    u128 bn = Vu0::NormalizeOr(Vu0::Q(b), Vu0::Q(*(Vec4*)g_unitZVector));
+    Vu0::Q(a) = Vu0::NormalizeOr(Vu0::Q(a), Vu0::Q(g_unitZVector));
+    u128 bn = Vu0::NormalizeOr(Vu0::Q(b), Vu0::Q(g_unitZVector));
     Vu0::Set(b, bn);
     *(u128*)&axis = Vu0::Cross(Vu0::Q(a), bn);
     f32 len = Vu0::ToFloat(Vu0::Length(*(u128*)&axis));
@@ -630,7 +626,7 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
         *(u128*)&axis = Vu0::Cross(Vu0::Q(g_unitXVector), Vu0::Q(a));
         len = Vu0::ToFloat(Vu0::Length(*(u128*)&axis));
         if (len < 0.0001f) {
-            *(u128*)&axis = Vu0::Cross(Vu0::Q(*(Vec4*)g_unitYVector), Vu0::Q(a));
+            *(u128*)&axis = Vu0::Cross(Vu0::Q(g_unitYVector), Vu0::Q(a));
             len = Vu0::ToFloat(Vu0::Length(*(u128*)&axis));
         }
     }
@@ -664,8 +660,6 @@ void BuildUniformScaleAboutPoint(void* point, void* out, f32 s)
     BuildScaleAboutFrame((Vec4*)point, 0, (f32*)&scale, (Mat4A*)out);
 }
 
-extern u8 g_zeroVector[];
-
 // A matrix of zeros.
 static inline void ClearMatrix(Mat4A* m)
 {
@@ -682,7 +676,7 @@ void BuildScaleAboutFrame(Vec4* pos, Mat3* rot, f32* scale, Mat4A* out)
     Mat4A step;
 
     if (pos == 0)
-        pos = (Vec4*)g_zeroVector;
+        pos = (Vec4*)&g_zeroVector;
     if (rot == 0)
         rot = (Mat3*)&g_identityMatrix;
     BuildMatrixFromRotationAndTranslation(pos, rot, &frame);

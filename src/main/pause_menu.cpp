@@ -21,6 +21,8 @@
 #include "screen_fade.h"
 #include "object_finder.h"
 #include "clamp_helper.h"
+#include "identity_key.h"
+#include "globals.h"
 #include "functions/display.h"
 #include "functions/iop_commands.h"
 #include "functions/memory_card.h"
@@ -86,11 +88,6 @@ void SetPauseMenuPage(void* self, s32 v);
 void ChangePauseMenuPage(void* self, s32 a, s32 b);
 void SetPauseMenuPage(void* self, s32 v);
 
-extern u8 g_titleLevelKey[];
-
-
-
-extern u8 g_unitZVector[];
 
 // The two DISPLAY registers at D_00262490 (the screen's position: 12 bits of x, 11 of y).
 // The register at +0x18 is described with 32-bit bit-fields, the one at +0x40 with 64-bit ones;
@@ -195,7 +192,6 @@ extern MenuPage g_pauseMenuPages[33];
 
 extern f32 D_00262CEC;
 extern u8 g_fadeRampProfile[];
-extern u8 g_gsPacketWriter[];
 
 extern "C" f32 Sine(f32 x);
 struct RampProfile;
@@ -896,7 +892,7 @@ void StartPauseMenuExitFade(void)
 {
     FadeRequest args;
     args.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-    args.text = g_titleLevelKey;
+    args.key = (IdentityKey*)&g_titleLevelKey;
     args.arrivalKeyA = -1;
     args.arrivalKeyB = -1;
     args.flags = WORLD_LOAD_FLAG_NEW_SESSION;
@@ -1298,7 +1294,7 @@ void DrawPauseMenu(PauseMenu* self)
             LerpColor::Do(&res, cur->color, gray, pulse * pulse);
             cur->color = res;
         }
-        DrawBoxWithFont::Do(((MenuBoxStyle*)self->frame), &out, g_gsPacketWriter);
+        DrawBoxWithFont::Do(((MenuBoxStyle*)self->frame), &out, &g_gsPacketWriter);
         ((MenuBoxStyle*)self->frame)->color = saved;
     }
     if (menu->title != 0) {
@@ -1313,7 +1309,7 @@ void DrawPauseMenu(PauseMenu* self)
         c.b = 0x7F;
         c.a = alpha;
         SetupLayout::Do(&out, cx, cy, w, h, *(s32*)&c, 1);
-        DrawAlignedText(&buf, &out, 0, (PacketWriter*)g_gsPacketWriter);
+        DrawAlignedText(&buf, &out, 0, &g_gsPacketWriter);
         cy += MeasureTextHeight(&buf, 500.0f);
         PopFontScale(self->font);
     }
@@ -1375,7 +1371,7 @@ void DrawPauseMenu(PauseMenu* self)
         th = (f32)self->font->height * self->font->sy;
         TextBoxLayout out;
         SetupLayout::Do(&out, x + (width - width2) * 0.5f, cy + (lineH - th) * 0.5f, w, th, *(s32*)&col, 0);
-        DrawAlignedText(&buf, &out, 0, (PacketWriter*)g_gsPacketWriter);
+        DrawAlignedText(&buf, &out, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
             cy += (f32)self->font->height * self->font->sy;

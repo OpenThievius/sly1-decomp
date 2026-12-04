@@ -22,14 +22,6 @@ struct MorphTargetHeader
     u16* p;
     s32 count;
 };
-struct ColorWord
-{
-    union {
-        struct { u8 r, g, b, a; };
-        u32 rgba;
-    };
-    ColorWord(u32 v) { rgba = v; }
-};
 struct QuadClear
 {
     static void Clear(u32* q)
