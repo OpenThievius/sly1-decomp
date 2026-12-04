@@ -712,12 +712,12 @@ void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved)
 // with flag 0x10 calls slot 77 (collect).
 s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* a1)
 {
-    if (a1->eventFlags & 0x8) {
+    if (a1->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
         ((SlotFnInt)((void**)self->desc)[25])(self, 0);
         SetColliderAnchors(self, 0, 0, 3, 0);
     }
     HandleObjectEvent(self, a1);
-    if (a1->eventFlags & 0x10) {
+    if (a1->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
         ((SlotFn)((void**)self->desc)[77])(self);
     }
     return 1;

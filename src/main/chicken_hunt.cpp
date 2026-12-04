@@ -82,9 +82,8 @@ struct Scratch_0014BDC8 {
 
 
 
-struct AgentHit;
 struct Agent;
-s32 HandleAgentObjectEvent(Agent* self, AgentHit* ev);
+s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev);
 
 
 // What SetSinCosPair fills: the two results of ComputeSinCos and a word it clears.
@@ -365,7 +364,7 @@ s32 HandleChickenAgentObjectEvent(ChickenAgent* self, void* event)
     if (self->state == 0xB) {
         return 1;
     }
-    if (HandleAgentObjectEvent(self, (AgentHit*)event) == 0) {
+    if (HandleAgentObjectEvent(self, (ObjectEvent*)event) == 0) {
         return 0;
     }
     self->targetNear = 0;
@@ -426,7 +425,7 @@ s32 CanBombRoosterAgentSeeTarget(BombRoosterAgent* self)
 s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ListedAgentView** slot)
 {
     if (self->state == 0x10 || self->state == 0xB) return 1;
-    if (HandleAgentObjectEvent(self, (AgentHit*)slot) == 0) return 0;
+    if (HandleAgentObjectEvent(self, (ObjectEvent*)slot) == 0) return 0;
     ListedAgentView* found = (ListedAgentView*)GetActiveSwitchedCollider();
     ListedAgentView* n = *slot;
     if (n == found) {

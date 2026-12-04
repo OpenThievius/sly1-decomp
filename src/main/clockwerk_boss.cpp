@@ -870,7 +870,7 @@ void PlayClockwerkBossHitAnimation(ClockwerkBoss* self);
 // gives 1.
 s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* msg)
 {
-    if (msg->extraFlags & 0x10) {
+    if (msg->attackMask & 0x10) {
         if (msg->id == self->weakPointId) {
             DecrementGaugeCount(&g_gaugeBarElement);
             PlayClockwerkBossHitAnimation(self);
@@ -1025,7 +1025,7 @@ extern s32 g_clockwerkHeadStateRequest;
 s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
 {
     void* p;
-    if (msg->eventFlags & 0x20) {
+    if (msg->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) {
         s32 n = self->hitsLeft - 1;
         s32 pos = (0 < n);
         self->hitsLeft = pos ? n : 0;
@@ -1034,7 +1034,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
             g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_DEFEATED;
             p = 0;
         } else {
-            s32 flags = msg->extraFlags;
+            s32 flags = msg->attackMask;
             if (flags & 2) {
                 if (g_player == 0) {
                     p = self->hitAnimation;
@@ -1053,7 +1053,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
             }
         }
         ReplaceAnimationPlayer((Animation*)p, self, 1, &self->hitPlayer, 0.0f, 1.0f);
-        msg->eventFlags &= ~0x20;
+        msg->eventFlags &= ~OBJECT_EVENT_FLAG_DAMAGE;
         TriggerScriptEvent(self, 2, 0, 0);
     }
     return HandleObjectEvent(self, msg);

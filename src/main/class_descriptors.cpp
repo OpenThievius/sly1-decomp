@@ -86,7 +86,6 @@ struct HitRequest;
 struct Agent;
 struct AgentDrawArgs;
 struct AgentEvent;
-struct AgentHit;
 struct AgentNotification;
 struct HitRequest;
 struct AgentValueNotice;

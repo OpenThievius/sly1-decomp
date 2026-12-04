@@ -100,8 +100,7 @@ struct EventNotice {
     s32 id;
 };
 struct BufferedStream;
-struct AgentHit;
-s32 HandleAgentObjectEvent(Agent* self, AgentHit* ev);
+s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev);
 extern s32 g_buttonCodeFlags;
 void* AllocateZeroedFrontMemory(s32 n);
 void* AllocateFrontMemory(s32 n);
@@ -530,7 +529,7 @@ s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, AgentEvent* msg)
     } else {
         self->hitsLeft = 0;
     }
-    if (HandleAgentObjectEvent(self, (AgentHit*)msg) == 0) {
+    if (HandleAgentObjectEvent(self, (ObjectEvent*)msg) == 0) {
         return 0;
     }
     args.self = self;

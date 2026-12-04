@@ -1997,8 +1997,8 @@ void ComputeColliderJumpVelocity(Collider* self, f32* p, f32* out, f32 a)
 // 0x30); gives whether the event had any flags.
 s32 HandleObjectEvent(Collider* self, ObjectEvent* shape)
 {
-    if (shape->eventFlags & 0x8) {
-        ApplyColliderImpulseEvent(self, shape->radius, &shape->pos, &shape->v30);
+    if (shape->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
+        ApplyColliderImpulseEvent(self, shape->radius, &shape->pos, &shape->direction);
     }
     return shape->eventFlags != 0;
 }

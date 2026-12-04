@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "object_event.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "agent_state.h"
@@ -1444,16 +1445,6 @@ s32 GetAgentSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE
 #include "object_message.h"
 struct HitRequest;
 
-struct AgentHit {
-    PlacedObject* obj;      // 0x00: what was hit
-    u8 pad04[0x0C - 0x04];
-    s32 flags;              // 0x0C
-    s32 mask;               // 0x10
-    u8 pad14[0x28 - 0x14];
-    f32 height;             // 0x28
-    u8 pad2C[0x30 - 0x2C];
-    Vec4 push;             // 0x30
-};
 
 struct AgentNotice {
     Agent* self;
@@ -1467,32 +1458,32 @@ extern const Vec4 g_unitXVector;
 // in the target pool; otherwise the generic handler runs. When the hit counts, the agent turns away
 // from the push, changes to state 16 (if it has hits left) or 11, tells its member group the hit
 // point and direction and sends itself notification 0x17.
-s32 HandleAgentObjectEvent(Agent* self, AgentHit* ev)
+s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
 {
     SlotMessage msg;
     if (self->requestsBlocked != 0) {
         return 1;
     }
-    if (self->projectilePool != 0 && (ev->obj->desc->flags & 2) != 0 && IsObjectInPool((ObjectPool*)self->projectilePool, (Collider*)ev->obj) != 0) {
+    if (self->projectilePool != 0 && (ev->source->desc->flags & 2) != 0 && IsObjectInPool((ObjectPool*)self->projectilePool, (Collider*)ev->source) != 0) {
         return 1;
     }
-    s32 handled = HandleObjectEvent(self, (ObjectEvent*)ev);
-    if (handled == 0 || (ev->flags & 0x20) == 0) {
+    s32 handled = HandleObjectEvent(self, ev);
+    if (handled == 0 || (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) == 0) {
         return handled;
     }
     void* key = 0;
     s32 i = self->extraClipCount;
     while (--i >= 0) {
         PendingAgentEntry* r = &self->extraClips[i];
-        if (r->mask & ev->mask) {
+        if (r->mask & ev->attackMask) {
             key = r->obj;
             break;
         }
     }
     if (self->turnsToPush != 0) {
-        if (0.0001f < Vu0::ToFloat(Vu0::Length(Vu0::Q(ev->push)))) {
+        if (0.0001f < Vu0::ToFloat(Vu0::Length(Vu0::Q(ev->direction)))) {
             self->facingLocked = 0;
-            f32 heading = ArctangentOfRatio(-ev->push.y, -ev->push.x);
+            f32 heading = ArctangentOfRatio(-ev->direction.y, -ev->direction.x);
             f32 turn = WrapAngle(heading - self->heading);
             SetAgentFacingAngles(self, WrapAngle(self->heading + turn * *(f32*)&self->fBD0), self->pitch);
             TurnColliderTowardHeading(self);
@@ -1502,16 +1493,16 @@ s32 HandleAgentObjectEvent(Agent* self, AgentHit* ev)
     if (self->memberGroup != 0) {
         msg.kind = 6;
         Vu0::Q(msg.vb) = Vu0::Q(self->v140);
-        msg.vb.z = ev->height;
-        if (ev->obj != 0 && (ev->obj->desc->flags & 1) != 0) {
-            Vu0::Q(msg.va) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(ev->obj->v140)), Vu0::Length(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(ev->obj->v140))));
+        msg.vb.z = ev->pos.z;
+        if (ev->source != 0 && (ev->source->desc->flags & 1) != 0) {
+            Vu0::Q(msg.va) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(ev->source->v140)), Vu0::Length(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(ev->source->v140))));
         } else {
-            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->push), Vu0::Q(g_unitXVector)));
+            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->direction), Vu0::Q(g_unitXVector)));
         }
         self->memberGroup->desc->m1B(self->memberGroup, &msg);
     }
     ((AgentNotice*)&msg)->self = self;
-    ((AgentNotice*)&msg)->obj = ev->obj;
+    ((AgentNotice*)&msg)->obj = ev->source;
     self->desc->m0E(self, 0x17, &msg);
     return handled;
 }

@@ -1949,7 +1949,7 @@ void SetPairedState(PairedObject* self, s32 mode)
 // 9 it sends its notify record a message (kind 6, with the hit's vectors, 3000 above in z) and
 // plays sound 0x37. Gives whether the event had any flags.
 s32 HandlePairedHit(PairedObject* o, ObjectEvent* ev) {
-    if (ev->eventFlags & 0x20) {
+    if (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) {
         switch (o->state) {
         case 1: case 2: case 3: case 4: case 5: case 7: case 8:
             SetPairedState(o, 9);
@@ -1966,7 +1966,7 @@ s32 HandlePairedHit(PairedObject* o, ObjectEvent* ev) {
             if (t) {
                 SlotMessage m;
                 m.kind = 6;
-                m.va = ev->v30;
+                m.va = ev->direction;
                 m.vb = ev->pos;
                 m.va.z += 3000.0f;
                 t->desc->m1B(t, &m);
@@ -2105,7 +2105,7 @@ s32 ApplyHitTargetHit(HitTarget* self, ObjectEvent* ev)
 {
     s32 st;
 
-    if ((ev->eventFlags & 0x10) == 0) {
+    if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) == 0) {
         goto done;
     }
     if (self->parent != 0) {
@@ -2124,7 +2124,7 @@ s32 ApplyHitTargetHit(HitTarget* self, ObjectEvent* ev)
         void* obj = self->notifyRecord;
         if (obj != 0) {
             SlotMessage msg;
-            msg.va = ev->v30;
+            msg.va = ev->direction;
             f32 f = msg.va.z + 1000.0f;
             msg.kind = 6;
             msg.vb = ev->pos;

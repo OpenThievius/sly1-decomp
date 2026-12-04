@@ -322,9 +322,9 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
 s32 HandleChildGroupObjectEvent(ChildGroupObject* self, ObjectEvent* ev)
 {
     s32 handled = HandleObjectEvent(self, ev);
-    if (handled != 0 && (ev->eventFlags & 0x10) != 0) {
+    if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0) {
         Vec4 dir;
-        Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(ev->v30), Vu0::Q(g_unitZVector));
+        Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(ev->direction), Vu0::Q(g_unitZVector));
         RecordChildGroupPose(self, 0, 0, &dir);
         StartChildGroupDelay(self, 0.0f);
     }

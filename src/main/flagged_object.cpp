@@ -363,7 +363,7 @@ s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev)
 {
     void* r = GetActiveSwitchedCollider();
     if (ev->source == r) {
-        if ((ev->extraFlags & 0x10) == 0) {
+        if ((ev->attackMask & 0x10) == 0) {
             StartPadRecordPattern((PadRecord*)g_padRecord, 2, 0.2f);
         }
         RaiseObjectFlag(self);

@@ -1807,7 +1807,7 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
 s32 HandleTriggerZoneEvent(TriggerZone* a0, void* a1)
 {
     s32 r = HandleObjectEvent(a0, (ObjectEvent*)a1);
-    if (r != 0 && (((ObjectEvent*)a1)->eventFlags & 4) == 0 && a0->state == 3 && a0->zone.mode == 0) {
+    if (r != 0 && (((ObjectEvent*)a1)->eventFlags & OBJECT_EVENT_FLAG_4) == 0 && a0->state == 3 && a0->zone.mode == 0) {
         SetTriggerZoneMode(a0, 1);
     }
     return r;

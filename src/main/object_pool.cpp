@@ -1288,7 +1288,6 @@ void ShowPandaKingBossBar(void)
 #include "object_message.h"
 
 typedef void (*VFn_1A9AE8)(void* self, SlotMessage* msg);
-struct AgentHit;
 struct Agent;
 extern Player* g_player;
 extern const Vec4 g_unitXVector;
@@ -1299,32 +1298,32 @@ extern const Vec4 g_unitXVector;
 // the event's extra flags and the player's aim mode); then handles the event as an agent.
 s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
 {
-    if (self->hitAnimation != 0 && (ev->eventFlags & 0x20) != 0) {
+    if (self->hitAnimation != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) != 0) {
         self->hitCount = self->hitCount + 1;
         DecrementGaugeCount(&g_gaugeBarElement);
         if (self->memberGroup != 0) {
             SlotMessage msg;
             msg.kind = 6;
             msg.vb = ev->pos;
-            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->v30), Vu0::Q(g_unitXVector)));
+            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->direction), Vu0::Q(g_unitXVector)));
             void* o = self->memberGroup;
             ((VFn_1A9AE8*)(*(void***)o))[0x7C / 4](o, &msg);
         }
         Animation* which;
-        if ((ev->extraFlags & 2) != 0) {
+        if ((ev->attackMask & 2) != 0) {
             if (g_player == 0 || g_player->aimMode == 4 || g_player->aimMode == 6)
                 which = self->hitAnimation;
             else
                 which = self->altHitAnimation;
-        } else if ((ev->extraFlags & 4) != 0) {
+        } else if ((ev->attackMask & 4) != 0) {
             which = self->thirdHitAnimation;
         } else {
             which = self->hitAnimation;
         }
         ReplaceAnimationPlayer(which, self, 1, &self->hitPlayer, 0.0f, 1.0f);
-        ev->eventFlags &= ~0x20;
+        ev->eventFlags &= ~OBJECT_EVENT_FLAG_DAMAGE;
     }
-    return HandleAgentObjectEvent(self, (AgentHit*)ev);
+    return HandleAgentObjectEvent(self, (ObjectEvent*)ev);
 }
 
 // Stores three animation values in the fourth boss (+0xC14, +0xC18, +0xC1C).

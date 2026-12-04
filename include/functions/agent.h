@@ -7,7 +7,6 @@
 #include "common.h"
 
 struct Agent;
-struct AgentHit;
 struct AgentNotification;
 struct AgentSquad;
 struct Animation;
@@ -16,6 +15,7 @@ struct Collider;
 struct ContactLimit03;
 struct FaceRef;
 struct HitRequest;
+struct ObjectEvent;
 struct PlacedObject;
 struct StateTrigger;
 struct Vec4;
@@ -51,7 +51,7 @@ void ForceAgentState(Agent* self, s32 mode, void* value);
 void LeaveAgentState(Agent* self, s32 mode);
 void EnterAgentState(Agent* self, s32 evt, Animation* arg);
 s32 GetAgentSquadState(Agent* self);
-s32 HandleAgentObjectEvent(Agent* self, AgentHit* ev);
+s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev);
 s32 ApplyHitToAgent(Agent* self, HitRequest* req);
 s32 IsAgentImmuneToHit(Agent* self, s32 unused1);
 void ApplyPendingAgentChanges(Agent* self);
