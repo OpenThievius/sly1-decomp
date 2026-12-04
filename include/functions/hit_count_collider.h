@@ -22,7 +22,7 @@ void StepHitCountCollider(HitCountCollider* self, f32 dt);
 void NoteHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 end);
 void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 end);
 s32 IsHitCountColliderImmuneToHit(HitCountCollider* self);
-s32 AcceptHitCountColliderRequest(HitCountCollider* self, HitRequest* arg);
+s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* arg);
 s32 HasHitCountColliderAcceptedRequest(HitCountCollider* self);
 void FinishHitCountCollider(HitCountCollider* self);
 void PushRequesterAwayFromSender(void* c, void* receiver);

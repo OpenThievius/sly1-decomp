@@ -5219,7 +5219,7 @@
 #define NoteHitCountColliderContact                       func_001C3C00
 #define ResolveHitCountColliderContact                    func_001C3C98
 #define IsHitCountColliderImmuneToHit                     func_001C3D28
-#define AcceptHitCountColliderRequest                     func_001C3D60
+#define ApplyHitToHitCountCollider                        func_001C3D60
 #define HasHitCountColliderAcceptedRequest                func_001C3E50
 #define FinishHitCountCollider                            func_001C3E80
 #define PushRequesterAwayFromSender                       func_001C3EB0

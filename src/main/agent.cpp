@@ -1442,7 +1442,7 @@ void EnterAgentState(Agent* self, s32 evt, Animation* arg)
 s32 GetAgentSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE_EMPTY; return ((AgentSquad*)self->squad)->state; }
 
 #include "object_message.h"
-struct TrackedNodeOffer;
+struct HitRequest;
 
 struct AgentHit {
     PlacedObject* obj;      // 0x00: what was hit
@@ -1517,7 +1517,6 @@ s32 HandleAgentObjectEvent(Agent* self, AgentHit* ev)
 }
 
 // What slot 76 is asked about: a kind and the object concerned.
-#include "agent_request.h"
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list);
@@ -1525,16 +1524,16 @@ PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list);
 // Slot 76 of the agent: refuses (0) when slot 75 refuses the kind; otherwise builds a node query
 // from the request (its object, kind and the agent's position) and returns whether a node accepts
 // it.
-s32 ApplyHitToAgent(Agent* self, AgentRequest* req)
+s32 ApplyHitToAgent(Agent* self, HitRequest* req)
 {
     NodeQuery f;
 
-    if (self->desc05()->m4B(self, req->kind00) != 0) return 0;
+    if (self->desc05()->m4B(self, req->kind) != 0) return 0;
     FillMemory(&f, 0, 0x40);
-    f.p00 = req->ref04;
+    f.p00 = req->source;
     f.hold = self;
-    if (req->kind00 == HIT_KIND_SINK) {
-        f.kind = req->kind00;
+    if (req->kind == HIT_KIND_SINK) {
+        f.kind = req->kind;
     } else if (f.p00 == 0) {
         f.kind = 2;
     } else if (((BaseObject*)f.p00)->desc->flags & 0x20) {
@@ -2289,7 +2288,7 @@ inline void InitAgentContactQuery(NodeQuery* q, Agent* self, Collider* part)
 }
 
 // Acts on the contacts CollideAgentWithObject gathered: for the first contact one of its mesh key
-// objects makes with another object, it sends that object an owner message (for a launch it sets
+// objects makes with another object, it sends that object a hit request (for a launch it sets
 // launchVelocity, boosted and clamped from the part's motion) or else runs a node query, then frees
 // the contacts. Skipped briefly after the player has just attacked this agent.
 void DeliverAgentAttackHits(Agent* self)
@@ -2350,10 +2349,10 @@ void DeliverAgentAttackHits(Agent* self)
                 Vec4 vel;
                 if (IsObjectOfKind(part, 5) != 0) {
                     InitHitRequest(&msg, e->messageKind, self);
-                    switch (msg.mode) {
+                    switch (msg.kind) {
                     case HIT_KIND_KNOCKDOWN:
                         if (self->usesPitch != 0) {
-                            msg.fn = (void (*)(void))LaunchObjectWithAgentVelocity;
+                            msg.callback = (void (*)(void))LaunchObjectWithAgentVelocity;
                             self->launchVelocity = g_zeroVector;
                             break;
                         }
@@ -2362,7 +2361,7 @@ void DeliverAgentAttackHits(Agent* self)
                         Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(vel), Vu0::Vec::Scalar(g_agentHitVelocityBoost + 1.0f)).q;
                         ClampVectorLength(&vel, &vel, g_agentHitMaxSpeed);
                         vel.z = g_agentHitMinUpSpeed >? vel.z;
-                        msg.fn = (void (*)(void))LaunchObjectWithAgentVelocity;
+                        msg.callback = (void (*)(void))LaunchObjectWithAgentVelocity;
                         self->launchVelocity = vel;
                         break;
                     }
@@ -2416,7 +2415,7 @@ void SetAgentMainClip(Agent* self, void* value)
 }
 
 // Slot 71 of the agent: accepts a launch request (1) and does nothing with it.
-s32 RequestAgentLaunch(Agent* self, void* source, TrackedNodeOffer* offer)
+s32 RequestAgentLaunch(Agent* self, void* source, HitRequest* offer)
 {
     return 1;
 }

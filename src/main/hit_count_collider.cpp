@@ -328,19 +328,18 @@ s32 IsHitCountColliderImmuneToHit(HitCountCollider* self)
 { if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) || IsPadSelectFlagHeld(self->world)) return 1; return 0; }
 
 // What slot 76 tells its own slot 14 (kind 0x17) when it is hit: itself and the message's owner.
-struct OwnerNotice { void* sender; void* owner; };
 void SetHitCountColliderState(HitCountCollider* self, s32 state);
 
 // Handles a request to take over the collider: refused when m4B says so, replies to a mode 0
 // request, and when it is in state 2 to 4 or has a mark it just reports it accepted; otherwise,
 // while Sly has a lucky charm (HasLuckyCharm), it goes to state 2 and sets the accepted mark.
-s32 AcceptHitCountColliderRequest(HitCountCollider* self, HitRequest* arg)
+s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* arg)
 {
-    OwnerNotice local;
+    HitNotice local;
     s32 m;
-    if (self->desc05()->m4B(self, arg->mode)) return 0;
-    if (arg->mode == HIT_KIND_KNOCKBACK) {
-        if (arg->reply != 0) arg->reply(arg->c, self);
+    if (self->desc05()->m4B(self, arg->kind)) return 0;
+    if (arg->kind == HIT_KIND_KNOCKBACK) {
+        if (arg->onHit != 0) arg->onHit(arg->context, self);
     }
     m = self->state;
     if (m < 5) {
@@ -354,8 +353,8 @@ s32 AcceptHitCountColliderRequest(HitCountCollider* self, HitRequest* arg)
     } else {
         SetHitCountColliderState(self, 3);
     }
-    local.sender = self;
-    local.owner = arg->owner;
+    local.receiver = self;
+    local.source = arg->source;
     self->desc->m0E(self, 0x17, &local);
     return 1;
 }
@@ -395,8 +394,8 @@ void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value)
 {
     HitRequest local;
     InitHitRequest(&local, HIT_KIND_KNOCKBACK, value);
-    local.c = value;
-    local.reply = PushRequesterAwayFromSender;
+    local.context = value;
+    local.onHit = PushRequesterAwayFromSender;
     self->desc05()->m4C(self, (void*)&local);
 }
 

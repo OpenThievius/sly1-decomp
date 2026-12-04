@@ -729,7 +729,7 @@ void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt)
             self->sel6D4 = 0;
             return;
         }
-        InitHitRequest((HitRequest*)local, self->ownerMessageMode, self);
+        InitHitRequest((HitRequest*)local, self->hitKind, self);
         SwitchedCollider* p = self->sel6D4;
         p->desc05()->m4C(p, local);
         self->sel6D4 = 0;

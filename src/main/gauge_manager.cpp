@@ -64,7 +64,7 @@ struct Vec4;
 
 
 // An agent of the world's list at +0x1CCC (linked at +0xC10), seen as its table of slots:
-// slot 0x50 takes an owner message (func_0014BDC8, func_0014BEF8).
+// slot 0x50 takes a hit request (func_0014BDC8, func_0014BEF8).
 typedef void (*AgentMessageFn)(void* self, void* arg);
 
 struct ListedAgentView {
@@ -73,7 +73,7 @@ struct ListedAgentView {
     ListedAgentView* next;
 };
 
-// The 32-byte block func_0014BDC8 builds its owner message in (InitHitRequest fills the
+// The 32-byte block func_0014BDC8 builds its hit request in (InitHitRequest fills the
 // first 16 bytes; the frame has room for 32).
 struct Scratch_0014BDC8 {
     s32 words[8];
@@ -420,7 +420,7 @@ s32 CanBombRoosterAgentSeeTarget(BombRoosterAgent* self)
 }
 
 // Event handler of a contact agent: ignored in states 0xB and 0x10; otherwise the agent's own
-// handler, and when the active switched collider is the one hit it sends it an owner message (slot
+// handler, and when the active switched collider is the one hit it sends it a hit request (slot
 // 0x50).
 s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ListedAgentView** slot)
 {

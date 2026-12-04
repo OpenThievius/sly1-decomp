@@ -36383,7 +36383,7 @@
      "address": "2512",
      "metadata": {
       "virtual_address": "1850720",
-      "demangled_name": "AcceptHitCountColliderRequest"
+      "demangled_name": "ApplyHitToHitCountCollider"
      }
     },
     {

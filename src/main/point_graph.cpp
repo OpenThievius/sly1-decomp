@@ -10,6 +10,7 @@
 // collider's functions begin. Its name is ours, after its largest family, the point graph and its
 // searches.
 #include "common.h"
+#include "hit_request.h"
 #include "hit_kind.h"
 #include "button_code.h"
 #include "transform_object.h"
@@ -29,7 +30,6 @@
 #include "vu0.h"
 #include "object_message.h"
 #include "object_finder.h"
-#include "agent_request.h"
 #include "model_part.h"
 #include "plane_node.h"
 #include "spr_transfer.h"
@@ -58,7 +58,7 @@ struct Mat3;
 struct Mat4A;
 struct DeferredRequest;
 struct AgentSquad;
-struct AgentRequest;
+struct HitRequest;
 struct Agent;
 
 void InitAgent(Agent* self);
@@ -67,7 +67,7 @@ void* ResolveAgentClip(Agent* self, s32 id);
 void RemoveAgentSquadMember(AgentSquad* self, Agent* value);
 void EnterAgentState(Agent* self, s32 evt, Animation* arg);
 struct ObjectPool;
-s32 ApplyHitToAgent(Agent* self, AgentRequest* req);
+s32 ApplyHitToAgent(Agent* self, HitRequest* req);
 // The object a seeking agent of kind 0x10 keeps at 0xC2C: a method table, and at 0x618 what
 // func_001A8820 tests a request's argument against.
 typedef void (*ChildFn)(void* self);
@@ -504,15 +504,15 @@ s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 a1)
 
 // Refuses a request that method 0x4B blocks; otherwise records its kind and whether the requester
 // (for kind 0) is in the partner's object pool, then lets the agent accept it.
-s32 ApplyHitToSeekingAgent(SeekingAgent* self, AgentRequest* arg)
+s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* arg)
 {
-    if (self->desc05()->m4B(self, arg->kind00)) {
+    if (self->desc05()->m4B(self, arg->kind)) {
         return 0;
     }
     self->requestInPool = 0;
-    self->requestKind = arg->kind00;
-    if (arg->kind00 == HIT_KIND_KNOCKBACK && arg->ref04 != 0) {
-        if (IsObjectInPool((ObjectPool*)((SeekPartner*)self->partner)->p618, arg->ref04)) {
+    self->requestKind = arg->kind;
+    if (arg->kind == HIT_KIND_KNOCKBACK && arg->source != 0) {
+        if (IsObjectInPool((ObjectPool*)((SeekPartner*)self->partner)->p618, (BaseObject*)arg->source)) {
             self->requestInPool = 1;
         }
     }

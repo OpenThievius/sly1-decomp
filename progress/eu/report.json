@@ -36436,7 +36436,7 @@
      "address": "2512",
      "metadata": {
       "virtual_address": "1854040",
-      "demangled_name": "AcceptHitCountColliderRequest"
+      "demangled_name": "ApplyHitToHitCountCollider"
      }
     },
     {

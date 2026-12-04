@@ -9,16 +9,15 @@
 struct Agent;
 struct AgentHit;
 struct AgentNotification;
-struct AgentRequest;
 struct AgentSquad;
 struct Animation;
 struct BodyContact;
 struct Collider;
 struct ContactLimit03;
 struct FaceRef;
+struct HitRequest;
 struct PlacedObject;
 struct StateTrigger;
-struct TrackedNodeOffer;
 struct Vec4;
 
 void InitAgent(Agent* self);
@@ -53,7 +52,7 @@ void LeaveAgentState(Agent* self, s32 mode);
 void EnterAgentState(Agent* self, s32 evt, Animation* arg);
 s32 GetAgentSquadState(Agent* self);
 s32 HandleAgentObjectEvent(Agent* self, AgentHit* ev);
-s32 ApplyHitToAgent(Agent* self, AgentRequest* req);
+s32 ApplyHitToAgent(Agent* self, HitRequest* req);
 s32 IsAgentImmuneToHit(Agent* self, s32 unused1);
 void ApplyPendingAgentChanges(Agent* self);
 void SteerAgentAlongPath(Agent* self);
@@ -90,7 +89,7 @@ void CollideAgentWithObject(Agent* a0, Collider* a1, s32 a2, FaceRef* a3, u8* a4
 void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other);
 void DeliverAgentAttackHits(Agent* self);
 void SetAgentMainClip(Agent* self, void* value);
-s32 RequestAgentLaunch(Agent* self, void* source, TrackedNodeOffer* offer);
+s32 RequestAgentLaunch(Agent* self, void* source, HitRequest* offer);
 s32 CanAgentSeeTarget(void);
 s32 IsPlayerHiddenFromAgent(Agent* self);
 s32 IsAgentFacingBlocked(Agent* self);

@@ -6,6 +6,7 @@
 // several (class 0x72's methods have no role in common with the walker). Its name is ours, after
 // the mode walker, which holds most of its code.
 #include "common.h"
+#include "hit_request.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "vu0.h"
@@ -106,9 +107,6 @@ void LaunchPlayerFromModeWalker(void* unused, void* obj_);
 
 extern f32 g_gameTime;
 
-// What func_00181BC8 builds on its stack: an owner message (InitHitRequest) whose function
-// the player calls (slot 76), then the two words it tells its listeners (kind 0x17).
-struct LaunchMessage { void* self; s32 val; s32 pad8; LaunchFn fn; };
 
 extern f32 g_gameClock[];
 
@@ -481,17 +479,17 @@ void LaunchPlayerFromModeWalker(void* unused, void* obj_)
     SetPlayerState(obj, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 
-// Handles a request to the walker: refuses when its method m4B says no, starts the colour pulse
-// while Sly has a lucky charm (HasLuckyCharm), records the time, and then sends a launch message
-// that starts the walker's reaction.
-s32 ApplyHitToModeWalker(ModeWalker* self, s32* arg)
+// The walker is hit (slot 76): refused when its slot 75 says so; starts the colour pulse while
+// Sly has a lucky charm (HasLuckyCharm) and records the time. Without a charm it hands the player a
+// knockback whose callback launches him from the walker; then it tells its listeners of the hit.
+s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* arg)
 {
-    LaunchMessage loc;
+    HitRequestOrNotice loc;
     s32 r;
     Player* g;
     Player* gp;
 
-    if (self->desc05()->m4B(self, arg[0])) {
+    if (self->desc05()->m4B(self, arg->kind)) {
         return 0;
     }
     if (HasLuckyCharm()) {
@@ -515,15 +513,15 @@ then_block:
     SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     ActivateSwitchedCollider((void*)g_player);
     SetModeWalkerMode(self, 3);
-    InitHitRequest((HitRequest*)&loc, HIT_KIND_KNOCKBACK, self);
+    InitHitRequest(&loc.request, HIT_KIND_KNOCKBACK, self);
     gp = g_player;
     gp = g_player;
-    loc.fn = LaunchPlayerFromModeWalker;
-    (void)gp->desc05()->m4C(gp, &loc);
+    loc.request.onHit = (void (*)(void*, void*))LaunchPlayerFromModeWalker;
+    (void)gp->desc05()->m4C(gp, &loc.request);
 tail:
-    loc.self = self;
-    loc.val = arg[1];
-    self->desc->m0E(self, 0x17, &loc);
+    loc.notice.receiver = self;
+    loc.notice.source = arg->source;
+    self->desc->m0E(self, 0x17, &loc.notice);
     return 1;
 }
 

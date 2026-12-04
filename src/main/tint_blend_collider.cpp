@@ -733,7 +733,7 @@ void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider
 // horizontal heading with fixed speeds and a spin.
 s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
 {
-    if (self->desc05()->m4B(self, req->mode)) {
+    if (self->desc05()->m4B(self, req->kind)) {
         return 0;
     }
     if (HasLuckyCharm()) {
@@ -741,8 +741,8 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
     }
     self->tintStartTime = g_gameClock[1];
     ClearRootObjectStateBits(self->world, self, 7);
-    if (req->mode == HIT_KIND_KNOCKBACK && req->reply != 0) {
-        req->reply(req->c, self);
+    if (req->kind == HIT_KIND_KNOCKBACK && req->onHit != 0) {
+        req->onHit(req->context, self);
         {
         Vec4 dir;
         Vec4 v;
@@ -772,7 +772,7 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
         ((PlacedObject*)self->primaryPart)->desc02()->m21((PlacedObject*)self->primaryPart, &w);
 }
     }
-    HitRequest msg;
+    HitRequestOrNotice msg;
     if (HasLuckyCharm() || g_player == 0) {
         SetTintBlendColliderState(self, 2);
     } else {
@@ -781,14 +781,14 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
         ((BaseObject*)self->playerFrameObject)->desc->m03((BaseObject*)self->playerFrameObject);
         ActivateSwitchedCollider(g_player);
         SetTintBlendColliderState(self, 3);
-        InitHitRequest(&msg, HIT_KIND_KNOCKBACK, self);
-        msg.reply = (void (*)(void*, void*))ContinueTintBlendColliderRequest;
-        g_player->desc05()->m4C(g_player, &msg);
+        InitHitRequest(&msg.request, HIT_KIND_KNOCKBACK, self);
+        msg.request.onHit = (void (*)(void*, void*))ContinueTintBlendColliderRequest;
+        g_player->desc05()->m4C(g_player, &msg.request);
         self->partMode = 3;
     }
-    msg.mode = (s32)self;
-    msg.owner = req->owner;
-    self->desc->m0E(self, 0x17, &msg);
+    msg.notice.receiver = self;
+    msg.notice.source = req->source;
+    self->desc->m0E(self, 0x17, &msg.notice);
     return 1;
 }
 

@@ -7,6 +7,7 @@
 #ifndef SWITCHED_COLLIDER_H
 #define SWITCHED_COLLIDER_H
 
+#include "hit_request.h"
 #include "collider.h"
 
 struct PointGraphObject;
@@ -115,15 +116,6 @@ struct VaultReactionGroup {
     s32 n;                  // 0x14
     void* list[4];          // 0x18
     s32 pick;               // 0x28
-};
-
-// The last hit the player took (+0x26B4), a copy of the HitRequest: its kind, its sender, and a
-// callback with its data that ApplyHitToPlayer calls once.
-struct PlayerHitRecord {
-    s32 kind;               // 0x00: a HitKind
-    s32 arg;                // 0x04
-    void* data;             // 0x08: what the callback is called with (the sending object)
-    void (*fn)(void* sender, Player* self);   // 0x0C
 };
 
 // One of class 0x19's four slots at 0x6B0: an object and a position.
@@ -550,7 +542,7 @@ struct Player : TurningCollider {
         s32 f26B0;          // 0x26B0: set by func_001D4C90 (a function's address, or 0)
         void (*cb26B0)(Player* self);  // 0x26B0: called once by func_001D4C98
     };
-    PlayerHitRecord lastHit;    // 0x26B4: the last hit taken (ApplyHitToPlayer)
+    HitRequest lastHit;     // 0x26B4: the last hit taken (ApplyHitToPlayer); its callback is called once
     s32 pulseActive;        // 0x26C4: set while the marker pulses
     f32 pulseStartTime;     // 0x26C8: the time the pulse began
     f32 pulseFadeStart;     // 0x26CC: the time the pulse's fade began

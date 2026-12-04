@@ -63,7 +63,7 @@
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
-struct TrackedNodeOffer;
+struct HitRequest;
 struct Mat3;
 struct Matrix3x4;
 
@@ -1824,7 +1824,7 @@ void UpdateTouchingParts(Collider* self)
 }
 
 // Always 0: a plain collider does not take the offer of a launch.
-s32 RequestColliderLaunch(Collider* self, void* source, TrackedNodeOffer* offer)
+s32 RequestColliderLaunch(Collider* self, void* source, HitRequest* offer)
 {
     return 0;
 }

@@ -78,7 +78,7 @@ void InitChildGroupObject(ChildGroupObject* self)
     self->spinRange = *(ChildValueRange*)&g_childGroupSpreadRange;
     self->announceBlast = 1;
     self->selectable = 1;
-    self->ownerMessageMode = HIT_KIND_KNOCKBACK;
+    self->hitKind = HIT_KIND_KNOCKBACK;
 }
 
 
@@ -518,8 +518,8 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         }
         if (IsObjectOfKind(c, 5)) {
             HitRequest msg;
-            InitHitRequest(&msg, self->ownerMessageMode, self);
-            msg.fn = (void (*)())ApplyChildGroupKnockback;
+            InitHitRequest(&msg, self->hitKind, self);
+            msg.callback = (void (*)())ApplyChildGroupKnockback;
             ((const SwitchedColliderDescriptor*)c->desc)->m4C((SwitchedCollider*)c, &msg);
             continue;
         }

@@ -158,14 +158,14 @@ extern s32 (*g_warpCursorTables[6])[4];
 
 #include "common.h"
 struct LevelInfo;
-struct TrackedNodeOffer;
+struct HitRequest;
 struct ScaledTransform;
 struct Mat3;
 struct Vec4;
 
 
 struct ContactTrackerRecord;
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, TrackedNodeOffer* out);
+void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, HitRequest* out);
 struct TimedValue { u8 pad[0x98]; s32 state; f32 value; };
 
 
@@ -196,8 +196,6 @@ s32 GetLevelRecordFlags(s32 a0);
 
 
 
-// The offer func_001F57E0 fills: the tracker's word, the tracker, and the launch to call.
-struct TrackedNodeOffer { s32 f0; s32 f4; ContactTrackerRecord* tracker; void* launch; };
 
 void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
 
@@ -1510,7 +1508,7 @@ void CopyContactTracker(ContactTracker* self, ContactTracker* src) { CopyCollide
 void ApplyContactTrackerTransform(ContactTracker* self, Camera* cam, ScaledTransform* xf) { ApplyPlacedObjectTransform(self, cam, xf); }
 
 // The tracker's reply to a launch request: OfferTrackedNodeLaunch, giving 1.
-int RequestContactTrackerLaunch(ContactTracker* self, void* source, TrackedNodeOffer* offer) { OfferTrackedNodeLaunch(&self->rec, source, offer); return 1; }
+int RequestContactTrackerLaunch(ContactTracker* self, void* source, HitRequest* offer) { OfferTrackedNodeLaunch(&self->rec, source, offer); return 1; }
 
 void* GetContactTrackerRecord(void* self) { return &((ContactTracker*)self)->rec; }
 
@@ -1540,7 +1538,7 @@ struct CollisionMesh;
 struct MeshHitEntry;
 struct PooledContact;
 struct HitRequest;
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, TrackedNodeOffer* out);
+void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, HitRequest* out);
 struct TreeNode03;
 
 // Per-frame update of a collider that reacts to the active switched collider overlapping it (part
@@ -1634,7 +1632,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
         }
     }
     InitHitRequest((HitRequest*)&hit, self->rec.f04, self);
-    OfferTrackedNodeLaunch(&self->rec, (void*)result, (TrackedNodeOffer*)&hit);
+    OfferTrackedNodeLaunch(&self->rec, (void*)result, (HitRequest*)&hit);
     ((SwitchedCollider*)target)->desc05()->m4C((SwitchedCollider*)target, &hit);
     FreePooledContactChain((World*)self->world, (BodyContact*)result);
 }
@@ -1689,15 +1687,16 @@ void LaunchPlayerAtTrackedNode(TrackedTargetChoice* ctx, Player* self)
     }
 }
 
-// Fills out with the tracker record, its f04 value and the launch routine
-// (LaunchPlayerAtTrackedNode), and sends the owner script event 2.
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, TrackedNodeOffer* out)
+// Takes a hit over (slot 71): gives the hit the tracker's own kind, the tracker as the callback's
+// context and its launch to a tracked node (LaunchPlayerAtTrackedNode) as the callback, and sends
+// the owner script event 2.
+void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, HitRequest* out)
 {
     GetActiveSwitchedCollider();
     s32 v = self->f04;
-    out->tracker = self;
-    out->f0 = v;
-    out->launch = (void*)LaunchPlayerAtTrackedNode;
+    out->context = self;
+    out->kind = v;
+    out->callback = (void (*)(void))LaunchPlayerAtTrackedNode;
     TriggerScriptEvent(self->owner, 2, 0, 0);
 }
 

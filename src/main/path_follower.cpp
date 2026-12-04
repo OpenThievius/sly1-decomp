@@ -135,7 +135,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 extern f32 g_gameClock[];
-void InitHitRequest(HitRequest* self, s32 mode, void* owner);
+void InitHitRequest(HitRequest* self, s32 kind, void* source);
 
 extern f32 g_gameClock[];
 
@@ -316,10 +316,10 @@ void RecoverPlayerFromHit(Player* self)
         FinishSwitchedCollider(self);
         self->hitCounted = 0;
     }
-    if (self->lastHit.fn != 0) {
-        void (*fn)(void*, Player*) = self->lastHit.fn;
-        self->lastHit.fn = 0;
-        fn(self->lastHit.data, self);
+    if (self->lastHit.onPlayerHit != 0) {
+        void (*fn)(void*, Player*) = self->lastHit.onPlayerHit;
+        self->lastHit.onPlayerHit = 0;
+        fn(self->lastHit.context, self);
     } else {
         Vec4 v = self->v150;
         v.z = g_requestFinishMinSpeedZ >? v.z;
@@ -605,9 +605,9 @@ void HandleStandInNotification(StandIn* self, s32 kind, ObjectMessage* ref)
     }
 }
 
-// Clears the 16 bytes of the message and fills in its mode and owner (the owner goes in two
-// fields).
-void InitHitRequest(HitRequest* self, s32 mode, void* owner) { FillMemory(self, 0, 0x10); self->owner = owner; self->mode = mode; self->c = owner; }
+// Clears the 16 bytes of the request and fills in its kind and source (the source is also the
+// callback's context).
+void InitHitRequest(HitRequest* self, s32 kind, void* source) { FillMemory(self, 0, 0x10); self->source = source; self->kind = kind; self->context = source; }
 
 LINKER_REMNANT(func_001D70E8);
 

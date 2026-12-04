@@ -686,7 +686,6 @@ void RunPlayerCallback(Player* self)
 
 
 typedef void (*PlayerRequestFn)(void* data, Player* self);
-struct PlayerRequestMessage { Player* self; s32 v; };
 
 s32 GetUsableVaultRewards(void);
 s32 HasLuckyCharm(void);
@@ -702,13 +701,13 @@ extern f32 g_gameTime[];
 // survival one when Water Safety, Defy Gravity or a Lucky Charm saves him, a death one when not,
 // with a callback to continue. Gives back whether the hit counts (hitCounted) and then sends
 // event 0x17, on which the guards taunt.
-s32 ApplyHitToPlayer(Player* self, PlayerHitRecord* msg)
+s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
 {
     if (self->desc05()->m4B(self, msg->kind) != 0) {
         return 0;
     }
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
-        PlayerHitRecord* tmp = msg;
+        HitRequest* tmp = msg;
         TriggerScriptEvent((BaseObject*)self->heldObject, 0x13, 1, &tmp);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
         return 0;
@@ -744,10 +743,10 @@ s32 ApplyHitToPlayer(Player* self, PlayerHitRecord* msg)
     case HIT_KIND_KNOCKBACK:
         StartSoundEffect(0xA3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         {
-            PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.fn;
+            PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.onPlayerHit;
             if (fn != 0) {
-                self->lastHit.fn = 0;
-                fn(self->lastHit.data, self);
+                self->lastHit.onPlayerHit = 0;
+                fn(self->lastHit.context, self);
             } else {
                 SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
             }
@@ -756,10 +755,10 @@ s32 ApplyHitToPlayer(Player* self, PlayerHitRecord* msg)
         break;
     case HIT_KIND_KNOCKDOWN:
         {
-            PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.fn;
+            PlayerRequestFn fn = (PlayerRequestFn)self->lastHit.onPlayerHit;
             if (fn != 0) {
-                self->lastHit.fn = 0;
-                fn(self->lastHit.data, self);
+                self->lastHit.onPlayerHit = 0;
+                fn(self->lastHit.context, self);
             } else {
                 SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
             }
@@ -819,9 +818,9 @@ s32 ApplyHitToPlayer(Player* self, PlayerHitRecord* msg)
         break;
     }
     if (self->hitCounted != 0) {
-        PlayerRequestMessage m;
-        m.self = self;
-        m.v = msg->arg;
+        HitNotice m;
+        m.receiver = self;
+        m.source = msg->source;
         self->desc->m0E(self, 0x17, &m);
     }
     return self->hitCounted;

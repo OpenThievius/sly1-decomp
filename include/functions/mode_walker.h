@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct AimReticle;
+struct HitRequest;
 struct ListedKeepObject;
 struct MessageBody;
 struct ModeWalker;
@@ -27,7 +28,7 @@ s32 IsModeWalkerImmuneToHit(ModeWalker* self);
 s32 HasModeWalkerAcceptedRequest(ModeWalker* p);
 void FinishModeWalker(ModeWalker* self);
 void LaunchPlayerFromModeWalker(void* unused, void* obj_);
-s32 ApplyHitToModeWalker(ModeWalker* self, s32* arg);
+s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* arg);
 void HandleModeWalkerNotification(ModeWalker* self, s32 code, MessageBody* rec);
 void ExtractModeWalkerContacts(ModeWalker* self);
 void SetModeWalkerMode(ModeWalker* self, s32 mode);

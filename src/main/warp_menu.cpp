@@ -289,8 +289,8 @@ void SetScreenFadeMode(void* o, s32 mode);
 void UnregisterObjectGroup(World* self, FoundList* s);
 void RegisterObjectGroup(World* self, FoundList* group);
 struct ContactTrackerRecord;
-struct TrackedNodeOffer;
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, TrackedNodeOffer* out);
+struct HitRequest;
+void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, HitRequest* out);
 void InitPlacedObject(PlacedObject* self);
 void SetStateAndNotify(void* self, s32 b);
 struct ZoneTargetEntry;
@@ -2050,7 +2050,7 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
                 MzRubyBoss* o;
                 ActivateSwitchedCollider(g_player);
                 InitHitRequest(&msg, HIT_KIND_KNOCKBACK, self);
-                msg.fn = (void (*)(void))ContinueWorld3BeatPressColliderRequest;
+                msg.callback = (void (*)(void))ContinueWorld3BeatPressColliderRequest;
                 g_player->desc05()->m4C(g_player, &msg);
                 o = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, 5, 0x13, 0);
                 EndHeldWorld3Timeline(o);
@@ -4135,7 +4135,7 @@ void UpdateAttachedSetBounds(AttachedSet* self)
 
 // Slot 71 of the attached set: passes the launch offer to its tracked nodes and accepts it (returns
 // 1).
-s32 RequestAttachedSetLaunch(AttachedSet* self, void* source, TrackedNodeOffer* offer)
+s32 RequestAttachedSetLaunch(AttachedSet* self, void* source, HitRequest* offer)
 {
     OfferTrackedNodeLaunch(&self->trackedNodes, source, offer);
     return 1;

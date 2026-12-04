@@ -633,7 +633,7 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
         if (c == (Collider*)g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
             HitRequest m;
             InitHitRequest(&m, HIT_KIND_KNOCKBACK, self);
-            m.fn = (void (*)())LaunchObjectFromPooledObject;
+            m.callback = (void (*)())LaunchObjectFromPooledObject;
             ((s32 (*)(void*, void*))((void**)g_player->desc)[0x140 / 4])(g_player, &m);
         } else if (IsObjectOfKind(c, 0x3A)) {
             StartSoundEffect(0x34, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);

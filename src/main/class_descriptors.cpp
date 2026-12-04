@@ -80,7 +80,7 @@
 #include "functions/clockwerk_boss.h"
 #include "functions/world_listed_object.h"
 #include "functions/zone_collider.h"
-struct TrackedNodeOffer;
+struct HitRequest;
 
 // The types the method declarations below take, defined in the files of their methods.
 struct Agent;
@@ -88,7 +88,7 @@ struct AgentDrawArgs;
 struct AgentEvent;
 struct AgentHit;
 struct AgentNotification;
-struct AgentRequest;
+struct HitRequest;
 struct AgentValueNotice;
 struct AimBlendGrid;
 struct NitroPickup;
@@ -143,7 +143,7 @@ struct EffectOwner;
 struct EffectSpawner;
 struct EntryQueue;
 struct EntryTableObject;
-struct PlayerHitRecord;
+struct HitRequest;
 struct FaceRef;
 struct FlaggedObject;
 struct FlaggedObjectSet;
@@ -2786,7 +2786,7 @@ extern const ClassDescriptor<84> g_hitCountColliderClass = { &g_switchedCollider
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)RequestColliderLaunch,
     (Fn_Table)HandleSwitchedColliderActivation, (Fn_Table)ControlHitCountCollider, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsHitCountColliderImmuneToHit,
-    (Fn_Table)AcceptHitCountColliderRequest, (Fn_Table)HasHitCountColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
+    (Fn_Table)ApplyHitToHitCountCollider, (Fn_Table)HasHitCountColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishHitCountCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ClassDescriptor<72> D_00220E20 = { &g_colliderClass, 0x4, 0x3, 0x550, {

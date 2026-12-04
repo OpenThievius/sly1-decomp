@@ -154,7 +154,7 @@ struct MassScalingCollider : MaskedCollider {
 typedef char check_MassScalingCollider[sizeof(MassScalingCollider) == 0x6D0 ? 1 : -1];
 
 struct LatchedSwitchCollider : MassScalingCollider {
-    s32 ownerMessageMode;   // 0x6D0: the mode of the owner message it sends (InitHitRequest)
+    s32 hitKind;            // 0x6D0: the HitKind of the hit it hands out (InitHitRequest), set by the level's script
     SwitchedCollider* sel6D4;            // 0x6D4
     u8 pad6D8[0x6E0 - 0x6D8];
 };

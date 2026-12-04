@@ -10,7 +10,7 @@
 #define CONTACT_TRACKER_H
 
 #include "collider.h"
-struct TrackedNodeOffer;
+struct HitRequest;
 struct ScaledTransform;
 struct Camera;
 struct OverlapTracker;
@@ -65,7 +65,7 @@ void CopyContactTracker(ContactTracker* self, ContactTracker* src);             
 void StartContactTracker(ContactTracker* self);                       // 0x36 slot 16
 void CollectTouchingObjects(ContactTracker* self, f32 dt);                       // 0x36 slot 17
 void ApplyContactTrackerTransform(ContactTracker* self, Camera* cam, ScaledTransform* xf); // 0x36 slot 36 (the common slot)
-int RequestContactTrackerLaunch(ContactTracker* self, void* source, TrackedNodeOffer* offer);                        // 0x36 slot 71
+int RequestContactTrackerLaunch(ContactTracker* self, void* source, HitRequest* offer);                        // 0x36 slot 71
 void InitOverlapTracker(OverlapTracker* o);                       // 0x37 slot 0
 
 #endif
