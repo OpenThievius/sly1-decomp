@@ -2456,13 +2456,13 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
     u128 diff = Vu0::Sub(Vu0::Q(t->v140), Vu0::Q(self->v140));
     u128 dv = Vu0::Copy(diff);
     Vu0::Q(d) = dv;
-    switch (t->targetMode) {
-    case 3:
+    switch (t->contextMode) {
+    case PLAYER_CONTEXT_MODE_INVISIBLE:
         if (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) {
             return 1;
         }
         break;
-    case 0:
+    case PLAYER_CONTEXT_MODE_SNEAK:
         if (t->targetCurve != 0 && ((Blocker_23A0*)t->targetCurve)->untargetable != 0) {
             return 0;
         }
@@ -2473,7 +2473,7 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
             return 1;
         }
         break;
-    case 1:
+    case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
         if (t->targetCurve != 0 && ((Blocker_23A0*)t->targetCurve)->untargetable != 0) {
             return 0;
         }
@@ -2484,7 +2484,7 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
             return 1;
         }
         break;
-    case 2:
+    case PLAYER_CONTEXT_MODE_BARREL:
         if (t->subState == 0x10) {
             return 1;
         }

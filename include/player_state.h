@@ -90,4 +90,19 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_MINE_DETONATE = 58,
 };
 
+// Player::contextMode: the kind of Circle move PLAYER_STATE_CONTEXT is doing, chosen by
+// ChooseNearbyPlayerTarget or by the leap that ends on its target. A target curve or point gives
+// its own mode (0 or 1, from the level's data).
+enum PlayerContextMode {
+    PLAYER_CONTEXT_MODE_NONE = -1,
+    PLAYER_CONTEXT_MODE_SNEAK = 0,          // ledge sneak along a target curve or point, back to it (heading +90 degrees)
+    PLAYER_CONTEXT_MODE_SNEAK_REVERSED = 1, // the same, turned the other way (-90 degrees); a part is always taken so
+    PLAYER_CONTEXT_MODE_BARREL = 2,         // inside a barrel the leap PLAYER_SUBSTATE_LEAP_INTO_BARREL reached: a hit only ends it, the dart rugs ignore it
+    PLAYER_CONTEXT_MODE_INVISIBLE = 3,      // nothing near, with the Invisibility page (or Invisible Move)
+    PLAYER_CONTEXT_MODE_RAIL = 4,           // on a rail, wire or vine (Player::targetTrack; slides where the track is a rail)
+    PLAYER_CONTEXT_MODE_SPIRE = 5,          // on a spire point (PLAYER_SUBSTATE_LEAP_TO_SPIRE)
+    PLAYER_CONTEXT_MODE_REACH = 6,          // aiming at a grab object (class 0x76) or a target vector [inference: reaching for a hook or a pipe]
+    PLAYER_CONTEXT_MODE_VAULT = 7,          // at the level's vault once every clue bottle is found
+};
+
 #endif

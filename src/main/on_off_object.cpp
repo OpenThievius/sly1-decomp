@@ -940,7 +940,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
         }
         f32 speed;
         if (g_player != 0) {
-            if (g_player->state == PLAYER_STATE_CONTEXT && g_player->targetMode == 0) {
+            if (g_player->state == PLAYER_STATE_CONTEXT && g_player->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
                 f32 one = 1.0f;
                 speed = one <? Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(offset), Vu0::Q(offset)))) * 0.005f;
             } else {

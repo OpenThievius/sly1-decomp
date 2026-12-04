@@ -629,7 +629,7 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
     Collider* c = (Collider*)FindContactingPart(self);
     if (c != 0) {
         s32 lands = 1;
-        if (c == (Collider*)g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->targetMode != 2)) {
+        if (c == (Collider*)g_player && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_BARREL)) {
             OwnerMessage m;
             InitOwnerMessage(&m, 0, self);
             m.fn = (void (*)())LaunchObjectFromPooledObject;

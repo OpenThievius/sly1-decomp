@@ -140,10 +140,11 @@ struct PlayerTargetState {
 };
 extern ObjectList g_class75List;
 
-// Chooses the closest thing for the player to take hold of: the nearest of the target curves,
-// points, parts, aim objects and target vectors (and the world's special object when the level bits
-// allow), or target if given. It sets the matching target fields and aim mode and gives the state
-// to enter (0x15 or 0x10) with the sub-state in *out; -1 when nothing is near.
+// Chooses the Circle move: the nearest of the target curves, points, parts, grab objects and target
+// vectors (and the vault once every clue bottle is found), or target if given; with nothing near,
+// invisibility when Sly has it. It sets the matching target fields and aim mode, gives the
+// sub-state to enter (PLAYER_SUBSTATE_CONTEXT_ENTER or CONTEXT_IDLE) and the PlayerContextMode in
+// *out; -1 when there is no move.
 s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
 {
     Vec4 a;
@@ -239,18 +240,18 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
     switch (kind) {
     case 0:
         *out = curve->mode40;
-        r = 0x15;
+        r = PLAYER_SUBSTATE_CONTEXT_ENTER;
         self->targetCurve = curve;
         self->targetCurvePlace = curveU;
         break;
     case 1:
         *out = point->mode58;
-        r = 0x15;
+        r = PLAYER_SUBSTATE_CONTEXT_ENTER;
         self->targetPoint = point;
         break;
     case 2:
-        *out = 1;
-        r = 0x15;
+        *out = PLAYER_CONTEXT_MODE_SNEAK_REVERSED;
+        r = PLAYER_SUBSTATE_CONTEXT_ENTER;
         self->heldObject = part;
         break;
     case 6:
@@ -259,8 +260,8 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
         self->aimVector = 0;
         SetPlayerAimMode((Player*)self, 0);
         UpdatePlayerAimTarget((Player*)self);
-        *out = 6;
-        r = 0x10;
+        *out = PLAYER_CONTEXT_MODE_REACH;
+        r = PLAYER_SUBSTATE_CONTEXT_IDLE;
         break;
     case 7:
         self->aimVector = vector;
@@ -269,20 +270,20 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
         self->f2200 = 0;
         SetPlayerAimMode((Player*)self, 0);
         UpdatePlayerAimTarget((Player*)self);
-        *out = 6;
-        r = 0x10;
+        *out = PLAYER_CONTEXT_MODE_REACH;
+        r = PLAYER_SUBSTATE_CONTEXT_IDLE;
         break;
     case 5:
-        *out = 7;
-        r = 0x10;
+        *out = PLAYER_CONTEXT_MODE_VAULT;
+        r = PLAYER_SUBSTATE_CONTEXT_IDLE;
         self->f23CC = targetVault;
         break;
     default:
         if (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) {
-            *out = 3;
-            r = 0x10;
+            *out = PLAYER_CONTEXT_MODE_INVISIBLE;
+            r = PLAYER_SUBSTATE_CONTEXT_IDLE;
         } else {
-            *out = -1;
+            *out = PLAYER_CONTEXT_MODE_NONE;
             r = -1;
         }
         break;
@@ -1215,9 +1216,9 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
     f32 end;
     s32 mode = self->state;
     s32 sub = self->subState;
-    switch (self->targetMode) {
-    case 0:
-    case 1: {
+    switch (self->contextMode) {
+    case PLAYER_CONTEXT_MODE_SNEAK:
+    case PLAYER_CONTEXT_MODE_SNEAK_REVERSED: {
         if (self->targetCurve != 0) {
             FindTargetCurveLengthNearCollider((TargetCurve*)self->targetCurve, &self->targetCurvePos, &a, &heading);
         } else if (self->targetPoint != 0) {
@@ -1226,7 +1227,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
             FindRingPointTowardCollider((PlacedObject*)self->heldObject, &a, &heading);
         }
         f32 speed;
-        if (self->targetMode == 0) {
+        if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
             // a field inside the blend slots' byte array (the slot record type is not known)
             speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*(Vec4*)((u8*)self + 0xAB0)))) *
                     ((PhasePlayer*)self->stateAnimPlayer)->speed;
@@ -1241,7 +1242,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         b.z = D_00274E48;
         ApproachPointWithRamp(Vu0::Q(self->pos), Vu0::Q(a), g_gameClock.dt, (RampProfile*)&b, &c);
         f32 turn;
-        if (self->targetMode == 0) {
+        if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
             turn = heading + 1.57079637f;
         } else {
             turn = heading - 1.57079637f;
@@ -1277,7 +1278,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         *(Vu0::Vec*)&self->headingVelocity = *(Vu0::Vec*)&drive;
         if (g_driveSpeedThreshold < Vu0::ToFloat(Vu0::Length(drive))) {
             sub = 0x11;
-            if (self->targetMode == 0) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
                 if (45.0f < Vu0::ToFloat(Vu0::Length(vel))) {
                     SetPlayerOnOffPhase(self, 0);
                 } else if (20.0f < self->headingVelocity.y) {
@@ -1289,11 +1290,11 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         } else {
             sub = 0x10;
             if (v < -g_driveSpeedThreshold && (((TargetFrameRecord*)self->targetCurve)->sides & 1)) {
-                sub = self->targetMode == 0 ? 0x13 : 0x12;
+                sub = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? 0x13 : 0x12;
             } else if (g_driveSpeedThreshold < v && (((TargetFrameRecord*)self->targetCurve)->sides & 2)) {
-                sub = self->targetMode == 0 ? 0x12 : 0x13;
+                sub = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? 0x12 : 0x13;
             }
-            if (self->targetMode == 0) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
                 SetPlayerOnOffPhase(self, 3);
             }
         }
@@ -1306,7 +1307,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         }
         break;
     }
-    case 2:
+    case PLAYER_CONTEXT_MODE_BARREL:
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE || self->subState == PLAYER_SUBSTATE_CONTEXT_MOVE) {
             if (0.0f < self->stickLevel) {
                 sub = 0x14;
@@ -1317,7 +1318,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
             }
         }
         break;
-    case 3:
+    case PLAYER_CONTEXT_MODE_INVISIBLE:
         if (GetUsableVaultRewards() & VAULT_REWARD_INVISIBLE_MOVE) {
             if (0.0f < self->stickLevel) {
                 sub = 0x14;
@@ -1331,11 +1332,11 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
             sub = 0x10;
         }
         break;
-    case 5:
+    case PLAYER_CONTEXT_MODE_SPIRE:
         self->heading = self->stickHeading;
         Vu0::Q(self->headingVelocity) = Vu0::Zero();
         break;
-    case 4: {
+    case PLAYER_CONTEXT_MODE_RAIL: {
         TargetFrameRecord* rec = (TargetFrameRecord*)self->targetTrack;
         void* frame = rec->frame;
         TargetMover* m = rec->mover;
@@ -1434,7 +1435,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         }
         break;
     }
-    case 6:
+    case PLAYER_CONTEXT_MODE_REACH:
         AimPlayerAtTarget(self);
     default:
         Vu0::Q(self->headingVelocity) = Vu0::Zero();
@@ -1502,18 +1503,18 @@ void UpdatePlayerTargetPhase(Player* self)
         void* slots;
         BlendAnimationView* n;
         void* sounds;
-        switch (self->targetMode) {
-        case 0:
+        switch (self->contextMode) {
+        case PLAYER_CONTEXT_MODE_SNEAK:
             slots = self->eightSlotsB;
             n = self->eightBlendB;
             sounds = &self->phaseSoundStates[3];
             break;
-        case 1:
+        case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
             slots = self->eightSlotsC;
             n = self->eightBlendC;
             sounds = &self->phaseSoundStates[4];
             break;
-        case 3:
+        case PLAYER_CONTEXT_MODE_INVISIBLE:
             slots = self->eightWaySlots;
             n = self->eightWayBlend;
             sounds = &self->phaseSoundStates[1];
@@ -1535,14 +1536,14 @@ void UpdatePlayerTargetPhase(Player* self)
         break;
     }
     case PLAYER_SUBSTATE_CONTEXT_MOVE: {
-        switch (self->targetMode) {
-        case 4:
+        switch (self->contextMode) {
+        case PLAYER_CONTEXT_MODE_RAIL:
             UpdateSixEntryBlendWeights(self, self->sixItemsC, self->sixBlendC, self->stateAnimPlayer);
             break;
-        case 2:
+        case PLAYER_CONTEXT_MODE_BARREL:
             UpdateSixEntryBlendWeights(self, self->sixItemsB, self->sixBlendB, self->stateAnimPlayer);
             break;
-        case 3:
+        case PLAYER_CONTEXT_MODE_INVISIBLE:
             UpdateSixEntryBlendWeights(self, self->sixWayItems, self->sixWayBlend, self->stateAnimPlayer);
             break;
         }
@@ -1552,7 +1553,7 @@ void UpdatePlayerTargetPhase(Player* self)
         break;
     }
     case PLAYER_SUBSTATE_CONTEXT_IDLE:
-        if (self->targetMode == 4) {
+        if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
             f32 k = 5.0f;
             u8* p1 = (u8*)&self->footProbeA;
             MeasurePlayerFootProbe(self, self->f628, self->f620, self->footPartA, k, p1);
@@ -1590,12 +1591,12 @@ void PinPlayerToTarget(Player* self)
     Vec4 k;
     ContactPlayerView* p = (ContactPlayerView*)self;
     s32 code;
-    switch (self->targetMode) {
-    case 5:
+    switch (self->contextMode) {
+    case PLAYER_CONTEXT_MODE_SPIRE:
         ConvertPositionToWorld((BaseObject*)p->anchor, &pos);
         AddPlayerObjectContacts(self, 0x23, p->anchor, &pos, 0, (Vec4*)self->probeVertex);
         break;
-    case 4: {
+    case PLAYER_CONTEXT_MODE_RAIL: {
         TargetFrameRecord* rec = p->record;
         void* frame = rec->frame;
         TargetMover* m = rec->mover;
@@ -1706,7 +1707,7 @@ void StepPlayerAlongTarget(Player* self)
     Vec4 force;
     Vec4 k;
     f32 bounds[2];
-    if (self->targetMode == 4) {
+    if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
         TargetFrameRecord* rec = ((TargetPlayerView*)self)->record;
         if (rec->active != 0) {
             TargetMover* m = rec->mover;

@@ -1067,7 +1067,7 @@ void UpdatePlayerInAir(Player* p)
         const f32* clock = g_gameClock;
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
-            p->targetMode = 2;
+            p->contextMode = PLAYER_CONTEXT_MODE_BARREL;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
@@ -1112,7 +1112,7 @@ void UpdatePlayerInAir(Player* p)
         const f32* clock = g_gameClock;
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
-            p->targetMode = 5;
+            p->contextMode = PLAYER_CONTEXT_MODE_SPIRE;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
@@ -1129,7 +1129,7 @@ void UpdatePlayerInAir(Player* p)
         const f32* clock = g_gameClock;
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
-            p->targetMode = 4;
+            p->contextMode = PLAYER_CONTEXT_MODE_RAIL;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
@@ -1146,7 +1146,7 @@ void UpdatePlayerInAir(Player* p)
         const f32* clock = g_gameClock;
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
-            p->targetMode = ((LeapTargetObject*)p->targetPoint)->pointAttachKind;
+            p->contextMode = ((LeapTargetObject*)p->targetPoint)->pointAttachKind;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
@@ -1164,7 +1164,7 @@ void UpdatePlayerInAir(Player* p)
         const f32* clock = g_gameClock;
         LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
         if (rec->time < clock[1]) {
-            p->targetMode = ((LeapTargetObject*)p->targetCurve)->curveAttachKind;
+            p->contextMode = ((LeapTargetObject*)p->targetCurve)->curveAttachKind;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }

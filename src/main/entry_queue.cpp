@@ -264,12 +264,12 @@ void StartNextQueueEntry(EntryQueue* self)
         }
         if (IsObjectOfKind(obj, 0x7F) || IsObjectOfKind(obj, 0x6F) || IsObjectOfKind(obj, 0x3A)
             || IsObjectOfKind(obj, 0x70) || IsObjectOfKind(obj, 0x76)) {
-            s32 t = ChooseNearbyPlayerTarget((PlayerTargetState*)p, obj, &p->targetMode);
+            s32 t = ChooseNearbyPlayerTarget((PlayerTargetState*)p, obj, &p->contextMode);
             if (t != -1) {
                 SetPlayerState(p, PLAYER_STATE_CONTEXT, t);
             }
         }
-        if (p->state == 6 && p->targetMode == 4) {
+        if (p->state == PLAYER_STATE_CONTEXT && p->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
             Vec4 pos;
             GetNodeAnchorAndHeading(self, obj, &pos, 0);
             TransformPointBetweenFrames(0, (PlacedObject*)(((QueueTargetHolder*)p->targetTrack)->frame), &pos, &pos);
@@ -481,7 +481,7 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e)
     case 12:
         if (pl->state == 2 && (u32)(pl->subState - 12) < 2) {
             done = 0;
-        } else if (pl->state == 6 && (u32)pl->targetMode < 2) {
+        } else if (pl->state == PLAYER_STATE_CONTEXT && (u32)pl->contextMode < PLAYER_CONTEXT_MODE_BARREL) {
             SetPlayerState(pl, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
             done = 1;
         } else {
@@ -575,7 +575,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
             return;
         case 6:
             if (o != 0) {
-                if (p->state == 6 && p->targetMode == 4) {
+                if (p->state == PLAYER_STATE_CONTEXT && p->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
                     EntryTrackOwner* r = (EntryTrackOwner*)p->targetTrack;
                     EntryTrackShape* s = r->shape;
                     void* frame = r->frame;
@@ -615,7 +615,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                 }
             }
             p->stickLevel = __builtin_fabsf(e->valueF);
-            if (p->state == 6 && p->targetMode < 2 && p->targetMode >= 0) {
+            if (p->state == PLAYER_STATE_CONTEXT && p->contextMode < PLAYER_CONTEXT_MODE_BARREL && p->contextMode >= PLAYER_CONTEXT_MODE_SNEAK) {
                 pad->buttons |= 0x20;
             }
             return;

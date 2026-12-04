@@ -87,7 +87,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     if (pad->flags & 0x40) {
         switch (self->state) {
         case PLAYER_STATE_CONTEXT:
-            if (self->targetMode == 2 || self->targetMode == 5 || self->targetMode == 4) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE || self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
                 jump = 1;
             }
             break;
@@ -141,7 +141,7 @@ held:
     case PLAYER_STATE_MINE:
         if (g_gameTime[0] - self->groundContactTime > 0.1f) {
             Vec4 off;
-            if (self->state == PLAYER_STATE_CONTEXT && self->targetMode == 3) {
+            if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
                 Vu0::Q(off) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 200.0f));
             } else {
                 Vu0::Q(off) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
@@ -224,7 +224,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->targetMode);
+                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -262,7 +262,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->targetMode);
+                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -294,7 +294,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->targetMode);
+                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -358,7 +358,7 @@ held:
             }
             break;
         case 6:
-            if (self->targetMode == 2) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
                 if (jump) {
                     state = 2;
                     sub = 5;
@@ -370,7 +370,7 @@ held:
                 sub = 0;
                 break;
             }
-            if (self->targetMode == 4 || self->targetMode == 5) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE) {
                 break;
             }
             if (modeKey && (GetUsableVaultRewards() & 2)) {

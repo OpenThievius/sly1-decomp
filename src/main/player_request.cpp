@@ -706,7 +706,7 @@ s32 ApplyHitToPlayer(Player* self, PlayerMessageRecord* msg)
     if (self->desc05()->m4B(self, msg->kind) != 0) {
         return 0;
     }
-    if (self->state == PLAYER_STATE_CONTEXT && self->targetMode == 2) {
+    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
         PlayerMessageRecord* tmp = msg;
         TriggerScriptEvent((BaseObject*)self->heldObject, 0x13, 1, &tmp);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
@@ -936,7 +936,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 n)
                 return 0;
             }
         case PLAYER_STATE_CONTEXT:
-            k = self->targetMode;
+            k = self->contextMode;
             if (k != 3) { if (k != 6) return 1; }
             return 0;
         case PLAYER_STATE_AIR:

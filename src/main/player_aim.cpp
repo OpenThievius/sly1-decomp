@@ -461,8 +461,8 @@ void HandlePlayerAimButton(Player* self, PadRecord* other)
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         break;
     case PLAYER_STATE_CONTEXT:
-        if (self->targetMode < 6) {
-            if (self->targetMode >= 4) break;
+        if (self->contextMode < PLAYER_CONTEXT_MODE_REACH) {
+            if (self->contextMode >= PLAYER_CONTEXT_MODE_RAIL) break;
         }
         flag = 0;
         break;

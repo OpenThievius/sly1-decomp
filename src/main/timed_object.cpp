@@ -575,7 +575,7 @@ s32 IsTimedGroupCandidate(TimedObject* a0, Collider* a1)
     if ((a1->flags538 & m) != 0 || a1->root == a0->root || IsObjectExcluded(a0, a1) != 0) {
         return 0;
     }
-    if ((void*)a1 == (void*)g_player && ((Player*)a1)->state == 6 && ((Player*)a1)->targetMode == 3) {
+    if ((void*)a1 == (void*)g_player && ((Player*)a1)->state == PLAYER_STATE_CONTEXT && ((Player*)a1)->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
         if ((GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) != 0) {
             return 0;
         }
@@ -635,7 +635,7 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
                 u32 signs = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), v, ones, Vu0::Scalar(radius)) ^ 0xF0;
                 look = signs == 0;
                 if (look && g_player != 0 && self->f5D0 == 1) {
-                    if (g_player->state != PLAYER_STATE_CONTEXT || g_player->targetMode != 3 || (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) == 0) {
+                    if (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) == 0) {
                         hit = (Collider*)FindNearestSpanObject(0, &p0, &p1, 1, (Collider**)&g_player, &span);
                         look = 0;
                     }
@@ -1105,20 +1105,20 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(pl->v140), Vu0::Q(self->v140));
         delta.z = 0.0f;
         Vu0::Q(delta) = Vu0::NormalizeOr(Vu0::Q(delta), Vu0::Q(g_unitXVector));
-        switch (g_player->targetMode) {
-        case 3:
+        switch (g_player->contextMode) {
+        case PLAYER_CONTEXT_MODE_INVISIBLE:
             return;
-        case 0:
+        case PLAYER_CONTEXT_MODE_SNEAK:
             if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(delta), Vu0::Q(g_player->m110.r[0])))) {
                 return;
             }
             break;
-        case 1:
+        case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
             if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(delta), Vu0::Q(g_player->m110.r[0]))) < 0.0f) {
                 return;
             }
             break;
-        case 2:
+        case PLAYER_CONTEXT_MODE_BARREL:
             if (g_player->subState == PLAYER_SUBSTATE_CONTEXT_IDLE) {
                 return;
             }

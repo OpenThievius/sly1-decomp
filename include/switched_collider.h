@@ -360,7 +360,7 @@ struct Player : TurningCollider {
     FootProbe footProbeA;      // 0x1190: given to func_001C4848/func_001C4618 with f610 (slot 37)
     FootProbe footProbeB;      // 0x1290: the same with f614
     void* stateNodes[0x11]; // 0x1390: the animation node of each state (func_00174F50)
-    void* targetModeNodes[0x11]; // 0x13D4: those of state 6, by +0x239C
+    void* contextModeNodes[0x11]; // 0x13D4: those of state 6, by +0x239C
     void* subStateNodes[0x15]; // 0x1418: those of state 4, by sub-state
     void* specialNode;      // 0x146C: the node of state 6's special cases
     u8 pad1470[0x1504 - 0x1470];
@@ -446,7 +446,7 @@ struct Player : TurningCollider {
     f32 linkTowardRamp;     // 0x2388: ramped to 0 or 1 by the link state (func_001CD0C8)
     f32 linkMoveRamp;       // 0x238C: the same
     u8 pad2390[0x239C - 0x2390];
-    s32 targetMode;         // 0x239C: what the player is bound to: 0 curve, 1 point, 2 part, 6 object or vector, 7 switch
+    s32 contextMode;        // 0x239C: its PlayerContextMode, the Circle move it is doing (player_state.h)
     void* targetCurve;      // 0x23A0: the object the player is pushed along (func_001733B8); its +0x54 set keeps an agent from facing the player (func_001CB3D0)
     f32 targetCurvePos;     // 0x23A4: the player's place along targetCurve
     void* targetPoint;      // 0x23A8: its +0x6C set does the same (func_001CB3D0)

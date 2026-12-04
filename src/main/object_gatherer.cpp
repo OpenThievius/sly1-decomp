@@ -1186,7 +1186,7 @@ void HandleVaultNotification(Vault* self, s32 msg, s32* rec)
     if (msg == 12 && rec[1] == (s32)self->triggerObject) {
         if (self->f654 != 0 && g_player != 0) {
             g_player->targetSwitch = self;
-            g_player->targetMode = 7;
+            g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
             SetPlayerState(g_player, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
         } else {
             s32 reaction;

@@ -228,10 +228,10 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             held = (void*)self->aimCurve;
             goto check;
         case PLAYER_STATE_CONTEXT:
-            if (self->targetMode == 4) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
                 goto pushed;
             }
-            if (self->targetMode != 5) {
+            if (self->contextMode != PLAYER_CONTEXT_MODE_SPIRE) {
                 break;
             }
             held = PS(void*, 0x23B8);

@@ -799,7 +799,7 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
     } else if (self->state == PLAYER_STATE_CLIMB) {
         goto zero_both;
     } else if (((VFn_170410*)self->desc)[90](self, out, end) != 0) {
-        if (self->state == PLAYER_STATE_CONTEXT && self->targetMode == 4 && ((PathRecord*)self->targetTrack)->isRail != 0) {
+        if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && ((PathRecord*)self->targetTrack)->isRail != 0) {
             goto zero_both;
         }
         a = D_002637B8;
@@ -1237,10 +1237,10 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             held = (void*)self->aimCurve;
             goto check;
         case PLAYER_STATE_CONTEXT:
-            if (self->targetMode == 4) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
                 goto pushed;
             }
-            if (self->targetMode != 5) {
+            if (self->contextMode != PLAYER_CONTEXT_MODE_SPIRE) {
                 break;
             }
             held = self->targetNode;
@@ -1337,7 +1337,7 @@ static inline void SampleCurveDirection(PathCurve* c, PlacedObject* frame, f32 t
 void PosePlayerTargetPart(Player* self)
 {
     s32 mode;
-    if (self->state == PLAYER_STATE_CONTEXT && self->targetMode == 4 && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (u32)(self->aimMode - 4) < 2) {
+    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE && (u32)(self->aimMode - 4) < 2) {
         void* angles;
         mode = 2;
         if (((PathRecord*)self->targetTrack)->isRail != 0) {
@@ -1385,15 +1385,15 @@ void PosePlayerTargetPart(Player* self)
         break;
     case PLAYER_STATE_CONTEXT:
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE) {
-            switch (self->targetMode) {
-            case 5: {
+            switch (self->contextMode) {
+            case PLAYER_CONTEXT_MODE_SPIRE: {
                 PathRecord* rec = (PathRecord*)self->targetNode;
                 frame = rec->frame;
                 ConvertPositionToWorld((BaseObject*)rec, &pos);
                 at = &pos;
                 break;
             }
-            case 4: {
+            case PLAYER_CONTEXT_MODE_RAIL: {
                 PathRecord* rec = (PathRecord*)self->targetTrack;
                 PathCurve* c = rec->curve;
                 frame = rec->frame;
@@ -1671,7 +1671,7 @@ void DropPlayerFromHold(Player* self)
         self->jumpKind = 1;
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     } else {
-        s32 w = self->targetMode;
+        s32 w = self->contextMode;
         if (w >= 6) {
             return;
         }
@@ -1723,7 +1723,7 @@ void BlendPlayerPose(Player* self, void* a, void* b)
         return;
     }
     f32 target;
-    if (self->state == PLAYER_STATE_CONTEXT && self->targetMode == 3 && HasNoActiveObject89(self) != 0) {
+    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE && HasNoActiveObject89(self) != 0) {
         f32 since = g_gameClock[1] - self->stateStartTime;
         f32 k;
         if (0.5f <= since) {
@@ -1791,7 +1791,7 @@ void BlendPlayerPose(Player* self, void* a, void* b)
 void RecomputePlayerFrame(Player* self)
 {
     RecomputeTurningColliderFrame(self);
-    if (self->state == PLAYER_STATE_CONTEXT && self->targetMode == 7) {
+    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_VAULT) {
         self->footProbeB.valid = 0;
         goto clear;
     }
@@ -1827,7 +1827,7 @@ void DrawPlayer(Player* self, void* a, void* b)
     f32 out[20];
     s32 i;
 
-    if (!(self->state == PLAYER_STATE_CONTEXT && self->targetMode == 7))
+    if (!(self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_VAULT))
     {
         PlacePartAtProbeSpan(self, (PlacedObject*)self->linkPartA, (PlacedObject*)self->linkPartA, &self->footProbeA);
         PlacePartAtProbeSpan(self, (PlacedObject*)self->linkPartB, (PlacedObject*)self->linkPartB, &self->footProbeB);
@@ -2209,7 +2209,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
                 pose->position.z = w;
             }
         }
-        if (self->state == PLAYER_STATE_CONTEXT && self->targetMode == 0) {
+        if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
             FillPlayerPushRecord(self, (PushRecord*)out);
         }
         u128 d = ApproachPointWithRamp(Vu0::Q(self->poseOffset), Vu0::Q(g_zeroVector), dt, (RampProfile*)g_pivotApproachRamp, 0);
@@ -2228,14 +2228,14 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         pose->flags |= 1;
         break;
     case PLAYER_STATE_CONTEXT:
-        switch (self->targetMode) {
-        case 0:
-        case 1:
+        switch (self->contextMode) {
+        case PLAYER_CONTEXT_MODE_SNEAK:
+        case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
             pose->f3C = 1;
             break;
-        case 2:
-        case 4:
-        case 5:
+        case PLAYER_CONTEXT_MODE_BARREL:
+        case PLAYER_CONTEXT_MODE_RAIL:
+        case PLAYER_CONTEXT_MODE_SPIRE:
             break;
         default:
             pose->flags |= 1;
@@ -2564,7 +2564,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     if (pad->flags & 0x40) {
         switch (self->state) {
         case PLAYER_STATE_CONTEXT:
-            if (self->targetMode == 2 || self->targetMode == 5 || self->targetMode == 4) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE || self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
                 jump = 1;
             }
             break;
@@ -2618,7 +2618,7 @@ held:
     case PLAYER_STATE_MINE:
         if (g_gameTime[0] - self->groundContactTime > 0.1f) {
             Vec4 off;
-            if (self->state == PLAYER_STATE_CONTEXT && self->targetMode == 3) {
+            if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
                 Vu0::Q(off) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 200.0f));
             } else {
                 Vu0::Q(off) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
@@ -2701,7 +2701,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->targetMode);
+                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -2739,7 +2739,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->targetMode);
+                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -2771,7 +2771,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->targetMode);
+                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -2835,7 +2835,7 @@ held:
             }
             break;
         case 6:
-            if (self->targetMode == 2) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
                 if (jump) {
                     state = 2;
                     sub = 5;
@@ -2847,7 +2847,7 @@ held:
                 sub = 0;
                 break;
             }
-            if (self->targetMode == 4 || self->targetMode == 5) {
+            if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL || self->contextMode == PLAYER_CONTEXT_MODE_SPIRE) {
                 break;
             }
             if (modeKey && (GetUsableVaultRewards() & 2)) {
@@ -3205,11 +3205,11 @@ void SelectPlayerStateAnimation(Player* self)
     void* node;
     switch (self->state) {
     case PLAYER_STATE_CONTEXT: {
-        s32 m = self->targetMode;
-        if ((m == 0 && self->subState == PLAYER_SUBSTATE_CONTEXT_ENTER) || m == 7) {
+        s32 m = self->contextMode;
+        if ((m == PLAYER_CONTEXT_MODE_SNEAK && self->subState == PLAYER_SUBSTATE_CONTEXT_ENTER) || m == PLAYER_CONTEXT_MODE_VAULT) {
             node = self->specialNode;
         } else {
-            node = self->targetModeNodes[m];
+            node = self->contextModeNodes[m];
         }
         break;
     }
@@ -3429,16 +3429,16 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 void* m = 0;
                 switch (state) {
                 case PLAYER_STATE_CONTEXT:
-                    switch (self->targetMode) {
-                    case 4:
-                    case 5:
+                    switch (self->contextMode) {
+                    case PLAYER_CONTEXT_MODE_RAIL:
+                    case PLAYER_CONTEXT_MODE_SPIRE:
                         m = self->f2720;
                         break;
-                    case 0:
-                    case 1:
-                    case 3:
-                    case 6:
-                    case 7:
+                    case PLAYER_CONTEXT_MODE_SNEAK:
+                    case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
+                    case PLAYER_CONTEXT_MODE_INVISIBLE:
+                    case PLAYER_CONTEXT_MODE_REACH:
+                    case PLAYER_CONTEXT_MODE_VAULT:
                         m = self->f271C;
                         break;
                     }
@@ -3528,36 +3528,36 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->pulseFadeStart = g_gameTime[0];
             break;
         case PLAYER_STATE_CONTEXT: {
-            switch (self->targetMode) {
-            case 2:
+            switch (self->contextMode) {
+            case PLAYER_CONTEXT_MODE_BARREL:
                 StopPlayerAnimation(self);
                 StartSoundEffect(0x4E, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
                 SetPooledObjectPlayerHold((PooledObject*)self->heldObject, 0);
                 break;
-            case 5:
+            case PLAYER_CONTEXT_MODE_SPIRE:
                 TriggerScriptEvent((BaseObject*)self->targetNode, 3, 0, 0);
                 ((BaseObject*)self->targetNode)->desc->m18((BaseObject*)self->targetNode, self);
                 SetFlaggedLinkContactMask(self, (BaseObject*)self->targetNode, 0);
                 self->heldObject = 0;
                 break;
-            case 4:
+            case PLAYER_CONTEXT_MODE_RAIL:
                 TriggerScriptEvent((BaseObject*)self->targetTrack, 3, 0, 0);
                 ((BaseObject*)self->targetTrack)->desc->m18((BaseObject*)self->targetTrack, self);
                 SetFlaggedLinkContactMask(self, (BaseObject*)self->targetTrack, 0);
                 self->heldObject = 0;
                 break;
-            case 6:
+            case PLAYER_CONTEXT_MODE_REACH:
                 if (self->aimMode == 0 && state != PLAYER_STATE_CLIMB && state != PLAYER_STATE_SWING) {
                     SetPlayerAimMode(self, -1);
                 }
                 break;
-            case 7: {
+            case PLAYER_CONTEXT_MODE_VAULT: {
                 PlacedObject* o = (PlacedObject*)self->targetSwitch;
                 self->heading = WrapAngle(ArctangentOfRatio(o->m110.r[0].y, o->m110.r[0].x) + 1.0f);
                 self->targetSwitch = 0;
                 break;
             }
-            case 3:
+            case PLAYER_CONTEXT_MODE_INVISIBLE:
             default:
                 self->heldObject = 0;
                 break;
@@ -3576,7 +3576,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
             }
             self->eightWayHalf = -1;
-            self->targetMode = -1;
+            self->contextMode = PLAYER_CONTEXT_MODE_NONE;
             self->targetCurve = 0;
             self->targetPoint = 0;
             self->targetNode = 0;
@@ -3842,20 +3842,20 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_STATE_CONTEXT: {
             s32 loud = 0;
-            switch (self->targetMode) {
-            case 2:
+            switch (self->contextMode) {
+            case PLAYER_CONTEXT_MODE_BARREL:
                 StopPlayerAnimation(self);
                 StartSoundEffect(0x4D, 0, self, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
                 loud = 1;
                 SetPooledObjectPlayerHold((PooledObject*)self->heldObject, 1);
                 break;
-            case 5:
+            case PLAYER_CONTEXT_MODE_SPIRE:
                 TriggerScriptEvent((BaseObject*)self->targetNode, 2, 0, 0);
                 ((BaseObject*)self->targetNode)->desc->m17((BaseObject*)self->targetNode, self);
                 SetFlaggedLinkContactMask(self, (BaseObject*)self->targetNode, 1);
                 layers = 1;
                 break;
-            case 4: {
+            case PLAYER_CONTEXT_MODE_RAIL: {
                 void* track = self->targetTrack;
                 layers = 1;
                 TriggerScriptEvent((BaseObject*)track, 2, 0, 0);
@@ -3878,14 +3878,14 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->trackReversed = back;
                 break;
             }
-            case 7:
+            case PLAYER_CONTEXT_MODE_VAULT:
                 self->desc02()->m20(self, (Vec4*)&g_zeroVector);
                 loud = 1;
                 self->desc02()->m21(self, (Vec4*)&g_zeroVector);
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
                 ActivateSwitchedCollider(self->targetSwitch);
                 break;
-            case 3: {
+            case PLAYER_CONTEXT_MODE_INVISIBLE: {
                 BaseObject* o = self->f272C;
                 if (o != 0) {
                     o->desc->m02(o);
@@ -3898,8 +3898,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 break;
             }
-            case 0:
-            case 1:
+            case PLAYER_CONTEXT_MODE_SNEAK:
+            case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
                 loud = 1;
                 if (self->state != PLAYER_STATE_AIR || (self->subState != PLAYER_SUBSTATE_LEAP_TO_CURVE && self->subState != PLAYER_SUBSTATE_LEAP_TO_POINT)) {
                     StartSoundEffect(0x94, 0, 0, &self->v140, 3000.0f, 300.0f, g_soundEffect94Volume, 0.0f, 0.0f, 0, 0);
@@ -3989,7 +3989,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         }
         case PLAYER_SUBSTATE_LEAP_INTO_BARREL:
-            if (state != PLAYER_STATE_CONTEXT || self->targetMode != 2) {
+            if (state != PLAYER_STATE_CONTEXT || self->contextMode != PLAYER_CONTEXT_MODE_BARREL) {
                 Collider* held = (Collider*)self->heldObject;
                 self->heldObject = 0;
                 InitContactPairFlags(held->world, held);
@@ -4012,28 +4012,28 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->headingVelocity = g_zeroVector;
             break;
         case PLAYER_SUBSTATE_LEAP_TO_SPIRE:
-            if (state != PLAYER_STATE_CONTEXT || self->targetMode != 5) {
+            if (state != PLAYER_STATE_CONTEXT || self->contextMode != PLAYER_CONTEXT_MODE_SPIRE) {
                 self->targetNode = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
             self->desc02()->m2B(self);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_RAIL:
-            if (state != PLAYER_STATE_CONTEXT || self->targetMode != 4) {
+            if (state != PLAYER_STATE_CONTEXT || self->contextMode != PLAYER_CONTEXT_MODE_RAIL) {
                 self->targetTrack = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
             self->desc02()->m2B(self);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_POINT:
-            if (state != PLAYER_STATE_CONTEXT || self->targetMode != ((TargetVector*)self->targetPoint)->f58) {
+            if (state != PLAYER_STATE_CONTEXT || self->contextMode != ((TargetVector*)self->targetPoint)->f58) {
                 self->targetPoint = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
             self->desc02()->m2B(self);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_CURVE:
-            if (state != PLAYER_STATE_CONTEXT || self->targetMode != ((TargetCurve*)self->targetCurve)->mode40) {
+            if (state != PLAYER_STATE_CONTEXT || self->contextMode != ((TargetCurve*)self->targetCurve)->mode40) {
                 self->targetCurve = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
@@ -4285,22 +4285,22 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         case PLAYER_SUBSTATE_CONTEXT_IDLE:
         case PLAYER_SUBSTATE_CONTEXT_ENTER:
-            switch (self->targetMode) {
-            case 0:
+            switch (self->contextMode) {
+            case PLAYER_CONTEXT_MODE_SNEAK:
                 anim = self->fB24;
                 break;
-            case 2:
+            case PLAYER_CONTEXT_MODE_BARREL:
                 anim = self->fE24;
                 break;
-            case 1:
-            case 3:
+            case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
+            case PLAYER_CONTEXT_MODE_INVISIBLE:
                 anim = self->fC34;
                 break;
-            case 5:
+            case PLAYER_CONTEXT_MODE_SPIRE:
                 walker = self->stateGraph;
                 walkerId = 0x14C;
                 break;
-            case 4:
+            case PLAYER_CONTEXT_MODE_RAIL:
                 // the object's class is not known
                 if (AT(s32, self->targetTrack, 0x40) != 0 && self->pathLeanBlend != 0) {
                     anim = self->pathLeanBlend;
@@ -4311,17 +4311,17 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 layers = 3;
                 break;
-            case 6:
+            case PLAYER_CONTEXT_MODE_REACH:
                 anim = self->f1014;
                 break;
-            case 7:
+            case PLAYER_CONTEXT_MODE_VAULT:
                 anim = 0;
                 break;
             }
             break;
         case PLAYER_SUBSTATE_CONTEXT_SNEAK:
-            switch (self->targetMode) {
-            case 0:
+            switch (self->contextMode) {
+            case PLAYER_CONTEXT_MODE_SNEAK:
                 speed = 2.0f;
                 anim = self->eightBlendB;
                 if (self->forcedOnOffObject == 0) {
@@ -4371,44 +4371,44 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     }
                 }
                 break;
-            case 1:
+            case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
                 speed = 1.75f;
                 anim = self->eightBlendC;
                 break;
-            case 3:
+            case PLAYER_CONTEXT_MODE_INVISIBLE:
                 anim = (void*)self->eightWayBlend;
                 break;
             }
             break;
         case PLAYER_SUBSTATE_CONTEXT_MOVE:
-            switch (self->targetMode) {
-            case 2:
+            switch (self->contextMode) {
+            case PLAYER_CONTEXT_MODE_BARREL:
                 anim = self->sixBlendB;
                 break;
-            case 3:
+            case PLAYER_CONTEXT_MODE_INVISIBLE:
                 anim = (void*)self->sixWayBlend;
                 break;
-            case 4:
+            case PLAYER_CONTEXT_MODE_RAIL:
                 anim = self->sixBlendC;
                 break;
             }
             break;
         case 19:
-            switch (self->targetMode) {
-            case 0:
+            switch (self->contextMode) {
+            case PLAYER_CONTEXT_MODE_SNEAK:
                 anim = self->fB2C;
                 break;
-            case 1:
+            case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
                 anim = self->fC3C;
                 break;
             }
             break;
         case 18:
-            switch (self->targetMode) {
-            case 0:
+            switch (self->contextMode) {
+            case PLAYER_CONTEXT_MODE_SNEAK:
                 anim = self->fB28;
                 break;
-            case 1:
+            case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
                 anim = self->fC38;
                 break;
             }
@@ -5546,8 +5546,8 @@ void RecordPlayerTargetMemo(Player* self)
         break;
     }
     case PLAYER_STATE_CONTEXT:
-        switch (self->targetMode) {
-        case 4: {
+        switch (self->contextMode) {
+        case PLAYER_CONTEXT_MODE_RAIL: {
             // the object's class is not known
             u8* o = (u8*)self->targetTrack;
             if (*(s32*)(o + 0x50) != 0) {
@@ -5557,7 +5557,7 @@ void RecordPlayerTargetMemo(Player* self)
             w = self->trackDistance;
             break;
         }
-        case 5: {
+        case PLAYER_CONTEXT_MODE_SPIRE: {
             // the object's class is not known
             u8* o = (u8*)self->targetNode;
             if (*(s32*)(o + 0x5C) != 0) {
@@ -5566,7 +5566,7 @@ void RecordPlayerTargetMemo(Player* self)
             key = o;
             break;
         }
-        case 0: {
+        case PLAYER_CONTEXT_MODE_SNEAK: {
             u8* o = (u8*)self->targetCurve;
             if (o != 0) {
                 if (((TargetCurve*)o)->f5C != 0) {
@@ -5587,7 +5587,7 @@ void RecordPlayerTargetMemo(Player* self)
             }
             break;
         }
-        case 7:
+        case PLAYER_CONTEXT_MODE_VAULT:
             return;
         default:
             goto probe;
