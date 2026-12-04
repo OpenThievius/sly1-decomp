@@ -11,12 +11,7 @@
 
 #include "collider.h"
 
-// The record at ClockwerkHead::record, which func_0017B648 (slot 17) lets go of when its field at 0x18
-// has run to zero.
-struct ClockwerkHeadRecord {
-    u8 pad00[0x18];
-    f32 remaining;
-};
+struct AnimationPlayer;
 
 struct ClockwerkHead : Collider {
     s32 state;              // 0x550: its ClockwerkHeadState (SetClockwerkHeadState)
@@ -25,7 +20,7 @@ struct ClockwerkHead : Collider {
     void* hitAnimation;     // 0x55C: the animations a hit plays, set by the level's script (as the Panda King's)
     void* altHitAnimation;  // 0x560
     void* thirdHitAnimation; // 0x564
-    ClockwerkHeadRecord* record;      // 0x568: func_0017B7A8 passes its address
+    AnimationPlayer* hitPlayer; // 0x568: the player of the hit animation, stopped once its speed has run to 0 (UpdateClockwerkHead)
     u8 pad56C[0x570 - 0x56C];
 };
 

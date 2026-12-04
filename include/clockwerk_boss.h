@@ -13,6 +13,8 @@
 
 #include "collider.h"
 
+struct AnimationPlayer;
+
 // One weight of a group func_00139038 combines: 12 bytes each.
 struct BlendWeight3 {
     f32 w;                  // 0x00
@@ -22,7 +24,7 @@ struct BlendWeight3 {
 struct ClockwerkBoss : Collider {
     s32 mode;               // 0x550: its ClockwerkBossMode
     f32 modeTime;           // 0x554: the clock when the mode was set
-    u8 modePlayer[4];       // 0x558: the mode's player (ReplaceAnimationPlayer)
+    AnimationPlayer* modePlayer; // 0x558: the player of the mode's animation (ReplaceAnimationPlayer)
     union {
         struct {
             u8 grpA[0x24];  // 0x55C: the first group of func_00139038 (StartClockwerkBoss)
@@ -48,10 +50,11 @@ struct ClockwerkBoss : Collider {
         BlendWeight3 wC[5]; // 0x5C4: its five weights
     };
     void* lookBlend;        // 0x600: the five-way blend that turns his head to the jetpack (SetClockwerkBossLookEnabled)
-    u8 lookPlayer[4];       // 0x604: its player (ReplaceAnimationPlayer)
+    AnimationPlayer* lookPlayer; // 0x604: its player (ReplaceAnimationPlayer)
     s32 weakPointId;        // 0x608: set by the script; a hit counts only with this id (HandleClockwerkBossObjectEvent)
     void* hitAnimation;     // 0x60C: the animation a hit plays (SetClockwerkBossHitAnimation finds it by id)
-    u8 hitPlayer[0x620 - 0x610]; // 0x610: its player (PlayClockwerkBossHitAnimation)
+    AnimationPlayer* hitPlayer; // 0x610: its player (PlayClockwerkBossHitAnimation), stopped once its speed has run to 0
+    u8 pad614[0x620 - 0x614];
 };
 
 typedef char check_ClockwerkBoss[sizeof(ClockwerkBoss) == 0x620 ? 1 : -1];

@@ -1196,7 +1196,7 @@ struct ModeWalker : PathFollower {
 struct Jetpack : SwitchedCollider {
     s32 mode;               // 0x610: the mode (SetJetpackMode)
     f32 modeStartTime;      // 0x614: the clock when the mode was set
-    s32 modeAnimPlayer;     // 0x618: the player of the mode's animation
+    AnimationPlayer* modeAnimPlayer; // 0x618: the player of the mode's animation (a speed of 0 ends a charm hit at once)
     f32 heading;            // 0x61C: the angle about z of the matrix at 0x620 outside modes 2 to 4 (func_00179A68)
     Mat3 m620;             // 0x620: the collider's matrix (func_00179A68)
     void* f650;             // 0x650

@@ -13,8 +13,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     f32 loY;
 
     if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm() != 0) {
-        JetpackSource* src = (JetpackSource*)self->modeAnimPlayer;
-        if (src == 0 || src->f18 == 0.0f) {
+        AnimationPlayer* src = self->modeAnimPlayer;
+        if (src == 0 || src->speed == 0.0f) {
             self->desc05()->m50(self);
         } else {
             if (pad->flags & 0x40) {
@@ -89,7 +89,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             tx = loX + (pad->stickX + 1.0f) * ((hiX - loX) * 0.5f);
             ty = loY + (stickY + 1.0f) * ((hiY - loY) * 0.5f);
         } else {
-            f32 k = (g_gameTime - self->modeStartTime) / ((JetpackSource*)self->modeAnimPlayer)->lengthRecord->length;
+            f32 k = (g_gameTime - self->modeStartTime) / self->modeAnimPlayer->anim->length;
             f32 s = g_jetpackSteerProgressCoefficients[0] + k * (g_jetpackSteerProgressCoefficients[1] + k * g_jetpackSteerProgressCoefficients[2]);
             tx = (loX + hiX) * 0.5f;
             ty = hiY;

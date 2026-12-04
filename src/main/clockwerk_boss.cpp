@@ -22,6 +22,7 @@
 #include "pad_record.h"
 #include "game_progress.h"
 #include "attachment.h"
+#include "animation.h"
 #include "mul_rotation.h"
 #include "memory_card.h"
 #include "object_finder.h"
@@ -317,19 +318,6 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     SetBlendItemWeights((BlendAnimationView*)self->leanBlend, 0xC, 5, &self->restWeight);
 }
 
-// The record Jetpack::modeAnimPlayer points at in mode 3: a value tested against zero and an object
-// whose 0x34 is the mode's length.
-struct JetpackLength {
-    u8 pad00[0x34];
-    f32 length;             // 0x34
-};
-struct JetpackSource {
-    u8 pad00[0x08];
-    JetpackLength* lengthRecord; // 0x08: the record whose word at 0x34 is the mode's length
-    u8 pad0C[0x18 - 0x0C];
-    f32 f18;                // 0x18: 0.0 ends the mode at once
-};
-
 // The three floats of a ramp profile ApproachValueWithRamp reads, copied whole.
 struct RampProfile3 {
     f32 maxSpeed;
@@ -374,8 +362,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     f32 loY;
 
     if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm() != 0) {
-        JetpackSource* src = (JetpackSource*)self->modeAnimPlayer;
-        if (src == 0 || src->f18 == 0.0f) {
+        AnimationPlayer* src = self->modeAnimPlayer;
+        if (src == 0 || src->speed == 0.0f) {
             self->desc05()->m50(self);
         } else {
             if (pad->flags & 0x40) {
@@ -450,7 +438,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             tx = loX + (pad->stickX + 1.0f) * ((hiX - loX) * 0.5f);
             ty = loY + (stickY + 1.0f) * ((hiY - loY) * 0.5f);
         } else {
-            f32 k = (g_gameTime - self->modeStartTime) / ((JetpackSource*)self->modeAnimPlayer)->lengthRecord->length;
+            f32 k = (g_gameTime - self->modeStartTime) / self->modeAnimPlayer->anim->length;
             f32 s = g_jetpackSteerProgressCoefficients[0] + k * (g_jetpackSteerProgressCoefficients[1] + k * g_jetpackSteerProgressCoefficients[2]);
             tx = (loX + hiX) * 0.5f;
             ty = hiY;
@@ -666,7 +654,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* arg)
 // handler runs.
 void HandleJetpackNotification(Jetpack* self, s32 kind, MessageBody* rec)
 {
-    if (kind == 0x13 && rec->sourceId == self->modeAnimPlayer) {
+    if (kind == 0x13 && (AnimationPlayer*)rec->sourceId == self->modeAnimPlayer) {
         switch (rec->code) {
         case 0x15E:
             self->pressArmed = 1;
@@ -726,7 +714,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     }
     self->mode = mode;
     self->modeStartTime = g_gameClock[1];
-    ReplaceAnimationPlayer((Animation*)anim, self, 1, (AnimationPlayer**)&self->modeAnimPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer((Animation*)anim, self, 1, &self->modeAnimPlayer, 0.0f, 1.0f);
 }
 
 
@@ -845,11 +833,11 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         self->wC[0].w = 1.0f - yp - yn - zp - zn;
         SetBlendItemWeights((BlendAnimationView*)self->lookBlend, 12, 5, self->wC);
     }
-    void* target = *(void**)self->hitPlayer;
-    if (target != 0) {
-        if (((AnimationPlayer*)target)->speed == 0.0f) {
-            StopAnimationPlayer((AnimationPlayer*)target);
-            *(void**)self->hitPlayer = 0;
+    AnimationPlayer* hit = self->hitPlayer;
+    if (hit != 0) {
+        if (hit->speed == 0.0f) {
+            StopAnimationPlayer(hit);
+            self->hitPlayer = 0;
         }
     }
 }
@@ -926,7 +914,7 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
             SetWorldActiveFollower(self->world, 0);
         }
     }
-    (void)ReplaceAnimationPlayer((Animation*)x, self, 1, (AnimationPlayer**)self->modePlayer, 0.0f, 1.0f);
+    (void)ReplaceAnimationPlayer((Animation*)x, self, 1, &self->modePlayer, 0.0f, 1.0f);
     // a field access here changes retail's code
     *(s32*)((u8*)self + 0x550) = mode;
     self->modeTime = g_gameTime;
@@ -942,7 +930,7 @@ void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 flag)
     if (flag != 0) {
         p = self->lookBlend;
     }
-    ReplaceAnimationPlayer((Animation*)p, self, 1, (AnimationPlayer**)self->lookPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer((Animation*)p, self, 1, &self->lookPlayer, 0.0f, 1.0f);
 }
 
 
@@ -959,7 +947,7 @@ void SetClockwerkBossHitAnimation(ClockwerkBoss* self, s32 index)
 // Plays his hit animation on himself (hitPlayer).
 void PlayClockwerkBossHitAnimation(ClockwerkBoss* self)
 {
-    ReplaceAnimationPlayer((Animation*)self->hitAnimation, self, 1, (AnimationPlayer**)self->hitPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer((Animation*)self->hitAnimation, self, 1, &self->hitPlayer, 0.0f, 1.0f);
 }
 
 // Initialiser of Clockwerk's head: 16 hits left, no pending state request and the ending not started.
@@ -987,14 +975,14 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 // after g_clockwerkHeadEndingDelay seconds.
 void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
 {
-    ClockwerkHeadRecord* p;
+    AnimationPlayer* p;
 
     UpdateCollider(self, dt);
-    p = self->record;
+    p = self->hitPlayer;
     if (p != 0) {
-        if (p->remaining == 0.0f) {
-            StopAnimationPlayer((AnimationPlayer*)p);
-            self->record = 0;
+        if (p->speed == 0.0f) {
+            StopAnimationPlayer(p);
+            self->hitPlayer = 0;
         }
     }
     if (g_clockwerkHeadStateRequest != CLOCKWERK_HEAD_STATE_NONE) {
@@ -1064,7 +1052,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
                 p = self->hitAnimation;
             }
         }
-        ReplaceAnimationPlayer((Animation*)p, self, 1, (AnimationPlayer**)&self->record, 0.0f, 1.0f);
+        ReplaceAnimationPlayer((Animation*)p, self, 1, &self->hitPlayer, 0.0f, 1.0f);
         msg->eventFlags &= ~0x20;
         TriggerScriptEvent(self, 2, 0, 0);
     }

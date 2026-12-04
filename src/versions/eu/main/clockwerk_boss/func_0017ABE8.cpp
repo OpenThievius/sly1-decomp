@@ -43,5 +43,5 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     }
     self->mode = mode;
     self->modeStartTime = g_gameClock[1];
-    ReplaceAnimationPlayer((Animation*)anim, self, 1, (AnimationPlayer**)&self->modeAnimPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer((Animation*)anim, self, 1, &self->modeAnimPlayer, 0.0f, 1.0f);
 }
