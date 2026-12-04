@@ -431,7 +431,7 @@ extern const PropertyEntry g_coneAgentProperties[208] = {
     PROP(0x372, 841), PROP(0x373, 842), PROP(0x374, 843), PROP(0x375, 844),
     PROP(0x376, 845), PROP(0x377, 846), PROP(0x378, 847), PROP(0x379, 848),
 };
-extern const PropertyEntry g_world1BossProperties[208] = {
+extern const PropertyEntry g_raleighBossProperties[208] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -485,7 +485,7 @@ extern const PropertyEntry g_world1BossProperties[208] = {
     PROP(0x372, 841), PROP(0x373, 842), PROP(0x374, 843), PROP(0x375, 844),
     PROP(0x376, 845), PROP(0x377, 846), PROP(0x378, 847), PROP(0x379, 848),
 };
-extern const PropertyEntry g_world2BossProperties[203] = {
+extern const PropertyEntry g_muggshotBossProperties[203] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -538,7 +538,7 @@ extern const PropertyEntry g_world2BossProperties[203] = {
     PROP(0x2F7, 709), PROP(0x2F8, 710), PROP(0x2F9, 711), PROP(0x421, 1024),
     PROP(0x422, 1025), PROP(0x423, 1026), PROP(0x424, 1027),
 };
-extern const PropertyEntry g_world4BossProperties[201] = {
+extern const PropertyEntry g_pandaKingBossProperties[201] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -852,7 +852,7 @@ extern const PropertyEntry g_contactAgentProperties[198] = {
     PROP(0x2E5, 691), PROP(0x2E6, 692), PROP(0x2E7, 693), PROP(0x2F7, 709),
     PROP(0x2F8, 710), PROP(0x2F9, 711),
 };
-extern const PropertyEntry g_world3BossProperties[207] = {
+extern const PropertyEntry g_mzRubyBossProperties[207] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -3222,7 +3222,7 @@ extern const PropertyEntry g_boxColliderProperties[152] = {
     PROP(0xF7, 144), PROP(0xF8, 145), PROP(0xFC, 146), PROP(0xFE, 147),
     PROP(0xFF, 148), PROP(0x435, 1054), PROP(0x436, 1055), PROP(0x437, 1056),
 };
-extern const PropertyEntry g_world5BossProperties[154] = {
+extern const PropertyEntry g_clockwerkBossProperties[154] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4884,9 +4884,9 @@ extern const PropertyEntry g_stateWalkerProperties[11] = {
 extern const PropertyRegistry g_classPropertyLists = { {
     { 2, g_classRootProperties }, { 21, g_objectProperties }, { 127, g_placedObjectProperties }, { 149, g_colliderProperties },
     { 149, D_00221EF8 }, { 153, g_switchedColliderProperties }, { 156, g_turningColliderProperties }, { 170, g_playerProperties },
-    { 198, g_agentProperties }, { 211, g_flashlightAgentProperties }, { 208, g_coneAgentProperties }, { 208, g_world1BossProperties },
-    { 203, g_world2BossProperties }, { 201, g_world4BossProperties }, { 201, g_seekingAgentProperties }, { 198, g_gaugeColliderAgentProperties },
-    { 198, g_worldListedAgentProperties }, { 199, g_numberedAgentProperties }, { 198, g_contactAgentProperties }, { 207, g_world3BossProperties },
+    { 198, g_agentProperties }, { 211, g_flashlightAgentProperties }, { 208, g_coneAgentProperties }, { 208, g_raleighBossProperties },
+    { 203, g_muggshotBossProperties }, { 201, g_pandaKingBossProperties }, { 201, g_seekingAgentProperties }, { 198, g_gaugeColliderAgentProperties },
+    { 198, g_worldListedAgentProperties }, { 199, g_numberedAgentProperties }, { 198, g_contactAgentProperties }, { 207, g_mzRubyBossProperties },
     { 158, g_tintBlendColliderProperties }, { 154, g_walkerColliderProperties }, { 160, g_playerLinkedColliderProperties }, { 158, D_00228D48 },
     { 156, g_gaugeColliderProperties }, { 176, g_pathFollowerProperties }, { 177, g_modeWalkerObjectProperties }, { 156, g_world5ModeColliderProperties },
     { 155, g_world3BeatPressColliderProperties }, { 159, g_hitCountColliderProperties }, { 149, g_effectOwnerProperties }, { 160, g_attachedSetProperties },
@@ -4900,7 +4900,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 175, g_contactListObjectProperties }, { 178, g_contactListObjectWithoutGravityProperties }, { 179, g_timedContactListObjectProperties }, { 169, g_standInProperties },
     { 167, g_objectCyclerProperties }, { 160, g_objectGathererProperties }, { 150, g_pairedObjectProperties }, { 153, g_hitTargetProperties },
     { 149, g_soundStateObjectProperties }, { 149, g_objectCreatorProperties }, { 155, g_pooledObjectProperties }, { 156, g_targetFollowerProperties },
-    { 149, g_gaugeCountedObjectProperties }, { 152, g_boxColliderProperties }, { 154, g_world5BossProperties }, { 151, g_countdownColliderProperties },
+    { 149, g_gaugeCountedObjectProperties }, { 152, g_boxColliderProperties }, { 154, g_clockwerkBossProperties }, { 151, g_countdownColliderProperties },
     { 152, g_countedColliderProperties }, { 127, g_worldListedObjectProperties }, { 133, g_lookupObjectProperties }, { 127, D_0023A6B8 },
     { 200, g_effectSpawnerProperties }, { 149, g_coneVolumeProperties }, { 127, D_0023B598 }, { 127, g_objectGroupProperties },
     { 128, g_cameraPositionedObjectProperties }, { 133, g_pickupProperties }, { 133, g_luckyCharmPickupProperties }, { 134, g_extraLifePickupProperties },

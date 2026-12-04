@@ -7,20 +7,20 @@
 #include "common.h"
 
 struct Animation;
-struct ContactAgent;
+struct BombRoosterAgent;
+struct ChickenAgent;
 struct GaugeManager;
 struct ListedAgentView;
-struct NumberedAgent;
 struct TimerElement;
 
-void UpdateNumberedAgentGoal(NumberedAgent* self, s32 flag);
-s32 CanNumberedAgentSeeTarget(NumberedAgent* self);
-s32 HandleNumberedAgentObjectEvent(NumberedAgent* self, void* event);
-void EnterNumberedAgentState(NumberedAgent* self, s32 evt, Animation* arg);
-s32 ChooseAgentStateByContact(ContactAgent* self);
-s32 CanContactAgentSeeTarget(ContactAgent* self);
-s32 HandleContactAgentObjectEvent(ContactAgent* self, ListedAgentView** slot);
-void EnterContactAgentState(ContactAgent* self, s32 evt, Animation* arg);
+void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag);
+s32 CanChickenAgentSeeTarget(ChickenAgent* self);
+s32 HandleChickenAgentObjectEvent(ChickenAgent* self, void* event);
+void EnterChickenAgentState(ChickenAgent* self, s32 evt, Animation* arg);
+s32 ChooseBombRoosterAgentState(BombRoosterAgent* self);
+s32 CanBombRoosterAgentSeeTarget(BombRoosterAgent* self);
+s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ListedAgentView** slot);
+void EnterBombRoosterAgentState(BombRoosterAgent* self, s32 evt, Animation* arg);
 void InitGaugeManager(GaugeManager* self);
 void BlendParamSets(GaugeManager* self);
 void ComputeGaugeOutputs(GaugeManager* o);
@@ -32,8 +32,8 @@ void* GetGaugeParams(GaugeManager* self);
 void AppendGaugeSlot(GaugeManager* self, s32 value);
 void RunGaugeTimedEvent(GaugeManager* self);
 void ActivateRandomGaugeSlot(GaugeManager* self);
-void CountDownGaugeContacts(GaugeManager* self, ContactAgent* agent);
-void AddToGaugeAmount(GaugeManager* self, NumberedAgent* arg);
+void CountDownGaugeContacts(GaugeManager* self, BombRoosterAgent* agent);
+void AddToGaugeAmount(GaugeManager* self, ChickenAgent* arg);
 void HandleGaugeManagerNotification(GaugeManager* self, s32 kind, void* key);
 
 #endif

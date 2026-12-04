@@ -774,22 +774,25 @@ struct ConeAgent : Agent {
     u8 padC44[0xC50 - 0xC44];
 };
 
-// 0x0B, the keyed cone agent: a cone agent that counts down (+0xC5C) as it moves between its six
-// key objects (FindNearestAgentKey).
-struct World1Boss : ConeAgent {
-    void* stateGraph;       // 0xC50: the graph of the walker
-    void* stateWalker;      // 0xC54: the state walker
-    s32 stageKey;           // 0xC58: its mode, 0x2D8 to 0x2DB
-    s32 visitsLeft;         // 0xC5C: the count it lowers (ChooseWorld1BossState stops at 0)
+// 0x0B, Sir Raleigh, the boss of episode 1 (MarkBossBeaten(1)): a cone guard that bounces after Sly
+// over a ring of six platforms and is hit once he deflates, four times (RaleighPhase,
+// boss_stage.h).
+struct RaleighBoss : ConeAgent {
+    void* stateGraph;       // 0xC50: the graph of his phase walker
+    void* stateWalker;      // 0xC54: his phase walker
+    s32 phase;              // 0xC58: his RaleighPhase
+    s32 bouncesLeft;        // 0xC5C: 5 (8 from home) at each chase; he can be hit once they run out
     void* goalObject;       // 0xC60
-    PlacedObject* keyRoots[6]; // 0xC64: the roots whose colliders slot 56 refuses (func_001E9038)
-    PlacedObject* nearestKeyRoot; // 0xC7C: the nearest of fC64 (FindNearestAgentKey)
-    s32 stageFlagIndices[4]; // 0xC80: the flag table bits it takes (TakeFlagTableIndex)
-    s32 stagesLeft;         // 0xC90: the stages still to go
+    PlacedObject* platforms[6]; // 0xC64: the six platforms, whose colliders slot 56 ignores (TestRaleighBossMayContactExceptPlatforms)
+    PlacedObject* lastPlatform; // 0xC7C: the platform he last landed on in RALEIGH_PHASE_3
+    s32 phaseFlagIndices[4]; // 0xC80: a flag table bit per phase, set by its hit
+    s32 phasesLeft;         // 0xC90: the hits still to land
     u8 padC94[0xCA0 - 0xC94];
 };
 
-struct World2Boss : Agent {
+// 0x0C, Muggshot, the boss of episode 2 (MarkBossBeaten(2)): fires his two guns from three
+// places in turn (MuggshotStage, boss_stage.h), retreating after each hit.
+struct MuggshotBoss : Agent {
     s32 busy;               // 0xC10
     u8 padC14[0xC20 - 0xC14];
     u8 blendItems[0xE00 - 0xC20]; // 0xC20: the six entries of the clip blend (CreateSixEntryBlend)
@@ -810,9 +813,11 @@ struct World2Boss : Agent {
     Vec4 launchPoint;      // 0xE40
 };
 
-struct World4Boss : Agent {
+// 0x0D, the Panda King, the boss of episode 4 (MarkBossBeaten(4)): each hit lowers his power meter;
+// his attacks are not in this class [inference: the level's scripts run them].
+struct PandaKingBoss : Agent {
     s32 hitCount;           // 0xC10
-    Animation* hitAnimation; // 0xC14: the animations the script gives (SetWorld4BossValues)
+    Animation* hitAnimation; // 0xC14: the animations the script gives (SetPandaKingBossValues)
     Animation* altHitAnimation; // 0xC18
     Animation* thirdHitAnimation; // 0xC1C
     AnimationPlayer* hitPlayer; // 0xC20: the animation player of the hit it plays
@@ -835,7 +840,9 @@ struct SeekingAgent : Agent {
     u8 padC48[0xC50 - 0xC48];
 };
 
-struct GaugeColliderAgent : Agent {
+// 0x0F, a piranha of Piranha Lake [inference: from its timer, its count of torches and its fleeing
+// the boat (UpdatePiranhaAgentGoal)].
+struct PiranhaAgent : Agent {
     s32 noticeValue;        // 0xC10
     void* node;             // 0xC14: the node it holds from the gauge collider
     s32 nearCollider;       // 0xC18: set within 1100 of the active collider on the ground, cleared past 2000 (func_00198860)
@@ -847,29 +854,34 @@ struct WorldListedAgent : Agent {
     u8 padC18[0xC20 - 0xC18];
 };
 
-struct NumberedAgent : WorldListedAgent {
+// 0x11, a chicken of the chicken hunt (Down Home Cooking): flees Sly, and each one caught adds to
+// the hunt's count (EnterChickenAgentState).
+struct ChickenAgent : WorldListedAgent {
     s32 targetNear;         // 0xC20: latched when the target is near and ahead of it
     s32 gaugeValue;         // 0xC24: 1 at set-up
     void* slot;             // 0xC28: the gauge slot it holds
     s32 number;             // 0xC2C: its place in the order the agents started
 };
 
-struct ContactAgent : WorldListedAgent {
+// 0x12, a bomb rooster of the chicken hunt: released in pairs, it blows up on touching Sly or
+// another rooster (ChooseBombRoosterAgentState).
+struct BombRoosterAgent : WorldListedAgent {
     void* slot;             // 0xC20: the gauge slot it holds
     f32 clipSpeed;          // 0xC24: the speed its state clip plays at
     u8 padC28[0xC30 - 0xC28];
 };
 
-// An entry of the tempo agent's table at 0xC6C (func_001ED090 adds one): an animation player
-// and the number of beats its animation spans, whose speed SyncWorld3BossEntries sets.
+// An entry of Mz. Ruby's table at 0xC6C (func_001ED090 adds one): an animation player
+// and the number of beats its animation spans, whose speed SyncMzRubyBossEntries sets.
 struct TempoPlayerEntry {
     AnimationPlayer* player; // 0x00
     s32 beats;              // 0x04
 };
 
-// 0x13, the tempo agent: counts beats at a tempo (UpdateWorld3Boss) for the class 0x1C
-// beat-press colliders to judge presses against (JudgeWorld3BeatPressInput).
-struct World3Boss : Agent {
+// 0x13, Mz. Ruby, the boss of episode 3 (MarkBossBeaten(3)): counts beats at a tempo
+// (UpdateMzRubyBoss) and sends notes to arrive on them, for the class 0x1C beat-press colliders
+// to judge Sly's presses against (JudgeWorld3BeatPressInput).
+struct MzRubyBoss : Agent {
     Animation* clips[4];         // 0xC10: the clips of D_00275CF8 it resolves at load (ResolveAgentClip, func_001EBF40)
     Animation* pendingClip;      // 0xC20: the clip of the scheduled press
     void* lines[4];         // 0xC24: the timelines of the links 0x4E7.. (func_001EC828 takes the one at fC40)
@@ -883,8 +895,8 @@ struct World3Boss : Agent {
     void* walkerGraph;      // 0xC50
     void* walker;           // 0xC54
     u8 padC58[0xC5C - 0xC58];
-    s32 tempo;              // 0xC5C: the tempo in beats a minute (SetWorld3BossTempo)
-    s32 spanBeats;          // 0xC60: a span in beats (SetWorld3BossSpanBeats)
+    s32 tempo;              // 0xC5C: the tempo in beats a minute (SetMzRubyBossTempo)
+    s32 spanBeats;          // 0xC60: a span in beats (SetMzRubyBossSpanBeats)
     f32 spanSeconds;        // 0xC64: that span in seconds
     s32 playerCount;        // 0xC68: the number of fC6C entries (func_001ED090)
     TempoPlayerEntry* players; // 0xC6C: a 0x400-byte table (slot 0)
@@ -1296,15 +1308,15 @@ typedef char check_Player[sizeof(Player) == 0x2BF0 ? 1 : -1];
 typedef char check_Agent[sizeof(Agent) == 0xC10 ? 1 : -1];
 typedef char check_C09[sizeof(FlashlightAgent) == 0xD00 ? 1 : -1];
 typedef char check_ConeAgent[sizeof(ConeAgent) == 0xC50 ? 1 : -1];
-typedef char check_World1Boss[sizeof(World1Boss) == 0xCA0 ? 1 : -1];
-typedef char check_World2Boss[sizeof(World2Boss) == 0xE50 ? 1 : -1];
-typedef char check_World4Boss[sizeof(World4Boss) == 0xC30 ? 1 : -1];
+typedef char check_RaleighBoss[sizeof(RaleighBoss) == 0xCA0 ? 1 : -1];
+typedef char check_MuggshotBoss[sizeof(MuggshotBoss) == 0xE50 ? 1 : -1];
+typedef char check_PandaKingBoss[sizeof(PandaKingBoss) == 0xC30 ? 1 : -1];
 typedef char check_SeekingAgent[sizeof(SeekingAgent) == 0xC50 ? 1 : -1];
-typedef char check_GaugeColliderAgent[sizeof(GaugeColliderAgent) == 0xC20 ? 1 : -1];
+typedef char check_PiranhaAgent[sizeof(PiranhaAgent) == 0xC20 ? 1 : -1];
 typedef char check_WorldListedAgent[sizeof(WorldListedAgent) == 0xC20 ? 1 : -1];
-typedef char check_NumberedAgent[sizeof(NumberedAgent) == 0xC30 ? 1 : -1];
-typedef char check_ContactAgent[sizeof(ContactAgent) == 0xC30 ? 1 : -1];
-typedef char check_World3Boss[sizeof(World3Boss) == 0xCA0 ? 1 : -1];
+typedef char check_ChickenAgent[sizeof(ChickenAgent) == 0xC30 ? 1 : -1];
+typedef char check_BombRoosterAgent[sizeof(BombRoosterAgent) == 0xC30 ? 1 : -1];
+typedef char check_MzRubyBoss[sizeof(MzRubyBoss) == 0xCA0 ? 1 : -1];
 typedef char check_TintBlendCollider[sizeof(TintBlendCollider) == 0x760 ? 1 : -1];
 typedef char check_WalkerCollider[sizeof(WalkerCollider) == 0x690 ? 1 : -1];
 typedef char check_PlayerLinkedCollider[sizeof(PlayerLinkedCollider) == 0x660 ? 1 : -1];

@@ -45,8 +45,8 @@ extern ObjectLink g_gaugeHolderLinks[];
 extern ObjectLink g_countdownTable[];
 extern ObjectLink g_modeWalkerLinks[];
 extern ObjectLink g_pathSpeedColliderLinks[];
-extern ObjectLink g_world2BossLoadLinks[];
-extern ObjectLink g_world2BossStartLinks[];
+extern ObjectLink g_muggshotBossLoadLinks[];
+extern ObjectLink g_muggshotBossStartLinks[];
 extern ObjectLink g_contactListObjectLinks[];
 extern ObjectLink g_pointGraphLinks[];
 extern ObjectLink g_gaugeColliderLoadLinks[];
@@ -75,10 +75,10 @@ extern ObjectLink g_countedColliderLinkIds[];
 extern ObjectLink g_pathFollowerLinks[];
 extern ObjectLink g_tintBlendColliderLinks[];
 extern ObjectLink g_playerLinkedColliderLinks[];
-extern ObjectLink g_world1BossLinks[];
+extern ObjectLink g_raleighBossLinks[];
 extern ObjectLink g_world3BeatPressLoadLinks[];
 extern ObjectLink g_world3BeatPressStartLinks[];
-extern ObjectLink g_world3BossStartLinks[];
+extern ObjectLink g_mzRubyBossStartLinks[];
 extern ObjectLink g_warpPageLinks[];
 
 #endif

@@ -9,7 +9,7 @@
 #include "globals.h"
 #include "switched_collider.h"
 #include "node_query.h"
-#include "world5_boss.h"
+#include "clockwerk_boss.h"
 #include "world5_countdown.h"
 #include "entry_queue.h"
 #include "object_link.h"
@@ -94,7 +94,7 @@
 #include "functions/trail_ribbon.h"
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
-#include "functions/world5_boss.h"
+#include "functions/clockwerk_boss.h"
 #include "functions/world_contacts.h"
 
 // The pose source of the child-sum kind (g_childSumPoseSourceMethods): the attachment base and a

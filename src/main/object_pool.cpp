@@ -1212,14 +1212,14 @@ void GetPlacementRecordPitch(u8* self, f32* out, void* x)
 }
 
 // Slot 16 of the fourth boss: starts the agent and makes itself the world's active follower.
-void StartWorld4Boss(World4Boss* self)
+void StartPandaKingBoss(PandaKingBoss* self)
 {
     StartAgent(self);
     SetWorldActiveFollower(self->world, self);
 }
 
 // Slot 0x16C of the fourth boss: 0 while the pad-select hold is set, else its free flag.
-s32 IsWorld4BossFree(World4Boss* self)
+s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0)
         return 0;
@@ -1228,7 +1228,7 @@ s32 IsWorld4BossFree(World4Boss* self)
 
 // Slot 94 of the fourth boss: the agent's goal, and in state 0x10 the position of the object its
 // slot 102 returns.
-void UpdateWorld4BossGoal(World4Boss* self, s32 flag)
+void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 flag)
 {
     UpdateAgentGoal(self, flag);
     if (self->state == 0x10) {
@@ -1240,7 +1240,7 @@ void UpdateWorld4BossGoal(World4Boss* self, s32 flag)
 
 // Slot 90 of the fourth boss: the agent's state update, and in state 0x10 it turns toward the goal
 // point.
-void UpdateWorld4BossState(World4Boss* self)
+void UpdatePandaKingBossState(PandaKingBoss* self)
 {
     UpdateAgentState(self);
     if (self->state == 0x10)
@@ -1249,7 +1249,7 @@ void UpdateWorld4BossState(World4Boss* self)
 
 // Slot 92 of the fourth boss: enters the agent state; on state 0xB it marks level part 4 done and
 // starts a memory card save.
-void EnterWorld4BossState(World4Boss* self, s32 evt, Animation* arg)
+void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     if (self->state == 0xB) {
@@ -1260,7 +1260,7 @@ void EnterWorld4BossState(World4Boss* self, s32 evt, Animation* arg)
 
 // Slot 17 of the fourth boss: updates the agent, then stops and forgets the animation player at
 // +0xC20 once its rate has fallen to 0.
-void UpdateWorld4Boss(World4Boss* self, f32 dt)
+void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt)
 {
     UpdateAgent(self, dt);
     AnimationPlayer* p = self->hitPlayer;
@@ -1274,7 +1274,7 @@ void UpdateWorld4Boss(World4Boss* self, f32 dt)
 
 // Slot 46 of the fourth boss: shows the gauge bar element while the menus and fade are clear,
 // otherwise hides it.
-void UpdateWorld4BossVisibility(void)
+void ShowPandaKingBossBar(void)
 {
     if (AreMenusAndFadeClear()) {
         g_gaugeBarElement.vt->show(&g_gaugeBarElement);
@@ -1296,7 +1296,7 @@ extern const Vec4 g_unitXVector;
 // Object event handler of the world 4 boss: on an event with flag 0x20 it counts the hit, lowers
 // the gauge, sends a message to its attached object and starts one of three animations (chosen by
 // the event's extra flags and the player's aim mode); then handles the event as an agent.
-s32 HandleWorld4BossObjectEvent(World4Boss* self, ObjectEvent* ev)
+s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
 {
     if (self->hitAnimation != 0 && (ev->eventFlags & 0x20) != 0) {
         self->hitCount = self->hitCount + 1;
@@ -1327,7 +1327,7 @@ s32 HandleWorld4BossObjectEvent(World4Boss* self, ObjectEvent* ev)
 }
 
 // Stores three animation values in the fourth boss (+0xC14, +0xC18, +0xC1C).
-void SetWorld4BossValues(World4Boss* self, Animation* a, Animation* b, Animation* c)
+void SetPandaKingBossValues(PandaKingBoss* self, Animation* a, Animation* b, Animation* c)
 {
     self->hitAnimation = a;
     self->altHitAnimation = b;

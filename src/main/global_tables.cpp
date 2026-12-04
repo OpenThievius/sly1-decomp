@@ -127,11 +127,11 @@ extern const ClassDescriptor<36> g_objectPoolClass;
 extern const ClassDescriptor<72> g_scaledOffsetObjectClass;
 extern const ClassDescriptor<48> g_textureRenderObjectClass;
 extern const ClassDescriptor<48> g_stateResetObjectClass;
-extern const ClassDescriptor<100> g_world1BossClass;
-extern const ClassDescriptor<100> g_world2BossClass;
-extern const ClassDescriptor<100> g_world4BossClass;
+extern const ClassDescriptor<100> g_raleighBossClass;
+extern const ClassDescriptor<100> g_muggshotBossClass;
+extern const ClassDescriptor<100> g_pandaKingBossClass;
 extern const ClassDescriptor<84> g_world3BeatPressColliderClass;
-extern const ClassDescriptor<100> g_world3BossClass;
+extern const ClassDescriptor<100> g_mzRubyBossClass;
 extern const ClassDescriptor<28> g_world3TimelineClass;
 extern const ClassDescriptor<48> g_entryTableObjectClass;
 extern const ClassDescriptor<72> g_followableObjectClass;
@@ -153,7 +153,7 @@ extern const ClassDescriptor<100> g_contactAgentClass;
 extern const ClassDescriptor<48> g_gaugeManagerClass;
 extern const ClassDescriptor<84> g_pathFollowerClass;
 extern const ClassDescriptor<84> g_world5ModeColliderClass;
-extern const ClassDescriptor<72> g_world5BossClass;
+extern const ClassDescriptor<72> g_clockwerkBossClass;
 extern const ClassDescriptor<72> g_countdownColliderClass;
 extern const ClassDescriptor<74> D_00220958;
 extern const ClassDescriptor<84> g_modeWalkerObjectClass;
@@ -367,15 +367,15 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_agentClass,
     &g_flashlightAgentClass,
     &g_coneAgentClass,
-    &g_world1BossClass,
-    &g_world2BossClass,
-    &g_world4BossClass,
+    &g_raleighBossClass,
+    &g_muggshotBossClass,
+    &g_pandaKingBossClass,
     &g_seekingAgentClass,
     &g_gaugeColliderAgentClass,
     &g_worldListedAgentClass,
     &g_numberedAgentClass,
     &g_contactAgentClass,
-    &g_world3BossClass,
+    &g_mzRubyBossClass,
     &g_tintBlendColliderClass,
     &g_walkerColliderClass,
     &g_playerLinkedColliderClass,
@@ -430,7 +430,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_targetFollowerClass,
     &g_gaugeCountedObjectClass,
     &g_contactlessColliderClass,
-    &g_world5BossClass,
+    &g_clockwerkBossClass,
     &g_countdownColliderClass,
     &g_countedColliderClass,
     &g_worldListedObjectClass,

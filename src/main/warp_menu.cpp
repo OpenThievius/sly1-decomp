@@ -5,10 +5,12 @@
 // with a build stamp no code reads; the C library's state record after it is
 // src/lib/library_state.c's (that file says why). Its name is ours, after its largest family, the
 // warp page and menu, whose text styles its static initialiser builds. That is about a fifth of
-// its code: it also holds the keyed cone agent, the element stack, the world's update, the math
-// helpers, the tempo agent with its beat presses and timelines, the VIF writer, the attached set
+// its code: it also holds Sir Raleigh, the element stack, the world's update, the math
+// helpers, Mz. Ruby with her beat presses and timelines, the VIF writer, the attached set
 // and the screen fade.
 #include "common.h"
+#include "agent_state.h"
+#include "boss_stage.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "button_code.h"
@@ -112,7 +114,7 @@ extern "C" f32 FloatRemainder(f32 x, f32 y);
 s32 IsInsideRange(ValueRange* span, f32 x);
 extern float g_gameTime[];
 f32 WrapModulo(f32 x, f32 y);
-PlacedObject* FindNearestAgentKey(void* a, void* b);
+PlacedObject* FindNearestRaleighPlatform(void* a, void* b);
 void* FindObjectHandle(PlacedObject* self, s32 key);
 void RestartAgentClip(Agent* self);
 typedef void* (*TargetObjectFn)(void* self);
@@ -126,7 +128,7 @@ struct FlagTable;
 void SetWorldActiveFollower(World* self, void* v);
 s32 AreMenusAndFadeClear(void);
 extern s32 g_displayMode;
-extern s32 g_world3BossPendingVoice;
+extern s32 g_mzRubyBossPendingVoice;
 void InitAgent(Agent* self);
 void* AllocateFrontMemory(s32 size);
 void PopStackElement(ElementStack* g);
@@ -137,7 +139,7 @@ s32 NextRandom(void);
 s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots);
 void StartAgent(Agent* self);
 void* CopyToFrontMemory(s32 size, void* name);
-// An object the tempo agent finds by id at its start (func_001EBFB0 copies D_00275D48 to
+// An object Mz. Ruby finds by id at its start (func_001EBFB0 copies D_00275D48 to
 // 0xC9C and fills each obj).
 struct TempoObjectRef { s32 id; f32 f04; BaseObject* obj; };
 s32 ChooseAgentState(Agent* self);
@@ -168,7 +170,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 s32 HasLuckyCharm(void);
 void ActivateSwitchedCollider(void* value);
 void ContinueWorld3BeatPressColliderRequest(PlacedObject* from, Player* self);
-void EndHeldWorld3Timeline(World3Boss* o);
+void EndHeldWorld3Timeline(MzRubyBoss* o);
 extern s32 g_memoryChecksumFailed;
 extern u32* g_memoryChecksumCursor;
 extern s32 g_memoryChecksumRemaining;
@@ -324,7 +326,7 @@ typedef void (*TempoCallFn)(void);
 void UpdateAgent(Agent* self, f32 dt);
 void RestartWorld3Timeline(World3Timeline* sub);
 void RunWorld3TimelineEntries(World3Timeline* sub);
-void SyncWorld3BossEntries(World3Boss* self);
+void SyncMzRubyBossEntries(MzRubyBoss* self);
 void LeaveAgentState(Agent* self, s32 mode);
 void AppendPacketQuadwords(PacketWriter* self, s32 n, void* src);
 extern void* g_stateResetGroupMethods[6];
@@ -350,7 +352,7 @@ struct StateChangeMsg {
     s32 cur;
 };
 struct ZoneTargetEntry;
-void ScheduleWorld3BossBeatPress(World3Boss* self, TimelineEntry* e);
+void ScheduleMzRubyBossBeatPress(MzRubyBoss* self, TimelineEntry* e);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 extern u8 D_00625760[];
@@ -504,7 +506,7 @@ void InitElementStack(ElementStack* self);
 void PushStackElement(ElementStack* self, ScreenElement* node);
 void SetElementStackState(ElementStack* self, s32 state);
 void ApplyStackTimeScale(ElementStack* stack, f32 x);
-void AddWorld3BossEntry(World3Boss* self, AnimationPlayer* a, s32 b);
+void AddMzRubyBossEntry(MzRubyBoss* self, AnimationPlayer* a, s32 b);
 void RestartWorld3Timeline(World3Timeline* self);
 void EndWorld3Timeline(World3Timeline* self);
 void RunWorld3TimelineEntries(World3Timeline* self);
@@ -514,7 +516,7 @@ void SetWarpPageMode(WarpPage* self, u32 next);
 void SetWarpCursor(WarpPage* self, s32 a1, s32 a2);
 void SetWarpPageSelectedEntry(WarpPage* self, s32 idx);
 
-ObjectLink g_world1BossLinks[8] = {
+ObjectLink g_raleighBossLinks[8] = {
     { 3, 0x2D5, 0xC50 }, { 3, 0x2E7, 0xC60 }, { 7, 0x2E1, 0xC64 }, { 7, 0x2E2, 0xC68 },
     { 7, 0x2E3, 0xC6C }, { 7, 0x2E4, 0xC70 }, { 7, 0x2E5, 0xC74 }, { 7, 0x2E6, 0xC78 }
 };
@@ -542,20 +544,20 @@ f32 g_beatPressRequestSideSpeed = 700.0f;
 f32 g_beatPressRequestUpSpeed = 650.0f;
 s32 g_world3BeatPressWalkerTargets[4] = { 1228, 1230, 1229, 1231 };
 s32 g_world3BeatPressSoundIds[4] = { 574, 576, 575, 577 };
-s32 g_world3BossClipIds[4] = { 1247, 1248, 1249, 1250 };
-ObjectLink g_world3BossStartLinks[5] = {
+s32 g_mzRubyBossClipIds[4] = { 1247, 1248, 1249, 1250 };
+ObjectLink g_mzRubyBossStartLinks[5] = {
     { 1, 0x4EB, 0xC50 }, { 0, 0x4E7, 0xC24 }, { 0, 0x4E8, 0xC28 }, { 0, 0x4E9, 0xC2C },
     { 0, 0x4EA, 0xC30 }
 };
-TempoObjectRef g_world3BossObjectRefs[9] = {
+TempoObjectRef g_mzRubyBossObjectRefs[9] = {
     { 0x35, 50.0f, 0 }, { 0x36, 50.0f, 0 }, { 0x38, 80.0f, 0 }, { 0x3B, 80.0f, 0 },
     { 0x60, 70.0f, 0 }, { 0x50, 220.0f, 0 }, { 0x52, 80.0f, 0 }, { 0x53, 80.0f, 0 },
     { 0x54, 80.0f, 0 }
 };
-// The data from D_00275DB8 on is defined after DrawWorld3BossRing (func_001EC190), whose static's
+// The data from D_00275DB8 on is defined after DrawMzRubyBossRing (func_001EC190), whose static's
 // guard (D_00275DB4) retail's .data has before it: the compiler writes a guard out with its
 // function. Declared here for the functions above that.
-extern s32 g_world3BossVoiceState;
+extern s32 g_mzRubyBossVoiceState;
 extern s32 g_unpackBytesPerElement[16];
 extern s32 g_stateResetObjectLinks[92];
 extern ScreenFade g_screenFade;
@@ -590,12 +592,12 @@ extern char D_00276660[16];
 extern char D_00276670[12];
 
 
-// Slot 0 of the first boss: runs InitConeAgent, sets the stage key to 0x2D8 and its leash and range
-// values, and a full turn (2 pi) as the near angle.
-void InitWorld1Boss(World1Boss* self)
+// Slot 0 of Sir Raleigh: a cone guard that sees all around (a full turn as the near angle) as far
+// as the arena reaches, starting in RALEIGH_PHASE_1.
+void InitRaleighBoss(RaleighBoss* self)
 {
     InitConeAgent(self);
-    self->stageKey = 0x2D8;
+    self->phase = RALEIGH_PHASE_1;
     self->leashHeight = 30000.0f;
     self->leashDistance = 30000000.0f;
     self->nearRange = 3000000.0f;
@@ -607,59 +609,61 @@ void InitWorld1Boss(World1Boss* self)
 // The file's first read-only data, for func_001E89F0.
 extern const f32 D_0024E600[4] = {3.40282347e+38f, 0.0f, 0.0f, 0.0f};
 
-// Slot 16 of the first boss: resolves its links, makes itself the world's active follower, creates
-// its state walker, sets 4 stages left with a flag table index each, and starts the cone agent.
-void StartWorld1Boss(World1Boss* self)
+// Slot 16 of Sir Raleigh: resolves his links, makes himself the world's active follower, creates
+// his phase walker, sets four phases left (the four hits of his power meter) with a flag table
+// index each, and starts the cone guard.
+void StartRaleighBoss(RaleighBoss* self)
 {
-    ResolveObjectLinks(self, 8, g_world1BossLinks);
+    ResolveObjectLinks(self, 8, g_raleighBossLinks);
     SetWorldActiveFollower(self->world, self);
     if (self->stateGraph != 0) {
-        self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, 0, 0x2D7, 0);
+        self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, 0, RALEIGH_PHASE_INTRO, 0);
     }
-    self->stagesLeft = 4;
+    self->phasesLeft = 4;
     for (u32 i = 0; i < 4; i++) {
-        self->stageFlagIndices[i] = TakeFlagTableIndex((FlagTable*)g_flagTable);
+        self->phaseFlagIndices[i] = TakeFlagTableIndex((FlagTable*)g_flagTable);
     }
     StartConeAgent(self);
 }
 
 ASM_FUNC(func_001E89F0);
 
-// Called when the first world's boss enters a state: leaving state 1 sends its state walker to the
-// stage key and gives each of its six key roots 0x2DE or 0x2DF by the stage (the nearest to the
-// target gets 0x2DE) and sets the visits left (8 within 300 of its home, else 5); leaving 16 steps
-// the stage key along 0x2D8 to 0x2DD with its slot.
-void EnterWorld1BossState(World1Boss* self, s32 a, Animation* b)
+// Sir Raleigh enters a state. Patrolling (each new chase from his dais) sends his walker to his
+// phase, raises or sinks the six platforms by the phase (in phases 2 and 4 all but the one nearest
+// Sly sink) and sets his bounces (8 when he starts at home, else 5). A hit moves to the next phase,
+// sets its flag bit and lowers his power meter; defeat raises every platform, empties the meter,
+// marks the boss beaten and saves. A taunt or an attack ends the bounces.
+void EnterRaleighBossState(RaleighBoss* self, s32 a, Animation* b)
 {
     PlacedObject* key;
     s32 slot;
 
     switch (self->state) {
-    case 1:
+    case AGENT_STATE_PATROL:
         if (self->stateWalker != 0) {
-            SetStateWalkerTarget((StateWalker*)self->stateWalker, self->stageKey);
+            SetStateWalkerTarget((StateWalker*)self->stateWalker, self->phase);
             void* near = ((TargetObjectFn*)self->desc)[102](self);
             if (near != 0) {
-                key = FindNearestAgentKey(self, (u8*)&((PlacedObject*)near)->v140);
+                key = FindNearestRaleighPlatform(self, (u8*)&((PlacedObject*)near)->v140);
             } else {
                 key = 0;
             }
             for (u32 i = 0; i < 6; i++) {
-                PlacedObject* root = self->keyRoots[i];
+                PlacedObject* root = self->platforms[i];
                 s32 pick;
-                switch (self->stageKey) {
-                case 0x2D7:
-                case 0x2D8:
-                case 0x2DA:
-                    pick = 0x2DE;
+                switch (self->phase) {
+                case RALEIGH_PHASE_INTRO:
+                case RALEIGH_PHASE_1:
+                case RALEIGH_PHASE_3:
+                    pick = RALEIGH_PLATFORM_RAISED;
                     break;
-                case 0x2D9:
-                case 0x2DB:
-                case 0x2DC:
-                case 0x2DD:
-                    pick = 0x2DF;
+                case RALEIGH_PHASE_2:
+                case RALEIGH_PHASE_4:
+                case RALEIGH_PHASE_AFTER_LAST_HIT:
+                case RALEIGH_PHASE_DEFEATED:
+                    pick = RALEIGH_PLATFORM_SUNK;
                     if (root == key) {
-                        pick = 0x2DE;
+                        pick = RALEIGH_PLATFORM_RAISED;
                     }
                     break;
                 }
@@ -669,140 +673,139 @@ void EnterWorld1BossState(World1Boss* self, s32 a, Animation* b)
                 }
             }
         }
-        if (self->stageKey != 0x2DA) {
+        if (self->phase != RALEIGH_PHASE_3) {
             u128 d = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->v190));
             if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d))) < 300.0f) {
-                self->visitsLeft = 8;
+                self->bouncesLeft = 8;
             } else {
-                self->visitsLeft = 5;
+                self->bouncesLeft = 5;
             }
         } else {
-            self->visitsLeft = 5;
+            self->bouncesLeft = 5;
         }
-        self->nearestKeyRoot = 0;
+        self->lastPlatform = 0;
         break;
-    case 16:
-        switch (self->stageKey) {
-        case 0x2D8:
-            self->stageKey = 0x2D9;
+    case AGENT_STATE_HURT:
+        switch (self->phase) {
+        case RALEIGH_PHASE_1:
+            self->phase = RALEIGH_PHASE_2;
             slot = 0;
             break;
-        case 0x2D9:
-            self->stageKey = 0x2DA;
+        case RALEIGH_PHASE_2:
+            self->phase = RALEIGH_PHASE_3;
             slot = 1;
             break;
-        case 0x2DA:
-            self->stageKey = 0x2DB;
+        case RALEIGH_PHASE_3:
+            self->phase = RALEIGH_PHASE_4;
             slot = 2;
             break;
-        case 0x2DB:
-            self->stageKey = 0x2DC;
+        case RALEIGH_PHASE_4:
+            self->phase = RALEIGH_PHASE_AFTER_LAST_HIT;
             slot = 3;
             break;
         }
-        if (TestFlagTableBit((FlagTable*)g_flagTable, self->stageFlagIndices[slot]) == 0) {
+        if (TestFlagTableBit((FlagTable*)g_flagTable, self->phaseFlagIndices[slot]) == 0) {
             RaiseScatterLevelForObject((ScatterController*)g_scatterController, 0);
         }
-        SetFlagTableBit((FlagTable*)g_flagTable, self->stageFlagIndices[slot]);
-        self->stagesLeft = 3 - slot;
+        SetFlagTableBit((FlagTable*)g_flagTable, self->phaseFlagIndices[slot]);
+        self->phasesLeft = 3 - slot;
         DecrementGaugeCount(&g_gaugeBarElement);
         break;
-    case 11:
+    case AGENT_STATE_DEFEATED:
         if (self->stateWalker != 0) {
-            SetStateWalkerTarget((StateWalker*)self->stateWalker, 0x2DD);
+            SetStateWalkerTarget((StateWalker*)self->stateWalker, RALEIGH_PHASE_DEFEATED);
         }
         for (u32 i = 0; i < 6; i++) {
-            void* h = FindObjectHandle(self->keyRoots[i], -1);
+            void* h = FindObjectHandle(self->platforms[i], -1);
             if (h != 0) {
-                SetStateWalkerTarget((StateWalker*)h, 0x2DE);
+                SetStateWalkerTarget((StateWalker*)h, RALEIGH_PLATFORM_RAISED);
             }
         }
-        self->stagesLeft = 0;
+        self->phasesLeft = 0;
         DecrementGaugeCount(&g_gaugeBarElement);
         MarkBossBeaten(1);
         StartMemoryCardSave(&g_memoryCard);
         break;
-    case 10:
-    case 14:
-        self->visitsLeft = 0;
+    case AGENT_STATE_TAUNT:
+    case AGENT_STATE_ATTACK:
+        self->bouncesLeft = 0;
         break;
     }
     EnterAgentState(self, a, b);
 }
 
-// Slot 89 of the first boss: with no visits left it clears the clip-10 deadline to the largest
-// float; state 10 stays 10 while its state player exists (else 8), any other state is chosen by
-// ChooseAgentState.
-s32 ChooseWorld1BossState(World1Boss* self)
+// Slot 89 of Sir Raleigh: with no bounces left he does not taunt; a taunt lasts while its clip plays
+// and then gives the chase up, any other state is chosen by ChooseAgentState.
+s32 ChooseRaleighBossState(RaleighBoss* self)
 {
     s32 a1;
-    if (self->visitsLeft <= 0) {
+    if (self->bouncesLeft <= 0) {
         self->tauntTime = 3.4028235e+38f;
     }
     a1 = self->state;
-    if (a1 == 10) {
-        a1 = (self->statePlayer == 0) ? 8 : 10;
+    if (a1 == AGENT_STATE_TAUNT) {
+        a1 = (self->statePlayer == 0) ? AGENT_STATE_LOSE_TARGET : AGENT_STATE_TAUNT;
     } else {
         a1 = ChooseAgentState(self);
     }
     return a1;
 }
 
-// Slot 0x16C of the first boss: not free while disabled, otherwise free while visits are left.
-s32 CanWorld1BossSeeTarget(World1Boss* a0)
+// Slot 0x16C of Sir Raleigh: he sees Sly while he has bounces left, unless disabled.
+s32 CanRaleighBossSeeTarget(RaleighBoss* a0)
 {
     if (a0->disabled != 0) return 0;
-    return a0->visitsLeft != 0;
+    return a0->bouncesLeft != 0;
 }
 
-// Slot 93 of the first boss: true only in mode 0x2DB while the visit count is neither 0 nor 5.
-s32 CanWorld1BossAttackTarget(World1Boss* a0)
+// Slot 93 of Sir Raleigh: he attacks (his tongue spin) only in RALEIGH_PHASE_4, once he has bounced
+// and while bounces are left.
+s32 CanRaleighBossAttackTarget(RaleighBoss* a0)
 {
-    if (a0->stageKey != 0x2DB) return 0;
+    if (a0->phase != RALEIGH_PHASE_4) return 0;
     {
-        s32 v = a0->visitsLeft;
+        s32 v = a0->bouncesLeft;
         if (v == 5 || v == 0) return 0;
         return 1;
     }
 }
 
-// Slot 97 of the first boss: outside mode 0x2DA it counts a visit down (not below 0), then steers
-// along the path as every agent does.
-void SteerWorld1BossAlongPath(World1Boss* a0)
+// Slot 97 of Sir Raleigh: outside RALEIGH_PHASE_3 each step along his path is a bounce (not below
+// 0); then he steers as every guard does.
+void SteerRaleighBossAlongPath(RaleighBoss* a0)
 {
-    if (a0->stageKey != 0x2DA) {
-        s32 v = a0->visitsLeft - 1;
+    if (a0->phase != RALEIGH_PHASE_3) {
+        s32 v = a0->bouncesLeft - 1;
         if (!(0 < v)) v = 0;
-        a0->visitsLeft = v;
+        a0->bouncesLeft = v;
     }
     SteerAgentAlongPath(a0);
 }
 
 
-// Slot 96 of the first boss: in mode 0x2DA and state 12 while on the floor, when the nearest key
-// has changed it counts a visit down and points that key's state walker at 0x2E0; then restarts the
-// agent clip.
-void RestartWorld1BossClip(World1Boss* self)
+// Slot 96 of Sir Raleigh: in RALEIGH_PHASE_3, chasing and landed, a landing on a new platform is a
+// bounce and starts that platform sinking; then the clip restarts.
+void RestartRaleighBossClip(RaleighBoss* self)
 {
-    if (self->stageKey == 0x2DA && self->state == 0xC && FindColliderFloorContact(self, 0, 0) != 0) {
-        PlacedObject* s = FindNearestAgentKey(self, (u8*)&self->v140);
-        if (s != self->nearestKeyRoot) {
-            s32 n = self->visitsLeft - 1;
+    if (self->phase == RALEIGH_PHASE_3 && self->state == AGENT_STATE_CHASE && FindColliderFloorContact(self, 0, 0) != 0) {
+        PlacedObject* s = FindNearestRaleighPlatform(self, (u8*)&self->v140);
+        if (s != self->lastPlatform) {
+            s32 n = self->bouncesLeft - 1;
             if (!(0 < n)) n = 0;
-            self->visitsLeft = n;
+            self->bouncesLeft = n;
             if (n > 0) {
                 void* p = FindObjectHandle(s, -1);
-                if (p != 0) SetStateWalkerTarget((StateWalker*)p, 0x2E0);
-                self->nearestKeyRoot = s;
+                if (p != 0) SetStateWalkerTarget((StateWalker*)p, RALEIGH_PLATFORM_SINKING);
+                self->lastPlatform = s;
             }
         }
     }
     RestartAgentClip(self);
 }
 
-// Slot 94 of the first boss: in state 4 the goal is its own point or the object at +0xC60, in state
+// Slot 94 of Sir Raleigh: in state 4 the goal is its own point or the object at +0xC60, in state
 // 8 the object its slot 98 returns, otherwise the agent's usual goal.
-void UpdateWorld1BossGoal(World1Boss* self, s32 flag)
+void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
 {
     Vec4U loc;
     switch (self->state) {
@@ -825,9 +828,9 @@ void UpdateWorld1BossGoal(World1Boss* self, s32 flag)
     }
 }
 
-// Slot 90 of the first boss: in state 8 it turns toward the goal point, otherwise the agent's usual
+// Slot 90 of Sir Raleigh: in state 8 it turns toward the goal point, otherwise the agent's usual
 // state update.
-void UpdateWorld1BossState(World1Boss* self)
+void UpdateRaleighBossState(RaleighBoss* self)
 {
     if (self->state == 8) {
         FaceAgentTowardGoalPoint(self);
@@ -838,7 +841,7 @@ void UpdateWorld1BossState(World1Boss* self)
 
 // Shows the gauge bar element (slot 14) when the menus and fade are clear, otherwise hides it (slot
 // 15).
-void ShowElementWhenMenusClear(void)
+void ShowRaleighBossBar(void)
 {
     if (AreMenusAndFadeClear()) {
         g_gaugeBarElement.vt->show(&g_gaugeBarElement);
@@ -847,15 +850,15 @@ void ShowElementWhenMenusClear(void)
     }
 }
 
-// Slot 60 of the first boss: 0 when the probe belongs to one of its six key objects, else the
+// Slot 60 of Sir Raleigh: 0 when the probe belongs to one of his six platforms, else the
 // agent's usual contact test.
-s32 TestAgentMayContactExceptKeys(World1Boss* self, Collider* probe)
+s32 TestRaleighBossMayContactExceptPlatforms(RaleighBoss* self, Collider* probe)
 {
     PlacedObject* key = probe->root;
     u32 i = 0;
     s32 result;
     do {
-        if (key == self->keyRoots[i]) {
+        if (key == self->platforms[i]) {
             result = 0;
             goto done;
         }
@@ -1950,12 +1953,12 @@ void StartWorld3BeatPressCollider(World3BeatPressCollider* self)
 }
 
 // Slot 72 of the beat-press collider: on activation sends its walker to 0x4CB and links it with the
-// tempo agent of the world; on deactivation back to 0x4CA and sets the player's pulse fade duration
+// Mz. Ruby of the world; on deactivation back to 0x4CA and sets the player's pulse fade duration
 // to 2.0.
 void HandleWorld3BeatPressColliderActivation(World3BeatPressCollider* self, void* p)
 {
     HandleSwitchedColliderActivation(self, p);
-    World3Boss* r = (World3Boss*)FindFirstObjectByIdGathered(self->world, 5, 0x13, 0);
+    MzRubyBoss* r = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, 5, 0x13, 0);
     if (p != 0) {
         SetStateWalkerTarget((StateWalker*)self->walker, 0x4CB);
         r->beatPressCollider = self;
@@ -2014,7 +2017,7 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
             if (self->nextEntry < self->entryCount) {
                 BeatPressEntry* e = &self->entries[self->nextEntry];
                 if (e->dir == dir) {
-                    World3Boss* g = ((World3Boss*)self->tempoAgent);
+                    MzRubyBoss* g = ((MzRubyBoss*)self->tempoAgent);
                     at = (f32)g->bar * 4.0f + g->barPosition;
                     if (__builtin_fabsf(e->t - at) < self->timingWindow * 0.5f) {
                         ok = 1;
@@ -2031,7 +2034,7 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
     }
     if (self->nextEntry < self->entryCount) {
         BeatPressEntry* e = &self->entries[self->nextEntry];
-        World3Boss* g = ((World3Boss*)self->tempoAgent);
+        MzRubyBoss* g = ((MzRubyBoss*)self->tempoAgent);
         f32 at = (f32)g->bar * 4.0f + g->barPosition;
         f32 win = self->timingWindow;
         if (self->pressDirection == e->dir && __builtin_fabsf(e->t - self->pressBeat) < win * 0.5f) {
@@ -2044,12 +2047,12 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
             StartSoundEffect(0x51, 0, 0, 0, 30000.0f, 20000.0f, 1.5f, 0.3f, 0.0f, 0, 0);
             if (HasLuckyCharm() == 0 && self->desc05()->m4B(self, HIT_KIND_KNOCKBACK) == 0) {
                 HitRequest msg;
-                World3Boss* o;
+                MzRubyBoss* o;
                 ActivateSwitchedCollider(g_player);
                 InitHitRequest(&msg, HIT_KIND_KNOCKBACK, self);
                 msg.fn = (void (*)(void))ContinueWorld3BeatPressColliderRequest;
                 g_player->desc05()->m4C(g_player, &msg);
-                o = (World3Boss*)FindFirstObjectByIdGathered(self->world, 5, 0x13, 0);
+                o = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, 5, 0x13, 0);
                 EndHeldWorld3Timeline(o);
                 o->tauntTime = g_gameTime[0];
                 SetCachedVoiceParam(2, 1);
@@ -2064,7 +2067,7 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
                 f32 v = g_gameTime[0];
                 gl->pulseFadeStart = v;
                 gl->pulseStartTime = v;
-                l = ((World3Boss*)self->tempoAgent)->heldTimeline;
+                l = ((MzRubyBoss*)self->tempoAgent)->heldTimeline;
                 gl->pulseFadeDuration = 2.0f;
                 if (l != 0) {
                     s32 j = l->index;
@@ -2075,7 +2078,7 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
                     }
                     if (j < l->entryCount) {
                         TimelineEntry* it = &((TimelineEntry*)l->buffer)[j];
-                        World3Boss* gg = ((World3Boss*)self->tempoAgent);
+                        MzRubyBoss* gg = ((MzRubyBoss*)self->tempoAgent);
                         g_player->pulseFadeDuration = ((f32)it->step * 4.0f + it->substep - ((f32)gg->bar * 4.0f + gg->barPosition)) * gg->beatLength;
                     }
                 }
@@ -2170,7 +2173,7 @@ void GetWorld3BeatPressColliderRotationAt(World3BeatPressCollider* self, f32 t, 
 
 // Slot 0 of the third boss: runs InitAgent, starts at 60 beats a minute with 8 beats per span,
 // allocates the 0x400-byte tempo entry array and stops the staged bank voice.
-void InitWorld3Boss(World3Boss* self)
+void InitMzRubyBoss(MzRubyBoss* self)
 {
     InitAgent(self);
     self->tempo = 0x3C;
@@ -2183,35 +2186,35 @@ void InitWorld3Boss(World3Boss* self)
     self->players = (TempoPlayerEntry*)AllocateFrontMemory(0x400);
     self->world->f2358 = 1;
     StopStagedBankVoice();
-    g_world3BossVoiceState = 2;
-    g_world3BossPendingVoice = 0;
+    g_mzRubyBossVoiceState = 2;
+    g_mzRubyBossPendingVoice = 0;
 }
 
 void* ResolveAgentClip(Agent* self, s32 id);
 void LoadAgent(Agent* self, void* reader);
 // Slot 10 of the third boss: loads the agent, then resolves its four clips from the table of clip
 // ids.
-void LoadWorld3Boss(World3Boss* self, void* reader)
+void LoadMzRubyBoss(MzRubyBoss* self, void* reader)
 {
     LoadAgent(self, reader);
     for (s32 i = 0; i < 4; i++) {
-        self->clips[i] = (Animation*)ResolveAgentClip(self, g_world3BossClipIds[i]);
+        self->clips[i] = (Animation*)ResolveAgentClip(self, g_mzRubyBossClipIds[i]);
     }
 }
 
 // Starts the third world's boss agent: becomes the world's active follower, resolves its links,
 // creates its state walker (with itself as listener) and copies the table of nine keyed object
 // references, finding each object by its id in the world.
-void StartWorld3Boss(World3Boss* self)
+void StartMzRubyBoss(MzRubyBoss* self)
 {
     StartAgent(self);
     SetWorldActiveFollower(self->world, self);
-    ResolveObjectLinks(self, 5, g_world3BossStartLinks);
+    ResolveObjectLinks(self, 5, g_mzRubyBossStartLinks);
     void* r = CreateStateWalker((StateGraph*)self->walkerGraph, 0, -1, 0);
     self->walker = r;
     AddStateWalkerListener((StateWalker*)r, (PlacedObject**)self);
     self->keyedCount = 9;
-    self->keyedObjects = CopyToFrontMemory(0x6C, g_world3BossObjectRefs);
+    self->keyedObjects = CopyToFrontMemory(0x6C, g_mzRubyBossObjectRefs);
     s32 i = 0;
     if (self->keyedCount > 0) {
         s32 off = 0;
@@ -2226,19 +2229,19 @@ void StartWorld3Boss(World3Boss* self)
 }
 
 
-void UnregisterWorld3Boss(World3Boss* self)
+void UnregisterMzRubyBoss(MzRubyBoss* self)
 {
     UnregisterSwitchedCollider(self);
 }
 
-void RegisterWorld3Boss(World3Boss* self)
+void RegisterMzRubyBoss(MzRubyBoss* self)
 {
     RegisterSwitchedCollider(self);
 }
 
 // Slot 93 of the third boss: decided by the state its walker is in: the first group needs the
 // pending clip, the second group is true on phase 2 of the beat gate (phase 0 moves it to 1).
-s32 CanWorld3BossAttackTarget(World3Boss* self)
+s32 CanMzRubyBossAttackTarget(MzRubyBoss* self)
 {
     s32 r[4];
     GetStateWalkerCurrentKey((StateWalker*)self->walker, r);
@@ -2269,7 +2272,7 @@ zero:
 }
 
 // Slot 0x16C of the third boss: always 1.
-s32 CanWorld3BossSeeTarget(void)
+s32 CanMzRubyBossSeeTarget(void)
 {
     return 1;
 }
@@ -2291,13 +2294,13 @@ static inline void StoreScaledQuadword(void* dst, f32 k, void* p)
     StoreQuadword((u128*)dst, ScaleQuadword(tv, u));
 }
 
-// The tempo agent's ring: the block's defaults are built once, as a function-local static with
+// Mz. Ruby's ring: the block's defaults are built once, as a function-local static with
 // a brace initialiser (include/ring_params.h), and copied for each draw, where rows 1 and 2 are
-// scaled by the agent's level. DrawWorld3Boss queues it as a deferred request's callback, the
+// scaled by the agent's level. DrawMzRubyBoss queues it as a deferred request's callback, the
 // agent the request's argument.
-void DrawWorld3BossRing(DeferredRequest* request)
+void DrawMzRubyBossRing(DeferredRequest* request)
 {
-    World3Boss* agent = (World3Boss*)request->arg;
+    MzRubyBoss* agent = (MzRubyBoss*)request->arg;
     static RingParams defaults = {
         1, 10.0f, 0.25f,
         {
@@ -2319,7 +2322,7 @@ void DrawWorld3BossRing(DeferredRequest* request)
 
 // The file's data from here on follows the static's guard (D_00275DB4) in retail's .data.
 // size: s32 state compared/assigned in 001EC000
-s32 g_world3BossVoiceState = 0;
+s32 g_mzRubyBossVoiceState = 0;
 INCLUDE_DATA(D_00275DBC);
 s32 g_unpackBytesPerElement[16] = { 4, 2, 1, -1, 8, 4, 2, -1, 12, 6, 3, -1, 16, 8, 4, 2 };
 s32 g_stateResetObjectLinks[92] = { 2, 0x2EB, 0x2DC };
@@ -2475,7 +2478,7 @@ char D_00276670[12] = "0824.2206";
 
 // Slot 0xA0 of the third boss: in state 16 it builds its own placed-object transform with +0x44
 // cleared and applies that, otherwise it applies the one given.
-void ApplyWorld3BossTransform(World3Boss* self, void* s, void* c)
+void ApplyMzRubyBossTransform(MzRubyBoss* self, void* s, void* c)
 {
     ScaledTransform tmp;
     void* out = c;
@@ -2489,11 +2492,11 @@ void ApplyWorld3BossTransform(World3Boss* self, void* s, void* c)
 
 #include "deferred_request.h"
 void DrawAgent(Agent* self, void* unused1, void* unused2);
-void DrawWorld3BossRing(DeferredRequest* self);
+void DrawMzRubyBossRing(DeferredRequest* self);
 
 // Slot 37 of the third boss: draws the agent, and in state 16 also queues a deferred request (group
 // 0xD, sorted by its distance along the camera's view) that draws the boss's ring.
-void DrawWorld3Boss(World3Boss* self, Camera* cam, void* arg2)
+void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, void* arg2)
 {
     DrawAgent(self, cam, arg2);
     if (self->state == 16) {
@@ -2503,14 +2506,14 @@ void DrawWorld3Boss(World3Boss* self, Camera* cam, void* arg2)
         r.group = 0xD;
         r.f04 = d;
         r.arg = self;
-        r.callback = (void*)DrawWorld3BossRing;
+        r.callback = (void*)DrawMzRubyBossRing;
         QueueDeferredRequest(&r);
     }
 }
 
 // Slot 91 of the third boss: runs LeaveAgentState; leaving state 14 or 16 clears the beat gate, and
 // leaving 16 also moves the walker from 0x4EE, 0x4F1 or 0x4F4 on to the next state.
-void LeaveWorld3BossState(World3Boss* self, s32 arg)
+void LeaveMzRubyBossState(MzRubyBoss* self, s32 arg)
 {
     s32 out;
     s32 sel;
@@ -2541,7 +2544,7 @@ void LeaveWorld3BossState(World3Boss* self, s32 arg)
 
 // Called by a script built-in: lowers the gauge bar's count, sets the boss's hits left to 2 and
 // snaps the bar's fill to its target.
-void DecrementWorld3BossGauge(World3Boss* self)
+void DecrementMzRubyBossGauge(MzRubyBoss* self)
 {
     GaugeBar* g = &g_gaugeBarElement;
     DecrementGaugeCount((GaugeBar*)&g_gaugeBarElement);
@@ -2553,7 +2556,7 @@ void DecrementWorld3BossGauge(World3Boss* self)
 // on for some walker keys, on leaving 0x10 or 0xB it decrements the gauge count (0xB also marks
 // level 3 done and saves the memory card); then the base agent state is entered and, for state 14
 // and states 2 and 13, the state player's start time and speed are set from the walker key.
-void EnterWorld3BossState(World3Boss* self, s32 a, Animation* b)
+void EnterMzRubyBossState(MzRubyBoss* self, s32 a, Animation* b)
 {
     s32 r[3];
     switch (self->state) {
@@ -2607,7 +2610,7 @@ void EnterWorld3BossState(World3Boss* self, s32 a, Animation* b)
         if (r[2] < 0x4EF) {
             if (r[2] >= 0x4EC) n = 2;
         }
-        AddWorld3BossEntry(self, ((AnimationPlayer*)self->statePlayer), n);
+        AddMzRubyBossEntry(self, ((AnimationPlayer*)self->statePlayer), n);
         if (n == 2) ((AnimationPlayer*)self->statePlayer)->time = ((AnimationPlayer*)self->statePlayer)->anim->length * (self->barPosition / (f32)n);
         else ((AnimationPlayer*)self->statePlayer)->time = ((AnimationPlayer*)self->statePlayer)->anim->length * (self->barPosition / (f32)n);
         break;
@@ -2626,7 +2629,7 @@ void EnterWorld3BossState(World3Boss* self, s32 a, Animation* b)
 // next statement sets again (the same choice, by index): flow deletes the two loads as dead,
 // but the branch keeps its two empty arms through reload and sched2, and jump2, which deletes
 // it, leaves the constant (docs/toolchain/alias-classes.md, "A merged arm keeps its place").
-void ScheduleWorld3BossBeatPress(World3Boss* self, TimelineEntry* e)
+void ScheduleMzRubyBossBeatPress(MzRubyBoss* self, TimelineEntry* e)
 {
     s32 dir = e->value;
     BeatPressEntry entry;
@@ -2645,7 +2648,7 @@ void ScheduleWorld3BossBeatPress(World3Boss* self, TimelineEntry* e)
     AppendWorld3BeatPressEntry(self->beatPressCollider, (const U64P*)&entry);
 }
 
-void RemoveWorld3BossEntry(World3Boss* self, AnimationPlayer* key);
+void RemoveMzRubyBossEntry(MzRubyBoss* self, AnimationPlayer* key);
 
 struct TempoNoticeRec {
     void* object;           // 0x00
@@ -2676,7 +2679,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg);
 // the next note of the current direction's line from the frame point toward the player's press
 // collider, with a speed that arrives on the beat; 6 removes a finished player's entry; 0x14 from
 // its walker maps its key (0x4EC to 0x4F8) to a voice number for the cached voice parameter.
-void HandleWorld3BossNotification(World3Boss* self, s32 kind, TempoNoticeRec* rec)
+void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* rec)
 {
     Vec4 a;
     Mat3 b;
@@ -2715,7 +2718,7 @@ void HandleWorld3BossNotification(World3Boss* self, s32 kind, TempoNoticeRec* re
             }
         }
         if (i < self->playerCount) {
-            RemoveWorld3BossEntry(self, (AnimationPlayer*)rec);
+            RemoveMzRubyBossEntry(self, (AnimationPlayer*)rec);
         }
         break;
     }
@@ -2738,8 +2741,8 @@ void HandleWorld3BossNotification(World3Boss* self, s32 kind, TempoNoticeRec* re
             case 0x4F8: voice = 10; break;
             }
             if (voice != GetCachedVoiceParam(0)) {
-                g_world3BossPendingVoice = voice;
-                g_world3BossVoiceState = 1;
+                g_mzRubyBossPendingVoice = voice;
+                g_mzRubyBossVoiceState = 1;
                 SetCachedVoiceParam(0, voice);
             }
         }
@@ -2751,7 +2754,7 @@ done:
 
 // Sets each tempo entry's animation speed so its animation reaches its next beat division exactly
 // at the next beat time (one more full length when that point has already passed).
-void SyncWorld3BossEntries(World3Boss* self)
+void SyncMzRubyBossEntries(MzRubyBoss* self)
 {
     f32 den = self->nextBeatTime - (*(f32*)&g_gameTime);
     for (s32 k = 0; k < self->playerCount; k++) {
@@ -2770,14 +2773,14 @@ void SyncWorld3BossEntries(World3Boss* self)
 // Per-frame tempo of the third world's boss after the agent update: keeps the beat clock (beats,
 // bars of four, new beat length at the bar end, held in some states), restarts the pending timeline
 // once the voice parameter is taken (flag 2), runs the held timeline's entries, follows the cached
-// voice parameter, and queues SyncWorld3BossEntries.
-void UpdateWorld3Boss(World3Boss* self, f32 dt)
+// voice parameter, and queues SyncMzRubyBossEntries.
+void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
 {
     World3Timeline* sub;
     s32 code;
 
     UpdateAgent(self, dt);
-    if (g_world3BossVoiceState == 2) {
+    if (g_mzRubyBossVoiceState == 2) {
         if (self->beatLength != self->newBeatLength) {
             self->beatLength = self->newBeatLength;
             self->spanSeconds = self->newBeatLength * (f32)self->spanBeats;
@@ -2793,7 +2796,7 @@ void UpdateWorld3Boss(World3Boss* self, f32 dt)
             self->heldTimeline = sub;
             RestartWorld3Timeline(sub);
         }
-        g_world3BossVoiceState = 0;
+        g_mzRubyBossVoiceState = 0;
     }
     if (self->nextBeatTime <= g_gameClock.time) {
         s32 a = self->beat + 1;
@@ -2817,16 +2820,16 @@ void UpdateWorld3Boss(World3Boss* self, f32 dt)
     }
     self->barPosition = (f32)self->beatInBar + (g_gameClock.time - self->lastBeatTime) / self->beatLength;
     if (self->heldTimeline != 0) RunWorld3TimelineEntries(self->heldTimeline);
-    if (g_world3BossVoiceState == 1) {
+    if (g_mzRubyBossVoiceState == 1) {
         RefreshCachedVoiceParam(1, 0);
-        if (GetCachedVoiceParam(1) == g_world3BossPendingVoice) g_world3BossVoiceState = 2;
+        if (GetCachedVoiceParam(1) == g_mzRubyBossPendingVoice) g_mzRubyBossVoiceState = 2;
     }
-    AppendQueuedCall(self->world, (void*)(void (*)(World3Boss*))SyncWorld3BossEntries, self, 0, 0);
+    AppendQueuedCall(self->world, (void*)(void (*)(MzRubyBoss*))SyncMzRubyBossEntries, self, 0, 0);
 }
 
 // Shows the gauge bar element while the boss's walker is in one of the gauge states (0x4EE, 0x4F1,
 // 0x4F4, 0x4F7) and the menus and fade are clear, else hides it.
-void ShowWorld3BossGauge(World3Boss* self)
+void ShowMzRubyBossGauge(MzRubyBoss* self)
 {
     s32 code;
     GetStateWalkerCurrentKey((StateWalker*)self->walker, &code);
@@ -2840,7 +2843,7 @@ void ShowWorld3BossGauge(World3Boss* self)
 
 // Slot 94 of the third boss: in states 12 and 13 it heads for the object at +0xC48 (or stays on its
 // own position), otherwise the agent's usual goal.
-void UpdateWorld3BossGoal(World3Boss* self, s32 flag)
+void UpdateMzRubyBossGoal(MzRubyBoss* self, s32 flag)
 {
     s32 loc[4];
     s32 v = self->state;
@@ -2867,7 +2870,7 @@ void SetAgentFacingAngles(Agent* self, f32 x, f32 y);
 // it faces the active collider; for 0x4EC, 0x4EF, 0x4F2 and 0x4F5 (states 13 and 14) the way a face
 // object points; for 0x4EE, 0x4F1, 0x4F4 and 0x4F7 (states 13 and 14) away from the collider.
 // Otherwise it runs the generic agent state update.
-void UpdateWorld3BossState(World3Boss* self)
+void UpdateMzRubyBossState(MzRubyBoss* self)
 {
     Vec4 diff;
     Mat3U rot;
@@ -2915,13 +2918,13 @@ void UpdateWorld3BossState(World3Boss* self)
     }
 }
 
-void SetWorld3BossPendingTimeline(World3Boss* self, World3Timeline* value)
+void SetMzRubyBossPendingTimeline(MzRubyBoss* self, World3Timeline* value)
 {
     self->pendingTimeline = value;
 }
 
 // Ends the timeline the boss holds and forgets it (a script built-in calls it).
-void EndHeldWorld3Timeline(World3Boss* self)
+void EndHeldWorld3Timeline(MzRubyBoss* self)
 {
     EndWorld3Timeline(self->heldTimeline);
     self->heldTimeline = 0;
@@ -2929,14 +2932,14 @@ void EndHeldWorld3Timeline(World3Boss* self)
 
 // Sets the tempo in beats a minute and the beat length in seconds (60 / tempo); a script built-in
 // calls it.
-void SetWorld3BossTempo(World3Boss* self, s32 v)
+void SetMzRubyBossTempo(MzRubyBoss* self, s32 v)
 {
     self->tempo = v;
     self->newBeatLength = 60.0f / (f32)v;
 }
 
 // Sets the span in beats and, from the beat length, in seconds (a script built-in calls it).
-void SetWorld3BossSpanBeats(World3Boss* self, s32 v)
+void SetMzRubyBossSpanBeats(MzRubyBoss* self, s32 v)
 {
     self->spanBeats = v;
     self->spanSeconds = self->beatLength * (f32)v;
@@ -2944,7 +2947,7 @@ void SetWorld3BossSpanBeats(World3Boss* self, s32 v)
 
 // Appends a tempo entry (animation player, beats per cycle) to the boss's array and registers the
 // player's record callback; slot 92 and a script built-in call it.
-void AddWorld3BossEntry(World3Boss* self, AnimationPlayer* a, s32 b)
+void AddMzRubyBossEntry(MzRubyBoss* self, AnimationPlayer* a, s32 b)
 {
     TempoPlayerEntry* e = &self->players[self->playerCount++];
     e->beats = b;
@@ -2954,7 +2957,7 @@ void AddWorld3BossEntry(World3Boss* self, AnimationPlayer* a, s32 b)
 
 // Removes the tempo entry whose animation player is key from the boss's array, shifting the rest
 // down.
-void RemoveWorld3BossEntry(World3Boss* self, AnimationPlayer* key)
+void RemoveMzRubyBossEntry(MzRubyBoss* self, AnimationPlayer* key)
 {
     s32 i = 0;
     if (self->playerCount > 0) {
@@ -2993,7 +2996,7 @@ void FindWorld3TimelineTarget(World3Timeline* self)
 void RestartWorld3Timeline(World3Timeline* self)
 {
     self->index = 0;
-    self->timeOffset = ((World3Boss*)self->found)->bar;
+    self->timeOffset = ((MzRubyBoss*)self->found)->bar;
     TriggerScriptEvent(self, 0x1A, 0, 0);
 }
 
@@ -3005,7 +3008,7 @@ void EndWorld3Timeline(World3Timeline* self)
     TriggerScriptEvent(self, 0x1C, 0, 0);
     n = 5;
     RunWorld3TimelineEntry(self, (TimelineEntry*)&n);
-    if (((World3Boss*)self->found)->beatPressCollider) {
+    if (((MzRubyBoss*)self->found)->beatPressCollider) {
         n = 3;
         RunWorld3TimelineEntry(self, (TimelineEntry*)&n);
     }
@@ -3017,8 +3020,8 @@ void RunWorld3TimelineEntries(World3Timeline* self)
 {
     TimelineEntry* e;
     s32 v;
-    while (self->index < self->entryCount && (e = self->Cur(), v = e->step + self->timeOffset, !(((World3Boss*)self->found)->bar < v))) {
-        if (v == ((World3Boss*)self->found)->bar && ((World3Boss*)self->found)->barPosition < e->substep) return;
+    while (self->index < self->entryCount && (e = self->Cur(), v = e->step + self->timeOffset, !(((MzRubyBoss*)self->found)->bar < v))) {
+        if (v == ((MzRubyBoss*)self->found)->bar && ((MzRubyBoss*)self->found)->barPosition < e->substep) return;
         RunWorld3TimelineEntry(self, e);
         self->index++;
     }
@@ -3032,7 +3035,7 @@ void RunWorld3TimelineEntry(World3Timeline* self, TimelineEntry* msg)
 {
     switch (msg->kind) {
     case 0:
-        ScheduleWorld3BossBeatPress((World3Boss*)self->found, msg);
+        ScheduleMzRubyBossBeatPress((MzRubyBoss*)self->found, msg);
         break;
     case 1: {
         s32* loc = &msg->value;
@@ -3040,23 +3043,23 @@ void RunWorld3TimelineEntry(World3Timeline* self, TimelineEntry* msg)
         break;
     }
     case 2:
-        ((World3Boss*)self->found)->beatPressCollider->judging = 1;
+        ((MzRubyBoss*)self->found)->beatPressCollider->judging = 1;
         g_beatPressGlyphElement.vt->setMode(&g_beatPressGlyphElement, 2);
         ResetPadStepRepeat(&g_padRecord);
         StartSoundEffect(0, 0, 0, 0, 80000.0f, 70000.0f, 1.5f, 0.5f, 0.0f, 0, 0);
         break;
     case 3:
-        ((World3Boss*)self->found)->beatPressCollider->judging = 0;
-        ((World3Boss*)self->found)->beatPressCollider->runEnded = 0;
+        ((MzRubyBoss*)self->found)->beatPressCollider->judging = 0;
+        ((MzRubyBoss*)self->found)->beatPressCollider->runEnded = 0;
         g_beatPressGlyphElement.vt->setMode(&g_beatPressGlyphElement, 0);
         break;
     case 4:
-        ((World3Boss*)self->found)->fC4C = 1;
+        ((MzRubyBoss*)self->found)->fC4C = 1;
         g_bossBeatGlyphElement.vt->setMode(&g_bossBeatGlyphElement, 2);
         StartSoundEffect(0, 0, 0, 0, 80000.0f, 70000.0f, 1.5f, -0.25f, 0.0f, 0, 0);
         break;
     case 5:
-        ((World3Boss*)self->found)->fC4C = 0;
+        ((MzRubyBoss*)self->found)->fC4C = 0;
         g_bossBeatGlyphElement.vt->setMode(&g_bossBeatGlyphElement, 0);
         break;
     }

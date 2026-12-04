@@ -194,7 +194,7 @@ void RemoveFromList(ObjectList* list, void* item);
 
 
 
-void ReleaseObjectNode(GaugeCollider* self, GaugeColliderAgent* ctx);
+void ReleaseObjectNode(GaugeCollider* self, PiranhaAgent* ctx);
 
 
 
@@ -296,16 +296,16 @@ void EndGaugeColliderTimer(s32 unused, s32 flag);
 void HandleGaugeColliderActivation(GaugeCollider* a, void* b);
 void UpdateGaugeColliderVisibility(GaugeCollider* self);
 void PlaceObjectAtRandomNode(GaugeCollider* self);
-void ReleaseObjectNode(GaugeCollider* self, GaugeColliderAgent* ctx);
+void ReleaseObjectNode(GaugeCollider* self, PiranhaAgent* ctx);
 void ComputeGaugeColliderContactValue(GaugeCollider* ctx, BodyContact* out);
 void HandleGaugeColliderNotification(GaugeCollider* self, s32 kind, void* rec);
-void StartGaugeColliderAgent(GaugeColliderAgent* self);
-s32 ChooseGaugeColliderAgentState(GaugeColliderAgent* self);
-void LeaveGaugeColliderAgentState(GaugeColliderAgent* self, s32 arg);
-void EnterGaugeColliderAgentState(GaugeColliderAgent* self, s32 evt, Animation* arg);
-void HandleGaugeColliderAgentNotification(GaugeColliderAgent* self, s32 code, AgentValueNotice* req);
-void UpdateGaugeColliderAgent(GaugeColliderAgent* s1, f32 f);
-u32 CanGaugeColliderAgentAttackTarget(void);
+void StartPiranhaAgent(PiranhaAgent* self);
+s32 ChoosePiranhaAgentState(PiranhaAgent* self);
+void LeavePiranhaAgentState(PiranhaAgent* self, s32 arg);
+void EnterPiranhaAgentState(PiranhaAgent* self, s32 evt, Animation* arg);
+void HandlePiranhaAgentNotification(PiranhaAgent* self, s32 code, AgentValueNotice* req);
+void UpdatePiranhaAgent(PiranhaAgent* s1, f32 f);
+u32 CanPiranhaAgentAttackTarget(void);
 void StartGaugeCountedObject(GaugeCountedObject* self);
 
 // Initialises the placed object and appends it to the world's list at 0x1C3C.
@@ -914,13 +914,13 @@ void PlaceObjectAtRandomNode(GaugeCollider* self)
     if (g_gameClock[1] < self->nextPlaceTime) return;
     s32 i = 0;
     for (; i < self->agentCount; i++) {
-        if (IsObjectAttached(((GaugeColliderAgent**)self->agents)[i]) == 0) break;
+        if (IsObjectAttached(((PiranhaAgent**)self->agents)[i]) == 0) break;
     }
     if (i >= self->agentCount) {
         self->nextPlaceTime = 3.4028235e+38f;
         return;
     }
-    GaugeColliderAgent* o = ((GaugeColliderAgent**)self->agents)[i];
+    PiranhaAgent* o = ((PiranhaAgent**)self->agents)[i];
     s32 n = RandomIntInRange(0, CountListItems(&self->freeNodes) - 1);
     SoundStateObject* nd = (SoundStateObject*)self->freeNodes.head;
     if (n > 0) {
@@ -945,7 +945,7 @@ void PlaceObjectAtRandomNode(GaugeCollider* self)
 
 // Gives the agent's node back: sets its sound state object state to 0, moves it from the used
 // list (0x6A8) to the other list (0x69C) and clears the agent's node.
-void ReleaseObjectNode(GaugeCollider* self, GaugeColliderAgent* ctx)
+void ReleaseObjectNode(GaugeCollider* self, PiranhaAgent* ctx)
 {
     void* p = ctx->node;
     SetSoundStateObjectState((SoundStateObject*)p, 0);
@@ -1081,7 +1081,7 @@ void HandleGaugeColliderNotification(GaugeCollider* self, s32 kind, void* rec)
     }
 }
 
-void StartGaugeColliderAgent(GaugeColliderAgent* self)
+void StartPiranhaAgent(PiranhaAgent* self)
 {
     StartAgent(self);
 }
@@ -1091,7 +1091,7 @@ void StartGaugeColliderAgent(GaugeColliderAgent* self)
 // has passed, it applies the turning collider's drive, an acceleration toward the heading velocity
 // (limited by a curve of the turn angle), gravity if it has no parent and the flag is clear, and
 // the force steps of the attached objects; otherwise it steps as a plain agent.
-void StepGaugeColliderAgent(GaugeColliderAgent* self, f32 dt)
+void StepPiranhaAgent(PiranhaAgent* self, f32 dt)
 {
     if (self->noticeValue != 0 && *(f32*)&self->arrivalTime <= g_gameTime[0]) {
         Vec4 accel;
@@ -1120,7 +1120,7 @@ void StepGaugeColliderAgent(GaugeColliderAgent* self, f32 dt)
 // The agent's next state: from state 2 it goes to 4 when the squad's state is 0; state 0x10 is
 // kept until a notice value is set, then it becomes 0; other cases take the ordinary agent
 // choice.
-s32 ChooseGaugeColliderAgentState(GaugeColliderAgent* self)
+s32 ChoosePiranhaAgentState(PiranhaAgent* self)
 {
     s32 r;
 
@@ -1149,7 +1149,7 @@ s32 ChooseGaugeColliderAgentState(GaugeColliderAgent* self)
 // The agent's next goal by state: 800 on from the active collider, away on the ground (12
 // and 13); a random point of its graph at least D_0026A890 away (4); its own place on the
 // graph (16); the agent's own choice otherwise. States 4 and 16 only when asked.
-void UpdateGaugeColliderAgentGoal(GaugeColliderAgent* self, s32 pick)
+void UpdatePiranhaAgentGoal(PiranhaAgent* self, s32 pick)
 {
     Vec4 d;
     Vec4 t;
@@ -1195,7 +1195,7 @@ void UpdateGaugeColliderAgentGoal(GaugeColliderAgent* self, s32 pick)
 
 // Leaving state 0x10 releases the agent's node on the active collider and gives the agent its own
 // velocity with z cleared; then the ordinary agent leave.
-void LeaveGaugeColliderAgentState(GaugeColliderAgent* self, s32 arg)
+void LeavePiranhaAgentState(PiranhaAgent* self, s32 arg)
 {
     if (self->state == 0x10) {
         void* h = GetActiveSwitchedCollider();
@@ -1208,7 +1208,7 @@ void LeaveGaugeColliderAgentState(GaugeColliderAgent* self, s32 arg)
 }
 
 // The ordinary agent enter, and then in state 0x10 turns the agent along its path.
-void EnterGaugeColliderAgentState(GaugeColliderAgent* self, s32 evt, Animation* arg)
+void EnterPiranhaAgentState(PiranhaAgent* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     if (self->state == 0x10) {
@@ -1220,7 +1220,7 @@ extern LevelRecord* g_currentLevel;
 
 // In state 12, the animation runs at a speed that grows with the distance on the ground from
 // the active collider (a quadratic, clamped), both blended by the entry's dt.
-void UpdateGaugeColliderAgentState(GaugeColliderAgent* self)
+void UpdatePiranhaAgentState(PiranhaAgent* self)
 {
     f32 q[3];
     f32 r[2];
@@ -1251,7 +1251,7 @@ void UpdateGaugeColliderAgentState(GaugeColliderAgent* self)
 
 // Handles the agent notification and tracks a notice value: kind 10 aimed at this agent stores
 // the message's value, kind 11 aimed at it clears it.
-void HandleGaugeColliderAgentNotification(GaugeColliderAgent* self, s32 code, AgentValueNotice* req)
+void HandlePiranhaAgentNotification(PiranhaAgent* self, s32 code, AgentValueNotice* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code != 10) {
@@ -1271,7 +1271,7 @@ void HandleGaugeColliderAgentNotification(GaugeColliderAgent* self, s32 code, Ag
 // attached and the agent is inside that zone and a node query finds it, it counts one more waiting
 // agent for that collider (limited by a maximum) and, if no placement is scheduled, schedules one.
 // Then does the base agent's update.
-void UpdateGaugeColliderAgent(GaugeColliderAgent* s1, f32 f)
+void UpdatePiranhaAgent(PiranhaAgent* s1, f32 f)
 {
     GaugeCollider* s0 = (GaugeCollider*)GetActiveSwitchedCollider();
 
@@ -1301,11 +1301,11 @@ void UpdateGaugeColliderAgent(GaugeColliderAgent* s1, f32 f)
 }
 
 // Always 0: this agent never counts its target as in range.
-u32 CanGaugeColliderAgentAttackTarget(void) { return 0; }
+u32 CanPiranhaAgentAttackTarget(void) { return 0; }
 
 // Whether the active collider, if it is of kind 0x18, is near the agent in the XY plane; the
 // answer has hysteresis, switching to near under one distance and back only past a larger one.
-s32 IsGaugeColliderAgentNear(GaugeColliderAgent* self)
+s32 CanPiranhaAgentSeeTarget(PiranhaAgent* self)
 {
     SwitchedCollider* c = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (c == 0 || IsObjectOfKind(c, 0x18) == 0) {

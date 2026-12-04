@@ -228,11 +228,11 @@ D_0021E438	g_crossfadeAnimatorMethods	method table func_001B4980 returns for cur
 D_0021E458	g_scaledOffsetObjectClass	class descriptor of ScaledOffsetObject (include/scaled_offset_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021E588	g_textureRenderObjectClass	class descriptor of TextureRenderObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TextureRenderObject methods and its parent chain is read from the descriptor)
 D_0021E658	g_stateResetObjectClass	class descriptor of StateResetObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named StateResetObject methods and its parent chain is read from the descriptor)
-D_0021E728	g_world1BossClass	class descriptor of World1Boss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World1Boss methods and its parent chain is read from the descriptor)
-D_0021E8C8	g_world2BossClass	class descriptor of World2Boss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World2Boss methods and its parent chain is read from the descriptor)
-D_0021EA68	g_world4BossClass	class descriptor of World4Boss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World4Boss methods and its parent chain is read from the descriptor)
+D_0021E728	g_raleighBossClass	class descriptor of RaleighBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named RaleighBoss methods and its parent chain is read from the descriptor)
+D_0021E8C8	g_muggshotBossClass	class descriptor of MuggshotBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named MuggshotBoss methods and its parent chain is read from the descriptor)
+D_0021EA68	g_pandaKingBossClass	class descriptor of PandaKingBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named PandaKingBoss methods and its parent chain is read from the descriptor)
 D_0021EC08	g_world3BeatPressColliderClass	class descriptor of World3BeatPressCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World3BeatPressCollider methods and its parent chain is read from the descriptor)
-D_0021ED68	g_world3BossClass	class descriptor of World3Boss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World3Boss methods and its parent chain is read from the descriptor)
+D_0021ED68	g_mzRubyBossClass	class descriptor of MzRubyBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named MzRubyBoss methods and its parent chain is read from the descriptor)
 D_0021EF08	g_world3TimelineClass	class descriptor of World3Timeline (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World3Timeline methods and its parent chain is read from the descriptor)
 D_0021EF88	g_entryTableObjectClass	class descriptor of EntryTableObject (include/entry_table_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021F058	g_followableObjectClass	class descriptor of FollowableObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named FollowableObject methods and its parent chain is read from the descriptor)
@@ -244,16 +244,16 @@ D_0021F4B8	g_tintBlendColliderClass	class descriptor of TintBlendCollider (class
 D_0021F628	g_playerLinkedColliderClass	class descriptor of PlayerLinkedCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named PlayerLinkedCollider methods and its parent chain is read from the descriptor)
 D_0021F788	g_seekingAgentClass	class descriptor of SeekingAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named SeekingAgent methods and its parent chain is read from the descriptor)
 D_0021F928	g_gaugeColliderClass	class descriptor of GaugeCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named GaugeCollider methods and its parent chain is read from the descriptor)
-D_0021FA88	g_gaugeColliderAgentClass	class descriptor of GaugeColliderAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named GaugeColliderAgent methods and its parent chain is read from the descriptor)
+D_0021FA88	g_gaugeColliderAgentClass	class descriptor of PiranhaAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named PiranhaAgent methods and its parent chain is read from the descriptor)
 D_0021FC28	g_gaugeCountedObjectClass	class descriptor of GaugeCountedObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named GaugeCountedObject methods and its parent chain is read from the descriptor)
 D_0021FD58	g_contactlessColliderClass	class descriptor of ContactlessCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ContactlessCollider methods and its parent chain is read from the descriptor)
 D_0021FE88	g_worldListedAgentClass	class descriptor of WorldListedAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named WorldListedAgent methods and its parent chain is read from the descriptor)
-D_00220028	g_numberedAgentClass	class descriptor of NumberedAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named NumberedAgent methods and its parent chain is read from the descriptor)
-D_002201C8	g_contactAgentClass	class descriptor of ContactAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ContactAgent methods and its parent chain is read from the descriptor)
+D_00220028	g_numberedAgentClass	class descriptor of ChickenAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ChickenAgent methods and its parent chain is read from the descriptor)
+D_002201C8	g_contactAgentClass	class descriptor of BombRoosterAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named BombRoosterAgent methods and its parent chain is read from the descriptor)
 D_00220368	g_gaugeManagerClass	class descriptor of GaugeManager (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named GaugeManager methods and its parent chain is read from the descriptor)
 D_00220438	g_pathFollowerClass	class descriptor of PathFollower (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named PathFollower methods and its parent chain is read from the descriptor)
 D_00220598	g_world5ModeColliderClass	class descriptor of World5ModeCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World5ModeCollider methods and its parent chain is read from the descriptor)
-D_002206F8	g_world5BossClass	class descriptor of World5Boss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World5Boss methods and its parent chain is read from the descriptor)
+D_002206F8	g_clockwerkBossClass	class descriptor of ClockwerkBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ClockwerkBoss methods and its parent chain is read from the descriptor)
 D_00220828	g_countdownColliderClass	class descriptor of World5Countdown (include/world5_countdown.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_00220A90	g_modeWalkerObjectClass	class descriptor of ModeWalkerObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ModeWalkerObject methods and its parent chain is read from the descriptor)
 D_00220BF0	g_spinningSpriteElementMethods	screen-element table (SetupScreenElementText, DrawSpinningSpriteElement)
@@ -279,15 +279,15 @@ D_00222D48	g_playerProperties	the 170 (property id, descriptor) pairs of class g
 D_00223298	g_agentProperties	the 198 (property id, descriptor) pairs of class g_agentClass in g_classPropertyLists[8]; ObjectProperties indexes that registry by the object's class id
 D_002238C8	g_flashlightAgentProperties	the 211 (property id, descriptor) pairs of class g_flashlightAgentClass in g_classPropertyLists[9]; ObjectProperties indexes that registry by the object's class id
 D_00223F60	g_coneAgentProperties	the 208 (property id, descriptor) pairs of class g_coneAgentClass in g_classPropertyLists[10]; ObjectProperties indexes that registry by the object's class id
-D_002245E0	g_world1BossProperties	the 208 (property id, descriptor) pairs of class g_world1BossClass in g_classPropertyLists[11]; ObjectProperties indexes that registry by the object's class id
-D_00224C60	g_world2BossProperties	the 203 (property id, descriptor) pairs of class g_world2BossClass in g_classPropertyLists[12]; ObjectProperties indexes that registry by the object's class id
-D_002252B8	g_world4BossProperties	the 201 (property id, descriptor) pairs of class g_world4BossClass in g_classPropertyLists[13]; ObjectProperties indexes that registry by the object's class id
+D_002245E0	g_raleighBossProperties	the 208 (property id, descriptor) pairs of class g_raleighBossClass in g_classPropertyLists[11]; ObjectProperties indexes that registry by the object's class id
+D_00224C60	g_muggshotBossProperties	the 203 (property id, descriptor) pairs of class g_muggshotBossClass in g_classPropertyLists[12]; ObjectProperties indexes that registry by the object's class id
+D_002252B8	g_pandaKingBossProperties	the 201 (property id, descriptor) pairs of class g_pandaKingBossClass in g_classPropertyLists[13]; ObjectProperties indexes that registry by the object's class id
 D_00225900	g_seekingAgentProperties	the 201 (property id, descriptor) pairs of class g_seekingAgentClass in g_classPropertyLists[14]; ObjectProperties indexes that registry by the object's class id
 D_00225F48	g_gaugeColliderAgentProperties	the 198 (property id, descriptor) pairs of class g_gaugeColliderAgentClass in g_classPropertyLists[15]; ObjectProperties indexes that registry by the object's class id
 D_00226578	g_worldListedAgentProperties	the 198 (property id, descriptor) pairs of class g_worldListedAgentClass in g_classPropertyLists[16]; ObjectProperties indexes that registry by the object's class id
 D_00226BA8	g_numberedAgentProperties	the 199 (property id, descriptor) pairs of class g_numberedAgentClass in g_classPropertyLists[17]; ObjectProperties indexes that registry by the object's class id
 D_002271E0	g_contactAgentProperties	the 198 (property id, descriptor) pairs of class g_contactAgentClass in g_classPropertyLists[18]; ObjectProperties indexes that registry by the object's class id
-D_00227810	g_world3BossProperties	the 207 (property id, descriptor) pairs of class g_world3BossClass in g_classPropertyLists[19]; ObjectProperties indexes that registry by the object's class id
+D_00227810	g_mzRubyBossProperties	the 207 (property id, descriptor) pairs of class g_mzRubyBossClass in g_classPropertyLists[19]; ObjectProperties indexes that registry by the object's class id
 D_00227E88	g_tintBlendColliderProperties	the 158 (property id, descriptor) pairs of class g_tintBlendColliderClass in g_classPropertyLists[20]; ObjectProperties indexes that registry by the object's class id
 D_00228378	g_walkerColliderProperties	the 154 (property id, descriptor) pairs of class g_walkerColliderClass in g_classPropertyLists[21]; ObjectProperties indexes that registry by the object's class id
 D_00228848	g_playerLinkedColliderProperties	the 160 (property id, descriptor) pairs of class g_playerLinkedColliderClass in g_classPropertyLists[22]; ObjectProperties indexes that registry by the object's class id
@@ -336,7 +336,7 @@ D_00237D30	g_pooledObjectProperties	the 155 (property id, descriptor) pairs of c
 D_00238208	g_targetFollowerProperties	the 156 (property id, descriptor) pairs of class g_targetFollowerClass in g_classPropertyLists[71]; ObjectProperties indexes that registry by the object's class id
 D_002386E8	g_gaugeCountedObjectProperties	the 149 (property id, descriptor) pairs of class g_gaugeCountedObjectClass in g_classPropertyLists[72]; ObjectProperties indexes that registry by the object's class id
 D_00238B90	g_boxColliderProperties	the 152 (property id, descriptor) pairs of class g_boxColliderClass in g_classPropertyLists[73]; ObjectProperties indexes that registry by the object's class id
-D_00239050	g_world5BossProperties	the 154 (property id, descriptor) pairs of class g_world5BossClass in g_classPropertyLists[74]; ObjectProperties indexes that registry by the object's class id
+D_00239050	g_clockwerkBossProperties	the 154 (property id, descriptor) pairs of class g_clockwerkBossClass in g_classPropertyLists[74]; ObjectProperties indexes that registry by the object's class id
 D_00239520	g_countdownColliderProperties	the 151 (property id, descriptor) pairs of class g_countdownColliderClass in g_classPropertyLists[75]; ObjectProperties indexes that registry by the object's class id
 D_002399D8	g_countedColliderProperties	the 152 (property id, descriptor) pairs of class g_countedColliderClass in g_classPropertyLists[76]; ObjectProperties indexes that registry by the object's class id
 D_00239E98	g_worldListedObjectProperties	the 127 (property id, descriptor) pairs of class g_worldListedObjectClass in g_classPropertyLists[77]; ObjectProperties indexes that registry by the object's class id
@@ -468,11 +468,11 @@ D_00248F60	g_addScriptQueueEntryKind5ArgKinds	argument-kind list the script host
 D_00248F70	g_addScriptQueueEntryKind6ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind6 hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptQueueEntryKind7
 D_00248F80	g_addScriptQueueEntryKind8ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind8 hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F90	g_addScriptQueueEntryKind9ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind9 hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248F98	g_addScriptC13EntryArgKinds	argument-kind list the script host function AddScriptC13Entry hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248F98	g_addScriptMzRubyBossEntryArgKinds	argument-kind list the script host function AddScriptMzRubyBossEntry hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FA0	g_appendScriptWorld3TimelineKind0EntryArgKinds	argument-kind list the script host function AppendScriptWorld3TimelineKind0Entry hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FB0	g_appendScriptWorld3TimelineKind1EntryArgKinds	argument-kind list the script host function AppendScriptWorld3TimelineKind1Entry hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FC0	g_appendScriptWorld3TimelineKind2EntryArgKinds	argument-kind list the script host function AppendScriptWorld3TimelineKind2Entry hands to StoreScriptArguments (object_host_functions.cpp); also read by AppendScriptWorld3TimelineKind3Entry, AppendScriptWorld3TimelineKind4Entry, AppendScriptWorld3TimelineKind5Entry
-D_00248FC8	g_setScriptWorld4BossValuesArgKinds	argument-kind list the script host function SetScriptWorld4BossValues hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248FC8	g_setScriptPandaKingBossValuesArgKinds	argument-kind list the script host function SetScriptPandaKingBossValues hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FD8	g_takeScriptCountedColliderTouchArgKinds	argument-kind list the script host function TakeScriptCountedColliderTouch hands to StoreScriptArguments (object_host_functions.cpp)
 D_00249200	g_assertFailedMessage	message EvalScriptAssert prints when the asserted expression is 0
 D_00249428	g_rpcBindErrorFormat	the format string InitIopCommandChannels prints (func_001E1F10) when binding an RPC client fails
@@ -804,9 +804,9 @@ D_00261C60	g_cameraZoomSpeedDecayRamp	RampProfile that ApproachValueWithRamp use
 D_00261C70	g_cameraZoomFractionRamp	RampProfile for ApproachValueWithRamp on zoomFraction in case 3 of the camera controller update
 D_00261C80	g_cameraTurnSpeedDecayRamp	RampProfile that brings yawSpeed and pitchSpeed to 0 each frame before the stick input is added
 D_00261C8C	g_cameraAimPushSpeed	24.0: times dt it scales the stick push added to the projected screen point in the camera controller
-D_00261C90	g_agentGoalPeriod	4: UpdateNumberedAgentGoal does its search only on frames where the frame count modulo this equals the agent's fC2C modulo this
-D_00261C94	g_agentNearRadius	900.0: CanNumberedAgentSeeTarget sets the agent's active flag fC20 when its target is closer than this
-D_00261C98	g_agentFarRadius	1200.0: CanNumberedAgentSeeTarget clears the active flag fC20 when the target is farther than this
+D_00261C90	g_agentGoalPeriod	4: UpdateChickenAgentFleeGoal does its search only on frames where the frame count modulo this equals the agent's fC2C modulo this
+D_00261C94	g_agentNearRadius	900.0: CanChickenAgentSeeTarget sets the agent's active flag fC20 when its target is closer than this
+D_00261C98	g_agentFarRadius	1200.0: CanChickenAgentSeeTarget clears the active flag fC20 when the target is farther than this
 D_00261CA0	g_gaugeManagerLinks	three-entry link table the GaugeManager function func_0014C138 installs through func_00124DF8
 D_00261CC8	g_pooledObjectLinks	one-entry link table StartPooledObject (class 0x46) resolves through func_00124DF8
 D_00261CD4	g_launchHorizontalSpeed	500.0: LaunchObjectFromPooledObject multiplies the unit horizontal direction of the pooled object's velocity by it for the launch velocity it gives the other object
@@ -1007,8 +1007,8 @@ D_00263D18	g_world5AimRotationRamp	RampProfile the aiming part's rotation approa
 D_00263D58	g_gaugeHolderLinks	13-entry link table StartGaugeHolder (class 0x4A) installs through func_00124DF8
 D_00263E04	g_timeoutLimit	the float 3.0 that UpdateWorld5Countdown compares the time elapsed since the object's start time against
 D_00263E08	g_countdownTable	the three-entry table StartWorld5Countdown hands to func_00124DF8
-D_00263E2C	g_world5CountdownRequest	world5_boss.cpp resets it to -1, sets it to 2 when the countdown reaches 0, and passes it to SetWorld5CountdownState when it is not -1
-D_00263E30	g_timeoutFired	defined in world5_boss.cpp only: InitWorld5Countdown clears it and UpdateWorld5Countdown sets it to 1 once, calling func_00160578(2), when the elapsed time passes the limit
+D_00263E2C	g_world5CountdownRequest	clockwerk_boss.cpp resets it to -1, sets it to 2 when the countdown reaches 0, and passes it to SetWorld5CountdownState when it is not -1
+D_00263E30	g_timeoutFired	defined in clockwerk_boss.cpp only: InitWorld5Countdown clears it and UpdateWorld5Countdown sets it to 1 once, calling func_00160578(2), when the elapsed time passes the limit
 D_00263E38	g_queueGoalReachDistance	entry-queue completion test for the case that compares the player's distance to a node anchor with it (entry_queue.cpp 439)
 D_00263E3C	g_queuePathReachTolerance	entry-queue completion test for case 7: |f2410 - f64| below it (entry_queue.cpp 443)
 D_00263E40	g_entrySubState2Delay	0.2: seconds in subState 2 before the entry queue lets the player pick a target
@@ -1044,14 +1044,14 @@ D_002647A8	g_iopModuleNames	six module file names (sio2man.irx ... 989snd.irx) t
 D_002647C0	g_startupInitializers	29 function pointers that RunStartupInitializers walks at start-up (tables.tsv: data table of 29 methods)
 D_00264840	g_surfaceFriction	thirteen weight and value pairs, one per surface kind, that GetSurfacePairFriction combines
 D_002648A8	g_surfaceBounce	thirteen weight and value pairs, one per surface kind, that GetSurfacePairBounce combines
-D_00264910	g_world2BossLoadLinks	the 2-entry ObjectLink table LoadWorld2Boss resolves (world2_boss.cpp 90)
-D_00264928	g_world2BossStartLinks	the 3-entry ObjectLink table StartWorld2Boss resolves (100)
-D_00264950	g_world2BossClipIds	the three animation ids StartWorld2Boss resolves with ResolveAgentClip into fE30 (105)
-D_00264960	g_world2BossGaugeTargets	the 6 GaugeTarget records copied to front memory into fE24 (CopyToFrontMemory(0x48, ...), 107)
-D_002649B0	g_world2BossBlockerKinds	the five object kinds IsWorld2BossBlocker tests the query's object against (world2_boss.cpp 217)
+D_00264910	g_muggshotBossLoadLinks	the 2-entry ObjectLink table LoadMuggshotBoss resolves (muggshot_boss.cpp 90)
+D_00264928	g_muggshotBossStartLinks	the 3-entry ObjectLink table StartMuggshotBoss resolves (100)
+D_00264950	g_muggshotBossClipIds	the three animation ids StartMuggshotBoss resolves with ResolveAgentClip into fE30 (105)
+D_00264960	g_muggshotBossGaugeTargets	the 6 GaugeTarget records copied to front memory into fE24 (CopyToFrontMemory(0x48, ...), 107)
+D_002649B0	g_muggshotBossBlockerKinds	the five object kinds IsMuggshotBossBlocker tests the query's object against (muggshot_boss.cpp 217)
 D_002649C4	g_bossNearestHitRange	150: range passed to FindNearestHitObject
-D_002649D8	g_world2BossPhaseStates	the state AdvanceWorld2BossPhase gives ChangeAgentState for each phase index fE28 (368)
-D_002649E8	g_world2BossPhaseValues	the value AdvanceWorld2BossPhase stores in fE3C for the phase index (370)
+D_002649D8	g_muggshotBossPhaseEndStates	the state AdvanceMuggshotBossPhase gives ChangeAgentState for each phase index fE28 (368)
+D_002649E8	g_muggshotBossRetreatStages	the value AdvanceMuggshotBossPhase stores in fE3C for the phase index (370)
 D_00264A00	g_bossNearCurve	QuadraticCurve evaluated at dist and limited to 0..1 for the boss's near factor
 D_00264A10	g_bossFarCurve	QuadraticCurve evaluated at dist and limited to 0..1 for the boss's far factor
 D_00264A40	g_memoryCard	the one MemoryCard record that the memory-card functions of memory_card.cpp take as their first parameter
@@ -1118,7 +1118,7 @@ D_0026A710	g_gaugeNoticeTopSpeed	2200: topSpeed while the collider has no floor 
 D_0026A714	g_gaugeNoticePushStrength	4000: pushStrength in the same case
 D_0026A718	g_gaugeGroundTopSpeed	2000: topSpeed set at init and while the collider has floor contact
 D_0026A71C	g_gaugeGroundPushStrength	4000: pushStrength set at init and while the collider has floor contact
-D_0026A720	g_gaugeAgentCountLimit	5: the most UpdateGaugeColliderAgent lets the gauge collider's count at 0x67C reach
+D_0026A720	g_gaugeAgentCountLimit	5: the most UpdatePiranhaAgent lets the gauge collider's count at 0x67C reach
 D_0026A728	g_gaugeColliderLoadLinks	the one-entry ObjectLink table LoadGaugeCollider installs
 D_0026A738	g_gaugeColliderStartLinks	the 13-entry ObjectLink table StartGaugeCollider installs
 D_0026A830	g_gaugeNearestRange	250: starting value of the nearest-distance search
@@ -1126,7 +1126,7 @@ D_0026A834	g_gaugePickDelay	0.25: seconds after pickTime before a held pick is h
 D_0026A838	g_gaugePlaceCooldown	0.5: added to the time to give nextPlaceTime
 D_0026A83C	g_gaugeBounce	0.2: written to out->bounce
 D_0026A840	g_gaugeFriction	0.1: written to out->friction
-D_0026A890	g_agentGoalMinDistance	UpdateGaugeColliderAgentGoal picks a random graph point only if it is farther than it from the agent (gauge_collider.cpp 1163, 1192)
+D_0026A890	g_agentGoalMinDistance	UpdatePiranhaAgentGoal picks a random graph point only if it is farther than it from the agent (gauge_collider.cpp 1163, 1192)
 D_0026A8E0	g_gaugeCountedObjectLinks	the 3-entry ObjectLink table StartGaugeCountedObject installs
 D_0026A904	g_gaugeCollider	the one class 0x18 gauge collider: InitGaugeCollider stores itself here and EndGaugeColliderTimer reads its walker at 0x6B8 through it
 D_0026A910	g_objectSetPushSpeed	100.0: UpdateObjectSet adds this much along the horizontal direction away from the target to the target's velocity for the object's new velocity (m20)
@@ -1614,7 +1614,7 @@ D_00275AF0	g_worldLoadRequest	the WorldLoadRequest built at start-up by its cons
 D_00275B28	g_playerLinkedColliderLinks	10 words (three ObjectLink records and a terminator word) StartPlayerLinkedCollider resolves with ResolveObjectLinks(self, 3, ...)
 D_00275B50	g_arcGreyColor	4-byte colour ConstructGreyColor sets to grey (0x80 in each channel) in some case; WriteArcPointVertices blends each point's colour toward it by the point's level
 D_00275B58	g_arcSpriteRange	pair (500, 2500) CreateArcSprite gives the cone volume with SetConeVolumeRange
-D_00275B60	g_world1BossLinks	the 8-entry ObjectLink table StartWorld1Boss passes to ResolveObjectLinks (warp_menu.cpp 675)
+D_00275B60	g_raleighBossLinks	the 8-entry ObjectLink table StartRaleighBoss passes to ResolveObjectLinks (warp_menu.cpp 675)
 D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, func_0016B580, func_0016BBA8, func_001940E8 and func_001DB838 pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
 D_00275C18	g_worldValueFallRamp	StepWorldValueTowardTarget ramp when the target is below the value
 D_00275C28	g_worldValueRiseRamp	StepWorldValueTowardTarget ramp when the target is above the value
@@ -1630,11 +1630,11 @@ D_00275CD0	g_beatPressRequestSideSpeed	ContinueWorld3BeatPressColliderRequest ve
 D_00275CD4	g_beatPressRequestUpSpeed	and it along the collider's z axis
 D_00275CD8	g_world3BeatPressWalkerTargets	four state ids JudgeWorld3BeatPressInput indexes by f678 for SetStateWalkerTarget (1967)
 D_00275CE8	g_world3BeatPressSoundIds	four sound ids JudgeWorld3BeatPressInput indexes by f678 for StartSoundEffect (1968)
-D_00275CF8	g_world3BossClipIds	four ids LoadWorld3Boss resolves with ResolveAgentClip into fC10[i] (2114)
-D_00275D08	g_world3BossStartLinks	the 5-entry ObjectLink table StartWorld3Boss resolves (2122)
-D_00275D48	g_world3BossObjectRefs	the TempoObjectRef array StartWorld3Boss copies to front memory (CopyToFrontMemory(0x6C, ...), 2127)
-D_00275DB8	g_world3BossVoiceState	1 while the boss waits for the cached voice parameter to equal D_00275DBC, 2 once taken (UpdateWorld3Boss)
-D_00275DBC	g_world3BossPendingVoice	the voice number the boss set into cached voice parameter 0
+D_00275CF8	g_mzRubyBossClipIds	four ids LoadMzRubyBoss resolves with ResolveAgentClip into fC10[i] (2114)
+D_00275D08	g_mzRubyBossStartLinks	the 5-entry ObjectLink table StartMzRubyBoss resolves (2122)
+D_00275D48	g_mzRubyBossObjectRefs	the TempoObjectRef array StartMzRubyBoss copies to front memory (CopyToFrontMemory(0x6C, ...), 2127)
+D_00275DB8	g_mzRubyBossVoiceState	1 while the boss waits for the cached voice parameter to equal D_00275DBC, 2 once taken (UpdateMzRubyBoss)
+D_00275DBC	g_mzRubyBossPendingVoice	the voice number the boss set into cached voice parameter 0
 D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count for a VIF unpack header
 D_00275E10	g_stateResetObjectLinks	the ObjectLink table StartStateResetObject resolves with count 1 (3940); data is an object-link record
 D_00275F80	g_screenFade	the one ScreenFade record: func_001EFFA0 starts a fade on it, func_001EFD10 advances it, func_001EFEE0 draws it
@@ -1773,7 +1773,7 @@ D_0027B4C8	g_iopCommandRpc	the first RPC channel InitIopCommandChannels binds (i
 D_0027B4F0	g_iopBankLoadRpc	the second RPC channel InitIopCommandChannels binds (id 0x123457); LoadSoundBankAtLocation and StartSoundBankLoad send command 3 over it
 D_0027B520	g_sharedRangeRecord	the RangeRecord GetRangeRecord initialises and returns for objects without their own f284 (placed_object.cpp 3484)
 D_0027B800	g_discCheckSectorBuffer	the sector buffer StepDiscSectorCheck reads the checked sector into (StartDiscRead, one sector) and runs the CRC-32 over (0x800 bytes) to compare with the expected value
-D_0027C008	g_numberedAgentCounter	running count: InitNumberedAgent resets it to 0 and StartNumberedAgent hands it out (post-increment) as each agent's fC2C index
+D_0027C008	g_numberedAgentCounter	running count: InitChickenAgent resets it to 0 and StartChickenAgent hands it out (post-increment) as each agent's fC2C index
 D_0027C00C	g_gaugeManager	pointer to the gauge manager, set by InitGaugeManager and read by the numbered and contact agents (AddToGaugeAmount, CountDownGaugeContacts) and FinishGaugeOnTimeout
 D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp 373)
 D_0027DC20	g_meshQueueEntries	the pool of mesh queue entries: QueueMeshStrip (texture_upload.cpp) takes entry g_meshQueueCount from it and CopyAttachmentPart reads entries of it as FrameTarget

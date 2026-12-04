@@ -43,8 +43,8 @@ struct GaugeTimerState {
 
 // The table at +0x2E0: an object, two things found from it, a key (func_0014CF30 clears the
 // key of a slot whose object goes away; func_0014CBA8 starts an animation player into it).
-// func_0014CBA8 hands a free slot to the pool's chosen agent (NumberedAgent::slot), which
-// clears `taken` when it is done with it (func_0014BD38, func_0014BF88 through ContactAgent::slot).
+// func_0014CBA8 hands a free slot to the pool's chosen agent (ChickenAgent::slot), which
+// clears `taken` when it is done with it (func_0014BD38, func_0014BF88 through BombRoosterAgent::slot).
 struct GaugeSlot {
     union {
         s32 id;             // 0x00: the object's id, until PostLoad finds it
@@ -80,7 +80,7 @@ struct GaugeManager : PlacedObject {
         };
     };
     s32 maxSlotAgents;      // 0x44C
-    s32 maxContactAgents;   // 0x450: 2 at setup
+    s32 maxBombRoosterAgents;   // 0x450: 2 at setup
     s32 slotAgents;         // 0x454
     s32 contactAgents;      // 0x458: lowered by each contact (func_0014CD70)
     f32 nextContactTime;    // 0x45C: the largest float at setup (D_00249FB0)

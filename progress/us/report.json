@@ -1675,7 +1675,7 @@
      "address": "29320",
      "metadata": {
       "virtual_address": "1078096",
-      "demangled_name": "AdvanceScriptWorld2BossPhase"
+      "demangled_name": "AdvanceScriptMuggshotBossPhase"
      }
     },
     {
@@ -1935,7 +1935,7 @@
      "address": "34240",
      "metadata": {
       "virtual_address": "1083016",
-      "demangled_name": "PlayScriptWorld5BossTarget"
+      "demangled_name": "PlayScriptClockwerkBossTarget"
      }
     },
     {
@@ -1945,7 +1945,7 @@
      "address": "34400",
      "metadata": {
       "virtual_address": "1083176",
-      "demangled_name": "SetScriptWorld5BossTarget"
+      "demangled_name": "SetScriptClockwerkBossTarget"
      }
     },
     {
@@ -1965,7 +1965,7 @@
      "address": "34736",
      "metadata": {
       "virtual_address": "1083512",
-      "demangled_name": "SetScriptWorld3BossPendingTimeline"
+      "demangled_name": "SetScriptMzRubyBossPendingTimeline"
      }
     },
     {
@@ -1985,7 +1985,7 @@
      "address": "35072",
      "metadata": {
       "virtual_address": "1083848",
-      "demangled_name": "AddScriptC13Entry"
+      "demangled_name": "AddScriptMzRubyBossEntry"
      }
     },
     {
@@ -1995,7 +1995,7 @@
      "address": "35280",
      "metadata": {
       "virtual_address": "1084056",
-      "demangled_name": "RemoveScriptWorld3BossEntry"
+      "demangled_name": "RemoveScriptMzRubyBossEntry"
      }
     },
     {
@@ -2005,7 +2005,7 @@
      "address": "35456",
      "metadata": {
       "virtual_address": "1084232",
-      "demangled_name": "DecrementScriptWorld3BossGauge"
+      "demangled_name": "DecrementScriptMzRubyBossGauge"
      }
     },
     {
@@ -2075,7 +2075,7 @@
      "address": "36864",
      "metadata": {
       "virtual_address": "1085640",
-      "demangled_name": "SetScriptWorld4BossValues"
+      "demangled_name": "SetScriptPandaKingBossValues"
      }
     },
     {
@@ -14627,7 +14627,7 @@
      "address": "184",
      "metadata": {
       "virtual_address": "1357320",
-      "demangled_name": "InitNumberedAgent"
+      "demangled_name": "InitChickenAgent"
      }
     },
     {
@@ -14637,7 +14637,7 @@
      "address": "240",
      "metadata": {
       "virtual_address": "1357376",
-      "demangled_name": "StartNumberedAgent"
+      "demangled_name": "StartChickenAgent"
      }
     },
     {
@@ -14687,7 +14687,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1357480",
-      "demangled_name": "UpdateNumberedAgentGoal"
+      "demangled_name": "UpdateChickenAgentFleeGoal"
      }
     },
     {
@@ -14697,7 +14697,7 @@
      "address": "1120",
      "metadata": {
       "virtual_address": "1358600",
-      "demangled_name": "CanNumberedAgentSeeTarget"
+      "demangled_name": "CanChickenAgentSeeTarget"
      }
     },
     {
@@ -14707,7 +14707,7 @@
      "address": "1600",
      "metadata": {
       "virtual_address": "1359080",
-      "demangled_name": "HandleNumberedAgentObjectEvent"
+      "demangled_name": "HandleChickenAgentObjectEvent"
      }
     },
     {
@@ -14717,7 +14717,7 @@
      "address": "1680",
      "metadata": {
       "virtual_address": "1359160",
-      "demangled_name": "EnterNumberedAgentState"
+      "demangled_name": "EnterChickenAgentState"
      }
     },
     {
@@ -14727,7 +14727,7 @@
      "address": "1824",
      "metadata": {
       "virtual_address": "1359304",
-      "demangled_name": "ChooseAgentStateByContact"
+      "demangled_name": "ChooseBombRoosterAgentState"
      }
     },
     {
@@ -14737,7 +14737,7 @@
      "address": "2048",
      "metadata": {
       "virtual_address": "1359528",
-      "demangled_name": "CanContactAgentSeeTarget"
+      "demangled_name": "CanBombRoosterAgentSeeTarget"
      }
     },
     {
@@ -14747,7 +14747,7 @@
      "address": "2128",
      "metadata": {
       "virtual_address": "1359608",
-      "demangled_name": "HandleContactAgentObjectEvent"
+      "demangled_name": "HandleBombRoosterAgentObjectEvent"
      }
     },
     {
@@ -14757,7 +14757,7 @@
      "address": "2272",
      "metadata": {
       "virtual_address": "1359752",
-      "demangled_name": "EnterContactAgentState"
+      "demangled_name": "EnterBombRoosterAgentState"
      }
     },
     {
@@ -21866,7 +21866,7 @@
    }
   },
   {
-   "name": "game/world5_boss",
+   "name": "game/clockwerk_boss",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "9636",
@@ -22053,7 +22053,7 @@
      "address": "6672",
      "metadata": {
       "virtual_address": "1551824",
-      "demangled_name": "InitWorld5Boss"
+      "demangled_name": "InitClockwerkBoss"
      }
     },
     {
@@ -22063,7 +22063,7 @@
      "address": "6720",
      "metadata": {
       "virtual_address": "1551872",
-      "demangled_name": "StartWorld5Boss"
+      "demangled_name": "StartClockwerkBoss"
      }
     },
     {
@@ -22073,7 +22073,7 @@
      "address": "7032",
      "metadata": {
       "virtual_address": "1552184",
-      "demangled_name": "UpdateWorld5Boss"
+      "demangled_name": "UpdateClockwerkBoss"
      }
     },
     {
@@ -22083,7 +22083,7 @@
      "address": "8008",
      "metadata": {
       "virtual_address": "1553160",
-      "demangled_name": "ShowWorld5BossBar"
+      "demangled_name": "ShowClockwerkBossBar"
      }
     },
     {
@@ -22093,7 +22093,7 @@
      "address": "8168",
      "metadata": {
       "virtual_address": "1553320",
-      "demangled_name": "HandleWorld5BossEvent"
+      "demangled_name": "HandleClockwerkBossEvent"
      }
     },
     {
@@ -22103,7 +22103,7 @@
      "address": "8272",
      "metadata": {
       "virtual_address": "1553424",
-      "demangled_name": "SetWorld5BossMode"
+      "demangled_name": "SetClockwerkBossMode"
      }
     },
     {
@@ -22113,7 +22113,7 @@
      "address": "8528",
      "metadata": {
       "virtual_address": "1553680",
-      "demangled_name": "PlayWorld5BossLoop"
+      "demangled_name": "PlayClockwerkBossLoop"
      }
     },
     {
@@ -22123,7 +22123,7 @@
      "address": "8592",
      "metadata": {
       "virtual_address": "1553744",
-      "demangled_name": "SetWorld5BossTarget"
+      "demangled_name": "SetClockwerkBossTarget"
      }
     },
     {
@@ -22133,7 +22133,7 @@
      "address": "8664",
      "metadata": {
       "virtual_address": "1553816",
-      "demangled_name": "PlayWorld5BossTarget"
+      "demangled_name": "PlayClockwerkBossTarget"
      }
     },
     {
@@ -22202,7 +22202,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/world5_boss.cpp"
+    "source_path": "src/main/clockwerk_boss.cpp"
    }
   },
   {
@@ -24740,7 +24740,7 @@
    }
   },
   {
-   "name": "game/world2_boss",
+   "name": "game/muggshot_boss",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "4552",
@@ -24767,7 +24767,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1614728",
-      "demangled_name": "InitWorld2Boss"
+      "demangled_name": "InitMuggshotBoss"
      }
     },
     {
@@ -24777,7 +24777,7 @@
      "address": "48",
      "metadata": {
       "virtual_address": "1614776",
-      "demangled_name": "LoadWorld2Boss"
+      "demangled_name": "LoadMuggshotBoss"
      }
     },
     {
@@ -24787,7 +24787,7 @@
      "address": "104",
      "metadata": {
       "virtual_address": "1614832",
-      "demangled_name": "StartWorld2Boss"
+      "demangled_name": "StartMuggshotBoss"
      }
     },
     {
@@ -24797,7 +24797,7 @@
      "address": "392",
      "metadata": {
       "virtual_address": "1615120",
-      "demangled_name": "DrawWorld2BossMarkerRing"
+      "demangled_name": "DrawMuggshotBossMarkerRing"
      }
     },
     {
@@ -24807,7 +24807,7 @@
      "address": "672",
      "metadata": {
       "virtual_address": "1615400",
-      "demangled_name": "DrawWorld2Boss"
+      "demangled_name": "DrawMuggshotBoss"
      }
     },
     {
@@ -24827,7 +24827,7 @@
      "address": "1192",
      "metadata": {
       "virtual_address": "1615920",
-      "demangled_name": "IsWorld2BossBlocker"
+      "demangled_name": "IsMuggshotBossBlocker"
      }
     },
     {
@@ -24837,7 +24837,7 @@
      "address": "1416",
      "metadata": {
       "virtual_address": "1616144",
-      "demangled_name": "IsWorld2BossLineBlocked"
+      "demangled_name": "IsMuggshotBossLineBlocked"
      }
     },
     {
@@ -24847,7 +24847,7 @@
      "address": "1568",
      "metadata": {
       "virtual_address": "1616296",
-      "demangled_name": "HasWorld2BossClearLine"
+      "demangled_name": "HasMuggshotBossClearLine"
      }
     },
     {
@@ -24857,7 +24857,7 @@
      "address": "1880",
      "metadata": {
       "virtual_address": "1616608",
-      "demangled_name": "IsWorld2BossFree"
+      "demangled_name": "CanMuggshotBossSeeTarget"
      }
     },
     {
@@ -24867,7 +24867,7 @@
      "address": "2048",
      "metadata": {
       "virtual_address": "1616776",
-      "demangled_name": "EnterWorld2BossState"
+      "demangled_name": "EnterMuggshotBossState"
      }
     },
     {
@@ -24877,7 +24877,7 @@
      "address": "2152",
      "metadata": {
       "virtual_address": "1616880",
-      "demangled_name": "ChooseWorld2BossState"
+      "demangled_name": "ChooseMuggshotBossState"
      }
     },
     {
@@ -24887,7 +24887,7 @@
      "address": "2256",
      "metadata": {
       "virtual_address": "1616984",
-      "demangled_name": "AdvanceWorld2BossPhase"
+      "demangled_name": "AdvanceMuggshotBossPhase"
      }
     },
     {
@@ -24897,7 +24897,7 @@
      "address": "2376",
      "metadata": {
       "virtual_address": "1617104",
-      "demangled_name": "UpdateWorld2Boss"
+      "demangled_name": "UpdateMuggshotBoss"
      }
     },
     {
@@ -24907,7 +24907,7 @@
      "address": "2408",
      "metadata": {
       "virtual_address": "1617136",
-      "demangled_name": "ShowWorld2BossBar"
+      "demangled_name": "ShowMuggshotBossBar"
      }
     },
     {
@@ -24917,7 +24917,7 @@
      "address": "2560",
      "metadata": {
       "virtual_address": "1617288",
-      "demangled_name": "UpdateWorld2BossGoal"
+      "demangled_name": "UpdateMuggshotBossGoal"
      }
     },
     {
@@ -24927,7 +24927,7 @@
      "address": "2736",
      "metadata": {
       "virtual_address": "1617464",
-      "demangled_name": "UpdateWorld2BossState"
+      "demangled_name": "UpdateMuggshotBossState"
      }
     },
     {
@@ -24937,7 +24937,7 @@
      "address": "3936",
      "metadata": {
       "virtual_address": "1618664",
-      "demangled_name": "LeaveWorld2BossState"
+      "demangled_name": "LeaveMuggshotBossState"
      }
     },
     {
@@ -24947,7 +24947,7 @@
      "address": "4024",
      "metadata": {
       "virtual_address": "1618752",
-      "demangled_name": "HandleWorld2BossNotification"
+      "demangled_name": "HandleMuggshotBossNotification"
      }
     },
     {
@@ -24957,7 +24957,7 @@
      "address": "4312",
      "metadata": {
       "virtual_address": "1619040",
-      "demangled_name": "GetWorld2BossLevelFactor"
+      "demangled_name": "GetMuggshotBossLevelFactor"
      }
     }
    ],
@@ -24966,7 +24966,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/world2_boss.cpp"
+    "source_path": "src/main/muggshot_boss.cpp"
    }
   },
   {
@@ -27670,7 +27670,7 @@
      "address": "7352",
      "metadata": {
       "virtual_address": "1671312",
-      "demangled_name": "StartGaugeColliderAgent"
+      "demangled_name": "StartPiranhaAgent"
      }
     },
     {
@@ -27680,7 +27680,7 @@
      "address": "7384",
      "metadata": {
       "virtual_address": "1671344",
-      "demangled_name": "StepGaugeColliderAgent"
+      "demangled_name": "StepPiranhaAgent"
      }
     },
     {
@@ -27690,7 +27690,7 @@
      "address": "7880",
      "metadata": {
       "virtual_address": "1671840",
-      "demangled_name": "ChooseGaugeColliderAgentState"
+      "demangled_name": "ChoosePiranhaAgentState"
      }
     },
     {
@@ -27700,7 +27700,7 @@
      "address": "8000",
      "metadata": {
       "virtual_address": "1671960",
-      "demangled_name": "UpdateGaugeColliderAgentGoal"
+      "demangled_name": "UpdatePiranhaAgentGoal"
      }
     },
     {
@@ -27710,7 +27710,7 @@
      "address": "8416",
      "metadata": {
       "virtual_address": "1672376",
-      "demangled_name": "LeaveGaugeColliderAgentState"
+      "demangled_name": "LeavePiranhaAgentState"
      }
     },
     {
@@ -27720,7 +27720,7 @@
      "address": "8536",
      "metadata": {
       "virtual_address": "1672496",
-      "demangled_name": "EnterGaugeColliderAgentState"
+      "demangled_name": "EnterPiranhaAgentState"
      }
     },
     {
@@ -27730,7 +27730,7 @@
      "address": "8600",
      "metadata": {
       "virtual_address": "1672560",
-      "demangled_name": "UpdateGaugeColliderAgentState"
+      "demangled_name": "UpdatePiranhaAgentState"
      }
     },
     {
@@ -27740,7 +27740,7 @@
      "address": "8976",
      "metadata": {
       "virtual_address": "1672936",
-      "demangled_name": "HandleGaugeColliderAgentNotification"
+      "demangled_name": "HandlePiranhaAgentNotification"
      }
     },
     {
@@ -27750,7 +27750,7 @@
      "address": "9096",
      "metadata": {
       "virtual_address": "1673056",
-      "demangled_name": "UpdateGaugeColliderAgent"
+      "demangled_name": "UpdatePiranhaAgent"
      }
     },
     {
@@ -27760,7 +27760,7 @@
      "address": "9344",
      "metadata": {
       "virtual_address": "1673304",
-      "demangled_name": "CanGaugeColliderAgentAttackTarget"
+      "demangled_name": "CanPiranhaAgentAttackTarget"
      }
     },
     {
@@ -27770,7 +27770,7 @@
      "address": "9352",
      "metadata": {
       "virtual_address": "1673312",
-      "demangled_name": "IsGaugeColliderAgentNear"
+      "demangled_name": "CanPiranhaAgentSeeTarget"
      }
     },
     {
@@ -31058,7 +31058,7 @@
      "address": "6416",
      "metadata": {
       "virtual_address": "1743096",
-      "demangled_name": "StartWorld4Boss"
+      "demangled_name": "StartPandaKingBoss"
      }
     },
     {
@@ -31068,7 +31068,7 @@
      "address": "6464",
      "metadata": {
       "virtual_address": "1743144",
-      "demangled_name": "IsWorld4BossFree"
+      "demangled_name": "CanPandaKingBossSeeTarget"
      }
     },
     {
@@ -31078,7 +31078,7 @@
      "address": "6520",
      "metadata": {
       "virtual_address": "1743200",
-      "demangled_name": "UpdateWorld4BossGoal"
+      "demangled_name": "UpdatePandaKingBossGoal"
      }
     },
     {
@@ -31088,7 +31088,7 @@
      "address": "6608",
      "metadata": {
       "virtual_address": "1743288",
-      "demangled_name": "UpdateWorld4BossState"
+      "demangled_name": "UpdatePandaKingBossState"
      }
     },
     {
@@ -31098,7 +31098,7 @@
      "address": "6672",
      "metadata": {
       "virtual_address": "1743352",
-      "demangled_name": "EnterWorld4BossState"
+      "demangled_name": "EnterPandaKingBossState"
      }
     },
     {
@@ -31108,7 +31108,7 @@
      "address": "6744",
      "metadata": {
       "virtual_address": "1743424",
-      "demangled_name": "UpdateWorld4Boss"
+      "demangled_name": "UpdatePandaKingBoss"
      }
     },
     {
@@ -31118,7 +31118,7 @@
      "address": "6832",
      "metadata": {
       "virtual_address": "1743512",
-      "demangled_name": "UpdateWorld4BossVisibility"
+      "demangled_name": "ShowPandaKingBossBar"
      }
     },
     {
@@ -31128,7 +31128,7 @@
      "address": "6912",
      "metadata": {
       "virtual_address": "1743592",
-      "demangled_name": "HandleWorld4BossObjectEvent"
+      "demangled_name": "HandlePandaKingBossObjectEvent"
      }
     },
     {
@@ -31138,7 +31138,7 @@
      "address": "7280",
      "metadata": {
       "virtual_address": "1743960",
-      "demangled_name": "SetWorld4BossValues"
+      "demangled_name": "SetPandaKingBossValues"
      }
     },
     {
@@ -41822,7 +41822,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "2001104",
-      "demangled_name": "InitWorld1Boss"
+      "demangled_name": "InitRaleighBoss"
      }
     },
     {
@@ -41832,7 +41832,7 @@
      "address": "120",
      "metadata": {
       "virtual_address": "2001224",
-      "demangled_name": "StartWorld1Boss"
+      "demangled_name": "StartRaleighBoss"
      }
     },
     {
@@ -41842,7 +41842,7 @@
      "address": "288",
      "metadata": {
       "virtual_address": "2001392",
-      "demangled_name": "FindNearestAgentKey"
+      "demangled_name": "FindNearestRaleighPlatform"
      }
     },
     {
@@ -41852,7 +41852,7 @@
      "address": "384",
      "metadata": {
       "virtual_address": "2001488",
-      "demangled_name": "EnterWorld1BossState"
+      "demangled_name": "EnterRaleighBossState"
      }
     },
     {
@@ -41862,7 +41862,7 @@
      "address": "1160",
      "metadata": {
       "virtual_address": "2002264",
-      "demangled_name": "ChooseWorld1BossState"
+      "demangled_name": "ChooseRaleighBossState"
      }
     },
     {
@@ -41872,7 +41872,7 @@
      "address": "1248",
      "metadata": {
       "virtual_address": "2002352",
-      "demangled_name": "CanWorld1BossSeeTarget"
+      "demangled_name": "CanRaleighBossSeeTarget"
      }
     },
     {
@@ -41882,7 +41882,7 @@
      "address": "1280",
      "metadata": {
       "virtual_address": "2002384",
-      "demangled_name": "CanWorld1BossAttackTarget"
+      "demangled_name": "CanRaleighBossAttackTarget"
      }
     },
     {
@@ -41892,7 +41892,7 @@
      "address": "1336",
      "metadata": {
       "virtual_address": "2002440",
-      "demangled_name": "SteerWorld1BossAlongPath"
+      "demangled_name": "SteerRaleighBossAlongPath"
      }
     },
     {
@@ -41902,7 +41902,7 @@
      "address": "1400",
      "metadata": {
       "virtual_address": "2002504",
-      "demangled_name": "RestartWorld1BossClip"
+      "demangled_name": "RestartRaleighBossClip"
      }
     },
     {
@@ -41912,7 +41912,7 @@
      "address": "1576",
      "metadata": {
       "virtual_address": "2002680",
-      "demangled_name": "UpdateWorld1BossGoal"
+      "demangled_name": "UpdateRaleighBossGoal"
      }
     },
     {
@@ -41922,7 +41922,7 @@
      "address": "1752",
      "metadata": {
       "virtual_address": "2002856",
-      "demangled_name": "UpdateWorld1BossState"
+      "demangled_name": "UpdateRaleighBossState"
      }
     },
     {
@@ -41932,7 +41932,7 @@
      "address": "1816",
      "metadata": {
       "virtual_address": "2002920",
-      "demangled_name": "ShowElementWhenMenusClear"
+      "demangled_name": "ShowRaleighBossBar"
      }
     },
     {
@@ -41942,7 +41942,7 @@
      "address": "1896",
      "metadata": {
       "virtual_address": "2003000",
-      "demangled_name": "TestAgentMayContactExceptKeys"
+      "demangled_name": "TestRaleighBossMayContactExceptPlatforms"
      }
     },
     {
@@ -42550,7 +42550,7 @@
      "address": "13792",
      "metadata": {
       "virtual_address": "2014896",
-      "demangled_name": "InitWorld3Boss"
+      "demangled_name": "InitMzRubyBoss"
      }
     },
     {
@@ -42560,7 +42560,7 @@
      "address": "13936",
      "metadata": {
       "virtual_address": "2015040",
-      "demangled_name": "LoadWorld3Boss"
+      "demangled_name": "LoadMzRubyBoss"
      }
     },
     {
@@ -42570,7 +42570,7 @@
      "address": "14048",
      "metadata": {
       "virtual_address": "2015152",
-      "demangled_name": "StartWorld3Boss"
+      "demangled_name": "StartMzRubyBoss"
      }
     },
     {
@@ -42580,7 +42580,7 @@
      "address": "14280",
      "metadata": {
       "virtual_address": "2015384",
-      "demangled_name": "UnregisterWorld3Boss"
+      "demangled_name": "UnregisterMzRubyBoss"
      }
     },
     {
@@ -42590,7 +42590,7 @@
      "address": "14312",
      "metadata": {
       "virtual_address": "2015416",
-      "demangled_name": "RegisterWorld3Boss"
+      "demangled_name": "RegisterMzRubyBoss"
      }
     },
     {
@@ -42600,7 +42600,7 @@
      "address": "14344",
      "metadata": {
       "virtual_address": "2015448",
-      "demangled_name": "CanWorld3BossAttackTarget"
+      "demangled_name": "CanMzRubyBossAttackTarget"
      }
     },
     {
@@ -42610,7 +42610,7 @@
      "address": "14520",
      "metadata": {
       "virtual_address": "2015624",
-      "demangled_name": "CanWorld3BossSeeTarget"
+      "demangled_name": "CanMzRubyBossSeeTarget"
      }
     },
     {
@@ -42620,7 +42620,7 @@
      "address": "14528",
      "metadata": {
       "virtual_address": "2015632",
-      "demangled_name": "DrawWorld3BossRing"
+      "demangled_name": "DrawMzRubyBossRing"
      }
     },
     {
@@ -42630,7 +42630,7 @@
      "address": "15024",
      "metadata": {
       "virtual_address": "2016128",
-      "demangled_name": "ApplyWorld3BossTransform"
+      "demangled_name": "ApplyMzRubyBossTransform"
      }
     },
     {
@@ -42640,7 +42640,7 @@
      "address": "15112",
      "metadata": {
       "virtual_address": "2016216",
-      "demangled_name": "DrawWorld3Boss"
+      "demangled_name": "DrawMzRubyBoss"
      }
     },
     {
@@ -42650,7 +42650,7 @@
      "address": "15272",
      "metadata": {
       "virtual_address": "2016376",
-      "demangled_name": "LeaveWorld3BossState"
+      "demangled_name": "LeaveMzRubyBossState"
      }
     },
     {
@@ -42660,7 +42660,7 @@
      "address": "15448",
      "metadata": {
       "virtual_address": "2016552",
-      "demangled_name": "DecrementWorld3BossGauge"
+      "demangled_name": "DecrementMzRubyBossGauge"
      }
     },
     {
@@ -42670,7 +42670,7 @@
      "address": "15520",
      "metadata": {
       "virtual_address": "2016624",
-      "demangled_name": "EnterWorld3BossState"
+      "demangled_name": "EnterMzRubyBossState"
      }
     },
     {
@@ -42680,7 +42680,7 @@
      "address": "16088",
      "metadata": {
       "virtual_address": "2017192",
-      "demangled_name": "ScheduleWorld3BossBeatPress"
+      "demangled_name": "ScheduleMzRubyBossBeatPress"
      }
     },
     {
@@ -42690,7 +42690,7 @@
      "address": "16216",
      "metadata": {
       "virtual_address": "2017320",
-      "demangled_name": "HandleWorld3BossNotification"
+      "demangled_name": "HandleMzRubyBossNotification"
      }
     },
     {
@@ -42700,7 +42700,7 @@
      "address": "16968",
      "metadata": {
       "virtual_address": "2018072",
-      "demangled_name": "SyncWorld3BossEntries"
+      "demangled_name": "SyncMzRubyBossEntries"
      }
     },
     {
@@ -42710,7 +42710,7 @@
      "address": "17144",
      "metadata": {
       "virtual_address": "2018248",
-      "demangled_name": "UpdateWorld3Boss"
+      "demangled_name": "UpdateMzRubyBoss"
      }
     },
     {
@@ -42720,7 +42720,7 @@
      "address": "17704",
      "metadata": {
       "virtual_address": "2018808",
-      "demangled_name": "ShowWorld3BossGauge"
+      "demangled_name": "ShowMzRubyBossGauge"
      }
     },
     {
@@ -42730,7 +42730,7 @@
      "address": "17864",
      "metadata": {
       "virtual_address": "2018968",
-      "demangled_name": "UpdateWorld3BossGoal"
+      "demangled_name": "UpdateMzRubyBossGoal"
      }
     },
     {
@@ -42740,7 +42740,7 @@
      "address": "17984",
      "metadata": {
       "virtual_address": "2019088",
-      "demangled_name": "UpdateWorld3BossState"
+      "demangled_name": "UpdateMzRubyBossState"
      }
     },
     {
@@ -42750,7 +42750,7 @@
      "address": "18248",
      "metadata": {
       "virtual_address": "2019352",
-      "demangled_name": "SetWorld3BossPendingTimeline"
+      "demangled_name": "SetMzRubyBossPendingTimeline"
      }
     },
     {
@@ -42770,7 +42770,7 @@
      "address": "18304",
      "metadata": {
       "virtual_address": "2019408",
-      "demangled_name": "SetWorld3BossTempo"
+      "demangled_name": "SetMzRubyBossTempo"
      }
     },
     {
@@ -42780,7 +42780,7 @@
      "address": "18336",
      "metadata": {
       "virtual_address": "2019440",
-      "demangled_name": "SetWorld3BossSpanBeats"
+      "demangled_name": "SetMzRubyBossSpanBeats"
      }
     },
     {
@@ -42790,7 +42790,7 @@
      "address": "18368",
      "metadata": {
       "virtual_address": "2019472",
-      "demangled_name": "AddWorld3BossEntry"
+      "demangled_name": "AddMzRubyBossEntry"
      }
     },
     {
@@ -42800,7 +42800,7 @@
      "address": "18440",
      "metadata": {
       "virtual_address": "2019544",
-      "demangled_name": "RemoveWorld3BossEntry"
+      "demangled_name": "RemoveMzRubyBossEntry"
      }
     },
     {

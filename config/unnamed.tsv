@@ -130,18 +130,18 @@ D_002639D0	role not shown	tuning value or table used in player.cpp; the use does
 D_002639E0	role not shown	tuning value or table used in player.cpp; the use does not show what it controls)
 D_00263AA0	role not shown	tuning value or table used in player.cpp; the use does not show what it controls)
 D_00263AB0	role not shown	tuning value or table used in player.cpp; the use does not show what it controls)
-D_00263AC0	role not shown	tuning value or table used in world5_boss.cpp; the use does not show what it controls)
+D_00263AC0	role not shown	tuning value or table used in clockwerk_boss.cpp; the use does not show what it controls)
 D_00263C00	no reader	defined or declared, never read in C)
 D_00263C10	no reader	defined or declared, never read in C)
-D_00263C20	role not shown	tuning value or table used in player.cpp, world5_boss.cpp; the use does not show what it controls)
-D_00263C30	role not shown	tuning value or table used in player.cpp, world5_boss.cpp; the use does not show what it controls)
-D_00263C40	role not shown	tuning value or table used in player.cpp, world5_boss.cpp; the use does not show what it controls)
-D_00263D30	role not shown	tuning value or table used in world5_boss.cpp; the use does not show what it controls)
-D_00263D40	role not shown	tuning value or table used in world5_boss.cpp; the use does not show what it controls)
-D_00263DF4	role not shown	tuning value or table used in world5_boss.cpp; the use does not show what it controls)
-D_00263DF8	role not shown	tuning value or table used in world5_boss.cpp; the use does not show what it controls)
-D_00263DFC	role not shown	tuning value or table used in world5_boss.cpp; the use does not show what it controls)
-D_00263E00	role not shown	tuning value or table used in world5_boss.cpp; the use does not show what it controls)
+D_00263C20	role not shown	tuning value or table used in player.cpp, clockwerk_boss.cpp; the use does not show what it controls)
+D_00263C30	role not shown	tuning value or table used in player.cpp, clockwerk_boss.cpp; the use does not show what it controls)
+D_00263C40	role not shown	tuning value or table used in player.cpp, clockwerk_boss.cpp; the use does not show what it controls)
+D_00263D30	role not shown	tuning value or table used in clockwerk_boss.cpp; the use does not show what it controls)
+D_00263D40	role not shown	tuning value or table used in clockwerk_boss.cpp; the use does not show what it controls)
+D_00263DF4	role not shown	tuning value or table used in clockwerk_boss.cpp; the use does not show what it controls)
+D_00263DF8	role not shown	tuning value or table used in clockwerk_boss.cpp; the use does not show what it controls)
+D_00263DFC	role not shown	tuning value or table used in clockwerk_boss.cpp; the use does not show what it controls)
+D_00263E00	role not shown	tuning value or table used in clockwerk_boss.cpp; the use does not show what it controls)
 D_00263E34	role not shown	tuning value or table used in entry_queue.cpp; the use does not show what it controls)
 D_00263E50	role not shown	tuning value or table used in player_state2.cpp; the use does not show what it controls)
 D_00263E54	role not shown	tuning value or table used in player_state2.cpp; the use does not show what it controls)
@@ -188,11 +188,11 @@ D_002647A0	role not shown	tuning value or table used in main_loop.cpp; the use d
 D_00264834	no reader	defined or declared, never read in C)
 D_00264838	no reader	defined or declared, never read in C)
 D_002649A8	no reader	defined or declared, never read in C)
-D_002649C8	role not shown	tuning value or table used in world2_boss.cpp; the use does not show what it controls)
-D_002649D0	role not shown	tuning value or table used in world2_boss.cpp; the use does not show what it controls)
-D_00264A20	role not shown	tuning value or table used in world2_boss.cpp; the use does not show what it controls)
-D_00264A34	role not shown	tuning value or table used in world2_boss.cpp; the use does not show what it controls)
-D_00264A38	role not shown	tuning value or table used in world2_boss.cpp; the use does not show what it controls)
+D_002649C8	role not shown	tuning value or table used in muggshot_boss.cpp; the use does not show what it controls)
+D_002649D0	role not shown	tuning value or table used in muggshot_boss.cpp; the use does not show what it controls)
+D_00264A20	role not shown	tuning value or table used in muggshot_boss.cpp; the use does not show what it controls)
+D_00264A34	role not shown	tuning value or table used in muggshot_boss.cpp; the use does not show what it controls)
+D_00264A38	role not shown	tuning value or table used in muggshot_boss.cpp; the use does not show what it controls)
 D_00264A4C	role not shown	tuning value or table used in pause_menu.cpp; the use does not show what it controls)
 D_00269984	role not shown	tuning value or table used in game_progress.cpp, pause_menu.cpp; the use does not show what it controls)
 D_00269988	role not shown	tuning value or table used in screen_element.cpp; the use does not show what it controls)
@@ -287,7 +287,7 @@ D_00275BEC	role not shown	used as a flag, state word or table whose meaning the 
 D_00275BF0	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00275BF4	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00275C68	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00275D48	role not shown	already named g_world3BossObjectRefs in config/names/data.tsv)
+D_00275D48	role not shown	already named g_mzRubyBossObjectRefs in config/names/data.tsv)
 D_00275DB4	no reader	only mentioned in comments; the code does not use it or names the object locally)
 D_00276620	role not shown	already named g_warpTextStyle in config/names/data.tsv)
 D_00276658	no reader	defined or declared, never read in C)
@@ -422,7 +422,7 @@ include/camera_controller.h:TargetCameraController.f18	role not shown	integer vi
 include/camera_controller.h:TargetCameraController.f1C	role not shown	integer view of the union with zoomSpeed)
 include/camera_controller.h:TargetCameraController.f50	role not shown	integer view of the union with keptObject)
 include/child_group_object.h:ContactListGlider.f6F8	no reader	no use found)
-include/child_group_object.h:ContactListObject.f6E4	role not shown	object_pool.cpp stores the parent's root in it; world5_boss calls slot 3 on it)
+include/child_group_object.h:ContactListObject.f6E4	role not shown	object_pool.cpp stores the parent's root in it; clockwerk_boss calls slot 3 on it)
 include/collider.h:Collider.fD4	no reader	a 12-byte tail copied with the rest of the record)
 include/collider_pose.h:ColliderPose.f3C	no reader	only written to 1 in player.cpp)
 include/colored_triangle_set.h:ColoredTriangleSet.f4C	value only	1.0 set at init, no reader)
@@ -716,7 +716,7 @@ include/switched_collider.h:WalkerCollider.f664	role not shown	an alternate view
 include/switched_collider.h:WalkerCollider.f678	role not shown	an alternate view of a field this struct's derived classes use (World5ModeCollider, PlayerLinkedCollider); not named through this view
 include/switched_collider.h:WalkerCollider.f67C	role not shown	an alternate view of a field this struct's derived classes use (World5ModeCollider, PlayerLinkedCollider); not named through this view
 include/switched_collider.h:WalkerCollider.f680	role not shown	an alternate view of a field this struct's derived classes use (World5ModeCollider, PlayerLinkedCollider); not named through this view
-include/switched_collider.h:World3Boss.fC4C	role not shown	read in a few places, none shows what it holds
+include/switched_collider.h:MzRubyBoss.fC4C	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:World5ModeCollider.f650	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:World5ModeCollider.f668	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:World5ModeCollider.f680	role not shown	read in a few places, none shows what it holds
@@ -891,7 +891,7 @@ src/main/tint_blend_collider.cpp:f20	role not shown	not a field (a local variabl
 src/main/warp_menu.cpp:WarpLabelLayout.f14	role not shown	always set to 0 by SetF14 callers
 src/main/warp_menu.cpp:WarpLabelLayout.f18	role not shown	always set to 0 by SetF18 callers
 src/main/world.cpp:DrawScale.f40	role not shown	a scale word read in a draw)
-src/main/world5_boss.cpp:World5ModeColliderSource.f18	role not shown	tested for 0.0 to end the mode; the record is an animation player and the field is not named
+src/main/clockwerk_boss.cpp:World5ModeColliderSource.f18	role not shown	tested for 0.0 to end the mode; the record is an animation player and the field is not named
 src/main/world_listed_object.cpp:LookSource.fC0	role not shown	compared with 0 as part of the stillness test)
 src/main/world_listed_object.cpp:LookSource.fC4	role not shown	as fC0)
 src/main/world_listed_object.cpp:LookSourceTail.f184	role not shown	copied to the listed object's field only)

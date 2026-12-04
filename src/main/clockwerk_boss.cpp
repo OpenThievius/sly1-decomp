@@ -6,7 +6,7 @@
 #include "player_state.h"
 #include "asm_functions.h"
 #include "switched_collider.h"
-#include "world5_boss.h"
+#include "clockwerk_boss.h"
 #include "world5_countdown.h"
 #include "globals.h"
 #include "object_link.h"
@@ -747,18 +747,18 @@ void PlaceWorld5ModeColliderAtAnchor(World5ModeCollider* self)
 
 
 // Initialiser of the boss object: a collider with no mode yet (-1).
-void InitWorld5Boss(World5Boss* self)
+void InitClockwerkBoss(ClockwerkBoss* self)
 {
     InitCollider(self);
     self->mode = -1;
 }
 
-void SetWorld5BossMode(World5Boss* self, s32 a1);
-void PlayWorld5BossLoop(World5Boss* self, s32 a1);
+void SetClockwerkBossMode(ClockwerkBoss* self, s32 a1);
+void PlayClockwerkBossLoop(ClockwerkBoss* self, s32 a1);
 
 // Starts the world 5 boss: resolves its links, builds its three combined blend animations (mode
 // 0, mode 1 and a loop) each at weight 1, enters mode 0 and starts the loop animation.
-void StartWorld5Boss(World5Boss* self)
+void StartClockwerkBoss(ClockwerkBoss* self)
 {
     StartPlacedObject(self);
     f32 one = 1.0f;
@@ -776,8 +776,8 @@ void StartWorld5Boss(World5Boss* self)
     self->fC = one;
     SetBlendItemWeights((BlendAnimationView*)self->loopHandle, 12, 5, &self->fC);
 
-    SetWorld5BossMode(self, 0);
-    PlayWorld5BossLoop(self, 1);
+    SetClockwerkBossMode(self, 0);
+    PlayClockwerkBossLoop(self, 1);
 }
 
 
@@ -786,7 +786,7 @@ static inline f32 MinF(f32 a, f32 b) { return a <? b; }
 
 // Mode 0 stores its weights unscaled and then scales them by 1 - D_00263AC0 in place: the
 // stores before the scaling stay until flow2, so the remainder's product takes k's register.
-void UpdateWorld5Boss(World5Boss* self, f32 dt)
+void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
 {
     Vec4 v0;
     Vec4 local;
@@ -863,7 +863,7 @@ extern s32 D_002717CC;
 
 // Shows the shared gauge bar while the boss object is in mode 0 or 1 and nothing else (menus, a
 // fade) is covering the screen, otherwise hides it.
-void ShowWorld5BossBar(World5Boss* self)
+void ShowClockwerkBossBar(ClockwerkBoss* self)
 {
     s32 busy = 0;
     s32 mode = self->mode;
@@ -878,17 +878,17 @@ void ShowWorld5BossBar(World5Boss* self)
     else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
-void PlayWorld5BossTarget(World5Boss* self);
+void PlayClockwerkBossTarget(ClockwerkBoss* self);
 
 // Event handler of the boss object: an event with flag 0x10 and the boss's own id takes one
 // away from the gauge count, plays the target's animation and sends script event 2. Always gives
 // 1.
-s32 HandleWorld5BossEvent(World5Boss* self, ObjectEvent* msg)
+s32 HandleClockwerkBossEvent(ClockwerkBoss* self, ObjectEvent* msg)
 {
     if (msg->extraFlags & 0x10) {
         if (msg->id == self->eventId) {
             DecrementGaugeCount(&g_gaugeBarElement);
-            PlayWorld5BossTarget(self);
+            PlayClockwerkBossTarget(self);
             TriggerScriptEvent(self, 2, 0, 0);
         }
     }
@@ -901,7 +901,7 @@ extern f32 g_gameTime;
 // Changes the boss's mode (0 to 3) and starts the animation of the mode: modes 0 and 1 reset and
 // show the gauge bar and make the boss the world's active follower, modes 2 and 3 hide the gauge
 // and release the follower.
-void SetWorld5BossMode(World5Boss* self, s32 mode)
+void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
 {
     void* x;
     if (mode == self->mode) {
@@ -939,7 +939,7 @@ done:
 
 
 // Starts the boss's looping animation (or replaces it by none when flag is 0) on the loop player.
-void PlayWorld5BossLoop(World5Boss* self, s32 flag)
+void PlayClockwerkBossLoop(ClockwerkBoss* self, s32 flag)
 {
     void* p = 0;
     if (flag != 0) {
@@ -950,7 +950,7 @@ void PlayWorld5BossLoop(World5Boss* self, s32 flag)
 
 
 // Sets the object the boss plays animations on: the object found by id index, or none for -1.
-void SetWorld5BossTarget(World5Boss* self, s32 index)
+void SetClockwerkBossTarget(ClockwerkBoss* self, s32 index)
 {
     if (index == -1) {
         self->target = 0;
@@ -960,7 +960,7 @@ void SetWorld5BossTarget(World5Boss* self, s32 index)
 }
 
 // Plays the target's animation on the target player.
-void PlayWorld5BossTarget(World5Boss* self)
+void PlayClockwerkBossTarget(ClockwerkBoss* self)
 {
     ReplaceAnimationPlayer((Animation*)self->target, self, 1, (AnimationPlayer**)self->targetPlayer, 0.0f, 1.0f);
 }
@@ -1017,7 +1017,7 @@ extern s32 g_displayMode;
 extern s32 D_00270B54;
 extern s32 D_002717CC;
 
-// Same as ShowWorld5BossBar for the countdown object, which shows the bar in mode 1 only.
+// Same as ShowClockwerkBossBar for the countdown object, which shows the bar in mode 1 only.
 void UpdateWorld5CountdownVisibility(World5Countdown* self)
 {
     s32 busy = 0;

@@ -21,7 +21,7 @@
 #include "contact_tracker.h"
 #include "child_group_object.h"
 #include "target_follower.h"
-#include "world5_boss.h"
+#include "clockwerk_boss.h"
 #include "counted_collider.h"
 #include "lookup_object.h"
 #include "effect_spawner.h"
@@ -75,8 +75,8 @@
 #include "functions/tint_blend_collider.h"
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
-#include "functions/world2_boss.h"
-#include "functions/world5_boss.h"
+#include "functions/muggshot_boss.h"
+#include "functions/clockwerk_boss.h"
 #include "functions/zone_collider.h"
 struct Animation;
 struct World3Timeline;
@@ -214,11 +214,11 @@ extern const s32 g_addScriptQueueEntryKind5ArgKinds[4] = { 6, 0x1000, 0x1000, 0 
 extern const s32 g_addScriptQueueEntryKind6ArgKinds[4] = { 6, 1, 0, 0 };
 extern const s32 g_addScriptQueueEntryKind8ArgKinds[4] = { 6, 0x1000, 0, 0 };
 extern const s32 g_addScriptQueueEntryKind9ArgKinds[2] = { 6, 0 };
-extern const s32 g_addScriptC13EntryArgKinds[2] = { 0x2000, 5 };
+extern const s32 g_addScriptMzRubyBossEntryArgKinds[2] = { 0x2000, 5 };
 extern const s32 g_appendScriptWorld3TimelineKind0EntryArgKinds[4] = { 5, 1, 0x1000, 0 };
 extern const s32 g_appendScriptWorld3TimelineKind1EntryArgKinds[4] = { 5, 1, 6, 0 };
 extern const s32 g_appendScriptWorld3TimelineKind2EntryArgKinds[2] = { 5, 1 };
-extern const s32 g_setScriptWorld4BossValuesArgKinds[4] = { 0x2000, 0x2000, 0x2000, 0 };
+extern const s32 g_setScriptPandaKingBossValuesArgKinds[4] = { 0x2000, 0x2000, 0x2000, 0 };
 extern const s32 g_takeScriptCountedColliderTouchArgKinds[2] = { 0x2000, 0 };
 
 // The file's .data: the property descriptors, filled at startup by func_00109488.
@@ -3236,7 +3236,7 @@ ScriptValue* AddScriptOscillatorEntryVectorB(ScriptValue* ret, Oscillator* obj, 
 
 // Script function: takes the next phase of the world 2 boss: lowers the gauge count, changes the
 // agent state to the phase's and sets the walker target.
-ScriptValue* AdvanceScriptWorld2BossPhase(ScriptValue* ret, World2Boss* obj, s32 unused, ScriptValue* args)
+ScriptValue* AdvanceScriptMuggshotBossPhase(ScriptValue* ret, MuggshotBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3244,7 +3244,7 @@ ScriptValue* AdvanceScriptWorld2BossPhase(ScriptValue* ret, World2Boss* obj, s32
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AdvanceWorld2BossPhase(obj);
+    AdvanceMuggshotBossPhase(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3735,7 +3735,7 @@ ScriptValue* StartScriptColorFade(ScriptValue* ret, BaseObject* obj, s32 unused,
 }
 
 // Script function: plays the world 5 boss's target animation on its target player.
-ScriptValue* PlayScriptWorld5BossTarget(ScriptValue* ret, World5Boss* obj, s32 unused, ScriptValue* args)
+ScriptValue* PlayScriptClockwerkBossTarget(ScriptValue* ret, ClockwerkBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3743,7 +3743,7 @@ ScriptValue* PlayScriptWorld5BossTarget(ScriptValue* ret, World5Boss* obj, s32 u
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    PlayWorld5BossTarget(obj);
+    PlayClockwerkBossTarget(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3752,7 +3752,7 @@ ScriptValue* PlayScriptWorld5BossTarget(ScriptValue* ret, World5Boss* obj, s32 u
 
 // Script function: sets the world 5 boss's target to the first object of class 0x101 with the
 // given id, or to none for -1.
-ScriptValue* SetScriptWorld5BossTarget(ScriptValue* ret, World5Boss* obj, s32 unused, ScriptValue* args)
+ScriptValue* SetScriptClockwerkBossTarget(ScriptValue* ret, ClockwerkBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3763,7 +3763,7 @@ ScriptValue* SetScriptWorld5BossTarget(ScriptValue* ret, World5Boss* obj, s32 un
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    (void)SetWorld5BossTarget(obj, out);
+    (void)SetClockwerkBossTarget(obj, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3788,7 +3788,7 @@ ScriptValue* PlaceScriptWorld5ModeColliderAtAnchor(ScriptValue* ret, World5ModeC
 }
 
 // Script function: stores the timeline the world 3 boss is to start next.
-ScriptValue* SetScriptWorld3BossPendingTimeline(ScriptValue* ret, World3Boss* obj, s32 unused, ScriptValue* args)
+ScriptValue* SetScriptMzRubyBossPendingTimeline(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3799,7 +3799,7 @@ ScriptValue* SetScriptWorld3BossPendingTimeline(ScriptValue* ret, World3Boss* ob
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    (void)SetWorld3BossPendingTimeline(obj, out);
+    (void)SetMzRubyBossPendingTimeline(obj, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3807,7 +3807,7 @@ ScriptValue* SetScriptWorld3BossPendingTimeline(ScriptValue* ret, World3Boss* ob
 }
 
 // Script function: ends the timeline the world 3 boss holds and forgets it.
-ScriptValue* EndScriptHeldWorld3Timeline(ScriptValue* ret, World3Boss* obj, s32 unused, ScriptValue* args)
+ScriptValue* EndScriptHeldWorld3Timeline(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3824,7 +3824,7 @@ ScriptValue* EndScriptHeldWorld3Timeline(ScriptValue* ret, World3Boss* obj, s32 
 
 // Script function: adds an animation player and its beat count to the list of the world 3 boss's
 // players.
-ScriptValue* AddScriptC13Entry(ScriptValue* ret, World3Boss* obj, s32 unused, ScriptValue* args)
+ScriptValue* AddScriptMzRubyBossEntry(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -3832,11 +3832,11 @@ ScriptValue* AddScriptC13Entry(ScriptValue* ret, World3Boss* obj, s32 unused, Sc
     AnimationPlayer* o1;
     s32 o2;
     InitScriptValue(&q);
-    kinds = *(Kinds2*)g_addScriptC13EntryArgKinds;
+    kinds = *(Kinds2*)g_addScriptMzRubyBossEntryArgKinds;
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &o1, &o2);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AddWorld3BossEntry(obj, o1, o2);
+    AddMzRubyBossEntry(obj, o1, o2);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3844,7 +3844,7 @@ ScriptValue* AddScriptC13Entry(ScriptValue* ret, World3Boss* obj, s32 unused, Sc
 }
 
 // Script function: removes the animation player's entry from the world 3 boss's list.
-ScriptValue* RemoveScriptWorld3BossEntry(ScriptValue* ret, World3Boss* obj, s32 unused, ScriptValue* args)
+ScriptValue* RemoveScriptMzRubyBossEntry(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3855,7 +3855,7 @@ ScriptValue* RemoveScriptWorld3BossEntry(ScriptValue* ret, World3Boss* obj, s32 
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    (void)RemoveWorld3BossEntry(obj, out);
+    (void)RemoveMzRubyBossEntry(obj, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3864,7 +3864,7 @@ ScriptValue* RemoveScriptWorld3BossEntry(ScriptValue* ret, World3Boss* obj, s32 
 
 // Script function: lowers the gauge count, sets the boss's hits left to 2 and makes the bar jump
 // to its target fill.
-ScriptValue* DecrementScriptWorld3BossGauge(ScriptValue* ret, World3Boss* obj, s32 unused, ScriptValue* args)
+ScriptValue* DecrementScriptMzRubyBossGauge(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3872,7 +3872,7 @@ ScriptValue* DecrementScriptWorld3BossGauge(ScriptValue* ret, World3Boss* obj, s
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    DecrementWorld3BossGauge(obj);
+    DecrementMzRubyBossGauge(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -4003,8 +4003,8 @@ ScriptValue* AppendScriptWorld3TimelineKind5Entry(ScriptValue* ret, World3Timeli
     return ret;
 }
 
-// Script call: stores three animations in the world 4 boss object (SetWorld4BossValues).
-ScriptValue* SetScriptWorld4BossValues(ScriptValue* ret, World4Boss* obj, s32 unused, ScriptValue* args)
+// Script call: stores three animations in the world 4 boss object (SetPandaKingBossValues).
+ScriptValue* SetScriptPandaKingBossValues(ScriptValue* ret, PandaKingBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds3 kinds;
@@ -4013,11 +4013,11 @@ ScriptValue* SetScriptWorld4BossValues(ScriptValue* ret, World4Boss* obj, s32 un
     Animation* o1;
     Animation* o2;
     InitScriptValue(&q);
-    kinds = *(Kinds3*)g_setScriptWorld4BossValuesArgKinds;
+    kinds = *(Kinds3*)g_setScriptPandaKingBossValuesArgKinds;
     (void)StoreScriptArgumentsVa(&t, 3, args, &kinds, &o0, &o1, &o2);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetWorld4BossValues(obj, o0, o1, o2);
+    SetPandaKingBossValues(obj, o0, o1, o2);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -5338,8 +5338,8 @@ void FillObjectPropertyTable()
     p->type = 0; p->flags = 0x92; p->getter = 3088; p->putter = 3088; p->offset = 3088; p++;
     p->type = 8339; p->flags = 0x2; p->getter = 3600; p++;
     p->type = 8307; p->flags = 0x92; p->getter = 3604; p->putter = 3604; p->offset = 3604; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)AdvanceScriptWorld2BossPhase; p->putter = 0; p++;
-    p->type = 1; p->flags = 0x4; p->getter = (sptr)GetWorld2BossLevelFactor; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)AdvanceScriptMuggshotBossPhase; p->putter = 0; p++;
+    p->type = 1; p->flags = 0x4; p->getter = (sptr)GetMuggshotBossLevelFactor; p++;
     p->type = 4175; p->flags = 0x22; p->getter = 1824; p->putter = (sptr)SetTintBlendColliderState; p++;
     p->type = 0; p->flags = 0x92; p->getter = 1852; p->putter = 1852; p->offset = 1852; p++;
     p->type = 1; p->flags = 0x92; p->getter = 88; p->putter = 88; p->offset = 88; p++;
@@ -5453,24 +5453,24 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 76; p->putter = 76; p->offset = 76; p++;
     p->type = 4188; p->flags = 0x92; p->getter = 88; p->putter = 88; p->offset = 88; p++;
     p->type = 8195; p->flags = 0x12; p->getter = 1544; p->putter = 1544; p++;
-    p->type = 4190; p->flags = 0x22; p->getter = 1360; p->putter = (sptr)SetWorld5BossMode; p++;
-    p->type = 0; p->flags = 0x20; p->putter = (sptr)PlayWorld5BossLoop; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PlayScriptWorld5BossTarget; p->putter = 0; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptWorld5BossTarget; p->putter = 1; p++;
+    p->type = 4190; p->flags = 0x22; p->getter = 1360; p->putter = (sptr)SetClockwerkBossMode; p++;
+    p->type = 0; p->flags = 0x20; p->putter = (sptr)PlayClockwerkBossLoop; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PlayScriptClockwerkBossTarget; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptClockwerkBossTarget; p->putter = 1; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1788; p->putter = 1788; p->offset = 1788; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1792; p->putter = 1792; p->offset = 1792; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)PlaceScriptWorld5ModeColliderAtAnchor; p->putter = 0; p++;
     p->type = 5; p->flags = 0x92; p->getter = 1368; p->putter = 1368; p->offset = 1368; p++;
     p->type = 4191; p->flags = 0xA2; p->getter = 1360; p->putter = (sptr)SetWorld5CountdownState; p->offset = 1360; p++;
-    p->type = 5; p->flags = 0x122; p->getter = 3164; p->putter = (sptr)SetWorld3BossTempo; p->offset = (sptr)SetWorld3BossTempo; p++;
-    p->type = 5; p->flags = 0x122; p->getter = 3168; p->putter = (sptr)SetWorld3BossSpanBeats; p->offset = (sptr)SetWorld3BossSpanBeats; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptWorld3BossPendingTimeline; p->putter = 1; p++;
+    p->type = 5; p->flags = 0x122; p->getter = 3164; p->putter = (sptr)SetMzRubyBossTempo; p->offset = (sptr)SetMzRubyBossTempo; p++;
+    p->type = 5; p->flags = 0x122; p->getter = 3168; p->putter = (sptr)SetMzRubyBossSpanBeats; p->offset = (sptr)SetMzRubyBossSpanBeats; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptMzRubyBossPendingTimeline; p->putter = 1; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)EndScriptHeldWorld3Timeline; p->putter = 0; p++;
     p->type = 8339; p->flags = 0x2; p->getter = 3156; p++;
     p->type = 8307; p->flags = 0x12; p->getter = 3144; p->putter = 3144; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)AddScriptC13Entry; p->putter = 2; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)RemoveScriptWorld3BossEntry; p->putter = 1; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)DecrementScriptWorld3BossGauge; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)AddScriptMzRubyBossEntry; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)RemoveScriptMzRubyBossEntry; p->putter = 1; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)DecrementScriptMzRubyBossGauge; p->putter = 0; p++;
     p->type = 8307; p->flags = 0x12; p->getter = 1660; p->putter = 1660; p++;
     p->type = 8335; p->flags = 0x12; p->getter = 1576; p->putter = 1576; p++;
     p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptWorld3TimelineKind0Entry; p->putter = 3; p++;
@@ -5480,7 +5480,7 @@ void FillObjectPropertyTable()
     p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptWorld3TimelineKind4Entry; p->putter = 2; p++;
     p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptWorld3TimelineKind5Entry; p->putter = 2; p++;
     p->type = 5; p->flags = 0x12; p->getter = 3088; p->putter = 3088; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptWorld4BossValues; p->putter = 3; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptPandaKingBossValues; p->putter = 3; p++;
     p->type = 0; p->flags = 0x12; p->getter = 3108; p->putter = 3108; p++;
     p->type = 4199; p->flags = 0x22; p->getter = 1552; p->putter = (sptr)SetHitCountColliderState; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SendScriptHitCountColliderRequest; p->putter = 1; p++;

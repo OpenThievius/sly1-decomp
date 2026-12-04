@@ -15,15 +15,15 @@ func_0017AB58	HandleWorld5ModeColliderNotification	slot 13 of the 0x1B class: on
 func_0017ABD8	HasWorld5ModeColliderAcceptedRequest	slot 77 of the 0x1B class: returns whether the flag 0x6D0 ApplyHitToWorld5ModeCollider sets is nonzero
 func_0017ABE8	SetWorld5ModeColliderMode	changes the mode at +0x610: mode 2 resets the element D_00270650 through its slot 0x40, mode 4 sets the follow objects (SetFollowObjects), modes 3 and 4 set the time +0x6D8; then starts the mode's animation from +0x6C0..+0x6CC (ReplaceAnimationPlayer) and stamps the clock at +0x614
 func_0017AD50	PlaceWorld5ModeColliderAtAnchor	gets the two anchor buffers with func_001794E0, applies them to the object at 0x668 (func_00127E60) and sets the position (slot 29) and the second vector (slot 32) from them
-func_0017ADD0	InitWorld5Boss	slot 0x10 of class 0x4A: runs InitCollider and sets the mode (+0x550) to -1
-func_0017AE00	StartWorld5Boss	slot 0x50 of class 0x4A: runs StartPlacedObject, resolves its links (g_gaugeHolderLinks), makes its three sound handles with their volumes at 1, enters mode 0 (SetWorld5BossMode) and starts its loop (PlayWorld5BossLoop)
-func_0017AF38	UpdateWorld5Boss	original assembly: slot 0x54 of class 0x4A
-func_0017B308	ShowWorld5BossBar	slot 0xC8 of class 0x4A: in modes 0 and 1, while AreMenusAndFadeClear holds and D_00270458 allows, calls g_gaugeBarElement's slot 14, else its slot 15
-func_0017B3A8	HandleWorld5BossEvent	slot 0xC4 of class 0x4A: on an event with flag 0x10 from its +0x608 object, lowers the gauge count (DecrementGaugeCount), plays its target's animation (PlayWorld5BossTarget) and sends script event 2
-func_0017B410	SetWorld5BossMode	sets the mode (+0x550): modes 0 and 1 reset g_gaugeBarElement's blend and take the world's gauge object (func_001DDC38), modes 2 and 3 call the bar's slot 15 and give it up; starts the mode's animation (ReplaceAnimationPlayer) and stamps the game time
-func_0017B510	PlayWorld5BossLoop	with a nonzero flag starts the animation of its handle at +0x600 (ReplaceAnimationPlayer, with +0x604), else stops it
-func_0017B550	SetWorld5BossTarget	stores at +0x60C the object of kind 0x101 with the index (FindFirstObjectById), or 0 for -1
-func_0017B598	PlayWorld5BossTarget	starts the animation of the object at +0x60C (ReplaceAnimationPlayer, with +0x610)
+func_0017ADD0	InitClockwerkBoss	slot 0x10 of class 0x4A: runs InitCollider and sets the mode (+0x550) to -1
+func_0017AE00	StartClockwerkBoss	slot 0x50 of class 0x4A: runs StartPlacedObject, resolves its links (g_gaugeHolderLinks), makes its three sound handles with their volumes at 1, enters mode 0 (SetClockwerkBossMode) and starts its loop (PlayClockwerkBossLoop)
+func_0017AF38	UpdateClockwerkBoss	original assembly: slot 0x54 of class 0x4A
+func_0017B308	ShowClockwerkBossBar	slot 0xC8 of class 0x4A: in modes 0 and 1, while AreMenusAndFadeClear holds and D_00270458 allows, calls g_gaugeBarElement's slot 14, else its slot 15
+func_0017B3A8	HandleClockwerkBossEvent	slot 0xC4 of class 0x4A: on an event with flag 0x10 from its +0x608 object, lowers the gauge count (DecrementGaugeCount), plays its target's animation (PlayClockwerkBossTarget) and sends script event 2
+func_0017B410	SetClockwerkBossMode	sets the mode (+0x550): modes 0 and 1 reset g_gaugeBarElement's blend and take the world's gauge object (func_001DDC38), modes 2 and 3 call the bar's slot 15 and give it up; starts the mode's animation (ReplaceAnimationPlayer) and stamps the game time
+func_0017B510	PlayClockwerkBossLoop	with a nonzero flag starts the animation of its handle at +0x600 (ReplaceAnimationPlayer, with +0x604), else stops it
+func_0017B550	SetClockwerkBossTarget	stores at +0x60C the object of kind 0x101 with the index (FindFirstObjectById), or 0 for -1
+func_0017B598	PlayClockwerkBossTarget	starts the animation of the object at +0x60C (ReplaceAnimationPlayer, with +0x610)
 func_0017B5D0	InitWorld5Countdown	slot 0 of the 0x4B class: after the base set-up it stores 0x10 in the counter at 0x558 and resets the globals D_00263E2C (-1) and D_00263E30 (0)
 func_0017B610	StartWorld5Countdown	slot 16 of the 0x4B class: calls the base func_00124A48 then func_00124DF8 with a count of 3 and the three-entry table D_00263E08
 func_0017B648	UpdateWorld5Countdown	slot 17 of the 0x4B class: frees the record at 0x568 when its value at 0x18 is zero, applies the state D_00263E2C, and fires the one-shot D_00263E30 once the time since 0x554 passes D_00263E04

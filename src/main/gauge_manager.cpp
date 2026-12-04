@@ -90,7 +90,7 @@ s32 HandleAgentObjectEvent(Agent* self, AgentHit* ev);
 #include "sin_cos_pair.h"
 
 
-void CountDownGaugeContacts(GaugeManager* self, ContactAgent* agent);
+void CountDownGaugeContacts(GaugeManager* self, BombRoosterAgent* agent);
 
 extern u8 g_camera[];
 extern u8 g_zeroVector[];
@@ -113,7 +113,7 @@ struct StateGraph;
 void ComputeGaugeOutputs(GaugeManager* self);
 extern f32 g_gameTime[];
 
-void AddToGaugeAmount(GaugeManager* self, NumberedAgent* arg);
+void AddToGaugeAmount(GaugeManager* self, ChickenAgent* arg);
 typedef s32 (*ColliderQueryFn)(void* self);
 
 struct ColliderQuerySlots { ColliderQueryFn* vtbl; };
@@ -191,13 +191,13 @@ f32 g_agentFarRadius = 1200.0f;
 ObjectLink g_gaugeManagerLinks[3] = { { 5, 0x3F8, 0x420 }, { 5, 0x3F9, 0x424 }, { 1, 0x3FA, 0x428 } };
 
 extern s32 g_frameCount;
-typedef NumberedAgent* (*TargetOfFn)(NumberedAgent* self);
+typedef ChickenAgent* (*TargetOfFn)(ChickenAgent* self);
 
 // Chooses where an agent heads next. In states 12 and 13, every few frames (staggered by its
 // number), it tries 16 directions around the circle and scores each probe point (walls, its
 // target, the other agents' paths, the turn needed); the lowest score becomes the goal point. In
 // state 4 it stays put; other states use the default update.
-void UpdateNumberedAgentGoal(NumberedAgent* self, s32 flag)
+void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
 {
     typedef Vu0::Vec Vec;
     switch (self->state) {
@@ -248,7 +248,7 @@ void UpdateNumberedAgentGoal(NumberedAgent* self, s32 flag)
                     }
                     score = score + c * 4.0f;
                 }
-                NumberedAgent* tgt = ((TargetOfFn)((void**)self->desc)[0x198 / 4])(self);
+                ChickenAgent* tgt = ((TargetOfFn)((void**)self->desc)[0x198 / 4])(self);
                 if (tgt != 0) {
                     Vec4 other;
                     Vec from = Vec::Of(tgt->v140);
@@ -269,8 +269,8 @@ void UpdateNumberedAgentGoal(NumberedAgent* self, s32 flag)
                     score = score + (1.0f - q) * 3.0f;
                 }
                 f32 next = angle + step;
-                for (NumberedAgent* o = (NumberedAgent*)self->world->list1CCC.head; o != 0;
-                     o = *(NumberedAgent**)&o->listLink) {
+                for (ChickenAgent* o = (ChickenAgent*)self->world->list1CCC.head; o != 0;
+                     o = *(ChickenAgent**)&o->listLink) {
                     if (o == self) {
                         continue;
                     }
@@ -319,7 +319,7 @@ extern const Vec4 g_unitXVector;
 // Tells whether an agent is free to take part: not while pad select is held or in states 4, 0xB
 // or 0x10, and only when its target is near (within the near radius and in front of the target's
 // velocity), with a hysteresis out to the far radius.
-s32 CanNumberedAgentSeeTarget(NumberedAgent* self)
+s32 CanChickenAgentSeeTarget(ChickenAgent* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0) {
         return 0;
@@ -356,7 +356,7 @@ s32 CanNumberedAgentSeeTarget(NumberedAgent* self)
 
 // Event handler of a numbered agent: ignored in states 0xB and 0x10; otherwise the agent's own
 // handler, which then clears its targetNear flag.
-s32 HandleNumberedAgentObjectEvent(NumberedAgent* self, void* event)
+s32 HandleChickenAgentObjectEvent(ChickenAgent* self, void* event)
 {
     if (self->state == 0x10) {
         return 1;
@@ -373,7 +373,7 @@ s32 HandleNumberedAgentObjectEvent(NumberedAgent* self, void* event)
 
 // State change of a numbered agent: state 0xB adds it to the gauge amount and frees its slot;
 // state 0xC frees its slot and sets its animation speed from the manager.
-void EnterNumberedAgentState(NumberedAgent* self, s32 evt, Animation* arg)
+void EnterChickenAgentState(ChickenAgent* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     switch (self->state) {
@@ -391,7 +391,7 @@ void EnterNumberedAgentState(NumberedAgent* self, s32 evt, Animation* arg)
 // Chooses an agent's next state; when the agent is in contact with the active switched collider
 // it sends it a message and goes to state 0xB, and puts every other agent of kind 0x12 that
 // touches it into state 0xB too.
-s32 ChooseAgentStateByContact(ContactAgent* self)
+s32 ChooseBombRoosterAgentState(BombRoosterAgent* self)
 {
     s32 result = ChooseAgentState(self);
     if (result == 0xB) return result;
@@ -412,7 +412,7 @@ s32 ChooseAgentStateByContact(ContactAgent* self)
 
 // Whether the contact agent can be used: not while the pad select flag is held, and not in
 // states 0xB or 0x10.
-s32 CanContactAgentSeeTarget(ContactAgent* self)
+s32 CanBombRoosterAgentSeeTarget(BombRoosterAgent* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0) return 0;
     if (self->state == 0xB || self->state == 0x10) return 0;
@@ -422,7 +422,7 @@ s32 CanContactAgentSeeTarget(ContactAgent* self)
 // Event handler of a contact agent: ignored in states 0xB and 0x10; otherwise the agent's own
 // handler, and when the active switched collider is the one hit it sends it an owner message (slot
 // 0x50).
-s32 HandleContactAgentObjectEvent(ContactAgent* self, ListedAgentView** slot)
+s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ListedAgentView** slot)
 {
     if (self->state == 0x10 || self->state == 0xB) return 1;
     if (HandleAgentObjectEvent(self, (AgentHit*)slot) == 0) return 0;
@@ -438,7 +438,7 @@ s32 HandleContactAgentObjectEvent(ContactAgent* self, ListedAgentView** slot)
 
 // State change of a contact agent: state 0xB counts one contact down on the manager and frees its
 // slot; state 0xC frees its slot and sets its animation speed from its own clip speed.
-void EnterContactAgentState(ContactAgent* self, s32 evt, Animation* arg)
+void EnterBombRoosterAgentState(BombRoosterAgent* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     switch (self->state) {
@@ -480,7 +480,7 @@ void InitGaugeManager(GaugeManager* self)
     self->params1.p4C.Set(12.0f, 12.0f);
     self->timer.Init();
     self->nextContactTime = 3.4028235e+38f;
-    self->maxContactAgents = 2;
+    self->maxBombRoosterAgents = 2;
     self->contactsStarted = 0;
     g_gaugeManager = self;
 }
@@ -711,7 +711,7 @@ void RunGaugeTimedEvent(GaugeManager* self)
             return;
         }
         ObjectPool* h = (ObjectPool*)self->contactPool;
-        ContactAgent* agent = (ContactAgent*)h->chosenItem;
+        BombRoosterAgent* agent = (BombRoosterAgent*)h->chosenItem;
         slot = (GaugeSlot*)((u8*)self->slots + best * slotSize);
         LaunchChosenPoolObject(h, 0);
         posp = &pos;
@@ -758,7 +758,7 @@ void ActivateRandomGaugeSlot(GaugeManager* self)
     if (n <= 0) return;
     s32 idx = RandomIntInRange(0, n - 1);
     ObjectPool* h = (ObjectPool*)self->slotPool;
-    NumberedAgent* c = (NumberedAgent*)h->chosenItem;
+    ChickenAgent* c = (ChickenAgent*)h->chosenItem;
     GaugeSlot* s = list[idx];
     (void)LaunchChosenPoolObject(h, 0);
     GetObjectWorldPosition((BaseObject*)s->anchor, (Vec4*)v0);
@@ -778,9 +778,9 @@ void ActivateRandomGaugeSlot(GaugeManager* self)
 
 // One contact agent less on the manager; when it was at its maximum, picks the time of the next
 // contact event at random between waitMin and waitMax.
-void CountDownGaugeContacts(GaugeManager* self, ContactAgent* agent)
+void CountDownGaugeContacts(GaugeManager* self, BombRoosterAgent* agent)
 {
-    if (self->contactAgents == self->maxContactAgents) {
+    if (self->contactAgents == self->maxBombRoosterAgents) {
         self->nextContactTime = g_gameTime[0] + RandomFloatInRange(self->waitMin, self->waitMax);
     }
     self->contactAgents = self->contactAgents - 1;
@@ -789,7 +789,7 @@ void CountDownGaugeContacts(GaugeManager* self, ContactAgent* agent)
 // Adds an agent's value to the gauge's amount (kept between 0 and the maximum); at the maximum it
 // sends the state walker to key 0x3FE and puts every agent of kind 0x12 into state 0xB, and stops
 // the timer. Recomputes the outputs and gives back one slot.
-void AddToGaugeAmount(GaugeManager* self, NumberedAgent* arg)
+void AddToGaugeAmount(GaugeManager* self, ChickenAgent* arg)
 {
     s32 hi = self->maxAmount;
     s32 v = self->amount + arg->gaugeValue;

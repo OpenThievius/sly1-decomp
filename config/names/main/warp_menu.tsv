@@ -1,17 +1,17 @@
 symbol	name	evidence
-func_001E88D0	InitWorld1Boss	slot 0 of class 0x0B: runs InitConeAgent, sets the mode +0xC58 to 0x2D8 and its ranges (30000.0, 3e7, 3e6, 3e6) and a full turn (2 pi) at +0xC2C
-func_001E8948	StartWorld1Boss	slot 16 of class 0x0B: resolves its links (D_00275B60), makes itself the world's active follower (SetWorldActiveFollower), creates its state walker, takes four flag-table indices into +0xC80 and starts the cone agent
-func_001E89F0	FindNearestAgentKey	returns the one of the six key objects at +0xC64 of a class 0x0B agent whose position (+0x140) is nearest a point in x and y
-func_001E8A50	EnterWorld1BossState	slot 92 of class 0x0B, its override of EnterAgentState. Boss of world 1: one of the five calls of MarkBossBeaten, with world 1, and the class's only object in retail's levels is in level 0x108, the last of world 1
-func_001E8D58	ChooseWorld1BossState	slot 89 of class 0x0B: with its count at +0xC5C used up clears the deadline +0xBFC to FLT_MAX; keeps state 10 while +0x7E0 is set (else 8), otherwise asks ChooseAgentState
-func_001E8DB0	CanWorld1BossSeeTarget	slot 0x16C of class 0x0B, the slot of CanConeAgentSeeTarget and IsWorld2BossFree: 0 while +0xC40 is set, else whether the count at +0xC5C is nonzero
-func_001E8DD0	CanWorld1BossAttackTarget	slot 93 of class 0x0B: true only in mode 0x2DB with the count at +0xC5C neither 0 nor 5
-func_001E8E08	SteerWorld1BossAlongPath	slot 97 of class 0x0B: outside mode 0x2DA lowers the count at +0xC5C by one (not below 0), then runs SteerAgentAlongPath
-func_001E8E48	RestartWorld1BossClip	slot 96 of class 0x0B: in mode 0x2DA and state 12, when the nearest key (FindNearestAgentKey) has changed, lowers the count at +0xC5C and points that key's state walker at 0x2E0; then runs RestartAgentClip
-func_001E8EF8	UpdateWorld1BossGoal	slot 94 of class 0x0B: in state 4 heads for +0x190 or the object at +0xC60, in state 8 for the object its slot 98 returns, else runs UpdateAgentGoal
-func_001E8FA8	UpdateWorld1BossState	slot 90 of class 0x0B: in state 8 runs func_001C8BC0, else UpdateAgentState
-func_001E8FE8	ShowElementWhenMenusClear	calls slot 14 (show) of the element D_0026E248 when AreMenusAndFadeClear is true and slot 15 (hide) otherwise
-func_001E9038	TestAgentMayContactExceptKeys	slot 60 of class 0x0B: returns 0 when the probe's key (+0x50) is one of the six keys at +0xC64, else TestAgentMayContact
+func_001E88D0	InitRaleighBoss	slot 0 of class 0x0B: runs InitConeAgent, sets the mode +0xC58 to 0x2D8 and its ranges (30000.0, 3e7, 3e6, 3e6) and a full turn (2 pi) at +0xC2C
+func_001E8948	StartRaleighBoss	slot 16 of class 0x0B: resolves its links (D_00275B60), makes itself the world's active follower (SetWorldActiveFollower), creates its state walker, takes four flag-table indices into +0xC80 and starts the cone agent
+func_001E89F0	FindNearestRaleighPlatform	returns the one of the six key objects at +0xC64 of a class 0x0B agent whose position (+0x140) is nearest a point in x and y
+func_001E8A50	EnterRaleighBossState	slot 92 of class 0x0B, its override of EnterAgentState. Boss of world 1: one of the five calls of MarkBossBeaten, with world 1, and the class's only object in retail's levels is in level 0x108, the last of world 1
+func_001E8D58	ChooseRaleighBossState	slot 89 of class 0x0B: with its count at +0xC5C used up clears the deadline +0xBFC to FLT_MAX; keeps state 10 while +0x7E0 is set (else 8), otherwise asks ChooseAgentState
+func_001E8DB0	CanRaleighBossSeeTarget	slot 0x16C of class 0x0B, the slot of CanConeAgentSeeTarget and CanMuggshotBossSeeTarget: 0 while +0xC40 is set, else whether the count at +0xC5C is nonzero
+func_001E8DD0	CanRaleighBossAttackTarget	slot 93 of class 0x0B: true only in mode 0x2DB with the count at +0xC5C neither 0 nor 5
+func_001E8E08	SteerRaleighBossAlongPath	slot 97 of class 0x0B: outside mode 0x2DA lowers the count at +0xC5C by one (not below 0), then runs SteerAgentAlongPath
+func_001E8E48	RestartRaleighBossClip	slot 96 of class 0x0B: in mode 0x2DA and state 12, when the nearest key (FindNearestRaleighPlatform) has changed, lowers the count at +0xC5C and points that key's state walker at 0x2E0; then runs RestartAgentClip
+func_001E8EF8	UpdateRaleighBossGoal	slot 94 of class 0x0B: in state 4 heads for +0x190 or the object at +0xC60, in state 8 for the object its slot 98 returns, else runs UpdateAgentGoal
+func_001E8FA8	UpdateRaleighBossState	slot 90 of class 0x0B: in state 8 runs func_001C8BC0, else UpdateAgentState
+func_001E8FE8	ShowRaleighBossBar	calls slot 14 (show) of the element D_0026E248 when AreMenusAndFadeClear is true and slot 15 (hide) otherwise
+func_001E9038	TestRaleighBossMayContactExceptPlatforms	slot 60 of class 0x0B: returns 0 when the probe's key (+0x50) is one of the six keys at +0xC64, else TestAgentMayContact
 func_001E9088	InitGlobalElementStack	runs InitElementStack on the global D_00275BC0, the stack object the pause and map code push to and pop from
 func_001E90A8	InitElementStack	sets the saved state at +0x30 and the pending state at +4 to -1, enters state 3 with func_001E96F8, then zeroes +0xC and sets the count at +0x2C to 1
 func_001E90E8	ResumeElementStackState	calls func_001E96F8 with state 3, which uses the saved state at +0x30 when it is not -1
@@ -70,32 +70,32 @@ func_001EBCD8	AppendWorld3BeatPressEntry	appends an eight-byte (time, direction)
 func_001EBD08	AcceptWorld3BeatPressColliderRequest	slot 0x140 of class 0x1C, the slot ApplyHitToPlayer and ApplyHitToAgent fill: returns 0 and takes no request
 func_001EBD10	GetWorld3BeatPressColliderPositionAt	slot 34 of class 0x1C, its override of GetPlacedObjectPositionAt
 func_001EBDD0	GetWorld3BeatPressColliderRotationAt	slot 35 of class 0x1C, its override of GetPlacedObjectRotationAt
-func_001EBEB0	InitWorld3Boss	slot 0 of class 0x13: runs InitAgent, sets the tempo +0xC5C to 60 beats a minute and the beat length +0xC8C to 1.0, the span +0xC60 to 8 beats (8.0 at +0xC64), allocates its 0x400-byte entry array and stops the staged bank voice
-func_001EBF40	LoadWorld3Boss	slot 10 of class 0x13
-func_001EBFB0	StartWorld3Boss	slot 16 of class 0x13: starts the agent, makes itself the world's active follower, resolves its links (D_00275D08), creates its state walker and copies its nine-entry object table from D_00275D48, finding each entry's object by id
-func_001EC098	UnregisterWorld3Boss	slot 7 of class 0x13: runs UnregisterSwitchedCollider
-func_001EC0B8	RegisterWorld3Boss	slot 6 of class 0x13: runs RegisterSwitchedCollider
-func_001EC0D8	CanWorld3BossAttackTarget	slot 93 of class 0x13: decides by the state its walker is in (func_001B6598): the 0x4ED group while +0xC20 is set, the 0x4EE group by the phase +0xC94 (0 moves it to 1)
-func_001EC188	CanWorld3BossSeeTarget	slot 0x16C of class 0x13, the slot of CanConeAgentSeeTarget and IsWorld2BossFree: always 1
-func_001EC190	DrawWorld3BossRing	the deferred draw DrawWorld3Boss queues: fills its parameter block once, finds an anim record (FindAnimRecord), scales its colours (ScaleQuadword) and draws the agent's ring of entries with DrawAngleSortedRing
-func_001EC380	ApplyWorld3BossTransform	slot 0xA0 of class 0x13, the slot BlendPlayerPose and ApplyWorld5ModeColliderTint fill: in state 16 (+0x724) builds its own transform (BuildPlacedObjectTransform) with +0x44 cleared and passes it to the base func_00125C90 instead of the given one
-func_001EC3D8	DrawWorld3Boss	slot 37 of class 0x13, its override of DrawAgent
-func_001EC478	LeaveWorld3BossState	slot 91 of class 0x13: runs LeaveAgentState and, leaving state 16, resets the phase +0xC94 and moves its walker from 0x4EE, 0x4F1 or 0x4F4 to the next state
-func_001EC528	DecrementWorld3BossGauge	the script built-in func_00108B48 calls it: lowers the gauge bar's count (DecrementGaugeCount), sets +0xA68 to 2 and snaps the bar's fill to its target
-func_001EC570	EnterWorld3BossState	slot 92 of class 0x13: lowers the gauge bar on states 16 and 11 (11 also marks level 3 done and saves), runs EnterAgentState, then sets the clip rates from the beat length +0xC88 and adds its entry for states 2 and 13 (AddWorld3BossEntry). Boss of world 3: one of the five calls of MarkBossBeaten, with world 3, and the class's only object in retail's levels is in level 0x308, the last of world 3
-func_001EC7A8	ScheduleWorld3BossBeatPress	RunWorld3TimelineEntry's kind 0: stores the entry's direction (+0xC) at +0xC40, its object (+0xC10 by direction) at +0xC20 and the time at +0xC44, and appends a (direction, time) entry, the beat four times the entry's bar plus its beat after +0xC60, to the beat-press collider at +0xC3C (AppendWorld3BeatPressEntry)
-func_001EC828	HandleWorld3BossNotification	slot 13 of class 0x13
-func_001ECB18	SyncWorld3BossEntries	queued each frame by UpdateWorld3Boss: sets each entry's object rate (+0x18) so that it reaches its next division of the beat count +0xC74 by the next beat time +0xC84
-func_001ECBC8	UpdateWorld3Boss	slot 17 of class 0x13: runs UpdateAgent, restarts the beat clock when D_00275DB8 is 2, and on each beat time +0xC84 advances the beat +0xC74, the beat in the bar +0xC78 (four to a bar, +0xC70 counts bars) and the next beat time by the beat length; then runs its timeline and queues SyncWorld3BossEntries
-func_001ECDF8	ShowWorld3BossGauge	slot 46 of class 0x13: shows the gauge bar g_gaugeBarElement (slot 14) while its walker is in state 0x4EE, 0x4F1, 0x4F4 or 0x4F7 and AreMenusAndFadeClear holds, else hides it (slot 15)
-func_001ECE98	UpdateWorld3BossGoal	slot 94 of class 0x13: in states 12 and 13 heads for the object at +0xC48 (else its own position), otherwise runs UpdateAgentGoal
-func_001ECF10	UpdateWorld3BossState	slot 90 of class 0x13, its override of UpdateAgentState
-func_001ED018	SetWorld3BossPendingTimeline	stores the timeline at +0xC34 that UpdateWorld3Boss starts when the beat clock restarts (the script built-in func_00108878 calls it)
+func_001EBEB0	InitMzRubyBoss	slot 0 of class 0x13: runs InitAgent, sets the tempo +0xC5C to 60 beats a minute and the beat length +0xC8C to 1.0, the span +0xC60 to 8 beats (8.0 at +0xC64), allocates its 0x400-byte entry array and stops the staged bank voice
+func_001EBF40	LoadMzRubyBoss	slot 10 of class 0x13
+func_001EBFB0	StartMzRubyBoss	slot 16 of class 0x13: starts the agent, makes itself the world's active follower, resolves its links (D_00275D08), creates its state walker and copies its nine-entry object table from D_00275D48, finding each entry's object by id
+func_001EC098	UnregisterMzRubyBoss	slot 7 of class 0x13: runs UnregisterSwitchedCollider
+func_001EC0B8	RegisterMzRubyBoss	slot 6 of class 0x13: runs RegisterSwitchedCollider
+func_001EC0D8	CanMzRubyBossAttackTarget	slot 93 of class 0x13: decides by the state its walker is in (func_001B6598): the 0x4ED group while +0xC20 is set, the 0x4EE group by the phase +0xC94 (0 moves it to 1)
+func_001EC188	CanMzRubyBossSeeTarget	slot 0x16C of class 0x13, the slot of CanConeAgentSeeTarget and CanMuggshotBossSeeTarget: always 1
+func_001EC190	DrawMzRubyBossRing	the deferred draw DrawMzRubyBoss queues: fills its parameter block once, finds an anim record (FindAnimRecord), scales its colours (ScaleQuadword) and draws the agent's ring of entries with DrawAngleSortedRing
+func_001EC380	ApplyMzRubyBossTransform	slot 0xA0 of class 0x13, the slot BlendPlayerPose and ApplyWorld5ModeColliderTint fill: in state 16 (+0x724) builds its own transform (BuildPlacedObjectTransform) with +0x44 cleared and passes it to the base func_00125C90 instead of the given one
+func_001EC3D8	DrawMzRubyBoss	slot 37 of class 0x13, its override of DrawAgent
+func_001EC478	LeaveMzRubyBossState	slot 91 of class 0x13: runs LeaveAgentState and, leaving state 16, resets the phase +0xC94 and moves its walker from 0x4EE, 0x4F1 or 0x4F4 to the next state
+func_001EC528	DecrementMzRubyBossGauge	the script built-in func_00108B48 calls it: lowers the gauge bar's count (DecrementGaugeCount), sets +0xA68 to 2 and snaps the bar's fill to its target
+func_001EC570	EnterMzRubyBossState	slot 92 of class 0x13: lowers the gauge bar on states 16 and 11 (11 also marks level 3 done and saves), runs EnterAgentState, then sets the clip rates from the beat length +0xC88 and adds its entry for states 2 and 13 (AddMzRubyBossEntry). Boss of world 3: one of the five calls of MarkBossBeaten, with world 3, and the class's only object in retail's levels is in level 0x308, the last of world 3
+func_001EC7A8	ScheduleMzRubyBossBeatPress	RunWorld3TimelineEntry's kind 0: stores the entry's direction (+0xC) at +0xC40, its object (+0xC10 by direction) at +0xC20 and the time at +0xC44, and appends a (direction, time) entry, the beat four times the entry's bar plus its beat after +0xC60, to the beat-press collider at +0xC3C (AppendWorld3BeatPressEntry)
+func_001EC828	HandleMzRubyBossNotification	slot 13 of class 0x13
+func_001ECB18	SyncMzRubyBossEntries	queued each frame by UpdateMzRubyBoss: sets each entry's object rate (+0x18) so that it reaches its next division of the beat count +0xC74 by the next beat time +0xC84
+func_001ECBC8	UpdateMzRubyBoss	slot 17 of class 0x13: runs UpdateAgent, restarts the beat clock when D_00275DB8 is 2, and on each beat time +0xC84 advances the beat +0xC74, the beat in the bar +0xC78 (four to a bar, +0xC70 counts bars) and the next beat time by the beat length; then runs its timeline and queues SyncMzRubyBossEntries
+func_001ECDF8	ShowMzRubyBossGauge	slot 46 of class 0x13: shows the gauge bar g_gaugeBarElement (slot 14) while its walker is in state 0x4EE, 0x4F1, 0x4F4 or 0x4F7 and AreMenusAndFadeClear holds, else hides it (slot 15)
+func_001ECE98	UpdateMzRubyBossGoal	slot 94 of class 0x13: in states 12 and 13 heads for the object at +0xC48 (else its own position), otherwise runs UpdateAgentGoal
+func_001ECF10	UpdateMzRubyBossState	slot 90 of class 0x13, its override of UpdateAgentState
+func_001ED018	SetMzRubyBossPendingTimeline	stores the timeline at +0xC34 that UpdateMzRubyBoss starts when the beat clock restarts (the script built-in func_00108878 calls it)
 func_001ED020	EndHeldWorld3Timeline	ends the timeline held at +0xC38 with EndWorld3Timeline and clears the field; the script built-in func_00108928 and func_001EB748 call it
-func_001ED050	SetWorld3BossTempo	stores the tempo in beats a minute at +0xC5C of a class 0x13 tempo agent and 60 over it, the beat length in seconds UpdateWorld3Boss counts beats by, at +0xC8C (the script built-in func_00109488 calls it)
-func_001ED070	SetWorld3BossSpanBeats	stores a number of beats at +0xC60 of a class 0x13 tempo agent and that many beat lengths (+0xC88) in seconds at +0xC64 (the script built-in func_00109488 calls it)
-func_001ED090	AddWorld3BossEntry	appends an (object, word) entry to the array at +0xC6C of a class 0x13 tempo agent, counted at +0xC68, and hands the object to func_0012F810; slot 92 of the class (func_001EC570) and the script built-in func_001089C8 call it
-func_001ED0D8	RemoveWorld3BossEntry	removes the entry with the key from the array at +0xC6C (count +0xC68) that AddWorld3BossEntry fills, shifting the rest down (the script built-in func_00108A98 and HandleWorld3BossNotification call it)
+func_001ED050	SetMzRubyBossTempo	stores the tempo in beats a minute at +0xC5C of a class 0x13 tempo agent and 60 over it, the beat length in seconds UpdateMzRubyBoss counts beats by, at +0xC8C (the script built-in func_00109488 calls it)
+func_001ED070	SetMzRubyBossSpanBeats	stores a number of beats at +0xC60 of a class 0x13 tempo agent and that many beat lengths (+0xC88) in seconds at +0xC64 (the script built-in func_00109488 calls it)
+func_001ED090	AddMzRubyBossEntry	appends an (object, word) entry to the array at +0xC6C of a class 0x13 tempo agent, counted at +0xC68, and hands the object to func_0012F810; slot 92 of the class (func_001EC570) and the script built-in func_001089C8 call it
+func_001ED0D8	RemoveMzRubyBossEntry	removes the entry with the key from the array at +0xC6C (count +0xC68) that AddMzRubyBossEntry fills, shifting the rest down (the script built-in func_00108A98 and HandleMzRubyBossNotification call it)
 func_001ED168	InitWorld3Timeline	slot 4 of class 0x90: runs func_00182C18 and allocates the 0xC00-byte buffer of 0xC0 sixteen-byte entries
 func_001ED198	FindWorld3TimelineTarget	slot 20 of class 0x90: finds the class 0x13 object in the world with func_0015A838 and keeps it in +0x40
 func_001ED1D8	RestartWorld3Timeline	clears the word at +0x3C, copies +0x70 of the object at +0x40 into +0x44 and raises script event 0x1A; func_001ECBC8 calls it
@@ -116,7 +116,7 @@ func_001ED780	BuildPerpendicularPair	writes the normalised cross product of a ve
 func_001ED840	ComputeUnitPerpendicular	writes a unit vector perpendicular to the given one: crosses it with a vector built by swapping and negating two of its components chosen by their magnitudes; BuildBasisFromXAndYHint and BuildBasisFromXAndZHint use it
 func_001ED908	ComputeAngleBetweenVectors	returns the angle between two vectors (Arccosine of their normalised dot product) and writes the unit axis of their cross product (ComputeUnitPerpendicular when they are parallel), 0 and the unit X axis (g_unitXVector) when one is too short
 func_001EDA80	FindSegmentClosestParams	original assembly: for two segments writes the two parameters of their closest points from cross products of their directions, 0 and 0 when they are parallel
-func_001EDC08	FindClosestPointsOnSegments	original assembly: clamps the parameters of FindSegmentClosestParams to 0..1 and writes the two closest points of the segments; UpdatePlayer and UpdateNumberedAgentGoal call it
+func_001EDC08	FindClosestPointsOnSegments	original assembly: clamps the parameters of FindSegmentClosestParams to 0..1 and writes the two closest points of the segments; UpdatePlayer and UpdateChickenAgentFleeGoal call it
 func_001EDDB0	GetVectorAngles	writes the wrapped atan2 of (y, x) and the wrapped atan2 of z against the length of (x, y)
 func_001EDE38	RotateVectorByTwoAngles	takes sines and cosines of two angles and writes the rotated copy of a vector from products of them
 func_001EDEF0	ComputeBallisticLaunchVelocity	original assembly: the velocity that carries an object from one point to another at a launch angle (Sine, Cosine, Tangent, ArctangentOfRatio) under its gravity (+0x350) or the world's (+0x1EE0 of D_00275710); PlacePlayerOnGround and LaunchTargetFollowerAtFollowed call it

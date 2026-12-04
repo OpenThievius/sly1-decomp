@@ -16,7 +16,7 @@ func_001C4F08	ComputeTurningColliderImpulseResponse	slot 57 (0xE8) of class 0x06
 func_001C4FA0	SetTurningColliderRotation	slot 30 of class 0x06: runs SetColliderRotation, stores atan2 of the row's y and x in the headings 0x630 and 0x638 and calls slot 88
 func_001C4FF8	CopyTurningColliderMeshesInFrame	slot 0xE0 of class 0x06, its override of CopyColliderMeshesInFrame: builds the relative transform (BuildMatrixFromRotationAndTranslation) and runs the base, then moves its probe fields 0x6CC..0x6D8 into the frame
 func_001C5118	StepTurningCollider	slot 28 of class 0x06: runs StepCollider then func_001C5148
-func_001C5148	ApplyTurningColliderDrive	the drive StepTurningCollider and StepGaugeColliderAgent run: adds a force held to its anchor (ConstrainColliderVector, AddColliderForce) and turns the body toward its heading (TurnColliderTowardRotation)
+func_001C5148	ApplyTurningColliderDrive	the drive StepTurningCollider and StepPiranhaAgent run: adds a force held to its anchor (ConstrainColliderVector, AddColliderForce) and turns the body toward its heading (TurnColliderTowardRotation)
 func_001C5248	IsTurningColliderGroundContact	slot 0x168 of class 0x06, the slot IsPlayerGroundContact overrides: with 0x6DC set accepts a contact whose normal times the side's scale (D_00274AD0) passes 0.7 and whose kind (1, 4 or 10) names the object 0x6D4 on the matching side
 func_001C5338	ComputeTurningColliderContactValue	slot 0x100 of class 0x06: the constant D_00274B74 when slot 0x168 accepts the contact, else 0
 func_001C5388	ClampTurningColliderContactLimit	slot 0x108 of class 0x06, the slot ClampPlayerContactLimit and ClampAgentContactLimit override: runs the empty ClampColliderContactLimit

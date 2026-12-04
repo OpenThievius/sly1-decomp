@@ -4,7 +4,7 @@
 #include "common.h"
 #include "player_state.h"
 #include "switched_collider.h"
-#include "world5_boss.h"
+#include "clockwerk_boss.h"
 #include "world5_countdown.h"
 #include "entry_queue.h"
 #include "globals.h"
