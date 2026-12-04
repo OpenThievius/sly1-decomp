@@ -143,8 +143,6 @@ f32 D_00262E30 = 50.0f;
 
 // NEAR: frame, saves, the vtable call and the branch tree match; the 0xD path loads its two floats into $f1/$f0 where retail uses $f0/$f1, so the shared store tail differs
 
-// The path the player follows (0x23B8, 0x23BC): its frame and its curve.
-struct PathRecord { u8 pad00[0x18]; PlacedObject* frame; u8 pad1C[0x34 - 0x1C]; PathCurve* curve; };
 typedef s32 (*VFn_170410)(Player* self, void* out, s32 end);
 
 f32 g_slideRateFirst = 0.8f;
@@ -1385,16 +1383,16 @@ void PosePlayerTargetPart(Player* self)
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE) {
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_SPIRE: {
-                PathRecord* rec = (PathRecord*)self->targetNode;
-                frame = rec->frame;
-                ConvertPositionToWorld((BaseObject*)rec, &pos);
+                ListedPointObject* rec = (ListedPointObject*)self->targetNode;
+                frame = (PlacedObject*)rec->parent;
+                ConvertPositionToWorld(rec, &pos);
                 at = &pos;
                 break;
             }
             case PLAYER_CONTEXT_MODE_RAIL: {
-                PathRecord* rec = (PathRecord*)self->targetTrack;
+                Rail* rec = (Rail*)self->targetTrack;
                 PathCurve* c = rec->curve;
-                frame = rec->frame;
+                frame = (PlacedObject*)rec->parent;
                 if (c->vt->m01 != 0)
                     ((void (*)(PathCurve*, f32, Vec4*, Vec4*))c->vt->m01)(c, self->trackPos, &pos, &vel);
                 TransformPointBetweenFrames(frame, 0, &pos, &pos);
@@ -2974,11 +2972,8 @@ extern f32 g_phaseTimeOffset;
 
 struct PhasePeriodObject { u8 pad00[0x34]; f32 period; };
 struct PhaseTimeMessage { u8 pad00[8]; PhasePeriodObject* f8; u8 pad0C[0x14 - 0xC]; f32 f14; f32 f18; };
-struct PhasePathShape;
-struct PathShapeDescriptor { u8 pad00[0x30]; void (*m30)(PhasePathShape* self, Vec4* at, f32 t, s32 a, Vec4* out, s32 b, s32 c, s32 d); };
-struct PhasePathShape { PathShapeDescriptor* desc; };
-struct PhasePathTarget { u8 pad00[0x18]; void* frame; u8 pad1C[0x34 - 0x1C]; PhasePathShape* shape; };
-struct AimedTarget { u8 pad00[0x8C]; f32 radius; };
+// Slot 12 of a curve as UpdatePlayer calls it: the point and direction nearest a point.
+typedef void (*CurveNearestFn)(PathCurve* self, Vec4* at, f32 t, s32 a, Vec4* out, s32 b, s32 c, s32 d);
 struct ContactedObject;
 struct ContactedObjectDescriptor {
     u8 pad00[0x12C];
@@ -3099,7 +3094,7 @@ void UpdatePlayer(Player* self, f32 dt)
             GetObjectWorldPosition((BaseObject*)self->boundObject, &local);
             for (s32 i = 1; i < self->boundsPointCount; i++) {
                 MeasurePointToSegment(&local, &self->boundsPoints[i - 1], &self->boundsPoints[i], &t, &dist);
-                if (dist < ((AimedTarget*)self->aimTarget)->radius + self->boundsRadius) {
+                if (dist < ((AimSpot*)self->aimTarget)->radius + self->boundsRadius) {
                     SetPlayerState(self, PLAYER_STATE_SWING, PLAYER_SUBSTATE_SWING);
                     break;
                 }
@@ -3107,10 +3102,10 @@ void UpdatePlayer(Player* self, f32 dt)
         } else if (self->aimCurve != 0) {
             s32 i;
             for (i = 0; i < self->boundsPointCount; i++) {
-                TransformPointBetweenFrames(0, (PlacedObject*)((PhasePathTarget*)self->aimCurve)->frame, &self->boundsPoints[i], &pts[i]);
-                PhasePathShape* s = ((PhasePathTarget*)self->aimCurve)->shape;
-                if (s->desc->m30 != 0) {
-                    s->desc->m30(s, &pts[i], self->aimCurvePos, 0, &dirs[i], 0, 0, 0);
+                TransformPointBetweenFrames(0, (PlacedObject*)((TargetVector*)self->aimCurve)->parent, &self->boundsPoints[i], &pts[i]);
+                PathCurve* s = ((TargetVector*)self->aimCurve)->curve;
+                if (s->vt->m12 != 0) {
+                    ((CurveNearestFn)s->vt->m12)(s, &pts[i], self->aimCurvePos, 0, &dirs[i], 0, 0, 0);
                 }
             }
             for (i = 1; i < self->boundsPointCount; i++) {
@@ -3294,22 +3289,10 @@ extern f32 g_pathStartMargin;
 extern f32 g_steepSlopeThreshold;
 extern f32 g_pathProbeDistance;
 
-// The shape a track object (+0x2208, +0x23BC) holds at +0x34: slot 1 the position and direction
-// at a length, slot 2 the position.
-struct PlayerTrackShape;
-struct PlayerTrackShapeClass {
-    void* m0;
-    void (*m1)(PlayerTrackShape* self, f32 t, Vec4* pos, Vec4* dir);    // 0x04
-    void (*m2)(PlayerTrackShape* self, f32 t, Vec4* pos, s32 a);         // 0x08
-};
-struct PlayerTrackShape {
-    PlayerTrackShapeClass* desc;
-    u8 pad04[4];
-    s32 looped;             // 0x08
-    s32 count;              // 0x0C
-    f32* start;             // 0x10
-    f32* lengths;           // 0x14
-};
+// Slots 1 and 2 of a track's curve (PathCurve, +0x34 of the object at +0x2208 or +0x23BC) as the
+// player's states call them: the position and direction at a length, and the position.
+typedef void (*TrackPoseFn)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);
+typedef void (*TrackPointFn)(PathCurve* self, f32 t, Vec4* pos, s32 a);
 
 // An animation argument CreateAnimationPlayer takes: the held object as argument 0x61.
 struct AnimationArgument {
@@ -3384,9 +3367,8 @@ static inline Vu0::Vec NormalizeInPlace_175170(Vec4& v, const Vec4& fallback)
     return len;
 }
 
-// A word of another object by its offset. Its uses below are left raw: the objects they reach
-// (f2490, f2494, boundObject, aimCurve, leapTarget, the tracks) are of classes the code does not
-// show, so no type has these fields.
+// A word of another object by its offset. Its uses below are left raw: the objects f2490 and
+// f2494 reach are of classes the code does not show, so no type has these fields.
 // The base is a pointer (every use passes one): a word holding an address is not a base.
 #define AT(T, p, o) (*(T*)((u8*)(p) + (o)))
 
@@ -3708,8 +3690,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             f32 back = WrapAngle(heading + 3.14159274f);
             s32 kind = 1;
             if (self->boundObject != 0) {
-                // the object's class is not known
-                kind = AT(s32, self->boundObject, 0xA0);
+                kind = ((HookSpot*)self->boundObject)->swingFacing;
             }
             switch (kind) {
             case 2:
@@ -3757,9 +3738,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetFlaggedLinkContactMask(self, (BaseObject*)self->aimCurve, 1);
             self->pathStickSide = -1;
             void* track = (void*)self->aimCurve;
-            PlayerTrackShape* s = (PlayerTrackShape*)((PathCurveObject*)track)->curve;
-            // the object's class is not known
-            s32 turn = AT(s32, track, 0x58);
+            PathCurve* s = ((PathCurveObject*)track)->curve;
+            s32 turn = ((TargetVector*)track)->climbFlip;
             Vec4 a;
             Vec4 b;
             switch (turn) {
@@ -3770,10 +3750,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->pathFlipped = 1;
                 break;
             default: {
-                if (s->desc->m2 != 0) {
-                    s->desc->m2(s, self->pathPos + g_pathProbeDistance, &a, 0);
-                    if (s->desc->m2 != 0) {
-                        s->desc->m2(s, self->pathPos - g_pathProbeDistance, &b, 0);
+                if (s->vt->m02 != 0) {
+                    ((TrackPointFn)s->vt->m02)(s, self->pathPos + g_pathProbeDistance, &a, 0);
+                    if (s->vt->m02 != 0) {
+                        ((TrackPointFn)s->vt->m02)(s, self->pathPos - g_pathProbeDistance, &b, 0);
                     }
                 }
                 TransformPointBetweenFrames((PlacedObject*)((BaseObject*)self->aimCurve)->parent, 0, &a, &a);
@@ -3786,15 +3766,15 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             f32 len = self->aimCurvePos;
             self->pathPos = len;
-            if (s->looped == 0) {
+            if (s->wrap == 0) {
                 if (self->pathFlipped != 0) {
                     self->pathPos = Clamp_175170(len, s->lengths[0] + g_pathFinishMargin, s->lengths[s->count - 1] - g_pathStartMargin);
                 } else {
                     self->pathPos = Clamp_175170(len, s->lengths[0] + g_pathStartMargin, s->lengths[s->count - 1] - g_pathFinishMargin);
                 }
             }
-            if (s->desc->m2 != 0) {
-                s->desc->m2(s, self->pathPos, &a, 0);
+            if (s->vt->m02 != 0) {
+                ((TrackPointFn)s->vt->m02)(s, self->pathPos, &a, 0);
             }
             TransformPointBetweenFrames((PlacedObject*)((BaseObject*)self->aimCurve)->parent, 0, &a, &a);
             TransformPointBetweenFrames(self, 0, &self->v23E0, &b);
@@ -3859,9 +3839,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->pathStickSide = -1;
                 Vec4 dir;
                 Vec4 tan;
-                PlayerTrackShape* s = (PlayerTrackShape*)((PathCurveObject*)track)->curve;
-                if (s->desc->m1 != 0) {
-                    s->desc->m1(s, self->trackPos, 0, &tan);
+                PathCurve* s = ((PathCurveObject*)track)->curve;
+                if (s->vt->m01 != 0) {
+                    ((TrackPoseFn)s->vt->m01)(s, self->trackPos, 0, &tan);
                 }
                 TransformDirectionBetweenFrames((PlacedObject*)((BaseObject*)track)->parent, 0, &tan, &dir);
                 dir.z = 0.0f;
@@ -3995,8 +3975,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case 9:
             if (self->leapTarget != 0) {
-                // the object's class is not known
-                Collider* c = AT(Collider*, self->leapTarget, 0x60);
+                Collider* c = (Collider*)((TargetFindingPoint*)self->leapTarget)->target;
                 if (c != 0) {
                     c->partMode = 0;
                 }
@@ -4021,14 +4000,14 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->desc02()->m2B(self);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_POINT:
-            if (state != PLAYER_STATE_CONTEXT || self->contextMode != ((TargetPoint*)self->targetPoint)->mode58) {
+            if (state != PLAYER_STATE_CONTEXT || self->contextMode != ((TargetPoint*)self->targetPoint)->sneakMode) {
                 self->targetPoint = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
             self->desc02()->m2B(self);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_CURVE:
-            if (state != PLAYER_STATE_CONTEXT || self->contextMode != ((TargetCurve*)self->targetCurve)->mode40) {
+            if (state != PLAYER_STATE_CONTEXT || self->contextMode != ((TargetCurve*)self->targetCurve)->sneakMode) {
                 self->targetCurve = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
@@ -4184,8 +4163,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 anim = self->jumpAnimDefault;
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            // the object's class is not known
-            Collider* c = AT(Collider*, self->leapTarget, 0x60);
+            Collider* c = (Collider*)((TargetFindingPoint*)self->leapTarget)->target;
             anim = self->f1030;
             if (c != 0) {
                 c->partMode = 3;
@@ -5522,13 +5500,12 @@ void RecordPlayerTargetMemo(Player* self)
 {
     Vec4 pos = g_zeroVector;
     TargetMemo tmp;
-    u8* key = 0;
+    void* key = 0;
     f32 w = 0.0f;
     switch (self->state) {
     case PLAYER_STATE_SWING: {
-        // the object's class is not known
-        u8* o = (u8*)self->boundObject;
-        if (*(s32*)(o + 0xB8) != 0) {
+        HookSpot* o = (HookSpot*)self->boundObject;
+        if (o->skipsTargetMemo != 0) {
             return;
         }
         key = o;
@@ -5537,9 +5514,8 @@ void RecordPlayerTargetMemo(Player* self)
     case PLAYER_STATE_CONTEXT:
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_RAIL: {
-            // the object's class is not known
-            u8* o = (u8*)self->targetTrack;
-            if (*(s32*)(o + 0x50) != 0) {
+            Rail* o = (Rail*)self->targetTrack;
+            if (o->skipsTargetMemo != 0) {
                 return;
             }
             key = o;
@@ -5547,30 +5523,28 @@ void RecordPlayerTargetMemo(Player* self)
             break;
         }
         case PLAYER_CONTEXT_MODE_SPIRE: {
-            // the object's class is not known
-            u8* o = (u8*)self->targetNode;
-            if (*(s32*)(o + 0x5C) != 0) {
+            ListedPointObject* o = (ListedPointObject*)self->targetNode;
+            if (o->skipsTargetMemo != 0) {
                 return;
             }
             key = o;
             break;
         }
         case PLAYER_CONTEXT_MODE_SNEAK: {
-            u8* o = (u8*)self->targetCurve;
-            if (o != 0) {
-                if (((TargetCurve*)o)->f5C != 0) {
+            TargetCurve* curve = (TargetCurve*)self->targetCurve;
+            if (curve != 0) {
+                if (curve->skipsTargetMemo != 0) {
                     return;
                 }
-                key = o;
+                key = curve;
                 w = self->targetCurvePos;
             } else {
-                // the object's class is not known
-                o = (u8*)self->targetPoint;
-                if (*(s32*)(o + 0x74) != 0) {
+                TargetPoint* point = (TargetPoint*)self->targetPoint;
+                if (point->skipsTargetMemo != 0) {
                     return;
                 }
-                key = o;
-                ConvertPositionToWorld((BaseObject*)o, (Vec4*)&tmp);
+                key = point;
+                ConvertPositionToWorld(point, (Vec4*)&tmp);
                 Vu0::Q(tmp.pos) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(*(Vec4*)&tmp));
                 w = ArctangentOfRatio(tmp.pos.y, tmp.pos.x) * ((TargetPoint*)self->targetPoint)->radius5C;
             }
@@ -5611,9 +5585,8 @@ void RecordPlayerTargetMemo(Player* self)
         }
         break;
     case PLAYER_STATE_CLIMB: {
-        // the object's class is not known
-        u8* o = (u8*)self->aimCurve;
-        if (*(s32*)(o + 0x60) != 0) {
+        TargetVector* o = (TargetVector*)self->aimCurve;
+        if (o->skipsTargetMemo != 0) {
             return;
         }
         w = self->pathPos;

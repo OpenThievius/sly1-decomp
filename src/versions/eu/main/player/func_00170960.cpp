@@ -72,9 +72,9 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         break;
     case 0x13: {
         PlayerNoticePlayer* src = (PlayerNoticePlayer*)msg->source;
-        if (src != (void*)self->stateAnimPlayer && src != PS(void*, 0x2244)) {
+        if (src != (void*)self->stateAnimPlayer && src != (void*)self->caneAnimPlayer) {
             void* other = self->stateWalker;
-            if (other == 0 || src != *(void**)((u8*)other + 0x24)) {
+            if (other == 0 || src != (void*)((StateWalker*)other)->player) {
                 break;
             }
         }

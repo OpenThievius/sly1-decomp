@@ -319,7 +319,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             f32 back = WrapAngle(heading + 3.14159274f);
             s32 kind = 1;
             if (self->boundObject != 0) {
-                kind = AT(s32, self->boundObject, 0xA0);
+                kind = ((HookSpot*)self->boundObject)->swingFacing;
             }
             switch (kind) {
             case 2:
@@ -343,7 +343,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             u128 zero = Vu0::Zero();
             sound = ((HookSpot*)self->boundObject)->grabSound;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
-            for (Collider* c = (Collider*)AT(BaseObject*, self->boundObject, 0x18); c != 0; c = (Collider*)c->parent) {
+            for (Collider* c = (Collider*)self->boundObject->parent; c != 0; c = (Collider*)c->parent) {
                 if (c->desc->flags & 2) {
                     if ((c->mode450 != 3 && c->positionAttachment != 0 && c->positionAttachment->mode0 == 1) ||
                         (c->mode470 != 3 && c->orientationAttachment != 0 && c->orientationAttachment->mode1 == 1)) {
@@ -367,8 +367,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetFlaggedLinkContactMask(self, (BaseObject*)self->aimCurve, 1);
             self->pathStickSide = -1;
             void* track = (void*)self->aimCurve;
-            PlayerTrackShape* s = AT(PlayerTrackShape*, track, 0x34);
-            s32 turn = AT(s32, track, 0x58);
+            PathCurve* s = ((PathCurveObject*)track)->curve;
+            s32 turn = ((TargetVector*)track)->climbFlip;
             Vec4 a;
             Vec4 b;
             switch (turn) {
@@ -379,14 +379,14 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->pathFlipped = 1;
                 break;
             default: {
-                if (s->desc->m2 != 0) {
-                    s->desc->m2(s, self->pathPos + g_pathProbeDistance, &a, 0);
-                    if (s->desc->m2 != 0) {
-                        s->desc->m2(s, self->pathPos - g_pathProbeDistance, &b, 0);
+                if (s->vt->m02 != 0) {
+                    ((TrackPointFn)s->vt->m02)(s, self->pathPos + g_pathProbeDistance, &a, 0);
+                    if (s->vt->m02 != 0) {
+                        ((TrackPointFn)s->vt->m02)(s, self->pathPos - g_pathProbeDistance, &b, 0);
                     }
                 }
-                TransformPointBetweenFrames((PlacedObject*)(AT(void*, self->aimCurve, 0x18)), 0, &a, &a);
-                TransformPointBetweenFrames((PlacedObject*)(AT(void*, self->aimCurve, 0x18)), 0, &b, &b);
+                TransformPointBetweenFrames((PlacedObject*)((BaseObject*)self->aimCurve)->parent, 0, &a, &a);
+                TransformPointBetweenFrames((PlacedObject*)((BaseObject*)self->aimCurve)->parent, 0, &b, &b);
                 Vec4 d;
                 *(u128*)&d = NormalizeOrElse_175170(Vu0::Sub(Vu0::Vec::Of(a), Vu0::Vec::Of(b)), Vu0::Vec::Of(g_unitZVector)).q;
                 self->pathFlipped = d.z < -g_steepSlopeThreshold;
@@ -395,17 +395,17 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             f32 len = PS(f32, 0x220C);
             self->pathPos = len;
-            if (s->looped == 0) {
+            if (s->wrap == 0) {
                 if (self->pathFlipped != 0) {
                     self->pathPos = Clamp_175170(len, s->lengths[0] + g_pathFinishMargin, s->lengths[s->count - 1] - g_pathStartMargin);
                 } else {
                     self->pathPos = Clamp_175170(len, s->lengths[0] + g_pathStartMargin, s->lengths[s->count - 1] - g_pathFinishMargin);
                 }
             }
-            if (s->desc->m2 != 0) {
-                s->desc->m2(s, self->pathPos, &a, 0);
+            if (s->vt->m02 != 0) {
+                ((TrackPointFn)s->vt->m02)(s, self->pathPos, &a, 0);
             }
-            TransformPointBetweenFrames((PlacedObject*)(AT(void*, self->aimCurve, 0x18)), 0, &a, &a);
+            TransformPointBetweenFrames((PlacedObject*)((BaseObject*)self->aimCurve)->parent, 0, &a, &a);
             TransformPointBetweenFrames(self, 0, (Vec4*)&self->f23E0, &b);
             Vu0::Q(self->pathPoseOffset) = Vu0::Sub(Vu0::Q(a), Vu0::Q(b));
             sound = ((TargetVector*)self->aimCurve)->grabSound;
@@ -466,11 +466,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->pathStickSide = -1;
                 Vec4 dir;
                 Vec4 tan;
-                PlayerTrackShape* s = AT(PlayerTrackShape*, track, 0x34);
-                if (s->desc->m1 != 0) {
-                    s->desc->m1(s, self->trackPos, 0, &tan);
+                PathCurve* s = ((PathCurveObject*)track)->curve;
+                if (s->vt->m01 != 0) {
+                    ((TrackPoseFn)s->vt->m01)(s, self->trackPos, 0, &tan);
                 }
-                TransformDirectionBetweenFrames((PlacedObject*)(AT(void*, track, 0x18)), 0, &tan, &dir);
+                TransformDirectionBetweenFrames((PlacedObject*)((BaseObject*)track)->parent, 0, &tan, &dir);
                 dir.z = 0.0f;
                 AsVec_175170(dir) = NormalizeOrElse_175170(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
                 s32 back = 1;
@@ -602,7 +602,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case 9:
             if (self->leapTarget != 0) {
-                Collider* c = AT(Collider*, self->leapTarget, 0x60);
+                Collider* c = (Collider*)((TargetFindingPoint*)self->leapTarget)->target;
                 if (c != 0) {
                     c->partMode = 0;
                 }
@@ -627,14 +627,14 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->desc02()->m2B(self);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_POINT:
-            if (state != PLAYER_STATE_CONTEXT || self->contextMode != AT(s32, self->targetPoint, 0x58)) {
+            if (state != PLAYER_STATE_CONTEXT || self->contextMode != ((TargetPoint*)self->targetPoint)->sneakMode) {
                 self->targetPoint = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
             self->desc02()->m2B(self);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_CURVE:
-            if (state != PLAYER_STATE_CONTEXT || self->contextMode != AT(s32, self->targetCurve, 0x40)) {
+            if (state != PLAYER_STATE_CONTEXT || self->contextMode != ((TargetCurve*)self->targetCurve)->sneakMode) {
                 self->targetCurve = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
@@ -786,7 +786,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 anim = PS(void*, 0x1020);
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            Collider* c = AT(Collider*, self->leapTarget, 0x60);
+            Collider* c = (Collider*)((TargetFindingPoint*)self->leapTarget)->target;
             anim = PS(void*, 0x1030);
             if (c != 0) {
                 c->partMode = 3;
@@ -921,32 +921,32 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 anim = PS(void*, 0xB20);
                 if (self->forcedOnOffObject == 0) {
                     if (self->targetCurve != 0) {
-                        void* o = self->targetCurve;
-                        if (AT(s32, o, 0x4C) == 0) {
+                        TargetCurve* o = (TargetCurve*)self->targetCurve;
+                        if (o->f4C == 0) {
                             self->forcedOnOffObject = 0;
-                        } else if (AT(s32, o, 0x48) != 0) {
-                            self->forcedOnOffObject = AT(s32, o, 0x48);
+                        } else if (o->target != 0) {
+                            self->forcedOnOffObject = (s32)o->target;
                         } else {
                             self->forcedOnOffObject = (s32)self->ownOnOffObject;
                             ResetPlayerOnOffObject(self);
                             OnOffObject* p = (OnOffObject*)self->forcedOnOffObject;
-                            p->desc->m15(p, AT(BaseObject*, self->targetCurve, 0x18));
-                            ((OnOffObject*)self->forcedOnOffObject)->obj = AT(OnOffCurve*, self->targetCurve, 0x34);
+                            p->desc->m15(p, ((BaseObject*)self->targetCurve)->parent);
+                            ((OnOffObject*)self->forcedOnOffObject)->obj = (OnOffCurve*)((PathCurveObject*)self->targetCurve)->curve;
                         }
                     } else if (self->targetPoint != 0) {
-                        void* o = self->targetPoint;
-                        if (AT(s32, o, 0x68) == 0) {
+                        TargetPoint* o = (TargetPoint*)self->targetPoint;
+                        if (o->f68 == 0) {
                             self->forcedOnOffObject = 0;
-                        } else if (AT(s32, o, 0x64) != 0) {
-                            self->forcedOnOffObject = AT(s32, o, 0x64);
+                        } else if (o->target != 0) {
+                            self->forcedOnOffObject = (s32)o->target;
                         } else {
                             self->forcedOnOffObject = (s32)self->ownOnOffObject;
                             ResetPlayerOnOffObject(self);
                             OnOffObject* p = (OnOffObject*)self->forcedOnOffObject;
-                            p->desc->m15(p, AT(BaseObject*, self->targetPoint, 0x18));
+                            p->desc->m15(p, ((BaseObject*)self->targetPoint)->parent);
                             ((OnOffObject*)self->forcedOnOffObject)->orbitsPoint = 1;
-                            ((OnOffObject*)self->forcedOnOffObject)->v400 = AT(Vec4, self->targetPoint, 0x40);
-                            ((OnOffObject*)self->forcedOnOffObject)->orbitRadius = AT(f32, self->targetPoint, 0x5C);
+                            ((OnOffObject*)self->forcedOnOffObject)->v400 = *(Vec4*)&((TargetPoint*)self->targetPoint)->pos;
+                            ((OnOffObject*)self->forcedOnOffObject)->orbitRadius = ((TargetPoint*)self->targetPoint)->radius5C;
                         }
                     }
                     if ((OnOffObject*)self->forcedOnOffObject == self->ownOnOffObject) {
@@ -1144,7 +1144,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_SUBSTATE_SWING_PUSH_TOWARD:
         case PLAYER_SUBSTATE_SWING:
         case PLAYER_SUBSTATE_SWING_PUSH_AWAY:
-            if (self->stateAnimPlayer != 0 && AT(void*, self->stateAnimPlayer, 8) == self->linkBlend) {
+            if (self->stateAnimPlayer != 0 && (void*)self->stateAnimPlayer->key == self->linkBlend) {
                 skip = 1;
                 break;
             }

@@ -40,6 +40,8 @@
 #include "functions/zone_collider.h"
 #include "attachment.h"
 #include "mesh_collision.h"
+#include "listed_collision_part.h"
+#include "path_curve_object.h"
 struct BaseObject;
 
 struct BaseObject;
@@ -49,7 +51,6 @@ struct BaseObject;
 
 // Types other files define, named by the parameters of their functions declared here.
 struct TargetHit;
-struct TargetCurve;
 
 // From 0x17D248 to colored_triangle_set: player helpers in VU0 code, the probe test func_0017DE88, and the
 // point-object list of class 0x80. Its .data runs from 0x263E50 to 0x264094 (tuning floats the
@@ -219,34 +220,13 @@ void StepPlayerInAir(Player* self)
 
 extern f32 g_gameTime;
 
-struct LeapCandidatePart {
-    u8 pad000[0x100];
-    Vec4 pos;                      // 0x100
-    u8 pad110[0x140 - 0x110];
-    Vec4 v140;                     // 0x140
-    Vec4 v150;                     // 0x150
-    u8 pad160[0x558 - 0x160];
-    LeapCandidatePart* next;          // 0x558
-    u8 pad55C[0x568 - 0x55C];
-    f32 height;                     // 0x568
-};
-struct LeapCandidatePoint {
-    u8 pad00[0x18];
-    void* parent;                   // 0x18
-    u8 pad1C[0x50 - 0x1C];
-    LeapCandidatePoint* next;         // 0x50
-    u8 pad54[0x58 - 0x54];
-    f32 radius;                     // 0x58
-};
-struct LeapPoseRecord { u8 pad00[0x18]; f32 time; u8 pad1C[0x20 - 0x1C]; Vec4 aim; Vec4 land; };
-
 static inline void StartPlayerLeap(Player* p, f32 t, const Vec4& aim, const Vec4& land)
 {
-    ((LeapPoseRecord*)p->selfPoseSource)->time = g_gameTime + t;
-    ((LeapPoseRecord*)p->selfPoseSource)->aim = aim;
-    ((LeapPoseRecord*)p->selfPoseSource)->aim.z += 75.0f;
-    ((LeapPoseRecord*)p->selfPoseSource)->land = land;
-    ((LeapPoseRecord*)p->selfPoseSource)->land.z = p->v150.z + t * p->gravity.z;
+    ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 = g_gameTime + t;
+    ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = aim;
+    ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
+    ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = land;
+    ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + t * p->gravity.z;
 }
 
 // v made a unit vector, or the fallback when shorter than 1e-4; its length.
@@ -318,20 +298,20 @@ void ControlPlayerInAir(Player* p, PadRecord* pad)
         Vec4 land;
         Vec4 bestLand;
         ListFrame frame;                // the list walks' frame: retail leaves its 16 bytes at 0x50 untouched
-        LeapCandidatePart* best = 0;
-        LeapCandidatePoint* bestPoint = 0;
+        ListedCollisionPart* best = 0;
+        TargetFindingPoint* bestPoint = 0;
         f32 bestCost = 1500.0f;
         f32 bestT;
         f32 t;
         f32 cost;
-        for (LeapCandidatePart* q = (LeapCandidatePart*)g_partList.head; q != 0; q = q->next) {
+        for (ListedCollisionPart* q = (ListedCollisionPart*)g_partList.head; q != 0; q = *(ListedCollisionPart**)&q->listLink) {
             if (360000.0f < GroundDistanceSquared(q->v140, p->v140)) {
                 continue;
             }
-            if (q->v140.z + q->height < p->v140.z) {
+            if (q->v140.z + q->maxHeightAbove < p->v140.z) {
                 continue;
             }
-            ScorePlayerTargetPlacement(p, &p->v150, (BaseObject*)q, &q->v140, 0, &t, &cost, &aim, &land);
+            ScorePlayerTargetPlacement(p, &p->v150, q, &q->v140, 0, &t, &cost, &aim, &land);
             if (bestCost < cost) {
                 continue;
             }
@@ -355,7 +335,7 @@ void ControlPlayerInAir(Player* p, PadRecord* pad)
             bestT = t;
             bestCost = cost;
         }
-        for (LeapCandidatePoint* q = (LeapCandidatePoint*)g_pointObjects.head; q != 0; q = q->next) {
+        for (TargetFindingPoint* q = (TargetFindingPoint*)g_pointObjects.head; q != 0; q = *(TargetFindingPoint**)&q->link) {
             Vec4 pos;
             Vec4 vel;
             Vec4 rel;
@@ -364,11 +344,11 @@ void ControlPlayerInAir(Player* p, PadRecord* pad)
             Vec4 end;
             f32 a;
             f32 b;
-            ConvertPositionToWorld((BaseObject*)q, &pos);
+            ConvertPositionToWorld(q, &pos);
             if (360000.0f < GroundDistanceSquared(pos, p->v140)) {
                 continue;
             }
-            ScorePlayerTargetPlacement(p, (Vec4*)&p->v150, (BaseObject*)q->parent, &pos, 0, &t, &cost, &aim, &land);
+            ScorePlayerTargetPlacement(p, (Vec4*)&p->v150, q->parent, &pos, 0, &t, &cost, &aim, &land);
             if (bestCost < cost) {
                 continue;
             }
@@ -392,7 +372,7 @@ void ControlPlayerInAir(Player* p, PadRecord* pad)
             if (p->state != 2 || p->subState != 5) {
                 void* held = p->heldObject;
                 if (held != best) {
-                    InitContactPairFlags(p->world, (Collider*)best);
+                    InitContactPairFlags(p->world, best);
                     if (held != 0) {
                         InitContactPairFlags(p->world, (Collider*)held);
                     }
@@ -946,13 +926,8 @@ extern f32 g_gameTime;
 extern f32 g_gameClock[];
 extern u16 D_00262D18;
 
-struct LeapPoseSource { u8 pad00[0x18]; f32 time; u8 pad1C[0x20 - 0x1C]; Vec4 aim; Vec4 land; };
-struct LeapTrack;
-struct LeapTrackClass { void* m0; void (*m1)(LeapTrack* self, f32 t, Vec4* out, s32 a); };
-struct LeapTrack { LeapTrackClass* desc; };
-struct LeapTrackOwner { u8 pad00[0x18]; void* frame; u8 pad1C[0x34 - 0x1C]; LeapTrack* track; };
-struct LeapTargetObject { u8 pad00[0x18]; void* frame; u8 pad1C[0x40 - 0x1C]; union { Vec4 pos; s32 curveAttachKind; }; u8 pad50[0x58 - 0x50]; s32 pointAttachKind; };
-struct AnimationPlayerClock { u8 pad00[0x14]; f32 f14; f32 f18; };
+// Slot 1 of a rail's curve as this function calls it: the point at a length.
+typedef void (*RailPointFn)(PathCurve* self, f32 t, Vec4* out, s32 a);
 
 // The airborne player's step. Each leap state reads the game clock through a pointer of its own,
 // formed before the leap record is loaded, as retail's order shows; state 6's test is written with
@@ -1067,17 +1042,17 @@ void UpdatePlayerInAir(Player* p)
         break;
     case 4: {
         const f32* clock = g_gameClock;
-        LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
-        if (rec->time < clock[1]) {
+        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)p->selfPoseSource;
+        if (rec->time18 < clock[1]) {
             p->contextMode = PLAYER_CONTEXT_MODE_BARREL;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        ComputeObjectFrameAtTime((PlacedObject*)p->heldObject, 0, rec->time - g_gameClock[1], &b, 0, &c, 0);
-        ((LeapPoseSource*)p->selfPoseSource)->aim = b;
-        ((LeapPoseSource*)p->selfPoseSource)->aim.z += 75.0f;
-        ((LeapPoseSource*)p->selfPoseSource)->land = c;
-        ((LeapPoseSource*)p->selfPoseSource)->land.z = p->v150.z + (((LeapPoseSource*)p->selfPoseSource)->time - g_gameClock[1]) * p->gravity.z;
+        ComputeObjectFrameAtTime((PlacedObject*)p->heldObject, 0, rec->time18 - g_gameClock[1], &b, 0, &c, 0);
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1]) * p->gravity.z;
         break;
     }
     case 7:
@@ -1088,109 +1063,109 @@ void UpdatePlayerInAir(Player* p)
     case 8:
         if (p->groundContact != 0 && D_00264044 < g_gameTime - p->subStateStartTime) {
             f32 t = GetAnimationMarkerTime((Animation*)p->markerAnim, 0x1BB);
-            if (((AnimationPlayerClock*)p->stateAnimPlayer)->f14 < t) {
+            if (((AnimationPlayer*)p->stateAnimPlayer)->time < t) {
                 SendDiveLandingEvents(p);
-                SeekAnimationPlayer((AnimationPlayer*)p->stateAnimPlayer, 0, t, ((AnimationPlayerClock*)p->stateAnimPlayer)->f18);
+                SeekAnimationPlayer((AnimationPlayer*)p->stateAnimPlayer, 0, t, ((AnimationPlayer*)p->stateAnimPlayer)->speed);
             }
         }
         break;
     case 9: {
         const f32* clock = g_gameClock;
-        LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
-        if (rec->time < clock[1]) {
+        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)p->selfPoseSource;
+        if (rec->time18 < clock[1]) {
             SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             break;
         }
-        b = ((LeapTargetObject*)p->leapTarget)->pos;
+        b = *(Vec4*)&((TargetFindingPoint*)p->leapTarget)->pos;
         c = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)(((LeapTargetObject*)p->leapTarget)->frame), 0, rec->time - g_gameClock[1], &b, 0, &c, 0);
-        ((LeapPoseSource*)p->selfPoseSource)->aim = b;
-        ((LeapPoseSource*)p->selfPoseSource)->aim.z += 75.0f;
-        ((LeapPoseSource*)p->selfPoseSource)->land = c;
-        ((LeapPoseSource*)p->selfPoseSource)->land.z = p->v150.z + (((LeapPoseSource*)p->selfPoseSource)->time - g_gameClock[1]) * p->gravity.z;
+        TransformPointAtTime((PlacedObject*)((TargetFindingPoint*)p->leapTarget)->parent, 0, rec->time18 - g_gameClock[1], &b, 0, &c, 0);
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1]) * p->gravity.z;
         break;
     }
     case 10: {
         const f32* clock = g_gameClock;
-        LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
-        if (rec->time < clock[1]) {
+        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)p->selfPoseSource;
+        if (rec->time18 < clock[1]) {
             p->contextMode = PLAYER_CONTEXT_MODE_SPIRE;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        b = ((LeapTargetObject*)p->targetNode)->pos;
+        b = *(Vec4*)&((ListedPointObject*)p->targetNode)->pos;
         c = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)(((LeapTargetObject*)p->targetNode)->frame), 0, rec->time - g_gameClock[1], &b, 0, &c, 0);
-        ((LeapPoseSource*)p->selfPoseSource)->aim = b;
-        ((LeapPoseSource*)p->selfPoseSource)->aim.z += 75.0f;
-        ((LeapPoseSource*)p->selfPoseSource)->land = c;
-        ((LeapPoseSource*)p->selfPoseSource)->land.z = p->v150.z + (((LeapPoseSource*)p->selfPoseSource)->time - g_gameClock[1]) * p->gravity.z;
+        TransformPointAtTime((PlacedObject*)((ListedPointObject*)p->targetNode)->parent, 0, rec->time18 - g_gameClock[1], &b, 0, &c, 0);
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1]) * p->gravity.z;
         break;
     }
     case 11: {
         const f32* clock = g_gameClock;
-        LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
-        if (rec->time < clock[1]) {
+        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)p->selfPoseSource;
+        if (rec->time18 < clock[1]) {
             p->contextMode = PLAYER_CONTEXT_MODE_RAIL;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        LeapTrack* t = ((LeapTrackOwner*)p->targetTrack)->track;
-        if (t->desc->m1 != 0) {
-            t->desc->m1(t, p->trackPos, &b, 0);
+        PathCurve* t = ((Rail*)p->targetTrack)->curve;
+        if (t->vt->m01 != 0) {
+            ((RailPointFn)t->vt->m01)(t, p->trackPos, &b, 0);
         }
-        TransformPointAtTime((PlacedObject*)(((LeapTrackOwner*)p->targetTrack)->frame), 0, ((LeapPoseSource*)p->selfPoseSource)->time - g_gameClock[1], &b, 0, 0, 0);
-        ((LeapPoseSource*)p->selfPoseSource)->aim = b;
-        ((LeapPoseSource*)p->selfPoseSource)->aim.z += 75.0f;
+        TransformPointAtTime((PlacedObject*)((Rail*)p->targetTrack)->parent, 0, ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1], &b, 0, 0, 0);
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         break;
     }
     case 13: {
         const f32* clock = g_gameClock;
-        LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
-        if (rec->time < clock[1]) {
-            p->contextMode = ((LeapTargetObject*)p->targetPoint)->pointAttachKind;
+        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)p->selfPoseSource;
+        if (rec->time18 < clock[1]) {
+            p->contextMode = ((TargetPoint*)p->targetPoint)->sneakMode;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
         PlaceOnTargetPoint((TargetPoint*)p->targetPoint, &b, 0, p->targetPointPlace);
-        TransformPointBetweenFrames(0, (PlacedObject*)(((LeapTargetObject*)p->targetPoint)->frame), &b, &b);
+        TransformPointBetweenFrames(0, (PlacedObject*)((TargetPoint*)p->targetPoint)->parent, &b, &b);
         c = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)(((LeapTargetObject*)p->targetPoint)->frame), 0, ((LeapPoseSource*)p->selfPoseSource)->time - g_gameClock[1], &b, 0, &c, 0);
-        ((LeapPoseSource*)p->selfPoseSource)->aim = b;
-        ((LeapPoseSource*)p->selfPoseSource)->aim.z += 75.0f;
-        ((LeapPoseSource*)p->selfPoseSource)->land = c;
-        ((LeapPoseSource*)p->selfPoseSource)->land.z = p->v150.z + (((LeapPoseSource*)p->selfPoseSource)->time - g_gameClock[1]) * p->gravity.z;
+        TransformPointAtTime((PlacedObject*)((TargetPoint*)p->targetPoint)->parent, 0, ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1], &b, 0, &c, 0);
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1]) * p->gravity.z;
         break;
     }
     case 12: {
         const f32* clock = g_gameClock;
-        LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
-        if (rec->time < clock[1]) {
-            p->contextMode = ((LeapTargetObject*)p->targetCurve)->curveAttachKind;
+        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)p->selfPoseSource;
+        if (rec->time18 < clock[1]) {
+            p->contextMode = ((TargetCurve*)p->targetCurve)->sneakMode;
             SetPlayerState(p, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
         PlaceOnTargetCurve((TargetCurve*)p->targetCurve, &b, 0, p->targetCurvePos);
-        TransformPointBetweenFrames(0, (PlacedObject*)(((LeapTargetObject*)p->targetCurve)->frame), &b, &b);
+        TransformPointBetweenFrames(0, (PlacedObject*)((TargetCurve*)p->targetCurve)->parent, &b, &b);
         c = g_zeroVector;
-        TransformPointAtTime((PlacedObject*)(((LeapTargetObject*)p->targetCurve)->frame), 0, ((LeapPoseSource*)p->selfPoseSource)->time - g_gameClock[1], &b, 0, &c, 0);
-        ((LeapPoseSource*)p->selfPoseSource)->aim = b;
-        ((LeapPoseSource*)p->selfPoseSource)->aim.z += 75.0f;
-        ((LeapPoseSource*)p->selfPoseSource)->land = c;
-        ((LeapPoseSource*)p->selfPoseSource)->land.z = p->v150.z + (((LeapPoseSource*)p->selfPoseSource)->time - g_gameClock[1]) * p->gravity.z;
+        TransformPointAtTime((PlacedObject*)((TargetCurve*)p->targetCurve)->parent, 0, ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1], &b, 0, &c, 0);
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1]) * p->gravity.z;
         break;
     }
     case 14: {
-        LeapPoseSource* rec = (LeapPoseSource*)p->selfPoseSource;
-        if (rec->time < g_gameTime) {
+        OwnerSnapshotAttachment* rec = (OwnerSnapshotAttachment*)p->selfPoseSource;
+        if (rec->time18 < g_gameTime) {
             SetPlayerState(p, PLAYER_STATE_SWING, PLAYER_SUBSTATE_SWING);
         } else {
-            ScorePlayerLeapToPoint(p, (BaseObject*)(((LeapTrackOwner*)p->boundObject)->frame), rec->time - g_gameTime, &((LeapTargetObject*)p->boundObject)->pos, 0, &rec->aim, &rec->land);
+            ScorePlayerLeapToPoint(p, ((HookSpot*)p->boundObject)->parent, rec->time18 - g_gameTime, &((HookSpot*)p->boundObject)->pos, 0, &rec->pos, &rec->vec);
         }
         break;
     }
     case 15:
-        if (((LeapPoseSource*)p->selfPoseSource)->time < g_gameTime) {
+        if (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 < g_gameTime) {
             SetPlayerState(p, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
         }
         break;
@@ -1202,9 +1177,9 @@ void UpdatePlayerInAir(Player* p)
     }
     if (p->subState < 16) {
         if (p->subState >= 9) {
-            f32 t = ((LeapPoseSource*)p->selfPoseSource)->time - g_gameClock[1] + g_gameClock[2];
-            EvaluateHermiteVectorSegment(t, 0.0f, 1.0f, &p->pos, &p->v150, &((LeapPoseSource*)p->selfPoseSource)->aim, &((LeapPoseSource*)p->selfPoseSource)->land, 0, 0, &b);
-            EvaluateHermiteVectorSegment(t, t, 1.0f, &p->pos, &p->v150, &((LeapPoseSource*)p->selfPoseSource)->aim, &((LeapPoseSource*)p->selfPoseSource)->land, 0, 0, &c);
+            f32 t = ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock[1] + g_gameClock[2];
+            EvaluateHermiteVectorSegment(t, 0.0f, 1.0f, &p->pos, &p->v150, &((OwnerSnapshotAttachment*)p->selfPoseSource)->pos, &((OwnerSnapshotAttachment*)p->selfPoseSource)->vec, 0, 0, &b);
+            EvaluateHermiteVectorSegment(t, t, 1.0f, &p->pos, &p->v150, &((OwnerSnapshotAttachment*)p->selfPoseSource)->pos, &((OwnerSnapshotAttachment*)p->selfPoseSource)->vec, 0, 0, &c);
             if (D_00264048[0] < (Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(b))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(c)))) * (t * 0.5f)) {
                 SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             }

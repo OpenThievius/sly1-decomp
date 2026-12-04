@@ -191,13 +191,13 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     s32 r;
     switch (kind) {
     case 0:
-        *out = curve->mode40;
+        *out = curve->sneakMode;
         r = PLAYER_SUBSTATE_CONTEXT_ENTER;
         self->targetCurve = curve;
         self->targetCurvePos = curveU;
         break;
     case 1:
-        *out = point->mode58;
+        *out = point->sneakMode;
         r = PLAYER_SUBSTATE_CONTEXT_ENTER;
         self->targetPoint = point;
         break;

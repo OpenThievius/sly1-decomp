@@ -20,7 +20,7 @@ struct ListedCollisionPart : Collider {
     f32 ringRadius;         // 0x560: the radius of the ring round it the player circles
                             // (ChooseNearbyPlayerTarget; FindRingPointTowardCollider stands 70 out)
     s32 heldLimit;          // 0x564: how many pooled children it holds at most (a thrown one past it makes the earliest let go)
-    f32 f568;               // 0x568: 300.0 at set-up
+    f32 maxHeightAbove;     // 0x568: how far the player may be above it for it to be a leap target, 300.0 at set-up (ControlPlayerInAir)
     u8 pad56C[0x570 - 0x56C];
 };
 

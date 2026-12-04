@@ -34,7 +34,7 @@ struct PointObject : BaseObject {
 // resolved after loading (slot 15) into an object whose 0x398 it clears.
 struct TargetPoint : PointObject {
     PointObjectLink link;   // 0x50: the link in g_targetPointList
-    s32 mode58;             // 0x58: 0 or 1: how far the placement stands off (func_0016A240)
+    s32 sneakMode;          // 0x58: the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetPoint, ChooseNearbyPlayerTarget)
     f32 radius5C;           // 0x5C: the radius of the circle round the point
     s32 targetId;           // 0x60: -1 for none (-1 at setup)
     void* target;           // 0x64: the object targetId names
@@ -42,14 +42,15 @@ struct TargetPoint : PointObject {
     u8 pad6C[0x70 - 0x6C];
     f32 maxHeightAbove;     // 0x70: how far the player may be above it for it to be a landing
                             // target, no limit at setup (InitTargetPoint, ChoosePlayerTargetByCost)
-    u8 pad74[0x80 - 0x74];
+    s32 skipsTargetMemo;    // 0x74: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
+    u8 pad78[0x80 - 0x78];
 };
 
 // 0x80: registers itself in the table D_00264088 (slots 6, 7); an object id resolved after
 // loading (slot 16, func_0015A418 with 0x104).
 struct TargetFindingPoint : PointObject {
     PointObjectLink link;   // 0x50: the link in g_pointObjects
-    u8 pad58[0x5C - 0x58];
+    f32 radius;             // 0x58: how close the player's flight must pass for him to leap to it (ControlPlayerInAir)
     s32 targetId;           // 0x5C: -1 for none
     BaseObject* target;     // 0x60: what func_0015A418 returns for targetId
     u8 pad64[0x70 - 0x64];
@@ -60,7 +61,7 @@ struct ListedPointObject : PointObject {
     PointObjectLink link;   // 0x50: the link in World::list1C84
     f32 maxHeightAbove;     // 0x58: how far the player may be above it for it to be a landing
                             // target, no limit at setup (InitListedPointObject, ChoosePlayerTargetByCost)
-    u8 pad5C[0x60 - 0x5C];
+    s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
 };
 
 // 0x82: a string read from the level stream after the point (func_00192150 through

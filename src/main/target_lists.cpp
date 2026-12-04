@@ -352,7 +352,7 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 t)
     TransformPointBetweenFrames((PlacedObject*)self->parent, 0, &pos, &pos);
     TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &tangent, &tangent);
     f32 radius;
-    switch (self->mode40) {
+    switch (self->sneakMode) {
     case 0:
         radius = 20.0f;
         break;
@@ -370,7 +370,7 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 t)
     }
     if (angleOut) {
         *angleOut = ArctangentOfRatio(-tangent.x, tangent.y);
-        if (self->mode40 == 1) {
+        if (self->sneakMode == 1) {
             *angleOut = WrapAngle(*angleOut + 3.14159274f);
         }
     }
@@ -462,7 +462,7 @@ void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 t)
     f32 angle = t / self->radius5C;
     if (out) {
         f32 radius = self->radius5C;
-        switch (self->mode58) {
+        switch (self->sneakMode) {
         case 0:
             radius += 20.0f;
             break;
@@ -476,7 +476,7 @@ void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 t)
     }
     if (angleOut) {
         *angleOut = angle;
-        if (self->mode58 == 1)
+        if (self->sneakMode == 1)
             *angleOut = WrapAngle(angle + 3.14159274f);
     }
 }
@@ -494,7 +494,7 @@ void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut)
 }
 
 // Initialiser of class 0x3A: a collider with springs and ramps set to scale 3 (2 for the
-// rotation ramp) and f568 = 300.
+// rotation ramp) and a leap height limit of 300.
 void InitListedCollisionPart(ListedCollisionPart* self)
 {
     f32 k = 3.0f;
@@ -503,7 +503,7 @@ void InitListedCollisionPart(ListedCollisionPart* self)
     SetScaledSpinSpring(self, k);
     SetScaledPositionRamp(self, k);
     SetScaledRotationRamp(self, 2.0f);
-    self->f568 = 300.0f;
+    self->maxHeightAbove = 300.0f;
 }
 
 // Loads a listed collision part: its collider data, then marks its link record (allocating it

@@ -15,7 +15,7 @@ func_0016A1B0	PostLoadTargetPoint	class 0x7F at table offset 0x4C: when targetId
 func_0016A1F8	CopyTargetPoint	class 0x7F slot 9: saves the keep word, calls CopyObjectData and restores it
 func_0016A240	PlaceOnTargetPoint	the target point's (class 0x7F) counterpart of PlaceOnTargetCurve: turns a length into an angle around the point over its radius (+0x5C), places a point on the circle 20 (kind 0) or 70 (kind 1) wider (ComputePolarOffset, ConvertPositionToWorld) and writes the heading, turned by pi for kind 1
 func_0016A320	PlaceTargetPointNearCollider	takes the angle of the active switched collider around the target point (ArctangentOfRatio), times the radius +0x5C, and places at that length with PlaceOnTargetPoint; the target point's FindTargetCurveLengthNearCollider
-func_0016A3A8	InitListedCollisionPart	class 0x3A slot 0: InitCollider, calls func_00129FB0, func_0012A080 and func_0012A150 with 3.0 and func_0012A270 with 2.0, and sets f568 to 300.0
+func_0016A3A8	InitListedCollisionPart	class 0x3A slot 0: InitCollider, calls func_00129FB0, func_0012A080 and func_0012A150 with 3.0 and func_0012A270 with 2.0, and sets maxHeightAbove (+0x568) to 300.0
 func_0016A420	LoadListedCollisionPart	class 0x3A at table offset 0x38 (LoadAgent in class 8): LoadCollider, then allocates a 0xC0-byte block if the object has none, sets bit 0 of a flag byte in it and copies 48 bytes of constants from D_002483D0
 func_0016A490	AddToPartList	Slot 6: runs the base step, then appends the object to the list at D_00262708 with func_00152470.
 func_0016A4C8	RemoveFromPartList	Slot 7: runs the base step, then removes the object from the list at D_00262708 with func_00152600.

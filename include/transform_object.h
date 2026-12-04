@@ -149,12 +149,14 @@ struct AimSpot : TransformObject {
 // (ATTACK_KIND_HOOK), with the sounds of catching it and letting go and how far above the player
 // it is taken as a target (InitHookSpot).
 struct HookSpot : AimSpot {
-    u8 padA0[0xA8 - 0xA0];
+    s32 swingFacing;        // 0xA0: the way the player faces as he catches it: 0 chosen by the stick, 1 forward, 2 reversed (SetPlayerState)
+    u8 padA4[0xA8 - 0xA4];
     s32 grabSound;          // 0xA8: 8, played as the player catches it (SetPlayerState)
     s32 releaseSound;       // 0xAC: 9, played as the player lets go (SetPlayerCaneMode)
     u8 padB0[0xB4 - 0xB0];
     f32 maxHeightAbove;     // 0xB4: no limit at set-up (ChoosePlayerTargetByCost)
-    u8 padB8[0xC0 - 0xB8];
+    s32 skipsTargetMemo;    // 0xB8: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
+    u8 padBC[0xC0 - 0xBC];
 };
 
 // Each class ends at its descriptor's size.

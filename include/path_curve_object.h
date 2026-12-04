@@ -31,7 +31,7 @@ struct PathCurveObject : BaseObject {
 // 0x398 it clears.
 struct TargetCurve : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in g_targetCurveList
-    s32 mode40;             // 0x40: 0 or 1: how far the placement stands off (func_00169E20)
+    s32 sneakMode;          // 0x40: the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetCurve, ChooseNearbyPlayerTarget)
     s32 targetId;           // 0x44: -1 for none
     void* target;           // 0x48: the object targetId names
     s32 f4C;                // 0x4C: 1 at setup
@@ -39,7 +39,7 @@ struct TargetCurve : PathCurveObject {
     u8 pad54[0x58 - 0x54];
     f32 maxHeightAbove;     // 0x58: how far the player may be above it for it to be a landing
                             // target, the largest float at setup (D_0024A794, ChoosePlayerTargetByCost)
-    s32 f5C;                // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
+    s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
 };
 
 struct __attribute__((aligned(16))) TargetVectorQuad { u8 b[16]; };
@@ -52,10 +52,10 @@ struct TargetVector : PathCurveObject {
     TargetVectorQuad q40;   // 0x40
     s32 grabSound;          // 0x50: 8 at setup, played as the player takes hold (SetPlayerState)
     s32 releaseSound;       // 0x54: 9 at setup, played as the player lets go (SetPlayerCaneMode)
-    s32 f58;                // 0x58: -1 at setup
+    s32 climbFlip;          // 0x58: 0, the player climbs it as it runs; 1, flipped; otherwise (-1 at setup) chosen by its slope where he takes hold (SetPlayerState)
     f32 maxHeightAbove;     // 0x5C: how far the player may be above it for it to be a landing
                             // target, no limit at setup (ChoosePlayerTargetByCost)
-    u8 pad60[0x64 - 0x60];
+    s32 skipsTargetMemo;    // 0x60: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
     s32 targetId;           // 0x64: -1 for none
     BaseObject* target;     // 0x68: what func_0015A418 returns for targetId
     u8 pad6C[0x70 - 0x6C];
@@ -71,7 +71,7 @@ struct Rail : PathCurveObject {
     f32 slideGravityScale;  // 0x48: the share of gravity that drives the slide [inference]
     f32 maxHeightAbove;     // 0x4C: how far the player may be above it for it to be a landing
                             // target, no limit at setup (ChoosePlayerTargetByCost)
-    u8 pad50[0x54 - 0x50];
+    s32 skipsTargetMemo;    // 0x50: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
     s32 steerGuideId;       // 0x54: -1 for none
     PathCurveObject* steerGuide; // 0x58: the curve whose direction the stick is compared with to choose the way along the rail, when set (ControlPlayerOnTarget) [inference]
 };
