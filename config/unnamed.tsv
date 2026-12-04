@@ -381,7 +381,7 @@ include/attachment.h:AimAttachment.f84	no reader	union alias of p80)
 include/attachment.h:AnimationPlayer.f54	role not shown	an 8-byte array handed to RegisterObjectGroup/UnregisterObjectGroup)
 include/attachment.h:OwnerSnapshotAttachment.f80	role not shown	copy of the link value, set at init only)
 include/attachment.h:OwnerSnapshotAttachment.f84	no reader	
-include/base_object.h:BaseObject.f0C	role not shown	a flag word tested nonzero on the other object by TestOtherFlagged)
+include/base_object.h:BaseObject.f0C	no reader	nothing reads it; HasObjectEventFlags reads the event's word at 0x0C, not the object's)
 include/buffered_stream.h:BufferedStream.f38	no reader	cleared at open)
 include/buffered_stream.h:BufferedStream.f44	no reader	cleared at open)
 include/buffered_stream.h:BufferedStream.f50	no reader	cleared at open)
@@ -484,7 +484,6 @@ include/mpeg_decoder.h:MpegDecoder.fE8	value only	only ever cleared)
 include/mpeg_decoder.h:MpegDecoder.fF0	role not shown	1 at init, never set to a value)
 include/mpeg_decoder.h:MpegDecoder.fF8	role not shown	0 at init; compared with 1 and 2)
 include/mpeg_decoder.h:MpegMacroblock.f134	no reader	
-include/node_query.h:NodeQuery.f00	role not shown	union with p00; a first word two functions use differently)
 include/object_cycler.h:ObjectCycler.f5DC	role not shown	a packed float pair kept across the copy)
 include/object_message.h:ObjectMessage.f30	role not shown	a float whose meaning depends on the event kind)
 include/object_message.h:ObjectMessage.f38	role not shown	a pointer whose meaning depends on the event kind)
@@ -687,7 +686,6 @@ include/switched_collider.h:World5ModeCollider.f668	role not shown	read in a few
 include/switched_collider.h:World5ModeCollider.f680	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:World5ModeCollider.f6E8	role not shown	read in a few places, none shows what it holds
 include/target_follower.h:FollowerStateGraph.f38	no reader	
-include/target_follower.h:FollowerStepRecord.f44	role not shown	set from the tune object's +0x318 before ChooseObjectPoolItem)
 include/target_follower.h:TargetFollower.f57C	no reader	loaded by id only)
 include/target_follower.h:TargetFollower.f580	no reader	loaded by id only)
 include/target_follower.h:TargetFollower.f584	no reader	loaded by id only)
@@ -789,8 +787,6 @@ src/main/game_progress.cpp:ClearedRecord.f4	role not shown	words of a cleared re
 src/main/game_progress.cpp:VertexBatch.f94	no reader	set to -1 at set-up)
 src/main/swamp_skiff.cpp:GaugeCarrierRecord.f18C	role not shown	assigned from f678 or the held object's f55C, never read)
 src/main/swamp_skiff.cpp:GaugeHeld.f55C	role not shown	copied into a carrier record field, never used otherwise)
-src/main/swamp_skiff.cpp:NodeQueryFrame.f00	no reader	slots of a local query frame)
-src/main/swamp_skiff.cpp:NodeQueryFrame.f08	no reader	slots of a local query frame)
 src/main/link_constraint.cpp:LeapTarget.f88	no reader	set to 1 at set-up)
 src/main/link_constraint.cpp:LeapTarget.fA8	no reader	set to 8 at set-up)
 src/main/link_constraint.cpp:LeapTarget.fAC	no reader	set to 9 at set-up)

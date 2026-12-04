@@ -38,6 +38,7 @@
 #include "screen_fade.h"
 #include "transform_object.h"
 #include "oscillator.h"
+#include "object_pool.h"
 #include "camera.h"
 #include "game_progress.h"
 #include "agent_squad.h"
@@ -2654,21 +2655,6 @@ struct TempoNoticeRec {
     s32 id;                 // 0x08
 };
 
-struct TempoLineSub {
-    u8 pad00[0x78];
-    f32 life;               // 0x78: how long the launched line object lives
-};
-
-struct TempoLine {
-    u8 pad00[0x48];
-    u8* rec;                // 0x48
-    u8 pad4C[0x60 - 0x4C];
-    TempoLineSub sub;       // 0x60
-    u8 padDC[0xF0 - 0xDC];
-    Vec4 vF0;              // 0xF0
-};
-
-struct ObjectPoolLaunch;
 struct AgentNotification;
 struct Agent;
 void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg);
@@ -2689,22 +2675,22 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
     switch (kind) {
     case 0x13:
         if (rec->object == self->statePlayer && rec->id == 0x1A5) {
-            TempoLine* line = (TempoLine*)self->notePools[self->castNote];
-            ChooseObjectPoolItem((ObjectPool*)line);
-            TempoLineSub* sub = &line->sub;
+            ObjectPool* line = (ObjectPool*)self->notePools[self->castNote];
+            ChooseObjectPoolItem(line);
+            ObjectPoolLaunch* sub = &line->launch;
             f32 half = self->beatLength * 0.5f;
             f32 t = self->responseDelaySeconds + self->castTime - g_gameTime[0] + ((MzRubyDodgeCollider*)self->dodgeCollider)->timingWindowBeats * half;
-            u8* r = line->rec;
+            u8* r = (u8*)line->chosenObject;
             FramePoint_001EBD10* fp = (FramePoint_001EBD10*)((MzRubyDodgeCollider*)self->dodgeCollider)->noteTargets[self->castNote];
-            GetObjectPoolLaunchTransform((ObjectPoolLaunch*)sub, &a, b.r, 0);
+            GetObjectPoolLaunchTransform(sub, &a, b.r, 0);
             ComputeObjectFrameAtTime((PlacedObject*)fp->object, 0, t, &p, &rot, 0, 0);
-            Vu0::Q(line->vF0) = Vu0::Add(Vu0::Q(p), Vu0::Rotate(rot, Vu0::Q(fp->point)));
-            f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(line->vF0)))) / t;
+            Vu0::Q(line->target.point) = Vu0::Add(Vu0::Q(p), Vu0::Rotate(rot, Vu0::Q(fp->point)));
+            f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(line->target.point)))) / t;
             // the object's class is not known
             *(f32*)(r + 0x690) = d;
             *(f32*)(r + 0x6F0) = d;
-            sub->life = t * 1.25f;
-            LaunchChosenPoolObject((ObjectPool*)line, 1);
+            sub->lifetime = t * 1.25f;
+            LaunchChosenPoolObject(line, 1);
             return;
         }
         break;

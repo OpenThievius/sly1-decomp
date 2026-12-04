@@ -11,6 +11,7 @@
 #include "asm_functions.h"
 #include "warp_page.h"
 #include "oscillator.h"
+#include "object_event.h"
 #include "camera.h"
 #include "game_clock.h"
 #include "list_iter.h"
@@ -60,7 +61,6 @@ struct VectorList4;
 // Types other files define, named by the parameters of their functions declared here.
 struct TargetArcSource;
 struct TargetHit;
-struct NodeQuery;
 
 struct NoiseOctave { f32 w; f32 x; f32 y; f32 z; };
 struct NoiseBlend { f32 lo; f32 hi; f32 scale; s32 count; NoiseOctave items[1]; };
@@ -252,15 +252,7 @@ void AddTrackedNode(ContactTrackerRecord* self, BaseObject* n);
 
 s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list);
-
-struct GathererQuery {
-    ContactTracker* self;
-    ObjectGatherer* obj;
-    u8 pad[0x18];
-    Vec4 q20;
-    Vec4 q30;
-};
+PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list);
 
 struct AddGathererContact {
     static void Of(ContactTracker* self, ObjectGatherer* p, Vec4* a, Vec4* b)
@@ -1468,9 +1460,9 @@ void InitContactTracker(ContactTracker* self)
 void StartContactTracker(ContactTracker* self) { StartPlacedObject(self); FillTrackedNodes(&self->rec); }
 
 // Per-frame update of a contact tracker: collects the objects of kind 0x41 that touch it or its
-// children (with the contact point and normal), then queries a node for each.
+// children (with the contact point and normal), then sends each an event (DeliverObjectEvent).
 void CollectTouchingObjects(ContactTracker* self, f32 dt) {
-    GathererQuery tmp;
+    ObjectEvent ev;
     ObjectGatherer* p;
     UpdateCollider(self, dt);
     self->count = 0;
@@ -1488,15 +1480,15 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt) {
             }
         }
     }
-    FillMemory(&tmp, 0, 0x40);
+    FillMemory(&ev, 0, 0x40);
     for (s32 i = 0; i < self->count; i++) {
         HeldContact* s = &self->slots[i];
         p = (ObjectGatherer*)s->obj;
-        tmp.self = self;
-        tmp.obj = p;
-        tmp.q20 = p->v140;
-        tmp.q30 = p->v150;
-        FindNodeForQuery((NodeQuery*)&tmp, 0, 0);
+        ev.source = self;
+        ev.target = p;
+        ev.pos = p->v140;
+        ev.velocity = p->v150;
+        DeliverObjectEvent(&ev, 0, 0);
     }
 }
 

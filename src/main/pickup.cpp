@@ -9,6 +9,7 @@
 #include "mul_rotation.h"
 #include "asm_func.h"
 #include "pickup.h"
+#include "object_event.h"
 #include "world.h"
 #include "scaled_offset_object.h"
 #include "game_progress.h"
@@ -289,10 +290,10 @@ void InitPickup(Pickup* self)
     AppendToList(&self->world->pickupList, self);
     s32 v = TakeFlagTableIndex((FlagTable*)g_flagTable);
     self->collectedFlagIndex = v;
-    self->tint[2] = 0x10;
-    self->tint[1] = 0x10;
-    self->tint[0] = 0x10;
-    self->tint[3] = 0x10;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK] = OBJECT_EVENT_FLAG_STRIKE;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE] = OBJECT_EVENT_FLAG_STRIKE;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE] = OBJECT_EVENT_FLAG_STRIKE;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE] = OBJECT_EVENT_FLAG_STRIKE;
     self->collectible = 1;
 }
 
@@ -725,12 +726,12 @@ void CollectPickupNearPlayer(Pickup* self)
     }
 }
 
-// A contact whose object has flag 0x10 collects a collectible pickup [inference: a swing of the
-// cane]; always returns 1.
-s32 HandlePickupContact(Pickup* self, ContactObject* b)
+// An event that strikes (OBJECT_EVENT_FLAG_STRIKE, which a pickup's bytes give every attack but
+// Dive Collection's landing) collects a collectible pickup; always returns 1.
+s32 HandlePickupContact(Pickup* self, ObjectEvent* ev)
 {
     if (self->collectible != 0) {
-        if (b->fC & 0x10) {
+        if (ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
             self->desc02()->m2F(self, PICKUP_STATE_COLLECTED);
         }
     }

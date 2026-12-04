@@ -3,7 +3,7 @@
 // and the tiki torch's start. Its name is ours, after the swamp skiff and its piranhas, which hold
 // most of its code.
 #include "common.h"
-#include "attack_kind.h"
+#include "object_event.h"
 #include "minigame_stage.h"
 #include "asm_functions.h"
 #include "switched_collider.h"
@@ -36,8 +36,6 @@
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
 
-// Types other files define, named by the parameters of their functions declared here.
-struct NodeQuery;
 extern f32 g_gameTime[];
 #include "list_iter.h"
 #include "object_group.h"
@@ -223,16 +221,7 @@ struct Agent;
 
 
 struct ObjectGatherer;
-// The query FindNodeForQuery takes, in the 0x40-byte local retail keeps.
-struct NodeQueryFrame {
-    void* f00;
-    void* hold;
-    s32 f08;
-    s32 out;
-    s32 kind;
-    u8 pad14[0x40 - 0x14];
-};
-PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list);
+PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list);
 
 // The file's .data, in retail's order.
 f32 g_swampSkiffNoticeTopSpeed = 2200.0f;
@@ -1270,7 +1259,7 @@ void HandlePiranhaAgentNotification(PiranhaAgent* self, s32 code, AgentValueNoti
 }
 
 // Per-frame update of an agent: when the active collider is a swamp skiff with a drop zone
-// attached and the agent is inside that zone and a node query finds it, it counts one more waiting
+// attached and the agent is inside that zone and takes a cane event of its own (DeliverObjectEvent), it counts one more waiting
 // agent for that collider (limited by a maximum) and, if no placement is scheduled, schedules one.
 // Then does the base agent's update.
 void UpdatePiranhaAgent(PiranhaAgent* s1, f32 f)
@@ -1281,11 +1270,11 @@ void UpdatePiranhaAgent(PiranhaAgent* s1, f32 f)
         if (s0->dropZone != 0) {
             if (IsObjectAttached((BaseObject*)s0->dropZone) != 0) {
                 if (TestPointAgainstObjectShape((ObjectGatherer*)s0->dropZone, &s1->v140) != 0) {
-                    NodeQueryFrame t;
-                    t.f00 = s1;
-                    t.kind = ATTACK_KIND_CANE;
-                    t.hold = s1;
-                    if (FindNodeForQuery((NodeQuery*)&t, 0, 0) != 0) {
+                    ObjectEvent ev;
+                    ev.source = s1;
+                    ev.attackMask = ATTACK_KIND_CANE;
+                    ev.target = s1;
+                    if (DeliverObjectEvent(&ev, 0, 0) != 0) {
                         s32 n = s0->fuelShots + 1;
                         if (!(n < g_swampSkiffMaxFuelShots)) {
                             n = g_swampSkiffMaxFuelShots;

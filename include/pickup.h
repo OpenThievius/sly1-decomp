@@ -26,7 +26,6 @@ enum PickupClass {
 
 #include "placed_object.h"
 struct Camera;
-struct ContactObject;
 struct Pickup;
 
 
@@ -37,18 +36,6 @@ struct PickupListener {
 };
 
 struct Pickup;
-
-// An object a message names whose flags (+0xC) func_001473E0 tests; the player's modes read its
-// class table, its parent and its root.
-struct ContactObject {
-    s32* vtbl;              // 0x00
-    u8 pad4[0xC - 4];
-    s32 fC;                 // 0x0C
-    u8 pad10[0x18 - 0x10];
-    ContactObject* parent;  // 0x18
-    u8 pad1C[0x50 - 0x1C];
-    s32 root;               // 0x50
-};
 
 // The states of a pickup (Pickup::state), set through its class's slot 47 (SetPickupState and the
 // subclasses' setters, which act on PICKUP_STATE_COLLECTED and move on).
@@ -144,7 +131,7 @@ void InitPickup(Pickup* self);                       // 0x55 slot 0
 void LoadPickup(Pickup* self, void* arg);         // 0x55 slot 10
 void CopyPickup(Pickup* self, void* arg);          // 0x55 slot 9
 void StartPickup(Pickup* self);                       // 0x55 slot 16
-s32 HandlePickupContact(Pickup* self, ContactObject* b);           // 0x55 slot 45
+s32 HandlePickupContact(Pickup* self, ObjectEvent* ev);           // 0x55 slot 45
 void UpdatePickup(Pickup* self, f32 dt);                     // 0x55 slot 17 (original assembly)
 void SetPickupState(Pickup* self, s32 state);              // 0x55 slot 47
 void InitCoinPickup(CoinPickup* self);                       // 0x58 slot 0

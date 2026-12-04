@@ -93,12 +93,7 @@ extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 extern "C" void SyncDataCache(s32 a);
 // func_001EA4B8 takes its float arguments first: the caller then sets $f14 before $a0.
 struct RampProfile;
-// An object event, and notification 0x17 that passes its id on.
-struct AgentEvent { s32 id; };
-struct EventNotice {
-    SeekingAgent* self;
-    s32 id;
-};
+#include "object_event.h"
 struct BufferedStream;
 s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev);
 extern s32 g_buttonCodeFlags;
@@ -520,20 +515,20 @@ s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* arg)
 
 // Sets hitsLeft to 1 when Sly has a lucky charm (HasLuckyCharm) and the request was not from the pool, else 0; runs
 // the agent's event handling and, if it took the event, notifies the agent's method 0x0E with kind
-// 0x17 and the event's id. Returns 1 when handled.
-s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, AgentEvent* msg)
+// 0x17 and the event's source. Returns 1 when handled.
+s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, ObjectEvent* ev)
 {
-    EventNotice args;
+    HitNotice args;
     if (HasLuckyCharm() != 0 && self->requestInPool == 0) {
         self->hitsLeft = 1;
     } else {
         self->hitsLeft = 0;
     }
-    if (HandleAgentObjectEvent(self, (ObjectEvent*)msg) == 0) {
+    if (HandleAgentObjectEvent(self, ev) == 0) {
         return 0;
     }
-    args.self = self;
-    args.id = msg->id;
+    args.receiver = self;
+    args.source = ev->source;
     self->desc->m0E(self, 0x17, &args);
     return 1;
 }

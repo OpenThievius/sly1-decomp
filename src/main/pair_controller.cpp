@@ -48,7 +48,6 @@
 #include "asm_func.h"
 #include "mul_rotation.h"
 #include "ramp_profile.h"
-#include "node_query.h"
 #include "object_finder.h"
 #include "list_walk.h"
 #include "functions/base_object.h"
@@ -1967,7 +1966,7 @@ s32 HandlePairedHit(PairedObject* o, ObjectEvent* ev) {
             if (t) {
                 SlotMessage m;
                 m.kind = 6;
-                m.va = ev->direction;
+                m.va = ev->velocity;
                 m.vb = ev->pos;
                 m.va.z += 3000.0f;
                 t->desc->m1B(t, &m);
@@ -2125,7 +2124,7 @@ s32 ApplyHitTargetHit(HitTarget* self, ObjectEvent* ev)
         void* obj = self->notifyRecord;
         if (obj != 0) {
             SlotMessage msg;
-            msg.va = ev->direction;
+            msg.va = ev->velocity;
             f32 f = msg.va.z + 1000.0f;
             msg.kind = 6;
             msg.vb = ev->pos;

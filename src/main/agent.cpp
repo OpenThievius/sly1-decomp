@@ -15,7 +15,6 @@
 #include "globals.h"
 #include "agent_squad.h"
 #include "flag_table.h"
-#include "node_query.h"
 #include "state_reset_object.h"
 #include "object_pool.h"
 #include "animation.h"
@@ -135,7 +134,7 @@ void InitAgent(Agent* self)
     self->copySource = self;
     self->tauntTime = d;
     self->loseTargetTime = d;
-    self->tint[3] = 0x20;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE] = OBJECT_EVENT_FLAG_DAMAGE;
     s3[1] = 2.5f;
     self->tauntDelayMin = 0;
     s4[1] = 0.8f;
@@ -322,11 +321,10 @@ void UnregisterAgent(Agent* self)
 }
 
 extern f32 g_gameClock[];
-extern f32 g_unitRange[];
 
 static inline f32 LimitToUnitRange(f32 g)
 {
-    f32* range = g_unitRange;
+    f32* range = &g_unitRange.lo;
     f32 lo = range[0];
     f32 hi = range[1];
     f32 r;
@@ -1446,12 +1444,6 @@ s32 GetAgentSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE
 struct HitRequest;
 
 
-struct AgentNotice {
-    Agent* self;
-    PlacedObject* obj;
-};
-
-struct ObjectEvent;
 extern const Vec4 g_unitXVector;
 
 // The agent's reaction to a hit on an object: ignored while requests are blocked or the object is
@@ -1481,9 +1473,9 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
         }
     }
     if (self->turnsToPush != 0) {
-        if (0.0001f < Vu0::ToFloat(Vu0::Length(Vu0::Q(ev->direction)))) {
+        if (0.0001f < Vu0::ToFloat(Vu0::Length(Vu0::Q(ev->velocity)))) {
             self->facingLocked = 0;
-            f32 heading = ArctangentOfRatio(-ev->direction.y, -ev->direction.x);
+            f32 heading = ArctangentOfRatio(-ev->velocity.y, -ev->velocity.x);
             f32 turn = WrapAngle(heading - self->heading);
             SetAgentFacingAngles(self, WrapAngle(self->heading + turn * *(f32*)&self->fBD0), self->pitch);
             TurnColliderTowardHeading(self);
@@ -1497,43 +1489,41 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
         if (ev->source != 0 && (ev->source->desc->flags & 1) != 0) {
             Vu0::Q(msg.va) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(ev->source->v140)), Vu0::Length(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(ev->source->v140))));
         } else {
-            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->direction), Vu0::Q(g_unitXVector)));
+            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
         }
         self->memberGroup->desc->m1B(self->memberGroup, &msg);
     }
-    ((AgentNotice*)&msg)->self = self;
-    ((AgentNotice*)&msg)->obj = ev->source;
+    ((HitNotice*)&msg)->receiver = self;
+    ((HitNotice*)&msg)->source = ev->source;
     self->desc->m0E(self, 0x17, &msg);
     return handled;
 }
 
-// What slot 76 is asked about: a kind and the object concerned.
-
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list);
+PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list);
 
-// Slot 76 of the agent: refuses (0) when slot 75 refuses the kind; otherwise builds a node query
-// from the request (its object, kind and the agent's position) and returns whether a node accepts
-// it.
+// Slot 76 of the agent: refuses (0) when slot 75 refuses the kind; otherwise builds an event from
+// the request (its source, an attack kind from the request's kind, the agent as target at its
+// position) and returns whether an object takes it.
 s32 ApplyHitToAgent(Agent* self, HitRequest* req)
 {
-    NodeQuery f;
+    ObjectEvent f;
 
     if (self->desc05()->m4B(self, req->kind) != 0) return 0;
     FillMemory(&f, 0, 0x40);
-    f.p00 = req->source;
-    f.hold = self;
+    f.source = (PlacedObject*)req->source;
+    f.target = self;
     if (req->kind == HIT_KIND_SINK) {
-        f.kind = req->kind;
-    } else if (f.p00 == 0) {
-        f.kind = ATTACK_KIND_CANE;
-    } else if (((BaseObject*)f.p00)->desc->flags & 0x20) {
-        f.kind = ATTACK_KIND_PROJECTILE;
+        f.attackMask = req->kind;
+    } else if (f.source == 0) {
+        f.attackMask = ATTACK_KIND_CANE;
+    } else if (f.source->desc->flags & 0x20) {
+        f.attackMask = ATTACK_KIND_PROJECTILE;
     } else {
-        f.kind = ATTACK_KIND_CANE;
+        f.attackMask = ATTACK_KIND_CANE;
     }
     f.pos = self->v140;
-    return FindNodeForQuery(&f, 0, 0) != 0;
+    return DeliverObjectEvent(&f, 0, 0) != 0;
 }
 
 // Slot 75 of the agent: true while the agent's requests are blocked.
@@ -1817,7 +1807,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
             ObjectPool* g = (ObjectPool*)self->projectilePool;
             if (g != 0) {
                 if (g->targetId == -1) {
-                    g->targetFrameObject = self->desc08()->m62(self);
+                    g->target.frameObject = (PlacedObject*)self->desc08()->m62(self);
                 }
                 LaunchChosenPoolObject((ObjectPool*)self->projectilePool, 1);
             }
@@ -1871,8 +1861,6 @@ s32 AnswerAgentSearchPoll(void)
     return 2;
 }
 
-extern f32 g_unitRange[];
-
 static inline f32 Limit(f32 g, f32 lo, f32 hi)
 {
     if (g < lo) return lo;
@@ -1901,7 +1889,7 @@ s32 CanAgentAttackTarget(Agent* self)
     }
     f32 bearing = __builtin_fabsf(ComputeAgentTargetBearing(self));
     f32 g = g_agentTargetRangeCoefficients.c[0] + dist * (g_agentTargetRangeCoefficients.c[1] + dist * g_agentTargetRangeCoefficients.c[2]);
-    g = Limit(g, g_unitRange[0], g_unitRange[1]);
+    g = Limit(g, g_unitRange.lo, g_unitRange.hi);
     if (self->attackAngleLimit < g * bearing) {
         return 0;
     }
@@ -2268,19 +2256,19 @@ void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other)
 
 void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* origin, Vec4* vel, Vec4* velSum, Vec4* spin, Vec4* spinSum);
 
-// A query for the node an agent's contact leads to: the agent, the part it touched and where
-// the agent is.
-inline void InitAgentContactQuery(NodeQuery* q, Agent* self, Collider* part)
+// The event an agent's contact sends: the agent, the part it touched as target and where the
+// agent is.
+inline void InitAgentContactEvent(ObjectEvent* ev, Agent* self, Collider* part)
 {
-    FillMemory(q, 0, 0x40);
-    q->pos = self->v140;
-    q->hold = part;
-    q->p00 = self;
+    FillMemory(ev, 0, 0x40);
+    ev->pos = self->v140;
+    ev->target = part;
+    ev->source = self;
 }
 
 // Acts on the contacts CollideAgentWithObject gathered: for the first contact one of its mesh key
 // objects makes with another object, it sends that object a hit request (for a launch it sets
-// launchVelocity, boosted and clamped from the part's motion) or else runs a node query, then frees
+// launchVelocity, boosted and clamped from the part's motion) or else sends it a cane event, then frees
 // the contacts. Skipped briefly after the player has just attacked this agent.
 void DeliverAgentAttackHits(Agent* self)
 {
@@ -2358,11 +2346,11 @@ void DeliverAgentAttackHits(Agent* self)
                     }
                     ((SwitchedCollider*)part)->desc05()->m4C((SwitchedCollider*)part, &msg);
                 } else {
-                    NodeQuery q;
-                    InitAgentContactQuery(&q, self, part);
-                    ComputeObjectMotionInFrame(c->end[j].part, 0, &other->point, &q.dir, 0, 0, 0);
-                    q.kind = ATTACK_KIND_CANE;
-                    FindNodeForQuery(&q, 0, 0);
+                    ObjectEvent ev;
+                    InitAgentContactEvent(&ev, self, part);
+                    ComputeObjectMotionInFrame(c->end[j].part, 0, &other->point, &ev.velocity, 0, 0, 0);
+                    ev.attackMask = ATTACK_KIND_CANE;
+                    DeliverObjectEvent(&ev, 0, 0);
                 }
                 for (i = 0; i < self->attackPartCount; i++) {
                     ((BaseObject*)self->attackParts[i].obj)->desc->m03((BaseObject*)self->attackParts[i].obj);

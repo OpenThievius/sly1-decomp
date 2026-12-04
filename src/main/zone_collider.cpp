@@ -62,11 +62,11 @@ void InitMaskedCollider(MaskedCollider* self)
     o->scaleMax = 1.2f;
     o->hitLimit = 1;
     o->impulseScale = 1.0f;
-    o->tintByte4 = 16;
-    o->tint[3] = 16;
-    o->tint[2] = 16;
-    o->tint[1] = 16;
-    o->tint[0] = 16;
+    o->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING] = OBJECT_EVENT_FLAG_STRIKE;
+    o->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE] = OBJECT_EVENT_FLAG_STRIKE;
+    o->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK] = OBJECT_EVENT_FLAG_STRIKE;
+    o->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE] = OBJECT_EVENT_FLAG_STRIKE;
+    o->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE] = OBJECT_EVENT_FLAG_STRIKE;
     o->id688 = TakeFlagTableIndex((FlagTable*)g_flagTable);
     o->receiverKey = -1;
 }
@@ -223,26 +223,13 @@ void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
 
 struct PathFollower;
 
-// The contact event func_0013D0B0 takes: the object that touched, a strength, two flag words and
-// two vectors.
-struct ContactEvent_0013D0B0 {
-    PlacedObject* obj;      // 0x00
-    u8 pad04[4];
-    f32 strength;           // 0x08
-    u32 flags;              // 0x0C
-    u32 flags10;            // 0x10
-    u8 pad14[0x20 - 0x14];
-    Vec4 v20;              // 0x20
-    Vec4 v30;              // 0x30
-};
-
 extern u8 g_padRecord[];
 
-// The masked collider's reaction to an event on another object: ignored while it holds something or
-// if the object is not one of its kinds or accepted (IsObjectAccepted). On an impact (flag 8) it
-// applies an impulse, and on a hit (flag 0x10) it shakes the pad when the player did it, raises
+// The masked collider's reaction to an event from another object: ignored while it holds something
+// or if the source is not one of its kinds or accepted (IsObjectAccepted). On a knock it applies an
+// impulse, and on a strike it shakes the pad when the player did it (not with a projectile), raises
 // script event 0x14 and calls its method 0x48 once the count reaches its limit.
-s32 HandleMaskedColliderEvent(MaskedCollider* self, ContactEvent_0013D0B0* ev)
+s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
 {
     Vec4 push;
     Vec4 k;
@@ -252,39 +239,39 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ContactEvent_0013D0B0* ev)
     if (self->hold != 0) {
         return 1;
     }
-    if (ev->flags == 0) {
+    if (ev->eventFlags == 0) {
         return 0;
     }
-    if (ev->obj == 0) {
+    if (ev->source == 0) {
         return 0;
     }
-    if ((ev->obj->desc->flags & 2) == 0) {
+    if ((ev->source->desc->flags & 2) == 0) {
         return 0;
     }
     for (i = 0; i < self->count668; i++) {
-        if (IsObjectOfKind((MaskedCollider*)ev->obj, (s32)self->list66C[i]) != 0) {
+        if (IsObjectOfKind((MaskedCollider*)ev->source, (s32)self->list66C[i]) != 0) {
             break;
         }
     }
     if (i >= self->count668) {
-        if (IsObjectAccepted(self, (PathFollower*)ev->obj) == 0) {
+        if (IsObjectAccepted(self, (PathFollower*)ev->source) == 0) {
             return 0;
         }
     }
-    if ((ev->flags & 4) != 0) {
+    if ((ev->eventFlags & OBJECT_EVENT_FLAG_4) != 0) {
         return 1;
     }
-    if ((ev->flags & 8) != 0) {
+    if ((ev->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
         Vu0::Q(k) = Vu0::FromFloatAt(self->impulseScale);
-        Vu0::Q(push) = Vu0::MulX(Vu0::Q(ev->v30), Vu0::Q(k));
+        Vu0::Q(push) = Vu0::MulX(Vu0::Q(ev->velocity), Vu0::Q(k));
         SetColliderAnchors(self, 0, 0, 0, 0);
-        ApplyColliderImpulseEvent(self, ev->strength, &ev->v20, &push);
+        ApplyColliderImpulseEvent(self, ev->strength, &ev->pos, &push);
     }
-    if ((ev->flags & 0x10) == 0) {
+    if ((ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) == 0) {
         return 1;
     }
-    if (ev->obj == GetActiveSwitchedCollider()) {
-        if ((ev->flags10 & 0x10) == 0) {
+    if (ev->source == GetActiveSwitchedCollider()) {
+        if ((ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
             StartPadRecordPattern((PadRecord*)g_padRecord, 9, 0.3f);
         }
     }
@@ -1804,10 +1791,10 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
 
 // After the base event handling, a handled event whose flags lack bit 4 sets mode 1 on a zone
 // that is in state 3 and in mode 0.
-s32 HandleTriggerZoneEvent(TriggerZone* a0, void* a1)
+s32 HandleTriggerZoneEvent(TriggerZone* a0, ObjectEvent* ev)
 {
-    s32 r = HandleObjectEvent(a0, (ObjectEvent*)a1);
-    if (r != 0 && (((ObjectEvent*)a1)->eventFlags & OBJECT_EVENT_FLAG_4) == 0 && a0->state == 3 && a0->zone.mode == 0) {
+    s32 r = HandleObjectEvent(a0, ev);
+    if (r != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_4) == 0 && a0->state == 3 && a0->zone.mode == 0) {
         SetTriggerZoneMode(a0, 1);
     }
     return r;

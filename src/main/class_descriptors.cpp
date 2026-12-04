@@ -85,7 +85,6 @@ struct HitRequest;
 // The types the method declarations below take, defined in the files of their methods.
 struct Agent;
 struct AgentDrawArgs;
-struct AgentEvent;
 struct AgentNotification;
 struct HitRequest;
 struct AgentValueNotice;
@@ -120,12 +119,9 @@ struct ConeVolume;
 struct BodyContact;
 struct BombRoosterAgent;
 struct ContactEnd03;
-struct ContactEvent;
-struct ContactEvent_0013D0B0;
 struct ContactLimit03;
 struct ContactListGlider;
 struct ContactListObject;
-struct ContactObject;
 struct ContactPair;
 struct ContactTracker;
 union Contact_001A4538;
@@ -134,7 +130,6 @@ struct CountedCollider;
 struct CountedNotice;
 struct CountedObject;
 struct CurrentPlacedObject;
-struct CyclerEventMessage;
 struct SprintHourglass;
 struct DrawScale;
 struct Effect;
@@ -148,7 +143,6 @@ struct FlaggedObject;
 struct FlaggedObjectSet;
 struct FollowableObject;
 struct FrameCameraController;
-struct GatherTrigger;
 struct SwampSkiff;
 struct PiranhaAgent;
 struct TikiTorch;
@@ -343,7 +337,7 @@ extern const ClassDescriptor<48> g_placedObjectClass = { &g_objectClass, 0x2, 0x
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<86> g_colliderClass = { &g_placedObjectClass, 0x3, 0x3, 0x550, {
     (Fn_Table)InitCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -428,7 +422,7 @@ extern const ClassDescriptor<48> g_objectSubGroupClass = { &g_placedObjectClass,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<48> g_lookupObjectClass = { &g_placedObjectClass, 0x4E, 0x1, 0x320, {
     (Fn_Table)InitLookupObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -442,7 +436,7 @@ extern const ClassDescriptor<48> g_lookupObjectClass = { &g_placedObjectClass, 0
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<48> g_coneVolumeClass = { &g_placedObjectClass, 0x51, 0x1, 0x620, {
     (Fn_Table)InitConeVolume, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -456,7 +450,7 @@ extern const ClassDescriptor<48> g_coneVolumeClass = { &g_placedObjectClass, 0x5
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<124> g_switchedColliderClass = { &g_colliderClass, 0x5, 0xB, 0x610, {
     (Fn_Table)InitSwitchedCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -566,7 +560,7 @@ extern const ClassDescriptor<48> g_onOffObjectClass = { &g_placedObjectClass, 0x
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawOnOffObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<74> g_maskedColliderClass = { &g_colliderClass, 0x20, 0x3, 0x6C0, {
     (Fn_Table)InitMaskedCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -733,7 +727,7 @@ extern const ClassDescriptor<48> D_00219260 = { &g_placedObjectClass, 0x4F, 0x1,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<72> D_00219330 = { &g_colliderClass, 0x2B, 0x3, 0x550, {
     (Fn_Table)InitCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -867,7 +861,7 @@ extern const ClassDescriptor<48> D_00219A20 = { &g_placedObjectClass, 0x52, 0x1,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawC52Object, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<72> g_effectOwnerClass = { &g_colliderClass, 0x1E, 0x3, 0x570, {
     (Fn_Table)InitEffectOwner, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -933,7 +927,7 @@ extern const ClassDescriptor<48> g_worldListedObjectClass = { &g_placedObjectCla
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)SubmitWorldListedObjectBlock, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<48> g_effectSpawnerClass = { &g_placedObjectClass, 0x50, 0x1, 0x350, {
     (Fn_Table)InitEffectSpawner, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -947,7 +941,7 @@ extern const ClassDescriptor<48> g_effectSpawnerClass = { &g_placedObjectClass, 
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<28> g_memberObjectClass = { &g_transformObjectClass, 0x77, 0x0, 0x90, {
     (Fn_Table)InitTransformObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -997,7 +991,7 @@ extern const ClassDescriptor<48> g_objectGroupClass = { &g_placedObjectClass, 0x
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ScreenElementMethods g_arcElementMethods = { (ElementIntFn)InitArcPoints, (ElementFn)CreateArcSprite, (ElementFn)UpdateArc, 0, 0, (ElementFn)ResetArc, 0, 0, (ElementTextFn)SetScreenElementText, (ElementFn)DrawArc, (ElementFn)QueueArcDraw, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetArcMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
 extern const ScreenElementMethods g_typedTextCaptionBoxMethods = { (ElementIntFn)InitTextPanel, (ElementFn)SetupTextPanel, (ElementFn)UpdateScreenElementSlide, (ElementIntFn)SetTextPanelOpen, (ElementPadFn)UpdatePanelStick, (ElementFn)ResetTextPanel, (ElementFn)ChooseTextPanelState, (ElementFn)EndTextPanelState, (ElementTextFn)SetTextPanelText, (ElementFn)DrawTextPanel, 0, (ElementTimeFn)GetTextPanelSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetTextPanelSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetTextPanelMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
@@ -1013,7 +1007,7 @@ extern const ClassDescriptor<48> g_stepSequenceClass = { &g_placedObjectClass, 0
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<28> g_targetCurveClass = { &g_pathCurveObjectClass, 0x6F, 0x0, 0x60, {
     (Fn_Table)InitTargetCurve, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1284,7 +1278,7 @@ extern const ClassDescriptor<48> g_redirectObjectClass = { &g_placedObjectClass,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)SimulateRedirectChain, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)SimulateRedirectChain, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<72> g_childGroupObjectClass = { &g_colliderClass, 0x3B, 0x23, 0x690, {
     (Fn_Table)InitChildGroupObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1568,7 +1562,7 @@ extern const ClassDescriptor<48> g_cameraPositionedObjectClass = { &g_placedObje
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<72> g_objectCyclerClass = { &g_colliderClass, 0x40, 0x3, 0x6A0, {
     (Fn_Table)InitObjectCycler, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1763,7 +1757,7 @@ extern const ClassDescriptor<48> g_stateWalkerObjectClass = { &g_placedObjectCla
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<48> g_stateWalkerGroupClass = { &g_placedObjectClass, 0x5D, 0x1, 0x330, {
     (Fn_Table)InitPlacedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1777,7 +1771,7 @@ extern const ClassDescriptor<48> g_stateWalkerGroupClass = { &g_placedObjectClas
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<84> D_0021D1D8 = { &g_switchedColliderClass, 0x17, 0xB, 0x800, {
     (Fn_Table)InitVault, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1843,7 +1837,7 @@ extern const ClassDescriptor<48> g_pairControllerClass = { &g_placedObjectClass,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, (Fn_Table)ShowPairControllerElement, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, (Fn_Table)ShowPairControllerElement, 0,
 } };
 extern const ClassDescriptor<84> g_walkerColliderClass = { &g_switchedColliderClass, 0x15, 0xB, 0x690, {
     (Fn_Table)InitWalkerCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2001,7 +1995,7 @@ extern const ClassDescriptor<48> g_scalingVolumeClass = { &g_placedObjectClass, 
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawScalingVolume, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<74> g_contactListObjectClass = { &g_childGroupObjectClass, 0x3C, 0x23, 0x6F0, {
     (Fn_Table)InitContactListObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2120,7 +2114,7 @@ extern const ClassDescriptor<48> g_textureRenderObjectClass = { &g_placedObjectC
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)QueuePlacedObjectDraw, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<48> g_stateResetObjectClass = { &g_placedObjectClass, 0x62, 0x1, 0x330, {
     (Fn_Table)InitStateResetObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2134,7 +2128,7 @@ extern const ClassDescriptor<48> g_stateResetObjectClass = { &g_placedObjectClas
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<100> g_raleighBossClass = { &g_coneAgentClass, 0xB, 0xB, 0xCA0, {
     (Fn_Table)InitRaleighBoss, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2288,7 +2282,7 @@ extern const ClassDescriptor<48> g_entryTableObjectClass = { &g_placedObjectClas
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<72> g_followableObjectClass = { &g_zoneColliderClass, 0x2A, 0x3, 0x7C0, {
     (Fn_Table)InitFollowableObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2623,7 +2617,7 @@ extern const ClassDescriptor<48> g_chickenHuntManagerClass = { &g_placedObjectCl
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, (Fn_Table)ShowChickenHuntDisplays, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, (Fn_Table)ShowChickenHuntDisplays, 0,
 } };
 extern const ClassDescriptor<84> g_pathFollowerClass = { &g_switchedColliderClass, 0x19, 0xB, 0xBB0, {
     (Fn_Table)InitPathFollower, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2820,7 +2814,7 @@ extern const ClassDescriptor<48> g_idLinkedObjectClass = { &g_placedObjectClass,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<48> g_warpPageClass = { &g_placedObjectClass, 0x67, 0x1, 0x570, {
     (Fn_Table)InitPlacedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2834,7 +2828,7 @@ extern const ClassDescriptor<48> g_warpPageClass = { &g_placedObjectClass, 0x67,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyWarpPageTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ScreenElementMethods g_mapScreenListMethods = { (ElementIntFn)InitScreenElement, (ElementFn)InitWarpMenu, (ElementFn)UpdateScreenElementSlide, (ElementIntFn)SetWarpMenuOpen, (ElementPadFn)HandleWarpMenuInput, (ElementFn)ResetScreenElement, 0, 0, (ElementTextFn)SetScreenElementText, (ElementFn)DrawWarpMenu, 0, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetScreenElementMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
 extern const ClassDescriptor<48> g_partHolderObjectClass = { &g_placedObjectClass, 0x6A, 0x1, 0x300, {
@@ -2849,7 +2843,7 @@ extern const ClassDescriptor<48> g_partHolderObjectClass = { &g_placedObjectClas
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<48> g_currentPlacedObjectClass = { &g_placedObjectClass, 0x69, 0x1, 0x350, {
     (Fn_Table)InitPlacedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2863,7 +2857,7 @@ extern const ClassDescriptor<48> g_currentPlacedObjectClass = { &g_placedObjectC
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ScreenElementMethods g_selectionCaptionMethods = { (ElementIntFn)InitScreenElement, (ElementFn)InitSelectionCaption, (ElementFn)UpdateSelectionCaption, (ElementIntFn)SetSelectionCaptionOpen, (ElementPadFn)HandleSelectionCaptionInput, (ElementFn)ResetScreenElement, 0, 0, (ElementTextFn)SetScreenElementText, (ElementFn)DrawSelectionCaption, 0, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetScreenElementMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
 extern const ScreenElementMethods g_movieSelectorMethods = { (ElementIntFn)InitScreenElement, (ElementFn)InitMovieSelector, (ElementFn)UpdateScreenElementSlide, (ElementIntFn)SetMovieSelectorOpen, (ElementPadFn)HandleMovieSelectorInput, (ElementFn)ResetScreenElement, 0, 0, (ElementTextFn)SetScreenElementText, (ElementFn)DrawMovieSelector, 0, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetScreenElementMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
@@ -2880,7 +2874,7 @@ extern const ClassDescriptor<48> g_codeChecksumClass = { &g_placedObjectClass, 0
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)TestOtherFlagged, 0, 0,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ClassDescriptor<28> g_worldClass = { &g_objectClass, 0x6C, 0x0, 0x2360, {
     (Fn_Table)InitWorldPools, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

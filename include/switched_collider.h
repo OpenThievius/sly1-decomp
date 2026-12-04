@@ -525,7 +525,7 @@ struct Player : TurningCollider {
     void* f25D4;             // 0x25D4
     void* slotObjects[5];   // 0x25D8
     s32 foundNodeCount;     // 0x25EC: the number of f25F0 entries (func_00177990 adds up to 32); cleared by the cane attacks (func_001C61E0)
-    PlacedObject* foundNodes[32]; // 0x25F0: the nodes func_00177990 found, which FindNodeForQuery skips
+    PlacedObject* foundNodes[32]; // 0x25F0: the objects func_00177990's events reached, which DeliverObjectEvent skips
     BodyContact* queryContacts; // 0x2670: contacts func_00177990 reads, then gives back to the world's pool
     s32 forcedOnOffObject;  // 0x2674: func_001D1200 compares it with f2678
     OnOffObject* ownOnOffObject;    // 0x2678: the record func_001D1260 fills

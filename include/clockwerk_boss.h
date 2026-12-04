@@ -3,7 +3,7 @@
 // level's script sets its mode (ClockwerkBossMode, boss_stage.h; SetClockwerkBossMode makes it the
 // world's active follower and starts that mode's blend animation), it shows its power meter
 // (ShowClockwerkBossBar), turns its head to the jetpack (its look blend) and plays a hit animation
-// when hit where the script says (weakPointId) [inference: the spot Carmelita marks]. Written for this project from what retail's code does
+// when a shot hits the object the script sets (weakPoint) [inference: the spot Carmelita marks]. Written for this project from what retail's code does
 // (config/us/classes.tsv; src/main/clockwerk_boss.cpp).
 //
 // Its fields follow class 0x03's and end at the size the descriptor gives; the pads keep every
@@ -51,7 +51,7 @@ struct ClockwerkBoss : Collider {
     };
     void* lookBlend;        // 0x600: the five-way blend that turns his head to the jetpack (SetClockwerkBossLookEnabled)
     AnimationPlayer* lookPlayer; // 0x604: its player (ReplaceAnimationPlayer)
-    s32 weakPointId;        // 0x608: set by the script; a hit counts only with this id (HandleClockwerkBossObjectEvent)
+    PlacedObject* weakPoint; // 0x608: set by the script (a pointer property, type 0x2003); a shot counts only when its event's target is this object (HandleClockwerkBossObjectEvent)
     void* hitAnimation;     // 0x60C: the animation a hit plays (SetClockwerkBossHitAnimation finds it by id)
     AnimationPlayer* hitPlayer; // 0x610: its player (PlayClockwerkBossHitAnimation), stopped once its speed has run to 0
     u8 pad614[0x620 - 0x614];

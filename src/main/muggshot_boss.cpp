@@ -582,12 +582,12 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 a1, MessageBody* key
             switch (kind) {
             case MUGGSHOT_STAGE_FIGHT_1:
             case MUGGSHOT_STAGE_FIGHT_2:
-                obj->targetPoint = (*(Quad16*)&self->launchPoint);
-                obj->targetPointXyz[2] = self->v140.z + D_00264A34;
+                obj->target.point = self->launchPoint;
+                obj->target.point.z = self->v140.z + D_00264A34;
                 break;
             case MUGGSHOT_STAGE_FIGHT_3:
-                obj->targetPoint = (*(Quad16*)&self->launchPoint);
-                obj->targetPointXyz[2] = obj->targetPointXyz[2] + D_00264A38;
+                obj->target.point = self->launchPoint;
+                obj->target.point.z = obj->target.point.z + D_00264A38;
                 break;
             }
             LaunchChosenPoolObject(obj, 1);

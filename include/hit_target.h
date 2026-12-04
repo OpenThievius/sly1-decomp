@@ -8,14 +8,7 @@
 
 #include "collider.h"
 #include "effect_spawner.h"
-
-// Three floats func_001A7128 reads as a polynomial in time: x + t * (y + t * z) (Eval; a
-// trail's alpha over a point's age is one too, trail_ribbon.cpp).
-struct TimePolynomial {
-    f32 x, y, z;
-
-    f32 Eval(f32 t) { return x + t * (y + t * z); }
-};
+#include "time_polynomial.h"
 
 struct HitTarget : Collider {
     s32 state;  // 0x550: -1 at set-up (func_001A6F88); func_001A7480 sets it

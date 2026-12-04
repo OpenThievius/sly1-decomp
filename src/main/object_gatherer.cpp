@@ -82,8 +82,6 @@ void CopyMemory(void* dst, void* src, u32 size);
 extern u8 g_flagTable[];
 struct FlagTable;
 void* AllocateFrontMemory(s32 size);
-// What func_0019BE08 is given: two quadwords at 0x20 and 0x30.
-struct GatherTrigger { u8 pad[0x20]; Quad16 q20; Quad16 q30; };
 typedef void (*SlotFnInt)(void* self, s32 a);
 extern f32 g_gameTime[];
 extern s32 D_00270454;
@@ -1664,9 +1662,9 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* a1, void* a2)
     }
 }
 
-// The first time (state not yet 3), sets state 3 and sends kind 6, with two vectors of the event,
-// to its group; always returns 1.
-s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, GatherTrigger* src)
+// The first time (state not yet 3), sets state 3 and sends kind 6, with the event's position and
+// velocity, to its group; always returns 1.
+s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, ObjectEvent* ev)
 {
     SlotMessage loc;
     if (self->state != 3) {
@@ -1674,8 +1672,8 @@ s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, GatherTrigger* src)
         BaseObject* obj = (BaseObject*)self->group;
         if (obj != 0) {
             loc.kind = 6;
-            loc.qb = src->q20;
-            loc.qa = src->q30;
+            loc.vb = ev->pos;
+            loc.va = ev->velocity;
             obj->desc->m1B(obj, &loc);
         }
     }

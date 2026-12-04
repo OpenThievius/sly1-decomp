@@ -14,6 +14,7 @@
 #include "vu0.h"
 #include "object_finder.h"
 #include "pickup.h"
+#include "object_event.h"
 #include "functions/base_object.h"
 #include "functions/collider_contact.h"
 #include "functions/effect_spawner.h"
@@ -53,19 +54,7 @@ float g_fastTimeScale = 1.5f;
 float g_slowTimeScale[2] = {0.25f, 0.0f};
 s32 g_countedColliderLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
 
-struct ContactObject;
-
-struct ContactEvent {
-    ContactObject* ref;
-    u8 pad0[0xC - 4];
-    s32 flags;
-};
-
-
-
-struct ObjectEvent;
-s32 HandleObjectEvent(Collider* self, ObjectEvent* shape);
-
+s32 HandleObjectEvent(Collider* self, ObjectEvent* ev);
 void ExtractContactsByPartMode(Collider* self, BodyContact** out);
 
 
@@ -100,7 +89,7 @@ void SetStunActive(Player* self, s32 active);
 void SelectPowerUp(s32 powerUp);
 s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
 void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
-s32 HandleCountedColliderEvent(CountedCollider* a0, ContactEvent* a1);
+s32 HandleCountedColliderEvent(CountedCollider* a0, ObjectEvent* ev);
 void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMessage* msg);
 
 // Selects a power-up (POWER_UP_NONE for none) and shows its label under Triangle. First it ends what
@@ -427,20 +416,21 @@ void CollectCountedColliderContacts(CountedCollider* self)
     ExtractContactsByPartMode(self, (BodyContact**)&self->contacts);
 }
 
-// Slot 45 of the counted collider: handles the object event and, for a contact (flag 0x20), takes a
-// touch from the other object (forced when that is the player) and frees its contact chain.
-s32 HandleCountedColliderEvent(CountedCollider* a0, ContactEvent* a1)
+// Slot 45 of the counted collider: handles the object event and, when it does damage
+// (OBJECT_EVENT_FLAG_DAMAGE), takes a touch from its source (forced when the source's root is the
+// player) and frees its contact chain.
+s32 HandleCountedColliderEvent(CountedCollider* a0, ObjectEvent* ev)
 {
-    s32 r = HandleObjectEvent(a0, (ObjectEvent*)a1);
-    if (r != 0 && (a1->flags & 0x20)) {
-        ContactObject* a2 = a1->ref;
-        s32 v1;
-        if (a2->vtbl[2] & 1) {
-            v1 = a2->root;
+    s32 r = HandleObjectEvent(a0, ev);
+    if (r != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE)) {
+        PlacedObject* a2 = ev->source;
+        PlacedObject* root;
+        if (a2->desc->flags & 1) {
+            root = a2->root;
         } else {
-            v1 = a2->parent->root;
+            root = ((PlacedObject*)a2->parent)->root;
         }
-        TakeCountedColliderTouch(a0, a1->ref, (v1 ^ (s32)g_player) == 0);
+        TakeCountedColliderTouch(a0, ev->source, root == g_player);
         FreePooledContactChain(a0->world, a0->contacts);
         a0->contacts = 0;
     }

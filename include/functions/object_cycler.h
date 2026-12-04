@@ -6,10 +6,10 @@
 
 #include "common.h"
 
-struct CyclerEventMessage;
 struct GroundCandidate;
 struct GroundFilterContext;
 struct ObjectCycler;
+struct ObjectEvent;
 
 void InitObjectCycler(ObjectCycler* self);
 void LoadObjectCycler(ObjectCycler* self, void* arg);
@@ -19,7 +19,7 @@ void StartObjectCycler(ObjectCycler* self);
 void StepObjectCycler(ObjectCycler* self, f32 dt);
 void UpdateObjectCycler(ObjectCycler* self, f32 dt);
 void DrawObjectCycler(ObjectCycler* self, void* a1, void* a2);
-s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, CyclerEventMessage* r);
+s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* ev);
 void SetObjectCyclerState(ObjectCycler* self, s32 state);
 void SendObjectCyclerMessage(ObjectCycler* self);
 s32 ChooseObjectCyclerNextState(ObjectCycler* self);

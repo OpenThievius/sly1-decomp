@@ -18,6 +18,8 @@
 #include "list_iter.h"
 #include "world.h"
 #include "object_pool.h"
+#include "point_object.h"
+#include "transform_object.h"
 #include "screen_element.h"
 #include "font.h"
 #include "shapes.h"
@@ -139,22 +141,6 @@ void ClearObjectPoolChoice(ObjectPool* p);
 ObjectPoolEntry* FindObjectPoolEntry(ObjectPool* table, s32 key);
 
 
-
-
-
-
-
-// The launch record of a pool (ObjectPool+0x60), where its shots start: a point object's world
-// position, an object's world frame, a placed object's m110 and v140, or its own copy of both
-// (GetObjectPoolLaunchTransform).
-struct ObjectPoolLaunch {
-    void* pointObject;
-    void* frameObject;
-    PlacedObject* placedObject;
-    u8 pad0[4];
-    Vec4 pos;
-    Vec4 rot[3];
-};
 
 
 
@@ -426,28 +412,25 @@ void SpawnObjectPoolCopies(ObjectPool* self);
 void InitObjectPool(ObjectPool* self)
 {
     InitObject(self);
-    u8* s1 = (u8*)&self->launchPointObject;
+    ObjectPoolLaunch* launch = &self->launch;
     self->launchSourceId = -1;
     self->targetId = -1;
     self->headingSourceId = -1;
     self->frameId = -1;
-    (void)FillMemory(s1, 0, 0x80);
-    const Quad16* src = (const Quad16*)&g_identityMatrix;
-    *(Quad16*)(s1 + 0x20) = src[0];
-    *(Quad16*)(s1 + 0x30) = src[1];
-    *(Quad16*)(s1 + 0x40) = src[2];
-    (void)FillMemory(&self->targetFrameObject, 0, 0x70);
-    V8C* p = &self->reachPolynomial;
-    p->a = 0;
-    p->b = 1.0f;
-    p->c = 0;
-    self->reachMin = 0;
-    self->reachMax = 20000.0f;
+    (void)FillMemory(launch, 0, 0x80);
+    launch->rot = g_identityMatrix;
+    (void)FillMemory(&self->target, 0, 0x70);
+    TimePolynomial* p = &self->target.reachPolynomial;
+    p->x = 0.0f;
+    p->y = 1.0f;
+    p->z = 0.0f;
+    self->target.reachRange.lo = 0.0f;
+    self->target.reachRange.hi = 20000.0f;
     (void)FillMemory(&self->heading, 0, 0x18);
     f32 d = 3.4028235e+38f;
-    self->lifetime = 5.0f;
+    self->launch.lifetime = 5.0f;
     self->idsResolved = 0;
-    self->leadTimeMax = d;
+    self->target.leadTime.hi = d;
     AppendQueuedCall(self->world, (void*)SpawnObjectPoolCopies, self, 0, 0);
 }
 
@@ -590,11 +573,11 @@ void StartObjectPool(ObjectPool* self)
         void* p = FindFirstObjectByIdMode4(self->world, self->launchSourceId, self);
         if (p != 0) {
             if (IsObjectOfKind((BaseObject*)p, 0x7E) != 0) {
-                self->launchPointObject = p;
+                self->launch.pointObject = (PointObject*)p;
             } else if (IsObjectOfKind((BaseObject*)p, 0x73) != 0) {
-                self->launchFrameObject = p;
+                self->launch.frameObject = (TransformObject*)p;
             } else if (IsObjectOfKind((BaseObject*)p, 2) != 0) {
-                self->launchPlacedObject = p;
+                self->launch.placedObject = (PlacedObject*)p;
             }
         }
     }
@@ -602,9 +585,9 @@ void StartObjectPool(ObjectPool* self)
         void* p = FindFirstObjectByIdMode4(self->world, self->targetId, self);
         if (p != 0) {
             if (IsObjectOfKind((BaseObject*)p, 2) != 0) {
-                self->targetFrameObject = p;
+                self->target.frameObject = (PlacedObject*)p;
             } else if (IsObjectOfKind((BaseObject*)p, 0x75) != 0) {
-                self->targetPointObject = p;
+                self->target.aimSpot = (AimSpot*)p;
             }
         }
     }
@@ -612,9 +595,9 @@ void StartObjectPool(ObjectPool* self)
         void* p = FindFirstObjectByIdMode4(self->world, self->headingSourceId, self);
         if (p != 0) {
             if (IsObjectOfKind((BaseObject*)p, 0x73) != 0) {
-                self->headingObject = p;
+                self->heading.object = (TransformObject*)p;
             } else if (IsObjectOfKind((BaseObject*)p, 2) != 0) {
-                self->headingCollider = p;
+                self->heading.collider = (PlacedObject*)p;
             }
         }
     }
@@ -696,7 +679,7 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PoolCandidate* key)
         case 2: {
             ObjectPool* e = (ObjectPool*)group->sharers;
             skip = self;
-            if (e->chosenObject == (s32)key) {
+            if (e->chosenObject == (PlacedObject*)key) {
                 return 0;
             }
             list = (ObjectList*)&e->share->sharers;
@@ -706,7 +689,7 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PoolCandidate* key)
         ListWalkBegin::Of(&it, list);
         for (obj = ListWalkNext::Of(&it); obj != 0; obj = ListWalkNext::Of(&it)) {
             ObjectPool* e = *(ObjectPool**)obj;
-            if (e != skip && e->chosenObject == (s32)key) {
+            if (e != skip && e->chosenObject == (PlacedObject*)key) {
                 ListWalkEnd::Of(&it);
                 return 0;
             }
@@ -794,7 +777,7 @@ void ChooseObjectPoolItem(ObjectPool* self)
             }
         }
     }
-    self->chosenObject = s4;
+    self->chosenObject = (PlacedObject*)s4;
     if (self->share != 0 && self->share->shared != 0) {
         self->share->chosenPose = s5;
     }
@@ -850,49 +833,6 @@ struct ReleasedObject {
     u8 pad6E8[0xC3C - 0x6E8];
     s32 fC3C;                       // 0xC3C
 };
-// The heading record of a pool (ObjectPool+0x150): what its flags (ObjectPoolHeadingFlag) say
-// comes from the record, with the object or collider whose rotation gives the yaw and pitch.
-struct ObjectPoolHeading {
-    u32 flags;              // 0x00
-    f32 pitch;              // 0x04
-    f32 yaw;                // 0x08
-    f32 speed;              // 0x0C
-    BaseObject* object;     // 0x10
-    PlacedObject* collider; // 0x14
-};
-struct ReleasePoolOwner { u8 pad00[8]; u32 flags; };
-struct ReleasePoolParent { u8 pad00[0x50]; ReleasePoolOwner** root; };
-struct LaunchPoolView {
-    u8 pad000[0x18];
-    ReleasePoolParent* parent;      // 0x18
-    u8 pad01C[0x3C - 0x1C];
-    ObjectPoolShare* share;         // 0x3C
-    u8 pad040[0x48 - 0x40];
-    ReleasedObject* chosenObject; // 0x48
-    u8 pad04C[0x5C - 0x4C];
-    void* launchFrame;              // 0x5C
-    u8 pad060[0x68 - 0x60];
-    void* launchPlacedObject;       // 0x68
-    u8 pad06C[0xB0 - 0x6C];
-    Vec4 launchVelocity;           // 0xB0
-    Vec4 launchSpin;               // 0xC0
-    ValueRange spinRange;           // 0xD0
-    f32 lifetime;                   // 0xD8
-    u8 padDC[0xE0 - 0xDC];
-    void* targetFrameObject;        // 0xE0
-    PlacedObject* targetPointObject; // 0xE4
-    u8 padE8[0xF0 - 0xE8];
-    Vec4 targetPoint;              // 0xF0
-    s32 aimMode;                    // 0x100: ObjectPoolAimMode
-    u8 pad104[0x110 - 0x104];
-    TimePolynomial reachPolynomial; // 0x110
-    u8 pad11C[0x120 - 0x11C];
-    ValueRange reachRange;          // 0x120
-    u8 pad128[0x150 - 0x128];
-    ObjectPoolHeading heading;  // 0x150
-};
-
-struct ObjectPoolTarget;
 void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* a1, Vec4* a2, void* a3);
 void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* out, void* to);
 void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame);
@@ -919,54 +859,53 @@ static inline u128 NormalizeVectorOr(Vec4& v, const Vec4& fallback)
 // there is nothing to launch.
 s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
 {
-    LaunchPoolView* self = (LaunchPoolView*)pool;
     Vec4 pos;
     Vec4 to;
     Vec4 dir;
     Mat3 rot;
-    ReleasedObject* obj = self->chosenObject;
+    ReleasedObject* obj = (ReleasedObject*)pool->chosenObject;
     if (obj == 0) {
-        ChooseObjectPoolItem((ObjectPool*)self);
-        if (self->chosenObject == 0) {
+        ChooseObjectPoolItem(pool);
+        if (pool->chosenObject == 0) {
             return 0;
         }
-        obj = self->chosenObject;
+        obj = (ReleasedObject*)pool->chosenObject;
     }
-    GetObjectPoolLaunchTransform((ObjectPoolLaunch*)&pool->launchPointObject, &pos, rot.r, self->launchFrame);
-    ComputeObjectPoolTargetPoint((ObjectPoolTarget*)&pool->targetFrameObject, &pos, &to, self->launchFrame);
+    GetObjectPoolLaunchTransform(&pool->launch, &pos, rot.r, pool->launchFrame);
+    ComputeObjectPoolTargetPoint(&pool->target, &pos, &to, pool->launchFrame);
     Vu0::Q(dir) = Vu0::Sub(Vu0::Q(to), Vu0::Q(pos));
     u128 len = NormalizeVectorOr(dir, g_unitXVector);
-    f32 reach = self->reachRange.Clamp(self->reachPolynomial.Eval(Vu0::ToFloatMoved(len)));
+    f32 reach = pool->target.reachRange.Clamp(pool->target.reachPolynomial.Eval(Vu0::ToFloatMoved(len)));
     Vu0::Q(to) = Vu0::Add(Vu0::Q(pos), Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(reach)));
-    if (self->parent != 0 && self->parent->root != 0 && ((*self->parent->root)->flags & 2) && IsObjectOfKind((BaseObject*)obj, 0x3C)) {
-        obj->f6E4 = self->parent->root;
+    if (pool->parent != 0 && ((PlacedObject*)pool->parent)->root != 0 && (((PlacedObject*)pool->parent)->root->desc->flags & 2) && IsObjectOfKind((BaseObject*)obj, 0x3C)) {
+        obj->f6E4 = ((PlacedObject*)pool->parent)->root;
     }
-    if (self->launchFrame != 0) {
+    if (pool->launchFrame != 0) {
         if (obj->track == 0) {
             obj->track = (ReleasedObjectTrack*)AllocateZeroedFrontMemory(0xC0);
         }
         obj->track->flags |= 0xC;
-        obj->track->frame = self->launchFrame;
+        obj->track->frame = pool->launchFrame;
     }
     obj->desc->m18(obj);
     SetColliderAnchors((Collider*)obj, 0, 0, 0, 0);
     obj->desc->m84(obj, &pos);
     obj->desc->m88(obj, &rot);
-    if (self->share != 0 && self->share->shared != 0) {
-        Vec4* q = (Vec4*)self->share->chosenPose;
+    if (pool->share != 0 && pool->share->shared != 0) {
+        Vec4* q = (Vec4*)pool->share->chosenPose;
         obj->v190 = q[0];
         obj->v1D0 = q[1];
     }
-    if (self->launchPlacedObject != 0) {
+    if (pool->launch.placedObject != 0) {
         Vec4 vel;
         Vec4 spin;
-        ComputeObjectMotionInFrame((PlacedObject*)self->launchPlacedObject, 0, &((PlacedObject*)self->launchPlacedObject)->v140, &vel, &spin, 0, 0);
+        ComputeObjectMotionInFrame(pool->launch.placedObject, 0, &pool->launch.placedObject->v140, &vel, &spin, 0, 0);
         obj->desc->m90(obj, &vel);
         obj->desc->m94(obj, &spin);
     } else {
         Vec4* vel = vel;
         if (aimAtTarget != 0) {
-            ObjectPoolHeading* h = &self->heading;
+            ObjectPoolHeading* h = &pool->heading;
             if (IsObjectOfKind((BaseObject*)obj, 0x3E) || IsObjectOfKind((BaseObject*)obj, 0x3D)) {
                 Vec4 delta;
                 Vec4 scale;
@@ -975,12 +914,12 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 f32 pitch;
                 Vu0::Q(delta) = Vu0::Sub(Vu0::Q(to), Vu0::Q(pos));
                 if (h->flags & OBJECT_POOL_HEADING_FLAG_YAW) {
-                    GetObjectPoolHeadingYaw(h, &yaw, self->launchFrame);
+                    GetObjectPoolHeadingYaw(h, &yaw, pool->launchFrame);
                 } else {
                     yaw = ArctangentOfRatio(delta.y, delta.x);
                 }
                 if (h->flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
-                    GetObjectPoolHeadingPitch(h, &pitch, self->launchFrame);
+                    GetObjectPoolHeadingPitch(h, &pitch, pool->launchFrame);
                 } else {
                     pitch = ArctangentOfRatio(delta.z, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta)))));
                 }
@@ -992,59 +931,59 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 }
                 BuildYawPitchMatrix(yaw, pitch, &m);
                 Vu0::Q(scale) = Vu0::FromFloat(speed);
-                Vu0::Q(self->launchVelocity) = Vu0::MulX(Vu0::Q(m.r[0]), Vu0::Q(scale));
+                Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(m.r[0]), Vu0::Q(scale));
             } else {
                 Vec4 delta;
                 Vu0::Q(delta) = Vu0::Sub(Vu0::Q(to), Vu0::Q(pos));
                 if (h->flags & OBJECT_POOL_HEADING_FLAG_YAW) {
                     f32 yaw;
                     f32 a = ArctangentOfRatio(delta.y, delta.x);
-                    GetObjectPoolHeadingYaw(h, &yaw, self->launchFrame);
+                    GetObjectPoolHeadingYaw(h, &yaw, pool->launchFrame);
                     a = WrapAngle(a);
                     AreFloatsNearlyEqual(a, WrapAngle(yaw), 0.0001f);
                 }
-                if (self->heading.flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
+                if (pool->heading.flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
                     f32 t;
-                    GetObjectPoolHeadingPitch(h, &t, self->launchFrame);
-                    ForwardBallisticLaunchVelocity(t, &pos, &to, &self->launchVelocity, (u8*)obj);
-                } else if (self->heading.flags & OBJECT_POOL_HEADING_FLAG_SPEED) {
-                    ComputeLaunchVelocityToPoint(h->speed, &pos, &to, &self->launchVelocity, (u8*)obj);
+                    GetObjectPoolHeadingPitch(h, &t, pool->launchFrame);
+                    ForwardBallisticLaunchVelocity(t, &pos, &to, &pool->launch.velocity, (u8*)obj);
+                } else if (pool->heading.flags & OBJECT_POOL_HEADING_FLAG_SPEED) {
+                    ComputeLaunchVelocityToPoint(h->speed, &pos, &to, &pool->launch.velocity, (u8*)obj);
                 } else {
-                    ComputeBallisticLaunchVelocity(0.5f, &pos, &to, &self->launchVelocity, (u8*)obj);
+                    ComputeBallisticLaunchVelocity(0.5f, &pos, &to, &pool->launch.velocity, (u8*)obj);
                 }
             }
         }
-        obj->desc->m90(obj, &self->launchVelocity);
-        if (0.0f < self->spinRange.hi) {
+        obj->desc->m90(obj, &pool->launch.velocity);
+        if (0.0f < pool->launch.spinRange.hi) {
             Vec4 spin;
-            f32 m = self->spinRange.Random();
+            f32 m = pool->launch.spinRange.Random();
             spin.x = RandomFloatInRange(-1.0f, 1.0f);
             spin.y = RandomFloatInRange(-1.0f, 1.0f);
             spin.z = RandomFloatInRange(-1.0f, 1.0f);
             Vu0::Set(spin, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(spin), Vu0::Q(g_unitXVector)), Vu0::Scalar(m)));
             obj->desc->m94(obj, &spin);
         } else {
-            obj->desc->m94(obj, &self->launchSpin);
+            obj->desc->m94(obj, &pool->launch.spin);
         }
     }
-    if (0.0f < self->lifetime && IsObjectOfKind((BaseObject*)obj, 0x3B)) {
-        obj->expiryTime = g_gameTime + self->lifetime;
+    if (0.0f < pool->launch.lifetime && IsObjectOfKind((BaseObject*)obj, 0x3B)) {
+        obj->expiryTime = g_gameTime + pool->launch.lifetime;
     }
     if (IsObjectOfKind((BaseObject*)obj, 0x3C)) {
-        switch (self->aimMode) {
+        switch (pool->target.aimMode) {
         case OBJECT_POOL_AIM_MODE_CURRENT:
         case OBJECT_POOL_AIM_MODE_LEAD:
         default:
             obj->desc->m130(obj, 0, &to);
             break;
         case OBJECT_POOL_AIM_MODE_HOMING: {
-            void* frame = self->targetFrameObject;
+            void* frame = pool->target.frameObject;
             void* point;
-            if (frame != 0 || self->targetPointObject == 0) {
-                point = &self->targetPoint;
+            if (frame != 0 || pool->target.aimSpot == 0) {
+                point = &pool->target.point;
             } else {
-                frame = self->targetPointObject->parent;
-                point = &self->targetPointObject->link40;
+                frame = pool->target.aimSpot->parent;
+                point = &pool->target.aimSpot->pos;
             }
             obj->desc->m130(obj, frame, point);
             break;
@@ -1058,8 +997,8 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         }
     }
     ReleasedObject** held = &obj;
-    TriggerScriptEvent((BaseObject*)self, 0xD, 1, &held);
-    ClearObjectPoolChoice((ObjectPool*)self);
+    TriggerScriptEvent((BaseObject*)pool, 0xD, 1, &held);
+    ClearObjectPoolChoice(pool);
     return 1;
 }
 
@@ -1070,9 +1009,9 @@ void ClearObjectPoolChoice(ObjectPool* p) { p->chosenObject = 0; if (p->share !=
 // InitObjectPool does; a script host function calls it.
 void ResetObjectPoolLaunch(ObjectPool* self)
 {
-    u8* p = (u8*)&self->launchPointObject;
+    ObjectPoolLaunch* p = &self->launch;
     FillMemory(p, 0, 0x80);
-    *(Mat3*)(p + 0x20) = g_identityMatrix;
+    p->rot = g_identityMatrix;
 }
 
 // Clears the pool's target record (0x70 bytes) and sets the reach back to the distance clamped to
@@ -1080,13 +1019,13 @@ void ResetObjectPoolLaunch(ObjectPool* self)
 // the lead time's upper clamp at 0.
 void ResetObjectPoolTarget(ObjectPool* self)
 {
-    FillMemory(&self->targetFrameObject, 0, 0x70);
-    V8C* t = &self->reachPolynomial;
-    t->a = 0;
-    t->b = 1.0f;
-    t->c = 0;
-    self->reachMax = 20000.0f;
-    self->reachMin = 0;
+    FillMemory(&self->target, 0, 0x70);
+    TimePolynomial* t = &self->target.reachPolynomial;
+    t->x = 0.0f;
+    t->y = 1.0f;
+    t->z = 0.0f;
+    self->target.reachRange.hi = 20000.0f;
+    self->target.reachRange.lo = 0.0f;
 }
 
 // Clears the pool's 0x18-byte heading record, as InitObjectPool does; a script host function calls
@@ -1102,13 +1041,13 @@ void ClearObjectPoolHeading(ObjectPool* self)
 void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* a1, Vec4* a2, void* a3)
 {
     if (self->pointObject != 0) {
-        ConvertPositionToWorld((BaseObject*)self->pointObject, a1);
-        a2[0] = self->rot[0];
-        a2[1] = self->rot[1];
-        a2[2] = self->rot[2];
+        ConvertPositionToWorld(self->pointObject, a1);
+        a2[0] = self->rot.r[0];
+        a2[1] = self->rot.r[1];
+        a2[2] = self->rot.r[2];
     } else if (self->frameObject != 0) {
-        GetObjectWorldPosition((BaseObject*)self->frameObject, a1);
-        GetObjectWorldRotation((BaseObject*)self->frameObject, (Mat3*)a2);
+        GetObjectWorldPosition(self->frameObject, a1);
+        GetObjectWorldRotation(self->frameObject, (Mat3*)a2);
     } else {
         if (self->placedObject != 0) {
             a1[0] = self->placedObject->v140;
@@ -1118,9 +1057,9 @@ void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* a1, Vec4* a2, vo
             a2[2] = in->m110.r[2];
         } else {
             a1[0] = self->pos;
-            a2[0] = self->rot[0];
-            a2[1] = self->rot[1];
-            a2[2] = self->rot[2];
+            a2[0] = self->rot.r[0];
+            a2[1] = self->rot.r[1];
+            a2[2] = self->rot.r[2];
         }
     }
     if (a3 != 0) {
@@ -1128,25 +1067,6 @@ void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* a1, Vec4* a2, vo
         TransformRotationBetweenFrames(0, (PlacedObject*)a3, (Mat3*)a2, (Mat3*)a2);
     }
 }
-
-#include "placed_object.h"
-
-// The target record of a pool (ObjectPool+0xE0): a point in the target's frame, or a point
-// object's, and how to aim at it; in the lead modes the lead time is a quadratic of the distance,
-// clamped.
-struct ObjectPoolTarget {
-    PlacedObject* frameObject;      // 0x00
-    u8* pointObject;                // 0x04: of class 0x75: its frame at 0x18, its local point at 0x40
-    u8 pad08[0x10 - 0x08];
-    Vec4 point;                    // 0x10
-    s32 aimMode;                    // 0x20: ObjectPoolAimMode
-    u8 pad24[0x50 - 0x24];
-    f32 leadPolynomial[3];          // 0x50
-    u8 pad5C[0x60 - 0x5C];
-    f32 leadTimeMin;                // 0x60
-    f32 leadTimeMax;                // 0x64
-};
-
 
 // Gives in *out the point a pool's target record aims at, in the frame `to` (or the world): the
 // point's local position in its frame object (or its point object's), as it is now, or, in the
@@ -1160,12 +1080,12 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* ou
     Mat3 rot2;
     void* frame;
     Vec4* local;
-    if (self->frameObject != 0 || self->pointObject == 0) {
+    if (self->frameObject != 0 || self->aimSpot == 0) {
         frame = self->frameObject;
         local = &self->point;
     } else {
-        frame = *(void**)(self->pointObject + 0x18);
-        local = (Vec4*)(self->pointObject + 0x40);
+        frame = self->aimSpot->parent;
+        local = (Vec4*)&self->aimSpot->pos;
     }
     switch (self->aimMode) {
     case OBJECT_POOL_AIM_MODE_CURRENT:
@@ -1175,18 +1095,7 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* target, Vec4* ou
     case OBJECT_POOL_AIM_MODE_HOMING: {
         TransformPointBetweenFrames((PlacedObject*)frame, 0, local, &here);
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(here), Vu0::Q(*target))));
-        f32* p = self->leadPolynomial;
-        f32 v = self->leadPolynomial[0] + len * (p[1] + len * p[2]);
-        f32 lo = self->leadTimeMin;
-        f32 hi = self->leadTimeMax;
-        f32 t;
-        if (v < lo) {
-            t = lo;
-        } else if (hi < v) {
-            t = hi;
-        } else {
-            t = v;
-        }
+        f32 t = self->leadTime.Limit(self->leadPolynomial.Eval(len));
         ComputeObjectFrameAtTime((PlacedObject*)frame, 0, t, &here, &rot, 0, 0);
         Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(*local)), Vu0::Q(here));
         if (to != 0) {
@@ -1323,7 +1232,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
             SlotMessage msg;
             msg.kind = 6;
             msg.vb = ev->pos;
-            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->direction), Vu0::Q(g_unitXVector)));
+            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
             void* o = self->memberGroup;
             ((VFn_1A9AE8*)(*(void***)o))[0x7C / 4](o, &msg);
         }

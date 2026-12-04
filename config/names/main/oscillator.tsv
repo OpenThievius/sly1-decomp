@@ -48,7 +48,7 @@ func_001F4ED0	PushObjectCameraController	once (flag at 0x310) pushes a controlle
 func_001F4F20	RemoveObjectCameraController	when the flag at 0x310 is set removes the object's camera controller with RemoveCameraControllers and clears the flag
 func_001F4F70	InitContactTracker	slot 0 of class 0x36: runs InitCollider, sets up its record at 0x550, sets 0x4E0 to 1 and the flag bits 36 to 39 to 2
 func_001F4FD8	StartContactTracker	slot 16 of class 0x36: runs StartPlacedObject, then FillTrackedNodes on the record at 0x550
-func_001F5008	CollectTouchingObjects	slot 17 of class 0x36: walks the contact table, and for each contact whose near part is a descendant of itself and whose far part is of kind 0x41 adds it to slots (up to 10), then starts func_00177838 for each
+func_001F5008	CollectTouchingObjects	slot 17 of class 0x36: walks the contact table, and for each contact whose near part is a descendant of itself and whose far part is of kind 0x41 adds it to slots (up to 10), then sends each an event (func_00177838, DeliverObjectEvent)
 func_001F51A0	CopyContactTracker	slot 9 of class 0x36: runs CopyCollider and points the record's owner at itself
 func_001F51C8	ApplyContactTrackerTransform	slot 0xA0 of class 0x36: only calls the base func_00125C90
 func_001F51E8	PrepareContactTrackerHit	the tracker deals its own hit kind with ReturnPlayerToTrackedNode as the callback (PrepareTrackedNodeHit) and gives 1; slot 71 of class 0x36: offers the player a launch at its tracked nodes (PrepareTrackedNodeHit) and returns 1

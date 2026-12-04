@@ -9,7 +9,6 @@
 #include "asm_functions.h"
 #include "globals.h"
 #include "switched_collider.h"
-#include "node_query.h"
 #include "clockwerk_boss.h"
 #include "clockwerk_head.h"
 #include "entry_queue.h"
@@ -2099,8 +2098,7 @@ void CollidePlayerWithObject(Player* self, Collider* a1, s32 a2, void* a3, void*
     {
         for (cur = a1; cur; cur = (Collider*)cur->parent)
         {
-            // address arithmetic over a variable index
-            if (*((u8*)cur + idx + 0x2B0))
+            if (cur->eventFlagsByAttack[idx])
             {
                 if (a1->flags538 & (1ULL << 40))
                 {
@@ -4656,46 +4654,41 @@ void SetPlayerProbeContactsDisabled(Player* self, s32 value)
     self->stateBits = 0;
 }
 
-// Finds the node a node query applies to: starts at the query's holder (or its parent) and walks up
-// the parent chain, giving 0 if a node of the excluded list of n is met. Each node gets the query's
-// out value from its tint slot chosen by the query kind and is asked (method 0x2D) to accept it;
-// the first that does is returned, null when the chain ends.
-PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list) {
+// Delivers an event to the object it hit: starts at the event's target (or its parent, when the
+// target's class lacks flag 1) and walks up the parent chain, giving 0 if an object of the
+// excluded list of n is met. Each object gives the event its flags from its byte for the event's
+// kind of attack and is asked (slot 45) to take it; the first that does is returned, null when
+// the chain ends.
+PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list) {
     PlacedObject* node;
-    if (((PlacedObject*)q->hold)->desc->flags & 1) {
-        node = (PlacedObject*)q->hold;
+    if (ev->target->desc->flags & 1) {
+        node = (PlacedObject*)ev->target;
     } else {
-        node = (PlacedObject*)((PlacedObject*)q->hold)->parent;
+        node = (PlacedObject*)ev->target->parent;
     }
     for (; node != 0; node = (PlacedObject*)node->parent) {
         s32 i;
         for (i = 0; i < n; i++) {
             if (node == list[i]) return 0;
         }
-        switch (q->kind) {
-        case ATTACK_KIND_CANE: q->out = node->tint[0]; break;
-        case ATTACK_KIND_DIVE: q->out = node->tint[1]; break;
-        case ATTACK_KIND_JUMP_ATTACK: q->out = node->tint[2]; break;
-        case ATTACK_KIND_PROJECTILE: q->out = node->tint[3]; break;
-        case ATTACK_KIND_DIVE_LANDING: q->out = node->tintByte4; break;
-        default: q->out = 0; break;
+        switch (ev->attackMask) {
+        case ATTACK_KIND_CANE: ev->eventFlags = node->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE]; break;
+        case ATTACK_KIND_DIVE: ev->eventFlags = node->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE]; break;
+        case ATTACK_KIND_JUMP_ATTACK: ev->eventFlags = node->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK]; break;
+        case ATTACK_KIND_PROJECTILE: ev->eventFlags = node->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE]; break;
+        case ATTACK_KIND_DIVE_LANDING: ev->eventFlags = node->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING]; break;
+        default: ev->eventFlags = 0; break;
         }
-        if (node->desc02()->m2D(node, q)) return node;
+        if (node->desc02()->m2D(node, ev)) return node;
     }
     return node;
 }
 
-// An element CompareKeysAscending orders: a float key at 0x14.
-struct FloatKeyedItem {
-    u8 pad0[0x14];
-    f32 key;                // 0x14
-};
-
-// Comparison for a sort into ascending key order: 1 when the first key is larger, else -1.
-s32 CompareKeysAscending(FloatKeyedItem* a, FloatKeyedItem* b)
+// Comparison for a sort of events into ascending key order: 1 when the first key is larger, else -1.
+s32 CompareKeysAscending(ObjectEvent* a, ObjectEvent* b)
 {
     s32 r = -1;
-    if (a->key > b->key) r = 1;
+    if (a->sortKey > b->sortKey) r = 1;
     return r;
 }
 
@@ -4707,18 +4700,18 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // The player's grabs of the frame. The state picks the object it reaches with (one of the five
 // at 0x25D8) and the kinds of hold it takes (2, 4 or 8). Each class 0x75 object of those kinds
 // whose position is on the object's mesh, and each contact of this frame between the object and
-// another, makes a query (up to 64), nearest along the object's first axis first; the first whose
+// another, makes an event (up to 64), nearest along the object's first axis first; the first whose
 // node the player has not taken yet is taken (up to 32): its kind 2 drops the player's state,
 // kind 1 ends the grab (the object's slot 3, or state 13 in state 0x37). The frame's contacts
 // go back to the world's pool.
 void ApplyPlayerAttackHits(Player* self)
 {
-    NodeQuery recs[64];
+    ObjectEvent recs[64];
     ListFrame frame;
     Vec4 pos;
     Vec4 motion;
     MeshHitSample hit;
-    NodeQuery* rec;
+    ObjectEvent* rec;
     Collider* target;
     s32 mask;
     s32 n;
@@ -4766,14 +4759,14 @@ void ApplyPlayerAttackHits(Player* self)
             rec = &recs[n];
             FillMemory(rec, 0, 0x40);
             n++;
-            ComputeObjectMotionInFrame((PlacedObject*)o->parent, 0, &pos, (Vec4*)&rec->dir, 0, 0, 0);
+            ComputeObjectMotionInFrame((PlacedObject*)o->parent, 0, &pos, &rec->velocity, 0, 0, 0);
             ComputeObjectMotionInFrame((PlacedObject*)o->parent, 0, &pos, (Vec4*)&motion, 0, 0, 0);
-            rec->p00 = self;
-            rec->hold = o;
+            rec->source = self;
+            rec->target = o;
             rec->pos = pos;
-            rec->kind = mask;
-            rec->weight = self->mass * scale;
-            Vu0::StoreX(rec->key, Vu0::Dot(Vu0::Q(target->m110.r[0]), Vu0::Q(pos)));
+            rec->attackMask = mask;
+            rec->strength = self->mass * scale;
+            Vu0::StoreX(rec->sortKey, Vu0::Dot(Vu0::Q(target->m110.r[0]), Vu0::Q(pos)));
         }
     }
     if (n == 0 && self->queryContacts == 0) {
@@ -4790,22 +4783,22 @@ void ApplyPlayerAttackHits(Player* self)
         rec = &recs[n];
         FillMemory(rec, 0, 0x40);
         n++;
-        rec->p00 = self;
-        rec->hold = c->end[1 - e].part;
+        rec->source = self;
+        rec->target = c->end[1 - e].part;
         rec->pos = c->end[1 - e].point;
-        rec->kind = mask;
-        rec->weight = self->mass * 1000.0f;
-        ComputeObjectMotionInFrame((PlacedObject*)c->end[e].part, 0, &rec->pos, (Vec4*)&rec->dir, 0, 0, 0);
-        Vu0::StoreX(rec->key, Vu0::Dot(Vu0::Q(target->m110.r[0]), Vu0::Q(rec->pos)));
+        rec->attackMask = mask;
+        rec->strength = self->mass * 1000.0f;
+        ComputeObjectMotionInFrame((PlacedObject*)c->end[e].part, 0, &rec->pos, &rec->velocity, 0, 0, 0);
+        Vu0::StoreX(rec->sortKey, Vu0::Dot(Vu0::Q(target->m110.r[0]), Vu0::Q(rec->pos)));
     }
     HeapSortRecords(recs, n, 0x40, (s32 (*)(void*, void*))CompareKeysAscending);
     for (i = 0; i < n; i++) {
         rec = &recs[i];
-        PlacedObject* node = FindNodeForQuery(rec, self->foundNodeCount, self->foundNodes);
+        PlacedObject* node = DeliverObjectEvent(rec, self->foundNodeCount, self->foundNodes);
         if (node == 0) {
             continue;
         }
-        if (rec->out & 2) {
+        if (rec->eventFlags & OBJECT_EVENT_FLAG_RECOIL) {
             if (mask & 2) {
                 if (self->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING || self->caneMode == PLAYER_CANE_MODE_ATTACK_A) {
                     SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
@@ -4819,7 +4812,7 @@ void ApplyPlayerAttackHits(Player* self)
                 SetPlayerCaneMode(self, PLAYER_CANE_MODE_RECOIL_A);
             }
         }
-        if (rec->out & 1) {
+        if (rec->eventFlags & OBJECT_EVENT_FLAG_STOP) {
             if (self->subState == PLAYER_SUBSTATE_ROLL) {
                 SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL_END);
             } else {

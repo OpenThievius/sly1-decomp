@@ -7,9 +7,9 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
     if (HasObjectPoolChoice(self->pool) != 0) {
         ObjectPool* pool = self->pool;
-        u8* place = (u8*)pool + 0x60;
-        u8* e0 = (u8*)pool + 0xE0;
-        u8* ang = (u8*)pool + 0x150;
+        ObjectPoolLaunch* launch = &pool->launch;
+        ObjectPoolTarget* target = &pool->target;
+        ObjectPoolHeading* heading = &pool->heading;
         f32 cx;
         f32 cy;
         Vec4 a;
@@ -28,17 +28,17 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         SpanHit hit;
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, 0, &lo, &hi, IsPlayerLinkedColliderCandidate, self, &n, &list);
-        u8* found = (u8*)FindNearestSpanObject(0, &lo, &hi, n, (Collider**)list, (ColliderSpan*)&hit);
-        if (found != 0 && *(s32*)(found + 8) != 1) {
-            *(u8**)e0 = found;
-            TransformPointBetweenFrames(0, (PlacedObject*)found, (Vec4*)&hit, (Vec4*)&pool->targetPoint);
+        Collider* found = FindNearestSpanObject(0, &lo, &hi, n, (Collider**)list, (ColliderSpan*)&hit);
+        if (found != 0 && found->id != 1) {
+            target->frameObject = found;
+            TransformPointBetweenFrames(0, found, &hit.point, &pool->target.point);
             pos = hit.point;
-            if (IsObjectOfKind((BaseObject*)(*(void**)(found + 0x50)), 0xE) != 0 || IsObjectOfKind((BaseObject*)(*(void**)(found + 0x50)), 7) != 0) {
+            if (IsObjectOfKind(found->root, 0xE) != 0 || IsObjectOfKind(found->root, 7) != 0) {
                 ((Cap_eu_1E5938*)&g_typedTextCaptionBox)->palette = 2;
-            } else if (IsObjectOfKind((BaseObject*)(*(void**)(found + 0x50)), 8) != 0) {
+            } else if (IsObjectOfKind(found->root, 8) != 0) {
                 ((Cap_eu_1E5938*)&g_typedTextCaptionBox)->palette = 1;
             } else {
-                u8* c = found;
+                u8* c = (u8*)found;
                 while (c != 0) {
                     s32 i;
                     for (i = 0; i < self->linkedCount; i++) {
@@ -49,7 +49,7 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
                     if (i < self->linkedCount) {
                         break;
                     }
-                    c = *(u8**)(c + 0x18);
+                    c = (u8*)((BaseObject*)c)->parent;
                 }
                 if (c != 0) {
                     ((Cap_eu_1E5938*)&g_typedTextCaptionBox)->palette = 1;
@@ -58,8 +58,8 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
                 }
             }
         } else {
-            *(u8**)e0 = 0;
-            *(Vec4*)(e0 + 0x10) = hi;
+            target->frameObject = 0;
+            target->point = hi;
             ((Cap_eu_1E5938*)&g_typedTextCaptionBox)->palette = 0;
             pos = hi;
         }
@@ -67,9 +67,9 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         Vec4 c0;
         Mat3 rot;
         Vec4 d;
-        GetObjectPoolLaunchTransform((ObjectPoolLaunch*)place, &c0, rot.r, 0);
+        GetObjectPoolLaunchTransform(launch, &c0, rot.r, 0);
         Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(c0));
-        *(f32*)(ang + 8) = ArctangentOfRatio(d.y, d.x);
-        *(f32*)(ang + 4) = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(d), Vu0::Q(d)))));
+        heading->yaw = ArctangentOfRatio(d.y, d.x);
+        heading->pitch = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(d), Vu0::Q(d)))));
     }
 }

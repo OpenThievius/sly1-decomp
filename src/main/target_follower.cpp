@@ -13,6 +13,7 @@
 #include "key_record.h"
 #include "base_object.h"
 #include "placed_object.h"
+#include "object_pool.h"
 #include "world.h"
 #include "game_progress.h"
 #include "shapes.h"
@@ -107,7 +108,7 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 2, (ObjectLink*)g_targetFollowerResolveLinks);
     self->stateWalker = CreateStateWalker((StateGraph*)self->list550, self, -1, 1);
-    self->launchPool = (FollowerStepRecord*)FindFirstObjectByIdGathered(self->world, 1, 0x8C, self);
+    self->launchPool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, 1, 0x8C, self);
     ConvertPositionToWorld((BaseObject*)self->heightObject, (Vec4*)scratch);
     self->heightOffset = self->v140.z - scratch[2];
     if (self->followedObjectId != -1)
@@ -251,7 +252,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
             }
         }
         if (c != 0 && mode == 2 && self->nextLaunchTime < g_gameTime) {
-            if (self->launchPool != 0 && HasObjectPoolChoice((ObjectPool*)self->launchPool) != 0) {
+            if (self->launchPool != 0 && HasObjectPoolChoice(self->launchPool) != 0) {
                 void* t = ChooseEntryTableObject((EntryTableObject*)self->followedObject->tuneObject);
                 if (t != 0) {
                     self->lookTarget = t;
@@ -308,8 +309,8 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* x)
     }
     self->followedObject = x;
     if (v != 0) {
-        self->launchPool->f44 = ((FollowerTuneObject*)x->tuneObject)->f318;
-        ChooseObjectPoolItem((ObjectPool*)self->launchPool);
+        self->launchPool->entryIndex = ((FollowerTuneObject*)x->tuneObject)->f318;
+        ChooseObjectPoolItem(self->launchPool);
         if (self->soundLevel != 0) {
             return;
         }
@@ -324,29 +325,6 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* x)
 
 extern f32 g_gameTime;
 extern const Vec4 g_unitZVector;
-
-struct FollowPoseA {
-    u8 pad00[0x50];
-    Vec4 v50;              // 0x50
-    u8 pad60[0x78 - 0x60];
-    f32 life;               // 0x78: how long the launched item lives
-    u8 pad7C[0x80 - 0x7C];
-};
-
-struct FollowPoseB {
-    u8 pad00[0x10];
-    Vec4 v10;              // 0x10
-};
-
-struct ChaseObject;
-
-struct FollowObject {
-    u8 pad00[0x48];
-    ChaseObject* chaseTarget; // 0x48: the object the pooled item is chasing/launched as
-    u8 pad4C[0x60 - 0x4C];
-    FollowPoseA poseA;      // 0x60: the record the placement is read from; its v50 is the velocity at 0xB0
-    FollowPoseB poseB;      // 0xE0
-};
 
 struct ChaseObject {
     u8 pad00[0x350];
@@ -371,8 +349,6 @@ struct FollowTune {
     f32 f334;               // 0x334
 };
 
-struct ObjectPoolLaunch;
-
 // Launches the item of the follower's pool at the object it looks at: takes the item's current
 // chase target and pose, and when that target is of class 0x3D (or otherwise) computes a launch
 // velocity from the follower's tuning toward the look target's position and gives it to the item.
@@ -382,10 +358,10 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
     Vec4 b;
     Mat3 c;
     GetObjectWorldPosition((BaseObject*)self->lookTarget, &a);
-    FollowObject* obj = (FollowObject*)self->launchPool;
-    ChaseObject* t = obj->chaseTarget;
-    FollowPoseA* sa = &obj->poseA;
-    FollowPoseB* sb = &obj->poseB;
+    ObjectPool* obj = self->launchPool;
+    ChaseObject* t = (ChaseObject*)obj->chosenObject;
+    ObjectPoolLaunch* sa = &obj->launch;
+    ObjectPoolTarget* sb = &obj->target;
     if (t == 0) {
         return;
     }
@@ -415,9 +391,9 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
             t->f6F0 = q * e;
             t->speedChangeRate = (t->f6F0 - q) / (f5 * tune->flightTime);
         }
-        Vu0::Q(sa->v50) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(t->initialSpeed));
+        Vu0::Q(sa->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(t->initialSpeed));
     } else if (IsObjectOfKind((BaseObject*)t, 0x3E) != 0) {
-        Vu0::Q(obj->poseA.v50) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
+        Vu0::Q(obj->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
         Vu0::Q(t->v700) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->f334));
         t->f6F0 = tune->flightTime;
     } else {
@@ -430,11 +406,11 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
         f32 l2 = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(dir), Vu0::Q(dir))));
         f32 u = l1 / l2 / tune->flightTime;
         Vu0::Q(t->gravity) = Vu0::MulX(Vu0::Q(self->world->gravity), Vu0::Scalar(u * u));
-        Vu0::Q(obj->poseA.v50) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(u));
+        Vu0::Q(obj->launch.velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(u));
     }
-    sa->life = tune->flightTime * D_00262A28[0];
-    sb->v10 = a;
-    if (LaunchChosenPoolObject((ObjectPool*)self->launchPool, 0) != 0) {
+    sa->lifetime = tune->flightTime * D_00262A28[0];
+    sb->point = a;
+    if (LaunchChosenPoolObject(self->launchPool, 0) != 0) {
         self->nextLaunchTime = g_gameTime + ((FollowTune*)self->followedObject->tuneObject)->launchInterval;
     }
 }

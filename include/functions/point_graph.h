@@ -7,7 +7,6 @@
 #include "common.h"
 
 struct Agent;
-struct AgentEvent;
 struct Animation;
 struct BaseObject;
 struct Camera;
@@ -15,6 +14,7 @@ struct ColliderSpan;
 struct ContactlessCollider;
 struct GraphPoint;
 struct HitRequest;
+struct ObjectEvent;
 struct PlacedObject;
 struct PlaneNode;
 struct PointGraph;
@@ -37,7 +37,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag);
 void UpdateSeekingAgentState(SeekingAgent* self);
 s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 a1);
 s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* arg);
-s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, AgentEvent* msg);
+s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, ObjectEvent* ev);
 s32 HasAttachedSeekingTarget(SeekingAgent* self);
 s32 CanSeekingAgentAttackTarget(void);
 s32 AddSeekingAgentObject(SeekingAgent* self, Agent* item);

@@ -47,7 +47,6 @@
 #include "asm_func.h"
 #include "mul_rotation.h"
 #include "ramp_profile.h"
-#include "node_query.h"
 #include "object_finder.h"
 #include "list_walk.h"
 #include "functions/base_object.h"
@@ -2448,23 +2447,24 @@ void DrawStreakedEffect(Effect* self, void* a1)
     }
 }
 
-PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list);
+PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list);
 
-// The contact method of a streaked effect: when it checks (i124) it first runs a node query of kind
-// 0x10 and removes itself if a node takes it. If it bounces (i120) it moves to the hit point and
-// reflects its velocity (the part along the hit direction scaled by -0.85 to -0.95, the others
-// given up to 400 of random spread); otherwise it is removed. Always gives 1.
-s32 HandleStreakedEffectImpact(Effect* self, void* hold, Vec4* where, Vec4* dir)
+// The contact method of a streaked effect: when it checks (i124) it first sends the object it hit
+// an event of ATTACK_KIND_PROJECTILE and removes itself if an object takes it. If it bounces (i120)
+// it moves to the hit point and reflects its velocity (the part along the hit direction scaled by
+// -0.85 to -0.95, the others given up to 400 of random spread); otherwise it is removed. Always
+// gives 1.
+s32 HandleStreakedEffectImpact(Effect* self, PlacedObject* hit, Vec4* where, Vec4* dir)
 {
     if (self->i124 != 0) {
-        NodeQuery q;
-        FillMemory(&q, 0, 0x40);
-        q.pos = *where;
-        q.dir = *(Vec4*)&self->qA0;
-        q.hold = hold;
-        q.p00 = self->owner;
-        q.kind = ATTACK_KIND_PROJECTILE;
-        if (FindNodeForQuery(&q, 0, 0) != 0) {
+        ObjectEvent ev;
+        FillMemory(&ev, 0, 0x40);
+        ev.pos = *where;
+        ev.velocity = *(Vec4*)&self->qA0;
+        ev.target = hit;
+        ev.source = self->owner;
+        ev.attackMask = ATTACK_KIND_PROJECTILE;
+        if (DeliverObjectEvent(&ev, 0, 0) != 0) {
             goto remove;
         }
     }

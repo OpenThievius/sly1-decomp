@@ -6,8 +6,8 @@
 
 #include "common.h"
 
-struct ContactEvent;
 struct CountedCollider;
+struct ObjectEvent;
 struct ObjectMessage;
 struct PadRecord;
 struct Player;
@@ -21,7 +21,7 @@ void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
 void UpdateCountedCollider(CountedCollider* self, f32 dt);
 void StepCountedCollider(CountedCollider* self, f32 t);
 void CollectCountedColliderContacts(CountedCollider* self);
-s32 HandleCountedColliderEvent(CountedCollider* a0, ContactEvent* a1);
+s32 HandleCountedColliderEvent(CountedCollider* a0, ObjectEvent* ev);
 void ComputeCountedColliderWorldFrame(CountedCollider* self);
 void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMessage* msg);
 

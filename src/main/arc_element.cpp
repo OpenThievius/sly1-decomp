@@ -265,7 +265,6 @@ void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 void PopBackMemoryMark(void);
-struct ObjectPoolLaunch;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Chooses which collider the player-linked object points at: when its pool has a choice, takes the
@@ -275,9 +274,9 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
     if (HasObjectPoolChoice(self->pool) != 0) {
         ObjectPool* pool = self->pool;
-        u8* place = (u8*)&pool->launchPointObject;
-        u8* e0 = (u8*)&pool->targetFrameObject;
-        u8* ang = (u8*)&pool->heading;
+        ObjectPoolLaunch* launch = &pool->launch;
+        ObjectPoolTarget* target = &pool->target;
+        ObjectPoolHeading* heading = &pool->heading;
         f32 cx;
         f32 cy;
         Vec4 a;
@@ -298,8 +297,8 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         GatherCollidersInBox(self->world, 0, &lo, &hi, (s32 (*)(void*, Collider*))IsPlayerLinkedColliderCandidate, self, &n, &list);
         Collider* found = FindNearestSpanObject(0, &lo, &hi, n, list, (ColliderSpan*)&hit);
         if (found != 0 && found->id != 1) {
-            *(u8**)e0 = (u8*)found;
-            TransformPointBetweenFrames(0, (PlacedObject*)found, (Vec4*)&hit, (Vec4*)&pool->targetPoint);
+            target->frameObject = found;
+            TransformPointBetweenFrames(0, found, &hit.point, &pool->target.point);
             pos = hit.point;
             if (IsObjectOfKind(found->root, 0xE) != 0 || IsObjectOfKind(found->root, 7) != 0) {
                 g_typedTextCaptionBox.palette = 2;
@@ -326,9 +325,8 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
                 }
             }
         } else {
-            *(u8**)e0 = 0;
-            // a field access here changes retail's code (the record pointer e0 is kept in a register)
-            *(Vec4*)(e0 + 0x10) = hi;
+            target->frameObject = 0;
+            target->point = hi;
             g_typedTextCaptionBox.palette = 0;
             pos = hi;
         }
@@ -336,11 +334,10 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         Vec4 c0;
         Mat3 rot;
         Vec4 d;
-        GetObjectPoolLaunchTransform((ObjectPoolLaunch*)place, &c0, rot.r, 0);
+        GetObjectPoolLaunchTransform(launch, &c0, rot.r, 0);
         Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(c0));
-        // a field access here changes retail's code (the record pointer is kept in a register)
-        *(f32*)(ang + 8) = ArctangentOfRatio(d.y, d.x);
-        *(f32*)(ang + 4) = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(d), Vu0::Q(d)))));
+        heading->yaw = ArctangentOfRatio(d.y, d.x);
+        heading->pitch = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(d), Vu0::Q(d)))));
     }
 }
 

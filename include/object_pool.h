@@ -11,19 +11,25 @@
 #define OBJECT_POOL_H
 
 #include "base_object.h"
+#include "placed_object.h"   // Vec4, Mat3, PlacedObject
 #include "shapes.h"   // Quad16
+#include "time_polynomial.h"
+#include "value_range.h"
 
 struct Quad16;
+struct PointObject;       // class 0x7E (point_object.h)
+struct TransformObject;   // class 0x73 (transform_object.h)
+struct AimSpot;           // class 0x75 (transform_object.h)
 
-// How an object pool aims its shot at the target (ObjectPool::aimMode, also the mode of the
-// target record ComputeObjectPoolTargetPoint reads). Only level data and scripts set it.
+// How an object pool aims its shot at the target (ObjectPoolTarget::aimMode, the mode
+// ComputeObjectPoolTargetPoint reads). Only level data and scripts set it.
 enum ObjectPoolAimMode {
     OBJECT_POOL_AIM_MODE_CURRENT = 0,   // at the target point as it is now
     OBJECT_POOL_AIM_MODE_LEAD = 1,      // where the target's frame will be after a lead time
     OBJECT_POOL_AIM_MODE_HOMING = 2,    // as LEAD, and the shot (class 0x3E) is handed the target's frame to follow
 };
 
-// ObjectPool::heading's flags: which parts of the launch heading the record gives.
+// ObjectPoolHeading::flags: which parts of the launch heading the record gives.
 enum ObjectPoolHeadingFlag {
     OBJECT_POOL_HEADING_FLAG_PITCH = 0x1,   // the pitch, from the record or its objects
     OBJECT_POOL_HEADING_FLAG_YAW = 0x2,     // the yaw
@@ -43,14 +49,6 @@ struct ObjectPoolShare {
     void* sharers;          // 0x14: the copies, or the original
 };
 
-// 0x110: the reach (the distance a shot is aimed at) as a quadratic of the distance to the
-// target; InitObjectPool resets it to (0, 1.0f, 0), the distance itself.
-struct V8C {
-    s32 a;
-    f32 b;
-    s32 c;
-};
-
 // One entry of an object pool: an object found by id and the copies of it func_001A8208 makes.
 struct ObjectPoolEntry {
     s32 id;                 // 0x00: the id of the object (func_001A8150, func_001A8208)
@@ -61,6 +59,60 @@ struct ObjectPoolEntry {
 };
 
 typedef char check_ObjectPoolEntry[sizeof(ObjectPoolEntry) == 0x14 ? 1 : -1];
+
+// The launch record of a pool (ObjectPool+0x60, cleared as 0x80 bytes), where its shots start: a
+// point object's world position, an object's world frame, a placed object's m110 and v140, or its
+// own copy of both (GetObjectPoolLaunchTransform); and what a shot is given.
+struct ObjectPoolLaunch {
+    PointObject* pointObject;       // 0x00: class 0x7E (StartObjectPool),
+    TransformObject* frameObject;   // 0x04: class 0x73, whose frame it takes,
+    PlacedObject* placedObject;     // 0x08: or a placed object, whose frame and motion it takes
+    u8 pad0C[0x10 - 0x0C];
+    Vec4 pos;                       // 0x10: its own position and rotation (identity by default)
+    Mat3 rot;                       // 0x20
+    Vec4 velocity;                  // 0x50: the shot's velocity, preset or aimed (LaunchChosenPoolObject)
+    Vec4 spin;                      // 0x60: the shot's spin when spinRange gives none
+    ValueRange spinRange;           // 0x70: the size of a random spin, when its upper end is above 0
+    f32 lifetime;                   // 0x78: the time a shot of class 0x3B lives (5 s by default)
+    u8 pad7C[0x80 - 0x7C];
+};
+
+typedef char check_ObjectPoolLaunch[sizeof(ObjectPoolLaunch) == 0x80 ? 1 : -1];
+
+// The target record of a pool (ObjectPool+0xE0, cleared as 0x70 bytes): a point in the target's
+// frame, or an aim spot's, and how to aim at it; the reach is a clamped quadratic of the distance
+// to the target, and in the lead modes the lead time is one too (ComputeObjectPoolTargetPoint).
+struct ObjectPoolTarget {
+    PlacedObject* frameObject;      // 0x00: the target's frame (class 0x02),
+    AimSpot* aimSpot;               // 0x04: or an aim spot (class 0x75): its parent's frame and its local point
+    u8 pad08[0x10 - 0x08];
+    Vec4 point;                     // 0x10: the target point, in the frame
+    s32 aimMode;                    // 0x20: ObjectPoolAimMode
+    u8 pad24[0x30 - 0x24];
+    TimePolynomial reachPolynomial; // 0x30: the reach as a quadratic of the distance ((0, 1, 0) by default: the distance itself)
+    u8 pad3C[0x40 - 0x3C];
+    ValueRange reachRange;          // 0x40: the reach's clamp (0 to 20000 by default)
+    u8 pad48[0x50 - 0x48];
+    TimePolynomial leadPolynomial;  // 0x50: the lead time as a quadratic of the distance
+    u8 pad5C[0x60 - 0x5C];
+    ValueRange leadTime;            // 0x60: the lead time's clamp (its upper end the largest float by default)
+    u8 pad68[0x70 - 0x68];
+};
+
+typedef char check_ObjectPoolTarget[sizeof(ObjectPoolTarget) == 0x70 ? 1 : -1];
+
+// The heading record of a pool (ObjectPool+0x150): what its flags (ObjectPoolHeadingFlag) say
+// comes from the record, with the object or collider whose rotation gives the yaw and pitch.
+struct ObjectPoolHeading {
+    u32 flags;                      // 0x00: ObjectPoolHeadingFlag
+    f32 pitch;                      // 0x04
+    f32 yaw;                        // 0x08
+    f32 speed;                      // 0x0C
+    TransformObject* object;        // 0x10: class 0x73, whose yaw and pitch it takes,
+    PlacedObject* collider;         // 0x14: or a placed object's
+};
+
+typedef char check_ObjectPoolHeading[sizeof(ObjectPoolHeading) == 0x18 ? 1 : -1];
 
 // Class 0x8C: a pool of objects placed in a level that its owner launches (a guard's projectiles,
 // Muggshot's guns, Mz. Ruby's notes, the turret's shots) or spawns (the chicken hunt's birds):
@@ -73,37 +125,15 @@ struct ObjectPool : BaseObject {
     ObjectPoolShare* share; // 0x3C: GetObjectPoolShare
     s32 holdsEntry;         // 0x40: 0 moves to the next enabled entry for each choice [inference: else it stays on entryIndex]
     s32 entryIndex;         // 0x44: the entry the last choice came from
-    s32 chosenObject;       // 0x48: the object chosen (func_001A8AF8); func_001A8C50 tests it, func_001A93C8 clears it
+    PlacedObject* chosenObject; // 0x48: the object chosen (func_001A8AF8); func_001A8C50 tests it, func_001A93C8 clears it
     s32 launchSourceId;     // 0x4C: object ids from level data, -1 for none (InitObjectPool):
     s32 targetId;           // 0x50  StartObjectPool files each found object into its record
     s32 headingSourceId;    // 0x54
     s32 frameId;            // 0x58
     void* launchFrame;      // 0x5C: the frame the whole launch is in, and the shot's
-    void* launchPointObject;  // 0x60: the launch record (ObjectPoolLaunch): a point object,
-    void* launchFrameObject;  // 0x64: an object whose frame it takes,
-    void* launchPlacedObject; // 0x68: or a placed object whose frame and motion it takes
-    u8 pad6C[0xD8 - 0x6C];
-    f32 lifetime;           // 0xD8: the time a shot of class 0x3B lives (5 s by default)
-    u8 padDC[0xE0 - 0xDC];
-    void* targetFrameObject;  // 0xE0: the target record (ObjectPoolTarget): the target's frame,
-    void* targetPointObject;  // 0xE4: or a point object of class 0x75 (its frame and local point)
-    u8 padE8[0xF0 - 0xE8];
-    union {
-        Quad16 targetPoint; // 0xF0: the target point, in the frame; func_0018B340 copies it in whole
-        f32 targetPointXyz[4]; // (its z, 0xF8, set or raised after the copy)
-    };
-    s32 aimMode;            // 0x100: ObjectPoolAimMode
-    u8 pad104[0x110 - 0x104];
-    V8C reachPolynomial;    // 0x110
-    u8 pad11C[0x120 - 0x11C];
-    s32 reachMin;           // 0x120: the reach's clamp
-    f32 reachMax;           // 0x124
-    u8 pad128[0x144 - 0x128];
-    f32 leadTimeMax;        // 0x144: the lead time's upper clamp (the largest float by default)
-    u8 pad148[0x150 - 0x148];
-    u8 heading[0x10];       // 0x150: the heading record (ObjectPoolHeadingFlag flags, pitch, yaw, speed), cleared with the 8 bytes after it
-    void* headingObject;    // 0x160: the object whose yaw and pitch it takes,
-    void* headingCollider;  // 0x164: or the collider's
+    ObjectPoolLaunch launch;   // 0x60
+    ObjectPoolTarget target;   // 0xE0
+    ObjectPoolHeading heading; // 0x150
     s32 idsResolved;        // 0x168: set once the ids are looked up
     u8 pad16C[0x170 - 0x16C];
 };

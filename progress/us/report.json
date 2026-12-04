@@ -8713,7 +8713,7 @@
      "address": "32400",
      "metadata": {
       "virtual_address": "1225296",
-      "demangled_name": "SetTintRgb"
+      "demangled_name": "SetMeleeEventFlags"
      }
     },
     {
@@ -8723,7 +8723,7 @@
      "address": "32416",
      "metadata": {
       "virtual_address": "1225312",
-      "demangled_name": "GetTintRgb"
+      "demangled_name": "GetMeleeEventFlags"
      }
     },
     {
@@ -8733,7 +8733,7 @@
      "address": "32432",
      "metadata": {
       "virtual_address": "1225328",
-      "demangled_name": "SetTintByte0"
+      "demangled_name": "SetCaneEventFlags"
      }
     },
     {
@@ -8743,7 +8743,7 @@
      "address": "32440",
      "metadata": {
       "virtual_address": "1225336",
-      "demangled_name": "GetTintByte0"
+      "demangled_name": "GetCaneEventFlags"
      }
     },
     {
@@ -8753,7 +8753,7 @@
      "address": "32456",
      "metadata": {
       "virtual_address": "1225352",
-      "demangled_name": "SetTintByte1"
+      "demangled_name": "SetDiveEventFlags"
      }
     },
     {
@@ -8763,7 +8763,7 @@
      "address": "32464",
      "metadata": {
       "virtual_address": "1225360",
-      "demangled_name": "GetTintByte1"
+      "demangled_name": "GetDiveEventFlags"
      }
     },
     {
@@ -8773,7 +8773,7 @@
      "address": "32480",
      "metadata": {
       "virtual_address": "1225376",
-      "demangled_name": "SetTintByte2"
+      "demangled_name": "SetJumpAttackEventFlags"
      }
     },
     {
@@ -8783,7 +8783,7 @@
      "address": "32488",
      "metadata": {
       "virtual_address": "1225384",
-      "demangled_name": "GetTintByte2"
+      "demangled_name": "GetJumpAttackEventFlags"
      }
     },
     {
@@ -8793,7 +8793,7 @@
      "address": "32504",
      "metadata": {
       "virtual_address": "1225400",
-      "demangled_name": "SetTintByte3"
+      "demangled_name": "SetProjectileEventFlags"
      }
     },
     {
@@ -8803,7 +8803,7 @@
      "address": "32512",
      "metadata": {
       "virtual_address": "1225408",
-      "demangled_name": "GetTintByte3"
+      "demangled_name": "GetProjectileEventFlags"
      }
     },
     {
@@ -8813,7 +8813,7 @@
      "address": "32528",
      "metadata": {
       "virtual_address": "1225424",
-      "demangled_name": "SetTintByte4"
+      "demangled_name": "SetDiveLandingEventFlags"
      }
     },
     {
@@ -8823,7 +8823,7 @@
      "address": "32536",
      "metadata": {
       "virtual_address": "1225432",
-      "demangled_name": "GetTintByte4"
+      "demangled_name": "GetDiveLandingEventFlags"
      }
     },
     {
@@ -8833,7 +8833,7 @@
      "address": "32552",
      "metadata": {
       "virtual_address": "1225448",
-      "demangled_name": "TestOtherFlagged"
+      "demangled_name": "HasObjectEventFlags"
      }
     },
     {
@@ -21654,7 +21654,7 @@
      "address": "33328",
      "metadata": {
       "virtual_address": "1538104",
-      "demangled_name": "FindNodeForQuery"
+      "demangled_name": "DeliverObjectEvent"
      }
     },
     {
@@ -22593,7 +22593,7 @@
      "address": "5320",
      "metadata": {
       "virtual_address": "1566480",
-      "demangled_name": "CollectPlayerHoldQueries"
+      "demangled_name": "SendDiveLandingEvents"
      }
     },
     {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
 #include "hit_kind.h"
+#include "object_event.h"
 #include "player_state.h"
 #include "game_progress.h"
 #include "asm_func.h"
@@ -21,7 +22,6 @@
 
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
-struct NodeQuery;
 
 #include "list_iter.h"
 #include "timed_object.h"
@@ -1339,37 +1339,28 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
     SetBlinkObjectFrame(self);
 }
 
-struct TouchQuery;
-extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// The 0x40-byte request frame FindNodeForQuery is handed for an object that is not the player:
-// the object, what touched it, where that is and the direction (the unit z).
-struct TouchQuery {
-    void Init(BlinkObject* s, Collider* o, const Vec4* k);
-    void* self;
-    void* tgt;
-    s32 pad8[6];
-    Vec4 q20;
-    Vec4 q30;
-};
-
-inline void TouchQuery::Init(BlinkObject* s, Collider* o, const Vec4* k)
+// The event a blinking object sends an object other than the player that touched it: itself as
+// source, the toucher as target at its position, and the unit z as velocity. The pointer is
+// `const` so that the frame address goes straight into FillMemory's argument register
+// (docs/toolchain/gcse.md, "A clear and a send of one event record").
+inline void InitTouchEvent(ObjectEvent* const ev, BlinkObject* s, Collider* o, const Vec4* k)
 {
-    FillMemory(this, 0, 0x40);
-    tgt = o;
-    self = s;
-    q20 = o->v140;
-    q30 = *k;
+    FillMemory(ev, 0, 0x40);
+    ev->target = o;
+    ev->source = s;
+    ev->pos = o->v140;
+    ev->velocity = *k;
 }
 
 
 // Looks through the owner's contacts for those whose part is this object and whose other body is
 // accepted by its accept lists; unless it is resuming, sets the new state to 2 (or 6 when
 // repeating) and, for those states, notifies the player (and stops the track player when it
-// accepts) or sends a touch query for another object.
+// accepts) or sends another object an event (DeliverObjectEvent).
 void ChooseBlinkObjectState(BlinkObject* self, s32* out)
 {
     HitRequest buf;
-    TouchQuery req;
+    ObjectEvent req;
     Collider* owner = (Collider*)self->root;
     s32 lastSide = 1;       // a contact has two ends: end[lastSide - x] is the other one
     ContactRow03* l = owner->contacts->head;
@@ -1393,8 +1384,8 @@ void ChooseBlinkObjectState(BlinkObject* self, s32* out)
                                     StopTrackPlayer(self);
                                 }
                             } else {
-                                req.Init(self, o, &g_unitZVector);
-                                FindNodeForQuery((NodeQuery*)&req, 0, 0);
+                                InitTouchEvent(&req, self, o, &g_unitZVector);
+                                DeliverObjectEvent(&req, 0, 0);
                             }
                         }
                     }

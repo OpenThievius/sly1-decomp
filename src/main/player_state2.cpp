@@ -15,7 +15,7 @@
 #include "asm_func.h"
 #include "fpu.h"
 #include "vu0.h"
-#include "node_query.h"
+#include "object_event.h"
 #include "list_iter.h"
 #include "transform_object.h"
 #include "functions/active_set_solver.h"
@@ -734,11 +734,11 @@ static inline Vu0::Vec NormalizedOr(Vu0::Vec v, Vu0::Vec fallback)
     return r;
 }
 
-// The player's reach of the frame with the object at 0x25E4: the class 0x75 objects near its
-// point at 0x6A0 (within 300, 500 under a class 0x58 parent, and within 150 up or down) and the
-// colliders gathered around it (the attached ones whose mesh reaches the point within that height,
-// or that are near enough themselves) become queries of kind 0x20 aimed from the point.
-void CollectPlayerHoldQueries(Player* self)
+// Dive Collection's landing: the class 0x75 objects near the player's ground contact point at 0x6A0
+// (within 300, 500 under a class 0x58 parent, and within 150 up or down) and the colliders gathered
+// around it (the attached ones whose mesh reaches the point within that height, or that are near
+// enough themselves) are sent an event of ATTACK_KIND_DIVE_LANDING pushing away from the point.
+void SendDiveLandingEvents(Player* self)
 {
     f32 band[2];
     ListFrame fr;
@@ -761,7 +761,7 @@ void CollectPlayerHoldQueries(Player* self)
     BeginListWalkFromFrame::Of(&fr, &g_aimSpotList);
     n = NextInList<AimSpot>::Of(&fr);
     while (n != 0) {
-        NodeQuery q;
+        ObjectEvent ev;
         Vec4 pos;
         f32 range = D_00264028;
         PlacedObject* p;
@@ -783,23 +783,23 @@ void CollectPlayerHoldQueries(Player* self)
         if (pos.z + n->radius < band[0] || band[1] < pos.z - n->radius) {
             goto next;
         }
-        q.Clear();
-        q.p00 = self;
-        q.hold = n;
+        ev.Clear();
+        ev.source = self;
+        ev.target = n;
         {
             Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->groundContactPoint));
-            Vu0::Q(q.pos) = Vu0::Q(pos);
-            Vu0::Set(q.dir, Vu0::MulX(NormalizedOr(d, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(D_00264030)).q);
-            q.weight = self->mass * D_00264034;
-            q.kind = ATTACK_KIND_DIVE_LANDING;
+            Vu0::Q(ev.pos) = Vu0::Q(pos);
+            Vu0::Set(ev.velocity, Vu0::MulX(NormalizedOr(d, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(D_00264030)).q);
+            ev.strength = self->mass * D_00264034;
+            ev.attackMask = ATTACK_KIND_DIVE_LANDING;
         }
-        FindNodeForQuery(&q, 0, 0);
+        DeliverObjectEvent(&ev, 0, 0);
     next:
         n = NextInList<AimSpot>::Of(&fr);
     }
     for (i = 0; i < count; i++) {
         Collider* o = list[i];
-        NodeQuery q;
+        ObjectEvent ev;
         if (!IsObjectAttached(o)) {
             continue;
         }
@@ -822,22 +822,22 @@ void CollectPlayerHoldQueries(Player* self)
                 continue;
             }
         }
-        q.Clear();
-        q.p00 = self;
-        q.hold = o;
+        ev.Clear();
+        ev.source = self;
+        ev.target = o;
         if (o->meshCopy.vertCount > 0) {
-            q.pos = ((Vec4*)o->meshCopy.verts)[RandomIntInRange(0, o->meshCopy.vertCount - 1)];
+            ev.pos = ((Vec4*)o->meshCopy.verts)[RandomIntInRange(0, o->meshCopy.vertCount - 1)];
         } else {
-            q.pos = o->v140;
+            ev.pos = o->v140;
         }
         {
             Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(o->v140), Vu0::Vec::Of(self->groundContactPoint));
-            Vu0::Set(q.dir, Vu0::MulX(NormalizedOr(d, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(D_00264030)).q);
-            q.weight = self->mass;
-            q.weight *= D_00264034;
-            q.kind = ATTACK_KIND_DIVE_LANDING;
+            Vu0::Set(ev.velocity, Vu0::MulX(NormalizedOr(d, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(D_00264030)).q);
+            ev.strength = self->mass;
+            ev.strength *= D_00264034;
+            ev.attackMask = ATTACK_KIND_DIVE_LANDING;
         }
-        FindNodeForQuery(&q, 0, 0);
+        DeliverObjectEvent(&ev, 0, 0);
     }
     for (i = 0; i < count; i++) {
         list[i]->flags538 &= ~((u64)0x8000 << 47);
@@ -1089,7 +1089,7 @@ void UpdatePlayerInAir(Player* p)
         if (p->groundContact != 0 && D_00264044 < g_gameTime - p->subStateStartTime) {
             f32 t = GetAnimationMarkerTime((Animation*)p->markerAnim, 0x1BB);
             if (((AnimationPlayerClock*)p->stateAnimPlayer)->f14 < t) {
-                CollectPlayerHoldQueries(p);
+                SendDiveLandingEvents(p);
                 SeekAnimationPlayer((AnimationPlayer*)p->stateAnimPlayer, 0, t, ((AnimationPlayerClock*)p->stateAnimPlayer)->f18);
             }
         }

@@ -9,6 +9,7 @@
 #include "collider.h"
 #include "sound_level.h"
 struct BufferedStream;
+struct ObjectPool;      // object_pool.h
 
 struct FollowableObject;
 
@@ -34,12 +35,6 @@ struct FollowerStateGraph {
     FollowerStateEdge* items;         // 0x40
 };
 
-// A record func_0015A838 finds; a field of it is passed to the player's code (+0x44).
-struct FollowerStepRecord {
-    u8 pad00[0x44];
-    s32 f44;                // 0x44
-};
-
 // A message (type 0x13) carries a code: 0x2FD, 0x2FE, 0x2FF and 0x300 start the player's steps.
 struct FollowerNotification {
     u8 pad00[8];
@@ -60,7 +55,7 @@ struct TargetFollower : Collider {
     ObjectList list55C;         // 0x55C: the 0x2A objects, linked at their +0x7B0 (slot 0, func_0016DFE0)
     void* heightObject;     // 0x568: loaded (id 0x2F7)
     f32 heightOffset;       // 0x56C: the object's z less that of f568
-    FollowerStepRecord* launchPool;      // 0x570: the kind-0x8C child (slot 16)
+    ObjectPool* launchPool;      // 0x570: the object pool (class 0x8C) it launches from (slot 16)
     f32 nextLaunchTime;     // 0x574: a time (func_0016DAC0, mode 1)
     s32 followedObjectId;   // 0x578: -1 at set-up
     s32 f57C;               // 0x57C: loaded (id 0x2F8)

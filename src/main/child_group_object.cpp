@@ -40,9 +40,6 @@ struct Mat3;
 struct Vec4;
 
 
-// Types other files define, named by the parameters of their functions declared here.
-struct NodeQuery;
-
 // The file's .data, in retail's order: class 0x3B's set-up values, then the constants of its
 // assembly functions.
 ChildGroupQuad g_childGroupMassRange = { 0x42480000, 0x459C4000, 0, 0 };
@@ -324,7 +321,7 @@ s32 HandleChildGroupObjectEvent(ChildGroupObject* self, ObjectEvent* ev)
     s32 handled = HandleObjectEvent(self, ev);
     if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_STRIKE) != 0) {
         Vec4 dir;
-        Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(ev->direction), Vu0::Q(g_unitZVector));
+        Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitZVector));
         RecordChildGroupPose(self, 0, 0, &dir);
         StartChildGroupDelay(self, 0.0f);
     }
@@ -457,8 +454,6 @@ extern ValueRange g_unitRange;
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
 
-// The query func_0013BF68 sends for each object it hits (0x40 bytes, FillMemory'd).
-struct BlastQuery { ChildGroupObject* from; Collider* to; u8 pad08[0x10 - 0x08]; s32 kind; u8 pad14[0x20 - 0x14]; Vec4 pos; Vec4 vel; };
 // The message a ChildGroupObject's member gets (kind 9): the object, then two floats at 0x30.
 struct BlastMessage { s32 kind; ChildGroupObject* from; u8 pad08[0x30 - 0x08]; f32 f30; f32 f34; };
 // The sound slot at +0x680.
@@ -555,14 +550,14 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
                 ((const PlacedObjectDescriptor*)c->desc)->m21(c, &ns);
             }
         }
-        BlastQuery q;
-        FillMemory(&q, 0, sizeof(q));
-        q.to = c;
-        Vu0::Q(q.pos) = Vu0::Q(self->v610);
-        Vu0::Q(q.vel) = Vu0::Q(self->v150);
-        q.kind = ATTACK_KIND_PROJECTILE;
-        q.from = self;
-        FindNodeForQuery((NodeQuery*)&q, 0, 0);
+        ObjectEvent ev;
+        FillMemory(&ev, 0, sizeof(ev));
+        ev.target = c;
+        Vu0::Q(ev.pos) = Vu0::Q(self->v610);
+        Vu0::Q(ev.velocity) = Vu0::Q(self->v150);
+        ev.attackMask = ATTACK_KIND_PROJECTILE;
+        ev.source = self;
+        DeliverObjectEvent(&ev, 0, 0);
     }
     PopBackMemoryMark();
     Vec4 at;

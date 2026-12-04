@@ -33,7 +33,7 @@ void InitClockwerkBoss(ClockwerkBoss* self);
 void StartClockwerkBoss(ClockwerkBoss* self);
 void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt);
 void ShowClockwerkBossBar(ClockwerkBoss* self);
-s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* msg);
+s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* ev);
 void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode);
 void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 flag);
 void SetClockwerkBossHitAnimation(ClockwerkBoss* self, s32 index);

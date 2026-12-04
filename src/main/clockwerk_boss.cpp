@@ -865,13 +865,13 @@ void ShowClockwerkBossBar(ClockwerkBoss* self)
 
 void PlayClockwerkBossHitAnimation(ClockwerkBoss* self);
 
-// A hit on the flying Clockwerk: an event with flag 0x10 and the id the script set (weakPointId)
-// takes one away from his power meter, plays his hit animation and sends script event 2. Always
-// gives 1.
-s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* msg)
+// A hit on the flying Clockwerk: a projectile's event that hit the object the script set
+// (weakPoint) takes one away from his power meter, plays his hit animation and sends script event
+// 2. Always gives 1.
+s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* ev)
 {
-    if (msg->attackMask & ATTACK_KIND_PROJECTILE) {
-        if (msg->id == self->weakPointId) {
+    if (ev->attackMask & ATTACK_KIND_PROJECTILE) {
+        if (ev->target == self->weakPoint) {
             DecrementGaugeCount(&g_gaugeBarElement);
             PlayClockwerkBossHitAnimation(self);
             TriggerScriptEvent(self, 2, 0, 0);

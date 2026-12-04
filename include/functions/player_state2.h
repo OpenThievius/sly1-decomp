@@ -23,7 +23,7 @@ s32 TestProbeSegmentsAgainstColliders(Collider* self, void* ctx, Quad16* src);
 s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s32 kind, void* arg, Vec4* out);
 BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos);
 s32 ChoosePlayerNextState(Player* self);
-void CollectPlayerHoldQueries(Player* self);
+void SendDiveLandingEvents(Player* self);
 s32 ShouldPlayerLaunchAtTarget(Player* self);
 void UpdatePlayerInAir(Player* p);
 s32 SolveArrivalTimeAtHeight(Player* self, Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32* out);

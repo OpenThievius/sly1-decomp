@@ -43,7 +43,7 @@ func_001B1070	EnterSequencedSubstate	changes the substate at 0x5D8: stops a soun
 func_001B1158	InitBlinkObject	slot 0 of the 0x33 class: runs InitTimedObject and sets the three frame ranges and the blink frame to -1
 func_001B11A0	SetupBlinkObject	set-up of the 0x33 class: picks the first element of kind 1 with a nonzero 0x14 into 0x610, then calls slot 77 with 0x560
 func_001B1238	UpdateBlinkObject	slot 17 of the 0x33 class: moves the state by elapsed time against 0x5B8, 0x5BC, 0x608, 0x60C, enters it through slot 77 and calls the frame selector
-func_001B1438	ChooseBlinkObjectState	slot 72 (0x130, pick the next state) of class 0x33: walks its root's contacts for a body touching it that IsObjectInAcceptLists accepts, picks state 2 or 6, and tells the player (InitHitRequest, StopTrackPlayer) or another object (FindNodeForQuery)
+func_001B1438	ChooseBlinkObjectState	slot 72 (0x130, pick the next state) of class 0x33: walks its root's contacts for a body touching it that IsObjectInAcceptLists accepts, picks state 2 or 6, and tells the player (InitHitRequest, StopTrackPlayer) or sends another object an event (DeliverObjectEvent)
 func_001B15D0	SetBlinkObjectMode	slot 73 of the 0x33 class: stores the mode at 0x554 and enters state 1 for mode 0, 5 otherwise
 func_001B1608	RequestBlinkObjectEnd	slot 74 of the 0x33 class: same body as RequestSequencedObjectEnd (enters 3 or 7 by mode, copies the target's state 1 within 0.2s)
 func_001B1698	FinishBlinkObject	slot 75 (0x13C) of class 0x33: sets +0x554 to 1 and, when it has no hold time (+0x608 negative), moves state 1 to 3 and 5 to 7

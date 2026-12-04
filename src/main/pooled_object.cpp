@@ -19,6 +19,7 @@
 #include "chicken_hunt.h"
 #include "asm_func.h"
 #include "pooled_object.h"
+#include "object_event.h"
 #include "masked_collider.h"
 #include "world.h"
 #include "screen_element.h"
@@ -99,7 +100,6 @@ struct Vec4;
 
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
-struct NodeQuery;
 
 
 
@@ -601,17 +601,6 @@ struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-// The query FindNodeForQuery takes for an object that touched a held one (func_0014F270).
-struct HeldTouchQuery {
-    PooledObject* self;     // 0x00
-    Collider* other;        // 0x04
-    u8 pad08[0x20 - 0x08];
-    Vec4 pos;              // 0x20
-    Vec4 vel;              // 0x30
-
-    void Clear() { FillMemory(this, 0, (s32)sizeof(*this)); }
-};
-
 // What a group member's slot 0x7C is told when a held object lands (func_0014F270).
 struct HeldLandEvent {
     s32 kind;               // 0x00: 4
@@ -675,13 +664,13 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
                 break;
             }
         } else {
-            HeldTouchQuery q;
-            q.Clear();
-            q.other = c;
-            q.pos = self->v140;
-            q.vel = self->v150;
-            q.self = self;
-            FindNodeForQuery((NodeQuery*)&q, 0, 0);
+            ObjectEvent ev;
+            ev.Clear();
+            ev.target = c;
+            ev.pos = self->v140;
+            ev.velocity = self->v150;
+            ev.source = self;
+            DeliverObjectEvent(&ev, 0, 0);
         }
         if (lands) {
             StartSoundEffect(0x33, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);

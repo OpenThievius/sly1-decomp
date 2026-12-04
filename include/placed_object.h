@@ -20,6 +20,7 @@ struct OwnerPointerAttachment;       // the value-pointer attachment at +0x2C0 (
 struct RangeRecord;         // the 0x2E0-byte record at +0x284 (s1291d0.h)
 struct SoundRecord;         // the 0x24-byte record at +0x2AC (s1be4d8.h)
 struct Animation;           // class 0x83 (animation.h)
+struct ObjectEvent;         // what slot 45 takes (object_event.h)
 
 // A 16-byte vector (a position, a velocity, a matrix row), 16-aligned as the code moves it.
 struct __attribute__((aligned(16))) Vec4 {
@@ -107,7 +108,7 @@ struct PlacedObjectDescriptor : BaseObjectDescriptor {
     void (*m2A)(PlacedObject* self, void* out);              // 0xB8: func_00128FD0
     void (*m2B)(PlacedObject* self);                         // 0xBC: func_00129780
     void (*m2C)(PlacedObject* self);                         // 0xC0: func_001660A0
-    s32 (*m2D)(PlacedObject* self, void* other);             // 0xC4: func_0012B2E8
+    s32 (*m2D)(PlacedObject* self, ObjectEvent* ev);         // 0xC4: takes an event or refuses it (HasObjectEventFlags; DeliverObjectEvent)
     void* m2E;                                      // 0xC8
     void (*m2F)(PlacedObject* self, s32 state);              // 0xCC: set the state (class 0x55: func_00147AB0)
 };
@@ -197,8 +198,7 @@ struct PlacedObject : BaseObject {
     f32 f2A4;               // 0x2A4: a radius (func_0019E220 sets it with radius3CC, radius3D0 and f2A8)
     f32 boundRadius;        // 0x2A8: the radius for culling and ranges
     SoundRecord* soundRecord;   // 0x2AC: a 0x24-byte record
-    u8 tint[4];             // 0x2B0: four bytes, set to 0x10 by func_00146340
-    u8 tintByte4;           // 0x2B4
+    u8 eventFlagsByAttack[5]; // 0x2B0: the ObjectEventFlag bits an event of each kind of attack gets here, by AttackEventSlot (DeliverObjectEvent)
     u8 pad2B5[0x2B8 - 0x2B5];
     s32 keyedValueCount;    // 0x2B8
     void* keyedValues;      // 0x2BC

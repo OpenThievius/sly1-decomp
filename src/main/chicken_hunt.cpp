@@ -30,6 +30,7 @@
 #include "shapes.h"
 #include "object_pool.h"
 #include "hit_request.h"
+#include "object_event.h"
 #include "vu0.h"
 #include "scope_marker.h"
 #include "mul_rotation.h"
@@ -356,7 +357,7 @@ s32 CanChickenAgentSeeTarget(ChickenAgent* self)
 
 // Event handler of a chicken: ignored in states 0xB and 0x10; otherwise the agent's own
 // handler, which then clears its targetNear flag.
-s32 HandleChickenAgentObjectEvent(ChickenAgent* self, void* event)
+s32 HandleChickenAgentObjectEvent(ChickenAgent* self, ObjectEvent* ev)
 {
     if (self->state == 0x10) {
         return 1;
@@ -364,7 +365,7 @@ s32 HandleChickenAgentObjectEvent(ChickenAgent* self, void* event)
     if (self->state == 0xB) {
         return 1;
     }
-    if (HandleAgentObjectEvent(self, (ObjectEvent*)event) == 0) {
+    if (HandleAgentObjectEvent(self, ev) == 0) {
         return 0;
     }
     self->targetNear = 0;
@@ -420,14 +421,14 @@ s32 CanBombRoosterAgentSeeTarget(BombRoosterAgent* self)
 }
 
 // Event handler of a bomb rooster: ignored in states 0xB and 0x10; otherwise the agent's own
-// handler, and when the active switched collider is the one hit it sends it a hit request (slot
-// 0x50).
-s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ListedAgentView** slot)
+// handler, and when the event came from the active switched collider it sends that a hit request
+// (slot 0x50).
+s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ObjectEvent* ev)
 {
     if (self->state == 0x10 || self->state == 0xB) return 1;
-    if (HandleAgentObjectEvent(self, (ObjectEvent*)slot) == 0) return 0;
+    if (HandleAgentObjectEvent(self, ev) == 0) return 0;
     ListedAgentView* found = (ListedAgentView*)GetActiveSwitchedCollider();
-    ListedAgentView* n = *slot;
+    ListedAgentView* n = (ListedAgentView*)ev->source;
     if (n == found) {
         HitRequest buf;
         InitHitRequest(&buf, HIT_KIND_KNOCKBACK, self);

@@ -100,21 +100,8 @@ extern f32 g_gameTime;
 
 
 
-struct CyclerEventMessage {
-    u8 pad0[0x8];
-    f32 impulse;
-    s32 flags;
-    u8 pad1[0x20 - 0x10];
-    Quad16 origin;
-    Quad16 target;
-};
-struct __attribute__((aligned(16))) GroupForwardMessage {
-    s32 kind;
-    u8 pad0[0x10 - 0x4];
-    Quad16 target;
-    Quad16 origin;
-    u8 pad1[0x50 - 0x30];
-};
+#include "object_event.h"
+#include "object_message.h"
 
 
 // NEAR: the last float zero (f16) is scheduled into the jal delay slot instead of before the integer argument moves.
@@ -487,20 +474,20 @@ void DrawObjectCycler(ObjectCycler* self, void* a1, void* a2)
 }
 
 // On an object event, if the cycler is not already in state 1, enters it, applies the event's
-// impulse when flag 8 is set, and forwards a type-6 message with the event's origin and target to
-// the cycler's group. Always returns 1.
-s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, CyclerEventMessage* r)
+// impulse when it knocks (OBJECT_EVENT_FLAG_KNOCK), and forwards a kind-6 message with the event's
+// position and velocity to the cycler's group. Always returns 1.
+s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* ev)
 {
     if (self->state != 1) {
         SetObjectCyclerState(self, 1);
-        if ((r->flags & 8) != 0) {
-            ApplyColliderImpulseEvent(self, r->impulse, &r->origin, &r->target);
+        if ((ev->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
+            ApplyColliderImpulseEvent(self, ev->strength, &ev->pos, &ev->velocity);
         }
         if (self->group != 0) {
-            GroupForwardMessage loc;
+            SlotMessage loc;
             loc.kind = 6;
-            loc.origin = r->origin;
-            loc.target = r->target;
+            loc.vb = ev->pos;
+            loc.va = ev->velocity;
             self->group->desc->m1B(self->group, &loc);
         }
     }
@@ -614,15 +601,15 @@ extern const f32 D_0024A218[2] = {3.4028235e+38f, 0.0f};
 // then schedules the next one a random interval (p670's range) later.
 void SendObjectCyclerMessage(ObjectCycler* self)
 {
-    GroupForwardMessage loc;
+    SlotMessage loc;
     if (self->receiver678 && self->nextMessageTime <= g_gameClock[1]) {
         loc.kind = 6;
         if (self->source67C)
-            ConvertPositionToWorld(self->source67C, (Vec4*)&loc.origin);
+            ConvertPositionToWorld(self->source67C, &loc.vb);
         else
-            loc.origin = *(Quad16*)&self->v140;
-        Vu0::Q(loc.target) = Vu0::MulX(Vu0::Q(self->v150), Vu0::Scalar(-1.0f));
-        ((f32*)&loc.target)[2] = 0.0f;
+            loc.vb = self->v140;
+        Vu0::Q(loc.va) = Vu0::MulX(Vu0::Q(self->v150), Vu0::Scalar(-1.0f));
+        loc.va.z = 0.0f;
         self->receiver678->desc->m1B(self->receiver678, &loc);
         self->nextMessageTime = g_gameClock[1] + RandomFloatInRange(self->p670.a, self->p670.b);
     }

@@ -99,7 +99,7 @@ s32 IsEffectAimCandidate(EffectSpawnerRecord* self, Collider* other);
 void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src);
 void PlaceEffectAtSource(Effect* dst, void* a1);
 void DrawStreakedEffect(Effect* self, void* a1);
-s32 HandleStreakedEffectImpact(Effect* self, void* hold, Vec4* where, Vec4* dir);
+s32 HandleStreakedEffectImpact(Effect* self, PlacedObject* hit, Vec4* where, Vec4* dir);
 void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src);
 s32 HandleEffectContactUnlessKind6(Effect* a0, PlacedObject* a1, void* a2, void* a3);
 void DrawSpinningEffect(Effect* self, void* a1);

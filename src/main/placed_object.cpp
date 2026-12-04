@@ -15,6 +15,7 @@
 #include "game_clock.h"
 #include "list_iter.h"
 #include "placed_object.h"
+#include "object_event.h"
 #include "state_trigger.h"
 #include "timed_object.h"
 #include "transform_object.h"
@@ -389,8 +390,6 @@ void SetOrientationSourceMode(PlacedObject* self, s32 value);
 void EnsureAimAttachment(void* self);
 
 extern u8 g_zeroQuad[];
-
-extern u8 g_unitRange[];
 
 
 extern RangeRecord g_sharedRangeRecord;
@@ -2218,7 +2217,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
             // ToFloatMoved: the mtc1 is the asm (cost 1), so abs.s issues the cycle after it,
             // ahead of the cubic's loads (ToFloat's mtc1 is reload's, with a latency of 2).
             f32 t = __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(n), Vu0::Q(g_camera->rotation))));
-            rec.block.outerFade = rec.block.outerFade * ClampToRange((ValueRange*)g_unitRange, part->fade->cubic.Eval(t));
+            rec.block.outerFade = rec.block.outerFade * ClampToRange(&g_unitRange, part->fade->cubic.Eval(t));
         }
         if (state != 0) {
             f32 goal = 1.0f;
@@ -4007,7 +4006,7 @@ void SetAimYawLimits(PlacedObject* self, Pk8_2195* src)
 // Gives the aim attachment's yaw limits, or the default unit range when the object has none.
 void GetAimYawLimits(PlacedObject* self, U64P* out)
 {
-    U64P* src = self->aimAttachment != 0 ? (U64P*)&self->aimAttachment->p60 : (U64P*)g_unitRange;
+    U64P* src = self->aimAttachment != 0 ? (U64P*)&self->aimAttachment->p60 : (U64P*)&g_unitRange;
     *out = *src;
 }
 
@@ -4035,7 +4034,7 @@ void SetAimPitchLimits(PlacedObject* self, Pk8_2195* src)
 // Gives the aim attachment's pitch limits, or the default unit range when the object has none.
 void GetAimPitchLimits(PlacedObject* self, U64P* out)
 {
-    U64P* src = self->aimAttachment != 0 ? (U64P*)&self->aimAttachment->p80 : (U64P*)g_unitRange;
+    U64P* src = self->aimAttachment != 0 ? (U64P*)&self->aimAttachment->p80 : (U64P*)&g_unitRange;
     *out = *src;
 }
 
@@ -4430,69 +4429,72 @@ void GetColorRecordFactor(PlacedObject* self, f32* out)
     *out = v;
 }
 
-// Sets the first three tint bytes to v.
-void SetTintRgb(PlacedObject* self, s32 v)
+// The script properties of an object's event-flag bytes (PlacedObject::eventFlagsByAttack, by
+// AttackEventSlot). This one sets the three the player's attached hitboxes use: the cane's, Dive's
+// and the jump attack's.
+void SetMeleeEventFlags(PlacedObject* self, s32 v)
 {
-    self->tint[2] = v;
-    self->tint[1] = v;
-    self->tint[0] = v;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK] = v;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE] = v;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE] = v;
 }
 
-void GetTintRgb(PlacedObject* self, s32* out)
+void GetMeleeEventFlags(PlacedObject* self, s32* out)
 {
-    *out = self->tint[0];
+    *out = self->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE];
 }
 
-void SetTintByte0(PlacedObject* self, s32 v)
+void SetCaneEventFlags(PlacedObject* self, s32 v)
 {
-    self->tint[0] = v;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE] = v;
 }
 
-void GetTintByte0(PlacedObject* self, s32* out)
+void GetCaneEventFlags(PlacedObject* self, s32* out)
 {
-    *out = self->tint[0];
+    *out = self->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE];
 }
 
-void SetTintByte1(PlacedObject* self, u8 value) { self->tint[1] = value; }
+void SetDiveEventFlags(PlacedObject* self, u8 value) { self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE] = value; }
 
-void GetTintByte1(PlacedObject* self, s32* out)
+void GetDiveEventFlags(PlacedObject* self, s32* out)
 {
-    *out = self->tint[1];
+    *out = self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE];
 }
 
-void SetTintByte2(PlacedObject* self, s32 v)
+void SetJumpAttackEventFlags(PlacedObject* self, s32 v)
 {
-    self->tint[2] = v;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK] = v;
 }
 
-void GetTintByte2(PlacedObject* self, s32* out)
+void GetJumpAttackEventFlags(PlacedObject* self, s32* out)
 {
-    *out = self->tint[2];
+    *out = self->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK];
 }
 
-void SetTintByte3(PlacedObject* self, s32 value)
+void SetProjectileEventFlags(PlacedObject* self, s32 value)
 {
-    self->tint[3] = value;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE] = value;
 }
 
-void GetTintByte3(PlacedObject* self, s32* out)
+void GetProjectileEventFlags(PlacedObject* self, s32* out)
 {
-    *out = self->tint[3];
+    *out = self->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE];
 }
 
-void SetTintByte4(PlacedObject* self, u8 v)
+void SetDiveLandingEventFlags(PlacedObject* self, u8 v)
 {
-    self->tintByte4 = v;
+    self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING] = v;
 }
 
-void GetTintByte4(PlacedObject* self, s32* out)
+void GetDiveLandingEventFlags(PlacedObject* self, s32* out)
 {
-    *out = self->tintByte4;
+    *out = self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING];
 }
 
-s32 TestOtherFlagged(PlacedObject* self, BaseObject* a1)
+// Slot 45 of class 0x02: takes an event that has any flags.
+s32 HasObjectEventFlags(PlacedObject* self, ObjectEvent* ev)
 {
-    return a1->f0C != 0;
+    return ev->eventFlags != 0;
 }
 
 // Selects the baked per-key value row whose key equals key (-1 switches the values off) on the

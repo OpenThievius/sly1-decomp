@@ -1993,14 +1993,14 @@ void ComputeColliderJumpVelocity(Collider* self, f32* p, f32* out, f32 a)
     out[1] = (p[1] - self->v140.y) / t;
 }
 
-// Applies an impulse from the event when its flag 8 is set (position and direction at 0x20 and
-// 0x30); gives whether the event had any flags.
-s32 HandleObjectEvent(Collider* self, ObjectEvent* shape)
+// Applies an impulse of the event's strength at its position from its velocity when it knocks
+// (OBJECT_EVENT_FLAG_KNOCK); gives whether the event had any flags.
+s32 HandleObjectEvent(Collider* self, ObjectEvent* ev)
 {
-    if (shape->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
-        ApplyColliderImpulseEvent(self, shape->radius, &shape->pos, &shape->direction);
+    if (ev->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
+        ApplyColliderImpulseEvent(self, ev->strength, &ev->pos, &ev->velocity);
     }
-    return shape->eventFlags != 0;
+    return ev->eventFlags != 0;
 }
 
 // Rebuilds this collider's meshes from another's, transformed by its position and rotation (with
