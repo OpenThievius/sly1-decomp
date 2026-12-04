@@ -54,7 +54,7 @@ extern ObjectList g_deferredReleaseListB;
 extern ObjectList g_deferredReleaseListC;
 extern ObjectList g_targetCurveList;
 extern ObjectList g_targetPointList;
-extern ObjectList g_partList;       // its head is the first object of class 0x46 (Node_150298, Iter_16A820)
+extern ObjectList g_partList;       // its head is the first object of class 0x46 (func_00150298, func_0016A820)
 extern ObjectList g_pointObjects;
 // A list head (func_00152438(D_00269BA8, 0x38) sets it up, point_graph.cpp defines it): 0xC
 // bytes like every other; its label runs to D_00269BC0 because switched_collider.cpp's .data

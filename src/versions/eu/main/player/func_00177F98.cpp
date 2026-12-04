@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: D_002701F8.f324 is at 0x5B0 (US 0x324).
-struct Global_177F98_eu { u8 pad0[0x5B0]; void* f5B0; };
+#include "pal_screen_element.h"
+// PAL: the caption box's child is at 0x5B0 (US 0x324).
 
 void ReceivePlayerNode(Player* self, InteractTarget* node)
 {
     if ((u32)(node->mode - 1) < 2) {
-        ((Global_177F98_eu*)&g_typedTextCaptionBox)->f5B0 = node;
+        ((PalCaptionBox*)&g_typedTextCaptionBox)->child = node;
         PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         return;
     }

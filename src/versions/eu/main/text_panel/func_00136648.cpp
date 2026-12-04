@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the mode is at 0x570 (US 0x260).
-struct S_136648_eu { u8 pad[0x570]; s32 mode; };
-extern f32 GetScreenElementSlideOutTime(S_136648_eu* s);
+#include "pal_screen_element.h"
+// PAL: the state is at 0x570 (US 0x260).
+extern f32 GetScreenElementSlideOutTime(PalScreenElement* s);
 
-f32 GetTextPanelSlideOutTime(S_136648_eu* s) {
-    switch (s->mode) {
+f32 GetTextPanelSlideOutTime(PalCaptionBox* s) {
+    switch (s->state) {
     case 1:
     case 2:
     case 5:

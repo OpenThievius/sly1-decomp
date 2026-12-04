@@ -25,10 +25,11 @@
 #include "functions/warp_menu.h"
 #include "functions/world_listed_object.h"
 #include "functions/game_progress.h"
-#define TEST_1B3510(ate, atst, aref, afail, date, datm, zte, ztst) \
+// The GS TEST and ALPHA register values, from their fields (public GS documentation).
+#define GS_TEST_REG(ate, atst, aref, afail, date, datm, zte, ztst) \
     ((u64)(ate) | ((u64)(atst) << 1) | ((u64)(aref) << 4) | ((u64)(afail) << 12) | ((u64)(date) << 14) | \
      ((u64)(datm) << 15) | ((u64)(zte) << 16) | ((u64)(ztst) << 17))
-#define ALPHA_1B3510(a, b, c, d, fix) \
+#define GS_ALPHA_REG(a, b, c, d, fix) \
     ((u64)(a) | ((u64)(b) << 2) | ((u64)(c) << 4) | ((u64)(d) << 6) | ((u64)(fix) << 32))
 #include "script_value.h"
 #include "switched_collider.h"
@@ -471,15 +472,15 @@ void BuildAnimRecordGifPackets(s32 mask)
                     AddGifRegisterWrite(&buf, 0x47, test);
                     AddGifRegisterWrite(&buf, 0x42, 0);
                 } else if (rec->flags & 0x10) {
-                    test = TEST_1B3510(1, (rec->kind == 1) ? 5 : 0, 0x7E, (rec->flags & 4) ? 3 : 1, 0, 0, 1, (rec->kind == 1) ? 3 : 1);
+                    test = GS_TEST_REG(1, (rec->kind == 1) ? 5 : 0, 0x7E, (rec->flags & 4) ? 3 : 1, 0, 0, 1, (rec->kind == 1) ? 3 : 1);
                     AddGifRegisterWrite(&buf, 0x47, test);
                     sel = (rec->flags & 1) ? 2 : 0;
-                    AddGifRegisterWrite(&buf, 0x42, ALPHA_1B3510(1, sel, 0, 0, 0));
+                    AddGifRegisterWrite(&buf, 0x42, GS_ALPHA_REG(1, sel, 0, 0, 0));
                 } else {
-                    test = TEST_1B3510(1, (rec->kind == 1) ? 5 : 0, 0x7E, (rec->flags & 4) ? 3 : 1, 0, 0, 1, (rec->kind == 1) ? 3 : 1);
+                    test = GS_TEST_REG(1, (rec->kind == 1) ? 5 : 0, 0x7E, (rec->flags & 4) ? 3 : 1, 0, 0, 1, (rec->kind == 1) ? 3 : 1);
                     AddGifRegisterWrite(&buf, 0x47, test);
                     sel = (rec->flags & 1) ? 2 : 1;
-                    AddGifRegisterWrite(&buf, 0x42, ALPHA_1B3510(0, sel, 0, 1, 0));
+                    AddGifRegisterWrite(&buf, 0x42, GS_ALPHA_REG(0, sel, 0, 1, 0));
                 }
                 AddGifRegisterWrite(&buf, 0x3D, g_camera->fogColor);
                 SendTextureRegisters(rec->elems, j, 0, rec->kind, &buf);
@@ -493,7 +494,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     BeginGifTag(&buf, 0, 1, 0xE);
                     AddGifRegisterWrite(&buf, 0x47, 0x71001);
                     sel = (rec->flags & 1) ? 2 : 1;
-                    AddGifRegisterWrite(&buf, 0x42, ALPHA_1B3510(0, sel, 0, 1, 0));
+                    AddGifRegisterWrite(&buf, 0x42, GS_ALPHA_REG(0, sel, 0, 1, 0));
                     AddGifRegisterWrite(&buf, 0x3D, g_camera->fogColor);
                     SendTextureRegisters(rec->elems, j, 0, rec->kind, &buf);
                 } else {
@@ -521,7 +522,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 BeginGifTag(&buf, 0, 5, 0x12EEE);
                 AddGifRegisterWrite(&buf, 0x47, 0x75001);
                 sel = (rec->flags & 1) ? 2 : 1;
-                AddGifRegisterWrite(&buf, 0x42, ALPHA_1B3510(0, sel, 0, 1, 0));
+                AddGifRegisterWrite(&buf, 0x42, GS_ALPHA_REG(0, sel, 0, 1, 0));
                 AddGifRegisterWrite(&buf, 0x3D, g_camera->fogColor);
                 AddGifStEntry(&buf, 0.0f, 0.0f, 1.0f);
                 col[0] = (rec->color[0] + 1) >> 1;
@@ -571,7 +572,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 } else {
                     AddGifRegisterWrite(&buf, 0x47, (rec->flags & 4) ? 0x737EB : 0x717EB);
                     sel = (rec->flags & 1) ? 2 : 1;
-                    AddGifRegisterWrite(&buf, 0x42, ALPHA_1B3510(0, sel, 0, 1, 0));
+                    AddGifRegisterWrite(&buf, 0x42, GS_ALPHA_REG(0, sel, 0, 1, 0));
                 }
                 ents++;
                 AddGifRegisterWrite(&buf, 0x3D, g_camera->fogColor);

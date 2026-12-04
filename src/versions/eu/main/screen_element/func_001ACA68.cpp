@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// Clears the field at 0x570 when the state at 0x560 is 3 and that field is set; otherwise calls func_001AA958 on the object.
-struct Obj_eu_001AD7C0 { u8 pad[0x560]; s32 f560; u8 pad2[0xC]; s32 f570; };
+#include "pal_screen_element.h"
+// Drops the pending text (0x570) when the element is sliding out (mode 3 at 0x560) and one is
+// pending; otherwise hides the element.
+void HideScreenElement(PalScreenElement* self);
 
-void HideElementOrDropPendingText(Obj_eu_001AD7C0* self)
+void HideElementOrDropPendingText(PalPointerTextCaption* self)
 {
-    if (self->f560 == 3 && self->f570 != 0) {
-        self->f570 = 0;
+    if (self->mode == 3 && self->pending != 0) {
+        self->pending = 0;
     } else {
-        HideScreenElement((Obj_1AA958_eu*)self);
+        HideScreenElement(self);
     }
 }

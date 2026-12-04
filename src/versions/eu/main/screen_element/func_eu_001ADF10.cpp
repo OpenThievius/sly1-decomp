@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// Formats up to three PAL-only texts from record id of the table at D_002623C0 (0x44C apart, from +0x10) into buf1, then the name of id goes through func_eu_001DDAB0 into buf2 and self's virtual slot 8 receives it.
+#include "pal_screen_element.h"
+// Only in PAL: formats up to three counts of the episode's record (its keys, vaults and sprints, by
+// CountEpisodeLevelFlags) into an 8-bit buffer, appends it to the episode's name from the text
+// table (D_eu_0027DB80) widened to 16 bits, and hands that to the element's setText (slot 8).
 extern u8 D_eu_0024E2E8[];
 extern u8 D_eu_0024E308[];
 extern u8 D_eu_0024E238[];
@@ -9,30 +12,27 @@ extern s32 D_eu_0027DB80[];
 void CountEpisodeLevelFlags(s32 id, s32* a, s32* b, s32* c);
 s32 FormatToString(char* dst, const char* fmt, ...);
 const char* GetTextTableEntry(s32 id);
+u16* CopyWideString(u16* dst, const char* src);
 
-struct Row_eu_001ADF10 { u8 pad[0x438]; s32 f438; s32 f43C; s32 f440; };
-typedef void (*VFnB_eu_001ADF10)(void* self, char* text);
-struct Obj_eu_001ADF10 { VFnB_eu_001ADF10* vtbl; };
-
-void SetEpisodeSummaryWideText(Obj_eu_001ADF10* self, s32 id)
+void SetEpisodeSummaryWideText(PalScreenElement* self, s32 id)
 {
     char buf1[0x80];
-    char buf2[0x100];
+    u16 buf2[0x80];
     s32 a, b, c;
     CountEpisodeLevelFlags(id, &a, &b, &c);
-    Row_eu_001ADF10* r = (Row_eu_001ADF10*)((u8*)g_saveData + 0x10 + id * 0x44C);
+    EpisodeRecord* r = (EpisodeRecord*)((u8*)g_saveData + 0x10 + id * 0x44C);
     char* s0 = buf1;
     buf1[0] = 0;
     if (a != 0) {
-        s0 += FormatToString(s0, (const char*)D_eu_0024E2E8, r->f438, a);
+        s0 += FormatToString(s0, (const char*)D_eu_0024E2E8, r->keysFound, a);
     }
     if (b != 0) {
-        s0 += FormatToString(s0, (const char*)D_eu_0024E308, (s32)(a != 0 ? (const char*)D_eu_0024E2E0 : (const char*)D_eu_0024E238), r->f43C, b);
+        s0 += FormatToString(s0, (const char*)D_eu_0024E308, (s32)(a != 0 ? (const char*)D_eu_0024E2E0 : (const char*)D_eu_0024E238), r->vaultsOpened, b);
     }
     if (c != 0) {
-        FormatToString(s0, (const char*)D_eu_0024E328, (s32)((a != 0 || b != 0) ? (const char*)D_eu_0024E2E0 : (const char*)D_eu_0024E238), r->f440, c);
+        FormatToString(s0, (const char*)D_eu_0024E328, (s32)((a != 0 || b != 0) ? (const char*)D_eu_0024E2E0 : (const char*)D_eu_0024E238), r->sprintsBeaten, c);
     }
-    CopyWideString(buf2, (s32)GetTextTableEntry(D_eu_0027DB80[id]));
+    CopyWideString(buf2, GetTextTableEntry(D_eu_0027DB80[id]));
     AppendStringToWide(buf2, buf1);
-    self->vtbl[8](self, buf2);
+    self->vt->setText((ScreenElement*)self, (const char*)buf2);
 }

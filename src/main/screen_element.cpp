@@ -63,12 +63,6 @@ void StepTimer(TimerElement* self, f32 value);
 
 extern Font* g_defaultFont;
 
-typedef void (*VirtualCall_1AA790)(void* a, void* b, void* c, void* d);
-
-
-
-typedef void* (*VFn_1A9960)(void* self);
-
 extern ElementPlaceTable g_elementPlaces;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -174,21 +168,17 @@ extern PromptFlagSource* D_00269988;
 extern f32 g_cyclingGlyphElementScale;
 // The letter func_001AEA08 picks: PAL reads the table's bytes unsigned (docs/VERSIONS.md).
 #ifdef VERSION_EU
-typedef u8 Letter_1AEA08;
+typedef u8 GlyphChar;
 #else
-typedef s8 Letter_1AEA08;
+typedef s8 GlyphChar;
 #endif
-Letter_1AEA08 GetCyclingGlyph(void);
+GlyphChar GetCyclingGlyph(void);
 
 extern f32 g_promptFontScaleX;
 // The vertical scale of the clone func_001ADF28 makes of its font (D_0027446C is the
 // horizontal one); the label runs on over a word nothing reads.
 extern f32 g_promptFontScaleY[2];
 extern FrameStyle g_promptStyle;
-
-
-
-typedef void (*VFn_1AF3B8)(void* self);
 
 extern f32 D_0027240C;
 extern s32 D_00272420;
@@ -2294,7 +2284,7 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
 GlyphCycleTable g_cyclingGlyphSet = { (s8*)"ab", 0 };
 
 // The glyph of the cycling set to show now: one step every 0.2 s of elapsed time.
-Letter_1AEA08 GetCyclingGlyph(void)
+GlyphChar GetCyclingGlyph(void)
 {
     s32 scaled = (s32)(g_elapsedTime * 5.0f);
     u32 divisor = GetStringLength((const char*)g_cyclingGlyphSet.p);

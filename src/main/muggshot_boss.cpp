@@ -205,13 +205,12 @@ s32 FindNearestHitObject(s32 a0, void* a1, void* a2, s32 a3, s32* a4, void* a5, 
     return best;
 }
 
-typedef s32 (*VFn_18A830)(BaseObject* self, void* arg);
 // What func_001DC238 hands its filter (IsMuggshotBossBlocker): the object hit at 0x50.
-struct BlockerQuery { u8 pad[0x50]; BaseObject* sub; };
+struct BlockerQuery { u8 pad[0x50]; Collider* sub; };
 
 // True when the object in the query would block the boss's line: it is not one of the five excluded
-// kinds in a table, not of class id 3, not a kind-0x34 object that its own method says to ignore
-// for the boss, and does not have object id 0x449 or 0x44A.
+// kinds in a table, not of class id 3, not a kind-0x34 object (IdFilterObject) whose id filter
+// (slot 0xF0, TestIdFilterMatch) leaves the boss out, and does not have object id 0x449 or 0x44A.
 s32 IsMuggshotBossBlocker(void* self, BlockerQuery* rec)
 {
     s32* e = g_muggshotBossBlockerKinds;
@@ -228,7 +227,7 @@ s32 IsMuggshotBossBlocker(void* self, BlockerQuery* rec)
         return 0;
     }
     if (IsObjectOfKind(rec->sub, 0x34) != 0) {
-        if (((VFn_18A830*)rec->sub->desc)[60](rec->sub, self) == 0) {
+        if (rec->sub->desc03()->m38(rec->sub, (Collider*)self) == 0) {
             return 0;
         }
     }
@@ -237,8 +236,6 @@ s32 IsMuggshotBossBlocker(void* self, BlockerQuery* rec)
     }
     return 1;
 }
-
-typedef s32 (*Cb_18A910)(void* self, BlockerQuery* ctx);
 
 
 // Whether something that IsMuggshotBossBlocker accepts lies between points a1 and a2: gathers the

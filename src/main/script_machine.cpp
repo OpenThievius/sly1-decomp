@@ -88,7 +88,7 @@ struct MarkStacks {
 
 // The table of one-float math functions func_00115CA0 calls by index (src/libm, and
 // func_001EA408).
-typedef f32 (*MathFn_259938)(f32 x);
+typedef f32 (*ScriptMathFn)(f32 x);
 
 
 // The pools (value.cpp).
@@ -280,7 +280,7 @@ extern "C" f32 Tangent(f32 x);
 extern "C" f32 Arccosine(f32 x);
 extern "C" f32 Arcsine(f32 x);
 extern "C" f32 SquareRoot(f32 x);
-MathFn_259938 g_scriptMathFunctions[8] = { SquareRoot, Sine, Cosine, Tangent, Arcsine, Arccosine, Arctangent, WrapAngle };
+ScriptMathFn g_scriptMathFunctions[8] = { SquareRoot, Sine, Cosine, Tangent, Arcsine, Arccosine, Arctangent, WrapAngle };
 // The built-ins not matched yet (INCLUDE_ASM below) have the built-in signature.
 ScriptValue* AddScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -2450,9 +2450,6 @@ ScriptValue* TransformScriptMatrixByObject(ScriptValue* ret, s32 count, ScriptVa
     DestroyScriptValue(&t, 2);
     return ret;
 }
-
-typedef f32 (*MathFn_259938)(f32 x);
-
 
 // The script's rotation-blend built-in: takes the rotation between the matrices args[0] and args[1]
 // as an axis and an angle, scales the angle by the weight args[2] and applies that partial rotation

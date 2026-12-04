@@ -6,22 +6,16 @@
 #include "common.h"
 #include "model_build.h"
 
-struct RefItem { u8 pad[0x38]; void* ref; u8 rest[0x70 - 0x3C]; };
 struct RefOwner
 {
     u8 pad0[0xC];
     s32 count;
-    RefItem* items;
+    ModelPart* parts;
     u8 pad1[0x50 - 0x14];
     s32 capacity;
     void** refs;
 };
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct MorphTargetHeader
-{
-    u16* p;
-    s32 count;
-};
 struct QuadClear
 {
     static void Clear(u32* q)
@@ -59,6 +53,9 @@ typedef AnimCursor* (*CursorHookFn)(CursorHook* self, StripMesh* mesh);
 struct CursorHook {
     CursorHookFn* vt;
 };
+// The VU addresses a strip's packets unpack to (ModelStrip::unpack): off[0] to off[1] the lit
+// data (BuildPartVifPackets), off[2] the bone matrices and off[3] the skin words (DrawModelPart),
+// and strip[] the frames of the mesh's strips.
 struct StripUnpack {
     u16 off[4];
     u16 strip[4];
@@ -66,16 +63,6 @@ struct StripUnpack {
     u16 f12;
     u16 pad14[2];
 };
-struct StripHeader {
-    u8 pad00[0x14];
-    u32 f14;
-    u8 pad18[0x1C - 0x18];
-    StripUnpack* p;
-    StripExtra* extra;
-    s32 count;
-};
-typedef void (*AttachmentHandlerFn)(void* self);
-struct AttachmentHandler { AttachmentHandlerFn* vtbl; };
 struct QuadMatrix { Quad16 q[4]; };
 struct TargetObject { u8 pad0[0x110]; u8 sub110[0x30]; u8 sub140[0x40]; };
 struct AttachmentTarget { TargetObject* p0; u8 pad0[0xC]; QuadMatrix m; u8 tail[0x90 - 0x50]; };
@@ -84,10 +71,7 @@ struct AnimatorOwner {
     u8 pad0[0x4C];
     AnimatorStep* head4C;
 };
-struct PartRange { u16 lo; u16 hi; };
-struct AttachmentPartInfo { u8 pad[0x10]; u32 flags; };
-struct AttachmentPart { u8 pad[0x38]; AttachmentPartInfo* a; u8 pad3C[0x18]; void* b; };
-struct AttachmentCopy { s32 n0; void* p4; u8 pad8[4]; s32 count; AttachmentPart* recs; void* p14; u8 pad18[0x28]; s32 n40; void* p44; u8 pad48[4]; AttachmentLink* head; s32 f50; };
+struct AttachmentCopy { s32 n0; void* p4; u8 pad8[4]; s32 count; ModelPart* parts; void* p14; u8 pad18[0x28]; s32 n40; void* p44; u8 pad48[4]; ModelLink* head; s32 f50; };
 struct FramedObject;
 typedef void (*FramedObjectFn)(FramedObject* self);
 struct FramedObjectVt { u8 pad[0xC0]; FramedObjectFn f; };

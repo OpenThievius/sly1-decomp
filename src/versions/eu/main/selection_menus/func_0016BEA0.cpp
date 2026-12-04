@@ -1,46 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the object's fields are at 0x518 to 0x570 (US 0x208 to 0x260); the alignment flags are
+#include "pal_screen_element.h"
+// PAL: the selector's fields are at 0x518 to 0x570 (US 0x208 to 0x260, PalMovieSelector); the alignment flags are
 // (0, 1) and PAL's third flag (func_eu_001374E0) is cleared; the layout's alignment words are at
 // +0x18 and +0x1C (the word PAL's layout adds); the default title is text 0xAC
 // (func_eu_001DDAB0), drawn through a text reader (func_eu_0015DCB8, func_eu_0015E7E0) whose
 // 0xC0-byte buffer is declared after the colour's block; the cells go through DrawFontString;
 // the line's y is scaled by 0.5462963f and offset by 1920.0f.
-struct __attribute__((packed)) Pk4_16BEA0 { s32 v; };
-struct Obj_16BEA0_eu {
-    u8 pad0[4];
-    Font* font;
-    u8 pad8[0x518 - 0x8];
-    Pk4_16BEA0 colorWord;
-    u8 pad51c[0x520 - 0x51C];
-    Font** frame;
-    u8 pad524[0x52C - 0x524];
-    f32 x;
-    f32 y;
-    u8 pad534[0x544 - 0x534];
-    f32 w;
-    f32 h;
-    f32 blend;
-    u8 pad550[0x570 - 0x550];
-    s32 cursor;
-};
-
 const char* GetTextTableEntry(s32 id);
-void InitWideTextReader(void* out, const char* p, Font* font, s32 z);
-void DrawWrappedAlignedText(void* a, TextBoxLayout* b, s32 c, void* d);
-void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 v);
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
-// PAL's layout, a word longer (text_box_layout.h): the base's verticalAlign is PAL's horizontal
-// alignment, and the word added here PAL's vertical one.
-struct Out_eu_16BEA0 : LayoutBuilder {
-    s32 palVerticalAlign;  // 0x1C
-    void Mode(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
-    void Draw(void* loc, s32 z, void* tbl) { DrawWrappedAlignedText(loc, this, z, tbl); }
-};
 
-void DrawMovieSelector(Obj_16BEA0_eu* self)
+void DrawMovieSelector(PalMovieSelector* self)
 {
-    Pk4_16BEA0 tmp;
-    Out_eu_16BEA0 out;
+    S32P tmp;
+    PalCaptionLayout out;
 
     tmp = self->colorWord;
     ((u8*)&tmp)[3] = (u8)((f32)((u8*)&tmp)[3] * self->blend);
@@ -50,29 +22,29 @@ void DrawMovieSelector(Obj_16BEA0_eu* self)
     out.Pos(self->x, self->y);
     out.Size(p, q);
     {
-        Pk4_16BEA0 slot;
+        S32P slot;
         slot.v = held;
         s32* color = &slot.v;
         out.Color(color);
         out.SetHorizontalAlign(0);
         out.SetVerticalAlign(1);
-        out.Mode(0);
+        out.SetVerticalPlacement(0);
         u8* h = (u8*)self->frame;
         if (h != 0) {
-            slot = *(Pk4_16BEA0*)(h + 0x18);
+            slot = *(S32P*)(h + 0x18);
             h[0x1B] = (u8)((f32)h[0x1B] * self->blend);
             CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(Pk4_16BEA0*)((u8*)self->frame + 0x18) = slot;
+            *(S32P*)((u8*)self->frame + 0x18) = slot;
         }
     }
     const char* title = GetTextTableEntry(0xAC);
     if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
     f32 half = 0.5f;
-    u8 loc[0xC0];
-    InitWideTextReader(loc, title, self->font, 0);
-    Out_eu_16BEA0* o = &out;
-    o->Draw(loc, 0, &g_gsPacketWriter);
+    PalTextReader loc;
+    InitWideTextReader(&loc, title, self->font, 0);
+    PalCaptionLayout* o = &out;
+    o->Draw(&loc, 0, &g_gsPacketWriter);
     f32 left = 18.0f;
     f32 gap = 12.0f;
     Font* f = GetFontById(4);
@@ -106,7 +78,7 @@ void DrawMovieSelector(Obj_16BEA0_eu* self)
     }
     PopFontScale(f);
     s32 y = (s32)(((self->y + (f32)self->font->height * self->font->sy + -1.0f) * 0.5462963f + 1920.0f) * 16.0f);
-    Pk4_16BEA0 slot = *(Pk4_16BEA0*)((u8*)&g_movieSelectorFrame + 0x18);
+    S32P slot = *(S32P*)((u8*)&g_movieSelectorFrame + 0x18);
     DrawLineSegment((s32)((self->x + 1728.0f) * 16.0f), y, 0, (s32)((self->x + self->w + 1728.0f) * 16.0f), y, 0,
                     (S32P*)&slot, 0);
 }

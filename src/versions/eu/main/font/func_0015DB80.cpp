@@ -1,28 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: shifts a block of values in its object (mode-dependent copy, then the tail words move down by one word).
-struct __attribute__((packed)) W_eu_15DDA0 { s32 v; };
-struct Obj_eu_15DDA0 {
-    s32 mode;
-    s32 f4;
-    s32 f8;
-    s32 fC;
-    s32 f10;
-    u8 pad14[0x8C];
-    s32 fA0;
-    W_eu_15DDA0 a4;
-    W_eu_15DDA0 a8;
-    W_eu_15DDA0 aC;
-};
-
-void RewindTextReader(Obj_eu_15DDA0* self)
+#include "pal_text_reader.h"
+// PAL: the cursor goes back to the start for either kind of text, and the fields sit 4 to 8 bytes
+// later (pal_text_reader.h).
+void RewindTextReader(PalTextReader* self)
 {
-    if (self->mode == 0) {
-        self->f8 = self->f4;
-    } else if (self->mode == 1) {
-        self->f8 = self->f4;
+    if (self->kind == 0) {
+        self->cur = self->start;
+    } else if (self->kind == 1) {
+        self->cur = self->start;
     }
-    self->fC = self->f10;
-    self->a8 = self->aC;
-    self->a4 = self->a8;
-    self->fA0 = 0;
+    self->font = self->defaultFont;
+    // the packed word copies, as in US
+    *(U32P*)&self->baseColor = *(U32P*)&self->defaultColor;
+    *(U32P*)&self->color = *(U32P*)&self->baseColor;
+    self->fontChanged = 0;
 }

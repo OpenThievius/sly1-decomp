@@ -1,19 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
+#include "pal_screen_element.h"
 // PAL: the caption box's fields are later (state at 0x570, blockA at 0x5BC, countA at 0x5DC,
 // count at 0x5E0, the markers at 0x5E4); the code is US's.
-struct PanelMarkers_1358D0_eu {
-    u8 pad0[0x570];
-    s32 state;                  // 0x570
-    u8 pad574[0x5BC - 0x574];
-    s32 blockA[4];              // 0x5BC
-    u8 pad5CC[0x5DC - 0x5CC];
-    s32 countA;                 // 0x5DC
-    s32 count;                  // 0x5E0
-    CaptionMarker markers[31]; // 0x5E4
-};
 
-void CollectPanelEntriesOfClass(PanelMarkers_1358D0_eu* self, s32 kind, void* a2, void* a3, s32 limit, s32 a5, f32 range)
+void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* a2, void* a3, s32 limit, s32 a5, f32 range)
 {
     PanelEntry entries[0x80];
     void* objs[0x80];

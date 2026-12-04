@@ -327,11 +327,6 @@ struct ClassKindNode { ClassKindNode* next; s32 value; };
 
 extern u8 g_classDescriptorTable[];
 
-
-typedef int Quadword128 __attribute__((mode(TI)));
-
-s32 FindObjectCyclerGroundPoint(ObjectCycler* self, Quadword128* out);
-
 void HandleSpawnMessage(void* a, void* b);
 
 
@@ -2592,9 +2587,9 @@ void HandleSpawnMessage(void* self, void* body)
             s = lowest >? s;
             Quad16* q = &rec.q140;
             StoreFloatAsQuadword((u128*)&qa, s);
-            Quadword128 q0 = *(Quadword128*)&qa;
+            s128 q0 = *(s128*)&qa;
             CopyQuadword((u128*)&qb, q);
-            StoreQuadword((u128*)q, ScaleQuadword(q0, *(Quadword128*)&qb));
+            StoreQuadword((u128*)q, ScaleQuadword(q0, *(s128*)&qb));
         }
     }
     if (rec.f120 == 1) {

@@ -1,44 +1,35 @@
 // SPDX-License-Identifier: CC0-1.0
-// Dispatches on the state at +0x560 (0 to 3): calls func_eu_001AB2B0 for state 0; otherwise sets the flag at +0x570 and calls func_eu_001E3100 or func_eu_001E3050, then the virtual slot 16 of self with 3.
-typedef void (*VFnS_eu_001ADBA8)(void* self, s32 a);
+#include "pal_screen_element.h"
+// PAL's SetElementTextCopiedAfterSlideOut: sets the 16-bit text at once when hidden (mode 0,
+// func_eu_001AB2B0); in modes 1 to 3 with a different text (func_eu_001E3100), or one already
+// pending, copies it to the pending text at +0x574 (func_eu_001E3050), marks it pending at +0x570
+// and slides out first (setMode, 3).
+void SetScreenElementWideText(PalScreenElement* self, u16* s);
+s32 CompareWideStrings(u16* a, u16* b);
+u16* CopyWideString(u16* dst, u16* src);
 
-struct Obj_eu_001ADBA8 {
-    VFnS_eu_001ADBA8* vtbl;
-    u8 pad004[4];
-    u8 sub008[0x558];
-    s32 state;
-    u8 pad564[0xC];
-    s32 flag;
-    u8 pad574[0];
-    u16 value;
-};
-
-void SetScreenElementWideText(void* self, s32 a1);
-s32 CompareWideStrings(void* p, s32 a1);
-void* CopyWideString(void* p, s32 a1);
-
-void SetElementTextCopiedAfterSlideOut(Obj_eu_001ADBA8* self, s32 a1)
+void SetElementTextCopiedAfterSlideOut(PalCopiedTextCaption* self, u16* a1)
 {
-    if (self->state == 0) {
+    if (self->mode == 0) {
         SetScreenElementWideText(self, a1);
         return;
     }
-    if (self->state < 0) {
+    if (self->mode < 0) {
         return;
     }
-    if (self->state >= 4) {
+    if (self->mode >= 4) {
         return;
     }
-    if (self->flag == 0) {
-        if (CompareWideStrings(self->sub008, a1) == 0) {
+    if (self->pending == 0) {
+        if (CompareWideStrings(self->text, a1) == 0) {
             return;
         }
     }
-    self->flag = 1;
+    self->pending = 1;
     if (a1 != 0) {
-        CopyWideString((u8*)self + 0x574, a1);
+        CopyWideString(self->pendingText, a1);
     } else {
-        self->value = 0;
+        self->pendingText[0] = 0;
     }
-    self->vtbl[16](self, 3);
+    self->vt->setMode((ScreenElement*)self, 3);
 }

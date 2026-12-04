@@ -1,32 +1,21 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
-// PAL's own definition: resets the two engines after a pending change and restores the slot's pose.
-struct Eng_1F0908;
-typedef void (*SetFn_1F0908)(Eng_1F0908* e, s32 mode);
-struct EngVt_1F0908 { u8 pad[0x40]; SetFn_1F0908 set; };
-struct Eng_1F0908 { EngVt_1F0908* vt; };
-void SetScreenElementHoldTime(Eng_1F0908* e, f32 x);
-void SetElementTextFromEntry(Eng_1F0908* e, s32 a, s32 b);
-struct Eng_eu_1F0908 {
-    EngVt_1F0908* vt;
-    u8 pad4[0x56C];
-    s32 i570;
-    u8 pad574[0x400];
-    s32 i974;
-};
+#include "pal_screen_element.h"
+// PAL's own definition: announces the pending warp entry through the copied-text caption (its fields 0x310
+// later than US's, PalCopiedTextCaption) and restores the entry's pose.
 
 void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
     SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 4 ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, 2);
-    Eng_eu_1F0908* e = ((Eng_eu_1F0908*)&g_copiedTextCaption);
-    e->i570 = 0;
-    e->vt->set((Eng_1F0908*)e, 0);
-    SetElementTextFromEntry((Eng_1F0908*)e, g_saveData->episodeIndex, g_saveData->levelIndex);
-    e->i974 = 1;
-    SetScreenElementHoldTime((Eng_1F0908*)e, 0.0f);
-    e->vt->set((Eng_1F0908*)e, 2);
+    PalCopiedTextCaption* e = (PalCopiedTextCaption*)&g_copiedTextCaption;
+    e->pending = 0;
+    e->vt->setMode((ScreenElement*)e, 0);
+    SetElementTextFromEntry((ScreenElement*)e, g_saveData->episodeIndex, g_saveData->levelIndex);
+    e->announce = 1;
+    SetScreenElementHoldTime((ScreenElement*)e, 0.0f);
+    e->vt->setMode((ScreenElement*)e, 2);
     Animation* sl = self->entries[g_pendingWarpEntry].animation;
     if (sl != 0) {
         f32 f = 0.0f;

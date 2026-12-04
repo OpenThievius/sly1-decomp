@@ -9,11 +9,11 @@
 // the frame-information object at 0x211DE0. Written for this
 // project from retail's code.
 #include "common.h"
+#include "asm_functions.h"
 
 // The library's identification string, 16 characters without a terminator.
 char g_ipuLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'i', 'p', 'u', ' ', ' ', '2', '4', '0', '0' };
 
-typedef u64 Quad_211BA8 __attribute__((mode(TI)));
 struct IpuQuadword { u64 lo; u64 hi; } __attribute__((aligned(16)));
 
 // The default quantiser matrices: intra, then one row of the non-intra (all 16), sent four times.
@@ -54,22 +54,22 @@ void ResetIpu(void)
     *(volatile u32*)0x10002000 = 0;
     while (*(volatile s32*)0x10002010 < 0) {
     }
-    *(volatile Quad_211BA8*)0x10007010 = *(volatile Quad_211BA8*)&g_ipuQuantiserMatrices[0];
-    *(volatile Quad_211BA8*)0x10007010 = *(volatile Quad_211BA8*)&g_ipuQuantiserMatrices[1];
-    *(volatile Quad_211BA8*)0x10007010 = *(volatile Quad_211BA8*)&g_ipuQuantiserMatrices[2];
-    *(volatile Quad_211BA8*)0x10007010 = *(volatile Quad_211BA8*)&g_ipuQuantiserMatrices[3];
-    *(volatile Quad_211BA8*)0x10007010 = *(volatile Quad_211BA8*)&g_ipuQuantiserMatrices[4];
-    *(volatile Quad_211BA8*)0x10007010 = *(volatile Quad_211BA8*)&g_ipuQuantiserMatrices[4];
-    *(volatile Quad_211BA8*)0x10007010 = *(volatile Quad_211BA8*)&g_ipuQuantiserMatrices[4];
-    *(volatile Quad_211BA8*)0x10007010 = *(volatile Quad_211BA8*)&g_ipuQuantiserMatrices[4];
+    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[0];
+    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[1];
+    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[2];
+    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[3];
+    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[4];
+    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[4];
+    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[4];
+    *(volatile u128*)0x10007010 = *(volatile u128*)&g_ipuQuantiserMatrices[4];
     *(volatile u32*)0x10002000 = 0x50000000;
     while (*(volatile s32*)0x10002010 < 0) {
     }
     *(volatile u32*)0x10002000 = 0x58000000;
     while (*(volatile s32*)0x10002010 < 0) {
     }
-    *(volatile Quad_211BA8*)0x10007010 = *(Quad_211BA8*)&g_ipuColourTable[0];
-    *(volatile Quad_211BA8*)0x10007010 = *(Quad_211BA8*)&g_ipuColourTable[1];
+    *(volatile u128*)0x10007010 = *(u128*)&g_ipuColourTable[0];
+    *(volatile u128*)0x10007010 = *(u128*)&g_ipuColourTable[1];
     *(volatile u32*)0x10002000 = 0x60000000;
     while (*(volatile s32*)0x10002010 < 0) {
     }

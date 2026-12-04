@@ -135,7 +135,6 @@ struct __attribute__((aligned(16))) PickupQuad {
     s32 a, b, c, d;
 };
 
-struct Ctx_148038;
 extern f32 g_awardedCharmScreenPoint[4];
 extern PickupQuad g_awardedCharmVelocity;
 s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out);

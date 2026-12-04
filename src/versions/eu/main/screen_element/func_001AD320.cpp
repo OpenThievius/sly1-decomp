@@ -1,25 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: when the flag is 0, clears the state at 0x570 (or 0x974 when that is already clear), then runs func_001AA998.
-struct Obj_eu_1AE068 {
-    u8 pad0[0x570];
-    s32 f570;
-    s32 f574;
-    u8 pad578[0x3FC];
-    s32 f974;
-};
+#include "pal_screen_element.h"
+// PAL's SetElementModeApplyingCopiedText: a pending text (0x570) is applied when the mode asked is
+// 0, which slides in instead; a mode 0 ends the announcement (0x974); then sets the mode.
+void SetScreenElementWideText(PalScreenElement* self, u16* s);
+void SetScreenElementMode(PalScreenElement* self, s32 mode);
 
-void SetScreenElementWideText(void* self, void* p);
-void SetScreenElementMode(Obj_eu_1AE068* self, s32 flag);
-
-void SetElementModeApplyingCopiedText(Obj_eu_1AE068* self, s32 flag)
+void SetElementModeApplyingCopiedText(PalCopiedTextCaption* self, s32 flag)
 {
-    if (self->f570 != 0 && flag == 0) {
-        self->f570 = 0;
-        SetScreenElementWideText(self, &self->f574);
+    if (self->pending != 0 && flag == 0) {
+        self->pending = 0;
+        SetScreenElementWideText(self, self->pendingText);
         flag = 1;
     }
     if (flag == 0) {
-        self->f974 = 0;
+        self->announce = 0;
     }
     SetScreenElementMode(self, flag);
 }

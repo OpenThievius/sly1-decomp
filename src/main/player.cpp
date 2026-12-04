@@ -149,8 +149,6 @@ f32 g_rollRadius = 50.0f;
 
 // NEAR: frame, saves, the vtable call and the branch tree match; the 0xD path loads its two floats into $f1/$f0 where retail uses $f0/$f1, so the shared store tail differs
 
-typedef s32 (*VFn_170410)(Player* self, void* out, s32 end);
-
 f32 g_slideRateFirst = 0.8f;
 f32 g_slideRateSecond = 0.5f;
 f32 g_rollMinDuration = 0.25f;
@@ -785,7 +783,7 @@ void ComputePlayerSlideRates(Player* self, BodyContact* out, s32 end)
         b = g_slideRateSecond;
     } else if (self->state == PLAYER_STATE_CLIMB) {
         goto zero_both;
-    } else if (((VFn_170410*)self->desc)[90](self, out, end) != 0) {
+    } else if (((s32 (*)(Player*, BodyContact*, s32))self->desc06()->m56)(self, out, end) != 0) {
         if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_RAIL && self->targetTrack->slides != 0) {
             goto zero_both;
         }
@@ -3236,14 +3234,14 @@ static inline void StopPlayerAnimation(Player* self)
 // A 16-byte vector in memory as a Vu0::Vec to store to: a structure's store, which the scheduler
 // keeps apart from a global scalar's load (docs/TOOLCHAIN.md, "Alias classes in the schedule").
 template <class T>
-static inline Vu0::Vec& AsVec_175170(T& v)
+static inline Vu0::Vec& AsStoredVec(T& v)
 {
     return *(Vu0::Vec*)&v;
 }
 
 // v made unit length, or fallback when shorter than 0.0001, the fallback in the first arm
 // (as player_path.cpp's).
-static inline Vu0::Vec NormalizeOrElse_175170(Vu0::Vec v, Vu0::Vec fallback)
+static inline Vu0::Vec NormalizeOrFallback(Vu0::Vec v, Vu0::Vec fallback)
 {
     u128 len = Vu0::Length(v.q);
     Vu0::Vec r;
@@ -3256,7 +3254,7 @@ static inline Vu0::Vec NormalizeOrElse_175170(Vu0::Vec v, Vu0::Vec fallback)
 }
 
 // v held between lo and hi.
-static inline f32 Clamp_175170(f32 v, f32 lo, f32 hi)
+static inline f32 ClampPathPosition(f32 v, f32 lo, f32 hi)
 {
     f32 r;
     if (v < lo) {
@@ -3270,7 +3268,7 @@ static inline f32 Clamp_175170(f32 v, f32 lo, f32 hi)
 }
 
 // v made unit length in place, or set to fallback when shorter than 0.0001; its length.
-static inline Vu0::Vec NormalizeInPlace_175170(Vec4& v, const Vec4& fallback)
+static inline Vu0::Vec NormalizeVecInPlace(Vec4& v, const Vec4& fallback)
 {
     Vu0::Vec q = Vu0::Vec::Of(v);
     Vu0::Vec len = Vu0::Length(q);
@@ -3667,7 +3665,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &a, &a);
                 TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &b, &b);
                 Vec4 d;
-                *(u128*)&d = NormalizeOrElse_175170(Vu0::Sub(Vu0::Vec::Of(a), Vu0::Vec::Of(b)), Vu0::Vec::Of(g_unitZVector)).q;
+                *(u128*)&d = NormalizeOrFallback(Vu0::Sub(Vu0::Vec::Of(a), Vu0::Vec::Of(b)), Vu0::Vec::Of(g_unitZVector)).q;
                 self->pathFlipped = d.z < -g_steepSlopeThreshold;
                 break;
             }
@@ -3676,9 +3674,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->pathPos = len;
             if (s->wrap == 0) {
                 if (self->pathFlipped != 0) {
-                    self->pathPos = Clamp_175170(len, s->lengths[0] + g_pathFinishMargin, s->lengths[s->count - 1] - g_pathStartMargin);
+                    self->pathPos = ClampPathPosition(len, s->lengths[0] + g_pathFinishMargin, s->lengths[s->count - 1] - g_pathStartMargin);
                 } else {
-                    self->pathPos = Clamp_175170(len, s->lengths[0] + g_pathStartMargin, s->lengths[s->count - 1] - g_pathFinishMargin);
+                    self->pathPos = ClampPathPosition(len, s->lengths[0] + g_pathStartMargin, s->lengths[s->count - 1] - g_pathFinishMargin);
                 }
             }
             if (s->vt->m02 != 0) {
@@ -3751,7 +3749,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 TransformDirectionBetweenFrames((PlacedObject*)track->parent, 0, &tan, &dir);
                 dir.z = 0.0f;
-                AsVec_175170(dir) = NormalizeOrElse_175170(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
+                AsStoredVec(dir) = NormalizeOrFallback(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
                 s32 back = 1;
                 if (!(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->m110.r[0]))) < g_railReverseFacingDot)) {
                     back = 0;
@@ -4084,7 +4082,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->desc02()->m2B(self);
             anim = self->leapAnim;
             self->canDoubleJump = 0;
-            AsVec_175170(self->headingVelocity) = Vu0::Vec::Zero();
+            AsStoredVec(self->headingVelocity) = Vu0::Vec::Zero();
             StartSoundEffect(0x50, 0, 0, 0, 3000.0f, 300.0f, g_soundEffect50Volume, g_soundEffect50Pitch, 0.0f, 0, 0);
             break;
         }
@@ -4454,7 +4452,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             self->desc02()->m20(self, &v);
             v.z = 0.0f;
-            Vu0::Vec len = NormalizeInPlace_175170(v, g_zeroVector);
+            Vu0::Vec len = NormalizeVecInPlace(v, g_zeroVector);
             f32 k = Vu0::ToFloatMoved(len) / self->radius3CC;
             Vec4 spin;
             Vu0::Q(spin) = Vu0::FromFloats(-k * v.y, k * v.x, 0.0f);

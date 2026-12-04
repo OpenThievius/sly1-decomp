@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
-// PAL: the count fields of the two counters are at 0x58C (US 0x27C).
-struct Counter_1D9D78_eu { u8 pad[0x58C]; s32 count; };
+#include "pal_screen_element.h"
+// PAL: the two tally captions' own counts are at 0x58C (US 0x27C).
 
 // The pad's control of a path follower: its heading from the stick, its pace in mode 2 and the
 // button 0x80, then by kind the race places (0) or the end of the round (1).
@@ -85,9 +85,9 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                 GetStateWalkerCurrentKey((StateWalker*)dev, &code);
             }
             if (code == 0x42F) {
-                if (((Counter_1D9D78_eu*)&g_firstTallyCaption)->count >= D_002751D4) {
+                if (((PalCounterCaption*)&g_firstTallyCaption)->own >= D_002751D4) {
                     SetStateWalkerTarget((StateWalker*)dev, 0x432);
-                } else if (((Counter_1D9D78_eu*)&g_secondTallyCaption)->count >= D_002751D4) {
+                } else if (((PalCounterCaption*)&g_secondTallyCaption)->own >= D_002751D4) {
                     SetStateWalkerTarget((StateWalker*)dev, 0x431);
                     RaiseAssistForFailure(&g_assistController, 1.0f);
                 }

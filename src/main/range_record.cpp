@@ -10,6 +10,7 @@
 #include "shapes.h"
 #include "globals.h"
 #include "range_record.h"
+#include "model_part.h"
 #include "collider.h"
 #include "game_clock.h"
 #include "cursor_animator.h"
@@ -252,7 +253,6 @@ s32 IsRangeRecordBodyCandidate(void* unused, Collider* o)
     return r;
 }
 
-struct RangeDrawPart { u8 pad00[0x2C]; u32 bits; u8 pad30[0x70 - 0x30]; };
 struct RangeSlot {
     u8 pad00[0x18];
     f32 stamp;
@@ -288,8 +288,8 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
                 s32 end = obj->faceStarts[face + 1];
                 for (s32 j = obj->faceStarts[face]; j < end; j++) {
                     RangeFacePair* pair = (RangeFacePair*)obj->refs + j;
-                    RangeDrawPart* part = (RangeDrawPart*)obj->drawParts + pair->part;
-                    if (RangeRecordMatchesKinds(self, part->bits) != 0) {
+                    ModelPart* part = (ModelPart*)obj->drawParts + pair->part;
+                    if (RangeRecordMatchesKinds(self, part->flags) != 0) {
                         RangePartState* state = (RangePartState*)obj->partStates + pair->part;
                         RangeSlot* slot = state->slots + pair->slot;
                         if (slot->stamp != g_gameClock.time) {

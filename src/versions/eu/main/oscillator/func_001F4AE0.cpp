@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the caption box D_002701F8 keeps its state at 0x570 (US 0x260) and its text is wide, so the
-// first character is a halfword (US a byte); the announcement flag of D_0026F138 is at 0x974
+#include "pal_screen_element.h"
+// PAL: the caption box keeps its state at 0x570 (US 0x260) and its text is wide, so the first
+// character is a halfword (US a byte); the copied text caption's announcement flag is at 0x974
 // (US 0x464).
-struct Ann_eu_1F4AE0 { u8 pad[0x974]; s32 announce; };
-struct Cap_eu_1F4AE0 { u8 pad00[8]; u16 t8; u8 pad0A[0x570 - 0x0A]; s32 f570; };
 void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
 {
     Vec4 local;
@@ -23,13 +22,13 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
     }
     case 4:
         if (D_0026FA64 == 0) {
-            if (D_002701C4 != 0 || ((Cap_eu_1F4AE0*)&g_typedTextCaptionBox)->f570 == 1 || ((Cap_eu_1F4AE0*)&g_typedTextCaptionBox)->f570 == 2
-                || (((Cap_eu_1F4AE0*)&g_typedTextCaptionBox)->f570 == 3 && ((Cap_eu_1F4AE0*)&g_typedTextCaptionBox)->t8 != 0)) {
+            if (D_002701C4 != 0 || ((PalCaptionBox*)&g_typedTextCaptionBox)->state == 1 || ((PalCaptionBox*)&g_typedTextCaptionBox)->state == 2
+                || (((PalCaptionBox*)&g_typedTextCaptionBox)->state == 3 && ((PalCaptionBox*)&g_typedTextCaptionBox)->text[0] != 0)) {
                 g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
                 SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);
                 SetElementTextFromPackedEntry(&g_copiedTextCaption, GetLevelIdByKey(self->levelEntry));
-                ((Ann_eu_1F4AE0*)&g_copiedTextCaption)->announce = 0;
+                ((PalCopiedTextCaption*)&g_copiedTextCaption)->announce = 0;
                 g_copiedTextCaption.vt->show(&g_copiedTextCaption);
             }
         }

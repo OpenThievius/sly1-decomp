@@ -1,44 +1,32 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the arc's fields and the caption box's state 0x310 further on, and the screen 234.3 rows
 // high where US has 246.4 (the unprojection's vertical scale).
-struct Cap_eu_1E7C60 { u8 pad[0x570]; s32 state; };
 
-struct Arc_eu_1E7C60 {
-    u8 pad000[0x524];
-    s32 index;              // 0x524
-    u8 pad528[0x52C - 0x528];
-    f32 x;                  // 0x52C
-    f32 y;                  // 0x530
-    u8 pad534[0x544 - 0x534];
-    f32 w;                  // 0x544
-    f32 h;                  // 0x548
-    u8 pad54C[0x570 - 0x54C];
-    s32 fade;               // 0x570
-    u8 pad574[0x578 - 0x574];
-    s32 phase;              // 0x578
-    u8 pad57C[0x584 - 0x57C];
-    void* current;          // 0x584
-    void* special;          // 0x588
-    void* sprite;           // 0x58C
+// US ArcDrawRequest and ArcQueueRequest, holding PAL's arc.
+struct PalArcDrawRequest {
+    u8 pad00[0x60];
+    PalHeldItemSparkle* arc;    // 0x60
 };
 
-struct ArcQueueRequest_eu_1E7C60 {
-    void (*fn)(ArcDrawRequest* request); // 0x00
+struct PalArcQueueRequest {
+    void (*fn)(PalArcDrawRequest* request); // 0x00
     s32 f04;                // 0x04
     s32 count;              // 0x08
     u8 pad0C[0x60 - 0x0C];
-    Arc_eu_1E7C60* arc;     // 0x60
+    PalHeldItemSparkle* arc; // 0x60
     u8 pad64[0x80 - 0x64];
 };
 
-void GetArcVisibleRange(Arc_eu_1E7C60* self, s32* first, s32* second);
+void DrawArcOutlinePacket(PalArcDrawRequest* request);
+void DrawArcTickPacket(PalArcDrawRequest* request);
 
-static inline void ClearArcQueueRequest(ArcQueueRequest_eu_1E7C60* request)
+static inline void ClearArcQueueRequest(PalArcQueueRequest* request)
 {
     FillMemory(request, 0, sizeof(*request));
 }
 
-void QueueArcDraw(Arc_eu_1E7C60* self)
+void QueueArcDraw(PalHeldItemSparkle* self)
 {
     Vec4 screen;
     Vec4 world;
@@ -51,7 +39,7 @@ void QueueArcDraw(Arc_eu_1E7C60* self)
     f32 zoom;
     f32 zoomY;
 
-    if (((Cap_eu_1E7C60*)&g_typedTextCaptionBox)->state == 4) {
+    if (((PalCaptionBox*)&g_typedTextCaptionBox)->state == 4) {
         if (self->fade != 1) {
             return;
         }
@@ -65,7 +53,7 @@ void QueueArcDraw(Arc_eu_1E7C60* self)
     if (first == last) {
         return;
     }
-    if (((Cap_eu_1E7C60*)&g_typedTextCaptionBox)->state != 4) {
+    if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
         zoom = g_camera->zoom;
         zoomY = g_camera->zoomGoal;
         SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
@@ -80,7 +68,7 @@ void QueueArcDraw(Arc_eu_1E7C60* self)
     {
         f32 dist = 150.0f;
         f32 height = 20.0f;
-        switch (((Cap_eu_1E7C60*)&g_typedTextCaptionBox)->state) {
+        switch (((PalCaptionBox*)&g_typedTextCaptionBox)->state) {
         case 2:
             if (self->index == 0x1A) {
                 dist = __builtin_fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + dist;
@@ -118,8 +106,8 @@ void QueueArcDraw(Arc_eu_1E7C60* self)
         }
         }
     }
-    if (((Cap_eu_1E7C60*)&g_typedTextCaptionBox)->state != 4) {
-        ArcQueueRequest_eu_1E7C60 request;
+    if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
+        PalArcQueueRequest request;
         ClearArcQueueRequest(&request);
         request.count = 2;
         request.fn = DrawArcOutlinePacket;
@@ -130,8 +118,8 @@ void QueueArcDraw(Arc_eu_1E7C60* self)
     place.scaleX = place.scaleY = 1.0f;
     ((ArcHeld*)self->current)->desc02()->m24((ArcHeld*)self->current, g_camera, &place);
     ((ArcHeld*)self->current)->flags |= (u64)0x8000 << 17;
-    if (((Cap_eu_1E7C60*)&g_typedTextCaptionBox)->state != 4) {
-        ArcQueueRequest_eu_1E7C60 request;
+    if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
+        PalArcQueueRequest request;
         ClearArcQueueRequest(&request);
         request.count = 2;
         request.fn = DrawArcTickPacket;
@@ -139,7 +127,7 @@ void QueueArcDraw(Arc_eu_1E7C60* self)
         QueueDeferredRequest((DeferredRequest*)&request);
     }
 done:
-    if (((Cap_eu_1E7C60*)&g_typedTextCaptionBox)->state != 4) {
+    if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
         SnapCameraZoom(g_camera, zoom);
         g_camera->zoomGoal = zoomY;
     }

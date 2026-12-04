@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: picks a sound through func_eu_001DE018 (by id) where US takes a slot address from a table.
 // D_eu_00275374 is US D_0026FCF4, at an address the tools do not pair.
 
-struct Gl_eu_16B300 { u8 pad[0x578]; f32 f578; };
 extern s32 D_eu_00263BC0[];
 extern s32 D_eu_00275374;
 KeyRecord* GetLoadedKeyRecord(s32 id);
@@ -18,10 +18,10 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b)
                 g_saveData->optionFlags |= 2;
             }
         } else {
-            Gl_eu_16B300* gp = (Gl_eu_16B300*)&g_selectionCaption;
-            if (g_choiceSoundGap <= g_gameClock.time - gp->f578) {
+            PalObjectScreenCaption* gp = (PalObjectScreenCaption*)&g_selectionCaption;
+            if (g_choiceSoundGap <= g_gameClock.time - gp->lastAt) {
                 slot = GetLoadedKeyRecord(D_eu_00263BC0[a]);
-                gp->f578 = g_gameClock.time;
+                gp->lastAt = g_gameClock.time;
             }
         }
         if (slot) {

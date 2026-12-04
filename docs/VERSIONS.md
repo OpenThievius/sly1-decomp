@@ -59,7 +59,7 @@ What makes PAL differ, from the first `differs` rows read one by one:
 - **Unsigned bytes.** PAL's string and character functions read `u8` where US reads `s8`.
   Where that changes a function's type, not only its body, the shared file declares the type
   for both: a version's unit starts with `#define VERSION_EU 1`, so the declaration can read
-  `#ifdef VERSION_EU` / `typedef u8 Letter_1AEA08;` / `#else` / `typedef s8 ...` / `#endif`
+  `#ifdef VERSION_EU` / `typedef u8 GlyphChar;` / `#else` / `typedef s8 ...` / `#endif`
   (src/main/screen_element.cpp, func_001AEA08). A struct whose layout differs is declared the same way:
   `MovieStream` (src/main/movie_player.cpp) is a word longer in PAL, which the static initialiser
   GCC generates for that file needs, having no definition of its own to replace. That is the

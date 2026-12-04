@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// Sets the shared value at D_eu_0026358C into field 4, 1.0 into the float at 0x51C, a constant word into 0x518 and clears the short at 8.
-extern s32 D_eu_0026358C;
-struct Obj_eu_1AAFB0 { u8 pad[0x518]; s32 f518; f32 f51C; };
-void SetupScreenElementText(u8* a0)
+#include "pal_screen_element.h"
+// Gives a text element the defaults: the default font (D_eu_0026358C, PAL's g_defaultFont), scale
+// 1.0 at 0x51C, colour 0xFF808080 at 0x518 and an empty 16-bit text.
+extern Font* D_eu_0026358C;
+void SetupScreenElementText(PalScreenElement* self)
 {
-    s32 v = D_eu_0026358C;
-    s32 c = (s32)0xFF808080;
-    *(s32*)(a0 + 0x4) = v;
-    ((Obj_eu_1AAFB0*)a0)->f51C = 1.0f;
-    ((Obj_eu_1AAFB0*)a0)->f518 = c;
-    *(s16*)(a0 + 0x8) = 0;
+    Font* value = D_eu_0026358C;
+    u32 flags = 0xFF808080;
+    self->font = value;
+    self->scale = 1.0f;
+    self->color = flags;
+    self->text[0] = 0;
 }

@@ -369,7 +369,7 @@ void UpdateLoadProgress(LoadProgress* self, s32 value);
 void EndLoadProgress(LoadProgress* p);
 void DrawLoadProgressBar(LoadProgress* o);
 void FormatGameSummary(GameProgress* self, char* dst);
-s32 FindRaceStateWalker(void);
+StateWalker* FindRaceStateWalker(void);
 void InitPauseMenu(PauseMenu* self);
 void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b);
 void SetPauseMenuOpen(PauseMenu* self, s32 mode);
@@ -472,14 +472,14 @@ void FormatGameSummary(GameProgress* self, char* dst)
 }
 
 // The first walker of the state graph (class 0x88) that id 0x42C names, or 0 when there is none.
-s32 FindRaceStateWalker(void)
+StateWalker* FindRaceStateWalker(void)
 {
     StateGraph* graph = (StateGraph*)FindFirstObjectById(g_currentWorld, 5, 0x42C, 0);
-    s32 v;
+    StateWalker* v;
     if (graph == 0) {
         v = 0;
     } else {
-        v = (s32)graph->walkers.head;
+        v = (StateWalker*)graph->walkers.head;
     }
     return v;
 }
@@ -516,10 +516,10 @@ void BuildPauseMenuPage(PauseMenu* self)
                     break;
                 }
                 show = 0;
-                s32 walker = FindRaceStateWalker();
+                StateWalker* walker = FindRaceStateWalker();
                 if (walker != 0) {
                     s32 code;
-                    GetStateWalkerCurrentKey((StateWalker*)walker, &code);
+                    GetStateWalkerCurrentKey(walker, &code);
                     if (code < 0x431) {
                         show = code >= 0x42F;
                     }
@@ -1384,14 +1384,14 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         }
         case 18: {
             s32 v;
-            void* s2 = (void*)FindRaceStateWalker();
+            StateWalker* s2 = FindRaceStateWalker();
             void* s0 = GetActiveSwitchedCollider();
             if (s2 != 0 && s0 != 0 && IsObjectOfKind((BaseObject*)s0, 0x19) != 0) {
-                GetStateWalkerCurrentKey((StateWalker*)s2, &v);
+                GetStateWalkerCurrentKey(s2, &v);
                 if (v < 0x431) {
                     if (v >= 0x42F) {
                         RecordPathFollowerProgress((PathFollower*)s0);
-                        TeleportStateWalker((StateWalker*)s2, 0x42E);
+                        TeleportStateWalker(s2, 0x42E);
                     }
                 }
             }

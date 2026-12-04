@@ -196,7 +196,6 @@ struct LevelBit { s32 v; };
 void CollectPanelEntriesOfClass(CaptionBox* self, s32 a1, void* a2, void* a3, s32 a4, BaseObject* a5, f32 f);
 
 struct StickLimits { u64 a __attribute__((packed)); u32 b; };
-typedef u64 Quad_136040 __attribute__((mode(TI)));
 struct __attribute__((aligned(16))) StickVec4 { f32 x, y, z, w; };
 
 extern const StickLimits g_panelStickActiveRamp;
@@ -1450,7 +1449,7 @@ void UpdatePanelStick(CaptionBox* self, PadRecord* p)
         vb.y = v * 50.0f;
         vb.z = 0;
         GameClock* g = &g_gameClock;
-        *(Quad_136040*)&r = ApproachPointWithRamp(*(Quad_136040*)&va, *(Quad_136040*)&vb, g->dt, (RampProfile*)((0.0001f < p->stickMagnitude + p->secondStickMagnitude) ? &t0 : &t1), 0);
+        *(u128*)&r = ApproachPointWithRamp(*(u128*)&va, *(u128*)&vb, g->dt, (RampProfile*)((0.0001f < p->stickMagnitude + p->secondStickMagnitude) ? &t0 : &t1), 0);
         self->tickScroll += u * -0.08f;
         self->stickX = r.x;
         self->stickY = r.y;

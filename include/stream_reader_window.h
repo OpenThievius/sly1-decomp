@@ -14,6 +14,7 @@ struct StreamReaderWindow {
     s32 readyLength;        // 0x18: func_0018F890
     s32 readyStart;         // 0x1C
     s32 usedLength;         // 0x20: func_001300D8, func_0018F890
+    s32 remaining;          // 0x24: bytes still to read (PAL's func_0018F890 stops at 0)
 };
 
 #endif

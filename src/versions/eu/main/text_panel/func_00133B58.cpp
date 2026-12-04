@@ -1,23 +1,19 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: phase at 0x598, and the 512-line screen: other y scale and offset, other line positions.
-struct Self_133B58_eu
-{
-    u8 pad000[0x598];
-    f32 phase;
-};
+#include "pal_screen_element.h"
+// PAL: the spin at 0x598, and the 512-line screen: other y scale and offset, other line positions.
 
-void DrawTextPanelBorders(Self_133B58_eu* self, PacketWriter* gs)
+void DrawTextPanelBorders(PalCaptionBox* self, PacketWriter* gs)
 {
     PanelColor c0;
     PanelColor c1;
     PanelColor c2;
     f32 step = 1.0f / 24.0f;
     f32 t;
-    t = 0.5f - Cosine(self->phase) * 0.5f;
+    t = 0.5f - Cosine(self->spin) * 0.5f;
     c0 = BorderColorMix::Mix(g_arcTickColorTo, g_arcTickColorFrom, t);
-    t = 0.5f - Cosine(self->phase + 1.5707964f) * 0.5f;
+    t = 0.5f - Cosine(self->spin + 1.5707964f) * 0.5f;
     c1 = BorderColorMix::Mix(g_arcTickColorTo, g_arcTickColorFrom, t);
-    t = 0.5f - Cosine(self->phase + 3.1415927f) * 0.5f;
+    t = 0.5f - Cosine(self->spin + 3.1415927f) * 0.5f;
     c2 = BorderColorMix::Mix(g_arcTickColorTo, g_arcTickColorFrom, t);
     s32 i;
     f32 x;

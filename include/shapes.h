@@ -40,14 +40,13 @@ struct Quad4 {
 };
 
 // Sixteen bytes at an address the code does not trust to be aligned: two doublewords, as the
-// views read them (ldl/ldr; Pair16_1F00F0, Pk16_001DCD28).
+// views read them (ldl/ldr).
 struct __attribute__((packed)) QuadP {
     u64 lo;                 // 0x00
     u64 hi;                 // 0x08
 };
 
-// One word read and written with lwl/lwr (a colour or a key at an unaligned address:
-// Unaligned_15DBB8, U4_15E318, Unaligned_1626A8, Word_193210, Packed_154EE0).
+// One word read and written with lwl/lwr (a colour or a key at an unaligned address).
 struct __attribute__((packed)) U32P {
     u32 v;                  // 0x00
 };
@@ -101,20 +100,19 @@ struct Vec4U {
     f32 w;                  // 0x0C
 };
 
-// Three rows of four floats at 4-byte alignment (Buf_16A580, Buf_16D0C0, Mat_1EB748,
-// Loc_13F940): the shape of Mat3 where the code does not align it.
+// Three rows of four floats at 4-byte alignment: the shape of Mat3 where the code does not
+// align it.
 struct Mat3U {
     f32 m[3][4];            // 0x00
 };
 
-// Four rows of four floats at 4-byte alignment (Mat_188850, Mat_1442C8,
-// the lit vertex packet: all the 4-row views are 4-aligned).
+// Four rows of four floats at 4-byte alignment (the lit vertex packet: all the 4-row views are
+// 4-aligned).
 struct Mat4 {
     f32 m[4][4];            // 0x00
 };
 
-// Four rows moved as quadwords: the layout of four Vec4 (the 16-aligned 4-row blocks,
-// Blk4_18DB20, Tail_157EF8, Dst_188B08).
+// Four rows moved as quadwords: the layout of four Vec4 (the 16-aligned 4-row blocks).
 struct __attribute__((aligned(16))) Mat4A {
     f32 m[4][4];            // 0x00
 };

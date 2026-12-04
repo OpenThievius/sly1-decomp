@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the state is at 0x570 (US 0x260).
-struct Obj_1365F0_eu { u8 pad0[0x570]; s32 state; };
+f32 GetScreenElementSlideInTime(PalScreenElement* self);
 
-f32 GetScreenElementSlideInTime(Obj_1365F0_eu* self);
-
-f32 GetTextPanelSlideInTime(Obj_1365F0_eu* self)
+f32 GetTextPanelSlideInTime(PalCaptionBox* self)
 {
     switch (self->state) {
     case 1:

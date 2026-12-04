@@ -16,7 +16,7 @@ struct DrawTransform {
 struct __attribute__((aligned(16))) DeferredRequest {
     union {
         void* callback;          // 0x00: func_00159D00
-        u32 w0;             // 0x00: func_0019D410 (Entry_19D410 copies it as words)
+        u32 w0;             // 0x00: func_0019D410 (copies it as words)
     };
     f32 f04;                // 0x04: func_00159D00
     s32 group;             // 0x08

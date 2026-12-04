@@ -1,34 +1,24 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the wait word sits at 0x148 (not 0x134), so the struct has its own layout.
-struct Obj_18F7D0_eu {
-    s32 f00;
-    u8 pad04[0x08];
-    s32 f0C;
-    u8 pad10[0x138];
-    s32 f148;
-};
-
-void FinishMovie(MoviePlayer* self_)
+// PAL: the thread step sits at 0x148 (not 0x134).
+void FinishMovie(MoviePlayer* self)
 {
-    Obj_18F7D0_eu* self = (Obj_18F7D0_eu*)self_;
-    u8* base = (u8*)self;
     s32 mask;
 
-    self->f0C = 0;
-    ResetMovieStream((MovieStream*)(base + 0x80));
-    StopMovieStream((MovieStream*)(base + 0x80));
-    ResetMpegDecoder((MpegHandle*)(base + 0x10));
-    (void)DeleteMpegDecoder((MpegHandle*)(base + 0x10));
-    if (self->f148 != 0) {
+    self->reader = 0;
+    ResetMovieStream(&self->stream);
+    StopMovieStream(&self->stream);
+    ResetMpegDecoder((MpegHandle*)&self->decoder);
+    (void)DeleteMpegDecoder((MpegHandle*)&self->decoder);
+    if (self->threadStep != 0) {
         do {
-        } while (*(volatile s32*)&self->f148 != 0);
+        } while (self->threadStep != 0);
     }
     g_fieldOffsetMode = 3;
     SendResidentImages();
-    if ((u32)self->f00 >= 16) {
+    if (self->movieIndex >= 16) {
         mask = 0;
     } else {
-        mask = 1 << self->f00;
+        mask = 1 << self->movieIndex;
     }
     g_saveData->watchedMovies |= mask;
 }

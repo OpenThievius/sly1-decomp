@@ -252,8 +252,7 @@ struct ZoneTargetEntry;
 void EndMzRubyTimeline(void* p);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-typedef u64 Bits128 __attribute__((mode(TI)));
-void QueryValueTreeMask(ValueListObject* self, sptr node, Bits128 point, f32 radius, s32* out);
+void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius, s32* out);
 typedef void (*AttachNotifyFn)(void* self, void* arg);
 void PadPacketToQuadSlot(void* s, s32 target);
 s32 WriteVifUnpackHeader(PacketWriter* self, s32 a, s32 b, s32 c);
@@ -2156,16 +2155,15 @@ s32 CanMzRubyBossSeeTarget(void)
     return 1;
 }
 
-typedef int Quadword128 __attribute__((mode(TI)));
 extern f32 g_ringSevenPoints[14];
 
 // k times the quadword at p, into dst (the quadword helpers' product).
 static inline void StoreScaledQuadword(void* dst, f32 k, void* p)
 {
-    Quadword128 t;
+    s128 t;
     StoreFloatAsQuadword((u128*)&t, k);
-    Quadword128 tv = t;
-    Quadword128 u;
+    s128 tv = t;
+    s128 u;
     CopyQuadword((u128*)&u, p);
     StoreQuadword((u128*)dst, ScaleQuadword(tv, u));
 }
@@ -3580,7 +3578,7 @@ s32 ExpandMaskThroughTable(ValueListObject* self, s32 bits)
 // The mask of the leaves within radius of point under node: the walk follows the near side,
 // descends into the far side too where the sphere straddles the plane, and ORs each leaf's mask
 // (ExpandMaskThroughTable) into *out.
-void QueryValueTreeMask(ValueListObject* self, sptr node, Bits128 point, f32 radius, s32* out)
+void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius, s32* out)
 {
     if (node < 0) {
         *out = ExpandMaskThroughTable(self, node);

@@ -2136,14 +2136,14 @@ void AddVertex(VertexBatch* batch, s32 value)
     }
 }
 
-// Allocates an array of capacity pointers and fills it with the non-null refs of the owner's
-// items, in order.
+// Allocates an array of capacity pointers and fills it with the animators of the owner's parts
+// that have one, in order.
 void CollectNonNullRefs(RefOwner* owner)
 {
     owner->refs = (void**)AllocateFrontMemory(owner->capacity << 2);
     s32 n = 0;
     for (s32 i = 0; i < owner->count; i++) {
-        void* ref = owner->items[i].ref;
+        void* ref = owner->parts[i].animator;
         if (ref != 0)
             owner->refs[n++] = ref;
     }

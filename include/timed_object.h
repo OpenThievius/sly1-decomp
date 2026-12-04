@@ -87,8 +87,8 @@ struct TimedGroup : TimedObject {
     u8 pad5D8[0x5E0 - 0x5D8];
     TimedGroupChild groups[16];     // 0x5E0
     s32 widestCurveCount; // 0xAE0
-    void* firstBeamObject; // 0xAE4: the beam object drawn in states 0 to 3
-    void* secondBeamObject; // 0xAE8: the beam object drawn in states 4 to 7
+    PlacedObject* firstBeamObject; // 0xAE4: the beam object drawn in states 0 to 3
+    PlacedObject* secondBeamObject; // 0xAE8: the beam object drawn in states 4 to 7
     f32 repeatEndDuration;  // 0xAEC
     TimedGroup* listNext;          // 0xAF0: the link in the world's list at +0x1CA8
     u8 padAF4[0xAF8 - 0xAF4];
@@ -104,7 +104,7 @@ struct TimedGroup : TimedObject {
 // at +0x5D8 (func_001B1070) and three times.
 struct SequencedObject : TimedObject {
     Collider* phaseObject;       // 0x5D0
-    s32 beamObject;         // 0x5D4
+    PlacedObject* beamObject; // 0x5D4: the object the beam to the player is drawn with (DrawBeamBetweenPoints); the world's keyed object 11 by default
     s32 state5D8;           // 0x5D8: -1 at set-up
     f32 substateStartTime;  // 0x5DC: the time it was entered
     f32 substate0Duration;  // 0x5E0

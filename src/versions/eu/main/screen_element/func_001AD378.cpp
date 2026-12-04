@@ -1,18 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// Calls func_001AA8F0 (PAL 001AB6E8) on self unless its state at +0x560 is 3 and its word at +0x570 is set.
-struct Obj_eu_001AE0C0 {
-    u8 pad000[0x560];
-    s32 state;
-    u8 pad564[0xC];
-    s32 flag;
-};
+#include "pal_screen_element.h"
+// Shows the element, except that sliding out (mode 3 at 0x560) with a copied text waiting (0x570)
+// it does nothing.
+void ShowScreenElement(PalScreenElement* self);
 
-void ShowScreenElement(void* self);
-
-void ShowElementUnlessCopiedTextPending(Obj_eu_001AE0C0* self)
+void ShowElementUnlessCopiedTextPending(PalCopiedTextCaption* self)
 {
-    if (self->state == 3) {
-        if (self->flag != 0) {
+    if (self->mode == 3) {
+        if (self->pending != 0) {
             return;
         }
     }

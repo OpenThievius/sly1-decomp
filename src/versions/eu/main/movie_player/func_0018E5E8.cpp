@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Only in PAL: sets up two words of the movie object, clears a 0x30-byte record, fills it with a callback and two tables, and registers it.
-struct Head_eu_18ECA8 { u8 pad0[0xC]; s32 f0C; };
-
+// PAL: also clears the player's reader.
 extern u8 D_eu_002CC280[];
 extern u8 D_eu_0028CA70[];
 extern s32 D_eu_0027F0DC;
@@ -12,8 +10,8 @@ void CreateMovieDecodeThread(void)
     ThreadParams l;
     s32 v;
 
-    D_eu_0026AC60.f144 = CreateLockSemaphore(0, 1);
-    ((Head_eu_18ECA8*)&D_eu_0026AC60)->f0C = 0;
+    g_moviePlayer.frameSemaphore = CreateLockSemaphore(0, 1);
+    g_moviePlayer.reader = 0;
     (void)FillMemory(&l, 0, sizeof(l));
     l.entry = RunMovieDecodeThread;
     l.stack = D_eu_002CC280;

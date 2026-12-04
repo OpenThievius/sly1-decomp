@@ -1,24 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the bank's fields are 0x28C later (state at 0x5B4, count at 0x5E0, entries at 0x5E8).
-struct SlotBank_135E78_eu {
-    u8 pad0[0x5B4];
-    s32 state;
-    u8 pad1[0x4];
-    u8 blockA[0x10];
-    u8 blockB[0x10];
-    s32 countA;
-    s32 count;
-    u8 pad2[0x4];
-    GlyphBankSlot entries[1];
-};
-
-void ReleasePanelEntries(SlotBank_135E78_eu* self, s32 state, s32 flag)
+#include "pal_screen_element.h"
+// PAL: the bank's fields are 0x28C later (bankState at 0x5B4, count at 0x5E0, entries at 0x5E8).
+void ReleasePanelEntries(PalCaptionBox* self, s32 state, s32 flag)
 {
-    if (state == self->state) return;
+    if (state == self->bankState) return;
     s32 i = 0;
-    u8* blockA = self->blockA;
+    s32* blockA = self->blockA;
     if (self->count > 0) {
-        GlyphBankSlot* e = self->entries;
+        GlyphBankSlot* e = self->bank.entries;
         do {
             if (flag != 0) {
                 RemoveEffect((Effect*)e->handle);
@@ -33,5 +22,5 @@ void ReleasePanelEntries(SlotBank_135E78_eu* self, s32 state, s32 flag)
     self->count = 0;
     self->countA = 0;
     FillMemory(blockA, 0, 16);
-    self->state = state;
+    self->bankState = state;
 }

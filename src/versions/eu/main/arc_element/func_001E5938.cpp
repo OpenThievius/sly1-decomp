@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the caption box D_002701F8 keeps its palette at 0x5AC (US 0x320), and the screen is 234.3
 // rows high where US has 246.4 (the unprojection's vertical scale).
-struct Cap_eu_1E5938 { u8 pad[0x5AC]; s32 palette; };
 
 void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
@@ -34,9 +34,9 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
             TransformPointBetweenFrames(0, found, &hit.point, &pool->target.point);
             pos = hit.point;
             if (IsObjectOfKind(found->root, 0xE) != 0 || IsObjectOfKind(found->root, 7) != 0) {
-                ((Cap_eu_1E5938*)&g_typedTextCaptionBox)->palette = 2;
+                ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 2;
             } else if (IsObjectOfKind(found->root, 8) != 0) {
-                ((Cap_eu_1E5938*)&g_typedTextCaptionBox)->palette = 1;
+                ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 1;
             } else {
                 u8* c = (u8*)found;
                 while (c != 0) {
@@ -52,15 +52,15 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
                     c = (u8*)((BaseObject*)c)->parent;
                 }
                 if (c != 0) {
-                    ((Cap_eu_1E5938*)&g_typedTextCaptionBox)->palette = 1;
+                    ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 1;
                 } else {
-                    ((Cap_eu_1E5938*)&g_typedTextCaptionBox)->palette = 0;
+                    ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 0;
                 }
             }
         } else {
             target->frameObject = 0;
             target->point = hi;
-            ((Cap_eu_1E5938*)&g_typedTextCaptionBox)->palette = 0;
+            ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 0;
             pos = hi;
         }
         PopBackMemoryMark();

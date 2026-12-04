@@ -1,48 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: fields 0x310 further on, 69 elements where US has 57, and the rest 0x520 further on.
-struct Elem_1E77C0 { u8 pad00[0x18]; f32 f18; f32 f1C; f32 f20; f32 f24; f32 f28; };
-struct Obj_1E77C0_eu;
-typedef void (*VFn_1E77C0_eu)(Obj_1E77C0_eu* self, s32 state);
+#include "pal_screen_element.h"
+// PAL: fields 0x310 further on, 69 points where US has 57, and the rest 0x520 further on.
 
-struct Obj_1E77C0_eu
+void UpdateArc(PalHeldItemSparkle* self)
 {
-    VFn_1E77C0_eu* vtbl;
-    u8 pad004[0x520];
-    s32 f214;
-    u8 pad218[0x38];
-    s32 f250;
-    u8 pad254[0x14];
-    s32 f268;
-    u8 pad26C[0x4];
-    s32 f270;
-    s32 f274;
-    u8 pad278[0x8];
-    Elem_1E77C0 elems[69];
-    u8 padC4C[0x10];
-    f32 fC5C;
-    f32 fC60;
-    f32 fC64;
-    f32 fC68;
-    f32 fC6C;
-    f32 fC70;
-};
-
-void UpdateScreenElementSlide(Obj_1E77C0_eu* self);
-void SetArcPhase(Obj_1E77C0_eu* self, s32 mode);
-
-void UpdateArc(Obj_1E77C0_eu* self)
-{
-    UpdateScreenElementSlide(self);
-    s32 state = self->f250;
-    s32 sub = self->f268;
+    UpdateScreenElementSlide((ScreenElement*)self);
+    s32 state = self->mode;
+    s32 sub = self->phase;
     switch (state)
     {
     case 0:
-        if (self->f274 != 0)
+        if (self->current != 0)
         {
             state = 2;
         }
-        else if (self->f270 != 0)
+        else if (self->target != 0)
         {
             state = D_00270448 != 0;
         }
@@ -55,28 +27,28 @@ void UpdateArc(Obj_1E77C0_eu* self)
         {
         case 0:
         {
-            f32 f = self->fC70 + g_gameClock.step * 5.0f;
-            self->fC70 = f;
+            f32 f = self->size + g_gameClock.step * 5.0f;
+            self->size = f;
             if (1.0f <= f)
             {
-                self->fC70 = 1.0f;
+                self->size = 1.0f;
                 sub = 1;
             }
             break;
         }
         case 2:
         {
-            f32 f = self->fC70 - g_gameClock.step * 5.0f;
-            self->fC70 = f;
+            f32 f = self->size - g_gameClock.step * 5.0f;
+            self->size = f;
             if (f <= 0.0f)
             {
-                self->fC70 = 0.0f;
+                self->size = 0.0f;
                 sub = 3;
             }
             break;
         }
         case 3:
-            if (self->f270 != 0)
+            if (self->target != 0)
             {
                 sub = 0;
             }
@@ -88,32 +60,32 @@ void UpdateArc(Obj_1E77C0_eu* self)
         }
         if (g_displayMode != 4)
         {
-            self->fC5C = ApproachValueWithRamp(self->fC5C, self->fC60, g_gameClock.step, (RampProfile*)&self->fC64, 0);
-            if (AreFloatsNearlyEqual(self->fC5C, self->fC60, 1e-4f) != 0)
+            self->pulse = ApproachValueWithRamp(self->pulse, self->pulseTarget, g_gameClock.step, (RampProfile*)&self->pulseA, 0);
+            if (AreFloatsNearlyEqual(self->pulse, self->pulseTarget, 1e-4f) != 0)
             {
-                self->fC5C = 1.0f;
-                if (self->f214 == 0x1A)
+                self->pulse = 1.0f;
+                if (self->index == 0x1A)
                 {
-                    self->fC64 = RandomFloatInRange(1.0f, 1.4f);
-                    self->fC68 = RandomFloatInRange(0.6f, 0.8f);
-                    self->fC6C = RandomFloatInRange(0.1f, 0.2f);
+                    self->pulseA = RandomFloatInRange(1.0f, 1.4f);
+                    self->pulseB = RandomFloatInRange(0.6f, 0.8f);
+                    self->pulseC = RandomFloatInRange(0.1f, 0.2f);
                 }
                 else
                 {
-                    self->fC64 = RandomFloatInRange(0.5f, 0.7f);
-                    self->fC68 = RandomFloatInRange(0.2f, 0.3f);
-                    self->fC6C = RandomFloatInRange(0.3f, 0.5f);
+                    self->pulseA = RandomFloatInRange(0.5f, 0.7f);
+                    self->pulseB = RandomFloatInRange(0.2f, 0.3f);
+                    self->pulseC = RandomFloatInRange(0.3f, 0.5f);
                 }
             }
-            s32 idx = (s32)(self->fC5C * 68.999f);
+            s32 idx = (s32)(self->pulse * 68.999f);
             f32 d = RandomFloatInRange(0.1f, 0.2f);
-            if (self->f214 == 0x1A)
+            if (self->index == 0x1A)
             {
                 d = d + d;
             }
             f32 lo = 0.0f;
             f32 hi = 1.0f;
-            f32 v = self->elems[idx].f18 + d;
+            f32 v = self->pts[idx].level + d;
             if (v < lo)
             {
                 v = lo;
@@ -122,37 +94,37 @@ void UpdateArc(Obj_1E77C0_eu* self)
             {
                 v = hi;
             }
-            self->elems[idx].f18 = v;
+            self->pts[idx].level = v;
             s32 big = 0x1A;
             f32* q;
-            Elem_1E77C0* e;
+            SparklePoint* e;
             s32 i;
-            for (q = &self->elems[0].f20, e = self->elems, i = 0; i < 69; q += 11, i++, e++)
+            for (q = &self->pts[0].rateA, e = self->pts, i = 0; i < 69; q += 11, i++, e++)
             {
-                if (AreFloatsNearlyEqual(e->f18, e->f1C, 1e-4f) != 0)
+                if (AreFloatsNearlyEqual(e->level, e->target, 1e-4f) != 0)
                 {
-                    if (self->f214 == big)
+                    if (self->index == big)
                     {
-                        e->f20 = RandomFloatInRange(0.6f, 0.8f);
-                        e->f24 = RandomFloatInRange(0.4f, 0.6f);
-                        e->f28 = RandomFloatInRange(0.05f, 0.2f);
+                        e->rateA = RandomFloatInRange(0.6f, 0.8f);
+                        e->rateB = RandomFloatInRange(0.4f, 0.6f);
+                        e->rateC = RandomFloatInRange(0.05f, 0.2f);
                     }
                     else
                     {
-                        e->f20 = RandomFloatInRange(0.3f, 0.4f);
-                        e->f24 = RandomFloatInRange(0.2f, 0.3f);
-                        e->f28 = RandomFloatInRange(0.1f, 0.4f);
+                        e->rateA = RandomFloatInRange(0.3f, 0.4f);
+                        e->rateB = RandomFloatInRange(0.2f, 0.3f);
+                        e->rateC = RandomFloatInRange(0.1f, 0.4f);
                     }
-                    e->f1C = RandomFloatInRange(0.0f, 0.05f);
+                    e->target = RandomFloatInRange(0.0f, 0.05f);
                 }
                 else
                 {
-                    e->f18 = ApproachValueWithRamp(e->f18, e->f1C, g_gameClock.step, (RampProfile*)q, 0);
+                    e->level = ApproachValueWithRamp(e->level, e->target, g_gameClock.step, (RampProfile*)q, 0);
                 }
             }
         }
         break;
     }
-    self->vtbl[16](self, state);
+    self->vt->setMode((ScreenElement*)self, state);
     SetArcPhase(self, sub);
 }

@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the state is at +0x570, a case 33 (same as case 0) is added, and the two floats are PAL's own D_eu_0026BB38/3C.
-struct Self_1961C0_eu {
-    u8 pad0[0x570];
-    s32 state;
-};
-void SetPauseMenuLayerPage(Self_1961C0_eu* self, s32 a, s32 b);
+#include "pal_screen_element.h"
+// PAL: the page is at +0x570, a case 33 (same as case 0) is added, and the two floats are PAL's own D_eu_0026BB38/3C.
 extern f32 D_eu_0026BB38;
 extern f32 D_eu_0026BB3C;
 
-void CancelPauseMenuPage(Self_1961C0_eu* self)
+void CancelPauseMenuPage(PalPauseMenu* self)
 {
-    switch (self->state) {
+    switch (self->page) {
     case 0:
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         break;

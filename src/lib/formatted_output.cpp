@@ -13,7 +13,7 @@
 #include "asm_func.h"
 #include "functions/command_channel.h"
 
-typedef void (*PutChar_1F7588)(s32 c);
+typedef void (*OutputCharFn)(s32 c);
 
 
 static u8 g_outputLine[0x80];
@@ -64,7 +64,7 @@ void WriteConsoleChar(s32 c)
     }
 }
 
-PutChar_1F7588 g_outputHook = WriteConsoleChar;  // where formatted output sends each character
+OutputCharFn g_outputHook = WriteConsoleChar;  // where formatted output sends each character
 
 // Takes a double's bits, returns 0 for magnitudes below 2^-2, 9999 for those of 2^13 and over, else
 // the mantissa shifted to an integer and rounded to nearest; FormatExponent turns its scaled digits
@@ -418,7 +418,7 @@ void BufferOutputChar(s32 c);
 extern "C" void PrintBuffered(const char* fmt, ...)
 {
     char* ap = (char*)__builtin_next_arg(fmt) - 56;
-    PutChar_1F7588 saved = g_outputHook;
+    OutputCharFn saved = g_outputHook;
     g_outputHook = BufferOutputChar;
     FormatOutput(fmt, ap);
     g_outputHook = saved;

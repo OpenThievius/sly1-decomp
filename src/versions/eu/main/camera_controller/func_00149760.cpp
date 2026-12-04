@@ -1,14 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the two arcs' fields are 0x310 later (their screen element is longer), fade at 0x570, the
 // target at 0x580 and the special object at 0x588 (US 0x260, 0x270, 0x278).
-struct Arc_149760_eu {
-    u8 pad000[0x570];
-    s32 fade;
-    u8 pad574[0x580 - 0x574];
-    void* target;
-    void* current;
-    void* special;
-};
 
 void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
@@ -240,11 +233,11 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         break;
     }
     case 4: {
-        Arc_149760_eu* s;
-        if (((Arc_149760_eu*)&g_leftArcElement)->fade == 1) {
-            s = (Arc_149760_eu*)&g_leftArcElement;
+        PalHeldItemSparkle* s;
+        if (((PalHeldItemSparkle*)&g_leftArcElement)->fade == 1) {
+            s = (PalHeldItemSparkle*)&g_leftArcElement;
         } else {
-            s = (((Arc_149760_eu*)&g_rightArcElement)->fade == 1) ? (Arc_149760_eu*)&g_rightArcElement : 0;
+            s = (((PalHeldItemSparkle*)&g_rightArcElement)->fade == 1) ? (PalHeldItemSparkle*)&g_rightArcElement : 0;
         }
         u8* obj = (u8*)D_002704F4;
         if (obj == 0 && s != 0) {

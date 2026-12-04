@@ -137,34 +137,23 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* n, Vec4* out, f32* ou
     }
 }
 
-// The part of the player func_0017BB78 aims: a position, a time, the aim and the mark it leaves.
-struct AimedPlayerView {
-    u8 pad0[0x100];
-    Vec4 pos;              // 0x100
-    u8 pad110[0x554 - 0x110];
-    s32 targeting;          // 0x554
-    u8 pad558[0x560 - 0x558];
-    Vec4 aim;              // 0x560
-    u8 pad570[0x2530 - 0x570];
-    Vec4 mark;             // 0x2530
-};
-
-// Ends any current aim at a node (the player keeps its heading as the mark) and, when target is
-// given, aims the player at the node's anchor, 125 units above it.
+// Ends any current aim at a node (the player keeps the aim's offset from his position as the
+// pose offset, eased to zero) and, when target is given, makes the player hold his focus on the
+// node's anchor, 125 units above it.
 void SetEntryQueueTargetNode(EntryQueue* self, BaseObject* target)
 {
-    AimedPlayerView* p = (AimedPlayerView*)self->player;
+    Player* p = (Player*)self->player;
     if (self->aimTarget != 0) {
-        Vu0::Q(p->mark) = Vu0::Sub(Vu0::Q(p->aim), Vu0::Q(p->pos));
-        p->targeting = 0;
-        p->mark.z = 0.0f;
+        Vu0::Q(p->poseOffset) = Vu0::Sub(Vu0::Q(p->focusPoint), Vu0::Q(p->pos));
+        p->holdFocus = 0;
+        p->poseOffset.z = 0.0f;
         self->aimTarget = 0;
     }
     if (target != 0) {
-        p->targeting = 1;
-        GetNodeAnchorAndHeading(self, target, &p->aim, 0);
-        p->aim.z += 125.0f;
-        p->mark = g_zeroVector;
+        p->holdFocus = 1;
+        GetNodeAnchorAndHeading(self, target, &p->focusPoint, 0);
+        p->focusPoint.z += 125.0f;
+        p->poseOffset = g_zeroVector;
         self->aimTarget = target;
     }
 }

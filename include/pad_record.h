@@ -66,7 +66,7 @@ struct PadRecord {
         s32 stickActive;    // 0x50: func_0016E1A0, func_0016E738's latch
         f32 x50;            // 0x50: func_0016E940
     };
-    ValueRange stickRanges[4]; // 0x54: func_0016E1A0 (Pair_16E1A0), func_0016E738 (from func_0016E940)
+    ValueRange stickRanges[4]; // 0x54: func_0016E1A0, func_0016E738 (from func_0016E940)
     f32 secondStickX;       // 0x74: func_0016E940
     f32 secondStickY;       // 0x78: func_00132500, func_0016E940
     f32 secondStickMagnitude; // 0x7C: func_00151300, func_0016E940

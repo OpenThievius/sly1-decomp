@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL reads the state at offset 0x570 of the global block (US 0x260).
-struct Gl_eu_1F4808 { u8 pad[0x570]; s32 f570; };
+#include "pal_screen_element.h"
+// PAL reads the sprint caption's state at 0x570 (US 0x260).
 void StartObjectSubGroupFinish(ObjectSubGroup* self)
 {
     BaseObject* key;
@@ -10,14 +10,14 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
     Animation* it;
 
     key = (BaseObject*)GetActiveSwitchedCollider();
-    if (((Gl_eu_1F4808*)&g_timerCaption)->f570 == 2
+    if (((PalSprintCaption*)&g_timerCaption)->state == 2
         && (self->finishesTimedRun != 0 || self->f2D4 != 0
             || (g_saveData->levelIndex == 0 && (u8)GetLevelIdByKey(self->levelEntry) == 1))) {
         FinishBestTimeRun(&g_timerCaption);
         SetObjectSubGroupState(self, 2);
         goto tail;
     }
-    if (((Gl_eu_1F4808*)&g_timerCaption)->f570 >= 2) {
+    if (((PalSprintCaption*)&g_timerCaption)->state >= 2) {
         SetBestTimeState(&g_timerCaption, SPRINT_CAPTION_STATE_LEFT_LEVEL);
     }
     if (self->exitsLevel != 0) {

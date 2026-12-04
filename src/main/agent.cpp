@@ -339,15 +339,13 @@ static inline f32 LimitToUnitRange(f32 g)
     return r;
 }
 
-typedef int Quadword128 __attribute__((mode(TI)));
-
 // k times the vector at p, into dst (the quadword helpers' product).
 static inline void StoreScaledQuadword(Vec4* dst, f32 k, u8* p)
 {
-    Quadword128 t;
+    s128 t;
     StoreFloatAsQuadword((u128*)&t, k);
-    Quadword128 tv = t;
-    Quadword128 u;
+    s128 tv = t;
+    s128 u;
     CopyQuadword((u128*)&u, p);
     StoreQuadword((u128*)dst, ScaleQuadword(tv, u));
 }

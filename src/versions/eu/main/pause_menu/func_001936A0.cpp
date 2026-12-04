@@ -1,35 +1,38 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the page and the cursor at 0x570 and 0x574, titles and labels as text ids (rows of
-// D_eu_0026B308 by item, Row_193598_eu of the file's PAL GetMenuChoiceLabel), a language page (0x21) listing D_eu_002636D8, the cursor of that page
+// D_eu_0026B308 by item, MenuChoiceTexts of the file's PAL GetMenuChoiceLabel), a language page (0x21) listing D_eu_002636D8, the cursor of that page
 // from D_eu_00263710, no labels written ahead and no sound for page 20, and the title measured
-// into the element (0x408).
-struct Page_1936A0_eu { s32 title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
-struct Size_1936A0_eu { s32 f0; f32 w; f32 h; };
-// PAL's text reader is 0xC0 bytes (US 0xB0).
-struct TextReader_1936A0_eu { u8 bytes[0xC0]; };
-struct Self_1936A0_eu {
-    u8 pad0[4];
-    Font* font;                 // 0x04
-    u8 pad8[0x408 - 0x8];
-    Size_1936A0_eu size;        // 0x408
-    u8 pad414[0x570 - 0x414];
-    s32 page;                   // 0x570
-    s32 cursor;                 // 0x574
-};
+// into the element's line record (0x408).
+// A page of the pause menu in PAL (g_pauseMenuPages): US MenuPage with its title a text id.
+struct PalMenuPage { s32 title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
 extern s32 D_eu_002636EC;
 extern s32 D_eu_002636D8[];
 extern s32 D_eu_00263710;
-void InitTextReaderFromTextTable(TextReader_1936A0_eu* out, s32 id, Font* font, s32 zero);
-void BreakTextIntoLines(TextReader_1936A0_eu* buf, f32 w, Size_1936A0_eu* out);
-f32 SumTextWidth(TextReader_1936A0_eu* buf);
-void InitWideTextReader(TextReader_1936A0_eu* out, void* text, Font* font, s32 zero);
+PalTextReader* InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
+void BreakTextIntoLines(PalTextReader* buf, f32 w, PalTextLines* out);
+f32 SumTextWidth(PalTextReader* buf);
+PalTextReader* InitWideTextReader(PalTextReader* out, void* text, Font* font, s32 zero);
 void* GetMenuChoiceLabel(s32 page, s32 index);
-void SetScreenElementSize(Self_1936A0_eu* self, f32 w, f32 h);
+void SetScreenElementSize(PalPauseMenu* self, f32 w, f32 h);
+// PAL's own definitions of the directory, on its layout.
+void BuildPauseMenuPage(PalPauseMenu* self);
+void InitPauseMenu(PalPauseMenu* self);
+void ChangePauseMenuPage(PalPauseMenu* self, s32 a, s32 b);
+void SetPauseMenuOpen(PalPauseMenu* self, s32 mode);
+void UpdatePauseMenu(PalPauseMenu* self);
+void SetPauseMenuLayerPage(PalPauseMenu* self, s32 idx, s32 value);
+void SetPauseMenuMode(PalPauseMenu* self, s32 v);
+void ShowPauseMenu(PalPauseMenu* self);
+void HidePauseMenu(PalPauseMenu* self);
+void SetPauseMenuPage(PalPauseMenu* self, s32 v);
+void ActivatePauseMenuSelection(PalPauseMenu* self);
+void CancelPauseMenuPage(PalPauseMenu* self);
 
-void BuildPauseMenuPage(Self_1936A0_eu* self)
+void BuildPauseMenuPage(PalPauseMenu* self)
 {
     s32 page = self->page;
-    Page_1936A0_eu* row = &((Page_1936A0_eu*)g_pauseMenuPages)[page];
+    PalMenuPage* row = &((PalMenuPage*)g_pauseMenuPages)[page];
     switch (page) {
     case 0:
         row->count = 0;
@@ -52,10 +55,10 @@ void BuildPauseMenuPage(Self_1936A0_eu* self)
                     break;
                 }
                 show = 0;
-                s32 walker = FindRaceStateWalker();
+                StateWalker* walker = FindRaceStateWalker();
                 if (walker != 0) {
                     s32 code;
-                    GetStateWalkerCurrentKey((StateWalker*)walker, &code);
+                    GetStateWalkerCurrentKey(walker, &code);
                     if (code < 0x431) {
                         show = code >= 0x42F;
                     }
@@ -142,14 +145,14 @@ void BuildPauseMenuPage(Self_1936A0_eu* self)
     f32 width = 0.0f;
     f32 items = width;
     f32 height = width;
-    TextReader_1936A0_eu tr;
+    PalTextReader tr;
     if (row->title != -1) {
         PushFontScale(self->font, row->titleScale, row->titleScale);
         InitTextReaderFromTextTable(&tr, row->title, self->font, 0);
-        BreakTextIntoLines(&tr, 500.0f, &self->size);
+        BreakTextIntoLines(&tr, 500.0f, &self->lines);
         PopFontScale(self->font);
-        height = self->size.h;
-        width = self->size.w >? width;
+        height = self->lines.height;
+        width = self->lines.width >? width;
     }
     PushFontScale(self->font, row->itemScale, row->itemScale);
     if (row->vertical != 0) {
@@ -158,11 +161,11 @@ void BuildPauseMenuPage(Self_1936A0_eu* self)
         height += (f32)self->font->height * self->font->sy;
     }
     for (s32 i = 0; i < row->count && row->items[i] != -1; i++) {
-        Row_193598_eu* r = &D_eu_0026B308[row->items[i]];
+        MenuChoiceTexts* r = &D_eu_0026B308[row->items[i]];
         f32 w = 0.0f;
-        if (r->mode != 0) {
-            for (s32 j = 0; j < r->mode; j++) {
-                InitTextReaderFromTextTable(&tr, r->ids[j], self->font, 0);
+        if (r->count != 0) {
+            for (s32 j = 0; j < r->count; j++) {
+                InitTextReaderFromTextTable(&tr, r->textIds[j], self->font, 0);
                 w = SumTextWidth(&tr) >? w;
             }
         } else {

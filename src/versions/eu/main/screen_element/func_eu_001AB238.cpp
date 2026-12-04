@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
-// Sets the text of an object: a string that is set is passed to the inner object, otherwise its id is cleared; then the virtual at slot 8 is called.
+#include "pal_screen_element.h"
+// Only in PAL: sets the element's text from an 8-bit string: a string that is set and not empty is
+// widened into the text at +0x8, otherwise the text is cleared; then the element's setText (slot 8)
+// is called with the 16-bit text.
 extern "C" s32 GetStringLength(const char* s);
-void CopyStringToWide(void* inner, const char* s);
+void CopyStringToWide(u16* dst, const char* s);
 
-void SetScreenElementByteText(void* self, const char* s)
+void SetScreenElementByteText(PalScreenElement* self, const char* s)
 {
     if (s != 0) {
         if (GetStringLength(s) != 0) {
-            CopyStringToWide((u8*)self + 8, s);
+            CopyStringToWide(self->text, s);
             goto call;
         }
     }
-    *(u16*)((u8*)self + 8) = 0;
+    self->text[0] = 0;
 call:
-    void** vt = *(void***)self;
-    ((void (*)(void*, void*))vt[8])(self, (u8*)self + 8);
+    self->vt->setText((ScreenElement*)self, (const char*)self->text);
 }

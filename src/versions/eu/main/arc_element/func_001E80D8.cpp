@@ -1,36 +1,24 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the arc's fields 0x310 further on, and PAL's screen height, scale and centre.
-struct Arc_eu_1E80D8 {
-    u8 pad0[0x52C]; f32 x; f32 y;
-    u8 pad1[0x544 - 0x534]; f32 w; f32 h;
-    u8 pad2[0x584 - 0x54C]; void* current;
-};
 
-struct ArcDrawRequest_eu_1E80D8 {
-    u8 pad00[0x60];
-    Arc_eu_1E80D8* arc;     // 0x60
-};
-
-void GetArcVisibleRange(Arc_eu_1E80D8* self, s32* first, s32* last);
-void WriteArcOutlineVertices(Arc_eu_1E80D8* self, PacketWriter* buf, s32 a);
-
-void DrawArcOutlinePacket(ArcDrawRequest_eu_1E80D8* request)
+void DrawArcOutlinePacket(PalArcDrawRequest* request)
 {
     PacketWriter buf;
     s32 first, last;
-    Arc_eu_1E80D8* self = request->arc;
+    PalHeldItemSparkle* self = request->arc;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;
     }
     if (g_displayMode != 4) {
-        if (AreFloatsNearlyEqual(g_camera->zoom, *(f32*)((u8*)self->current + 0x2D4), 1e-4f) == 0) {
+        if (AreFloatsNearlyEqual(g_camera->zoom, ((ArcHeld*)self->current)->zoom, 1e-4f) == 0) {
             f32 zoom = g_camera->zoom;
-            f32 f1C8 = g_camera->zoomGoal;
-            SnapCameraZoom(g_camera, *(f32*)((u8*)self->current + 0x2D4));
+            f32 zoomGoal = g_camera->zoomGoal;
+            SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
             WriteCameraMatricesPacket(g_camera);
             SnapCameraZoom(g_camera, zoom);
-            g_camera->zoomGoal = f1C8;
+            g_camera->zoomGoal = zoomGoal;
         }
     }
     PushBackMemoryMark();

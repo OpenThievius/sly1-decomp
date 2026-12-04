@@ -1,31 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the panel's fields 0x28C later (the small font at 0x59C, the frame cell at 0x520, the
 // state at 0x570, the bands at 0x5A4, the child at 0x5B0); the compass points are text ids,
 // read into a text reader (0xC0 bytes) and measured from it, the widest starting from 0; and
 // the bands sit lower and are scaled for PAL's 512 lines.
-struct Panel_131198_eu {
-    u8 pad0[4];
-    Font* font;                 // 0x04
-    u8 pad8[0x520 - 0x8];
-    Font** frame;               // 0x520
-    u8 pad524[0x570 - 0x524];
-    s32 state;                  // 0x570
-    u8 pad574[0x59C - 0x574];
-    Font* smallFont;            // 0x59C
-    u8 pad5A0[0x5A4 - 0x5A0];
-    s32 bandsQwc;               // 0x5A4
-    void* bandsPacket;          // 0x5A8
-    u8 pad5AC[0x5B0 - 0x5AC];
-    void* child;                // 0x5B0
-};
-struct TextReader_131198_eu { u8 bytes[0xC0]; };
-void SetupScreenElementText(Panel_131198_eu* self);
-void ClearTextPanel(Panel_131198_eu* self);
-void SetTextPanelState(Panel_131198_eu* self, s32 mode);
-void InitTextReaderFromTextTable(TextReader_131198_eu* out, s32 id, Font* font, s32 zero);
-f32 SumTextWidth(TextReader_131198_eu* reader);
+void SetupScreenElementText(PalScreenElement* self);
+void ClearTextPanel(PalCaptionBox* self);
+void SetTextPanelState(PalCaptionBox* self, s32 mode);
+void InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
+f32 SumTextWidth(PalTextReader* reader);
 
-void SetupTextPanel(Panel_131198_eu* self)
+void SetupTextPanel(PalCaptionBox* self)
 {
     SetupScreenElementText(self);
     ClearTextPanel(self);
@@ -41,7 +26,7 @@ void SetupTextPanel(Panel_131198_eu* self)
     }
     g_compassLabelWidth = 0.0f;
     for (u32 i = 0; i < 8; i++) {
-        TextReader_131198_eu reader;
+        PalTextReader reader;
         InitTextReaderFromTextTable(&reader, ((s32*)g_compassDirectionNames)[i], self->smallFont, 0);
         g_compassLabelWidth = SumTextWidth(&reader) >? g_compassLabelWidth;
     }

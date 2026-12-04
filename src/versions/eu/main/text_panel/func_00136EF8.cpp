@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the child pointer is at 0x5B0 (US 0x324).
-struct Owner_136EF8_eu { u8 pad0[0x5B0]; StepSequence* child; };
+void SetTextPanelState(PalCaptionBox* self, s32 mode);
 
-void SetTextPanelState(Owner_136EF8_eu* self, s32 mode);
-
-void ChooseTextPanelState(Owner_136EF8_eu* self)
+void ChooseTextPanelState(PalCaptionBox* self)
 {
     if (self->child != 0) {
-        switch (self->child->mode2D0) {
+        switch (((StepSequence*)self->child)->mode2D0) {
         case 0:
             SetTextPanelState(self, 2);
             break;
@@ -18,7 +17,7 @@ void ChooseTextPanelState(Owner_136EF8_eu* self)
             SetTextPanelState(self, 4);
             break;
         }
-        SetStepSequenceState(self->child, 3);
+        SetStepSequenceState((StepSequence*)self->child, 3);
     } else {
         SetTextPanelState(self, 1);
     }

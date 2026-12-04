@@ -643,11 +643,11 @@ void InitScriptValuePools(void)
 {
     ResetMarkRoots((MarkStacks*)g_markStacks);
     InitEntryPool(&g_valueNodePool, 0xC, 0x2000);
-    g_valueNodePool.removeCallback = (void*)DestroyScriptValueNode;
+    g_valueNodePool.removeCallback = (PoolRemoveFn)DestroyScriptValueNode;
     InitEntryPool(&g_scopePool, 0x1C, 0x190);
-    g_scopePool.removeCallback = (void*)ReleaseScriptScope;
+    g_scopePool.removeCallback = (PoolRemoveFn)ReleaseScriptScope;
     InitEntryPool(&g_keyedValuePool, 0x10, 0x800);
-    g_keyedValuePool.removeCallback = (void*)DestroyKeyedValue;
+    g_keyedValuePool.removeCallback = (PoolRemoveFn)DestroyKeyedValue;
     InitEntryPool(&g_payloadPool, 0x14, 0x800);
     InitPayloadPools();
     InitEntryPool(&g_propertyRefPool, 0xC, 0x80);

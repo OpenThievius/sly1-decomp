@@ -1,19 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL's object has its position at 0x52C, its 69 points at 0x590 and its edges at 0x116C; the
 // radius is 63.152542 and the screen's y maps by 0.5462963 and 1920.
-struct ArcPoints_1E6600_eu {
-    u8 pad0[0x52C];
-    f32 x;                      // 0x52C
-    f32 y;                      // 0x530
-    u8 pad534[0x590 - 0x534];
-    SparklePoint pts[69];       // 0x590
-    f32 edgeFrom;               // 0x116C
-    f32 edgeTo;                 // 0x1170
-};
 
-void GetArcVisibleRange(ArcPoints_1E6600_eu* self, s32* first, s32* second);
-
-void WriteArcPointVertices(ArcPoints_1E6600_eu* self, PacketWriter* buf)
+void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
 {
     s32 first, last;
     GetArcVisibleRange(self, &first, &last);

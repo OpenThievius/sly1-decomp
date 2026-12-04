@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: state and timer are at 0x570 and 0x574 (US 0x260), and the packed tail word at 0x974 (US 0x464).
-struct __attribute__((packed)) Tail_1356C0_eu { u8 pad0[0x974]; s32 v; };
-struct Obj_1356C0_eu { u8 pad0[0x570]; s32 state; f32 timer; };
+#include "pal_screen_element.h"
+// PAL: the state and its time are at 0x570 and 0x574 (US 0x260), and the copied caption's
+// announce word at 0x974 (US 0x464), written through a packed view of the caption as US's
+// CaptionAnnounceTail writes it.
+struct __attribute__((packed)) PalCaptionAnnounceTail { u8 pad0[0x974]; s32 announce; };
 
-void ClearTextPanel(Obj_1356C0_eu* self);
+void ClearTextPanel(PalCaptionBox* self);
 
-void SetTextPanelState(Obj_1356C0_eu* self, s32 mode)
+void SetTextPanelState(PalCaptionBox* self, s32 mode)
 {
     if (mode != self->state) {
         if (self->state != 1) {
@@ -23,7 +25,7 @@ void SetTextPanelState(Obj_1356C0_eu* self, s32 mode)
             self->state = mode;
             break;
         case 4:
-            ((Tail_1356C0_eu*)&g_copiedTextCaption)->v = 0;
+            ((PalCaptionAnnounceTail*)&g_copiedTextCaption)->announce = 0;
             g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             self->state = mode;
             break;
@@ -31,6 +33,6 @@ void SetTextPanelState(Obj_1356C0_eu* self, s32 mode)
             self->state = mode;
             break;
         }
-        self->timer = g_gameTime;
+        self->stateSince = g_gameTime;
     }
 }

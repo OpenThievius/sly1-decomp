@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: sets a second field to -1, blocks at 0x30/0x50 and ResetIopRingSink at 0x70
-struct Obj_18EA48_eu { s32 flag; s32 f4; u8 pad0[0x30 - 8]; };
-void ResetIopRingSink(void* self);
-void ResetMovieStream(MovieStream* self_)
+// PAL: also forgets the stream id.
+void ResetMovieStream(MovieStream* self)
 {
-    Obj_18EA48_eu* self = (Obj_18EA48_eu*)self_;
-    if (self->flag != 0) {
+    if (self->state != 0) {
         ResetIopRing();
-        self->flag = 1;
-        self->f4 = -1;
-        ResetRingBuffer((RingBuffer*)((u8*)self + 0x30));
-        ResetRingBuffer((RingBuffer*)((u8*)self + 0x50));
-        ResetIopRingSink((u8*)self + 0x70);
+        self->state = 1;
+        self->streamId = -1;
+        ResetRingBuffer(&self->headerRing);
+        ResetRingBuffer(&self->dataRing);
+        ResetIopRingSink(&self->sink);
     }
 }

@@ -310,9 +310,6 @@ void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
 
 
 
-// A quadword in a 128-bit register (the VU0 helpers func_00118D20 and func_00118D30).
-typedef int Quadword128 __attribute__((mode(TI)));
-
 void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
 
 
@@ -1249,11 +1246,11 @@ void InitScaledEffect(Effect* self, void* pos, f32 f, s32 flags)
     s32 v = (s32)g_currentWorld->keyedObjects[5];
     u8* p = (u8*)&g_scaledEffectSizeCurve;
     self->i20 = v;
-    Quadword128 t;
+    s128 t;
     StoreFloatAsQuadword((u128*)&t, f);
     EffectQuad* sub = &self->q30;
-    Quadword128 tv = t;
-    Quadword128 u;
+    s128 tv = t;
+    s128 u;
     CopyQuadword((u128*)&u, p);
     StoreQuadword((u128*)sub, ScaleQuadword(tv, u));
 }
@@ -1270,10 +1267,10 @@ void InitTrailSegment(Effect* self, void* pos, f32 f, s32 flags)
     self->i20 = v;
     self->q40 = *(EffectQuad*)g_trailSegmentAlphaCurve;
     self->life = 0.35f;
-    Quadword128 t;
+    s128 t;
     StoreFloatAsQuadword((u128*)&t, f);
-    Quadword128 tv = t;
-    Quadword128 u;
+    s128 tv = t;
+    s128 u;
     CopyQuadword((u128*)&u, p);
     StoreQuadword((u128*)sub, ScaleQuadword(tv, u));
 }
@@ -1504,10 +1501,10 @@ void InitSpawningEffect(Effect* self, void* pos, f32 f, s32 flags)
     s32 v = (s32)g_currentWorld->keyedObjects[8];
     self->life = 0.25f;
     self->i20 = v;
-    Quadword128 t;
+    s128 t;
     StoreFloatAsQuadword((u128*)&t, f);
-    Quadword128 tv = t;
-    Quadword128 u;
+    s128 tv = t;
+    s128 u;
     CopyQuadword((u128*)&u, p);
     (void)StoreQuadword((u128*)sub, ScaleQuadword(tv, u));
     u8* q = (u8*)g_spawningEffectAlphaCurve;
@@ -1554,10 +1551,10 @@ void InitWideTrailSegment(Effect* self, void* pos, f32 f, s32 flags)
     self->fB0 = -15.0f;
     self->i20 = v;
     self->q40 = *(EffectQuad*)g_wideTrailAlphaCurve;
-    Quadword128 t;
+    s128 t;
     StoreFloatAsQuadword((u128*)&t, f);
-    Quadword128 tv = t;
-    Quadword128 u;
+    s128 tv = t;
+    s128 u;
     CopyQuadword((u128*)&u, p);
     StoreQuadword((u128*)sub, ScaleQuadword(tv, u));
 }
@@ -2343,8 +2340,6 @@ s32 IsEffectAimCandidate(EffectSpawnerRecord* self, Collider* other)
     return other != self->target;
 }
 
-typedef int Quadword128 __attribute__((mode(TI)));
-
 // Aims an effect along its direction: works out how far it can travel from the peak of the
 // source's curve and sweeps that segment against the candidate colliders; if something is hit the
 // speed is cut to the distance of the hit. The speed times the curve becomes the effect's scale
@@ -2366,8 +2361,8 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     ColliderSpan span;
     s32 n;
     Collider** list;
-    Quadword128 tq;
-    Quadword128 uq;
+    s128 tq;
+    s128 uq;
     f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->qA0)));
     f32 reach = speed * peak;
     Vec4* from = (Vec4*)&self->pos;
@@ -2380,7 +2375,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
     }
     PopBackMemoryMark();
     StoreFloatAsQuadword((u128*)&tq, speed);
-    Quadword128 tv = tq;
+    s128 tv = tq;
     CopyQuadword((u128*)&uq, poly);
     StoreQuadword((u128*)&self->q30, ScaleQuadword(tv, uq));
     BuildBasisFromX((Vec4*)&self->qA0, (Mat3*)self->rotation);

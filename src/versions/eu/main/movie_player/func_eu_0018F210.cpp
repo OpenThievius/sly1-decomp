@@ -1,46 +1,33 @@
 // SPDX-License-Identifier: CC0-1.0
-// Recomputes the ring position fields from the current time, per kind.
-struct Obj_eu_18F210 {
-    u8 pad0[4];
-    s32 kind;
-    u8 pad8[4];
-    s32 cols;
-    u8 pad10[4];
-    s32 f14;
-    s32 f18;
-    s32 f1C;
-    s32 f20;
-    s32 f24;
-    s32 f28;
-};
+// Recomputes the sink's free and used bytes and read position from the IOP's position, per kind.
 s32 GetIopRingBlockIndex(void);
 s32 GetIopRingPosition(void);
 
-void UpdateIopRingSinkByKind(Obj_eu_18F210* self)
+void UpdateIopRingSinkByKind(IopRingSink* self)
 {
     if (self->kind == 0x10) {
-        s32 t = GetIopRingBlockIndex() * self->cols;
-        if (t >= 0 && self->f18 >= t) {
-            s32 r = t % self->f18;
-            self->f20 = r;
-            if (r == self->f1C) {
-                self->f24 = self->f18;
+        s32 t = GetIopRingBlockIndex() * self->columns;
+        if (t >= 0 && self->capacity >= t) {
+            s32 r = t % self->capacity;
+            self->readPosition = r;
+            if (r == self->writePosition) {
+                self->freeBytes = self->capacity;
             } else {
-                self->f24 = r - self->f1C + self->f18;
-                self->f24 = self->f24 % self->f18;
+                self->freeBytes = r - self->writePosition + self->capacity;
+                self->freeBytes = self->freeBytes % self->capacity;
             }
         }
-        self->f28 = self->f18 - self->f24;
+        self->usedBytes = self->capacity - self->freeBytes;
     } else {
         s32 t = GetIopRingPosition() & 0xFFFFFF;
-        s32 base = self->f14;
-        s32 pos = self->f1C;
-        s32 size = self->f18;
+        s32 base = self->iopBase;
+        s32 pos = self->writePosition;
+        s32 size = self->capacity;
         s32 v = t - base - pos - 0x400;
-        self->f24 = v + size;
-        self->f24 = self->f24 % size;
-        self->f28 = size - self->f24;
-        self->f20 = pos - self->f28 + size;
-        self->f20 = self->f20 % size;
+        self->freeBytes = v + size;
+        self->freeBytes = self->freeBytes % size;
+        self->usedBytes = size - self->freeBytes;
+        self->readPosition = pos - self->usedBytes + size;
+        self->readPosition = self->readPosition % size;
     }
 }

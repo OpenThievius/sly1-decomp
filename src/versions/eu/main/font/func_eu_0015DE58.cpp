@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// Dispatches on the mode field: 0 and 1 call one of two functions with the object, otherwise 0.
-struct Mode_eu_15DE58 { s32 mode; void* obj; };
+#include "pal_text_reader.h"
+// The length of the reader's text in characters, by its kind; 0 for other kinds.
 extern "C" s32 GetStringLength(const char* s);
 s32 GetWideStringLength(void* obj);
 
-s32 GetTextReaderLength(Mode_eu_15DE58* self)
+s32 GetTextReaderLength(PalTextReader* self)
 {
-    switch (self->mode) {
+    switch (self->kind) {
     case 0:
-        return GetStringLength((const char*)self->obj);
+        return GetStringLength((const char*)self->start);
     case 1:
-        return GetWideStringLength(self->obj);
+        return GetWideStringLength(self->start);
     }
     return 0;
 }

@@ -5,6 +5,7 @@
 #define FUNCTIONS_OBJECT_CYCLER_H
 
 #include "common.h"
+#include <vu0.h>
 
 struct GroundCandidate;
 struct GroundFilterContext;
@@ -22,6 +23,7 @@ void DrawObjectCycler(ObjectCycler* self, void* a1, void* a2);
 s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* ev);
 void SetObjectCyclerState(ObjectCycler* self, s32 state);
 void SendObjectCyclerMessage(ObjectCycler* self);
+s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* out);
 s32 ChooseObjectCyclerNextState(ObjectCycler* self);
 s32 IsActiveColliderNearObjectCycler(ObjectCycler* self);
 s32 IsCyclerGroundCandidate(GroundFilterContext* a0, GroundCandidate* a1);

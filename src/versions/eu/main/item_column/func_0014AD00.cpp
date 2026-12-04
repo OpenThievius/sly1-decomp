@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the first entry is 0x574 in and the entries are 0x570 apart (US 0x264 and 0x260).
-typedef void (*VFn2_14AD00)(void* self, s32 arg);
-void SetScreenElementClock(void* self, s32 arg);
-void UpdateItemColumn(u8* self, s32 arg)
+#include "pal_screen_element.h"
+// PAL: the first item is 0x574 in and the items are 0x570 apart (US 0x264 and 0x260).
+void SetScreenElementClock(PalScreenElement* self, f32* clock);
+void UpdateItemColumn(PalStackedCaptionGroup* self, f32* clock)
 {
-    SetScreenElementClock(self, arg);
-    self += 0x574;
+    SetScreenElementClock(self, clock);
+    PalButtonHintElement* e = self->items;
     for (u32 i = 0; i < 4; i++) {
-        (*(VFn2_14AD00**)self)[17](self, arg);
-        self += 0x570;
+        e->vt->setClock((ScreenElement*)e, clock);
+        e++;
     }
 }

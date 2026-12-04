@@ -9,7 +9,7 @@
 
 struct TargetBinding {
     s32 key;                // 0x00
-    void* object;           // 0x04: the object a track with that key acts on, an object (Host_12C288 in func_0012C288, the caller's self in func_00124CC0)
+    void* object;           // 0x04: the object a track with that key acts on, an object (func_0012C288's, the caller's self in func_00124CC0)
 };
 
 

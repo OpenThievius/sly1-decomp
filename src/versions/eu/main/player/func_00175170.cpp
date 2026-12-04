@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the caption box's child sits at 0x5B0 (not 0x324).
 // The player's words by offset, as player.cpp wrote them before its fields were named.
 #define PS(T, o) (*(T*)((u8*)self + (o)))
-struct CaptionBox_175170_eu {
-    u8 pad000[0x5B0];
-    void* child;            // 0x5B0
-};
 
 void SetPlayerState(Player* self, s32 state, s32 sub)
 {
@@ -388,7 +385,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &a, &a);
                 TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &b, &b);
                 Vec4 d;
-                *(u128*)&d = NormalizeOrElse_175170(Vu0::Sub(Vu0::Vec::Of(a), Vu0::Vec::Of(b)), Vu0::Vec::Of(g_unitZVector)).q;
+                *(u128*)&d = NormalizeOrFallback(Vu0::Sub(Vu0::Vec::Of(a), Vu0::Vec::Of(b)), Vu0::Vec::Of(g_unitZVector)).q;
                 self->pathFlipped = d.z < -g_steepSlopeThreshold;
                 break;
             }
@@ -397,9 +394,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->pathPos = len;
             if (s->wrap == 0) {
                 if (self->pathFlipped != 0) {
-                    self->pathPos = Clamp_175170(len, s->lengths[0] + g_pathFinishMargin, s->lengths[s->count - 1] - g_pathStartMargin);
+                    self->pathPos = ClampPathPosition(len, s->lengths[0] + g_pathFinishMargin, s->lengths[s->count - 1] - g_pathStartMargin);
                 } else {
-                    self->pathPos = Clamp_175170(len, s->lengths[0] + g_pathStartMargin, s->lengths[s->count - 1] - g_pathFinishMargin);
+                    self->pathPos = ClampPathPosition(len, s->lengths[0] + g_pathStartMargin, s->lengths[s->count - 1] - g_pathFinishMargin);
                 }
             }
             if (s->vt->m02 != 0) {
@@ -472,7 +469,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 TransformDirectionBetweenFrames((PlacedObject*)track->parent, 0, &tan, &dir);
                 dir.z = 0.0f;
-                AsVec_175170(dir) = NormalizeOrElse_175170(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
+                AsStoredVec(dir) = NormalizeOrFallback(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
                 s32 back = 1;
                 if (!(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->m110.r[0]))) < g_railReverseFacingDot)) {
                     back = 0;
@@ -802,7 +799,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->desc02()->m2B(self);
             anim = PS(void*, 0x1030);
             self->canDoubleJump = 0;
-            AsVec_175170(self->headingVelocity) = Vu0::Vec::Zero();
+            AsStoredVec(self->headingVelocity) = Vu0::Vec::Zero();
             StartSoundEffect(0x50, 0, 0, 0, 3000.0f, 300.0f, g_soundEffect50Volume, g_soundEffect50Pitch, 0.0f, 0, 0);
             break;
         }
@@ -1063,7 +1060,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetVolumeChannelFactor(5, 1, dim);
             StartCameraSounds((CameraSoundOwner*)((u8*)g_camera + 0x460));
             RequestCameraSnap(g_camera, 0);
-            ((CaptionBox_175170_eu*)&g_typedTextCaptionBox)->child = self->pendingCaption;
+            ((PalCaptionBox*)&g_typedTextCaptionBox)->child = self->pendingCaption;
             self->pendingCaption = 0;
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
             break;
@@ -1172,7 +1169,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             self->desc02()->m20(self, &v);
             v.z = 0.0f;
-            Vu0::Vec len = NormalizeInPlace_175170(v, g_zeroVector);
+            Vu0::Vec len = NormalizeVecInPlace(v, g_zeroVector);
             f32 k = Vu0::ToFloatMoved(len) / self->radius3CC;
             Vec4 spin;
             Vu0::Q(spin) = Vu0::FromFloats(-k * v.y, k * v.x, 0.0f);

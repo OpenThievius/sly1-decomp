@@ -1,26 +1,28 @@
 // SPDX-License-Identifier: CC0-1.0
-// Counts down a timer at 0x580 with the reload at 0x574 and the stage at 0x57C, then stores the progress ratio to 0x588 and a constant at 0x58C.
+#include "pal_screen_element.h"
+// Takes one cell off the gauge (moving to the next segment when a segment is used up), then
+// stores the fill target as a fraction of all cells and the time of the change (D_eu_00262B5C,
+// PAL's g_gameClock.time); the fields sit 0x310 later than in US.
 extern f32 D_eu_00262B5C[];
-struct Timer_eu_1ACE58 { u8 pad[0x574]; s32 f574; s32 f578; s32 f57C; s32 f580; u8 pad2[0x588 - 0x584]; f32 f588; f32 f58C; };
-void DecrementGaugeCount(Timer_eu_1ACE58* a0)
+void DecrementGaugeCount(PalGaugeBar* self)
 {
-    a0->f580 = a0->f580 - 1;
-    if (a0->f580 <= 0) {
-        s32 t = a0->f57C - 1;
-        a0->f57C = t;
+    self->cellsLeft = self->cellsLeft - 1;
+    if (self->cellsLeft <= 0) {
+        s32 t = self->segmentsLeft - 1;
+        self->segmentsLeft = t;
         if (t <= 0) {
-            a0->f580 = 0;
-            a0->f57C = 0;
+            self->cellsLeft = 0;
+            self->segmentsLeft = 0;
         } else {
-            a0->f580 = a0->f574;
+            self->cellsLeft = self->cellsPerSegment;
         }
     }
-    f32 total = (f32)a0->f578;
-    s32 stage = a0->f57C - 1;
+    f32 total = (f32)self->cellCount;
+    s32 stage = self->segmentsLeft - 1;
     if (stage < 0) {
         stage = 0;
     }
-    f32 done = (f32)(stage * a0->f574 + a0->f580);
-    a0->f588 = done / total;
-    a0->f58C = D_eu_00262B5C[0];
+    f32 done = (f32)(stage * self->cellsPerSegment + self->cellsLeft);
+    self->fillTarget = done / total;
+    self->changedAt = D_eu_00262B5C[0];
 }

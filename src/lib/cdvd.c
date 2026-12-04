@@ -82,9 +82,10 @@ void PrintBuffered(const char* fmt, ...);
 void InitRemoteCalls(s32 mode);
 s32 DisableInterrupts(void);
 s32 EnableInterrupts(void);
-struct Packet_1FA068;
-struct Channel_1FA068;
-void SetCommandHandler(s32 cmd, void (*handler)(struct Packet_1FA068* packet, struct Channel_1FA068* channel), void* arg);
+struct CommandPacket;
+struct CommandChannel;
+typedef void (*CommandHandler)(struct CommandPacket* packet, struct CommandChannel* channel);
+void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg);
 void ClearCommandHandler(s32 cmd);
 void WriteBackDataCacheRange(void* start, s32 size);
 
@@ -225,7 +226,7 @@ s32 InstallDiscCallbackHandler(void)
 {
     g_discCallbackSuppressed = 1;
     DisableInterrupts();
-    SetCommandHandler(0x80000012, (void (*)(struct Packet_1FA068*, struct Channel_1FA068*))RunDiscCallback, 0);
+    SetCommandHandler(0x80000012, (CommandHandler)RunDiscCallback, 0);
     EnableInterrupts();
     g_discCallbackSuppressed = 0;
     D_0027943C = 1;

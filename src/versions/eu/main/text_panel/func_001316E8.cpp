@@ -1,32 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the object's font and scroll position sit 0x28C later (0x59C, 0x5A0); each compass point is
-// a text id, read into a text reader (0xC0 bytes, func_eu_0015DD18) that is measured
+#include "pal_screen_element.h"
+// PAL: the object's small font and tick scroll sit 0x28C later (0x59C, 0x5A0); each compass point
+// is a text id, read into a text reader (0xC0 bytes, func_eu_0015DD18) that is measured
 // (SumTextWidth) and drawn (func_eu_0015E7E0); the layout has a fourth word to clear
 // (func_eu_001374E0) and the screen is PAL's 512 lines high.
-struct Obj_eu_1316E8 {
-    u8 pad0[0x59C];
-    Font* font;
-    f32 f5A0;
-};
-
-struct TextReader_eu_1316E8 { u8 bytes[0xC0]; };
-
-void InitTextReaderFromTextTable(TextReader_eu_1316E8* out, s32 id, Font* font, s32 zero);
-f32 SumTextWidth(TextReader_eu_1316E8* reader);
-void DrawWrappedAlignedText(TextReader_eu_1316E8* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
+void InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
+f32 SumTextWidth(PalTextReader* reader);
+void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
-
-struct Gfx_eu_1316E8 {
-    static s32 ScreenX(f32 x)
-    {
-        return (s32)((x + 1728.0f) * 16.0f);
-    }
-
-    static s32 ScreenY(f32 y)
-    {
-        return (s32)((y * 0.5462963f + 1920.0f) * 16.0f);
-    }
-};
 
 // The full-screen layout the compass points are drawn in: the screen's size, a colour written into
 // a four-word buffer and passed by the buffer's address, and the other words cleared. Retail forms
@@ -34,7 +15,7 @@ struct Gfx_eu_1316E8 {
 // does with an inline function's unchanged pointer parameter, and passes the buffer from a spilled
 // register, as it does with a pointer an inline function returns (docs/TOOLCHAIN.md, "Integration:
 // an inline function's parameters and results (func_001316E8)").
-struct ScreenLayout_eu_1316E8 {
+struct CompassStripLayout {
     static s32* Words(Quad4& q)
     {
         return q.w;
@@ -53,12 +34,12 @@ struct ScreenLayout_eu_1316E8 {
     }
 };
 
-void DrawCompassStrip(Obj_eu_1316E8* self, PacketWriter* gs)
+void DrawCompassStrip(PalCaptionBox* self, PacketWriter* gs)
 {
-    TextReader_eu_1316E8 sCur;
-    TextReader_eu_1316E8 sPrev;
-    TextReader_eu_1316E8 sNext;
-    TextBoxLayout L;
+    PalTextReader sCur;
+    PalTextReader sPrev;
+    PalTextReader sNext;
+    PalTextBoxLayout L;
     s32 i;
     f32 left = 273.0f;
     f32 bottom = 42.181820f;
@@ -86,13 +67,13 @@ void DrawCompassStrip(Obj_eu_1316E8* self, PacketWriter* gs)
     BeginGifTag(gs, 0x84, 1, 4);
 
     for (i = 0; i < 11; i++) {
-        f32 x = left + ((f32)i - self->f5A0) * step * span;
-        s32 x0 = Gfx_eu_1316E8::ScreenX(x);
+        f32 x = left + ((f32)i - self->tickScroll) * step * span;
+        s32 x0 = PalScreenToGs::X(x);
         x += tick;
-        AddGifXyzfNoDrawEntry(gs, x0, Gfx_eu_1316E8::ScreenY(top), 0, 0);
-        s32 x1 = Gfx_eu_1316E8::ScreenX(x);
-        AddGifXyzfNoDrawEntry(gs, x1, Gfx_eu_1316E8::ScreenY(top), 0, 0);
-        s32 y = Gfx_eu_1316E8::ScreenY(bottom);
+        AddGifXyzfNoDrawEntry(gs, x0, PalScreenToGs::Y(top), 0, 0);
+        s32 x1 = PalScreenToGs::X(x);
+        AddGifXyzfNoDrawEntry(gs, x1, PalScreenToGs::Y(top), 0, 0);
+        s32 y = PalScreenToGs::Y(bottom);
         AddGifXyzfEntry(gs, x0, y, 0, 0);
         AddGifXyzfEntry(gs, x1, y, 0, 0);
     }
@@ -106,9 +87,9 @@ void DrawCompassStrip(Obj_eu_1316E8* self, PacketWriter* gs)
     s32 prev = (cur + 7) & 7;
     s32 next = (cur + 1) & 7;
     f32 frac = WrapModulo(a, 0.78539819f) / 0.78539819f;
-    InitTextReaderFromTextTable(&sCur, ((s32*)g_compassDirectionNames)[cur], self->font, 0);
-    InitTextReaderFromTextTable(&sPrev, ((s32*)g_compassDirectionNames)[prev], self->font, 0);
-    InitTextReaderFromTextTable(&sNext, ((s32*)g_compassDirectionNames)[next], self->font, 0);
+    InitTextReaderFromTextTable(&sCur, ((s32*)g_compassDirectionNames)[cur], self->smallFont, 0);
+    InitTextReaderFromTextTable(&sPrev, ((s32*)g_compassDirectionNames)[prev], self->smallFont, 0);
+    InitTextReaderFromTextTable(&sNext, ((s32*)g_compassDirectionNames)[next], self->smallFont, 0);
     f32 wCur = SumTextWidth(&sCur);
     f32 off = frac * w;
     f32 wPrev = SumTextWidth(&sPrev);
@@ -120,9 +101,9 @@ void DrawCompassStrip(Obj_eu_1316E8* self, PacketWriter* gs)
     f32 xPrev = (320.0f - w) - (off - hPrev);
     f32 xNext = (w + 320.0f) - (off - hNext);
 
-    ScreenLayout_eu_1316E8::Reset(&L, grey);
+    CompassStripLayout::Reset(&L, grey);
 
-    L.h = (f32)self->font->height * self->font->sy;
+    L.h = (f32)self->smallFont->height * self->smallFont->sy;
     L.w = g_compassLabelWidth;
     *(PanelColor*)&L.color = PanelColor(g_arcTickColorFrom);
     L.x = xPrev;

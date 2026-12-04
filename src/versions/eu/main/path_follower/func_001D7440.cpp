@@ -1,14 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
+#include "pal_screen_element.h"
 // StartPathFollower, PAL's definition: starts the placed object, its links, heading, state walker,
 // engine sounds and partner as US does (config/names/main/path_follower.tsv), at PAL's addresses.
-struct Blk_eu_1D7440 {
-    u8 pad0[0x574];
-    void* p574;
-    u8 pad578[0x58C - 0x578];
-    s32 f58C;
-};
-struct __attribute__((packed)) BlkP_eu_1D7440 { u8 pad[0x58C]; s32 v; };
+// PAL: the tally captions' target and own count are at 0x574 and 0x58C (US 0x264, 0x27C).
 
 void StartPathFollower(PathFollower* self)
 {
@@ -64,10 +59,12 @@ void StartPathFollower(PathFollower* self)
         for (s32 i = 0; i < n; i++) {
             buf[i]->desc->m17(buf[i], self);
         }
-        ((BlkP_eu_1D7440*)&g_firstTallyCaption)->v = 0;
-        ((BlkP_eu_1D7440*)&g_secondTallyCaption)->v = 0;
-        ((Blk_eu_1D7440*)&g_firstTallyCaption)->p574 = &((Blk_eu_1D7440*)&g_firstTallyCaption)->f58C;
-        ((Blk_eu_1D7440*)&g_secondTallyCaption)->p574 = &((Blk_eu_1D7440*)&g_secondTallyCaption)->f58C;
+        PalCounterCaption* boxA = (PalCounterCaption*)&g_firstTallyCaption;
+        PalCounterCaption* boxB = (PalCounterCaption*)&g_secondTallyCaption;
+        ((U32P*)&boxA->own)->v = 0;
+        ((U32P*)&boxB->own)->v = 0;
+        boxA->target = &boxA->own;
+        boxB->target = &boxB->own;
     }
     for (s32 k = 0; k < 4; k++) {
         FollowerObjectSlot* s = &self->wheels[k];

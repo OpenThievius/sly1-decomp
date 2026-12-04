@@ -89,21 +89,6 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 extern Font* g_defaultFont;
 
-typedef void (*VirtualCall_1AA790)(void* a, void* b, void* c, void* d);
-
-
-
-
-
-
-
-typedef void* (*VFn_1A9960)(void* self);
-
-
-
-
-
-
 
 extern GaugeBar g_gaugeBarElement;
 
@@ -755,7 +740,6 @@ s32 HasObjectPoolChoice(ObjectPool* self)
 #include "hit_target.h"
 #include "value_range.h"
 struct ReleasedObject;
-typedef void (*ReleasedFn_1A8C90)(ReleasedObject* self, void* a, void* b);
 struct ReleasedObjectClass {
     u8 pad00[8];
     u32 flags;                      // 0x08
@@ -1109,12 +1093,12 @@ s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
 }
 
 // Slot 94 of the fourth boss: the agent's goal, and in state 0x10 the position of the object its
-// slot 102 returns.
+// slot 98 (AgentDescriptor::m62) returns.
 void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 flag)
 {
     UpdateAgentGoal(self, flag);
     if (self->state == AGENT_STATE_HURT) {
-        void* r = ((VFn_1A9960*)self->desc)[102](self);
+        void* r = self->desc08()->m62(self);
         if (r != 0)
             SetAgentGoalPoint(self, &((PlacedObject*)r)->v140);
     }
@@ -1168,7 +1152,6 @@ void ShowPandaKingBossBar(void)
 #include "object_event.h"
 #include "object_message.h"
 
-typedef void (*VFn_1A9AE8)(void* self, SlotMessage* msg);
 struct Agent;
 
 
@@ -1185,8 +1168,8 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
             msg.kind = 6;
             msg.vb = ev->pos;
             Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
-            void* o = self->memberGroup;
-            ((VFn_1A9AE8*)(*(void***)o))[0x7C / 4](o, &msg);
+            BaseObject* o = self->memberGroup;
+            o->desc->m1B(o, &msg);
         }
         Animation* which;
         if ((ev->attackMask & ATTACK_KIND_CANE) != 0) {

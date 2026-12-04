@@ -1,29 +1,28 @@
 // SPDX-License-Identifier: CC0-1.0
-// Sets the element's 16-bit text: a string that is set and not empty (func_eu_001E3018, its length) is copied
-// to the text at +0x8, measured with the element's font scale into the record at +0x408, and the size taken from
-// it; otherwise the text is cleared and the size is zero.
-struct PalSizedElement;
-void SetScreenElementSize(PalSizedElement* self, f32 x, f32 y);
+#include "pal_screen_element.h"
+// Only in PAL: sets the element's 16-bit text: a string that is set and not empty (func_eu_001E3018,
+// its length) is copied to the text at +0x8, laid out at the element's font scale into the line
+// record at +0x408, and the size taken from the record; otherwise the text is cleared and the
+// size is zero.
+void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
 s32 GetWideStringLength(u16* s);
 u16* CopyWideString(u16* dst, u16* src);
-void InitWideTextReader(void* buf, void* name, void* p, s32 zero);
-void BreakTextIntoLines(void* buf, void* p, f32 v);
+void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
+void BreakTextIntoLines(PalTextReader* reader, PalTextLines* lines, f32 width);
 
-struct Obj_eu_001AB2B0 { u8 pad0[4]; void* f4; u16 text[0x200]; f32 f408; f32 f40C; f32 f410; u8 pad2[0x51C - 0x414]; f32 f51C; };
-
-void SetScreenElementWideText(Obj_eu_001AB2B0* self, u16* s)
+void SetScreenElementWideText(PalScreenElement* self, u16* s)
 {
-    u8 buf[0xC0];
+    PalTextReader buf;
     if (s != 0 && GetWideStringLength(s) != 0) {
         CopyWideString(self->text, s);
-        f32 scale = self->f51C;
-        PushFontScale((Font*)self->f4, scale, scale);
-        InitWideTextReader(buf, self->text, self->f4, 0);
-        BreakTextIntoLines(buf, &self->f408, 0.0f);
-        SetScreenElementSize((PalSizedElement*)self, self->f40C, self->f410);
-        PopFontScale((Font*)self->f4);
+        f32 scale = self->scale;
+        PushFontScale(self->font, scale, scale);
+        InitWideTextReader(&buf, self->text, self->font, 0);
+        BreakTextIntoLines(&buf, &self->lines, 0.0f);
+        SetScreenElementSize(self, self->lines.width, self->lines.height);
+        PopFontScale(self->font);
     } else {
         self->text[0] = 0;
-        SetScreenElementSize((PalSizedElement*)self, 0.0f, 0.0f);
+        SetScreenElementSize(self, 0.0f, 0.0f);
     }
 }

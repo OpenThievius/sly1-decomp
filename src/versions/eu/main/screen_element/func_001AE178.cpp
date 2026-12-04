@@ -1,23 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// When D_eu_0027F360 is 1, sets the +0x570 and +0x574 flags from D_eu_00263EEC and the float at +0x0C of D_eu_0026ABE8 and calls func_eu_001AED58 if they changed; then calls UpdateScreenElementSlide on self.
-struct Pal_eu_001AEEA0 {
-    u8 pad00[0xC];
-    f32 f0C;
-};
-
-struct Obj_eu_001AEEA0 {
-    u8 pad000[0x570];
-    s32 flag;
-    s32 value;
-};
-
+#include "pal_screen_element.h"
+// PAL's UpdatePromptElement: when the element stack resumes state 1 (D_eu_0027F360) and its two
+// display flags have changed (D_eu_00263EEC equal to 3, and a nonzero field of the object
+// D_eu_0026ABE8 holds), rebuilds its 16-bit text (func_eu_001AED58); then updates the slide.
 extern s32 D_eu_0027F360;
 extern s32 D_eu_00263EEC;
-extern Pal_eu_001AEEA0* D_eu_0026ABE8[];
-void RebuildPromptWideText(void* self);
-void UpdateScreenElementSlide(void* self);
+extern PromptFlagSource* D_eu_0026ABE8[];
+void RebuildPromptWideText(PalPromptElement* self);
+void UpdateScreenElementSlide(PalScreenElement* self);
 
-void UpdatePromptElement(Obj_eu_001AEEA0* self)
+void UpdatePromptElement(PalPromptElement* self)
 {
     s32 a0 = 0;
     s32 a1;
@@ -30,9 +22,9 @@ void UpdatePromptElement(Obj_eu_001AEEA0* self)
                 a1 = 1;
             }
         }
-        if (((a0 == 0) != (self->flag == 0)) || ((a1 == 0) != (self->value == 0))) {
-            self->flag = a0;
-            self->value = a1;
+        if (((a0 == 0) != (self->flagA == 0)) || ((a1 == 0) != (self->flagB == 0))) {
+            self->flagA = a0;
+            self->flagB = a1;
             RebuildPromptWideText(self);
         }
     }

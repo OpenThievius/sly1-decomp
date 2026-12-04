@@ -109,11 +109,6 @@ void InitContactlessCollider(ContactlessCollider* self)
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
-// A part of a placed object's model (0x70 bytes, drawParts): its centre, radius, group and the
-// distances its fade works by.
-
-// A part's state (0x28 bytes, partStates): which views see it and its eased alpha.
-
 // The request queued for a part: the part drawer, the depth and group, the transform and the
 // fades, the part's centre, the object and the part.
 struct __attribute__((aligned(16))) PartRequest {
@@ -195,12 +190,12 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
             if (signs != 0) {
                 continue;
             }
-            if (!ComputeCameraDistanceFade(cam, d, &rec.fade, radius, part->nearFade)) {
+            if (!ComputeCameraDistanceFade(cam, d, &rec.fade, radius, part->outerFadeDistance)) {
                 continue;
             }
-            if (part->usesFarFade != 0) {
-                if (part->farFade < part->nearFade) {
-                    if (!ComputeCameraDistanceFade(cam, d, &rec.fade2, part->radius, part->farFade)) {
+            if (part->nmorphs != 0) {
+                if (part->innerFadeDistance < part->outerFadeDistance) {
+                    if (!ComputeCameraDistanceFade(cam, d, &rec.fade2, part->radius, part->innerFadeDistance)) {
                         rec.fade2 = 0.0f;
                     }
                 } else {
@@ -245,10 +240,10 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
                     break;
                 }
             }
-            if (part->hook != 0) {
-                void (*adjust)(void*, PlacedObject*, PartRequest*) = (*(void (***)(void*, PlacedObject*, PartRequest*))part->hook)[4];
+            if (part->animator != 0) {
+                AnimFollow adjust = part->animator->methods->followObject;
                 if (adjust != 0) {
-                    adjust(part->hook, self, &rec);
+                    adjust(part->animator, self, &rec);
                 }
             }
             if (part->matrix != 0) {

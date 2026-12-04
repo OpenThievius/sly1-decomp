@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
+#include "pal_screen_element.h"
 // PAL's own definition: a label's name is read into a text reader (0xC0 bytes, func_eu_0015DCB8)
 // and laid out into the panel's line record at 0x408 (func_eu_0015E4A8), whose height (0x410)
 // places and sizes the label; the layout carries that record in its word at 0x14 and has a fourth
@@ -9,41 +10,12 @@
 // are declared together and the style assigned where US constructs it. The colour's quadword sits
 // in the slot the first loop's temporaries freed (0xA0) and its address is formed at the call:
 // its word is written through Words() as it is passed, where US's form hoists the address.
-struct TextLines_eu_134CE0 {
-    u8 pad0[8];
-    f32 height;                 // 0x08: the lines' height
-    u8 padC[0x110 - 0xC];
-};
-
-struct Obj_eu_134CE0 {
-    u8 pad0[4];
-    Font* font;                 // 0x004
-    u8 pad8[0x408 - 8];
-    TextLines_eu_134CE0 lines;  // 0x408
-    u8 pad518[0x520 - 0x518];
-    Font** frame;               // 0x520
-};
-
-struct TextReader_eu_134CE0 { u8 bytes[0xC0]; };
-
-void InitWideTextReader(TextReader_eu_134CE0* out, u8* text, Font* font, s32 zero);
-void BreakTextIntoLines(TextReader_eu_134CE0* reader, TextLines_eu_134CE0* lines, f32 w);
-void DrawWrappedAlignedText(TextReader_eu_134CE0* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
+void InitWideTextReader(PalTextReader* out, u8* text, Font* font, s32 zero);
+void BreakTextIntoLines(PalTextReader* reader, PalTextLines* lines, f32 w);
+void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 
-struct Gfx_eu_134CE0 {
-    static s32 ScreenX(f32 x)
-    {
-        return (s32)((x + 1728.0f) * 16.0f);
-    }
-
-    static s32 ScreenY(f32 y)
-    {
-        return (s32)((y * 0.5462963f + 1920.0f) * 16.0f);
-    }
-};
-
-struct ScreenLayout_eu_134CE0 {
+struct MarkerLabelLayout {
     static s32* Words(Quad4& q)
     {
         return q.w;
@@ -62,7 +34,7 @@ struct ScreenLayout_eu_134CE0 {
     }
 };
 
-void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
+void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* q)
 {
     TextPointObject* objs[32];
     Vec4 pos;
@@ -99,9 +71,9 @@ void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
     for (i = 0; i < shown; i++) {
         TextPointObject* obj = objs[i];
         ConvertPositionToWorld(obj, &pos);
-        TextBoxLayout layout;
+        PalTextBoxLayout layout;
         FrameStyle style;
-        TextReader_eu_134CE0 reader;
+        PalTextReader reader;
         const f32* k = g_labelAlphaCoefficients;
         const ValueRange* lim = &g_unitRange;
         ProjectPointToCamera(g_camera, &pos, (f32*)&screen);
@@ -115,7 +87,7 @@ void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
         obj->f54 = ApproachValueWithRamp(obj->f54, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
         obj->f58 = ApproachValueWithRamp(obj->f58, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
         PushFontScale(self->font, obj->f58, obj->f58);
-        ScreenLayout_eu_134CE0::Reset(&layout);
+        MarkerLabelLayout::Reset(&layout);
         InitWideTextReader(&reader, obj->text, self->font, 0);
         BreakTextIntoLines(&reader, &self->lines, g_labelBaseWidth * obj->f58);
         f32 h = self->lines.height;
@@ -137,10 +109,10 @@ void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
         DrawWrappedAlignedText(&reader, &layout, 0, q);
         BeginGifTag(q, 0xC1, 3, 0x441);
         AddGifRgbaEntry(q, ((FrameStyle*)self->frame)->color);
-        AddGifXyzfEntry(q, Gfx_eu_134CE0::ScreenX(x + g_labelPointerOffsetX * obj->f58), Gfx_eu_134CE0::ScreenY(y + self->lines.height + g_labelPointerOffsetY * obj->f58), 0, 0);
+        AddGifXyzfEntry(q, PalScreenToGs::X(x + g_labelPointerOffsetX * obj->f58), PalScreenToGs::Y(y + self->lines.height + g_labelPointerOffsetY * obj->f58), 0, 0);
         y = screen.y * -234.305084f + 234.305084f;
         x = screen.x * 320.0f + 320.0f;
-        AddGifXyzfEntry(q, Gfx_eu_134CE0::ScreenX(x), Gfx_eu_134CE0::ScreenY(y), 0, 0);
+        AddGifXyzfEntry(q, PalScreenToGs::X(x), PalScreenToGs::Y(y), 0, 0);
         PopFontScale(self->font);
     }
 }

@@ -1,25 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the arc's position and size 0x310 further on, and PAL's screen height, scale and centre.
-struct Arc_eu_1E83E0 {
-    u8 pad0[0x52C]; f32 x; f32 y;
-    u8 pad1[0x544 - 0x534]; f32 w; f32 h;
-};
 
-struct ArcDrawRequest_eu {
-    u8 pad00[0x60];
-    Arc_eu_1E83E0* arc;     // 0x60
-};
+#define PAL_GS_X(x) ((s32)(((x) + 1728.0f) * 16.0f))
+#define PAL_GS_Y(y) ((s32)(((y) * 0.5462963f + 1920.0f) * 16.0f))
 
-void GetArcVisibleRange(Arc_eu_1E83E0* self, s32* first, s32* last);
-
-#define SX_eu_1E83E0(x) ((s32)(((x) + 1728.0f) * 16.0f))
-#define SY_eu_1E83E0(y) ((s32)(((y) * 0.5462963f + 1920.0f) * 16.0f))
-
-void DrawArcTickPacket(ArcDrawRequest_eu* request)
+void DrawArcTickPacket(PalArcDrawRequest* request)
 {
     PacketWriter buf;
     s32 first, last;
-    Arc_eu_1E83E0* self = request->arc;
+    PalHeldItemSparkle* self = request->arc;
     GetArcVisibleRange(self, &first, &last);
     if (first == last) {
         return;
@@ -36,11 +26,11 @@ void DrawArcTickPacket(ArcDrawRequest_eu* request)
     f32 y1 = bottom <? self->y + self->h;
     BeginGifTag(&buf, 6, 3, 0x44E);
     AddGifRegisterWrite(&buf, 0x47, 0x32001);
-    s32 ax = SX_eu_1E83E0(x0);
-    s32 ay = SY_eu_1E83E0(y0);
+    s32 ax = PAL_GS_X(x0);
+    s32 ay = PAL_GS_Y(y0);
     AddGifXyzfEntry(&buf, ax, ay, 0, 0);
-    s32 bx = SX_eu_1E83E0(x1);
-    s32 by = SY_eu_1E83E0(y1);
+    s32 bx = PAL_GS_X(x1);
+    s32 by = PAL_GS_Y(y1);
     AddGifXyzfEntry(&buf, bx, by, 0, 0);
     BeginGifTag(&buf, 6, 3, 0x44E);
     AddGifRegisterWrite(&buf, 0x47, 0x3E001);

@@ -1,29 +1,20 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the warp map reads its label sizes from PAL's own addresses (D_eu_0027FDAC and D_eu_0027FDB0 are
 // US D_00276648 and D_00276650).
-// PAL's warp menu: its fields lie 0x2EC (blend, rgba) and 0x310 (current) later.
-struct WarpMenu_eu {
-    u8 pad0[0x518];
-    RgbaBytes rgba;
-    u8 pad1[0x54C - 0x518 - sizeof(RgbaBytes)];
-    f32 blend;
-    u8 pad2[0x570 - 0x550];
-    WarpPage* current;
-};
+// PAL's warp menu (PalWarpPageList): its colour and blend 0x310 later than US's, and the page.
 extern f32 D_eu_0027FDA0[];
 extern char D_eu_0024FAF8[];
 extern char D_eu_0024FB00[];
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 f);
 
-// PAL's layout, a word longer (text_box_layout.h): the base's verticalAlign is PAL's horizontal
-// alignment, and the word added here PAL's vertical one, set through PAL's own setter.
-struct Layout_eu_1F20A8 : LayoutBuilder {
-    s32 palVerticalAlign;  // 0x1C
+// PAL's layout (PalLayoutBuilder), its vertical alignment set through PAL's own setter.
+struct PalPlacedLayout : PalLayoutBuilder {
     void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
 
-void DrawWarpMenu(WarpMenu_eu* self)
+void DrawWarpMenu(PalWarpPageList* self)
 {
     if (self->current == 0) {
         return;
@@ -97,7 +88,7 @@ void DrawWarpMenu(WarpMenu_eu* self)
                 Font* font = GetFontById(3);
                 f32 k = D_eu_0027FDA0[0] * scale;
                 PushFontScale(font, k, k);
-                Layout_eu_1F20A8 L;
+                PalPlacedLayout L;
                 f32 x = pos[0];
                 f32 y = pos[1];
                 b = *(WarpColor*)&self->rgba;

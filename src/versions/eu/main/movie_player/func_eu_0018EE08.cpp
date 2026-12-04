@@ -1,23 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// Copies len bytes of dst through a scratch buffer, rearranging each cols << 10 byte chunk from interleaved to strided rows, for kind 0x10 with more than one column.
-struct Obj_eu_18EE08 {
-    u8 pad0[4];
-    s32 kind;
-    u8 pad8[4];
-    s32 cols;
-    s32 stride;
-};
-
-void GroupRingBlockColumns(Obj_eu_18EE08* self, s32 len, u8* dst)
+// Copies len bytes of dst through a scratch buffer, rearranging each columns << 10 byte chunk from interleaved to strided rows, for kind 0x10 with more than one column.
+void GroupRingBlockColumns(IopRingSink* self, s32 len, u8* dst)
 {
     if (self->kind != 0x10) {
         return;
     }
-    if (self->cols == 1) {
+    if (self->columns == 1) {
         return;
     }
     PushBackMemoryMark();
-    s32 chunk = self->cols << 10;
+    s32 chunk = self->columns << 10;
     u8* p = dst;
     u8* buf = (u8*)AllocateBackMemory(chunk);
     s32 rem = len;
@@ -28,7 +20,7 @@ void GroupRingBlockColumns(Obj_eu_18EE08* self, s32 len, u8* dst)
         for (; off < chunk; off += self->stride) {
             CopyMemory(buf + ((col << 10) + row * self->stride), p + off, (u32)self->stride);
             col++;
-            if (col >= self->cols) {
+            if (col >= self->columns) {
                 row++;
                 col = 0;
             }

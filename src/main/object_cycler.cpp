@@ -97,9 +97,6 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-typedef int Quadword128 __attribute__((mode(TI)));
-
-s32 FindObjectCyclerGroundPoint(ObjectCycler* self, Quadword128* out);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
@@ -323,9 +320,9 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
         case 1:
             if (st == 0) {
                 if (self->nextCheckTime <= g_gameClock.time) {
-                    Quadword128 tmp;
+                    s128 tmp;
                     if (FindObjectCyclerGroundPoint(self, &tmp)) {
-                        *(Quadword128*)&self->v5F0 = tmp;
+                        *(s128*)&self->v5F0 = tmp;
                         SetObjectCyclerState(self, 5);
                     } else {
                         self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
@@ -596,7 +593,7 @@ typedef void (*ItemPointFn)(BaseObject* self, Vec4* in, s32 a, Vec4* out, s32 b,
 // a pseudo that CSE keeps in a saved register across the walk, where retail forms it again.
 // Left with an integer: the collider list is an s32 that GatherCollidersInSphere fills.
 
-s32 FindObjectCyclerGroundPoint(ObjectCycler* self, Quadword128* out)
+s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* out)
 {
     ListFrame frame;
     Vec4 hit;
@@ -627,7 +624,7 @@ s32 FindObjectCyclerGroundPoint(ObjectCycler* self, Quadword128* out)
         Collider* r = FindNearestSpanObject(0, &hit, &below, count, list, &span);
         PopBackMemoryMark();
         if (r != 0) {
-            *out = *(Quadword128*)&span;
+            *out = *(s128*)&span;
             return 1;
         }
         return 0;

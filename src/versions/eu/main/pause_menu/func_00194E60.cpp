@@ -1,33 +1,25 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the object is laid out 0x310 further on: f250 at 0x560, f260 at 0x570, f274 and f278 at 0x584 and 0x588.
-struct Ctl_194E60_eu {
-    u8 pad0[0x560];
-    s32 f560;
-    u8 pad1[0x0C];
-    s32 f570;
-    u8 pad2[0x10];
-    s32 f584;
-    s32 f588;
-};
-void SetScreenElementMode(void* self, s32 flag);
+#include "pal_screen_element.h"
+// PAL: the object is laid out 0x310 further on (PalPauseMenu).
+void SetScreenElementMode(PalPauseMenu* self, s32 flag);
 
-void SetPauseMenuMode(Ctl_194E60_eu* self, s32 v)
+void SetPauseMenuMode(PalPauseMenu* self, s32 v)
 {
     s32 flag = v;
 
-    if (self->f560 == v) return;
-    if (self->f560 == 0 && self->f570 == 0) {
-        BuildPauseMenuPage((PauseMenu*)self);
+    if (self->mode == v) return;
+    if (self->mode == 0 && self->page == 0) {
+        BuildPauseMenuPage(self);
     }
     if (v == 0) {
-        if (self->f584 != 0) {
-            SetPauseMenuPage(self, self->f588);
+        if (self->queued != 0) {
+            SetPauseMenuPage(self, self->queuedPage);
             flag = 1;
-            self->f584 = 0;
-            self->f588 = -1;
+            self->queued = 0;
+            self->queuedPage = -1;
         } else {
-            if (self->f570 == 0) {
-                BuildPauseMenuPage((PauseMenu*)self);
+            if (self->page == 0) {
+                BuildPauseMenuPage(self);
             }
         }
     }

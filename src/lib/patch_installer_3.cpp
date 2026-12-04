@@ -60,11 +60,10 @@ u32 g_thirdKernelPatchCode[220] = {
     0x00000000, 0x00000000, 0x00000000, 0x00000000
 };
 
-struct Blk_1FA8F8;
 u32 g_thirdKernelPatchHandlers[16] = { 0x5A, 0x1FA8A0, 0x5B, 0x80075000, 0x54, 0x1FAC40, 0x55, 0, 0x56, 0, 0x57, 0, 0x58, 0, 0x59, 0 };
-u32 RunSyscall5BThirdPatch(Blk_1FA8F8* a);
-void SetSystemCallHandlerThirdPatch(Blk_1FA8F8* a, u32 b);
-void CopyKernelWordsSyscallThirdPatch(Blk_1FA8F8* a, void* b, s32 c);
+u32 RunSyscall5BThirdPatch(u32 call);
+void SetSystemCallHandlerThirdPatch(u32 call, u32 handler);
+void CopyKernelWordsSyscallThirdPatch(u32 dst, void* src, s32 bytes);
 extern "C" void SyncDataCache(s32 a);
 
 // Copies g_thirdKernelPatchCode to 0x80075000 and sets the system calls that
@@ -73,17 +72,17 @@ void InstallThirdKernelPatch() {
     u32* s0 = g_thirdKernelPatchHandlers;
     u32* s1;
     u32 k = 3;
-    SetSystemCallHandlerThirdPatch((Blk_1FA8F8*)s0[0], s0[1]);
-    CopyKernelWordsSyscallThirdPatch((Blk_1FA8F8*)0x80075000, g_thirdKernelPatchCode, 0x328);
+    SetSystemCallHandlerThirdPatch(s0[0], s0[1]);
+    CopyKernelWordsSyscallThirdPatch(0x80075000, g_thirdKernelPatchCode, 0x328);
     SyncDataCache(0);
     SyncDataCache(2);
-    SetSystemCallHandlerThirdPatch((Blk_1FA8F8*)s0[2], s0[3]);
-    SetSystemCallHandlerThirdPatch((Blk_1FA8F8*)s0[4], s0[5]);
+    SetSystemCallHandlerThirdPatch(s0[2], s0[3]);
+    SetSystemCallHandlerThirdPatch(s0[4], s0[5]);
     s1 = s0 + 6;
     do {
         k++;
-        u32 v = RunSyscall5BThirdPatch((Blk_1FA8F8*)s1[0]);
-        SetSystemCallHandlerThirdPatch((Blk_1FA8F8*)s1[0], v);
+        u32 v = RunSyscall5BThirdPatch(s1[0]);
+        SetSystemCallHandlerThirdPatch(s1[0], v);
         s1 += 2;
     } while (k < 8);
 }

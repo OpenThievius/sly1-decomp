@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL uses its own floats at 0x26BB30..3C, keeps f288 at 0x598 and has a case 20 that calls func_eu_001DE018(6) and stores func_001BE980().
-struct Self_193EE8_eu {
-    u8 pad[0x598];
-    s32 f288;
-};
+#include "pal_screen_element.h"
+// PAL uses its own floats at 0x26BB30..3C, keeps the sound at 0x598 and has a case 20 that calls func_eu_001DE018(6) and stores func_001BE980().
 extern f32 D_eu_0026BB30;
 extern f32 D_eu_0026BB34;
 extern f32 D_eu_0026BB38;
@@ -12,14 +9,14 @@ s32 HasStreamVoice(void);
 void OpenKeyRecord(KeyRecord* self);
 void* GetLoadedKeyRecord(s32 n);
 
-void ChangePauseMenuPage(Self_193EE8_eu* self, s32 a, s32 b)
+void ChangePauseMenuPage(PalPauseMenu* self, s32 a, s32 b)
 {
     if (a == b) {
         return;
     }
-    if (self->f288 != 0) {
+    if (self->sound != 0) {
         StopStreamVoice();
-        self->f288 = 0;
+        self->sound = 0;
     }
     if (a == 11) {
         goto call;
@@ -46,7 +43,7 @@ void ChangePauseMenuPage(Self_193EE8_eu* self, s32 a, s32 b)
             return;
         }
         OpenKeyRecord((KeyRecord*)(GetLoadedKeyRecord(6)));
-        self->f288 = HasStreamVoice();
+        self->sound = HasStreamVoice();
         break;
     case 24: {
         D_eu_0026BB30 = D_eu_0026BB38 = (f32)(u32)((DisplayRegRead*)&g_displayRegisters)->a.x;

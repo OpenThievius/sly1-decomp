@@ -45,7 +45,6 @@
 #include "functions/game_progress.h"
 struct BufferedStream;
 struct MpegHandle;
-struct Outer_20AE40;
 
 struct Mat3;
 struct Vec4;

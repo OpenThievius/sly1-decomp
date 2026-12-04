@@ -1,33 +1,30 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the object fields sit 0x310 bytes later (0x568..0x57C); the best-time text is a
-// translated label (text id 0xAB) followed by the formatted time, built in a 16-bit string
-// on the stack, and the opening line is text id 0xA9.
-struct VT2_1E00B0 { u8 pad[0x20]; void (*m20)(void*, void*); u8 pad24[0x14]; void (*m38)(void*); void (*m3C)(void*); };
-struct VT_1E02C8 { u8 pad[0x20]; void (*m20)(void*, void*); u8 pad24[0x14]; void (*m38)(void*); void (*m3C)(void*); };
-struct Obj_1E02C8_eu { VT_1E02C8* vt; u8 pad04[0x564]; f32* f568; s32 f56C_pad; s32 f570; f32 f574; s32 f578; s32 f57C; };
-struct Obj2_1E02C8_eu { VT2_1E00B0* vt; u8 pad04[0x574]; f32 f578; };
+#include "pal_screen_element.h"
+// PAL: the fields sit 0x310 bytes later (0x568..0x57C); the best-time text is a translated label
+// (text id 0xAB) followed by the formatted time, built in a 16-bit string on the stack, and the
+// opening line is text id 0xA9.
 const char* GetTextTableEntry(s32 id);
 u16* CopyWideString(u16* dst, const char* src);
 u16* AppendStringToWide(u16* dst, const u8* src);
 s32 FormatToString(char* dst, const char* fmt, ...);
-void SetScreenElementHoldTime(Obj_1E02C8_eu* o, f32 v);
+void SetScreenElementHoldTime(PalScreenElement* o, f32 v);
 
-void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
+void SetBestTimeState(PalSprintCaption* self, s32 n)
 {
-    if (self->f570 == n) {
+    if (self->state == n) {
         return;
     }
-    switch (self->f570) {
+    switch (self->state) {
     case 1:
-        if (self->f57C != 0) {
-            self->vt->m3C(self);
-            self->f57C = 0;
+        if (self->pressed != 0) {
+            self->vt->hide((ScreenElement*)self);
+            self->pressed = 0;
         }
         break;
     case 2:
         StopTimer(&g_timerElement);
         g_timerElement.vt->hide(&g_timerElement);
-        self->vt->m3C(self);
+        self->vt->hide((ScreenElement*)self);
         break;
     }
     switch (n) {
@@ -57,18 +54,18 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
             CopyWideString(text, GetTextTableEntry(0xAB));
             AppendStringToWide(text, (u8*)time);
             SetScreenElementHoldTime(self, zero);
-            self->vt->m20(self, text);
+            self->vt->setText((ScreenElement*)self, (const char*)text);
         } else {
             SetScreenElementHoldTime(self, 5.0f);
-            self->vt->m20(self, (void*)GetTextTableEntry(0xA9));
+            self->vt->setText((ScreenElement*)self, GetTextTableEntry(0xA9));
         }
-        self->vt->m38(self);
+        self->vt->show((ScreenElement*)self);
         break;
     }
     case 3: {
-        Obj2_1E02C8_eu* o = (Obj2_1E02C8_eu*)&g_timerElement;
+        PalTimerElement* o = (PalTimerElement*)&g_timerElement;
         s32 id;
-        f32 t = o->f578;
+        f32 t = o->time;
         if (0.0f < t) {
             LevelRecord* cam = g_currentLevel;
             if (cam->flags & 8) {
@@ -82,7 +79,7 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
             } else {
                 id = PAUSE_MENU_PAGE_SPRINT_BEATEN;
                 cam->flags |= 8;
-                cam->sprintBestTimeLeft = o->f578;
+                cam->sprintBestTimeLeft = o->time;
                 g_currentEpisode->sprintsBeaten = g_currentEpisode->sprintsBeaten + 1;
                 if (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) {
                     UnlockGoalRewards(LEVEL_FLAG_SPRINT);
@@ -99,10 +96,10 @@ void SetBestTimeState(Obj_1E02C8_eu* self, s32 n)
         break;
     }
     }
-    self->f570 = n;
-    self->f574 = *self->f568;
+    self->state = n;
+    self->stateSince = *self->clock;
     if (n == 2) {
         RemoveLuckyCharmPickups(g_currentWorld);
     }
-    self->f578 = (self->f570 != 0);
+    self->active = (self->state != 0);
 }

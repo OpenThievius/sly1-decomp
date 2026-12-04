@@ -1,15 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: crc, cur and remain sit at 0x14C, 0x150 and 0x154 (not 0x138, 0x13C and 0x140).
-struct Obj_18F610_eu {
-    u8 pad0[0x14C];
-    u32 crc;
-    u8* cur;
-    s32 remain;
-};
-
-void AdvanceCodeChecksum(MoviePlayer* self_)
+void AdvanceCodeChecksum(MoviePlayer* self)
 {
-    Obj_18F610_eu* self = (Obj_18F610_eu*)self_;
     if (self->remain > 0) {
         s32 n = self->remain - 4;
         u32* tab = (u32*)g_movieCrcTable;

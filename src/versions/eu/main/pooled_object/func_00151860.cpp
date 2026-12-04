@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: D_002701F8.value is at 0x5B0 (US 0x324).
-struct Global_2701F8_eu { u8 pad[0x5B0]; void* value; };
+#include "pal_screen_element.h"
+// PAL: the caption box's child is at 0x5B0 (US 0x324).
 
 void ShowStepSequenceText(void* value, StepSequenceHost* object)
 {
     if (object != 0) {
         object->vt->f158(object, value);
     } else {
-        ((Global_2701F8_eu*)&g_typedTextCaptionBox)->value = value;
+        ((PalCaptionBox*)&g_typedTextCaptionBox)->child = value;
         PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
     }
 }

@@ -1,44 +1,23 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: every field from f208 on sits 784 (0x310) bytes further on than in US.
+#include "pal_screen_element.h"
+// PAL: every field from color on sits 784 (0x310) bytes further on than in US.
+void SetTimerState(PalTimerElement* self, s32 state);
+void StepTimer(PalTimerElement* self, f32 value);
 
-struct PalTimer;
-typedef void (*PalTimerFn)(PalTimer* self);
-
-struct PalTimer {
-    PalTimerFn* vtbl;
-    u8 pad0[0x208 - 4 + 0x310];
-    u32 f208;
-    u8 pad1[0x268 - 0x20C];
-    f32 f268;
-    f32 f26C;
-    s32 f270;
-    s32 f274;
-    f32 f278;
-    u8 pad2[0x280 - 0x27C];
-    s32 f280;
-    s32 f284;
-    s32 f288;
-    s32 f28C;
-    s32 f290;
-};
-
-void SetTimerState(PalTimer* self, s32 state);
-void StepTimer(PalTimer* self, f32 value);
-
-void StartTimer(PalTimer* self, f32 x)
+void StartTimer(PalTimerElement* self, f32 x)
 {
-    self->f280 = 0;
-    self->f284 = 0;
-    self->f288 = 0;
-    self->f28C = 0;
-    self->f290 = 0;
-    self->f208 = 0xFF808080;
-    self->f26C = -1.0f;
-    self->f270 = -1;
-    self->f274 = -1;
-    self->f278 = 3.4028235e+38f;
-    self->f268 = x;
+    self->onWarn = 0;
+    self->warned = 0;
+    self->limit = 0;
+    self->onEnd = 0;
+    self->hideWhenStopped = 0;
+    self->color = 0xFF808080;
+    self->rate = -1.0f;
+    self->lastSecond = -1;
+    self->lastTenth = -1;
+    self->warnAt = 3.4028235e+38f;
+    self->time = x;
     SetTimerState(self, 1);
     StepTimer(self, 0.0f);
-    self->vtbl[14](self);
+    self->vt->show((ScreenElement*)self);
 }

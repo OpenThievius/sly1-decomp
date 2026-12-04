@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: the sparkle holding the part's object keeps its sprite at +0x58C (US +0x27C: PAL's screen
-// elements are 0x310 bytes longer, and HeldItemSparkle has US's layout).
-struct SparkleEu_166690 { u8 pad0[0x58C]; void* sprite; };
+// elements are 0x310 bytes longer).
 void DrawModelPart(PartDrawRequest* self)
 {
     PartHeaderBatch b;
@@ -11,7 +11,7 @@ void DrawModelPart(PartDrawRequest* self)
     s32 n300;
     s32 n304;
     s32 n308;
-    DrawnModelPart* part = self->part;
+    ModelPart* part = self->part;
     PartOwner* owner = self->owner;
     PartLightCache* cache = self->cache;
     PartSkin* skin = self->skin;
@@ -20,7 +20,7 @@ void DrawModelPart(PartDrawRequest* self)
     s32 i;
     s32 t;
     u32* tag;
-    PartMesh* e;
+    ModelStrip* e;
     MeshRangeCache* c;
     f32 r;
 
@@ -33,7 +33,7 @@ void DrawModelPart(PartDrawRequest* self)
         if (part->sparkle != 0) {
             n304 = 1;
             n300 = 1;
-            lights[0] = ((SparkleEu_166690*)part->sparkle)->sprite;
+            lights[0] = ((PalHeldItemSparkle*)part->sparkle)->sprite;
             b.center = self->center;
             b.mode = 4;
             b.lightCount = 2;
@@ -89,7 +89,7 @@ void DrawModelPart(PartDrawRequest* self)
     if (cache != 0 && cache->f18 != 0 && (b.mode == -1 || b.mode == 0)
         && (useCache || n308 == 0) && !(skin->flags & 3)) {
         if (useCache) {
-            for (i = 0; i < part->nmeshes; i++) {
+            for (i = 0; i < part->nstrips; i++) {
                 MeshRangeCache* t = &cache->items[i];
                 if (t->count != 0 && t->lastTime == g_gameClock.time) {
                     goto slow;
@@ -106,7 +106,7 @@ void DrawModelPart(PartDrawRequest* self)
             VifPacketWriter::Pad(&g_vifPacketWriter);
             VifPacketWriter::Close(&g_vifPacketWriter, tag);
             VifPacketWriter::Call(&g_vifPacketWriter, cache->refs[half]);
-            if ((part->nmeshes + part->nstrips) & 1) {
+            if ((part->nstrips + part->nmorphs) & 1) {
                 return;
             }
             D_00262474 = 0x23C - D_00262474;
@@ -114,11 +114,11 @@ void DrawModelPart(PartDrawRequest* self)
         }
     }
 slow:
-    for (i = 0; i < part->nmeshes; i++) {
+    for (i = 0; i < part->nstrips; i++) {
         s32 k;
         s32 j;
         s32 n;
-        e = &part->meshes[i];
+        e = &part->strips[i];
         if (cache != 0) {
             c = &cache->items[i];
         } else {
@@ -133,7 +133,7 @@ slow:
             VifPacketWriter::UnpackV4(&g_vifPacketWriter, &b, 0xB, 0);
         }
         if (e->nbones > 0) {
-            u32 addr = e->slots->meshBoneSlot;
+            u32 addr = e->unpack->off[2];
             for (k = 0; k < e->nbones; k++) {
                 VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->bones[e->bones[k]].m, 0x40, 0x6C04C000, addr);
                 addr += 4;
@@ -141,27 +141,27 @@ slow:
         }
         n = skin->count;
         if (n > 0) {
-            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, n << 2, (n << 16) | 0x6000C000, e->slots->meshSkinSlot);
+            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, n << 2, (n << 16) | 0x6000C000, e->unpack->off[3]);
         }
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);
 
-        switch (*e->kind) {
+        switch (e->mesh->kind) {
         case 0:
-            VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc0, e->addr0);
+            VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
             switch (b.mode) {
             case 0:
                 if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr2);
+                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr[2]);
                 } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc2, e->addr2);
+                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
                 }
                 VifPacketWriter::Refs(&g_vifPacketWriter, c->f00, c->f04);
                 VifPacketWriter::Refs(&g_vifPacketWriter, c->f0C, c->f10);
                 break;
             case 1:
                 VifPacketWriter::Refs(&g_vifPacketWriter, c->f0C, c->f10);
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc1, e->addr1);
+                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
                 for (k = 0; k < n304; k++) {
                     u8* l = (u8*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, *(s32*)(l + 0x418), (l + 0x420));
@@ -172,9 +172,9 @@ slow:
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr2);
+                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr[2]);
                 } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc2, e->addr2);
+                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
                 }
                 VifPacketWriter::Cnt1(&g_vifPacketWriter);
                 VifPacketWriter::Mscal(&g_vifPacketWriter, g_litBatchFinishProgram);
@@ -184,7 +184,7 @@ slow:
                 break;
             case 2:
             case 4:
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc1, e->addr1);
+                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
                 for (k = 0; k < n304; k++) {
                     u8* l = (u8*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, *(s32*)(l + 0x418), (l + 0x420));
@@ -195,9 +195,9 @@ slow:
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr2);
+                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr[2]);
                 } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc2, e->addr2);
+                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
                 }
                 VifPacketWriter::Cnt1(&g_vifPacketWriter);
                 VifPacketWriter::Mscalf(&g_vifPacketWriter, g_litBatchFinishProgram);
@@ -206,7 +206,7 @@ slow:
                 VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 break;
             case 3: {
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc1, e->addr1);
+                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
                 for (k = 0; k < n300; k++) {
                     u8* l = (u8*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, *(s32*)(l + 0x418), (l + 0x420));
@@ -219,13 +219,13 @@ slow:
                 {
                     s32 base = D_00262474;
                     u32* p = (u32*)g_buildFrameData++;
-                    p[0] = ((base + e->slots->f0) << 4) + 0x1100C000;
-                    p[1] = ((base + e->slots->f2) << 4) + 0x1100C000;
-                    p[2] = ((base + e->slots->fE) << 4) + 0x1100C000;
+                    p[0] = ((base + e->unpack->off[0]) << 4) + 0x1100C000;
+                    p[1] = ((base + e->unpack->off[1]) << 4) + 0x1100C000;
+                    p[2] = ((base + e->unpack->strip[3]) << 4) + 0x1100C000;
                     p[3] = (u32)c;
                 }
                 if (k < n304) {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc1, e->addr1);
+                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
                     for (k = 0; k < n304; k++) {
                         u8* l = (u8*)lights[k];
                         VifPacketWriter::Refs(&g_vifPacketWriter, *(s32*)(l + 0x418), (l + 0x420));
@@ -237,9 +237,9 @@ slow:
                     VifPacketWriter::Word(&g_vifPacketWriter, 0);
                 }
                 if (part->link) {
-                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr2);
+                    VifPacketWriter::Call(&g_vifPacketWriter, e->addr[2]);
                 } else {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc2, e->addr2);
+                    VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
                 }
                 VifPacketWriter::Cnt1(&g_vifPacketWriter);
                 VifPacketWriter::Mscalf(&g_vifPacketWriter, g_litBatchFinishProgram);
@@ -257,23 +257,23 @@ slow:
         case 9:
         case 10:
             if (part->link) {
-                VifPacketWriter::Call(&g_vifPacketWriter, e->addr0);
+                VifPacketWriter::Call(&g_vifPacketWriter, e->addr[0]);
             } else {
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc0, e->addr0);
+                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
             }
             break;
         case 4:
             if (part->link) {
-                VifPacketWriter::Call(&g_vifPacketWriter, e->addr0);
+                VifPacketWriter::Call(&g_vifPacketWriter, e->addr[0]);
             } else {
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc0, e->addr0);
+                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
             }
             continue;
         case 5:
             if (part->link) {
-                VifPacketWriter::Call(&g_vifPacketWriter, e->addr0);
+                VifPacketWriter::Call(&g_vifPacketWriter, e->addr[0]);
             } else {
-                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc0, e->addr0);
+                VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
             }
             continue;
         default:
@@ -288,7 +288,7 @@ slow:
             }
         }
         if (n308 != 0) {
-            TransformByMatrixWithW((const Quad16*)&b, (const Vec4*)e, 1.0f, (Vec4*)&q);
+            TransformByMatrixWithW((const Quad16*)&b, &e->pos, 1.0f, (Vec4*)&q);
             r = e->radius * part->radiusScale;
         }
         for (j = 0; j < n308; j++) {
@@ -313,15 +313,15 @@ slow:
     if (self->alpha <= 0.0f) {
         return;
     }
-    for (t = 0; t < part->nstrips; t++) {
-        PartStrip* s = &part->strips[t];
+    for (t = 0; t < part->nmorphs; t++) {
+        ModelMorph* s = &part->morphs[t];
         s32 n;
         if (skin != 0 && (skin->flags & 2)) {
-            u8 a = Alpha_166690((s32)(skin->a * self->alpha));
+            u8 a = LimitModelAlpha((s32)(skin->a * self->alpha));
             q.hi = 1;
-            q.lo = Rgbaq_166690(a, skin->r, skin->g, skin->b);
+            q.lo = PackRgbaq(a, skin->r, skin->g, skin->b);
         } else {
-            q.lo = Rgbaq_166690(Alpha_166690((s32)(g_defaultModelColor.a * self->alpha)), g_defaultModelColor.r, g_defaultModelColor.g, g_defaultModelColor.b);
+            q.lo = PackRgbaq(LimitModelAlpha((s32)(g_defaultModelColor.a * self->alpha)), g_defaultModelColor.r, g_defaultModelColor.g, g_defaultModelColor.b);
             q.hi = 1;
         }
         D_00262474 = 0x23C - D_00262474;
@@ -333,7 +333,7 @@ slow:
             VifPacketWriter::UnpackV4(&g_vifPacketWriter, &b, 0xB, 0);
         }
         if (s->nbones > 0) {
-            u32 addr = s->slots->stripBoneSlot;
+            u32 addr = s->unpack[4];
             s32 k;
             for (k = 0; k < s->nbones; k++) {
                 VifPacketWriter::UnpackAt(&g_vifPacketWriter, &skin->bones[s->bones[k]].m, 0x40, 0x6C04C000, addr);
@@ -342,7 +342,7 @@ slow:
         }
         n = skin->count;
         if (n > 0) {
-            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, n << 2, (n << 16) | 0x6000C000, s->slots->stripSkinSlot);
+            VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, n << 2, (n << 16) | 0x6000C000, s->unpack[5]);
         }
         VifPacketWriter::UnpackV4(&g_vifPacketWriter, &q, 1, 0x1A);
         VifPacketWriter::Pad(&g_vifPacketWriter);

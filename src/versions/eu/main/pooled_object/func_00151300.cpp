@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: D_002708E0/D_00271558 Hld fields at 0x578 and 0x580 (US 0x268, 0x270); D_002701F8 Sc fields at 0x584 and 0x58C (US 0x2F8, 0x300).
-struct Hld_151300_eu { u8 pad[0x578]; s32 f578; u8 pad2[4]; s32 f580; };
-struct Sc_151300_eu { u8 pad[0x584]; u8 f584; u8 pad2[7]; f32 f58C; };
+#include "pal_screen_element.h"
+// PAL: the arcs' phase and target at 0x578 and 0x580 (US 0x268, 0x270); the caption box's button
+// glyph and value at 0x584 and 0x58C (US 0x2F8, 0x300).
 
 s32 TestStepWaitConditions(StepSequence* self)
 {
@@ -11,12 +11,12 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (e != 0 && e->type == 2) {
             if (flags == 2) return 0;
         }
-        if (((Hld_151300_eu*)&g_leftArcElement)->f580 == self->f2F0 && ((Hld_151300_eu*)&g_leftArcElement)->f578 == 1) flags &= 0xFFFFFFFD;
+        if (((PalHeldItemSparkle*)&g_leftArcElement)->target == self->leftSpeaker && ((PalHeldItemSparkle*)&g_leftArcElement)->phase == 1) flags &= 0xFFFFFFFD;
     }
     if (flags & 4) {
         SequenceStep* e = self->step2E4 < self->count2DC - 1 ? &((SequenceStep*)self->steps2E0)[self->step2E4 + 1] : 0;
         if (e != 0 && e->type == 1 && flags == 4) return 0;
-        if (((Hld_151300_eu*)&g_rightArcElement)->f580 == self->f2F4 && ((Hld_151300_eu*)&g_rightArcElement)->f578 == 1) flags &= 0xFFFFFFFB;
+        if (((PalHeldItemSparkle*)&g_rightArcElement)->target == self->rightSpeaker && ((PalHeldItemSparkle*)&g_rightArcElement)->phase == 1) flags &= 0xFFFFFFFB;
     }
     if (flags & 1) {
         if (CheckStreamVoicePending() == 0) flags &= 0xFFFFFFFE;
@@ -31,12 +31,12 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (IsTextPanelTextTyped(&g_typedTextCaptionBox) != 0) flags &= 0xFFFFFFDF;
     }
     if (flags & 0x40) {
-        if (g_camera->ctl460.zoomFraction == ((Sc_151300_eu*)&g_typedTextCaptionBox)->f58C) flags &= 0xFFFFFFBF;
+        if (g_camera->ctl460.zoomFraction == ((PalCaptionBox*)&g_typedTextCaptionBox)->value) flags &= 0xFFFFFFBF;
     }
     if (flags & 0x80) {
         if (self->waitDeadline <= g_gameClock.time) flags &= 0xFFFFFF7F;
     }
-    ((Sc_151300_eu*)&g_typedTextCaptionBox)->f584 = 0;
+    ((PalCaptionBox*)&g_typedTextCaptionBox)->buttonGlyph = 0;
     if (flags == 0x100) {
         s32 r;
         PadRecord* in = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
@@ -72,7 +72,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (r != 0) {
             flags = 0;
         } else {
-            ((Sc_151300_eu*)&g_typedTextCaptionBox)->f584 = g_stepWaitButtonGlyphs[k];
+            ((PalCaptionBox*)&g_typedTextCaptionBox)->buttonGlyph = g_stepWaitButtonGlyphs[k];
         }
     }
     self->waitFlags = flags;

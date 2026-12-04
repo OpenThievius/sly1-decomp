@@ -110,8 +110,6 @@ void ClearPoolLiveStates(EntryPool* self)
     } while (node != 0);
 }
 
-typedef void (*Cb_11C2E8)(void* p);
-
 // The sweep of the pool's collector: walks the live entries from the mark (MarkPoolLiveEnd) on
 // and moves each one still unmarked back to the free list, calling the pool's remove callback on
 // its payload first; the marked ones stay, and the mark moves to the new end.
@@ -139,7 +137,7 @@ void ReleaseDeadPoolEntries(EntryPool* self)
             cur->next = (PoolEntryHeader*)self->freeList;
             self->freeList = cur;
             if (self->removeCallback != 0) {
-                ((Cb_11C2E8)self->removeCallback)(GetPoolEntryPayload(cur));
+                self->removeCallback(GetPoolEntryPayload(cur));
             }
         }
         cur = prev->next;

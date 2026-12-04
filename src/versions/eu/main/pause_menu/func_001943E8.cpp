@@ -1,40 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: self/hud fields 0x310 further on, camera clamps 438..874 and 15..129 at PAL-only floats, per-language text ids (157..161) through func_eu_001DDAB0, and a text-scan in menu 20
-struct Self_1943E8_eu {
-    u8 pad0[0x560];
-    s32 f560;
-    f32 f564;
-    u8 pad568[0x570 - 0x568];
-    s32 f570;
-    s32 f574;
-    u8 pad578[0x584 - 0x578];
-    s32 f584;
-    u8 pad588[0x58C - 0x588];
-    s32 f58C;
-    u8 pad590[0x598 - 0x590];
-    s32 f598;
-};
-struct Hud_1943E8_eu {
-    void** vt;
-    u8 pad4[0x574 - 0x4];
-    s32* f574;
-    u8 pad578[0x58C - 0x578];
-    s32 f58C;
-};
-void SetPauseMenuLayerPage(Self_1943E8_eu* self, s32 a, s32 b);
-void ActivatePauseMenuSelection(Self_1943E8_eu* self);
-void CancelPauseMenuPage(Self_1943E8_eu* self);
 extern CardSlot D_eu_00255538[];
 extern f32 D_eu_0026BB30;
 extern f32 D_eu_0026BB34;
 extern u8 D_eu_00263550[];
 extern u16 D_eu_00263558[];
 const char* GetTextTableEntry(s32 id);
-#define HUD_EU ((Hud_1943E8_eu*)&g_completionPercentCaption)
-void UpdatePauseMenu(Self_1943E8_eu* self)
+#define PAL_COMPLETION_CAPTION ((PalCounterCaption*)&g_completionPercentCaption)
+void UpdatePauseMenu(PalPauseMenu* self)
 {
     GameProgress* g = g_saveData;
-    MenuPage* row = &g_pauseMenuPages[self->f570];
+    PalMenuPage* row = &((PalMenuPage*)g_pauseMenuPages)[self->page];
     s32 on;
     s32 n;
     PadRecord* pad;
@@ -50,7 +27,7 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
     case 0x504:
         break;
     default:
-        on = self->f570 == 0;
+        on = self->page == 0;
         break;
     }
     if (on) {
@@ -64,26 +41,26 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
         g_keyCountCaption.vt->hide(&g_keyCountCaption);
         g_coinCountCaption.vt->hide(&g_coinCountCaption);
     }
-    switch (self->f570) {
+    switch (self->page) {
     case 0:
     case 11:
     case 17:
-        HUD_EU->f58C = ComputeCompletionPercent(g_saveData);
-        HUD_EU->f574 = &HUD_EU->f58C;
+        PAL_COMPLETION_CAPTION->own = ComputeCompletionPercent(g_saveData);
+        PAL_COMPLETION_CAPTION->target = &PAL_COMPLETION_CAPTION->own;
         g_completionPercentCaption.vt->show(&g_completionPercentCaption);
         break;
     default:
         g_completionPercentCaption.vt->hide(&g_completionPercentCaption);
         break;
     }
-    if (self->f598 != 0) {
+    if (self->sound != 0) {
         if (CheckStreamVoicePending() != 0) {
             PollIopCommands();
         }
-        self->f598 = HasStreamVoice();
+        self->sound = HasStreamVoice();
     }
     s32 ready = 1;
-    if (self->f584 != 0 || self->f560 != 2 || !(0.1f < g_elapsedTime - self->f564)) {
+    if (self->queued != 0 || self->mode != 2 || !(0.1f < g_elapsedTime - self->since)) {
         ready = 0;
     }
     pad = &g_padRecord;
@@ -95,12 +72,12 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
         n = GetPadHorizontalStep(pad);
     }
     if (n > 0) {
-        self->f574 = (self->f574 + 1) % row->count;
+        self->cursor = (self->cursor + 1) % row->count;
         StartSoundEffect(0x79, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
     if (n < 0) {
-        self->f574 = (self->f574 + row->count - 1) % row->count;
+        self->cursor = (self->cursor + row->count - 1) % row->count;
         StartSoundEffect(0x79, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
@@ -114,8 +91,8 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
     }
     if (pad->flags & 0x80) {
         ClearPadPressedBits(&g_padRecord, 0x80);
-        if (self->f570 == 11 || self->f570 == 16) {
-            CardSlot* e = &D_eu_00255538[row->items[self->f574]];
+        if (self->page == 11 || self->page == 16) {
+            CardSlot* e = &D_eu_00255538[row->items[self->cursor]];
             if (e->f0C != 0.0f) {
                 g_cardSlotInAction = e;
                 SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CONFIRM_ERASE);
@@ -128,7 +105,7 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
         ActivatePauseMenuSelection(self);
         return;
     }
-    switch (self->f570) {
+    switch (self->page) {
     case 24: {
         f32 a = GetPadButtonAnalog(pad, 0);
         f32 dx = a - GetPadButtonAnalog(pad, 1);
@@ -165,12 +142,12 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
             CancelPauseMenuPage(self);
             return;
         } else {
-            s32 id = row->items[self->f574];
+            s32 id = row->items[self->cursor];
             if ((u32)(id - 10) < 3) {
                 CardSlot* e = &D_eu_00255538[id];
-                if (self->f570 == 16) {
+                if (self->page == 16) {
                     if (e->f0C != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(157)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(158)); }
-                } else if (self->f570 == 17) {
+                } else if (self->page == 17) {
                     if (e->f0C != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(159)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(158)); }
                 } else {
                     if (e->f0C != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(160)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(161)); }
@@ -193,7 +170,7 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
             CancelPauseMenuPage(self);
         }
         found = 0;
-        p = (u16*)GetTextTableEntry((s32)row->title);
+        p = (u16*)GetTextTableEntry(row->title);
         for (;;) {
             u16 c = p[0];
             u16 d;
@@ -221,7 +198,7 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
     case 10:
     case 32:
         if (D_00264A4C == 5) {
-            SetPauseMenuLayerPage((Self_1943E8_eu*)&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NONE);
+            SetPauseMenuLayerPage((PalPauseMenu*)&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NONE);
         }
         break;
     case 5: {
@@ -252,7 +229,7 @@ void UpdatePauseMenu(Self_1943E8_eu* self)
         if (IsBackgroundJobRunning(p) == 0) {
             if (p->result == 0) {
                 SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
-                if (self->f58C == 2) {
+                if (self->stage == 2) {
                     StartPauseMenuExitFade();
                 }
             } else {

@@ -1,25 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: f270, f274, f278 and f290 sit 784 (0x310) bytes further on than in US.
-struct PalTimerSetup {
-    u8 p0[4];
-    void* p4;
-    u8 p8[0x270 - 8 + 0x310];
-    s32 f270;
-    s32 f274;
-    f32 f278;
-    u8 p27C[0x290 - 0x27C];
-    s32 f290;
-};
+#include "pal_screen_element.h"
+// PAL: lastSecond, lastTenth, warnAt and hideWhenStopped sit 784 (0x310) bytes further on than in US.
+void SetupScreenElementText(PalScreenElement* self);
+void SetTimerState(PalTimerElement* self, s32 state);
 
-void SetupScreenElementText(PalTimerSetup* self);
-void SetTimerState(PalTimerSetup* self, s32 state);
-
-void InitTimerElement(PalTimerSetup* self)
+void InitTimerElement(PalTimerElement* self)
 {
     SetupScreenElementText(self);
-    self->p4 = (void*)GetFontById(2);
-    self->f274 = self->f270 = -1;
-    self->f278 = 3.4028235e+38f;
-    self->f290 = 1;
+    self->font = GetFontById(2);
+    self->lastTenth = self->lastSecond = -1;
+    self->warnAt = 3.4028235e+38f;
+    self->hideWhenStopped = 1;
     SetTimerState(self, 0);
 }

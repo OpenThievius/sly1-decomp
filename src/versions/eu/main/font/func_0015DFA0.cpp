@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// Initialises the object, runs func_eu_0015DF58 up to n times until it returns 0, then clears with func_eu_0015DEE0.
-s32 ReadTextCharAnyWidth(void* self);
-void StoreTextReaderChar(void* self, s32 v);
-void RewindTextReader(TextReader* self);
-void SeekTextReader(TextReader* self, s32 n)
+#include "pal_text_reader.h"
+// PAL: rewinds the reader, reads up to n characters (codes applied) and ends the text there with a
+// PAL-only store that writes a byte or a halfword by the reader's kind.
+s32 ReadTextCharAnyWidth(PalTextReader* self);
+void StoreTextReaderChar(PalTextReader* self, u16 v);
+void RewindTextReader(PalTextReader* self);
+void SeekTextReader(PalTextReader* self, s32 n)
 {
     RewindTextReader(self);
     while (ReadTextCharAnyWidth(self) != 0) {

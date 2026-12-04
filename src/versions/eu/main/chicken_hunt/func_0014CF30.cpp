@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the two slots written in D_0026D348 are at 0x574 and 0x578 (not 0x264 and 0x268).
-struct Glob_eu_14CF30 {
-    u8 pad0[0x574];
-    void* f574;
-    void* f578;
-};
+#include "pal_screen_element.h"
+// PAL: the count caption's target and limit are at 0x574 and 0x578 (not 0x264 and 0x268).
 
 void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* key)
 {
@@ -27,8 +23,8 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
             s32 out;
             GetStateWalkerCurrentKey((StateWalker*)key, &out);
             if (out == CHICKEN_HUNT_STAGE_PLAYING) {
-                (*(Glob_eu_14CF30*)&g_minigameCountCaption).f574 = &self->chickenCount;
-                (*(Glob_eu_14CF30*)&g_minigameCountCaption).f578 = &self->chickenGoal;
+                (*(PalCounterCaption*)&g_minigameCountCaption).target = &self->chickenCount;
+                (*(PalCounterCaption*)&g_minigameCountCaption).limit = &self->chickenGoal;
                 SetWorldActiveFollower(self->world, self);
                 StartTimer(&g_timerElement, self->timeLimit);
                 SetTimerLimit(&g_timerElement, 0.0f, EndChickenHuntOnTimeout);

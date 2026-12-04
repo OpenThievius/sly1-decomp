@@ -1,15 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the fields of self are at 0x56C, 0x570, 0x58C and 0x590 (US 0x25C, 0x260, 0x27C, 0x280).
-typedef void (*VFn_1F1C90)(void* self);
-struct Obj_1F1C90_eu {
-    VFn_1F1C90* vtbl;
-    u8 pad0[0x56C - 4];
-    s32 f56C;
-    WarpPage* f570;
-    u8 pad1[0x58C - 0x574];
-    f32 f58C;
-    f32 f590;
-};
+#include "pal_screen_element.h"
+// PAL: the list's open flag, page and scales are at 0x56C, 0x570, 0x58C and 0x590 (US 0x25C, 0x260, 0x27C, 0x280).
 
 void HideScreenElements(void* self);
 s32 GetCurrentWarpEntry(void);
@@ -25,19 +16,19 @@ void ClearPadSelectFlags(u32 mask);
 void ResetPadStepRepeat(PadRecord* p);
 void SetElementStackState(void* obj, s32 mode);
 
-void SetWarpMenuOpen(Obj_1F1C90_eu* self, s32 a1)
+void SetWarpMenuOpen(PalWarpPageList* self, s32 a1)
 {
-    if ((a1 != 0) != (self->f56C == 0)) return;
+    if ((a1 != 0) != (self->open == 0)) return;
     if (a1 != 0) {
         HideScreenElements(self);
         s32 r = GetCurrentWarpEntry();
         if (r == 10) {
-            r = (IsWarpEntryAvailable(self->f570, 1, 0, 0) != 0);
+            r = (IsWarpEntryAvailable(self->current, 1, 0, 0) != 0);
         }
-        SetWarpCursor(self->f570, r, 2);
-        self->f590 = 1.0f;
-        self->f58C = 1.0f;
-        Animation* an = self->f570->openAnimation;
+        SetWarpCursor(self->current, r, 2);
+        self->scaleTarget = 1.0f;
+        self->scale = 1.0f;
+        Animation* an = self->current->openAnimation;
         if (an != 0) {
             SetScreenElementSlideInTime(self, an->length);
         }
@@ -45,15 +36,15 @@ void SetWarpMenuOpen(Obj_1F1C90_eu* self, s32 a1)
         if (((g->episodeIndex << 8) | g->levelIndex) == 0x308) {
             PauseStagedBankVoice();
         }
-        self->vtbl[14](self);
+        self->vt->show((ScreenElement*)self);
         SetPadSelectFlags(1);
         ResetPadStepRepeat(&g_padRecord);
         SetElementStackState(&g_elementStack, 7);
     } else {
-        self->vtbl[15](self);
-        if (self->f570->warpChosen == 0) {
-            BeginWarpPageClose(self->f570);
-            Animation* an = self->f570->closeAnimation;
+        self->vt->hide((ScreenElement*)self);
+        if (self->current->warpChosen == 0) {
+            BeginWarpPageClose(self->current);
+            Animation* an = self->current->closeAnimation;
             if (an != 0) {
                 SetScreenElementSlideOutTime(self, an->length);
             }
@@ -65,5 +56,5 @@ void SetWarpMenuOpen(Obj_1F1C90_eu* self, s32 a1)
             }
         }
     }
-    self->f56C = a1;
+    self->open = a1;
 }

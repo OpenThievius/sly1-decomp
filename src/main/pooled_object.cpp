@@ -1328,7 +1328,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
 //  1, 2: look up up to two caption speaker objects by id (type 0x104, -1 means none; searched
 //     under the sequence's root or itself), send the first speaker's state walker to state 0x34C,
 //     and set the speaker as the target and the second as the special object of the left (1,
-//     arc D_002708E0, stored in p2F0, wait 0x02) or right (2, arc D_00271558, p2F4, wait 0x04) arc.
+//     arc D_002708E0, stored in leftSpeaker, wait 0x02) or right (2, arc D_00271558, rightSpeaker, wait 0x04) arc.
 //  3: a caption step. Picks which stored speaker the id in the message names and fades that
 //     speaker's arc in and the other out; finds an animation (type 2 by id, wait 0x10, or else
 //     type 1 id 0x54A of the speaker) and starts it on the speaker as a player (player2F8) with a
@@ -1372,7 +1372,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         case 1:
             SetArcTarget(&g_leftArcElement, s2);
             SetArcSpecialObject(&g_leftArcElement, s4);
-            self->p2F0 = s2;
+            self->leftSpeaker = s2;
             if (s2) {
                 self->waitFlags |= 2;
             }
@@ -1380,7 +1380,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         case 2:
             SetArcTarget(&g_rightArcElement, s2);
             SetArcSpecialObject(&g_rightArcElement, s4);
-            self->p2F4 = s2;
+            self->rightSpeaker = s2;
             if (s2) {
                 self->waitFlags |= 4;
             }
@@ -1390,12 +1390,12 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         break;
     case 3:
-        if (self->p2F0 && MatchesObjectId((BaseObject*)self->p2F0, msg->f18)) {
-            s2 = (IdLinkedObject*)self->p2F0;
+        if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->f18)) {
+            s2 = self->leftSpeaker;
             SetArcFade(&g_leftArcElement, 1);
             SetArcFade(&g_rightArcElement, 0);
-        } else if (self->p2F4 && MatchesObjectId((BaseObject*)self->p2F4, msg->f18)) {
-            s2 = (IdLinkedObject*)self->p2F4;
+        } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, msg->f18)) {
+            s2 = self->rightSpeaker;
             SetArcFade(&g_rightArcElement, 1);
             SetArcFade(&g_leftArcElement, 0);
         } else {
@@ -1503,12 +1503,12 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (e != 0 && e->type == 2) {
             if (flags == 2) return 0;
         }
-        if (g_leftArcElement.target == self->p2F0 && g_leftArcElement.phase == 1) flags &= 0xFFFFFFFD;
+        if (g_leftArcElement.target == self->leftSpeaker && g_leftArcElement.phase == 1) flags &= 0xFFFFFFFD;
     }
     if (flags & 4) {
         SequenceStep* e = self->step2E4 < self->count2DC - 1 ? &((SequenceStep*)self->steps2E0)[self->step2E4 + 1] : 0;
         if (e != 0 && e->type == 1 && flags == 4) return 0;
-        if (g_rightArcElement.target == self->p2F4 && g_rightArcElement.phase == 1) flags &= 0xFFFFFFFB;
+        if (g_rightArcElement.target == self->rightSpeaker && g_rightArcElement.phase == 1) flags &= 0xFFFFFFFB;
     }
     if (flags & 1) {
         if (CheckStreamVoicePending() == 0) flags &= 0xFFFFFFFE;

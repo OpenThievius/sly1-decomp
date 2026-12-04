@@ -489,7 +489,7 @@ void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
     DrawCollider(self, a1, a2);
     s32 st = self->state;
     if (st == 8 || st < 0) return;
-    void* fp;
+    PlacedObject* fp;
     if (st < 4) {
         fp = self->firstBeamObject;
     } else if (st < 8) {
@@ -498,7 +498,7 @@ void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
         return;
     }
     if (fp == 0) {
-        fp = self->world->keyedObjects[11];
+        fp = (PlacedObject*)self->world->keyedObjects[11];
         if (fp == 0) return;
     }
     s32 i = 0;
@@ -534,7 +534,7 @@ void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
                 u128 p1 = Vu0::Q(buf[k + 1]);
                 Vu0::Q(buf[k + 1]) = Vu0::MulXSum(p0, ws, p1, wt);
             }
-            DrawBeamBetweenPoints((PlacedObject*)fp, (PlacedObject*)a1, &buf[k], &buf[k + 1], 1.0f, a2 != 0 ? ((ScaledTransform*)a2)->outerFade : 1.0f);
+            DrawBeamBetweenPoints(fp, (PlacedObject*)a1, &buf[k], &buf[k + 1], 1.0f, a2 != 0 ? ((ScaledTransform*)a2)->outerFade : 1.0f);
             acc += len;
             if (total < acc) break;
         }
@@ -843,7 +843,7 @@ void SetupSequencedObject(SequencedObject* self)
         self->phaseObject = self;
     }
     if (self->beamObject == 0) {
-        self->beamObject = (s32)self->world->keyedObjects[11];
+        self->beamObject = (PlacedObject*)self->world->keyedObjects[11];
     }
     if (self->aimAttachment != 0) {
         ((TimedAimRecord*)self->aimAttachment)->f44 = 0;
@@ -1019,7 +1019,7 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
                     }
                     Vec4 blend;
                     Vu0::Q(blend) = Vu0::MulXSum(Vu0::Q(self->v140), Vu0::Scalar(1.0f - w), Vu0::Q(((Collider*)g_player)->v140), Vu0::Scalar(w));
-                    DrawBeamBetweenPoints((PlacedObject*)self->beamObject, (PlacedObject*)a1, &blend, &(g_player)->v140, 10.0f, tmp.outerFade);
+                    DrawBeamBetweenPoints(self->beamObject, (PlacedObject*)a1, &blend, &(g_player)->v140, 10.0f, tmp.outerFade);
                 }
                 r = 0.1f;
                 scale.z = scale.y = r;

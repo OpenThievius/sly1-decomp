@@ -1,25 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the object's fields are 0x28C later (f300..f314 at 0x58C..0x5A0).
-typedef void (*VFn_131140)(void* self, s32 arg);
+#include "pal_screen_element.h"
+// PAL: the object's fields are 0x28C later (value .. tickScroll at 0x58C .. 0x5A0).
+void SetTextPanelSubject(PalCaptionBox* self, BaseObject* value);
 
-struct Obj_131140_eu {
-    VFn_131140* vtbl;
-    u8 pad0[0x58C - 4];
-    s32 f300;
-    s32 f304;
-    s32 f308;
-    u8 pad1[8];
-    f32 f314;
-};
-
-void SetTextPanelSubject(Obj_131140_eu* self, BaseObject* value);
-
-void ClearTextPanel(Obj_131140_eu* self)
+void ClearTextPanel(PalCaptionBox* self)
 {
-    self->vtbl[8](self, 0);
+    self->vt->setText((ScreenElement*)self, 0);
     SetTextPanelSubject(self, 0);
-    self->f300 = 0;
-    self->f304 = 0;
-    self->f308 = 0;
-    self->f314 = 0.4f;
+    self->value = 0;
+    self->stickX = 0;
+    self->stickY = 0;
+    self->tickScroll = 0.4f;
 }

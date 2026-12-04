@@ -1,72 +1,50 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: fields moved (+0x310), u16 flag at +8, globals at 0x560/0x594, PAL-only callees, a pointer argument to func_00137260 and a 0xC0 byte buffer.
-struct Obj_1AB198_eu {
-    u8 pad0[4];
-    s32 f4;
-    u16 f8;
-    u8 pad1[0x408 - 0xA];
-    u8 f408[0x518 - 0x408];
-    S32P f518;
-    f32 f51c;
-    u8 pad3[0x52C - 0x520];
-    f32 f52c;
-    f32 f530;
-    u8 pad4[0x544 - 0x534];
-    f32 f544;
-    f32 f548;
-};
-
-struct Glob_1AB198_eu {
-    u8 pad0[0x560];
-    s32 f560;
-    u8 pad1[0x594 - 0x564];
-    f32 f594;
-};
-
-void PushFontScale(s32 handle, f32 a, f32 b);
-void PopFontScale(s32 handle);
-void SetTextLayoutVerticalPlacement(void* out, s32 flag);
+#include "pal_screen_element.h"
+// PAL: fields moved (+0x310), the 16-bit text at +8 and its line record at +0x408, the pause
+// menu's mode and fade at 0x560/0x594, PAL-only callees, a pointer argument to func_00137260 and
+// a 0xC0-byte reader.
+void SetTextLayoutVerticalPlacement(PalTextBoxLayout* out, s32 flag);
 // PAL hands the layout's word at 0x14 an object where the US build passes flags: left as the free
 // function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
-void SetTextLayoutHorizontalAlign(void* out, void* p);
-void InitWideTextReader(void* buf, void* out, s32 handle, s32 zero);
-void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* data);
+void SetTextLayoutHorizontalAlign(PalTextBoxLayout* out, void* p);
+void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
+void DrawWrappedAlignedText(PalTextReader* reader, PalTextBoxLayout* out, s32 zero, PacketWriter* gs);
 
-void DrawCounterCaption(Obj_1AB198_eu* self)
+void DrawCounterCaption(PalCounterCaption* self)
 {
-    u8 out[0x20];
+    PalTextBoxLayout out;
     S32P packed;
     s32 held;
-    s32 tmp[4];
-    u8 buf[0xC0];
+    Quad4 col;
+    PalTextReader buf;
     f32 scale;
     f32 px;
     f32 py;
-    Glob_1AB198_eu* g;
+    PalPauseMenu* g;
 
-    if (self->f8 == 0) {
+    if (self->text[0] == 0) {
         return;
     }
-    g = (Glob_1AB198_eu*)&g_pauseMenuElement;
+    g = (PalPauseMenu*)&g_pauseMenuElement;
     scale = 1.0f;
-    if (g->f560 != 0) {
-        scale = g->f594;
+    if (g->mode != 0) {
+        scale = g->fade;
     }
-    packed = self->f518;
-    void* q = self->f408;
+    packed = self->colorWord;
+    void* q = &self->lines;
     ((u8*)&packed)[3] = (u8)(s32)(scale * 255.0f);
     held = packed.v;
-    px = self->f544;
-    py = self->f548;
-    ((TextBoxLayout*)out)->Pos(self->f52c, self->f530);
-    ((TextBoxLayout*)out)->Size(px, py);
-    tmp[0] = held;
-    ((TextBoxLayout*)out)->Color(&tmp[0]);
-    SetTextLayoutHorizontalAlign(out, q);
-    ((TextBoxLayout*)out)->SetVerticalAlign(0);
-    SetTextLayoutVerticalPlacement(out, 0);
-    PushFontScale(self->f4, self->f51c, self->f51c);
-    InitWideTextReader(buf, &self->f8, self->f4, 0);
-    DrawWrappedAlignedText(buf, out, 0, &g_gsPacketWriter);
-    PopFontScale(self->f4);
+    px = self->w;
+    py = self->h;
+    out.Pos(self->x, self->y);
+    out.Size(px, py);
+    col.w[0] = held;
+    out.Color(&col.w[0]);
+    SetTextLayoutHorizontalAlign(&out, q);
+    out.SetVerticalAlign(0);
+    SetTextLayoutVerticalPlacement(&out, 0);
+    PushFontScale(self->font, self->scale, self->scale);
+    InitWideTextReader(&buf, self->text, self->font, 0);
+    DrawWrappedAlignedText(&buf, &out, 0, &g_gsPacketWriter);
+    PopFontScale(self->font);
 }

@@ -1,18 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: state, f254 and p258 sit 784 (0x310) bytes further on than in US.
-typedef void (*VFn_1AA8F0)(void* self, s32 flag);
-
-struct Obj_1AA8F0_eu {
-    VFn_1AA8F0* vtbl;
-    u8 pad0[0x250 - 4 + 0x310];
-    s32 state;
-    f32 f254;
-    f32* p258;
-};
-
-void ShowScreenElement(Obj_1AA8F0_eu* self)
+#include "pal_screen_element.h"
+// PAL: mode, since and clock sit 784 (0x310) bytes further on than in US.
+void ShowScreenElement(PalScreenElement* self)
 {
-    s32 s = self->state;
+    s32 s = self->mode;
     if (s == 2) {
         goto store;
     }
@@ -26,8 +17,8 @@ void ShowScreenElement(Obj_1AA8F0_eu* self)
         return;
     }
 call:
-    self->vtbl[16](self, 1);
+    self->vt->setMode((ScreenElement*)self, 1);
     return;
 store:
-    self->f254 = *self->p258;
+    self->since = *self->clock;
 }

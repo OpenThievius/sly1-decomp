@@ -1,21 +1,16 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's own definition: draws the four fading corner marks; the object's fields sit at other offsets.
-struct Obj_eu_135228
-{
-    u8 pad0[0x570];
-    s32 f570;
-    u8 pad1[0x5BC - 0x574];
-    s32 f5BC[4];
-    f32 f5CC[4];
-};
+#include "pal_screen_element.h"
+// PAL's own definition: draws the four fading corner marks; the box's state and blocks sit at
+// 0x570 and 0x5BC (US 0x260 and 0x330).
+void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* q);
 
-void DrawTextPanelBlocks(Obj_eu_135228* self, PacketWriter* q)
+void DrawTextPanelBlocks(PalCaptionBox* self, PacketWriter* q)
 {
-    if (self->f570 == 1)
+    if (self->state == 1)
     {
         if ((u32)GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING)
         {
-            DrawTextPanelMarkers((CaptionBox*)self, q);
+            DrawTextPanelMarkers(self, q);
         }
         u32 mask;
         GetEpisodeBlueprintsReward(&mask);
@@ -31,8 +26,8 @@ void DrawTextPanelBlocks(Obj_eu_135228* self, PacketWriter* q)
             f32 t = Cosine(g_gameClock.time * g_panelBlockPulseRate[0]) * 0.5f + 0.5f;
             for (u32 i = 0; i < 4; i++)
             {
-                f32 r = ApproachValueWithRamp(self->f5CC[i], self->f5BC[i] ? 1.0f : 0.0f, g_gameClock.dt, (RampProfile*)&g_panelBlockPulseRate[2], 0);
-                self->f5CC[i] = r;
+                f32 r = ApproachValueWithRamp(self->blockB[i], self->blockA[i] ? 1.0f : 0.0f, g_gameClock.dt, (RampProfile*)&g_panelBlockPulseRate[2], 0);
+                self->blockB[i] = r;
                 for (s32 j = 0; j < 4; j++)
                 {
                     out[j] = (s32)((1.0f - r) * (f32)c2[j] + r * t * (f32)c1[j] + r * (1.0f - t) * (f32)c0[j]);

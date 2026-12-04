@@ -159,19 +159,6 @@ s32 IsObjectOfKind(BaseObject* list, s32 key);
 // An entry of PlacedObject::partStates: its word at +8.
 struct PartState { u8 pad[8]; s32 value; };
 
-// One of the 0x70-byte parts at PlacedObject::drawParts: the kind and the value
-// func_00126BC0 gives each.
-struct DrawPart {
-    u8 pad00[0x14];
-    s32 type;               // 0x14
-    u8 pad18[0x6C - 0x18];
-    union {
-        s32 value;          // 0x6C
-        void* object;       // 0x6C: type 2's, the object drawing it (func_00126BC0)
-    };
-};
-
-
 extern f32 g_valueRampProfile[4];
 extern f32 g_frameStep;
 
@@ -1974,7 +1961,6 @@ void DrawPlacedObject(PlacedObject* self, void* b, void* m)
     self->desc02()->m26(self, b, src);
 }
 
-// A part of a placed object's model (drawParts, 0x70 bytes each): what func_00126270 reads of it.
 // The 0x80-byte request func_00126270 queues for each part it draws (DrawModelPart).
 struct __attribute__((aligned(16))) ModelPartRequest {
     void* fn;               // 0x00
@@ -1990,7 +1976,7 @@ struct __attribute__((aligned(16))) ModelPartRequest {
 };
 
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
-void BuildCameraFacingMatrix(void* unused0, Camera* cam, void* unused2, f32* pos, Mat4A* m);
+void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, Mat4A* m);
 
 // Queues one draw request (DrawModelPart) for each visible model part of the object: builds the
 // object's transform, skips parts hidden by the camera mask or outside the camera planes, and
@@ -2031,13 +2017,13 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
             if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), d, ones, Vu0::Q(r)) ^ 0xF0) != 0) {
                 continue;
             }
-            if (ComputeCameraDistanceFade(cam, d, &fade, radius, part->nearFade) == 0) {
+            if (ComputeCameraDistanceFade(cam, d, &fade, radius, part->outerFadeDistance) == 0) {
                 continue;
             }
             rec.block.outerFade = alpha * fade;
-            if (part->usesFarFade != 0) {
-                if (part->farFade < part->nearFade) {
-                    if (ComputeCameraDistanceFade(cam, d, &fade, part->radius, part->farFade) == 0) {
+            if (part->nmorphs != 0) {
+                if (part->innerFadeDistance < part->outerFadeDistance) {
+                    if (ComputeCameraDistanceFade(cam, d, &fade, part->radius, part->innerFadeDistance) == 0) {
                         rec.block.innerFade = 0.0f;
                     } else {
                         rec.block.innerFade = glow * fade;
@@ -2109,9 +2095,9 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
                 break;
             }
         }
-        ModelPartHook* hook = part->hook;
-        if (hook != 0 && hook->vt->m04 != 0) {
-            hook->vt->m04(hook, self, &rec);
+        CursorAnimator* animator = part->animator;
+        if (animator != 0 && animator->methods->followObject != 0) {
+            animator->methods->followObject(animator, self, &rec);
         }
         if (part->matrix != 0 || part->cameraFacing != 0) {
             Mat4A saved = *(Mat4A*)&rec.block;
@@ -2218,20 +2204,21 @@ void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt)
     SetObjectTreeRecordValue(self, *(u32*)color);
 }
 
-// Sets every draw part of the object and its placed-object children to type 2 with the given value.
-void SetObjectTreeRecordsValue(PlacedObject* object, void* value)
+// Gives every model part of the object and of its placed-object children to the sparkle that has
+// taken hold of the object: draw kind 2, lit by the sparkle's sprite (DrawModelPart).
+void SetObjectTreeRecordsValue(PlacedObject* object, void* sparkle)
 {
     ListFrame frame;
     for (s32 i = 0; i < object->drawPartCount; i++) {
         // address arithmetic over a variable index
-        DrawPart* record = (DrawPart*)((u8*)object->drawParts + i * 0x70);
-        record->type = 2;
-        record->object = value;
+        ModelPart* record = (ModelPart*)((u8*)object->drawParts + i * 0x70);
+        record->kind = 2;
+        record->sparkle = (HeldItemSparkle*)sparkle;
     }
     PlacedObject* child = (PlacedObject*)object->children.head;
     while (child != 0) {
         if ((child->desc->flags & 1) != 0)
-            SetObjectTreeRecordsValue(child, value);
+            SetObjectTreeRecordsValue(child, sparkle);
         child = (PlacedObject*)child->next;
     }
 }
@@ -2290,7 +2277,7 @@ void FadeOutPlacedObject(Collider* self, f32 time)
 // for the later &k, where retail forms it again for the call. Each product is a matrix made where
 // it is declared, so MultiplyMatrices builds it in place; the first lives in its own block, and
 // the second takes its stack slot, as retail's frame shows.
-void BuildCameraFacingMatrix(void* unused0, Camera* cam, void* unused2, f32* pos, Mat4A* m)
+void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, Mat4A* m)
 {
     Vec4 a;
     Mat3 rot;
@@ -5444,19 +5431,21 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
         StopStreamVoice();
         break;
     case 0: {
-#define Q_12D5D0 ((SoundChoice*)msg->a8.p)
+// The message's sound choice, read from the message at each use: retail reloads the pointer
+// after every call, which a local copy does not give.
+#define SOUND_CHOICE ((SoundChoice*)msg->a8.p)
         s32 idx;
         s32 busy;
         s32 id;
         Collider* tgt;
-        if (Q_12D5D0->count < 2) {
+        if (SOUND_CHOICE->count < 2) {
             idx = 0;
         } else {
-            s32 r = RandomIntInRange(0, Q_12D5D0->count - 2);
-            idx = (Q_12D5D0->cur + r + 1) % Q_12D5D0->count;
-            Q_12D5D0->cur = idx;
+            s32 r = RandomIntInRange(0, SOUND_CHOICE->count - 2);
+            idx = (SOUND_CHOICE->cur + r + 1) % SOUND_CHOICE->count;
+            SOUND_CHOICE->cur = idx;
         }
-        id = Q_12D5D0->ids[idx];
+        id = SOUND_CHOICE->ids[idx];
         if (id == -1) {
             return;
         }
@@ -5464,21 +5453,21 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
         if (self->p50 != 0 && busy != 0) {
             return;
         }
-        if (Q_12D5D0->target != -1) {
-            tgt = (Collider*)FindFirstObjectById(world, 0x104, Q_12D5D0->target, self->object ? self->object : (void*)self->anim);
+        if (SOUND_CHOICE->target != -1) {
+            tgt = (Collider*)FindFirstObjectById(world, 0x104, SOUND_CHOICE->target, self->object ? self->object : (void*)self->anim);
         } else {
             tgt = (Collider*)self->object;
         }
         if (tgt != 0) {
-            StartSoundEffect(id, busy ? (PlayingSound**)&self->p50 : 0, tgt, 0, (f32)Q_12D5D0->farRange, (f32)Q_12D5D0->nearRange, Q_12D5D0->baseVolume,
-                          Q_12D5D0->pitch, Q_12D5D0->startParam, 0, 0);
+            StartSoundEffect(id, busy ? (PlayingSound**)&self->p50 : 0, tgt, 0, (f32)SOUND_CHOICE->farRange, (f32)SOUND_CHOICE->nearRange, SOUND_CHOICE->baseVolume,
+                          SOUND_CHOICE->pitch, SOUND_CHOICE->startParam, 0, 0);
             if (busy && self->p50 != 0) {
                 tgt->desc->m0E(tgt, 8, self->p50);
             }
         } else {
             StartSoundEffect(id, busy ? (PlayingSound**)&self->p50 : 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         }
-#undef Q_12D5D0
+#undef SOUND_CHOICE
         break;
     }
     case 1:

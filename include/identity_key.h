@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A 32-byte key: eight words, of which two (the third and the seventh) identify it. Two keys
 // are the same when they are one, or when both exist and (w[2] ^ w[6]) of each agree: the test
-// func_001600A0 runs over D_00247AF0 and that Key_18F198::Same, Key_1F00F0::Same and
+// func_001600A0 runs over D_00247AF0 and that func_0018F198, func_001F00F0 and
 // SessionKey::Same inline. Written for this project from what retail's code does
 // (build/swarm/st3/groups.tsv, g2307 and g4680).
 //
@@ -16,8 +16,8 @@
 
 struct IdentityKey {
     union {
-        u32 words[8];           // 0x00: Key_18F198, Entry_247AF0 (u32)
-        s32 signedWords[8];           // 0x00: Ent_18E410, Key_1F00F0, SessionKey, Ent_1600A0 (s32 words 2 and 6)
+        u32 words[8];           // 0x00: func_0018F198, D_00247AF0's entries (u32)
+        s32 signedWords[8];           // 0x00: func_0018E410, func_001F00F0, SessionKey, func_001600A0 (s32 words 2 and 6)
     };
 };
 

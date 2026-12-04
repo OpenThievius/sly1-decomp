@@ -1,52 +1,49 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL lays Obj_11A338 out 0x310 bytes later from 0x208 on, no longer sets the current
-// entry here, takes the name from entry offset 8, and fetches the message with func_eu_001DDAB0(0xAA).
-void SetupScreenElementText(void* self);
-void SetScreenElementScale(void* self, f32 v);
-void SetScreenElementHoldTime(void* self, f32 v);
-void SetBestTimeState(SprintCaption* self, s32 n);
-struct Ent_11A338_eu { u32 pad0; f32 f4; void* w8; };
-struct Obj_11A338_eu;
-struct VTab_11A338_eu { u8 pad[0x20]; void (*f20)(Obj_11A338_eu*, const char*); u8 pad2[0x38 - 0x24]; void (*f38)(Obj_11A338_eu*); };
-struct Obj_11A338_eu { VTab_11A338_eu* vt; u8 pad0[0x518 - 4]; s32 color; u8 pad1[4]; void** slot; u8 pad2[0x57C - 0x524]; s32 f26c; s32 f270; };
+#include "pal_screen_element.h"
+// PAL: the element's fields from color on sit 0x310 later; the commentary record is not taken
+// from the level entry, whose credits are at offset 8, and the prompt is text id 0xAA.
+void SetupScreenElementText(PalScreenElement* self);
+void SetScreenElementScale(PalScreenElement* self, f32 v);
+void SetScreenElementHoldTime(PalScreenElement* self, f32 v);
+void SetBestTimeState(PalSprintCaption* self, s32 n);
 const char* GetTextTableEntry(s32 id);
 
-void InitCommentaryPromptElement(Obj_11A338_eu* self)
+void InitCommentaryPromptElement(PalSprintCaption* self)
 {
-    Ent_11A338_eu* e;
+    PalLevelEntry* e;
 
     SetupScreenElementText(self);
-    e = (Ent_11A338_eu*)FindLevelEntry((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
+    e = (PalLevelEntry*)FindLevelEntry((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
     if (e) {
-        if (e->f4 != 0.0f) {
-            g_currentWorld->timerDuration = e->f4;
+        if (e->timerDuration != 0.0f) {
+            g_currentWorld->timerDuration = e->timerDuration;
         }
         if (g_currentWorld->creditsText == 0 || !GetStringLength((const char*)g_currentWorld->creditsText)) {
-            g_currentWorld->creditsText = e->w8;
+            g_currentWorld->creditsText = (void*)e->credits;
         }
     }
     if (IsFontLoaded(2)) {
-        self->slot = (void**)&g_commentaryFrameStyle;
-        *self->slot = GetFontById(2);
+        self->frame = (Font**)&g_commentaryFrameStyle;
+        *self->frame = GetFontById(2);
     }
     SetScreenElementScale(self, 0.6f);
-    *(s32*)((u8*)self + 0x518) = (s32)0xDF7F7F7Fu;
+    *(s32*)&self->color = (s32)0xDF7F7F7Fu;
     if (IsSprintUnlocked(g_currentWorld, (g_saveData->episodeIndex << 8) | g_saveData->levelIndex)) {
-        SetBestTimeState((SprintCaption*)self, SPRINT_CAPTION_STATE_AVAILABLE);
+        SetBestTimeState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {
-        SetBestTimeState((SprintCaption*)self, SPRINT_CAPTION_STATE_OFF);
+        SetBestTimeState(self, SPRINT_CAPTION_STATE_OFF);
     }
     if (g_currentLevel->bits & 8) {
         if (CommentaryRecord::differs((CommentaryRecord*)g_currentWorld->commentaryRecord)) {
-            self->vt->f20(self, GetTextTableEntry(0xAA));
+            self->vt->setText((ScreenElement*)self, GetTextTableEntry(0xAA));
             SetScreenElementHoldTime(self, 5.0f);
-            self->vt->f38(self);
-            self->f26c = 1;
+            self->vt->show((ScreenElement*)self);
+            self->pressed = 1;
         } else {
-            self->f26c = 0;
+            self->pressed = 0;
         }
     } else {
-        self->f26c = 0;
+        self->pressed = 0;
     }
     self->f270 = 0;
 }

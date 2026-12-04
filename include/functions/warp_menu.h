@@ -188,6 +188,7 @@ void WriteVifDirectFromWriter(PacketWriter* a0, PacketWriter* a1);
 void InitValueListObject(ValueListObject* self);
 void LoadValueList(ValueListObject* self, void* src);
 s32 ExpandMaskThroughTable(ValueListObject* self, s32 bits);
+void QueryValueTreeMask(ValueListObject* self, sptr node, u128 point, f32 radius, s32* out);
 void QueryValueListMask(ValueListObject* self, f32 radius, u128* vec, s32* out);
 void InitAttachedSet(AttachedSet* self);
 void StartAttachedSet(AttachedSet* self);

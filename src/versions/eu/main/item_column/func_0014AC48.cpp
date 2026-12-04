@@ -1,34 +1,23 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's entries start at 0x574 with a 0x570 stride, call SetupScreenElementText and SetScreenElementScale(0.5) and skip the sub-object writes.
-typedef void (*VFn_14AC48)(void* self);
-void SetScreenElementSlideInTime(void* self, f32 v);
-void SetScreenElementSlideOutTime(void* self, f32 v);
-void SetScreenElementHoldTime(void* self, f32 v);
-struct Entry_14AC48_eu {
-    VFn_14AC48* vtbl;
-    u8 pad0[0x520 - 0x4];
-    s32 f520;
-    u8 pad1[0x570 - 0x524];
-};
+#include "pal_screen_element.h"
+// PAL's items start at 0x574, 0x570 apart; each is set up with SetScreenElementScale(0.5) where US
+// writes its font's scale.
+void SetupScreenElementText(PalScreenElement* self);
+void SetScreenElementScale(PalScreenElement* self, f32 v);
+void SetScreenElementSlideInTime(PalScreenElement* self, f32 v);
+void SetScreenElementSlideOutTime(PalScreenElement* self, f32 v);
+void SetScreenElementHoldTime(PalScreenElement* self, f32 v);
 
-struct Obj_14AC48_eu {
-    u8 pad0[0x574];
-    Entry_14AC48_eu e[4];
-};
-
-void SetupScreenElementText(void* self);
-void SetScreenElementScale(void* self, f32 v);
-
-void SetupItemColumn(Obj_14AC48_eu* self)
+void SetupItemColumn(PalStackedCaptionGroup* self)
 {
-    Entry_14AC48_eu* e;
+    PalButtonHintElement* e;
     u32 i;
 
     SetupScreenElementText(self);
-    e = self->e;
+    e = self->items;
     for (i = 0; i < 4; i++) {
-        e->vtbl[1](e);
-        e->f520 = 0;
+        e->vt->setUp((ScreenElement*)e);
+        e->frame = 0;
         SetScreenElementScale(e, 0.5f);
         SetScreenElementSlideInTime(e, 1.0f);
         SetScreenElementSlideOutTime(e, 1.0f);

@@ -14,20 +14,23 @@
 
 #include "common.h"
 
+// What a pool calls on an entry's payload when its collector frees the entry.
+typedef void (*PoolRemoveFn)(void* payload);
+
 struct EntryPool {
     s32 stride;             // 0x00: size + 8 (func_0011C128); func_0011C288 multiplies by it
     s32 count;              // 0x04: entries (func_0011C128)
     u8* mem;                // 0x08: func_0011C128, func_0011C288
     void* freeList;         // 0x0C: the first free entry (func_0011C128, func_0011C2E8)
     union {
-        s32 live;           // 0x10: cleared by func_0011C128 (Pool_11C128)
+        s32 live;           // 0x10: cleared by func_0011C128
         void* liveHead;     // 0x10: the first live entry (func_0011C2A0, func_0011C2B0, func_0011C2E8)
     };
     union {
-        s32 high;           // 0x14: cleared by func_0011C128 (Pool_11C128)
+        s32 high;           // 0x14: cleared by func_0011C128
         void* liveMark;     // 0x14: the end mark of the live list: func_0011C2A0 sets it to the head, func_0011C2E8 sweeps after it
     };
-    void* removeCallback;   // 0x18: set by func_0011BF70; func_0011C2E8 calls it on removal
+    PoolRemoveFn removeCallback; // 0x18: set by func_0011BF70; func_0011C2E8 calls it on removal
     s32 pad1C;              // 0x1C
 
     EntryPool() { removeCallback = 0; }

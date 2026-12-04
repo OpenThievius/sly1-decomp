@@ -1,26 +1,25 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the three node pointers are at 0x580, 0x584 and 0x588 (US 0x270, 0x274, 0x278).
-struct Obj_1E7460_eu;
+#include "pal_screen_element.h"
+// PAL: the three object pointers are at 0x580, 0x584 and 0x588 (US 0x270, 0x274, 0x278).
 void SetObjectTreeRecordsValue(PlacedObject* object, void* value);
-struct Obj_1E7460_eu { u8 pad0[0x580]; PlacedObject* f580; PlacedObject* f584; PlacedObject* f588; };
 
-void ApplyArcTarget(Obj_1E7460_eu* self)
+void ApplyArcTarget(PalHeldItemSparkle* self)
 {
-    PlacedObject* cur = self->f584;
-    if (self->f580 == cur) {
+    PlacedObject* cur = (PlacedObject*)self->current;
+    if ((PlacedObject*)self->target == cur) {
         return;
     }
     if (cur != 0) {
-        if (!(g_displayMode == 4 && cur == self->f588)) {
+        if (!(g_displayMode == 4 && cur == (PlacedObject*)self->special)) {
             cur->desc->m03(cur);
         }
     }
-    self->f584 = self->f580;
-    if (self->f584 != 0) {
-        self->f584->desc->m02(self->f584);
+    self->current = self->target;
+    if (self->current != 0) {
+        ((PlacedObject*)self->current)->desc->m02((PlacedObject*)self->current);
         if (g_displayMode != 4) {
-            SetObjectTreeRecordsValue(self->f584, self);
+            SetObjectTreeRecordsValue((PlacedObject*)self->current, self);
         }
-        self->f584->flags |= 0x100000000UL;
+        ((PlacedObject*)self->current)->flags |= 0x100000000UL;
     }
 }

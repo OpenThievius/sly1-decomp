@@ -4,10 +4,11 @@
 #define W(o, off) (*(s32*)((u8*)(o) + (off)))
 #define P(o, off) (*(void**)((u8*)(o) + (off)))
 #define O(o, off) (*(PairController**)((u8*)(o) + (off)))
-// PAL: the packed word of D_002701F8 is at 0x5B0 (not 0x324) and the two slots of D_0026D0C8 are at 0x574 and 0x578 (not 0x264 and 0x268).
-struct __attribute__((packed)) Packed_1A4EF0_eu { u8 pad[0x5B0]; s32 v __attribute__((packed)); };
-struct Glob_1A4EF0_eu { u8 pad[0x5B0]; void* v; };
-struct Tab_1A4EF0_eu { u8 pad[0x574]; void* f574; void* f578; };
+#include "pal_screen_element.h"
+// PAL: the caption box's child is at 0x5B0 (not 0x324) and the count caption's target and limit
+// at 0x574 and 0x578 (not 0x264 and 0x268).
+// The child stored through a packed view in state 1, as US stores it through PtrP.
+struct __attribute__((packed)) PalCaptionBoxPacked { u8 pad0[0x5B0]; s32 child; };
 
 void SetPairControllerState(PairController* self, s32 state)
 {
@@ -33,14 +34,14 @@ void SetPairControllerState(PairController* self, s32 state)
         }
         s32 w = W(self, 0x658);
         if (w) {
-            ((Packed_1A4EF0_eu*)&g_typedTextCaptionBox)->v = w;
+            ((PalCaptionBoxPacked*)&g_typedTextCaptionBox)->child = w;
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         }
         break;
     }
     case 2: {
-        ((Tab_1A4EF0_eu*)&g_pairControllerCountCaption)->f574 = &self->finishedCount;
-        ((Tab_1A4EF0_eu*)&g_pairControllerCountCaption)->f578 = &self->limit3B8;
+        ((PalCounterCaption*)&g_pairControllerCountCaption)->target = &self->finishedCount;
+        ((PalCounterCaption*)&g_pairControllerCountCaption)->limit = &self->limit3B8;
         SetWorldActiveFollower(self->world, self);
         break;
     }
@@ -48,7 +49,7 @@ void SetPairControllerState(PairController* self, s32 state)
         v = FindFirstObjectById(self->world, 0x105, 0x33D, 0);
         P(self, 0x658) = v;
         if (v) {
-            ((Glob_1A4EF0_eu*)&g_typedTextCaptionBox)->v = v;
+            ((PalCaptionBox*)&g_typedTextCaptionBox)->child = v;
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         }
         for (o = O(self, 0x384); o; o = O(o, 0x5B0)) SetPairedState((PairedObject*)o, 8);
@@ -58,7 +59,7 @@ void SetPairControllerState(PairController* self, s32 state)
         v = FindFirstObjectById(self->world, 0x105, 0x33E, 0);
         P(self, 0x658) = v;
         if (v) {
-            ((Glob_1A4EF0_eu*)&g_typedTextCaptionBox)->v = v;
+            ((PalCaptionBox*)&g_typedTextCaptionBox)->child = v;
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         }
         for (o = O(self, 0x384); o; o = O(o, 0x5B0)) {

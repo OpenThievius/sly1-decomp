@@ -51,7 +51,6 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 struct EffectEndHook;
 struct World;
 struct __attribute__((aligned(16))) ColorQuad { f32 v[4]; };
-typedef s32 (*VFn_1B7818)(void* self);
 struct AgentNotification;
 struct Agent;
 // A class descriptor of two words: the parent's and the class id (config/us/classes.tsv, kind head).
@@ -1225,13 +1224,13 @@ void EnterFlashlightAgentState(FlashlightAgent* self, s32 evt, Animation* arg)
     self->lookTarget = *(s32*)((u8*)self + (self->state << 3) + 0xC3C);
 }
 
-// Whether the target is in range by the base test and by the class's own method (slot 91).
+// Whether the target is in range by the base test and by the class's own method (slot 87).
 s32 CanFlashlightAgentAttackTarget(FlashlightAgent* self)
 {
     if (CanAgentAttackTarget(self) == 0) {
         return 0;
     }
-    return ((VFn_1B7818*)self->desc)[91](self);
+    return self->desc08()->m57(self);
 }
 
 // The agent's answer to a search poll: 1 in state 11, 2 in state 6 once a clip has ended and

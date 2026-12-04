@@ -1,33 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's DrawSlidingGlyphElement (US func_001ACAA8): the fields moved (+0x310) for a wide text at
+#include "pal_screen_element.h"
+// PAL's DrawSlidingGlyphElement (US func_001ACAA8): the fields moved (+0x310) for a 16-bit text at
 // +8, its length by func_eu_001E3018, and the extra func_eu_001374E0 call on the frame's layout.
-struct Element_eu_1AD800 {
-    void* vt;               // 0x000
-    Font* font;             // 0x004
-    u16 text[0x288];        // 0x008: the text, wide
-    s32 color;              // 0x518
-    f32 scale;              // 0x51C
-    Font** frame;           // 0x520
-    u8 pad524[0x530 - 0x524];
-    f32 y;                  // 0x530
-    f32 shownX;             // 0x534
-    f32 shownY;             // 0x538
-    f32 hiddenX;            // 0x53C
-    f32 hiddenY;            // 0x540
-    f32 w;                  // 0x544
-    f32 h;                  // 0x548
-    f32 blend;              // 0x54C
-    u8 pad550[0x560 - 0x550];
-    s32 mode;               // 0x560
-};
-
-void DrawScreenElementText(void* self);
+void DrawScreenElementText(PalScreenElement* self);
 s32 GetWideStringLength(u16* text);
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
 
-void DrawSlidingGlyphElement(Element_eu_1AD800* self)
+void DrawSlidingGlyphElement(PalScreenElement* self)
 {
-    LayoutBuilder out;
+    PalLayoutBuilder out;
     s32 n;
     s32 i;
     f32 c;

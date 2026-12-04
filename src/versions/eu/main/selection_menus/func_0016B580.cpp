@@ -1,40 +1,21 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: f250, p260 and f264 sit 784 (0x310) bytes further on than in US; from f2D0 on nothing moves.
-struct Obj_16B580_eu {
-    u8 pad0[0x2D0];
-    s32 f2D0;
-    s32 f2D4;
-    f32 f2D8;
-    u8 pad2DC[4];
-    StateWalker* f2E0;
-    u8 pad2E4[0x308 - 0x2E4];
-    void* f308;
-    u8 pad30C[0x33C - 0x30C];
-    void* f33C;
-    u8 pad340[0x250 + 0x310 - 0x340];
-    s32 f250;
-    u8 pad254[0xC];
-    Obj_16B580_eu* p260;
-    s32 f264;
-};
+#include "pal_screen_element.h"
+// PAL: the caption's mode, object and sound sit 0x310 further on than in US (PalObjectScreenCaption),
+// as do the movie selector's and the map screen list's; the object's own fields do not move.
 
-void ShowCurrentObjectCaptions(Obj_16B580_eu* o);
-void ConfirmCurrentObjectChoice(Obj_16B580_eu* o);
-void MoveCurrentObjectChoice(Obj_16B580_eu* o, PadRecord* a);
-
-void HandleSelectionCaptionInput(Obj_16B580_eu* self, PadRecord* arg)
+void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* arg)
 {
-    if (self->p260 == 0) {
+    if (self->node == 0) {
         return;
     }
-    if (self->p260->f2E0 == 0) {
+    if (((CurrentPlacedObject*)self->node)->walkers[0].walker == 0) {
         return;
     }
-    if (self->f264 != 0) {
+    if (self->sound != 0) {
         if (CheckStreamVoicePending() != 0) {
             PollIopCommands();
         }
-        self->f264 = HasStreamVoice();
+        self->sound = HasStreamVoice();
     }
     if (D_00272420 != 0) {
         return;
@@ -42,32 +23,31 @@ void HandleSelectionCaptionInput(Obj_16B580_eu* self, PadRecord* arg)
     if (g_activeStepSequence != 0) {
         return;
     }
-    self = self->p260;
-    StateWalker* p = self->f2E0;
-    if (self->f308 != 0) {
-        if (self->f308 == self->f33C) {
+    CurrentPlacedObject* o = (CurrentPlacedObject*)self->node;
+    StateWalker* p = o->walkers[0].walker;
+    if (o->pendingSequence != 0) {
+        if (o->pendingSequence == o->sequences[0]) {
             StartMemoryCardSave(&g_memoryCard);
         }
-        ChooseStepSequenceState((StepSequence*)self->f308);
-        self->f308 = 0;
+        ChooseStepSequenceState((StepSequence*)o->pendingSequence);
+        o->pendingSequence = 0;
     }
-    ShowCurrentObjectCaptions(self);
+    ShowCurrentObjectCaptions(o);
     f32 delay = 0.3f;
-    if (self->f2D4 == 1 && (p->currentEntry == p->index || delay <= g_gameClock.time - self->f2D8)) {
-        s32 idx = self->f2D0;
+    if (o->keyIndex == 1 && (p->currentEntry == p->index || delay <= g_gameClock.time - o->choiceTime)) {
+        s32 idx = o->choice;
         if (idx == 0) {
-            Obj_16B580_eu* g = (Obj_16B580_eu*)&g_movieSelector;
-            if (g->f250 != 0) {
+            if (((PalMovieSelector*)&g_movieSelector)->mode != 0) {
                 return;
             }
             PushStackElement(&g_elementStack, &g_movieSelector);
             return;
         }
-        Obj_16B580_eu* g = (Obj_16B580_eu*)&g_mapScreenList;
-        if (g->f250 != 0) {
+        PalWarpPageList* list = (PalWarpPageList*)&g_mapScreenList;
+        if (list->mode != 0) {
             return;
         }
-        g->p260 = *(Obj_16B580_eu**)((u8*)&g_mapScreenList + idx * 4 + 0x264 + 0x310);
+        list->current = list->nodes[idx];
         PushStackElement(&g_elementStack, &g_mapScreenList);
         return;
     }
@@ -81,8 +61,8 @@ void HandleSelectionCaptionInput(Obj_16B580_eu* self, PadRecord* arg)
     }
     if ((arg->flags & 0x140) != 0) {
         ClearPadPressedBits(arg, 0x140);
-        ConfirmCurrentObjectChoice(self);
+        ConfirmCurrentObjectChoice(o);
         return;
     }
-    MoveCurrentObjectChoice(self, arg);
+    MoveCurrentObjectChoice(o, arg);
 }

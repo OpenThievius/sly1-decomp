@@ -1,71 +1,62 @@
 // SPDX-License-Identifier: CC0-1.0
-// SIZE 732/708, checked 2026-11-01
-// Still differs: Label draw with slide-in offset and backdrop box; ours 24 bytes longer (732 vs 708): &L still cached in extra saved registers (s0/s4) where retail recomputes addiu a0,sp,16.
-// Draws a label with a slide-in offset; when the owner is absent also draws a translucent backdrop box, then the text.
-struct __attribute__((packed)) PW_eu_1AE138 { s32 v; };
-struct Actor_eu_1AE138 {
-    u8 pad0[4]; Font* p4; u16 f08; u8 pad1[0x518 - 0xA]; PW_eu_1AE138 col; f32 f51C; u8 pad2[0x534 - 0x520];
-    f32 f534; f32 f538; u8 pad3[0x544 - 0x53C]; f32 f544; f32 f548; f32 f54C;
-    u8 pad4[0x974 - 0x550]; void* f974;
-};
-struct Out_eu_1AE138;
-void SetTextLayoutVerticalPlacement(Out_eu_1AE138* out, s32 v);
-// PAL's layout, a word longer (text_box_layout.h): the base's horizontalAlign is PAL's line record,
-// its verticalAlign PAL's horizontal alignment, and the word added here PAL's vertical one.
-struct Out_eu_1AE138 : LayoutBuilder {
-    s32 palVerticalAlign;  // 0x1C
+#include "pal_screen_element.h"
+// PAL's DrawMessageElement: the copied caption's text with a slide-in offset while it announces
+// (0x974); when it does not, a translucent backdrop box first. D_eu_00275E98 is PAL's
+// g_typedTextCaptionBox, D_eu_00274868 its g_mapScreenList and D_eu_0027939C its D_0027240C; the
+// screen is PAL's 512 lines high and the layout has a fourth word (func_eu_001374E0).
+struct PalMessageLayout;
+void SetTextLayoutVerticalPlacement(PalMessageLayout* out, s32 v);
+// PAL's layout (PalLayoutBuilder) with PAL's setter of its vertical alignment.
+struct PalMessageLayout : PalLayoutBuilder {
     void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
 };
-struct Globals_eu_1AE138 { u8 pad0[0x560]; s32 f560; u8 pad1[0xC]; s32 f570; };
-struct Mode_eu_1AE138 { u8 pad0[0x56C]; s32 f56C; struct Owner_eu_1AE138* f570; };
-struct Owner_eu_1AE138 { u8 pad0[0x2D0]; s32 f2D0; };
-extern Globals_eu_1AE138 D_eu_00275E98;
-extern Mode_eu_1AE138 D_eu_00274868;
+extern PalCaptionBox D_eu_00275E98;
+extern PalWarpPageList D_eu_00274868;
 extern f32 D_eu_0027939C;
 extern u8 D_eu_00263590[];
-void InitWideTextReader(void* buf, void* name, void* p, s32 zero);
-void DrawWrappedAlignedText(void* buf, Out_eu_1AE138* out, s32 zero, void* d);
+void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
+void DrawWrappedAlignedText(PalTextReader* reader, PalMessageLayout* out, s32 zero, void* d);
 
-void DrawMessageElement(Actor_eu_1AE138* self)
+void DrawMessageElement(PalCopiedTextCaption* self)
 {
-    PW_eu_1AE138 c;
-    Out_eu_1AE138 L;
-    PW_eu_1AE138 slot;
-    u8 buf[0xC0];
+    S32P c;
+    PalMessageLayout L;
+    S32P slot;
+    PalTextReader buf;
     f32 phase;
     f32 slide;
     f32 f12;
-    if (self->f08 == 0) {
+    if (self->text[0] == 0) {
         return;
     }
-    if (D_eu_00275E98.f560 != 0) {
-        if ((u32)(D_eu_00275E98.f570 - 1) < 2) {
+    if (D_eu_00275E98.mode != 0) {
+        if ((u32)(D_eu_00275E98.state - 1) < 2) {
             return;
         }
     }
-    if (self->f974 != 0) {
+    if (self->announce != 0) {
         phase = 1.0f;
         slide = (phase - D_eu_0027939C) * 54.305084f;
     } else {
-        phase = self->f54C;
+        phase = self->blend;
         slide = 0.0f;
     }
-    c = self->col;
+    c = self->colorWord;
     ((u8*)&c)[3] = (u8)((f32)((u8*)&c)[3] * phase);
-    f32 f544 = self->f544;
-    f32 f548 = self->f548;
+    f32 w = self->w;
+    f32 h = self->h;
     s32 s0v = c.v;
-    L.Pos(self->f534, self->f538 + slide);
-    L.Size(f544, f548);
+    L.Pos(self->shownX, self->shownY + slide);
+    L.Size(w, h);
     slot.v = s0v;
     L.Color(&slot.v);
     L.SetHorizontalAlign(0);
     L.SetVerticalAlign(0);
     L.SetVerticalPlacement(0);
-    if (self->f974 == 0) {
+    if (self->announce == 0) {
         PacketWriter* ctx = (PacketWriter*)D_eu_00263590;
         f32 a = phase;
-        if (D_eu_00274868.f56C != 0 && D_eu_00274868.f570 != 0 && D_eu_00274868.f570->f2D0 == 2) {
+        if (D_eu_00274868.open != 0 && D_eu_00274868.current != 0 && D_eu_00274868.current->mode == 2) {
             a = 1.0f;
         }
         f32 y = 468.61017f;
@@ -85,9 +76,9 @@ void DrawMessageElement(Actor_eu_1AE138* self)
         AddGifXyzfEntry(ctx, 0x6C00, (s32)y, 0xFFFFFF0, 0);
         AddGifXyzfEntry(ctx, 0x9400, 0x8800, 0xFFFFFF0, 0);
     }
-    f12 = self->f51C;
-    PushFontScale(self->p4, f12, f12);
-    InitWideTextReader(buf, (u8*)self + 8, self->p4, 0);
-    DrawWrappedAlignedText(buf, &L, 0, D_eu_00263590);
-    PopFontScale(self->p4);
+    f12 = self->scale;
+    PushFontScale(self->font, f12, f12);
+    InitWideTextReader(&buf, self->text, self->font, 0);
+    DrawWrappedAlignedText(&buf, &L, 0, D_eu_00263590);
+    PopFontScale(self->font);
 }

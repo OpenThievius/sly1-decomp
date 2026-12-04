@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: calls func_0018C178(g, 1) before func_0018C568 and handles a third button (0x10) when D_eu_002636EC >= 2
 extern s32 D_eu_002636EC;
-struct G2_1E9108_eu { u8 pad[0x570]; WarpPage* f570; };
-extern void PushStackElement(ElementStack* o, G2_1E9108_eu* g);
 extern void SetMemoryCardDisplayMode(MemoryCard* g, s32 a);
 
 void UpdateElementStack(ElementStack* obj)
@@ -72,11 +71,11 @@ void UpdateElementStack(ElementStack* obj)
                 s1 = obj->state;
                 ClearPadPressedBits(s2, 0x800);
             } else if ((v = s2->flags) & 0x100) {
-                G2_1E9108_eu* g2 = (G2_1E9108_eu*)&g_mapScreenList;
-                WarpPage* x = g2->f570;
+                PalWarpPageList* g2 = (PalWarpPageList*)&g_mapScreenList;
+                WarpPage* x = g2->current;
                 if (x == 0) break;
                 if (x->mode) break;
-                PushStackElement(obj, g2);
+                PushStackElement(obj, (ScreenElement*)g2);
                 s1 = obj->state;
                 ClearPadPressedBits(s2, 0x100);
             }

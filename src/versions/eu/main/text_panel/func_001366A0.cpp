@@ -15,53 +15,13 @@
 // compiled-out assertion before the walk ends the path with its loop notes (docs/toolchain/gcse.md,
 // "A frame address computed after a block move").
 #include "debug_assert.h"
+#include "pal_screen_element.h"
 
-struct TextLines_eu_1367B8 {
-    u8 pad0[8];
-    f32 height;                 // 0x08: the lines' height, cut with the count
-    s32 count;                  // 0x0C: lines laid out
-    struct {
-        s32 start;              // the character index the line starts at
-        s32 f4;
-    } lines[32];                // 0x10
-};
-
-struct Sparkle_eu_1367B8 {
-    u8 pad0[0x54C];
-    f32 blend;
-    u8 pad550[0x580 - 0x550];
-    s32* target;
-};
-
-struct Obj_eu_1367B8 {
-    u8 pad0[4];
-    Font* font;                 // 0x004
-    u16 text[0x200];            // 0x008
-    TextLines_eu_1367B8 lines;  // 0x408
-    u8 pad518[0x520 - 0x518];
-    Font** frame;               // 0x520
-    u8 pad524[0x548 - 0x524];
-    f32 textHeight;             // 0x548: the laid-out text's height
-    u8 pad54C[0x570 - 0x54C];
-    s32 state;                  // 0x570
-    u8 pad574[4];
-    f32 textSince;              // 0x578
-    f32 charsPerSecond;         // 0x57C
-    u32 highlight;              // 0x580
-    u8 glyph;                   // 0x584
-    u8 pad585[0x5A4 - 0x585];
-    s32 bandsQwc;               // 0x5A4
-    void* bandsPacket;          // 0x5A8
-};
-
-// PAL's layout, a word longer (text_box_layout.h): the base's horizontalAlign is PAL's line record,
-// its verticalAlign PAL's horizontal alignment, and the word added here PAL's vertical one.
-struct Layout_eu_1367B8 : TextBoxLayout {
-    s32 palVerticalAlign;  // 0x1C
-};
-
-struct TextReader_eu_1367B8 { u8 bytes[0xC0]; };
-
+void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs);
+void DrawCompassStrip(PalCaptionBox* self, PacketWriter* gs);
+void DrawTextPanelControlLabels(PalCaptionBox* self, PacketWriter* gs);
+void DrawTextPanelBorders(PalCaptionBox* self, PacketWriter* gs);
+void DrawTextPanelBlocks(PalCaptionBox* self, PacketWriter* q);
 void* InitWideTextReader(void* buf, void* name, Font* v, s32 zero);  // returns buf
 s32 CopyWideString(void* dst, const char* src);
 void SeekTextReader(TextReader* self, s32 n);
@@ -71,7 +31,7 @@ void DrawWrappedAlignedText(void* reader, TextBoxLayout* layout, TextBoxLayout* 
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 
-struct PanelLayout_eu_1367B8 {
+struct TextPanelLayout {
     static s32* Words(Quad4& q)
     {
         return q.w;
@@ -91,7 +51,7 @@ struct PanelLayout_eu_1367B8 {
     }
 };
 
-void DrawTextPanel(Obj_eu_1367B8* self)
+void DrawTextPanel(PalCaptionBox* self)
 {
     if (AreMenusClosed() == 0) {
         return;
@@ -99,17 +59,17 @@ void DrawTextPanel(Obj_eu_1367B8* self)
     switch (self->state) {
     case 1:
     case 2:
-        DrawTextPanelCenterFrame((CaptionBox*)self, &g_gsPacketWriter);
+        DrawTextPanelCenterFrame(self, &g_gsPacketWriter);
         AddDmaRefTag(&g_gsPacketWriter, self->bandsQwc, self->bandsPacket);
-        DrawCompassStrip((CaptionBox*)self, &g_gsPacketWriter);
-        DrawTextPanelControlLabels((CaptionBox*)self, &g_gsPacketWriter);
-        DrawTextPanelBorders((CaptionBox*)self, &g_gsPacketWriter);
-        DrawTextPanelBlocks((CaptionBox*)self, &g_gsPacketWriter);
+        DrawCompassStrip(self, &g_gsPacketWriter);
+        DrawTextPanelControlLabels(self, &g_gsPacketWriter);
+        DrawTextPanelBorders(self, &g_gsPacketWriter);
+        DrawTextPanelBlocks(self, &g_gsPacketWriter);
         break;
     case 4:
         break;
     case 5:
-        DrawTextPanelCenterFrame((CaptionBox*)self, &g_gsPacketWriter);
+        DrawTextPanelCenterFrame(self, &g_gsPacketWriter);
         break;
     }
     f32 scale = 1.0f;
@@ -144,14 +104,14 @@ void DrawTextPanel(Obj_eu_1367B8* self)
         break;
     }
     s32 grey = 0xFF808080;
-    Layout_eu_1367B8 box;
-    PanelLayout_eu_1367B8::Set(&box, offX + 180.0f, offY + 362.610168f, width, height, grey, 0);
+    PalTextBoxLayout box;
+    TextPanelLayout::Set(&box, offX + 180.0f, offY + 362.610168f, width, height, grey, 0);
     f32 fade = 1.0f;
-    if (((Sparkle_eu_1367B8*)&g_leftArcElement)->target != 0) {
-        fade = ((Sparkle_eu_1367B8*)&g_leftArcElement)->blend <? fade;
+    if (((PalHeldItemSparkle*)&g_leftArcElement)->target != 0) {
+        fade = ((PalHeldItemSparkle*)&g_leftArcElement)->blend <? fade;
     }
-    if (((Sparkle_eu_1367B8*)&g_rightArcElement)->target != 0) {
-        fade = ((Sparkle_eu_1367B8*)&g_rightArcElement)->blend <? fade;
+    if (((PalHeldItemSparkle*)&g_rightArcElement)->target != 0) {
+        fade = ((PalHeldItemSparkle*)&g_rightArcElement)->blend <? fade;
     }
     if (fade < 1.0f) {
         u8 a = ByteLerp::Of(0, color.a, fade);
@@ -171,23 +131,23 @@ void DrawTextPanel(Obj_eu_1367B8* self)
         *(Rgba4*)&((FrameStyle*)self->frame)->color = saved;
     }
     if (self->text[0] != 0) {
-        TextReader_eu_1367B8 all;
+        PalTextReader all;
         InitWideTextReader(&all, self->text, self->font, 0);
         s32 total = CountTextChars(&all);
         s32 shown = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
         u16 text[0x200];
-        TextLines_eu_1367B8 lines = self->lines;
+        PalTextLines lines = self->lines;
         if (!(shown < total)) {
             shown = total;
         }
         f32 scroll = 0.0f;
         CopyWideString(text, (const char*)self->text);
-        TextReader_eu_1367B8 typed;
+        PalTextReader typed;
         InitWideTextReader(&typed, text, self->font, 0);
         SeekTextReader((TextReader*)&typed, shown);
-        if (height < self->textHeight) {
+        if (height < self->h) {
             s32 at = GetTextReaderLength(&typed);
-            TextLines_eu_1367B8* p = &lines;
+            PalTextLines* p = &lines;
             // The walk reads at most the record's 32 lines. Retail's code keeps the compiled-out
             // macro's loop notes (docs/toolchain/gcse.md, "A frame address computed after a block move").
             ASSERT(p->count <= 32);
@@ -216,15 +176,15 @@ void DrawTextPanel(Obj_eu_1367B8* self)
             AppendStringToWide(text, (const u8*)"&.~ffffff|");
         }
         f32 y = ((f32)lines.count + scroll) * ((f32)self->font->height * self->font->sy);
-        Layout_eu_1367B8 layout;
+        PalTextBoxLayout layout;
         f32 noScroll = 0.0f;
-        PanelLayout_eu_1367B8::Set(&layout, offX + 180.0f, (offY + 362.610168f) - (noScroll >? (y - height)),
+        TextPanelLayout::Set(&layout, offX + 180.0f, (offY + 362.610168f) - (noScroll >? (y - height)),
                                    width, y, *(s32*)&color, (s32)&lines);
         DrawWrappedAlignedText(&typed, &layout, &box, &g_gsPacketWriter);
     }
     PopFontScale(self->font);
-    if (self->glyph != 0) {
-        char glyph[2] = { self->glyph, 0 };
+    if (self->buttonGlyph != 0) {
+        char glyph[2] = { self->buttonGlyph, 0 };
         f32 s = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;
         f32 size = (1.0f - s) * 0.3f + s * 0.4f;
         Font* font = GetFontById(1);
@@ -239,8 +199,8 @@ void DrawTextPanel(Obj_eu_1367B8* self)
         }
         PushFontScale(font, size, size);
         s32 glyphColor = 0xFF808080;
-        Layout_eu_1367B8 at;
-        Layout_eu_1367B8* l = (Layout_eu_1367B8*)PanelLayout_eu_1367B8::Set(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
+        PalTextBoxLayout at;
+        PalTextBoxLayout* l = (PalTextBoxLayout*)TextPanelLayout::Set(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
         l->verticalAlign = TEXT_ALIGN_CENTER;
         l->palVerticalAlign = TEXT_ALIGN_CENTER;
         DrawFontString(font, glyph, (TextBoxLayout*)l, 0, &g_gsPacketWriter);

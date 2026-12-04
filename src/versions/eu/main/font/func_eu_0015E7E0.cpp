@@ -1,45 +1,31 @@
 // SPDX-License-Identifier: CC0-1.0
-// Draws a word-wrapped string aligned inside a box, one character at a time through the font's virtual calls.
-struct Entry_eu_15E7E0 { s32 start; f32 width; };
-struct Table_eu_15E7E0 { u8 pad0[0xC]; s32 count; Entry_eu_15E7E0 entries[1]; };
-struct Rgba_eu_15E7E0 { u8 c[4]; };
-struct Box_eu_15E7E0 { f32 x; f32 y; f32 w; f32 h; Rgba_eu_15E7E0 color; Table_eu_15E7E0* lines; s32 halign; s32 valign; };
-struct Vt_eu_15E7E0 {
-    u8 pad0[0x20];
-    s16 o20; u8 padA[2]; void (*f24)(void* at, s32 a, s32 b);
-    s16 o28; u8 padB[2]; void (*f2C)(void* at, s32 b);
-    s16 o30; u8 padC[2]; f32 (*f34)(void* at, f32 x, f32 y, s32 ch, s32 arg, s32 b);
-    s16 o38; u8 padD[2]; void (*f3C)(void* at, s32 a, s32 b);
-};
-struct Holder_eu_15E7E0 { u8 pad0[0x4C]; Vt_eu_15E7E0* vt; };
-struct Font_eu_15E7E0 { u8 pad0[8]; s32 units; u8 pad1[0x3C]; f32 scale; };
-struct Text_eu_15E7E0 {
-    u8 pad0[0xC]; Holder_eu_15E7E0* holder; Font_eu_15E7E0* font;
-    u8 pad1[0xA0 - 0x14]; s32 flagA0; s32 argA4;
-};
-
-f32 SumTextWidth(void* self);
-void SetTextDefaultColor(TextReader* self, LayoutRgba* color);
-void RewindTextReader(TextReader* self);
-s32 GetTextReaderOffset(void* self);
-s32 ReadTextCharAnyWidth(void* self);
+#include "pal_screen_element.h"
+// Draws a reader's text word-wrapped and aligned inside PAL's layout, one character at a time
+// through the font's virtual calls: the lines are the layout's record (BreakTextIntoLines), or one
+// line of the whole text's width when it has none.
+f32 SumTextWidth(PalTextReader* self);
+void SetTextDefaultColor(PalTextReader* self, LayoutRgba* color);
+void RewindTextReader(PalTextReader* self);
+s32 GetTextReaderOffset(PalTextReader* self);
+s32 ReadTextCharAnyWidth(PalTextReader* self);
 s32 IsWideCharSpace(s32 ch);
 
-void DrawWrappedAlignedText(Text_eu_15E7E0* self, Box_eu_15E7E0* box, s32 a, s32 b)
+void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* clip, PacketWriter* s)
 {
-    Entry_eu_15E7E0 local;
-    Entry_eu_15E7E0* e;
-    Entry_eu_15E7E0* end;
+    PalTextLine local;
+    PalTextLine* e;
+    PalTextLine* end;
     s32 n;
     f32 x;
     f32 y;
     s32 lineStart = 1;
     s32 pending = 1;
     s32 ch;
-    Table_eu_15E7E0* tbl = box->lines;
+    // PAL's layout holds its line record in the base's horizontalAlign word
+    PalTextLines* tbl = (PalTextLines*)box->horizontalAlign;
     if (tbl != 0) {
         s32 cnt = tbl->count;
-        e = tbl->entries;
+        e = tbl->lines;
         end = e + cnt;
         n = cnt;
     } else {
@@ -50,34 +36,34 @@ void DrawWrappedAlignedText(Text_eu_15E7E0* self, Box_eu_15E7E0* box, s32 a, s32
         end = &local + 1;
         n = 1;
     }
-    if (box->valign == 0) {
+    if (box->palVerticalAlign == 0) {
         y = box->y;
     } else {
-        f32 h = (f32)n * ((f32)self->font->units * self->font->scale);
-        if (box->valign == 2) {
+        f32 h = (f32)n * ((f32)self->defaultFont->height * self->defaultFont->sy);
+        if (box->palVerticalAlign == 2) {
             y = (box->y + box->h) - h;
         } else {
             y = box->y + (box->h - h) * 0.5f;
         }
     }
-    Rgba_eu_15E7E0 color = box->color;
-    SetTextDefaultColor((TextReader*)self, (LayoutRgba*)&color);
-    s32 started = 0;
+    LayoutRgba color = box->color;
+    SetTextDefaultColor(self, &color);
+    Font* started = 0;
     s32 right = 2;
-    RewindTextReader((TextReader*)self);
+    RewindTextReader(self);
     while ((ch = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
         if (lineStart == 0) {
             if (e < end && pos >= e->start) {
                 lineStart = 1;
                 pending = 1;
-                y += (f32)self->font->units * self->font->scale;
+                y += (f32)self->defaultFont->height * self->defaultFont->sy;
             }
         }
         if (lineStart != 0) {
-            if (box->halign == 0) {
+            if (box->verticalAlign == 0) {
                 x = box->x;
-            } else if (box->halign == right) {
+            } else if (box->verticalAlign == right) {
                 x = (box->x + box->w) - e->width;
             } else {
                 x = box->x + (box->w - e->width) * 0.5f;
@@ -86,23 +72,23 @@ void DrawWrappedAlignedText(Text_eu_15E7E0* self, Box_eu_15E7E0* box, s32 a, s32
             lineStart = 0;
         }
         if (started == 0) {
-            Holder_eu_15E7E0* h = self->holder;
-            h->vt->f24((u8*)h + h->vt->o20, a, b);
-            started = (s32)self->holder;
-        } else if (self->flagA0 != 0) {
-            Holder_eu_15E7E0* h = self->holder;
-            h->vt->f2C((u8*)h + h->vt->o28, b);
-            self->flagA0 = 0;
+            Font* h = self->font;
+            h->vt->begin((Font*)((u8*)h + h->vt->adj4), clip, s);
+            started = self->font;
+        } else if (self->fontChanged != 0) {
+            Font* h = self->font;
+            h->vt->flush((Font*)((u8*)h + h->vt->adj5), s);
+            self->fontChanged = 0;
         }
         if (pending != 0) {
             if (IsWideCharSpace(ch) != 0) {
                 continue;
             }
         }
-        Holder_eu_15E7E0* h = self->holder;
+        Font* h = self->font;
         pending = 0;
-        x += h->vt->f34((u8*)h + h->vt->o30, x, y, ch, self->argA4, b);
+        x += h->vt->draw(x, y, (Font*)((u8*)h + h->vt->adj6), ch, *(s32*)&self->color, s);
     }
-    Holder_eu_15E7E0* h = self->holder;
-    h->vt->f3C((u8*)h + h->vt->o38, a, b);
+    Font* h = self->font;
+    h->vt->end((Font*)((u8*)h + h->vt->adj7), clip, s);
 }

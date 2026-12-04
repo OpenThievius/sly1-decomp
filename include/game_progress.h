@@ -88,8 +88,8 @@ struct EpisodeRecord {
     s32 flags;              // 0x448: EpisodeFlag bits; bits 1 to 4 are set too (MarkEpisodeVisited), meaning not shown
 };
 
-// The block. The head's words are func_00160650's and func_0018CDD8's (Save_160650,
-// Img_18CDD8); the words after the records are read by twenty functions in fourteen files
+// The block. The head's words are func_00160650's and func_0018CDD8's; the words after the
+// records are read by twenty functions in fourteen files
 // (build/swarm/st3/groups.tsv, g1481).
 struct GameProgress {
     s32 type;               // 0x00: func_001605E8, func_00160650, func_0018CDD8

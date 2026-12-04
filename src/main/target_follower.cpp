@@ -199,7 +199,6 @@ void UpdateTargetFollower(TargetFollower* self, f32 dt)
     }
 }
 
-typedef s32 (*VFnRet_16D1E0)(void* self);
 void* ChooseEntryTableObject(EntryTableObject* self);
 
 // Chooses the follower's next mode from the current one: in modes 2 and 4 it compares the next
@@ -241,7 +240,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
         next = (FollowableObject*)GetActiveSwitchedCollider();
         c = (Collider*)next;
         if (c != 0 && c == (Collider*)g_player) {
-            if (((VFnRet_16D1E0*)c->desc)[81](c) == 0) {
+            if (((SwitchedCollider*)c)->desc05()->m4D((SwitchedCollider*)c) == 0) {
                 if (mode == 4 && self->followedObject != 0) {
                     if (self->followedObject->tuneObject != 0) {
                         mode = 2;
@@ -383,19 +382,16 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
     }
 }
 
-typedef void (*VFn_16D788)(TargetFollower* self, const void* arg);
-
-
 // Puts the follower on the followed object's anchor: clears the anchors and velocities, and moves
 // it to the anchor's world position raised by the height offset.
 void PlaceTargetFollowerOnFollowed(TargetFollower* self) {
     Vec3 v;
     SetColliderAnchors(self, 3, 0, 3, 0);
-    ((VFn_16D788*)self->desc)[36](self, &g_zeroVector);
-    ((VFn_16D788*)self->desc)[37](self, &g_zeroVector);
+    self->desc02()->m20(self, (Vec4*)&g_zeroVector);
+    self->desc02()->m21(self, (Vec4*)&g_zeroVector);
     ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, (Vec4*)&v);
     v.z = v.z + self->heightOffset;
-    ((VFn_16D788*)self->desc)[33](self, &v);
+    self->desc02()->m1D(self, (Vec4*)&v);
 }
 
 // Throws the follower at the followed object: the target is the anchor's position raised by
@@ -410,7 +406,7 @@ void LaunchTargetFollowerAtFollowed(TargetFollower* self)
     target.z = target.z + self->heightOffset;
     ComputeBallisticLaunchVelocity(0.5f, &self->v140, &target, &vel, (u8*)self);
     SetColliderAnchors(self, 0, 0, 3, 0);
-    ((VFn_16D788*)self->desc)[36](self, &vel);
+    self->desc02()->m20(self, &vel);
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->v140));
     f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(d), Vu0::Q(d))));
     f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(vel), Vu0::Q(vel))));

@@ -231,8 +231,11 @@ include/memory_card.h:MemoryCard.f24	role not shown	first output of GetCardInfo,
 include/memory_card.h:MemoryCard.f4F44	role not shown	union with image/i4F44: pointer to the selected slot in pause_menu and the written block elsewhere)
 include/memory_card.h:MemoryCard.f4F48	role not shown	union member used as a pointer to the newest entry in one function)
 include/memory_card.h:MemoryCard.f4F4C	role not shown	union member; a slot pointer copied to f4F44 by pause_menu)
-include/model_build.h:StripMeshInfo.f14	no reader	no C use found
-include/model_build.h:StripMeshInfo.f18	no reader	no C use found
+include/model_part.h:ModelLink.f24	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
+include/model_part.h:ModelLink.f28	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
+include/model_part.h:ModelLink.f2C	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
+include/model_part.h:ModelLink.f30	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
+include/model_part.h:ModelStrip.f14	role not shown	a byte read from the stream, scaled into a packet word)
 include/mpeg_decoder.h:MpegDecoder.f144	role not shown	a byte read from the stream, set to 5)
 include/mpeg_decoder.h:MpegDecoder.f70	role not shown	read as a timestamp-synthesis switch, only ever 0)
 include/mpeg_decoder.h:MpegDecoder.f78	role not shown	used in timestamp arithmetic in FillPictureOutputInfo)
@@ -253,7 +256,6 @@ include/on_off_object.h:OnOffObject.f384	role not shown	nonzero stops the forced
 include/pad_record.h:PadRecord.f20	role not shown	union with lastReadTime)
 include/pad_record.h:PadRecord.fA8	role not shown	union with buttons)
 include/placed_model_parts.h:BatchVertexWords.f20	role not shown	a packet word)
-include/placed_model_parts.h:StripHeader.f14	role not shown	a byte read from the stream, scaled into a packet word)
 include/placed_model_parts.h:StripUnpack.f10	role not shown	a packet header constant, 3 or 4)
 include/placed_model_parts.h:StripUnpack.f12	role not shown	packet word computed from the strip header byte)
 include/placed_object.h:PlacedObject.f29C	role not shown	integer view of the union with eventTimer)
@@ -278,8 +280,6 @@ include/screen_fade.h:ScreenFade.f00	no reader	only asm-named callers; no C read
 include/sound_record.h:SoundRecord.f14	role not shown	union with b14; -1.0 at set-up)
 include/sound_record.h:SoundRecord.f18	role not shown	union with b14)
 include/pickup.h:Pickup.f344	role not shown	250, 300 or 500 set by each subclass init; no reader in C)
-include/step_sequence.h:StepSequence.f2F0	role not shown	union with p2F0; int use only compared with another object's +0x270)
-include/step_sequence.h:StepSequence.f2F4	role not shown	union with p2F4; compared with another object's +0x270)
 include/switched_collider.h:Agent.fB5C	no reader	never accessed by name in src/ or include/
 include/switched_collider.h:EffectSpawnData.f40	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:ModeWalker.fBC0	role not shown	read in a few places, none shows what it holds

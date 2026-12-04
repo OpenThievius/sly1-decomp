@@ -1,26 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: pair, f234 and count are 0x310 later (0x528, 0x544, 0x570) and q is at 0x578 (US 0x4).
-typedef void (*VFn_14AEA0)(void* self, s32 arg);
-struct Obj_14AEA0_eu {
-    VFn_14AEA0* vtbl;
-    u8 pad004[0x528 - 0x004];
-    ElementPlace* pair;
-    u8 pad52C[0x544 - 0x52C];
-    f32 f234;
-    u8 pad548[0x570 - 0x548];
-    s32 count;
-    u8 pad574[0x578 - 0x574];
-    Font* q;
-};
+#include "pal_screen_element.h"
+// PAL: place, w and count are 0x310 later (0x528, 0x544, 0x570), and the line height is the first
+// item's font's (0x578), where US reads the column's own.
+void SetScreenElementSize(PalScreenElement* self, f32 a, f32 b);
 
-void SetScreenElementSize(Obj_14AEA0_eu* self, f32 a, f32 b);
-
-void ResizeItemColumn(Obj_14AEA0_eu* self, s32 n, f32 x, f32 y)
+void ResizeItemColumn(PalStackedCaptionGroup* self, s32 n, f32 x, f32 y)
 {
-    self->pair->dx = x;
-    self->pair->dy = y;
+    self->place->dx = x;
+    self->place->dy = y;
     self->count = n;
-    Font* q = self->q;
-    SetScreenElementSize(self, self->f234, (f32)q->height * q->sy * (f32)n);
-    self->vtbl[16](self, 2);
+    Font* q = self->items[0].font;
+    SetScreenElementSize(self, self->w, (f32)q->height * q->sy * (f32)n);
+    self->vt->setMode((ScreenElement*)self, 2);
 }

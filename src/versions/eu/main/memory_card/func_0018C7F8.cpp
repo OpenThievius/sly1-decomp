@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the Gx object's field is at 0x58C (not 0x27C) and the packed word at 0x570 (not 0x260).
-struct Gx_18C7F8_eu { u8 pad0[0x58C]; s32 f58C; };
+#include "pal_screen_element.h"
+// PAL: the pause menu's stage is at 0x58C (not 0x27C) and the cycling glyph's flag at 0x570 (not 0x260).
 
 void StartMemoryCardSave(MemoryCard* self)
 {
     if (self->i4F44 != 0) {
         if ((g_saveData->optionFlags & 0x100) == 0) {
-            ((Gx_18C7F8_eu*)&g_pauseMenuElement)->f58C = -1;
+            ((PalPauseMenu*)&g_pauseMenuElement)->stage = -1;
             SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
         } else {
             StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, self);
-            u8* obj = (u8*)&g_cyclingGlyphElement;
-            ((S32P*)(obj + 0x570))->v = 0;
-            ((ScreenElement*)obj)->vt->show((ScreenElement*)obj);
+            PalCyclingGlyphElement* obj = (PalCyclingGlyphElement*)&g_cyclingGlyphElement;
+            ((S32P*)&obj->flag)->v = 0;
+            obj->vt->show((ScreenElement*)obj);
         }
     }
 }

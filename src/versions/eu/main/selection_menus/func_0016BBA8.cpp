@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL definition: same code as US, PAL data addresses.
-struct Ctx_eu_16BBA8 { u8 pad0[0x570]; s32 f570; };
-void HandleMovieSelectorInput(Ctx_eu_16BBA8* ctx, PadRecord* o)
+#include "pal_screen_element.h"
+// PAL definition: same code as US, the cursor at 0x570 (PalMovieSelector).
+void HandleMovieSelectorInput(PalMovieSelector* ctx, PadRecord* o)
 {
     s32 s1;
     s32 r2;
@@ -13,8 +13,8 @@ void HandleMovieSelectorInput(Ctx_eu_16BBA8* ctx, PadRecord* o)
     }
     if ((o->flags & PAD_BUTTON_CROSS) != 0) {
         ClearPadPressedBits(o, PAD_BUTTON_CROSS);
-        if (IsMovieUnlocked(ctx->f570) != 0) {
-            QueueMovieByIndex(ctx->f570);
+        if (IsMovieUnlocked(ctx->cursor) != 0) {
+            QueueMovieByIndex(ctx->cursor);
             return;
         }
         StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
@@ -29,7 +29,7 @@ void HandleMovieSelectorInput(Ctx_eu_16BBA8* ctx, PadRecord* o)
     o->nextStepTimeY = g_gameClock.elapsed + o->stepDelayY;
 
     {
-        s32 n = ctx->f570;
+        s32 n = ctx->cursor;
         s32 q = n / 4;
         s32 r = n % 4;
         if (s1 < 0 && r == 0)
@@ -40,7 +40,7 @@ void HandleMovieSelectorInput(Ctx_eu_16BBA8* ctx, PadRecord* o)
         s32 dx = s1 + 4;
         q = (q + dy) % 4;
         r = (r + dx) % 4;
-        ctx->f570 = q * 4 + r;
+        ctx->cursor = q * 4 + r;
     }
     StartSoundEffect(0x79, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }

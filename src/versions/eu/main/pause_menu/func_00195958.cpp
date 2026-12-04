@@ -1,47 +1,31 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL: menu fields 0x310 further on, menu 15 joins the closing group, a per-language title string, and two new menus (33, 34); the entry table sits at 0x255538, which the tools cannot pair with US's D_002542D8.
-struct Menu_195958_eu {
-    u8 pad0[0x570];
-    s32 f260;
-    s32 f264;
-    s32 f268;
-    u8 pad1[0x27C - 0x26C];
-    s32 f27C;
-    s32 f280;
-};
-struct Sub_195958_eu {
-    u8 pad0[0x570];
-    s32 f260;
-};
-
 extern u8 D_eu_00249050[][32];
 extern s32 D_eu_00263710;
 extern s32 D_eu_00263624;
 extern CardSlot D_eu_00255538[];
 
-void CancelPauseMenuPage(Menu_195958_eu* self);
-void SetPauseMenuLayerPage(Menu_195958_eu* self, s32 a, s32 b);
 void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
-void BuildPauseMenuPage(Menu_195958_eu* self);
 void PushStackElement(ElementStack* self, ScreenElement* node);
 void SelectLanguage(s32 a);
 
-void ActivatePauseMenuSelection(Menu_195958_eu* self)
+void ActivatePauseMenuSelection(PalPauseMenu* self)
 {
-    s32 sel = g_pauseMenuPages[self->f260].items ? g_pauseMenuPages[self->f260].items[self->f264] : -1;
+    s32 sel = g_pauseMenuPages[self->page].items ? g_pauseMenuPages[self->page].items[self->cursor] : -1;
     if (sel == 0x11) {
         CancelPauseMenuPage(self);
         return;
     }
-    switch (self->f260) {
+    switch (self->page) {
     case 0:
         switch (sel) {
         case 3:
             SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
             return;
         case 4: {
-            Sub_195958_eu* s = (Sub_195958_eu*)&g_mapScreenList;
-            if (s->f260 != 0) {
+            PalWarpPageList* s = (PalWarpPageList*)&g_mapScreenList;
+            if (s->current != 0) {
                 SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
                 PushStackElement(&g_elementStack, (ScreenElement*)s);
                 return;
@@ -51,14 +35,14 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
         }
         case 18: {
             s32 v;
-            void* s2 = (void*)FindRaceStateWalker();
+            StateWalker* s2 = FindRaceStateWalker();
             void* s0 = GetActiveSwitchedCollider();
             if (s2 != 0 && s0 != 0 && IsObjectOfKind((BaseObject*)s0, 0x19) != 0) {
-                GetStateWalkerCurrentKey((StateWalker*)s2, &v);
+                GetStateWalkerCurrentKey(s2, &v);
                 if (v < 0x431) {
                     if (v >= 0x42F) {
                         RecordPathFollowerProgress((PathFollower*)s0);
-                        TeleportStateWalker((StateWalker*)s2, 0x42E);
+                        TeleportStateWalker(s2, 0x42E);
                     }
                 }
             }
@@ -106,9 +90,9 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
             TogglePadPatternSetting(g_saveData);
             {
                 s32 keep;
-                keep = self->f264;
+                keep = self->cursor;
                 BuildPauseMenuPage(self);
-                self->f264 = keep;
+                self->cursor = keep;
             }
             return;
         case 15: {
@@ -117,9 +101,9 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
             SilenceVolumeChannel3(g->u19EC & 0x80);
             {
                 s32 keep;
-                keep = self->f264;
+                keep = self->cursor;
                 BuildPauseMenuPage(self);
-                self->f264 = keep;
+                self->cursor = keep;
             }
             return;
         }
@@ -129,9 +113,9 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
             ApplySoundOptionFlag(g->u19EC & 0x40);
             {
                 s32 keep;
-                keep = self->f264;
+                keep = self->cursor;
                 BuildPauseMenuPage(self);
-                self->f264 = keep;
+                self->cursor = keep;
             }
             return;
         }
@@ -158,8 +142,8 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
         ExitLevelFromPauseMenu((PauseMenu*)self, (u32)sel < 1, 1);
         return;
     case 25: {
-        s32 a = self->f280;
-        self->f280 = 0;
+        s32 a = self->walker;
+        self->walker = 0;
         SetStateWalkerTarget((StateWalker*)a, sel == 0 ? 0x434 : 0x435);
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
         return;
@@ -168,7 +152,7 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
         if (sel == 0) {
             MemoryCard* b = &g_memoryCard;
             if (b->f4F44 != 0) {
-                self->f27C = 2;
+                self->stage = 2;
                 if ((g_saveData->u19EC & 0x100) == 0) {
                     SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
                 } else {
@@ -187,23 +171,23 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
         switch (sel) {
         case 0x18: {
             g_saveData->u19EC ^= 0x200;
-            s32 keep = self->f264;
+            s32 keep = self->cursor;
             BuildPauseMenuPage(self);
-            self->f264 = keep;
+            self->cursor = keep;
             return;
         }
         case 0x19: {
             g_saveData->u19EC ^= 0x400;
-            s32 keep = self->f264;
+            s32 keep = self->cursor;
             BuildPauseMenuPage(self);
-            self->f264 = keep;
+            self->cursor = keep;
             return;
         }
         case 0x1A: {
             g_saveData->u19EC ^= 0x800;
-            s32 keep = self->f264;
+            s32 keep = self->cursor;
             BuildPauseMenuPage(self);
-            self->f264 = keep;
+            self->cursor = keep;
             return;
         }
         }
@@ -254,7 +238,7 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
         s32 v;
         SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         SetMemoryCardDisplayMode(&g_memoryCard, 2);
-        v = self->f268;
+        v = self->want[0];
         if (v == 0xB) {
             goto c5F08;
         }
@@ -302,7 +286,7 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
             MemoryCard* b;
             b = &g_memoryCard;
             b->f4F44 = b->f4F4C;
-            self->f27C = 0xB;
+            self->stage = 0xB;
             if ((g_saveData->u19EC & 0x100) == 0) {
                 SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
             } else {
@@ -328,7 +312,7 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
         return;
     case 20: {
         g_saveData->u19EC |= 0x100;
-        s32 v = self->f27C;
+        s32 v = self->stage;
         switch (v) {
         case 2:
         case 0xB:

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
-// PAL: D_0026F5A0.f260 is at 0x570 (US 0x260) and D_002701F8.f324 at 0x5B0 (US 0x324).
-struct Glob_150790_eu { u8 pad0[0x570]; StepSequence* f260; };
-struct __attribute__((packed)) Blk_150790_eu { u8 pad0[0x5B0]; s32 f5B0; };
+#include "pal_screen_element.h"
+// PAL: the hint glyph's owner is at 0x570 (US 0x260) and the caption box's child at 0x5B0 (US 0x324).
+// The child stored through a packed view, as US's CaptionBoxPacked does.
+struct __attribute__((packed)) PalCaptionBoxPacked { u8 pad0[0x5B0]; void* child; };
 
 void SetStepSequenceState(StepSequence* self, s32 next)
 {
@@ -12,8 +13,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     }
     switch (cur) {
     case 5:
-        if (((Glob_150790_eu*)&g_hintGlyphElement)->f260 == self) {
-            ((Glob_150790_eu*)&g_hintGlyphElement)->f260 = 0;
+        if (((PalHintGlyphElement*)&g_hintGlyphElement)->owner == self) {
+            ((PalHintGlyphElement*)&g_hintGlyphElement)->owner = 0;
         }
         break;
     case 1:
@@ -40,16 +41,16 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         }
         break;
     case 4:
-        ((Blk_150790_eu*)&g_typedTextCaptionBox)->f5B0 = 0;
+        ((PalCaptionBoxPacked*)&g_typedTextCaptionBox)->child = 0;
         SetTextPanelState(&g_typedTextCaptionBox, 0);
         break;
     }
     switch (next) {
     case 5:
-        if (((Glob_150790_eu*)&g_hintGlyphElement)->f260 != 0) {
-            SetStepSequenceState(((Glob_150790_eu*)&g_hintGlyphElement)->f260, 0);
+        if (((PalHintGlyphElement*)&g_hintGlyphElement)->owner != 0) {
+            SetStepSequenceState(((PalHintGlyphElement*)&g_hintGlyphElement)->owner, 0);
         }
-        ((Glob_150790_eu*)&g_hintGlyphElement)->f260 = self;
+        ((PalHintGlyphElement*)&g_hintGlyphElement)->owner = self;
         self->state2D4 = next;
         break;
     case 1:

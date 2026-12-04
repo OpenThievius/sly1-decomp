@@ -23,8 +23,8 @@ struct PacketWriterVt {
     s16 adj1; s16 idx1; void (*close)(PacketWriter* self, s32 flag);                   // 0x08
 };
 
-// Two of these sit on a caller's stack as 0x30 bytes (Pkt_152E48 in func_00152E48, Frame_15D998 in
-// func_0015D998), so the object is 0x30 bytes with the last 8 unused.
+// Two of these sit on a caller's stack as 0x30 bytes (func_00152E48 and func_0015D998), so the
+// object is 0x30 bytes with the last 8 unused.
 struct PacketWriter {
     u8* end;                // 0x00: end of the buffer (func_001529C8 sets begin and cur to its base)
     u8* begin;              // 0x04: start of the buffer

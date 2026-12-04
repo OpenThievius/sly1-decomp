@@ -1,47 +1,21 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: draws a menu box with its title (laid out into the owner's line table), its items and a separator line.
-// PAL's layout, a word longer (text_box_layout.h): the base's horizontalAlign is PAL's line record,
-// its verticalAlign PAL's horizontal alignment, and the word added here PAL's vertical one.
-struct Out_eu_194F80 : TextBoxLayout {
-    s32 palVerticalAlign;  // 0x1C
-};
-struct Menu_eu_194F80 { s32 title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
-struct Buf_eu_194F80 { u8 b[0xC0]; };
-struct Lines_eu_194F80 { f32 f0; f32 f4; f32 height; };
-struct Self_eu_194F80 {
-    u8 pad0[4];
-    Font* f4;
-    u8 pad1[0x408 - 8];
-    Lines_eu_194F80 lines;
-    u8 pad1b[0x520 - 0x414];
-    FrameStyle* frame;
-    u8 pad2[0x534 - 0x524];
-    f32 f224;
-    f32 f228;
-    u8 pad3[0x544 - 0x53C];
-    f32 f234;
-    f32 f238;
-    f32 f23C;
-    u8 pad4[0x560 - 0x550];
-    s32 f250;
-    u8 pad5[0x570 - 0x564];
-    s32 f260;
-    s32 f264;
-    u8 pad6[0x594 - 0x578];
-    f32 f284;
-};
-void SetTextLayoutVerticalPlacement(Out_eu_194F80* out, s32 v);
-Buf_eu_194F80* InitTextReaderFromTextTable(Buf_eu_194F80* out, s32 id, Font* font, s32 zero);
-Buf_eu_194F80* InitWideTextReader(Buf_eu_194F80* out, void* str, Font* font, s32 zero);
+#include "pal_screen_element.h"
+// PAL: draws a menu box with its title (laid out into the element's line record), its items and a separator line.
+// PAL's layout is a word longer (PalTextBoxLayout): the base's horizontalAlign is PAL's line record,
+// its verticalAlign PAL's horizontal alignment, and the word added PAL's vertical one.
+void SetTextLayoutVerticalPlacement(PalTextBoxLayout* out, s32 v);
+PalTextReader* InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
+PalTextReader* InitWideTextReader(PalTextReader* out, void* str, Font* font, s32 zero);
 // PAL hands the layout's word at 0x14 the lines it wraps where the US build passes flags: left as
 // the free function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
-void SetTextLayoutHorizontalAlign(Out_eu_194F80* out, Lines_eu_194F80* lines);
-void BreakTextIntoLines(Buf_eu_194F80* buf, Lines_eu_194F80* lines, f32 w);
-void DrawWrappedAlignedText(Buf_eu_194F80* buf, Out_eu_194F80* out, s32 zero, void* data);
-f32 SumTextWidth(Buf_eu_194F80* buf);
+void SetTextLayoutHorizontalAlign(PalTextBoxLayout* out, PalTextLines* lines);
+void BreakTextIntoLines(PalTextReader* buf, PalTextLines* lines, f32 w);
+void DrawWrappedAlignedText(PalTextReader* buf, PalTextBoxLayout* out, s32 zero, void* data);
+f32 SumTextWidth(PalTextReader* buf);
 void* GetMenuChoiceLabel(s32 menu, s32 id);
 
-struct Setup_eu_194F80 { static void Do(Out_eu_194F80* out, f32 x, f32 y, f32 w, f32 h, s32 color, Lines_eu_194F80* lines, s32 flag)
+// SetupLayout (pause_menu.cpp) on PAL's layout, its line record handed on.
+struct PalSetupLayout { static void Do(PalTextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, PalTextLines* lines, s32 flag)
 {
     out->Pos(x, y);
     out->Size(w, h);
@@ -53,7 +27,7 @@ struct Setup_eu_194F80 { static void Do(Out_eu_194F80* out, f32 x, f32 y, f32 w,
     SetTextLayoutVerticalPlacement(out, 0);
 } };
 
-void DrawPauseMenu(Self_eu_194F80* self)
+void DrawPauseMenu(PalPauseMenu* self)
 {
     f32 cx;
     f32 cy;
@@ -62,38 +36,38 @@ void DrawPauseMenu(Self_eu_194F80* self)
     f32 pulse;
     f32 fade;
     s32 alpha;
-    Menu_eu_194F80* menu;
+    PalMenuPage* menu;
     f32 lineH;
     f32 base;
     f32 x;
     s32 i;
     s32 page;
 
-    if (self->f250 == 0) {
+    if (self->mode == 0) {
         return;
     }
     {
-        f32 ww = self->f234;
-        f32 hh = self->f238;
-        f32 s = self->f23C;
-        f32 x0 = self->f224 + ww * 0.5f; 
-        f32 y0 = self->f228 + hh * 0.5f; 
+        f32 ww = self->w;
+        f32 hh = self->h;
+        f32 s = self->blend;
+        f32 x0 = self->shownX + ww * 0.5f; 
+        f32 y0 = self->shownY + hh * 0.5f; 
         w = ww * s; 
-        cx = self->f224 * s + x0 * (1.0f - s); 
-        cy = self->f228 * s + y0 * (1.0f - s); 
+        cx = self->shownX * s + x0 * (1.0f - s); 
+        cy = self->shownY * s + y0 * (1.0f - s); 
         h = hh * s; 
     }
     pulse = Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f;
-    page = self->f260;
-    menu = &((Menu_eu_194F80*)&g_pauseMenuPages)[page];
+    page = self->page;
+    menu = &((PalMenuPage*)&g_pauseMenuPages)[page];
     fade = 1.0f;
     if (page == 0 && g_elementStack.count == 2) {
         fade = 1.0f - D_00262CEC;
     }
-    self->f284 = ApproachValueWithRamp(self->f284, fade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
-    alpha = (u8)(s32)(self->f284 * 255.0f);
+    self->fade = ApproachValueWithRamp(self->fade, fade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
+    alpha = (u8)(s32)(self->fade * 255.0f);
     if (self->frame != 0) {
-        Out_eu_194F80 out;
+        PalTextBoxLayout out;
         s32 backColor = 0xFF808080;
         out.Pos(cx, cy);
         out.Size(w, h);
@@ -105,14 +79,14 @@ void DrawPauseMenu(Self_eu_194F80* self)
         out.SetHorizontalAlign(0);
         out.SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(&out, 0);
-        Rgba4 saved = *(Rgba4*)&self->frame->color;
+        Rgba4 saved = *(Rgba4*)&((FrameStyle*)self->frame)->color;
         {
             Rgba4 t = saved;
             t.a = alpha;
-            *(Rgba4*)&self->frame->color = t;
+            *(Rgba4*)&((FrameStyle*)self->frame)->color = t;
         }
         if (menu->count == 0) {
-            FrameStyle* cur = self->frame;
+            FrameStyle* cur = (FrameStyle*)self->frame;
             Rgba4 gray;
             gray.r = 0x6F; 
             gray.g = 0x6F; 
@@ -122,41 +96,41 @@ void DrawPauseMenu(Self_eu_194F80* self)
             LerpColor::Do(&res, *(Rgba4*)&cur->color, gray, pulse * pulse);
             *(Rgba4*)&cur->color = res;
         }
-        DrawBoxWithFont::Do(self->frame, &out, &g_gsPacketWriter);
-        *(Rgba4*)&self->frame->color = saved;
+        DrawBoxWithFont::Do((FrameStyle*)self->frame, &out, &g_gsPacketWriter);
+        *(Rgba4*)&((FrameStyle*)self->frame)->color = saved;
     }
     if (menu->title != -1) {
-        Buf_eu_194F80 buf;
-        Out_eu_194F80 out;
+        PalTextReader buf;
+        PalTextBoxLayout out;
         Rgba4 c;
-        f32 sc = menu->titleScale * self->f23C;
-        PushFontScale(self->f4, sc, sc);
-        InitTextReaderFromTextTable(&buf, menu->title, self->f4, 0);
-        BreakTextIntoLines(&buf, &self->lines, self->f23C * 500.0f);
+        f32 sc = menu->titleScale * self->blend;
+        PushFontScale(self->font, sc, sc);
+        InitTextReaderFromTextTable(&buf, menu->title, self->font, 0);
+        BreakTextIntoLines(&buf, &self->lines, self->blend * 500.0f);
         c.r = 0x7F;
         c.g = 0x7F;
         c.b = 0x7F;
         c.a = alpha;
-        Setup_eu_194F80::Do(&out, cx, cy, w, h, *(s32*)&c, &self->lines, 1);
+        PalSetupLayout::Do(&out, cx, cy, w, h, *(s32*)&c, &self->lines, 1);
         DrawWrappedAlignedText(&buf, &out, 0, &g_gsPacketWriter);
         cy += self->lines.height;
-        PopFontScale(self->f4);
+        PopFontScale(self->font);
     }
     base = cy + -1.0f;
     {
-        f32 sc = menu->itemScale * self->f23C;
-        PushFontScale(self->f4, sc, sc);
+        f32 sc = menu->itemScale * self->blend;
+        PushFontScale(self->font, sc, sc);
     }
-    lineH = (f32)self->f4->height * self->f4->sy;
+    lineH = (f32)self->font->height * self->font->sy;
     if (menu->vertical == 0) {
         f32 total = 0.0f;
         for (s32 k = 0; k < menu->count; k++) {
-            Buf_eu_194F80 buf;
+            PalTextReader buf;
             if (k != 0) {
-                total += (f32)self->f4->advance * self->f4->sx + (f32)self->f4->advance * self->f4->sx;
+                total += (f32)self->font->advance * self->font->sx + (f32)self->font->advance * self->font->sx;
             }
             void* str = GetMenuChoiceLabel(page, menu->items[k]);
-            InitWideTextReader(&buf, str, self->f4, 0);
+            InitWideTextReader(&buf, str, self->font, 0);
             total += SumTextWidth(&buf);
         }
         x = cx + (w - total) * 0.5f;
@@ -167,7 +141,7 @@ void DrawPauseMenu(Self_eu_194F80* self)
         f32 width;
         void* str;
         f32 th;
-        if (i == self->f264) {
+        if (i == self->cursor) {
             Rgba4 c;
             c.r = 0x6F;
             c.g = 0x6F;
@@ -184,31 +158,31 @@ void DrawPauseMenu(Self_eu_194F80* self)
             col = c;
             grow = 1.0f;
         }
-        Buf_eu_194F80 buf;
+        PalTextReader buf;
         str = GetMenuChoiceLabel(page, menu->items[i]);
-        InitWideTextReader(&buf, str, self->f4, 0);
+        InitWideTextReader(&buf, str, self->font, 0);
         width = SumTextWidth(&buf);
         if (menu->vertical != 0) {
             x = cx + (w - width) * 0.5f;
         }
         {
-            f32 sc = menu->itemScale * self->f23C * grow;
-            PushFontScale(self->f4, sc, sc);
+            f32 sc = menu->itemScale * self->blend * grow;
+            PushFontScale(self->font, sc, sc);
         }
-        InitWideTextReader(&buf, str, self->f4, 0);
+        InitWideTextReader(&buf, str, self->font, 0);
         f32 width2 = SumTextWidth(&buf);
-        th = (f32)self->f4->height * self->f4->sy;
-        Out_eu_194F80 out;
-        Setup_eu_194F80::Do(&out, x + (width - width2) * 0.5f, cy + (lineH - th) * 0.5f, w, th, *(s32*)&col, 0, 0);
+        th = (f32)self->font->height * self->font->sy;
+        PalTextBoxLayout out;
+        PalSetupLayout::Do(&out, x + (width - width2) * 0.5f, cy + (lineH - th) * 0.5f, w, th, *(s32*)&col, 0, 0);
         DrawWrappedAlignedText(&buf, &out, 0, &g_gsPacketWriter);
-        PopFontScale(self->f4);
+        PopFontScale(self->font);
         if (menu->vertical != 0) {
-            cy += (f32)self->f4->height * self->f4->sy;
+            cy += (f32)self->font->height * self->font->sy;
         } else {
-            x += width + ((f32)self->f4->advance * self->f4->sx + (f32)self->f4->advance * self->f4->sx);
+            x += width + ((f32)self->font->advance * self->font->sx + (f32)self->font->advance * self->font->sx);
         }
     }
-    PopFontScale(self->f4);
+    PopFontScale(self->font);
     if (menu->title != -1 && menu->count != 0) {
         Rgba4 c = *(Rgba4*)&g_pauseMenuBoxStyle.color;
         c.a = alpha;

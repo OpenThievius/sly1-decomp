@@ -1,27 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the clock sits 0x310 further on, formats into a 16-byte stack buffer and hands it to func_eu_001AB238 instead of drawing with the font calls.
-struct Clock_1AB980_eu;
-typedef void (*Cb_1AB980_eu)(Clock_1AB980_eu* self, s32 arg);
-struct Clock_1AB980_eu
-{
-    u8 pad0[0x570];
-    s32 mode;
-    f32 start;
-    f32 time;
-    f32 rate;
-    s32 lastSec;
-    s32 lastTenth;
-    f32 warn;
-    u8 pad58C[4];
-    Cb_1AB980_eu onWarn;
-    s32 warned;
-    f32 limit;
-    Cb_1AB980_eu onEnd;
-};
-void SetTimerState(Clock_1AB980_eu* self, s32 state);
-void SetScreenElementByteText(void* self, const char* s);
+#include "pal_screen_element.h"
+// PAL: the timer's fields sit 0x310 further on; it formats into a 16-byte stack buffer and hands it
+// to func_eu_001AB238 instead of drawing with the font calls.
+void SetTimerState(PalTimerElement* self, s32 state);
+void SetScreenElementByteText(PalScreenElement* self, const char* s);
 
-void StepTimer(Clock_1AB980_eu* self, f32 dt)
+void StepTimer(PalTimerElement* self, f32 dt)
 {
     char buf[16];
     f32 t = __builtin_fabsf(self->time);
@@ -29,7 +13,7 @@ void StepTimer(Clock_1AB980_eu* self, f32 dt)
     s32 hund = (s32)(t * 10.0f);
     s32 tenth = (s32)((t - (f32)sec) * 10.0f);
 
-    if (self->mode == 2)
+    if (self->state == 2)
     {
         f32 rate = self->rate;
         if (rate != 0.0f)
@@ -44,16 +28,16 @@ void StepTimer(Clock_1AB980_eu* self, f32 dt)
                         StartSoundEffect(0x7F, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
                 }
             }
-            else if (sec != self->lastSec)
+            else if (sec != self->lastSecond)
             {
                 StartSoundEffect((sec & 1) ? 0x72 : 0x73, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }
         }
     }
     self->lastTenth = tenth;
-    self->lastSec = sec;
+    self->lastSecond = sec;
 
-    if (g_gameClock.running != 0 && self->mode == 2 && (g_padRouting & 2))
+    if (g_gameClock.running != 0 && self->state == 2 && (g_padRouting & 2))
     {
         s32 warn = 0;
         s32 end = 0;
@@ -61,14 +45,14 @@ void StepTimer(Clock_1AB980_eu* self, f32 dt)
         self->time = self->time + dt * rate;
         if (rate < 0.0f)
         {
-            if (self->warn != 3.4028235e+38f && self->time <= self->warn)
+            if (self->warnAt != 3.4028235e+38f && self->time <= self->warnAt)
                 warn = 1;
             if (self->time <= self->limit)
                 end = 1;
         }
         else if (rate > 0.0f)
         {
-            if (self->warn != 3.4028235e+38f && self->warn <= self->time)
+            if (self->warnAt != 3.4028235e+38f && self->warnAt <= self->time)
                 warn = 1;
             if (self->time >= self->limit)
                 end = 1;
@@ -107,7 +91,7 @@ void StepTimer(Clock_1AB980_eu* self, f32 dt)
     else
     {
         s32 s = (s32)t;
-        if (s != sec || (self->mode == 1 && g_gameClock.time - self->start <= g_gameClock.dt))
+        if (s != sec || (self->state == 1 && g_gameClock.time - self->stateSince <= g_gameClock.dt))
         {
             hi = s / 60;
             lo = s % 60;

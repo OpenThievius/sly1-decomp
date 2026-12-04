@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the linked pointer is at 0x588 (US 0x278).
-struct Obj_1E87F0_eu { u8 pad0[0x588]; PlacedObject* f588; };
+#include "pal_screen_element.h"
+// PAL: the special object is at 0x588 (US 0x278).
 
-void SetArcSpecialObject(Obj_1E87F0_eu* self, PlacedObject* a1)
+void SetArcSpecialObject(PalHeldItemSparkle* self, void* a1)
 {
-    PlacedObject* old = self->f588;
+    PlacedObject* old = (PlacedObject*)self->special;
     if (old != 0) {
         old->flags &= ~(1ULL << 32);
     }
-    self->f588 = a1;
+    self->special = a1;
     if (a1 != 0) {
-        a1->flags |= (1ULL << 32);
+        ((PlacedObject*)a1)->flags |= (1ULL << 32);
     }
 }

@@ -98,11 +98,11 @@ void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* b, Vec4* p, Vec4* q
 void SetObjectTreeRecordValue(PlacedObject* object, u32 value);
 void SetObjectRecordValue(PlacedObject* state, u32 value);
 void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt);
-void SetObjectTreeRecordsValue(PlacedObject* object, void* value);
+void SetObjectTreeRecordsValue(PlacedObject* object, void* sparkle);
 void EnsureObjectWorldNode(PlacedObject* self);
 void FadeInPlacedObject(Collider* self, f32 time);
 void FadeOutPlacedObject(Collider* self, f32 time);
-void BuildCameraFacingMatrix(void* unused0, Camera* cam, void* unused2, f32* pos, Mat4A* m);
+void BuildCameraFacingMatrix(void* unused0, Camera* cam, s32 unused2, f32* pos, Mat4A* m);
 void ClonePlacedObject(PlacedObject* self, PlacedObject* owner);
 void CopyPlacedObject(PlacedObject* self, PlacedObject* src);
 void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* arg);

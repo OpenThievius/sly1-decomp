@@ -1234,9 +1234,6 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 mode, s32 p, s32 q)
     }
 }
 
-enum Kind_13EF50 { kind_13EF50_2 = 2 };
-
-
 // Activates a zone record: raises script event 2 (0x16 when q is set) on its owner, plays its sound
 // unless silent, runs its queued entries, leaves the active mode unless it stays active, sets its
 // saved flag if persistent and sends its owner notification 0xC.
@@ -1249,7 +1246,7 @@ void ActivateZoneRecord(TriggerZoneRecord* self, s32 p, s32 q)
     }
     if (self->silent == 0) {
         if (q == 0) {
-            StartSoundEffect(kind_13EF50_2, 0, self->owner, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(2, 0, self->owner, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         }
     }
     RunZoneRecordEntries(self, 0, p, q);

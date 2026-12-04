@@ -14,6 +14,7 @@
 
 struct StepSequence;
 struct AnimationPlayer;  // an animation's player (attachment.h)
+struct IdLinkedObject;   // id_linked_object.h
 
 // The entry func_001925F0 returns; its slot at 0x154 gives the state of the controls.
 struct StepSequenceHost;
@@ -51,14 +52,8 @@ struct StepSequence : PlacedObject {
     s32 step2E4;            // 0x2E4: the step being played
     s32 waitFlags;          // 0x2E8: the conditions a step still waits for
     s32 waitKey;            // 0x2EC: which button or condition the key wait is for
-    union {
-        s32 f2F0;           // 0x2F0: compared with D_002708E0's +0x270 (func_00151300)
-        void* p2F0;         // 0x2F0: an object found by id (func_00150DC0)
-    };
-    union {
-        s32 f2F4;           // 0x2F4: compared with D_00271558's +0x270 (func_00151300)
-        void* p2F4;         // 0x2F4: another (func_00150DC0)
-    };
+    IdLinkedObject* leftSpeaker;  // 0x2F0: the caption speaker of the left arc (D_002708E0's target; a type 1 message)
+    IdLinkedObject* rightSpeaker; // 0x2F4: that of the right arc (D_00271558's; a type 2 message)
     AnimationPlayer* player2F8;  // 0x2F8: the player func_0012E760 ends (func_00150DC0 reads its animation);
                             // cleared when message 6 brings it back (func_001512A8)
     f32 waitDeadline;       // 0x2FC: the time the timer wait ends

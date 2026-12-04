@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
-// PAL: the name is a 16-bit string (measured by func_eu_001E3018), and the HUD fields sit at 0x57C/0x580.
-struct Vt_150DC0_eu { u8 pad[0x20]; void (*f20)(void*, u16*); };
-struct Hud_150DC0_eu {
-    Vt_150DC0_eu* vt;
-    u8 pad0[0x57C - 4];
-    f32 f2F0;
-    u32 f2F4;
-};
+#include "pal_screen_element.h"
+// PAL: the name is a 16-bit string (measured by func_eu_001E3018), and the caption box's typing
+// speed and highlight sit at 0x57C/0x580.
 
 u32 GetWideStringLength(u16* a);
-void SetTextPanelValuePercent(Hud_150DC0_eu* a, f32 b);
-void SetTextPanelSubject(Hud_150DC0_eu* a, BaseObject* b);
+void SetTextPanelValuePercent(PalCaptionBox* a, f32 b);
+void SetTextPanelSubject(PalCaptionBox* a, BaseObject* b);
 
 void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
 {
@@ -45,7 +40,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         case 1:
             SetArcTarget(&g_leftArcElement, s2);
             SetArcSpecialObject(&g_leftArcElement, s4);
-            self->p2F0 = s2;
+            self->leftSpeaker = s2;
             if (s2) {
                 self->waitFlags |= 2;
             }
@@ -53,7 +48,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         case 2:
             SetArcTarget(&g_rightArcElement, s2);
             SetArcSpecialObject(&g_rightArcElement, s4);
-            self->p2F4 = s2;
+            self->rightSpeaker = s2;
             if (s2) {
                 self->waitFlags |= 4;
             }
@@ -63,12 +58,12 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         break;
     case 3:
-        if (self->p2F0 && MatchesObjectId((BaseObject*)self->p2F0, msg->f18)) {
-            s2 = (IdLinkedObject*)self->p2F0;
+        if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->f18)) {
+            s2 = self->leftSpeaker;
             SetArcFade(&g_leftArcElement, 1);
             SetArcFade(&g_rightArcElement, 0);
-        } else if (self->p2F4 && MatchesObjectId((BaseObject*)self->p2F4, msg->f18)) {
-            s2 = (IdLinkedObject*)self->p2F4;
+        } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, msg->f18)) {
+            s2 = self->rightSpeaker;
             SetArcFade(&g_rightArcElement, 1);
             SetArcFade(&g_leftArcElement, 0);
         } else {
@@ -90,11 +85,11 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         nm = (u16*)msg->text;
         if (nm && *nm) {
-            (*(Hud_150DC0_eu*)&g_typedTextCaptionBox).vt->f20(&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox), nm);
+            (*(PalCaptionBox*)&g_typedTextCaptionBox).vt->setText((ScreenElement*)&(*(PalCaptionBox*)&g_typedTextCaptionBox), (const char*)nm);
             if (s2) {
-                *(Rgba4*)&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox).f2F4 = s2->colorBytes;
+                *(Rgba4*)&(*(PalCaptionBox*)&g_typedTextCaptionBox).highlight = s2->colorBytes;
             } else {
-                (*(Hud_150DC0_eu*)&g_typedTextCaptionBox).f2F4 = 0x80808080;
+                (*(PalCaptionBox*)&g_typedTextCaptionBox).highlight = 0x80808080;
             }
             if (self->player2F8) {
                 if (msg->f1C == -1) {
@@ -106,15 +101,15 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
                 f20 = msg->f8.f;
             }
             if (0.0f < f20) {
-                (*(Hud_150DC0_eu*)&g_typedTextCaptionBox).f2F0 = (f32)(GetWideStringLength((u16*)msg->text) + 10) / f20;
+                (*(PalCaptionBox*)&g_typedTextCaptionBox).charsPerSecond = (f32)(GetWideStringLength((u16*)msg->text) + 10) / f20;
             } else {
-                Hud_150DC0_eu* h3 = &(*(Hud_150DC0_eu*)&g_typedTextCaptionBox);
-                h3->f2F0 = 15.0f;
+                PalCaptionBox* h3 = &(*(PalCaptionBox*)&g_typedTextCaptionBox);
+                h3->charsPerSecond = 15.0f;
             }
             self->waitFlags |= 0x20;
         }
         if (msg->f4.f >= 0.0f) {
-            SetTextPanelValuePercent(&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox), msg->f4.f + 1.0f);
+            SetTextPanelValuePercent(&(*(PalCaptionBox*)&g_typedTextCaptionBox), msg->f4.f + 1.0f);
             self->waitFlags |= 0x40;
         }
         if (msg->f8.f >= 0.0f) {
@@ -123,7 +118,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         if (msg->f20 != -1) {
             BaseObject* r = FindFirstObjectById(self->world, 0x104, msg->f20, self->root ? self->root : self);
-            SetTextPanelSubject(&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox), r);
+            SetTextPanelSubject(&(*(PalCaptionBox*)&g_typedTextCaptionBox), r);
         }
         if (msg->f24 != -1) {
             g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, msg->f24, 0);

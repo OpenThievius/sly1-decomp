@@ -1,31 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 extern f32 D_eu_0027939C;
-// PAL lays the object out 0x310 bytes later from f208 on, calls one more setter
+// PAL lays the object out 0x310 bytes later from color on, calls one more setter
 // (func_eu_001374E0), reads a PAL-only float, has a 0xC0 buffer, passes a fourth argument to func_0015DB28 and uses its own func_eu_0015E7E0.
-typedef void (*VFn_1AE820)(void* self);
-struct Obj_1AE820_eu {
-    VFn_1AE820* vtbl;
-    Font* f4;
-    u8 pad0[0x518 - 8];
-    s32 f208;
-    f32 f20c;
-    u8 pad1[0x52C - 0x520];
-    f32 f21c;
-    f32 f220;
-    u8 pad2[0x544 - 0x534];
-    f32 f234;
-    f32 f238;
-    u8 pad3[0x560 - 0x54C];
-    s32 f250;
-    f32 f254;
-    u8 pad4[0x570 - 0x568];
-    s32 f260;
-};
 void SetTextLayoutVerticalPlacement(void* out, s32 flag);
 void* InitTextReader(void* out, void* p, void* handle, s32 extra);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* data);
 
-void DrawCyclingGlyphElement(Obj_1AE820_eu* self)
+void DrawCyclingGlyphElement(PalCyclingGlyphElement* self)
 {
     u8 out[0x20];
     s32 tmp[4];
@@ -40,31 +22,31 @@ void DrawCyclingGlyphElement(Obj_1AE820_eu* self)
     f32 px;
     f32 py;
 
-    if (self->f250 == 0) {
+    if (self->mode == 0) {
         return;
     }
-    d = g_elapsedTime - self->f254;
-    if (self->f250 == 2) {
-        if (D_00272420 == self->f250) {
-            self->f260 = d < 2.0f;
+    d = g_elapsedTime - self->since;
+    if (self->mode == 2) {
+        if (D_00272420 == self->mode) {
+            self->flag = d < 2.0f;
         }
     }
-    if (self->f260 != 0) {
+    if (self->flag != 0) {
         adj = (1.0f - D_eu_0027939C) * 54.305084f;
     } else {
         adj = 0.0f;
-        if (self->f250 == 2) {
+        if (self->mode == 2) {
             if (1.0f < d) {
                 if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
-                    self->vtbl[0x3C / 4](self);
+                    self->vt->hide((ScreenElement*)self);
                 }
             }
         }
     }
-    held = self->f208;
-    px = self->f234;
-    py = self->f238;
-    ((TextBoxLayout*)out)->Pos(self->f21c, self->f220 + adj);
+    held = self->color;
+    px = self->w;
+    py = self->h;
+    ((TextBoxLayout*)out)->Pos(self->x, self->y + adj);
     ((TextBoxLayout*)out)->Size(px, py);
     tmp[0] = held;
     ((TextBoxLayout*)out)->Color(tmp);
@@ -75,8 +57,8 @@ void DrawCyclingGlyphElement(Obj_1AE820_eu* self)
     sp = str;
     c = GetCyclingGlyph();
     FormatToString(sp, fmt, c, ComputeCompletionPercent(g_saveData));
-    PushFontScale(self->f4, self->f20c, self->f20c);
-    InitTextReader(buf, sp, self->f4, 0);
+    PushFontScale(self->font, self->scale, self->scale);
+    InitTextReader(buf, sp, self->font, 0);
     DrawWrappedAlignedText(buf, out, 0, &g_gsPacketWriter);
-    PopFontScale(self->f4);
+    PopFontScale(self->font);
 }

@@ -43,13 +43,13 @@ struct MemoryCard {
     s32 formatted;          // 0x2C: func_0018D0A0
     CardSlot slots[3];      // 0x30: the three save files read from the card (func_0018C420)
     union {
-        GameProgress* image;     // 0x4F44: the block func_0018C568 writes (Data_18C568, 0x1A00 bytes)
+        GameProgress* image;     // 0x4F44: the block func_0018C568 writes (0x1A00 bytes)
         u8* p4F44;          // 0x4F44: func_0018C638
         void* f4F44;        // 0x4F44: func_001943E8, func_00195958
         s32 i4F44;          // 0x4F44: func_0018BDC8, func_0018C178, func_0018C7F8, func_001E9108
     };
     union {
-        void* f4F48;        // 0x4F48: func_0018C028 (an array of 0x1A5C-byte entries, Elem_18C028)
+        void* f4F48;        // 0x4F48: func_0018C028 (an array of 0x1A5C-byte entries)
         s32 i4F48;          // 0x4F48: func_001E9108
     };
     union {
