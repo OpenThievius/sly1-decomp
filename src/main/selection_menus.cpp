@@ -140,7 +140,7 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
     }
     for (s32 i = 1; i <= self->lastChoice; i++) {
         StateTrigger* o = self->levelObjects[i - 1];
-        if (o && (g_saveData->episodes[i].flags & 1)) o->desc->m02(o);
+        if (o && (g_saveData->episodes[i].flags & 1)) o->desc->addToParent(o);
     }
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
@@ -330,7 +330,6 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
     }
 }
 
-// NEAR: only the order of `addiu v0,s5,lo(D_00261858)` vs `sw s4,0x2D4(s3)` differs (2 instrs swapped)
 
 struct KeyRecord;
 // Selects choice a with key index b (does nothing if both are unchanged): plays a sound for a

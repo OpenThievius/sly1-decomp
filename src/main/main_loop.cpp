@@ -273,9 +273,9 @@ void UploadLightVolumes(World* world)
         l = (LightObject*)g_sortedLights[i];
         switch (l->kind) {
         case 1:
-            dir.x = -l->v140.x;
-            dir.y = -l->v140.y;
-            dir.z = -l->v140.z;
+            dir.x = -l->worldPos.x;
+            dir.y = -l->worldPos.y;
+            dir.z = -l->worldPos.z;
             dir.w = l->f334;
             WordCopy::Words(out, &dir, sizeof(dir) / 4);
             out += sizeof(LightVector);
@@ -402,7 +402,7 @@ void SwitchAimByTargetDistance(AimAttachment* self)
     PlacedObject* owner = self->owner;
     PlacedObject* target = (PlacedObject*)ResolveAimTarget(self);
     if (target != 0) {
-        u128 d = Vu0::Sub(Vu0::Q(owner->v140), Vu0::Q(target->v140));
+        u128 d = Vu0::Sub(Vu0::Q(owner->worldPos), Vu0::Q(target->worldPos));
         s32 key;
         if (self->aimRange * self->aimRange < Vu0::ToFloatMoved(Vu0::Dot(d, d))) {
             key = self->farKey;
@@ -457,7 +457,7 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
     *(u128*)&d = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->owner->pos));
     s32 outside = self->aimRange < Vu0::ToFloat(Vu0::Length(*(u128*)&d));
     if (outside) {
-        *rot = owner->m1A0;
+        *rot = owner->initialRot;
         return;
     }
     GetVectorAngles((Vec3*)&d, &angles[0], &angles[1]);
@@ -498,8 +498,8 @@ extern "C" void RunMainLoop(s32 a, s32 b)
             UpdateCameraLocation(g_camera);
             BeginRenderFrame();
             AdvanceGameClock(&g_gameClock);
-            if (g_currentWorld->desc->m11 != 0)
-                g_currentWorld->desc->m11(g_currentWorld, g_gameClock.dt);
+            if (g_currentWorld->desc->update != 0)
+                g_currentWorld->desc->update(g_currentWorld, g_gameClock.dt);
             RunWorldFrameLists(g_currentWorld, g_camera);
             QueueScreenElementDraws(&g_elementStack);
             SubmitDeferredRequests(g_currentWorld, g_camera);

@@ -117,7 +117,7 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* n, Vec4* out, f32* ou
     }
     else if (IsObjectOfKind(n, 2))
     {
-        v = ((PlacedObject*)n)->v140;
+        v = ((PlacedObject*)n)->worldPos;
         r = ArctangentOfRatio(((f32*)n)[0x114 / 4], ((f32*)n)[0x110 / 4]);
     }
     else
@@ -169,7 +169,7 @@ void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next)
         SetOnOffObjectForcedState(self->forcedOnOffObject, -1);
         self->forcedOnOffObject->switchedCollider = 0;
         if (self->startedForced != 0) {
-            self->forcedOnOffObject->desc->m03(self->forcedOnOffObject);
+            self->forcedOnOffObject->desc->removeFromParent(self->forcedOnOffObject);
         }
         self->forcedOnOffObject = 0;
     }
@@ -178,7 +178,7 @@ void ReplaceQueueOnOffObject(EntryQueue* self, OnOffObject* next)
         s32 isNull = IsObjectAttached(next) == 0;
         self->startedForced = isNull;
         if (isNull != 0) {
-            next->desc->m02(next);
+            next->desc->addToParent(next);
         }
         next->switchedCollider = self->player;
         SetOnOffObjectForcedState(next, 1);
@@ -215,12 +215,12 @@ void StartNextQueueEntry(EntryQueue* self)
         p->groundContactPoint = pos;
         pos.z += 75.0f;
         p->focusPoint = pos;
-        p->desc02()->m1D(p, &pos);
+        p->desc02()->setPosition(p, &pos);
         p->heading = heading;
         BuildAxisAngleMatrix(&g_unitZVector, heading, &rot);
-        p->desc02()->m1E(p, &rot);
-        p->desc02()->m20(p, (Vec4*)&g_zeroVector);
-        p->desc02()->m21(p, (Vec4*)&g_zeroVector);
+        p->desc02()->setRotation(p, &rot);
+        p->desc02()->setVelocity(p, (Vec4*)&g_zeroVector);
+        p->desc02()->setSpin(p, (Vec4*)&g_zeroVector);
         SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         p->groundContact = 0;
         self->pendingEntry = 0;
@@ -297,7 +297,7 @@ void StartNextQueueEntry(EntryQueue* self)
         }
         switch (e->value) {
         case 0:
-            vel = p->v150;
+            vel = p->velocity;
             break;
         case 1:
             ComputePlayerJumpVelocity(p, &vel);
@@ -308,10 +308,10 @@ void StartNextQueueEntry(EntryQueue* self)
             Vu0::Q(goal) = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(p->gravity), Vu0::Scalar(rise));
             u128 h = Vu0::Scalar(rise * 0.5f);
             Vu0::Q(start) = Vu0::MulAddX2(Vu0::Q(start), Vu0::Q(vel), h, Vu0::Q(goal), h);
-            drift = p->v150;
-            p->v150 = goal;
+            drift = p->velocity;
+            p->velocity = goal;
             ComputeUpwardBoostVelocityUnitSlope(p, &vel);
-            p->v150 = drift;
+            p->velocity = drift;
             break;
         }
         default:
@@ -329,8 +329,8 @@ void StartNextQueueEntry(EntryQueue* self)
             Vu0::Q(goal) = Vu0::MulAddX(Vu0::Q(goal), Vu0::Q(drift), Vu0::Scalar(left));
             Vec4 v;
             Vu0::Set(v, Vu0::DivX(Vu0::Sub(Vu0::Q(goal), Vu0::Q(p->pos)), Vu0::Scalar(left + rise)));
-            v.z = p->v150.z;
-            p->desc02()->m20(p, &v);
+            v.z = p->velocity.z;
+            p->desc02()->setVelocity(p, &v);
             Vec4 d;
             Vu0::Q(d) = Vu0::Sub(Vu0::Q(goal), Vu0::Q(p->pos));
             f32 h = ArctangentOfRatio(d.y, d.x);
@@ -413,7 +413,7 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* e)
         }
         Vec4 pos;
         GetNodeAnchorAndHeading(self, (BaseObject*)obj, &pos, 0);
-        Vu0::Vec gap = Vu0::Sub(Vu0::Vec::Of(pl->v140), Vu0::Vec::Of(pos));
+        Vu0::Vec gap = Vu0::Sub(Vu0::Vec::Of(pl->worldPos), Vu0::Vec::Of(pos));
         done = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(gap, gap))) < g_queueGoalReachDistance;
         break;
     }
@@ -562,7 +562,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                     }
                 } else {
                     GetNodeAnchorAndHeading(self, o, &a, 0);
-                    Vu0::Q(b) = Vu0::Sub(Vu0::Q(a), Vu0::Q(p->v140));
+                    Vu0::Q(b) = Vu0::Sub(Vu0::Q(a), Vu0::Q(p->worldPos));
                     p->stickHeading = ArctangentOfRatio(b.y, b.x);
                 }
             }

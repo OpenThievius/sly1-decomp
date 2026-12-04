@@ -112,7 +112,6 @@ struct ScriptScope;
 struct ScriptValue;
 ScriptValue* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
 extern u32 g_scriptStreamExtras;
-// NEAR: the entry pointer is loaded into v0 where retail uses v1 (register choice only); five lines differ.
 
 
 // Declared void on purpose, although the definition (script_machine.cpp) returns ret: as

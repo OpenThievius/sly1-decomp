@@ -13,7 +13,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
         g_keyCountCaption.vt->show(&g_keyCountCaption);
         SwitchedCollider* r = (SwitchedCollider*)GetActiveSwitchedCollider();
         if (r != 0) {
-            r->desc05()->m4E(r, 0, self);
+            r->desc05()->startEffect(r, 0, self);
         }
         TriggerScriptEvent(self, 2, 0, 0);
         state = 2;

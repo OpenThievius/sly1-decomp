@@ -158,7 +158,7 @@ WorldListedObject* ResetFirstListedObject(World* self)
         s0->fadeDistanceFar = 1e10f;
         s0->flags = b;
         s0->particleCount = 0;
-        s0->desc->m02(s0);
+        s0->desc->addToParent(s0);
     }
     return s0;
 }
@@ -401,7 +401,7 @@ void UpdateWorldListedObject(WorldListedObject* self, f32 dt)
     if ((flags & 0x10000000) != 0 || (mask & flags) == mask)
         hit = 1;
     if (hit == 0)
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
 }
 
 
@@ -533,11 +533,11 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
         node = next;
     }
     if (self->particleCount <= 0) {
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
     } else {
         Vec4 center;
         Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
-        self->desc02()->m1D(self, &center);
+        self->desc02()->setPosition(self, &center);
         self->f2A4 = self->boundRadius = Vu0::Distance(center, *(Vec4*)&hi);
     }
     *(sptr*)&g_activeListFrames = fr.prev;
@@ -637,11 +637,11 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
         node = (OwnedRecord*)next;
     }
     if (self->particleCount <= 0) {
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
     } else {
         Vec4 center;
         Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
-        self->desc02()->m1D(self, &center);
+        self->desc02()->setPosition(self, &center);
         self->f2A4 = self->boundRadius = Vu0::Distance(center, *(Vec4*)&hi);
     }
     *(sptr*)&g_activeListFrames = fr.prev;
@@ -733,12 +733,12 @@ void WriteListedObjectParticlePacket(void* self)
                 Vec4 pos;
                 Mat3 rot;
                 if (e->rec->frame != 0) {
-                    pos = e->rec->frame->v140;
-                    rot = e->rec->frame->m110;
+                    pos = e->rec->frame->worldPos;
+                    rot = e->rec->frame->worldRot;
                 } else {
-                    pos = e->v140;
+                    pos = e->worldPos;
                     if (e->parent != 0)
-                        rot = ((PlacedObject*)e->parent)->m110;
+                        rot = ((PlacedObject*)e->parent)->worldRot;
                     else
                         rot = g_identityMatrix;
                 }

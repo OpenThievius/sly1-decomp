@@ -163,7 +163,7 @@ void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* 
 void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator)
 {
     if (activator != 0) {
-        self->focusPoint = self->v140;
+        self->focusPoint = self->worldPos;
         PushCameraController(g_camera, 1, &g_camera->ctl520, self, 0);
         return;
     }
@@ -184,7 +184,7 @@ void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 a)
     }
     Camera* base = g_camera;
     if (base->snapping == 0) {
-        *(f32*)(out + 0x18) = ApproachValueWithRamp(self->focusPoint.z, self->v140.z, a, (RampProfile*)g_followZRamp, 0);
+        *(f32*)(out + 0x18) = ApproachValueWithRamp(self->focusPoint.z, self->worldPos.z, a, (RampProfile*)g_followZRamp, 0);
     }
     *(Quad16*)&self->focusPoint = *(Quad16*)(out + 0x10);
 }
@@ -223,7 +223,7 @@ s32 HasSwitchedColliderAcceptedRequest(void)
 // Stores the result of the collider's method 0x4D (called with out) in *out.
 void StoreSwitchedColliderAccepted(SwitchedCollider* self, s32* out)
 {
-    *out = ((s32 (*)(SwitchedCollider*, s32*))self->desc05()->m4D)(self, out);
+    *out = ((s32 (*)(SwitchedCollider*, s32*))self->desc05()->getHitPhase)(self, out);
 }
 
 // Starts the collider's effect for a mode: in mode 0 it creates an effect (class 0x1A) at the other
@@ -241,7 +241,7 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
             self->data.effectCount = 1;
             if (n != 0) {
                 void (*init)(Effect* self, void* pos, f32 scale, s32 flags) = n->vt->m00;
-                init(n, (u8*)&other->v140, 1.0f, 0);
+                init(n, (u8*)&other->worldPos, 1.0f, 0);
                 AddEffectListener(n, self);
                 f32 r = GetAnimationMarkerTime((Animation*)self->data.keyAnimation, 0x13F);
                 n->life = r;
@@ -250,10 +250,10 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
                 n->p134 = other;
             }
         }
-        self->desc05()->m4F(self, 1);
+        self->desc05()->setMode(self, 1);
         break;
     case 1:
-        self->desc05()->m4F(self, 2);
+        self->desc05()->setMode(self, 2);
         break;
     }
 }
@@ -473,13 +473,13 @@ void FinishSwitchedCollider(SwitchedCollider* self)
     PlacedObject* s1 = self->charmLossObject;
     if (s1 != 0) {
         Mat3 tmp;
-        s1->desc->m02(s1);
-        s1->desc->m15(s1, 0);
-        RotateMatrixUpright(&self->data.charmAnchor->m110, 0, &tmp);
-        s1->desc02()->m1D(s1, &self->data.charmAnchor->v140);
-        s1->desc02()->m1E(s1, &tmp);
-        s1->desc02()->m20(s1, (Vec4*)&g_zeroVector);
-        s1->desc02()->m21(s1, (Vec4*)&g_zeroVector);
+        s1->desc->addToParent(s1);
+        s1->desc->reparent(s1, 0);
+        RotateMatrixUpright(&self->data.charmAnchor->worldRot, 0, &tmp);
+        s1->desc02()->setPosition(s1, &self->data.charmAnchor->worldPos);
+        s1->desc02()->setRotation(s1, &tmp);
+        s1->desc02()->setVelocity(s1, (Vec4*)&g_zeroVector);
+        s1->desc02()->setSpin(s1, (Vec4*)&g_zeroVector);
         void* r = (void*)FindFirstObjectById(self->world, 1, 0x18C, s1);
         if (r != 0) {
             CreateAnimationPlayerWithoutPresetTargets((Animation*)r, s1, 0.0f, 1.0f, 0, 0);
@@ -489,7 +489,7 @@ void FinishSwitchedCollider(SwitchedCollider* self)
         if (v != 0) {
             u8* g = (u8*)&g_switchedEffectParams;
             *(s32*)(g + 0x28) = v;
-            SpawnEffectsAt((Quad16*)&self->data.charmAnchor->v140, (Quad16*)&g_unitZVector, 1, (SpawnTail*)g, (SpawnBlock*)&g_switchedEffectBlock, 0, 0);
+            SpawnEffectsAt((Quad16*)&self->data.charmAnchor->worldPos, (Quad16*)&g_unitZVector, 1, (SpawnTail*)g, (SpawnBlock*)&g_switchedEffectBlock, 0, 0);
         }
     }
 }
@@ -535,11 +535,11 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
                 still = 1;
             }
             if (still) {
-                from[0] = target->v140;
+                from[0] = target->worldPos;
             } else {
                 from[0] = (self->data.keyTrailPoint);
             }
-            to[0] = target->v140;
+            to[0] = target->worldPos;
         } else {
             count = 0;
             for (s32 k = 0; k < self->data.effectCount; k++) {
@@ -564,10 +564,10 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
             }
             for (f32 t = step; t < 1.0f; t += step) {
                 *(Vu0::Vec*)&msg.vb = Vu0::MulXSum(Vu0::Vec::Of(a), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(b), Vu0::Vec::Scalar(t));
-                sink->desc->m1B(sink, &msg);
+                sink->desc->receiveMessage(sink, &msg);
             }
             *(Vu0::Vec*)&msg.vb = Vu0::Vec::Of(b);
-            sink->desc->m1B(sink, &msg);
+            sink->desc->receiveMessage(sink, &msg);
             (self->data.keyTrailPoint) = b;
         }
     }

@@ -112,7 +112,7 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
     self->stateWalker = CreateStateWalker((StateGraph*)self->list550, self, -1, 1);
     self->launchPool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, 1, 0x8C, self);
     ConvertPositionToWorld((BaseObject*)self->heightObject, (Vec4*)scratch);
-    self->heightOffset = self->v140.z - scratch[2];
+    self->heightOffset = self->worldPos.z - scratch[2];
     if (self->followedObjectId != -1)
     {
         FollowObjectById(self, self->followedObjectId);
@@ -193,7 +193,7 @@ void UpdateTargetFollower(TargetFollower* self, f32 dt)
             return;
         }
         Vec4 d;
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(other->v140), Vu0::Q(self->v140));
+        Vu0::Q(d) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
         self->heading = ArctangentOfRatio(d.y, d.x);
         break;
     }
@@ -224,7 +224,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
             } else {
                 Vec4 v;
                 ConvertPositionToWorld((BaseObject*)next->anchor, (Vec4*)&v);
-                u128 d = Vu0::Sub(Vu0::Q(v), Vu0::Q(self->v140));
+                u128 d = Vu0::Sub(Vu0::Q(v), Vu0::Q(self->worldPos));
                 f32 len = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
                 if (len < 5.0f) {
                     mode = 4;
@@ -240,7 +240,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
         next = (FollowableObject*)GetActiveSwitchedCollider();
         c = (Collider*)next;
         if (c != 0 && c == (Collider*)g_player) {
-            if (((SwitchedCollider*)c)->desc05()->m4D((SwitchedCollider*)c) == 0) {
+            if (((SwitchedCollider*)c)->desc05()->getHitPhase((SwitchedCollider*)c) == 0) {
                 if (mode == 4 && self->followedObject != 0) {
                     if (self->followedObject->tuneObject != 0) {
                         mode = 2;
@@ -387,11 +387,11 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
 void PlaceTargetFollowerOnFollowed(TargetFollower* self) {
     Vec3 v;
     SetColliderAnchors(self, 3, 0, 3, 0);
-    self->desc02()->m20(self, (Vec4*)&g_zeroVector);
-    self->desc02()->m21(self, (Vec4*)&g_zeroVector);
+    self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+    self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
     ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, (Vec4*)&v);
     v.z = v.z + self->heightOffset;
-    self->desc02()->m1D(self, (Vec4*)&v);
+    self->desc02()->setPosition(self, (Vec4*)&v);
 }
 
 // Throws the follower at the followed object: the target is the anchor's position raised by
@@ -404,10 +404,10 @@ void LaunchTargetFollowerAtFollowed(TargetFollower* self)
     Vec4 d;
     ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, (Vec4*)&target);
     target.z = target.z + self->heightOffset;
-    ComputeBallisticLaunchVelocity(0.5f, &self->v140, &target, &vel, (u8*)self);
+    ComputeBallisticLaunchVelocity(0.5f, &self->worldPos, &target, &vel, (u8*)self);
     SetColliderAnchors(self, 0, 0, 3, 0);
-    self->desc02()->m20(self, &vel);
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->v140));
+    self->desc02()->setVelocity(self, &vel);
+    Vu0::Q(d) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
     f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(d), Vu0::Q(d))));
     f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(vel), Vu0::Q(vel))));
     f32 t = g_gameTime + dist / speed;
@@ -523,7 +523,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         Vec4 d;
         key = 0x2EF;
         ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, (Vec4*)&pos);
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->v140));
+        Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->worldPos));
         self->heading = ArctangentOfRatio(d.y, d.x);
         f32 big = 3.4028234663852886e+38f;
         self->arrivalTime = big;
@@ -538,7 +538,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         if (self->trailCountdown <= 0) {
             self->lookTarget = self->trailObject;
             FollowerTrail* t = (FollowerTrail*)self->trailObject;
-            t->v40 = g_player->v140;
+            t->v40 = g_player->worldPos;
             t = (FollowerTrail*)self->trailObject;
             t->v50 = g_identityMatrix.r[0];
             t->v60 = g_identityMatrix.r[1];
@@ -560,7 +560,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
             break;
         }
         GetObjectWorldPosition((BaseObject*)self->lookTarget, &pos);
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->v140));
+        Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->worldPos));
         self->heading = ArctangentOfRatio(d.y, d.x);
         break;
     }
@@ -640,7 +640,7 @@ void LoadEntryTable(EntryTableObject* self, BufferedStream* stream)
 void StartEntryTableObject(EntryTableObject* self)
 {
     StartPlacedObject(self);
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
 }
 
 
@@ -665,7 +665,7 @@ void* ChooseEntryTableObject(EntryTableObject* self)
             void* obj = ((void**)self->entries)[i];
             Vec4 pos;
             GetObjectWorldPosition((BaseObject*)obj, &pos);
-            u128 d = Vu0::Sub(Vu0::Q(pos), Vu0::Q(player->v140));
+            u128 d = Vu0::Sub(Vu0::Q(pos), Vu0::Q(player->worldPos));
             f32 dist = Vu0::ToFloat(Vu0::Dot(d, d));
             if (dist < best) {
                 best = dist;

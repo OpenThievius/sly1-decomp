@@ -19,7 +19,7 @@
 // One link's step of the chain StartChainLink builds (and one more for the tip): where the link is,
 // how it moves, which way it points at rest, its length and its object.
 struct ChainStep {
-    Vec4 pos;              // 0x00: the link's world position (its object's v140 at start)
+    Vec4 pos;              // 0x00: the link's world position (its object's worldPos at start)
     Vec4 vel;              // 0x10: its velocity (ComputeObjectMotionInFrame; SimulateChain integrates it)
     Vec4 restOffset;       // 0x20: the next link's position in this link's frame (the head's tipOffset for
                             //       the last): SimulateChain turns the link so that it points along its segment

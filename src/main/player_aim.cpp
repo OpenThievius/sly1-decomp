@@ -60,7 +60,7 @@ f32 g_aimTurnSearchOffset4[4] = { 125.0f, 0.0f, 0.0f, 0.0f };
 s32 g_forceAttackA = 0;
 s32 g_forceAttackB = 0;
 
-// Gives the owner's position (v190) plus the offsets of the pose sources attached to it (each
+// Gives the owner's initialPos plus the offsets of the pose sources attached to it (each
 // source's position minus the owner's) in *pos, and the sum of their second vectors in *vec, at
 // time t.
 void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vec)
@@ -70,7 +70,7 @@ void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vec)
     Vec4 b;
     Vec4 d;
     PlacedObject* owner = self->owner;
-    *pos = owner->v190;
+    *pos = owner->initialPos;
     *vec = g_zeroVector;
     Attachment* c = self;
     s32 n = ((ChildPoseSource*)c)->count;
@@ -80,7 +80,7 @@ void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vec)
             if ((u8)(c->mode0 + 1) >= 2) {
                 if (c->vt != &g_ownerPoseSourceMethods) {
                     c->vt->getPos(c, t, &a, &b);
-                    Vu0::Q(d) = Vu0::Sub(Vu0::Q(a), Vu0::Q(owner->v190));
+                    Vu0::Q(d) = Vu0::Sub(Vu0::Q(a), Vu0::Q(owner->initialPos));
                     Vu0::Q(*pos) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(d));
                     Vu0::Q(*vec) = Vu0::Add(Vu0::Q(*vec), Vu0::Q(b));
                 }
@@ -121,9 +121,9 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec
     Mat3 m;
     Vec4 tmpVec;
     PlacedObject* owner = self->owner;
-    *outRot = owner->m1A0;
+    *outRot = owner->initialRot;
     *outVec = g_zeroVector;
-    owner->desc02()->m29(owner, outRot, 0);
+    owner->desc02()->applyFrameOffsetToPose(owner, outRot, 0);
     saved = *outRot;
     Attachment* c = self;
     s32 n = ((ChildPoseSource*)c)->count;
@@ -178,7 +178,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
     }
     Collider* hitbox = self->attackVolumes[ATTACK_VOLUME_CANE];
     if (hitbox != 0 && chained == 0) {
-        hitbox->desc->m03(hitbox);
+        hitbox->desc->removeFromParent(hitbox);
     }
     s32 id;
     self->pendingFlags &= ~2;
@@ -245,7 +245,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
         Vec4 v;
         self->foundNodeCount = 0;
         self->squarePressTime = -1.0f;
-        TransformPointBetweenFrames(0, self, &((PlacedObject*)self->caneTip)->v140, &v);
+        TransformPointBetweenFrames(0, self, &((PlacedObject*)self->caneTip)->worldPos, &v);
         Vu0::Vec h = Vu0::Vec::Scalar(0.5f);
         Vu0::Q(v) = Vu0::MulXSum(Vu0::Vec::Of(v), h, Vu0::Vec::Of(((PlacedObject*)self->armPartB)->pos), h).q;
         if (self->state == PLAYER_STATE_STAND) {
@@ -351,18 +351,18 @@ void SetPlayerCaneMode(Player* self, s32 state)
     if (wasPair != isPair) {
         if (state == PLAYER_CANE_MODE_CLIMB_RELEASE || state == PLAYER_CANE_MODE_CLIMB) {
             PlacedObject* a = self->climbCane;
-            a->desc->m02(a);
+            a->desc->addToParent(a);
             a = self->climbCane;
-            a->desc02()->m1F(a, self->cane);
+            a->desc02()->copyFrameFrom(a, self->cane);
             a = self->cane;
-            a->desc->m03(a);
+            a->desc->removeFromParent(a);
         } else {
             PlacedObject* a = self->cane;
-            a->desc->m02(a);
+            a->desc->addToParent(a);
             a = self->cane;
-            a->desc02()->m1F(a, self->climbCane);
+            a->desc02()->copyFrameFrom(a, self->climbCane);
             a = self->climbCane;
-            a->desc->m03(a);
+            a->desc->removeFromParent(a);
         }
     }
     self->caneMode = state;
@@ -388,7 +388,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
         }
     }
     if (sound != -1) {
-        StartSoundEffect(sound, 0, 0, &self->v140, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(sound, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     }
 }
 
@@ -510,7 +510,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
     {
         Vec4 k;
         Vu0::Q(k) = Vu0::FromFloat(leadTime);
-        Vu0::Q(eye) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->v150), Vu0::Q(k));
+        Vu0::Q(eye) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Q(k));
     }
     TransformPointBetweenFrames(self, 0, (Vec4*)offset, &here);
     Vu0::Q(world) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(*(Vec4*)offset)), Vu0::Q(eye));
@@ -532,7 +532,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, AimSpot
             }
         }
         if (hit[1] < bestDist) {
-            Vu0::Q(bestDir) = Vu0::Sub(Vu0::Q(delta), Vu0::Q(self->v140));
+            Vu0::Q(bestDir) = Vu0::Sub(Vu0::Q(delta), Vu0::Q(self->worldPos));
             f32 ang = ArctangentOfRatio(bestDir.y, bestDir.x);
             f32 diff = WrapAngle(ang - self->heading);
             if (__builtin_fabsf(diff) > maxAngle) {

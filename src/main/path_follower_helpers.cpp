@@ -106,7 +106,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
         self->nitroEffect->rateScale = g_unitRange.Clamp(((QuadraticCurve*)g_nitroEffectFadeCurve)->Eval(t));
         EffectSpawner* o = self->nitroEffect;
         if (o->rateScale == 0.0f) {
-            ((void (*)(BaseObject*))o->desc->m03)(o);
+            ((void (*)(BaseObject*))o->desc->removeFromParent)(o);
         }
     }
     f32 one = 1.0f;
@@ -198,7 +198,7 @@ void UseNitro(PathFollower* self)
     self->nitros = self->nitros - 1;
     BaseObject* effect = self->nitroEffect;
     if (effect != 0) {
-        effect->desc->m02(effect);
+        effect->desc->addToParent(effect);
     }
 }
 
@@ -324,7 +324,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
         t = hi;
     }
     self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, t, dt, (RampProfile*)g_followerSpeedRamp, 0);
-    f32 fwd = Vu0::ToFloat(Vu0::Dot(Vec::Of(self->v150), Vec::Of(self->m110.r[0]))) / g_followerSoundSpeedScale;
+    f32 fwd = Vu0::ToFloat(Vu0::Dot(Vec::Of(self->velocity), Vec::Of(self->worldRot.r[0]))) / g_followerSoundSpeedScale;
     f32 lo1 = 0.0f;
     f32 hi1 = 1.0f;
     f32 share;
@@ -345,7 +345,7 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
                          ((ValueRange*)g_followerEngineBVolumeLimits)->Clamp(((QuadraticCurve*)g_followerEngineBVolumeCoefficients)->Eval(mix)));
     Vec4 local;
     Vec4 drift;
-    TransformDirectionBetweenFrames(0, self, &self->v150, &local);
+    TransformDirectionBetweenFrames(0, self, &self->velocity, &local);
     Vu0::Q(drift) = Vu0::MulAddX(Vec::Of(local), Vec::Of(g_unitXVector), Vec::Scalar(-self->targetSpeed)).q;
     drift.x = drift.x * g_followerSlideSidewaysFactor;
     f32 d = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_followerSlideSpeedScale;

@@ -688,12 +688,12 @@ D_00260DC0	g_iopSharedPacket	the packet whose address InitIopCommandChannels sen
 D_00260E00	g_iopChannel2Result	reply word of the RPC channel D_0027B4F0: set to 0xFFFFFFFF while a command is pending, polled by PollIopCommands, cleared when its callback ran
 D_00260E40	g_iopChannel2Args	8-byte argument block (two words) the function at iop_commands.cpp:263 sends as command 3 over channel D_0027B4F0
 D_00260E60	g_valueRampProfile	three-float profile (3.0, 1.0, 0.1) passed to ApproachValueWithRamp for the pose-source indexed value in ApplyPoseSourceIndexedValue
-D_00260E70	g_defaultPositionSpring	the position spring PlacedObject starts with (p20C); copied to front memory when changed, and the setter that scales it compares against it
-D_00260E80	g_defaultVelocitySpring	the velocity spring PlacedObject starts with (p210)
-D_00260E90	g_defaultRotationSpring	the rotation spring PlacedObject starts with (p214)
-D_00260EA0	g_defaultSpinSpring	the spin spring PlacedObject starts with (p218)
-D_00260EB0	g_defaultPositionRamp	the position ramp PlacedObject starts with (p21C); the setter scales its first, second and fourth values
-D_00260EC0	g_defaultRotationRamp	the rotation ramp PlacedObject starts with (p220); the setter scales its first, second and fourth values
+D_00260E70	g_defaultPositionSpring	the position spring PlacedObject starts with (positionSpring); copied to front memory when changed, and the setter that scales it compares against it
+D_00260E80	g_defaultVelocitySpring	the velocity spring PlacedObject starts with (velocitySpring)
+D_00260E90	g_defaultRotationSpring	the rotation spring PlacedObject starts with (rotationSpring)
+D_00260EA0	g_defaultSpinSpring	the spin spring PlacedObject starts with (spinSpring)
+D_00260EB0	g_defaultPositionRamp	the position ramp PlacedObject starts with (positionRamp); the setter scales its first, second and fourth values
+D_00260EC0	g_defaultRotationRamp	the rotation ramp PlacedObject starts with (rotationRamp); the setter scales its first, second and fourth values
 D_00260ED0	g_fadeRampProfile	three-float profile (2.0, 0, 0.1) passed to ApproachValueWithRamp for the fade value in pause_menu.cpp:1129
 D_00260EE0	g_steeringHeadingCurve	the coefficients (-50, 4, 0) ComputeObjectSteeringHeading uses when p1 is null: evaluated at the distance as a + len*(b + len*c)
 D_00260EF0	g_steeringHeadingLimits	the range (0, 400) ComputeObjectSteeringHeading clamps that curve's value to when p3 is null
@@ -804,7 +804,7 @@ D_00261A20	g_pickupOrbitRamps	three ramp profiles of four floats MovePickup pass
 D_00261A50	g_pickupTouchRadius	300.0: CollectPickupNearPlayer compares the squared distance to the active collider's object with its square
 D_00261A54	g_pickupGlintInterval	1.0: UpdatePickup requires more than this many seconds since f330 before a random facing change fires
 D_00261A60	g_pickupFacingDirection	vector (1, 1, 0, 0) UpdatePickup transforms to world space and dots with the camera's f90 row to see whether the notifier faces away
-D_00261A70	g_charmPushOffOffset	vector (-250, 0, 600, 0) UpdatePickup rotates by the active object's rotation, adds to its v150 and passes to the descriptor's m20 before entering state 3
+D_00261A70	g_charmPushOffOffset	vector (-250, 0, 600, 0) UpdatePickup rotates by the active object's rotation, adds to its velocity and passes to the descriptor's setVelocity (slot 32) before entering state 3
 D_00261A80	g_pickupGrowScaleCurve	quadratic curve (1, -0.3, 0) ApplyPickupScale evaluates at the clamped time fraction in state 4 for the drawn scale
 D_00261A90	g_pickupArriveScaleCurve	quadratic curve (0.7, -0.4, 0) ApplyPickupScale evaluates at the clamped time fraction in state 5 for the drawn scale
 D_00261AA0	g_awardedCharmStartVelocity	vector (0, 800, 1200, 0) SetPickupState stores in v300 when entering state 4 (after ConvertOffsetToCylindrical)
@@ -1031,18 +1031,18 @@ D_002638BC	g_cameraPoseMinOffset	-325: lower clamp of the camera pose z relative
 D_002638C0	g_cameraHeightMaxOffset	-50: upper clamp of cameraHeight relative to the player's pos.z
 D_002638C4	g_cameraHeightMinOffset	-350: lower clamp of cameraHeight relative to the player's pos.z
 D_002638C8	g_cameraHeightStartOffset	-300 in [0]: cameraHeight is set to pos.z plus it
-D_002638D0	g_standPoseWeightCurve	(1.5, -0.5, 0): CapturePlayerPose in PLAYER_STATE_STAND evaluates it at |v160.z|, clamps it to g_unitRange and multiplies pose->weight by it
+D_002638D0	g_standPoseWeightCurve	(1.5, -0.5, 0): CapturePlayerPose in PLAYER_STATE_STAND evaluates it at |angularVelocity.z|, clamps it to g_unitRange and multiplies pose->weight by it
 D_002638E0	g_pivotApproachRamp	RampProfile for ApproachPointWithRamp moving v2530 to the origin (player.cpp 2170)
 D_002638F0	g_heightApproachRamp	RampProfile for ApproachValueWithRamp following the height z (player.cpp 2152)
 D_00263900	g_forceApproachRamp	RampProfile for ApproachValueWithRamp of the force stored at 0x300 of f2678 (player.cpp 2365)
 D_00263910	g_playerCallbackWindow	0.15: ControlPlayer runs the player's callback while g_gameTime is within it of f2734
 D_00263918	g_positionApproachRamp	RampProfile for ApproachPointWithRamp moving v24D0 to the origin (player.cpp 3036)
 D_00263924	g_uprightThreshold	0.9: the player's rot z axis must have z above it for the branch of state code at player.cpp 3088
-D_00263928	g_rollEndSpinThreshold	[inference] {8, 0}: UpdatePlayer in PLAYER_SUBSTATE_ROLL_END, once upright (g_uprightThreshold), puts the player in PLAYER_SUBSTATE_FALL when the horizontal length of v160 (the spin the roll start sets through slot m21) is under [0]
+D_00263928	g_rollEndSpinThreshold	[inference] {8, 0}: UpdatePlayer in PLAYER_SUBSTATE_ROLL_END, once upright (g_uprightThreshold), puts the player in PLAYER_SUBSTATE_FALL when the horizontal length of angularVelocity (the spin the roll start sets through slot m21) is under [0]
 D_00263930	g_stateFallbackChain	16-entry table of states: ChoosePlayerState walks it from state 0x24 on to fall back when a node is missing
 D_00263970	g_hurtChainGravity	(0, 0, -750): SetPlayerState entering PLAYER_STATE_HURT sets the gravity of tailChain and secondChain to it
 D_00263980	g_waterChainGravity	(0, 0, 500): SetPlayerState entering PLAYER_SUBSTATE_DEATH_DROWN or WATER_SURVIVE sets tailChain's gravity to it (upward)
-D_00263990	g_railReverseFacingDot	-0.2: SetPlayerState entering PLAYER_CONTEXT_MODE_RAIL sets trackReversed when the dot of the rail's horizontal tangent with the player's facing (m110.r[0]) is under it
+D_00263990	g_railReverseFacingDot	-0.2: SetPlayerState entering PLAYER_CONTEXT_MODE_RAIL sets trackReversed when the dot of the rail's horizontal tangent with the player's facing (worldRot.r[0]) is under it
 D_00263994	g_soundEffect50Volume	1.0: the volume (fc) of StartSoundEffect(0x50) when SetPlayerState enters PLAYER_SUBSTATE_LEAP_TO_SPIRE or LEAP_TO_RAIL
 D_00263998	g_soundEffect50Pitch	0.5: the pitch (fd) of the same StartSoundEffect(0x50) call
 D_0026399C	g_jumpAttackStrikeDuration	0.25: entering PLAYER_SUBSTATE_JUMP_ATTACK sets caneModeEndTime to the game time plus this (player.cpp)
@@ -1063,7 +1063,7 @@ D_00263C20	g_jetpackAnchorPositionGain	(0, 20, 0): StepJetpack in the fly and fa
 D_00263C30	g_jetpackAnchorVelocityGain	(0, 10, 0): the velocity gain (turn) of that SteerColliderTowardPosition call in StepJetpack
 D_00263C40	g_jetpackRotationGain	(25, 0, 0.5): the gain StepJetpack passes to TurnColliderTowardRotation toward m620
 D_00263C4C	g_jetpackLeanSmoothing	0.7: UpdateJetpack blends the new aim deltas with the stored f704/f708 as k*new + (1-k)*old
-D_00263C50	g_jetpackButtonWindow	0.15 s: ControlJetpack calls the m50 method while less than this time has passed since the 0x40 pad button was pressed (f6DC)
+D_00263C50	g_jetpackButtonWindow	0.15 s: ControlJetpack calls the finishHit method (slot 80) while less than this time has passed since the 0x40 pad button was pressed (f6DC)
 D_00263C58	g_jetpackAimBoundsRamp	RampProfile ControlJetpack approaches the low and high bounds of the aim range with
 D_00263C68	g_jetpackAimSpeedRamp	RampProfile the aim speeds f6F4/f6F8 approach their targets with
 D_00263C78	g_jetpackAimMargin	{-1, 1}: low and high margin around the aim centre u or v that the aim position is clamped to
@@ -1103,8 +1103,8 @@ D_00263E68	g_jumpAirBrakeGain	20: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the g
 D_00263E6C	g_jumpAirSideGain	10: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the sideways force toward steerDirection
 D_00263E70	g_jumpStickFullWindow	0.07: UpdatePlayerInAir, jumpStickPhase 0: when the stick has not reached full within it of jumpStartTime, steerKeepsDirection is set
 D_00263E74	g_jumpStickTapDuration	0.3: UpdatePlayerInAir, jumpStickPhase 1: releasing a full stick held for less than it (since stickFullTime) sets steerKeepsDirection
-D_00263E78	g_airFallSpeedLimit	-750: StepPlayerInAir (not LAUNCHED) adds a lift when v150.z is under it * sqrt(gravityScale)
-D_00263E7C	g_airFallLimitGain	5: that lift is (g_airFallSpeedLimit * sqrt(gravityScale) - v150.z) * it (StepPlayerInAir)
+D_00263E78	g_airFallSpeedLimit	-750: StepPlayerInAir (not LAUNCHED) adds a lift when velocity.z is under it * sqrt(gravityScale)
+D_00263E7C	g_airFallLimitGain	5: that lift is (g_airFallSpeedLimit * sqrt(gravityScale) - velocity.z) * it (StepPlayerInAir)
 D_00263E80	g_jumpKind1SpeedBase	700: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 1
 D_00263E84	g_jumpApexHeight	245: ComputePlayerJumpVelocity (kinds 0 and 2) aims for an apex this far above the ground contact point
 D_00263E88	g_jumpKind3SpeedBase	900: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 3
@@ -1252,7 +1252,7 @@ D_0026A800	g_swampSkiffAirborneTime	{0.25}: StepSwampSkiff divides the time sinc
 D_0026A810	g_swampSkiffAirborneDriveCurve	(1.2, -1.2, 0): StepSwampSkiff evaluates it at that phase, limited to g_unitRange, and scales the driving and drag forces by it (they fade out off the ground)
 D_0026A820	g_swampSkiffProbeTop	60: UpdateSwampSkiff starts each ground probe's segment (GatherCollidersInBox, FindNearestSpanObject) this far above the probe point
 D_0026A824	g_swampSkiffProbeBottom	-30: UpdateSwampSkiff ends each ground probe's segment this far along z from the probe point (below it)
-D_0026A828	g_swampSkiffTorchLookaheadTime	0.25: FindUnlitTorchAhead moves the skiff ahead by v150 times it and takes each torch anchor's target frame that many seconds ahead (ComputeObjectFrameAtTime)
+D_0026A828	g_swampSkiffTorchLookaheadTime	0.25: FindUnlitTorchAhead moves the skiff ahead by its velocity times it and takes each torch anchor's target frame that many seconds ahead (ComputeObjectFrameAtTime)
 D_0026A82C	g_swampSkiffTorchMaxAngle	0.7: FindUnlitTorchAhead skips a torch whose direction from the skiff is more than it (radians) off the heading
 D_0026A830	g_swampSkiffTorchSearchRange	250: starting value of the nearest-distance search
 D_0026A834	g_swampSkiffTorchLightDelay	0.25: seconds after pickTime before a held pick is handled
@@ -1273,7 +1273,7 @@ D_0026A8D8	g_piranhaLoseSightDistance	2000: CanPiranhaAgentSeeTarget clears near
 D_0026A8DC	g_piranhaSightDistance	1100: CanPiranhaAgentSeeTarget sets nearCollider when the skiff comes nearer than it
 D_0026A8E0	g_tikiTorchLinks	the 3-entry ObjectLink table StartTikiTorch installs
 D_0026A904	g_swampSkiff	the one class 0x18 gauge collider: InitSwampSkiff stores itself here and EndSwampSkiffOnTimeout reads its walker at 0x6B8 through it
-D_0026A910	g_objectSetPushSpeed	100.0: UpdateObjectSet adds this much along the horizontal direction away from the target to the target's velocity for the object's new velocity (m20)
+D_0026A910	g_objectSetPushSpeed	100.0: UpdateObjectSet adds this much along the horizontal direction away from the target to the target's velocity for the object's new velocity (setVelocity)
 D_0026A914	g_objectSetLiftSpeed	0.0: UpdateObjectSet adds this much along z to the same velocity
 D_0026A918	g_stateWalkerObjectLoadLinks	one ObjectLink {0, 0x22B, 0x2D0} LoadStateWalkerObject resolves
 D_0026A928	g_stateWalkerObjectStartLinks	one ObjectLink {0, 0x22D, 0x2D8} StartStateWalkerObject resolves
@@ -1608,15 +1608,15 @@ D_00274FA8	g_playerBlendDeltaIdsB	id pair given to ComputeWrappedDeltas for the 
 D_00274FC0	g_playerObjectTable	the seven (id, value, object) entries ResolvePlayerTableObjects copies to the player's +0x26AC and fills with the object of each id
 D_00275020	g_requestSteerProfile	ramp profile passed to SteerColliderTowardPosition in request sub states 0x25 and 0x26
 D_00275030	g_requestTurnAwayRamp	ramp profile with which sub state 0x2B turns the heading away from the velocity
-D_00275040	g_requestDropVelocity	velocity (0,0,-1000) passed to the player's slot-2 method m20 in request state 4
-D_00275050	g_requestLandingVolumeCurve	quadratic of v150.z giving sound 0x49's parameter in the request state-4 update
+D_00275040	g_requestDropVelocity	velocity (0,0,-1000) passed to the player's setVelocity (slot 32) in request state 4
+D_00275050	g_requestLandingVolumeCurve	quadratic of velocity.z giving sound 0x49's parameter in the request state-4 update
 D_00275060	g_requestLandingVolumeRange	clamp range (0..0.7) of that quadratic's result
 D_0027506C	g_hullAngleStep	the angle gap in the hull walk is divided by it to count the filler steps
 D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawAngleSortedRing call with count 7 uses: the player, the world 2 boss and the world 3 boss rings
 D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 0x11 (player_request.cpp 1207)
 D_00275140	g_markerRingTintCurve	quadratic curve (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the time fraction t of the player's ring tint, clamped to g_unitRange
 D_00275150	g_markerRingPulseCurve	quadratic curve (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange, and multiplies with the tint weight to blend the ring colour toward 0x800000A0
-D_00275160	g_requestFinishMinSpeedZ	RecoverPlayerFromHit raises the z of the copy of the player's v150 (the velocity) to at least this 650.0 before handing it to the descriptor's m20 (>? operator)
+D_00275160	g_requestFinishMinSpeedZ	RecoverPlayerFromHit raises the z of the copy of the player's velocity to at least this 650.0 before handing it to the descriptor's setVelocity (>? operator)
 D_00275164	g_groundProbeTopOffset	ProbeColliderBelowPoint adds this 100.0 to z of the probe's upper end
 D_00275168	g_groundProbeBottomOffset	ProbeColliderBelowPoint adds this -100.0 to z of the probe's lower end, CollectTreeNodeSpans then looks for the surface between the two
 D_0027516C	g_groundProbeLift	50.0 added to the player's z before probing the ground object (NotifyPlayerGroundObject) and as the start of the contact ramp on the attached set (case 0x27/0x2F of the contact handler)
@@ -1695,10 +1695,10 @@ D_002755D0	g_followerSlideVolumeLimits	ValueRange clamp of that volume
 D_002755E0	g_followerSlideGainCoefficients	quadratic of fB9C the slide fraction is multiplied by
 D_002755F0	g_followerSlideGainLimits	ValueRange clamp of that gain (0..1)
 D_002755F8	g_followerSlideSidewaysFactor	0.75: factor applied to the local x of the drift before its length is taken
-D_00275600	g_pushVelocity	vector (2000, 0, 2000, 0) ProcessPathFollowerContacts turns into the world from the follower's frame (TransformDirectionBetweenFrames) as the base velocity it gives each object it pushes (m20)
-D_00275610	g_pushVelocityShare	0.5: ProcessPathFollowerContacts adds the follower's velocity v150 times this to the push velocity
-D_00275614	g_pushSpinScale	0.002: ProcessPathFollowerContacts crosses z with the push velocity and scales by this for the spin it gives the pushed object (m21)
-D_00275620	g_wheelAttachRamp	ramp profile (2000, 0, 0.15, 0) UpdatePathFollowerAttachmentFrames passes to ApproachPointWithRamp to move a slot's point v10 toward its object's v190 when the slot is not the active one
+D_00275600	g_pushVelocity	vector (2000, 0, 2000, 0) ProcessPathFollowerContacts turns into the world from the follower's frame (TransformDirectionBetweenFrames) as the base velocity it gives each object it pushes (setVelocity)
+D_00275610	g_pushVelocityShare	0.5: ProcessPathFollowerContacts adds the follower's velocity times this to the push velocity
+D_00275614	g_pushSpinScale	0.002: ProcessPathFollowerContacts crosses z with the push velocity and scales by this for the spin it gives the pushed object (setSpin)
+D_00275620	g_wheelAttachRamp	ramp profile (2000, 0, 0.15, 0) UpdatePathFollowerAttachmentFrames passes to ApproachPointWithRamp to move a slot's point v10 toward its object's initialPos when the slot is not the active one
 D_00275630	g_coneVolumeMask	CreateConeVolumes tests bits 1, 2, 4 and 8 of word 0 and creates one ConeVolume (modes 0 to 3) for each bit set.
 D_00275640	g_coneVolumeColor	vector (0, 255, 255, 0): the colour CreateConeVolumes and CreateArcSprite give each cone volume with SetConeVolumeColor
 D_00275650	g_coneVolumeFirstAngle	0.0: the first angle both CreateConeVolumes and CreateArcSprite give the cone volume (SetConeVolumeFirstAngle)
@@ -1707,7 +1707,7 @@ D_00275658	g_coneVolumeSecondAngle	240.0: the angle of the second band both give
 D_0027565C	g_coneVolumeThirdLevel	0.0: the level of the third band both give the cone volume (SetConeVolumeThirdLevel)
 D_00275660	g_coneVolumeThirdAngle	180.0: the angle of the third band both give the cone volume (SetConeVolumeThirdAngle)
 D_00275670	g_coneVolumeDirection	vector (-0.2, 0.3, -1, 0) CreateConeVolumes gives every cone volume (SetConeVolumeDirection) in modes 0, 2 and 3
-D_00275680	g_coneVolumePosition	vector (100, -150, 500, 0) CreateConeVolumes places the cone volumes of modes 1, 2 and 3 at with the descriptor's m1D
+D_00275680	g_coneVolumePosition	vector (100, -150, 500, 0) CreateConeVolumes places the cone volumes of modes 1, 2 and 3 at with the descriptor's setPosition
 D_00275690	g_coneVolumeMode1Range	pair (500, 2500) CreateConeVolumes gives the mode 1 cone volume (SetConeVolumeRange)
 D_00275698	g_coneVolumeMode2Range	pair (500, 2500) CreateConeVolumes gives the mode 2 cone volume (SetConeVolumeRange)
 D_002756A0	g_coneVolumeMode3Range	record (500, 2500, 0, 0) CreateConeVolumes gives the mode 3 cone volume (SetConeVolumeRange)
@@ -1732,11 +1732,11 @@ D_00275810	g_leanTiltFactor	its first float multiplies the lean to give the angl
 D_00275830	g_tintBodyLeanFactor	times the lean gives the angle of the axis-angle matrix that tilts the tint bodies
 D_00275840	g_tintSpeedInfluenceCurve	quadratic of the collider's speed, clamped to the unit range
 D_00275850	g_tintStickInfluenceCurve	quadratic of the stick magnitude, clamped
-D_00275860	g_tintSpeedInfluenceGain	times that curve / speed gives the weight of v150 in the body velocity
+D_00275860	g_tintSpeedInfluenceGain	times that curve / speed gives the weight of the velocity in the body velocity
 D_00275864	g_tintStickInfluenceGain	times that curve gives the weight of the stick direction in the body velocity
 D_00275870	g_tintBlendTimeCurve	quadratic in time that is the first factor of the tint colour blend
 D_00275880	g_tintBlendPulseCurve	quadratic in the cosine pulse that is the second factor of the tint colour blend
-D_00275890	g_tintEffectImpulseScale	the pending impulse (rotated into the effect's frame) is subtracted from the effect's v150 scaled by it
+D_00275890	g_tintEffectImpulseScale	the pending impulse (rotated into the effect's frame) is subtracted from the effect's velocity scaled by it
 D_00275894	g_tintLaunchSpeed	horizontal speed given to the other object along its normalised horizontal velocity
 D_00275898	g_tintLaunchLift	z component of that launch velocity
 D_0027589C	g_tintPushSpeedWithSpare	speed along the heading given to the collider when HasLuckyCharm is true

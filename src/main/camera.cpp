@@ -207,8 +207,6 @@ void UpdateCameraMatrices(Camera* self);
 
 
 
-// NEAR: only a0/a1 saved regs swapped (s0/s1) and the four loads use the other base; stores/frame match
-
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
@@ -660,8 +658,8 @@ void FadeCameraObstructingParts(Camera* self)
     for (s32 i = 0; i < self->objectCount; i++) {
         PlacedObject* obj = (PlacedObject*)self->objects[i];
         if (obj->flags & (1ULL << 37)) {
-            Vu0::Q(lo) = Vu0::Min(Vu0::Q(lo), Vu0::Q(obj->v140));
-            Vu0::Q(hi) = Vu0::Max(Vu0::Q(hi), Vu0::Q(obj->v140));
+            Vu0::Q(lo) = Vu0::Min(Vu0::Q(lo), Vu0::Q(obj->worldPos));
+            Vu0::Q(hi) = Vu0::Max(Vu0::Q(hi), Vu0::Q(obj->worldPos));
         }
     }
     GatherCollidersInBox(g_currentWorld, 0, &lo, &hi, IsCameraObstacle, 0, &n, &list);
@@ -672,7 +670,7 @@ void FadeCameraObstructingParts(Camera* self)
             if (!(obj->flags & (1ULL << 37))) {
                 continue;
             }
-            s32 m = CollectTreeNodeSpans(c->tree.nodes, (Vec4*)self->position, &obj->v140, c->nodeGroups, 0x20, spans);
+            s32 m = CollectTreeNodeSpans(c->tree.nodes, (Vec4*)self->position, &obj->worldPos, c->nodeGroups, 0x20, spans);
             ColliderSpan* end = &spans[m];
             for (ColliderSpan* sp = spans; sp < end; sp++) {
                 if (sp->group < 0) {

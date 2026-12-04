@@ -6,7 +6,7 @@
 //
 // The records come from the world's pool at World::attachmentPool (func_00121228 takes one, stores the
 // table at +0 and calls its slot 0; func_00121358, slot 2, gives it back). An object keeps its
-// attachments in the list at PlacedObject::list1E0 (the link at +8), and the ones that give its position
+// attachments in the list at PlacedObject::attachments (the link at +8), and the ones that give its position
 // and orientation in PlacedObject::positionAttachment and PlacedObject::orientationAttachment. Eight tables (D_00219560 ...) of ten slots make
 // eight variants; they share this base, up to +0x17, and each adds fields from there.
 // Every field line ends with its offset. The size of a record is the pool's, which no code here
@@ -51,7 +51,7 @@ typedef f32 (*AttachGetIndexed)(Attachment* self, s32 index);
 // GetOwnerRotation, ...; class_descriptors.cpp defines it).
 extern const AttachmentMethods g_ownerPoseSourceMethods;
 
-// The link in the owner's list (an unaligned doubleword, as PlacedObject::link40 and the others).
+// The link in the owner's list (an unaligned doubleword, as PlacedObject::pendingStartLink and the others).
 struct __attribute__((packed)) AttachmentListLink {
     Attachment* next;            // 0x00
     Attachment* prev;            // 0x04
@@ -60,7 +60,7 @@ struct __attribute__((packed)) AttachmentListLink {
 struct Attachment {
     const AttachmentMethods* vt;     // 0x00
     PlacedObject* owner;             // 0x04: set by slot 0
-    AttachmentListLink link;          // 0x08: in PlacedObject::list1E0
+    AttachmentListLink link;          // 0x08: in PlacedObject::attachments
     s8 mode0;               // 0x10: -1 unset; how the position is given (2, 3; 7 becomes 3, func_001226D8)
     s8 mode1;               // 0x11: the same for the orientation (0 ends the chain of func_00122C48)
     s8 mode2;               // 0x12
@@ -107,7 +107,7 @@ struct AnimationPlayer {
     const void* vt;         // 0x00: D_002197B8
     u8 pad04[0x08 - 0x04]; // 0x04
     Animation* anim;              // 0x08: its tracks (Animation::tracks at +0x3C) are what the attachment follows
-    void* object;           // 0x0C: an object func_0012F760 tells first (its slot 14, BaseObjectDescriptor::m0E)
+    void* object;           // 0x0C: an object func_0012F760 tells first (its slot 14, BaseObjectDescriptor::sendNotification)
     f32 delay;              // 0x10: the time left before the player runs
     f32 time;               // 0x14
     f32 speed;              // 0x18
@@ -148,9 +148,9 @@ struct __attribute__((packed)) S32PairP { s32 lo; s32 hi; };
 struct OwnerSnapshotAttachment : Attachment {
     f32 time18;             // 0x18: the time of the snapshot (the player compares it with the game clock)
     u8 pad1C[0x20 - 0x1C]; // 0x1C
-    Vec4 pos;              // 0x20: PlacedObject::v190
+    Vec4 pos;              // 0x20: PlacedObject::initialPos
     Vec4 vec;              // 0x30
-    Mat3 rot;              // 0x40: PlacedObject::m1A0
+    Mat3 rot;              // 0x40: PlacedObject::initialRot
     Vec4 v70;              // 0x70
     f32 f80;                // 0x80: the value at LinkRecord::initialAngle, when its flag is set
     f32 f84;                // 0x84
@@ -163,9 +163,9 @@ struct OwnerSnapshotAttachment : Attachment {
 // D_002195B0: pointers into the owner's own fields.
 struct OwnerPointerAttachment : Attachment {
     u8 pad18[0x1C - 0x18]; // 0x18
-    Vec4* pos;             // 0x1C: &PlacedObject::v190
+    Vec4* pos;             // 0x1C: &PlacedObject::initialPos
     Vec4* vec;             // 0x20: D_00248D30
-    Mat3* rot;             // 0x24: &PlacedObject::m1A0
+    Mat3* rot;             // 0x24: &PlacedObject::initialRot
     Vec4* vec2;            // 0x28: D_00248D30
     f32* p2C;               // 0x2C: &LinkRecord::initialAngle, when its flag is set
     f32* p30;               // 0x30: D_00248D30

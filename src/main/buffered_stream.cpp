@@ -401,8 +401,6 @@ extern u8 func_00135E20[];
 extern u8 func_00135E40[];
 
 
-// NEAR: control flow and the calls match; the compiler picks s0 for self and s1 for n (retail: s1, s0),
-// and keeps the loaded count in $a2 where retail uses $v1.
 void UnpackBufferedStream(BufferedStream* self);
 void RefillBufferedStream(BufferedStream* self);
 

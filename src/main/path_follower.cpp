@@ -232,7 +232,7 @@ void QueuePlayerEffectRingDraw(Player* self, RingSource* a, void* b)
     if (state >= 0x25 && (state < 0x27 || (state == 0x37 && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) != 0))) {
         DeferredRequest f;
         (void)FillMemory(&f, 0, 0x80);
-        f.f04 = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(a->v40)), Vu0::Q(a->v80)));
+        f.f04 = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(a->v40)), Vu0::Q(a->v80)));
         f.group = 0xD;
         f.arg = self;
         switch (self->subState) {
@@ -305,10 +305,10 @@ void RecoverPlayerFromHit(Player* self)
         self->lastHit.onPlayerHit = 0;
         fn(self->lastHit.context, self);
     } else {
-        Vec4 v = self->v150;
+        Vec4 v = self->velocity;
         v.z = g_requestFinishMinSpeedZ >? v.z;
         const PlacedObjectDescriptor* d = self->desc02();
-        d->m20(self, &v);
+        d->setVelocity(self, &v);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LAUNCHED);
     }
     self->jumpSpeed = 0.0f;
@@ -341,7 +341,7 @@ void NotifyPlayerGroundObject(Player* self)
     if (self->containingCollider != 0 && ((AttachedSet*)self->containingCollider)->isWater != 0) {
         Vec4 p;
         Vec4 moved;
-        p = self->v140;
+        p = self->worldPos;
         p.z = p.z + g_groundProbeLift;
         if (self->subState == PLAYER_SUBSTATE_WATER_SURVIVE || self->subState == PLAYER_SUBSTATE_DEATH_DROWN) {
             p.z = p.z - 10.0f;
@@ -356,11 +356,11 @@ void NotifyPlayerGroundObject(Player* self)
     } else {
         i = 0;
     }
-    if (i != 0 && (self->v150.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
+    if (i != 0 && (self->velocity.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
         HitRequest msg;
         InitHitRequest(&msg, HIT_KIND_WATER, self->containingCollider);
-        if (((PrepareHitFn)self->containingCollider->desc03()->m47)(self->containingCollider, 0, &msg) != 0) {
-            self->desc05()->m4C(self, (void*)&msg);
+        if (((PrepareHitFn)self->containingCollider->desc03()->prepareHit)(self->containingCollider, 0, &msg) != 0) {
+            self->desc05()->applyHit(self, (void*)&msg);
         }
     }
     Vec4 out;
@@ -411,7 +411,7 @@ void NotifyPlayerGroundObject(Player* self)
                     m.kind = 0x24;
                     m.source = self->containingCollider;
                 }
-                o->desc->m1B(o, &m);
+                o->desc->receiveMessage(o, &m);
                 rec->time = g_gameClock.time;
             }
         }
@@ -429,12 +429,12 @@ s32 ProbeColliderBelowPoint(Player* self, Collider* col, Vec4* out)
     Vec4 end;
     ColliderSpan hit;
     if (col->oscillatorPart != 0) {
-        ComputeOscillatorDisplacement(col->oscillatorPart->owner, 50.0f, &self->v140, 0, &moved, 0, 0);
-        Vu0::Q(shift) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->v140));
+        ComputeOscillatorDisplacement(col->oscillatorPart->owner, 50.0f, &self->worldPos, 0, &moved, 0, 0);
+        Vu0::Q(shift) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->worldPos));
     } else {
         shift = g_zeroVector;
     }
-    u128 base = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(shift));
+    u128 base = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(shift));
     Vu0::Q(end) = base;
     Vu0::Q(start) = base;
     end.z += g_groundProbeTopOffset;
@@ -456,7 +456,7 @@ void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 t)
     switch (self->subState) {
     case PLAYER_SUBSTATE_LAUNCHED:
     case PLAYER_SUBSTATE_KNOCKED_BACK:
-        if (self->v150.z < 0.0f) {
+        if (self->velocity.z < 0.0f) {
             ApplyColliderAttachedSetContact(self, (AttachedSet*)other, t);
         }
         return;
@@ -475,9 +475,9 @@ void ApplyPlayerAttachedSetContact(Player* self, Collider* other, f32 t)
         Vu0::Q(local) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
         GetAttachedSetPointMotion((AttachedSet*)other, &point, (Quad16*)&q2, (Quad16*)&q3);
         Vu0::Q(k) = Vu0::FromFloatAt(g_attachedContactDamping[0]);
-        Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->v150), Vu0::Q(local)), Vu0::Q(q2)), Vu0::Q(k)));
-        ApproachValueClampingVelocity(self->v140.z + g_groundProbeLift, self->v150.z - q2.z, point.z, t, g_attachedContactRamp, &next);
-        force.z = (next - self->v150.z) / t - self->gravity.z >? force.z;
+        Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(local)), Vu0::Q(q2)), Vu0::Q(k)));
+        ApproachValueClampingVelocity(self->worldPos.z + g_groundProbeLift, self->velocity.z - q2.z, point.z, t, g_attachedContactRamp, &next);
+        force.z = (next - self->velocity.z) / t - self->gravity.z >? force.z;
         AddColliderForce(self, &force);
         return;
     }
@@ -504,13 +504,13 @@ void SwapInPlayerStandIn(Player* self)
         if (i >= 4) {
             s0 = self->mineSwapFallback;
         }
-        obj->desc->m02(obj);
+        obj->desc->addToParent(obj);
         ((VFnB)((void**)obj->desc)[25])(obj, 0);
         ((VFnB)((void**)obj->desc)[35])(obj, s0);
         obj->startTime = g_gameClock.time;
         obj->running = 1;
         if (s0 != self->mineSwapFallback) {
-            s0->desc->m03(s0);
+            s0->desc->removeFromParent(s0);
         }
     }
 }
@@ -762,7 +762,7 @@ void StartPathFollower(PathFollower* self)
     if (self->kind == 1) {
         s32 n = GatherObjectsByMode(self->world, 0x105, 0x426, 0, 0x10, buf);
         for (s32 i = 0; i < n; i++) {
-            buf[i]->desc->m17(buf[i], self);
+            buf[i]->desc->addListener(buf[i], self);
         }
         CounterCaption* boxA = &g_firstTallyCaption;
         CounterCaption* boxB = &g_secondTallyCaption;
@@ -852,7 +852,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         a = *(Vec4*)&s->startPoint->pos;
         a.z -= front ? self->frontWheelRadius : self->rearWheelRadius;
         TransformPointBetweenFrames(self, 0, &a, &a);
-        b = s->obj->v190;
+        b = s->obj->initialPos;
         b.z -= front ? self->frontWheelRadius : self->rearWheelRadius;
         TransformPointBetweenFrames(self, 0, &b, &b);
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(a), Vu0::Q(b));
@@ -885,7 +885,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         f32 mass = self->mass;
         push *= mass;
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(push));
-        Vu0::Q(torque) = Vu0::Cross(Vu0::Sub(Vu0::Q(s->contactPoint), Vu0::Q(self->v140)), Vu0::Q(force));
+        Vu0::Q(torque) = Vu0::Cross(Vu0::Sub(Vu0::Q(s->contactPoint), Vu0::Q(self->worldPos)), Vu0::Q(force));
         *(u128*)&accel = Vu0::DivX(Vu0::Q(force), Vu0::Scalar(mass));
         ApplyColliderInverseInertia(self, &torque, &spin);
         AddColliderForce(self, &accel);
@@ -924,10 +924,10 @@ void StepPathFollower(PathFollower* self, f32 dt)
     }
     limit *= w;
     Vec4 vel;
-    Vu0::Q(vel) = Vu0::MulAddX(Vu0::Vec::Of(self->v150), Vu0::Vec::Of(self->v170), Vu0::Vec::ScalarInGpr(dt)).q;
+    Vu0::Q(vel) = Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Vec::Of(self->acceleration), Vu0::Vec::ScalarInGpr(dt)).q;
     Vec4 local;
     Vu0::Q(local) = Vu0::RotateTransposed(self->rot, Vu0::Q(vel));
-    f32 span = self->wheels[0].obj->v190.x - self->wheels[2].obj->v190.x;
+    f32 span = self->wheels[0].obj->initialPos.x - self->wheels[2].obj->initialPos.x;
     f32 rate = self->targetSpeed / self->maxSpeed;
     f32 r;
     if (rate < 0.0f) {
@@ -941,8 +941,8 @@ void StepPathFollower(PathFollower* self, f32 dt)
     f32 yaw = (local.x <? g_steerSpeedCap) * self->steerAngle;
     f32 r2 = r * self->steerAngle;
     Vec4 spinL;
-    Vu0::Q(spinL) = Vu0::RotateTransposed(self->rot, Vu0::Q(self->v160));
-    f32 inertia = self->mass * __builtin_fabsf(self->wheels[0].obj->v190.x) / self->inertia.r[2].z;
+    Vu0::Q(spinL) = Vu0::RotateTransposed(self->rot, Vu0::Q(self->angularVelocity));
+    f32 inertia = self->mass * __builtin_fabsf(self->wheels[0].obj->initialPos.x) / self->inertia.r[2].z;
     Vec4 c;
     c.x = c.y = 0.0f;
     f32 tq = ClampToMagnitude((yaw / span + r2 * g_steerRateGain - spinL.z) / dt, inertia * limit);

@@ -142,7 +142,7 @@ void StartChainLink(ChainLink* self)
         do {
             ((ChainLink*)p)->head = self;
             step->node = p;
-            step->pos = p->v140;
+            step->pos = p->worldPos;
             *(u32*)&step->length = Vu0::ToBits(Vu0::Length(Vu0::Q(p->pos)));
             c = (BaseObject*)p->children.head;
             while (c != 0 && IsObjectOfKind(c, 0x5E) == 0) {
@@ -233,7 +233,7 @@ void SimulateChain(ChainLink* self)
     if (self->resync != 0) {
         for (i = 0; i < self->stepCount - 1; i++) {
             step = &self->steps[i];
-            step->pos = step->node->v140;
+            step->pos = step->node->worldPos;
         }
         TransformPointBetweenFrames(step[-1].node, 0, &step[-1].restOffset, &step->pos);
         for (i = 0; i < self->stepCount - 1; i++) {
@@ -242,7 +242,7 @@ void SimulateChain(ChainLink* self)
         self->resync = 0;
     }
     step = self->steps;
-    step->pos = self->v140;
+    step->pos = self->worldPos;
     ComputeObjectMotionInFrame(self, 0, &step->pos, &step->vel, 0, 0, 0);
     if (self->headSwings == 0) {
         step++;
@@ -257,9 +257,9 @@ void SimulateChain(ChainLink* self)
     s32 k;
     for (k = 0; k < self->iterations; k++) {
         if (self->headSwings != 0) {
-            *(Vec*)&d = Vu0::RotateUntied(self->m1A0, Vec::Of(self->steps[0].restOffset));
+            *(Vec*)&d = Vu0::RotateUntied(self->initialRot, Vec::Of(self->steps[0].restOffset));
             if (self->parent != 0) {
-                *(Vec*)&d = Vu0::RotateUntied(((PlacedObject*)self->parent)->m110, Vec::Of(d));
+                *(Vec*)&d = Vu0::RotateUntied(((PlacedObject*)self->parent)->worldRot, Vec::Of(d));
             }
         } else {
             *(Vec*)&d = Vu0::Sub(Vec::Of(self->steps[1].pos), Vec::Of(self->steps[0].pos));
@@ -308,34 +308,34 @@ void SimulateChain(ChainLink* self)
     Mat3 m;
     if (self->headSwings != 0) {
         if (self->parent != 0) {
-            m = ((PlacedObject*)self->parent)->m110;
+            m = ((PlacedObject*)self->parent)->worldRot;
         } else {
             m = g_identityMatrix;
         }
     } else {
-        m = self->m110;
+        m = self->worldRot;
     }
     for (i = first - 1; i < self->stepCount - 1; i++) {
         step = &self->steps[i];
         *(Vec*)&a = Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos));
         LinkRecord* rec = step->node->linkRecord;
         if (rec != 0) {
-            M = MulRotationValue(MulRotationValue(MulRotationValue(m, rec->m[1]), step->node->m1A0),
+            M = MulRotationValue(MulRotationValue(MulRotationValue(m, rec->m[1]), step->node->initialRot),
                                  step->node->linkRecord->m[0]);
         } else {
-            M = MulRotationValue(m, step->node->m1A0);
+            M = MulRotationValue(m, step->node->initialRot);
         }
         *(Vec*)&v = Vu0::Rotate(M, Vec::Of(step->restOffset));
         BuildRotationBetweenVectors(&v, &a, (f32*)&R);
         M = MulRotationValue2(R, M);
         OrthonormalizeMatrix(&M);
-        step->node->m110 = M;
+        step->node->worldRot = M;
         step->node->rot = MultiplyByTransposedMatrix3x3(m, M);
         m = M;
     }
     PlacedObject* last = self->steps[first - 1].node;
-    if (last->desc->m12 != 0) {
-        last->desc->m12(last);
+    if (last->desc->recomputeFrame != 0) {
+        last->desc->recomputeFrame(last);
     }
 }
 
@@ -386,7 +386,7 @@ void StartTintBlendCollider(TintBlendCollider* self)
 
     StartTurningCollider(self);
     ResolveObjectLinks(self, 9, (ObjectLink*)&g_tintBlendColliderLinks);
-    ((LinkTargetFn)s->desc03()->m34)(self, s->followedMesh, 1);
+    ((LinkTargetFn)s->desc03()->copyMeshesInFrame)(self, s->followedMesh, 1);
     AddMatrixAttachment((PlacedObject*)s->primaryPart, 5, (Attachment**)&s->primaryPartAttachment);
     ((u8*)s->primaryPartAttachment)[0x10] = 1;
     ((u8*)s->primaryPartAttachment)[0x11] = 1;
@@ -405,7 +405,6 @@ void StartTintBlendCollider(TintBlendCollider* self)
     s->data.pickupReachRadius = 150.0f;
 }
 
-// NEAR: the call sequence, the list walk and the frame (0xC0) match; the scale constant D_002757D0 is held in s8 in retail but the C here addresses it through a pointer, so the register numbering of the constants 1 and 4 and the float tail differ (40 differing lines).
 
 struct TintGlowEffect;
 typedef s32 (*PrepareHitFn)(void* self, void* a1, void* a2);
@@ -442,7 +441,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
                 if (v == 1 || v == 4) {
                     InitHitRequest(&loc, HIT_KIND_KNOCKBACK, s0);
                     while (s0 != 0) {
-                        if (((PrepareHitFn)s0->desc03()->m47)(s0, s1, &loc)) {
+                        if (((PrepareHitFn)s0->desc03()->prepareHit)(s0, s1, &loc)) {
                             break;
                         }
                         s0 = (Collider*)s0->parent;
@@ -595,10 +594,10 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     f32 lean2 = g_unitRange.Limit(Quadratic(D_00275820, pad->stickMagnitude));
     BuildAxisAngleMatrix(&axis, g_tintBodyLeanFactor[0] * lean, &m);
     PlacedObject* frame = ((TintPart*)self->primaryPart)->frame;
-    rot = MultiplyByTransposedMatrix3x3(frame->m110, RotatedRows(m, frame->m110));
+    rot = MultiplyByTransposedMatrix3x3(frame->worldRot, RotatedRows(m, frame->worldRot));
     ((TintBody*)self->primaryPartAttachment)->m40 = rot;
     ((TintBody*)self->secondaryPartAttachment)->m40 = rot;
-    f32 speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->v150)));
+    f32 speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity)));
     f32 k;
     if (0.0f < speed) {
         k = g_tintSpeedInfluenceGain * g_unitRange.Clamp(Quadratic(g_tintSpeedInfluenceCurve, speed)) / speed;
@@ -608,8 +607,8 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     f32 w = g_tintStickInfluenceGain * g_unitRange.Clamp(Quadratic(g_tintStickInfluenceCurve, pad->stickMagnitude));
     ComputePolarOffset((Vec3*)&axis, stick, 1.0f, 0.0f);
     Vec4 vel;
-    Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(self->v150), Vu0::Scalar(k), Vu0::Q(axis), Vu0::Scalar(w));
-    Vu0::Q(((TintBody*)self->primaryPartAttachment)->v20) = Vu0::RotateTransposedMembers(((TintPart*)self->primaryPart)->frame->m110, Vu0::Q(vel));
+    Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(k), Vu0::Q(axis), Vu0::Scalar(w));
+    Vu0::Q(((TintBody*)self->primaryPartAttachment)->v20) = Vu0::RotateTransposedMembers(((TintPart*)self->primaryPart)->frame->worldRot, Vu0::Q(vel));
     if (self->f73C != 0 && g_player != 0 && (pad->flags & 0x40)) {
         ClearPadPressedBits(pad, 0x40);
         SetTintBlendColliderState(self, 0);
@@ -673,7 +672,7 @@ void ApplyTintBlendColliderTint(TintBlendCollider* self, void* a1, void* a2)
 
 
 // The pending impulse of a tint-blend collider: its frame vector, taken into the attached
-// effect's frame and scaled by D_00275890, comes off the effect's v150; then the collider's
+// effect's frame and scaled by D_00275890, comes off the effect's velocity; then the collider's
 // own step, with the flag passed through.
 void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved)
 {
@@ -681,10 +680,10 @@ void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved)
     Vec4 k;
     u128 s = Vu0::FromFloatAt(g_tintEffectImpulseScale);
     PlacedObject* effect = (PlacedObject*)self->primaryPart;
-    Vu0::Q(local) = Vu0::RotateTransposed(((PlacedObject*)effect->parent)->m110, Vu0::Q(self->v490));
-    u128 v = Vu0::Q(effect->v150);
+    Vu0::Q(local) = Vu0::RotateTransposed(((PlacedObject*)effect->parent)->worldRot, Vu0::Q(self->v490));
+    u128 v = Vu0::Q(effect->velocity);
     Vu0::Q(k) = s;
-    Vu0::Q(effect->v150) = Vu0::Sub(v, Vu0::MulX(Vu0::Q(local), s));
+    Vu0::Q(effect->velocity) = Vu0::Sub(v, Vu0::MulX(Vu0::Q(local), s));
     ApplyColliderPendingImpulse(self, moved);
 }
 
@@ -705,7 +704,7 @@ extern f32 g_tintLaunchLift;
 // state 4 sub-state 0x2B.
 void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider* other)
 {
-    Vec4 d = self->v150;
+    Vec4 d = self->velocity;
     d.z = 0.0f;
     u128& q = Vu0::Q(d);
     Vec4 k;
@@ -714,7 +713,7 @@ void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider
     f32 z = g_tintLaunchLift;
     q = Vu0::MulX(n, Vu0::Q(k));
     d.z = z;
-    other->desc02()->m20(other, &d);
+    other->desc02()->setVelocity(other, &d);
     other->heading = WrapAngle(ArctangentOfRatio(d.y, d.x) + 3.1415927f);
     TurnColliderTowardHeading(other);
     SetPlayerState((Player*)other, 4, 0x2B);
@@ -727,7 +726,7 @@ void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider
 // horizontal heading with fixed speeds and a spin.
 s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
 {
-    if (self->desc05()->m4B(self, req->kind)) {
+    if (self->desc05()->isImmuneToHit(self, req->kind)) {
         return 0;
     }
     if (HasLuckyCharm()) {
@@ -742,7 +741,7 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
         Vec4 v;
         Vec4 w;
         const Vec4* fb = &g_unitXVector;
-        dir = self->v150;
+        dir = self->velocity;
         dir.z = 0.0f;
         u128 len = Vu0::Length(Vu0::Q(dir));
         if (Vu0::ToFloatMoved(len) < 0.0001f) {
@@ -755,34 +754,34 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
         } else {
             Vu0::Set(v, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_tintPushSpeed)));
         }
-        self->desc02()->m20(self, &v);
+        self->desc02()->setVelocity(self, &v);
         Vu0::Set(v, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_tintBodyPushSpeed)));
         v.z = g_tintBodyPushLift;
         TransformDirectionBetweenFrames(0, (PlacedObject*)(((PlacedObject*)self->primaryPart)->parent), &v, &v);
-        ((PlacedObject*)self->primaryPart)->desc02()->m20((PlacedObject*)self->primaryPart, &v);
+        ((PlacedObject*)self->primaryPart)->desc02()->setVelocity((PlacedObject*)self->primaryPart, &v);
         Vu0::Set(dir, Vu0::FromFloats(-dir.y, dir.x, 0.0f));
         Vu0::Set(w, Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(g_tintBodySpinSpeed)));
         TransformDirectionBetweenFrames(0, (PlacedObject*)(((PlacedObject*)self->primaryPart)->parent), &w, &w);
-        ((PlacedObject*)self->primaryPart)->desc02()->m21((PlacedObject*)self->primaryPart, &w);
+        ((PlacedObject*)self->primaryPart)->desc02()->setSpin((PlacedObject*)self->primaryPart, &w);
 }
     }
     HitRequestOrNotice msg;
     if (HasLuckyCharm() || g_player == 0) {
         SetTintBlendColliderState(self, 2);
     } else {
-        g_player->desc->m02(g_player);
-        g_player->desc02()->m1F(g_player, (PlacedObject*)self->playerFrameObject);
-        ((BaseObject*)self->playerFrameObject)->desc->m03((BaseObject*)self->playerFrameObject);
+        g_player->desc->addToParent(g_player);
+        g_player->desc02()->copyFrameFrom(g_player, (PlacedObject*)self->playerFrameObject);
+        ((BaseObject*)self->playerFrameObject)->desc->removeFromParent((BaseObject*)self->playerFrameObject);
         ActivateSwitchedCollider(g_player);
         SetTintBlendColliderState(self, 3);
         InitHitRequest(&msg.request, HIT_KIND_KNOCKBACK, self);
         msg.request.onHit = (void (*)(void*, void*))ContinueTintBlendColliderRequest;
-        g_player->desc05()->m4C(g_player, &msg.request);
+        g_player->desc05()->applyHit(g_player, &msg.request);
         self->partMode = 3;
     }
     msg.notice.receiver = self;
     msg.notice.source = req->source;
-    self->desc->m0E(self, 0x17, &msg.notice);
+    self->desc->sendNotification(self, 0x17, &msg.notice);
     return 1;
 }
 
@@ -806,7 +805,7 @@ void ComputeTintBlendColliderContactValue(TintBlendCollider* self, void* out, s3
     TintBlendCollider* obj = self;
     TintBlendOutput* o = (TintBlendOutput*)out;
 
-    if (((TintBlendTestFn)obj->desc06()->m56)(self, out, end)) {
+    if (((TintBlendTestFn)obj->desc06()->isGroundContact)(self, out, end)) {
         f32 d = g_gameTime - obj->tintStartTime;
         f32 lo = ((f32*)&g_unitRange)[0];
         f32 hi = ((f32*)&g_unitRange)[1];

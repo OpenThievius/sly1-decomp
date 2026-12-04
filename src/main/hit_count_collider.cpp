@@ -133,7 +133,7 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
         void* h = FindFirstObjectByIdGathered(self->world, 0x101, 0x77, self->collectedObject);
         if (h) SendEmptyMessage((MemberObject*)h);
         self->collectedCount = self->collectedCount + 1;
-        self->collectedObject->desc->m03(self->collectedObject);
+        self->collectedObject->desc->removeFromParent(self->collectedObject);
         self->collectedObject = 0;
     }
     if (self->touchedObject) {
@@ -176,7 +176,7 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
     f32 ang = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->aimHeading - ang, (Mat3*)buf);
     ApproachRotationWithRamp(&self->aimObject->rot, (Mat3*)buf, (RampProfile*)g_hitCountRotationRamp, t, (Mat3*)buf2, 0);
-    self->aimObject->desc02()->m1E(self->aimObject, (Mat3*)buf2);
+    self->aimObject->desc02()->setRotation(self->aimObject, (Mat3*)buf2);
     ca[0] = 0x8010FF00;
     cb[0] = 0x800000FF;
     if (self->acceptedMark) {
@@ -226,7 +226,7 @@ void ShowHitCountColliderCounters()
 void SetHitCountColliderState(HitCountCollider* self, s32 state);
 
 // Per-frame control while the player drives the collider: with an object in f628 that has run out
-// (its value at 0x18 is 0) it calls m50 in state 2 or moves 3 to 4; outside state 1 it resets its
+// (its value at 0x18 is 0) it calls finishHit (slot 80) in state 2 or moves 3 to 4; outside state 1 it resets its
 // movement vector and handles the pad input.
 void ControlHitCountCollider(HitCountCollider* self, PadRecord* ev, f32 dt)
 {
@@ -234,7 +234,7 @@ void ControlHitCountCollider(HitCountCollider* self, PadRecord* ev, f32 dt)
     if (obj != 0 && obj->speed == 0.0f) {
         switch (self->state) {
         case 2:
-            self->desc05()->m50(self);
+            self->desc05()->finishHit(self);
             break;
         case 3:
             SetHitCountColliderState(self, 4);
@@ -279,7 +279,7 @@ void StepHitCountCollider(HitCountCollider* self, f32 dt)
     StepCollider(self, dt);
     BuildYawPitchMatrix(self->heading, 0.0f, &rot);
     TurnColliderTowardRotation(self, dt, &rot, g_hitCountTurnRamp);
-    Vu0::Q(accel) = Vu0::Sub(Vu0::Q(self->desiredVelocity), Vu0::Q(self->v150));
+    Vu0::Q(accel) = Vu0::Sub(Vu0::Q(self->desiredVelocity), Vu0::Q(self->velocity));
     ClampVectorLength(&accel, &accel, g_hitCountAccelLimit * self->speedLimit * dt);
     Vu0::Q(t) = Vu0::FromFloat(dt);
     Vu0::Q(accel) = Vu0::DivX(Vu0::Q(accel), Vu0::Q(t));
@@ -312,7 +312,7 @@ void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 
     if (p != 0) {
         u128 vel = Vu0::Q(c->end[end].v30);
         u128 k = Vu0::Scalar((g_hitCountHitRadius - self->baseRadius) / p->anim->length);
-        u128 d = Vu0::Sub(Vu0::Q(c->end[end].point), Vu0::Q(self->v140));
+        u128 d = Vu0::Sub(Vu0::Q(c->end[end].point), Vu0::Q(self->worldPos));
         Vu0::Q(c->end[end].v30) = Vu0::MulAddX(vel, Vu0::DivX(d, Vu0::Length(d)), k);
     }
 }
@@ -324,14 +324,14 @@ s32 IsHitCountColliderImmuneToHit(HitCountCollider* self)
 // What slot 76 tells its own slot 14 (kind 0x17) when it is hit: itself and the message's owner.
 void SetHitCountColliderState(HitCountCollider* self, s32 state);
 
-// Handles a request to take over the collider: refused when m4B says so, replies to a mode 0
+// Handles a request to take over the collider: refused when isImmuneToHit (slot 75) says so, replies to a mode 0
 // request, and when it is in state 2 to 4 or has a mark it just reports it accepted; otherwise,
 // while Sly has a lucky charm (HasLuckyCharm), it goes to state 2 and sets the accepted mark.
 s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* arg)
 {
     HitNotice local;
     s32 m;
-    if (self->desc05()->m4B(self, arg->kind)) return 0;
+    if (self->desc05()->isImmuneToHit(self, arg->kind)) return 0;
     if (arg->kind == HIT_KIND_KNOCKBACK) {
         if (arg->onHit != 0) arg->onHit(arg->context, self);
     }
@@ -349,7 +349,7 @@ s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* arg)
     }
     local.receiver = self;
     local.source = arg->source;
-    self->desc->m0E(self, 0x17, &local);
+    self->desc->sendNotification(self, 0x17, &local);
     return 1;
 }
 
@@ -374,11 +374,11 @@ void PushRequesterAwayFromSender(void* c, void* receiver)
     PlacedObject* to = (PlacedObject*)receiver;
     Vec4 d;
     Vec4 v;
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(to->v140), Vu0::Q(from->v140));
+    Vu0::Q(d) = Vu0::Sub(Vu0::Q(to->worldPos), Vu0::Q(from->worldPos));
     d.z = 0.0f;
     u128 s = Vu0::ScalarAt(g_hitCountPushSpeed);
     Vu0::Set(v, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_unitXVector)), s));
-    to->desc02()->m20(to, &v);
+    to->desc02()->setVelocity(to, &v);
 }
 
 
@@ -390,7 +390,7 @@ void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value)
     InitHitRequest(&local, HIT_KIND_KNOCKBACK, value);
     local.context = value;
     local.onHit = PushRequesterAwayFromSender;
-    self->desc05()->m4C(self, (void*)&local);
+    self->desc05()->applyHit(self, (void*)&local);
 }
 
 extern s32 D_0026E228[8];
@@ -415,14 +415,14 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
     *(s32*)&self->stickGain = 0;
     if (state < 4) if (state >= 2) {
         Vec4 q;
-        f32 a = ArctangentOfRatio(self->v150.y, self->v150.x);
+        f32 a = ArctangentOfRatio(self->velocity.y, self->velocity.x);
         f32 b = WrapAngle(a + 3.14159274f);
         self->heading = b;
         self->aimHeading = b;
         q = g_zeroVector;
         f32 r = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
         ApproachAngleWithRamp(r, self->heading, 0.0f, g_hitCountTurnRamp, &q.z);
-        self->desc02()->m21(self, (Vec4*)&q);
+        self->desc02()->setSpin(self, (Vec4*)&q);
         self->hitsLeft = 0;
         D_0026E228[0] = -1;
         if (state == 3) RaiseAssistForFailure(&g_assistController, 1.0f);
@@ -487,14 +487,14 @@ void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* obj)
         }
         FadeInPlacedObject((Collider*)obj, 1.0f);
         best.z = obj->pos.z;
-        obj->desc02()->m1D(obj, &best);
+        obj->desc02()->setPosition(obj, &best);
         if (IsObjectOfKind(obj, 0x21)) {
             Vec4 vel;
             Vec4 spin;
             ComputePolarOffset((Vec3*)&vel, RandomFloatInRange(-3.1415927f, 3.1415927f), RandomFloatInRange(g_hitCountItemSpeedRange[0], g_hitCountItemSpeedRange[1]), 0.0f);
-            obj->desc02()->m20(obj, &vel);
+            obj->desc02()->setVelocity(obj, &vel);
             Vu0::Set(spin, Vu0::FromFloats(0.0f, 0.0f, RandomFloatInRange(g_hitCountItemSpinRange.c[0], g_hitCountItemSpinRange.c[1])));
-            obj->desc02()->m21(obj, &spin);
+            obj->desc02()->setSpin(obj, &spin);
         }
     }
     self->items[i] = obj;

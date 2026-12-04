@@ -199,11 +199,11 @@ void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
             for (s32 i = 0; i < 16; i++) {
                 SetSinCosPair(angle, &dir);
                 f32 score = 0.0f;
-                Vu0::Set(probe, Vu0::MulAddX(Vec::Of(self->v140), Vec::Of(*(Vec4*)&dir), Vec::Scalar(3000.0f)).q);
+                Vu0::Set(probe, Vu0::MulAddX(Vec::Of(self->worldPos), Vec::Of(*(Vec4*)&dir), Vec::Scalar(3000.0f)).q);
                 if (self->pathGraph != 0) {
                     ColliderSpan hits[8];
                     ScopeMarker scope;
-                    s32 r = CollectSegmentSpansInPlaneTree((PlaneNode*)self->pathGraph->graph.faces, &self->v140, &probe, 8, hits);
+                    s32 r = CollectSegmentSpansInPlaneTree((PlaneNode*)self->pathGraph->graph.faces, &self->worldPos, &probe, 8, hits);
                     switch (r) {
                     case 0:
                         frac = 1.0f;
@@ -236,14 +236,14 @@ void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
                 ChickenAgent* tgt = ((TargetOfFn)((void**)self->desc)[0x198 / 4])(self);
                 if (tgt != 0) {
                     Vec4 other;
-                    Vec from = Vec::Of(tgt->v140);
+                    Vec from = Vec::Of(tgt->worldPos);
                     Vec weight = Vec::Scalar(3.0f);
-                    Vec vel = Vec::Of(tgt->v150);
+                    Vec vel = Vec::Of(tgt->velocity);
                     Vu0::Q(other) = Vu0::MulAddX(from, vel, weight).q;
                     Vec4 onA;
                     Vec4 onB;
                     f32 d;
-                    FindClosestPointsOnSegments(&self->v140, &probe, &tgt->v140, &other, (f32*)&onA, &d, &onB);
+                    FindClosestPointsOnSegments(&self->worldPos, &probe, &tgt->worldPos, &other, (f32*)&onA, &d, &onB);
                     f32 q = d / ((tgt->radius3D0 + self->radius3D0) * 5.0f);
                     f32 hi = 1.0f;
                     if (q < 0.0f) {
@@ -260,14 +260,14 @@ void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
                         continue;
                     }
                     Vec4 other;
-                    Vec from = Vec::Of(o->v140);
+                    Vec from = Vec::Of(o->worldPos);
                     Vec weight = Vec::Scalar(3.0f);
-                    Vec vel = Vec::Of(o->v150);
+                    Vec vel = Vec::Of(o->velocity);
                     Vu0::Q(other) = Vu0::MulAddX(from, vel, weight).q;
                     Vec4 onA;
                     Vec4 onB;
                     f32 d;
-                    FindClosestPointsOnSegments(&self->v140, &probe, &o->v140, &other, (f32*)&onA, &d, &onB);
+                    FindClosestPointsOnSegments(&self->worldPos, &probe, &o->worldPos, &other, (f32*)&onA, &d, &onB);
                     f32 q = d / ((o->radius3D0 + self->radius3D0) + (o->radius3D0 + self->radius3D0));
                     f32 hi = 1.0f;
                     if (q < 0.0f) {
@@ -290,7 +290,7 @@ void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
         break;
     case 4:
         if (flag != 0) {
-            SetAgentGoalPoint(self, &self->v140);
+            SetAgentGoalPoint(self, &self->worldPos);
         }
         break;
     default:
@@ -313,11 +313,11 @@ s32 CanChickenAgentSeeTarget(ChickenAgent* self)
     case 0x10:
         return 0;
     }
-    PlacedObject* target = (PlacedObject*)self->desc08()->m62(self);
+    PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
     if (target == 0) {
         return 0;
     }
-    u128 gap = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(target->v140));
+    u128 gap = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
     u128 gap2 = gap;
     f32 dist = Vu0::ToFloat(Vu0::Length(gap));
     if (self->targetNear != 0) {
@@ -327,7 +327,7 @@ s32 CanChickenAgentSeeTarget(ChickenAgent* self)
         return self->targetNear;
     }
     if (dist < g_chickenNearRadius) {
-        u128 facing = Vu0::NormalizeOr(Vu0::Q(target->v150), Vu0::Q(g_unitXVector));
+        u128 facing = Vu0::NormalizeOr(Vu0::Q(target->velocity), Vu0::Q(g_unitXVector));
         u128 facing2 = facing;
         u128 toward = Vu0::NormalizeOr(gap2, Vu0::Q(g_unitXVector));
         if (0.3f < Vu0::ToFloat(Vu0::Dot(facing2, toward))) {
@@ -671,12 +671,12 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
                 }
                 GetObjectWorldPosition((BaseObject*)cand->anchor, (Vec4*)&pos);
                 if (pass == 0) {
-                    ProjectPointToCamera(g_camera, &((PlacedObject*)cand->obj)->v140, screen);
+                    ProjectPointToCamera(g_camera, &((PlacedObject*)cand->obj)->worldPos, screen);
                     if (screen[0] < -1.0f || 1.0f < screen[0] || screen[1] < -1.0f || 1.0f < screen[1]) {
                         continue;
                     }
                 }
-                f32 dist = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)player)->v140), Vu0::Q(pos))));
+                f32 dist = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)player)->worldPos), Vu0::Q(pos))));
                 if (made == 1) {
                     dist = dist + Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(anchor), Vu0::Q(pos))));
                 }
@@ -701,10 +701,10 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         rotp = &rot[0];
         GetObjectWorldPosition((BaseObject*)slot->anchor, (Vec4*)posp);
         GetObjectWorldRotation((BaseObject*)slot->anchor, (Mat3*)rotp);
-        agent->desc02()->m1D(agent, posp);
-        agent->desc02()->m1E(agent, (Mat3*)rotp);
-        agent->desc02()->m20(agent, (Vec4*)&g_zeroVector);
-        agent->desc02()->m21(agent, (Vec4*)&g_zeroVector);
+        agent->desc02()->setPosition(agent, posp);
+        agent->desc02()->setRotation(agent, (Mat3*)rotp);
+        agent->desc02()->setVelocity(agent, (Vec4*)&g_zeroVector);
+        agent->desc02()->setSpin(agent, (Vec4*)&g_zeroVector);
         if (made == 0) {
             anchor = pos;
         }
@@ -746,10 +746,10 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     (void)LaunchChosenPoolObject(h, 0);
     GetObjectWorldPosition((BaseObject*)s->anchor, (Vec4*)v0);
     GetObjectWorldRotation((BaseObject*)s->anchor, (Mat3*)v1);
-    c->desc02()->m1D(c, (Vec4*)v0);
-    c->desc02()->m1E(c, (Mat3*)v1);
-    c->desc02()->m20(c, (Vec4*)&g_zeroVector);
-    c->desc02()->m21(c, (Vec4*)&g_zeroVector);
+    c->desc02()->setPosition(c, (Vec4*)v0);
+    c->desc02()->setRotation(c, (Mat3*)v1);
+    c->desc02()->setVelocity(c, (Vec4*)&g_zeroVector);
+    c->desc02()->setSpin(c, (Vec4*)&g_zeroVector);
     CreateAnimationPlayerWithoutPresetTargets((Animation*)s->animation, (BaseObject*)s->obj, 0.0f, 1.0f, 0, (AnimationPlayer**)&s->key);
     AddAnimationPlayerRecordCallback((AnimationPlayer*)s->key, (PlacedObject**)self);
     self->chickensOut = self->chickensOut + 1;

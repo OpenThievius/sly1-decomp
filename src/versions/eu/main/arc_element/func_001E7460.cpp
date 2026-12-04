@@ -11,12 +11,12 @@ void ApplyArcTarget(PalHeldItemSparkle* self)
     }
     if (cur != 0) {
         if (!(g_displayMode == 4 && cur == (PlacedObject*)self->special)) {
-            cur->desc->m03(cur);
+            cur->desc->removeFromParent(cur);
         }
     }
     self->current = self->target;
     if (self->current != 0) {
-        ((PlacedObject*)self->current)->desc->m02((PlacedObject*)self->current);
+        ((PlacedObject*)self->current)->desc->addToParent((PlacedObject*)self->current);
         if (g_displayMode != 4) {
             SetObjectTreeRecordsValue((PlacedObject*)self->current, self);
         }

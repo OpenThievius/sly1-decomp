@@ -202,7 +202,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
             e->kind = 4;
             e->node = (s32)n;
         }
-        n->desc->m03(n);
+        n->desc->removeFromParent(n);
     next:
         s32 nx = *(s32*)fr.cursor;
         fr.cursor = nx + fr.link;
@@ -219,7 +219,7 @@ void UpdateMaskedCollider(MaskedCollider* self, f32 dt)
     UpdateCollider(self, dt);
     if (self->busy != 0) {
         self->busy = 0;
-        self->desc20()->m48(self);
+        self->desc20()->handleActivation(self);
     }
 }
 
@@ -281,7 +281,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     self->hitCount++;
     TriggerScriptEvent(self, 0x14, 1, &counter);
     if (self->hitCount >= self->hitLimit) {
-        self->desc20()->m48(self);
+        self->desc20()->handleActivation(self);
     }
     return 1;
 }
@@ -339,45 +339,45 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 Vu0::Set(v, push);
                 f32 s = RandomFloatInRange(self->scaleMin, self->scaleMax);
                 Vu0::Set(v, Vu0::MulAddX(push, Vu0::Q(node->pos), Vu0::Scalar(s)));
-                node->desc02()->m20(node, &v);
+                node->desc02()->setVelocity(node, &v);
                 x = RandomFloatInRange(-self->spin, self->spin);
                 y = RandomFloatInRange(-self->spin, self->spin);
                 z = RandomFloatInRange(-self->spin, self->spin);
                 Vu0::Q(w) = Vu0::FromFloats(x, y, z);
-                node->desc02()->m21(node, &w);
+                node->desc02()->setSpin(node, &w);
                 if (node->desc->flags & 2) {
                     SetColliderAnchors(node, 0, 0, 0, 0);
                 }
             }
             if (e->kind == 4 || e->kind == 2) {
-                node->desc->m02(node);
+                node->desc->addToParent(node);
             }
             if (!((u32)(e->kind - 2) < 2) && (node->desc->flags & 2)) {
-                node->desc->m15(node, 0);
+                node->desc->reparent(node, 0);
             } else {
-                node->desc->m15(node, self->parent);
+                node->desc->reparent(node, self->parent);
             }
             if (node->desc->flags & 1) {
                 if ((u32)(e->kind - 2) < 2) {
-                    node->desc02()->m20(node, (Vec4*)&g_zeroVector);
-                    node->desc02()->m21(node, (Vec4*)&g_zeroVector);
+                    node->desc02()->setVelocity(node, (Vec4*)&g_zeroVector);
+                    node->desc02()->setSpin(node, (Vec4*)&g_zeroVector);
                 } else if (IsObjectOfKind(node, 0x2E) || IsObjectOfKind(node, PICKUP_CLASS_PICKUP)) {
                     Mat3 m;
                     RotateMatrixUpright(&node->rot, 0, &m);
-                    node->desc02()->m1E(node, &m);
-                    node->desc02()->m21(node, (Vec4*)&g_zeroVector);
+                    node->desc02()->setRotation(node, &m);
+                    node->desc02()->setSpin(node, (Vec4*)&g_zeroVector);
                     if (IsObjectOfKind(node, 0x2E)) {
                         SetColliderAnchors(node, 0, 0, 3, 0);
                     } else if (IsObjectOfKind(node, PICKUP_CLASS_TREASURE_KEY)) {
-                        node->desc02()->m2F(node, 1);
+                        node->desc02()->setState(node, 1);
                     } else {
-                        node->desc02()->m2F(node, 3);
+                        node->desc02()->setState(node, 3);
                     }
                 }
             }
             msg.p0 = self;
             msg.target = node;
-            node->desc->m0E(node, 15, &msg);
+            node->desc->sendNotification(node, 15, &msg);
         }
         if (!wasSet) {
             Vec4 point;
@@ -398,26 +398,26 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 release.owner = self;
                 release.f30 = self->f620;
                 release.radius = radius;
-                other->desc->m1B(other, &release);
+                other->desc->receiveMessage(other, &release);
             } else {
-                SendPointEventToWorldListener((Quad16*)&self->v140, radius);
+                SendPointEventToWorldListener((Quad16*)&self->worldPos, radius);
             }
             TransformPointBetweenFrames(self, 0, &self->point6A0, &point);
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropKeepsCountdowns);
             ZoneSound* sound = (ZoneSound*)self->soundParams;
             if (sound != 0) {
-                StartSoundEffect(sound->sound, 0, 0, &self->v140, sound->farRange, sound->nearRange, sound->volume, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(sound->sound, 0, 0, &self->worldPos, sound->farRange, sound->nearRange, sound->volume, 0.0f, 0.0f, 0, 0);
             } else {
-                StartSoundEffect(0x2A, 0, 0, &self->v140, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+                StartSoundEffect(0x2A, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }
         }
         if (self->keep == 0) {
-            self->desc->m03(self);
+            self->desc->removeFromParent(self);
         }
     }
     self->hold = 1;
     SetFlagTableBit(&g_flagTable, self->id688);
-    self->desc->m0E(self, 14, self);
+    self->desc->sendNotification(self, 14, self);
     if (wasSet) {
         TriggerScriptEvent(self, 0x16, 0, 0);
     } else {
@@ -706,7 +706,7 @@ void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt)
         }
         InitHitRequest((HitRequest*)local, self->hitKind, self);
         SwitchedCollider* p = self->sel6D4;
-        p->desc05()->m4C(p, local);
+        p->desc05()->applyHit(p, local);
         self->sel6D4 = 0;
     }
 }
@@ -1256,7 +1256,7 @@ void ActivateZoneRecord(TriggerZoneRecord* self, s32 p, s32 q)
     if (self->persistent != 0) {
         SetFlagTableBit(&g_flagTable, self->id120);
     }
-    self->owner->desc->m0E(self->owner, 0xC, self);
+    self->owner->desc->sendNotification(self->owner, 0xC, self);
 }
 
 
@@ -1266,7 +1266,7 @@ void DeactivateZoneRecord(TriggerZoneRecord* self, s32 p)
     TriggerScriptEvent(self->owner, 3, 0, 0);
     RunZoneRecordEntries(self, 1, p, 0);
     Collider* o = self->owner;
-    o->desc->m0E(o, 13, self);
+    o->desc->sendNotification(o, 13, self);
 }
 
 
@@ -1380,7 +1380,7 @@ void StartTriggerZone(TriggerZone* self)
                 Mat3 m;
                 TransformRotationBetweenFrames(self, (PlacedObject*)self->parent, (Mat3*)&((TransformObject*)node)->rot, &m);
                 AddTriggerZoneRotation(self, node, &m);
-                node->desc->m03(node);
+                node->desc->removeFromParent(node);
             }
             if (IsObjectOfKind(node, 0x76)) {
                 self->hook = (HookSpot*)node;
@@ -1436,7 +1436,7 @@ void StartTriggerZone(TriggerZone* self)
         if (self->parent != 0) {
             rows.r[2] = self->pos;
         } else {
-            rows.r[2] = self->v140;
+            rows.r[2] = self->worldPos;
         }
         CopyMemory(&self->v860, &rows, 0x20);
         Vu0::Q(self->v850) = Vu0::MulX(Vu0::Q(*up), Vu0::Scalar(100.0f));
@@ -1571,7 +1571,7 @@ void StepTriggerZone(TriggerZone* self, f32 t)
             if (self->zone.mode != 4) {
                 p += self->chosenIndex << 4;
             }
-            SteerColliderTowardPosition(self, (Vec4*)p, (f32*)self->p20C, (Vec4*)&g_zeroVector, (f32*)self->p210, t);
+            SteerColliderTowardPosition(self, (Vec4*)p, (f32*)self->positionSpring, (Vec4*)&g_zeroVector, (f32*)self->velocitySpring, t);
         }
         break;
     case 1:
@@ -1580,7 +1580,7 @@ void StepTriggerZone(TriggerZone* self, f32 t)
             if (self->zone.mode != 4) {
                 p += self->chosenIndex * 0x30;
             }
-            SteerColliderTowardRotation(self, (Mat3*)p, (f32*)self->p214, (Vec4*)&g_zeroVector, (f32*)self->p218, t);
+            SteerColliderTowardRotation(self, (Mat3*)p, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, t);
         }
         break;
     }
@@ -1618,16 +1618,16 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
         TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &(&self->v860)[i], &w[i]);
     }
     if (self->state == 0) {
-        where = &self->v140;
-        fa = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->v140), Vu0::Q(w[0])));
+        where = &self->worldPos;
+        fa = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(w[0])));
         ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(v[0]), Vu0::Q(w[0])));
         gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(v[1]), Vu0::Q(w[1])));
         fb = -fa;
     } else {
         TransformPointBetweenFrames(self, 0, &self->v850, &p);
         where = &p;
-        ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->v140), Vu0::Q(w[0])));
-        gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->v140), Vu0::Q(w[1])));
+        ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(w[0])));
+        gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(w[1])));
         fa = Vu0::ToFloat(Vu0::Dot(Vu0::Q(p), Vu0::Q(w[0])));
         fb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(p), Vu0::Q(w[1])));
     }
@@ -1826,7 +1826,7 @@ struct ZoneTarget {
     u8 pad04[0x40 - 0x04];
     Vec4 v40;              // 0x40
     u8 pad50[0x140 - 0x50];
-    Vec4 v140;             // 0x140
+    Vec4 worldPos;         // 0x140: PlacedObject::worldPos
 };
 
 
@@ -1871,7 +1871,7 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
     for (s32 i = 0; i < self->countObjs; i++) {
         obj = (ZoneTarget*)self->objs[i];
         if (obj->desc->flags & 1) {
-            pos = obj->v140;
+            pos = obj->worldPos;
         } else if (IsObjectOfKind((Collider*)obj, 0x6D)) {
             pos = obj->v40;
         } else if (IsObjectOfKind((Collider*)obj, 0x7E)) {
@@ -1880,7 +1880,7 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
             GetObjectWorldPosition((BaseObject*)obj, &pos);
         }
         s32 inside = 0;
-        if (((self->flags538 & 0x10000000000ULL) && Vu0::Distance(pos, self->v140) < self->radius3CC)
+        if (((self->flags538 & 0x10000000000ULL) && Vu0::Distance(pos, self->worldPos) < self->radius3CC)
             || (self->tree.nodes != 0 && FindPlaneTreeNodeForPoint(&pos, self->tree.nodes) != 0)) {
             inside = 1;
         }

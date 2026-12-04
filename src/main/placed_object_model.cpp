@@ -1283,7 +1283,7 @@ void BindAttachmentTargets(AttachmentTargets* self, PlacedObject* ctx)
         TargetObject* r = (TargetObject*)FindFirstObjectByIdMode4(ctx->world, self->keys[i], ctx);
         e->p0 = r;
         if (r != 0) {
-            BuildMatrixFromRotationAndTranslation(&ctx->v140, &ctx->m110, (Mat4A*)&a);
+            BuildMatrixFromRotationAndTranslation(&ctx->worldPos, &ctx->worldRot, (Mat4A*)&a);
             InvertRigidTransform(&e->p0->sub140, &e->p0->sub110, (Quad16*)&b);
             *(Mat4A*)&e->m = MultiplyMatrices(*(Mat4A*)&b, *(Mat4A*)&a);
         }
@@ -1487,10 +1487,10 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* par)
     QuadMatrix c;
     QuadMatrix e;
     s32 i;
-    FramedAttachmentList* l = (FramedAttachmentList*)self->sub22C;
+    FramedAttachmentList* l = (FramedAttachmentList*)self->model;
 
     if (l->count > 0) {
-        InvertRigidTransform(&self->v140, &self->m110, (Quad16*)&a);
+        InvertRigidTransform(&self->worldPos, &self->worldRot, (Quad16*)&a);
         if (par != 0) {
             InvertRigidTransform(&par->pos, &par->rot, (Quad16*)&b);
         } else {

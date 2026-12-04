@@ -88,7 +88,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             PositionCurve* c = track->pos;
             c->vt->eval(c, self, src->time, src->speed, 0, 0, &v);
             Vu0::Q(v) = Vu0::Rotate(self->headingMatrix, Vu0::Q(v));
-            self->desc02()->m20(self, &v);
+            self->desc02()->setVelocity(self, &v);
             if (src == (void*)self->stateAnimPlayer) {
                 Vec4 w;
                 u128 s = Vu0::FromFloat(-1.0f);
@@ -127,10 +127,10 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&self->data.trailSources[0]->v140, g_keyEffectScale, 0);
+                    fx->vt->m00(fx, (u8*)&self->data.trailSources[0]->worldPos, g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
                     PlacedObject* to = (PlacedObject*)h->f2D8;
-                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->v140), Vu0::Q(self->data.trailSources[0]->v140))));
+                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
                     fx->p20 = to;
                     d = nearest >? d;
                     fx->life = left <? (d * 0.00055555557f);
@@ -176,9 +176,9 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&((PlacedObject*)h->f2D8)->v140, 1.0f / g_keyEffectScale, 0);
+                    fx->vt->m00(fx, (u8*)&((PlacedObject*)h->f2D8)->worldPos, 1.0f / g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
-                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->f2D8)->v140), Vu0::Q(self->data.trailSources[0]->v140))));
+                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->f2D8)->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
                     fx->p20 = self->data.trailSources[0];
                     d = nearest >? d;
                     f32 life = left <? (d * 0.0016666667f);

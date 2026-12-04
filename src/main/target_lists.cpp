@@ -321,7 +321,7 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* out, void* a2, vo
     PlacedObject* node = (PlacedObject*)GetActiveSwitchedCollider();
     PathCurve* o = self->curve;
     f.anchor.kind = 1;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &node->v140, &f.pos);
+    TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &node->worldPos, &f.pos);
     TransformDirectionBetweenFrames(0, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, &f.anchor.axis);
     if (o->vt->m10 != 0) {
         o->vt->m10(o, &f.pos, &f.anchor, 0, 0, 0, &f.length);
@@ -423,7 +423,7 @@ void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut)
     Vec4 d;
     PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
     ConvertPositionToWorld(self, &here);
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(active->v140), Vu0::Q(here));
+    Vu0::Q(d) = Vu0::Sub(Vu0::Q(active->worldPos), Vu0::Q(here));
     PlaceOnTargetPoint(self, out, angleOut, ArctangentOfRatio(d.y, d.x) * self->radius5C);
 }
 
@@ -505,7 +505,7 @@ void StepListedCollisionPart(ListedCollisionPart* self, f32 t)
         return;
     }
     RotateMatrixUpright(&self->rot, 0, (Mat3*)&buf);
-    SteerColliderTowardRotation(self, (Mat3*)&buf, (f32*)self->p214, (Vec4*)&g_zeroVector, (f32*)self->p218, t);
+    SteerColliderTowardRotation(self, (Mat3*)&buf, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, t);
 }
 
 // Sets whether the player holds the part: letting go reparents it to nothing, clears the anchors
@@ -520,17 +520,17 @@ void SetPartHeldByPlayer(ListedCollisionPart* self, s32 v)
         return;
     }
     if (self->heldByPlayer == 1) {
-        self->desc->m15(self, 0);
+        self->desc->reparent(self, 0);
         SetColliderAnchors(self, 0, 0, 0, 0);
         TriggerScriptEvent(self, 3, 0, 0);
     }
     if (v == 1) {
-        self->desc->m15(self, (BaseObject*)g_player);
-        self->desc02()->m20(self, (Vec4*)&g_zeroVector);
-        self->desc02()->m21(self, (Vec4*)&g_zeroVector);
+        self->desc->reparent(self, (BaseObject*)g_player);
+        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
         SetColliderAnchors(self, 3, 0, 3, 0);
-        RotateMatrixUpright(&g_player->m110, 0, (Mat3*)f.a);
-        RotateMatrixUpright(&self->m110, (Mat3*)f.c, (Mat3*)f.b);
+        RotateMatrixUpright(&g_player->worldRot, 0, (Mat3*)f.a);
+        RotateMatrixUpright(&self->worldRot, (Mat3*)f.c, (Mat3*)f.b);
         MatrixToAxisAngle((Mat3*)f.c, (f32*)f.e, (Vec4*)f.d);
         MultiplyMatrices3x3((Mat3*)f.a, (Mat3*)f.b, (Mat3*)self->linkRecord);
         TriggerScriptEvent(self, 2, 0, 0);
@@ -589,8 +589,8 @@ void FindRingPointTowardCollider(ListedCollisionPart* self, Vec4* out, f32* angl
 {
     Vec4 d;
     PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
-    u128 p = Vu0::Q(self->v140);
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(active->v140), p);
+    u128 p = Vu0::Q(self->worldPos);
+    Vu0::Q(d) = Vu0::Sub(Vu0::Q(active->worldPos), p);
     d.z = 0.0f;
     if (out) {
         u128 k = Vu0::Scalar(self->ringRadius + 70.0f);

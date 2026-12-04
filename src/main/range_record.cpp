@@ -481,12 +481,12 @@ void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other)
     Mat4A b;
     PathCurve* h;
     if (self->parent) {
-        BuildMatrixFromRotationAndTranslation(&((PlacedObject*)self->parent)->v140, &((PlacedObject*)self->parent)->m110, &a);
+        BuildMatrixFromRotationAndTranslation(&((PlacedObject*)self->parent)->worldPos, &((PlacedObject*)self->parent)->worldRot, &a);
     } else {
         a = g_identityMatrix4.m;
     }
     if (other) {
-        BuildMatrixFromRotationAndTranslation(&((PlacedObject*)other)->v140, &((PlacedObject*)other)->m110, &b);
+        BuildMatrixFromRotationAndTranslation(&((PlacedObject*)other)->worldPos, &((PlacedObject*)other)->worldRot, &b);
     } else {
         b = g_identityMatrix4.m;
     }

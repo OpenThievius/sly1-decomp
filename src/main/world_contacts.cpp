@@ -452,7 +452,7 @@ void InitContactPairFlags(World* self, Collider* obj)
     while (n != 0) {
         if (n->owner != obj) {
             s32 s2 = 0;
-            if (obj->desc03()->m38(obj, n->owner) || n->owner->desc03()->m38(n->owner, obj)) {
+            if (obj->desc03()->testMayContact(obj, n->owner) || n->owner->desc03()->testMayContact(n->owner, obj)) {
                 s2 = 1;
             }
             SetContactPairFlags(self, obj->contacts, n, s2 == 0 ? 8 : 0, s2 ? 8 : 0);

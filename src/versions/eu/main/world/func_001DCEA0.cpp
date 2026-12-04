@@ -21,11 +21,11 @@ void LoadWorld(World* self, BufferedStream* s)
     g_camera = (Camera*)CreateTypedRecord(0x6D, self, 0, 4, -1);
     for (i = 0; i < 10; i++) {
         BaseObject* o = (BaseObject*)CreateTypedRecord(0x1E, self, 0, 0xA, -1);
-        o->desc->m03(o);
+        o->desc->removeFromParent(o);
     }
     for (i = 0; i < 0x28; i++) {
         BaseObject* o = (BaseObject*)CreateTypedRecord(0x4D, self, 0, 0xB, -1);
-        o->desc->m03(o);
+        o->desc->removeFromParent(o);
     }
     LoadScriptEntryTable(self, s);
     ReadPropertyRecords(self, s);
@@ -57,8 +57,8 @@ void LoadWorld(World* self, BufferedStream* s)
     SpawnListedObjectCopies(self);
     RunQueuedCalls(self);
     for (BaseObject* o = (BaseObject*)self->rootObjects.head; o != 0; o = o->next) {
-        if (o->desc->m0F != 0) {
-            o->desc->m0F(o);
+        if (o->desc->postLoad != 0) {
+            o->desc->postLoad(o);
         }
     }
     RunQueuedCalls(self);
@@ -71,7 +71,7 @@ void LoadWorld(World* self, BufferedStream* s)
     frame.link = (u8*)head + frame.offset;
     BaseObject* h = head;
     while (h != 0) {
-        h->desc->m10(h);
+        h->desc->start(h);
         BaseObject* nx = *(BaseObject**)frame.link;
         frame.link = (u8*)nx + frame.offset;
         h = nx;

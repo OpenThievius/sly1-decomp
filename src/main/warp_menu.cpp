@@ -525,7 +525,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 a, Animation* b)
             SetStateWalkerTarget((StateWalker*)self->stateWalker, self->phase);
             void* near = ((TargetObjectFn*)self->desc)[102](self);
             if (near != 0) {
-                key = FindNearestRaleighPlatform(self, (u8*)&((PlacedObject*)near)->v140);
+                key = FindNearestRaleighPlatform(self, (u8*)&((PlacedObject*)near)->worldPos);
             } else {
                 key = 0;
             }
@@ -555,7 +555,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 a, Animation* b)
             }
         }
         if (self->phase != RALEIGH_PHASE_3) {
-            u128 d = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->v190));
+            u128 d = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos));
             if (Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d))) < 300.0f) {
                 self->bouncesLeft = 8;
             } else {
@@ -669,7 +669,7 @@ void SteerRaleighBossAlongPath(RaleighBoss* a0)
 void RestartRaleighBossClip(RaleighBoss* self)
 {
     if (self->phase == RALEIGH_PHASE_3 && self->state == AGENT_STATE_CHASE && FindColliderFloorContact(self, 0, 0) != 0) {
-        PlacedObject* s = FindNearestRaleighPlatform(self, (u8*)&self->v140);
+        PlacedObject* s = FindNearestRaleighPlatform(self, (u8*)&self->worldPos);
         if (s != self->lastPlatform) {
             s32 n = self->bouncesLeft - 1;
             if (!(0 < n)) n = 0;
@@ -692,7 +692,7 @@ void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
     switch (self->state) {
     case 4:
         if (self->disabled != 0) {
-            SetAgentGoalPoint(self, &self->v190);
+            SetAgentGoalPoint(self, &self->initialPos);
         } else {
             GetObjectWorldPosition((BaseObject*)self->goalObject, (Vec4*)&loc);
             SetAgentGoalPoint(self, (Vec4*)&loc);
@@ -700,7 +700,7 @@ void UpdateRaleighBossGoal(RaleighBoss* self, s32 flag)
         break;
     case 8: {
         void* r = ((TargetObjectFn*)self->desc)[102](self);
-        if (r != 0) SetAgentGoalPoint(self, &((PlacedObject*)r)->v140);
+        if (r != 0) SetAgentGoalPoint(self, &((PlacedObject*)r)->worldPos);
         break;
     }
     default:
@@ -1135,13 +1135,13 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     SwitchedCollider* h = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (h != 0) {
         const SwitchedColliderDescriptor* vt = h->desc05();
-        if (vt->m49 != 0) {
+        if (vt->control != 0) {
             PadRecord* a;
             if (g_padRouting & 2)
                 a = &g_padRecord;
             else
                 a = &g_blankPadRecord;
-            vt->m49(h, dt, a);
+            vt->control(h, dt, a);
         }
     }
     UpdateWorldObjectLists(self);
@@ -1187,7 +1187,7 @@ void UpdateUnflaggedParts(World* self)
                 do {
                     u64 bit = (u64)1 << 53;
                     if ((s0->flags538 & bit) == 0) {
-                        ((ColliderDescriptor*)s0->desc)->m44(s0);
+                        ((ColliderDescriptor*)s0->desc)->savePreviousPosition(s0);
                     }
                     s0->flags538 &= ~bit;
                     s0 = (Collider*)s0->link2E4.next;
@@ -1856,8 +1856,8 @@ void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, void* p)
 void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self)
 {
     Vec4 dir;
-    Vu0::Q(dir) = Vu0::MulXSum(Vu0::Q(from->m110.r[0]), Vu0::Scalar(-g_beatPressRequestSideSpeed), Vu0::Q(from->m110.r[2]), Vu0::ScalarAt(g_beatPressRequestUpSpeed));
-    self->desc02()->m20(self, &dir);
+    Vu0::Q(dir) = Vu0::MulXSum(Vu0::Q(from->worldRot.r[0]), Vu0::Scalar(-g_beatPressRequestSideSpeed), Vu0::Q(from->worldRot.r[2]), Vu0::ScalarAt(g_beatPressRequestUpSpeed));
+    self->desc02()->setVelocity(self, &dir);
     self->heading = WrapAngle(ArctangentOfRatio(dir.y, dir.x) + 3.1415927f);
     TurnColliderTowardHeading(self);
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
@@ -1874,10 +1874,10 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
         Mat3U mat;
         GetObjectWorldPosition((BaseObject*)self->frameAnchor, (Vec4*)&pos);
         GetObjectWorldRotation((BaseObject*)self->frameAnchor, (Mat3*)&mat);
-        g_player->desc02()->m1D(g_player, (Vec4*)&pos);
-        g_player->desc02()->m1E(g_player, (Mat3*)&mat);
-        self->desc02()->m1D(self, (Vec4*)&pos);
-        self->desc02()->m1E(self, (Mat3*)&mat);
+        g_player->desc02()->setPosition(g_player, (Vec4*)&pos);
+        g_player->desc02()->setRotation(g_player, (Mat3*)&mat);
+        self->desc02()->setPosition(self, (Vec4*)&pos);
+        self->desc02()->setRotation(self, (Mat3*)&mat);
     }
     if (self->judging != 0) {
         u32 f = in->flags;
@@ -1926,22 +1926,22 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 return;
             }
             StartSoundEffect(0x51, 0, 0, 0, 30000.0f, 20000.0f, 1.5f, 0.3f, 0.0f, 0, 0);
-            if (HasLuckyCharm() == 0 && self->desc05()->m4B(self, HIT_KIND_KNOCKBACK) == 0) {
+            if (HasLuckyCharm() == 0 && self->desc05()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
                 HitRequest msg;
                 MzRubyBoss* o;
                 ActivateSwitchedCollider(g_player);
                 InitHitRequest(&msg, HIT_KIND_KNOCKBACK, self);
                 msg.callback = (void (*)(void))ContinueMzRubyDodgeColliderRequest;
-                g_player->desc05()->m4C(g_player, &msg);
+                g_player->desc05()->applyHit(g_player, &msg);
                 o = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, 5, 0x13, 0);
                 EndMzRubyBossTimeline(o);
                 o->tauntTime = g_gameClock.time;
                 SetCachedVoiceParam(2, 1);
                 goto next;
             }
-            if (self->desc05()->m4B(self, HIT_KIND_KNOCKBACK) == 0) {
+            if (self->desc05()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
                 MzRubyTimeline* l;
-                self->desc05()->m50(self);
+                self->desc05()->finishHit(self);
                 Player* gl = g_player;
                 self->charmSpent = 1;
                 gl->pulseActive = 1;
@@ -2190,7 +2190,7 @@ void DrawMzRubyBossHurtRing(DeferredRequest* request)
         f32 level = agent->rampNode->level;
         StoreScaledQuadword(&params.rows[1].shape, level * level, &params.rows[1].shape);
         StoreScaledQuadword(&params.rows[2].shape, agent->rampNode->level, &params.rows[2].shape);
-        DrawAngleSortedRing((Vec4*)&agent->v140, 7, (Point2*)g_ringSevenPoints, agent->keyedCount, (RingAnchor*)agent->keyedObjects, &params, request);
+        DrawAngleSortedRing((Vec4*)&agent->worldPos, 7, (Point2*)g_ringSevenPoints, agent->keyedCount, (RingAnchor*)agent->keyedObjects, &params, request);
     }
 }
 
@@ -2375,7 +2375,7 @@ void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, void* arg2)
     if (self->state == AGENT_STATE_HURT) {
         DeferredRequest r;
         FillMemory(&r, 0, 0x80);
-        f32 d = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(cam->position)), Vu0::Q(cam->rotation)));
+        f32 d = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)), Vu0::Q(cam->rotation)));
         r.group = 0xD;
         r.f04 = d;
         r.arg = self;
@@ -2712,7 +2712,7 @@ void UpdateMzRubyBossGoal(MzRubyBoss* self, s32 flag)
             GetObjectWorldPosition((BaseObject*)q, (Vec4*)loc);
             SetAgentGoalPoint(self, (Vec4*)loc);
         } else {
-            SetAgentGoalPoint(self, &self->v140);
+            SetAgentGoalPoint(self, &self->worldPos);
         }
     }
     return;
@@ -2740,7 +2740,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     case MZ_RUBY_STAGE_CAST_3:
     case MZ_RUBY_STAGE_CAST_4:
         p = (SwitchedCollider*)GetActiveSwitchedCollider();
-        Vu0::Q(diff) = Vu0::Sub(Vu0::Q(p->v140), Vu0::Q(self->v140));
+        Vu0::Q(diff) = Vu0::Sub(Vu0::Q(p->worldPos), Vu0::Q(self->worldPos));
         goto fromDiff;
     case MZ_RUBY_STAGE_INTRO:
     case MZ_RUBY_STAGE_AFTER_HIT_1:
@@ -2760,7 +2760,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
         if (self->state >= 15) goto other;
         if (self->state < 13) goto other;
         p = (SwitchedCollider*)GetActiveSwitchedCollider();
-        Vu0::Q(diff) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(p->v140));
+        Vu0::Q(diff) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(p->worldPos));
     fromDiff:
         y = diff.y;
         x = diff.x;
@@ -3653,7 +3653,7 @@ void StartAttachedSet(AttachedSet* self)
     FillTrackedNodes(&self->trackedNodes);
     self->group.items = (void**)AllocateFrontMemory(0x80);
     if (self->oscillatorPart != 0) {
-        self->desc03()->m32(self);
+        self->desc03()->updateBounds(self);
     }
 }
 
@@ -3766,7 +3766,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
         if (self->tellsLanding == 0) {
             continue;
         }
-        if (!(c->v150.z < -100.0f)) {
+        if (!(c->velocity.z < -100.0f)) {
             continue;
         }
         Vec4 from;
@@ -3775,18 +3775,18 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
         Vec4 off;
         if (self->oscillatorPart != 0) {
             Vec4 d;
-            ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &c->v140, 0, &d, 0, 0);
-            Vu0::Q(off) = Vu0::Sub(Vu0::Vec::Of(d), Vu0::Vec::Of(c->v140)).q;
+            ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &c->worldPos, 0, &d, 0, 0);
+            Vu0::Q(off) = Vu0::Sub(Vu0::Vec::Of(d), Vu0::Vec::Of(c->worldPos)).q;
         } else {
             off = g_zeroVector;
         }
         Vu0::Q(from) = Vu0::Sub(Vu0::Vec::Of(c->v370), Vu0::Vec::Of(off)).q;
-        Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(c->v140), Vu0::Vec::Of(off)).q;
+        Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(c->worldPos), Vu0::Vec::Of(off)).q;
         f32 h;
         if (c == g_player) {
             h = -75.0f;
         } else {
-            h = c->boundsMin.z - c->v140.z;
+            h = c->boundsMin.z - c->worldPos.z;
         }
         from.z = from.z + h;
         to.z = to.z + h;
@@ -3796,7 +3796,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
         if (spans[0].face50 == 0) {
             continue;
         }
-        f32 speed = c->v150.z;
+        f32 speed = c->velocity.z;
         f32 six = 6.0f;
         f32 strength = (-speed <? six) * 0.16666667f;
         f32 size = ((c->boundsMax.x - c->boundsMin.x) + (c->boundsMax.y - c->boundsMin.y)) * 0.5f;
@@ -3814,7 +3814,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
             DetachMsg m;
             m.self = self;
             m.obj = c;
-            c->desc->m0E(c, (c->flags538 & (1ULL << 59)) ? 11 : 10, &m);
+            c->desc->sendNotification(c, (c->flags538 & (1ULL << 59)) ? 11 : 10, &m);
             changed = 1;
         }
     }
@@ -3829,7 +3829,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
 void ForwardAttachedSetLinkStep(AttachedSet* self, ColliderAttachment* link)
 {
     Collider* target = link->target;
-    ((AttachNotifyFn)target->desc03()->m46)(target, self);
+    ((AttachNotifyFn)target->desc03()->applyAttachedSetContact)(target, self);
 }
 
 // Handles the destruction message (kind 2) of an attached set: when it is the set itself, it
@@ -3880,7 +3880,7 @@ void HandleAttachedSetNotification(AttachedSet* self, s32 kind, void* msg)
                 RemoveColliderAttachment(n->target, n);
                 ReleaseAttachRecords(self->world, n);
             }
-            m.obj->desc->m0E(m.obj, 11, &m);
+            m.obj->desc->sendNotification(m.obj, 11, &m);
         }
     }
     if (flag != 0) {
@@ -3920,10 +3920,10 @@ f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* 
     Vec4 to;
     ColliderSpan spans[16];
     if (self->oscillatorPart != 0) {
-        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &o->v140, 0, &from, 0, 0);
-        Vu0::Q(from) = Vu0::Q(to) = Vu0::MulXSum(Vu0::Q(o->v140), Vu0::Scalar(2.0f), Vu0::Q(from), Vu0::Scalar(-1.0f));
+        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &o->worldPos, 0, &from, 0, 0);
+        Vu0::Q(from) = Vu0::Q(to) = Vu0::MulXSum(Vu0::Q(o->worldPos), Vu0::Scalar(2.0f), Vu0::Q(from), Vu0::Scalar(-1.0f));
     } else {
-        from = to = o->v140;
+        from = to = o->worldPos;
     }
     if (o == g_player) {
         from.z = from.z + -75.0f;
@@ -3931,9 +3931,9 @@ f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* 
             from.z = o->groundContactPoint.z >? from.z;
         }
     } else {
-        from.z = from.z + (((Collider*)o)->boundsMin.z - o->v140.z);
+        from.z = from.z + (((Collider*)o)->boundsMin.z - o->worldPos.z);
     }
-    to.z = to.z + (((Collider*)o)->boundsMax.z - o->v140.z);
+    to.z = to.z + (((Collider*)o)->boundsMax.z - o->worldPos.z);
     s32 n = CollectTreeNodeSpans(self->tree.nodes, &from, &to, 0, 0x10, spans);
     if (n == 0) {
         if (hitOut != 0) {
@@ -4008,7 +4008,7 @@ void StartStateResetObject(StateResetObject* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 1, (ObjectLink*)g_stateResetObjectLinks);
     SetStateAndNotify(self, 0);
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
 }
 
 // Adds or updates a keyed entry in the object's table of 4 (a script built-in calls it).
@@ -4039,7 +4039,7 @@ void SetStateAndNotify(StateResetObject* self, s32 state)
         evt.cur = state;
         self->id2D0 = state;
         self->stateTime = g_gameClock.time;
-        self->desc->m0E(self, 0x16, &evt);
+        self->desc->sendNotification(self, 0x16, &evt);
     }
 }
 
@@ -4601,7 +4601,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
             AnimEvent* en = &self->closeAnimation->startList[i];
             if (en->kind == 10) {
                 BaseObject* n = FindFirstObjectById(self->world, 0x104, en->a8.i, self);
-                if (n != 0) n->desc->m02(n);
+                if (n != 0) n->desc->addToParent(n);
             }
         }
     }
@@ -4626,7 +4626,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
             self->entryPlayer = 0;
         }
         if (self->closePlayer == 0 && self->entryPlayer == 0) {
-            self->desc->m03(self);
+            self->desc->removeFromParent(self);
         }
         break;
     case 2:
@@ -4782,7 +4782,7 @@ void SetWarpPageMode(WarpPage* self, u32 next)
         break;
     case 0: {
         f32 one = 1.0f;
-        self->desc->m02(self);
+        self->desc->addToParent(self);
         for (s32 n = 0; n < 11; n++) {
             WarpEntry* s = &self->entries[n];
             if (IsWarpEntryAvailable(self, n, (s32*)0, (s32*)0)) {
@@ -4809,13 +4809,13 @@ void SetWarpPageMode(WarpPage* self, u32 next)
             PlacedObject* a = (PlacedObject*)s->availableObject;
             PlacedObject* b = (PlacedObject*)s->cursorObject;
             if (a) {
-                a->desc->m02(a);
+                a->desc->addToParent(a);
                 EnsureObjectWorldNode(a);
                 a->rampNode->rate = 0;
                 a->rampNode->level = s->availableLevel;
             }
             if (b) {
-                b->desc->m02(b);
+                b->desc->addToParent(b);
                 EnsureObjectWorldNode(b);
                 b->rampNode->rate = 0;
                 b->rampNode->level = s->cursorLevel;
@@ -4911,13 +4911,13 @@ void SetWarpPageMode(WarpPage* self, u32 next)
                 if (a->rampNode) {
                     RemoveObjectNodeFromWorld(a->rampNode);
                 }
-                a->desc->m03(a);
+                a->desc->removeFromParent(a);
             }
             if (b) {
                 if (b->rampNode) {
                     RemoveObjectNodeFromWorld(b->rampNode);
                 }
-                b->desc->m03(b);
+                b->desc->removeFromParent(b);
             }
         }
         break;

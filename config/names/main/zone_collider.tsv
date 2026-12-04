@@ -23,7 +23,7 @@ func_0013DAF0	GetMaskedColliderSoundParams	returns the pointer at 0x6B4, setting
 func_0013DB28	IsObjectAccepted	returns 1 when the mask 0x63C is 0, or bit 0 and the object is the controlled one, or bit 2 and its class flags have 0x20, or bit 1 and it matches an id of 0x644 or a kind of 0x658
 func_0013DC38	UpdateTimedState	slot 17: after the base update, moves state 1 on to 2 once the elapsed clock exceeds limit or tries reaches 2, via SetTimedState
 func_0013DCA8	HandleTimedStateNotification	slot 13: runs the base message handler, then on message kind 0xF aimed at itself sets state 1
-func_0013DD08	TestTimedStateContact	slot 57: returns 0 for a flagged object, 1 when acceptAll is set, otherwise tests the child's +0x694 and class 0x27 of the other object to say whether it counts
+func_0013DD08	TestTimedStateContact	slot 56 (testMayContact) of class 0x27: returns 0 for a flagged object, 1 when acceptAll is set, otherwise tests the child's +0x694 and class 0x27 of the other object to say whether it counts
 func_0013DD78	SetTimedState	changes the state word at +0x550 only when it differs, stamps the clock D_0026185C, and calls func_00126D60 with param when the state becomes 2 (slot 17 and the message handler call it)
 func_0013DDB8	InitPlayerFlaggedCollider	slot 0 of class 0x21 (the parent of 0x22, 0x23 and 0x24): runs InitMaskedCollider, sets the accept mask to 5 (the player, bit 0, and flagged objects, bit 2, as IsObjectAccepted tests them) and 0x698 to -1
 func_0013DDF0	InitMassScalingCollider	slot 0 of class 0x25: runs InitMaskedCollider, sets the mask to 1, the scale at 0x6C0 to 1.0 and the two selectors 0x6C4 and 0x6C8 to -1

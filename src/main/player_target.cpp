@@ -117,7 +117,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     f32 dist;
 
     for (TargetCurve* c = (TargetCurve*)g_targetCurveList.head; c != 0; c = *(TargetCurve**)&c->link) {
-        TransformPointBetweenFrames(0, (PlacedObject*)c->parent, &self->v140, &a);
+        TransformPointBetweenFrames(0, (PlacedObject*)c->parent, &self->worldPos, &a);
         PathCurve* s = c->curve;
         if (s->vt->m10 != 0) {
             s->vt->m10(s, &a, 0, &b, 0, 0, &curveT);
@@ -132,7 +132,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     }
     for (TargetPoint* p = (TargetPoint*)g_targetPointList.head; p != 0; p = *(TargetPoint**)&p->link) {
         ConvertPositionToWorld(p, &a);
-        dist = Vu0::Distance(a, self->v140);
+        dist = Vu0::Distance(a, self->worldPos);
         dist = __builtin_fabsf(dist - p->radius5C);
         if (dist < best || p == target) {
             best = best <? dist;
@@ -141,7 +141,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
         }
     }
     for (ListedCollisionPart* q = (ListedCollisionPart*)g_partList.head; q != 0; q = *(ListedCollisionPart**)&q->listLink) {
-        dist = Vu0::Distance(q->v140, self->v140);
+        dist = Vu0::Distance(q->worldPos, self->worldPos);
         dist = __builtin_fabsf(dist - q->ringRadius);
         if (dist < best || q == target) {
             part = q;
@@ -152,7 +152,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     for (AimSpot* o = (AimSpot*)g_aimSpotList.list.head; o != 0; o = *(AimSpot**)&o->link) {
         if (o != self->previousBoundObject && (o->attackMask & ATTACK_KIND_HOOK) && (target == 0 || o == target) && IsObjectOfKind(o, 0x76) != 0) {
             GetObjectWorldPosition(o, &a);
-            f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(self->v140)))) - g_targetReach;
+            f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(self->worldPos)))) - g_targetReach;
             if (d < (best <? 0.0f) || o == target) {
                 best = best <? d;
                 obj = (HookSpot*)o;
@@ -161,13 +161,13 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
         }
     }
     for (TargetVector* v = (TargetVector*)g_targetVectors.list.head; v != 0; v = *(TargetVector**)&v->link) {
-        TransformPointBetweenFrames(0, (PlacedObject*)v->parent, &self->v140, &a);
+        TransformPointBetweenFrames(0, (PlacedObject*)v->parent, &self->worldPos, &a);
         PathCurve* s = v->curve;
         if (s->vt->m10 != 0) {
             s->vt->m10(s, &a, 0, &b, 0, 0, &vectorT);
         }
         TransformPointBetweenFrames((PlacedObject*)v->parent, 0, &b, &b);
-        f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(b), Vu0::Q(self->v140)))) - g_targetReach;
+        f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(b), Vu0::Q(self->worldPos)))) - g_targetReach;
         if (d < (best <? 0.0f) || v == target) {
             d = best <? d;
             vectorU = vectorT;
@@ -183,7 +183,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     Vault* vault = w->vault;
     if (vault != 0 && n >= w->clueBottleCount && IsLastVaultLocked(vault->reward) == 0) {
         GetObjectWorldPosition(self->world->vault->useObject, &a);
-        dist = Vu0::Distance(a, self->v140);
+        dist = Vu0::Distance(a, self->worldPos);
         if (dist < g_vaultUseDistance || self->world->vault == target) {
             kind = 5;
             targetVault = self->world->vault;
@@ -415,7 +415,7 @@ void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f
     Vec4 d;
     Vec4 acc;
     Vec4 vel;
-    Vu0::Set(pos0, Vu0::MulAddX2(Vu0::Q(self->pos), Vu0::Q(self->v150), Vu0::Scalar(t), Vu0::Q(self->gravity), Vu0::Scalar(t * (t * 0.5f))));
+    Vu0::Set(pos0, Vu0::MulAddX2(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(t), Vu0::Q(self->gravity), Vu0::Scalar(t * (t * 0.5f))));
     p = *point;
     TransformPointAtTime((PlacedObject*)obj, 0, t, &p, 0, 0, 0);
     Vu0::Set(d, Vu0::Sub(Vu0::Q(p), Vu0::Q(pos0)));
@@ -429,7 +429,7 @@ void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f
             *out2 = pos0;
         }
         if (out3 != 0) {
-            Vu0::Q(*out3) = Vu0::MulAddX(Vu0::Q(self->v150), Vu0::Q(self->gravity), Vu0::Scalar(t));
+            Vu0::Q(*out3) = Vu0::MulAddX(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(t));
         }
         return;
     }
@@ -442,7 +442,7 @@ void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f
             *out2 = pos0;
         }
         if (out3 != 0) {
-            Vu0::Q(*out3) = Vu0::MulAddX(Vu0::Q(self->v150), Vu0::Q(self->gravity), Vu0::Scalar(t));
+            Vu0::Q(*out3) = Vu0::MulAddX(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(t));
         }
         return;
     }
@@ -450,7 +450,7 @@ void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f
     f32 l = NormalizeVector(d, g_zeroVector);
     f32 gap = l - Fpu::Sqrt(g_targetReach * g_targetReach - az * az);
     Vu0::Set(acc, Vu0::MulX(Vu0::Q(d), Vu0::Scalar((gap + gap) / (t * t))));
-    Vu0::Set(vel, Vu0::MulAddX2(Vu0::Q(self->v150), Vu0::Q(self->gravity), Vu0::Scalar(t), Vu0::Q(acc), Vu0::Scalar(t)));
+    Vu0::Set(vel, Vu0::MulAddX2(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(t), Vu0::Q(acc), Vu0::Scalar(t)));
     if (out1 != 0) {
         *out1 = ((D_00274E14 + D_00274E14) * gap / t) <? 1000000.0f;
     }
@@ -458,7 +458,7 @@ void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f
         Vu0::Q(*out2) = Vu0::MulAddX(Vu0::Q(pos0), Vu0::Q(acc), Vu0::Scalar(t * (t * 0.5f)));
     }
     if (out3 != 0) {
-        Vu0::Q(*out3) = Vu0::MulAddX2(Vu0::Q(self->v150), Vu0::Q(self->gravity), Vu0::Scalar(t), Vu0::Q(acc), Vu0::Scalar(t));
+        Vu0::Q(*out3) = Vu0::MulAddX2(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(t), Vu0::Q(acc), Vu0::Scalar(t));
     }
 }
 
@@ -746,7 +746,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             if (((HookSpot*)o)->maxHeightAbove < self->pos.z - at.z) {
                 continue;
             }
-            s32 far = g_farTargetDistance * g_farTargetDistance < DistanceSquared(at, self->v140);
+            s32 far = g_farTargetDistance * g_farTargetDistance < DistanceSquared(at, self->worldPos);
             if (far) {
                 continue;
             }
@@ -767,7 +767,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
                 continue;
             }
             TransformPointBetweenFrames((PlacedObject*)args.obj, 0, &args.c, &p);
-            if (AddTargetObstructionCost(t, self, 0, 0, &self->v140, &self->v150, &cur0, &cur1, &p)) {
+            if (AddTargetObstructionCost(t, self, 0, 0, &self->worldPos, &self->velocity, &cur0, &cur1, &p)) {
                 continue;
             }
         }
@@ -784,7 +784,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         PathScoreContext near;
         PathScoreArgs args;
         Vec4 p;
-        TransformPointBetweenFrames(0, (PlacedObject*)o->parent, &self->v140, &at);
+        TransformPointBetweenFrames(0, (PlacedObject*)o->parent, &self->worldPos, &at);
         if (o->curve->vt->m10) {
             o->curve->vt->m10(o->curve, &at, 0, &at2, 0, 0, &tVector);
         }
@@ -793,7 +793,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             if (o->maxHeightAbove < self->pos.z - at2.z) {
                 continue;
             }
-            s32 far = g_farTargetDistance < Distance(at2, self->v140);
+            s32 far = g_farTargetDistance < Distance(at2, self->worldPos);
             if (far) {
                 continue;
             }
@@ -822,7 +822,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         ScorePlayerLeapToPoint(self, args.obj, t, &args.c, 0, &cur0, &cur1);
         if (o != keep) {
             TransformPointBetweenFrames((PlacedObject*)o->parent, 0, &args.c, &p);
-            if (AddTargetObstructionCost(t, self, 0, 0, &self->v140, &self->v150, &cur0, &cur1, &p)) {
+            if (AddTargetObstructionCost(t, self, 0, 0, &self->worldPos, &self->velocity, &cur0, &cur1, &p)) {
                 continue;
             }
         }
@@ -848,8 +848,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         }
         CostContext* c = &ctx;
         void* fn = (void*)ScoreTargetPointAt;
-        Vu0::Set(d, Vu0::Sub(Vu0::Vec::Of(self->v140), Vu0::Vec::Of(at)).q);
-        ctx.v = self->v150;
+        Vu0::Set(d, Vu0::Sub(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(at)).q);
+        ctx.v = self->velocity;
         ctx.self = self;
         ctx.target = o;
         f32 lo = -3.40282347e+38f;
@@ -866,9 +866,9 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             }
         }
         PlaceOnTargetPoint(o, &at, 0, tPoint);
-        ScorePlayerTargetPlacement(self, &self->v150, o->parent, &at, 0, &t, 0, &cur0, &cur1);
-        cur1.z = self->v150.z + t * self->gravity.z;
-        if (o != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &self->v150, &cur0, &cur1, 0)) {
+        ScorePlayerTargetPlacement(self, &self->velocity, o->parent, &at, 0, &t, 0, &cur0, &cur1);
+        cur1.z = self->velocity.z + t * self->gravity.z;
+        if (o != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &self->velocity, &cur0, &cur1, 0)) {
             continue;
         }
         best0 = cur0;
@@ -894,7 +894,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         }
         CostContext* c = &ctx;
         ctx.self = self;
-        ctx.v = self->v150;
+        ctx.v = self->velocity;
         ctx.target = o;
         f32 start = tCurve;
         FindLocalMinimum((MinimumFn)ScoreTargetCurveAt, c, start, g_curveSearchStep, 30.0f, o->curve->vt->m08(o->curve) - 30.0f,
@@ -910,9 +910,9 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             }
         }
         PlaceOnTargetCurve(o, &at2, 0, tCurveBest);
-        ScorePlayerTargetPlacement(self, &self->v150, o->parent, &at2, 0, &t, 0, &cur0, &cur1);
-        cur1.z = self->v150.z + t * self->gravity.z;
-        if (o != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &self->v150, &cur0, &cur1, 0)) {
+        ScorePlayerTargetPlacement(self, &self->velocity, o->parent, &at2, 0, &t, 0, &cur0, &cur1);
+        cur1.z = self->velocity.z + t * self->gravity.z;
+        if (o != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &self->velocity, &cur0, &cur1, 0)) {
             continue;
         }
         bestCost = cost <? bestCost;
@@ -966,7 +966,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         state = PLAYER_SUBSTATE_LEAP_TO_CLIMB;
         break;
     default:
-        StartSoundEffect(0x7E, 0, 0, &self->v140, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
+        StartSoundEffect(0x7E, 0, 0, &self->worldPos, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
         state = self->subState;
         break;
     }
@@ -1406,7 +1406,7 @@ void PinPlayerToTarget(Player* self)
         TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &dir0, &dir);
         code = 0x22;
         if (self->targetTrack->slides == 0 && m->wrap == 0) {
-            f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->v150), Vu0::Q(dir)));
+            f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(dir)));
             f32 side = -Vu0::ToFloat(Vu0::Dot(Vu0::Rotate(self->rot, Vu0::Q(self->headingVelocity)), Vu0::Q(dir)));
             if (along < -2.0f || side < 2.0f) {
                 f32 lim = m->lengths[0] + g_targetPathEdgeInset;
@@ -1513,7 +1513,7 @@ void StepPlayerAlongTarget(Player* self)
             }
             TransformDirectionBetweenFrames((PlacedObject*)rec->parent, 0, &dir, &dir);
             f32 down = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->gravity)));
-            f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->v150)));
+            f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->velocity)));
             float* ramp = g_railSpeedRamp;
             ApproachValueWithRamp(along, rec->slideSpeedLimit, g_gameClock.dt, (RampProfile*)ramp, &bounds[0]);
             ApproachValueWithRamp(along, -rec->slideSpeedLimit, g_gameClock.dt, (RampProfile*)ramp, &bounds[1]);

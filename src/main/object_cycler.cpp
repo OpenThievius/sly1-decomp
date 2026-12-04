@@ -84,14 +84,10 @@ extern PackedFloatPair g_cyclerMessageIntervalRange;
 #include "object_message.h"
 
 
-// NEAR: the last float zero (f16) is scheduled into the jal delay slot instead of before the integer argument moves.
-
 
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
-// NEAR: the last float zero (f16) is scheduled into the jal delay slot instead of before the integer argument moves.
 
 
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
@@ -252,8 +248,8 @@ void StepObjectCycler(ObjectCycler* self, f32 dt)
         Vec4 k;
         Mat3 basis;
         f32 t = self->stateEnd + dt - g_gameClock.time;
-        EvaluateHermiteVectorSegment(t, dt, 1.0f, &self->pos, &self->v150, &self->v5F0, &self->v600, &pos, &vel, 0);
-        Vu0::Q(accel) = Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->v150));
+        EvaluateHermiteVectorSegment(t, dt, 1.0f, &self->pos, &self->velocity, &self->v5F0, &self->v600, &pos, &vel, 0);
+        Vu0::Q(accel) = Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity));
         *(u128*)&k = Vu0::FromFloat(1.0f / dt);
         Vu0::Q(accel) = Vu0::MulX(Vu0::Q(accel), *(u128*)&k);
         ClampVectorLength(&accel, &accel, 3000.0f);
@@ -261,7 +257,7 @@ void StepObjectCycler(ObjectCycler* self, f32 dt)
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(accel), Vu0::Q(self->gravity));
         BuildBasisFromXAndZHint(&vel, &accel, &basis);
         ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_cyclerRotationRamp, dt, 0, &k);
-        self->desc02()->m21(self, &k);
+        self->desc02()->setSpin(self, &k);
         break;
     }
     case 1:
@@ -406,7 +402,7 @@ void DrawObjectCycler(ObjectCycler* self, void* a1, void* a2)
         if (v < lo) v = lo;
         else if (hi < v) v = hi;
         out.scale = out.scale * v;
-        self->obj5D0->desc02()->m24(self->obj5D0, a1, &out);
+        self->obj5D0->desc02()->applyTransform(self->obj5D0, a1, &out);
         break;
     }
     case 3: {
@@ -420,11 +416,11 @@ void DrawObjectCycler(ObjectCycler* self, void* a1, void* a2)
         if (v < lo) v = lo;
         else if (hi < v) v = hi;
         out.scale = out.scale * v;
-        self->objs[self->index]->desc02()->m24(self->objs[self->index], a1, &out);
+        self->objs[self->index]->desc02()->applyTransform(self->objs[self->index], a1, &out);
         break;
     }
     case 6: {
-        self->altObjects[self->index]->desc02()->m24(self->altObjects[self->index], a1, &out);
+        self->altObjects[self->index]->desc02()->applyTransform(self->altObjects[self->index], a1, &out);
         break;
     }
     default: {
@@ -433,7 +429,7 @@ void DrawObjectCycler(ObjectCycler* self, void* a1, void* a2)
             f32 t = (g_gameTime - self->stateStart) / (self->stateEnd - self->stateStart);
             if (1.0f - self->swapTail < t) idx = self->swapIndex;
         }
-        self->objs[idx]->desc02()->m24(self->objs[idx], a1, &out);
+        self->objs[idx]->desc02()->applyTransform(self->objs[idx], a1, &out);
         break;
     }
     }
@@ -454,7 +450,7 @@ s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* ev)
             loc.kind = 6;
             loc.vb = ev->pos;
             loc.va = ev->velocity;
-            self->group->desc->m1B(self->group, &loc);
+            self->group->desc->receiveMessage(self->group, &loc);
         }
     }
     return 1;
@@ -477,10 +473,10 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
     case 0:
     case 3:
     case 5:
-        self->b2C8 = 0;
+        self->surfaceKind = 0;
         break;
     case 2:
-        self->desc->m02(self);
+        self->desc->addToParent(self);
         break;
     case 6:
         SetColliderAnchors(self, 0, 0, 0, 0);
@@ -494,12 +490,12 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
     case 0:
     case 3:
     case 5: {
-        self->b2C8 = 11;
+        self->surfaceKind = 11;
         if (state != 5) {
             f32 a = RandomFloatInRange(-3.14159274f, 3.14159274f);
             f32 b = RandomFloatInRange(self->p610.a, self->p610.b);
             ComputePolarOffset((Vec3*)&self->v5F0, a, b, RandomFloatInRange(self->p618.a, self->p618.b));
-            Vu0::Q(self->v5F0) = Vu0::Add(Vu0::Q(self->v5F0), Vu0::Q(self->v190));
+            Vu0::Q(self->v5F0) = Vu0::Add(Vu0::Q(self->v5F0), Vu0::Q(self->initialPos));
         }
         if (state == 5) {
             u128 d = Vu0::Sub(Vu0::Q(self->v5F0), Vu0::Q(self->pos));
@@ -512,7 +508,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         f32 m[3][4];
         f32 t;
         f32* p = &self->pos.x;
-        f32* q = &self->v150.x;
+        f32* q = &self->velocity.x;
         f32* r = &self->v5F0.x;
         f32* s = &self->v600.x;
         for (s32 i = 0; i < 3; i++) {
@@ -531,21 +527,21 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         break;
     }
     case 1:
-        StartSoundEffect(0x3A, 0, 0, &self->v140, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-        DropRewardPickups(&g_assistController, &self->v140, self->coinDropCount, self->coinDropKeepsCountdowns);
+        StartSoundEffect(0x3A, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
         self->stateEnd += 2.0f;
         break;
     case 2:
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
         self->state = state;
         self->stateStart = g_gameClock.time;
         return;
     case 6: {
         Mat3 m;
-        RotateMatrixUpright(&self->m110, 0, &m);
-        self->desc02()->m1E(self, &m);
-        self->desc02()->m20(self, (Vec4*)&g_zeroVector);
-        self->desc02()->m21(self, (Vec4*)&g_zeroVector);
+        RotateMatrixUpright(&self->worldRot, 0, &m);
+        self->desc02()->setRotation(self, &m);
+        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
         SetColliderAnchors(self, 3, 0, 3, 0);
         self->index = 0;
         self->nextAdvanceTime = g_gameClock.time + RandomFloatInRange(self->p658.a, self->p658.b);
@@ -572,10 +568,10 @@ void SendObjectCyclerMessage(ObjectCycler* self)
         if (self->source67C)
             ConvertPositionToWorld(self->source67C, &loc.vb);
         else
-            loc.vb = self->v140;
-        Vu0::Q(loc.va) = Vu0::MulX(Vu0::Q(self->v150), Vu0::Scalar(-1.0f));
+            loc.vb = self->worldPos;
+        Vu0::Q(loc.va) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-1.0f));
         loc.va.z = 0.0f;
-        self->receiver678->desc->m1B(self->receiver678, &loc);
+        self->receiver678->desc->receiveMessage(self->receiver678, &loc);
         self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->p670.a, self->p670.b);
     }
 }
@@ -601,7 +597,7 @@ s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* out)
     for (ListedFrameItem* n = (ListedFrameItem*)self->world->listedKeepObjects.head; n != 0; n = n->next) {
         Vec4 from;
         Vec4 nearest;
-        TransformPointBetweenFrames(0, (PlacedObject*)n->frame, &self->v140, &from);
+        TransformPointBetweenFrames(0, (PlacedObject*)n->frame, &self->worldPos, &from);
         ItemPointFn fn = (ItemPointFn)((void**)n->item->desc)[10];
         if (fn != 0) {
             fn(n->item, &from, 0, &nearest, 0, 0, 0);
@@ -645,7 +641,7 @@ s32 ChooseObjectCyclerNextState(ObjectCycler* self)
             break;
         }
     }
-    if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(self->v5F0)))) < self->searchRadius) {
+    if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->v5F0)))) < self->searchRadius) {
         next = 6;
     } else if (touching) {
         next = 0;
@@ -675,9 +671,9 @@ s32 IsActiveColliderNearObjectCycler(ObjectCycler* self)
     Vec4 point;
     PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
     if (active != 0) {
-        Vu0::Vec pos = Vu0::Vec::Of(active->v140);
-        Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->v150), Vu0::Scalar(0.5f));
-        s32 inside = LengthSquared(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->v140))) < self->triggerDistance * self->triggerDistance;
+        Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);
+        Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(0.5f));
+        s32 inside = LengthSquared(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))) < self->triggerDistance * self->triggerDistance;
         if (inside) {
             return 1;
         }
@@ -705,10 +701,10 @@ s32 IsObjectCyclerUnsupported(ObjectCycler* self)
     }
     PushBackMemoryMark();
     GroundProbe fr;
-    GatherCollidersInSphere(self->world, 0, self->searchRadius, &self->v140, (s32 (*)(void*, Collider*))(s32 (*)(GroundFilterContext*, GroundCandidate*))IsCyclerGroundCandidate, self, &fr.a, &fr.b);
-    fr.q = self->v140;
+    GatherCollidersInSphere(self->world, 0, self->searchRadius, &self->worldPos, (s32 (*)(void*, Collider*))(s32 (*)(GroundFilterContext*, GroundCandidate*))IsCyclerGroundCandidate, self, &fr.a, &fr.b);
+    fr.q = self->worldPos;
     fr.q.z = fr.q.z - self->searchRadius;
-    Collider* r = FindNearestSpanObject(0, &self->v140, &fr.q, fr.a, fr.b, 0);
+    Collider* r = FindNearestSpanObject(0, &self->worldPos, &fr.q, fr.a, fr.b, 0);
     PopBackMemoryMark();
     self->lastLookTime = clock->time;
     return r == 0;

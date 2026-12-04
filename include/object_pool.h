@@ -61,7 +61,7 @@ struct ObjectPoolEntry {
 typedef char check_ObjectPoolEntry[sizeof(ObjectPoolEntry) == 0x14 ? 1 : -1];
 
 // The launch record of a pool (ObjectPool+0x60, cleared as 0x80 bytes), where its shots start: a
-// point object's world position, an object's world frame, a placed object's m110 and v140, or its
+// point object's world position, an object's world frame, a placed object's worldRot and worldPos, or its
 // own copy of both (GetObjectPoolLaunchTransform); and what a shot is given.
 struct ObjectPoolLaunch {
     PointObject* pointObject;       // 0x00: class 0x7E (StartObjectPool),

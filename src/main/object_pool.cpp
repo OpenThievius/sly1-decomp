@@ -460,20 +460,20 @@ void SpawnObjectPoolCopies(ObjectPool* self)
             do {
                 PlacedObject* o2 = (PlacedObject*)CreateObjectCopy(obj, obj->world, obj->parent);
                 e->objects[e->total++] = o2;
-                if (o2->desc->m0F != 0) o2->desc->m0F(o2);
-                o2->desc->m10(o2);
-                o2->desc->m15(o2, 0);
-                o2->desc->m03(o2);
+                if (o2->desc->postLoad != 0) o2->desc->postLoad(o2);
+                o2->desc->start(o2);
+                o2->desc->reparent(o2, 0);
+                o2->desc->removeFromParent(o2);
             } while (--k);
         }
-        if (obj->desc->m0F != 0) obj->desc->m0F(obj);
-        obj->desc->m10(obj);
-        obj->desc->m15(obj, 0);
-        obj->desc->m03(obj);
+        if (obj->desc->postLoad != 0) obj->desc->postLoad(obj);
+        obj->desc->start(obj);
+        obj->desc->reparent(obj, 0);
+        obj->desc->removeFromParent(obj);
         if (self->share != 0 && self->share->shared != 0) {
             Quad16* d = self->share->savedPoses + (i << 1);
-            d[0] = *(Quad16*)&obj->v190;
-            d[1] = *(Quad16*)&obj->v1D0;
+            d[0] = *(Quad16*)&obj->initialPos;
+            d[1] = *(Quad16*)&obj->initialAngles;
         }
     }
 }
@@ -744,23 +744,23 @@ struct ReleasedObjectClass {
     u8 pad00[8];
     u32 flags;                      // 0x08
     u8 pad0C[0x18 - 0x0C];
-    void (*m18)(ReleasedObject* self);                 // 0x18: into the parent's list
+    void (*addToParent)(ReleasedObject* self);                 // 0x18: slot 2, into the parent's list (BaseObjectDescriptor::addToParent)
     u8 pad1C[0x84 - 0x1C];
-    void (*m84)(ReleasedObject* self, Vec4* pos);     // 0x84: the position
-    void (*m88)(ReleasedObject* self, void* rot);      // 0x88: the orientation
-    void (*m8C)(ReleasedObject* self, Vec4* v);
-    void (*m90)(ReleasedObject* self, Vec4* vel);     // 0x90: the velocity
-    void (*m94)(ReleasedObject* self, Vec4* spin);    // 0x94: the spin
+    void (*setPosition)(ReleasedObject* self, Vec4* pos);     // 0x84: slot 29 (PlacedObjectDescriptor::setPosition)
+    void (*setRotation)(ReleasedObject* self, void* rot);      // 0x88: slot 30, the orientation
+    void (*copyFrameFrom)(ReleasedObject* self, Vec4* v);     // 0x8C: slot 31
+    void (*setVelocity)(ReleasedObject* self, Vec4* vel);     // 0x90: slot 32
+    void (*setSpin)(ReleasedObject* self, Vec4* spin);        // 0x94: slot 33
     u8 pad98[0x130 - 0x98];
-    void (*m130)(ReleasedObject* self, void* frame, void* at);  // 0x130
+    void (*launch)(ReleasedObject* self, void* frame, void* at);  // 0x130: slot 72 of class 0x3C, launch it at a point (LaunchContactListObject)
 };
 struct ReleasedObjectTrack { u8 pad00[0x60]; void* frame; u8 pad64[0xB0 - 0x64]; u32 flags; };
 struct ReleasedObject {
     ReleasedObjectClass* desc;
     u8 pad004[0x190 - 0x004];
-    Vec4 v190;                     // 0x190
+    Vec4 initialPos;               // 0x190: PlacedObject::initialPos
     u8 pad1A0[0x1D0 - 0x1A0];
-    Vec4 v1D0;                     // 0x1D0
+    Vec4 initialAngles;            // 0x1D0: PlacedObject::initialAngles
     u8 pad1E0[0x224 - 0x1E0];
     ReleasedObjectTrack* track;    // 0x224
     u8 pad228[0x554 - 0x228];
@@ -825,21 +825,21 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         obj->track->flags |= 0xC;
         obj->track->frame = pool->launchFrame;
     }
-    obj->desc->m18(obj);
+    obj->desc->addToParent(obj);
     SetColliderAnchors((Collider*)obj, 0, 0, 0, 0);
-    obj->desc->m84(obj, &pos);
-    obj->desc->m88(obj, &rot);
+    obj->desc->setPosition(obj, &pos);
+    obj->desc->setRotation(obj, &rot);
     if (pool->share != 0 && pool->share->shared != 0) {
         Vec4* q = (Vec4*)pool->share->chosenPose;
-        obj->v190 = q[0];
-        obj->v1D0 = q[1];
+        obj->initialPos = q[0];
+        obj->initialAngles = q[1];
     }
     if (pool->launch.placedObject != 0) {
         Vec4 vel;
         Vec4 spin;
-        ComputeObjectMotionInFrame(pool->launch.placedObject, 0, &pool->launch.placedObject->v140, &vel, &spin, 0, 0);
-        obj->desc->m90(obj, &vel);
-        obj->desc->m94(obj, &spin);
+        ComputeObjectMotionInFrame(pool->launch.placedObject, 0, &pool->launch.placedObject->worldPos, &vel, &spin, 0, 0);
+        obj->desc->setVelocity(obj, &vel);
+        obj->desc->setSpin(obj, &spin);
     } else {
         Vec4* vel = vel;
         if (aimAtTarget != 0) {
@@ -891,7 +891,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 }
             }
         }
-        obj->desc->m90(obj, &pool->launch.velocity);
+        obj->desc->setVelocity(obj, &pool->launch.velocity);
         if (0.0f < pool->launch.spinRange.hi) {
             Vec4 spin;
             f32 m = pool->launch.spinRange.Random();
@@ -899,9 +899,9 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             spin.y = RandomFloatInRange(-1.0f, 1.0f);
             spin.z = RandomFloatInRange(-1.0f, 1.0f);
             Vu0::Set(spin, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(spin), Vu0::Q(g_unitXVector)), Vu0::Scalar(m)));
-            obj->desc->m94(obj, &spin);
+            obj->desc->setSpin(obj, &spin);
         } else {
-            obj->desc->m94(obj, &pool->launch.spin);
+            obj->desc->setSpin(obj, &pool->launch.spin);
         }
     }
     if (0.0f < pool->launch.lifetime && IsObjectOfKind((BaseObject*)obj, 0x3B)) {
@@ -912,7 +912,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         case OBJECT_POOL_AIM_MODE_CURRENT:
         case OBJECT_POOL_AIM_MODE_LEAD:
         default:
-            obj->desc->m130(obj, 0, &to);
+            obj->desc->launch(obj, 0, &to);
             break;
         case OBJECT_POOL_AIM_MODE_HOMING: {
             void* frame = pool->target.frameObject;
@@ -923,7 +923,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
                 frame = pool->target.aimSpot->parent;
                 point = &pool->target.aimSpot->pos;
             }
-            obj->desc->m130(obj, frame, point);
+            obj->desc->launch(obj, frame, point);
             break;
         }
         }
@@ -988,11 +988,11 @@ void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* a1, Vec4* a2, vo
         GetObjectWorldRotation(self->frameObject, (Mat3*)a2);
     } else {
         if (self->placedObject != 0) {
-            a1[0] = self->placedObject->v140;
+            a1[0] = self->placedObject->worldPos;
             PlacedObject* in = self->placedObject;
-            a2[0] = in->m110.r[0];
-            a2[1] = in->m110.r[1];
-            a2[2] = in->m110.r[2];
+            a2[0] = in->worldRot.r[0];
+            a2[1] = in->worldRot.r[1];
+            a2[2] = in->worldRot.r[2];
         } else {
             a1[0] = self->pos;
             a2[0] = self->rot.r[0];
@@ -1055,7 +1055,7 @@ void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, void* frame)
         TransformRotationBetweenFrames(0, (PlacedObject*)frame, (Mat3*)v, (Mat3*)v);
         *out = ArctangentOfRatio(v[1], v[0]);
     } else if (self->collider != 0) {
-        TransformRotationBetweenFrames(0, (PlacedObject*)frame, &self->collider->m110, (Mat3*)v);
+        TransformRotationBetweenFrames(0, (PlacedObject*)frame, &self->collider->worldRot, (Mat3*)v);
         *out = ArctangentOfRatio(v[1], v[0]);
     } else {
         *out = self->yaw;
@@ -1093,14 +1093,14 @@ s32 CanPandaKingBossSeeTarget(PandaKingBoss* self)
 }
 
 // Slot 94 of the fourth boss: the agent's goal, and in state 0x10 the position of the object its
-// slot 98 (AgentDescriptor::m62) returns.
+// slot 98 (AgentDescriptor::selectTarget) returns.
 void UpdatePandaKingBossGoal(PandaKingBoss* self, s32 flag)
 {
     UpdateAgentGoal(self, flag);
     if (self->state == AGENT_STATE_HURT) {
-        void* r = self->desc08()->m62(self);
+        void* r = self->desc08()->selectTarget(self);
         if (r != 0)
-            SetAgentGoalPoint(self, &((PlacedObject*)r)->v140);
+            SetAgentGoalPoint(self, &((PlacedObject*)r)->worldPos);
     }
 }
 
@@ -1169,7 +1169,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
             msg.vb = ev->pos;
             Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
             BaseObject* o = self->memberGroup;
-            o->desc->m1B(o, &msg);
+            o->desc->receiveMessage(o, &msg);
         }
         Animation* which;
         if ((ev->attackMask & ATTACK_KIND_CANE) != 0) {

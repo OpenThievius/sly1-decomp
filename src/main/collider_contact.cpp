@@ -157,7 +157,7 @@ PooledContact* CreatePooledContact(void* a0, void* a1, void* a2, void* a3, f32 f
             pe->surface = 0;
         } else {
             TransformPointBetweenFrames(0, part, &pe->v10, &pe->v20);
-            s32 surface = (s8)part->b2C8;
+            s32 surface = (s8)part->surfaceKind;
             surfaces[e] = surface;
             pe->surface = surface;
         }
@@ -169,7 +169,7 @@ PooledContact* CreatePooledContact(void* a0, void* a1, void* a2, void* a3, f32 f
     for (e = 0; e < 2; e++) {
         Collider* obj = FindHandlerForSlot(c->end[e].part, 0x100);
         if (obj != 0) {
-            void (*fn)(Collider*, PooledContact*, s32) = (void (*)(Collider*, PooledContact*, s32))obj->desc03()->m3C;
+            void (*fn)(Collider*, PooledContact*, s32) = (void (*)(Collider*, PooledContact*, s32))obj->desc03()->computeContactValue;
             if (fn != 0) {
                 fn(obj, c, e);
             }
@@ -200,7 +200,7 @@ void RefreshContactEndPoints(World* world, s32 n, BodyContact** list)
                 case 4:
                 case 5:
                 case 6: {
-                    u128 centre = Vu0::Q(part->v140);
+                    u128 centre = Vu0::Q(part->worldPos);
                     Vu0::Q(end->point) = Vu0::MulAddX(centre, Vu0::Q(c->normal), Vu0::Scalar(-part->radius3CC));
                     break;
                 }
@@ -209,7 +209,7 @@ void RefreshContactEndPoints(World* world, s32 n, BodyContact** list)
                     break;
                 }
             } else if (c->kind == 7 || c->kind == 9) {
-                u128 centre = Vu0::Q(part->v140);
+                u128 centre = Vu0::Q(part->worldPos);
                 Vu0::Q(end->point) = Vu0::MulAddX(centre, Vu0::Q(c->normal), Vu0::Scalar(-part->radius3CC));
             } else {
                 TransformPointBetweenFrames(part, 0, &end->localPoint, &end->point);
@@ -230,13 +230,13 @@ void NotifyContactEnds(World* world, s32 n, BodyContact** list)
         for (e = 0; e < 2; e++) {
             if (c->end[e].part != 0) {
                 ComputeObjectMotionInFrame(c->end[e].part, 0, &c->end[e].point, &c->end[e].v30, 0, 0, 0);
-                ((void (*)(Collider*, BodyContact*, s32))c->end[e].part->desc03()->m3B)(c->end[e].part, c, e);
+                ((void (*)(Collider*, BodyContact*, s32))c->end[e].part->desc03()->addContactVertexBlendVelocity)(c->end[e].part, c, e);
             }
         }
         for (e = 0; e < 2; e++) {
             Collider* obj = FindHandlerForSlot(c->end[e].part, 0x104);
             if (obj != 0) {
-                void (*fn)(Collider*, BodyContact*, s32) = (void (*)(Collider*, BodyContact*, s32))obj->desc03()->m3D;
+                void (*fn)(Collider*, BodyContact*, s32) = (void (*)(Collider*, BodyContact*, s32))obj->desc03()->resolveContact;
                 if (fn != 0) {
                     fn(obj, c, e);
                 }
@@ -385,7 +385,7 @@ s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceRef
         f = list[i].face;
         s32 k = f - faces;
         f32 reach = self->radius3CC + ((f32*)other->meshCopy.words)[k];
-        u128 d = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(((Vec4*)other->meshCopy.points)[k]));
+        u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(((Vec4*)other->meshCopy.points)[k]));
         if (!(reach * reach <= Vu0::ToFloatMoved(Vu0::Dot(d, d)))) {
             f->flags |= 1;
         }
@@ -703,7 +703,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 a2, FaceRef* a3
                     goto next;
                 }
             }
-            Vu0::Vec pos = Vu0::Vec::Of(self->v140);
+            Vu0::Vec pos = Vu0::Vec::Of(self->worldPos);
             Vu0::Vec v0 = Vu0::Sub(pos, Vu0::Vec::Of(e->r0));
             Vu0::Vec v1 = Vu0::Sub(pos, Vu0::Vec::Of(e->r1));
             f32 d0 = DotFloat(v0, Vu0::Vec::Of(e->r2));
@@ -997,7 +997,7 @@ void AddMeshContacts(Collider* a0, f32 radius, Vec4* a1, Collider* a2, s32 a3, F
 void AddSphereSphereContact(Collider* self, Collider* other, void* a2)
 {
     Vec4 d;
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(other->v140));
+    Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(other->worldPos));
     f32 rs = self->radius3CC;
     f32 dist2 = Vu0::ToFloatNow(Vu0::Dot(Vu0::Q(d), Vu0::Q(d)));
     f32 sum = rs + other->radius3CC;
@@ -1018,7 +1018,7 @@ void AddSphereSphereContact(Collider* self, Collider* other, void* a2)
     {
         Vec4 k;
         Vu0::Q(k) = Vu0::FromFloat(-rs);
-        Vu0::Q(point) = Vu0::MulAddX(Vu0::Q(self->v140), Vu0::Q(n), Vu0::Q(k));
+        Vu0::Q(point) = Vu0::MulAddX(Vu0::Q(self->worldPos), Vu0::Q(n), Vu0::Q(k));
     }
     CreatePooledContact(self, other, &point, &n, dist - sum, 7, 0, 0, a2);
 }
@@ -1031,10 +1031,10 @@ void FindPartSupportPoint(void* a0, void* a1, void* a2, void* a3, f32 f)
     Collider* part = (Collider*)a0;
     Vec4* dir = (Vec4*)a1;
     Vec4* out = (Vec4*)a2;
-    f32 best = Vu0::ToFloat(Vu0::Dot(Vu0::Q(part->v140), Vu0::Q(*dir)));
+    f32 best = Vu0::ToFloat(Vu0::Dot(Vu0::Q(part->worldPos), Vu0::Q(*dir)));
     if (part->meshCopy.vertCount > 0) {
         Vec4* verts = (Vec4*)part->meshCopy.verts;
-        Vu0::Q(*out) = Vu0::Q(part->v140);
+        Vu0::Q(*out) = Vu0::Q(part->worldPos);
         s32 i = part->meshCopy.vertCount; i--; for (; i >= 0; i--) {
             u128 p = Vu0::Q(verts[i]);
             f32 d = Vu0::ToFloat(Vu0::Dot(p, Vu0::Q(*dir)));
@@ -1048,7 +1048,7 @@ void FindPartSupportPoint(void* a0, void* a1, void* a2, void* a3, f32 f)
         Vec4 k;
         best -= r;
         Vu0::Q(k) = Vu0::FromFloat(-r);
-        Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(part->v140), Vu0::Q(*dir), Vu0::Q(k));
+        Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(part->worldPos), Vu0::Q(*dir), Vu0::Q(k));
     }
     best -= f;
     *(f32*)a3 = best;
@@ -1064,7 +1064,7 @@ s32 AddSweptPartMeshContact(void* a0, void* a1, s32 a2, void* a3, void* a4, void
     MeshHit recs[2];
     Vec4U v1;
     Vec4U v2;
-    s32 count = CollectTreeNodeSpans((TreeNode03*)a4, &((Collider*)a0)->v370, &((PlacedObject*)a0)->v140, 0, 2, (ColliderSpan*)recs);
+    s32 count = CollectTreeNodeSpans((TreeNode03*)a4, &((Collider*)a0)->v370, &((PlacedObject*)a0)->worldPos, 0, 2, (ColliderSpan*)recs);
     s32 idx = 0;
     if (count > 0) {
         idx = (recs[0].face50 == 0);
@@ -1134,7 +1134,7 @@ struct SphereHitFrame { s32 a[4]; s32 b[4]; f32 fa; f32 fb; s32 pad[2]; };
 s32 AddSweptPartSphereContact(void* a0, void* a1, void* a2)
 {
     SphereHitFrame loc;
-    if (IntersectSegmentWithSphere(&((PlacedObject*)a1)->v140, &((Collider*)a0)->v370, &((PlacedObject*)a0)->v140, 0, (Vec4*)&loc, (Vec4*)loc.b, &loc.fa, ((Collider*)a1)->radius3CC) == 0) {
+    if (IntersectSegmentWithSphere(&((PlacedObject*)a1)->worldPos, &((Collider*)a0)->v370, &((PlacedObject*)a0)->worldPos, 0, (Vec4*)&loc, (Vec4*)loc.b, &loc.fa, ((Collider*)a1)->radius3CC) == 0) {
         return 0;
     }
     FindPartSupportPoint(a0, loc.b, loc.a, &loc.fb, loc.fa);
@@ -1173,7 +1173,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 a3, Fa
         }
         if (sweep != 0) {
             if (!(p->flags538 & (1ULL << 44))) {
-                u128 d = Vu0::Sub(Vu0::Q(p->v370), Vu0::Q(p->v140));
+                u128 d = Vu0::Sub(Vu0::Q(p->v370), Vu0::Q(p->worldPos));
                 if (1.0f < Vu0::ToFloat(Vu0::Dot(d, d))) {
                     if (g & (1ULL << 40)) {
                         if (AddSweptPartSphereContact(p, other, a6) != 0) {
@@ -1189,7 +1189,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 a3, Fa
                 }
             }
             if (!(other->flags538 & (1ULL << 44))) {
-                u128 d = Vu0::Sub(Vu0::Q(other->v370), Vu0::Q(other->v140));
+                u128 d = Vu0::Sub(Vu0::Q(other->v370), Vu0::Q(other->worldPos));
                 if (1.0f < Vu0::ToFloat(Vu0::Dot(d, d))) {
                     if (p->flags538 & (1ULL << 40)) {
                         if (AddSweptPartSphereContact(other, p, a6) != 0) {
@@ -1209,11 +1209,11 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 a3, Fa
             if (p->flags538 & (1ULL << 40)) {
                 AddSphereSphereContact(p, other, a6);
             } else {
-                AddMeshContacts(other, other->radius3CC, &other->v140, p, p->tree.count2, (FaceRef*)p->tree.nodes, 0, a6);
+                AddMeshContacts(other, other->radius3CC, &other->worldPos, p, p->tree.count2, (FaceRef*)p->tree.nodes, 0, a6);
             }
         } else if (p->flags538 & (1ULL << 40)) {
             s32 v = p != self || p->radius3CC != p->radius3D4;
-            AddMeshContacts(p, p->radius3CC, &p->v140, other, a3, v ? a5 : a4, v ? (FaceRef*)0 : a5, a6);
+            AddMeshContacts(p, p->radius3CC, &p->worldPos, other, a3, v ? a5 : a4, v ? (FaceRef*)0 : a5, a6);
         } else {
             CreateMeshPairContacts(p, other, a3, a4, (u8*)a5, a6);
         }
@@ -1285,9 +1285,9 @@ s32 BuildObjectPairContacts(World* world, ColliderPair* pair, s32 arg)
                 idx = cur - buf;
                 cur = cur - 1;
             }
-            ord.a->desc03()->m39(ord.a, n, arg, idx, buf, cur, &res);
-            if (ord.a->desc03()->m3A) {
-                ord.a->desc03()->m3A(ord.a, n, idx, buf, cur, &res);
+            ord.a->desc03()->collideParts(ord.a, n, arg, idx, buf, cur, &res);
+            if (ord.a->desc03()->collideWithObject) {
+                ord.a->desc03()->collideWithObject(ord.a, n, idx, buf, cur, &res);
             }
         }
         for (n = (Collider*)ord.a->parts.head; n; n = (Collider*)n->link2E4.next) {
@@ -1297,8 +1297,8 @@ s32 BuildObjectPairContacts(World* world, ColliderPair* pair, s32 arg)
             if (!(n->flags538 & 0x10000000000ULL) && n->tree.nodes == 0) {
                 continue;
             }
-            if (ord.b->desc03()->m3A) {
-                ord.b->desc03()->m3A(ord.b, n, n->tree.count, n->tree.nodes, n->tree.nodes, &res);
+            if (ord.b->desc03()->collideWithObject) {
+                ord.b->desc03()->collideWithObject(ord.b, n, n->tree.count, n->tree.nodes, n->tree.nodes, &res);
             }
         }
     }

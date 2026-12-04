@@ -287,8 +287,6 @@ struct __attribute__((aligned(16))) GroupForwardMessage {
 };
 
 
-// NEAR: the last float zero (f16) is scheduled into the jal delay slot instead of before the integer argument moves.
-
 
 struct PlayingSound;
 
@@ -418,9 +416,6 @@ extern s8 g_fontEscapeKeys[];
 extern Font* g_fonts[];
 
 
-// NEAR: the first load of self->p54 goes to $v0 (retail $v1), so two
-// pointer loads differ in register choice; everything else matches.
-
 #include "font_frame.h"
 
 // Matched: for loop over i with D_00262264 + i * 0x88.
@@ -450,8 +445,6 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 extern s32 g_glyphUOffset;
 extern s32 g_glyphVOffset;
 
-
-// NEAR: CRC table loop: retail keeps inner counter k in v1 and n*4 in a1; ours swaps them (5 insns)
 
 extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
 extern s32 g_frameReadySemaphore;
@@ -666,7 +659,7 @@ void CopyEffectSpawner(EffectSpawner* self, EffectSpawner* src)
 // Calls slot 15 with the record's target, which looks like making the spawner a child of it.
 void ReparentEffectSpawnerToSource(EffectSpawner* self)
 {
-    self->desc->m15(self, (BaseObject*)self->rec->target);
+    self->desc->reparent(self, (BaseObject*)self->rec->target);
 }
 
 // After loading, finds the objects the spawner refers to by id (its target, the two ends, and a
@@ -783,9 +776,9 @@ void StartEffectSpawner(EffectSpawner* self)
             copy->targetCount = self->targetCount;
             copy->continuous = self->continuous;
             copy->flags = ((copy->flags | (1ULL << 32)) & ~(3ULL << 40)) | (1ULL << 40);
-            copy->rot = copy->m110 = self->rot;
-            if (copy->desc->m0F != 0)
-                copy->desc->m0F(copy);
+            copy->rot = copy->worldRot = self->rot;
+            if (copy->desc->postLoad != 0)
+                copy->desc->postLoad(copy);
         }
         self->changed = 0;
         AppendToList((ObjectList*)copy->list314, self);
@@ -798,10 +791,10 @@ void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 mode, BaseObject* p)
 {
     if (mode == 2) {
         if (p == self->held344) {
-            p->desc->m18(p, self);
+            p->desc->removeListener(p, self);
             self->held344 = 0;
         } else if (p == self->held348) {
-            p->desc->m18(p, self);
+            p->desc->removeListener(p, self);
             self->held348 = 0;
         }
     }
@@ -869,8 +862,8 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
     u128 half = margin;
     Vu0::Q(size) = half;
     if (rec->target != 0) {
-        Vu0::Q(lo) = Vu0::Sub(Vu0::Q(((PlacedObject*)rec->target)->v140), half);
-        Vu0::Q(hi) = Vu0::Add(Vu0::Q(((PlacedObject*)rec->target)->v140), half);
+        Vu0::Q(lo) = Vu0::Sub(Vu0::Q(((PlacedObject*)rec->target)->worldPos), half);
+        Vu0::Q(hi) = Vu0::Add(Vu0::Q(((PlacedObject*)rec->target)->worldPos), half);
     } else {
         Vu0::Q(hi) = half;
         half = Vu0::MulX(half, Vu0::Scalar(-1.0f));
@@ -944,7 +937,7 @@ void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
                 cam = g_camera;
                 near = 1;
                 r = o->fadeDistanceFar * cam->rangeScale;
-                d = Vu0::Sub(Vu0::Q(o->v140), Vu0::Q(cam->position));
+                d = Vu0::Sub(Vu0::Q(o->worldPos), Vu0::Q(cam->position));
                 if (!(r * r > Vu0::ToFloatMoved(Vu0::Dot(d, d)))) {
                     near = 0;
                 }
@@ -961,8 +954,8 @@ void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
             Camera* cam = g_camera;
             f32 r = self->fadeDistanceFar * cam->rangeScale;
             s32 far = 1;
-            if (!(r * r < Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(cam->position)),
-                                                 Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(cam->position)))))) {
+            if (!(r * r < Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)),
+                                                 Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)))))) {
                 far = 0;
             }
             if (far) {
@@ -1253,7 +1246,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* p, f32 chance
     if (set->tellsLanding == 0) {
         return;
     }
-    f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*p), Vu0::Q(((PlacedObject*)self)->v150))));
+    f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*p), Vu0::Q(((PlacedObject*)self)->velocity))));
     f32 zero = 0.0f;
     s32 go = RandomFloatInRange(zero, 3.0f) < chance;
     SwitchedCollider* snd = 0;
@@ -1329,7 +1322,7 @@ void SendPointEventToWorldListener(Quad16* a0, f32 f)
         m.q = *a0;
         m.f = f;
         m.zero = 0;
-        obj->desc->m1B(obj, &m);
+        obj->desc->receiveMessage(obj, &m);
     }
 }
 
@@ -1487,7 +1480,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
                 break;
             }
         }
-        Vu0::Set(frame.r[2], NormalizedOr(Vu0::Sub(Vu0::Vec::Of(seg->to->v140), Vu0::Vec::Of(seg->from->v140)),
+        Vu0::Set(frame.r[2], NormalizedOr(Vu0::Sub(Vu0::Vec::Of(seg->to->worldPos), Vu0::Vec::Of(seg->from->worldPos)),
                                               Vu0::Vec::Of(g_unitXVector)).q);
         BuildPerpendicularPair(&frame.r[2], &frame.r[0], &g_unitXVector, &g_unitZVector);
         d += seg->len;
@@ -1499,7 +1492,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         f32 u = roots[0] / seg->distance;
         ComputePolarOffset((Vec3*)&offset, RandomFloatInRange(-3.14159265f, 3.14159265f), (1.0f - u) * seg->r0 + u * seg->r1,
                            roots[0]);
-        Vu0::Set(at, Vu0::Add(Vu0::Vec::Of(seg->from->v140), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
+        Vu0::Set(at, Vu0::Add(Vu0::Vec::Of(seg->from->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
         TransformPointBetweenFrames(0, (PlacedObject*)shape->anchor, &at, pos);
         switch (shape->mode) {
         case 2:
@@ -1556,7 +1549,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
         break;
     case 4:
         if (shape->anchor != 0) {
-            Vu0::Set(*axis, Vu0::RotateTransposed(((PlacedObject*)shape->anchor)->m110,
+            Vu0::Set(*axis, Vu0::RotateTransposed(((PlacedObject*)shape->anchor)->worldRot,
                                                   Vu0::Rotate(g_camera->rot80, Vu0::Vec::Of(shape->dir))).q);
         } else {
             Vu0::Set(*axis, Vu0::Rotate(g_camera->rot80, Vu0::Vec::Of(shape->dir)).q);
@@ -1592,7 +1585,7 @@ void ConvertSpawnToAnchorSpace(AnchoredSpawn* self, Vec4* pos, Vec4* dir)
             if (self->mode != 2) {
                 Vec4* ref = pos;
                 if (self->mode != 1)
-                    ref = &self->anchor->v140;
+                    ref = &self->anchor->worldPos;
                 ComputeObjectMotionInFrame(self->anchor, 0, ref, &motion, 0, 0, 0);
                 Vu0::Q(*dir) = Vu0::Add(Vu0::Q(*dir), Vu0::Q(motion));
             }
@@ -1699,7 +1692,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qu
         if (h) {
             if (h->ownerArgument) {
                 typedef void (*F)(EffectOwner*, void*);
-                ((F)node->desc->m17)(node, h->ownerArgument);
+                ((F)node->desc->addListener)(node, h->ownerArgument);
             }
         }
     }
@@ -1724,9 +1717,9 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qu
         FillLookDirectionBlock(&it->fB0, (LookSource*)self);
         if (c->found0) it->i20 = c->found0;
         if (s7) {
-            it->rotation[0] = s7->m110.r[0];
-            it->rotation[1] = s7->m110.r[1];
-            it->rotation[2] = s7->m110.r[2];
+            it->rotation[0] = s7->worldRot.r[0];
+            it->rotation[1] = s7->worldRot.r[1];
+            it->rotation[2] = s7->worldRot.r[2];
         }
         if (c->trailKind != -1) {
             EffectOwner* o = (EffectOwner*)CreateEffect(c->trailKind, 0);
@@ -1742,7 +1735,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qu
     }
     if (IsListEmpty(&node->list558)) {
         typedef void (*F2)(EffectOwner*);
-        node->desc->m03(node);
+        node->desc->removeFromParent(node);
     }
     }
 }
@@ -1798,7 +1791,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qua
         if (h) {
             if (h->ownerArgument) {
                 typedef void (*F)(WorldListedObject*, void*);
-                ((F)set->desc->m17)(set, h->ownerArgument);
+                ((F)set->desc->addListener)(set, h->ownerArgument);
             }
         }
         if (!set) return;
@@ -2017,7 +2010,7 @@ void BroadcastPointEvent(void* self, void* obj, f32 x)
                 break;
             }
         }
-        e->desc->m1B(e, &frame);
+        e->desc->receiveMessage(e, &frame);
     }
 }
 
@@ -2107,7 +2100,7 @@ void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner)
             for (s32 j = 0; j < 2; j++) {
                 link->objs[j] = (PlacedObject*)FindFirstObjectById((World*)owner->world, 0x104, link->ids[j], owner);
             }
-            f32 d = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(link->objs[0]->v140), Vu0::Q(link->objs[1]->v140))));
+            f32 d = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(link->objs[0]->worldPos), Vu0::Q(link->objs[1]->worldPos))));
             link->distance = d;
             link->weight = (link->widthStart + link->widthEnd) * (d * 0.5f);
             total += link->weight;
@@ -2165,7 +2158,7 @@ void TurnMatrixBySpin(EffectSpinRecord* spin, f32 dt, f32* out)
 void StartMemberObject(MemberObject* self)
 {
     StartObject(self);
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
 }
 
 ASM_FUNC(func_00158630);
@@ -2175,7 +2168,7 @@ void SendEmptyMessage(MemberObject* a0)
 {
     EmptyMessage b;
     FillMemory(&b, 0, 0x50);
-    a0->desc->m1B(a0, &b);
+    a0->desc->receiveMessage(a0, &b);
 }
 
 // Sends a message carrying two ids, two vectors and two floats through slot 27.
@@ -2188,7 +2181,7 @@ void SendTwoVectorMessage(MemberObject* a0, s32 a1, s32 a2, Quad16* a3, Quad16* 
     m.q2 = *a4;
     m.x = x;
     m.y = y;
-    a0->desc->m1B(a0, &m);
+    a0->desc->receiveMessage(a0, &m);
 }
 
 void SendMemberObjectMessage()
@@ -2211,7 +2204,7 @@ void LoadGroupMembers(MemberGroup* self, void* src)
         s32 r3 = ReadBufferedS16((BufferedStream*)src);
         BaseObject* obj = (BaseObject*)CreateTypedRecord(r1, self->world, self->parent, r2, r3);
         s32 n;
-        obj->desc->m0A(obj, src);
+        obj->desc->load(obj, src);
         if (obj->desc->flags & 0x100) {
             GroupCell* p = (GroupCell*)((ObjectGroup*)obj)->cells.first;
             n = 0;
@@ -2233,7 +2226,7 @@ void LoadGroupMembers(MemberGroup* self, void* src)
             for (j = n; j != 0; j--, s++) {
                 MemberObject* o = (MemberObject*)*s;
                 if (IsObjectOfKind(o, 0x78) != 0 || IsObjectOfKind(o, 0x7A) != 0) {
-                    o->desc->m03(o);
+                    o->desc->removeFromParent(o);
                     u32 c = self->count;
                     if (c < 8) {
                         // address arithmetic over a variable index
@@ -2254,7 +2247,7 @@ void CopyGroupMembers(MemberGroup* self, MemberGroup* src)
     CopyObjectData(self, src);
     for (s32 i = 0; i < self->count; i++) {
         MemberObject* o = (MemberObject*)CreateObjectCopy(self->members[i], self->world, self->parent);
-        o->desc->m03(o);
+        o->desc->removeFromParent(o);
         self->members[i] = o;
         o->group = self;
     }
@@ -2265,7 +2258,7 @@ void ResolveGroupMembers(MemberGroup* self)
 {
     for (s32 i = 0; i < self->count; i++) {
         MemberObject* it = self->members[i];
-        void (*fn)(BaseObject*) = it->desc->m0F;
+        void (*fn)(BaseObject*) = it->desc->postLoad;
         if (fn != 0) {
             fn(it);
         }
@@ -2277,7 +2270,7 @@ void BroadcastMessageToMembers(MemberGroup* self, void* message)
 {
     for (s32 i = 0; i < self->count; i++) {
         MemberObject* it = self->members[i];
-        it->desc->m1B(it, message);
+        it->desc->receiveMessage(it, message);
     }
 }
 
@@ -2421,10 +2414,10 @@ void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other)
 {
     if (kind == 2) {
         if (other == self->heldC0) {
-            other->desc->m18(other, self);
+            other->desc->removeListener(other, self);
             self->heldC0 = 0;
         } else if (other == self->heldC4) {
-            other->desc->m18(other, self);
+            other->desc->removeListener(other, self);
             self->heldC4 = 0;
         }
     }
@@ -2670,7 +2663,7 @@ void FindOrBuildMemberGroup(void** out, void* self)
         if (i < s2->count) {
             p->group = s2;
         }
-        p->desc->m03(p);
+        p->desc->removeFromParent(p);
     }
     *out = s2;
 }
@@ -2861,7 +2854,7 @@ AnimCursor* FindCrossfadeCursor(CrossfadeAnimator* self, const AnimRecord* key)
 }
 
 // Per-frame step of a ramp of an object's level: adds rate times dt; it ends (and leaves the world)
-// when the level reaches 0 (the owner then gets its method m03 called), when it reaches 1, or when
+// when the level reaches 0 (the owner then gets its slot 3, removeFromParent, called), when it reaches 1, or when
 // the owner is no longer attached.
 void StepObjectLevelRamp(WorldObjectNode* self, f32 dt)
 {
@@ -2875,7 +2868,7 @@ void StepObjectLevelRamp(WorldObjectNode* self, f32 dt)
     self->level = old + self->rate * dt;
     if (self->level <= 0.0f && old > 0.0f) {
         PlacedObject* s = self->owner;
-        s->desc->m03(s);
+        s->desc->removeFromParent(s);
         RemoveObjectNodeFromWorld(self);
         return;
     }

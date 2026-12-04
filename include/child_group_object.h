@@ -58,8 +58,8 @@ struct ChildGroupObject : Collider {
     s32 flag60C;            // 0x60C: set by it (func_0013BA70 and func_0013BC80 do nothing while it is set)
     Vec4 v610;             // 0x610: the position it was given, or the object's own
     Mat3 m620;             // 0x620: the orientation it records
-    Vec4 v650;             // 0x650: the object's v150
-    Vec4 v660;             // 0x660: the object's v160
+    Vec4 v650;             // 0x650: the object's velocity
+    Vec4 v660;             // 0x660: the object's angularVelocity
     Collider* obj670;       // 0x670: the object it was given
     s32 announceBlast;      // 0x674: 1 at set-up
     s32 selectable;         // 0x678: 1 at set-up

@@ -428,7 +428,7 @@ void StartWalkerCollider(WalkerCollider* self)
         SetWalkerColliderState(self, 2);
         SetWalkerColliderSubState(self, 0);
     } else {
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
     }
 }
 
@@ -448,11 +448,11 @@ void ControlWalkerCollider(WalkerCollider* self, PadRecord* src, f32 dt)
     ReadWalkerColliderInput(self, src);
     ComputePolarOffset((Vec3*)&self->moveOffset, self->heading, self->stickLength * self->speedScale, 0.0f);
     f.ramp = *(RampParams*)g_walkerControlRamp;
-    f32 r = ArctangentOfRatio(self->aimedPart->m110.r[0].y, self->aimedPart->m110.r[0].x);
+    f32 r = ArctangentOfRatio(self->aimedPart->worldRot.r[0].y, self->aimedPart->worldRot.r[0].x);
     r = ApproachAngleWithRamp(r, self->aimHeading, g_frameDt, &f.ramp, 0);
     BuildYawPitchMatrix(r, 0.0f, (Mat3*)&f.rot);
     TransformRotationBetweenFrames(0, self, &f.rot, &f.rot);
-    ((PlacedObject*)self->aimedPart)->desc02()->m1E(((PlacedObject*)self->aimedPart), &f.rot);
+    ((PlacedObject*)self->aimedPart)->desc02()->setRotation(((PlacedObject*)self->aimedPart), &f.rot);
 }
 
 s32 ChooseWalkerColliderState(WalkerCollider* self);
@@ -492,7 +492,7 @@ void UpdateWalkerCollider(WalkerCollider* self, f32 dt)
             f32 l;
             Vu0::Set(dir, NormalizeOrLength(d, Vu0::Q(g_unitXVector), l));
             f32 along = SplitVectorAlongAxis(&vel, &dir, 0, &split);
-            f32* lim = (f32*)self->p21C;
+            f32* lim = (f32*)self->positionRamp;
             ramp.maxSpeed = lim[0] + along;
             ramp.endSpeed = lim[1] + along;
             ramp.rampTime = lim[2];
@@ -501,8 +501,8 @@ void UpdateWalkerCollider(WalkerCollider* self, f32 dt)
             Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), w);
             Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(split), Vu0::Q(dir), Vu0::ScalarAt(out));
         }
-        self->desc02()->m1D(self, &pos);
-        self->desc02()->m20(self, &vel);
+        self->desc02()->setPosition(self, &pos);
+        self->desc02()->setVelocity(self, &vel);
         self->heading = ArctangentOfRatio(vel.y, vel.x);
     }
     s32 v;
@@ -694,11 +694,11 @@ void HandleWalkerColliderNotification(WalkerCollider* self, s32 code, MessageBod
     }
     return;
 kind295:
-    StartSoundEffect(0x152, 0, 0, &self->v140, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(0x152, 0, 0, &self->worldPos, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, 0, 0);
     SetEffectSpawnerInactive((EffectSpawner*)self->stopSpawnerA);
     return;
 kind296:
-    StartSoundEffect(0x152, 0, 0, &self->v140, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(0x152, 0, 0, &self->worldPos, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, 0, 0);
     SetEffectSpawnerInactive((EffectSpawner*)self->stopSpawnerB);
     return;
 code5:
@@ -950,7 +950,7 @@ void BlendPairControllerPose(PairController* self)
 {
     StartPlacedObject(self);
     if (self->id64C != GetCurrentEntryVariant()) {
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
     } else {
         BlendMotion* k = &self->kin;
         f32 assist = g_currentLevel->assistLevel;
@@ -1149,13 +1149,13 @@ void SetPairControllerState(PairController* self, s32 state)
 // Whether the spot is within reach of n: the xy distance to its position is less than the two radii.
 static inline s32 IsNearSpot(const Vec4& pos, PairedObject* n, PairedObject* o)
 {
-    s32 near = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->v140)), Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->v140))))) < o->radius3D0 + n->radius3D0;
+    s32 near = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos)), Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos))))) < o->radius3D0 + n->radius3D0;
     return near;
 }
 
 static inline s32 IsNearSpotOf(const Vec4& pos, PairedObject* n, PairedObject* o)
 {
-    s32 near = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->v140)), Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->v140))))) < n->radius3D0 + o->radius3D0;
+    s32 near = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos)), Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos))))) < n->radius3D0 + o->radius3D0;
     return near;
 }
 
@@ -1217,14 +1217,14 @@ void SpawnPairedObject(PairController* self)
     if (i < 8) {
         self->count3BC++;
         self->count380++;
-        o->desc->m02(o);
+        o->desc->addToParent(o);
         pos.z = self->tune350;
-        o->desc02()->m1D(o, &pos);
+        o->desc02()->setPosition(o, &pos);
         f32 spin = RandomFloatInRange(0.0f, 6.2831855f);
         BuildAxisAngleMatrix(&g_unitZVector, spin, &turn);
-        o->desc02()->m1E(o, &turn);
-        o->desc02()->m20(o, (Vec4*)&g_zeroVector);
-        o->desc02()->m21(o, (Vec4*)&g_zeroVector);
+        o->desc02()->setRotation(o, &turn);
+        o->desc02()->setVelocity(o, (Vec4*)&g_zeroVector);
+        o->desc02()->setSpin(o, (Vec4*)&g_zeroVector);
         SetColliderAnchors(o, 2, (Vec4*)&g_unitZVector, 3, 0);
         SetHitTargetState((HitTarget*)o, 0);
         RemoveFromList((ObjectList*)self->list374, o);
@@ -1262,9 +1262,9 @@ void StartPairedObjects(PairController* self)
             AppendToList((ObjectList*)self->list384, owner);
             owner->attachment = (SoundStateObject*)node;
             (self->count39C)++;
-            owner->desc->m02(owner);
-            owner->desc02()->m1D(owner, (Vec4*)(node + 0x140));
-            owner->desc02()->m1E(owner, (Mat3*)(node + 0x110));
+            owner->desc->addToParent(owner);
+            owner->desc02()->setPosition(owner, (Vec4*)(node + 0x140));
+            owner->desc02()->setRotation(owner, (Mat3*)(node + 0x110));
             SetPairedState(owner, 1);
             SetSoundStateObjectState(owner->attachment, 1);
             owner->maxSpeed = self->blendedSpeed;
@@ -1343,7 +1343,7 @@ void RemoveFinishedHitTarget(PairController* self, HitTarget* obj)
         }
     }
     obj->partner = 0;
-    obj->desc->m03(obj);
+    obj->desc->removeFromParent(obj);
     if (self->count380 == self->limit624) {
         f32 t = RandomFloatInRange(self->startDelayMin, self->startDelayMax);
         self->nextStartTime = g_gameClock.time + t;
@@ -1366,11 +1366,11 @@ void ReleasePairedAttachment(PairController* self, PairedObject* obj)
 void AttachPairedPartner(void* a0, void* a1)
 {
     PairedObject* s = (PairedObject*)a1;
-    ((Collider*)s->partner)->desc->m15((Collider*)s->partner, (BaseObject*)a1);
+    ((Collider*)s->partner)->desc->reparent((Collider*)s->partner, (BaseObject*)a1);
     s = (PairedObject*)a1;
-    ((Collider*)s->partner)->desc02()->m20((Collider*)s->partner, (Vec4*)&g_zeroVector);
+    ((Collider*)s->partner)->desc02()->setVelocity((Collider*)s->partner, (Vec4*)&g_zeroVector);
     s = (PairedObject*)a1;
-    ((Collider*)s->partner)->desc02()->m21((Collider*)s->partner, (Vec4*)&g_zeroVector);
+    ((Collider*)s->partner)->desc02()->setSpin((Collider*)s->partner, (Vec4*)&g_zeroVector);
     SetColliderAnchors((Collider*)((PairedObject*)a1)->partner, 3, 0, 3, 0);
     StartSoundEffect(0x151, (PlayingSound**)0, 0, (Vec4*)0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }
@@ -1382,9 +1382,9 @@ void DetachPairedPartner(PairController* unused, PairedObject* h)
     Collider* o = (Collider*)h->partner;
 
     (void)unused;
-    o->desc->m15(o, 0);
-    o->desc02()->m20(o, (Vec4*)&g_zeroVector);
-    o->desc02()->m21(o, (Vec4*)&g_zeroVector);
+    o->desc->reparent(o, 0);
+    o->desc02()->setVelocity(o, (Vec4*)&g_zeroVector);
+    o->desc02()->setSpin(o, (Vec4*)&g_zeroVector);
     SetColliderAnchors(o, 2, (Vec4*)&g_unitZVector, 3, 0);
 }
 
@@ -1410,13 +1410,13 @@ void FinishPairedObjectTransition(PairController* self, PairedObject* obj)
     AppendToList((ObjectList*)self->list3A0, obj->attachment);
     {
         PairedObject* p = (PairedObject*)obj->partner;
-        p->desc->m15(p, 0);
+        p->desc->reparent(p, 0);
     }
     {
         PairedObject* q = (PairedObject*)obj->partner;
-        q->desc->m03(q);
+        q->desc->removeFromParent(q);
     }
-    obj->desc->m03(obj);
+    obj->desc->removeFromParent(obj);
     SetSoundStateObjectState(obj->attachment, 0);
     obj->attachment = 0;
     ((PairedObject*)obj->partner)->partner = 0;
@@ -1460,7 +1460,7 @@ void RemovePairedObject(PairController* self, PairedObject* obj)
     }
     obj->attachment = 0;
     obj->partner = 0;
-    obj->desc->m03(obj);
+    obj->desc->removeFromParent(obj);
     if (self->count39C == self->attachLimit) {
         f32 r = RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
         self->nextAttachTime = g_gameClock.time + r;
@@ -1481,7 +1481,7 @@ s32 PairWithNearestFreeObject(void* self, void* child)
     f32 best = 3.4028234663852886e+38f;
     PairedObject* found;
     for (PairedObject* p = c->head368; p != 0; p = p->nextFree) {
-        u128 d = Vu0::Sub(Vu0::Q(p->v140), Vu0::Q(o->v140));
+        u128 d = Vu0::Sub(Vu0::Q(p->worldPos), Vu0::Q(o->worldPos));
         f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
         if (dist < best) {
             best = dist;
@@ -1538,7 +1538,7 @@ s32 PairWithNearestWaitingObject(void* self, void* child)
     PairedObject* found = 0;
     for (PairedObject* p = c->head384; p != 0; p = p->nextActive) {
         if (p->partner == 0 && p->state == 2) {
-            u128 d = Vu0::Sub(Vu0::Q(o->v140), Vu0::Q(p->v140));
+            u128 d = Vu0::Sub(Vu0::Q(o->worldPos), Vu0::Q(p->worldPos));
             f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
             if (dist < best) {
                 best = dist;
@@ -1569,7 +1569,7 @@ s32 AssignNearestListedObjectToPair(PairController* self, PairedObject* obj)
     f32 best = 3.4028234663852886e+38f;
     SoundStateObject* found = 0;
     for (SoundStateObject* p = self->head3A0; p != 0; p = p->listNext) {
-        u128 d = Vu0::Sub(Vu0::Q(p->v140), Vu0::Q(obj->v140));
+        u128 d = Vu0::Sub(Vu0::Q(p->worldPos), Vu0::Q(obj->worldPos));
         f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
         if (dist < best) {
             best = dist;
@@ -1632,7 +1632,7 @@ void StartPairedObject(PairedObject* self)
 {
     StartPlacedObject(self);
     SetPairedState(self, 0);
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
 }
 
 s32 ChoosePairedObjectState(PairedObject* self);
@@ -1664,7 +1664,7 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
         SteerPairedObjectWithinArea(self, &v, 0);
         break;
     case 2: {
-        if (self->nextOffsetTime < g_gameClock.time || GroundDistance(Vu0::Q(self->v140), Vu0::Q(self->offset570)) < 50.0f) {
+        if (self->nextOffsetTime < g_gameClock.time || GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(self->offset570)) < 50.0f) {
             RandomizePairedObjectOffset((PairController*)self->controller, self);
             self->nextOffsetTime = g_gameClock.time + RandomFloatInRange(self->offsetWaitMin, self->offsetWaitMax);
         }
@@ -1672,14 +1672,14 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
         break;
     }
     case 3:
-        SteerPairedObjectWithinArea(self, &((PlacedObject*)self->partner)->v140, 0);
+        SteerPairedObjectWithinArea(self, &((PlacedObject*)self->partner)->worldPos, 0);
         break;
     case 5:
         ConvertPositionToWorld((BaseObject*)self->attachment->child7E, &v);
         SteerPairedObjectWithinArea(self, &v, 1);
         break;
     case 6:
-        SteerPairedObjectWithinArea(self, &self->attachment->v140, 1);
+        SteerPairedObjectWithinArea(self, &self->attachment->worldPos, 1);
         break;
     case 0:
     case 4:
@@ -1687,8 +1687,8 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
     case 8:
     case 9:
     case 10:
-        self->desc02()->m20(self, (Vec4*)&g_zeroVector);
-        self->desc02()->m21(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
         break;
     }
 }
@@ -1712,7 +1712,7 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
     Vec4 from;
     Vec4 to;
     Vec4 delta;
-    from = self->v140;
+    from = self->worldPos;
     from.z = 0.0f;
     to = *goal;
     to.z = 0.0f;
@@ -1730,13 +1730,13 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
     }
     Vu0::Q(delta) = Vu0::Sub(Vu0::Q(to), Vu0::Q(from));
     f32 bearing = ArctangentOfRatio(delta.y, delta.x);
-    f32 heading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
+    f32 heading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
     if (backwards) {
         heading = WrapAngle(heading + 3.1415927f);
     }
     f32 turn = WrapAngle(bearing - heading);
     if (0.05235988f < __builtin_fabsf(turn)) {
-        self->desc02()->m20(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
     } else {
         f32 speed = MinF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
         if (backwards) {
@@ -1774,7 +1774,7 @@ s32 ChoosePairedObjectState(PairedObject* self)
             break;
         }
         ConvertPositionToWorld((BaseObject*)self->attachment->child7E, &v);
-        if (GroundDistance(Vu0::Q(v), Vu0::Q(self->v140)) < 10.0f) {
+        if (GroundDistance(Vu0::Q(v), Vu0::Q(self->worldPos)) < 10.0f) {
             s = 2;
             if (PairWithNearestFreeObject(self->controller, self) != 0) {
                 s = 3;
@@ -1806,12 +1806,12 @@ s32 ChoosePairedObjectState(PairedObject* self)
     }
     case 5:
         ConvertPositionToWorld((BaseObject*)self->attachment->child7E, &v);
-        if (GroundDistance(Vu0::Q(self->v140), Vu0::Q(v)) < 10.0f) {
+        if (GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(v)) < 10.0f) {
             s = 6;
         }
         break;
     case 6:
-        if (GroundDistance(Vu0::Q(self->v140), Vu0::Q(self->attachment->v140)) < 10.0f) {
+        if (GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(self->attachment->worldPos)) < 10.0f) {
             s = 0;
         }
         break;
@@ -1922,7 +1922,7 @@ s32 HandlePairedHit(PairedObject* o, ObjectEvent* ev) {
                 m.va = ev->velocity;
                 m.vb = ev->pos;
                 m.va.z += 3000.0f;
-                t->desc->m1B(t, &m);
+                t->desc->receiveMessage(t, &m);
             }
             StartSoundEffect(0x37, 0, 0, &ev->pos, 12000.0f, 8000.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         }
@@ -1991,7 +1991,7 @@ void StartHitTarget(HitTarget* self)
         self->soundHandle = (void*)CreateStateWalker((StateGraph*)self->soundId, self, -1, 0);
     }
     SetHitTargetState(self, 0);
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
 }
 
 // Per-frame update of the hit target: after the base update it steps its state until
@@ -2006,7 +2006,7 @@ void UpdateHitTarget(HitTarget* self, f32 dt)
         SetHitTargetState(self, n);
     }
     if (self->scaledObject != 0) {
-        f32 t = -self->v150.z;
+        f32 t = -self->velocity.z;
         if (9.99999975e-05f < t) {
             SetEffectSpawnerInactive(self->scaledObject);
             TimePolynomial* v = &self->scalePoly;
@@ -2039,7 +2039,7 @@ void StepHitTarget(HitTarget* self, f32 dt)
     StepCollider(self, dt);
     if (self->parent == 0) {
         u8 buf[0x30];
-        RotateMatrixUpright(&self->m110, 0, (Mat3*)buf);
+        RotateMatrixUpright(&self->worldRot, 0, (Mat3*)buf);
         TurnColliderTowardRotation(self, g_frameDt, (Mat3*)buf, g_hitTargetTurnRamp);
     }
 }
@@ -2082,7 +2082,7 @@ s32 ApplyHitTargetHit(HitTarget* self, ObjectEvent* ev)
             msg.kind = 6;
             msg.vb = ev->pos;
             msg.va.z = f;
-            ((BaseObject*)obj)->desc->m1B((BaseObject*)obj, &msg);
+            ((BaseObject*)obj)->desc->receiveMessage((BaseObject*)obj, &msg);
         }
         StartSoundEffect(0x23, 0, 0, &ev->pos, 12000.0f, 8000.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     } else {
@@ -2238,7 +2238,7 @@ void StartObjectCreator(ObjectCreator* self)
 {
     StartPlacedObject(self);
     if (self->createsObject == 0) {
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
         return;
     }
     self->created = FindFirstObjectByIdGathered(self->world, 0x101, 0x59, self->children.head);
@@ -2274,16 +2274,16 @@ void UpdateObjectCreator(ObjectCreator* self, f32 dt)
     }
     if (v == 2) {
         PairController* anchor = (PairController*)self->createsObject;
-        SetDirectionOr(dir, Vu0::Sub(Vu0::Q(((PlacedObject*)anchor->watchedObject)->v140), Vu0::Q(((PlacedObject*)self->created)->v140)), g_unitXVector);
-        f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(((PlacedObject*)self->created)->v150)));
+        SetDirectionOr(dir, Vu0::Sub(Vu0::Q(((PlacedObject*)anchor->watchedObject)->worldPos), Vu0::Q(((PlacedObject*)self->created)->worldPos)), g_unitXVector);
+        f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(((PlacedObject*)self->created)->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
         f32 speed = ApproachValueWithRamp(len, 3000.0f, g_frameDt, &ramp, 0);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));
         PlacedObject* o = (PlacedObject*)self->created;
-        o->desc02()->m20(o, &vel);
+        o->desc02()->setVelocity(o, &vel);
         Mat3 basis;
         BuildBasisFromX(&dir, &basis);
-        ((PlacedObject*)self->created)->desc02()->m1E((PlacedObject*)self->created, &basis);
+        ((PlacedObject*)self->created)->desc02()->setRotation((PlacedObject*)self->created, &basis);
     }
 }
 
@@ -2307,16 +2307,16 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
             if (a2 != 0) {
                 SlotMessage buf;
                 buf.kind = 4;
-                buf.qb = *(Quad16*)&self->v140;
-                ((BaseObject*)a2)->desc->m1B((BaseObject*)a2, &buf);
+                buf.qb = *(Quad16*)&self->worldPos;
+                ((BaseObject*)a2)->desc->receiveMessage((BaseObject*)a2, &buf);
             }
             break;
         }
         case 2: {
             void* a = self->created;
-            ((PlacedObject*)a)->desc->m15((PlacedObject*)a, 0);
+            ((PlacedObject*)a)->desc->reparent((PlacedObject*)a, 0);
             a = self->created;
-            ((PlacedObject*)a)->desc02()->m2F((PlacedObject*)a, 1);
+            ((PlacedObject*)a)->desc02()->setState((PlacedObject*)a, 1);
             break;
         }
         }

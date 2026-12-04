@@ -300,9 +300,9 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
     ReadBufferedRotation3((BufferedStream*)rd, &self->rot);
     ReadBufferedVector3((BufferedStream*)rd, &self->pos);
     n = ReadBufferedU8((BufferedStream*)rd);
-    if (self->desc->m12 != 0)
+    if (self->desc->recomputeFrame != 0)
     {
-        self->desc->m12(self);
+        self->desc->recomputeFrame(self);
     }
     for (i = 0; i < n; i++)
     {
@@ -316,7 +316,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
         {
             s32 a = ReadBufferedS16((BufferedStream*)rd);
             c = (PlacedObject*)CreateTypedRecord(id, self->world, 0, a, ReadBufferedS16((BufferedStream*)rd));
-            c->desc->m0A(c, rd);
+            c->desc->load(c, rd);
             PushCloneBatch(self->world, c, ReadBufferedS16((BufferedStream*)rd));
         }
         cell = (GroupCell*)AllocateZeroedFrontMemory(16);
@@ -366,7 +366,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
         s32 m = ReadBufferedS8((BufferedStream*)rd);
         if (m == 2)
         {
-            t->bits28 = m;
+            t->fadeCullMode = m;
             t->fadeDistanceFar = ReadBufferedFloat((BufferedStream*)rd);
             if (t->fadeDistanceFar == 3.4028235e+38f)
             {
@@ -378,11 +378,11 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
     for (i = 0; i < n; i++)
     {
         c = arr[i];
-        if (c->desc->m16 != 0)
+        if (c->desc->reframe != 0)
         {
-            c->desc->m16(c, self);
+            c->desc->reframe(c, self);
         }
-        c->desc->m15(c, self->parent);
+        c->desc->reparent(c, self->parent);
     }
     if (n == 1)
     {
@@ -400,7 +400,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
             x = h;
             while (x != 0)
             {
-                x->desc->m15(x, c);
+                x->desc->reparent(x, c);
                 PlacedObject* nx = *(PlacedObject**)fr.link;
                 fr.link = (u8*)nx + fr.offset;
                 x = nx;
@@ -408,8 +408,8 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
             g_activeListFrames = fr.prev;
         }
     }
-    self->desc->m03(self);
-    self->desc->m02(self);
+    self->desc->removeFromParent(self);
+    self->desc->addToParent(self);
 }
 
 // Copies a group from src: the placed object copy, then the cell list is rebuilt, each cell
@@ -446,7 +446,7 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
 void StartObjectGroup(ObjectGroup* self)
 {
     StartPlacedObject(self);
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
 }
 
 // Initialises the switched collider and sets its defaults (last ground time -10 s, the up
@@ -550,7 +550,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     Vu0::Q(force) = Vu0::MulX(Vu0::Q(c.r[0]), Vu0::Scalar(k1 * k2 * self->push));
     AddColliderForce(self, &force);
     Vec4 drag;
-    drag = self->v150;
+    drag = self->velocity;
     drag.z = 0.0f;
     Vu0::Q(force) = Vu0::MulX(Vu0::Q(drag), Vu0::Scalar(-self->pushStrength / (self->topSpeed * self->topSpeed) * k2 * Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(drag)))));
     AddColliderForce(self, &force);
@@ -654,7 +654,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
     Vec4 diff;
     TikiTorch* best = 0;
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &rot);
-    Vu0::Q(ahead) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), Vu0::Vec::Of(self->v150), Vu0::Vec::ScalarAt(g_swampSkiffTorchLookaheadTime)).q;
+    Vu0::Q(ahead) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), Vu0::Vec::Of(self->velocity), Vu0::Vec::ScalarAt(g_swampSkiffTorchLookaheadTime)).q;
     ConvertPositionToWorld(self->carryNode, &here);
     Vu0::Q(start) = Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(self->carryNode->pos)), Vu0::Vec::Of(ahead)).q;
     Vu0::Q(diff) = Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(here)).q;
@@ -678,7 +678,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
         Vu0::Q(end) = Vu0::Add(Vu0::Rotate(frameRot, Vu0::Vec::Of(o->aimPoint->pos)), Vu0::Vec::Of(framePos)).q;
         MeasurePointToSegment(&start, &world, &end, &dist, &t);
         if (t < nearest) {
-            Vu0::Q(d) = Vu0::Sub(Vu0::Q(world), Vu0::Q(self->v140));
+            Vu0::Q(d) = Vu0::Sub(Vu0::Q(world), Vu0::Q(self->worldPos));
             if (__builtin_fabsf(WrapAngle(ArctangentOfRatio(d.y, d.x) - self->heading)) > g_swampSkiffTorchMaxAngle) {
                 continue;
             }
@@ -766,9 +766,9 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
     if (held != 0 && self->fireTime + g_swampSkiffTorchLightDelay < g_gameClock.time) {
         held->lit = 1;
         BaseObject* o = self->targetTorch->flame;
-        o->desc->m02(o);
+        o->desc->addToParent(o);
         BaseObject* c = self->carrier;
-        c->desc->m03(c);
+        c->desc->removeFromParent(c);
         self->litTorchCount++;
         if (self->litTorchCount >= self->torchCount) {
             if (self->stageWalker == 0) {
@@ -791,7 +791,7 @@ settled:
             if (self->targetTorch != 0) {
                 TikiTorch* h = self->targetTorch;
                 ConvertPositionToWorld(h->aimPoint, &pos);
-                Vu0::Q(delta) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->v140));
+                Vu0::Q(delta) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->worldPos));
                 self->heading = ArctangentOfRatio(delta.y, delta.x);
                 ((AimAttachment*)self->poseSource)->target = self->targetTorch->aimPoint->parent;
                 ((AimAttachment*)self->poseSource)->point = *(Vec4*)&self->targetTorch->aimPoint->pos;
@@ -855,11 +855,11 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
     if (nd == 0) return;
     RemoveFromList(&self->freeSpawnNodes, nd);
     AppendToList(&self->usedSpawnNodes, nd);
-    o->desc->m02(o);
-    o->desc02()->m1D(o, &nd->v140);
-    o->desc02()->m1E(o, &nd->m110);
-    o->desc02()->m20(o, (Vec4*)&g_zeroVector);
-    o->desc02()->m21(o, (Vec4*)&g_zeroVector);
+    o->desc->addToParent(o);
+    o->desc02()->setPosition(o, &nd->worldPos);
+    o->desc02()->setRotation(o, &nd->worldRot);
+    o->desc02()->setVelocity(o, (Vec4*)&g_zeroVector);
+    o->desc02()->setSpin(o, (Vec4*)&g_zeroVector);
     ChangeAgentState(o, 0x10, 0);
     o->node = nd;
     SetSoundStateObjectState(nd, 1);
@@ -926,31 +926,31 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
         Vec4 aim3;
         Vec4 aim4;
         s32 i;
-        GetAttachedSetPointMotion(set, &self->v140, (Quad16*)&at, (Quad16*)&atVel);
-        Vu0::Q(v) = Vu0::Sub(Vu0::Q(at), Vu0::Q(self->v150));
+        GetAttachedSetPointMotion(set, &self->worldPos, (Quad16*)&at, (Quad16*)&atVel);
+        Vu0::Q(v) = Vu0::Sub(Vu0::Q(at), Vu0::Q(self->velocity));
         SplitVectorAlongAxis(&v, &normal, &along, &rest);
         f32 k = g_swampSkiffContactNormalGainBias + depth;
         for (i = 0; i < 3; i++) {
             (&gains.x)[i] = (&g_swampSkiffContactVelocityGain.x)[i] * k * hold;
         }
-        Vu0::Q(aim) = Vu0::Add(Vu0::Q(self->v150), Vu0::Q(along));
+        Vu0::Q(aim) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(along));
         SteerColliderTowardPosition(self, 0, 0, &aim, &gains.x, dt);
         for (i = 0; i < 3; i++) {
             (&gains.x)[i] = (&g_swampSkiffContactVelocityGain.x)[i] * depth * hold;
         }
-        Vu0::Q(aim2) = Vu0::Add(Vu0::Q(self->v150), Vu0::Q(rest));
+        Vu0::Q(aim2) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(rest));
         SteerColliderTowardPosition(self, 0, 0, &aim2, &gains.x, dt);
-        Vu0::Q(w) = Vu0::Sub(Vu0::Q(g_zeroVector), Vu0::Q(self->v160));
+        Vu0::Q(w) = Vu0::Sub(Vu0::Q(g_zeroVector), Vu0::Q(self->angularVelocity));
         SplitVectorAlongAxis(&w, &normal, &spinAlong, &spinRest);
         for (i = 0; i < 3; i++) {
             (&gains.x)[i] = (&g_swampSkiffContactSpinGain.x)[i] * depth * hold;
         }
-        Vu0::Q(aim3) = Vu0::Add(Vu0::Q(self->v160), Vu0::Q(spinAlong));
+        Vu0::Q(aim3) = Vu0::Add(Vu0::Q(self->angularVelocity), Vu0::Q(spinAlong));
         SteerColliderTowardRotation(self, 0, 0, &aim3, &gains.x, dt);
         for (i = 0; i < 3; i++) {
             (&gains.x)[i] = (&g_swampSkiffContactSpinGain.x)[i] * hold;
         }
-        Vu0::Q(aim4) = Vu0::Add(Vu0::Q(self->v160), Vu0::Q(spinRest));
+        Vu0::Q(aim4) = Vu0::Add(Vu0::Q(self->angularVelocity), Vu0::Q(spinRest));
         SteerColliderTowardRotation(self, 0, 0, &aim4, &gains.x, dt);
     }
     if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
@@ -1021,9 +1021,9 @@ void StepPiranhaAgent(PiranhaAgent* self, f32 dt)
         Vec4 accel;
         Vec4 moved;
         ApplyTurningColliderDrive(self);
-        Vu0::Q(moved) = Vu0::RotateMembers(self->m110, Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Scalar(-1.0f)));
-        Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->v150)), Vu0::Scalar(dt));
-        f32 turn = WrapAngle(self->heading - ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x));
+        Vu0::Q(moved) = Vu0::RotateMembers(self->worldRot, Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Scalar(-1.0f)));
+        Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
+        f32 turn = WrapAngle(self->heading - ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x));
         f32 a = __builtin_fabsf(turn);
         f32 t = g_unitRange.Limit(g_piranhaAccelTurnCurve.x + a * (g_piranhaAccelTurnCurve.y + a * g_piranhaAccelTurnCurve.z));
         ClampVectorLength(&accel, &accel, g_piranhaMaxAcceleration.x * t);
@@ -1034,7 +1034,7 @@ void StepPiranhaAgent(PiranhaAgent* self, f32 dt)
             AddColliderForce(self, &local);
         }
         for (ColliderAttachment* n = self->attached; n != 0; n = n->next) {
-            n->owner->desc03()->m33(n->owner, n, dt);
+            n->owner->desc03()->stepAttached(n->owner, n, dt);
         }
     } else {
         StepAgent(self, dt);
@@ -1082,13 +1082,13 @@ void UpdatePiranhaAgentGoal(PiranhaAgent* self, s32 pick)
     case 12:
     case 13: {
         SwitchedCollider* c = (SwitchedCollider*)GetActiveSwitchedCollider();
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(c->v140));
+        Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(c->worldPos));
         d.z = 0.0f;
         Vu0::Q(k) = Vu0::FromFloat(800.0f);
         u128 v = Vu0::Q(d);
         Vu0::Q(d) = Vu0::MulX(Vu0::DivX(v, Vu0::Length(v)), Vu0::Q(k));
-        FitStepToPointGraph(self->pathGraph, 1.0f, &self->v140, &d);
-        Vu0::Q(t) = Vu0::Add(Vu0::Q(self->v140), Vu0::Q(d));
+        FitStepToPointGraph(self->pathGraph, 1.0f, &self->worldPos, &d);
+        Vu0::Q(t) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(d));
         SetAgentGoalPoint(self, &t);
         break;
     }
@@ -1099,7 +1099,7 @@ void UpdatePiranhaAgentGoal(PiranhaAgent* self, s32 pick)
         s32 far;
         do {
             PickRandomPointOnPointGraph(self->pathGraph, &d);
-            u128 e = Vu0::Sub(Vu0::Q(d), Vu0::Q(self->v140));
+            u128 e = Vu0::Sub(Vu0::Q(d), Vu0::Q(self->worldPos));
             far = g_piranhaWanderMinDistance.x < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(e, e)));
         } while (far == 0);
         SetAgentGoalPoint(self, &d);
@@ -1108,7 +1108,7 @@ void UpdatePiranhaAgentGoal(PiranhaAgent* self, s32 pick)
         if (pick == 0) {
             break;
         }
-        SnapPointToOwnerGraph(self->pathGraph, &self->v140, &d);
+        SnapPointToOwnerGraph(self->pathGraph, &self->worldPos, &d);
         SetAgentGoalPoint(self, &d);
         break;
     default:
@@ -1124,9 +1124,9 @@ void LeavePiranhaAgentState(PiranhaAgent* self, s32 arg)
     if (self->state == 0x10) {
         void* h = GetActiveSwitchedCollider();
         ReleasePiranhaSpawnNode((SwampSkiff*)h, self);
-        Vec4 ctx = self->v150;
+        Vec4 ctx = self->velocity;
         ctx.z = 0;
-        self->desc02()->m20(self, &ctx);
+        self->desc02()->setVelocity(self, &ctx);
     }
     LeaveAgentState(self, arg);
 }
@@ -1158,9 +1158,9 @@ void UpdatePiranhaAgentState(PiranhaAgent* self)
     for (s32 i = 0; i < 2; i++) {
         r[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedRange[i] + (1.0f - g_currentLevel->assistLevel) * ((f32*)&g_piranhaAnimSpeedRange)[i];
     }
-    u128 p = Vu0::Q(self->v140);
+    u128 p = Vu0::Q(self->worldPos);
     SwitchedCollider* c = (SwitchedCollider*)GetActiveSwitchedCollider();
-    u128 d = Vu0::Sub(p, Vu0::Q(c->v140));
+    u128 d = Vu0::Sub(p, Vu0::Q(c->worldPos));
     f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
     f32 v = q[0] + dist * (q[1] + dist * q[2]);
     f32 lo = r[0];
@@ -1202,7 +1202,7 @@ void UpdatePiranhaAgent(PiranhaAgent* s1, f32 f)
     if (IsObjectOfKind(s0, 0x18) != 0) {
         if (s0->dropZone != 0) {
             if (IsObjectAttached((BaseObject*)s0->dropZone) != 0) {
-                if (TestPointAgainstObjectShape((ObjectGatherer*)s0->dropZone, &s1->v140) != 0) {
+                if (TestPointAgainstObjectShape((ObjectGatherer*)s0->dropZone, &s1->worldPos) != 0) {
                     ObjectEvent ev;
                     ev.source = s1;
                     ev.attackMask = ATTACK_KIND_CANE;
@@ -1235,7 +1235,7 @@ s32 CanPiranhaAgentSeeTarget(PiranhaAgent* self)
     if (c == 0 || IsObjectOfKind(c, 0x18) == 0) {
         return 0;
     }
-    u128 d = Vu0::Sub(Vu0::Q(c->v140), Vu0::Q(self->v140));
+    u128 d = Vu0::Sub(Vu0::Q(c->worldPos), Vu0::Q(self->worldPos));
     f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
     if (self->nearCollider != 0) {
         if (g_piranhaLoseSightDistance < dist) {

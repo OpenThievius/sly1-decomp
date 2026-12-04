@@ -2,7 +2,7 @@ symbol	name	evidence
 func_001921A8	InitSwitchedCollider	slot 0 of class 0x05: runs InitCollider, stores itself at 0x598, sets 0x580 to 1 and switches on through func_00192990
 func_001921E8	CopySwitchedCollider	slot 9 of class 0x05: runs CopyCollider and, if not yet on (0x550), sets it and switches on through func_00192990
 func_00192230	HandleSwitchedColliderNotification	slot 13 of class 0x05: after the base func_00127378, kind 0xB hands the object at 0x574 to func_001BF788 and kind 0x10 clears the matching entry of the list at 0x5AC
-func_001922E8	HandleSwitchedColliderActivation	table offset 0x130 of class 5, the call ActivateSwitchedColliderIndex makes with 1 or 0: for 1 copies v140 to v560 and calls func_00145088; for 0 calls func_001451F0 for each of 1 to 6
+func_001922E8	HandleSwitchedColliderActivation	table offset 0x130 of class 5, the call ActivateSwitchedColliderIndex makes with 1 or 0: for 1 copies worldPos to v560 and calls func_00145088; for 0 calls func_001451F0 for each of 1 to 6
 func_00192380	CaptureSwitchedColliderPose	slot 69 (+0x124) of class 0x05, the slot CaptureModeWalkerTarget fills: CaptureColliderPose, then, unless +0x554 is set or the camera has a record at +0x224, eases the output's +0x18 from +0x568 towards the height +0x148 (ApproachValueWithRamp)
 func_00192410	IsSwitchedColliderCameraFree	slot 74 (+0x138) of class 0x05, the slot IsPlayerCameraFree fills for 0x07: returns 1
 func_00192418	ActivateSwitchedColliderUnlessActive	calls ActivateSwitchedCollider for the object unless it is already the one GetActiveSwitchedCollider returns

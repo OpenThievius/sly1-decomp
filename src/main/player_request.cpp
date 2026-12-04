@@ -540,7 +540,7 @@ void StepPlayerHurt(Player* self)
         f32 zero = 0.0f;
         aim = g_zeroVector;
         if (self->headingVelocity.z != zero)
-            aim.z = self->v150.z;
+            aim.z = self->velocity.z;
         SteerColliderTowardPosition(self, 0, 0, &aim, g_requestSteerProfile, g_gameClock.dt);
         if (self->headingVelocity.z != zero) {
             force = g_zeroVector;
@@ -566,7 +566,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void UpdatePlayerHurt(Player* self) {
     switch (self->subState) {
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
-        f32 t = ArctangentOfRatio(self->v150.y, self->v150.x);
+        f32 t = ArctangentOfRatio(self->velocity.y, self->velocity.x);
         self->heading = ApproachAngleWithRamp(self->heading, t + 3.1415927f, g_gameClock.dt, g_requestTurnAwayRamp, 0);
         if (0.25f < g_gameClock.time - self->subStateStartTime && self->groundContact != 0) {
 
@@ -641,7 +641,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 // event 0x17, on which the guards taunt.
 s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
 {
-    if (self->desc05()->m4B(self, msg->kind) != 0) {
+    if (self->desc05()->isImmuneToHit(self, msg->kind) != 0) {
         return 0;
     }
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
@@ -701,7 +701,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
                 SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
             }
         }
-        if (400.0f < self->v150.z) {
+        if (400.0f < self->velocity.z) {
             StartSoundEffect(0xA3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         }
         SetPlayerCallback(self, ContinueAfterPlayerKnockdown);
@@ -712,11 +712,11 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         if (self->state == PLAYER_STATE_ROLL) {
             (*(Quad16*)&self->savedVelocity) = (*(Quad16*)&self->savedSpin) = *(const Quad16*)&g_zeroVector;
         } else {
-            (*(Quad16*)&self->savedVelocity) = (*(Quad16*)&self->v150);
-            (*(Quad16*)&self->savedSpin) = (*(Quad16*)&self->v160);
+            (*(Quad16*)&self->savedVelocity) = (*(Quad16*)&self->velocity);
+            (*(Quad16*)&self->savedSpin) = (*(Quad16*)&self->angularVelocity);
         }
-        self->desc02()->m20(self, (Vec4*)&g_zeroVector);
-        self->desc02()->m21(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
         switch (msg->kind) {
         case HIT_KIND_SHOCK:
             id = PLAYER_SUBSTATE_HURT_SHOCKED;
@@ -738,7 +738,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         }
         break;
     case HIT_KIND_SINK:
-        self->desc02()->m20(self, (Vec4*)g_requestDropVelocity);
+        self->desc02()->setVelocity(self, (Vec4*)g_requestDropVelocity);
         if (HasLuckyCharm() != 0) {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_SINK_SURVIVE);
             SetPlayerCallback(self, RecoverPlayerFromHit);
@@ -759,7 +759,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         HitNotice m;
         m.receiver = self;
         m.source = msg->source;
-        self->desc->m0E(self, 0x17, &m);
+        self->desc->sendNotification(self, 0x17, &m);
     }
     return self->hitCounted;
 }
@@ -794,7 +794,7 @@ void ContinueAfterPlayerKnockback(Player* self)
         }
     }
     if (self->state == PLAYER_STATE_HURT) {
-        f32 t = self->v150.z;
+        f32 t = self->velocity.z;
         f32 x = g_requestLandingVolumeCurve[0] + t * (g_requestLandingVolumeCurve[1] + t * g_requestLandingVolumeCurve[2]);
         f32 lo = g_requestLandingVolumeRange[0];
         f32 hi = g_requestLandingVolumeRange[1];
@@ -825,7 +825,7 @@ void ContinueAfterPlayerKnockdown(Player* self)
 void RecoverPlayerOrDie(Player* self)
 {
     if (HasLuckyCharm()) {
-        self->desc05()->m50(self);
+        self->desc05()->finishHit(self);
     } else {
         SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
     }
@@ -835,10 +835,10 @@ void RecoverPlayerOrDie(Player* self)
 // then recovers (slot 0x50) when a Lucky Charm takes the hit, else dies (PLAYER_SUBSTATE_DEATH_KNOCKED).
 void RestorePlayerMotionAfterHold(Player* self)
 {
-    self->desc02()->m20(self, &self->savedVelocity);
-    self->desc02()->m21(self, &self->savedSpin);
+    self->desc02()->setVelocity(self, &self->savedVelocity);
+    self->desc02()->setSpin(self, &self->savedSpin);
     if (HasLuckyCharm()) {
-        self->desc05()->m50(self);
+        self->desc05()->finishHit(self);
     } else {
         SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
     }
@@ -962,7 +962,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             Point2* off = &offsets[k];
             f32 s = anchor->scale;
             Camera* cam = g_camera;
-            base = Vu0::Vec::Of(anchor->obj->v140);
+            base = Vu0::Vec::Of(anchor->obj->worldPos);
             Vu0::Vec sx = Vu0::Vec::Scalar(off->x * s);
             Vu0::Vec ax = Vu0::Vec::Of(cam->rot80.r[1]);
             Vu0::Vec sy = Vu0::Vec::Scalar(off->y * s);
@@ -1143,7 +1143,7 @@ void DrawPlayerShockRing(DeferredRequest* request)
     };
     params.textures[0] = 0;
     params.textures[1] = FindAnimRecord(0x15C);
-    DrawAngleSortedRing(&player->v140, 7, (Point2*)g_ringSevenPoints, player->ringCount, (RingAnchor*)player->ringAnchors, &params, request);
+    DrawAngleSortedRing(&player->worldPos, 7, (Point2*)g_ringSevenPoints, player->ringCount, (RingAnchor*)player->ringAnchors, &params, request);
 }
 
 // Deferred draw callback of the second marker ring: draws the ring of seven points around the
@@ -1163,7 +1163,7 @@ void DrawPlayerBurnRing(DeferredRequest* request)
     AnimRecord* texture = FindAnimRecord(0x15D);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&player->v140, 7, (Point2*)g_ringSevenPoints, player->ringCount, (RingAnchor*)player->ringAnchors, &params, request);
+    DrawAngleSortedRing(&player->worldPos, 7, (Point2*)g_ringSevenPoints, player->ringCount, (RingAnchor*)player->ringAnchors, &params, request);
 }
 
 // Deferred draw callback of the third marker ring: draws a ring of 17 points around the player
@@ -1184,5 +1184,5 @@ void DrawPlayerElectricRollRing(DeferredRequest* request)
     params.textures[1] = FindAnimRecord(0x15C);
     anchor.scale = 60.0f;
     anchor.obj = (PlacedObject*)player;
-    DrawAngleSortedRing(&player->v140, 0x11, (Point2*)g_ringSeventeenPoints, 1, &anchor, &params, request);
+    DrawAngleSortedRing(&player->worldPos, 0x11, (Point2*)g_ringSeventeenPoints, 1, &anchor, &params, request);
 }

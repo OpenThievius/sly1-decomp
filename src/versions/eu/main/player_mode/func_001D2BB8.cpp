@@ -139,7 +139,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             if (IsObjectAttached(self->mine)) {
                 Vec4 d;
-                Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->mine->v140), Vu0::Q(self->v140));
+                Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
                 self->heading = ArctangentOfRatio(d.y, d.x);
                 TurnColliderTowardHeading(self);
                 SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);

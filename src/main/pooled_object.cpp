@@ -172,19 +172,12 @@ extern const Fn_Table g_pathCurveKind0Methods[];
 extern const Fn_Table g_pathCurveKind1Methods[];
 
 
-// NEAR: the calls and branches match; the store of 1 into the inner object comes before the
-// float load of D_0026185C in retail, ours schedules the float load first (5 instructions).
-
 s32 AcquirePooledObject(PooledHolder* self);
 PooledObject* FindFirstAttachedPooledObject(PooledHolder* self);
-
-// NEAR: the tail stores differ in order and register: retail does sw f6C8, then lui v1 / li v0,1 / lwc1 v1, we do lui v0 before the sw and use v0 for the address.
 
 
 s32 IsListEmpty(ObjectList* p);
 void SelectEarliestPooledObject(PooledHolder* self);
-
-// NEAR: the search index is kept in a0 where retail uses a2, and hi is saved in s3 before the call in retail; the loop shape is otherwise the same.
 
 
 
@@ -504,14 +497,14 @@ extern f32 g_launchLiftSpeed;
 // plainly").
 void LaunchObjectFromPooledObject(PlacedObject* self, PlacedObject* other)
 {
-    Vec4 d = self->v150;
+    Vec4 d = self->velocity;
     d.z = 0.0f;
     Vec4* p = &d;
     Vec4 r;
     *(Vu0::Vec*)p = Vu0::NormalizeOr(Vu0::Vec::Of(d), Vu0::Vec::Of(g_unitXVector));
     const PlacedObjectDescriptor* desc = other->desc02();
     Vu0::Q(r) = Vu0::MulXSum(Vu0::Q(d), Vu0::ScalarAtValue(g_launchHorizontalSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_launchLiftSpeed));
-    desc->m20(other, &r);
+    desc->setVelocity(other, &r);
     if (IsObjectOfKind(other, 7) != 0) {
         SetPlayerState((Player*)other, 4, 0x2B);
     }
@@ -587,8 +580,8 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
             ObjectEvent ev;
             ev.Clear();
             ev.target = c;
-            ev.pos = self->v140;
-            ev.velocity = self->v150;
+            ev.pos = self->worldPos;
+            ev.velocity = self->velocity;
             ev.source = self;
             DeliverObjectEvent(&ev, 0, 0);
         }
@@ -598,10 +591,10 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
             if (g != 0) {
                 HeldLandEvent ev;
                 ev.kind = 4;
-                ev.pos = self->v140;
+                ev.pos = self->worldPos;
                 ((ObjPtrFn)((void**)*(void**)g)[0x7C / 4])(g, &ev);
             } else {
-                SendPointEventToWorldListener((Quad16*)&self->v140, self->landEventValue);
+                SendPointEventToWorldListener((Quad16*)&self->worldPos, self->landEventValue);
             }
             ((ObjPtrFn)((void**)self->desc)[0x64 / 4])(self, 0);
             ((ObjFn)((void**)self->desc)[0x1C / 4])(self);
@@ -614,9 +607,9 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
     Vec4 at;
     Vec4 dir;
     Mat3 basis;
-    at = self->holder->v140;
+    at = self->holder->worldPos;
     at.z = at.z + self->holdHeight;
-    f32 t = Vu0::Distance(at, self->v140) / self->holdSpeed;
+    f32 t = Vu0::Distance(at, self->worldPos) / self->holdSpeed;
     f32 lo = 0.0f;
     f32 hi = 0.25f;
     if (t < lo) {
@@ -627,7 +620,7 @@ void UpdateHeldPooledObject(PooledObject* self, f32 dt)
     ComputeObjectFrameAtTime(self->holder, 0, t, &at, 0, 0, 0);
     at.z = at.z + self->holdHeight;
     u128 k = Vu0::ScalarAt(self->holdSpeed);
-    Vu0::Set(dir, Vu0::MulX(Vu0::NormalizeOr(Vu0::Sub(Vec::Of(at), Vec::Of(self->v140)), Vec::Of(g_zeroVector)).q, k));
+    Vu0::Set(dir, Vu0::MulX(Vu0::NormalizeOr(Vu0::Sub(Vec::Of(at), Vec::Of(self->worldPos)), Vec::Of(g_zeroVector)).q, k));
     ((ObjPtrFn)((void**)self->desc)[0x90 / 4])(self, &dir);
     BuildBasisFromX(&dir, &basis);
     ((ObjPtrFn)((void**)self->desc)[0x88 / 4])(self, &basis);
@@ -658,9 +651,9 @@ void HandlePooledHolderNotification(PooledHolder* self, s32 kind, void* msg)
                 } else {
                     ((HeldAimAttachment*)self->p734->aimAttachment)->f4C = 1;
                     ((HeldAimAttachment*)self->p734->aimAttachment)->aimAtTarget = 0;
-                    self->p734->desc02()->m1D(self->p734, &self->p734->v190);
-                    self->p734->desc02()->m1E(self->p734, &self->p734->m1A0);
-                    self->p738->desc02()->m1E(self->p738, &self->p738->m1A0);
+                    self->p734->desc02()->setPosition(self->p734, &self->p734->initialPos);
+                    self->p734->desc02()->setRotation(self->p734, &self->p734->initialRot);
+                    self->p738->desc02()->setRotation(self->p738, &self->p738->initialRot);
                 }
             }
         }
@@ -705,25 +698,25 @@ void StartPooledHolder(PooledHolder* self)
     ResolveObjectLinks(self, 3, g_takerLinks);
     ((HeldAimAttachment*)self->p734->aimAttachment)->f4C = 1;
     PlacedObject* s2 = (PlacedObject*)FindFirstObjectByIdMode1(self->world, self->templateId, self);
-    *(Quad16*)&self->savedPose[0] = *(Quad16*)&s2->v190;
-    *(Quad16*)&self->savedPose[1] = *(Quad16*)&s2->m1A0.r[0];
-    *(Quad16*)&self->savedPose[2] = *(Quad16*)&s2->m1A0.r[1];
-    *(Quad16*)&self->savedPose[3] = *(Quad16*)&s2->m1A0.r[2];
+    *(Quad16*)&self->savedPose[0] = *(Quad16*)&s2->initialPos;
+    *(Quad16*)&self->savedPose[1] = *(Quad16*)&s2->initialRot.r[0];
+    *(Quad16*)&self->savedPose[2] = *(Quad16*)&s2->initialRot.r[1];
+    *(Quad16*)&self->savedPose[3] = *(Quad16*)&s2->initialRot.r[2];
     self->savedParent = s2->parent;
     s32 i = 1;
     if (i < self->cnt) {
         do {
             BaseObject* e = (BaseObject*)CreateObjectCopy(s2, s2->world, 0);
-            if (e->desc->m0F != 0) {
-                e->desc->m0F(e);
+            if (e->desc->postLoad != 0) {
+                e->desc->postLoad(e);
             }
             i++;
-            e->desc->m10(e);
-            e->desc->m03(e);
+            e->desc->start(e);
+            e->desc->removeFromParent(e);
         } while (i < self->cnt);
     }
-    s2->desc->m15(s2, 0);
-    s2->desc->m03(s2);
+    s2->desc->reparent(s2, 0);
+    s2->desc->removeFromParent(s2);
     AppendQueuedCall(self->world, (void*)(void (*)(void*))SyncPooledHolderWithPlayer, self, 0, 0);
     self->walker = CreateStateWalker((StateGraph*)self->stateGraph, self, 0x2B7, 1);
 }
@@ -790,8 +783,8 @@ void ReleasePooledHolder(PooledHolder* self)
     s32 status;
 
     if (self->heldObject != 0) {
-        self->heldObject->desc->m15(self->heldObject, 0);
-        self->heldObject->desc->m03(self->heldObject);
+        self->heldObject->desc->reparent(self->heldObject, 0);
+        self->heldObject->desc->removeFromParent(self->heldObject);
     }
     if (self->walker != 0) {
         TeleportStateWalker((StateWalker*)self->walker, 0x2B7);
@@ -885,13 +878,13 @@ s32 AcquirePooledObject(PooledHolder* self) {
     }
     s0 = (PooledObject*)self->world->pooledObjects.head;
     s0->taker = self;
-    s0->desc->m02(s0);
-    s0->desc->m15(s0, self->savedParent);
+    s0->desc->addToParent(s0);
+    s0->desc->reparent(s0, self->savedParent);
     SetColliderAnchors(s0, 3, 0, 3, 0);
-    s0->desc03()->m1D(s0, &self->savedPose[0]);
-    s0->desc03()->m1E(s0, (Mat3*)&self->savedPose[1]);
-    s0->desc03()->m20(s0, (Vec4*)&g_zeroVector);
-    s0->desc03()->m21(s0, (Vec4*)&g_zeroVector);
+    s0->desc03()->setPosition(s0, &self->savedPose[0]);
+    s0->desc03()->setRotation(s0, (Mat3*)&self->savedPose[1]);
+    s0->desc03()->setVelocity(s0, (Vec4*)&g_zeroVector);
+    s0->desc03()->setSpin(s0, (Vec4*)&g_zeroVector);
     SetPooledObjectState(s0, 1);
     self->heldObject = s0;
     self->acquireTime = g_gameClock.time;
@@ -930,33 +923,33 @@ void ThrowHeldPooledObject(PooledHolder* self)
     obj = (PooledObject*)self->heldObject;
     self->targetObject = 0;
     self->heldObject = 0;
-    obj->desc->m15(obj, 0);
+    obj->desc->reparent(obj, 0);
     SetColliderAnchors(obj, 0, 0, 0, 0);
     if (obj->baseAttachment != 0) {
         typedef void (*AttachedFn)(void* self, s32 arg);
         void* att = obj->baseAttachment;
         (*(AttachedFn**)att)[2](att, 7);
     }
-    pos = source->v140;
+    pos = source->worldPos;
     pos.z += speed;
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(obj->v140));
+    Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(obj->worldPos));
     BuildBasisFromX(&d, &basis);
-    obj->desc02()->m1E(obj, &basis);
+    obj->desc02()->setRotation(obj, &basis);
     f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(d)));
     obj->flightTime = len / obj->holdSpeed;
-    TransformDirectionBetweenFrames(source->root, 0, &source->root->v150, &dir);
+    TransformDirectionBetweenFrames(source->root, 0, &source->root->velocity, &dir);
     Vu0::Q(step) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(obj->flightTime));
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(step));
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(obj->v140));
+    Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(obj->worldPos));
     f32 len2 = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(d)));
     obj->flightTime = len2 / obj->holdSpeed;
     Vu0::Q(d) = Vu0::DivX(Vu0::Q(d), Vu0::Length(Vu0::Q(d)));
     Vu0::Q(vel) = Vu0::MulX(Vu0::Q(d), Vu0::ScalarAt(obj->holdSpeed));
-    obj->desc02()->m20(obj, &vel);
+    obj->desc02()->setVelocity(obj, &vel);
     SetPooledObjectState(obj, 2);
     obj->holder = (Collider*)source;
     obj->holdHeight = speed;
-    SendPointEventToWorldListener((Quad16*)&obj->v140, obj->throwEventValue);
+    SendPointEventToWorldListener((Quad16*)&obj->worldPos, obj->throwEventValue);
     args[0] = &obj;
     TriggerScriptEvent(self, 0xD, 1, args);
 }
@@ -2411,7 +2404,7 @@ void QueuePlacedObjectDraw(TextureRenderObject* self, void* unused, void* a2)
 {
     (void)unused;
     if (self->drawRange != 0) {
-        self->desc02()->m27(self, a2);
+        self->desc02()->updateAttachmentFrames(self, a2);
         DeferredRequest f;
         (void)FillMemory(&f, 0, 0x80);
         f.callback = (void*)DrawPlacedObjectParts;

@@ -11,7 +11,7 @@ func_001E8E48	RestartRaleighBossClip	slot 96 of class 0x0B: in mode 0x2DA and st
 func_001E8EF8	UpdateRaleighBossGoal	slot 94 of class 0x0B: in state 4 heads for +0x190 or the object at +0xC60, in state 8 for the object its slot 98 returns, else runs UpdateAgentGoal
 func_001E8FA8	UpdateRaleighBossState	slot 90 of class 0x0B: in state 8 runs func_001C8BC0, else UpdateAgentState
 func_001E8FE8	ShowRaleighBossBar	calls slot 14 (show) of the element D_0026E248 when AreMenusAndFadeClear is true and slot 15 (hide) otherwise
-func_001E9038	TestRaleighBossMayContactExceptPlatforms	slot 60 of class 0x0B: returns 0 when the probe's key (+0x50) is one of the six keys at +0xC64, else TestAgentMayContact
+func_001E9038	TestRaleighBossMayContactExceptPlatforms	slot 56 (testMayContact) of class 0x0B: returns 0 when the probe's key (+0x50) is one of the six keys at +0xC64, else TestAgentMayContact
 func_001E9088	InitGlobalElementStack	runs InitElementStack on the global D_00275BC0, the stack object the pause and map code push to and pop from
 func_001E90A8	InitElementStack	sets the saved state at +0x30 and the pending state at +4 to -1, enters state 3 with func_001E96F8, then zeroes +0xC and sets the count at +0x2C to 1
 func_001E90E8	ResumeElementStackState	calls func_001E96F8 with state 3, which uses the saved state at +0x30 when it is not -1
@@ -32,7 +32,7 @@ func_001E9C78	UpdateWorldDeltaLists	runs StepMemoryChecksum, calls slot 77 of th
 func_001E9E30	UpdateUnflaggedParts	for each object of list +0x6C and each part of its list, calls slot 17 of the part unless bit 53 of its flags is set, then clears that bit
 func_001E9EE8	UpdateWorldStepLists	returns on a zero step, else runs func_00124EE8, func_0012EBD8 and func_00159AD0 over three of the world's lists and slot 31 of each object of list +0x78, then func_001DBE48; UpdateWorld calls it with the clock step
 func_001EA0A8	StepWorldValueTowardTarget	moves the world's f234C toward f2350 with ApproachValueWithRamp, using the profile D_00275C18 when it is above the target and D_00275C28 when below
-func_001EA118	UpdateWorld	slot 21 of class 0x6C: runs the step lists with the clock's step, and when the clock's delta is nonzero the delta lists, the update and post slots of the list at +0x6C, the retry loop over list +0x60 and the animator step; then updates list +0x1B7C and StepWorldValueTowardTarget
+func_001EA118	UpdateWorld	slot 17 (update) of class 0x6C: runs the step lists with the clock's step, and when the clock's delta is nonzero the delta lists, the update and post slots of the list at +0x6C, the retry loop over list +0x60 and the animator step; then updates list +0x1B7C and StepWorldValueTowardTarget
 func_001EA408	WrapAngle	brings an angle outside -pi .. pi back into it by WrapModulo of (a + pi) by 2 pi, minus pi
 func_001EA480	ClampToMagnitude	limits a to the range -b .. b
 func_001EA4B8	ApproachValueWithRamp	moves a value toward a target within a time step using a profile of three floats (top speed, end speed, acceleration), writes the new speed through the out pointer and returns the new value; callers pass a profile table, the current value, the target and the clock step
@@ -96,8 +96,8 @@ func_001ED050	SetMzRubyBossTempo	stores the tempo in beats a minute at +0xC5C of
 func_001ED070	SetMzRubyBossResponseDelay	stores a number of beats at +0xC60 of a class 0x13 tempo agent and that many beat lengths (+0xC88) in seconds at +0xC64 (the script built-in func_00109488 calls it)
 func_001ED090	AddMzRubyBossSyncedPlayer	appends an (object, word) entry to the array at +0xC6C of a class 0x13 tempo agent, counted at +0xC68, and hands the object to func_0012F810; slot 92 of the class (func_001EC570) and the script built-in func_001089C8 call it
 func_001ED0D8	RemoveMzRubyBossSyncedPlayer	removes the entry with the key from the array at +0xC6C (count +0xC68) that AddMzRubyBossSyncedPlayer fills, shifting the rest down (the script built-in func_00108A98 and HandleMzRubyBossNotification call it)
-func_001ED168	InitMzRubyTimeline	slot 4 of class 0x90: runs func_00182C18 and allocates the 0xC00-byte buffer of 0xC0 sixteen-byte entries
-func_001ED198	StartMzRubyTimeline	slot 20 of class 0x90: finds the class 0x13 object in the world with func_0015A838 and keeps it in +0x40
+func_001ED168	InitMzRubyTimeline	slot 0 (init) of class 0x90: runs func_00182C18 and allocates the 0xC00-byte buffer of 0xC0 sixteen-byte entries
+func_001ED198	StartMzRubyTimeline	slot 16 (start) of class 0x90: finds the class 0x13 object in the world with func_0015A838 and keeps it in +0x40
 func_001ED1D8	RestartMzRubyTimeline	clears the word at +0x3C, copies +0x70 of the object at +0x40 into +0x44 and raises script event 0x1A; func_001ECBC8 calls it
 func_001ED210	EndMzRubyTimeline	raises script event 0x1C on the timeline, runs its entry kind 5 with RunMzRubyTimelineEntry and, when its found target's +0x3C is set, kind 3
 func_001ED278	RunDueMzRubyTimelineEntries	while the entry at the current index is due (its time plus +0x44 is not after the target's beat counter at +0xC70, and not equal with an earlier fraction), runs it with RunMzRubyTimelineEntry and advances the index
@@ -141,7 +141,7 @@ func_001EE718	WriteVifUnpack	when the count is nonzero pads to quad slot 3, writ
 func_001EE7D0	WriteVifDirect	pads the packet to the quadword slot, writes a VIF DIRECT code (0x50) with the quadword count and the interrupt bit, and appends that many quadwords (AppendPacketQuadwords)
 func_001EE850	WriteVifDirectRef	as WriteVifDirect, but adds a DMA reference tag to the data (AddDmaRefTag) instead of copying it (UploadImagesByMask)
 func_001EE8D0	WriteVifDirectFromWriter	writes a direct packet (WriteVifDirectFromBuffer) from the second writer's buffer, its byte span divided by 16
-func_001EE900	InitValueListObject	slot 4 of class 0x86: runs func_00182C18 and stores itself at the world's +0x1EC4
+func_001EE900	InitValueListObject	slot 0 (init) of class 0x86: runs func_00182C18 and stores itself at the world's +0x1EC4
 func_001EE930	LoadValueList	reads a block, a count and that many s32 values from the stream into valueCount and values, then the base load; slot 10
 func_001EE9D0	ExpandMaskThroughTable	for every set bit i of the 31-bit mask ANDs table[i] (count at +0x3C) into an accumulator starting at all ones, and returns it ORed with the mask; 0 for an empty mask
 func_001EEA40	QueryValueTreeMask	original assembly: walks the value list's plane tree from a node, recursing on both sides near the plane, and ANDs the masks of the leaves it reaches through ExpandMaskThroughTable; QueryValueListMask calls it

@@ -167,6 +167,8 @@ include/attachment.h:AnimationPlayer.f54	role not shown	an 8-byte array handed t
 include/attachment.h:OwnerSnapshotAttachment.f80	role not shown	copy of the link value, set at init only)
 include/attachment.h:OwnerSnapshotAttachment.f84	no reader	
 include/base_object.h:BaseObject.f0C	no reader	nothing reads it; HasObjectEventFlags reads the event's word at 0x0C, not the object's)
+include/base_object.h:BaseObjectDescriptor.m0B	no reader	slot 11: 0 in every class's descriptor (config/us/classes.tsv) and never called
+include/base_object.h:BaseObjectDescriptor.m0C	no reader	slot 12: 0 in every class's descriptor (config/us/classes.tsv) and never called
 include/buffered_stream.h:BufferedStream.f38	no reader	cleared at open)
 include/buffered_stream.h:BufferedStream.f44	no reader	cleared at open)
 include/buffered_stream.h:BufferedStream.f50	no reader	cleared at open)
@@ -185,6 +187,7 @@ include/camera_controller.h:TargetCameraController.f1C	role not shown	integer vi
 include/camera_controller.h:TargetCameraController.f50	role not shown	integer view of the union with keptObject)
 include/child_group_object.h:ContactListGlider.f6F8	no reader	no use found)
 include/collider.h:BodyContact.fD4	no reader	a 12-byte tail copied with the rest of the record)
+include/collider.h:ColliderDescriptor.m42	no reader	slot 66: 0 in every class's descriptor (config/us/classes.tsv) and never called
 include/colored_triangle_set.h:ColoredTriangleSet.f4C	value only	1.0 set at init, no reader)
 include/colored_triangle_set.h:ColoredTriangleSet.f5C	value only	1.0 set at init, no reader)
 include/contact_tracker.h:ContactTrackerRecord.f04	no reader	0 at set-up)
@@ -220,6 +223,7 @@ include/load_progress.h:LoadProgress.f1C	no reader	union alias of color1)
 include/load_progress.h:LoadProgress.f20	no reader	union alias of color2)
 include/masked_collider.h:HeldAimAttachment.f4C	role not shown	set to 1 and 0 on the aim attachment)
 include/masked_collider.h:MaskedCollider.f620	role not shown	copied into a message field f30)
+include/masked_collider.h:MaskedColliderDescriptor.m49	no reader	slot 73: 0 in class 0x20 and every class under it (config/us/classes.tsv), never called through this type
 include/masked_collider.h:PathSpeedCollider.f6CC	role not shown	start of an embedded ramp profile with f6D0, f6D4)
 include/masked_collider.h:PathSpeedCollider.f6D0	role not shown	ramp profile word)
 include/masked_collider.h:PathSpeedCollider.f6D4	role not shown	ramp profile word)
@@ -258,7 +262,6 @@ include/pad_record.h:PadRecord.fA8	role not shown	union with buttons)
 include/placed_model_parts.h:BatchVertexWords.f20	role not shown	a packet word)
 include/placed_model_parts.h:StripUnpack.f10	role not shown	a packet header constant, 3 or 4)
 include/placed_model_parts.h:StripUnpack.f12	role not shown	packet word computed from the strip header byte)
-include/placed_object.h:PlacedObject.f29C	role not shown	integer view of the union with eventTimer)
 include/placed_object.h:PlacedObject.f2A4	role not shown	a radius set with boundRadius; zone_collider takes the max with radius3CC)
 include/placed_object.h:PlacedObject.f8C	role not shown	read as a face tree by TestPointAgainstObjectShape; no writer found)
 include/placed_object.h:PlacedObject.f98	role not shown	
@@ -281,6 +284,7 @@ include/sound_record.h:SoundRecord.f14	role not shown	union with b14; -1.0 at se
 include/sound_record.h:SoundRecord.f18	role not shown	union with b14)
 include/pickup.h:Pickup.f344	role not shown	250, 300 or 500 set by each subclass init; no reader in C)
 include/switched_collider.h:Agent.fB5C	no reader	never accessed by name in src/ or include/
+include/switched_collider.h:AgentDescriptor.m63	no reader	slot 99: 0 in every class's descriptor (config/us/classes.tsv) and never called
 include/switched_collider.h:EffectSpawnData.f40	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:ModeWalker.fBC0	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:ModeWalker.fBC4	role not shown	read in a few places, none shows what it holds

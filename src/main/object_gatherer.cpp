@@ -214,7 +214,7 @@ void StartObjectSet(ObjectSet* self)
         ResolveAndStartObject((BaseObject*)node);
     }
     if (((SlotTest*)self->desc)[76](self) == 0) {
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
     }
 }
 
@@ -242,19 +242,19 @@ void UpdateObjectSet(ObjectSet* self, f32 dt)
     }
     if (held == 0) {
         f32 reach = r->pickupReachRadius + self->reachBonus;
-        u128 e = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(r->pickupReachObject->v140));
+        u128 e = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(r->pickupReachObject->worldPos));
         s32 far = reach * reach <= Vu0::ToFloatMoved(Vu0::Dot(e, e));
         if (far) {
             return;
         }
     }
-    self->desc->m15(self, 0);
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(r->pickupReachObject->v140));
+    self->desc->reparent(self, 0);
+    Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(r->pickupReachObject->worldPos));
     d.z = 0.0f;
-    u128 base = Vu0::Q(r->pickupReachObject->v150);
+    u128 base = Vu0::Q(r->pickupReachObject->velocity);
     u128 out = Vu0::ScalarAt(g_objectSetPushSpeed);
     Vu0::Q(d) = Vu0::MulAddX2(base, Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_zeroVector)), out, Vu0::Q(g_unitZVector), Vu0::ScalarAt(g_objectSetLiftSpeed));
-    self->desc02()->m20(self, &d);
+    self->desc02()->setVelocity(self, &d);
     ((SlotFn*)self->desc)[77](self);
 }
 
@@ -281,7 +281,7 @@ void NotifyObjectSetTarget(ObjectSet* self)
         SlotMessage msg;
         msg.kind = 1;
         msg.owner = self;
-        t->desc->m1B(t, &msg);
+        t->desc->receiveMessage(t, &msg);
     }
 }
 
@@ -314,7 +314,7 @@ void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* m)
         Player* g = g_player;
         if (g != 0) {
             if (m == g->stateAnimPlayer) {
-                g->desc->m18(g, self);
+                g->desc->removeListener(g, self);
                 self->done598 = 1;
             }
         }
@@ -513,7 +513,7 @@ void StartClueBottle(ClueBottle* self)
         s32 bit = self->bottleNumber;
         s32 mask = one << (bit & 7);
         if (g_currentLevel->clueBottleBits[bit / 8] & mask) {
-            self->desc->m03(self);
+            self->desc->removeFromParent(self);
         }
     }
 
@@ -526,13 +526,13 @@ void StartClueBottle(ClueBottle* self)
                 d->clueBottleBits[bit / 8] = d->clueBottleBits[bit / 8] & ~mask;
                 d->clueBottlesFound--;
             }
-            self->desc->m03(self);
+            self->desc->removeFromParent(self);
         }
     }
 }
 
 // The reach test reads the target's position at the use (*(const u128*)&...), not through Q's
-// reference: the reference's address is a pseudo that CSE then reuses for the &target->v140
+// reference: the reference's address is a pseudo that CSE then reuses for the &target->worldPos
 // passed after the test, where retail forms it afresh (docs/TOOLCHAIN.md, "CSE").
 void UpdateClueBottle(ClueBottle* self, f32 dt)
 {
@@ -553,14 +553,14 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     if (target == 0) {
         return;
     }
-    u128 gap = Vu0::Sub(*(const u128*)&target->v140, Vu0::Q(self->v140));
+    u128 gap = Vu0::Sub(*(const u128*)&target->worldPos, Vu0::Q(self->worldPos));
     if (g_clueBottleReachRadius * g_clueBottleReachRadius < Vu0::ToFloatMoved(Vu0::Dot(gap, gap))) {
         return;
     }
-    ComputeObjectMotionInFrame(target, 0, &target->v140, &first, 0, 0, 0);
-    ComputeObjectMotionInFrame(self, 0, &self->v140, &second, 0, 0, 0);
+    ComputeObjectMotionInFrame(target, 0, &target->worldPos, &first, 0, 0, 0);
+    ComputeObjectMotionInFrame(self, 0, &self->worldPos, &second, 0, 0, 0);
     u128 rel = Vu0::Sub(Vu0::Q(second), Vu0::Q(first));
-    u128 away = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(data->pickupReachObject->v140));
+    u128 away = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
     u128 dir = Vu0::NormalizeOrMoved(away, Vu0::Q(g_zeroVector));
     if (Vu0::ToFloat(Vu0::Dot(rel, dir)) > -50.0f) {
         ((SlotFn*)self->desc)[77](self);
@@ -647,7 +647,7 @@ void CallCollectClueBottle(ClueBottle* p)
 // and the count (once), starts its found animations and sends script event 2.
 void MarkClueBottleFound(ClueBottle* self)
 {
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
     s32 n = self->bottleNumber;
     LevelRecord* m = g_currentLevel;
     s32 idx = n / 8;
@@ -741,12 +741,12 @@ void SpinClueBottleTransform(ClueBottle* self, void* a1, void* a2)
     }
     self->spinAngle = self->spinAngle + self->spinSpeed * g_gameClock.dt;
     BuildAxisAngleMatrix(&g_unitZVector, self->spinAngle, &axis);
-    MulRotation(&turned, *&self->m110, axis);
+    MulRotation(&turned, *&self->worldRot, axis);
     if (self->parent != 0) {
         RotateMatrixUpright(&turned, 0, &turned);
     }
     BuildPlacedObjectTransform(self, (Quad16*)a2, (ScaledTransform*)&base);
-    BuildMatrixFromRotationAndTranslation(&self->v140, &turned, (Mat4A*)&base);
+    BuildMatrixFromRotationAndTranslation(&self->worldPos, &turned, (Mat4A*)&base);
     if (self->keyframeCount > 0) {
         SpinFrame4 key;
         self->cycleTime = self->cycleTime + g_gameClock.dt;
@@ -780,7 +780,7 @@ void CollectAllClueBottles(void)
             if (((BaseObject*)*bottle)->parent != 0) {
                 if (IsObjectOfKind(((BaseObject*)*bottle)->parent, 0x20) != 0) {
                     BaseObject* holder = ((BaseObject*)*bottle)->parent;
-                    holder->desc->m03(holder);
+                    holder->desc->removeFromParent(holder);
                 }
             }
             i--;
@@ -898,7 +898,7 @@ void StartVault(Vault* o)
     o->extraObject = (void*)FindFirstObjectByIdMode4(o->world, o->extraId, o);
     o->triggerObject = FindFirstObjectByIdMode4(o->world, o->triggerId, o);
     if (((BaseObject*)o->triggerObject))
-        ((BaseObject*)o->triggerObject)->desc->m17(((BaseObject*)o->triggerObject), o);
+        ((BaseObject*)o->triggerObject)->desc->addListener(((BaseObject*)o->triggerObject), o);
     if (((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 3) {
         o->reward = 1;
     } else {
@@ -1227,7 +1227,7 @@ void OpenVault(Vault* self)
     if (self->triggerObject == 0) {
         self->queueCount = 0;
     } else {
-        ((BaseObject*)self->triggerObject)->desc->m18((BaseObject*)self->triggerObject, self);
+        ((BaseObject*)self->triggerObject)->desc->removeListener((BaseObject*)self->triggerObject, self);
         self->triggerObject = 0;
         self->queueCount = 0;
     }
@@ -1264,7 +1264,7 @@ void OpenVault(Vault* self)
 
         r = (BaseObject*)FindFirstObjectById(self->world, 0x101, sel, self);
         if (r != 0) {
-            r->desc->m02(r);
+            r->desc->addToParent(r);
         }
 
         idx = self->rewardIndex;
@@ -1359,7 +1359,7 @@ void StartObjectGatherer(ObjectGatherer* self)
     StartPlacedObject(self);
     self->state = -1;
     SetObjectGathererState(self, 1);
-    self->v650 = self->v140;
+    self->v650 = self->worldPos;
 }
 
 // Registers the collider and appends it to the world list at 0x1C60.
@@ -1404,20 +1404,20 @@ void StepObjectGatherer(ObjectGatherer* self, f32 dt)
     StepCollider(self, dt);
     switch (self->state) {
     case 1:
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(self->v640), Vu0::Q(self->v140));
+        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(self->v640), Vu0::Q(self->worldPos));
         delta.z = 0.0f;
         BuildBasisFromX(&delta, &basis);
         TurnColliderTowardRotation(self, dt, &basis, g_gathererTurnRamp);
         break;
     case 2:
         TransformPointBetweenFrames((PlacedObject*)((GatherCandidate*)self->candidate)->frame, 0, &((GatherCandidate*)self->candidate)->pos, &target);
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->v140));
+        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
         delta.z = 0.0f;
         BuildBasisFromX(&delta, &basis);
         TurnColliderTowardRotation(self, dt, &basis, g_gathererTurnRamp);
         break;
     default:
-        SteerColliderTowardRotation(self, 0, 0, (Vec4*)&g_zeroVector, (f32*)self->p214, dt);
+        SteerColliderTowardRotation(self, 0, 0, (Vec4*)&g_zeroVector, (f32*)self->rotationSpring, dt);
         break;
     }
 }
@@ -1445,8 +1445,8 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
     UpdateCollider(self, dt);
     s32 state = self->state;
     if (act != 0) {
-        u128 pos = Vu0::Q(act->v140);
-        Vu0::Q(target) = Vu0::MulAddX(pos, Vu0::Q(act->v150), Vu0::Scalar(0.5f));
+        u128 pos = Vu0::Q(act->worldPos);
+        Vu0::Q(target) = Vu0::MulAddX(pos, Vu0::Q(act->velocity), Vu0::Scalar(0.5f));
     }
     if (state < 3) {
         if (state >= 0 && self->nextSoundTime < g_gameClock.time) {
@@ -1454,13 +1454,13 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
             self->nextSoundTime = RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
         }
     }
-    if (act != 0 && (u32)state < 2 && Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(target), Vu0::Q(self->v140)), Vu0::Sub(Vu0::Q(target), Vu0::Q(self->v140)))) < 90000.0f) {
+    if (act != 0 && (u32)state < 2 && Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos)), Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos)))) < 90000.0f) {
         ListFrame frame;
         BeginListWalk::Of(&frame, &self->world->objectGatherers);
         ObjectGatherer* n;
         while ((n = NextInList<ObjectGatherer>::Of(&frame)) != 0) {
             if (self != n) {
-                s32 near = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(n->v140), Vu0::Q(self->v140)), Vu0::Sub(Vu0::Q(n->v140), Vu0::Q(self->v140)))) < self->neighborRadius * self->neighborRadius;
+                s32 near = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(n->worldPos), Vu0::Q(self->worldPos)), Vu0::Sub(Vu0::Q(n->worldPos), Vu0::Q(self->worldPos)))) < self->neighborRadius * self->neighborRadius;
                 if (near) {
                     SetObjectGathererState(n, 2);
                 }
@@ -1479,40 +1479,40 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
             break;
         case 1: {
             go = 0;
-            if (self->ring == 0 && self->modeStartTime + 0.5f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->v150))) < self->state1Speed * 0.1f) {
+            if (self->ring == 0 && self->modeStartTime + 0.5f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->state1Speed * 0.1f) {
                 go = FindColliderFloorContact(self, 0, &side) != 0;
             }
             if (go) {
                 Vec4 push;
-                Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(self->m110.r[0]), Vu0::Scalar(self->state1Speed * 0.7f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
-                self->desc02()->m20(self, &push);
+                Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->state1Speed * 0.7f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
+                self->desc02()->setVelocity(self, &push);
                 break;
             }
             if (self->modeEndTime < g_gameClock.time) {
                 state = 0;
                 break;
             }
-            if (Vu0::ToFloatMoved(Vu0::DotXY(Vu0::Sub(Vu0::Q(self->v640), Vu0::Q(self->v140)), Vu0::Sub(Vu0::Q(self->v640), Vu0::Q(self->v140)))) < 400.0f) {
+            if (Vu0::ToFloatMoved(Vu0::DotXY(Vu0::Sub(Vu0::Q(self->v640), Vu0::Q(self->worldPos)), Vu0::Sub(Vu0::Q(self->v640), Vu0::Q(self->worldPos)))) < 400.0f) {
                 state = 0;
             }
             break;
         }
         case 2: {
             go = 0;
-            if (self->ring == 0 && self->modeStartTime + 0.7f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->v150))) < self->state2Speed * 0.3f) {
+            if (self->ring == 0 && self->modeStartTime + 0.7f < g_gameClock.time && Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < self->state2Speed * 0.3f) {
                 go = FindColliderFloorContact(self, 0, &side) != 0;
             }
             if (go) {
                 Vec4 push;
-                Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(self->m110.r[0]), Vu0::Scalar(self->state2Speed * 0.5f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
-                self->desc02()->m20(self, &push);
+                Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(self->state2Speed * 0.5f), Vu0::Q(g_unitZVector), Vu0::ScalarAt(self->upwardPush));
+                self->desc02()->setVelocity(self, &push);
                 break;
             }
             if (self->modeEndTime < g_gameClock.time) {
                 state = 1;
                 break;
             }
-            if (self->candidate != 0 && TestPointAgainstObjectShape((ObjectGatherer*)self->candidate, &self->v140) != 0) {
+            if (self->candidate != 0 && TestPointAgainstObjectShape((ObjectGatherer*)self->candidate, &self->worldPos) != 0) {
                 state = 4;
             }
             break;
@@ -1520,12 +1520,12 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
         case 3:
             break;
         case 4:
-            if (self->modeEndTime < g_gameClock.time && act != 0 && 360000.0f < Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140)), Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140))))) {
+            if (self->modeEndTime < g_gameClock.time && act != 0 && 360000.0f < Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(act->worldPos)), Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(act->worldPos))))) {
                 ListFrame frame;
                 s32 any = 0;
                 BeginListWalk::Of(&frame, &self->world->objectGatherers);
                 while (NextInList<ObjectGatherer>::Of(&frame) != 0) {
-                    if (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140)), Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140)))) < 90000.0f) {
+                    if (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(act->worldPos)), Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(act->worldPos)))) < 90000.0f) {
                         any = 1;
                         break;
                     }
@@ -1537,8 +1537,8 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
                 }
                 g_activeListFrames = frame.prev;
             } else {
-                self->desc02()->m20(self, (Vec4*)&g_zeroVector);
-                self->desc02()->m21(self, (Vec4*)&g_zeroVector);
+                self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+                self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
             }
             break;
         }
@@ -1549,13 +1549,13 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
     case 2: {
         f32 speed;
         if (state == 1) {
-            Vu0::Q(self->v630) = Vu0::Sub(Vu0::Q(self->v640), Vu0::Q(self->v140));
+            Vu0::Q(self->v630) = Vu0::Sub(Vu0::Q(self->v640), Vu0::Q(self->worldPos));
             speed = self->state1Speed;
         } else {
             speed = self->state2Speed;
             Vec4 at;
             TransformPointBetweenFrames((PlacedObject*)(((GatherCandidate*)self->candidate)->frame), 0, &((GatherCandidate*)self->candidate)->pos, &at);
-            u128 d = Vu0::Sub(Vu0::Q(at), Vu0::Q(self->v140));
+            u128 d = Vu0::Sub(Vu0::Q(at), Vu0::Q(self->worldPos));
             f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(d, d)));
             if (dist < 500.0f) {
                 speed = self->state2Speed <? (g_gathererApproachCurve[0] + dist * (g_gathererApproachCurve[1] + dist * g_gathererApproachCurve[2]));
@@ -1564,7 +1564,7 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
         }
         dir = self->v630;
         Vu0::Q(dir) = Vu0::DivX(Vu0::Q(dir), Vu0::Length(Vu0::Q(dir)));
-        f32 c = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->m110.r[0]), Vu0::Q(dir)));
+        f32 c = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->worldRot.r[0]), Vu0::Q(dir)));
         f32 lo = 0.0f;
         f32 hi = 1.0f;
         if (c < lo) {
@@ -1608,30 +1608,30 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* a1, void* a2)
     switch (self->state) {
     case 0:
         obj = (PlacedObject*)self->base5EC;
-        obj->desc02()->m24(obj, a1, tmp);
+        obj->desc02()->applyTransform(obj, a1, tmp);
         break;
     case 1: {
         f32 r = self->near5F0 * self->near5F0;
-        u128 d = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(self->v650));
+        u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->v650));
         s32 far = r < Vu0::ToFloatMoved(Vu0::Dot(d, d));
         if (far) {
             self->ring = (self->ring + 1) % self->lowCount;
-            Vu0::Q(self->v650) = Vu0::Q(self->v140);
+            Vu0::Q(self->v650) = Vu0::Q(self->worldPos);
         }
         obj = (PlacedObject*)self->lowObjects[self->ring];
-        obj->desc02()->m24(obj, a1, tmp);
+        obj->desc02()->applyTransform(obj, a1, tmp);
         break;
     }
     case 2: {
         f32 r = self->near5F4 * self->near5F4;
-        u128 d = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(self->v650));
+        u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->v650));
         s32 far = r < Vu0::ToFloatMoved(Vu0::Dot(d, d));
         if (far) {
             self->ring = (self->ring + 1) % self->highCount;
-            Vu0::Q(self->v650) = Vu0::Q(self->v140);
+            Vu0::Q(self->v650) = Vu0::Q(self->worldPos);
         }
         obj = (PlacedObject*)self->highObjects[self->ring];
-        obj->desc02()->m24(obj, a1, tmp);
+        obj->desc02()->applyTransform(obj, a1, tmp);
         break;
     }
     default:
@@ -1651,7 +1651,7 @@ s32 HandleObjectGathererObjectEvent(ObjectGatherer* self, ObjectEvent* ev)
             loc.kind = 6;
             loc.vb = ev->pos;
             loc.va = ev->velocity;
-            obj->desc->m1B(obj, &loc);
+            obj->desc->receiveMessage(obj, &loc);
         }
     }
     return 1;
@@ -1681,11 +1681,11 @@ void ChooseObjectGathererCandidate(ObjectGatherer* self)
         TransformPointBetweenFrames((PlacedObject*)node->frame, 0, &node->pos, &point);
         f32 reach = self->neighborRadius;
         f32 reach2 = reach * reach;
-        u128 off = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->v140));
+        u128 off = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
         s32 far = reach2 < Vu0::ToFloatMoved(Vu0::Dot(off, off));
         if (!far) {
-            MeasurePointToSegment(&((PlacedObject*)GetActiveSwitchedCollider())->v140, &self->v140, &point, &t, &dist);
-            f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->v140))));
+            MeasurePointToSegment(&((PlacedObject*)GetActiveSwitchedCollider())->worldPos, &self->worldPos, &point, &t, &dist);
+            f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))));
             if (bestDist < dist || (t < 0.0001f && bestT < 0.0001f && len < bestLen)) {
                 bestT = t;
                 bestDist = dist;
@@ -1705,11 +1705,11 @@ void ChooseObjectGathererCandidate(ObjectGatherer* self)
 void SetObjectGathererSuspended(ObjectGatherer *self, s32 a1) {
     if (a1 != 0) {
         RemoveFromList(&self->world->objectGatherers, self);
-        ((BaseObject *)self->companionObject)->desc->m03((BaseObject *)self->companionObject);
+        ((BaseObject *)self->companionObject)->desc->removeFromParent((BaseObject *)self->companionObject);
     } else {
         Quad4 buf;
         AppendToList(&self->world->objectGatherers, self);
-        ((BaseObject *)self->companionObject)->desc->m02((BaseObject *)self->companionObject);
+        ((BaseObject *)self->companionObject)->desc->addToParent((BaseObject *)self->companionObject);
         TransformPointBetweenFrames((PlacedObject*)((GatherCandidate*)self->candidate)->frame, 0,
                       &((GatherCandidate*)self->candidate)->pos, (Vec4*)&buf);
         PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&buf, (Vec4*)&g_unitZVector);
@@ -1721,8 +1721,8 @@ void SetObjectGathererSuspended(ObjectGatherer *self, s32 a1) {
         SetColliderPartListed((ObjectGatherer *)node, a1 == 0);
         node = it.Next();
     }
-    self->desc02()->m20(self, (Vec4 *)&g_zeroVector);
-    self->desc02()->m21(self, (Vec4 *)&g_zeroVector);
+    self->desc02()->setVelocity(self, (Vec4 *)&g_zeroVector);
+    self->desc02()->setSpin(self, (Vec4 *)&g_zeroVector);
 }
 
 // Switches the gatherer to a new mode (nothing if unchanged): leaving 4 un-suspends it; mode 0 is
@@ -1745,13 +1745,13 @@ void SetObjectGathererState(ObjectGatherer* self, s32 mode)
     case 0:
         self->modeEndTime = self->modeEndTime + RandomFloatInRange(self->idleTimeMin, self->idleTimeMax);
         self->ring = 0;
-        Vu0::Q(self->v650) = Vu0::Q(self->v140);
+        Vu0::Q(self->v650) = Vu0::Q(self->worldPos);
         break;
     case 1: {
         f32 angle = RandomFloatInRange(0.0f, 6.2831855f);
         f32 radius = RandomFloatInRange(0.0f, self->wanderRadius);
         ComputePolarOffset((Vec3*)&offset, angle, radius, 0.0f);
-        Vu0::Q(self->v640) = Vu0::Add(Vu0::Q(self->v190), Vu0::Q(offset));
+        Vu0::Q(self->v640) = Vu0::Add(Vu0::Q(self->initialPos), Vu0::Q(offset));
         self->ring = 0;
         self->modeEndTime = self->modeEndTime + RandomFloatInRange(3.0f, 5.0f);
         break;
@@ -1762,9 +1762,9 @@ void SetObjectGathererState(ObjectGatherer* self, s32 mode)
         self->ring = 0;
         break;
     case 3:
-        StartSoundEffect(0x3A, 0, 0, &self->v140, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-        DropRewardPickups(&g_assistController, &self->v140, self->coinDropCount, self->coinDropKeepsCountdowns);
-        self->desc->m03(self);
+        StartSoundEffect(0x3A, 0, 0, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+        DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
+        self->desc->removeFromParent(self);
         break;
     case 4:
         SetObjectGathererSuspended(self, 1);
@@ -2213,7 +2213,7 @@ void TrackAimTargetPoint(Player* self, AimBlendGrid* dst, PathCurveObject* src, 
     Quad16 q3;
     GridCell* w40;
     s32 w44;
-    TransformPointBetweenFrames(0, (PlacedObject*)src->parent, &self->v140, &local);
+    TransformPointBetweenFrames(0, (PlacedObject*)src->parent, &self->worldPos, &local);
     PathCurve* o = src->curve;
     if (o->vt->m12 != 0) {
         o->vt->m12(o, *k, &local, 0, &onCurve, 0, 0, k);

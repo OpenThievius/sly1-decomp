@@ -281,7 +281,7 @@ void PostLoadTimedGroup(TimedGroup* self)
                     *widest = w;
                     for (s32 i = 0; i < curve->count; i++) {
                         TransformPointBetweenFrames(self, 0, (Vec4*)((u8*)curve->points + i * 16), &point);
-                        f32 d = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(point))));
+                        f32 d = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(point))));
                         if (self->boundRadius < d) {
                             self->boundRadius = d;
                         }
@@ -298,7 +298,7 @@ void PostLoadTimedGroup(TimedGroup* self)
         }
     }
     if ((self->flags & 0x3000000) != 0x2000000) {
-        QueryValueListMask((ValueListObject*)self->world->valueListObject, self->boundRadius, (u128*)&self->v140, &self->visibilityMask);
+        QueryValueListMask((ValueListObject*)self->world->valueListObject, self->boundRadius, (u128*)&self->worldPos, &self->visibilityMask);
     }
     PlacedObject* o = self;
     if (o->parent != 0) {
@@ -310,7 +310,7 @@ void PostLoadTimedGroup(TimedGroup* self)
             }
             up->boundRadius = reach;
             if ((up->flags & 0x3000000) != 0x2000000) {
-                QueryValueListMask((ValueListObject*)up->world->valueListObject, reach, (u128*)&up->v140, &up->visibilityMask);
+                QueryValueListMask((ValueListObject*)up->world->valueListObject, reach, (u128*)&up->worldPos, &up->visibilityMask);
             }
             o = (PlacedObject*)o->parent;
         } while (o->parent != 0);
@@ -329,7 +329,7 @@ void CloneTimedGroupEntries(TimedGroup* self)
     for (s32 i = 0; i < self->groupCount; i++) {
         TimedGroupChild* g = &self->groups[i];
         BaseObject* c = g->child;
-        c->desc->m03(c);
+        c->desc->removeFromParent(c);
         if (i != 0) {
             {
                 s32 j;
@@ -338,11 +338,11 @@ void CloneTimedGroupEntries(TimedGroup* self)
                     TimedGroupEntry* d = g->items + j;
                     BaseObject* o = (BaseObject*)CreateObjectCopy(s->obj, self->world, self);
                     d->obj = o;
-                    if (o->desc->m0F != 0) {
-                        o->desc->m0F(o);
+                    if (o->desc->postLoad != 0) {
+                        o->desc->postLoad(o);
                     }
                     o = d->obj;
-                    o->desc->m10(o);
+                    o->desc->start(o);
                     d->value = s->value;
                 }
             }
@@ -350,7 +350,7 @@ void CloneTimedGroupEntries(TimedGroup* self)
         }
     }
     self->playerAccepted = IsSoleAcceptedObject(self, (void*)g_player);
-    self->desc30()->m4D(self, self->initialState);
+    self->desc30()->enterState(self, self->initialState);
 }
 
 // Spreads the next-step times of the world's timed groups (those not in state 8) evenly over one
@@ -406,13 +406,13 @@ void UpdateTimedGroup(TimedGroup* self, f32 amount)
     case 0:
         if (self->beginDuration < g_gameClock.time - self->stateStartTime)
             cmd = 1;
-        if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+        if (self->desc30()->chooseNextState)
+            self->desc30()->chooseNextState(self, &cmd);
         break;
     case 2:
         cmd = 3;
-        if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+        if (self->desc30()->chooseNextState)
+            self->desc30()->chooseNextState(self, &cmd);
         break;
     case 3:
         if (self->endDuration < g_gameClock.time - self->stateStartTime) {
@@ -423,35 +423,35 @@ void UpdateTimedGroup(TimedGroup* self, f32 amount)
             if (self->repeating != 1)
                 break;
             cmd = 4;
-            if (self->desc30()->m48)
-                self->desc30()->m48(self, &cmd);
+            if (self->desc30()->chooseNextState)
+                self->desc30()->chooseNextState(self, &cmd);
             break;
         }
-        if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+        if (self->desc30()->chooseNextState)
+            self->desc30()->chooseNextState(self, &cmd);
         break;
     case 4:
         if (self->beginDuration < g_gameClock.time - self->stateStartTime)
             cmd = 5;
-        if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+        if (self->desc30()->chooseNextState)
+            self->desc30()->chooseNextState(self, &cmd);
         break;
     case 1:
     case 5:
     case 6:
-        if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+        if (self->desc30()->chooseNextState)
+            self->desc30()->chooseNextState(self, &cmd);
         break;
     case 7:
         if (self->repeatEndDuration < g_gameClock.time - self->stateStartTime)
             cmd = 8;
-        else if (self->desc30()->m48)
-            self->desc30()->m48(self, &cmd);
+        else if (self->desc30()->chooseNextState)
+            self->desc30()->chooseNextState(self, &cmd);
         break;
     case 8:
         break;
     }
-    self->desc30()->m4D(self, cmd);
+    self->desc30()->enterState(self, cmd);
 }
 
 // Freezes or unfreezes a timed group's collider and keeps it on the world's list of staggered
@@ -656,13 +656,13 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
                             if (*state == 6 && hit == (Collider*)g_player) {
                                 HitRequest buf;
                                 InitHitRequest(&buf, HIT_KIND_BURN, self);
-                                if (g_player->desc06()->m4C(g_player, &buf) != 0) {
+                                if (g_player->desc06()->applyHit(g_player, &buf) != 0) {
                                     StopTrackPlayer(self);
                                 }
                             }
                             break;
                         }
-                        self->desc30()->m4D(self, *state);
+                        self->desc30()->enterState(self, *state);
                     }
                     break;
                 }
@@ -700,7 +700,7 @@ void SetTimedGroupMode(TimedGroup* self, s32 flag)
     if (!flag) {
         m = 1;
     }
-    self->desc30()->m4D(self, m);
+    self->desc30()->enterState(self, m);
 }
 
 // Asks a timed group to end: state 3 (7 when it repeats) unless it is in state 8.
@@ -713,7 +713,7 @@ void RequestTimedGroupEnd(TimedGroup* self)
     if (!self->repeating) {
         m = 3;
     }
-    self->desc30()->m4D(self, m);
+    self->desc30()->enterState(self, m);
 }
 
 // Marks a timed group as repeating and sends it to state 3 if it is still in a state below 3.
@@ -721,7 +721,7 @@ void FinishTimedGroup(TimedGroup* self)
 {
     if (self->state < 3) {
         if (self->state >= 0) {
-            self->desc30()->m4D(self, 3);
+            self->desc30()->enterState(self, 3);
         }
     }
     self->repeating = 1;
@@ -751,7 +751,7 @@ void EnterTimedGroupState(TimedGroup* self, s32 s)
         f32 v;
         if (self->repeating == 0) v = self->endDuration; else v = self->repeatEndDuration;
         StopSoundRecord((PlayingSound*)self->sound, (s32)v * 1000);
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
         g_groupStaggerDirty = 1;
         break;
     }
@@ -852,7 +852,7 @@ void SetupSequencedObject(SequencedObject* self)
     m <<= 28;
     self->flags538 |= m;
     SetColliderAnchors(self, 3, 0, 3, 0);
-    self->desc30()->m4D(self, self->initialState);
+    self->desc30()->enterState(self, self->initialState);
 }
 
 // Per-frame state update: advances the state by the durations (0 to 1 after beginDuration, 3 and 7
@@ -879,21 +879,21 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt) {
         break;
     case 1:
     case 5:
-        if (self->desc30()->m48) {
-            self->desc30()->m48(self, &st);
+        if (self->desc30()->chooseNextState) {
+            self->desc30()->chooseNextState(self, &st);
         }
         goto tail;
     case 6:
         s1 = self->state5D8;
         switch (s1) {
         case 0:
-            if (g_player && g_player->desc06()->m4B(g_player, HIT_KIND_BURN)) {
+            if (g_player && g_player->desc06()->isImmuneToHit(g_player, HIT_KIND_BURN)) {
                 s1 = 2;
             } else if (self->substate0Duration < g_gameClock.time - self->substateStartTime) {
                 if (g_player) {
                     u8 buf[16];
                     InitHitRequest((HitRequest*)buf, HIT_KIND_BURN, self);
-                    if (g_player->desc06()->m4C(g_player, buf)) {
+                    if (g_player->desc06()->applyHit(g_player, buf)) {
                         s1 = 1;
                         StopTrackPlayer(self);
                     }
@@ -927,7 +927,7 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt) {
         goto tail;
     }
 tail:
-    self->desc30()->m4D(self, st);
+    self->desc30()->enterState(self, st);
 }
 
 struct SequencedTransform {
@@ -1018,8 +1018,8 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
                         w = ClampRange((g_gameClock.time - self->substateStartTime) / self->substate1Duration, 0.0f, 1.0f);
                     }
                     Vec4 blend;
-                    Vu0::Q(blend) = Vu0::MulXSum(Vu0::Q(self->v140), Vu0::Scalar(1.0f - w), Vu0::Q(((Collider*)g_player)->v140), Vu0::Scalar(w));
-                    DrawBeamBetweenPoints(self->beamObject, (PlacedObject*)a1, &blend, &(g_player)->v140, 10.0f, tmp.outerFade);
+                    Vu0::Q(blend) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - w), Vu0::Q(((Collider*)g_player)->worldPos), Vu0::Scalar(w));
+                    DrawBeamBetweenPoints(self->beamObject, (PlacedObject*)a1, &blend, &(g_player)->worldPos, 10.0f, tmp.outerFade);
                 }
                 r = 0.1f;
                 scale.z = scale.y = r;
@@ -1044,8 +1044,8 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
                 tgt = self->phaseObject;
             }
         }
-        BuildScaledTransformMatrix((f32*)&self->v140, (f32 (*)[4])&self->m110, (f32*)&scale, (f32 (*)[4])&tmp);
-        tgt->desc02()->m26(tgt, a1, &tmp);
+        BuildScaledTransformMatrix((f32*)&self->worldPos, (f32 (*)[4])&self->worldRot, (f32*)&scale, (f32 (*)[4])&tmp);
+        tgt->desc02()->queueModelParts(tgt, a1, &tmp);
     }
 }
 
@@ -1077,23 +1077,23 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
         return;
     }
     Player* pl = g_player;
-    if (IsPointInsideCollider(self, &pl->v140) == 0) {
+    if (IsPointInsideCollider(self, &pl->worldPos) == 0) {
         return;
     }
     if (pl == g_player && pl->state == 6) {
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(pl->v140), Vu0::Q(self->v140));
+        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(pl->worldPos), Vu0::Q(self->worldPos));
         delta.z = 0.0f;
         Vu0::Q(delta) = Vu0::NormalizeOr(Vu0::Q(delta), Vu0::Q(g_unitXVector));
         switch (g_player->contextMode) {
         case PLAYER_CONTEXT_MODE_INVISIBLE:
             return;
         case PLAYER_CONTEXT_MODE_SNEAK:
-            if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(delta), Vu0::Q(g_player->m110.r[0])))) {
+            if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(delta), Vu0::Q(g_player->worldRot.r[0])))) {
                 return;
             }
             break;
         case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
-            if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(delta), Vu0::Q(g_player->m110.r[0]))) < 0.0f) {
+            if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(delta), Vu0::Q(g_player->worldRot.r[0]))) < 0.0f) {
                 return;
             }
             break;
@@ -1105,9 +1105,9 @@ void ChooseSequencedObjectState(TimedObject* self, s32* state)
         }
     }
     PushBackMemoryMark();
-    Vec4* at = &pl->v140;
-    GatherCollidersInBox(self->world, 0, at, &self->root->v140, (s32 (*)(void*, Collider*))IsSequencedObjectCandidate, self, &count, &list);
-    if (FindNearestSpanObject(1, &self->v140, at, count, list, 0) == 0) {
+    Vec4* at = &pl->worldPos;
+    GatherCollidersInBox(self->world, 0, at, &self->root->worldPos, (s32 (*)(void*, Collider*))IsSequencedObjectCandidate, self, &count, &list);
+    if (FindNearestSpanObject(1, &self->worldPos, at, count, list, 0) == 0) {
         *state = self->repeating == 0 ? 2 : 6;
     }
     PopBackMemoryMark();
@@ -1121,7 +1121,7 @@ void SetSequencedObjectMode(SequencedObject* self, s32 value)
     if (!value) {
         m = 1;
     }
-    self->desc30()->m4D(self, m);
+    self->desc30()->enterState(self, m);
 }
 
 // Asks a sequenced object to end: goes to state 3 (or 7 when it repeats) unless it is in state 8,
@@ -1129,7 +1129,7 @@ void SetSequencedObjectMode(SequencedObject* self, s32 value)
 void RequestSequencedObjectEnd(SequencedObject* self)
 {
     if (self->state != 8) {
-        self->desc30()->m4D(self, self->repeating == 0 ? 3 : 7);
+        self->desc30()->enterState(self, self->repeating == 0 ? 3 : 7);
     }
     StateTrigger* r = self->trigger;
     if (r != 0) {
@@ -1147,7 +1147,7 @@ void FinishSequencedObject(SequencedObject* o)
     if (o->repeating == 0) {
         o->repeating = 1;
         if (o->state != 8) {
-            o->desc30()->m4D(o, 3);
+            o->desc30()->enterState(o, 3);
         }
     }
 }
@@ -1242,7 +1242,7 @@ void SetupBlinkObject(BlinkObject* self)
             break;
         }
     }
-    self->desc30()->m4D(self, self->initialState);
+    self->desc30()->enterState(self, self->initialState);
 }
 
 // Per-frame state update of the blink object: moves between begin, active, blink (3 and 7) and end
@@ -1268,8 +1268,8 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
                 break;
             }
         }
-        if (self->desc30()->m48 != 0) {
-            self->desc30()->m48(self, &state);
+        if (self->desc30()->chooseNextState != 0) {
+            self->desc30()->chooseNextState(self, &state);
         }
         break;
     case 3:
@@ -1289,8 +1289,8 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
                 break;
             }
         }
-        if (self->desc30()->m48 != 0) {
-            self->desc30()->m48(self, &state);
+        if (self->desc30()->chooseNextState != 0) {
+            self->desc30()->chooseNextState(self, &state);
         }
         break;
     case 7:
@@ -1313,7 +1313,7 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
         }
         break;
     }
-    self->desc30()->m4D(self, state);
+    self->desc30()->enterState(self, state);
     SetBlinkObjectFrame(self);
 }
 
@@ -1326,7 +1326,7 @@ inline void InitTouchEvent(ObjectEvent* const ev, BlinkObject* s, Collider* o, c
     FillMemory(ev, 0, 0x40);
     ev->target = o;
     ev->source = s;
-    ev->pos = o->v140;
+    ev->pos = o->worldPos;
     ev->velocity = *k;
 }
 
@@ -1358,7 +1358,7 @@ void ChooseBlinkObjectState(BlinkObject* self, s32* out)
                         if ((u32)(*out - 5) < 2) {
                             if (o == g_player) {
                                 InitHitRequest(&buf, HIT_KIND_SHOCK, self);
-                                if (g_player->desc05()->m4C(g_player, &buf) != 0) {
+                                if (g_player->desc05()->applyHit(g_player, &buf) != 0) {
                                     StopTrackPlayer(self);
                                 }
                             } else {
@@ -1379,14 +1379,14 @@ void ChooseBlinkObjectState(BlinkObject* self, s32* out)
 void SetBlinkObjectMode(BlinkObject* self, s32 mode)
 {
     self->repeating = mode;
-    self->desc30()->m4D(self, mode == 0 ? 1 : 5);
+    self->desc30()->enterState(self, mode == 0 ? 1 : 5);
 }
 
 // Same as RequestSequencedObjectEnd, for a blink object.
 void RequestBlinkObjectEnd(BlinkObject* self)
 {
     if (self->state != 8) {
-        self->desc30()->m4D(self, self->repeating == 0 ? 3 : 7);
+        self->desc30()->enterState(self, self->repeating == 0 ? 3 : 7);
     }
     StateTrigger* r = self->trigger;
     if (r != 0) {
@@ -1407,10 +1407,10 @@ void FinishBlinkObject(BlinkObject* self)
         self->resuming = 0;
         switch (self->state) {
         case 1:
-            self->desc30()->m4D(self, 3);
+            self->desc30()->enterState(self, 3);
             break;
         case 5:
-            self->desc30()->m4D(self, 7);
+            self->desc30()->enterState(self, 7);
             break;
         }
     }

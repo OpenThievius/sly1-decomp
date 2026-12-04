@@ -57,7 +57,7 @@ void StartPathFollower(PathFollower* self)
     if (self->kind == 1) {
         s32 n = GatherObjectsByMode((self->world), 0x105, 0x426, 0, 0x10, buf);
         for (s32 i = 0; i < n; i++) {
-            buf[i]->desc->m17(buf[i], self);
+            buf[i]->desc->addListener(buf[i], self);
         }
         PalCounterCaption* boxA = (PalCounterCaption*)&g_firstTallyCaption;
         PalCounterCaption* boxB = (PalCounterCaption*)&g_secondTallyCaption;

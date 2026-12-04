@@ -197,8 +197,8 @@ void StartModeWalkerObject(ModeWalker* self)
     AddMatrixAttachment(self->fBCC, 5, (Attachment**)&self->fBD0);
     self->fBD0->mode0 = 9;
     self->fBD0->mode1 = 9;
-    self->fBCC->desc02()->m2B(self->fBCC);
-    TransformPointBetweenFrames(0, self->fBC0, &self->fBCC->v140, &self->vBE0);
+    self->fBCC->desc02()->chooseActiveAttachments(self->fBCC);
+    TransformPointBetweenFrames(0, self->fBC0, &self->fBCC->worldPos, &self->vBE0);
     SetModeWalkerMode(self, 1);
     self->paceChangeTime = 3.4028234663852886e+38f;
     AimReticle* base = &g_spinningSpriteElement;
@@ -246,14 +246,14 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
         break;
     case 2:
         if (cur == 0x35F) {
-            self->desc05()->m50(self);
+            self->desc05()->finishHit(self);
         } else {
             if ((pad->pressed & 0x40) != 0) {
                 ClearPadPressedBits((PadRecord*)pad, 0x40);
                 self->buttonPressTime = g_gameTime;
             }
             if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_walkerButtonPressWindow) {
-                self->desc05()->m50(self);
+                self->desc05()->finishHit(self);
                 TeleportStateWalker(self->stateWalker, 0x35F);
                 GetStateWalkerCurrentKey(self->stateWalker, &cur);
                 GetStateWalkerTargetKey(self->stateWalker, &target);
@@ -267,15 +267,15 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
                 pad = (PadStick*)&g_blankPadRecord;
             }
             SteerWalkerAimAtNearestTarget(&g_spinningSpriteElement, pad);
-            Vu0::Q(m.r[2]) = Vu0::Q(self->m110.r[2]);
-            u128 n = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(m.r[2]), Vu0::Q(*(Vec4*)g_camera->rotation)), *(u128*)&self->m110.r[1]);
+            Vu0::Q(m.r[2]) = Vu0::Q(self->worldRot.r[2]);
+            u128 n = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(m.r[2]), Vu0::Q(*(Vec4*)g_camera->rotation)), *(u128*)&self->worldRot.r[1]);
             Vu0::Q(m.r[1]) = n;
             Vu0::Q(m.r[0]) = Vu0::Cross(n, Vu0::Q(m.r[2]));
             TransformRotationBetweenFrames(0, (PlacedObject*)(self->fBC4->parent), &m, &m);
             ApproachRotationWithRamp(&self->fBC4->rot, &m, (RampProfile*)g_walkerRotationRamp, dt, &m, 0);
             (*(FrameFn**)self->fBC4)[34](self->fBC4, &m);
             UnprojectCameraPoint(g_camera, (f32*)g_modeWalkerScreenPoint, &pos);
-            Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->fBC0->v140));
+            Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->fBC0->worldPos));
             BuildBasisFromXAndZHint(&d, &g_unitZVector, &m);
             TransformRotationBetweenFrames(0, (PlacedObject*)(self->fBC0->parent), &m, &m);
             (*(FrameFn**)self->fBC0)[34](self->fBC0, &m);
@@ -285,7 +285,7 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
             Mat3 m2;
             Vec4 k;
             TransformDirectionBetweenFrames((PlacedObject*)self->fBC0->parent, (PlacedObject*)self->fBCC->parent, &d, &self->fBD0->pos);
-            MultiplyMatrices3x3(&self->fBC0->m1A0, &m, &m2);
+            MultiplyMatrices3x3(&self->fBC0->initialRot, &m, &m2);
             TransformRotationBetweenFrames((PlacedObject*)self->fBC0->parent, (PlacedObject*)self->fBCC->parent, &m2, &m2);
             MatrixToAxisAngle(&m2, &angle, &k);
             BuildAxisAngleMatrix(&k, g_modeWalkerAimShare * angle, &self->fBD0->rot);
@@ -295,7 +295,7 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
 }
 
 // Per-frame update of the mode walker: updates it as a path follower, then for each contact with a
-// part of mode 1 or 4 offers that part's owner chain a contact message (method m47) until one of
+// part of mode 1 or 4 offers that part's owner chain a contact message (slot 71, prepareHit) until one of
 // them handles it.
 void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
 {
@@ -310,10 +310,10 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
             if (c != 0 && (c->partMode == 1 || c->partMode == 4)) {
                 InitHitRequest((HitRequest*)buf, HIT_KIND_KNOCKBACK, c);
                 while (c != 0) {
-                    if (((s32 (*)(Collider*, BodyContact*, void*))c->desc03()->m47)(c, n, buf) != 0) break;
+                    if (((s32 (*)(Collider*, BodyContact*, void*))c->desc03()->prepareHit)(c, n, buf) != 0) break;
                     c = (Collider*)c->parent;
                 }
-                ((SwitchedColliderDescriptor*)self->desc)->m4C(self, buf);
+                ((SwitchedColliderDescriptor*)self->desc)->applyHit(self, buf);
             }
             n = n->next;
         } while (n != 0);
@@ -360,7 +360,7 @@ void RecomputeModeWalker(ModeWalker* self)
         if (fn) {
             fn(curve, self->pathTime, &pos, &dir);
         }
-        MultiplyMatrices3x3(&self->m1A0, &self->pathFrameObject->m1A0, &m1);
+        MultiplyMatrices3x3(&self->initialRot, &self->pathFrameObject->initialRot, &m1);
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &m2);
         u128 r0 = Vu0::Q(m1.r[0]);
         u128 r1 = Vu0::Q(m1.r[1]);
@@ -371,8 +371,8 @@ void RecomputeModeWalker(ModeWalker* self)
         Mat3 rot;
         SetMatrixRows(rot, x, y, z);
         m2 = rot;
-        self->pathFrameObject->desc02()->m1D(self->pathFrameObject, &pos);
-        self->pathFrameObject->desc02()->m1E(self->pathFrameObject, &m2);
+        self->pathFrameObject->desc02()->setPosition(self->pathFrameObject, &pos);
+        self->pathFrameObject->desc02()->setRotation(self->pathFrameObject, &m2);
     }
 }
 
@@ -425,14 +425,14 @@ void ApplyModeWalkerTint(ModeWalker* o, void* a, void* b)
     ApplyPlacedObjectTransform(o, (Camera*)a, (ScaledTransform*)b);
 }
 
-// Captures the path follower's pose into outv and stores the owner's position vector (v140) of
+// Captures the path follower's pose into outv and stores the owner's worldPos of
 // the object at fBC0 after it, as the pose's position (offset 0x10).
 
 void CaptureModeWalkerTarget(ModeWalker* self, void* outv)
 {
     Vec4* out = &((ColliderPose*)outv)->position;
     CapturePathFollowerPose((PathFollower*)self, (ColliderPose*)outv);
-    *out = self->fBC0->v140;
+    *out = self->fBC0->worldPos;
 }
 
 // Gives 1 (blocked) unless the walker is in mode 1 with no pulse running and the pad select flag
@@ -464,7 +464,7 @@ void LaunchPlayerFromModeWalker(void* unused, void* obj_)
 
     TransformPointBetweenFrames((PlacedObject*)unused, 0, &g_modeWalkerLaunchPoint, &first);
     ComputeColliderJumpVelocity(obj, (f32*)&first, (f32*)&second, g_modeWalkerLaunchApexHeight);
-    obj->desc02()->m20(obj, &second);
+    obj->desc02()->setVelocity(obj, &second);
     f32 r = ArctangentOfRatio(second.y, second.x);
     obj->heading = WrapAngle(r + 3.1415927f);
     TurnColliderTowardHeading(obj);
@@ -481,7 +481,7 @@ s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* arg)
     Player* g;
     Player* gp;
 
-    if (self->desc05()->m4B(self, arg->kind)) {
+    if (self->desc05()->isImmuneToHit(self, arg->kind)) {
         return 0;
     }
     if (HasLuckyCharm()) {
@@ -498,9 +498,9 @@ s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* arg)
     SetModeWalkerMode(self, 2);
     goto tail;
 then_block:
-    g_player->desc->m02(g_player);
-    g_player->desc02()->m1F(g_player, (PlacedObject*)self->playerFrameObject);
-    ((BaseObject*)self->playerFrameObject)->desc->m03((BaseObject*)self->playerFrameObject);
+    g_player->desc->addToParent(g_player);
+    g_player->desc02()->copyFrameFrom(g_player, (PlacedObject*)self->playerFrameObject);
+    ((BaseObject*)self->playerFrameObject)->desc->removeFromParent((BaseObject*)self->playerFrameObject);
     SetSwitchedColliderEnabled((SwitchedCollider*)g_player, 1);
     SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     ActivateSwitchedCollider((void*)g_player);
@@ -509,11 +509,11 @@ then_block:
     gp = g_player;
     gp = g_player;
     loc.request.onHit = (void (*)(void*, void*))LaunchPlayerFromModeWalker;
-    (void)gp->desc05()->m4C(gp, &loc.request);
+    (void)gp->desc05()->applyHit(gp, &loc.request);
 tail:
     loc.notice.receiver = self;
     loc.notice.source = arg->source;
-    self->desc->m0E(self, 0x17, &loc.notice);
+    self->desc->sendNotification(self, 0x17, &loc.notice);
     return 1;
 }
 

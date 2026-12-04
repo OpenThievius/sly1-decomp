@@ -11,12 +11,12 @@
 #include "collider_pose.h"
 
 // The record of the target in action (Camera::placement, 0x50 bytes), which every controller's
-// m04 gets each frame: the target's slot 73 (+0x124) captures the pose (UpdateCamera,
+// m04 gets each frame: the target's slot 69 (+0x124, ColliderDescriptor::capturePose) captures the pose (UpdateCamera,
 // GetCameraTargetPlacement), and UpdateCameraTargetTracking adds the camera's tracking offset to
 // its position. ComputeOffsetBehindTarget reads pose.heading and pose.weight as the heading the
 // camera stays behind and its distance.
 struct CameraPlacement {
-    ColliderPose pose;      // 0x00: what the target's slot 73 captures
+    ColliderPose pose;      // 0x00: what the target's slot 69 captures
     Vec4 trackedPosition;   // 0x40: pose.position plus the camera's tracking offset
 };
 

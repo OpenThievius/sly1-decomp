@@ -10,7 +10,7 @@ void StartModeWalkerObject(ModeWalker* self)
     AddMatrixAttachment((PlacedObject*)self->fBCC, 5, (Attachment**)&self->fBD0);
     ((u8*)self->fBD0)[0x10] = 9;
     ((u8*)self->fBD0)[0x11] = 9;
-    ((PlacedObject*)self->fBCC)->desc02()->m2B((PlacedObject*)self->fBCC);
+    ((PlacedObject*)self->fBCC)->desc02()->chooseActiveAttachments((PlacedObject*)self->fBCC);
     TransformPointBetweenFrames(0, (PlacedObject*)self->fBC0, (Vec4*)((u8*)self->fBCC + 0x140), (Vec4*)((u8*)self + 0xBE0));
     SetModeWalkerMode(self, 1);
     self->paceChangeTime = 3.4028234663852886e+38f;

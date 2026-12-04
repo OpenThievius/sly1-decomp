@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The event an object sends to another through class 0x02's slot 45 (PlacedObjectDescriptor::m2D):
+// The event an object sends to another through class 0x02's slot 45 (PlacedObjectDescriptor::handleEvent):
 // HasObjectEventFlags, class 0x03's HandleObjectEvent (collider.h) and their overrides (the guards',
 // the bosses', clue bottles', hit targets'...). Its senders (the player's attacks, guards, shots,
 // blasts, held and blinking objects) build it on their stacks, 0x40 bytes cleared, and hand it to

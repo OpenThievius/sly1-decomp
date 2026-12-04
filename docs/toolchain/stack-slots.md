@@ -334,7 +334,7 @@ retail's layout once its rules are applied:
   other case's block (`b .L0019B76C`, past its speed and lift) is that merge.
 - **What was left.** A clamp of a cosine to 0..1 with both bounds named (`f32 lo = 0.0f;
   f32 hi = 1.0f;`): retail loads 1.0 before the first test and branches on both. And the
-  position named before the weighted sum that reads it (`u128 pos = Q(act->v140);`), so its
+  position named before the weighted sum that reads it (`u128 pos = Q(act->worldPos);`), so its
   `lqc2` comes before the Scalar's slot store (the two-pass argument rule, func_00191570). A
   method called through desc02() rather than a cast table, and an `if (any != 0)` written in
   retail's block order, finished it.
@@ -433,8 +433,8 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   float), and has three dependents (its slot store, the sum, and an anti dependence on the
   end->v30 store, as parameters may alias) against the -push qmtc2's two, so it takes the free
   slot in the fourth cycle. The emulator wants it after the dot and before the end->v30 load.
-  Passing m110.r[2] as a plain `*(const u128*)&` argument (evaluated after the weights' inline
-  calls) lets the -push qmtc2 go first, but then `self` dies at m110's load, which wins the
+  Passing worldRot.r[2] as a plain `*(const u128*)&` argument (evaluated after the weights' inline
+  calls) lets the -push qmtc2 go first, but then `self` dies at worldRot's load, which wins the
   sixth cycle on weight; the f63C weight takes vf4 and its reload takes s1 (17 lines). Naming
   the weights as Vec locals changes the frame (224 bytes).
 

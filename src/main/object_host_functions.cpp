@@ -230,7 +230,7 @@ ScriptValue* RemoveScriptObjectFromParentList(ScriptValue* ret, BaseObject* obj,
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    obj->desc->m03(obj);
+    obj->desc->removeFromParent(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -246,7 +246,7 @@ ScriptValue* AddScriptObjectToParentList(ScriptValue* ret, BaseObject* obj, s32 
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    obj->desc->m02(obj);
+    obj->desc->addToParent(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -285,7 +285,7 @@ ScriptValue* ReparentScriptObject(ScriptValue* ret, BaseObject* obj, s32 unused,
     (void)StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    obj->desc->m15(obj, out);
+    obj->desc->reparent(obj, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -741,7 +741,7 @@ ScriptValue* CopyScriptPlacedObjectFrame(ScriptValue* ret, PlacedObject* obj, s3
     (void)StoreScriptArgumentsVa(&t, 1, args, px, py);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    obj->desc02()->m1F(obj, y);
+    obj->desc02()->copyFrameFrom(obj, y);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -1037,7 +1037,7 @@ ScriptValue* HandleScriptMaskedColliderActivation(ScriptValue* ret, MaskedCollid
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    obj->desc20()->m48(obj);
+    obj->desc20()->handleActivation(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -1119,7 +1119,7 @@ ScriptValue* TestScriptImmuneToHit(ScriptValue* ret, SwitchedCollider* obj, s32 
     (void)StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    s32 flag = obj->desc05()->m4B(obj, out);
+    s32 flag = obj->desc05()->isImmuneToHit(obj, out);
     SetScriptValueBool(&q, flag);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -1182,7 +1182,7 @@ ScriptValue* SetScriptTimedObjectMode(ScriptValue* ret, TimedObject* obj, s32 un
     (void)StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    void (*fn)(TimedObject*, s32) = obj->desc30()->m49;
+    void (*fn)(TimedObject*, s32) = obj->desc30()->setMode;
     if (fn != 0) {
         fn(obj, out);
     }
@@ -1201,7 +1201,7 @@ ScriptValue* RequestScriptTimedObjectEnd(ScriptValue* ret, TimedObject* obj, s32
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    void (*fn)(TimedObject*) = obj->desc30()->m4A;
+    void (*fn)(TimedObject*) = obj->desc30()->requestEnd;
     if (fn != 0) {
         fn(obj);
     }
@@ -2390,7 +2390,7 @@ ScriptValue* SteerScriptAgentAlongPath(ScriptValue* ret, Agent* obj, s32 unused,
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    ((void (*)(void*))obj->desc08()->m61)(obj);
+    ((void (*)(void*))obj->desc08()->steerAlongPath)(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);

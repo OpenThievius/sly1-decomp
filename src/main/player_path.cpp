@@ -187,14 +187,14 @@ void StepPlayerOnPath(Player* self)
         PathWatch* w = (PathWatch*)self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
         f32 t = w->target->f34 - w->f14;
-        BlendRotationsWithSpin(dt >? t, dt, 1.0f, &self->rot, &self->v160, &placed, &g_zeroVector, &goal, 0, 0);
+        BlendRotationsWithSpin(dt >? t, dt, 1.0f, &self->rot, &self->angularVelocity, &placed, &g_zeroVector, &goal, 0, 0);
     } else {
         goal = placed;
     }
     MultiplyMatrices3x3(&self->rot, &goal, &delta);
     MatrixToAxisAngle(&delta, (f32*)&angle, &axis);
     Vu0::Q(k) = Vu0::FromFloat(angle.x / g_gameClock.dt);
-    Vu0::Q(self->v160) = Vu0::MulX(Vu0::Q(axis), Vu0::Q(k));
+    Vu0::Q(self->angularVelocity) = Vu0::MulX(Vu0::Q(axis), Vu0::Q(k));
 }
 
 extern f32 g_pathFlipDirectionLimit;
@@ -299,7 +299,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         Vec4 d;
         BaseObject* frame = path->target->parent;
         PathCurve* guide = path->target->curve;
-        TransformPointBetweenFrames(0, (PlacedObject*)frame, &self->v140, &c);
+        TransformPointBetweenFrames(0, (PlacedObject*)frame, &self->worldPos, &c);
         if (guide->vt->m10) {
             guide->vt->m10(guide, &c, 0, 0, 0, 0, &t);
         }
@@ -503,26 +503,26 @@ void SetPlayerPath(Player* self, TargetVector* path)
     if (self->aimCurve != path) {
         if (self->state == PLAYER_STATE_CLIMB) {
             TriggerScriptEvent(self->aimCurve, 3, 0, 0);
-            self->aimCurve->desc->m18(self->aimCurve, self);
+            self->aimCurve->desc->removeListener(self->aimCurve, self);
             TriggerScriptEvent(path, 2, 0, 0);
-            path->desc->m17(path, self);
+            path->desc->addListener(path, self);
         }
         self->aimCurve = path;
         self->boundObject = 0;
         self->aimTarget = 0;
-        TransformPointBetweenFrames(0, (PlacedObject*)path->parent, &self->v140, &pos);
+        TransformPointBetweenFrames(0, (PlacedObject*)path->parent, &self->worldPos, &pos);
         if (path->curve->vt->m10 != 0) {
             path->curve->vt->m10(path->curve, &pos, 0, 0, 0, 0, &self->aimCurvePos);
         }
     }
     PlaceOnPathAt(self, path, &rot, self->aimCurvePos);
-    self->desc02()->m1E(self, &rot);
+    self->desc02()->setRotation(self, &rot);
     if (path->curve->vt->m02 != 0) {
         path->curve->vt->m02(path->curve, self->aimCurvePos, &pos, 0);
     }
     TransformPointBetweenFrames((PlacedObject*)path->parent, self, &pos, &local);
     Vu0::Q(local) = Vu0::Sub(Vu0::Q(local), Vu0::Q(self->climbHandPoint));
     TransformPointBetweenFrames(self, 0, &local, &world);
-    self->desc02()->m1D(self, &world);
+    self->desc02()->setPosition(self, &world);
     SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
 }

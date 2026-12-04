@@ -216,51 +216,52 @@ struct __attribute__((packed)) AgentListLink {
     u64 value;              // 0x00
 };
 
-// Class 0x05's descriptor: 0x03's slots, then twelve more (slot n at 0x10 + 4n).
+// Class 0x05's descriptor: 0x03's slots, then twelve more (slot n at 0x10 + 4n), named for what
+// their methods do (config/us/classes.tsv, config/names/).
 struct SwitchedColliderDescriptor : ColliderDescriptor {
-    void (*m48)(SwitchedCollider* self, s32 mode);               // 0x130: slot 72 (func_001922E8)
-    void (*m49)(SwitchedCollider* self, f32 dt, PadRecord* pad);   // 0x134: slot 73: the pad each frame while it is the active one (func_001E9C78)
-    s32 (*m4A)(SwitchedCollider* self);                          // 0x138: slot 74 (func_00192410)
-    s32 (*m4B)(SwitchedCollider* self, s32 a);                   // 0x13C: slot 75 (func_00192450, class 0x08: func_001C9A48)
-    s32 (*m4C)(SwitchedCollider* self, void* arg);               // 0x140: slot 76 (func_00192488, class 0x08: func_001C9990)
-    s32 (*m4D)(SwitchedCollider* self);                          // 0x144: slot 77 (func_00192490)
-    void (*m4E)(SwitchedCollider* self, s32 mode, PlacedObject* other);   // 0x148: slot 78 (func_001924C8)
-    void (*m4F)(SwitchedCollider* self, s32 state);              // 0x14C: slot 79 (func_001925C0)
-    void (*m50)(SwitchedCollider* self);                         // 0x150: slot 80 (func_00192C58)
-    void* m51;                                      // 0x154: slot 81 (func_00192A28)
-    void* m52;                                      // 0x158: slot 82 (func_00192A38)
-    SwitchedCollider* (*m53)(SwitchedCollider* self);           // 0x15C: slot 83 (func_001930B0): the collider it stands for, or 0
+    void (*handleActivation)(SwitchedCollider* self, s32 mode);  // 0x130: slot 72, made the active one (1) or not (0) by ActivateSwitchedColliderIndex (HandleSwitchedColliderActivation, SetPlayerTracked, ...)
+    void (*control)(SwitchedCollider* self, f32 dt, PadRecord* pad);  // 0x134: slot 73, read the pad each frame while it is the active one (ControlPlayer, ControlSwampSkiff, ...; 0 in 0x05)
+    s32 (*isCameraFree)(SwitchedCollider* self);                 // 0x138: slot 74 (IsSwitchedColliderCameraFree, IsPlayerCameraFree)
+    s32 (*isImmuneToHit)(SwitchedCollider* self, s32 kind);      // 0x13C: slot 75, whether a hit of a kind leaves it alone (IsSwitchedColliderImmuneToHit, IsAgentImmuneToHit, ...)
+    s32 (*applyHit)(SwitchedCollider* self, void* arg);          // 0x140: slot 76, take a hit request (ApplyHitToSwitchedCollider, ApplyHitToAgent, ApplyHitToPlayer, ...)
+    s32 (*getHitPhase)(SwitchedCollider* self);                  // 0x144: slot 77, 0 not hit, 1 hit, 2 dying (GetPlayerHurtPhase; HasSwitchedColliderAcceptedRequest returns 0)
+    void (*startEffect)(SwitchedCollider* self, s32 mode, PlacedObject* other);  // 0x148: slot 78 (StartSwitchedColliderEffect, StartPlayerEffect, ...)
+    void (*setMode)(SwitchedCollider* self, s32 state);          // 0x14C: slot 79, the mode at +0x600 (SetSwitchedColliderMode)
+    void (*finishHit)(SwitchedCollider* self);                   // 0x150: slot 80, recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...)
+    void* getInteractFlags;                 // 0x154: slot 81, fill two flags (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags)
+    void* receiveNode;                      // 0x158: slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowTypedTextCaptionBox) [inference]
+    SwitchedCollider* (*getTarget)(SwitchedCollider* self);      // 0x15C: slot 83, the collider it stands for, or 0 (GetSwitchedColliderTarget, GetPlayerLinkedColliderTarget)
 };
 
 // Class 0x06's descriptor (also 0x07's and 0x14's): four more slots.
 struct TurningColliderDescriptor : SwitchedColliderDescriptor {
-    void (*m54)(TurningCollider* self);             // 0x160: slot 84, the matrix from the heading (class 0x06: func_001C53B0)
-    s32 (*m55)(TurningCollider* self);                          // 0x164: slot 85 (class 0x06: func_001C4F00)
-    void* m56;                                      // 0x168: slot 86 (class 0x06: func_001C5248)
-    s32 (*m57)(Agent* self);                          // 0x16C: slot 87 (class 0x08: func_001CB3C8)
+    void (*buildHeadingMatrix)(TurningCollider* self);  // 0x160: slot 84, the matrix from the heading (BuildTurningColliderHeadingMatrix)
+    s32 (*getContactMode)(TurningCollider* self);       // 0x164: slot 85, the turn anchor's mode (GetTurningColliderContactMode, GetPlayerContactMode)
+    void* isGroundContact;                  // 0x168: slot 86, whether a contact is ground it stands on (IsTurningColliderGroundContact, IsPlayerGroundContact)
+    s32 (*canSeeTarget)(Agent* self);       // 0x16C: slot 87, 0 in 0x06 (CanAgentSeeTarget and its kinds' sight tests)
 };
 
 // Class 0x08's descriptor (and its subclasses'): twelve more slots.
 struct AgentDescriptor : TurningColliderDescriptor {
-    s32 (*m58)(Agent* self);                          // 0x170: slot 88 (class 0x08: func_001CA460)
-    s32 (*m59)(Agent* self);                          // 0x174: slot 89 (class 0x08: func_001C8010)
-    void* m5A;                                      // 0x178: slot 90 (class 0x08: func_001C8E28)
-    void (*m5B)(Agent* self, s32 state, void* context);   // 0x17C: slot 91 (class 0x08: func_001C9008)
-    void (*m5C)(Agent* self, s32 old, void* context);     // 0x180: slot 92 (class 0x08: func_001C91C8)
-    s32 (*m5D)(Agent* self);                          // 0x184: slot 93 (class 0x08: func_001CA468)
-    void (*m5E)(Agent* self, s32 on);                 // 0x188: slot 94 (class 0x08: func_001C8C08)
-    void* m5F;                                      // 0x18C: slot 95 (class 0x08: func_001C8590)
-    void* m60;                                      // 0x190: slot 96 (class 0x08: func_001C9CF8)
-    void* m61;                                      // 0x194: slot 97 (class 0x08: func_001C9AF8)
-    void* (*m62)(Agent* self);                        // 0x198: slot 98 (class 0x08: func_001CAA08)
-    void* m63;                                      // 0x19C: slot 99
+    s32 (*answerSearchPoll)(Agent* self);   // 0x170: slot 88, whether the guard is done searching (AnswerAgentSearchPoll)
+    s32 (*chooseState)(Agent* self);        // 0x174: slot 89, the next state (ChooseAgentState)
+    void* updateState;                      // 0x178: slot 90, run the state each frame (UpdateAgentState)
+    void (*leaveState)(Agent* self, s32 state, void* context);  // 0x17C: slot 91 (LeaveAgentState)
+    void (*enterState)(Agent* self, s32 old, void* context);    // 0x180: slot 92 (EnterAgentState)
+    s32 (*canAttackTarget)(Agent* self);    // 0x184: slot 93 (CanAgentAttackTarget)
+    void (*updateGoal)(Agent* self, s32 on);  // 0x188: slot 94, the goal from the target or the animation (UpdateAgentGoal)
+    void* buildPath;                        // 0x18C: slot 95, points from the goal to the position (BuildAgentPath)
+    void* restartClip;                      // 0x190: slot 96 (RestartAgentClip)
+    void* steerAlongPath;                   // 0x194: slot 97 (SteerAgentAlongPath)
+    void* (*selectTarget)(Agent* self);     // 0x198: slot 98, choose the target (SelectAgentTarget)
+    void* m63;                              // 0x19C: slot 99, 0 in every class
 };
 
 struct SwitchedCollider : Collider {
     s32 enabled;            // 0x550: on (func_00192990 calls func_001926D0, off func_00192780); set by slots 0 and 9
     s32 holdFocus;          // 0x554: slot 69 keeps v560 while it is set
     u8 pad558[0x560 - 0x558];
-    Vec4 focusPoint;       // 0x560: v140 kept by slot 72; slot 69 reads its z
+    Vec4 focusPoint;       // 0x560: worldPos kept by slot 72; slot 69 reads its z
     f32 surfaceEffectTime;  // 0x570: the clock when SpawnSurfaceContactEffects last made an effect for it
     PlayingSound* playingSound; // 0x574: the surface contact sound (SpawnSurfaceContactEffects starts it; ApplyColliderAttachedSetContact stops it); given to func_001BF788 by slot 13 (kind 0xB)
     SwitchedColliderData data; // 0x580: see SwitchedColliderData

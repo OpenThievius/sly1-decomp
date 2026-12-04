@@ -16,7 +16,7 @@
 
 struct Collider;
 struct ActiveSetItem;   // active_set_solver.h
-// A collider's slot 0x108 (ColliderDescriptor::m3E): told of a solver item of one of its contacts.
+// A collider's slot 62 at 0x108 (ColliderDescriptor::clampContactLimit): told of a solver item of one of its contacts.
 typedef void (*ColliderContactItemFn)(Collider* self, s32 flags, ActiveSetItem* item, s32 end, f32 dt);
 
 // What a vector is constrained by: an axis, and how (0 none, 1 the part along the axis removed,
@@ -169,42 +169,43 @@ struct TouchedObjectLink {
     TouchedObjectLink* next;          // 0x04
 };
 
-// Class 0x03's descriptor: 0x02's slots, then twenty-four more (slot n at 0x10 + 4n). Slots
-// 60 to 66 are empty in 0x03; func_001BB4A0 looks for the nearest object with slot 60, 61,
-// 62 or 65 set.
+// Class 0x03's descriptor: 0x02's slots, then twenty-four more (slot n at 0x10 + 4n), named for
+// what their methods do (config/us/classes.tsv, config/names/). Slots 58 and 60 to 66 are empty
+// in 0x03; func_001BB4A0 looks for the nearest object with slot 60, 61, 62 or 65 set.
 struct ColliderDescriptor : PlacedObjectDescriptor {
-    void (*m30)(Collider* self, s32 moved);         // 0xD0: apply the pending impulse (func_001B7F78)
-    void (*m31)(Collider* self, s32 moved);         // 0xD4: apply it over half a step (func_001B8148)
-    void (*m32)(Collider* self);                         // 0xD8: a body's parts changed (func_001B8540)
-    void (*m33)(Collider* self, ColliderAttachment* node, f32 dt); // 0xDC: called by what it is attached to (func_001BAC28)
-    void (*m34)(Collider* self, void* src, s32 flag);    // 0xE0: take src's meshes (func_001BC368)
-    void (*m35)(Collider* self, s32* index, Collider** list); // 0xE4: number the parts (func_001BC760)
-    void* m36;                                      // 0xE8: func_001BC828
-    void* m37;                                      // 0xEC: func_001BC978
-    s32 (*m38)(Collider* self, Collider* other);              // 0xF0: func_001B8A08
-    // 0xF4: collide this object with a part of another body (func_00187F40 is one);
+    void (*applyPendingImpulse)(Collider* self, s32 moved);          // 0xD0: slot 48, add the pending vectors into the velocity and spin, then the parts' (ApplyColliderPendingImpulse)
+    void (*applyPendingImpulseHalfStep)(Collider* self, s32 moved);  // 0xD4: slot 49, the same over half a step (ApplyColliderPendingImpulseHalfStep)
+    void (*updateBounds)(Collider* self);                            // 0xD8: slot 50, the box, centre and radii of the parts (UpdateColliderBounds, UpdatePlayerBounds, ...)
+    void (*stepAttached)(Collider* self, ColliderAttachment* node, f32 dt);  // 0xDC: slot 51, run with the frame time by what it is attached to (StepCollider; IgnoreColliderAttachmentStep does nothing)
+    void (*copyMeshesInFrame)(Collider* self, void* src, s32 flag);  // 0xE0: slot 52, take src's meshes (CopyColliderMeshesInFrame)
+    void (*numberParts)(Collider* self, s32* index, Collider** list);  // 0xE4: slot 53 (NumberColliderParts)
+    void* computeImpulseResponse;           // 0xE8: slot 54, the change of motion a unit push gives the body (ComputeColliderImpulseResponse)
+    void* addParentVelocityToChildRows;     // 0xEC: slot 55 (AddParentVelocityToChildRows)
+    s32 (*testMayContact)(Collider* self, Collider* other);         // 0xF0: slot 56, whether the two may touch (TestCollidersMayContact and 11 overrides)
+    // 0xF4: slot 57, collide this object with a part of another body (CollideColliderParts);
     // BuildObjectPairContacts hands it the part, the caller's argument, the number of nodes
     // the query found, the node list, its last node and the result.
-    s32 (*m39)(Collider* self, Collider* part, s32 arg, s32 count, TreeNode03* nodes, TreeNode03* last, s32* result);
-    // 0xF8: the same without the argument, run after slot 0x39 when set.
-    s32 (*m3A)(Collider* self, Collider* part, s32 count, TreeNode03* nodes, TreeNode03* last, s32* result);
-    void* m3B;                                      // 0xFC: func_001B8B90
-    void* m3C;                                      // 0x100
-    void* m3D;                                      // 0x104
-    // 0x108: told of a solver item of one of its contacts (kind 9, 10, 0xC or a friction pass's
-    // flags | 0x10) and the contact's end that is its own: ClampTurningColliderContactLimit
+    s32 (*collideParts)(Collider* self, Collider* part, s32 arg, s32 count, TreeNode03* nodes, TreeNode03* last, s32* result);
+    // 0xF8: slot 58, the same without the argument, run after slot 57 when set
+    // (CollideTurningColliderWithObject, CollidePlayerWithObject, CollideAgentWithObject, ...).
+    s32 (*collideWithObject)(Collider* self, Collider* part, s32 count, TreeNode03* nodes, TreeNode03* last, s32* result);
+    void* addContactVertexBlendVelocity;    // 0xFC: slot 59 (AddContactVertexBlendVelocity)
+    void* computeContactValue;              // 0x100: slot 60 (ComputeTurningColliderContactValue, ComputeAgentContactValue, LatchContactObject, ...)
+    void* resolveContact;                   // 0x104: slot 61 (ResolveTurningColliderContact, ResolvePlayerContact, ...)
+    // 0x108: slot 62, told of a solver item of one of its contacts (kind 9, 10, 0xC or a friction
+    // pass's flags | 0x10) and the contact's end that is its own: ClampTurningColliderContactLimit
     // (class 0x06) and the player's and agents' overrides limit the item (ProcessColliderGroup,
     // the active-set solver's friction items).
-    ColliderContactItemFn m3E;                      // 0x108
-    void* m3F;                                      // 0x10C
-    void* m40;                                      // 0x110
-    void (*m41)(Collider* self, BodyContact* c, s32 end);  // 0x114: told of a contact (func_001B8A48)
-    void* m42;                                      // 0x118
-    void (*m43)(Collider* self);                         // 0x11C: tell the contacts (func_001B8A48)
-    void (*m44)(Collider* self);                         // 0x120: keep v140 in v370 (func_001B9680)
-    void (*m45)(Collider* self, void* out);              // 0x124: func_001B9F30
-    void* m46;                                      // 0x128: func_001BA5B0
-    s32 (*m47)(Collider* self);                          // 0x12C: func_001BBC30
+    ColliderContactItemFn clampContactLimit;
+    void* collectContacts;                  // 0x10C: slot 63, rebuild the body's contacts (CollectTurningColliderContacts, PrunePlayerContacts, ...)
+    void* releaseContacts;                  // 0x110: slot 64 (ReleasePlayerContacts, ReleasePathFollowerContacts, ReleaseTriggerZoneContacts)
+    void (*handleContact)(Collider* self, BodyContact* c, s32 end);  // 0x114: slot 65, told of a contact by slot 67 (HandleIdFilterObjectContact)
+    void* m42;                              // 0x118: slot 66, 0 in every class
+    void (*notifyContactHandlers)(Collider* self);                   // 0x11C: slot 67, run slot 65 of both ends of each contact (NotifyContactHandlers)
+    void (*savePreviousPosition)(Collider* self);                    // 0x120: slot 68, keep worldPos in v370 (SaveColliderPreviousPosition)
+    void (*capturePose)(Collider* self, void* out);                  // 0x124: slot 69, fill a record with the position, velocity and heading (CaptureColliderPose)
+    void* applyAttachedSetContact;          // 0x128: slot 70, push and steer it by the attached set it is in (ApplyColliderAttachedSetContact)
+    s32 (*prepareHit)(Collider* self);      // 0x12C: slot 71, fill in the hit a contacted part deals; 0 for none (PrepareColliderHit)
 };
 
 struct Collider : PlacedObject {
@@ -219,7 +220,7 @@ struct Collider : PlacedObject {
     f32 dragFactor;         // 0x364: 1.0 in class 0x1F
     f32 mass;               // 0x368: the prefix's mass
     u8 pad36C[0x370 - 0x36C];
-    Vec4 v370;             // 0x370: v140 kept by slot 68
+    Vec4 v370;             // 0x370: worldPos kept by slot 68
     CollisionMesh mesh;            // 0x380: the collision mesh as loaded
     CollisionMesh meshCopy;        // 0x3A4: the object's own (the same, or a copy of mesh)
     void* hook;             // 0x3C8: slot 27 calls func_001BBEB8 while it is set

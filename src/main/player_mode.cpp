@@ -273,7 +273,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             if (IsObjectAttached(self->mine)) {
                 Vec4 d;
-                Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->mine->v140), Vu0::Q(self->v140));
+                Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
                 self->heading = ArctangentOfRatio(d.y, d.x);
                 TurnColliderTowardHeading(self);
                 SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);
@@ -341,7 +341,7 @@ void StartCountedCollider(CountedCollider* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 1, (ObjectLink*)g_countedColliderLinkIds);
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
 }
 
 // Counts a touch: unless forced (flag set) it sends message 0x17 and counts one off, returning
@@ -353,16 +353,16 @@ void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag)
         CountedTouchMessage msg;
         msg.v = v;
         msg.self = self;
-        self->desc->m0E(self, 0x17, &msg);
+        self->desc->sendNotification(self, 0x17, &msg);
         self->touchesLeft = self->touchesLeft - 1;
         if (self->touchesLeft > 0) {
             return;
         }
     }
     SendEmptyMessage((MemberObject*)self->target);
-    StartSoundEffect(0x67, 0, 0, &self->v140, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+    StartSoundEffect(0x67, 0, 0, &self->worldPos, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     TriggerScriptEvent(self, 2, 0, 0);
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
 }
 
 
@@ -372,7 +372,7 @@ void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag)
 void UpdateCountedCollider(CountedCollider* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    if (g_player != 0 && 2000.0f < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(g_player->v140))))) {
+    if (g_player != 0 && 2000.0f < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(g_player->worldPos))))) {
         TakeCountedColliderTouch(self, g_player, 1);
     } else if (self->parent == 0) {
         BodyContact* c = (BodyContact*)self->contacts;
@@ -394,7 +394,7 @@ void StepCountedCollider(CountedCollider* self, f32 t)
     StepCollider(self, t);
     if (self->parent == 0) {
         RotateMatrixUpright(&self->rot, 0, (Mat3*)buf);
-        SteerColliderTowardRotation(self, (Mat3*)buf, (f32*)self->p214, (Vec4*)&g_zeroVector, (f32*)self->p218, t);
+        SteerColliderTowardRotation(self, (Mat3*)buf, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, t);
     }
 }
 
@@ -442,9 +442,9 @@ void ComputeCountedColliderWorldFrame(CountedCollider* self)
         ComputePlacedObjectWorldFrame(self);
         FrameDescHolder* src = (FrameDescHolder*)self->matrixAttachment;
         src->desc->getFrame(src, &frame);
-        u128 r0 = Vu0::RotateUntied(self->m110, Vu0::Q(frame.r[0]));
-        u128 r1 = Vu0::RotateUntied(self->m110, Vu0::Q(frame.r[1]));
-        u128 r2 = Vu0::RotateUntied(self->m110, Vu0::Q(frame.r[2]));
+        u128 r0 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[0]));
+        u128 r1 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[1]));
+        u128 r2 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[2]));
         Vu0::Q(copyB.r[0]) = r0;
         Vu0::Q(copyA.r[0]) = r0;
         Vu0::Q(copyB.r[1]) = r1;
@@ -454,7 +454,7 @@ void ComputeCountedColliderWorldFrame(CountedCollider* self)
         Vu0::Q(world.r[0]) = r0;
         Vu0::Q(world.r[1]) = r1;
         Vu0::Q(world.r[2]) = r2;
-        TransformMeshToWorld(&self->mesh, &self->meshCopy, *(Qword128*)&self->v140, &world);
+        TransformMeshToWorld(&self->mesh, &self->meshCopy, *(Qword128*)&self->worldPos, &world);
     } else {
         ComputeColliderWorldFrame(self);
     }
@@ -466,6 +466,6 @@ void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMe
 {
     HandlePlacedObjectNotification(self, kind, msg);
     if (kind == 10) {
-        CreatePooledContact(self, (void*)msg->kind, &self->v140, (void*)&g_unitZVector, 0.0f, 10, 0, 0, &self->contacts);
+        CreatePooledContact(self, (void*)msg->kind, &self->worldPos, (void*)&g_unitZVector, 0.0f, 10, 0, 0, &self->contacts);
     }
 }

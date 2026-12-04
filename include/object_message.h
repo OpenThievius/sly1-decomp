@@ -20,7 +20,7 @@ struct ObjectMessage {
     s32 key;                // 0x08: func_00198EF8
 };
 
-// A message an object receives through its slot 27 (BaseObjectDescriptor::m1B), built in a 0x50-byte local:
+// A message an object receives through its slot 27 (BaseObjectDescriptor::receiveMessage), built in a 0x50-byte local:
 // its kind, and the sender (kind 1) or quadwords (kinds 4 and 6; object_gatherer.cpp, effect.cpp,
 // pair_controller.cpp).
 struct SlotMessage {

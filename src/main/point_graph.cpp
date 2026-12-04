@@ -88,7 +88,6 @@ struct RampProfile;
 #include "object_event.h"
 struct BufferedStream;
 void MeasurePointGraphEdges(PointGraph* m);
-// NEAR: the frame, calls and branch shape match; the saved registers are swapped (retail keeps the input base in $s2 and the moving "last" pointer in $s3, ours the other way round), which changes 18 lines.
 
 s32 IsPointPathShortcutBlocked(void* self, Vec4* a, Vec4* b);
 // Up to d spans between two points of the graph (0xE0 bytes for d = 2: two ColliderSpans).
@@ -157,9 +156,9 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
     FillMemory(&rec, 0, 0x80);
     n = 0x34;
     rec.callback = (void*)DrawModelPart;
-    rec.state = self->sub22C;
+    rec.state = self->model;
     rec.owner = self;
-    BuildMatrixFromRotationAndTranslation(&self->v140, &self->m110, &rec.m);
+    BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &rec.m);
     if (self->drawPartCount <= 0x33) {
         n = self->drawPartCount;
     }
@@ -334,7 +333,7 @@ void LeaveSeekingAgentState(SeekingAgent* self, s32 mode)
         }
     } else {
         if (self->keySceneMode == 1) {
-            self->desc05()->m4F(self, 0);
+            self->desc05()->setMode(self, 0);
         }
     }
 }
@@ -353,7 +352,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
             for (i = 0, slot = self->objects; i < self->objectCount; slot++, i++) {
                 void* n = *slot;
                 if (IsObjectAttached((BaseObject*)n) != 0) {
-                    SetAgentGoalPoint(self, &((PlacedObject*)n)->v140);
+                    SetAgentGoalPoint(self, &((PlacedObject*)n)->worldPos);
                     break;
                 }
             }
@@ -365,7 +364,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
                 GetObjectWorldPosition((BaseObject*)self->walkTarget, (Vec4*)tmp);
                 SetAgentGoalPoint(self, (Vec4*)tmp);
             } else {
-                SetAgentGoalPoint(self, &self->v140);
+                SetAgentGoalPoint(self, &self->worldPos);
             }
         } else {
             UpdateAgentGoal(self, flag);
@@ -414,7 +413,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
             if (other == 0 || other == self) {
                 break;
             }
-            Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(other->v140), Vu0::Q(self->v140));
+            Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
             a = ArctangentOfRatio(tmp.y, tmp.x);
             SetAgentFacingAngles(self, a, 0.0f);
         }
@@ -431,7 +430,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         if (*(void**)((u8*)self->statePlayer + 8) != self->data.keyAnimation) {
             break;
         }
-        Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(*(Vec4*)g_camera->position), Vu0::Q(self->v140));
+        Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(*(Vec4*)g_camera->position), Vu0::Q(self->worldPos));
         a = ArctangentOfRatio(tmp.y, tmp.x);
         SetAgentFacingAngles(self, a, 0.0f);
         break;
@@ -440,7 +439,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         if (self->requestInPool == 0) {
             break;
         }
-        Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(((PlacedObject*)self->partner)->v140));
+        Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(((PlacedObject*)self->partner)->worldPos));
         a = ArctangentOfRatio(tmp.y, tmp.x);
         if (self->state == 0x10) {
             a = WrapAngle(a + 4.0f);
@@ -472,7 +471,7 @@ s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 a1)
 // (for kind 0) is in the partner's object pool, then lets the agent accept it.
 s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* arg)
 {
-    if (self->desc05()->m4B(self, arg->kind)) {
+    if (self->desc05()->isImmuneToHit(self, arg->kind)) {
         return 0;
     }
     self->requestInPool = 0;
@@ -501,7 +500,7 @@ s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, ObjectEvent* ev)
     }
     args.receiver = self;
     args.source = ev->source;
-    self->desc->m0E(self, 0x17, &args);
+    self->desc->sendNotification(self, 0x17, &args);
     return 1;
 }
 
@@ -578,7 +577,6 @@ void StartSeekingAgentEffect(SeekingAgent* self, s32 flag, PlacedObject* extra)
     }
 }
 
-// was NEAR: GCC folds the final return 1/return 0 into sltiu/xori; retail keeps li v0,16 + bne and a separate move v0,zero tail
 
 s32 GetSeekingAgentStateKind(SeekingAgent* self)
 {

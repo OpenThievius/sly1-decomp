@@ -35,8 +35,8 @@ struct MaskedQueueEntry {
 
 // Class 0x20's descriptor: 0x03's slots, then two more (slot n at 0x10 + 4n).
 struct MaskedColliderDescriptor : ColliderDescriptor {
-    void (*m48)(MaskedCollider* self);                         // 0x130: slot 72 (func_0013D278)
-    void* m49;                                      // 0x134: slot 73
+    void (*handleActivation)(MaskedCollider* self);  // 0x130: slot 72, the activation slot: release the queued objects (HandleMaskedColliderActivation; ReleaseCountedObject, ReleasePooledHolder)
+    void* m49;                              // 0x134: slot 73, 0 in this class and every class under it
 };
 
 struct MaskedCollider : Collider {
@@ -44,7 +44,7 @@ struct MaskedCollider : Collider {
     MaskedQueueEntry slots[16];       // 0x554: func_0013D868, 0013D8B0, 0013D900, 0013D950 append (kind 0, 1, 2, 3)
     s32 receiverKey;        // 0x614: a key for func_0015A418, -1 at set-up
     BaseObject* receiver;   // 0x618: the object it found (slot 10, func_00159478 when f614 is -1)
-    s32 radiusKind;         // 0x61C: which radius slot 72 sends (0 radius3CC or f2A4, 1 radius3D0 or f2A8)
+    s32 radiusKind;         // 0x61C: which radius slot 72 sends (0 radius3CC or f2A4, 1 radius3D0 or boundRadius)
     f32 f620;               // 0x620: sent to f618 with the radius (slot 72)
     f32 impulseScale;       // 0x624: 1.0 at set-up
     f32 scaleMin;           // 0x628: 0.8 at set-up

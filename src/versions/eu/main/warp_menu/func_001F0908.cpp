@@ -27,7 +27,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
             AnimEvent* en = &self->closeAnimation->startList[i];
             if (en->kind == 10) {
                 BaseObject* n = FindFirstObjectById(self->world, 0x104, en->a8.i, self);
-                if (n != 0) n->desc->m02(n);
+                if (n != 0) n->desc->addToParent(n);
             }
         }
     }

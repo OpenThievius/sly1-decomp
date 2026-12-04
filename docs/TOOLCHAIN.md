@@ -327,7 +327,7 @@ walls are at the end.
   never wait for (func_001D87C8, func_001C75B0, func_0017ABE8, func_001A00A0,
   func_0015BC78 "The weight slot is a cast's copy"). If a near miss stores into
   its own `Vec4 k` or `Slot`, pass `Vu0::Scalar(...)` straight through instead.
-- **Call through the descriptor member** (`self->desc02()->m20(...)`), not
+- **Call through the descriptor member** (`self->desc02()->setVelocity(...)`), not
   through a cast array of function pointers. Then both sides of the alias test
   have a flag (func_001EB698). `RotateMembers` and `Vec::ScalarAtValue` read
   rows and members as members (func_001980B0, func_001C75B0, func_001719E8).

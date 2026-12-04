@@ -158,8 +158,8 @@ extern "C" f32 Cosine(f32 x);
 // Runs the class's methods 1 and 2 in turn.
 void InitObject(BaseObject* self)
 {
-    self->desc->m01(self);
-    self->desc->m02(self);
+    self->desc->applyClassDefaults(self);
+    self->desc->addToParent(self);
 }
 
 // Runs script event 0 (the start event) on the object.
@@ -183,15 +183,15 @@ void AddObjectToParentList(BaseObject* self)
     }
     AppendToList(sub, self);
     if (IsObjectAttached(self) != 0) {
-        self->desc->m04(self);
+        self->desc->attach(self);
     }
 }
 
 // Calls the class's method 6 and then sends notification 1.
 void AttachObject(BaseObject* self)
 {
-    self->desc->m06(self);
-    self->desc->m0E(self, 1, self);
+    self->desc->registerInWorld(self);
+    self->desc->sendNotification(self, 1, self);
 }
 
 // Does nothing: the base class has nothing to register.
@@ -213,7 +213,7 @@ void RemoveObjectFromParentList(BaseObject* self)
     if (IsInList(sub, self) != 0) {
         if (IsObjectAttached(self) != 0) {
             RemoveFromList(sub, self);
-            self->desc->m05(self);
+            self->desc->detach(self);
             return;
         }
         RemoveFromList(sub, self);
@@ -249,8 +249,8 @@ void AddObjectKeyIfLevelInRange(BaseObject* self, void* target)
 // Calls the class's method 7 and then sends notification 2.
 void DetachObject(BaseObject* self)
 {
-    self->desc->m07(self);
-    self->desc->m0E(self, 2, self);
+    self->desc->unregisterFromWorld(self);
+    self->desc->sendNotification(self, 2, self);
 }
 
 // Does nothing: the base class has nothing to unregister.
@@ -259,17 +259,17 @@ void UnregisterObject(BaseObject* self)
     (void)self;
 }
 
-// When the object is attached, calls the class's resolve methods (0xF if any, then 0x10) and then
-// method 3 (start).
+// When the object is attached, calls the class's postLoad (slot 15, if any) and start (slot 16),
+// then removeFromParent (slot 3).
 void ResolveAndStartObject(BaseObject* self)
 {
     if (IsObjectAttached(self)) {
-        void (*f)(BaseObject*) = self->desc->m0F;
+        void (*f)(BaseObject*) = self->desc->postLoad;
         if (f) {
             f(self);
         }
-        self->desc->m10(self);
-        self->desc->m03(self);
+        self->desc->start(self);
+        self->desc->removeFromParent(self);
     }
 }
 
@@ -292,9 +292,9 @@ s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target)
 // Moves the object under parent: calls method 3 before and method 2 after the change.
 void ReparentObject(BaseObject* self, BaseObject* parent)
 {
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
     self->parent = parent;
-    self->desc->m02(self);
+    self->desc->addToParent(self);
 }
 
 // Whether the object and every parent above it is in its parent's list (the world's list at the
@@ -333,14 +333,14 @@ LINKER_REMNANT(func_00183050);
 BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent)
 {
     BaseObject* r = (BaseObject*)CreateTypedRecord(self->desc->id, world, parent, self->id, -1);
-    r->desc->m08(r, self);
+    r->desc->cloneFrom(r, self);
     return r;
 }
 
 // Has the object copy the data of src through its class's method 9.
 void CloneObject(BaseObject* self, BaseObject* src)
 {
-    self->desc->m09(self, src);
+    self->desc->copyFrom(self, src);
 }
 
 // Copies another object's data into this one: its keyed list and script scope are duplicated (and
@@ -419,21 +419,21 @@ void RemoveObjectCallback(BaseObject* self, void* fn, void* ctx)
 // context.
 void AddObjectListener(BaseObject* self, BaseObject* src)
 {
-    AddCallbackNode(self->world, &self->callbacks, (void*)src->desc->m0D, src);
+    AddCallbackNode(self->world, &self->callbacks, (void*)src->desc->handleNotification, src);
 }
 
 // Removes the listener AddObjectListener registered for src.
 void RemoveObjectListener(BaseObject* self, BaseObject* src)
 {
-    RemoveCallbackNode(self->world, &self->callbacks, (void*)src->desc->m0D, src);
+    RemoveCallbackNode(self->world, &self->callbacks, (void*)src->desc->handleNotification, src);
 }
 
 // Sends a notification kind to the object: first its own handler (method 0xD), then every
 // callback registered on it with the kind and argument.
 void SendObjectNotification(BaseObject* self, s32 kind, void* arg)
 {
-    if (self->desc->m0D != 0) {
-        self->desc->m0D(self, kind, arg);
+    if (self->desc->handleNotification != 0) {
+        self->desc->handleNotification(self, kind, arg);
     }
     ObjectCallback* n = self->callbacks;
     while (n) { void* c = n->ctx; void (*f)(void*, s32, void*) = n->fn; n = n->next; f(c, kind, arg); }
@@ -770,7 +770,7 @@ void AddConeVolumeToWorldList(ConeVolume* self)
     void (*fn)(BaseObject*);
 
     AppendToList(&self->world->coneVolumes, self);
-    fn = self->desc->m12;
+    fn = self->desc->recomputeFrame;
     if (fn != 0) fn(self);
 }
 
@@ -908,7 +908,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
         f32 r[4];
         FitReciprocalThroughPoints(&r[0], &r[1], self->rangeMin, 1.0f, self->rangeMax, 0.0f);
         CopyWordsToWriter(&w, 4, 1, (u32*)r, 0x19);
-        CopyWordsToWriter(&w, 8, 1, (u32*)&self->v140, 0x1A);
+        CopyWordsToWriter(&w, 8, 1, (u32*)&self->worldPos, 0x1A);
         WriteVifMscal(&w, g_coneProgramMode1);
         break;
     }
@@ -924,10 +924,10 @@ void RefreshConeVolumeShape(ConeVolume* self)
         Vec4& far = self->planes[4];
         Vec4& near = self->planes[5];
         for (s32 i = 0; i < 4; i++) {
-            self->planes[i].w = -Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->v140), Vu0::Vec::Of(self->planes[i])));
+            self->planes[i].w = -Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[i])));
         }
         Vu0::Q(self->planes[4]) = Vu0::Q(self->basis.r[0]);
-        far.w = -self->rangeMax - Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(self->v140), Vu0::Vec::Of(self->planes[4])));
+        far.w = -self->rangeMax - Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[4])));
         f32 proj[4][4];
         f32 view[4][4];
         f32 ramp[2][4];
@@ -935,9 +935,9 @@ void RefreshConeVolumeShape(ConeVolume* self)
         f32 zero = 0.0f;
         u128 neg = Vu0::ScalarInGpr(-1.0f);
         Vu0::Q(self->planes[5]) = Vu0::MulX(Vu0::Q(self->basis.r[0]), neg);
-        near.w = 50.0f - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->v140), Vu0::Vec::Of(self->planes[5])));
+        near.w = 50.0f - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[5])));
         BuildProjectionMatrix((Mat4*)proj, one / self->tangentX, one / self->tangentY, zero, zero, 50.0f, self->rangeMax);
-        BuildViewProjectionMatrix((f32*)&self->v140, (f32*)&self->basis, proj, (Quad16*)view);
+        BuildViewProjectionMatrix((f32*)&self->worldPos, (f32*)&self->basis, proj, (Quad16*)view);
         Vu0::Q(d) = Vu0::MulX(Vu0::Q(d), Vu0::ScalarInGpr(-1.0f));
         if (self->mode == 2) {
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioX, &ramp[0][0], &ramp[1][0]);
@@ -1111,7 +1111,7 @@ void UpdateConeVolumeBounds(ConeVolume* self)
         self->mask = 0x0FFFFFFF;
         break;
     case 1:
-        QueryValueListMask((ValueListObject*)self->world->valueListObject, self->rangeMax, (u128*)&self->v140, &self->mask);
+        QueryValueListMask((ValueListObject*)self->world->valueListObject, self->rangeMax, (u128*)&self->worldPos, &self->mask);
         break;
     case 2:
     case 3: {
@@ -1125,7 +1125,7 @@ void UpdateConeVolumeBounds(ConeVolume* self)
         Vu0::Q(v) = Vu0::Sub(Vu0::Q(rim), Vu0::Q(apex));
         f32 r = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(v)));
         Vu0::Q(v) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->rangeMax * 0.5f));
-        Vu0::Q(center) = Vu0::Add(Vu0::Q(self->v140), Vu0::Q(v));
+        Vu0::Q(center) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(v));
         QueryValueListMask((ValueListObject*)self->world->valueListObject, r, (u128*)&center, &self->mask);
         break;
     }

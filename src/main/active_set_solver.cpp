@@ -110,7 +110,7 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     f.fn = (void*)DrawModelPart;
     f.copy = self->block;
     f.object = s1;
-    f.record = s1->sub22C;
+    f.record = s1->model;
     i = 0;
     // retail's call passes the frame's own rows as the result's place, which an assignment of the
     // returned matrix does not
@@ -506,7 +506,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 a1, s32 n, BodyContact*
         for (s32 j = 0; j < 2; j++) {
             Collider* h = FindHandlerForSlot(end[j].part, 0x108);
             if (h != 0) {
-                ColliderContactItemFn fn = h->desc03()->m3E;
+                ColliderContactItemFn fn = h->desc03()->clampContactLimit;
                 if (fn != 0) {
                     fn(h, a1 | 0x10, it, j, dt);
                 }
@@ -594,11 +594,11 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 n, s32* counts, Colli
                 Vec4 ang;
                 Vec4 linLocal;
                 Vec4 angLocal;
-                ComputeColliderPointVelocity(parent, &body->v140, (ImpulseRow*)up, &lin);
+                ComputeColliderPointVelocity(parent, &body->worldPos, (ImpulseRow*)up, &lin);
                 Vu0::Q(lin) = Vu0::Sub(Vu0::Vec::Of(own->lin), Vu0::Vec::Of(lin)).q;
                 Vu0::Q(ang) = Vu0::Sub(Vu0::Vec::Of(own->ang), Vu0::Vec::Of(up->ang)).q;
-                Vu0::Q(linLocal) = Vu0::RotateTransposed(parent->m110, Vu0::Vec::Of(lin)).q;
-                Vu0::Q(angLocal) = Vu0::RotateTransposed(parent->m110, Vu0::Vec::Of(ang)).q;
+                Vu0::Q(linLocal) = Vu0::RotateTransposed(parent->worldRot, Vu0::Vec::Of(lin)).q;
+                Vu0::Q(angLocal) = Vu0::RotateTransposed(parent->worldRot, Vu0::Vec::Of(ang)).q;
                 ConstrainColliderVector(body, &body->v440, &linLocal, &linLocal, 0);
                 ConstrainColliderVector(body, &body->v460, &angLocal, &angLocal, 0);
                 AddLimited(&body->v490, &linLocal, maxLinSq, maxLin);

@@ -288,9 +288,9 @@ void MoveObjectToCamera(CameraPositionedObject* self, f32 dt)
     Vec4* src = (Vec4*)g_camera->position;
     Vec4 q = *src;
     if (self->followHeight == 0) {
-        q.z = self->v140.z;
+        q.z = self->worldPos.z;
     }
-    self->desc02()->m1D(self, &q);
+    self->desc02()->setPosition(self, &q);
 }
 
 // Links count slots of v bytes from the pool's base into a singly linked free list (each slot's
@@ -404,7 +404,7 @@ void LoadStateGraph(StateGraph* self, BufferedStream* s)
             s32 c = ReadBufferedS16(s);
             BaseObject* o = CreateTypedRecord(kind, self->world, self->parent, b, c);
             e->anim = (Animation*)o;
-            o->desc->m0A(o, s);
+            o->desc->load(o, s);
             ResolveAndStartObject(o);
         }
     }
@@ -868,7 +868,7 @@ void CallStateWalkerListeners(StateWalker* self, s32 a, void* b)
 {
     BaseObject* o = (BaseObject*)self->object;
     if (o != 0) {
-        o->desc->m0E(o, a, b);
+        o->desc->sendNotification(o, a, b);
     }
     QueuedCall* link = self->calls;
     if (link != 0) {
@@ -884,7 +884,7 @@ void CallStateWalkerListeners(StateWalker* self, s32 a, void* b)
 // Adds a listener for the walker's messages to its call list (AddCallbackNode on the world).
 void AddStateWalkerListener(StateWalker* self, PlacedObject** p)
 {
-    AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (void*)(*p)->link40.prev, p);
+    AddCallbackNode(self->owner->world, (ObjectCallback**)&self->calls, (void*)(*p)->pendingStartLink.prev, p);
 }
 
 // Triggers script event 0xE on the graph with the walker and the keys of the two states (-1 for
@@ -960,7 +960,7 @@ void ResolveFlashlightAgentObjects(FlashlightAgent* self)
             if (MatchesObjectId(*list, self->beamId) != 0) {
                 best = (s32)*list;
             } else {
-                (*list)->desc->m03(*list);
+                (*list)->desc->removeFromParent(*list);
             }
             list++;
             count--;
@@ -1055,7 +1055,7 @@ s32 CanFlashlightAgentSeeTarget(FlashlightAgent* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0 || self->blinded != 0) return 0;
     if (self->alwaysSees != 0) return 1;
-    PlacedObject* target = (PlacedObject*)self->desc08()->m62(self);
+    PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
     if (target != 0) {
         if (self->beam == 0 || self->state == 0xB || self->state == 0x10) return 0;
         Vec4 a;
@@ -1063,14 +1063,14 @@ s32 CanFlashlightAgentSeeTarget(FlashlightAgent* self)
             if (((TurningCollider*)target)->groundContact != 0) {
                 a = ((TurningCollider*)target)->groundContactPoint;
             } else {
-                a = target->v140;
+                a = target->worldPos;
                 a.z -= 70.0f;
             }
         } else {
-            a = target->v140;
+            a = target->worldPos;
         }
         Vec4 delta;
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(a), Vu0::Q(self->v140));
+        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(a), Vu0::Q(self->worldPos));
         f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta))));
         s32 near;
         if (self->closeZone != 0) {
@@ -1111,7 +1111,7 @@ s32 CanFlashlightAgentSeeTarget(FlashlightAgent* self)
             n = 4;
             break;
         }
-        Vec4* pos = self->sightOrigin != 0 ? &self->sightOrigin->v140 : &self->v140;
+        Vec4* pos = self->sightOrigin != 0 ? &self->sightOrigin->worldPos : &self->worldPos;
         PushBackMemoryMark();
         Vec4 lo = *pos;
         Vec4 hi = *pos;
@@ -1180,7 +1180,7 @@ void AimFlashlightBeam(FlashlightAgent *self) {
             t->target = self;
             t->point = *(Vec4 *)g_defaultLookPoint;
         } else {
-            res = (s32)self->desc08()->m62(self);
+            res = (s32)self->desc08()->selectTarget(self);
             if (res != 0) {
                 t->target = (void *)res;
                 t->point = *(Vec4 *)&g_zeroVector;
@@ -1213,7 +1213,7 @@ void EnterFlashlightAgentState(FlashlightAgent* self, s32 evt, Animation* arg)
     case 0xB: {
         BaseObject* p = ((BaseObject*)self->beam);
         if (p != 0) {
-            p->desc->m03(p);
+            p->desc->removeFromParent(p);
         }
         ReleaseSoundLevel((SoundLevelEntry*)self->soundLevel);
         self->soundLevel = 0;
@@ -1230,7 +1230,7 @@ s32 CanFlashlightAgentAttackTarget(FlashlightAgent* self)
     if (CanAgentAttackTarget(self) == 0) {
         return 0;
     }
-    return self->desc08()->m57(self);
+    return self->desc08()->canSeeTarget(self);
 }
 
 // The agent's answer to a search poll: 1 in state 11, 2 in state 6 once a clip has ended and

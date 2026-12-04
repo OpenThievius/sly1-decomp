@@ -15,14 +15,14 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm() != 0) {
         AnimationPlayer* src = self->modeAnimPlayer;
         if (src == 0 || src->speed == 0.0f) {
-            self->desc05()->m50(self);
+            self->desc05()->finishHit(self);
         } else {
             if (pad->flags & 0x40) {
                 ClearPadPressedBits(pad, 0x40);
                 self->buttonPressTime = g_gameTime;
             }
             if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_jetpackButtonWindow[0]) {
-                self->desc05()->m50(self);
+                self->desc05()->finishHit(self);
             }
         }
     }
@@ -43,7 +43,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     case JETPACK_MODE_FALL: {
         Vec4 at;
         Vec4 pos;
-        TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->v140, &at);
+        TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &at);
         f32 u = (at.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
         f32 v = (at.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
         ApproachValueWithRamp(self->aimX, u + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
@@ -76,7 +76,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         ProjectPointToCamera(g_camera, &pos, (f32*)((u8*)&g_spinningSpriteElement + 0x580));
         for (i = 0; i < 2; i++) {
             Vec4 dir;
-            *(Vu0::Vec*)&dir = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->turnedParts[i]->v140));
+            *(Vu0::Vec*)&dir = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->turnedParts[i]->worldPos));
             BuildBasisFromXAndZHint(&dir, &g_unitZVector, &mats[i]);
             TransformRotationBetweenFrames(0, (PlacedObject*)self->turnedParts[i]->parent, &mats[i], &mats[i]);
         }
@@ -109,7 +109,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vec4 rel;
         Mat3 tilt;
         Vec4 axis;
-        TransformPointBetweenFrames(0, (PlacedObject*)self->f668, &((PlacedObject*)self->aimFrame)->v140, &rel);
+        TransformPointBetweenFrames(0, (PlacedObject*)self->f668, &((PlacedObject*)self->aimFrame)->worldPos, &rel);
         f32 sx = pad->stickX;
         if (rel.x < 0.0f) {
             sx = -sx;
@@ -117,12 +117,12 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         BuildAxisAngleMatrix(&g_unitXVector, g_jetpackPitchCoefficients[0] + sx * (g_jetpackPitchCoefficients[1] + sx * g_jetpackPitchCoefficients[2]), &pitch);
         f32 sy = pad->stickY;
         BuildAxisAngleMatrix(&g_unitYVector, g_jetpackYawCoefficients[0] + sy * (g_jetpackYawCoefficients[1] + sy * g_jetpackYawCoefficients[2]), &yaw);
-        *(Vu0::Vec*)&to = Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)self->aimFrame)->v140), Vu0::Vec::Of(self->v140));
+        *(Vu0::Vec*)&to = Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)self->aimFrame)->worldPos), Vu0::Vec::Of(self->worldPos));
         BuildBasisFromXAndZHint(&to, &g_unitZVector, &face);
-        f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->v150), Vu0::Q(self->v150))));
+        f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
         f32 angle = ClampBetween(g_jetpackTiltCoefficients[0] + speed * (g_jetpackTiltCoefficients[1] + speed * g_jetpackTiltCoefficients[2]), g_jetpackTiltLimits[0], g_jetpackTiltLimits[1]);
         Vu0::Vec n;
-        n.q = Vu0::FromFloats(-self->v150.y, self->v150.x, 0.0f);
+        n.q = Vu0::FromFloats(-self->velocity.y, self->velocity.x, 0.0f);
         *(Vu0::Vec*)&axis = n;
         *(Vu0::Vec*)&axis = Vu0::NormalizeOr(Vu0::Vec::Of(axis), Vu0::Vec::Of(g_unitXVector));
         BuildAxisAngleMatrix(&axis, angle, &tilt);
@@ -133,7 +133,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         RotationProductInto(&m2, m1, yaw);
         RotationProductInto(&m3, m2, pitch);
         self->m620 = m3;
-        Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->thirdTurnedPart->v140)).q;
+        Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->thirdTurnedPart->worldPos)).q;
         BuildBasisFromXAndZHint(&to, &g_unitZVector, &aim);
         TransformRotationBetweenFrames(0, (PlacedObject*)self->thirdTurnedPart->linkRecord->p60, &aim, &aim);
         break;
@@ -141,7 +141,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     default:
         BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->m620);
         for (i = 0; i < 2; i++) {
-            mats[i] = self->turnedParts[i]->m1A0;
+            mats[i] = self->turnedParts[i]->initialRot;
         }
         aim = g_identityMatrix;
         break;
@@ -149,12 +149,12 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     Mat3 rot;
     for (i = 0; i < 2; i++) {
         ApproachRotationWithRamp(&self->turnedParts[i]->rot, &mats[i], (RampProfile*)g_jetpackPartRotationRamp, dt, &rot, 0);
-        self->turnedParts[i]->desc02()->m1E(self->turnedParts[i], &rot);
+        self->turnedParts[i]->desc02()->setRotation(self->turnedParts[i], &rot);
     }
     if (self->thirdTurnedPart->orientationAttachment == 0) {
-        MulRotationRowsIndexed(&aim, aim, self->thirdTurnedPart->m1A0);
+        MulRotationRowsIndexed(&aim, aim, self->thirdTurnedPart->initialRot);
         ApproachRotationWithRamp(&self->thirdTurnedPart->rot, &aim, (RampProfile*)g_jetpackAimRotationRamp, dt, &rot, 0);
-        self->thirdTurnedPart->desc02()->m1E(self->thirdTurnedPart, &rot);
+        self->thirdTurnedPart->desc02()->setRotation(self->thirdTurnedPart, &rot);
     }
     HandleStepSequenceSkipButtons(self, pad);
     ClearRootTries(self);

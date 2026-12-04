@@ -135,7 +135,7 @@ void StepPlayerInAir(Player* self)
         if (0.0001f < self->stickLevel) {
             ComputePolarOffset((Vec3*)&a, self->stickHeading, self->stickLevel * self->jumpSpeed, 0.0f);
             Vu0::Q(b) = Vu0::Add(Vu0::Q(self->steerDirection), Vu0::Q(a));
-            b.z = self->v150.z;
+            b.z = self->velocity.z;
             SteerColliderTowardPosition(self, 0, 0, &b, g_launchedVelocityGain, g_gameClock.dt);
         }
         break;
@@ -149,7 +149,7 @@ void StepPlayerInAir(Player* self)
         if (((AnimationPlayer*)self->stateAnimPlayer)->time < t0) {
             b = g_zeroVector;
         } else {
-            Vu0::Q(b) = Vu0::FromFloats(0.0f, 0.0f, self->v150.z);
+            Vu0::Q(b) = Vu0::FromFloats(0.0f, 0.0f, self->velocity.z);
         }
         SteerColliderTowardPosition(self, 0, 0, &b, g_diveCollectionVelocityGain, g_gameClock.dt);
         break;
@@ -170,7 +170,7 @@ void StepPlayerInAir(Player* self)
         Vec4 c;
         Mat3 m;
         Vec4 r;
-        a = self->v150;
+        a = self->velocity;
         a.z = 0.0f;
         const u128& fb = Vu0::Q(g_unitXVector);
         Vu0::Vec v = Vu0::Vec::Of(a);
@@ -208,8 +208,8 @@ void StepPlayerInAir(Player* self)
         c.x = s * (x - len);
         if (self->subState != PLAYER_SUBSTATE_LAUNCHED) {
             f32 speed = self->gravityScale;
-            if (self->v150.z < g_airFallSpeedLimit * Fpu::Sqrt(speed)) {
-                c.z = (g_airFallSpeedLimit * Fpu::Sqrt(speed) - self->v150.z) * g_airFallLimitGain;
+            if (self->velocity.z < g_airFallSpeedLimit * Fpu::Sqrt(speed)) {
+                c.z = (g_airFallSpeedLimit * Fpu::Sqrt(speed) - self->velocity.z) * g_airFallLimitGain;
             }
         }
         Vu0::Q(r) = Vu0::Rotate(m, Vu0::Q(c));
@@ -225,7 +225,7 @@ static inline void StartPlayerLeap(Player* p, f32 t, const Vec4& aim, const Vec4
     ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = aim;
     ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
     ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = land;
-    ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + t * p->gravity.z;
+    ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->velocity.z + t * p->gravity.z;
 }
 
 // v made a unit vector, or the fallback when shorter than 1e-4; its length.
@@ -273,7 +273,7 @@ void ControlPlayerInAir(Player* p, PadRecord* pad)
         if ((p->subState != 0 || p->jumpStickPhase == 3) && p->steerKeepsDirection == 0) {
             Vec4 dir;
             Vec4 side;
-            dir = p->v150;
+            dir = p->velocity;
             dir.z = 0.0f;
             f32 speed = Vu0::ToFloat(NormalizeVectorOr(dir, g_unitXVector));
             f32 d = SplitVectorAlongAxis(&aim, &dir, 0, &side);
@@ -304,13 +304,13 @@ void ControlPlayerInAir(Player* p, PadRecord* pad)
         f32 t;
         f32 cost;
         for (ListedCollisionPart* q = (ListedCollisionPart*)g_partList.head; q != 0; q = *(ListedCollisionPart**)&q->listLink) {
-            if (360000.0f < GroundDistanceSquared(q->v140, p->v140)) {
+            if (360000.0f < GroundDistanceSquared(q->worldPos, p->worldPos)) {
                 continue;
             }
-            if (q->v140.z + q->maxHeightAbove < p->v140.z) {
+            if (q->worldPos.z + q->maxHeightAbove < p->worldPos.z) {
                 continue;
             }
-            ScorePlayerTargetPlacement(p, &p->v150, q, &q->v140, 0, &t, &cost, &aim, &land);
+            ScorePlayerTargetPlacement(p, &p->velocity, q, &q->worldPos, 0, &t, &cost, &aim, &land);
             if (bestCost < cost) {
                 continue;
             }
@@ -319,12 +319,12 @@ void ControlPlayerInAir(Player* p, PadRecord* pad)
             Vec4 end;
             f32 a;
             f32 b;
-            Vu0::Q(rel) = Vu0::Sub(Vu0::Q(p->v140), Vu0::Q(q->pos));
-            Vu0::Q(dv) = Vu0::Sub(Vu0::Q(p->v150), Vu0::Q(q->v150));
+            Vu0::Q(rel) = Vu0::Sub(Vu0::Q(p->worldPos), Vu0::Q(q->pos));
+            Vu0::Q(dv) = Vu0::Sub(Vu0::Q(p->velocity), Vu0::Q(q->velocity));
             Vu0::Q(end) = Vu0::MulAddX(Vu0::Q(rel), Vu0::Q(dv), Vu0::Scalar(MinF(0.25f, t)));
             rel.z = end.z = 0.0f;
             MeasurePointToSegment((Vec4*)&g_zeroVector, &rel, &end, &a, &b);
-            if ((100.0f < b || a == 0.0f) && (25.0f < b || 0.0f < p->v150.z)) {
+            if ((100.0f < b || a == 0.0f) && (25.0f < b || 0.0f < p->velocity.z)) {
                 continue;
             }
             best = q;
@@ -344,20 +344,20 @@ void ControlPlayerInAir(Player* p, PadRecord* pad)
             f32 a;
             f32 b;
             ConvertPositionToWorld(q, &pos);
-            if (360000.0f < GroundDistanceSquared(pos, p->v140)) {
+            if (360000.0f < GroundDistanceSquared(pos, p->worldPos)) {
                 continue;
             }
-            ScorePlayerTargetPlacement(p, (Vec4*)&p->v150, q->parent, &pos, 0, &t, &cost, &aim, &land);
+            ScorePlayerTargetPlacement(p, (Vec4*)&p->velocity, q->parent, &pos, 0, &t, &cost, &aim, &land);
             if (bestCost < cost) {
                 continue;
             }
             ComputeObjectMotionInFrame((PlacedObject*)q->parent, 0, &pos, &vel, 0, 0, 0);
-            Vu0::Q(rel) = Vu0::Sub(Vu0::Q(p->v140), Vu0::Q(pos));
-            Vu0::Q(dv) = Vu0::Sub(Vu0::Q(p->v150), Vu0::Q(vel));
+            Vu0::Q(rel) = Vu0::Sub(Vu0::Q(p->worldPos), Vu0::Q(pos));
+            Vu0::Q(dv) = Vu0::Sub(Vu0::Q(p->velocity), Vu0::Q(vel));
             Vu0::Q(end) = Vu0::MulAddX(Vu0::Q(rel), Vu0::Q(dv), Vu0::Scalar(MinF(0.25f, t)));
             rel.z = end.z = 0.0f;
             MeasurePointToSegment((Vec4*)&g_zeroVector, &rel, &end, &a, &b);
-            if ((b > q->radius || a == 0.0f) && (q->radius * 0.25f < b || 0.0f < p->v150.z)) {
+            if ((b > q->radius || a == 0.0f) && (q->radius * 0.25f < b || 0.0f < p->velocity.z)) {
                 continue;
             }
             bestPoint = q;
@@ -727,7 +727,7 @@ void SendDiveLandingEvents(Player* self)
     }
     RecordCameraTimestamp(g_camera);
     PushBackMemoryMark();
-    GatherCollidersInSphere(self->world, self, g_diveLandingRadius, &self->v140, 0, 0, &count, &list);
+    GatherCollidersInSphere(self->world, self, g_diveLandingRadius, &self->worldPos, 0, 0, &count, &list);
     for (i = 0; i < count; i++) {
         list[i]->flags538 |= (u64)0x8000 << 47;
     }
@@ -779,8 +779,8 @@ void SendDiveLandingEvents(Player* self)
             continue;
         }
         if (o->flags538 & ((u64)0x8000 << 25)) {
-            s32 out = g_diveLandingRadius < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(o->v140), Vu0::Q(self->groundContactPoint))))
-                || o->v140.z + o->radius3CC < band[0] || band[1] < o->v140.z - o->radius3CC;
+            s32 out = g_diveLandingRadius < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(o->worldPos), Vu0::Q(self->groundContactPoint))))
+                || o->worldPos.z + o->radius3CC < band[0] || band[1] < o->worldPos.z - o->radius3CC;
             if (out) {
                 continue;
             }
@@ -803,10 +803,10 @@ void SendDiveLandingEvents(Player* self)
         if (o->meshCopy.vertCount > 0) {
             ev.pos = ((Vec4*)o->meshCopy.verts)[RandomIntInRange(0, o->meshCopy.vertCount - 1)];
         } else {
-            ev.pos = o->v140;
+            ev.pos = o->worldPos;
         }
         {
-            Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(o->v140), Vu0::Vec::Of(self->groundContactPoint));
+            Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(o->worldPos), Vu0::Vec::Of(self->groundContactPoint));
             Vu0::Set(ev.velocity, Vu0::MulX(NormalizedOr(d, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(g_diveLandingPushSpeed)).q);
             ev.strength = self->mass;
             ev.strength *= g_diveLandingStrengthPerMass;
@@ -935,8 +935,8 @@ void UpdatePlayerInAir(Player* p)
             PlaceOnTargetCurve(p->targetCurve, 0, &p->heading, p->targetCurvePos);
             break;
         default:
-            if (g_airFaceVelocitySpeed < Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(p->v150), Vu0::Q(p->v150))))) {
-                p->heading = ArctangentOfRatio(p->v150.y, p->v150.x);
+            if (g_airFaceVelocitySpeed < Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(p->velocity), Vu0::Q(p->velocity))))) {
+                p->heading = ArctangentOfRatio(p->velocity.y, p->velocity.x);
             }
             break;
         case 0:
@@ -997,7 +997,7 @@ void UpdatePlayerInAir(Player* p)
     }
     switch (p->subState) {
     case 0:
-        if (p->v150.z < 0.0f) {
+        if (p->velocity.z < 0.0f) {
             SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         } else if (g_jumpSubStateDuration < g_gameTime - p->subStateStartTime) {
             if (!(D_00262D18 & 0x40) && p->jumpStickPhase != 3) {
@@ -1010,7 +1010,7 @@ void UpdatePlayerInAir(Player* p)
     case 5:
         if (p->groundContact != 0 && 0.15f < g_gameTime - p->stateStartTime) {
             SetPlayerState(p, ChoosePlayerNextState(p), -1);
-        } else if (p->v150.z < 0.0f) {
+        } else if (p->velocity.z < 0.0f) {
             SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         }
         break;
@@ -1040,7 +1040,7 @@ void UpdatePlayerInAir(Player* p)
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
-        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time) * p->gravity.z;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->velocity.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time) * p->gravity.z;
         break;
     }
     case 7:
@@ -1070,7 +1070,7 @@ void UpdatePlayerInAir(Player* p)
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
-        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time) * p->gravity.z;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->velocity.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time) * p->gravity.z;
         break;
     }
     case 10: {
@@ -1087,7 +1087,7 @@ void UpdatePlayerInAir(Player* p)
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
-        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time) * p->gravity.z;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->velocity.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time) * p->gravity.z;
         break;
     }
     case 11: {
@@ -1122,7 +1122,7 @@ void UpdatePlayerInAir(Player* p)
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
-        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time) * p->gravity.z;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->velocity.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time) * p->gravity.z;
         break;
     }
     case 12: {
@@ -1140,7 +1140,7 @@ void UpdatePlayerInAir(Player* p)
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos.z += 75.0f;
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec = c;
-        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->v150.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time) * p->gravity.z;
+        ((OwnerSnapshotAttachment*)p->selfPoseSource)->vec.z = p->velocity.z + (((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time) * p->gravity.z;
         break;
     }
     case 14: {
@@ -1166,8 +1166,8 @@ void UpdatePlayerInAir(Player* p)
     if (p->subState < 16) {
         if (p->subState >= 9) {
             f32 t = ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time + g_gameClock.dt;
-            EvaluateHermiteVectorSegment(t, 0.0f, 1.0f, &p->pos, &p->v150, &((OwnerSnapshotAttachment*)p->selfPoseSource)->pos, &((OwnerSnapshotAttachment*)p->selfPoseSource)->vec, 0, 0, &b);
-            EvaluateHermiteVectorSegment(t, t, 1.0f, &p->pos, &p->v150, &((OwnerSnapshotAttachment*)p->selfPoseSource)->pos, &((OwnerSnapshotAttachment*)p->selfPoseSource)->vec, 0, 0, &c);
+            EvaluateHermiteVectorSegment(t, 0.0f, 1.0f, &p->pos, &p->velocity, &((OwnerSnapshotAttachment*)p->selfPoseSource)->pos, &((OwnerSnapshotAttachment*)p->selfPoseSource)->vec, 0, 0, &b);
+            EvaluateHermiteVectorSegment(t, t, 1.0f, &p->pos, &p->velocity, &((OwnerSnapshotAttachment*)p->selfPoseSource)->pos, &((OwnerSnapshotAttachment*)p->selfPoseSource)->vec, 0, 0, &c);
             if (g_leapMaxVelocityChange[0] < (Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(b))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(c)))) * (t * 0.5f)) {
                 SetPlayerState(p, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             }
@@ -1218,17 +1218,17 @@ void ComputePlayerJumpVelocity(Player* self, Vec4* out)
         break;
     case 0:
     case 2:
-        z = Fpu::Sqrt(MaxF(0.0f, ((self->v140.z - (self->groundContactPoint.z + g_jumpApexHeight)) + (self->v140.z - (self->groundContactPoint.z + g_jumpApexHeight))) * self->gravity.z));
+        z = Fpu::Sqrt(MaxF(0.0f, ((self->worldPos.z - (self->groundContactPoint.z + g_jumpApexHeight)) + (self->worldPos.z - (self->groundContactPoint.z + g_jumpApexHeight))) * self->gravity.z));
         break;
     }
-    *out = self->v150;
+    *out = self->velocity;
     out->z = z;
     if (self->state == PLAYER_STATE_SWING) {
         out->z = z;
     } else {
         out->z = z;
     }
-    out->z = out->z >? self->v150.z;
+    out->z = out->z >? self->velocity.z;
 }
 
 static inline f32 EvalClampedQuadratic(const f32* poly, const f32* range, f32 z)
@@ -1248,18 +1248,18 @@ static inline f32 EvalClampedQuadratic(const f32* poly, const f32* range, f32 z)
 // original z.
 void ComputeUpwardBoostVelocity(PlacedObject* self, Vec4* out)
 {
-    *out = self->v150;
+    *out = self->velocity;
     f32 z = EvalClampedQuadratic(g_upwardBoostCurve, g_upwardBoostRange, out->z);
     out->z = z;
-    out->z = (z >? self->v150.z);
+    out->z = (z >? self->velocity.z);
 }
 // The same with a second pair of constants.
 void ComputeUpwardBoostVelocityUnitSlope(PlacedObject* self, Vec4* out)
 {
-    *out = self->v150;
+    *out = self->velocity;
     f32 z = EvalClampedQuadratic(g_upwardBoostUnitSlopeCurve, g_upwardBoostUnitSlopeRange, out->z);
     out->z = z;
-    out->z = (z >? self->v150.z);
+    out->z = (z >? self->velocity.z);
 }
 
 

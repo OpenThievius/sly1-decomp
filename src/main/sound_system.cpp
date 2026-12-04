@@ -117,13 +117,10 @@ extern SoundEntry g_soundEntries[];
 extern u8 g_soundBankLoaded[];
 extern u8 g_soundEntryLoops[];
 s32 EnsureSoundEntryBankLoaded(s32 idx);
-// NEAR: the lui of D_0026185C is scheduled before the sw of self->idx; retail stores idx first. Otherwise every instruction matches.
 
 void ComputeSoundRecordDoppler(PlayingSound* self);
 void SetSoundRecordPitch(PlayingSound* self, f32 x);
-// NEAR: first load of the chain pointer lands in $v1 and the sum in $v0, retail has them in $v0/$v1; one instruction short so the final branch targets 0x1BF028 instead of 0x1BF02C
 
-// NEAR: 23 diff lines, register allocation only: queue index in t1 (retail) vs v1 (ours), mask built in a0 vs a2, cleanup counter in t1 vs a0
 
 extern const KeyRecord g_soundBankKeys[7];
 extern "C" s32 WaitDiscReady(s32 mode);
@@ -807,8 +804,8 @@ void* GetSoundListenerPosition(void)
 {
     SwitchedCollider* p = (SwitchedCollider*)GetActiveSwitchedCollider();
     u8* r;
-    if (p != 0 && p->desc05()->m4A(p) != 0) {
-        r = (u8*)&p->v140;
+    if (p != 0 && p->desc05()->isCameraFree(p) != 0) {
+        r = (u8*)&p->worldPos;
     } else {
         r = (u8*)g_camera->position;
     }
@@ -832,11 +829,11 @@ void ComputeSoundRecordDoppler(PlayingSound* self)
         Vec4 away;
         Vec4 sourceVel;
         Vec4 listenerVel;
-        ComputeObjectMotionInFrame(source, 0, &source->v140, &sourceVel, 0, 0, 0);
-        ComputeObjectMotionInFrame(listener, 0, &listener->v140, &listenerVel, 0, 0, 0);
+        ComputeObjectMotionInFrame(source, 0, &source->worldPos, &sourceVel, 0, 0, 0);
+        ComputeObjectMotionInFrame(listener, 0, &listener->worldPos, &listenerVel, 0, 0, 0);
         Vu0::Q(rel) = Vu0::Sub(Vu0::Q(sourceVel), Vu0::Q(listenerVel));
         f32 scale = self->dopplerScale * 3600.0f;
-        Vu0::Q(away) = Vu0::Sub(Vu0::Q(listener->v140), Vu0::Q(source->v140));
+        Vu0::Q(away) = Vu0::Sub(Vu0::Q(listener->worldPos), Vu0::Q(source->worldPos));
         u128 unit = Vu0::DivX(Vu0::Q(away), Vu0::Length(Vu0::Q(away)));
         self->pitchOffset = ConvertSpeedToPitchOffset((s32)(Vu0::ToFloat(Vu0::Dot(unit, Vu0::Q(rel))) * scale * 6.24999984e-06f));
     } else {
@@ -973,7 +970,7 @@ void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, 
     U64P keep = self->link;
     FillMemory(self, 0, 0x90);
     self->link = keep;
-    if (object) position = (Quad16*)&((PlacedObject*)object)->v140;
+    if (object) position = (Quad16*)&((PlacedObject*)object)->worldPos;
     self->owner = owner;
     if (owner) *owner = self;
     self->pitch = pitch;
@@ -1198,7 +1195,7 @@ void UpdateSoundEmitters(void)
                     if (0.0f <= e->interval.value) {
                         e->voice = 0;
                     } else {
-                        if (e->object != 0) e->object->desc->m0E(e->object, 9, e);
+                        if (e->object != 0) e->object->desc->sendNotification(e->object, 9, e);
                         if (e->keepWhenFar == 0) goto kill;
                         StopSoundVoice(e->voice);
                         e->voice = 0;
@@ -1227,7 +1224,7 @@ void UpdateSoundEmitters(void)
             if (e->positional == 0) goto next;
             {
                 s1 = (u8*)&e->position;
-                if (e->object != 0) s1 = (u8*)&((PlacedObject*)e->object)->v140;
+                if (e->object != 0) s1 = (u8*)&((PlacedObject*)e->object)->worldPos;
                 r = v5(v4, s1);
                 if (e->farRange < r) {
                     if (0.0f <= e->interval.value) goto next;
@@ -1508,7 +1505,7 @@ void StartIdLinkedObject(IdLinkedObject* self)
 {
     StartPlacedObject(self);
     SetObjectLinkId(self, self->linkId);
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
 }
 
 // Links the object to the object found by id v: drops the old link (a state walker), looks the

@@ -326,7 +326,7 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
 {
     UpdateCollider(self, dt);
     if (g_timerCaptionState >= SPRINT_CAPTION_STATE_RUNNING) {
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
         return;
     }
     PlacedObject* player = (PlacedObject*)GetActiveSwitchedCollider();
@@ -338,7 +338,7 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
         if (table->changed == 0) {
             return;
         }
-        u128 d = Vu0::Sub(Vu0::Q(table->point), Vu0::Q(player->v140));
+        u128 d = Vu0::Sub(Vu0::Q(table->point), Vu0::Q(player->worldPos));
         if (Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(d, d))) < 1000.0f) {
             return;
         }
@@ -346,7 +346,7 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
     }
     for (s32 i = 0; i < self->countB; i++) {
         void* obj = self->objsB[i];
-        if (TestPointAgainstObjectShape((ObjectGatherer*)obj, &player->v140)) {
+        if (TestPointAgainstObjectShape((ObjectGatherer*)obj, &player->worldPos)) {
             GetObjectWorldPosition((BaseObject*)obj, (Vec4*)g_flagTableSaved);
             RaiseObjectFlag(self);
             break;

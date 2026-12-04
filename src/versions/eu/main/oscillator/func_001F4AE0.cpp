@@ -43,7 +43,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
     if (player == 0) {
         return;
     }
-    TransformPointBetweenFrames(0, self, &player->v140, &local);
+    TransformPointBetweenFrames(0, self, &player->worldPos, &local);
     s32 inside = IsPointInsideFaceTree((TreeNode03*)self->faceTree, (FacePoint*)&local);
     s32 near = 0;
     if (inside == 0 && self->nearCheck != 0 && __builtin_fabsf(local.z) < 300.0f) {
@@ -58,7 +58,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
         } else if (near != 0) {
             if (D_0026F388 == 0) {
                 Camera* c = g_camera;
-                u128 d = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(c->position));
+                u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(c->position));
                 u128 ones = Vu0::Ones();
                 Vu0::Q(radius) = Vu0::FromFloat(100.0f);
                 if ((Vu0::PlaneSigns(Vu0::Q(c->planes[0]), Vu0::Q(c->planes[1]), Vu0::Q(c->planes[2]), d, ones, Vu0::Q(radius)) ^ 0xF0) == 0) {

@@ -650,14 +650,14 @@ void MergeObjectLinkLists(World* ctx, PlacedObject* self, PlacedObject* other)
 {
     ListFrame frame;
     if (self != other) {
-        PlacedObject* e = (PlacedObject*)other->list60.head;
+        PlacedObject* e = (PlacedObject*)other->linkList.head;
         if (e != 0) {
             e->linkListOwner = self;
-            for (e = (PlacedObject*)e->link58.next; e != 0; e = (PlacedObject*)e->link58.next) {
+            for (e = (PlacedObject*)e->linkListEntry.next; e != 0; e = (PlacedObject*)e->linkListEntry.next) {
                 e->linkListOwner = self;
             }
         }
-        SpliceListToEnd((ObjectList*)&self->list60.head, (ObjectList*)&other->list60.head);
+        SpliceListToEnd((ObjectList*)&self->linkList.head, (ObjectList*)&other->linkList.head);
     }
 }
 
@@ -667,13 +667,13 @@ void DissolveObjectLinkList(World* self, PlacedObject* owner)
 {
     LinkListWalk it;
     PlacedObject* node;
-    BeginLinkListWalk::Of(&it, &owner->list60);
+    BeginLinkListWalk::Of(&it, &owner->linkList);
     while ((node = NextInLinkList::Of(&it)) != 0) {
         if (node != owner) {
-            RemoveFromList(&owner->list60, node);
+            RemoveFromList(&owner->linkList, node);
             node->linkListOwner = node;
-            node->list60.tail = node;
-            node->list60.head = node;
+            node->linkList.tail = node;
+            node->linkList.head = node;
         }
         QueueObjectForRegroup(self, node);
     }
@@ -706,10 +706,10 @@ void RegisterObjectGroup(World* self, FoundList* group)
     if (group->count >= 2) {
         for (s32 i = 0; i < group->count; i++) {
             PlacedObject* item = group->objects[i];
-            u32 n = item->count6C;
+            u32 n = item->linkGroupCount;
             if (n < 4) {
-                item->items70[n] = group;
-                item->count6C = n + 1;
+                item->linkGroups[n] = group;
+                item->linkGroupCount = n + 1;
             }
         }
         MergeObjectGroupMembers(self, group);
@@ -749,7 +749,7 @@ void UnregisterObjectGroup(World* self, FoundList* s)
     if (s->count >= 2) {
         for (i = 0; i < s->count; i++) {
             obj = s->objects[i];
-            RemoveValueFromArray((CountedArray*)&obj->count6C, (void**)obj->items70, s);
+            RemoveValueFromArray((CountedArray*)&obj->linkGroupCount, (void**)obj->linkGroups, s);
         }
         for (i = 0; i < s->count; i++) {
             obj = s->objects[i];
@@ -774,10 +774,10 @@ void RegroupQueuedObjects(World* self)
             PlacedObject* obj = self->regroupObjects[i];
             obj->flags &= mask;
             if (obj->linkListOwner == obj) {
-                s32 j = obj->count6C;
+                s32 j = obj->linkGroupCount;
                 j--;
                 for (; j >= 0; j--) {
-                    MergeObjectGroupMembers(self, obj->items70[j]);
+                    MergeObjectGroupMembers(self, obj->linkGroups[j]);
                 }
             }
             i--;
@@ -817,19 +817,19 @@ s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out)
 void SetPlacedObjectFrozen(PlacedObject* self, s32 flag)
 {
     if (flag != 0) {
-        self->vA0 = self->v150;
-        self->vB0 = self->v160;
-        self->f29C = 0;
+        self->frozenVelocity = self->velocity;
+        self->frozenAngularVelocity = self->angularVelocity;
+        self->eventTimerWord = 0;
         if (self->soundRecord != 0) {
             StopSoundRecord((PlayingSound*)self->soundRecord->sound, 0);
         }
-        self->desc02()->m20(self, (Vec4*)&g_zeroVector);
-        self->desc02()->m21(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
         self->flags |= (u64)1 << 38;
     } else {
         self->flags &= ~((u64)1 << 38);
-        self->desc02()->m20(self, &self->vA0);
-        self->desc02()->m21(self, &self->vB0);
+        self->desc02()->setVelocity(self, &self->frozenVelocity);
+        self->desc02()->setSpin(self, &self->frozenAngularVelocity);
         SoundRecord* c = self->soundRecord;
         if (c != 0) {
             StartSoundEffect(c->soundId, (PlayingSound**)&c->sound, (BaseObject*)self, 0, c->outerRange, c->innerRange, c->baseVolume, c->pitch, c->startParam, (f32*)&c->b14, 0);
@@ -847,8 +847,8 @@ void SetColliderFrozen(Collider* self, s32 flag)
         self->save94 = self->mode470;
         SetColliderAnchors(self, 3, 0, 3, 0);
         u128 zero = Vu0::Zero();
-        Vu0::Q(self->v170) = zero;
-        Vu0::Q(self->v180) = zero;
+        Vu0::Q(self->acceleration) = zero;
+        Vu0::Q(self->angularAcceleration) = zero;
         FreeTouchNodes(self->world, self->touching);
         self->touching = 0;
         SetPlacedObjectFrozen(self, 1);
@@ -863,14 +863,14 @@ void SetColliderFrozen(Collider* self, s32 flag)
 // camera sees a member within its radius, and moves the members into or out of the world's lists.
 void UpdateGroupsNearCamera(World* self)
 {
-    for (PlacedObject* g = (PlacedObject*)self->rootPlacedObjects.head; g != 0; g = (PlacedObject*)g->link48.next) {
+    for (PlacedObject* g = (PlacedObject*)self->rootPlacedObjects.head; g != 0; g = (PlacedObject*)g->rootListLink.next) {
         if (g->linkListOwner != g) {
             continue;
         }
-        PlacedObject* m = (PlacedObject*)g->list60.head;
+        PlacedObject* m = (PlacedObject*)g->linkList.head;
         PlacedObject* first = m;
         s32 active;
-        for (; m != 0; m = (PlacedObject*)m->link58.next) {
+        for (; m != 0; m = (PlacedObject*)m->linkListEntry.next) {
             Camera* cam = g_camera;
             s32 mode = (s32)(m->flags >> 40) & 3;
             if (mode == 1) {
@@ -882,7 +882,7 @@ void UpdateGroupsNearCamera(World* self)
             }
             if ((m->visibilityMask & cam->areaMask) == cam->areaMask) {
                 f32 r = m->fadeDistanceFar + m->boundRadius;
-                u128 diff = Vu0::Sub(Vu0::Q(m->v140), Vu0::Q(cam->position));
+                u128 diff = Vu0::Sub(Vu0::Q(m->worldPos), Vu0::Q(cam->position));
                 f32 d = Vu0::ToFloatMoved(Vu0::Dot(diff, diff));
                 if (!(r * r < d)) {
                     goto done;
@@ -914,7 +914,7 @@ void UpdateGroupsNearCamera(World* self)
                 }
                 m->flags = (m->flags & mask) | bit;
             }
-            m = (PlacedObject*)m->link58.next;
+            m = (PlacedObject*)m->linkListEntry.next;
         }
     }
 }

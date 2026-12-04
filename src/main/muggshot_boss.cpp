@@ -125,7 +125,7 @@ void DrawMuggshotBossMarkerRing(DeferredRequest* request)
     AnimRecord* texture = FindAnimRecord(0x15D);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&agent->v140, 7, (Point2*)g_ringSevenPoints, agent->keyedCount, (RingAnchor*)agent->keyedObjects, &params, request);
+    DrawAngleSortedRing(&agent->worldPos, 7, (Point2*)g_ringSevenPoints, agent->keyedCount, (RingAnchor*)agent->keyedObjects, &params, request);
 }
 
 // The static's guard (D_002649A8) is written out with the function above, so the data below
@@ -161,7 +161,7 @@ void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* args, void* arg2)
         DeferredRequest request;
         FillMemory(&request, 0, 0x80);
         request.group = 0xD;
-        request.f04 = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(args->point)), Vu0::Q(args->weights)));
+        request.f04 = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(args->point)), Vu0::Q(args->weights)));
         request.arg = self;
         request.callback = (void*)DrawMuggshotBossMarkerRing;
         QueueDeferredRequest(&request);
@@ -227,7 +227,7 @@ s32 IsMuggshotBossBlocker(void* self, BlockerQuery* rec)
         return 0;
     }
     if (IsObjectOfKind(rec->sub, 0x34) != 0) {
-        if (rec->sub->desc03()->m38(rec->sub, (Collider*)self) == 0) {
+        if (rec->sub->desc03()->testMayContact(rec->sub, (Collider*)self) == 0) {
             return 0;
         }
     }
@@ -272,12 +272,12 @@ s32 HasMuggshotBossClearLine(MuggshotBoss* self)
     if (g_gameTime < self->nextAttackTime) {
         return 0;
     }
-    sub = (SwitchedCollider*)self->desc08()->m62(self);
+    sub = (SwitchedCollider*)self->desc08()->selectTarget(self);
     if (sub == 0) {
         return 0;
     }
     if (sub->desc->flags & 8) {
-        if (sub->desc05()->m4D(sub)) {
+        if (sub->desc05()->getHitPhase(sub)) {
             return 0;
         }
     }
@@ -295,14 +295,14 @@ s32 HasMuggshotBossClearLine(MuggshotBoss* self)
             return 0;
         }
     }
-    if (IsMuggshotBossLineBlocked(self, &self->v140, &sub->v140) != 0) {
+    if (IsMuggshotBossLineBlocked(self, &self->worldPos, &sub->worldPos) != 0) {
         goto second;
     }
 one:
     return 1;
 second:
     ComputeObjectFrameAtTime((PlacedObject*)sub, 0, g_muggshotBossAimLookaheadTime, (Vec4*)loc.buf, 0, 0, 0);
-    if (IsMuggshotBossLineBlocked(self, &self->v140, loc.buf) == 0) {
+    if (IsMuggshotBossLineBlocked(self, &self->worldPos, loc.buf) == 0) {
         goto one;
     }
     return 0;
@@ -425,10 +425,10 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag)
             switch (key) {
             case MUGGSHOT_STAGE_START:
             case MUGGSHOT_STAGE_WAITING:
-                SetAgentGoalPoint(self, &self->v140);
+                SetAgentGoalPoint(self, &self->worldPos);
                 break;
             default:
-                SetAgentGoalPoint(self, &g_player->v140);
+                SetAgentGoalPoint(self, &g_player->worldPos);
                 break;
             }
         }
@@ -462,11 +462,11 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         if (g_player != 0 && g_player->stunActive != 0) {
             return;
         }
-        Agent* tgt = (Agent*)self->desc08()->m62(self);
+        Agent* tgt = (Agent*)self->desc08()->selectTarget(self);
         f32 weight;
         if (tgt != 0) {
-            f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(self->v140), Vec::Of(tgt->v140)).q,
-                                                        Vu0::Sub(Vec::Of(self->v140), Vec::Of(tgt->v140)).q)));
+            f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(tgt->worldPos)).q,
+                                                        Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(tgt->worldPos)).q)));
             f32 near = g_unitRange.Limit(((QuadraticCurve*)g_bossNearCurve)->Eval(dist));
             f32 far = g_unitRange.Limit(((QuadraticCurve*)g_bossFarCurve)->Eval(dist));
             f32 level;
@@ -475,7 +475,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         } else {
             weight = 1.0f;
         }
-        f32 heading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
+        f32 heading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
         f32 turn = __builtin_fabsf(WrapAngle(heading - self->heading));
         f32 k = g_unitRange.Clamp(((QuadraticCurve*)g_muggshotBossTurnBlendCurve)->Eval(turn));
         SetPlayerBlendWeights(self->heading, weight * k, self, self->blendItems, self->blendView);
@@ -511,13 +511,13 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         GetMuggshotBossLevelFactor(self, &level);
         f32 rest = 1.0f - level;
         f32 limit = (1.0f - rest) * g_muggshotBossLeadTimeLimits[0] + rest * g_muggshotBossLeadTimeLimits[1];
-        Agent* tgt = (Agent*)self->desc08()->m62(self);
+        Agent* tgt = (Agent*)self->desc08()->selectTarget(self);
         if (tgt != 0) {
-            f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(tgt->v140), Vec::Of(self->v140)).q,
-                                                        Vu0::Sub(Vec::Of(tgt->v140), Vec::Of(self->v140)).q)));
+            f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vec::Of(tgt->worldPos), Vec::Of(self->worldPos)).q,
+                                                        Vu0::Sub(Vec::Of(tgt->worldPos), Vec::Of(self->worldPos)).q)));
             f32 t = g_unitRange.Clamp(((QuadraticCurve*)&curve)->Eval(dist));
             ComputeObjectFrameAtTime(tgt, 0, t <? limit, &self->launchPoint, 0, 0, 0);
-            Vu0::Q(to) = Vu0::Sub(Vec::Of(self->launchPoint), Vec::Of(self->v140)).q;
+            Vu0::Q(to) = Vu0::Sub(Vec::Of(self->launchPoint), Vec::Of(self->worldPos)).q;
             SetAgentFacingAngles(self, ArctangentOfRatio(to.y, to.x), 0.0f);
         }
         break;
@@ -560,7 +560,7 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 a1, MessageBody* key
             case MUGGSHOT_STAGE_FIGHT_1:
             case MUGGSHOT_STAGE_FIGHT_2:
                 obj->target.point = self->launchPoint;
-                obj->target.point.z = self->v140.z + g_muggshotBossShotHeight;
+                obj->target.point.z = self->worldPos.z + g_muggshotBossShotHeight;
                 break;
             case MUGGSHOT_STAGE_FIGHT_3:
                 obj->target.point = self->launchPoint;

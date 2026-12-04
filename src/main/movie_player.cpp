@@ -269,7 +269,7 @@ void UnregisterContactListObject(ContactListObject* self)
 void MoveContactListObject(ContactListObject* self, s32 flag, f32 x)
 {
     if (self->ready != 0) {
-        BuildBasisFromX(&self->v150, &self->rot);
+        BuildBasisFromX(&self->velocity, &self->rot);
     }
     s32 s1 = (s32)self->positionAttachment;
     s32 s0 = (s32)self->orientationAttachment;
@@ -292,15 +292,15 @@ void LaunchContactListObject(ContactListObject* self, PlacedObject* a, Vec4* v)
     }
     if (self->ready != 0) {
         s32 still = 0;
-        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->v150))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->v150))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->v150))) < 0.0001f) {
+        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->velocity))) < 0.0001f
+            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->velocity))) < 0.0001f
+            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->velocity))) < 0.0001f) {
             still = 1;
         }
         if (!still) {
             Mat3 m;
-            BuildBasisFromX(&self->v150, &m);
-            self->desc02()->m1E(self, &m);
+            BuildBasisFromX(&self->velocity, &m);
+            self->desc02()->setRotation(self, &m);
         }
     }
 }
@@ -392,7 +392,7 @@ void LaunchContactListObjectWithoutGravity(ContactListGlider* self, PlacedObject
 {
     LaunchContactListObject(self, target, offset);
     u128 speed = Vu0::ScalarAt(self->speed6F0);
-    Vu0::Q(self->v700) = Vu0::MulX(Vu0::NormalizeOrMoved(Vu0::Q(self->v150), Vu0::Q(g_unitXVector)), speed);
+    Vu0::Q(self->v700) = Vu0::MulX(Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)), speed);
 }
 
 // Steps the collider, then adds a force that pulls its velocity toward the target velocity
@@ -403,7 +403,7 @@ void StepContactListObjectWithoutGravity(ContactListGlider* self, f32 dt)
     Vec4 t;
     StepCollider(self, dt);
     Vu0::Q(t) = Vu0::FromFloat(dt);
-    Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->v700), Vu0::Q(self->v150)), Vu0::Q(t));
+    Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->v700), Vu0::Q(self->velocity)), Vu0::Q(t));
     ClampVectorLength(&accel, &accel, self->rate6F4);
     AddColliderForce(self, &accel);
 }
@@ -427,7 +427,7 @@ void LaunchTimedContactListObject(ContactListGlider* self, PlacedObject* target,
     } else {
         ComputeObjectFrameAtTime(self->anchorObject, 0, g_movieFrameLookahead, &pos, &rot, 0, 0);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
-        Vu0::Q(d) = Vu0::MulX(Vu0::Q(self->v150), Vu0::Scalar(-0.5f));
+        Vu0::Q(d) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
         ClampVectorLength(&d, &d, self->rate6F4 * 0.75f);
         Vu0::Q(e) = Vu0::MulAddX(Vu0::Q(d), Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f));
         FindSegmentSphereSpan((Vec4*)&g_zeroVector, &d, &e, self->rate6F4, 1, &hit);
@@ -478,37 +478,37 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
             still = 1;
         }
         if (still) {
-            Vu0::Q(vel) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f / remain), Vu0::Q(self->v150), Vu0::Scalar(-0.5f));
+            Vu0::Q(vel) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f / remain), Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
         } else {
             vel = self->v700;
         }
         Vec4 outPos;
         Vec4 outVel;
-        EvaluateHermiteVectorSegment(remain, dt, 1.0f, &self->pos, &self->v150, &pos, &vel, &outPos, &outVel, &accel);
+        EvaluateHermiteVectorSegment(remain, dt, 1.0f, &self->pos, &self->velocity, &pos, &vel, &outPos, &outVel, &accel);
         self->pos = outPos;
-        self->v150 = outVel;
+        self->velocity = outVel;
     } else {
         accel = g_zeroVector;
-        Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->v150), Vu0::Scalar(dt));
+        Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(dt));
     }
     if (self->ready != 0) {
         s32 still = 0;
-        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->v150))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->v150))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->v150))) < 0.0001f) {
+        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->velocity))) < 0.0001f
+            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->velocity))) < 0.0001f
+            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->velocity))) < 0.0001f) {
             still = 1;
         }
         if (!still) {
             Vec4 dir;
             Vec4 rest;
-            Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(self->v150), Vu0::Q(g_unitXVector)));
+            Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
             SplitVectorAlongAxis(&accel, &self->rot.r[0], 0, &rest);
             u128 s = Vu0::Scalar(-1.0f);
             u128 b = Vu0::Q(rest);
             u128 a = Vu0::Q(g_currentWorld->gravity);
             u128 t = Vu0::ScalarAt(self->f6F8);
             Vu0::Q(rest) = Vu0::MulXSum(a, s, b, t);
-            BuildBasisFromXAndZHint(&self->v150, &rest, &self->rot);
+            BuildBasisFromXAndZHint(&self->velocity, &rest, &self->rot);
         }
     }
     GliderListFrame f(&self->children);
@@ -519,7 +519,7 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
     if (n != 0) {
         do {
             if (((PlacedObject*)n)->desc->flags & 1) {
-                ((PlacedObject*)n)->desc->step((PlacedObject*)n, dt, 1);
+                ((PlacedObject*)n)->desc->move((PlacedObject*)n, dt, 1);
             }
             void* c = f.cur;
             s32 o = f.off;
@@ -529,8 +529,8 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
         } while (n != 0);
     }
     if (hold == 0) {
-        if (self->desc->m12 != 0) {
-            self->desc->m12(self);
+        if (self->desc->recomputeFrame != 0) {
+            self->desc->recomputeFrame(self);
         }
     }
 }

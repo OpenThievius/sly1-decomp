@@ -82,7 +82,7 @@ s32 CollectColliderSpans(Collider* self, Vec4* a1, Vec4* a2, s32 a3, ColliderSpa
         return CollectTreeNodeSpans((TreeNode03*)self->tree.nodes, (Vec4*)a1, (Vec4*)a2, 0, a3, (ColliderSpan*)a4);
     }
     if (self->flags538 & ((u64)0x8000 << 25)) {
-        return CollectBoundsSpans(&self->v140, a1, a2, self->radius3CC, a3, a4);
+        return CollectBoundsSpans(&self->worldPos, a1, a2, self->radius3CC, a3, a4);
     }
     return 0;
 }
@@ -96,7 +96,7 @@ s32 CollectColliderSpansInTree(Collider* self, void* a1, void* a2, void* a3, s32
         return CollectTreeNodeSpans((TreeNode03*)a1, (Vec4*)a2, (Vec4*)a3, 0, a4, (ColliderSpan*)a5);
     }
     if (self->flags538 & ((u64)0x8000 << 25)) {
-        return CollectBoundsSpans(&self->v140, (Vec4*)a2, (Vec4*)a3, self->radius3CC, a4, a5);
+        return CollectBoundsSpans(&self->worldPos, (Vec4*)a2, (Vec4*)a3, self->radius3CC, a4, a5);
     }
     return 0;
 }
@@ -110,7 +110,7 @@ s32 TestColliderSegmentHit(Collider* self, void* p1, void* p2, f32 x, s32 p3, Co
         return TestTreeSegmentHit((SpanQuery*)&self->tree, (SpanSet*)&self->meshCopy, (Vec4*)p1, (Vec4*)p2, p3, p4, x);
     }
     if (self->flags538 & ((u64)0x8000 << 25)) {
-        return TestBoundsSegmentHit((u8*)&self->v140, p1, p2, p3, p4, self->radius3CC, x);
+        return TestBoundsSegmentHit((u8*)&self->worldPos, p1, p2, p3, p4, self->radius3CC, x);
     }
     return 0;
 }

@@ -312,7 +312,7 @@ ApplyPoseSourcePosition matched from 35 differing lines with three changes (2026
   the second weight (priority 18) went first. Vu0::MulAddX2WeightFirst (a, s, b, t, c), the
   vectors read with Vec::Of, emits pos, dt's slot, v, the second weight's slot, c: the loads that
   come before a store in insn order need not wait for it, and retail's block follows (pos before
-  dt's store, v after it). The sum's add of c (C + v170) then issues first, as retail's.
+  dt's store, v after it). The sum's add of c (C + acceleration) then issues first, as retail's.
 - **An if/else that jump.c leaves alone.** Retail normalises the direction with a branch: the
   fallback (lq into a GPR before the test) is moved to vf1 by qmtc2 in its arm, the division is
   the other arm, and vf1 is stored once at the join. A u128 variable set in both arms, or
@@ -579,7 +579,7 @@ bytes against 292.
 
 ### A weight named before the normalisation it scales (func_0018DDD8)
 
-LaunchContactListObjectWithoutGravity stores `MulX(NormalizeOrMoved(v150, unit x), speed)`.
+LaunchContactListObjectWithoutGravity stores `MulX(NormalizeOrMoved(velocity, unit x), speed)`.
 Retail loads the speed (`lw v0, 0x6F0(s0)`) right after the velocity's lqc2, moves it into
 vf4 after the dot's vmaddz and stores the weight's slot (`sqc2 vf4, 0(sp)`) in the branch's
 delay slot. The near miss's own `Vec4 k; Q(k) = FromFloatAt(speed)` (an aggregate written
@@ -624,7 +624,7 @@ ContinueMzRubyDodgeColliderRequest (a MulXSum of two rows of the object's matrix
   `((PlayerSlotFn*)self->desc)[0x90 / 4]`: an array element through a cast pointer, a MEM with
   no flag, which fixed_scalar_and_varying_struct_p cannot separate from a MEM_SCALAR_P frame
   store (it needs the varying side MEM_IN_STRUCT_P).
-- **The fix.** `self->desc02()->m20(self, &dir)`, the descriptor's member (PlacedObjectDescriptor, as the rest of
+- **The fix.** `self->desc02()->setVelocity(self, &dir)`, the descriptor's member (PlacedObjectDescriptor, as the rest of
   the project calls slot 0x90), is a `mem/s` load; it passes the second weight's store, so
   sched1 issues the table load first, the method load before that store, and reorg puts the store
   in the jalr's delay slot, as retail does. The method load still follows the sum's own store
@@ -684,8 +684,8 @@ the cycler) matched on 2026-11-10 from 65.8%, with `-dS -dR -dc -fsched-verbose-
 - **So the expansion order decides.** Retail loads the position (`lqc2 vf3, 320(v0)`) before
   the weight's `sqc2` and the velocity after. An inline call's argument that is itself an inline
   call is expanded first and a plain memory reference second (the two-pass rule): with both
-  operands read in the MulAddX (`Q(a->v140)`, `Q(a->v150)`), both loads follow Scalar's store;
-  with both as Vec::Of, both precede it. `Vu0::Vec pos = Vu0::Vec::Of(active->v140);` as its own
+  operands read in the MulAddX (`Q(a->worldPos)`, `Q(a->velocity)`), both loads follow Scalar's store;
+  with both as Vec::Of, both precede it. `Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);` as its own
   statement before the sum puts the position's load first and leaves the velocity, read inside
   the sum, behind the store.
 - **The registers came with it.** Before, sched1's tie between the two loads (same priority and
@@ -1749,7 +1749,7 @@ TurnColliderTowardRotation (2026-11-09):
   dies there (block_alloc tries every operand of addsf3, which has no `%`) when that operand
   has a quantity: set once and local to the block. Ours tied `along + step` to the dot's float
   (both $f0), so the rest that followed took the angle's $f2 by set_preference. Retail's dot is
-  in $f3, the register the speed `ToFloat(Length(v160))` has at the top of the function: one
+  in $f3, the register the speed `ToFloat(Length(angularVelocity))` has at the top of the function: one
   variable, `speed`, reused for the component of the spin along the axis. Set twice, it is a
   global pseudo, the sum is not tied to it, and step ($f4), the dot ($f3) and rest ($f0) follow.
 - **A Scalar's slot store weighs +1.** find_pre_sched_live counts a SET for every store and
@@ -2427,7 +2427,7 @@ match retail except the spill slot of its count pointer (retail 0x24, ours 0x20)
   - Not a scalar whose address was taken and then dropped: purge_addressof runs after jump,
     CSE and delete_trivially_dead_insns (toplev.c), so a dead copy of an ADDRESSOF is gone
     before purge decides, and a scalar that does go to the stack keeps its stores.
-  - Not a temporary of the descriptor method calls (`desc03()->m38(a, b)` twice):
+  - Not a temporary of the descriptor method calls (`desc03()->testMayContact(a, b)` twice):
     InitContactPairFlags (func_00138F28) makes the same two calls with no local slot at all.
   - Not a `const f32&` temporary (`Square(radius + c->radius3D0)`): it changes the code and
     adds no slot.
@@ -3485,8 +3485,8 @@ and the load is shared. The same declaration once at the top is the lever of fun
 
 From the `-dS -fsched-verbose-6` dumps of ControlTintBlendCollider (2026-11-10):
 
-- **What retail shows.** After `vel = MulXSum(v150, Scalar(k), axis, Scalar(w))` retail loads
-  `frame->m110`'s three rows (`lqc2 vf3, 0x110(v0)`, then 0x20 and 0x10 through `v0 + 0x110`)
+- **What retail shows.** After `vel = MulXSum(velocity, Scalar(k), axis, Scalar(w))` retail loads
+  `frame->worldRot`'s three rows (`lqc2 vf3, 0x110(v0)`, then 0x20 and 0x10 through `v0 + 0x110`)
   and `self->f74C` before it stores w's slot (`sqc2 vf6, 0xF0(sp)`), so the slot holds w in vf6
   over the loads. Ours stores the slot first and gives w vf3.
 - **Why.** Vu0::RotateTransposed reads its rows through `(const u128*)&m`: loads with no alias

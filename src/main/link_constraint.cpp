@@ -162,14 +162,14 @@ void ApplyLinkConstraint(PlacedObject* self)
         f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(b->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(rec->q60[1])));
         Vec4 to;
         Vec4 diff;
-        *(Vec*)&diff = Vu0::Sub(Vec::Of(self->v140), Vec::Of(a->v140));
+        *(Vec*)&diff = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(a->worldPos));
         f32 d = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(diff)));
         if (reach < d) {
             *(Vec*)&diff = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / d));
-            *(Vec*)&to = Vu0::Add(Vec::Of(((PlacedObject*)rec->linkParent)->v140), Vec::Of(diff));
+            *(Vec*)&to = Vu0::Add(Vec::Of(((PlacedObject*)rec->linkParent)->worldPos), Vec::Of(diff));
             SetPlacedObjectVelocity(self, (Vec4*)&g_zeroVector);
             TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &to, &to);
-            self->desc02()->m1D(self, &to);
+            self->desc02()->setPosition(self, &to);
         }
     }
     a->rot = MulRotationValue(a->linkRecord->m[1], a->linkRecord->m[0]);
@@ -180,8 +180,8 @@ void ApplyLinkConstraint(PlacedObject* self)
         Mat3* m = &b->rot;
         *m = g_identityMatrix;
     }
-    if (a->desc->m12 != 0) {
-        a->desc->m12(a);
+    if (a->desc->recomputeFrame != 0) {
+        a->desc->recomputeFrame(a);
     }
     Vec4 target = *(Vec4*)&rec->q60[0];
     Vec4 vel = g_zeroVector;
@@ -233,8 +233,8 @@ void ApplyLinkConstraint(PlacedObject* self)
     b->rot = MultiplyByTransposedMatrix3x3(rot[2], lower);
     MulRotationInto(&upper, swing, rot[2]);
     a->rot = MultiplyByTransposedMatrix3x3(rot[3], upper);
-    if (a->desc->m12 != 0) {
-        a->desc->m12(a);
+    if (a->desc->recomputeFrame != 0) {
+        a->desc->recomputeFrame(a);
     }
     if (flags & 1) {
         Vec4 dv;
@@ -270,11 +270,11 @@ void ApplyLinkConstraint(PlacedObject* self)
         *(Vec*)&twistSpin = Vu0::MulX(Vec::Of(dir), Vec::ScalarAtValue(self->linkRecord->angleSlope));
         *(Vec*)&total = Vu0::Add(Vec::Of(twistSpin), Vec::Of(swingSpin));
         *(Vec*)&rel = Vu0::Sub(Vec::Of(total), Vec::Of(spins[3]));
-        *(Vec*)&b->v160 = Vu0::RotateTransposed(rot[2], Vec::Of(spin));
-        *(Vec*)&a->v160 = Vu0::RotateTransposed(rot[3], Vec::Of(rel));
+        *(Vec*)&b->angularVelocity = Vu0::RotateTransposed(rot[2], Vec::Of(spin));
+        *(Vec*)&a->angularVelocity = Vu0::RotateTransposed(rot[3], Vec::Of(rel));
     } else {
-        b->v160 = g_zeroVector;
-        a->v160 = g_zeroVector;
+        b->angularVelocity = g_zeroVector;
+        a->angularVelocity = g_zeroVector;
     }
     b->linkRecord->p64 = 0;
     a->linkRecord->p64 = 0;

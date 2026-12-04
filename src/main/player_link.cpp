@@ -121,7 +121,7 @@ void SolvePlayerLinkSystem(PlacedObject* a, PlacedObject* b, Vec4* point, const 
 
     objs[0] = a;
     objs[1] = b;
-    pts[0] = a->v140;
+    pts[0] = a->worldPos;
     pts[1] = *point;
     for (j = 0; j < 3; j++) {
         for (i = 0; i < 2; i++) {
@@ -131,7 +131,7 @@ void SolvePlayerLinkSystem(PlacedObject* a, PlacedObject* b, Vec4* point, const 
                 Vu0::Q(axis) = Vu0::MulX(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(-1.0f)).q;
             }
             Vu0::Vec p = Vu0::Vec::Of(pts[i]);
-            Vu0::Vec c = Vu0::Vec::Of(o->v140);
+            Vu0::Vec c = Vu0::Vec::Of(o->worldPos);
             Vu0::Vec arm = Vu0::Sub(p, c);
             Vu0::Set(cross, Vu0::Cross(arm, Vu0::Vec::Of(axis)).q);
             Vu0::Vec mass = Vu0::Vec::ScalarAtValue(((Collider*)o)->mass);
@@ -225,9 +225,9 @@ void PlacePlayerOnLinkedObject(Player* self)
     GetObjectWorldPosition(anchor, &pos);
     GetObjectWorldRotation(self->boundObject, &rot);
     ComputeObjectMotionInFrame((PlacedObject*)self->boundObject->parent, 0, &pos, &vel, 0, 0, 0);
-    Vu0::Q(delta) = Vu0::Q(dir) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(pos));
+    Vu0::Q(delta) = Vu0::Q(dir) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(pos));
     f32 dist = NormalizeInPlace(&dir, g_unitZVector);
-    Vu0::Q(rel) = Vu0::Sub(Vu0::Q(self->v150), Vu0::Q(vel));
+    Vu0::Q(rel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(vel));
     f32 speed = SplitVectorAlongAxis(&rel, &dir, &along, &across);
     Vu0::Vec a1 = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(dir), Vu0::Vec::Of(across)), Vu0::Vec::Of(g_unitXVector));
     Vu0::Set(n1, a1.q);
@@ -301,7 +301,7 @@ void PlacePlayerOnLinkedObject(Player* self)
             ang = g_zeroVector;
         }
         u128 h = Vu0::ScalarAt(ClockDt(&g_gameClock));
-        Vu0::Q(v2) = Vu0::MulAddX2(Vu0::Q(vel), Vu0::Q(lin), h, Vu0::Cross(Vu0::Q(ang), Vu0::Sub(Vu0::Q(pos), Vu0::Q(o->v140))), h);
+        Vu0::Q(v2) = Vu0::MulAddX2(Vu0::Q(vel), Vu0::Q(lin), h, Vu0::Cross(Vu0::Q(ang), Vu0::Sub(Vu0::Q(pos), Vu0::Q(o->worldPos))), h);
     } else {
         v2 = vel;
     }
@@ -316,7 +316,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     // (docs/toolchain/sched1.md, "A weight written again in the next statement").
     Vu0::Q(p) = Vu0::Add(Vu0::Q(pos), Vu0::MulX(nd, Vu0::Scalar(r)));
     Vu0::Q(v) = Vu0::Add(Vu0::Add(Vu0::Q(v2), Vu0::Cross(Vu0::Q(acc), Vu0::MulX(nd, Vu0::Scalar(r)))), Vu0::MulX(nd, Vu0::ScalarAt(rate)));
-    *(u128*)&g = Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(v), Vu0::Q(self->v150)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity));
+    *(u128*)&g = Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(v), Vu0::Q(self->velocity)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity));
     Vu0::Q(ang) = nd;
     if (self->linkSystem != 0) {
         SolvePlayerLinkSystem(self, ((LinkSystem*)self->linkSystem)->object, &pos, (const LinkVector*)&g, (LinkRow*)&self->linkAcceleration);
@@ -353,7 +353,7 @@ void TurnPlayerTowardLinkedObject(Player* self)
     Mat3 r;
     AddColliderForce(self, &self->linkAcceleration);
     GetObjectWorldPosition(self->boundObject, &pos);
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->v140));
+    Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->worldPos));
     BuildShortestArcRotation(&g_unitZVector, &d, &a);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &b);
     MulRotation(&r, a, b);
@@ -420,7 +420,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
         self->linkReturnState = -1;
     }
     GetObjectWorldPosition(self->boundObject, &pos);
-    Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->v140)), Vu0::Q(g_unitZVector)));
+    Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->worldPos)), Vu0::Q(g_unitZVector)));
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &m);
     Vu0::Q(local) = Vu0::RotateTransposed(m, Vu0::Q(dir));
     f32 angle = WrapAngle(ArctangentOfRatio(local.z, local.x) - 1.57079637f);
@@ -458,7 +458,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
             self->linkReturnState = -1;
             state = 0x34;
         } else if (__builtin_fabsf(angle) < g_linkAlignedAngle) {
-            s32 slow = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->v150))) < g_linkSlowSpeed;
+            s32 slow = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity))) < g_linkSlowSpeed;
             if (slow) {
                 state = 0x35;
             }
@@ -472,7 +472,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
             self->linkReturnState = -1;
             state = 0x34;
         } else if (__builtin_fabsf(angle) > g_linkMisalignedAngle) {
-            s32 fast = g_linkFastSpeed < Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->v150)));
+            s32 fast = g_linkFastSpeed < Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity)));
             if (fast) {
                 state = 0x33;
             }
@@ -523,13 +523,13 @@ void ReleaseFarPlayerLinks(Player* self)
     HookSpot* a = self->previousBoundObject;
     if (a != 0) {
         TransformPointBetweenFrames((PlacedObject*)a->parent, 0, &a->pos, &pos);
-        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)self->caneTip)->v140), Vu0::Q(pos)))) > 50.0f) {
+        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)self->caneTip)->worldPos), Vu0::Q(pos)))) > 50.0f) {
             self->previousBoundObject = 0;
             self->stateBits = 0;
         }
     } else {
         if (self->previousAimCurve != 0) {
-            TransformPointBetweenFrames(0, (PlacedObject*)self->previousAimCurve->parent, &((PlacedObject*)self->caneTip)->v140, &pos);
+            TransformPointBetweenFrames(0, (PlacedObject*)self->previousAimCurve->parent, &((PlacedObject*)self->caneTip)->worldPos, &pos);
             PathCurve* curve = self->previousAimCurve->curve;
             void (*fn)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->m12;
             if (fn != 0) {
@@ -646,7 +646,7 @@ void ComputePlayerLinkPose(Player* self, Vec4* pos, Mat3* rotA, Mat3* rotB)
     HookSpot* source = self->boundObject;
     PlacedObject* held = (PlacedObject*)((PlacedObject*)self->armPartB)->linkRecord->linkParent;
     TransformPointBetweenFrames((PlacedObject*)source->parent, self, &source->pos, &a);
-    TransformPointBetweenFrames(0, self, &held->v140, &b);
+    TransformPointBetweenFrames(0, self, &held->worldPos, &b);
     Vu0::Q(gap) = Vu0::Sub(Vu0::Q(a), Vu0::Q(b));
     BuildShortestArcRotation(&g_unitXVector, &gap, &arc);
     u128 here = Vu0::Q(a);

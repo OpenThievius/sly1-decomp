@@ -112,18 +112,18 @@ s32 CanConeAgentSeeTarget(ConeAgent* self)
     if (self->state == 0xB) {
         return 0;
     }
-    Collider* target = (Collider*)self->desc08()->m62(self);
+    Collider* target = (Collider*)self->desc08()->selectTarget(self);
     s32 inside;
     if (self->disabled != 0 || target == 0) {
         inside = 1;
     } else if (IsObjectOfKind(target, 5) != 0 && ((SlotFnRet*)target->desc)[81](target) == 2) {
         inside = 1;
     } else if (self->zone != 0) {
-        inside = TestPointAgainstObjectShape(self->zone, &target->v140) == 0;
-    } else if (__builtin_fabsf(target->v140.z - self->v190.z) > self->leashHeight) {
+        inside = TestPointAgainstObjectShape(self->zone, &target->worldPos) == 0;
+    } else if (__builtin_fabsf(target->worldPos.z - self->initialPos.z) > self->leashHeight) {
         inside = 1;
     } else {
-        u128 d = Vu0::Sub(Vu0::Q(target->v140), Vu0::Q(self->v190));
+        u128 d = Vu0::Sub(Vu0::Q(target->worldPos), Vu0::Q(self->initialPos));
         f32 len = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
         inside = self->leashDistance < len;
     }
@@ -134,8 +134,8 @@ s32 CanConeAgentSeeTarget(ConeAgent* self)
     if (self->engagedQuad != 0) {
         return 1;
     }
-    if (self->sightZone == 0 || TestPointAgainstObjectShape(self->sightZone, &target->v140) == 0) {
-        u128 d = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(target->v140));
+    if (self->sightZone == 0 || TestPointAgainstObjectShape(self->sightZone, &target->worldPos) == 0) {
+        u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
         f32 len = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
         if (!(len < self->farRange)) {
             return 0;

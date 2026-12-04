@@ -99,6 +99,6 @@ void CopyTriggerZone(TriggerZone* self, TriggerZone* src);                      
 void LoadTriggerZone(TriggerZone* self, BufferedStream* stream);                          // slot 10
 void StepTriggerZone(TriggerZone* self, f32 t);                   // slot 28
 void UpdateTriggerZone(TriggerZone* self, f32 dt);                          // slot 17
-s32 HandleTriggerZoneEvent(TriggerZone* self, ObjectEvent* ev);          // slot 45 (m2D)
+s32 HandleTriggerZoneEvent(TriggerZone* self, ObjectEvent* ev);          // slot 45 (handleEvent)
 
 #endif

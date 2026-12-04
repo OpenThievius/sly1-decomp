@@ -1259,7 +1259,7 @@ Worked out on the link swing's last block (2026-11-09):
   a dying input's quantity) gave every VU register of ours. Searching orders and single-insn
   priorities with both says which change to sched1's input retail's registers need, before any
   variant is compiled (build/swarm/w7-1CC818/sim.py, la3.py in the g10 worktree).
-- **What it showed here.** Retail's registers need two things: the load of `self->v150` issued
+- **What it showed here.** Retail's registers need two things: the load of `self->velocity` issued
   before v2's (its priority 8 where the vsub, division, subtraction and store after it give 6,
   or the nd * rate product's lowered from 7 to 5), and the Scalar(r) qmtc2 out of the second
   issue slot after the call (another insn ranked above it there). No single priority or move
@@ -1278,7 +1278,7 @@ only the block's own pseudos (`used N times across M insns in block 36` in the .
 
 - **The two rankings retail needs.** Local-alloc gives the six wrong registers through two
   comparisons. Scalar(r)'s quantity (3 refs: qmtc2, vmulx, slot store; a life of 32) must
-  rank above off's (3 refs: vmulx, cross, p's vadd; 26), and the v150-to-quotient chain
+  rank above off's (3 refs: vmulx, cross, p's vadd; 26), and the velocity-to-quotient chain
   (6 refs over 14) below acc's (4 over 10), which one more insn inside the chain's life does.
 - **Why the first one is hard.** Scalar(r)'s qmtc2 has priority 10 and only memory loads
   rank above it, so sched1 issues it in the first cycle after the call whatever else ties: the
@@ -1287,10 +1287,10 @@ only the block's own pseudos (`used N times across M insns in block 36` in the .
   fixes the order.
 - **What the emulators accept.** No single added or removed dependence, no swap of two
   LUIDs, no single priority, and no one or two insns added to the block give retail's
-  fourteen registers. Pairs of added dependences do. One is the v150 load waiting for the
+  fourteen registers. Pairs of added dependences do. One is the velocity load waiting for the
   Scalar(r) slot store, which fixes the first ranking, together with p's store before the
   f22AC load (or before ang's store). The other is the f22AC load ready only mid-block, after
-  the v150 load, which ends the birthing raise in the first cycle after the call, together
+  the velocity load, which ends the birthing raise in the first cycle after the call, together
   with the rate slot store ranked above a later store. Each is two changes, and no plain form
   gives either: the loads through `self` have the parameter's base, so they never wait for a
   frame store.
@@ -1305,7 +1305,7 @@ only the block's own pseudos (`used N times across M insns in block 36` in the .
   them, 52 and 57). Rotate's result stored to ang first. RotateMembers. RotateRowsTied (23).
   g computed from a named sum before v's store (23).
 - **Confirmed by replay (wave 22).** tools/globalalloc.py --local with Scalar(r)'s quantity at
-  2400 (off is 2307, ours 1875) and acc's at 17200 (the v150 chain is 17142) gives all fourteen
+  2400 (off is 2307, ours 1875) and acc's at 17200 (the velocity chain is 17142) gives all fourteen
   retail registers and changes nothing else: the two comparisons above are sufficient as well as
   necessary.
 
@@ -1378,22 +1378,22 @@ weights and four z weights (2026-11-10, still a near miss):
   copy through a pointer local (`m = *p`) gives the deaths and the order, but moves the rows
   through a GPR (lq, sq). The tilt's rows loaded in the order 1, 2, 0 give tilt row 1 and
   turn row 2 retail's vf3 and vf2 (row 1 then lives 9 insns). The tail is exact with the
-  rows of frame->m110 read as Vu0::Vec members (the near miss's RotateTransposedMembers).
+  rows of frame->worldRot read as Vu0::Vec members (the near miss's RotateTransposedMembers).
 
 ### A Scalar's slot store after the load it would block (func_0014A8F8)
 
 Read from the `-dS -fsched-verbose-6` dumps of UpdateFrameCameraController (2026-11-08):
 
-- **The slot store waits for nothing once it follows the load.** `MulAddX(Vu0::Q(frame->v140),
+- **The slot store waits for nothing once it follows the load.** `MulAddX(Vu0::Q(frame->worldPos),
   ..., Scalar(10.0f))` (or a named `Vec4 k` stored first) expands the Scalar's slot store
-  before the v140 load: the load, through a pointer loaded from memory, may alias the frame
+  before the worldPos load: the load, through a pointer loaded from memory, may alias the frame
   slot, so it depends on the store, which inherits its priority and issues first. Written with
-  Vec values, `MulAddX(Vec::Of(frame->v140), Vec::Of(basis.r[0]), Vec::Scalar(10.0f))`, both
+  Vec values, `MulAddX(Vec::Of(frame->worldPos), Vec::Of(basis.r[0]), Vec::Scalar(10.0f))`, both
   arguments are nested inline calls, expanded in argument order: the load comes first, the
   store only anti-depends on it, and sched1 puts it after the vmaddx, where retail has it.
 - **Ruled out for the rotation's copy order.** The five stores after a three-row product's
   last row (out's rows 1 and 2, the row-2 stores of the matrix and vector locals, out's row 0)
-  all feed the v140 load (priority 23); out's rows 1 and 2 are their rows' deaths (weight -1)
+  all feed the worldPos load (priority 23); out's rows 1 and 2 are their rows' deaths (weight -1)
   and go first, and the other three tie on class (frame stores at distinct offsets have no
   dependence) and dependents (seven each) and fall to INSN_LUID. Any form whose `*out = r`
   follows both row-2 stores gives matrix row 2, vector row 2, out row 0; retail's out row 0
@@ -1401,7 +1401,7 @@ Read from the `-dS -fsched-verbose-6` dumps of UpdateFrameCameraController (2026
   permute.py confirms (EXACT) but no plausible source has. The vector locals are aggregates,
   never MEM_SCALAR_P, so fixed_scalar_and_varying_struct_p cannot separate them from the load.
 - **The same with a named scale (func_001C3EB0, 2026-11-09).** `u128 s = Vu0::ScalarAt(k);`
-  written before `Q(d) = Sub(Q(to->v140), Q(from->v140)); d.z = 0.0f;` expands the slot store
+  written before `Q(d) = Sub(Q(to->worldPos), Q(from->worldPos)); d.z = 0.0f;` expands the slot store
   first; the two loads, through argument registers with no pointer flag, may alias the frame
   slot and wait for it, so the store and its qmtc2 inherit their priority and the loads come
   out in the wrong order and registers (73% as a near miss). Named after `d.z = 0.0f`, right
@@ -2178,7 +2178,7 @@ a3, the `%hi` of g_activeListFrames in a2). The functions' literal pools check e
 
 ### Two weights' qmtc2s tied on priority: dependents decide local-alloc (func_001C54D0, matched 2026-11-12)
 
-The tail of func_001C54D0 is `end->v30 + m110.r[2] * -push + tangent * f63C` through MulAddX2,
+The tail of func_001C54D0 is `end->v30 + worldRot.r[2] * -push + tangent * f63C` through MulAddX2,
 with `Scalar(-push)` (insn 865, after a neg.s) and `ScalarAt(self->f63C)` (insn 901, its word an
 asm memory operand) sharing one weight slot. Retail gives the f63C weight vf5 and a1, the -push
 weight vf6 and a0; ours the reverse. tools/sched1.py replays the block exactly, and the g11
@@ -2189,7 +2189,7 @@ In sched1 both are ready at cycle 4 with priority 4 and register weight 0 (865 k
 result, 901 kills self); 901 wins on its dependents, three (the MulAddX2 asm, its slot store, and
 an anti dependence from the store to end->v30, which may alias its unflagged read) against two.
 What would flip the tie each costs something retail shows: a later use of self gives 901 weight
-1 but only by reading m110.r[2] after it (self then dies at that load, which takes the cycle);
+1 but only by reading worldRot.r[2] after it (self then dies at that load, which takes the cycle);
 naming the f63C weight first puts its slot store ahead of -push's in the shared slot (retail
 stores -push's first); ScalarAtValue, ScalarAtCall and Scalar read the word the same way or
 through an FPR. Spot it with `--trace 901` and a lalloc2.py order: when a ready list holds two
@@ -2216,7 +2216,7 @@ sum, the f63C read was self's last use in that order, so 901 weighed 0 and the d
 decided. Written as one expression with each weight before its vector,
 
     Vu0::Q(end->v30) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->v30).q, Vu0::Scalar(-push),
-        Vu0::Vec::Of(self->m110.r[2]).q, Vu0::ScalarAt(self->f63C),
+        Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->f63C),
         RemoveAlong(Vu0::RotateMembers(self->m660, Vu0::Vec::Of(self->v640).q),
                     Vu0::Vec::Of(c->v80).q));
 

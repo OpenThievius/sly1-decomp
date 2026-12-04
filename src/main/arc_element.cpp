@@ -102,7 +102,7 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
             i++;
         } while (i < 3);
         self->data.pickupReachRadius = 300.0f;
-        ((SeekingAgent*)r)->desc->m17((SeekingAgent*)r, self);
+        ((SeekingAgent*)r)->desc->addListener((SeekingAgent*)r, self);
     } else {
         self->target = g_player;
     }
@@ -116,7 +116,7 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
         }
     }
     self->linkedCount = n;
-    VectorToAngles((Vec3*)&self->m110, &self->f648, &self->f64C);
+    VectorToAngles((Vec3*)&self->worldRot, &self->f648, &self->f64C);
 }
 
 
@@ -132,7 +132,7 @@ void UpdatePlayerLinkedCollider(PlayerLinkedCollider* self, f32 dt)
 
     UpdateSwitchedCollider(self, dt);
     if (((SwitchedCollider*)self->target) != 0) {
-        if (((SwitchedCollider*)self->target)->desc05()->m4D(((SwitchedCollider*)self->target))) {
+        if (((SwitchedCollider*)self->target)->desc05()->getHitPhase(((SwitchedCollider*)self->target))) {
             n = GatherObjectsById(self->world, 5, 8, 0, 8, arr);
             if (n > 0) {
                 count = n;
@@ -178,8 +178,8 @@ void ControlPlayerLinkedCollider(PlayerLinkedCollider* self, void* obj, f32 t)
             if (IsObjectAttached(o)) {
                 FillMemory(buf, 0, 0xC4);
                 o = g_player;
-                if (o->desc05()->m49 != 0) {
-                    o->desc05()->m49(o, t, (PadRecord*)buf);
+                if (o->desc05()->control != 0) {
+                    o->desc05()->control(o, t, (PadRecord*)buf);
                 }
             }
         }
@@ -199,9 +199,9 @@ void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* p)
         SetTextPanelState(&g_typedTextCaptionBox, 5);
         g_camera->ctl460.anchorObject = (void*)self->f61C;
         if (self->f630 != 0) {
-            *(Quad16*)g_camera->rotation = *(Quad16*)&self->m110.r[0];
-            *(Quad16*)g_camera->rotationRow1 = *(Quad16*)&self->m110.r[1];
-            *(Quad16*)g_camera->rotationRow2 = *(Quad16*)&self->m110.r[2];
+            *(Quad16*)g_camera->rotation = *(Quad16*)&self->worldRot.r[0];
+            *(Quad16*)g_camera->rotationRow1 = *(Quad16*)&self->worldRot.r[1];
+            *(Quad16*)g_camera->rotationRow2 = *(Quad16*)&self->worldRot.r[2];
         }
         PushCameraController(g_camera, 6, &g_camera->ctl460, self, 0);
         PushStackValue(&g_camera->ctl460, self->f644);
@@ -235,7 +235,7 @@ s32 IsPlayerLinkedColliderCandidate(PlayerLinkedCollider* self, Collider* node)
     }
     a = node->root03();
     b = (Collider*)self->pool->chosenObject;
-    if (a->desc03()->m38(a, b) != 0 || b->desc03()->m38(b, a) != 0) {
+    if (a->desc03()->testMayContact(a, b) != 0 || b->desc03()->testMayContact(b, a) != 0) {
         return 0;
     }
     return 1;
@@ -390,7 +390,7 @@ s32 TestPlayerLinkedColliderMayContact(PlayerLinkedCollider* self, void* arg)
 void StartPlayerLinkedColliderEffect(PlayerLinkedCollider* self, s32 mode, PlacedObject* other)
 {
     if (self->agent != 0) {
-        ((SwitchedCollider*)self->agent)->desc05()->m4E((SwitchedCollider*)self->agent, mode, other);
+        ((SwitchedCollider*)self->agent)->desc05()->startEffect((SwitchedCollider*)self->agent, mode, other);
     } else {
         StartSwitchedColliderEffect(self, mode, other);
     }
@@ -765,12 +765,12 @@ void ApplyArcTarget(HeldItemSparkle* self)
     }
     if (cur != 0) {
         if (!(g_displayMode == 4 && cur == (PlacedObject*)self->special)) {
-            cur->desc->m03(cur);
+            cur->desc->removeFromParent(cur);
         }
     }
     self->current = self->target;
     if (self->current != 0) {
-        ((PlacedObject*)self->current)->desc->m02((PlacedObject*)self->current);
+        ((PlacedObject*)self->current)->desc->addToParent((PlacedObject*)self->current);
         if (g_displayMode != 4) {
             SetObjectTreeRecordsValue((PlacedObject*)self->current, self);
         }
@@ -1088,7 +1088,7 @@ void QueueArcDraw(HeldItemSparkle* self)
             BuildMatrixFromRotationAndTranslation(&world, &basis, (Mat4A*)&place);
             Vec4 pos;
             Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(*(Mat3*)&g_camera->rotation, Vu0::Q(((ArcHeld*)self->current)->offset)));
-            ((PlacedObject*)self->sprite)->desc02()->m1D((PlacedObject*)self->sprite, &pos);
+            ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
             break;
         }
         case 4: {
@@ -1097,9 +1097,9 @@ void QueueArcDraw(HeldItemSparkle* self)
             if (special == 0) {
                 goto done;
             }
-            BuildMatrixFromRotationAndTranslation(&special->v140, &special->m110, (Mat4A*)&place);
+            BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, (Mat4A*)&place);
             TransformPointBetweenFrames((PlacedObject*)self->special, 0, &((ArcHeld*)self->current)->point, &pos);
-            ((PlacedObject*)self->sprite)->desc02()->m1D((PlacedObject*)self->sprite, &pos);
+            ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
             break;
         }
         }
@@ -1114,7 +1114,7 @@ void QueueArcDraw(HeldItemSparkle* self)
     }
     ((ArcHeld*)self->current)->flags &= ~((u64)1 << 32);
     place.scaleX = place.scaleY = 1.0f;
-    ((ArcHeld*)self->current)->desc02()->m24((ArcHeld*)self->current, g_camera, &place);
+    ((ArcHeld*)self->current)->desc02()->applyTransform((ArcHeld*)self->current, g_camera, &place);
     ((ArcHeld*)self->current)->flags |= (u64)0x8000 << 17;
     if (g_typedTextCaptionBox.state != 4) {
         ArcQueueRequest request;

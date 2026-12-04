@@ -68,7 +68,7 @@ max.s`: a dead constant, a dead load, and out->z read back right after it was st
 - **Registers by widened lifetimes.** block_alloc first tries each quantity's life widened by
   one insn at each end (INSN_SCHEDULING). With only the copy before the test and the z store in
   the arms, sched1 issues `li 3` beside the `lq` and the TImode copy's widened life covers the
-  `lw`'s: f2220 takes v1, the constant a0. With `*out = v150; out->z = z;` before the test, the
+  `lw`'s: f2220 takes v1, the constant a0. With `*out = velocity; out->z = z;` before the test, the
   `lw` waits for the swc1, the copy's widened life ends before it, and f2220 takes v0, the
   constant v1, as retail. With the copy in each arm, the test block holds only the lw and the
   li, and the li (shorter span) is placed first, in v0.
@@ -453,17 +453,17 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
 
 ### A reference's address reused across a test: read the vector at its use (func_00199698)
 
-- **What retail shows.** `UpdateClueBottle` tests the squared distance between `target->v140`
-  and `self->v140`, and after the test passes `&target->v140` and `&self->v140` to calls.
+- **What retail shows.** `UpdateClueBottle` tests the squared distance between `target->worldPos`
+  and `self->worldPos`, and after the test passes `&target->worldPos` and `&self->worldPos` to calls.
   Retail forms `self + 320` before the test (`addiu s2,s0,320`, kept for the second call), but
   `target + 320` only after it (`addiu a2,a0,320` beside the call's other argument moves). Ours
   formed both before the test, which also moved the `mul.s` and the `vsub` out of the
   `c.lt.s` nop and the branch's fall-through (89.1%).
 - **Mechanism.** `Vu0::Q(x)` (like `Vec::Of`, `Set`) takes `x` by reference: after inlining,
   the parameter is a pseudo set to `(plus target 320)` in the test's block. CSE, following the
-  branch into the next block, finds the call's `&target->v140` equal to that pseudo and reuses
+  branch into the next block, finds the call's `&target->worldPos` equal to that pseudo and reuses
   it, so the address is computed once, before the test, and sched1 orders the block around it.
-  A read written `*(const u128*)&target->v140` at the use is a plain `mem` with the sum inside
+  A read written `*(const u128*)&target->worldPos` at the use is a plain `mem` with the sum inside
   it: no register holds the sum, so the call's address is expanded afresh where it is used.
 - **The form.** The read side of the rule `Set`'s comment in include/vu0.h gives for stores
   (`*(u128*)&v = x` at the use): where retail forms an address afresh for a call after the
@@ -474,7 +474,7 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
 ### A loop test's reference pseudo, hoisted by PRE, takes a saved register (func_001C8590)
 
 Read from the -dj/-dF/-dG/-dl dumps (2026-11-10). `BuildAgentPath` walks a point toward the
-goal while it is still within reach of the agent (`while (IsNearPoint(c, self->v140, reach))`,
+goal while it is still within reach of the agent (`while (IsNearPoint(c, self->worldPos, reach))`,
 the test at the bottom, the body calling `SnapPointToOwnerGraph(f928, &c, &c)`). Ours was 12
 bytes long: an `addiu s1,sp,32` before the loop, a `nop` after the entry `b`, and the clock's
 `lui` twice (retail keeps it in `s8` from before the first branch).
@@ -781,7 +781,7 @@ source's shape, not in a pass's tie:
 
 - **The field's type.** Retail reads a 2-bit field at bits 30-31 of the doubleword at 0x2C8 as
   `ld; dsll 2; dsra32; andi 3` and stores it as the doubleword's `ld; and; or; sd`. A `u64 : 2`
-  field reads as `dsrl 30` instead; a `u32 : 2` field in the same union (as bits24, read with
+  field reads as `dsrl 30` instead; a `u32 : 2` field in the same union (as visibilityMaskMode, read with
   `dsll 8; dsra32; andi 3` by func_00125138) gives retail's extraction, a 32-bit field taken out
   of a 64-bit word, and the same doubleword stores. The written-out read `(s32)((s64)flags << 2
   >> 32) & 3` gives the same instructions but is an expression of its own: sched1 raised its `ld`
@@ -902,8 +902,8 @@ bytes against 348. Three source properties gave retail's code:
 
 The last difference was the MulAddX's operand order: retail loads the centre (`lqc2 $vf3`)
 before the weight's slot store and the normal after it. An inline call's plain memory operands
-are copied after its nested inline calls, so `Vu0::Q(part->v140)` came after the Scalar; naming
-the centre as a local just before the statement (`u128 centre = Vu0::Q(part->v140);`) loads it
+are copied after its nested inline calls, so `Vu0::Q(part->worldPos)` came after the Scalar; naming
+the centre as a local just before the statement (`u128 centre = Vu0::Q(part->worldPos);`) loads it
 first and gives retail's VU registers. The Vu0::Vec form (Vec::Of, Vec::Scalar) loads both
 vectors before the slot and does not match.
 

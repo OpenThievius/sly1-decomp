@@ -142,7 +142,7 @@ Quad16 GetCameraControllerTargetPoint(TargetCameraController* self)
         ConvertPositionToWorld((BaseObject*)self->anchorObject, (Vec4*)&r);
     } else {
         if (GetActiveSwitchedCollider() != 0) {
-            r = *(Quad16*)&((PlacedObject*)GetActiveSwitchedCollider())->v140;
+            r = *(Quad16*)&((PlacedObject*)GetActiveSwitchedCollider())->worldPos;
             *(f32*)&r.w[2] = *(f32*)&r.w[2] + g_cameraTargetHeight;
         } else {
             r = *(Quad16*)g_camera->position;
@@ -362,13 +362,13 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             Vec4 d;
             Vec4 e;
             f32 size = (0.0f < self->sizeOverride) ? self->sizeOverride : ((PlacedObject*)obj)->boundRadius;
-            f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(g_camera->position), Vu0::Vec::Of(((PlacedObject*)obj)->v140))));
+            f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(g_camera->position), Vu0::Vec::Of(((PlacedObject*)obj)->worldPos))));
             f32 fov = 2.0f * Arctangent(size / (self->distanceFactor * dist));
             fov = self->zoomMin >? fov;
             ComputeObjectFrameAtTime((PlacedObject*)obj, 0, 0.1f, &pos, 0, 0, 0);
-            Vu0::Q(span) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(((PlacedObject*)obj)->v140)).q;
+            Vu0::Q(span) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(((PlacedObject*)obj)->worldPos)).q;
             Camera* gc = g_camera;
-            Vu0::Q(mid) = Vu0::Add(Vu0::Vec::Of(((PlacedObject*)obj)->v140), Vu0::MulX(Vu0::Vec::Of(span), Vu0::Vec::Scalar(0.5f))).q;
+            Vu0::Q(mid) = Vu0::Add(Vu0::Vec::Of(((PlacedObject*)obj)->worldPos), Vu0::MulX(Vu0::Vec::Of(span), Vu0::Vec::Scalar(0.5f))).q;
             f32 reach = size + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(span))) * 0.5f;
             Vu0::Q(d) = Vu0::Sub(Vu0::Vec::Of(mid), Vu0::Vec::Of(gc->position)).q;
             Vu0::Q(d) = Vu0::RotateTransposed(*(Mat3*)gc->rotation, Vu0::Vec::Of(d)).q;
@@ -499,7 +499,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         Mat3 basis;
         Vec4 dir;
         if (coll->f634 != 0) {
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)self->keptObject)->v140), Vu0::Vec::Of(pt)).q;
+            Vu0::Q(dir) = Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)self->keptObject)->worldPos), Vu0::Vec::Of(pt)).q;
         } else {
             Vec4 screen;
             Vec4 moved;
@@ -543,7 +543,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         u8* obj = (u8*)D_002704F4;
         if (obj != 0) {
             Vec4 n;
-            Vu0::Q(n) = Normalized(Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)obj)->v140), Vu0::Vec::Of(target))).q;
+            Vu0::Q(n) = Normalized(Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)obj)->worldPos), Vu0::Vec::Of(target))).q;
             self->g08 = ArctangentOfRatio(n.y, n.x);
             Vu0::Q(eye) = Vu0::Add(Vu0::Vec::Of(target), Vu0::MulX(Vu0::Vec::Of(n), Vu0::Vec::Scalar(-Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g_cameraEyeOffsetSubState22)))))).q;
         } else {
@@ -569,7 +569,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         if (s == 0 || s->target == 0 || obj == 0) {
             return;
         }
-        Quad16 pos = *(Quad16*)&((PlacedObject*)obj)->v140;
+        Quad16 pos = *(Quad16*)&((PlacedObject*)obj)->worldPos;
         // the arc's target, a caption speaker: class 0x66 by its colour at 0x2D0 and walker at
         // 0x334 (pooled_object.cpp's CaptionSpeaker) [inference]
         f32 sy = ((IdLinkedObject*)s->target)->closeUpScreenY * 2.0f - 1.0f;
@@ -580,9 +580,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             ConvertPositionToWorld((BaseObject*)self->anchorObject, (Vec4*)&target);
             Vu0::Q(dir) = Normalized(Vu0::Sub(Vu0::Vec::Of(target), Vu0::Vec::Of(pos))).q;
         } else {
-            Vu0::Vec fwd = Vu0::Vec::Of(((PlacedObject*)obj)->m110.r[0]);
+            Vu0::Vec fwd = Vu0::Vec::Of(((PlacedObject*)obj)->worldRot.r[0]);
             Vu0::Vec k = Vu0::Vec::Scalar(sx);
-            Vu0::Q(dir) = Normalized(Vu0::MulAddX(fwd, Vu0::Vec::Of(((PlacedObject*)obj)->m110.r[1]), k)).q;
+            Vu0::Q(dir) = Normalized(Vu0::MulAddX(fwd, Vu0::Vec::Of(((PlacedObject*)obj)->worldRot.r[1]), k)).q;
         }
         IdLinkedObject* speaker = (IdLinkedObject*)s->target;
         Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), ScalarHere(reach * 2.0f))), Vu0::Vec::Of(speaker->closeUpOffset)).q;
@@ -666,10 +666,10 @@ void UpdateFrameCameraController(FrameCameraController* self, f32 dt)
     Vec4 rv;
     Vec4 eye;
     Vec4 target;
-    MulRotationCopied(&basis, frame->m110, *(Mat3*)&self->frame20);
-    Vu0::Q(eye) = Vu0::MulAddX(Vu0::Vec::Of(frame->v140), Vu0::Vec::Of(basis.r[0]), Vu0::Vec::Scalar(10.0f)).q;
-    Vu0::Q(rv) = Vu0::Rotate(frame->m110, Vu0::Q(self->targetOffset));
-    Vu0::Q(target) = Vu0::Add(Vu0::Q(frame->v140), Vu0::Q(rv));
+    MulRotationCopied(&basis, frame->worldRot, *(Mat3*)&self->frame20);
+    Vu0::Q(eye) = Vu0::MulAddX(Vu0::Vec::Of(frame->worldPos), Vu0::Vec::Of(basis.r[0]), Vu0::Vec::Scalar(10.0f)).q;
+    Vu0::Q(rv) = Vu0::Rotate(frame->worldRot, Vu0::Q(self->targetOffset));
+    Vu0::Q(target) = Vu0::Add(Vu0::Q(frame->worldPos), Vu0::Q(rv));
     Vu0::Q(eye) = Vu0::Add(Vu0::Q(eye), Vu0::Q(rv));
     f32 one = 1.0f;
     f32 d = g_gameClock.time - cam->controllerSwitchTime;
@@ -706,7 +706,7 @@ void UpdateValueCameraController(ValueCameraController* ctl)
     Camera* cam = ctl->owner;
     TransformPointBetweenFrames(o, 0, &o->anchor, &pos);
     if (o->lookObject != 0) {
-        Vu0::Q(v40) = Vu0::Sub(Vu0::Q(o->lookObject->v140), Vu0::Q(pos));
+        Vu0::Q(v40) = Vu0::Sub(Vu0::Q(o->lookObject->worldPos), Vu0::Q(pos));
         BuildBasisFromX(&v40, &basis);
     } else if (o->lookPoint != 0) {
         ConvertPositionToWorld(o->lookPoint, &v40);
@@ -714,7 +714,7 @@ void UpdateValueCameraController(ValueCameraController* ctl)
         BuildBasisFromX(&v50, &basis);
     } else {
         BuildBasisFromXAndZHint(&o->forwardHint, &o->upHint, &basis);
-        const Mat3& m = o->m110;
+        const Mat3& m = o->worldRot;
         u128 r0 = Vu0::RotateUntied(m, Vu0::Q(basis.r[0]));
         u128 r1 = Vu0::RotateUntied(m, Vu0::Q(basis.r[1]));
         u128 r2 = Vu0::RotateUntied(m, Vu0::Q(basis.r[2]));
@@ -728,5 +728,5 @@ void UpdateValueCameraController(ValueCameraController* ctl)
         Vu0::Q(basis.r[1]) = r1;
         Vu0::Q(basis.r[2]) = r2;
     }
-    SetCameraPlacement(cam, (Quad16*)&o->v140, (Quad16*)&basis);
+    SetCameraPlacement(cam, (Quad16*)&o->worldPos, (Quad16*)&basis);
 }

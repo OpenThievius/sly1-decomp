@@ -77,7 +77,7 @@ func_00128150	TransformRotationBetweenFrames	original assembly: the matrix count
 func_00128230	HasAnimationDrivenAttachment	true when the chosen position attachment (+0x1EC) has mode0 5 or the chosen orientation attachment (+0x1F0) has mode1 5, the mode agents give the attachment of their own animation player (func_001C8D78); ControlPlayer and collider updates test it
 func_00128278	ReleaseAnimationDrivenAttachments	calls the release slot of the chosen position (+0x1EC) and orientation (+0x1F0) attachments while they are in mode 5 (driven by an animation player); ControlPlayer calls it
 func_00128330	ConvertVectorsBetweenObjectFrames	finds the common ancestor of two objects, converts up to four direction vectors from one frame to the other and adds the source object's motion in the common frame
-func_00128598	ComputeObjectSteeringHeading	from the object's position and rotation attachments, builds a steering offset toward the target (distance polynomial clamped to a range, with a hysteresis state in bits30) and returns it as heading, pitch and speed with ConvertOffsetToSpherical; agents and players call it each step
+func_00128598	ComputeObjectSteeringHeading	from the object's position and rotation attachments, builds a steering offset toward the target (distance polynomial clamped to a range, with a hysteresis state in followState) and returns it as heading, pitch and speed with ConvertOffsetToSpherical; agents and players call it each step
 func_001288F0	TestChildrenAccepted	walks the children with the list iterator and returns 0 as soon as func_001C1A28 refuses one, else 1
 func_00128998	CreateTrackAttachment	takes an attachment from the world's pool with the table D_002197C0 (the animation-track variant) for the item and does nothing else
 func_001289C0	LoadPlacedObject	slot 10 of class 0x02: reads from the stream the matrices at +0xD0 and +0x100, the placement bits, the floats at 0x80..0x88, then the property records and the child tables
@@ -115,13 +115,13 @@ func_001295C8	GetRotationDegrees	copies the three rotation rows, calls slot 42 (
 func_00129648	SetRotationDegrees	converts three angles from degrees to radians, builds a matrix (func_00188A20) and applies it through slots 41 and 30
 func_001296E0	EnsureBaseAttachment	when +0x1FC is empty takes an attachment from the pool with the base table D_00219560 and inserts it into the attachment list
 func_00129730	EnsureAimAttachment	when +0x200 is empty takes an attachment from the pool with the aim table D_0021A790 and inserts it into the attachment list
-func_00129780	ChooseActiveAttachments	slot 43 of class 0x02: scans list1E0 for the first record with a set mode0, mode1, mode2 and fills the per-value table at +0x1F8, then stores the chosen ones in +0x1EC, +0x1F0, +0x1F4
-func_001299E0	InsertAttachment	walks list1E0 past the records whose key (+0x14) is greater than the new one's, links it in there (func_00152540) and runs slot 43
-func_00129A58	SortAttachments	unlinks every record of list1E0 into a local array and re-links each in descending key (+0x14) order, then runs slot 43
+func_00129780	ChooseActiveAttachments	slot 43 of class 0x02: scans attachments for the first record with a set mode0, mode1, mode2 and fills the per-value table at +0x1F8, then stores the chosen ones in +0x1EC, +0x1F0, +0x1F4
+func_001299E0	InsertAttachment	walks attachments past the records whose key (+0x14) is greater than the new one's, links it in there (func_00152540) and runs slot 43
+func_00129A58	SortAttachments	unlinks every record of attachments into a local array and re-links each in descending key (+0x14) order, then runs slot 43
 func_00129B98	FindObjectAnimationPlayer	walks the world's animation-player list (+0x1B64) for the first player owned by the object whose animation matches the key (-1 matches any)
 func_00129C20	FindObjectHandle	walks the world's handle list (+0x1B94) for the first handle owned by the object (+0x1C) whose item matches the key (-1 matches any)
 func_00129CA8	FindTrackPlayer	walks up the parent chain to the first object whose position or orientation attachment uses the track table D_002197C0 and returns that attachment's player
-func_00129D00	AddMatrixAttachment	takes an attachment with the two-matrix table D_002195D8, stores its argument at +0x14 (the key), inserts it into list1E0 and returns it through the pointer
+func_00129D00	AddMatrixAttachment	takes an attachment with the two-matrix table D_002195D8, stores its argument at +0x14 (the key), inserts it into attachments and returns it through the pointer
 func_00129D70	IsObjectTreeAtRest	true when the object's velocity and spin are negligible (IsVelocityNegligible, IsSpinNegligible) and so are those of every child whose class flags have bit 0; ProcessColliderGroups and UpdateWorld call it
 func_00129DF8	ClearRootTries	zeroes the tries count at +0x228 of the object's root (+0x50), when it has one
 func_00129E10	SetScaledPositionSpring	stores the default position spring profile D_00260E70 scaled by the float argument through SetPositionSpring

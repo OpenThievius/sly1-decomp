@@ -328,7 +328,7 @@ What retail shows, and what the compiler does:
   keeps the first read. (3) A struct whose inline member clears it (`Clear()` calling FillMemory
   on `this`) gives retail's address formed again at each use, where `= {}` or a plain array keeps
   it in a saved register (func_001E2438). (4) A field read as ld then `dsll 8; dsra32; andi 3` is
-  an int bit-field read into a local (placed_object.h's bits24, func_00125138); `== 2` on the
+  an int bit-field read into a local (placed_object.h's visibilityMaskMode, func_00125138); `== 2` on the
   field itself folds into a mask compare. (5) A float constant used across calls that retail
   holds in a saved FPR from a join block on is a local assigned in that block (func_001BC0E0);
   assigned at the top, the constant is propagated into each use. (6) With func_001BC0E0's C

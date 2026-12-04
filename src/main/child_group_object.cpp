@@ -164,7 +164,7 @@ void HandleChildGroupNotification(ChildGroupObject* self, s32 kind, ObjectMessag
 void UpdateChildGroupObject(ChildGroupObject* self, f32 dt)
 {
     s32 slow;
-    if (self->blastTime <= g_gameTime || (slow = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->v150))) < self->settleSpeed)) {
+    if (self->blastTime <= g_gameTime || (slow = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->settleSpeed)) {
         ApplyChildGroupRepulsion(self);
     } else {
         UpdateCollider(self, dt);
@@ -208,7 +208,7 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
             continue;
         }
         GetObjectWorldPosition(n, &tmp);
-        if (CollectBoundsSpans(&tmp, &self->v370, &self->v140, n->radius, 1, &span) == 0) {
+        if (CollectBoundsSpans(&tmp, &self->v370, &self->worldPos, n->radius, 1, &span) == 0) {
             continue;
         }
         SetContactPairFlags(self->world, self->contacts, ((Collider*)a->root)->contacts, 0x40, 0);
@@ -272,7 +272,7 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
     if (self->flag60C != 0) {
         return;
     }
-    pos = self->v140;
+    pos = self->worldPos;
     ContactSide* side = &pair->side[1 - which];
     Collider* obj = side->obj;
     switch (self->contactMode) {
@@ -289,7 +289,7 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
         return;
     }
     case 0:
-        if (FindNearestSpanObject(0, &self->v370, &self->v140, 1, &side->obj, &span) != 0) {
+        if (FindNearestSpanObject(0, &self->v370, &self->worldPos, 1, &side->obj, &span) != 0) {
             pos = *(Vec4*)&span.q[0];
         }
         break;
@@ -356,14 +356,14 @@ void RecordChildGroupPose(ChildGroupObject* self, Collider* obj, Vec4* pos, Vec4
     if (pos != 0) {
         (self->v610) = *pos;
     } else {
-        (self->v610) = self->v140;
+        (self->v610) = self->worldPos;
     }
-    (self->v650) = self->v150;
-    (self->v660) = self->v160;
+    (self->v650) = self->velocity;
+    (self->v660) = self->angularVelocity;
     switch ((self->mode608)) {
     case 0: {
-        BuildShortestArcRotation(&self->m110.r[2], z ? z : (Vec4*)&g_unitZVector, &a);
-        MulPoseRows(self, a, self->m110);
+        BuildShortestArcRotation(&self->worldRot.r[2], z ? z : (Vec4*)&g_unitZVector, &a);
+        MulPoseRows(self, a, self->worldRot);
         LinkRecord* rec = self->linkRecord;
         void* frame;
         if (rec != 0) {
@@ -412,14 +412,14 @@ void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other)
     if (IsObjectOfKind(self, 0x3D) != 0) {
         d = ((ContactListGlider*)self)->v700;
     } else {
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(other->v140), Vu0::Q(self->v140));
+        Vu0::Q(d) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
     }
     d.z = 0.0f;
     Vec4* p = &d;
     *(Vu0::Vec*)p = Vu0::NormalizeOr(Vu0::Vec::Of(d), Vu0::Vec::Of(g_unitXVector));
     Vu0::Q(r) = Vu0::MulXSum(Vu0::Q(d), Vu0::ScalarAtValue(g_childGroupKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_childGroupKnockbackLift));
     ConstrainVectorByParentAnchor(other, (VectorConstraint*)&other->v440, &r, &r, 0);
-    other->desc02()->m20(other, &r);
+    other->desc02()->setVelocity(other, &r);
     if (IsObjectOfKind(other, 7) != 0) {
         SetPlayerState((Player*)other, 4, 0x2B);
     }
@@ -499,7 +499,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
             HitRequest msg;
             InitHitRequest(&msg, self->hitKind, self);
             msg.callback = (void (*)())ApplyChildGroupKnockback;
-            ((const SwitchedColliderDescriptor*)c->desc)->m4C((SwitchedCollider*)c, &msg);
+            ((const SwitchedColliderDescriptor*)c->desc)->applyHit((SwitchedCollider*)c, &msg);
             continue;
         }
         if (c->mass < self->maxMass && c->parent == 0) {
@@ -509,19 +509,19 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
             Vec4 sp;
             Vec4 ns;
             Vec4 off;
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(c->v140), Vu0::Q(self->v610));
+            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(c->worldPos), Vu0::Q(self->v610));
             Vu0::Q(off) = Vu0::Q(dir);
             dir.z += 200.0f;
             Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
             f32 m = 1.0f / Fpu::Sqrt(ClampToRange((ValueRange*)&self->massRange, c->mass) / *(f32*)&self->massRange.a);
-            f32 sv = g_unitRange.Limit(((TimePolynomial*)g_childGroupApproachCurve)->Eval(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(c->v150), Vu0::Q(dir))) / self->pushStrength));
+            f32 sv = g_unitRange.Limit(((TimePolynomial*)g_childGroupApproachCurve)->Eval(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(c->velocity), Vu0::Q(dir))) / self->pushStrength));
             f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(off))) - (c->radius3CC + self->radius3D0);
             f32 sd = g_unitRange.Limit(((TimePolynomial*)g_childGroupDistanceCurve)->Eval((d >? 0.0f) / self->blastRadius));
             f32 k = self->pushStrength * m * sv * sd;
             Vu0::Q(imp) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(k));
             ConstrainColliderVector(c, &c->v440, &imp, &imp, 0);
-            Vu0::Q(nv) = Vu0::Add(Vu0::Q(c->v150), Vu0::Q(imp));
-            ((const PlacedObjectDescriptor*)c->desc)->m20(c, &nv);
+            Vu0::Q(nv) = Vu0::Add(Vu0::Q(c->velocity), Vu0::Q(imp));
+            ((const PlacedObjectDescriptor*)c->desc)->setVelocity(c, &nv);
             if (0.0001f < k) {
                 f32 r = k * 0.01f;
                 f32 nr = -r;
@@ -530,15 +530,15 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
                 f32 z = RandomFloatInRange(nr, r);
                 Vu0::Q(sp) = Vu0::FromFloats(x, y, z);
                 ConstrainColliderVector(c, &c->v460, &sp, &sp, 0);
-                Vu0::Q(ns) = Vu0::Add(Vu0::Q(c->v160), Vu0::Q(sp));
-                ((const PlacedObjectDescriptor*)c->desc)->m21(c, &ns);
+                Vu0::Q(ns) = Vu0::Add(Vu0::Q(c->angularVelocity), Vu0::Q(sp));
+                ((const PlacedObjectDescriptor*)c->desc)->setSpin(c, &ns);
             }
         }
         ObjectEvent ev;
         FillMemory(&ev, 0, sizeof(ev));
         ev.target = c;
         Vu0::Q(ev.pos) = Vu0::Q(self->v610);
-        Vu0::Q(ev.velocity) = Vu0::Q(self->v150);
+        Vu0::Q(ev.velocity) = Vu0::Q(self->velocity);
         ev.attackMask = ATTACK_KIND_PROJECTILE;
         ev.source = self;
         DeliverObjectEvent(&ev, 0, 0);
@@ -552,11 +552,11 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         else
             frame = (PlacedObject*)self->parent;
         TransformPointBetweenFrames(0, frame, pos, &at);
-        ((const PlacedObjectDescriptor*)self->desc)->m1D(self, &at);
+        ((const PlacedObjectDescriptor*)self->desc)->setPosition(self, &at);
     }
-    ((const PlacedObjectDescriptor*)self->desc)->m1E(self, rot);
-    ((const PlacedObjectDescriptor*)self->desc)->m20(self, vel);
-    ((const PlacedObjectDescriptor*)self->desc)->m21(self, spin);
+    ((const PlacedObjectDescriptor*)self->desc)->setRotation(self, rot);
+    ((const PlacedObjectDescriptor*)self->desc)->setVelocity(self, vel);
+    ((const PlacedObjectDescriptor*)self->desc)->setSpin(self, spin);
     if (self->announceBlast != 0) {
         Vec4* at;
         if (self->member5BC != 0) {
@@ -565,11 +565,11 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
             msg.f30 = self->blastStrength;
             msg.f34 = self->blastRadius;
             msg.from = self;
-            ((BaseObject*)self->member5BC)->desc->m1B((BaseObject*)self->member5BC, &msg);
-            at = &self->v140;
+            ((BaseObject*)self->member5BC)->desc->receiveMessage((BaseObject*)self->member5BC, &msg);
+            at = &self->worldPos;
         } else {
-            SendPointEventToWorldListener((Quad16*)&self->v140, self->blastRadius);
-            at = &self->v140;
+            SendPointEventToWorldListener((Quad16*)&self->worldPos, self->blastRadius);
+            at = &self->worldPos;
         }
         BlastSound* snd = (BlastSound*)self->slot;
         if (snd != 0)
@@ -590,24 +590,24 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
             Vec4 v;
             Vec4 w;
             Vec4 rv;
-            o->desc->m02(o);
-            o->desc->m15(o, 0);
+            o->desc->addToParent(o);
+            o->desc->reparent(o, 0);
             SetTimedState((TimedStateObject*)o, 1);
-            ((const PlacedObjectDescriptor*)o->desc)->m1D(o, &self->v140);
+            ((const PlacedObjectDescriptor*)o->desc)->setPosition(o, &self->worldPos);
             x = RandomFloatInRange(0.0f, sa * 2.5f);
             y = RandomFloatInRange(na, sa);
             z = RandomFloatInRange(na, sa);
             Vu0::Q(v) = Vu0::FromFloats(x, y, z);
-            Vu0::Q(rv) = Vu0::Rotate(self->m110, Vu0::Q(v));
-            ((const PlacedObjectDescriptor*)o->desc)->m20(o, &rv);
+            Vu0::Q(rv) = Vu0::Rotate(self->worldRot, Vu0::Q(v));
+            ((const PlacedObjectDescriptor*)o->desc)->setVelocity(o, &rv);
             f32 sx = RandomFloatInRange(nb, sb);
             f32 sy = RandomFloatInRange(nb, sb);
             f32 sz = RandomFloatInRange(nb, sb);
             Vu0::Q(w) = Vu0::FromFloats(sx, sy, sz);
-            ((const PlacedObjectDescriptor*)o->desc)->m21(o, &w);
+            ((const PlacedObjectDescriptor*)o->desc)->setSpin(o, &w);
         }
     }
-    self->desc->m03(self);
+    self->desc->removeFromParent(self);
     TriggerScriptEvent(self, 2, 0, 0);
     self->flag60C = 0;
     self->blastTime = 3.4028235e+38f;

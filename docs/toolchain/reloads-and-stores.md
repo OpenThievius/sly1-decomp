@@ -115,7 +115,7 @@ Which GPR reloads a spilled pseudo is not decided at that insn alone
   registers and its order (the slot store in the branch's delay slot).
 - **What the rotation shows when the final code is the same.** In the same function's vertex
   loop the three Length cases' qmfc2 reloads are v0, v1, a0 in ours and v1, a0, v0 in retail
-  (a1, holding `&obj->v140` across the loop, is skipped), and every reload after the loop is
+  (a1, holding `&obj->worldPos` across the loop, is skipped), and every reload after the loop is
   one step behind too (mesh in a1 for v1, obj in v0 for a1). Before them ours and retail agree
   (the loop head's mfc1 a0). An offset of exactly one with v0 free means retail allocated one
   more GPR reload, landing on v0, between the loop head and case 1, and no instruction of the
@@ -126,7 +126,7 @@ Which GPR reloads a spilled pseudo is not decided at that insn alone
   case (ToFloat, ToFloatMoved, ToFloatNow, ToFloatViaBits: one helper for all three changes
   nothing, mixing them is not plausible), the weight stored once after the switch, default
   apart from case -1, the matrix read as rows, `Vec::Of(p)`, `d` declared outside the loop, and
-  the mode read into a local before the loop (it takes a1 and moves &obj->v140).
+  the mode read into a local before the loop (it takes a1 and moves &obj->worldPos).
 - **The hidden reload was a case that cross-jumping deleted (func_001F2840, matched
   2026-11-09).** Reload allocates every block that exists when it runs, and jump2's
   cross-jumping (jump.c, after reload) deletes a block whose insns, registers included, equal

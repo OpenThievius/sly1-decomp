@@ -51,7 +51,7 @@
 
 
 
-// The owner's slot 44 (PlacedObjectDescriptor::m28) is told what was asked.
+// The owner's slot 40 (PlacedObjectDescriptor::adjustAttachedPosition) is told what was asked.
 typedef void (*VectorCurveToldFn)(PlacedObject* self, f32* a, f32* b);
 
 
@@ -71,7 +71,7 @@ struct CurveSegment { f32 diff; f32 delta; u8* ptr; };
 
 
 
-// The owner's slot 45 (PlacedObjectDescriptor::m29) is told what was asked.
+// The owner's slot 41 (PlacedObjectDescriptor::applyFrameOffsetToPose) is told what was asked.
 typedef void (*AxisRotationToldFn)(PlacedObject* self, void* a, void* b);
 
 // The angles and their rates EvaluateAxisCurves gives an axis rotation curve (func_0011FF08).
@@ -95,10 +95,6 @@ struct AxisCurveClosure {
 
 
 
-
-// NEAR: same bytes except the order of the float move `mov.s $f14,$f20` (retail issues it first, before the `lwc1 $f18` and the `move $a0`); the argument setup is scheduled differently.
-
-// NEAR: same bytes except the order of the float move `mov.s $f14,$f20` (retail issues it first, before the `lwc1 $f12` and the `move $a0`); the argument setup is scheduled differently.
 
 
 
@@ -158,7 +154,7 @@ struct PoseLocals {
     Mat3 rot;
 };
 
-// The owner's slot 44 (PlacedObjectDescriptor::m28) and 45 (m29) are told what was asked.
+// The owner's slot 40 (PlacedObjectDescriptor::adjustAttachedPosition) and 41 (applyFrameOffsetToPose) are told what was asked.
 typedef void (*PositionToldFn)(PlacedObject* self, Vec4* a, Vec4* b);
 
 typedef void (*OrientationToldFn)(PlacedObject* self, Mat3* b, Vec4* q);
@@ -233,7 +229,7 @@ BaseObject* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a
     void** slot = (void**)(base + off);
     r->nextById = (BaseObject*)*slot;
     *slot = r;
-    r->desc->m00(r);
+    r->desc->init(r);
     return r;
 }
 
@@ -495,7 +491,7 @@ void ReadSlotObjects(World* self, void* a1, void* a2)
             s32 key = ReadBufferedS16((BufferedStream*)a2);
             s32 flag = ReadBufferedS16((BufferedStream*)a2);
             BaseObject* obj = CreateTypedRecord(slot, self, (BaseObject*)a1, key, flag);
-            obj->desc->m0A(obj, a2);
+            obj->desc->load(obj, a2);
             s32 r = MapKeyToSlotIndex(key);
             if (r >= 0) {
                 self->keyedObjects[r] = (BaseObject*)obj;
@@ -947,13 +943,13 @@ void GetVectorKeyTimes(s32 count, VectorKey* src, s32* outCount, f32** outArr)
     }
 }
 
-// Evaluates the three per-axis curves, then tells the owner through its slot-28 method if it has
+// Evaluates the three per-axis curves, then tells the owner through its slot 40 (adjustAttachedPosition) if it has
 // one.
 void EvaluateAxisPositionCurve(AxisPositionCurve* self, PlacedObject* other, s32 c, f32* e, f32* f, f32 p12, f32 p13)
 {
     EvaluateAxisCurves(self->axis, other, c, &self->base, e, f, p12, p13);
-    if (other && other->desc02()->m28)
-        ((VectorCurveToldFn)other->desc02()->m28)(other, e, f);
+    if (other && other->desc02()->adjustAttachedPosition)
+        ((VectorCurveToldFn)other->desc02()->adjustAttachedPosition)(other, e, f);
 }
 
 // Reads the three axis curves of a position curve from the stream and works out whether it is
@@ -986,12 +982,12 @@ void GetAxisPositionCurveTimes(AxisPositionCurve* self, s32* outCount, f32** out
     GatherAxisCurveTimes(self->axis, outCount, outTimes);
 }
 
-// Evaluates the key curve, then tells the owner through its slot-28 method if it has one.
+// Evaluates the key curve, then tells the owner through its slot 40 (adjustAttachedPosition) if it has one.
 void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, PlacedObject* other, s32 a2, f32* a3, f32* a4, f32 p12, f32 p13)
 {
     EvaluateVectorKeyCurve(self->count, self->keys, a2, a3, a4, p12, p13);
-    if (other && other->desc02()->m28)
-        ((VectorCurveToldFn)other->desc02()->m28)(other, a3, a4);
+    if (other && other->desc02()->adjustAttachedPosition)
+        ((VectorCurveToldFn)other->desc02()->adjustAttachedPosition)(other, a3, a4);
 }
 
 // Reads the position keys from the stream and sets closed when the last key is within 1 unit of the
@@ -1014,7 +1010,7 @@ void GetVectorKeyPositionCurveTimes(VectorKeyPositionCurve* self, s32* outCount,
 }
 
 // Evaluates the three per-axis curves into Euler angles, builds the rotation matrix (and the
-// rotation's derivative) from them, then tells the owner through its slot-29 method.
+// rotation's derivative) from them, then tells the owner through its slot 41 (applyFrameOffsetToPose).
 void EvaluateAxisRotationCurve(AxisRotationCurve* self, PlacedObject* other, s32 c, void* p3, void* p4, f32 key, f32 scale)
 {
     AngleSample tmp;
@@ -1024,7 +1020,7 @@ void EvaluateAxisRotationCurve(AxisRotationCurve* self, PlacedObject* other, s32
     if (p4)
         RotateVectorByTwoAngles((Vec3*)&tmp, (Vec3*)tmp.b, (Vec3*)p4);
     if (other)
-        ((AxisRotationToldFn)other->desc02()->m29)(other, p3, p4);
+        ((AxisRotationToldFn)other->desc02()->applyFrameOffsetToPose)(other, p3, p4);
 }
 
 // Evaluates the three per-axis curves at key (the method shares its body with the axis position
@@ -1065,7 +1061,7 @@ void GetAxisRotationCurveKeyTimes(AxisRotationCurve* self, s32* outCount, f32** 
 }
 
 // Evaluates the keyed curve into Euler angles, builds the rotation matrix (and the derivative) from
-// them, then tells the parent through its slot-29 method.
+// them, then tells the parent through its slot 41 (applyFrameOffsetToPose).
 void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* parent, s32 mode,
                    void* output, void* state, f32 key, f32 scale)
 {
@@ -1080,7 +1076,7 @@ void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* parent, 
         RotateVectorByTwoAngles((Vec3*)&buffer.bytes[0], (Vec3*)&buffer.bytes[0x10], (Vec3*)state);
     }
     if (parent) {
-        ((KeyedRotationToldFn)parent->desc02()->m29)(parent, output, state);
+        ((KeyedRotationToldFn)parent->desc02()->applyFrameOffsetToPose)(parent, output, state);
     }
 }
 
@@ -1207,7 +1203,7 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* o, PlacedObject* cam, s32 
                 u128 w = Vu0::FromFloat(wt);
                 u128 acc = Vu0::Q(*out0);
                 Vu0::Q(k) = w;
-                Vu0::Q(*out0) = Vu0::MulAddX(acc, Vu0::Q(cam ? cam->v190 : g_zeroVector), w);
+                Vu0::Q(*out0) = Vu0::MulAddX(acc, Vu0::Q(cam ? cam->initialPos : g_zeroVector), w);
             }
         } else {
             f32 a, b;
@@ -1237,8 +1233,8 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* o, PlacedObject* cam, s32 
             }
         }
     }
-    if (cam && cam->desc02()->m28)
-        cam->desc02()->m28(cam, out0, out1);
+    if (cam && cam->desc02()->adjustAttachedPosition)
+        cam->desc02()->adjustAttachedPosition(cam, out0, out1);
 }
 
 // The product a b of two rotations into out: b's rows each rotated by a, the rows of both read
@@ -1297,7 +1293,7 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* o, PlacedObject* cam, s32 
         if (!tg) {
             if (!out0)
                 continue;
-            Vu0::Set(x0, Vu0::Q(cam ? cam->v1D0 : g_zeroVector));
+            Vu0::Set(x0, Vu0::Q(cam ? cam->initialAngles : g_zeroVector));
         } else {
             f32 a, b;
             if (!seq) {
@@ -1343,7 +1339,7 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* o, PlacedObject* cam, s32 
     if (out1)
         RotateVectorByTwoAngles((Vec3*)&acc0, (Vec3*)&acc1, (Vec3*)out1);
     if (cam)
-        ((KeyedRotationToldFn)cam->desc02()->m29)(cam, out0, out1);
+        ((KeyedRotationToldFn)cam->desc02()->applyFrameOffsetToPose)(cam, out0, out1);
 }
 
 // Evaluates a weighted blend of angle curves at time dt: out0 gets the blended angle (each term
@@ -1650,22 +1646,22 @@ void ReleasePoseSource(Attachment* self, s32 flags)
 {
     PlacedObject* m = self->owner;
     s32 local[4];
-    RemoveFromList(&m->list1E0, self);
+    RemoveFromList(&m->attachments, self);
     Attachment* a = m->positionAttachment;
     Attachment* b = m->orientationAttachment;
-    m->desc02()->m2B(m);
+    m->desc02()->chooseActiveAttachments(m);
     if (self == a && m->positionAttachment == 0 && (flags & 1) != 0) {
         if ((m->desc->flags & 2) != 0) {
-            ConstrainColliderVector(m, (u8*)&((Collider*)m)->v440, (u8*)&m->v150, local, 0);
-            m->desc02()->m20(m, (Vec4*)local);
+            ConstrainColliderVector(m, (u8*)&((Collider*)m)->v440, (u8*)&m->velocity, local, 0);
+            m->desc02()->setVelocity(m, (Vec4*)local);
         } else {
             SetPlacedObjectVelocity(m, (Vec4*)&g_zeroVector);
         }
     }
     if (self == b && m->orientationAttachment == 0 && (flags & 2) != 0) {
         if ((m->desc->flags & 2) != 0) {
-            ConstrainColliderVector(m, (u8*)&((Collider*)m)->v460, (u8*)&m->v160, local, 0);
-            m->desc02()->m21(m, (Vec4*)local);
+            ConstrainColliderVector(m, (u8*)&((Collider*)m)->v460, (u8*)&m->angularVelocity, local, 0);
+            m->desc02()->setSpin(m, (Vec4*)local);
         } else {
             SetPlacedObjectSpin(m, (Vec4*)&g_zeroVector);
         }
@@ -1673,23 +1669,23 @@ void ReleasePoseSource(Attachment* self, s32 flags)
     PushFreeSlot(&m->world->attachmentPool, self);
 }
 
-// Gives the owner's position and a zero vector, then tells the owner through its slot-28 method if
+// Gives the owner's position and a zero vector, then tells the owner through its slot 40 (adjustAttachedPosition) if
 // it has one.
 void GetOwnerPosition(Attachment* self, Vec4* out1, Vec4* out2)
 {
-    *out1 = self->owner->v190;
+    *out1 = self->owner->initialPos;
     *out2 = g_zeroVector;
-    if (self->owner->desc02()->m28 != 0) {
-        ((PositionOutToldFn)self->owner->desc02()->m28)(self->owner, out1);
+    if (self->owner->desc02()->adjustAttachedPosition != 0) {
+        ((PositionOutToldFn)self->owner->desc02()->adjustAttachedPosition)(self->owner, out1);
     }
 }
 
-// Gives the owner's orientation and a zero vector, then tells the owner through its slot-29 method.
+// Gives the owner's orientation and a zero vector, then tells the owner through its slot 41 (applyFrameOffsetToPose).
 void GetOwnerRotation(Attachment* self, Mat3* out1, Vec4* out2)
 {
-    *out1 = self->owner->m1A0;
+    *out1 = self->owner->initialRot;
     *out2 = g_zeroVector;
-    ((FrameOutToldFn)self->owner->desc02()->m29)(self->owner, out1, out2);
+    ((FrameOutToldFn)self->owner->desc02()->applyFrameOffsetToPose)(self->owner, out1, out2);
 }
 
 // Gives the owner's link record value and a slope of 0.
@@ -1715,15 +1711,15 @@ f32 GetOwnerIndexedValue(Attachment* self, s32 index)
 	return self->owner->defaultValues[index];
 }
 
-// Picks the source's two modes from the owner: its own 0x2C9 and 0x2CA bytes unless they are -1,
+// Picks the source's two modes from the owner: its own defaultPositionMode and defaultOrientationMode unless they are -1,
 // else 2 for a non-collider (or collider mode 3) and 3 otherwise.
 void ChoosePoseSourceModes(Attachment* obj)
 {
     PlacedObject* node = obj->owner;
     Collider* a2 = (node->desc->flags & 2) ? (Collider*)node : 0;
-    s8 b2C9 = node->b2C9;
-    if (b2C9 != -1) {
-        obj->mode0 = b2C9;
+    s8 posMode = node->defaultPositionMode;
+    if (posMode != -1) {
+        obj->mode0 = posMode;
     } else {
         if (a2 == 0 || a2->mode450 == 3) {
             obj->mode0 = 2;
@@ -1731,9 +1727,9 @@ void ChoosePoseSourceModes(Attachment* obj)
             obj->mode0 = 3;
         }
     }
-    s8 b2CA = node->b2CA;
-    if (b2CA != -1) {
-        obj->mode1 = b2CA;
+    s8 rotMode = node->defaultOrientationMode;
+    if (rotMode != -1) {
+        obj->mode1 = rotMode;
         return;
     }
     if (a2 == 0 || a2->mode470 == 3) {
@@ -1754,29 +1750,29 @@ void ApplyPoseSource(Attachment* self, s32 flag)
     if (self == s2->positionAttachment) {
         if (flag != 0 || self->mode0 == 2) {
             self->vt->getPos(self, 0.0f, &loc.pos, &loc.vec);
-            s2->desc02()->m1D(s2, &loc.pos);
-            s2->desc02()->m20(s2, &loc.vec);
+            s2->desc02()->setPosition(s2, &loc.pos);
+            s2->desc02()->setVelocity(s2, &loc.vec);
         }
     }
     if (self == s2->orientationAttachment) {
         if (flag != 0 || self->mode1 == 2) {
             self->vt->getRot(self, 0.0f, &loc.rot, &loc.pos);
 
-            s2->desc02()->m1E(s2, &loc.rot);
-            s2->desc02()->m21(s2, &loc.pos);
+            s2->desc02()->setRotation(s2, &loc.rot);
+            s2->desc02()->setSpin(s2, &loc.pos);
         }
     }
 }
 
 // Computes in out the acceleration that pulls the owner's position toward the target position a and
-// its velocity toward b: a spring term along the offset (quadratic coefficients from p20C, as
-// k2*len + k1 + k0/len) and a damping term on the velocity difference (coefficients of p210,
+// its velocity toward b: a spring term along the offset (quadratic coefficients from positionSpring, as
+// k2*len + k1 + k0/len) and a damping term on the velocity difference (coefficients of velocitySpring,
 // limited by 1 over the frame time).
 void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* a, Vec4* b, Vec4* out)
 {
     Vec4 force = g_zeroVector;
     Vec4 d;
-    f32* k = (f32*)self->p20C;
+    f32* k = (f32*)self->positionSpring;
     f32* k2;
     if (k != 0) {
         Vu0::Q(d) = Vu0::Sub(Vu0::Q(*a), Vu0::Q(self->pos));
@@ -1786,9 +1782,9 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* a, Vec4
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(d), Vu0::Scalar(s));
         }
     }
-    k2 = (f32*)self->p210;
+    k2 = (f32*)self->velocitySpring;
     if (k2 != 0) {
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(self->v150));
+        Vu0::Q(d) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(self->velocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(d)));
         if (1e-4f < len) {
             f32 s = k2[2] * len + k2[1] + k2[0] / len;
@@ -1833,14 +1829,14 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
     case 2:
     case 7:
         owner->pos = A;
-        owner->v150 = B;
+        owner->velocity = B;
         break;
     case 1: {
         Vec4 C;
         ComputePositionSpringAcceleration(owner, dt, &A, &B, &C);
-        Vu0::Q(C) = Vu0::Add(Vu0::Q(C), Vu0::Q(owner->v170));
-        Vu0::Q(owner->pos) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(owner->pos), Vu0::Vec::Scalar(dt), Vu0::Vec::Of(owner->v150), Vu0::Vec::Scalar(dt * (dt * 0.5f)), Vu0::Vec::Of(C)).q;
-        Vu0::Q(owner->v150) = Vu0::MulAddX(Vu0::Vec::Of(owner->v150), Vu0::Vec::Of(C), Vu0::Vec::Scalar(dt)).q;
+        Vu0::Q(C) = Vu0::Add(Vu0::Q(C), Vu0::Q(owner->acceleration));
+        Vu0::Q(owner->pos) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(owner->pos), Vu0::Vec::Scalar(dt), Vu0::Vec::Of(owner->velocity), Vu0::Vec::Scalar(dt * (dt * 0.5f)), Vu0::Vec::Of(C)).q;
+        Vu0::Q(owner->velocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->velocity), Vu0::Vec::Of(C), Vu0::Vec::Scalar(dt)).q;
         break;
     }
     case 3:
@@ -1864,9 +1860,9 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         }
         Vu0::Q(dir) = n.q;
         f32 r = SplitVectorAlongAxis(&B, &dir, 0, &rest);
-        prof.maxSpeed = ((RampProfile*)owner->p21C)->maxSpeed + r;
-        prof.endSpeed = ((RampProfile*)owner->p21C)->endSpeed + r;
-        prof.rampTime = ((RampProfile*)owner->p21C)->rampTime;
+        prof.maxSpeed = ((RampProfile*)owner->positionRamp)->maxSpeed + r;
+        prof.endSpeed = ((RampProfile*)owner->positionRamp)->endSpeed + r;
+        prof.rampTime = ((RampProfile*)owner->positionRamp)->rampTime;
         f32 reach = ApproachValueWithRamp(0.0f, dist, dt, &prof, &speed);
         if (self->mode0 == 6) {
             f32 end = self->endTime;
@@ -1883,13 +1879,13 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         }
         if (dist <= reach) {
             owner->pos = A;
-            owner->v150 = B;
+            owner->velocity = B;
             if (self->mode0 != 9) {
                 self->mode0 = 7;
             }
         } else {
             Vu0::Q(owner->pos) = Vu0::MulAddX(Vu0::Vec::Of(owner->pos), Vu0::Vec::Of(dir), Vu0::Vec::Scalar(reach)).q;
-            Vu0::Q(owner->v150) = Vu0::MulAddX(Vu0::Vec::Of(rest), Vu0::Vec::Of(dir), Vu0::Vec::ScalarAt(speed)).q;
+            Vu0::Q(owner->velocity) = Vu0::MulAddX(Vu0::Vec::Of(rest), Vu0::Vec::Of(dir), Vu0::Vec::ScalarAt(speed)).q;
         }
         break;
     }
@@ -1900,13 +1896,13 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
             Vec4 k;
             Vu0::Q(k) = Vu0::FromFloat(now + dt - end);
             Vu0::Q(owner->pos) = Vu0::MulAddX(Vu0::Q(A), Vu0::Q(B), Vu0::Q(k));
-            owner->v150 = B;
+            owner->velocity = B;
         } else {
             Vec4 p;
             Vec4 v;
-            EvaluateHermiteVectorSegment(left, dt, 1.0f, &owner->pos, &owner->v150, &A, &B, &p, &v, 0);
+            EvaluateHermiteVectorSegment(left, dt, 1.0f, &owner->pos, &owner->velocity, &A, &B, &p, &v, 0);
             owner->pos = p;
-            owner->v150 = v;
+            owner->velocity = v;
         }
         break;
     }
@@ -1915,29 +1911,29 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
 
 // Computes in out the angular acceleration that pulls the owner's rotation toward the target
 // rotation and spin: a spring term along the axis of the remaining rotation (a quadratic in the
-// angle with the coefficients of p214) and a damping term toward the target's spin (coefficients of
-// p218, limited by 1 over the frame time).
+// angle with the coefficients of rotationSpring) and a damping term toward the target's spin (coefficients of
+// spinSpring, limited by 1 over the frame time).
 void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* rot, Vec4* spin, Vec4* out)
 {
     Vec4 force = g_zeroVector;
-    if (self->p214 != 0) {
+    if (self->rotationSpring != 0) {
         Mat3 m;
         Vec4 axis;
         f32 angle;
         MultiplyMatrices3x3(&self->rot, rot, &m);
         MatrixToAxisAngle(&m, &angle, &axis);
         if (1e-4f < angle) {
-            f32* k = (f32*)self->p214;
+            f32* k = (f32*)self->rotationSpring;
             f32 s = k[2] * angle * angle + k[1] * angle + k[0];
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(axis), Vu0::Scalar(s));
         }
     }
-    if (self->p218 != 0) {
+    if (self->spinSpring != 0) {
         Vec4 d;
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(*spin), Vu0::Q(self->v160));
+        Vu0::Q(d) = Vu0::Sub(Vu0::Q(*spin), Vu0::Q(self->angularVelocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(d)));
         if (1e-4f < len) {
-            f32* k = (f32*)self->p218;
+            f32* k = (f32*)self->spinSpring;
             f32 s = k[2] * len + k[1] + k[0] / len;
             f32 limit = 1.0f / dt;
             if (limit < s) {
@@ -1988,7 +1984,7 @@ void ApplyPoseSourceRotation(Attachment* self)
     case 2:
     case 7:
         owner->rot = A;
-        owner->v160 = B;
+        owner->angularVelocity = B;
         if (hasValue) {
             owner->linkRecord->angle = value;
             owner->linkRecord->angleSlope = slope;
@@ -1999,16 +1995,16 @@ void ApplyPoseSourceRotation(Attachment* self)
         Vec4 w;
         Mat3 m;
         ComputeRotationSpringAcceleration(owner, dt, &A, &B, &C);
-        Vu0::Q(C) = Vu0::Add(Vu0::Q(C), Vu0::Q(owner->v180));
+        Vu0::Q(C) = Vu0::Add(Vu0::Q(C), Vu0::Q(owner->angularAcceleration));
         Vu0::Vec s;
         s.q = Vu0::ScalarInGpr(dt);
-        Vu0::Q(w) = Vu0::MulXSum(Vu0::Vec::Of(owner->v160), s, Vu0::Vec::Of(C), Vu0::Vec::Scalar(dt * (dt * 0.5f))).q;
+        Vu0::Q(w) = Vu0::MulXSum(Vu0::Vec::Of(owner->angularVelocity), s, Vu0::Vec::Of(C), Vu0::Vec::Scalar(dt * (dt * 0.5f))).q;
         BuildRotationFromVector((Vec4*)&w, (Mat3*)&m);
         MulRotationIntoRotX(owner, m, owner->rot);
         OrthonormalizeMatrix(&owner->rot);
-        Vu0::Q(owner->v160) = Vu0::MulAddX(Vu0::Vec::Of(owner->v160), Vu0::Vec::Of(C), Vu0::Vec::ScalarInGpr(dt)).q;
+        Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->angularVelocity), Vu0::Vec::Of(C), Vu0::Vec::ScalarInGpr(dt)).q;
         if (hasValue) {
-            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, (RampProfile*)owner->p220, &owner->linkRecord->angleSlope);
+            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, (RampProfile*)owner->rotationRamp, &owner->linkRecord->angleSlope);
         }
         break;
     }
@@ -2025,9 +2021,9 @@ void ApplyPoseSourceRotation(Attachment* self)
         MultiplyMatrices3x3(&owner->rot, &A, &m);
         MatrixToAxisAngle(&m, &angle, &axis);
         f32 r = SplitVectorAlongAxis(&B, &axis, 0, &rest);
-        prof.x = ((f32*)owner->p220)[0] + r;
-        prof.y = ((f32*)owner->p220)[1] + r;
-        prof.z = ((f32*)owner->p220)[2];
+        prof.x = ((f32*)owner->rotationRamp)[0] + r;
+        prof.y = ((f32*)owner->rotationRamp)[1] + r;
+        prof.z = ((f32*)owner->rotationRamp)[2];
         f32 reach = ApproachValueWithRamp(0.0f, angle, dt, (RampProfile*)&prof, &rate);
         if (self->mode1 == 6) {
             f32 end = ((TrackFollowAttachment*)self)->endTime;
@@ -2044,16 +2040,16 @@ void ApplyPoseSourceRotation(Attachment* self)
         }
         if (angle <= reach) {
             owner->rot = A;
-            owner->v160 = B;
+            owner->angularVelocity = B;
             settle = self->mode1 != 9;
         } else {
             BuildAxisAngleMatrix(&axis, reach, &m);
             MulRotationIntoRotX(owner, m, owner->rot);
             OrthonormalizeMatrix(&owner->rot);
-            Vu0::Q(owner->v160) = Vu0::MulAddX(Vu0::Q(rest), Vu0::Q(axis), Vu0::ScalarAt(rate));
+            Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Q(rest), Vu0::Q(axis), Vu0::ScalarAt(rate));
         }
         if (hasValue) {
-            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, (RampProfile*)owner->p220, &owner->linkRecord->angleSlope);
+            owner->linkRecord->angle = ApproachValueWithRamp(owner->linkRecord->angle, value, dt, (RampProfile*)owner->rotationRamp, &owner->linkRecord->angleSlope);
             if (owner->linkRecord->angle != value) {
                 settle = 0;
             }
@@ -2074,14 +2070,14 @@ void ApplyPoseSourceRotation(Attachment* self)
             }
             if (still) {
                 owner->rot = A;
-                owner->v160 = g_zeroVector;
+                owner->angularVelocity = g_zeroVector;
             } else {
                 Vec4 w;
                 Mat3 m;
                 Vu0::Q(w) = Vu0::MulX(Vu0::Q(B), Vu0::Scalar(now + dt - ((TrackFollowAttachment*)self)->endTime));
                 BuildRotationFromVector((Vec4*)&w, (Mat3*)&m);
                 MulRotationIntoRotMatFirst(owner, m, A);
-                owner->v160 = B;
+                owner->angularVelocity = B;
             }
             if (hasValue) {
                 owner->linkRecord->angle = value;
@@ -2090,9 +2086,9 @@ void ApplyPoseSourceRotation(Attachment* self)
         } else {
             Mat3 m;
             Vec4 s;
-            BlendRotationsWithSpin(left, dt, 1.0f, &owner->rot, &owner->v160, &A, &B, &m, &s, 0);
+            BlendRotationsWithSpin(left, dt, 1.0f, &owner->rot, &owner->angularVelocity, &A, &B, &m, &s, 0);
             owner->rot = m;
-            owner->v160 = s;
+            owner->angularVelocity = s;
             if (hasValue) {
                 EvaluateHermiteSegment(left, dt, 1.0f, owner->linkRecord->angle, owner->linkRecord->angleSlope, value, slope, &owner->linkRecord->angle, &owner->linkRecord->angleSlope, 0);
             }
@@ -2128,11 +2124,11 @@ void GetPlacedObjectPositionAt(PlacedObject* self, f32 t, Vec4* pos, Vec4* vec)
     Attachment* source = self->positionAttachment;
     if (t == 0.0f) {
         *pos = self->pos;
-        *vec = self->v150;
+        *vec = self->velocity;
     } else if (source) {
         source->vt->getPos(source, t, pos, vec);
     } else {
-        u128 d = Vu0::Q(self->v150);
+        u128 d = Vu0::Q(self->velocity);
         Vu0::Q(k) = Vu0::FromFloat(t);
         Vu0::Q(*vec) = d;
         Vu0::Q(*pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::MulX(d, Vu0::Q(k)));
@@ -2150,11 +2146,11 @@ void GetPlacedObjectRotationAt(PlacedObject* self, f32 t, Mat3* rot, Vec4* vec)
     Attachment* source = self->orientationAttachment;
     if (t == 0.0f) {
         *rot = self->rot;
-        *vec = self->v160;
+        *vec = self->angularVelocity;
     } else if (source) {
         source->vt->getRot(source, t, rot, vec);
     } else {
-        u128 w = Vu0::Q(self->v160);
+        u128 w = Vu0::Q(self->angularVelocity);
         Vu0::Q(k) = Vu0::FromFloat(t);
         Vu0::Q(*vec) = w;
         Vu0::Q(d) = Vu0::MulX(w, Vu0::Q(k));
@@ -2179,10 +2175,10 @@ void SettlePoseSourceModes(Attachment* self)
 void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* src)
 {
     InitPoseSource(self, src);
-    self->pos = src->v190;
-    self->rot.r[0] = src->m1A0.r[0];
-    self->rot.r[1] = src->m1A0.r[1];
-    self->rot.r[2] = src->m1A0.r[2];
+    self->pos = src->initialPos;
+    self->rot.r[0] = src->initialRot.r[0];
+    self->rot.r[1] = src->initialRot.r[1];
+    self->rot.r[2] = src->initialRot.r[2];
     LinkRecord* p = (LinkRecord*)src->linkRecord;
     if (p != 0) {
         if (p->flags & 0x20) {
@@ -2197,19 +2193,19 @@ void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* src)
     self->valuesC4 = src->defaultValues;
 }
 
-// Gives the snapshot position and vector, then tells the owner through its slot-28 method if set.
+// Gives the snapshot position and vector, then tells the owner through its slot 40 (adjustAttachedPosition) if set.
 void GetSnapshotPosition(OwnerSnapshotAttachment* src, Vec4* d0, Vec4* d1)
 {
     *d0 = src->pos;
     *d1 = src->vec;
     PlacedObject* obj = src->owner;
-    PositionToldFn fn = obj->desc02()->m28;
+    PositionToldFn fn = obj->desc02()->adjustAttachedPosition;
     if (fn != 0) {
         fn(obj, d0, d1);
     }
 }
 
-// Gives the snapshot orientation and vector, then tells the owner through its slot-29 method.
+// Gives the snapshot orientation and vector, then tells the owner through its slot 41 (applyFrameOffsetToPose).
 void GetSnapshotRotation(OwnerSnapshotAttachment* src, Mat3* d0, Vec4* d1)
 {
     d0->r[0] = src->rot.r[0];
@@ -2217,7 +2213,7 @@ void GetSnapshotRotation(OwnerSnapshotAttachment* src, Mat3* d0, Vec4* d1)
     d0->r[2] = src->rot.r[2];
     *d1 = src->v70;
     PlacedObject* obj = src->owner;
-    OrientationToldFn fn = (OrientationToldFn)obj->desc02()->m29;
+    OrientationToldFn fn = (OrientationToldFn)obj->desc02()->applyFrameOffsetToPose;
     fn(obj, d0, d1);
 }
 
@@ -2247,8 +2243,8 @@ f32 GetSnapshotIndexedValue(OwnerSnapshotAttachment* self, s32 i)
 void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* src)
 {
     InitPoseSource(self, src);
-    self->pos = &src->v190;
-    self->rot = &src->m1A0;
+    self->pos = &src->initialPos;
+    self->rot = &src->initialRot;
     self->count = &src->valueCount;
     self->vec = (Vec4*)&g_zeroVector;
     self->vec2 = (Vec4*)&g_zeroVector;
@@ -2263,17 +2259,17 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* src)
     self->ident = (Mat3*)&g_identityMatrix;
 }
 
-// Gives the linked position and vector, then calls the owner's slot-28 method if it has one.
+// Gives the linked position and vector, then calls the owner's slot 40 (adjustAttachedPosition) if it has one.
 void GetLinkedPosition(OwnerPointerAttachment* self, Vec4* first, Vec4* second)
 {
 	*first = *self->pos;
 	*second = *self->vec;
-	OwnerToldFn callback = (OwnerToldFn)self->owner->desc02()->m28;
+	OwnerToldFn callback = (OwnerToldFn)self->owner->desc02()->adjustAttachedPosition;
 	if (callback)
 		callback(self->owner);
 }
 
-// Gives the linked orientation and vector, then tells the owner through its slot-29 method.
+// Gives the linked orientation and vector, then tells the owner through its slot 41 (applyFrameOffsetToPose).
 void GetLinkedRotation(OwnerPointerAttachment* self, Mat3* d1, Vec4* d2)
 {
     Mat3* s = self->rot;
@@ -2281,7 +2277,7 @@ void GetLinkedRotation(OwnerPointerAttachment* self, Mat3* d1, Vec4* d2)
     d1->r[1] = s->r[1];
     d1->r[2] = s->r[2];
     *d2 = *self->vec2;
-    self->owner->desc02()->m29(self->owner, d1, d2);
+    self->owner->desc02()->applyFrameOffsetToPose(self->owner, d1, d2);
 
 }
 
@@ -2433,9 +2429,9 @@ void GetAimPoseRotation(TiltValueAttachment* self, Mat3* out, Vec4* vec)
     if (source != 0 && self->sampleTime != 0.0f && self->tiltScale != 0.0f) {
         source->vt->getPos(source, self->sampleTime, 0, &vel);
         u128 w1 = Vu0::ScalarAt(self->tiltScale);
-        Vu0::Q(dir) = Vu0::MulAddX(Vu0::Q(dir), Vu0::DivX(Vu0::Sub(Vu0::Q(vel), Vu0::Q(owner->v150)), Vu0::ScalarAt(self->sampleTime)), w1);
+        Vu0::Q(dir) = Vu0::MulAddX(Vu0::Q(dir), Vu0::DivX(Vu0::Sub(Vu0::Q(vel), Vu0::Q(owner->velocity)), Vu0::ScalarAt(self->sampleTime)), w1);
     }
-    BuildBasisFromXAndZHint(&owner->v150, &dir, out);
+    BuildBasisFromXAndZHint(&owner->velocity, &dir, out);
     *vec = g_zeroVector;
 }
 

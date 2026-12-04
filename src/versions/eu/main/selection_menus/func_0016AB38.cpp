@@ -19,7 +19,7 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
     }
     for (s32 i = 1; i <= self->lastChoice; i++) {
         StateTrigger* o = self->levelObjects[i - 1];
-        if (o && (g_saveData->episodes[i].flags & 1)) o->desc->m02(o);
+        if (o && (g_saveData->episodes[i].flags & 1)) o->desc->addToParent(o);
     }
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {

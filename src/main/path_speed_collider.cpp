@@ -123,16 +123,16 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
         }
         s32 hold = 0;
         if (key == 0x36F && target != 0 &&
-            Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(target->v140)))) < D_0026424C) {
+            Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos)))) < D_0026424C) {
             hold = 1;
         } else if (self->level >= self->levelLimit) {
             hold = 1;
         }
         if (hold) {
             InitHitRequest((HitRequest*)msg, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 0x505 ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
-            target->desc05()->m4C(target, msg);
+            target->desc05()->applyHit(target, msg);
             SendEmptyMessage((MemberObject*)self->x6EC);
-            self->desc->m03(self);
+            self->desc->removeFromParent(self);
             TriggerScriptEvent(self, 2, 0, 0);
             return;
         }
@@ -169,11 +169,11 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 a1, f32 dt)
         Vu0::Set(t, w);
         TransformStateToAncestorFrame((PlacedObject*)o, 0, &pos, 0, &vel, 0);
         Vu0::Set(t, Vu0::MulXSum(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f),
-                                 Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->v150)), Vu0::Scalar(1.0f / dt)));
+                                 Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity)), Vu0::Scalar(1.0f / dt)));
         BuildBasisFromXAndZHint(&vel, &t, &basis);
         self->pos = pos;
-        self->v150 = vel;
-        ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_pathSpeedColliderRotationRamp, dt, &self->rot, &self->v160);
+        self->velocity = vel;
+        ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_pathSpeedColliderRotationRamp, dt, &self->rot, &self->angularVelocity);
     }
     ScopedListFrame frame(&self->children);
     void* head = *(void**)&self->children;
@@ -181,14 +181,14 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 a1, f32 dt)
     BaseObject* n = (BaseObject*)head;
     while (n != 0) {
         if (n->desc->flags & 1) {
-            n->desc->step(n, dt, 1);
+            n->desc->move(n, dt, 1);
         }
         void* next = *(void**)frame.cursor;
         frame.cursor = (void*)((s32)next + frame.next_off);
         n = (BaseObject*)next;
     }
     if (a1 == 0) {
-        void (*fn)(BaseObject*) = self->desc->m12;
+        void (*fn)(BaseObject*) = self->desc->recomputeFrame;
         if (fn != 0) {
             fn(self);
         }

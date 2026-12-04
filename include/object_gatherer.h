@@ -45,7 +45,7 @@ struct ObjectGatherer : Collider {
     u8 pad628[0x630 - 0x628];
     Vec4 v630;             // 0x630: the direction it heads in
     Vec4 v640;             // 0x640: the point mode 1 picks
-    Vec4 v650;             // 0x650: v140, copied by slot 16
+    Vec4 v650;             // 0x650: worldPos, copied by slot 16
     void* candidate;        // 0x660: the candidate object chosen in mode 2
     s32 coinDropCount;      // 0x664: the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
     s32 coinDropKeepsCountdowns; // 0x668: set, its drop does not advance the assist controller's countdowns

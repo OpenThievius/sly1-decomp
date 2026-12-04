@@ -97,8 +97,6 @@ extern Font* g_fonts[];
 
 s32 WrapFontString(Font* self, u8* s, f32 w);
 
-// NEAR: the first load of self->p54 goes to $v0 (retail $v1), so two
-// pointer loads differ in register choice; everything else matches.
 
 #include "font_frame.h"
 

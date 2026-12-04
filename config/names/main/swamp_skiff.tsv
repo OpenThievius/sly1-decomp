@@ -22,7 +22,7 @@ func_00197A88	ApplySwampSkiffAttachedSetContact	slot 0x128 of class 0x18: measur
 func_00197F10	HandleSwampSkiffNotification	slot 13 of class 0x18: after HandleSwitchedColliderNotification keeps the kind-10 value at 0x644, and when its walker reaches 0x3F3 points g_minigameCountCaption at its count and limit and starts g_timerElement, stopping and hiding them on 0x3F4 and 0x3F5
 func_00198090	StartPiranhaAgent	slot 16 of class 0x0F: only runs StartAgent
 func_001980B0	StepPiranhaAgent	slot 0x80 (step) of class 0x0F: the agent step func_001C5148, then turns it towards its heading (ArctangentOfRatio, WrapAngle)
-func_001982A0	ChoosePiranhaAgentState	slot 93 of class 0x0F: in state 2 picks 4 when func_001C96B8 fails, in state 0x10 stays until its value 0xC10 is set, else ChooseAgentState
+func_001982A0	ChoosePiranhaAgentState	slot 89 (chooseState) of class 0x0F: in state 2 picks 4 when func_001C96B8 fails, in state 0x10 stays until its value 0xC10 is set, else ChooseAgentState
 func_00198318	UpdatePiranhaAgentGoal	slot 0x188 of class 0x0F (UpdateAgentGoal's slot): per state heads for the active switched collider or a point of its path, else UpdateAgentGoal
 func_001984B8	LeavePiranhaAgentState	slot 91 of class 0x0F: leaving state 0x10 releases its node of the active switched collider and sets its height to 0, then runs LeaveAgentState
 func_00198530	EnterPiranhaAgentState	slot 92 of class 0x0F: runs EnterAgentState, then func_001C8920 in state 0x10

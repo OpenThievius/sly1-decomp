@@ -118,9 +118,6 @@ struct OscillatorAxisEntry {
 };
 
 
-// NEAR: the two counter increments (0x38 and 0x6D0) are computed in the reverse
-// order of retail (addiu v0 before addiu v1); no statement order tried changed it.
-
 struct OscillatorPlaneEntry {
     s32 a;
     u8 pad0[0x0C];
@@ -169,8 +166,6 @@ void FillTrackedNodes(ContactTrackerRecord* self);
 
 HoldingMember* FindArrivalPoint(s32 id, s32 parent);
 void PlaceAtArrivalPoint(TransformSet* self);
-
-// NEAR: only the vtbl[19] load differs: retail loads it into $v1 (lw v1,76(v1)), we use $v0 for the test and the call.
 
 
 
@@ -390,11 +385,11 @@ void RefreshOscillatorFrames(Oscillator* self)
                 *w = weight;
             }
             Mat4R mat;
-            BuildMatrixFromRotationAndTranslation(&obj->v140, &obj->m110, (Mat4A*)&mat);
+            BuildMatrixFromRotationAndTranslation(&obj->worldPos, &obj->worldRot, (Mat4A*)&mat);
             if (mesh->matrix != 0) {
                 *(Mat4A*)&mat = MultiplyMatrices(*(Mat4A*)&mat, *(Mat4A*)mesh->matrix);
             }
-            u128 pivot = Vu0::Add(Vu0::Q(obj->v140), Vu0::RotateUntied(obj->m110, dir));
+            u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateUntied(obj->worldRot, dir));
             for (s32 j = 0; j < self->entryCount; j++) {
                 OscEntry* ent = &((OscEntry*)self->entries)[j];
                 OscOut* out = data->outs[ent->out];
@@ -912,7 +907,7 @@ void LoadArrivalPoint(TransformSet* self, void* other)
         s32 c = ReadBufferedS16((BufferedStream*)other);
         BaseObject* it = (BaseObject*)CreateTypedRecord(a, self->world, 0, b, c);
         self->objects[i] = it;
-        it->desc->m0A(it, other);
+        it->desc->load(it, other);
     }
     SkipBufferedBlock((BufferedStream*)other);
     self->idCount = ReadBufferedS16((BufferedStream*)other);
@@ -940,7 +935,7 @@ void StartArrivalPoint(TransformSet* self)
     StartObject(self);
     for (s32 i = 0; i < self->count; i++) {
         BaseObject* item = self->objects[i];
-        item->desc->m15(item, self->parent);
+        item->desc->reparent(item, self->parent);
         ResolveAndStartObject(item);
     }
 }
@@ -1118,7 +1113,7 @@ void LoadObjectSubGroup(ObjectSubGroup* self, void* s3)
     ReadOptionalBufferedBlock((BufferedStream*)s3, (u8**)&self->flaggedFadeText);
     ReadBufferedRotation3((BufferedStream*)s3, &self->rot);
     ReadBufferedVector3((BufferedStream*)s3, &self->pos);
-    void (*f)(BaseObject* self) = self->desc->m12;
+    void (*f)(BaseObject* self) = self->desc->recomputeFrame;
     if (f != 0) {
         f(self);
     }
@@ -1135,8 +1130,8 @@ void LoadObjectSubGroup(ObjectSubGroup* self, void* s3)
         s32 c = ReadBufferedS16((BufferedStream*)s3);
         BaseObject* o = (BaseObject*)CreateTypedRecord(a, self->world, self->parent, b, c);
         self->items[i++] = o;
-        o->desc->m0A(o, s3);
-        o->desc->m03(o);
+        o->desc->load(o, s3);
+        o->desc->removeFromParent(o);
     }
 }
 
@@ -1148,11 +1143,11 @@ void StartObjectSubGroup(ObjectSubGroup* self)
     for (s32 i = 0; i < self->count; i++) {
         BaseObject* e = self->items[i];
         const BaseObjectDescriptor* vt = e->desc;
-        if (vt->m0F != 0) {
-            vt->m0F(e);
+        if (vt->postLoad != 0) {
+            vt->postLoad(e);
         }
         BaseObject* e2 = self->items[i];
-        e2->desc->m10(e2);
+        e2->desc->start(e2);
     }
     if (self->f2D4 != 0) {
         s32* g = (s32*)(void*)g_currentLevel;
@@ -1161,7 +1156,7 @@ void StartObjectSubGroup(ObjectSubGroup* self)
             while (a->parent != 0) {
                 a = a->parent;
             }
-            a->desc->m03(a);
+            a->desc->removeFromParent(a);
         }
     }
 }
@@ -1315,7 +1310,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
     if (player == 0) {
         return;
     }
-    TransformPointBetweenFrames(0, self, &player->v140, &local);
+    TransformPointBetweenFrames(0, self, &player->worldPos, &local);
     s32 inside = IsPointInsideFaceTree((TreeNode03*)self->faceTree, (FacePoint*)&local);
     s32 near = 0;
     if (inside == 0 && self->nearCheck != 0 && __builtin_fabsf(local.z) < 300.0f) {
@@ -1330,7 +1325,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
         } else if (near != 0) {
             if (D_0026F388 == 0) {
                 Camera* c = g_camera;
-                u128 d = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(c->position));
+                u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(c->position));
                 u128 ones = Vu0::Ones();
                 Vu0::Q(radius) = Vu0::FromFloat(100.0f);
                 if ((Vu0::PlaneSigns(Vu0::Q(c->planes[0]), Vu0::Q(c->planes[1]), Vu0::Q(c->planes[2]), d, ones, Vu0::Q(radius)) ^ 0xF0) == 0) {
@@ -1432,8 +1427,8 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt) {
         p = (ObjectGatherer*)s->obj;
         ev.source = self;
         ev.target = p;
-        ev.pos = p->v140;
-        ev.velocity = p->v150;
+        ev.pos = p->worldPos;
+        ev.velocity = p->velocity;
         DeliverObjectEvent(&ev, 0, 0);
     }
 }
@@ -1494,15 +1489,15 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
     if (self->partMode != 1 && self->partMode != 4) {
         return;
     }
-    if (((SwitchedCollider*)target)->desc05()->m4B((SwitchedCollider*)target, self->rec.f04) != 0) {
+    if (((SwitchedCollider*)target)->desc05()->isImmuneToHit((SwitchedCollider*)target, self->rec.f04) != 0) {
         return;
     }
     s32 far = 1;
     f32 r = self->radius3CC;
     f32 sum = r + target->radius3CC;
-    Vec4* pos = &target->v140;
-    u128 mine = Vu0::Q(self->v140);
-    u128 gap = Vu0::Sub(mine, Vu0::Q(target->v140));
+    Vec4* pos = &target->worldPos;
+    u128 mine = Vu0::Q(self->worldPos);
+    u128 gap = Vu0::Sub(mine, Vu0::Q(target->worldPos));
     if (!(sum * sum < Vu0::ToFloatMoved(Vu0::Dot(gap, gap)))) {
         far = 0;
     }
@@ -1511,7 +1506,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
     }
     result = 0;
     if (self->rec.f04 == HIT_KIND_PIT) {
-        if (0.0f < target->v150.z) {
+        if (0.0f < target->velocity.z) {
             return;
         }
         if (FindPlaneTreeNodeForPoint((Vec4*)pos, self->tree.nodes) == 0) {
@@ -1540,7 +1535,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
     } else {
         s32 inside;
         if ((self->flags538 & ((u64)0x8000 << 25)) != 0) {
-            u128 d = Vu0::Sub(Vu0::Q(target->v140), mine);
+            u128 d = Vu0::Sub(Vu0::Q(target->worldPos), mine);
             inside = 1;
             if (!(Vu0::ToFloat(Vu0::Length(d)) < r)) {
                 inside = 0;
@@ -1556,7 +1551,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
                     AddMeshContacts(target, target->radius3CC, pos, self, self->tree.count2, (FaceRef*)self->tree.nodes, 0, &result);
                 }
             } else if ((self->flags538 & ((u64)0x8000 << 25)) != 0) {
-                AddMeshContacts(self, self->radius3CC, &self->v140, target, target->tree.count2, (FaceRef*)target->tree.nodes, 0, &result);
+                AddMeshContacts(self, self->radius3CC, &self->worldPos, target, target->tree.count2, (FaceRef*)target->tree.nodes, 0, &result);
             } else {
                 FaceRef* nodes = (FaceRef*)self->tree.nodes;
                 if (nodes != 0) {
@@ -1570,7 +1565,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
     }
     InitHitRequest((HitRequest*)&hit, self->rec.f04, self);
     PrepareTrackedNodeHit(&self->rec, (void*)result, (HitRequest*)&hit);
-    ((SwitchedCollider*)target)->desc05()->m4C((SwitchedCollider*)target, &hit);
+    ((SwitchedCollider*)target)->desc05()->applyHit((SwitchedCollider*)target, &hit);
     FreePooledContactChain((World*)self->world, (BodyContact*)result);
 }
 
@@ -1613,11 +1608,11 @@ void ReturnPlayerToTrackedNode(TrackedTargetChoice* ctx, Player* self)
     ChooseBestTargetCandidate(self, ctx->s94, &ctx->bestTarget, (TargetHit*)f.a, &f.distance);
     if (ctx->cnt != 0) {
         ComputeTargetArc(self, (TargetArcSource*)f.a, 0.0f, 0, (Vec4*)f.b, 0);
-        self->desc02()->m1D(self, (Vec4*)f.b);
-        self->desc02()->m20(self, (Vec4*)&g_zeroVector);
-        self->desc02()->m21(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setPosition(self, (Vec4*)f.b);
+        self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
+        self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
         BuildAxisAngleMatrix((const Vec4*)&g_unitZVector, self->heading, (Mat3*)f.c);
-        self->desc02()->m1E(self, (Mat3*)f.c);
+        self->desc02()->setRotation(self, (Mat3*)f.c);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
     } else {
         TossPlayerAtTarget(self, (TargetHit*)f.a, f.distance);

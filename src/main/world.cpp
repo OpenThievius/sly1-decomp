@@ -328,10 +328,10 @@ void ProcessPathFollowerContacts(PathFollower* self)
             continue;
         }
         TransformDirectionBetweenFrames(self, 0, (Vec4*)g_pushVelocity, &pos);
-        Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(self->v150), Vu0::ScalarAtCall(g_pushVelocityShare));
+        Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(self->velocity), Vu0::ScalarAtCall(g_pushVelocityShare));
         Vu0::Set(spin, Vu0::MulX(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(pos)), Vu0::ScalarAtCall(g_pushSpinScale)));
-        other->desc02()->m20(other, &pos);
-        other->desc02()->m21(other, &spin);
+        other->desc02()->setVelocity(other, &pos);
+        other->desc02()->setSpin(other, &spin);
         if ((u32)self->pushedCount < 8) {
             self->pushed[self->pushedCount++] = other;
         }
@@ -556,7 +556,7 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 a2, 
             p = *(Vec4*)&slot->startPoint->pos;
             p.z = p.z - (first ? self->frontWheelRadius : self->rearWheelRadius);
             TransformPointBetweenFrames(self, 0, &p, &p);
-            q = slot->obj->v190;
+            q = slot->obj->initialPos;
             q.z = q.z - (first ? self->frontWheelRadius : self->rearWheelRadius);
             TransformPointBetweenFrames(self, 0, &q, &q);
             u128* pp = &Vu0::Q(p);
@@ -595,7 +595,7 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 a2, 
     } else if (self->contactMesh != 0 && IsObjectAttached((Collider*)self->contactMesh) != 0) {
         if ((other->flags538 & ((u64)0x8000 << 25)) != 0) {
             Collider* c = (Collider*)self->contactMesh;
-            AddMeshContacts(other, other->radius3CC, &other->v140, c, c->tree.count, (FaceRef*)c->tree.nodes, 0, (PooledContact**)&self->contacts);
+            AddMeshContacts(other, other->radius3CC, &other->worldPos, c, c->tree.count, (FaceRef*)c->tree.nodes, 0, (PooledContact**)&self->contacts);
         } else if (a3 != 0) {
             CreateMeshPairContacts((Collider*)self->contactMesh, other, a2, (FaceRef*)a3, (u8*)a4, (PooledContact**)&self->contacts);
         }
@@ -642,7 +642,7 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
             TransformPointBetweenFrames(0, self, &s->contactPoint, &s->placedPos);
             s->placedPos.z = s->placedPos.z + (((s32)i < 2) ? self->frontWheelRadius : self->rearWheelRadius);
         } else {
-            *(u128*)&s->placedPos = ApproachPointWithRamp(*(u128*)&s->placedPos, *(u128*)&s->obj->v190, g_gameClock.dt, (RampProfile*)g_wheelAttachRamp, 0);
+            *(u128*)&s->placedPos = ApproachPointWithRamp(*(u128*)&s->placedPos, *(u128*)&s->obj->initialPos, g_gameClock.dt, (RampProfile*)g_wheelAttachRamp, 0);
         }
         if ((s32)i < 2) {
             BuildAxisAngleMatrix(&g_unitZVector, self->steerAngle, &tilt);
@@ -654,10 +654,10 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
         if (s->obj2 != 0) {
             Vec4 moved;
             TransformPointBetweenFrames((PlacedObject*)s->obj->parent, (PlacedObject*)s->obj2->parent, &s->placedPos, &moved);
-            s->obj2->desc02()->m1D(s->obj2, &moved);
+            s->obj2->desc02()->setPosition(s->obj2, &moved);
         }
-        s->obj->desc02()->m1D(s->obj, &s->placedPos);
-        s->obj->desc02()->m1E(s->obj, &world);
+        s->obj->desc02()->setPosition(s->obj, &s->placedPos);
+        s->obj->desc02()->setRotation(s->obj, &world);
     }
 }
 
@@ -678,17 +678,17 @@ void DrawPathFollower(PathFollower* self, void* a, DrawScale* b)
         Vec4 pos;
         Mat3 rot;
         for (s32 i = 0; i < 3; i++) {
-            Vu0::StoreX(len[i], Vu0::Length(Vu0::Q(self->m110.r[i])));
+            Vu0::StoreX(len[i], Vu0::Length(Vu0::Q(self->worldRot.r[i])));
         }
         BuildPlacedObjectTransform(self, (Quad16*)b, (ScaledTransform*)&m);
-        RotateMatrixUpright(&self->m110, 0, &rot);
+        RotateMatrixUpright(&self->worldRot, 0, &rot);
         f32 sx = len[2] >? len[0];
         f32 sy = len[2] >? len[1];
         Vu0::Q(rot.r[0]) = Vu0::MulX(Vu0::Q(rot.r[0]), Vu0::Scalar(sx));
         Vu0::Q(rot.r[1]) = Vu0::MulX(Vu0::Q(rot.r[1]), Vu0::Scalar(sy));
-        Vu0::Q(pos) = Vu0::Add(Vu0::Q(self->v140), Vu0::Rotate(rot, Vu0::Q(self->bodyObject->pos)));
+        Vu0::Q(pos) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Rotate(rot, Vu0::Q(self->bodyObject->pos)));
         BuildMatrixFromRotationAndTranslation(&pos, &rot, (Mat4A*)&m);
-        self->bodyObject->desc02()->m26(self->bodyObject, a, &m);
+        self->bodyObject->desc02()->queueModelParts(self->bodyObject, a, &m);
     }
     if (self->frontBeam != 0 || self->rearBeam != 0) {
         Vec4 q[4];
@@ -715,7 +715,7 @@ void UpdatePathFollowerBounds(PathFollower* self)
         FollowerObjectSlot* slot = &self->wheels[i];
         if (slot->obj != 0) {
             f32 f;
-            q = *(Quad16*)&slot->obj->v190;
+            q = *(Quad16*)&slot->obj->initialPos;
             TransformPointBetweenFrames(self, 0, (Vec4*)&q, (Vec4*)&q);
             f = ((s32)i < 2) ? self->frontWheelRadius : self->rearWheelRadius;
             ExpandColliderBoundsBySphere(self, &q, f);
@@ -1435,10 +1435,10 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*
                 continue;
             }
             if (skip != 0) {
-                if (skip->desc03()->m38(skip, c) != 0) {
+                if (skip->desc03()->testMayContact(skip, c) != 0) {
                     continue;
                 }
-                if (c->desc03()->m38(c, skip) != 0) {
+                if (c->desc03()->testMayContact(c, skip) != 0) {
                     continue;
                 }
             }
@@ -1477,7 +1477,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
             }
             Vec4 d;
             ScopeMarker scope;
-            Vu0::Q(d) = Vu0::Sub(Vu0::Q(*center), Vu0::Q(c->v140));
+            Vu0::Q(d) = Vu0::Sub(Vu0::Q(*center), Vu0::Q(c->worldPos));
             f32 dist = Vu0::ToFloat(Vu0::Dot(Vu0::Q(d), Vu0::Q(d)));
             f32 reach = radius + c->radius3D0;
             if (reach * reach < dist) {
@@ -1487,10 +1487,10 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
                 continue;
             }
             if (skip != 0) {
-                if (skip->desc03()->m38(skip, c) != 0) {
+                if (skip->desc03()->testMayContact(skip, c) != 0) {
                     continue;
                 }
-                if (c->desc03()->m38(c, skip) != 0) {
+                if (c->desc03()->testMayContact(c, skip) != 0) {
                     continue;
                 }
             }
@@ -1634,7 +1634,7 @@ void CreateConeVolumes(World* self)
         SetConeVolumeThirdLevel(p, g_coneVolumeThirdLevel);
         SetConeVolumeThirdAngle(p, g_coneVolumeThirdAngle);
         SetConeVolumeRange(p, (U64P*)g_coneVolumeMode1Range);
-        p->desc02()->m1D(p, (Vec4*)g_coneVolumePosition);
+        p->desc02()->setPosition(p, (Vec4*)g_coneVolumePosition);
     }
     if (g_coneVolumeMask[0] & 4) {
         p = (ConeVolume*)CreateTypedRecord(0x51, self, 0, 0x201, -1);
@@ -1647,7 +1647,7 @@ void CreateConeVolumes(World* self)
         SetConeVolumeThirdAngle(p, g_coneVolumeThirdAngle);
         SetConeVolumeDirection(p, (Quad16*)&g_coneVolumeDirection);
         SetConeVolumeRange(p, (U64P*)g_coneVolumeMode2Range);
-        p->desc02()->m1D(p, (Vec4*)g_coneVolumePosition);
+        p->desc02()->setPosition(p, (Vec4*)g_coneVolumePosition);
     }
     if (g_coneVolumeMask[0] & 8) {
         p = (ConeVolume*)CreateTypedRecord(0x51, self, 0, 0x201, -1);
@@ -1660,7 +1660,7 @@ void CreateConeVolumes(World* self)
         SetConeVolumeThirdAngle(p, g_coneVolumeThirdAngle);
         SetConeVolumeDirection(p, (Quad16*)&g_coneVolumeDirection);
         SetConeVolumeRange(p, (U64P*)g_coneVolumeMode3Range);
-        p->desc02()->m1D(p, (Vec4*)g_coneVolumePosition);
+        p->desc02()->setPosition(p, (Vec4*)g_coneVolumePosition);
     }
 }
 
@@ -1700,10 +1700,10 @@ void SpawnListedObjectCopies(World* self)
         for (s32 k = 0; k < pairs[i].count; k++) {
             Pickup* o = (Pickup*)CreateObjectCopy(n, self, 0);
             o->initialState = 2;
-            if (o->desc->m0F != 0) {
-                o->desc->m0F(o);
+            if (o->desc->postLoad != 0) {
+                o->desc->postLoad(o);
             }
-            o->desc->m10(o);
+            o->desc->start(o);
         }
     }
 }
@@ -1754,11 +1754,11 @@ void LoadWorld(World* self, BufferedStream* s)
     g_camera = (Camera*)CreateTypedRecord(0x6D, self, 0, 4, -1);
     for (i = 0; i < 10; i++) {
         BaseObject* o = (BaseObject*)CreateTypedRecord(0x1E, self, 0, 0xA, -1);
-        o->desc->m03(o);
+        o->desc->removeFromParent(o);
     }
     for (i = 0; i < 0x28; i++) {
         BaseObject* o = (BaseObject*)CreateTypedRecord(0x4D, self, 0, 0xB, -1);
-        o->desc->m03(o);
+        o->desc->removeFromParent(o);
     }
     LoadScriptEntryTable(self, s);
     ReadPropertyRecords(self, s);
@@ -1787,8 +1787,8 @@ void LoadWorld(World* self, BufferedStream* s)
     SpawnListedObjectCopies(self);
     RunQueuedCalls(self);
     for (BaseObject* o = (BaseObject*)self->rootObjects.head; o != 0; o = o->next) {
-        if (o->desc->m0F != 0) {
-            o->desc->m0F(o);
+        if (o->desc->postLoad != 0) {
+            o->desc->postLoad(o);
         }
     }
     RunQueuedCalls(self);
@@ -1801,7 +1801,7 @@ void LoadWorld(World* self, BufferedStream* s)
     frame.link = (u8*)head + frame.offset;
     BaseObject* h = head;
     while (h != 0) {
-        h->desc->m10(h);
+        h->desc->start(h);
         BaseObject* nx = *(BaseObject**)frame.link;
         frame.link = (u8*)nx + frame.offset;
         h = nx;

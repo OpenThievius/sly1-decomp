@@ -277,8 +277,8 @@ void LoadOnOffObject(OnOffObject* self, void* a1)
     ReadBufferedRotation3((BufferedStream*)a1, &self->rot);
     ReadBufferedVector3((BufferedStream*)a1, &self->pos);
     const BaseObjectDescriptor* vt = self->desc;
-    if (vt->m12 != 0) {
-        vt->m12(self);
+    if (vt->recomputeFrame != 0) {
+        vt->recomputeFrame(self);
     }
     ReadMeshTables(a1, &self->f2D4, self->f2D8, &self->f2DC, &self->faceTree);
     s32 idx = ReadBufferedS8((BufferedStream*)a1);
@@ -354,7 +354,7 @@ void UpdateOnOffObjectState(OnOffObject* self, s32 unused1, s32 unused2) {
     }
     s32 st;
     if (self->forcedState == -1) {
-        TransformPointBetweenFrames(0, self, &((PlacedObject*)p)->v140, (Vec4*)&loc);
+        TransformPointBetweenFrames(0, self, &((PlacedObject*)p)->worldPos, (Vec4*)&loc);
         s32 r = IsPointInsideFaceTree((TreeNode03*)self->faceTree, &loc);
         st = (0u < (u32)r);
     } else {
@@ -765,7 +765,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
     Vec4 offset;
     if (object != 0 && object->lookAtObject != 0) {
         Vec4 d;
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q((object->lookAtObject)->v140), Vu0::Q(placement->pose.position));
+        Vu0::Q(d) = Vu0::Sub(Vu0::Q((object->lookAtObject)->worldPos), Vu0::Q(placement->pose.position));
         d.z = 0.0f;
         const u128& zero = Vu0::Q(g_zeroVector);
         Vu0::Vec v = Vu0::Vec::Of(d);
@@ -883,9 +883,9 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
             Vec4 fwd;
             Mat3 basis;
             if (target == g_player && target->state == 13) {
-                fwd = target->v150;
+                fwd = target->velocity;
             } else {
-                fwd = target->m110.r[0];
+                fwd = target->worldRot.r[0];
             }
             fwd.z = 0.0f;
             Vu0::Set(fwd, Vu0::NormalizeOr(Vu0::Vec::Of(fwd).q, Vu0::Q(g_unitXVector)));
@@ -1101,11 +1101,11 @@ void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center)
     }
     lo = hi = *(Vec4*)cam->position;
     *(Vu0::Vec*)&basis.r[2] = Vu0::Vec::Of(g_unitZVector);
-    Vu0::Vec side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(g_unitZVector), Vu0::Sub(Vu0::Vec::Of(target->v140), Vu0::Vec::Of(cam->position))), Vu0::Vec::Of(g_unitXVector));
+    Vu0::Vec side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(g_unitZVector), Vu0::Sub(Vu0::Vec::Of(target->worldPos), Vu0::Vec::Of(cam->position))), Vu0::Vec::Of(g_unitXVector));
     *(Vu0::Vec*)&basis.r[1] = side;
     *(Vu0::Vec*)&basis.r[0] = Vu0::Cross(Vu0::Vec::Of(basis.r[2]), side);
     for (i = 0; (u32)i < 5; i++) {
-        Vu0::Vec p = Vu0::Add(Vu0::Vec::Of(target->v140), Vu0::Rotate(basis, Vu0::Vec::Of(g_onOffCameraProbeOffsets[i])));
+        Vu0::Vec p = Vu0::Add(Vu0::Vec::Of(target->worldPos), Vu0::Rotate(basis, Vu0::Vec::Of(g_onOffCameraProbeOffsets[i])));
         *(Vu0::Vec*)&lo = Vu0::Min(Vu0::Vec::Of(lo), p);
         *(Vu0::Vec*)&hi = Vu0::Max(Vu0::Vec::Of(lo), p);
         *(Vu0::Vec*)&pts[i] = p;
@@ -1155,10 +1155,10 @@ void FindFreeOnOffCameraAngle(CameraController* self, Vec4* p, Vec4* q, Vec4* ou
     Camera* cam = (Camera*)self->owner;
     Collider* target = (Collider*)cam->stack[0].target;
     PushBackMemoryMark();
-    Vu0::Q(lo) = Vu0::Min(Vu0::Q(*p), Vu0::Min(Vu0::Q(*q), Vu0::Q(target->v140)));
-    Vu0::Q(hi) = Vu0::Max(Vu0::Q(*p), Vu0::Max(Vu0::Q(*q), Vu0::Q(target->v140)));
+    Vu0::Q(lo) = Vu0::Min(Vu0::Q(*p), Vu0::Min(Vu0::Q(*q), Vu0::Q(target->worldPos)));
+    Vu0::Q(hi) = Vu0::Max(Vu0::Q(*p), Vu0::Max(Vu0::Q(*q), Vu0::Q(target->worldPos)));
     GatherCollidersInBox(g_currentWorld, 0, &lo, &hi, (s32 (*)(void*, Collider*))HasColliderSecondTree, 0, &count, &list);
-    FindNearestFreePointAround(count, list, &target->v140, &pos, 500.0f);
+    FindNearestFreePointAround(count, list, &target->worldPos, &pos, 500.0f);
     FindFirstFreeSpan(count, list, &pos, q, 0.0f, &spanLo, &spanHi);
     if (spanHi < 1.0f) {
         Vec4 dir;
@@ -1317,7 +1317,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             EnterLevel((LevelInfo*)s2, self->flags);
             g_currentWorld = (World*)CreateTypedRecord(0x6C, 0, 0, 3, -1);
             SetVolumeChannelFactor(0xA, 0, 0.0f);
-            g_currentWorld->desc->m0A(g_currentWorld, &sub);
+            g_currentWorld->desc->load(g_currentWorld, &sub);
             CloseBufferedStream(&sub);
             if (sub.owner != 0) EndLoadProgress((LoadProgress*)sub.owner);
             if (g_saveData->optionFlags & 0x100) {

@@ -59,9 +59,9 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
     if (self->batchMode == 0 || self->target == 0 || dt == 0.0f)
         return;
     if (pos == 0)
-        pos = &self->target->v140;
+        pos = &self->target->worldPos;
     if (mat == 0)
-        mat = &self->target->m110;
+        mat = &self->target->worldRot;
     for (i = 0; i < self->edgeCount; i++) {
         Vu0::Q(pts[i]) = Vu0::Rotate(*mat, Vu0::Q(self->edgeOffsets[i]));
         Vu0::Q(pts[i]) = Vu0::Add(Vu0::Q(*pos), Vu0::Q(pts[i]));
@@ -178,7 +178,7 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cam)
         FillMemory(&req, 0, sizeof(DeferredRequest));
         req.callback = (void*)DrawTrailRibbon;
         req.group = 0xD;
-        Vu0::Q(diff) = Vu0::Sub(Vu0::Q(self->target->v140), Vu0::Q(*(Vec4*)(cam + 0x40)));
+        Vu0::Q(diff) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(*(Vec4*)(cam + 0x40)));
         req.f04 = Vu0::ToFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(*(Vec4*)(cam + 0x80))));
         *(f32*)&req.block.q[4] = 1.0f;
         req.arg = self;

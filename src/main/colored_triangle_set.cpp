@@ -45,8 +45,6 @@ ColoredTriangleSet* g_coloredTriangleSet;
 
 
 
-// NEAR: only li s8,12 / ori s7 (pre-loop hoist order) swapped; the rest matches
-
 struct BufferedStream;
 struct AnimRecord;
 
@@ -213,10 +211,10 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 t)
 
     BuildUniformScaleAboutPoint(0, mat, (1.0f - t) * (1280.0f / self->width) + t * (4.0f / self->width));
     o = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (o != 0 && (o = o->desc05()->m53(o)) != 0 && o->desc05()->m4D(o) == 2) {
+    if (o != 0 && (o = o->desc05()->getTarget(o)) != 0 && o->desc05()->getHitPhase(o) == 2) {
         Vec4 v;
         f32 x, y;
-        ProjectPointToCamera(g_camera, &o->v140, (f32*)&v);
+        ProjectPointToCamera(g_camera, &o->worldPos, (f32*)&v);
         x = ClampHelper::Of(v.x * 320.0f + 320.0f, 10.0f, 630.0f);
         mat[12] = (1.0f - t) * 320.0f + t * x;
         y = ClampHelper::Of(v.y * -246.40001f + 246.40001f, 16.0f, 476.80002f);

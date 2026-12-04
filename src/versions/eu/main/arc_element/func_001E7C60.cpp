@@ -90,7 +90,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
             BuildMatrixFromRotationAndTranslation(&world, &basis, (Mat4A*)&place);
             Vec4 pos;
             Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(*(Mat3*)&g_camera->rotation, Vu0::Q(((ArcHeld*)self->current)->offset)));
-            ((PlacedObject*)self->sprite)->desc02()->m1D((PlacedObject*)self->sprite, &pos);
+            ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
             break;
         }
         case 4: {
@@ -99,9 +99,9 @@ void QueueArcDraw(PalHeldItemSparkle* self)
             if (special == 0) {
                 goto done;
             }
-            BuildMatrixFromRotationAndTranslation(&special->v140, &special->m110, (Mat4A*)&place);
+            BuildMatrixFromRotationAndTranslation(&special->worldPos, &special->worldRot, (Mat4A*)&place);
             TransformPointBetweenFrames((PlacedObject*)self->special, 0, &((ArcHeld*)self->current)->point, &pos);
-            ((PlacedObject*)self->sprite)->desc02()->m1D((PlacedObject*)self->sprite, &pos);
+            ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
             break;
         }
         }
@@ -116,7 +116,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
     }
     ((ArcHeld*)self->current)->flags &= ~((u64)1 << 32);
     place.scaleX = place.scaleY = 1.0f;
-    ((ArcHeld*)self->current)->desc02()->m24((ArcHeld*)self->current, g_camera, &place);
+    ((ArcHeld*)self->current)->desc02()->applyTransform((ArcHeld*)self->current, g_camera, &place);
     ((ArcHeld*)self->current)->flags |= (u64)0x8000 << 17;
     if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
         PalArcQueueRequest request;

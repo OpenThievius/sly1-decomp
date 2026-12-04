@@ -157,13 +157,11 @@ extern "C" s32 CompareStrings(const char* a, const char* b);
 
 extern FrameStyle g_copiedCaptionStyle;
 
-// NEAR: register and load order of D_00262C84 vs D_00269988 (retail keeps the x load in v1, ours in a0; xori placed differently)
 
 struct PromptFlagSource { u8 pad0[0xC]; f32 f0C; };
 extern s32 D_00262C84;
 extern PromptFlagSource* D_00269988;
 
-// NEAR: the store of func_0015C1C0 result is before the float load and call; retail puts it in the delay slot of the func_001AA788 call
 
 extern f32 g_cyclingGlyphElementScale;
 // The letter func_001AEA08 picks: PAL reads the table's bytes unsigned (docs/VERSIONS.md).

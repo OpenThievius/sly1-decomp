@@ -453,7 +453,7 @@ EffectOwner* AcquireEffectOwner(World* self, s32 flag)
     if (n != 0) {
         self->freeEffectOwners = n->saved564;
         n->exclusive = flag;
-        n->desc->m02(n);
+        n->desc->addToParent(n);
         if (flag == 0) {
             self->sharedEffectOwner = n;
         }
@@ -530,7 +530,7 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
     Vec4 center;
     const PlacedObjectDescriptor* d = self->desc02();
     Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(self->boundsMin), Vu0::Scalar(0.5f), Vu0::Q(self->boundsMax), Vu0::Scalar(0.5f));
-    d->m1D(self, &center);
+    d->setPosition(self, &center);
     f32 r = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(center), Vu0::Q(self->boundsMax))));
     self->radius3D0 = r;
     self->radius3CC = r;
@@ -559,7 +559,7 @@ void UpdateEffectOwner(EffectOwner* self, f32 t)
     s64 m = 0x8000;
     m <<= 23;
     if ((self->flags & m) != 0 || IsListEmpty(&self->list558) != 0) {
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
     } else {
         CollideEffects(self);
     }
@@ -595,7 +595,7 @@ void CollideEffects(EffectOwner* self)
             PushBackMemoryMark();
             if (s2->tree.count > 0) {
                 buf = AllocateBackMemory(s2->tree.count2 * 12);
-                if (QueryPlaneTreePoint((PlaneTreeNode*)s2->tree.nodes, &self->v140, self->radius3D0, (PlaneTreeOutput*)&buf) != 2) goto skip;
+                if (QueryPlaneTreePoint((PlaneTreeNode*)s2->tree.nodes, &self->worldPos, self->radius3D0, (PlaneTreeOutput*)&buf) != 2) goto skip;
                 buf = (u8*)buf - 12;
             } else {
                 buf = 0;
@@ -620,7 +620,7 @@ void CollideEffects(EffectOwner* self)
         EndListWalk::Of(&it0);
     }
     if (IsListEmpty(&self->list558) != 0) {
-        self->desc->m03(self);
+        self->desc->removeFromParent(self);
     }
 }
 
@@ -982,7 +982,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, f32 (*rot)[4])
     BuildScaledTransformMatrix(&pos->x, rot, &scale.x, draw.m);
     draw.alpha = a * fade;
     draw.scale = 1.0f;
-    o->desc02()->m26(o, cam, &draw);
+    o->desc02()->queueModelParts(o, cam, &draw);
     f32 keep = o->xyScale;
     if (0.0f < keep) {
         o->xyScale = keep * b;
@@ -1019,7 +1019,7 @@ void DrawEffect(Effect* self, void* a1)
 void AddEffectListener(void* obj, void* arg)
 {
     const BaseObjectDescriptor* desc = ((BaseObject*)arg)->desc;
-    AddCallbackNode(g_currentWorld, (ObjectCallback**)&((Effect*)obj)->hooks, (void*)desc->m0D, arg);
+    AddCallbackNode(g_currentWorld, (ObjectCallback**)&((Effect*)obj)->hooks, (void*)desc->handleNotification, arg);
 }
 
 // Adds a callback to the effect's hook list (called when the effect ends).
@@ -1301,12 +1301,12 @@ void SetTrailSegmentAnchor(void* selfv, s32 kind, void* extra)
         break;
     case 2: {
         BaseObject* anchor = (BaseObject*)self->p128;
-        anchor->desc->m1A(anchor, (void*)OnTrailAnchorEnded, self);
+        anchor->desc->removeCallback(anchor, (void*)OnTrailAnchorEnded, self);
         if (kind == 0) {
             if (extra != 0) {
                 Vu0::Q(self->prevPos) = Vu0::Q(*(EffectQuad*)extra);
             } else {
-                Vu0::Q(self->prevPos) = Vu0::Q(((PlacedObject*)self->p128)->v140);
+                Vu0::Q(self->prevPos) = Vu0::Q(((PlacedObject*)self->p128)->worldPos);
             }
         }
         self->i120 = kind;
@@ -1327,10 +1327,10 @@ void SetTrailSegmentAnchor(void* selfv, s32 kind, void* extra)
     }
     case 2: {
         PlacedObject* other = (PlacedObject*)extra;
-        Vu0::Q(self->pos) = Vu0::Q(other->v140);
-        Vu0::Q(self->qA0) = Vu0::Q(other->v150);
+        Vu0::Q(self->pos) = Vu0::Q(other->worldPos);
+        Vu0::Q(self->qA0) = Vu0::Q(other->velocity);
         self->p128 = (Effect*)other;
-        other->desc->m19(other, (void*)OnTrailAnchorEnded, self);
+        other->desc->addCallback(other, (void*)OnTrailAnchorEnded, self);
         break;
     }
     case 0:
@@ -1397,8 +1397,8 @@ void MoveTrailSegment(Effect* self, f32 dt)
             SetTrailSegmentAnchor(self, 0, 0);
             return;
         }
-        pos = &o->v140;
-        vel = &o->v150;
+        pos = &o->worldPos;
+        vel = &o->velocity;
         break;
     }
     default:
@@ -1452,7 +1452,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
             to = &self->p124->pos;
             break;
         case 2:
-            to = &((PlacedObject*)self->p128)->v140;
+            to = &((PlacedObject*)self->p128)->worldPos;
             break;
         case 0:
             to = &self->prevPos;
@@ -1707,7 +1707,7 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
         Vec4 pos;
         u128 r = Vu0::Rotate(m, Vu0::Q(self->pos));
         Vu0::Set(pos, r);
-        Vu0::Set(pos, Vu0::Add(r, Vu0::Q(((PlacedObject*)self->p120)->v140)));
+        Vu0::Set(pos, Vu0::Add(r, Vu0::Q(((PlacedObject*)self->p120)->worldPos)));
         Effect* e = CreateEffect(0x10, 0);
         if (e != 0) {
             e->vt->m00(e, &pos, 1.0f, 0);
@@ -1730,7 +1730,7 @@ void DrawEmitterEffect(Effect* self, void* a1)
     Vec4 pos;
     Mat3 rot;
     Vu0::Q(pos) = Vu0::Rotate(self->rotation, Vu0::Q(self->pos));
-    Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(((PlacedObject*)self->p120)->v140));
+    Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(((PlacedObject*)self->p120)->worldPos));
     rot = g_identityMatrix;
     DrawEffectAt(self, (Camera*)a1, &pos, (f32 (*)[4])&rot);
 }
@@ -1908,7 +1908,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
                 BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, draw.m);
                 PlacedObject* o = (PlacedObject*)self->p20;
-                o->desc02()->m26(o, cam, &draw);
+                o->desc02()->queueModelParts(o, cam, &draw);
                 step += total / (f32)self->i128;
             } while (rest + step < 0.0f);
         }
@@ -1929,7 +1929,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 Vu0::Q(scale) = Vu0::Splat(scaleMin);
                 BuildScaledTransformMatrix(&v.x, (f32 (*)[4])&rot, &scale.x, draw.m);
                 PlacedObject* o = (PlacedObject*)self->p20;
-                o->desc02()->m26(o, cam, &draw);
+                o->desc02()->queueModelParts(o, cam, &draw);
                 step += total / (f32)self->i128;
             } while (rest + step < 0.0f);
         }
@@ -2540,7 +2540,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
         BuildAxisAngleMatrix(&g_unitXVector, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectRollCurve, t), &axis);
         MulRotationRowsX(&rot, basis, axis);
         BuildScaledTransformMatrix(&pos.x, (f32(*)[4])&rot, &scale.x, draw.m);
-        ((PlacedObject*)self->p20)->desc02()->m26((PlacedObject*)self->p20, cam, &draw);
+        ((PlacedObject*)self->p20)->desc02()->queueModelParts((PlacedObject*)self->p20, cam, &draw);
     }
 }
 
@@ -2564,10 +2564,10 @@ void TakeDelayedEffectSourcePose(Effect* self)
     Mat3 rot;
     Mat3 turn;
     PlacedObject* src = (PlacedObject*)self->p134;
-    *(Vec4*)&self->pos = src->v140;
-    self->rotation[0] = src->m110.r[0];
-    self->rotation[1] = src->m110.r[1];
-    self->rotation[2] = src->m110.r[2];
+    *(Vec4*)&self->pos = src->worldPos;
+    self->rotation[0] = src->worldRot.r[0];
+    self->rotation[1] = src->worldRot.r[1];
+    self->rotation[2] = src->worldRot.r[2];
     ComputeObjectFrameAtTime((PlacedObject*)self->p20, 0, self->life, &pos, &rot, 0, 0);
     Vu0::Q(self->qA0) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.0f / self->life),
                                      Vu0::Q(self->qC0), Vu0::Scalar(self->life * -0.5f));
@@ -2578,7 +2578,7 @@ void TakeDelayedEffectSourcePose(Effect* self)
     } else {
         self->f130 = self->f130 - 6.28318548f;
     }
-    ((BaseObject*)self->p134)->desc->m03((BaseObject*)self->p134);
+    ((BaseObject*)self->p134)->desc->removeFromParent((BaseObject*)self->p134);
     self->p134 = 0;
 }
 
@@ -2645,7 +2645,7 @@ void UpdateDelayedEffect(Effect* self)
     f32 span = g_gameClock.time - self->start;
     if (self->life < span) {
         BaseObject* o = (BaseObject*)self->p20;
-        o->desc->m02(o);
+        o->desc->addToParent(o);
         RemoveEffect(self);
     }
 }
@@ -2684,7 +2684,7 @@ void SendEffectMessagesAtRate(Effect* self, f32 scale)
         buf.kind = 4;
         buf.qb = *(Quad16*)&self->pos;
         BaseObject* obj = (BaseObject*)self->p120;
-        obj->desc->m1B(obj, &buf);
+        obj->desc->receiveMessage(obj, &buf);
         nv = self->f128 - 1.0f;
         self->f128 = nv;
     } while (1.0f <= nv);
