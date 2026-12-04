@@ -53,6 +53,8 @@
 #include "functions/text_format.h"
 #include "functions/text_panel.h"
 #include "functions/warp_menu.h"
+#include "functions/sound_system.h"
+#include "functions/world.h"
 struct BaseObject;
 struct Vec4;
 
@@ -96,10 +98,8 @@ typedef void (*VirtualCall_1AA790)(void* a, void* b, void* c, void* d);
 
 
 
-void SetWorldActiveFollower(World* self, void* v);
 
 
-s32 IsPadSelectFlagHeld(World* self);
 
 
 typedef void* (*VFn_1A9960)(void* self);
@@ -248,8 +248,6 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* key);
 
 
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 
 // Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
@@ -375,7 +373,6 @@ CounterCaption g_completionPercentCaption;
 
 void InitObject(BaseObject* self);
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 void SpawnObjectPoolCopies(ObjectPool* self);
 
 

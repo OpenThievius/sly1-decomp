@@ -42,6 +42,7 @@
 #include "functions/sound_system.h"
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"
+#include "functions/game_progress.h"
 struct BufferedStream;
 struct MpegHandle;
 struct Outer_20AE40;
@@ -106,13 +107,6 @@ struct MovieDataBlock { u8 pad0[8]; u8* data; s32 size; };
 
 
 
-void* InitGifPacket(PacketWriter* self);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void AddGifUvEntry(PacketWriter* self,s32 a,s32 b);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-void EndGifPacket(PacketWriter* self);
-void AddGifImageTag(PacketWriter* self, s32 count);
 
 struct AttachedTransformFrame {
     Vec4 q00;

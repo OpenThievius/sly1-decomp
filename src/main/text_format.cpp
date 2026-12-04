@@ -222,7 +222,6 @@ struct PaddedOutput : OutputBuffer {
 
 
 extern "C" f32 Power(f32 x, f32 y);
-double TruncateDouble(double x);
 extern "C" double SubtractDoubles(double a, double b);
 
 
@@ -241,6 +240,7 @@ extern "C" double MultiplyDoubles(double a, double b);
 extern "C" double AddDoubles(double a, double b);
 
 #include "double_bits.h"
+#include "functions/warp_menu.h"
 
 
 

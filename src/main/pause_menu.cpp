@@ -40,6 +40,8 @@
 #include "functions/switched_collider.h"
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"
+#include "functions/font.h"
+#include "functions/group_marker.h"
 
 struct BaseObject;
 struct PairController;
@@ -48,8 +50,6 @@ struct PairController;
 void DrawLoadProgressBar(LoadProgress*);
 
 
-s32 IsFontLoaded(s32 k);
-Font* GetFontById(s32 k);
 
 // The DISPLAY register pair at D_00262490 (0x18 and 0x40), read as func_00193EE8 reads them.
 struct DisplayRegRead {
@@ -74,7 +74,6 @@ void* GetLevelName(s32 v);
 struct BarPacket { u8 bytes[0x400]; PacketWriter f; };
 
 void* InitGifPacket(PacketWriter* f);
-void WriteColoredSpritePacket(s32 r, s32 g, s32 b, s32 a, f32 x0, f32 y0, f32 x1, f32 y1, PacketWriter* p);
 void EndGifPacket(PacketWriter* f);
 
 
@@ -175,12 +174,6 @@ extern u8 g_fadeRampProfile[];
 
 extern "C" f32 Sine(f32 x);
 struct RampProfile;
-void PushFontScale(Font* font, f32 a, f32 b);
-TextReader* InitTextReader(TextReader* self, char* text, Font* font);
-void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWriter* s);
-f32 MeasureTextHeight(TextReader* buf, f32 w);
-void PopFontScale(Font* font);
-f32 SumTextWidth(TextReader* buf);
 char* GetMenuChoiceLabel(s32 index);
 
 struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, s32 horizontalAlign)
@@ -499,12 +492,7 @@ s32 FindRaceStateWalker(void)
 
 extern s32 g_timerCaptionState;
 extern s32 D_00269984;
-void *CopyString(void* dst, const char* src);
-s32 IsPadPatternEnabled(GameProgress* g);
 struct KeyRecord;
-void OpenKeyRecord(KeyRecord* self);
-void SetScreenElementSize(void* self, f32 w, f32 h);
-void MeasureText(TextReader* buf, f32 w, f32* outW, f32* outH);
 
 // Builds the page on view: the items of the main and options pages as the game's state allows,
 // the labels that depend on the state, the row first highlighted, and the box's size.

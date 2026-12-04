@@ -38,6 +38,10 @@
 #include "functions/state_walker.h"
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"
+#include "functions/collider_span.h"
+#include "functions/heap.h"
+#include "functions/pose_source.h"
+#include "functions/world.h"
 
 // Two floats (CopyVec2).
 struct SoundLevelEntry;
@@ -46,10 +50,7 @@ struct FreeSlot { FreeSlot* next; };
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 struct EffectEndHook;
 struct World;
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
-void ReleaseCallRecords(World* self, EffectEndHook* node);
 struct __attribute__((aligned(16))) ColorQuad { f32 v[4]; };
-void* AllocateFrontMemory(s32 size);
 typedef s32 (*VFn_1B7818)(void* self);
 struct AgentNotification;
 struct Agent;
@@ -57,12 +58,7 @@ struct Agent;
 // A class descriptor of two words, the parent's and the class id (classes.tsv, kind head).
 extern const ClassHead g_stateWalkerMethods;
 extern u8 g_aimSwitchPoseSourceMethods[];
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-void* AllocateBackMemory(u32 bytes);
-void* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table);
 extern f32 g_defaultLookPoint[8];
-void* AllocateBackMemory(s32 size);
 
 // A Shift-JIS code and the character it stands for (MapCharToCode).
 // A Shift-JIS code and the character it stands for (MapCharToCode reads the tables).
@@ -105,7 +101,6 @@ void CopyVec2(Point2* a0, Point2* a1)
 }
 
 struct RampProfile;
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 struct PartDrawRequest;
 // Drops the first entry of a three-entry window: the other two move down.
 template <class T>
@@ -368,8 +363,6 @@ void PushFreeSlot(FreeListPool* list, void* item)
 
 LINKER_REMNANT(func_001B5F48);
 
-void ReadPropertyRecords(void* self, void* obj);
-BaseObject* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 
 // Reads a state graph from a stream: its states (a key and an extra link each, links resolved to
 // indexes), its edges (animation flag, the two states, flags and a weight), its property records,
@@ -1046,10 +1039,7 @@ s32 IsFlashlightSightBlocker(FlashlightAgent* self, Collider* ent)
     return 1;
 }
 
-s32 IsPadSelectFlagHeld(World* world);
 struct ObjectGatherer;
-void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 
 
 

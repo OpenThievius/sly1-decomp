@@ -19,6 +19,7 @@
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
 #include "functions/zone_collider.h"
+#include "functions/heap.h"
 
 // Contacts between colliders: the friction and bounce of a pair of surface kinds, the pooled
 // contact chains, the searches over a collider's edges, and class 0x03's contact method
@@ -752,9 +753,6 @@ struct VertexHit {
     u8 pad34[0xC];
 };
 
-void PushBackMemoryMark();
-void* AllocateBackMemory(s32 size);
-void PopBackMemoryMark();
 struct PlaneTreeNode;
 struct PlaneTreeOutput;
 
@@ -1227,9 +1225,6 @@ struct ColliderPair {
     Collider* b;
 };
 
-void PushBackMemoryMark(void);
-void* AllocateBackMemory(s32 size);
-void PopBackMemoryMark(void);
 
 // A mark on the back memory for as long as it is in scope. Retail's frame has its one-byte
 // slot at 0x10, between the ordered pair and the two address-taken locals, and reads the result

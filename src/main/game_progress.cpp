@@ -54,6 +54,8 @@
 #include "functions/texture_upload.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
+#include "functions/main_loop.h"
+#include "functions/pooled_object.h"
 struct NodeAttachment;
 struct Oscillator;
 
@@ -74,7 +76,6 @@ struct VisitNode { VisitClass* cls; u8 pad0[0x18]; VisitNode* next; u8 pad1[0x14
 
 
 
-void SpliceListToEnd(ObjectList* dst, ObjectList* src);
 
 
 void MergeObjectLinkLists(World* ctx, PlacedObject* self, PlacedObject* other);
@@ -94,8 +95,6 @@ void RemoveValueFromArray(CountedArray* list, void** arr, void* value);
 void MergeObjectGroupMembers(World* self, FoundList* group);
 
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 void* AllocateFrontMemory(s32 size);
 void RegisterObjectGroup(World* self, FoundList* group);
@@ -109,7 +108,6 @@ struct LinkListWalk {
 };
 
 
-void RemoveFromList(ObjectList* list, void* item);
 void QueueObjectForRegroup(World* owner, PlacedObject* obj);
 
 struct BeginLinkListWalk {
@@ -188,7 +186,6 @@ extern s32 g_previousEpisodeIndex;
 
 void ResetGameProgress(void* self);
 void ClearTwoWords(void* self);
-void ClearAssistController(void* self);
 void ResetLivesAndCharms(void);
 
 
@@ -306,7 +303,6 @@ extern u8 g_morphTargetMode1Program[];
 struct AssistController;
 void StartScreenFade(ScreenFade* dst, FadeRequest* args, s32 count);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
-void RaiseAssistForFailure(AssistController* self, f32 amount);
 
 
 
@@ -322,7 +318,6 @@ void StartLevelFade(IdentityKey* obj, s32 value, s32 count);
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 extern const Fn_Table g_gifPacketMethods[];
-PacketWriter* InitPacketBuffer(PacketWriter* a);
 
 void UnlockGoalRewards(s32 mode);
 
@@ -348,12 +343,10 @@ extern u8 g_morphTargetEndProgram[];
 
 void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void AllocateTempPacketBuffer(PacketWriter* buffer, u32 count);
 void BeginGifTag(PacketWriter* f, s32 a, s32 b, u64 c);
 void AddGifRegisterWrite(PacketWriter* f, s32 a, u64 b);
 void CloseGifTag(PacketWriter* f, s32 n);
 void CopyWordsToWriter(PacketWriter* s, s32 a1, s32 size, u32* src, s32 a4);
-void RewindPacketBuffer(PacketWriter* f);
 void AddGifXyzfEntry(PacketWriter* f, s32 a1, s32 a2, s32 a3, s32 a4);
 void WriteVifStrow(PacketWriter* s, u32* src);
 void WriteVifStmask(PacketWriter* s, s32 value);
@@ -464,9 +457,6 @@ void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8*
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void WriteVifMscalf(PacketWriter* s, void* program);
 void WriteVifFlushE(PacketWriter* s);
-void CloseDmaTag(PacketWriter* s);
-void AddDmaRefTag(PacketWriter* self, s32 lo, void* hi);
-void BeginDmaTag(PacketWriter* s);
 void CopyMemory(void* dst, void* src, u32 size);
 
 
@@ -484,9 +474,6 @@ extern u8 g_positionDeltaProgram[];
 extern u8 g_extraStreamFirstProgram[];
 extern u8 g_unlitExtraStreamSecondProgram[];
 
-void BeginDmaTag(PacketWriter* pkt);
-void CloseDmaTag(PacketWriter* pkt);
-void AddDmaReturnTag(PacketWriter* pkt);
 void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void WriteVifStcycl(PacketWriter* b, u32 x, u32 y);
@@ -520,10 +507,8 @@ extern u8 g_litBatchSecondFinishProgram[];
 
 
 void* InitPacketWriter(PacketWriter* self);
-void AllocateQuadwordBuffer(PacketWriter* buffer, u32 count, u32 kind);
 void WriteVifStcycl(PacketWriter* b, u32 x, u32 y);
 void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 
 
 void CopyMemory(void* dst, void* src, u32 size);
@@ -550,9 +535,6 @@ extern u8 g_nodeLinkProgram[];
 extern u8 g_extraStreamFirstProgram[];
 extern u8 g_litExtraStreamSecondProgram[];
 
-void BeginDmaTag(PacketWriter* self);
-void CloseDmaTag(PacketWriter* self);
-void AddDmaReturnTag(PacketWriter* self);
 void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void WriteVifStcycl(PacketWriter* b, u32 x, u32 y);
@@ -641,16 +623,6 @@ void SetVertexColor(VertexBatch* batch, void* src);
 void SetVertexTexCoord(VertexBatch* dst, U64P* src);
 void AddVertex(VertexBatch* batch, s32 value);
 void CollectNonNullRefs(RefOwner* owner);
-void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, MorphTargetHeader* hdr, s32 n, Vec3* vecs, s32 extra,
-                   void* extraData, WeightIndices* ents, Vec3* verts, void* data, PacketWriter* pkt);
-void BuildStripMeshPacket(MeshBuildState* self, StripMeshOwner* obj, s32 mode, StripHeader* hdr, StripMesh* mesh,
-                   Vec3* vecs, s32 unused6, u8 (*tints)[4], MeshUv* uvs, s32 n, VertexRefs* recs,
-                   WeightIndices* ents, Vec3* verts, s32 unused13, f32* weights, PacketWriter* pkt,
-                   s32** outs);
-void BuildLitStripMeshPacket(MeshBuildState* self, StripMeshOwner* obj, s32 unused2, s32 mode, StripHeader* hdr,
-                   StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
-                   s32 n, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
-                   f32* weights, PacketSlot* pkt, s32** outs);
 
 // The 46 level names of g_levelInfos (level_info.h), which this file's functions walk, which begin the file's .rodata, before its functions' own literals.
 extern const char g_levelNameSplash[8] = "Splash";
@@ -929,8 +901,6 @@ void SetColliderFrozen(Collider* self, s32 flag)
     }
 }
 
-void AppendToList(ObjectList* self, void* item);
-void RemoveFromList(ObjectList* list, void* item);
 
 // Marks each group active (bit 37 of its members' flags) when a member's mode bits force it or the
 // camera sees a member within its radius, and moves the members into or out of the world's lists.
@@ -1909,8 +1879,6 @@ void SetVertexBatchTransform(VertexBatch* batch, void* a1, void* a2)
 // sphere's centre in a1 and its radius in $f12, which this function passes on untouched (the
 // caller, trail_ribbon.cpp's builder, sets both), then a mask, a maximum and the three outputs.
 struct LightObject;
-s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
-                  LightObject** out);
 struct LightedVertexBatch {
     u8 pad0[0x94];
     s32 f94;

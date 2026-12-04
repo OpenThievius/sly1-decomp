@@ -78,6 +78,7 @@
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
 #include "point_object.h"
+#include "functions/curve_segment.h"
 struct ColliderPose;
 struct ParentFrame;
 struct PlacedObject;
@@ -263,8 +264,6 @@ struct __attribute__((packed)) PackedCurveColor { s32 v; };
 struct CurveFrame { CurveSample pts[10]; PackedCurveColor c; };
 
 struct CurvePoint;
-void SampleCurvePoints(f32 dur, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count,
-                       CurvePoint* out, f32 start, f32 end);
 struct ClipPoint;
 struct PackedColor;
 void DrawProjectedLine(ClipPoint* a, ClipPoint* b, PackedColor* c, u8* obj, s32 k);

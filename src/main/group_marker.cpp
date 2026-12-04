@@ -24,6 +24,7 @@
 #include "functions/pooled_object.h"
 #include "functions/render_frame.h"
 #include "functions/warp_menu.h"
+#include "functions/camera.h"
 
 // The scale and offset the projection constants upload (func_0019D860); func_001DD3E0 reads
 // them too.
@@ -55,15 +56,12 @@ extern u8 g_groupMicroprogramEnd[];
 void UploadProjectionConstants(void);
 void UploadCameraOncePerFrame(void);
 extern void* g_maskImageUploads[];
-void SnapCameraZoom(void* self, f32 x);
-void WriteCameraMatricesPacket(Camera* self);
 typedef s32 (*SortCompareFn)(void* a, void* b);
 void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
 void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
 void AddGifRgbaEntry(PacketWriter* p, u32 c);
 void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-void WriteCameraMatricesPacket(Camera* self);
 void UploadGroupConstants(void);
 extern u32 g_cameraUploadedThisFrame;
 extern u8 g_alternateMicroprogram[];

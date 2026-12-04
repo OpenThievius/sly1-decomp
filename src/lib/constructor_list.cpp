@@ -7,12 +7,14 @@
 // D_0027B130 (tlb.cpp takes its address): only an object starting there would be aligned to 8,
 // which 0x27B184 is not. Its name is ours, after that role (it was the window file 001F8000.cpp).
 #include "common.h"
+#include "functions/arc_element.h"
+#include "functions/frame_info_registration.h"
+#include "functions/render_frame.h"
 
 extern "C" void ConstructScriptMachineStaticsAtStartup();
 extern "C" void ConstructValuePoolsAtStartup();
 extern "C" void ConstructTextPanelStaticsAtStartup();
 extern "C" void ConstructCameraStaticColorAtStartup();
-void ResetPacketWriters();
 extern "C" void ConstructDefaultRgbaColorAtStartup();
 extern "C" void ConstructBoxStylesAtStartup();
 extern "C" void ConstructMenuBoxStyleAtStartup();
@@ -24,11 +26,8 @@ extern "C" void ConstructMovieRingSinkAtStartup();
 extern "C" void ConstructSwitchedColliderDefaultsAtStartup();
 extern "C" void ConstructScratchpadTransfersAtStartup();
 extern "C" void ConstructWorldLoadRequestGlobalAtStartup();
-void ConstructGreyColorAtStartup();
-void RegisterProgramFrameInfo();
 extern "C" void DestroyScriptMachineStaticsAtExit();
 extern "C" void DestroyValuePoolsAtExit();
-void ReleaseProgramFrameInfo();
 void* g_constructorList[26] = {
     (void*)0x12, (void*)ConstructScriptMachineStaticsAtStartup, (void*)ConstructValuePoolsAtStartup, (void*)ConstructTextPanelStaticsAtStartup,
     (void*)ConstructCameraStaticColorAtStartup, (void*)ResetPacketWriters, (void*)ConstructDefaultRgbaColorAtStartup, (void*)ConstructBoxStylesAtStartup,

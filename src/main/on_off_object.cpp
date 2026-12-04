@@ -55,6 +55,8 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
+#include "functions/path_curve.h"
+#include "functions/world.h"
 struct Mat3;
 struct Vec4;
 
@@ -64,7 +66,6 @@ struct Vec4;
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 
 
@@ -80,7 +81,6 @@ extern f32 g_onOffObjectBlockDefaults[16];
 
 
 
-void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 k2, s32 k3);
 
 
 
@@ -93,7 +93,6 @@ void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 k2, s32
 void ReadBufferedRotation3(BufferedStream* self, void* out);
 void ReadBufferedVector3(BufferedStream* src, void* dst);
 s32 ReadBufferedS8(BufferedStream* self);
-PathCurve* CreatePathCurve(s32 kind);
 void ReadPropertyRecords(void* a, void* b);
 
 
@@ -192,8 +191,6 @@ void* InitBufferedStream(BufferedStream* q, s32 a, u8* b, s32 c);
 void BeginLoadProgress(LoadProgress* p);
 s32 OpenBufferedSectorStreamRange(BufferedStream* q, KeyId* k);
 void DestroyBufferedStream(BufferedStream* q, s32 n);
-void ResetWorldSubsystems(World* q);
-void ReadBufferedBlockHeader(s32 a, BufferedStream* q);
 struct GameClock;
 struct LevelInfo;
 World* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
@@ -674,10 +671,7 @@ extern RampProfile g_onOffCameraFadeRamp;
 extern RampProfile g_onOffCameraAngleRamp;
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 // Per-frame update of the camera controller of an on/off object (looks like a camera rail, a
 // curve or circle whose angle the camera follows): blends the target's point, lets the stick turn the
@@ -1085,7 +1079,6 @@ extern f32 g_onOffCameraMoveCooldown;
 extern f32 g_onOffCameraRetryDelay;
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
-void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
 // Checks whether the camera can see five probe points around the target; when it cannot for
 // longer than a delay it queues a camera snap. Skipped while the pad select flag is held, a flag
 // is set or the last move is recent.

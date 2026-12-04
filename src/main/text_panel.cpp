@@ -33,6 +33,11 @@
 #include "point_object.h"
 #include "value_range.h"
 #include "globals.h"
+#include "functions/effect.h"
+#include "functions/font.h"
+#include "functions/game_progress.h"
+#include "functions/heap.h"
+#include "functions/warp_menu.h"
 struct BaseObject;
 struct Vec4;
 
@@ -71,10 +76,6 @@ struct PanelColor
 };
 
 extern "C" f32 Cosine(f32 x);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRgbaEntry(PacketWriter* gs, u32 c);
-void AddGifXyzfNoDrawEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
 
 struct BorderColorMix
 {
@@ -103,12 +104,6 @@ struct BorderColorMix
 };
 
 
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void AddGifRgbaEntry(PacketWriter* gs, u32 color);
-void AddGifXyzfNoDrawEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-f32 WrapAngle(f32 a);
 extern "C" f32 Cosine(f32 x);
 void GetTextPanelCenter(CaptionBox* self, f32* x, f32* y);
 
@@ -161,13 +156,10 @@ struct SortEntry {
 
 struct ClueBottle;
 
-void RemoveEffect(Effect* self);
-void SetEffectPhase(Effect* self, s32 mode);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Newly matched US functions from the small-function wave.
 struct BufferedStream;
-extern void FreeObjectMemory(void*);
 
 struct PercentClampStore {
     static void Set(CaptionBox* self, f32 x, f32 lo, f32 hi) {
@@ -180,18 +172,11 @@ struct PercentClampStore {
 struct TextReader;
 struct TextBoxLayout;
 struct Vec4U;
-Font* InitTextReader(TextReader* self, char* text, Font* font);
-s32 CountTextChars(void* self);
 
 struct TextScratch {
     u8 bytes[0xB0];
 };
 
-void PushFontScale(Font* font, f32 x, f32 y);
-s32 WrapTextLines(TextReader* self, f32 limit);
-void PopFontScale(Font* font);
-void RewindTextReader(TextReader* self);
-s32 ReadTextChar(TextReader* self);
 
 struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x464]; s32 v; };
 
@@ -208,8 +193,6 @@ extern u8 func_00135E40[];
 
 // The bit of the current level GetEpisodeBlueprintsReward (func_00160D30) gives back.
 struct LevelBit { s32 v; };
-void GetEpisodeBlueprintsReward(u32* out);
-s32 GetUsableVaultRewards(void);
 void CollectPanelEntriesOfClass(CaptionBox* self, s32 a1, void* a2, void* a3, s32 a4, BaseObject* a5, f32 f);
 
 struct StickLimits { u64 a __attribute__((packed)); u32 b; };
@@ -220,8 +203,6 @@ extern const StickLimits g_panelStickActiveRamp;
 extern const StickLimits g_panelStickIdleRamp;
 
 struct RampProfile;
-Quad_136040 ApproachPointWithRamp(u128 from, u128 to, f32 limit, RampProfile* ramp, Vec4* vel);
-f32 WrapModulo(f32 x, f32 y);
 void RefreshPanelEntries(CaptionBox* self, PadRecord* p);
 
 struct __attribute__((aligned(16))) PanelEntryPosition { s32 a, b, c, d; };
@@ -229,7 +210,6 @@ struct PanelEntrySource { char pad[0x140]; PanelEntryPosition v; };
 
 
 struct HullPoint;
-s32 ComputeHullSeenFromCamera(Vec4* pos, s32 n, HullPoint* pts);
 
 struct PlayerListHolder { u8 pad0[0x6C]; ObjectList list; };
 
@@ -245,21 +225,14 @@ struct ListWalkNextPlayer {
 
 
 
-void GetEpisodeBlueprintsReward(u32* out);
-s32 GetUsableVaultRewards(void);
 void ReleasePanelEntries(CaptionBox* self, s32 state, s32 flag);
 
 struct ClampBelow { static s32 Of(s32 a, s32 b) { if (b - 1 < a) return b; return a; } };
 
-void GetEpisodeBlueprintsReward(u32* out);
 void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q);
 extern "C" f32 Cosine(f32 x);
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-void AddGifRgbaEntry(PacketWriter* q, u32 v);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
 
 // The file's .data, in retail's order from 0x261090. The colours and the two frame styles are
 // built by the static initialiser (func_00136FE8); their bytes are zero until then.
@@ -413,14 +386,7 @@ void ClearTextPanel(CaptionBox* self)
     self->tickScroll = 0.4f;
 }
 
-s32 IsFontLoaded(s32 id);
-Font* GetFontById(s32 id);
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-void* AllocateBackMemory(s32 size);
 // Returns its writer (retail sets v0 from it), as a constructor does.
-void* InitGifPacket(PacketWriter* gs);
-f32 MeasureFontString(Font* font, const char* text);
 
 // Sets a text panel up: its two fonts, the widest compass point, and the GS packet of the two
 // curved bands drawn behind it.
@@ -498,8 +464,6 @@ struct PanelFont {
     static Font* Of(CaptionBox* self) { return self->smallFont; }
 };
 
-f32 MeasureFontString(Font* font, const char* text);
-void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 
 // Draws the compass strip at the top of the screen: a dark backdrop, a row of eleven scrolling tick
 // marks (shifted by tickScroll), and the names of the three compass directions nearest the camera's
@@ -1036,7 +1000,6 @@ struct StyleDrawer {
 };
 
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
-f32 MeasureFontStringHeight(Font* self, u8* s, f32 width);
 
 // The labels of the text points (class 0x82) in view: each gathered point the camera sees
 // within 4000 is drawn at its place on the screen, its name with spaces for underscores, the
@@ -1296,8 +1259,6 @@ struct PanelEntry {
 typedef s32 (*SortCompareFn)(void* a, void* b);
 void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void CopyMemory(void* dst, void* src, u32 size);
-Effect* CreateEffect(s32 kind, EffectOwner* sys);
 
 // Keeps the panel's markers for the objects of one class: gathers up to 0x80 of them, sorts them by
 // distance from the camera and, for each wanted one (state 1, among the nearest limit and in range,
@@ -1650,11 +1611,8 @@ f32 GetTextPanelSlideOutTime(CaptionBox* s) {
     }
 }
 
-s32 AreMenusClosed(void);
 void DrawCompassStrip(CaptionBox* self, PacketWriter* gs);
 void DrawTextPanelControlLabels(CaptionBox* self, PacketWriter* gs);
-void SeekTextReader(TextReader* self, s32 n);
-void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWriter* s);
 
 // A byte from a toward b by t, as the panel fades its alpha (the difference taken as an integer).
 struct ByteLerp {

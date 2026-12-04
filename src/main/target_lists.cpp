@@ -40,6 +40,8 @@
 #include "functions/target_lists.h"
 #include "functions/text_format.h"
 #include "functions/texture_upload.h"
+#include "functions/placed_object.h"
+#include "functions/pooled_object.h"
 struct BufferedStream;
 struct BaseObject;
 struct Vec4;
@@ -60,14 +62,12 @@ struct Vec4;
 
 #include "gathered_event_object.h"
 
-void GatherAnimationEventObjects(Animation* self, BaseObject* ctx, s32* outCount, BaseObject*** outArr);
 void* CreateStateResetGroup(void);
 struct StateResetObject;
 struct StateResetGroup;
 void AppendToSmallList(StateResetGroup* self, StateResetObject* value);
 
 
-void RemoveFromList(ObjectList* list, void* item);
 
 
 
@@ -81,10 +81,6 @@ extern "C" s32 SwapDoubleBuffer(void* self, s32 flag);
 #include "dma_chain_block.h"
 
 extern u8 g_screenClearPacketC[];
-PacketWriter* InitPacketBuffer(PacketWriter* self);
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void AddDmaEndTag(PacketWriter* self);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 
 struct TexturePacketValue : PacketWriter { s32 value; };
 
@@ -94,38 +90,19 @@ struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
 void* InitGifPacket(PacketWriter* f);
-void AllocateTempPacketBuffer(PacketWriter* buffer, u32 count);
-void BeginDmaTag(PacketWriter* f);
 void BeginGifTag(PacketWriter* f, s32 a, s32 b, u64 c);
 void AddGifRegisterWrite(PacketWriter* f, s32 a, u64 b);
 void EndGifPacket(PacketWriter* f);
-void AddDmaEndTag(PacketWriter* f);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
-
-void AppendToList(ObjectList* self, void* item);
-void RemoveFromList(ObjectList* list, void* item);
 
 
-void SetScaledRotationSpring(PlacedObject* self, f32 scale);
-void SetScaledSpinSpring(PlacedObject* self, f32 scale);
-void SetScaledPositionRamp(PlacedObject* self, f32 scale);
-void SetScaledRotationRamp(void* self, f32 k);
+
 
 
 void BeginGifTag(void* p, s32 a, s32 b, u64 c);
 void AddGifRegisterWrite(void* p, s32 a, u64 b);
 void AddGifImageTag(void* p, s32 x);
 
-// The GS register TEX0 an image or palette record keeps (ImageRecord at 0x18, PaletteRecord
-// at 0x10), as func_00168E78 and func_00168FB0 fill it: the base, width and format, the size
-// as powers of two, then the palette's base, format and load mode.
 
-
-
-
-void SetListLinkOffset(ObjectList* self, s32 offset);
-
-void ClearList(ObjectList* p);
 
 
 
@@ -154,21 +131,17 @@ s32 WaitGsPaths(s32 a0, s32 a1);
 extern s32 g_imageSlotsB;
 extern s32 g_imageSlotsA;
 
-void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, void** out, s32 flags);
 
 
 
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 
 extern s32 g_imageRecordCountA;
 extern s32 g_imageRecordCountB;
 
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 struct ChildListWalk {
     ObjectList* iter;
@@ -209,8 +182,6 @@ struct CurveProbe {
     f32 length;
 };
 
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
-void TransformDirectionBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 
 struct HoldMatrices {
     u8 a[0x30];
@@ -230,7 +201,6 @@ extern "C" s32 SwapGsInterruptMask(s32 mask);
 extern "C" void SyncDataCache(s32 a);
 extern "C" s32 AwaitSemaphore(s32 sema);
 
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
 
 
 
@@ -244,13 +214,8 @@ extern s32 g_imageSlotsA;
 
 void* InitPacketWriter(PacketWriter* f);
 void WriteVifFlush(PacketWriter* f);
-void RewindPacketBuffer(PacketWriter* f);
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 void WriteVifDirect(PacketWriter* self, s32 n, void* buf, s32 flag);
 void WriteVifDirectRef(PacketWriter* f, s32 a, void* b, s32 c);
-void CloseDmaTag(PacketWriter* f);
-void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, void** out, s32 flags);
 
 // The file's .data, in retail's order (0x2626E8 to 0x262714): the three object lists.
 ObjectList g_targetCurveList = { 0 };

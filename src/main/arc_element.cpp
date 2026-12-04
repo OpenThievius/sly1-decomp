@@ -39,6 +39,8 @@
 #include "functions/text_panel.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/collider_span.h"
+#include "functions/sound_system.h"
 struct ObjectLink;
 struct PlacedObject;
 struct World;
@@ -245,7 +247,6 @@ struct SpanHit {
 
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 void PopBackMemoryMark(void);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
@@ -781,8 +782,6 @@ void ApplyArcTarget(HeldItemSparkle* self)
 }
 
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 // Changes the arc's phase: 0 plays sound 0x8C and resets the 57 points to full level with random
 // targets and fixed rates, 2 plays sound 0x8D, and the other phases set their own point levels.

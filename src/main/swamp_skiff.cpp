@@ -56,6 +56,10 @@
 #include "mul_rotation.h"
 #include "value_range.h"
 #include "attached_set.h"
+#include "functions/buffered_stream.h"
+#include "functions/player.h"
+#include "functions/pooled_object.h"
+#include "functions/world.h"
 struct BufferedStream;
 struct BaseObject;
 struct Vec4;
@@ -76,7 +80,6 @@ struct Vec4;
 
 
 
-void AppendToList(ObjectList* self, void* item);
 
 
 
@@ -93,8 +96,6 @@ void AppendToList(ObjectList* self, void* item);
 
 
 
-void RemoveFromList(ObjectList* list, void* item);
-void AppendToList(ObjectList* self, void* item);
 
 
 
@@ -107,7 +108,6 @@ void AppendToList(ObjectList* self, void* item);
 
 
 struct AssistController;
-void RaiseAssistForFailure(AssistController* self, f32 amount);
 
 
 
@@ -118,12 +118,8 @@ void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
 extern u8 g_swampSkiffFuelCaptionTarget[];
 
 
-void SetWorldActiveFollower(World* self, void* v);
 void EndSwampSkiffOnTimeout(s32 unused, s32 flag);
 
-extern s32 CountListItems(ObjectList* list);
-extern void RemoveFromList(ObjectList* list, void* item);
-extern void AppendToList(ObjectList* self, void* item);
 
 
 
@@ -131,7 +127,6 @@ extern void AppendToList(ObjectList* self, void* item);
 
 
 
-void SetListLinkOffset(ObjectList* p, s32 value);
 
 
 
@@ -142,29 +137,16 @@ struct StateGraph;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table);
 void* AllocateFrontMemory(s32 size);
-void AppendToList(ObjectList* self, void* item);
 
 
 
 
 struct BufferedStream;
-void SetListLinkOffset(ObjectList* self, s32 offset);
-void ReadBufferedRotation3(BufferedStream* self, void* out);
-void ReadBufferedVector3(BufferedStream* src, void* dst);
-s32 ReadBufferedU8(BufferedStream* self);
-s32 ReadBufferedS16(BufferedStream* self);
-PlacedObject* PopSpawnedClone(World* self, s32 index);
 PlacedObject* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
-void PushCloneBatch(World* self, void* src, s32 n);
 GroupCell* AllocateZeroedFrontMemory(s32 n);
-void AppendToList(ObjectList* self, void* item);
 struct ScriptScope;
-s32 ReadBufferedU32(BufferedStream* self);
-s32 ReadBufferedS8(BufferedStream* self);
-f32 ReadBufferedFloat(BufferedStream* r);
 void ReadPropertyRecords(void* self, void* obj);
 void ReadSlotObjects(World* self, void* a1, void* a2);
-s32 IsListEmpty(ObjectList* list);
 
 // The id that names no object.
 struct NoId {
@@ -174,13 +156,9 @@ struct NoId {
 
 
 
-void ClearList(ObjectList* p);
-void AppendToList(ObjectList* self, void* item);
 
 
 
-void AppendToList(ObjectList* self, void* item);
-void RemoveFromList(ObjectList* list, void* item);
 
 
 
@@ -220,7 +198,6 @@ struct Agent;
 
 
 struct ObjectGatherer;
-PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list);
 
 // The file's .data, in retail's order.
 f32 g_swampSkiffNoticeTopSpeed = 2200.0f;
@@ -605,7 +582,6 @@ void PopBackMemoryMark(void);
 struct Oscillator;
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
-void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
 
 // Per-frame update of the swamp skiff: after the base update it sets top speed and push strength

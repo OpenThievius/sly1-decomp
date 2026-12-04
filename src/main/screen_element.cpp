@@ -38,6 +38,9 @@
 #include "functions/placed_object.h"
 #include "functions/pooled_object.h"
 #include "functions/warp_menu.h"
+#include "functions/anim_record.h"
+#include "functions/sound_system.h"
+#include "functions/text_format.h"
 struct BaseObject;
 struct Mat3;
 
@@ -83,19 +86,14 @@ typedef void (*Fn_Table)();
 
 extern s8 g_fontEscapeKeys[];
 extern u8 g_charClassFlags[];
-s32 FormatToString(char* dst, const char* fmt, ...);
-void* CopyString(void* dst, const char* src);
 PlacedObject* CreateObjectCopy(PlacedObject* a, World* b, BaseObject* c);
 
 void DrawCyclingGlyphElement(u8* a);
 extern Quadratic16 g_slideEaseOutCoefficients;
 
-s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...);
 extern s32 D_002751D4;
 
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 void DrawScreenElementText();
 f32 GetScreenElementSlideInTime();
@@ -141,8 +139,6 @@ void DrawLetterGlyphElement();
 void InitCyclingGlyphElement();
 void SetElementModeClearingFlag();
 
-extern "C" s32 GetStringLength(const char* s);
-void* CopyString(void* dst, const char* src);
 void MeasureText(TextReader*, f32, f32*, f32*);
 
 void FormatCounterCaption(CounterCaption* self);
@@ -158,8 +154,6 @@ struct MeasuredText {
     f32 y;
 };
 
-extern "C" s32 GetStringLength(const char* s);
-void* CopyString(void* dst, const char* src);
 void MeasureText(TextReader* self, f32 f, f32* out1, f32* out2);
 
 void RebuildPromptText(PromptElement* self);
@@ -222,7 +216,6 @@ extern f32 g_titleFontScaleX;
 extern f32 g_titleFontScaleY;
 extern FrameStyle g_titleStyle;
 
-AnimRecord* FindAnimRecord(s32 key);
 
 extern f32 g_letterGlyphScale;
 
@@ -232,8 +225,6 @@ struct ProgressEntry {
     f32 time;
 };
 
-extern s32 FormatToString(char* dst, const char* fmt, ...);
-extern void* AppendString(void* dst, const char* src);
 
 
 
@@ -248,8 +239,6 @@ extern const char* g_noControllerText;
 // A colour and a text reader, one frame slot (func_001ADFF0).
 struct ColoredText { RgbaBytes col; u8 pad[12]; TextReader reader; };
 
-s32 FormatToString(char* dst, const char* fmt, ...);
-void* CopyString(void* dst, const char* src);
 f32 MeasureTextWidth(TextReader* self);
 f32 MeasureTextHeight(TextReader* self, f32 limit);
 
@@ -257,7 +246,6 @@ f32 MeasureTextHeight(TextReader* self, f32 limit);
 extern const char* g_episodeTitles[];
 
 void CountEpisodeLevelFlags(s32 key, s32* a1, s32* a2, s32* a3);
-extern "C" s32 GetStringLength(const char* s);
 
 struct GlyphCycleTable { s8* p; s32 pad; };
 extern GlyphCycleTable g_cyclingGlyphSet;
@@ -297,7 +285,6 @@ void AddGifRegisterWrite(PacketWriter* p, u64 a, u64 b);
 void AddGifRgbaEntry(PacketWriter* p, u32 rgba);
 void AddGifUvEntry(PacketWriter* p, s32 a, s32 b);
 void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-u64 GetTextureRegisterBits(TextureTable* t, s32 i, s32 j);
 
 
 

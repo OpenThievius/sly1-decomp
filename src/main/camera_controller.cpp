@@ -318,7 +318,6 @@ extern void* D_002704F4;
 extern f32 D_002704F8;
 extern s32 D_00270518;
 extern "C" f32 Arctangent(f32 x);
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 e, f32 gain, f32 damp,
                    f32 unused, f32 yawOffset, f32 pitchOffset, f32 dt);

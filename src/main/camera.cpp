@@ -27,6 +27,8 @@
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
+#include "functions/heap.h"
+#include "functions/matrix.h"
 
 
 
@@ -86,7 +88,6 @@ void PushCameraController(Camera* self, s32 key, CameraController* ctl, void* ta
 
 
 
-void CopyMemory(void* dst, void* src, u32 size);
 
 
 
@@ -209,8 +210,6 @@ void UpdateCameraMatrices(Camera* self);
 // NEAR: only a0/a1 saved regs swapped (s0/s1) and the four loads use the other base; stores/frame match
 
 
-void InitIdentityMatrix(Mat4* self);
-s32 InvertMatrix4x4(void* a0, void* a1);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 
@@ -225,7 +224,6 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
 
 void ApplyLookFrameCoordinates(Quad16* a, Quad16* b, Quad16* out, f32 x, f32 y, f32 z);
 void ComputeLookFrameCoordinates(Quad16* a, Quad16* b, Quad16* out, f32* x, f32* y, f32* z);
-void BuildBasisFromX(Vec4* x, Mat3* out);
 
 void InitCameraModule(void);
 void ComputeOffsetBehindTarget(Camera* camera, void* target, CameraPlacement* placement, Vec4* out);
@@ -401,7 +399,6 @@ void ComputeCameraFogTerms(Camera* self, f32* out, f32 p)
     out[3] = out[0] + 36864.0f;
 }
 
-void BuildProjectionMatrix(Mat4* self, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f);
 extern "C" f32 Tangent(f32 x);
 
 // Recomputes the camera's projection from its zoom (the field of view): the tangent of half of it
@@ -646,8 +643,6 @@ struct PartFade {
     u8 pad18[0x28 - 0x18];
 };
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
 
 // Marks the parts of colliders that lie between the camera and the camera's objects (those with
 // flag bit 37) as faded for the next 0.1 s: it gathers the colliders in the box of those points
@@ -868,7 +863,6 @@ void BuildFrustumSideNormals(Mat3* m, Vec4* out, f32 x, f32 y)
 }
 
 extern "C" f32 Sine(f32 x);
-void BuildRotationFromVector(Vec4* v, Mat3* mat);
 
 // For D_002618C8 seconds after self->f218 the view swings by a sine of the time since then,
 // scaled by a curve of that time. The weight is written at each use: each
@@ -1008,8 +1002,6 @@ void SetCameraLookAnchor(Camera* self, Quad16* arg)
 }
 
 void ConvertOffsetToSpherical(const Vec4* a, const Vec4* b, f32* heading, f32* pitch, f32* dist);
-void VectorToAngles(Vec3* v, f32* a1, f32* a2);
-void BuildYawPitchMatrix(f32 yaw, f32 pitch, Mat3* out);
 
 // Places the camera on an orbit around focus, looking at target, from the spherical coordinates of
 // the offset plus yaw and pitch offsets scaled by the zoom. Unless snapping, the five current
@@ -1423,7 +1415,6 @@ typedef f32 (*MeshHitWeigh)(void* ctx, void* a, void* b, MeshHitSample* hit);
 struct FaceRef;
 struct CollisionMesh;
 struct MeshHitEntry;
-void* AllocateBackMemory(s32 size);
 
 // Gives in out where origin must move to be clear of the meshes of the given colliders within r of
 // a4: up to 64 hit points are gathered, the weights that fn asks for are solved with the active-set

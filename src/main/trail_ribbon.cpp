@@ -16,6 +16,7 @@
 #include "functions/placed_object.h"
 #include "functions/pooled_object.h"
 #include "functions/trail_ribbon.h"
+#include "functions/game_progress.h"
 
 // The object that draws a trail: an alpha scale at +0x50 and its ring at +0x60.
 struct TrailOwner {
@@ -25,16 +26,6 @@ struct TrailOwner {
     TrailRing* ring;
 };
 
-void* InitVertexBatch(VertexBatch* b);
-void SetVertexBatchTransform(VertexBatch* batch, void* a1, void* a2);
-void SetVertexBatchMode(VertexBatch* batch, u8* value);
-void SelectVertexBatchLights(VertexBatch* batch, void* center, f32 radius);
-void SetVertexTexCoord(VertexBatch* dst, U64P* src);
-void SetVertexColor(VertexBatch* batch, void* src);
-void SetVertexPosition(VertexBatch* body, Vec3* v);
-void AddVertex(VertexBatch* b, s32 z);
-void FlushVertexBatch(VertexBatch* b);
-void DestroyVertexBatch(VertexBatch* b, s32 f);
 
 u8 g_trailEdgeTexCoord[8] = { 0, 0, 0, 0, 0, 0, 0x80, 0x3F };
 u8 g_trailZeroTexCoord[16] = { 0 };

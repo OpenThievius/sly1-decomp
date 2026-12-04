@@ -16,6 +16,10 @@
 #include "asm_func.h"
 #include "mpeg_decoder.h"
 #include "system.h"
+#include "functions/mpeg_decoder.h"
+#include "functions/mpeg_macroblock.h"
+#include "functions/system_calls.h"
+#include "functions/text_format.h"
 
 // Sets or clears bit 23 of the IPU's control register 0x10002010, the MPEG-1 mode, as the sequence
 // header says.
@@ -27,7 +31,6 @@ void SetIpuMpeg1Mode(u32 value)
 }
 
 void WaitIpuCommandDone(MpegDecoder* o); // stays void: retail returns a value, but declared so func_0020DF10 and func_0020F708 differs in registers
-void ReportMpegError(MpegDecoder* self, const char* value);
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
 
@@ -117,7 +120,6 @@ void ComputeDualPrimeVectors(MpegDecoder* self, s32* out, s32* in, s32 x, s32 y)
 s16 DecodeIpuVariableLength(MpegDecoder* self, s32 mode);
 s32 PeekIpuBits(MpegDecoder* obj, s32 a1);
 void SkipIpuBits(MpegDecoder* s0, u32 s1);
-void ReportMpegErrorFormat(MpegDecoder *self, const char *a1, s32 a2);
 
 // Reads the macroblock address increment with the IPU's variable-length table 0, adding 33 for
 // each escape code and skipping the stuffing code; reports an invalid code.
@@ -158,8 +160,6 @@ s32 ReadMacroblockAddressIncrement(MpegDecoder *self) {
 s32 DecodeSliceMacroblocks(MpegDecoder* c, s32 n);
 void WaitIpuCommandDone(MpegDecoder* c);
 s32 WaitIpuDecodeDone(MpegDecoder* o);
-void AddMacroblockResiduals(MpegDecoder* self, s32 next);
-void ReportMpegError(MpegDecoder* self, const char* value);
 
 // Decodes every macroblock of a picture (half of them for a field) with DecodeSliceMacroblocks,
 // then adds the residuals, reporting "= Skip to the next picture =" on an error.
@@ -186,11 +186,9 @@ s32 DecodeAllMacroblocks(MpegDecoder* c)
 
 void FindNextStartCode(MpegDecoder* self);
 s32 PeekIpuBits(MpegDecoder* obj, s32 a1);
-void ReportMpegErrorFormat(MpegDecoder *self, const char *a1, s32 a2);
 void SkipIpuBits(MpegDecoder* s0, u32 s1);
 s32 ReadSliceQuantiser(MpegDecoder* self);
 s32 ReadMacroblockAddressIncrement(MpegDecoder *self);
-void ReportMpegError(MpegDecoder* self, const char* value);
 
 // Finds the next start code, checks it is a slice code (0x101 to 0x1AF), reads the slice's
 // quantiser and address increment, and gives the index of the slice's first macroblock.
@@ -232,7 +230,6 @@ s32 ReadSliceStart(MpegDecoder *self, s32 a1, s32 *outA, s32 *outB, MpegMotionVe
 s32 WaitIpuDecodeDone(MpegDecoder* o);
 s32 PeekIpuBits(MpegDecoder* obj, s32 a1);
 s32 ReadMacroblockAddressIncrement(MpegDecoder *self);
-void ReportMpegError(MpegDecoder* self, const char* value);
 s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType, MpegMotionVector* vectors, s32* select, s32* dualPrime);
 s32 HandleSkippedMacroblock(MpegDecoder *self, MpegMotionVector *vectors, s32 *motionType, s32 *select, s32 *type);
 s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 code, MpegMotionVector* vec, s32* sel,
@@ -328,7 +325,6 @@ s32 HandleSkippedMacroblock(MpegDecoder *self, MpegMotionVector *vectors, s32 *m
 }
 
 s16 DecodeIpuVariableLength(MpegDecoder* self, s32 mode);
-void ReportMpegError(MpegDecoder* self, const char* value);
 u32 ReadIpuBits(MpegDecoder* obj, s32 a1);
 void SkipIpuBits(MpegDecoder* s0, u32 s1);
 void WaitIpuCommandDone(MpegDecoder* self);
@@ -762,7 +758,6 @@ s32 ReadSliceQuantiser(MpegDecoder* self)
 
 void FindNextStartCode(MpegDecoder* self);
 u32 ReadIpuBits(MpegDecoder* obj, s32 a1);
-void ReadSequenceHeader(MpegDecoder* d);
 void ReadGroupOfPicturesHeader(MpegDecoder* self);
 void ReadPictureHeader(MpegDecoder* self);
 
@@ -858,12 +853,6 @@ void ReadQuantiserMatrixExtension(MpegDecoder *self);
 void ReadPictureDisplayExtension(MpegDecoder* self);
 void ReadCopyrightExtension(MpegDecoder* self);
 // The handlers of the extensions by their 4-bit id, the sequence's in src/lib/mpeg_decoder.cpp.
-void ReadSequenceExtension(MpegDecoder *self);
-void ReadSequenceDisplayExtension(MpegDecoder* self);
-void RejectSequenceScalableExtension(MpegDecoder* self);
-void RejectUnknownExtension(MpegDecoder* self);
-void RejectSpatialScalableExtension(MpegDecoder* self);
-void RejectTemporalScalableExtension(MpegDecoder* self);
 extern const Fn_Table g_mpegExtensionHandlers[12] = { (Fn_Table)RejectUnknownExtension, (Fn_Table)ReadSequenceExtension, (Fn_Table)ReadSequenceDisplayExtension, (Fn_Table)ReadQuantiserMatrixExtension, (Fn_Table)ReadCopyrightExtension, (Fn_Table)RejectSequenceScalableExtension, (Fn_Table)RejectUnknownExtension, (Fn_Table)ReadPictureDisplayExtension, (Fn_Table)ReadPictureCodingExtension, (Fn_Table)RejectSpatialScalableExtension, (Fn_Table)RejectTemporalScalableExtension, 0 };
 
 // Reads the extensions and user data after a header, dispatching each extension through the table
@@ -986,7 +975,6 @@ void ReadGroupOfPicturesHeader(MpegDecoder* self)
 u32 ReadIpuBits(MpegDecoder* obj, s32 a1);
 void WaitIpuCommandDone(MpegDecoder *self);
 void SendIpuCommand(MpegDecoder* obj, u32 value);
-void ReportMpegError(MpegDecoder* self, const char* value);
 
 // Reads the quantiser matrix extension's four load flags, loading the intra and non-intra matrices
 // with the IPU's commands and reporting the chroma matrices as unsupported.
@@ -1062,7 +1050,6 @@ void ReadCopyrightExtension(MpegDecoder* self)
 }
 
 
-void ReportMpegError(MpegDecoder* self, const char* value);
 s32 DecodeAllMacroblocks(MpegDecoder* c);
 
 // Picks the output picture by the picture structure (reporting "odd number of field pictures" or
@@ -1210,8 +1197,6 @@ s32 SelectPictureBuffer(MpegDecoder* p, s32 flag)
     return ok;
 }
 
-s32 FormatToString(char* dst, const char* fmt, ...);
-void ReportMpegError(MpegDecoder* self, const char* value);
 
 // Checks that the caller's output buffer is big enough for the picture, reporting "Too small
 // buffer size for %dx%d picture" when it is not.
@@ -1569,12 +1554,9 @@ s32 ContinueColourConversionOutput(s32 channel, void* arg)
 
 s32 AddDmaHandlerAlt(s32 channel, s32 (*handler)(s32, void*), s32 next, void* arg);
 s32 RemoveDmaHandler(s32 channel, s32 id);
-s32 DisableDmaInterrupt(s32 channel);
-s32 EnableDmaInterrupt(s32 channel);
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
 s32 ContinueColourConversionOutput(s32 channel, void* arg);
-void ReportMpegError(MpegDecoder* self, const char* value);
 
 // Converts a large picture's colours in chunks: installs ContinueColourConversionOutput on channel
 // 3, starts the first chunk, runs the callback of kind 4 and waits for the chunks, reporting "CSC
@@ -1652,8 +1634,6 @@ extern u8 g_frameInfoObject0[], g_frameInfoObject1[], g_frameInfoObject2[], g_fr
 
 s32 AddDmaHandlerAlt(s32 channel, s32 (*handler)(s32, void*), s32 next, void* arg);
 s32 RemoveDmaHandler(s32 channel, s32 id);
-s32 DisableDmaInterrupt(s32 channel);
-s32 EnableDmaInterrupt(s32 channel);
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
 s32 ContinueColourConversionInput(s32 unused, PendingInput* p);

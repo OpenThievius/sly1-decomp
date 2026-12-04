@@ -13,6 +13,8 @@
 #include "common.h"
 #include "asm_func.h"
 #include "system.h"
+#include "functions/system_calls.h"
+#include "functions/tlb.h"
 
 struct CommandPacket {
     s32 head[4];
@@ -71,7 +73,6 @@ static CommandChannel g_commandChannel;
 static HandlerSlot g_commandSystemSlots[32];
 static s32 g_commandChannelWords[32];
 
-s32 SetUpTlbForMemory(void);
 void ExitProgramSyscall(s32 status);
 void CallDebugService(s32 req, void* arg);
 extern "C" s32 DisableInterrupts(void);
@@ -80,8 +81,6 @@ extern "C" void SyncDataCache(s32 a);
 void ArmIopDmaChain(void);
 s32 AddDmaHandler(s32 cause, void* handler, s32 arg);
 s32 RemoveDmaHandler(s32 cause, s32 id);
-s32 EnableDmaInterrupt(s32 cause);
-s32 DisableDmaInterrupt(s32 cause);
 s32 ReadIopRegister(u32 reg);
 u32 WriteIopRegister(u32 reg, u32 value);
 s32 StartIopDmaFromInterrupt(DmaTransfer* transfers, s32 n);

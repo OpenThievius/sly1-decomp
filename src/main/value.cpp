@@ -7,6 +7,8 @@
 #include "shapes.h"
 #include "functions/heap.h"
 #include "functions/script_machine.h"
+#include "functions/buffered_stream.h"
+#include "functions/value_pools.h"
 
 // The five pools values are taken from (func_0011C240): func_0011BF70 sets them up, func_0011C040
 // empties them all. Built at startup: the compiler's initialiser, constructor and destructor for this
@@ -23,40 +25,12 @@ struct PairPayload { U64P xy; };
 struct TriplePayload { U64P xy; s32 z; };
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void* TakePoolEntry(EntryPool* pool);
-void InitEntryPool(EntryPool* pool, s32 size, s32 count);
-void ShutDownEntryPool(EntryPool* pool);
-KeyedScriptValue* NewKeyedValue(void);
-void CopyKeyedValueChain(KeyedScriptValue* src, KeyedScriptValue* dst, s32 zero);
-void DestroyKeyedValue(KeyedScriptValue* a);
-void InitPayloadPools(void);
-void ShutDownPayloadPools(void);
 extern u8 g_markStacks[];
 struct MarkStacks;
 
 // The pooled payloads (value_pools.cpp): each tag's allocator, reference and release.
-void* AcquireVectorAPayload(void);
-void* AcquireMatrixPayload(void);
-void* AcquireVectorBPayload(void);
-void* AcquirePairPayload(void);
-void* AcquireTriplePayload(void);
-s32 AddRefVectorAPayload(void* p);
-s32 AddRefMatrixPayload(void* p);
-s32 AddRefVectorBPayload(void* p);
-s32 AddRefPairPayload(void* p);
-s32 AddRefTriplePayload(void* p);
-void ReleaseVectorAPayload(void* p);
-void ReleaseMatrixPayload(void* p);
-void ReleaseVectorBPayload(void* p);
-void ReleasePairPayload(void* p);
-void ReleaseTriplePayload(void* p);
 
 // The stream reader (buffered_stream.cpp).
-s32 ReadBufferedU8(BufferedStream* r);
-u16 ReadBufferedU16(BufferedStream* self);
-s32 ReadBufferedS32(BufferedStream* r);
-f32 ReadBufferedFloat(BufferedStream* r);
-s32 ReadBufferedU32(BufferedStream* r);
 
 extern u32 g_scriptStreamExtras;
 

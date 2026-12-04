@@ -235,8 +235,6 @@ void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad)
 
 extern s32 g_lastPhaseSoundId;
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 // Sets the player's step phase to f and, when it passes a half-cycle crossing of one of two phase
 // offsets in p (and the minimum interval since the last has passed), plays a step sound 0x47 to
@@ -264,9 +262,6 @@ void PlayPhaseCrossingSound(Player* self, f32* p, f32 f) {
     PlaySoundWithWanderingPitch();
 }
 
-// The definition's parameters in the order the call below writes them: retail's caller
-// evaluates its float arguments there, and only their place in the list decides that.
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 
 // Each vertex's velocity toward the other mesh's vertex in the world: the vertex moved by
 // the ramp over this frame, as a speed. The count runs down (`--i >= 0`) and the floats are

@@ -33,6 +33,7 @@
 #include "functions/placed_object.h"
 #include "functions/pooled_object.h"
 #include "functions/value_pools.h"
+#include "functions/world.h"
 struct Mat3;
 
 
@@ -54,7 +55,6 @@ int AreFloatsNearlyEqual(f32 a, f32 b, f32 eps);
 
 
 
-void* TakeCallRecord(World* self);
 
 
 
@@ -114,7 +114,6 @@ void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
 
 struct EffectEndHook;
 struct World;
-void ReleaseCallRecords(World* self, EffectEndHook* node);
 
 
 
@@ -146,7 +145,6 @@ extern const s32 g_scriptEventOffsets[];
 extern s32 g_scriptEventPairs[];
 
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 
 

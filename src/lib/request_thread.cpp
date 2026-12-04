@@ -13,6 +13,7 @@
 #include "asm_func.h"
 #include "system.h"
 #include "semaphore_params.h"
+#include "functions/formatted_output.h"
 
 // One request of the ring: what to do (0 wakes a thread, 1 rotates the ready threads, 2 pauses a
 // thread) and the thread it is for.
@@ -28,7 +29,6 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 void RotateReadyThreads(s32 v);
 void WakeThread(s32 v);
 void PauseThread(s32 v);
-void PrintToOutputHook(const char* fmt, ...);
 
 extern const char g_requestThreadErrorText[40] = "## internel error in libkernl.a!\n";
 

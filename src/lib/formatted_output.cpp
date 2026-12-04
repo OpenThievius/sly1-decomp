@@ -11,6 +11,7 @@
 // D_0027712C and the hook, its .bss the line.
 #include "common.h"
 #include "asm_func.h"
+#include "functions/command_channel.h"
 
 typedef void (*PutChar_1F7588)(s32 c);
 
@@ -28,7 +29,6 @@ s32 WriteSerialChar(s32 c)
     return c;
 }
 
-void PrintToDebugConsole(const u8* text);
 
 // Gathers characters in g_outputLine and hands the line to PrintToDebugConsole at a newline or when
 // it is full (PrintBuffered's output).

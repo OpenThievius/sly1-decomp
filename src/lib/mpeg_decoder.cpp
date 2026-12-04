@@ -11,6 +11,10 @@
 #include "common.h"
 #include "asm_func.h"
 #include "mpeg_decoder.h"
+#include "functions/ipu_reset.h"
+#include "functions/ipu_transfer.h"
+#include "functions/mpeg_ipu_decode.h"
+#include "functions/text_format.h"
 
 // The library's identification string, 16 characters without a terminator.
 char g_mpegLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'p', 'e', 'g', ' ', '2', '4', '2', '0' };
@@ -21,7 +25,6 @@ u8 g_defaultNonIntraQuantiser[64] = { 16,16,16,16,16,16,16,16,16,16,16,16,16,16,
 
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
-void ResetIpu(void);
 
 // Initialises the MPEG library: resets the IPU (ResetIpu); InitMoviePlayback calls it once before
 // it makes a decoder.
@@ -283,7 +286,6 @@ s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* pool, u32 offset, u32 ali
 }
 
 void ReportMpegErrorFormat(MpegDecoder* c, const char* fmt, s32 value);
-s32 ParseMpegHeaders(MpegDecoder* self);
 s32 DecodePictureByStructure(MpegHandle* self, s32 a, s32 b);
 s32 FlushPendingPicture(MpegHandle* self);
 
@@ -335,9 +337,6 @@ s32 RunMpegPictureLoop(MpegHandle* self)
     return 1;
 }
 
-extern s32 SelectPictureBuffer(MpegDecoder* p, s32 flag);
-extern s32 DecodePictureData(MpegDecoder* self);
-extern void OutputPictureIfDecoded(MpegDecoder* self, s32 count, s32 flag);
 
 struct FramePictureStep {
     static s8 Ready(MpegDecoder* e)
@@ -475,7 +474,6 @@ s32 FlushPendingPicture(MpegHandle* self)
     return r;
 }
 
-void SetIpuMpeg1Mode(u32 value);
 // Clears the decoder state's word at +0x848 and puts the IPU in MPEG-1 mode (SetIpuMpeg1Mode(1));
 // ResetMpegDecoder calls it.
 void ResetMpegPictureMode(MpegDecoder* s) {
@@ -484,8 +482,6 @@ void ResetMpegPictureMode(MpegDecoder* s) {
 }
 
 void ReportMpegError(MpegDecoder* self, const char* value);
-void OutputFramePicture(MpegDecoder* c, MpegPicture* s, s32 count);
-void OutputFieldPicturePair(MpegDecoder* c, MpegPicture* a, MpegPicture* b, s32 count);
 
 // Outputs the decoded picture by its structure, with OutputFramePicture for 3 and
 // OutputFieldPicturePair otherwise, reporting "the second field is missing" when a second field is
@@ -502,7 +498,6 @@ void OutputPendingPicture(MpegDecoder *self)
     self->secondField = 0;
 }
 
-void SetIpuMpeg1Mode(u32 value);
 
 // Sets the IPU to MPEG-1 mode and points the decoder's two pictures' buffers at 0x70000000,
 // +0x1800, +0x1B00 and +0x3300 in the scratchpad (CreateMpegDecoder calls it).
@@ -519,7 +514,6 @@ void SetUpMpegScratchpadBuffers(MpegDecoder* self)
 
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
-u32 SyncIpu(s32 a, s32 b);
 
 // With interrupts disabled, clears the control registers of the IPU's DMA channels 3, 4 and 8,
 // resets the IPU (0x40000000 into its control register) and waits for it with SyncIpu.
@@ -540,7 +534,6 @@ void ResetMpegDmaAndIpu(MpegDecoder* c) {
     SyncIpu(0, 0);
 }
 
-extern "C" s32 PrintFormatted(const char* fmt, ...);
 
 // Prints a message after the prefix "[MPEG ERROR]"; the default when the decoder has no error
 // callback.
@@ -548,7 +541,6 @@ void PrintMpegError(const char* msg) {
     PrintFormatted("[MPEG ERROR]%s\n", msg);
 }
 
-s32 FormatToString(char* dst, const char* fmt, ...);
 
 // Formats a message into a buffer and reports it with ReportMpegError.
 void ReportMpegErrorFormat(MpegDecoder* self, const char* fmt, s32 value)
@@ -584,11 +576,7 @@ s32 SetPictureDimensions(MpegPicture* picture, s32 x, s32 y)
     return 1;
 }
 
-u32 ReadIpuBits(MpegDecoder* obj, s32 a1);
-void WaitIpuCommandDone(MpegDecoder* d);
 void LoadIpuQuantiserMatrix(MpegDecoder* obj, u32 value, u8* table);
-void SendIpuCommand(MpegDecoder* obj, u32 value);
-void ReadExtensionsAndUserData(MpegDecoder* self);
 void AllocatePictureBuffers(MpegHandle* handle);
 
 // Reads a sequence header (start code 0x1B3) and the extensions after it: the picture size, rate
@@ -717,7 +705,6 @@ void SetUpPictureBufferAddresses(u32* a0, u32* a1, u32* a2, u32* a3, u32* a4, u3
 }
 
 void WaitIpuCommandDone(MpegDecoder* self); // stays void: retail returns a value, but declared so func_0020BEA0 differs in registers
-void SendIpuCommand(MpegDecoder* obj, u32 value);
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
 
@@ -745,8 +732,6 @@ void LoadIpuQuantiserMatrix(MpegDecoder* obj, u32 value, u8* table)
 }
 
 
-void SetIpuMpeg1Mode(u32 value);
-u32 ReadIpuBits(MpegDecoder* obj, s32 a1);
 void ReportMpegError(MpegDecoder* self, const char* value);
 
 // Reads the sequence extension: the profile and level (reporting "Unsupported profile/level"), the
@@ -828,7 +813,6 @@ void RejectTemporalScalableExtension(MpegDecoder* self)
     ReportMpegError(self, "_pictureTemporalScalableExtension is not supported");
 }
 
-void SaveIpuDmaChannels(IpuDmaState* out);
 
 // Saves the IPU's two DMA channels before a picture (SaveIpuDmaChannels); a decoder's hook.
 void SaveMpegDmaState(MpegHandle* self)
@@ -836,7 +820,6 @@ void SaveMpegDmaState(MpegHandle* self)
     SaveIpuDmaChannels(&self->decoder->dmaState);
 }
 
-void RestoreIpuDmaChannels(IpuDmaState* s0);
 
 // Restores the IPU's two DMA channels after a picture (RestoreIpuDmaChannels); a decoder's hook.
 void RestoreMpegDmaState(MpegHandle* self)

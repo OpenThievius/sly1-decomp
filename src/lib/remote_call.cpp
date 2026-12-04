@@ -12,6 +12,8 @@
 #include "remote_call_client.h"
 #include "semaphore_params.h"
 #include "asm_func.h"
+#include "functions/command_channel.h"
+#include "functions/request_thread.h"
 
 
 // A packet of the command channel: the channel's header, then the request. This is a request of
@@ -105,18 +107,12 @@ static RemoteCallState g_remoteCallState;
 
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
-void ShutDownCommandChannel(void);
 extern "C" s32 NewSemaphore(SemaphoreParams* params);
 extern "C" s32 FreeSemaphore(s32 sema);
 extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 extern "C" s32 AwaitSemaphore(s32 sema);
-s32 SendCommand(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
-s32 SendCommandFromInterrupt(u32 cmd, void* packet, s32 size, void* data, s32 addr, s32 count);
-s32 QueueThreadRequest(s32 tid);
 extern "C" void WriteBackDataCacheRange(void* data, s32 size);
 
-void InitCommandChannel(void);
-s32 GetChannelWord(s32 index);
 struct CommandPacket;
 struct CommandChannel;
 typedef void (*CommandHandler)(CommandPacket* packet, CommandChannel* channel);

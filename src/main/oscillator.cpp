@@ -102,7 +102,6 @@ struct NodeAttachment { u8 pad0[0x54]; OscPart* node54; s32 count58; AttachmentE
 
 
 void ReadPropertyRecords(void* a, void* b);
-void* AllocateFrontMemory(int size);
 void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 struct BufferedStream;
 
@@ -152,6 +151,9 @@ extern s32 (*g_warpCursorTables[6])[4];
 
 
 #include "common.h"
+#include "functions/heap.h"
+#include "functions/matrix.h"
+#include "functions/player.h"
 struct LevelInfo;
 struct HitRequest;
 struct ScaledTransform;
@@ -190,7 +192,6 @@ s32 GetLevelRecordFlags(s32 a0);
 
 void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
 
-void CopyMemory(void* dst, void* src, u32 size);
 
 extern u8 g_hideoutLevelKey[];
 
@@ -216,15 +217,9 @@ struct TargetLaunchFrame {
 };
 
 
-void ChooseBestTargetCandidate(Player* self, s32 n, BaseObject** items, TargetHit* out, f32* outf);
-void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec4* pos, Vec4* acc);
-void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out);
-void SetPlayerState(Player* self, s32 a, s32 b);
-void TossPlayerAtTarget(Player* self, TargetHit* s2, f32 f);
 
 struct BufferedStream;
 void ReadPropertyRecords(void* a, void* b);
-void* AllocateFrontMemory(s32 size);
 void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 
 
@@ -243,7 +238,6 @@ void AddTrackedNode(ContactTrackerRecord* self, BaseObject* n);
 
 s32 IsObjectDescendantOf(BaseObject* node, BaseObject* target);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list);
 
 struct AddGathererContact {
     static void Of(ContactTracker* self, ObjectGatherer* p, Vec4* a, Vec4* b)
@@ -315,10 +309,7 @@ static inline f32 MinA(f32 a, f32 b) { return a <? b; }
 static inline f32 MinB(f32 a, f32 b) { return b <? a; }
 static inline f32 MaxA(f32 a, f32 b) { return a >? b; }
 static inline f32 MaxB(f32 a, f32 b) { return b >? a; }
-void InitIdentityMatrix(Mat4* self);
-s32 InvertMatrix4x4(void* a0, void* a1);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
-void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat4A* out);
 
 // Rebuilds the oscillator's per-vertex tables after its parts or entries changed (framesDirty):
 // each vertex of a part's mesh blocks gets a weight (1, or a ramp of its distance along the

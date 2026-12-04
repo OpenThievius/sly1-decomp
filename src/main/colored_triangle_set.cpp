@@ -19,6 +19,7 @@
 #include "functions/game_progress.h"
 #include "functions/matrix.h"
 #include "functions/pose_source.h"
+#include "functions/anim_record.h"
 
 
 
@@ -48,7 +49,6 @@ struct BufferedStream;
 TrianglePoint* AllocateZeroedFrontMemory(s32 bytes);
 TriangleIndices* AllocateFrontMemory(s32 bytes);
 struct AnimRecord;
-AnimRecord* FindAnimRecord(s32 key);
 
 
 

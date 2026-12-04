@@ -87,7 +87,6 @@ struct HitRequestBuffer {
 
 
 struct Agent;
-s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev);
 
 
 // What SetSinCosPair fills: the two results of ComputeSinCos and a word it clears.

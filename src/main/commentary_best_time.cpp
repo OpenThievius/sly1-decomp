@@ -206,8 +206,6 @@ void UpdateBestTimeState(SprintCaption* self)
 extern s32 g_timerRateExponent;
 
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 extern "C" f32 Power(f32 x, f32 y);
 void SetPauseMenuLayerPage(PauseMenu* y, s32 a, s32 b);
 

@@ -27,6 +27,7 @@
 #include "functions/switched_collider.h"
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
+#include "functions/collider.h"
 struct MemberObject;
 struct PlacedObject;
 struct World;
@@ -55,9 +56,6 @@ float g_fastTimeScale = 1.5f;
 float g_slowTimeScale[2] = {0.25f, 0.0f};
 s32 g_countedColliderLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
 
-s32 HandleObjectEvent(Collider* self, ObjectEvent* ev);
-void ExtractContactsByPartMode(Collider* self, BodyContact** out);
-
 
 struct CountedTouchMessage {
     void* self;
@@ -67,9 +65,6 @@ struct CountedTouchMessage {
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-
-void StepCollider(Collider* self, f32 t);
-void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* pull, Vec4* aim, f32* turn, f32 limit);
 
 
 struct PooledContact;
@@ -370,7 +365,6 @@ void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag)
     self->desc->m03(self);
 }
 
-void UpdateCollider(Collider* self, f32 dt);
 
 // Per-frame update of a counted collider: updates it as a collider, then counts a touch by the
 // player when the player is more than 2000 units away, or by the first object in its contacts when
@@ -434,7 +428,6 @@ struct FrameDescHolder;
 struct FrameSourceDesc { u8 pad00[0x1C]; void (*getFrame)(FrameDescHolder* self, Mat3* out); };
 struct FrameDescHolder { FrameSourceDesc* desc; };
 typedef u64 Qword128 __attribute__((mode(TI)));
-void ComputeColliderWorldFrame(Collider* self);
 void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, Qword128 q, Mat3* c);
 
 // Slot 19 of the counted collider: with a matrix attachment, rotates the attached frame by its own

@@ -9,6 +9,8 @@
 #include "common.h"
 #include "asm_func.h"
 #include "mpeg_decoder.h"
+#include "functions/mpeg_decoder.h"
+#include "functions/mpeg_ipu_decode.h"
 
 // The hand-written prediction routines (src/lib/mpeg_motion_compensation.cpp), by kind of motion:
 // whole pixel and half pixel.
@@ -31,9 +33,7 @@ void BlendChromaBlockHalfBoth(MpegBlockPart*);
 MpegBlockFn g_lumaBlockFunctions[8] = { FetchLumaBlock, FetchLumaBlockHalfVertical, FetchLumaBlockHalfHorizontal, FetchLumaBlockHalfBoth, BlendLumaBlock, BlendLumaBlockHalfVertical, BlendLumaBlockHalfHorizontal, BlendLumaBlockHalfBoth };
 MpegBlockFn g_chromaBlockFunctions[8] = { FetchChromaBlock, FetchChromaBlockHalfVertical, FetchChromaBlockHalfHorizontal, FetchChromaBlockHalfBoth, BlendChromaBlock, BlendChromaBlockHalfVertical, BlendChromaBlockHalfHorizontal, BlendChromaBlockHalfBoth };
 
-void ReportMpegErrorFormat(MpegDecoder* d, const char* msg, s32 code);
 void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, MpegMotionVector* vec, s32* sel, s32* base);
-void StartBlockChainToScratchpad(MpegDecoder* self);
 
 // For macroblock n, checks its motion type (reporting "Invalid modion type -- ignored" outside 1
 // to 3), computes its motion vectors and prediction and waits for the IPU's output DMA channel
@@ -84,8 +84,6 @@ s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 
 // predictor.
 
 void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 dstField, s32 dstY, s32 height, s32 x, s32 y, s32 dx, s32 dy, s32 half, s32 average);
-void ComputeDualPrimeVectors(MpegDecoder* self, s32* out, s32* in, s32 x, s32 y);
-void ReportMpegErrorFormat(MpegDecoder* self, const char* fmt, s32 value);
 
 
 // Works out a macroblock's motion vectors from its position and flags and fetches its prediction
@@ -291,7 +289,6 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
     self->macroblock[self->currentMacroblock].count++;
 }
 
-void ReportMpegError(MpegDecoder* self, const char* value);
 void ClampMacroblock(s32 destination, u32 buffer);
 void AddAndClampMacroblock(s32 destination, u32 scratch, u32 output);
 

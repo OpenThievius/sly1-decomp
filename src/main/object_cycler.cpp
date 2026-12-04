@@ -54,6 +54,7 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/collider_span.h"
 struct Vec4;
 
 struct Mat3;
@@ -119,7 +120,6 @@ typedef s32 (*ObjectFilterFn)(void* a, void* b);
 
 struct GroundCandidate;
 struct GroundFilterContext;
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 
 struct GroundFilterContext { u8 pad[0x50]; s32 root; };
 struct GroundCandidate { u8 pad0[0x50]; s32 root; u8 pad1[0x278]; u32 flagsHigh; u8 pad2[0x268]; u64 flags; };

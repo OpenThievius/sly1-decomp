@@ -35,6 +35,8 @@ struct PaletteRecord;
 
 
 #include "dma_chain_block.h"
+#include "functions/game_progress.h"
+#include "functions/warp_menu.h"
 
 struct TexturePacketBuffer : PacketWriter { u8* packet; };
 
@@ -43,14 +45,7 @@ extern s32 g_imageSlotsA;
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
-void* InitGifPacket(PacketWriter* f);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void EndGifPacket(PacketWriter* f);
 
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void AddGifImageTag(PacketWriter* self, s32 count);
 
 // The GS register TEX0 an image or palette record keeps (ImageRecord at 0x18, PaletteRecord
 // at 0x10), as func_00168E78 and func_00168FB0 fill it: the base, width and format, the size
@@ -98,10 +93,6 @@ extern s32 g_imageRecordCountA;
 extern s32 g_imageSlotsB;
 extern s32 g_imageSlotsA;
 
-void* InitPacketWriter(PacketWriter* f);
-void WriteVifFlush(PacketWriter* f);
-void WriteVifDirect(PacketWriter* self, s32 n, void* buf, s32 flag);
-void WriteVifDirectRef(PacketWriter* f, s32 a, void* b, s32 c);
 
 
 // Sets up the bump allocator (0x1E00 to 0x4000) and empties the mesh queue.

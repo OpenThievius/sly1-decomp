@@ -63,6 +63,7 @@
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
+#include "functions/sound_system.h"
 struct BufferedStream;
 struct MemoryCard;
 struct ScaledTransform;
@@ -84,8 +85,6 @@ typedef void (*SlotFnInt)(void* self, s32 a);
 extern s32 D_00270454;
 extern s32 g_memoryChecksumFailed;
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 // A list walk's frame (as ListFrame), pushed by its constructor.
 struct ListWalkFrame {
     s32 list; s32 cursor; s32 link; s32 prev;

@@ -43,6 +43,8 @@
 #include "mesh_collision.h"
 #include "listed_collision_part.h"
 #include "path_curve_object.h"
+#include "functions/curve_segment.h"
+#include "functions/heap.h"
 struct BaseObject;
 
 struct BaseObject;
@@ -661,8 +663,6 @@ s32 ChoosePlayerNextState(Player* self)
     return r;
 }
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
 // A hit CollectMeshHits gives (0x30 bytes): its point first.
 struct MeshPointHit {
     Vec4 point;
@@ -821,7 +821,6 @@ void SendDiveLandingEvents(Player* self)
     g_activeListFrames = fr.prev;
 }
 
-void* AllocateBackMemory(s32 size);
 // Whether the contacts hold the player down: the least-squares push of the contact normals
 // against straight down (the Gram matrix of the normals, the dots with down, the bounded solve),
 // summed from down; true when the sum still points up by more than 0.1.
@@ -915,7 +914,6 @@ extern f32 g_jumpStickTapDuration;
 extern f32 g_jumpAttackLandDelay;
 extern f32 g_diveLandingDelay;
 extern f32 g_leapMaxVelocityChange[2];
-void EvaluateHermiteVectorSegment(f32 dur, f32 t, f32 k, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, Vec4* pos, Vec4* vel, Vec4* acc);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern u16 D_00262D18;
 

@@ -6,6 +6,7 @@
 #include "functions/script_machine.h"
 #include "functions/state_walker.h"
 #include "functions/value_pools.h"
+#include "functions/heap.h"
 
 // The pools that follow value.cpp: the entry pool, the keyed values and the five payload pools,
 // 0x11C128-0x11CBB8. Its .data, the payload pools' slot counts, starts where value.cpp's ends
@@ -18,9 +19,7 @@ s32 g_pairPayloadCapacity = 64;
 s32 g_triplePayloadCapacity[16] = { 32 };
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void* AllocateZeroedFrontMemory(s32 size);
 
-void* AllocateFrontMemory(s32 bytes);
 
 // Allocates the pool's memory (size entries of count + 8 bytes, the 8 being each entry's header)
 // from front memory and chains all entries into the free list.

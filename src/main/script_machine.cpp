@@ -27,6 +27,8 @@
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/collider_span.h"
+#include "functions/matrix.h"
 struct HomogeneousMatrix;
 
 struct BaseObject;
@@ -96,7 +98,6 @@ KeyedScriptValue* NewKeyedValue(void);
 void CopyKeyedValueChain(KeyedScriptValue* src, KeyedScriptValue* dst, s32 first);
 
 // The pools (value.cpp) and the collector's calls on them (value_pools.cpp).
-void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out);
 extern EntryPool g_valueNodePool;
 extern EntryPool g_scopePool;
 extern EntryPool g_keyedValuePool;
@@ -113,14 +114,6 @@ void CopyMemory(void* dst, void* src, u32 size);
 // Other files' functions the built-ins call.
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 struct ValueRange;
-void CopyTransposedMatrix(Quad16* src, Quad16* dst);
-s32 InvertMatrix4x4(void* a0, void* a1);
-void TransformMatrixByObject(u8* self, void* arg, Quad16* out);
-void MatrixToEulerAngles(Mat4* self, Vec3* out);
-void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis);
-void RotateMatrixUpright(Mat3* self, Mat3* scratch, Mat3* out);
-void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat4A* out);
-void ResetMatrixHomogeneous(HomogeneousMatrix* self);
 ScriptValue* UpdateObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value);
 ScriptValue* SetExtraObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value);
 ScriptValue* AddObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value);
@@ -128,8 +121,6 @@ ScriptValue* GetObjectProperty(ScriptValue* self, BaseObject* p, s32 n);
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx);
 ScriptScope* GetScriptEntryScope(s32 index, World* self);
 
@@ -142,7 +133,6 @@ extern s32 D_00259DE8;
 s32 IsPoolEntryUnmarked(void* payload);
 void MarkPoolEntryUsed(void* payload);
 
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 
 // This file's functions. The built-ins (ScriptBuiltinFn) and their helpers:
 ScriptValue* IgnoreScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -657,7 +647,6 @@ static inline ScriptMatrixPayload ScaledMatrix(const ScriptMatrixPayload* m, u12
     return r;
 }
 u128* StoreFloatAsQuadword(u128* out, f32 f);
-void TransformByMatrixWithW(const Quad16* m, const Vec4* v, f32 w, Vec4* out);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 void FreeMatrixPayload(void* p);
 
@@ -2488,11 +2477,7 @@ ScriptValue* TransformScriptMatrixByObject(ScriptValue* ret, s32 count, ScriptVa
 
 typedef f32 (*MathFn_259938)(f32 x);
 f32* AcquireMatrixPayload(void);
-void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis);
-void ResetMatrixHomogeneous(HomogeneousMatrix* self);
 
-void MultiplyMatrices3x3(Mat3* a, Mat3* b, Mat3* out);
-void BuildAxisAngleMatrix(const Vec4* v, f32 angle, Mat3* out);
 
 // The script's rotation-blend built-in: takes the rotation between the matrices args[0] and args[1]
 // as an axis and an angle, scales the angle by the weight args[2] and applies that partial rotation
@@ -3478,7 +3463,6 @@ struct __attribute__((aligned(16))) ScriptSampleRotation {
 };
 
 void* AllocateBackMemory(s32 size);
-void *CopyRotationMatrix(Quad16* destination, const Quad16* source);
 
 // The script's animation-sampling built-in: samples the animation args[0] (two float arguments,
 // then the objects args[3] and args[4], through SampleAnimationFrameChain) for n entries and gives

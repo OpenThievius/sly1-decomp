@@ -53,6 +53,7 @@ struct LoadProgress;
 #include "word_copy.h"
 #include "list_iter.h"
 #include "vu0.h"
+#include "functions/warp_menu.h"
 
 
 // The objects func_00184D78 orders: by the words at 0x304 and 0x308, then flag bit 38, then
@@ -101,9 +102,6 @@ extern s32 g_worldLoadRequest;
 void RunStartupInitializers(void);
 struct WorldLoadRequest;
 struct ElementStack;
-void UpdateElementStack(ElementStack* obj);
-void QueueScreenElementDraws(ElementStack* stack);
-void DrawAllScreenElements(ElementStack* stack);
 
 
 
@@ -131,7 +129,6 @@ void EndLoadProgress(LoadProgress* p);
 extern "C" s32 InitDiscLibrary(s32 mode);
 extern "C" s32 WaitDiscReady(s32 mode);
 struct ModuleBlob;
-s32 LoadIopModuleFile(ModuleBlob* src, s32 size, ModuleBlob* data);
 
 s32 CompareObjectsForSort(SortKeyedObject** a, SortKeyedObject** b);
 void InitAim(AimAttachment* self, PlacedObject* owner);
@@ -143,7 +140,6 @@ void SendVif0StartupPacket(void);
 void SendVif1StartupPacket();
 void RunStartupInitializers(void);
 
-void InitGlobalElementStack();
 
 // A run of lights of one kind in g_sortedLights, as UploadLightVolumes groups them for
 // CollectLightsForSphere: the first light, the count, the flag bits a caller can mask out and
@@ -204,9 +200,6 @@ struct LightObject : SortKeyedObject {
 
 typedef s32 (*SortCompareFn)(void* a, void* b);
 void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
-void* InitPacketWriter(PacketWriter* p);
-void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
-void SubmitPacketBuffer(PacketWriter* self, DmaChannel* dma);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
 // Sorts the world's lights, groups the runs of one kind and flags (at most 16 to a group) and
@@ -440,7 +433,6 @@ struct AimAxis {
 
 typedef char check_AimAxis[sizeof(AimAxis) == 0x20 ? 1 : -1];
 
-void GetVectorAngles(Vec3* v, f32* a1, f32* a2);
 
 // The aim's rotation: the owner's own while the aim is held, its +0x1A0 matrix when the target
 // is beyond the range at +0x40, else a yaw and pitch toward the target, each through its axis's

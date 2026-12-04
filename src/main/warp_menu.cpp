@@ -86,6 +86,9 @@
 #include "functions/turning_collider.h"
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
+#include "functions/agent.h"
+#include "functions/font.h"
+#include "functions/pooled_object.h"
 struct BufferedStream;
 struct WorldObjectNode;
 
@@ -102,7 +105,6 @@ struct Mat3;
 struct PadPatternPlayer;
 struct ScaledTransform;
 
-void SteerAgentAlongPath(Agent* self);
 void InitElementStack(ElementStack* self);
 struct StateGraph;
 void StartPlacedObject(PlacedObject* self);
@@ -112,27 +114,20 @@ void CopyPlayerAttachBlock(MzRubyDodgeCollider* self);
 struct SwitchedCollider;
 void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator);
 s32 IsPadSelectFlagHeld(World* self);
-s32 TestAgentMayContact(Agent* self, Collider* obj);
 void SetElementStackState(ElementStack* self, s32 state);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 s32 IsInsideRange(ValueRange* span, f32 x);
 f32 WrapModulo(f32 x, f32 y);
 PlacedObject* FindNearestRaleighPlatform(void* a, void* b);
 void* FindObjectHandle(PlacedObject* self, s32 key);
-void RestartAgentClip(Agent* self);
 typedef void* (*TargetObjectFn)(void* self);
-void SetAgentGoalPoint(Agent* self, Vec4* p);
-void UpdateAgentGoal(Agent* self, s32 flag);
 void GetObjectWorldPosition(BaseObject* self, Vec4* out);
-void FaceAgentTowardGoalPoint(Agent* self);
-void UpdateAgentState(Agent* self);
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
 struct FlagTable;
 void SetWorldActiveFollower(World* self, void* v);
 s32 AreMenusAndFadeClear(void);
 extern s32 g_displayMode;
 extern s32 g_mzRubyPendingMusicSection;
-void InitAgent(Agent* self);
 void* AllocateFrontMemory(s32 size);
 void PopStackElement(ElementStack* g);
 f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
@@ -140,12 +135,10 @@ f32 WrapAngle(f32 a);
 f32 ApproachValueClampingVelocity(f32 a, f32 b, f32 c, f32 d, void* self, f32* out);
 s32 NextRandom(void);
 s32 SolveQuadratic(f32 a, f32 b, f32 c, f32* roots);
-void StartAgent(Agent* self);
 void* CopyToFrontMemory(s32 size, void* name);
 // An object Mz. Ruby finds by id at its start (func_001EBFB0 copies D_00275D48 to
 // 0xC9C and fills each obj).
 struct TempoObjectRef { s32 id; f32 f04; BaseObject* obj; };
-s32 ChooseAgentState(Agent* self);
 void ApplyStackTimeScale(ElementStack* a, f32 f);
 void ReleasePadSelectFlag(World* self);
 void AcquirePadSelectFlag(World* a0);
@@ -163,8 +156,6 @@ typedef void (*PlayerSlotFn)(Player* g, void* arg);
 void GetObjectWorldPosition(BaseObject* self, Vec4* out);
 void GetObjectWorldRotation(BaseObject* self, Mat3* out);
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 s32 HasLuckyCharm(void);
 void ActivateSwitchedCollider(void* value);
 void ContinueMzRubyDodgeColliderRequest(PlacedObject* from, Player* self);
@@ -300,11 +291,8 @@ void QueryValueTreeMask(ValueListObject* self, sptr node, Bits128 point, f32 rad
 typedef void (*AttachNotifyFn)(void* self, void* arg);
 void BuildPlacedObjectTransform(PlacedObject* self, Quad16* src, ScaledTransform* dst);
 void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform* xf);
-void SetAgentGoalPoint(Agent* self, Vec4* p);
-void UpdateAgentGoal(Agent* self, s32 flag);
 void PadPacketToQuadSlot(void* s, s32 target);
 s32 WriteVifUnpackHeader(PacketWriter* self, s32 a, s32 b, s32 c);
-void AddDmaRefTag(PacketWriter* self, s32 lo, void* hi);
 struct BufferedStream;
 struct BufferedStream;
 struct LinkedItem;
@@ -320,12 +308,9 @@ extern s32 g_worldLoadRequest;
 s32 StartFadeSkip(ScreenFade* self, PadRecord* o, s32 mode);
 void SetScreenFadeMode(ScreenFade* self, s32 state);
 typedef void (*TempoCallFn)(void);
-void UpdateAgent(Agent* self, f32 dt);
 void RestartMzRubyTimeline(MzRubyTimeline* sub);
 void RunDueMzRubyTimelineEntries(MzRubyTimeline* sub);
 void SyncMzRubyBossPlayersToBeat(MzRubyBoss* self);
-void LeaveAgentState(Agent* self, s32 mode);
-void AppendPacketQuadwords(PacketWriter* self, s32 n, void* src);
 extern void* g_stateResetGroupMethods[6];
 void* AllocateZeroedFrontMemory(s32 n);
 void ReserveVifUnpack(PacketWriter* s, s32 a, s32 size, s32 d, s32* outSize, u8** outCursor);
@@ -333,7 +318,6 @@ struct ColoredTriangleSet;
 extern ColoredTriangleSet* g_coloredTriangleSet;
 void WriteVifDirect(PacketWriter* self, s32 n, void* buf, s32 flag);
 extern u8 g_packetWriterVtable[];
-PacketWriter* InitPacketBuffer(PacketWriter* self);
 // The ListFrame of func_001EECE0's walk of its children, opened and closed by its lifetime.
 struct ChildWalkFrame {
     s32* a; s32* b; s32 c; ChildWalkFrame* prev;
@@ -350,18 +334,14 @@ struct StateChangeMsg {
 };
 struct ZoneTargetEntry;
 void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 extern u8 D_00625760[];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // The dead "li v0,2" after the func_001ED090 call is the compare constant of an
 // "if (n == 2)" whose two arms compile identically: jump2 cross-jumps the arms after
 // reload, deletes the branch and leaves the constant load.
-void EnterAgentState(Agent* self, s32 evt, Animation* arg);
 void MarkBossBeaten(s32 n);
 struct FlaggedObject;
 struct AssistController;
-void LowerAssistForProgress(AssistController* obj, FlaggedObject* node);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void CopyMemory(void* dst, void* src, u32 size);
 void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* e);
@@ -407,8 +387,6 @@ s32 GetCurrentWarpEntry(void);
 void PopStackElement(ElementStack* q);
 IdentityKey* LookupLevelInfo(s32 k);
 void StartLevelFade(IdentityKey* v, s32 m, s32 n);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB);
 void SetWarpCursor(WarpPage* self, s32 a1, s32 a2);
 void BeginWarpPageClose(void* self);
@@ -432,8 +410,6 @@ s32 GetLevelIdByKey(LevelInfo* key);
 void ShowCountedScreenElement(World* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern f32 g_warpInnerCircleScale;
-s32 IsFontLoaded(s32 n);
-Font* GetFontById(s32 n);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern void StartPlacedObject(PlacedObject* self);
 s32 IsWarpEntryReachable(void* self, s32 code);
@@ -442,8 +418,6 @@ void AnnouncePendingWarpEntry(WarpPage* o);
 void SetWarpPageSelectedEntry(WarpPage* o, s32 n);
 void EnsureObjectWorldNode(PlacedObject* o);
 void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, AnimationPlayer** out, f32 fa, f32 fb);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 void PostLoadPlacedObject(PlacedObject* self);
 void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
 struct NextPageNode {
@@ -467,8 +441,6 @@ struct BeginPageWalk {
 extern s32 (*g_warpCursorTables[6])[4];
 // The sounds MoveWarpCursor plays: the cursor moved, or it could not.
 enum WarpCursorSound { WARP_SOUND_MOVE = 0x79, WARP_SOUND_REFUSE = 0x7B };
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 // A point of the fan func_001F1E38 draws: its colour and, at 0x10, its position.
 struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
 void BeginGifTag(PacketWriter* f, s32 a, s32 b, u64 c);
@@ -2162,8 +2134,6 @@ void InitMzRubyBoss(MzRubyBoss* self)
     g_mzRubyPendingMusicSection = 0;
 }
 
-void* ResolveAgentClip(Agent* self, s32 id);
-void LoadAgent(Agent* self, void* reader);
 // Slot 10 of Mz. Ruby: loads the agent, then resolves its four clips from the table of clip
 // ids.
 void LoadMzRubyBoss(MzRubyBoss* self, void* reader)
@@ -2463,7 +2433,6 @@ void ApplyMzRubyBossTransform(MzRubyBoss* self, void* s, void* c)
 }
 
 #include "deferred_request.h"
-void DrawAgent(Agent* self, void* unused1, void* unused2);
 void DrawMzRubyBossHurtRing(DeferredRequest* self);
 
 // Slot 37 of Mz. Ruby: draws the agent, and in state 16 also queues a deferred request (group
@@ -2630,7 +2599,6 @@ struct TempoNoticeRec {
 
 struct AgentNotification;
 struct Agent;
-void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg);
 
 // Handles Mz. Ruby's notifications: 0x13 with id 0x1A5 from its state player launches
 // the next note of the current direction's line from the frame point toward the player's press
@@ -2820,8 +2788,6 @@ tail:
     UpdateAgentGoal(self, flag);
 }
 
-void UpdateAgentState(Agent* self);
-void SetAgentFacingAngles(Agent* self, f32 x, f32 y);
 
 // Per-frame facing of Mz. Ruby by her stage: in a cast stage she faces the active collider; in the
 // intro and after a hit (facing or attacking) the way her face object points; in a slam stage
@@ -3828,8 +3794,6 @@ void ReconcileColliderAttachments(void* owner, ColliderAttachment** head)
 
 ColliderAttachment* TakeAttachRecord(World* self);
 f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* nOut, Vec4* hitOut);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 // Per-frame update of an attached set (a collider others ride on): after the base update it clears
 // the old attach records and takes a new one for each collider in contact with its root that pushes

@@ -10,6 +10,8 @@
 #include "common.h"
 #include "asm_func.h"
 #include "system.h"
+#include "functions/command_channel.h"
+#include "functions/formatted_output.h"
 
 ASM_FUNC(func_001FA9B0);
 
@@ -52,8 +54,6 @@ struct TlbSetup {
 
 extern TlbSetup g_tlbSetup;
 extern const char g_tlbReportFormat[], g_tlbOverflowMessage1[], g_tlbOverflowMessage2[], g_tlbOverflowMessage3[];
-void PrintToOutputHook(const char* fmt, ...);
-extern "C" void TerminateProgram(s32 status);
 void WriteTlbEntryForSetUp(s32 index, u32 mask, u32 hi, u32 lo0, u32 lo1);
 
 // Reports the three ranges, writes the kernel and default entries and wires them, then the

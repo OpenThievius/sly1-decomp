@@ -31,6 +31,7 @@
 #include "functions/world.h"
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
+#include "functions/collider_contact.h"
 struct BufferedStream;
 struct Quad16;
 
@@ -226,7 +227,6 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
 
 
 struct PooledContact;
-PooledContact* CreatePooledContact(void* a0, void* a1, void* a2, void* a3, f32 f, s32 a4, void* a5, void* a6, void* a7);
 
 // Looks up the entry with the given key among the object's entries and, if found and the object
 // is active, creates a pooled contact for it (kind 9) carrying that entry's data and value; this
@@ -437,11 +437,8 @@ struct FaceRef;
 struct CollisionMesh;
 struct MeshHitEntry;
 void CopyMemory(void* dst, void* src, u32 size);
-s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceRef* list, FaceRef* cursor, CollisionMesh* mesh, s32 cap, MeshHitEntry* out);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 struct TimedStateObject;
 
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }

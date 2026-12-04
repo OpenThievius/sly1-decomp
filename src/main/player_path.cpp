@@ -20,6 +20,7 @@
 #include "functions/player_path.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/collider_contact.h"
 
 // The file's .data, in retail's order. D_00274F0C holds two floats (0.3, 10) under one label, which
 // GCC would align to 8 as one object: it stays included, and ControlPlayerOnPath reads its first.
@@ -209,7 +210,6 @@ struct RampProfile;
 struct RampProfile;
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 
 static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 {
@@ -427,7 +427,6 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
 }
 
 struct PooledContact;
-PooledContact* CreatePooledContact(void* a0, void* a1, void* a2, void* a3, f32 f, s32 a4, void* a5, void* a6, void* a7);
 
 // The player held on its path: the contact row for the path's frame's root (or the player's own
 // list at +0x4B4 when the frame has no flag 2), the point and direction at the player's length in

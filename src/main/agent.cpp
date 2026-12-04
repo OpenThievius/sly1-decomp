@@ -50,6 +50,11 @@
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
+#include "functions/collider_span.h"
+#include "functions/player.h"
+#include "functions/pose_source.h"
+#include "functions/script_machine.h"
+#include "functions/world.h"
 struct GraphQueryOwner;
 
 struct World;
@@ -206,7 +211,6 @@ void RemoveAgentFromParent(Agent* self)
     self->desc->m03(self);
 }
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 // The agent's start method: resolves its links and clips, creates a squad (adding itself)
 // when it has none, takes the first secondary clip as its followed mesh, resolves its mesh key
@@ -338,9 +342,6 @@ static inline f32 LimitToUnitRange(f32 g)
 }
 
 typedef int Quadword128 __attribute__((mode(TI)));
-void *StoreFloatAsQuadword(u128* out, f32 f);
-void* CopyQuadword(u128* out, void* src);
-void* StoreQuadword(u128* out, u128 v);
 
 // k times the vector at p, into dst (the quadword helpers' product).
 static inline void StoreScaledQuadword(Vec4* dst, f32 k, u8* p)
@@ -886,8 +887,6 @@ s32 IsAgentPathBlocker(void* unused, Collider* self)
     return 1;
 }
 
-void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 
 // Whether two points are within reach of each other in the ground plane (x and y).
 static inline s32 IsNearPoint(Vu0::Vec a, Vu0::Vec b, f32 reach)
@@ -1487,7 +1486,6 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
 }
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list);
 
 // Slot 76 of the agent: refuses (0) when slot 75 refuses the kind; otherwise builds an event from
 // the request (its source, an attack kind from the request's kind, the agent as target at its
@@ -2229,7 +2227,6 @@ void CollideAgentWithObject(Agent* a0, Collider* a1, s32 a2, FaceRef* a3, u8* a4
 }
 
 s32 IsObjectOfKind(BaseObject* list, s32 key);
-void SetPlayerState(Player* self, s32 state, s32 sub);
 
 // Gives the other object the agent's launch velocity (at +0xAB0) and, when it is the player, puts
 // the player into state 4 with 0x2B.
@@ -2472,8 +2469,6 @@ set:
 }
 
 
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 // Creates a keeper record (class 0x89) and queues GroupAnimationEventObjects on it; StartAgent
 // calls it.
@@ -2626,7 +2621,6 @@ void GroupAnimationEventObjects(AgentSquad* self)
     PopBackMemoryMark();
 }
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 
 // Queues UpdateAgentSquad on the world once, unless the keeper is in state 3 or already queued;

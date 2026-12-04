@@ -44,6 +44,7 @@
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
+#include "functions/world.h"
 
 extern s32 g_previousEpisodeIndex;
 extern s32 g_currentPlacedObject;
@@ -195,7 +196,6 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
     PushStackElement(&g_elementStack, &g_selectionCaption);
 }
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 // Starts the placed object as the current one: sets its flag bits, makes it the global current
 // object, sets the element stack to state 2, resolves its links and queues the setup of its
 // choices.
@@ -607,8 +607,6 @@ u32 IsMovieUnlocked(u32 movie)
 
 void QueueMovieByIndex(s32 index);
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 // Input of the movie selector: the buttons 0x9B0 (or no pad for 5 s) close it; Cross plays the
 // cursor's movie if it is unlocked, else plays sound 0x7B; the d-pad or stick steps move the
 // cursor around the 4x4 grid with wrap-around (a horizontal step off an edge also moves a row),

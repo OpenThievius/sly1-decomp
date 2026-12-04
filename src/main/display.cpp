@@ -39,28 +39,16 @@ extern "C" void SyncDataCache(s32 a0);
 extern "C" s32 SwapDoubleBuffer(void* self, s32 flag);
 
 #include "dma_chain_block.h"
+#include "functions/game_progress.h"
+#include "functions/pooled_object.h"
 
 extern u8 g_screenClearPacketC[];
-PacketWriter* InitPacketBuffer(PacketWriter* self);
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void AddDmaRefTag(PacketWriter* self, s32 lo, void* hi);
-void AddDmaEndTag(PacketWriter* self);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 void SendPacketToBothBuffers(void* chain);
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
-void* InitGifPacket(PacketWriter* f);
-void BeginDmaTag(PacketWriter* f);
-void BeginGifTag(PacketWriter* f, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void EndGifPacket(PacketWriter* f);
-void AddDmaEndTag(PacketWriter* f);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 void SendGsPacketAndWait(DmaChannel* channel, void* b);
 
-void BeginGifTag(void* p, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
 
 
 extern u8 g_screenClearPacketA[];
@@ -117,8 +105,6 @@ s32 WaitGsPaths(s32 a0, s32 a1);
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 void SendGsPacketAndWait(DmaChannel* channel, void* b);
 void FlipDisplayFrame(void);
 
@@ -127,14 +113,11 @@ extern "C" s32 SwapGsInterruptMask(s32 mask);
 extern "C" void SyncDataCache(s32 a);
 extern "C" s32 AwaitSemaphore(s32 sema);
 
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
 
 
 
 
 
-void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 
 
 // Used when the field being shown is not the one the draw field parity expects: writes to the GS

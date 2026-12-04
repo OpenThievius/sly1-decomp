@@ -65,6 +65,8 @@
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
+#include "functions/buffered_stream.h"
+#include "functions/heap.h"
 struct HitRequest;
 struct Mat3;
 struct Matrix3x4;
@@ -75,27 +77,18 @@ struct ScriptValueFilter;
 #define VA_ARG_WORD(ap, T) (*(T*)((ap += 8) - 8))
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-u16 ReadBufferedU16(BufferedStream* self);
-void* AllocateZeroedFrontMemory(s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 BodyContactTable* TakeContactTable(World* owner, Collider* self);
 void ReleaseContactTable(World* owner, BodyContactTable* handle);
 void FreeTouchNodes(World* owner, TouchedObjectLink* node);
 struct ClearedRecord;
 struct ScriptScope;
-void* AllocateFrontMemory(s32 size);
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-void* AllocateBackMemory(u32 bytes);
-void* AllocateBackMemory(s32 size);
-s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
 // A quadword passed by value in one register (func_001B8820's position).
 typedef u64 Qword128 __attribute__((mode(TI)));
 void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, Qword128 q, Mat3* c);
 // An anchor preset (func_001BB028): a direction and a mode.
 struct AnchorPreset { const Vec4* quad; s32 value; };
 extern AnchorPreset g_anchorPresets[8];
-void* AllocateBackMemory(s32 n);
 // Matched by indexing the end as (u32)e + (i << 6).
 
 void FreeTouchNodes(World* owner, TouchedObjectLink* node);
@@ -103,16 +96,7 @@ TouchedObjectLink* AllocateTouchNode(World* self);
 // NEAR: 14 lines: retail preloads f400/f40C into s0 (lw s0 before loop and in the bnel delay slot), we load into v1; f408 loop test reload; last loop pointer s2 vs index
 
 
-s32 ReadBufferedU8(BufferedStream* in);
-void ReadMeshFromStream(BufferedStream* in, CollisionMesh* p);
-void ReadFaceTree(BufferedStream* in, CollisionMesh* a, MeshTree* out);
-f32 ReadBufferedFloat(BufferedStream* in);
-void ReadBufferedRotation3(BufferedStream* self, void* out);
-void ReadBufferedVector3(BufferedStream* src, void* dst);
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-u16 ReadBufferedU16(BufferedStream* self);
-s32 ReadBufferedS16(BufferedStream* in);
-s32 ReadBufferedU32(BufferedStream* in);
 // What class 0x03's slot 69 (func_001B9F30) writes of a collider.
 extern "C" void SyncDataCache(s32 a);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -120,16 +104,12 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 typedef signed int s32;
 typedef unsigned char u8;
-void* AllocateZeroedFrontMemory(s32 bytes);
 // The comparison func_001BE0A8's heap sort orders its records by.
 typedef s32 (*SortCompareFn)(void* a, void* b);
-void CopyMemory(void* dst, void* src, u32 size);
 // The counts func_001BD678 fills for func_001BDD00 (its two lists of connected colliders).
 struct ConnectedCounts { s32 pad; s32 n1; s32 n2; };
 // What the update pass calls through slot 27 of a collider's class (func_001BDD00).
 typedef void (*ColliderStepFn)(Collider* self, s32 a, f32 dt);
-void PushBackMemoryMark();
-void PopBackMemoryMark();
 // The list walk of list_iter.h over a ObjectList: push the frame, take each element, pop the frame.
 struct PooledContact;
 
@@ -138,11 +118,8 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // of `type` to it).
 #include "script_list.h"
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-s32 ReadBufferedU32(BufferedStream* self);
-void* AllocateFrontMemory(u32 size);
 // A type and a list of script values: func_001C1AD8 tells whether a value is among them.
 
-s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
 
 
 // The file's .data, in retail's order.
@@ -489,7 +466,6 @@ f32 ComputeSegmentParameter(const Vec4* a, const Vec4* b, const Vec4* p)
     return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ap), Vu0::Q(ab))) / Vu0::ToFloat(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
 }
 
-void CopyMemory(void* dst, void* src, u32 size);
 
 // What Collider::hook points at for a mesh that blends per-vertex vectors (func_001B8B90): a
 // vector for each vertex, and the three vertex indices of each face.
@@ -1823,7 +1799,6 @@ struct MeshMotion {
 
 
 
-void* AllocateZeroedBackMemory(s32 size);
 
 // Builds the collider's hook: two zeroed vectors per vertex, and the three vertex indices of
 // each face gathered from the edges that bound it, then wound to face along the face's
@@ -2220,9 +2195,6 @@ struct GroupSolveContact {
     s32 index;                      // 0xCC
 };
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-void* AllocateBackMemory(s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Solves a group of contacts for a set of parts with the active-set solver (InitActiveSetSolver,

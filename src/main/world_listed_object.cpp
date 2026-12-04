@@ -47,6 +47,9 @@
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
 #include "functions/world_listed_object.h"
+#include "functions/game_progress.h"
+#include "functions/heap.h"
+#include "functions/pooled_object.h"
 struct Mat4A;
 
 struct DeferredRequest;
@@ -80,13 +83,6 @@ struct ContactRowSource;
 
 
 
-void* InitGifPacket(PacketWriter* f);
-void AllocatePacketBuffer(PacketWriter* f, s32 n);
-void BeginGifTag(PacketWriter* f, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 nloop, s32 nreg, u64 data, u8** out);
-void CloseDmaTag(PacketWriter* f);
-void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 
 // Builds a small GIF packet that sets the GS TEST_1 register to 0x7180B and ALPHA_1 from the index,
 // and hands its buffer over through arg.
@@ -114,7 +110,6 @@ void InitAlphaStatePackets(void)
 }
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void AppendToList(ObjectList* self, void* item);
 
 // Takes a cleared 0x10C0-byte record from the world's pool for the object (plus a 0x580-byte extra
 // record when its mode is 2) and links it into the object's member list; 0 when a pool is empty.
@@ -144,8 +139,6 @@ OwnedRecord* AcquireOwnedRecord(WorldListedObject* o)
 
 
 
-void RemoveFromList(ObjectList* list, void* item);
-void AppendToList(ObjectList* self, void* item);
 
 // Takes a record out of its owner's member list and puts it on the deferred release list.
 void DetachOwnedRecord(OwnedRecord* o)
@@ -172,8 +165,6 @@ WorldListedObject* ResetFirstListedObject(World* self)
 
 
 
-void AppendToList(ObjectList* self, void* item);
-void SetListLinkOffset(ObjectList* self, s32 offset);
 
 // Slot 0 of the world-listed object: adds itself to the world's list, sets up its member list and
 // flags and a far fade distance of 1e10.
@@ -191,8 +182,6 @@ void InitWorldListedObject(WorldListedObject* self)
     self->flags = b;
 }
 
-void RemoveFromList(ObjectList* list, void* item);
-void AppendToList(ObjectList* self, void* item);
 
 // Slot 6 of the world-listed object: moves itself from the world's list at +0x1CC0 to the one at
 // +0x1CB4 (the one ReleaseWorldListedObject takes it out of) and registers the placed object.
@@ -203,8 +192,6 @@ void LeaveWorldLists(WorldListedObject* self)
     RegisterPlacedObject(self);
 }
 
-void RemoveFromList(ObjectList* list, void* item);
-void AppendToList(ObjectList* self, void* item);
 
 // Slot 7 of the world-listed object: detaches every record it owns, moves itself from the world's
 // active list to the deferred release list and unregisters it.
@@ -417,7 +404,6 @@ void UpdateWorldListedObject(WorldListedObject* self, f32 dt)
         self->desc->m03(self);
 }
 
-s32 IsListEmpty(ObjectList* p);
 
 // Slot 23 of the world-listed object: copies as a listener of src and, when src is an effect
 // spawner (kind 0x50), takes it as its source with its fade distance.
@@ -686,8 +672,6 @@ void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* unused, Scaled
 
 extern s32 g_alphaStatePacket1;
 extern s32 g_alphaStatePacket2;
-s32 IsListEmpty(ObjectList* p);
-void PopBackMemoryMark(void);
 
 // An object of a spawner's list as func_0013AD80 draws it: the record whose 0x7C gives the frame.
 struct Mat4x4Copy { u128 r[4]; };
@@ -698,12 +682,7 @@ struct ListedMesh { u8 bank[2][0x840]; s32 current; s32 count; };
 // A matrix the object is drawn at and its fade (0x50 bytes, AllocateBackMemory).
 struct ViewedFrame { f32 m[4][4]; f32 fade; u8 pad44[0x50 - 0x44]; };
 
-void PushBackMemoryMark();
-void* AllocateBackMemory(s32 size);
-s32 CountListItems(ObjectList* list);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
-void BeginDmaTag(PacketWriter* w);
-void CloseDmaTag(PacketWriter* w);
 extern u8 g_listedParticleProgram0[];
 extern u8 g_listedParticleProgram1[];
 extern u8 g_listedParticleProgram2[];

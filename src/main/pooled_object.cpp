@@ -106,7 +106,6 @@ struct ScaledTransform;
 
 
 
-u8* AllocateFrontMemory(s32 size);
 
 
 
@@ -118,7 +117,6 @@ extern ObjectLink g_pooledObjectLinks[1];
 
 extern ChickenHuntManager* g_chickenHuntManager;
 
-f32 RandomFloatInRange(f32 a, f32 b);
 
 
 
@@ -132,7 +130,6 @@ typedef void (*Held23Slot2Fn)(void* self, s32 arg);
 
 struct ClipPoint;
 struct PackedColor;
-void DrawProjectedLine(ClipPoint* a, ClipPoint* b, PackedColor* c, u8* obj, s32 k);
 
 struct CurvePoint;
 void SampleCurvePoints(f32 dur, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count,
@@ -146,7 +143,6 @@ void SampleCurvePoints(f32 dur, const Vec4* p0, const Vec4* m0, const Vec4* p1, 
 
 
 
-u8* AllocateFrontMemory(s32 size);
 void AppendToList(ObjectList* self, void* item);
 
 
@@ -160,13 +156,11 @@ extern ObjectLink g_takerLinks[3];
 
 void SyncPooledHolderWithPlayer(PooledHolder* self);
 struct StateGraph;
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 
 
 extern ObjectLink g_chickenHuntManagerLinks[3];
 
-f32 RandomFloatInRange(f32 a, f32 b);
 
 void RaiseAssistForFailure(AssistController* self, f32 amount);
 
@@ -175,7 +169,6 @@ typedef void (*Fn_Table)();
 extern const Fn_Table g_pathCurveKind0Methods[];
 extern const Fn_Table g_pathCurveKind1Methods[];
 
-void* AllocateZeroedFrontMemory(u32 n);
 
 // NEAR: the calls and branches match; the store of 1 into the inner object comes before the
 // float load of D_0026185C in retail, ours schedules the float load first (5 instructions).
@@ -201,8 +194,6 @@ void SetPooledHolderWalkerState(PooledHolder* self, s32 state);
 
 extern const f32 D_00249FB8;
 
-s32 RandomIntInRange(s32 a, s32 b);
-f32 RandomFloatInRange(f32 a, f32 b);
 
 
 void func_0014DB70(void);
@@ -220,7 +211,6 @@ extern const Fn_Table g_pathCurveKind0Methods[14];
 extern const Fn_Table g_pathCurveKind1Methods[14];
 
 
-void SetWorldActiveFollower(World* self, void* v);
 
 extern const ChickenHuntParams g_defaultChickenHuntParams;
 
@@ -232,10 +222,8 @@ PooledObject* FindEarliestPooledChild(PlacedObject* self);
 
 void ReadSequenceSteps(void* unused, BufferedStream* rd, s32* outCount, SequenceStep** outArr);
 
-void* GetIndexedTargetSlot(void* self, s32 index);
 
 
-void PushStackElement(ElementStack* self, ScreenElement* node);
 
 
 // The caption box as func_00150790 clears its child (CaptionBox::child, +0x324): an unaligned
@@ -244,16 +232,11 @@ struct __attribute__((packed)) CaptionBoxPacked { u8 pad0[0x324]; void* child; }
 
 void SetStepSequenceState(StepSequence* self, s32 arg);
 
-LevelRecord* GetLevelRecord(s32 id);
-extern void* GetIndexedTargetSlot(void* self, s32 index);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-f32 ClampToRange(ValueRange* span, f32 x);
 void SetAssistLevel(AssistController* object, f32 level);
-f32 ClampToRange(ValueRange* span, f32 x);
 
-extern f32 ClampToRange(ValueRange* span, f32 x);
 
 // An item's link in a list (ObjectList::offset bytes into it): the next and the previous item.
 struct ListLink { void* next; void* prev; };
@@ -268,20 +251,16 @@ extern DmaChannel* g_vif0Channel;
 extern DmaChannel* g_vif1Channel;
 extern DmaChannel* g_gifChannel;
 
-u8* ReservePermanentMemory(s32 size);
 
-extern u8* AllocateBackMemory(s32 size);
 
 void CloseDmaTag(PacketWriter* self);
 
 void CloseDmaTag(PacketWriter* self);
-u8* CopyToFrontMemory(s32 size, void* src);
 
 extern "C" void SyncDataCache(s32 unused);
 struct DmaChannel;
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 
-void CopyQuadwords(void* dst, void* src, s32 n);
 
 void CloseDmaTag(PacketWriter* self);
 
@@ -306,8 +285,6 @@ void ClearList(ObjectList* node);
 
 
 extern s32 g_worldLoadFlags;
-void SetLuckyCharms(s32 value);
-f32 ClampToRange(ValueRange* span, f32 x);
 void SetAssistLevel(void*, f32);
 
 // An entry of a GCC 2.95 vtable as this file defines D_0024A0E0 (packet_writer.h).
@@ -318,8 +295,6 @@ void ClearPacketBuffer(PacketWriter* p);
 
 extern s32 g_controlBlockingElementCount;
 
-void ReleasePadSelectFlag(World* self);
-void AcquirePadSelectFlag(World* a0);
 
 void RemoveFromList(ObjectList* list, void* item);
 void AppendToList(ObjectList* self, void* item);
@@ -330,11 +305,7 @@ void ClearList(ObjectList* p);
 void AppendToList(ObjectList* self, void* item);
 
 
-void* AllocateZeroedFrontMemory(s32 n);
 
-void ShowCountedScreenElement(World* self);
-void HideCountedScreenElement(World* self);
-void PopStackElement(ElementStack* g);
 
 extern s32 g_screenFadeMode;
 extern s32 D_00270B30;
@@ -346,7 +317,6 @@ StepSequenceHost* GetActiveSwitchedCollider(void);
 void ChooseStepSequenceState(StepSequence* self);
 void ShowStepSequenceText(StepSequence* value, StepSequenceHost* object);
 void SkipRemainingSteps(StepSequence* self);
-void PopStackElement(ElementStack* g);
 void RunStepSequence(StepSequence* self);
 
 
@@ -373,15 +343,15 @@ struct SequenceMessage {
 };
 
 #include "movie_player.h"
+#include "functions/game_progress.h"
+#include "functions/heap.h"
+#include "functions/warp_menu.h"
+#include "functions/world.h"
 
 extern "C" u32 GetStringLength(const char* s);
 struct MoviePlayer;
-void ShowCountedScreenElement(World* self);
-void HideCountedScreenElement(World* self);
 
 
-s32 RandomIntInRange(s32 lo, s32 hi);
-f32 ClampToRange(ValueRange* span, f32 x);
 
 // Draws a count between two bounds by the level's assist level (0 gives the first, 1 the second).
 struct AssistLerp
@@ -396,26 +366,10 @@ struct AssistLerp
 };
 
 
-void* InitGifPacket(PacketWriter* p);
-void* InitPacketWriter(PacketWriter* p);
-void PushBackMemoryMark(void);
 void AllocateTempPacketBuffer(PacketWriter* buffer, u32 count);
-void WriteVifFlushE(PacketWriter* p);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifRgbaEntry(PacketWriter* self, u32 value);
-void AddGifXyzEntry(PacketWriter* p, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void EndGifPacket(PacketWriter* p);
-void WriteVifDirectFromWriter(PacketWriter* p, PacketWriter* q);
-void WriteVifBaseOffset(PacketWriter* s, u32 a, u32 b);
-void CopyWordsToWriter(PacketWriter* s, s32 a1, s32 size, u32* src, s32 a4);
 void ClearPacketBuffer(PacketWriter* p);
 void UsePacketBufferMemory(PacketWriter* self, s32 count, void* memory);
-void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 nloop, s32 nreg, u64 data, u8** out);
 void DetachPacketBufferCopy(PacketWriter* self, s32* count, u8** begin, void** out, s32 flags);
-void PopBackMemoryMark(void);
-void AddGifUvEntry(PacketWriter* p, s32 a, s32 b);
-void WriteVifFlush(PacketWriter* p);
 
 
 
@@ -424,14 +378,10 @@ void WriteVifFlush(PacketWriter* p);
 extern AssistTuning g_assistTuningNormal[2];
 extern AssistTuning g_assistTuningKeyFound;
 extern AssistTuning g_assistTuningNoCarryOver;
-s32 RandomIntInRange(s32 a, s32 b);
 
 
 
 
-void PushBackMemoryMark(void);
-void PopBackMemoryMark(void);
-void CopyMemory(void* dst, void* src, s32 size);
 void AppendToList(ObjectList* self, void* item);
 // Initialises the collider and puts the state at -1 (none).
 void InitPooledObject(PooledObject* self)

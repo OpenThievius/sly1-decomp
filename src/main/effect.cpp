@@ -67,6 +67,7 @@
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
+#include "functions/player.h"
 
 
 
@@ -2430,7 +2431,6 @@ void DrawStreakedEffect(Effect* self, void* a1)
     }
 }
 
-PlacedObject* DeliverObjectEvent(ObjectEvent* ev, s32 n, PlacedObject** list);
 
 // The contact method of a streaked effect: when it checks (i124) it first sends the object it hit
 // an event of ATTACK_KIND_PROJECTILE and removes itself if an object takes it. If it bounces (i120)

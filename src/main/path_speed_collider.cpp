@@ -40,6 +40,7 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/zone_collider.h"
+#include "functions/pose_source.h"
 struct Mat3;
 
 
@@ -48,7 +49,6 @@ struct Mat3;
 
 
 struct WeightCurve;
-WeightCurve* CreateWeightCurve(u32 kind);
 
 void* AllocateFrontMemory(s32 size);
 

@@ -6,8 +6,8 @@
 // docs/TOOLCHAIN.md). Written for this project from retail's code.
 #include "common.h"
 #include "new.h"
+#include "functions/heap.h"
 
-void* AllocateObjectMemory(u32 size);
 
 // The C++ runtime's operator new: returns a block of size bytes from the game's allocator
 // (AllocateObjectMemory), with an exception specification allowing only bad_alloc; the function

@@ -40,6 +40,8 @@
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/collider_span.h"
+#include "functions/curve_segment.h"
 struct BaseObject;
 struct Vec4;
 
@@ -242,7 +244,6 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     return r;
 }
 
-void EvaluateHermiteVectorSegment(f32 dur, f32 t, f32 k, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, Vec4* pos, Vec4* vel, Vec4* acc);
 
 static inline f32 MinF(f32 a, f32 b) { return b <? a; }
 // Scores landing on a moving target: when the player can reach the point's height, it builds a
@@ -295,7 +296,6 @@ void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4
     }
 }
 
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
 
@@ -517,7 +517,6 @@ struct TargetSpanHit {
 };
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 
 
 // Tests whether a leap arc is blocked: walks the Hermite arc in 0.1 s steps over the colliders in
@@ -993,7 +992,6 @@ struct PhasePlayer {
     f32 speed;              // 0x18
 };
 
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void SetPlayerOnOffPhase(Player* self, s32 n);
 struct BlendAnimationView;
@@ -1262,8 +1260,6 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
 
 struct TargetProbe { u8 pad0[4]; s32 active; f32 radius; u8 pad0C[4]; Vec4 point; Vec4 end; };
 
-s32 CollectBoundsSpans(Vec4* p, Vec4* a, Vec4* b, f32 radius, s32 count, ColliderSpan* out);
-
 
 // For a foot probe, finds where the foot meets the track the player rides: takes the track point at
 // the probe's offset (flipped, wrapped or clamped to the track's limit), looks for a collider span
@@ -1495,7 +1491,6 @@ void ResetPlayerOnOffObject(Player* self)
     SetOnOffObjectForcedState(o, 0);
 }
 
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
 

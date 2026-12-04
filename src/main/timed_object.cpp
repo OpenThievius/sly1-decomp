@@ -20,6 +20,8 @@
 #include "functions/switched_collider.h"
 #include "functions/timed_object.h"
 #include "functions/world.h"
+#include "functions/collider_span.h"
+#include "functions/warp_menu.h"
 
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
@@ -65,8 +67,6 @@ struct TimedAimRecord {
 
 
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 void SetEffectSpawnerActiveForever(EffectSpawner* self);
 
 
@@ -251,7 +251,6 @@ void PostLoadPlacedObject(PlacedObject* self);
 struct ValueListObject;
 void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 void SetEffectSpawnerActiveForever(EffectSpawner* self);
-void QueryValueListMask(ValueListObject* self, f32 radius, u128* vec, s32* out);
 
 // The curve object at 0x34 of a path curve object.
 struct GroupCurveObject {
@@ -583,7 +582,6 @@ s32 IsTimedGroupCandidate(TimedObject* a0, Collider* a1)
 
 }
 
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 void* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
 void SetEffectSpawnerInactive(EffectSpawner* self);
 
@@ -1079,7 +1077,6 @@ s32 IsSequencedObjectCandidate(TimedObject* self, Collider* other)
 
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 
 // Slot 72 of class 0x32: picks the state from the player's place (inside the object or not, and
 // which way it faces by the mode), writing 2 or 6 into state when nothing stands between.

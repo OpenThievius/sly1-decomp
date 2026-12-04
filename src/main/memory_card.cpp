@@ -22,6 +22,7 @@
 #include "functions/pair_controller.h"
 #include "functions/state_walker.h"
 #include "functions/text_format.h"
+#include "functions/buffered_stream.h"
 
 // The memory card: the background job its calls run on (a thread of its own), the card object
 // and its states, the save files (the directory, its icon and header, the three slots) and the
@@ -41,11 +42,6 @@ extern "C" s32 PostSemaphore(s32 sema);
 s32 EndOwnThread();
 void SetThreadPriority(s32 thread, s32 b);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 a, s32 b);
-BufferedStream* InitBufferedStream(BufferedStream* o, s32 a, u8* b, s32 c);
-s32 OpenBufferedSectorStreamRange(BufferedStream* o, KeyId* p);
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
-void CloseBufferedStream(BufferedStream* o);
-void DestroyBufferedStream(BufferedStream* o, s32 f);
 
 void InitBackgroundJob(BackgroundJob* self);
 void StartBackgroundJob(BackgroundJob* job, void* fn, void* arg);

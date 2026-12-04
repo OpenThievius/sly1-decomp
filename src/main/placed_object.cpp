@@ -132,33 +132,20 @@ f32 g_steeringHeadingLimits[4] = { 0.0f, 400.0f, 0.0f, 0.0f };
 AnimationPlayer* NewAnimationPlayer(World* pool);
 void CloseStreamReader(StreamReader* a0);
 
-void GatherAxisCurveTimes(WeightCurve** axis, s32* outCount, f32** outTimes);
 
-extern void EvaluateVectorKeyCurve(s32, VectorKey*, s32, void*, void*);
 
-extern void EvaluateVectorKeyCurve(s32, VectorKey*);
-extern void GetVectorKeyTimes(s32, VectorKey*, s32*, f32**);
 
-extern void EvaluateAxisCurves(WeightCurve**, PlacedObject*, void*, Vec4*, void*, s32, f32, f32);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-void ReadAxisCurves(WeightCurve** a, Vec4* b, Stream83* c);
-
-extern void EvaluateVectorKeyCurve(s32, VectorKey*, void*, f32*, s32, f32, f32);
-
-extern void ReadVectorKeys(s32*, VectorKey**, Stream83*);
 
 
-void CopyMemory(void* dst, void* src, u32 size);
 
-void InitPoseSource(Attachment* self, PlacedObject* value);
 
-void ReleasePoseSource(Attachment* self, s32 flags);
 
-void GetOwnerPosition(Attachment* self, Vec4* a1, Vec4* a2);
+
+
 s32 ApplyAnimationLoopMode(AnimationPlayer* t, f32* a, f32* b);
 
-void GetOwnerRotation(Attachment* self, Mat3* a, Vec4* b);
 
 
 extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
@@ -168,7 +155,6 @@ extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arr
 s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 
-s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
 
 // An entry of PlacedObject::partStates: its word at +8.
 struct PartState { u8 pad[8]; s32 value; };
@@ -189,14 +175,10 @@ struct DrawPart {
 extern f32 g_valueRampProfile[4];
 extern f32 g_frameStep;
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 void StartPlacedObject(void* self);
 
-void GetOwnerValue(Attachment* self, f32* value, f32* slope);
 
-extern void GetOwnerValue(Attachment* self, f32* a1, f32* a2);
 
-extern void GetIdentityMatrix(Attachment* self, Mat3* a1);
 
 void SetCountedObjectCounter(CountedObject* node, StateTrigger* value);
 
@@ -209,7 +191,6 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 extern const PositionCurveVt g_positionCurveKind0Methods;
 extern const PositionCurveVt g_positionCurveKind1Methods;
 extern const PositionCurveVt g_positionCurveKind2Methods;
-void* AllocateZeroedFrontMemory(s32 n);
 
 void SetPlacedObjectVelocity(void* a, void* b);
 void SetPlacedObjectSpin(void* a, void* b);
@@ -222,40 +203,15 @@ extern const RotationCurveVt g_rotationCurveKind2Methods;
 
 extern const ScaleCurveVt g_scaleCurveKind0Methods;
 extern const ScaleCurveVt g_scaleCurveKind1Methods;
-void* AllocateZeroedFrontMemory(s32 n);
 
 
 // The dispatch tables func_00121160 gives each kind of curve: three functions, or one and a
 // shared one, each table followed by a zero word.
-void EvaluateTangentWeightCurve();
-void ReadTangentWeightCurve();
-void GetTangentWeightCurveTimes();
-void EvaluateControlPointWeightCurve();
-void ReadControlPointWeightCurve();
-void GetControlPointWeightCurveTimes();
-void EvaluateLinearWeightCurve();
-void ReadLinearWeightCurve();
-void GetLinearWeightCurveTimes();
-void GetNoWeightCurveTimes();
-void EvaluateAngleBlendCurve();
-void EvaluateValueBlendCurve();
-void GetAxisRotationCurveKeyTimes();
-void EvaluateKeyedRotationCurve();
-void GetKeyedRotationCurve();
-void ReadKeyedRotationCurve();
-void GetKeyedRotationCurveKeyTimes();
-void EvaluateAxisScaleCurve();
-void ReadAxisScaleCurve();
-void GetAxisScaleCurveKeyTimes();
-void EvaluateKeyedScaleCurve();
-void ReadKeyedScaleCurve();
-void GetKeyedScaleCurveKeyTimes();
 extern const WeightCurveVt g_weightCurveKind0Methods;
 extern const WeightCurveVt g_weightCurveKind1Methods;
 extern const WeightCurveVt g_weightCurveKind2Methods;
 extern const WeightCurveVt g_weightCurveKind3Methods;
 extern const WeightCurveVt g_weightCurveKind4Methods;
-void* AllocateZeroedFrontMemory(s32 n);
 
 
 // Two stores of the set-up written as small inline helpers, the shape that matches: a value
@@ -268,6 +224,12 @@ struct SetupStores {
 #include "world.h"
 #include "object_cycler.h"
 #include "paired_object.h"
+#include "functions/buffered_stream.h"
+#include "functions/heap.h"
+#include "functions/object_properties.h"
+#include "functions/pose_source.h"
+#include "functions/script_machine.h"
+#include "functions/world.h"
 struct BufferedStream;
 
 void ClearRootTries(PlacedObject* self);
@@ -283,7 +245,6 @@ struct MoveNotice {
     Vec4 q;
 };
 
-void SettlePoseSourceModes(Attachment* self);
 
 s32 IsVelocityNegligible(void* a);
 void ClearRootTries(void* self);
@@ -306,14 +267,10 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 
 
 void StartAnimationFromContext(PlacedObject* self);
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-void* CopyToFrontMemory(s32 size, void* src);
-Attachment* ClonePoseSource(Attachment* src, World* world, PlacedObject* self);
 void InsertAttachment(PlacedObject* self, Attachment* src);
-void CopyMemory(void* dst, void* src, u32 size);
 
 // NEAR: the branches and the 0x40-byte copy loop match; retail loads both quads of a pair before
 // storing them (and computes the loop end in $v0), ours interleaves load and store.
@@ -378,7 +335,6 @@ void ConvertVectorsBetweenObjectFrames(BaseObject* a, BaseObject* b, void* c, vo
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 extern const Fn_Table g_trackPoseSourceMethods[10];
-Attachment* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table);
 
 void SetOrientationSourceMode(PlacedObject* self, s32 value);
 
@@ -388,7 +344,6 @@ void EnsureAimAttachment(void* self);
 extern RangeRecord g_sharedRangeRecord;
 void InitRangeRecord(void* p);
 
-void* AllocateFrontMemory(s32 n);
 
 
 void SetRotationRamp(PlacedObject* self, PackedRampProfile* src);
@@ -408,13 +363,11 @@ void EnsureColorRecord(void* self);
 
 
 
-void* AllocateZeroedFrontMemory(s32 n);
 
 void InitRangeRecord(void* a0);
 
 void EnsureAimAttachment(PlacedObject* self);
 
-void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 
 void* EnsureRangeRecord(PlacedObject* self);
 
@@ -435,9 +388,6 @@ void EnsureSoundRecord(PlacedObject* self);
 typedef u64 U128 __attribute__((mode(TI)));
 struct ScaledSpringFrame { U128 r; U128 a; U128 b; };
 
-void *StoreFloatAsQuadword(U128* out, f32 value);
-void* CopyQuadword(u128* out, void* src);
-u128* StoreQuadword(u128* out, u128 v);
 void SetVelocitySpring(PlacedObject* self, Quad16* src);
 
 // A ramp profile (+0x21C, +0x220) as the setters copy it: four floats at an address they do not
@@ -446,12 +396,10 @@ struct __attribute__((packed)) PackedRampProfile { f32 x, y, z, w; };
 
 void SetPositionRamp(PlacedObject* self, PackedRampProfile* src);
 
-void* AllocateFrontMemory(s32 size);
 
 
 extern void SetRotationRamp(PlacedObject* self, PackedRampProfile* src);
 
-void* AllocateFrontMemory(u32 size);
 
 
 
@@ -497,27 +445,12 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
 s32 g_checksumMismatch[4];
 
 
-s32 ReadBufferedS16(BufferedStream* self);
-u16 ReadBufferedU16(BufferedStream* self);
-s32 ReadBufferedS8(BufferedStream* self);
-s32 ReadBufferedU8(BufferedStream* self);
 void MoveAnimationTrackToEnd(Animation* a, AnimationTrack* b);
 void ReadAnimationEvents(void* unused, Stream83* r, s32 flag, s32* count, AnimEvent** out);
-void ReadPropertyRecords(void* self, void* obj);
-PositionCurve* CreatePositionCurve(s32 cc);
-RotationCurve* CreateRotationCurve(s32 cc);
-ScaleCurve* CreateScaleCurve(s32 cc);
-WeightCurve* CreateWeightCurve(u32 kind);
 
 void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* in, Mat3* out);
 
-s32 ReadBufferedU32(BufferedStream* self);
-void ReadBufferedRotation3(BufferedStream* self, void* out);
-s32 ReadBufferedS16(BufferedStream* self);
-void ReadBufferedVector3(BufferedStream* src, void* dst);
-f32 ReadBufferedFloat(BufferedStream* r);
-s32 ReadBufferedU8(BufferedStream* self);
 
 void SetRotationSpring(PlacedObject* self, Quad16* src);
 
@@ -536,7 +469,6 @@ extern const Fn_Table g_aimPoseSourceBases[];
 
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void SettlePoseSourceModes(Attachment* self);
 
 // The 0xC-byte payload of kinds 21 and 23: the owner id of the attachment the event drives
 // (RunAnimationEvent reads it first), then two floats.
@@ -556,16 +488,6 @@ struct SoundChoice {
     f32 baseVolume;
 };
 
-s32 ReadBufferedS8(BufferedStream* self);
-void* AllocateZeroedFrontMemory(s32 n);
-void ReadOptionalBufferedBlock(BufferedStream* self, u8** out);
-s32 ReadBufferedS16(BufferedStream* self);
-s32 ReadBufferedS32(BufferedStream* self);
-f32 ReadBufferedFloat(BufferedStream* r);
-s32 ReadBufferedU8(BufferedStream* self);
-u16 ReadBufferedU16(BufferedStream* self);
-void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
-void ReadBufferedString(BufferedStream* self, u8** out);
 
 #define F32(x) (*(f32*)&(x))
 #define H0(x) (*(s16*)&(x))
@@ -581,41 +503,12 @@ struct SetMode3 {
 extern const Fn_Table g_linkedPoseSourceMethods[];
 
 // Tables of functions this file's code reads: a class's methods, or a dispatch table by kind.
-void CopyPoseSource();
-void ReleasePoseSource();
-void InitLinkedPoseSource();
-void GetLinkedPosition();
-void GetLinkedRotation();
-void GetLinkedValue();
-void GetLinkedMatrix();
-f32 GetLinkedIndexedValue();
-void InitIdentityPoseSource(IdentityMatrixAttachment* self, PlacedObject* owner);
-void GetIdentityPosePosition();
-void GetIdentityPoseRotation();
-void GetNextPoseSourceValue();
-void GetIdentityPoseMatrix();
-f32 GetIdentityPoseIndexedValue();
-void EvaluateNoPositionCurve();
-void GetNoPositionCurveTimes();
-void EvaluateNoRotationCurve();
-void GetNoRotationCurve();
-void GetNoRotationCurveTimes();
-void EvaluateNoScaleCurve();
-void GetNoScaleCurveTimes();
-void EvaluateNoWeightCurve();
-void GetOwnerPosition();
-void GetOwnerValue();
-void GetIdentityMatrix();
-f32 GetOwnerIndexedValue();
-void InitAimPoseSource();
-void GetAimPoseRotation();
 extern const Fn_Table g_linkedPoseSourceMethods[10];
 extern const Fn_Table g_identityPoseSourceMethods[10];
 extern const Fn_Table g_aimPoseSourceBases[26];
 
 // The script list a property getter fills (object_properties defines it; AppendPropertyToScriptList).
 struct ScriptListBuilder;
-s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
 
 struct ListWalkNextPlaced {
     static PlacedObject* Of(ListFrame* it)
@@ -648,13 +541,6 @@ ColorRecord g_defaultColorRecord[2] = {
     { { 0x00000005, 0x00000000, 0x00000000, 0x00000000, 0x43960000, 0x437F0000, 0x437F0000, 0x00000000, 0x43960000, 0x00000000, 0x00000000, 0x00000000, 0x40000000, 0x00000000, 0x00000000, 0x00000000 } }
 };
 
-void CopyTrackPoseSource();
-void ReleaseTrackPoseSource();
-void GetTrackPosition();
-void GetTrackRotation();
-void GetTrackValue();
-void GetTrackScaleMatrix();
-f32 GetTrackIndexedValue();
 
 extern u8 g_codeChecksumEnd[];
 void InitPlacedObject(void* self);
@@ -662,7 +548,6 @@ void InitPlacedObject(void* self);
 
 
 
-void ApplyPoseSource(Attachment* self, s32 flag);
 
 
 
@@ -672,7 +557,6 @@ void CommitChunk(StreamReader* self);
 
 
 void StartLinkedObjectAnimation(Animation* self);
-void AppendQueuedCallOnce(World* self, void* a1, void* a2, s32 a3, s32 a4);
 
 void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 fa, f32 fb, s32 flags, AnimationPlayer** out);
 
@@ -690,7 +574,6 @@ void RunSeekAnimationEvents(AnimationPlayer* self, Animation* sub, s32* out);
 void StopAnimationPlayer(AnimationPlayer* self);
 void SeekAnimationEventCursor(AnimationPlayer* self);
 
-void SettlePoseSourceModes(Attachment* self);
 
 
 TrackFollowAttachment* FindPlayerAttachmentByOwner(AnimationPlayer* a0, s32 owner);
@@ -704,12 +587,9 @@ void SortAttachments(void* p);
 
 extern "C" s32 GetDiscError();
 
-void FreeObjectMemory(void* self);
 
 s32 OpenSectorStream(StreamReader *self, s32 a1, s32 a2);
 
-void AcquirePadSelectFlag(World* a0);
-void ReleasePadSelectFlag(World* self);
 
 void StopAnimationPlayer(AnimationPlayer* self);
 
@@ -729,9 +609,7 @@ struct EndEventLocals { s32 a; s32 b; };
 
 void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out);
 void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 a1, void* a2);
-void ReleaseCallRecords(World* self, EffectEndHook* node);
 void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 v);
-void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 k2, s32 k3);
 
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 
@@ -740,7 +618,6 @@ extern "C" f32 FloatRemainder(f32 x, f32 y);
 // was NEAR: call result is stored directly (retail copies v0 to v1 first, then s1=v1 for the out pointer); 5 lines differ
 
 
-void* AllocateBackMemory(s32 size);
 
 struct EventObjectPair {
     s32 animationId;
@@ -767,15 +644,10 @@ void ApplyListedPoseSources(AnimationPlayer* a0, s32 flag);
 struct TrackAttachment : TrackFollowAttachment {
     void SetMode(s32 mode) { mode1 = mode; }
 };
-void ChoosePoseSourceModes(Attachment* obj);
 void CreateAnimationPlayerWithoutPresetTargets(Animation* self, BaseObject* alt, f32 fa, f32 fb, s32 flags, AnimationPlayer** out);
 void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 a1, void* a2);
 void SelectValueEntryByKey(PlacedObject* self, s32 key);
 s32 IsObjectOfKind(BaseObject* list, s32 key);
-void ShowCountedScreenElement(World* w);
-void HideCountedScreenElement(World* w);
-void SetWorldValueAndTarget(World* w, f32 v);
-void SetWorldValueTarget(World* w, f32 v);
 
 struct FalloffRange { u32 field0; f32 minimum; f32 maximum; };
 struct RangeFalloffOwner { u8 pad0[8]; FalloffRange* range; };
@@ -794,11 +666,8 @@ struct TrackAttachmentBits {
     u8 pad2[0x28 - 0x20]; s32 index;
 };
 
-void PushBackMemoryMark(void);
 Attachment* CreateTrackAttachment(BaseObject* item);
-void ChoosePoseSourceModes(Attachment* obj);
 void InsertAttachment(PlacedObject* self, Attachment* src);
-void PopBackMemoryMark(void);
 void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out);
 void ApplyListedPoseSources(AnimationPlayer* a0, s32 flag);
 
@@ -807,7 +676,6 @@ void StartChunkRead(StreamReader* self);
 void CommitChunk(StreamReader* self);
 
 extern u8 g_markStacks[];
-void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list);
 
 // When the object does not hold its count, tells its counter that one more is done; then runs the
 // masked collider's activation handling.
@@ -1738,8 +1606,6 @@ void BeginPlacedObjectMove(PlacedObject* self)
     (void)self;
 }
 
-void ApplyPoseSourcePosition(TrackFollowAttachment* self);
-void ApplyPoseSourceRotation(Attachment* a);
 s32 IsAccelerationNegligible(void* a);
 s32 IsSpinAccelerationNegligible(void* a);
 void OrthonormalizeMatrix(Mat3* m);
@@ -2124,7 +1990,6 @@ struct __attribute__((aligned(16))) ModelPartRequest {
 };
 
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
-void ApplyPoseSourceIndexedValue(Attachment* self, s32 val);
 void BuildCameraFacingMatrix(void* unused0, Camera* cam, void* unused2, f32* pos, Mat4A* m);
 
 // Queues one draw request (DrawModelPart) for each visible model part of the object: builds the
@@ -3145,7 +3010,6 @@ Attachment* CreateTrackAttachment(BaseObject* item)
 }
 
 void LoadFollowRecord(PlacedObject* self, void* a1);
-void ReadSlotObjects(World* self, void* a1, void* a2);
 struct BakedRow {
     s32 id;
     f32* values;

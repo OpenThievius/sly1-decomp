@@ -53,14 +53,13 @@
 #include "functions/range_record.h"
 #include "functions/texture_upload.h"
 #include "functions/warp_menu.h"
+#include "functions/heap.h"
 struct NodeAttachment;
 struct Oscillator;
 
 
-void* AllocateFrontMemory(s32 size);
 
 
-void* AllocateFrontMemory(s32 size);
 
 #include "placed_model_parts.h"
 
@@ -70,9 +69,6 @@ void* AllocateFrontMemory(s32 size);
 
 
 
-void PushBackMemoryMark(void);
-u8* AllocateBackMemory(s32 size);
-void PopBackMemoryMark(void);
 
 extern u8 g_flushBatchProgram[];
 extern u8 g_stripMeshMode1Program[];
@@ -119,13 +115,11 @@ void FlipVifBaseOffset(void);
 
 
 
-void CopyMemory(void* dst, void* src, u32 size);
 
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern u8 g_unlitBatchProgram[];
 extern u8 g_unlitBatchFinishProgram[];
-void CopyMemory(void* dst, void* src, u32 size);
 
 // A run of bytes, for the fill and copy calls.
 
@@ -136,7 +130,6 @@ extern u8 g_litBatchThirdProgram[];
 extern u8 g_litBatchFinishProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void CopyMemory(void* dst, void* src, u32 size);
 
 
 // A vertex's indices into the position, normal and uv arrays, and its flags.
@@ -154,7 +147,6 @@ extern u8 g_extraStreamFirstProgram[];
 extern u8 g_unlitExtraStreamSecondProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void* AllocateZeroedFrontMemory(s32 bytes);
 void WriteStripMeshMscal(s32 mode, void* obj);
 
 
@@ -180,9 +172,6 @@ extern u8 g_litBatchFinishProgram[];
 extern u8 g_litBatchSecondFinishProgram[];
 
 
-void CopyMemory(void* dst, void* src, u32 size);
-void* AllocateZeroedFrontMemory(s32 n);
-void* CopyToFrontMemory(s32 size, void* src);
 void CopyAttachmentPart(AttachmentCopy* o, void* a, void* b);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
@@ -204,7 +193,6 @@ extern u8 g_extraStreamFirstProgram[];
 extern u8 g_litExtraStreamSecondProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void* AllocateZeroedFrontMemory(s32 bytes);
 void WriteStripMeshMscal(s32 mode, void* obj);
 void WriteStripMeshMscal(s32 mode, void* obj);
 void WriteMorphTargetMscal(s32 mode, void* obj);

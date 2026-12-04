@@ -48,6 +48,7 @@
 #include "functions/screen_element.h"
 #include "functions/text_format.h"
 #include "functions/warp_menu.h"
+#include "functions/font.h"
 
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
@@ -132,13 +133,7 @@ s32 OpenBufferedSectorStreamRange(BufferedStream* a, KeyId* pair)
     return OpenBufferedSectorStream(a, pair->first, pair->second);
 }
 
-void PushFontScale(s32 a, f32 x, f32 y);
 struct TextReader;
-void* InitTextReader(TextReader* self, char* text, Font* font);
-s32 WrapTextLines(TextReader* self, f32 limit);
-void PopFontScale(s32 v);
-void RewindTextReader(TextReader* self);
-s32 ReadTextChar(TextReader* self);
 
 
 extern "C" s32 StopDiscRead();
@@ -615,8 +610,6 @@ void ReadBufferedRotation3(BufferedStream* self, void* out)
 
 struct Font;
 struct TextReader;
-void* InitTextReader(TextReader* self, char* text, Font* font);
-s32 CountTextChars(void* self);
 
 void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);
 

@@ -11,6 +11,7 @@
 #include "asm_func.h"
 #include "mpeg_bit_reader.h"
 #include "mpeg_decoder.h"
+#include "functions/mpeg_decoder.h"
 
 // A stream id and the mask of its significant bits.
 struct StreamIdMask { u64 id; u64 mask; };
@@ -250,7 +251,6 @@ struct FieldLengths
 // The length of each optional field the header's flags announce.
 extern const FieldLengths g_packetOptionalFieldLengths = { { 0x00, 0x10, 0x08, 0x18, 0x08, 0x18, 0x10, 0x20, 0x18, 0x28, 0x20, 0x30, 0x20, 0x30, 0x28, 0x38 } };
 
-void ReportMpegError(MpegDecoder* self, const char* value);
 
 // Parses a packet header with its table of field lengths (DemultiplexPacks calls it).
 s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)

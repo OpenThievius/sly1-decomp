@@ -51,6 +51,7 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/agent.h"
 struct ColliderSpan;
 struct PlaneNode;
 struct Vec4;
@@ -62,13 +63,7 @@ struct AgentSquad;
 struct HitRequest;
 struct Agent;
 
-void InitAgent(Agent* self);
-void StartAgent(Agent* self);
-void* ResolveAgentClip(Agent* self, s32 id);
-void RemoveAgentSquadMember(AgentSquad* self, Agent* value);
-void EnterAgentState(Agent* self, s32 evt, Animation* arg);
 struct ObjectPool;
-s32 ApplyHitToAgent(Agent* self, HitRequest* req);
 // The object a seeking agent of kind 0x10 keeps at 0xC2C: a method table, and at 0x618 what
 // func_001A8820 tests a request's argument against.
 typedef void (*ChildFn)(void* self);
@@ -77,14 +72,10 @@ struct SeekPartner {
     u8 pad04[0x618 - 0x04];
     void* p618;
 };
-void LeaveAgentState(Agent* self, s32 mode);
 struct BufferedStream;
-s32 IsAgentImmuneToHit(Agent* self, s32 unused1);
-extern void ChangeAgentState(Agent* self, s32 state, void* context);
 // Notification 0x13: its source and an id.
 struct SourceNotice { s32 f_0; u8 pad4[4]; s32 f_8; };
 struct AgentNotification;
-extern void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg);
 // The point graph FindPointGraphPath and SnapPointToPointGraph take, at 0x34 of its owner.
 s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, Vec4* out);
 s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* p);
@@ -95,7 +86,6 @@ extern "C" void SyncDataCache(s32 a);
 struct RampProfile;
 #include "object_event.h"
 struct BufferedStream;
-s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev);
 void* AllocateZeroedFrontMemory(s32 n);
 void* AllocateFrontMemory(s32 n);
 void MeasurePointGraphEdges(PointGraph* m);
@@ -106,8 +96,6 @@ s32* AllocateBackMemory(s32 bytes);
 void CopyMemory(void* dst, void* src, u32 size);
 void PopBackMemoryMark(void);
 s32 IsPointPathShortcutBlocked(void* self, Vec4* a, Vec4* b);
-void UpdateAgentGoal(Agent* self, s32 flag);
-void SetAgentGoalPoint(Agent* self, Vec4* p);
 // Up to d spans between two points of the graph (0xE0 bytes for d = 2: two ColliderSpans).
 s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, ColliderSpan* spans);
 
@@ -406,9 +394,6 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
     }
 }
 
-void FaceAgentTowardGoalPoint(Agent* self);
-void UpdateAgentState(Agent* self);
-void SetAgentFacingAngles(Agent* self, f32 x, f32 y);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // Per-frame state handling of a seeking agent, by its state: state 7 turns toward the goal point,

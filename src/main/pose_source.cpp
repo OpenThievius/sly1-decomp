@@ -45,11 +45,11 @@
 
 #include "ramp_profile.h"
 #include "globals.h"
+#include "functions/buffered_stream.h"
+#include "functions/heap.h"
 
-void* AllocateBackMemory(s32 size);
 
 
-s32 ReadBufferedS16(BufferedStream* self);
 
 // The owner's slot 44 (PlacedObjectDescriptor::m28) is told what was asked.
 typedef void (*VectorCurveToldFn)(PlacedObject* self, f32* a, f32* b);
@@ -57,19 +57,12 @@ typedef void (*VectorCurveToldFn)(PlacedObject* self, f32* a, f32* b);
 
 
 
-u16 ReadBufferedU16(BufferedStream* self);
 
-s32 ReadBufferedS16(BufferedStream* self);
 
-f32 ReadBufferedFloat(BufferedStream* r);
 
-s32 ReadBufferedS8(BufferedStream* self);
 
-void* AllocateFrontMemory(s32 size);
 
-s32 ReadBufferedU8(BufferedStream* self);
 
-void ReadBufferedVector3(BufferedStream* src, void* dst);
 
 
 // What FindCurveSegment (func_0011EE70) gives back: the segment's length and the time into it,
@@ -101,9 +94,7 @@ struct AxisCurveClosure {
 
 
 
-extern void PushBackMemoryMark(void);
 
-extern void PopBackMemoryMark(void);
 
 // NEAR: same bytes except the order of the float move `mov.s $f14,$f20` (retail issues it first, before the `lwc1 $f18` and the `move $a0`); the argument setup is scheduled differently.
 
@@ -118,18 +109,14 @@ extern void PopBackMemoryMark(void);
 struct PropertyListSlot { void* node; s32 pad; };
 
 
-void* InitBufferedStream(BufferedStream* self, s32 a, u8* b, s32 c);
-
-void OpenBufferedMemoryStream(BufferedStream* self, s32 a1, u8* a2);
 
 
-void DestroyBufferedStream(BufferedStream* self, s32 flags);
+
 
 // EXACT: reuse parameter a1 directly instead of a local copy
 
 extern u8 g_classDescriptorTable[];
 
-void* AllocateZeroedFrontMemory(s32 n);
 
 
 
@@ -142,18 +129,12 @@ typedef void (*PropertyMethodFn)(void);
 
 union PropertyValues { ScriptValue buf[32]; f32 f[8]; s32 i[2]; };
 
-s32 ReadBufferedS16(BufferedStream* r);
-
-s32 ReadBufferedU8(BufferedStream* r);
-
-s32 ReadBufferedS32(BufferedStream* r);
-
-s32 ReadBufferedU32(BufferedStream* r);
-
-f32 ReadBufferedFloat(BufferedStream* r);
 
 
-void CopyMemory(void* dst, void* src, u32 size);
+
+
+
+
 
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
@@ -169,7 +150,6 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 
 
-void CopyMemory(void* dst, void* src, u32 size);
 
 // Gives the owner the position and the orientation this attachment gives (slots 29, 30, 32, 33).
 struct PoseLocals {
@@ -208,7 +188,6 @@ extern const RotationCurveVt g_rotationCurveKind2Methods;
 
 extern const ScaleCurveVt g_scaleCurveKind0Methods;
 extern const ScaleCurveVt g_scaleCurveKind1Methods;
-void* AllocateZeroedFrontMemory(s32 n);
 
 typedef void (*PositionOutToldFn)(PlacedObject* self, Vec4* out);
 
@@ -220,7 +199,6 @@ extern const WeightCurveVt g_weightCurveKind1Methods;
 extern const WeightCurveVt g_weightCurveKind2Methods;
 extern const WeightCurveVt g_weightCurveKind3Methods;
 extern const WeightCurveVt g_weightCurveKind4Methods;
-void* AllocateZeroedFrontMemory(s32 n);
 
 typedef void (*FrameOutToldFn)(PlacedObject* self, Mat3* out1, Vec4* out2);
 
@@ -1828,7 +1806,6 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* a, Vec4
 // $f14 before the profile and the rate's address.
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-extern f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 
 // Moves the owner's position toward what the pose source gives (position A and velocity B), once
 // per frame, by mode: 2 and 7 copy it; 1 integrates a spring acceleration; 3, 6 and 9 move toward

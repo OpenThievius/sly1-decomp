@@ -42,6 +42,8 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/collider_span.h"
+#include "functions/game_progress.h"
 
 // Types other files define, named by the parameters of their functions declared here.
 struct TargetArcSource;
@@ -169,7 +171,6 @@ void SumBlendEntryVectors(s32 n, PlayerBlendItem* items, f32* scale, Vec4* out)
     }
 }
 ASM_FUNC(func_001D3A38);
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 
 // Casts the segment from one point to another against the colliders in its bounding box; gives 1
 // and the fraction of the way to the nearest hit in *ratio (1.0 when it hits nothing).
@@ -629,8 +630,6 @@ void RunPlayerCallback(Player* self)
 
 typedef void (*PlayerRequestFn)(void* data, Player* self);
 
-s32 GetUsableVaultRewards(void);
-s32 HasLuckyCharm(void);
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -766,7 +765,6 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     return self->hitCounted;
 }
 
-s32 HasLuckyCharm(void);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
@@ -912,7 +910,6 @@ zero:
 }
 
 void SetCrossfadeRatioDeep(PlacedObject* self, f32 value);
-void LoseLife(void);
 
 // Ends a death sub-state: sets the object's crossfade ratio to 1 through its tree and loses a life
 // (LoseLife).
@@ -937,15 +934,6 @@ s32 CompareSortedTargets(RingEntry* a, RingEntry* b) { if (a->angle < b->angle) 
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
-void* InitVertexBatch(VertexBatch* b);
-void SetVertexBatchTransform(VertexBatch* batch, void* a1, void* a2);
-void SetVertexBatchMode(VertexBatch* batch, u8* value);
-void SetVertexTexCoord(VertexBatch* dst, U64P* src);
-void SetVertexColor(VertexBatch* batch, void* src);
-void SetVertexPosition(VertexBatch* body, Vec3* v);
-void AddVertex(VertexBatch* b, s32 z);
-void FlushVertexBatch(VertexBatch* b);
-void DestroyVertexBatch(VertexBatch* b, s32 f);
 
 // The ring around a set of anchors: the points projected into camera space, the lowest first,
 // sorted by angle about it, the hull (a Graham scan against the z axis), the points where the

@@ -43,6 +43,7 @@
 #include "functions/state_walker.h"
 #include "functions/system_calls.h"
 #include "thread_params.h"
+#include "functions/text_format.h"
 
 // The world and the camera (globals.h, which this file does not include: it defines the packet
 // writers that header declares as PacketWriter, at their own sizes, below).
@@ -195,7 +196,6 @@ extern s32 g_frameReadySemaphore;
 extern s32 g_frameDoneSemaphore;
 void SetListLinkOffset(ObjectList* self, s32 value);
 void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
-s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
 void func_0015E678(void);
 
 extern s32 g_frameReadySemaphore;

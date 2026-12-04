@@ -41,6 +41,8 @@
 #include "functions/switched_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/zone_collider.h"
+#include "functions/object_properties.h"
+#include "functions/world.h"
 struct BufferedStream;
 struct Quad16;
 
@@ -132,7 +134,6 @@ struct Mat3;
 typedef void (*Hook_CE40)(void* self);
 
 void StartPlacedObject(PlacedObject* self);
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 // Starts the placed object and queues AttachMaskedColliderChildren for it.
 void StartMaskedCollider(MaskedCollider* self)
@@ -288,12 +289,9 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
 
 // The larger of two floats, b first in max.s (retail's operand order, as pair_controller.cpp's).
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
-s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 value);
 struct AssistController;
 void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out);
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 // The sound a released zone plays (the block at 0x6B4, func_0013DAF0).
 struct ZoneSound {
@@ -1035,7 +1033,6 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* a1)
     g_activeListFrames = (ListFrame*)it.prev;
 }
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 // Starts a zone record: mode -1, resolves the objects of both pairs, and, for a persistent
 // record whose flag-table bit is set, queues DeferZoneRecordActivation.
@@ -1060,7 +1057,6 @@ void StartZoneRecord(TriggerZoneRecord* self)
     }
 }
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 // Queued call: the first run (mode 0) queues itself once more with mode 0xC, and the run after
 // that activates the zone record, so the activation is deferred by a queue pass.
@@ -1251,8 +1247,6 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 mode, s32 p, s32 q)
 
 enum Kind_13EF50 { kind_13EF50_2 = 2 };
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 // Activates a zone record: raises script event 2 (0x16 when q is set) on its owner, plays its sound
 // unless silent, runs its queued entries, leaves the active mode unless it stays active, sets its
@@ -1959,7 +1953,6 @@ struct ScriptListBuilder;
 
 
 
-s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value);
 
 // Appends each of the collider's listed inside entries to the script list; 0 as soon as one is
 // refused, else 1.

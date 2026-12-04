@@ -26,12 +26,12 @@
 #include "functions/heap.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/placed_object.h"
 
 
 
 #include "gathered_event_object.h"
 
-void GatherAnimationEventObjects(Animation* self, BaseObject* ctx, s32* outCount, BaseObject*** outArr);
 struct StateResetObject;
 struct StateResetGroup;
 
@@ -39,7 +39,6 @@ struct StateResetGroup;
 
 
 
-s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 
 // Initialises the agent with its sight cone: ranges 1000 and 1500, angles 45 and 180 degrees, a

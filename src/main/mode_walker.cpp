@@ -54,6 +54,8 @@
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
+#include "functions/anim_record.h"
+#include "functions/heap.h"
 struct PathFollower;
 struct ColliderPose;
 struct BaseObject;
@@ -81,7 +83,6 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 
 
-void* AllocateFrontMemory(s32 size);
 
 
 
@@ -121,7 +122,6 @@ void LaunchPlayerFromModeWalker(void* unused, void* obj_);
 
 
 struct AnimRecord;
-AnimRecord* FindAnimRecord(s32 key);
 
 
 

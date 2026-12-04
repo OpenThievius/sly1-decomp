@@ -64,6 +64,9 @@
 #include "functions/system_calls.h"
 #include "functions/texture_upload.h"
 #include "functions/world_listed_object.h"
+#include "functions/collider_span.h"
+#include "functions/text_format.h"
+#include "functions/world.h"
 struct CappedWordList;
 struct EffectOwnerSlot;
 struct PlacedObject;
@@ -138,7 +141,6 @@ struct SpawnerLinkedObject { u8 pad00[0x18]; void* target; u8 pad1C[0x18]; s32 v
 
 EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
 void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 void* CopyToFrontMemory(s32 size, void* owner);
 
@@ -327,14 +329,7 @@ struct __attribute__((aligned(16))) GroupForwardMessage {
 s32 IsInList(ObjectList* self, void* item);
 void RemoveFromList(ObjectList* list, void* item);
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-// NEAR: the last float zero (f16) is scheduled into the jal delay slot instead of before the integer argument moves.
-
-
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 // The colour UpdateColorFade blends, word-aligned, and its request: DeferredRequest's layout
 // with that colour at +0x60 (DeferredRequest's Rgba4 would copy it unaligned).
@@ -380,8 +375,6 @@ typedef int Quadword128 __attribute__((mode(TI)));
 
 s32 FindObjectCyclerGroundPoint(ObjectCycler* self, Quadword128* out);
 f32 RandomFloatInRange(f32 a, f32 b);
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 void HandleSpawnMessage(void* a, void* b);
 void RemoveFromList(ObjectList* list, void* item);
@@ -469,9 +462,7 @@ typedef s32 (*ObjectFilterFn)(void* a, void* b);
 struct GroundCandidate;
 struct GroundFilterContext;
 void PushBackMemoryMark(void* self);
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 void PopBackMemoryMark(void);
-void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* center, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
 
 
 void BeginGifTag(void* obj, s32 a, s32 b, u64 c);
@@ -562,7 +553,6 @@ extern s32 g_frameReadySemaphore;
 extern s32 g_frameDoneSemaphore;
 void SetListLinkOffset(ObjectList* self, s32 value);
 void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
-s32 CreateLockSemaphore(s32 initCount, s32 maxCount);
 void func_0015E678(void);
 
 
@@ -600,13 +590,6 @@ typedef float f32;
 
 
 
-// Inline text codes: ~RRGGBB / ~. colour, &<id> / &. font, ^<d><d> / ^. scale.
-
-
-
-
-void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
-                   f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* s);
 extern void* g_drawingFrame;
 extern s32 g_frameReadySemaphore;
 extern volatile s32 g_renderThreadWaiting;

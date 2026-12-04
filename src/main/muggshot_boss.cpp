@@ -38,6 +38,8 @@
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/muggshot_boss.h"
+#include "functions/agent.h"
+#include "functions/sound_system.h"
 struct BaseObject;
 
 
@@ -60,22 +62,11 @@ GaugeTarget g_muggshotBossGaugeTargets[6] = {
     { 0x3B, 80.0f, 0 }, { 0x60, 70.0f, 0 }, { 0x50, 220.0f, 0 }
 };
 
-void InitAgent(Agent* self);
-void LoadAgent(Agent* self, void* reader);
 struct BlendAnimationView;
 struct PlayerBlendItem;
 struct TurningCollider;
 struct StateGraph;
-void StartAgent(Agent* self);
-void* ResolveAgentClip(Agent* self, s32 id);
-void EnterAgentState(Agent* self, s32 evt, Animation* arg);
 struct AgentNotification;
-s32 GetAgentSquadState(Agent* self);
-s32 ChooseAgentState(Agent* self);
-void ChangeAgentState(Agent* self, s32 state, void* context);
-void UpdateAgent(Agent* self, f32 dt);
-void LeaveAgentState(Agent* self, s32 mode);
-void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg);
 
 // Initialiser of the boss: an agent with its field at +0xE3C unset (-1).
 void InitMuggshotBoss(MuggshotBoss* self)
@@ -159,7 +150,6 @@ struct AgentDrawArgs {
     Vec4 weights;          // 0x80
 };
 
-void DrawAgent(Agent* self, void* unused1, void* unused2);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Draws the boss as an agent and, when it draws a ring, queues a deferred request (group 0xD,
@@ -420,8 +410,6 @@ void ShowMuggshotBossBar(MuggshotBoss* self)
         g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
-void SetAgentGoalPoint(Agent* self, Vec4* p);
-void UpdateAgentGoal(Agent* self, s32 flag);
 
 // Sets the boss's goal point each update. In state 4 it chases the object it holds (fE14) when it
 // has one, else the point its own state walker asks for: its own position in keys 0x438 and 0x439,
@@ -456,14 +444,9 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag)
 
 #include "quadratic_curve.h"
 
-void UpdateAgentState(Agent* self);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 struct BlendTimeScale;
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-s32 IsAgentFacingBlocked(Agent* self);
-void SetAgentFacingAngles(Agent* self, f32 x, f32 y);
 typedef Agent* (*GaugeTargetFn)(MuggshotBoss* self);
 
 // Per-frame state update of the second world's boss after the generic agent update. In state 12

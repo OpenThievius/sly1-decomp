@@ -12,6 +12,13 @@
 #include "common.h"
 #include "asm_func.h"
 #include "semaphore_params.h"
+#include "functions/command_channel.h"
+#include "functions/formatted_output.h"
+#include "functions/patch_installer_1.h"
+#include "functions/patch_installer_2.h"
+#include "functions/patch_installer_3.h"
+#include "functions/remote_call.h"
+#include "functions/request_thread.h"
 
 // A transfer to the IOP: the data, where it goes, its size and its flags (the command channel's
 // DmaTransfer, which holds the address as a word).
@@ -65,17 +72,9 @@ s32 ReadIopRegister(u32 a0);
 u32 WriteIopRegister(u32 reg, u32 value);
 extern "C" s32 StartIopDma(IopTransfer* span, s32 n);
 extern "C" s32 NewSemaphore(SemaphoreParams* q);
-void InstallFirstKernelPatch();
-s32 StartRequestThread();
-extern "C" void PrintBuffered(const char* fmt, ...);
-extern "C" void InitRemoteCalls(s32 mode);
-void ShutDownRemoteCalls(void);
 void SetSystemCallHandlerForWordSearch(s32 num, s32* (*handler)(s32 value));
 s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));
-void InstallSecondKernelPatch();
-void ClearImageEndRecordWord(void);
 extern "C" void WriteBackDataCacheRange(IopResetCommand* a0, s32 a1);
-void InstallThirdKernelPatch();
 
 // Sends the IOP the reset command 0x80000003 with its argument in a packet by DMA and waits for the
 // IOP to come back.

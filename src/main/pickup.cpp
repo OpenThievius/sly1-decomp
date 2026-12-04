@@ -44,6 +44,7 @@
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
+#include "functions/world.h"
 struct PlacedObject;
 
 struct Mat3;
@@ -60,7 +61,6 @@ extern s32 g_displayMode;
 struct BufferedStream;
 struct Collider;
 void ApplyScaledOffset(ScaledOffsetObject* self);
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 void FinishCoinVanish(CoinPickup* self);
 
 // What a pickup tells the world's object (World::keyedObjects[30], its slot 27) or its listener (slot
@@ -107,13 +107,11 @@ SwitchedCollider* GetActiveSwitchedCollider(void);
 extern s32 g_memoryChecksumFailed;
 struct AssistController;
 extern void* g_sprintHourglass;
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 void FinishExtraLifeVanish(ExtraLifePickup* self);
 
 extern s32 g_displayMode;
@@ -570,7 +568,6 @@ struct PickupMeshHit {
 struct FaceRef;
 struct CollisionMesh;
 struct MeshHitEntry;
-void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
 
 // Bounces the pickup off the surfaces around it: gathers the colliders in a box of its collision
 // radius, finds the nearest triangle hit among the eligible ones and reflects its motion off that

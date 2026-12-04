@@ -25,6 +25,7 @@
 #include "functions/symmetric_solve.h"
 #include "functions/turning_collider.h"
 #include "functions/world_contacts.h"
+#include "functions/warp_menu.h"
 struct BaseObject;
 struct Mat3;
 struct Vec4;
@@ -189,7 +190,6 @@ static inline const f32& ClockDt(const GameClock* c) { return c->dt; }
 static inline f32 ClockTime(const GameClock* c) { return c->time; }
 struct LinkSystem { u8 pad0[4]; PlacedObject* object; };
 
-f32 ApproachValueClampingVelocity(f32 a, f32 b, f32 c, f32 d, void* self, f32* out);
 
 // The player swinging on the link (states 0x32 and 0x34 pump it): the anchor's frame and
 // motion, the swing's turning about the anchor eased and damped, its length kept, and the
@@ -369,13 +369,10 @@ void SyncPlayerTarget(Player* self)
     AddColliderTorque((Collider*)((LinkTargetHolder*)self->linkSystem)->target, &self->linkTorque);
 }
 
-f32 WrapAngle(f32 a);
 struct RampProfile;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-f32 ClampToMagnitude(f32 a, f32 b);
 
 static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 {
@@ -669,9 +666,7 @@ void ComputePlayerLinkPose(Player* self, Vec4* pos, Mat3* rotA, Mat3* rotB)
 }
 
 typedef u64 Quad128 __attribute__((mode(TI)));
-Quad128 ApproachPointWithRamp(u128 from, u128 to, f32 limit, RampProfile* ramp, Vec4* vel);
 struct Mat3;
-void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 limit, Mat3* outRot, Vec4* outSpin);
 
 struct LinkPoseTarget {
     u8 pad00[0x20];

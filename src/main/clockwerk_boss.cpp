@@ -44,6 +44,7 @@
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/world_contacts.h"
+#include "functions/anim_record.h"
 
 // Types other files define, named by the parameters of their functions declared here.
 struct ScaledTransform;
@@ -165,7 +166,6 @@ struct Collider;
 struct BlendAnimationView;
 void SetJetpackMode(Jetpack* self, s32 mode);
 struct AnimRecord;
-AnimRecord* FindAnimRecord(s32 key);
 
 // Starts the jetpack: resolves its links, makes its follow objects and state
 // walker, builds the five-weight blend animation (rest, minus and plus x and y) with the rest
@@ -326,7 +326,6 @@ struct RampProfile3 {
 struct RampProfile;
 struct Vec4;
 struct Mat3;
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 
 // The product a b of two rotations into out: a's rows loaded once, b's rows each rotated by
 // them, each result row stored to its vector local and then to out's row.

@@ -101,6 +101,8 @@
 #include "functions/warp_menu.h"
 #include "functions/clockwerk_boss.h"
 #include "functions/world_contacts.h"
+#include "functions/anim_record.h"
+#include "functions/collider_span.h"
 
 // The pose source of the child-sum kind (g_childSumPoseSourceMethods): the attachment base and a
 // word of its own at 0x1C.
@@ -462,7 +464,6 @@ void LoadPlayer(Player* self, BufferedStream* stream)
 u8* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table);
 void InsertAttachment(PlacedObject* self, Attachment* src);
 void AddMatrixAttachment(PlacedObject* self, s32 key, Attachment** out);
-AnimRecord* FindAnimRecord(s32 key);
 void* CreateTypedRecord(s32 index, void* a1, BaseObject* a2, s32 a3, s32 a4);
 void* AllocateZeroedFrontMemory(s32 n);
 extern u8 g_childSumPoseSourceMethods[];
@@ -1478,7 +1479,6 @@ struct ProbeNode { u8 pad00[8]; Animation* animation; };
 struct ProbeNodeBase { u8 pad00[0x100]; Vec4 v100; };
 struct ProbeBody { u8 pad00[0x60]; Vec4 v60; Vec4 v70; void* f80; ProbeNodeBase* f84; };
 struct ProbeHolder { u8 pad00[0x224]; ProbeBody* body; };
-s32 CollectBoundsSpans(Vec4* p, Vec4* a, Vec4* b, f32 radius, s32 count, ColliderSpan* out);
 
 // Measures a foot probe for a part, only when the state's animation has changed since the record
 // was filled: samples the animation (at its marker 0x142 time, or 0) for the foot, the part and the
@@ -1541,7 +1541,6 @@ void MeasurePlayerFootProbe(void* self, void* a, void* b, void* part, f32 k, voi
 }
 
 struct ProbeResult { u8 pad00[0x20]; Vec4 v20; };
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out);
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
@@ -2393,7 +2392,6 @@ void SetPlayerTracked(Player* a, void* b)
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
-s32 CollectColliderSpans(Collider* self, Vec4* a1, Vec4* a2, s32 a3, ColliderSpan* a4);
 
 // Whether there is ground within offset of the player's lowest vertex: gathers the colliders in the
 // box from that vertex to vertex + offset and gives 1 if any span they give along that segment has
@@ -2433,8 +2431,6 @@ void ReleaseAnimationDrivenAttachments(Player* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 s32 IsObjectOfKind(BaseObject* list, s32 key);
 extern s32 g_selectedPowerUp;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 void ApplyPlayerAttackHits(Player* self);
 extern s32 g_controlBlockingElementCount;
 extern s32 g_screenFadeMode;
@@ -4867,7 +4863,6 @@ void SetPlayerPosition(Player* self, Vec4* pos)
 void StartPlacedObject(void* self);
 void ResolveObjectLinks(BaseObject* self, s32 count, ObjectLink* item);
 void SetFollowObjects(void* a, s32 b, s32 c);
-AnimRecord* FindAnimRecord(s32 key);
 
 
 
@@ -5163,7 +5158,6 @@ void TossPlayerAtTarget(Player* self, TargetHit* s2, f32 f)
 INCLUDE_RODATA(D_0024AFA0);
 extern const f32 D_0024AFA0;
 
-s32 CollectSpansFromList(void* a0, void* a1, s32 count, Collider** list, s32 a4, ColliderSpan* a5);
 
 // Picks the flight time of a leap to the target: for each of nine durations in g_targetArcDurations
 // it samples the arc in quarter-second steps, adds up the length of collider spans the arc passes

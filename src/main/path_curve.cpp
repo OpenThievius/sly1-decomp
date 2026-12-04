@@ -50,8 +50,6 @@ extern const Fn_Table g_pathCurveKind0Methods[];
 extern const Fn_Table g_pathCurveKind1Methods[];
 
 struct CurvePoint;
-void SampleCurvePoints(f32 dur, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, s32 count,
-                       CurvePoint* out, f32 start, f32 end);
 struct BufferedStream;
 struct BufferedStream;
 void* AllocateFrontMemory(s32 size);

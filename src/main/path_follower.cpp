@@ -67,6 +67,7 @@
 #include "point_object.h"
 #include "attached_set.h"
 #include "effect_spawner.h"
+#include "functions/sound_system.h"
 struct ContactPair;
 struct PlacedObject;
 
@@ -89,8 +90,6 @@ void FlushOutputBuffer(OutputBuffer* self);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 struct StateGraph;
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -817,7 +816,6 @@ void* CopyQuadword(u128* out, void* src);
 void* StoreQuadword(u128* out, u128 v);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 
 // v made unit length into out; returns its length.
 static inline f32 NormalizeInto(Vec4& out, Vec4 v)

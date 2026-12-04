@@ -42,6 +42,7 @@
 #include "functions/sound_system.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "functions/effect.h"
 struct ColliderPose;
 struct Quad16;
 struct SpawnBlock;
@@ -61,8 +62,6 @@ struct InteractFlags {
     s32 a;
     s32 b;
 };
-void* CreateEffect(s32 kind, EffectOwner* sys);
-void AddEffectListener(void* node, void* owner);
 // Descriptor slot 72 as func_00192880 calls it, with the collider switched from or to.
 typedef void (*ActivationHook)(void* self, s32 mode, void* other);
 // A record whose 16-bit flags sit at 0xAA.
@@ -76,7 +75,6 @@ void ActivateSwitchedCollider(void* value);
 struct RampProfile;
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 // The parameters SpawnEffectsAt is given (word 0x28 set by the caller).
 struct EffectSpawnParams { s32 f0, f4, f8, fC; f32 f10, f14; s32 f18, f1C; f32 f20, f24; s32 f28, f2C, f30, f34, f38, f3C; };
 struct SpawnTail;

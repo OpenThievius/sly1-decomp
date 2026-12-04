@@ -31,6 +31,7 @@
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
 #include "functions/world.h"
+#include "functions/warp_menu.h"
 struct Vec4;
 
 struct MemberObject;
@@ -116,7 +117,6 @@ struct RampProfile;
 struct Mat3;
 void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void ApproachRotationWithRamp(Mat3* from, Mat3* to, RampProfile* ramp, f32 limit, Mat3* outRot, Vec4* outSpin);
 extern "C" f32 Cosine(f32 x);
 
 // Per-frame update of the hit-count collider: updates it as a switched collider, handles a
@@ -208,7 +208,6 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
     ((IdLinkedObject*)self->drivenObject)->linkId = 0;
 }
 
-s32 AreMenusAndFadeClear();
 
 // Shows the two counter captions (method 0x14) while the menus and fade are clear and hides them
 // (method 0x15) otherwise.
@@ -224,7 +223,6 @@ void ShowHitCountColliderCounters()
 }
 
 
-void ComputePolarOffset(Vec3* out, f32 angle, f32 scale, f32 z);
 void SetHitCountColliderState(HitCountCollider* self, s32 state);
 
 // Per-frame control while the player drives the collider: with an object in f628 that has run out
@@ -269,8 +267,6 @@ void ControlHitCountCollider(HitCountCollider* self, PadRecord* ev, f32 dt)
     ClearRootTries(self);
 }
 
-
-void ClampVectorLength(Vec4* v, Vec4* out, f32 max);
 
 // Per-frame step: steps the collider, turns it toward its heading (yaw only) with the turn ramp,
 // and applies a force that pulls its velocity toward the target velocity at 0x650, limited to a
@@ -400,9 +396,7 @@ void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value)
 extern s32 D_0026E228[8];
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-f32 WrapAngle(f32 a);
 struct AssistController;
-f32 ApproachAngleWithRamp(f32 a, f32 b, f32 c, void* self, f32* out);
 void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
 
 // Changes the collider's state (the value at +0x610). Leaving state 2 records the time and sets a
@@ -458,7 +452,6 @@ void AddHitCountColliderId(HitCountCollider* self, BaseObject* value)
     self->placePointCount = n + 1;
 }
 
-f32 RandomFloatInRange(f32 a, f32 b);
 
 // Puts an item object back into play: when it is not attached, picks the place point farthest from
 // the attached items (in x and y), fades the item in there and, for a class 0x21 item, gives it a

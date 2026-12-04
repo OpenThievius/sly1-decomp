@@ -16,6 +16,7 @@
 #include "system.h"
 #include "remote_call_client.h"
 #include "semaphore_params.h"
+#include "functions/request_thread.h"
 
 // The library's identification string, 16 characters without a terminator.
 char g_cardLibraryIdentification[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'c', ' ', ' ', ' ', '2', '4', '3', '0' };
@@ -340,7 +341,6 @@ s32 WriteCardFile(s32 self, const void* src, s32 n)
     return r;
 }
 
-s32 QueueThreadRequest(s32 tid);
 
 // The alarm handler of WaitCardTicks: wakes the waiting thread and ends the handler.
 void WakeCardWaiter(s32 id, u16 time, s32 thread)
