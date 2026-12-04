@@ -224,7 +224,7 @@ Read further with tools/globalalloc.py, tools/sched1.py, reload1.c and `-dR` sch
 
 ### A second spill register from a rematerialised constant (func_0014C858)
 
-GaugeManager's agent placement (src/main/gauge_manager.cpp), read from `-dL -dS -dl -dg` dumps
+ChickenHuntManager's agent placement (src/main/chicken_hunt.cpp), read from `-dL -dS -dl -dg` dumps
 (2026-11-10):
 
 - **The sign: four reloads in v1 where ours has v0.** Retail's posp output reload, the first
@@ -237,7 +237,7 @@ GaugeManager's agent placement (src/main/gauge_manager.cpp), read from `-dL -dS 
   `li 20` is a block-local pseudo that dies in the multiply and local-alloc ties the product to
   it. loop.c would not hoist it: life 1 (expand_binop forces the constant right before the
   mult) in an outer loop of 158 insns (144 in pass 2), so 80 < insns. A named stride
-  (`s32 slotSize = sizeof(GaugeSlot);` before the loop, `(u8*)self->slots + best * slotSize`,
+  (`s32 slotSize = sizeof(ChickenHuntSpawn);` before the loop, `(u8*)self->slots + best * slotSize`,
   as DrawTrailRibbon keeps `u32 size = sizeof(TrailPoint)`) is a pseudo live over the loop with
   no free saved register; reload rematerialises its REG_EQUIV 20 before the multiply, and the
   product, a local pseudo in v0, is live after the insn, so the reload spills v1. From then on

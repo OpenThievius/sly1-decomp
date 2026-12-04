@@ -3,7 +3,7 @@
 // 0x261BF0): the base controller and its value stack, and the target, frame and value
 // controllers (their method tables D_00217398 to D_002173E0). Its .rodata (func_00149760's
 // constants and two jump tables, 0x249EA0 to 0x249EE4) is followed by 12 bytes of zeros and
-// func_0014B6A8's FLT_MAX on 16 at 0x249EF0, the .rodata of gauge_manager.cpp, so a file ends
+// func_0014B6A8's FLT_MAX on 16 at 0x249EF0, the .rodata of chicken_hunt.cpp, so a file ends
 // between func_00149760 and func_0014B6A8. Any function start from 0x14A7B8 to 0x14B6A8 links to
 // the same bytes: the functions between read no .rodata or .data of either file, their code is
 // on 8 as every file's is, and the one .bss they use, D_0027C008, can be a file's whole .bss (a
@@ -23,7 +23,7 @@
 #include "effect.h"
 #include "screen_element.h"
 #include "font.h"
-#include "gauge_manager.h"
+#include "chicken_hunt.h"
 #include "pooled_object.h"
 #include "masked_collider.h"
 #include "object_link.h"

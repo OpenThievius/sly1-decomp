@@ -11,7 +11,7 @@ src/main/script_machine.cpp	00112698	0011AE78	00248FE0	00259938	-	-
 src/main/player_mode.cpp	001D29C8	001D36F0	0024DB20	00274F38	-	-
 src/main/object_host_functions.cpp	001000C8	00112698	00248D80	002505D8	-	-
 src/main/movie_player.cpp	0018D8E0	0018F988	0024B438	002699B0	-	-
-src/main/gauge_collider.cpp	001963D8	00198980	0024C860	0026A710	-	-
+src/main/swamp_skiff.cpp	001963D8	00198980	0024C860	0026A710	-	-
 src/main/pause_menu.cpp	00193210	001963D8	0024B660	00269CD8	-	-
 src/lib/divide.c	001FAE38	001FB528	0024ECB0	-	-	-
 src/lib/remainder.c	001FB790	001FBDF8	0024EDB0	-	-	-
@@ -70,7 +70,7 @@ src/main/camera_controller.cpp	00149398	0014ABD0	00249EA0	00261BF0	-	-
 src/main/item_column.cpp	0014ABD0	0014B0C0	-	-	-	-
 src/main/symmetric_solve.cpp	0014B0C0	0014B550	-	-	-	-
 src/main/agent_registration.cpp	0014B550	0014B6A8	-	-	0027C008	-
-src/main/gauge_manager.cpp	0014B6A8	0014D0A8	00249EF0	00261C90	0027C00C	-
+src/main/chicken_hunt.cpp	0014B6A8	0014D0A8	00249EF0	00261C90	0027C00C	-
 src/main/pose_source.cpp	0011E560	001233C0	00249870	00260E60	-	-
 src/main/placed_object.cpp	001233C0	00130168	002499F0	00260E70	-	-
 src/main/curve_segment.cpp	00130168	00130F48	00249C90	-	-	-

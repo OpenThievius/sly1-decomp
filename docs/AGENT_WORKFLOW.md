@@ -267,7 +267,7 @@ Measured on this compiler; add to this list when you learn something.
     on 8 in every file, and a file that holds only words aligns its `.bss` to 4 (`objdump -h`
     of file_149398.o: `.bss 2**2`), so the two statics D_0027C008 and D_0027C00C can be two
     files' `.bss`. Built whole, the cuts at 0x14A7B8, 0x14A888, 0x14ABD0, 0x14B608 and
-    0x14B6A8 all printed `MATCH`. The cut is at 0x14B6A8 (gauge_manager.cpp), where the second
+    0x14B6A8 all printed `MATCH`. The cut is at 0x14B6A8 (chicken_hunt.cpp), where the second
     file's data provably begins; the functions before it could belong to either file or a third.
     They are now three files cut by role only (item_column.cpp, symmetric_solve.cpp,
     agent_registration.cpp), and file_149398.cpp is camera_controller.cpp, ending at 0x14ABD0.

@@ -24,7 +24,7 @@ func_001891C0	TransformMatrixByObject	builds a matrix from the object's rotation
 func_00189230	VectorToAngles	atan2(y, x) and atan2(z, sqrt(x*x + y*y)) stored through the two output pointers
 func_001892A0	BuildYawPitchMatrix	multiplies a rotation by the yaw about z with one by the negated pitch about y (BuildAxisAngleMatrix twice) into a 3x3 matrix (GetTargetCameraControllerEyePosition)
 func_00189350	BuildBasisFromX	BuildBasisFromXAndZHint with the unit z vector as the hint
-func_00189378	RotateMatrixUpright	builds the rotation that turns the matrix's row 2 onto the unit z vector (BuildShortestArcRotation) and, given an output, writes the matrix's rows rotated by it; StepGaugeCollider, StepPathFollower and a dozen others call it
+func_00189378	RotateMatrixUpright	builds the rotation that turns the matrix's row 2 onto the unit z vector (BuildShortestArcRotation) and, given an output, writes the matrix's rows rotated by it; StepSwampSkiff, StepPathFollower and a dozen others call it
 func_00189438	InvertSquareMatrix	same elimination for n by n floats on a scratch copy taken between PushBackMemoryMark and PopBackMemoryMark; returns 0 when singular
 func_001897F0	InvertMatrix3x3	Gauss-Jordan elimination with row pivoting on a copy, starting from an identity table; returns 0 when a pivot is 0
 func_00189AF0	InvertMatrix4x4	calls InvertSquareMatrix with dimension 4

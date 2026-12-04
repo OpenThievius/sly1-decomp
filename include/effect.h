@@ -64,7 +64,7 @@ struct T219CHook {
 // (func_00148298, func_00148FF0, func_001999D0). Six rows of floats, then the function the
 // record runs with its owner (+0x134) when it ends (func_001A0F88). The block is 16-aligned:
 // InitCameraSpaceEffect (func_001A0C98) copies its sixth row (+0x50) with one lq. So D_0026A970
-// starts object_gatherer.cpp's .data on 16, 8 bytes after gauge_collider.cpp's ends (the
+// starts object_gatherer.cpp's .data on 16, 8 bytes after swamp_skiff.cpp's ends (the
 // linker's padding).
 struct __attribute__((aligned(16))) T219C_Params {
     f32 rows[24];                   // 0x00

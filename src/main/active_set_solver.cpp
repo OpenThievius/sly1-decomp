@@ -18,7 +18,7 @@
 // solver's own functions begin at InitActiveSetSolver. The name is ours, after its role.
 #include "common.h"
 #include "asm_functions.h"
-#include "gauge_manager.h"
+#include "chicken_hunt.h"
 #include "asm_func.h"
 #include "pooled_object.h"
 #include "masked_collider.h"

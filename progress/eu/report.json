@@ -14714,7 +14714,7 @@
    }
   },
   {
-   "name": "game/gauge_manager",
+   "name": "game/chicken_hunt",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "6632",
@@ -14821,7 +14821,7 @@
      "address": "2416",
      "metadata": {
       "virtual_address": "1360584",
-      "demangled_name": "InitGaugeManager"
+      "demangled_name": "InitChickenHuntManager"
      }
     },
     {
@@ -14831,7 +14831,7 @@
      "address": "2704",
      "metadata": {
       "virtual_address": "1360872",
-      "demangled_name": "BlendParamSets"
+      "demangled_name": "StartChickenHuntManager"
      }
     },
     {
@@ -14841,7 +14841,7 @@
      "address": "3144",
      "metadata": {
       "virtual_address": "1361312",
-      "demangled_name": "ComputeGaugeOutputs"
+      "demangled_name": "ComputeChickenHuntRates"
      }
     },
     {
@@ -14851,7 +14851,7 @@
      "address": "3904",
      "metadata": {
       "virtual_address": "1362072",
-      "demangled_name": "ApplyGaugeRatioToEffect"
+      "demangled_name": "ApplyChickenHuntRatioToScatter"
      }
     },
     {
@@ -14861,7 +14861,7 @@
      "address": "4032",
      "metadata": {
       "virtual_address": "1362200",
-      "demangled_name": "FinishGaugeOnTimeout"
+      "demangled_name": "EndChickenHuntOnTimeout"
      }
     },
     {
@@ -14871,7 +14871,7 @@
      "address": "4152",
      "metadata": {
       "virtual_address": "1362320",
-      "demangled_name": "UpdateGaugeManager"
+      "demangled_name": "UpdateChickenHuntManager"
      }
     },
     {
@@ -14881,7 +14881,7 @@
      "address": "4320",
      "metadata": {
       "virtual_address": "1362488",
-      "demangled_name": "ShowGaugeManagerDisplays"
+      "demangled_name": "ShowChickenHuntDisplays"
      }
     },
     {
@@ -14891,7 +14891,7 @@
      "address": "4472",
      "metadata": {
       "virtual_address": "1362640",
-      "demangled_name": "GetGaugeParams"
+      "demangled_name": "GetChickenHuntParams"
      }
     },
     {
@@ -14901,7 +14901,7 @@
      "address": "4496",
      "metadata": {
       "virtual_address": "1362664",
-      "demangled_name": "AppendGaugeSlot"
+      "demangled_name": "AppendChickenHuntSpawn"
      }
     },
     {
@@ -14911,7 +14911,7 @@
      "address": "4528",
      "metadata": {
       "virtual_address": "1362696",
-      "demangled_name": "RunGaugeTimedEvent"
+      "demangled_name": "ReleaseBombRoosterPair"
      }
     },
     {
@@ -14921,7 +14921,7 @@
      "address": "5376",
      "metadata": {
       "virtual_address": "1363544",
-      "demangled_name": "ActivateRandomGaugeSlot"
+      "demangled_name": "ReleaseChickenAtRandomSpawn"
      }
     },
     {
@@ -14931,7 +14931,7 @@
      "address": "5832",
      "metadata": {
       "virtual_address": "1364000",
-      "demangled_name": "CountDownGaugeContacts"
+      "demangled_name": "RemoveBombRooster"
      }
     },
     {
@@ -14941,7 +14941,7 @@
      "address": "5920",
      "metadata": {
       "virtual_address": "1364088",
-      "demangled_name": "AddToGaugeAmount"
+      "demangled_name": "CountWhackedChicken"
      }
     },
     {
@@ -14951,7 +14951,7 @@
      "address": "6280",
      "metadata": {
       "virtual_address": "1364448",
-      "demangled_name": "HandleGaugeManagerNotification"
+      "demangled_name": "HandleChickenHuntManagerNotification"
      }
     }
    ],
@@ -14960,7 +14960,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/gauge_manager.cpp"
+    "source_path": "src/main/chicken_hunt.cpp"
    }
   },
   {
@@ -27501,7 +27501,7 @@
    }
   },
   {
-   "name": "game/gauge_collider",
+   "name": "game/swamp_skiff",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "9560",
@@ -27568,7 +27568,7 @@
      "address": "1376",
      "metadata": {
       "virtual_address": "1668736",
-      "demangled_name": "InitGaugeCollider"
+      "demangled_name": "InitSwampSkiff"
      }
     },
     {
@@ -27578,7 +27578,7 @@
      "address": "1512",
      "metadata": {
       "virtual_address": "1668872",
-      "demangled_name": "LoadGaugeCollider"
+      "demangled_name": "LoadSwampSkiff"
      }
     },
     {
@@ -27588,7 +27588,7 @@
      "address": "1568",
      "metadata": {
       "virtual_address": "1668928",
-      "demangled_name": "StartGaugeCollider"
+      "demangled_name": "StartSwampSkiff"
      }
     },
     {
@@ -27598,7 +27598,7 @@
      "address": "1952",
      "metadata": {
       "virtual_address": "1669312",
-      "demangled_name": "StepGaugeCollider"
+      "demangled_name": "StepSwampSkiff"
      }
     },
     {
@@ -27618,7 +27618,7 @@
      "address": "2776",
      "metadata": {
       "virtual_address": "1670136",
-      "demangled_name": "UpdateGaugeCollider"
+      "demangled_name": "UpdateSwampSkiff"
      }
     },
     {
@@ -27628,7 +27628,7 @@
      "address": "3552",
      "metadata": {
       "virtual_address": "1670912",
-      "demangled_name": "FindHeldObjectAhead"
+      "demangled_name": "FindUnlitTorchAhead"
      }
     },
     {
@@ -27638,7 +27638,7 @@
      "address": "4096",
      "metadata": {
       "virtual_address": "1671456",
-      "demangled_name": "ApplyGaugeColliderRatioToEffect"
+      "demangled_name": "ApplySwampSkiffRatioToScatter"
      }
     },
     {
@@ -27648,7 +27648,7 @@
      "address": "4224",
      "metadata": {
       "virtual_address": "1671584",
-      "demangled_name": "EndGaugeColliderTimer"
+      "demangled_name": "EndSwampSkiffOnTimeout"
      }
     },
     {
@@ -27658,7 +27658,7 @@
      "address": "4352",
      "metadata": {
       "virtual_address": "1671712",
-      "demangled_name": "HandleGaugeColliderActivation"
+      "demangled_name": "HandleSwampSkiffActivation"
      }
     },
     {
@@ -27668,7 +27668,7 @@
      "address": "4384",
      "metadata": {
       "virtual_address": "1671744",
-      "demangled_name": "ControlGaugeCollider"
+      "demangled_name": "ControlSwampSkiff"
      }
     },
     {
@@ -27678,7 +27678,7 @@
      "address": "5040",
      "metadata": {
       "virtual_address": "1672400",
-      "demangled_name": "UpdateGaugeColliderVisibility"
+      "demangled_name": "ShowSwampSkiffDisplays"
      }
     },
     {
@@ -27688,7 +27688,7 @@
      "address": "5232",
      "metadata": {
       "virtual_address": "1672592",
-      "demangled_name": "PlaceObjectAtRandomNode"
+      "demangled_name": "SpawnPiranhaAtRandomNode"
      }
     },
     {
@@ -27698,7 +27698,7 @@
      "address": "5680",
      "metadata": {
       "virtual_address": "1673040",
-      "demangled_name": "ReleaseObjectNode"
+      "demangled_name": "ReleasePiranhaSpawnNode"
      }
     },
     {
@@ -27708,7 +27708,7 @@
      "address": "5776",
      "metadata": {
       "virtual_address": "1673136",
-      "demangled_name": "ComputeGaugeColliderContactValue"
+      "demangled_name": "ComputeSwampSkiffContactValue"
      }
     },
     {
@@ -27718,7 +27718,7 @@
      "address": "5808",
      "metadata": {
       "virtual_address": "1673168",
-      "demangled_name": "ApplyGaugeColliderAttachedSetContact"
+      "demangled_name": "ApplySwampSkiffAttachedSetContact"
      }
     },
     {
@@ -27728,7 +27728,7 @@
      "address": "6968",
      "metadata": {
       "virtual_address": "1674328",
-      "demangled_name": "HandleGaugeColliderNotification"
+      "demangled_name": "HandleSwampSkiffNotification"
      }
     },
     {
@@ -27848,7 +27848,7 @@
      "address": "9544",
      "metadata": {
       "virtual_address": "1676904",
-      "demangled_name": "StartGaugeCountedObject"
+      "demangled_name": "StartTikiTorch"
      }
     }
    ],
@@ -27857,7 +27857,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/gauge_collider.cpp"
+    "source_path": "src/main/swamp_skiff.cpp"
    }
   },
   {
@@ -31713,7 +31713,7 @@
      "address": "7320",
      "metadata": {
       "virtual_address": "1756232",
-      "demangled_name": "GetGaugeAmountCaptionHoldTime"
+      "demangled_name": "GetMinigameCountCaptionHoldTime"
      }
     },
     {
@@ -31723,7 +31723,7 @@
      "address": "7336",
      "metadata": {
       "virtual_address": "1756248",
-      "demangled_name": "GetGaugeColliderCaptionHoldTime"
+      "demangled_name": "GetSwampSkiffFuelCaptionHoldTime"
      }
     },
     {

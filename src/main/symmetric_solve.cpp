@@ -16,7 +16,7 @@
 #include "effect.h"
 #include "screen_element.h"
 #include "font.h"
-#include "gauge_manager.h"
+#include "chicken_hunt.h"
 #include "pooled_object.h"
 #include "masked_collider.h"
 #include "object_link.h"

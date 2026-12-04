@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x14B6A8 to 0x14D0A8 (its .rodata from 0x249EF0, its .data from 0x261C90, its
-// .bss from 0x27C00C): the rest of class 0x11 (from func_0014B6A8), class 0x12, class 0x68 and
-// the gauge manager. Its .rodata provably starts here: func_0014B6A8's FLT_MAX lies on 16 at
+// .bss from 0x27C00C): the rest of the chickens (class 0x11, from func_0014B6A8), the bomb roosters
+// (class 0x12) and the chicken hunt's manager (class 0x68) of Down Home Cooking. Its .rodata provably starts here: func_0014B6A8's FLT_MAX lies on 16 at
 // 0x249EF0, after 12 bytes of zeros that follow func_00149760's last jump table, the linker's
 // padding before a new file's .rodata. Its start in the code is a choice: any function start
 // from 0x14A7B8 to 0x14B6A8 links to the same bytes, and the functions between them could belong
 // to camera_controller.cpp, to this file or to a third (camera_controller.cpp says why; they
 // are now item_column.cpp, symmetric_solve.cpp and agent_registration.cpp, cut by role only). Classes 0x11, 0x12
 // and 0x68 share it, since all three read the static D_0027C00C. Its name is ours, after its
-// largest family, the gauge manager (class 0x68), which holds most of its code.
+// largest family, the chicken hunt manager (class 0x68), which holds most of its code.
 #include "point_graph_object.h"
 #include "common.h"
+#include "minigame_stage.h"
 #include "hit_kind.h"
 #include "asm_func.h"
 #include "switched_collider.h"
@@ -21,7 +22,7 @@
 #include "effect.h"
 #include "screen_element.h"
 #include "font.h"
-#include "gauge_manager.h"
+#include "chicken_hunt.h"
 #include "pooled_object.h"
 #include "masked_collider.h"
 #include "object_link.h"
@@ -90,16 +91,16 @@ s32 HandleAgentObjectEvent(Agent* self, AgentHit* ev);
 #include "sin_cos_pair.h"
 
 
-void CountDownGaugeContacts(GaugeManager* self, BombRoosterAgent* agent);
+void RemoveBombRooster(ChickenHuntManager* self, BombRoosterAgent* agent);
 
 extern u8 g_camera[];
 extern u8 g_zeroVector[];
 extern u8 g_zeroVector[];
 
-void ApplyGaugeRatioToEffect(GaugeManager* self);
+void ApplyChickenHuntRatioToScatter(ChickenHuntManager* self);
 extern f32 g_gameClock[];
-void RunGaugeTimedEvent(GaugeManager* self);
-void ActivateRandomGaugeSlot(GaugeManager* self);
+void ReleaseBombRoosterPair(ChickenHuntManager* self);
+void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
 // The active collider seen as its table of slots: slot 81 (func_0014C6E0, func_0014CDC8).
 typedef void (*ColliderSlotFn)(void* self);
 
@@ -110,15 +111,15 @@ extern f32 g_gameTime[];
 
 struct StateGraph;
 
-void ComputeGaugeOutputs(GaugeManager* self);
+void ComputeChickenHuntRates(ChickenHuntManager* self);
 extern f32 g_gameTime[];
 
-void AddToGaugeAmount(GaugeManager* self, ChickenAgent* arg);
+void CountWhackedChicken(ChickenHuntManager* self, ChickenAgent* arg);
 typedef s32 (*ColliderQueryFn)(void* self);
 
 struct ColliderQuerySlots { ColliderQueryFn* vtbl; };
 
-void ComputeGaugeOutputs(GaugeManager* self);
+void ComputeChickenHuntRates(ChickenHuntManager* self);
 extern f32 g_gameTime[];
 extern u8 g_zeroVector[];
 extern u8 g_zeroVector[];
@@ -126,17 +127,17 @@ extern u8 g_zeroVector[];
 extern u8 g_zeroVector[];
 
 typedef void (*TimerDoneFn)(void* self);
-void FinishGaugeOnTimeout(TimerElement* timer, s32 mode);
+void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
 
-// The coefficients of a quadratic in the gauge fraction (GaugeCurve::Eval).
+// The coefficients of a quadratic in the count's fraction (ChickenHuntCurve::Eval).
 struct Quadratic {
     f32 a;
     f32 b;
     f32 c;
 };
 
-// The helpers func_0014C2F0 maps the gauge fraction with: a quadratic, a clamp, a blend.
-struct GaugeCurve {
+// The helpers func_0014C2F0 maps the count's fraction with: a quadratic, a clamp, a blend.
+struct ChickenHuntCurve {
     static f32 Eval(Quadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
     static f32 Limit(f32 g, f32 lo, f32 hi)
     {
@@ -147,9 +148,9 @@ struct GaugeCurve {
     static f32 Lerp(f32 s, f32 a, f32 b) { return (1.0f - s) * a + s * b; }
 };
 
-// GaugeManager::blend, the blend of the two parameter sets, as func_0014C2F0 reads it: pairs of
+// ChickenHuntManager::blend, the blend of the two parameter sets, as func_0014C2F0 reads it: pairs of
 // limits and the quadratics that pick between them.
-struct BlendedGaugeParams {
+struct BlendedChickenHuntParams {
     f32 agentCountFrom;
     f32 agentCountTo;
     u8 pad08[8];
@@ -183,12 +184,12 @@ struct BlendedGaugeParams {
 extern f32 g_gameClock[];
 
 // The file's statics (.bss from 0x27C00C).
-static GaugeManager* g_gaugeManager;  // the gauge manager, set by its set-up (func_0014C018)
+static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, set by its set-up (func_0014C018)
 
-s32 g_agentGoalPeriod = 4;
-f32 g_agentNearRadius = 900.0f;
-f32 g_agentFarRadius = 1200.0f;
-ObjectLink g_gaugeManagerLinks[3] = { { 5, 0x3F8, 0x420 }, { 5, 0x3F9, 0x424 }, { 1, 0x3FA, 0x428 } };
+s32 g_chickenGoalPeriod = 4;
+f32 g_chickenNearRadius = 900.0f;
+f32 g_chickenFarRadius = 1200.0f;
+ObjectLink g_chickenHuntManagerLinks[3] = { { 5, 0x3F8, 0x420 }, { 5, 0x3F9, 0x424 }, { 1, 0x3FA, 0x428 } };
 
 extern s32 g_frameCount;
 typedef ChickenAgent* (*TargetOfFn)(ChickenAgent* self);
@@ -203,7 +204,7 @@ void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
     switch (self->state) {
     case 12:
     case 13:
-        if (g_frameCount % g_agentGoalPeriod == self->number % g_agentGoalPeriod) {
+        if (g_frameCount % g_chickenGoalPeriod == self->number % g_chickenGoalPeriod) {
             f32 step = 0.3926991f;
             f32 best = 3.40282347e+38f;
             f32 angle = self->heading;
@@ -338,12 +339,12 @@ s32 CanChickenAgentSeeTarget(ChickenAgent* self)
     u128 gap2 = gap;
     f32 dist = Vu0::ToFloat(Vu0::Length(gap));
     if (self->targetNear != 0) {
-        if (g_agentFarRadius < dist) {
+        if (g_chickenFarRadius < dist) {
             self->targetNear = 0;
         }
         return self->targetNear;
     }
-    if (dist < g_agentNearRadius) {
+    if (dist < g_chickenNearRadius) {
         u128 facing = Vu0::NormalizeOr(Vu0::Q(target->v150), Vu0::Q(g_unitXVector));
         u128 facing2 = facing;
         u128 toward = Vu0::NormalizeOr(gap2, Vu0::Q(g_unitXVector));
@@ -354,7 +355,7 @@ s32 CanChickenAgentSeeTarget(ChickenAgent* self)
     return self->targetNear;
 }
 
-// Event handler of a numbered agent: ignored in states 0xB and 0x10; otherwise the agent's own
+// Event handler of a chicken: ignored in states 0xB and 0x10; otherwise the agent's own
 // handler, which then clears its targetNear flag.
 s32 HandleChickenAgentObjectEvent(ChickenAgent* self, void* event)
 {
@@ -371,19 +372,19 @@ s32 HandleChickenAgentObjectEvent(ChickenAgent* self, void* event)
     return 1;
 }
 
-// State change of a numbered agent: state 0xB adds it to the gauge amount and frees its slot;
+// State change of a chicken: state 0xB adds it to the count and frees its slot;
 // state 0xC frees its slot and sets its animation speed from the manager.
 void EnterChickenAgentState(ChickenAgent* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     switch (self->state) {
     case 0xB:
-        AddToGaugeAmount(g_gaugeManager, self);
-        if (((GaugeSlot*)self->slot) != 0) { ((GaugeSlot*)self->slot)->taken = 0; self->slot = 0; }
+        CountWhackedChicken(g_chickenHuntManager, self);
+        if (((ChickenHuntSpawn*)self->slot) != 0) { ((ChickenHuntSpawn*)self->slot)->taken = 0; self->slot = 0; }
         break;
     case 0xC:
-        if (((GaugeSlot*)self->slot) != 0) { ((GaugeSlot*)self->slot)->taken = 0; self->slot = 0; }
-        SetAnimationPlayerSpeed(self->statePlayer, g_gaugeManager->speed448);
+        if (((ChickenHuntSpawn*)self->slot) != 0) { ((ChickenHuntSpawn*)self->slot)->taken = 0; self->slot = 0; }
+        SetAnimationPlayerSpeed(self->statePlayer, g_chickenHuntManager->chickenRunSpeed);
         break;
     }
 }
@@ -410,7 +411,7 @@ s32 ChooseBombRoosterAgentState(BombRoosterAgent* self)
     return result;
 }
 
-// Whether the contact agent can be used: not while the pad select flag is held, and not in
+// Whether the bomb rooster can be used: not while the pad select flag is held, and not in
 // states 0xB or 0x10.
 s32 CanBombRoosterAgentSeeTarget(BombRoosterAgent* self)
 {
@@ -419,7 +420,7 @@ s32 CanBombRoosterAgentSeeTarget(BombRoosterAgent* self)
     return 1;
 }
 
-// Event handler of a contact agent: ignored in states 0xB and 0x10; otherwise the agent's own
+// Event handler of a bomb rooster: ignored in states 0xB and 0x10; otherwise the agent's own
 // handler, and when the active switched collider is the one hit it sends it a hit request (slot
 // 0x50).
 s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ListedAgentView** slot)
@@ -436,22 +437,22 @@ s32 HandleBombRoosterAgentObjectEvent(BombRoosterAgent* self, ListedAgentView** 
     return 1;
 }
 
-// State change of a contact agent: state 0xB counts one contact down on the manager and frees its
+// State change of a bomb rooster: state 0xB counts one contact down on the manager and frees its
 // slot; state 0xC frees its slot and sets its animation speed from its own clip speed.
 void EnterBombRoosterAgentState(BombRoosterAgent* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     switch (self->state) {
     case 0xB:
-        CountDownGaugeContacts(g_gaugeManager, self);
-        if (((GaugeSlot*)self->slot) != 0) {
-            ((GaugeSlot*)self->slot)->taken = 0;
+        RemoveBombRooster(g_chickenHuntManager, self);
+        if (((ChickenHuntSpawn*)self->slot) != 0) {
+            ((ChickenHuntSpawn*)self->slot)->taken = 0;
             self->slot = 0;
         }
         break;
     case 0xC:
-        if (((GaugeSlot*)self->slot) != 0) {
-            ((GaugeSlot*)self->slot)->taken = 0;
+        if (((ChickenHuntSpawn*)self->slot) != 0) {
+            ((ChickenHuntSpawn*)self->slot)->taken = 0;
             self->slot = 0;
         }
         SetAnimationPlayerSpeed(self->statePlayer, self->clipSpeed);
@@ -459,45 +460,45 @@ void EnterBombRoosterAgentState(BombRoosterAgent* self, s32 evt, Animation* arg)
     }
 }
 
-extern const GaugeParams g_defaultGaugeParams = {
+extern const ChickenHuntParams g_defaultChickenHuntParams = {
     { 0x41000000, 0x40C00000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x3E99999A, 0x3F19999A, 0x3F4CCCCD, 0x3FA66666, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x3E99999A },
     { 3.5f, 5.0f }, { 2.0f, 2.5f },
     { 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x3F59999A, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000, 0x3F4CCCCD, 0x3F800000, 0x00000000, 0x00000000, 0x00000000, 0x3F800000, 0x00000000, 0x00000000 }
 };
 
-// Sets the gauge manager's defaults: a maximum amount of 50, a 90 second timer, the default gauge
+// Sets the chicken hunt manager's defaults: a maximum amount of 50, a 90 second timer, the default
 // parameter set for both sets (the second with two ranges set to 12), and registers itself as the
-// one gauge manager.
-void InitGaugeManager(GaugeManager* self)
+// one chicken hunt manager.
+void InitChickenHuntManager(ChickenHuntManager* self)
 {
     InitPlacedObject(self);
-    self->maxAmount = 50;
-    self->timerSeconds = 90.0f;
-    GaugeParams params = g_defaultGaugeParams;
+    self->chickenGoal = 50;
+    self->timeLimit = 90.0f;
+    ChickenHuntParams params = g_defaultChickenHuntParams;
     self->params0 = params;
     self->params1 = params;
     self->params1.p44.Set(12.0f, 12.0f);
     self->params1.p4C.Set(12.0f, 12.0f);
     self->timer.Init();
-    self->nextContactTime = 3.4028235e+38f;
-    self->maxBombRoosterAgents = 2;
-    self->contactsStarted = 0;
-    g_gaugeManager = self;
+    self->nextRoosterTime = 3.4028235e+38f;
+    self->maxBombRoosters = 2;
+    self->roostersStarted = 0;
+    g_chickenHuntManager = self;
 }
 
-// Start of the gauge manager: resolves its links, creates its state walker (at key 0x3FB), finds
+// Start of the chicken hunt manager: resolves its links, creates its state walker (at CHICKEN_HUNT_STAGE_START), finds
 // the slots' objects, animations and anchors, and blends its two parameter sets (44 floats) by a
 // quadratic of the current entry's value, then computes the outputs.
-void BlendParamSets(GaugeManager* self)
+void StartChickenHuntManager(ChickenHuntManager* self)
 {
     s32 i = 0;
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 3, g_gaugeManagerLinks);
-    self->device = CreateStateWalker((StateGraph*)self->deviceGraph, 0, 0x3FB, 0);
-    GetStateWalkerCurrentKey((StateWalker*)self->device, &self->tag430);
-    AddStateWalkerListener((StateWalker*)self->device, (PlacedObject**)self);
-    for (; i < self->slotCount; i++) {
-        GaugeSlot* s = &self->slots[i];
+    ResolveObjectLinks(self, 3, g_chickenHuntManagerLinks);
+    self->stageWalker = CreateStateWalker((StateGraph*)self->stageGraph, 0, CHICKEN_HUNT_STAGE_START, 0);
+    GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &self->lastStage);
+    AddStateWalkerListener((StateWalker*)self->stageWalker, (PlacedObject**)self);
+    for (; i < self->spawnCount; i++) {
+        ChickenHuntSpawn* s = &self->spawns[i];
         BaseObject* n = FindFirstObjectByIdMode4(self->world, s->id, self);
         s->obj = n;
         s->animation = FindFirstObjectByIdMode1(n->world, 0x3F7, n);
@@ -523,46 +524,46 @@ void BlendParamSets(GaugeManager* self)
     for (u32 k = 0; k < 44; k++) {
         *po++ = u * *pa++ + t * *pb++;
     }
-    self->maxSlotAgents = (s32)self->blend[0];
-    ComputeGaugeOutputs(self);
+    self->maxChickens = (s32)self->blend[0];
+    ComputeChickenHuntRates(self);
 }
 
-// Recomputes the gauge manager's outputs from its fill (amount over maxAmount): each output
+// Recomputes the chicken hunt manager's outputs from its fill (amount over maxAmount): each output
 // (delay and wait ranges, two more values and the maximum number of slot agents) is a blend
 // between two values by a curve of the fill; also starts the contact timer once the fill passes
 // the trigger fraction.
-void ComputeGaugeOutputs(GaugeManager* o)
+void ComputeChickenHuntRates(ChickenHuntManager* o)
 {
-    f32 t = GaugeCurve::Limit((f32)o->amount / (f32)o->maxAmount, 0.0f, 1.0f);
-    BlendedGaugeParams* p = (BlendedGaugeParams*)o->blend;
+    f32 t = ChickenHuntCurve::Limit((f32)o->chickenCount / (f32)o->chickenGoal, 0.0f, 1.0f);
+    BlendedChickenHuntParams* p = (BlendedChickenHuntParams*)o->blend;
     f32 s;
 
-    s = GaugeCurve::Limit(GaugeCurve::Eval(&p->q30, t), g_unitRange.lo, g_unitRange.hi);
-    o->delayMin = GaugeCurve::Lerp(s, p->delayMinFrom, p->delayMinTo);
-    o->delayMax = GaugeCurve::Lerp(s, p->delayMaxFrom, p->delayMaxTo);
+    s = ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&p->q30, t), g_unitRange.lo, g_unitRange.hi);
+    o->chickenDelayMin = ChickenHuntCurve::Lerp(s, p->delayMinFrom, p->delayMinTo);
+    o->chickenDelayMax = ChickenHuntCurve::Lerp(s, p->delayMaxFrom, p->delayMaxTo);
 
-    s = GaugeCurve::Limit(GaugeCurve::Eval(&p->q60, t), g_unitRange.lo, g_unitRange.hi);
-    o->waitMin = GaugeCurve::Lerp(s, p->waitMinFrom, p->waitMinTo);
-    o->waitMax = GaugeCurve::Lerp(s, p->waitMaxFrom, p->waitMaxTo);
+    s = ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&p->q60, t), g_unitRange.lo, g_unitRange.hi);
+    o->roosterWaitMin = ChickenHuntCurve::Lerp(s, p->waitMinFrom, p->waitMinTo);
+    o->roosterWaitMax = ChickenHuntCurve::Lerp(s, p->waitMaxFrom, p->waitMaxTo);
 
-    o->clipSpeed = GaugeCurve::Lerp(GaugeCurve::Limit(GaugeCurve::Eval(&p->q80, t), g_unitRange.lo, g_unitRange.hi), p->clipSpeedFrom, p->clipSpeedTo);
+    o->clipSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&p->q80, t), g_unitRange.lo, g_unitRange.hi), p->clipSpeedFrom, p->clipSpeedTo);
 
-    o->speed448 = GaugeCurve::Lerp(GaugeCurve::Limit(GaugeCurve::Eval(&p->qA0, t), g_unitRange.lo, g_unitRange.hi), p->speedFrom, p->speedTo);
+    o->chickenRunSpeed = ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&p->qA0, t), g_unitRange.lo, g_unitRange.hi), p->speedFrom, p->speedTo);
 
-    o->maxSlotAgents = (s32)GaugeCurve::Lerp(GaugeCurve::Limit(GaugeCurve::Eval(&p->q10, t), g_unitRange.lo, g_unitRange.hi), p->agentCountFrom, p->agentCountTo);
+    o->maxChickens = (s32)ChickenHuntCurve::Lerp(ChickenHuntCurve::Limit(ChickenHuntCurve::Eval(&p->q10, t), g_unitRange.lo, g_unitRange.hi), p->agentCountFrom, p->agentCountTo);
 
-    if (p->triggerFraction < t && o->contactsStarted == 0) {
-        o->contactsStarted = 1;
-        o->nextContactTime = g_gameClock[1];
+    if (p->triggerFraction < t && o->roostersStarted == 0) {
+        o->roostersStarted = 1;
+        o->nextRoosterTime = g_gameClock[1];
     }
 }
 
-// Sets the scatter effect's levels from the gauge: 1 - 0.8 * (amount / maximum), the ratio
+// Sets the scatter effect's levels from the count: 1 - 0.8 * (amount / maximum), the ratio
 // clamped to 0..1.
-void ApplyGaugeRatioToEffect(GaugeManager* self)
+void ApplyChickenHuntRatioToScatter(ChickenHuntManager* self)
 {
     f32 one = 1.0f;
-    f32 ratio = (f32)self->amount / (f32)self->maxAmount;
+    f32 ratio = (f32)self->chickenCount / (f32)self->chickenGoal;
     f32 c;
     if (ratio < 0.0f) {
         c = 0.0f;
@@ -575,34 +576,34 @@ void ApplyGaugeRatioToEffect(GaugeManager* self)
 }
 
 // Timer callback: when the timer ends (mode 1) and the manager's state walker is not heading to or
-// in state 0x3FE, sends it to state 0x3FF and applies the gauge ratio to the effect.
-void FinishGaugeOnTimeout(TimerElement* timer, s32 mode)
+// already won, sends it to CHICKEN_HUNT_STAGE_TIMED_OUT and applies the count's ratio to the effect.
+void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode)
 {
     if (mode == 1) {
         s32 t[2];
-        GetStateWalkerTargetKey((StateWalker*)g_gaugeManager->device, &t[0]);
-        GetStateWalkerCurrentKey((StateWalker*)g_gaugeManager->device, &t[1]);
-        if (t[0] != 0x3FE && t[1] != 0x3FE) {
-            SetStateWalkerTarget((StateWalker*)g_gaugeManager->device, 0x3FF);
-            ApplyGaugeRatioToEffect(g_gaugeManager);
+        GetStateWalkerTargetKey((StateWalker*)g_chickenHuntManager->stageWalker, &t[0]);
+        GetStateWalkerCurrentKey((StateWalker*)g_chickenHuntManager->stageWalker, &t[1]);
+        if (t[0] != CHICKEN_HUNT_STAGE_WON && t[1] != CHICKEN_HUNT_STAGE_WON) {
+            SetStateWalkerTarget((StateWalker*)g_chickenHuntManager->stageWalker, CHICKEN_HUNT_STAGE_TIMED_OUT);
+            ApplyChickenHuntRatioToScatter(g_chickenHuntManager);
         }
     }
 }
 
-// Per-frame update of the gauge manager: while its state walker is in state 0x3FD (the game is
-// on), runs the timed contact event and activates a random gauge slot when their times have come,
+// Per-frame update of the chicken hunt manager: while its state walker is in CHICKEN_HUNT_STAGE_PLAYING (the game is
+// on), runs the timed contact event and activates a random spawn when their times have come,
 // and calls slot 81 of the active switched collider.
-void UpdateGaugeManager(GaugeManager* self, f32 dt)
+void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt)
 {
     s32 tag;
     UpdatePlacedObject(self, dt);
-    GetStateWalkerCurrentKey((StateWalker*)self->device, &tag);
-    if (tag == 0x3FD) {
-        if (self->nextContactTime < g_gameClock[1]) {
-            RunGaugeTimedEvent(self);
+    GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &tag);
+    if (tag == CHICKEN_HUNT_STAGE_PLAYING) {
+        if (self->nextRoosterTime < g_gameClock[1]) {
+            ReleaseBombRoosterPair(self);
         }
-        if (self->nextSlotTime < g_gameClock[1]) {
-            ActivateRandomGaugeSlot(self);
+        if (self->nextChickenTime < g_gameClock[1]) {
+            ReleaseChickenAtRandomSpawn(self);
         }
         void* p = GetActiveSwitchedCollider();
         ColliderSlots* o = (ColliderSlots*)p;
@@ -610,46 +611,46 @@ void UpdateGaugeManager(GaugeManager* self, f32 dt)
     }
 }
 
-// Shows the gauge's amount caption and the timer while the manager is in state 0x3FD and nothing
+// Shows the count caption and the timer while the manager is in CHICKEN_HUNT_STAGE_PLAYING and nothing
 // else (menus, a fade) covers the screen; hides them otherwise.
-void ShowGaugeManagerDisplays(GaugeManager* self)
+void ShowChickenHuntDisplays(ChickenHuntManager* self)
 {
     s32 tag;
-    GetStateWalkerCurrentKey((StateWalker*)self->device, &tag);
+    GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &tag);
     s32 p = 0;
-    if (tag == 0x3FD) {
+    if (tag == CHICKEN_HUNT_STAGE_PLAYING) {
         p = AreMenusAndFadeClear();
     }
     if (p) {
-        g_gaugeAmountCaption.vt->show(&g_gaugeAmountCaption);
+        g_minigameCountCaption.vt->show(&g_minigameCountCaption);
         g_timerElement.vt->show(&g_timerElement);
     } else {
-        g_gaugeAmountCaption.vt->hide(&g_gaugeAmountCaption);
+        g_minigameCountCaption.vt->hide(&g_minigameCountCaption);
         g_timerElement.vt->hide(&g_timerElement);
     }
 }
 
 // The manager's parameter block for the set in use (0xB0 bytes each from +0x480).
-void* GetGaugeParams(GaugeManager* self)
+void* GetChickenHuntParams(ChickenHuntManager* self)
 {
     return &self->params0 + self->setIndex;
 }
 
 // Adds an entry with the given id to the manager's list of slots.
-void AppendGaugeSlot(GaugeManager* self, s32 value)
+void AppendChickenHuntSpawn(ChickenHuntManager* self, s32 value)
 {
-    s32 i = self->slotCount;
-    self->slotCount = i + 1;
-    self->slots[i].id = value;
+    s32 i = self->spawnCount;
+    self->spawnCount = i + 1;
+    self->spawns[i].id = value;
 }
 
 
-// Picks a free gauge slot for each of up to two agents: the farthest from the player (and, for the
+// Picks a free spawn for each of up to two agents: the farthest from the player (and, for the
 // second, from the first's place) among the slots on screen, then any. The slot's size is a named
 // stride (as DrawTrailRibbon's): its constant then lives across the loop without a register and is
 // rematerialised before the multiply, as retail's `li v1,20` shows; the position and rotation
 // pointers are set where they are used, so loop.c hoists them after the wait pointer's address.
-void RunGaugeTimedEvent(GaugeManager* self)
+void ReleaseBombRoosterPair(ChickenHuntManager* self)
 {
     Vec4 anchor;
     Vec4 pos;
@@ -658,22 +659,22 @@ void RunGaugeTimedEvent(GaugeManager* self)
     Vec4* posp;
     s32 made = 0;
     Vec4* rotp;
-    f32* wait = &self->waitMin;
+    f32* wait = &self->roosterWaitMin;
     s32 pass;
     s32 best;
     s32 i;
     f32 bestDist;
-    GaugeSlot* slot;
+    ChickenHuntSpawn* slot;
     void* player;
-    s32 slotSize = sizeof(GaugeSlot);
+    s32 slotSize = sizeof(ChickenHuntSpawn);
 
     do {
-        if (self->contactAgents >= 2) {
-            self->nextContactTime = 3.4028235e+38f;
+        if (self->bombRoostersOut >= 2) {
+            self->nextRoosterTime = 3.4028235e+38f;
             return;
         }
-        ChooseObjectPoolItem((ObjectPool*)self->contactPool);
-        if (((ObjectPool*)self->contactPool)->chosenItem == 0) {
+        ChooseObjectPoolItem((ObjectPool*)self->bombRoosterPool);
+        if (((ObjectPool*)self->bombRoosterPool)->chosenItem == 0) {
             return;
         }
         player = GetActiveSwitchedCollider();
@@ -681,8 +682,8 @@ void RunGaugeTimedEvent(GaugeManager* self)
         bestDist = 0.0f;
         pass = 0;
         do {
-            for (i = 0; i < self->slotCount; i++) {
-                GaugeSlot* cand = &self->slots[i];
+            for (i = 0; i < self->spawnCount; i++) {
+                ChickenHuntSpawn* cand = &self->spawns[i];
                 if (cand->taken != 0 || cand->key != 0) {
                     continue;
                 }
@@ -710,9 +711,9 @@ void RunGaugeTimedEvent(GaugeManager* self)
         if (best < 0) {
             return;
         }
-        ObjectPool* h = (ObjectPool*)self->contactPool;
+        ObjectPool* h = (ObjectPool*)self->bombRoosterPool;
         BombRoosterAgent* agent = (BombRoosterAgent*)h->chosenItem;
-        slot = (GaugeSlot*)((u8*)self->slots + best * slotSize);
+        slot = (ChickenHuntSpawn*)((u8*)self->spawns + best * slotSize);
         LaunchChosenPoolObject(h, 0);
         posp = &pos;
         rotp = &rot[0];
@@ -728,38 +729,38 @@ void RunGaugeTimedEvent(GaugeManager* self)
         CreateAnimationPlayerWithoutPresetTargets((Animation*)slot->animation, (BaseObject*)slot->obj, 0.0f, 1.0f, 0, (AnimationPlayer**)&slot->key);
         made++;
         AddAnimationPlayerRecordCallback((AnimationPlayer*)slot->key, (PlacedObject**)self);
-        self->contactAgents = self->contactAgents + 1;
-        self->nextContactTime = g_gameClock[1] + RandomFloatInRange(self->waitMin, wait[1]);
+        self->bombRoostersOut = self->bombRoostersOut + 1;
+        self->nextRoosterTime = g_gameClock[1] + RandomFloatInRange(self->roosterWaitMin, wait[1]);
         agent->slot = slot;
         slot->taken = 1;
         agent->clipSpeed = self->clipSpeed;
     } while (made < 2);
 }
 
-// Releases one pool object at a random free slot of the gauge manager (when fewer than the
+// Releases one pool object at a random free slot of the chicken hunt manager (when fewer than the
 // maximum are out): places it at the slot's anchor with no motion, starts the slot's animation on
 // it, counts it and sets the time of the next one from a random delay.
-void ActivateRandomGaugeSlot(GaugeManager* self)
+void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
 {
-    GaugeSlot* list[16];
+    ChickenHuntSpawn* list[16];
     f32 v0[4];
     f32 v1[12];
-    if (self->slotAgents >= self->maxSlotAgents) {
-        self->nextSlotTime = 3.4028235e+38f;
+    if (self->chickensOut >= self->maxChickens) {
+        self->nextChickenTime = 3.4028235e+38f;
         return;
     }
-    ChooseObjectPoolItem((ObjectPool*)self->slotPool);
-    if (!((ObjectPool*)self->slotPool)->chosenItem) return;
+    ChooseObjectPoolItem((ObjectPool*)self->chickenPool);
+    if (!((ObjectPool*)self->chickenPool)->chosenItem) return;
     s32 n = 0;
-    for (s32 i = 0; i < self->slotCount; i++) {
-        GaugeSlot* s = &self->slots[i];
+    for (s32 i = 0; i < self->spawnCount; i++) {
+        ChickenHuntSpawn* s = &self->spawns[i];
         if (!s->taken && !s->key) list[n++] = s;
     }
     if (n <= 0) return;
     s32 idx = RandomIntInRange(0, n - 1);
-    ObjectPool* h = (ObjectPool*)self->slotPool;
+    ObjectPool* h = (ObjectPool*)self->chickenPool;
     ChickenAgent* c = (ChickenAgent*)h->chosenItem;
-    GaugeSlot* s = list[idx];
+    ChickenHuntSpawn* s = list[idx];
     (void)LaunchChosenPoolObject(h, 0);
     GetObjectWorldPosition((BaseObject*)s->anchor, (Vec4*)v0);
     GetObjectWorldRotation((BaseObject*)s->anchor, (Mat3*)v1);
@@ -769,30 +770,30 @@ void ActivateRandomGaugeSlot(GaugeManager* self)
     c->desc02()->m21(c, (Vec4*)g_zeroVector);
     CreateAnimationPlayerWithoutPresetTargets((Animation*)s->animation, (BaseObject*)s->obj, 0.0f, 1.0f, 0, (AnimationPlayer**)&s->key);
     AddAnimationPlayerRecordCallback((AnimationPlayer*)s->key, (PlacedObject**)self);
-    self->slotAgents = self->slotAgents + 1;
-    f32 r = RandomFloatInRange(self->delayMin, self->delayMax);
-    self->nextSlotTime = (*(f32*)&g_gameTime) + r;
+    self->chickensOut = self->chickensOut + 1;
+    f32 r = RandomFloatInRange(self->chickenDelayMin, self->chickenDelayMax);
+    self->nextChickenTime = (*(f32*)&g_gameTime) + r;
     c->slot = s;
     s->taken = 1;
 }
 
-// One contact agent less on the manager; when it was at its maximum, picks the time of the next
+// One bomb rooster less on the manager; when it was at its maximum, picks the time of the next
 // contact event at random between waitMin and waitMax.
-void CountDownGaugeContacts(GaugeManager* self, BombRoosterAgent* agent)
+void RemoveBombRooster(ChickenHuntManager* self, BombRoosterAgent* agent)
 {
-    if (self->contactAgents == self->maxBombRoosterAgents) {
-        self->nextContactTime = g_gameTime[0] + RandomFloatInRange(self->waitMin, self->waitMax);
+    if (self->bombRoostersOut == self->maxBombRoosters) {
+        self->nextRoosterTime = g_gameTime[0] + RandomFloatInRange(self->roosterWaitMin, self->roosterWaitMax);
     }
-    self->contactAgents = self->contactAgents - 1;
+    self->bombRoostersOut = self->bombRoostersOut - 1;
 }
 
-// Adds an agent's value to the gauge's amount (kept between 0 and the maximum); at the maximum it
-// sends the state walker to key 0x3FE and puts every agent of kind 0x12 into state 0xB, and stops
+// Adds an agent's value to the count (kept between 0 and the maximum); at the maximum it
+// sends the state walker to CHICKEN_HUNT_STAGE_WON and puts every agent of kind 0x12 into state 0xB, and stops
 // the timer. Recomputes the outputs and gives back one slot.
-void AddToGaugeAmount(GaugeManager* self, ChickenAgent* arg)
+void CountWhackedChicken(ChickenHuntManager* self, ChickenAgent* arg)
 {
-    s32 hi = self->maxAmount;
-    s32 v = self->amount + arg->gaugeValue;
+    s32 hi = self->chickenGoal;
+    s32 v = self->chickenCount + arg->gaugeValue;
     if (v < 0) {
         v = 0;
     } else {
@@ -800,18 +801,18 @@ void AddToGaugeAmount(GaugeManager* self, ChickenAgent* arg)
             v = hi;
         }
     }
-    self->amount = v;
-    if (!(v < self->maxAmount)) {
+    self->chickenCount = v;
+    if (!(v < self->chickenGoal)) {
         s32 arr[32];
         s32 t1;
         s32 t2;
-        GetStateWalkerCurrentKey((StateWalker*)self->device, &t1);
-        GetStateWalkerTargetKey((StateWalker*)self->device, &t2);
+        GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &t1);
+        GetStateWalkerTargetKey((StateWalker*)self->stageWalker, &t2);
         void* p = GetActiveSwitchedCollider();
         ColliderQuerySlots* o = (ColliderQuerySlots*)p;
         s32 r = o->vtbl[81](p);
-        if (t1 != 0x3FF && t2 != 0x3FF && r != 2) {
-            SetStateWalkerTarget((StateWalker*)self->device, 0x3FE);
+        if (t1 != CHICKEN_HUNT_STAGE_TIMED_OUT && t2 != CHICKEN_HUNT_STAGE_TIMED_OUT && r != 2) {
+            SetStateWalkerTarget((StateWalker*)self->stageWalker, CHICKEN_HUNT_STAGE_WON);
             s32 n = GatherObjectsById(self->world, 5, 0x12, 0, 0x20, arr);
             if (n > 0) {
                 s32 cnt = n;
@@ -824,50 +825,50 @@ void AddToGaugeAmount(GaugeManager* self, ChickenAgent* arg)
         }
         StopTimer(&g_timerElement);
     }
-    ComputeGaugeOutputs(self);
-    if (self->slotAgents == self->maxSlotAgents) {
-        self->nextSlotTime = g_gameTime[0] + RandomFloatInRange(self->delayMin, self->delayMax);
+    ComputeChickenHuntRates(self);
+    if (self->chickensOut == self->maxChickens) {
+        self->nextChickenTime = g_gameTime[0] + RandomFloatInRange(self->chickenDelayMin, self->chickenDelayMax);
     }
-    self->slotAgents = self->slotAgents - 1;
+    self->chickensOut = self->chickensOut - 1;
 }
 
-// Notification handler of the gauge manager: when a slot's animation ends (kind 6) it frees that
+// Notification handler of the chicken hunt manager: when a slot's animation ends (kind 6) it frees that
 // slot; when its state walker changes (kind 0x14) it starts the timer and the amount caption on
-// entering key 0x3FD, and stops them when leaving it.
-void HandleGaugeManagerNotification(GaugeManager* self, s32 kind, void* key)
+// entering CHICKEN_HUNT_STAGE_PLAYING, and stops them when leaving it.
+void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* key)
 {
     HandlePlacedObjectNotification(self, kind, key);
     switch (kind) {
     case 6: {
         s32 i;
-        for (i = 0; i < self->slotCount; i++) {
-            if (self->slots[i].key == key) {
+        for (i = 0; i < self->spawnCount; i++) {
+            if (self->spawns[i].key == key) {
                 break;
             }
         }
-        if (i < self->slotCount) {
-            self->slots[i].key = 0;
+        if (i < self->spawnCount) {
+            self->spawns[i].key = 0;
         }
         break;
     }
     case 0x14:
-        if (key == self->device) {
+        if (key == self->stageWalker) {
             s32 out;
             GetStateWalkerCurrentKey((StateWalker*)key, &out);
-            if (out == 0x3FD) {
-                g_gaugeAmountCaption.target = &self->amount;
-                g_gaugeAmountCaption.limit = &self->maxAmount;
+            if (out == CHICKEN_HUNT_STAGE_PLAYING) {
+                g_minigameCountCaption.target = &self->chickenCount;
+                g_minigameCountCaption.limit = &self->chickenGoal;
                 SetWorldActiveFollower(self->world, self);
-                StartTimer(&g_timerElement, self->timerSeconds);
-                SetTimerLimit(&g_timerElement, 0.0f, FinishGaugeOnTimeout);
+                StartTimer(&g_timerElement, self->timeLimit);
+                SetTimerLimit(&g_timerElement, 0.0f, EndChickenHuntOnTimeout);
                 StartTimerCounting(&g_timerElement);
             }
-            if (self->tag430 == 0x3FD) {
-                g_gaugeAmountCaption.vt->hide(&g_gaugeAmountCaption);
+            if (self->lastStage == CHICKEN_HUNT_STAGE_PLAYING) {
+                g_minigameCountCaption.vt->hide(&g_minigameCountCaption);
                 g_timerElement.vt->hide(&g_timerElement);
                 SetWorldActiveFollower(self->world, 0);
             }
-            self->tag430 = out;
+            self->lastStage = out;
         }
         break;
     }

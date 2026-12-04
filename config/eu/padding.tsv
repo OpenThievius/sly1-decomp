@@ -4,7 +4,7 @@ address	size	align	before
 0024C5AC	4	8	src/main/ring_buffer.cpp .rodata
 0024C644	4	8	src/main/disc_access.cpp .rodata
 0024C6C4	12	16	src/main/camera_controller.cpp .rodata
-0024C714	12	16	src/main/gauge_manager.cpp .rodata
+0024C714	12	16	src/main/chicken_hunt.cpp .rodata
 0024C804	12	16	src/main/pooled_object.cpp .rodata
 0024C944	12	16	src/main/effect_spawner.cpp .rodata
 0024C9B4	12	16	src/main/object_cycler.cpp .rodata

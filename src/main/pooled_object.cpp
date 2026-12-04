@@ -14,7 +14,7 @@
 #include "common.h"
 #include "hit_kind.h"
 #include "player_state.h"
-#include "gauge_manager.h"
+#include "chicken_hunt.h"
 #include "asm_func.h"
 #include "pooled_object.h"
 #include "masked_collider.h"
@@ -60,7 +60,7 @@
 #include "functions/collider.h"
 #include "functions/curve_segment.h"
 #include "functions/effect_spawner.h"
-#include "functions/gauge_manager.h"
+#include "functions/chicken_hunt.h"
 #include "functions/group_marker.h"
 #include "functions/main_loop.h"
 #include "functions/matrix.h"
@@ -112,7 +112,7 @@ void RemoveFromList(ObjectList* list, void* item);
 extern ObjectLink g_pooledObjectLinks[1];
 
 
-extern GaugeManager* g_gaugeManager;
+extern ChickenHuntManager* g_chickenHuntManager;
 
 
 extern f32 g_gameClock[];
@@ -169,7 +169,7 @@ void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 
 
-extern ObjectLink g_gaugeManagerLinks[3];
+extern ObjectLink g_chickenHuntManagerLinks[3];
 
 
 extern f32 g_gameTime[];
@@ -224,7 +224,7 @@ void func_0014DB70(void);
 
 
 
-extern const GaugeParams g_defaultGaugeParams;
+extern const ChickenHuntParams g_defaultChickenHuntParams;
 extern const f32 D_00249FB0;
 
 
@@ -241,7 +241,7 @@ void SetWorldActiveFollower(World* self, void* v);
 
 
 extern f32 g_gameClock[];
-extern const GaugeParams g_defaultGaugeParams;
+extern const ChickenHuntParams g_defaultChickenHuntParams;
 
 
 PooledObject* FindEarliestPooledChild(PlacedObject* self);

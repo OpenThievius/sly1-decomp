@@ -20,7 +20,7 @@ D_00249E44	00249E44	8	.rodata	src/main/collider_span.cpp
 D_00249E4C	00249E4C	4	.rodata	src/main/camera.cpp
 D_00249E50	00249E50	68	.rodata	src/main/pickup.cpp
 D_00249EA0	00249EA0	68	.rodata	src/main/camera_controller.cpp
-D_00249EF0	00249EF0	204	.rodata	src/main/gauge_manager.cpp
+D_00249EF0	00249EF0	204	.rodata	src/main/chicken_hunt.cpp
 D_00249FBC	00249FBC	24	.rodata	src/main/path_curve.cpp
 D_00249FE0	00249FE0	288	.rodata	src/main/pooled_object.cpp
 D_0024A100	0024A100	20	.rodata	src/main/active_set_solver.cpp
@@ -48,7 +48,7 @@ D_0024B280	0024B280	436	.rodata	src/main/memory_card.cpp
 D_0024B438	0024B438	416	.rodata	src/main/movie_player.cpp
 D_0024B5E0	0024B5E0	116	.rodata	src/main/point_graph.cpp
 D_0024B660	0024B660	4608	.rodata	src/main/pause_menu.cpp
-D_0024C860	0024C860	12	.rodata	src/main/gauge_collider.cpp
+D_0024C860	0024C860	12	.rodata	src/main/swamp_skiff.cpp
 D_0024C870	0024C870	180	.rodata	src/main/object_gatherer.cpp
 D_0024C930	0024C930	144	.rodata	src/main/effect.cpp
 D_0024C9C0	0024C9C0	516	.rodata	src/main/pair_controller.cpp
@@ -149,7 +149,7 @@ D_00261850	00261850	48	.data	src/main/game_clock.cpp
 D_00261880	00261880	276	.data	src/main/camera.cpp
 D_002619A0	002619A0	584	.data	src/main/pickup.cpp
 D_00261BF0	00261BF0	160	.data	src/main/camera_controller.cpp
-D_00261C90	00261C90	52	.data	src/main/gauge_manager.cpp
+D_00261C90	00261C90	52	.data	src/main/chicken_hunt.cpp
 D_00261CC8	00261CC8	608	.data	src/main/pooled_object.cpp
 D_00261F30	00261F30	64	.data	src/main/active_set_solver.cpp
 D_00261F70	00261F70	528	.data	src/main/effect_spawner.cpp
@@ -180,7 +180,7 @@ D_002699B0	002699B0	416	.data	src/main/movie_player.cpp
 D_00269B50	00269B50	100	.data	src/main/point_graph.cpp
 D_00269BC0	00269BC0	280	.data	src/main/switched_collider.cpp
 D_00269CD8	00269CD8	2616	.data	src/main/pause_menu.cpp
-D_0026A710	0026A710	504	.data	src/main/gauge_collider.cpp
+D_0026A710	0026A710	504	.data	src/main/swamp_skiff.cpp
 D_0026A910	0026A910	736	.data	src/main/object_gatherer.cpp
 D_0026ABF0	0026ABF0	2368	.data	src/main/group_marker.cpp
 D_0026B530	0026B530	584	.data	src/main/effect.cpp
@@ -248,7 +248,7 @@ D_0027B198	0027B198	28	.data.D_0027B198	src/lib/constructor_list.cpp
 D_0027B200	0027B200	56	.gcc_except_table	src/lib/allocate.cpp
 D_0027B238	0027B238	92	.gcc_except_table	src/lib/exception.cpp
 D_0027C008	0027C008	4	.bss	src/main/agent_registration.cpp
-D_0027C00C	0027C00C	4	.bss	src/main/gauge_manager.cpp
+D_0027C00C	0027C00C	4	.bss	src/main/chicken_hunt.cpp
 D_0027C010	0027C010	272	.bss	src/main/effect_spawner.cpp
 D_002BE460	002BE460	24	.bss	src/main/display.cpp
 D_002BE478	002BE478	20	.bss	src/main/entry_queue.cpp

@@ -47,7 +47,7 @@
 #include "functions/entry_queue.h"
 #include "functions/flagged_object.h"
 #include "functions/game_progress.h"
-#include "functions/gauge_manager.h"
+#include "functions/chicken_hunt.h"
 #include "functions/hit_count_collider.h"
 #include "functions/mode_walker.h"
 #include "functions/movie_player.h"
@@ -4122,7 +4122,7 @@ ScriptValue* TakeScriptCountedColliderTouch(ScriptValue* ret, CountedCollider* o
 struct ConeVolume;
 struct World5Countdown;
 struct FlaggedObject;
-struct GaugeManager;
+struct ChickenHuntManager;
 struct IdFilterObject;
 struct IdLinkedObject;
 struct IdLookupObject;
@@ -5371,23 +5371,23 @@ void FillObjectPropertyTable()
     p->type = 10; p->flags = 0x80; p->offset = 1376; p++;
     p->type = 5; p->flags = 0x92; p->getter = 724; p->putter = 724; p->offset = 724; p++;
     p->type = 1; p->flags = 0x92; p->getter = 728; p->putter = 728; p->offset = 728; p++;
-    p->type = 6; p->flags = 0x100; p->offset = (sptr)AppendGaugeSlot; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 0; p->putter = 0; p->offset = 0; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 4; p->putter = 4; p->offset = 4; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 9; p->flags = 0x1092; p->getter = 16; p->putter = 16; p->offset = 16; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 64; p->putter = 64; p->offset = 64; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 40; p->putter = 40; p->offset = 40; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 9; p->flags = 0x1092; p->getter = 48; p->putter = 48; p->offset = 48; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 68; p->putter = 68; p->offset = 68; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 76; p->putter = 76; p->offset = 76; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 9; p->flags = 0x1092; p->getter = 96; p->putter = 96; p->offset = 96; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 112; p->putter = 112; p->offset = 112; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 116; p->putter = 116; p->offset = 116; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 9; p->flags = 0x1092; p->getter = 128; p->putter = 128; p->offset = 128; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 144; p->putter = 144; p->offset = 144; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 1; p->flags = 0x1092; p->getter = 148; p->putter = 148; p->offset = 148; p->target = (PropertyTarget)GetGaugeParams; p++;
-    p->type = 9; p->flags = 0x1092; p->getter = 160; p->putter = 160; p->offset = 160; p->target = (PropertyTarget)GetGaugeParams; p++;
+    p->type = 6; p->flags = 0x100; p->offset = (sptr)AppendChickenHuntSpawn; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 0; p->putter = 0; p->offset = 0; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 4; p->putter = 4; p->offset = 4; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 9; p->flags = 0x1092; p->getter = 16; p->putter = 16; p->offset = 16; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 64; p->putter = 64; p->offset = 64; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 32; p->putter = 32; p->offset = 32; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 40; p->putter = 40; p->offset = 40; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 9; p->flags = 0x1092; p->getter = 48; p->putter = 48; p->offset = 48; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 68; p->putter = 68; p->offset = 68; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 76; p->putter = 76; p->offset = 76; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 9; p->flags = 0x1092; p->getter = 96; p->putter = 96; p->offset = 96; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 112; p->putter = 112; p->offset = 112; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 116; p->putter = 116; p->offset = 116; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 9; p->flags = 0x1092; p->getter = 128; p->putter = 128; p->offset = 128; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 144; p->putter = 144; p->offset = 144; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 1; p->flags = 0x1092; p->getter = 148; p->putter = 148; p->offset = 148; p->target = (PropertyTarget)GetChickenHuntParams; p++;
+    p->type = 9; p->flags = 0x1092; p->getter = 160; p->putter = 160; p->offset = 160; p->target = (PropertyTarget)GetChickenHuntParams; p++;
     p->type = 5; p->flags = 0x92; p->getter = 1680; p->putter = 1680; p->offset = 1680; p++;
     p->type = 9; p->flags = 0x92; p->getter = 1136; p->putter = 1136; p->offset = 1136; p++;
     p->type = 8339; p->flags = 0x2; p->getter = 1068; p++;

@@ -143,14 +143,14 @@ extern const ClassDescriptor<28> g_oscillatorClass;
 extern const ClassDescriptor<88> g_tintBlendColliderClass;
 extern const ClassDescriptor<84> g_playerLinkedColliderClass;
 extern const ClassDescriptor<100> g_seekingAgentClass;
-extern const ClassDescriptor<84> g_gaugeColliderClass;
-extern const ClassDescriptor<100> g_gaugeColliderAgentClass;
-extern const ClassDescriptor<72> g_gaugeCountedObjectClass;
+extern const ClassDescriptor<84> g_swampSkiffClass;
+extern const ClassDescriptor<100> g_piranhaAgentClass;
+extern const ClassDescriptor<72> g_tikiTorchClass;
 extern const ClassDescriptor<72> g_contactlessColliderClass;
 extern const ClassDescriptor<100> g_worldListedAgentClass;
-extern const ClassDescriptor<100> g_numberedAgentClass;
-extern const ClassDescriptor<100> g_contactAgentClass;
-extern const ClassDescriptor<48> g_gaugeManagerClass;
+extern const ClassDescriptor<100> g_chickenAgentClass;
+extern const ClassDescriptor<100> g_bombRoosterAgentClass;
+extern const ClassDescriptor<48> g_chickenHuntManagerClass;
 extern const ClassDescriptor<84> g_pathFollowerClass;
 extern const ClassDescriptor<84> g_world5ModeColliderClass;
 extern const ClassDescriptor<72> g_clockwerkBossClass;
@@ -371,16 +371,16 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_muggshotBossClass,
     &g_pandaKingBossClass,
     &g_seekingAgentClass,
-    &g_gaugeColliderAgentClass,
+    &g_piranhaAgentClass,
     &g_worldListedAgentClass,
-    &g_numberedAgentClass,
-    &g_contactAgentClass,
+    &g_chickenAgentClass,
+    &g_bombRoosterAgentClass,
     &g_mzRubyBossClass,
     &g_tintBlendColliderClass,
     &g_walkerColliderClass,
     &g_playerLinkedColliderClass,
     &D_0021D1D8,
-    &g_gaugeColliderClass,
+    &g_swampSkiffClass,
     &g_pathFollowerClass,
     &g_modeWalkerObjectClass,
     &g_world5ModeColliderClass,
@@ -428,7 +428,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_objectCreatorClass,
     &g_pooledObjectClass,
     &g_targetFollowerClass,
-    &g_gaugeCountedObjectClass,
+    &g_tikiTorchClass,
     &g_contactlessColliderClass,
     &g_clockwerkBossClass,
     &g_countdownColliderClass,
@@ -460,7 +460,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_stepSequenceClass,
     &g_idLinkedObjectClass,
     &g_warpPageClass,
-    &g_gaugeManagerClass,
+    &g_chickenHuntManagerClass,
     &g_currentPlacedObjectClass,
     &g_partHolderObjectClass,
     &g_codeChecksumClass,
@@ -634,14 +634,14 @@ extern void* const g_screenElements[38] = {
     (void*)&g_keyCountCaption,
     (void*)&g_coinCountCaption,
     (void*)&g_pairControllerCountCaption,
-    (void*)&g_gaugeAmountCaption,
+    (void*)&g_minigameCountCaption,
     (void*)&g_raceLapCaption,
     (void*)&g_nitroCountCaption,
     (void*)&g_racePlaceCaption,
     (void*)&g_hitCountCaptionA,
     (void*)&g_hitCountCaptionB,
     (void*)&g_gaugeBarElement,
-    (void*)&g_gaugeColliderCaption,
+    (void*)&g_swampSkiffFuelCaption,
     (void*)&g_timerElement,
     (void*)&g_timerCaption,
     (void*)&g_buttonHintElement,

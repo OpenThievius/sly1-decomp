@@ -1022,7 +1022,10 @@ struct Vault : SwitchedCollider {
     u8 pad7E0[0x800 - 0x7E0];
 };
 
-struct GaugeCollider : SwitchedCollider {
+// 0x18, the swamp skiff of Piranha Lake: driven with the stick, it fires its flamethrower (Cross
+// or Square) with a shot of fuel from a caught piranha to light the tiki torches within the time
+// limit.
+struct SwampSkiff : SwitchedCollider {
     void* carryGraph;       // 0x610
     StateWalker* carryWalker;   // 0x614: a handle (func_001B6290)
     f32 heading;            // 0x618: the heading it is driven along
@@ -1042,20 +1045,20 @@ struct GaugeCollider : SwitchedCollider {
     void* carrier;          // 0x668: its record at +0x2D0 takes the held object's value (func_001974F8)
     u8 pad66C[0x670 - 0x66C];
     void* carryNode;        // 0x670: the node func_001971B8 measures from (its world position and +0x40)
-    void* held;             // 0x674: the object being carried (func_001974F8)
+    void* targetTorch;      // 0x674: the unlit torch ahead it aims its flamethrower at (FindUnlitTorchAhead)
     void* f678;             // 0x678
-    s32 waitingCount;       // 0x67C: counted up by func_00198760, at most D_0026A720
-    s32 deliveredCount;     // 0x680: the count g_gaugeAmountCaption shows (func_00197F10)
-    s32 deliveryLimit;      // 0x684: its limit, one per class 0x48 object (func_00198920)
-    f32 timeLimit;          // 0x688
-    f32 pickTime;           // 0x68C: the clock when the carried object was picked (func_001974F8)
-    s32 agentCount;         // 0x690
-    void* agents;           // 0x694: f690 entries
-    f32 nextPlaceTime;      // 0x698: the time of the next transfer (func_00197848, func_00198760)
-    ObjectList freeNodes;       // 0x69C: link offset 0x568 (slot 0); filled by slot 16
-    ObjectList usedNodes;       // 0x6A8: link offset 0x568 (slot 0)
-    void* phaseGraph;       // 0x6B4
-    void* phaseWalker;      // 0x6B8
+    s32 fuelShots;          // 0x67C: one per piranha caught (UpdatePiranhaAgent), at most g_swampSkiffMaxFuelShots
+    s32 litTorchCount;      // 0x680: the torches lit, which g_minigameCountCaption shows
+    s32 torchCount;         // 0x684: one per tiki torch (StartTikiTorch)
+    f32 timeLimit;          // 0x688: 120 seconds at setup
+    f32 fireTime;           // 0x68C: the clock of the last shot (ControlSwampSkiff)
+    s32 piranhaCount;       // 0x690
+    void* piranhas;         // 0x694: piranhaCount of them
+    f32 nextPiranhaSpawnTime; // 0x698: when the next piranha spawns (SpawnPiranhaAtRandomNode)
+    ObjectList freeSpawnNodes; // 0x69C: the piranhas' free spawn nodes; link offset 0x568 (slot 0); filled by slot 16
+    ObjectList usedSpawnNodes; // 0x6A8: link offset 0x568 (slot 0)
+    void* stageGraph;       // 0x6B4
+    void* stageWalker;      // 0x6B8: its stage walker (SwampSkiffStage)
     u8 pad6BC[0x6C0 - 0x6BC];
 };
 
@@ -1318,7 +1321,7 @@ typedef char check_TintBlendCollider[sizeof(TintBlendCollider) == 0x760 ? 1 : -1
 typedef char check_WalkerCollider[sizeof(WalkerCollider) == 0x690 ? 1 : -1];
 typedef char check_PlayerLinkedCollider[sizeof(PlayerLinkedCollider) == 0x660 ? 1 : -1];
 typedef char check_C17[sizeof(Vault) == 0x800 ? 1 : -1];
-typedef char check_GaugeCollider[sizeof(GaugeCollider) == 0x6C0 ? 1 : -1];
+typedef char check_SwampSkiff[sizeof(SwampSkiff) == 0x6C0 ? 1 : -1];
 typedef char check_PathFollower[sizeof(PathFollower) == 0xBB0 ? 1 : -1];
 typedef char check_ModeWalker[sizeof(ModeWalker) == 0xC10 ? 1 : -1];
 typedef char check_World5ModeCollider[sizeof(World5ModeCollider) == 0x710 ? 1 : -1];

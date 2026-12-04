@@ -1419,7 +1419,7 @@ void SpawnEffectsAt(Quad16* self, Quad16* a1, s32 a2, SpawnTail* a3, SpawnBlock*
 
 // A playing sound, as far as the surface-contact effects reach into it.
 
-// Both callers (gauge_collider.cpp and collider.cpp) declare it with these parameters and are
+// Both callers (swamp_skiff.cpp and collider.cpp) declare it with these parameters and are
 // retail's code with them; a float takes its register wherever it is declared.
 void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* p, f32 chance, Quad16* at, f32 minScale, f32 size)
 {

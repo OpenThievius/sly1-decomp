@@ -1247,12 +1247,12 @@ f32 GetPairCaptionHoldTime(void)
     return 0.0f;
 }
 
-f32 GetGaugeAmountCaptionHoldTime(void)
+f32 GetMinigameCountCaptionHoldTime(void)
 {
     return 0.0f;
 }
 
-f32 GetGaugeColliderCaptionHoldTime(void)
+f32 GetSwampSkiffFuelCaptionHoldTime(void)
 {
     return 0.0f;
 }

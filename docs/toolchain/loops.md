@@ -1274,7 +1274,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_001821B0 | mode_walker.cpp | 11-31 |
 | func_00188B48 | matrix.cpp | 10-31 |
 | func_00192DD0 | switched_collider.cpp | **15**-17 |
-| func_001971B8 | gauge_collider.cpp | 11-22 |
+| func_001971B8 | swamp_skiff.cpp | 11-22 |
 | func_0019CF68 | object_gatherer.cpp | 14-31 |
 | func_001A15D8 | effect.cpp | 13-**15** |
 | func_001AF108 | timed_object.cpp | 8-22 |

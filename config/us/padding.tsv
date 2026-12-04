@@ -7,7 +7,7 @@ address	size	align	before
 00249D7C	4	8	src/main/ring_buffer.cpp .rodata
 00249E14	4	8	src/main/disc_access.cpp .rodata
 00249E94	12	16	src/main/camera_controller.cpp .rodata
-00249EE4	12	16	src/main/gauge_manager.cpp .rodata
+00249EE4	12	16	src/main/chicken_hunt.cpp .rodata
 00249FD4	12	16	src/main/pooled_object.cpp .rodata
 0024A114	12	16	src/main/effect_spawner.cpp .rodata
 0024A184	12	16	src/main/object_cycler.cpp .rodata
