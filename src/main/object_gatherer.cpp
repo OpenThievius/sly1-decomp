@@ -971,8 +971,8 @@ lookup:
 // Turning to the vault (flag set) or away from it. On: the walker goes to the first dial (0x385,
 // unless already open), and the first two vaults ever queue their instructions (0x39A, 0x39B,
 // remembered in GameProgress::optionFlags 8 and 0x10) before the extra object. Off: the walker
-// rests (0x384), the queue is cleared, and once every vault is opened the screen fades out to the
-// movies of FadeOutAndQueueMovie(4) [inference: the scene of the completed book].
+// rests (0x384), the queue is cleared, and once every vault is opened the screen fades out to
+// "The Thievius Raccoonus" movie and the credits (FadeOutToGoalMovie).
 void HandleVaultActivation(Vault* self, void* flag)
 {
     s32 r;
@@ -1020,7 +1020,7 @@ tail:
         }
         self->queueCount = 0;
         if ((ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0) {
-            FadeOutAndQueueMovie(4);
+            FadeOutToGoalMovie(LEVEL_FLAG_VAULT);
         }
     }
 }

@@ -34,7 +34,7 @@ struct Out_eu_16BEA0 : CaptionLayout {
     void Draw(void* loc, s32 z, void* tbl) { DrawWrappedAlignedText(loc, this, z, tbl); }
 };
 
-void DrawGridSelector(Obj_16BEA0_eu* self)
+void DrawMovieSelector(Obj_16BEA0_eu* self)
 {
     Pk4_16BEA0 tmp;
     Out_eu_16BEA0 out;
@@ -63,7 +63,7 @@ void DrawGridSelector(Obj_16BEA0_eu* self)
         }
     }
     const char* title = GetTextTableEntry(0xAC);
-    if (TestGridEntryBit(self->cursor) != 0)
+    if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
     f32 half = 0.5f;
     u8 loc[0xC0];
@@ -89,7 +89,7 @@ void DrawGridSelector(Obj_16BEA0_eu* self)
         for (s32 j = 0; j < 4; j++) {
             f32 x = x0 + (f32)j * dx;
             s32 n = i * 4 + j;
-            char s[2] = { TestGridEntryBit(n) != 0 ? 'a' + n : '_', 0 };
+            char s[2] = { IsMovieUnlocked(n) != 0 ? 'a' + n : '_', 0 };
             out.x = x;
             out.y = y;
             f32 k = 1.0f;
@@ -103,7 +103,7 @@ void DrawGridSelector(Obj_16BEA0_eu* self)
     }
     PopFontScale(f);
     s32 y = (s32)(((self->y + (f32)self->font->height * self->font->sy + -1.0f) * 0.5462963f + 1920.0f) * 16.0f);
-    Pk4_16BEA0 slot = *(Pk4_16BEA0*)((u8*)&g_gridSelectorFrame + 0x18);
+    Pk4_16BEA0 slot = *(Pk4_16BEA0*)((u8*)&g_movieSelectorFrame + 0x18);
     DrawLineSegment((s32)((self->x + 1728.0f) * 16.0f), y, 0, (s32)((self->x + self->w + 1728.0f) * 16.0f), y, 0,
                     (T217D_Word*)&slot, 0);
 }

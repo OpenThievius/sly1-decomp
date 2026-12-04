@@ -650,7 +650,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_hintGlyphElement,
     (void*)&g_mapScreenList,
     (void*)&g_selectionCaption,
-    (void*)&g_gridSelector,
+    (void*)&g_movieSelector,
     (void*)&g_pauseMenuElement,
     (void*)&g_leftArcElement,
     (void*)&g_rightArcElement,

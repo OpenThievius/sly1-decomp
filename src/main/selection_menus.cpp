@@ -3,6 +3,7 @@
 // selector (three pick-one screens, each with its input, opening and drawing), and the box styles
 // its static initialiser builds. Its name is ours, after that role.
 #include "common.h"
+#include "movie.h"
 #include "pause_menu_page.h"
 #include "asm_func.h"
 #include "switched_collider.h"
@@ -124,7 +125,7 @@ struct CaptionDrawer {
         }
     }
 };
-extern BoxStyle g_gridSelectorFrame;
+extern BoxStyle g_movieSelectorFrame;
 
 u32 GetLevelFlags(s32 idx);
 LevelRecord* GetLevelRecord(s32 id);
@@ -324,7 +325,7 @@ void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* a1)
 }
 
 void* LookupLevelInfo(s32 key);
-void MarkProgressStageFlag(s32 idx);
+void UnlockEpisodeMovie(s32 idx);
 struct IdentityKey;
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
 // Confirms the current choice: for a level not yet done other than the walker's one it marks its
@@ -342,7 +343,7 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
             void* elt;
             // address arithmetic over a variable index
             u8* table = (u8*)self->choiceAnimations;
-            MarkProgressStageFlag(idx);
+            UnlockEpisodeMovie(idx);
             elt = *(void**)(table + (self->choice << 2));
             if (elt != 0) {
                 CreateAnimationPlayerWithoutPresetTargets((Animation*)elt, self, 0.0f, 1.0f, 0, 0);
@@ -506,10 +507,10 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* arg)
     if (o->keyIndex == 1 && (p->currentEntry == p->index || delay <= g_gameTime[0] - o->choiceTime)) {
         s32 idx = o->choice;
         if (idx == 0) {
-            if (g_gridSelector.mode != 0) {
+            if (g_movieSelector.mode != 0) {
                 return;
             }
-            PushStackElement(&g_elementStack, &g_gridSelector);
+            PushStackElement(&g_elementStack, &g_movieSelector);
             return;
         }
         if (g_mapScreenList.mode != 0) {
@@ -616,11 +617,11 @@ void PopFontScale(Font* font);
 // Sets the grid selector up: text element, the frame from font 2 (if loaded), a clone of its font,
 // its colour (0xDF7F7F7F) and its size, computed from the font heights and four cells of font 4 at
 // scale 1.3, plus margins (60 high, 90 wide).
-void InitGridSelector(ChoiceGridCaption* self)
+void InitMovieSelector(MovieSelector* self)
 {
     SetupScreenElementText(self);
     if (IsFontLoaded(2)) {
-        self->frame = (Font**)&g_gridSelectorFrame;
+        self->frame = (Font**)&g_movieSelectorFrame;
         *self->frame = GetFontById(2);
     }
     Font* a1 = self->font;
@@ -643,27 +644,27 @@ void InitGridSelector(ChoiceGridCaption* self)
     SetScreenElementSize(self, f21, f20);
 }
 
-// Tests bit (0 to 15) of the saved grid entry mask; 0 for a bit out of range.
-u32 TestGridEntryBit(u32 bit)
+// Whether the hideout's movie selector may play a movie (Movie); 0 for one out of range.
+u32 IsMovieUnlocked(u32 movie)
 {
     u32 mask;
-    if (bit >= 16) {
+    if (movie >= MOVIE_COUNT) {
         mask = 0;
     } else {
-        mask = 1 << bit;
+        mask = MOVIE_BIT(movie);
     }
-    return g_saveData->u19F4 & mask;
+    return g_saveData->unlockedMovies & mask;
 }
 
 void QueueMovieByIndex(s32 index);
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-// Input of the grid selector: the buttons 0x9B0 (or no pad for 5 s) pop it; button 0x40 queues the
-// movie of the cursor's entry if its bit is set, else plays sound 0x7B; the d-pad or stick steps
-// move the cursor around the 4x4 grid with wrap-around (a horizontal step off an edge also moves a
-// row), playing sound 0x79.
-void HandleGridSelectorInput(ChoiceGridCaption* ctx, PadRecord* o)
+// Input of the movie selector: the buttons 0x9B0 (or no pad for 5 s) close it; Cross plays the
+// cursor's movie if it is unlocked, else plays sound 0x7B; the d-pad or stick steps move the
+// cursor around the 4x4 grid with wrap-around (a horizontal step off an edge also moves a row),
+// playing sound 0x79.
+void HandleMovieSelectorInput(MovieSelector* ctx, PadRecord* o)
 {
     s32 s1;
     s32 r2;
@@ -673,9 +674,9 @@ void HandleGridSelectorInput(ChoiceGridCaption* ctx, PadRecord* o)
         PopStackElement(&g_elementStack);
         return;
     }
-    if ((o->flags & 0x40) != 0) {
-        ClearPadPressedBits(o, 0x40);
-        if (TestGridEntryBit(ctx->cursor) != 0) {
+    if ((o->flags & PAD_BUTTON_CROSS) != 0) {
+        ClearPadPressedBits(o, PAD_BUTTON_CROSS);
+        if (IsMovieUnlocked(ctx->cursor) != 0) {
             QueueMovieByIndex(ctx->cursor);
             return;
         }
@@ -707,23 +708,22 @@ void HandleGridSelectorInput(ChoiceGridCaption* ctx, PadRecord* o)
     StartSoundEffect(0x79, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }
 
-// Opens or closes the grid selector (no-op if already so). Opening sets the pad select flags, calls
-// slot 20 and puts the cursor on the highest entry the save has unlocked; closing clears the flags
-// and calls slot 21.
-void SetGridSelectorOpen(ChoiceGridCaption* self, s32 flag)
+// Opens or closes the movie selector (no-op if already so). Opening sets the pad select flags,
+// shows it and puts the cursor on the last movie unlocked; closing clears the flags and hides it.
+void SetMovieSelectorOpen(MovieSelector* self, s32 flag)
 {
     if ((flag != 0) != (self->open == 0)) {
         return;
     }
     if (flag != 0) {
-        s32 bit = 15;
+        s32 bit = MOVIE_COUNT - 1;
         SetPadSelectFlags(1);
         ResetPadStepRepeat(&g_padRecord);
         self->vt->show(self);
-        s32 mask = TestGridEntryBit(15);
+        s32 mask = IsMovieUnlocked(MOVIE_COUNT - 1);
         GameProgress* g = g_saveData;
         for (; bit > 0; bit--) {
-            if (g->u19F4 & mask) {
+            if (g->unlockedMovies & mask) {
                 break;
             }
             mask >>= 1;
@@ -746,11 +746,11 @@ struct StringLayout;
 struct Vec4U;
 void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
 const char* GetMovieTitle(s32 index);
-// Draws the 4x4 grid selector: the frame (with the element's alpha applied to its colour), the
-// title of the cursor's entry ("???" until that entry's bit is set), sixteen cells of letters
-// 'a'..'p' (an underscore where the bit is not set) with the cursor's cell pulsing in size, and a
-// line under the title.
-void DrawGridSelector(ChoiceGridCaption* self)
+// Draws the movie selector: the frame (with the element's alpha applied to its colour), the title
+// of the cursor's movie ("???" until it is unlocked), sixteen cells of letters 'a'..'p' (an
+// underscore for a locked movie) with the cursor's cell pulsing in size, and a line under the
+// title.
+void DrawMovieSelector(MovieSelector* self)
 {
     T217D_Word tmp;
     CaptionLayout out;
@@ -781,7 +781,7 @@ void DrawGridSelector(ChoiceGridCaption* self)
         }
     }
     const char* title = "???";
-    if (TestGridEntryBit(self->cursor) != 0)
+    if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
     CaptionLayout* o = &out;
     f32 half = 0.5f;
@@ -805,7 +805,7 @@ void DrawGridSelector(ChoiceGridCaption* self)
         for (s32 j = 0; j < 4; j++) {
             f32 x = x0 + (f32)j * dx;
             s32 n = i * 4 + j;
-            char s[2] = { TestGridEntryBit(n) != 0 ? 'a' + n : '_', 0 };
+            char s[2] = { IsMovieUnlocked(n) != 0 ? 'a' + n : '_', 0 };
             out.x = x;
             out.y = y;
             f32 k = 1.0f;
@@ -819,7 +819,7 @@ void DrawGridSelector(ChoiceGridCaption* self)
     }
     PopFontScale(f);
     s32 y = (s32)(((self->y + (f32)self->font->height * self->font->sy + -1.0f) * 0.45454547f + 1936.0f) * 16.0f);
-    T217D_Word slot = *(T217D_Word*)&g_gridSelectorFrame.color;
+    T217D_Word slot = *(T217D_Word*)&g_movieSelectorFrame.color;
     DrawLineSegment((s32)((self->x + 1728.0f) * 16.0f), y, 0, (s32)((self->x + self->w + 1728.0f) * 16.0f), y, 0,
                     &slot, 0);
 }
@@ -864,7 +864,7 @@ f32 D_00262980 = 0.1f;
 f32 D_00262984 = 0.0f;
 BoxStyle g_selectionCaptionFrame(2.0f, 1.0f);
 f32 D_002629A4 = 0.5f;
-BoxStyle g_gridSelectorFrame(2.0f, 1.0f);  // D_002629C0, which func_0016BEA0 reads, is its colour f18
+BoxStyle g_movieSelectorFrame(2.0f, 1.0f);  // D_002629C0, which func_0016BEA0 reads, is its colour f18
 
 // The static initialiser above (func_0016C360) is followed in retail by 12 bytes the linker left
 // of a setter this file wrote out, then the file's _GLOBAL_$I$ (func_0016C450).

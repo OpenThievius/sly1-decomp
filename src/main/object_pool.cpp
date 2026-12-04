@@ -217,7 +217,7 @@ extern const Fn_Table g_typedTextCaptionBoxMethods[];
 extern const Fn_Table g_spinningSpriteElementMethods[];
 extern const Fn_Table g_mapScreenListMethods[];
 extern const Fn_Table g_selectionCaptionMethods[];
-extern const Fn_Table g_gridSelectorMethods[];
+extern const Fn_Table g_movieSelectorMethods[];
 extern const Fn_Table g_timerCaptionMethods[];
 extern u8 g_screenFade[];
 
@@ -389,7 +389,7 @@ CopiedTextCaption g_copiedTextCaption;
 HintGlyphElement g_hintGlyphElement;
 WarpPageList g_mapScreenList;
 ObjectScreenCaption g_selectionCaption;
-ChoiceGridCaption g_gridSelector;
+MovieSelector g_movieSelector;
 PauseMenu g_pauseMenuElement;
 CaptionBox g_typedTextCaptionBox;
 AimReticle g_spinningSpriteElement;
@@ -1360,7 +1360,7 @@ void InstallScreenElements()
     g_hintGlyphElement.vt = (const ScreenElementMethods*)g_hintGlyphElementMethods;
     g_mapScreenList.vt = (const ScreenElementMethods*)g_mapScreenListMethods;
     g_selectionCaption.vt = (const ScreenElementMethods*)g_selectionCaptionMethods;
-    g_gridSelector.vt = (const ScreenElementMethods*)g_gridSelectorMethods;
+    g_movieSelector.vt = (const ScreenElementMethods*)g_movieSelectorMethods;
     g_pauseMenuElement.vt = (const ScreenElementMethods*)g_pauseMenuElementMethods;
     g_typedTextCaptionBox.vt = (const ScreenElementMethods*)g_typedTextCaptionBoxMethods;
     g_spinningSpriteElement.vt = (const ScreenElementMethods*)g_spinningSpriteElementMethods;

@@ -1038,7 +1038,7 @@ func_001D36F0 (2026-11-10, src/main/player_request.cpp):
 ### A constant passed through an inline is no pseudo for cse2 to copy (func_0016BEA0)
 
 Read from calls.c, integrate.c and cse.c with `-dt -dL -dS -dl` dumps (2026-11-10,
-DrawGridSelector, src/main/selection_menus.cpp):
+DrawMovieSelector, src/main/selection_menus.cpp):
 
 - **Retail's sign.** `lui/ori/mtc1 $f12` for the push's 1.3 after GetFontById, a second
   `lui/ori/mtc1 $f27` for the loop's 1.3, and `mov.s $f13,$f12` in the call's delay slot. Ours

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL definition: same code as US, PAL data addresses.
 struct Ctx_eu_16BBA8 { u8 pad0[0x570]; s32 f570; };
-void HandleGridSelectorInput(Ctx_eu_16BBA8* ctx, PadRecord* o)
+void HandleMovieSelectorInput(Ctx_eu_16BBA8* ctx, PadRecord* o)
 {
     s32 s1;
     s32 r2;
@@ -11,9 +11,9 @@ void HandleGridSelectorInput(Ctx_eu_16BBA8* ctx, PadRecord* o)
         PopStackElement(&g_elementStack);
         return;
     }
-    if ((o->flags & 0x40) != 0) {
-        ClearPadPressedBits(o, 0x40);
-        if (TestGridEntryBit(ctx->f570) != 0) {
+    if ((o->flags & PAD_BUTTON_CROSS) != 0) {
+        ClearPadPressedBits(o, PAD_BUTTON_CROSS);
+        if (IsMovieUnlocked(ctx->f570) != 0) {
             QueueMovieByIndex(ctx->f570);
             return;
         }

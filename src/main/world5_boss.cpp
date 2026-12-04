@@ -1005,7 +1005,7 @@ void UpdateWorld5Countdown(World5Countdown* self, f32 dt)
         if (g_timeoutLimit < g_gameTime - self->startTime) {
             if (g_timeoutFired == 0) {
                 g_timeoutFired = 1;
-                FadeOutAndQueueMovie(2);
+                FadeOutToGoalMovie(LEVEL_FLAG_KEY);
             }
         }
     }

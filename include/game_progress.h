@@ -110,11 +110,8 @@ struct GameProgress {
         s32 vaultRewards;   // 0x19F0: VaultReward bits: what Sly has from the vaults and bosses
         u32 vaultRewardBits; // 0x19F0: the same, read unsigned
     };
-    union {
-        s32 f19F4;          // 0x19F4: func_001603E8 sets bits by level
-        u32 u19F4;          // 0x19F4: func_0016BDD0, func_0018E4F0 (u32)
-    };
-    s32 movieBits;          // 0x19F8: func_00160690
+    u32 unlockedMovies;     // 0x19F4: MOVIE_BIT of each movie the hideout's movie selector may play (movie.h): set when a movie is queued, by an episode's first entry, a boss and a goal
+    s32 watchedMovies;      // 0x19F8: MOVIE_BIT of each movie played to the end, which may then be skipped (PlayMovie)
     s32 lastPowerUp;        // 0x19FC: the power-up whose label was shown last (SelectPowerUp), selected again when the player is activated (SetPlayerTracked); -1 for none
 };
 

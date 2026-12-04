@@ -119,7 +119,7 @@ void BuildPauseMenuPage(PauseMenu* self);
 struct PathFollower;
 struct StateWalker;
 s32 ComputeCompletedGoals(void);
-void FadeOutAndQueueMovie(s32 n);
+void FadeOutToGoalMovie(s32 n);
 void StartPauseMenuExitFade(void);
 struct PlayingSound;
 struct BaseObject;
@@ -1519,7 +1519,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         return;
     case 27:
         if ((ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0) {
-            FadeOutAndQueueMovie(8);
+            FadeOutToGoalMovie(LEVEL_FLAG_SPRINT);
             return;
         }
         ExitLevelFromPauseMenu(self, 0, 2);

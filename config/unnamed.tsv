@@ -450,7 +450,6 @@ include/effect_spawner.h:EffectSpawnerRecord.f1F8	role not shown	kind 24's third
 include/flag_table.h:FlagTable.f000	no reader	no use found)
 include/font.h:Font.f00	no reader	no use found)
 include/game_progress.h:LevelRecord.f14	role not shown	read through extern views in other files)
-include/game_progress.h:GameProgress.f19F4	role not shown	bits set by level, read through extern views)
 include/gauge_counted_object.h:GaugeCountedObject.f554	no reader	loaded by id; f55C only copied to a record field elsewhere)
 include/gauge_counted_object.h:GaugeCountedObject.f558	no reader	loaded by id; f55C only copied to a record field elsewhere)
 include/gauge_counted_object.h:GaugeCountedObject.f55C	no reader	loaded by id; f55C only copied to a record field elsewhere)

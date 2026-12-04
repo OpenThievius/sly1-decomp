@@ -273,7 +273,7 @@
 #define g_partHolderObjectClass                           D_00221140
 #define g_currentPlacedObjectClass                        D_00221210
 #define g_selectionCaptionMethods                         D_002212E0
-#define g_gridSelectorMethods                             D_00221330
+#define g_movieSelectorMethods                            D_00221330
 #define g_timerCaptionMethods                             D_00221380
 #define g_codeChecksumClass                               D_002213D0
 #define g_worldClass                                      D_002214A0
@@ -917,7 +917,7 @@
 #define g_defaultChoiceSound                              D_00262950
 #define g_choiceSoundGap                                  D_00262970
 #define g_selectionCaptionFrame                           D_00262988
-#define g_gridSelectorFrame                               D_002629A8
+#define g_movieSelectorFrame                              D_002629A8
 #define g_currentTargetFollower                           D_002629C8
 #define g_targetFollowerLoadLinks                         D_002629D0
 #define g_targetFollowerResolveLinks                      D_00262A10
@@ -1243,7 +1243,7 @@
 #define g_selectionCaption                                D_0026FA90
 #define g_currentPlacedObject                             D_0026FCF0
 #define g_streamVoiceActive                               D_0026FCF4
-#define g_gridSelector                                    D_0026FD00
+#define g_movieSelector                                   D_0026FD00
 #define g_pauseMenuElement                                D_0026FF68
 #define g_typedTextCaptionBox                             D_002701F8
 #define g_displayMode                                     D_00270458
@@ -3612,10 +3612,10 @@
 #define GetLevelFlags                                     func_001601D8
 #define CountEpisodeLevelFlags                            func_00160208
 #define ComputeCompletedGoals                             func_001602A0
-#define MarkProgressStageFlag                             func_00160340
+#define UnlockEpisodeMovie                                func_00160340
 #define MarkBossBeaten                                    func_001603E8
 #define UnlockGoalRewards                                 func_001604B8
-#define FadeOutAndQueueMovie                              func_00160578
+#define FadeOutToGoalMovie                                func_00160578
 #define ResetGameProgress                                 func_001605E8
 #define ChecksumGameProgress                              func_00160650
 #define EnterLevel                                        func_00160690
@@ -3769,11 +3769,11 @@
 #define HandleSelectionCaptionInput                       func_0016B580
 #define SetSelectionCaptionOpen                           func_0016B7A8
 #define DrawSelectionCaption                              func_0016B860
-#define InitGridSelector                                  func_0016BA40
-#define TestGridEntryBit                                  func_0016BB78
-#define HandleGridSelectorInput                           func_0016BBA8
-#define SetGridSelectorOpen                               func_0016BDD0
-#define DrawGridSelector                                  func_0016BEA0
+#define InitMovieSelector                                 func_0016BA40
+#define IsMovieUnlocked                                   func_0016BB78
+#define HandleMovieSelectorInput                          func_0016BBA8
+#define SetMovieSelectorOpen                              func_0016BDD0
+#define DrawMovieSelector                                 func_0016BEA0
 #define ConstructBoxStyles                                func_0016C360
 #define ConstructBoxStylesAtStartup                       func_0016C450
 #define InitC76Object                                     func_0016C470

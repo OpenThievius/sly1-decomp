@@ -3,13 +3,13 @@
 extern u8 D_eu_00249050[];
 extern s32 D_eu_00263710;
 
-void FadeOutAndQueueMovie(s32 kind)
+void FadeOutToGoalMovie(s32 goal)
 {
-    s32 s0 = -1;
+    s32 movie = MOVIE_NONE;
 
-    if (kind != 4) { if (kind < 5) { if (kind == 2) { s0 = 0xD; } } } else { s0 = 0xE; }
+    if (goal != LEVEL_FLAG_VAULT) { if (goal < 5) { if (goal == LEVEL_FLAG_KEY) { movie = MOVIE_TEN_SECONDS; } } } else { movie = MOVIE_THIEVIUS_RACCOONUS; }
     StartObjectFade((IdentityKey*)(D_eu_00249050 + D_eu_00263710 * 32), -1, 1);
-    if (s0 != -1) {
-        QueueMovieWithSuccessor(s0, 0xF);
+    if (movie != MOVIE_NONE) {
+        QueueMovieWithSuccessor(movie, MOVIE_CREDITS);
     }
 }

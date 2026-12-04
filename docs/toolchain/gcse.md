@@ -430,7 +430,7 @@ product renumbered. Four separate causes, found from `-dl -dS -dF -dG` dumps (20
 ### A named frame address is an expression; an argument register's is not (func_0016BEA0)
 
 Read from gcse.c (hash_scan_set) and global.c with `-dG -dl -dg` dumps (2026-11-10,
-DrawGridSelector):
+DrawMovieSelector):
 
 - **Retail's sign.** `addiu a1,sp,48` before `addiu a0,sp,16` for SetTextLayoutColor, and in
   the loop and the tail `addiu a1,sp,48` / `addiu t2,sp,48` (rematerialized) while `&out`'s

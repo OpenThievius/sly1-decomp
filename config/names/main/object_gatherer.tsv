@@ -43,7 +43,7 @@ func_0019A0F0	UnlockAllLevels	the button code ending in Triangle (players' "Unlo
 func_0019A148	InitVault	slot 0 of class 0x17 (a level's vault): InitSwitchedCollider, its trigger and use-sequence ids unset
 func_0019A178	StartVaultDial	finds one of the vault's three dials (its 0x37A object) and starts its walker on digit 0 (key 0x390)
 func_0019A1E0	StartVault	slot 16 of class 0x17: starts its dials and walker, stays open (0x38F) when the level's vault is opened, else picks its reaction lines and its reward: the police file in Paris, the episode's blueprints for its third vault, else the next page
-func_0019A520	HandleVaultActivation	turning to the vault starts the dial walker and, the first two times, its instructions (optionFlags 8 and 0x10); turning away resets it, and when every vault is open queues the movies of FadeOutAndQueueMovie(4)
+func_0019A520	HandleVaultActivation	turning to the vault starts the dial walker and, the first two times, its instructions (optionFlags 8 and 0x10); turning away resets it, and when every vault is open queues the movies of FadeOutToGoalMovie(4)
 func_0019A6A8	ControlVaultDials	slot 0x134 of class 0x17: left and right pick a dial, up and down turn it; when the three digits spell the combination it opens (OpenVault) and shows the new move's label
 func_0019AB78	HandleVaultNotification	after HandleSwitchedColliderNotification, the trigger's message 12 shows the bottle counter and plays a reaction group by the share of bottles found (VaultReaction), or puts Sly at the vault
 func_0019AD30	AddVaultReactionKey	adds a key to one of the vault's six reaction groups; the script built-in AddScriptVaultReactionKey calls it

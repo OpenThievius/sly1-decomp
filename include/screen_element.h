@@ -13,7 +13,7 @@
 // and some labels sit inside an object): no sizeof check is made for the variants.
 // Three tables of the later segment end in the same three digits as one of the first
 // (D_002212E0 and D_002182E0, D_00221330 and D_00218330, D_00221380 and D_00218380): their
-// variants take four digits (ObjectScreenCaption, ChoiceGridCaption, SprintCaption).
+// variants take four digits (ObjectScreenCaption, the movie selector, SprintCaption).
 #ifndef SCREEN_ELEMENT_H
 #define SCREEN_ELEMENT_H
 
@@ -350,9 +350,10 @@ struct ObjectScreenCaption : ScreenElement {
     f32 lastAt;                 // 0x268: the clock of the last time it spoke; -D_00262970 at the start, so the first test passes
 };
 
-// D_00221330 (D_0026FD00).
-struct ChoiceGridCaption : ScreenElement {
-    s32 cursor;                 // 0x260: the chosen one of 16 (4 by 4, func_0016BBA8); func_0016BDD0 starts it at the highest bit set in the game state's word at +0x19F4
+// Bentley's movie selector in the hideout (g_movieSelector, table g_movieSelectorMethods): a 4x4
+// grid of the sixteen movies (movie.h).
+struct MovieSelector : ScreenElement {
+    s32 cursor;                 // 0x260: the movie under the cursor; opening puts it on the last unlocked one
 };
 
 // The states of g_timerCaption (SprintCaption::state), the Master Thief Sprint's caption.
@@ -437,7 +438,7 @@ extern CopiedTextCaption g_copiedTextCaption;    // D_002183D0
 extern HintGlyphElement g_hintGlyphElement;    // D_00218420
 extern WarpPageList g_mapScreenList;    // D_002210F0
 extern ObjectScreenCaption g_selectionCaption;   // D_002212E0
-extern ChoiceGridCaption g_gridSelector;   // D_00221330
+extern MovieSelector g_movieSelector;       // D_0026FD00
 extern PauseMenu g_pauseMenuElement;    // D_002186D0
 extern CaptionBox g_typedTextCaptionBox;    // D_0021A440
 extern AimReticle g_spinningSpriteElement;    // D_00220BF0

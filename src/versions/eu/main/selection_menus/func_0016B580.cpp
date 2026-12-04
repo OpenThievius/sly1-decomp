@@ -56,11 +56,11 @@ void HandleSelectionCaptionInput(Obj_16B580_eu* self, PadRecord* arg)
     if (self->f2D4 == 1 && (p->currentEntry == p->index || delay <= g_gameTime[0] - self->f2D8)) {
         s32 idx = self->f2D0;
         if (idx == 0) {
-            Obj_16B580_eu* g = (Obj_16B580_eu*)&g_gridSelector;
+            Obj_16B580_eu* g = (Obj_16B580_eu*)&g_movieSelector;
             if (g->f250 != 0) {
                 return;
             }
-            PushStackElement(&g_elementStack, &g_gridSelector);
+            PushStackElement(&g_elementStack, &g_movieSelector);
             return;
         }
         Obj_16B580_eu* g = (Obj_16B580_eu*)&g_mapScreenList;

@@ -16,7 +16,7 @@ func_0018E040	MoveTimedContactListObject	slot 0x7C (motion) of class 0x3E: until
 func_0018E410	FindKeyIndex	walks the 16 keys at D_002484B0 comparing words 2 ^ 6 with the argument's and returns the index of the match, or -1
 func_0018E480	GetMovieTitle	index below 16 returns the string in D_002699C0, -1 returns "Nil", else "(unknown)"
 func_0018E4C0	QueueMovieByIndex	queues the movie key at D_002484B0 + index * 32 with func_0018F0E8
-func_0018E4F0	QueueMovieWithSuccessor	queues a movie by index, stores the key of a second index as the player's following movie (+8) and sets its bit in u19F4
+func_0018E4F0	QueueMovieWithSuccessor	queues a movie by index, stores the key of a second index as the player's following movie (+8) and sets its bit in unlockedMovies
 func_0018E558	RunMovieDecodeThread	thread body: forever waits on a semaphore, then submits two buffers per round with func_001686E8/func_001684E8/func_001683E8
 func_0018E5E8	CreateMovieDecodeThread	creates the semaphore at +0x130 and a thread whose entry is func_0018E558, then starts it; listed in the init function table D_002647C0
 func_0018E678	InitIopRingSink	stores the ring's IOP address and size (from OpenIopRing's result) and resets it with func_0018E6A0
@@ -39,7 +39,7 @@ func_0018ED78	FeedMovieDecoderWithoutWaiting	the decoder's callback 4 (InitMovie
 func_0018EDA0	AcceptMovieDecoderEvent	the decoder's callback 0 of func_0020B168 (InitMoviePlayback installs it): does nothing and returns 1
 func_0018EDA8	UploadMovieFrame	builds a GIF packet that uploads the decoded frame in 16 by 16 blocks (0x400 bytes each)
 func_0018EF78	DrawMovieFrame	builds a GIF packet that sets up registers and draws the frame's sprite at the given x, y
-func_0018F0E8	QueueMovie	if the player's pending key (+4) is empty stores the key and sets its bit in the device flags word u19F4
+func_0018F0E8	QueueMovie	if the player's pending key (+4) is empty stores the key and sets its bit in the device flags word unlockedMovies
 func_0018F148	PlayQueuedMovies	takes the pending keys (+4, +8), clears them and plays the first with func_0018F198, then the second if set
 func_0018F198	PlayMovie	opens the movie stream for a key, starts playback and loops on func_0018F6E8 until the movie ends or a button is pressed, then finishes with func_0018F7D0; a failure plays a sound effect
 func_0018F448	InitMoviePlayback	sets up buffers, the stream and decoder callbacks, sets the checksum cursor and fills the 256-entry CRC table (0xEDB88320)

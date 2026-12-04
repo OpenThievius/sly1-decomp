@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "movie.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "vu0.h"
@@ -52,7 +53,8 @@ struct ScaledTransform;
 
 ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, 0x6B0 } };
 f32 g_movieFrameLookahead = 0.5f;
-const char* g_movieTitles[16] = {
+// Each movie's title (movie.h), shown by the hideout's movie selector.
+const char* g_movieTitles[MOVIE_COUNT] = {
     "The Secret Police File",
     "The Tokyo Police File",
     "The Making Of Sly Cooper",
@@ -571,13 +573,13 @@ s32 FindKeyIndex(IdentityKey* key)
     return -1;
 }
 
-// The title string of movie index (0 to 15), "Nil" for -1, otherwise "(unknown)".
+// The title of a movie (Movie), "Nil" for MOVIE_NONE, otherwise "(unknown)".
 u8* GetMovieTitle(s32 index)
 {
-    if ((u32)index < 16) {
+    if ((u32)index < MOVIE_COUNT) {
         return (u8*)g_movieTitles[index];
     }
-    if (index == -1) {
+    if (index == MOVIE_NONE) {
         return (u8*)"Nil";
     }
     return (u8*)"(unknown)";
@@ -589,8 +591,8 @@ void QueueMovieByIndex(s32 idx)
     QueueMovie(&g_moviePlayer, (u8*)g_movieKeys + (idx << 5));
 }
 
-// Queues movie idx to play, with movie n queued to play right after it, and marks movie n as
-// seen in the save's movie bits.
+// Queues movie idx to play, with movie n queued to play right after it, and unlocks movie n
+// (idx is unlocked by QueueMovie).
 void QueueMovieWithSuccessor(s32 idx, u32 n)
 {
     GameProgress* dev;
@@ -598,9 +600,9 @@ void QueueMovieWithSuccessor(s32 idx, u32 n)
 
     QueueMovieByIndex(idx);
     g_moviePlayer.queuedNext = (IdentityKey*)((u8*)g_movieKeys + (n << 5));
-    if (n >= 16) { m = 0; } else { m = 1 << n; }
+    if (n >= MOVIE_COUNT) { m = 0; } else { m = MOVIE_BIT(n); }
     dev = g_saveData;
-    dev->u19F4 |= m;
+    dev->unlockedMovies |= m;
 }
 
 // The decode thread's loop: wait for a frame, send the upload packet to the GS, apply the
@@ -959,8 +961,8 @@ void DrawMovieFrame(void* self, s32 a1, s32 a2)
     DetachPacketBuffer(&buf, 0, 0);
 }
 
-// Queues a movie (a key) to play unless one is queued already, and marks it in the save's movie
-// bits.
+// Queues a movie (a key) to play unless one is queued already, and unlocks it for the hideout's
+// movie selector.
 void QueueMovie(MoviePlayer* self, void* p)
 {
     s32 m;
@@ -971,12 +973,12 @@ void QueueMovie(MoviePlayer* self, void* p)
     }
     self->queued = (IdentityKey*)p;
     v = FindKeyIndex((IdentityKey*)p);
-    if ((u32)v >= 16) {
+    if ((u32)v >= MOVIE_COUNT) {
         m = 0;
     } else {
-        m = 1 << v;
+        m = MOVIE_BIT(v);
     }
-    g_saveData->u19F4 |= m;
+    g_saveData->unlockedMovies |= m;
 }
 
 // Plays the queued movie and then the one queued after it, clearing both.
@@ -994,7 +996,7 @@ void PlayQueuedMovies(MoviePlayer* self)
 
 // Plays one movie to the end or until skipped: opens its sector stream, starts the decoder and
 // steps frames (clock, pad, disc check) until it finishes. Skipping (buttons 0x91F or a fade
-// request) is allowed only for a movie watched before (its bit in the save's movie bits); plays
+// request) is allowed only for a movie watched before (GameProgress::watchedMovies); plays
 // sound 0x7B if the stream cannot be opened. Holds screen owner 4.
 void PlayMovie(MoviePlayer* self, IdentityKey* key)
 {
@@ -1011,9 +1013,9 @@ void PlayMovie(MoviePlayer* self, IdentityKey* key)
             s32 flag = 0;
             if (SameMovieKey::Of(key, &g_watchedMovieKey)) flag = g_keyedMovieWatched != 0;
             u32 m;
-            if (self->movieIndex >= 16) m = 0;
+            if (self->movieIndex >= MOVIE_COUNT) m = 0;
             else m = 1u << self->movieIndex;
-            if (g_saveData->movieBits & m) flag = 1;
+            if (g_saveData->watchedMovies & m) flag = 1;
             if (flag) {
                 if (RestoreFadeRequest((ScreenFade*)g_screenFade, &g_padRecord, 2)) break;
                 if (g_padRecord.flags & 0x91F) {
@@ -1156,12 +1158,12 @@ void FinishMovie(MoviePlayer* self)
     }
     g_fieldOffsetMode = 3;
     SendResidentImages();
-    if (self->movieIndex >= 16) {
+    if (self->movieIndex >= MOVIE_COUNT) {
         mask = 0;
     } else {
-        mask = 1 << self->movieIndex;
+        mask = MOVIE_BIT(self->movieIndex);
     }
-    g_saveData->movieBits |= mask;
+    g_saveData->watchedMovies |= mask;
 }
 
 // Pumps the stream reader until data is there (returning 0 instead of waiting when wait is 0),

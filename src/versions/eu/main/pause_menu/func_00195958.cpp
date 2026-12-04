@@ -146,7 +146,7 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
         return;
     case 27:
         if ((ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0) {
-            FadeOutAndQueueMovie(8);
+            FadeOutToGoalMovie(LEVEL_FLAG_SPRINT);
             return;
         }
         ExitLevelFromPauseMenu((PauseMenu*)self, 0, 2);

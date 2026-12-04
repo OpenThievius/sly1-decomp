@@ -6,8 +6,8 @@
 
 #include "common.h"
 
-struct ChoiceGridCaption;
 struct CurrentPlacedObject;
+struct MovieSelector;
 struct ObjectScreenCaption;
 struct PadRecord;
 struct PartHolderObject;
@@ -25,10 +25,10 @@ void UpdateSelectionCaption(ObjectScreenCaption* self);
 void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* arg);
 void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 v);
 void DrawSelectionCaption(ObjectScreenCaption* self);
-void InitGridSelector(ChoiceGridCaption* self);
-u32 TestGridEntryBit(u32 bit);
-void HandleGridSelectorInput(ChoiceGridCaption* ctx, PadRecord* o);
-void SetGridSelectorOpen(ChoiceGridCaption* self, s32 flag);
-void DrawGridSelector(ChoiceGridCaption* self);
+void InitMovieSelector(MovieSelector* self);
+u32 IsMovieUnlocked(u32 movie);
+void HandleMovieSelectorInput(MovieSelector* ctx, PadRecord* o);
+void SetMovieSelectorOpen(MovieSelector* self, s32 flag);
+void DrawMovieSelector(MovieSelector* self);
 
 #endif

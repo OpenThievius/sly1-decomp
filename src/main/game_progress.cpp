@@ -8,6 +8,7 @@
 // ours, after its largest family, the game progress (the level entries, the completion and the
 // saved counts); the object groups, the GIF packet writer and the vertex batch share it.
 #include "common.h"
+#include "movie.h"
 #include "button_code.h"
 #include "pause_menu_page.h"
 #include "asm_functions.h"
@@ -593,10 +594,10 @@ s32 GetLevelIdByKey(LevelInfo* key);
 s32 GetLevelFlags(s32 id);
 void CountEpisodeLevelFlags(s32 key, s32* a1, s32* a2, s32* a3);
 s32 ComputeCompletedGoals(void);
-void MarkProgressStageFlag(s32 n);
+void UnlockEpisodeMovie(s32 n);
 void MarkBossBeaten(s32 n);
 void UnlockGoalRewards(s32 mode);
-void FadeOutAndQueueMovie(s32 kind);
+void FadeOutToGoalMovie(s32 kind);
 void ResetGameProgress(GameProgress* self);
 s32 ChecksumGameProgress(GameProgress* s);
 void EnterLevel(LevelInfo* key, s32 flags);
@@ -1165,39 +1166,38 @@ s32 ComputeCompletedGoals(void) {
     return goals;
 }
 
-// Sets, for stage 1 to 5, one progress bit (0x10, 0x40, 0x100, 0x400, 0x1000) in the save's
-// flag word at +0x19F4.
-void MarkProgressStageFlag(s32 n)
+// Unlocks the movie of an episode (1 to 5), the one named after it, when the hideout's episode
+// choice is first confirmed.
+void UnlockEpisodeMovie(s32 episode)
 {
-    switch (n) {
-    case 1: g_saveData->f19F4 |= 0x10; break;
-    case 2: g_saveData->f19F4 |= 0x40; break;
-    case 3: g_saveData->f19F4 |= 0x100; break;
-    case 4: g_saveData->f19F4 |= 0x400; break;
-    case 5: g_saveData->f19F4 |= 0x1000; break;
+    switch (episode) {
+    case 1: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_TIDE_OF_TERROR); break;
+    case 2: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_SUNSET_SNAKE_EYES); break;
+    case 3: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_VICIOUS_VOODOO); break;
+    case 4: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_FIRE_IN_THE_SKY); break;
+    case 5: g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_COLD_HEART_OF_HATE); break;
     }
 }
 
-// Records an episode's boss as beaten and sets the progress bits that go with it (0x19F4, whose
-// meaning per bit is not shown; for episode 3 also 0x10000 of the vault rewards, the Invisibility
-// ancestor page [inference: the boss of episode 3 gives that page]). Beating episode 5's boss
-// finishes the story.
+// Records an episode's boss as beaten and unlocks the movie of the boss's defeat (for episode 3
+// also 0x10000 of the vault rewards, the Invisibility ancestor page [inference: the boss of
+// episode 3 gives that page]). Beating episode 5's boss finishes the story.
 void MarkBossBeaten(s32 episode)
 {
     g_saveData->episodes[episode].flags |= EPISODE_FLAG_BOSS_BEATEN;
     switch (episode) {
     case 1:
-        g_saveData->f19F4 |= 0x20;
+        g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_RALEIGH_HUNG_OUT_TO_DRY);
         break;
     case 2:
-        g_saveData->f19F4 |= 0x80;
+        g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_MUGGSHOT_BUSTED);
         break;
     case 3:
-        g_saveData->f19F4 |= 0x200;
+        g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_MZ_RUBY_VEXED);
         g_saveData->vaultRewards |= VAULT_REWARD_INVISIBILITY;
         break;
     case 4:
-        g_saveData->f19F4 |= 0x800;
+        g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_PANDA_KING_ON_ICE);
         break;
     case 5:
         UnlockGoalRewards(LEVEL_FLAG_KEY);
@@ -1205,40 +1205,41 @@ void MarkBossBeaten(s32 episode)
     }
 }
 
-// Unlocks what reaching a goal over the whole game gives (progress bits in 0x19F4 and bonus movie
-// bits): the story (LEVEL_FLAG_KEY) when the last boss is beaten, and every vault or every sprint
-// when ComputeCompletedGoals confirms it. The two movies every sprint gives fit the public
-// "The Making of Sly Cooper" and "Commercials & Outtakes" rewards [inference].
+// Unlocks the movies a goal over the whole game gives: the story (LEVEL_FLAG_KEY) when the last
+// boss is beaten, and every vault or every sprint when ComputeCompletedGoals confirms it. The
+// bonus movies the player has not seen yet are marked watched too, so that they can be skipped.
 void UnlockGoalRewards(s32 goal)
 {
     switch (goal) {
     case LEVEL_FLAG_KEY:
-        g_saveData->f19F4 |= 0xA002;
-        g_saveData->movieBits |= 2;
+        g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_TOKYO_POLICE_FILE) | MOVIE_BIT(MOVIE_TEN_SECONDS) | MOVIE_BIT(MOVIE_CREDITS);
+        g_saveData->watchedMovies |= MOVIE_BIT(MOVIE_TOKYO_POLICE_FILE);
         break;
     case LEVEL_FLAG_VAULT:
         if ((ComputeCompletedGoals() & LEVEL_FLAG_VAULT) != 0) {
-            g_saveData->f19F4 |= 0xC000;
+            g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_THIEVIUS_RACCOONUS) | MOVIE_BIT(MOVIE_CREDITS);
         }
         break;
     case LEVEL_FLAG_SPRINT:
         if ((ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) != 0) {
-            g_saveData->f19F4 |= 0xC;
-            g_saveData->movieBits |= 0xC;
+            g_saveData->unlockedMovies |= MOVIE_BIT(MOVIE_MAKING_OF) | MOVIE_BIT(MOVIE_COMMERCIALS_AND_OUTTAKES);
+            g_saveData->watchedMovies |= MOVIE_BIT(MOVIE_MAKING_OF) | MOVIE_BIT(MOVIE_COMMERCIALS_AND_OUTTAKES);
         }
         break;
     }
 }
 
-// Starts the screen fade out and, for kind 2 or 4, queues the movie 0xD or 0xE followed by 0xF.
-void FadeOutAndQueueMovie(s32 kind)
+// Fades the screen out after a goal over the whole game and queues its movie, then the credits:
+// "Ten Seconds" for the story's end, "The Thievius Raccoonus" for every vault; nothing for every
+// sprint.
+void FadeOutToGoalMovie(s32 goal)
 {
-    s32 s0 = -1;
+    s32 movie = MOVIE_NONE;
 
-    if (kind != 4) { if (kind < 5) { if (kind == 2) { s0 = 0xD; } } } else { s0 = 0xE; }
+    if (goal != LEVEL_FLAG_VAULT) { if (goal < 5) { if (goal == LEVEL_FLAG_KEY) { movie = MOVIE_TEN_SECONDS; } } } else { movie = MOVIE_THIEVIUS_RACCOONUS; }
     StartObjectFade((IdentityKey*)g_objectFadeIn, -1, 1);
-    if (s0 != -1) {
-        QueueMovieWithSuccessor(s0, 0xF);
+    if (movie != MOVIE_NONE) {
+        QueueMovieWithSuccessor(movie, MOVIE_CREDITS);
     }
 }
 

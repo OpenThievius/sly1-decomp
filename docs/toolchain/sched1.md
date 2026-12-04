@@ -53,7 +53,7 @@ source and `-dS -fsched-verbose-6` dumps (2026-11-08, func_00179A68):
 
 ### Two loads tied at one priority: name the term retail loads first (func_0016BEA0)
 
-DrawGridSelector's first cell's y (`self->y + fontH * fontSy + gap + cellH * half`) and x:
+DrawMovieSelector's first cell's y (`self->y + fontH * fontSy + gap + cellH * half`) and x:
 retail loads the cell font's height and scale before the title font's and both before
 `self->y` and `self->x`. The title font's loads wait two cycles for `self->font`, and among
 the ready loads of equal priority INSN_LUID decides, so the cell's height named first (`f32

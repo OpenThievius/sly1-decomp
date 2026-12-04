@@ -264,7 +264,7 @@ D_002210F0	g_mapScreenListMethods	screen-element table (InitWarpMenu, SetWarpMen
 D_00221140	g_partHolderObjectClass	class descriptor of PartHolderObject (include/part_holder_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_00221210	g_currentPlacedObjectClass	class descriptor of CurrentPlacedObject (include/current_placed_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002212E0	g_selectionCaptionMethods	screen-element table (InitSelectionCaption, UpdateSelectionCaption, HandleSelectionCaptionInput)
-D_00221330	g_gridSelectorMethods	screen-element table (InitGridSelector, SetGridSelectorOpen, HandleGridSelectorInput)
+D_00221330	g_movieSelectorMethods	screen-element table of the movie selector (InitMovieSelector, SetMovieSelectorOpen, HandleMovieSelectorInput, DrawMovieSelector)
 D_00221380	g_timerCaptionMethods	screen-element table (InitCommentaryPromptElement, UpdateBestTimeState, DrawFramedText) object_pool.cpp stores in g_timerCaption
 D_002213D0	g_codeChecksumClass	class descriptor of CodeChecksum (include/code_checksum.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_002214A0	g_worldClass	class descriptor of World (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World methods and its parent chain is read from the descriptor)
@@ -411,7 +411,7 @@ D_00247AA0	g_discCheckReadMode	the ReadMode StartDiscRead and ReadDiscSectors ar
 D_00247AA4	g_discCheckSector	the sector the disc check reads into g_discCheckSectorBuffer (disc_access.cpp 164)
 D_00247AA8	g_discCheckExpectedCrc	the checksum the CRC of the sector read must equal; a mismatch sends the check back to state 1 (181)
 D_00247AB0	g_sessionFadeKey	the default key ResetGameSessionAndFade fades with, and ResumeAtSavedLevel's fallback when LookupLevelInfo finds no entry for the saved level (1469, 1476)
-D_00247AD0	g_objectFadeIn	the identity key FadeOutAndQueueMovie hands to StartObjectFade(key, -1, 1) (game_progress.cpp 1368)
+D_00247AD0	g_objectFadeIn	the identity key FadeOutToGoalMovie hands to StartObjectFade(key, -1, 1) (game_progress.cpp 1368)
 D_00247AF0	g_levelInfos	the 46 levels of the game (LevelInfo, 0x2C bytes each): world key, level id (episode << 8 | level), name and LevelFlag bits; FindLevelInfo, FindLevelInfoByKey and CountEpisodeLevelFlags walk it
 D_002482D8	g_streamVoiceKeys	seven 32-byte KeyRecords StartRandomStreamVoice picks one of at random to open a stream voice
 D_002483B8	g_scrambledPassword	8-character string ShowPasswordMessage copies into a buffer and XORs with 0x23 before printing it with the format D_0024A848 (pad_input.cpp)
@@ -904,11 +904,11 @@ D_00262708	g_partList	list AddToPartList appends to and RemoveFromPartList remov
 D_00262718	g_partHolderLinks	nine-entry link table func_0016AA18 (PartHolderObject) installs through func_00124DF8
 D_00262788	g_currentPlacedObjectLinks	0x12-entry link table func_0016AED8 (CurrentPlacedObject) installs through func_00124DF8
 D_00262860	g_choiceKeys	the six ChoiceKeys (state-walker key walked to and targeted) SetupCurrentObjectChoices and ConfirmCurrentObjectChoice index by walkerChoice
-D_00262890	g_choiceSounds	the six ChoiceSound requests (0x20 bytes each) SetCurrentObjectChoice and DrawGridSelector index by choice
-D_00262950	g_defaultChoiceSound	the ChoiceSound SetCurrentObjectChoice and DrawGridSelector use when there is no choice
+D_00262890	g_choiceSounds	the six ChoiceSound requests (0x20 bytes each) SetCurrentObjectChoice and DrawMovieSelector index by choice
+D_00262950	g_defaultChoiceSound	the ChoiceSound SetCurrentObjectChoice and DrawMovieSelector use when there is no choice
 D_00262970	g_choiceSoundGap	minimum time between two choice sounds (compared with t - lastAt; lastAt is set to its negative at init)
 D_00262988	g_selectionCaptionFrame	BoxStyle(2.0, 1.0) InitSelectionCaption stores as its frame
-D_002629A8	g_gridSelectorFrame	BoxStyle InitGridSelector stores as its frame (a word at +0x18 is also read in DrawGridSelector)
+D_002629A8	g_movieSelectorFrame	BoxStyle InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its colour
 D_002629C8	g_currentTargetFollower	set by SetCurrentTargetFollower, cleared by ClearCurrentTargetFollower; FollowableObject messages and InitTargetFollower use it
 D_002629D0	g_targetFollowerLoadLinks	five-entry id table LoadTargetFollowerRecords (class 0x47 slot 10) loads
 D_00262A10	g_targetFollowerResolveLinks	two-entry table ResolveTargetFollowerLinks (class 0x47 slot 20) loads
@@ -1234,7 +1234,7 @@ D_0026FA68	g_currentWarpPage	the warp page on view: group_marker reads it, playe
 D_0026FA90	g_selectionCaption	screen element whose table is g_selectionCaptionMethods; the selection menus push it on the element stack and set its text
 D_0026FCF0	g_currentPlacedObject	BecomeCurrentObject (slot 16 of class 0x69) stores itself here (current_placed_object.h calls it the current one)
 D_0026FCF4	g_streamVoiceActive	set from HasStreamVoice() in selection_menus.cpp
-D_0026FD00	g_gridSelector	screen element whose table is g_gridSelectorMethods; the selection menus push it on the element stack
+D_0026FD00	g_movieSelector	screen element whose table is g_movieSelectorMethods; the selection menus push it on the element stack
 D_0026FF68	g_pauseMenuElement	the screen element t217d.h documents as the pause menu (three layers ask for a screen); tested by AreMenusAndFadeClear and func_001E9A68 through open, mode and page
 D_002701F8	g_typedTextCaptionBox	the screen element t217d.h documents as the caption box of the dialogue and tutorial screens that types its text out
 D_00270458	g_displayMode	first word of a 0x9C-byte zeroed object; ArcElement SetArcMode/WriteArcOutlineVertices/ApplyArcTarget size the arc 640x360 when it is 4 (160x125.4 otherwise); menus and ColorFade refuse to run for 1, 2 or 4

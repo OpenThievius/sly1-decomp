@@ -18664,7 +18664,7 @@
      "address": "3272",
      "metadata": {
       "virtual_address": "1442624",
-      "demangled_name": "MarkProgressStageFlag"
+      "demangled_name": "UnlockEpisodeMovie"
      }
     },
     {
@@ -18694,7 +18694,7 @@
      "address": "3840",
      "metadata": {
       "virtual_address": "1443192",
-      "demangled_name": "FadeOutAndQueueMovie"
+      "demangled_name": "FadeOutToGoalMovie"
      }
     },
     {
@@ -20459,7 +20459,7 @@
      "address": "4136",
      "metadata": {
       "virtual_address": "1489472",
-      "demangled_name": "InitGridSelector"
+      "demangled_name": "InitMovieSelector"
      }
     },
     {
@@ -20469,7 +20469,7 @@
      "address": "4448",
      "metadata": {
       "virtual_address": "1489784",
-      "demangled_name": "TestGridEntryBit"
+      "demangled_name": "IsMovieUnlocked"
      }
     },
     {
@@ -20479,7 +20479,7 @@
      "address": "4496",
      "metadata": {
       "virtual_address": "1489832",
-      "demangled_name": "HandleGridSelectorInput"
+      "demangled_name": "HandleMovieSelectorInput"
      }
     },
     {
@@ -20489,7 +20489,7 @@
      "address": "5048",
      "metadata": {
       "virtual_address": "1490384",
-      "demangled_name": "SetGridSelectorOpen"
+      "demangled_name": "SetMovieSelectorOpen"
      }
     },
     {
@@ -20499,7 +20499,7 @@
      "address": "5256",
      "metadata": {
       "virtual_address": "1490592",
-      "demangled_name": "DrawGridSelector"
+      "demangled_name": "DrawMovieSelector"
      }
     },
     {
