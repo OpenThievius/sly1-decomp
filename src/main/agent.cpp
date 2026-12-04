@@ -457,7 +457,7 @@ void SettleAgentState(Agent* self)
 {
     if (self->stateLocked != 0) return;
     if (self->stateForced != 0) return;
-    if (g_player != 0 && g_player->animSeekValue != 0) return;
+    if (g_player != 0 && g_player->stunActive != 0) return;
     for (;;) {
         s32 v = self->desc08()->m59(self);
         if (v == self->state) break;
@@ -2503,7 +2503,7 @@ s32 IsAgentFacingBlocked(Agent* self)
         r = 1;
     } else {
         g = g_player;
-        if (g != 0 && g->animSeekValue != 0) {
+        if (g != 0 && g->stunActive != 0) {
 set:
             r = 1;
         }

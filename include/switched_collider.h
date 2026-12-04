@@ -574,8 +574,8 @@ struct Player : TurningCollider {
     void* f274C;             // 0x274C
     void* contactOwner;     // 0x2750: the object the player hands its contacts to
     void* f2754;             // 0x2754
-    f32 animSeekTime;       // 0x2758: the time of that seek
-    s32 animSeekValue;      // 0x275C: 0 or 1: where the object animations were last sought
+    f32 stunTime;           // 0x2758: when the stun was last turned on or off (SetStunActive)
+    s32 stunActive;         // 0x275C: set while the stun is on
     void* f2760;             // 0x2760
     void* f2764;             // 0x2764
     s32 targetMemoCount;    // 0x2768: how many targetMemo entries are used (up to 0x20)

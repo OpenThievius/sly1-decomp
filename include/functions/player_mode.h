@@ -12,10 +12,10 @@ struct ObjectMessage;
 struct PadRecord;
 struct Player;
 
-void ShowModeLabel(s32 mode);
-void UpdateModeSelection(Player* self, PadRecord* pad);
-s32 FindNextTableIndexMatchingMask(PadRecord* self, s32 start, s32 count, s32* table);
-void SeekObjects105Animations(Player* self, s32 value);
+void SelectPowerUp(s32 powerUp);
+void UpdatePowerUps(Player* self, PadRecord* pad);
+s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
+void SetStunActive(Player* self, s32 active);
 void StartCountedCollider(CountedCollider* self);
 void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
 void UpdateCountedCollider(CountedCollider* self, f32 dt);

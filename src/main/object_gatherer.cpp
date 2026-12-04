@@ -1047,27 +1047,27 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
             switch (self->reward) {
             case 2:
             case 0x10:
-                ShowModeLabel(0);
+                SelectPowerUp(0);
                 break;
             case 0x80:
-                ShowModeLabel(4);
+                SelectPowerUp(4);
                 break;
             case 8:
             case 0x1000:
-                ShowModeLabel(2);
+                SelectPowerUp(2);
                 break;
             case 4:
             case 0x400:
-                ShowModeLabel(1);
+                SelectPowerUp(1);
                 break;
             case 0x200:
-                ShowModeLabel(5);
+                SelectPowerUp(5);
                 break;
             case 0x8000:
-                ShowModeLabel(6);
+                SelectPowerUp(6);
                 break;
             case 0x40:
-                ShowModeLabel(3);
+                SelectPowerUp(3);
                 break;
             }
         }

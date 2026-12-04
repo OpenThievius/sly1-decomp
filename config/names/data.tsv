@@ -939,7 +939,7 @@ D_00262C70	g_padRecord	the pad record InitPadSystem initialises with InitPadReco
 D_00262D38	g_blankPadRecord	the second pad record, defined as zeros and never initialised; readers pick it when the selection bit is clear
 D_00262DFC	g_buttonCodes	the head of the button-code list: AddButtonCode pushes onto it, AdvanceButtonCodes and RunCompletedButtonCode walk it
 D_00262E00	g_buttonCodeTimer	ButtonCodeTimer: its time is set one second ahead when a code completes (RunCompletedButtonCode) and AdvanceButtonCodes waits on it
-D_00262E10	g_player	singleton LoadPlayerCharacter (class 0x07 slot 10) stores itself in; ShowModeLabel and others read it
+D_00262E10	g_player	singleton LoadPlayerCharacter (class 0x07 slot 10) stores itself in; SelectPowerUp and others read it
 D_00262E14	g_jumpSpeedBase	455.0: jumpSpeed = it * sqrt(gravityScale) in the two places that start a jump
 D_00262E18	g_jumpKind3SpeedScale	0.7: multiplies jumpSpeed when jumpKind is 3
 D_00262E1C	g_jumpKind4SpeedScale	0.6: multiplies jumpSpeed when jumpKind is 4
@@ -1224,7 +1224,7 @@ D_0026E9F8	g_timerCaption	the screen element t217d.h documents as the caption of
 D_0026EC58	g_timerCaptionState	g_timerCaption's state word (SprintCaption::state at +0x260, given its own label by the split): SetBestTimeState sets it, 2 while a Master Thief Sprint runs; the pause menu offers "Restart Sprint" only then, checkpoints are not saved (UpdateFlaggedObject) and lucky charm pickups are removed (RemoveLuckyCharmPickups)
 D_0026EC60	g_timerCaptionActive	g_timerCaption's active word (SprintCaption::active at +0x268, given its own label by the split): nonzero while the caption's state is not off; InitSprintHourglass shows the hourglass only then
 D_0026EC68	g_sprintHourglass	StartSprintHourglass stores the class 0x5A object here; func_00149398's file reads it
-D_0026EC70	g_buttonHintElement	the screen element that shows the button prompts: ShowModeLabel sets its hold time and scale and shows the mode label on it (slots 8 and 14), and the save screens of pause_menu.cpp show "&2X&. : Save Game" and the like on it
+D_0026EC70	g_buttonHintElement	the screen element that shows the button prompts: SelectPowerUp sets its hold time and scale and shows the mode label on it (slots 8 and 14), and the save screens of pause_menu.cpp show "&2X&. : Save Game" and the like on it
 D_0026EED0	g_pointerTextCaption	screen element whose table is g_pointerTextCaptionMethods (object_pool.cpp)
 D_0026F138	g_copiedTextCaption	screen element whose table is g_copiedTextCaptionMethods; the selection menus set its text with SetScreenElementByteText
 D_0026F5A0	g_hintGlyphElement	screen element whose table is g_hintGlyphElementMethods (object_pool.cpp)
@@ -1438,12 +1438,12 @@ D_00274F18	g_pathSpeedEaseRate	times dt gives the blend factor of pathSpeedEased
 D_00274F1C	g_pathTurnThreshold	0.4: ControlPlayerOnPath compares the stick turn f2418 with it (and its negative) before changing direction
 D_00274F20	g_pathPlaceStep	10: distance between the points PlaceOnPathAt samples, multiplied by (i+1) or -i
 D_00274F28	g_pathVelocityRamp	RampProfile ControlPlayerOnPath uses in ApproachPointWithRamp on v2400
-D_00274F38	g_modeMasks	the eight mode masks UpdateModeSelection and FindNextTableIndexMatchingMask test against func_00160D10's mask, one per mode ShowModeLabel shows
-D_00274F58	g_modeLabels	the seven label strings ShowModeLabel shows for modes 0..6
-D_00274F74	g_currentMode	the selected mode: ShowModeLabel stores it for the player and UpdateModeSelection reads and steps it
-D_00274F78	g_stepScaleRamp	ramp profile (2, 0, 0.1) UpdateModeSelection passes to ApproachValueWithRamp to bring the speed-up blend f2748 back to 0 in mode 4
-D_00274F84	g_stepScaleFast	1.5: the step scale g_stepScale takes when f2748 is 1 (g_stepScale = f2748 * this + 1 - f2748) in mode 4
-D_00274F88	g_stepScaleSlow	first element 0.25: the step scale UpdateModeSelection sets in mode 2 while f2744 is set; the second element is 0
+D_00274F38	g_powerUpRewards	the vault rewards each power-up needs, any of them (Dive 0x12, Roll 0x404, Slow 0x1008, Mine, Fast, Decoy, Stun): UpdatePowerUps and FindNextUsablePowerUp test them against GetUsableVaultRewards
+D_00274F58	g_powerUpLabels	the seven labels SelectPowerUp shows under Triangle ("Dive" ... "Stun")
+D_00274F74	g_selectedPowerUp	the selected power-up (PowerUp, -1 for none): SelectPowerUp sets it, UpdatePowerUps steps and runs it
+D_00274F78	g_fastTimeRamp	ramp profile (2, 0, 0.1) UpdatePowerUps passes to ApproachValueWithRamp to ease the Fast power-up's speed-up (Player::speedUpAmount) back to 0
+D_00274F84	g_fastTimeScale	1.5: the game's step scale at the Fast power-up's full speed-up
+D_00274F88	g_slowTimeScale	first element 0.25: the game's step scale while the Slow power-up is on; the second element is 0
 D_00274F90	g_countedColliderLinkIds	the zero-ended id list StartCountedCollider resolves its links from
 D_00274FA0	g_playerBlendDeltaIdsA	id pair given to ComputeWrappedDeltas for the 0x30 field of the six blend items (player_request.cpp 99)
 D_00274FA8	g_playerBlendDeltaIdsB	id pair given to ComputeWrappedDeltas for the 0x40 field of the six blend items (100)

@@ -27,22 +27,22 @@ enum LevelFlag {
 
 // What Sly has from the vaults (and one boss): GameProgress::vaultRewards. The page bits follow
 // the order players get the pages in (one per vault opened, not per level); seven are confirmed by
-// the moves' button labels and masks (g_modeLabels, g_modeMasks: Dive 0x12, Roll 0x404, Slow
+// the moves' button labels and masks (g_powerUpLabels, g_powerUpRewards: Dive 0x12, Roll 0x404, Slow
 // 0x1008, Mine, Fast, Decoy, Stun), the others by the code that tests them, where noted.
 enum VaultReward {
     VAULT_REWARD_POLICE_FILE = 0x1,         // the Paris safe (level 0x003)
     VAULT_REWARD_DIVE = 0x2,
     VAULT_REWARD_ROLL = 0x4,
     VAULT_REWARD_SLOW_MOTION = 0x8,
-    VAULT_REWARD_DIVE_COLLECTION = 0x10,    // with Dive in g_modeMasks
+    VAULT_REWARD_DIVE_COLLECTION = 0x10,    // with Dive in g_powerUpRewards
     VAULT_REWARD_COIN_MAGNET = 0x20,        // coins collected from afar (CollectPickupNearPlayer)
     VAULT_REWARD_MINE = 0x40,
     VAULT_REWARD_FAST = 0x80,
     VAULT_REWARD_WATER_SAFETY = 0x100,      // tested on a request of kind 3 [inference: by the order]
     VAULT_REWARD_DECOY = 0x200,
-    VAULT_REWARD_ELECTRIC_ROLL = 0x400,     // with Roll in g_modeMasks
+    VAULT_REWARD_ELECTRIC_ROLL = 0x400,     // with Roll in g_powerUpRewards
     VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the binocucom's markers [inference: by the order]
-    VAULT_REWARD_PERPETUAL_SLOW = 0x1000,   // with Slow in g_modeMasks
+    VAULT_REWARD_PERPETUAL_SLOW = 0x1000,   // with Slow in g_powerUpRewards
     VAULT_REWARD_INVISIBLE_MOVE = 0x2000,   // moving while invisible [inference: by the order]
     VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // tested on a request of kind 5 [inference: by the order]
     VAULT_REWARD_STUN = 0x8000,             // the last page
@@ -115,7 +115,7 @@ struct GameProgress {
         u32 u19F4;          // 0x19F4: func_0016BDD0, func_0018E4F0 (u32)
     };
     s32 movieBits;          // 0x19F8: func_00160690
-    s32 lastHintMode;       // 0x19FC: func_001605E8
+    s32 lastPowerUp;        // 0x19FC: the power-up whose label was shown last (SelectPowerUp), selected again when the player is activated (SetPlayerTracked); -1 for none
 };
 
 typedef char check_LevelRecord[sizeof(LevelRecord) == 0x78 ? 1 : -1];

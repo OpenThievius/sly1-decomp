@@ -1345,7 +1345,7 @@
      "address": "23368",
      "metadata": {
       "virtual_address": "1072144",
-      "demangled_name": "SeekScriptObjects105Animations"
+      "demangled_name": "SetScriptStunActive"
      }
     },
     {
@@ -38412,7 +38412,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1911240",
-      "demangled_name": "ShowModeLabel"
+      "demangled_name": "SelectPowerUp"
      }
     },
     {
@@ -38422,7 +38422,7 @@
      "address": "496",
      "metadata": {
       "virtual_address": "1911736",
-      "demangled_name": "UpdateModeSelection"
+      "demangled_name": "UpdatePowerUps"
      }
     },
     {
@@ -38432,7 +38432,7 @@
      "address": "1848",
      "metadata": {
       "virtual_address": "1913088",
-      "demangled_name": "FindNextTableIndexMatchingMask"
+      "demangled_name": "FindNextUsablePowerUp"
      }
     },
     {
@@ -38442,7 +38442,7 @@
      "address": "2056",
      "metadata": {
       "virtual_address": "1913296",
-      "demangled_name": "SeekObjects105Animations"
+      "demangled_name": "SetStunActive"
      }
     },
     {

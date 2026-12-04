@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "power_up.h"
 #include "vu0.h"
 #include "asm_func.h"
 #include "counted_collider.h"
@@ -34,12 +35,22 @@ struct Mat3;
 // Types other files define, named by the parameters of their functions declared here.
 struct ObjectLink;
 
-s32 g_modeMasks[8] = { 0x12, 0x404, 0x1008, 0x40, 0x80, 0x200, 0x8000, 0 };
-const char* g_modeLabels[7] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
-s32 g_currentMode = -1;
-float g_stepScaleRamp[3] = {2.0f, 0.0f, 0.100000001f};
-float g_stepScaleFast = 1.5f;
-float g_stepScaleSlow[2] = {0.25f, 0.0f};
+// The vault rewards that make each power-up usable (any of them), and its label under Triangle.
+s32 g_powerUpRewards[8] = {
+    VAULT_REWARD_DIVE | VAULT_REWARD_DIVE_COLLECTION,
+    VAULT_REWARD_ROLL | VAULT_REWARD_ELECTRIC_ROLL,
+    VAULT_REWARD_SLOW_MOTION | VAULT_REWARD_PERPETUAL_SLOW,
+    VAULT_REWARD_MINE,
+    VAULT_REWARD_FAST,
+    VAULT_REWARD_DECOY,
+    VAULT_REWARD_STUN,
+    0,
+};
+const char* g_powerUpLabels[7] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast", "&2T&.: Decoy", "&2T&.: Stun" };
+s32 g_selectedPowerUp = POWER_UP_NONE;
+float g_fastTimeRamp[3] = {2.0f, 0.0f, 0.100000001f};
+float g_fastTimeScale = 1.5f;
+float g_slowTimeScale[2] = {0.25f, 0.0f};
 s32 g_countedColliderLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
 
 struct ContactObject;
@@ -67,7 +78,8 @@ struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-struct AnimatedObject105 { u8 pad[0x7E0]; void* obj; };
+// An object of id 0x105, as SetStunActive reads it: the animation it seeks.
+struct StunEffectObject { u8 pad[0x7E0]; void* obj; };
 
 
 
@@ -83,28 +95,29 @@ struct PlayerHeldObject;
 extern f32 g_stepScale;
 
 void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
-void SeekObjects105Animations(Player* self, s32 value);
+void SetStunActive(Player* self, s32 active);
 
-void ShowModeLabel(s32 mode);
-s32 FindNextTableIndexMatchingMask(PadRecord* self, s32 start, s32 count, s32* table);
+void SelectPowerUp(s32 powerUp);
+s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
 void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
 s32 HandleCountedColliderEvent(CountedCollider* a0, ContactEvent* a1);
 void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMessage* msg);
 
-// Changes to mode and shows its label: ends what the old mode was doing (releases a held or touched
-// object, resets the player's state for modes 1 and 3) and sets the new mode when the player is the
-// active controlled object, then shows the label (the hint element with g_modeLabels[mode]) unless
-// it was the last one shown.
-void ShowModeLabel(s32 mode)
+// Selects a power-up (POWER_UP_NONE for none) and shows its label under Triangle. First it ends what
+// the old one was doing: a roll stops, a thrown hat fades out, a touched object is let go, the game's
+// speed and the stun go back to normal. The selection is stored only while the player is the
+// active collider. The label is shown unless it was the last shown (GameProgress::lastPowerUp, kept
+// in the save so the selection comes back after a load).
+void SelectPowerUp(s32 powerUp)
 {
-    switch (g_currentMode) {
-    case 1:
+    switch (g_selectedPowerUp) {
+    case POWER_UP_ROLL:
         if (g_player == 0)
             goto tail;
-        if (g_player->state == 0xD)
+        if (g_player->state == PLAYER_STATE_ROLL)
             SetPlayerState(g_player, 0, -1);
         break;
-    case 3:
+    case POWER_UP_MINE:
         if (g_player == 0)
             goto tail;
         if (((PlayerHeldObject*)g_player->f1518) != 0) {
@@ -119,56 +132,57 @@ void ShowModeLabel(s32 mode)
             if (IsObjectAttached((BaseObject*)g_player->contactOwner) != 0)
                 TakeCountedColliderTouch((CountedCollider*)g_player->contactOwner, g_player, 1);
         }
-        SeekObjects105Animations(g_player, 0);
+        SetStunActive(g_player, 0);
         if (g_player != 0) {
             if ((void*)g_player == GetActiveSwitchedCollider())
-                g_currentMode = mode;
+                g_selectedPowerUp = powerUp;
         }
     }
 tail:
-    if (mode != g_saveData->lastHintMode && (u32)mode < 7) {
+    if (powerUp != g_saveData->lastPowerUp && (u32)powerUp < POWER_UP_COUNT) {
         SetScreenElementHoldTime(&g_buttonHintElement, (g_player != 0 && (void*)g_player == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
-        g_buttonHintElement.vt->setText(&g_buttonHintElement, g_modeLabels[mode]);
+        g_buttonHintElement.vt->setText(&g_buttonHintElement, g_powerUpLabels[powerUp]);
         g_buttonHintElement.vt->show(&g_buttonHintElement);
-        g_saveData->lastHintMode = mode;
+        g_saveData->lastPowerUp = powerUp;
     }
 }
 
 extern f32 g_frameStep;
 extern s32 g_padSelectFlags;
-void ShowModeLabel(s32 mode);
+void SelectPowerUp(s32 powerUp);
 struct RampProfile;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// Per-frame handling of the player's mode selection (g_currentMode, -1 for none; modes 0 to 6):
-// drops the mode label when the mode's mask no longer fits the save, checks whether the current
-// mode can be left or changed, and on the pad flags 3 shows the label for the next mode
-// (ShowModeLabel) and on button 0x10 runs the current mode's action.
-void UpdateModeSelection(Player* self, PadRecord* pad)
+// The power-ups each frame: drops the selection when the world no longer allows it, lets L2 and R2
+// step to the next usable one unless the current one is busy (a roll, a dive, a decoy, the stun
+// or the hat still at work, the player dying, a text box open), and runs the selected one on
+// Triangle: Fast eases the game's speed up while held, Slow slows it, and Roll, Decoy, Stun and
+// Mine put the player in their states.
+void UpdatePowerUps(Player* self, PadRecord* pad)
 {
     s32 ok;
-    if (g_currentMode >= 0) {
-        if ((g_modeMasks[g_currentMode] & GetUsableVaultRewards()) == 0) {
-            ShowModeLabel(-1);
-            g_saveData->lastHintMode = -1;
+    if (g_selectedPowerUp >= 0) {
+        if ((g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
+            SelectPowerUp(-1);
+            g_saveData->lastPowerUp = -1;
         }
     }
-    switch (g_currentMode) {
-    case -1:
+    switch (g_selectedPowerUp) {
+    case POWER_UP_NONE:
         ok = 1;
         break;
-    case 2:
-    case 4:
+    case POWER_UP_SLOW:
+    case POWER_UP_FAST:
         ok = AreFloatsNearlyEqual(g_stepScale, 1.0f, 0.0001f);
         break;
-    case 1:
+    case POWER_UP_ROLL:
         ok = 0;
-        if (g_player == 0 || g_player->state != 13) {
+        if (g_player == 0 || g_player->state != PLAYER_STATE_ROLL) {
             ok = 1;
         }
         break;
-    case 0:
+    case POWER_UP_DIVE:
         ok = 0;
         if (g_player == 0) {
             ok = 1;
@@ -185,17 +199,17 @@ void UpdateModeSelection(Player* self, PadRecord* pad)
         }
         ok = 1;
         break;
-    case 5:
-        ok = g_player->state != 14;
+    case POWER_UP_DECOY:
+        ok = g_player->state != PLAYER_STATE_DECOY;
         break;
-    case 6:
+    case POWER_UP_STUN:
         ok = 0;
-        if (g_player->state != 15) {
-            ok = g_player->animSeekValue == 0;
+        if (g_player->state != PLAYER_STATE_STUN) {
+            ok = g_player->stunActive == 0;
         }
         break;
-    case 3:
-        ok = g_player->state != 16;
+    case POWER_UP_MINE:
+        ok = g_player->state != PLAYER_STATE_MINE;
         break;
     }
     if (g_player != 0 && g_player->state == 4) {
@@ -204,33 +218,33 @@ void UpdateModeSelection(Player* self, PadRecord* pad)
     if (g_typedTextCaptionBox.mode != 0) {
         ok = 0;
     }
-    if (ok && (pad->flags & 3)) {
-        s32 m = FindNextTableIndexMatchingMask(pad, g_currentMode, 7, g_modeMasks);
-        g_saveData->lastHintMode = -1;
-        ShowModeLabel(m);
+    if (ok && (pad->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
+        s32 m = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
+        g_saveData->lastPowerUp = -1;
+        SelectPowerUp(m);
     }
-    switch (g_currentMode) {
-    case 4:
+    switch (g_selectedPowerUp) {
+    case POWER_UP_FAST:
         if (g_typedTextCaptionBox.state == 3) {
             self->speedUpAmount = 0.0f;
-        } else if (pad->buttons & 0x10) {
+        } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             self->speedUpAmount = 1.0f;
         } else {
-            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_frameStep, (RampProfile*)g_stepScaleRamp, 0);
+            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_frameStep, (RampProfile*)g_fastTimeRamp, 0);
         }
-        g_stepScale = self->speedUpAmount * g_stepScaleFast + (1.0f - self->speedUpAmount);
+        g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
         break;
-    case 2:
+    case POWER_UP_SLOW:
         if (g_padSelectFlags & 3) {
             self->slowDownHeld = 0;
         } else if (g_typedTextCaptionBox.state == 3) {
             self->slowDownHeld = 0;
         } else if (self->state == 2) {
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 self->slowDownHeld = 1;
             }
-        } else if (pad->buttons & 0x10) {
+        } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
                 self->slowDownHeld = 1;
             } else {
@@ -240,74 +254,73 @@ void UpdateModeSelection(Player* self, PadRecord* pad)
             self->slowDownHeld = 0;
         }
         if (self->slowDownHeld != 0) {
-            g_stepScale = g_stepScaleSlow[0];
+            g_stepScale = g_slowTimeScale[0];
         } else {
             g_stepScale = 1.0f;
         }
         break;
-    case 1:
+    case POWER_UP_ROLL:
         switch (self->state) {
         case 0:
         case 1:
         case 2:
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 if (self->groundContact != 0) {
-                    SetPlayerState(self, 13, 0x37);
+                    SetPlayerState(self, PLAYER_STATE_ROLL, 0x37);
                 } else {
-                    SetPlayerState(self, 13, 0x36);
+                    SetPlayerState(self, PLAYER_STATE_ROLL, 0x36);
                 }
             }
         }
         break;
-    case 5:
-        if ((u32)self->state < 2 && (pad->flags & 0x10) && self->contactOwner != 0) {
-            ClearPadPressedBits(pad, 0x10);
-            SetPlayerState(self, 14, -1);
+    case POWER_UP_DECOY:
+        if ((u32)self->state < 2 && (pad->flags & PAD_BUTTON_TRIANGLE) && self->contactOwner != 0) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            SetPlayerState(self, PLAYER_STATE_DECOY, -1);
         }
         break;
-    case 6:
+    case POWER_UP_STUN:
         if ((u32)self->state < 2) {
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
-                SetPlayerState(self, 15, -1);
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+                SetPlayerState(self, PLAYER_STATE_STUN, -1);
             }
         }
-        if (self->animSeekValue != 0 && 3.0f < g_gameClock.time - self->animSeekTime) {
-            SeekObjects105Animations(self, 0);
+        if (self->stunActive != 0 && 3.0f < g_gameClock.time - self->stunTime) {
+            SetStunActive(self, 0);
         }
         break;
-    case 3:
-        if ((u32)self->state < 2 && (pad->flags & 0x10) && self->f1518 != 0) {
-            ClearPadPressedBits(pad, 0x10);
+    case POWER_UP_MINE:
+        if ((u32)self->state < 2 && (pad->flags & PAD_BUTTON_TRIANGLE) && self->f1518 != 0) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             if (IsObjectAttached((BaseObject*)self->f1518)) {
                 Vec4 d;
                 Vu0::Q(d) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f1518)->v140), Vu0::Q(self->v140));
                 self->heading = ArctangentOfRatio(d.y, d.x);
                 TurnColliderTowardHeading(self);
-                SetPlayerState(self, 16, 0x3A);
+                SetPlayerState(self, PLAYER_STATE_MINE, 0x3A);
             } else {
-                SetPlayerState(self, 16, 0x39);
+                SetPlayerState(self, PLAYER_STATE_MINE, 0x39);
             }
         }
         break;
     }
 }
 
-// Steps an index through the table (backward when pad flag bit 0 is set, forward otherwise,
-// wrapping) to the next entry that shares a bit with the current world mask; returns start when the
-// pad flags ask for no step or nothing matches.
-s32 FindNextTableIndexMatchingMask(PadRecord* self, s32 start, s32 count, s32* table)
+// Steps the selection back (L2) or forward (R2), wrapping, to the next power-up whose rewards
+// (table) Sly has and the world allows; returns start when no step is asked for or none is usable.
+s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table)
 {
     s32 step;
     s32 left;
     s32 idx;
 
-    if ((self->flags & 3) == 0) {
+    if ((self->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2)) == 0) {
         return start;
     }
-    step = (self->flags & 1) ? -1 : 1;
-    ClearPadPressedBits(self, 3);
+    step = (self->flags & PAD_BUTTON_L2) ? -1 : 1;
+    ClearPadPressedBits(self, PAD_BUTTON_L2 | PAD_BUTTON_R2);
     idx = start;
     left = count;
     do {
@@ -324,23 +337,25 @@ s32 FindNextTableIndexMatchingMask(PadRecord* self, s32 start, s32 count, s32* t
     return idx;
 }
 
-// Seeks the animation of every object with id 0x105 in the player's world to its start (value
-// nonzero) or end (value 0) once per change of value, and records the value and the time.
-void SeekObjects105Animations(Player* self, s32 value)
+// Turns the stun on (active nonzero) or off, once per change: plays the animation of every object
+// of id 0x105 (kind 8) in the world from its start, or sets it to its end, and stamps the time. While
+// it is on, guards keep their state (SettleAgentState) [inference: the Stun page freezing them];
+// UpdatePowerUps turns it off after 3 seconds.
+void SetStunActive(Player* self, s32 active)
 {
     void* buf[0x100];
-    if (value == self->animSeekValue) {
+    if (active == self->stunActive) {
         return;
     }
     s32 n = GatherObjectsById(self->world, 0x105, 8, 0, 0x100, buf);
     for (s32 i = 0; i < n; i++) {
-        AnimatedObject105* item = (AnimatedObject105*)buf[i];
+        StunEffectObject* item = (StunEffectObject*)buf[i];
         if (item->obj != 0) {
-            SeekAnimationPlayer((AnimationPlayer*)item->obj, 1, 0.0f, value != 0 ? 0.0f : 1.0f);
+            SeekAnimationPlayer((AnimationPlayer*)item->obj, 1, 0.0f, active != 0 ? 0.0f : 1.0f);
         }
     }
-    self->animSeekValue = value;
-    self->animSeekTime = g_gameClock.time;
+    self->stunActive = active;
+    self->stunTime = g_gameClock.time;
 }
 
 // Slot 16 of the counted collider: starts the placed object, resolves its link and calls its slot

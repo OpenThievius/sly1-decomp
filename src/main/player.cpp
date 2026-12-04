@@ -3,6 +3,7 @@
 // include/switched_collider.h), its methods, its state changes and its target choice. Its name
 // is ours, after the class.
 #include "common.h"
+#include "power_up.h"
 #include "asm_functions.h"
 #include "globals.h"
 #include "switched_collider.h"
@@ -446,7 +447,7 @@ void InitPlayer(Player* self)
     self->padSelectMode = -1;
     self->innerFadeScale = 1.0f;
     self->outerFadeScale = 1.0f;
-    self->animSeekTime = -3.4028235e+38f;
+    self->stunTime = -3.4028235e+38f;
     self->pulseFadeDuration = 2.0f;
 }
 
@@ -2413,15 +2414,15 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
 
 
 
-// Does the switched collider's activation and shows the mode label of the saved hint mode (or -1
-// when b is null).
+// Does the switched collider's activation and selects again the power-up the save remembers
+// (none when b is null).
 void SetPlayerTracked(Player* a, void* b)
 {
     HandleSwitchedColliderActivation(a, b);
     s32 id;
-    if (b != 0) id = g_saveData->lastHintMode;
+    if (b != 0) id = g_saveData->lastPowerUp;
     else id = -1;
-    ShowModeLabel(id);
+    SelectPowerUp(id);
 }
 
 void PushBackMemoryMark(void);
@@ -2466,7 +2467,7 @@ s32 HasAnimationDrivenAttachment(SwitchedCollider *self);
 void ReleaseAnimationDrivenAttachments(Player* self);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 s32 IsObjectOfKind(BaseObject* list, s32 key);
-extern s32 g_currentMode;
+extern s32 g_selectedPowerUp;
 extern s32 g_padRouting;
 extern s32 g_padSelectFlags;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
@@ -2632,9 +2633,9 @@ held:
     s32 aim = pad->buttons & 0x20;
     s32 modeKey = 0;
     if (pad->flags & 0x10) {
-        modeKey = g_currentMode == 0;
+        modeKey = g_selectedPowerUp == POWER_UP_DIVE;
     }
-    UpdateModeSelection(self, pad);
+    UpdatePowerUps(self, pad);
     if (!IsTopCameraController((CameraController*)((u8*)&g_camera->ctl454))) {
         PadRecord* rec = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = (StepSequence*)g_typedTextCaptionBox.child;

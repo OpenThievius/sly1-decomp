@@ -2,16 +2,16 @@
 // PAL's own definition: restores the mode, resets the camera sub-object and sets the mode's music/state.
 const char* GetTextTableEntry(s32 id);
 
-void ShowModeLabel(s32 mode)
+void SelectPowerUp(s32 powerUp)
 {
-    switch (g_currentMode) {
-    case 1:
+    switch (g_selectedPowerUp) {
+    case POWER_UP_ROLL:
         if ((*(Player**)&g_player) == 0)
             goto tail;
-        if ((*(Player**)&g_player)->state == 0xD)
+        if ((*(Player**)&g_player)->state == PLAYER_STATE_ROLL)
             SetPlayerState((*(Player**)&g_player), 0, -1);
         break;
-    case 3:
+    case POWER_UP_MINE:
         if ((*(Player**)&g_player) == 0)
             goto tail;
         if (((PlayerHeldObject*)(*(Player**)&g_player)->f1518) != 0) {
@@ -26,18 +26,18 @@ void ShowModeLabel(s32 mode)
             if (IsObjectAttached((BaseObject*)(*(Player**)&g_player)->contactOwner) != 0)
                 TakeCountedColliderTouch((CountedCollider*)(*(Player**)&g_player)->contactOwner, (*(Player**)&g_player), 1);
         }
-        SeekObjects105Animations((*(Player**)&g_player), 0);
+        SetStunActive((*(Player**)&g_player), 0);
         if ((*(Player**)&g_player) != 0) {
             if ((void*)(*(Player**)&g_player) == GetActiveSwitchedCollider())
-                g_currentMode = mode;
+                g_selectedPowerUp = powerUp;
         }
     }
 tail:
-    if (mode != g_saveData->lastHintMode && (u32)mode < 7) {
+    if (powerUp != g_saveData->lastPowerUp && (u32)powerUp < POWER_UP_COUNT) {
         SetScreenElementHoldTime(&g_buttonHintElement, ((*(Player**)&g_player) != 0 && (void*)(*(Player**)&g_player) == GetActiveSwitchedCollider()) ? 3.0f : 8.0f);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
-        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry((s32)g_modeLabels[mode]));
+        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry((s32)g_powerUpLabels[powerUp]));
         g_buttonHintElement.vt->show(&g_buttonHintElement);
-        g_saveData->lastHintMode = mode;
+        g_saveData->lastPowerUp = powerUp;
     }
 }

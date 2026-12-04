@@ -157,9 +157,9 @@ held:
     s32 aim = pad->buttons & 0x20;
     s32 modeKey = 0;
     if (pad->flags & 0x10) {
-        modeKey = g_currentMode == 0;
+        modeKey = g_selectedPowerUp == POWER_UP_DIVE;
     }
-    UpdateModeSelection(self, pad);
+    UpdatePowerUps(self, pad);
     if (!IsTopCameraController((CameraController*)&g_camera->ctl454)) {
         PadRecord* rec = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = (StepSequence*)((CaptionBox_eu*)&g_typedTextCaptionBox)->child;

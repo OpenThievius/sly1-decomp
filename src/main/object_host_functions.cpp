@@ -2618,7 +2618,7 @@ ScriptValue* SwitchScriptPlayerState11(ScriptValue* ret, Player* obj, s32 unused
 
 // Script function: when the value changes, seeks the animation of every class 0x105 object to its
 // start (value nonzero) or its end (value 0).
-ScriptValue* SeekScriptObjects105Animations(ScriptValue* ret, Player* obj, s32 unused, ScriptValue* args)
+ScriptValue* SetScriptStunActive(ScriptValue* ret, Player* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -2629,7 +2629,7 @@ ScriptValue* SeekScriptObjects105Animations(ScriptValue* ret, Player* obj, s32 u
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SeekObjects105Animations(obj, out);
+    SetStunActive(obj, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -5051,7 +5051,7 @@ void FillObjectPropertyTable()
     p->type = 4178; p->flags = 0x22; p->getter = 10008; p->putter = (sptr)SetPlayerPadSelectMode; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptPlayerPath; p->putter = 1; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SwitchScriptPlayerState11; p->putter = 1; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SeekScriptObjects105Animations; p->putter = 1; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptStunActive; p->putter = 1; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SwapInScriptPlayerStandIn; p->putter = 0; p++;
     p->type = 0; p->flags = 0x92; p->getter = 11220; p->putter = 11220; p->offset = 11220; p++;
     p->type = 0; p->flags = 0xA2; p->getter = 11224; p->putter = (sptr)SetPlayerProbeContactsDisabled; p->offset = 11224; p++;

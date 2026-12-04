@@ -1253,7 +1253,7 @@ void ResetGameProgress(GameProgress* self)
     self->size = 0x1A00;
     self->levelIndex = 3;
     self->lives = 5;
-    self->lastHintMode = -1;
+    self->lastPowerUp = -1;
     ApplyPadPatternSetting(self);
 }
 

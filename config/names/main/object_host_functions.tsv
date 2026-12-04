@@ -122,7 +122,7 @@ func_00105960	ReleaseScriptPlayerToState2	builtin: no arguments, calls ReleasePl
 func_00105A00	IgnoreScriptPlayerArgument	builtin: one int argument passed to func_001777F8, an empty function, empty result; its sibling SwitchScriptPlayerState11 uses the real func_00177800 the same way
 func_00105AB0	SetScriptPlayerPath	builtin: one argument forwarded to SetPlayerPath, empty result
 func_00105B60	SwitchScriptPlayerState11	builtin: one int argument forwarded to SwitchPlayerState11 (func_00177800), empty result
-func_00105C10	SeekScriptObjects105Animations	builtin: one argument forwarded to SeekObjects105Animations, empty result
+func_00105C10	SetScriptStunActive	builtin: SetStunActive on the player with one argument
 func_00105CC0	SwapInScriptPlayerStandIn	host function: no arguments, calls SwapInPlayerStandIn on its object, returns the empty result
 func_00105D60	QueueScriptPlayerWalkerActivation	host function: one argument to QueuePlayerWalkerActivation on its object, returns the empty result
 func_00105E10	QueueScriptPlayerFirstActivation	host function: one argument to QueuePlayerFirstActivation on its object, returns the empty result

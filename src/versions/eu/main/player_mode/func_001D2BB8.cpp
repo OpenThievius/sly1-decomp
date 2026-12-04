@@ -2,30 +2,30 @@
 // PAL: D_002701F8's mode and state are at 0x560 and 0x570 (US 0x250 and 0x260).
 struct CaptionBox_1D2BB8_eu { u8 pad0[0x560]; s32 mode; u8 pad564[0x570 - 0x564]; s32 state; };
 
-void UpdateModeSelection(Player* self, PadRecord* pad)
+void UpdatePowerUps(Player* self, PadRecord* pad)
 {
     s32 ok;
-    if (g_currentMode >= 0) {
-        if ((g_modeMasks[g_currentMode] & GetUsableVaultRewards()) == 0) {
-            ShowModeLabel(-1);
-            g_saveData->lastHintMode = -1;
+    if (g_selectedPowerUp >= 0) {
+        if ((g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
+            SelectPowerUp(-1);
+            g_saveData->lastPowerUp = -1;
         }
     }
-    switch (g_currentMode) {
-    case -1:
+    switch (g_selectedPowerUp) {
+    case POWER_UP_NONE:
         ok = 1;
         break;
-    case 2:
-    case 4:
+    case POWER_UP_SLOW:
+    case POWER_UP_FAST:
         ok = AreFloatsNearlyEqual(g_stepScale, 1.0f, 0.0001f);
         break;
-    case 1:
+    case POWER_UP_ROLL:
         ok = 0;
-        if (g_player == 0 || g_player->state != 13) {
+        if (g_player == 0 || g_player->state != PLAYER_STATE_ROLL) {
             ok = 1;
         }
         break;
-    case 0:
+    case POWER_UP_DIVE:
         ok = 0;
         if (g_player == 0) {
             ok = 1;
@@ -42,17 +42,17 @@ void UpdateModeSelection(Player* self, PadRecord* pad)
         }
         ok = 1;
         break;
-    case 5:
-        ok = g_player->state != 14;
+    case POWER_UP_DECOY:
+        ok = g_player->state != PLAYER_STATE_DECOY;
         break;
-    case 6:
+    case POWER_UP_STUN:
         ok = 0;
-        if (g_player->state != 15) {
-            ok = g_player->animSeekValue == 0;
+        if (g_player->state != PLAYER_STATE_STUN) {
+            ok = g_player->stunActive == 0;
         }
         break;
-    case 3:
-        ok = g_player->state != 16;
+    case POWER_UP_MINE:
+        ok = g_player->state != PLAYER_STATE_MINE;
         break;
     }
     if (g_player != 0 && g_player->state == 4) {
@@ -61,33 +61,33 @@ void UpdateModeSelection(Player* self, PadRecord* pad)
     if (((CaptionBox_1D2BB8_eu*)&g_typedTextCaptionBox)->mode != 0) {
         ok = 0;
     }
-    if (ok && (pad->flags & 3)) {
-        s32 m = FindNextTableIndexMatchingMask(pad, g_currentMode, 7, g_modeMasks);
-        g_saveData->lastHintMode = -1;
-        ShowModeLabel(m);
+    if (ok && (pad->flags & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
+        s32 m = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
+        g_saveData->lastPowerUp = -1;
+        SelectPowerUp(m);
     }
-    switch (g_currentMode) {
-    case 4:
+    switch (g_selectedPowerUp) {
+    case POWER_UP_FAST:
         if (((CaptionBox_1D2BB8_eu*)&g_typedTextCaptionBox)->state == 3) {
             self->speedUpAmount = 0.0f;
-        } else if (pad->buttons & 0x10) {
+        } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             self->speedUpAmount = 1.0f;
         } else {
-            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_frameStep, (RampProfile*)g_stepScaleRamp, 0);
+            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_frameStep, (RampProfile*)g_fastTimeRamp, 0);
         }
-        g_stepScale = self->speedUpAmount * g_stepScaleFast + (1.0f - self->speedUpAmount);
+        g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
         break;
-    case 2:
+    case POWER_UP_SLOW:
         if (g_padSelectFlags & 3) {
             self->slowDownHeld = 0;
         } else if (((CaptionBox_1D2BB8_eu*)&g_typedTextCaptionBox)->state == 3) {
             self->slowDownHeld = 0;
         } else if (self->state == 2) {
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 self->slowDownHeld = 1;
             }
-        } else if (pad->buttons & 0x10) {
+        } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
                 self->slowDownHeld = 1;
             } else {
@@ -97,54 +97,54 @@ void UpdateModeSelection(Player* self, PadRecord* pad)
             self->slowDownHeld = 0;
         }
         if (self->slowDownHeld != 0) {
-            g_stepScale = g_stepScaleSlow[0];
+            g_stepScale = g_slowTimeScale[0];
         } else {
             g_stepScale = 1.0f;
         }
         break;
-    case 1:
+    case POWER_UP_ROLL:
         switch (self->state) {
         case 0:
         case 1:
         case 2:
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 if (self->groundContact != 0) {
-                    SetPlayerState(self, 13, 0x37);
+                    SetPlayerState(self, PLAYER_STATE_ROLL, 0x37);
                 } else {
-                    SetPlayerState(self, 13, 0x36);
+                    SetPlayerState(self, PLAYER_STATE_ROLL, 0x36);
                 }
             }
         }
         break;
-    case 5:
-        if ((u32)self->state < 2 && (pad->flags & 0x10) && self->contactOwner != 0) {
-            ClearPadPressedBits(pad, 0x10);
-            SetPlayerState(self, 14, -1);
+    case POWER_UP_DECOY:
+        if ((u32)self->state < 2 && (pad->flags & PAD_BUTTON_TRIANGLE) && self->contactOwner != 0) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            SetPlayerState(self, PLAYER_STATE_DECOY, -1);
         }
         break;
-    case 6:
+    case POWER_UP_STUN:
         if ((u32)self->state < 2) {
-            if (pad->flags & 0x10) {
-                ClearPadPressedBits(pad, 0x10);
-                SetPlayerState(self, 15, -1);
+            if (pad->flags & PAD_BUTTON_TRIANGLE) {
+                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+                SetPlayerState(self, PLAYER_STATE_STUN, -1);
             }
         }
-        if (self->animSeekValue != 0 && 3.0f < g_gameClock.time - self->animSeekTime) {
-            SeekObjects105Animations(self, 0);
+        if (self->stunActive != 0 && 3.0f < g_gameClock.time - self->stunTime) {
+            SetStunActive(self, 0);
         }
         break;
-    case 3:
-        if ((u32)self->state < 2 && (pad->flags & 0x10) && self->f1518 != 0) {
-            ClearPadPressedBits(pad, 0x10);
+    case POWER_UP_MINE:
+        if ((u32)self->state < 2 && (pad->flags & PAD_BUTTON_TRIANGLE) && self->f1518 != 0) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             if (IsObjectAttached((BaseObject*)self->f1518)) {
                 Vec4 d;
                 Vu0::Q(d) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f1518)->v140), Vu0::Q(self->v140));
                 self->heading = ArctangentOfRatio(d.y, d.x);
                 TurnColliderTowardHeading(self);
-                SetPlayerState(self, 16, 0x3A);
+                SetPlayerState(self, PLAYER_STATE_MINE, 0x3A);
             } else {
-                SetPlayerState(self, 16, 0x39);
+                SetPlayerState(self, PLAYER_STATE_MINE, 0x39);
             }
         }
         break;

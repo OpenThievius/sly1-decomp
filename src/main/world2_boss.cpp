@@ -481,7 +481,7 @@ void UpdateWorld2BossState(World2Boss* self)
         if (self->statePlayer == 0) {
             break;
         }
-        if (g_player != 0 && g_player->animSeekValue != 0) {
+        if (g_player != 0 && g_player->stunActive != 0) {
             return;
         }
         Agent* tgt = (Agent*)self->desc08()->m62(self);
