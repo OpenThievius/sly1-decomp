@@ -417,9 +417,9 @@ void UpdateWorldContacts(World* w, s32 arg)
         }
         for (ch = o->children; ch; ch = ch->next)
         {
-            if (ch->vt->f110)
+            if (ch->vt->releaseContacts)
             {
-                ch->vt->f110(ch);
+                ch->vt->releaseContacts(ch);
             }
         }
         o->bits538 |= 0x8000ull << 46;
@@ -430,9 +430,9 @@ void UpdateWorldContacts(World* w, s32 arg)
         {
             for (ch = o->children; ch; ch = ch->next)
             {
-                if (ch->vt->f10C)
+                if (ch->vt->collectContacts)
                 {
-                    ch->vt->f10C(ch);
+                    ch->vt->collectContacts(ch);
                 }
             }
             o->bits538 &= ~(0x8000ull << 46);

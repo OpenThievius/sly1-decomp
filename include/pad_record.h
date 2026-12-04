@@ -46,7 +46,7 @@ struct PadRecord {
     s32 connectionStep;     // 0x18: func_0016E940, func_0016EC38, func_0016F108
     f32 connectionChangeTime; // 0x1C: func_0016E1A0, func_0016E238
     union {
-        s32 f20;            // 0x20: func_0016E1A0
+        s32 lastReadTimeBits; // 0x20: the same, cleared as an integer (func_0016E1A0)
         f32 lastReadTime;   // 0x20: func_0016E940
     };
     f32 lastActiveTime;     // 0x24: func_0016E940
@@ -79,7 +79,7 @@ struct PadRecord {
     };
     ValueRange secondStickRanges[4]; // 0x88: func_0016E1A0, func_0016E738 (from func_0016E940)
     union {
-        s16 fA8;            // 0xA8: func_0016E1A0
+        s16 buttonsSigned;  // 0xA8: the same, cleared as a signed half (func_0016E1A0)
         u16 buttons;        // 0xA8: func_0016E940, func_0016EED0, func_0016F108, func_0016F238
     };
     u16 flags;              // 0xAA: func_0016EC20 and nine other files' views
@@ -89,7 +89,7 @@ struct PadRecord {
     void* patternPlayer;    // 0xBC: func_0016E1A0, func_0016E238, func_0016EC38
     union {
         s32 patternsEnabled; // 0xC0: func_0016E1A0, func_0016E238
-        void* pC0;          // 0xC0: func_0016EC38
+        void* patternsEnabledPtr; // 0xC0: the same, tested as a pointer (StartPadRecordPattern)
     };
 };
 

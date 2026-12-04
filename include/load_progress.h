@@ -23,19 +23,19 @@ struct LoadProgress {
     s32 current;            // 0x0C: the last value
     s32 stalls;             // 0x10: the updates in a row that kept the value
     union {
-        U32P f14;           // 0x14
+        U32P barColorWord;  // 0x14: that colour as one word, as InitLoadProgress copies it
         BarColor barColor;  // 0x14: the part done
     };
     union {
-        U32P f18;           // 0x18
+        U32P color0Word;    // 0x18: that colour as one word, as InitLoadProgress copies it
         BarColor color0;    // 0x18: the rest, no stall
     };
     union {
-        U32P f1C;           // 0x1C
+        U32P color1Word;    // 0x1C: that colour as one word, as InitLoadProgress copies it
         BarColor color1;    // 0x1C: the rest, one stall
     };
     union {
-        U32P f20;           // 0x20
+        U32P color2Word;    // 0x20: that colour as one word, as InitLoadProgress copies it
         BarColor color2;    // 0x20: the rest, more
     };
 };

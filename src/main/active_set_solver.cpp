@@ -65,13 +65,6 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // What DrawPlacedObjectParts hands the part drawer (DrawModelPart) for each part: the object's
 // transform, the object, its record at +0x22C, the part, and the view matrix.
-// The range record of a placed object (TextureRenderObject::drawRange): the clip-space matrix
-// of its draw range at 0x70.
-struct DrawRangeRecord {
-    u8 pad00[0x70];
-    u8 m70[0x40];
-};
-
 struct PartDrawFrame {
     void* fn;
     u8 pad0[4];
@@ -114,7 +107,7 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     i = 0;
     // retail's call passes the frame's own rows as the result's place, which an assignment of the
     // returned matrix does not
-    ((void (*)(Quad16*, Mat4A*, void*))MultiplyMatrices)(f.qC0, &g_unitSquareToClipMatrix, &((DrawRangeRecord*)s1->drawRange)->m70);
+    ((void (*)(Quad16*, Mat4A*, void*))MultiplyMatrices)(f.qC0, &g_unitSquareToClipMatrix, &((RangeRecord*)s1->drawRange)->viewProjection);
     f.q80[0] = f.qC0[0];
     f.q80[1] = f.qC0[1];
     f.q80[2] = f.qC0[2];
@@ -599,12 +592,12 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 n, s32* counts, Colli
                 Vu0::Q(ang) = Vu0::Sub(Vu0::Vec::Of(own->ang), Vu0::Vec::Of(up->ang)).q;
                 Vu0::Q(linLocal) = Vu0::RotateTransposed(parent->worldRot, Vu0::Vec::Of(lin)).q;
                 Vu0::Q(angLocal) = Vu0::RotateTransposed(parent->worldRot, Vu0::Vec::Of(ang)).q;
-                ConstrainColliderVector(body, &body->v440, &linLocal, &linLocal, 0);
-                ConstrainColliderVector(body, &body->v460, &angLocal, &angLocal, 0);
-                AddLimited(&body->v490, &linLocal, maxLinSq, maxLin);
+                ConstrainColliderVector(body, &body->linearAnchor, &linLocal, &linLocal, 0);
+                ConstrainColliderVector(body, &body->angularAnchor, &angLocal, &angLocal, 0);
+                AddLimited(&body->pendingLinear, &linLocal, maxLinSq, maxLin);
                 AddLimited(&body->spin4A0, &angLocal, maxAngSq, maxAng);
             } else {
-                AddLimited(&body->v490, &own->lin, maxLinSq, maxLin);
+                AddLimited(&body->pendingLinear, &own->lin, maxLinSq, maxLin);
                 AddLimited(&body->spin4A0, &own->ang, maxAngSq, maxAng);
             }
         }

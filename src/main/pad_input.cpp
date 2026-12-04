@@ -347,10 +347,10 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 n)
     }
     if (next == 3)
     {
-        self->f20 = 0;
+        self->lastReadTimeBits = 0;
         self->secondStickActive = 0;
         self->stickActive = 0;
-        self->fA8 = 0;
+        self->buttonsSigned = 0;
         for (u32 i = 0; i < 4; i++)
         {
             self->secondStickRanges[i].lo = -0.75f;
@@ -505,7 +505,7 @@ struct PadPatternPlayer;
 // the right mode.
 void StartPadRecordPattern(PadRecord* self, s32 pattern, f32 duration)
 {
-    if (self->pC0 == 0) return;
+    if (self->patternsEnabledPtr == 0) return;
     if (self->connectionStep < 3) return;
     if (self->connectionMode != 3) return;
     StartPadPatternFromTable((PadPatternPlayer*)self->patternPlayer, pattern, duration);

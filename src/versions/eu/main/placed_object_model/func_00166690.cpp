@@ -25,7 +25,7 @@ void DrawModelPart(PartDrawRequest* self)
     f32 r;
 
     b.m = self->m;
-    InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&b.m40);
+    InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&b.inverse);
     b.fog = part->fog;
     n300 = 0;
     n304 = 0;
@@ -77,7 +77,7 @@ void DrawModelPart(PartDrawRequest* self)
     if (!useCache && (part->flags & 3)) {
         CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &n308, (RangeRecord**)nodes, part->radius);
     }
-    b.f90 = self->f50;
+    b.scale = self->scale;
     b.f98 = 1;
     if (part->flags & 4) {
         b.w.fAC = 1.0f;
@@ -156,11 +156,11 @@ slow:
                 } else {
                     VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
                 }
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->f00, c->f04);
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->f0C, c->f10);
+                VifPacketWriter::Refs(&g_vifPacketWriter, c->firstQwc, c->firstPacket);
+                VifPacketWriter::Refs(&g_vifPacketWriter, c->secondQwc, c->secondPacket);
                 break;
             case 1:
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->f0C, c->f10);
+                VifPacketWriter::Refs(&g_vifPacketWriter, c->secondQwc, c->secondPacket);
                 VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
                 for (k = 0; k < n304; k++) {
                     u8* l = (u8*)lights[k];

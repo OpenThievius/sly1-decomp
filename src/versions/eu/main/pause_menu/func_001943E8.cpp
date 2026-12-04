@@ -93,7 +93,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
         ClearPadPressedBits(&g_padRecord, 0x80);
         if (self->page == 11 || self->page == 16) {
             CardSlot* e = &D_eu_00255538[row->items[self->cursor]];
-            if (e->f0C != 0.0f) {
+            if (e->totalTime != 0.0f) {
                 g_cardSlotInAction = e;
                 SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CONFIRM_ERASE);
             }
@@ -146,11 +146,11 @@ void UpdatePauseMenu(PalPauseMenu* self)
             if ((u32)(id - 10) < 3) {
                 CardSlot* e = &D_eu_00255538[id];
                 if (self->page == 16) {
-                    if (e->f0C != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(157)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(158)); }
+                    if (e->totalTime != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(157)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(158)); }
                 } else if (self->page == 17) {
-                    if (e->f0C != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(159)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(158)); }
+                    if (e->totalTime != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(159)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(158)); }
                 } else {
-                    if (e->f0C != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(160)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(161)); }
+                    if (e->totalTime != 0.0f) { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(160)); } else { g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(161)); }
                 }
                 g_buttonHintElement.vt->show(&g_buttonHintElement);
             } else {

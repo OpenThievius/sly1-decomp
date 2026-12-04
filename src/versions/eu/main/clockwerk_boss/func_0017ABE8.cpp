@@ -38,7 +38,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     case JETPACK_MODE_FALL:
         anim = self->fallAnim;
         self->pulseFadeStart = 3.4028235e+38f;
-        SetFollowObjects((PlacedObject*)self->f6E8, self, self);
+        SetFollowObjects((PlacedObject*)self->follower, self, self);
         break;
     }
     self->mode = mode;

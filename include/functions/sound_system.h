@@ -65,7 +65,7 @@ void FreeSoundRecord(PlayingSound* self);
 void StopSoundRecord(PlayingSound* self, s32 n);
 void SetSoundRecordPitch(PlayingSound* p, f32 a);
 void SetSoundRecordVolume(PlayingSound* self, f32 a);
-void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 f16, U64P* interval, U64P* p80);
+void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 f16, U64P* interval, U64P* ambientDistance);
 void StartSoundRecordVoice(PlayingSound* self, s32 idx);
 void ScheduleAmbientSoundRecord(PlayingSound* self);
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3, f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);

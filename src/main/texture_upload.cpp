@@ -275,13 +275,13 @@ void SubmitMeshQueueEntry(FrameTarget* self)
     s32 flag = self->flag;
     if (flag != 0) {
         QueuedGifTags* d = self->dst;
-        s32 a = d->f0;
-        s32 b = d->f10;
+        s32 a = d->firstTag;
+        s32 b = d->secondTag;
         a = a | 0x8000;
         a = a | flag;
         b = b | 0x8000;
-        d->f0 = a;
-        d->f10 = b;
+        d->firstTag = a;
+        d->secondTag = b;
     }
 }
 

@@ -79,7 +79,6 @@ struct ScriptValueFilter;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct ClearedRecord;
 struct ScriptScope;
 // A quadword passed by value in one register (func_001B8820's position).
 typedef u64 Qword128 __attribute__((mode(TI)));
@@ -140,7 +139,7 @@ void InitCollider(Collider* self)
     InitScriptValue(&local);
     SetListLinkOffset(&self->parts, 0x2E4);
     InitPlacedObject(self);
-    ClearRecordBody((ClearedRecord*)&self->mesh);
+    ClearRecordBody(&self->mesh);
     self->meshCopy = self->mesh;
     if (self->parent != 0) {
         SetColliderAnchors(self, 3, 0, 3, 0);
@@ -227,7 +226,7 @@ void SetColliderPartListed(Collider* self, s32 flag)
 }
 
 
-// Applies the move and the spin queued in v490 and spin4A0 to the position and rotation (rotating
+// Applies the move and the spin queued in pendingLinear and spin4A0 to the position and rotation (rotating
 // by the axis-times-angle vector), clears them, settles the attachments and tells each child.
 // Calls the class's slot 18 when anything moved and quiet is 0.
 void ApplyColliderPendingMove(Collider* self, s32 quiet)
@@ -236,17 +235,17 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
     Mat3 m;
     s32 moved = quiet;
     s32 still = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->v490))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->v490))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->v490))) < 0.0001f) {
+    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->pendingLinear))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->pendingLinear))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->pendingLinear))) < 0.0001f) {
         still = 1;
     }
     if (!still) {
-        Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(self->v490));
+        Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(self->pendingLinear));
         if (self->positionAttachment != 0) {
             SettlePoseSourceModes(self->positionAttachment);
         }
-        Vu0::Q(self->v490) = Vu0::Zero();
+        Vu0::Q(self->pendingLinear) = Vu0::Zero();
         moved = 1;
     }
     still = 0;
@@ -278,23 +277,23 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
     ListWalkSteps::End(&it);
 }
 
-// Folds the queued v490 and spin4A0 into velocity and angularVelocity instead of the
+// Folds the queued pendingLinear and spin4A0 into velocity and angularVelocity instead of the
 // position and rotation, clears them, settles the attachments and passes whether anything changed
 // to each child.
 void ApplyColliderPendingImpulse(Collider* self, s32 moved)
 {
     s32 still = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->v490))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->v490))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->v490))) < 0.0001f) {
+    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->pendingLinear))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->pendingLinear))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->pendingLinear))) < 0.0001f) {
         still = 1;
     }
     if (!still) {
-        Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(self->v490));
+        Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(self->pendingLinear));
         if (self->positionAttachment != 0) {
             SettlePoseSourceModes(self->positionAttachment);
         }
-        Vu0::Q(self->v490) = Vu0::Zero();
+        Vu0::Q(self->pendingLinear) = Vu0::Zero();
         moved = 1;
     }
     still = 0;
@@ -328,18 +327,18 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
 {
     s32 still = 0;
     s32 moved = flag;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->v490))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->v490))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->v490))) < 0.0001f) {
+    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->pendingLinear))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->pendingLinear))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->pendingLinear))) < 0.0001f) {
         still = 1;
     }
     if (!still) {
-        Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(self->v490));
-        Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->v490), Vu0::Scalar(g_gameClock.dt * 0.5f));
+        Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(self->pendingLinear));
+        Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->pendingLinear), Vu0::Scalar(g_gameClock.dt * 0.5f));
         if (self->positionAttachment != 0) {
             SettlePoseSourceModes(self->positionAttachment);
         }
-        Vu0::Q(self->v490) = Vu0::Zero();
+        Vu0::Q(self->pendingLinear) = Vu0::Zero();
         moved = 1;
     }
     s32 spinStill = 0;
@@ -589,7 +588,7 @@ void AddContactVertexBlendVelocity(Collider* self, BodyContact* c, s32 which)
         Vu0::Q(sum) = Vu0::MulAddX(Vu0::Q(sum), Vu0::Q(((VertexBlend03*)self->hook)->vectors[idx[j]]), Vu0::ScalarAt(w[j]));
     }
     TransformDirectionBetweenFrames(self, 0, &sum, &sum);
-    Vu0::Q(end->v30) = Vu0::Add(Vec::Of(end->v30), Vec::Of(sum)).q;
+    Vu0::Q(end->velocity) = Vu0::Add(Vec::Of(end->velocity), Vec::Of(sum)).q;
 }
 
 LINKER_REMNANT(func_001B8FE0);
@@ -678,7 +677,7 @@ void StepCollider(Collider* self, f32 t)
     m <<= 36;
     if (self->parent == 0) {
         if ((self->flags538 & m) == 0) {
-            ConstrainColliderVector(self, &self->v440, &self->gravity, &local, 0);
+            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &local, 0);
             AddColliderForce(self, (Vec4*)&local);
         }
     }
@@ -781,10 +780,10 @@ void DropColliderContacts(Collider* self, s32 mode)
     ctx->stateBits = 0;
 }
 
-// Copies the current position into the previous one (v370).
+// Copies the current position into the previous one (previousPos).
 void SaveColliderPreviousPosition(Collider* self)
 {
-    self->v370 = self->worldPos;
+    self->previousPos = self->worldPos;
 }
 
 // What slot 13 of a moved collider is told (kind 3): the collider and where it was.
@@ -921,11 +920,11 @@ void SetColliderAnchors(Collider* self, s32 a1, Vec4* a2, s32 a3, Vec4* a4)
     self->mode450 = a1;
     u64 flag = (self->flags538 >> 54) & 1;
     if (a2 != 0) {
-        self->v440 = *a2;
+        self->linearAnchor = *a2;
     }
     self->mode470 = a3;
     if (a4 != 0) {
-        self->v460 = *a4;
+        self->angularAnchor = *a4;
     }
     Collider* sub = self->root03();
     if (sub != 0) {
@@ -950,11 +949,11 @@ void ReparentCollider(Collider* self, BaseObject* p)
         return;
     }
     Collider* s5 = self->root03();
-    TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &self->v440, &local0);
-    TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &self->v460, &local1);
+    TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &self->linearAnchor, &local0);
+    TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &self->angularAnchor, &local1);
     ReparentPlacedObject(self, p);
-    TransformDirectionBetweenFrames(0, (PlacedObject*)p, &local0, &self->v440);
-    TransformDirectionBetweenFrames(0, (PlacedObject*)p, &local1, &self->v460);
+    TransformDirectionBetweenFrames(0, (PlacedObject*)p, &local0, &self->linearAnchor);
+    TransformDirectionBetweenFrames(0, (PlacedObject*)p, &local1, &self->angularAnchor);
     if (self->root != 0) {
         if ((self->flags538 & (1ULL << 54)) != 0 && s5 != 0) {
             UpdateAnchorModeFlags(s5);
@@ -977,8 +976,8 @@ void ReframeColliderAnchors(Collider* self, PlacedObject* frame)
     Vec4 a;
     Vec4 b;
     ReframePlacedObject(self, frame);
-    Vu0::Q(a) = Vu0::Rotate(frame->rot, Vu0::Q(self->v440));
-    Vu0::Q(b) = Vu0::Rotate(frame->rot, Vu0::Q(self->v460));
+    Vu0::Q(a) = Vu0::Rotate(frame->rot, Vu0::Q(self->linearAnchor));
+    Vu0::Q(b) = Vu0::Rotate(frame->rot, Vu0::Q(self->angularAnchor));
     SetColliderAnchors(self, self->mode450, &a, self->mode470, &b);
 }
 
@@ -1285,7 +1284,7 @@ void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
     f32 drag = self->dragFactor * other->dragFactor;
     if (push != 0.0f) {
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-push * depth));
-        ConstrainColliderVector(self, &self->v440, &force, &force, 0);
+        ConstrainColliderVector(self, &self->linearAnchor, &force, &force, 0);
         AddColliderForce(self, &force);
     }
     if (drag != 0.0f) {
@@ -1462,7 +1461,7 @@ void SetColliderTurnAnchorPreset(Collider* self, s32 index)
     s32 mode;
     GetAnchorPreset(index, &mode, &local);
     Vu0::Q(v) = Vu0::Rotate(self->rot, Vu0::Q(local));
-    SetColliderAnchors(self, mode, &v, self->mode470, &self->v460);
+    SetColliderAnchors(self, mode, &v, self->mode470, &self->angularAnchor);
 }
 
 // Takes preset index for the move anchor (the second one): its mode and its vector rotated by the
@@ -1474,7 +1473,7 @@ void SetColliderMoveAnchorPreset(Collider* self, s32 index)
     s32 mode;
     GetAnchorPreset(index, &mode, &local);
     Vu0::Q(v) = Vu0::Rotate(self->rot, Vu0::Q(local));
-    SetColliderAnchors(self, self->mode450, &self->v440, mode, &v);
+    SetColliderAnchors(self, self->mode450, &self->linearAnchor, mode, &v);
 }
 
 void SetColliderFlagNibble32(Collider* self, u32 value) { self->flags538 = (self->flags538 & ~(0xFULL << 32)) | ((u64)(value & 0xF) << 32); }
@@ -1918,7 +1917,7 @@ void ApplyColliderImpulseEvent(void* a0, f32 value, void* a1, void* a2)
     f32 zero = 0.0f;
     contact = 0;
     CreatePooledContact(self, 0, origin, &dir, zero, 0xC, 0, 0, &contact);
-    contact->end[1].v30 = *target;
+    contact->end[1].velocity = *target;
     contact->bounce = zero;
     contact->friction = 1.0f;
     *(f32*)&contact->featureEnd0 = value;
@@ -2105,11 +2104,11 @@ void ComputeColliderImpulseResponse(void* self, s32 a1, BodyContact* c, s32 idx,
         }
         ImpulseRow* row = &rows[b->index];
         Vu0::Set(arm, Vu0::Cross(Vu0::Sub(Vu0::Q(e->point), Vu0::Q(b->worldPos)), Vu0::Q(dir)));
-        ConstrainVectorByParentAnchor(b, (VectorConstraint*)&b->v440, &dir, &v, &dir);
+        ConstrainVectorByParentAnchor(b, (VectorConstraint*)&b->linearAnchor, &dir, &v, &dir);
         Vu0::Q(k) = Vu0::FromFloat(1.0f / b->mass);
         Vu0::Q(row->linear) = Vu0::MulX(Vu0::Q(v), Vu0::Q(k));
         ApplyColliderInverseInertia(b, &arm, &row->angular);
-        ConstrainVectorByParentAnchor(b, (VectorConstraint*)&b->v460, &row->angular, &row->angular, 0);
+        ConstrainVectorByParentAnchor(b, (VectorConstraint*)&b->angularAnchor, &row->angular, &row->angular, 0);
     }
 }
 
@@ -2137,8 +2136,8 @@ void AddParentVelocityToChildRows(void* unusedA, void* unusedB, s32 n, Collider*
             Vu0::Q(mine->angular) = Vu0::Add(Vu0::Vec::Of(mine->angular), Vu0::Vec::Of(par->angular)).q;
             continue;
         }
-        ConstrainVectorByParentAnchor(o, (VectorConstraint*)&o->v440, &vel, 0, &vel);
-        ConstrainVectorByParentAnchor(o, (VectorConstraint*)&o->v460, &par->angular, 0, &ang);
+        ConstrainVectorByParentAnchor(o, (VectorConstraint*)&o->linearAnchor, &vel, 0, &vel);
+        ConstrainVectorByParentAnchor(o, (VectorConstraint*)&o->angularAnchor, &par->angular, 0, &ang);
         if (o->mode470 != 3) {
             s32 still = __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Vec::Of(o->offset))) < 0.0001f
                 && __builtin_fabsf(Vu0::ToFloatY(Vu0::Vec::Of(o->offset))) < 0.0001f
@@ -2162,7 +2161,7 @@ void AddParentVelocityToChildRows(void* unusedA, void* unusedB, s32 n, Collider*
                     f32 roSq = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(ro), Vu0::Vec::Of(ro)));
                     Vu0::Q(t) = Vu0::Cross(Vu0::Vec::Of(vel), Vu0::Vec::Of(ro)).q;
                     Vu0::Q(t) = Vu0::MulX(Vu0::Vec::Of(t), Vu0::Vec::Scalar(mass / (mass + d / offsetSq) / roSq)).q;
-                    ConstrainVectorByParentAnchor(o, (VectorConstraint*)&o->v460, &t, &t, 0);
+                    ConstrainVectorByParentAnchor(o, (VectorConstraint*)&o->angularAnchor, &t, &t, 0);
                     Vu0::Q(ang) = Vu0::Add(Vu0::Vec::Of(ang), Vu0::Vec::Of(t)).q;
                 }
             }

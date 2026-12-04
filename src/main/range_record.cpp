@@ -104,8 +104,8 @@ void UpdateRangeRecordBounds(RangeRecord* self)
         t = r - m;
         self->halfLength = half;
     }
-    Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(self->v20), Vu0::Scalar(t));
-    Vu0::Q(self->v50) = Vu0::Add(Vu0::Q(self->v10), Vu0::Q(scaled));
+    Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(self->direction), Vu0::Scalar(t));
+    Vu0::Q(self->boundsCenter) = Vu0::Add(Vu0::Q(self->origin), Vu0::Q(scaled));
 }
 
 // Links the record to the record found for key (0x2C when key is -1) and invalidates its packet if
@@ -161,13 +161,13 @@ static inline s32 IsNearlyEqual(f32 a, f32 b)
 // bounds and invalidates its cached packet.
 void SetRangeRecordPosition(RangeRecord* self, Vec4* v)
 {
-    u128 a = Vu0::Q(self->v10);
+    u128 a = Vu0::Q(self->origin);
     u128 b = Vu0::Q(*v);
     s32 same = IsNearlyEqual(Vu0::ToFloatMoved(a), Vu0::ToFloatMoved(b))
         && IsNearlyEqual(Vu0::ToFloatY(a), Vu0::ToFloatY(b))
         && IsNearlyEqual(Vu0::ToFloatZ(a), Vu0::ToFloatZ(b));
     if (!same) {
-        self->v10 = *v;
+        self->origin = *v;
         UpdateRangeRecordBounds(self);
         InvalidateRangeRecordPacket(self);
     }
@@ -177,13 +177,13 @@ void SetRangeRecordPosition(RangeRecord* self, Vec4* v)
 // bounds and invalidates its cached packet.
 void SetRangeRecordDirection(RangeRecord* self, Vec4* v)
 {
-    u128 a = Vu0::Q(self->v20);
+    u128 a = Vu0::Q(self->direction);
     u128 b = Vu0::Q(*v);
     s32 same = IsNearlyEqual(Vu0::ToFloatMoved(a), Vu0::ToFloatMoved(b))
         && IsNearlyEqual(Vu0::ToFloatY(a), Vu0::ToFloatY(b))
         && IsNearlyEqual(Vu0::ToFloatZ(a), Vu0::ToFloatZ(b));
     if (!same) {
-        self->v20 = *v;
+        self->direction = *v;
         UpdateRangeRecordBounds(self);
         InvalidateRangeRecordPacket(self);
     }
@@ -217,7 +217,7 @@ void ScaleRangeRecordByAngle(RangeRecord* o, f32 s) {
 // Stores a vector at 0x30 and invalidates the packet.
 void StoreRangeRecordVector(RangeRecord* self, Quad16* src)
 {
-    *(Quad16*)&self->v30 = *src;
+    *(Quad16*)&self->upHint = *src;
     InvalidateRangeRecordPacket(self);
 }
 
@@ -274,10 +274,10 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
     s32 count;
     Collider** list;
     PushBackMemoryMark();
-    GatherCollidersInSphere(g_currentWorld, 0, self->halfLength, &self->v50, (s32 (*)(void*, Collider*))IsRangeRecordBodyCandidate, 0, &count, &list);
+    GatherCollidersInSphere(g_currentWorld, 0, self->halfLength, &self->boundsCenter, (s32 (*)(void*, Collider*))IsRangeRecordBodyCandidate, 0, &count, &list);
     if (count != 0) {
-        *(Vu0::Vec*)&a = Vu0::MulAddX(Vu0::Vec::Of(self->v10), Vu0::Vec::Of(self->v20), Vu0::Vec::ScalarAt(self->innerDistance));
-        *(Vu0::Vec*)&b = Vu0::MulAddX(Vu0::Vec::Of(self->v10), Vu0::Vec::Of(self->v20), Vu0::Vec::ScalarAt(self->outerDistance));
+        *(Vu0::Vec*)&a = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->innerDistance));
+        *(Vu0::Vec*)&b = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->outerDistance));
     }
     MeshHit hit;
     for (s32 i = 0; i < count; i++) {
@@ -360,10 +360,10 @@ void BuildRangeRecordPacket(RangeRecord* self)
             WriteVifMscal(&pw, g_rangeRecordProgram);
             WriteVifFlushE(&pw);
             DetachPacketBuffer(&pw, (u32*)&self->packetValid, 0);
-            axis = self->v20;
-            BuildBasisFromXAndZHint(&axis, &self->v30, &basis);
+            axis = self->direction;
+            BuildBasisFromXAndZHint(&axis, &self->upHint, &basis);
             if (AreFloatsNearlyEqual(self->nearRange, self->farRange, 0.0001f) != 0) {
-                pos = self->v10;
+                pos = self->origin;
                 InitIdentityMatrix((Mat4*)&proj);
                 f32 half = 0.5f;
                 f32 q = half / self->nearRange;
@@ -377,7 +377,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
             } else {
                 f32 k = (self->farRange * self->innerDistance - self->nearRange * self->outerDistance) / (self->farRange - self->nearRange);
                 f32 lo = self->innerDistance - k;
-                Vu0::Set(pos, Vu0::MulAddX(Vu0::Q(self->v10), Vu0::Q(axis), Vu0::Scalar(k)));
+                Vu0::Set(pos, Vu0::MulAddX(Vu0::Q(self->origin), Vu0::Q(axis), Vu0::Scalar(k)));
                 f32 hi = self->outerDistance - k;
                 BuildProjectionMatrix((Mat4*)&proj, 0.5f / (self->nearRange / lo), 0.5f / (self->nearRange / lo), 0.5f, 0.5f, lo, hi);
                 if (lo < hi) {
@@ -465,7 +465,7 @@ void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
 {
     PathCurve* p = CreatePathCurve(ReadBufferedU8(stream));
     self->curve = p;
-    void (*fn)(PathCurve* self, BufferedStream* stream) = p->vt->m00;
+    void (*fn)(PathCurve* self, BufferedStream* stream) = p->vt->read;
     if (fn != 0) {
         fn(p, stream);
     }
@@ -491,8 +491,8 @@ void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other)
         b = g_identityMatrix4.m;
     }
     h = self->curve;
-    if (h->vt->m04) {
-        h->vt->m04(h, &a, &b);
+    if (h->vt->transformPoints) {
+        h->vt->transformPoints(h, &a, &b);
     }
     ReparentObject(self, other);
 }

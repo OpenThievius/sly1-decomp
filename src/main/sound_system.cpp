@@ -125,7 +125,7 @@ void SetSoundRecordPitch(PlayingSound* self, f32 x);
 extern const KeyRecord g_soundBankKeys[7];
 extern "C" s32 WaitDiscReady(s32 mode);
 s32 IsSoundEntryLooping(s32 id);
-void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 f16, U64P* interval, U64P* p80);
+void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 f16, U64P* interval, U64P* ambientDistance);
 void ScheduleAmbientSoundRecord(PlayingSound* self);
 void StartSoundRecordVoice(PlayingSound* self, s32 id);
 // The list walk of list_iter.h over a ObjectList: push the frame, take each element, pop the frame.
@@ -303,7 +303,7 @@ void InitSoundParams(SoundRecord** self)
     (*self)->baseVolume = 1.0f;
     (*self)->pitch = 0;
     (*self)->soundWord = 0;
-    (*self)->f14 = -1.0f;
+    (*self)->intervalMin = -1.0f;
     (*self)->startParam = 0;
 }
 
@@ -965,7 +965,7 @@ void SetSoundRecordVolume(PlayingSound* self, f32 a)
 // far and near range, base volume, pitch and Doppler scale, a serial number, a random poll tick,
 // the optional repeat interval and range (-1 when none), and whether it is positional; then its
 // first volume, pan and Doppler offset.
-void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 f16, U64P* interval, U64P* p80)
+void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, BaseObject* object, Quad16* position, f32 farRange, f32 nearRange, f32 baseVolume, f32 pitch, f32 f16, U64P* interval, U64P* ambientDistance)
 {
     U64P keep = self->link;
     FillMemory(self, 0, 0x90);
@@ -986,7 +986,7 @@ void InitSoundRecord(PlayingSound* self, PlayingSound** owner, s32 keepWhenFar, 
     g_nextSoundRecordId = id;
     self->pollTick = RandomIntInRange(0, 3);
     if (interval) self->interval.bytes = *interval; else self->interval.value = -1.0f;
-    if (p80) self->f80.bytes = *p80; else self->f80.value = -1.0f;
+    if (ambientDistance) self->ambientDistance.bytes = *ambientDistance; else self->ambientDistance.value = -1.0f;
     if (position) self->position = *position;
     s32 fl = 0;
     if (position || self->interval.value >= 0.0f) fl = 1;
@@ -1036,7 +1036,7 @@ void ScheduleAmbientSoundRecord(PlayingSound* self)
     self->nextTime = g_gameClock.time + RandomFloatInRange(self->interval.value, (&self->interval.value)[1]);
     if (self->object == 0) {
         f32 angle = RandomFloatInRange(0.0f, 6.2831855f);
-        f32 r = RandomFloatInRange(self->f80.value, (&self->f80.value)[1]);
+        f32 r = RandomFloatInRange(self->ambientDistance.value, (&self->ambientDistance.value)[1]);
         u128 off = Vu0::FromFloats(Cosine(angle) * r, Sine(angle) * r, 0.0f);
         Vu0::Q(self->position) = off;
         Vu0::Q(self->position) = Vu0::Add(off, Vu0::Q(*(Vec4*)GetSoundListenerPosition()));

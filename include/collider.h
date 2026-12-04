@@ -68,10 +68,12 @@ struct ContactEnd03 {
     Collider* body;              // 0x00
     Collider* part;              // 0x04
     u8 pad08[0x10 - 0x08];
-    Vec4 point;            // 0x10: handed on with v80 by func_001F5008
+    Vec4 point;            // 0x10: handed on with the contact's normal by func_001F5008
     Vec4 localPoint;       // 0x20: the point in the part's frame, which func_00185F48 carries
-                            // into v10 (CreatePooledContact sets it from v10)
-    Vec4 v30;              // 0x30: the player adds to it (func_00170820)
+                            // into point (CreatePooledContact sets it from point)
+    Vec4 velocity;         // 0x30: the velocity of the touching point on this end (NotifyContactEnds,
+                            // func_001860A8, fills it with ComputeObjectMotionInFrame; relativeVelocity is end 0's
+                            // less end 1's); the player adds to it (func_00170820)
 };
 
 // A span a collider query writes (func_0013DFD8 collects them from a tree, func_001429F8 merges
@@ -118,7 +120,7 @@ struct BodyContact {
 
 // What a body's slot 66 (0x108) is handed to limit a contact (func_001C5388 for colliders,
 // func_00170528 for the player, func_001CACB0 for agents): the contact, and a limit the player
-// lowers and an agent clears when the contact faces up (its v80.z above 0.7).
+// lowers and an agent clears when the contact faces up (its normal.z above 0.7).
 struct ContactLimit03 {
     BodyContact* contact;     // 0x00
     u8 pad04[0x30 - 0x04];
@@ -202,7 +204,7 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     void (*handleContact)(Collider* self, BodyContact* c, s32 end);  // 0x114: slot 65, told of a contact by slot 67 (HandleIdFilterObjectContact)
     void* m42;                              // 0x118: slot 66, 0 in every class
     void (*notifyContactHandlers)(Collider* self);                   // 0x11C: slot 67, run slot 65 of both ends of each contact (NotifyContactHandlers)
-    void (*savePreviousPosition)(Collider* self);                    // 0x120: slot 68, keep worldPos in v370 (SaveColliderPreviousPosition)
+    void (*savePreviousPosition)(Collider* self);                    // 0x120: slot 68, keep worldPos in previousPos (SaveColliderPreviousPosition)
     void (*capturePose)(Collider* self, void* out);                  // 0x124: slot 69, fill a record with the position, velocity and heading (CaptureColliderPose)
     void* applyAttachedSetContact;          // 0x128: slot 70, push and steer it by the attached set it is in (ApplyColliderAttachedSetContact)
     s32 (*prepareHit)(Collider* self);      // 0x12C: slot 71, fill in the hit a contacted part deals; 0 for none (PrepareColliderHit)
@@ -220,7 +222,8 @@ struct Collider : PlacedObject {
     f32 dragFactor;         // 0x364: 1.0 in class 0x1F
     f32 mass;               // 0x368: the prefix's mass
     u8 pad36C[0x370 - 0x36C];
-    Vec4 v370;             // 0x370: worldPos kept by slot 68
+    Vec4 previousPos;      // 0x370: worldPos kept by slot 68 (SaveColliderPreviousPosition): the start of
+                            // the segment a part moved along this frame (collider_contact.cpp)
     CollisionMesh mesh;            // 0x380: the collision mesh as loaded
     CollisionMesh meshCopy;        // 0x3A4: the object's own (the same, or a copy of mesh)
     void* hook;             // 0x3C8: slot 27 calls func_001BBEB8 while it is set
@@ -228,7 +231,9 @@ struct Collider : PlacedObject {
     f32 radius3D0;          // 0x3D0: mesh.radius at load
     f32 radius3D4;          // 0x3D4: grown with radius3D0 by an attached set's swing (func_001EF768)
     u8 pad3D8[0x3E0 - 0x3D8];
-    Vec4 v3E0;             // 0x3E0: the point the sweep's plane-tree query is made at (BuildObjectPairContacts)
+    Vec4 boundsCenter;     // 0x3E0: the centre of the bounding sphere of radius radius3D4
+                            // (ExpandColliderBoundsBySphere, func_001B8420); the sweep's plane-tree
+                            // query is made at it (BuildObjectPairContacts)
     MeshTree tree;            // 0x3F0: meshCopy's tree
     s32 groupCount;         // 0x3FC
     CollisionRefPair* groups;         // 0x400: groupCount of them
@@ -240,18 +245,23 @@ struct Collider : PlacedObject {
     u8 pad41C[0x420 - 0x41C];
     Vec4 boundsMin;        // 0x420: the low corner of its box on the sweep axes, tested against a query's (func_00138828, func_001DC238)
     Vec4 boundsMax;        // 0x430: the high corner
-    Vec4 v440;             // 0x440: in the parent's frame (slot 21 carries it over)
+    Vec4 linearAnchor;     // 0x440: the axis of the constraint, with mode450, on the linear vectors
+                            // (velocity, force, gravity: ConstrainColliderVector), in the parent's
+                            // frame (slot 21 carries it over); set by SetColliderAnchors
     union {
         s32 mode450;        // 0x450: a body sums up 3 and 3 in flag bit 54 (func_001B9AE0)
         Vec4 q450;         // 0x450: class 0x15's func_001A4610 keeps it as one quad
     };
-    Vec4 v460;             // 0x460: in the parent's frame (slot 21 carries it over)
+    Vec4 angularAnchor;    // 0x460: the same with mode470 on the angular ones (angular velocity,
+                            // torque); in the parent's frame; set by SetColliderAnchors
     s32 mode470;            // 0x470
     u8 pad474[0x480 - 0x474];
     BodyContactTable* contacts;   // 0x480: a body's contact table (slots 6, 7)
     u8 pad484[0x490 - 0x484];
-    Vec4 v490;             // 0x490: taken into the attached effect's frame by func_001DF520; a move
-                            // ApplyColliderPendingMove (func_001B7D00) adds to the position
+    Vec4 pendingLinear;    // 0x490: the queued linear move (ApplySolvedImpulsesToParts adds to it):
+                            // ApplyColliderPendingMove (func_001B7D00) adds it to the position,
+                            // ApplyColliderPendingImpulse to the velocity; taken into the attached
+                            // effect's frame by func_001DF520
     Vec4 spin4A0;          // 0x4A0: a rotation (axis times angle) ApplyColliderPendingMove applies
 
     ColliderAttachment* attached;     // 0x4B0
@@ -271,7 +281,7 @@ struct Collider : PlacedObject {
             u8 pad530[0x538 - 0x530];
             // 0x538: flags from bit 32 up (retail reaches them as one doubleword, whose low
             // word is tree2.nodes): 32-35, 36-39, 40, 41, 42, 43, 44, 47, 48, 50 (in the
-            // body's parts), 51, 52, 54 (the body: v440 and v460 in mode 3), 55, 56, 63
+            // body's parts), 51, 52, 54 (the body: linearAnchor and angularAnchor in mode 3), 55, 56, 63
             u64 flags538;
         };
     };

@@ -71,8 +71,11 @@ extern AnimCursor* g_lastPendingCursor;
 extern AnimCursor* g_pendingCursors;
 struct FacingXY { f32 x; f32 y; };
 struct PartFacingSource { u8 pad0[0x34]; s32 i34; };
+// A queued draw whose function is DrawModelPart, as its facing is read: PartDrawRequest's layout
+// (placed_object_model.cpp), its matrix's first row at 0x10 and its part at 0x78.
 struct DrawnPart {
-    void* vt; u8 pad0[0xC]; FacingXY vec; u8 pad1[0x60]; PartFacingSource* p78;
+    void* vt; u8 pad0[0xC]; FacingXY vec; u8 pad1[0x60];
+    PartFacingSource* part; // 0x78: PartDrawRequest::part, the model part drawn
 };
 struct PartDrawRequest;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -963,7 +966,7 @@ void LoadFrameRunAnimator(FrameRunAnimator* p, AnimatorParams* s)
     p->durMax = s->f8;
     p->waitMin = s->fC;
     p->waitMax = s->f10;
-    p->pos = (f32)s->u14;
+    p->pos = (f32)s->startFrame;
 }
 
 // Binds the record, then draws the play length and wait from their ranges: the rate is the frame
@@ -1022,7 +1025,7 @@ void LoadFramePingPongAnimator(FramePingPongAnimator* p, AnimatorParams* s)
     p->durMax = s->f8;
     p->waitMin = s->fC;
     p->waitMax = s->f10;
-    p->pos = (f32)s->u14;
+    p->pos = (f32)s->startFrame;
 }
 
 // Binds the record, then draws the play length and wait from their ranges: the rate is twice the
@@ -1154,7 +1157,7 @@ void FollowObjectAngle(AngleFrameAnimator* p, void* unused, DrawnPart* q)
         return;
     }
     FacingXY* vv;
-    if (q->p78->i34 != 0) {
+    if (q->part->i34 != 0) {
         vv = &q->vec;
     } else {
         vv = (FacingXY*)g_camera->g80;
@@ -1238,8 +1241,8 @@ void LoadTriangleAnimator(TriangleAnimator* self, AnimatorParams* src)
     self->v0 = src->f8;
     self->uMin = src->fC - src->f4;
     self->uMax = src->f10 - src->f4;
-    self->vMin = src->f14 - src->f8;
-    f32 d = src->f18 - src->f8;
+    self->vMin = src->vLow - src->f8;
+    f32 d = src->vHigh - src->f8;
     self->cursor.flags = (fl & -2) | 2;
     self->vMax = d;
 }

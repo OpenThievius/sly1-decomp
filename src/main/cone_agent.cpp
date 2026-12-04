@@ -79,9 +79,9 @@ void StartConeAgent(ConeAgent* self)
         GatherAnimationEventObjects((Animation*)self->mainClip, self, &out.count, (BaseObject***)&out.items);
         for (i = 0; i < out.count; i++) {
             GatheredEventObject* e = out.items[i];
-            if (e->f328 == 0) {
+            if (e->group == 0) {
                 void* t = CreateStateResetGroup();
-                e->f328 = (s32)t;
+                e->group = (s32)t;
                 AppendToSmallList((StateResetGroup*)t, (StateResetObject*)e);
             }
         }

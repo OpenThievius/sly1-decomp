@@ -360,13 +360,13 @@ struct ServerRequestEntry {
     s32 lastQueued;
     s32 f14;
     s32 f18;
-    s32 f1C;
-    s32 f20;
-    s32 f24;
+    s32 client;             // 0x1C: the request packet's client (QueueServerRequest copies it)
+    s32 senderPacket;       // 0x20: the request packet's self word, the sender's packet
+    s32 cmd;                // 0x24: the request packet's command
     s32 recvAddr;
     s32 recvBytes;
     s32 wantsReply;
-    s32 f34;
+    s32 flags;              // 0x34: the request packet's flags word
     s32 f38;
     s32 next;
     ServerRequestEntry* list;
@@ -375,15 +375,12 @@ struct ServerRequestEntry {
 // The request packet func_001F8200 handles: RemoteCallPacket's layout, with the entry it was
 // assigned at 0x34.
 struct ServerRequestPacket {
-    s32 f00;
-    s32 f04;
-    s32 f08;
-    s32 f0C;
-    s32 f10;
-    s32 f14;
-    s32 f18;
-    s32 f1C;
-    s32 f20;
+    u32 head[4];            // 0x00: the channel's header
+    s32 flags;              // 0x10
+    s32 self;               // 0x14: the sender's own address of the packet
+    s32 id;                 // 0x18
+    s32 client;             // 0x1C
+    s32 cmd;                // 0x20
     s32 sendBytes;
     s32 recvAddr;
     s32 recvBytes;
@@ -405,16 +402,16 @@ void QueueServerRequest(ServerRequestPacket* self)
         ((ServerRequestEntry*)list->lastQueued)->next = (s32)n;
     }
     list->lastQueued = (s32)n;
-    s32 a = self->f14;
-    s32 b = self->f1C;
-    n->f20 = a;
-    n->f1C = b;
-    n->f24 = self->f20;
+    s32 a = self->self;
+    s32 b = self->client;
+    n->senderPacket = a;
+    n->client = b;
+    n->cmd = self->cmd;
     n->firstQueued = self->sendBytes;
     n->recvAddr = self->recvAddr;
     n->recvBytes = self->recvBytes;
     n->wantsReply = self->wantsReply;
-    n->f34 = self->f10;
+    n->flags = self->flags;
     if (list->threadId < 0) {
         return;
     }

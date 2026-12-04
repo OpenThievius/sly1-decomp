@@ -27,11 +27,11 @@ typedef void (*CameraControllerFn)(CameraController* self, void* arg);
 
 // The slots of a controller's table (6 slots, slot 5 empty in all five).
 struct CameraControllerVt {
-    CameraControllerFn m00;                  // 0x00: it has become the top
-    CameraControllerFn m01;                  // 0x04: it has stopped being the top
-    CameraControllerFn m02;                  // 0x08: it was pushed (func_00145088)
-    CameraControllerFn m03;                  // 0x0C: it was removed (func_001451F0)
-    void (*m04)(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);    // 0x10: every frame, the top one
+    CameraControllerFn activate;    // 0x00: it has become the top
+    CameraControllerFn deactivate;  // 0x04: it has stopped being the top
+    CameraControllerFn pushed;      // 0x08: it was pushed (func_00145088)
+    CameraControllerFn removed;     // 0x0C: it was removed (func_001451F0)
+    void (*update)(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);    // 0x10: every frame, the top one
     void* m05;                                          // 0x14: unused
 };
 
@@ -58,22 +58,22 @@ struct ValueCameraController : CameraController {
 // camera at +0x80 and +0x1C8, func_0014A7B8 (slot 1) hands the camera its place back.
 struct TargetCameraController : CameraController {
     union {
-        s32 f0C;            // 0x0C: 0
+        s32 yawSpeedBits;   // 0x0C: the same, cleared as an integer at activation
         f32 yawSpeed;       // 0x0C as a float: the yaw speed (func_00149760)
     };
     f32 pitch;              // 0x10: D_00261BF0
     union {
-        s32 f14;            // 0x14
+        s32 pitchSpeedBits; // 0x14: the same, cleared as an integer at activation
         f32 pitchSpeed;     // 0x14 as a float: the pitch speed (func_00149760)
     };
     union {
-        s32 f18;            // 0x18
+        s32 zoomFractionBits; // 0x18: the same, cleared as an integer at activation
         f32 zoomFraction;   // 0x18 as a float: func_00151300 compares it with the typed caption's
                             // value, func_00132500 scales text by it (the camera's +0x478)
     };
     union {
-        s32 f1C;            // 0x1C
-        f32 zoomSpeed;      // 0x1C as a float: g18's speed (func_00149760)
+        s32 zoomSpeedBits;  // 0x1C: the same, cleared as an integer at activation
+        f32 zoomSpeed;      // 0x1C as a float: zoomFraction's speed (func_00149760)
     };
     f32 zoomDivisor;        // 0x20: 10.0, the divisor func_001496C0 takes the rate by
     f32 zoomMin;            // 0x24: the camera's f1C8 divided by f20
@@ -81,11 +81,13 @@ struct TargetCameraController : CameraController {
     f32 savedNearDistance;  // 0x2C: the camera's f1E4; func_0014A7B8 gives it back
     s32 items[4];           // 0x30: the stack of numbers
     s32 count;              // 0x40: how many
-    s32 soundPaused;        // 0x44: set while p48's voice is paused (func_00149760)
+    s32 soundPaused;        // 0x44: set while zoomSound's voice is paused (func_00149760)
     void* zoomSound;        // 0x48: func_001BF788 (n = 0) in func_0014A7B8
-    void* p4C;              // 0x4C: func_001BF788 (n = 500) in func_0014A7B8
+    void* secondSound;      // 0x4C: the second looping sound StartCameraSounds starts (effect 0x70,
+                            // CameraSoundOwner), stopped with a 500 fade at deactivation (func_0014A7B8)
     union {
-        s32 f50;            // 0x50
+        s32 keptObjectBits; // 0x50: the same as an integer: cleared at set-up, set from a script's
+                            // value (SetCameraControllerSettings)
         u8* keptObject;     // 0x50: an object kept in view, its position at +0x140 (func_00149760)
     };
     f32 distanceFactor;     // 0x54: 0.5
@@ -107,7 +109,8 @@ struct FrameCameraController : CameraController {
 // D_002173F8's, 0x70 bytes (up to the end of class 0x6D): +0x08 is a pointer (CameraController::ptr).
 struct OnOffCameraController : CameraController {
     u8 pad0C[0x20 - 0x0C];  // 0x0C
-    s32 f20;                // 0x20: set to 4 when no free span is found
+    s32 mode;               // 0x20: the view's mode (OnOffCameraView, on_off_object.cpp): 0 at start, 1
+                            // or 2 the orbit side, 4 free; set to 4 when no free span is found
     s32 active24;           // 0x24: func_001E2E68 sets it to 1
     u8 pad28[0x60 - 0x28];  // 0x28
     f32 lastMoveTime;       // 0x60: the game time the camera last moved or was held

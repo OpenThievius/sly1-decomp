@@ -11,13 +11,14 @@
 
 struct StateWalker;     // a handle func_001B6290 makes (state_walker.h)
 
-// The object at the 0x200 field of what PooledHolder keeps at 0x734: a flag at 0x1C and one at 0x4C.
+// The aim attachment (AimAttachment, attachment.h) of the part PooledHolder keeps at 0x734, as the
+// holder reads it: its target flag at 0x1C and its hold flag at 0x4C.
 struct HeldAimAttachment {
     void** vtbl;            // 0x00
     u8 pad04[0x1C - 4];
     s32 aimAtTarget;        // 0x1C
     u8 pad20[0x4C - 0x20];
-    s32 f4C;                // 0x4C
+    s32 hold;               // 0x4C: AimAttachment::hold: set while the holder is idle (state 0x2B7), cleared when it leaves it (SetPooledHolderWalkerState)
 };
 
 struct MaskedCollider;
@@ -105,8 +106,8 @@ struct PooledHolder : PlayerFlaggedCollider {
     u8 pad6E4[0x6F0 - 0x6E4];
     Vec4 savedPose[4];     // 0x6F0
     BaseObject* savedParent;       // 0x730
-    PlacedObject* p734;              // 0x734
-    PlacedObject* p738;              // 0x738
+    PlacedObject* aimPart;           // 0x734: linked (id 0x2B4): the part whose aim attachment aims at targetObject; put back at its initial pose in state 0x2B7 (HandlePooledHolderNotification)
+    PlacedObject* aimPartMount;      // 0x738: linked (id 0x2B5): turned back to its initial rotation with aimPart [inference: what aimPart turns on]
     void* stateGraph;       // 0x73C
     void* walker;           // 0x740
     s32 count744;           // 0x744
@@ -115,7 +116,7 @@ struct PooledHolder : PlayerFlaggedCollider {
     void* items76C[8];      // 0x76C
     s32 collectedCount;     // 0x78C
     void* collected[8];     // 0x790
-    s32 f7B0;               // 0x7B0
+    s32 playerTouched;      // 0x7B0: set when the player (kind 7) touches it (RecordCollectedItem), cleared with the collected items; while set the walker goes to 0x2B8 and aims (UpdatePooledHolder)
     u8 pad7B4[0x7C0 - 0x7B4];
 };
 
@@ -131,10 +132,10 @@ struct PathSpeedCollider : PlayerFlaggedCollider {
     void* path;             // 0x6C0: the path object it follows (func_00182748)
     void* stateGraph;       // 0x6C4: loaded (D_00264230)
     StateWalker* walker;        // 0x6C8: a handle func_001B6290 makes for x6C4
-    f32 f6CC;               // 0x6CC
-    s32 f6D0;               // 0x6D0
-    f32 f6D4;               // 0x6D4
-    f32 f6D8;               // 0x6D8
+    f32 rampMaxSpeed;       // 0x6CC: with the next three, the RampProfile toward the path's end (BuildPathSpeedProfile): 1000 at set-up
+    s32 rampEndSpeed;       // 0x6D0: 0 at set-up
+    f32 rampTime;           // 0x6D4: 0.5 at set-up
+    f32 rampMaxAccel;       // 0x6D8: 3000 at set-up; also the acceleration a node's speed is limited by, sqrt(rampMaxAccel / chord) (BuildPathSpeedProfile)
     f32 levelLimit;         // 0x6DC
     f32 levelRate;          // 0x6E0
     f32 level;              // 0x6E4: the level between 0 and f6DC, raised by f6E0 each second (func_00182548)

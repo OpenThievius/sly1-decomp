@@ -498,10 +498,11 @@ void FinishTintBlendColliderRequest(TintBlendCollider* self)
 
 extern s32 g_movieChecksumFailed;
 
-// The collider's effect (its frame) and a body's velocity and rotation, as this function reads
-// them.
+// The collider's effect (its frame) and a part's matrix attachment (OwnerSnapshotAttachment:
+// the position it is given, here the velocity in the part's frame, and its rotation), as this
+// function reads them.
 struct TintPart { u8 pad00[0x18]; PlacedObject* frame; };
-struct TintBody { u8 pad00[0x20]; Vec4 v20; u8 pad30[0x40 - 0x30]; Mat3 m40; };
+struct TintBody { u8 pad00[0x20]; Vec4 pos; u8 pad30[0x40 - 0x30]; Mat3 rot; };
 typedef void (*TintSelfFn)(void* self);
 
 // A tuning curve at z: poly[0] + poly[1] z + poly[2] z^2.
@@ -595,8 +596,8 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     BuildAxisAngleMatrix(&axis, g_tintBodyLeanFactor[0] * lean, &m);
     PlacedObject* frame = ((TintPart*)self->primaryPart)->frame;
     rot = MultiplyByTransposedMatrix3x3(frame->worldRot, RotatedRows(m, frame->worldRot));
-    ((TintBody*)self->primaryPartAttachment)->m40 = rot;
-    ((TintBody*)self->secondaryPartAttachment)->m40 = rot;
+    ((TintBody*)self->primaryPartAttachment)->rot = rot;
+    ((TintBody*)self->secondaryPartAttachment)->rot = rot;
     f32 speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->velocity)));
     f32 k;
     if (0.0f < speed) {
@@ -608,7 +609,7 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     ComputePolarOffset((Vec3*)&axis, stick, 1.0f, 0.0f);
     Vec4 vel;
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(k), Vu0::Q(axis), Vu0::Scalar(w));
-    Vu0::Q(((TintBody*)self->primaryPartAttachment)->v20) = Vu0::RotateTransposedMembers(((TintPart*)self->primaryPart)->frame->worldRot, Vu0::Q(vel));
+    Vu0::Q(((TintBody*)self->primaryPartAttachment)->pos) = Vu0::RotateTransposedMembers(((TintPart*)self->primaryPart)->frame->worldRot, Vu0::Q(vel));
     if (self->f73C != 0 && g_player != 0 && (pad->flags & 0x40)) {
         ClearPadPressedBits(pad, 0x40);
         SetTintBlendColliderState(self, 0);
@@ -680,7 +681,7 @@ void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved)
     Vec4 k;
     u128 s = Vu0::FromFloatAt(g_tintEffectImpulseScale);
     PlacedObject* effect = (PlacedObject*)self->primaryPart;
-    Vu0::Q(local) = Vu0::RotateTransposed(((PlacedObject*)effect->parent)->worldRot, Vu0::Q(self->v490));
+    Vu0::Q(local) = Vu0::RotateTransposed(((PlacedObject*)effect->parent)->worldRot, Vu0::Q(self->pendingLinear));
     u128 v = Vu0::Q(effect->velocity);
     Vu0::Q(k) = s;
     Vu0::Q(effect->velocity) = Vu0::Sub(v, Vu0::MulX(Vu0::Q(local), s));
@@ -794,7 +795,9 @@ void CollectTintBlendColliderContacts(TintBlendCollider* self)
     CollectTurningColliderContacts(self);
 }
 
-struct TintBlendOutput { u8 pad0[0x94]; f32 contactValue; s32 f98; };
+// The contact (BodyContact) the slot fills: its friction (0x94) and its bounce (0x98), cleared as an
+// integer.
+struct TintBlendOutput { u8 pad0[0x94]; f32 contactValue; s32 bounce; };
 
 typedef s32 (*TintBlendTestFn)(void* self, void* out, s32 end);
 
@@ -819,11 +822,11 @@ void ComputeTintBlendColliderContactValue(TintBlendCollider* self, void* out, s3
             r = v;
         }
         f32 k = D_002758B0[0];
-        o->f98 = 0;
+        o->bounce = 0;
         o->contactValue = r * k;
     } else {
         o->contactValue = 0.0f;
-        o->f98 = 0;
+        o->bounce = 0;
     }
 }
 

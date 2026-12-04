@@ -101,18 +101,18 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
         Mat3 step;
         Vec4 axis;
         f32 angle;
-        MultiplyMatrices3x3(&self->mC70, mat, &step);
+        MultiplyMatrices3x3(&self->lastRot, mat, &step);
         MatrixToAxisAngle(&step, &angle, &axis);
         if (0.2f < __builtin_fabsf(angle) && self->oldest != self->next) {
             s32 n = (s32)(__builtin_fabsf(angle) * 5.0f) + 1;
             f32 fn;
             s32 k;
-            Mat3 cur = self->mC70;
+            Mat3 cur = self->lastRot;
             TrailFrame frame;
             Vec4 dp;
             fn = (f32)n;
             BuildAxisAngleMatrix(&axis, angle / fn, &step);
-            Vu0::Q(frame.pos) = Vu0::Q(self->vC60);
+            Vu0::Q(frame.pos) = Vu0::Q(self->lastPos);
             f32 ninv = -1.0f / fn;
             f32 inv = 1.0f / fn;
             u128 w = Vu0::Scalar(inv);
@@ -134,8 +134,8 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
                 e = &self->elems[self->next];
                 e->time = g_gameClock.time;
                 e->alpha = alpha;
-                Vu0::Q(e->v10) = Vu0::Q(pts[0]);
-                Vu0::Q(e->v20) = Vu0::Q(pts[1]);
+                Vu0::Q(e->firstEdge) = Vu0::Q(pts[0]);
+                Vu0::Q(e->secondEdge) = Vu0::Q(pts[1]);
                 if ((u32)++self->next >= 0x40)
                     self->next = 0;
                 if (self->next == self->oldest) {
@@ -147,8 +147,8 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
             e = &self->elems[self->next];
             e->time = g_gameClock.time;
             e->alpha = alpha;
-            Vu0::Q(e->v10) = Vu0::Q(pts[0]);
-            Vu0::Q(e->v20) = Vu0::Q(pts[1]);
+            Vu0::Q(e->firstEdge) = Vu0::Q(pts[0]);
+            Vu0::Q(e->secondEdge) = Vu0::Q(pts[1]);
             if ((u32)++self->next >= 0x40)
                 self->next = 0;
             if (self->next == self->oldest) {
@@ -158,8 +158,8 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
         }
     }
 done:
-    self->vC60 = *pos;
-    self->mC70 = *mat;
+    self->lastPos = *pos;
+    self->lastRot = *mat;
 }
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -179,7 +179,7 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cam)
         req.callback = (void*)DrawTrailRibbon;
         req.group = 0xD;
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(*(Vec4*)(cam + 0x40)));
-        req.f04 = Vu0::ToFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(*(Vec4*)(cam + 0x80))));
+        req.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(*(Vec4*)(cam + 0x80))));
         *(f32*)&req.block.q[4] = 1.0f;
         req.arg = self;
         QueueDeferredRequest(&req);
@@ -227,13 +227,13 @@ void DrawTrailRibbon(TrailOwner* self)
             idx++;
             c2 = c;
             SetVertexColor(&b, &c2);
-            SetVertexPosition(&b, (Vec3*)e->v10);
+            SetVertexPosition(&b, (Vec3*)e->firstEdge);
             AddVertex(&b, 0);
             c.a = (s32)((f32)c.a * r->edgeAlphaScale);
             SetVertexTexCoord(&b, (U64P*)g_trailZeroTexCoord);
             c2 = c;
             SetVertexColor(&b, &c2);
-            SetVertexPosition(&b, (Vec3*)e->v20);
+            SetVertexPosition(&b, (Vec3*)e->secondEdge);
             AddVertex(&b, 0);
             if (idx >= 0x40)
                 idx = 0;

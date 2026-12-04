@@ -79,16 +79,20 @@ struct LinkRecord {
     union {
         Quad16 q60[4];      // 0x60: flag 0x80, given by func_001261C0
         struct {
-            BaseObject* p60;    // 0x60: the object followed (flags 4 and 8, 0x10, 0x40)
-            BaseObject* p64;    // 0x64: the second one (flag 0x40)
+            BaseObject* followed; // 0x60: the object followed (flags 4 and 8, 0x10, 0x40): the frame
+                                  // flags 4 and 8 place the owner in (func_00125C90)
+            BaseObject* second; // 0x64: the second one (flag 0x40); with flag 0x10 a mark instead,
+                                // 1 while the owner's link constraint is due (ResolveFollowRecordObjects,
+                                // func_00125C90 set it, ApplyLinkConstraint clears it)
             u8 pad68[0x80 - 0x68]; // 0x68
-            s32 linkParent;     // 0x80: the parent of p84 (flag 0x20)
-            BaseObject* p84;    // 0x84: flag 0x20
-            void* p88;          // 0x88: the ancestor the owner shares with f80
+            s32 linkParent;     // 0x80: the parent of chainEnd (flag 0x20)
+            BaseObject* chainEnd; // 0x84: flag 0x20: the lower segment of the two-segment chain
+                                  // ApplyLinkConstraint poses, under linkParent
+            void* chainTop;     // 0x88: the ancestor the owner shares with linkParent, above the chain
             f32 initialAngle;   // 0x8C: the angle the link started at
             f32 angle;          // 0x90: func_00120AA8
-            f32 angleSlope;     // 0x94: copied with f90 (func_001276C0)
-            s32 linkFlags;      // 0x98: 0 with flag 0x20 (func_00128C10); bit 2 set or cleared by func_001C4578 when fB0 has 0x20
+            f32 angleSlope;     // 0x94: copied with angle (func_001276C0)
+            s32 linkFlags;      // 0x98: 0 with flag 0x20 (func_00128C10); bit 2 set or cleared by func_001C4578 when flags has 0x20
         };
     };
     s32 unscaleByParent;    // 0xA0: set, the owner's transform is unscaled by its parent's (func_00125C90)
@@ -125,10 +129,13 @@ struct AnimationPlayer {
     ObjectList list44;          // 0x44: the attachments that follow it (offset 0x20)
     union {
         s32 soundHandle;    // 0x50: its address goes to func_001BF718 (func_0012E760)
-        void* p50;          // 0x50: an object func_0012D5D0 calls through
+        void* sound;        // 0x50: the PlayingSound its sound effect plays as (func_0012D5D0 starts it
+                            // with StartSoundEffect, tells the target of it, stops it with StopSoundRecord)
     };
-    u8 f54[8];              // 0x54: handed to func_0015F9A0 (func_0012E760)
-    s32 rootCount;          // 0x5C: the number of f60 entries (func_0012C288)
+    u8 rootGroup[8];        // 0x54: the head of a FoundList whose count and objects are rootCount and
+                            // roots: RegisterObjectGroup takes it (func_0012C288), UnregisterObjectGroup
+                            // (func_0015F9A0) gives it back (func_0012E760)
+    s32 rootCount;          // 0x5C: the number of roots entries (func_0012C288)
     void* roots;            // 0x60: its own +0x64 at set-up (func_0012D3F8)
     u8 pad64[0xE4 - 0x64]; // 0x64
     QueuedCall* callbacks;     // 0xE4: its callbacks, records of World::queuedCallPool (func_0012F760 calls each, func_0012E760 gives them back)
@@ -151,11 +158,13 @@ struct OwnerSnapshotAttachment : Attachment {
     Vec4 pos;              // 0x20: PlacedObject::initialPos
     Vec4 vec;              // 0x30
     Mat3 rot;              // 0x40: PlacedObject::initialRot
-    Vec4 v70;              // 0x70
-    f32 f80;                // 0x80: the value at LinkRecord::initialAngle, when its flag is set
-    f32 f84;                // 0x84
+    Vec4 rotVec;           // 0x70: the vector getRot gives with rot (GetSnapshotRotation); a pose source
+                            // on another adds it to the rotated one (GetNextPoseSourceRotation)
+    f32 value;              // 0x80: the value getValue gives (GetSnapshotValue): LinkRecord::initialAngle,
+                            // when its flag is set
+    f32 slope;              // 0x84: and its slope (GetSnapshotValue)
     u8 pad88[0x90 - 0x88]; // 0x88
-    Mat3 m90;              // 0x90: the identity
+    Mat3 matrix;           // 0x90: the identity; the matrix getMatrix gives (GetSnapshotMatrix)
     s32 countC0;            // 0xC0: PlacedObject::valueCount
     f32* valuesC4;          // 0xC4: the owner's values (+0x274)
 };
@@ -167,8 +176,9 @@ struct OwnerPointerAttachment : Attachment {
     Vec4* vec;             // 0x20: D_00248D30
     Mat3* rot;             // 0x24: &PlacedObject::initialRot
     Vec4* vec2;            // 0x28: D_00248D30
-    f32* p2C;               // 0x2C: &LinkRecord::initialAngle, when its flag is set
-    f32* p30;               // 0x30: D_00248D30
+    f32* value;             // 0x2C: the value getValue gives (GetLinkedValue): &LinkRecord::initialAngle,
+                            // when its flag is set
+    f32* slope;             // 0x30: and its slope: g_zeroVector
     Mat3* ident;           // 0x34: D_002483D0
     s32* count;             // 0x38: &PlacedObject::valueCount
     f32* values;            // 0x3C: the owner's values (+0x274)
@@ -177,9 +187,9 @@ struct OwnerPointerAttachment : Attachment {
 // D_002195D8: two matrices of its own.
 struct IdentityMatrixAttachment : Attachment {
     u8 pad18[0x40 - 0x18]; // 0x18
-    Mat3 m40;              // 0x40: the identity
+    Mat3 rot;              // 0x40: the identity, where OwnerSnapshotAttachment keeps its rot
     u8 pad70[0x90 - 0x70]; // 0x70
-    Mat3 m90;              // 0x90: the identity
+    Mat3 matrix;           // 0x90: the identity, the matrix GetIdentityPoseMatrix composes with
 };
 
 // D_00219600: a value of its own.
@@ -206,16 +216,17 @@ struct AimAttachment : Attachment {
     void* target;           // 0x24
     u8 pad28[0x30 - 0x28]; // 0x28
     Vec4 point;            // 0x30
-    f32 aimRange;           // 0x40: 800.0; the aim range, the distance that picks f44 or f48 (func_00185498)
-    s32 nearKey;            // 0x44: 1; the key taken when the target is within f40
-    s32 farKey;             // 0x48: -1; the key taken when the target is beyond f40
+    f32 aimRange;           // 0x40: 800.0; the aim range, the distance that picks nearKey or farKey (func_00185498)
+    s32 nearKey;            // 0x44: 1; the key taken when the target is within aimRange
+    s32 farKey;             // 0x48: -1; the key taken when the target is beyond aimRange
     s32 hold;               // 0x4C: while set, func_00185538 hands back the owner's own matrix
-    Vec4 v50;              // 0x50: the quadratic (a, b, c) applied to the yaw toward the target
-    U64P p60;           // 0x60: the low and high the yaw is clamped to
+    Vec4 yawCurve;         // 0x50: the quadratic (a, b, c) applied to the yaw toward the target
+                            // (g_defaultAimYawCurve at set-up)
+    U64P yawLimits;         // 0x60: the low and high the yaw is clamped to
     u8 pad68[0x70 - 0x68]; // 0x68
-    Vec4 v70;              // 0x70: the same for the pitch
+    Vec4 pitchCurve;       // 0x70: the same for the pitch
     union {
-        U64P p80;       // 0x80: the low and high the pitch is clamped to
+        U64P pitchLimits;   // 0x80: the low and high the pitch is clamped to
         struct {
             s32 f80;        // 0x80: 0 (func_001B6F50)
             s32 f84;        // 0x84: 0 (func_001B6F50)

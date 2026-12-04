@@ -23,7 +23,8 @@ struct ContactTracker;
 // object, func_001F5930 removes one).
 struct ContactTrackerRecord {
     ContactTracker* owner;             // 0x00: the object it is in
-    u32 f04;                // 0x04: 0 at set-up
+    u32 hitKind;            // 0x04: the kind of hit it deals (HitKind: knockback at set-up, a pit or
+                            // water in some owners): the player's immunity test, InitHitRequest
     f32 f08;                // 0x08: 150.0 at set-up
     u8 pad0C[0x10 - 0x0C];
     s32 count;              // 0x10: the ids in keys
@@ -51,7 +52,7 @@ struct ContactTracker : Collider {
     u8 pad854[0x860 - 0x854];
 };
 
-// 0x37: the same layout; it also sets bit 43 of the flags and puts v440 and v460 in mode 3.
+// 0x37: the same layout; it also sets bit 43 of the flags and puts linearAnchor and angularAnchor in mode 3.
 struct OverlapTracker : ContactTracker {
 };
 

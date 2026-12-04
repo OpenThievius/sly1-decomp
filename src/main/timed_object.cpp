@@ -57,11 +57,11 @@ ObjectLink g_sequencedObjectLinks[2] = {
     { 2, 0x28D, 0x5D4 },
 };
 
-// The record at PlacedObject::aimAttachment of these objects: its word at 0x44 is cleared at start and
-// set to 4 or 0 as the sequence enters state 0 or 2.
+// The record at PlacedObject::aimAttachment of these objects (an AimAttachment): its near key is
+// cleared at start and set to 4 or 0 as the sequence enters state 0 or 2.
 struct TimedAimRecord {
     u8 pad0[0x44];
-    s32 f44;
+    s32 nearKey;            // 0x44: AimAttachment::nearKey
 };
 
 
@@ -148,15 +148,15 @@ s32 IsSoleAcceptedObject(TimedObject* o, void* p)
     return 0;
 }
 
-// Takes the object's track player node (if it has one), holding its f18 value and zeroing the
+// Takes the object's track player node (if it has one), holding its speed and zeroing the
 // node's; UpdateTimedObject gives the value back.
 void StopTrackPlayer(TimedObject* self)
 {
     TrackPlayer* node = (TrackPlayer*)FindTrackPlayer(self);
 
     if (node != 0) {
-        self->heldValue = node->f18.f;
-        node->f18.w = 0;
+        self->heldValue = node->speed.f;
+        node->speed.w = 0;
         self->heldTrack = node;
     }
 }
@@ -171,7 +171,7 @@ void UpdateTimedObject(TimedObject* self, f32 dt)
         Player* g = g_player;
         if (g != 0) {
             if (g->state != 4) {
-                sink->f18.f = self->heldValue;
+                sink->speed.f = self->heldValue;
                 self->heldTrack = 0;
                 *(s32*)&self->heldValue = 0;
             }
@@ -619,7 +619,7 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
                 u128 v = Vu0::Sub(Vu0::Q(mid), Vu0::Q(cam->position));
                 u32 signs = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), v, ones, Vu0::Scalar(radius)) ^ 0xF0;
                 look = signs == 0;
-                if (look && g_player != 0 && self->f5D0 == 1) {
+                if (look && g_player != 0 && self->sensesPlayer == 1) {
                     if (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) == 0) {
                         hit = (Collider*)FindNearestSpanObject(0, &p0, &p1, 1, (Collider**)&g_player, &span);
                         look = 0;
@@ -846,7 +846,7 @@ void SetupSequencedObject(SequencedObject* self)
         self->beamObject = (PlacedObject*)self->world->keyedObjects[11];
     }
     if (self->aimAttachment != 0) {
-        ((TimedAimRecord*)self->aimAttachment)->f44 = 0;
+        ((TimedAimRecord*)self->aimAttachment)->nearKey = 0;
     }
     u64 m = 0x8000;
     m <<= 28;
@@ -1200,7 +1200,7 @@ void EnterSequencedSubstate(SequencedObject* self, s32 arg)
         break;
     case 0:
         if (self->aimAttachment != 0) {
-            ((TimedAimRecord*)self->aimAttachment)->f44 = 4;
+            ((TimedAimRecord*)self->aimAttachment)->nearKey = 4;
         }
         break;
     case 1:
@@ -1208,7 +1208,7 @@ void EnterSequencedSubstate(SequencedObject* self, s32 arg)
         break;
     case 2:
         if (self->aimAttachment != 0) {
-            ((TimedAimRecord*)self->aimAttachment)->f44 = 0;
+            ((TimedAimRecord*)self->aimAttachment)->nearKey = 0;
         }
         break;
     }

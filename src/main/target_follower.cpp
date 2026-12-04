@@ -14,6 +14,7 @@
 #include "key_record.h"
 #include "base_object.h"
 #include "placed_object.h"
+#include "transform_object.h"
 #include "object_pool.h"
 #include "world.h"
 #include "game_progress.h"
@@ -53,14 +54,14 @@ struct StateGraph;
 extern TargetFollower* g_currentTargetFollower;
 
 // Initialises the collider and sets the follower's defaults (no followed id, no mode, 3000 and
-// 1000 for f5C4 and f5C8, its tune values) and clears the current target follower.
+// 1000 for its sound ranges, its tune values) and clears the current target follower.
 void InitTargetFollower(TargetFollower* self)
 {
     InitCollider(self);
     self->followedObjectId = -1;
     self->mode = -1;
-    self->f5C4 = 3000.0f;
-    self->f5C8 = 1000.0f;
+    self->soundFarRange = 3000.0f;
+    self->soundNearRange = 1000.0f;
     SetListLinkOffset(&self->list55C, 0x7B0);
     FollowerTuning* q = &self->tune5B0;
     q->a = 25.0f;
@@ -361,7 +362,7 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
         Vu0::Q(sa->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(t->initialSpeed));
     } else if (IsObjectOfKind((BaseObject*)t, 0x3E) != 0) {
         Vu0::Q(obj->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
-        Vu0::Q(t->v700) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
+        Vu0::Q(t->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
         t->speed6F0 = tune->flightTime;
     } else {
         Vec4 dir;
@@ -449,7 +450,7 @@ void PlayPendingFollowerSound(TargetFollower* self)
     if (self->voicePending != 0) {
         if (CheckStreamVoicePending() == 0) {
             self->voicePending = 0;
-            PlaySoundAndApplyVolumePan(self, 0, self->f5C4, self->f5C8);
+            PlaySoundAndApplyVolumePan(self, 0, self->soundFarRange, self->soundNearRange);
         }
     }
 }
@@ -500,8 +501,6 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 void* ChooseEntryTableObject(EntryTableObject* self);
 
-struct FollowerTrail { u8 pad00[0x40]; Vec4 v40; Vec4 v50; Vec4 v60; Vec4 v70; };
-
 // Changes the follower's mode (0 to 4): leaving mode 1 puts it on the followed object, then it
 // records the time, sets up what the new mode needs (the next launch time one second on for mode 1,
 // positions for 0 and 3) and sets the state walker's target key (0x2EF to 0x2F6 by mode and sub-
@@ -537,12 +536,12 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         EntryTableObject* table = self->followedObject->tuneObject;
         if (self->trailCountdown <= 0) {
             self->lookTarget = self->trailObject;
-            FollowerTrail* t = (FollowerTrail*)self->trailObject;
-            t->v40 = g_player->worldPos;
-            t = (FollowerTrail*)self->trailObject;
-            t->v50 = g_identityMatrix.r[0];
-            t->v60 = g_identityMatrix.r[1];
-            t->v70 = g_identityMatrix.r[2];
+            TransformObject* t = (TransformObject*)self->trailObject;
+            t->pos = g_player->worldPos;
+            t = (TransformObject*)self->trailObject;
+            t->rot.r[0] = g_identityMatrix.r[0];
+            t->rot.r[1] = g_identityMatrix.r[1];
+            t->rot.r[2] = g_identityMatrix.r[2];
             self->trailCountdown = RandomIntInRange(1, 3);
         } else {
             self->lookTarget = ChooseEntryTableObject(table);

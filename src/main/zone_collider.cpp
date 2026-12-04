@@ -396,7 +396,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             if (other != 0) {
                 release.kind = 9;
                 release.owner = self;
-                release.f30 = self->f620;
+                release.scale = self->f620;
                 release.radius = radius;
                 other->desc->receiveMessage(other, &release);
             } else {
@@ -1395,13 +1395,13 @@ void StartTriggerZone(TriggerZone* self)
         s32 i;
         for (i = 0; i < self->quadCount; i++) {
             Vu0::Q(v) = Vu0::Sub(Vu0::Q(self->quads[i]), Vu0::Q(self->pos));
-            ConstrainColliderVector(self, &self->v440, &v, &v, 0);
+            ConstrainColliderVector(self, &self->linearAnchor, &v, &v, 0);
             Vu0::Q(self->quads[i]) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(v));
         }
         u128 d = Vu0::Sub(Vu0::Q(self->quads[self->quadCount - 1]), Vu0::Q(self->quads[0]));
-        Vu0::Q(self->v860) = d;
-        Vu0::Q(self->v860) = Vu0::DivX(d, Vu0::Length(d));
-        Vu0::Q(self->v870) = Vu0::MulX(Vu0::Q(self->v860), Vu0::Scalar(-1.0f));
+        Vu0::Q(self->firstLimitNormal) = d;
+        Vu0::Q(self->firstLimitNormal) = Vu0::DivX(d, Vu0::Length(d));
+        Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->firstLimitNormal), Vu0::Scalar(-1.0f));
         break;
     }
     case 1: {
@@ -1410,7 +1410,7 @@ void StartTriggerZone(TriggerZone* self)
         Vec4 b;
         Vec4 dir;
         s32 k = self->count7E0 - 1;
-        TransformDirectionBetweenFrames((PlacedObject*)self->parent, self, &self->v460, &dir);
+        TransformDirectionBetweenFrames((PlacedObject*)self->parent, self, &self->angularAnchor, &dir);
         Vec4* side;
         Vec4* last;
         const Vec4* up;
@@ -1438,16 +1438,16 @@ void StartTriggerZone(TriggerZone* self)
         } else {
             rows.r[2] = self->worldPos;
         }
-        CopyMemory(&self->v860, &rows, 0x20);
-        Vu0::Q(self->v850) = Vu0::MulX(Vu0::Q(*up), Vu0::Scalar(100.0f));
+        CopyMemory(&self->firstLimitNormal, &rows, 0x20);
+        Vu0::Q(self->testPoint) = Vu0::MulX(Vu0::Q(*up), Vu0::Scalar(100.0f));
         Vu0::Q(a) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*side), Vu0::Scalar(100.0f));
         Vu0::Q(b) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*last), Vu0::Scalar(100.0f));
 
         Vu0::Q(v) = Vu0::Sub(Vu0::Q(b), Vu0::Q(a));
-        if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->v870), Vu0::Q(v)))) {
-            Vu0::Q(self->v870) = Vu0::MulX(Vu0::Q(self->v870), Vu0::Scalar(-1.0f));
+        if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->secondLimitNormal), Vu0::Q(v)))) {
+            Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->secondLimitNormal), Vu0::Scalar(-1.0f));
         } else {
-            Vu0::Q(self->v860) = Vu0::MulX(Vu0::Q(self->v860), Vu0::Scalar(-1.0f));
+            Vu0::Q(self->firstLimitNormal) = Vu0::MulX(Vu0::Q(self->firstLimitNormal), Vu0::Scalar(-1.0f));
         }
         break;
     }
@@ -1615,7 +1615,7 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
         if (i < self->quadCount) {
             TransformPointBetweenFrames((PlacedObject*)self->parent, 0, (Vec4*)&self->quads[i], &v[i]);
         }
-        TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &(&self->v860)[i], &w[i]);
+        TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &(&self->firstLimitNormal)[i], &w[i]);
     }
     if (self->state == 0) {
         where = &self->worldPos;
@@ -1624,7 +1624,7 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
         gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(v[1]), Vu0::Q(w[1])));
         fb = -fa;
     } else {
-        TransformPointBetweenFrames(self, 0, &self->v850, &p);
+        TransformPointBetweenFrames(self, 0, &self->testPoint, &p);
         where = &p;
         ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(w[0])));
         gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(w[1])));
@@ -1820,15 +1820,6 @@ void SetZoneColliderMode(ZoneCollider* self, s32 flag)
     SetZoneMode(&self->zone, flag);
 }
 
-// An object the zone watches (ZoneCollider's objs): its class, and the two places its position is.
-struct ZoneTarget {
-    const BaseObjectDescriptor* desc;     // 0x00
-    u8 pad04[0x40 - 0x04];
-    Vec4 v40;              // 0x40
-    u8 pad50[0x140 - 0x50];
-    Vec4 worldPos;         // 0x140: PlacedObject::worldPos
-};
-
 
 // The zone collider's per-frame update: after the collider's, a timed mode (2) ends when its
 // duration is over. Otherwise it tests whether any of its objects (or the active switched collider)
@@ -1836,9 +1827,9 @@ struct ZoneTarget {
 // the list of those inside and sends script event 0xC when it changes.
 void UpdateZoneCollider(ZoneCollider* self, f32 dt)
 {
-    ZoneTarget* found[8];
+    PlacedObject* found[8];
     Vec4 pos;
-    ZoneTarget* obj;
+    PlacedObject* obj;
     UpdateCollider(self, dt);
     switch (self->zone.mode) {
     case 2:
@@ -1860,7 +1851,7 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
     s32 n = 0;
     s32 hit = 0;
     if (self->testsActiveCollider != 0) {
-        obj = (ZoneTarget*)GetActiveSwitchedCollider();
+        obj = (PlacedObject*)GetActiveSwitchedCollider();
         if (obj != 0) {
             self->objs[0] = (s32)obj;
             self->countObjs = 1;
@@ -1869,11 +1860,11 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
         }
     }
     for (s32 i = 0; i < self->countObjs; i++) {
-        obj = (ZoneTarget*)self->objs[i];
+        obj = (PlacedObject*)self->objs[i];
         if (obj->desc->flags & 1) {
             pos = obj->worldPos;
         } else if (IsObjectOfKind((Collider*)obj, 0x6D)) {
-            pos = obj->v40;
+            pos = ((TransformObject*)obj)->pos;
         } else if (IsObjectOfKind((Collider*)obj, 0x7E)) {
             ConvertPositionToWorld((BaseObject*)obj, &pos);
         } else if (IsObjectOfKind((Collider*)obj, 0x73)) {

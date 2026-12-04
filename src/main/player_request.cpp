@@ -134,10 +134,10 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
             }
             if (k < 0x3D) {
                 if (e->mover != 0) {
-                    ((PlayerBlendCurve*)e->mover)->f10 = blend->pC0 + 1;
+                    ((PlayerBlendCurve*)e->mover)->f10 = blend->sequences + 1;
                 }
                 if (e->sub != 0) {
-                    ((PlayerBlendCurve*)e->sub)->f10 = blend->pC0 + 1;
+                    ((PlayerBlendCurve*)e->sub)->f10 = blend->sequences + 1;
                 }
                 continue;
             }
@@ -271,7 +271,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* p, PlayerBlendItem* items, Blen
         lo = 0.0f;
         hi = lo;
     } else {
-        BlendSpans* sp = (BlendSpans*)g->pC0;
+        BlendSpans* sp = (BlendSpans*)g->sequences;
         f32 now = ((AnimationPlayer*)a3)->time;
         f32 x = sp->a->t - now;
         if (x <= 0.0f) {
@@ -309,7 +309,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* p, PlayerBlendItem* items, Blen
     double tv = ConvertFloatToDouble(t);
     if (FillOuterProductTable(0x50, 3, 2, (char*)items, hv, lv, tv)) {
         SetBlendItemWeights(g, 0x50, 6, items);
-        SumBlendEntryVectors(6, items, (f32*)g->pC0->p8, &p->headingVelocity);
+        SumBlendEntryVectors(6, items, (f32*)g->sequences->p8, &p->headingVelocity);
     }
 }
 
@@ -335,7 +335,7 @@ void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, Playe
     items[3].weight = 0.0f;
     items[5].weight = 0.0f;
     SetBlendItemWeights(blend, 0x50, 6, items);
-    SumBlendEntryVectors(6, items, (f32*)blend->pC0->p8, (Vec4*)&self->headingVelocity);
+    SumBlendEntryVectors(6, items, (f32*)blend->sequences->p8, (Vec4*)&self->headingVelocity);
 }
 
 // Builds the combined animation blend of the eight entries: for each it works out the entry's

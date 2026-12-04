@@ -20,7 +20,8 @@ struct CardSlot {
         GameProgress data;  // 0x0000
         struct {
             u8 pad0[0xC];
-            f32 f0C;        // 0x000C: 0 for an empty slot (func_0018C028)
+            f32 totalTime;  // 0x000C: data.totalTime, read here: 0.0 for an empty slot (func_0018C028, the
+                            // pause menu's slot pages)
         };
     };
     u8 info[0x5C];          // 0x1A00
@@ -43,17 +44,24 @@ struct MemoryCard {
     s32 formatted;          // 0x2C: func_0018D0A0
     CardSlot slots[3];      // 0x30: the three save files read from the card (func_0018C420)
     union {
-        GameProgress* image;     // 0x4F44: the block func_0018C568 writes (0x1A00 bytes)
-        u8* p4F44;          // 0x4F44: func_0018C638
-        void* f4F44;        // 0x4F44: func_001943E8, func_00195958
+        GameProgress* image; // 0x4F44: the save slot's image, which ApplyMemoryCardImage loads
+        u8* saveSlotBytes;  // 0x4F44: the save slot, which SaveGameToMemoryCardSlot fills from the save
+                            // data and writes (its number from its place in slots)
+        void* saveSlot;     // 0x4F44: the slot the game in play is saved to: set by the pause menu
+                            // when a slot is loaded or a new game started in it (func_001943E8,
+                            // func_00195958); a save happens only while it is set
         s32 i4F44;          // 0x4F44: func_0018BDC8, func_0018C178, func_0018C7F8, func_001E9108
     };
     union {
-        void* f4F48;        // 0x4F48: func_0018C028 (an array of 0x1A5C-byte entries)
+        void* newestSlot;   // 0x4F48: the used slot with the latest time, picked by SetMemoryCardState
+                            // in state 5 and cleared on leaving it; func_001E9108 loads it as the
+                            // save slot
         s32 i4F48;          // 0x4F48: func_001E9108
     };
     union {
-        void* f4F4C;        // 0x4F4C: func_001943E8, func_00195958
+        void* pickedSlot;   // 0x4F4C: the slot picked on the pause menu's save page (func_00195958),
+                            // made the save slot once an overwrite is confirmed; the erase job
+                            // writes it (WriteSelectedMemoryCardSlot)
         s32 i4F4C;          // 0x4F4C: func_0018C770
     };
 };

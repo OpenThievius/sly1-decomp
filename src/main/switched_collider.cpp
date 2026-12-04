@@ -240,14 +240,14 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
             self->data.effects[0] = n;
             self->data.effectCount = 1;
             if (n != 0) {
-                void (*init)(Effect* self, void* pos, f32 scale, s32 flags) = n->vt->m00;
+                void (*init)(Effect* self, void* pos, f32 scale, s32 flags) = n->vt->init;
                 init(n, (u8*)&other->worldPos, 1.0f, 0);
                 AddEffectListener(n, self);
                 f32 r = GetAnimationMarkerTime((Animation*)self->data.keyAnimation, 0x13F);
                 n->life = r;
                 n->i20 = (s32)self->data.trailSources[0];
-                n->vC0 = other->world->gravity;
-                n->p134 = other;
+                n->acceleration = other->world->gravity;
+                n->source = other;
             }
         }
         self->desc05()->setMode(self, 1);
@@ -499,8 +499,8 @@ struct TrailNode {
     u8 pad00[0x18];
     f32 time;               // 0x18
     u8 pad1C[0x80 - 0x1C];
-    Vec4 v80;              // 0x80
-    Vec4 v90;              // 0x90
+    Vec4 segmentEnd;       // 0x80: where its segment ends (the trail points' `to`)
+    Vec4 segmentStart;     // 0x90: where it starts (`from`)
 };
 
 // Sends the sink a message for each point along the segments to the attached node (or along
@@ -545,8 +545,8 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
             for (s32 k = 0; k < self->data.effectCount; k++) {
                 TrailNode* n = (TrailNode*)self->data.effects[k];
                 if (n != 0 && g_gameClock.time >= n->time) {
-                    from[count] = n->v90;
-                    to[count] = n->v80;
+                    from[count] = n->segmentStart;
+                    to[count] = n->segmentEnd;
                     count++;
                 }
             }

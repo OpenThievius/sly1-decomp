@@ -308,9 +308,9 @@ struct LookSourceTail {
     u8 pad58[0x5C - 0x58];
     s32 colorCount;     // 0x17C
     u8* colors;         // 0x180: colorCount colours of four bytes
-    s32 f184;           // 0x184
+    s32 pairedColors;   // 0x184: copied to WorldListedObject::pairedColors
     u8 pad68[0x70 - 0x68];
-    s32 f190;           // 0x190
+    s32 particleMode;   // 0x190: copied to WorldListedObject::particleMode
     f32 f194;           // 0x194
 };
 
@@ -318,9 +318,11 @@ struct LookSourceTail {
 // +0x2D0), as far as it reads it.
 struct LookSource {
     u8 pad00[0xB0];
-    Vec4 vB0;              // 0xB0: a drift; the source is still when it and fC0, fC4 are 0
-    f32 fC0;                // 0xC0
-    f32 fC4;                // 0xC4
+    Vec4 acceleration;     // 0xB0: FillLookDirectionBlock copies it to the block's 0x10, an effect's
+                            // Effect::acceleration (SpawnRecordEffects fills the block at Effect::drag);
+                            // the source is still when it, drag and fC4 are 0
+    f32 drag;               // 0xC0: copied to the block's 0x00, an effect's Effect::drag
+    f32 fC4;                // 0xC4: copied to the block's 0x20 (an effect's 0xD0)
     u8 padC8[0xF4 - 0xC8];
     f32 duration;           // 0xF4: a time the curves and the rate are taken over
     u8 padF8[0x110 - 0xF8];
@@ -332,12 +334,12 @@ struct LookSource {
 
 // Copies a look source's settings into the listed object: particle mode, colours (halved, in
 // reverse order), anim record, the three quadratic curves (over 1/duration) and a rate for the
-// register count. The mode is the source's still flag, forced to 1 when its vector at vB0 and the
-// floats fC0 and fC4 are all near zero; mode 0 fills the look direction block.
+// register count. The mode is the source's still flag, forced to 1 when its acceleration, drag and
+// fC4 are all near zero; mode 0 fills the look direction block.
 void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
 {
     LookSourceTail* t = &src->tail;
-    self->particleMode = src->tail.f190;
+    self->particleMode = src->tail.particleMode;
     self->f61C = src->tail.f194;
     self->colorCount = src->tail.colorCount;
     for (s32 i = 0; i < self->colorCount; i++) {
@@ -346,7 +348,7 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
             self->color[k][j] = ((src->tail.colors + i * 4)[j] + 1) >> 1;
         }
     }
-    self->pairedColors = src->tail.f184;
+    self->pairedColors = src->tail.pairedColors;
     AssignAnimRecord(self, t->anim);
     FillMemory(&self->q300, 0, 0x10);
     s32 n = self->regCount;
@@ -367,12 +369,12 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
     s32 still = 0;
     if (st == 0) {
         s32 slow = 0;
-        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(src->vB0))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(src->vB0))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(src->vB0))) < 0.0001f) {
+        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(src->acceleration))) < 0.0001f
+            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(src->acceleration))) < 0.0001f
+            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(src->acceleration))) < 0.0001f) {
             slow = 1;
         }
-        if (slow && src->fC0 == 0.0f && src->fC4 == 0.0f) {
+        if (slow && src->drag == 0.0f && src->fC4 == 0.0f) {
             still = 1;
         }
     }

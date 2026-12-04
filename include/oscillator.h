@@ -19,7 +19,7 @@ struct OscMesh;
 // A part an oscillator moves (the list at +0x8E0, AttachNodeToOwner): the object, its mesh, how
 // the vertices' weights are taken (mode: -1 all 1, 0 to 3 the distance from the part's frame with
 // an axis left out, 4 to 6 one axis), the distances between which the weight goes from
-// startWeight to endWeight, and the frame (m40). A placed object an oscillator moves holds its
+// startWeight to endWeight, and the frame. A placed object an oscillator moves holds its
 // part at PlacedObject::oscillatorPart, and its readers take the oscillator from the part's owner.
 struct OscPart {
     PlacedObject* obj;      // 0x00
@@ -33,7 +33,7 @@ struct OscPart {
     f32 startDistance;      // 0x2C: the distance at which the vertex weight is startWeight
     f32 startWeight;        // 0x30: the weight at startDistance
     u8 pad34[0x40 - 0x34];
-    Vec4 m40[4];            // 0x40
+    Vec4 frame[4];          // 0x40: the part's frame, a 4x4 matrix: the weight axis is taken back through its inverse, and with the mesh's matrix it gives the vertices' frame (RefreshOscillatorFrames)
     u8 pad80[0x84 - 0x80];
     OscPart* next;          // 0x84
 };

@@ -29,19 +29,19 @@ struct VectorConstraint;   // an axis and how a difference is constrained by it 
 // curve's direction there, its time and its arc length, each when its pointer is not null;
 // slots 11 and 12 search from the segment of a time or of an arc length outwards.
 struct PathCurveVt {
-    void (*m00)(PathCurve* self, BufferedStream* stream);                        // 0x00: load, then calls m09
-    void (*m01)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);                   // 0x04: the point and direction at a time
-    void (*m02)(PathCurve* self, f32 length, Vec4* pos, Vec4* dir);              // 0x08: the point and direction at an arc length
-    void (*m03)(PathCurve* self, s32 idx, Quad16* m, u8* a3, void* color, s32 a5); // 0x0C: draws segment idx through m (kind 1 ignores a5)
-    void (*m04)(PathCurve* self, Mat4A* from, Mat4A* to);                        // 0x10: moves the points from one frame to another
-    f32 (*m05)(PathCurve* self, f32 t);                                          // 0x14: arc length at a time
-    f32 (*m06)(PathCurve* self, f32 t);                                          // 0x18: the time of an arc length
-    f32 (*m07)(PathCurve* self);                                                 // 0x1C: last time (func_0014DB40)
-    f32 (*m08)(PathCurve* self);                                                 // 0x20: last arc length (func_0014DB58)
-    f32 (*m09)(PathCurve* self);                                                 // 0x24: after loading: fills the arc lengths
-    void (*m10)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x28: the nearest point
-    void (*m11)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x2C: the nearest point, from time t
-    void (*m12)(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x30: the nearest point, from an arc length
+    void (*read)(PathCurve* self, BufferedStream* stream);                       // 0x00: load, then calls fillLengths (ReadPathCurve, ReadSplinePathCurve)
+    void (*sampleAtTime)(PathCurve* self, f32 t, Vec4* pos, Vec4* dir);          // 0x04: the point and direction at a time
+    void (*sampleAtLength)(PathCurve* self, f32 length, Vec4* pos, Vec4* dir);   // 0x08: the point and direction at an arc length
+    void (*drawSegment)(PathCurve* self, s32 idx, Quad16* m, u8* a3, void* color, s32 a5); // 0x0C: draws segment idx through m (kind 1 ignores a5)
+    void (*transformPoints)(PathCurve* self, Mat4A* from, Mat4A* to);            // 0x10: moves the points from one frame to another
+    f32 (*lengthAtTime)(PathCurve* self, f32 t);                                 // 0x14: arc length at a time
+    f32 (*timeAtLength)(PathCurve* self, f32 t);                                 // 0x18: the time of an arc length
+    f32 (*endTime)(PathCurve* self);                                             // 0x1C: last time (func_0014DB40)
+    f32 (*endLength)(PathCurve* self);                                           // 0x20: last arc length (func_0014DB58)
+    f32 (*fillLengths)(PathCurve* self);                                         // 0x24: after loading: fills the arc lengths
+    void (*findNearestPoint)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x28: the nearest point
+    void (*findNearestNearTime)(PathCurve* self, f32 t, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x2C: the nearest point, from time t
+    void (*findNearestNearLength)(PathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength); // 0x30: the nearest point, from an arc length
     void* m13;                                                               // 0x34
 };
 

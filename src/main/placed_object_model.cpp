@@ -800,7 +800,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 mode, ModelS
     ReserveVifUnpack(pkt, 0xD, 3, 0xB, 0, (u8**)&hdr->unpack);
     off = 0x24;
     FillMemory(hdr->unpack, 0, 0x18);
-    hdr->unpack->f10 = 3;
+    hdr->unpack->vertexStride = 3;
     hdr->unpack->off[0] = off;
     off = n * 3 + 0x24;
     hdr->unpack->off[1] = off;
@@ -1009,7 +1009,7 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, 
     ReserveVifUnpack((PacketWriter*)&pkt[0], 0xD, 3, 0xB, 0, (u8**)&hdr->unpack);
     off = 0x24;
     FillMemory(hdr->unpack, 0, 0x18);
-    hdr->unpack->f10 = 4;
+    hdr->unpack->vertexStride = 4;
     hdr->unpack->f12 = hdr->f14 * 0x7FA6 / 0xFF;
     hdr->unpack->off[0] = off;
     off = n * 4 + 0x24;
@@ -1298,10 +1298,10 @@ void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src)
     s32 i = 0;
     ModelLink** link;
     CopyMemory(self, src, 0x58);
-    self->f50 = 0;
+    self->animatorCount = 0;
     self->p4 = AllocateZeroedFrontMemory(self->n0 * 0x90);
-    self->p44 = CopyToFrontMemory(self->n40 << 2, self->p44);
-    self->p14 = CopyToFrontMemory(self->count * 0x28, self->p14);
+    self->weights = CopyToFrontMemory(self->n40 << 2, self->weights);
+    self->poses = CopyToFrontMemory(self->count * 0x28, self->poses);
     ModelPart* old = self->parts;
     for (; i < self->count; i++) {
         // address arithmetic over a variable index
@@ -1338,7 +1338,7 @@ void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src)
         do {
             i++;
             // address arithmetic over a variable index
-            CopyAttachmentPart(self, (u8*)self->parts + a, (u8*)self->p14 + b);
+            CopyAttachmentPart(self, (u8*)self->parts + a, (u8*)self->poses + b);
             a += 0x70;
             b += 0x28;
         } while (i < self->count);
@@ -1374,7 +1374,7 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp)
     PartRecord* rec = (PartRecord*)recp;
     rec->packets = (u8*)CopyToFrontMemory(part->nstrips * 0x30, rec->packets);
     if (part->animator != 0) {
-        owner->f50++;
+        owner->animatorCount++;
     }
     s32 animated = part->animator != 0 && (part->animator->cursor.flags & 4) != 0;
     s32 linked = part->link != 0;
@@ -1475,7 +1475,7 @@ void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 f)
 void UpdateLinkConstraint(PlacedObject* self)
 {
     LinkRecord* p = self->linkRecord;
-    if (p && (p->flags & 16) && p->p64) ApplyLinkConstraint((PlacedObject*)p->p60);
+    if (p && (p->flags & 16) && p->second) ApplyLinkConstraint((PlacedObject*)p->followed);
 }
 
 // Updates the frames of the object's attachments: from the inverse of the object's own and its
@@ -1501,15 +1501,15 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* par)
             FramedAttachment* el = (FramedAttachment*)((u8*)l->items + (i << 4) * 9);
             if (el->obj != 0) {
                 el->obj->vt->f(el->obj);
-                FrameLinkConstraint* t = el->obj->link;
-                if (t != 0 && (t->flags & 0x80) && t->a4 != 0) {
-                    c = t->m60;
+                LinkRecord* t = el->obj->link;
+                if (t != 0 && (t->flags & 0x80) && t->hasDrawQuads != 0) {
+                    c = *(QuadMatrix*)t->q60;
                     *(Mat4A*)&e = MultiplyMatrices(*(Mat4A*)&b, *(Mat4A*)&c);
                 } else {
                     BuildMatrixFromRotationAndTranslation((const Vec4*)el->obj->sub140, (const Mat3*)el->obj->sub110, (Mat4A*)&c);
                     *(Mat4A*)&e = MultiplyMatrices(*(Mat4A*)&a, *(Mat4A*)&c);
                 }
-                *(Mat4A*)&el->m50 = MultiplyMatrices(*(Mat4A*)&e, *(Mat4A*)&el->q10);
+                *(Mat4A*)&el->ownerSpaceMatrix = MultiplyMatrices(*(Mat4A*)&e, *(Mat4A*)&el->q10);
             }
         }
     }
@@ -1638,11 +1638,11 @@ struct PartSkin {
     s32* words;             // 0x44
 };
 struct MeshRangeCache {
-    s32 f00;                // 0x00
-    u8* f04;                // 0x04
+    s32 firstQwc;           // 0x00: a cached packet DrawModelPart sends by reference (its size in
+    u8* firstPacket;        // 0x04  quadwords and address) when the lights did not change (mode 0)
     u8 pad08[4];
-    s32 f0C;                // 0x0C
-    u8* f10;                // 0x10
+    s32 secondQwc;          // 0x0C: and one it sends then and when only some changed (mode 1)
+    u8* secondPacket;       // 0x10
     u8 pad14[4];
     f32 lastTime;           // 0x18
     s32 count;              // 0x1C
@@ -1663,7 +1663,7 @@ struct PartOwner { PartOwnerClass* cls; u8 pad4[0x410 - 4]; s32 f410; };
 struct PartDrawRequest {
     u8 pad0[0x10];
     Mat4A m;                // 0x10
-    f32 f50;                // 0x50
+    f32 scale;              // 0x50: uploaded as the header's scale [inference]
     f32 alpha;              // 0x54
     u8 pad58[8];
     Quad16 center;          // 0x60
@@ -1674,9 +1674,10 @@ struct PartDrawRequest {
 };
 struct PartHeaderBatch {
     Mat4A m;                // 0x00
-    Mat4A m40;              // 0x40
+    Mat4A inverse;          // 0x40: m's rigid inverse
     QuadP fog;              // 0x80
-    f32 f90;                // 0x90
+    f32 scale;              // 0x90: the request's scale, at VertexBatch::scale's place in the same
+                            // header [inference]
     s32 mode;               // 0x94
     s32 f98;                // 0x98
     s32 lightCount;         // 0x9C
@@ -1815,7 +1816,7 @@ void DrawModelPart(PartDrawRequest* self)
     f32 r;
 
     b.m = self->m;
-    InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&b.m40);
+    InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&b.inverse);
     b.fog = part->fog;
     n300 = 0;
     n304 = 0;
@@ -1867,7 +1868,7 @@ void DrawModelPart(PartDrawRequest* self)
     if (!useCache && (part->flags & 3)) {
         CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &n308, (RangeRecord**)nodes, part->radius);
     }
-    b.f90 = self->f50;
+    b.scale = self->scale;
     b.f98 = 1;
     if (part->flags & 4) {
         b.w.fAC = 1.0f;
@@ -1946,11 +1947,11 @@ slow:
                 } else {
                     VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
                 }
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->f00, c->f04);
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->f0C, c->f10);
+                VifPacketWriter::Refs(&g_vifPacketWriter, c->firstQwc, c->firstPacket);
+                VifPacketWriter::Refs(&g_vifPacketWriter, c->secondQwc, c->secondPacket);
                 break;
             case 1:
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->f0C, c->f10);
+                VifPacketWriter::Refs(&g_vifPacketWriter, c->secondQwc, c->secondPacket);
                 VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
                 for (k = 0; k < n304; k++) {
                     ConeVolume* l = (ConeVolume*)lights[k];

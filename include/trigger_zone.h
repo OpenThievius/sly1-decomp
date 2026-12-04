@@ -83,10 +83,14 @@ struct TriggerZone : Collider {
             ZoneRotationEntry entries[2];     // 0x7F0: rotations (func_0013F290 reads the last one's rows)
         };
     };
-    Vec4 v850;             // 0x850: state 1: the up axis picked by the zone's facing, times 100 (func_0013F290)
-    Vec4 v860;             // 0x860: state 0: the unit line through the quads; state 1: a row of the last
-                            //        rotation (func_0013F290); negated so that it faces away from v870
-    Vec4 v870;             // 0x870: state 0: -v860; state 1: the next row (func_0013F290)
+    Vec4 testPoint;        // 0x850: state 1: the up axis picked by the zone's facing, times 100 (func_0013F290):
+                            //        the point, in the zone's frame, its limits are tested at
+    Vec4 firstLimitNormal; // 0x860: the normal of the limit at the first point (a contact of kind 10 is
+                            //        made along it when the object is past it): state 0: the unit line
+                            //        through the quads; state 1: a row of the last rotation
+                            //        (func_0013F290); negated so that it faces away from secondLimitNormal
+    Vec4 secondLimitNormal; // 0x870: the same at the second point: state 0: -firstLimitNormal; state 1:
+                            //        the next row (func_0013F290)
     HookSpot* hook;         // 0x880: the last hook (class 0x76) among its children (StartTriggerZone); modes 2 and 4 test that the player swings on it (Player::boundObject, UpdateTriggerZone)
     u8 pad884[0x890 - 0x884];
 };

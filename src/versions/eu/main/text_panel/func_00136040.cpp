@@ -25,7 +25,7 @@ void UpdatePanelStick(PalCaptionBox* self, PadRecord* p)
         } else if (hi2 < v) {
             v = hi2;
         }
-        if (g_saveData->u19EC & 0x200) v = -v;
+        if (g_saveData->optionBits & 0x200) v = -v;
         va.x = self->stickX;
         va.y = self->stickY;
         va.z = 0;

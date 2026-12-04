@@ -26,10 +26,10 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 // A 4x4 matrix as func_001884C0 writes it: the last word of the first three rows, then the
 // fourth row as one quadword.
 struct HomogeneousMatrix {
-    u8 pad0[0xC];  s32 f0C;
-    u8 pad1[0xC];  s32 f1C;
-    u8 pad2[0xC];  s32 f2C;
-    Quad16 q30;
+    u8 pad0[0xC];  s32 row0W;
+    u8 pad1[0xC];  s32 row1W;
+    u8 pad2[0xC];  s32 row2W;
+    Quad16 row3;
 };
 // The fourth row of a 4x4 matrix: 0 0 0 1.
 extern const Quad16 g_unitWQuad = { { 0, 0, 0, 0x3F800000 } };
@@ -37,10 +37,10 @@ extern const Quad16 g_unitWQuad = { { 0, 0, 0, 0x3F800000 } };
 // Clears the w of the first three rows and sets the fourth row to the unit w quad (0, 0, 0, 1).
 void ResetMatrixHomogeneous(HomogeneousMatrix* self)
 {
-    self->f0C = 0;
-    self->f1C = 0;
-    self->f2C = 0;
-    self->q30 = g_unitWQuad;
+    self->row0W = 0;
+    self->row1W = 0;
+    self->row2W = 0;
+    self->row3 = g_unitWQuad;
 }
 
 // Copies the first three rows of a matrix and resets the homogeneous parts; returns the

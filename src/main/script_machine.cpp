@@ -4572,7 +4572,7 @@ void CollectScriptPools(MarkStacks* w) {
     }
     for (QueuedCall* it = (QueuedCall*)g_currentWorld->queuedCallHead; it; it = it->next) {
         if ((void*)it->fn == (void*)RunScriptEventHandler) {
-            MarkEntry* e = (MarkEntry*)it->p0C;
+            MarkEntry* e = (MarkEntry*)it->eventArg;
             if (e && IsPoolEntryUnmarked(e)) {
                 MarkPoolEntryUsed(e);
                 PushMarkChain(w, e);

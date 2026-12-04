@@ -40,6 +40,7 @@
 #include "vu0.h"
 #include "ramp_profile.h"
 #include "animation.h"
+#include "effect.h"
 #include "anim_curve.h"
 #include "fpu.h"
 #include "attachment.h"
@@ -122,7 +123,6 @@ struct BufferedStream;
 struct BlendAnimation;
 struct CameraSoundOwner;
 struct FaceRef;
-struct FollowProbe;
 struct MeshHitEntry;
 struct PathObject;
 struct PathPad;
@@ -549,7 +549,7 @@ void StartPlayer(Player* self)
             self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(0xC0);
         }
         self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord->flags |= 8;
-        self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord->p60 = 0;
+        self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord->followed = 0;
     }
     if (self->stateNodes[8] == 0) {
         self->stateNodes[8] = self->stateNodes[2];
@@ -927,20 +927,22 @@ void ResolvePlayerContact(Player* self, BodyContact* c, s32 idx)
             Vec4 t;
             u128 n = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
             Vu0::Q(t) = Vu0::Sub(n, Vu0::MulX(Vu0::Q(c->normal), Vu0::Dot(n, Vu0::Q(c->normal))));
-            Vu0::Q(c->end[0].v30) = Vu0::Add(Vu0::Q(c->end[0].v30), Vu0::Q(t));
+            Vu0::Q(c->end[0].velocity) = Vu0::Add(Vu0::Q(c->end[0].velocity), Vu0::Q(t));
         }
     } else if (self->state != PLAYER_STATE_ROLL) {
         if (((s32 (*)(Player*, BodyContact*, s32))self->desc06()->isGroundContact)(self, c, idx)) {
             ResolveTurningColliderGroundContact(self, c, idx);
         } else if (e->part == (Collider*)self) {
-            Vu0::Q(e->v30) = Vu0::Sub(Vu0::Q(e->v30), Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Sub(Vu0::Q(e->point), Vu0::Q(self->worldPos))));
+            Vu0::Q(e->velocity) = Vu0::Sub(Vu0::Q(e->velocity), Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Sub(Vu0::Q(e->point), Vu0::Q(self->worldPos))));
         }
     }
 }
 
-// An object the player was queued to (+0x2BE0, +0x26D4): its walker at +0x2D4, a walker handle at
-// +0x2D8, and the list of the objects at +0x304 (count at +0x300) whose own walkers it sets.
-struct WalkerHost { u8 pad00[0x140]; Vec4 worldPos; u8 pad150[0x2D0 - 0x150]; s32 levelFlag; void* walker; void* f2D8; u8 pad2DC[0x300 - 0x2DC]; s32 count; WalkerHost* list[1]; };
+// An object the player was queued to (+0x2BE0, +0x26D4), a StateWalkerGroup (state_walker_group.h):
+// its flag mask, its graph at +0x2D4, its walker at +0x2D8, and the list of the objects at +0x304
+// (count at +0x300), each a StateWalkerObject whose own walker is at +0x2D4 and whose object linked
+// by id 0x22D (g_stateWalkerObjectStartLinks) is at +0x2D8: the place the key effects fly to or from.
+struct WalkerHost { u8 pad00[0x140]; Vec4 worldPos; u8 pad150[0x2D0 - 0x150]; s32 levelFlag; void* walker; union { void* groupWalker; void* keyTarget; }; u8 pad2DC[0x300 - 0x2DC]; s32 count; WalkerHost* list[1]; };
 // What HandlePlayerNotification is handed: the sender first; then an object or a time; then an
 // event code.
 struct PlayerNotification {
@@ -958,22 +960,6 @@ struct PlayerNoticePlayer {
     u8 pad0C[0x14 - 0x0C];
     f32 time;               // 0x14
     f32 speed;              // 0x18
-};
-// An effect CreateEffect hands back: its set-up slot, then the times and objects it follows.
-struct PlayerNoticeEffect;
-struct PlayerNoticeEffectVt {
-    void (*m00)(PlayerNoticeEffect* self, void* pos, f32 scale, s32 flags);
-};
-struct PlayerNoticeEffect {
-    const PlayerNoticeEffectVt* vt; // 0x00
-    u8 pad04[0x18 - 0x04];
-    f32 start;              // 0x18
-    f32 life;               // 0x1C
-    void* p20;              // 0x20
-    u8 pad24[0xC0 - 0x24];
-    Vec4 vC0;              // 0xC0
-    u8 padD0[0x134 - 0xD0];
-    void* p134;             // 0x134
 };
 void DropPlayerFromHold(Player* self);
 extern f32 g_keyEffectScale;
@@ -1108,19 +1094,19 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 n = MinOfCounts(count, most);
             for (s32 i = 0; i < n; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
-                PlayerNoticeEffect* fx = (PlayerNoticeEffect*)CreateEffect(0x1A, 0);
+                Effect* fx = CreateEffect(0x1A, 0);
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&self->data.trailSources[0]->worldPos, g_keyEffectScale, 0);
+                    fx->vt->init(fx, (u8*)&self->data.trailSources[0]->worldPos, g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
-                    PlacedObject* to = (PlacedObject*)h->f2D8;
+                    PlacedObject* to = (PlacedObject*)h->keyTarget;
                     f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
-                    fx->p20 = to;
+                    fx->object = to;
                     d = nearest >? d;
                     fx->life = left <? (d * 0.00055555557f);
-                    fx->vC0 = g_currentWorld->gravity;
-                    fx->p134 = self->data.trailSources[0];
+                    fx->acceleration = g_currentWorld->gravity;
+                    fx->source = self->data.trailSources[0];
                 }
             }
             break;
@@ -1141,10 +1127,10 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 }
             }
             if (!(g_currentEpisode->keysFound < ((WalkerHost*)self->walkerHost)->count)) {
-                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->f2D8), 0x22F);
+                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), 0x22F);
                 g_currentEpisode->flags |= ((WalkerHost*)self->walkerHost)->levelFlag;
             } else {
-                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->f2D8), 0x230);
+                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), 0x230);
             }
             f32* e = (f32*)FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x13F);
             if (e == 0) {
@@ -1157,19 +1143,19 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 n = MinOfCounts(count, most);
             for (i = 0; i < n; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
-                PlayerNoticeEffect* fx = (PlayerNoticeEffect*)CreateEffect(0x1A, 0);
+                Effect* fx = CreateEffect(0x1A, 0);
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&((PlacedObject*)h->f2D8)->worldPos, 1.0f / g_keyEffectScale, 0);
+                    fx->vt->init(fx, (u8*)&((PlacedObject*)h->keyTarget)->worldPos, 1.0f / g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
-                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->f2D8)->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
-                    fx->p20 = self->data.trailSources[0];
+                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->keyTarget)->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
+                    fx->object = self->data.trailSources[0];
                     d = nearest >? d;
                     f32 life = left <? (d * 0.0016666667f);
                     fx->life = life;
-                    fx->vC0 = g_currentWorld->gravity;
-                    fx->p134 = h->f2D8;
+                    fx->acceleration = g_currentWorld->gravity;
+                    fx->source = h->keyTarget;
                     fx->start = g_gameClock.time + (left - life);
                 }
             }
@@ -1255,8 +1241,8 @@ s32 AimPlayerAtTarget(Player* self)
         x = d1.x;
     } else if (self->aimCurve != 0) {
         PathCurve* h = self->aimCurve->curve;
-        if (h->vt->m02 != 0) {
-            h->vt->m02(h, self->aimCurvePos, &pos, 0);
+        if (h->vt->sampleAtLength != 0) {
+            h->vt->sampleAtLength(h, self->aimCurvePos, &pos, 0);
         }
         TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &pos, &d1);
         Vu0::Q(d2) = Vu0::Sub(Vu0::Q(d1), Vu0::Q(self->worldPos));
@@ -1292,8 +1278,8 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 // into the world. The address of the result is the inline's argument, formed at each call.
 static inline void SampleCurveDirection(PathCurve* c, PlacedObject* frame, f32 t, Vec4* dir)
 {
-    if (c->vt->m02 != 0)
-        ((void (*)(PathCurve*, f32, s32, Vec4*))c->vt->m02)(c, t, 0, dir);
+    if (c->vt->sampleAtLength != 0)
+        ((void (*)(PathCurve*, f32, s32, Vec4*))c->vt->sampleAtLength)(c, t, 0, dir);
     TransformDirectionBetweenFrames(frame, 0, dir, dir);
 }
 
@@ -1364,8 +1350,8 @@ void PosePlayerTargetPart(Player* self)
                 Rail* rec = self->targetTrack;
                 PathCurve* c = rec->curve;
                 frame = (PlacedObject*)rec->parent;
-                if (c->vt->m01 != 0)
-                    ((void (*)(PathCurve*, f32, Vec4*, Vec4*))c->vt->m01)(c, self->trackPos, &pos, &vel);
+                if (c->vt->sampleAtTime != 0)
+                    ((void (*)(PathCurve*, f32, Vec4*, Vec4*))c->vt->sampleAtTime)(c, self->trackPos, &pos, &vel);
                 TransformPointBetweenFrames(frame, 0, &pos, &pos);
                 at = &pos;
                 if (self->targetTrack->slides != 0) {
@@ -1374,7 +1360,7 @@ void PosePlayerTargetPart(Player* self)
                     Vu0::Q(k) = Vu0::FromFloat(speed);
                     Vu0::Q(along) = Vu0::MulX(Vu0::Q(vel), Vu0::Q(k));
                     f32 t = self->trackDistance + speed * g_motionLookaheadTime;
-                    f32 len = c->vt->m08(c);
+                    f32 len = c->vt->endLength(c);
                     if (c->wrap != 0) {
                         t = WrapModulo(t, len);
                     } else {
@@ -1455,11 +1441,11 @@ motion:
 // func_001719E8 fills it (the animation it was measured for, whether the segment hit, the probe
 // radius, the part's position, the probe's start and the segment's ends) and func_00171C80 reads
 // it back for the block of the part.
-struct ProbeRecord { Animation* animation; s32 hit; f32 radius; u8 pad0C[4]; Vec4 v10; Vec4 v20; Vec4 v30; Vec4 v40; };
+struct ProbeRecord { Animation* animation; s32 hit; f32 radius; u8 pad0C[4]; Vec4 footPoint; Vec4 probeStart; Vec4 segmentStart; Vec4 segmentEnd; };
 // The node the player's state selects, the holder of the part's body and the body's two extents.
 struct ProbeNode { u8 pad00[8]; Animation* animation; };
-struct ProbeNodeBase { u8 pad00[0x100]; Vec4 v100; };
-struct ProbeBody { u8 pad00[0x60]; Vec4 v60; Vec4 v70; void* f80; ProbeNodeBase* f84; };
+struct ProbeNodeBase { u8 pad00[0x100]; Vec4 extent; };
+struct ProbeBody { u8 pad00[0x60]; Vec4 partOffset; Vec4 extent; void* probeOrigin; ProbeNodeBase* extentSource; };
 struct ProbeHolder { u8 pad00[0x224]; ProbeBody* body; };
 
 // Measures a foot probe for a part, only when the state's animation has changed since the record
@@ -1507,22 +1493,23 @@ void MeasurePlayerFootProbe(void* self, void* a, void* b, void* part, f32 k, voi
     SampleAnimationFrameChain((BlendAnimationView*)node->animation, x, y, (PlacedObject*)a, (PlacedObject*)pl, 1, &v0, 0, 0, 0);
     ProbeBody* b1 = obj->body;
     v0.z = v0.z - k;
-    SampleAnimationFrameChain((BlendAnimationView*)node->animation, x, y, (PlacedObject*)b1->f80, (PlacedObject*)pl, 1, &v10, 0, 0, 0);
+    SampleAnimationFrameChain((BlendAnimationView*)node->animation, x, y, (PlacedObject*)b1->probeOrigin, (PlacedObject*)pl, 1, &v10, 0, 0, 0);
     SampleAnimationFrameChain((BlendAnimationView*)node->animation, x, y, (PlacedObject*)obj, (PlacedObject*)pl, 1, &v20, &m30, 0, 0);
-    *(Vu0::Vec*)&v20 = Vu0::Add(Vu0::Vec::Of(v20), Vu0::Rotate(m30, Vu0::Vec::Of(obj->body->v60)));
-    *(Vu0::Vec*)&rec->v20 = Vu0::Add(Vu0::Vec::Of(v10), Vu0::Sub(Vu0::Vec::Of(v0), Vu0::Vec::Of(v20)));
+    *(Vu0::Vec*)&v20 = Vu0::Add(Vu0::Vec::Of(v20), Vu0::Rotate(m30, Vu0::Vec::Of(obj->body->partOffset)));
+    *(Vu0::Vec*)&rec->probeStart = Vu0::Add(Vu0::Vec::Of(v10), Vu0::Sub(Vu0::Vec::Of(v0), Vu0::Vec::Of(v20)));
     ProbeBody* body = obj->body;
-    rec->radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->f84->v100))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->v70))) + 10.0f;
+    rec->radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extentSource->extent))) + Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(body->extent))) + 10.0f;
     Vu0::Vec up = Vu0::Vec::Of(g_unitZVector);
     *(Vu0::Vec*)&v60 = Vu0::MulAddX(Vu0::Vec::Of(v0), up, Vu0::Vec::ScalarAtValue(g_footProbeTopOffset));
     *(Vu0::Vec*)&v70 = Vu0::MulAddX(Vu0::Vec::Of(v0), up, Vu0::Vec::ScalarAtValue(g_footProbeBottomOffset));
-    rec->hit = 0 < CollectBoundsSpans(&rec->v20, &v60, &v70, rec->radius, 1, &span);
-    rec->v10 = v0;
-    rec->v30 = *(Vec4*)&span.q[0];
-    rec->v40 = *(Vec4*)&span.q[1];
+    rec->hit = 0 < CollectBoundsSpans(&rec->probeStart, &v60, &v70, rec->radius, 1, &span);
+    rec->footPoint = v0;
+    rec->segmentStart = *(Vec4*)&span.q[0];
+    rec->segmentEnd = *(Vec4*)&span.q[1];
 }
 
-struct ProbeResult { u8 pad00[0x20]; Vec4 v20; };
+// The part's record ProbePlayerFootGround writes: the offset from the ground hit to the foot point.
+struct ProbeResult { u8 pad00[0x20]; Vec4 groundOffset; };
 
 
 // Checks one foot's ground with the probe MeasurePlayerFootProbe stored: casts the stored segment
@@ -1543,19 +1530,19 @@ s32 ProbePlayerFootGround(Player* self, void* record, void* part)
     Vec4 world;
     s32 count;
     Collider** list;
-    TransformPointBetweenFrames(self, 0, &p->v30, &from);
-    TransformPointBetweenFrames(self, 0, &p->v40, &to);
+    TransformPointBetweenFrames(self, 0, &p->segmentStart, &from);
+    TransformPointBetweenFrames(self, 0, &p->segmentEnd, &to);
     GatherCollidersInBox(self->world, (Collider*)self->root, &from, &to, 0, 0, &count, &list);
     Collider* found = FindNearestSpanObject(0, &from, &to, count, list, &span);
     PopBackMemoryMark();
     if (found != 0) {
         Vu0::Q(span.q[0]) = Vu0::Sub(Vu0::Q(span.q[0]), Vu0::Q(g_unitZVector));
         TransformPointBetweenFrames(0, (PlacedObject*)self, (Vec4*)&span, &world);
-        Vu0::Q(result->v20) = Vu0::Sub(Vu0::Q(world), Vu0::Q(p->v10));
+        Vu0::Q(result->groundOffset) = Vu0::Sub(Vu0::Q(world), Vu0::Q(p->footPoint));
         return 1;
     }
-    result->v20 = g_zeroVector;
-    if (self->groundContact != 0 && p->v40.z < -85.0f) {
+    result->groundOffset = g_zeroVector;
+    if (self->groundContact != 0 && p->segmentEnd.z < -85.0f) {
         return 0;
     }
     return 1;
@@ -1763,8 +1750,8 @@ void RecomputePlayerFrame(Player* self)
             goto clear;
         }
         f32 k = 6.0f;
-        BuildPartProbeTowardLink(self, (PlacedObject*)a1, a1, (PlacedObject*)self->legPartA, k, (FollowProbe*)((u8*)&self->footProbeA));
-        BuildPartProbeTowardLink(self, (PlacedObject*)self->linkPartB, self->linkPartB, (PlacedObject*)self->legPartB, k, (FollowProbe*)((u8*)&self->footProbeB));
+        BuildPartProbeTowardLink(self, (PlacedObject*)a1, a1, (PlacedObject*)self->legPartA, k, &self->footProbeA);
+        BuildPartProbeTowardLink(self, (PlacedObject*)self->linkPartB, self->linkPartB, (PlacedObject*)self->legPartB, k, &self->footProbeB);
     }
     return;
 clear:
@@ -2102,7 +2089,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
             Vec4 pos;
             Vec4 dir;
             PathCurve* h = self->aimCurve->curve;
-            void (*fn)(PathCurve*, f32, Vec4*, Vec4*) = h->vt->m02;
+            void (*fn)(PathCurve*, f32, Vec4*, Vec4*) = h->vt->sampleAtLength;
             if (fn != 0) {
                 fn(h, self->pathPos, &pos, &dir);
             }
@@ -2250,7 +2237,9 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
 #undef POSE
 #undef PL
 
-struct PushRecord { u8 pad00[0x30]; f32 heading; s32 f34; };
+// The pose (ColliderPose) as FillPlayerPushRecord fills it: the heading, and the weight (0x34)
+// cleared as an integer.
+struct PushRecord { u8 pad00[0x30]; f32 heading; s32 weight; };
 
 // Fills the record the pose takes while the player is pushed along an object (state 6, mode 0): the
 // heading from the heading matrix's x axis and, by the on/off phase, the point cameraLookPoint the player is
@@ -2262,7 +2251,7 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
     if (self->forcedOnOffObject != self->ownOnOffObject) {
         return;
     }
-    out->f34 = 0;
+    out->weight = 0;
     switch (self->onOffPhase) {
     case 1 ... 2: {
         TargetCurve* o = self->targetCurve;
@@ -2291,8 +2280,8 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
             }
             Vec4 point;
             PathCurve* holder = self->targetCurve->curve;
-            if (holder->vt->m02 != 0) {
-                holder->vt->m02(holder, limit, &point, 0);
+            if (holder->vt->sampleAtLength != 0) {
+                holder->vt->sampleAtLength(holder, limit, &point, 0);
             }
             TransformPointBetweenFrames((PlacedObject*)self->targetCurve->parent, 0, &point, &self->cameraLookPoint);
             self->cameraLookPoint.z = self->cameraLookPoint.z + 125.0f;
@@ -2324,7 +2313,7 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
         return;
     }
     f32 base = 30.0f;
-    f32 len = h->vt->m08(h) - base;
+    f32 len = h->vt->endLength(h) - base;
     f32 span = (len - base) * 0.5f;
     f32 reach = MinF(span, 300.0f);
     f32 lowEdge = reach + base;
@@ -2344,8 +2333,8 @@ void FillPlayerPushRecord(Player* self, PushRecord* out)
         force = 0.0f;
     }
     OnOffObject* target = self->ownOnOffObject;
-    f32* slot = &target->block2F0.f10[0];
-    self->ownOnOffObject->block2F0.f10[0] = ApproachValueWithRamp(*slot, force, g_gameClock.dt, (RampProfile*)g_forceApproachRamp, 0);
+    f32* slot = &target->block2F0.orbitPoly[0];
+    self->ownOnOffObject->block2F0.orbitPoly[0] = ApproachValueWithRamp(*slot, force, g_gameClock.dt, (RampProfile*)g_forceApproachRamp, 0);
 }
 
 
@@ -2896,23 +2885,21 @@ void RecordPlayerTargetMemo(Player* self);
 void RunPlayerQueuedActivations(Player* self);
 extern f32 g_phaseTimeOffset;
 
-struct PhasePeriodObject { u8 pad00[0x34]; f32 period; };
-struct PhaseTimeMessage { u8 pad00[8]; PhasePeriodObject* f8; u8 pad0C[0x14 - 0xC]; f32 f14; f32 f18; };
 struct ContactedObject;
 struct ContactedObjectDescriptor {
     u8 pad00[0x12C];
-    s32 (*m12C)(ContactedObject* self, BodyContact* c, HitRequest* msg);
+    s32 (*prepareHit)(ContactedObject* self, BodyContact* c, HitRequest* msg); // 0x12C: slot 71 (ColliderDescriptor::prepareHit)
     u8 pad130[0x140 - 0x130];
-    void (*m140)(ContactedObject* self, HitRequest* msg);
+    void (*applyHit)(ContactedObject* self, HitRequest* msg); // 0x140: slot 76 (SwitchedColliderDescriptor::applyHit)
     u8 pad144[0x160 - 0x144];
-    void (*m160)(ContactedObject* self);
+    void (*buildHeadingMatrix)(ContactedObject* self); // 0x160: slot 84 (TurningColliderDescriptor's buildHeadingMatrix)
 };
 struct ContactedObject {
     ContactedObjectDescriptor* desc;
     u8 pad04[0x18 - 0x04];
     ContactedObject* parent;     // 0x18
     u8 pad1C[0x4E0 - 0x1C];
-    s32 f4E0;                       // 0x4E0
+    s32 partMode;                   // 0x4E0: Collider::partMode: the parents are walked to the first set; 1 or 4 takes the hit
 };
 
 // Which end of the contact the object is: 0 when it is end 0's body, else 1.
@@ -2939,14 +2926,14 @@ void UpdatePlayer(Player* self, f32 dt)
     case PLAYER_STATE_RUN:
         UpdateSixEntryBlendWeights(self, self->sixWayItems, self->sixWayBlend, self->stateAnimPlayer);
         {
-            f32 phase = WrapModulo((((PhaseTimeMessage*)self->stateAnimPlayer)->f14 + g_phaseTimeOffset * ((PhaseTimeMessage*)self->stateAnimPlayer)->f18) / ((PhaseTimeMessage*)self->stateAnimPlayer)->f8->period, 1.0f);
+            f32 phase = WrapModulo((((AnimationPlayer*)self->stateAnimPlayer)->time + g_phaseTimeOffset * ((AnimationPlayer*)self->stateAnimPlayer)->speed) / ((AnimationPlayer*)self->stateAnimPlayer)->anim->length, 1.0f);
             PlayPhaseCrossingSound(self, (f32*)&self->phaseSoundStates[0], phase);
         }
         break;
     case PLAYER_STATE_WALK_EIGHT_WAY:
         UpdateEightEntryBlendWeights(self, self->eightWaySlots, self->eightWayBlend);
         {
-            f32 phase = WrapModulo((((PhaseTimeMessage*)self->stateAnimPlayer)->f14 + g_phaseTimeOffset * ((PhaseTimeMessage*)self->stateAnimPlayer)->f18) / ((PhaseTimeMessage*)self->stateAnimPlayer)->f8->period, 1.0f);
+            f32 phase = WrapModulo((((AnimationPlayer*)self->stateAnimPlayer)->time + g_phaseTimeOffset * ((AnimationPlayer*)self->stateAnimPlayer)->speed) / ((AnimationPlayer*)self->stateAnimPlayer)->anim->length, 1.0f);
             PlayPhaseCrossingSound(self, (f32*)&self->phaseSoundStates[1], phase);
         }
         break;
@@ -3002,7 +2989,7 @@ void UpdatePlayer(Player* self, f32 dt)
         break;
     }
     UpdatePlayerAimTarget(self);
-    ((ContactedObject*)self)->desc->m160((ContactedObject*)self);
+    ((ContactedObject*)self)->desc->buildHeadingMatrix((ContactedObject*)self);
     ReleaseFarPlayerLinks(self);
     NotifyPlayerGroundObject(self);
     ClearRootTries(self);
@@ -3028,8 +3015,8 @@ void UpdatePlayer(Player* self, f32 dt)
             for (i = 0; i < self->boundsPointCount; i++) {
                 TransformPointBetweenFrames(0, (PlacedObject*)self->aimCurve->parent, &self->boundsPoints[i], &pts[i]);
                 PathCurve* s = self->aimCurve->curve;
-                if (s->vt->m12 != 0) {
-                    s->vt->m12(s, self->aimCurvePos, &pts[i], 0, &dirs[i], 0, 0, 0);
+                if (s->vt->findNearestNearLength != 0) {
+                    s->vt->findNearestNearLength(s, self->aimCurvePos, &pts[i], 0, &dirs[i], 0, 0, 0);
                 }
             }
             for (i = 1; i < self->boundsPointCount; i++) {
@@ -3044,18 +3031,18 @@ void UpdatePlayer(Player* self, f32 dt)
     if (*(BodyContact**)self->contactChainHead != 0) {
         for (BodyContact* c = *(BodyContact**)self->contactChainHead; c != 0; c = c->next) {
             ContactedObject* o = (ContactedObject*)c->end[1 - ContactEndOf(c, self)].part;
-            while (o != 0 && o->f4E0 == 0) {
+            while (o != 0 && o->partMode == 0) {
                 o = o->parent;
             }
-            if (o != 0 && (o->f4E0 == 1 || o->f4E0 == 4)) {
+            if (o != 0 && (o->partMode == 1 || o->partMode == 4)) {
                 HitRequest msg;
                 InitHitRequest(&msg, HIT_KIND_KNOCKBACK, o);
                 for (; o != 0; o = o->parent) {
-                    if (o->desc->m12C(o, c, &msg) != 0) {
+                    if (o->desc->prepareHit(o, c, &msg) != 0) {
                         break;
                     }
                 }
-                ((ContactedObject*)self)->desc->m140((ContactedObject*)self, &msg);
+                ((ContactedObject*)self)->desc->applyHit((ContactedObject*)self, &msg);
             }
         }
         FreePooledContactChain((World*)self->world, *(BodyContact**)self->contactChainHead);
@@ -3167,24 +3154,19 @@ void SelectPlayerStateAnimation(Player* self)
     SetTurningColliderFollowedMesh(self, (Collider*)node, 0);
 }
 
-struct LayeredPart {
-    u8 pad_00[0x10];
-    s8 f10;
-};
-
 // Sets which of the player's parts are drawn: bit 0 of flags selects the three rig parts and bit 1
-// the two foot parts (each part's layer byte becomes 9 when on, -1 when off), then tells the five
+// the two foot parts (each part's Attachment::mode0 becomes 9 when on, -1 when off), then tells the five
 // objects to refresh through method 0x2B.
 void SetPlayerPartLayers(Player* self, s32 flags)
 {
     if (self->rigAttachment != 0) {
         s32 a = flags & 1;
-        ((LayeredPart*)self->rigAttachment)->f10 = a ? 9 : -1;
-        ((LayeredPart*)self->armAttachmentA)->f10 = a ? 9 : -1;
-        ((LayeredPart*)self->armAttachmentB)->f10 = a ? 9 : -1;
+        ((Attachment*)self->rigAttachment)->mode0 = a ? 9 : -1;
+        ((Attachment*)self->armAttachmentA)->mode0 = a ? 9 : -1;
+        ((Attachment*)self->armAttachmentB)->mode0 = a ? 9 : -1;
         s32 b = flags & 2;
-        ((LayeredPart*)self->footPartA)->f10 = b ? 9 : -1;
-        ((LayeredPart*)self->footPartB)->f10 = b ? 9 : -1;
+        ((Attachment*)self->footPartA)->mode0 = b ? 9 : -1;
+        ((Attachment*)self->footPartB)->mode0 = b ? 9 : -1;
         PlacedObject* o = self->rigObject;
         o->desc02()->chooseActiveAttachments(o);
         o = (PlacedObject*)self->armPartA;
@@ -3654,10 +3636,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->pathFlipped = 1;
                 break;
             default: {
-                if (s->vt->m02 != 0) {
-                    s->vt->m02(s, self->pathPos + g_pathProbeDistance, &a, 0);
-                    if (s->vt->m02 != 0) {
-                        s->vt->m02(s, self->pathPos - g_pathProbeDistance, &b, 0);
+                if (s->vt->sampleAtLength != 0) {
+                    s->vt->sampleAtLength(s, self->pathPos + g_pathProbeDistance, &a, 0);
+                    if (s->vt->sampleAtLength != 0) {
+                        s->vt->sampleAtLength(s, self->pathPos - g_pathProbeDistance, &b, 0);
                     }
                 }
                 TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &a, &a);
@@ -3677,8 +3659,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     self->pathPos = ClampPathPosition(len, s->lengths[0] + g_pathStartMargin, s->lengths[s->count - 1] - g_pathFinishMargin);
                 }
             }
-            if (s->vt->m02 != 0) {
-                s->vt->m02(s, self->pathPos, &a, 0);
+            if (s->vt->sampleAtLength != 0) {
+                s->vt->sampleAtLength(s, self->pathPos, &a, 0);
             }
             TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &a, &a);
             TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &b);
@@ -3742,8 +3724,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 Vec4 dir;
                 Vec4 tan;
                 PathCurve* s = track->curve;
-                if (s->vt->m01 != 0) {
-                    s->vt->m01(s, self->trackPos, 0, &tan);
+                if (s->vt->sampleAtTime != 0) {
+                    s->vt->sampleAtTime(s, self->trackPos, 0, &tan);
                 }
                 TransformDirectionBetweenFrames((PlacedObject*)track->parent, 0, &tan, &dir);
                 dir.z = 0.0f;
@@ -4223,7 +4205,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                             OnOffObject* p = self->forcedOnOffObject;
                             p->desc->reparent(p, self->targetPoint->parent);
                             self->forcedOnOffObject->orbitsPoint = 1;
-                            self->forcedOnOffObject->v400 = *(Vec4*)&self->targetPoint->pos;
+                            self->forcedOnOffObject->orbitCentre = *(Vec4*)&self->targetPoint->pos;
                             self->forcedOnOffObject->orbitRadius = self->targetPoint->radius5C;
                         }
                     }
@@ -4866,8 +4848,8 @@ walker:
         self->walkerActivation = 0;
         s32 cur;
         s32 target;
-        GetStateWalkerCurrentKey((StateWalker*)host->f2D8, &cur);
-        GetStateWalkerTargetKey((StateWalker*)host->f2D8, &target);
+        GetStateWalkerCurrentKey((StateWalker*)host->groupWalker, &cur);
+        GetStateWalkerTargetKey((StateWalker*)host->groupWalker, &target);
         if (cur != 0x22E) {
             return;
         }
@@ -4965,7 +4947,7 @@ struct TargetArcSource {
     BaseObject* target;
     f32 t;
     u8 pad08[8];
-    Vec4 v10;
+    Vec4 point;             // 0x10: the point the arc goes to when there is no target
 };
 // EXACT: gravity read in each expression that weights it, as a value of its own: the -0.5 dt
 // weight then comes before the load in the insn order, and sched1 keeps it there
@@ -4985,8 +4967,8 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
         } else if (IsObjectOfKind(src->target, 0x70)) {
             TargetVector* obj = (TargetVector*)src->target;
             PathCurve* shape = obj->curve;
-            if (shape->vt->m02 != 0) {
-                shape->vt->m02(shape, src->t, &p, 0);
+            if (shape->vt->sampleAtLength != 0) {
+                shape->vt->sampleAtLength(shape, src->t, &p, 0);
             }
             Mat3 frame;
             PlaceOnPathAt(self, obj, &frame, src->t);
@@ -4999,8 +4981,8 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
             TransformPointBetweenFrames(0, (PlacedObject*)parent, &p, &p);
         } else if (IsObjectOfKind(src->target, 0x6E)) {
             PathCurve* shape = ((PathCurveObject*)src->target)->curve;
-            if (shape->vt->m02 != 0) {
-                shape->vt->m02(shape, src->t, &p, 0);
+            if (shape->vt->sampleAtLength != 0) {
+                shape->vt->sampleAtLength(shape, src->t, &p, 0);
             }
         } else if (IsObjectOfKind(src->target, 0x7E)) {
             p = *(Vec4*)&((TransformObject*)src->target)->pos;
@@ -5009,7 +4991,7 @@ void ComputeTargetArc(Player* self, TargetArcSource* src, f32 dt, Vec4* vel, Vec
         }
     } else {
         parent = 0;
-        p = src->v10;
+        p = src->point;
     }
     a = g_zeroVector;
     TransformPointAtTime((PlacedObject*)parent, 0, dt, &p, 0, &a, 0);
@@ -5299,8 +5281,8 @@ void ChooseBestTargetCandidate(Player* self, s32 n, BaseObject** items, TargetHi
             if (IsObjectOfKind(node, 0x6E) != 0) {
                 TransformPointBetweenFrames(0, (PlacedObject*)node->parent, &self->worldPos, &tmp);
                 PathCurve* s = ((PathCurveObject*)node)->curve;
-                if (s->vt->m10 != 0) {
-                    s->vt->m10(s, &tmp, 0, 0, 0, 0, &e->curveDistance);
+                if (s->vt->findNearestPoint != 0) {
+                    s->vt->findNearestPoint(s, &tmp, 0, 0, 0, 0, &e->curveDistance);
                 }
             } else {
                 e->curveDistance = 0;

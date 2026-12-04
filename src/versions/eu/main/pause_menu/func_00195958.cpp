@@ -97,8 +97,8 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
             return;
         case 15: {
             GameProgress* g = g_saveData;
-            g->u19EC ^= 0x80;
-            SilenceVolumeChannel3(g->u19EC & 0x80);
+            g->optionBits ^= 0x80;
+            SilenceVolumeChannel3(g->optionBits & 0x80);
             {
                 s32 keep;
                 keep = self->cursor;
@@ -109,8 +109,8 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         }
         case 16: {
             GameProgress* g = g_saveData;
-            g->u19EC ^= 0x40;
-            ApplySoundOptionFlag(g->u19EC & 0x40);
+            g->optionBits ^= 0x40;
+            ApplySoundOptionFlag(g->optionBits & 0x40);
             {
                 s32 keep;
                 keep = self->cursor;
@@ -151,9 +151,9 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
     case 2:
         if (sel == 0) {
             MemoryCard* b = &g_memoryCard;
-            if (b->f4F44 != 0) {
+            if (b->saveSlot != 0) {
                 self->stage = 2;
-                if ((g_saveData->u19EC & 0x100) == 0) {
+                if ((g_saveData->optionBits & 0x100) == 0) {
                     SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
                 } else {
                     SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVING);
@@ -170,21 +170,21 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
     case 31:
         switch (sel) {
         case 0x18: {
-            g_saveData->u19EC ^= 0x200;
+            g_saveData->optionBits ^= 0x200;
             s32 keep = self->cursor;
             BuildPauseMenuPage(self);
             self->cursor = keep;
             return;
         }
         case 0x19: {
-            g_saveData->u19EC ^= 0x400;
+            g_saveData->optionBits ^= 0x400;
             s32 keep = self->cursor;
             BuildPauseMenuPage(self);
             self->cursor = keep;
             return;
         }
         case 0x1A: {
-            g_saveData->u19EC ^= 0x800;
+            g_saveData->optionBits ^= 0x800;
             s32 keep = self->cursor;
             BuildPauseMenuPage(self);
             self->cursor = keep;
@@ -258,9 +258,9 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         return;
     case 16: {
         CardSlot* e = &D_eu_00255538[sel];
-        if (e->f0C == 0.0f) {
+        if (e->totalTime == 0.0f) {
             SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
-            g_memoryCard.f4F44 = e;
+            g_memoryCard.saveSlot = e;
             ApplyMemoryCardImage(&g_memoryCard);
             ResumeAtSavedLevel();
             return;
@@ -270,7 +270,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
     }
     case 17:
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
-        g_memoryCard.f4F44 = &D_eu_00255538[sel];
+        g_memoryCard.saveSlot = &D_eu_00255538[sel];
         ApplyMemoryCardImage(&g_memoryCard);
         ResumeAtSavedLevel();
         return;
@@ -280,14 +280,14 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         p = sel * sizeof(CardSlot);
         p += (u32)D_eu_00255538;
         e = (CardSlot*)p;
-        g_memoryCard.f4F4C = e;
-        if (e->f0C == 0.0f) {
+        g_memoryCard.pickedSlot = e;
+        if (e->totalTime == 0.0f) {
         c6030:
             MemoryCard* b;
             b = &g_memoryCard;
-            b->f4F44 = b->f4F4C;
+            b->saveSlot = b->pickedSlot;
             self->stage = 0xB;
-            if ((g_saveData->u19EC & 0x100) == 0) {
+            if ((g_saveData->optionBits & 0x100) == 0) {
                 SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
             } else {
                 SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVING);
@@ -311,7 +311,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         return;
     case 20: {
-        g_saveData->u19EC |= 0x100;
+        g_saveData->optionBits |= 0x100;
         s32 v = self->stage;
         switch (v) {
         case 2:

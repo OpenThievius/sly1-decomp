@@ -195,11 +195,13 @@ struct MpegDecoder {
     IpuDmaState dmaState;   // 0x04C: saved and restored around the IPU's use (func_0020C178, func_0020C188)
     s32 f70;                // 0x070
     u8 pad74[0x078 - 0x074];
-    s64 f78;                // 0x078
+    s64 frameDuration;      // 0x078: a frame's time in time-stamp units [inference]: FillPictureOutputInfo
+                            // makes a missing time stamp lastPts + frameDuration * lastFieldUnits / 2
     s32 lastPts;            // 0x080: -1 when none
     u8 pad84[0x088 - 0x084];
     s64 lastFieldUnits;     // 0x088
-    s32 f90;                // 0x090
+    s32 halfTickCount;      // 0x090: counts the odd halves FillPictureOutputInfo's time stamps drop;
+                            // its parity rounds every other one up [inference]
     s32 pictureLimit[3];    // 0x094: how many frames, top fields and bottom fields to decode (-1: all)
     s32 pictureCount[3];    // 0x0A0: how many of each have been decoded
     s32 firstPictureNumber; // 0x0AC
@@ -230,7 +232,8 @@ struct MpegDecoder {
     u32 vbvBufferSize;      // 0x138
     s32 progressiveSequence;  // 0x13C
     s32 chromaFormat;       // 0x140
-    s32 f144;               // 0x144
+    s32 matrixCoefficients; // 0x144: the sequence display extension's matrix coefficients (its third
+                            // colour byte, ReadSequenceDisplayExtension); 5 for an MPEG-1 stream
     s32 displayWidth;       // 0x148
     s32 displayHeight;      // 0x14C
     s32 pictureType;        // 0x150: 1 intra, 2 predicted, 3 bidirectional

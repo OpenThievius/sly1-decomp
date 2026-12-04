@@ -22,7 +22,13 @@ struct GraphPoint { u8 pad[0x10]; s32 linkCount; GraphLink** links; u8 pad2[8]; 
 
 // A face (32 bytes): a plane (func_00137E70, then a float) and two neighbours, each a face,
 // a tagged link (bit 0 set) or none.
-struct GraphFace { u8 pad[0x10]; f32 f10; void* neighbourA; void* neighbourB; u8 pad2[8]; };
+struct GraphFace {
+    u8 pad[0x10];           // 0x00: a vector read from the stream, the plane's normal [inference]
+    f32 planeOffset;        // 0x10: the float read after it, the plane's offset along it [inference]
+    void* neighbourA;       // 0x14
+    void* neighbourB;       // 0x18
+    u8 pad2[8];
+};
 
 // A triangle (12 bytes, PointGraph::tris): its three corners (func_00191C78).
 struct GraphTri { GraphPoint* corner[3]; };

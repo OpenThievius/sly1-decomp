@@ -72,13 +72,13 @@ void QueueDeferredRequest(DeferredRequest* src)
     }
 }
 
-// Sort comparison for pointers to deferred requests: larger f04 first, ties broken by address.
+// Sort comparison for pointers to deferred requests: larger depth first, ties broken by address.
 int CompareEntriesByValueDescending(DeferredRequest** a, DeferredRequest** b)
 {
     DeferredRequest* left = *a;
     DeferredRequest* right = *b;
-    if (right->f04 < left->f04) return -1;
-    if (left->f04 < right->f04) return 1;
+    if (right->depth < left->depth) return -1;
+    if (left->depth < right->depth) return 1;
     return ((s32)left - (s32)right) >> 7;
 }
 

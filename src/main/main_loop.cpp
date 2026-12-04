@@ -191,7 +191,7 @@ struct LightVector { f32 x, y, z, w; };
 struct LightVolume { f32 w[24]; };
 struct LightObject : SortKeyedObject {
     u8 pad310[0x334 - 0x310];
-    f32 f334;               // 0x334
+    f32 rangeMax;           // 0x334: ConeVolume::rangeMax; a kind 1 light uploads it as its direction's w
     u8 pad338[0x370 - 0x338];
     LightVolume volume;     // 0x370
     u8 pad3D0[0x410 - 0x3D0];
@@ -276,7 +276,7 @@ void UploadLightVolumes(World* world)
             dir.x = -l->worldPos.x;
             dir.y = -l->worldPos.y;
             dir.z = -l->worldPos.z;
-            dir.w = l->f334;
+            dir.w = l->rangeMax;
             WordCopy::Words(out, &dir, sizeof(dir) / 4);
             out += sizeof(LightVector);
             break;
@@ -362,10 +362,10 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
     InitPoseSource(self, owner);
     self->targetId = -1;
     self->aimRange = 800.0f;
-    self->v50 = *(Vec4*)&g_defaultAimYawCurve;
-    self->p60 = *(U64P*)&g_defaultAimYawLimits;
-    self->v70 = *(Vec4*)&g_defaultAimPitchCurve;
-    self->p80 = *(U64P*)&g_defaultAimPitchLimits;
+    self->yawCurve = *(Vec4*)&g_defaultAimYawCurve;
+    self->yawLimits = *(U64P*)&g_defaultAimYawLimits;
+    self->pitchCurve = *(Vec4*)&g_defaultAimPitchCurve;
+    self->pitchLimits = *(U64P*)&g_defaultAimPitchLimits;
     self->nearKey = 1;
     self->farKey = -1;
 }
@@ -461,8 +461,8 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
         return;
     }
     GetVectorAngles((Vec3*)&d, &angles[0], &angles[1]);
-    angles[0] = ((AimAxis*)&self->v50)->Apply(angles[0]);
-    angles[1] = ((AimAxis*)&self->v70)->Apply(angles[1]);
+    angles[0] = ((AimAxis*)&self->yawCurve)->Apply(angles[0]);
+    angles[1] = ((AimAxis*)&self->pitchCurve)->Apply(angles[1]);
     BuildYawPitchMatrix(angles[0], angles[1], rot);
 }
 

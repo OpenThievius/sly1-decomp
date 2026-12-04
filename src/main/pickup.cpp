@@ -228,7 +228,7 @@ void ResolveScaledOffsetContact(ScaledOffsetObject* self, BodyContact* c, s32 en
     f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(push)));
     if (!(len < 0.0001f)) {
         Vec4 w;
-        Vec4* v = &c->end[end].v30;
+        Vec4* v = &c->end[end].velocity;
         u128 cur = Vu0::Q(*v);
         Vu0::Q(w) = Vu0::FromFloat(-(self->scale / len));
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(push), Vu0::Q(w));
@@ -334,7 +334,7 @@ struct PickupSourceVt { void (*get)(PickupSource* self, Pickup* owner, s32 z, vo
 struct PickupSource { PickupSourceVt* vt; };
 struct PickupSources { u8 pad0[4]; PickupSource* pos; PickupSource* rot; };
 struct PickupAnimDesc { u8 pad0[0x9C]; PickupSources* sources; };
-struct PickupAnim { u8 pad0[8]; PickupAnimDesc* desc; u8 pad0C[0x14 - 0x0C]; f32 f14; f32 f18; };
+struct PickupAnim { u8 pad0[8]; PickupAnimDesc* desc; u8 pad0C[0x14 - 0x0C]; f32 time; f32 speed; };
 struct PickupHost { u8 pad0[0x24]; PickupAnim* anim; };
 
 static inline s32 IsNearlyEqual(f32 a, f32 b)
@@ -502,14 +502,14 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         PickupAnim* an = ((PickupHost*)self->host)->anim;
         PickupSource* src = an->desc->sources->pos;
         if (src != 0) {
-            src->vt->get(src, self, 0, &off, &spin, an->f14, an->f18);
+            src->vt->get(src, self, 0, &off, &spin, an->time, an->speed);
             Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Rotate(face, Vu0::Q(off)));
             Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Rotate(face, Vu0::Q(spin)));
         }
         an = ((PickupHost*)self->host)->anim;
         src = an->desc->sources->rot;
         if (src != 0) {
-            src->vt->get(src, self, 0, &r, &turn, an->f14, an->f18);
+            src->vt->get(src, self, 0, &r, &turn, an->time, an->speed);
             SetRotationProduct(self, face, r);
             Vu0::Q(self->angularVelocity) = Vu0::Rotate(face, Vu0::Q(turn));
         }
@@ -722,8 +722,8 @@ void UpdatePickup(Pickup* self, f32 dt)
                 if (e != 0) {
                     f32 one = 1.0f;
                     self->lastGlintTime = g_gameClock.time;
-                    ((void (*)(Effect*, void*, s32, f32))e->vt->m00)(e, (u8*)&at->pendingStartLink, 0, one);
-                    e->p120 = self;
+                    ((void (*)(Effect*, void*, s32, f32))e->vt->init)(e, (u8*)&at->pendingStartLink, 0, one);
+                    e->host = self;
                     e->life = 1.5f / (one >? __builtin_fabsf(self->angularVelocity.z));
                 }
             }
@@ -1126,9 +1126,9 @@ void SetCoinPickupState(CoinPickup* self, s32 mode)
                 Effect* n = CreateEffect(0x10, 0);
                 if (n != 0) {
                     n->params = (const T219C_Params*)g_coinCollectEffectParams;
-                    n->p134 = self;
-                    n->vt->m00(n, &s->worldPos, 1.0f, 0);
-                    n->p20 = self;
+                    n->source = self;
+                    n->vt->init(n, &s->worldPos, 1.0f, 0);
+                    n->object = self;
                     n->rotation[0] = s->worldRot.r[0];
                     n->rotation[1] = s->worldRot.r[1];
                     n->rotation[2] = s->worldRot.r[2];
@@ -1533,10 +1533,10 @@ one_case:
     {
         Effect* c = CreateEffect(0x10, 0);
         if (c != 0) {
-            c->p134 = self;
+            c->source = self;
             c->params = (const T219C_Params*)g_extraLifeCollectEffectParams;
-            c->vt->m00(c, &self->worldPos, 1.0f, 0);
-            c->p20 = self;
+            c->vt->init(c, &self->worldPos, 1.0f, 0);
+            c->object = self;
             c->rotation[0] = self->worldRot.r[0];
             c->rotation[1] = self->worldRot.r[1];
             c->rotation[2] = self->worldRot.r[2];

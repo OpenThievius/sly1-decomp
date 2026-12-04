@@ -1652,7 +1652,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
     m->desc02()->chooseActiveAttachments(m);
     if (self == a && m->positionAttachment == 0 && (flags & 1) != 0) {
         if ((m->desc->flags & 2) != 0) {
-            ConstrainColliderVector(m, (u8*)&((Collider*)m)->v440, (u8*)&m->velocity, local, 0);
+            ConstrainColliderVector(m, (u8*)&((Collider*)m)->linearAnchor, (u8*)&m->velocity, local, 0);
             m->desc02()->setVelocity(m, (Vec4*)local);
         } else {
             SetPlacedObjectVelocity(m, (Vec4*)&g_zeroVector);
@@ -1660,7 +1660,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
     }
     if (self == b && m->orientationAttachment == 0 && (flags & 2) != 0) {
         if ((m->desc->flags & 2) != 0) {
-            ConstrainColliderVector(m, (u8*)&((Collider*)m)->v460, (u8*)&m->angularVelocity, local, 0);
+            ConstrainColliderVector(m, (u8*)&((Collider*)m)->angularAnchor, (u8*)&m->angularVelocity, local, 0);
             m->desc02()->setSpin(m, (Vec4*)local);
         } else {
             SetPlacedObjectSpin(m, (Vec4*)&g_zeroVector);
@@ -2182,13 +2182,13 @@ void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* src)
     LinkRecord* p = (LinkRecord*)src->linkRecord;
     if (p != 0) {
         if (p->flags & 0x20) {
-            self->f80 = p->initialAngle;
+            self->value = p->initialAngle;
         }
     }
     Vec4* table = (Vec4*)g_identityMatrix.r;
-    self->m90.r[0] = table[0];
-    self->m90.r[1] = table[1];
-    self->m90.r[2] = table[2];
+    self->matrix.r[0] = table[0];
+    self->matrix.r[1] = table[1];
+    self->matrix.r[2] = table[2];
     self->countC0 = src->valueCount;
     self->valuesC4 = src->defaultValues;
 }
@@ -2211,7 +2211,7 @@ void GetSnapshotRotation(OwnerSnapshotAttachment* src, Mat3* d0, Vec4* d1)
     d0->r[0] = src->rot.r[0];
     d0->r[1] = src->rot.r[1];
     d0->r[2] = src->rot.r[2];
-    *d1 = src->v70;
+    *d1 = src->rotVec;
     PlacedObject* obj = src->owner;
     OrientationToldFn fn = (OrientationToldFn)obj->desc02()->applyFrameOffsetToPose;
     fn(obj, d0, d1);
@@ -2220,16 +2220,16 @@ void GetSnapshotRotation(OwnerSnapshotAttachment* src, Mat3* d0, Vec4* d1)
 // Gives the two values saved in the snapshot.
 void GetSnapshotValue(OwnerSnapshotAttachment* self, f32* first, f32* second)
 {
-	*first = self->f80;
-	*second = self->f84;
+	*first = self->value;
+	*second = self->slope;
 }
 
 // Copies the snapshot's second matrix (the identity set at init) into output.
 void GetSnapshotMatrix(OwnerSnapshotAttachment* self, Mat3* output)
 {
-	output->r[0] = self->m90.r[0];
-	output->r[1] = self->m90.r[1];
-	output->r[2] = self->m90.r[2];
+	output->r[0] = self->matrix.r[0];
+	output->r[1] = self->matrix.r[1];
+	output->r[2] = self->matrix.r[2];
 }
 
 // Gives entry i of the snapshot's value array.
@@ -2252,8 +2252,8 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* src)
     LinkRecord* o = (LinkRecord*)src->linkRecord;
     if (o != 0) {
         if (o->flags & 0x20) {
-            self->p30 = (f32*)&g_zeroVector;
-            self->p2C = &o->initialAngle;
+            self->slope = (f32*)&g_zeroVector;
+            self->value = &o->initialAngle;
         }
     }
     self->ident = (Mat3*)&g_identityMatrix;
@@ -2281,11 +2281,11 @@ void GetLinkedRotation(OwnerPointerAttachment* self, Mat3* d1, Vec4* d2)
 
 }
 
-// Gives the two linked values, read through the pointers at 0x2C and 0x30.
+// Gives the two linked values, read through its value and slope pointers.
 void GetLinkedValue(OwnerPointerAttachment* self, f32* a, f32* b)
 {
-    *a = *self->p2C;
-    *b = *self->p30;
+    *a = *self->value;
+    *b = *self->slope;
 }
 
 // Copies the linked identity matrix into dst.
@@ -2308,12 +2308,12 @@ void InitIdentityPoseSource(IdentityMatrixAttachment* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
     Vec4* src = (Vec4*)g_identityMatrix.r;
-    Vec4* d1 = self->m40.r;
-    Vec4* d2 = self->m90.r;
-    self->m40.r[0] = src[0];
+    Vec4* d1 = self->rot.r;
+    Vec4* d2 = self->matrix.r;
+    self->rot.r[0] = src[0];
     d1[1] = src[1];
     d1[2] = src[2];
-    self->m90.r[0] = src[0];
+    self->matrix.r[0] = src[0];
     d2[1] = src[1];
     d2[2] = src[2];
 }
@@ -2354,7 +2354,7 @@ void GetIdentityPoseRotation(OwnerSnapshotAttachment* self, f32 t, Mat3* rot, Ve
         GetOwnerRotation(self, rot, vec);
     }
     MulRotationSetRows(rot, self->rot, *rot);
-    Vu0::Q(*vec) = Vu0::Add(Vu0::RotateMembers(self->rot, Vu0::Q(*vec)), Vu0::Q(self->v70));
+    Vu0::Q(*vec) = Vu0::Add(Vu0::RotateMembers(self->rot, Vu0::Q(*vec)), Vu0::Q(self->rotVec));
 }
 
 // Gives the value from the next pose source in the chain whose mode1 is not 0 or -1 (the owner's
@@ -2391,7 +2391,7 @@ void GetIdentityPoseMatrix(OwnerSnapshotAttachment* self, Mat3* out)
     } else {
         GetIdentityMatrix(0, &m);
     }
-    MulRotationRowsOnce(out, self->m90, m);
+    MulRotationRowsOnce(out, self->matrix, m);
 }
 
 // The identity pose has no values: always 0.

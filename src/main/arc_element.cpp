@@ -52,18 +52,18 @@ struct DeferredRequest;
 // Types other files define, named by the parameters of their functions declared here.
 
 
-// Initialises the collider: the switched collider's defaults, f644 = 1, two 0x40-byte front-heap
+// Initialises the collider: the switched collider's defaults, cameraMode = 1, two 0x40-byte front-heap
 // tables (linkedObjects, linkedIds) and the ranges -1.5 to 1.5 and -0.7 to 0.7 at 0x650-0x65C.
 void InitPlayerLinkedCollider(PlayerLinkedCollider* self)
 {
     InitSwitchedCollider(self);
-    self->f644 = 1;
+    self->cameraMode = 1;
     self->linkedObjects = AllocateFrontMemory(0x40);
     self->linkedIds = AllocateFrontMemory(0x40);
-    self->f658 = -1.5f;
-    self->f65C = 1.5f;
-    self->f650 = -0.7f;
-    self->f654 = 0.7f;
+    self->yawMin = -1.5f;
+    self->yawMax = 1.5f;
+    self->pitchMin = -0.7f;
+    self->pitchMax = 0.7f;
 }
 
 // Appends value to the collider's linked ids, up to 0x11 of them.
@@ -116,7 +116,7 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
         }
     }
     self->linkedCount = n;
-    VectorToAngles((Vec3*)&self->worldRot, &self->f648, &self->f64C);
+    VectorToAngles((Vec3*)&self->worldRot, &self->baseYaw, &self->basePitch);
 }
 
 
@@ -197,14 +197,14 @@ void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* p)
         g_camera->ctl460.zoomDivisor = 100.0f;
         PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         SetTextPanelState(&g_typedTextCaptionBox, 5);
-        g_camera->ctl460.anchorObject = (void*)self->f61C;
-        if (self->f630 != 0) {
+        g_camera->ctl460.anchorObject = (void*)self->cameraAnchor;
+        if (self->useOwnRotation != 0) {
             *(Quad16*)g_camera->rotation = *(Quad16*)&self->worldRot.r[0];
             *(Quad16*)g_camera->rotationRow1 = *(Quad16*)&self->worldRot.r[1];
             *(Quad16*)g_camera->rotationRow2 = *(Quad16*)&self->worldRot.r[2];
         }
         PushCameraController(g_camera, 6, &g_camera->ctl460, self, 0);
-        PushStackValue(&g_camera->ctl460, self->f644);
+        PushStackValue(&g_camera->ctl460, self->cameraMode);
         SetStateWalkerTarget(self->stateWalker, 0x359);
     } else {
         g_camera->ctl460.zoomDivisor = 10.0f;
@@ -342,7 +342,7 @@ void AdvancePlayerLinkedColliderWalker(PlayerLinkedCollider* self)
 
 // Passes the notification to the switched collider and, for kind 0x13, reacts to the message code:
 // 0x35B from the state walker's player launches an object of the pool; from the agent's player code
-// 0x15E sets f628 and 0x15F clears it.
+// 0x15E sets pressArmed and 0x15F clears it.
 void HandlePlayerLinkedColliderNotification(PlayerLinkedCollider* self, s32 kind, MessageBody* rec)
 {
     HandleSwitchedColliderNotification(self, kind, rec);
@@ -357,10 +357,10 @@ void HandlePlayerLinkedColliderNotification(PlayerLinkedCollider* self, s32 kind
             s32 k = rec->code;
             if (k != 0x15E) {
                 if (k == 0x15F) {
-                    self->f628 = 0;
+                    self->pressArmed = 0;
                 }
             } else {
-                self->f628 = 1;
+                self->pressArmed = 1;
             }
         }
     }

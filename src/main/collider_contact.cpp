@@ -97,13 +97,13 @@ struct PooledEnd {
     Collider* part;         // 0x04
     s32 surface;            // 0x08
     u8 pad0C[4];
-    Vec4 v10;              // 0x10
-    Vec4 v20;              // 0x20
-    Vec4 v30;              // 0x30
+    Vec4 point;            // 0x10: ContactEnd03::point
+    Vec4 localPoint;       // 0x20: ContactEnd03::localPoint: point in the part's frame
+    Vec4 velocity;         // 0x30: ContactEnd03::velocity, zeroed here
 };
 struct PooledContact {
     PooledEnd end[2];       // 0x00
-    Vec4 v80;              // 0x80
+    Vec4 normal;           // 0x80: BodyContact::normal
     f32 depth;              // 0x90: how far the two ends are pressed into each other
     f32 friction;           // 0x94: the surface pair's friction
     f32 bounce;             // 0x98: the surface pair's bounce
@@ -131,7 +131,7 @@ PooledContact* CreatePooledContact(void* a0, void* a1, void* a2, void* a3, f32 f
     Collider* part;
     c = (PooledContact*)PopZeroedFreeSlot(&((BaseObject*)a0)->world->contactPool);
     c->depth = f;
-    c->v80 = *(Vec4*)a3;
+    c->normal = *(Vec4*)a3;
     PooledEnd* end = c->end;
     for (e = 0; e < 2; e++) {
         part = (e != 0) ? (Collider*)a1 : (Collider*)a0;
@@ -139,24 +139,24 @@ PooledContact* CreatePooledContact(void* a0, void* a1, void* a2, void* a3, f32 f
         if (part != 0) {
             end->body = (Collider*)part->root;
         } else {
-            Vu0::Q(end->v30) = Vu0::Zero();
+            Vu0::Q(end->velocity) = Vu0::Zero();
             end->body = 0;
         }
         end++;
     }
-    c->end[0].v10 = *(Vec4*)a2;
+    c->end[0].point = *(Vec4*)a2;
     Vu0::Q(k) = Vu0::FromFloat(-f);
-    *(Vu0::Vec*)&c->end[1].v10 = Vu0::MulAddX(Vu0::Vec::Of(*(Vec4*)a2), Vu0::Vec::Of(*(Vec4*)a3), Vu0::Vec::Of(k));
+    *(Vu0::Vec*)&c->end[1].point = Vu0::MulAddX(Vu0::Vec::Of(*(Vec4*)a2), Vu0::Vec::Of(*(Vec4*)a3), Vu0::Vec::Of(k));
     c->kind = a4;
     for (e = 0; e < 2; e++) {
         PooledEnd* pe = &c->end[e];
         part = pe->part;
         if (part == 0) {
-            pe->v20 = pe->v10;
+            pe->localPoint = pe->point;
             surfaces[e] = 0;
             pe->surface = 0;
         } else {
-            TransformPointBetweenFrames(0, part, &pe->v10, &pe->v20);
+            TransformPointBetweenFrames(0, part, &pe->point, &pe->localPoint);
             s32 surface = (s8)part->surfaceKind;
             surfaces[e] = surface;
             pe->surface = surface;
@@ -229,7 +229,7 @@ void NotifyContactEnds(World* world, s32 n, BodyContact** list)
         s32 e;
         for (e = 0; e < 2; e++) {
             if (c->end[e].part != 0) {
-                ComputeObjectMotionInFrame(c->end[e].part, 0, &c->end[e].point, &c->end[e].v30, 0, 0, 0);
+                ComputeObjectMotionInFrame(c->end[e].part, 0, &c->end[e].point, &c->end[e].velocity, 0, 0, 0);
                 ((void (*)(Collider*, BodyContact*, s32))c->end[e].part->desc03()->addContactVertexBlendVelocity)(c->end[e].part, c, e);
             }
         }
@@ -242,7 +242,7 @@ void NotifyContactEnds(World* world, s32 n, BodyContact** list)
                 }
             }
         }
-        Vu0::Q(c->relativeVelocity) = Vu0::Sub(Vu0::Q(c->end[0].v30), Vu0::Q(c->end[1].v30));
+        Vu0::Q(c->relativeVelocity) = Vu0::Sub(Vu0::Q(c->end[0].velocity), Vu0::Q(c->end[1].velocity));
     }
 }
 
@@ -1056,7 +1056,7 @@ void FindPartSupportPoint(void* a0, void* a1, void* a2, void* a3, f32 f)
 
 
 
-// Tests the segment a part moved along this frame (from its previous position, v370, to the
+// Tests the segment a part moved along this frame (from its previous position, previousPos, to the
 // current one) against a plane tree; on a hit adds a contact of kind 8 at the part's support
 // point for the face hit. Gives 1 when it did.
 s32 AddSweptPartMeshContact(void* a0, void* a1, s32 a2, void* a3, void* a4, void* a5)
@@ -1064,7 +1064,7 @@ s32 AddSweptPartMeshContact(void* a0, void* a1, s32 a2, void* a3, void* a4, void
     MeshHit recs[2];
     Vec4U v1;
     Vec4U v2;
-    s32 count = CollectTreeNodeSpans((TreeNode03*)a4, &((Collider*)a0)->v370, &((PlacedObject*)a0)->worldPos, 0, 2, (ColliderSpan*)recs);
+    s32 count = CollectTreeNodeSpans((TreeNode03*)a4, &((Collider*)a0)->previousPos, &((PlacedObject*)a0)->worldPos, 0, 2, (ColliderSpan*)recs);
     s32 idx = 0;
     if (count > 0) {
         idx = (recs[0].face50 == 0);
@@ -1134,7 +1134,7 @@ struct SphereHitFrame { s32 a[4]; s32 b[4]; f32 fa; f32 fb; s32 pad[2]; };
 s32 AddSweptPartSphereContact(void* a0, void* a1, void* a2)
 {
     SphereHitFrame loc;
-    if (IntersectSegmentWithSphere(&((PlacedObject*)a1)->worldPos, &((Collider*)a0)->v370, &((PlacedObject*)a0)->worldPos, 0, (Vec4*)&loc, (Vec4*)loc.b, &loc.fa, ((Collider*)a1)->radius3CC) == 0) {
+    if (IntersectSegmentWithSphere(&((PlacedObject*)a1)->worldPos, &((Collider*)a0)->previousPos, &((PlacedObject*)a0)->worldPos, 0, (Vec4*)&loc, (Vec4*)loc.b, &loc.fa, ((Collider*)a1)->radius3CC) == 0) {
         return 0;
     }
     FindPartSupportPoint(a0, loc.b, loc.a, &loc.fb, loc.fa);
@@ -1173,7 +1173,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 a3, Fa
         }
         if (sweep != 0) {
             if (!(p->flags538 & (1ULL << 44))) {
-                u128 d = Vu0::Sub(Vu0::Q(p->v370), Vu0::Q(p->worldPos));
+                u128 d = Vu0::Sub(Vu0::Q(p->previousPos), Vu0::Q(p->worldPos));
                 if (1.0f < Vu0::ToFloat(Vu0::Dot(d, d))) {
                     if (g & (1ULL << 40)) {
                         if (AddSweptPartSphereContact(p, other, a6) != 0) {
@@ -1189,7 +1189,7 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 a3, Fa
                 }
             }
             if (!(other->flags538 & (1ULL << 44))) {
-                u128 d = Vu0::Sub(Vu0::Q(other->v370), Vu0::Q(other->worldPos));
+                u128 d = Vu0::Sub(Vu0::Q(other->previousPos), Vu0::Q(other->worldPos));
                 if (1.0f < Vu0::ToFloat(Vu0::Dot(d, d))) {
                     if (p->flags538 & (1ULL << 40)) {
                         if (AddSweptPartSphereContact(other, p, a6) != 0) {
@@ -1279,7 +1279,7 @@ s32 BuildObjectPairContacts(World* world, ColliderPair* pair, s32 arg)
                     continue;
                 }
                 cur = buf;
-                if (QueryPlaneTreePoint((PlaneTreeNode*)h, &ord.a->v3E0, ord.a->radius3D4, (PlaneTreeOutput*)&cur) != 2) {
+                if (QueryPlaneTreePoint((PlaneTreeNode*)h, &ord.a->boundsCenter, ord.a->radius3D4, (PlaneTreeOutput*)&cur) != 2) {
                     continue;
                 }
                 idx = cur - buf;

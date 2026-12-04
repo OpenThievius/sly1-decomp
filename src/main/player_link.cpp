@@ -65,16 +65,17 @@ struct BlendAnimation;
 struct Collider;
 struct BlendAnimationView;
 
-struct ThreeBlendRecord { s32 f0; u8 pad0[0xC - 0x4]; s32 fC; u8 pad1[0x18 - 0x10]; f32 f18; };
+// Three blend items of 12 bytes, as CreateThreeEntryBlend sets their weights (0, 0, 1).
+struct ThreeBlendRecord { s32 weight0; u8 pad0[0xC - 0x4]; s32 weight1; u8 pad1[0x18 - 0x10]; f32 weight2; };
 
 // Builds a combined blend animation of three entries from the record (the last weight starting at
 // 1) and gives it in *a2 if requested.
 void CreateThreeEntryBlend(void* a0, ThreeBlendRecord* a1, void** a2)
 {
     void* tmp;
-    a1->f0 = 0;
-    a1->fC = 0;
-    a1->f18 = 1.0f;
+    a1->weight0 = 0;
+    a1->weight1 = 0;
+    a1->weight2 = 1.0f;
     BuildCombinedBlendAnimation((Collider*)a0, 12, 3, (u8*)a1, 0, 0, 0, (BlendAnimation**)&tmp);
     SetBlendItemWeights((BlendAnimationView*)tmp, 12, 3, a1);
     if (a2 != 0) {
@@ -136,9 +137,9 @@ void SolvePlayerLinkSystem(PlacedObject* a, PlacedObject* b, Vec4* point, const 
             Vu0::Set(cross, Vu0::Cross(arm, Vu0::Vec::Of(axis)).q);
             Vu0::Vec mass = Vu0::Vec::ScalarAtValue(((Collider*)o)->mass);
             Vu0::Set(scaled, Vu0::DivX(Vu0::Vec::Of(axis), mass).q);
-            ConstrainVectorByParentAnchor((Collider*)o, (VectorConstraint*)&((Collider*)o)->v440, &scaled, &rows[i][j].a, 0);
+            ConstrainVectorByParentAnchor((Collider*)o, (VectorConstraint*)&((Collider*)o)->linearAnchor, &scaled, &rows[i][j].a, 0);
             ApplyColliderInverseInertia((Collider*)o, &cross, &torque);
-            ConstrainVectorByParentAnchor((Collider*)o, (VectorConstraint*)&((Collider*)o)->v460, &torque, &rows[i][j].b, 0);
+            ConstrainVectorByParentAnchor((Collider*)o, (VectorConstraint*)&((Collider*)o)->angularAnchor, &torque, &rows[i][j].b, 0);
             ComputeColliderPointVelocity((Collider*)o, point, (ImpulseRow*)&rows[i][j], &vel[i]);
         }
         Vu0::Vec v0 = Vu0::Vec::Of(vel[0]);
@@ -385,9 +386,9 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
     return v;
 }
 
-struct LinkedPartBlend { u8 pad0[0x34]; f32 f34; };
+struct LinkedPartBlend { u8 pad0[0x34]; f32 length; };   // the blend's length (Animation::length)
 struct LinkedRootHolder { s32 pad0; void* root; };
-struct LinkAimMessage { u8 pad0[0x14]; f32 f14; f32 f18; };
+struct LinkAimMessage { u8 pad0[0x14]; f32 time; f32 speed; };   // the state's animation player (AnimationPlayer::time, speed)
 
 // Per-frame control of the player while it is on a linked object: takes the heading from the object
 // (reversed when linkReversed), compares the camera-relative stick direction with it to see whether
@@ -511,7 +512,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     self->linkIdleWeight = 1.0f - a;
     SetBlendItemWeights((BlendAnimationView*)self->linkBlend, 0xC, 3, &self->linkTowardWeight);
     f32 c = ClampBetween(angle / g_linkAngleScale, -1.0f, 1.0f);
-    ((LinkAimMessage*)self->stateAnimPlayer)->f18 = ClampToMagnitude((((LinkedPartBlend*)self->linkBlend)->f34 * (c + 1.0f) * 0.5f - ((LinkAimMessage*)self->stateAnimPlayer)->f14) / g_gameClock.dt, g_linkAngleRateLimit);
+    ((LinkAimMessage*)self->stateAnimPlayer)->speed = ClampToMagnitude((((LinkedPartBlend*)self->linkBlend)->length * (c + 1.0f) * 0.5f - ((LinkAimMessage*)self->stateAnimPlayer)->time) / g_gameClock.dt, g_linkAngleRateLimit);
 }
 
 // Lets go of a linked object that has got too far: the first beyond 50 units, the second, after
@@ -531,7 +532,7 @@ void ReleaseFarPlayerLinks(Player* self)
         if (self->previousAimCurve != 0) {
             TransformPointBetweenFrames(0, (PlacedObject*)self->previousAimCurve->parent, &((PlacedObject*)self->caneTip)->worldPos, &pos);
             PathCurve* curve = self->previousAimCurve->curve;
-            void (*fn)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->m12;
+            void (*fn)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestNearLength;
             if (fn != 0) {
                 fn(curve, self->previousAimCurvePos, &pos, 0, &q, 0, 0, &self->previousAimCurvePos);
             }

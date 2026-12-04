@@ -16,15 +16,17 @@ struct FrameTarget;
 struct RangeRecord {
     AnimRecord* link;       // 0x00: what func_001B4688 finds for a key (func_001B1CF8; 0x2C when -1); func_001B1B38 reads its word 0xC
     f32 nearRange;          // 0x04: -1 at set-up (func_001B1AC8); func_001B1D38 tests it, func_001B1D70 sets it
-    f32 farRange;           // 0x08: -1 at set-up; func_001B1D70 copies f04 into it while negative, func_001B1DA8 sets it
+    f32 farRange;           // 0x08: -1 at set-up; func_001B1D70 copies nearRange into it while negative, func_001B1DA8 sets it
     u8 pad0C[0x10 - 0x0C];
-    Vec4 v10;              // 0x10: the point the range is measured from (func_001B1BF8)
-    Vec4 v20;              // 0x20: D_00248D20 scaled by -1 (func_001B1AC8)
-    Vec4 v30;              // 0x30: D_00248D10 (func_001B1AC8)
+    Vec4 origin;           // 0x10: the point the range is measured from (func_001B1BF8)
+    Vec4 direction;        // 0x20: the direction it is measured along: D_00248D20 scaled by -1
+                            // (func_001B1AC8); the x axis of the packet's basis
+    Vec4 upHint;           // 0x30: D_00248D10 (func_001B1AC8), StoreRangeRecordVector sets it: the z hint
+                            // of the packet's basis (BuildBasisFromXAndZHint)
     f32 innerDistance;      // 0x40: 100 at set-up; func_001B1FB0, func_001B2010
     f32 outerDistance;      // 0x44: 400 at set-up; func_001B1FE0, func_001B2010
     u8 pad48[0x50 - 0x48];
-    Vec4 v50;              // 0x50: the middle of the range (func_001B1BF8)
+    Vec4 boundsCenter;     // 0x50: the middle of the range, the centre of its bounding sphere (func_001B1BF8)
     f32 halfLength;         // 0x60: half its length (func_001B1BF8)
     u8 pad64[0x70 - 0x64];
     u8 viewProjection[0x40]; // 0x70: the matrix BuildRangeRecordPacket builds and copies into the packet

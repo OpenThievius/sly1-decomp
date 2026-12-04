@@ -772,16 +772,16 @@ void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 a1, BodyCont
     Vec4 s0;
     Vec4 s1;
     Collider* n = a2->end[1 - a3].body;
-    s0 = self->v440;
+    s0 = self->linearAnchor;
     s1 = self->q450;
     if (n != 0) {
         if (IsObjectOfKind((BaseObject*)n, 0x43) || IsObjectOfKind((BaseObject*)n, 0x42)) {
             self->mode450 = 1;
-            self->v440 = g_unitZVector;
+            self->linearAnchor = g_unitZVector;
         }
     }
     ComputeColliderImpulseResponse(self, a1, a2, a3, a4, a5);
-    self->v440 = s0;
+    self->linearAnchor = s0;
     self->q450 = s1;
 }
 

@@ -20,8 +20,8 @@ struct IdLinkedObject;   // id_linked_object.h
 struct StepSequenceHost;
 struct VtEnt65 {
     u8 pad[0x154];
-    void (*f154)(void* o, StepSequence* self, s32* q);
-    void (*f158)(StepSequenceHost* o, void* value);    // 0x158: shows a step's text (func_00151860)
+    void (*getInteractFlags)(void* o, StepSequence* self, s32* q); // 0x154: slot 81 of the switched collider's descriptor (SwitchedColliderDescriptor::getInteractFlags): the two flags of the controls (UpdateStepSequence)
+    void (*receiveNode)(StepSequenceHost* o, void* value);    // 0x158: slot 82 (SwitchedColliderDescriptor::receiveNode): shows a step's text (func_00151860)
 };
 struct StepSequenceHost { VtEnt65* vt; };
 

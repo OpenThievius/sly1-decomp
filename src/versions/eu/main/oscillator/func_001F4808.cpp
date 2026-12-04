@@ -11,7 +11,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
 
     key = (BaseObject*)GetActiveSwitchedCollider();
     if (((PalSprintCaption*)&g_timerCaption)->state == 2
-        && (self->finishesTimedRun != 0 || self->f2D4 != 0
+        && (self->finishesTimedRun != 0 || self->requiresKey != 0
             || (g_saveData->levelIndex == 0 && (u8)GetLevelIdByKey(self->levelEntry) == 1))) {
         FinishBestTimeRun(&g_timerCaption);
         SetObjectSubGroupState(self, 2);

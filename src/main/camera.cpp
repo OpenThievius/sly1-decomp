@@ -723,9 +723,9 @@ void UpdateCamera(Camera* self, s32 flag, f32 dt)
                     x = 0;
                 }
                 const CameraControllerVt* vt = n->vt;
-                if (vt->m04 != 0) {
+                if (vt->update != 0) {
                     PadRecord* t = (g_padRouting & 1) ? &g_padRecord : &g_blankPadRecord;
-                    vt->m04(n, x, t, dt);
+                    vt->update(n, x, t, dt);
                 }
                 prev = n;
                 if (self->stackCount <= 0) break;
@@ -1167,20 +1167,20 @@ void PushCameraController(Camera* self, s32 key, CameraController* ctl, void* ta
     self->stack[i].target = target;
     self->stack[i].arg = arg;
     self->stackCount++;
-    CameraControllerFn fn = ctl->vt->m02;
+    CameraControllerFn fn = ctl->vt->pushed;
     if (fn != 0) {
         fn(ctl, arg);
     }
     if (i == 0) {
         if (self->stackCount >= 2) {
             CameraController* o = self->stack[1].ctl;
-            CameraControllerFn fn1 = o->vt->m01;
+            CameraControllerFn fn1 = o->vt->deactivate;
             if (fn1 != 0) {
                 fn1(o, self->stack[1].arg);
             }
         }
         self->controllerSwitchTime = g_gameTime;
-        CameraControllerFn fn0 = ctl->vt->m00;
+        CameraControllerFn fn0 = ctl->vt->activate;
         if (fn0 != 0) {
             fn0(ctl, arg);
         }
@@ -1206,7 +1206,7 @@ void RemoveCameraControllers(Camera* self, s32 flags, s32 k0, CameraController* 
                 s4 = r->ctl;
             }
             CameraController* o = r->ctl;
-            CameraControllerFn fn = o->vt->m03;
+            CameraControllerFn fn = o->vt->removed;
             if (fn != 0) {
                 fn(o, r->arg);
             }
@@ -1217,14 +1217,14 @@ void RemoveCameraControllers(Camera* self, s32 flags, s32 k0, CameraController* 
     }
     self->stackCount = w - self->stack;
     if (s4 != 0) {
-        CameraControllerFn fn = s4->vt->m01;
+        CameraControllerFn fn = s4->vt->deactivate;
         if (fn != 0) {
             fn(s4, s5);
         }
         if (self->stackCount > 0) {
             self->controllerSwitchTime = g_gameTime;
             CameraController* o = self->stack[0].ctl;
-            CameraControllerFn fn2 = o->vt->m00;
+            CameraControllerFn fn2 = o->vt->activate;
             if (fn2 != 0) {
                 fn2(o, self->stack[0].arg);
             }
@@ -1303,26 +1303,26 @@ void RequestPlainCameraSnap(void* p)
 
 
 // The view ray through the screen point (x, y): from the camera 100 units along the direction
-// (1, -x f1F0, y f1F4) in its frame, the point of it nearest p; v230 is that point less p.
+// (1, -x f1F0, y f1F4) in its frame, the point of it nearest p; aimOffset is that point less p.
 void SetCameraAimOffsetFromScreenPoint(Camera* self, Vec4* p, f32 x, f32 y)
 {
     Vec4 dir;
     Vec4 far;
     f32 t;
     f32 dist;
-    self->v240 = g_zeroVector;
+    self->aimOffsetVelocity = g_zeroVector;
     dir.x = 1.0f;
     dir.y = -x * self->projectionScaleX;
     dir.z = y * self->projectionScaleY;
     Vu0::Q(far) = Vu0::MulAddX(Vu0::Q(self->position), Vu0::Rotate(self->rotation, Vu0::Q(dir)), Vu0::Scalar(100.0f));
     MeasurePointToLine(p, (Vec4*)self->position, &far, &t, &dist);
     Vu0::Q(far) = Vu0::MulXSum(Vu0::Q(self->position), Vu0::Scalar(1.0f - t), Vu0::Q(far), Vu0::Scalar(t));
-    Vu0::Q(self->v230) = Vu0::Sub(Vu0::Q(far), Vu0::Q(*p));
+    Vu0::Q(self->aimOffset) = Vu0::Sub(Vu0::Q(far), Vu0::Q(*p));
 }
 
 extern "C" f32 Arctangent(f32 x);
 
-// The orbit step: the camera moves to the focus a2, the spring at v230/v240 eases toward rest,
+// The orbit step: the camera moves to the focus a2, the spring at aimOffset/aimOffsetVelocity eases toward rest,
 // and the heading and pitch of a1 plus the spring's offset, seen from a2, turn by the
 // arctangents of the screen turn scaled by f1F0 and f1F4; the frame is rebuilt from them.
 void AimCameraAtPointWithSpring(Camera* self, Vec4* a1, Vec4* a2, f32 turnYaw, f32 turnPitch)
@@ -1333,8 +1333,8 @@ void AimCameraAtPointWithSpring(Camera* self, Vec4* a1, Vec4* a2, f32 turnYaw, f
     f32 dist;
 
     *(Vec4*)self->position = *a2;
-    SpringCameraVector(self, &self->v230, &self->v240, (Vec4*)&g_zeroVector, g_cameraAimSpringStiffness, g_cameraAimSpringDamping, g_gameClock.dt);
-    Vu0::Q(tmp) = Vu0::Add(Vu0::Q(*a1), Vu0::Q(self->v230));
+    SpringCameraVector(self, &self->aimOffset, &self->aimOffsetVelocity, (Vec4*)&g_zeroVector, g_cameraAimSpringStiffness, g_cameraAimSpringDamping, g_gameClock.dt);
+    Vu0::Q(tmp) = Vu0::Add(Vu0::Q(*a1), Vu0::Q(self->aimOffset));
     ConvertOffsetToSpherical(&tmp, a2, &yaw, &pitch, &dist);
     yaw = yaw + Arctangent(turnYaw * self->projectionScaleX);
     pitch = pitch - Arctangent(turnPitch * self->projectionScaleY);
@@ -1521,7 +1521,7 @@ s32 PeekCameraStackValue(Camera* self)
 
 // Sets the target controller's three settings: the value at 0x50, the one at 0x54 and the size
 // override.
-void SetCameraControllerSettings(Camera* obj, s32 value, f32 first, f32 second) { obj->ctl460.f50 = value; obj->ctl460.distanceFactor = first; obj->ctl460.sizeOverride = second; }
+void SetCameraControllerSettings(Camera* obj, s32 value, f32 first, f32 second) { obj->ctl460.keptObjectBits = value; obj->ctl460.distanceFactor = first; obj->ctl460.sizeOverride = second; }
 
 // Stores the current game time as the camera's swing start time.
 void RecordCameraTimestamp(Camera* obj) { obj->swingStartTime = g_gameTime; }

@@ -45,12 +45,12 @@ struct ObjectCycler : Collider {
     PackedFloatPair f5DC;              // 0x5DC: kept across the copy by slot 9
     void* handle;           // 0x5E4: made by func_001BFCD8 in mode 0, given back with func_001BF788
     u8 pad5E8[0x5F0 - 0x5E8];
-    Vec4 v5F0;             // 0x5F0: where states 0, 3 and 5 send it (func_0015B7B8)
-    Vec4 v600;             // 0x600: and its velocity there (func_0015B7B8)
-    FloatRange p610;            // 0x610: set up from D_00262180
-    FloatRange p618;            // 0x618: D_00262188
-    FloatRange p620;            // 0x620: D_00262190
-    FloatRange p628;            // 0x628: D_00262198
+    Vec4 targetPos;        // 0x5F0: where states 0, 3 and 5 send it: the end of its Hermite move (func_0015B7B8)
+    Vec4 targetVelocity;   // 0x600: and its velocity there (func_0015B7B8)
+    FloatRange targetRadiusRange;   // 0x610: g_cyclerTargetRadiusRange at set-up: the radius of targetPos about initialPos
+    FloatRange targetHeightRange;   // 0x618: g_cyclerTargetHeightRange: its height
+    FloatRange tangentRadiusRange;  // 0x620: g_cyclerTangentRadiusRange: the radius of targetVelocity
+    FloatRange tangentHeightRange;  // 0x628: g_cyclerTangentHeightRange: its height
     s32 swapKind;               // 0x630: the kind (or -1) whose object the shown one is swapped for near the end of a state (mode 1)
     s32 swapIndex;               // 0x634: the index of that object in objs
     f32 swapTail;               // 0x638: the last fraction of a state in which the swapped object is shown
@@ -58,13 +58,13 @@ struct ObjectCycler : Collider {
     f32 stepInterval;               // 0x644: seconds between steps of the index (mode 1)
     f32 nextStepTime;               // 0x648: the clock value at which the index steps next
     f32 searchRadius;       // 0x64C: twice radius3CC
-    FloatRange p650;            // 0x650: D_002621A8
-    FloatRange p658;            // 0x658: D_002621B0
-    FloatRange p660;            // 0x660: D_002621B8
+    FloatRange holdExtraRange;      // 0x650: g_cyclerHoldExtraRange: added to stateEnd on entering state 6
+    FloatRange advanceDelayRange;   // 0x658: g_cyclerAdvanceDelayRange: the delay to the next advance in state 6
+    FloatRange wrapDelayRange;      // 0x660: g_cyclerWrapDelayRange: the same when the index wrapped to 0
     f32 nextAdvanceTime;               // 0x668: state 6: the clock value at which the index advances next
     f32 lastLookTime;       // 0x66C: the clock when func_0015C0A0 last looked
-    FloatRange p670;            // 0x670: D_002621C0
-    BaseObject* receiver678; // 0x678: told (message 6) when the clock passes f680
+    FloatRange messageIntervalRange; // 0x670: g_cyclerMessageIntervalRange: the interval to the next message
+    BaseObject* receiver678; // 0x678: told (message 6) when the clock passes nextMessageTime
     BaseObject* source67C;  // 0x67C: whose point the message gives, when set
     f32 nextMessageTime;    // 0x680: the clock when receiver678 is told next
     f32 triggerDistance;    // 0x684: a distance (func_0015BFC0 compares the active collider's point with it)

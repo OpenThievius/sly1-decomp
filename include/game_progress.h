@@ -104,7 +104,7 @@ struct GameProgress {
     s32 coins;              // 0x19E8: 0 to 99; the 100th buys a lucky charm or a life (CollectCoin)
     union {
         s32 optionFlags;    // 0x19EC: func_0016B300, func_00199850, func_001A7E90, func_001A7EE8
-        u32 u19EC;          // 0x19EC: func_00195958 (u32)
+        u32 optionBits;     // 0x19EC: the same, read unsigned (the options page's toggles, func_00195958)
     };
     union {
         s32 vaultRewards;   // 0x19F0: VaultReward bits: what Sly has from the vaults and bosses

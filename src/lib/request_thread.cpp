@@ -58,8 +58,9 @@ void RunRequestThread(RequestRing* q)
     }
 }
 
-// What MakeThread creates a thread from: the function it runs, its stack and the stack's size.
-struct ThreadParams { s32 f0; void* entry; void* stack; s32 stackSize; void* f10; s32 f14; };
+// What MakeThread creates a thread from: the function it runs, its stack and the stack's size, the
+// global pointer it runs with and its priority (thread_params.h's ThreadParams, without its tail).
+struct ThreadParams { s32 f0; void* entry; void* stack; s32 stackSize; void* gp; s32 priority; };
 struct StartFrame { ThreadParams ctx; u8 pad[0x18]; SemaphoreParams init; };
 
 s32 g_requestThreadId = 0;
@@ -88,8 +89,8 @@ s32 StartRequestThread(void)
     f.ctx.entry = (void*)RunRequestThread;
     f.ctx.stack = g_requestThreadStack;
     f.ctx.stackSize = 0x400;
-    f.ctx.f10 = g_globalPointer;
-    f.ctx.f14 = 0;
+    f.ctx.gp = g_globalPointer;
+    f.ctx.priority = 0;
     g_requestThreadId = MakeThread(&f.ctx);
     if (g_requestThreadId < 0) {
         FreeSemaphore(g_requestSemaphore);

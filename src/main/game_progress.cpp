@@ -192,7 +192,6 @@ void ResetLivesAndCharms(void);
 
 
 
-struct ClearedRecord { u8 pad0[4]; s32 f4; s32 f8; s32 fC; s32 f10; s32 f14; s32 f18; };
 
 void BeginGifTag(void* self, s32 a, s32 b, u64 c);
 
@@ -362,7 +361,7 @@ void BuildLitVertexPacket(VertexBatch* batch);
 
 struct AppendVertexBatch {
     u8 pad0[0xF8];
-    u8* pF8;
+    u8* mode;
     BatchVertexWords cur;
     s32 count;
     BatchVertexWords recs[1];
@@ -549,7 +548,7 @@ s32 GetUsableVaultRewards();
 void GetEpisodeBlueprintsReward(u32* out);
 s32 GetMaxLuckyCharms(void);
 void LoseLife(void);
-void ClearRecordBody(ClearedRecord* self);
+void ClearRecordBody(CollisionMesh* self);
 s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 maxOut, KeyedEdge** out);
 PacketWriter* InitGifPacket(PacketWriter* self);
 void EndGifPacket(PacketWriter* self);
@@ -1455,15 +1454,15 @@ void LoseLife(void)
     RaiseAssistForFailure(&g_assistController, 1.0f);
 }
 
-// Zeroes the six words after the first word of a record.
-void ClearRecordBody(ClearedRecord* self)
+// Empties a collision mesh: zeroes its vertex, face and edge counts and tables, keeping its radius.
+void ClearRecordBody(CollisionMesh* self)
 {
-    self->f4 = 0;
-    self->f8 = 0;
-    self->fC = 0;
-    self->f10 = 0;
-    self->f14 = 0;
-    self->f18 = 0;
+    self->vertCount = 0;
+    self->verts = 0;
+    self->faceCount = 0;
+    self->faces = 0;
+    self->edgeCount = 0;
+    self->edges = 0;
 }
 
 // A face of a collision mesh (CollisionMesh::faces, 0x20 bytes): its normal, the plane's offset (as bits)
@@ -2121,13 +2120,13 @@ void AddVertex(VertexBatch* batch, s32 value)
 
     self->cur.value = value;
     n = self->count;
-    max = (*self->pF8 == 0) ? 0x50 : 0x94;
+    max = (*self->mode == 0) ? 0x50 : 0x94;
     self->recs[n] = self->cur;
     n++;
     self->count = n;
     if (n == max) {
         BatchVertexWords tmp[2];
-        u8* p = self->pF8;
+        u8* p = self->mode;
         CopyMemory(tmp, &self->recs[self->count - 2], sizeof(tmp));
         FlushVertexBatch(batch);
         SetVertexBatchMode(batch, p);

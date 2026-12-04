@@ -330,9 +330,13 @@ union MessageWord { s32 i; f32 f; KeyRecord* key; void* p; };
 struct SequenceMessage {
     u32 type;
     MessageWord f4, f8;
-    s32 fC, f10;
+    s32 waitsForKey;        // 0x0C: type 3: nonzero waits for waitKey
+    s32 waitKey;            // 0x10
     s8* text;
-    s32 f18, f1C, f20, f24;
+    s32 speakerId;          // 0x18: type 3: the id of the stored speaker that talks
+    s32 animationId;        // 0x1C: type 3: an animation (type 2) to play on the speaker, -1 for its own
+    s32 subjectId;          // 0x20: type 3: the text panel's subject, -1 for none
+    s32 anchorId;           // 0x24: type 3: the camera's anchor object, -1 for the sequence's default
 };
 
 #include "movie_player.h"
@@ -471,9 +475,9 @@ void SetPooledObjectState(PooledObject* self, s32 state)
         if (self->state != 2) {
             self->state = state;
         } else {
-            self->f57C = 0;
-            self->f580 = 0;
-            self->f584 = 0;
+            self->holderBits = 0;
+            self->flightTimeBits = 0;
+            self->holdHeightBits = 0;
             self->taker = 0;
             self->state = state;
         }
@@ -649,11 +653,11 @@ void HandlePooledHolderNotification(PooledHolder* self, s32 kind, void* msg)
                     DestroyStateWalker((StateWalker*)self->walker);
                     self->walker = 0;
                 } else {
-                    ((HeldAimAttachment*)self->p734->aimAttachment)->f4C = 1;
-                    ((HeldAimAttachment*)self->p734->aimAttachment)->aimAtTarget = 0;
-                    self->p734->desc02()->setPosition(self->p734, &self->p734->initialPos);
-                    self->p734->desc02()->setRotation(self->p734, &self->p734->initialRot);
-                    self->p738->desc02()->setRotation(self->p738, &self->p738->initialRot);
+                    ((HeldAimAttachment*)self->aimPart->aimAttachment)->hold = 1;
+                    ((HeldAimAttachment*)self->aimPart->aimAttachment)->aimAtTarget = 0;
+                    self->aimPart->desc02()->setPosition(self->aimPart, &self->aimPart->initialPos);
+                    self->aimPart->desc02()->setRotation(self->aimPart, &self->aimPart->initialRot);
+                    self->aimPartMount->desc02()->setRotation(self->aimPartMount, &self->aimPartMount->initialRot);
                 }
             }
         }
@@ -696,7 +700,7 @@ void StartPooledHolder(PooledHolder* self)
 {
     StartMaskedCollider(self);
     ResolveObjectLinks(self, 3, g_takerLinks);
-    ((HeldAimAttachment*)self->p734->aimAttachment)->f4C = 1;
+    ((HeldAimAttachment*)self->aimPart->aimAttachment)->hold = 1;
     PlacedObject* s2 = (PlacedObject*)FindFirstObjectByIdMode1(self->world, self->templateId, self);
     *(Quad16*)&self->savedPose[0] = *(Quad16*)&s2->initialPos;
     *(Quad16*)&self->savedPose[1] = *(Quad16*)&s2->initialRot.r[0];
@@ -735,11 +739,11 @@ void UpdatePooledHolder(PooledHolder* self, f32 dt)
         if (st[0] == st[1]) {
             switch (st[0]) {
             case 0x2B7:
-                if (self->f7B0 != 0) st[1] = 0x2B8;
+                if (self->playerTouched != 0) st[1] = 0x2B8;
                 else if (self->collectedCount > 0) st[1] = 0x2B9;
                 break;
             case 0x2B8:
-                if (self->f7B0 == 0) {
+                if (self->playerTouched == 0) {
                     if (self->collectedCount > 0) st[1] = 0x2B9;
                     else st[1] = 0x2B7;
                 } else {
@@ -747,7 +751,7 @@ void UpdatePooledHolder(PooledHolder* self, f32 dt)
                 }
                 break;
             case 0x2B9:
-                if (self->f7B0 != 0) st[1] = 0x2B8;
+                if (self->playerTouched != 0) st[1] = 0x2B8;
                 else if (self->collectedCount <= 0) st[1] = 0x2B7;
                 else UpdatePooledHolderAim(self, &st[1]);
                 break;
@@ -795,7 +799,7 @@ void ReleasePooledHolder(PooledHolder* self)
         }
     }
     {
-        HeldAimAttachment* o = (HeldAimAttachment*)self->p734->aimAttachment;
+        HeldAimAttachment* o = (HeldAimAttachment*)self->aimPart->aimAttachment;
         ((Held23Slot2Fn)o->vtbl[2])(o, 7);
     }
     HandleMaskedColliderActivation(self);
@@ -816,11 +820,11 @@ void SetPooledHolderWalkerState(PooledHolder* self, s32 code)
         return;
     }
     if (r == 0x2B7) {
-        ((HeldAimAttachment*)self->p734->aimAttachment)->f4C = 0;
+        ((HeldAimAttachment*)self->aimPart->aimAttachment)->hold = 0;
     }
     if (code < 0x2BA) {
         if (code >= 0x2B8) {
-            ((HeldAimAttachment*)self->p734->aimAttachment)->aimAtTarget = (code == 0x2B9);
+            ((HeldAimAttachment*)self->aimPart->aimAttachment)->aimAtTarget = (code == 0x2B9);
             if (!((u32)(r - 0x2BA) < 2)) {
                 self->acquireTime = 0;
             }
@@ -835,7 +839,7 @@ void SetPooledHolderWalkerState(PooledHolder* self, s32 code)
 void UpdatePooledHolderAim(PooledHolder* self, s32* state)
 {
     if (*state == 0x2B8) {
-        ((HeldAimAttachment*)self->p734->aimAttachment)->aimAtTarget = 0;
+        ((HeldAimAttachment*)self->aimPart->aimAttachment)->aimAtTarget = 0;
         if (self->acquireDelay < g_gameClock.time - self->acquireTime) {
             if (AcquirePooledObject(self)) {
                 *state = 0x2BA;
@@ -850,7 +854,7 @@ void UpdatePooledHolderAim(PooledHolder* self, s32* state)
     if (self->targetObject == 0) {
         return;
     }
-    AssignAimTarget((AimAttachment*)self->p734->aimAttachment, self->targetObject, (Vec4*)&g_zeroVector);
+    AssignAimTarget((AimAttachment*)self->aimPart->aimAttachment, self->targetObject, (Vec4*)&g_zeroVector);
     if (self->acquireDelay < g_gameClock.time - self->acquireTime) {
         if (AcquirePooledObject(self)) {
             *state = 0x2BB;
@@ -909,7 +913,7 @@ void ThrowHeldPooledObject(PooledHolder* self)
     void* args[1];
     PlacedObject* source;
     f32 speed;
-    if (self->targetObject != 0 && ((HeldAimAttachment*)self->p734->aimAttachment)->aimAtTarget != 0) {
+    if (self->targetObject != 0 && ((HeldAimAttachment*)self->aimPart->aimAttachment)->aimAtTarget != 0) {
         if (IsObjectAttached(self->targetObject) == 0 || self->targetObject->state == 3 || self->targetObject->state == 4) {
             self->targetObject = 0;
             return;
@@ -999,7 +1003,7 @@ void AddPooledHolderItem(PooledHolder* self, s32 item)
 void ResetCollectedItems(PooledHolder* self)
 {
     self->collectedCount = 0;
-    self->f7B0 = 0;
+    self->playerTouched = 0;
 }
 
 // Called with an item the holder touched: kind 7 sets the holder's flag at 0x7B0, and a kind 0x41
@@ -1007,7 +1011,7 @@ void ResetCollectedItems(PooledHolder* self)
 void RecordCollectedItem(PooledHolder* self, void* event)
 {
     if (IsObjectOfKind((BaseObject*)event, 7)) {
-        self->f7B0 = 1;
+        self->playerTouched = 1;
         return;
     }
     if (!IsObjectOfKind((BaseObject*)event, 0x41)) {
@@ -1242,7 +1246,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         q[1] = 0;
         q[0] = 0;
     } else if (s2 != 0) {
-        s2->vt->f154(s2, self, q);
+        s2->vt->getInteractFlags(s2, self, q);
     } else {
         q[1] = 1;
     }
@@ -1383,18 +1387,18 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         break;
     case 3:
-        if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->f18)) {
+        if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->speakerId)) {
             s2 = self->leftSpeaker;
             SetArcFade(&g_leftArcElement, 1);
             SetArcFade(&g_rightArcElement, 0);
-        } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, msg->f18)) {
+        } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, msg->speakerId)) {
             s2 = self->rightSpeaker;
             SetArcFade(&g_rightArcElement, 1);
             SetArcFade(&g_leftArcElement, 0);
         } else {
             s2 = 0;
         }
-        a2 = msg->f1C;
+        a2 = msg->animationId;
         a0 = 0;
         if (a2 != -1) {
             a0 = FindFirstObjectById(self->world, 2, a2, self);
@@ -1417,7 +1421,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
                 g_typedTextCaptionBox.highlight = 0x80808080;
             }
             if (self->player2F8) {
-                if (msg->f1C == -1) {
+                if (msg->animationId == -1) {
                     f20 = msg->f8.f;
                 } else {
                     f20 = self->player2F8->anim->length;
@@ -1442,20 +1446,20 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
             self->waitFlags |= 0x80;
             self->waitDeadline = g_gameClock.time + msg->f8.f;
         }
-        if (msg->f20 != -1) {
-            BaseObject* r = FindFirstObjectById(self->world, 0x104, msg->f20, self->root ? self->root : self);
+        if (msg->subjectId != -1) {
+            BaseObject* r = FindFirstObjectById(self->world, 0x104, msg->subjectId, self->root ? self->root : self);
             SetTextPanelSubject(&g_typedTextCaptionBox, r);
         }
-        if (msg->f24 != -1) {
-            g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, msg->f24, 0);
+        if (msg->anchorId != -1) {
+            g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, msg->anchorId, 0);
         } else if (self->second300 != -1) {
             g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, self->second300, 0);
         } else {
             g_camera->ctl460.anchorObject = 0;
         }
-        if (msg->fC) {
+        if (msg->waitsForKey) {
             self->waitFlags |= 0x100;
-            self->waitKey = msg->f10;
+            self->waitKey = msg->waitKey;
         }
         self->waitFlags |= 8;
         break;
@@ -1626,7 +1630,7 @@ void RunStepSequence(StepSequence* self)
 void ShowStepSequenceText(StepSequence* value, StepSequenceHost* object)
 {
     if (object != 0) {
-        object->vt->f158(object, value);
+        object->vt->receiveNode(object, value);
     } else {
         g_typedTextCaptionBox.child = value;
         PushStackElement(&g_elementStack, &g_typedTextCaptionBox);

@@ -449,7 +449,7 @@ extern const ChickenHuntParams g_defaultChickenHuntParams = {
 };
 
 // Sets the chicken hunt manager's defaults: a maximum amount of 50, a 90 second timer, the default
-// parameter set for both sets (the second with two ranges set to 12), and registers itself as the
+// parameter set for both sets (the second with its two wait ranges set to 12), and registers itself as the
 // one chicken hunt manager.
 void InitChickenHuntManager(ChickenHuntManager* self)
 {
@@ -459,8 +459,8 @@ void InitChickenHuntManager(ChickenHuntManager* self)
     ChickenHuntParams params = g_defaultChickenHuntParams;
     self->params0 = params;
     self->params1 = params;
-    self->params1.p44.Set(12.0f, 12.0f);
-    self->params1.p4C.Set(12.0f, 12.0f);
+    self->params1.waitFrom.Set(12.0f, 12.0f);
+    self->params1.waitTo.Set(12.0f, 12.0f);
     self->timer.Init();
     self->nextRoosterTime = 3.4028235e+38f;
     self->maxBombRoosters = 2;

@@ -90,8 +90,10 @@ struct Camera : BaseObject {
     s32 snapping;           // 0x224: a snap is in progress this frame
     s32 hasSnapValue;       // 0x228: set when the snap carries a value
     f32 snapValue;          // 0x22C: the value a snap with a source carries
-    Vec4 v230;             // 0x230: from p to the screen point's place on the view ray (func_00145610)
-    Vec4 v240;             // 0x240: D_00248D30 at func_00145610
+    Vec4 aimOffset;        // 0x230: from p to the screen point's place on the view ray
+                            //       (SetCameraAimOffsetFromScreenPoint); sprung toward zero and added to
+                            //       the point aimed at (AimCameraAtPointWithSpring)
+    Vec4 aimOffsetVelocity; // 0x240: its velocity in that spring; zeroed when the offset is set
     Vec4 trackingOffset;    // 0x250: the offset from the target's pose to the tracked position,
                             //       sprung toward the offset behind it (UpdateCameraTargetTracking)
     Vec4 trackingVelocity;  // 0x260: its velocity

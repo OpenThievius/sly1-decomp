@@ -58,18 +58,18 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         break;
     case 3:
-        if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->f18)) {
+        if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->speakerId)) {
             s2 = self->leftSpeaker;
             SetArcFade(&g_leftArcElement, 1);
             SetArcFade(&g_rightArcElement, 0);
-        } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, msg->f18)) {
+        } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, msg->speakerId)) {
             s2 = self->rightSpeaker;
             SetArcFade(&g_rightArcElement, 1);
             SetArcFade(&g_leftArcElement, 0);
         } else {
             s2 = 0;
         }
-        a2 = msg->f1C;
+        a2 = msg->animationId;
         a0 = 0;
         if (a2 != -1) {
             a0 = FindFirstObjectById(self->world, 2, a2, self);
@@ -92,7 +92,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
                 (*(PalCaptionBox*)&g_typedTextCaptionBox).highlight = 0x80808080;
             }
             if (self->player2F8) {
-                if (msg->f1C == -1) {
+                if (msg->animationId == -1) {
                     f20 = msg->f8.f;
                 } else {
                     f20 = self->player2F8->anim->length;
@@ -116,20 +116,20 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
             self->waitFlags |= 0x80;
             self->waitDeadline = g_gameClock.time + msg->f8.f;
         }
-        if (msg->f20 != -1) {
-            BaseObject* r = FindFirstObjectById(self->world, 0x104, msg->f20, self->root ? self->root : self);
+        if (msg->subjectId != -1) {
+            BaseObject* r = FindFirstObjectById(self->world, 0x104, msg->subjectId, self->root ? self->root : self);
             SetTextPanelSubject(&(*(PalCaptionBox*)&g_typedTextCaptionBox), r);
         }
-        if (msg->f24 != -1) {
-            g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, msg->f24, 0);
+        if (msg->anchorId != -1) {
+            g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, msg->anchorId, 0);
         } else if (self->second300 != -1) {
             g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, self->second300, 0);
         } else {
             g_camera->ctl460.anchorObject = 0;
         }
-        if (msg->fC) {
+        if (msg->waitsForKey) {
             self->waitFlags |= 0x100;
-            self->waitKey = msg->f10;
+            self->waitKey = msg->waitKey;
         }
         self->waitFlags |= 8;
         break;

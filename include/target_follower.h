@@ -77,8 +77,8 @@ struct TargetFollower : Collider {
             FollowerTuning tune5B0; // 0x5B0
             SoundLevelEntry* soundLevel; // 0x5BC
             s32 voiceEnabled; // 0x5C0
-            f32 f5C4;       // 0x5C4: 3000.0 at set-up
-            f32 f5C8;       // 0x5C8: 1000.0 at set-up
+            f32 soundFarRange; // 0x5C4: 3000.0 at set-up; the far range of its pending sound (PlaySoundAndApplyVolumePan, PlayingSound::farRange)
+            f32 soundNearRange; // 0x5C8: 1000.0 at set-up; its near range
             s32 voicePending; // 0x5CC
             void* lastTune; // 0x5D0
             s32 trailCountdown; // 0x5D4

@@ -282,8 +282,8 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 t)
     Vec4 pos;
     Vec4 tangent;
     PathCurve* o = self->curve;
-    if (o->vt->m02 != 0) {
-        ((void (*)(PathCurve*, f32, void*, void*))o->vt->m02)(o, t, &pos, &tangent);
+    if (o->vt->sampleAtLength != 0) {
+        ((void (*)(PathCurve*, f32, void*, void*))o->vt->sampleAtLength)(o, t, &pos, &tangent);
     }
     TransformPointBetweenFrames((PlacedObject*)self->parent, 0, &pos, &pos);
     TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &tangent, &tangent);
@@ -323,12 +323,12 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* out, void* a2, vo
     f.anchor.kind = 1;
     TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &node->worldPos, &f.pos);
     TransformDirectionBetweenFrames(0, (PlacedObject*)self->parent, (Vec4*)&g_unitZVector, &f.anchor.axis);
-    if (o->vt->m10 != 0) {
-        o->vt->m10(o, &f.pos, &f.anchor, 0, 0, 0, &f.length);
+    if (o->vt->findNearestPoint != 0) {
+        o->vt->findNearestPoint(o, &f.pos, &f.anchor, 0, 0, 0, &f.length);
     }
     if (o->wrap == 0) {
         f32 k = 30.0f;
-        f32 t = self->curve->vt->m08(self->curve) - k;
+        f32 t = self->curve->vt->endLength(self->curve) - k;
         f32 r = f.length;
         if (r < k) {
             r = k;

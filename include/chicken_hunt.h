@@ -26,8 +26,9 @@ struct ChickenHuntPair {
 // One set of 44 words (0xB0 bytes); the constructor copies D_00249F00 into both.
 struct __attribute__((aligned(16))) ChickenHuntParams {
     s32 w[0x11];
-    ChickenHuntPair p44;
-    ChickenHuntPair p4C;
+    ChickenHuntPair waitFrom;   // 0x44: the low and high wait at an empty fill, and
+    ChickenHuntPair waitTo;     // 0x4C  at a full one (BlendedChickenHuntParams's waitMinFrom to
+                                //       waitMaxTo, which ComputeChickenHuntRates blends)
     s32 rest[0x17];
 };
 

@@ -234,7 +234,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
         anim = g;
         sound = 13;
         speed = 0.0f;
-        start = g->pC0->p8->f8;
+        start = g->sequences->p8->f8;
         self->stateBits = 0;
         self->previousBoundObject = 0;
         self->previousAimCurve = 0;

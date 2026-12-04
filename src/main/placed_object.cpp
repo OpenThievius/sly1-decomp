@@ -1525,14 +1525,14 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     LinkRecord* rec = self->linkRecord;
     PlacedObject* par;
     if (rec != 0 && (rec->flags & 0xC) != 0) {
-        par = (rec->flags & 4) ? (PlacedObject*)rec->p60 : (PlacedObject*)self->parent;
+        par = (rec->flags & 4) ? (PlacedObject*)rec->followed : (PlacedObject*)self->parent;
         if (par != 0) {
             Vu0::Q(self->worldPos) = Vu0::Add(Vu0::Rotate(par->worldRot, Vu0::Q(self->pos)), Vu0::Q(par->worldPos));
         } else {
             self->worldPos = self->pos;
         }
         rec = self->linkRecord;
-        par = (rec->flags & 8) ? (PlacedObject*)rec->p60 : (PlacedObject*)self->parent;
+        par = (rec->flags & 8) ? (PlacedObject*)rec->followed : (PlacedObject*)self->parent;
         if (par != 0) {
             MulRotationIntoWorld(self, par->worldRot, self->rot);
         } else {
@@ -1572,8 +1572,8 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     }
     LinkRecord* last = self->linkRecord;
     if (last != 0 && (last->flags & 0x8020) == 0x8020) {
-        ((PlacedObject*)last->linkParent)->linkRecord->p64 = (BaseObject*)1;
-        ((PlacedObject*)last->p84)->linkRecord->p64 = (BaseObject*)1;
+        ((PlacedObject*)last->linkParent)->linkRecord->second = (BaseObject*)1;
+        ((PlacedObject*)last->chainEnd)->linkRecord->second = (BaseObject*)1;
     }
 }
 
@@ -1667,7 +1667,7 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
         n++;
         LinkRecord* rec = self->linkRecord;
         if (rec != 0 && (rec->flags & 0xC)) {
-            self = (PlacedObject*)rec->p60;
+            self = (PlacedObject*)rec->followed;
         } else {
             self = (PlacedObject*)self->parent;
         }
@@ -2550,7 +2550,7 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
         p++;
         LinkRecord* rec = o->linkRecord;
         if (rec != 0 && (rec->flags & 0xC)) {
-            o = (PlacedObject*)rec->p60;
+            o = (PlacedObject*)rec->followed;
         } else {
             o = (PlacedObject*)o->parent;
         }
@@ -2617,7 +2617,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 n, Vec4* po
         i++;
         LinkRecord* rec = self->linkRecord;
         if (rec != 0 && (rec->flags & 0xC)) {
-            self = (PlacedObject*)rec->p60;
+            self = (PlacedObject*)rec->followed;
         } else {
             self = (PlacedObject*)self->parent;
         }
@@ -3055,14 +3055,14 @@ void LoadFollowRecord(PlacedObject* self, void* a1)
         if (flags & 0xC) {
             s32 r = ReadBufferedS16((BufferedStream*)a1);
             if (r != -1) {
-                p->p60 = (BaseObject*)FindFirstObjectById(self->world, 3, r, self);
+                p->followed = (BaseObject*)FindFirstObjectById(self->world, 3, r, self);
             }
         }
         if (flags & 0x10) {
-            p->p60 = (BaseObject*)ReadBufferedS16((BufferedStream*)a1);
+            p->followed = (BaseObject*)ReadBufferedS16((BufferedStream*)a1);
         }
         if (flags & 0x20) {
-            p->p84 = (BaseObject*)ReadBufferedS16((BufferedStream*)a1);
+            p->chainEnd = (BaseObject*)ReadBufferedS16((BufferedStream*)a1);
             ReadBufferedVector3((BufferedStream*)a1, &p->q60[0]);
             ReadBufferedVector3((BufferedStream*)a1, &p->q60[1]);
             f32 f = WrapAngle(ReadBufferedFloat((BufferedStream*)a1));
@@ -3071,8 +3071,8 @@ void LoadFollowRecord(PlacedObject* self, void* a1)
             p->angle = f;
         }
         if (flags & 0x40) {
-            p->p60 = (BaseObject*)ReadBufferedS16((BufferedStream*)a1);
-            p->p64 = (BaseObject*)ReadBufferedS16((BufferedStream*)a1);
+            p->followed = (BaseObject*)ReadBufferedS16((BufferedStream*)a1);
+            p->second = (BaseObject*)ReadBufferedS16((BufferedStream*)a1);
         }
         if (flags & 0x80) {
             p->unscaleByParent = ReadBufferedU8((BufferedStream*)a1);
@@ -3090,19 +3090,19 @@ void ResolveFollowRecordObjects(PlacedObject* self)
     s32 v = p->flags | 0x8000;
     p->flags = v;
     if (v & 0x10) {
-        p->p60 = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)p->p60, self);
-        p->p64 = (BaseObject*)1;
+        p->followed = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)p->followed, self);
+        p->second = (BaseObject*)1;
     }
     if (p->flags & 0x20) {
-        BaseObject* r = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)p->p84, self);
-        p->p84 = r;
+        BaseObject* r = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)p->chainEnd, self);
+        p->chainEnd = r;
         s32 x = (s32)r->parent;
         p->linkParent = x;
-        p->p88 = FindCommonAncestor(self, (BaseObject*)x);
+        p->chainTop = FindCommonAncestor(self, (BaseObject*)x);
     }
     if (p->flags & 0x40) {
-        p->p60 = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)p->p60, self);
-        p->p64 = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)p->p64, self);
+        p->followed = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)p->followed, self);
+        p->second = (BaseObject*)FindFirstObjectByIdMode4(self->world, (s32)p->second, self);
     }
 }
 
@@ -3343,7 +3343,7 @@ void GetRangeRecordAngle(void* self, f32* out)
 // Gives the range record's vector (default record when none).
 void GetRangeRecordVector(void* self, Vec4* out)
 {
-    *out = GetRangeRecord((PlacedObject*)self)->v30;
+    *out = GetRangeRecord((PlacedObject*)self)->upHint;
 }
 
 // Gives the object's rotation as three Euler angles in degrees.
@@ -3816,13 +3816,13 @@ void GetAimRange(PlacedObject* self, f32* out)
 void SetAimYawCurve(PlacedObject* self, Vec4* src)
 {
     EnsureAimAttachment(self);
-    self->aimAttachment->v50 = *src;
+    self->aimAttachment->yawCurve = *src;
 }
 
 // Gives the aim attachment's yaw curve vector, or zero when the object has none.
 void GetAimYawCurve(PlacedObject* self, Quad16* out)
 {
-    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->v50 : &g_zeroQuad;
+    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->yawCurve : &g_zeroQuad;
     *out = *src;
 }
 
@@ -3830,13 +3830,13 @@ void GetAimYawCurve(PlacedObject* self, Quad16* out)
 void SetAimYawLimits(PlacedObject* self, U64P* src)
 {
     EnsureAimAttachment(self);
-    self->aimAttachment->p60 = *src;
+    self->aimAttachment->yawLimits = *src;
 }
 
 // Gives the aim attachment's yaw limits, or the default unit range when the object has none.
 void GetAimYawLimits(PlacedObject* self, U64P* out)
 {
-    U64P* src = self->aimAttachment != 0 ? (U64P*)&self->aimAttachment->p60 : (U64P*)&g_unitRange;
+    U64P* src = self->aimAttachment != 0 ? (U64P*)&self->aimAttachment->yawLimits : (U64P*)&g_unitRange;
     *out = *src;
 }
 
@@ -3844,13 +3844,13 @@ void GetAimYawLimits(PlacedObject* self, U64P* out)
 void SetAimPitchCurve(PlacedObject* self, Vec4* src)
 {
     EnsureAimAttachment(self);
-    self->aimAttachment->v70 = *src;
+    self->aimAttachment->pitchCurve = *src;
 }
 
 // Gives the aim attachment's pitch curve vector, or zero when the object has none.
 void GetAimPitchCurve(PlacedObject* self, Quad16* out)
 {
-    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->v70 : &g_zeroQuad;
+    Quad16* src = self->aimAttachment != 0 ? (Quad16*)&self->aimAttachment->pitchCurve : &g_zeroQuad;
     *out = *src;
 }
 
@@ -3858,13 +3858,13 @@ void GetAimPitchCurve(PlacedObject* self, Quad16* out)
 void SetAimPitchLimits(PlacedObject* self, U64P* src)
 {
     EnsureAimAttachment(self);
-    self->aimAttachment->p80 = *src;
+    self->aimAttachment->pitchLimits = *src;
 }
 
 // Gives the aim attachment's pitch limits, or the default unit range when the object has none.
 void GetAimPitchLimits(PlacedObject* self, U64P* out)
 {
-    U64P* src = self->aimAttachment != 0 ? (U64P*)&self->aimAttachment->p80 : (U64P*)&g_unitRange;
+    U64P* src = self->aimAttachment != 0 ? (U64P*)&self->aimAttachment->pitchLimits : (U64P*)&g_unitRange;
     *out = *src;
 }
 
@@ -4439,13 +4439,13 @@ void SetFollowObjects(PlacedObject* self, void* a1, void* a2)
         }
         LinkRecord* p = self->linkRecord;
         if (a1 != self->parent) {
-            p->p60 = (BaseObject*)a1;
+            p->followed = (BaseObject*)a1;
             p->flags = p->flags | 4;
         } else {
             p->flags = p->flags & 4;
         }
         if (a2 != self->parent) {
-            p->p60 = (BaseObject*)a2;
+            p->followed = (BaseObject*)a2;
             p->flags = p->flags | 8;
         } else {
             p->flags = p->flags & 8;
@@ -4901,7 +4901,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* alt, s32 npairs, TargetB
     for (s32 j = 0; j < obj->rootCount; j++) {
         ((PlacedObject**)obj->roots)[j]->flags &= ~0x400000000000;
     }
-    RegisterObjectGroup(world, (FoundList*)obj->f54);
+    RegisterObjectGroup(world, (FoundList*)obj->rootGroup);
     if (self->padSelect != 0) SetAnimationPlayerPadSelect(obj, 1);
     tmp = 0;
     for (s32 m = 0; m < self->startCount; m++) {
@@ -5121,7 +5121,7 @@ void SampleAnimationFrameChain(BlendAnimationView* self, f32 t, f32 scale, Place
     Vec4 w;
     Mat3 R;
     Mat3 N;
-    f32 s = scale * (self->f7C * self->f98);
+    f32 s = scale * (self->speedScale * self->out);
     s32 k = 0;
     while (o != top) {
         if (o->linkRecord == 0 || (o->linkRecord->flags & 0xC) == 0) {
@@ -5440,7 +5440,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
             return;
         }
         busy = IsSoundEntryLooping(id);
-        if (self->p50 != 0 && busy != 0) {
+        if (self->sound != 0 && busy != 0) {
             return;
         }
         if (SOUND_CHOICE->target != -1) {
@@ -5449,20 +5449,20 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
             tgt = (Collider*)self->object;
         }
         if (tgt != 0) {
-            StartSoundEffect(id, busy ? (PlayingSound**)&self->p50 : 0, tgt, 0, (f32)SOUND_CHOICE->farRange, (f32)SOUND_CHOICE->nearRange, SOUND_CHOICE->baseVolume,
+            StartSoundEffect(id, busy ? (PlayingSound**)&self->sound : 0, tgt, 0, (f32)SOUND_CHOICE->farRange, (f32)SOUND_CHOICE->nearRange, SOUND_CHOICE->baseVolume,
                           SOUND_CHOICE->pitch, SOUND_CHOICE->startParam, 0, 0);
-            if (busy && self->p50 != 0) {
-                tgt->desc->sendNotification(tgt, 8, self->p50);
+            if (busy && self->sound != 0) {
+                tgt->desc->sendNotification(tgt, 8, self->sound);
             }
         } else {
-            StartSoundEffect(id, busy ? (PlayingSound**)&self->p50 : 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(id, busy ? (PlayingSound**)&self->sound : 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         }
 #undef SOUND_CHOICE
         break;
     }
     case 1:
-        if (self->p50 != 0) {
-            StopSoundRecord((PlayingSound*)self->p50, 0);
+        if (self->sound != 0) {
+            StopSoundRecord((PlayingSound*)self->sound, 0);
         }
         break;
     case 2:
@@ -5835,13 +5835,13 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
         if (in->f8 != -1) {
             Collider* s = (Collider*)FindFirstObjectById(world, 4, in->f8, scope);
             if (s != 0) {
-                u.req.f38 = s;
+                u.req.linkedObject = s;
                 u.req.flags |= 0x20;
             }
         }
         if (in->fC != 1.0f) {
             u.req.flags |= 0x18;
-            u.req.f30 = in->fC;
+            u.req.scale = in->fC;
         }
         t->desc->receiveMessage(t, &u.req);
         break;
@@ -5980,7 +5980,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
     NotifyAnimationPlayerCallbacks(self, 6, self);
     ReleaseCallRecords((World*)base, (EffectEndHook*)self->callbacks);
     self->callbacks = 0;
-    UnregisterObjectGroup((World*)base, (FoundList*)self->f54);
+    UnregisterObjectGroup((World*)base, (FoundList*)self->rootGroup);
     SetAnimationPlayerPadSelect(self, 0);
     RemoveQueuedCalls((World*)base, 2, 0, self, -1, 0);
     RemoveFromList((ObjectList*)sub->props6C, self);

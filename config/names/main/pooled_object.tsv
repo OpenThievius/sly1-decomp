@@ -15,7 +15,7 @@ func_0014F770	HandlePooledHolderNotification	slot 13 of class 0x23: kind 0x14 fr
 func_0014F850	PostLoadPooledHolder	slot 15 of class 0x23: runs PostLoadPlacedObject, then copies each object of items748 found with func_0015A448 that is of kind 0x41 into items76C
 func_0014F900	SyncPooledHolderWithPlayer	copies the player's word at +0x24F8 into the class 0x23 holder's +0x6DC when g_player is set (StartPooledHolder calls it)
 func_0014F920	StartPooledHolder	slot 16 of class 0x23: resolves the link table D_00261CE0, copies four vectors from the object found for 0x6C0, starts its children and creates the state walker at 0x740 in state 0x2B7
-func_0014FA88	UpdatePooledHolder	slot 17 of class 0x23: runs the base update and moves the state walker at 0x740 between its states 0x2B7..0x2BB by f7B0, f78C and the aim step, through SetTakerWalkerState
+func_0014FA88	UpdatePooledHolder	slot 17 of class 0x23: runs the base update and moves the state walker at 0x740 between its states 0x2B7..0x2BB by playerTouched, collectedCount and the aim step, through SetTakerWalkerState
 func_0014FBE0	TestPooledHolderMayContact	overrides TestCollidersMayContact: returns 1 for a class 0x46 object whose taker is itself, else defers to the base
 func_0014FC38	ReleasePooledHolder	slot 72 (handleActivation) of class 0x23: lets go of the taken object at 0x6C8 (slots 21, reparent, and 3, removeFromParent), sends the walker at 0x740 to 0x2B7 and destroys it, calls slot 2 of the held object at 0x734 with 7 and runs func_0013D278
 func_0014FCE8	SetPooledHolderWalkerState	sets the target state of the walker at 0x740 (unless it is already there), updating the held object's fields at 0x4C and 0x1C for states 0x2B7..0x2B9

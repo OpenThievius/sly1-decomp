@@ -10,8 +10,8 @@ struct ContactPart;
 struct ContactPartVt
 {
     u8 pad0[0x10C];
-    void (*f10C)(ContactPart* c);
-    void (*f110)(ContactPart* c);
+    void (*collectContacts)(ContactPart* c);   // 0x10C: ColliderDescriptor::collectContacts (slot 63)
+    void (*releaseContacts)(ContactPart* c);   // 0x110: ColliderDescriptor::releaseContacts (slot 64)
 };
 struct ContactPart
 {

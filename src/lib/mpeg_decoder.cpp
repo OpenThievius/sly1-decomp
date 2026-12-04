@@ -107,10 +107,10 @@ s32 CreateMpegDecoder(MpegHandle* out, u8* mem, u32 size)
     in->frameBuffer[1] = 0;
     in->frameBuffer[2] = 0;
     in->f70 = 0;
-    in->f78 = 0;
+    in->frameDuration = 0;
     in->lastPts = -1;
     in->lastFieldUnits = 0;
-    in->f90 = 0;
+    in->halfTickCount = 0;
     in->firstPictureNumber = 0;
     in->pictureLimit[0] = -1;
     in->pictureLimit[1] = -1;
@@ -633,7 +633,7 @@ void AllocatePictureBuffers(MpegHandle* handle)
         st->chromaFormat = 1;
         st->progressiveFrame = 1;
         st->framePredFrameDct = 1;
-        st->f144 = 5;
+        st->matrixCoefficients = 5;
     }
     st->mbWidth = (st->width + 15) >> 4;
     if (st->mpeg2 != 0 && st->progressiveSequence == 0)
@@ -774,7 +774,7 @@ void ReadSequenceDisplayExtension(MpegDecoder* self)
     if (ReadIpuBits(self, 1) != 0) {
         ReadIpuBits(self, 8);
         ReadIpuBits(self, 8);
-        self->f144 = ReadIpuBits(self, 8);
+        self->matrixCoefficients = ReadIpuBits(self, 8);
     }
     self->displayWidth = ReadIpuBits(self, 0xE);
     ReadIpuBits(self, 1);

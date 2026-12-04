@@ -20,7 +20,8 @@ struct QueuedCall {
     s32 k2;                 // 0x08
     union {
         s32 k3;             // 0x0C
-        void* p0C;          // 0x0C: func_0011AB58
+        void* eventArg;     // 0x0C: k3 as a pointer: the argument record of a queued RunScriptEventHandler
+                            // call (func_0011AB58 compares its value, the script machine marks it)
     };
     QueuedCall* next;          // 0x10
 };

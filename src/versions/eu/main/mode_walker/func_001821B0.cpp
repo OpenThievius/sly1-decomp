@@ -6,7 +6,7 @@ struct SpinningSprite_eu {
     f32 aim[4];
     u8 pad1[0x594 - 0x590];
     s32 icon;
-    f32 f288;
+    f32 alphaScale;         // 0x598: AimReticle::alphaScale
 };
 void DrawSpinningSpriteElement(SpinningSprite_eu* self)
 {
@@ -18,11 +18,11 @@ void DrawSpinningSpriteElement(SpinningSprite_eu* self)
     }
     f32 target = AreMenusAndFadeClear() != 0 ? 1.0f : 0.0f;
     if (g_camera->snapping != 0) {
-        self->f288 = target;
+        self->alphaScale = target;
     } else {
-        self->f288 = ApproachValueWithRamp(self->f288, target, g_frameStep, (RampProfile*)g_walkerAlphaRamp, 0);
+        self->alphaScale = ApproachValueWithRamp(self->alphaScale, target, g_frameStep, (RampProfile*)g_walkerAlphaRamp, 0);
     }
-    if (self->f288 == 0.0f) {
+    if (self->alphaScale == 0.0f) {
         return;
     }
     AppendPacketQuadwords(&g_gsPacketWriter, ((SpriteIcon*)self->icon)->packets->count - 1, ((SpriteIcon*)self->icon)->packets->data + 0x10);
@@ -31,7 +31,7 @@ void DrawSpinningSpriteElement(SpinningSprite_eu* self)
     *(u32*)&col = 0x80FFFFFF;
     BuildAxisAngleMatrix(&g_unitZVector, g_gameTime * g_walkerSpinRate, &m);
     BeginGifTag(&g_gsPacketWriter, 0x5C, 3, 0x412);
-    col.a = (u8)(s32)(self->f288 * (f32)col.a);
+    col.a = (u8)(s32)(self->alphaScale * (f32)col.a);
     for (u32 i = 0; i < 4; i++) {
         f32 sx = self->aim[0] * 320.0f + 320.0f;
         f32 sy = self->aim[1] * -234.305084f + 234.305084f;

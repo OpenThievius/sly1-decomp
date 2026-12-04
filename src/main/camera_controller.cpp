@@ -223,7 +223,7 @@ void InitTargetCameraController(TargetCameraController* self, Camera* owner)
     PushStackValue(self, 0);
     self->distanceFactor = 0.5f;
     self->sizeOverride = -1.0f;
-    self->f50 = 0;
+    self->keptObjectBits = 0;
 }
 
 // Starts the controller: takes the camera's current direction as yaw and pitch, resets its fields,
@@ -235,10 +235,10 @@ void ActivateTargetCameraController(TargetCameraController* self)
     VectorToAngles((Vec3*)eng->g80, &self->g08, &self->pitch);
     f32 d = self->zoomDivisor;
     self->pitch = D_00261BF0;
-    self->f0C = 0;
-    self->f14 = 0;
-    self->f18 = 0;
-    self->f1C = 0;
+    self->yawSpeedBits = 0;
+    self->pitchSpeedBits = 0;
+    self->zoomFractionBits = 0;
+    self->zoomSpeedBits = 0;
     f32 a = eng->zoomGoal;
     self->zoomMax = a;
     self->zoomMin = a / d;
@@ -498,7 +498,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         PlayerLinkedCollider* coll = (PlayerLinkedCollider*)GetActiveSwitchedCollider();
         Mat3 basis;
         Vec4 dir;
-        if (coll->f634 != 0) {
+        if (coll->lookFromKeptObject != 0) {
             Vu0::Q(dir) = Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)self->keptObject)->worldPos), Vu0::Vec::Of(pt)).q;
         } else {
             Vec4 screen;
@@ -532,10 +532,10 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         far = 20.0f;
         rise = -7.0f;
         blend = 0.0f;
-        f32 dy = ClampToRange((ValueRange*)&coll->f658, WrapAngle(yaw - coll->f648));
-        f32 dp = ClampToRange((ValueRange*)&coll->f650, WrapAngle(pitch - coll->f64C));
-        self->g08 = WrapAngle(coll->f648 + dy);
-        self->pitch = WrapAngle(coll->f64C + dp);
+        f32 dy = ClampToRange((ValueRange*)&coll->yawMin, WrapAngle(yaw - coll->baseYaw));
+        f32 dp = ClampToRange((ValueRange*)&coll->pitchMin, WrapAngle(pitch - coll->basePitch));
+        self->g08 = WrapAngle(coll->baseYaw + dy);
+        self->pitch = WrapAngle(coll->basePitch + dp);
         eye = GetTargetCameraControllerEyePoint(self);
         break;
     }
@@ -625,7 +625,7 @@ void DeactivateTargetCameraController(TargetCameraController* self)
     Camera* n;
     n = (Camera*)self->owner;
     StopSoundRecord((PlayingSound*)self->zoomSound, 0);
-    StopSoundRecord((PlayingSound*)self->p4C, 500);
+    StopSoundRecord((PlayingSound*)self->secondSound, 500);
     PlaceCameraLookingAt(n, (const Vec4*)&b, (const Vec4*)&a);
     if (AreFloatsNearlyEqual(n->zoom, self->zoomMax, 1e-4f) == 0) {
         SnapCameraZoom(n, self->zoomMax);
@@ -648,7 +648,7 @@ void InitFrameCameraController(FrameCameraController* self, Camera* a1)
 void ActivateFrameCameraController(FrameCameraController* self)
 {
     Camera* parent = self->owner;
-    SetCameraLookAnchor(parent, (Quad16*)&((Collider*)parent->stack[0].target)->v370);
+    SetCameraLookAnchor(parent, (Quad16*)&((Collider*)parent->stack[0].target)->previousPos);
 }
 
 void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 e, f32 gain, f32 damp,

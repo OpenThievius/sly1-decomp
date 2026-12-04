@@ -72,10 +72,10 @@ void InitPathSpeedCollider(PathSpeedCollider* self)
     InitPlayerFlaggedCollider(self);
     self->levelLimit = 10.0f;
     self->levelRate = 1.0f;
-    self->f6D8 = 3000.0f;
-    self->f6CC = 1000.0f;
-    self->f6D0 = 0;
-    self->f6D4 = 0.5f;
+    self->rampMaxAccel = 3000.0f;
+    self->rampMaxSpeed = 1000.0f;
+    self->rampEndSpeed = 0;
+    self->rampTime = 0.5f;
 }
 
 // Starts a path-speed collider: starts it as a masked collider, resolves its links, creates its
@@ -159,7 +159,7 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 a1, f32 dt)
         f32 o0, o1;
         ((WeightCurveFn)(*(void***)self->curveTable)[0])(self->curveTable, self, 0, &o0, &o1, self->level, self->levelRate);
         PathCurve* curve = ((PathCurveObject*)self->path)->curve;
-        void (*sample)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->m02;
+        void (*sample)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtLength;
         if (sample) {
             sample(curve, o0, &pos, &dir);
         }
@@ -219,21 +219,21 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 s
     self->path = path;
     self->levelLimit = speed;
     PathCurve* curve = path->curve;
-    f32 total = curve->vt->m08(curve);
+    f32 total = curve->vt->endLength(curve);
     s32 n = curve->count;
     CurveEntry* entries = (CurveEntry*)self->curveTable->field_c;
     self->curveTable->field8 = n;
     f32* lens = (f32*)AllocateBackMemory(n << 2);
     for (i = 0; i < n; i++) {
-        if (curve->vt->m02 != 0) {
-            curve->vt->m02(curve, curve->lengths[i] - 0.5f, 0, &p0);
-            if (curve->vt->m02 != 0) {
-                curve->vt->m02(curve, curve->lengths[i] + 0.5f, 0, &p1);
+        if (curve->vt->sampleAtLength != 0) {
+            curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, 0, &p0);
+            if (curve->vt->sampleAtLength != 0) {
+                curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, 0, &p1);
             }
         }
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(p0), Vu0::Q(p1))));
-        lens[i] = Fpu::Sqrt(self->f6D8 / len);
-        ApproachValueWithRamp(curve->lengths[i], total + 100.0f, 0.0f, (RampProfile*)&self->f6CC, &out);
+        lens[i] = Fpu::Sqrt(self->rampMaxAccel / len);
+        ApproachValueWithRamp(curve->lengths[i], total + 100.0f, 0.0f, (RampProfile*)&self->rampMaxSpeed, &out);
         lens[i] = out <? lens[i];
     }
     CurveEntry* e;

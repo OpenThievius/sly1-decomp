@@ -59,8 +59,10 @@ struct CursorHook {
 struct StripUnpack {
     u16 off[4];
     u16 strip[4];
-    u16 f10;
-    u16 f12;
+    u16 vertexStride;   // 0x10: 3 for the plain strip builder, 4 for the lit one: the factor of the
+                        //       vertex count in off[1] each builder writes (BuildStripMeshPacket,
+                        //       BuildLitStripMeshPacket) [inference: the quadwords of a vertex]
+    u16 f12;            // 0x12: the lit builder's ModelStrip::f14 scaled from 0..255 to 0..0x7FA6
     u16 pad14[2];
 };
 struct QuadMatrix { Quad16 q[4]; };
@@ -71,13 +73,20 @@ struct AnimatorOwner {
     u8 pad0[0x4C];
     AnimatorStep* head4C;
 };
-struct AttachmentCopy { s32 n0; void* p4; u8 pad8[4]; s32 count; ModelPart* parts; void* p14; u8 pad18[0x28]; s32 n40; void* p44; u8 pad48[4]; ModelLink* head; s32 f50; };
+// A model (PlacedObject::model) as CopyAttachmentBlock copies it, the same record as
+// placed_object_model.cpp's ModelRecord: poses (0x14) the parts' 0x28-byte records, weights (0x44)
+// n40 words, animatorCount (0x50) the parts with an animator (CopyAttachmentPart counts them).
+struct AttachmentCopy { s32 n0; void* p4; u8 pad8[4]; s32 count; ModelPart* parts; void* poses; u8 pad18[0x28]; s32 n40; void* weights; u8 pad48[4]; ModelLink* head; s32 animatorCount; };
 struct FramedObject;
 typedef void (*FramedObjectFn)(FramedObject* self);
 struct FramedObjectVt { u8 pad[0xC0]; FramedObjectFn f; };
-struct FrameLinkConstraint { u8 pad0[0x60]; QuadMatrix m60; u8 pad[4]; s32 a4; u8 pad2[8]; u32 flags; };
-struct FramedObject { FramedObjectVt* vt; u8 pad0[0x10C]; u8 sub110[0x30]; u8 sub140[0x40]; u8 pad180[0xA4]; FrameLinkConstraint* link; };
-struct FramedAttachment { FramedObject* obj; u8 pad[0xC]; Quad16 q10[4]; QuadMatrix m50;  };
+struct LinkRecord;     // attachment.h
+// A placed object as UpdateAttachmentFrames reads it: its link record at 0x224 is PlacedObject::linkRecord.
+struct FramedObject { FramedObjectVt* vt; u8 pad0[0x10C]; u8 sub110[0x30]; u8 sub140[0x40]; u8 pad180[0xA4]; LinkRecord* link; };
+// An entry of a model's links (ModelRecord::links, 0x90 bytes): the object found by id, a matrix
+// (0x10), and ownerSpaceMatrix (0x50), the object's frame in the owner's space times that matrix,
+// written by UpdateAttachmentFrames.
+struct FramedAttachment { FramedObject* obj; u8 pad[0xC]; Quad16 q10[4]; QuadMatrix ownerSpaceMatrix;  };
 struct FramedAttachmentList { s32 count; FramedAttachment* items; };
 struct PacketSlot {
     u8 pad[0x24];

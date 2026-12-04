@@ -1314,13 +1314,13 @@ void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* node, s64* out1, s64*
                 t88 = self->lastFieldUnits;
                 s0 = (s32)t88;
                 s2 = s0 & 1;
-                v = MultiplySigned64(s2, self->f78 & 1);
-                s6 = self->f90;
+                v = MultiplySigned64(s2, self->frameDuration & 1);
+                s6 = self->halfTickCount;
                 v = MultiplySigned64(v, s6 & 1);
                 s1 = (s32)v;
-                *out1 = (s64)(s7 + ((s32)(MultiplySigned64(self->f78, s0) >> 1) + s1));
-                if (MultiplySigned64(s2, self->f78 & 1)) {
-                    self->f90 = s6 + 1;
+                *out1 = (s64)(s7 + ((s32)(MultiplySigned64(self->frameDuration, s0) >> 1) + s1));
+                if (MultiplySigned64(s2, self->frameDuration & 1)) {
+                    self->halfTickCount = s6 + 1;
                 }
             }
         }

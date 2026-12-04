@@ -351,8 +351,8 @@ f32 MeasureSplinePathDistance(NearestTimeQuery* self, f32 t)
 {
     Vec4 p;
     Vec4 d;
-    if (self->curve->vt->m01)
-        self->curve->vt->m01(self->curve, t, &p, 0);
+    if (self->curve->vt->sampleAtTime)
+        self->curve->vt->sampleAtTime(self->curve, t, &p, 0);
     if (self->b != 0) {
         Vu0::Q(d) = Vu0::Sub(Vu0::Q(p), Vu0::Q(*self->a));
         ConstrainVectorByAnchor((VectorConstraint*)self->b, &d, &d, 0);
@@ -377,8 +377,8 @@ f32 MeasurePathCurveDistance(NearestTimeQuery* self, f32 t)
     Vec4 p;
     f32 o1;
     f32 o2;
-    if (self->curve->vt->m01)
-        self->curve->vt->m01(self->curve, t, &p, 0);
+    if (self->curve->vt->sampleAtTime)
+        self->curve->vt->sampleAtTime(self->curve, t, &p, 0);
     MeasurePointToSegment(&p, self->a, self->b, &o1, &o2);
     return o2;
 }
@@ -402,7 +402,7 @@ void FindPathCurveNearestTime(PathCurve* self, Vec4* a1, Vec4* a2, Vec4* a3, Vec
     f13 = (self->times[1] - f14) * 0.1f;
     FindLocalMinimum((MinimumFn)MeasurePathCurveDistance, &ctx, f12, f13, self->wrap ? -3.4028235e+38f : f14, self->wrap ? 3.4028235e+38f : self->times[self->count - 1], (f32*)&out, 0);
     if (a3 != 0 || a4 != 0) {
-        fn = self->vt->m01;
+        fn = self->vt->sampleAtTime;
         if (fn != 0) {
             fn(self, out.time, a3, a4);
         }
@@ -411,7 +411,7 @@ void FindPathCurveNearestTime(PathCurve* self, Vec4* a1, Vec4* a2, Vec4* a3, Vec
         *a5 = out.time;
     }
     if (a6 != 0) {
-        *a6 = self->vt->m05(self, out.time);
+        *a6 = self->vt->lengthAtTime(self, out.time);
     }
 }
 
@@ -438,7 +438,7 @@ void ReadPathCurve(PathCurve* self, BufferedStream* src)
         self->times[i] = ReadBufferedFloat(src);
         ReadBufferedVector3(src, (u8*)self->points + i * 16);
     }
-    f32 (*fn)(PathCurve*) = self->vt->m09;
+    f32 (*fn)(PathCurve*) = self->vt->fillLengths;
     if (fn) fn(self);
 }
 
@@ -564,7 +564,7 @@ void ReadSplinePathCurve(SplinePathCurve* self, BufferedStream* src)
         ReadBufferedVector3(src, (u8*)self->inTan + i * 16);
         ReadBufferedVector3(src, (u8*)self->outTan + i * 16);
     }
-    f32 (*fn)(PathCurve*) = self->vt->m09;
+    f32 (*fn)(PathCurve*) = self->vt->fillLengths;
     if (fn) fn(self);
     ResetSplineSegmentCache(self);
 }
@@ -608,8 +608,8 @@ void SampleSplinePathAtTime(SplinePathCurve* self, f32 t, Vec4* pos, Vec4* dir)
 // on in $f12) and calls the sampling slot 1 with it.
 void SampleSplinePathAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4* dir)
 {
-    f32 t = self->vt->m06(self, length);
-    void (*fn)(PathCurve*, f32, Vec4*, Vec4*) = self->vt->m01;
+    f32 t = self->vt->timeAtLength(self, length);
+    void (*fn)(PathCurve*, f32, Vec4*, Vec4*) = self->vt->sampleAtTime;
     if (fn) {
         fn(self, t, pos, dir);
     }
@@ -738,7 +738,7 @@ void FindSplinePathNearestTime(SplinePathCurve* self, f32 t, Vec4* pos, VectorCo
     f13 = (self->times[1] - f14) * 0.1f;
     FindLocalMinimum((MinimumFn)MeasureSplinePathDistance, &ctx, t, f13, self->wrap ? -3.4028235e+38f : f14, self->wrap ? 3.4028235e+38f : self->times[self->count - 1], (f32*)&out, 0);
     if (outPos != 0 || outDir != 0) {
-        fn = self->vt->m01;
+        fn = self->vt->sampleAtTime;
         if (fn != 0) {
             fn(self, out.time, outPos, outDir);
         }
@@ -747,7 +747,7 @@ void FindSplinePathNearestTime(SplinePathCurve* self, f32 t, Vec4* pos, VectorCo
         *outTime = out.time;
     }
     if (outLength != 0) {
-        *outLength = self->vt->m05(self, out.time);
+        *outLength = self->vt->lengthAtTime(self, out.time);
     }
 }
 
@@ -755,8 +755,8 @@ void FindSplinePathNearestTime(SplinePathCurve* self, f32 t, Vec4* pos, VectorCo
 // and the six other arguments passed on unchanged.
 void ProjectOntoSplinePathNearLength(SplinePathCurve* self, f32 length, Vec4* pos, VectorConstraint* anchor, Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
-    f32 t = self->vt->m06(self, length);
-    SplineSlot11Fn fn = (SplineSlot11Fn)self->vt->m11;
+    f32 t = self->vt->timeAtLength(self, length);
+    SplineSlot11Fn fn = (SplineSlot11Fn)self->vt->findNearestNearTime;
     if (fn != 0) {
         fn(self, pos, t, anchor, outPos, outDir, outTime, outLength);
     }

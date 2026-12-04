@@ -120,7 +120,7 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 }
 
 // Slot 4 of the triangle animator (g_triangleAnimatorMethods): where the segment between the
-// objects at LinkRecord::p64 and p60 crosses the strip, the strip's coordinates there, offset,
+// objects at LinkRecord::second and followed crosses the strip, the strip's coordinates there, offset,
 // clamped and eased into the cursor. &self->cursor is written at the call: GCSE makes the entry
 // test's self+16 its reaching register, a PRE pseudo numbered by its hash bucket. The edges are
 // subtracted as u128 values (no Vec copies), which brings GCSE's table to 183 buckets, where
@@ -137,9 +137,9 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, voi
     Vec4 edge[3];
     f32 u;
     f32 v;
-    BaseObject* end = obj->linkRecord->p64;
+    BaseObject* end = obj->linkRecord->second;
     TransformPointBetweenFrames((PlacedObject*)end->parent, obj, (Vec4*)&((TransformObject*)end)->pos, &b);
-    end = obj->linkRecord->p60;
+    end = obj->linkRecord->followed;
     TransformPointBetweenFrames((PlacedObject*)end->parent, obj, (Vec4*)&((TransformObject*)end)->pos, &a);
     CopyVec3((Vec3*)&tri[1], (Vec3*)&self->points[0]);
     CopyVec3((Vec3*)&tri[2], (Vec3*)&self->points[1]);

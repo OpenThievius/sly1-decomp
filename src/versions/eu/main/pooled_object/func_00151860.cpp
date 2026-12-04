@@ -5,7 +5,7 @@
 void ShowStepSequenceText(void* value, StepSequenceHost* object)
 {
     if (object != 0) {
-        object->vt->f158(object, value);
+        object->vt->receiveNode(object, value);
     } else {
         ((PalCaptionBox*)&g_typedTextCaptionBox)->child = value;
         PushStackElement(&g_elementStack, &g_typedTextCaptionBox);

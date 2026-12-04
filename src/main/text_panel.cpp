@@ -1070,29 +1070,29 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
         if (obj != nearest) {
             alpha *= g_otherLabelAlphaFactor;
         }
-        obj->f54 = ApproachValueWithRamp(obj->f54, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
-        obj->f58 = ApproachValueWithRamp(obj->f58, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
-        PushFontScale(self->font, obj->f58, obj->f58);
+        obj->labelAlpha = ApproachValueWithRamp(obj->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
+        obj->labelScale = ApproachValueWithRamp(obj->labelScale, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
+        PushFontScale(self->font, obj->labelScale, obj->labelScale);
         ScreenLayout::Reset(&layout);
-        f32 h = MeasureFontStringHeight(self->font, (u8*)buf, g_labelBaseWidth * obj->f58);
-        f32 x = screen.x * 320.0f + 320.0f + g_labelOffsetX * obj->f58;
-        f32 y = screen.y * -246.400009f + 246.400009f + g_labelOffsetY * obj->f58 - h;
+        f32 h = MeasureFontStringHeight(self->font, (u8*)buf, g_labelBaseWidth * obj->labelScale);
+        f32 x = screen.x * 320.0f + 320.0f + g_labelOffsetX * obj->labelScale;
+        f32 y = screen.y * -246.400009f + 246.400009f + g_labelOffsetY * obj->labelScale - h;
         layout.x = x;
         layout.y = y;
-        layout.w = g_labelBaseWidth * obj->f58;
+        layout.w = g_labelBaseWidth * obj->labelScale;
         layout.h = h;
         FrameStyle style(g_objectLabelStyle);
         Font* font = GetFontById(2);
         style.font = font;
         ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
-        style.paddingX *= obj->f58;
-        style.paddingY *= obj->f58;
+        style.paddingX *= obj->labelScale;
+        style.paddingY *= obj->labelScale;
         StyleDrawer::Draw((Font**)&style, &layout, q);
         ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
         DrawFontString(self->font, buf, &layout, 0, q);
         BeginGifTag(q, 0xC1, 3, 0x441);
         AddGifRgbaEntry(q, ((FrameStyle*)self->frame)->color);
-        AddGifXyzfEntry(q, CenterFrameMath::ScreenX(x + g_labelPointerOffsetX * obj->f58), CenterFrameMath::ScreenY(y + h + g_labelPointerOffsetY * obj->f58), 0, 0);
+        AddGifXyzfEntry(q, CenterFrameMath::ScreenX(x + g_labelPointerOffsetX * obj->labelScale), CenterFrameMath::ScreenY(y + h + g_labelPointerOffsetY * obj->labelScale), 0, 0);
         y = screen.y * -246.400009f + 246.400009f;
         x = screen.x * 320.0f + 320.0f;
         AddGifXyzfEntry(q, CenterFrameMath::ScreenX(x), CenterFrameMath::ScreenY(y), 0, 0);
@@ -1333,9 +1333,9 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* a2, void* a3, 
             if (fx != 0) {
                 mayStart = 0;
                 (*(void (**)(void*, PanelEntryPosition*, s32, f32))*(void**)fx)(fx, &e->v, 0, 1.0f);
-                fx->p20 = a5;
+                fx->object = a5;
                 fx->params = (const T219C_Params*)a3;
-                fx->p134 = e->obj;
+                fx->source = e->obj;
                 SetEffectPhase(fx, 0);
                 *(f32*)&self->countA = g_gameClock.time;
                 self->markers[self->count].obj = e->obj;
@@ -1441,7 +1441,7 @@ void UpdatePanelStick(CaptionBox* self, PadRecord* p)
         } else if (hi2 < v) {
             v = hi2;
         }
-        if (g_saveData->u19EC & 0x200) v = -v;
+        if (g_saveData->optionBits & 0x200) v = -v;
         va.x = self->stickX;
         va.y = self->stickY;
         va.z = 0;

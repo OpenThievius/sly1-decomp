@@ -1314,7 +1314,7 @@ void QueueEachScreenElementDraw(void)
         p++;
         n--;
         if (o->mode != 0) {
-            void (*fn)(ScreenElement*) = o->vt->m10;
+            void (*fn)(ScreenElement*) = o->vt->queueDraw;
             if (fn != 0) {
                 fn(o);
             }

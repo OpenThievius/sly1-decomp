@@ -128,16 +128,16 @@ void InitObjectCycler(ObjectCycler* self)
 {
     InitCollider(self);
     self->state = -1;
-    self->p610.pk = g_cyclerTargetRadiusRange;
-    self->p618.pk = g_cyclerTargetHeightRange;
-    self->p620.pk = g_cyclerTangentRadiusRange;
-    self->p628.pk = g_cyclerTangentHeightRange;
+    self->targetRadiusRange.pk = g_cyclerTargetRadiusRange;
+    self->targetHeightRange.pk = g_cyclerTargetHeightRange;
+    self->tangentRadiusRange.pk = g_cyclerTangentRadiusRange;
+    self->tangentHeightRange.pk = g_cyclerTangentHeightRange;
     self->swapKind = -1;
     self->checkDelay.pk = g_cyclerCheckDelayRange;
-    self->p650.pk = g_cyclerHoldExtraRange;
-    self->p658.pk = g_cyclerAdvanceDelayRange;
-    self->p660.pk = g_cyclerWrapDelayRange;
-    self->p670.pk = g_cyclerMessageIntervalRange;
+    self->holdExtraRange.pk = g_cyclerHoldExtraRange;
+    self->advanceDelayRange.pk = g_cyclerAdvanceDelayRange;
+    self->wrapDelayRange.pk = g_cyclerWrapDelayRange;
+    self->messageIntervalRange.pk = g_cyclerMessageIntervalRange;
     self->indexStep = 1;
     self->coinDropCount = -1;
     AppendToList(&self->world->objectCyclers, self);
@@ -220,7 +220,7 @@ void StartObjectCycler(ObjectCycler* self)
     if (self->mode == 1) {
         f32 t = RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
         self->nextCheckTime = g_gameClock.time + t;
-        t = RandomFloatInRange(self->p670.a, self->p670.b);
+        t = RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
         self->nextMessageTime = g_gameClock.time + t;
     }
     SetObjectCyclerState(self, self->startState);
@@ -248,7 +248,7 @@ void StepObjectCycler(ObjectCycler* self, f32 dt)
         Vec4 k;
         Mat3 basis;
         f32 t = self->stateEnd + dt - g_gameClock.time;
-        EvaluateHermiteVectorSegment(t, dt, 1.0f, &self->pos, &self->velocity, &self->v5F0, &self->v600, &pos, &vel, 0);
+        EvaluateHermiteVectorSegment(t, dt, 1.0f, &self->pos, &self->velocity, &self->targetPos, &self->targetVelocity, &pos, &vel, 0);
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity));
         *(u128*)&k = Vu0::FromFloat(1.0f / dt);
         Vu0::Q(accel) = Vu0::MulX(Vu0::Q(accel), *(u128*)&k);
@@ -318,7 +318,7 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
                 if (self->nextCheckTime <= g_gameClock.time) {
                     s128 tmp;
                     if (FindObjectCyclerGroundPoint(self, &tmp)) {
-                        *(s128*)&self->v5F0 = tmp;
+                        *(s128*)&self->targetPos = tmp;
                         SetObjectCyclerState(self, 5);
                     } else {
                         self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
@@ -364,11 +364,11 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
             self->nextAdvanceTime = g_gameClock.time;
             f32 x, y;
             if (idx == 0) {
-                x = self->p660.a;
-                y = self->p660.b;
+                x = self->wrapDelayRange.a;
+                y = self->wrapDelayRange.b;
             } else {
-                x = self->p658.a;
-                y = self->p658.b;
+                x = self->advanceDelayRange.a;
+                y = self->advanceDelayRange.b;
             }
             self->nextAdvanceTime += RandomFloatInRange(x, y);
         }
@@ -481,7 +481,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
     case 6:
         SetColliderAnchors(self, 0, 0, 0, 0);
         self->index = 0;
-        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->p670.a, self->p670.b);
+        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
         break;
     }
     self->obj5D8->visibilityMask = 14;
@@ -493,24 +493,24 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         self->surfaceKind = 11;
         if (state != 5) {
             f32 a = RandomFloatInRange(-3.14159274f, 3.14159274f);
-            f32 b = RandomFloatInRange(self->p610.a, self->p610.b);
-            ComputePolarOffset((Vec3*)&self->v5F0, a, b, RandomFloatInRange(self->p618.a, self->p618.b));
-            Vu0::Q(self->v5F0) = Vu0::Add(Vu0::Q(self->v5F0), Vu0::Q(self->initialPos));
+            f32 b = RandomFloatInRange(self->targetRadiusRange.a, self->targetRadiusRange.b);
+            ComputePolarOffset((Vec3*)&self->targetPos, a, b, RandomFloatInRange(self->targetHeightRange.a, self->targetHeightRange.b));
+            Vu0::Q(self->targetPos) = Vu0::Add(Vu0::Q(self->targetPos), Vu0::Q(self->initialPos));
         }
         if (state == 5) {
-            u128 d = Vu0::Sub(Vu0::Q(self->v5F0), Vu0::Q(self->pos));
-            Vu0::Q(self->v600) = Vu0::MulX(Vu0::DivX(d, Vu0::Length(d)), Vu0::Scalar(50.0f));
+            u128 d = Vu0::Sub(Vu0::Q(self->targetPos), Vu0::Q(self->pos));
+            Vu0::Q(self->targetVelocity) = Vu0::MulX(Vu0::DivX(d, Vu0::Length(d)), Vu0::Scalar(50.0f));
         } else {
             f32 a = RandomFloatInRange(-3.14159274f, 3.14159274f);
-            f32 b = RandomFloatInRange(self->p620.a, self->p620.b);
-            ComputePolarOffset((Vec3*)&self->v600, a, b, RandomFloatInRange(self->p628.a, self->p628.b));
+            f32 b = RandomFloatInRange(self->tangentRadiusRange.a, self->tangentRadiusRange.b);
+            ComputePolarOffset((Vec3*)&self->targetVelocity, a, b, RandomFloatInRange(self->tangentHeightRange.a, self->tangentHeightRange.b));
         }
         f32 m[3][4];
         f32 t;
         f32* p = &self->pos.x;
         f32* q = &self->velocity.x;
-        f32* r = &self->v5F0.x;
-        f32* s = &self->v600.x;
+        f32* r = &self->targetPos.x;
+        f32* s = &self->targetVelocity.x;
         for (s32 i = 0; i < 3; i++) {
             m[i][0] = p[i];
             m[i][1] = q[i];
@@ -521,7 +521,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         t = (f32)((s32)(t * 60.0f) + 1) * 0.0166666675f;
         self->stateEnd += t;
         if (self->state == 6 && state == 0) {
-            SetPlacedObjectVelocityFromFloats(self, self->v600.x, self->v600.y, 400.0f);
+            SetPlacedObjectVelocityFromFloats(self, self->targetVelocity.x, self->targetVelocity.y, 400.0f);
             self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
         }
         break;
@@ -544,9 +544,9 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
         SetColliderAnchors(self, 3, 0, 3, 0);
         self->index = 0;
-        self->nextAdvanceTime = g_gameClock.time + RandomFloatInRange(self->p658.a, self->p658.b);
+        self->nextAdvanceTime = g_gameClock.time + RandomFloatInRange(self->advanceDelayRange.a, self->advanceDelayRange.b);
         self->lastLookTime = g_gameClock.time;
-        self->stateEnd += RandomFloatInRange(self->p650.a, self->p650.b);
+        self->stateEnd += RandomFloatInRange(self->holdExtraRange.a, self->holdExtraRange.b);
         break;
     }
     }
@@ -559,7 +559,7 @@ extern const f32 D_0024A218[2] = {3.4028235e+38f, 0.0f};
 
 // When the cycler has a receiver and its next-message time has come, sends it a type-6 message
 // holding the cycler's world position and its direction (the 0x150 vector negated in x, z zeroed),
-// then schedules the next one a random interval (p670's range) later.
+// then schedules the next one a random interval (messageIntervalRange) later.
 void SendObjectCyclerMessage(ObjectCycler* self)
 {
     SlotMessage loc;
@@ -572,7 +572,7 @@ void SendObjectCyclerMessage(ObjectCycler* self)
         Vu0::Q(loc.va) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-1.0f));
         loc.va.z = 0.0f;
         self->receiver678->desc->receiveMessage(self->receiver678, &loc);
-        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->p670.a, self->p670.b);
+        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
     }
 }
 
@@ -628,7 +628,7 @@ s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* out)
     return 0;
 }
 
-// Picks the cycler's next state: 6 when it is within searchRadius of its anchor point (v5F0), else
+// Picks the cycler's next state: 6 when it is within searchRadius of its anchor point (targetPos), else
 // 0 (and a new check time is drawn) when some contact row has a member, else -1 is set and 5 is
 // returned.
 s32 ChooseObjectCyclerNextState(ObjectCycler* self)
@@ -641,7 +641,7 @@ s32 ChooseObjectCyclerNextState(ObjectCycler* self)
             break;
         }
     }
-    if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->v5F0)))) < self->searchRadius) {
+    if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->targetPos)))) < self->searchRadius) {
         next = 6;
     } else if (touching) {
         next = 0;

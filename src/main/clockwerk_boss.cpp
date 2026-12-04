@@ -175,8 +175,8 @@ void StartJetpack(Jetpack* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 0x1A, g_jetpackLinks);
-    SetFollowObjects((PlacedObject*)self->f6E8, self->f680, self->f680);
-    ((JetpackAimMarker*)self->f650)->frame = self->aimFrame;
+    SetFollowObjects((PlacedObject*)self->follower, self->followTarget, self->followTarget);
+    ((JetpackAimMarker*)self->aimMarker)->frame = self->aimFrame;
     self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
     BuildCombinedBlendAnimation(self, 0xC, 5, (u8*)&self->restWeight, 0, 0, 0, (BlendAnimation**)&self->leanBlend);
     self->restWeight = 1.0f;
@@ -217,14 +217,14 @@ single:
 path2:
     ComputeJetpackAnchor(self, &a, &b);
     b = g_zeroVector;
-    TransformStateToAncestorFrame((PlacedObject*)self->f668, 0, &a, 0, &b, 0);
+    TransformStateToAncestorFrame((PlacedObject*)self->anchorFrame, 0, &a, 0, &b, 0);
     goto tail;
 path3:
     a = *(Vec4*)&self->pos;
     b = g_zeroVector;
 tail:
     SteerColliderTowardPosition(self, &a, g_jetpackAnchorPositionGain, &b, g_jetpackAnchorVelocityGain, f);
-    TurnColliderTowardRotation(self, f, &self->m620, g_jetpackRotationGain);
+    TurnColliderTowardRotation(self, f, &self->targetRot, g_jetpackRotationGain);
 }
 
 
@@ -288,16 +288,16 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     } else {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 0);
     }
-    ComputeObjectMotionInFrame((PlacedObject*)self->f668, 0, &self->pos, &a, 0, 0, 0);
+    ComputeObjectMotionInFrame((PlacedObject*)self->anchorFrame, 0, &self->pos, &a, 0, 0, 0);
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(a));
-    TransformDirectionBetweenFrames(0, (PlacedObject*)self->f668, &d, &d);
+    TransformDirectionBetweenFrames(0, (PlacedObject*)self->anchorFrame, &d, &d);
     wx = d.y * -0.0016666667f;
     wy = d.z * -0.0033333334f;
     f32 k = g_jetpackLeanSmoothing;
     f32 m = 1.0f - k;
     wx = k * wx + m * self->steerRateX;
     wy = k * wy + m * self->steerRateY;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->f668, &((PlacedObject*)self->aimFrame)->worldPos, &tmp);
+    TransformPointBetweenFrames(0, (PlacedObject*)self->anchorFrame, &((PlacedObject*)self->aimFrame)->worldPos, &tmp);
     if (tmp.x < 0.0f) {
         wx = -wx;
     }
@@ -416,7 +416,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vu0::Q(pos) = Vu0::FromFloats(at.x, g_jetpackAimMapY[0] + h * (g_jetpackAimMapY[1] + h * g_jetpackAimMapY[2]),
                                       g_jetpackAimMapZ[0] + w * (g_jetpackAimMapZ[1] + w * g_jetpackAimMapZ[2]));
         TransformPointBetweenFrames((PlacedObject*)self->aimFrame, 0, &pos, &pos);
-        TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &pos, &((PlacedObject*)self->f650)->rot.r[2]);
+        TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &pos, &((PlacedObject*)self->aimMarker)->rot.r[2]);
         ProjectPointToCamera(g_camera, &pos, g_spinningSpriteElement.aim);
         for (i = 0; i < 2; i++) {
             Vec4 dir;
@@ -453,7 +453,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vec4 rel;
         Mat3 tilt;
         Vec4 axis;
-        TransformPointBetweenFrames(0, (PlacedObject*)self->f668, &((PlacedObject*)self->aimFrame)->worldPos, &rel);
+        TransformPointBetweenFrames(0, (PlacedObject*)self->anchorFrame, &((PlacedObject*)self->aimFrame)->worldPos, &rel);
         f32 sx = pad->stickX;
         if (rel.x < 0.0f) {
             sx = -sx;
@@ -476,14 +476,14 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         RotationProductInto(&m1, tilt, face);
         RotationProductInto(&m2, m1, yaw);
         RotationProductInto(&m3, m2, pitch);
-        self->m620 = m3;
+        self->targetRot = m3;
         Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->thirdTurnedPart->worldPos)).q;
         BuildBasisFromXAndZHint(&to, &g_unitZVector, &aim);
-        TransformRotationBetweenFrames(0, (PlacedObject*)self->thirdTurnedPart->linkRecord->p60, &aim, &aim);
+        TransformRotationBetweenFrames(0, (PlacedObject*)self->thirdTurnedPart->linkRecord->followed, &aim, &aim);
         break;
     }
     default:
-        BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->m620);
+        BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->targetRot);
         for (i = 0; i < 2; i++) {
             mats[i] = self->turnedParts[i]->initialRot;
         }
@@ -620,7 +620,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* arg)
         self->steerRateX = 0.0f;
         self->steerRateY = 3.0f;
         ComputeJetpackAnchor((Jetpack*)self, (Vec4*)bufA, (Vec4*)bufB);
-        TransformStateToAncestorFrame((PlacedObject*)self->f668, 0, (Vec4*)bufA, 0, (Vec4*)bufB, 0);
+        TransformStateToAncestorFrame((PlacedObject*)self->anchorFrame, 0, (Vec4*)bufA, 0, (Vec4*)bufB, 0);
         self->desc02()->setVelocity(self, (Vec4*)bufB);
     }
     if (HasLuckyCharm() != 0) {
@@ -698,7 +698,7 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     case JETPACK_MODE_FALL:
         anim = self->fallAnim;
         self->pulseFadeStart = 3.4028235e+38f;
-        SetFollowObjects((PlacedObject*)self->f6E8, self, self);
+        SetFollowObjects((PlacedObject*)self->follower, self, self);
         break;
     }
     self->mode = mode;
@@ -714,7 +714,7 @@ void PlaceJetpackAtAnchor(Jetpack* self)
     u8 bufA[16];
     u8 bufB[16];
     ComputeJetpackAnchor((Jetpack*)self, (Vec4*)bufA, (Vec4*)bufB);
-    TransformStateToAncestorFrame((PlacedObject*)self->f668, 0, (Vec4*)bufA, 0, (Vec4*)bufB, 0);
+    TransformStateToAncestorFrame((PlacedObject*)self->anchorFrame, 0, (Vec4*)bufA, 0, (Vec4*)bufB, 0);
     self->desc02()->setPosition(self, (Vec4*)bufA);
     self->desc02()->setVelocity(self, (Vec4*)bufB);
 }

@@ -10,7 +10,7 @@ void QueueEachScreenElementDraw(void)
         PalScreenElement* o = *p;
         n--;
         if (o->mode != 0) {
-            ElementFn fn = o->vt->m10;
+            ElementFn fn = o->vt->queueDraw;
             if (fn != 0) {
                 fn((ScreenElement*)o);
             }

@@ -6,7 +6,6 @@
 
 #include "common.h"
 
-struct ClearedRecord;
 struct Collider;
 struct CollisionMesh;
 struct CountedArray;
@@ -79,7 +78,7 @@ s32 GetUsableVaultRewards();
 void GetEpisodeBlueprintsReward(u32* out);
 s32 GetMaxLuckyCharms(void);
 void LoseLife(void);
-void ClearRecordBody(ClearedRecord* self);
+void ClearRecordBody(CollisionMesh* self);
 void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst);
 s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 maxOut, KeyedEdge** out);
 PacketWriter* InitGifPacket(PacketWriter* self);

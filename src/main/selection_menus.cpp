@@ -22,6 +22,7 @@
 #include "packet_writer.h"
 #include "font.h"
 #include "game_progress.h"
+#include "level_info.h"
 #include "attachment.h"
 #include "pad_record.h"
 #include "globals.h"
@@ -51,14 +52,6 @@
 
 extern s32 g_previousEpisodeIndex;
 extern s32 g_currentPlacedObject;
-// The entry LookupLevelInfo gives for a choice's level: StartLevelFade fades it when its
-// two words differ.
-struct ChoiceLevelEntry {
-    s32 f0;
-    s32 f4;
-    u8 pad[0x14];
-    s32 f1C;
-};
 // The state-walker keys of each choice (D_00262860): the one walked to, the one targeted.
 struct ChoiceKeys { s32 walkerKey; s32 targetKey; };
 extern ChoiceKeys g_choiceKeys[6];
@@ -301,13 +294,13 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
                 }
             }
             {
-                ChoiceLevelEntry* a = (ChoiceLevelEntry*)LookupLevelInfo(self->choice << 8);
+                LevelInfo* a = (LevelInfo*)LookupLevelInfo(self->choice << 8);
                 s32 flag = 0;
                 if (a != 0) {
-                    flag = (a->f4 != a->f1C);
+                    flag = (a->key.signedWords[1] != a->key.signedWords[7]);
                 }
                 if (flag) {
-                    StartLevelFade((IdentityKey*)a, -1, SCREEN_FADE_STYLE_SLOW);
+                    StartLevelFade(&a->key, -1, SCREEN_FADE_STYLE_SLOW);
                 } else {
                     s2 = 0;
                 }

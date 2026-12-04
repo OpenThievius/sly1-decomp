@@ -732,9 +732,11 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* in, MeshTree* out)
 }
 
 
+// A plane of a tree read from the stream (the value list's, PlaneNode in warp_menu.cpp): its
+// normal, its offset and the two sides' links, each a node index or a leaf mask (bit 31).
 struct LinkedItem {
     u8 pad0[0x10];
-    f32 f10;
+    f32 offset;             // 0x10: the plane's offset along its normal (PlaneNode::offset)
     s32 linkA;
     s32 linkB;
     u8 pad1[0x20 - 0x1C];
@@ -757,7 +759,7 @@ void ReadLinkedItemArray(BufferedStream* src, s32* count, LinkedItem** out)
     for (s32 i = 0; i < *count; i++) {
         LinkedItem* item = &(*out)[i];
         ReadBufferedVector3(src, item);
-        item->f10 = ReadBufferedFloat(src);
+        item->offset = ReadBufferedFloat(src);
 
         s32 v = ReadBufferedU32(src);
         if ((v & 0x80000000) != 0) {

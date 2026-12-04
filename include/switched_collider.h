@@ -188,7 +188,7 @@ struct FollowerObjectSlot {
 // A marker on class 0x19's path (sixteen at 0x874): an object (kind 0, func_001DB110) or a
 // point (kind 1, func_001DB1E8). The object markers form a ring through next, numbered in
 // order from the first (0xAF4); their place on the path is the arc length the path's curve
-// gives (PathCurveVt::m10).
+// gives (PathCurveVt::findNearestPoint).
 struct PathMarker {
     s32 kind;               // 0x00: 0 an object, 1 a point
     void* item;             // 0x04: the object (the point's id for kind 1)
@@ -993,23 +993,23 @@ struct PlayerLinkedCollider : SwitchedCollider {
     void* stateGraph;       // 0x610: the graph of the walker
     StateWalker* stateWalker; // 0x614: the walker on f610 (func_001E5428)
     ObjectPool* pool;       // 0x618: the pool it chooses from (func_001E5888, func_001E5C78)
-    s32 f61C;               // 0x61C
+    s32 cameraAnchor;       // 0x61C: the object the camera's target controller is anchored on while it is switched on (HandlePlayerLinkedColliderActivation)
     void* target;           // 0x620: the object this collider stands for
     void* agent;            // 0x624: the agent found for it
-    s32 f628;               // 0x628
+    s32 pressArmed;         // 0x628: set by message 0x15E of its agent's state player, cleared by 0x15F (HandlePlayerLinkedColliderNotification), as the other switched colliders' flag [inference: no reader in C]
     u8 pad62C[0x630 - 0x62C];
-    s32 f630;               // 0x630
-    s32 f634;               // 0x634: nonzero, the camera looks from the kept object (func_0014A7B8)
+    s32 useOwnRotation;     // 0x630: nonzero, the camera takes its rotation when it is switched on (HandlePlayerLinkedColliderActivation)
+    s32 lookFromKeptObject; // 0x634: nonzero, the camera looks from the kept object (func_0014A7B8)
     s32 linkedCount;        // 0x638: how many linked objects there are
     void* linkedObjects;    // 0x63C: the objects the ids resolve to
     void* linkedIds;        // 0x640: the ids of the linked objects
-    s32 f644;               // 0x644
-    f32 f648;               // 0x648: the angles VectorToAngles takes from the matrix at 0x110
-    f32 f64C;               // 0x64C
-    f32 f650;               // 0x650
-    f32 f654;               // 0x654
-    f32 f658;               // 0x658
-    f32 f65C;               // 0x65C
+    s32 cameraMode;         // 0x644: the mode pushed on the camera's target controller while it is switched on (PushStackValue; UpdateTargetCameraController's switch); 1 at set-up
+    f32 baseYaw;            // 0x648: the angles VectorToAngles takes from the matrix at 0x110 at start; the camera's yaw and pitch are kept within the ranges below around them (UpdateTargetCameraController)
+    f32 basePitch;          // 0x64C
+    f32 pitchMin;           // 0x650: -0.7 at set-up; with pitchMax, a ValueRange
+    f32 pitchMax;           // 0x654: 0.7 at set-up
+    f32 yawMin;             // 0x658: -1.5 at set-up; with yawMax, a ValueRange
+    f32 yawMax;             // 0x65C: 1.5 at set-up
 };
 
 // The vault's reaction groups (Vault::reactionGroups): the lines played as the level's clue
@@ -1077,7 +1077,7 @@ struct SwampSkiff : SwitchedCollider {
     u8 pad66C[0x670 - 0x66C];
     PointObject* carryNode; // 0x670: the point FindUnlitTorchAhead measures from (its world position and pos)
     TikiTorch* targetTorch; // 0x674: the unlit torch ahead it aims its flamethrower at (FindUnlitTorchAhead)
-    void* f678;             // 0x678: the flamethrower record's member while it fires at no torch (ControlSwampSkiff)
+    void* freeFlameMember;  // 0x678: the flamethrower record's member while it fires at no torch (ControlSwampSkiff)
     s32 fuelShots;          // 0x67C: one per piranha caught (UpdatePiranhaAgent), at most g_swampSkiffMaxFuelShots
     s32 litTorchCount;      // 0x680: the torches lit, which g_minigameCountCaption shows
     s32 torchCount;         // 0x684: one per tiki torch (StartTikiTorch)
@@ -1207,13 +1207,13 @@ struct ModeWalker : PathFollower {
     f32 walkerModeTime;     // 0xBB4: the clock when the mode was set
     void* stateGraph;       // 0xBB8: the graph of the walker
     StateWalker* stateWalker;   // 0xBBC: a handle (func_001B6290)
-    PlacedObject* fBC0;     // 0xBC0
-    PlacedObject* fBC4;             // 0xBC4: turned to the camera's side (func_00181078)
+    PlacedObject* aimPart;  // 0xBC0: turned to point at the screen point g_modeWalkerScreenPoint (ControlModeWalker); its position is the pose's (CaptureModeWalkerTarget)
+    PlacedObject* sidePart;         // 0xBC4: turned to the camera's side (func_00181078)
     void* playerFrameObject; // 0xBC8: the object whose frame the player takes
-    PlacedObject* fBCC;     // 0xBCC
-    OwnerSnapshotAttachment* fBD0;        // 0xBD0: the matrix attachment func_00129D00 adds to fBCC
+    PlacedObject* followPart; // 0xBCC: follows a share (g_modeWalkerAimShare) of aimPart's turn through followAttachment, on springs scaled by the pulse (UpdateModeWalkerObject)
+    OwnerSnapshotAttachment* followAttachment;        // 0xBD0: the matrix attachment func_00129D00 adds to followPart; ControlModeWalker sets its offset and turn
     u8 padBD4[0xBE0 - 0xBD4];
-    Vec4 vBE0;             // 0xBE0
+    Vec4 followOffset;     // 0xBE0: followPart's position in aimPart's frame at start (StartModeWalkerObject), turned with aimPart (ControlModeWalker)
     s32 pulseActive;        // 0xBF0: set while the marker pulses
     f32 pulseStartTime;     // 0xBF4: the time the pulse began
     f32 pulseFadeStart;     // 0xBF8: the time the pulse's fade began
@@ -1229,18 +1229,18 @@ struct Jetpack : SwitchedCollider {
     f32 modeStartTime;      // 0x614: the clock when the mode was set
     AnimationPlayer* modeAnimPlayer; // 0x618: the player of the mode's animation (a speed of 0 ends a charm hit at once)
     f32 heading;            // 0x61C: the angle about z of the matrix at 0x620 outside modes 2 to 4 (func_00179A68)
-    Mat3 m620;             // 0x620: the collider's matrix (func_00179A68)
-    void* f650;             // 0x650
+    Mat3 targetRot;        // 0x620: the rotation the collider turns toward (TurnColliderTowardRotation in StepJetpack; func_00179A68 builds it)
+    void* aimMarker;        // 0x650: an object put in aimFrame's frame at start, whose third row ControlJetpack sets to the aimed point there
     void* stateGraph;       // 0x654: the graph of the walker
     void* stateWalker;      // 0x658: the state walker
     u8 pad65C[0x660 - 0x65C];
     void* aimFrame;         // 0x660: the object whose frame the aim is in
     PlacedObject* aimTargetObject; // 0x664: the object whose position func_00179A68 takes into 0x660's frame
-    void* f668;             // 0x668
+    void* anchorFrame;      // 0x668: the object whose frame the anchor points and the aim are taken in (StepJetpack, PlaceJetpackAtAnchor, UpdateJetpack)
     u8 pad66C[0x674 - 0x66C];
     PlacedObject* turnedParts[2]; // 0x674: the two objects func_00179A68 turns toward the aimed point
     PlacedObject* thirdTurnedPart; // 0x67C: a third, turned by its own attachment's frame (func_00179A68)
-    BaseObject* f680;       // 0x680: an object g_jetpackLinks links (func_00124DF8)
+    BaseObject* followTarget; // 0x680: an object g_jetpackLinks links (func_00124DF8): what follower follows (StartJetpack)
     f32 restWeight;         // 0x684: the weight of the neutral animation
     u8 pad688[0x690 - 0x688];
     f32 negXWeight;         // 0x690: the weight of the animation for a negative x aim
@@ -1261,7 +1261,7 @@ struct Jetpack : SwitchedCollider {
     f32 buttonPressTime;    // 0x6DC: the clock when the 0x40 button was last pressed (func_00179A68)
     s32 pressArmed;         // 0x6E0: set by message 0x15E, cleared by 0x15F
     void* playerFrameObject; // 0x6E4: the object whose frame the player takes
-    void* f6E8;             // 0x6E8
+    void* follower;         // 0x6E8: an object that follows followTarget in position and rotation, and the jetpack itself in mode 4 (SetFollowObjects in StartJetpack, SetJetpackMode)
     f32 aimX;               // 0x6EC: the aim's two values, eased by their speeds (func_00179A68)
     f32 aimY;               // 0x6F0: the aim's y value, eased by its rate
     f32 aimRateX;           // 0x6F4: their speeds

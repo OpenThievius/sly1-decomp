@@ -52,11 +52,11 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     u8 pad124[0x130 - 0x124];
     union {
         struct {
-            s32 f130;               // 0x130
+            s32 motionMode;         // 0x130: what the listed object its particles go to takes as its mode (ApplyLookSourceToListedObject): 0 they move (their look direction is filled), 1 still, 2 each has a second end (GenerateSpawnSetupPair) and needs a render slot (EmitParticleChunk, SpawnEffectsFromRecord)
             u8 pad134[0x178 - 0x134];
             s32 randomSecondFrame;  // 0x178: set, each particle gets a random second frame
             u8 pad17C[0x188 - 0x17C];
-            s32 f188;               // 0x188
+            s32 memberId;           // 0x188: the id of the member object (0x18C) ResolveSpawnRecordTargets looks up while effectMode is 0; -1 for none
         };
         CappedWordList words130;    // 0x130: the ids the record reads from the stream
     };
@@ -66,7 +66,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     ParticleRange range19C;       // 0x19C: the range of a particle's second frame
     s32 randomTurn;         // 0x1A4: set, each particle gets a random turn
     u8 pad1A8[0x1B0 - 0x1A8];
-    s32 effectKind;         // 0x1B0: -1 or a value; set, starting the spawner sets f120 (func_00155270); with
+    s32 effectKind;         // 0x1B0: -1 or a value; set, starting the spawner sets effectMode (func_00155270); with
                             // effectMode 1, a record member's point events are kind 0x14 for 4 and 0x24 for 2
                             // (BroadcastPointEvent, NotifyPlayerGroundObject)
     u8 pad1B4[0x1C0 - 0x1B4];
@@ -77,14 +77,16 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     f32 boundsMargin;       // 0x1E8
     u8 pad1EC[0x1F0 - 0x1EC];
     union {
-        f32 f1F0f;          // 0x1F0: kind 24's first parameter
-        s32 f1F0;           // 0x1F0: an effect's i124 takes it (func_001A22C8, func_001A2D30), an object id (func_001A39C8)
+        f32 radius;         // 0x1F0: kind 24's radius, the effect's own (RandomizeEffectSpin); 25 by default (SetSpawnRecordKind)
+        s32 kindFlag;       // 0x1F0: kinds 19 and 23: the effect's i124 (CopyEffectSourceIds, PlaceEffectAtSource)
+        s32 targetId;       // 0x1F0: kind 27: the id of the object it sends messages to (ResolveEffectTarget); -1 by default
     };
     union {
-        s32 i1F4;           // 0x1F4: an effect's i120 (func_001A2D30)
-        f32 f1F4;           // 0x1F4: an effect's rate (func_001A39C8)
+        s32 i1F4;           // 0x1F4: kind 23: the effect's i120 (PlaceEffectAtSource)
+        f32 bounce;         // 0x1F4: kind 24's bounce, the effect's own (RandomizeEffectSpin); 0.8 by default
+        f32 messageRate;    // 0x1F4: kind 27's messages per unit of time, the effect's own (ResolveEffectTarget); 10 by default
     };
-    f32 f1F8;               // 0x1F8: kind 24's third parameter
+    f32 friction;           // 0x1F8: kind 24's friction, the effect's own (RandomizeEffectSpin); 0.8 by default
     u8 pad1FC[0x200 - 0x1FC];
 };
 

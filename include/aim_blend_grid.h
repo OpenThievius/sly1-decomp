@@ -58,14 +58,16 @@ struct BlendAnimationView {
     u8 pad40[0x6C - 0x40];
     void* playerList;       // 0x6C: head of the list of playing animation players
     u8 pad70[0x78 - 0x70];
-    s32 f78;                // 0x78
-    f32 f7C;                // 0x7C: a scale of the poses (func_0012CD78, with f98)
+    s32 key;                // 0x78: Animation::key; StartAimBlendGrid makes a 0 one 1
+    f32 speedScale;         // 0x7C: Animation::speedScale; with out, a scale of the poses
+                            // (SampleAnimationFrameChain)
     u8 pad80[0x98 - 0x80];
-    f32 f98;                // 0x98
+    f32 out;                // 0x98: Animation::out, the clamped kinematic value
     u8 pad9C[0xB8 - 0x9C];
     void* itemWeights;      // 0xB8: the item weights buffer
-    s32 sequenceCount;      // 0xBC: number of key sequences of pC0
-    AnimTimingRef* pC0;              // 0xC0
+    s32 sequenceCount;      // 0xBC: number of key sequences of sequences
+    AnimTimingRef* sequences; // 0xC0: the key sequences (BlendSequence, 12 bytes each) the combined
+                            // blend animation is timed by (BuildCombinedBlendAnimation's keys)
 };
 
 // Samples the chain of objects from o up to top (not included) at time t and scale: the n

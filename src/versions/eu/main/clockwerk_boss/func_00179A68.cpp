@@ -72,7 +72,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vu0::Q(pos) = Vu0::FromFloats(at.x, g_jetpackAimMapY[0] + h * (g_jetpackAimMapY[1] + h * g_jetpackAimMapY[2]),
                                       g_jetpackAimMapZ[0] + w * (g_jetpackAimMapZ[1] + w * g_jetpackAimMapZ[2]));
         TransformPointBetweenFrames((PlacedObject*)self->aimFrame, 0, &pos, &pos);
-        TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &pos, (Vec4*)((u8*)self->f650 + 0xF0));
+        TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &pos, (Vec4*)((u8*)self->aimMarker + 0xF0));
         ProjectPointToCamera(g_camera, &pos, (f32*)((u8*)&g_spinningSpriteElement + 0x580));
         for (i = 0; i < 2; i++) {
             Vec4 dir;
@@ -109,7 +109,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vec4 rel;
         Mat3 tilt;
         Vec4 axis;
-        TransformPointBetweenFrames(0, (PlacedObject*)self->f668, &((PlacedObject*)self->aimFrame)->worldPos, &rel);
+        TransformPointBetweenFrames(0, (PlacedObject*)self->anchorFrame, &((PlacedObject*)self->aimFrame)->worldPos, &rel);
         f32 sx = pad->stickX;
         if (rel.x < 0.0f) {
             sx = -sx;
@@ -132,14 +132,14 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         RotationProductInto(&m1, tilt, face);
         RotationProductInto(&m2, m1, yaw);
         RotationProductInto(&m3, m2, pitch);
-        self->m620 = m3;
+        self->targetRot = m3;
         Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->thirdTurnedPart->worldPos)).q;
         BuildBasisFromXAndZHint(&to, &g_unitZVector, &aim);
-        TransformRotationBetweenFrames(0, (PlacedObject*)self->thirdTurnedPart->linkRecord->p60, &aim, &aim);
+        TransformRotationBetweenFrames(0, (PlacedObject*)self->thirdTurnedPart->linkRecord->followed, &aim, &aim);
         break;
     }
     default:
-        BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->m620);
+        BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->targetRot);
         for (i = 0; i < 2; i++) {
             mats[i] = self->turnedParts[i]->initialRot;
         }

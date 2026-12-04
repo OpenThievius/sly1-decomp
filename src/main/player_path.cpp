@@ -87,9 +87,9 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
     Vec4 dir;
     Vec4 ahead;
     PathCurve* h = path->curve;
-    f32 total = h->vt->m08(h);
-    if (h->vt->m01 != 0) {
-        h->vt->m01(h, *h->times, 0, &start);
+    f32 total = h->vt->endLength(h);
+    if (h->vt->sampleAtTime != 0) {
+        h->vt->sampleAtTime(h, *h->times, 0, &start);
     }
     Vu0::Q(start) = Vu0::NormalizeOr(Vu0::Q(start), Vu0::Q(g_unitXVector));
     s32 i = 0;
@@ -112,10 +112,10 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
             at = WrapModulo(at, total);
         }
         Vec4 behind;
-        if (h->vt->m02 != 0) {
-            h->vt->m02(h, at + g_pathProbeDistance, &ahead, 0);
-            if (h->vt->m02 != 0) {
-                h->vt->m02(h, at - g_pathProbeDistance, &behind, 0);
+        if (h->vt->sampleAtLength != 0) {
+            h->vt->sampleAtLength(h, at + g_pathProbeDistance, &ahead, 0);
+            if (h->vt->sampleAtLength != 0) {
+                h->vt->sampleAtLength(h, at - g_pathProbeDistance, &behind, 0);
             }
         }
         Vu0::Vec d = NormalizeOrElse(Vu0::Sub(Vu0::Vec::Of(ahead), Vu0::Vec::Of(behind)), Vu0::Vec::Of(g_unitZVector));
@@ -165,8 +165,8 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
 
 // What the player watches while it follows the path (+0x2230) in states 0x17 and 0x1B: a record
 // whose second word points to an object with a float at +0x34, and a float at +0x14.
-struct PathWatch { u8 pad00[8]; struct PathWatchTarget* target; u8 pad0C[8]; f32 f14; };
-struct PathWatchTarget { u8 pad00[0x34]; f32 f34; };
+struct PathWatch { u8 pad00[8]; struct PathWatchTarget* target; u8 pad0C[8]; f32 time; };   // an AnimationPlayer: its animation and time
+struct PathWatchTarget { u8 pad00[0x34]; f32 length; };   // the animation's length (Animation::length)
 
 void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3* b, const Vec4* wb, Mat3* out, Vec4* outW,
                             s32 unused6);
@@ -186,7 +186,7 @@ void StepPlayerOnPath(Player* self)
     if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
         PathWatch* w = (PathWatch*)self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
-        f32 t = w->target->f34 - w->f14;
+        f32 t = w->target->length - w->time;
         BlendRotationsWithSpin(dt >? t, dt, 1.0f, &self->rot, &self->angularVelocity, &placed, &g_zeroVector, &goal, 0, 0);
     } else {
         goal = placed;
@@ -203,7 +203,7 @@ extern f32 g_pathFlipDirectionLimit;
 struct PathPad { u8 pad00[0x40]; f32 x; f32 y; };
 
 // The easing ApproachValueWithRamp takes: a rate, then two more values.
-struct PathRamp { f32 rate; f32 f04; f32 f08; f32 f0C; };
+struct PathRamp { f32 rate; f32 endSpeed; f32 rampTime; f32 maxAccel; };   // a RampProfile (ramp_profile.h)
 
 struct Vec4;
 struct RampProfile;
@@ -261,11 +261,11 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         Vu0::Set(self->headingVelocity, Vu0::Zero());
         return;
     }
-    if (holder->vt->m02) {
-        holder->vt->m02(holder, self->pathPos + g_pathProbeDistance, &a, 0);
+    if (holder->vt->sampleAtLength) {
+        holder->vt->sampleAtLength(holder, self->pathPos + g_pathProbeDistance, &a, 0);
     }
-    if (holder->vt->m02) {
-        holder->vt->m02(holder, self->pathPos - g_pathProbeDistance, &b, 0);
+    if (holder->vt->sampleAtLength) {
+        holder->vt->sampleAtLength(holder, self->pathPos - g_pathProbeDistance, &b, 0);
     }
     TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &a, &a);
     TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &b, &b);
@@ -300,17 +300,17 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         BaseObject* frame = path->target->parent;
         PathCurve* guide = path->target->curve;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, &self->worldPos, &c);
-        if (guide->vt->m10) {
-            guide->vt->m10(guide, &c, 0, 0, 0, 0, &t);
+        if (guide->vt->findNearestPoint) {
+            guide->vt->findNearestPoint(guide, &c, 0, 0, 0, 0, &t);
         }
-        t = ClampBetween(t, g_pathProbeDistance, guide->vt->m08(guide) - g_pathProbeDistance);
-        if (guide->vt->m02) {
-            guide->vt->m02(guide, t + g_pathProbeDistance, &c, 0);
+        t = ClampBetween(t, g_pathProbeDistance, guide->vt->endLength(guide) - g_pathProbeDistance);
+        if (guide->vt->sampleAtLength) {
+            guide->vt->sampleAtLength(guide, t + g_pathProbeDistance, &c, 0);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &c, &d);
         ProjectPointToCamera(g_camera, &c, (f32*)&pa);
-        if (guide->vt->m02) {
-            guide->vt->m02(guide, t - g_pathProbeDistance, &c, 0);
+        if (guide->vt->sampleAtLength) {
+            guide->vt->sampleAtLength(guide, t - g_pathProbeDistance, &c, 0);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &c, &d);
         ProjectPointToCamera(g_camera, &c, (f32*)&pb);
@@ -390,8 +390,8 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     PathRamp ramp;
     k = g_pathSpeedEaseRate * g_gameClock.dt;
     ramp.rate = __builtin_fabsf(self->pathBlendEntries[1].speed);
-    ramp.f04 = 0.0f;
-    ramp.f08 = 0.2f;
+    ramp.endSpeed = 0.0f;
+    ramp.rampTime = 0.2f;
     self->pathSpeedEased = -k * vel / ramp.rate + (1.0f - k) * self->pathSpeedEased;
     if (holder->wrap == 0) {
         f32 start;
@@ -410,7 +410,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     self->pathSpeed = -vel;
     self->pathPos += -vel * g_gameClock.dt;
     if (holder->wrap != 0) {
-        self->pathPos = WrapModulo(self->pathPos, holder->vt->m08(holder));
+        self->pathPos = WrapModulo(self->pathPos, holder->vt->endLength(holder));
     }
     if (__builtin_fabsf(vel) < 0.01f) {
         state = 0x18;
@@ -456,8 +456,8 @@ void PinPlayerToPath(Player* self)
         link = &self->contacts4B4;
         row = (ContactRow03*)link;
     }
-    if (self->aimCurve->curve->vt->m02 != 0) {
-        self->aimCurve->curve->vt->m02(self->aimCurve->curve, self->pathPos, &pos, &dir);
+    if (self->aimCurve->curve->vt->sampleAtLength != 0) {
+        self->aimCurve->curve->vt->sampleAtLength(self->aimCurve->curve, self->pathPos, &pos, &dir);
     }
     TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &pos, &pos);
     TransformDirectionBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &dir, &dir);
@@ -511,14 +511,14 @@ void SetPlayerPath(Player* self, TargetVector* path)
         self->boundObject = 0;
         self->aimTarget = 0;
         TransformPointBetweenFrames(0, (PlacedObject*)path->parent, &self->worldPos, &pos);
-        if (path->curve->vt->m10 != 0) {
-            path->curve->vt->m10(path->curve, &pos, 0, 0, 0, 0, &self->aimCurvePos);
+        if (path->curve->vt->findNearestPoint != 0) {
+            path->curve->vt->findNearestPoint(path->curve, &pos, 0, 0, 0, 0, &self->aimCurvePos);
         }
     }
     PlaceOnPathAt(self, path, &rot, self->aimCurvePos);
     self->desc02()->setRotation(self, &rot);
-    if (path->curve->vt->m02 != 0) {
-        path->curve->vt->m02(path->curve, self->aimCurvePos, &pos, 0);
+    if (path->curve->vt->sampleAtLength != 0) {
+        path->curve->vt->sampleAtLength(path->curve, self->aimCurvePos, &pos, 0);
     }
     TransformPointBetweenFrames((PlacedObject*)path->parent, self, &pos, &local);
     Vu0::Q(local) = Vu0::Sub(Vu0::Q(local), Vu0::Q(self->climbHandPoint));

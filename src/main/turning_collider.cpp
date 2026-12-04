@@ -111,28 +111,17 @@ void SetTurningColliderLinkFlag(TurningCollider* self, s32 a1)
     }
 }
 
-struct FollowProbe {
-    u8 pad00[0x50];
-    s32 active;
-    u8 pad54[0x60 - 0x54];
-    Vec4 v60;
-    Vec4 v70;
-    f32 length;
-    u8 pad84[0xD0 - 0x84];
-    f32 nearestTime;
-};
-
 // Builds a probe segment for the part: if the object's link record has flag 0x20, the probe runs
 // from a point radius below the part's position, back along the direction from the link record's
-// anchor object toward the link's point, for that distance minus 15. Leaves active at 0 when there
+// anchor object toward the link's point, for that distance minus 15. Leaves valid at 0 when there
 // is no link or the distance is under 0.0001.
 // The floats stand among the other parameters where retail's callers evaluate them: the EE passes
 // them in their own registers, so only a caller's code shows their place.
-void BuildPartProbeTowardLink(void* unused0, PlacedObject* self, void* unused2, PlacedObject* obj, f32 radius, FollowProbe* out)
+void BuildPartProbeTowardLink(void* unused0, PlacedObject* self, void* unused2, PlacedObject* obj, f32 radius, FootProbe* out)
 {
     Vec4 pos;
     Vec4 dir;
-    out->active = 0;
+    out->valid = 0;
     LinkRecord* rec = obj->linkRecord;
     if (rec != 0 && (rec->flags & 0x20) != 0) {
         TransformPointBetweenFrames(obj, 0, (Vec4*)&rec->q60[0], &pos);
@@ -145,16 +134,16 @@ void BuildPartProbeTowardLink(void* unused0, PlacedObject* self, void* unused2, 
             Vu0::Q(dir) = Vu0::DivX(Vu0::Q(dir), len);
         }
         f32 dist = Vu0::ToFloatMoved(len) - 15.0f;
-        out->length = dist;
+        out->distance = dist;
         if (dist < 0.0001f) {
             return;
         }
         u128 base = Vu0::MulAddX(Vu0::Q(self->worldPos), Vu0::Q(g_unitZVector), Vu0::Scalar(-radius));
         u128 tip = Vu0::MulAddX(base, Vu0::Q(dir), Vu0::Scalar(-dist));
-        Vu0::Q(out->v70) = tip;
-        out->active = 1;
-        Vu0::Q(out->v60) = base;
-        out->nearestTime = 3.40282347e+38f;
+        Vu0::Q(out->pointB) = tip;
+        out->valid = 1;
+        Vu0::Q(out->pointA) = base;
+        out->span.time[0] = 3.40282347e+38f;
     }
 }
 
@@ -432,11 +421,11 @@ void ApplyTurningColliderDrive(TurningCollider* self)
     Vec4 w;
     Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(*pivot));
     Vu0::Q(v) = Vu0::Cross(Vu0::Q(self->angularAcceleration), Vu0::Q(arm));
-    ConstrainColliderVector(self, &self->v440, &v, &v, 0);
+    ConstrainColliderVector(self, &self->linearAnchor, &v, &v, 0);
     AddColliderForce(self, &v);
     Vu0::Q(w) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(arm));
     Vu0::Q(v) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(w));
-    ConstrainColliderVector(self, &self->v440, &v, &v, 0);
+    ConstrainColliderVector(self, &self->linearAnchor, &v, &v, 0);
     AddColliderForce(self, &v);
 }
 
@@ -599,7 +588,7 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* c, 
     f32 out1;
     f32 out2;
     Vu0::Q(d0) = Vu0::Sub(Vu0::Q(*(Vec4*)self->probeVertex), Vu0::Q(c->end[e].point));
-    Vu0::Q(d1) = Vu0::Sub(Vu0::Q(c->end[0].v30), Vu0::Q(c->end[1].v30));
+    Vu0::Q(d1) = Vu0::Sub(Vu0::Q(c->end[0].velocity), Vu0::Q(c->end[1].velocity));
     cur = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(d0), Vu0::Q(self->worldRot.r[2])));
     push = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(d1), Vu0::Q(c->normal))) / w;
     A.w = *(ThreeWords*)self->restRamp;
@@ -614,7 +603,7 @@ void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* c, 
     push = push + ClampToMagnitude(out1 - push, g_gameClock.dt * (B.f[0] - B.f[1]) / B.f[2]);
 apply:
     ContactEnd03* end = &c->end[e];
-    Vu0::Q(end->v30) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->v30).q, Vu0::Scalar(-push), Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->headingWeight), RemoveAlong(Vu0::RotateMembers(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q), Vu0::Vec::Of(c->normal).q));
+    Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push), Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->headingWeight), RemoveAlong(Vu0::RotateMembers(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q), Vu0::Vec::Of(c->normal).q));
 }
 
 struct PooledContact;

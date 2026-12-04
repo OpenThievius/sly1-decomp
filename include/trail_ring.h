@@ -10,8 +10,9 @@
 
 struct AnimRecord;
 
-// A point of the ring: the time it was added, its alpha, and the ribbon's two edges.
-struct TrailPoint { f32 time; f32 alpha; u8 pad8[8]; f32 v10[4]; f32 v20[4]; };
+// A point of the ring: the time it was added (0x00), its alpha (0x04), and the ribbon's two edges:
+// firstEdge (0x10) and secondEdge (0x20), the points AddTrailPoint stores and DrawTrailRibbon draws.
+struct TrailPoint { f32 time; f32 alpha; u8 pad8[8]; f32 firstEdge[4]; f32 secondEdge[4]; };
 
 // The ring of up to 0x40 points a trail keeps: the placed object it follows (its 0x2A8 is read),
 // the oldest live one at +0x08, the next free at +0x0C (ResetTrailRing empties it), and the
@@ -37,8 +38,8 @@ struct TrailRing {
         Vec4 ageAlphaCurve;        // 0x50: the same as StartPlayer sets it (g_caneTrailAgeAlphaCurve)
     };
     TrailPoint elems[0x40]; // 0x60
-    Vec4 vC60;             // 0xC60: the position of the last update (func_001C29F8)
-    Mat3 mC70;             // 0xC70: and its rotation
+    Vec4 lastPos;          // 0xC60: the position of the last update (func_001C29F8)
+    Mat3 lastRot;          // 0xC70: and its rotation
 };
 typedef char check_TrailRing[sizeof(TrailRing) == 0xCA0 ? 1 : -1];
 

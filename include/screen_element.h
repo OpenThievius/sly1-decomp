@@ -62,11 +62,11 @@ struct ScreenElementMethods {
     void (*setTopOfStack)(ScreenElement* self, s32 top);           // 0x0C: told it is (1) or is no longer (0) the top of a stack (func_001E9498)
     void (*handlePad)(ScreenElement* self, PadRecord* pad);        // 0x10: the pad, while the top of the stack (func_001E9108)
     void (*reset)(ScreenElement* self);                            // 0x14: setMode(self, 0) (func_001AA8C8)
-    void (*m06)(ScreenElement* self);                              // 0x18: role not shown
-    void (*m07)(ScreenElement* self);                              // 0x1C: role not shown
+    void (*pushed)(ScreenElement* self);                           // 0x18: it was pushed on an element stack (PushStackElement)
+    void (*popped)(ScreenElement* self);                           // 0x1C: it was popped off it (PopStackElement)
     void (*setText)(ScreenElement* self, const char* text);        // 0x20: func_001AA4F0
     void (*draw)(ScreenElement* self);                             // 0x24: func_001AA790
-    void (*m10)(ScreenElement* self);                              // 0x28: role not shown
+    void (*queueDraw)(ScreenElement* self);                        // 0x28: queue its draw while shown (QueueEachScreenElementDraw)
     f32 (*slideInTime)(ScreenElement* self);                       // 0x2C: seconds to slide in
     f32 (*holdTime)(ScreenElement* self);                          // 0x30: seconds to stay, 0 for always
     f32 (*slideOutTime)(ScreenElement* self);                      // 0x34: seconds to slide out

@@ -7,11 +7,11 @@ void StartModeWalkerObject(ModeWalker* self)
     ResolveObjectLinks(self, 0xA, g_modeWalkerLinks);
     self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
 
-    AddMatrixAttachment((PlacedObject*)self->fBCC, 5, (Attachment**)&self->fBD0);
-    ((u8*)self->fBD0)[0x10] = 9;
-    ((u8*)self->fBD0)[0x11] = 9;
-    ((PlacedObject*)self->fBCC)->desc02()->chooseActiveAttachments((PlacedObject*)self->fBCC);
-    TransformPointBetweenFrames(0, (PlacedObject*)self->fBC0, (Vec4*)((u8*)self->fBCC + 0x140), (Vec4*)((u8*)self + 0xBE0));
+    AddMatrixAttachment((PlacedObject*)self->followPart, 5, (Attachment**)&self->followAttachment);
+    ((u8*)self->followAttachment)[0x10] = 9;
+    ((u8*)self->followAttachment)[0x11] = 9;
+    ((PlacedObject*)self->followPart)->desc02()->chooseActiveAttachments((PlacedObject*)self->followPart);
+    TransformPointBetweenFrames(0, (PlacedObject*)self->aimPart, (Vec4*)((u8*)self->followPart + 0x140), (Vec4*)((u8*)self + 0xBE0));
     SetModeWalkerMode(self, 1);
     self->paceChangeTime = 3.4028234663852886e+38f;
     u8* base = (u8*)&g_spinningSpriteElement;

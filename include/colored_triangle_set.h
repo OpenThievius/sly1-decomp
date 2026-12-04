@@ -35,11 +35,11 @@ struct ColoredTriangleSet : BaseObject {
     f32 minX;               // 0x40
     f32 minY;               // 0x44
     u8 pad48[0x4C - 0x48];
-    f32 f4C;                // 0x4C: 1.0
+    f32 minW;               // 0x4C: 1.0: the w of the low corner (minX, minY, -, minW), as each point's
     f32 maxX;               // 0x50
     f32 maxY;               // 0x54
     u8 pad58[0x5C - 0x58];
-    f32 f5C;                // 0x5C: 1.0
+    f32 maxW;               // 0x5C: 1.0: the w of the high corner
     f32 width;              // 0x60: maxX - minX
     TriangleList lists[5];  // 0x64
 };

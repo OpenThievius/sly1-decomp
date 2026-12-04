@@ -136,7 +136,7 @@ slot that the axis of MatrixToAxisAngle reuses (80(sp)); the near miss differs o
   register, so in sched1's order the weight's slot store comes after the vmulx: local-alloc then
   ranks row 1 before the weight (the weight lives longer) and the product does not tie to it.
   After the call before them, the memory unit issues row 0, row 1, row 2, v (priority 30) and
-  then one of the loads of `self->fBC0`, `fBCC`, `fBD0` (26, 26, 25) or the slot store per
+  then one of the loads of `self->aimPart`, `followPart`, `followAttachment` (26, 26, 25) or the slot store per
   cycle; the vmulx issues two cycles after row 2. The store (weight 0 or -1) beats an equal
   load (+1), so it must rank below all three: priority 24 or less. Its priority is 26 because
   the loads of the `parent` fields passed to TransformDirectionBetweenFrames (`lw a0, 24(v1)`,
@@ -1979,12 +1979,12 @@ variable set before the guards is needed. The notes below are kept as they were 
 - Three products of one weight, `up * 100`, `pos + side * 100`, `pos + last * 100`, are one
   qmtc2 (CSE folds the Scalars' identical asm) but each Scalar keeps its own store to the
   helper's slot. With the weight named once (`u128 s = Scalar(100.0f)` for the first two),
-  sched1 has nothing to issue between the up vector's load, its vmulx and the store to v850:
+  sched1 has nothing to issue between the up vector's load, its vmulx and the store to testPoint:
   the chain's quantity lives 4 (2 * 4 refs * 2 / 4 = 4) and outranks the side chain
   (load, vmaddx, the difference: 9 refs over 18, 3), so the up chain takes vf1 and the side
   chain vf2, retail's swapped. Written `Scalar(100.0f)` in each expression, the second slot
   store is ready after the up vector's load (the load reads memory the first store wrote,
-  the second store waits for it) and sched1 issues it between the load and the store to v850:
+  the second store waits for it) and sched1 issues it between the load and the store to testPoint:
   the up chain lives 6 (2.67), the side chain is allocated first and takes vf1, and the up
   chain, overlapping it by the widened insn, takes vf2, as retail's. The emulation of
   block_alloc (build/swarm/mech-149760/lalloc.py, mech-149760 worktree) on both `.lreg` dumps

@@ -194,11 +194,11 @@ void StartModeWalkerObject(ModeWalker* self)
     StartPathFollower(self);
     ResolveObjectLinks(self, 0xA, g_modeWalkerLinks);
     self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
-    AddMatrixAttachment(self->fBCC, 5, (Attachment**)&self->fBD0);
-    self->fBD0->mode0 = 9;
-    self->fBD0->mode1 = 9;
-    self->fBCC->desc02()->chooseActiveAttachments(self->fBCC);
-    TransformPointBetweenFrames(0, self->fBC0, &self->fBCC->worldPos, &self->vBE0);
+    AddMatrixAttachment(self->followPart, 5, (Attachment**)&self->followAttachment);
+    self->followAttachment->mode0 = 9;
+    self->followAttachment->mode1 = 9;
+    self->followPart->desc02()->chooseActiveAttachments(self->followPart);
+    TransformPointBetweenFrames(0, self->aimPart, &self->followPart->worldPos, &self->followOffset);
     SetModeWalkerMode(self, 1);
     self->paceChangeTime = 3.4028234663852886e+38f;
     AimReticle* base = &g_spinningSpriteElement;
@@ -271,24 +271,24 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
             u128 n = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(m.r[2]), Vu0::Q(*(Vec4*)g_camera->rotation)), *(u128*)&self->worldRot.r[1]);
             Vu0::Q(m.r[1]) = n;
             Vu0::Q(m.r[0]) = Vu0::Cross(n, Vu0::Q(m.r[2]));
-            TransformRotationBetweenFrames(0, (PlacedObject*)(self->fBC4->parent), &m, &m);
-            ApproachRotationWithRamp(&self->fBC4->rot, &m, (RampProfile*)g_walkerRotationRamp, dt, &m, 0);
-            (*(FrameFn**)self->fBC4)[34](self->fBC4, &m);
+            TransformRotationBetweenFrames(0, (PlacedObject*)(self->sidePart->parent), &m, &m);
+            ApproachRotationWithRamp(&self->sidePart->rot, &m, (RampProfile*)g_walkerRotationRamp, dt, &m, 0);
+            (*(FrameFn**)self->sidePart)[34](self->sidePart, &m);
             UnprojectCameraPoint(g_camera, (f32*)g_modeWalkerScreenPoint, &pos);
-            Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->fBC0->worldPos));
+            Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->aimPart->worldPos));
             BuildBasisFromXAndZHint(&d, &g_unitZVector, &m);
-            TransformRotationBetweenFrames(0, (PlacedObject*)(self->fBC0->parent), &m, &m);
-            (*(FrameFn**)self->fBC0)[34](self->fBC0, &m);
-            u128 v = Vu0::Q(self->vBE0);
+            TransformRotationBetweenFrames(0, (PlacedObject*)(self->aimPart->parent), &m, &m);
+            (*(FrameFn**)self->aimPart)[34](self->aimPart, &m);
+            u128 v = Vu0::Q(self->followOffset);
             u128 rot = Vu0::RotateUntied(m, v);
             Vu0::Q(d) = Vu0::MulX(Vu0::Sub(rot, v), Vu0::ScalarAt(g_modeWalkerAimShare));
             Mat3 m2;
             Vec4 k;
-            TransformDirectionBetweenFrames((PlacedObject*)self->fBC0->parent, (PlacedObject*)self->fBCC->parent, &d, &self->fBD0->pos);
-            MultiplyMatrices3x3(&self->fBC0->initialRot, &m, &m2);
-            TransformRotationBetweenFrames((PlacedObject*)self->fBC0->parent, (PlacedObject*)self->fBCC->parent, &m2, &m2);
+            TransformDirectionBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &d, &self->followAttachment->pos);
+            MultiplyMatrices3x3(&self->aimPart->initialRot, &m, &m2);
+            TransformRotationBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &m2, &m2);
             MatrixToAxisAngle(&m2, &angle, &k);
-            BuildAxisAngleMatrix(&k, g_modeWalkerAimShare * angle, &self->fBD0->rot);
+            BuildAxisAngleMatrix(&k, g_modeWalkerAimShare * angle, &self->followAttachment->rot);
             ClearRootTries(self);
         }
     }
@@ -329,8 +329,8 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
     if (v < lo) x = lo;
     else if (hi < v) x = hi;
     else x = v;
-    SetScaledPositionSpring(self->fBCC, x * g_modeWalkerPositionSpring);
-    SetScaledRotationSpring(self->fBCC, x * g_modeWalkerRotationSpring);
+    SetScaledPositionSpring(self->followPart, x * g_modeWalkerPositionSpring);
+    SetScaledRotationSpring(self->followPart, x * g_modeWalkerRotationSpring);
     if (self->pulseActive != 0 && self->walkerMode != 2 && g_gameClock.time - self->pulseFadeStart > 2.0f) self->pulseActive = 0;
 }
 
@@ -356,7 +356,7 @@ void RecomputeModeWalker(ModeWalker* self)
         Mat3 m1;
         Mat3 m2;
         PathCurve* curve = self->path->curve;
-        void (*fn)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->m01;
+        void (*fn)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtTime;
         if (fn) {
             fn(curve, self->pathTime, &pos, &dir);
         }
@@ -426,13 +426,13 @@ void ApplyModeWalkerTint(ModeWalker* o, void* a, void* b)
 }
 
 // Captures the path follower's pose into outv and stores the owner's worldPos of
-// the object at fBC0 after it, as the pose's position (offset 0x10).
+// aimPart after it, as the pose's position (offset 0x10).
 
 void CaptureModeWalkerTarget(ModeWalker* self, void* outv)
 {
     Vec4* out = &((ColliderPose*)outv)->position;
     CapturePathFollowerPose((PathFollower*)self, (ColliderPose*)outv);
-    *out = self->fBC0->worldPos;
+    *out = self->aimPart->worldPos;
 }
 
 // Gives 1 (blocked) unless the walker is in mode 1 with no pulse running and the pad select flag

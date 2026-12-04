@@ -17,15 +17,17 @@ struct ObjectSubGroup;
 // reads from the stream.
 struct ObjectSubGroup : PlacedObject {
     s32 selected;           // 0x2D0: FindActiveObjectSubGroup returns the first group with it set
-    void* f2D4;             // 0x2D4: set means the object has something to do after its children
+    void* requiresKey;      // 0x2D4: set: at start the group's whole tree is taken out of its parent
+                            // while the level's key (LEVEL_FLAG_KEY) is not found, and reaching it ends
+                            // a best-time run (StartObjectSubGroup, StartObjectSubGroupFinish) [inference]
     s32 exitsLevel;         // 0x2D8
     s32 nearCheck;          // 0x2DC: tested before the player counts as near (func_001F4AE0)
     s32 finishesTimedRun;   // 0x2E0
     s32 state;              // 0x2E4: cleared by the load
     f32 stateStartTime;     // 0x2E8
-    s32 f2EC;               // 0x2EC: four values func_001E4C48 reads from the stream
-    void* f2F0;             // 0x2F0: the points ReadMeshTables reads
-    s32 f2F4;               // 0x2F4
+    s32 meshPointCount;     // 0x2EC: the mesh tables ReadMeshTables reads: the points' count,
+    void* meshPoints;       // 0x2F0  the points,
+    s32 meshLinkCount;      // 0x2F4  and the links' count
     void* faceTree;         // 0x2F8: and the links (the face tree)
     LevelInfo* levelEntry; // 0x2FC: the level entry it shows (GetLevelIdByKey)
     s32 defaultFadeValue;   // 0x300

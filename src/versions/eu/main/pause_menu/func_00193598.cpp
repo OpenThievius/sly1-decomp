@@ -33,26 +33,26 @@ void* GetMenuChoiceLabel(s32 x, s32 index)
             id = row->textIds[IsPadPatternEnabled(g_saveData) == 0];
             break;
         case 15:
-            id = row->textIds[(g_saveData->u19EC & 0x80) != 0];
+            id = row->textIds[(g_saveData->optionBits & 0x80) != 0];
             break;
         case 16:
-            id = row->textIds[(g_saveData->u19EC & 0x40) != 0];
+            id = row->textIds[(g_saveData->optionBits & 0x40) != 0];
             break;
         case 24:
-            id = row->textIds[(g_saveData->u19EC & 0x200) != 0];
+            id = row->textIds[(g_saveData->optionBits & 0x200) != 0];
             break;
         case 25:
-            id = row->textIds[(g_saveData->u19EC & 0x400) != 0];
+            id = row->textIds[(g_saveData->optionBits & 0x400) != 0];
             break;
         case 26:
-            id = row->textIds[(g_saveData->u19EC & 0x800) != 0];
+            id = row->textIds[(g_saveData->optionBits & 0x800) != 0];
             break;
         }
         break;
     case 0: {
         s32 n = index - 10;
         CardSlot* slot = &D_eu_00265CD0[n];
-        if (slot->f0C != 0.0f) {
+        if (slot->totalTime != 0.0f) {
             out = D_eu_0026B530[n];
             FormatGameSummary(&slot->data, (u16*)out);
         } else {

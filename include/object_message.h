@@ -26,7 +26,7 @@ struct ObjectMessage {
 struct SlotMessage {
     union {
         s32 kind;           // 0x00
-        s32 flags;          // 0x00: what func_0012D5D0 fills (1 owner, 4 qb, 8|0x10 f30, 0x20 f38)
+        s32 flags;          // 0x00: what func_0012D5D0 fills (1 owner, 4 qb, 8|0x10 scale, 0x20 linkedObject)
     };
     void* owner;            // 0x04
     u8 pad08[0x10 - 0x08];
@@ -38,9 +38,12 @@ struct SlotMessage {
         Quad16 qb;          // 0x20
         Vec4 vb;           // 0x20
     };
-    f32 f30;                // 0x30: func_0012D5D0 (event 48, with flags 0x18); a zone's f620 (kind 9, func_0013D278)
+    f32 scale;              // 0x30: a scale (flags 8 and 0x10): func_0012D5D0's event 48; an effect spawner
+                            // takes it as its effects' scale (SpawnMessage::scale); a zone's f620 (kind 9,
+                            // func_0013D278)
     f32 radius;             // 0x34: the zone's radius (kind 9, func_0013D278)
-    void* f38;              // 0x38: func_0012D5D0 (event 48, flag 0x20)
+    void* linkedObject;     // 0x38: an object found by id (flag 0x20, func_0012D5D0's event 48), which an
+                            // effect spawner keeps as its record's found2 (SpawnMessage)
     u8 pad3C[0x50 - 0x3C];
 };
 

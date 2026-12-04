@@ -188,7 +188,7 @@ struct TrackedTargetChoice {
     u8 pad00[0x0C];
     s32 cnt;            // 0x0C
     u8 pad10[0x84];
-    s32 s94;            // 0x94
+    s32 candidateCount; // 0x94: the candidates from bestTarget on ChooseBestTargetCandidate weighs
     BaseObject* bestTarget; // 0x98: the best candidate ChooseBestTargetCandidate finds
 };
 struct TargetLaunchFrame {
@@ -307,7 +307,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             InitIdentityMatrix((Mat4*)&m);
             dir = Vu0::Q(g_zeroVector);
         } else {
-            m = *(Mat4R*)part->m40;
+            m = *(Mat4R*)part->frame;
             range.lo = MinB(part->endWeight, part->startWeight);
             range.hi = MaxB(part->endWeight, part->startWeight);
             poly.y = (part->endWeight - part->startWeight) / (part->endDistance - part->startDistance);
@@ -331,7 +331,7 @@ void RefreshOscillatorFrames(Oscillator* self)
             InvertMatrix4x4(&m, &inv);
             dir = Vu0::TransformRows(Vu0::Q(inv.r[0]), Vu0::Q(inv.r[1]), Vu0::Q(inv.r[2]), Vu0::Q(inv.r[3]), dir, 1.0f);
             if (mesh->matrix != 0) {
-                *(Mat4A*)&m = MultiplyMatrices(*(Mat4A*)part->m40, *(Mat4A*)mesh->matrix);
+                *(Mat4A*)&m = MultiplyMatrices(*(Mat4A*)part->frame, *(Mat4A*)mesh->matrix);
             }
         }
         for (s32 i = 0; i < mesh->blockCount; i++) {
@@ -430,10 +430,10 @@ void RefreshOscillatorFrames(Oscillator* self)
 struct OscillatorSweepEntry {
     s32 kind;               // 0x00: 0 for an axis entry
     u8 pad04[0x10 - 0x04];
-    Vec4 v10;              // 0x10: the axis
-    Vec4 v20;              // 0x20
+    Vec4 waveAxis;         // 0x10: the axis along which the point's position adds to the phase
+    Vec4 cosineA;          // 0x20: the amplitude of the cosine term (OscillatorEntry::cosineA)
     u8 pad30[0x40 - 0x30];
-    Vec4 v40;              // 0x40
+    Vec4 sineA;            // 0x40: and of the sine term
     u8 pad50[0x64 - 0x50];
     f32 scale;              // 0x64
     f32 frequency;          // 0x68: how fast the phase advances with the game clock
@@ -471,13 +471,13 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 time, Vec4* in, Vec4* d
         if (period < time) {
             continue;
         }
-        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(base, Vu0::Vec::Of(e->v10))) * scale + g_gameClock.time * e->frequency + e->phaseOffset;
+        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(base, Vu0::Vec::Of(e->waveAxis))) * scale + g_gameClock.time * e->frequency + e->phaseOffset;
         f32 sn, cs;
         ComputeSinCos(phase * 6.2831855f, &sn, &cs);
         u128 c = Vu0::FromFloatAt(cs);
-        pos = Vu0::MulAddX2(pos, Vu0::Vec::Of(e->v20), WeightOf(c), Vu0::Vec::Of(e->v40), Vu0::Vec::Scalar(sn));
+        pos = Vu0::MulAddX2(pos, Vu0::Vec::Of(e->cosineA), WeightOf(c), Vu0::Vec::Of(e->sineA), Vu0::Vec::Scalar(sn));
         if (outB != 0) {
-            other = Vu0::MulAddX2(other, Vu0::Vec::Of(e->v20), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(e->v40), WeightOf(c));
+            other = Vu0::MulAddX2(other, Vu0::Vec::Of(e->cosineA), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(e->sineA), WeightOf(c));
         }
     }
     if (outA != 0) {
@@ -507,8 +507,8 @@ void ComputeOscillatorMaxDisplacement(Oscillator* self, Vec4* out)
         switch (e->kind) {
         case 0: {
             f32* d = &span.x;
-            f32* a = &e->v20.x;
-            f32* b = &e->v40.x;
+            f32* a = &e->cosineA.x;
+            f32* b = &e->sineA.x;
             for (s32 k = 0; k < 3; k++) {
                 d[k] = Fpu::Sqrt(a[k] * a[k] + b[k] * b[k]);
             }
@@ -582,11 +582,17 @@ struct OscillatorEntry {
     s32 kind;               // 0x00: 0 a sine, 1 a noise blend
     s32 frame;              // 0x04: the frames it writes (Oscillator's framesA and framesB)
     u8 pad08[0x10 - 0x08];
-    Vec4 v10;              // 0x10: kind 1: the axis turned by the first matrix
-    Vec4 v20;              // 0x20: kind 1: the first matrix's axis
-    Vec4 v30;              // 0x30: kind 1: a NoiseBlend (the second angle)
-    Vec4 v40;              // 0x40
-    Vec4 v50;              // 0x50
+    Vec4 turnAxis;         // 0x10: kind 1: the axis turned by the first matrix
+    union {
+        Vec4 cosineA;      // 0x20: kind 0: the cosine term's vector of the frames A rows
+        Vec4 tiltAxis;     // 0x20: kind 1: the first matrix's axis
+    };
+    union {
+        Vec4 cosineB;      // 0x30: kind 0: the cosine term's vector of the frames B rows
+        Vec4 angleNoise;   // 0x30: kind 1: a NoiseBlend (the second angle)
+    };
+    Vec4 sineA;            // 0x40: kind 0: the sine term's vector of the frames A rows
+    Vec4 sineB;            // 0x50: kind 0: the sine term's vector of the frames B rows
     s32 row;                // 0x60: kind 0: the first of the two rows it writes
     f32 scale;              // 0x64
     f32 frequency;          // 0x68: how fast the phase advances with the game clock
@@ -622,32 +628,32 @@ void EvaluateOscillator(Oscillator* self)
             Vec4 a;
             Vec4 b;
             s32 row = e->row;
-            Vu0::Set(a, Vu0::MulXSum(Vu0::Vec::Of(e->v20), WeightOf(c), Vu0::Vec::Of(e->v40), Vu0::Vec::Scalar(sn)).q);
+            Vu0::Set(a, Vu0::MulXSum(Vu0::Vec::Of(e->cosineA), WeightOf(c), Vu0::Vec::Of(e->sineA), Vu0::Vec::Scalar(sn)).q);
             fa->r[row].x = a.x;
             fa->r[row].y = a.y;
             fa->r[row].z = a.z;
-            Vu0::Set(a, Vu0::MulXSum(Vu0::Vec::Of(e->v20), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(e->v40), WeightOf(c)).q);
+            Vu0::Set(a, Vu0::MulXSum(Vu0::Vec::Of(e->cosineA), Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(e->sineA), WeightOf(c)).q);
             fa->r[row + 1].x = a.x;
             fa->r[row + 1].y = a.y;
             fa->r[row + 1].z = a.z;
-            Vu0::Set(b, Vu0::MulXSum(Vu0::Vec::Of(e->v30), WeightOf(c), Vu0::Vec::Of(e->v50), Vu0::Vec::Scalar(sn)).q);
+            Vu0::Set(b, Vu0::MulXSum(Vu0::Vec::Of(e->cosineB), WeightOf(c), Vu0::Vec::Of(e->sineB), Vu0::Vec::Scalar(sn)).q);
             fb->r[row].x = b.x;
             fb->r[row].y = b.y;
-            Vu0::Vec p = Vu0::Vec::Of(e->v30);
+            Vu0::Vec p = Vu0::Vec::Of(e->cosineB);
             Vu0::Vec w = WeightOf(c);
-            Vu0::Set(b, Vu0::MulXSum(p, Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(e->v50), w).q);
+            Vu0::Set(b, Vu0::MulXSum(p, Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(e->sineB), w).q);
             fb->r[row + 1].x = b.x;
             fb->r[row + 1].y = b.y;
             break;
         }
         case 1: {
-            f32 angle = EvaluateNoiseBlend((NoiseBlend*)&e->v30);
+            f32 angle = EvaluateNoiseBlend((NoiseBlend*)&e->angleNoise);
             Mat3 m;
             Mat3 turn;
             Vec4 axis;
             f32 tilt = EvaluateNoiseBlend((NoiseBlend*)e->blend80);
-            BuildAxisAngleMatrix(&e->v20, tilt, &turn);
-            Vu0::Set(axis, Vu0::Rotate(turn, Vu0::Vec::Of(e->v10)).q);
+            BuildAxisAngleMatrix(&e->tiltAxis, tilt, &turn);
+            Vu0::Set(axis, Vu0::Rotate(turn, Vu0::Vec::Of(e->turnAxis)).q);
             BuildAxisAngleMatrix(&axis, angle, &m);
             fa->r[0].x = m.r[0].x - 1.0f;
             fa->r[0].y = m.r[0].y;
@@ -1118,7 +1124,7 @@ void LoadObjectSubGroup(ObjectSubGroup* self, void* s3)
         f(self);
     }
     self->state = 0;
-    ReadMeshTables(s3, &self->f2EC, &self->f2F0, &self->f2F4, &self->faceTree);
+    ReadMeshTables(s3, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
     s32 i = 0;
     ReadPropertyRecords(self, s3);
     s32 n = ReadBufferedS16((BufferedStream*)s3);
@@ -1135,7 +1141,7 @@ void LoadObjectSubGroup(ObjectSubGroup* self, void* s3)
     }
 }
 
-// Starts an object sub group: starts each of its items (slots 15 and 16) and, when f2D4 is set
+// Starts an object sub group: starts each of its items (slots 15 and 16) and, when requiresKey is set
 // and the current entry's flag 2 is clear, calls slot 3 on the top object of its tree.
 void StartObjectSubGroup(ObjectSubGroup* self)
 {
@@ -1149,7 +1155,7 @@ void StartObjectSubGroup(ObjectSubGroup* self)
         BaseObject* e2 = self->items[i];
         e2->desc->start(e2);
     }
-    if (self->f2D4 != 0) {
+    if (self->requiresKey != 0) {
         s32* g = (s32*)(void*)g_currentLevel;
         if ((g[0] & 2) == 0) {
             BaseObject* a = self;
@@ -1193,7 +1199,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
 
     key = (BaseObject*)GetActiveSwitchedCollider();
     if (g_timerCaption.state == 2
-        && (self->finishesTimedRun != 0 || self->f2D4 != 0
+        && (self->finishesTimedRun != 0 || self->requiresKey != 0
             || (g_saveData->levelIndex == 0 && (u8)GetLevelIdByKey(self->levelEntry) == 1))) {
         FinishBestTimeRun(&g_timerCaption);
         SetObjectSubGroupState(self, 2);
@@ -1489,7 +1495,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
     if (self->partMode != 1 && self->partMode != 4) {
         return;
     }
-    if (((SwitchedCollider*)target)->desc05()->isImmuneToHit((SwitchedCollider*)target, self->rec.f04) != 0) {
+    if (((SwitchedCollider*)target)->desc05()->isImmuneToHit((SwitchedCollider*)target, self->rec.hitKind) != 0) {
         return;
     }
     s32 far = 1;
@@ -1505,7 +1511,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
         return;
     }
     result = 0;
-    if (self->rec.f04 == HIT_KIND_PIT) {
+    if (self->rec.hitKind == HIT_KIND_PIT) {
         if (0.0f < target->velocity.z) {
             return;
         }
@@ -1563,14 +1569,14 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
             }
         }
     }
-    InitHitRequest((HitRequest*)&hit, self->rec.f04, self);
+    InitHitRequest((HitRequest*)&hit, self->rec.hitKind, self);
     PrepareTrackedNodeHit(&self->rec, (void*)result, (HitRequest*)&hit);
     ((SwitchedCollider*)target)->desc05()->applyHit((SwitchedCollider*)target, &hit);
     FreePooledContactChain((World*)self->world, (BodyContact*)result);
 }
 
-// Initialises the tracked-node record: its owner, f04 = 0 and f08 = 150.
-void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b) { a->owner = b; a->f04 = HIT_KIND_KNOCKBACK; a->f08 = 150.0f; }
+// Initialises the tracked-node record: its owner, a knockback hit kind and f08 = 150.
+void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b) { a->owner = b; a->hitKind = HIT_KIND_KNOCKBACK; a->f08 = 150.0f; }
 
 // Fills the tracker's node list: the owner's children of class 0x7E or 0x6E, then the objects
 // found by each stored key (AddTrackedNode filters those). Called when the tracker starts.
@@ -1605,7 +1611,7 @@ void FillTrackedNodes(ContactTrackerRecord* self)
 void ReturnPlayerToTrackedNode(TrackedTargetChoice* ctx, Player* self)
 {
     TargetLaunchFrame f;
-    ChooseBestTargetCandidate(self, ctx->s94, &ctx->bestTarget, (TargetHit*)f.a, &f.distance);
+    ChooseBestTargetCandidate(self, ctx->candidateCount, &ctx->bestTarget, (TargetHit*)f.a, &f.distance);
     if (ctx->cnt != 0) {
         ComputeTargetArc(self, (TargetArcSource*)f.a, 0.0f, 0, (Vec4*)f.b, 0);
         self->desc02()->setPosition(self, (Vec4*)f.b);
@@ -1624,7 +1630,7 @@ void ReturnPlayerToTrackedNode(TrackedTargetChoice* ctx, Player* self)
 void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* a1, HitRequest* out)
 {
     GetActiveSwitchedCollider();
-    s32 v = self->f04;
+    s32 v = self->hitKind;
     out->context = self;
     out->kind = v;
     out->callback = (void (*)(void))ReturnPlayerToTrackedNode;

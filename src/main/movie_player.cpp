@@ -392,7 +392,7 @@ void LaunchContactListObjectWithoutGravity(ContactListGlider* self, PlacedObject
 {
     LaunchContactListObject(self, target, offset);
     u128 speed = Vu0::ScalarAt(self->speed6F0);
-    Vu0::Q(self->v700) = Vu0::MulX(Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)), speed);
+    Vu0::Q(self->goalVelocity) = Vu0::MulX(Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)), speed);
 }
 
 // Steps the collider, then adds a force that pulls its velocity toward the target velocity
@@ -403,7 +403,7 @@ void StepContactListObjectWithoutGravity(ContactListGlider* self, f32 dt)
     Vec4 t;
     StepCollider(self, dt);
     Vu0::Q(t) = Vu0::FromFloat(dt);
-    Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->v700), Vu0::Q(self->velocity)), Vu0::Q(t));
+    Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->goalVelocity), Vu0::Q(self->velocity)), Vu0::Q(t));
     ClampVectorLength(&accel, &accel, self->rate6F4);
     AddColliderForce(self, &accel);
 }
@@ -472,15 +472,15 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
         ComputeObjectFrameAtTime(self->anchorObject, 0, g_movieFrameLookahead <? remain, &pos, &rot, 0, 0);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         s32 still = 0;
-        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->v700))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->v700))) < 0.0001f
-            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->v700))) < 0.0001f) {
+        if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->goalVelocity))) < 0.0001f
+            && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->goalVelocity))) < 0.0001f
+            && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->goalVelocity))) < 0.0001f) {
             still = 1;
         }
         if (still) {
             Vu0::Q(vel) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f / remain), Vu0::Q(self->velocity), Vu0::Scalar(-0.5f));
         } else {
-            vel = self->v700;
+            vel = self->goalVelocity;
         }
         Vec4 outPos;
         Vec4 outVel;
@@ -506,7 +506,7 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
             u128 s = Vu0::Scalar(-1.0f);
             u128 b = Vu0::Q(rest);
             u128 a = Vu0::Q(g_currentWorld->gravity);
-            u128 t = Vu0::ScalarAt(self->f6F8);
+            u128 t = Vu0::ScalarAt(self->bankScale);
             Vu0::Q(rest) = Vu0::MulXSum(a, s, b, t);
             BuildBasisFromXAndZHint(&self->velocity, &rest, &self->rot);
         }

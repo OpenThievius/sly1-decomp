@@ -39,7 +39,8 @@ struct PlayingSound {
     s32 pitchBase;          // 0x70: the entry's pitch from GetSoundPitchBase, cached
     f32 nextTime;           // 0x74: when an ambient repeat plays next
     union { U64P bytes; f32 value; } interval;  // 0x78: the ambient repeat interval, < 0 for none
-    union { U64P bytes; f32 value; } f80;       // 0x80
+    union { U64P bytes; f32 value; } ambientDistance;  // 0x80: the low and high distance from the listener
+                            // a repeat without an object is placed at (ScheduleAmbientSoundRecord)
     u8 pad88[8];
     s32 Clamp(s32 v, s32 lo, s32 hi)
     {

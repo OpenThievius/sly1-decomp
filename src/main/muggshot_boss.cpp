@@ -161,7 +161,7 @@ void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* args, void* arg2)
         DeferredRequest request;
         FillMemory(&request, 0, 0x80);
         request.group = 0xD;
-        request.f04 = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(args->point)), Vu0::Q(args->weights)));
+        request.depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(args->point)), Vu0::Q(args->weights)));
         request.arg = self;
         request.callback = (void*)DrawMuggshotBossMarkerRing;
         QueueDeferredRequest(&request);

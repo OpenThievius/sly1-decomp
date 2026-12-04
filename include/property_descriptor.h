@@ -28,7 +28,9 @@ struct PropertyDescriptor {
         sptr getter;        // 0x0C: when read (func_001C15D8): the field's offset (flags 2), the
                             // getter's offset in the object's table, or (flags 4) the getter
     };
-    sptr f10;               // 0x10: func_001C15D8 (flags 1) keeps it in a property reference
+    sptr method;            // 0x10: the function a callable reference calls (flags 1): ReadPropertyValue
+                            // (func_001C15D8) keeps it with argCount and the object; the flag-1
+                            // records FillObjectPropertyTable fills hold script functions here
     union {
         s32 argCount;       // 0x14: how many values the setter takes
         sptr putter;        // 0x14: when written (func_001C1F20): the field's offset (flags 0x10),

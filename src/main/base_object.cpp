@@ -580,7 +580,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* out)
         if ((void*)n->fn == (void*)RunScriptEventHandler && (BaseObject*)n->arg == self) {
             if (n->k2 == key) {
                 if (key >= 8) return 1;
-                else if (key >= 6) { s32* q = p[0]; return ((ScriptEventArg*)n->p0C)->value == *q; }
+                else if (key >= 6) { s32* q = p[0]; return ((ScriptEventArg*)n->eventArg)->value == *q; }
                 else return 1;
                 // Not reached. Retail's code keeps the loop notes of the compiled-out macro
                 // (docs/toolchain/cse.md, "A reload after an if whose body returns").

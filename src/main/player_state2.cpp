@@ -1099,8 +1099,8 @@ void UpdatePlayerInAir(Player* p)
             break;
         }
         PathCurve* t = p->targetTrack->curve;
-        if (t->vt->m01 != 0) {
-            t->vt->m01(t, p->trackPos, &b, 0);
+        if (t->vt->sampleAtTime != 0) {
+            t->vt->sampleAtTime(t, p->trackPos, &b, 0);
         }
         TransformPointAtTime((PlacedObject*)p->targetTrack->parent, 0, ((OwnerSnapshotAttachment*)p->selfPoseSource)->time18 - g_gameClock.time, &b, 0, 0, 0);
         ((OwnerSnapshotAttachment*)p->selfPoseSource)->pos = b;

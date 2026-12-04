@@ -28,15 +28,15 @@ struct PooledObject : Collider {
     void* watchedAnimation; // 0x574: not read here
     void* watched;        // 0x578: the object whose message (kind 6) clears it (slot 13)
     union {
-        s32 f57C;           // 0x57C: zeroed when the state leaves 2
+        s32 holderBits;     // 0x57C: the same, cleared as an integer when the state leaves 2
         Collider* holder;   // 0x57C: in state 2, the object it follows (func_0014F270)
     };
     union {
-        s32 f580;           // 0x580: zeroed when the state leaves 2
+        s32 flightTimeBits; // 0x580: the same, cleared as an integer when the state leaves 2
         f32 flightTime;     // 0x580: thrown, the time it takes to reach its holder at holdSpeed (ThrowHeldPooledObject)
     };
     union {
-        s32 f584;           // 0x584
+        s32 holdHeightBits; // 0x584: the same, cleared as an integer when the state leaves 2
         f32 holdHeight;     // 0x584: in state 2, its height above the holder (func_0014F270)
     };
     void* taker;          // 0x588: the class 0x23 object that took it (func_0014FEC0; func_0014FBE0)

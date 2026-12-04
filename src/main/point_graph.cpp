@@ -65,13 +65,14 @@ struct HitRequest;
 struct Agent;
 
 struct ObjectPool;
-// The object a seeking agent of kind 0x10 keeps at 0xC2C: a method table, and at 0x618 what
-// func_001A8820 tests a request's argument against.
+// The object a seeking agent of kind 0x10 keeps at 0xC2C: a method table, and at 0x618 the object
+// pool func_001A8820 looks a request's source up in [inference: a PlayerLinkedCollider, whose
+// pool is at 0x618].
 typedef void (*ChildFn)(void* self);
 struct SeekPartner {
     ChildFn* vtbl;
     u8 pad04[0x618 - 0x04];
-    void* p618;
+    void* pool;             // 0x618: an ObjectPool (IsObjectInPool, ApplyHitToSeekingAgent)
 };
 struct BufferedStream;
 // Notification 0x13: its source and an id.
@@ -477,7 +478,7 @@ s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* arg)
     self->requestInPool = 0;
     self->requestKind = arg->kind;
     if (arg->kind == HIT_KIND_KNOCKBACK && arg->source != 0) {
-        if (IsObjectInPool((ObjectPool*)((SeekPartner*)self->partner)->p618, (BaseObject*)arg->source)) {
+        if (IsObjectInPool((ObjectPool*)((SeekPartner*)self->partner)->pool, (BaseObject*)arg->source)) {
             self->requestInPool = 1;
         }
     }
@@ -1165,7 +1166,7 @@ void LoadPointGraph(PointGraphObject* o, Stream8A* in)
         s32 a;
         GraphFace* f = (GraphFace*)((u8*)m->faces + (e << 5));
         ReadBufferedVector3((BufferedStream*)in, f);
-        f->f10 = ReadBufferedFloat((BufferedStream*)in);
+        f->planeOffset = ReadBufferedFloat((BufferedStream*)in);
         a = ReadBufferedS16((BufferedStream*)in);
         if (a == -1) {
             f->neighbourA = 0;
@@ -1402,9 +1403,9 @@ void LoadTextPointObject(TextPointObject* self, void* other)
     ReadBufferedString((BufferedStream*)other, &self->text);
 }
 
-// Sets both of the text point's fields at 0x54 and 0x58 to 0.5.
+// Sets the text point's label alpha and label scale (0x54, 0x58) to 0.5.
 void ResetTextPointToHalf(TextPointObject* self)
 {
-    self->f54 = 0.5f;
-    self->f58 = 0.5f;
+    self->labelAlpha = 0.5f;
+    self->labelScale = 0.5f;
 }

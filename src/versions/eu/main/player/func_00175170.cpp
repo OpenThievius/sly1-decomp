@@ -376,10 +376,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->pathFlipped = 1;
                 break;
             default: {
-                if (s->vt->m02 != 0) {
-                    s->vt->m02(s, self->pathPos + g_pathProbeDistance, &a, 0);
-                    if (s->vt->m02 != 0) {
-                        s->vt->m02(s, self->pathPos - g_pathProbeDistance, &b, 0);
+                if (s->vt->sampleAtLength != 0) {
+                    s->vt->sampleAtLength(s, self->pathPos + g_pathProbeDistance, &a, 0);
+                    if (s->vt->sampleAtLength != 0) {
+                        s->vt->sampleAtLength(s, self->pathPos - g_pathProbeDistance, &b, 0);
                     }
                 }
                 TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &a, &a);
@@ -399,8 +399,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     self->pathPos = ClampPathPosition(len, s->lengths[0] + g_pathStartMargin, s->lengths[s->count - 1] - g_pathFinishMargin);
                 }
             }
-            if (s->vt->m02 != 0) {
-                s->vt->m02(s, self->pathPos, &a, 0);
+            if (s->vt->sampleAtLength != 0) {
+                s->vt->sampleAtLength(s, self->pathPos, &a, 0);
             }
             TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &a, &a);
             TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &b);
@@ -464,8 +464,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 Vec4 dir;
                 Vec4 tan;
                 PathCurve* s = track->curve;
-                if (s->vt->m01 != 0) {
-                    s->vt->m01(s, self->trackPos, 0, &tan);
+                if (s->vt->sampleAtTime != 0) {
+                    s->vt->sampleAtTime(s, self->trackPos, 0, &tan);
                 }
                 TransformDirectionBetweenFrames((PlacedObject*)track->parent, 0, &tan, &dir);
                 dir.z = 0.0f;
@@ -942,7 +942,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                             OnOffObject* p = self->forcedOnOffObject;
                             p->desc->reparent(p, self->targetPoint->parent);
                             self->forcedOnOffObject->orbitsPoint = 1;
-                            self->forcedOnOffObject->v400 = *(Vec4*)&self->targetPoint->pos;
+                            self->forcedOnOffObject->orbitCentre = *(Vec4*)&self->targetPoint->pos;
                             self->forcedOnOffObject->orbitRadius = self->targetPoint->radius5C;
                         }
                     }

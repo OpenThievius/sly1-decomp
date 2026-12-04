@@ -110,11 +110,11 @@ void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* rd)
     }
     self->minX = ReadBufferedFloat((BufferedStream*)rd);
     self->minY = ReadBufferedFloat((BufferedStream*)rd);
-    self->f4C = 1.0f;
+    self->minW = 1.0f;
     self->maxX = ReadBufferedFloat((BufferedStream*)rd);
     self->maxY = ReadBufferedFloat((BufferedStream*)rd);
     self->width = self->maxX - self->minX;
-    self->f5C = 1.0f;
+    self->maxW = 1.0f;
     m = 0;
     for (; m < 5; m++) {
         TriangleColor* p = (TriangleColor*)FindAnimRecord(m + 0x48E);

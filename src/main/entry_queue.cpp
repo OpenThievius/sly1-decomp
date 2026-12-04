@@ -105,7 +105,7 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* n, Vec4* out, f32* ou
         TransformPointBetweenFrames(0, (PlacedObject*)n->parent, &s1->pos, &a);
         {
             PathCurve* curve = ((PathCurveObject*)n)->curve;
-            void (*fn)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->m10;
+            void (*fn)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestPoint;
             if (fn)
             {
                 fn(curve, &a, 0, &a, &b, 0, 0);
@@ -243,10 +243,10 @@ void StartNextQueueEntry(EntryQueue* self)
             GetNodeAnchorAndHeading(self, obj, &pos, 0);
             TransformPointBetweenFrames(0, (PlacedObject*)p->targetTrack->parent, &pos, &pos);
             PathCurve* d = p->targetTrack->curve;
-            if (d->vt->m10 == 0) {
+            if (d->vt->findNearestPoint == 0) {
                 break;
             }
-            d->vt->m10(d, &pos, 0, 0, 0, &self->targetTrackPos, 0);
+            d->vt->findNearestPoint(d, &pos, 0, 0, 0, &self->targetTrackPos, 0);
         }
         goto done;
     }
@@ -256,10 +256,10 @@ void StartNextQueueEntry(EntryQueue* self)
         GetNodeAnchorAndHeading(self, obj, &pos, 0);
         TransformPointBetweenFrames(0, (PlacedObject*)p->aimCurve->parent, &pos, &pos);
         PathCurve* d = p->aimCurve->curve;
-        if (d->vt->m10 == 0) {
+        if (d->vt->findNearestPoint == 0) {
             break;
         }
-        d->vt->m10(d, &pos, 0, 0, 0, 0, &self->targetPathPos);
+        d->vt->findNearestPoint(d, &pos, 0, 0, 0, 0, &self->targetPathPos);
         goto done;
     }
     case 4:
@@ -531,8 +531,8 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                     Rail* r = p->targetTrack;
                     PathCurve* s = r->curve;
                     BaseObject* frame = r->parent;
-                    if (s->vt->m01 != 0) {
-                        s->vt->m01(s, p->trackPos, &a, &b);
+                    if (s->vt->sampleAtTime != 0) {
+                        s->vt->sampleAtTime(s, p->trackPos, &a, &b);
                     }
                     TransformPointBetweenFrames((PlacedObject*)frame, 0, &a, &c);
                     TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &b, &d);
@@ -546,10 +546,10 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                         f32 back;
                         if (self->targetTrackPos < p->trackPos) {
                             fwd = p->trackPos - self->targetTrackPos;
-                            back = s->vt->m07(s) + self->targetTrackPos - p->trackPos;
+                            back = s->vt->endTime(s) + self->targetTrackPos - p->trackPos;
                         } else {
                             back = self->targetTrackPos - p->trackPos;
-                            fwd = s->vt->m07(s) + p->trackPos - self->targetTrackPos;
+                            fwd = s->vt->endTime(s) + p->trackPos - self->targetTrackPos;
                         }
                         if (fwd < back) {
                             flip = 1;
@@ -573,11 +573,11 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
             return;
         case 7: {
             PathCurve* s = p->aimCurve->curve;
-            if (s->vt->m02 != 0) {
-                s->vt->m02(s, p->pathPos + g_pathProbeDistance, &a, 0);
+            if (s->vt->sampleAtLength != 0) {
+                s->vt->sampleAtLength(s, p->pathPos + g_pathProbeDistance, &a, 0);
                 s = p->aimCurve->curve;
-                if (s->vt->m02 != 0) {
-                    s->vt->m02(s, p->pathPos - g_pathProbeDistance, &b, 0);
+                if (s->vt->sampleAtLength != 0) {
+                    s->vt->sampleAtLength(s, p->pathPos - g_pathProbeDistance, &b, 0);
                 }
             }
             TransformPointBetweenFrames((PlacedObject*)p->aimCurve->parent, 0, &a, &a);
@@ -597,10 +597,10 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                 f32 back;
                 if (self->targetPathPos < p->pathPos) {
                     fwd = p->pathPos - self->targetPathPos;
-                    back = s->vt->m08(s) + self->targetPathPos - p->pathPos;
+                    back = s->vt->endLength(s) + self->targetPathPos - p->pathPos;
                 } else {
                     back = self->targetPathPos - p->pathPos;
-                    fwd = s->vt->m08(s) + p->pathPos - self->targetPathPos;
+                    fwd = s->vt->endLength(s) + p->pathPos - self->targetPathPos;
                 }
                 if (fwd < back) {
                     flip = 1;

@@ -185,7 +185,7 @@ struct __attribute__((aligned(16))) SpawnBlock { Quad16 q[8]; };
 struct __attribute__((aligned(16))) SpawnTail { Quad16 q[4]; };
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 struct SpawnFlags { s32 z; s32 b; s32 c; SpawnFlags() { FillMemory(this, 0, sizeof(*this)); } };
-struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 self_copy; u8 pad1[0x30]; Quad16 a1_copy; u8 pad2[0x30]; SpawnBlock blk; s32 f120; u8 pad3[0x8C]; SpawnTail tail; u8 pad4[0x10]; };
+struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 self_copy; u8 pad1[0x30]; Quad16 a1_copy; u8 pad2[0x30]; SpawnBlock blk; s32 effectMode; u8 pad3[0x8C]; SpawnTail tail; u8 pad4[0x10]; };
 
 void InitSpawnRecord(void* mem);
 void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* flags);
@@ -264,7 +264,9 @@ void InitSpawnRecord(void* p);
 
 struct RampProfile;
 
-struct ScaledDrawFrame { Quad16 q0; u8 pad1[0x30]; Quad16 m40[4]; u8 pad2[0x10]; Quad16 m90[4]; };
+// The frame DrawScalingVolume builds: the uniform scale about the origin, the placed object's
+// transform, and their product, which is copied back over the transform and drawn.
+struct ScaledDrawFrame { Quad16 q0; u8 pad1[0x30]; Quad16 transform[4]; u8 pad2[0x10]; Quad16 product[4]; };
 
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
@@ -634,7 +636,7 @@ void LoadEffectSpawner(EffectSpawner* self, BufferedStream* count)
     if (index != -1) {
         PathCurve* obj = CreatePathCurve(index);
         self->rec->curve20 = obj;
-        void (*fn)(PathCurve* self, BufferedStream* stream) = obj->vt->m00;
+        void (*fn)(PathCurve* self, BufferedStream* stream) = obj->vt->read;
         if (fn != 0) {
             fn(obj, count);
         }
@@ -672,7 +674,7 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
     PostLoadPlacedObject(self);
     if (self->key2F8 == -1 && self->id304 == -1 && self->id30C == -1 && self->id300 == -1) {
         EffectSpawnerRecord* p = self->rec;
-        if (p->kind != 3 && (p->effectMode != 0 || p->f188 == -1)) goto tail;
+        if (p->kind != 3 && (p->effectMode != 0 || p->memberId == -1)) goto tail;
     }
     s2 = GetOwnSpawnRecord(self, 1);
     if (self->id2F8[0] != -1) {
@@ -1176,16 +1178,16 @@ void SetEffectSpawnerContinuous(EffectSpawner* a0, s32 a1)
 void SetSpawnRecordKind(EffectSpawnerRecord* self,s32 kind)
 {
     self->effectKind=kind;
-    FillMemory(&self->f1F0,0,12);
+    FillMemory(&self->radius,0,12);
     if (kind!=24) {
         if (kind==27) {
-            self->f1F0=-1;
-            self->f1F4=10.0f;
+            self->targetId=-1;
+            self->messageRate=10.0f;
         }
     } else {
-        self->f1F0f=25.0f;
-        self->f1F4=0.8f;
-        self->f1F8=0.8f;
+        self->radius=25.0f;
+        self->bounce=0.8f;
+        self->friction=0.8f;
     }
 }
 
@@ -1292,7 +1294,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* p, f32 chance
         if (e == 0) {
             return;
         }
-        ((EffectStartFn)e->vt->m00)(e, at, 0, size);
+        ((EffectStartFn)e->vt->init)(e, at, 0, size);
         if (snd != 0) {
             snd->surfaceEffectTime = g_gameTime;
         }
@@ -1707,14 +1709,14 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qu
         (*(F0*)cls)(it, s1, c->found2, f);
         f32 f1 = c->poly1;
         if (f1 != 0.0f || c->poly2 != 0.0f) {
-            it->m30[1] = f1;
-            it->m30[2] = c->poly2;
+            it->scaleCurve[1] = f1;
+            it->scaleCurve[2] = c->poly2;
         }
         *(Quad16*)&it->qA0 = q2[i];
         it->start = v5[i];
         it->life = v6[i] - v5[i];
         *(Quad16*)&it->q40 = self->q110;
-        FillLookDirectionBlock(&it->fB0, (LookSource*)self);
+        FillLookDirectionBlock(&it->drag, (LookSource*)self);
         if (c->found0) it->i20 = c->found0;
         if (s7) {
             it->rotation[0] = s7->worldRot.r[0];
@@ -1725,12 +1727,12 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qu
             EffectOwner* o = (EffectOwner*)CreateEffect(c->trailKind, 0);
             if (!o) break;
             typedef void (*F1)(f32, EffectOwner*, void*, s32);
-            F1 fn = (F1)((Effect*)o)->vt->m00;
-            fn(it->m30[0] * 0.5f, o, &it->pos, 0);
+            F1 fn = (F1)((Effect*)o)->vt->init;
+            fn(it->scaleCurve[0] * 0.5f, o, &it->pos, 0);
             SetTrailSegmentAnchor(o, 1, it);
         }
         {
-            if (it->vt->m01) ((void (*)(Effect*, EffectSpawnerRecord*))it->vt->m01)(it, self);
+            if (it->vt->applySpawnerRecord) ((void (*)(Effect*, EffectSpawnerRecord*))it->vt->applySpawnerRecord)(it, self);
         }
     }
     if (IsListEmpty(&node->list558)) {
@@ -1779,7 +1781,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qua
     if (!set) {
         World* world = g_currentWorld;
         if (world->listedRecordPool.head == 0) return;
-        if (self->f130 == 2) {
+        if (self->motionMode == 2) {
             if (world->renderSlotPool.head == 0) return;
         }
         set = ResetFirstListedObject(world);
@@ -1955,7 +1957,7 @@ void SpawnEffectsFromRecord(s32 a, EffectSpawnerRecord* b, void* c)
     if (b->effectMode == 1) {
         SpawnRecordEffects(b, (EffectOwnerSlot*)c, a, (Quad16*)f.out[0], (Quad16*)f.out[1], (f32*)f.out[2], (f32*)f.out[3]);
     } else {
-        if (b->f130 == 2) {
+        if (b->motionMode == 2) {
             GenerateSpawnSetupPair(a, b, &f, (SpawnSetup*)f.pair);
         } else {
             f.pair[0] = 0;
@@ -1978,7 +1980,7 @@ void SpawnEffectsAt(Quad16* self, Quad16* a1, s32 a2, SpawnTail* a3, SpawnBlock*
     f.blk = *a4;
     p.b = a5;
     p.c = a6;
-    f.f120 = 1;
+    f.effectMode = 1;
     f.tail = *a3;
     SpawnEffectsFromRecord(a2, (EffectSpawnerRecord*)&f, &p);
 }
@@ -2020,7 +2022,7 @@ void SpawnBriefEffectAt(void* a0, PlacedObject* a1, f32 f)
 {
     Effect* o = (Effect*)CreateEffect(4, 0);
     if (o != 0) {
-        ((EffectStartFn)o->vt->m00)(o, a0, 0, f);
+        ((EffectStartFn)o->vt->init)(o, a0, 0, f);
         o->life = 0.75f;
         if (a1->oscillatorPart != 0) {
             o->oscillator = a1->oscillatorPart->owner;
@@ -2077,7 +2079,7 @@ struct SpawnTargetRecord {
     SpawnLink* links;       // 0x24
     f32 total;              // 0x28
     u8 pad2C[0x120 - 0x2C];
-    s32 f120;               // 0x120
+    s32 effectMode;         // 0x120: EffectSpawnerRecord::effectMode; the member's id is looked up while it is 0
     u8 pad124[0x188 - 0x124];
     s32 targetId;           // 0x188: the id of the target object
     MemberTargetObject* targetObject; // 0x18C: the object the id names
@@ -2090,7 +2092,7 @@ struct SpawnTargetOwner { u8 pad00[0x14]; void* world; };
 // times half the distance) summed into total.
 void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner)
 {
-    if (rec->f120 == 0 && rec->targetId != -1) {
+    if (rec->effectMode == 0 && rec->targetId != -1) {
         rec->targetObject = (MemberTargetObject*)FindFirstObjectById((World*)owner->world, 0x104, rec->targetId, owner);
     }
     if (rec->kind == 3) {
@@ -2295,8 +2297,8 @@ void LoadRecordMember(RecordMember* self, void* stream)
     if (idx != -1) {
         EffectSpawnerRecord* n = GetOwnedSpawnRecord(self, 1);
         n->curve20 = CreatePathCurve(idx);
-        if (n->curve20->vt->m00 != 0) {
-            n->curve20->vt->m00(n->curve20, (BufferedStream*)stream);
+        if (n->curve20->vt->read != 0) {
+            n->curve20->vt->read(n->curve20, (BufferedStream*)stream);
         }
     }
     EffectSpawnerRecord* q = self->rec;
@@ -2329,7 +2331,7 @@ void ResolveRecordMemberTargets(RecordMember* self)
         c = self->rec;
         if (c->kind != 3) {
             if (c->effectMode != 0) goto tail_c;
-            if (c->f188 == -1) goto tail;
+            if (c->memberId == -1) goto tail;
         }
     }
 
@@ -2468,11 +2470,11 @@ struct __attribute__((aligned(16))) SpawnRecordView {
     u8 pad14[0x20 - 0x14];
     union {
         Quad16 q20;         // 0x20: a point (kind 0), the first end (kind 1)
-        Vec4 v20;
-        u8* p20;            // 0x20: an object whose point at +0x18 is used (kind 2)
+        Vec4 point;         // 0x20: kind 0's point, kind 1's first corner of its box (EffectSpawnerRecord::box20), where the sound plays
+        u8* object;         // 0x20: an object whose point at +0x18 is used (kind 2)
     };
-    Vec4 v30;              // 0x30: the second end (kind 1)
-    Vec4 v40;              // 0x40: kind 4's point
+    Vec4 farCorner;        // 0x30: kind 1's other corner; the sound plays half-way between the two
+    Vec4 meshExtent;       // 0x40: kind 4's mesh's extent (MeshData::extent, read last by ReadSpawnMesh), where the sound plays
     u8 pad50[0x60 - 0x50];
     Quad16 q60;             // 0x60
     u8 pad70[0x78 - 0x70];
@@ -2482,14 +2484,14 @@ struct __attribute__((aligned(16))) SpawnRecordView {
     f32 fA0;                // 0xA0
     f32 fA4;                // 0xA4
     u8 padA8[0x120 - 0xA8];
-    s32 f120;               // 0x120
+    s32 effectMode;         // 0x120: EffectSpawnerRecord::effectMode: 0 scales the spawn by the message's scale, 1 takes it as each effect's scale
     u8 pad124[0x140 - 0x124];
     Quad16 q140;            // 0x140
     u8 pad150[0x1D0 - 0x150];
-    f32 f1D0;               // 0x1D0
-    f32 f1D4;               // 0x1D4
+    f32 scaleMin;           // 0x1D0: the range each effect's scale is drawn from (SpawnEffectParams), both set to the message's scale
+    f32 scaleMax;           // 0x1D4
     u8 pad1D8[0x1E0 - 0x1D8];
-    s32 f1E0;               // 0x1E0
+    s32 found2;             // 0x1E0: the third object the ids name (SpawnEffectParams::found2), which the message can replace
     u8 pad1E4[0x200 - 0x1E4];
 };
 
@@ -2502,7 +2504,7 @@ struct SpawnMessage {
     Quad16 q20;             // 0x20: flag 4
     f32 scale;              // 0x30: flags 8 and 0x10
     f32 percent;            // 0x34: flag 8, when scale is 0
-    s32 f38;                // 0x38: flag 0x20
+    s32 found2;             // 0x38: flag 0x20: the record's third found object in effect mode 1
     void* frame;            // 0x3C: flag 0x40
     s32 count;              // 0x40: flag 0x80
 };
@@ -2564,7 +2566,7 @@ void HandleSpawnMessage(void* self, void* body)
         if (!(m->flags & 1)) rec.target = (s32)((BaseObject*)self)->parent;
     }
     if (m->flags & 8) {
-        if (rec.f120 == 0) {
+        if (rec.effectMode == 0) {
             f32 t = m->scale;
             f32 s;
             if (t == 0.0f) s = m->percent * 0.01f;
@@ -2585,11 +2587,11 @@ void HandleSpawnMessage(void* self, void* body)
             StoreQuadword((u128*)q, ScaleQuadword(q0, *(s128*)&qb));
         }
     }
-    if (rec.f120 == 1) {
+    if (rec.effectMode == 1) {
         if (m->flags & 0x10) {
-            rec.f1D4 = rec.f1D0 = m->scale;
+            rec.scaleMax = rec.scaleMin = m->scale;
         }
-        if (m->flags & 0x20) rec.f1E0 = m->f38;
+        if (m->flags & 0x20) rec.found2 = m->found2;
     }
     void* cp;
     if (((HoldingMember*)self)->chained != 0) {
@@ -2604,21 +2606,21 @@ void HandleSpawnMessage(void* self, void* body)
     if (((HoldingMember*)self)->soundParams != 0) {
         switch (rec.kind) {
         case 0:
-            v = rec.v20;
+            v = rec.point;
             break;
         case 1:
             Vu0::Q(half) = Vu0::FromFloat(0.5f);
-            Vu0::Q(v) = Vu0::MulXSum(Vu0::Q(rec.v20), Vu0::Q(half), Vu0::Q(rec.v30), Vu0::Q(half));
+            Vu0::Q(v) = Vu0::MulXSum(Vu0::Q(rec.point), Vu0::Q(half), Vu0::Q(rec.farCorner), Vu0::Q(half));
             break;
         case 2:
             // the class of the object (kind 2) is not known: a pointer to its point at 0x18
-            v = **(Vec4**)(rec.p20 + 0x18);
+            v = **(Vec4**)(rec.object + 0x18);
             break;
         case 3:
             v = g_zeroVector;
             break;
         case 4:
-            v = rec.v40;
+            v = rec.meshExtent;
             break;
         }
         if (rec.frame != 0) {
@@ -2692,7 +2694,7 @@ void LoadCrossfadeAnimator(CrossfadeAnimator* self, AnimatorParams* src)
 {
     LoadAnimatorBase(self, src);
     self->cursor2.flags = self->cursor.flags;
-    self->recordKey2 = src->s14;
+    self->recordKey2 = src->recordKey2;
     self->scale = src->f4;
     self->lo = src->f8;
     self->hi = src->fC;
@@ -3324,15 +3326,15 @@ void DrawScalingVolume(ScalingVolume* self, void* arg1, void* arg2)
 {
     ScaledDrawFrame f;
     BuildUniformScaleAboutPoint(0, &f.q0, self->currentScale);
-    BuildPlacedObjectTransform(self, (Quad16*)arg2, (ScaledTransform*)f.m40);
+    BuildPlacedObjectTransform(self, (Quad16*)arg2, (ScaledTransform*)f.transform);
     // retail's call passes the frame's own rows as the result's place, which an assignment of the
     // returned matrix does not
-    ((void (*)(Quad16*, Quad16*, Quad16*))MultiplyMatrices)(f.m90, f.m40, &f.q0);
-    f.m40[0] = f.m90[0];
-    f.m40[1] = f.m90[1];
-    f.m40[2] = f.m90[2];
-    f.m40[3] = f.m90[3];
-    DrawPlacedObject(self, arg1, f.m40);
+    ((void (*)(Quad16*, Quad16*, Quad16*))MultiplyMatrices)(f.product, f.transform, &f.q0);
+    f.transform[0] = f.product[0];
+    f.transform[1] = f.product[1];
+    f.transform[2] = f.product[2];
+    f.transform[3] = f.product[3];
+    DrawPlacedObject(self, arg1, f.transform);
 }
 
 struct TreeNode03;

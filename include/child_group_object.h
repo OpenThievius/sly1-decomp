@@ -56,10 +56,11 @@ struct ChildGroupObject : Collider {
     ChildValueRange spinRange;       // 0x600
     s32 mode608;            // 0x608: 0, 1 or 2: how RecordChildGroupPose (func_0013BC80) takes the pose
     s32 flag60C;            // 0x60C: set by it (func_0013BA70 and func_0013BC80 do nothing while it is set)
-    Vec4 v610;             // 0x610: the position it was given, or the object's own
-    Mat3 m620;             // 0x620: the orientation it records
-    Vec4 v650;             // 0x650: the object's velocity
-    Vec4 v660;             // 0x660: the object's angularVelocity
+    Vec4 hitPos;           // 0x610: the position it was given when hit, or the object's own
+                            // (RecordChildGroupPose); the centre of its repulsion (ApplyChildGroupRepulsion)
+    Mat3 hitRot;           // 0x620: the orientation it records then
+    Vec4 hitVelocity;      // 0x650: the object's velocity then
+    Vec4 hitAngularVelocity; // 0x660: the object's angularVelocity then
     Collider* obj670;       // 0x670: the object it was given
     s32 announceBlast;      // 0x674: 1 at set-up
     s32 selectable;         // 0x678: 1 at set-up
@@ -92,9 +93,10 @@ struct ContactListObject : ChildGroupObject {
 struct ContactListGlider : ContactListObject {
     f32 speed6F0;           // 0x6F0: the speed of the velocity it keeps (func_0018DDD8)
     f32 rate6F4;            // 0x6F4: how fast it turns to that velocity (func_0018DE70)
-    f32 f6F8;               // 0x6F8
+    f32 bankScale;          // 0x6F8: the weight of the sideways acceleration in the up hint its rotation is
+                            // built from (with the world's gravity negated; MoveTimedContactListObject)
     f32 time6FC;
-    Vec4 v700;             // 0x700: the velocity it keeps
+    Vec4 goalVelocity;     // 0x700: the velocity it keeps (the end velocity of its Hermite move)
 };
 
 // 0x3F, the player's stand-in: SwapInPlayerStandIn puts it in the place of an attached object.

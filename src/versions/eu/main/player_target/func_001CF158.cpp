@@ -72,8 +72,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         CostContext ctx;
         Vec4 q;
         TransformPointBetweenFrames(0, (PlacedObject*)path->parent, (Vec4*)self->probeVertex, &at);
-        if (path->curve->vt->m10) {
-            path->curve->vt->m10(path->curve, &at, 0, &at2, 0, &tPath, 0);
+        if (path->curve->vt->findNearestPoint) {
+            path->curve->vt->findNearestPoint(path->curve, &at, 0, &at2, 0, &tPath, 0);
         }
         TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &at2, &at2);
         if (path != keep && path->maxHeightAbove < self->pos.z - at2.z) {
@@ -85,9 +85,9 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         CostContext* c = &ctx;
         f32 start = tPath;
         f32 step = GetPathCurveSearchStep(path->curve);
-        f32 lo = path->curve->vt->m06(path->curve, g_targetPathEdgeInset);
+        f32 lo = path->curve->vt->timeAtLength(path->curve, g_targetPathEdgeInset);
         FindLocalMinimum((MinimumFn)ScoreRailAt, c, start, step, lo,
-                         path->curve->vt->m06(path->curve, path->curve->vt->m08(path->curve) - g_targetPathEdgeInset),
+                         path->curve->vt->timeAtLength(path->curve, path->curve->vt->endLength(path->curve) - g_targetPathEdgeInset),
                          &tPathBest, &cost);
         if (path != keep) {
             if (cost >= g_targetMaxCost) {
@@ -171,8 +171,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         PathScoreArgs args;
         Vec4 p;
         TransformPointBetweenFrames(0, (PlacedObject*)o->parent, &self->worldPos, &at);
-        if (o->curve->vt->m10) {
-            o->curve->vt->m10(o->curve, &at, 0, &at2, 0, 0, &tVector);
+        if (o->curve->vt->findNearestPoint) {
+            o->curve->vt->findNearestPoint(o->curve, &at, 0, &at2, 0, 0, &tVector);
         }
         TransformPointBetweenFrames((PlacedObject*)o->parent, 0, &at2, &at2);
         if (o != keep) {
@@ -188,7 +188,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         near.self = self;
         near.target = o;
         f32 start = tVector;
-        FindLocalMinimum((MinimumFn)ScoreTargetPathNearest, n, start, 100.0f, 50.0f, o->curve->vt->m08(o->curve) - 50.0f,
+        FindLocalMinimum((MinimumFn)ScoreTargetPathNearest, n, start, 100.0f, 50.0f, o->curve->vt->endLength(o->curve) - 50.0f,
                          &tVectorBest, &cost);
         if (o != keep) {
             if (cost >= g_targetMaxCost) {
@@ -201,8 +201,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         }
         args.self = self;
         args.obj = o->parent;
-        if (o->curve->vt->m02) {
-            o->curve->vt->m02(o->curve, tVectorBest, &args.c, 0);
+        if (o->curve->vt->sampleAtLength) {
+            o->curve->vt->sampleAtLength(o->curve, tVectorBest, &args.c, 0);
         }
         FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &args, 0.5f, 0.25f, 0.25f, 3.0f, &t, 0);
         ScorePlayerLeapToPoint(self, args.obj, t, &args.c, 0, &cur0, &cur1);
@@ -271,8 +271,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         const f32& weight = g_targetCostWeight;
         const f32& maxCost = g_targetMaxCost;
         TransformPointBetweenFrames(0, (PlacedObject*)o->parent, (Vec4*)self->probeVertex, &at);
-        if (o->curve->vt->m10) {
-            o->curve->vt->m10(o->curve, &at, 0, &at2, 0, 0, &tCurve);
+        if (o->curve->vt->findNearestPoint) {
+            o->curve->vt->findNearestPoint(o->curve, &at, 0, &at2, 0, 0, &tCurve);
         }
         TransformPointBetweenFrames((PlacedObject*)o->parent, 0, &at2, &at2);
         if (o->maxHeightAbove < self->pos.z - at2.z) {
@@ -283,7 +283,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         ctx.v = self->velocity;
         ctx.target = o;
         f32 start = tCurve;
-        FindLocalMinimum((MinimumFn)ScoreTargetCurveAt, c, start, g_curveSearchStep, 30.0f, o->curve->vt->m08(o->curve) - 30.0f,
+        FindLocalMinimum((MinimumFn)ScoreTargetCurveAt, c, start, g_curveSearchStep, 30.0f, o->curve->vt->endLength(o->curve) - 30.0f,
                          &tCurveBest, &cost);
         cost = cost * weight;
         if (o != keep) {
@@ -321,7 +321,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     case 4:
         self->targetTrack = bestRail;
         self->trackPos = bestPathT;
-        self->trackDistance = bestRail->curve->vt->m05(bestRail->curve, bestPathT);
+        self->trackDistance = bestRail->curve->vt->lengthAtTime(bestRail->curve, bestPathT);
         state = PLAYER_SUBSTATE_LEAP_TO_RAIL;
         break;
     case 1:

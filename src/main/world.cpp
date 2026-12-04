@@ -661,9 +661,10 @@ void UpdatePathFollowerAttachmentFrames(PathFollower* self, ParentFrame* frame)
     }
 }
 
+// The draw argument as DrawPathFollower reads it: a ScaledTransform (scaled_transform.h).
 struct DrawScale {
     u8 pad00[0x40];
-    f32 f40;
+    f32 outerFade;          // 0x40: ScaledTransform::outerFade, which the beams are drawn with
 };
 
 
@@ -696,10 +697,10 @@ void DrawPathFollower(PathFollower* self, void* a, DrawScale* b)
             TransformPointBetweenFrames(self, 0, &self->wheels[i].placedPos, &q[i]);
         }
         if (self->frontBeam != 0) {
-            DrawBeamBetweenPoints((PlacedObject*)self->frontBeam, (PlacedObject*)a, &q[0], &q[1], 1.0f, b != 0 ? b->f40 : 1.0f);
+            DrawBeamBetweenPoints((PlacedObject*)self->frontBeam, (PlacedObject*)a, &q[0], &q[1], 1.0f, b != 0 ? b->outerFade : 1.0f);
         }
         if (self->rearBeam != 0) {
-            DrawBeamBetweenPoints((PlacedObject*)self->rearBeam, (PlacedObject*)a, &q[2], &q[3], 1.0f, b != 0 ? b->f40 : 1.0f);
+            DrawBeamBetweenPoints((PlacedObject*)self->rearBeam, (PlacedObject*)a, &q[2], &q[3], 1.0f, b != 0 ? b->outerFade : 1.0f);
         }
     }
 }
@@ -745,12 +746,12 @@ void FindPathFollowerPathPosition(PathFollower* self)
         Vec4 tangent;
         Vec4 side;
         PathCurve* o = self->path->curve;
-        if (o->vt->m11) {
-            o->vt->m11(o, self->pathTime, &self->pos, 0, &p, &tangent, &self->pathTime, 0);
+        if (o->vt->findNearestNearTime) {
+            o->vt->findNearestNearTime(o, self->pathTime, &self->pos, 0, &p, &tangent, &self->pathTime, 0);
         }
         u128 c = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
         Vu0::Q(side) = Vu0::DivX(c, Vu0::Length(c));
-        self->pathDistance = self->path->curve->vt->m05(self->path->curve, self->pathTime);
+        self->pathDistance = self->path->curve->vt->lengthAtTime(self->path->curve, self->pathTime);
         Vu0::StoreX(self->sideOffset, Vu0::Dot(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(p)), Vu0::Q(side)));
     }
 }
@@ -817,17 +818,17 @@ void SetPathFollowerPath(PathFollower* self, PathCurveObject* arg)
 {
     self->path = arg;
     PathCurve* o = arg->curve;
-    if (o->vt->m10) o->vt->m10(o, &self->pos, 0, 0, 0, &self->pathTime, 0);
+    if (o->vt->findNearestPoint) o->vt->findNearestPoint(o, &self->pos, 0, 0, 0, &self->pathTime, 0);
     FindPathFollowerPathPosition(self);
     self->sideTarget = self->sideOffset;
-    self->pathLength = self->path->curve->vt->m08(self->path->curve);
+    self->pathLength = self->path->curve->vt->endLength(self->path->curve);
     for (s32 i = 0; i < self->markerCount; i++) {
         PathMarker* e = &self->markers[i];
         if (e->kind == 0) {
             s32 loc[4];
             GetObjectWorldPosition((BaseObject*)e->item, (Vec4*)loc);
             PathCurve* o2 = self->path->curve;
-            if (o2->vt->m10) o2->vt->m10(o2, (Vec4*)loc, 0, 0, 0, 0, &e->pathLength);
+            if (o2->vt->findNearestPoint) o2->vt->findNearestPoint(o2, (Vec4*)loc, 0, 0, 0, 0, &e->pathLength);
         }
     }
 }
@@ -842,8 +843,8 @@ void SetPathFollowerSecondPath(u8* self, PathCurveObject* obj)
     PathFollower* f = (PathFollower*)self;
     f->sidePath = obj;
     inner = obj->curve;
-    if (inner->vt->m10 != 0) {
-        inner->vt->m10(inner, &f->pos, 0, (Vec4*)loc, 0, &f->sidePathTime, 0);
+    if (inner->vt->findNearestPoint != 0) {
+        inner->vt->findNearestPoint(inner, &f->pos, 0, (Vec4*)loc, 0, &f->sidePathTime, 0);
     }
 }
 
@@ -876,7 +877,7 @@ void AddPathFollowerEntry(PathFollower* self, void* item)
         Vec4 at;
         GetObjectWorldPosition((BaseObject*)item, &at);
         PathCurve* o = self->path->curve;
-        void (*fn)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = o->vt->m10;
+        void (*fn)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = o->vt->findNearestPoint;
         if (fn != 0) {
             fn(o, &at, 0, 0, 0, 0, &e->pathLength);
         }

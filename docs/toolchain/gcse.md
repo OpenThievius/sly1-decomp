@@ -215,8 +215,8 @@ sibling func_00126D60, the same shape, has its store after the join: the origina
 
 ### A call that ends an arm leaves flow's nop, which takes an issue slot (func_0013BF68)
 
-`if (m) { Collect(&n, &list); ... } else { Gather(r, w, 0, &self->v610, ..., &n, &list); }`
-followed by `pos = &self->v610; rot = &self->m620; ...` once after the join gives retail's code;
+`if (m) { Collect(&n, &list); ... } else { Gather(r, w, 0, &self->hitPos, ..., &n, &list); }`
+followed by `pos = &self->hitPos; rot = &self->hitRot; ...` once after the join gives retail's code;
 the same four assignments written at the end of each arm put the else arm's `move s5, s0` (pos,
 copied from the call's argument address) in the call's delay slot where retail has the last
 argument (`addiu t2, sp, 116`) and the copy after the call. Everything else is the same, registers
@@ -356,7 +356,7 @@ difference is only where r181 is born, and it decides every GPR of the loop (202
 
 ### A frame address passed by an inline call is not GCSE's (func_00171238)
 
-- **What differed.** After a guarded curve sample (`if (c->vt->m02) m02(c, t, 0, &vel);`)
+- **What differed.** After a guarded curve sample (`if (c->vt->sampleAtLength) sampleAtLength(c, t, 0, &vel);`)
   and `TransformDirectionBetweenFrames(frame, 0, &vel, &vel)`, ours kept `sp + 32` in a saved
   register across the sample's call; retail forms it again in the call's delay slot and at the
   join (`addiu a2, sp, 0x20` twice). The saved register pushed a value retail keeps in s0

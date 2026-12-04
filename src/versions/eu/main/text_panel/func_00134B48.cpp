@@ -84,32 +84,32 @@ void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* q)
         if (obj != nearest) {
             alpha *= g_otherLabelAlphaFactor;
         }
-        obj->f54 = ApproachValueWithRamp(obj->f54, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
-        obj->f58 = ApproachValueWithRamp(obj->f58, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
-        PushFontScale(self->font, obj->f58, obj->f58);
+        obj->labelAlpha = ApproachValueWithRamp(obj->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
+        obj->labelScale = ApproachValueWithRamp(obj->labelScale, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
+        PushFontScale(self->font, obj->labelScale, obj->labelScale);
         MarkerLabelLayout::Reset(&layout);
         InitWideTextReader(&reader, obj->text, self->font, 0);
-        BreakTextIntoLines(&reader, &self->lines, g_labelBaseWidth * obj->f58);
+        BreakTextIntoLines(&reader, &self->lines, g_labelBaseWidth * obj->labelScale);
         f32 h = self->lines.height;
-        f32 x = screen.x * 320.0f + 320.0f + g_labelOffsetX * obj->f58;
-        f32 y = screen.y * -234.305084f + 234.305084f + g_labelOffsetY * obj->f58 - h;
+        f32 x = screen.x * 320.0f + 320.0f + g_labelOffsetX * obj->labelScale;
+        f32 y = screen.y * -234.305084f + 234.305084f + g_labelOffsetY * obj->labelScale - h;
         layout.x = x;
         layout.y = y;
-        layout.w = g_labelBaseWidth * obj->f58;
+        layout.w = g_labelBaseWidth * obj->labelScale;
         layout.h = h;
         layout.horizontalAlign = (s32)&self->lines;  // PAL's line record (text_box_layout.h)
         style = g_objectLabelStyle;
         Font* font = GetFontById(2);
         style.font = font;
         ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
-        style.paddingX *= obj->f58;
-        style.paddingY *= obj->f58;
+        style.paddingX *= obj->labelScale;
+        style.paddingY *= obj->labelScale;
         StyleDrawer::Draw((Font**)&style, &layout, q);
         ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
         DrawWrappedAlignedText(&reader, &layout, 0, q);
         BeginGifTag(q, 0xC1, 3, 0x441);
         AddGifRgbaEntry(q, ((FrameStyle*)self->frame)->color);
-        AddGifXyzfEntry(q, PalScreenToGs::X(x + g_labelPointerOffsetX * obj->f58), PalScreenToGs::Y(y + self->lines.height + g_labelPointerOffsetY * obj->f58), 0, 0);
+        AddGifXyzfEntry(q, PalScreenToGs::X(x + g_labelPointerOffsetX * obj->labelScale), PalScreenToGs::Y(y + self->lines.height + g_labelPointerOffsetY * obj->labelScale), 0, 0);
         y = screen.y * -234.305084f + 234.305084f;
         x = screen.x * 320.0f + 320.0f;
         AddGifXyzfEntry(q, PalScreenToGs::X(x), PalScreenToGs::Y(y), 0, 0);

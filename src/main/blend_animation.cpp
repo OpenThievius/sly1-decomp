@@ -50,22 +50,47 @@ void LoopOverMinCountNoOp(s32 a, s32 b, s32 c, s32 d)
     }
 }
 
-struct BlendCurveView { s32 f0; s32 f4; s32 f8; s32 fC; s32 f10; s32 f14; };
+// A curve BuildCombinedBlendAnimation makes or reads, as the two layouts it has after the kind:
+// a position or rotation curve (kind 2, the blend: PositionCurveKind2, RotationCurveKind2 in
+// anim_curve.h), or a blend weight curve (kinds 3 and 4: AngleBlendWeightCurve,
+// ValueBlendWeightCurve).
+struct BlendCurveView {
+    s32 vt;                 // 0x00
+    s32 kind;               // 0x04
+    union {
+        struct {
+            s32 closed;     // 0x08
+            s32 cfg;        // 0x0C: the blend animation whose items it mixes
+            s32 seq;        // 0x10: its key sequences
+            s32 targets;    // 0x14: one curve for each item
+        };
+        struct {
+            s32 weightCfg;  // 0x08: as cfg, for a weight curve
+            s32 weightSeq;  // 0x0C
+            s32 weightTargets;  // 0x10
+            s32 index;      // 0x14: kind 4's index among the source's weight curves
+        };
+    };
+};
 struct BlendTrack {
     s32 key; BlendCurveView* a; BlendCurveView* b; s32 fC; BlendCurveView* c; s32 n; BlendCurveView** d;
 };
+// The source animation (Animation, animation.h) whose tracks an item lends: the fields copied are
+// Animation's endMode (0x44), its three event lists (0x54 to 0x68), key (0x78) and speedScale (0x7C).
 struct BlendSourceAnim {
-    u8 pad0[0x38]; s32 count; BlendTrack* grps; u8 pad40[4]; s32 f44;
-    u8 pad48[0x54 - 0x48]; s32 f54; s32 f58; s32 f5C; s32 f60; s32 f64; s32 f68;
-    u8 pad6C[0x78 - 0x6C]; s32 f78; f32 f7C;
+    u8 pad0[0x38]; s32 count; BlendTrack* grps; u8 pad40[4]; s32 endMode;
+    u8 pad48[0x54 - 0x48]; s32 startCount; s32 startList; s32 timedCount; s32 timedList; s32 endCount; s32 endList;
+    u8 pad6C[0x78 - 0x6C]; s32 key; f32 speedScale;
 };
 struct BlendItem { s32 f0; BlendSourceAnim* src; };
 struct BlendAnimation;
 typedef void (*BlendAnimationFn)(BlendAnimation*);
+// The blend animation made, a RuntimeAnimation (0x84, animation.h): Animation's fields as in
+// BlendSourceAnim, then its items and key sequences at 0xB0.
 struct BlendAnimation {
-    BlendAnimationFn* vtbl; u8 pad4[0x34]; s32 count; BlendTrack* grps; u8 pad40[4]; s32 f44;
-    u8 pad48[0x54 - 0x48]; s32 f54; s32 f58; s32 f5C; s32 f60; s32 f64; s32 f68;
-    u8 pad6C[0x78 - 0x6C]; s32 f78; f32 f7C;
+    BlendAnimationFn* vtbl; u8 pad4[0x34]; s32 count; BlendTrack* grps; u8 pad40[4]; s32 endMode;
+    u8 pad48[0x54 - 0x48]; s32 startCount; s32 startList; s32 timedCount; s32 timedList; s32 endCount; s32 endList;
+    u8 pad6C[0x78 - 0x6C]; s32 key; f32 speedScale;
     u8 pad80[0xB0 - 0x80]; s32 stride; s32 nitems; void* data; s32 nkeys; BlendSequence* keys;
 };
 
@@ -126,36 +151,36 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
             if (g->a != 0) {
                 if (e->a == 0) {
                     BlendCurveView* t = (BlendCurveView*)CreatePositionCurve(2);
-                    t->fC = (s32)anim;
-                    t->f10 = (s32)anim->keys;
-                    t->f14 = (s32)AllocateZeroedFrontMemory(count << 2);
-                    t->f8 = 1;
+                    t->cfg = (s32)anim;
+                    t->seq = (s32)anim->keys;
+                    t->targets = (s32)AllocateZeroedFrontMemory(count << 2);
+                    t->closed = 1;
                     e->a = t;
                 }
-                if (g->a->f8 == 0) e->a->f8 = 0;
-                ((BlendCurveView**)e->a->f14)[i] = g->a;
+                if (g->a->closed == 0) e->a->closed = 0;
+                ((BlendCurveView**)e->a->targets)[i] = g->a;
             }
             if (g->b != 0) {
                 if (e->b == 0) {
                     BlendCurveView* t = (BlendCurveView*)CreateRotationCurve(2);
-                    t->fC = (s32)anim;
-                    t->f10 = (s32)anim->keys;
-                    t->f14 = (s32)AllocateZeroedFrontMemory(count << 2);
-                    t->f8 = 1;
+                    t->cfg = (s32)anim;
+                    t->seq = (s32)anim->keys;
+                    t->targets = (s32)AllocateZeroedFrontMemory(count << 2);
+                    t->closed = 1;
                     e->b = t;
                 }
-                if (g->b->f8 == 0) e->b->f8 = 0;
-                ((BlendCurveView**)e->b->f14)[i] = g->b;
+                if (g->b->closed == 0) e->b->closed = 0;
+                ((BlendCurveView**)e->b->targets)[i] = g->b;
             }
             if (g->c != 0) {
                 if (e->c == 0) {
                     BlendCurveView* t = (BlendCurveView*)CreateWeightCurve(3);
-                    t->f8 = (s32)anim;
-                    t->fC = (s32)anim->keys;
-                    t->f10 = (s32)AllocateZeroedFrontMemory(count << 2);
+                    t->weightCfg = (s32)anim;
+                    t->weightSeq = (s32)anim->keys;
+                    t->weightTargets = (s32)AllocateZeroedFrontMemory(count << 2);
                     e->c = t;
                 }
-                ((BlendCurveView**)e->c->f10)[i] = g->c;
+                ((BlendCurveView**)e->c->weightTargets)[i] = g->c;
             }
             if (g->d != 0) {
                 if (e->d == 0) {
@@ -168,14 +193,14 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
                         BlendCurveView* t = e->d[q];
                         if (t == 0) {
                             BlendCurveView* nt = (BlendCurveView*)CreateWeightCurve(4);
-                            nt->f8 = (s32)anim;
-                            nt->fC = (s32)anim->keys;
-                            nt->f10 = (s32)AllocateZeroedFrontMemory(count << 2);
-                            nt->f14 = q;
+                            nt->weightCfg = (s32)anim;
+                            nt->weightSeq = (s32)anim->keys;
+                            nt->weightTargets = (s32)AllocateZeroedFrontMemory(count << 2);
+                            nt->index = q;
                             e->d[q] = nt;
                             t = nt;
                         }
-                        ((BlendCurveView**)t->f10)[i] = v;
+                        ((BlendCurveView**)t->weightTargets)[i] = v;
                     }
                 }
             }
@@ -183,17 +208,17 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
     }
     anim->count = used;
     anim->grps = (BlendTrack*)CopyToFrontMemory(used * 0x1C, buf);
-    anim->f44 = src->f44;
-    anim->f78 = src->f78;
-    anim->f7C = src->f7C;
-    anim->f54 = src->f54;
-    anim->f58 = src->f58;
-    anim->f64 = src->f64;
-    anim->f68 = src->f68;
+    anim->endMode = src->endMode;
+    anim->key = src->key;
+    anim->speedScale = src->speedScale;
+    anim->startCount = src->startCount;
+    anim->startList = src->startList;
+    anim->endCount = src->endCount;
+    anim->endList = src->endList;
     if (nkeys == 0) {
-        anim->f5C = src->f5C;
-        anim->f60 = src->f60;
-        LoopOverMinCountNoOp(anim->f5C, anim->f60, src->f5C, src->f60);
+        anim->timedCount = src->timedCount;
+        anim->timedList = src->timedList;
+        LoopOverMinCountNoOp(anim->timedCount, anim->timedList, src->timedCount, src->timedList);
     }
     *out = anim;
     PopBackMemoryMark();
@@ -366,7 +391,7 @@ void SetBlendItemWeights(BlendAnimationView* self, s32 a1, s32 a2, void* a3)
         ComputeBlendedDuration(a1, a2, a3, 0, 0, 0, &self->blendedDuration);
     } else {
         for (i = 0; i < count; i++) {
-            ent = (BlendSequence*)((u8*)self->pC0 + i * 12);
+            ent = (BlendSequence*)((u8*)self->sequences + i * 12);
             ComputeBlendedDuration(a1, a2, a3, ent->stride, ent->count, ent->pairs, &self->blendedDuration);
         }
     }

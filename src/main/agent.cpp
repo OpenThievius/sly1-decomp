@@ -483,11 +483,6 @@ void FaceAgentFromAnimationMotion(Agent* self)
 
 extern f32 g_contactSideSigns[];
 
-struct AgentBody {
-    u8 pad00[0x80];
-    Vec4 v80;              // 0x80
-};
-
 struct AgentLinks {
     u8 pad00[0x50];
     s32 state;              // 0x50
@@ -574,11 +569,11 @@ void UpdateAgent(Agent* self, f32 dt)
     }
     DeliverAgentAttackHits(self);
     if (self->alignsToFloor != 0) {
-        AgentBody* floor = (AgentBody*)FindColliderFloorContact(self, 0, &kind);
+        BodyContact* floor = (BodyContact*)FindColliderFloorContact(self, 0, &kind);
         if (floor != 0) {
             Vec4 scale;
             u128 k = Vu0::FromFloatAt(g_contactSideSigns[kind]);
-            Vu0::Q(push) = Vu0::MulX(Vu0::Q(floor->v80), k);
+            Vu0::Q(push) = Vu0::MulX(Vu0::Q(floor->normal), k);
             Vu0::Q(scale) = k;
         } else {
             push = g_unitZVector;

@@ -17,14 +17,15 @@ struct BufferedStream;
 struct TimedObject;
 struct StateTrigger;
 
-// The track player func_00129CA8 returns (func_001AEF68 takes one): 0x18 holds a value that is given
-// back as the record is cleared (a float read, then zeroed as an integer).
+// The track player FindTrackPlayer returns (an AnimationPlayer, attachment.h), as StopTrackPlayer
+// and UpdateTimedObject reach into it: its speed, held and zeroed (as an integer) while the player
+// is in state 4, then given back.
 struct TrackPlayer {
     u8 pad00[0x18];
     union {
         s32 w;
         f32 f;
-    } f18;                  // 0x18
+    } speed;                // 0x18: AnimationPlayer::speed
 };
 
 // Class 0x30's descriptor: 0x03's slots, then six more (slot n at 0x10 + 4n; slot 72 is empty in
@@ -82,7 +83,7 @@ struct TimedGroupChild {
 // 0x31: slot 9 (func_001AF3B8) clones the first group's entries into every other group; the
 // objects are kept in the world's list at +0x1CA8 (link at 0xAF0).
 struct TimedGroup : TimedObject {
-    s32 f5D0; // 0x5D0
+    s32 sensesPlayer; // 0x5D0: loaded (property 0x28C); 1, its line's segments are tested against the player unless he is invisible (ChooseTimedGroupState)
     s32 groupCount;         // 0x5D4
     u8 pad5D8[0x5E0 - 0x5D8];
     TimedGroupChild groups[16];     // 0x5E0

@@ -5,8 +5,8 @@ void StartJetpack(Jetpack* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, 0x1A, g_jetpackLinks);
-    SetFollowObjects((PlacedObject*)self->f6E8, self->f680, self->f680);
-    ((JetpackAimMarker*)self->f650)->frame = self->aimFrame;
+    SetFollowObjects((PlacedObject*)self->follower, self->followTarget, self->followTarget);
+    ((JetpackAimMarker*)self->aimMarker)->frame = self->aimFrame;
     self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
     BuildCombinedBlendAnimation(self, 0xC, 5, (u8*)&self->restWeight, 0, 0, 0, (BlendAnimation**)&self->leanBlend);
     self->restWeight = 1.0f;

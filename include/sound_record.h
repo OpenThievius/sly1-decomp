@@ -23,8 +23,9 @@ struct SoundRecord {
         U64P b14;           // 0x14: an eight-byte pair, moved with ldl/ldr (func_0012AD30, func_0012AF00)
                             // and handed on as a block (func_001BFCD8)
         struct {
-            f32 f14;        // 0x14: -1.0 at set-up (func_001BE4D8)
-            s32 f18;        // 0x18
+            f32 intervalMin;  // 0x14: the low and high seconds between a repeating sound's plays
+            s32 intervalMax;  // 0x18  (StartSoundEffect's interval pair); -1.0 at set-up for none
+                              // (InitSoundParams)
         };
     };
     union {

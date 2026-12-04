@@ -755,7 +755,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         if (cur == 0x3DB && tgt == cur) {
             if (self->fuelShots > 0) {
                 self->targetTorch = 0;
-                self->carrier->rec->member = (RecordMember*)self->f678;
+                self->carrier->rec->member = (RecordMember*)self->freeFlameMember;
                 SetStateWalkerTarget(self->carryWalker, 0x3DC);
                 self->fuelShots--;
                 self->fireTime = g_gameClock.time;
@@ -795,7 +795,7 @@ settled:
                 self->heading = ArctangentOfRatio(delta.y, delta.x);
                 ((AimAttachment*)self->poseSource)->target = self->targetTorch->aimPoint->parent;
                 ((AimAttachment*)self->poseSource)->point = *(Vec4*)&self->targetTorch->aimPoint->pos;
-                self->carrier->rec->member = (RecordMember*)self->targetTorch->f55C;
+                self->carrier->rec->member = (RecordMember*)self->targetTorch->flameMember;
             }
         }
     } else {
@@ -913,7 +913,7 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
     f32 hold = self->dragFactor * set->dragFactor;
     if (push != 0.0f) {
         Vu0::Q(v) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-push * depth));
-        ConstrainColliderVector(self, &self->v440, &v, &v, 0);
+        ConstrainColliderVector(self, &self->linearAnchor, &v, &v, 0);
         AddColliderForce(self, &v);
     }
     if (hold != 0.0f) {
@@ -1030,7 +1030,7 @@ void StepPiranhaAgent(PiranhaAgent* self, f32 dt)
         AddColliderForce(self, &accel);
         if (self->parent == 0 && (self->flags538 & 0x8000000000000ULL) == 0) {
             Vec4 local;
-            ConstrainColliderVector(self, &self->v440, &self->gravity, &local, 0);
+            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &local, 0);
             AddColliderForce(self, &local);
         }
         for (ColliderAttachment* n = self->attached; n != 0; n = n->next) {

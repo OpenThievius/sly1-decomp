@@ -156,8 +156,8 @@ void ApplyLinkConstraint(PlacedObject* self)
     LinkRecord* rec = self->linkRecord;
     s32 flags = rec->linkFlags;
     PlacedObject* a = (PlacedObject*)rec->linkParent;
-    PlacedObject* b = (PlacedObject*)rec->p84;
-    PlacedObject* top = (PlacedObject*)rec->p88;
+    PlacedObject* b = (PlacedObject*)rec->chainEnd;
+    PlacedObject* top = (PlacedObject*)rec->chainTop;
     if (flags & 2) {
         f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(b->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(rec->q60[1])));
         Vec4 to;
@@ -276,6 +276,6 @@ void ApplyLinkConstraint(PlacedObject* self)
         b->angularVelocity = g_zeroVector;
         a->angularVelocity = g_zeroVector;
     }
-    b->linkRecord->p64 = 0;
-    a->linkRecord->p64 = 0;
+    b->linkRecord->second = 0;
+    a->linkRecord->second = 0;
 }

@@ -199,11 +199,13 @@ f32 g_steerAngleRamp[3] = { 8.0f, 0.0f, 0.25f };
 f32 g_steerAngleLimit = 0.7f;
 f32 g_steerAngleGain = 0.5f;
 
+// What QueuePlayerEffectRingDraw measures the ring's depth by [inference: the camera, whose
+// position is at 0x40 and first rotation row at 0x80 (camera.h)].
 struct RingSource {
     u8 pad00[0x40];
-    Vec4 v40;              // 0x40
+    Vec4 viewPos;          // 0x40: the depth is measured from it
     u8 pad50[0x30];
-    Vec4 v80;              // 0x80
+    Vec4 viewAxis;         // 0x80: along it
 };
 
 typedef void (*RingDrawFn)(void* request);
@@ -232,7 +234,7 @@ void QueuePlayerEffectRingDraw(Player* self, RingSource* a, void* b)
     if (state >= 0x25 && (state < 0x27 || (state == 0x37 && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) != 0))) {
         DeferredRequest f;
         (void)FillMemory(&f, 0, 0x80);
-        f.f04 = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(a->v40)), Vu0::Q(a->v80)));
+        f.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(a->viewPos)), Vu0::Q(a->viewAxis)));
         f.group = 0xD;
         f.arg = self;
         switch (self->subState) {
@@ -318,7 +320,7 @@ void RecoverPlayerFromHit(Player* self)
 struct HitMessage {
     s32 kind;               // 0x00
     u8 pad04[0x20 - 0x04];
-    Vec4 v20;              // 0x20
+    Vec4 point;            // 0x20: where the hit is: the member's position at the height of the point found
     f32 f30;                // 0x30
     u8 pad34[0x38 - 0x34];
     Collider* source;       // 0x38
@@ -403,8 +405,8 @@ void NotifyPlayerGroundObject(Player* self)
             }
             if (hit != 0) {
                 HitMessage m;
-                m.v20 = lo;
-                m.v20.z = out.z;
+                m.point = lo;
+                m.point.z = out.z;
                 m.kind = 4;
                 EffectSpawnerRecord* e = o->rec;
                 if (e->effectMode == 1 && e->effectKind == 2) {
@@ -1143,10 +1145,10 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
     s->lo = self->sideLimit;
     s->hi = 1e6f;
     PathCurve* c = self->path->curve;
-    c->vt->m06(c, self->pathDistance + g_pathLookAhead);
+    c->vt->timeAtLength(c, self->pathDistance + g_pathLookAhead);
     c = self->path->curve;
-    if (c->vt->m02) {
-        c->vt->m02(c, self->pathDistance + g_pathLookAhead, &pos, &tangent);
+    if (c->vt->sampleAtLength) {
+        c->vt->sampleAtLength(c, self->pathDistance + g_pathLookAhead, &pos, &tangent);
     }
     u128 side = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
     Vu0::Q(dir) = Vu0::DivX(side, Vu0::Length(side));
@@ -1191,8 +1193,8 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
     Vec4 ahead;
     if (self->path != 0) {
         PathCurve* o = self->path->curve;
-        if (o->vt->m02 != 0) {
-            o->vt->m02(o, self->pathDistance + g_pathLookAhead, &pos, &tangent);
+        if (o->vt->sampleAtLength != 0) {
+            o->vt->sampleAtLength(o, self->pathDistance + g_pathLookAhead, &pos, &tangent);
         }
         u128 base = Vu0::Q(pos);
         u128 c = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
@@ -1204,8 +1206,8 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
         Vu0::Q(pos) = p2;
         self->targetHeading = ArctangentOfRatio(w.y, w.x);
         o = self->path->curve;
-        if (o->vt->m02 != 0) {
-            o->vt->m02(o, self->pathDistance + g_pathLookAhead + g_turnProbeLength, 0, &ahead);
+        if (o->vt->sampleAtLength != 0) {
+            o->vt->sampleAtLength(o, self->pathDistance + g_pathLookAhead + g_turnProbeLength, 0, &ahead);
         }
         f32 turn = ComputeAngleBetweenVectors(&tangent, &ahead, 0);
         self->targetSpeed = self->pace * self->maxSpeed;

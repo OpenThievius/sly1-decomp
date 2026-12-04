@@ -908,19 +908,19 @@ void PushStackElement(ElementStack* self, ScreenElement* node)
     s32 index = self->count;
     self->items[index] = node;
     self->count = index + 1;
-    if (node->vt->m06) {
-        node->vt->m06(node);
+    if (node->vt->pushed) {
+        node->vt->pushed(node);
     }
 }
 
 // Pops the top screen element off the stack: tells it it is no longer on top (slot 3, 0), calls its
-// slot 7, tells the new top it is on top, and resumes the stream voice once only the base element
+// slot 7 (popped), tells the new top it is on top, and resumes the stream voice once only the base element
 // is left.
 void PopStackElement(ElementStack* g)
 {
     ScreenElement* item = g->items[--g->count];
     if (item->vt->setTopOfStack) item->vt->setTopOfStack(item, 0);
-    if (item->vt->m07) item->vt->m07(item);
+    if (item->vt->popped) item->vt->popped(item);
     if (g->count >= 2) {
         ScreenElement* other = g->items[g->count - 1];
         if (other->vt->setTopOfStack) other->vt->setTopOfStack(other, 1);
@@ -2004,16 +2004,9 @@ s32 ApplyHitToMzRubyDodgeCollider(void)
     return 0;
 }
 
-// What GetMzRubyDodgeColliderPositionAt reads of its f67C: an object to place at a time (+0x18), a
-// point in its frame (+0x40) and the rotation func_001EBDD0 turns the object's by (+0x50).
-struct RotatedFramePoint {
-    u8 pad0[0x18];
-    void* object;           // 0x18
-    u8 pad1C[0x40 - 0x1C];
-    Vec4 point;            // 0x40
-    Mat3 m50;              // 0x50
-};
-
+// GetMzRubyDodgeColliderPositionAt and GetMzRubyDodgeColliderRotationAt read their frameAnchor
+// as a transform object: its parent placed at a time, its pos in the parent's frame and the
+// rotation (rot) that turns the parent's.
 
 // Position and velocity of the collider at time t: the plain placed-object answer, or, when it is
 // anchored to a point on another object, that point's position and velocity in the other object's
@@ -2028,9 +2021,9 @@ void GetMzRubyDodgeColliderPositionAt(MzRubyDodgeCollider* self, f32 t, Vec4* po
     Mat3 rot;
     Vec4 v;
     Vec4 w;
-    ComputeObjectFrameAtTime((PlacedObject*)(((RotatedFramePoint*)self->frameAnchor)->object), 0, t, &p, &rot, &v, &w);
-    Vu0::Q(*pos) = Vu0::Add(Vu0::Q(p), Vu0::Rotate(rot, Vu0::Q(((RotatedFramePoint*)self->frameAnchor)->point)));
-    Vu0::Q(*vel) = Vu0::Add(Vu0::Q(v), Vu0::Cross(Vu0::Q(w), Vu0::Q(((RotatedFramePoint*)self->frameAnchor)->point)));
+    ComputeObjectFrameAtTime((PlacedObject*)(((TransformObject*)self->frameAnchor)->parent), 0, t, &p, &rot, &v, &w);
+    Vu0::Q(*pos) = Vu0::Add(Vu0::Q(p), Vu0::Rotate(rot, Vu0::Q(((TransformObject*)self->frameAnchor)->pos)));
+    Vu0::Q(*vel) = Vu0::Add(Vu0::Q(v), Vu0::Cross(Vu0::Q(w), Vu0::Q(((TransformObject*)self->frameAnchor)->pos)));
 }
 
 
@@ -2045,9 +2038,9 @@ void GetMzRubyDodgeColliderRotationAt(MzRubyDodgeCollider* self, f32 t, Mat3* ro
     }
     Mat3 m;
     Vec4 w;
-    ComputeObjectFrameAtTime((PlacedObject*)(((RotatedFramePoint*)self->frameAnchor)->object), 0, t, 0, &m, 0, &w);
-    RotatedFramePoint* f = (RotatedFramePoint*)self->frameAnchor;
-    MulRotationRowsIndexed(rot, m, f->m50);
+    ComputeObjectFrameAtTime((PlacedObject*)(((TransformObject*)self->frameAnchor)->parent), 0, t, 0, &m, 0, &w);
+    TransformObject* f = (TransformObject*)self->frameAnchor;
+    MulRotationRowsIndexed(rot, m, f->rot);
     *spin = w;
 }
 
@@ -2377,7 +2370,7 @@ void DrawMzRubyBoss(MzRubyBoss* self, Camera* cam, void* arg2)
         FillMemory(&r, 0, 0x80);
         f32 d = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(cam->position)), Vu0::Q(cam->rotation)));
         r.group = 0xD;
-        r.f04 = d;
+        r.depth = d;
         r.arg = self;
         r.callback = (void*)DrawMzRubyBossHurtRing;
         QueueDeferredRequest(&r);
@@ -2554,10 +2547,10 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
             f32 half = self->beatLength * 0.5f;
             f32 t = self->responseDelaySeconds + self->castTime - g_gameClock.time + ((MzRubyDodgeCollider*)self->dodgeCollider)->timingWindowBeats * half;
             u8* r = (u8*)line->chosenObject;
-            RotatedFramePoint* fp = (RotatedFramePoint*)((MzRubyDodgeCollider*)self->dodgeCollider)->noteTargets[self->castNote];
+            TransformObject* fp = (TransformObject*)((MzRubyDodgeCollider*)self->dodgeCollider)->noteTargets[self->castNote];
             GetObjectPoolLaunchTransform(sub, &a, b.r, 0);
-            ComputeObjectFrameAtTime((PlacedObject*)fp->object, 0, t, &p, &rot, 0, 0);
-            Vu0::Q(line->target.point) = Vu0::Add(Vu0::Q(p), Vu0::Rotate(rot, Vu0::Q(fp->point)));
+            ComputeObjectFrameAtTime((PlacedObject*)fp->parent, 0, t, &p, &rot, 0, 0);
+            Vu0::Q(line->target.point) = Vu0::Add(Vu0::Q(p), Vu0::Rotate(rot, Vu0::Q(fp->pos)));
             f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(line->target.point)))) / t;
             // the object's class is not known
             *(f32*)(r + 0x690) = d;
@@ -3640,7 +3633,7 @@ void InitAttachedSet(AttachedSet* self)
     self->pushFactor = 1.0f;
     SetColliderAnchors(self, 3, 0, 3, 0);
     InitTrackedNodes(&self->trackedNodes, (ContactTracker*)self);
-    self->trackedNodes.f04 = HIT_KIND_WATER;
+    self->trackedNodes.hitKind = HIT_KIND_WATER;
 }
 
 // Slot 16 of the attached set: starts the placed object, fills the tracked nodes, allocates the
@@ -3780,7 +3773,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
         } else {
             off = g_zeroVector;
         }
-        Vu0::Q(from) = Vu0::Sub(Vu0::Vec::Of(c->v370), Vu0::Vec::Of(off)).q;
+        Vu0::Q(from) = Vu0::Sub(Vu0::Vec::Of(c->previousPos), Vu0::Vec::Of(off)).q;
         Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(c->worldPos), Vu0::Vec::Of(off)).q;
         f32 h;
         if (c == g_player) {

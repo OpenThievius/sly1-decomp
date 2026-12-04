@@ -310,10 +310,10 @@ void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* c, s32 
 {
     AnimationPlayer* p = self->hitPlayer;
     if (p != 0) {
-        u128 vel = Vu0::Q(c->end[end].v30);
+        u128 vel = Vu0::Q(c->end[end].velocity);
         u128 k = Vu0::Scalar((g_hitCountHitRadius - self->baseRadius) / p->anim->length);
         u128 d = Vu0::Sub(Vu0::Q(c->end[end].point), Vu0::Q(self->worldPos));
-        Vu0::Q(c->end[end].v30) = Vu0::MulAddX(vel, Vu0::DivX(d, Vu0::Length(d)), k);
+        Vu0::Q(c->end[end].velocity) = Vu0::MulAddX(vel, Vu0::DivX(d, Vu0::Length(d)), k);
     }
 }
 

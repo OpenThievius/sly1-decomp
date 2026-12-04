@@ -387,10 +387,10 @@ void CancelPauseMenuPage(PauseMenu* self);
 
 LoadProgress* InitLoadProgress(LoadProgress* self, U32P* s1, U32P* s2, U32P* s3, U32P* s4)
 {
-    self->f14 = *s1;
-    self->f18 = *s2;
-    self->f1C = *s3;
-    self->f20 = *s4;
+    self->barColorWord = *s1;
+    self->color0Word = *s2;
+    self->color1Word = *s3;
+    self->color2Word = *s4;
     self->active = 0;
     self->stalls = 0;
     self->current = 0;
@@ -623,7 +623,7 @@ void BuildPauseMenuPage(PauseMenu* self)
         case 12: {
             s32 k = i - 10;
             CardSlot* slot = &g_memoryCard.slots[k];
-            if (slot->f0C != 0.0f) {
+            if (slot->totalTime != 0.0f) {
                 FormatGameSummary(&slot->data, dst);
             } else {
                 if (page < 0x12) {
@@ -642,14 +642,14 @@ void BuildPauseMenuPage(PauseMenu* self)
     case 16:
         // The first empty slot. The slots read as a CardSlot pointer: as an array the base folds
         // with the field's offset, where retail keeps the base in a register.
-        for (self->cursor = 0; self->cursor < 3 && ((CardSlot*)g_memoryCard.slots)[self->cursor].f0C != 0.0f;
+        for (self->cursor = 0; self->cursor < 3 && ((CardSlot*)g_memoryCard.slots)[self->cursor].totalTime != 0.0f;
              self->cursor++) {
         }
         break;
     case 11:
     case 17:
-        if (g_memoryCard.f4F44 != 0) {
-            self->cursor = (CardSlot*)g_memoryCard.f4F44 - g_memoryCard.slots;
+        if (g_memoryCard.saveSlot != 0) {
+            self->cursor = (CardSlot*)g_memoryCard.saveSlot - g_memoryCard.slots;
             break;
         }
         self->cursor = 0;
@@ -947,7 +947,7 @@ void UpdatePauseMenu(PauseMenu* self)
         ClearPadPressedBits(&g_padRecord, 0x80);
         if (self->page == 11 || self->page == 16) {
             CardSlot* e = &g_cardSlots[row->items[self->cursor]];
-            if (e->f0C != 0.0f) {
+            if (e->totalTime != 0.0f) {
                 g_cardSlotInAction = e;
                 SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CONFIRM_ERASE);
             }
@@ -1000,19 +1000,19 @@ void UpdatePauseMenu(PauseMenu* self)
             if ((u32)(id - 10) < 3) {
                 CardSlot* e = &g_cardSlots[id];
                 if (self->page == 16) {
-                    if (e->f0C != 0.0f) {
+                    if (e->totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2S&. : Erase Game");
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : New Game");
                     }
                 } else if (self->page == 17) {
-                    if (e->f0C != 0.0f) {
+                    if (e->totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Load Game");
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : New Game");
                     }
                 } else {
-                    if (e->f0C != 0.0f) {
+                    if (e->totalTime != 0.0f) {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Overwrite Game\n&2S&. : Erase Game");
                     } else {
                         g_buttonHintElement.vt->setText(&g_buttonHintElement, "&2X&. : Save Game");
@@ -1446,8 +1446,8 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         case 15: {
             GameProgress* g = g_saveData;
-            g->u19EC ^= 0x80;
-            SilenceVolumeChannel3(g->u19EC & 0x80);
+            g->optionBits ^= 0x80;
+            SilenceVolumeChannel3(g->optionBits & 0x80);
             {
                 s32 keep;
                 keep = self->cursor;
@@ -1458,8 +1458,8 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         }
         case 16: {
             GameProgress* g = g_saveData;
-            g->u19EC ^= 0x40;
-            ApplySoundOptionFlag(g->u19EC & 0x40);
+            g->optionBits ^= 0x40;
+            ApplySoundOptionFlag(g->optionBits & 0x40);
             {
                 s32 keep;
                 keep = self->cursor;
@@ -1500,9 +1500,9 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case 2:
         if (sel == 0) {
             MemoryCard* b = &g_memoryCard;
-            if (b->f4F44 != 0) {
+            if (b->saveSlot != 0) {
                 self->stage = 2;
-                if ((g_saveData->u19EC & 0x100) == 0) {
+                if ((g_saveData->optionBits & 0x100) == 0) {
                     SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
                 } else {
                     SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVING);
@@ -1519,21 +1519,21 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case 31:
         switch (sel) {
         case 0x18: {
-            g_saveData->u19EC ^= 0x200;
+            g_saveData->optionBits ^= 0x200;
             s32 keep = self->cursor;
             BuildPauseMenuPage(self);
             self->cursor = keep;
             return;
         }
         case 0x19: {
-            g_saveData->u19EC ^= 0x400;
+            g_saveData->optionBits ^= 0x400;
             s32 keep = self->cursor;
             BuildPauseMenuPage(self);
             self->cursor = keep;
             return;
         }
         case 0x1A: {
-            g_saveData->u19EC ^= 0x800;
+            g_saveData->optionBits ^= 0x800;
             s32 keep = self->cursor;
             BuildPauseMenuPage(self);
             self->cursor = keep;
@@ -1591,9 +1591,9 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         return;
     case 16: {
         CardSlot* e = &g_cardSlots[sel];
-        if (e->f0C == 0.0f) {
+        if (e->totalTime == 0.0f) {
             SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
-            g_memoryCard.f4F44 = e;
+            g_memoryCard.saveSlot = e;
             ApplyMemoryCardImage(&g_memoryCard);
             ResumeAtSavedLevel();
             return;
@@ -1603,7 +1603,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     }
     case 17:
         SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_NONE);
-        g_memoryCard.f4F44 = &g_cardSlots[sel];
+        g_memoryCard.saveSlot = &g_cardSlots[sel];
         ApplyMemoryCardImage(&g_memoryCard);
         ResumeAtSavedLevel();
         return;
@@ -1613,14 +1613,14 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         p = sel * sizeof(CardSlot);
         p += (u32)g_cardSlots;
         e = (CardSlot*)p;
-        g_memoryCard.f4F4C = e;
-        if (e->f0C == 0.0f) {
+        g_memoryCard.pickedSlot = e;
+        if (e->totalTime == 0.0f) {
         c6030:
             MemoryCard* b;
             b = &g_memoryCard;
-            b->f4F44 = b->f4F4C;
+            b->saveSlot = b->pickedSlot;
             self->stage = 0xB;
-            if ((g_saveData->u19EC & 0x100) == 0) {
+            if ((g_saveData->optionBits & 0x100) == 0) {
                 SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
             } else {
                 SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVING);
@@ -1644,7 +1644,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
         return;
     case 20: {
-        g_saveData->u19EC |= 0x100;
+        g_saveData->optionBits |= 0x100;
         s32 v = self->stage;
         switch (v) {
         case 2:

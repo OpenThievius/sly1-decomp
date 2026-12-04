@@ -25,7 +25,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         q[1] = 0;
         q[0] = 0;
     } else if (s2 != 0) {
-        s2->vt->f154(s2, self, q);
+        s2->vt->getInteractFlags(s2, self, q);
     } else {
         q[1] = 1;
     }

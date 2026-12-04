@@ -119,8 +119,8 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     for (TargetCurve* c = (TargetCurve*)g_targetCurveList.head; c != 0; c = *(TargetCurve**)&c->link) {
         TransformPointBetweenFrames(0, (PlacedObject*)c->parent, &self->worldPos, &a);
         PathCurve* s = c->curve;
-        if (s->vt->m10 != 0) {
-            s->vt->m10(s, &a, 0, &b, 0, 0, &curveT);
+        if (s->vt->findNearestPoint != 0) {
+            s->vt->findNearestPoint(s, &a, 0, &b, 0, 0, &curveT);
         }
         f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
         if (d < best || c == target) {
@@ -163,8 +163,8 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     for (TargetVector* v = (TargetVector*)g_targetVectors.list.head; v != 0; v = *(TargetVector**)&v->link) {
         TransformPointBetweenFrames(0, (PlacedObject*)v->parent, &self->worldPos, &a);
         PathCurve* s = v->curve;
-        if (s->vt->m10 != 0) {
-            s->vt->m10(s, &a, 0, &b, 0, 0, &vectorT);
+        if (s->vt->findNearestPoint != 0) {
+            s->vt->findNearestPoint(s, &a, 0, &b, 0, 0, &vectorT);
         }
         TransformPointBetweenFrames((PlacedObject*)v->parent, 0, &b, &b);
         f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(b), Vu0::Q(self->worldPos)))) - g_targetReach;
@@ -326,21 +326,21 @@ void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t)
     f32 lo;
     f32 hi;
     PathCurve* curve = node->curve;
-    if (curve->vt->m01 != 0) {
-        curve->vt->m01(curve, t, &a, &b);
+    if (curve->vt->sampleAtTime != 0) {
+        curve->vt->sampleAtTime(curve, t, &a, &b);
     }
     TransformPointBetweenFrames((PlacedObject*)node->parent, 0, &a, &c);
     TransformDirectionBetweenFrames((PlacedObject*)node->parent, 0, &b, &d);
     ComputePolarOffset((Vec3*)&e, self->stickHeading, Vu0::ToFloat(Vu0::Length(Vu0::Q(self->railItems[1].velocity))) * self->stickLevel, 0.0f);
     f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(e), Vu0::Q(d)));
     PathCurve* s2 = node->curve;
-    f32 value = s2->vt->m05(s2, t);
+    f32 value = s2->vt->lengthAtTime(s2, t);
     f.y = -self->railItems[0].velocity.x;
     f.x = -self->railItems[1].velocity.x;
     f.z = g_pathEdgeRampTime;
     ApproachValueWithRamp(value, g_targetPathEdgeInset, g_gameClock.dt, (RampProfile*)&f, &lo);
     PathCurve* s3 = node->curve;
-    ApproachValueWithRamp(value, s3->vt->m08(s3) - g_targetPathEdgeInset, g_gameClock.dt, (RampProfile*)&f, &hi);
+    ApproachValueWithRamp(value, s3->vt->endLength(s3) - g_targetPathEdgeInset, g_gameClock.dt, (RampProfile*)&f, &hi);
     *outA = c;
     f32 clamped = ClampBetween(along, lo, hi);
     Vu0::Q(*outB) = Vu0::MulX(Vu0::Q(d), Vu0::Scalar(clamped));
@@ -497,8 +497,8 @@ f32 ScoreTargetPathNearest(PathScoreContext* self, f32 t)
     PathScoreFrame l;
     TargetVector* n = self->target;
     PathCurve* o = n->curve;
-    if (o->vt->m02 != 0) {
-        o->vt->m02(o, t, &l.a, 0);
+    if (o->vt->sampleAtLength != 0) {
+        o->vt->sampleAtLength(o, t, &l.a, 0);
     }
     f32 q = 0.25f;
     l.args.self = self->self;
@@ -686,8 +686,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         CostContext ctx;
         Vec4 q;
         TransformPointBetweenFrames(0, (PlacedObject*)path->parent, (Vec4*)self->probeVertex, &at);
-        if (path->curve->vt->m10) {
-            path->curve->vt->m10(path->curve, &at, 0, &at2, 0, &tPath, 0);
+        if (path->curve->vt->findNearestPoint) {
+            path->curve->vt->findNearestPoint(path->curve, &at, 0, &at2, 0, &tPath, 0);
         }
         TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &at2, &at2);
         if (path != keep && path->maxHeightAbove < self->pos.z - at2.z) {
@@ -699,9 +699,9 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         CostContext* c = &ctx;
         f32 start = tPath;
         f32 step = GetPathCurveSearchStep(path->curve);
-        f32 lo = path->curve->vt->m06(path->curve, g_targetPathEdgeInset);
+        f32 lo = path->curve->vt->timeAtLength(path->curve, g_targetPathEdgeInset);
         FindLocalMinimum((MinimumFn)ScoreRailAt, c, start, step, lo,
-                         path->curve->vt->m06(path->curve, path->curve->vt->m08(path->curve) - g_targetPathEdgeInset),
+                         path->curve->vt->timeAtLength(path->curve, path->curve->vt->endLength(path->curve) - g_targetPathEdgeInset),
                          &tPathBest, &cost);
         if (path != keep) {
             if (cost >= g_targetMaxCost) {
@@ -785,8 +785,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         PathScoreArgs args;
         Vec4 p;
         TransformPointBetweenFrames(0, (PlacedObject*)o->parent, &self->worldPos, &at);
-        if (o->curve->vt->m10) {
-            o->curve->vt->m10(o->curve, &at, 0, &at2, 0, 0, &tVector);
+        if (o->curve->vt->findNearestPoint) {
+            o->curve->vt->findNearestPoint(o->curve, &at, 0, &at2, 0, 0, &tVector);
         }
         TransformPointBetweenFrames((PlacedObject*)o->parent, 0, &at2, &at2);
         if (o != keep) {
@@ -802,7 +802,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         near.self = self;
         near.target = o;
         f32 start = tVector;
-        FindLocalMinimum((MinimumFn)ScoreTargetPathNearest, n, start, 100.0f, 50.0f, o->curve->vt->m08(o->curve) - 50.0f,
+        FindLocalMinimum((MinimumFn)ScoreTargetPathNearest, n, start, 100.0f, 50.0f, o->curve->vt->endLength(o->curve) - 50.0f,
                          &tVectorBest, &cost);
         if (o != keep) {
             if (cost >= g_targetMaxCost) {
@@ -815,8 +815,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         }
         args.self = self;
         args.obj = o->parent;
-        if (o->curve->vt->m02) {
-            o->curve->vt->m02(o->curve, tVectorBest, &args.c, 0);
+        if (o->curve->vt->sampleAtLength) {
+            o->curve->vt->sampleAtLength(o->curve, tVectorBest, &args.c, 0);
         }
         FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &args, 0.5f, 0.25f, 0.25f, 3.0f, &t, 0);
         ScorePlayerLeapToPoint(self, args.obj, t, &args.c, 0, &cur0, &cur1);
@@ -885,8 +885,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         const f32& weight = g_targetCostWeight;
         const f32& maxCost = g_targetMaxCost;
         TransformPointBetweenFrames(0, (PlacedObject*)o->parent, (Vec4*)self->probeVertex, &at);
-        if (o->curve->vt->m10) {
-            o->curve->vt->m10(o->curve, &at, 0, &at2, 0, 0, &tCurve);
+        if (o->curve->vt->findNearestPoint) {
+            o->curve->vt->findNearestPoint(o->curve, &at, 0, &at2, 0, 0, &tCurve);
         }
         TransformPointBetweenFrames((PlacedObject*)o->parent, 0, &at2, &at2);
         if (o->maxHeightAbove < self->pos.z - at2.z) {
@@ -897,7 +897,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         ctx.v = self->velocity;
         ctx.target = o;
         f32 start = tCurve;
-        FindLocalMinimum((MinimumFn)ScoreTargetCurveAt, c, start, g_curveSearchStep, 30.0f, o->curve->vt->m08(o->curve) - 30.0f,
+        FindLocalMinimum((MinimumFn)ScoreTargetCurveAt, c, start, g_curveSearchStep, 30.0f, o->curve->vt->endLength(o->curve) - 30.0f,
                          &tCurveBest, &cost);
         cost = cost * weight;
         if (o != keep) {
@@ -935,7 +935,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     case 4:
         self->targetTrack = bestRail;
         self->trackPos = bestPathT;
-        self->trackDistance = bestRail->curve->vt->m05(bestRail->curve, bestPathT);
+        self->trackDistance = bestRail->curve->vt->lengthAtTime(bestRail->curve, bestPathT);
         state = PLAYER_SUBSTATE_LEAP_TO_RAIL;
         break;
     case 1:
@@ -1156,8 +1156,8 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         BaseObject* frame = rec->parent;
         PathCurve* m = rec->curve;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, (Vec4*)self->probeVertex, &a);
-        if (m->vt->m11 != 0) {
-            m->vt->m11(m, self->trackPos, &a, 0, &b, &c, &self->trackPos, &self->trackDistance);
+        if (m->vt->findNearestNearTime != 0) {
+            m->vt->findNearestNearTime(m, self->trackPos, &a, 0, &b, &c, &self->trackPos, &self->trackDistance);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &b, &d);
         TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &c, &e);
@@ -1178,8 +1178,8 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
             BaseObject* frame2 = rec->steerGuide->parent;
             TransformPointBetweenFrames(0, (PlacedObject*)frame2, (Vec4*)self->probeVertex, &i);
             PathCurve* m2 = rec->steerGuide->curve;
-            if (m2->vt->m10 != 0) {
-                m2->vt->m10(m2, &i, 0, 0, &j, 0, 0);
+            if (m2->vt->findNearestPoint != 0) {
+                m2->vt->findNearestPoint(m2, &i, 0, 0, &j, 0, 0);
             }
             TransformDirectionBetweenFrames((PlacedObject*)frame2, 0, &j, &f);
         }
@@ -1231,7 +1231,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
                 ApproachValueWithRamp(self->trackDistance, g_targetPathEdgeInset, g_frameDt, (RampProfile*)&i, &end);
                 end = -end;
             } else {
-                ApproachValueWithRamp(self->trackDistance, m->vt->m08(m) - g_targetPathEdgeInset, g_frameDt, (RampProfile*)&i, &end);
+                ApproachValueWithRamp(self->trackDistance, m->vt->endLength(m) - g_targetPathEdgeInset, g_frameDt, (RampProfile*)&i, &end);
             }
             f32 r = (end - i.y) / (i.x - i.y);
             along = ClampBetween(self->stickLevel, 0.0f, r);
@@ -1282,15 +1282,15 @@ void CollectPlayerTargetSpans(Player* self, TargetProbe* t, u8* out)
     if (self->trackReversed != 0) {
         off = -off;
     }
-    f32 limit = m->vt->m08(m);
+    f32 limit = m->vt->endLength(m);
     f32 angle;
     if (m->wrap != 0) {
         angle = WrapModulo(self->trackDistance + off, limit);
     } else {
         angle = ClampBetween(self->trackDistance + off, *m->lengths, limit);
     }
-    if (m->vt->m02 != 0) {
-        m->vt->m02(m, angle, &pos, 0);
+    if (m->vt->sampleAtLength != 0) {
+        m->vt->sampleAtLength(m, angle, &pos, 0);
     }
     TransformPointBetweenFrames((PlacedObject*)frame, self, &pos, &local);
     if (CollectBoundsSpans(&t->end, &t->point, &local, t->radius, 1, &span) > 0) {
@@ -1399,8 +1399,8 @@ void PinPlayerToTarget(Player* self)
         BaseObject* frame = rec->parent;
         PathCurve* m = rec->curve;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, (Vec4*)self->probeVertex, &pos);
-        if (m->vt->m11 != 0) {
-            m->vt->m11(m, self->trackPos, &pos, 0, &local, &dir0, &self->trackPos, &self->trackDistance);
+        if (m->vt->findNearestNearTime != 0) {
+            m->vt->findNearestNearTime(m, self->trackPos, &pos, 0, &local, &dir0, &self->trackPos, &self->trackDistance);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &local, &world);
         TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &dir0, &dir);
@@ -1411,8 +1411,8 @@ void PinPlayerToTarget(Player* self)
             if (along < -2.0f || side < 2.0f) {
                 f32 lim = m->lengths[0] + g_targetPathEdgeInset;
                 if (self->trackDistance < lim) {
-                    if (m->vt->m02 != 0) {
-                        m->vt->m02(m, lim, &local, 0);
+                    if (m->vt->sampleAtLength != 0) {
+                        m->vt->sampleAtLength(m, lim, &local, 0);
                     }
                     TransformPointBetweenFrames((PlacedObject*)frame, 0, &local, &world);
                     code = 0x2A;
@@ -1422,8 +1422,8 @@ void PinPlayerToTarget(Player* self)
             if (2.0f < along || -2.0f < side) {
                 f32 lim = m->lengths[m->count - 1] - g_targetPathEdgeInset;
                 if (lim < self->trackDistance) {
-                    if (m->vt->m02 != 0) {
-                        m->vt->m02(m, lim, &local, 0);
+                    if (m->vt->sampleAtLength != 0) {
+                        m->vt->sampleAtLength(m, lim, &local, 0);
                     }
                     TransformPointBetweenFrames((PlacedObject*)frame, 0, &local, &world);
                     Vu0::Q(k) = Vu0::FromFloat(-1.0f);
@@ -1477,17 +1477,17 @@ void ResetPlayerOnOffObject(Player* self)
 {
     OnOffObject* o = self->ownOnOffObject;
     o->i414 = 5;
-    o->f2D4 = 0;
-    o->f2DC = 0;
+    o->meshPointCount = 0;
+    o->meshLinkCount = 0;
     o->curve = 0;
     o->block2F0 = *(OnOffCameraBlock*)&g_onOffObjectDefaults;
     o->holdEnabled = 1;
     o->controllerKindBase = 3;
     o->usesCylindricalFrame = 0;
-    o->f384 = 0;
+    o->updatesInAir = 0;
     o->limitEnabled = 0;
     o->frameAngleStepLimit = 0;
-    o->f3A0 = 0;
+    o->angleBits = 0;
     SetOnOffObjectForcedState(o, 0);
 }
 
@@ -1508,8 +1508,8 @@ void StepPlayerAlongTarget(Player* self)
         Rail* rec = self->targetTrack;
         if (rec->slides != 0) {
             PathCurve* m = rec->curve;
-            if (m->vt->m01 != 0) {
-                m->vt->m01(m, self->trackPos, 0, &dir);
+            if (m->vt->sampleAtTime != 0) {
+                m->vt->sampleAtTime(m, self->trackPos, 0, &dir);
             }
             TransformDirectionBetweenFrames((PlacedObject*)rec->parent, 0, &dir, &dir);
             f32 down = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->gravity)));

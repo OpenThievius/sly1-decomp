@@ -515,14 +515,14 @@ s32 CompareMemoryCardEntryTimes(void* lhs, void* rhs)
 }
 
 // Changes the memory card object's state (0 to 5): states 0 and 1 start a card poll job, 3 starts
-// the job that loads the save slots, and 5 picks the newest of the three slots (f4F48), resetting
+// the job that loads the save slots, and 5 picks the newest of the three slots (newestSlot), resetting
 // empty ones. Leaving state 5 clears that pick.
 void SetMemoryCardState(MemoryCard* self, s32 value)
 {
     s32 old = self->state;
     s32 n;
     if (value == old) return;
-    if (old == 5) self->f4F48 = 0;
+    if (old == 5) self->newestSlot = 0;
     if (value == 3) goto c420;
     if (value < 4) goto small;
     if (value == 5) goto loop;
@@ -538,12 +538,12 @@ c420:
 loop: {
     CardSlot* e;
     CardSlot* p = (CardSlot*)self->slots[0].info;
-    e = (CardSlot*)(self->f4F48 = &self->slots[0]);
+    e = (CardSlot*)(self->newestSlot = &self->slots[0]);
     n = 2;
     do {
-        if (e->f0C != 0.0f) {
-            s32 r = CompareMemoryCardEntryTimes(((CardSlot*)self->f4F48)->info, p);
-            if (r < 0) self->f4F48 = e;
+        if (e->totalTime != 0.0f) {
+            s32 r = CompareMemoryCardEntryTimes(((CardSlot*)self->newestSlot)->info, p);
+            if (r < 0) self->newestSlot = e;
         } else {
             ResetGameProgress((GameProgress*)e);
         }
@@ -701,7 +701,7 @@ s32 ApplyMemoryCardImage(MemoryCard* self)
 }
 
 
-// Saves the game to the slot chosen (p4F44): applies the pad setting, copies the save data into the
+// Saves the game to the slot chosen (saveSlotBytes): applies the pad setting, copies the save data into the
 // slot's record, works out the slot's number and writes its file. Gives 0x2C when no slot is
 // chosen.
 s32 SaveGameToMemoryCardSlot(MemoryCard* self)
@@ -709,21 +709,21 @@ s32 SaveGameToMemoryCardSlot(MemoryCard* self)
     CardFileName buf;
     s32 n;
 
-    if (self->p4F44 == 0) {
+    if (self->saveSlotBytes == 0) {
         return 0x2C;
     }
     ApplyPadPatternSetting(g_saveData);
-    *(GameProgress*)self->p4F44 = *(GameProgress*)(*(u8**)&g_saveData);
-    n = (s32)self->p4F44 - 0x30;
+    *(GameProgress*)self->saveSlotBytes = *(GameProgress*)(*(u8**)&g_saveData);
+    n = (s32)self->saveSlotBytes - 0x30;
     n = n - (s32)self;
     n = n * 0x26FFD927;
     n = (n >> 2) + 1;
     FormatToString((char*)&buf, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, n);
-    return WriteMemoryCardSlotFile(self, &buf, self->p4F44);
+    return WriteMemoryCardSlotFile(self, &buf, self->saveSlotBytes);
 }
 
 
-// Writes the save slot whose data i4F4C points to: builds the slot's file name from its number (its
+// Writes the save slot whose data i4F4C (pickedSlot) points to: builds the slot's file name from its number (its
 // index in the slot array), then writes it with WriteMemoryCardSlot; 0x2C when no slot is selected.
 s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
 {
@@ -745,7 +745,7 @@ s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
 }
 
 
-// When a save is wanted (i4F44), either opens the pause menu's page 0x14 when the save option bit
+// When a save is wanted (i4F44, the save slot), either opens the pause menu's page 0x14 when the save option bit
 // 0x100 is not set, or starts SaveGameToMemoryCardSlot as a background job and shows the cycling
 // glyph.
 void StartMemoryCardSave(MemoryCard* self)
@@ -829,7 +829,7 @@ struct IconFileName {
 };
 struct IconSysHeader {
     s32 magic;
-    u8 f004;
+    u8 magicTerminator;     // 0x004: the 0 after the magic "PS2D", copied with it from g_iconSysMagic
     s16 titleBreakOffset;
     u8 pad08[4];
     s32 backgroundAlpha;
@@ -902,7 +902,7 @@ s32 WriteMemoryCardSaveHeader(void* owner, void* a1, void* a2)
     CardFileName buf;
     (void)FillMemory(&c, 0, 0x3C4);
     c.magic = ((IconSysMagic*)&g_iconSysMagic)->w0;
-    c.f004 = ((IconSysMagic*)&g_iconSysMagic)->b4;
+    c.magicTerminator = ((IconSysMagic*)&g_iconSysMagic)->b4;
     c.titleBreakOffset = 0x20;
     c.backgroundAlpha = 0x60;
     c.backgroundColor0Red = 0;

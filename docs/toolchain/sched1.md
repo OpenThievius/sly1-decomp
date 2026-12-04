@@ -2178,7 +2178,7 @@ a3, the `%hi` of g_activeListFrames in a2). The functions' literal pools check e
 
 ### Two weights' qmtc2s tied on priority: dependents decide local-alloc (func_001C54D0, matched 2026-11-12)
 
-The tail of func_001C54D0 is `end->v30 + worldRot.r[2] * -push + tangent * f63C` through MulAddX2,
+The tail of func_001C54D0 is `end->velocity + worldRot.r[2] * -push + tangent * f63C` through MulAddX2,
 with `Scalar(-push)` (insn 865, after a neg.s) and `ScalarAt(self->f63C)` (insn 901, its word an
 asm memory operand) sharing one weight slot. Retail gives the f63C weight vf5 and a1, the -push
 weight vf6 and a0; ours the reverse. tools/sched1.py replays the block exactly, and the g11
@@ -2187,7 +2187,7 @@ ahead of 901 gives retail's VU registers (the f63C quantity is born late enough 
 -push one and take vf5, which row 0 frees), and reload's round-robin then gives 865 a0 first.
 In sched1 both are ready at cycle 4 with priority 4 and register weight 0 (865 kills the neg's
 result, 901 kills self); 901 wins on its dependents, three (the MulAddX2 asm, its slot store, and
-an anti dependence from the store to end->v30, which may alias its unflagged read) against two.
+an anti dependence from the store to end->velocity, which may alias its unflagged read) against two.
 What would flip the tie each costs something retail shows: a later use of self gives 901 weight
 1 but only by reading worldRot.r[2] after it (self then dies at that load, which takes the cycle);
 naming the f63C weight first puts its slot store ahead of -push's in the shared slot (retail
@@ -2199,7 +2199,7 @@ is the tie-break to check.
 The w24 pass closed the rank: both insns are asms, so every link into them costs 1
 (LINK_COST_FREE) and both are class 3 against whatever issued last; 901 depends on nothing in the
 block, so 865 can come first only by outranking it or by 901 gaining a predecessor. The anti
-dependence from end->v30's store stays: self and c are both incoming arguments, which alias.c
+dependence from end->velocity's store stays: self and c are both incoming arguments, which alias.c
 lets alias (base ADDRESS of VOIDmode, -fargument-noalias and -fstrict-aliasing off). An edge
 865 -> 901 injected into the replay gives retail's VU registers through lalloc2.py; an edge from
 the -push slot store to 901 does not. A plain "r" u32 operand splits the f63C load into its own
@@ -2215,7 +2215,7 @@ carries *in the insn stream's order, before sched1*. With the tangent in a local
 sum, the f63C read was self's last use in that order, so 901 weighed 0 and the dependents
 decided. Written as one expression with each weight before its vector,
 
-    Vu0::Q(end->v30) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->v30).q, Vu0::Scalar(-push),
+    Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push),
         Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::ScalarAt(self->f63C),
         RemoveAlong(Vu0::RotateMembers(self->m660, Vu0::Vec::Of(self->v640).q),
                     Vu0::Vec::Of(c->v80).q));

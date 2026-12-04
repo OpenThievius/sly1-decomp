@@ -580,7 +580,7 @@ D_0024B390	g_saveTitle	"Sly Cooper": the title CreateMemoryCardSaveFiles passes 
 D_0024B3A0	g_saveSlotPathFormat	"/%s/%s%d" format the save code builds a slot's file path with from g_saveDirectoryName, g_saveSlotBaseName and the slot number
 D_0024B3B0	g_saveDirectoryName	the save directory name used as the first %s of g_saveSlotPathFormat
 D_0024B3C8	g_saveSlotBaseName	"save": the second %s of g_saveSlotPathFormat, followed by the slot number
-D_0024B3D0	g_iconSysMagic	the 4-byte magic and a byte WriteMemoryCardSaveHeader copies to the start of its header (f000, f004)
+D_0024B3D0	g_iconSysMagic	the 4-byte magic and a byte WriteMemoryCardSaveHeader copies to the start of its header (magic, magicTerminator): "PS2D" and its terminating 0
 D_0024B3D8	g_iconFileName	"sly.ico": the icon file name WriteMemoryCardSaveHeader copies into its header fields f104 and f144 and WriteMemoryCardIcon writes
 D_0024B3E0	g_pathJoinFormat	"%s/%s" format the save code builds directory/name paths with
 D_0024B3E8	g_iconSysFileName	"icon.sys": the name WriteMemoryCardSaveHeader joins to its directory with g_pathJoinFormat
@@ -643,7 +643,7 @@ D_00250430	g_mpegExtensionHandlers	the table of 12 extension handlers (RejectUnk
 D_002505B8	g_emptyClass	the last entry of g_classDescriptorTable: a class head with no parent and no methods (kind empty in config/us/classes.tsv)
 D_002505C0	g_stateResetGroupMethods	method table CreateStateResetGroup stores in the StateResetGroup it allocates (state_reset_object.h vtbl; zero in the image)
 D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors FillObjectPropertyTable fills (object_host_functions.cpp)
-D_002542D8	g_cardSlots	array of CardSlot records the pause menu's save pages index by the row's item id or the selection (f0C is 0 for an empty slot); selecting one stores it in g_memoryCard.f4F44 or g_cardSlotInAction
+D_002542D8	g_cardSlots	array of CardSlot records the pause menu's save pages index by the row's item id or the selection (totalTime is 0 for an empty slot); selecting one stores it in g_memoryCard.saveSlot or g_cardSlotInAction
 D_00259938	g_scriptMathFunctions	table of eight one-float functions; CallScriptMathFunction calls D_00259938[index]
 D_00259958	g_scriptBuiltins	the built-ins' table (script_builtin.h): 125 records of function, argument count and rest flag that EvalScriptCall indexes with a tag 0x1D value
 D_00259F38	g_markStacks	the collector's roots and mark stacks (0x2318 bytes): ResetMarkRoots, AddMarkRootList and the Push/PopMark functions use it, DrainMarkStacks walks it and CollectScriptPools runs it
@@ -855,15 +855,15 @@ D_00261F30	g_unitSquareToClipMatrix	matrix (scale 2, translation -1 in x and y) 
 D_00261F80	g_spawnRecordDefaults	the SpawnTable InitSpawnRecord copies whole into each new spawn record
 D_00262050	g_surfaceContactSounds	the first four words (82..85) are the sound ids SpawnSurfaceContactEffects picks from at random with RandomIntInRange(0, 3) for StartSoundEffect; the rest of the label is more spawn data
 D_00262178	g_spawnScaleRatioRange	range (0.5, 2.0) HandleSpawnMessage clamps the scale ratio s to before multiplying the record's fA0 and fA4
-D_00262180	g_cyclerTargetRadiusRange	range (250, 250) ObjectCycler picks the radius of its random target offset (p610) from: ComputePolarOffset(v5F0, angle, radius, height)
-D_00262188	g_cyclerTargetHeightRange	range (100, 100) the height of the random target offset (p618) in the same ComputePolarOffset call
-D_00262190	g_cyclerTangentRadiusRange	range (500, 800) the radius of the random tangent v600 (p620) of the Hermite move
-D_00262198	g_cyclerTangentHeightRange	range (-300, 300) the height of the random tangent v600 (p628)
+D_00262180	g_cyclerTargetRadiusRange	range (250, 250) ObjectCycler picks the radius of its random target offset (targetRadiusRange) from: ComputePolarOffset(targetPos, angle, radius, height)
+D_00262188	g_cyclerTargetHeightRange	range (100, 100) the height of the random target offset (targetHeightRange) in the same ComputePolarOffset call
+D_00262190	g_cyclerTangentRadiusRange	range (500, 800) the radius of the random tangent targetVelocity (tangentRadiusRange) of the Hermite move
+D_00262198	g_cyclerTangentHeightRange	range (-300, 300) the height of the random tangent targetVelocity (tangentHeightRange)
 D_002621A0	g_cyclerCheckDelayRange	range (15, 60) the delay between checks (checkDelay) StartObjectCycler and the state steps draw nextCheckTime from
-D_002621A8	g_cyclerHoldExtraRange	range (30, 120) a random time added to stateEnd when the cycler enters state 6 (p650)
-D_002621B0	g_cyclerAdvanceDelayRange	range (0.05, 0.2) the delay to the next index advance in state 6 for every index but 0 (p658)
-D_002621B8	g_cyclerWrapDelayRange	range (0.1, 0.8) the delay to the next index advance in state 6 when the index wrapped to 0 (p660)
-D_002621C0	g_cyclerMessageIntervalRange	range (5, 15) the interval to the next message SendObjectCyclerMessage may send (p670, f680)
+D_002621A8	g_cyclerHoldExtraRange	range (30, 120) a random time added to stateEnd when the cycler enters state 6 (holdExtraRange)
+D_002621B0	g_cyclerAdvanceDelayRange	range (0.05, 0.2) the delay to the next index advance in state 6 for every index but 0 (advanceDelayRange)
+D_002621B8	g_cyclerWrapDelayRange	range (0.1, 0.8) the delay to the next index advance in state 6 when the index wrapped to 0 (wrapDelayRange)
+D_002621C0	g_cyclerMessageIntervalRange	range (5, 15) the interval to the next message SendObjectCyclerMessage may send (messageIntervalRange, nextMessageTime)
 D_002621C8	g_objectCyclerLoadLinks	two-entry link table LoadObjectCycler installs through func_00124DF8
 D_002621E0	g_objectCyclerStartLinks	two-entry link table StartObjectCycler installs through func_00124DF8
 D_002621F8	g_cyclerRotationRamp	ramp profile (7, 1, 0.25, 0, 0, 0) StepObjectCycler passes to ApproachRotationWithRamp when turning toward the Hermite move's basis
@@ -1061,7 +1061,7 @@ D_00263AC0	g_clockwerkFourthBlendWeight	0.0: UpdateClockwerkBoss in CLOCKWERK_BO
 D_00263AC8	g_jetpackLinks	26-entry link table StartJetpack (class 0x1B) installs through func_00124DF8
 D_00263C20	g_jetpackAnchorPositionGain	(0, 20, 0): StepJetpack in the fly and fall modes passes it as the position gain (pull) of SteerColliderTowardPosition toward the anchor or its own position
 D_00263C30	g_jetpackAnchorVelocityGain	(0, 10, 0): the velocity gain (turn) of that SteerColliderTowardPosition call in StepJetpack
-D_00263C40	g_jetpackRotationGain	(25, 0, 0.5): the gain StepJetpack passes to TurnColliderTowardRotation toward m620
+D_00263C40	g_jetpackRotationGain	(25, 0, 0.5): the gain StepJetpack passes to TurnColliderTowardRotation toward targetRot
 D_00263C4C	g_jetpackLeanSmoothing	0.7: UpdateJetpack blends the new aim deltas with the stored f704/f708 as k*new + (1-k)*old
 D_00263C50	g_jetpackButtonWindow	0.15 s: ControlJetpack calls the finishHit method (slot 80) while less than this time has passed since the 0x40 pad button was pressed (f6DC)
 D_00263C58	g_jetpackAimBoundsRamp	RampProfile ControlJetpack approaches the low and high bounds of the aim range with
@@ -1134,10 +1134,10 @@ D_002640A4	g_coloredTriangleSet	the single object InitColoredTriangles (class 0x
 D_002640B0	g_modeWalkerLinks	the ten-entry ObjectLink table StartModeWalkerObject passes to ResolveObjectLinks
 D_00264128	g_walkerButtonPressWindow	0.15: the walker mode acts while g_gameTime - buttonPressTime is under it
 D_00264130	g_walkerRotationRamp	RampProfile for ApproachRotationWithRamp on the walker's rotation
-D_0026413C	g_modeWalkerAimShare	0.5: ControlModeWalker gives the fBD0 attachment this fraction of fBC0's turned offset (rotated vBE0 minus vBE0) and of its rotation's angle (BuildAxisAngleMatrix(k, it * angle))
-D_00264140	g_modeWalkerSpringRampCurve	(0, 2, 0): UpdateModeWalkerObject evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales fBCC's position and rotation springs by it
-D_00264150	g_modeWalkerPositionSpring	6: UpdateModeWalkerObject gives SetScaledPositionSpring(fBCC) the ramp times it
-D_00264154	g_modeWalkerRotationSpring	3: UpdateModeWalkerObject gives SetScaledRotationSpring(fBCC) the ramp times it
+D_0026413C	g_modeWalkerAimShare	0.5: ControlModeWalker gives followAttachment this fraction of aimPart's turned offset (rotated followOffset minus followOffset) and of its rotation's angle (BuildAxisAngleMatrix(k, it * angle))
+D_00264140	g_modeWalkerSpringRampCurve	(0, 2, 0): UpdateModeWalkerObject evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales followPart's position and rotation springs by it
+D_00264150	g_modeWalkerPositionSpring	6: UpdateModeWalkerObject gives SetScaledPositionSpring(followPart) the ramp times it
+D_00264154	g_modeWalkerRotationSpring	3: UpdateModeWalkerObject gives SetScaledRotationSpring(followPart) the ramp times it
 D_00264160	g_modeWalkerTintFadeCurve	(1, 0, -0.75): ApplyModeWalkerTint evaluates it at half the time since pulseFadeStart (0 in mode 2), clamped: the tint's fade
 D_00264170	g_modeWalkerTintPulseCurve	(0.7, 0.3, 0): ApplyModeWalkerTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the colour toward 0x800000A0
 D_00264180	g_modeWalkerLaunchPoint	(-300, 0, 200): LaunchPlayerFromModeWalker takes it from the walker's frame to the world as the point the player is thrown to
@@ -1156,10 +1156,10 @@ D_00264264	g_lightCount	the number of cone volumes UploadLightVolumes sorted int
 D_00264268	g_sortedLights	256 cone volume pointers: the world's lights in the order of CompareObjectsForSort (UploadLightVolumes fills it)
 D_00264668	g_lightGroupCount	the index of the last run in g_lightGroups (UploadLightVolumes keeps it below 16, CollectLightsForSphere walks to it)
 D_00264670	g_lightGroups	16 runs of g_sortedLights of one kind each (struct LightGroup): first light, count, flags and the kind CollectLightsForSphere tests them with
-D_00264770	g_defaultAimYawCurve	(0, 1, 0): InitAim copies it into v50, the quadratic applied to the yaw toward the target (the identity)
-D_00264780	g_defaultAimYawLimits	{-FLT_MAX, FLT_MAX}: InitAim copies it into p60, the low and high the yaw is clamped to
-D_00264790	g_defaultAimPitchCurve	(0, 1, 0): InitAim copies it into v70, the quadratic applied to the pitch (the identity)
-D_002647A0	g_defaultAimPitchLimits	{-1, 1}: InitAim copies it into p80, the low and high the pitch is clamped to
+D_00264770	g_defaultAimYawCurve	(0, 1, 0): InitAim copies it into yawCurve, the quadratic applied to the yaw toward the target (the identity)
+D_00264780	g_defaultAimYawLimits	{-FLT_MAX, FLT_MAX}: InitAim copies it into yawLimits, the low and high the yaw is clamped to
+D_00264790	g_defaultAimPitchCurve	(0, 1, 0): InitAim copies it into pitchCurve, the quadratic applied to the pitch (the identity)
+D_002647A0	g_defaultAimPitchLimits	{-1, 1}: InitAim copies it into pitchLimits, the low and high the pitch is clamped to
 D_002647A8	g_iopModuleNames	six module file names (sio2man.irx ... 989snd.irx) that LoadIopModules passes in turn to func_00140B60
 D_002647C0	g_startupInitializers	29 function pointers that RunStartupInitializers walks at start-up (tables.tsv: data table of 29 methods)
 D_00264840	g_surfaceFriction	thirteen weight and value pairs, one per surface kind, that GetSurfacePairFriction combines
@@ -1309,7 +1309,7 @@ D_0026B5C0	g_followUpEffectAcceleration	vector (0, 0, 50, 0) InitFollowUpEffect 
 D_0026B5D0	g_wideTrailAlphaCurve	quadratic curve (0.75, -0.75, 0) InitWideTrailSegment copies into q40 (the alpha curve)
 D_0026B5E0	g_wideTrailSizeCurve	quadratic curve (1, 2, -3) InitWideTrailSegment scales by the effect's scale into q30 (the size curve)
 D_0026B5F0	g_cameraSpaceEffectLife	0.5 InitCameraSpaceEffect stores as the effect's life
-D_0026B600	g_phaseFadeInSpeedCurve	quadratic curve (0, 0, 1) AdvanceEffectPhases evaluates at the life fraction in phase mode 0 (SetEffectPhase gives mode 0 the rising alpha) for the speed of the phase f124
+D_0026B600	g_phaseFadeInSpeedCurve	quadratic curve (0, 0, 1) AdvanceEffectPhases evaluates at the life fraction in phase mode 0 (SetEffectPhase gives mode 0 the rising alpha) for the speed of the effect's phase
 D_0026B610	g_phaseSpeedCurve	quadratic curve (1, -0.7, 0): AdvanceEffectPhases uses its first element as the steady speed in mode 1 and evaluates it at the life fraction in mode 2 (fade out)
 D_0026B620	g_phaseFadeInSizeCurve	quadratic curve (135, 0, -85) DrawPhasedEffect evaluates at the clamped life fraction for the size in mode 0
 D_0026B630	g_phaseSizeCurve	quadratic curve (50, 170, -85): DrawPhasedEffect uses its first element as the size in mode 1, evaluates it in mode 2, and multiplies the turn of each outline point by the first element

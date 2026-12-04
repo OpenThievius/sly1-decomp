@@ -123,19 +123,19 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 n = MinOfCounts(count, most);
             for (s32 i = 0; i < n; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
-                PlayerNoticeEffect* fx = (PlayerNoticeEffect*)CreateEffect(0x1A, 0);
+                Effect* fx = CreateEffect(0x1A, 0);
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&self->data.trailSources[0]->worldPos, g_keyEffectScale, 0);
+                    fx->vt->init(fx, (u8*)&self->data.trailSources[0]->worldPos, g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
-                    PlacedObject* to = (PlacedObject*)h->f2D8;
+                    PlacedObject* to = (PlacedObject*)h->keyTarget;
                     f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
-                    fx->p20 = to;
+                    fx->object = to;
                     d = nearest >? d;
                     fx->life = left <? (d * 0.00055555557f);
-                    fx->vC0 = g_currentWorld->gravity;
-                    fx->p134 = self->data.trailSources[0];
+                    fx->acceleration = g_currentWorld->gravity;
+                    fx->source = self->data.trailSources[0];
                 }
             }
             break;
@@ -156,10 +156,10 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 }
             }
             if (all) {
-                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->f2D8), 0x22F);
+                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), 0x22F);
                 g_currentEpisode->flags |= ((WalkerHost*)self->walkerHost)->levelFlag;
             } else {
-                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->f2D8), 0x230);
+                SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), 0x230);
             }
             f32* e = (f32*)FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x13F);
             if (e == 0) {
@@ -172,19 +172,19 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 n = MinOfCounts(count, most);
             for (i = 0; i < n; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
-                PlayerNoticeEffect* fx = (PlayerNoticeEffect*)CreateEffect(0x1A, 0);
+                Effect* fx = CreateEffect(0x1A, 0);
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&((PlacedObject*)h->f2D8)->worldPos, 1.0f / g_keyEffectScale, 0);
+                    fx->vt->init(fx, (u8*)&((PlacedObject*)h->keyTarget)->worldPos, 1.0f / g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
-                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->f2D8)->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
-                    fx->p20 = self->data.trailSources[0];
+                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->keyTarget)->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
+                    fx->object = self->data.trailSources[0];
                     d = nearest >? d;
                     f32 life = left <? (d * 0.0016666667f);
                     fx->life = life;
-                    fx->vC0 = g_currentWorld->gravity;
-                    fx->p134 = h->f2D8;
+                    fx->acceleration = g_currentWorld->gravity;
+                    fx->source = h->keyTarget;
                     fx->start = g_gameClock.time + (left - life);
                 }
             }

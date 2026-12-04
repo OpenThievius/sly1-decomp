@@ -294,7 +294,7 @@ ScriptValue* ReadPropertyValue(ScriptValue* out, void* base, PropertyDescriptor*
     if (d->flags & 1) {
         sptr* r = (sptr*)TakeZeroedPoolEntry();
         r[0] = (sptr)base;
-        r[1] = d->f10;
+        r[1] = d->method;
         r[2] = d->argCount;
         SetScriptValueIntC(&q, (s32)r);
     } else if (d->flags & 2) {

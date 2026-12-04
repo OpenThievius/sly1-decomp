@@ -121,14 +121,14 @@ void BuildPauseMenuPage(PalPauseMenu* self)
     self->cursor = 0;
     switch (page) {
     case 16:
-        for (self->cursor = 0; self->cursor < 3 && ((CardSlot*)g_memoryCard.slots)[self->cursor].f0C != 0.0f;
+        for (self->cursor = 0; self->cursor < 3 && ((CardSlot*)g_memoryCard.slots)[self->cursor].totalTime != 0.0f;
              self->cursor++) {
         }
         break;
     case 11:
     case 17:
-        if (g_memoryCard.f4F44 != 0) {
-            self->cursor = (CardSlot*)g_memoryCard.f4F44 - g_memoryCard.slots;
+        if (g_memoryCard.saveSlot != 0) {
+            self->cursor = (CardSlot*)g_memoryCard.saveSlot - g_memoryCard.slots;
         }
         break;
     case 2:

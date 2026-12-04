@@ -32,11 +32,12 @@ struct AnimatorParams {
     f32 fC;                 // 0x0C
     f32 f10;                // 0x10
     union {
-        u16 u14;            // 0x14: types 1 to 3, as a number
-        s16 s14;            // 0x14: type 5 (func_00159680)
-        f32 f14;            // 0x14: type 8 (func_001B54D0)
+        u16 startFrame;     // 0x14: types 1 to 3: the cursor's starting position (LoadFrameRunAnimator,
+                            // LoadFramePingPongAnimator)
+        s16 recordKey2;     // 0x14: type 5: the second record's key (LoadCrossfadeAnimator)
+        f32 vLow;           // 0x14: type 8: the low v limit of the triangle (LoadTriangleAnimator)
     };
-    f32 f18;                // 0x18: type 8
+    f32 vHigh;              // 0x18: type 8: the high v limit, its only reader
 };
 
 // What a cursor writes when it moves (func_001B47C0): value = base + ((index * stride) << 4).
@@ -117,7 +118,7 @@ struct CursorAnimatorMethods {
     void (*followObject)(CursorAnimator* self, void* unused, void* other);  // 0x10: type 4's (func_001B5160)
     AnimCursor* (*findCursor)(CursorAnimator* self, const AnimRecord* rec);  // 0x14: the cursor of a record, or 0
     void (*getOutputs)(CursorAnimator* self, void** out);              // 0x18: type 8: pointers to its outputs
-    void* m07;                                         // 0x1C
+    void* m07;              // 0x1C: 0 in every animator's table
 };
 
 // The types of the table's slots, to define a table with.
