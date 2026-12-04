@@ -185,16 +185,16 @@ func_00108688	PlayScriptClockwerkBossTarget	builtin: no arguments, calls PlayClo
 func_00108728	SetScriptClockwerkBossTarget	builtin: one argument forwarded to SetClockwerkBossTarget, empty result
 func_001087D8	PlaceScriptWorld5ModeColliderAtAnchor	builtin wrapper: no arguments, calls func_0017AD50 (PlaceWorld5ModeColliderAtAnchor)
 func_00108878	SetScriptMzRubyBossPendingTimeline	host function: its argument to SetMzRubyBossPendingTimeline on its object, returns the empty result
-func_00108928	EndScriptHeldWorld3Timeline	builtin: no arguments, calls EndHeldWorld3Timeline on the object, empty result
-func_001089C8	AddScriptMzRubyBossEntry	builtin: two arguments forwarded to AddC13Entry, empty result
-func_00108A98	RemoveScriptMzRubyBossEntry	host function: its argument to RemoveMzRubyBossEntry on its object, returns the empty result
+func_00108928	EndScriptMzRubyBossTimeline	builtin: no arguments, calls EndMzRubyBossTimeline on the object, empty result
+func_001089C8	AddScriptMzRubyBossSyncedPlayer	builtin: two arguments forwarded to AddMzRubyBossSyncedPlayer, empty result
+func_00108A98	RemoveScriptMzRubyBossEntry	host function: its argument to RemoveMzRubyBossSyncedPlayer on its object, returns the empty result
 func_00108B48	DecrementScriptMzRubyBossGauge	host function: calls DecrementMzRubyBossGauge on its object, returns the empty result
-func_00108BE8	AppendScriptWorld3TimelineKind0Entry	builtin: three arguments forwarded to AppendWorld3TimelineKind0Entry, empty result
-func_00108CC8	AppendScriptWorld3TimelineKind1Entry	builtin: three arguments forwarded to AppendWorld3TimelineKind1Entry, empty result
-func_00108DA8	AppendScriptWorld3TimelineKind2Entry	builtin: two arguments forwarded to AppendWorld3TimelineKind2Entry, empty result
-func_00108E70	AppendScriptWorld3TimelineKind3Entry	builtin: two arguments forwarded to AppendWorld3TimelineKind3Entry, empty result
-func_00108F38	AppendScriptWorld3TimelineKind4Entry	builtin: two arguments forwarded to AppendWorld3TimelineKind4Entry, empty result
-func_00109000	AppendScriptWorld3TimelineKind5Entry	builtin: two arguments forwarded to AppendWorld3TimelineKind5Entry, empty result
+func_00108BE8	AppendScriptMzRubyTimelineNote	builtin: three arguments forwarded to AppendMzRubyTimelineNote, empty result
+func_00108CC8	AppendScriptMzRubyTimelineScriptEvent	builtin: three arguments forwarded to AppendMzRubyTimelineScriptEvent, empty result
+func_00108DA8	AppendScriptMzRubyTimelineResponseStart	builtin: two arguments forwarded to AppendMzRubyTimelineResponseStart, empty result
+func_00108E70	AppendScriptMzRubyTimelineResponseEnd	builtin: two arguments forwarded to AppendMzRubyTimelineResponseEnd, empty result
+func_00108F38	AppendScriptMzRubyTimelineCallStart	builtin: two arguments forwarded to AppendMzRubyTimelineCallStart, empty result
+func_00109000	AppendScriptMzRubyTimelineCallEnd	builtin: two arguments forwarded to AppendMzRubyTimelineCallEnd, empty result
 func_001090C8	SetScriptPandaKingBossValues	builtin: three arguments forwarded to func_001A9C58 (SetPandaKingBossValues), empty result
 func_001091A8	SendScriptHitCountColliderRequest	builtin: one int argument forwarded to SendHitCountColliderRequest (func_001C3F68), empty result
 func_00109258	AddScriptHitCountColliderId	builtin: one argument forwarded to AddHitCountColliderId, empty result

@@ -614,7 +614,7 @@ rows should be RotateMembers.
 
 ### A method read as a descriptor member passes the weight slots (func_001EB698)
 
-ContinueWorld3BeatPressColliderRequest (a MulXSum of two rows of the object's matrix, weights
+ContinueMzRubyDodgeColliderRequest (a MulXSum of two rows of the object's matrix, weights
 `-D_00275CD0` and `D_00275CD4`, then the player's slot 0x90 method with the sum) matched on
 2026-11-09 with the scalar slot and one more change (`-dS -dR -fsched-verbose-6` dumps):
 
@@ -1263,7 +1263,7 @@ maintainer's decision.
   whole body in both arms with or without the call (CSE folds `fC10[1]`). The one form with
   retail's B0 and no arm of its own is a third parameter compared with 1 (`if (mode == 1) dir =
   e->fC; else dir = e->fC;`: the surviving load is retail's `lw t0` and the `li` sits before it,
-  16 lines, the join scheduled differently), but RunWorld3TimelineEntry, the only caller, passes two
+  16 lines, the join scheduled differently), but RunMzRubyTimelineEntry, the only caller, passes two
   arguments, so that is not the original either.
 - **Solved: two arms that flow empties (w44-fc, 2026-11-12).** Read from flow.c
   (tidy_fallthru_edge, make_edges) and the `-da` dumps of five probes. (1) One dead arm, `if

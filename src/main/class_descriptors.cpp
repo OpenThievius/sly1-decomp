@@ -256,9 +256,9 @@ struct WalkerCollider;
 struct Walker_001A4538;
 struct RaleighBoss;
 struct MuggshotBoss;
-struct World3BeatPressCollider;
+struct MzRubyDodgeCollider;
 struct MzRubyBoss;
-struct World3Timeline;
+struct MzRubyTimeline;
 struct PandaKingBoss;
 struct ClockwerkBoss;
 struct World5Countdown;
@@ -2218,16 +2218,16 @@ extern const ClassDescriptor<100> g_pandaKingBossClass = { &g_agentClass, 0xD, 0
     (Fn_Table)EnterPandaKingBossState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdatePandaKingBossGoal, (Fn_Table)BuildAgentPath,
     (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
 } };
-extern const ClassDescriptor<84> g_world3BeatPressColliderClass = { &g_switchedColliderClass, 0x1C, 0xB, 0x690, {
-    (Fn_Table)InitWorld3BeatPressCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<84> g_mzRubyDodgeColliderClass = { &g_switchedColliderClass, 0x1C, 0xB, 0x690, {
+    (Fn_Table)InitMzRubyDodgeCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterSwitchedCollider, (Fn_Table)UnregisterSwitchedCollider,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopySwitchedCollider, (Fn_Table)LoadWorld3BeatPressCollider, 0,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopySwitchedCollider, (Fn_Table)LoadMzRubyDodgeCollider, 0,
     0, (Fn_Table)HandleSwitchedColliderNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartWorld3BeatPressCollider, (Fn_Table)UpdateSwitchedCollider, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
+    (Fn_Table)StartMzRubyDodgeCollider, (Fn_Table)UpdateSwitchedCollider, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveCollider,
     (Fn_Table)StepCollider, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
-    (Fn_Table)SetColliderVelocity, (Fn_Table)SetColliderSpin, (Fn_Table)GetWorld3BeatPressColliderPositionAt, (Fn_Table)GetWorld3BeatPressColliderRotationAt,
+    (Fn_Table)SetColliderVelocity, (Fn_Table)SetColliderSpin, (Fn_Table)GetMzRubyDodgeColliderPositionAt, (Fn_Table)GetMzRubyDodgeColliderRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawCollider, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleObjectEvent, 0, (Fn_Table)ApplyColliderPendingMove,
@@ -2237,8 +2237,8 @@ extern const ClassDescriptor<84> g_world3BeatPressColliderClass = { &g_switchedC
     0, 0, 0, 0,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)RequestColliderLaunch,
-    (Fn_Table)HandleWorld3BeatPressColliderActivation, (Fn_Table)JudgeWorld3BeatPressInput, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsWorld3BeatPressColliderImmuneToHit,
-    (Fn_Table)AcceptWorld3BeatPressColliderRequest, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
+    (Fn_Table)HandleMzRubyDodgeColliderActivation, (Fn_Table)JudgeMzRubyDodgeInput, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsMzRubyDodgeColliderImmuneToHit,
+    (Fn_Table)ApplyHitToMzRubyDodgeCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ClassDescriptor<100> g_mzRubyBossClass = { &g_agentClass, 0x13, 0xB, 0xCA0, {
@@ -2268,12 +2268,12 @@ extern const ClassDescriptor<100> g_mzRubyBossClass = { &g_agentClass, 0x13, 0xB
     (Fn_Table)EnterMzRubyBossState, (Fn_Table)CanMzRubyBossAttackTarget, (Fn_Table)UpdateMzRubyBossGoal, (Fn_Table)BuildAgentPath,
     (Fn_Table)RestartAgentClip, (Fn_Table)SteerAgentAlongPath, (Fn_Table)SelectAgentTarget, 0,
 } };
-extern const ClassDescriptor<28> g_world3TimelineClass = { &g_objectClass, 0x90, 0x0, 0x48, {
-    (Fn_Table)InitWorld3Timeline, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<28> g_mzRubyTimelineClass = { &g_objectClass, 0x90, 0x0, 0x48, {
+    (Fn_Table)InitMzRubyTimeline, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)LoadObjectProperties, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
-    (Fn_Table)FindWorld3TimelineTarget, 0, 0, 0,
+    (Fn_Table)StartMzRubyTimeline, 0, 0, 0,
     0, (Fn_Table)ReparentObject, 0, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };

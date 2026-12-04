@@ -76,8 +76,8 @@ extern ObjectLink g_pathFollowerLinks[];
 extern ObjectLink g_tintBlendColliderLinks[];
 extern ObjectLink g_playerLinkedColliderLinks[];
 extern ObjectLink g_raleighBossLinks[];
-extern ObjectLink g_world3BeatPressLoadLinks[];
-extern ObjectLink g_world3BeatPressStartLinks[];
+extern ObjectLink g_mzRubyDodgeColliderLoadLinks[];
+extern ObjectLink g_mzRubyDodgeColliderStartLinks[];
 extern ObjectLink g_mzRubyBossStartLinks[];
 extern ObjectLink g_warpPageLinks[];
 

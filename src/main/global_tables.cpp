@@ -130,9 +130,9 @@ extern const ClassDescriptor<48> g_stateResetObjectClass;
 extern const ClassDescriptor<100> g_raleighBossClass;
 extern const ClassDescriptor<100> g_muggshotBossClass;
 extern const ClassDescriptor<100> g_pandaKingBossClass;
-extern const ClassDescriptor<84> g_world3BeatPressColliderClass;
+extern const ClassDescriptor<84> g_mzRubyDodgeColliderClass;
 extern const ClassDescriptor<100> g_mzRubyBossClass;
-extern const ClassDescriptor<28> g_world3TimelineClass;
+extern const ClassDescriptor<28> g_mzRubyTimelineClass;
 extern const ClassDescriptor<48> g_entryTableObjectClass;
 extern const ClassDescriptor<72> g_followableObjectClass;
 extern const ClassDescriptor<72> g_targetFollowerClass;
@@ -384,7 +384,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_pathFollowerClass,
     &g_modeWalkerObjectClass,
     &g_world5ModeColliderClass,
-    &g_world3BeatPressColliderClass,
+    &g_mzRubyDodgeColliderClass,
     &g_hitCountColliderClass,
     &g_effectOwnerClass,
     &g_attachedSetClass,
@@ -500,7 +500,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_oscillatorClass,
     &g_coloredTriangleSetClass,
     &g_entryQueueClass,
-    &g_world3TimelineClass,
+    &g_mzRubyTimelineClass,
     &D_00220C40,
     &g_animationPlayerMethods,
     &g_stateWalkerMethods,
@@ -659,8 +659,8 @@ extern void* const g_screenElements[38] = {
     (void*)&g_titleElement,
     (void*)&g_promptElement,
     (void*)&g_stackedCaptionGroup,
-    (void*)&g_bossBeatGlyphElement,
-    (void*)&g_beatPressGlyphElement,
+    (void*)&g_mzRubyCallGlyphElement,
+    (void*)&g_mzRubyResponseGlyphElement,
     (void*)&g_cyclingGlyphElement,
     (void*)&g_completionPercentCaption,
     0,

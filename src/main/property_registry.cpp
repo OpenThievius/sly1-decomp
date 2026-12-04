@@ -1248,7 +1248,7 @@ extern const PropertyEntry g_world5ModeColliderProperties[156] = {
     PROP(0xFF, 148), PROP(0x1B7, 281), PROP(0x1B8, 282), PROP(0x1B9, 283),
     PROP(0x1BA, 284), PROP(0x2A4, 1147), PROP(0x47E, 1145), PROP(0x47F, 1146),
 };
-extern const PropertyEntry g_world3BeatPressColliderProperties[155] = {
+extern const PropertyEntry g_mzRubyDodgeColliderProperties[155] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4851,7 +4851,7 @@ extern const PropertyEntry g_entryQueueProperties[38] = {
     PROP(0x46F, 1125), PROP(0x470, 1126), PROP(0x471, 1127), PROP(0x472, 1128),
     PROP(0x473, 1129), PROP(0x474, 1131),
 };
-extern const PropertyEntry g_world3TimelineProperties[27] = {
+extern const PropertyEntry g_mzRubyTimelineProperties[27] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4889,7 +4889,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 198, g_worldListedAgentProperties }, { 199, g_numberedAgentProperties }, { 198, g_contactAgentProperties }, { 207, g_mzRubyBossProperties },
     { 158, g_tintBlendColliderProperties }, { 154, g_walkerColliderProperties }, { 160, g_playerLinkedColliderProperties }, { 158, D_00228D48 },
     { 156, g_gaugeColliderProperties }, { 176, g_pathFollowerProperties }, { 177, g_modeWalkerObjectProperties }, { 156, g_world5ModeColliderProperties },
-    { 155, g_world3BeatPressColliderProperties }, { 159, g_hitCountColliderProperties }, { 149, g_effectOwnerProperties }, { 160, g_attachedSetProperties },
+    { 155, g_mzRubyDodgeColliderProperties }, { 159, g_hitCountColliderProperties }, { 149, g_effectOwnerProperties }, { 160, g_attachedSetProperties },
     { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, D_0022C5A8 }, { 186, g_pooledHolderProperties },
     { 184, D_0022D118 }, { 183, g_massScalingColliderProperties }, { 184, g_latchedSwitchColliderProperties }, { 153, g_timedStateProperties },
     { 165, g_triggerZoneProperties }, { 163, g_zoneColliderProperties }, { 167, g_followableObjectProperties }, { 149, D_0022F690 },
@@ -4918,7 +4918,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 33, g_skipAnimationPlayerProperties }, { 21, D_00243CC8 }, { 21, g_valueListObjectProperties }, { 22, D_00243E18 },
     { 23, g_stateGraphProperties }, { 23, g_agentSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },
     { 62, g_objectPoolProperties }, { 41, g_oscillatorProperties }, { 21, g_coloredTriangleSetProperties }, { 38, g_entryQueueProperties },
-    { 27, g_world3TimelineProperties }, { 29, D_002447A8 }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },
+    { 27, g_mzRubyTimelineProperties }, { 29, D_002447A8 }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },
 }, { 0, g_classPropertyLists.lists, 0x2000 },
     { 0x2000, 0x1, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x5, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x2000, 0x6, 0x6, 0x2000, 0x1000, 0x1000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000, 0x2000, 0x1000, 0x2000, 0x5, 0x2000, 0x2000, 0x2000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000, 0x6, 0x2000, 0x2000, 0x2000 } };
 #undef PROP

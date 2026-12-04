@@ -450,8 +450,8 @@ extern CounterCaption g_secondTallyCaption;    // D_00218290
 extern TitleElement g_titleElement;    // D_00218470
 extern PromptElement g_promptElement;    // D_002184C0
 extern StackedCaptionGroup g_stackedCaptionGroup;    // D_00218720
-extern BeatGlyphElement g_bossBeatGlyphElement;    // D_002185B0
-extern BeatGlyphElement g_beatPressGlyphElement;    // D_002185B0
+extern BeatGlyphElement g_mzRubyCallGlyphElement;    // D_002185B0
+extern BeatGlyphElement g_mzRubyResponseGlyphElement;    // D_002185B0
 extern CyclingGlyphElement g_cyclingGlyphElement;    // D_00218600
 extern CounterCaption g_completionPercentCaption;    // D_002181F0
 

@@ -58,18 +58,18 @@ func_001EB0F8	ClampToRange	returns lo when x is below it, hi when above it, else
 func_001EB128	CompareFloats	compares the floats two pointers refer to and returns 1, -1 or 0 (a comparison function with qsort's shape)
 func_001EB160	IgnoreStackLocal	an empty function; func_00127B20 calls it with the address of a 16-byte local of its frame
 func_001EB168	FindLocalMinimum	from a start value clamped to the range samples the function (by $f12 with its context) one step below and above, walks toward the lower side and narrows the step until the bracket closes, writing the lowest argument and value; ChoosePlayerTargetByCost passes it the ScoreTarget*At functions
-func_001EB460	InitWorld3BeatPressCollider	slot 0 of class 0x1C: runs InitSwitchedCollider and sets the timing window +0x684 between the two values D_00275C70 by the polynomial D_00275C80 of g_currentLevel's dt, clamped to g_unitRange
-func_001EB518	LoadWorld3BeatPressCollider	slot 10 of class 0x1C: runs LoadCollider and resolves its link (D_00275C90)
+func_001EB460	InitMzRubyDodgeCollider	slot 0 of class 0x1C: runs InitSwitchedCollider and sets the timing window +0x684 between the two values D_00275C70 by the polynomial D_00275C80 of g_currentLevel's scatter level, clamped to g_unitRange
+func_001EB518	LoadMzRubyDodgeCollider	slot 10 of class 0x1C: runs LoadCollider and resolves its link (D_00275C90)
 func_001EB550	CopyPlayerAttachBlock	copies the block at +0x580 and the word at +0x604 of the player g_player into the class 0x1C object (its slot 16 calls it)
-func_001EB598	StartWorld3BeatPressCollider	slot 16 of class 0x1C: starts the placed object, resolves its links (D_00275CA0), creates its state walker at 0x4CA and queues CopyPlayerAttachBlock for itself
-func_001EB608	HandleWorld3BeatPressColliderActivation	slot 72 of class 0x1C: runs HandleSwitchedColliderActivation; on activation points its walker at 0x4CB and links itself and the class 0x13 tempo agent at +0x68C, on deactivation points it back at 0x4CA
-func_001EB698	ContinueWorld3BeatPressColliderRequest	original assembly: the callback JudgeWorld3BeatPressInput installs: turns the player toward the collider (ArctangentOfRatio, WrapAngle, TurnColliderTowardHeading) and changes its state (SetPlayerState), as ContinueTintBlendColliderRequest does for class 0x14
-func_001EB748	JudgeWorld3BeatPressInput	slot 73 of class 0x1C: holds the player at its anchor, matches a pressed direction (pad bits 0x10..0x80) against the current entry of +0x634 within half the window +0x684 of the tempo agent's beat, plays the hit or miss sounds, and on a missed beat ends the run or the player's hold; then moves to the next entry
-func_001EBC88	IsWorld3BeatPressColliderImmuneToHit	slot 75 of class 0x1C: blocked while g_buttonCodeFlags bit 0 is set or the pad select flag is held (IsPadSelectFlagHeld), else while +0x688 is set
-func_001EBCD8	AppendWorld3BeatPressEntry	appends an eight-byte (time, direction) entry to the array at +0x634 of a class 0x1C beat-press collider, counted at its +0x630 word, the entries JudgeWorld3BeatPressInput works through (func_001EC7A8 calls it)
-func_001EBD08	AcceptWorld3BeatPressColliderRequest	slot 0x140 of class 0x1C, the slot ApplyHitToPlayer and ApplyHitToAgent fill: returns 0 and takes no request
-func_001EBD10	GetWorld3BeatPressColliderPositionAt	slot 34 of class 0x1C, its override of GetPlacedObjectPositionAt
-func_001EBDD0	GetWorld3BeatPressColliderRotationAt	slot 35 of class 0x1C, its override of GetPlacedObjectRotationAt
+func_001EB598	StartMzRubyDodgeCollider	slot 16 of class 0x1C: starts the placed object, resolves its links (D_00275CA0), creates its state walker at 0x4CA and queues CopyPlayerAttachBlock for itself
+func_001EB608	HandleMzRubyDodgeColliderActivation	slot 72 of class 0x1C: runs HandleSwitchedColliderActivation; on activation points its walker at 0x4CB and links itself and the class 0x13 tempo agent at +0x68C, on deactivation points it back at 0x4CA
+func_001EB698	ContinueMzRubyDodgeColliderRequest	original assembly: the callback JudgeMzRubyDodgeInput installs: turns the player toward the collider (ArctangentOfRatio, WrapAngle, TurnColliderTowardHeading) and changes its state (SetPlayerState), as ContinueTintBlendColliderRequest does for class 0x14
+func_001EB748	JudgeMzRubyDodgeInput	slot 73 of class 0x1C: holds the player at its anchor, matches a pressed direction (pad bits 0x10..0x80) against the current entry of +0x634 within half the window +0x684 of the tempo agent's beat, plays the hit or miss sounds, and on a missed beat ends the run or the player's hold; then moves to the next entry
+func_001EBC88	IsMzRubyDodgeColliderImmuneToHit	slot 75 of class 0x1C: blocked while g_buttonCodeFlags bit 0 is set or the pad select flag is held (IsPadSelectFlagHeld), else while +0x688 is set
+func_001EBCD8	AppendMzRubyExpectedPress	appends an eight-byte (time, direction) entry to the array at +0x634 of a class 0x1C beat-press collider, counted at its +0x630 word, the entries JudgeMzRubyDodgeInput works through (func_001EC7A8 calls it)
+func_001EBD08	ApplyHitToMzRubyDodgeCollider	slot 0x140 of class 0x1C, the slot ApplyHitToPlayer and ApplyHitToAgent fill: returns 0 and takes no request
+func_001EBD10	GetMzRubyDodgeColliderPositionAt	slot 34 of class 0x1C, its override of GetPlacedObjectPositionAt
+func_001EBDD0	GetMzRubyDodgeColliderRotationAt	slot 35 of class 0x1C, its override of GetPlacedObjectRotationAt
 func_001EBEB0	InitMzRubyBoss	slot 0 of class 0x13: runs InitAgent, sets the tempo +0xC5C to 60 beats a minute and the beat length +0xC8C to 1.0, the span +0xC60 to 8 beats (8.0 at +0xC64), allocates its 0x400-byte entry array and stops the staged bank voice
 func_001EBF40	LoadMzRubyBoss	slot 10 of class 0x13
 func_001EBFB0	StartMzRubyBoss	slot 16 of class 0x13: starts the agent, makes itself the world's active follower, resolves its links (D_00275D08), creates its state walker and copies its nine-entry object table from D_00275D48, finding each entry's object by id
@@ -77,38 +77,38 @@ func_001EC098	UnregisterMzRubyBoss	slot 7 of class 0x13: runs UnregisterSwitched
 func_001EC0B8	RegisterMzRubyBoss	slot 6 of class 0x13: runs RegisterSwitchedCollider
 func_001EC0D8	CanMzRubyBossAttackTarget	slot 93 of class 0x13: decides by the state its walker is in (func_001B6598): the 0x4ED group while +0xC20 is set, the 0x4EE group by the phase +0xC94 (0 moves it to 1)
 func_001EC188	CanMzRubyBossSeeTarget	slot 0x16C of class 0x13, the slot of CanConeAgentSeeTarget and CanMuggshotBossSeeTarget: always 1
-func_001EC190	DrawMzRubyBossRing	the deferred draw DrawMzRubyBoss queues: fills its parameter block once, finds an anim record (FindAnimRecord), scales its colours (ScaleQuadword) and draws the agent's ring of entries with DrawAngleSortedRing
+func_001EC190	DrawMzRubyBossHurtRing	the deferred draw DrawMzRubyBoss queues: fills its parameter block once, finds an anim record (FindAnimRecord), scales its colours (ScaleQuadword) and draws the agent's ring of entries with DrawAngleSortedRing
 func_001EC380	ApplyMzRubyBossTransform	slot 0xA0 of class 0x13, the slot BlendPlayerPose and ApplyWorld5ModeColliderTint fill: in state 16 (+0x724) builds its own transform (BuildPlacedObjectTransform) with +0x44 cleared and passes it to the base func_00125C90 instead of the given one
 func_001EC3D8	DrawMzRubyBoss	slot 37 of class 0x13, its override of DrawAgent
 func_001EC478	LeaveMzRubyBossState	slot 91 of class 0x13: runs LeaveAgentState and, leaving state 16, resets the phase +0xC94 and moves its walker from 0x4EE, 0x4F1 or 0x4F4 to the next state
 func_001EC528	DecrementMzRubyBossGauge	the script built-in func_00108B48 calls it: lowers the gauge bar's count (DecrementGaugeCount), sets +0xA68 to 2 and snaps the bar's fill to its target
-func_001EC570	EnterMzRubyBossState	slot 92 of class 0x13: lowers the gauge bar on states 16 and 11 (11 also marks level 3 done and saves), runs EnterAgentState, then sets the clip rates from the beat length +0xC88 and adds its entry for states 2 and 13 (AddMzRubyBossEntry). Boss of world 3: one of the five calls of MarkBossBeaten, with world 3, and the class's only object in retail's levels is in level 0x308, the last of world 3
-func_001EC7A8	ScheduleMzRubyBossBeatPress	RunWorld3TimelineEntry's kind 0: stores the entry's direction (+0xC) at +0xC40, its object (+0xC10 by direction) at +0xC20 and the time at +0xC44, and appends a (direction, time) entry, the beat four times the entry's bar plus its beat after +0xC60, to the beat-press collider at +0xC3C (AppendWorld3BeatPressEntry)
+func_001EC570	EnterMzRubyBossState	slot 92 of class 0x13: lowers the gauge bar on states 16 and 11 (11 also marks level 3 done and saves), runs EnterAgentState, then sets the clip rates from the beat length +0xC88 and adds its entry for states 2 and 13 (AddMzRubyBossSyncedPlayer). Boss of world 3: one of the five calls of MarkBossBeaten, with world 3, and the class's only object in retail's levels is in level 0x308, the last of world 3
+func_001EC7A8	ScheduleMzRubyBossNote	RunMzRubyTimelineEntry's kind 0: stores the entry's direction (+0xC) at +0xC40, its object (+0xC10 by direction) at +0xC20 and the time at +0xC44, and appends a (direction, time) entry, the beat four times the entry's bar plus its beat after +0xC60, to the beat-press collider at +0xC3C (AppendMzRubyExpectedPress)
 func_001EC828	HandleMzRubyBossNotification	slot 13 of class 0x13
-func_001ECB18	SyncMzRubyBossEntries	queued each frame by UpdateMzRubyBoss: sets each entry's object rate (+0x18) so that it reaches its next division of the beat count +0xC74 by the next beat time +0xC84
-func_001ECBC8	UpdateMzRubyBoss	slot 17 of class 0x13: runs UpdateAgent, restarts the beat clock when D_00275DB8 is 2, and on each beat time +0xC84 advances the beat +0xC74, the beat in the bar +0xC78 (four to a bar, +0xC70 counts bars) and the next beat time by the beat length; then runs its timeline and queues SyncMzRubyBossEntries
+func_001ECB18	SyncMzRubyBossPlayersToBeat	queued each frame by UpdateMzRubyBoss: sets each entry's object rate (+0x18) so that it reaches its next division of the beat count +0xC74 by the next beat time +0xC84
+func_001ECBC8	UpdateMzRubyBoss	slot 17 of class 0x13: runs UpdateAgent, restarts the beat clock when D_00275DB8 is 2, and on each beat time +0xC84 advances the beat +0xC74, the beat in the bar +0xC78 (four to a bar, +0xC70 counts bars) and the next beat time by the beat length; then runs its timeline and queues SyncMzRubyBossPlayersToBeat
 func_001ECDF8	ShowMzRubyBossGauge	slot 46 of class 0x13: shows the gauge bar g_gaugeBarElement (slot 14) while its walker is in state 0x4EE, 0x4F1, 0x4F4 or 0x4F7 and AreMenusAndFadeClear holds, else hides it (slot 15)
 func_001ECE98	UpdateMzRubyBossGoal	slot 94 of class 0x13: in states 12 and 13 heads for the object at +0xC48 (else its own position), otherwise runs UpdateAgentGoal
 func_001ECF10	UpdateMzRubyBossState	slot 90 of class 0x13, its override of UpdateAgentState
 func_001ED018	SetMzRubyBossPendingTimeline	stores the timeline at +0xC34 that UpdateMzRubyBoss starts when the beat clock restarts (the script built-in func_00108878 calls it)
-func_001ED020	EndHeldWorld3Timeline	ends the timeline held at +0xC38 with EndWorld3Timeline and clears the field; the script built-in func_00108928 and func_001EB748 call it
+func_001ED020	EndMzRubyBossTimeline	ends the timeline held at +0xC38 with EndMzRubyTimeline and clears the field; the script built-in func_00108928 and func_001EB748 call it
 func_001ED050	SetMzRubyBossTempo	stores the tempo in beats a minute at +0xC5C of a class 0x13 tempo agent and 60 over it, the beat length in seconds UpdateMzRubyBoss counts beats by, at +0xC8C (the script built-in func_00109488 calls it)
-func_001ED070	SetMzRubyBossSpanBeats	stores a number of beats at +0xC60 of a class 0x13 tempo agent and that many beat lengths (+0xC88) in seconds at +0xC64 (the script built-in func_00109488 calls it)
-func_001ED090	AddMzRubyBossEntry	appends an (object, word) entry to the array at +0xC6C of a class 0x13 tempo agent, counted at +0xC68, and hands the object to func_0012F810; slot 92 of the class (func_001EC570) and the script built-in func_001089C8 call it
-func_001ED0D8	RemoveMzRubyBossEntry	removes the entry with the key from the array at +0xC6C (count +0xC68) that AddMzRubyBossEntry fills, shifting the rest down (the script built-in func_00108A98 and HandleMzRubyBossNotification call it)
-func_001ED168	InitWorld3Timeline	slot 4 of class 0x90: runs func_00182C18 and allocates the 0xC00-byte buffer of 0xC0 sixteen-byte entries
-func_001ED198	FindWorld3TimelineTarget	slot 20 of class 0x90: finds the class 0x13 object in the world with func_0015A838 and keeps it in +0x40
-func_001ED1D8	RestartWorld3Timeline	clears the word at +0x3C, copies +0x70 of the object at +0x40 into +0x44 and raises script event 0x1A; func_001ECBC8 calls it
-func_001ED210	EndWorld3Timeline	raises script event 0x1C on the timeline, runs its entry kind 5 with RunWorld3TimelineEntry and, when its found target's +0x3C is set, kind 3
-func_001ED278	RunWorld3TimelineEntries	while the entry at the current index is due (its time plus +0x44 is not after the target's beat counter at +0xC70, and not equal with an earlier fraction), runs it with RunWorld3TimelineEntry and advances the index
-func_001ED318	RunWorld3TimelineEntry	switches on the entry's kind: kind 0 calls func_001EC7A8 on the target, 1 sends message 0x1B, 2 and 3 set and clear a flag in the object at +0xC3C and set the element D_00273C50's state, 4 and 5 do the same for +0xC4C and D_002739F0
-func_001ED4C8	AppendWorld3TimelineEntry	stores a kind, a value and a float in the next 16-byte entry of the buffer (limit 0xC0, returning a dummy record when full) and returns it; func_001ED558 .. func_001ED618 call it with kinds 0 .. 5
-func_001ED558	AppendWorld3TimelineKind0Entry	appends a timeline entry of kind 0 with AppendWorld3TimelineEntry and stores the value at its +0xC (the script built-in func_00108BE8 calls it)
-func_001ED588	AppendWorld3TimelineKind1Entry	appends a timeline entry of kind 1 with AppendWorld3TimelineEntry and stores the value at its +0xC
-func_001ED5B8	AppendWorld3TimelineKind2Entry	appends a timeline entry of kind 2 with AppendWorld3TimelineEntry
-func_001ED5D8	AppendWorld3TimelineKind3Entry	appends a timeline entry of kind 3 with AppendWorld3TimelineEntry
-func_001ED5F8	AppendWorld3TimelineKind4Entry	appends a timeline entry of kind 4 with AppendWorld3TimelineEntry
-func_001ED618	AppendWorld3TimelineKind5Entry	appends a timeline entry of kind 5 with AppendWorld3TimelineEntry
+func_001ED070	SetMzRubyBossResponseDelay	stores a number of beats at +0xC60 of a class 0x13 tempo agent and that many beat lengths (+0xC88) in seconds at +0xC64 (the script built-in func_00109488 calls it)
+func_001ED090	AddMzRubyBossSyncedPlayer	appends an (object, word) entry to the array at +0xC6C of a class 0x13 tempo agent, counted at +0xC68, and hands the object to func_0012F810; slot 92 of the class (func_001EC570) and the script built-in func_001089C8 call it
+func_001ED0D8	RemoveMzRubyBossSyncedPlayer	removes the entry with the key from the array at +0xC6C (count +0xC68) that AddMzRubyBossSyncedPlayer fills, shifting the rest down (the script built-in func_00108A98 and HandleMzRubyBossNotification call it)
+func_001ED168	InitMzRubyTimeline	slot 4 of class 0x90: runs func_00182C18 and allocates the 0xC00-byte buffer of 0xC0 sixteen-byte entries
+func_001ED198	StartMzRubyTimeline	slot 20 of class 0x90: finds the class 0x13 object in the world with func_0015A838 and keeps it in +0x40
+func_001ED1D8	RestartMzRubyTimeline	clears the word at +0x3C, copies +0x70 of the object at +0x40 into +0x44 and raises script event 0x1A; func_001ECBC8 calls it
+func_001ED210	EndMzRubyTimeline	raises script event 0x1C on the timeline, runs its entry kind 5 with RunMzRubyTimelineEntry and, when its found target's +0x3C is set, kind 3
+func_001ED278	RunDueMzRubyTimelineEntries	while the entry at the current index is due (its time plus +0x44 is not after the target's beat counter at +0xC70, and not equal with an earlier fraction), runs it with RunMzRubyTimelineEntry and advances the index
+func_001ED318	RunMzRubyTimelineEntry	runs one timeline entry by its kind (MzRubyTimelineEntryKind): a note (ScheduleMzRubyBossNote), script event 0x1B with its value, the response window opened or closed on the dodge collider, or the call shown or hidden
+func_001ED4C8	AppendMzRubyTimelineEntry	stores a kind, a value and a float in the next 16-byte entry of the buffer (limit 0xC0, returning a dummy record when full) and returns it; func_001ED558 .. func_001ED618 call it with kinds 0 .. 5
+func_001ED558	AppendMzRubyTimelineNote	appends a timeline entry of kind 0 with AppendMzRubyTimelineEntry and stores the value at its +0xC (the script built-in func_00108BE8 calls it)
+func_001ED588	AppendMzRubyTimelineScriptEvent	appends a timeline entry of kind 1 with AppendMzRubyTimelineEntry and stores the value at its +0xC
+func_001ED5B8	AppendMzRubyTimelineResponseStart	appends a timeline entry of kind 2 with AppendMzRubyTimelineEntry
+func_001ED5D8	AppendMzRubyTimelineResponseEnd	appends a timeline entry of kind 3 with AppendMzRubyTimelineEntry
+func_001ED5F8	AppendMzRubyTimelineCallStart	appends a timeline entry of kind 4 with AppendMzRubyTimelineEntry
+func_001ED618	AppendMzRubyTimelineCallEnd	appends a timeline entry of kind 5 with AppendMzRubyTimelineEntry
 func_001ED650	ComputePolarOffset	takes sin and cos of its angle (ComputeSinCos) and writes cos*scale, sin*scale and z to the output vector
 func_001ED6B0	ComputeDirectionFromAngles	takes the sine and cosine of two angles and writes (cos b cos a, cos b sin a, sin b) times a scale
 func_001ED738	SplitVectorAlongAxis	returns the dot product of a vector with an axis and writes, when asked, its part along the axis and the rest

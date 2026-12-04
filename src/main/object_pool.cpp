@@ -401,8 +401,8 @@ CounterCaption g_secondTallyCaption;
 TitleElement g_titleElement;
 PromptElement g_promptElement;
 StackedCaptionGroup g_stackedCaptionGroup;
-BeatGlyphElement g_bossBeatGlyphElement;
-BeatGlyphElement g_beatPressGlyphElement;
+BeatGlyphElement g_mzRubyCallGlyphElement;
+BeatGlyphElement g_mzRubyResponseGlyphElement;
 CyclingGlyphElement g_cyclingGlyphElement;
 CounterCaption g_completionPercentCaption;
 
@@ -1372,8 +1372,8 @@ void InstallScreenElements()
     g_promptElement.vt = (const ScreenElementMethods*)g_promptElementMethods;
     g_letterboxElement.vt = (const ScreenElementMethods*)g_letterboxElementMethods;
     g_stackedCaptionGroup.vt = (const ScreenElementMethods*)g_stackedCaptionGroupMethods;
-    g_bossBeatGlyphElement.vt = (const ScreenElementMethods*)g_letterGlyphElementMethods;
-    g_beatPressGlyphElement.vt = (const ScreenElementMethods*)g_letterGlyphElementMethods;
+    g_mzRubyCallGlyphElement.vt = (const ScreenElementMethods*)g_letterGlyphElementMethods;
+    g_mzRubyResponseGlyphElement.vt = (const ScreenElementMethods*)g_letterGlyphElementMethods;
     g_cyclingGlyphElement.vt = (const ScreenElementMethods*)g_cyclingGlyphElementMethods;
     g_completionPercentCaption.vt = (const ScreenElementMethods*)g_completionPercentCaptionMethods;
     for (s32 i = 0x24; i >= 0; i--) {

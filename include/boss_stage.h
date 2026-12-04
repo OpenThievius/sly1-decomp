@@ -37,4 +37,51 @@ enum MuggshotStage {
     MUGGSHOT_STAGE_DEFEATED = 0x43F,
 };
 
+// Mz. Ruby (MzRubyBoss::walker's key): four rounds, each a spell she casts (notes Sly answers
+// with the buttons, MzRubyNote) and then a slam that opens her to a hit, between them the
+// stages after each hit. The rounds' order and the hits follow the fight's four; which round
+// is which spell is [inference].
+enum MzRubyStage {
+    MZ_RUBY_STAGE_INTRO = 0x4EC,
+    MZ_RUBY_STAGE_CAST_1 = 0x4ED,       // she casts notes; she attacks only with a note's clip pending
+    MZ_RUBY_STAGE_SLAM_1 = 0x4EE,       // her power meter shown; she attacks only on a beat (MzRubySlamGate)
+    MZ_RUBY_STAGE_AFTER_HIT_1 = 0x4EF,
+    MZ_RUBY_STAGE_CAST_2 = 0x4F0,
+    MZ_RUBY_STAGE_SLAM_2 = 0x4F1,
+    MZ_RUBY_STAGE_AFTER_HIT_2 = 0x4F2,
+    MZ_RUBY_STAGE_CAST_3 = 0x4F3,
+    MZ_RUBY_STAGE_SLAM_3 = 0x4F4,
+    MZ_RUBY_STAGE_AFTER_HIT_3 = 0x4F5,
+    MZ_RUBY_STAGE_CAST_4 = 0x4F6,
+    MZ_RUBY_STAGE_SLAM_4 = 0x4F7,
+    MZ_RUBY_STAGE_DEFEATED = 0x4F8,     // only in the music's sections [inference: defeated]
+};
+
+// The button a note of Mz. Ruby's asks for (JudgeMzRubyDodgeInput), also the index of her note
+// clips and pools and of the dodge collider's targets, states and sounds.
+enum MzRubyNote {
+    MZ_RUBY_NOTE_SQUARE = 0,
+    MZ_RUBY_NOTE_TRIANGLE = 1,
+    MZ_RUBY_NOTE_CIRCLE = 2,
+    MZ_RUBY_NOTE_CROSS = 3,             // also hands the entry queue back to the player (the jump)
+};
+
+// TimelineEntry::kind (RunMzRubyTimelineEntry). She plays a phrase (call), then Sly answers it
+// (response) [inference: from the fight].
+enum MzRubyTimelineEntryKind {
+    MZ_RUBY_TIMELINE_NOTE = 0,          // schedules a note (ScheduleMzRubyBossNote)
+    MZ_RUBY_TIMELINE_SCRIPT_EVENT = 1,  // triggers script event 0x1B with the entry's value
+    MZ_RUBY_TIMELINE_RESPONSE_START = 2, // presses are judged from here; the response glyph shown
+    MZ_RUBY_TIMELINE_RESPONSE_END = 3,
+    MZ_RUBY_TIMELINE_CALL_START = 4,    // the call glyph shown
+    MZ_RUBY_TIMELINE_CALL_END = 5,
+};
+
+// MzRubyBoss::slamGate: in a slam stage she attacks only on a beat.
+enum MzRubySlamGate {
+    MZ_RUBY_SLAM_GATE_CLOSED = 0,
+    MZ_RUBY_SLAM_GATE_WAITING = 1,      // waiting for the next beat
+    MZ_RUBY_SLAM_GATE_OPEN = 2,
+};
+
 #endif

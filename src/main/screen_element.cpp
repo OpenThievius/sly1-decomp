@@ -2222,9 +2222,9 @@ void InitLetterGlyphElement(BeatGlyphElement* self)
 {
     SetupScreenElementText(self);
     self->font = GetFontById(2);
-    if (self == &g_beatPressGlyphElement) {
+    if (self == &g_mzRubyResponseGlyphElement) {
         FormatToString(self->text, "%c", 0x4C);
-    } else if (self == &g_bossBeatGlyphElement) {
+    } else if (self == &g_mzRubyCallGlyphElement) {
         FormatToString(self->text, "%c", 0x4B);
     }
     PushFontScale(self->font, g_letterGlyphScale, g_letterGlyphScale);

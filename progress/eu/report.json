@@ -1975,7 +1975,7 @@
      "address": "34912",
      "metadata": {
       "virtual_address": "1083688",
-      "demangled_name": "EndScriptHeldWorld3Timeline"
+      "demangled_name": "EndScriptMzRubyBossTimeline"
      }
     },
     {
@@ -1985,7 +1985,7 @@
      "address": "35072",
      "metadata": {
       "virtual_address": "1083848",
-      "demangled_name": "AddScriptMzRubyBossEntry"
+      "demangled_name": "AddScriptMzRubyBossSyncedPlayer"
      }
     },
     {
@@ -2015,7 +2015,7 @@
      "address": "35616",
      "metadata": {
       "virtual_address": "1084392",
-      "demangled_name": "AppendScriptWorld3TimelineKind0Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineNote"
      }
     },
     {
@@ -2025,7 +2025,7 @@
      "address": "35840",
      "metadata": {
       "virtual_address": "1084616",
-      "demangled_name": "AppendScriptWorld3TimelineKind1Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineScriptEvent"
      }
     },
     {
@@ -2035,7 +2035,7 @@
      "address": "36064",
      "metadata": {
       "virtual_address": "1084840",
-      "demangled_name": "AppendScriptWorld3TimelineKind2Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineResponseStart"
      }
     },
     {
@@ -2045,7 +2045,7 @@
      "address": "36264",
      "metadata": {
       "virtual_address": "1085040",
-      "demangled_name": "AppendScriptWorld3TimelineKind3Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineResponseEnd"
      }
     },
     {
@@ -2055,7 +2055,7 @@
      "address": "36464",
      "metadata": {
       "virtual_address": "1085240",
-      "demangled_name": "AppendScriptWorld3TimelineKind4Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineCallStart"
      }
     },
     {
@@ -2065,7 +2065,7 @@
      "address": "36664",
      "metadata": {
       "virtual_address": "1085440",
-      "demangled_name": "AppendScriptWorld3TimelineKind5Entry"
+      "demangled_name": "AppendScriptMzRubyTimelineCallEnd"
      }
     },
     {
@@ -42591,7 +42591,7 @@
      "address": "11232",
      "metadata": {
       "virtual_address": "2016472",
-      "demangled_name": "InitWorld3BeatPressCollider"
+      "demangled_name": "InitMzRubyDodgeCollider"
      }
     },
     {
@@ -42601,7 +42601,7 @@
      "address": "11416",
      "metadata": {
       "virtual_address": "2016656",
-      "demangled_name": "LoadWorld3BeatPressCollider"
+      "demangled_name": "LoadMzRubyDodgeCollider"
      }
     },
     {
@@ -42621,7 +42621,7 @@
      "address": "11544",
      "metadata": {
       "virtual_address": "2016784",
-      "demangled_name": "StartWorld3BeatPressCollider"
+      "demangled_name": "StartMzRubyDodgeCollider"
      }
     },
     {
@@ -42631,7 +42631,7 @@
      "address": "11656",
      "metadata": {
       "virtual_address": "2016896",
-      "demangled_name": "HandleWorld3BeatPressColliderActivation"
+      "demangled_name": "HandleMzRubyDodgeColliderActivation"
      }
     },
     {
@@ -42641,7 +42641,7 @@
      "address": "11800",
      "metadata": {
       "virtual_address": "2017040",
-      "demangled_name": "ContinueWorld3BeatPressColliderRequest"
+      "demangled_name": "ContinueMzRubyDodgeColliderRequest"
      }
     },
     {
@@ -42651,7 +42651,7 @@
      "address": "11976",
      "metadata": {
       "virtual_address": "2017216",
-      "demangled_name": "JudgeWorld3BeatPressInput"
+      "demangled_name": "JudgeMzRubyDodgeInput"
      }
     },
     {
@@ -42661,7 +42661,7 @@
      "address": "13320",
      "metadata": {
       "virtual_address": "2018560",
-      "demangled_name": "IsWorld3BeatPressColliderImmuneToHit"
+      "demangled_name": "IsMzRubyDodgeColliderImmuneToHit"
      }
     },
     {
@@ -42671,7 +42671,7 @@
      "address": "13400",
      "metadata": {
       "virtual_address": "2018640",
-      "demangled_name": "AppendWorld3BeatPressEntry"
+      "demangled_name": "AppendMzRubyExpectedPress"
      }
     },
     {
@@ -42681,7 +42681,7 @@
      "address": "13448",
      "metadata": {
       "virtual_address": "2018688",
-      "demangled_name": "AcceptWorld3BeatPressColliderRequest"
+      "demangled_name": "ApplyHitToMzRubyDodgeCollider"
      }
     },
     {
@@ -42691,7 +42691,7 @@
      "address": "13456",
      "metadata": {
       "virtual_address": "2018696",
-      "demangled_name": "GetWorld3BeatPressColliderPositionAt"
+      "demangled_name": "GetMzRubyDodgeColliderPositionAt"
      }
     },
     {
@@ -42701,7 +42701,7 @@
      "address": "13648",
      "metadata": {
       "virtual_address": "2018888",
-      "demangled_name": "GetWorld3BeatPressColliderRotationAt"
+      "demangled_name": "GetMzRubyDodgeColliderRotationAt"
      }
     },
     {
@@ -42781,7 +42781,7 @@
      "address": "14608",
      "metadata": {
       "virtual_address": "2019848",
-      "demangled_name": "DrawMzRubyBossRing"
+      "demangled_name": "DrawMzRubyBossHurtRing"
      }
     },
     {
@@ -42841,7 +42841,7 @@
      "address": "16168",
      "metadata": {
       "virtual_address": "2021408",
-      "demangled_name": "ScheduleMzRubyBossBeatPress"
+      "demangled_name": "ScheduleMzRubyBossNote"
      }
     },
     {
@@ -42861,7 +42861,7 @@
      "address": "17048",
      "metadata": {
       "virtual_address": "2022288",
-      "demangled_name": "SyncMzRubyBossEntries"
+      "demangled_name": "SyncMzRubyBossPlayersToBeat"
      }
     },
     {
@@ -42921,7 +42921,7 @@
      "address": "18336",
      "metadata": {
       "virtual_address": "2023576",
-      "demangled_name": "EndHeldWorld3Timeline"
+      "demangled_name": "EndMzRubyBossTimeline"
      }
     },
     {
@@ -42941,7 +42941,7 @@
      "address": "18416",
      "metadata": {
       "virtual_address": "2023656",
-      "demangled_name": "SetMzRubyBossSpanBeats"
+      "demangled_name": "SetMzRubyBossResponseDelay"
      }
     },
     {
@@ -42951,7 +42951,7 @@
      "address": "18448",
      "metadata": {
       "virtual_address": "2023688",
-      "demangled_name": "AddMzRubyBossEntry"
+      "demangled_name": "AddMzRubyBossSyncedPlayer"
      }
     },
     {
@@ -42961,7 +42961,7 @@
      "address": "18520",
      "metadata": {
       "virtual_address": "2023760",
-      "demangled_name": "RemoveMzRubyBossEntry"
+      "demangled_name": "RemoveMzRubyBossSyncedPlayer"
      }
     },
     {
@@ -42971,7 +42971,7 @@
      "address": "18664",
      "metadata": {
       "virtual_address": "2023904",
-      "demangled_name": "InitWorld3Timeline"
+      "demangled_name": "InitMzRubyTimeline"
      }
     },
     {
@@ -42981,7 +42981,7 @@
      "address": "18712",
      "metadata": {
       "virtual_address": "2023952",
-      "demangled_name": "FindWorld3TimelineTarget"
+      "demangled_name": "StartMzRubyTimeline"
      }
     },
     {
@@ -42991,7 +42991,7 @@
      "address": "18776",
      "metadata": {
       "virtual_address": "2024016",
-      "demangled_name": "RestartWorld3Timeline"
+      "demangled_name": "RestartMzRubyTimeline"
      }
     },
     {
@@ -43001,7 +43001,7 @@
      "address": "18832",
      "metadata": {
       "virtual_address": "2024072",
-      "demangled_name": "EndWorld3Timeline"
+      "demangled_name": "EndMzRubyTimeline"
      }
     },
     {
@@ -43011,7 +43011,7 @@
      "address": "18936",
      "metadata": {
       "virtual_address": "2024176",
-      "demangled_name": "RunWorld3TimelineEntries"
+      "demangled_name": "RunDueMzRubyTimelineEntries"
      }
     },
     {
@@ -43021,7 +43021,7 @@
      "address": "19096",
      "metadata": {
       "virtual_address": "2024336",
-      "demangled_name": "RunWorld3TimelineEntry"
+      "demangled_name": "RunMzRubyTimelineEntry"
      }
     },
     {
@@ -43031,7 +43031,7 @@
      "address": "19528",
      "metadata": {
       "virtual_address": "2024768",
-      "demangled_name": "AppendWorld3TimelineEntry"
+      "demangled_name": "AppendMzRubyTimelineEntry"
      }
     },
     {
@@ -43041,7 +43041,7 @@
      "address": "19672",
      "metadata": {
       "virtual_address": "2024912",
-      "demangled_name": "AppendWorld3TimelineKind0Entry"
+      "demangled_name": "AppendMzRubyTimelineNote"
      }
     },
     {
@@ -43051,7 +43051,7 @@
      "address": "19720",
      "metadata": {
       "virtual_address": "2024960",
-      "demangled_name": "AppendWorld3TimelineKind1Entry"
+      "demangled_name": "AppendMzRubyTimelineScriptEvent"
      }
     },
     {
@@ -43061,7 +43061,7 @@
      "address": "19768",
      "metadata": {
       "virtual_address": "2025008",
-      "demangled_name": "AppendWorld3TimelineKind2Entry"
+      "demangled_name": "AppendMzRubyTimelineResponseStart"
      }
     },
     {
@@ -43071,7 +43071,7 @@
      "address": "19800",
      "metadata": {
       "virtual_address": "2025040",
-      "demangled_name": "AppendWorld3TimelineKind3Entry"
+      "demangled_name": "AppendMzRubyTimelineResponseEnd"
      }
     },
     {
@@ -43081,7 +43081,7 @@
      "address": "19832",
      "metadata": {
       "virtual_address": "2025072",
-      "demangled_name": "AppendWorld3TimelineKind4Entry"
+      "demangled_name": "AppendMzRubyTimelineCallStart"
      }
     },
     {
@@ -43091,7 +43091,7 @@
      "address": "19864",
      "metadata": {
       "virtual_address": "2025104",
-      "demangled_name": "AppendWorld3TimelineKind5Entry"
+      "demangled_name": "AppendMzRubyTimelineCallEnd"
      }
     },
     {

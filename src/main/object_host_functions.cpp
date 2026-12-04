@@ -38,7 +38,7 @@
 #include "object_pool.h"
 #include "oscillator.h"
 #include "entry_queue.h"
-#include "world3_timeline.h"
+#include "mz_ruby_timeline.h"
 #include "functions/arc_element.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -79,7 +79,7 @@
 #include "functions/clockwerk_boss.h"
 #include "functions/zone_collider.h"
 struct Animation;
-struct World3Timeline;
+struct MzRubyTimeline;
 struct Agent;
 struct SeekingAgent;
 struct ColorFade;
@@ -214,10 +214,10 @@ extern const s32 g_addScriptQueueEntryKind5ArgKinds[4] = { 6, 0x1000, 0x1000, 0 
 extern const s32 g_addScriptQueueEntryKind6ArgKinds[4] = { 6, 1, 0, 0 };
 extern const s32 g_addScriptQueueEntryKind8ArgKinds[4] = { 6, 0x1000, 0, 0 };
 extern const s32 g_addScriptQueueEntryKind9ArgKinds[2] = { 6, 0 };
-extern const s32 g_addScriptMzRubyBossEntryArgKinds[2] = { 0x2000, 5 };
-extern const s32 g_appendScriptWorld3TimelineKind0EntryArgKinds[4] = { 5, 1, 0x1000, 0 };
-extern const s32 g_appendScriptWorld3TimelineKind1EntryArgKinds[4] = { 5, 1, 6, 0 };
-extern const s32 g_appendScriptWorld3TimelineKind2EntryArgKinds[2] = { 5, 1 };
+extern const s32 g_addScriptMzRubyBossSyncedPlayerArgKinds[2] = { 0x2000, 5 };
+extern const s32 g_appendScriptMzRubyTimelineNoteArgKinds[4] = { 5, 1, 0x1000, 0 };
+extern const s32 g_appendScriptMzRubyTimelineScriptEventArgKinds[4] = { 5, 1, 6, 0 };
+extern const s32 g_appendScriptMzRubyTimelineResponseStartArgKinds[2] = { 5, 1 };
 extern const s32 g_setScriptPandaKingBossValuesArgKinds[4] = { 0x2000, 0x2000, 0x2000, 0 };
 extern const s32 g_takeScriptCountedColliderTouchArgKinds[2] = { 0x2000, 0 };
 
@@ -3793,7 +3793,7 @@ ScriptValue* SetScriptMzRubyBossPendingTimeline(ScriptValue* ret, MzRubyBoss* ob
     ScriptValue q;
     ScriptValue t;
     s32 kinds;
-    World3Timeline* out;
+    MzRubyTimeline* out;
     InitScriptValue(&q);
     kinds = 0x2000;
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
@@ -3807,7 +3807,7 @@ ScriptValue* SetScriptMzRubyBossPendingTimeline(ScriptValue* ret, MzRubyBoss* ob
 }
 
 // Script function: ends the timeline the world 3 boss holds and forgets it.
-ScriptValue* EndScriptHeldWorld3Timeline(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args)
+ScriptValue* EndScriptMzRubyBossTimeline(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -3815,7 +3815,7 @@ ScriptValue* EndScriptHeldWorld3Timeline(ScriptValue* ret, MzRubyBoss* obj, s32 
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    EndHeldWorld3Timeline(obj);
+    EndMzRubyBossTimeline(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3824,7 +3824,7 @@ ScriptValue* EndScriptHeldWorld3Timeline(ScriptValue* ret, MzRubyBoss* obj, s32 
 
 // Script function: adds an animation player and its beat count to the list of the world 3 boss's
 // players.
-ScriptValue* AddScriptMzRubyBossEntry(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args)
+ScriptValue* AddScriptMzRubyBossSyncedPlayer(ScriptValue* ret, MzRubyBoss* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -3832,11 +3832,11 @@ ScriptValue* AddScriptMzRubyBossEntry(ScriptValue* ret, MzRubyBoss* obj, s32 unu
     AnimationPlayer* o1;
     s32 o2;
     InitScriptValue(&q);
-    kinds = *(Kinds2*)g_addScriptMzRubyBossEntryArgKinds;
+    kinds = *(Kinds2*)g_addScriptMzRubyBossSyncedPlayerArgKinds;
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &o1, &o2);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AddMzRubyBossEntry(obj, o1, o2);
+    AddMzRubyBossSyncedPlayer(obj, o1, o2);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3855,7 +3855,7 @@ ScriptValue* RemoveScriptMzRubyBossEntry(ScriptValue* ret, MzRubyBoss* obj, s32 
     StoreScriptArgumentsVa(&t, 1, args, &kinds, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    (void)RemoveMzRubyBossEntry(obj, out);
+    (void)RemoveMzRubyBossSyncedPlayer(obj, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3880,8 +3880,8 @@ ScriptValue* DecrementScriptMzRubyBossGauge(ScriptValue* ret, MzRubyBoss* obj, s
 }
 
 // Script call: appends an entry of kind 0 (a time and a value) to the world 3 timeline
-// (AppendWorld3TimelineKind0Entry).
-ScriptValue* AppendScriptWorld3TimelineKind0Entry(ScriptValue* ret, World3Timeline* obj, s32 unused, ScriptValue* args)
+// (AppendMzRubyTimelineNote).
+ScriptValue* AppendScriptMzRubyTimelineNote(ScriptValue* ret, MzRubyTimeline* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds3 kinds;
@@ -3890,11 +3890,11 @@ ScriptValue* AppendScriptWorld3TimelineKind0Entry(ScriptValue* ret, World3Timeli
     f32 o1;
     s32 o2;
     InitScriptValue(&q);
-    kinds = *(Kinds3*)g_appendScriptWorld3TimelineKind0EntryArgKinds;
+    kinds = *(Kinds3*)g_appendScriptMzRubyTimelineNoteArgKinds;
     (void)StoreScriptArgumentsVa(&t, 3, args, &kinds, &o0, &o1, &o2);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AppendWorld3TimelineKind0Entry(obj, o0, o1, o2);
+    AppendMzRubyTimelineNote(obj, o0, o1, o2);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3902,8 +3902,8 @@ ScriptValue* AppendScriptWorld3TimelineKind0Entry(ScriptValue* ret, World3Timeli
 }
 
 // Script call: appends an entry of kind 1 (a time and a value) to the world 3 timeline
-// (AppendWorld3TimelineKind1Entry).
-ScriptValue* AppendScriptWorld3TimelineKind1Entry(ScriptValue* ret, World3Timeline* obj, s32 unused, ScriptValue* args)
+// (AppendMzRubyTimelineScriptEvent).
+ScriptValue* AppendScriptMzRubyTimelineScriptEvent(ScriptValue* ret, MzRubyTimeline* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds3 kinds;
@@ -3912,11 +3912,11 @@ ScriptValue* AppendScriptWorld3TimelineKind1Entry(ScriptValue* ret, World3Timeli
     f32 o1;
     s32 o2;
     InitScriptValue(&q);
-    kinds = *(Kinds3*)g_appendScriptWorld3TimelineKind1EntryArgKinds;
+    kinds = *(Kinds3*)g_appendScriptMzRubyTimelineScriptEventArgKinds;
     (void)StoreScriptArgumentsVa(&t, 3, args, &kinds, &o0, &o1, &o2);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AppendWorld3TimelineKind1Entry(obj, o0, o1, o2);
+    AppendMzRubyTimelineScriptEvent(obj, o0, o1, o2);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3924,7 +3924,7 @@ ScriptValue* AppendScriptWorld3TimelineKind1Entry(ScriptValue* ret, World3Timeli
 }
 
 // Script function: appends a kind 2 entry (value, time) to the world 3 timeline.
-ScriptValue* AppendScriptWorld3TimelineKind2Entry(ScriptValue* ret, World3Timeline* obj, s32 unused, ScriptValue* args)
+ScriptValue* AppendScriptMzRubyTimelineResponseStart(ScriptValue* ret, MzRubyTimeline* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -3932,11 +3932,11 @@ ScriptValue* AppendScriptWorld3TimelineKind2Entry(ScriptValue* ret, World3Timeli
     s32 n;
     f32 out;
     InitScriptValue(&q);
-    kinds = *(Kinds2*)g_appendScriptWorld3TimelineKind2EntryArgKinds;
+    kinds = *(Kinds2*)g_appendScriptMzRubyTimelineResponseStartArgKinds;
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &n, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AppendWorld3TimelineKind2Entry(obj, n, out);
+    AppendMzRubyTimelineResponseStart(obj, n, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3944,7 +3944,7 @@ ScriptValue* AppendScriptWorld3TimelineKind2Entry(ScriptValue* ret, World3Timeli
 }
 
 // Script function: appends a kind 3 entry (value, time) to the world 3 timeline.
-ScriptValue* AppendScriptWorld3TimelineKind3Entry(ScriptValue* ret, World3Timeline* obj, s32 unused, ScriptValue* args)
+ScriptValue* AppendScriptMzRubyTimelineResponseEnd(ScriptValue* ret, MzRubyTimeline* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -3952,11 +3952,11 @@ ScriptValue* AppendScriptWorld3TimelineKind3Entry(ScriptValue* ret, World3Timeli
     s32 n;
     f32 out;
     InitScriptValue(&q);
-    kinds = *(Kinds2*)g_appendScriptWorld3TimelineKind2EntryArgKinds;
+    kinds = *(Kinds2*)g_appendScriptMzRubyTimelineResponseStartArgKinds;
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &n, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AppendWorld3TimelineKind3Entry(obj, n, out);
+    AppendMzRubyTimelineResponseEnd(obj, n, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3964,7 +3964,7 @@ ScriptValue* AppendScriptWorld3TimelineKind3Entry(ScriptValue* ret, World3Timeli
 }
 
 // Script function: appends a kind 4 entry (value, time) to the world 3 timeline.
-ScriptValue* AppendScriptWorld3TimelineKind4Entry(ScriptValue* ret, World3Timeline* obj, s32 unused, ScriptValue* args)
+ScriptValue* AppendScriptMzRubyTimelineCallStart(ScriptValue* ret, MzRubyTimeline* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -3972,11 +3972,11 @@ ScriptValue* AppendScriptWorld3TimelineKind4Entry(ScriptValue* ret, World3Timeli
     s32 n;
     f32 out;
     InitScriptValue(&q);
-    kinds = *(Kinds2*)g_appendScriptWorld3TimelineKind2EntryArgKinds;
+    kinds = *(Kinds2*)g_appendScriptMzRubyTimelineResponseStartArgKinds;
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &n, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AppendWorld3TimelineKind4Entry(obj, n, out);
+    AppendMzRubyTimelineCallStart(obj, n, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3984,7 +3984,7 @@ ScriptValue* AppendScriptWorld3TimelineKind4Entry(ScriptValue* ret, World3Timeli
 }
 
 // Script function: appends a kind 5 entry (value, time) to the world 3 timeline.
-ScriptValue* AppendScriptWorld3TimelineKind5Entry(ScriptValue* ret, World3Timeline* obj, s32 unused, ScriptValue* args)
+ScriptValue* AppendScriptMzRubyTimelineCallEnd(ScriptValue* ret, MzRubyTimeline* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -3992,11 +3992,11 @@ ScriptValue* AppendScriptWorld3TimelineKind5Entry(ScriptValue* ret, World3Timeli
     s32 n;
     f32 out;
     InitScriptValue(&q);
-    kinds = *(Kinds2*)g_appendScriptWorld3TimelineKind2EntryArgKinds;
+    kinds = *(Kinds2*)g_appendScriptMzRubyTimelineResponseStartArgKinds;
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &n, &out);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AppendWorld3TimelineKind5Entry(obj, n, out);
+    AppendMzRubyTimelineCallEnd(obj, n, out);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -5463,22 +5463,22 @@ void FillObjectPropertyTable()
     p->type = 5; p->flags = 0x92; p->getter = 1368; p->putter = 1368; p->offset = 1368; p++;
     p->type = 4191; p->flags = 0xA2; p->getter = 1360; p->putter = (sptr)SetWorld5CountdownState; p->offset = 1360; p++;
     p->type = 5; p->flags = 0x122; p->getter = 3164; p->putter = (sptr)SetMzRubyBossTempo; p->offset = (sptr)SetMzRubyBossTempo; p++;
-    p->type = 5; p->flags = 0x122; p->getter = 3168; p->putter = (sptr)SetMzRubyBossSpanBeats; p->offset = (sptr)SetMzRubyBossSpanBeats; p++;
+    p->type = 5; p->flags = 0x122; p->getter = 3168; p->putter = (sptr)SetMzRubyBossResponseDelay; p->offset = (sptr)SetMzRubyBossResponseDelay; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptMzRubyBossPendingTimeline; p->putter = 1; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)EndScriptHeldWorld3Timeline; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)EndScriptMzRubyBossTimeline; p->putter = 0; p++;
     p->type = 8339; p->flags = 0x2; p->getter = 3156; p++;
     p->type = 8307; p->flags = 0x12; p->getter = 3144; p->putter = 3144; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)AddScriptMzRubyBossEntry; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)AddScriptMzRubyBossSyncedPlayer; p->putter = 2; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)RemoveScriptMzRubyBossEntry; p->putter = 1; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)DecrementScriptMzRubyBossGauge; p->putter = 0; p++;
     p->type = 8307; p->flags = 0x12; p->getter = 1660; p->putter = 1660; p++;
     p->type = 8335; p->flags = 0x12; p->getter = 1576; p->putter = 1576; p++;
-    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptWorld3TimelineKind0Entry; p->putter = 3; p++;
-    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptWorld3TimelineKind1Entry; p->putter = 3; p++;
-    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptWorld3TimelineKind2Entry; p->putter = 2; p++;
-    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptWorld3TimelineKind3Entry; p->putter = 2; p++;
-    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptWorld3TimelineKind4Entry; p->putter = 2; p++;
-    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptWorld3TimelineKind5Entry; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptMzRubyTimelineNote; p->putter = 3; p++;
+    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptMzRubyTimelineScriptEvent; p->putter = 3; p++;
+    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptMzRubyTimelineResponseStart; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptMzRubyTimelineResponseEnd; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptMzRubyTimelineCallStart; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)AppendScriptMzRubyTimelineCallEnd; p->putter = 2; p++;
     p->type = 5; p->flags = 0x12; p->getter = 3088; p->putter = 3088; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptPandaKingBossValues; p->putter = 3; p++;
     p->type = 0; p->flags = 0x12; p->getter = 3108; p->putter = 3108; p++;

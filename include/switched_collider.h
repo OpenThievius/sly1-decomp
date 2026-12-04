@@ -33,7 +33,7 @@ struct TargetMemo {
 struct Player;
 struct Attachment;      // attachment.h
 struct ObjectMessage;    // object_message.h
-struct World3BeatPressCollider;
+struct MzRubyDodgeCollider;
 struct Agent;
 struct OnOffObject;     // an object of class 0x63 (c63.h)
 struct PathCurveObject;   // path_curve_object.h
@@ -44,7 +44,7 @@ struct OwnerSnapshotAttachment;         // attachment.h
 struct StateWalker; // a handle func_001B6290 makes (s1b6290.h)
 struct AnimationPlayer;  // an animation's player (t2195.h)
 struct EntryQueue;       // class 0x8F (entry_queue.h)
-struct World3Timeline;         // class 0x90 (world3_timeline.h)
+struct MzRubyTimeline;         // class 0x90 (mz_ruby_timeline.h)
 struct PadRecord;        // pad_record.h
 
 // 0x80 bytes at 0x580 of class 0x05, which class 0x17's slot 72 copies as one block: the data
@@ -90,10 +90,11 @@ struct AgentMeshKey {
     s32 messageKind;        // 0x08: the kind of message sent to the part touching it
 };
 
-// An entry of class 0x1C's list at 0x634: a direction (0..3) and the time it is due.
-struct BeatPressEntry {
-    s32 dir;                // 0x00
-    f32 t;                  // 0x04
+// A press Mz. Ruby's dodge collider expects (its list at 0x634): the note's button and the beat
+// it is due at (bar times 4 plus the beat).
+struct MzRubyExpectedPress {
+    s32 note;               // 0x00: a MzRubyNote
+    f32 beat;               // 0x04
 };
 
 // A 0x100-byte record class 0x07 keeps twice (0x1190, 0x1290), one per object it holds.
@@ -863,35 +864,36 @@ struct BombRoosterAgent : WorldListedAgent {
     u8 padC28[0xC30 - 0xC28];
 };
 
-// An entry of Mz. Ruby's table at 0xC6C (func_001ED090 adds one): an animation player
-// and the number of beats its animation spans, whose speed SyncMzRubyBossEntries sets.
-struct TempoPlayerEntry {
+// An entry of Mz. Ruby's table at 0xC6C (AddMzRubyBossSyncedPlayer adds one): an animation player
+// and the number of beats its animation spans, whose speed SyncMzRubyBossPlayersToBeat keeps on
+// her beat.
+struct BeatSyncedPlayer {
     AnimationPlayer* player; // 0x00
     s32 beats;              // 0x04
 };
 
 // 0x13, Mz. Ruby, the boss of episode 3 (MarkBossBeaten(3)): counts beats at a tempo
-// (UpdateMzRubyBoss) and sends notes to arrive on them, for the class 0x1C beat-press colliders
-// to judge Sly's presses against (JudgeWorld3BeatPressInput).
+// (UpdateMzRubyBoss) and sends notes to arrive on them, for her dodge collider to judge Sly's
+// presses against (JudgeMzRubyDodgeInput); her fight's stages are MzRubyStage (boss_stage.h).
 struct MzRubyBoss : Agent {
-    Animation* clips[4];         // 0xC10: the clips of D_00275CF8 it resolves at load (ResolveAgentClip, func_001EBF40)
-    Animation* pendingClip;      // 0xC20: the clip of the scheduled press
-    void* lines[4];         // 0xC24: the timelines of the links 0x4E7.. (func_001EC828 takes the one at fC40)
-    World3Timeline* pendingTimeline; // 0xC34: the timeline to start when the beat clock restarts
-    World3Timeline* heldTimeline; // 0xC38: the timeline it runs (EndHeldWorld3Timeline)
-    World3BeatPressCollider* beatPressCollider; // 0xC3C: the active beat-press collider (HandleWorld3BeatPressColliderActivation sets it)
-    s32 direction;          // 0xC40: which of fC24 is in use
-    f32 pressScheduledTime; // 0xC44: the clock when the last press was scheduled
+    Animation* noteClips[4]; // 0xC10: the clip she casts each note with, by MzRubyNote (g_mzRubyBossNoteClipIds)
+    Animation* castClip;    // 0xC20: the clip of the note just scheduled, played on her next attack in a cast stage
+    void* notePools[4];     // 0xC24: the pools of note projectiles, by MzRubyNote (links 0x4E7 to 0x4EA)
+    MzRubyTimeline* pendingTimeline; // 0xC34: the timeline to start when the beat clock restarts
+    MzRubyTimeline* timeline; // 0xC38: the timeline she runs (EndMzRubyBossTimeline)
+    MzRubyDodgeCollider* dodgeCollider; // 0xC3C: the active dodge collider (HandleMzRubyDodgeColliderActivation sets it)
+    s32 castNote;           // 0xC40: the MzRubyNote just scheduled
+    f32 castTime;           // 0xC44: the clock when it was scheduled
     void* faceObject;       // 0xC48: an object it goes to and faces in states 12 to 14
-    s32 fC4C;               // 0xC4C: set and cleared by timeline entries of kinds 4 and 5 (func_001ED318)
-    void* walkerGraph;      // 0xC50
-    void* walker;           // 0xC54
+    s32 fC4C;               // 0xC4C: set while her call is shown (MZ_RUBY_TIMELINE_CALL_START to CALL_END); no reader
+    void* walkerGraph;      // 0xC50: the graph of her stage walker
+    void* walker;           // 0xC54: her stage walker (MzRubyStage)
     u8 padC58[0xC5C - 0xC58];
     s32 tempo;              // 0xC5C: the tempo in beats a minute (SetMzRubyBossTempo)
-    s32 spanBeats;          // 0xC60: a span in beats (SetMzRubyBossSpanBeats)
-    f32 spanSeconds;        // 0xC64: that span in seconds
-    s32 playerCount;        // 0xC68: the number of fC6C entries (func_001ED090)
-    TempoPlayerEntry* players; // 0xC6C: a 0x400-byte table (slot 0)
+    s32 responseDelayBeats; // 0xC60: the beats from a note to the press that answers it (SetMzRubyBossResponseDelay)
+    f32 responseDelaySeconds; // 0xC64: the same in seconds: the note's flight time
+    s32 syncedPlayerCount;  // 0xC68: the number of syncedPlayers (AddMzRubyBossSyncedPlayer)
+    BeatSyncedPlayer* syncedPlayers; // 0xC6C: a 0x400-byte table of animation players kept on the beat (slot 0)
     s32 bar;                // 0xC70: the bars counted (four beats each)
     s32 beat;               // 0xC74: the beats counted
     s32 beatInBar;          // 0xC78: the beat in the bar, 0 to 3
@@ -899,9 +901,9 @@ struct MzRubyBoss : Agent {
     f32 lastBeatTime;       // 0xC80: the time of the last beat
     f32 nextBeatTime;       // 0xC84: the time of the next beat
     f32 beatLength;         // 0xC88: the beat length in use, in seconds
-    f32 newBeatLength;      // 0xC8C: the beat length set, 60 over the tempo (taken at the bar)
+    f32 pendingBeatLength;  // 0xC8C: the beat length set, 60 over the tempo (taken at the bar)
     u8 padC90[0xC94 - 0xC90];
-    s32 beatGate;           // 0xC94: 0 closed, 1 waiting for a beat, 2 open
+    s32 slamGate;           // 0xC94: its MzRubySlamGate
     s32 keyedCount;         // 0xC98
     void* keyedObjects;     // 0xC9C
 };
@@ -1237,21 +1239,24 @@ struct World5ModeCollider : SwitchedCollider {
     s32 releasePending;     // 0x70C: set, the player is handed back to its own control
 };
 
-struct World3BeatPressCollider : SwitchedCollider {
+// 0x1C, Mz. Ruby's dodge collider: judges Sly's presses against her notes on the beat
+// (JudgeMzRubyDodgeInput) and plays the dodge of each button [inference: each button a dodge, as
+// the fight plays].
+struct MzRubyDodgeCollider : SwitchedCollider {
     void* walkerGraph;      // 0x610
     void* walker;           // 0x614
-    void* lineAnchors[4];   // 0x618: the objects func_001EC828 places the tempo agent's timelines by
+    void* noteTargets[4];   // 0x618: where each note's projectile flies to, by MzRubyNote
     EntryQueue* entryQueue; // 0x628: the entry queue it binds to the player (func_001EB748)
     s32 nextEntry;          // 0x62C: the index of the entry being judged
     s32 entryCount;         // 0x630: the number of entries held
-    BeatPressEntry entries[8];       // 0x634: f630 of them, f62C the next (slot 77)
+    MzRubyExpectedPress entries[8]; // 0x634: the presses expected, entryCount of them, nextEntry the next (slot 77)
     f32 pressBeat;          // 0x674: the beat position of the press
-    s32 pressDirection;     // 0x678: the direction pressed
+    s32 pressedNote;        // 0x678: the MzRubyNote pressed
     void* frameAnchor;      // 0x67C
     s32 judging;            // 0x680: set while presses are judged
-    f32 timingWindow;       // 0x684: the width of the window around a beat
-    s32 runEnded;           // 0x688: set when a missed beat ends the run
-    void* tempoAgent;       // 0x68C
+    f32 timingWindowBeats;  // 0x684: the width of the window around a beat, in beats (g_mzRubyTimingWindowRange)
+    s32 charmSpent;         // 0x688: set when a Lucky Charm took a missed note; immune until the response ends
+    void* boss;             // 0x68C: Mz. Ruby
 };
 
 struct HitCountCollider : SwitchedCollider {
@@ -1317,7 +1322,7 @@ typedef char check_GaugeCollider[sizeof(GaugeCollider) == 0x6C0 ? 1 : -1];
 typedef char check_PathFollower[sizeof(PathFollower) == 0xBB0 ? 1 : -1];
 typedef char check_ModeWalker[sizeof(ModeWalker) == 0xC10 ? 1 : -1];
 typedef char check_World5ModeCollider[sizeof(World5ModeCollider) == 0x710 ? 1 : -1];
-typedef char check_World3BeatPressCollider[sizeof(World3BeatPressCollider) == 0x690 ? 1 : -1];
+typedef char check_MzRubyDodgeCollider[sizeof(MzRubyDodgeCollider) == 0x690 ? 1 : -1];
 typedef char check_C1D[sizeof(HitCountCollider) == 0x760 ? 1 : -1];
 typedef char check_Desc05[sizeof(SwitchedColliderDescriptor) == 0x160 ? 1 : -1];
 typedef char check_Desc06[sizeof(TurningColliderDescriptor) == 0x170 ? 1 : -1];

@@ -15,10 +15,10 @@ void InitLetterGlyphElement(Obj_1AE510* base)
     Key_eu_1AE510 key;
     SetupScreenElementText(base);
     self->f4 = GetFontById(2);
-    if ((u8*)self == (u8*)&g_beatPressGlyphElement) {
+    if ((u8*)self == (u8*)&g_mzRubyResponseGlyphElement) {
         key.pad = 0;
         key.id = 0x4C;
-    } else if ((u8*)self == (u8*)&g_bossBeatGlyphElement) {
+    } else if ((u8*)self == (u8*)&g_mzRubyCallGlyphElement) {
         key.pad = 0;
         key.id = 0x4B;
     }

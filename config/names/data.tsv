@@ -231,9 +231,9 @@ D_0021E658	g_stateResetObjectClass	class descriptor of StateResetObject (class_d
 D_0021E728	g_raleighBossClass	class descriptor of RaleighBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named RaleighBoss methods and its parent chain is read from the descriptor)
 D_0021E8C8	g_muggshotBossClass	class descriptor of MuggshotBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named MuggshotBoss methods and its parent chain is read from the descriptor)
 D_0021EA68	g_pandaKingBossClass	class descriptor of PandaKingBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named PandaKingBoss methods and its parent chain is read from the descriptor)
-D_0021EC08	g_world3BeatPressColliderClass	class descriptor of World3BeatPressCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World3BeatPressCollider methods and its parent chain is read from the descriptor)
+D_0021EC08	g_mzRubyDodgeColliderClass	class descriptor of MzRubyDodgeCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named MzRubyDodgeCollider methods and its parent chain is read from the descriptor)
 D_0021ED68	g_mzRubyBossClass	class descriptor of MzRubyBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named MzRubyBoss methods and its parent chain is read from the descriptor)
-D_0021EF08	g_world3TimelineClass	class descriptor of World3Timeline (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named World3Timeline methods and its parent chain is read from the descriptor)
+D_0021EF08	g_mzRubyTimelineClass	class descriptor of MzRubyTimeline (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named MzRubyTimeline methods and its parent chain is read from the descriptor)
 D_0021EF88	g_entryTableObjectClass	class descriptor of EntryTableObject (include/entry_table_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021F058	g_followableObjectClass	class descriptor of FollowableObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named FollowableObject methods and its parent chain is read from the descriptor)
 D_0021F188	g_targetFollowerClass	class descriptor of TargetFollower (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TargetFollower methods and its parent chain is read from the descriptor)
@@ -295,7 +295,7 @@ D_00229238	g_gaugeColliderProperties	the 156 (property id, descriptor) pairs of 
 D_00229718	g_pathFollowerProperties	the 176 (property id, descriptor) pairs of class g_pathFollowerClass in g_classPropertyLists[25]; ObjectProperties indexes that registry by the object's class id
 D_00229C98	g_modeWalkerObjectProperties	the 177 (property id, descriptor) pairs of class g_modeWalkerObjectClass in g_classPropertyLists[26]; ObjectProperties indexes that registry by the object's class id
 D_0022A220	g_world5ModeColliderProperties	the 156 (property id, descriptor) pairs of class g_world5ModeColliderClass in g_classPropertyLists[27]; ObjectProperties indexes that registry by the object's class id
-D_0022A700	g_world3BeatPressColliderProperties	the 155 (property id, descriptor) pairs of class g_world3BeatPressColliderClass in g_classPropertyLists[28]; ObjectProperties indexes that registry by the object's class id
+D_0022A700	g_mzRubyDodgeColliderProperties	the 155 (property id, descriptor) pairs of class g_mzRubyDodgeColliderClass in g_classPropertyLists[28]; ObjectProperties indexes that registry by the object's class id
 D_0022ABD8	g_hitCountColliderProperties	the 159 (property id, descriptor) pairs of class g_hitCountColliderClass in g_classPropertyLists[29]; ObjectProperties indexes that registry by the object's class id
 D_0022B0D0	g_effectOwnerProperties	the 149 (property id, descriptor) pairs of class g_effectOwnerClass in g_classPropertyLists[30]; ObjectProperties indexes that registry by the object's class id
 D_0022B578	g_attachedSetProperties	the 160 (property id, descriptor) pairs of class g_attachedSetClass in g_classPropertyLists[31]; ObjectProperties indexes that registry by the object's class id
@@ -396,7 +396,7 @@ D_002441C0	g_objectPoolProperties	the 62 (property id, descriptor) pairs of clas
 D_002443B0	g_oscillatorProperties	the 41 (property id, descriptor) pairs of class g_oscillatorClass in g_classPropertyLists[141]; ObjectProperties indexes that registry by the object's class id
 D_002444F8	g_coloredTriangleSetProperties	the 21 (property id, descriptor) pairs of class g_coloredTriangleSetClass in g_classPropertyLists[142]; ObjectProperties indexes that registry by the object's class id
 D_002445A0	g_entryQueueProperties	the 38 (property id, descriptor) pairs of class g_entryQueueClass in g_classPropertyLists[143]; ObjectProperties indexes that registry by the object's class id
-D_002446D0	g_world3TimelineProperties	the 27 (property id, descriptor) pairs of class g_world3TimelineClass in g_classPropertyLists[144]; ObjectProperties indexes that registry by the object's class id
+D_002446D0	g_mzRubyTimelineProperties	the 27 (property id, descriptor) pairs of class g_mzRubyTimelineClass in g_classPropertyLists[144]; ObjectProperties indexes that registry by the object's class id
 D_00244890	g_animationPlayerProperties	the 13 (property id, descriptor) pairs of class g_animationPlayerMethods in g_classPropertyLists[146]; ObjectProperties indexes that registry by the object's class id
 D_002448F8	g_stateWalkerProperties	the 11 (property id, descriptor) pairs of class g_stateWalkerMethods in g_classPropertyLists[147]; ObjectProperties indexes that registry by the object's class id
 D_00244950	g_classPropertyLists	property registry indexed by class id, each record a count and a list of (id, descriptor); ApplyObjectClassDefaults walks it and FindPropertyDescriptor binary-searches it
@@ -468,10 +468,10 @@ D_00248F60	g_addScriptQueueEntryKind5ArgKinds	argument-kind list the script host
 D_00248F70	g_addScriptQueueEntryKind6ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind6 hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptQueueEntryKind7
 D_00248F80	g_addScriptQueueEntryKind8ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind8 hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F90	g_addScriptQueueEntryKind9ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind9 hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248F98	g_addScriptMzRubyBossEntryArgKinds	argument-kind list the script host function AddScriptMzRubyBossEntry hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248FA0	g_appendScriptWorld3TimelineKind0EntryArgKinds	argument-kind list the script host function AppendScriptWorld3TimelineKind0Entry hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248FB0	g_appendScriptWorld3TimelineKind1EntryArgKinds	argument-kind list the script host function AppendScriptWorld3TimelineKind1Entry hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248FC0	g_appendScriptWorld3TimelineKind2EntryArgKinds	argument-kind list the script host function AppendScriptWorld3TimelineKind2Entry hands to StoreScriptArguments (object_host_functions.cpp); also read by AppendScriptWorld3TimelineKind3Entry, AppendScriptWorld3TimelineKind4Entry, AppendScriptWorld3TimelineKind5Entry
+D_00248F98	g_addScriptMzRubyBossSyncedPlayerArgKinds	argument-kind list the script host function AddScriptMzRubyBossSyncedPlayer hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248FA0	g_appendScriptMzRubyTimelineNoteArgKinds	argument-kind list the script host function AppendScriptMzRubyTimelineNote hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248FB0	g_appendScriptMzRubyTimelineScriptEventArgKinds	argument-kind list the script host function AppendScriptMzRubyTimelineScriptEvent hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248FC0	g_appendScriptMzRubyTimelineResponseStartArgKinds	argument-kind list the script host function AppendScriptMzRubyTimelineResponseStart hands to StoreScriptArguments (object_host_functions.cpp); also read by AppendScriptMzRubyTimelineResponseEnd, AppendScriptMzRubyTimelineCallStart, AppendScriptMzRubyTimelineCallEnd
 D_00248FC8	g_setScriptPandaKingBossValuesArgKinds	argument-kind list the script host function SetScriptPandaKingBossValues hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248FD8	g_takeScriptCountedColliderTouchArgKinds	argument-kind list the script host function TakeScriptCountedColliderTouch hands to StoreScriptArguments (object_host_functions.cpp)
 D_00249200	g_assertFailedMessage	message EvalScriptAssert prints when the asserted expression is 0
@@ -1250,8 +1250,8 @@ D_00272930	g_titleElement	screen element whose table is g_titleElementMethods (o
 D_00272B6C	g_elementBlendLimit	an element's blend is limited to it (t = limit <? blend) before it is drawn
 D_00272B98	g_promptElement	screen element whose table is g_promptElementMethods; the warp menu hides it with vt->m15
 D_00272E08	g_stackedCaptionGroup	t217d.h: an object holding four sub-elements of one kind stacked and drawn together (StackedCaptionGroup)
-D_002739F0	g_bossBeatGlyphElement	letter-glyph element the world 3 boss message handler switches with m16 on kinds 4 (on, sets fC4C) and 5 (off)
-D_00273C50	g_beatPressGlyphElement	letter-glyph element the world 3 boss message handler switches with m16 on kinds 2 (judging on) and 3 (judging off)
+D_002739F0	g_mzRubyCallGlyphElement	letter-glyph element the world 3 boss message handler switches with m16 on kinds 4 (on, sets fC4C) and 5 (off)
+D_00273C50	g_mzRubyResponseGlyphElement	letter-glyph element the world 3 boss message handler switches with m16 on kinds 2 (judging on) and 3 (judging off)
 D_00273EB0	g_cyclingGlyphElement	screen element whose table is g_cyclingGlyphElementMethods; the pause menu shows it with vt->m14
 D_00274118	g_completionPercentCaption	caption whose own count is set to ComputeCompletionPercent(g_saveData) and shown by the pause menu pages 0, 11, 17 (pause_menu.cpp)
 D_002743A0	g_slideEaseOutCoefficients	quadratic (0 + 2p - p*p) UpdateScreenElementSlide evaluates at the slide progress p; an ease-out curve
@@ -1622,19 +1622,19 @@ D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the
 D_00275C40	g_zeroQuad	a 16-byte zero vector: StepStandIn uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
 D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and pair-controller initialisers copy it into their q40 and q3D0 fields
 D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that func_001EB0F8 clamps the level record's word 0x10 to (pooled_object.cpp) and func_001EB460 clamps its blend factor to.
-D_00275C70	g_beatPressTimingWindowRange	InitWorld3BeatPressCollider blends the timingWindow between [0] and [1]
-D_00275C80	g_beatPressTimingCurve	quadratic of the current entry's dt, clamped to the unit range, that is the blend factor
-D_00275C90	g_world3BeatPressLoadLinks	the 1-entry ObjectLink table LoadWorld3BeatPressCollider resolves (1871)
-D_00275CA0	g_world3BeatPressStartLinks	the 4-entry ObjectLink table StartWorld3BeatPressCollider resolves (1883)
-D_00275CD0	g_beatPressRequestSideSpeed	ContinueWorld3BeatPressColliderRequest velocity: minus it along the collider's x axis
+D_00275C70	g_mzRubyTimingWindowRange	InitMzRubyDodgeCollider blends the timingWindow between [0] and [1]
+D_00275C80	g_mzRubyTimingWindowCurve	quadratic of the level's scatter level, clamped to the unit range: the blend between the two widths of g_mzRubyTimingWindowRange (InitMzRubyDodgeCollider)
+D_00275C90	g_mzRubyDodgeColliderLoadLinks	the 1-entry ObjectLink table LoadMzRubyDodgeCollider resolves (1871)
+D_00275CA0	g_mzRubyDodgeColliderStartLinks	the 4-entry ObjectLink table StartMzRubyDodgeCollider resolves (1883)
+D_00275CD0	g_beatPressRequestSideSpeed	ContinueMzRubyDodgeColliderRequest velocity: minus it along the collider's x axis
 D_00275CD4	g_beatPressRequestUpSpeed	and it along the collider's z axis
-D_00275CD8	g_world3BeatPressWalkerTargets	four state ids JudgeWorld3BeatPressInput indexes by f678 for SetStateWalkerTarget (1967)
-D_00275CE8	g_world3BeatPressSoundIds	four sound ids JudgeWorld3BeatPressInput indexes by f678 for StartSoundEffect (1968)
-D_00275CF8	g_mzRubyBossClipIds	four ids LoadMzRubyBoss resolves with ResolveAgentClip into fC10[i] (2114)
+D_00275CD8	g_mzRubyDodgeStates	four state ids JudgeMzRubyDodgeInput indexes by f678 for SetStateWalkerTarget (1967)
+D_00275CE8	g_mzRubyDodgeSounds	four sound ids JudgeMzRubyDodgeInput indexes by f678 for StartSoundEffect (1968)
+D_00275CF8	g_mzRubyBossNoteClipIds	four ids LoadMzRubyBoss resolves with ResolveAgentClip into fC10[i] (2114)
 D_00275D08	g_mzRubyBossStartLinks	the 5-entry ObjectLink table StartMzRubyBoss resolves (2122)
 D_00275D48	g_mzRubyBossObjectRefs	the TempoObjectRef array StartMzRubyBoss copies to front memory (CopyToFrontMemory(0x6C, ...), 2127)
-D_00275DB8	g_mzRubyBossVoiceState	1 while the boss waits for the cached voice parameter to equal D_00275DBC, 2 once taken (UpdateMzRubyBoss)
-D_00275DBC	g_mzRubyBossPendingVoice	the voice number the boss set into cached voice parameter 0
+D_00275DB8	g_mzRubyMusicSyncState	1 while the boss waits for the cached voice parameter to equal D_00275DBC, 2 once taken (UpdateMzRubyBoss)
+D_00275DBC	g_mzRubyPendingMusicSection	the voice number the boss set into cached voice parameter 0
 D_00275DD0	g_unpackBytesPerElement	packet writer returns table[format] * count for a VIF unpack header
 D_00275E10	g_stateResetObjectLinks	the ObjectLink table StartStateResetObject resolves with count 1 (3940); data is an object-link record
 D_00275F80	g_screenFade	the one ScreenFade record: func_001EFFA0 starts a fade on it, func_001EFD10 advances it, func_001EFEE0 draws it
