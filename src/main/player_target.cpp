@@ -7,6 +7,8 @@
 #include "on_off_object.h"
 #include "game_clock.h"
 #include "agent_squad.h"
+#include "agent_state.h"
+#include "attachment.h"
 #include "shapes.h"
 #include "vu0.h"
 #include "globals.h"
@@ -59,30 +61,30 @@ float g_farTargetDistance = 1000.0f;
 float g_targetCostWeight = 1.25f;
 float D_00274E14 = 2.0f;
 float g_vaultUseDistance = 250.0f;
-float D_00274E1C = 0.200000003f;
+float g_pathEdgeRampTime = 0.200000003f;
 float g_targetMaxCost = 2500.0f;
 float g_placementTargetBias = -250.0f;
 f32 g_pathTargetBias = 0;
-f32 D_00274E2C = 0;
+f32 g_hookTargetBias = 0;
 float g_nearestPathTargetBias = 1250.0f;
 float g_curveTargetBias = 500.0f;
-float D_00274E38 = 500.0f;
+float g_pointTargetBias = 500.0f;
 f32 g_repeatTargetPenalty = 1e+03f;
-float D_00274E40 = 100.0f;
+float g_pointSearchStep = 100.0f;
 float g_curveSearchStep = 100.0f;
-float D_00274E48 = 0.300000012f;
+float g_sneakApproachRampTime = 0.300000012f;
 float g_driveSpeedThreshold = 25.0f;
-float D_00274E50 = 1.5f;
-float D_00274E54 = 0.25f;
-float D_00274E58 = 0.5f;
-float D_00274E5C = 0.200000003f;
+float g_sneakStickGain = 1.5f;
+float g_contextEnterTurnLimit = 0.25f;
+float g_invisibleMoveStickScale = 0.5f;
+float g_railEdgeRampTime = 0.200000003f;
 OnOffDefaultsBlock g_onOffObjectDefaults = {
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
       -225.0f, 1.0f, 0.0f, 0.0f, 20.0f, 1.0f, 0.0f, 0.0f,
       -3.40282347e+38f, 3.40282347e+38f, -3.40282347e+38f, 3.40282347e+38f, -3.40282347e+38f, 3.40282347e+38f,
       0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f }
 };
-float D_00274EF0[3] = {2500.0f, 0.0f, 1.0f};
+float g_railSpeedRamp[3] = {2500.0f, 0.0f, 1.0f};
 
 struct TargetCurveShape;
 typedef void (*TargetShapeFn_1CDFB8)(TargetCurveShape* self, Vec4* at, s32 a, Vec4* out, s32 b, s32 c, f32* t);
@@ -114,30 +116,6 @@ struct ListedTargetObject : BaseObject {
     u8 pad84[0x88 - 0x84];
     u32 flags88;                    // 0x88
 };
-// Views of a Vault (its use object, link 0x37C, and its reward) and of the World (its vault and
-// its clue bottle count), as this file reads them.
-struct VaultView { u8 pad0[0x618]; void* useObject; u8 pad61C[0x760 - 0x61C]; s32 reward; };
-struct TargetWorldView { u8 pad0[0x1CE4]; VaultView* vault; u8 pad1CE8[0x2300 - 0x1CE8]; s32 clueBottleCount; };
-struct PlayerTargetState {
-    u8 pad0[0x14];
-    TargetWorldView* world;            // 0x14
-    u8 pad18[0x140 - 0x18];
-    Vec4 pos;                      // 0x140
-    u8 pad150[0x2200 - 0x150];
-    void* f2200;                    // 0x2200
-    void* aimObject;                // 0x2204
-    void* aimVector;                // 0x2208
-    f32 aimVectorPlace;             // 0x220C
-    void* lastAimObject;            // 0x2210
-    u8 pad2214[0x23A0 - 0x2214];
-    void* targetCurve;              // 0x23A0
-    f32 targetCurvePlace;           // 0x23A4
-    void* targetPoint;              // 0x23A8
-    u8 pad23AC[0x23B0 - 0x23AC];
-    void* heldObject;               // 0x23B0
-    u8 pad23B4[0x23CC - 0x23B4];
-    void* f23CC;                    // 0x23CC
-};
 extern ObjectList g_class75List;
 
 // Chooses the Circle move: the nearest of the target curves, points, parts, grab objects and target
@@ -145,7 +123,7 @@ extern ObjectList g_class75List;
 // invisibility when Sly has it. It sets the matching target fields and aim mode, gives the
 // sub-state to enter (PLAYER_SUBSTATE_CONTEXT_ENTER or CONTEXT_IDLE) and the PlayerContextMode in
 // *out; -1 when there is no move.
-s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
+s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
 {
     Vec4 a;
     Vec4 b;
@@ -158,13 +136,13 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
     TargetPartCandidate* part;
     TargetPointObject* point;
     TargetCurveObject* vector;
-    VaultView* targetVault;
+    Vault* targetVault;
     f32 curveU;
     f32 vectorU;
     f32 dist;
 
     for (TargetCurveObject* c = (TargetCurveObject*)g_targetCurveList.head; c != 0; c = c->next) {
-        TransformPointBetweenFrames(0, (PlacedObject*)c->parent, &self->pos, &a);
+        TransformPointBetweenFrames(0, (PlacedObject*)c->parent, &self->v140, &a);
         TargetCurveShape* s = c->shape;
         if (s->vtbl[10] != 0) {
             s->vtbl[10](s, &a, 0, &b, 0, 0, &curveT);
@@ -179,7 +157,7 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
     }
     for (TargetPointObject* p = (TargetPointObject*)g_targetPointList.head; p != 0; p = p->next) {
         ConvertPositionToWorld(p, &a);
-        dist = Vu0::Distance(a, self->pos);
+        dist = Vu0::Distance(a, self->v140);
         dist = __builtin_fabsf(dist - p->radius5C);
         if (dist < best || p == target) {
             best = best <? dist;
@@ -188,7 +166,7 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
         }
     }
     for (TargetPartCandidate* q = (TargetPartCandidate*)g_partList.head; q != 0; q = q->next) {
-        dist = Vu0::Distance(q->pos, self->pos);
+        dist = Vu0::Distance(q->pos, self->v140);
         dist = __builtin_fabsf(dist - q->radius);
         if (dist < best || q == target) {
             part = q;
@@ -197,9 +175,9 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
         }
     }
     for (ListedTargetObject* o = (ListedTargetObject*)g_class75List.head; o != 0; o = o->next) {
-        if (o != self->lastAimObject && (o->flags88 & 1) && (target == 0 || o == target) && IsObjectOfKind(o, 0x76) != 0) {
+        if (o != self->previousBoundObject && (o->flags88 & 1) && (target == 0 || o == target) && IsObjectOfKind(o, 0x76) != 0) {
             GetObjectWorldPosition(o, &a);
-            f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(self->pos)))) - g_targetReach;
+            f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(self->v140)))) - g_targetReach;
             if (d < (best <? 0.0f) || o == target) {
                 best = best <? d;
                 obj = o;
@@ -208,13 +186,13 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
         }
     }
     for (TargetCurveObject* v = (TargetCurveObject*)g_targetVectors.list.head; v != 0; v = v->next) {
-        TransformPointBetweenFrames(0, (PlacedObject*)v->parent, &self->pos, &a);
+        TransformPointBetweenFrames(0, (PlacedObject*)v->parent, &self->v140, &a);
         TargetCurveShape* s = v->shape;
         if (s->vtbl[10] != 0) {
             s->vtbl[10](s, &a, 0, &b, 0, 0, &vectorT);
         }
         TransformPointBetweenFrames((PlacedObject*)v->parent, 0, &b, &b);
-        f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(b), Vu0::Q(self->pos)))) - g_targetReach;
+        f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(b), Vu0::Q(self->v140)))) - g_targetReach;
         if (d < (best <? 0.0f) || v == target) {
             d = best <? d;
             vectorU = vectorT;
@@ -223,14 +201,14 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
             kind = 7;
         }
     }
-    TargetWorldView* w = self->world;
+    World* w = self->world;
     s32 n = g_currentLevel->clueBottlesFound;
     // The vault becomes the target once every clue bottle is found, unless it is the last vault
     // and the story is not finished, when Sly is near its use object or already aims at it.
-    VaultView* vault = w->vault;
+    Vault* vault = w->vault;
     if (vault != 0 && n >= w->clueBottleCount && IsLastVaultLocked(vault->reward) == 0) {
-        GetObjectWorldPosition((BaseObject*)self->world->vault->useObject, &a);
-        dist = Vu0::Distance(a, self->pos);
+        GetObjectWorldPosition(self->world->vault->useObject, &a);
+        dist = Vu0::Distance(a, self->v140);
         if (dist < g_vaultUseDistance || self->world->vault == target) {
             kind = 5;
             targetVault = self->world->vault;
@@ -242,7 +220,7 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
         *out = curve->mode40;
         r = PLAYER_SUBSTATE_CONTEXT_ENTER;
         self->targetCurve = curve;
-        self->targetCurvePlace = curveU;
+        self->targetCurvePos = curveU;
         break;
     case 1:
         *out = point->mode58;
@@ -255,28 +233,28 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
         self->heldObject = part;
         break;
     case 6:
-        self->aimObject = obj;
-        self->f2200 = obj;
-        self->aimVector = 0;
-        SetPlayerCaneMode((Player*)self, PLAYER_CANE_MODE_REACH);
-        UpdatePlayerAimTarget((Player*)self);
+        self->boundObject = obj;
+        self->aimTarget = obj;
+        self->aimCurve = 0;
+        SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
+        UpdatePlayerAimTarget(self);
         *out = PLAYER_CONTEXT_MODE_REACH;
         r = PLAYER_SUBSTATE_CONTEXT_IDLE;
         break;
     case 7:
-        self->aimVector = vector;
-        self->aimVectorPlace = vectorU;
-        self->aimObject = 0;
-        self->f2200 = 0;
-        SetPlayerCaneMode((Player*)self, PLAYER_CANE_MODE_REACH);
-        UpdatePlayerAimTarget((Player*)self);
+        self->aimCurve = vector;
+        self->aimCurvePos = vectorU;
+        self->boundObject = 0;
+        self->aimTarget = 0;
+        SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
+        UpdatePlayerAimTarget(self);
         *out = PLAYER_CONTEXT_MODE_REACH;
         r = PLAYER_SUBSTATE_CONTEXT_IDLE;
         break;
     case 5:
         *out = PLAYER_CONTEXT_MODE_VAULT;
         r = PLAYER_SUBSTATE_CONTEXT_IDLE;
-        self->f23CC = targetVault;
+        self->targetSwitch = targetVault;
         break;
     default:
         if (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) {
@@ -403,7 +381,7 @@ void PlaceOnTargetObject(Player* self, PathTarget* node, Vec4* outA, Vec4* outB,
     // a field inside the blend items' byte array (the item record type is not known)
     f.y = -*(f32*)((u8*)self + 0xE40);
     f.x = -*(f32*)((u8*)self + 0xE90);
-    f.z = D_00274E1C;
+    f.z = g_pathEdgeRampTime;
     ApproachValueWithRamp(value, g_targetPathEdgeInset, g_gameClock.dt, (RampProfile*)&f, &lo);
     PathShape* s3 = node->shape;
     ApproachValueWithRamp(value, ((ShapeLimitFn)s3->vtbl[8])(s3) - g_targetPathEdgeInset, g_gameClock.dt, (RampProfile*)&f, &hi);
@@ -471,7 +449,7 @@ static inline f32 NormalizeVector(Vec4& v, const Vec4& fallback)
 }
 
 // Scores a leap of time t to a point on an object (where it will be at t) against the player's
-// place under gravity: within the reach D_00274E08 the cost is the miss distance less the reach,
+// place under gravity: within the reach g_targetReach the cost is the miss distance less the reach,
 // too far above or below it is the height plus 1010000, otherwise it follows the sideways
 // acceleration that closes the gap. It also gives the leap's end point and velocity.
 // The floats stand among the other parameters where retail's callers evaluate them: the EE passes
@@ -530,7 +508,7 @@ void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f
     }
 }
 
-// func_001CEB18 also takes a float in $f12 (it reads $f12 at entry); this
+// ScorePlayerLeapToPoint also takes a float in $f12 (it reads $f12 at entry); this
 // function passes its own float parameter straight through.
 struct PathScoreArgs { Player* self; BaseObject* obj; s32 pad[2]; s32 c[4]; };
 // The score of a leap to the path's point at parameter t (ScorePlayerLeapToPoint).
@@ -639,7 +617,7 @@ s32 AddTargetObstructionCost(f32 limit, BaseObject* self, void* a1, void* a2, vo
     return t < limit;
 }
 
-// a + b, plus the repeat penalty D_00274E3C when target is the one the player has just used.
+// a + b, plus the repeat penalty g_repeatTargetPenalty when target is the one the player has just used.
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 a, f32 b)
 {
     f32 r = a + b;
@@ -697,47 +675,12 @@ struct TargetCand {
     u8 pad8C[0xB4 - 0x8C];
     f32 fB4;                // 0xB4
 };
-struct TargetWorld { u8 pad0[0x1C84]; TargetCand* objects; u8 pad1C88[0x1C90 - 0x1C88]; TargetCand* paths; };
-struct TargetRecord { u8 pad0[0x18]; f32 time; u8 pad1C[4]; Vec4 a; Vec4 b; };
-struct Chooser {
-    u8 pad0[0x14];
-    TargetWorld* world;     // 0x14
-    u8 pad18[0x100 - 0x18];
-    Vec4 pos;              // 0x100
-    u8 pad110[0x140 - 0x110];
-    Vec4 v140;             // 0x140
-    Vec4 v150;             // 0x150
-    u8 pad160[0x358 - 0x160];
-    f32 f358;               // 0x358
-    u8 pad35C[0x6D4 - 0x35C];
-    void* f6D4;             // 0x6D4
-    u8 pad6D8[0x2200 - 0x6D8];
-    void* f2200;            // 0x2200
-    void* aimObject;        // 0x2204
-    void* aimVector;        // 0x2208
-    f32 aimVectorPlace;     // 0x220C
-    void* lastAimObject;    // 0x2210
-    u8 pad2214[0x2228 - 0x2214];
-    s32 subState;           // 0x2228
-    u8 pad222C[0x23A0 - 0x222C];
-    void* targetCurve;      // 0x23A0
-    f32 targetCurvePlace;   // 0x23A4
-    void* targetPoint;      // 0x23A8
-    f32 targetPointPlace;   // 0x23AC
-    u8 pad23B0[0x23B8 - 0x23B0];
-    void* targetObject;     // 0x23B8
-    void* targetPath;       // 0x23BC
-    f32 targetPathPlace;    // 0x23C0
-    f32 f23C4;              // 0x23C4
-    u8 pad23C8[0x2514 - 0x23C8];
-    TargetRecord* aimRecord; // 0x2514
-};
 // What a cost search hands its scorer: the player, the target, and the point at +0x10.
-struct CostContext { Chooser* self; void* target; u8 pad08[8]; Vec4 v; };
+struct CostContext { Player* self; void* target; u8 pad08[8]; Vec4 v; };
 // What ScoreTargetPathAt reads: the player, a frame, and a point in that frame.
-struct PathArgs { Chooser* self; void* frame; u8 pad08[8]; Vec4 c; };
+struct PathArgs { Player* self; void* frame; u8 pad08[8]; Vec4 c; };
 // What ScoreTargetPathNearest reads: the player and the vector target.
-struct NearestContext { Chooser* self; void* target; };
+struct NearestContext { Player* self; void* target; };
 
 
 void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
@@ -766,8 +709,9 @@ static inline f32 Distance(const Vec4& a, const Vec4& b)
 // Chooses the player's next target by cost: scores candidates of six kinds (objects, paths, aim
 // objects, target vectors, points, curves) with a local-minimum search, drops those over the cost
 // limit or blocked, and keeps the cheapest (or keep). It sets the target fields, fills the aim
-// record and gives the sub-state to enter (0xA to 0xF), or the current one with a sound if none.
-s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
+// record and gives the sub-state to enter (one of PLAYER_SUBSTATE_LEAP_TO_*), or the current one
+// with a sound if none.
+s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
 {
     Vec4 cur0;
     Vec4 best0;
@@ -785,12 +729,12 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
     f32 tCurve;
     f32 tCurveBest;
     s32 kind = -1;
-    TargetCand* bestObject;
-    TargetCand* bestPath;
+    TargetCand* bestSpire;
+    TargetCand* bestRail;
     TargetCand* bestPoint;
     TargetCand* bestCurve;
-    TargetCand* bestClass75;
-    TargetCand* bestVector;
+    TargetCand* bestHook;
+    TargetCand* bestClimb;
     f32 bestCost;
     f32 bestT;
     f32 bestPathT;
@@ -805,38 +749,38 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
         bestCost = 3.40282347e+38f;
     }
     bestT = 0.0f;
-    ComputeUpwardBoostVelocity((PlacedObject*)self, &from);
-    for (o = self->world->objects; o != 0; o = o->next50) {
+    ComputeUpwardBoostVelocity(self, &from);
+    for (o = (TargetCand*)self->world->list1C84.head; o != 0; o = o->next50) {
         ConvertPositionToWorld((BaseObject*)o, &at);
         if (o != keep && o->f58 < self->pos.z - at.z) {
             continue;
         }
-        ScorePlayerTargetPlacement((Player*)self, &from, (BaseObject*)o->frame, &at, 0, &t, &cost, &cur0, &cur1);
-        cur1.z = from.z + t * self->f358;
+        ScorePlayerTargetPlacement(self, &from, (BaseObject*)o->frame, &at, 0, &t, &cost, &cur0, &cur1);
+        cur1.z = from.z + t * self->gravity.z;
         if (o != keep) {
             if (cost >= g_targetMaxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty((Player*)self, o, cost, g_placementTargetBias);
+            cost = AddRepeatTargetPenalty(self, o, cost, g_placementTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
-            if (AddTargetObstructionCost(t, (BaseObject*)self, 0, 0, self->f6D4, &from, &cur0, &cur1, 0)) {
+            if (AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &from, &cur0, &cur1, 0)) {
                 continue;
             }
         }
         best0 = cur0;
         best1 = cur1;
-        bestObject = o;
+        bestSpire = o;
         kind = 3;
         bestCost = bestCost <? cost;
         bestT = t;
     }
-    for (TargetCand* path = self->world->paths; path != 0; path = path->next38) {
+    for (TargetCand* path = (TargetCand*)self->world->list1C90.head; path != 0; path = path->next38) {
         Vec4 at2;
         CostContext ctx;
         Vec4 q;
-        TransformPointBetweenFrames(0, (PlacedObject*)path->frame, (Vec4*)self->f6D4, &at);
+        TransformPointBetweenFrames(0, (PlacedObject*)path->frame, (Vec4*)self->probeVertex, &at);
         if (path->shape->desc->m10) {
             path->shape->desc->m10(path->shape, &at, 0, &at2, 0, &tPath, 0);
         }
@@ -858,20 +802,20 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
             if (cost >= g_targetMaxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty((Player*)self, path, cost, g_pathTargetBias);
+            cost = AddRepeatTargetPenalty(self, path, cost, g_pathTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
         }
-        PlaceOnTargetObject((Player*)self, (PathTarget*)path, &at2, &q, tPathBest);
-        ScorePlayerTargetPlacement((Player*)self, &from, (BaseObject*)path->frame, &at2, &q, &t, 0, &cur0, &cur1);
-        cur1.z = from.z + t * self->f358;
-        if (path != keep && AddTargetObstructionCost(t, (BaseObject*)self, 0, 0, self->f6D4, &from, &cur0, &cur1, 0)) {
+        PlaceOnTargetObject(self, (PathTarget*)path, &at2, &q, tPathBest);
+        ScorePlayerTargetPlacement(self, &from, (BaseObject*)path->frame, &at2, &q, &t, 0, &cur0, &cur1);
+        cur1.z = from.z + t * self->gravity.z;
+        if (path != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &from, &cur0, &cur1, 0)) {
             continue;
         }
         best0 = cur0;
         best1 = cur1;
-        bestPath = path;
+        bestRail = path;
         kind = 4;
         bestCost = bestCost <? cost;
         bestT = t;
@@ -882,7 +826,7 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
             if (keep != 0) {
                 continue;
             }
-            if (o == self->lastAimObject) {
+            if ((BaseObject*)o == self->previousBoundObject) {
                 continue;
             }
             if ((o->flags88 & 1) == 0) {
@@ -908,24 +852,24 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
         args.frame = o->frame;
         args.c = o->v40;
         FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &args, 0.5f, 0.25f, 0.25f, 3.0f, &t, &cost);
-        ScorePlayerLeapToPoint((Player*)self, (BaseObject*)args.frame, t, &args.c, 0, &cur0, &cur1);
+        ScorePlayerLeapToPoint(self, (BaseObject*)args.frame, t, &args.c, 0, &cur0, &cur1);
         if (o != keep) {
             if (cost >= g_targetMaxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty((Player*)self, o, cost, D_00274E2C);
+            cost = AddRepeatTargetPenalty(self, o, cost, g_hookTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
             TransformPointBetweenFrames((PlacedObject*)args.frame, 0, &args.c, &p);
-            if (AddTargetObstructionCost(t, (BaseObject*)self, 0, 0, &self->v140, &self->v150, &cur0, &cur1, &p)) {
+            if (AddTargetObstructionCost(t, self, 0, 0, &self->v140, &self->v150, &cur0, &cur1, &p)) {
                 continue;
             }
         }
         best0 = cur0;
         best1 = cur1;
         best0.z -= 75.0f;
-        bestClass75 = o;
+        bestHook = o;
         kind = 6;
         bestCost = cost <? bestCost;
         bestT = t;
@@ -959,7 +903,7 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
             if (cost >= g_targetMaxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty((Player*)self, o, cost, g_nearestPathTargetBias);
+            cost = AddRepeatTargetPenalty(self, o, cost, g_nearestPathTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
@@ -970,10 +914,10 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
             o->shape->desc->m2(o->shape, &args.c, tVectorBest, 0);
         }
         FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &args, 0.5f, 0.25f, 0.25f, 3.0f, &t, 0);
-        ScorePlayerLeapToPoint((Player*)self, (BaseObject*)args.frame, t, &args.c, 0, &cur0, &cur1);
+        ScorePlayerLeapToPoint(self, (BaseObject*)args.frame, t, &args.c, 0, &cur0, &cur1);
         if (o != keep) {
             TransformPointBetweenFrames((PlacedObject*)o->frame, 0, &args.c, &p);
-            if (AddTargetObstructionCost(t, (BaseObject*)self, 0, 0, &self->v140, &self->v150, &cur0, &cur1, &p)) {
+            if (AddTargetObstructionCost(t, self, 0, 0, &self->v140, &self->v150, &cur0, &cur1, &p)) {
                 continue;
             }
         }
@@ -981,7 +925,7 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
         kind = 7;
         best0.z -= 75.0f;
         best1 = cur1;
-        bestVector = o;
+        bestClimb = o;
         bestCost = cost <? bestCost;
         bestT = t;
         bestVectorT = tVectorBest;
@@ -1005,21 +949,21 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
         ctx.target = o;
         f32 lo = -3.40282347e+38f;
         f32 hi = 3.40282347e+38f;
-        FindLocalMinimum((MinimumFn)fn, c, ArctangentOfRatio(d.y, d.x) * o->f5C, D_00274E40, lo, hi, &tPoint, &cost);
+        FindLocalMinimum((MinimumFn)fn, c, ArctangentOfRatio(d.y, d.x) * o->f5C, g_pointSearchStep, lo, hi, &tPoint, &cost);
         cost = cost * weight;
         if (o != keep) {
             if (cost >= maxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty((Player*)self, o, cost, D_00274E38);
+            cost = AddRepeatTargetPenalty(self, o, cost, g_pointTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
         }
         PlaceOnTargetPoint((TargetPoint*)o, &at, 0, tPoint);
-        ScorePlayerTargetPlacement((Player*)self, &self->v150, (BaseObject*)o->frame, &at, 0, &t, 0, &cur0, &cur1);
-        cur1.z = self->v150.z + t * self->f358;
-        if (o != keep && AddTargetObstructionCost(t, (BaseObject*)self, 0, 0, self->f6D4, &self->v150, &cur0, &cur1, 0)) {
+        ScorePlayerTargetPlacement(self, &self->v150, (BaseObject*)o->frame, &at, 0, &t, 0, &cur0, &cur1);
+        cur1.z = self->v150.z + t * self->gravity.z;
+        if (o != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &self->v150, &cur0, &cur1, 0)) {
             continue;
         }
         best0 = cur0;
@@ -1035,7 +979,7 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
         CostContext ctx;
         const f32& weight = g_targetCostWeight;
         const f32& maxCost = g_targetMaxCost;
-        TransformPointBetweenFrames(0, (PlacedObject*)o->frame, (Vec4*)self->f6D4, &at);
+        TransformPointBetweenFrames(0, (PlacedObject*)o->frame, (Vec4*)self->probeVertex, &at);
         if (o->shape->desc->m10) {
             o->shape->desc->m10(o->shape, &at, 0, &at2, 0, 0, &tCurve);
         }
@@ -1055,15 +999,15 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
             if (cost >= maxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty((Player*)self, o, cost, g_curveTargetBias);
+            cost = AddRepeatTargetPenalty(self, o, cost, g_curveTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
         }
         PlaceOnTargetCurve((TargetCurve*)o, &at2, 0, tCurveBest);
-        ScorePlayerTargetPlacement((Player*)self, &self->v150, (BaseObject*)o->frame, &at2, 0, &t, 0, &cur0, &cur1);
-        cur1.z = self->v150.z + t * self->f358;
-        if (o != keep && AddTargetObstructionCost(t, (BaseObject*)self, 0, 0, self->f6D4, &self->v150, &cur0, &cur1, 0)) {
+        ScorePlayerTargetPlacement(self, &self->v150, (BaseObject*)o->frame, &at2, 0, &t, 0, &cur0, &cur1);
+        cur1.z = self->v150.z + t * self->gravity.z;
+        if (o != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &self->v150, &cur0, &cur1, 0)) {
             continue;
         }
         bestCost = cost <? bestCost;
@@ -1080,56 +1024,56 @@ s32 ChoosePlayerTargetByCost(Chooser* self, TargetCand* keep)
     s32 state;
     switch (kind) {
     case 3:
-        self->targetObject = bestObject;
-        state = 0xA;
+        self->targetNode = bestSpire;
+        state = PLAYER_SUBSTATE_LEAP_TO_SPIRE;
         break;
     case 4:
-        self->targetPath = bestPath;
-        self->targetPathPlace = bestPathT;
-        self->f23C4 = bestPath->shape->desc->m5(bestPath->shape, bestPathT);
-        state = 0xB;
+        self->targetTrack = bestRail;
+        self->trackPos = bestPathT;
+        self->trackDistance = bestRail->shape->desc->m5(bestRail->shape, bestPathT);
+        state = PLAYER_SUBSTATE_LEAP_TO_RAIL;
         break;
     case 1:
         self->targetPoint = bestPoint;
         self->targetPointPlace = bestPointT;
-        state = 0xD;
+        state = PLAYER_SUBSTATE_LEAP_TO_POINT;
         break;
     case 0:
         self->targetCurve = bestCurve;
-        self->targetCurvePlace = bestCurveT;
-        state = 0xC;
+        self->targetCurvePos = bestCurveT;
+        state = PLAYER_SUBSTATE_LEAP_TO_CURVE;
         break;
     case 6:
-        self->aimVector = 0;
-        self->aimObject = bestClass75;
-        self->f2200 = bestClass75;
-        SetPlayerCaneMode((Player*)self, PLAYER_CANE_MODE_REACH);
-        UpdatePlayerAimTarget((Player*)self);
-        state = 0xE;
+        self->aimCurve = 0;
+        self->boundObject = (BaseObject*)bestHook;
+        self->aimTarget = bestHook;
+        SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
+        UpdatePlayerAimTarget(self);
+        state = PLAYER_SUBSTATE_LEAP_TO_HOOK;
         break;
     case 7:
-        self->aimVector = bestVector;
-        self->aimVectorPlace = bestVectorT;
-        self->aimObject = 0;
-        self->f2200 = 0;
-        SetPlayerCaneMode((Player*)self, PLAYER_CANE_MODE_REACH);
-        UpdatePlayerAimTarget((Player*)self);
-        state = 0xF;
+        self->aimCurve = bestClimb;
+        self->aimCurvePos = bestVectorT;
+        self->boundObject = 0;
+        self->aimTarget = 0;
+        SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
+        UpdatePlayerAimTarget(self);
+        state = PLAYER_SUBSTATE_LEAP_TO_CLIMB;
         break;
     default:
         StartSoundEffect(0x7E, 0, 0, &self->v140, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);
         state = self->subState;
         break;
     }
-    TargetRecord* r = self->aimRecord;
-    r->time = g_gameClock.time + bestT;
-    self->aimRecord->a = best0;
-    self->aimRecord->a.z += 75.0f;
-    self->aimRecord->b = best1;
+    OwnerSnapshotAttachment* r = (OwnerSnapshotAttachment*)self->selfPoseSource;
+    r->time18 = g_gameClock.time + bestT;
+    ((OwnerSnapshotAttachment*)self->selfPoseSource)->pos = best0;
+    ((OwnerSnapshotAttachment*)self->selfPoseSource)->pos.z += 75.0f;
+    ((OwnerSnapshotAttachment*)self->selfPoseSource)->vec = best1;
     return state;
 }
 
-// What func_001D0B20 reads: the player's record at +0x23BC (a frame at +0x18 and a mover at
+// What CollectPlayerTargetSpans reads: the player's record at +0x23BC (a frame at +0x18 and a mover at
 // +0x34), the angle at +0x23C4 and its flip flag at +0x23C8, and the target (a flag at +0x04,
 // the radius at +0x08, a point at +0x10, a pair of points at +0x20).
 struct TargetMover {
@@ -1138,10 +1082,10 @@ struct TargetMover {
     u8 pad04[4];
     s32 wraps;              // 0x08
     s32 count;              // 0x0C
-    const f32* ends;        // 0x10: the angles the mover's pieces end at (func_001CFFD0 reads the last)
+    const f32* ends;        // 0x10: the angles the mover's pieces end at (ControlPlayerOnTarget reads the last)
     const f32* low;         // 0x14: the angles the mover's pieces start at
 };
-// func_001D12F0 reads the record's active flag (+0x40), its limit (+0x44) and scale (+0x48), and
+// StepPlayerAlongTarget reads the record's active flag (+0x40), its limit (+0x44) and scale (+0x48), and
 // the player's float at +0x23C0.
 struct TargetFrameRecord {
     u8 pad0[0x18];
@@ -1153,9 +1097,9 @@ struct TargetFrameRecord {
     f32 limit;              // 0x44
     f32 scale;              // 0x48
     u8 pad4C[0x50 - 0x4C];
-    u32 sides;              // 0x50: bits 0 and 1, the sides func_001CFFD0 may leave it by
+    u32 sides;              // 0x50: bits 0 and 1, the sides ControlPlayerOnTarget may leave it by
     u8 pad54[0x58 - 0x54];
-    TargetFrameRecord* facing;  // 0x58: a record whose direction func_001CFFD0 faces instead
+    TargetFrameRecord* facing;  // 0x58: a record whose direction ControlPlayerOnTarget faces instead
 };
 
 // The phase clip a player's sub-states 0x11 and 0x14 advance (+0x2230): its clip, whose length
@@ -1239,7 +1183,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         a.z = self->pos.z;
         b.x = speed;
         b.y = 0.0f;
-        b.z = D_00274E48;
+        b.z = g_sneakApproachRampTime;
         ApproachPointWithRamp(Vu0::Q(self->pos), Vu0::Q(a), g_gameClock.dt, (RampProfile*)&b, &c);
         f32 turn;
         if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
@@ -1249,7 +1193,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         }
         ComputePolarOffset((Vec3*)&d, turn, 1.0f, 0.0f);
         ComputePolarOffset((Vec3*)&e, self->stickHeading, 1.0f, 0.0f);
-        f32 cosine = D_00274E50 * Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(d), Vu0::Q(e)));
+        f32 cosine = g_sneakStickGain * Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(d), Vu0::Q(e)));
         f32 side;
         side = ClampBetween(cosine, -1.0f, 1.0f);
         side = side * self->stickLevel;
@@ -1277,7 +1221,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         *(Vu0::Vec*)&k = n;
         *(Vu0::Vec*)&self->headingVelocity = *(Vu0::Vec*)&drive;
         if (g_driveSpeedThreshold < Vu0::ToFloat(Vu0::Length(drive))) {
-            sub = 0x11;
+            sub = PLAYER_SUBSTATE_CONTEXT_SNEAK;
             if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
                 if (45.0f < Vu0::ToFloat(Vu0::Length(vel))) {
                     SetPlayerOnOffPhase(self, 0);
@@ -1288,7 +1232,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
                 }
             }
         } else {
-            sub = 0x10;
+            sub = PLAYER_SUBSTATE_CONTEXT_IDLE;
             if (v < -g_driveSpeedThreshold && (((TargetFrameRecord*)self->targetCurve)->sides & 1)) {
                 sub = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? 0x13 : 0x12;
             } else if (g_driveSpeedThreshold < v && (((TargetFrameRecord*)self->targetCurve)->sides & 2)) {
@@ -1301,8 +1245,8 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         self->heading = heading;
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_ENTER) {
             f32 off = __builtin_fabsf(WrapAngle(ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x) - self->heading));
-            if (D_00274E54 < off) {
-                sub = 0x15;
+            if (g_contextEnterTurnLimit < off) {
+                sub = PLAYER_SUBSTATE_CONTEXT_ENTER;
             }
         }
         break;
@@ -1310,26 +1254,26 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
     case PLAYER_CONTEXT_MODE_BARREL:
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE || self->subState == PLAYER_SUBSTATE_CONTEXT_MOVE) {
             if (0.0f < self->stickLevel) {
-                sub = 0x14;
+                sub = PLAYER_SUBSTATE_CONTEXT_MOVE;
                 SetPlayerBlendWeights(self->stickHeading, self->stickLevel, self, (TurnBlendRecords*)self->sixItemsB, self->sixBlendB);
             } else {
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
-                sub = 0x10;
+                sub = PLAYER_SUBSTATE_CONTEXT_IDLE;
             }
         }
         break;
     case PLAYER_CONTEXT_MODE_INVISIBLE:
         if (GetUsableVaultRewards() & VAULT_REWARD_INVISIBLE_MOVE) {
             if (0.0f < self->stickLevel) {
-                sub = 0x14;
-                SetPlayerBlendWeights(self->stickHeading, self->stickLevel * D_00274E58, self, (TurnBlendRecords*)self->sixWayItems, self->sixWayBlend);
+                sub = PLAYER_SUBSTATE_CONTEXT_MOVE;
+                SetPlayerBlendWeights(self->stickHeading, self->stickLevel * g_invisibleMoveStickScale, self, (TurnBlendRecords*)self->sixWayItems, self->sixWayBlend);
             } else {
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
-                sub = 0x10;
+                sub = PLAYER_SUBSTATE_CONTEXT_IDLE;
             }
         } else {
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            sub = 0x10;
+            sub = PLAYER_SUBSTATE_CONTEXT_IDLE;
         }
         break;
     case PLAYER_CONTEXT_MODE_SPIRE:
@@ -1348,8 +1292,8 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &c, &e);
         if (rec->active != 0 && m->wraps == 0) {
             if (self->trackPos <= 0.0f || m->ends[m->count - 1] <= self->trackPos) {
-                mode = 2;
-                sub = 2;
+                mode = PLAYER_STATE_AIR;
+                sub = PLAYER_SUBSTATE_FALL;
                 break;
             }
         }
@@ -1410,7 +1354,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
             // a field inside the blend items' byte array (the item record type is not known)
             i.y = -*(f32*)((u8*)self + 0xE40);
             i.x = -*(f32*)((u8*)self + 0xE90);
-            i.z = D_00274E5C;
+            i.z = g_railEdgeRampTime;
             if (m->wraps != 0) {
                 end = i.x;
             } else if (self->trackReversed != 0) {
@@ -1426,12 +1370,12 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
             angle = WrapAngle(angle + 3.14159274f);
         }
         if (0.0f < along) {
-            sub = 0x14;
+            sub = PLAYER_SUBSTATE_CONTEXT_MOVE;
             SetPlayerBlendWeights(angle, along, self, (TurnBlendRecords*)self->sixItemsC, self->sixBlendC);
         } else {
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->heading = angle;
-            sub = 0x10;
+            sub = PLAYER_SUBSTATE_CONTEXT_IDLE;
         }
         break;
     }
@@ -1444,7 +1388,6 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
     SetPlayerState(self, mode, sub);
 }
 
-struct TargetPlayerView { u8 pad0[0x23BC]; TargetFrameRecord* record; f32 targetPathPlace; f32 angle; s32 flip; };
 struct TargetProbe { u8 pad0[4]; s32 active; f32 radius; u8 pad0C[4]; Vec4 point; Vec4 end; };
 
 s32 CollectBoundsSpans(Vec4* p, Vec4* a, Vec4* b, f32 radius, s32 count, ColliderSpan* out);
@@ -1454,7 +1397,7 @@ s32 CollectBoundsSpans(Vec4* p, Vec4* a, Vec4* b, f32 radius, s32 count, Collide
 // the probe's offset (flipped, wrapped or clamped to the track's limit), looks for a collider span
 // between the probe point and it, and stores the span's far end relative to the probe at +0x20 of
 // out (zero for an inactive probe).
-void CollectPlayerTargetSpans(TargetPlayerView* self, TargetProbe* t, u8* out)
+void CollectPlayerTargetSpans(Player* self, TargetProbe* t, u8* out)
 {
     Vec4 pos;
     Vec4 local;
@@ -1464,24 +1407,24 @@ void CollectPlayerTargetSpans(TargetPlayerView* self, TargetProbe* t, u8* out)
         *(Vec4*)(out + 0x20) = g_zeroVector;
         return;
     }
-    TargetFrameRecord* rec = self->record;
+    TargetFrameRecord* rec = (TargetFrameRecord*)self->targetTrack;
     TargetMover* m = rec->mover;
     void* frame = rec->frame;
     f32 off = t->point.x;
-    if (self->flip != 0) {
+    if (self->trackReversed != 0) {
         off = -off;
     }
     f32 limit = m->vt->limit(m);
     f32 angle;
     if (m->wraps != 0) {
-        angle = WrapModulo(self->angle + off, limit);
+        angle = WrapModulo(self->trackDistance + off, limit);
     } else {
-        angle = ClampBetween(self->angle + off, *m->low, limit);
+        angle = ClampBetween(self->trackDistance + off, *m->low, limit);
     }
     if (m->vt->place != 0) {
         m->vt->place(m, angle, &pos, 0);
     }
-    TransformPointBetweenFrames((PlacedObject*)frame, (PlacedObject*)self, &pos, &local);
+    TransformPointBetweenFrames((PlacedObject*)frame, self, &pos, &local);
     if (CollectBoundsSpans(&t->end, &t->point, &local, t->radius, 1, &span) > 0) {
         // the object's class is not known
         Vu0::Q(*(Vec4*)(out + 0x20)) = Vu0::Sub(Vu0::Q(span.q[1]), Vu0::Q(t->point));
@@ -1492,9 +1435,10 @@ void CollectPlayerTargetSpans(TargetPlayerView* self, TargetProbe* t, u8* out)
 extern f32 g_phaseTimeOffset;
 struct BlendSlot;
 
-// The per-frame update of the player's state 6 by sub-state: 0x11 and 0x14 update the animation
-// blend weights for the target mode (eight- or six-entry blend) and play the phase-crossing sounds
-// for the animation's phase, with the push limit kept in 0x11; 0x10 on a track measures both foot
+// The per-frame update of the player's state 6 by sub-state: CONTEXT_SNEAK and CONTEXT_MOVE update
+// the animation blend weights for the target mode (eight- or six-entry blend) and play the
+// phase-crossing sounds for the animation's phase, with the push limit kept in CONTEXT_SNEAK;
+// CONTEXT_IDLE on a track measures both foot
 // probes and collects the spans they touch.
 void UpdatePlayerTargetPhase(Player* self)
 {
@@ -1559,23 +1503,12 @@ void UpdatePlayerTargetPhase(Player* self)
             MeasurePlayerFootProbe(self, self->f628, self->f620, self->footPartA, k, p1);
             u8* p2 = (u8*)&self->footProbeB;
             MeasurePlayerFootProbe(self, self->f62C, self->f624, self->footPartB, k, p2);
-            CollectPlayerTargetSpans((TargetPlayerView*)self, (TargetProbe*)p1, (u8*)self->footPartA);
-            CollectPlayerTargetSpans((TargetPlayerView*)self, (TargetProbe*)p2, (u8*)self->footPartB);
+            CollectPlayerTargetSpans(self, (TargetProbe*)p1, (u8*)self->footPartA);
+            CollectPlayerTargetSpans(self, (TargetProbe*)p2, (u8*)self->footPartB);
         }
         break;
     }
 }
-
-// What func_001D0F20 reads besides the record: the anchor at +0x23B8, the angle at +0x23C0
-// and the limit at +0x23C4 the mover's track call writes back.
-struct ContactPlayerView {
-    u8 pad0[0x23B8];
-    BaseObject* anchor;     // 0x23B8
-    TargetFrameRecord* record;  // 0x23BC
-    f32 angle;              // 0x23C0
-    f32 limit;              // 0x23C4
-};
-
 
 // Keeps the player pinned to what it is bound to, by adding object contacts at its probe point: for
 // a node target (mode 5) at the object's position and, for a track (mode 4), at the point of the
@@ -1589,30 +1522,29 @@ void PinPlayerToTarget(Player* self)
     Vec4 world;
     Vec4 dir;
     Vec4 k;
-    ContactPlayerView* p = (ContactPlayerView*)self;
     s32 code;
     switch (self->contextMode) {
     case PLAYER_CONTEXT_MODE_SPIRE:
-        ConvertPositionToWorld((BaseObject*)p->anchor, &pos);
-        AddPlayerObjectContacts(self, 0x23, p->anchor, &pos, 0, (Vec4*)self->probeVertex);
+        ConvertPositionToWorld((BaseObject*)self->targetNode, &pos);
+        AddPlayerObjectContacts(self, 0x23, (BaseObject*)self->targetNode, &pos, 0, (Vec4*)self->probeVertex);
         break;
     case PLAYER_CONTEXT_MODE_RAIL: {
-        TargetFrameRecord* rec = p->record;
+        TargetFrameRecord* rec = (TargetFrameRecord*)self->targetTrack;
         void* frame = rec->frame;
         TargetMover* m = rec->mover;
         TransformPointBetweenFrames(0, (PlacedObject*)frame, (Vec4*)self->probeVertex, &pos);
         if (m->vt->track != 0) {
-            m->vt->track(m, p->angle, &pos, 0, &local, &dir0, &p->angle, &p->limit);
+            m->vt->track(m, self->trackPos, &pos, 0, &local, &dir0, &self->trackPos, &self->trackDistance);
         }
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &local, &world);
         TransformDirectionBetweenFrames((PlacedObject*)frame, 0, &dir0, &dir);
         code = 0x22;
-        if (p->record->active == 0 && m->wraps == 0) {
+        if (((TargetFrameRecord*)self->targetTrack)->active == 0 && m->wraps == 0) {
             f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->v150), Vu0::Q(dir)));
             f32 side = -Vu0::ToFloat(Vu0::Dot(Vu0::Rotate(self->rot, Vu0::Q(self->headingVelocity)), Vu0::Q(dir)));
             if (along < -2.0f || side < 2.0f) {
                 f32 lim = m->low[0] + g_targetPathEdgeInset;
-                if (p->limit < lim) {
+                if (self->trackDistance < lim) {
                     if (m->vt->place != 0) {
                         m->vt->place(m, lim, &local, 0);
                     }
@@ -1623,7 +1555,7 @@ void PinPlayerToTarget(Player* self)
             }
             if (2.0f < along || -2.0f < side) {
                 f32 lim = m->low[m->count - 1] - g_targetPathEdgeInset;
-                if (lim < p->limit) {
+                if (lim < self->trackDistance) {
                     if (m->vt->place != 0) {
                         m->vt->place(m, lim, &local, 0);
                     }
@@ -1636,7 +1568,7 @@ void PinPlayerToTarget(Player* self)
             }
         }
     call:
-        AddPlayerObjectContacts(self, code, (BaseObject*)p->record, &world, &dir, (Vec4*)self->probeVertex);
+        AddPlayerObjectContacts(self, code, (BaseObject*)self->targetTrack, &world, &dir, (Vec4*)self->probeVertex);
         break;
     }
     }
@@ -1708,16 +1640,16 @@ void StepPlayerAlongTarget(Player* self)
     Vec4 k;
     f32 bounds[2];
     if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-        TargetFrameRecord* rec = ((TargetPlayerView*)self)->record;
+        TargetFrameRecord* rec = (TargetFrameRecord*)self->targetTrack;
         if (rec->active != 0) {
             TargetMover* m = rec->mover;
             if (m->vt->placeAt != 0) {
-                m->vt->placeAt(m, ((TargetPlayerView*)self)->targetPathPlace, 0, &dir);
+                m->vt->placeAt(m, self->trackPos, 0, &dir);
             }
             TransformDirectionBetweenFrames((PlacedObject*)rec->frame, 0, &dir, &dir);
             f32 down = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->gravity)));
             f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->v150)));
-            float* ramp = D_00274EF0;
+            float* ramp = g_railSpeedRamp;
             ApproachValueWithRamp(along, rec->limit, g_gameClock.dt, (RampProfile*)ramp, &bounds[0]);
             ApproachValueWithRamp(along, -rec->limit, g_gameClock.dt, (RampProfile*)ramp, &bounds[1]);
             f32 v = rec->scale * down;
@@ -1736,17 +1668,17 @@ void StepPlayerAlongTarget(Player* self)
     ApplyPlayerDefaultSteering(self);
 }
 
-// Whether none of the class 0x89 objects of the world (up to 64) is in state 1 or 2; true when
-// there are no such objects.
-s32 HasNoActiveObject89(Player* self)
+// Whether no guard squad of the world (up to 64, class 0x89) is searching or alerted; true when
+// there are no squads.
+s32 HasNoAlertedAgentSquad(Player* self)
 {
     void* arr[64];
     s32 n = GatherObjectsById(self->world, 5, 0x89, 0, 0x40, arr);
     for (s32 i = 0; i < n; i++) {
         AgentSquad* o = (AgentSquad*)arr[i];
         s32 v = o->state;
-        if (v < 3) {
-            if (v > 0) {
+        if (v < AGENT_SQUAD_STATE_EMPTY) {
+            if (v > AGENT_SQUAD_STATE_CALM) {
                 return 0;
             }
         }

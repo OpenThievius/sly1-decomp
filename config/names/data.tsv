@@ -943,7 +943,7 @@ D_00262E10	g_player	singleton LoadPlayerCharacter (class 0x07 slot 10) stores it
 D_00262E14	g_jumpSpeedBase	455.0: jumpSpeed = it * sqrt(gravityScale) in the two places that start a jump
 D_00262E18	g_jumpKind3SpeedScale	0.7: multiplies jumpSpeed when jumpKind is 3
 D_00262E1C	g_jumpKind4SpeedScale	0.6: multiplies jumpSpeed when jumpKind is 4
-D_00262E20	g_soundEffect94Volume	the volume argument (0.7) of the StartSoundEffect(0x94) calls in player.cpp (the sound played when HasNoActiveObject89 holds)
+D_00262E20	g_soundEffect94Volume	the volume argument (0.7) of the StartSoundEffect(0x94) calls in player.cpp (the sound played when HasNoAlertedAgentSquad holds)
 D_00262E24	g_soundEffect7EVolume	the volume argument (0.6) of the StartSoundEffect(0x7E) calls in player.cpp and player_target.cpp
 D_00262E34	g_slideRateFirst	ComputePlayerSlideRates loads it into its first output when the player state f2220 is 0xD (read)
 D_00262E38	g_slideRateSecond	ComputePlayerSlideRates loads it into its second output when f2220 is 0xD (read)
@@ -1424,15 +1424,25 @@ D_00274E08	g_targetReach	player target scoring: distance less this reach is the 
 D_00274E0C	g_farTargetDistance	a target farther than this (compared as distance and as squared distance) from the player counts as far (player_target.cpp 871, 918)
 D_00274E10	g_targetCostWeight	the weight the target cost functions take as a const reference in the two curve-scoring paths (player_target.cpp 965, 1007)
 D_00274E18	g_vaultUseDistance	how near Sly must be to the vault's use object for the vault to become his target (player_target.cpp)
+D_00274E1C	g_pathEdgeRampTime	the ramp time (RampProfile::rampTime, +0x08) of the ramp the target path's edge limits are eased with (player_target.cpp, PlaceOnTargetObject)
 D_00274E20	g_targetMaxCost	candidates whose cost reaches it are dropped (cost >= it, player_target.cpp 788, 829, 884, 930); also the maxCost of the scoring paths (966, 1008)
 D_00274E24	g_placementTargetBias	AddRepeatTargetPenalty bias for placement targets
 D_00274E28	g_pathTargetBias	AddRepeatTargetPenalty bias for path targets
+D_00274E2C	g_hookTargetBias	AddRepeatTargetPenalty bias for the class 0x75 candidates (the LEAP_TO_HOOK kind) in ChoosePlayerTargetByCost
 D_00274E30	g_nearestPathTargetBias	AddRepeatTargetPenalty bias for targets scored by ScoreTargetPathNearest
 D_00274E34	g_curveTargetBias	AddRepeatTargetPenalty bias for ScoreTargetCurveAt targets
+D_00274E38	g_pointTargetBias	AddRepeatTargetPenalty bias for target points in ChoosePlayerTargetByCost
 D_00274E3C	g_repeatTargetPenalty	AddRepeatTargetPenalty adds it when the target is the one the player just used
+D_00274E40	g_pointSearchStep	FindLocalMinimum initial step for ScoreTargetPointAt in ChoosePlayerTargetByCost
 D_00274E44	g_curveSearchStep	FindLocalMinimum initial step for ScoreTargetCurveAt
+D_00274E48	g_sneakApproachRampTime	the ramp time (RampProfile::rampTime, +0x08) of the ramp ControlPlayerOnTarget eases a sneak's edge limits with [inference: approaching the edge while sneaking]
 D_00274E4C	g_driveSpeedThreshold	player target drive length above which the sub state 0x11 is chosen
+D_00274E50	g_sneakStickGain	ControlPlayerOnTarget scales the cosine between the stick and the side with it before the clamp [inference: the sneak's stick gain]
+D_00274E54	g_contextEnterTurnLimit	ControlPlayerOnTarget picks PLAYER_SUBSTATE_CONTEXT_ENTER when the heading error is over it
+D_00274E58	g_invisibleMoveStickScale	ControlPlayerOnTarget scales the stick level by it under VAULT_REWARD_INVISIBLE_MOVE (invisible movement is slower)
+D_00274E5C	g_railEdgeRampTime	the ramp time (RampProfile::rampTime, +0x08) of the ramp ControlPlayerOnTarget eases a rail's edge limits with
 D_00274E60	g_onOffObjectDefaults	the 0x90-byte block ResetPlayerOnOffObject copies into the on-off object's +0x2F0: ranges at the float maximum and unit scales
+D_00274EF0	g_railSpeedRamp	the RampProfile {2500, 0, 1} StepPlayerAlongTarget eases the speed along an active rail with
 D_00274F00	g_pathFinishMargin	path clamp: the path position stays this far (35) from the far end of the path in the travel direction (UpdatePlayerPath and the Player path clamp)
 D_00274F04	g_pathStartMargin	path clamp: the margin (100) kept at the end the player starts from; swapped with g_pathFinishMargin when the path is reversed
 D_00274F08	g_steepSlopeThreshold	player_path.cpp and player.cpp compare the absolute z of the path direction with it (3799, 310) to decide the path is steep

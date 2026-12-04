@@ -110,8 +110,6 @@ struct BufferedStream;
 struct BlendAnimation;
 struct BlendSlot;
 struct CameraSoundOwner;
-struct Chooser;
-struct PlayerTargetState;
 struct FaceRef;
 struct FollowProbe;
 struct MeshHitEntry;
@@ -1725,7 +1723,7 @@ void BlendPlayerPose(Player* self, void* a, void* b)
         return;
     }
     f32 target;
-    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE && HasNoActiveObject89(self) != 0) {
+    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE && HasNoAlertedAgentSquad(self) != 0) {
         f32 since = g_gameClock[1] - self->stateStartTime;
         f32 k;
         if (0.5f <= since) {
@@ -2703,7 +2701,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
+                target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -2741,7 +2739,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
+                target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -2773,7 +2771,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
+                target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -2798,7 +2796,7 @@ held:
                 if (pad->flags & 0x20) {
                     ClearPadPressedBits(pad, 0x20);
                     SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-                    sub = ChoosePlayerTargetByCost((Chooser*)self, 0);
+                    sub = ChoosePlayerTargetByCost(self, 0);
                     break;
                 }
                 if ((sub != 6 || self->jumpSpeed != 0.0f) && (pad->flags & 0x80)) {
@@ -3893,7 +3891,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     o->desc->m02(o);
                     loud = 1;
                 }
-                if (HasNoActiveObject89(self)) {
+                if (HasNoAlertedAgentSquad(self)) {
                     StartSoundEffect(0x94, 0, 0, &self->v140, 3000.0f, 300.0f, g_soundEffect94Volume, 0.0f, 0.0f, 0, 0);
                 } else {
                     StartSoundEffect(0x7E, 0, 0, &self->v140, 3000.0f, 300.0f, g_soundEffect7EVolume, 0.0f, 0.0f, 0, 0);

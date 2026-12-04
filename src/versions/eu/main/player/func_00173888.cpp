@@ -224,7 +224,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
+                target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -262,7 +262,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
+                target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -294,7 +294,7 @@ held:
                 break;
             }
             if (aim) {
-                target = ChooseNearbyPlayerTarget((PlayerTargetState*)self, 0, &self->contextMode);
+                target = ChooseNearbyPlayerTarget(self, 0, &self->contextMode);
                 if (target != -1) {
                     state = 6;
                     sub = target;
@@ -319,7 +319,7 @@ held:
                 if (pad->flags & 0x20) {
                     ClearPadPressedBits(pad, 0x20);
                     SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-                    sub = ChoosePlayerTargetByCost((Chooser*)self, 0);
+                    sub = ChoosePlayerTargetByCost(self, 0);
                     break;
                 }
                 if ((sub != 6 || self->jumpSpeed != 0.0f) && (pad->flags & 0x80)) {

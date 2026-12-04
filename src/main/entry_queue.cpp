@@ -213,7 +213,6 @@ struct QueueTargetHolder {
     QueueTargetDriver* driver;  // 0x34
 };
 
-struct PlayerTargetState;
 extern f32 g_gameTime;
 
 // Moves an entry queue (a scripted sequence that drives the player) to its next entry and starts
@@ -264,7 +263,7 @@ void StartNextQueueEntry(EntryQueue* self)
         }
         if (IsObjectOfKind(obj, 0x7F) || IsObjectOfKind(obj, 0x6F) || IsObjectOfKind(obj, 0x3A)
             || IsObjectOfKind(obj, 0x70) || IsObjectOfKind(obj, 0x76)) {
-            s32 t = ChooseNearbyPlayerTarget((PlayerTargetState*)p, obj, &p->contextMode);
+            s32 t = ChooseNearbyPlayerTarget(p, obj, &p->contextMode);
             if (t != -1) {
                 SetPlayerState(p, PLAYER_STATE_CONTEXT, t);
             }
@@ -510,7 +509,6 @@ void AdvanceEntryQueue(EntryQueue* self)
 }
 
 struct TargetCand;
-struct Chooser;
 extern f32 g_gameTime;
 extern f32 g_pathProbeDistance;
 
@@ -564,7 +562,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
             if (p->state == 2 && o != 0) {
                 if ((p->subState == 2 && g_entrySubState2Delay < g_gameTime - p->subStateStartTime) || (p->subState == 3 && g_entrySubState3Delay < g_gameTime - p->subStateStartTime)) {
                     if (IsObjectOfKind(o, 0x81) || IsObjectOfKind(o, 0x71) || IsObjectOfKind(o, 0x6F) || IsObjectOfKind(o, 0x7F) || IsObjectOfKind(o, 0x70) || IsObjectOfKind(o, 0x76)) {
-                        SetPlayerState(p, 2, ChoosePlayerTargetByCost((Chooser*)p, (TargetCand*)o));
+                        SetPlayerState(p, 2, ChoosePlayerTargetByCost(p, (TargetCand*)o));
                     }
                 }
             }

@@ -613,7 +613,6 @@ void StepPlayerHurt(Player* self)
 }
 
 struct TargetCand;
-struct Chooser;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 s32 IsObjectOfKind(BaseObject* list, s32 key);
 
@@ -644,7 +643,7 @@ void UpdatePlayerHurt(Player* self) {
             } else {
                 void* o = self->touchedObject;
                 SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-                s32 r = ChoosePlayerTargetByCost((Chooser*)self, (TargetCand*)o);
+                s32 r = ChoosePlayerTargetByCost(self, (TargetCand*)o);
                 SetPlayerState(self, PLAYER_STATE_AIR, r);
             }
         } else {
@@ -844,7 +843,7 @@ void ContinueAfterPlayerKnockback(Player* self)
             FinishSwitchedCollider(self);
             void* p = self->touchedObject;
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-            SetPlayerState(self, 2, ChoosePlayerTargetByCost((Chooser*)self, (TargetCand*)p));
+            SetPlayerState(self, 2, ChoosePlayerTargetByCost(self, (TargetCand*)p));
         } else {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
         }

@@ -31,7 +31,7 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         u8* found = (u8*)FindNearestSpanObject(0, &lo, &hi, n, (Collider**)list, (ColliderSpan*)&hit);
         if (found != 0 && *(s32*)(found + 8) != 1) {
             *(u8**)e0 = found;
-            TransformPointBetweenFrames(0, (PlacedObject*)found, (Vec4*)&hit, (Vec4*)&pool->fF0);
+            TransformPointBetweenFrames(0, (PlacedObject*)found, (Vec4*)&hit, (Vec4*)&pool->targetPoint);
             pos = hit.point;
             if (IsObjectOfKind((BaseObject*)(*(void**)(found + 0x50)), 0xE) != 0 || IsObjectOfKind((BaseObject*)(*(void**)(found + 0x50)), 7) != 0) {
                 ((Cap_eu_1E5938*)&g_typedTextCaptionBox)->palette = 2;

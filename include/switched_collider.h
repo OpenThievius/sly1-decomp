@@ -1005,7 +1005,7 @@ struct VaultDial { s32 owner; BaseObject* object; StateWalker* walker; };
 struct Vault : SwitchedCollider {
     s32 stateGraph;         // 0x610: the graph of the walker
     StateWalker* stateWalker;   // 0x614: a handle (func_001B6290)
-    u8 pad618[0x61C - 0x618];
+    BaseObject* useObject;  // 0x618: the object Sly uses the vault from (link 0x37C, object_gatherer.cpp; ChooseNearbyPlayerTarget)
     VaultDial dials[3];     // 0x61C: StartVaultDial sets each up
     s32 combination;        // 0x640: the three-digit combination, hundreds first, the dials are compared with
     s32 extraId;            // 0x644: the link id of the extra object
