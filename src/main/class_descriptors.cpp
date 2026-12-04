@@ -91,7 +91,7 @@ struct AgentNotification;
 struct AgentRequest;
 struct AgentValueNotice;
 struct AimBlendGrid;
-struct ArmedStateNotifier;
+struct NitroPickup;
 struct ColliderAttachment;
 struct AttachedSet;
 struct BlinkObject;
@@ -130,13 +130,13 @@ struct ContactObject;
 struct ContactPair;
 struct ContactTracker;
 union Contact_001A4538;
-struct CountdownNotifier;
+struct ExtraLifePickup;
 struct CountedCollider;
 struct CountedNotice;
 struct CountedObject;
 struct CurrentPlacedObject;
 struct CyclerEventMessage;
-struct DeadlineNotifier;
+struct SprintHourglass;
 struct DrawScale;
 struct Effect;
 struct EffectOwner;
@@ -212,19 +212,19 @@ struct PooledObject;
 struct EffectSpawnerRecord;
 struct RecordMember;
 struct RedirectObject;
-struct SaveNotifier;
+struct TreasureKey;
 struct ScaledOffsetObject;
 struct ScaledTransform;
 struct ScalingVolume;
 struct SeekingAgent;
 struct SequencedObject;
-struct SoundNotifier;
+struct LuckyCharmPickup;
 struct SoundStateObject;
 struct SourceNotice;
 struct ScaledBlockSource;
 struct StandIn;
 struct StateGraph;
-struct StateNotifier;
+struct Pickup;
 struct StateResetMsg;
 struct StateResetObject;
 struct StateTrigger;
@@ -241,7 +241,7 @@ struct TargetVector;
 struct TempoNoticeRec;
 struct TextPointObject;
 struct TextureRenderObject;
-struct TimeRangeNotifier;
+struct CoinPickup;
 struct TimedGroup;
 struct TimedObject;
 struct TimedStateObject;
@@ -1591,103 +1591,103 @@ extern const ClassDescriptor<72> g_objectCyclerClass = { &g_colliderClass, 0x40,
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)RequestColliderLaunch,
 } };
-extern const ClassDescriptor<48> g_stateNotifierClass = { &g_placedObjectClass, 0x55, 0x1, 0x390, {
-    (Fn_Table)InitStateNotifier, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<48> g_pickupClass = { &g_placedObjectClass, 0x55, 0x1, 0x390, {
+    (Fn_Table)InitPickup, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyStateNotifier, (Fn_Table)LoadStateNotifier, 0,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPickup, (Fn_Table)LoadPickup, 0,
     0, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartStateNotifier, (Fn_Table)UpdateStateNotifier, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
+    (Fn_Table)StartPickup, (Fn_Table)UpdatePickup, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
     (Fn_Table)SetPlacedObjectFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
-    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveStateNotifier,
+    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePickup,
     (Fn_Table)BeginPlacedObjectMove, (Fn_Table)SetPlacedObjectPosition, (Fn_Table)SetPlacedObjectRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyStateNotifierScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
+    (Fn_Table)ApplyPickupScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleStateNotifierContact, 0, (Fn_Table)SetStateNotifierState,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandlePickupContact, 0, (Fn_Table)SetPickupState,
 } };
-extern const ClassDescriptor<48> g_timeRangeNotifierClass = { &g_stateNotifierClass, 0x58, 0x1, 0x3A0, {
-    (Fn_Table)InitTimeRangeNotifier, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<48> g_coinPickupClass = { &g_pickupClass, 0x58, 0x1, 0x3A0, {
+    (Fn_Table)InitCoinPickup, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyStateNotifier, (Fn_Table)LoadStateNotifier, 0,
-    0, (Fn_Table)HandleTimeRangeNotifierNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartStateNotifier, (Fn_Table)UpdateTimeRangeNotifier, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPickup, (Fn_Table)LoadPickup, 0,
+    0, (Fn_Table)HandleCoinPickupNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
+    (Fn_Table)StartPickup, (Fn_Table)UpdateCoinPickup, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
     (Fn_Table)SetPlacedObjectFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
-    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveStateNotifier,
+    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePickup,
     (Fn_Table)BeginPlacedObjectMove, (Fn_Table)SetPlacedObjectPosition, (Fn_Table)SetPlacedObjectRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyStateNotifierScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
+    (Fn_Table)ApplyPickupScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleStateNotifierContact, 0, (Fn_Table)SetEffectNotifierState,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandlePickupContact, 0, (Fn_Table)SetCoinPickupState,
 } };
-extern const ClassDescriptor<48> g_soundNotifierClass = { &g_stateNotifierClass, 0x56, 0x1, 0x390, {
-    (Fn_Table)InitSoundNotifier, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<48> g_luckyCharmPickupClass = { &g_pickupClass, 0x56, 0x1, 0x390, {
+    (Fn_Table)InitLuckyCharmPickup, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyStateNotifier, (Fn_Table)LoadStateNotifier, 0,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPickup, (Fn_Table)LoadPickup, 0,
     0, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartStateNotifier, (Fn_Table)UpdateStateNotifier, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
+    (Fn_Table)StartPickup, (Fn_Table)UpdatePickup, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
     (Fn_Table)SetPlacedObjectFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
-    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveStateNotifier,
+    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePickup,
     (Fn_Table)BeginPlacedObjectMove, (Fn_Table)SetPlacedObjectPosition, (Fn_Table)SetPlacedObjectRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyStateNotifierScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
+    (Fn_Table)ApplyPickupScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleStateNotifierContact, 0, (Fn_Table)SetSoundNotifierState,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandlePickupContact, 0, (Fn_Table)SetLuckyCharmPickupState,
 } };
-extern const ClassDescriptor<48> g_saveNotifierClass = { &g_stateNotifierClass, 0x59, 0x1, 0x390, {
-    (Fn_Table)InitSaveNotifier, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<48> g_treasureKeyClass = { &g_pickupClass, 0x59, 0x1, 0x390, {
+    (Fn_Table)InitTreasureKey, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyStateNotifier, (Fn_Table)LoadStateNotifier, 0,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPickup, (Fn_Table)LoadPickup, 0,
     0, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartStateNotifier, (Fn_Table)UpdateStateNotifier, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
+    (Fn_Table)StartPickup, (Fn_Table)UpdatePickup, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
     (Fn_Table)SetPlacedObjectFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
-    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveStateNotifier,
+    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePickup,
     (Fn_Table)BeginPlacedObjectMove, (Fn_Table)SetPlacedObjectPosition, (Fn_Table)SetPlacedObjectRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyStateNotifierScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
+    (Fn_Table)ApplyPickupScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleStateNotifierContact, 0, (Fn_Table)SetSaveNotifierState,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandlePickupContact, 0, (Fn_Table)SetTreasureKeyState,
 } };
-extern const ClassDescriptor<48> g_deadlineNotifierClass = { &g_stateNotifierClass, 0x5A, 0x1, 0x390, {
-    (Fn_Table)InitDeadlineNotifier, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<48> g_sprintHourglassClass = { &g_pickupClass, 0x5A, 0x1, 0x390, {
+    (Fn_Table)InitSprintHourglass, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyStateNotifier, (Fn_Table)LoadStateNotifier, 0,
-    0, (Fn_Table)HandleDeadlineNotifierNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartDeadlineNotifier, (Fn_Table)UpdateNotifierWorldDeadline, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPickup, (Fn_Table)LoadPickup, 0,
+    0, (Fn_Table)HandleSprintHourglassNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
+    (Fn_Table)StartSprintHourglass, (Fn_Table)UpdateSprintHourglass, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
     (Fn_Table)SetPlacedObjectFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
-    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveStateNotifier,
+    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePickup,
     (Fn_Table)BeginPlacedObjectMove, (Fn_Table)SetPlacedObjectPosition, (Fn_Table)SetPlacedObjectRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyStateNotifierScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
+    (Fn_Table)ApplyPickupScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleStateNotifierContact, 0, (Fn_Table)SetDeadlineNotifierState,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandlePickupContact, 0, (Fn_Table)SetSprintHourglassState,
 } };
-extern const ClassDescriptor<48> g_countdownNotifierClass = { &g_stateNotifierClass, 0x57, 0x1, 0x3A0, {
-    (Fn_Table)InitCountdownNotifier, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<48> g_extraLifePickupClass = { &g_pickupClass, 0x57, 0x1, 0x3A0, {
+    (Fn_Table)InitExtraLifePickup, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyStateNotifier, (Fn_Table)LoadStateNotifier, 0,
-    0, (Fn_Table)HandleCountdownNotifierNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartStateNotifier, (Fn_Table)CountDownNotifierTimer, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPickup, (Fn_Table)LoadPickup, 0,
+    0, (Fn_Table)HandleExtraLifePickupNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
+    (Fn_Table)StartPickup, (Fn_Table)UpdateExtraLifePickup, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
     (Fn_Table)SetPlacedObjectFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
-    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveStateNotifier,
+    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePickup,
     (Fn_Table)BeginPlacedObjectMove, (Fn_Table)SetPlacedObjectPosition, (Fn_Table)SetPlacedObjectRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyStateNotifierScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
+    (Fn_Table)ApplyPickupScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleStateNotifierContact, 0, (Fn_Table)SetCountdownNotifierState,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandlePickupContact, 0, (Fn_Table)SetExtraLifePickupState,
 } };
-extern const ClassDescriptor<48> g_armedStateNotifierClass = { &g_stateNotifierClass, 0x5B, 0x1, 0x390, {
-    (Fn_Table)InitArmedStateNotifier, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+extern const ClassDescriptor<48> g_nitroPickupClass = { &g_pickupClass, 0x5B, 0x1, 0x390, {
+    (Fn_Table)InitNitroPickup, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
-    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyStateNotifier, (Fn_Table)LoadStateNotifier, 0,
+    (Fn_Table)ClonePlacedObject, (Fn_Table)CopyPickup, (Fn_Table)LoadPickup, 0,
     0, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendObjectNotification, (Fn_Table)PostLoadPlacedObject,
-    (Fn_Table)StartStateNotifier, (Fn_Table)UpdateArmedNotifier, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
+    (Fn_Table)StartPickup, (Fn_Table)UpdateNitroPickup, (Fn_Table)RecomputePlacedObjectFrame, (Fn_Table)ComputePlacedObjectWorldFrame,
     (Fn_Table)SetPlacedObjectFrozen, (Fn_Table)ReparentPlacedObject, (Fn_Table)ReframePlacedObject, (Fn_Table)AddObjectListener,
-    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveStateNotifier,
+    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePickup,
     (Fn_Table)BeginPlacedObjectMove, (Fn_Table)SetPlacedObjectPosition, (Fn_Table)SetPlacedObjectRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetPlacedObjectVelocity, (Fn_Table)SetPlacedObjectSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
-    (Fn_Table)ApplyStateNotifierScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
+    (Fn_Table)ApplyPickupScale, (Fn_Table)DrawPlacedObject, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,
     0, (Fn_Table)ApplyObjectFrameOffsetToPose, (Fn_Table)RemoveObjectFrameOffsetFromPose, (Fn_Table)ChooseActiveAttachments,
-    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandleStateNotifierContact, 0, (Fn_Table)SetStateNotifierState,
+    (Fn_Table)UpdateLinkConstraint, (Fn_Table)HandlePickupContact, 0, (Fn_Table)SetPickupState,
 } };
 extern const ClassDescriptor<76> g_objectSetClass = { &g_colliderClass, 0x2C, 0x3, 0x5A0, {
     (Fn_Table)InitObjectSet, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

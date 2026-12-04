@@ -87,7 +87,7 @@ typedef void (*SlotFnInt)(void* self, s32 a);
 extern f32 g_gameTime[];
 extern s32 D_00270454;
 extern u8 g_memoryCard[];
-extern s32 D_00275C34;
+extern s32 g_memoryChecksumFailed;
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
@@ -536,7 +536,7 @@ void StartNumberedItem(NumberedItem* self)
         }
     }
 
-    if (D_00275C34 != 0) {
+    if (g_memoryChecksumFailed != 0) {
         if (RandomIntInRange(0, 100) < 20) {
             LevelRecord* d = g_currentLevel;
             s32 bit = self->itemNumber;

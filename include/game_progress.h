@@ -52,7 +52,7 @@ struct LevelRecord {
 // One episode's record in the saved game.
 struct EpisodeRecord {
     LevelRecord levels[9];  // 0x000: by the level's number within the episode
-    s32 keysFound;          // 0x438: the treasure keys found (SetSaveNotifierState), the count screen element 5 shows
+    s32 keysFound;          // 0x438: the treasure keys found (SetTreasureKeyState), the count screen element 5 shows
     s32 vaultsOpened;       // 0x43C: RecordC17ColliderCompletion counts one
     s32 sprintsBeaten;      // 0x440: SetBestTimeState counts one on a first win
     f32 elapsedTime;        // 0x444: seconds played in the episode (AddElapsedTime)

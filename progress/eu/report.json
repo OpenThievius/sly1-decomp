@@ -13811,7 +13811,7 @@
      "address": "576",
      "metadata": {
       "virtual_address": "1336896",
-      "demangled_name": "InitStateNotifier"
+      "demangled_name": "InitPickup"
      }
     },
     {
@@ -13821,7 +13821,7 @@
      "address": "704",
      "metadata": {
       "virtual_address": "1337024",
-      "demangled_name": "LoadStateNotifier"
+      "demangled_name": "LoadPickup"
      }
     },
     {
@@ -13831,7 +13831,7 @@
      "address": "792",
      "metadata": {
       "virtual_address": "1337112",
-      "demangled_name": "CopyStateNotifier"
+      "demangled_name": "CopyPickup"
      }
     },
     {
@@ -13841,7 +13841,7 @@
      "address": "880",
      "metadata": {
       "virtual_address": "1337200",
-      "demangled_name": "StartStateNotifier"
+      "demangled_name": "StartPickup"
      }
     },
     {
@@ -13851,7 +13851,7 @@
      "address": "1048",
      "metadata": {
       "virtual_address": "1337368",
-      "demangled_name": "MoveStateNotifier"
+      "demangled_name": "MovePickup"
      }
     },
     {
@@ -13861,7 +13861,7 @@
      "address": "3088",
      "metadata": {
       "virtual_address": "1339408",
-      "demangled_name": "IsEligibleNotifierTarget"
+      "demangled_name": "IsPickupBounceSurface"
      }
     },
     {
@@ -13871,7 +13871,7 @@
      "address": "3248",
      "metadata": {
       "virtual_address": "1339568",
-      "demangled_name": "BounceStateNotifierOffSurfaces"
+      "demangled_name": "BouncePickupOffSurfaces"
      }
     },
     {
@@ -13881,7 +13881,7 @@
      "address": "4272",
      "metadata": {
       "virtual_address": "1340592",
-      "demangled_name": "TriggerStateNotifierNearPlayer"
+      "demangled_name": "CollectPickupNearPlayer"
      }
     },
     {
@@ -13891,7 +13891,7 @@
      "address": "4832",
      "metadata": {
       "virtual_address": "1341152",
-      "demangled_name": "HandleStateNotifierContact"
+      "demangled_name": "HandlePickupContact"
      }
     },
     {
@@ -13901,7 +13901,7 @@
      "address": "4904",
      "metadata": {
       "virtual_address": "1341224",
-      "demangled_name": "UpdateStateNotifier"
+      "demangled_name": "UpdatePickup"
      }
     },
     {
@@ -13911,7 +13911,7 @@
      "address": "6128",
      "metadata": {
       "virtual_address": "1342448",
-      "demangled_name": "ApplyStateNotifierScale"
+      "demangled_name": "ApplyPickupScale"
      }
     },
     {
@@ -13921,7 +13921,7 @@
      "address": "6576",
      "metadata": {
       "virtual_address": "1342896",
-      "demangled_name": "SetStateNotifierState"
+      "demangled_name": "SetPickupState"
      }
     },
     {
@@ -13931,7 +13931,7 @@
      "address": "7488",
      "metadata": {
       "virtual_address": "1343808",
-      "demangled_name": "InitTimeRangeNotifier"
+      "demangled_name": "InitCoinPickup"
      }
     },
     {
@@ -13941,7 +13941,7 @@
      "address": "7632",
      "metadata": {
       "virtual_address": "1343952",
-      "demangled_name": "CompleteTimeRangeNotifier"
+      "demangled_name": "FinishCoinVanish"
      }
     },
     {
@@ -13951,7 +13951,7 @@
      "address": "7672",
      "metadata": {
       "virtual_address": "1343992",
-      "demangled_name": "HandleTimeRangeNotifierNotification"
+      "demangled_name": "HandleCoinPickupNotification"
      }
     },
     {
@@ -13961,7 +13961,7 @@
      "address": "7856",
      "metadata": {
       "virtual_address": "1344176",
-      "demangled_name": "UpdateTimeRangeNotifier"
+      "demangled_name": "UpdateCoinPickup"
      }
     },
     {
@@ -14001,7 +14001,7 @@
      "address": "8600",
      "metadata": {
       "virtual_address": "1344920",
-      "demangled_name": "SetEffectNotifierState"
+      "demangled_name": "SetCoinPickupState"
      }
     },
     {
@@ -14011,7 +14011,7 @@
      "address": "8960",
      "metadata": {
       "virtual_address": "1345280",
-      "demangled_name": "InitSoundNotifier"
+      "demangled_name": "InitLuckyCharmPickup"
      }
     },
     {
@@ -14021,7 +14021,7 @@
      "address": "9072",
      "metadata": {
       "virtual_address": "1345392",
-      "demangled_name": "SetSoundNotifierState"
+      "demangled_name": "SetLuckyCharmPickupState"
      }
     },
     {
@@ -14031,7 +14031,7 @@
      "address": "9232",
      "metadata": {
       "virtual_address": "1345552",
-      "demangled_name": "InitSaveNotifier"
+      "demangled_name": "InitTreasureKey"
      }
     },
     {
@@ -14041,7 +14041,7 @@
      "address": "9368",
      "metadata": {
       "virtual_address": "1345688",
-      "demangled_name": "SetSaveNotifierState"
+      "demangled_name": "SetTreasureKeyState"
      }
     },
     {
@@ -14051,7 +14051,7 @@
      "address": "9608",
      "metadata": {
       "virtual_address": "1345928",
-      "demangled_name": "InitDeadlineNotifier"
+      "demangled_name": "InitSprintHourglass"
      }
     },
     {
@@ -14061,7 +14061,7 @@
      "address": "9736",
      "metadata": {
       "virtual_address": "1346056",
-      "demangled_name": "StartDeadlineNotifier"
+      "demangled_name": "StartSprintHourglass"
      }
     },
     {
@@ -14071,7 +14071,7 @@
      "address": "9784",
      "metadata": {
       "virtual_address": "1346104",
-      "demangled_name": "CompleteDeadlineNotifier"
+      "demangled_name": "FinishSprintHourglassVanish"
      }
     },
     {
@@ -14081,7 +14081,7 @@
      "address": "9824",
      "metadata": {
       "virtual_address": "1346144",
-      "demangled_name": "HandleDeadlineNotifierNotification"
+      "demangled_name": "HandleSprintHourglassNotification"
      }
     },
     {
@@ -14091,7 +14091,7 @@
      "address": "10008",
      "metadata": {
       "virtual_address": "1346328",
-      "demangled_name": "UpdateNotifierWorldDeadline"
+      "demangled_name": "UpdateSprintHourglass"
      }
     },
     {
@@ -14101,7 +14101,7 @@
      "address": "10104",
      "metadata": {
       "virtual_address": "1346424",
-      "demangled_name": "SetDeadlineNotifierState"
+      "demangled_name": "SetSprintHourglassState"
      }
     },
     {
@@ -14121,7 +14121,7 @@
      "address": "10280",
      "metadata": {
       "virtual_address": "1346600",
-      "demangled_name": "GatherObjectsOfKind"
+      "demangled_name": "GatherFreePickups"
      }
     },
     {
@@ -14131,7 +14131,7 @@
      "address": "10672",
      "metadata": {
       "virtual_address": "1346992",
-      "demangled_name": "ScatterObjectsAroundCircle"
+      "demangled_name": "ScatterPickups"
      }
     },
     {
@@ -14151,7 +14151,7 @@
      "address": "11392",
      "metadata": {
       "virtual_address": "1347712",
-      "demangled_name": "InitCountdownNotifier"
+      "demangled_name": "InitExtraLifePickup"
      }
     },
     {
@@ -14161,7 +14161,7 @@
      "address": "11528",
      "metadata": {
       "virtual_address": "1347848",
-      "demangled_name": "CompleteCountdownNotifier"
+      "demangled_name": "FinishExtraLifeVanish"
      }
     },
     {
@@ -14171,7 +14171,7 @@
      "address": "11568",
      "metadata": {
       "virtual_address": "1347888",
-      "demangled_name": "HandleCountdownNotifierNotification"
+      "demangled_name": "HandleExtraLifePickupNotification"
      }
     },
     {
@@ -14181,7 +14181,7 @@
      "address": "11752",
      "metadata": {
       "virtual_address": "1348072",
-      "demangled_name": "CountDownNotifierTimer"
+      "demangled_name": "UpdateExtraLifePickup"
      }
     },
     {
@@ -14201,7 +14201,7 @@
      "address": "12000",
      "metadata": {
       "virtual_address": "1348320",
-      "demangled_name": "SetCountdownNotifierState"
+      "demangled_name": "SetExtraLifePickupState"
      }
     },
     {
@@ -14211,7 +14211,7 @@
      "address": "12376",
      "metadata": {
       "virtual_address": "1348696",
-      "demangled_name": "InitArmedStateNotifier"
+      "demangled_name": "InitNitroPickup"
      }
     },
     {
@@ -14221,7 +14221,7 @@
      "address": "12416",
      "metadata": {
       "virtual_address": "1348736",
-      "demangled_name": "UpdateArmedNotifier"
+      "demangled_name": "UpdateNitroPickup"
      }
     }
    ],

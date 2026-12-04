@@ -190,13 +190,13 @@ D_0021C318	g_flaggedObjectClass	class descriptor of FlaggedObject (include/flagg
 D_0021C448	g_pointGraphObjectClass	class descriptor of PointGraphObject (include/point_graph_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021C4C8	g_cameraPositionedObjectClass	class descriptor of CameraPositionedObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named CameraPositionedObject methods and its parent chain is read from the descriptor)
 D_0021C598	g_objectCyclerClass	class descriptor of ObjectCycler (include/object_cycler.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_0021C6C8	g_stateNotifierClass	class descriptor of StateNotifier (include/state_notifier.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
-D_0021C798	g_timeRangeNotifierClass	class descriptor of TimeRangeNotifier (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TimeRangeNotifier methods and its parent chain is read from the descriptor)
-D_0021C868	g_soundNotifierClass	class descriptor of SoundNotifier (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named SoundNotifier methods and its parent chain is read from the descriptor)
-D_0021C938	g_saveNotifierClass	class descriptor of SaveNotifier (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named SaveNotifier methods and its parent chain is read from the descriptor)
-D_0021CA08	g_deadlineNotifierClass	class descriptor of DeadlineNotifier (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named DeadlineNotifier methods and its parent chain is read from the descriptor)
-D_0021CAD8	g_countdownNotifierClass	class descriptor of CountdownNotifier (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named CountdownNotifier methods and its parent chain is read from the descriptor)
-D_0021CBA8	g_armedStateNotifierClass	class descriptor of ArmedStateNotifier (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ArmedStateNotifier methods and its parent chain is read from the descriptor)
+D_0021C6C8	g_pickupClass	class descriptor of Pickup (include/pickup.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_0021C798	g_coinPickupClass	class descriptor of CoinPickup (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named CoinPickup methods and its parent chain is read from the descriptor)
+D_0021C868	g_luckyCharmPickupClass	class descriptor of LuckyCharmPickup (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named LuckyCharmPickup methods and its parent chain is read from the descriptor)
+D_0021C938	g_treasureKeyClass	class descriptor of TreasureKey (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TreasureKey methods and its parent chain is read from the descriptor)
+D_0021CA08	g_sprintHourglassClass	class descriptor of SprintHourglass (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named SprintHourglass methods and its parent chain is read from the descriptor)
+D_0021CAD8	g_extraLifePickupClass	class descriptor of ExtraLifePickup (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ExtraLifePickup methods and its parent chain is read from the descriptor)
+D_0021CBA8	g_nitroPickupClass	class descriptor of NitroPickup (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named NitroPickup methods and its parent chain is read from the descriptor)
 D_0021CC78	g_objectSetClass	class descriptor of ObjectSet (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ObjectSet methods and its parent chain is read from the descriptor)
 D_0021CDB8	g_flaggedObjectSetClass	class descriptor of FlaggedObjectSet (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named FlaggedObjectSet methods and its parent chain is read from the descriptor)
 D_0021CEF8	g_numberedItemClass	class descriptor of NumberedItem (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named NumberedItem methods and its parent chain is read from the descriptor)
@@ -344,13 +344,13 @@ D_0023AAB0	g_effectSpawnerProperties	the 200 (property id, descriptor) pairs of 
 D_0023B0F0	g_coneVolumeProperties	the 149 (property id, descriptor) pairs of class g_coneVolumeClass in g_classPropertyLists[81]; ObjectProperties indexes that registry by the object's class id
 D_0023B990	g_objectGroupProperties	the 127 (property id, descriptor) pairs of class g_objectGroupClass in g_classPropertyLists[83]; ObjectProperties indexes that registry by the object's class id
 D_0023BD88	g_cameraPositionedObjectProperties	the 128 (property id, descriptor) pairs of class g_cameraPositionedObjectClass in g_classPropertyLists[84]; ObjectProperties indexes that registry by the object's class id
-D_0023C188	g_stateNotifierProperties	the 133 (property id, descriptor) pairs of class g_stateNotifierClass in g_classPropertyLists[85]; ObjectProperties indexes that registry by the object's class id
-D_0023C5B0	g_soundNotifierProperties	the 133 (property id, descriptor) pairs of class g_soundNotifierClass in g_classPropertyLists[86]; ObjectProperties indexes that registry by the object's class id
-D_0023C9D8	g_countdownNotifierProperties	the 134 (property id, descriptor) pairs of class g_countdownNotifierClass in g_classPropertyLists[87]; ObjectProperties indexes that registry by the object's class id
-D_0023CE08	g_timeRangeNotifierProperties	the 134 (property id, descriptor) pairs of class g_timeRangeNotifierClass in g_classPropertyLists[88]; ObjectProperties indexes that registry by the object's class id
-D_0023D238	g_saveNotifierProperties	the 133 (property id, descriptor) pairs of class g_saveNotifierClass in g_classPropertyLists[89]; ObjectProperties indexes that registry by the object's class id
-D_0023D660	g_deadlineNotifierProperties	the 134 (property id, descriptor) pairs of class g_deadlineNotifierClass in g_classPropertyLists[90]; ObjectProperties indexes that registry by the object's class id
-D_0023DA90	g_armedStateNotifierProperties	the 133 (property id, descriptor) pairs of class g_armedStateNotifierClass in g_classPropertyLists[91]; ObjectProperties indexes that registry by the object's class id
+D_0023C188	g_pickupProperties	the 133 (property id, descriptor) pairs of class g_pickupClass in g_classPropertyLists[85]; ObjectProperties indexes that registry by the object's class id
+D_0023C5B0	g_luckyCharmPickupProperties	the 133 (property id, descriptor) pairs of class g_luckyCharmPickupClass in g_classPropertyLists[86]; ObjectProperties indexes that registry by the object's class id
+D_0023C9D8	g_extraLifePickupProperties	the 134 (property id, descriptor) pairs of class g_extraLifePickupClass in g_classPropertyLists[87]; ObjectProperties indexes that registry by the object's class id
+D_0023CE08	g_coinPickupProperties	the 134 (property id, descriptor) pairs of class g_coinPickupClass in g_classPropertyLists[88]; ObjectProperties indexes that registry by the object's class id
+D_0023D238	g_treasureKeyProperties	the 133 (property id, descriptor) pairs of class g_treasureKeyClass in g_classPropertyLists[89]; ObjectProperties indexes that registry by the object's class id
+D_0023D660	g_sprintHourglassProperties	the 134 (property id, descriptor) pairs of class g_sprintHourglassClass in g_classPropertyLists[90]; ObjectProperties indexes that registry by the object's class id
+D_0023DA90	g_nitroPickupProperties	the 133 (property id, descriptor) pairs of class g_nitroPickupClass in g_classPropertyLists[91]; ObjectProperties indexes that registry by the object's class id
 D_0023DEB8	g_stateWalkerObjectProperties	the 127 (property id, descriptor) pairs of class g_stateWalkerObjectClass in g_classPropertyLists[92]; ObjectProperties indexes that registry by the object's class id
 D_0023E2B0	g_stateWalkerGroupProperties	the 130 (property id, descriptor) pairs of class g_stateWalkerGroupClass in g_classPropertyLists[93]; ObjectProperties indexes that registry by the object's class id
 D_0023E6C0	g_redirectObjectProperties	the 135 (property id, descriptor) pairs of class g_redirectObjectClass in g_classPropertyLists[94]; ObjectProperties indexes that registry by the object's class id
@@ -764,32 +764,32 @@ D_00261958	g_cameraClearanceRamp	ramp profile (2500, 0, 0.25, 0) ComputeCameraHi
 D_00261970	g_cameraProbeBoxMin	vector (-250, -250, -250, 0) PushCameraOutOfGeometry adds to the origin for the low corner of the box it gathers colliders in
 D_00261980	g_cameraProbeBoxMax	vector (250, 250, 250, 0) PushCameraOutOfGeometry adds to the origin for the high corner of the box it gathers colliders in
 D_00261990	g_camera	pointer to the class 0x6D object (InitCamera is its slot 0): zoom and projection settings, and the lists of objects func_00143AF8 / func_00143B20 add to and remove from
-D_002619A0	g_stateNotifierLinks	five-entry link table LoadStateNotifier installs through func_00124DF8
-D_002619DC	g_notifierDragRate	-5.0: MoveStateNotifier multiplies the velocity by (this * dt + 1) in states 0 and 6
-D_002619E0	g_notifierAimZScale	0.25: MoveStateNotifier (state 4) and SetStateNotifierState scale the z of the direction to the lead by it before building the basis
-D_002619E4	g_notifierGrowTime	1.0: ApplyStateNotifierScale divides the time since stateSince by it for the scale curve of state 4
-D_002619E8	g_notifierArriveTime	0.25: the time state 5 takes to reach its target (MoveStateNotifier), the time scale of the state-5 curve in ApplyStateNotifierScale, and the wait before the spare-count branch of UpdateStateNotifier
-D_002619EC	g_notifierScatterLifetime	5.0: UpdateStateNotifier moves a notifier in state 3 on to state 2 once more than this many seconds have passed since stateSince
-D_002619F0	g_notifierFallAcceleration	vector (0, 0, -2250, 0) SetStateNotifierState stores in v310, the acceleration MoveStateNotifier adds to the velocity v300, when entering state 3
-D_00261A00	g_notifierOrbitTarget	vector (angle slot, 75, 85) the target of the cylindrical position MoveStateNotifier approaches in state 4 (the angle slot is replaced by the lead's heading, the others are radius and height)
-D_00261A10	g_notifierRollRamp	ramp profile (10, 0, 0.25, 0) MoveStateNotifier passes to ApproachAngleWithRamp to bring the roll f35C to 0 in state 4
-D_00261A20	g_notifierOrbitRamps	three ramp profiles of four floats MoveStateNotifier passes to ApproachValueClampingVelocity, one for each of angle, radius and height of the state-4 orbit
-D_00261A50	g_notifierTriggerRadius	300.0: TriggerStateNotifierNearPlayer compares the squared distance to the active collider's object with its square
-D_00261A54	g_notifierRetriggerDelay	1.0: UpdateStateNotifier requires more than this many seconds since f330 before a random facing change fires
-D_00261A60	g_notifierFacingDirection	vector (1, 1, 0, 0) UpdateStateNotifier transforms to world space and dots with the camera's f90 row to see whether the notifier faces away
-D_00261A70	g_notifierLaunchOffset	vector (-250, 0, 600, 0) UpdateStateNotifier rotates by the active object's rotation, adds to its v150 and passes to the descriptor's m20 before entering state 3
-D_00261A80	g_notifierGrowScaleCurve	quadratic curve (1, -0.3, 0) ApplyStateNotifierScale evaluates at the clamped time fraction in state 4 for the drawn scale
-D_00261A90	g_notifierArriveScaleCurve	quadratic curve (0.7, -0.4, 0) ApplyStateNotifierScale evaluates at the clamped time fraction in state 5 for the drawn scale
-D_00261AA0	g_notifierStartVelocity	vector (0, 800, 1200, 0) SetStateNotifierState stores in v300 when entering state 4 (after ConvertOffsetToCylindrical)
+D_002619A0	g_pickupLinks	five-entry link table LoadPickup installs through func_00124DF8
+D_002619DC	g_pickupDragRate	-5.0: MovePickup multiplies the velocity by (this * dt + 1) in states 0 and 6
+D_002619E0	g_pickupAimZScale	0.25: MovePickup (state 4) and SetPickupState scale the z of the direction to the lead by it before building the basis
+D_002619E4	g_pickupGrowTime	1.0: ApplyPickupScale divides the time since stateSince by it for the scale curve of state 4
+D_002619E8	g_pickupArriveTime	0.25: the time state 5 takes to reach its target (MovePickup), the time scale of the state-5 curve in ApplyPickupScale, and the wait before the spare-count branch of UpdatePickup
+D_002619EC	g_pickupFallTimeout	5.0: UpdatePickup moves a notifier in state 3 on to state 2 once more than this many seconds have passed since stateSince
+D_002619F0	g_pickupFallAcceleration	vector (0, 0, -2250, 0) SetPickupState stores in v310, the acceleration MovePickup adds to the velocity v300, when entering state 3
+D_00261A00	g_pickupOrbitTarget	vector (angle slot, 75, 85) the target of the cylindrical position MovePickup approaches in state 4 (the angle slot is replaced by the lead's heading, the others are radius and height)
+D_00261A10	g_pickupRollRamp	ramp profile (10, 0, 0.25, 0) MovePickup passes to ApproachAngleWithRamp to bring the roll f35C to 0 in state 4
+D_00261A20	g_pickupOrbitRamps	three ramp profiles of four floats MovePickup passes to ApproachValueClampingVelocity, one for each of angle, radius and height of the state-4 orbit
+D_00261A50	g_pickupTouchRadius	300.0: CollectPickupNearPlayer compares the squared distance to the active collider's object with its square
+D_00261A54	g_pickupGlintInterval	1.0: UpdatePickup requires more than this many seconds since f330 before a random facing change fires
+D_00261A60	g_pickupFacingDirection	vector (1, 1, 0, 0) UpdatePickup transforms to world space and dots with the camera's f90 row to see whether the notifier faces away
+D_00261A70	g_charmPushOffOffset	vector (-250, 0, 600, 0) UpdatePickup rotates by the active object's rotation, adds to its v150 and passes to the descriptor's m20 before entering state 3
+D_00261A80	g_pickupGrowScaleCurve	quadratic curve (1, -0.3, 0) ApplyPickupScale evaluates at the clamped time fraction in state 4 for the drawn scale
+D_00261A90	g_pickupArriveScaleCurve	quadratic curve (0.7, -0.4, 0) ApplyPickupScale evaluates at the clamped time fraction in state 5 for the drawn scale
+D_00261AA0	g_awardedCharmStartVelocity	vector (0, 800, 1200, 0) SetPickupState stores in v300 when entering state 4 (after ConvertOffsetToCylindrical)
 D_00261AB0	g_awardedCharmScreenPoint	screen point (-0.6, 0.85) at depth 300 AwardLuckyCharm unprojects (UnprojectCameraPoint) to place the charm pickup it launches
 D_00261AC0	g_awardedCharmVelocity	velocity (5, -500, 0, 0) AwardLuckyCharm gives the charm pickup it launches (+0x300)
-D_00261AD0	g_effectNotifierParams	28-word effect parameter table SetEffectNotifierState gives the effect (kind 0x10) it creates as params
-D_00261B40	g_scatterStagger	0.05: ScatterObjectsAroundCircle sets each object's f2E0 to its index times this
-D_00261B48	g_scatterSpeedRange	range (75, 100) ScatterObjectsAroundCircle draws the horizontal radius of each object's polar offset (stored at +0x300) from
-D_00261B50	g_scatterLiftRange	range (1000, 1300) ScatterObjectsAroundCircle draws the height of each object's polar offset (stored at +0x300) from
-D_00261B60	g_countdownNotifierParams	28-word effect parameter table SetCountdownNotifierState gives the effect (kind 0x10) it creates as params
-D_00261BD0	g_armedProbeOffset	vector (0, 0, 200, 0) UpdateArmedNotifier adds to its position for the probe point of the mesh hit test
-D_00261BE0	g_armedPushScale	0.75: UpdateArmedNotifier multiplies the hit object's velocity by it for the push
+D_00261AD0	g_coinCollectEffectParams	28-word effect parameter table SetCoinPickupState gives the effect (kind 0x10) it creates as params
+D_00261B40	g_scatterStagger	0.05: ScatterPickups sets each object's f2E0 to its index times this
+D_00261B48	g_scatterSpeedRange	range (75, 100) ScatterPickups draws the horizontal radius of each object's polar offset (stored at +0x300) from
+D_00261B50	g_scatterLiftRange	range (1000, 1300) ScatterPickups draws the height of each object's polar offset (stored at +0x300) from
+D_00261B60	g_extraLifeCollectEffectParams	28-word effect parameter table SetExtraLifePickupState gives the effect (kind 0x10) it creates as params
+D_00261BD0	g_nitroProbeOffset	vector (0, 0, 200, 0) UpdateNitroPickup adds to its position for the probe point of the mesh hit test
+D_00261BE0	g_nitroPushScale	0.75: UpdateNitroPickup multiplies the hit object's velocity by it for the push
 D_00261BF4	g_cameraPlacementEase	0.3: the ease UpdateTargetCameraController passes as the ninth argument of UpdateOrbitCameraPlacement (0 in case 2)
 D_00261BF8	g_cameraTargetHeight	70.0: GetCameraControllerTargetPoint adds it to the z of the active switched collider's position
 D_00261BFC	g_cameraPitchMin	-1.0: the lower clamp of the target camera controller's pitch (UpdateTargetCameraController)
@@ -1205,8 +1205,8 @@ D_0026C3DC	g_padPatternSetting	0 to 3: written by func_001A7E70 and func_001A7F5
 D_0026C3E0	g_elementPlaces	the array of 20-byte placement records (T217D_Place) func_001AAB60 and InstallScreenElements read, one per screen element in the order of D_002486B0
 D_0026C6C8	g_livesCaption	screen element 3, the counter caption InitCounterCaption points at g_saveData->lives; CollectExtraLife and CollectCoin show it when a life is added
 D_0026C948	g_collectedItemCaption	caption shown (vt->m14) by CollectNumberedItem when a numbered item is collected; hidden with the pause menu's other HUD captions
-D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCaption points at g_currentEpisode->keysFound; SetSaveNotifierState shows it when a treasure key is picked up
-D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetEffectNotifierState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
+D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCaption points at g_currentEpisode->keysFound; SetTreasureKeyState shows it when a treasure key is picked up
+D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetCoinPickupState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
 D_0026D0C8	g_pairControllerCountCaption	caption PairController sets in state 2: target=&self->f3C4, limit=&self->limit3B8, shown by ShowPairControllerElement when the menus are clear
 D_0026D348	g_gaugeAmountCaption	a plain caption (CounterCaption) whose target counter HandleGaugeManagerNotification points at the gauge manager's amount and HandleGaugeColliderNotification at the gauge collider's +0x680
 D_0026D5C8	g_pathFollowerFirstCountCaption	caption HandlePathFollowerActivation points at the follower's 0xB00 count and 0xB04 limit, shown and hidden by world.cpp
@@ -1218,7 +1218,8 @@ D_0026E4E0	g_gaugeColliderCaption	caption UpdateGaugeColliderVisibility shows wi
 D_0026E760	g_timerElement	the on-screen timer object of t217d.h (TimerElement: counts up or down, minutes and seconds); UpdateBestTimeState reads its time
 D_0026E9F8	g_timerCaption	the screen element t217d.h documents as the caption of the timed sprint (SprintCaption)
 D_0026EC58	g_timerCaptionState	g_timerCaption's state word (SprintCaption::state at +0x260, given its own label by the split): SetBestTimeState sets it, 2 while a Master Thief Sprint runs; the pause menu offers "Restart Sprint" only then, checkpoints are not saved (UpdateFlaggedObject) and lucky charm pickups are removed (RemoveLuckyCharmPickups)
-D_0026EC68	g_deadlineNotifier	StartDeadlineNotifier stores the class 0x5A object here; func_00149398's file reads it
+D_0026EC60	g_timerCaptionActive	g_timerCaption's active word (SprintCaption::active at +0x268, given its own label by the split): nonzero while the caption's state is not off; InitSprintHourglass shows the hourglass only then
+D_0026EC68	g_sprintHourglass	StartSprintHourglass stores the class 0x5A object here; func_00149398's file reads it
 D_0026EC70	g_buttonHintElement	the screen element that shows the button prompts: ShowModeLabel sets its hold time and scale and shows the mode label on it (slots 8 and 14), and the save screens of pause_menu.cpp show "&2X&. : Save Game" and the like on it
 D_0026EED0	g_pointerTextCaption	screen element whose table is g_pointerTextCaptionMethods (object_pool.cpp)
 D_0026F138	g_copiedTextCaption	screen element whose table is g_copiedTextCaptionMethods; the selection menus set its text with SetScreenElementByteText
@@ -1612,6 +1613,7 @@ D_00275B60	g_world1BossLinks	the 8-entry ObjectLink table StartWorld1Boss passes
 D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, func_0016B580, func_0016BBA8, func_001940E8 and func_001DB838 pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
 D_00275C18	g_worldValueFallRamp	StepWorldValueTowardTarget ramp when the target is below the value
 D_00275C28	g_worldValueRiseRamp	StepWorldValueTowardTarget ramp when the target is above the value
+D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartNumberedItem, one chance in five): the game punishes modified code [inference]
 D_00275C40	g_zeroQuad	a 16-byte zero vector: StepStandIn uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
 D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and pair-controller initialisers copy it into their q40 and q3D0 fields
 D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that func_001EB0F8 clamps the level record's word 0x10 to (pooled_object.cpp) and func_001EB460 clamps its blend factor to.

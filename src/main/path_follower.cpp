@@ -37,7 +37,7 @@
 #include "level_entry.h"
 #include "message_body.h"
 #include "path_curve_object.h"
-#include "state_notifier.h"
+#include "pickup.h"
 #include "fpu.h"
 #include "scope_marker.h"
 #include "object_finder.h"

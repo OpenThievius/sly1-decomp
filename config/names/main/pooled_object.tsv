@@ -53,8 +53,8 @@ func_00151D28	UpdateScatterLevelLimits	with flag 8 of D_00275B00 raises g_saveDa
 func_00151E18	NotifyScatterControllerLoaded	does nothing; RunPendingWorldLoad calls it with g_scatterController
 func_00151E20	RaiseScatterLevels	raises g_currentLevel's level (+0x0C, SetScatterLevel) by an amount times the table's rate and its second level (+0x10) by the amount times a rate chosen by g_saveData's 0x19E0 count, clamped to 0..1
 func_00151ED8	RaiseScatterLevelForObject	raises the level by the table's +0x14, or +0x18 when the object's ordinal bit is already set in g_currentLevel's bits at +0x74, and sets that bit, counting it at +0x70
-func_00151FC8	ResetScatterLevels	sets the level and the second level of g_currentLevel to 0 and clears its count +0x70 and its first bit byte (SetSaveNotifierState calls it)
-func_00152010	ScatterObjectsAtPoint	counts down the scatter controller's two counts and scatters objects of kind 0x58 (and one of 0x57 when the second level falls) around a point with ScatterObjectsAroundCircle, redrawing the counts from the table's ranges
+func_00151FC8	ResetScatterLevels	sets the level and the second level of g_currentLevel to 0 and clears its count +0x70 and its first bit byte (SetTreasureKeyState calls it)
+func_00152010	ScatterObjectsAtPoint	counts down the scatter controller's two counts and scatters objects of kind 0x58 (and one of 0x57 when the second level falls) around a point with ScatterPickups, redrawing the counts from the table's ranges
 func_00152410	SetScatterLevel	clamps a value to the scatter controller's table range (ClampToRange) and stores it as g_currentLevel's level
 func_00152438	SetListLinkOffset	stores the offset of the link pair in each item in a list's +0x08 (InitActiveSetSolver and many set-ups call it)
 func_00152440	ClearList	zeroes the head and tail words of an intrusive list

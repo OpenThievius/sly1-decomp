@@ -42,7 +42,7 @@
 #include "attachment.h"
 #include "object_message.h"
 #include "scaled_transform.h"
-#include "state_notifier.h"
+#include "pickup.h"
 #include "transform_object.h"
 #include "state_walker.h"
 #include "aim_blend_grid.h"
@@ -4989,7 +4989,7 @@ void RunPlayerQueuedActivations(Player* self)
         }
         self->secondActivation = 0;
     }
-    if (((StateNotifier*)a)->state == 0) {
+    if (((Pickup*)a)->state == 0) {
         a->desc02()->m2F(a, 1);
     }
     return;

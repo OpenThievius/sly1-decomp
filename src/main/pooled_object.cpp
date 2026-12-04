@@ -78,10 +78,10 @@
 #include "functions/texture_upload.h"
 #include "functions/zone_collider.h"
 struct BufferedStream;
-struct StateNotifier;
+struct Pickup;
 struct Vec4;
 
-struct StateNotifier;
+struct Pickup;
 
 struct PlacedObject;
 
@@ -1934,7 +1934,7 @@ void ScatterObjectsAtPoint(ScatterController* self, void* p, s32 n, s32 flag)
             self->countdown--;
         }
         if (n > 0) {
-            ScatterObjectsAroundCircle(g_currentWorld, 0x58, (Vec4*)p, n, 0);
+            ScatterPickups(g_currentWorld, 0x58, (Vec4*)p, n, 0);
         } else {
             if (self->bandCountdown < 0) {
                 if (g_currentLevel->secondScatterLevel != 0.0f) {
@@ -1961,7 +1961,7 @@ void ScatterObjectsAtPoint(ScatterController* self, void* p, s32 n, s32 flag)
             done:;
             }
             if (did) {
-                ScatterObjectsAroundCircle(g_currentWorld, 0x57, (Vec4*)p, 1, 0);
+                ScatterPickups(g_currentWorld, 0x57, (Vec4*)p, 1, 0);
             } else {
                 s32 a, b;
                 if (self->countdown < 0) {
@@ -1973,7 +1973,7 @@ void ScatterObjectsAtPoint(ScatterController* self, void* p, s32 n, s32 flag)
                     b = self->countHi;
                 }
                 n = RandomIntInRange(a, b);
-                if (n) ScatterObjectsAroundCircle(g_currentWorld, 0x58, (Vec4*)p, n, 0);
+                if (n) ScatterPickups(g_currentWorld, 0x58, (Vec4*)p, n, 0);
             }
         }
     }

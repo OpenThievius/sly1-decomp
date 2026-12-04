@@ -11,7 +11,7 @@ struct Obj_148F80_eu {
     s32 doneArg;
 };
 
-void CollectExtraLife(CountdownNotifier* pickup)
+void CollectExtraLife(ExtraLifePickup* pickup)
 {
     Obj_148F80_eu* caption = (Obj_148F80_eu*)&g_livesCaption;
     caption->vt->show((ScreenElement*)caption);

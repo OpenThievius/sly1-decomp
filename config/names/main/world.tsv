@@ -54,7 +54,7 @@ func_001DC7D0	TakeContactTable	unlinks the first of freeTables, pushes it onto u
 func_001DC828	ReleaseContactTable	gives back every contact row of the table to pool1AF0, clears its byte pair entries in buf1ADC, unlinks it from usedTables and pushes it onto freeTables
 func_001DC9A0	CreateConeVolumes	for each of bits 1, 2, 4, 8 of D_00275630[0] creates a ConeVolume with func_0011E580 (mode 0..3) and sets the same distances and the per-mode ranges from the D_002756xx floats
 func_001DCCC0	SkipBufferedBlocks	reads a u32 count n from the buffered stream and, when D_00275714 is set, skips n-1 blocks with SkipBufferedBlock
-func_001DCD28	SpawnListedObjectCopies	for two (key, count) pairs finds the first object of list1C54 with that descriptor key and flag334 clear and makes count copies of it with func_00183058, setting 0x2D8 to 2 and calling slots 19 and 20
+func_001DCD28	SpawnListedObjectCopies	for two (key, count) pairs finds the first object of pickupList with that descriptor key and flag334 clear and makes count copies of it with func_00183058, setting 0x2D8 to 2 and calling slots 19 and 20
 func_001DCEA0	LoadWorld	slot 10 of class 0x6C (the world), its override of LoadObjectProperties: reads the world's strings, property records and slot objects, its script entry table and blocks, creates its records (CreateTypedRecord) and cone volumes, loads its screen resources and sound banks, fills the screen colour, spawns the listed copies (SpawnListedObjectCopies) and runs the queued calls
 func_001DD218	ClipSegmentToPlanes	clips a segment of two homogeneous points against the six planes D_002756B0, moving the outside end onto each plane it crosses; returns 0 when both ends lie outside one plane (DrawProjectedLine calls it)
 func_001DD3E0	DrawProjectedLine	transforms two points by the matrix at obj + 0x100, and when func_001DD218 accepts them divides by w, applies the scale D_0026ABF0 and bias D_0026AC00 and draws the segment with func_001AE3B8
@@ -74,7 +74,7 @@ func_001DD888	GetEntrySlotValue	searches the four key/value slots at offset 0x44
 func_001DD8E8	IsEpisodeVisited	the script built-in IsScriptEpisodeVisited calls it: EPISODE_FLAG_VISITED of episode n
 func_001DD908	IsBossBeaten	the script built-in IsScriptBossBeaten calls it: EPISODE_FLAG_BOSS_BEATEN of episode n, which MarkBossBeaten sets
 func_001DD928	RecomputeSaveCompletion	the script built-in func_00103D70 calls: runs ComputeCompletionPercent on the save data g_saveData
-func_001DD950	ScatterRandomObjects	picks a count with RandomIntInRange(a, b) and, if nonzero, calls ScatterObjectsAroundCircle on the current world with that count
+func_001DD950	ScatterRandomObjects	picks a count with RandomIntInRange(a, b) and, if nonzero, calls ScatterPickups on the current world with that count
 func_001DD9A0	SetScatterLevelBuiltin	passes its value to SetScatterLevel on g_scatterController, for the script built-ins (func_00109488)
 func_001DD9C0	GetGameStateDeltaTime	writes the dt field of D_002623C8 through its out pointer
 func_001DD9D8	SetCurrentScatterLevel	clamps its value to g_unitRange (ClampToRange) and stores it as g_currentLevel's scatter level (+0x10), for the script built-ins

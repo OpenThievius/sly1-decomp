@@ -39,7 +39,7 @@
 #include "level_entry.h"
 #include "message_body.h"
 #include "path_curve_object.h"
-#include "state_notifier.h"
+#include "pickup.h"
 #include "fpu.h"
 #include "scope_marker.h"
 #include "object_finder.h"
@@ -1042,7 +1042,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->list1BDC, 0x64);
     SetListLinkOffset(&self->list1C3C, 0x2DC);
     SetListLinkOffset(&self->list1C48, 0x5DC);
-    SetListLinkOffset(&self->list1C54, 0x374);
+    SetListLinkOffset(&self->pickupList, 0x374);
     SetListLinkOffset(&self->list1C60, 0x600);
     SetListLinkOffset(&self->list1C6C, 0x90);
     SetListLinkOffset(&self->list1C78, 0x56C);
@@ -1729,9 +1729,9 @@ void SpawnListedObjectCopies(World* self)
     ClassCopyCount pairs[2] = { { 0x58, 0x23 }, { 0x56, 0x5 } };
     u32 i;
     for (i = 0; i < 2; i++) {
-        StateNotifier* n;
-        for (n = (StateNotifier*)self->list1C54.head; n != 0; n = n->next374) {
-            if (n->timerDisabled == 0 && n->desc->id == pairs[i].classId) {
+        Pickup* n;
+        for (n = (Pickup*)self->pickupList.head; n != 0; n = n->nextPickup) {
+            if (n->notPooled == 0 && n->desc->id == pairs[i].classId) {
                 break;
             }
         }
@@ -1739,8 +1739,8 @@ void SpawnListedObjectCopies(World* self)
             continue;
         }
         for (s32 k = 0; k < pairs[i].count; k++) {
-            StateNotifier* o = (StateNotifier*)CreateObjectCopy(n, self, 0);
-            o->initialMode = 2;
+            Pickup* o = (Pickup*)CreateObjectCopy(n, self, 0);
+            o->initialState = 2;
             if (o->desc->m0F != 0) {
                 o->desc->m0F(o);
             }
@@ -2124,7 +2124,7 @@ void ScatterRandomObjects(void* unused, s32 a, s32 b, void* c)
 {
     s32 r = RandomIntInRange(a, b);
     if (r != 0) {
-        ScatterObjectsAroundCircle(g_currentWorld, 0x58, (Vec4*)c, r, 0);
+        ScatterPickups(g_currentWorld, 0x58, (Vec4*)c, r, 0);
     }
 }
 

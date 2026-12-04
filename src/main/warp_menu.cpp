@@ -167,7 +167,7 @@ s32 HasLuckyCharm(void);
 void ActivateSwitchedCollider(void* value);
 void ContinueWorld3BeatPressColliderRequest(PlacedObject* from, Player* self);
 void EndHeldWorld3Timeline(World3Boss* o);
-extern s32 D_00275C34;
+extern s32 g_memoryChecksumFailed;
 extern u32* g_memoryChecksumCursor;
 extern s32 g_memoryChecksumRemaining;
 extern u32 g_memoryChecksumValue;
@@ -524,7 +524,7 @@ ElementStack g_elementStack = {0};
 INCLUDE_DATA(D_00275BF4);
 f32 g_worldValueFallRamp[4] = { 2.0f, 0.0f, 0.1f, 0.0f };
 f32 g_worldValueRiseRamp[3] = { 1.0f, 0.0f, 0.1f };
-s32 D_00275C34 = 0;
+s32 g_memoryChecksumFailed = 0;
 // size: func_0012A610/func_0012A6E0 copy it as a 16-byte vector
 Quad16 g_zeroQuad = {0};
 f32 g_unitXQuad[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
@@ -1206,10 +1206,10 @@ ok:
 
 // Runs a little of a background CRC-32 check of the code in main memory each frame: it takes 32
 // words at a time from the cursor (restarting from address 0x100004 when a pass is finished, unless
-// the check has already failed), and when a pass ends with a non-zero result it sets D_00275C34 to
+// the check has already failed), and when a pass ends with a non-zero result it sets g_memoryChecksumFailed to
 // 1.
 void StepMemoryChecksum(void) {
-    if (D_00275C34 == 0) {
+    if (g_memoryChecksumFailed == 0) {
         if (g_memoryChecksumRemaining == 0) {
             g_memoryChecksumCursor = (u32*)0x100004;
             g_memoryChecksumRemaining = (s32)g_memoryChecksumEnd;
@@ -1235,7 +1235,7 @@ void StepMemoryChecksum(void) {
     g_memoryChecksumValue = h;
     g_memoryChecksumRemaining = cnt;
     if (cnt == 0 && h != 0) {
-        D_00275C34 = 1;
+        g_memoryChecksumFailed = 1;
     }
 }
 

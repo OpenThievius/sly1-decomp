@@ -13,7 +13,7 @@
 #include "common.h"
 #include "asm_func.h"
 #include "switched_collider.h"
-#include "state_notifier.h"
+#include "pickup.h"
 #include "world.h"
 #include "camera.h"
 #include "game_progress.h"

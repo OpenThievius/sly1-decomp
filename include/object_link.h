@@ -28,7 +28,7 @@ struct ObjectLink {
 typedef char check_ObjectLink[sizeof(ObjectLink) == 0xC ? 1 : -1];
 
 extern ObjectLink g_flaggedObjectLinks[];
-extern ObjectLink g_stateNotifierLinks[];
+extern ObjectLink g_pickupLinks[];
 extern ObjectLink g_gaugeManagerLinks[];
 extern ObjectLink g_pooledObjectLinks[];
 extern ObjectLink g_takerLinks[];

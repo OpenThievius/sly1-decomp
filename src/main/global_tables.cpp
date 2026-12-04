@@ -96,13 +96,13 @@ extern const ClassDescriptor<72> g_flaggedObjectClass;
 extern const ClassDescriptor<28> g_pointGraphObjectClass;
 extern const ClassDescriptor<48> g_cameraPositionedObjectClass;
 extern const ClassDescriptor<72> g_objectCyclerClass;
-extern const ClassDescriptor<48> g_stateNotifierClass;
-extern const ClassDescriptor<48> g_timeRangeNotifierClass;
-extern const ClassDescriptor<48> g_soundNotifierClass;
-extern const ClassDescriptor<48> g_saveNotifierClass;
-extern const ClassDescriptor<48> g_deadlineNotifierClass;
-extern const ClassDescriptor<48> g_countdownNotifierClass;
-extern const ClassDescriptor<48> g_armedStateNotifierClass;
+extern const ClassDescriptor<48> g_pickupClass;
+extern const ClassDescriptor<48> g_coinPickupClass;
+extern const ClassDescriptor<48> g_luckyCharmPickupClass;
+extern const ClassDescriptor<48> g_treasureKeyClass;
+extern const ClassDescriptor<48> g_sprintHourglassClass;
+extern const ClassDescriptor<48> g_extraLifePickupClass;
+extern const ClassDescriptor<48> g_nitroPickupClass;
 extern const ClassDescriptor<76> g_objectSetClass;
 extern const ClassDescriptor<76> g_flaggedObjectSetClass;
 extern const ClassDescriptor<76> g_numberedItemClass;
@@ -441,13 +441,13 @@ extern const void* const g_classDescriptorTable[149] = {
     &D_00219A20,
     &g_objectGroupClass,
     &g_cameraPositionedObjectClass,
-    &g_stateNotifierClass,
-    &g_soundNotifierClass,
-    &g_countdownNotifierClass,
-    &g_timeRangeNotifierClass,
-    &g_saveNotifierClass,
-    &g_deadlineNotifierClass,
-    &g_armedStateNotifierClass,
+    &g_pickupClass,
+    &g_luckyCharmPickupClass,
+    &g_extraLifePickupClass,
+    &g_coinPickupClass,
+    &g_treasureKeyClass,
+    &g_sprintHourglassClass,
+    &g_nitroPickupClass,
     &g_stateWalkerObjectClass,
     &g_stateWalkerGroupClass,
     &g_redirectObjectClass,

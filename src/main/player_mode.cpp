@@ -12,7 +12,7 @@
 #include "game_clock.h"
 #include "vu0.h"
 #include "object_finder.h"
-#include "state_notifier.h"
+#include "pickup.h"
 #include "functions/base_object.h"
 #include "functions/collider_contact.h"
 #include "functions/effect_spawner.h"

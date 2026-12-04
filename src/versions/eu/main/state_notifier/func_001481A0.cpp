@@ -16,7 +16,7 @@ struct __attribute__((packed)) PSys_1481A0_eu {
     f32 rate;
 };
 
-void CollectCoin(TimeRangeNotifier* coin)
+void CollectCoin(CoinPickup* coin)
 {
     GameProgress* save = g_saveData;
     if (++save->coins >= 100) {

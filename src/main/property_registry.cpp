@@ -3641,7 +3641,7 @@ extern const PropertyEntry g_cameraPositionedObjectProperties[128] = {
     PROP(0xD2, 120), PROP(0xD3, 121), PROP(0xD4, 122), PROP(0xD9, 123),
     PROP(0xDA, 124), PROP(0xDC, 125), PROP(0xDE, 126), PROP(0x2AA, 608),
 };
-extern const PropertyEntry g_stateNotifierProperties[133] = {
+extern const PropertyEntry g_pickupProperties[133] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -3677,7 +3677,7 @@ extern const PropertyEntry g_stateNotifierProperties[133] = {
     PROP(0x3F6, 980), PROP(0x3F7, 981), PROP(0x3F8, 982), PROP(0x3F9, 983),
     PROP(0x3FA, 984),
 };
-extern const PropertyEntry g_soundNotifierProperties[133] = {
+extern const PropertyEntry g_luckyCharmPickupProperties[133] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -3713,7 +3713,7 @@ extern const PropertyEntry g_soundNotifierProperties[133] = {
     PROP(0x3F6, 980), PROP(0x3F7, 981), PROP(0x3F8, 982), PROP(0x3F9, 983),
     PROP(0x3FA, 984),
 };
-extern const PropertyEntry g_countdownNotifierProperties[134] = {
+extern const PropertyEntry g_extraLifePickupProperties[134] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -3749,7 +3749,7 @@ extern const PropertyEntry g_countdownNotifierProperties[134] = {
     PROP(0x3F6, 980), PROP(0x3F7, 981), PROP(0x3F8, 982), PROP(0x3F9, 983),
     PROP(0x3FA, 984), PROP(0x3FB, 986),
 };
-extern const PropertyEntry g_timeRangeNotifierProperties[134] = {
+extern const PropertyEntry g_coinPickupProperties[134] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -3785,7 +3785,7 @@ extern const PropertyEntry g_timeRangeNotifierProperties[134] = {
     PROP(0x3F6, 980), PROP(0x3F7, 981), PROP(0x3F8, 982), PROP(0x3F9, 983),
     PROP(0x3FA, 984), PROP(0x3FB, 985),
 };
-extern const PropertyEntry g_saveNotifierProperties[133] = {
+extern const PropertyEntry g_treasureKeyProperties[133] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -3821,7 +3821,7 @@ extern const PropertyEntry g_saveNotifierProperties[133] = {
     PROP(0x3F6, 980), PROP(0x3F7, 981), PROP(0x3F8, 982), PROP(0x3F9, 983),
     PROP(0x3FA, 984),
 };
-extern const PropertyEntry g_deadlineNotifierProperties[134] = {
+extern const PropertyEntry g_sprintHourglassProperties[134] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -3857,7 +3857,7 @@ extern const PropertyEntry g_deadlineNotifierProperties[134] = {
     PROP(0x3F6, 980), PROP(0x3F7, 981), PROP(0x3F8, 982), PROP(0x3F9, 983),
     PROP(0x3FA, 984), PROP(0x3FC, 987),
 };
-extern const PropertyEntry g_armedStateNotifierProperties[133] = {
+extern const PropertyEntry g_nitroPickupProperties[133] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4903,8 +4903,8 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 149, g_gaugeCountedObjectProperties }, { 152, g_boxColliderProperties }, { 154, g_world5BossProperties }, { 151, g_countdownColliderProperties },
     { 152, g_countedColliderProperties }, { 127, g_worldListedObjectProperties }, { 133, g_lookupObjectProperties }, { 127, D_0023A6B8 },
     { 200, g_effectSpawnerProperties }, { 149, g_coneVolumeProperties }, { 127, D_0023B598 }, { 127, g_objectGroupProperties },
-    { 128, g_cameraPositionedObjectProperties }, { 133, g_stateNotifierProperties }, { 133, g_soundNotifierProperties }, { 134, g_countdownNotifierProperties },
-    { 134, g_timeRangeNotifierProperties }, { 133, g_saveNotifierProperties }, { 134, g_deadlineNotifierProperties }, { 133, g_armedStateNotifierProperties },
+    { 128, g_cameraPositionedObjectProperties }, { 133, g_pickupProperties }, { 133, g_luckyCharmPickupProperties }, { 134, g_extraLifePickupProperties },
+    { 134, g_coinPickupProperties }, { 133, g_treasureKeyProperties }, { 134, g_sprintHourglassProperties }, { 133, g_nitroPickupProperties },
     { 127, g_stateWalkerObjectProperties }, { 130, g_stateWalkerGroupProperties }, { 135, g_redirectObjectProperties }, { 160, g_pairControllerProperties },
     { 128, g_scalingVolumeProperties }, { 127, g_textureRenderObjectProperties }, { 130, g_stateResetObjectProperties }, { 163, g_onOffObjectProperties },
     { 136, g_entryTableObjectProperties }, { 140, g_stepSequenceProperties }, { 139, g_idLinkedObjectProperties }, { 127, g_warpPageProperties },

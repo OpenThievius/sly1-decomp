@@ -142,7 +142,7 @@ struct World : BaseObject {
     };
     ObjectList list1C3C;        // 0x1C3C: class 0x53's objects
     ObjectList list1C48;        // 0x1C48: class 0x40's objects (offset 0x5DC)
-    ObjectList list1C54;        // 0x1C54: the 0x55 family's objects
+    ObjectList pickupList;      // 0x1C54: the pickups (include/pickup.h)
     ObjectList list1C60;        // 0x1C60: class 0x41's objects (offset 0x600)
     ObjectList list1C6C;        // 0x1C6C: class 0x7C's objects (func_0019C3D0, func_0019C408)
     ObjectList list1C78;        // 0x1C78: class 0x46's objects (offset 0x56C)

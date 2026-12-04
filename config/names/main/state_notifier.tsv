@@ -5,45 +5,45 @@ func_00146178	StartScaledOffsetObject	slot 16 of class 0x39: runs StartPlacedObj
 func_001461A8	ResolveScaledOffsetContact	slot 0x104 of class 0x39 (the contact slot ResolvePlayerContact fills for 0x07): takes the cross product of the object's vector at +0x120 and the contact's normal and, when it is longer than 1e-4, moves the contact entry's point at +0x30 along it by the scale at +0x550
 func_00146240	SetOffsetScale	Stores a new scale in the object only when it differs, then re-places the tag-6 entry through func_00146298.
 func_00146298	ApplyScaledOffset	Finds the child entry of kind 6 and sets its x and y to the negated product of scale and factorX / factorY.
-func_00146340	InitStateNotifier	slot 0 of the 0x55 class: sets state to -1, initialMode to 0, armed to 1 and the tint bytes to 0x10, and adds itself to its world's list at +0x1C54
-func_001463C0	LoadStateNotifier	slot 10 of the 0x55 class: runs the base loaders func_0012AA28 and func_001289C0, then installs the five-entry table D_002619A0 through func_00124DF8
-func_00146418	CopyStateNotifier	slot 9 of the 0x55 class: runs the common copy func_00127048 and restores the word at 0x37C and the eight bytes at 0x374 it saved before
-func_00146470	StartStateNotifier	slot 16 of the 0x55 class: after the base func_00124A48 it sets the state to initialMode (2 under a flag condition) through slot 47
-func_00146518	MoveStateNotifier	slot 0x7C of class 0x55, the per-frame motion slot (func_001BC088 for class 0x03, SetPlayerBoundsPoints for 0x07): by the state at +0x2D0 eases the notifier's angles and position towards the player and its rest pose (ApproachValueClampingVelocity, ApproachAngleWithRamp) and rebuilds its rotation (BuildAxisAngleMatrix)
-func_00146D10	IsEligibleNotifierTarget	returns 0 when the object's flag bit 43 (+0x538) is set or the object at +0x50 is of kind 5, 0x27, 0x3B, 0x40 or 0x2E, else 1; func_00146DB0 calls it for the state notifier's update
-func_00146DB0	BounceStateNotifierOffSurfaces	collects the deepest penetration of the notifier's sphere (f34C) among nearby colliders and mesh hits whose normal opposes its velocity, pushes the position out along it and replaces the velocity by the part along the normal reversed (f354) plus the part across it (f358), with a floor-landing special case in state 3
-func_001471B0	TriggerStateNotifierNearPlayer	when armed and the active switched collider has a target, runs the notifier's descriptor slot 0x2F with 1 if the target is within its reach, is closing in fast enough (kind 0x58 with the save bit), or a mesh-hit test against the target's tree succeeds
-func_001473E0	HandleStateNotifierContact	slot 45 of the 0x55 class: when armed is set and the other object has flag 0x10 it sets the state to 1 through slot 47, and returns 1
-func_00147428	UpdateStateNotifier	slot 17 of the 0x55 class (original assembly); the 0x57, 0x58 and 0x5A updates call it first and then test the state
-func_001478F0	ApplyStateNotifierScale	slot 0xA0 of class 0x55, the slot the tint and pose appliers fill (ApplyWorld5ModeColliderTint, BlendPlayerPose): unless flag bit 0x40000 of +0x2C8 is set, builds a scaled transform for the states from 4 on (BuildScaledTransformMatrix, the time since +0x2D4) and runs the base func_00125C90
-func_00147AB0	SetStateNotifierState	slot 47 of the 0x55 class: does nothing if the state is unchanged, otherwise runs the per-mode set-up for modes 0..7 and stores the new value at 0x2D0 and the clock at 0x2D4; every subclass override ends by calling it
-func_00147E40	InitTimeRangeNotifier	slot 0 of class 0x58: runs InitStateNotifier then stores fixed tuning floats and the time range timeMin 8.0 / timeMax 10.0
-func_00147ED0	CompleteTimeRangeNotifier	calls the class 0x58 object's slot 51 (its SetState, 0xCC) with state 2; HandleTimeRangeNotifierNotification queues it
-func_00147EF8	HandleTimeRangeNotifierNotification	slot 13 of class 0x58: runs HandlePlacedObjectNotification, then for kind 0x14 from its stored target whose code is 0x263 sends the world object at +0x1D60 a slot 27 message and queues func_00147ED0
-func_00147FB0	UpdateTimeRangeNotifier	slot 17 of class 0x58: runs UpdateStateNotifier and in state 0 with 0x338 set subtracts the frame time from timeLeft, setting state 6 at zero (same logic as CountDownNotifierTimer, class 0x58)
+func_00146340	InitPickup	slot 0 of class 0x55, the base of every pickup (coin, lucky charm, extra life, treasure key, sprint hourglass, nitro): InitPlacedObject, then state PICKUP_STATE_NONE and its movement numbers
+func_001463C0	LoadPickup	slot 10 of class 0x55: LoadPlacedObject and its five links (0x25F, 0x25B, 0x25C, 0x25E, 0x25D)
+func_00146418	CopyPickup	slot 9 of class 0x55: CopyPlacedObject keeping its list link and collected flag index
+func_00146470	StartPickup	slot 16 of class 0x55: starts it in its initial state, or gone (PICKUP_STATE_GONE) when its flag-table bit says it was collected (not in level 0x308)
+func_00146518	MovePickup	the per-state motion of a pickup: drag at rest, gravity while falling, the orbit and the flight into Sly of an awarded lucky charm, the pull of state 7
+func_00146D10	IsPickupBounceSurface	the filter BouncePickupOffSurfaces gives GatherCollidersInBox: refuses objects of kinds 5, 0x27, 0x3B, 0x40 and 0x2E (clue bottles)
+func_00146DB0	BouncePickupOffSurfaces	pushes a moving pickup clear of the colliders it overlaps and splits its velocity along the push (bounce and slide retention)
+func_001471B0	CollectPickupNearPlayer	collects the pickup (PICKUP_STATE_COLLECTED) when Sly touches it, or for a coin when the saved world bit 0x20 is set and he is within 300 (the Coin Magnet page [inference])
+func_001473E0	HandlePickupContact	slot 45 of class 0x55: a contact whose object has flag 0x10 collects the pickup while it is collectible [inference: a swing of the cane]
+func_00147428	UpdatePickup	slot 17 of class 0x55: per state, moves the pickup, bounces it, collects it near Sly, ends a fall, gives an awarded lucky charm on arrival, and turns its glint
+func_001478F0	ApplyPickupScale	sets the scale and the push of an awarded charm from the grow and arrive curves (states 4 and 5)
+func_00147AB0	SetPickupState	slot 47 (0xCC) of class 0x55: leaves the old state and enters a PickupState: its walker key, motion, list membership, hiding and the free pool
+func_00147E40	InitCoinPickup	slot 0 of class 0x58 (a coin): InitPickup, its movement numbers and a dropped-coin life of 8 to 10 seconds
+func_00147ED0	FinishCoinVanish	puts the coin in PICKUP_STATE_GONE; HandleCoinPickupNotification queues it once the vanish animation (key 0x263) ends
+func_00147EF8	HandleCoinPickupNotification	slot 0x44 of class 0x58: after HandlePlacedObjectNotification, on the walker reaching 0x263 tells the world's end listener and queues FinishCoinVanish
+func_00147FB0	UpdateCoinPickup	slot 17 of class 0x58: UpdatePickup, and a dropped coin at rest counts its life down to PICKUP_STATE_VANISHING
 func_00148038	AwardLuckyCharm	the coin counter's done callback CollectCoin sets for the 100th coin: launches a free class 0x56 object (a lucky charm pickup) from the screen point g_awardedCharmScreenPoint toward Sly, or with none free adds the charm at once, at most GetMaxLuckyCharms
 func_00148178	AddLife	adds one to g_saveData->lives, at most 99; the coin counter's done callback CollectCoin sets when the 100th coin buys a life
-func_001481A0	CollectCoin	the end callback of the effect a class 0x58 pickup starts (g_effectNotifierParams), or called at once when no effect is free: adds one to g_saveData->coins (0x19E8), the count the coin caption (screen element 6) shows, and at 100 sets it to 0 and gives a lucky charm (AwardLuckyCharm) while luckyCharms is below GetMaxLuckyCharms's 2, else a life (AddLife) while lives are below 99, else keeps it at 99
-func_00148298	SetEffectNotifierState	a method of class 0x58 (overriding SetStateNotifierState): state 0 draws a random time, state 1 creates an effect object (CreateEffect), plays sound 0x78, tells the listener and moves to 2
-func_00148400	InitSoundNotifier	slot 0x10 of class 0x56 (its SetState is SetSoundNotifierState): runs InitStateNotifier, then sets its movement numbers (0.35, 300, 0.75, 0.5, 60)
-func_00148470	SetSoundNotifierState	a method of class 0x56 (overriding SetStateNotifierState): on state 1 plays sound 0x74, sends script event 2 and moves to state 4
-func_00148510	InitSaveNotifier	slot 0x10 of class 0x59: runs InitStateNotifier, sets its movement numbers and starts in state 2 when g_currentLevel's flag 2 is set
-func_00148598	SetSaveNotifierState	slot 0xCC of class 0x59 (overriding SetStateNotifierState): on state 1 sets g_currentLevel's flag 2, triggers script event 2, starts a memory-card save (StartMemoryCardSave) and moves to state 2
-func_00148698	InitDeadlineNotifier	slot 0x10 of class 0x5A: runs InitStateNotifier, sets its movement numbers and starts in state 2 when D_0026EC60's word is 0
-func_00148718	StartDeadlineNotifier	slot 0x50 of class 0x5A: runs StartStateNotifier and stores the object in g_deadlineNotifier
-func_00148748	CompleteDeadlineNotifier	calls the class 0x5A object's slot 51 (its SetState, 0xCC) with state 2; HandleDeadlineNotifierNotification queues it
-func_00148770	HandleDeadlineNotifierNotification	slot 0x44 of class 0x5A: after HandlePlacedObjectNotification, on notification 0x14 from its +0x2E8 object with code 0x263 tells the world's +0x1D60 object and queues CompleteDeadlineNotifier
-func_00148828	UpdateNotifierWorldDeadline	slot 17 of class 0x5A: runs UpdateStateNotifier and in state 0 calls slot 47 with 6 once the world's clock at 0x2308 has passed D_0026185C
-func_00148888	SetDeadlineNotifierState	slot 0xCC of class 0x5A (overriding SetStateNotifierState): on state 1 sets the timer caption's best-time state (SetBestTimeState), tells the listener and moves to state 2
+func_001481A0	CollectCoin	the end callback of the effect a class 0x58 pickup starts (g_coinCollectEffectParams), or called at once when no effect is free: adds one to g_saveData->coins (0x19E8), the count the coin caption (screen element 6) shows, and at 100 sets it to 0 and gives a lucky charm (AwardLuckyCharm) while luckyCharms is below GetMaxLuckyCharms's 2, else a life (AddLife) while lives are below 99, else keeps it at 99
+func_00148298	SetCoinPickupState	slot 47 of class 0x58: at rest draws a life for a dropped coin; collected, starts the collect effect that ends in CollectCoin (or calls it), shows the coin counter, plays sound 0x78, tells its listener and goes to PICKUP_STATE_GONE
+func_00148400	InitLuckyCharmPickup	slot 0 of class 0x56 (a lucky charm pickup): InitPickup and its movement numbers
+func_00148470	SetLuckyCharmPickupState	slot 47 of class 0x56: collected, plays sound 0x74, sends script event 2 and orbits Sly (PICKUP_STATE_ORBITING) until it reaches him
+func_00148510	InitTreasureKey	slot 0 of class 0x59 (a treasure key): InitPickup and its movement numbers; starts gone when the level's key is already found (LEVEL_FLAG_KEY)
+func_00148598	SetTreasureKeyState	slot 47 of class 0x59: collected, records the level's key (LEVEL_FLAG_KEY, EpisodeRecord::keysFound), shows the key counter, tells the player, sends script event 2, resets the scatter levels and saves to the memory card
+func_00148698	InitSprintHourglass	slot 0 of class 0x5A (the Master Thief Sprint hourglass): InitPickup and its movement numbers; starts gone unless the sprint caption is active (a sprint is available)
+func_00148718	StartSprintHourglass	slot 16 of class 0x5A: StartPickup and stores the object in g_sprintHourglass
+func_00148748	FinishSprintHourglassVanish	puts the hourglass in PICKUP_STATE_GONE; HandleSprintHourglassNotification queues it
+func_00148770	HandleSprintHourglassNotification	slot 0x44 of class 0x5A: after HandlePlacedObjectNotification, on the walker reaching 0x263 tells the world's end listener and queues FinishSprintHourglassVanish
+func_00148828	UpdateSprintHourglass	slot 17 of class 0x5A: UpdatePickup, and at rest it starts vanishing once the game clock passes the world's deadlineTime
+func_00148888	SetSprintHourglassState	slot 47 of class 0x5A: collected, starts the Master Thief Sprint (SetBestTimeState, SPRINT_CAPTION_STATE_RUNNING) and tells its listener
 func_00148910	CompareFloatsDescending	returns 1 when the first float is below the second, else -1
-func_00148938	GatherObjectsOfKind	original assembly: fills an array with up to n objects of the given kind from the world's list and returns their count (AwardLuckyCharm and ScatterObjectsAroundCircle call it)
-func_00148AC0	ScatterObjectsAroundCircle	gets n objects (func_00148938), steps an angle of 2 pi / n from a random start, gives each a random radius and height and places it with func_001ED650 and func_001EEB60
+func_00148938	GatherFreePickups	original assembly: fills an array with up to n free pickups (in the pool) of a class from the world's pickup list, gone ones first; AwardLuckyCharm and ScatterPickups call it
+func_00148AC0	ScatterPickups	takes n free pickups of a class (GatherFreePickups) and throws them out around a point at random angles, radii and heights: coins and extra lives from breakables and guards
 func_00148CE0	RemoveLuckyCharmPickups	puts every class 0x56 object (a lucky charm pickup) of the world's list in state 2 (gone) when Sly wears GetMaxLuckyCharms charms or a Master Thief Sprint runs (g_timerCaptionState), except in level 0x308 (A Deadly Dance)
-func_00148D90	InitCountdownNotifier	slot 0x10 of class 0x57 (its update is CountDownNotifierTimer): runs InitStateNotifier, sets its movement numbers and its timer limits 4 and 6
-func_00148E18	CompleteCountdownNotifier	calls the class 0x57 object's slot 51 (its SetState, 0xCC) with state 2; HandleCountdownNotifierNotification queues it
-func_00148E40	HandleCountdownNotifierNotification	slot 0x44 of class 0x57: after HandlePlacedObjectNotification, on notification 0x14 from its +0x2E8 object with code 0x263 tells the world's +0x1D60 object and queues CompleteCountdownNotifier
-func_00148EF8	CountDownNotifierTimer	slot 17 of class 0x57: runs UpdateStateNotifier and in state 0 with 0x338 set subtracts D_00261860 from timeLeft (unless D_00270458 is 2), calling slot 47 with 6 at zero
-func_00148F80	CollectExtraLife	the end callback of a class 0x57 object's effect (g_countdownNotifierParams), or called at once when no effect is free (SetCountdownNotifierState): shows g_livesCaption and adds one to g_saveData->lives, at most 99
-func_00148FF0	SetCountdownNotifierState	slot 0xCC of class 0x57 (overriding SetStateNotifierState): state 0 draws a random time, state 1 creates an effect (CreateEffect), sets a flag-table bit, plays sound 0x69, tells the listener and moves to 2
-func_00149168	InitArmedStateNotifier	slot 0 of class 0x5B: runs InitStateNotifier and clears armed (0x340)
-func_00149190	UpdateArmedNotifier	slot 0x54 of class 0x5B (original assembly; its Init is InitArmedStateNotifier)
+func_00148D90	InitExtraLifePickup	slot 0 of class 0x57 (an extra life): InitPickup, its movement numbers and a dropped life of 4 to 6 seconds
+func_00148E18	FinishExtraLifeVanish	puts the extra life in PICKUP_STATE_GONE; HandleExtraLifePickupNotification queues it
+func_00148E40	HandleExtraLifePickupNotification	slot 0x44 of class 0x57: after HandlePlacedObjectNotification, on the walker reaching 0x263 tells the world's end listener and queues FinishExtraLifeVanish
+func_00148EF8	UpdateExtraLifePickup	slot 17 of class 0x57: UpdatePickup, and a dropped life at rest counts its life down to PICKUP_STATE_VANISHING
+func_00148F80	CollectExtraLife	the end callback of a class 0x57 object's effect (g_extraLifeCollectEffectParams), or called at once when no effect is free (SetExtraLifePickupState): shows g_livesCaption and adds one to g_saveData->lives, at most 99
+func_00148FF0	SetExtraLifePickupState	slot 47 of class 0x57: collected, starts the collect effect that ends in CollectExtraLife (or calls it), shows the lives counter, marks it collected in the flag table, plays sound 0x69 and tells its listener
+func_00149168	InitNitroPickup	slot 0 of class 0x5B (a nitro of the Cooper Van races [inference]): InitPickup, not collectible on foot
+func_00149190	UpdateNitroPickup	slot 17 of class 0x5B: a race vehicle (class 0x19) that hits it takes it, and the player's vehicle counts one nitro, at most 99 [inference: Square spends one with a boost sound]
