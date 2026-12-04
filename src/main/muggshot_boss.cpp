@@ -573,9 +573,9 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 a1, MessageBody* key
         case 0x443: {
             ObjectPool* obj;
             if (key->code == 0x442) {
-                obj = (ObjectPool*)self->firstPool;
+                obj = self->firstPool;
             } else {
-                obj = (ObjectPool*)self->secondPool;
+                obj = self->secondPool;
             }
             s32 kind;
             GetStateWalkerCurrentKey((StateWalker*)self->walker, &kind);

@@ -248,10 +248,10 @@ void StartAgent(Agent* self)
     }
     if (self->hasProjectilePoolId != 0) {
         if (self->projectilePoolId != -1) {
-            self->projectilePool = FindFirstObjectById(self->world, 0x101, self->projectilePoolId, self);
+            self->projectilePool = (ObjectPool*)FindFirstObjectById(self->world, 0x101, self->projectilePoolId, self);
         }
     } else {
-        self->projectilePool = FindFirstObjectByIdGathered(self->world, 0x101, 0x8C, self);
+        self->projectilePool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, 0x101, 0x8C, self);
     }
     SetTurningColliderGravityScale(self, self->gravityScale);
     ChangeAgentState(self, AGENT_STATE_DECIDE, 0);
@@ -269,7 +269,7 @@ s32 TestAgentMayContact(Agent* self, Collider* obj)
         return 1;
     }
     if (self->projectilePool != 0) {
-        if (IsObjectInPool((ObjectPool*)self->projectilePool, obj) != 0) {
+        if (IsObjectInPool(self->projectilePool, obj) != 0) {
             return 1;
         }
     }
@@ -1456,7 +1456,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     if (self->requestsBlocked != 0) {
         return 1;
     }
-    if (self->projectilePool != 0 && (ev->source->desc->flags & 2) != 0 && IsObjectInPool((ObjectPool*)self->projectilePool, (Collider*)ev->source) != 0) {
+    if (self->projectilePool != 0 && (ev->source->desc->flags & 2) != 0 && IsObjectInPool(self->projectilePool, (Collider*)ev->source) != 0) {
         return 1;
     }
     s32 handled = HandleObjectEvent(self, ev);
@@ -1636,7 +1636,7 @@ s32 TestAgentTargetContact(Agent* self, s32 key, Collider* other)
         goto ret1;
     if (!self->projectilePool)
         goto ret0;
-    if (!IsObjectInPool((ObjectPool*)self->projectilePool, other))
+    if (!IsObjectInPool(self->projectilePool, other))
         goto ret0;
 ret1:
     return 1;
@@ -1804,12 +1804,12 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
             self->requestsBlocked = 0;
             break;
         case 0x1A5: {
-            ObjectPool* g = (ObjectPool*)self->projectilePool;
+            ObjectPool* g = self->projectilePool;
             if (g != 0) {
                 if (g->targetId == -1) {
                     g->target.frameObject = (PlacedObject*)self->desc08()->m62(self);
                 }
-                LaunchChosenPoolObject((ObjectPool*)self->projectilePool, 1);
+                LaunchChosenPoolObject(self->projectilePool, 1);
             }
             break;
         }
@@ -1896,7 +1896,7 @@ s32 CanAgentAttackTarget(Agent* self)
     if (g_gameTime[0] < self->nextAttackTime) {
         return 0;
     }
-    if (self->projectilePool != 0 && HasObjectPoolChoice((ObjectPool*)self->projectilePool) == 0) {
+    if (self->projectilePool != 0 && HasObjectPoolChoice(self->projectilePool) == 0) {
         return 0;
     }
     return 1;

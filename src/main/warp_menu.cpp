@@ -2675,7 +2675,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
     switch (kind) {
     case 0x13:
         if (rec->object == self->statePlayer && rec->id == 0x1A5) {
-            ObjectPool* line = (ObjectPool*)self->notePools[self->castNote];
+            ObjectPool* line = self->notePools[self->castNote];
             ChooseObjectPoolItem(line);
             ObjectPoolLaunch* sub = &line->launch;
             f32 half = self->beatLength * 0.5f;

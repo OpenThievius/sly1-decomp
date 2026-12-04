@@ -11,6 +11,7 @@
 #define CHICKEN_HUNT_H
 
 #include "placed_object.h"
+struct ObjectPool;      // object_pool.h
 
 struct ChickenHuntPair {
     f32 a;
@@ -63,8 +64,8 @@ struct ChickenHuntManager : PlacedObject {
     f32 timeLimit;          // 0x2D8: 90.0 at setup
     s32 spawnCount;         // 0x2DC: spawns in use
     ChickenHuntSpawn spawns[16]; // 0x2E0
-    void* bombRoosterPool;  // 0x420: the pool of bomb roosters (ReleaseBombRoosterPair takes the next ones)
-    void* chickenPool;      // 0x424: the pool of chickens (ReleaseChickenAtRandomSpawn)
+    ObjectPool* bombRoosterPool; // 0x420: the pool of bomb roosters (ReleaseBombRoosterPair takes the next ones)
+    ObjectPool* chickenPool; // 0x424: the pool of chickens (ReleaseChickenAtRandomSpawn)
     void* stageGraph;       // 0x428
     void* stageWalker;      // 0x42C: its stage walker (ChickenHuntStage)
     union {

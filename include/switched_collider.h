@@ -42,6 +42,7 @@ struct StateTrigger;      // state_trigger.h
 struct PlacedObject;
 struct OwnerSnapshotAttachment;         // attachment.h
 struct StateWalker; // a handle func_001B6290 makes (s1b6290.h)
+struct ObjectPool;      // object_pool.h
 struct AnimationPlayer;  // an animation's player (t2195.h)
 struct EntryQueue;       // class 0x8F (entry_queue.h)
 struct MzRubyTimeline;         // class 0x90 (mz_ruby_timeline.h)
@@ -668,7 +669,7 @@ struct Agent : TurningCollider {
     BaseObject* memberGroup; // 0xB00: the object of id fAFC, or the member group (PostLoadAgent)
     s32 hasProjectilePoolId;     // 0xB04: a flag (1 from func_001CA888, tested by func_001C72A0)
     s32 projectilePoolId;   // 0xB08
-    void* projectilePool;   // 0xB0C: the pool of objects it throws at its target (marker 0x1A5)
+    ObjectPool* projectilePool; // 0xB0C: the pool of objects it throws at its target (marker 0x1A5)
     s32 defeatedFlagIndex;  // 0xB10: its bit in the flag table, set when it is defeated so that it stays gone
     s32 usesStartPhase;     // 0xB14: set at set-up, cleared once ClearRootTries has run
     f32 startPhase;         // 0xB18: the fraction of the clip a state-2 clip starts at
@@ -795,8 +796,8 @@ struct MuggshotBoss : Agent {
     void* walkerGraph;      // 0xE0C
     void* walker;           // 0xE10
     void* heldObject;       // 0xE14
-    void* firstPool;        // 0xE18
-    void* secondPool;       // 0xE1C
+    ObjectPool* firstPool;  // 0xE18: Muggshot's first gun (link 0x440)
+    ObjectPool* secondPool; // 0xE1C: his second gun (link 0x441)
     s32 keyedCount;         // 0xE20
     void* keyedObjects;     // 0xE24
     s32 phase;              // 0xE28: the number of phases passed
@@ -878,7 +879,7 @@ struct BeatSyncedPlayer {
 struct MzRubyBoss : Agent {
     Animation* noteClips[4]; // 0xC10: the clip she casts each note with, by MzRubyNote (g_mzRubyBossNoteClipIds)
     Animation* castClip;    // 0xC20: the clip of the note just scheduled, played on her next attack in a cast stage
-    void* notePools[4];     // 0xC24: the pools of note projectiles, by MzRubyNote (links 0x4E7 to 0x4EA)
+    ObjectPool* notePools[4]; // 0xC24: the pools of note projectiles, by MzRubyNote (links 0x4E7 to 0x4EA)
     MzRubyTimeline* pendingTimeline; // 0xC34: the timeline to start when the beat clock restarts
     MzRubyTimeline* timeline; // 0xC38: the timeline she runs (EndMzRubyBossTimeline)
     MzRubyDodgeCollider* dodgeCollider; // 0xC3C: the active dodge collider (HandleMzRubyDodgeColliderActivation sets it)
@@ -957,7 +958,6 @@ struct WalkerCollider : SwitchedCollider {
     u8 pad68C[0x690 - 0x68C];
 };
 
-struct ObjectPool;      // object_pool.h
 
 struct PlayerLinkedCollider : SwitchedCollider {
     void* stateGraph;       // 0x610: the graph of the walker
