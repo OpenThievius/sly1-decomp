@@ -4,8 +4,8 @@ func_001E8948	StartWorld1Boss	slot 16 of class 0x0B: resolves its links (D_00275
 func_001E89F0	FindNearestAgentKey	returns the one of the six key objects at +0xC64 of a class 0x0B agent whose position (+0x140) is nearest a point in x and y
 func_001E8A50	EnterWorld1BossState	slot 92 of class 0x0B, its override of EnterAgentState. Boss of world 1: one of the five calls of MarkBossBeaten, with world 1, and the class's only object in retail's levels is in level 0x108, the last of world 1
 func_001E8D58	ChooseWorld1BossState	slot 89 of class 0x0B: with its count at +0xC5C used up clears the deadline +0xBFC to FLT_MAX; keeps state 10 while +0x7E0 is set (else 8), otherwise asks ChooseAgentState
-func_001E8DB0	IsWorld1BossFree	slot 0x16C of class 0x0B, the slot of IsConeAgentFree and IsWorld2BossFree: 0 while +0xC40 is set, else whether the count at +0xC5C is nonzero
-func_001E8DD0	IsWorld1BossTargetInRange	slot 93 of class 0x0B: true only in mode 0x2DB with the count at +0xC5C neither 0 nor 5
+func_001E8DB0	CanWorld1BossSeeTarget	slot 0x16C of class 0x0B, the slot of CanConeAgentSeeTarget and IsWorld2BossFree: 0 while +0xC40 is set, else whether the count at +0xC5C is nonzero
+func_001E8DD0	CanWorld1BossAttackTarget	slot 93 of class 0x0B: true only in mode 0x2DB with the count at +0xC5C neither 0 nor 5
 func_001E8E08	SteerWorld1BossAlongPath	slot 97 of class 0x0B: outside mode 0x2DA lowers the count at +0xC5C by one (not below 0), then runs SteerAgentAlongPath
 func_001E8E48	RestartWorld1BossClip	slot 96 of class 0x0B: in mode 0x2DA and state 12, when the nearest key (FindNearestAgentKey) has changed, lowers the count at +0xC5C and points that key's state walker at 0x2E0; then runs RestartAgentClip
 func_001E8EF8	UpdateWorld1BossGoal	slot 94 of class 0x0B: in state 4 heads for +0x190 or the object at +0xC60, in state 8 for the object its slot 98 returns, else runs UpdateAgentGoal
@@ -75,8 +75,8 @@ func_001EBF40	LoadWorld3Boss	slot 10 of class 0x13
 func_001EBFB0	StartWorld3Boss	slot 16 of class 0x13: starts the agent, makes itself the world's active follower, resolves its links (D_00275D08), creates its state walker and copies its nine-entry object table from D_00275D48, finding each entry's object by id
 func_001EC098	UnregisterWorld3Boss	slot 7 of class 0x13: runs UnregisterSwitchedCollider
 func_001EC0B8	RegisterWorld3Boss	slot 6 of class 0x13: runs RegisterSwitchedCollider
-func_001EC0D8	IsWorld3BossTargetInRange	slot 93 of class 0x13: decides by the state its walker is in (func_001B6598): the 0x4ED group while +0xC20 is set, the 0x4EE group by the phase +0xC94 (0 moves it to 1)
-func_001EC188	IsWorld3BossFree	slot 0x16C of class 0x13, the slot of IsConeAgentFree and IsWorld2BossFree: always 1
+func_001EC0D8	CanWorld3BossAttackTarget	slot 93 of class 0x13: decides by the state its walker is in (func_001B6598): the 0x4ED group while +0xC20 is set, the 0x4EE group by the phase +0xC94 (0 moves it to 1)
+func_001EC188	CanWorld3BossSeeTarget	slot 0x16C of class 0x13, the slot of CanConeAgentSeeTarget and IsWorld2BossFree: always 1
 func_001EC190	DrawWorld3BossRing	the deferred draw DrawWorld3Boss queues: fills its parameter block once, finds an anim record (FindAnimRecord), scales its colours (ScaleQuadword) and draws the agent's ring of entries with DrawAngleSortedRing
 func_001EC380	ApplyWorld3BossTransform	slot 0xA0 of class 0x13, the slot BlendPlayerPose and ApplyWorld5ModeColliderTint fill: in state 16 (+0x724) builds its own transform (BuildPlacedObjectTransform) with +0x44 cleared and passes it to the base func_00125C90 instead of the given one
 func_001EC3D8	DrawWorld3Boss	slot 37 of class 0x13, its override of DrawAgent

@@ -305,7 +305,7 @@ void LeaveGaugeColliderAgentState(GaugeColliderAgent* self, s32 arg);
 void EnterGaugeColliderAgentState(GaugeColliderAgent* self, s32 evt, Animation* arg);
 void HandleGaugeColliderAgentNotification(GaugeColliderAgent* self, s32 code, AgentValueNotice* req);
 void UpdateGaugeColliderAgent(GaugeColliderAgent* s1, f32 f);
-u32 IsGaugeColliderAgentTargetInRange(void);
+u32 CanGaugeColliderAgentAttackTarget(void);
 void StartGaugeCountedObject(GaugeCountedObject* self);
 
 // Initialises the placed object and appends it to the world's list at 0x1C3C.
@@ -1117,7 +1117,7 @@ void StepGaugeColliderAgent(GaugeColliderAgent* self, f32 dt)
     }
 }
 
-// The agent's next state: from state 2 it goes to 4 when the roster state is 0; state 0x10 is
+// The agent's next state: from state 2 it goes to 4 when the squad's state is 0; state 0x10 is
 // kept until a notice value is set, then it becomes 0; other cases take the ordinary agent
 // choice.
 s32 ChooseGaugeColliderAgentState(GaugeColliderAgent* self)
@@ -1126,7 +1126,7 @@ s32 ChooseGaugeColliderAgentState(GaugeColliderAgent* self)
 
     switch (self->state) {
     case 2:
-        if (GetAgentRosterState(self) == 0) {
+        if (GetAgentSquadState(self) == 0) {
             r = 4;
             break;
         }
@@ -1301,7 +1301,7 @@ void UpdateGaugeColliderAgent(GaugeColliderAgent* s1, f32 f)
 }
 
 // Always 0: this agent never counts its target as in range.
-u32 IsGaugeColliderAgentTargetInRange(void) { return 0; }
+u32 CanGaugeColliderAgentAttackTarget(void) { return 0; }
 
 // Whether the active collider, if it is of kind 0x18, is near the agent in the XY plane; the
 // answer has hysteresis, switching to near under one distance and back only past a larger one.

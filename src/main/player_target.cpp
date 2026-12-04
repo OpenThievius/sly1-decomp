@@ -5,7 +5,7 @@
 #include "switched_collider.h"
 #include "on_off_object.h"
 #include "game_clock.h"
-#include "item_keeper.h"
+#include "agent_squad.h"
 #include "shapes.h"
 #include "vu0.h"
 #include "globals.h"
@@ -1741,7 +1741,7 @@ s32 HasNoActiveObject89(Player* self)
     void* arr[64];
     s32 n = GatherObjectsById(self->world, 5, 0x89, 0, 0x40, arr);
     for (s32 i = 0; i < n; i++) {
-        ItemKeeper* o = (ItemKeeper*)arr[i];
+        AgentSquad* o = (AgentSquad*)arr[i];
         s32 v = o->state;
         if (v < 3) {
             if (v > 0) {

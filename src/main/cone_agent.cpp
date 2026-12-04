@@ -55,9 +55,9 @@ void InitConeAgent(ConeAgent* self)
     self->sightZoneId = -1;
     self->leashHeight = 300.0f;
     self->zoneId = -1;
-    self->targetRangeMax = 300.0f;
-    self->targetRangeMin = 0;
-    self->targetAngleLimit = 1.04719755f;
+    self->attackRangeMax = 300.0f;
+    self->attackRangeMin = 0;
+    self->attackAngleLimit = 1.04719755f;
 }
 
 // Starts the agent, then resolves its zone and sight zone objects by id (where the ids are set)
@@ -102,7 +102,7 @@ struct ObjectGatherer;
 // flag is held, in states 0x10 and 0xB, or when the target is outside the leash (height, XY
 // distance or a zone shape), which also clears engaged. Otherwise the target must be in the sight
 // zone or within farRange and a bearing limit blended from nearAngle to farAngle, and targetable.
-s32 IsConeAgentFree(ConeAgent* self)
+s32 CanConeAgentSeeTarget(ConeAgent* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0) {
         return 0;
@@ -152,7 +152,7 @@ s32 IsConeAgentFree(ConeAgent* self)
             return 0;
         }
     }
-    if (IsPlayerUntargetableByAgent(self) != 0) {
+    if (IsPlayerHiddenFromAgent(self) != 0) {
         return 0;
     }
     self->engaged = 1;

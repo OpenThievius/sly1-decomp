@@ -1,10 +1,10 @@
 symbol	name	evidence
 func_0014B6A8	UpdateNumberedAgentGoal	slot 0x188 of class 0x11, the goal slot UpdateAgentGoal fills for class 0x08: steers the numbered agent's heading (WrapAngle, func_001C8418) from its position and its record at +0xC10, then runs UpdateAgentGoal
-func_0014BB08	IsNumberedAgentFree	slot 0x16C of class 0x11, the slot IsContactAgentFree and IsWorld2BossFree fill: tests func_001DDA80 for the world and the agent's state at +0x724 (0xB, 0x10) and its record at +0xC20
+func_0014BB08	CanNumberedAgentSeeTarget	slot 0x16C of class 0x11, the slot CanContactAgentSeeTarget and IsWorld2BossFree fill: tests func_001DDA80 for the world and the agent's state at +0x724 (0xB, 0x10) and its record at +0xC20
 func_0014BCE8	HandleNumberedAgentObjectEvent	a method of class 0x11 (overriding HandleAgentObjectEvent): returns 1 in state 0x10 or 0xB, else runs the base HandleAgentObjectEvent and clears 0xC20 when it accepts
 func_0014BD38	EnterNumberedAgentState	a method of class 0x11 (overriding EnterAgentState): runs EnterAgentState, then on state 0xB adds to the gauge manager (AddToGaugeAmount) and on 0xB and 0xC clears the pending record at 0xC28
 func_0014BDC8	ChooseAgentStateByContact	a method of class 0x12 (overriding ChooseAgentState): runs ChooseAgentState, and when the controlled object touches it sends that object a message and returns state 0xB, and sends 0xB to each touching agent of kind 0x12 in the world list 0x1CCC
-func_0014BEA8	IsContactAgentFree	slot 0x16C of class 0x12: 0 when func_001DDA80 holds for the world or the agent's state (+0x724) is 0xB or 0x10, else 1
+func_0014BEA8	CanContactAgentSeeTarget	slot 0x16C of class 0x12: 0 when func_001DDA80 holds for the world or the agent's state (+0x724) is 0xB or 0x10, else 1
 func_0014BEF8	HandleContactAgentObjectEvent	a method of class 0x12 (overriding HandleAgentObjectEvent): returns 1 in state 0x10 or 0xB, else runs the base handler and when the slot's object is the active switched collider sends it an owner message
 func_0014BF88	EnterContactAgentState	a method of class 0x12 (overriding EnterAgentState): runs EnterAgentState, clears the pending record at 0xC20 on states 0xB and 0xC and sets the animation player speed on 0xC
 func_0014C018	InitGaugeManager	Slot 0 of class 0x68: sets the maximum amount to 50, copies the two parameter sets and the timer defaults and stores itself in D_0027C00C.

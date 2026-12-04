@@ -318,7 +318,7 @@ extern const Vec4 g_unitXVector;
 // Tells whether an agent is free to take part: not while pad select is held or in states 4, 0xB
 // or 0x10, and only when its target is near (within the near radius and in front of the target's
 // velocity), with a hysteresis out to the far radius.
-s32 IsNumberedAgentFree(NumberedAgent* self)
+s32 CanNumberedAgentSeeTarget(NumberedAgent* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0) {
         return 0;
@@ -411,7 +411,7 @@ s32 ChooseAgentStateByContact(ContactAgent* self)
 
 // Whether the contact agent can be used: not while the pad select flag is held, and not in
 // states 0xB or 0x10.
-s32 IsContactAgentFree(ContactAgent* self)
+s32 CanContactAgentSeeTarget(ContactAgent* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0) return 0;
     if (self->state == 0xB || self->state == 0x10) return 0;

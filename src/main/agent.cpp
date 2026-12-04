@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "agent_state.h"
 #include "game_progress.h"
 #include "asm_functions.h"
 #include "shapes.h"
@@ -9,7 +10,7 @@
 #include "switched_collider.h"
 #include "fpu.h"
 #include "globals.h"
-#include "item_keeper.h"
+#include "agent_squad.h"
 #include "flag_table.h"
 #include "node_query.h"
 #include "state_reset_object.h"
@@ -82,12 +83,12 @@ f32 g_agentDisabledContactBounce[1] = { 0 };
 float g_agentHitVelocityBoost = 0.25f;
 float g_agentHitMinUpSpeed = 700.0f;
 float g_agentHitMaxSpeed = 1200.0f;
-f32 g_agentState6DeadlineRange[2] = { 0.0f, 4.0f };
-f32 D_00274D10[2] = { 0.0f, 1.5f };
-f32 g_agentState8DeadlineRange[2] = { 0.0f, 0.3f };
-float g_itemKeeperMemberSpacing[2] = {700.0f, 0.0f};
-float g_itemKeeperPlaceAngleJitter[2] = {-0.200000003f, 0.200000003f};
-PaddedQuadratic g_itemKeeperPlaceRadiusScale = { { 0.800000012f, 1.20000005f, 0.0f } };
+f32 g_agentSearchTimeRange[2] = { 0.0f, 4.0f };
+f32 g_agentAlertReactDelayRange[2] = { 0.0f, 1.5f };
+f32 g_agentLoseTargetDelayRange[2] = { 0.0f, 0.3f };
+float g_agentSquadSearchSpacing[2] = {700.0f, 0.0f};
+float g_agentSquadSearchAngleJitter[2] = {-0.200000003f, 0.200000003f};
+PaddedQuadratic g_agentSquadSearchRadiusScale = { { 0.800000012f, 1.20000005f, 0.0f } };
 
 extern u8 g_flagTable[];
 
@@ -102,38 +103,38 @@ void InitAgent(Agent* self)
     self->state = -1;
     self->pathGraphId = -1;
     self->flags538 = (self->flags538 & ~((u64)0xF0 << 32)) | ((u64)1 << 37);
-    self->targetRangeMax = c300;
-    self->retargetDelayMin = 0.2f;
-    self->retargetDelayMax = 0.5f;
-    self->targetAngleLimit = 0.17453294f;
-    self->targetRangeMin = 0;
+    self->attackRangeMax = c300;
+    self->attackCooldownMin = 0.2f;
+    self->attackCooldownMax = 0.5f;
+    self->attackAngleLimit = 0.17453294f;
+    self->attackRangeMin = 0;
     s32 i;
     for (i = 16; i >= 0; i--) self->stateClips[i].id = -1;
     f32* s3 = &self->leapFractionRange;
-    f32* s4 = (f32*)&self->clip10DelayMin;
+    f32* s4 = (f32*)&self->tauntDelayMin;
     s32 m = -1;
     for (i = 16; i >= 0; i--) self->secondaryClips[i].id = m;
     f32 one = 1.0f;
     s32 r = TakeFlagTableIndex((FlagTable*)g_flagTable);
     s32 s1 = 1;
     s32 s0 = -1;
-    self->flagIndex = r;
+    self->defeatedFlagIndex = r;
     self->flags538 = (self->flags538 & ~((u64)0xF0 << 32)) | ((u64)1 << 37);
     self->usesStartPhase = s1;
     self->secondaryTargetKey = s0;
     self->fB30 = one;
-    self->scatterCount = s0;
+    self->coinDropCount = s0;
     SetSwitchedColliderEnabled(self, 0);
     f32 d = 3.4028235e+38f;
     self->gravityScale = 1.5f;
     self->startPhase = -1.0f;
     self->leapFractionRange = one;
     self->copySource = self;
-    self->clip10Deadline = d;
-    self->state8Deadline = d;
+    self->tauntTime = d;
+    self->loseTargetTime = d;
     self->tint[3] = 0x20;
     s3[1] = 2.5f;
-    self->clip10DelayMin = 0;
+    self->tauntDelayMin = 0;
     s4[1] = 0.8f;
     self->bindingKey = s0;
     *(f32*)&self->fBD0 = one;
@@ -157,15 +158,15 @@ void LoadAgent(Agent* self, void* a1)
 }
 
 
-// Slot 9 of the agent: copies as a switched collider but keeps its own keeper record and roster,
+// Slot 9 of the agent: copies as a switched collider but keeps its own flag index and squad,
 // and remembers the object it was copied from.
 void CopyAgent(Agent* self, void* src)
 {
-    s32 b = self->flagIndex;
-    s32 a = (s32)self->roster;
+    s32 b = self->defeatedFlagIndex;
+    s32 a = (s32)self->squad;
     CopySwitchedCollider(self, (SwitchedCollider*)src);
-    self->flagIndex = b;
-    self->roster = (void*)a;
+    self->defeatedFlagIndex = b;
+    self->squad = (void*)a;
     self->copySource = src;
 }
 
@@ -204,7 +205,7 @@ void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 extern u8 g_flagTable[];
 
-// The agent's start method: resolves its links and clips, creates an item keeper (adding itself)
+// The agent's start method: resolves its links and clips, creates a squad (adding itself)
 // when it has none, takes the first secondary clip as its followed mesh, resolves its mesh key
 // objects and target pool, enters state 0 and, if its flag table bit is already set, queues its own
 // removal from the world.
@@ -212,10 +213,10 @@ void StartAgent(Agent* self)
 {
     StartTurningCollider(self);
     ResolveObjectLinks(self, 2, (ObjectLink*)g_agentStartLinks);
-    if (self->roster == 0) {
-        void* t = CreateItemKeeper(self->world);
-        self->roster = t;
-        AddItemKeeperMember((ItemKeeper*)t, self);
+    if (self->squad == 0) {
+        void* t = CreateAgentSquad(self->world);
+        self->squad = t;
+        AddAgentSquadMember((AgentSquad*)t, self);
     }
     ResolveAgentClips(self);
     for (s32 i = 0; i < 17; i++) {
@@ -228,10 +229,10 @@ void StartAgent(Agent* self)
         }
     }
     s32 j = 0;
-    if (self->meshKeyCount > 0) {
+    if (self->attackPartCount > 0) {
         u64 bit = 0x8000;
         bit <<= 28;
-        AgentMeshKey* e = self->meshKeys;
+        AgentMeshKey* e = self->attackParts;
         do {
             Collider* o = (Collider*)FindFirstObjectById(self->world, 0x101, e->key, self);
             e->obj = o;
@@ -241,18 +242,18 @@ void StartAgent(Agent* self)
             }
             e++;
             j++;
-        } while (j < self->meshKeyCount);
+        } while (j < self->attackPartCount);
     }
-    if (self->hasTargetSetId != 0) {
-        if (self->targetSetId != -1) {
-            self->targetSet = FindFirstObjectById(self->world, 0x101, self->targetSetId, self);
+    if (self->hasProjectilePoolId != 0) {
+        if (self->projectilePoolId != -1) {
+            self->projectilePool = FindFirstObjectById(self->world, 0x101, self->projectilePoolId, self);
         }
     } else {
-        self->targetSet = FindFirstObjectByIdGathered(self->world, 0x101, 0x8C, self);
+        self->projectilePool = FindFirstObjectByIdGathered(self->world, 0x101, 0x8C, self);
     }
     SetTurningColliderGravityScale(self, self->gravityScale);
-    ChangeAgentState(self, 0, 0);
-    if (TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex)) {
+    ChangeAgentState(self, AGENT_STATE_DECIDE, 0);
+    if (TestFlagTableBit((FlagTable*)g_flagTable, self->defeatedFlagIndex)) {
         AppendQueuedCall(self->world, (void*)RemoveAgentFromParent, self, 0, 0);
     }
 }
@@ -265,12 +266,12 @@ s32 TestAgentMayContact(Agent* self, Collider* obj)
     if (TestCollidersMayContact(self, obj) != 0) {
         return 1;
     }
-    if (self->targetSet != 0) {
-        if (IsObjectInPool((ObjectPool*)self->targetSet, obj) != 0) {
+    if (self->projectilePool != 0) {
+        if (IsObjectInPool((ObjectPool*)self->projectilePool, obj) != 0) {
             return 1;
         }
     }
-    if (self->state == 0xB) {
+    if (self->state == AGENT_STATE_DEFEATED) {
         if ((obj->flags538 & ((u64)1 << 55)) == 0) {
             return 1;
         }
@@ -279,19 +280,19 @@ s32 TestAgentMayContact(Agent* self, Collider* obj)
 }
 
 
-// Slot 6 of the agent: registers as a switched collider and joins the keeper's roster.
+// Slot 6 of the agent: registers as a switched collider and joins its squad.
 void RegisterAgent(Agent* self)
 {
     RegisterSwitchedCollider(self);
-    if (self->roster != 0) {
-        AddItemKeeperMember((ItemKeeper*)self->roster, self);
+    if (self->squad != 0) {
+        AddAgentSquadMember((AgentSquad*)self->squad, self);
     }
 }
 
 
 void StopAnimationPlayer(AnimationPlayer* self);
 
-// Slot 7 of the agent: ends its two animation players, leaves the keeper's roster and clears its
+// Slot 7 of the agent: ends its two animation players, leaves its squad and clears its
 // requests and deadlines (to the largest float).
 void UnregisterAgent(Agent* self)
 {
@@ -304,17 +305,17 @@ void UnregisterAgent(Agent* self)
         StopAnimationPlayer(self->mainPlayer);
         self->mainPlayer = 0;
     }
-    if (self->roster != 0) {
-        RemoveItemKeeperMember((ItemKeeper*)self->roster, self);
+    if (self->squad != 0) {
+        RemoveAgentSquadMember((AgentSquad*)self->squad, self);
     }
     self->requestBits = 0;
     self->pathValid = 0;
-    self->targetReadyTime = 0;
+    self->nextAttackTime = 0;
     self->arrivalTime = 0;
-    self->state6Deadline = 3.4028235e+38f;
-    self->rosterWaitTime = 3.4028235e+38f;
-    self->clip10Deadline = 3.4028235e+38f;
-    self->state8Deadline = 3.4028235e+38f;
+    self->searchEndTime = 3.4028235e+38f;
+    self->alertReactTime = 3.4028235e+38f;
+    self->tauntTime = 3.4028235e+38f;
+    self->loseTargetTime = 3.4028235e+38f;
 }
 
 extern f32 g_gameClock[];
@@ -377,7 +378,7 @@ void StepAgent(Agent* self, f32 dt)
         Mat3 m;
         f32 a = __builtin_fabsf(Arccosine(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rot.r[0]), Vu0::Q(self->headingMatrix.r[0])))));
         f32 k = LimitToUnitRange(g_agentTurnBlendCoefficients.c[0] + a * (g_agentTurnBlendCoefficients.c[1] + a * g_agentTurnBlendCoefficients.c[2]));
-        if (self->state == 12) {
+        if (self->state == AGENT_STATE_CHASE) {
             f32 d = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->v140))));
             f32* q = &self->fB30;
             k = k * LimitToUnitRange(q[0] + d * (q[1] + d * q[2]));
@@ -400,7 +401,7 @@ void StepAgent(Agent* self, f32 dt)
         ClampVectorLength(&v, &v, 20000.0f);
         AddColliderForce(self, &v);
         TurnColliderTowardRotation(self, dt, &self->headingMatrix, &self->turnGain);
-    } else if (self->state == 16 && self->fA6C != 0) {
+    } else if (self->state == AGENT_STATE_HURT && self->fA6C != 0) {
         Vec4 q2;
         Vec4 q;
         f32 x;
@@ -451,8 +452,8 @@ void SetAgentFacingAngles(Agent* self, f32 x, f32 y)
 }
 
 
-// Changes state until the agent's choice (slot 93) equals the current state, unless the state is
-// locked or forced or the player is seeking.
+// Changes state until the guard's choice (slot 89, ChooseAgentState) equals the current state,
+// unless the state is locked or forced or the Stun power-up is on (Player::stunActive).
 void SettleAgentState(Agent* self)
 {
     if (self->stateLocked != 0) return;
@@ -517,10 +518,11 @@ static inline void MulRotationInto(Agent* self, const Mat3& a, const Mat3& b)
     self->headingMatrix = r;
 }
 
-// The agent's per-frame update: the turning collider's, the secondary target and the primary target
-// (the player's contact owner while the roster is in state 2). Then it applies pending changes,
-// settles the state, takes the heading velocity from the state clip's root motion, runs the state
-// methods, dispatches contact hits and, with fC08 set, aligns to the floor.
+// The guard's per-frame update: the turning collider's, the secondary target and the decoy target
+// (the player's contact owner while the squad is not alerted [inference: the Decoy power-up's
+// decoy]). Then it applies pending changes, settles the state, takes the heading velocity from the
+// state clip's root motion, runs the state methods, delivers its attack hits and, with
+// alignsToFloor set, aligns to the floor.
 void UpdateAgent(Agent* self, f32 dt)
 {
     Vec4 push;
@@ -531,27 +533,27 @@ void UpdateAgent(Agent* self, f32 dt)
     if (self->repicksSecondaryTarget != 0) {
         PickAgentSecondaryTarget(self);
     }
-    void* held = self->primaryTarget;
+    void* held = self->decoyTarget;
     if (held == 0) {
-        if (((AgentLinks*)self->roster)->state != 2) {
+        if (((AgentLinks*)self->squad)->state != AGENT_SQUAD_STATE_ALERTED) {
             Player* target = (Player*)self->desc08()->m62(self);
             if (target != 0 && target == g_player) {
                 if (target->contactOwner != 0 && IsObjectAttached((Collider*)target->contactOwner) != 0) {
-                    SetAgentPrimaryTarget(self, g_player->contactOwner);
+                    SetAgentDecoyTarget(self, g_player->contactOwner);
                     if (self->desc08()->m57(self) == 0) {
-                        SetAgentPrimaryTarget(self, 0);
+                        SetAgentDecoyTarget(self, 0);
                     } else {
-                        for (s32 i = 0; i < ((AgentLinks*)self->roster)->count; i++) {
-                            if (((AgentLinks*)self->roster)->found[i] != self) {
-                                SetAgentPrimaryTarget(self, g_player->contactOwner);
+                        for (s32 i = 0; i < ((AgentLinks*)self->squad)->count; i++) {
+                            if (((AgentLinks*)self->squad)->found[i] != self) {
+                                SetAgentDecoyTarget(self, g_player->contactOwner);
                             }
                         }
                     }
                 }
             }
         }
-    } else if (IsObjectAttached((Collider*)held) == 0 || ((AgentLinks*)self->roster)->state != 2) {
-        SetAgentPrimaryTarget(self, 0);
+    } else if (IsObjectAttached((Collider*)held) == 0 || ((AgentLinks*)self->squad)->state != AGENT_SQUAD_STATE_ALERTED) {
+        SetAgentDecoyTarget(self, 0);
     }
     if (self->loopBackArmed != 0 && FindColliderFloorContact(self, 0, 0) != 0) {
         ((void (*)(Agent*))((void**)self->desc)[100])(self);
@@ -574,11 +576,11 @@ void UpdateAgent(Agent* self, f32 dt)
     }
     self->desc08()->m5E(self, 0);
     ((void (*)(Agent*))self->desc08()->m5A)(self);
-    if (self->roster != 0) {
-        QueueItemKeeperUpdate((ItemKeeper*)self->roster);
+    if (self->squad != 0) {
+        QueueAgentSquadUpdate((AgentSquad*)self->squad);
     }
-    DispatchAgentContactHits(self);
-    if (self->fC08 != 0) {
+    DeliverAgentAttackHits(self);
+    if (self->alignsToFloor != 0) {
         AgentBody* floor = (AgentBody*)FindColliderFloorContact(self, 0, &kind);
         if (floor != 0) {
             Vec4 scale;
@@ -598,237 +600,237 @@ void UpdateAgent(Agent* self, f32 dt)
 
 extern f32 g_gameClock[];
 
-// Chooses the agent's next state from the current one, the roster's state (0, 1 or 2) and the clock
-// against the state deadlines: a due clip-10 deadline gives state 0xA, and otherwise a table of
-// current state by roster state decides (0 goes to 4, 5 or 7 for roster state 0, 1 or 2). Gives
-// back the current state when nothing changes.
+// Chooses the guard's next state from its own, its squad's and the clock: a due taunt comes first;
+// otherwise a calm squad sends it back to its patrol, a searching one to its search spot and an
+// alerted one to notice the target and chase it, each after the guard's own delay. Gives back
+// the current state when nothing changes.
 s32 ChooseAgentState(Agent* self)
 {
     s32 s = self->state;
-    s32 m = GetAgentRosterState(self);
+    s32 m = GetAgentSquadState(self);
 
-    if (self->clip10Deadline < g_gameClock[1]) {
-        if (self->state != 0xB && self->state != 0x10) {
-            if (self->stateClips[10].obj != 0) {
-                s = 0xA;
+    if (self->tauntTime < g_gameClock[1]) {
+        if (self->state != AGENT_STATE_DEFEATED && self->state != AGENT_STATE_HURT) {
+            if (self->stateClips[AGENT_STATE_TAUNT].obj != 0) {
+                s = AGENT_STATE_TAUNT;
                 goto done;
             }
         }
     }
 
     switch (self->state) {
-    case 0:
+    case AGENT_STATE_DECIDE:
         switch (m) {
-        case 1:
-            s = 5;
+        case AGENT_SQUAD_STATE_SEARCHING:
+            s = AGENT_STATE_GO_TO_SEARCH;
             break;
-        case 0:
-            s = 4;
+        case AGENT_SQUAD_STATE_CALM:
+            s = AGENT_STATE_RETURN;
             break;
-        case 2:
-            s = 7;
+        case AGENT_SQUAD_STATE_ALERTED:
+            s = AGENT_STATE_NOTICE;
             break;
         }
         break;
-    case 1:
+    case AGENT_STATE_PATROL:
         switch (m) {
-        case 1:
-            if (self->rosterWaitTime < g_gameClock[1]) {
-                s = 5;
+        case AGENT_SQUAD_STATE_SEARCHING:
+            if (self->alertReactTime < g_gameClock[1]) {
+                s = AGENT_STATE_GO_TO_SEARCH;
             }
             break;
-        case 0:
+        case AGENT_SQUAD_STATE_CALM:
             if (self->mainPlayer != 0) {
                 if ((self->flags & 0xC0000000) == 0x40000000) {
-                    s = 2;
+                    s = AGENT_STATE_IDLE;
                 }
             } else {
-                s = 2;
+                s = AGENT_STATE_IDLE;
             }
             break;
-        case 2:
-            if (self->rosterWaitTime < g_gameClock[1]) {
-                s = 7;
+        case AGENT_SQUAD_STATE_ALERTED:
+            if (self->alertReactTime < g_gameClock[1]) {
+                s = AGENT_STATE_NOTICE;
             }
             break;
         }
         break;
-    case 2:
+    case AGENT_STATE_IDLE:
         switch (m) {
-        case 1:
-            if (self->rosterWaitTime < g_gameClock[1]) {
-                s = 5;
+        case AGENT_SQUAD_STATE_SEARCHING:
+            if (self->alertReactTime < g_gameClock[1]) {
+                s = AGENT_STATE_GO_TO_SEARCH;
             }
             break;
-        case 0:
+        case AGENT_SQUAD_STATE_CALM:
             if (self->mainPlayer != 0) {
                 if ((self->flags & 0xC0000000) == 0) {
-                    s = 1;
+                    s = AGENT_STATE_PATROL;
                 }
             }
             break;
-        case 2:
-            if (self->rosterWaitTime < g_gameClock[1]) {
-                s = 7;
+        case AGENT_SQUAD_STATE_ALERTED:
+            if (self->alertReactTime < g_gameClock[1]) {
+                s = AGENT_STATE_NOTICE;
             }
             break;
         }
         break;
-    case 3:
+    case AGENT_STATE_PATROL_ACTION:
         switch (m) {
-        case 0:
+        case AGENT_SQUAD_STATE_CALM:
             break;
-        case 1:
-            if (self->rosterWaitTime < g_gameClock[1]) {
-                s = 5;
+        case AGENT_SQUAD_STATE_SEARCHING:
+            if (self->alertReactTime < g_gameClock[1]) {
+                s = AGENT_STATE_GO_TO_SEARCH;
             }
             break;
-        case 2:
-            if (self->rosterWaitTime < g_gameClock[1]) {
-                s = 7;
+        case AGENT_SQUAD_STATE_ALERTED:
+            if (self->alertReactTime < g_gameClock[1]) {
+                s = AGENT_STATE_NOTICE;
             }
             break;
         }
         break;
-    case 5:
+    case AGENT_STATE_GO_TO_SEARCH:
         switch (m) {
-        case 1:
+        case AGENT_SQUAD_STATE_SEARCHING:
             if (HasAgentReachedPathEnd(self)) {
-                s = 6;
+                s = AGENT_STATE_SEARCH;
             }
             break;
-        case 0:
-            s = 9;
+        case AGENT_SQUAD_STATE_CALM:
+            s = AGENT_STATE_GIVE_UP_SEARCH;
             break;
-        case 2:
-            s = 7;
+        case AGENT_SQUAD_STATE_ALERTED:
+            s = AGENT_STATE_NOTICE;
             break;
         }
         break;
-    case 6:
+    case AGENT_STATE_SEARCH:
         switch (m) {
-        case 0:
-            if (self->state6Deadline < g_gameClock[1]) {
-                s = 9;
+        case AGENT_SQUAD_STATE_CALM:
+            if (self->searchEndTime < g_gameClock[1]) {
+                s = AGENT_STATE_GIVE_UP_SEARCH;
             }
             break;
-        case 1:
+        case AGENT_SQUAD_STATE_SEARCHING:
             if (self->pathValid == 0) {
-                s = 5;
+                s = AGENT_STATE_GO_TO_SEARCH;
             }
             break;
-        case 2:
-            s = 7;
+        case AGENT_SQUAD_STATE_ALERTED:
+            s = AGENT_STATE_NOTICE;
             break;
         }
         break;
-    case 4:
+    case AGENT_STATE_RETURN:
         switch (m) {
-        case 0:
+        case AGENT_SQUAD_STATE_CALM:
             if (HasAgentReachedPathEnd(self)) {
-                s = 1;
+                s = AGENT_STATE_PATROL;
             }
             break;
-        case 1:
-            if (self->rosterWaitTime < g_gameClock[1]) {
-                s = 5;
+        case AGENT_SQUAD_STATE_SEARCHING:
+            if (self->alertReactTime < g_gameClock[1]) {
+                s = AGENT_STATE_GO_TO_SEARCH;
             }
             break;
-        case 2:
-            if (self->rosterWaitTime < g_gameClock[1]) {
-                s = 7;
+        case AGENT_SQUAD_STATE_ALERTED:
+            if (self->alertReactTime < g_gameClock[1]) {
+                s = AGENT_STATE_NOTICE;
             }
             break;
         }
         break;
-    case 9:
+    case AGENT_STATE_GIVE_UP_SEARCH:
         switch (m) {
-        case 1:
-            s = 5;
+        case AGENT_SQUAD_STATE_SEARCHING:
+            s = AGENT_STATE_GO_TO_SEARCH;
             break;
-        case 0:
+        case AGENT_SQUAD_STATE_CALM:
             if (self->statePlayer == 0) {
-                s = 4;
+                s = AGENT_STATE_RETURN;
             }
             break;
-        case 2:
-            if (self->rosterWaitTime < g_gameClock[1]) {
-                s = 7;
+        case AGENT_SQUAD_STATE_ALERTED:
+            if (self->alertReactTime < g_gameClock[1]) {
+                s = AGENT_STATE_NOTICE;
             }
             break;
         }
         break;
-    case 8:
-    case 10:
-    case 16:
+    case AGENT_STATE_LOSE_TARGET:
+    case AGENT_STATE_TAUNT:
+    case AGENT_STATE_HURT:
         if (self->statePlayer == 0) {
-            s = 0;
+            s = AGENT_STATE_DECIDE;
         }
         break;
-    case 12:
+    case AGENT_STATE_CHASE:
         if (m < 0) {
             break;
         }
-        if (m < 2) {
+        if (m < AGENT_SQUAD_STATE_ALERTED) {
             goto c83D0;
-        } else if (m == 2) {
+        } else if (m == AGENT_SQUAD_STATE_ALERTED) {
             if (self->statePlayer == 0) {
-                s = 0xD;
+                s = AGENT_STATE_FACE_TARGET;
                 break;
             } else {
-                if (self->stateClips[14].obj != 0) {
+                if (self->stateClips[AGENT_STATE_ATTACK].obj != 0) {
                     if (self->desc08()->m5D(self) != 0) {
-                        s = 0xE;
+                        s = AGENT_STATE_ATTACK;
                         break;
                     }
                 }
                 if (HasAgentReachedPathEnd(self) != 0) {
-                    if (self->stateClips[13].obj != 0) {
-                        s = 0xD;
+                    if (self->stateClips[AGENT_STATE_FACE_TARGET].obj != 0) {
+                        s = AGENT_STATE_FACE_TARGET;
                     }
                 }
             }
         }
         break;
-    case 13:
+    case AGENT_STATE_FACE_TARGET:
         if (m < 0) {
             break;
         }
-        if (m < 2) {
+        if (m < AGENT_SQUAD_STATE_ALERTED) {
             goto c83D0;
-        } else if (m == 2) {
-            if (self->stateClips[14].obj != 0) {
+        } else if (m == AGENT_SQUAD_STATE_ALERTED) {
+            if (self->stateClips[AGENT_STATE_ATTACK].obj != 0) {
                 if (self->desc08()->m5D(self) != 0) {
-                    s = 0xE;
+                    s = AGENT_STATE_ATTACK;
                     break;
                 }
             }
             if (self->pathValid == 0) {
-                if (self->stateClips[12].obj != 0) {
-                    s = 0xC;
+                if (self->stateClips[AGENT_STATE_CHASE].obj != 0) {
+                    s = AGENT_STATE_CHASE;
                 }
             }
         }
         break;
-    case 14:
+    case AGENT_STATE_ATTACK:
         if (m < 0) {
             break;
         }
-        if (m < 2) {
+        if (m < AGENT_SQUAD_STATE_ALERTED) {
             goto c83D0;
-        } else if (m == 2) {
+        } else if (m == AGENT_SQUAD_STATE_ALERTED) {
             goto c7;
         }
         break;
 c83D0:
-        if (self->state8Deadline < g_gameClock[1]) {
-            s = 8;
+        if (self->loseTargetTime < g_gameClock[1]) {
+            s = AGENT_STATE_LOSE_TARGET;
         }
         break;
-    case 7:
+    case AGENT_STATE_NOTICE:
 c7:
         if (self->statePlayer == 0) {
-            s = 0xC;
+            s = AGENT_STATE_CHASE;
         }
         break;
     }
@@ -1019,7 +1021,8 @@ void FaceAgentAlongPath(Agent* self)
         f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(e, e)));
         f32 dz = self->snappedGoal.z - self->v140.z;
         switch (self->state) {
-        case 5: case 6: case 7: case 10: case 12: case 13: case 14: case 15:
+        case AGENT_STATE_GO_TO_SEARCH: case AGENT_STATE_SEARCH: case AGENT_STATE_NOTICE: case AGENT_STATE_TAUNT:
+        case AGENT_STATE_CHASE: case AGENT_STATE_FACE_TARGET: case AGENT_STATE_ATTACK: case 15:
             dz += *(f32*)self->fB20;
             break;
         }
@@ -1054,16 +1057,16 @@ void UpdateAgentGoal(Agent* self, s32 flag)
 {
     Vec4 q;
     switch (self->state) {
-    case 7:
-    case 10:
-    case 12:
-    case 13:
-    case 14: {
+    case AGENT_STATE_NOTICE:
+    case AGENT_STATE_TAUNT:
+    case AGENT_STATE_CHASE:
+    case AGENT_STATE_FACE_TARGET:
+    case AGENT_STATE_ATTACK: {
         PlacedObject* v = (PlacedObject*)self->desc08()->m62(self);
         if (v != 0) SetAgentGoalPoint(self, &v->v140);
         break;
     }
-    case 4:
+    case AGENT_STATE_RETURN:
         if (flag != 0) {
             if (self->mainClip != 0) {
                 switch (self->resumeKind) {
@@ -1084,8 +1087,8 @@ void UpdateAgentGoal(Agent* self, s32 flag)
             SetAgentGoalPoint(self, &q);
         }
         break;
-    case 5:
-        if (flag != 0) SetAgentGoalPoint(self, &self->placePosition);
+    case AGENT_STATE_GO_TO_SEARCH:
+        if (flag != 0) SetAgentGoalPoint(self, &self->searchSpot);
         break;
     }
 }
@@ -1129,15 +1132,15 @@ void UpdateAgentState(Agent* self)
 {
     self->desc08()->m62(self);
     switch (self->state) {
-    case 0:
-    case 16:
+    case AGENT_STATE_DECIDE:
+    case AGENT_STATE_HURT:
         break;
-    case 1:
-    case 2:
+    case AGENT_STATE_PATROL:
+    case AGENT_STATE_IDLE:
         if (HasAnimationDrivenAttachment(self) != 0)
             FaceAgentFromAnimationMotion(self);
         break;
-    case 3:
+    case AGENT_STATE_PATROL_ACTION:
         if (self->mainPlayer != 0) {
             f32 out[3];
             f32 zero = 0.0f;
@@ -1148,15 +1151,15 @@ void UpdateAgentState(Agent* self)
         }
         ScheduleItemTimeouts((StateResetGroup*)(((StateResetObject*)self->stateObject)->group));
         break;
-    case 4:
-    case 5:
-    case 12:
+    case AGENT_STATE_RETURN:
+    case AGENT_STATE_GO_TO_SEARCH:
+    case AGENT_STATE_CHASE:
         FaceAgentAlongPath(self);
         break;
-    case 7:
-    case 10:
-    case 13:
-    case 14:
+    case AGENT_STATE_NOTICE:
+    case AGENT_STATE_TAUNT:
+    case AGENT_STATE_FACE_TARGET:
+    case AGENT_STATE_ATTACK:
         FaceAgentTowardGoalPoint(self);
         break;
     }
@@ -1213,11 +1216,11 @@ void LeaveAgentState(Agent* self, s32 mode)
     self->facingLocked = 0;
     self->stateLocked = 0;
     self->loopBackArmed = 0;
-    for (i = 0; i < self->meshKeyCount; i++) {
-        ((BaseObject*)self->meshKeys[i].obj)->desc->m03((BaseObject*)self->meshKeys[i].obj);
+    for (i = 0; i < self->attackPartCount; i++) {
+        ((BaseObject*)self->attackParts[i].obj)->desc->m03((BaseObject*)self->attackParts[i].obj);
     }
     switch (self->state) {
-    case 1:
+    case AGENT_STATE_PATROL:
         if (self->mainPlayer != 0 && mode != 2) {
             self->savedClipTime = self->mainPlayer->time;
             self->savedClipSpeed = self->mainPlayer->speed;
@@ -1225,7 +1228,7 @@ void LeaveAgentState(Agent* self, s32 mode)
             self->mainPlayer = 0;
         }
         break;
-    case 3:
+    case AGENT_STATE_PATROL_ACTION:
         if (self->mainPlayer != 0) {
             StopAnimationPlayer(self->mainPlayer);
             self->mainPlayer = 0;
@@ -1237,17 +1240,17 @@ void LeaveAgentState(Agent* self, s32 mode)
             self->resumeTime = self->savedClipTime;
         }
         break;
-    case 14:
-        self->targetReadyTime = g_gameTime[0] + RandomFloatInRange(self->retargetDelayMin, self->retargetDelayMax);
+    case AGENT_STATE_ATTACK:
+        self->nextAttackTime = g_gameTime[0] + RandomFloatInRange(self->attackCooldownMin, self->attackCooldownMax);
         break;
-    case 11:
+    case AGENT_STATE_DEFEATED:
         self->state = mode;
         InitContactPairFlags(g_currentWorld, self);
-    case 16:
+    case AGENT_STATE_HURT:
         self->contactsDisabled = 0;
         break;
-    case 8:
-        self->state8Deadline = 3.4028235e+38f;
+    case AGENT_STATE_LOSE_TARGET:
+        self->loseTargetTime = 3.4028235e+38f;
         break;
     }
     if (self->statePlayer != 0) {
@@ -1293,19 +1296,19 @@ void EnterAgentState(Agent* self, s32 evt, Animation* arg)
     self->desc08()->m5E(self, 1);
 
     switch (self->state) {
-    case 2:
+    case AGENT_STATE_IDLE:
         if (self->mainPlayer != 0) {
             SetAnimationPlayerSpeed(self->mainPlayer, 1.0f);
         } else {
             SetAgentFacingAngles(self, self->v1D0.z, 0.0f);
         }
         break;
-    case 3:
+    case AGENT_STATE_PATROL_ACTION:
         if (((StateResetObject*)self->stateObject)->id2D0 == 2) {
             CreateAgentAnimationPlayer(self);
         }
         break;
-    case 1:
+    case AGENT_STATE_PATROL:
         if (((Animation*)self->mainClip) != 0 && evt != 2) {
             Attachment* v;
             CreateAnimationPlayerWithoutPresetTargets(((Animation*)self->mainClip), self, self->resumeTime, self->savedClipSpeed, 1, &self->mainPlayer);
@@ -1318,12 +1321,12 @@ void EnterAgentState(Agent* self, s32 evt, Animation* arg)
             }
         }
         break;
-    case 11: {
+    case AGENT_STATE_DEFEATED: {
         Quad4 vec;
         s32 count;
         BaseObject** list;
-        TransformPointBetweenFrames(self, 0, (Vec4*)self->scatterPoint, (Vec4*)&vec);
-        ScatterObjectsAtPoint((ScatterController*)g_scatterController, &vec, self->scatterCount, self->scatterHoldsCounts);
+        TransformPointBetweenFrames(self, 0, (Vec4*)self->coinDropOffset, (Vec4*)&vec);
+        ScatterObjectsAtPoint((ScatterController*)g_scatterController, &vec, self->coinDropCount, self->coinDropKeepsCountdowns);
         InitContactPairFlags(g_currentWorld, self);
         if (((Animation*)self->mainClip) != 0) {
             s32 i;
@@ -1336,7 +1339,7 @@ void EnterAgentState(Agent* self, s32 evt, Animation* arg)
             }
             PopBackMemoryMark();
         }
-        SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);
+        SetFlagTableBit((FlagTable*)g_flagTable, self->defeatedFlagIndex);
         if (((BaseObject*)self->target) != 0) {
             ((BaseObject*)self->target)->desc->m18(((BaseObject*)self->target), self);
             self->target = 0;
@@ -1351,26 +1354,26 @@ void EnterAgentState(Agent* self, s32 evt, Animation* arg)
         self->contactsDisabled = 1;
         break;
     }
-    case 16:
+    case AGENT_STATE_HURT:
         self->contactsDisabled = 1;
         self->hitsLeft--;
         break;
-    case 6:
-        self->state6Deadline = 3.4028235e+38f;
-        SetAgentFacingAngles(self, self->placeHeading, 0.0f);
+    case AGENT_STATE_SEARCH:
+        self->searchEndTime = 3.4028235e+38f;
+        SetAgentFacingAngles(self, self->searchHeading, 0.0f);
         break;
-    case 7:
-        self->rosterWaitTime = 3.4028235e+38f;
+    case AGENT_STATE_NOTICE:
+        self->alertReactTime = 3.4028235e+38f;
         break;
-    case 10:
-        self->clip10Deadline = 3.4028235e+38f;
+    case AGENT_STATE_TAUNT:
+        self->tauntTime = 3.4028235e+38f;
         break;
     }
 
     if (tgt != 0) {
         f32 w;
         s32 mode;
-        if (self->state == 2 && self->usesStartPhase != 0) {
+        if (self->state == AGENT_STATE_IDLE && self->usesStartPhase != 0) {
             f32 t = self->startPhase;
             w = (0.0f <= t) ? t : RandomFloatInRange(0.0f, 1.0f);
         } else {
@@ -1418,23 +1421,23 @@ void EnterAgentState(Agent* self, s32 evt, Animation* arg)
     }
 
     switch (self->state) {
-    case 1:
-    case 4:
-    case 5:
-    case 12:
+    case AGENT_STATE_PATROL:
+    case AGENT_STATE_RETURN:
+    case AGENT_STATE_GO_TO_SEARCH:
+    case AGENT_STATE_CHASE:
         FaceAgentAlongPath(self);
         break;
-    case 7:
-    case 10:
-    case 13:
-    case 14:
+    case AGENT_STATE_NOTICE:
+    case AGENT_STATE_TAUNT:
+    case AGENT_STATE_FACE_TARGET:
+    case AGENT_STATE_ATTACK:
         FaceAgentTowardGoalPoint(self);
         break;
     }
 }
 
 // The state of the agent's keeper (3 when it has none).
-s32 GetAgentRosterState(Agent* self) { if (!self->roster) return 3; return ((ItemKeeper*)self->roster)->state; }
+s32 GetAgentSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE_EMPTY; return ((AgentSquad*)self->squad)->state; }
 
 #include "object_message.h"
 struct TrackedNodeOffer;
@@ -1468,7 +1471,7 @@ s32 HandleAgentObjectEvent(Agent* self, AgentHit* ev)
     if (self->requestsBlocked != 0) {
         return 1;
     }
-    if (self->targetSet != 0 && (ev->obj->desc->flags & 2) != 0 && IsObjectInPool((ObjectPool*)self->targetSet, (Collider*)ev->obj) != 0) {
+    if (self->projectilePool != 0 && (ev->obj->desc->flags & 2) != 0 && IsObjectInPool((ObjectPool*)self->projectilePool, (Collider*)ev->obj) != 0) {
         return 1;
     }
     s32 handled = HandleObjectEvent(self, (ObjectEvent*)ev);
@@ -1548,7 +1551,7 @@ s32 IsAgentRequestBlocked(Agent* self, s32 unused1) { return self->requestsBlock
 
 void StopAnimationPlayer(AnimationPlayer* self);
 
-// Acts on the agent's request bits: bit 1 ends the state player (in state 0xB it parks it at its
+// Acts on the agent's request bits: bit 1 ends the state player (once defeated it parks it at its
 // end instead), bit 0 changes to the requested state.
 void ApplyPendingAgentChanges(Agent* self) {
     if (self->requestBits == 0) {
@@ -1556,7 +1559,7 @@ void ApplyPendingAgentChanges(Agent* self) {
     }
     if (self->requestBits & 2) {
         if (self->statePlayer != 0) {
-            if (self->state != 0xB) {
+            if (self->state != AGENT_STATE_DEFEATED) {
                 StopAnimationPlayer(self->statePlayer);
                 self->statePlayer = 0;
             } else {
@@ -1636,22 +1639,22 @@ s32 TestAgentTargetContact(Agent* self, s32 key, Collider* other)
     if (key != (s32)self->target)
         return 0;
     switch (self->state) {
-    case 10:
-    case 11:
-    case 16:
+    case AGENT_STATE_TAUNT:
+    case AGENT_STATE_DEFEATED:
+    case AGENT_STATE_HURT:
         goto ret0;
-    case 12:
-    case 13:
-    case 14:
+    case AGENT_STATE_CHASE:
+    case AGENT_STATE_FACE_TARGET:
+    case AGENT_STATE_ATTACK:
         goto ret1;
     }
     if (!other)
         goto ret0;
     if (other->root == self->root)
         goto ret1;
-    if (!self->targetSet)
+    if (!self->projectilePool)
         goto ret0;
-    if (!IsObjectInPool((ObjectPool*)self->targetSet, other))
+    if (!IsObjectInPool((ObjectPool*)self->projectilePool, other))
         goto ret0;
 ret1:
     return 1;
@@ -1696,15 +1699,15 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         self->stateObject = obj;
         obj->desc->m17(obj, self);
         self->requestBits |= 1;
-        self->requestedState = 3;
+        self->requestedState = AGENT_STATE_PATROL_ACTION;
         s32 state;
         s32 id = ((StateResetObject*)self->stateObject)->id2E0;
-        ItemKeeper* keeper;
-        if (id != -1 && (keeper = (ItemKeeper*)self->roster) != 0) {
+        AgentSquad* keeper;
+        if (id != -1 && (keeper = (AgentSquad*)self->squad) != 0) {
             if (keeper->selectedId == -1) {
                 keeper->selectedId = id;
             }
-            state = ((ItemKeeper*)self->roster)->selectedId == ((StateResetObject*)self->stateObject)->id2E0 ? 1 : 2;
+            state = ((AgentSquad*)self->squad)->selectedId == ((StateResetObject*)self->stateObject)->id2E0 ? 1 : 2;
         } else {
             state = 2;
         }
@@ -1717,12 +1720,12 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         }
         switch (msg->code) {
         case 2:
-            if (self->state == 3) {
+            if (self->state == AGENT_STATE_PATROL_ACTION) {
                 CreateAgentAnimationPlayer(self);
             }
             break;
         case 0:
-            self->requestedState = 1;
+            self->requestedState = AGENT_STATE_PATROL;
             self->requestBits |= 1;
             break;
         }
@@ -1819,12 +1822,12 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
             self->requestsBlocked = 0;
             break;
         case 0x1A5: {
-            ObjectPool* g = (ObjectPool*)self->targetSet;
+            ObjectPool* g = (ObjectPool*)self->projectilePool;
             if (g != 0) {
                 if (g->id50 == -1) {
                     g->fE0 = self->desc08()->m62(self);
                 }
-                LaunchChosenPoolObject((ObjectPool*)self->targetSet, 1);
+                LaunchChosenPoolObject((ObjectPool*)self->projectilePool, 1);
             }
             break;
         }
@@ -1860,18 +1863,18 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
             nearer += closer;
         }
         if (nearer == 0) {
-            self->clip10Deadline = g_gameClock[1] + *(f32*)&self->clip10DelayMin;
+            self->tauntTime = g_gameClock[1] + *(f32*)&self->tauntDelayMin;
         } else {
             f32 r = RandomFloatInRange((f32)(nearer - 1) / (f32)count, (f32)nearer / (f32)count);
-            self->clip10Deadline = g_gameClock[1] + (1.0f - r) * *(f32*)&self->clip10DelayMin + r * self->clip10DelayMax;
+            self->tauntTime = g_gameClock[1] + (1.0f - r) * *(f32*)&self->tauntDelayMin + r * self->tauntDelayMax;
         }
         break;
     }
     }
 }
 
-// Slot 0x170 of the agent: always 2, the answer PollItemKeeperMembers takes as an immediate yes.
-s32 AnswerAgentRosterPoll(void)
+// Slot 0x170 of the agent: always 2, the answer AreAgentSquadMembersDoneSearching takes as an immediate yes.
+s32 AnswerAgentSearchPoll(void)
 {
     return 2;
 }
@@ -1889,7 +1892,7 @@ static inline f32 Limit(f32 g, f32 lo, f32 hi)
 // for objects of flag 8), its distance is inside the target range, its bearing (scaled by a curve
 // of the distance) is within targetAngleLimit, the retarget time has passed and the target pool, if
 // any, has an object to choose.
-s32 IsAgentTargetInRange(Agent* self)
+s32 CanAgentAttackTarget(Agent* self)
 {
     SwitchedCollider* target = (SwitchedCollider*)self->desc08()->m62(self);
     if (target == 0) {
@@ -1901,19 +1904,19 @@ s32 IsAgentTargetInRange(Agent* self)
         }
     }
     f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(target->v140))));
-    if (IsInsideRange((ValueRange*)&self->targetRangeMin, dist) == 0) {
+    if (IsInsideRange((ValueRange*)&self->attackRangeMin, dist) == 0) {
         return 0;
     }
     f32 bearing = __builtin_fabsf(ComputeAgentTargetBearing(self));
     f32 g = g_agentTargetRangeCoefficients.c[0] + dist * (g_agentTargetRangeCoefficients.c[1] + dist * g_agentTargetRangeCoefficients.c[2]);
     g = Limit(g, g_unitRange[0], g_unitRange[1]);
-    if (self->targetAngleLimit < g * bearing) {
+    if (self->attackAngleLimit < g * bearing) {
         return 0;
     }
-    if (g_gameTime[0] < self->targetReadyTime) {
+    if (g_gameTime[0] < self->nextAttackTime) {
         return 0;
     }
-    if (self->targetSet != 0 && HasObjectPoolChoice((ObjectPool*)self->targetSet) == 0) {
+    if (self->projectilePool != 0 && HasObjectPoolChoice((ObjectPool*)self->projectilePool) == 0) {
         return 0;
     }
     return 1;
@@ -2029,10 +2032,10 @@ void SetAgentMemberGroupId(Agent* self, s32 v)
 }
 
 // Script built-in: stores the target set id that StartAgent looks up; targets must be in that set.
-void SetAgentTargetSetId(Agent* self, s32 v)
+void SetAgentProjectilePoolId(Agent* self, s32 v)
 {
-    self->targetSetId = v;
-    self->hasTargetSetId = 1;
+    self->projectilePoolId = v;
+    self->hasProjectilePoolId = 1;
 }
 
 
@@ -2058,12 +2061,12 @@ void ResolveAgentSecondaryClips(Agent* self)
 
 // Adds a mesh key object and a message kind to the agent's list of at most 4;
 // CollideAgentWithObject tests each entry.
-void AddAgentMeshKey(Agent* self, s32 a, s32 b)
+void AddAgentAttackPart(Agent* self, s32 a, s32 b)
 {
-    u32 n = self->meshKeyCount;
+    u32 n = self->attackPartCount;
     if (n < 4) {
-        self->meshKeyCount = n + 1;
-        AgentMeshKey* e = &self->meshKeys[n];
+        self->attackPartCount = n + 1;
+        AgentMeshKey* e = &self->attackParts[n];
         e->key = a;
         e->messageKind = b;
     }
@@ -2095,8 +2098,8 @@ void SetAgentPathObjectId(Agent* self, s32 index)
 void* SelectAgentTarget(Agent* self)
 {
     void* s0;
-    if (self->primaryTarget != 0) {
-        s0 = self->primaryTarget;
+    if (self->decoyTarget != 0) {
+        s0 = self->decoyTarget;
     } else if (self->hasSecondaryTarget != 0) {
         s0 = self->secondaryTarget;
     } else {
@@ -2176,9 +2179,9 @@ void PickAgentSecondaryTarget(Agent* self)
 }
 
 // Sets the primary target, the first choice of SelectAgentTarget.
-void SetAgentPrimaryTarget(Agent* self, void* value)
+void SetAgentDecoyTarget(Agent* self, void* value)
 {
-    self->primaryTarget = value;
+    self->decoyTarget = value;
 }
 
 
@@ -2212,12 +2215,12 @@ void ClampAgentContactLimit(Agent* self, s32 flags, ContactLimit03* out)
     if (self->contactsDisabled != 0) { if ((flags & 0x12) == 0x12) { if (0.7f < out->contact->normal.z) { out->limit = 0; } } } }
 
 // Sets the target angle limit from degrees (stored in radians).
-void SetAgentAngleLimitDegrees(Agent* self, f32 value) { self->targetAngleLimit = value * 0.017453294f; }
+void SetAgentAttackAngleDegrees(Agent* self, f32 value) { self->attackAngleLimit = value * 0.017453294f; }
 
 
 void AddAgentStateTrigger(Agent* self, StateTrigger* value)
 {
-    AddItemKeeperStateTrigger((ItemKeeper*)self->roster, value);
+    AddAgentSquadStateTrigger((AgentSquad*)self->squad, value);
 }
 
 // Adds a group of four clip ids (at most 8 groups); EnterAgentState looks for the old and new clip
@@ -2230,7 +2233,7 @@ s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // The agent's collision callback: adds a probe contact unless contacts are disabled and, for its
 // own target (or a parentless object of kind 0x4C), adds the mesh contacts between each attached
-// mesh key object and the other collider into hitContacts, which DispatchAgentContactHits reads.
+// mesh key object and the other collider into hitContacts, which DeliverAgentAttackHits reads.
 void CollideAgentWithObject(Agent* a0, Collider* a1, s32 a2, FaceRef* a3, u8* a4, void* a5)
 {
     if (a0->contactsDisabled == 0) {
@@ -2244,15 +2247,15 @@ void CollideAgentWithObject(Agent* a0, Collider* a1, s32 a2, FaceRef* a3, u8* a4
             return;
         }
     }
-    for (s32 i = 0; i < a0->meshKeyCount; i++) {
-        AgentMeshKey* e = &a0->meshKeys[i];
+    for (s32 i = 0; i < a0->attackPartCount; i++) {
+        AgentMeshKey* e = &a0->attackParts[i];
         if (IsObjectAttached((Collider*)e->obj) != 0) {
             if (a1->flags538 & 0x10000000000ULL) {
                 AddMeshContacts(a1, a1->radius3CC, &a1->v140, (Collider*)e->obj,
                               ((Collider*)e->obj)->tree.count,
-                              (FaceRef*)((Collider*)e->obj)->tree.nodes, 0, (PooledContact**)&a0->hitContacts);
+                              (FaceRef*)((Collider*)e->obj)->tree.nodes, 0, (PooledContact**)&a0->attackContacts);
             } else if (a3 != 0) {
-                CreateMeshPairContacts((Collider*)e->obj, a1, a2, a3, a4, (PooledContact**)&a0->hitContacts);
+                CreateMeshPairContacts((Collider*)e->obj, a1, a2, a3, a4, (PooledContact**)&a0->attackContacts);
             }
         }
     }
@@ -2287,19 +2290,19 @@ inline void InitAgentContactQuery(NodeQuery* q, Agent* self, Collider* part)
 // objects makes with another object, it sends that object an owner message (for a launch it sets
 // launchVelocity, boosted and clamped from the part's motion) or else runs a node query, then frees
 // the contacts. Skipped briefly after the player has just attacked this agent.
-void DispatchAgentContactHits(Agent* self)
+void DeliverAgentAttackHits(Agent* self)
 {
     void* target = self->desc08()->m62(self);
     if (target == 0) {
         return;
     }
     if (self->contactsDisabled == 0) {
-        BodyContact* head = self->hitContacts;
+        BodyContact* head = self->attackContacts;
         if (head == 0) {
             goto out;
         }
         Player* p = g_player;
-        if (target == p || target == self->primaryTarget) {
+        if (target == p || target == self->decoyTarget) {
             if (self->sparePlayerContacts == 0) {
                 void* h = p->aimTarget;
                 if (h != 0) {
@@ -2332,13 +2335,13 @@ void DispatchAgentContactHits(Agent* self)
             s32 j = (c->end[0].body != (Collider*)self);
             s32 i;
             AgentMeshKey* e;
-            for (i = 0; i < self->meshKeyCount; i++) {
-                e = &self->meshKeys[i];
+            for (i = 0; i < self->attackPartCount; i++) {
+                e = &self->attackParts[i];
                 if (e->obj == c->end[j].part && IsObjectAttached((Collider*)e->obj) != 0) {
                     break;
                 }
             }
-            if (i < self->meshKeyCount) {
+            if (i < self->attackPartCount) {
                 ContactEnd03* other = &c->end[1 - j];
                 Collider* part = other->part;
                 OwnerMessage msg;
@@ -2369,23 +2372,23 @@ void DispatchAgentContactHits(Agent* self)
                     q.kind = 2;
                     FindNodeForQuery(&q, 0, 0);
                 }
-                for (i = 0; i < self->meshKeyCount; i++) {
-                    ((BaseObject*)self->meshKeys[i].obj)->desc->m03((BaseObject*)self->meshKeys[i].obj);
+                for (i = 0; i < self->attackPartCount; i++) {
+                    ((BaseObject*)self->attackParts[i].obj)->desc->m03((BaseObject*)self->attackParts[i].obj);
                 }
                 break;
             }
         }
     }
 out:
-    FreePooledContactChain(self->world, self->hitContacts);
-    self->hitContacts = 0;
+    FreePooledContactChain(self->world, self->attackContacts);
+    self->attackContacts = 0;
 }
 
 void StopAnimationPlayer(AnimationPlayer* self);
 void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos,
                    Vec4* outDir);
 
-// Replaces the agent's main clip: ends the running player, asks for a state change when the roster
+// Replaces the agent's main clip: ends the running player, asks for a state change when the squad
 // state is 0, and seeks the new clip to the point nearest the agent.
 void SetAgentMainClip(Agent* self, void* value)
 {
@@ -2400,8 +2403,8 @@ void SetAgentMainClip(Agent* self, void* value)
         self->mainPlayer = 0;
     }
     self->mainClip = value;
-    if (GetAgentRosterState(self) == 0) {
-        self->requestedState = 0;
+    if (GetAgentSquadState(self) == AGENT_SQUAD_STATE_CALM) {
+        self->requestedState = AGENT_STATE_DECIDE;
         self->requestBits = self->requestBits | 1;
     }
     p = self->mainClip;
@@ -2417,7 +2420,7 @@ s32 RequestAgentLaunch(Agent* self, void* source, TrackedNodeOffer* offer)
 }
 
 // Slot 0x16C of the agent: always 0 (subclasses override it).
-s32 IsAgentFree(void)
+s32 CanAgentSeeTarget(void)
 {
     return 0;
 }
@@ -2438,7 +2441,7 @@ s32 IsObjectOfKind(BaseObject* list, s32 key);
 // by target mode: mode 3 under some world save bits, modes 0 and 1 by the side of the agent the
 // player's heading axis points to (unless the object it holds says otherwise), mode 2 in
 // sub-state 0x10.
-s32 IsPlayerUntargetableByAgent(Agent* self)
+s32 IsPlayerHiddenFromAgent(Agent* self)
 {
     Player* t = (Player*)self->desc08()->m62(self);
     if (IsObjectOfKind(t, 7) == 0) {
@@ -2517,7 +2520,7 @@ void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 // Creates a keeper record (class 0x89) and queues GroupAnimationEventObjects on it; StartAgent
 // calls it.
-void* CreateItemKeeper(void* a0)
+void* CreateAgentSquad(void* a0)
 {
     void* obj = CreateTypedRecord(0x89, a0, 0, 0x436, -1);
     AppendQueuedCall(g_currentWorld, (void*)GroupAnimationEventObjects, obj, 0, 0);
@@ -2526,7 +2529,7 @@ void* CreateItemKeeper(void* a0)
 
 
 // Slot 0 of the keeper: base init and the selected id set to -1.
-void InitItemKeeper(ItemKeeper* self)
+void InitAgentSquad(AgentSquad* self)
 {
     InitObject(self);
     self->selectedId = -1;
@@ -2535,44 +2538,44 @@ void InitItemKeeper(ItemKeeper* self)
 
 // Adds an agent to the keeper's list of at most 16, setting the keeper to state 0 when the list was
 // empty.
-void AddItemKeeperMember(ItemKeeper* self, Agent* value)
+void AddAgentSquadMember(AgentSquad* self, Agent* value)
 {
     u32 n;
 
-    if (self->owned.count == 0) {
-        SetItemKeeperState(self, 0);
+    if (self->members.count == 0) {
+        SetAgentSquadState(self, AGENT_SQUAD_STATE_CALM);
     }
-    n = self->owned.count;
+    n = self->members.count;
     if (n < 0x10) {
-        self->owned.found[n] = value;
-        self->owned.count = n + 1;
+        self->members.found[n] = value;
+        self->members.count = n + 1;
     }
 }
 
 // Adds a wanted id to the keeper's owned group while it has fewer than 16.
-void AddOwnedWantedId(ItemKeeper* self, s32 value) { u32 i = self->owned.wantedCount; if (i < 16) { self->owned.wanted[i] = value; self->owned.wantedCount = i + 1; } }
+void AddAgentSquadMemberId(AgentSquad* self, s32 value) { u32 i = self->members.wantedCount; if (i < 16) { self->members.wanted[i] = value; self->members.wantedCount = i + 1; } }
 
 // Adds a wanted id to the keeper's listed group while it has fewer than 16.
-void AddListedWantedId(ItemKeeper* self, s32 value) { u32 i = self->listed.wantedCount; if (i < 16) { self->listed.wanted[i] = value; self->listed.wantedCount = i + 1; } }
+void AddAgentSquadSearchSpotId(AgentSquad* self, s32 value) { u32 i = self->searchSpots.wantedCount; if (i < 16) { self->searchSpots.wanted[i] = value; self->searchSpots.wantedCount = i + 1; } }
 
 
 // Removes an agent from the keeper's member list and sets the keeper to state 3 when none are left.
-void RemoveItemKeeperMember(ItemKeeper* self, Agent* value)
+void RemoveAgentSquadMember(AgentSquad* self, Agent* value)
 {
     s32 i = 0;
-    if (self->owned.count > 0) {
-        for (; i < self->owned.count; i++) {
-            if (self->owned.found[i] == value) break;
+    if (self->members.count > 0) {
+        for (; i < self->members.count; i++) {
+            if (self->members.found[i] == value) break;
         }
-        if (i >= self->owned.count) return;
-        s32 n = self->owned.count;
+        if (i >= self->members.count) return;
+        s32 n = self->members.count;
         if (i < n) {
             s32 m = n - 1;
-            self->owned.count = m;
-            Agent** d = &self->owned.found[i];
+            self->members.count = m;
+            Agent** d = &self->members.found[i];
             CopyMemory(d, d + 1, (m - i) * 4);
-            if (self->owned.count <= 0) {
-                SetItemKeeperState(self, 3);
+            if (self->members.count <= 0) {
+                SetAgentSquadState(self, AGENT_SQUAD_STATE_EMPTY);
             }
         }
     }
@@ -2580,29 +2583,29 @@ void RemoveItemKeeperMember(ItemKeeper* self, Agent* value)
 
 
 
-// Resolves the item keeper's lists of wanted ids into agents: each found object of the owned list
-// is added to its members and told its roster, and each of the listed list is added to the keeper's
+// Resolves the squad's lists of wanted ids into agents: each found object of the owned list
+// is added to its members and told its squad, and each of the listed list is added to the keeper's
 // list, up to 16 of each.
-void FindWantedItems(ItemKeeper* a0)
+void ResolveAgentSquadIds(AgentSquad* a0)
 {
-    for (s32 i = 0; i < a0->owned.wantedCount; i++) {
-        Agent* r = (Agent*)FindFirstObjectByIdMode4(g_currentWorld, a0->owned.wanted[i], a0);
+    for (s32 i = 0; i < a0->members.wantedCount; i++) {
+        Agent* r = (Agent*)FindFirstObjectByIdMode4(g_currentWorld, a0->members.wanted[i], a0);
         if (r != 0) {
-            s32 n = a0->owned.count;
+            s32 n = a0->members.count;
             if ((u32)n < 16) {
-                a0->owned.found[n] = r;
-                a0->owned.count = n + 1;
-                r->roster = a0;
+                a0->members.found[n] = r;
+                a0->members.count = n + 1;
+                r->squad = a0;
             }
         }
     }
-    for (s32 i = 0; i < a0->listed.wantedCount; i++) {
-        Agent* r = (Agent*)FindFirstObjectByIdMode4(g_currentWorld, a0->listed.wanted[i], a0);
+    for (s32 i = 0; i < a0->searchSpots.wantedCount; i++) {
+        Agent* r = (Agent*)FindFirstObjectByIdMode4(g_currentWorld, a0->searchSpots.wanted[i], a0);
         if (r != 0) {
-            s32 n = a0->listed.count;
+            s32 n = a0->searchSpots.count;
             if ((u32)n < 16) {
-                a0->listed.found[n] = r;
-                a0->listed.count = n + 1;
+                a0->searchSpots.found[n] = r;
+                a0->searchSpots.count = n + 1;
                             }
         }
     }
@@ -2624,7 +2627,7 @@ void GatherAnimationEventObjects(Animation* self, BaseObject* ctx, s32* outCount
 // Groups the state objects that the members' main clips refer to: for each member agent it gathers
 // the objects its clip triggers and gives each its own timeout group (owned by the keeper), putting
 // objects with the same id (id2E0) of later members into the same group.
-void GroupAnimationEventObjects(ItemKeeper* self)
+void GroupAnimationEventObjects(AgentSquad* self)
 {
     GatheredStateResetObjects* arr;
     s32 i;
@@ -2633,14 +2636,14 @@ void GroupAnimationEventObjects(ItemKeeper* self)
     s32 m;
 
     PushBackMemoryMark();
-    arr = (GatheredStateResetObjects*)AllocateZeroedBackMemory(self->owned.count * 8);
-    for (i = 0; i < self->owned.count; i++) {
-        Agent* agent = self->owned.found[i];
+    arr = (GatheredStateResetObjects*)AllocateZeroedBackMemory(self->members.count * 8);
+    for (i = 0; i < self->members.count; i++) {
+        Agent* agent = self->members.found[i];
         if (agent->mainClip != 0) {
             GatherAnimationEventObjects((Animation*)agent->mainClip, agent, &arr[i].count, (BaseObject***)&arr[i].items);
         }
     }
-    for (i = 0; i < self->owned.count; i++) {
+    for (i = 0; i < self->members.count; i++) {
         GatheredStateResetObjects* e = &arr[i];
         for (j = 0; j < e->count; j++) {
             StateResetObject* node = e->items[j];
@@ -2649,7 +2652,7 @@ void GroupAnimationEventObjects(ItemKeeper* self)
                 ((ItemTimeoutGroup*)node->group)->keeper = self;
                 AppendToSmallList((StateResetGroup*)node->group, node);
                 if (node->id2E0 != -1) {
-                    for (k = i + 1; k < self->owned.count; k++) {
+                    for (k = i + 1; k < self->members.count; k++) {
                         GatheredStateResetObjects* e2 = &arr[k];
                         for (m = 0; m < e2->count; m++) {
                             StateResetObject* item = e2->items[m];
@@ -2669,12 +2672,12 @@ void GroupAnimationEventObjects(ItemKeeper* self)
 void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
 
 
-// Queues UpdateItemKeeper on the world once, unless the keeper is in state 3 or already queued;
+// Queues UpdateAgentSquad on the world once, unless the keeper is in state 3 or already queued;
 // UpdateAgent calls it.
-void QueueItemKeeperUpdate(ItemKeeper* a0)
+void QueueAgentSquadUpdate(AgentSquad* a0)
 {
-    ItemKeeper* self = a0;
-    if (self->state == 3) {
+    AgentSquad* self = a0;
+    if (self->state == AGENT_SQUAD_STATE_EMPTY) {
         return;
     }
     if (self->queued != 0) {
@@ -2684,34 +2687,34 @@ void QueueItemKeeperUpdate(ItemKeeper* a0)
         s32 one = 1;
         void* owner = *(void**)&g_currentWorld;
         self->queued = one;
-        AppendQueuedCall((World*)owner, (void*)(void (*)(void*))UpdateItemKeeper, self, -1, 0);
+        AppendQueuedCall((World*)owner, (void*)(void (*)(void*))UpdateAgentSquad, self, -1, 0);
     }
 }
 
 // The target (slot 98) of the keeper's first member.
-void* GetItemKeeperTarget(ItemKeeper* self)
+void* GetAgentSquadTarget(AgentSquad* self)
 {
-    Agent* item = self->owned.found[0];
+    Agent* item = self->members.found[0];
     return item->desc08()->m62(item);
 }
 
 
 
 // The keeper's queued update: unless in state 3, records whether any member is free and changes
-// state until ChooseItemKeeperState keeps the current one.
-void UpdateItemKeeper(ItemKeeper* self)
+// state until ChooseAgentSquadState keeps the current one.
+void UpdateAgentSquad(AgentSquad* self)
 {
     s32 v;
 
     self->queued = 0;
-    if (self->state != 3) {
-        self->anyFree = IsAnyItemKeeperMemberFree(self);
+    if (self->state != AGENT_SQUAD_STATE_EMPTY) {
+        self->targetSeen = DoesAnyAgentSquadMemberSeeTarget(self);
         for (;;) {
-            v = ChooseItemKeeperState(self);
+            v = ChooseAgentSquadState(self);
             if (v == self->state) {
                 break;
             }
-            SetItemKeeperState(self, v);
+            SetAgentSquadState(self, v);
         }
     }
 }
@@ -2721,38 +2724,38 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 
-// Chooses the item keeper's next state (0, 1 or 2) from whether any member is free: state 0 goes to
+// Chooses the squad's next state (0, 1 or 2) from whether any member is free: state 0 goes to
 // 2 when one is (with a sound if no member is of kind 9), state 1 to 2 when one is free or to 0
 // when the members' poll succeeds, and state 2 back to 1 when none is.
-s32 ChooseItemKeeperState(ItemKeeper* self)
+s32 ChooseAgentSquadState(AgentSquad* self)
 {
     s32 state = self->state;
     s32 i;
 
     switch (state) {
-    case 0:
-        if (self->anyFree != 0) {
-            for (i = 0; i < self->owned.count; i++) {
-                if (IsObjectOfKind(self->owned.found[i], 9) == 0) {
+    case AGENT_SQUAD_STATE_CALM:
+        if (self->targetSeen != 0) {
+            for (i = 0; i < self->members.count; i++) {
+                if (IsObjectOfKind(self->members.found[i], 9) == 0) {
                     break;
                 }
             }
-            if (i >= self->owned.count) {
+            if (i >= self->members.count) {
                 StartSoundEffect(0x3F, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             }
-            state = 2;
+            state = AGENT_SQUAD_STATE_ALERTED;
         }
         break;
-    case 1:
-        if (self->anyFree != 0) {
-            state = 2;
-        } else if (PollItemKeeperMembers(self) != 0) {
-            state = 0;
+    case AGENT_SQUAD_STATE_SEARCHING:
+        if (self->targetSeen != 0) {
+            state = AGENT_SQUAD_STATE_ALERTED;
+        } else if (AreAgentSquadMembersDoneSearching(self) != 0) {
+            state = AGENT_SQUAD_STATE_CALM;
         }
         break;
-    case 2:
-        if (self->anyFree == 0) {
-            state = 1;
+    case AGENT_SQUAD_STATE_ALERTED:
+        if (self->targetSeen == 0) {
+            state = AGENT_SQUAD_STATE_SEARCHING;
         }
         break;
     }
@@ -2760,12 +2763,12 @@ s32 ChooseItemKeeperState(ItemKeeper* self)
 }
 
 // True when some member answers that it is free; the keeper then also takes its target's position.
-s32 IsAnyItemKeeperMemberFree(ItemKeeper* self)
+s32 DoesAnyAgentSquadMemberSeeTarget(AgentSquad* self)
 {
     s32 i = 0;
-    Agent** p = self->owned.found;
+    Agent** p = self->members.found;
     for (;;) {
-        if (!(i < self->owned.count)) {
+        if (!(i < self->members.count)) {
             return 0;
         }
         Agent* it = *p;
@@ -2775,25 +2778,25 @@ s32 IsAnyItemKeeperMemberFree(ItemKeeper* self)
         p++;
         i++;
     }
-    if (!(i < self->owned.count)) {
+    if (!(i < self->members.count)) {
         return 0;
     }
     {
-        PlacedObject* r = (PlacedObject*)GetItemKeeperTarget(self);
+        PlacedObject* r = (PlacedObject*)GetAgentSquadTarget(self);
         if (r != 0) {
-            self->targetPos = r->v140;
+            self->lastSeenTargetPos = r->v140;
         }
     }
     return 1;
 }
 
-// Asks every member for its roster answer: any 2 gives 1 at once, any 0 makes the result 0,
+// Asks every member for its search answer: any 2 gives 1 at once, any 0 makes the result 0,
 // otherwise 1.
-s32 PollItemKeeperMembers(ItemKeeper* a0)
+s32 AreAgentSquadMembersDoneSearching(AgentSquad* a0)
 {
     s32 result = 1;
-    for (s32 i = 0; i < a0->owned.count; i++) {
-        Agent* o = a0->owned.found[i];
+    for (s32 i = 0; i < a0->members.count; i++) {
+        Agent* o = a0->members.found[i];
         s32 v = o->desc08()->m58(o);
         switch (v) {
         case 1: break;
@@ -2805,13 +2808,13 @@ s32 PollItemKeeperMembers(ItemKeeper* a0)
 }
 
 // Adds a trigger to the keeper's list of at most 4 unless it is already in it.
-void AddItemKeeperStateTrigger(ItemKeeper* self, StateTrigger* value) { for (s32 i = 0; i < self->triggerCount; i++) if (value == self->triggers[i]) return; s32 i = self->triggerCount; if ((u32)i < 4) { s32 next = i + 1; self->triggers[i] = value; self->triggerCount = next; } }
+void AddAgentSquadStateTrigger(AgentSquad* self, StateTrigger* value) { for (s32 i = 0; i < self->triggerCount; i++) if (value == self->triggers[i]) return; s32 i = self->triggerCount; if ((u32)i < 4) { s32 next = i + 1; self->triggers[i] = value; self->triggerCount = next; } }
 
 void SetStateTriggerStateFromMessage(StateTrigger* object, s32 mode);
 
-// Passes a mode to each of the keeper's state triggers; SetItemKeeperState sends 1, 0 and 2 on
+// Passes a mode to each of the keeper's state triggers; SetAgentSquadState sends 1, 0 and 2 on
 // entering states 0, 2 and 3.
-void SetItemKeeperTriggerStates(ItemKeeper* self, s32 mode)
+void SetAgentSquadTriggerStates(AgentSquad* self, s32 mode)
 {
     for (s32 i = 0; i < self->triggerCount; i++) {
         SetStateTriggerStateFromMessage(self->triggers[i], mode);
@@ -2823,75 +2826,75 @@ extern f32 g_gameClock[];
 
 struct SoundLevelEntry;
 
-// Changes the item keeper's state. Leaving 2 removes its sound level and gives each member a random
+// Changes the squad's state. Leaving 2 removes its sound level and gives each member a random
 // state-8 deadline; leaving 1 gives each a random state-6 deadline. Entering 2 pushes the sound
 // level 0x6B and sets the trigger states and the members' fBF8 times, entering 1 assigns the
 // members' places, and 0 and 3 set the triggers' states to 1 and 2.
-void SetItemKeeperState(ItemKeeper* self, s32 ns)
+void SetAgentSquadState(AgentSquad* self, s32 ns)
 {
     s32 i;
     if (self->state == ns)
         return;
     switch (self->state) {
-    case 2:
-        RemoveSoundLevelAndRecompute((SoundLevelEntry*)self->soundLevel);
+    case AGENT_SQUAD_STATE_ALERTED:
+        RemoveSoundLevelAndRecompute((SoundLevelEntry*)self->alertSoundLevel);
         i = 0;
-        self->soundLevel = 0;
-        if (self->owned.count > 0) {
-            Agent** p = self->owned.found;
+        self->alertSoundLevel = 0;
+        if (self->members.count > 0) {
+            Agent** p = self->members.found;
             do {
                 Agent* it = *p;
                 f32 t = g_gameClock[1];
                 i++;
-                f32 r = RandomFloatInRange(g_agentState8DeadlineRange[0], g_agentState8DeadlineRange[1]);
-                it->state8Deadline = g_gameClock[1] + r;
+                f32 r = RandomFloatInRange(g_agentLoseTargetDelayRange[0], g_agentLoseTargetDelayRange[1]);
+                it->loseTargetTime = g_gameClock[1] + r;
                 p++;
-            } while (i < self->owned.count);
+            } while (i < self->members.count);
         }
         break;
-    case 1: {
+    case AGENT_SQUAD_STATE_SEARCHING: {
         s32 j = 0;
-        if (self->owned.count > 0) {
-            Agent** p = self->owned.found;
+        if (self->members.count > 0) {
+            Agent** p = self->members.found;
             do {
                 f32 t = g_gameClock[1];
                 j++;
-                f32 r = RandomFloatInRange(g_agentState6DeadlineRange[0], g_agentState6DeadlineRange[1]);
-                (*p)->state6Deadline = g_gameClock[1] + r;
+                f32 r = RandomFloatInRange(g_agentSearchTimeRange[0], g_agentSearchTimeRange[1]);
+                (*p)->searchEndTime = g_gameClock[1] + r;
                 p++;
-            } while (j < self->owned.count);
+            } while (j < self->members.count);
         }
         break;
     }
     }
     switch (ns) {
-    case 2:
+    case AGENT_SQUAD_STATE_ALERTED:
         i = 0;
-        self->soundLevel = PushSoundLevel(0x6B);
-        SetItemKeeperTriggerStates(self, 0);
-        if (self->owned.count > 0) {
-            Agent** p = self->owned.found;
+        self->alertSoundLevel = PushSoundLevel(0x6B);
+        SetAgentSquadTriggerStates(self, 0);
+        if (self->members.count > 0) {
+            Agent** p = self->members.found;
             do {
                 Agent* it = *p;
                 if (it->desc08()->m57(it) != 0) {
-                    it->rosterWaitTime = g_gameClock[1];
+                    it->alertReactTime = g_gameClock[1];
                 } else {
-                    f32 r = RandomFloatInRange(D_00274D10[0], D_00274D10[1]);
-                    it->rosterWaitTime = g_gameClock[1] + r;
+                    f32 r = RandomFloatInRange(g_agentAlertReactDelayRange[0], g_agentAlertReactDelayRange[1]);
+                    it->alertReactTime = g_gameClock[1] + r;
                 }
                 i++;
                 p++;
-            } while (i < self->owned.count);
+            } while (i < self->members.count);
         }
         break;
-    case 1:
-        AssignItemKeeperMemberPlaces(self);
+    case AGENT_SQUAD_STATE_SEARCHING:
+        AssignAgentSquadSearchSpots(self);
         break;
-    case 0:
-        SetItemKeeperTriggerStates(self, 1);
+    case AGENT_SQUAD_STATE_CALM:
+        SetAgentSquadTriggerStates(self, 1);
         break;
-    case 3:
-        SetItemKeeperTriggerStates(self, 2);
+    case AGENT_SQUAD_STATE_EMPTY:
+        SetAgentSquadTriggerStates(self, 2);
         break;
     }
     self->state = ns;
@@ -2907,22 +2910,22 @@ static inline s32 MinOfCounts(s32 a, s32 b)
 // Places the owned members: each of the first ones on the listed object nearest the target
 // (taken once, in a zeroed back-memory array), with its heading; the rest at random around the
 // target, on a ring whose radius grows with their count.
-void AssignItemKeeperMemberPlaces(ItemKeeper* self)
+void AssignAgentSquadSearchSpots(AgentSquad* self)
 {
     Vec4 offset;
     Mat3 rot;
     Vec4 pos;
     s32 i = 0;
     PushBackMemoryMark();
-    s32* used = (s32*)AllocateZeroedBackMemory(self->listed.count << 2);
-    while (i < MinOfCounts(self->owned.count, self->listed.count)) {
-        Agent* member = self->owned.found[i];
+    s32* used = (s32*)AllocateZeroedBackMemory(self->searchSpots.count << 2);
+    while (i < MinOfCounts(self->members.count, self->searchSpots.count)) {
+        Agent* member = self->members.found[i];
         s32 best = -1;
         f32 bestDist = 3.4028235e+38f;
-        for (s32 j = 0; j < self->listed.count; j++) {
+        for (s32 j = 0; j < self->searchSpots.count; j++) {
             if (used[j] == 0) {
-                GetObjectWorldPosition(self->listed.found[j], &pos);
-                f32 d = Vu0::Distance(self->targetPos, pos);
+                GetObjectWorldPosition(self->searchSpots.found[j], &pos);
+                f32 d = Vu0::Distance(self->lastSeenTargetPos, pos);
                 if (d < bestDist) {
                     bestDist = d;
                     best = j;
@@ -2930,33 +2933,33 @@ void AssignItemKeeperMemberPlaces(ItemKeeper* self)
             }
         }
         used[best] = 1;
-        Agent* m = self->listed.found[best];
+        Agent* m = self->searchSpots.found[best];
         i++;
-        GetObjectWorldPosition(m, &member->placePosition);
+        GetObjectWorldPosition(m, &member->searchSpot);
         GetObjectWorldRotation(m, &rot);
-        member->placeHeading = ArctangentOfRatio(rot.r[0].y, rot.r[0].x);
+        member->searchHeading = ArctangentOfRatio(rot.r[0].y, rot.r[0].x);
     }
     PopBackMemoryMark();
-    if (i != self->owned.count) {
-        f32 cnt = (f32)self->owned.count;
-        f32 radius = cnt * g_itemKeeperMemberSpacing[0] * 0.15915494f;
+    if (i != self->members.count) {
+        f32 cnt = (f32)self->members.count;
+        f32 radius = cnt * g_agentSquadSearchSpacing[0] * 0.15915494f;
         f32 step = 6.2831855f / cnt;
-        PlacedObject* target = (PlacedObject*)GetItemKeeperTarget(self);
+        PlacedObject* target = (PlacedObject*)GetAgentSquadTarget(self);
         f32 ang0;
         if (target != 0) {
             ang0 = ArctangentOfRatio(target->v150.y, target->v150.x);
         } else {
             ang0 = 0.0f;
         }
-        for (; i < self->owned.count; i++) {
-            Agent* m = self->owned.found[i];
-            f32 r = RandomFloatInRange(g_itemKeeperPlaceAngleJitter[0], g_itemKeeperPlaceAngleJitter[1]);
+        for (; i < self->members.count; i++) {
+            Agent* m = self->members.found[i];
+            f32 r = RandomFloatInRange(g_agentSquadSearchAngleJitter[0], g_agentSquadSearchAngleJitter[1]);
             f32 ang = WrapAngle(ang0 + r * step);
-            f32 r2 = RandomFloatInRange(g_itemKeeperPlaceRadiusScale.c[0], g_itemKeeperPlaceRadiusScale.c[1]);
+            f32 r2 = RandomFloatInRange(g_agentSquadSearchRadiusScale.c[0], g_agentSquadSearchRadiusScale.c[1]);
             ComputePolarOffset((Vec3*)&offset, ang, r2 * radius, 0.0f);
-            u128 q = Vu0::Add(Vu0::Q(self->targetPos), Vu0::Q(offset));
-            m->placeHeading = ang;
-            Vu0::Q(m->placePosition) = q;
+            u128 q = Vu0::Add(Vu0::Q(self->lastSeenTargetPos), Vu0::Q(offset));
+            m->searchHeading = ang;
+            Vu0::Q(m->searchSpot) = q;
             ang0 = WrapAngle(ang0 + step);
         }
     }

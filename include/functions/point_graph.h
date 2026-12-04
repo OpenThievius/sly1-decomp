@@ -39,7 +39,7 @@ s32 IsSeekingAgentRequestBlocked(SeekingAgent* self, s32 a1);
 s32 AcceptSeekingAgentRequest(SeekingAgent* self, AgentRequest* arg);
 s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, AgentEvent* msg);
 s32 HasAttachedSeekingTarget(SeekingAgent* self);
-s32 IsSeekingAgentTargetInRange(void);
+s32 CanSeekingAgentAttackTarget(void);
 s32 AddSeekingAgentObject(SeekingAgent* self, Agent* item);
 void SetSeekingAgentStateTarget(SeekingAgent* self, void* value);
 void SetSeekingAgentTarget(SeekingAgent* self, void* value);

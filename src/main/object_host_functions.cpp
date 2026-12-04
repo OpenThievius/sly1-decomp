@@ -137,7 +137,7 @@ void SetAgentStateClip(Agent* self, s32 a, s32 b);
 void* GetAgentStateClip(Agent* self, s32 index);
 void AddAgentExtraClip(Agent* self, s32 a, s32 b);
 void SetAgentSecondaryClipId(Agent* p, s32 a, s32 b);
-void AddAgentMeshKey(Agent* self, s32 a, s32 b);
+void AddAgentAttackPart(Agent* self, s32 a, s32 b);
 struct PathObject;
 void AddAgentClipGroup(Agent* self, s32 a1, s32 a2, s32 a3, s32 a4);
 void SetAgentMainClip(Agent* self, void* value);
@@ -2334,7 +2334,7 @@ ScriptValue* AddScriptAgentClipGroup(ScriptValue* ret, Agent* obj, s32 unused, S
 }
 
 // Script function: adds a mesh key (key, message kind) to the agent, which holds up to four.
-ScriptValue* AddScriptAgentMeshKey(ScriptValue* ret, Agent* obj, s32 unused, ScriptValue* args)
+ScriptValue* AddScriptAgentAttackPart(ScriptValue* ret, Agent* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -2346,7 +2346,7 @@ ScriptValue* AddScriptAgentMeshKey(ScriptValue* ret, Agent* obj, s32 unused, Scr
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &out1, &out2);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AddAgentMeshKey(obj, out1, out2);
+    AddAgentAttackPart(obj, out1, out2);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -2455,8 +2455,8 @@ ScriptValue* SetScriptAgentMainClip(ScriptValue* ret, Agent* obj, s32 unused, Sc
     return ret;
 }
 
-// Script function: sets the id of the companion agent's look entry (index, id).
-ScriptValue* SetScriptCompanionAgentLookId(ScriptValue* ret, CompanionAgent* obj, s32 unused, ScriptValue* args)
+// Script function: sets the id of the flashlight guard's look entry (index, id).
+ScriptValue* SetScriptFlashlightAgentLookId(ScriptValue* ret, FlashlightAgent* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -2468,7 +2468,7 @@ ScriptValue* SetScriptCompanionAgentLookId(ScriptValue* ret, CompanionAgent* obj
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &o1, &o2);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    SetCompanionAgentLookId(obj, o1, o2);
+    SetFlashlightAgentLookId(obj, o1, o2);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -4293,14 +4293,14 @@ void GetHasStreamVoice(void* self, s32* out);
 void GetSavedLuckyCharms(void* self, s32* out);
 void GetSavedLives(void* unused, s32* out);
 void SetAgentPathObjectId(Agent* self, s32 index);
-void SetAgentAngleLimitDegrees(Agent* self, f32 value);
+void SetAgentAttackAngleDegrees(Agent* self, f32 value);
 void StoreAgentTarget(Agent* self, s32* out);
 void SetAgentSecondaryTarget(Agent* self, void* value);
 void SetAgentMemberGroupId(Agent* self, s32 v);
-void SetAgentTargetSetId(Agent* self, s32 v);
+void SetAgentProjectilePoolId(Agent* self, s32 v);
 void IsAgentNearPathEnd(Agent* self, s32* out);
-void AddOwnedWantedId(ItemKeeper* self, s32 value);
-void AddListedWantedId(ItemKeeper* self, s32 value);
+void AddAgentSquadMemberId(AgentSquad* self, s32 value);
+void AddAgentSquadSearchSpotId(AgentSquad* self, s32 value);
 void SetPathFollowerPath(PathFollower* self, PathCurveObject* arg);
 void SetPathFollowerSecondPath(u8* self, PathCurveObject* obj);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
@@ -4967,13 +4967,13 @@ void FillObjectPropertyTable()
     p->type = 6; p->flags = 0xA2; p->getter = 2340; p->putter = (sptr)SetAgentPathObjectId; p->offset = 2340; p++;
     p->type = 10; p->flags = 0x92; p->getter = 1848; p->putter = 1848; p->offset = 1848; p++;
     p->type = 10; p->flags = 0x92; p->getter = 1856; p->putter = 1856; p->offset = 1856; p++;
-    p->type = 1; p->flags = 0x112; p->getter = 1868; p->putter = 1868; p->offset = (sptr)SetAgentAngleLimitDegrees; p++;
+    p->type = 1; p->flags = 0x112; p->getter = 1868; p->putter = 1868; p->offset = (sptr)SetAgentAttackAngleDegrees; p++;
     p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptAgentStateClipId; p->f10 = 0; p->putter = 2; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptAgentStateClip; p->putter = 2; p++;
     p->type = 8323; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)GetScriptAgentStateClip; p->putter = 1; p++;
     p->type = 1; p->flags = 0x92; p->getter = 2672; p->putter = 2672; p->offset = 2672; p++;
     p->type = 18; p->flags = 0x400; p->getter = (sptr)AddScriptAgentClipGroup; p->f10 = 0; p->putter = 4; p++;
-    p->type = 18; p->flags = 0x400; p->getter = (sptr)AddScriptAgentMeshKey; p->f10 = 0; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x400; p->getter = (sptr)AddScriptAgentAttackPart; p->f10 = 0; p->putter = 2; p++;
     p->type = 18; p->flags = 0x400; p->getter = (sptr)AddScriptAgentExtraClip; p->f10 = 0; p->putter = 2; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)ForceScriptAgentState; p->putter = 2; p++;
     p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptAgentSecondaryClipId; p->f10 = 0; p->putter = 2; p++;
@@ -4994,7 +4994,7 @@ void FillObjectPropertyTable()
     p->type = 2; p->flags = 0x92; p->getter = 2912; p->putter = 2912; p->offset = 2912; p++;
     p->type = 0; p->flags = 0x92; p->getter = 2928; p->putter = 2928; p->offset = 2928; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)SetAgentMemberGroupId; p++;
-    p->type = 6; p->flags = 0x100; p->offset = (sptr)SetAgentTargetSetId; p++;
+    p->type = 6; p->flags = 0x100; p->offset = (sptr)SetAgentProjectilePoolId; p++;
     p->type = 1; p->flags = 0x80; p->offset = 2840; p++;
     p->type = 1; p->flags = 0x92; p->getter = 3024; p->putter = 3024; p->offset = 3024; p++;
     p->type = 0; p->flags = 0x92; p->getter = 3028; p->putter = 3028; p->offset = 3028; p++;
@@ -5006,8 +5006,8 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 3048; p->putter = 3048; p->offset = 3048; p++;
     p->type = 0; p->flags = 0x92; p->getter = 3032; p->putter = 3032; p->offset = 3032; p++;
     p->type = 0; p->flags = 0x92; p->getter = 3080; p->putter = 3080; p->offset = 3080; p++;
-    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddOwnedWantedId; p++;
-    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddListedWantedId; p++;
+    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddAgentSquadMemberId; p++;
+    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddAgentSquadSearchSpotId; p++;
     p->type = 1; p->flags = 0x92; p->getter = 3096; p->putter = 3096; p->offset = 3096; p++;
     p->type = 1; p->flags = 0x92; p->getter = 3100; p->putter = 3100; p->offset = 3100; p++;
     p->type = 1; p->flags = 0x92; p->getter = 3104; p->putter = 3104; p->offset = 3104; p++;
@@ -5015,12 +5015,12 @@ void FillObjectPropertyTable()
     p->type = 6; p->flags = 0x92; p->getter = 3112; p->putter = 3112; p->offset = 3112; p++;
     p->type = 6; p->flags = 0x80; p->offset = 3088; p++;
     p->type = 8288; p->flags = 0x2; p->getter = 3092; p++;
-    p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptCompanionAgentLookId; p->f10 = 0; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x400; p->getter = (sptr)SetScriptFlashlightAgentLookId; p->f10 = 0; p->putter = 2; p++;
     p->type = 0; p->flags = 0x92; p->getter = 3272; p->putter = 3272; p->offset = 3272; p++;
     p->type = 0; p->flags = 0x92; p->getter = 3276; p->putter = 3276; p->offset = 3276; p++;
     p->type = 4197; p->flags = 0x92; p->getter = 3280; p->putter = 3280; p->offset = 3280; p++;
     p->type = 6; p->flags = 0x92; p->getter = 3052; p->putter = 3052; p->offset = 3052; p++;
-    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddCompanionAgentExcludedId; p++;
+    p->type = 6; p->flags = 0x100; p->offset = (sptr)AddFlashlightAgentExcludedId; p++;
     p->type = 1; p->flags = 0x880; p->offset = 1740; p->floatValue = 35.0f; p++;
     p->type = 1; p->flags = 0x120; p->putter = (sptr)ScaleTurningColliderRamp; p->offset = (sptr)ScaleTurningColliderRamp; p++;
     p->type = 1; p->flags = 0x122; p->getter = 1792; p->putter = (sptr)SetTurningColliderGravityScale; p->offset = (sptr)SetTurningColliderGravityScale; p++;

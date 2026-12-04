@@ -11,6 +11,6 @@ struct ConeAgent;
 void InitConeAgent(ConeAgent* self);
 void StartConeAgent(ConeAgent* self);
 void DrawConeAgent(ConeAgent* self, void* arg1, void* arg2);
-s32 IsConeAgentFree(ConeAgent* self);
+s32 CanConeAgentSeeTarget(ConeAgent* self);
 
 #endif

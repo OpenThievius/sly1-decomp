@@ -322,7 +322,7 @@ extern const PropertyEntry g_agentProperties[198] = {
     PROP(0x2E5, 691), PROP(0x2E6, 692), PROP(0x2E7, 693), PROP(0x2F7, 709),
     PROP(0x2F8, 710), PROP(0x2F9, 711),
 };
-extern const PropertyEntry g_companionAgentProperties[211] = {
+extern const PropertyEntry g_flashlightAgentProperties[211] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4775,7 +4775,7 @@ extern const PropertyEntry g_stateGraphProperties[23] = {
     PROP(0x1C, 16), PROP(0x1D, 17), PROP(0x1E, 18), PROP(0x1F, 19),
     PROP(0x20, 20), PROP(0x113, 513), PROP(0x12A, 514),
 };
-extern const PropertyEntry g_itemKeeperProperties[23] = {
+extern const PropertyEntry g_agentSquadProperties[23] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4884,7 +4884,7 @@ extern const PropertyEntry g_stateWalkerProperties[11] = {
 extern const PropertyRegistry g_classPropertyLists = { {
     { 2, g_classRootProperties }, { 21, g_objectProperties }, { 127, g_placedObjectProperties }, { 149, g_colliderProperties },
     { 149, D_00221EF8 }, { 153, g_switchedColliderProperties }, { 156, g_turningColliderProperties }, { 170, g_playerProperties },
-    { 198, g_agentProperties }, { 211, g_companionAgentProperties }, { 208, g_coneAgentProperties }, { 208, g_world1BossProperties },
+    { 198, g_agentProperties }, { 211, g_flashlightAgentProperties }, { 208, g_coneAgentProperties }, { 208, g_world1BossProperties },
     { 203, g_world2BossProperties }, { 201, g_world4BossProperties }, { 201, g_seekingAgentProperties }, { 198, g_gaugeColliderAgentProperties },
     { 198, g_worldListedAgentProperties }, { 199, g_numberedAgentProperties }, { 198, g_contactAgentProperties }, { 207, g_world3BossProperties },
     { 158, g_tintBlendColliderProperties }, { 154, g_walkerColliderProperties }, { 160, g_playerLinkedColliderProperties }, { 158, D_00228D48 },
@@ -4916,7 +4916,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 26, D_002434E8 }, { 34, g_objectSubGroupProperties }, { 23, g_pointObjectProperties }, { 30, g_targetPointProperties },
     { 25, D_00243870 }, { 25, g_listedPointObjectProperties }, { 23, g_textPointObjectProperties }, { 33, g_animationProperties },
     { 33, g_skipAnimationPlayerProperties }, { 21, D_00243CC8 }, { 21, g_valueListObjectProperties }, { 22, D_00243E18 },
-    { 23, g_stateGraphProperties }, { 23, g_itemKeeperProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },
+    { 23, g_stateGraphProperties }, { 23, g_agentSquadProperties }, { 22, g_pointGraphObjectProperties }, { 27, g_aimBlendGridProperties },
     { 62, g_objectPoolProperties }, { 41, g_oscillatorProperties }, { 21, g_coloredTriangleSetProperties }, { 38, g_entryQueueProperties },
     { 27, g_world3TimelineProperties }, { 29, D_002447A8 }, { 13, g_animationPlayerProperties }, { 11, g_stateWalkerProperties },
 }, { 0, g_classPropertyLists.lists, 0x2000 },

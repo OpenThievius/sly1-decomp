@@ -50,7 +50,7 @@ void EnterGaugeColliderAgentState(GaugeColliderAgent* self, s32 evt, Animation* 
 void UpdateGaugeColliderAgentState(GaugeColliderAgent* self);
 void HandleGaugeColliderAgentNotification(GaugeColliderAgent* self, s32 code, AgentValueNotice* req);
 void UpdateGaugeColliderAgent(GaugeColliderAgent* s1, f32 f);
-u32 IsGaugeColliderAgentTargetInRange(void);
+u32 CanGaugeColliderAgentAttackTarget(void);
 s32 IsGaugeColliderAgentNear(GaugeColliderAgent* self);
 void StartGaugeCountedObject(GaugeCountedObject* self);
 

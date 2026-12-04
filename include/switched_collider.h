@@ -611,18 +611,18 @@ struct Player : TurningCollider {
 };
 
 struct Agent : TurningCollider {
-    void* roster;           // 0x720: the item keeper record it belongs to
-    s32 state;              // 0x724: the agent's state
+    void* squad;            // 0x720: the AgentSquad it belongs to, which holds the alert shared by its guards
+    s32 state;              // 0x724: its AgentState
     f32 stateTime;          // 0x728: the clock when the state last changed
     s32 requestBits;        // 0x72C: bit 0 asks to change state to requestedState, bit 1 to end the second player
     s32 requestedState;     // 0x730: the state func_001C9A58 hands to func_001C8F20 (0 from func_001CB328)
     PlacedObject* f734; // 0x734
-    s32 targetRangeMin;     // 0x738: the nearest distance a target may be at
-    f32 targetRangeMax;     // 0x73C: the furthest distance a target may be at
-    f32 retargetDelayMin;   // 0x740: the shortest wait before it may target again
-    f32 retargetDelayMax;   // 0x744: the longest wait before it may target again
-    f32 targetReadyTime;    // 0x748: the clock before which it takes no target
-    f32 targetAngleLimit;   // 0x74C: the widest bearing to a target, in radians
+    s32 attackRangeMin;     // 0x738: the nearest distance it attacks a target at
+    f32 attackRangeMax;     // 0x73C: the furthest distance it attacks a target at
+    f32 attackCooldownMin;  // 0x740: the shortest wait after an attack before the next
+    f32 attackCooldownMax;  // 0x744: the longest
+    f32 nextAttackTime;     // 0x748: the clock before which it does not attack (set on leaving AGENT_STATE_ATTACK)
+    f32 attackAngleLimit;   // 0x74C: the widest bearing to a target it attacks, in radians
     void* mainClip;         // 0x750: the clip the main player plays
     AnimationPlayer* mainPlayer; // 0x754: an animation's player (func_0012C288 makes it, func_0012E760 ends it)
     IdObjectSlot stateClips[17];  // 0x758: ids -1 at set-up (slot 0)
@@ -634,8 +634,8 @@ struct Agent : TurningCollider {
     IdObjectSlot secondaryClips[17]; // 0x870: ids -1 at set-up (slot 0)
     void* defaultSecondaryClip; // 0x8F8
     u8 pad8FC[0x900 - 0x8FC];
-    Vec4 placePosition;    // 0x900: a place an item keeper gives its member (func_001CC120)
-    f32 placeHeading;       // 0x910: its heading there
+    Vec4 searchSpot;        // 0x900: where its squad sends it to search (AssignAgentSquadSearchSpots)
+    f32 searchHeading;      // 0x910: its heading there
     f32 resumeTime;         // 0x914: the animation time the next player starts at
     f32 savedClipTime;      // 0x918: the animation time saved when a clip stops
     f32 savedClipSpeed;     // 0x91C: the speed saved when a clip stops
@@ -661,9 +661,9 @@ struct Agent : TurningCollider {
     s32 fA6C;               // 0xA6C
     f32 fadeDelay;          // 0xA70
     void* stateObject;      // 0xA74: the object whose animation state 3 plays
-    s32 meshKeyCount;       // 0xA78: the number of fA7C entries (func_001CA960)
-    AgentMeshKey meshKeys[4];     // 0xA7C
-    BodyContact* hitContacts; // 0xAAC: the contacts CollideAgentWithObject gathers; func_001CAF38 handles
+    s32 attackPartCount;    // 0xA78: the number of attackParts (AddAgentAttackPart)
+    AgentMeshKey attackParts[4]; // 0xA7C: the parts of it whose contact hits (each with the request kind it sends)
+    BodyContact* attackContacts; // 0xAAC: the contacts CollideAgentWithObject gathers; func_001CAF38 handles
                             // and frees them
     Vec4 launchVelocity;   // 0xAB0: the velocity func_001CAF38 launches an object with
                             // (LaunchObjectWithAgentVelocity hands it on)
@@ -673,10 +673,10 @@ struct Agent : TurningCollider {
     s32 hasMemberGroupId;   // 0xAF8
     s32 memberGroupId;      // 0xAFC
     BaseObject* memberGroup; // 0xB00: the object of id fAFC, or the member group (PostLoadAgent)
-    s32 hasTargetSetId;     // 0xB04: a flag (1 from func_001CA888, tested by func_001C72A0)
-    s32 targetSetId;        // 0xB08
-    void* targetSet;        // 0xB0C: the pool of objects it may target
-    s32 flagIndex;          // 0xB10: its bit in the flag table
+    s32 hasProjectilePoolId;     // 0xB04: a flag (1 from func_001CA888, tested by func_001C72A0)
+    s32 projectilePoolId;   // 0xB08
+    void* projectilePool;   // 0xB0C: the pool of objects it throws at its target (marker 0x1A5)
+    s32 defeatedFlagIndex;  // 0xB10: its bit in the flag table, set when it is defeated so that it stays gone
     s32 usesStartPhase;     // 0xB14: set at set-up, cleared once ClearRootTries has run
     f32 startPhase;         // 0xB18: the fraction of the clip a state-2 clip starts at
     s32 usesPitch;          // 0xB1C: set when it faces with a pitch as well as a yaw
@@ -689,12 +689,12 @@ struct Agent : TurningCollider {
     s32 repicksSecondaryTarget; // 0xB44
     void* secondaryTarget;  // 0xB48
     s32 secondaryTargetKey; // 0xB4C: the id of the objects PickAgentSecondaryTarget picks from
-    void* primaryTarget;    // 0xB50
+    void* decoyTarget;      // 0xB50: the decoy it goes after while the squad is not alerted [inference: the Decoy power-up]
     void* target;           // 0xB54
-    s32 scatterCount;       // 0xB58: -1 at set-up
+    s32 coinDropCount;      // 0xB58: the coins it drops when defeated: -1 (at set-up) a random count from the level's table or now and then an extra life, 0 none
     s32 fB5C;               // 0xB5C
-    u8 scatterPoint[0x10];  // 0xB60
-    s32 scatterHoldsCounts; // 0xB70
+    u8 coinDropOffset[0x10]; // 0xB60: where they drop from, in its own frame
+    s32 coinDropKeepsCountdowns; // 0xB70: set, the drop does not advance the scatter controller's countdowns
     void* copySource;       // 0xB74: the object CopyAgent copied it from, where its clips are looked up
     s32 followsClipMotion;  // 0xB78: set while the clip's own motion moves it
     s32 facingLocked;       // 0xB7C
@@ -715,37 +715,39 @@ struct Agent : TurningCollider {
     s32 fadesOut;           // 0xBD4: set when state 11 fades the object out
     u32 requestsBlocked;    // 0xBD8: set to refuse requests and object events
     s32 turnsToPush; // 0xBDC: 1 at set-up
-    s32 clip10DelayMin; // 0xBE0
-    f32 clip10DelayMax; // 0xBE4
+    s32 tauntDelayMin;      // 0xBE0: the shortest wait after the player is hit before it taunts
+    f32 tauntDelayMax;      // 0xBE4: the longest
     f32 contactValue;       // 0xBE8
     s32 bindingKey;         // 0xBEC: the id its state player's extra target binding uses (-1 none)
     s32 bindingObject;      // 0xBF0: the object that binding gives the state player
-    f32 state6Deadline;     // 0xBF4: the clock when state 6 may end
-    f32 rosterWaitTime;     // 0xBF8: FLT_MAX at set-up: the clock the roster-driven state changes wait for
-    f32 clip10Deadline;     // 0xBFC: the clock when the clip of state 10 plays
-    f32 state8Deadline;     // 0xC00: the clock when state 8 is chosen
+    f32 searchEndTime;      // 0xBF4: the clock when it stops searching after its squad has (g_agentSearchTimeRange)
+    f32 alertReactTime;     // 0xBF8: FLT_MAX at set-up: the clock when it reacts to its squad's alert; now for the guard that saw the target, later for the others (g_agentAlertReactDelayRange)
+    f32 tauntTime;          // 0xBFC: the clock when it taunts (AGENT_STATE_TAUNT)
+    f32 loseTargetTime;     // 0xC00: the clock when it gives the chase up after the alert ends (g_agentLoseTargetDelayRange)
     s32 contactsDisabled;   // 0xC04: set in states 11 and 16
-    s32 fC08; // 0xC08
+    s32 alignsToFloor;      // 0xC08: set, UpdateAgent turns it to the floor's normal
     u8 padC0C[0xC10 - 0xC0C];
 
     const AgentDescriptor* desc08() const { return (const AgentDescriptor*)desc; }
 };
 
 struct ObjectGatherer;
-struct CompanionAgent : Agent {
-    s32 companionId;        // 0xC10: the id of its companion object
-    void* companion;        // 0xC14
-    f32 reachRadius;        // 0xC18: the horizontal reach from the companion
-    f32 reachHeight;        // 0xC1C: the height reach from the companion
+// 0x09, the flashlight guard [inference: from its beam]: it sees only what its beam (a class 0x60
+// volume it aims, AimFlashlightBeam) takes in, or what comes close to it.
+struct FlashlightAgent : Agent {
+    s32 beamId;             // 0xC10: the id of its beam
+    void* beam;             // 0xC14: its beam, a class 0x60 volume whose scale it sets (1.0 calm, 1.3 searching or alerted)
+    f32 reachRadius;        // 0xC18: the horizontal reach from the beam
+    f32 reachHeight;        // 0xC1C: the height reach from the beam
     f32 closeRadius;        // 0xC20: the distance that counts as close
     f32 closeHeight;        // 0xC24: the height difference that counts as close
     s32 closeZoneId;        // 0xC28: the id of the zone that counts as close
     ObjectGatherer* closeZone; // 0xC2C: the object of id fC28, whose shape func_001B7280 tests
-    s32 lookTarget;         // 0xC30: the object the companion looks at
-    void* poseSource;       // 0xC34
+    s32 lookTarget;         // 0xC30: the object the beam looks at while the squad is not alerted
+    void* beamAim;          // 0xC34: the attachment that aims the beam (AimFlashlightBeam)
     IdObjectSlot lookEntries[17]; // 0xC38: ids -1 at set-up (func_001B6EC8), resolved by func_001B6F50
-    void* soundLevel;       // 0xCC0
-    s32 clipEndCount;       // 0xCC4
+    void* soundLevel;       // 0xCC0: a sound level (-0x14) pushed while the target is within closeRadius
+    s32 searchClipCount;    // 0xCC4: the search clips played (AnswerFlashlightAgentSearchPoll)
     s32 fCC8; // 0xCC8
     s32 fCCC; // 0xCCC
     s32 fCD0; // 0xCD0
@@ -1292,7 +1294,7 @@ typedef char check_SwitchedCollider[sizeof(SwitchedCollider) == 0x610 ? 1 : -1];
 typedef char check_TurningCollider[sizeof(TurningCollider) == 0x720 ? 1 : -1];
 typedef char check_Player[sizeof(Player) == 0x2BF0 ? 1 : -1];
 typedef char check_Agent[sizeof(Agent) == 0xC10 ? 1 : -1];
-typedef char check_C09[sizeof(CompanionAgent) == 0xD00 ? 1 : -1];
+typedef char check_C09[sizeof(FlashlightAgent) == 0xD00 ? 1 : -1];
 typedef char check_ConeAgent[sizeof(ConeAgent) == 0xC50 ? 1 : -1];
 typedef char check_World1Boss[sizeof(World1Boss) == 0xCA0 ? 1 : -1];
 typedef char check_World2Boss[sizeof(World2Boss) == 0xE50 ? 1 : -1];

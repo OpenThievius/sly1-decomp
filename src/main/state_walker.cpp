@@ -88,8 +88,8 @@ SjisCharEntry g_sjisCharTable[34] = {
 SjisCharEntry g_sjisCharRanges[4] = {
     { 0x824F, 0x0030 }, { 0x8260, 0x0041 }, { 0x8281, 0x0061 }, { 0x0000, 0x0000 }
 };
-f32 g_companionProbePointsA[16] = { 0.0f, 0.0f, -80.0f, 0.0f, 0.0f, 0.0f, 100.0f, 0.0f, 0.0f, -70.0f, 40.0f, 0.0f, 0.0f, 70.0f, 40.0f, 0.0f };
-f32 g_companionProbePointsB[16] = { 0.0f, 0.0f, -20.0f, 0.0f, 0.0f, 0.0f, 70.0f, 0.0f, 0.0f, -30.0f, 30.0f, 0.0f, 0.0f, 30.0f, 30.0f, 0.0f };
+f32 g_flashlightSightPointsAlerted[16] = { 0.0f, 0.0f, -80.0f, 0.0f, 0.0f, 0.0f, 100.0f, 0.0f, 0.0f, -70.0f, 40.0f, 0.0f, 0.0f, 70.0f, 40.0f, 0.0f };
+f32 g_flashlightSightPointsCalm[16] = { 0.0f, 0.0f, -20.0f, 0.0f, 0.0f, 0.0f, 70.0f, 0.0f, 0.0f, -30.0f, 30.0f, 0.0f, 0.0f, 30.0f, 30.0f, 0.0f };
 f32 g_defaultLookPoint[8] = { 1000.0f, 0.0f, 0.0f, 0.0f, 2.0f, -2.0f, 0.0f, 0.0f };
 
 void CopyVec3(Vec3* dst, Vec3* src)
@@ -920,8 +920,8 @@ void NotifyStateWalkerChange(StateWalker* self, s32 idx1, s32 idx2)
 }
 
 // Initialises the agent: close radius 2000, reach radius and heights 300, no close zone, no
-// companion, and its 17 look entries set to id -1.
-void InitCompanionAgent(CompanionAgent* self)
+// beam, and its 17 look entries set to id -1.
+void InitFlashlightAgent(FlashlightAgent* self)
 {
     InitAgent(self);
     self->closeRadius = 2000.0f;
@@ -937,13 +937,13 @@ void InitCompanionAgent(CompanionAgent* self)
         i--;
         e--;
     } while (i >= 0);
-    self->companionId = -1;
+    self->beamId = -1;
 }
 
-// Finds the objects the companion agent uses: its sixteen look-at entries by id, and, among the
-// objects of class 0x60, the one that matches its companion id (the others are started); then
+// Finds the objects the flashlight guard uses: its sixteen look-at entries by id, and, among the
+// objects of class 0x60, the one that matches its beam id (the others are started); then
 // attaches an aim pose source to it.
-void ResolveCompanionAgentObjects(CompanionAgent* self)
+void ResolveFlashlightAgentObjects(FlashlightAgent* self)
 {
     s32 best = -1;
     s32 j = 16;
@@ -966,7 +966,7 @@ void ResolveCompanionAgentObjects(CompanionAgent* self)
     count = GatherObjectsById(self->world, 0x201, 0x60, self, count, list);
     if (count > 0) {
         do {
-            if (MatchesObjectId(*list, self->companionId) != 0) {
+            if (MatchesObjectId(*list, self->beamId) != 0) {
                 best = (s32)*list;
             } else {
                 (*list)->desc->m03(*list);
@@ -975,27 +975,27 @@ void ResolveCompanionAgentObjects(CompanionAgent* self)
             count--;
         } while (count != 0);
     }
-    self->companion = (void*)best;
+    self->beam = (void*)best;
     PopBackMemoryMark();
-    if (self->companion != 0) {
-        self->poseSource = CreatePoseSource(self->world, (PlacedObject*)self->companion, (const T2195_Vt*)g_aimSwitchPoseSourceMethods);
-        ((AimAttachment*)self->poseSource)->mode1 = 2;
-        ((AimAttachment*)self->poseSource)->hasTarget = 1;
-        ((AimAttachment*)self->poseSource)->f84 = ((AimAttachment*)self->poseSource)->f80 = 0;
-        InsertAttachment((PlacedObject*)self->companion, (Attachment*)self->poseSource);
-        self->bindingObject = (s32)self->companion;
+    if (self->beam != 0) {
+        self->beamAim = CreatePoseSource(self->world, (PlacedObject*)self->beam, (const T2195_Vt*)g_aimSwitchPoseSourceMethods);
+        ((AimAttachment*)self->beamAim)->mode1 = 2;
+        ((AimAttachment*)self->beamAim)->hasTarget = 1;
+        ((AimAttachment*)self->beamAim)->f84 = ((AimAttachment*)self->beamAim)->f80 = 0;
+        InsertAttachment((PlacedObject*)self->beam, (Attachment*)self->beamAim);
+        self->bindingObject = (s32)self->beam;
     }
 }
 
 // Sets the id of one of the agent's look entries.
-void SetCompanionAgentLookId(CompanionAgent* self, s32 index, s32 value)
+void SetFlashlightAgentLookId(FlashlightAgent* self, s32 index, s32 value)
 {
     (void)IsAgentSlotIndex(index);
     self->lookEntries[index].id = value;
 }
 
 // Adds an object id to the agent's list of excluded objects (at most 4).
-void AddCompanionAgentExcludedId(CompanionAgent* self, s32 value)
+void AddFlashlightAgentExcludedId(FlashlightAgent* self, s32 value)
 {
     s32 n = self->excludedCount;
     if ((u32)n < 4) {
@@ -1007,10 +1007,10 @@ void AddCompanionAgentExcludedId(CompanionAgent* self, s32 value)
 
 // Starts the agent, resolves its objects, its close zone (by id, lookup mode 4) and each of its
 // excluded objects (lookup mode 0x104).
-void StartCompanionAgent(CompanionAgent* self)
+void StartFlashlightAgent(FlashlightAgent* self)
 {
     StartAgent(self);
-    ResolveCompanionAgentObjects(self);
+    ResolveFlashlightAgentObjects(self);
     if (self->closeZoneId != -1) {
         self->closeZone = (ObjectGatherer*)FindFirstObjectByIdMode4(self->world, self->closeZoneId, self);
     }
@@ -1025,10 +1025,10 @@ void StartCompanionAgent(CompanionAgent* self)
     }
 }
 
-// Whether the collider counts as something that blocks the companion agent: not one with flag
+// Whether the collider counts as something that blocks the flashlight guard: not one with flag
 // bit 43, not a root of kind 5 or 0x4C, and not a descendant of one of the agent's excluded
 // objects.
-s32 IsCompanionAgentBlocker(CompanionAgent* self, Collider* ent)
+s32 IsFlashlightSightBlocker(FlashlightAgent* self, Collider* ent)
 {
     if (ent->flags538 & (1ULL << 43)) {
         return 0;
@@ -1054,22 +1054,22 @@ Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collid
 
 
 
-// Whether the companion can reach its target (slot 0x16C of class 0x09): not while select is
+// Whether the beam can reach its target (slot 0x16C of class 0x09): not while select is
 // held or the agent is busy; the target must be near enough (or inside the agent's volume), the
 // player targetable, and no blocking collider may lie between the agent and each of the four
-// corners of the target's box for its roster state. The target test is one block that falls to
+// corners of the target's box for its squad state. The target test is one block that falls to
 // the shared `return 0`, which keeps the last test a branch (jump.c makes a store-flag of
 // `if (c) return 1; return 0;` only when nothing else reaches that return). The corner count is
 // set in each arm of the switch and never on the default path, so it stays a variable equal to
 // 4 that global-alloc leaves without a register (retail's `li v0,4` at each use), and it bounds
 // both loops, which share one index (docs/toolchain/loops.md, "A count set in each arm").
-s32 IsCompanionAgentTargetReachable(CompanionAgent* self)
+s32 CanFlashlightAgentSeeTarget(FlashlightAgent* self)
 {
     if (IsPadSelectFlagHeld(self->world) != 0 || self->fCCC != 0) return 0;
     if (self->fCC8 != 0) return 1;
     PlacedObject* target = (PlacedObject*)self->desc08()->m62(self);
     if (target != 0) {
-        if (self->companion == 0 || self->state == 0xB || self->state == 0x10) return 0;
+        if (self->beam == 0 || self->state == 0xB || self->state == 0x10) return 0;
         Vec4 a;
         if (IsObjectOfKind(target, 6) != 0) {
             if (((TurningCollider*)target)->groundContact != 0) {
@@ -1099,14 +1099,14 @@ s32 IsCompanionAgentTargetReachable(CompanionAgent* self)
             RemoveSoundLevelAndRecompute((SoundLevelEntry*)self->soundLevel);
             self->soundLevel = 0;
         }
-        if (IsPointInsideObjectFaces((ScalingVolume*)self->companion, &a) == 0) {
+        if (IsPointInsideObjectFaces((ScalingVolume*)self->beam, &a) == 0) {
             if (self->reachRadius < dist) return 0;
             if (self->reachHeight < __builtin_fabsf(delta.z)) return 0;
         }
-        s32 v = GetAgentRosterState(self);
+        s32 v = GetAgentSquadState(self);
         if ((self->fCD0 & 1) == 0) {
             if (v != 2) {
-                if (IsPlayerUntargetableByAgent(self) != 0) return 0;
+                if (IsPlayerHiddenFromAgent(self) != 0) return 0;
             }
         }
         if (self->fCD0 & 2) return 1;
@@ -1114,12 +1114,12 @@ s32 IsCompanionAgentTargetReachable(CompanionAgent* self)
         s32 n;
         switch (v) {
         case 2:
-            table = g_companionProbePointsA;
+            table = g_flashlightSightPointsAlerted;
             n = 4;
             break;
         case 0:
         case 1:
-            table = g_companionProbePointsB;
+            table = g_flashlightSightPointsCalm;
             n = 4;
             break;
         }
@@ -1136,7 +1136,7 @@ s32 IsCompanionAgentTargetReachable(CompanionAgent* self)
             Vu0::Q(lo) = Vu0::Min(Vu0::Q(lo), Vu0::Q(buf[i]));
             Vu0::Q(hi) = Vu0::Max(Vu0::Q(hi), Vu0::Q(buf[i]));
         }
-        GatherCollidersInBox(self->world, 0, &lo, &hi, (s32 (*)(void*, Collider*))IsCompanionAgentBlocker, self, &count, &list);
+        GatherCollidersInBox(self->world, 0, &lo, &hi, (s32 (*)(void*, Collider*))IsFlashlightSightBlocker, self, &count, &list);
         for (i = 0; i < n; i++) {
             if (FindNearestSpanObject(0, pos, &buf[i], count, list, 0) == 0) break;
         }
@@ -1149,26 +1149,26 @@ s32 IsCompanionAgentTargetReachable(CompanionAgent* self)
 
 
 // Updates the agent, then aims its pose.
-void UpdateCompanionAgent(CompanionAgent* self, f32 dt)
+void UpdateFlashlightAgent(FlashlightAgent* self, f32 dt)
 {
     UpdateAgent(self, dt);
-    AimCompanionAgentPose(self);
+    AimFlashlightBeam(self);
 }
 
-// Aims the companion's pose source each frame: at its look target, or at itself, or at the
-// agent's own target depending on the agent's roster state, and sets the companion's scale-like
+// Aims the beam's aim each frame: at its look target, or at itself, or at the
+// agent's own target depending on the agent's squad state, and sets the beam's scale-like
 // value (field 2F0) to 1.0, 1.3 or 0.1 for the state.
-void AimCompanionAgentPose(CompanionAgent *self) {
+void AimFlashlightBeam(FlashlightAgent *self) {
     AimAttachment *t;
     s32 r;
     s32 res;
     f32 f;
 
-    if (self->companion == 0) {
+    if (self->beam == 0) {
         return;
     }
-    t = (AimAttachment *)self->poseSource;
-    r = GetAgentRosterState(self);
+    t = (AimAttachment *)self->beamAim;
+    r = GetAgentSquadState(self);
     switch (r) {
     case 0:
     case 1:
@@ -1209,21 +1209,21 @@ void AimCompanionAgentPose(CompanionAgent *self) {
         f = 0.1f;
         break;
     }
-    ((ScalingVolume*)self->companion)->targetScale = f;
+    ((ScalingVolume*)self->beam)->targetScale = f;
 }
 
-// After the base state entry: state 6 resets the clip-end count, state 0xB tells the companion
+// After the base state entry: state 6 resets the clip-end count, state 0xB tells the beam
 // and releases the sound level; the look target is then set from a table indexed by the new
 // state.
-void EnterCompanionAgentState(CompanionAgent* self, s32 evt, Animation* arg)
+void EnterFlashlightAgentState(FlashlightAgent* self, s32 evt, Animation* arg)
 {
     EnterAgentState(self, evt, arg);
     switch (self->state) {
     case 6:
-        self->clipEndCount = 0;
+        self->searchClipCount = 0;
         break;
     case 0xB: {
-        BaseObject* p = ((BaseObject*)self->companion);
+        BaseObject* p = ((BaseObject*)self->beam);
         if (p != 0) {
             p->desc->m03(p);
         }
@@ -1237,17 +1237,17 @@ void EnterCompanionAgentState(CompanionAgent* self, s32 evt, Animation* arg)
 }
 
 // Whether the target is in range by the base test and by the class's own method (slot 91).
-s32 IsCompanionAgentTargetInRange(CompanionAgent* self)
+s32 CanFlashlightAgentAttackTarget(FlashlightAgent* self)
 {
-    if (IsAgentTargetInRange(self) == 0) {
+    if (CanAgentAttackTarget(self) == 0) {
         return 0;
     }
     return ((VFn_1B7818*)self->desc)[91](self);
 }
 
-// The agent's answer to a roster poll: 1 in state 11, 2 in state 6 once a clip has ended and
+// The agent's answer to a search poll: 1 in state 11, 2 in state 6 once a clip has ended and
 // more than 5 s have passed in the state, 1 in state 6 sooner after a clip end, otherwise 0.
-s32 AnswerCompanionAgentRosterPoll(CompanionAgent* self)
+s32 AnswerFlashlightAgentSearchPoll(FlashlightAgent* self)
 {
     s32 r;
     if (self->state == 11) {
@@ -1256,7 +1256,7 @@ s32 AnswerCompanionAgentRosterPoll(CompanionAgent* self)
     if (self->state != 6) {
         goto ret0;
     }
-    if (self->clipEndCount <= 0) {
+    if (self->searchClipCount <= 0) {
         goto ret0;
     }
     if (5.0f < g_gameTime - self->stateTime) {
@@ -1272,18 +1272,18 @@ ret0:
 
 // After the base handling, notification 7 from the agent's state player counts one more clip
 // end.
-void HandleCompanionAgentNotification(CompanionAgent* self, s32 code, void* req)
+void HandleFlashlightAgentNotification(FlashlightAgent* self, s32 code, void* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
     if (code == 7) {
         if (req == self->statePlayer) {
-            self->clipEndCount++;
+            self->searchClipCount++;
         }
     }
 }
 
 // Freezes or unfreezes the collider; freezing also releases the agent's sound level.
-void SetCompanionAgentFrozen(CompanionAgent* self, s32 p)
+void SetFlashlightAgentFrozen(FlashlightAgent* self, s32 p)
 {
     SetColliderFrozen(self, p);
     if (p != 0) {

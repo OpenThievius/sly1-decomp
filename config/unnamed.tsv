@@ -250,7 +250,6 @@ D_00274B78	value only	a literal constant or table with no role the uses show)
 D_00274B7C	value only	a literal constant or table with no role the uses show)
 D_00274C10	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00274C14	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00274D10	value only	a literal constant or table with no role the uses show)
 D_00274E14	value only	a literal constant or table with no role the uses show)
 D_00274E1C	value only	a literal constant or table with no role the uses show)
 D_00274E2C	value only	a literal constant or table with no role the uses show)
@@ -590,9 +589,9 @@ include/switched_collider.h:Agent.fB5C	no reader	never accessed by name in src/ 
 include/switched_collider.h:Agent.fB80	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Agent.fBD0	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:Agent.fC08	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:CompanionAgent.fCC8	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:CompanionAgent.fCCC	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:CompanionAgent.fCD0	role not shown	read in a few places, none shows what it holds
+include/switched_collider.h:FlashlightAgent.fCC8	role not shown	read in a few places, none shows what it holds
+include/switched_collider.h:FlashlightAgent.fCCC	role not shown	read in a few places, none shows what it holds
+include/switched_collider.h:FlashlightAgent.fCD0	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:EffectSpawnData.f40	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:EffectSpawnData.f44	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:EffectSpawnData.f48	role not shown	read in a few places, none shows what it holds

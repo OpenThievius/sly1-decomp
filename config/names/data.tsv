@@ -182,10 +182,10 @@ D_0021B608	g_entryQueueClass	class descriptor of EntryQueue (class_descriptors.c
 D_0021B688	g_playerClass	class descriptor of Player (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Player methods and its parent chain is read from the descriptor)
 D_0021B878	g_standInClass	class descriptor of StandIn (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named StandIn methods and its parent chain is read from the descriptor)
 D_0021B9A8	g_countedColliderClass	class descriptor of CountedCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named CountedCollider methods and its parent chain is read from the descriptor)
-D_0021BAD8	g_itemKeeperClass	class descriptor of ItemKeeper (include/item_keeper.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_0021BAD8	g_agentSquadClass	class descriptor of AgentSquad (include/agent_squad.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021BB58	g_agentClass	class descriptor of Agent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Agent methods and its parent chain is read from the descriptor)
 D_0021BCF8	g_coneAgentClass	class descriptor of ConeAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ConeAgent methods and its parent chain is read from the descriptor)
-D_0021BE98	g_companionAgentClass	class descriptor of CompanionAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named CompanionAgent methods and its parent chain is read from the descriptor)
+D_0021BE98	g_flashlightAgentClass	class descriptor of FlashlightAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named FlashlightAgent methods and its parent chain is read from the descriptor)
 D_0021C038	g_contactTrackerClass	class descriptor of ContactTracker (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ContactTracker methods and its parent chain is read from the descriptor)
 D_0021C318	g_flaggedObjectClass	class descriptor of FlaggedObject (include/flagged_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021C448	g_pointGraphObjectClass	class descriptor of PointGraphObject (include/point_graph_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
@@ -277,7 +277,7 @@ D_002223A0	g_switchedColliderProperties	the 153 (property id, descriptor) pairs 
 D_00222868	g_turningColliderProperties	the 156 (property id, descriptor) pairs of class g_turningColliderClass in g_classPropertyLists[6]; ObjectProperties indexes that registry by the object's class id
 D_00222D48	g_playerProperties	the 170 (property id, descriptor) pairs of class g_playerClass in g_classPropertyLists[7]; ObjectProperties indexes that registry by the object's class id
 D_00223298	g_agentProperties	the 198 (property id, descriptor) pairs of class g_agentClass in g_classPropertyLists[8]; ObjectProperties indexes that registry by the object's class id
-D_002238C8	g_companionAgentProperties	the 211 (property id, descriptor) pairs of class g_companionAgentClass in g_classPropertyLists[9]; ObjectProperties indexes that registry by the object's class id
+D_002238C8	g_flashlightAgentProperties	the 211 (property id, descriptor) pairs of class g_flashlightAgentClass in g_classPropertyLists[9]; ObjectProperties indexes that registry by the object's class id
 D_00223F60	g_coneAgentProperties	the 208 (property id, descriptor) pairs of class g_coneAgentClass in g_classPropertyLists[10]; ObjectProperties indexes that registry by the object's class id
 D_002245E0	g_world1BossProperties	the 208 (property id, descriptor) pairs of class g_world1BossClass in g_classPropertyLists[11]; ObjectProperties indexes that registry by the object's class id
 D_00224C60	g_world2BossProperties	the 203 (property id, descriptor) pairs of class g_world2BossClass in g_classPropertyLists[12]; ObjectProperties indexes that registry by the object's class id
@@ -389,7 +389,7 @@ D_00243AB8	g_animationProperties	the 33 (property id, descriptor) pairs of class
 D_00243BC0	g_skipAnimationPlayerProperties	the 33 (property id, descriptor) pairs of class g_skipAnimationPlayerClass in g_classPropertyLists[132]; ObjectProperties indexes that registry by the object's class id
 D_00243D70	g_valueListObjectProperties	the 21 (property id, descriptor) pairs of class g_valueListObjectClass in g_classPropertyLists[134]; ObjectProperties indexes that registry by the object's class id
 D_00243EC8	g_stateGraphProperties	the 23 (property id, descriptor) pairs of class g_stateGraphClass in g_classPropertyLists[136]; ObjectProperties indexes that registry by the object's class id
-D_00243F80	g_itemKeeperProperties	the 23 (property id, descriptor) pairs of class g_itemKeeperClass in g_classPropertyLists[137]; ObjectProperties indexes that registry by the object's class id
+D_00243F80	g_agentSquadProperties	the 23 (property id, descriptor) pairs of class g_agentSquadClass in g_classPropertyLists[137]; ObjectProperties indexes that registry by the object's class id
 D_00244038	g_pointGraphObjectProperties	the 22 (property id, descriptor) pairs of class g_pointGraphObjectClass in g_classPropertyLists[138]; ObjectProperties indexes that registry by the object's class id
 D_002440E8	g_aimBlendGridProperties	the 27 (property id, descriptor) pairs of class g_aimBlendGridClass in g_classPropertyLists[139]; ObjectProperties indexes that registry by the object's class id
 D_002441C0	g_objectPoolProperties	the 62 (property id, descriptor) pairs of class g_objectPoolClass in g_classPropertyLists[140]; ObjectProperties indexes that registry by the object's class id
@@ -442,7 +442,7 @@ D_00248DF0	g_setScriptTransformObjectKeyedValueArgKinds	argument-kind list the s
 D_00248E00	g_createScriptAnimationPlayerArgKinds	argument-kind list the script host function CreateScriptAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E10	g_findOrCreateScriptSeekedAnimationPlayerArgKinds	argument-kind list the script host function FindOrCreateScriptSeekedAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E28	g_seekScriptAnimationPlayerArgKinds	argument-kind list the script host function SeekScriptAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248E38	g_releaseScriptPlayerAttachmentArgKinds	argument-kind list the script host function ReleaseScriptPlayerAttachment hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptAgentMeshKey
+D_00248E38	g_releaseScriptPlayerAttachmentArgKinds	argument-kind list the script host function ReleaseScriptPlayerAttachment hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptAgentAttackPart
 D_00248E40	g_addScriptSpawnRangeEntryArgKinds	argument-kind list the script host function AddScriptSpawnRangeEntry hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptRecordMemberRangeEntry
 D_00248E58	g_sendScriptTwoVectorMessageC7AArgKinds	argument-kind list the script host function SendScriptTwoVectorMessageC7A hands to StoreScriptArguments (object_host_functions.cpp); also read by SendScriptTwoVectorMessageC78
 D_00248E70	g_createScriptStateWalkerArgKinds	argument-kind list the script host function CreateScriptStateWalker hands to StoreScriptArguments (object_host_functions.cpp)
@@ -455,7 +455,7 @@ D_00248EB8	g_setScriptCachedVoiceParamArgKinds	argument-kind list the script hos
 D_00248EC0	g_refreshScriptCachedVoiceParamArgKinds	argument-kind list the script host function RefreshScriptCachedVoiceParam hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248EC8	g_setScriptCameraControllerSettingsArgKinds	argument-kind list the script host function SetScriptCameraControllerSettings hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248ED8	g_testScriptSphereInCameraViewArgKinds	argument-kind list the script host function TestScriptSphereInCameraView hands to StoreScriptArguments (object_host_functions.cpp); also read by PlaceScriptPlayerOnGround
-D_00248EE8	g_setScriptAgentStateClipIdArgKinds	argument-kind list the script host function SetScriptAgentStateClipId hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAgentStateClip, AddScriptAgentExtraClip, SetScriptAgentSecondaryClipId, SetScriptCompanionAgentLookId, AddScriptVaultReactionKey
+D_00248EE8	g_setScriptAgentStateClipIdArgKinds	argument-kind list the script host function SetScriptAgentStateClipId hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAgentStateClip, AddScriptAgentExtraClip, SetScriptAgentSecondaryClipId, SetScriptFlashlightAgentLookId, AddScriptVaultReactionKey
 D_00248EF0	g_addScriptAgentClipGroupArgKinds	argument-kind list the script host function AddScriptAgentClipGroup hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F00	g_setScriptAimBlendGridVectorArgKinds	argument-kind list the script host function SetScriptAimBlendGridVector hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAimBlendGridVectorFlagged
 D_00248F10	g_addScriptObjectPoolEntryArgKinds	argument-kind list the script host function AddScriptObjectPoolEntry hands to StoreScriptArguments (object_host_functions.cpp)
@@ -805,8 +805,8 @@ D_00261C70	g_cameraZoomFractionRamp	RampProfile for ApproachValueWithRamp on zoo
 D_00261C80	g_cameraTurnSpeedDecayRamp	RampProfile that brings yawSpeed and pitchSpeed to 0 each frame before the stick input is added
 D_00261C8C	g_cameraAimPushSpeed	24.0: times dt it scales the stick push added to the projected screen point in the camera controller
 D_00261C90	g_agentGoalPeriod	4: UpdateNumberedAgentGoal does its search only on frames where the frame count modulo this equals the agent's fC2C modulo this
-D_00261C94	g_agentNearRadius	900.0: IsNumberedAgentFree sets the agent's active flag fC20 when its target is closer than this
-D_00261C98	g_agentFarRadius	1200.0: IsNumberedAgentFree clears the active flag fC20 when the target is farther than this
+D_00261C94	g_agentNearRadius	900.0: CanNumberedAgentSeeTarget sets the agent's active flag fC20 when its target is closer than this
+D_00261C98	g_agentFarRadius	1200.0: CanNumberedAgentSeeTarget clears the active flag fC20 when the target is farther than this
 D_00261CA0	g_gaugeManagerLinks	three-entry link table the GaugeManager function func_0014C138 installs through func_00124DF8
 D_00261CC8	g_pooledObjectLinks	one-entry link table StartPooledObject (class 0x46) resolves through func_00124DF8
 D_00261CD4	g_launchHorizontalSpeed	500.0: LaunchObjectFromPooledObject multiplies the unit horizontal direction of the pooled object's velocity by it for the launch velocity it gives the other object
@@ -1301,8 +1301,8 @@ D_00274568	g_stripOrderOdd	vertex order table UpdateTriangleAnimatorCursor takes
 D_00274578	g_stripNextOdd	next-vertex table pairing with g_stripOrderOdd
 D_00274588	g_sjisCharTable	34 SjisCharEntry codes MapCharToCode indexes by the character minus its range base
 D_00274610	g_sjisCharRanges	four SjisCharEntry (first id and first code) MapCharToCode maps a character in a range with
-D_00274620	g_companionProbePointsA	four points IsCompanionAgentTargetReachable tests for state 2
-D_00274660	g_companionProbePointsB	four points IsCompanionAgentTargetReachable tests for states 0 and 1
+D_00274620	g_flashlightSightPointsAlerted	four points CanFlashlightAgentSeeTarget tests for state 2
+D_00274660	g_flashlightSightPointsCalm	four points CanFlashlightAgentSeeTarget tests for states 0 and 1
 D_002746A0	g_defaultLookPoint	the state walker's look point (1000,0,0) when there is no look target
 D_002746C0	g_colliderPositionGains	per-axis gains (0, 3, 0) ApplyColliderAttachedSetContact scales by contact depth and drag for the two position steers
 D_002746D0	g_colliderRotationGains	per-axis gains (0, 0.75, 0) it scales by depth and drag for the two rotation steers
@@ -1377,18 +1377,19 @@ D_00274CB0	g_agentPitchDistanceLimits	low and high ClampTo bounds for that first
 D_00274CC0	g_agentPitchHeightCoefficients	quadratic FaceAgentAlongPath evaluates at the height difference for the second pitch factor
 D_00274CD0	g_agentPitchHeightLimits	low and high ClampTo bounds for the second pitch factor
 D_00274CD8	g_agentPitchScale	factor (1) the two pitch factors are multiplied by to give the pitch
-D_00274CE0	g_agentTargetRangeCoefficients	quadratic IsAgentTargetInRange evaluates at the distance; times the bearing it is compared with the agent's f74C
+D_00274CE0	g_agentTargetRangeCoefficients	quadratic CanAgentAttackTarget evaluates at the distance; times the bearing it is compared with the agent's f74C
 D_00274CF0	g_agentLeadTime	multiplies the agent velocity to project its position ahead before choosing the secondary target
 D_00274CF4	g_agentDisabledContactFriction	ComputeAgentContactValue friction while contacts are disabled
 D_00274CF8	g_agentDisabledContactBounce	ComputeAgentContactValue bounce while contacts are disabled (0)
-D_00274CFC	g_agentHitVelocityBoost	fraction (0.25): DispatchAgentContactHits multiplies the launch velocity by 1 plus it
+D_00274CFC	g_agentHitVelocityBoost	fraction (0.25): DeliverAgentAttackHits multiplies the launch velocity by 1 plus it
 D_00274D00	g_agentHitMinUpSpeed	700: the lowest z the launch velocity of an agent contact hit may have (z = 700 >? z)
 D_00274D04	g_agentHitMaxSpeed	1200: the length ClampVectorLength limits the launch velocity to
-D_00274D08	g_agentState6DeadlineRange	random range added to now for each owned agent's state6Deadline
-D_00274D18	g_agentState8DeadlineRange	random range added to now for each owned agent's state8Deadline
-D_00274D20	g_itemKeeperMemberSpacing	700: arc length per member; AssignItemKeeperMemberPlaces takes the ring radius as members * it / 2 pi
-D_00274D28	g_itemKeeperPlaceAngleJitter	range (-0.2, 0.2) of the random fraction of one angular step added to each member's place angle
-D_00274D30	g_itemKeeperPlaceRadiusScale	range (0.8, 1.2) of the random factor applied to each member's place radius
+D_00274D08	g_agentSearchTimeRange	random range (seconds) after the squad stops searching that each member keeps searching (Agent::searchEndTime); random range added to now for each owned agent's state6Deadline
+D_00274D10	g_agentAlertReactDelayRange	random range (seconds) before a squad member that did not see the target itself reacts to the alert (Agent::alertReactTime, SetAgentSquadState)
+D_00274D18	g_agentLoseTargetDelayRange	random range (seconds) after the squad's alert ends before each member gives the chase up (Agent::loseTargetTime); random range added to now for each owned agent's state8Deadline
+D_00274D20	g_agentSquadSearchSpacing	700: arc length per member; AssignAgentSquadSearchSpots takes the ring radius as members * it / 2 pi
+D_00274D28	g_agentSquadSearchAngleJitter	range (-0.2, 0.2) of the random fraction of one angular step added to each member's place angle
+D_00274D30	g_agentSquadSearchRadiusScale	range (0.8, 1.2) of the random factor applied to each member's place radius
 D_00274D40	g_linkAlongDrag	-0.25: PlacePlayerOnLinkedObject multiplies the part of the acceleration along the link axis by (this * dt + 1)
 D_00274D44	g_linkSwingAcrossDrag	-2.5: the rate PlacePlayerOnLinkedObject uses to damp the acceleration across the link axis in states 0x32 and 0x34
 D_00274D48	g_linkRestAcrossDrag	-1.0: the same rate for every other state

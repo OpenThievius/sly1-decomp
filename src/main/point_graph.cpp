@@ -56,14 +56,14 @@ struct BaseObject;
 struct Mat3;
 struct Mat4A;
 struct DeferredRequest;
-struct ItemKeeper;
+struct AgentSquad;
 struct AgentRequest;
 struct Agent;
 
 void InitAgent(Agent* self);
 void StartAgent(Agent* self);
 void* ResolveAgentClip(Agent* self, s32 id);
-void RemoveItemKeeperMember(ItemKeeper* self, Agent* value);
+void RemoveAgentSquadMember(AgentSquad* self, Agent* value);
 void EnterAgentState(Agent* self, s32 evt, Animation* arg);
 struct ObjectPool;
 s32 AcceptAgentRequest(Agent* self, AgentRequest* req);
@@ -337,8 +337,8 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 a1, Animation* a2)
         } else {
             a2v = self->removeClip;
         }
-        if (self->roster != 0) {
-            RemoveItemKeeperMember((ItemKeeper*)self->roster, self);
+        if (self->squad != 0) {
+            RemoveAgentSquadMember((AgentSquad*)self->squad, self);
         }
         break;
     }
@@ -568,7 +568,7 @@ s32 HasAttachedSeekingTarget(SeekingAgent* self)
 }
 
 // Always false in this class.
-s32 IsSeekingAgentTargetInRange(void)
+s32 CanSeekingAgentAttackTarget(void)
 {
     return 0;
 }

@@ -70,7 +70,7 @@ void StartAgent(Agent* self);
 void* ResolveAgentClip(Agent* self, s32 id);
 void EnterAgentState(Agent* self, s32 evt, Animation* arg);
 struct AgentNotification;
-s32 GetAgentRosterState(Agent* self);
+s32 GetAgentSquadState(Agent* self);
 s32 ChooseAgentState(Agent* self);
 void ChangeAgentState(Agent* self, s32 state, void* context);
 void UpdateAgent(Agent* self, f32 dt);
@@ -282,7 +282,7 @@ s32 HasWorld2BossClearLine(World2Boss* self)
     SwitchedCollider* sub;
     s32 code;
 
-    if (g_gameTime < self->targetReadyTime) {
+    if (g_gameTime < self->nextAttackTime) {
         return 0;
     }
     sub = (SwitchedCollider*)self->desc08()->m62(self);
@@ -365,7 +365,7 @@ void EnterWorld2BossState(World2Boss* self, s32 evt, Animation* arg)
     }
 }
 
-// Picks the boss's next state: 2 when it is in state 4 on walker key 0x438 and the roster state
+// Picks the boss's next state: 2 when it is in state 4 on walker key 0x438 and the squad's state
 // is 0, otherwise the common choice.
 s32 ChooseWorld2BossState(World2Boss* self)
 {
@@ -373,7 +373,7 @@ s32 ChooseWorld2BossState(World2Boss* self)
         s32 kind;
         GetStateWalkerCurrentKey((StateWalker*)self->walker, &kind);
         if (kind == 0x438) {
-            if (GetAgentRosterState(self) == 0)
+            if (GetAgentSquadState(self) == 0)
                 return 2;
         }
     }

@@ -36,7 +36,7 @@
 #include "oscillator.h"
 #include "camera.h"
 #include "game_progress.h"
-#include "item_keeper.h"
+#include "agent_squad.h"
 #include "attachment.h"
 #include "animation.h"
 #include "ramp_profile.h"
@@ -735,7 +735,7 @@ s32 ChooseWorld1BossState(World1Boss* self)
 {
     s32 a1;
     if (self->visitsLeft <= 0) {
-        self->clip10Deadline = 3.4028235e+38f;
+        self->tauntTime = 3.4028235e+38f;
     }
     a1 = self->state;
     if (a1 == 10) {
@@ -747,14 +747,14 @@ s32 ChooseWorld1BossState(World1Boss* self)
 }
 
 // Slot 0x16C of the first boss: not free while disabled, otherwise free while visits are left.
-s32 IsWorld1BossFree(World1Boss* a0)
+s32 CanWorld1BossSeeTarget(World1Boss* a0)
 {
     if (a0->disabled != 0) return 0;
     return a0->visitsLeft != 0;
 }
 
 // Slot 93 of the first boss: true only in mode 0x2DB while the visit count is neither 0 nor 5.
-s32 IsWorld1BossTargetInRange(World1Boss* a0)
+s32 CanWorld1BossAttackTarget(World1Boss* a0)
 {
     if (a0->stageKey != 0x2DB) return 0;
     {
@@ -2049,7 +2049,7 @@ void JudgeWorld3BeatPressInput(World3BeatPressCollider* self, PadRecord* in, f32
                 g_player->desc05()->m4C(g_player, &msg);
                 o = (World3Boss*)FindFirstObjectByIdGathered(self->world, 5, 0x13, 0);
                 EndHeldWorld3Timeline(o);
-                o->clip10Deadline = g_gameTime[0];
+                o->tauntTime = g_gameTime[0];
                 SetCachedVoiceParam(2, 1);
                 goto next;
             }
@@ -2236,7 +2236,7 @@ void RegisterWorld3Boss(World3Boss* self)
 
 // Slot 93 of the third boss: decided by the state its walker is in: the first group needs the
 // pending clip, the second group is true on phase 2 of the beat gate (phase 0 moves it to 1).
-s32 IsWorld3BossTargetInRange(World3Boss* self)
+s32 CanWorld3BossAttackTarget(World3Boss* self)
 {
     s32 r[4];
     GetStateWalkerCurrentKey((StateWalker*)self->walker, r);
@@ -2267,7 +2267,7 @@ zero:
 }
 
 // Slot 0x16C of the third boss: always 1.
-s32 IsWorld3BossFree(void)
+s32 CanWorld3BossSeeTarget(void)
 {
     return 1;
 }

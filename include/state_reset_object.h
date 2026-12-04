@@ -34,7 +34,7 @@ struct StateResetObject : PlacedObject {
 
 typedef char check_StateResetObject[sizeof(StateResetObject) == 0x330 ? 1 : -1];
 
-struct ItemKeeper;          // include/item_keeper.h
+struct AgentSquad;          // include/agent_squad.h
 
 // The 48-byte record of the class 0x62 objects that share an id (StateResetObject::group): CreateRecord2505C0
 // makes it, AppendToSmallList and RemoveFromSmallList keep its objects, ScheduleItemTimeouts
@@ -44,7 +44,7 @@ struct StateResetGroup {
     s32 count;              // 0x04
     StateResetObject* items[8];          // 0x08
     s32 scheduled;          // 0x28: UpdateItemTimeouts is queued
-    ItemKeeper* owner;      // 0x2C: the keeper that made it (func_001CB8B8)
+    AgentSquad* owner;      // 0x2C: the keeper that made it (func_001CB8B8)
 };
 
 typedef char check_StateResetGroup[sizeof(StateResetGroup) == 0x30 ? 1 : -1];

@@ -108,13 +108,13 @@ func_00104E80	SetScriptAgentStateClipId	builtin wrapper: unpacks two ints with S
 func_00104F50	SetScriptAgentStateClip	builtin wrapper: unpacks two ints with StoreScriptArgumentsVa and passes them to func_001CA658 (SetAgentStateClip)
 func_00105020	GetScriptAgentStateClip	builtin wrapper: unpacks one int, returns func_001CA6D0 (GetAgentStateClip) of it as a pointer value (SetScriptValuePointerB)
 func_001050D0	AddScriptAgentClipGroup	builtin wrapper: unpacks four ints and passes them to func_001CAD60 (AddAgentClipGroup)
-func_001051C0	AddScriptAgentMeshKey	builtin wrapper: unpacks two values and passes them to func_001CA960 (AddAgentMeshKey)
+func_001051C0	AddScriptAgentAttackPart	builtin wrapper: unpacks two values and passes them to func_001CA960 (AddAgentAttackPart)
 func_00105290	AddScriptAgentExtraClip	builtin wrapper: unpacks two values and passes them to func_001CA720 (AddAgentExtraClip)
 func_00105360	ForceScriptAgentState	host function: its arguments to ForceAgentState on its object, returns the empty result
 func_00105430	SetScriptAgentSecondaryClipId	builtin wrapper: unpacks two ints and passes them to func_001CA898 (SetAgentSecondaryClipId)
 func_00105500	SteerScriptAgentAlongPath	builtin without arguments: calls slot 97 of class 0x08 (SteerAgentAlongPath) on the object, empty result
 func_001055A8	SetScriptAgentMainClip	builtin wrapper: unpacks one value (kind 0x2000) and passes it to func_001CB328 (SetAgentMainClip)
-func_00105658	SetScriptCompanionAgentLookId	builtin: two int arguments forwarded to SetCompanionAgentLookId, empty result
+func_00105658	SetScriptFlashlightAgentLookId	builtin: two int arguments forwarded to SetFlashlightAgentLookId, empty result
 func_00105728	StartScriptChildGroupDelay	builtin wrapper: unpacks one value and passes it to func_0013BE00 (StartChildGroupDelay)
 func_001057D8	StepScriptChildGroupObject	builtin without arguments: calls func_0013BF68, the large step UpdateChildGroupObject also calls, which records the pose (RecordChildGroupPose) and then moves the group, empty result
 func_00105878	PlaceScriptPlayerOnGround	builtin: three arguments forwarded to PlacePlayerOnGround, empty result

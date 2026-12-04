@@ -14,11 +14,11 @@ struct NumberedAgent;
 struct TimerElement;
 
 void UpdateNumberedAgentGoal(NumberedAgent* self, s32 flag);
-s32 IsNumberedAgentFree(NumberedAgent* self);
+s32 CanNumberedAgentSeeTarget(NumberedAgent* self);
 s32 HandleNumberedAgentObjectEvent(NumberedAgent* self, void* event);
 void EnterNumberedAgentState(NumberedAgent* self, s32 evt, Animation* arg);
 s32 ChooseAgentStateByContact(ContactAgent* self);
-s32 IsContactAgentFree(ContactAgent* self);
+s32 CanContactAgentSeeTarget(ContactAgent* self);
 s32 HandleContactAgentObjectEvent(ContactAgent* self, ListedAgentView** slot);
 void EnterContactAgentState(ContactAgent* self, s32 evt, Animation* arg);
 void InitGaugeManager(GaugeManager* self);

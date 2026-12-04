@@ -85,10 +85,10 @@ extern const ClassDescriptor<88> g_playerClass;
 extern const ClassDescriptor<28> D_0021B7F8;
 extern const ClassDescriptor<72> g_standInClass;
 extern const ClassDescriptor<72> g_countedColliderClass;
-extern const ClassDescriptor<28> g_itemKeeperClass;
+extern const ClassDescriptor<28> g_agentSquadClass;
 extern const ClassDescriptor<100> g_agentClass;
 extern const ClassDescriptor<100> g_coneAgentClass;
-extern const ClassDescriptor<100> g_companionAgentClass;
+extern const ClassDescriptor<100> g_flashlightAgentClass;
 extern const ClassDescriptor<72> g_contactTrackerClass;
 extern const ClassDescriptor<72> D_0021C168;
 extern const ClassDescriptor<28> D_0021C298;
@@ -365,7 +365,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_turningColliderClass,
     &g_playerClass,
     &g_agentClass,
-    &g_companionAgentClass,
+    &g_flashlightAgentClass,
     &g_coneAgentClass,
     &g_world1BossClass,
     &g_world2BossClass,
@@ -493,7 +493,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &g_valueListObjectClass,
     &D_002191E0,
     &g_stateGraphClass,
-    &g_itemKeeperClass,
+    &g_agentSquadClass,
     &g_pointGraphObjectClass,
     &g_aimBlendGridClass,
     &g_objectPoolClass,
