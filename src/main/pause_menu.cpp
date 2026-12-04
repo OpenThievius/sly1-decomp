@@ -811,7 +811,7 @@ void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b)
     }
     case -1:
         g_livesCaption.vt->hide(&g_livesCaption);
-        g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
+        g_clueBottleCaption.vt->hide(&g_clueBottleCaption);
         g_keyCountCaption.vt->hide(&g_keyCountCaption);
         g_coinCountCaption.vt->hide(&g_coinCountCaption);
         g_completionPercentCaption.vt->hide(&g_completionPercentCaption);
@@ -927,12 +927,12 @@ void UpdatePauseMenu(PauseMenu* self)
     }
     if (on) {
         g_livesCaption.vt->show(&g_livesCaption);
-        g_collectedItemCaption.vt->show(&g_collectedItemCaption);
+        g_clueBottleCaption.vt->show(&g_clueBottleCaption);
         g_keyCountCaption.vt->show(&g_keyCountCaption);
         g_coinCountCaption.vt->show(&g_coinCountCaption);
     } else {
         g_livesCaption.vt->hide(&g_livesCaption);
-        g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
+        g_clueBottleCaption.vt->hide(&g_clueBottleCaption);
         g_keyCountCaption.vt->hide(&g_keyCountCaption);
         g_coinCountCaption.vt->hide(&g_coinCountCaption);
     }

@@ -702,7 +702,7 @@ void CollectPickupNearPlayer(Pickup* self)
                     self->desc02()->m2F(self, PICKUP_STATE_COLLECTED);
                     return;
                 }
-                if ((MaskWorldBitsBySave() & 0x20) != 0 && IsObjectOfKind(self, 0x58) != 0) {
+                if ((GetUsableVaultRewards() & VAULT_REWARD_COIN_MAGNET) != 0 && IsObjectOfKind(self, 0x58) != 0) {
                     ComputeObjectMotionInFrame(d->trackedObject, 0, &d->trackedObject->v140, &p0, 0, 0, 0);
                     ComputeObjectMotionInFrame(self, 0, pos, &p1, 0, 0, 0);
                     u128 dd = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(d->trackedObject->v140));

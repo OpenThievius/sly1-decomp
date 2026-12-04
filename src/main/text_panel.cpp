@@ -176,7 +176,7 @@ struct SortEntry {
 };
 
 
-struct NumberedItem;
+struct ClueBottle;
 
 void RemoveEffect(Effect* self);
 void SetEffectPhase(Effect* self, s32 mode);
@@ -229,10 +229,10 @@ extern u8 func_00135E40[];
 
 
 
-// The bit of the current level GetCurrentLevelBit (func_00160D30) gives back.
+// The bit of the current level GetEpisodeBlueprintsReward (func_00160D30) gives back.
 struct LevelBit { s32 v; };
-void GetCurrentLevelBit(u32* out);
-s32 MaskWorldBitsBySave(void);
+void GetEpisodeBlueprintsReward(u32* out);
+s32 GetUsableVaultRewards(void);
 void CollectPanelEntriesOfClass(CaptionBox* self, s32 a1, void* a2, void* a3, s32 a4, BaseObject* a5, f32 f);
 
 struct StickLimits { u64 a __attribute__((packed)); u32 b; };
@@ -270,13 +270,13 @@ struct ListWalkNextPlayer {
 
 extern World* g_currentWorld;
 
-void GetCurrentLevelBit(u32* out);
-s32 MaskWorldBitsBySave(void);
+void GetEpisodeBlueprintsReward(u32* out);
+s32 GetUsableVaultRewards(void);
 void ReleasePanelEntries(CaptionBox* self, s32 state, s32 flag);
 
 struct ClampBelow { static s32 Of(s32 a, s32 b) { if (b - 1 < a) return b; return a; } };
 
-void GetCurrentLevelBit(u32* out);
+void GetEpisodeBlueprintsReward(u32* out);
 void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q);
 extern "C" f32 Cosine(f32 x);
 f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
@@ -1202,13 +1202,13 @@ void DrawTextPanelBlocks(CaptionBox* self, PacketWriter* q)
 {
     if (self->state == 1)
     {
-        if ((u32)MaskWorldBitsBySave() & 0x800)
+        if ((u32)GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING)
         {
             DrawTextPanelMarkers(self, q);
         }
         u32 mask;
-        GetCurrentLevelBit(&mask);
-        if ((u32)MaskWorldBitsBySave() & mask)
+        GetEpisodeBlueprintsReward(&mask);
+        if ((u32)GetUsableVaultRewards() & mask)
         {
             u8 c0[4];
             u8 c1[4];
@@ -1321,17 +1321,17 @@ s32 CompareEntriesByAttachedKey(SortEntry* a, SortEntry* b)
     return 1;
 }
 
-// Sort comparison: an entry whose object has its numbered item flag set orders after the other,
+// Sort comparison: an entry whose clue bottle is found orders after the other,
 // otherwise by key.
 s32 CompareEntriesFlaggedLast(SortEntry* a, SortEntry* b)
 {
     s32 flag;
 
-    GetNumberedItemFlag((NumberedItem*)a->obj, &flag);
+    GetClueBottleFound((ClueBottle*)a->obj, &flag);
     if (flag != 0) {
         return 1;
     }
-    GetNumberedItemFlag((NumberedItem*)b->obj, &flag);
+    GetClueBottleFound((ClueBottle*)b->obj, &flag);
     if (flag != 0) {
         return -1;
     }
@@ -1383,7 +1383,7 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* a2, void* a3, 
     for (i = 0; i < n;) {
         e = &entries[i];
         if (kind == 0x2E) {
-            GetNumberedItemFlag((NumberedItem*)e->obj, &want);
+            GetClueBottleFound((ClueBottle*)e->obj, &want);
             want = want == 0 && self->state == 1 && i < limit && e->key < range;
         } else {
             want = self->state == 1 && IsObjectAttached((BaseObject*)e->obj) && i < limit && e->key < range;
@@ -1498,8 +1498,8 @@ void ReleasePanelEntries(CaptionBox* self, s32 state, s32 flag)
 void RefreshPanelEntries(CaptionBox* self, PadRecord* pad)
 {
     LevelBit flag;
-    GetCurrentLevelBit((u32*)&flag);
-    if ((MaskWorldBitsBySave() & flag.v) == 0) {
+    GetEpisodeBlueprintsReward((u32*)&flag);
+    if ((GetUsableVaultRewards() & flag.v) == 0) {
         ReleasePanelEntries(self, 0, 1);
         return;
     }
@@ -1579,11 +1579,11 @@ void SetTextPanelOpen(CaptionBox* self, s32 on)
     self->palette = 0;
     if (on != 0) {
         self->vt->setMode(self, 2);
-        GetCurrentLevelBit((u32*)&in);
-        if (MaskWorldBitsBySave() & in.v) {
-            if (MaskWorldBitsBySave() & g_panelBankReleaseMasks[self->savedBank]) ReleasePanelEntries(self, self->savedBank, 1);
+        GetEpisodeBlueprintsReward((u32*)&in);
+        if (GetUsableVaultRewards() & in.v) {
+            if (GetUsableVaultRewards() & g_panelBankReleaseMasks[self->savedBank]) ReleasePanelEntries(self, self->savedBank, 1);
         }
-        if (MaskWorldBitsBySave() & 0x800) {
+        if (GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING) {
             n = GatherObjectsById(g_currentWorld, 0x205, 0x82, 0, 0x100, arr);
             n = ClampBelow::Of(n, 0x100);
             if (n > 0) {

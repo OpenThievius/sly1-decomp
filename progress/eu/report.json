@@ -1155,7 +1155,7 @@
      "address": "19736",
      "metadata": {
       "virtual_address": "1068512",
-      "demangled_name": "CollectScriptNumberedItem"
+      "demangled_name": "CollectScriptClueBottle"
      }
     },
     {
@@ -1685,7 +1685,7 @@
      "address": "29480",
      "metadata": {
       "virtual_address": "1078256",
-      "demangled_name": "AddScriptEntryRecordKey"
+      "demangled_name": "AddScriptVaultReactionKey"
      }
     },
     {
@@ -18956,7 +18956,7 @@
      "address": "6192",
      "metadata": {
       "virtual_address": "1446768",
-      "demangled_name": "MaskWorldBitsBySave"
+      "demangled_name": "GetUsableVaultRewards"
      }
     },
     {
@@ -18966,7 +18966,7 @@
      "address": "6224",
      "metadata": {
       "virtual_address": "1446800",
-      "demangled_name": "GetCurrentLevelBit"
+      "demangled_name": "GetEpisodeBlueprintsReward"
      }
     },
     {
@@ -28118,7 +28118,7 @@
      "address": "2672",
      "metadata": {
       "virtual_address": "1679672",
-      "demangled_name": "InitNumberedItem"
+      "demangled_name": "InitClueBottle"
      }
     },
     {
@@ -28128,7 +28128,7 @@
      "address": "2728",
      "metadata": {
       "virtual_address": "1679728",
-      "demangled_name": "LoadNumberedItem"
+      "demangled_name": "LoadClueBottle"
      }
     },
     {
@@ -28138,7 +28138,7 @@
      "address": "2888",
      "metadata": {
       "virtual_address": "1679888",
-      "demangled_name": "CopyNumberedItem"
+      "demangled_name": "CopyClueBottle"
      }
     },
     {
@@ -28148,7 +28148,7 @@
      "address": "2944",
      "metadata": {
       "virtual_address": "1679944",
-      "demangled_name": "StartNumberedItem"
+      "demangled_name": "StartClueBottle"
      }
     },
     {
@@ -28158,7 +28158,7 @@
      "address": "3352",
      "metadata": {
       "virtual_address": "1680352",
-      "demangled_name": "UpdateNumberedItem"
+      "demangled_name": "UpdateClueBottle"
      }
     },
     {
@@ -28168,7 +28168,7 @@
      "address": "3792",
      "metadata": {
       "virtual_address": "1680792",
-      "demangled_name": "SetNumberedItemFlag"
+      "demangled_name": "RecordClueBottleFound"
      }
     },
     {
@@ -28178,7 +28178,7 @@
      "address": "4176",
      "metadata": {
       "virtual_address": "1681176",
-      "demangled_name": "CollectNumberedItem"
+      "demangled_name": "CollectClueBottle"
      }
     },
     {
@@ -28188,7 +28188,7 @@
      "address": "4464",
      "metadata": {
       "virtual_address": "1681464",
-      "demangled_name": "InvokeNumberedItemCollect"
+      "demangled_name": "CallCollectClueBottle"
      }
     },
     {
@@ -28198,7 +28198,7 @@
      "address": "4504",
      "metadata": {
       "virtual_address": "1681504",
-      "demangled_name": "FlagNumberedItem"
+      "demangled_name": "MarkClueBottleFound"
      }
     },
     {
@@ -28208,7 +28208,7 @@
      "address": "4752",
      "metadata": {
       "virtual_address": "1681752",
-      "demangled_name": "GetNumberedItemFlag"
+      "demangled_name": "GetClueBottleFound"
      }
     },
     {
@@ -28218,7 +28218,7 @@
      "address": "4824",
      "metadata": {
       "virtual_address": "1681824",
-      "demangled_name": "ApplyNumberedItemPendingImpulse"
+      "demangled_name": "ApplyClueBottlePendingImpulse"
      }
     },
     {
@@ -28228,7 +28228,7 @@
      "address": "4856",
      "metadata": {
       "virtual_address": "1681856",
-      "demangled_name": "HandleNumberedItemObjectEvent"
+      "demangled_name": "HandleClueBottleObjectEvent"
      }
     },
     {
@@ -28238,7 +28238,7 @@
      "address": "5000",
      "metadata": {
       "virtual_address": "1682000",
-      "demangled_name": "SpinNumberedItemTransform"
+      "demangled_name": "SpinClueBottleTransform"
      }
     },
     {
@@ -28258,7 +28258,7 @@
      "address": "5744",
      "metadata": {
       "virtual_address": "1682744",
-      "demangled_name": "SetSavedWorldBits"
+      "demangled_name": "SetVaultRewards"
      }
     },
     {
@@ -28268,7 +28268,7 @@
      "address": "5760",
      "metadata": {
       "virtual_address": "1682760",
-      "demangled_name": "CompletesWorldBits"
+      "demangled_name": "IsLastVaultLocked"
      }
     },
     {
@@ -28298,7 +28298,7 @@
      "address": "6088",
      "metadata": {
       "virtual_address": "1683088",
-      "demangled_name": "InitC17Collider"
+      "demangled_name": "InitVault"
      }
     },
     {
@@ -28308,7 +28308,7 @@
      "address": "6136",
      "metadata": {
       "virtual_address": "1683136",
-      "demangled_name": "StartC17Marker"
+      "demangled_name": "StartVaultDial"
      }
     },
     {
@@ -28318,7 +28318,7 @@
      "address": "6240",
      "metadata": {
       "virtual_address": "1683240",
-      "demangled_name": "StartC17Collider"
+      "demangled_name": "StartVault"
      }
     },
     {
@@ -28328,7 +28328,7 @@
      "address": "7072",
      "metadata": {
       "virtual_address": "1684072",
-      "demangled_name": "HandleC17ColliderActivation"
+      "demangled_name": "HandleVaultActivation"
      }
     },
     {
@@ -28338,7 +28338,7 @@
      "address": "7464",
      "metadata": {
       "virtual_address": "1684464",
-      "demangled_name": "ControlC17Collider"
+      "demangled_name": "ControlVaultDials"
      }
     },
     {
@@ -28348,7 +28348,7 @@
      "address": "8696",
      "metadata": {
       "virtual_address": "1685696",
-      "demangled_name": "HandleC17ColliderNotification"
+      "demangled_name": "HandleVaultNotification"
      }
     },
     {
@@ -28358,7 +28358,7 @@
      "address": "9136",
      "metadata": {
       "virtual_address": "1686136",
-      "demangled_name": "AddEntryRecordKey"
+      "demangled_name": "AddVaultReactionKey"
      }
     },
     {
@@ -28368,7 +28368,7 @@
      "address": "9192",
      "metadata": {
       "virtual_address": "1686192",
-      "demangled_name": "RecordC17ColliderCompletion"
+      "demangled_name": "OpenVault"
      }
     },
     {

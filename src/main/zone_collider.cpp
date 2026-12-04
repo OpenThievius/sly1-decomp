@@ -141,11 +141,11 @@ extern u8 g_flagTable[];
 // A list walk's frame (ListFrame's words) with one more word after it, the flag
 // func_00199C10 reads for each child.
 struct ListFrameWithFlag { s32 list; s32 cursor; s32 link; s32 prev; s32 out; };
-struct NumberedItem;
+struct ClueBottle;
 s32 IsObjectOfKind(BaseObject* list, s32 key);
 
 // Registers the children of a masked collider in its slot table: skips the kinds that are not its
-// business (0x75, 0x7A, 0x53), for a busy collider only the numbered items whose flag is clear,
+// business (0x75, 0x7A, 0x53), for a busy collider only the clue bottles not yet found,
 // enters each child under the first slot with its id (or a new slot of kind 4) and calls the
 // child's method 3.
 void AttachMaskedColliderChildren(MaskedCollider* self)
@@ -169,7 +169,7 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
     while (n != 0) {
         if (self->busy) {
             if (!IsObjectOfKind(n, 0x2E)) goto next;
-            GetNumberedItemFlag((NumberedItem*)n, &fr.out);
+            GetClueBottleFound((ClueBottle*)n, &fr.out);
             if (fr.out) goto next;
         }
         if (IsObjectOfKind(n, 0x75)) goto next;

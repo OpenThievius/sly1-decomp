@@ -55,7 +55,7 @@ extern ObjectLink g_gaugeCountedObjectLinks[];
 extern ObjectLink g_stateWalkerObjectLoadLinks[];
 extern ObjectLink g_stateWalkerObjectStartLinks[];
 extern ObjectLink g_stateWalkerGroupLoadLinks[];
-extern ObjectLink g_numberedItemLinks[];
+extern ObjectLink g_clueBottleLinks[];
 extern ObjectLink g_objectGathererLoadLinks[];
 extern ObjectLink g_objectGathererStartLinks[];
 extern ObjectLink g_walkerColliderLoadLinks[];

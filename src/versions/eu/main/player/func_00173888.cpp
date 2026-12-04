@@ -218,7 +218,7 @@ held:
                 sub = 2;
                 break;
             }
-            if (modeKey && (MaskWorldBitsBySave() & 2)) {
+            if (modeKey && (GetUsableVaultRewards() & 2)) {
                 state = 10;
                 sub = 0x1F;
                 break;
@@ -256,7 +256,7 @@ held:
                 sub = 2;
                 break;
             }
-            if (modeKey && (MaskWorldBitsBySave() & 2)) {
+            if (modeKey && (GetUsableVaultRewards() & 2)) {
                 state = 10;
                 sub = 0x1F;
                 break;
@@ -329,14 +329,14 @@ held:
                     break;
                 }
             }
-            if (ready && modeKey && (MaskWorldBitsBySave() & 0x10)) {
+            if (ready && modeKey && (GetUsableVaultRewards() & VAULT_REWARD_DIVE_COLLECTION)) {
                 SetPlayerAimMode(self, -1);
                 sub = 8;
                 break;
             }
             if (jump) {
                 sub = 0;
-                if (MaskWorldBitsBySave() & 0x1000) {
+                if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
                     break;
                 }
                 if (!(pad->buttons & 0x10)) {
@@ -373,7 +373,7 @@ held:
             if (self->targetMode == 4 || self->targetMode == 5) {
                 break;
             }
-            if (modeKey && (MaskWorldBitsBySave() & 2)) {
+            if (modeKey && (GetUsableVaultRewards() & 2)) {
                 state = 10;
                 sub = 0x1F;
                 break;

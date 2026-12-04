@@ -25,6 +25,35 @@ enum LevelFlag {
     LEVEL_FLAG_SPRINT = 0x8,    // the level's Master Thief Sprint (SetBestTimeState sets it on a win)
 };
 
+// What Sly has from the vaults (and one boss): GameProgress::vaultRewards. The page bits follow
+// the order players get the pages in (one per vault opened, not per level); seven are confirmed by
+// the moves' button labels and masks (g_modeLabels, g_modeMasks: Dive 0x12, Roll 0x404, Slow
+// 0x1008, Mine, Fast, Decoy, Stun), the others by the code that tests them, where noted.
+enum VaultReward {
+    VAULT_REWARD_POLICE_FILE = 0x1,         // the Paris safe (level 0x003)
+    VAULT_REWARD_DIVE = 0x2,
+    VAULT_REWARD_ROLL = 0x4,
+    VAULT_REWARD_SLOW_MOTION = 0x8,
+    VAULT_REWARD_DIVE_COLLECTION = 0x10,    // with Dive in g_modeMasks
+    VAULT_REWARD_COIN_MAGNET = 0x20,        // coins collected from afar (CollectPickupNearPlayer)
+    VAULT_REWARD_MINE = 0x40,
+    VAULT_REWARD_FAST = 0x80,
+    VAULT_REWARD_WATER_SAFETY = 0x100,      // tested on a request of kind 3 [inference: by the order]
+    VAULT_REWARD_DECOY = 0x200,
+    VAULT_REWARD_ELECTRIC_ROLL = 0x400,     // with Roll in g_modeMasks
+    VAULT_REWARD_COMPUTER_HACKING = 0x800,  // the binocucom's markers [inference: by the order]
+    VAULT_REWARD_PERPETUAL_SLOW = 0x1000,   // with Slow in g_modeMasks
+    VAULT_REWARD_INVISIBLE_MOVE = 0x2000,   // moving while invisible [inference: by the order]
+    VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // tested on a request of kind 5 [inference: by the order]
+    VAULT_REWARD_STUN = 0x8000,             // the last page
+    VAULT_REWARD_INVISIBILITY = 0x10000,    // from episode 3's boss (MarkBossBeaten)
+    VAULT_REWARD_BLUEPRINTS_4 = 0x10000000, // an episode's blueprints, from its third vault
+    VAULT_REWARD_BLUEPRINTS_1 = 0x20000000,
+    VAULT_REWARD_BLUEPRINTS_2 = 0x40000000,
+    VAULT_REWARD_BLUEPRINTS_3 = (s32)0x80000000,
+    VAULT_REWARD_ALL = (s32)0xF000FFFF,     // every vault's reward: the "all pages" code, IsLastVaultLocked
+};
+
 // EpisodeRecord::flags.
 enum EpisodeFlag {
     EPISODE_FLAG_VISITED = 0x1,         // set on entering one of its levels (EnterLevel)
@@ -43,7 +72,7 @@ struct LevelRecord {
     f32 secondScatterLevel; // 0x10: SetCurrentScatterLevel, GetCurrentScatterLevel
     void* f14;              // 0x14: func_001A4EF0
     u8 pad18[0x64 - 0x18];
-    s32 clueBottlesFound;   // 0x64: the bits set in clueBottleBits (FlagNumberedItem)
+    s32 clueBottlesFound;   // 0x64: the bits set in clueBottleBits (MarkClueBottleFound)
     u8 clueBottleBits[0x70 - 0x68]; // 0x68: one bit per clue bottle, by its number
     s32 markCount;          // 0x70: the bits set in markBits (func_00151ED8, func_001D9338)
     u8 markBits[0x78 - 0x74];   // 0x74: one bit per ordinal of a flagged object or a path follower's lap; what they are in the game is not known
@@ -53,7 +82,7 @@ struct LevelRecord {
 struct EpisodeRecord {
     LevelRecord levels[9];  // 0x000: by the level's number within the episode
     s32 keysFound;          // 0x438: the treasure keys found (SetTreasureKeyState), the count screen element 5 shows
-    s32 vaultsOpened;       // 0x43C: RecordC17ColliderCompletion counts one
+    s32 vaultsOpened;       // 0x43C: OpenVault counts one
     s32 sprintsBeaten;      // 0x440: SetBestTimeState counts one on a first win
     f32 elapsedTime;        // 0x444: seconds played in the episode (AddElapsedTime)
     s32 flags;              // 0x448: EpisodeFlag bits; bits 1 to 4 are set too (MarkEpisodeVisited), meaning not shown
@@ -78,8 +107,8 @@ struct GameProgress {
         u32 u19EC;          // 0x19EC: func_00195958 (u32)
     };
     union {
-        s32 f19F0;          // 0x19F0: func_0019A000, func_0019AD68; the mask of func_001603E8
-        u32 u19F0;          // 0x19F0: func_0019A1E0 (u32)
+        s32 vaultRewards;   // 0x19F0: VaultReward bits: what Sly has from the vaults and bosses
+        u32 vaultRewardBits; // 0x19F0: the same, read unsigned
     };
     union {
         s32 f19F4;          // 0x19F4: func_001603E8 sets bits by level

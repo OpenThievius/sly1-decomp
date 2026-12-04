@@ -22,7 +22,7 @@ struct Sub_136238_eu { u8 pad0[0x2D4]; s32 f2D4; };
 
 void ResumeStreamVoice(void);
 void PauseStreamVoice(void);
-s32 MaskWorldBitsBySave(void);
+s32 GetUsableVaultRewards(void);
 void ReleasePanelEntries(Obj_136238_eu* self, s32 state, s32 flag);
 void ResetTextPointToHalf(TextPointObject* self);
 
@@ -42,11 +42,11 @@ void SetTextPanelOpen(Obj_136238_eu* self, s32 on)
     self->f5AC = 0;
     if (on != 0) {
         self->vt->f40(self, 2);
-        GetCurrentLevelBit((u32*)&in);
-        if (MaskWorldBitsBySave() & in.v) {
-            if (MaskWorldBitsBySave() & g_panelBankReleaseMasks[self->f5B8]) ReleasePanelEntries(self, self->f5B8, 1);
+        GetEpisodeBlueprintsReward((u32*)&in);
+        if (GetUsableVaultRewards() & in.v) {
+            if (GetUsableVaultRewards() & g_panelBankReleaseMasks[self->f5B8]) ReleasePanelEntries(self, self->f5B8, 1);
         }
-        if (MaskWorldBitsBySave() & 0x800) {
+        if (GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING) {
             n = GatherObjectsById(g_currentWorld, 0x205, 0x82, 0, 0x100, arr);
             n = Min_136238_eu::Of(n, 0x100);
             if (n > 0) {

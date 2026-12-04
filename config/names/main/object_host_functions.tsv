@@ -103,7 +103,7 @@ func_00104B18	TestScriptSphereInCameraView	builtin: a vector and two floats to I
 func_00104C00	PushScriptObjectCameraController	builtin wrapper: unpacks no arguments and calls func_001F4ED0 (PushObjectCameraController) on its object, returning the empty result tag 0x22
 func_00104CA0	RemoveScriptObjectCameraController	builtin wrapper: no arguments, calls func_001F4F20 (RemoveObjectCameraController) on its object, returns the empty result
 func_00104D40	ClearScriptTrackedNodes	builtin wrapper: no arguments, calls func_001F5210 (ClearTrackedNodes) on its object, returns the empty result
-func_00104DE0	CollectScriptNumberedItem	builtin without arguments: calls func_00199AF0, which runs the item's raw descriptor word 77 (slot 73, the Collect slot CollectNumberedItem fills), empty result
+func_00104DE0	CollectScriptClueBottle	builtin: CallCollectClueBottle on the object
 func_00104E80	SetScriptAgentStateClipId	builtin wrapper: unpacks two ints with StoreScriptArgumentsVa and passes them to func_001CA608 (SetAgentStateClipId)
 func_00104F50	SetScriptAgentStateClip	builtin wrapper: unpacks two ints with StoreScriptArgumentsVa and passes them to func_001CA658 (SetAgentStateClip)
 func_00105020	GetScriptAgentStateClip	builtin wrapper: unpacks one int, returns func_001CA6D0 (GetAgentStateClip) of it as a pointer value (SetScriptValuePointerB)
@@ -156,7 +156,7 @@ func_001070E0	AddScriptOscillatorYZEntry	builtin: no arguments, calls AddOscilla
 func_00107180	AddScriptOscillatorEntryVectorA	builtin: four arguments forwarded to AddOscillatorEntryVectorA, empty result
 func_00107268	AddScriptOscillatorEntryVectorB	builtin: four arguments forwarded to AddOscillatorEntryVectorB, empty result
 func_00107350	AdvanceScriptWorld2BossPhase	builtin: no arguments, calls AdvanceWorld2BossPhase on the object, empty result
-func_001073F0	AddScriptEntryRecordKey	builtin wrapper: two ints to func_0019AD30 (AddEntryRecordKey)
+func_001073F0	AddScriptVaultReactionKey	builtin: AddVaultReactionKey
 func_001074C0	AddScriptPathFollowerEntry	builtin: one argument forwarded to AddPathFollowerEntry, empty result
 func_00107570	AddScriptPathFollowerActiveEntry	builtin: five arguments forwarded to AddPathFollowerActiveEntry, empty result
 func_00107678	ResetScriptPathFollower	builtin: no arguments, calls ResetPathFollower on the object, empty result

@@ -149,7 +149,7 @@ void UpdateModeSelection(Player* self, PadRecord* pad)
 {
     s32 ok;
     if (g_currentMode >= 0) {
-        if ((g_modeMasks[g_currentMode] & MaskWorldBitsBySave()) == 0) {
+        if ((g_modeMasks[g_currentMode] & GetUsableVaultRewards()) == 0) {
             ShowModeLabel(-1);
             g_saveData->lastHintMode = -1;
         }
@@ -231,7 +231,7 @@ void UpdateModeSelection(Player* self, PadRecord* pad)
                 self->slowDownHeld = 1;
             }
         } else if (pad->buttons & 0x10) {
-            if (MaskWorldBitsBySave() & 0x1000) {
+            if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
                 self->slowDownHeld = 1;
             } else {
                 self->slowDownHeld = 0;
@@ -320,7 +320,7 @@ s32 FindNextTableIndexMatchingMask(PadRecord* self, s32 start, s32 count, s32* t
         } else if (idx >= count) {
             idx = 0;
         }
-    } while (!(MaskWorldBitsBySave() & table[idx]));
+    } while (!(GetUsableVaultRewards() & table[idx]));
     return idx;
 }
 

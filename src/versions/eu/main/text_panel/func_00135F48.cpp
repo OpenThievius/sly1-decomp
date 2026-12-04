@@ -12,8 +12,8 @@ void CollectPanelEntriesOfClass(Self_135F48_eu* self, s32 a1, void* a2, void* a3
 void RefreshPanelEntries(Self_135F48_eu* self, PadRecord* pad)
 {
     LevelBit flag;
-    GetCurrentLevelBit((u32*)&flag);
-    if ((MaskWorldBitsBySave() & flag.v) == 0) {
+    GetEpisodeBlueprintsReward((u32*)&flag);
+    if ((GetUsableVaultRewards() & flag.v) == 0) {
         ReleasePanelEntries(self, 0, 1);
         return;
     }

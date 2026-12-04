@@ -66,7 +66,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     SendEmptyMessage((MemberObject*)m);
                 }
             }
-            if (!(MaskWorldBitsBySave() & 0x1000)) {
+            if (!(GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW)) {
                 self->slowDownHeld = 0;
             }
             break;
@@ -1179,7 +1179,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->desc02()->m21(self, &spin);
             anim = PS(void*, 0x25D4);
             if (self->slotObjects[4] != 0) {
-                if (MaskWorldBitsBySave() & 0x400) {
+                if (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) {
                     BaseObject* o = (BaseObject*)self->slotObjects[4];
                     o->desc->m02(o);
                 }

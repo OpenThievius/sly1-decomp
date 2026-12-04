@@ -185,7 +185,7 @@ extern void* const g_screenElements[];
 typedef void (*Fn_Table)();
 
 extern const Fn_Table g_livesCaptionMethods[];
-extern const Fn_Table g_collectedItemCaptionMethods[];
+extern const Fn_Table g_clueBottleCaptionMethods[];
 extern const Fn_Table g_keyCountCaptionMethods[];
 extern const Fn_Table g_coinCountCaptionMethods[];
 extern const Fn_Table g_pairControllerCountCaptionMethods[];
@@ -369,7 +369,7 @@ ElementPlaceTable g_elementPlaces = {
 // The 37 screen objects, in address order (D_002486B0 lists them in another order). They have
 // no initialiser: func_001A9C68 installs their tables at run time.
 CounterCaption g_livesCaption;
-CounterCaption g_collectedItemCaption;
+CounterCaption g_clueBottleCaption;
 CounterCaption g_keyCountCaption;
 CounterCaption g_coinCountCaption;
 CounterCaption g_pairControllerCountCaption;
@@ -1340,7 +1340,7 @@ void SetWorld4BossValues(World4Boss* self, Animation* a, Animation* b, Animation
 void InstallScreenElements()
 {
     g_livesCaption.vt = (const ScreenElementMethods*)g_livesCaptionMethods;
-    g_collectedItemCaption.vt = (const ScreenElementMethods*)g_collectedItemCaptionMethods;
+    g_clueBottleCaption.vt = (const ScreenElementMethods*)g_clueBottleCaptionMethods;
     g_keyCountCaption.vt = (const ScreenElementMethods*)g_keyCountCaptionMethods;
     g_coinCountCaption.vt = (const ScreenElementMethods*)g_coinCountCaptionMethods;
     g_pairControllerCountCaption.vt = (const ScreenElementMethods*)g_pairControllerCountCaptionMethods;

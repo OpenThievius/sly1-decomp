@@ -376,7 +376,7 @@ early exits at the head and only the continuation test at the bottom.
 
 ### The 30-insn window of the roll, and a record taken by index (func_0019A6A8)
 
-ControlC17Collider checks three dials in a loop: each marker's walker must have no target key
+ControlVaultDials checks three dials in a loop: each marker's walker must have no target key
 (-1) and its current key must equal one digit of the code (`c - 0x390 == code / 100 % 10`,
 `code *= 10` per dial); all three matching completes the lock, any mismatch goes on to the step
 queue. Retail lays the loop out as: entry jump into the body; the increment and `i < 3` test at
@@ -403,7 +403,7 @@ by loop.c), the marker pointer is set in the entry jump's delay slot, after them
   loop phony and moves nothing (-1 and 100 stay in the loop, &t takes a saved register).
 - **A record by index.** A walking `m++` pointer is set where its statement is, before loop.c's
   moved constants; retail's comes after them, which is where loop.c puts a reduced giv's
-  initialisation. `ProgressMarker* m = &markers[i];` at the top of the body (4 insns more, still 29
+  initialisation. `VaultDial* m = &markers[i];` at the top of the body (4 insns more, still 29
   in the window) gives that, where `markers[i].walker` at each call (twice the multiply) breaks
   the window.
 - **The key.** `s32 key = target; if (key == -1) key = cur;` makes key's pseudo the target
@@ -453,7 +453,7 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
 
 ### A reference's address reused across a test: read the vector at its use (func_00199698)
 
-- **What retail shows.** `UpdateNumberedItem` tests the squared distance between `target->v140`
+- **What retail shows.** `UpdateClueBottle` tests the squared distance between `target->v140`
   and `self->v140`, and after the test passes `&target->v140` and `&self->v140` to calls.
   Retail forms `self + 320` before the test (`addiu s2,s0,320`, kept for the second call), but
   `target + 320` only after it (`addiu a2,a0,320` beside the call's other argument moves). Ours

@@ -216,7 +216,6 @@ D_0026A8C0	role not shown	tuning value or table used in gauge_collider.cpp; the 
 D_0026A8D0	role not shown	tuning value or table used in gauge_collider.cpp; the use does not show what it controls)
 D_0026A8D8	role not shown	tuning value or table used in gauge_collider.cpp; the use does not show what it controls)
 D_0026A8DC	role not shown	tuning value or table used in gauge_collider.cpp; the use does not show what it controls)
-D_0026AA50	role not shown	tuning value or table used in object_gatherer.cpp; the use does not show what it controls)
 D_0026ABD0	role not shown	tuning value or table used in object_gatherer.cpp; the use does not show what it controls)
 D_0026ABD8	role not shown	tuning value or table used in object_gatherer.cpp; the use does not show what it controls)
 D_0026ABE0	role not shown	tuning value or table used in object_gatherer.cpp; the use does not show what it controls)
@@ -456,7 +455,6 @@ include/effect_spawner.h:EffectSpawnerRecord.f1F8	role not shown	kind 24's third
 include/flag_table.h:FlagTable.f000	no reader	no use found)
 include/font.h:Font.f00	no reader	no use found)
 include/game_progress.h:LevelRecord.f14	role not shown	read through extern views in other files)
-include/game_progress.h:GameProgress.f19F0	role not shown	mask word used as unsigned bits in several files)
 include/game_progress.h:GameProgress.f19F4	role not shown	bits set by level, read through extern views)
 include/gauge_counted_object.h:GaugeCountedObject.f554	no reader	loaded by id; f55C only copied to a record field elsewhere)
 include/gauge_counted_object.h:GaugeCountedObject.f558	no reader	loaded by id; f55C only copied to a record field elsewhere)
@@ -695,7 +693,7 @@ include/switched_collider.h:PlayerLinkedCollider.f650	role not shown	read in a f
 include/switched_collider.h:PlayerLinkedCollider.f654	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:PlayerLinkedCollider.f658	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:PlayerLinkedCollider.f65C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:ProgressCollider.f654	role not shown	read in a few places, none shows what it holds
+include/switched_collider.h:Vault.f654	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:SwitchedCollider.f580	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:SwitchedCollider.f584	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:SwitchedCollider.f588	role not shown	read in a few places, none shows what it holds
@@ -755,7 +753,6 @@ include/world.h:World.f1C28	no reader	union alias of list1C24)
 include/world.h:World.f1C2C	no reader	union alias of list1C24)
 include/world.h:World.f1C34	no reader	union alias of list1C30)
 include/world.h:World.f1C38	no reader	union alias of list1C30)
-include/world.h:World.f1CE4	role not shown	the class 0x17 object registered at its init; player_target reads its +0x618 position)
 include/world.h:World.f1D28	role not shown	copied into effects' i20 at their init)
 include/world.h:World.f2358	role not shown	set to 1 by a warp menu init and tested before a list walk in placed_object.cpp)
 include/world5_countdown.h:World5Countdown.f55C	no reader	no use through this struct)
@@ -873,13 +870,12 @@ src/main/player_target.cpp:Chooser.f358	role not shown	multiplied by an arc time
 src/main/player_target.cpp:Chooser.f6D4	role not shown	a point passed to obstruction costs and frame transforms)
 src/main/player_target.cpp:PlayerTargetState.f2200	no reader	mirrors aimObject in this file)
 src/main/player_target.cpp:PlayerTargetState.f23CC	no reader	written with the class 0x17 object only)
-src/main/player_target.cpp:ProgressColliderView.f618	role not shown	an object whose world position is taken; partial view)
+src/main/player_target.cpp:VaultView.f618	role not shown	an object whose world position is taken; partial view)
 src/main/player_target.cpp:TargetCand.f4C	role not shown	height threshold of a candidate kind, compared with the player's height over it)
 src/main/player_target.cpp:TargetCand.f58	role not shown	height threshold, shared view of several real structs)
 src/main/player_target.cpp:TargetCand.f5C	role not shown	height threshold or turn scale, shared view of several structs)
 src/main/player_target.cpp:TargetCand.f70	role not shown	height threshold, shared view)
 src/main/player_target.cpp:TargetCand.fB4	role not shown	height threshold, shared view)
-src/main/player_target.cpp:TargetWorldView.f1CE4	role not shown	class 0x17 object; same field as World::f1CE4)
 src/main/pooled_object.cpp:f20	role not shown	not a field (a local variable)
 src/main/screen_element.cpp:TextStyle.f04	role not shown	a style byte set to 0x2D or 0x3D; font draw reads it by cast)
 src/main/screen_element.cpp:TextStyle.f08	role not shown	2.0 in every style, read by the font draw only)

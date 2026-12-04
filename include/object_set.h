@@ -37,18 +37,18 @@ struct FlaggedObjectSet : ObjectSet {
 
 typedef char check_FlaggedObjectSet[sizeof(FlaggedObjectSet) == 0x5B0 ? 1 : -1];
 
-struct NumberedItem : ObjectSet {
-    s32 itemNumber;         // 0x5A0: an index into the world's bit table (func_00199C10, func_00199500, func_00199850)
+struct ClueBottle : ObjectSet {
+    s32 bottleNumber;       // 0x5A0: its bit in the level's clueBottleBits (InitClueBottle numbers the bottles)
     f32 cycleTime;          // 0x5A4: func_00199500 (slot 16)
     f32 halfCycle;          // 0x5A8: half the length of the cycle
-    s32 n5AC;               // 0x5AC: func_00199428 (slot 10) counts the objects it finds ...
+    s32 keyframeCount;      // 0x5AC: LoadClueBottle counts the keyframe objects it finds ...
     void* keyframes;        // 0x5B0: ... in this 0x80-byte array
     f32 spinSpeed;          // 0x5B4: func_00199500
     f32 spinAngle;          // 0x5B8: the angle round the z axis
     u8* anchorObject;       // 0x5BC: the object func_001999D0 (slot 73) was made for
 };
 
-typedef char check_NumberedItem[sizeof(NumberedItem) == 0x5C0 ? 1 : -1];
+typedef char check_NumberedItem[sizeof(ClueBottle) == 0x5C0 ? 1 : -1];
 
 #endif
 

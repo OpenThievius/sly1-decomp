@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_progress.h"
 #include "asm_func.h"
 #include "list_walk.h"
 #include "scaled_transform.h"
@@ -574,7 +575,7 @@ s32 IsTimedGroupCandidate(TimedObject* a0, Collider* a1)
         return 0;
     }
     if ((void*)a1 == (void*)g_player && ((Player*)a1)->state == 6 && ((Player*)a1)->targetMode == 3) {
-        if ((MaskWorldBitsBySave() & 0x12000) != 0) {
+        if ((GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) != 0) {
             return 0;
         }
     }
@@ -633,7 +634,7 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
                 u32 signs = Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), v, ones, Vu0::Scalar(radius)) ^ 0xF0;
                 look = signs == 0;
                 if (look && g_player != 0 && self->f5D0 == 1) {
-                    if (g_player->state != 6 || g_player->targetMode != 3 || (MaskWorldBitsBySave() & 0x12000) == 0) {
+                    if (g_player->state != 6 || g_player->targetMode != 3 || (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) == 0) {
                         hit = (Collider*)FindNearestSpanObject(0, &p0, &p1, 1, (Collider**)&g_player, &span);
                         look = 0;
                     }

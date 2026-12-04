@@ -105,7 +105,7 @@ extern const ClassDescriptor<48> g_extraLifePickupClass;
 extern const ClassDescriptor<48> g_nitroPickupClass;
 extern const ClassDescriptor<76> g_objectSetClass;
 extern const ClassDescriptor<76> g_flaggedObjectSetClass;
-extern const ClassDescriptor<76> g_numberedItemClass;
+extern const ClassDescriptor<76> g_clueBottleClass;
 extern const ClassDescriptor<48> g_stateWalkerObjectClass;
 extern const ClassDescriptor<48> g_stateWalkerGroupClass;
 extern const ClassDescriptor<84> D_0021D1D8;
@@ -402,7 +402,7 @@ extern const void* const g_classDescriptorTable[149] = {
     &D_00219330,
     &g_objectSetClass,
     &g_flaggedObjectSetClass,
-    &g_numberedItemClass,
+    &g_clueBottleClass,
     &g_stateTriggerClass,
     &g_timedObjectClass,
     &g_timedGroupClass,
@@ -630,7 +630,7 @@ extern void* const g_screenElements[38] = {
     (void*)&g_typedTextCaptionBox,
     (void*)&g_spinningSpriteElement,
     (void*)&g_livesCaption,
-    (void*)&g_collectedItemCaption,
+    (void*)&g_clueBottleCaption,
     (void*)&g_keyCountCaption,
     (void*)&g_coinCountCaption,
     (void*)&g_pairControllerCountCaption,

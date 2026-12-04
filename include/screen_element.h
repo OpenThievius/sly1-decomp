@@ -417,7 +417,7 @@ void SetScreenElementClock(ScreenElement* self, f32* clock);
 // they are first declared; D_002486B0 lists them in its own order). Each is of the variant of
 // its table (D_0026EC70 and the four sub-elements of D_00272E08 have the base's table D_00218330).
 extern CounterCaption g_livesCaption;    // D_00217E30
-extern CounterCaption g_collectedItemCaption;    // D_00217E80
+extern CounterCaption g_clueBottleCaption;    // D_00217E80
 extern CounterCaption g_keyCountCaption;    // D_00217ED0
 extern CounterCaption g_coinCountCaption;    // D_00217F20
 extern CounterCaption g_pairControllerCountCaption;    // D_00217F70

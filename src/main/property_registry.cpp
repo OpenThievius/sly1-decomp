@@ -2039,7 +2039,7 @@ extern const PropertyEntry g_flaggedObjectSetProperties[152] = {
     PROP(0xF7, 144), PROP(0xF8, 145), PROP(0xFC, 146), PROP(0xFE, 147),
     PROP(0xFF, 148), PROP(0x1A5, 287), PROP(0x1BC, 286), PROP(0x1BD, 288),
 };
-extern const PropertyEntry g_numberedItemProperties[155] = {
+extern const PropertyEntry g_clueBottleProperties[155] = {
     PROP(0x1, 0), PROP(0x2, 1), PROP(0xA, 2), PROP(0xB, 3),
     PROP(0xC, 4), PROP(0xD, 5), PROP(0xE, 6), PROP(0xF, 7),
     PROP(0x10, 8), PROP(0x11, 9), PROP(0x12, 10), PROP(0x15, 11),
@@ -4893,7 +4893,7 @@ extern const PropertyRegistry g_classPropertyLists = { {
     { 179, g_maskedColliderProperties }, { 179, g_playerFlaggedColliderProperties }, { 180, D_0022C5A8 }, { 186, g_pooledHolderProperties },
     { 184, D_0022D118 }, { 183, g_massScalingColliderProperties }, { 184, g_latchedSwitchColliderProperties }, { 153, g_timedStateProperties },
     { 165, g_triggerZoneProperties }, { 163, g_zoneColliderProperties }, { 167, g_followableObjectProperties }, { 149, D_0022F690 },
-    { 152, g_objectSetProperties }, { 152, g_flaggedObjectSetProperties }, { 155, g_numberedItemProperties }, { 158, g_stateTriggerProperties },
+    { 152, g_objectSetProperties }, { 152, g_flaggedObjectSetProperties }, { 155, g_clueBottleProperties }, { 158, g_stateTriggerProperties },
     { 163, g_timedObjectProperties }, { 167, g_timedGroupProperties }, { 167, g_sequencedObjectProperties }, { 179, g_blinkObjectProperties },
     { 153, g_idFilterObjectProperties }, { 149, D_00232868 }, { 156, g_contactTrackerProperties }, { 156, D_002331F0 },
     { 152, g_flaggedObjectProperties }, { 150, g_scaledOffsetObjectProperties }, { 152, g_listedCollisionPartProperties }, { 169, g_childGroupObjectProperties },

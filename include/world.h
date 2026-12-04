@@ -13,7 +13,7 @@
 #include "placed_object.h"
 #include "shapes.h"      // U64P
 
-struct ProgressCollider;
+struct Vault;
 struct KeyRecord;
 struct EffectOwner;
 struct BodyContactTable;
@@ -154,7 +154,7 @@ struct World : BaseObject {
     ObjectList list1CC0;        // 0x1CC0: class 0x4D's objects
     ObjectList list1CCC;        // 0x1CCC: class 0x10's objects (offset 0xC10)
     ObjectList list1CD8;        // 0x1CD8: the colour fades that are running (StartColorFade)
-    ProgressCollider* f1CE4;             // 0x1CE4: the class 0x17 object (func_0019A1E0)
+    Vault* vault;               // 0x1CE4: the level's vault while it is not opened (StartVault)
     union {
         BaseObject* slot1CE8[31];  // 0x1CE8: objects by key, at the index func_0011ECA0 gives (func_0011ECB8)
         struct {
@@ -199,7 +199,7 @@ struct World : BaseObject {
     s32 cloneBatchCount;    // 0x1EFC
     u8 cloneBatches[0x40];  // 0x1F00
     u8 pad1F40[0x2300 - 0x1F40];
-    s32 count2300;          // 0x2300: numbers class 0x2E's objects (func_001993F0)
+    s32 clueBottleCount;    // 0x2300: the level's clue bottles (InitClueBottle numbers them)
     s32 count2304;          // 0x2304: numbers class 0x38's objects (func_001411A8)
     f32 deadlineTime;       // 0x2308: the game time the timer notifier waits for
     f32 timerDuration;      // 0x230C

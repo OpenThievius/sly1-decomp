@@ -46,8 +46,8 @@ func_00160CC8	ClearTwoWords	zeroes eight bytes (ResetGameSession and ResumeAtSav
 func_00160CE8	ResetCounter	sets a counter's word at +0 to 0 (RunPendingWorldLoad calls it)
 func_00160CF0	IncrementCounter	adds one to a counter's word at +0 and returns it (func_00123888 calls it)
 func_00160D00	ReleaseCounterRef	subtracts one from the reference count at +0 (func_00123888 calls it)
-func_00160D10	MaskWorldBitsBySave	returns g_saveData's word 0x19F0 masked by the current world's bits (seventeen functions test it)
-func_00160D30	GetCurrentLevelBit	maps the current level number (+0x19D8) to a one-bit mask 0x10000000..0x80000000 (0 for levels 0 and 5) and stores it in *out when out is set
+func_00160D10	GetUsableVaultRewards	the vault rewards Sly has (GameProgress::vaultRewards) that the current world allows (World::flagBits): what moves he can use there
+func_00160D30	GetEpisodeBlueprintsReward	writes the VAULT_REWARD_BLUEPRINTS bit of the current episode (1 to 4), 0 for Paris and episode 5; StartVault gives it for an episode's third vault
 func_00160D98	GetMaxLuckyCharms	returns 2, the most charms Sly can wear (a blue and a gold one in the game): AwardLuckyCharm, CollectCoin and RemoveLuckyCharmPickups compare luckyCharms with it
 func_00160DA0	LoseLife	lowers g_saveData->lives (0x19E0) by one, then reloads the hub (entry 1) at its arrival point, restarts the level from the flag table's saved arrival point while lives are 0 or more, or opens pause-menu page 1, "Game Over. Try again?", when they run out; called when the player's death state ends (EndPlayerRequestState) and from HandleSeekingAgentNotification
 func_00160E80	ClearRecordBody	zeroes the six words from +0x04 to +0x18 of a record (func_001B7968 calls it)

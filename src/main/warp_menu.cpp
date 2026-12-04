@@ -1119,7 +1119,7 @@ void SetElementStackState(ElementStack* self, s32 state)
         break;
     case 8:
         g_livesCaption.vt->hide(&g_livesCaption);
-        g_collectedItemCaption.vt->hide(&g_collectedItemCaption);
+        g_clueBottleCaption.vt->hide(&g_clueBottleCaption);
         g_keyCountCaption.vt->hide(&g_keyCountCaption);
         g_coinCountCaption.vt->hide(&g_coinCountCaption);
         break;

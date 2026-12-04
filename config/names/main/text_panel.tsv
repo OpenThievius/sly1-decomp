@@ -14,7 +14,7 @@ func_00135228	DrawTextPanelBlocks	in state 1 draws four quads whose colour fades
 func_00135550	SetTextPanelMode	slot 16 of the panel table: when the mode changes from or to 0 hands every object of the world group (0x105, 0x495) func_0012F6B0 with 0.0 or 1.0, then calls SetScreenElementMode
 func_001356C0	SetTextPanelState	changes the panel state at +0x260 (running ClearTextPanel when leaving 0, a sound when leaving 1 and another when entering 1) and stamps the clock in +0x264
 func_001357F0	CompareEntriesByAttachedKey	sort comparator: an entry whose object is not attached sorts first, otherwise ordered by the key field
-func_00135858	CompareEntriesFlaggedLast	sort comparator: an entry whose object has a non-zero GetNumberedItemFlag orders after the other (returns 1 if a is flagged, -1 if b is), else by key
+func_00135858	CompareEntriesFlaggedLast	sort comparator: an entry whose object has a non-zero GetClueBottleFound orders after the other (returns 1 if a is flagged, -1 if b is), else by key
 func_001358D0	CollectPanelEntriesOfClass	RefreshPanelEntries calls it for the world objects of class 0x2E and of class 0x21 (lists at 0x1D44/0x1D54 of D_00275710), with ReadPanelEntryPosition and ReadAdjustedPanelEntryPosition as the position callbacks
 func_00135E30	ReadPanelEntryPosition	a position callback RefreshPanelEntries hands CollectPanelEntriesOfClass: copies the object's 16 bytes at 0x140 and clears the flag
 func_00135E48	ReadAdjustedPanelEntryPosition	the other position callback of RefreshPanelEntries: copies the object's 16 bytes at 0x140 and passes them to func_001A1F40 with mode 1

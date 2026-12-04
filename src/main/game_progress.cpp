@@ -615,8 +615,8 @@ void ClearTwoWords(void* p);
 void ResetCounter(Counter* c);
 s32 IncrementCounter(Counter* c);
 void ReleaseCounterRef(RefCounted* self);
-s32 MaskWorldBitsBySave();
-void GetCurrentLevelBit(u32* out);
+s32 GetUsableVaultRewards();
+void GetEpisodeBlueprintsReward(u32* out);
 s32 GetMaxLuckyCharms(void);
 void LoseLife(void);
 void ClearRecordBody(ClearedRecord* self);
@@ -1194,7 +1194,7 @@ void MarkBossBeaten(s32 episode)
         break;
     case 3:
         g_saveData->f19F4 |= 0x200;
-        g_saveData->f19F0 |= 0x10000;
+        g_saveData->vaultRewards |= VAULT_REWARD_INVISIBILITY;
         break;
     case 4:
         g_saveData->f19F4 |= 0x800;
@@ -1249,7 +1249,7 @@ void ResetGameProgress(GameProgress* self)
     FillMemory(self, 0, 0x1A00);
     self->type = 0x12;
     self->episodeIndex = 0;
-    self->f19F0 = 0;
+    self->vaultRewards = 0;
     self->size = 0x1A00;
     self->levelIndex = 3;
     self->lives = 5;
@@ -1473,26 +1473,26 @@ void ReleaseCounterRef(RefCounted* self)
     self->refs--;
 }
 
-// The save's progress bits (+0x19F0) ANDed with the current world's flag bits.
-s32 MaskWorldBitsBySave()
+// The vault rewards Sly has that the current world allows (World::flagBits): what he can use here.
+s32 GetUsableVaultRewards()
 {
-    return g_saveData->f19F0 & g_currentWorld->flagBits;
+    return g_saveData->vaultRewards & g_currentWorld->flagBits;
 }
 
-// Gives through *out the bit (0x10000000 to 0x80000000) for the save's current level, or 0 for
-// levels 0 and 5.
-void GetCurrentLevelBit(u32* out)
+// The blueprints reward of the episode being played (episodes 1 to 4), or 0 for Paris and episode
+// 5, which have none.
+void GetEpisodeBlueprintsReward(u32* out)
 {
-    s32 m;
+    s32 reward;
     switch (g_saveData->episodeIndex) {
-    case 4: m = 0x10000000; break;
-    case 1: m = 0x20000000; break;
-    case 2: m = 0x40000000; break;
-    case 3: m = 0x80000000; break;
+    case 4: reward = VAULT_REWARD_BLUEPRINTS_4; break;
+    case 1: reward = VAULT_REWARD_BLUEPRINTS_1; break;
+    case 2: reward = VAULT_REWARD_BLUEPRINTS_2; break;
+    case 3: reward = VAULT_REWARD_BLUEPRINTS_3; break;
     case 0:
-    case 5: m = 0; break;
+    case 5: reward = 0; break;
     }
-    if (out) *out = m;
+    if (out) *out = reward;
 }
 
 // The most lucky charms Sly can wear at once: a blue charm, then a gold one over it.

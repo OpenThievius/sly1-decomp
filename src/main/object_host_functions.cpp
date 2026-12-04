@@ -2233,8 +2233,8 @@ ScriptValue* ClearScriptTrackedNodes(ScriptValue* ret, ContactTracker* obj, s32 
     return ret;
 }
 
-// Script function: calls the numbered item's class method 77, its collect.
-ScriptValue* CollectScriptNumberedItem(ScriptValue* ret, NumberedItem* obj, s32 unused, ScriptValue* args)
+// Script function: collects the clue bottle (CallCollectClueBottle).
+ScriptValue* CollectScriptClueBottle(ScriptValue* ret, ClueBottle* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -2242,7 +2242,7 @@ ScriptValue* CollectScriptNumberedItem(ScriptValue* ret, NumberedItem* obj, s32 
     StoreScriptArgumentsVa(&t, 0, args, 0);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    InvokeNumberedItemCollect(obj);
+    CallCollectClueBottle(obj);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -3253,7 +3253,7 @@ ScriptValue* AdvanceScriptWorld2BossPhase(ScriptValue* ret, World2Boss* obj, s32
 
 // Script function: adds a key to record number index (of 0x2C bytes) of the object, which holds
 // up to four per record.
-ScriptValue* AddScriptEntryRecordKey(ScriptValue* ret, ProgressCollider* obj, s32 unused, ScriptValue* args)
+ScriptValue* AddScriptVaultReactionKey(ScriptValue* ret, Vault* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -3265,7 +3265,7 @@ ScriptValue* AddScriptEntryRecordKey(ScriptValue* ret, ProgressCollider* obj, s3
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &o1, &o2);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
-    AddEntryRecordKey(obj, o1, o2);
+    AddVaultReactionKey(obj, o1, o2);
     SetScriptValueTag(&q, 0x22);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -4934,9 +4934,9 @@ void FillObjectPropertyTable()
     p->type = 6; p->flags = 0x100; p->offset = (sptr)AppendFlaggedObjectIdB; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)AppendFlaggedObjectIdA; p++;
     p->type = 6; p->flags = 0x100; p->offset = (sptr)SetFlaggedChildId; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)CollectScriptNumberedItem; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)CollectScriptClueBottle; p->putter = 0; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1448; p->putter = 1448; p->offset = 1448; p++;
-    p->type = 0; p->flags = 0x4; p->getter = (sptr)GetNumberedItemFlag; p++;
+    p->type = 0; p->flags = 0x4; p->getter = (sptr)GetClueBottleFound; p++;
     p->type = 1; p->flags = 0x122; p->getter = 1360; p->putter = (sptr)SetOffsetScale; p->offset = (sptr)SetOffsetScale; p++;
     p->type = 1; p->flags = 0x892; p->getter = 92; p->putter = 92; p->offset = 92; p->floatValue = 50.0f; p++;
     p->type = 4131; p->flags = 0x892; p->getter = 88; p->putter = 88; p->offset = 88; p->intValue = 0; p++;
@@ -5359,7 +5359,7 @@ void FillObjectPropertyTable()
     p->type = 10; p->flags = 0x92; p->getter = 1616; p->putter = 1616; p->offset = 1616; p++;
     p->type = 10; p->flags = 0x92; p->getter = 1624; p->putter = 1624; p->offset = 1624; p++;
     p->type = 5; p->flags = 0x92; p->getter = 1600; p->putter = 1600; p->offset = 1600; p++;
-    p->type = 18; p->flags = 0x400; p->getter = (sptr)AddScriptEntryRecordKey; p->f10 = 0; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x400; p->getter = (sptr)AddScriptVaultReactionKey; p->f10 = 0; p->putter = 2; p++;
     p->type = 6; p->flags = 0x80; p->offset = 1612; p++;
     p->type = 6; p->flags = 0x80; p->offset = 1604; p++;
     p->type = 0; p->flags = 0x92; p->getter = 1620; p->putter = 1620; p->offset = 1620; p++;

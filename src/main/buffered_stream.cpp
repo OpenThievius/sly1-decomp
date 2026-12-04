@@ -177,7 +177,7 @@ void CloseBufferedStream(BufferedStream* self)
 }
 
 
-struct NumberedItem;
+struct ClueBottle;
 
 s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n)
 {

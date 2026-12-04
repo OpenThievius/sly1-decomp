@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_progress.h"
 #include "asm_functions.h"
 #include "shapes.h"
 #include "vu0.h"
@@ -2453,7 +2454,7 @@ s32 IsPlayerUntargetableByAgent(Agent* self)
     Vu0::Q(d) = dv;
     switch (t->targetMode) {
     case 3:
-        if (MaskWorldBitsBySave() & 0x12000) {
+        if (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) {
             return 1;
         }
         break;

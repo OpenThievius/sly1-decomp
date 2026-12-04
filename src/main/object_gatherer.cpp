@@ -144,16 +144,16 @@ f32 g_objectSetLiftSpeed = 0.0f;
 ObjectLink g_stateWalkerObjectLoadLinks[1] = { { 0x0, 0x22B, 0x2D0 } };
 ObjectLink g_stateWalkerObjectStartLinks[1] = { { 0x0, 0x22D, 0x2D8 } };
 ObjectLink g_stateWalkerGroupLoadLinks[1] = { { 0x0, 0x22C, 0x2D4 } };
-ObjectLink g_numberedItemLinks[1] = { { 0x0, 0x339, 0x5BC } };
-f32 g_numberedItemSpinRange[2] = { 0.8f, 1.2f };
-f32 g_numberedItemJitterRange[2] = { 0.9f, 1.1f };
-f32 g_numberedItemReachRadius = 300.0f;
-T219C_Params g_numberedItemEffectParams = { { 0.85f, 0.75f, 100.0f, 0.0f, 1.0f, -3.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1.2f, 0.25f, 0.0f }, (void (*)(void*))SetNumberedItemFlag };
-s32 g_levelBitTable[28] = { 2, 4, 8, 16, 65536, 32, 64, 128, 256, 512, 131072, 1024, 2048, 8192, 4096, 16384, 32768, 0, 0, 0, 0, 0, 0, 268435456, 536870912, 1073741824, (-2147483647 - 1), 1 };
-// The links func_0019A1E0 resolves for a ProgressCollider, and two words after them that retail's label
+ObjectLink g_clueBottleLinks[1] = { { 0x0, 0x339, 0x5BC } };
+f32 g_clueBottleSpinRange[2] = { 0.8f, 1.2f };
+f32 g_clueBottleBobJitterRange[2] = { 0.9f, 1.1f };
+f32 g_clueBottleReachRadius = 300.0f;
+T219C_Params g_clueBottleEffectParams = { { 0.85f, 0.75f, 100.0f, 0.0f, 1.0f, -3.0f, 0.0f, 0.0f, -1.0f, 2.0f, 0.0f, 0.0f, 1.0f, 3.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, -1.2f, 0.25f, 0.0f }, (void (*)(void*))RecordClueBottleFound };
+s32 g_vaultRewardTable[28] = { 2, 4, 8, 16, 65536, 32, 64, 128, 256, 512, 131072, 1024, 2048, 8192, 4096, 16384, 32768, 0, 0, 0, 0, 0, 0, 268435456, 536870912, 1073741824, (-2147483647 - 1), 1 };
+// The links func_0019A1E0 resolves for a Vault, and two words after them that retail's label
 // holds as zeros (the label runs to the next table, D_0026AB90; nothing reads them).
-struct ProgressLinkTable { ObjectLink e[26]; s32 end[2]; };
-ProgressLinkTable D_0026AA50 = { {
+struct VaultLinkTable { ObjectLink e[26]; s32 end[2]; };
+VaultLinkTable g_vaultLinks = { {
     { 0, 0x376, 0x610 }, { 0, 0x37C, 0x618 }, { 4, 0x377, 0x61C }, { 4, 0x378, 0x628 }, { 4, 0x379, 0x634 }, { 6, 0x3A2, 0x768 }, { 6, 0x3A4, 0x76C }, { 6, 0x3A5, 0x770 }, { 6, 0x3A6, 0x774 }, { 6, 0x3A7, 0x77C }, { 6, 0x3A8, 0x780 }, { 6, 0x3A9, 0x784 }, { 6, 0x3AB, 0x788 }, { 6, 0x3AC, 0x78C }, { 6, 0x3AD, 0x790 }, { 6, 0x3AE, 0x794 }, { 6, 0x3AF, 0x798 }, { 6, 0x3B0, 0x79C }, { 6, 0x3B1, 0x7A0 }, { 6, 0x3B2, 0x7A4 }, { 6, 0x3B3, 0x7A8 }, { 6, 0x3B4, 0x7C4 }, { 6, 0x3B5, 0x7C8 }, { 6, 0x3B6, 0x7CC }, { 6, 0x3B7, 0x7D0 }, { 6, 0x3D8, 0x7D4 } }, { 0, 0 } };
 ObjectLink g_objectGathererLoadLinks[1] = { { 0x0, 0x268, 0x5EC } };
 ObjectLink g_objectGathererStartLinks[1] = { { 0x4, 0x267, 0x5FC } };
@@ -470,47 +470,46 @@ void QueueWalkerActivationOnPlayer(StateWalkerGroup* group) {
     }
 }
 
-// Initialises the object set and takes the world's next item number.
-void InitNumberedItem(NumberedItem* obj)
+// Initialises a clue bottle: the object set, and the next number among the level's bottles.
+void InitClueBottle(ClueBottle* obj)
 {
     InitObjectSet(obj);
-    obj->itemNumber = obj->world->count2300++;
+    obj->bottleNumber = obj->world->clueBottleCount++;
 }
 
 // Loads the object set and resolves its links, then collects the keyframe objects numbered 0x318 up
 // to 0x337 (stopping at the first missing one), starting each.
-void LoadNumberedItem(NumberedItem* self, BufferedStream* stream)
+void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
 {
     LoadObjectSet(self, stream);
     s32 i = 0x318;
-    ResolveObjectLinks(self, 1, g_numberedItemLinks);
+    ResolveObjectLinks(self, 1, g_clueBottleLinks);
     self->keyframes = AllocateFrontMemory(0x80);
     while (i < 0x338) {
         void* r = FindFirstObjectById(self->world, 1, i, self);
         if (r == 0) {
             break;
         }
-        s32 count = self->n5AC;
+        s32 count = self->keyframeCount;
         i++;
         ((void**)self->keyframes)[count] = r;
-        self->n5AC = count + 1;
+        self->keyframeCount = count + 1;
         ResolveAndStartObject((BaseObject*)r);
     }
 }
 
-// Copies the collider but keeps this item's own number.
-void CopyNumberedItem(NumberedItem* obj, NumberedItem* src)
+// Copies the collider but keeps this bottle's own number.
+void CopyClueBottle(ClueBottle* obj, ClueBottle* src)
 {
-    s32 value = obj->itemNumber;
+    s32 value = obj->bottleNumber;
     CopyCollider(obj, src);
-    obj->itemNumber = value;
+    obj->bottleNumber = value;
 }
 
-// Starts the numbered item: the spin angle and speed (random sign), the animation half cycle
-// jittered and a random cycle time; if the entry's bit for this item number is already set, it is
-// turned off (method 3). When D_00275C34 is set, it removes the item at once with a chance of 20
-// percent, clearing its bit.
-void StartNumberedItem(NumberedItem* self)
+// Starts a clue bottle: a random spin (either way) and bob; a bottle the level record says is found
+// is turned off. While the running code checksum has failed (g_memoryChecksumFailed), a found bottle
+// is lost again one time in five: its bit is cleared.
+void StartClueBottle(ClueBottle* self)
 {
     s32 neg;
     s32 one;
@@ -518,18 +517,18 @@ void StartNumberedItem(NumberedItem* self)
 
     StartObjectSet(self);
     self->spinAngle = RandomFloatInRange(-3.14159274f, 3.14159274f);
-    self->spinSpeed = RandomFloatInRange(g_numberedItemSpinRange[0], g_numberedItemSpinRange[1]);
+    self->spinSpeed = RandomFloatInRange(g_clueBottleSpinRange[0], g_clueBottleSpinRange[1]);
     if (RandomIntInRange(0, 1) != 0) {
         self->spinSpeed = -self->spinSpeed;
     }
     neg = -1;
     one = 1;
-    r = RandomFloatInRange(g_numberedItemJitterRange[0], g_numberedItemJitterRange[1]);
+    r = RandomFloatInRange(g_clueBottleBobJitterRange[0], g_clueBottleBobJitterRange[1]);
     self->halfCycle = self->halfCycle * r;
     self->cycleTime = RandomFloatInRange(0.0f, self->halfCycle + self->halfCycle);
 
     {
-        s32 bit = self->itemNumber;
+        s32 bit = self->bottleNumber;
         s32 mask = one << (bit & 7);
         if (g_currentLevel->clueBottleBits[bit / 8] & mask) {
             self->desc->m03(self);
@@ -539,7 +538,7 @@ void StartNumberedItem(NumberedItem* self)
     if (g_memoryChecksumFailed != 0) {
         if (RandomIntInRange(0, 100) < 20) {
             LevelRecord* d = g_currentLevel;
-            s32 bit = self->itemNumber;
+            s32 bit = self->bottleNumber;
             s32 mask = one << (bit & 7);
             if (d->clueBottleBits[bit / 8] & mask) {
                 d->clueBottleBits[bit / 8] = d->clueBottleBits[bit / 8] & ~mask;
@@ -559,12 +558,12 @@ struct ActiveColliderTarget {
 // The reach test reads the target's position at the use (*(const u128*)&...), not through Q's
 // reference: the reference's address is a pseudo that CSE then reuses for the &target->v140
 // passed after the test, where retail forms it afresh (docs/TOOLCHAIN.md, "CSE").
-void UpdateNumberedItem(NumberedItem* self, f32 dt)
+void UpdateClueBottle(ClueBottle* self, f32 dt)
 {
     Vec4 first;
     Vec4 second;
     UpdateObjectSet(self, dt);
-    if ((MaskWorldBitsBySave() & 0x20000) == 0) {
+    if ((GetUsableVaultRewards() & 0x20000) == 0) {
         return;
     }
     if (((SlotTest*)self->desc)[76](self) != 1) {
@@ -579,7 +578,7 @@ void UpdateNumberedItem(NumberedItem* self, f32 dt)
         return;
     }
     u128 gap = Vu0::Sub(*(const u128*)&target->v140, Vu0::Q(self->v140));
-    if (g_numberedItemReachRadius * g_numberedItemReachRadius < Vu0::ToFloatMoved(Vu0::Dot(gap, gap))) {
+    if (g_clueBottleReachRadius * g_clueBottleReachRadius < Vu0::ToFloatMoved(Vu0::Dot(gap, gap))) {
         return;
     }
     ComputeObjectMotionInFrame(target, 0, &target->v140, &first, 0, 0, 0);
@@ -592,15 +591,16 @@ void UpdateNumberedItem(NumberedItem* self, f32 dt)
     }
 }
 
-// Sets this item's bit in the current entry's collected bits and counts it (once). Then, by the
-// save's first-time flags (1 and 4) and the count, starts a step sequence (0x348 or 0x34A) and sets
-// the flag; plays sound 0x6A when all items of the world are collected.
-void SetNumberedItemFlag(NumberedItem* self)
+// Records a clue bottle found (the end of its collect effect): its bit and the count in the level
+// record, once. The first bottle ever and the last bottle of a level each start a sequence once
+// (0x348 and 0x34A, remembered in GameProgress::optionFlags 1 and 4) [inference: Bentley's lines],
+// and the last one plays sound 0x6A.
+void RecordClueBottleFound(ClueBottle* self)
 {
     f32 zf;
     LevelRecord* ctx = g_currentLevel;
     zf = 0.0f;
-    s32 n = self->itemNumber;
+    s32 n = self->bottleNumber;
     u8* p = ctx->clueBottleBits;
     s32 byte = n / 8;
     p += byte;
@@ -619,13 +619,13 @@ void SetNumberedItemFlag(NumberedItem* self)
             s1 = 1;
         }
     } else if ((g_saveData->optionFlags & 4) == 0) {
-        if (count < g_currentWorld->count2300) {
+        if (count < g_currentWorld->clueBottleCount) {
             goto L980;
         }
         s0 = 0x34A;
         s1 = 4;
     }
-    if (count < g_currentWorld->count2300) {
+    if (count < g_currentWorld->clueBottleCount) {
         goto L980;
     }
     StartSoundEffect(0x6A, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
@@ -637,42 +637,42 @@ L980:
     }
 }
 
-// Called when the item is collected: shows the collected-item caption and creates the pick-up
-// effect at the item's point (playing sound 0x21 when this is the last item of the world), or, with
-// no effect available, sets the flag at once; then collects the object set.
-void CollectNumberedItem(NumberedItem* self)
+// Collects a clue bottle: shows the bottle counter and starts the collect effect at the bottle
+// (sound 0x21 for the last one), which ends in RecordClueBottleFound, or records it at once when
+// no effect is free; then collects the object set.
+void CollectClueBottle(ClueBottle* self)
 {
     Quad16 loc;
-    CounterCaption* g = &g_collectedItemCaption;
+    CounterCaption* g = &g_clueBottleCaption;
     g->vt->show(g);
     Effect* n = CreateEffect(0x10, 0);
     if (n != 0) {
-        if (g_currentLevel->clueBottlesFound + 1 >= g_currentWorld->count2300) {
+        if (g_currentLevel->clueBottlesFound + 1 >= g_currentWorld->clueBottleCount) {
             f32 z = 0.0f;
             StartSoundEffect(0x21, 0, 0, 0, 3000.0f, 300.0f, 1.0f, z, z, 0, 0);
         }
         n->p134 = self;
-        n->params = &g_numberedItemEffectParams;
+        n->params = &g_clueBottleEffectParams;
         TransformPointBetweenFrames(self, 0, &((PlacedObject*)self->anchorObject)->pos, (Vec4*)&loc);
         n->vt->m00(n, &loc, 1.0f, 0);
         n->i20 = *(s32*)&self->anchorObject;
     } else {
-        SetNumberedItemFlag(self);
+        RecordClueBottleFound(self);
     }
     CollectObjectSet(self);
 }
 
-void InvokeNumberedItemCollect(NumberedItem* p)
+void CallCollectClueBottle(ClueBottle* p)
 {
     ((SlotFn*)p->desc)[77](p);
 }
 
-// Turns the item off, sets its bit in the current entry's collected bits and counts it (once),
-// starts the animations of its found objects and triggers its script event 2.
-void FlagNumberedItem(NumberedItem* self)
+// Marks a clue bottle found without its effect (CollectAllClueBottles): turns it off, sets its bit
+// and the count (once), starts its found animations and sends script event 2.
+void MarkClueBottleFound(ClueBottle* self)
 {
     self->desc->m03(self);
-    s32 n = self->itemNumber;
+    s32 n = self->bottleNumber;
     LevelRecord* m = g_currentLevel;
     s32 idx = n / 8;
     u8 cur = m->clueBottleBits[idx];
@@ -690,10 +690,10 @@ void FlagNumberedItem(NumberedItem* self)
     TriggerScriptEvent(self, 2, 0, 0);
 }
 
-// Stores whether the item's bit (its number) is set in the current entry's bit array at 0x68.
-void GetNumberedItemFlag(NumberedItem* self, s32* out)
+// Whether the level record has this bottle found.
+void GetClueBottleFound(ClueBottle* self, s32* out)
 {
-    s32 n = self->itemNumber;
+    s32 n = self->bottleNumber;
     s32 byte = n / 8;
     s32 bit = n & 7;
     u8 b = g_currentLevel->clueBottleBits[byte];
@@ -702,14 +702,14 @@ void GetNumberedItemFlag(NumberedItem* self, s32* out)
     *out = (b & mask) != 0;
 }
 
-void ApplyNumberedItemPendingImpulse(NumberedItem* self, s32 moved)
+void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved)
 {
     ApplyColliderPendingImpulse(self, moved);
 }
 
 // When the event has flag 8 calls slot 25 and resets the collider anchors; handles the event, and
 // with flag 0x10 calls slot 77 (collect).
-s32 HandleNumberedItemObjectEvent(NumberedItem* self, ObjectEvent* a1)
+s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* a1)
 {
     if (a1->eventFlags & 0x8) {
         ((SlotFnInt)((void**)self->desc)[25])(self, 0);
@@ -753,9 +753,8 @@ static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
     *out = r;
 }
 
-// Turns the item by its spin and builds its transform for the frame, with the keyframe its
-// phase picks in the ring of its objects.
-void SpinNumberedItemTransform(NumberedItem* self, void* a1, void* a2)
+// The bottle's transform for the frame: its spin, and its bob between its keyframe objects.
+void SpinClueBottleTransform(ClueBottle* self, void* a1, void* a2)
 {
     Mat3 axis;
     Mat3 turned;
@@ -772,15 +771,15 @@ void SpinNumberedItemTransform(NumberedItem* self, void* a1, void* a2)
     }
     BuildPlacedObjectTransform(self, (Quad16*)a2, (ScaledTransform*)&base);
     BuildMatrixFromRotationAndTranslation(&self->v140, &turned, (Mat4A*)&base);
-    if (self->n5AC > 0) {
+    if (self->keyframeCount > 0) {
         SpinFrame4 key;
         self->cycleTime = self->cycleTime + g_gameClock[2];
         while (self->halfCycle + self->halfCycle <= self->cycleTime) {
             self->cycleTime = self->cycleTime - (self->halfCycle + self->halfCycle);
         }
-        s32 index = (s32)((f32)self->n5AC * self->cycleTime / self->halfCycle);
-        if (index >= self->n5AC) {
-            s32 twice = self->n5AC * 2;
+        s32 index = (s32)((f32)self->keyframeCount * self->cycleTime / self->halfCycle);
+        if (index >= self->keyframeCount) {
+            s32 twice = self->keyframeCount * 2;
             s32 m = index + 1;
             index = twice - m;
         }
@@ -801,7 +800,7 @@ void CollectAllClueBottles(void)
     if (i >= 0) {
         void** bottle = (void**)(i * 4 + (s32)bottles);
         do {
-            FlagNumberedItem((NumberedItem*)*bottle);
+            MarkClueBottleFound((ClueBottle*)*bottle);
             if (((BaseObject*)*bottle)->parent != 0) {
                 if (IsObjectOfKind(((BaseObject*)*bottle)->parent, 0x20) != 0) {
                     BaseObject* holder = ((BaseObject*)*bottle)->parent;
@@ -812,37 +811,38 @@ void CollectAllClueBottles(void)
             bottle--;
         } while (i >= 0);
     }
-    g_collectedItemCaption.vt->show(&g_collectedItemCaption);
+    g_clueBottleCaption.vt->show(&g_clueBottleCaption);
 }
 
-// Stores the saved world bits (GameProgress::u19F0). The code ending in Down ("Unlock All Thievius
-// Raccoonus Pages") stores 0xF000FFFF; the vault (C17 collider) adds a bit (CompletesWorldBits),
-// so these are the pages Sly has [inference]: which bit is which page is not mapped yet.
-void SetSavedWorldBits(u32 value)
+// Sets every vault reward Sly has at once: the code ending in Down ("Unlock All Thievius Raccoonus
+// Pages") gives VAULT_REWARD_ALL.
+void SetVaultRewards(u32 value)
 {
-    g_saveData->u19F0 = value;
+    g_saveData->vaultRewardBits = value;
 }
 
-// True when adding bits to the saved world bits (mask 0xF000FFFF) would set them all, and they are
-// not all set already and completion mask bit 1 is clear.
-s32 CompletesWorldBits(s32 bits)
+// Whether a vault with this reward must stay locked: it would be the last of all the vaults
+// (VAULT_REWARD_ALL) while the story is not finished. Players know the last vault as the one in
+// "owl dialect" that opens only after the final boss.
+s32 IsLastVaultLocked(s32 reward)
 {
-    s64 mask = 0xF000;
-    mask <<= 16;
-    mask |= 0xFFFF;
-    if ((g_saveData->f19F0 & mask) == mask) {
+    // VAULT_REWARD_ALL, built as retail's code does.
+    s64 all = 0xF000;
+    all <<= 16;
+    all |= 0xFFFF;
+    if ((g_saveData->vaultRewards & all) == all) {
         return 0;
     }
-    if (ComputeCompletedGoals() & 2) {
+    if (ComputeCompletedGoals() & LEVEL_FLAG_KEY) {
         return 0;
     }
-    GameProgress* c = g_saveData;
-    s64 v = c->f19F0 | bits;
-    s32 r = 1;
-    if ((v & mask) ^ mask) {
-        r = 0;
+    GameProgress* save = g_saveData;
+    s64 after = save->vaultRewards | reward;
+    s32 locked = 1;
+    if ((after & all) ^ all) {
+        locked = 0;
     }
-    return r;
+    return locked;
 }
 
 // Marks an episode (GameProgress::episodes[index], the current one for -1) and every level in it
@@ -870,44 +870,46 @@ void UnlockAllLevels()
     if (g_elementStack.resumeState == 2) ReloadLevel(0);
 }
 
-// Initialises the switched collider with its trigger and extra ids unset (-1).
-void InitC17Collider(ProgressCollider* self)
+// Initialises a vault: the switched collider, with its trigger and extra ids unset (-1).
+void InitVault(Vault* self)
 {
     InitSwitchedCollider(self);
     self->triggerId = -1;
     self->extraId = -1;
 }
 
-// Finds the marker object (id 0x37A), resolves and starts it, and creates a state walker on it.
-void StartC17Marker(ProgressMarker* self, s32 x)
+// Starts one of the vault's dials: finds its digit object (id 0x37A), starts it and its walker on
+// the given key (0x390, the digit 0).
+void StartVaultDial(VaultDial* self, s32 x)
 {
     self->object = FindFirstObjectById(g_currentWorld, 0x101, 0x37A, (void*)self->owner);
     ResolveAndStartObject(self->object);
     self->walker = CreateStateWalker((StateGraph*)self->object, (void*)self->owner, x, 0);
 }
 
-// Starts the collider: resolves links, starts its three markers, creates its state walker (key
-// 0x384) and, unless the entry has bit 4 (walker to 0x38F, stop), finds the objects of its six
-// sequence groups (random start in each) plus the extra and trigger objects, then works out which
-// level-completion bit it stands for (levelBit, levelBitIndex).
-void StartC17Collider(ProgressCollider* o)
+// Starts a vault: resolves its links, starts its three dials and its walker (key 0x384). An opened
+// vault (LEVEL_FLAG_VAULT) goes to 0x38F and stays. Otherwise it finds its reaction groups' sequences
+// (a random start in each) and its extra and trigger objects, becomes the world's vault and picks
+// its reward: the police file in Paris (level 0x003); the episode's blueprints when two of its
+// vaults are open already; else the first page of g_vaultRewardTable Sly lacks.
+void StartVault(Vault* o)
 {
     u32 i;
     StartPlacedObject(o);
-    ResolveObjectLinks(o, 0x1A, D_0026AA50.e);
+    ResolveObjectLinks(o, 0x1A, g_vaultLinks.e);
     for (i = 0; i < 3; i++)
-        StartC17Marker(&o->markers[i], 0x390);
+        StartVaultDial(&o->dials[i], 0x390);
     StateWalker* h = CreateStateWalker((StateGraph*)o->stateGraph, o, 0x384, 1);
-    o->levelBitIndex = -1;
+    o->rewardIndex = -1;
     o->stateWalker = h;
 
     if (g_currentLevel->bits & 4) {
         SetStateWalkerTarget(h, 0x38F);
         return;
     }
-    o->world->f1CE4 = o;
+    o->world->vault = o;
     for (s32 e = 0; e < 6; e++) {
-        StepSequenceGroup* en = &o->sequenceGroups[e];
+        VaultReactionGroup* en = &o->reactionGroups[e];
         for (s32 k = 0; k < en->count; k++) {
             BaseObject* r = FindFirstObjectByIdMode4(o->world, en->keys[k], o);
             if (r) {
@@ -922,10 +924,10 @@ void StartC17Collider(ProgressCollider* o)
     if (((BaseObject*)o->triggerObject))
         ((BaseObject*)o->triggerObject)->desc->m17(((BaseObject*)o->triggerObject), o);
     if (((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 3) {
-        o->levelBit = 1;
+        o->reward = 1;
     } else {
-        GetCurrentLevelBit((u32*)&o->levelBit);
-        if (o->levelBit & 0xF000FFFFl) {
+        GetEpisodeBlueprintsReward((u32*)&o->reward);
+        if (o->reward & 0xF000FFFFl) {
             s32 cnt = 0;
             LevelRecord* level = g_currentEpisode->levels;
             LevelRecord* end = level + 9;
@@ -935,42 +937,43 @@ void StartC17Collider(ProgressCollider* o)
                 level++;
             } while (level < end);
             if (cnt != 2)
-                o->levelBit = 0;
-            if (o->levelBit & 0xF000FFFFl) {
-                o->levelBitIndex = 0;
+                o->reward = 0;
+            if (o->reward & 0xF000FFFFl) {
+                o->rewardIndex = 0;
                 goto lookup;
             }
         }
-        o->levelBit = 2;
-        if (g_saveData->u19F0 & 2) {
+        o->reward = 2;
+        if (g_saveData->vaultRewardBits & 2) {
             do {
-                o->levelBit = o->levelBit << 1;
-            } while ((o->levelBit & 0xF000FFFFl) && (g_saveData->u19F0 & o->levelBit));
+                o->reward = o->reward << 1;
+            } while ((o->reward & 0xF000FFFFl) && (g_saveData->vaultRewardBits & o->reward));
         }
-        o->levelBit &= (s32)0xF000FFFF;
+        o->reward &= (s32)0xF000FFFF;
     }
-    if ((o->levelBit & 0xF000FFFFl) == 0)
+    if ((o->reward & 0xF000FFFFl) == 0)
         return;
-    o->levelBitIndex = 0;
+    o->rewardIndex = 0;
 lookup:
-    if (g_levelBitTable[0] != (s32)o->levelBit) {
+    if (g_vaultRewardTable[0] != (s32)o->reward) {
         do {
-            o->levelBitIndex++;
-            if (o->levelBitIndex >= 0x1C) {
-                o->levelBitIndex = -1;
+            o->rewardIndex++;
+            if (o->rewardIndex >= 0x1C) {
+                o->rewardIndex = -1;
                 return;
             }
-        } while (g_levelBitTable[o->levelBitIndex] != (s32)o->levelBit);
+        } while (g_vaultRewardTable[o->rewardIndex] != (s32)o->reward);
     }
-    if (o->levelBitIndex >= 0x1C)
-        o->levelBitIndex = -1;
+    if (o->rewardIndex >= 0x1C)
+        o->rewardIndex = -1;
 }
 
-// Called when switched on (flag) or off. On: state walker to 0x385 (unless at 0x38F), resets pad
-// step repeat, queues the first-time object 0x39A or 0x39B (by the save's option bits) and the
-// extra object, copies the player's block. Off: walker to 0x384, clears the queue and, if mask bit
-// 4 is set, fades out and queues movie 4.
-void HandleC17ColliderActivation(ProgressCollider* self, void* flag)
+// Turning to the vault (flag set) or away from it. On: the walker goes to the first dial (0x385,
+// unless already open), and the first two vaults ever queue their instructions (0x39A, 0x39B,
+// remembered in GameProgress::optionFlags 8 and 0x10) before the extra object. Off: the walker
+// rests (0x384), the queue is cleared, and once every vault is opened the screen fades out to the
+// movies of FadeOutAndQueueMovie(4) [inference: the scene of the completed book].
+void HandleVaultActivation(Vault* self, void* flag)
 {
     s32 r;
     s32 flags;
@@ -1022,10 +1025,11 @@ tail:
     }
 }
 
-// The combination lock: the pad turns the three dials (each key 0x385..0x38D a dial and a digit
-// band, 0x38E open, 0x38F done), the dials matching f640's digits open it, and the queued step
-// sequences run one at a time.
-void ControlC17Collider(ProgressCollider* self, PadRecord* pad, f32 dt)
+// The combination lock: left and right pick a dial, up and down turn it (keys 0x385..0x38D, a dial
+// and its turn; 0x38E opening, 0x38F open); when the three dials spell the combination, hundreds
+// first, the vault opens (OpenVault) and the new move's label is shown. The queued sequences run
+// one at a time.
+void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
 {
     s32 cur;
     s32 target;
@@ -1040,7 +1044,7 @@ void ControlC17Collider(ProgressCollider* self, PadRecord* pad, f32 dt)
     if (cur == 0x38E && target == cur) {
         if (self->queueCount == 0 && g_activeStepSequence == 0) {
             SetStateWalkerTarget(self->stateWalker, 0x38F);
-            switch (self->levelBit) {
+            switch (self->reward) {
             case 2:
             case 0x10:
                 ShowModeLabel(0);
@@ -1147,9 +1151,9 @@ void ControlC17Collider(ProgressCollider* self, PadRecord* pad, f32 dt)
             break;
         }
         s32 i = 0;
-        s32 code = self->markerCode;
+        s32 code = self->combination;
         for (; i < 3; i++, code *= 10) {
-            ProgressMarker* m = &self->markers[i];
+            VaultDial* m = &self->dials[i];
             s32 t;
             s32 c;
             GetStateWalkerTargetKey(m->walker, &t);
@@ -1160,7 +1164,7 @@ void ControlC17Collider(ProgressCollider* self, PadRecord* pad, f32 dt)
                 break;
         }
         if (i >= 3 && (g_currentLevel->flags & 4) == 0) {
-            RecordC17ColliderCompletion(self);
+            OpenVault(self);
             return;
         }
     }
@@ -1171,11 +1175,11 @@ void ControlC17Collider(ProgressCollider* self, PadRecord* pad, f32 dt)
     }
 }
 
-// Handles notifications after the base handler: message 12 from the trigger object either sends the
-// player to a state aimed at this collider (when f654 is set) or picks one of six sequence groups
-// from how much of the world is collected (under 0.5, 0.8, or more, all but one, all) and starts
-// that group's next step sequence in turn.
-void HandleC17ColliderNotification(ProgressCollider* self, s32 msg, s32* rec)
+// After the base handler, message 12 from the trigger object either puts Sly at the vault (when f654
+// is set) or plays the next line of a reaction group chosen by the share of the level's clue bottles
+// found: under half, under 80 percent, more, all but one (only before any blueprints), all, or the
+// last vault still locked (IsLastVaultLocked).
+void HandleVaultNotification(Vault* self, s32 msg, s32* rec)
 {
     HandleSwitchedColliderNotification(self, msg, rec);
     if (msg == 12 && rec[1] == (s32)self->triggerObject) {
@@ -1184,43 +1188,44 @@ void HandleC17ColliderNotification(ProgressCollider* self, s32 msg, s32* rec)
             g_player->targetMode = 7;
             SetPlayerState(g_player, 6, 16);
         } else {
-            s32 k;
-            s32 a;
-            s32 b;
-            g_collectedItemCaption.vt->show(&g_collectedItemCaption);
-            a = g_currentLevel->clueBottlesFound;
-            b = g_currentWorld->count2300;
-            k = -1;
-            if (a == b) {
-                k = CompletesWorldBits(self->levelBit) ? 5 : 4;
-            } else if ((g_saveData->u19F0 & 0xF0000000) == 0) {
-                if (a == b - 1) {
-                    k = 3;
+            s32 reaction;
+            s32 found;
+            s32 total;
+            g_clueBottleCaption.vt->show(&g_clueBottleCaption);
+            found = g_currentLevel->clueBottlesFound;
+            total = g_currentWorld->clueBottleCount;
+            reaction = VAULT_REACTION_NONE;
+            if (found == total) {
+                reaction = IsLastVaultLocked(self->reward) ? VAULT_REACTION_LAST_VAULT_LOCKED : VAULT_REACTION_ALL_FOUND;
+            } else if ((g_saveData->vaultRewardBits & 0xF0000000) == 0) {
+                // The progress lines play only until Sly has any episode's blueprints.
+                if (found == total - 1) {
+                    reaction = VAULT_REACTION_ONE_LEFT;
                 } else {
-                    f32 r = (f32)a / (f32)b;
-                    if (r < 0.5f) {
-                        k = 0;
-                    } else if (r < 0.8f) {
-                        k = 1;
+                    f32 share = (f32)found / (f32)total;
+                    if (share < 0.5f) {
+                        reaction = VAULT_REACTION_UNDER_HALF;
+                    } else if (share < 0.8f) {
+                        reaction = VAULT_REACTION_UNDER_80_PERCENT;
                     } else {
-                        k = 2;
+                        reaction = VAULT_REACTION_MOST;
                     }
                 }
             }
-            if (k != -1) {
-                StepSequenceGroup* e = &self->sequenceGroups[k];
-                *(s32*)((StepSequence*)e->list[e->pick])->target304 = 0;
-                ChooseStepSequenceState((StepSequence*)e->list[e->pick]);
-                e->pick = (e->pick + 1) % e->n;
+            if (reaction != VAULT_REACTION_NONE) {
+                VaultReactionGroup* group = &self->reactionGroups[reaction];
+                *(s32*)((StepSequence*)group->list[group->pick])->target304 = 0;
+                ChooseStepSequenceState((StepSequence*)group->list[group->pick]);
+                group->pick = (group->pick + 1) % group->n;
             }
         }
     }
 }
 
-// Appends a key to record index of the entry list (at most 4 per record, 0x2C bytes each).
-void AddEntryRecordKey(ProgressCollider* list, u32 index, s32 key)
+// Adds a key to one of the vault's six reaction groups (at most 4 each).
+void AddVaultReactionKey(Vault* list, u32 index, s32 key)
 {
-    StepSequenceGroup* record = &list->sequenceGroups[index];
+    VaultReactionGroup* record = &list->reactionGroups[index];
     u32 count = record->count;
     if (count < 4) {
         record->keys[count] = key;
@@ -1228,11 +1233,12 @@ void AddEntryRecordKey(ProgressCollider* list, u32 index, s32 key)
     }
 }
 
-// Records the completion: sets the state walker to 0x38E, releases the trigger object, and, if its
-// level bit is a valid one, counts it in the level record and the save (options bits 8 then 0x10),
-// sets flag 4 of the entry, applies the completion flags (where mask bit 4), starts the object
-// 0x37E or 0x37F (saving the memory card for the second), and queues the level bit's own object.
-void RecordC17ColliderCompletion(ProgressCollider* self)
+// Opens the vault: the walker goes to 0x38E and the trigger is released. With a reward it records
+// the level's vault opened (LEVEL_FLAG_VAULT) and counts it in the episode, adds the reward to
+// GameProgress::vaultRewards, marks the first and second vault opened (optionFlags 8, 0x10),
+// unlocks the every-vault reward when due, starts the opened sequence (0x37E for the Paris file,
+// else 0x37F and a save) and queues the reward's own sequence.
+void OpenVault(Vault* self)
 {
     s32 sel;
     s32 idx;
@@ -1253,14 +1259,14 @@ void RecordC17ColliderCompletion(ProgressCollider* self)
     if (D_00270454 != 0) {
         PopStackElement(&g_elementStack);
     }
-    if ((self->levelBit & (s64)0xF000FFFF) != 0) {
+    if ((self->reward & (s64)0xF000FFFF) != 0) {
         EpisodeRecord* ctx = g_currentEpisode;
         GameProgress* g = g_saveData;
         LevelRecord* ctl = g_currentLevel;
 
         ctx->vaultsOpened = ctx->vaultsOpened + 1;
-        g->f19F0 = g->f19F0 | self->levelBit;
-        self->world->f1CE4 = 0;
+        g->vaultRewards = g->vaultRewards | self->reward;
+        self->world->vault = 0;
         ctl->flags = ctl->flags | 4;
 
         v = g->optionFlags;
@@ -1275,7 +1281,7 @@ void RecordC17ColliderCompletion(ProgressCollider* self)
         }
 
         sel = 0x37E;
-        if (self->levelBit != 1) {
+        if (self->reward != 1) {
             sel = 0x37F;
             StartMemoryCardSave((MemoryCard*)g_memoryCard);
         }
@@ -1285,9 +1291,9 @@ void RecordC17ColliderCompletion(ProgressCollider* self)
             r->desc->m02(r);
         }
 
-        idx = self->levelBitIndex;
+        idx = self->rewardIndex;
         if (idx >= 0) {
-            item = self->levelBitObjects[idx];
+            item = self->rewardSequences[idx];
             if (item != 0) {
                 n = self->queueCount;
                 self->queue[n] = item;

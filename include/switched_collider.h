@@ -107,9 +107,9 @@ struct FootProbe {
     ColliderSpan span;      // 0x90: the nearest span found (func_001C4790)
 };
 
-// One of class 0x17's six groups at 0x658: count keys, the n objects they resolve to (slot 16),
+// One of the vault's six reaction groups (VaultReaction) at 0x658: count keys, the n objects they resolve to (slot 16),
 // and the one picked at random.
-struct StepSequenceGroup {
+struct VaultReactionGroup {
     s32 count;              // 0x00
     s32 keys[4];            // 0x04
     s32 n;                  // 0x14
@@ -458,7 +458,7 @@ struct Player : TurningCollider {
     f32 trackPos;           // 0x23C0: the place along the record at 0x23BC (DrivePlayerFromEntryQueue)
     f32 trackDistance;      // 0x23C4: added to f23C0 with the speed along the record (func_00171238)
     s32 trackReversed;      // 0x23C8: set, the turn is the other way (func_00171238)
-    void* targetSwitch;     // 0x23CC: the class 0x17 object that set state 7 (func_0019AB78)
+    void* targetSwitch;     // 0x23CC: the vault that set target mode 7 (HandleVaultNotification, ChooseNearbyPlayerTarget)
     void* f23D0;            // 0x23D0: an object whose slots 6, 7 and 35 the aim states 2 and 11 swap with f23D8 (func_001C61E0)
     void* f23D4;            // 0x23D4
     void* f23D8;            // 0x23D8: the other of the pair
@@ -974,25 +974,41 @@ struct PlayerLinkedCollider : SwitchedCollider {
     f32 f65C;               // 0x65C
 };
 
-// One of class 0x17's three markers at 0x61C (StartC17Marker): its owner, the object found for it
-// and that object's state walker.
-struct ProgressMarker { s32 owner; BaseObject* object; StateWalker* walker; };
+// The vault's reaction groups (Vault::reactionGroups): the lines played as the level's clue
+// bottles are found (HandleVaultNotification) [inference: Bentley's lines on the radio].
+enum VaultReaction {
+    VAULT_REACTION_NONE = -1,
+    VAULT_REACTION_UNDER_HALF = 0,
+    VAULT_REACTION_UNDER_80_PERCENT = 1,
+    VAULT_REACTION_MOST = 2,
+    VAULT_REACTION_ONE_LEFT = 3,
+    VAULT_REACTION_ALL_FOUND = 4,
+    VAULT_REACTION_LAST_VAULT_LOCKED = 5,   // every bottle found, but IsLastVaultLocked
+};
 
-struct ProgressCollider : SwitchedCollider {
+// One of a vault's three dials: its object, the object that shows its digit, and the walker
+// whose key (0x390 + digit) is the digit it is set to.
+struct VaultDial { s32 owner; BaseObject* object; StateWalker* walker; };
+
+// Class 0x17: a level's vault, a safe with a three-digit combination lock. It opens when the
+// clue bottles of the level are all found and Sly dials the combination, and gives a reward
+// (VaultReward): the police file in Paris, the episode's blueprints for its third vault, else
+// the next Thievius Raccoonus page.
+struct Vault : SwitchedCollider {
     s32 stateGraph;         // 0x610: the graph of the walker
     StateWalker* stateWalker;   // 0x614: a handle (func_001B6290)
     u8 pad618[0x61C - 0x618];
-    ProgressMarker markers[3];   // 0x61C: three 12-byte records func_0019A178 sets up (slot 16)
-    s32 markerCode;         // 0x640: the code whose decimal digits the markers' states are compared with
+    VaultDial dials[3];     // 0x61C: StartVaultDial sets each up
+    s32 combination;        // 0x640: the three-digit combination, hundreds first, the dials are compared with
     s32 extraId;            // 0x644: the link id of the extra object
-    void* extraObject;      // 0x648: the extra object
+    void* extraObject;      // 0x648: the extra object, queued on every activation (HandleVaultActivation)
     s32 triggerId;          // 0x64C: the link id of the trigger object
     void* triggerObject;    // 0x650: the object that announces the player's step
     s32 f654;               // 0x654
-    StepSequenceGroup sequenceGroups[6]; // 0x658: the six groups of step sequences the progress picks from
-    s32 levelBit;           // 0x760: the world-bit mask the collider stands for
-    s32 levelBitIndex;      // 0x764: the index of levelBit in the table of the 28 bits
-    void* levelBitObjects[28]; // 0x768: the object of each table entry
+    VaultReactionGroup reactionGroups[6]; // 0x658: the lines played as bottles are found (VaultReaction)
+    s32 reward;             // 0x760: the VaultReward bit it gives, 0 for none
+    s32 rewardIndex;        // 0x764: the index of reward in g_vaultRewardTable, -1 for none
+    void* rewardSequences[28]; // 0x768: the sequence played for each reward of g_vaultRewardTable
     s32 queueCount;         // 0x7D8: how many objects are queued
     void* queue[1];         // 0x7DC: the queued objects, run one at a time
     u8 pad7E0[0x800 - 0x7E0];
@@ -1269,7 +1285,7 @@ struct HitCountCollider : SwitchedCollider {
 };
 
 typedef char check_Part07[sizeof(FootProbe) == 0x100 ? 1 : -1];
-typedef char check_Ent17[sizeof(StepSequenceGroup) == 0x2C ? 1 : -1];
+typedef char check_Ent17[sizeof(VaultReactionGroup) == 0x2C ? 1 : -1];
 typedef char check_PathMarker[sizeof(PathMarker) == 0x28 ? 1 : -1];
 typedef char check_Slot19[sizeof(FollowerObjectSlot) == 0x60 ? 1 : -1];
 typedef char check_SwitchedCollider[sizeof(SwitchedCollider) == 0x610 ? 1 : -1];
@@ -1290,7 +1306,7 @@ typedef char check_World3Boss[sizeof(World3Boss) == 0xCA0 ? 1 : -1];
 typedef char check_TintBlendCollider[sizeof(TintBlendCollider) == 0x760 ? 1 : -1];
 typedef char check_WalkerCollider[sizeof(WalkerCollider) == 0x690 ? 1 : -1];
 typedef char check_PlayerLinkedCollider[sizeof(PlayerLinkedCollider) == 0x660 ? 1 : -1];
-typedef char check_C17[sizeof(ProgressCollider) == 0x800 ? 1 : -1];
+typedef char check_C17[sizeof(Vault) == 0x800 ? 1 : -1];
 typedef char check_GaugeCollider[sizeof(GaugeCollider) == 0x6C0 ? 1 : -1];
 typedef char check_PathFollower[sizeof(PathFollower) == 0xBB0 ? 1 : -1];
 typedef char check_ModeWalker[sizeof(ModeWalker) == 0xC10 ? 1 : -1];

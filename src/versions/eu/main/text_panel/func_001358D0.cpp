@@ -37,7 +37,7 @@ void CollectPanelEntriesOfClass(PanelMarkers_1358D0_eu* self, s32 kind, void* a2
     for (i = 0; i < n;) {
         e = &entries[i];
         if (kind == 0x2E) {
-            GetNumberedItemFlag((NumberedItem*)e->obj, &want);
+            GetClueBottleFound((ClueBottle*)e->obj, &want);
             want = want == 0 && self->state == 1 && i < limit && e->key < range;
         } else {
             want = self->state == 1 && IsObjectAttached((BaseObject*)e->obj) && i < limit && e->key < range;

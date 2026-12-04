@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "game_progress.h"
 #include "button_code.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -685,7 +686,7 @@ void RunPlayerCallback(Player* self)
 typedef void (*PlayerRequestFn)(void* data, Player* self);
 struct PlayerRequestMessage { Player* self; s32 v; };
 
-s32 MaskWorldBitsBySave(void);
+s32 GetUsableVaultRewards(void);
 s32 HasLuckyCharm(void);
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
@@ -714,10 +715,10 @@ s32 AcceptPlayerRequest(Player* self, PlayerMessageRecord* msg)
         s32 c;
         switch (self->lastMessage.kind) {
         case 3:
-            c = MaskWorldBitsBySave() & 0x100;
+            c = GetUsableVaultRewards() & VAULT_REWARD_WATER_SAFETY;
             break;
         case 5:
-            c = MaskWorldBitsBySave() & 0x4000;
+            c = GetUsableVaultRewards() & VAULT_REWARD_DEFY_GRAVITY;
             break;
         default:
             self->requestAccepted = 1;

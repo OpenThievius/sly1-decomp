@@ -242,7 +242,7 @@ struct RingClamp {
 void QueuePlayerMarkerRingDraw(Player* self, RingSource* a, void* b)
 {
     s32 state = self->subState;
-    if (state >= 0x25 && (state < 0x27 || (state == 0x37 && (MaskWorldBitsBySave() & 0x400) != 0))) {
+    if (state >= 0x25 && (state < 0x27 || (state == 0x37 && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) != 0))) {
         DeferredRequest f;
         (void)FillMemory(&f, 0, 0x80);
         f.f04 = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(a->v40)), Vu0::Q(a->v80)));

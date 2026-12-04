@@ -819,7 +819,7 @@ void InitCounterCaption(CounterCaption* self)
         break;
     case 4:
         self->target = &g_currentLevel->clueBottlesFound;
-        self->limit = &g_currentWorld->count2300;
+        self->limit = &g_currentWorld->clueBottleCount;
         break;
     case 5:
         self->target = &g_currentEpisode->keysFound;

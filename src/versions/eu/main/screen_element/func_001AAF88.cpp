@@ -26,7 +26,7 @@ void InitCounterCaption(Obj_1AAF88_eu* self)
         break;
     case 4:
         self->f264 = &g_currentLevel->clueBottlesFound;
-        self->f268 = &g_currentWorld->count2300;
+        self->f268 = &g_currentWorld->clueBottleCount;
         break;
     case 5:
         self->f264 = &g_currentEpisode->keysFound;

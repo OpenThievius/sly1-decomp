@@ -57,7 +57,7 @@ float g_targetReach = 250.0f;
 float g_farTargetDistance = 1000.0f;
 float g_targetCostWeight = 1.25f;
 float D_00274E14 = 2.0f;
-float g_specialTargetDistance = 250.0f;
+float g_vaultUseDistance = 250.0f;
 float D_00274E1C = 0.200000003f;
 float g_targetMaxCost = 2500.0f;
 float g_placementTargetBias = -250.0f;
@@ -113,8 +113,10 @@ struct ListedTargetObject : BaseObject {
     u8 pad84[0x88 - 0x84];
     u32 flags88;                    // 0x88
 };
-struct ProgressColliderView { u8 pad0[0x618]; void* f618; u8 pad61C[0x760 - 0x61C]; s32 worldBits; };
-struct TargetWorldView { u8 pad0[0x1CE4]; ProgressColliderView* f1CE4; u8 pad1CE8[0x2300 - 0x1CE8]; s32 count2300; };
+// Views of a Vault (its use object, link 0x37C, and its reward) and of the World (its vault and
+// its clue bottle count), as this file reads them.
+struct VaultView { u8 pad0[0x618]; void* useObject; u8 pad61C[0x760 - 0x61C]; s32 reward; };
+struct TargetWorldView { u8 pad0[0x1CE4]; VaultView* vault; u8 pad1CE8[0x2300 - 0x1CE8]; s32 clueBottleCount; };
 struct PlayerTargetState {
     u8 pad0[0x14];
     TargetWorldView* world;            // 0x14
@@ -154,7 +156,7 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
     TargetPartCandidate* part;
     TargetPointObject* point;
     TargetCurveObject* vector;
-    ProgressColliderView* c17;
+    VaultView* targetVault;
     f32 curveU;
     f32 vectorU;
     f32 dist;
@@ -221,13 +223,15 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
     }
     TargetWorldView* w = self->world;
     s32 n = g_currentLevel->clueBottlesFound;
-    ProgressColliderView* c = w->f1CE4;
-    if (c != 0 && n >= w->count2300 && CompletesWorldBits(c->worldBits) == 0) {
-        GetObjectWorldPosition((BaseObject*)self->world->f1CE4->f618, &a);
+    // The vault becomes the target once every clue bottle is found, unless it is the last vault
+    // and the story is not finished, when Sly is near its use object or already aims at it.
+    VaultView* vault = w->vault;
+    if (vault != 0 && n >= w->clueBottleCount && IsLastVaultLocked(vault->reward) == 0) {
+        GetObjectWorldPosition((BaseObject*)self->world->vault->useObject, &a);
         dist = Vu0::Distance(a, self->pos);
-        if (dist < g_specialTargetDistance || self->world->f1CE4 == target) {
+        if (dist < g_vaultUseDistance || self->world->vault == target) {
             kind = 5;
-            c17 = self->world->f1CE4;
+            targetVault = self->world->vault;
         }
     }
     s32 r;
@@ -270,10 +274,10 @@ s32 ChooseNearbyPlayerTarget(PlayerTargetState* self, void* target, s32* out)
     case 5:
         *out = 7;
         r = 0x10;
-        self->f23CC = c17;
+        self->f23CC = targetVault;
         break;
     default:
-        if (MaskWorldBitsBySave() & 0x12000) {
+        if (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) {
             *out = 3;
             r = 0x10;
         } else {
@@ -1313,7 +1317,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         }
         break;
     case 3:
-        if (MaskWorldBitsBySave() & 0x2000) {
+        if (GetUsableVaultRewards() & VAULT_REWARD_INVISIBLE_MOVE) {
             if (0.0f < self->stickLevel) {
                 sub = 0x14;
                 SetPlayerBlendWeights(self->stickHeading, self->stickLevel * D_00274E58, self, (TurnBlendRecords*)self->sixWayItems, self->sixWayBlend);

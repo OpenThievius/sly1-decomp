@@ -62,7 +62,7 @@ D_00217A90	g_lookupObjectClass	class descriptor of LookupObject (class_descripto
 D_00217B60	g_coneVolumeClass	class descriptor of ConeVolume (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ConeVolume methods and its parent chain is read from the descriptor)
 D_00217C30	g_switchedColliderClass	class descriptor of SwitchedCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named SwitchedCollider methods and its parent chain is read from the descriptor)
 D_00217E30	g_livesCaptionMethods	plain-caption table InstallScreenElements (object_pool.cpp) stores in g_livesCaption
-D_00217E80	g_collectedItemCaptionMethods	plain-caption table InstallScreenElements stores in g_collectedItemCaption
+D_00217E80	g_clueBottleCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_clueBottleCaption
 D_00217ED0	g_keyCountCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_keyCountCaption
 D_00217F20	g_coinCountCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_coinCountCaption
 D_00217F70	g_pairControllerCountCaptionMethods	plain-caption table InstallScreenElements stores in g_pairControllerCountCaption
@@ -199,7 +199,7 @@ D_0021CAD8	g_extraLifePickupClass	class descriptor of ExtraLifePickup (class_des
 D_0021CBA8	g_nitroPickupClass	class descriptor of NitroPickup (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named NitroPickup methods and its parent chain is read from the descriptor)
 D_0021CC78	g_objectSetClass	class descriptor of ObjectSet (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ObjectSet methods and its parent chain is read from the descriptor)
 D_0021CDB8	g_flaggedObjectSetClass	class descriptor of FlaggedObjectSet (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named FlaggedObjectSet methods and its parent chain is read from the descriptor)
-D_0021CEF8	g_numberedItemClass	class descriptor of NumberedItem (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named NumberedItem methods and its parent chain is read from the descriptor)
+D_0021CEF8	g_clueBottleClass	class descriptor of ClueBottle (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ClueBottle methods and its parent chain is read from the descriptor)
 D_0021D038	g_stateWalkerObjectClass	class descriptor of StateWalkerObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named StateWalkerObject methods and its parent chain is read from the descriptor)
 D_0021D108	g_stateWalkerGroupClass	class descriptor of StateWalkerGroup (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named StateWalkerGroup methods and its parent chain is read from the descriptor)
 D_0021D3B8	g_objectGathererClass	class descriptor of ObjectGatherer (include/object_gatherer.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
@@ -309,7 +309,7 @@ D_0022EC40	g_zoneColliderProperties	the 163 (property id, descriptor) pairs of c
 D_0022F158	g_followableObjectProperties	the 167 (property id, descriptor) pairs of class g_followableObjectClass in g_classPropertyLists[42]; ObjectProperties indexes that registry by the object's class id
 D_0022FB38	g_objectSetProperties	the 152 (property id, descriptor) pairs of class g_objectSetClass in g_classPropertyLists[44]; ObjectProperties indexes that registry by the object's class id
 D_0022FFF8	g_flaggedObjectSetProperties	the 152 (property id, descriptor) pairs of class g_flaggedObjectSetClass in g_classPropertyLists[45]; ObjectProperties indexes that registry by the object's class id
-D_002304B8	g_numberedItemProperties	the 155 (property id, descriptor) pairs of class g_numberedItemClass in g_classPropertyLists[46]; ObjectProperties indexes that registry by the object's class id
+D_002304B8	g_clueBottleProperties	the 155 (property id, descriptor) pairs of class g_clueBottleClass in g_classPropertyLists[46]; ObjectProperties indexes that registry by the object's class id
 D_00230990	g_stateTriggerProperties	the 158 (property id, descriptor) pairs of class g_stateTriggerClass in g_classPropertyLists[47]; ObjectProperties indexes that registry by the object's class id
 D_00230E80	g_timedObjectProperties	the 163 (property id, descriptor) pairs of class g_timedObjectClass in g_classPropertyLists[48]; ObjectProperties indexes that registry by the object's class id
 D_00231398	g_timedGroupProperties	the 167 (property id, descriptor) pairs of class g_timedGroupClass in g_classPropertyLists[49]; ObjectProperties indexes that registry by the object's class id
@@ -454,7 +454,7 @@ D_00248EB8	g_setScriptCachedVoiceParamArgKinds	argument-kind list the script hos
 D_00248EC0	g_refreshScriptCachedVoiceParamArgKinds	argument-kind list the script host function RefreshScriptCachedVoiceParam hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248EC8	g_setScriptCameraControllerSettingsArgKinds	argument-kind list the script host function SetScriptCameraControllerSettings hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248ED8	g_testScriptSphereInCameraViewArgKinds	argument-kind list the script host function TestScriptSphereInCameraView hands to StoreScriptArguments (object_host_functions.cpp); also read by PlaceScriptPlayerOnGround
-D_00248EE8	g_setScriptAgentStateClipIdArgKinds	argument-kind list the script host function SetScriptAgentStateClipId hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAgentStateClip, AddScriptAgentExtraClip, SetScriptAgentSecondaryClipId, SetScriptCompanionAgentLookId, AddScriptEntryRecordKey
+D_00248EE8	g_setScriptAgentStateClipIdArgKinds	argument-kind list the script host function SetScriptAgentStateClipId hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAgentStateClip, AddScriptAgentExtraClip, SetScriptAgentSecondaryClipId, SetScriptCompanionAgentLookId, AddScriptVaultReactionKey
 D_00248EF0	g_addScriptAgentClipGroupArgKinds	argument-kind list the script host function AddScriptAgentClipGroup hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F00	g_setScriptAimBlendGridVectorArgKinds	argument-kind list the script host function SetScriptAimBlendGridVector hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptAimBlendGridVectorFlagged
 D_00248F10	g_addScriptObjectPoolEntryArgKinds	argument-kind list the script host function AddScriptObjectPoolEntry hands to StoreScriptArguments (object_host_functions.cpp)
@@ -686,7 +686,7 @@ D_002610F8	g_panelPalette1ColorB	bright yellow the second gradient end takes for
 D_00261100	g_panelPalette1ColorA	dark yellow the first gradient end takes for palette 1
 D_00261108	g_panelPalette0ActiveColorB	white colour the second gradient end takes for palette 0 in state 5
 D_00261110	g_panelPalette0ActiveColorA	colour with 0xE6 grey the first panel gradient end takes for palette 0 while state is 5 (alpha set from the camera)
-D_00261120	g_panelBankReleaseMasks	per-bank masks SetTextPanelOpen ANDs with MaskWorldBitsBySave before ReleasePanelEntries for self->savedBank
+D_00261120	g_panelBankReleaseMasks	per-bank masks SetTextPanelOpen ANDs with GetUsableVaultRewards before ReleasePanelEntries for self->savedBank
 D_00261128	g_compassDirectionNames	the eight compass labels N NW W SW S SE E NE the compass strip prints and measures (indexed by the camera heading divided by pi/4)
 D_00261148	g_panelFrameStyle	PanelStyle(2.0) a panel stores as its frame (self->frame)
 D_00261168	g_objectLabelStyle	PanelStyle(32, 16) the object labels copy into their local style before drawing
@@ -926,7 +926,7 @@ D_00262B60	g_infiniteCharmsButtonCode	the button code ending in Circle (players'
 D_00262B80	g_allClueBottlesButtonSequence	the button sequence of g_allClueBottlesButtonCode: the shared prefix, then Up
 D_00262B98	g_allClueBottlesButtonCode	the button code ending in Up (players' "Collect All Clue Bottles in Current Level"): CollectAllClueBottles
 D_00262BB8	g_allPagesButtonSequence	the button sequence of g_allPagesButtonCode: the shared prefix, then Down
-D_00262BD0	g_allPagesButtonCode	the button code ending in Down (players' "Unlock All Thievius Raccoonus Pages"): SetSavedWorldBits(0xF000FFFF)
+D_00262BD0	g_allPagesButtonCode	the button code ending in Down (players' "Unlock All Thievius Raccoonus Pages"): SetVaultRewards(0xF000FFFF)
 D_00262BF0	g_allLevelsButtonSequence	the button sequence of g_allLevelsButtonCode: the shared prefix, then Triangle
 D_00262C08	g_allLevelsButtonCode	the button code ending in Triangle (players' "Unlock All Levels"): UnlockAllLevels
 D_00262C28	g_passwordMessageButtonSequence	button sequence of g_passwordMessageButtonCode
@@ -1133,12 +1133,13 @@ D_0026A914	g_objectSetLiftSpeed	0.0: UpdateObjectSet adds this much along z to t
 D_0026A918	g_stateWalkerObjectLoadLinks	one ObjectLink {0, 0x22B, 0x2D0} LoadStateWalkerObject resolves
 D_0026A928	g_stateWalkerObjectStartLinks	one ObjectLink {0, 0x22D, 0x2D8} StartStateWalkerObject resolves
 D_0026A938	g_stateWalkerGroupLoadLinks	one ObjectLink {0, 0x22C, 0x2D4} LoadStateWalkerGroup resolves
-D_0026A948	g_numberedItemLinks	the ObjectLink table LoadNumberedItem installs
-D_0026A958	g_numberedItemSpinRange	range (0.8, 1.2) StartNumberedItem draws the magnitude of f5B4 from it (the sign is then chosen at random)
-D_0026A960	g_numberedItemJitterRange	range (0.9, 1.1) StartNumberedItem draws a factor from it and multiplies f5A8 by it
-D_0026A968	g_numberedItemReachRadius	300.0: UpdateNumberedItem ignores the active collider's target farther than this
-D_0026A970	g_numberedItemEffectParams	effect parameter record CollectNumberedItem gives the effect it creates as params
-D_0026A9E0	g_levelBitTable	table the gatherer searches for the object's levelBit, levelBitIndex indexing it
+D_0026A948	g_clueBottleLinks	the ObjectLink table LoadClueBottle installs
+D_0026A958	g_clueBottleSpinRange	range (0.8, 1.2) StartClueBottle draws the magnitude of f5B4 from it (the sign is then chosen at random)
+D_0026A960	g_clueBottleBobJitterRange	range (0.9, 1.1) StartClueBottle draws a factor from it and multiplies f5A8 by it
+D_0026A968	g_clueBottleReachRadius	300.0: UpdateClueBottle ignores the active collider's target farther than this
+D_0026A970	g_clueBottleEffectParams	effect parameter record CollectClueBottle gives the effect it creates as params
+D_0026A9E0	g_vaultRewardTable	the 28 vault rewards (VaultReward bits) in the order of the vault's reward sequences (Vault::rewardSequences); StartVault finds its reward's index in it
+D_0026AA50	g_vaultLinks	the links StartVault resolves: its walker graph, use object, three dials and the 22 reward sequences, and two zero words after them
 D_0026AB90	g_objectGathererLoadLinks	the ObjectLink table LoadObjectGatherer installs
 D_0026ABA0	g_objectGathererStartLinks	the ObjectLink table StartObjectGatherer installs
 D_0026ABB0	g_gathererTurnRamp	ramp profile (12, 0, 0.12, 0) StepObjectGatherer passes to TurnColliderTowardRotation
@@ -1204,7 +1205,7 @@ D_0026B8B0	g_padPatterns	eleven 0x104-byte entries (count then pairs of two byte
 D_0026C3DC	g_padPatternSetting	0 to 3: written by func_001A7E70 and func_001A7F50, read by func_001A7E90 and func_001A7EE8; no other reader in src
 D_0026C3E0	g_elementPlaces	the array of 20-byte placement records (T217D_Place) func_001AAB60 and InstallScreenElements read, one per screen element in the order of D_002486B0
 D_0026C6C8	g_livesCaption	screen element 3, the counter caption InitCounterCaption points at g_saveData->lives; CollectExtraLife and CollectCoin show it when a life is added
-D_0026C948	g_collectedItemCaption	caption shown (vt->m14) by CollectNumberedItem when a numbered item is collected; hidden with the pause menu's other HUD captions
+D_0026C948	g_clueBottleCaption	screen element 4, the counter caption InitCounterCaption points at the level's clueBottlesFound out of World::clueBottleCount
 D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCaption points at g_currentEpisode->keysFound; SetTreasureKeyState shows it when a treasure key is picked up
 D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetCoinPickupState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
 D_0026D0C8	g_pairControllerCountCaption	caption PairController sets in state 2: target=&self->f3C4, limit=&self->limit3B8, shown by ShowPairControllerElement when the menus are clear
@@ -1415,7 +1416,7 @@ D_00274E04	g_targetPathEdgeInset	the distance kept from both ends of a path shap
 D_00274E08	g_targetReach	player target scoring: distance less this reach is the miss distance; used as the reach in the leap solver
 D_00274E0C	g_farTargetDistance	a target farther than this (compared as distance and as squared distance) from the player counts as far (player_target.cpp 871, 918)
 D_00274E10	g_targetCostWeight	the weight the target cost functions take as a const reference in the two curve-scoring paths (player_target.cpp 965, 1007)
-D_00274E18	g_specialTargetDistance	FindPlayerTarget accepts the world's f1CE4 object when closer than this
+D_00274E18	g_vaultUseDistance	how near Sly must be to the vault's use object for the vault to become his target (player_target.cpp)
 D_00274E20	g_targetMaxCost	candidates whose cost reaches it are dropped (cost >= it, player_target.cpp 788, 829, 884, 930); also the maxCost of the scoring paths (966, 1008)
 D_00274E24	g_placementTargetBias	AddRepeatTargetPenalty bias for placement targets
 D_00274E28	g_pathTargetBias	AddRepeatTargetPenalty bias for path targets
@@ -1613,7 +1614,7 @@ D_00275B60	g_world1BossLinks	the 8-entry ObjectLink table StartWorld1Boss passes
 D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, func_0016B580, func_0016BBA8, func_001940E8 and func_001DB838 pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
 D_00275C18	g_worldValueFallRamp	StepWorldValueTowardTarget ramp when the target is below the value
 D_00275C28	g_worldValueRiseRamp	StepWorldValueTowardTarget ramp when the target is above the value
-D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartNumberedItem, one chance in five): the game punishes modified code [inference]
+D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartClueBottle, one chance in five): the game punishes modified code [inference]
 D_00275C40	g_zeroQuad	a 16-byte zero vector: StepStandIn uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
 D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and pair-controller initialisers copy it into their q40 and q3D0 fields
 D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that func_001EB0F8 clamps the level record's word 0x10 to (pooled_object.cpp) and func_001EB460 clamps its blend factor to.

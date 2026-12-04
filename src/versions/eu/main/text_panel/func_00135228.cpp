@@ -13,13 +13,13 @@ void DrawTextPanelBlocks(Obj_eu_135228* self, PacketWriter* q)
 {
     if (self->f570 == 1)
     {
-        if ((u32)MaskWorldBitsBySave() & 0x800)
+        if ((u32)GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING)
         {
             DrawTextPanelMarkers((CaptionBox*)self, q);
         }
         u32 mask;
-        GetCurrentLevelBit(&mask);
-        if ((u32)MaskWorldBitsBySave() & mask)
+        GetEpisodeBlueprintsReward(&mask);
+        if ((u32)GetUsableVaultRewards() & mask)
         {
             u8 c0[4];
             u8 c1[4];
