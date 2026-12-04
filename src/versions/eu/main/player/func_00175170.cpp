@@ -85,7 +85,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             PS(Attachment*, 0x251C)->mode0 = -1;
             PS(Attachment*, 0x251C)->mode1 = -1;
-            PlacedObject* p = (PlacedObject*)self->f61C;
+            PlacedObject* p = (PlacedObject*)self->armPartB;
             p->desc02()->m2B(p);
             PS(Attachment*, 0x2520)->mode1 = -1;
             p = (PlacedObject*)self->cane;
@@ -131,7 +131,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->secondChain != 0) {
                 self->secondChain->gravity = g_zeroVector;
             }
-            self->f580 = 1;
+            self->pickupReachActive = 1;
             ResetTrailRing((TrailRing*)self->trail);
             self->pulseFadeStart = g_gameClock.time;
             break;
@@ -299,7 +299,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             speed = 0.0f;
             PS(Attachment*, 0x251C)->mode0 = 2;
             PS(Attachment*, 0x251C)->mode1 = 2;
-            PlacedObject* p = (PlacedObject*)self->f61C;
+            PlacedObject* p = (PlacedObject*)self->armPartB;
             p->desc02()->m2B(p);
             PS(Attachment*, 0x2520)->mode1 = 2;
             p = (PlacedObject*)self->cane;
@@ -309,8 +309,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Mat3 rotB;
             f32 heading;
             ComputePlayerLinkPose(self, &pos, &rotA, &rotB);
-            Vu0::Q(PS(Vec4, 0x22F0)) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f61C)->pos), Vu0::Q(pos));
-            MultiplyMatrices3x3(&rotA, &((PlacedObject*)self->f61C)->rot, &PS(Mat3, 0x2300));
+            Vu0::Q(PS(Vec4, 0x22F0)) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->armPartB)->pos), Vu0::Q(pos));
+            MultiplyMatrices3x3(&rotA, &((PlacedObject*)self->armPartB)->rot, &PS(Mat3, 0x2300));
             MultiplyMatrices3x3(&rotB, &((PlacedObject*)self->cane)->rot, &PS(Mat3, 0x2330));
             TriggerScriptEvent(self->boundObject, 2, 0, 0);
             BaseObject* o = self->boundObject;
@@ -439,7 +439,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-            self->f580 = 0;
+            self->pickupReachActive = 0;
             self->pulseFadeStart = 3.40282347e+38f;
             break;
         case PLAYER_STATE_CONTEXT: {

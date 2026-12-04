@@ -54,9 +54,10 @@ struct Obj_eu_1367B8 {
     void* bandsPacket;          // 0x5A8
 };
 
-// PAL's layout, a word longer.
+// PAL's layout, a word longer (text_box_layout.h): the base's horizontalAlign is PAL's line record,
+// its verticalAlign PAL's horizontal alignment, and the word added here PAL's vertical one.
 struct Layout_eu_1367B8 : TextBoxLayout {
-    s32 f1C;
+    s32 palVerticalAlign;  // 0x1C
 };
 
 struct TextReader_eu_1367B8 { u8 bytes[0xC0]; };
@@ -67,7 +68,7 @@ void SeekTextReader(TextReader* self, s32 n);
 s32 GetTextReaderLength(void* reader);
 void AppendStringToWide(u16* dst, const u8* src);
 void DrawWrappedAlignedText(void* reader, TextBoxLayout* layout, TextBoxLayout* frame, PacketWriter* gs);
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 
 struct PanelLayout_eu_1367B8 {
@@ -83,8 +84,8 @@ struct PanelLayout_eu_1367B8 {
         l->Size(w, h);
         col.w[0] = color;
         l->Color(Words(col));
-        l->SetF14(first);
-        l->SetF18(0);
+        l->SetHorizontalAlign(first);
+        l->SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(l, 0);
         return l;
     }
@@ -122,7 +123,7 @@ void DrawTextPanel(Obj_eu_1367B8* self)
     Rgba4 color = *(Rgba4*)&self->highlight;
     Rgba4 frameColor;
     if (self->frame != 0) {
-        frameColor = *(Rgba4*)&((PanelStyle*)self->frame)->color;
+        frameColor = *(Rgba4*)&((FrameStyle*)self->frame)->color;
     } else {
         *(u32*)&frameColor = 0;
     }
@@ -163,11 +164,11 @@ void DrawTextPanel(Obj_eu_1367B8* self)
         frameColor = u;
     }
     if (self->state == 3 && self->frame != 0) {
-        PanelStyle* style = (PanelStyle*)self->frame;
+        FrameStyle* style = (FrameStyle*)self->frame;
         Rgba4 saved = *(Rgba4*)&style->color;
         *(Rgba4*)&style->color = frameColor;
         StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter);
-        *(Rgba4*)&((PanelStyle*)self->frame)->color = saved;
+        *(Rgba4*)&((FrameStyle*)self->frame)->color = saved;
     }
     if (self->text[0] != 0) {
         TextReader_eu_1367B8 all;
@@ -240,9 +241,9 @@ void DrawTextPanel(Obj_eu_1367B8* self)
         s32 glyphColor = 0xFF808080;
         Layout_eu_1367B8 at;
         Layout_eu_1367B8* l = (Layout_eu_1367B8*)PanelLayout_eu_1367B8::Set(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
-        l->f18 = 1;
-        l->f1C = 1;
-        DrawFontString(font, glyph, (StringLayout*)l, 0, &g_gsPacketWriter);
+        l->verticalAlign = TEXT_ALIGN_CENTER;
+        l->palVerticalAlign = TEXT_ALIGN_CENTER;
+        DrawFontString(font, glyph, (TextBoxLayout*)l, 0, &g_gsPacketWriter);
         PopFontScale(font);
     }
 }

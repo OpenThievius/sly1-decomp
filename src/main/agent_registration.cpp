@@ -51,13 +51,13 @@ static s32 g_chickenCounter;  // a running count, reset by func_0014B608
 void RegisterWorldListedAgent(WorldListedAgent* self)
 {
     RegisterAgent(self);
-    AppendToList(&self->world->list1CCC, self);
+    AppendToList(&self->world->listedAgents, self);
 }
 
 // Unregisters the agent and removes it from the world's list at 0x1CCC.
-void UnregisterWorldListedAgent(WorldListedAgent* self) { UnregisterAgent(self); RemoveFromList(&self->world->list1CCC, self); }
+void UnregisterWorldListedAgent(WorldListedAgent* self) { UnregisterAgent(self); RemoveFromList(&self->world->listedAgents, self); }
 
-// Copies an agent from other but keeps its own link in the world's list (list1CCC) rather than
+// Copies an agent from other but keeps its own link in the world's list (listedAgents) rather than
 // taking the other's.
 void CopyWorldListedAgent(WorldListedAgent* self, void* other) { AgentListLink save=self->listLink; CopyAgent(self,other); self->listLink=save; }
 

@@ -8,6 +8,7 @@
 
 struct Camera;
 struct CameraController;
+struct CameraPlacement;
 struct CameraSoundOwner;
 struct FrameCameraController;
 struct PadRecord;
@@ -27,7 +28,7 @@ s32 PopStackValue(TargetCameraController* s);
 s32 PeekStackValue(TargetCameraController* s);
 void InitTargetCameraController(TargetCameraController* self, Camera* owner);
 void ActivateTargetCameraController(TargetCameraController* self);
-void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRecord* pad, f32 dt);
+void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 void DeactivateTargetCameraController(TargetCameraController* self);
 void InitFrameCameraController(FrameCameraController* self, Camera* a1);
 void ActivateFrameCameraController(FrameCameraController* self);

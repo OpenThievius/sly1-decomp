@@ -1012,7 +1012,7 @@ arm2:
     if (self->walker != 0) {
         SetStateWalkerTarget(self->walker, 0x21F);
     }
-    if (self->f628 == 0) {
+    if (self->silent == 0) {
         StartSoundEffect(0x15, (PlayingSound**)&self->sound, self, 0, 8000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     }
     self->soundLevel = PushSoundLevel(0x6B);
@@ -1196,12 +1196,12 @@ void RegisterPlacedObject(PlacedObject* self)
     if (!self->parent) {
         self->root = self;
         if (self->frameStepClock) {
-            AppendToList(&ctx->list78, self);
+            AppendToList(&ctx->steppedRootObjects, self);
         } else {
-            AppendToList(&ctx->list54, self);
+            AppendToList(&ctx->rootPlacedObjects, self);
             self->flags |= 0x2000000000ULL;
-            AppendToList((ObjectList*)&ctx->list60, self);
-            if (self->desc->flags & 2) AppendToList((ObjectList*)&ctx->list6C, self);
+            AppendToList((ObjectList*)&ctx->pendingStarts, self);
+            if (self->desc->flags & 2) AppendToList((ObjectList*)&ctx->updatedObjects, self);
             s32 n = self->count6C;
             self->linkListOwner = self;
             self->list60.tail = self;
@@ -1226,7 +1226,7 @@ void RegisterPlacedObject(PlacedObject* self)
         self->desc02()->m21(self, &v0);
     }
     if (self->flags & 0x1000000000ULL) AddCameraObject(g_camera, self);
-    if (self->rangeRecord) AppendToList(&self->world->list1C00, self->rangeRecord);
+    if (self->rangeRecord) AppendToList(&self->world->rangeRecords, self->rangeRecord);
     if (self->desc->m12) self->desc->m12(self);
     TriggerScriptEvent(self, 4, 0, 0);
     ClearRootTries(self);
@@ -1254,15 +1254,15 @@ void UnregisterPlacedObject(PlacedObject* self)
     World* s1 = self->world;
     if (self->parent == 0) {
         if (self->frameStepClock != 0) {
-            RemoveFromList((ObjectList*)&s1->list78, self);
+            RemoveFromList((ObjectList*)&s1->steppedRootObjects, self);
         } else {
-            RemoveFromList((ObjectList*)&s1->list54, self);
+            RemoveFromList((ObjectList*)&s1->rootPlacedObjects, self);
             u64 fl = self->flags;
             if ((fl & (1ull << 37)) != 0) {
                 self->flags = fl & ~(1ull << 37);
-                RemoveFromList((ObjectList*)&s1->list60, self);
+                RemoveFromList((ObjectList*)&s1->pendingStarts, self);
                 if ((self->desc->flags & 2) != 0) {
-                    RemoveFromList((ObjectList*)&s1->list6C, self);
+                    RemoveFromList((ObjectList*)&s1->updatedObjects, self);
                 }
             }
             DissolveObjectLinkList(s1, (PlacedObject*)self->linkListOwner);
@@ -1274,7 +1274,7 @@ void UnregisterPlacedObject(PlacedObject* self)
         RemoveCameraObject(g_camera, self);
     }
     if (self->rangeRecord != 0) {
-        RemoveFromList((ObjectList*)&self->world->list1C00, self->rangeRecord);
+        RemoveFromList((ObjectList*)&self->world->rangeRecords, self->rangeRecord);
     }
     if ((self->flags & (1ull << 38)) != 0) {
         void (*fn)(BaseObject* self, s32 on) = self->desc->m14;
@@ -1918,7 +1918,7 @@ void SubmitScaledPlacedObjectTransform(PlacedObject* self, void* a, Quad16* src)
     Vu0::Q(scale) = Vu0::FromFloats(self->xyScale, self->xyScale, self->zScale);
     BuildPlacedObjectTransform(self, src, &t);
     BuildScaledTransformMatrix((f32*)&t.q[3], (float (*)[4])&g_identityMatrix, (f32*)&scale, (float (*)[4])&t);
-    PlacedObject* hook = (PlacedObject*)self->world->slot1CE8[17];
+    PlacedObject* hook = (PlacedObject*)self->world->keyedObjects[17];
     if (hook != 0) {
         hook->desc02()->m26(hook, a, &t);
     }
@@ -2511,11 +2511,11 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
         InsertAttachment(self, self->ownValueAttachment);
     }
     if (src->rangeRecord) {
-        u8* p = (u8*)TakePoolSlot(&self->world->pool1BF4);
+        u8* p = (u8*)TakePoolSlot(&self->world->rangeRecordPool);
         CopyMemory(p, src->rangeRecord, 0x2E0);
         ClearListLinks((ListLink*)&((RangeRecord*)p)->next);
         self->rangeRecord = (RangeRecord*)p;
-        AppendToList(&self->world->list1C00, p);
+        AppendToList(&self->world->rangeRecords, p);
     }
     if (src->soundRecord) {
         self->soundRecord = (SoundRecord*)CopyToFrontMemory(0x24, src->soundRecord);
@@ -3360,10 +3360,10 @@ void GetPlacedObjectScaleZ(PlacedObject* self, f32* out)
 void* EnsureRangeRecord(PlacedObject* self)
 {
     if (self->rangeRecord == 0) {
-        void* o = PopZeroedFreeSlot(&self->world->pool1BF4);
+        void* o = PopZeroedFreeSlot(&self->world->rangeRecordPool);
         self->rangeRecord = (RangeRecord*)o;
         InitRangeRecord(o);
-        AppendToList(&self->world->list1C00, self->rangeRecord);
+        AppendToList(&self->world->rangeRecords, self->rangeRecord);
     }
     return self->rangeRecord;
 }
@@ -3379,7 +3379,7 @@ void SetRangeRecordPresent(PlacedObject* self, s32 flag)
     if (self->rangeRecord == 0) {
         return;
     }
-    RemoveFromList(&self->world->list1C00, self->rangeRecord);
+    RemoveFromList(&self->world->rangeRecords, self->rangeRecord);
     AppendToList(&g_deferredReleaseListC, self->rangeRecord);
     self->rangeRecord = 0;
 }
@@ -3661,7 +3661,7 @@ void SortAttachments(PlacedObject* self)
 AnimationPlayer* FindObjectAnimationPlayer(PlacedObject* self, s32 key)
 {
     ListFrame frame;
-    AnimationPlayer* node = (AnimationPlayer*)self->world->animationPlayers;
+    AnimationPlayer* node = (AnimationPlayer*)self->world->animationPlayers.head;
     while (node != 0) {
         if (node->object == self) {
             if (key == -1) return node;
@@ -3677,7 +3677,7 @@ AnimationPlayer* FindObjectAnimationPlayer(PlacedObject* self, s32 key)
 StateWalker* FindObjectHandle(PlacedObject* self, s32 key)
 {
     ListFrame frame;
-    StateWalker* n = (StateWalker*)self->world->list1B94.head;
+    StateWalker* n = (StateWalker*)self->world->walkerHandles.head;
 
     while (n != 0) {
         if (n->object == self) {
@@ -4986,9 +4986,9 @@ void CreateAnimationPlayer(Animation* self, BaseObject* alt, s32 npairs, TargetB
     SetAnimationPlayerSpeed(obj, fb);
     AppendToList((ObjectList*)self->props6C, obj);
     if (self->listedInWorld != 0) {
-        AppendToList((ObjectList*)&world->listedAnimationPlayers, obj);
+        AppendToList(&world->listedAnimationPlayers, obj);
     } else {
-        AppendToList((ObjectList*)&world->animationPlayers, obj);
+        AppendToList(&world->animationPlayers, obj);
     }
     PushBackMemoryMark();
     BaseObject* ctx;
@@ -5028,7 +5028,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* alt, s32 npairs, TargetB
         n->key = self->key;
         if (k >= self->trackCount) {
             if (e->scale == 0 && e->morph == 0) {
-                PushFreeSlot((FreeListPool*)&self->world->pool1B20, (Attachment*)n);
+                PushFreeSlot((FreeListPool*)&self->world->attachmentPool, (Attachment*)n);
                 continue;
             }
         } else {
@@ -5460,7 +5460,7 @@ void SkipAnimationPlayerCopy(AnimationPlayer* self, AnimationPlayer* src) {}
 // its list (0x20) and its roots pointer.
 AnimationPlayer* NewAnimationPlayer(World* pool)
 {
-    AnimationPlayer* o = (AnimationPlayer*)PopZeroedFreeSlot(&pool->pool1B58);
+    AnimationPlayer* o = (AnimationPlayer*)PopZeroedFreeSlot(&pool->animationPlayerPool);
 
     o->vt = &g_animationPlayerMethods;
     SetListLinkOffset(&o->list44, 0x20);
@@ -6114,8 +6114,8 @@ void RunAnimationEventsToTime(AnimationPlayer* self, Animation* list, s32* out)
 // Removes the entry from the current world's list at 0x1B7C and returns it to the pool at 0x1B58.
 void ReleaseWorldListEntry(void* a0)
 {
-    RemoveFromList((ObjectList*)&g_currentWorld->list1B7C, a0);
-    PushFreeSlot((FreeListPool*)&g_currentWorld->pool1B58, (Attachment*)a0);
+    RemoveFromList((ObjectList*)&g_currentWorld->endedAnimationPlayers, a0);
+    PushFreeSlot((FreeListPool*)&g_currentWorld->animationPlayerPool, (Attachment*)a0);
 }
 
 // Ends an animation player: runs the animation's end events, notifies callbacks, frees its call
@@ -6142,11 +6142,11 @@ void StopAnimationPlayer(AnimationPlayer* self)
     RemoveQueuedCalls((World*)base, 2, 0, self, -1, 0);
     RemoveFromList((ObjectList*)sub->props6C, self);
     if (sub->listedInWorld != 0) {
-        RemoveFromList((ObjectList*)&((World*)base)->listedAnimationPlayers, self);
+        RemoveFromList(&((World*)base)->listedAnimationPlayers, self);
     } else {
-        RemoveFromList((ObjectList*)&((World*)base)->animationPlayers, self);
+        RemoveFromList(&((World*)base)->animationPlayers, self);
     }
-    AppendToList((ObjectList*)&((World*)base)->list1B7C, self);
+    AppendToList((ObjectList*)&((World*)base)->endedAnimationPlayers, self);
     sptr s0 = (sptr)&self->object;
     sptr e = (sptr)&self->list44;
     fr.link = e;
@@ -6268,7 +6268,7 @@ s32 ApplyAnimationLoopMode(AnimationPlayer* o, f32* pos, f32* vel)
 extern "C" f32 Arccosine(f32 x);
 
 // One frame of an animation player. While an attachment that follows it belongs to an object
-// with flag bit 38 set (and the world's f2358 is clear) the player only stops its sound. The time
+// with flag bit 38 set (and the world's beatBossLoaded is clear) the player only stops its sound. The time
 // advances by dt times the speed, weighted by how near the driven attachment's object is to its
 // track's position and orientation (the two falloff ranges), after the delay at +0x10 has used
 // up its part of dt; the events up to the new time run, the loop mode is applied (mode 0 ends the
@@ -6285,7 +6285,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     s32 ended;
     s32 i;
 
-    if (anim->world->f2358 == 0) {
+    if (anim->world->beatBossLoaded == 0) {
         for (n = (TrackFollowAttachment*)self->list44.head; n != 0; n = (TrackFollowAttachment*)n->w20.lo) {
             if (n->owner->flags & ((u64)0x8000 << 23)) {
                 StopSoundRecord((PlayingSound*)self->soundHandle, 0);

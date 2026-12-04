@@ -450,7 +450,7 @@ void CollectRangeRecordsInReach(World* self, void* a1, s32 max, s32* outCount, R
     ListFrame frame;
     s32 count = 0;
     RangeRecord* node;
-    for (node = (RangeRecord*)self->list1C00.head; node != 0; node = node->next) {
+    for (node = (RangeRecord*)self->rangeRecords.head; node != 0; node = node->next) {
         if (RangeRecordReachesSphere(node, a1, f) == 0) {
             continue;
         }

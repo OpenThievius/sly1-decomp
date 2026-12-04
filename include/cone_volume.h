@@ -5,7 +5,7 @@
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset. Its set-up also uses class 0x02's flags word at 0x2C8
-// (include/c02.h).
+// (include/placed_object.h).
 #ifndef CONE_VOLUME_H
 #define CONE_VOLUME_H
 

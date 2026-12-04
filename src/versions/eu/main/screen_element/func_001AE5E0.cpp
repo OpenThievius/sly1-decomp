@@ -21,7 +21,7 @@ void SetTextLayoutVerticalPlacement(void* layout, s32 flag);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 
 struct LayoutBuilder_eu_1AE5E0 : LayoutBuilder {
-    void FlagC(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
+    void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
 
 void DrawLetterGlyphElement(Element_eu_1AE5E0* self)
@@ -51,9 +51,9 @@ void DrawLetterGlyphElement(Element_eu_1AE5E0* self)
         out.Size(w, h);
         tmp = held;
         out.Color((s32*)&tmp);
-        out.FlagA(0);
-        out.FlagB(0);
-        out.FlagC(0);
+        out.SetHorizontalAlign(0);
+        out.SetVerticalAlign(0);
+        out.SetVerticalPlacement(0);
         DrawWrappedAlignedText(reader, &out, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }

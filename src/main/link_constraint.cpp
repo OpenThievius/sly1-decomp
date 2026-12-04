@@ -13,7 +13,7 @@
 #include "asm_func.h"
 #include "c35.h"
 #include "globals.h"
-#include "functions/class75_list.h"
+#include "functions/aim_spot.h"
 #include "functions/collider.h"
 #include "functions/matrix.h"
 #include "functions/oscillator.h"

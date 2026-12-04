@@ -101,7 +101,7 @@ Read from local-alloc.c (block_alloc, combine_regs), loop.c, jump.c and stmt.c w
   with breaks, the break folded into the condition: stmt.c's expand_end_loop rotates them all
   the same way, and jump.c's first pass deletes the label between the two tests).
 - **Retail's form: a named size.** `s32 axisSize = 0x1800;` before the loop, multiplied by the
-  axis (`buf1AD8 + axis * axisSize`), as the same file's AddColliderToSweepAxes keeps its
+  axis (`sweepAxes + axis * axisSize`), as the same file's AddColliderToSweepAxes keeps its
   stride in a named local. The middle loop counts down with `for (k = count * 2; --k > 0; p++)`:
   its `sll a1,v0,1; addiu a1,a1,-1` sets the counter itself, where `k = count * 2 - 1` puts the
   doubled count in a temporary that local-alloc ties to the loaded count.

@@ -208,7 +208,7 @@ s32 AddStateResetEntry(StateResetObject* self, s32 a1, s32 a2, s32 a3, s32 a4);
 void UpdateStateResetObject(StateResetObject* self, f32 dt);
 void SetStateAndNotify(StateResetObject* self, s32 state);
 void HandleStateResetNotification(StateResetObject* self, s32 kind, StateResetMsg* msg);
-void* CreateRecord2505C0(void);
+void* CreateStateResetGroup(void);
 void AppendToSmallList(StateResetGroup* self, StateResetObject* value);
 void RemoveFromSmallList(StateResetGroup* self, StateResetObject* value);
 void UpdateItemTimeouts(StateResetGroup* s);

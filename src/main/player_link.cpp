@@ -652,7 +652,7 @@ void ComputePlayerLinkPose(Player* self, Vec4* pos, Mat3* rotA, Mat3* rotB)
     Mat3 axis;
     Vec4 k;
     HookSpot* source = self->boundObject;
-    PlacedObject* held = ((LinkRecord*)((PlacedObject*)self->f61C)->linkRecord)->object;
+    PlacedObject* held = ((LinkRecord*)((PlacedObject*)self->armPartB)->linkRecord)->object;
     TransformPointBetweenFrames((PlacedObject*)source->parent, self, &source->pos, &a);
     TransformPointBetweenFrames(0, self, &held->v140, &b);
     Vu0::Q(gap) = Vu0::Sub(Vu0::Q(a), Vu0::Q(b));
@@ -667,7 +667,7 @@ void ComputePlayerLinkPose(Player* self, Vec4* pos, Mat3* rotA, Mat3* rotB)
     u128 turned = Vu0::Rotate(*rotB, Vu0::Q(((PlacedObject*)self->caneTip)->pos));
     u128 sum = Vu0::Add(Vu0::Q(((PlacedObject*)self->cane)->pos), turned);
     u128 moved = Vu0::Rotate(*rotA, sum);
-    PlacedObject* base = (PlacedObject*)self->f61C;
+    PlacedObject* base = (PlacedObject*)self->armPartB;
     u128 total = Vu0::Add(Vu0::Q(base->pos), moved);
     Vu0::Q(k) = total;
     Vu0::Q(*pos) = Vu0::Add(Vu0::Q(base->pos), Vu0::Sub(Vu0::Q(a), total));

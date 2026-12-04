@@ -345,11 +345,11 @@ void ApplyContactListAttachments(ContactListObject* self, void* in1, void* in2)
     }
 }
 
-// Whether the object may touch key: its own f6E4 object, anything matching one of its listed
+// Whether the object may touch key: its allowedContact object, anything matching one of its listed
 // ids or kinds, or whatever the base collider test allows.
 s32 TestContactListMayContact(ContactListObject* self, void* key)
 {
-    if (key == self->f6E4) {
+    if (key == self->allowedContact) {
         return 1;
     }
     for (s32 i = 0; i < self->count6BC; i++) {

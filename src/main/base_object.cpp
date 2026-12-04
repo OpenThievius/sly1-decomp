@@ -189,7 +189,7 @@ void AddObjectToParentList(BaseObject* self)
 {
     ObjectList* sub;
     if (self->parent == 0) {
-        sub = &self->world->list48;
+        sub = &self->world->rootObjects;
     } else {
         sub = &((PlacedObject*)self->parent)->children;
     }
@@ -221,7 +221,7 @@ void RemoveObjectFromParentList(BaseObject* self)
 {
     ObjectList* sub;
     if (self->parent == 0) {
-        sub = &self->world->list48;
+        sub = &self->world->rootObjects;
     } else {
         sub = &((PlacedObject*)self->parent)->children;
     }
@@ -323,7 +323,7 @@ s32 IsObjectAttached(BaseObject* self)
         if (next != 0) {
             sub = &((PlacedObject*)next)->children;
         } else {
-            // a field access here changes retail's code (the list at World::list48)
+            // a field access here changes retail's code (the list at World::rootObjects)
             sub = node->world;
             sub = (u8*)sub + 0x48;
         }
@@ -775,7 +775,7 @@ void RefreshConeVolume(ConeVolume* self)
 // Takes the cone volume off the world's list at 0x1BE8 and notes the lighting change.
 void RemoveConeVolumeFromWorldList(ConeVolume* self)
 {
-    RemoveFromList(&self->world->list1BE8, self);
+    RemoveFromList(&self->world->coneVolumes, self);
     NoteConeVolumeLightingChange(self);
 }
 
@@ -784,7 +784,7 @@ void AddConeVolumeToWorldList(ConeVolume* self)
 {
     void (*fn)(BaseObject*);
 
-    AppendToList(&self->world->list1BE8, self);
+    AppendToList(&self->world->coneVolumes, self);
     fn = self->desc->m12;
     if (fn != 0) fn(self);
 }

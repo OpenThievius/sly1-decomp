@@ -9,7 +9,7 @@
 
 #include "collider.h"
 
-struct StateWalker;     // a handle func_001B6290 makes (s1b6290.h)
+struct StateWalker;     // a handle func_001B6290 makes (state_walker.h)
 
 // The object at the 0x200 field of what PooledHolder keeps at 0x734: a flag at 0x1C and one at 0x4C.
 struct HeldAimAttachment {
@@ -142,7 +142,7 @@ struct PathSpeedCollider : PlayerFlaggedCollider {
     void* x6EC;             // 0x6EC: loaded (D_00264230)
 };
 
-typedef char check_C24[sizeof(PathSpeedCollider) == 0x6F0 ? 1 : -1];
+typedef char check_PathSpeedCollider[sizeof(PathSpeedCollider) == 0x6F0 ? 1 : -1];
 
 struct MassScalingCollider : MaskedCollider {
     f32 scale;              // 0x6C0

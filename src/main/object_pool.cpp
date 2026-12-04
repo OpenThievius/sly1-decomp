@@ -72,8 +72,8 @@ Font* GetFontById(s32 k);
 void PushFontScale(Font* font, f32 x, f32 y);
 f32 MeasureFontString(Font* self, const char* s);
 struct Font;
-struct StringLayout;
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
+struct TextBoxLayout;
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 void PopFontScale(Font* font);
 void* InitTextReader(TextReader* self, char* text, Font* font);
 struct TextBoxLayout;
@@ -806,7 +806,7 @@ struct ReleasedObject {
     u8 pad558[0x690 - 0x558];
     f32 speed;                      // 0x690
     u8 pad694[0x6E4 - 0x694];
-    void* f6E4;                     // 0x6E4
+    void* allowedContact;           // 0x6E4: ContactListObject::allowedContact (class 0x3C)
     u8 pad6E8[0xC3C - 0x6E8];
     s32 fC3C;                       // 0xC3C
 };
@@ -855,7 +855,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     f32 reach = pool->target.reachRange.Clamp(pool->target.reachPolynomial.Eval(Vu0::ToFloatMoved(len)));
     Vu0::Q(to) = Vu0::Add(Vu0::Q(pos), Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(reach)));
     if (pool->parent != 0 && ((PlacedObject*)pool->parent)->root != 0 && (((PlacedObject*)pool->parent)->root->desc->flags & 2) && IsObjectOfKind((BaseObject*)obj, 0x3C)) {
-        obj->f6E4 = ((PlacedObject*)pool->parent)->root;
+        obj->allowedContact = ((PlacedObject*)pool->parent)->root;
     }
     if (pool->launchFrame != 0) {
         if (obj->track == 0) {

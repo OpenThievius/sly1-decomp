@@ -5,7 +5,7 @@
 // machine (func_00150AE8, every frame) moves it between idle, waiting, playing and finished.
 // Written for this project from what retail's code does (config/us/classes.tsv).
 //
-// Its methods also use the base classes' fields (include/c01.h, include/c02.h): the id at
+// Its methods also use the base classes' fields (include/base_object.h, include/placed_object.h): the id at
 // 0x08 and the flags word at 0x2C8.
 #ifndef STEP_SEQUENCE_H
 #define STEP_SEQUENCE_H
@@ -13,7 +13,7 @@
 #include "placed_object.h"
 
 struct StepSequence;
-struct AnimationPlayer;  // an animation's player (t2195.h)
+struct AnimationPlayer;  // an animation's player (attachment.h)
 
 // The entry func_001925F0 returns; its slot at 0x154 gives the state of the controls.
 struct StepSequenceHost;

@@ -208,7 +208,7 @@ D_00275140	00275140	956	.data	src/main/path_follower.cpp
 D_00275500	00275500	252	.data	src/main/path_follower_helpers.cpp
 D_00275600	00275600	300	.data	src/main/world.cpp
 D_00275730	00275730	416	.data	src/main/tint_blend_collider.cpp
-D_002758D0	002758D0	16	.data	src/main/class75_list.cpp
+D_002758D0	002758D0	16	.data	src/main/aim_spot.cpp
 D_002758E0	002758E0	96	.data	src/main/commentary_best_time.cpp
 D_00275940	00275940	40	.data	src/main/text_format.cpp
 D_00275970	00275970	436	.data	src/main/on_off_object.cpp

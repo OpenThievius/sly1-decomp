@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The camera controllers (CameraController), five sub-objects embedded in class 0x6D (include/c6d.h)
+// The camera controllers (CameraController), five sub-objects embedded in class 0x6D (include/camera.h)
 // at +0x454, +0x460, +0x4C0, +0x510 and +0x520, and the stack of the ones in action. Written for
 // this project from what retail's code does (config/us/tables.tsv, src/main/pickup.cpp,
 // camera.cpp, on_off_object.cpp).
@@ -16,9 +16,12 @@
 #define CAMERA_CONTROLLER_H
 
 #include "common.h"
+#include "placed_object.h"   // Vec4
 
-struct Camera;     // the camera, class 0x6D (include/c6d.h), the owner of its controllers
+struct Camera;     // the camera, class 0x6D (include/camera.h), the owner of its controllers
 struct CameraController;
+struct CameraPlacement;    // the target's placement record (include/camera.h)
+struct PadRecord;
 
 typedef void (*CameraControllerFn)(CameraController* self, void* arg);
 
@@ -28,7 +31,7 @@ struct CameraControllerVt {
     CameraControllerFn m01;                  // 0x04: it has stopped being the top
     CameraControllerFn m02;                  // 0x08: it was pushed (func_00145088)
     CameraControllerFn m03;                  // 0x0C: it was removed (func_001451F0)
-    void (*m04)(CameraController* self, u8* eye, u8* tail, f32 dt);    // 0x10: every frame, the top one
+    void (*m04)(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);    // 0x10: every frame, the top one
     void* m05;                                          // 0x14: unused
 };
 
@@ -95,7 +98,9 @@ struct __attribute__((aligned(16))) CameraFrameBlock { u8 b[48]; };
 
 // D_002173C8's, 0x50 bytes: func_0014A888 copies D_002483D0 to +0x20.
 struct FrameCameraController : CameraController {
-    u8 pad0C[0x20 - 0x0C];  // 0x0C
+    u8 pad0C[0x10 - 0x0C];  // 0x0C
+    Vec4 targetOffset;      // 0x10: rotated by the target's frame and added to the eye and the
+                            //       point looked at (UpdateFrameCameraController); no code writes it
     CameraFrameBlock frame20;        // 0x20
 };
 

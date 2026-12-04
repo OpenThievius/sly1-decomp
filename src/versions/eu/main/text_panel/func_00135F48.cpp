@@ -21,7 +21,7 @@ void RefreshPanelEntries(Self_135F48_eu* self, PadRecord* pad)
     if (self->f5B4 == 1) {
         f32 k = D_00249CFC;
         World* world = g_currentWorld;
-        CollectPanelEntriesOfClass(self, 0x2E, func_00135E20 + 0x10, func_00135E40 + 8, 5, (s32)world->slot1CE8[23], k);
-        CollectPanelEntriesOfClass(self, 0x21, func_00135E20 + 0x10, func_00135E40 + 8, 5, (s32)(g_currentWorld)->slot1CE8[27], k);
+        CollectPanelEntriesOfClass(self, 0x2E, func_00135E20 + 0x10, func_00135E40 + 8, 5, (s32)world->keyedObjects[23], k);
+        CollectPanelEntriesOfClass(self, 0x21, func_00135E20 + 0x10, func_00135E40 + 8, 5, (s32)(g_currentWorld)->keyedObjects[27], k);
     }
 }

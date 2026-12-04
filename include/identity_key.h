@@ -7,7 +7,7 @@
 //
 // func_0018E410, func_0018F0E8 and func_0018F198 (movie_player.cpp) take one as a parameter;
 // D_00248490 is one (global_tables.cpp defines it), g_loadedLevelKey another (its label is 0x1C bytes: its
-// readers stop at the seventh word), and every entry of D_00247AF0 begins with one (s1600a0.h).
+// readers stop at the seventh word), and every entry of D_00247AF0 begins with one (level_info.h).
 // The same-key test stays with its views: their forms differ (SessionKey also tests this).
 #ifndef IDENTITY_KEY_H
 #define IDENTITY_KEY_H

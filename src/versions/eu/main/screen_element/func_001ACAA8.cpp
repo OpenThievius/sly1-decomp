@@ -27,7 +27,7 @@ void SetTextLayoutVerticalPlacement(void* out, s32 v);
 
 void DrawSlidingGlyphElement(Element_eu_1AD800* self)
 {
-    LayoutByValue out;
+    LayoutBuilder out;
     s32 n;
     s32 i;
     f32 c;
@@ -60,8 +60,8 @@ void DrawSlidingGlyphElement(Element_eu_1AD800* self)
         out.Pos(x * c + y * rest, self->y);
         out.Size(w, h);
         out.Color(grey);
-        out.FlagA(0);
-        out.FlagB(0);
+        out.SetHorizontalAlign(0);
+        out.SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(&out, 0);
         Font* o = *self->frame;
         if (o != 0) {

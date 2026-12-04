@@ -102,14 +102,14 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
         self->target = r;
         self->agent = r;
         ((OwnedAgent*)r)->owner = self;
-        self->f598 = r;
+        self->pickupReachObject = (PlacedObject*)r;
         self->charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, 1, 0x160, r);
         i = 0;
         do {
             self->charmDisplays[i] = FindFirstObjectById(self->world, 1, i + 0x161, r);
             i++;
         } while (i < 3);
-        self->f594 = 300.0f;
+        self->pickupReachRadius = 300.0f;
         ((ListenerObject*)r)->vtbl[27](r, self);
     } else {
         self->target = g_player;
@@ -156,9 +156,9 @@ void UpdatePlayerLinkedCollider(PlayerLinkedCollider* self, f32 dt)
                     i++;
                 } while (count != 0);
             }
-            self->f580 = 0;
+            self->pickupReachActive = 0;
         } else {
-            self->f580 = 1;
+            self->pickupReachActive = 1;
         }
     }
 }

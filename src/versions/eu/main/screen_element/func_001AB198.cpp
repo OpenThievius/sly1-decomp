@@ -63,7 +63,7 @@ void DrawCounterCaption(Obj_1AB198_eu* self)
     tmp[0] = held;
     ((TextBoxLayout*)out)->Color(&tmp[0]);
     SetTextLayoutHorizontalAlign(out, q);
-    ((TextBoxLayout*)out)->SetF18(0);
+    ((TextBoxLayout*)out)->SetVerticalAlign(0);
     SetTextLayoutVerticalPlacement(out, 0);
     PushFontScale(self->f4, self->f51c, self->f51c);
     InitWideTextReader(buf, &self->f8, self->f4, 0);

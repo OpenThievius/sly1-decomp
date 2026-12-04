@@ -58,10 +58,10 @@ func_001029D0	SetScriptEffectSpawnerActiveForever	builtin without arguments: cal
 func_00102A70	SetScriptEffectSpawnerInactive	builtin: no arguments, calls SetEffectSpawnerInactive on the object, empty result
 func_00102B10	AddScriptSpawnRangeEntry	builtin: six arguments forwarded to AddSpawnRangeEntry, empty result
 func_00102C28	AddScriptRecordMemberRangeEntry	builtin: six arguments forwarded to AddRecordMemberRangeEntry, empty result
-func_00102D40	SendScriptEmptyMessageC7A	builtin: no arguments, calls SendEmptyMessage (on a class 0x7A object) on the object, empty result
-func_00102DE0	SendScriptTwoVectorMessageC7A	builtin: six arguments forwarded to SendTwoVectorMessage (on a class 0x7A object), empty result
-func_00102F10	SendScriptEmptyMessageC78	builtin: no arguments, calls SendEmptyMessage (on a class 0x78 object) on the object, empty result
-func_00102FB0	SendScriptTwoVectorMessageC78	builtin: six arguments forwarded to SendTwoVectorMessage (on a class 0x78 object), empty result
+func_00102D40	SendScriptHoldingMemberEmptyMessage	builtin: no arguments, calls SendEmptyMessage (on a class 0x7A object) on the object, empty result
+func_00102DE0	SendScriptHoldingMemberTwoVectorMessage	builtin: six arguments forwarded to SendTwoVectorMessage (on a class 0x7A object), empty result
+func_00102F10	SendScriptMemberGroupEmptyMessage	builtin: no arguments, calls SendEmptyMessage (on a class 0x78 object) on the object, empty result
+func_00102FB0	SendScriptMemberGroupTwoVectorMessage	builtin: six arguments forwarded to SendTwoVectorMessage (on a class 0x78 object), empty result
 func_001030E0	CreateScriptStateWalker	builtin: three arguments to CreateStateWalker, result returned as a script pointer
 func_001031C0	DestroyScriptStateWalker	builtin without arguments: calls DestroyStateWalker, empty result
 func_00103260	ScatterScriptRandomCoins	builtin: three arguments forwarded to ScatterRandomCoins, empty result
@@ -163,7 +163,7 @@ func_00107678	ResetScriptPathFollower	builtin: no arguments, calls ResetPathFoll
 func_00107718	TestScriptPointAgainstObjectShape	builtin: one vector argument, the result of TestPointAgainstObjectShape on the object returned as a script bool
 func_001077D8	TestScriptPointInsideFaceTreeObject	builtin: one vector argument, the result of func_0015AA50 on the object returned as a script bool; that function converts the point into the object's frame, divides by the scale at +0x2EC and tests the face tree at +0x2DC with IsPointInsideFaceTree
 func_00107898	AddScriptSeekingAgentObject	builtin: one argument, the result of func_00190660 (AddSeekingAgentObject) returned as a script bool
-func_00107948	StartScriptC24ObjectPath	builtin: an int and a float forwarded to func_00182948, which stores the path object at +0x6C0 and the float at +0x6DC and builds the per-point length and weight table for the class 0x24 object, empty result
+func_00107948	SetScriptPathSpeedColliderPath	builtin: an int and a float forwarded to func_00182948, which stores the path object at +0x6C0 and the float at +0x6DC and builds the per-point length and weight table for the class 0x24 object, empty result
 func_00107A10	ResetScriptEntryQueue	builtin wrapper: no arguments, calls func_0017CDE0 (ResetEntryQueue)
 func_00107AB0	BindScriptEntryQueueToObject	builtin wrapper: one value (kind 0x2000, an object) to func_0017CE20 (BindEntryQueueToObject)
 func_00107B60	UnbindScriptEntryQueue	builtin wrapper: no arguments, calls func_0017CE80 (UnbindEntryQueue)

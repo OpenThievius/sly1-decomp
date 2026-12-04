@@ -34,7 +34,7 @@
 #include "font.h"
 #include "render_frame.h"
 #include "text_reader.h"
-#include "layout_137228.h"
+#include "text_box_layout.h"
 #include "scope_marker.h"
 #include "vu0.h"
 #include "object_finder.h"
@@ -147,7 +147,7 @@ void InitObjectCycler(ObjectCycler* self)
     self->p670.pk = g_cyclerMessageIntervalRange;
     self->indexStep = 1;
     self->coinDropCount = -1;
-    AppendToList(&self->world->list1C48, self);
+    AppendToList(&self->world->objectCyclers, self);
 }
 
 // Loads the collider, resolves its links and group, then finds the objects with ids 0x23C to 0x24B,
@@ -182,8 +182,8 @@ void LoadObjectCycler(ObjectCycler* self, void* arg)
         }
     }
     if (self->mode) {
-        if (IsInList(&self->world->list1C48, self))
-            RemoveFromList(&self->world->list1C48, self);
+        if (IsInList(&self->world->objectCyclers, self))
+            RemoveFromList(&self->world->objectCyclers, self);
     }
 }
 
@@ -199,8 +199,8 @@ void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src)
     if (self->mode == 0) {
         StartSoundEffect(0x41, (PlayingSound**)&self->handle, self, 0, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     } else {
-        if (IsInList(&self->world->list1C48, self) != 0) {
-            RemoveFromList(&self->world->list1C48, self);
+        if (IsInList(&self->world->objectCyclers, self) != 0) {
+            RemoveFromList(&self->world->objectCyclers, self);
         }
     }
 }
@@ -601,7 +601,7 @@ s32 FindObjectCyclerGroundPoint(ObjectCycler* self, Quadword128* out)
     ListFrame frame;
     Vec4 hit;
     f32 best = D_0024A218[0];
-    for (ListedFrameItem* n = (ListedFrameItem*)self->world->list1C9C.head; n != 0; n = n->next) {
+    for (ListedFrameItem* n = (ListedFrameItem*)self->world->listedKeepObjects.head; n != 0; n = n->next) {
         Vec4 from;
         Vec4 nearest;
         TransformPointBetweenFrames(0, (PlacedObject*)n->frame, &self->v140, &from);

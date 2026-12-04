@@ -4,7 +4,11 @@ struct PacketWriter;
 // PAL: draws a gauge box (dark frame, a bar fading from red to grey), then one glyph over it that shakes while the timer runs.
 
 struct Rgba_eu_1ACEE0 { u8 c[4]; };
-struct Rect_eu_1ACEE0 { f32 x; f32 y; f32 w; f32 h; s32 f10; s32 f14; s32 f18; s32 f1C; };
+// PAL's layout, a word longer (text_box_layout.h): the base's horizontalAlign is PAL's line record,
+// its verticalAlign PAL's horizontal alignment, and the word added here PAL's vertical one.
+struct Layout_eu_1ACEE0 : TextBoxLayout {
+    s32 palVerticalAlign;  // 0x1C
+};
 struct VEnt_eu_1ACEE0 { s16 delta; s16 index; void (*fn)(void* self, f32 x, f32 y, s32 a, s32 b, void* c); };
 struct Text_eu_1ACEE0 { u8 pad[0x4C]; VEnt_eu_1ACEE0* vtbl; };
 struct Self_eu_1ACEE0 {
@@ -19,10 +23,10 @@ struct Col_eu_1ACEE0 { s32 v[4]; };
 
 extern Q3_eu_1ACEE0 D_eu_0027DB10;
 
-void SetTextLayoutVerticalPlacement(Rect_eu_1ACEE0* out, s32 flag);
+void SetTextLayoutVerticalPlacement(Layout_eu_1ACEE0* out, s32 flag);
 void WriteColoredSpritePacket(s32 r, s32 g, s32 b, s32 a, f32 x0, f32 y0, f32 x1, f32 y1, PacketWriter* p);
 void PushFontScale(Text_eu_1ACEE0* handle, f32 a, f32 b);
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 void PopFontScale(Text_eu_1ACEE0* handle);
 f32 Sine(f32 x);
 extern "C" f32 Cosine(f32 x);
@@ -50,7 +54,7 @@ struct LerpRgba_eu_1ACEE0 {
 
 void DrawGauge(Self_eu_1ACEE0* self)
 {
-    Rect_eu_1ACEE0 out;
+    Layout_eu_1ACEE0 out;
     f32 t = 0.0f;
     s32 flag = 0;
     if (self->f58C != t) {
@@ -71,8 +75,8 @@ void DrawGauge(Self_eu_1ACEE0* self)
         tmp.v[0] = grey;
         ((TextBoxLayout*)&out)->Color((s32*)&tmp);
     }
-    ((TextBoxLayout*)&out)->SetF14(0);
-    ((TextBoxLayout*)&out)->SetF18(0);
+    ((TextBoxLayout*)&out)->SetHorizontalAlign(0);
+    ((TextBoxLayout*)&out)->SetVerticalAlign(0);
     SetTextLayoutVerticalPlacement(&out, 0);
     {
     Rgba_eu_1ACEE0 col;
@@ -92,7 +96,7 @@ void DrawGauge(Self_eu_1ACEE0* self)
     }
     PushFontScale(self->text, self->f51C, self->f51C);
     VEnt_eu_1ACEE0* ve = &self->text->vtbl[8];
-    ve->fn((u8*)self->text + ve->delta, self->f52C, self->f530, 0x7A, out.f10, (u8*)&g_gsPacketWriter);
+    ve->fn((u8*)self->text + ve->delta, self->f52C, self->f530, 0x7A, out.color.value, (u8*)&g_gsPacketWriter);
     f32 dx = 0.0f;
     f32 dy = dx;
     if (flag) {
@@ -103,9 +107,9 @@ void DrawGauge(Self_eu_1ACEE0* self)
     out.y = self->f530 + self->f5A4 + dy;
     out.w = 0.0f;
     out.h = 0.0f;
-    out.f18 = 1;
-    out.f1C = 1;
+    out.verticalAlign = TEXT_ALIGN_CENTER;
+    out.palVerticalAlign = TEXT_ALIGN_CENTER;
     char str[2] = { self->f57C + 0x72, 0 };
-    DrawFontString((Font*)self->text, str, (StringLayout*)&out, 0, (PacketWriter*)&g_gsPacketWriter);
+    DrawFontString((Font*)self->text, str, (TextBoxLayout*)&out, 0, (PacketWriter*)&g_gsPacketWriter);
     PopFontScale(self->text);
 }

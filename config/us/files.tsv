@@ -46,7 +46,7 @@ src/main/font.cpp	0015C178	0015E6A8	0024A220	00262250	-	-
 src/main/render_frame.cpp	0015E6A8	0015F678	-	00262280	-	-
 src/main/player_request.cpp	001D36F0	001D62E0	0024DBD0	00274FA0	00605550	-
 src/main/commentary_best_time.cpp	001DFE80	001E08F8	0024DCB0	002758E0	-	-
-src/main/class75_list.cpp	001DFD48	001DFE80	-	002758D0	-	-
+src/main/aim_spot.cpp	001DFD48	001DFE80	-	002758D0	-	-
 src/main/point_graph.cpp	0018F988	001921A8	0024B5E0	00269B50	-	-
 src/main/switched_collider.cpp	001921A8	00193210	-	00269BC0	00604700	-
 src/main/mode_walker.cpp	00180EB0	00182470	0024B164	002640B0	-	-

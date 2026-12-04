@@ -7,7 +7,7 @@
 // 4-aligned one with four lw/sw, a packed one with lwl/lwr (ldl/ldr for a doubleword), and it
 // gives a 16-aligned local a 16-aligned stack slot. So a view takes the shape whose alignment
 // it has, never another one of the same size. The 16-aligned four floats and the three-row
-// matrix are Vec4 and Mat3 (c02.h); this header does not repeat them.
+// matrix are Vec4 and Mat3 (placed_object.h); this header does not repeat them.
 #ifndef SHAPES_H
 #define SHAPES_H
 

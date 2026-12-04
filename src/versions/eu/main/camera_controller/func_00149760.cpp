@@ -10,7 +10,7 @@ struct Arc_149760_eu {
     void* special;
 };
 
-void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRecord* pad, f32 dt)
+void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
     Quad16 target = GetCameraControllerTargetPoint(self);
     Quad16 eye;
@@ -254,9 +254,9 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
             return;
         }
         Quad16 pos = *(Quad16*)(obj + 0x140);
-        f32 sy = *(f32*)((u8*)s->target + 0x324) * 2.0f - 1.0f;
-        f32 sx = *(f32*)((u8*)s->target + 0x320) * 2.0f - 1.0f;
-        f32 reach = *(f32*)((u8*)s->target + 0x2D8) * 0.22222222f;
+        f32 sy = ((IdLinkedObject*)s->target)->closeUpScreenY * 2.0f - 1.0f;
+        f32 sx = ((IdLinkedObject*)s->target)->closeUpScreenX * 2.0f - 1.0f;
+        f32 reach = ((IdLinkedObject*)s->target)->closeUpDistance * 0.22222222f;
         Vec4 dir;
         if (self->anchorObject != 0) {
             ConvertPositionToWorld((BaseObject*)self->anchorObject, (Vec4*)&target);
@@ -266,8 +266,8 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
             Vu0::Vec k = Vu0::Vec::Scalar(sx);
             Vu0::Q(dir) = Normalized(Vu0::MulAddX(fwd, Vu0::Vec::Of(*(Vec4*)(obj + 0x120)), k)).q;
         }
-        u8* tg = (u8*)s->target;
-        Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), ScalarHere(reach * 2.0f))), Vu0::Vec::Of(*(Vec4*)(tg + 0x310))).q;
+        IdLinkedObject* speaker = (IdLinkedObject*)s->target;
+        Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), ScalarHere(reach * 2.0f))), Vu0::Vec::Of(speaker->closeUpOffset)).q;
         f32 heading;
         f32 tilt;
         f32 length;
@@ -283,7 +283,7 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
         Mat3 mx;
         BuildAxisAngleMatrix(&g_unitZVector, a, &mz);
         BuildAxisAngleMatrix(&g_unitYVector, -b, &my);
-        BuildAxisAngleMatrix(&g_unitXVector, *(f32*)((u8*)s->target + 0x328), &mx);
+        BuildAxisAngleMatrix(&g_unitXVector, ((IdLinkedObject*)s->target)->closeUpRoll, &mx);
         Mat3 rot;
         Mat3 m;
         MulRotationThenCopy(&m, mz, my);

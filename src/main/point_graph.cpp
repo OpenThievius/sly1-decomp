@@ -284,12 +284,12 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
     }
 }
 
-// Initialises the agent with fadesOut and fBD0 cleared.
+// Initialises the agent with fadesOut and pushTurnFraction cleared.
 void InitSeekingAgent(SeekingAgent* self)
 {
     InitAgent(self);
     self->fadesOut = 0;
-    self->fBD0 = 0;
+    self->pushTurnFraction = 0.0f;
 }
 
 // Starts the agent, resolves its links and five clips (ids 0xEF, 0x16C, 0x16D, 0x16A and 0x16B:
@@ -298,7 +298,7 @@ void StartSeekingAgent(SeekingAgent* self)
 {
     StartAgent(self);
     ResolveObjectLinks(self, 2, g_pointGraphLinks);
-    self->f5F0 = ResolveAgentClip(self, 0xEF);
+    self->keyAnimation = ResolveAgentClip(self, 0xEF);
     self->removeClip = (Animation*)ResolveAgentClip(self, 0x16C);
     self->hurtClip = (Animation*)ResolveAgentClip(self, 0x16D);
     self->removeClipAlt = (Animation*)ResolveAgentClip(self, 0x16A);
@@ -342,7 +342,7 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 a1, Animation* a2)
 }
 
 // After the agent's own leave handling: leaving state 0x10 calls the partner's method 0x54; leaving
-// state 8 calls the agent's method 0x4F when f600 is 1.
+// state 8 calls the agent's method 0x4F when keySceneMode is 1.
 void LeaveSeekingAgentState(SeekingAgent* self, s32 mode)
 {
     LeaveAgentState(self, mode);
@@ -355,7 +355,7 @@ void LeaveSeekingAgentState(SeekingAgent* self, s32 mode)
             }
         }
     } else {
-        if (self->f600 == 1) {
+        if (self->keySceneMode == 1) {
             self->desc05()->m4F(self, 0);
         }
     }
@@ -453,7 +453,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         SetAgentFacingAngles(self, a, 0.0f);
         break;
     case 8:
-        if (*(void**)((u8*)self->statePlayer + 8) != self->f5F0) {
+        if (*(void**)((u8*)self->statePlayer + 8) != self->keyAnimation) {
             break;
         }
         Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(*(Vec4*)g_camera->position), Vu0::Q(self->v140));
@@ -594,12 +594,12 @@ void SetSeekingAgentTarget(SeekingAgent* self, void* value)
     self->walkTarget = value;
 }
 
-// Starts the switched collider's effect; with flag 0 also changes the agent to state 8 (clip f5F0).
+// Starts the switched collider's effect; with flag 0 also changes the agent to state 8 (clip keyAnimation).
 void StartSeekingAgentEffect(SeekingAgent* self, s32 flag, PlacedObject* extra)
 {
     StartSwitchedColliderEffect(self, flag, extra);
     if (flag == 0) {
-        ChangeAgentState(self, 8, self->f5F0);
+        ChangeAgentState(self, 8, self->keyAnimation);
     }
 }
 

@@ -68,8 +68,8 @@ void DrawCyclingGlyphElement(Obj_1AE820_eu* self)
     ((TextBoxLayout*)out)->Size(px, py);
     tmp[0] = held;
     ((TextBoxLayout*)out)->Color(tmp);
-    ((TextBoxLayout*)out)->SetF14(0);
-    ((TextBoxLayout*)out)->SetF18(0);
+    ((TextBoxLayout*)out)->SetHorizontalAlign(0);
+    ((TextBoxLayout*)out)->SetVerticalAlign(0);
     SetTextLayoutVerticalPlacement(out, 0);
     fmt = "%c&1^07~b2a83d%d%%&.";
     sp = str;

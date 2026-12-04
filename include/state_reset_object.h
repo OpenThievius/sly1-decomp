@@ -36,7 +36,7 @@ typedef char check_StateResetObject[sizeof(StateResetObject) == 0x330 ? 1 : -1];
 
 struct AgentSquad;          // include/agent_squad.h
 
-// The 48-byte record of the class 0x62 objects that share an id (StateResetObject::group): CreateRecord2505C0
+// The 48-byte record of the class 0x62 objects that share an id (StateResetObject::group): CreateStateResetGroup
 // makes it, AppendToSmallList and RemoveFromSmallList keep its objects, ScheduleItemTimeouts
 // queues UpdateItemTimeouts on it.
 struct StateResetGroup {

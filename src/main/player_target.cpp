@@ -658,7 +658,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     }
     bestT = 0.0f;
     ComputeUpwardBoostVelocity(self, &from);
-    for (ListedPointObject* o = (ListedPointObject*)self->world->list1C84.head; o != 0; o = *(ListedPointObject**)&o->link) {
+    for (ListedPointObject* o = (ListedPointObject*)self->world->listedPoints.head; o != 0; o = *(ListedPointObject**)&o->link) {
         ConvertPositionToWorld(o, &at);
         if (o != keep && o->maxHeightAbove < self->pos.z - at.z) {
             continue;
@@ -1378,9 +1378,9 @@ void UpdatePlayerTargetPhase(Player* self)
         if (self->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
             f32 k = 5.0f;
             u8* p1 = (u8*)&self->footProbeA;
-            MeasurePlayerFootProbe(self, self->f628, self->f620, self->footPartA, k, p1);
+            MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footPartA, k, p1);
             u8* p2 = (u8*)&self->footProbeB;
-            MeasurePlayerFootProbe(self, self->f62C, self->f624, self->footPartB, k, p2);
+            MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footPartB, k, p2);
             CollectPlayerTargetSpans(self, (TargetProbe*)p1, (u8*)self->footPartA);
             CollectPlayerTargetSpans(self, (TargetProbe*)p2, (u8*)self->footPartB);
         }

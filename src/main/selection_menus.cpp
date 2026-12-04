@@ -30,7 +30,8 @@
 #include "texture_header.h"
 #include "shapes.h"
 #include "object_finder.h"
-#include "layout_137228.h"
+#include "layout_builder.h"
+#include "font_frame.h"
 #include "memory_card.h"
 #include "object_link.h"
 #include "functions/iop_commands.h"
@@ -62,50 +63,10 @@ extern f32 g_choiceSoundGap;
 extern s32 g_streamVoiceActive;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-struct BoxStyle {
-    void* font;
-    u8 f4;
-    f32 paddingX;
-    f32 paddingY;
-    f32 scaleX;
-    f32 scaleY;
-    u32 color;
-    BoxStyle(f32 w, f32 h)
-    {
-        FillMemory(this, 0, 0x1C);
-        f4 = 0x2D;
-        paddingX = w;
-        paddingY = h;
-        scaleX = 0.3f;
-        scaleY = 0.3f;
-        color = 0xFF7D4B00;
-    }
-};
-extern BoxStyle g_selectionCaptionFrame;
+extern BuiltFrameStyle g_selectionCaptionFrame;
 extern s32 D_00272420;
-struct CaptionLayout;
-struct CaptionLayout {
-    union {
-        u8 b[32];
-        struct {
-            f32 x, y;
-            f32 w, h;
-            u32 color;
-#ifdef VERSION_EU
-            s32 pal14;  // PAL has one word more before the alignments (func_0016BEA0)
-#endif
-            s32 hAlign;
-            s32 vAlign;
-        };
-    };
-    void Pos(f32 x, f32 y) { ((TextBoxLayout*)this)->Pos(x, y); }
-    void Size(f32 x, f32 y) { ((TextBoxLayout*)this)->Size(x, y); }
-    void Color(s32* c) { ((TextBoxLayout*)this)->Color(c); }
-    void FlagA(s32 f) { ((TextBoxLayout*)this)->SetF14(f); }
-    void FlagB(s32 f) { ((TextBoxLayout*)this)->SetF18(f); }
-};
 struct CaptionDrawer {
-    static void Draw(Font** h, CaptionLayout* out, void* tbl)
+    static void Draw(Font** h, TextBoxLayout* out, void* tbl)
     {
         if (*h != 0) {
             const FontVt* vt = (*h)->vt;
@@ -114,7 +75,7 @@ struct CaptionDrawer {
         }
     }
 };
-extern BoxStyle g_movieSelectorFrame;
+extern BuiltFrameStyle g_movieSelectorFrame;
 
 u32 GetLevelFlags(s32 idx);
 LevelRecord* GetLevelRecord(s32 id);
@@ -564,7 +525,7 @@ void PopFontScale(Font* font);
 void DrawSelectionCaption(ObjectScreenCaption* self)
 {
     T217D_Word tmp;
-    CaptionLayout out;
+    LayoutBuilder out;
     T217D_Word slot;
     u8 loc[0xB0];
 
@@ -578,15 +539,15 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
         out.Size(p, q);
         slot.v = held;
         out.Color(&slot.v);
-        out.FlagA(1);
-        out.FlagB(1);
+        out.SetHorizontalAlign(TEXT_ALIGN_CENTER);
+        out.SetVerticalAlign(TEXT_ALIGN_CENTER);
 
-        BoxStyle* h = (BoxStyle*)self->frame;
+        FrameStyle* h = (FrameStyle*)self->frame;
         if (h != 0) {
             slot = *(T217D_Word*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(T217D_Word*)&((BoxStyle*)self->frame)->color = slot;
+            *(T217D_Word*)&((FrameStyle*)self->frame)->color = slot;
         }
         f32 r = Sine(g_elapsedTime * 10.0f);
         f32 t = r * 0.5f + 0.5f;
@@ -594,7 +555,7 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
         f32 v = self->scale * k;
         PushFontScale(self->font, v, v);
         InitTextReader((TextReader*)loc, &self->text[0], self->font);
-        DrawAlignedText((TextReader*)loc, (TextBoxLayout*)&out, 0, &g_gsPacketWriter);
+        DrawAlignedText((TextReader*)loc, &out, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -730,9 +691,9 @@ void PushFontScale(Font* font, f32 x, f32 y);
 inline void PushUniformFontScale(Font* font, f32 s) { PushFontScale(font, s, s); }
 struct Font;
 struct PacketWriter;
-struct StringLayout;
+struct TextBoxLayout;
 struct Vec4U;
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 const char* GetMovieTitle(s32 index);
 // Draws the movie selector: the frame (with the element's alpha applied to its colour), the title
 // of the cursor's movie ("???" until it is unlocked), sixteen cells of letters 'a'..'p' (an
@@ -741,7 +702,7 @@ const char* GetMovieTitle(s32 index);
 void DrawMovieSelector(MovieSelector* self)
 {
     T217D_Word tmp;
-    CaptionLayout out;
+    LayoutBuilder out;
 
     tmp = self->colorWord;
     ((u8*)&tmp)[3] = (u8)((f32)((u8*)&tmp)[3] * self->blend);
@@ -758,22 +719,22 @@ void DrawMovieSelector(MovieSelector* self)
         slot.v = held;
         s32* color = &slot.v;
         out.Color(color);
-        out.FlagA(1);
-        out.FlagB(0);
-        BoxStyle* h = (BoxStyle*)self->frame;
+        out.SetHorizontalAlign(TEXT_ALIGN_CENTER);
+        out.SetVerticalAlign(TEXT_ALIGN_START);
+        FrameStyle* h = (FrameStyle*)self->frame;
         if (h != 0) {
             slot = *(T217D_Word*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(T217D_Word*)&((BoxStyle*)self->frame)->color = slot;
+            *(T217D_Word*)&((FrameStyle*)self->frame)->color = slot;
         }
     }
     const char* title = "???";
     if (IsMovieUnlocked(self->cursor) != 0)
         title = GetMovieTitle(self->cursor);
-    CaptionLayout* o = &out;
+    LayoutBuilder* o = &out;
     f32 half = 0.5f;
-    DrawFontString(self->font, title, (StringLayout*)o, 0, &g_gsPacketWriter);
+    DrawFontString(self->font, title, o, 0, &g_gsPacketWriter);
     f32 left = 18.0f;
     f32 gap = 12.0f;
     Font* f = GetFontById(4);
@@ -786,8 +747,8 @@ void DrawMovieSelector(MovieSelector* self)
     f32 dy = (f32)f->height * f->sy + gap;
     out.w = 0;
     out.h = 0;
-    o->hAlign = 1;
-    o->vAlign = 1;
+    o->horizontalAlign = TEXT_ALIGN_CENTER;
+    o->verticalAlign = TEXT_ALIGN_CENTER;
     for (s32 i = 0; i < 4; i++) {
         f32 y = y0 + (f32)i * dy;
         for (s32 j = 0; j < 4; j++) {
@@ -801,7 +762,7 @@ void DrawMovieSelector(MovieSelector* self)
                 k = (k - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + k;
             f32 v = self->blend * (k * 1.3f);
             PushFontScale(f, v, v);
-            DrawFontString(f, s, (StringLayout*)&out, 0, &g_gsPacketWriter);
+            DrawFontString(f, s, &out, 0, &g_gsPacketWriter);
             PopFontScale(f);
         }
     }
@@ -850,9 +811,9 @@ f32 D_00262978 = 2.0f;
 f32 D_0026297C = 0.0f;
 f32 D_00262980 = 0.1f;
 f32 D_00262984 = 0.0f;
-BoxStyle g_selectionCaptionFrame(2.0f, 1.0f);
+BuiltFrameStyle g_selectionCaptionFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);
 f32 D_002629A4 = 0.5f;
-BoxStyle g_movieSelectorFrame(2.0f, 1.0f);  // D_002629C0, which func_0016BEA0 reads, is its colour f18
+BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);  // D_002629C0, which func_0016BEA0 reads, is its colour
 
 // The static initialiser above (func_0016C360) is followed in retail by 12 bytes the linker left
 // of a setter this file wrote out, then the file's _GLOBAL_$I$ (func_0016C450).

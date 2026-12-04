@@ -190,7 +190,7 @@ extern const s32 g_findOrCreateScriptSeekedAnimationPlayerArgKinds[6] = { 0x2000
 extern const s32 g_seekScriptAnimationPlayerArgKinds[4] = { 0x1000, 1, 1, 0 };
 extern const Kinds2 g_releaseScriptPlayerAttachmentArgKinds = { { 6, 0x1000 } };
 extern const s32 g_addScriptSpawnRangeEntryArgKinds[6] = { 6, 6, 1, 1, 1, 1 };
-extern const s32 g_sendScriptTwoVectorMessageC7AArgKinds[6] = { 0x1000, 0x2000, 2, 2, 1, 1 };
+extern const s32 g_sendScriptHoldingMemberTwoVectorMessageArgKinds[6] = { 0x1000, 0x2000, 2, 2, 1, 1 };
 extern const s32 g_createScriptStateWalkerArgKinds[4] = { 0x2000, 6, 0x1000, 0 };
 extern const s32 g_scatterScriptRandomCoinsArgKinds[4] = { 5, 5, 2, 0 };
 extern const s32 g_setScriptIopChannel2SettingArgKinds[2] = { 0x1000, 5 };
@@ -208,7 +208,7 @@ extern const s32 g_addScriptObjectPoolEntryArgKinds[4] = { 6, 5, 0, 0 };
 extern const s32 g_setScriptObjectPoolEntryCountArgKinds[2] = { 6, 5 };
 extern const s32 g_addScriptOscillatorEntryVectorAArgKinds[4] = { 1, 1, 1, 1 };
 extern const s32 g_addScriptPathFollowerActiveEntryArgKinds[6] = { 0x2000, 1, 1, 0x2000, 0x2000, 0 };
-extern const s32 g_startScriptC24ObjectPathArgKinds[2] = { 0x2000, 1 };
+extern const s32 g_setScriptPathSpeedColliderPathArgKinds[2] = { 0x2000, 1 };
 extern const s32 g_addScriptQueueEntryKind4ArgKinds[2] = { 6, 1 };
 extern const s32 g_addScriptQueueEntryKind5ArgKinds[4] = { 6, 0x1000, 0x1000, 0 };
 extern const s32 g_addScriptQueueEntryKind6ArgKinds[4] = { 6, 1, 0, 0 };
@@ -1384,7 +1384,7 @@ ScriptValue* AddScriptRecordMemberRangeEntry(ScriptValue* ret, RecordMember* obj
 
 // Script function: sends an empty (cleared 0x50 byte) message to the object through its class
 // method 0x1B; used for the object of class 0xC7A.
-ScriptValue* SendScriptEmptyMessageC7A(ScriptValue* ret, HoldingMember* obj, s32 unused, ScriptValue* args)
+ScriptValue* SendScriptHoldingMemberEmptyMessage(ScriptValue* ret, HoldingMember* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1401,7 +1401,7 @@ ScriptValue* SendScriptEmptyMessageC7A(ScriptValue* ret, HoldingMember* obj, s32
 
 // Script call: reads two integers, two vectors and two floats and sends them as a two-vector
 // message to the member object (SendTwoVectorMessage); same arguments as the C78 version.
-ScriptValue* SendScriptTwoVectorMessageC7A(ScriptValue* ret, HoldingMember* obj, s32 unused, ScriptValue* args)
+ScriptValue* SendScriptHoldingMemberTwoVectorMessage(ScriptValue* ret, HoldingMember* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds6 kinds;
@@ -1416,7 +1416,7 @@ ScriptValue* SendScriptTwoVectorMessageC7A(ScriptValue* ret, HoldingMember* obj,
     InitScriptValue(&q);
     s32* pi0 = &i0;
     s32* pi1 = &i1;
-    kinds = *(Kinds6*)&g_sendScriptTwoVectorMessageC7AArgKinds;
+    kinds = *(Kinds6*)&g_sendScriptHoldingMemberTwoVectorMessageArgKinds;
     (void)StoreScriptArgumentsVa(&t, 6, args, &kinds, pi0, pi1, &vec0, &vec1, &f0, &f1);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
@@ -1429,7 +1429,7 @@ ScriptValue* SendScriptTwoVectorMessageC7A(ScriptValue* ret, HoldingMember* obj,
 
 // Script function: sends an empty (cleared 0x50 byte) message to the object through its class
 // method 0x1B; used for the object of class 0xC78.
-ScriptValue* SendScriptEmptyMessageC78(ScriptValue* ret, MemberGroup* obj, s32 unused, ScriptValue* args)
+ScriptValue* SendScriptMemberGroupEmptyMessage(ScriptValue* ret, MemberGroup* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     ScriptValue t;
@@ -1446,7 +1446,7 @@ ScriptValue* SendScriptEmptyMessageC78(ScriptValue* ret, MemberGroup* obj, s32 u
 
 // Script call: reads two integers, two vectors and two floats and sends them as a two-vector
 // message to the member group (SendTwoVectorMessage); same arguments as the C7A version.
-ScriptValue* SendScriptTwoVectorMessageC78(ScriptValue* ret, MemberGroup* obj, s32 unused, ScriptValue* args)
+ScriptValue* SendScriptMemberGroupTwoVectorMessage(ScriptValue* ret, MemberGroup* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds6 kinds;
@@ -1459,7 +1459,7 @@ ScriptValue* SendScriptTwoVectorMessageC78(ScriptValue* ret, MemberGroup* obj, s
     f32 f1;
 
     InitScriptValue(&q);
-    kinds = *(Kinds6*)&g_sendScriptTwoVectorMessageC7AArgKinds;
+    kinds = *(Kinds6*)&g_sendScriptHoldingMemberTwoVectorMessageArgKinds;
     (void)StoreScriptArgumentsVa(&t, 6, args, &kinds, &i0, &i1, &vec0, &vec1, &f0, &f1);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
@@ -3391,7 +3391,7 @@ ScriptValue* AddScriptSeekingAgentObject(ScriptValue* ret, SeekingAgent* obj, s3
 
 // Script function: builds the speed table of a path curve for the given time
 // (BuildPathSpeedProfile).
-ScriptValue* StartScriptC24ObjectPath(ScriptValue* ret, PathSpeedCollider* obj, s32 unused, ScriptValue* args)
+ScriptValue* SetScriptPathSpeedColliderPath(ScriptValue* ret, PathSpeedCollider* obj, s32 unused, ScriptValue* args)
 {
     ScriptValue q;
     Kinds2 kinds;
@@ -3399,7 +3399,7 @@ ScriptValue* StartScriptC24ObjectPath(ScriptValue* ret, PathSpeedCollider* obj, 
     PathCurveObject* a;
     f32 b;
     InitScriptValue(&q);
-    kinds = *(Kinds2*)g_startScriptC24ObjectPathArgKinds;
+    kinds = *(Kinds2*)g_setScriptPathSpeedColliderPathArgKinds;
     (void)StoreScriptArgumentsVa(&t, 2, args, &kinds, &a, &b);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
@@ -4794,16 +4794,16 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x1092; p->getter = 4; p->putter = 4; p->offset = 4; p->target = (PropertyTarget)GetOrCreateSoundParams; p++;
     p->type = 1; p->flags = 0x1092; p->getter = 8; p->putter = 8; p->offset = 8; p->target = (PropertyTarget)GetOrCreateSoundParams; p++;
     p->type = 1; p->flags = 0x1092; p->getter = 12; p->putter = 12; p->offset = 12; p->target = (PropertyTarget)GetOrCreateSoundParams; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SendScriptEmptyMessageC7A; p->putter = 0; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SendScriptTwoVectorMessageC7A; p->putter = 6; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SendScriptHoldingMemberEmptyMessage; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SendScriptHoldingMemberTwoVectorMessage; p->putter = 6; p++;
     p->type = 6; p->flags = 0x1082; p->getter = 496; p->offset = 496; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = 1; p->flags = 0x1082; p->getter = 500; p->offset = 500; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = 1; p->flags = 0x1082; p->getter = 496; p->offset = 496; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = 1; p->flags = 0x1082; p->getter = 500; p->offset = 500; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = 1; p->flags = 0x1082; p->getter = 504; p->offset = 504; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
     p->type = 0; p->flags = 0x1082; p->getter = 496; p->offset = 496; p->target = (PropertyTarget)GetOwnedSpawnRecord; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SendScriptEmptyMessageC78; p->putter = 0; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SendScriptTwoVectorMessageC78; p->putter = 6; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SendScriptMemberGroupEmptyMessage; p->putter = 0; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SendScriptMemberGroupTwoVectorMessage; p->putter = 6; p++;
     p->type = 4122; p->flags = 0x122; p->getter = 720; p->putter = (sptr)SetConeVolumeMode; p->offset = (sptr)SetConeVolumeMode; p++;
     p->type = 2; p->flags = 0xA2; p->getter = 736; p->putter = (sptr)SetConeVolumeColor; p->offset = 736; p++;
     p->type = 1; p->flags = 0xA2; p->getter = 752; p->putter = (sptr)SetConeVolumeSecondLevel; p->offset = 752; p++;
@@ -5426,7 +5426,7 @@ void FillObjectPropertyTable()
     p->type = 1; p->flags = 0x92; p->getter = 1744; p->putter = 1744; p->offset = 1744; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1748; p->putter = 1748; p->offset = 1748; p++;
     p->type = 1; p->flags = 0x92; p->getter = 1752; p->putter = 1752; p->offset = 1752; p++;
-    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)StartScriptC24ObjectPath; p->putter = 2; p++;
+    p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)SetScriptPathSpeedColliderPath; p->putter = 2; p++;
     p->type = 4176; p->flags = 0x22; p->getter = 2992; p->putter = (sptr)SetModeWalkerMode; p++;
     p->type = 18; p->flags = 0x401; p->getter = p->f10 = (sptr)ResetScriptEntryQueue; p->putter = 0; p++;
     p->type = 18; p->flags = 0x1; p->getter = 0; p->f10 = (sptr)BindScriptEntryQueueToObject; p->putter = 1; p++;

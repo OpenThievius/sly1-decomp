@@ -81,7 +81,7 @@ void StartConeAgent(ConeAgent* self)
         for (i = 0; i < out.count; i++) {
             GatheredEventObject* e = out.items[i];
             if (e->f328 == 0) {
-                void* t = CreateRecord2505C0();
+                void* t = CreateStateResetGroup();
                 e->f328 = (s32)t;
                 AppendToSmallList((StateResetGroup*)t, (StateResetObject*)e);
             }

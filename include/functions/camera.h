@@ -8,24 +8,20 @@
 
 struct Camera;
 struct CameraController;
+struct CameraPlacement;
 struct Collider;
-struct Heading_00145DE8;
 struct Mat3;
+struct MeshHitSample;
 struct PadRecord;
 struct Quad16;
-struct Record_00143208;
-struct Spring_00143208;
-struct TargetRecord_00143418;
-struct Target_00143148;
-struct Tracking_001433E0;
 struct Vec4;
 
 void InitCameraModule(void);
-void ComputeOffsetBehindTarget(void* a0, void* a1, Target_00143148* a2, void* a3);
+void ComputeOffsetBehindTarget(Camera* camera, void* target, CameraPlacement* placement, Vec4* out);
 void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, Vec4* target, f32 k, f32 damp, f32 dt);
-void UpdateCameraTargetTracking(Spring_00143208* self, void* target, f32 dt, Record_00143208* rec);
-void ResetCameraTargetTracking(Tracking_001433E0* self, void* a1, Target_00143148* a2);
-void GetCameraTargetPlacement(Camera* self, void* o, TargetRecord_00143418* out, f32 dt);
+void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement);
+void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* placement);
+void GetCameraTargetPlacement(Camera* self, void* o, CameraPlacement* out, f32 dt);
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 p);
 void UpdateCameraProjection(Camera* self);
 void InitCamera(Camera* self);
@@ -80,7 +76,7 @@ void AimCameraAtPointWithSpring(Camera* self, Vec4* a1, Vec4* a2, f32 turnYaw, f
 s32 FindFirstFreeSpan(s32 count, Collider** objs, void* a2, void* a3, f32 thresh, f32* lo, f32* hi);
 void FindNearestFreePointAround(s32 count, Collider** objs, Vec4* origin, Vec4* out, f32 r);
 s32 HasColliderSecondTree(void* unused, Collider* other);
-f32 ComputeCameraHitClearance(Camera* self, void* unused, Quad16* v, Heading_00145DE8* h);
+f32 ComputeCameraHitClearance(Camera* self, void* unused, Quad16* v, MeshHitSample* hit);
 void PushCameraOutOfGeometry(Camera* self, Quad16* origin, Quad16* dest, Vec4* out);
 void PushCameraStackValue(Camera* self, s32 value);
 s32 PopCameraStackValue(Camera* self);

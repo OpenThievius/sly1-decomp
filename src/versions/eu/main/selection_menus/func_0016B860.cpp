@@ -28,8 +28,11 @@ void PopFontScale(s32 handle);
 
 void InitWideTextReader(void* out, void* p, s32 handle, s32 z);
 void DrawWrappedAlignedText(void* a, void* b, s32 c, void* d);
-void SetTextLayoutVerticalPlacement(CaptionLayout* out, s32 v);
-struct Out_eu_16B860 : CaptionLayout {
+void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 v);
+// PAL's layout, a word longer (text_box_layout.h): the base's verticalAlign is PAL's horizontal
+// alignment, and the word added here PAL's vertical one.
+struct Out_eu_16B860 : LayoutBuilder {
+    s32 palVerticalAlign;  // 0x1C
     void Mode(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
     void Draw(void* loc, s32 z, void* tbl) { DrawWrappedAlignedText(loc, this, z, tbl); }
 };
@@ -51,8 +54,8 @@ void DrawSelectionCaption(Obj_16B860_eu* self)
         out.Size(p, q);
         slot.v = held;
         out.Color(&slot.v);
-        out.FlagA(0);
-        out.FlagB(1);
+        out.SetHorizontalAlign(0);
+        out.SetVerticalAlign(1);
         out.Mode(1);
 
         u8* h = (u8*)self->f520;

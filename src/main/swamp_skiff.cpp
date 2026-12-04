@@ -299,7 +299,7 @@ void StartTikiTorch(TikiTorch* self);
 void InitObjectGroup(ObjectGroup* self)
 {
     InitPlacedObject(self);
-    AppendToList(&self->world->list1C3C, self);
+    AppendToList(&self->world->objectGroups, self);
 }
 
 // Loads a group of placed objects: rotation, position, then entries, each a clone from the world's

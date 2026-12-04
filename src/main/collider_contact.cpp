@@ -128,7 +128,7 @@ PooledContact* CreatePooledContact(void* a0, void* a1, void* a2, void* a3, f32 f
     PooledContact* c;
     s32 e;
     Collider* part;
-    c = (PooledContact*)PopZeroedFreeSlot(&((BaseObject*)a0)->world->pool1AFC);
+    c = (PooledContact*)PopZeroedFreeSlot(&((BaseObject*)a0)->world->contactPool);
     c->depth = f;
     c->v80 = *(Vec4*)a3;
     PooledEnd* end = c->end;
@@ -253,7 +253,7 @@ void FreePooledContactChain(World* world, BodyContact* head)
         BodyContact* cur = head;
         do {
             BodyContact* next = cur->next;
-            PushFreeSlot(&world->pool1AFC, cur);
+            PushFreeSlot(&world->contactPool, cur);
             cur = next;
         } while (cur != 0);
     }

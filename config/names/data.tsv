@@ -99,6 +99,7 @@ D_00218D10	g_massScalingColliderClass	class descriptor of MassScalingCollider (c
 D_00218E48	g_latchedSwitchColliderClass	class descriptor of LatchedSwitchCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named LatchedSwitchCollider methods and its parent chain is read from the descriptor)
 D_00218F80	g_zoneColliderClass	class descriptor of ZoneCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ZoneCollider methods and its parent chain is read from the descriptor)
 D_002190B0	g_triggerZoneClass	class descriptor of TriggerZone (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TriggerZone methods and its parent chain is read from the descriptor)
+D_002191E0	g_idLookupObjectClass	class descriptor of IdLookupObject, class 0x87 (class_descriptors.cpp defines it; config/us/classes.tsv maps its own methods to IdLookupObject methods and its parent chain is read from the descriptor)
 D_00219460	g_valueListObjectClass	class descriptor of ValueListObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ValueListObject methods and its parent chain is read from the descriptor)
 D_00219560	g_ownerPoseSourceMethods	pose-source table whose position, rotation, value and indexed value are GetOwnerPosition/GetOwnerRotation/GetOwnerValue/GetOwnerIndexedValue (class_descriptors.cpp)
 D_00219588	g_snapshotPoseSourceMethods	pose-source table built from InitSnapshotPoseSource, GetSnapshotPosition/Rotation/Value/Matrix
@@ -169,17 +170,21 @@ D_0021A790	g_aimSwitchPoseSourceMethods	pose-source table with InitAim, update S
 D_0021A7B8	g_aimBlendGridClass	class descriptor of AimBlendGrid (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named AimBlendGrid methods and its parent chain is read from the descriptor)
 D_0021A838	g_turningColliderClass	class descriptor of TurningCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TurningCollider methods and its parent chain is read from the descriptor)
 D_0021A9A8	g_childSumPoseSourceMethods	pose-source table whose position is SumChildPoseOffsets and rotation CombineChildPoseRotations
+D_0021A9D0	g_countedObjectClass	class descriptor of CountedObject, class 0x22 (class_descriptors.cpp defines it; config/us/classes.tsv maps its own methods to CountedObject methods and its parent chain is read from the descriptor)
 D_0021AB08	g_stateTriggerClass	class descriptor of StateTrigger (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named StateTrigger methods and its parent chain is read from the descriptor)
 D_0021AC38	g_timedObjectClass	class descriptor of TimedObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TimedObject methods and its parent chain is read from the descriptor)
 D_0021AD80	g_timedGroupClass	class descriptor of TimedGroup (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TimedGroup methods and its parent chain is read from the descriptor)
 D_0021AEC8	g_sequencedObjectClass	class descriptor of SequencedObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named SequencedObject methods and its parent chain is read from the descriptor)
 D_0021B010	g_blinkObjectClass	class descriptor of BlinkObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named BlinkObject methods and its parent chain is read from the descriptor)
+D_0021B158	g_aimSpotClass	class descriptor of AimSpot, class 0x75 (class_descriptors.cpp defines it; InitAimSpot is its own slot 0 and g_aimSpotList lists its objects)
+D_0021B1D8	g_hookSpotClass	class descriptor of HookSpot, class 0x76 (class_descriptors.cpp defines it; LoadHookSpot is its own load slot)
 D_0021B258	g_targetVectorClass	class descriptor of TargetVector (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TargetVector methods and its parent chain is read from the descriptor)
 D_0021B2D8	g_idFilterObjectClass	class descriptor of IdFilterObject (include/id_filter_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021B408	g_chainLinkClass	class descriptor of ChainLink, class 0x5E (include/chain_link.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021B4D8	g_childGroupObjectClass	class descriptor of ChildGroupObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ChildGroupObject methods and its parent chain is read from the descriptor)
 D_0021B608	g_entryQueueClass	class descriptor of EntryQueue (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named EntryQueue methods and its parent chain is read from the descriptor)
 D_0021B688	g_playerClass	class descriptor of Player (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Player methods and its parent chain is read from the descriptor)
+D_0021B7F8	g_targetFindingPointClass	class descriptor of TargetFindingPoint, class 0x80 (class_descriptors.cpp defines it; config/us/classes.tsv maps its own methods to TargetFindingPoint methods and its parent chain is read from the descriptor)
 D_0021B878	g_standInClass	class descriptor of StandIn (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named StandIn methods and its parent chain is read from the descriptor)
 D_0021B9A8	g_countedColliderClass	class descriptor of CountedCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named CountedCollider methods and its parent chain is read from the descriptor)
 D_0021BAD8	g_agentSquadClass	class descriptor of AgentSquad (include/agent_squad.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
@@ -187,6 +192,8 @@ D_0021BB58	g_agentClass	class descriptor of Agent (class_descriptors.cpp defines
 D_0021BCF8	g_coneAgentClass	class descriptor of ConeAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ConeAgent methods and its parent chain is read from the descriptor)
 D_0021BE98	g_flashlightAgentClass	class descriptor of FlashlightAgent (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named FlashlightAgent methods and its parent chain is read from the descriptor)
 D_0021C038	g_contactTrackerClass	class descriptor of ContactTracker (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ContactTracker methods and its parent chain is read from the descriptor)
+D_0021C168	g_overlapTrackerClass	class descriptor of OverlapTracker, class 0x37 (class_descriptors.cpp defines it; config/us/classes.tsv maps its own methods to OverlapTracker methods and its parent chain is read from the descriptor)
+D_0021C298	g_flagShapeObjectClass	class descriptor of class 0x7B (class_descriptors.cpp defines it): an object with a transform and mesh tables (ReadObjectTransformAndTables) that FlaggedObject (class 0x38) collects as its B list, raising its flag when the player enters one of their shapes (docs/OBJECTS.md)
 D_0021C318	g_flaggedObjectClass	class descriptor of FlaggedObject (include/flagged_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021C448	g_pointGraphObjectClass	class descriptor of PointGraphObject (include/point_graph_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021C4C8	g_cameraPositionedObjectClass	class descriptor of CameraPositionedObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named CameraPositionedObject methods and its parent chain is read from the descriptor)
@@ -203,6 +210,8 @@ D_0021CDB8	g_flaggedObjectSetClass	class descriptor of FlaggedObjectSet (class_d
 D_0021CEF8	g_clueBottleClass	class descriptor of ClueBottle (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ClueBottle methods and its parent chain is read from the descriptor)
 D_0021D038	g_stateWalkerObjectClass	class descriptor of StateWalkerObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named StateWalkerObject methods and its parent chain is read from the descriptor)
 D_0021D108	g_stateWalkerGroupClass	class descriptor of StateWalkerGroup (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named StateWalkerGroup methods and its parent chain is read from the descriptor)
+D_0021D1D8	g_vaultClass	class descriptor of Vault, class 0x17 (class_descriptors.cpp defines it; config/us/classes.tsv maps its own methods to Vault methods and its parent chain is read from the descriptor)
+D_0021D338	g_gatherTargetClass	class descriptor of class 0x7C (class_descriptors.cpp defines it): its own slots RegisterGatherTarget and UnregisterGatherTarget keep it in the world's list at +0x1C6C, which ChooseObjectGathererCandidate walks
 D_0021D3B8	g_objectGathererClass	class descriptor of ObjectGatherer (include/object_gatherer.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021D4E8	g_pairControllerClass	class descriptor of PairController (include/pair_controller.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021D5B8	g_walkerColliderClass	class descriptor of WalkerCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named WalkerCollider methods and its parent chain is read from the descriptor)
@@ -238,6 +247,7 @@ D_0021EF88	g_entryTableObjectClass	class descriptor of EntryTableObject (include
 D_0021F058	g_followableObjectClass	class descriptor of FollowableObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named FollowableObject methods and its parent chain is read from the descriptor)
 D_0021F188	g_targetFollowerClass	class descriptor of TargetFollower (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TargetFollower methods and its parent chain is read from the descriptor)
 D_0021F2B8	g_listedPointObjectClass	class descriptor of ListedPointObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ListedPointObject methods and its parent chain is read from the descriptor)
+D_0021F338	g_railClass	class descriptor of Rail, class 0x71 (class_descriptors.cpp defines it; config/us/classes.tsv maps its own methods to Rail methods and its parent chain is read from the descriptor)
 D_0021F3B8	g_listedKeepObjectClass	class descriptor of ListedKeepObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ListedKeepObject methods and its parent chain is read from the descriptor)
 D_0021F438	g_oscillatorClass	class descriptor of Oscillator (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Oscillator methods and its parent chain is read from the descriptor)
 D_0021F4B8	g_tintBlendColliderClass	class descriptor of TintBlendCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TintBlendCollider methods and its parent chain is read from the descriptor)
@@ -255,9 +265,12 @@ D_00220438	g_pathFollowerClass	class descriptor of PathFollower (class_descripto
 D_00220598	g_jetpackClass	class descriptor of Jetpack (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named Jetpack methods and its parent chain is read from the descriptor)
 D_002206F8	g_clockwerkBossClass	class descriptor of ClockwerkBoss (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ClockwerkBoss methods and its parent chain is read from the descriptor)
 D_00220828	g_clockwerkHeadClass	class descriptor of ClockwerkHead (include/clockwerk_head.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
+D_00220958	g_pathSpeedColliderClass	class descriptor of PathSpeedCollider, class 0x24 (class_descriptors.cpp defines it; its method table holds InitPathSpeedCollider, StartPathSpeedCollider, UpdatePathSpeedCollider and MovePathSpeedCollider)
 D_00220A90	g_modeWalkerObjectClass	class descriptor of ModeWalkerObject (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ModeWalkerObject methods and its parent chain is read from the descriptor)
 D_00220BF0	g_spinningSpriteElementMethods	screen-element table (SetupScreenElementText, DrawSpinningSpriteElement)
+D_00220C40	g_colorFadeClass	class descriptor of ColorFade, class 0x91 (class_descriptors.cpp defines it; config/us/classes.tsv maps its own methods to ColorFade methods and its parent chain is read from the descriptor)
 D_00220CC0	g_hitCountColliderClass	class descriptor of HitCountCollider (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named HitCountCollider methods and its parent chain is read from the descriptor)
+D_00220E20	g_modelPartColliderClass	class descriptor of class 0x04 (class_descriptors.cpp defines it; config/us/classes.tsv gives its parent, Collider, and its one own method, QueueModelPartDraws, slot 38: a draw request per visible model part culled against the camera planes) [inference: static level geometry, docs/OBJECTS.md]
 D_00220F50	g_idLinkedObjectClass	class descriptor of IdLinkedObject (include/id_linked_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_00221020	g_warpPageClass	class descriptor of WarpPage (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named WarpPage methods and its parent chain is read from the descriptor)
 D_002210F0	g_mapScreenListMethods	screen-element table (InitWarpMenu, SetWarpMenuOpen, HandleWarpMenuInput) object_pool.cpp stores in g_mapScreenList
@@ -273,6 +286,7 @@ D_002215A0	g_classRootProperties	the 2 (property id, descriptor) pairs (ids 1 an
 D_002215B0	g_objectProperties	the 21 (property id, descriptor) pairs of class g_objectClass in g_classPropertyLists[1]; ObjectProperties indexes that registry by the object's class id
 D_00221658	g_placedObjectProperties	the 127 (property id, descriptor) pairs of class g_placedObjectClass in g_classPropertyLists[2]; ObjectProperties indexes that registry by the object's class id
 D_00221A50	g_colliderProperties	the 149 (property id, descriptor) pairs of class g_colliderClass in g_classPropertyLists[3]; ObjectProperties indexes that registry by the object's class id
+D_00221EF8	g_modelPartColliderProperties	the 149 (property id, descriptor) pairs of class g_modelPartColliderClass in g_classPropertyLists[0x04]; ObjectProperties indexes that registry by the object's class id
 D_002223A0	g_switchedColliderProperties	the 153 (property id, descriptor) pairs of class g_switchedColliderClass in g_classPropertyLists[5]; ObjectProperties indexes that registry by the object's class id
 D_00222868	g_turningColliderProperties	the 156 (property id, descriptor) pairs of class g_turningColliderClass in g_classPropertyLists[6]; ObjectProperties indexes that registry by the object's class id
 D_00222D48	g_playerProperties	the 170 (property id, descriptor) pairs of class g_playerClass in g_classPropertyLists[7]; ObjectProperties indexes that registry by the object's class id
@@ -291,6 +305,7 @@ D_00227810	g_mzRubyBossProperties	the 207 (property id, descriptor) pairs of cla
 D_00227E88	g_tintBlendColliderProperties	the 158 (property id, descriptor) pairs of class g_tintBlendColliderClass in g_classPropertyLists[20]; ObjectProperties indexes that registry by the object's class id
 D_00228378	g_walkerColliderProperties	the 154 (property id, descriptor) pairs of class g_walkerColliderClass in g_classPropertyLists[21]; ObjectProperties indexes that registry by the object's class id
 D_00228848	g_playerLinkedColliderProperties	the 160 (property id, descriptor) pairs of class g_playerLinkedColliderClass in g_classPropertyLists[22]; ObjectProperties indexes that registry by the object's class id
+D_00228D48	g_vaultProperties	the 158 (property id, descriptor) pairs of class g_vaultClass in g_classPropertyLists[0x17]; ObjectProperties indexes that registry by the object's class id
 D_00229238	g_swampSkiffProperties	the 156 (property id, descriptor) pairs of class g_swampSkiffClass in g_classPropertyLists[24]; ObjectProperties indexes that registry by the object's class id
 D_00229718	g_pathFollowerProperties	the 176 (property id, descriptor) pairs of class g_pathFollowerClass in g_classPropertyLists[25]; ObjectProperties indexes that registry by the object's class id
 D_00229C98	g_modeWalkerObjectProperties	the 177 (property id, descriptor) pairs of class g_modeWalkerObjectClass in g_classPropertyLists[26]; ObjectProperties indexes that registry by the object's class id
@@ -301,7 +316,9 @@ D_0022B0D0	g_effectOwnerProperties	the 149 (property id, descriptor) pairs of cl
 D_0022B578	g_attachedSetProperties	the 160 (property id, descriptor) pairs of class g_attachedSetClass in g_classPropertyLists[31]; ObjectProperties indexes that registry by the object's class id
 D_0022BA78	g_maskedColliderProperties	the 179 (property id, descriptor) pairs of class g_maskedColliderClass in g_classPropertyLists[32]; ObjectProperties indexes that registry by the object's class id
 D_0022C010	g_playerFlaggedColliderProperties	the 179 (property id, descriptor) pairs of class g_playerFlaggedColliderClass in g_classPropertyLists[33]; ObjectProperties indexes that registry by the object's class id
+D_0022C5A8	g_countedObjectProperties	the 180 (property id, descriptor) pairs of class g_countedObjectClass in g_classPropertyLists[0x22]; ObjectProperties indexes that registry by the object's class id
 D_0022CB48	g_pooledHolderProperties	the 186 (property id, descriptor) pairs of class g_pooledHolderClass in g_classPropertyLists[35]; ObjectProperties indexes that registry by the object's class id
+D_0022D118	g_pathSpeedColliderProperties	the 184 (property id, descriptor) pairs of class g_pathSpeedColliderClass in g_classPropertyLists[0x24]; ObjectProperties indexes that registry by the object's class id
 D_0022D6D8	g_massScalingColliderProperties	the 183 (property id, descriptor) pairs of class g_massScalingColliderClass in g_classPropertyLists[37]; ObjectProperties indexes that registry by the object's class id
 D_0022DC90	g_latchedSwitchColliderProperties	the 184 (property id, descriptor) pairs of class g_latchedSwitchColliderClass in g_classPropertyLists[38]; ObjectProperties indexes that registry by the object's class id
 D_0022E250	g_timedStateProperties	the 153 (property id, descriptor) pairs of class g_timedStateClass in g_classPropertyLists[39]; ObjectProperties indexes that registry by the object's class id
@@ -318,6 +335,7 @@ D_002318D0	g_sequencedObjectProperties	the 167 (property id, descriptor) pairs o
 D_00231E08	g_blinkObjectProperties	the 179 (property id, descriptor) pairs of class g_blinkObjectClass in g_classPropertyLists[51]; ObjectProperties indexes that registry by the object's class id
 D_002323A0	g_idFilterObjectProperties	the 153 (property id, descriptor) pairs of class g_idFilterObjectClass in g_classPropertyLists[52]; ObjectProperties indexes that registry by the object's class id
 D_00232D10	g_contactTrackerProperties	the 156 (property id, descriptor) pairs of class g_contactTrackerClass in g_classPropertyLists[54]; ObjectProperties indexes that registry by the object's class id
+D_002331F0	g_overlapTrackerProperties	the 156 (property id, descriptor) pairs of class g_overlapTrackerClass in g_classPropertyLists[0x37]; ObjectProperties indexes that registry by the object's class id
 D_002336D0	g_flaggedObjectProperties	the 152 (property id, descriptor) pairs of class g_flaggedObjectClass in g_classPropertyLists[56]; ObjectProperties indexes that registry by the object's class id
 D_00233B90	g_scaledOffsetObjectProperties	the 150 (property id, descriptor) pairs of class g_scaledOffsetObjectClass in g_classPropertyLists[57]; ObjectProperties indexes that registry by the object's class id
 D_00234040	g_listedCollisionPartProperties	the 152 (property id, descriptor) pairs of class g_listedCollisionPartClass in g_classPropertyLists[58]; ObjectProperties indexes that registry by the object's class id
@@ -373,21 +391,28 @@ D_00242520	g_cameraProperties	the 39 (property id, descriptor) pairs of class g_
 D_00242658	g_pathCurveObjectProperties	the 21 (property id, descriptor) pairs of class g_pathCurveObjectClass in g_classPropertyLists[110]; ObjectProperties indexes that registry by the object's class id
 D_00242700	g_targetCurveProperties	the 28 (property id, descriptor) pairs of class g_targetCurveClass in g_classPropertyLists[111]; ObjectProperties indexes that registry by the object's class id
 D_002427E0	g_targetVectorProperties	the 30 (property id, descriptor) pairs of class g_targetVectorClass in g_classPropertyLists[112]; ObjectProperties indexes that registry by the object's class id
+D_002428D0	g_railProperties	the 28 (property id, descriptor) pairs of class g_railClass in g_classPropertyLists[0x71]; ObjectProperties indexes that registry by the object's class id
 D_002429B0	g_listedKeepObjectProperties	the 21 (property id, descriptor) pairs of class g_listedKeepObjectClass in g_classPropertyLists[114]; ObjectProperties indexes that registry by the object's class id
 D_00242A58	g_transformObjectProperties	the 25 (property id, descriptor) pairs of class g_transformObjectClass in g_classPropertyLists[115]; ObjectProperties indexes that registry by the object's class id
 D_00242B20	g_arrivalPointProperties	the 35 (property id, descriptor) pairs of class g_arrivalPointClass in g_classPropertyLists[116]; ObjectProperties indexes that registry by the object's class id
+D_00242C38	g_aimSpotProperties	the 28 (property id, descriptor) pairs of class g_aimSpotClass in g_classPropertyLists[0x75]; ObjectProperties indexes that registry by the object's class id
+D_00242D18	g_hookSpotProperties	the 35 (property id, descriptor) pairs of class g_hookSpotClass in g_classPropertyLists[0x76]; ObjectProperties indexes that registry by the object's class id
 D_00242E30	g_memberObjectProperties	the 25 (property id, descriptor) pairs of class g_memberObjectClass in g_classPropertyLists[119]; ObjectProperties indexes that registry by the object's class id
 D_00242EF8	g_groupMembersProperties	the 27 (property id, descriptor) pairs of class g_groupMembersClass in g_classPropertyLists[120]; ObjectProperties indexes that registry by the object's class id
 D_00242FD0	g_recordMemberProperties	the 44 (property id, descriptor) pairs of class g_recordMemberClass in g_classPropertyLists[121]; ObjectProperties indexes that registry by the object's class id
 D_00243130	g_holdingMemberProperties	the 93 (property id, descriptor) pairs of class g_holdingMemberClass in g_classPropertyLists[122]; ObjectProperties indexes that registry by the object's class id
+D_00243418	g_flagShapeObjectProperties	the 26 (property id, descriptor) pairs of class g_flagShapeObjectClass in g_classPropertyLists[0x7B]; ObjectProperties indexes that registry by the object's class id
+D_002434E8	g_gatherTargetProperties	the 26 (property id, descriptor) pairs of class g_gatherTargetClass in g_classPropertyLists[0x7C]; ObjectProperties indexes that registry by the object's class id
 D_002435B8	g_objectSubGroupProperties	the 34 (property id, descriptor) pairs of class g_objectSubGroupClass in g_classPropertyLists[125]; ObjectProperties indexes that registry by the object's class id
 D_002436C8	g_pointObjectProperties	the 23 (property id, descriptor) pairs of class g_pointObjectClass in g_classPropertyLists[126]; ObjectProperties indexes that registry by the object's class id
 D_00243780	g_targetPointProperties	the 30 (property id, descriptor) pairs of class g_targetPointClass in g_classPropertyLists[127]; ObjectProperties indexes that registry by the object's class id
+D_00243870	g_targetFindingPointProperties	the 25 (property id, descriptor) pairs of class g_targetFindingPointClass in g_classPropertyLists[0x80]; ObjectProperties indexes that registry by the object's class id
 D_00243938	g_listedPointObjectProperties	the 25 (property id, descriptor) pairs of class g_listedPointObjectClass in g_classPropertyLists[129]; ObjectProperties indexes that registry by the object's class id
 D_00243A00	g_textPointObjectProperties	the 23 (property id, descriptor) pairs of class g_textPointObjectClass in g_classPropertyLists[130]; ObjectProperties indexes that registry by the object's class id
 D_00243AB8	g_animationProperties	the 33 (property id, descriptor) pairs of class g_animationClass in g_classPropertyLists[131]; ObjectProperties indexes that registry by the object's class id
 D_00243BC0	g_skipAnimationPlayerProperties	the 33 (property id, descriptor) pairs of class g_skipAnimationPlayerClass in g_classPropertyLists[132]; ObjectProperties indexes that registry by the object's class id
 D_00243D70	g_valueListObjectProperties	the 21 (property id, descriptor) pairs of class g_valueListObjectClass in g_classPropertyLists[134]; ObjectProperties indexes that registry by the object's class id
+D_00243E18	g_idLookupObjectProperties	the 22 (property id, descriptor) pairs of class g_idLookupObjectClass in g_classPropertyLists[0x87]; ObjectProperties indexes that registry by the object's class id
 D_00243EC8	g_stateGraphProperties	the 23 (property id, descriptor) pairs of class g_stateGraphClass in g_classPropertyLists[136]; ObjectProperties indexes that registry by the object's class id
 D_00243F80	g_agentSquadProperties	the 23 (property id, descriptor) pairs of class g_agentSquadClass in g_classPropertyLists[137]; ObjectProperties indexes that registry by the object's class id
 D_00244038	g_pointGraphObjectProperties	the 22 (property id, descriptor) pairs of class g_pointGraphObjectClass in g_classPropertyLists[138]; ObjectProperties indexes that registry by the object's class id
@@ -397,6 +422,7 @@ D_002443B0	g_oscillatorProperties	the 41 (property id, descriptor) pairs of clas
 D_002444F8	g_coloredTriangleSetProperties	the 21 (property id, descriptor) pairs of class g_coloredTriangleSetClass in g_classPropertyLists[142]; ObjectProperties indexes that registry by the object's class id
 D_002445A0	g_entryQueueProperties	the 38 (property id, descriptor) pairs of class g_entryQueueClass in g_classPropertyLists[143]; ObjectProperties indexes that registry by the object's class id
 D_002446D0	g_mzRubyTimelineProperties	the 27 (property id, descriptor) pairs of class g_mzRubyTimelineClass in g_classPropertyLists[144]; ObjectProperties indexes that registry by the object's class id
+D_002447A8	g_colorFadeProperties	the 29 (property id, descriptor) pairs of class g_colorFadeClass in g_classPropertyLists[0x91]; ObjectProperties indexes that registry by the object's class id
 D_00244890	g_animationPlayerProperties	the 13 (property id, descriptor) pairs of class g_animationPlayerMethods in g_classPropertyLists[146]; ObjectProperties indexes that registry by the object's class id
 D_002448F8	g_stateWalkerProperties	the 11 (property id, descriptor) pairs of class g_stateWalkerMethods in g_classPropertyLists[147]; ObjectProperties indexes that registry by the object's class id
 D_00244950	g_classPropertyLists	property registry indexed by class id, each record a count and a list of (id, descriptor); ApplyObjectClassDefaults walks it and FindPropertyDescriptor binary-searches it
@@ -444,7 +470,7 @@ D_00248E10	g_findOrCreateScriptSeekedAnimationPlayerArgKinds	argument-kind list 
 D_00248E28	g_seekScriptAnimationPlayerArgKinds	argument-kind list the script host function SeekScriptAnimationPlayer hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E38	g_releaseScriptPlayerAttachmentArgKinds	argument-kind list the script host function ReleaseScriptPlayerAttachment hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptAgentAttackPart
 D_00248E40	g_addScriptSpawnRangeEntryArgKinds	argument-kind list the script host function AddScriptSpawnRangeEntry hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptRecordMemberRangeEntry
-D_00248E58	g_sendScriptTwoVectorMessageC7AArgKinds	argument-kind list the script host function SendScriptTwoVectorMessageC7A hands to StoreScriptArguments (object_host_functions.cpp); also read by SendScriptTwoVectorMessageC78
+D_00248E58	g_sendScriptHoldingMemberTwoVectorMessageArgKinds	argument-kind list the script host function SendScriptHoldingMemberTwoVectorMessage hands to StoreScriptArguments (object_host_functions.cpp); also read by SendScriptMemberGroupTwoVectorMessage
 D_00248E70	g_createScriptStateWalkerArgKinds	argument-kind list the script host function CreateScriptStateWalker hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E80	g_scatterScriptRandomCoinsArgKinds	argument-kind list the script host function ScatterScriptRandomCoins hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248E90	g_setScriptIopChannel2SettingArgKinds	argument-kind list the script host function SetScriptIopChannel2Setting hands to StoreScriptArguments (object_host_functions.cpp); also read by PushScriptIopChannel2Setting
@@ -462,7 +488,7 @@ D_00248F10	g_addScriptObjectPoolEntryArgKinds	argument-kind list the script host
 D_00248F20	g_setScriptObjectPoolEntryCountArgKinds	argument-kind list the script host function SetScriptObjectPoolEntryCount hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F28	g_addScriptOscillatorEntryVectorAArgKinds	argument-kind list the script host function AddScriptOscillatorEntryVectorA hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptOscillatorEntryVectorB
 D_00248F38	g_addScriptPathFollowerActiveEntryArgKinds	argument-kind list the script host function AddScriptPathFollowerActiveEntry hands to StoreScriptArguments (object_host_functions.cpp)
-D_00248F50	g_startScriptC24ObjectPathArgKinds	argument-kind list the script host function StartScriptC24ObjectPath hands to StoreScriptArguments (object_host_functions.cpp)
+D_00248F50	g_setScriptPathSpeedColliderPathArgKinds	argument-kind list the script host function SetScriptPathSpeedColliderPath hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F58	g_addScriptQueueEntryKind4ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind4 hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F60	g_addScriptQueueEntryKind5ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind5 hands to StoreScriptArguments (object_host_functions.cpp)
 D_00248F70	g_addScriptQueueEntryKind6ArgKinds	argument-kind list the script host function AddScriptQueueEntryKind6 hands to StoreScriptArguments (object_host_functions.cpp); also read by AddScriptQueueEntryKind7
@@ -615,7 +641,7 @@ D_00250008	g_cardNewCardFailureMessage	the string "sceMcUdCheckNewCard RPC faild
 D_00250028	g_packetOptionalFieldLengths	16 byte lengths (0x00, 0x10, 0x08, 0x18, ...) ParsePacketHeader copies and indexes with the header's flags for the length of each optional field the header announces
 D_00250430	g_mpegExtensionHandlers	the table of 12 extension handlers (RejectUnknownExtension, ReadSequenceExtension, ...) ReadExtensionsAndUserData copies (mpeg_ipu_decode.cpp 973-979)
 D_002505B8	g_emptyClass	the last entry of g_classDescriptorTable: a class head with no parent and no methods (kind empty in config/us/classes.tsv)
-D_002505C0	g_stateResetGroupMethods	method table CreateRecord2505C0 stores in the StateResetGroup it allocates (state_reset_object.h vtbl; zero in the image)
+D_002505C0	g_stateResetGroupMethods	method table CreateStateResetGroup stores in the StateResetGroup it allocates (state_reset_object.h vtbl; zero in the image)
 D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors FillObjectPropertyTable fills (object_host_functions.cpp)
 D_002542D8	g_cardSlots	array of CardSlot records the pause menu's save pages index by the row's item id or the selection (f0C is 0 for an empty slot); selecting one stores it in g_memoryCard.f4F44 or g_cardSlotInAction
 D_00259938	g_scriptMathFunctions	table of eight one-float functions; CallScriptMathFunction calls D_00259938[index]
@@ -689,7 +715,7 @@ D_00261108	g_panelPalette0ActiveColorB	white colour the second gradient end take
 D_00261110	g_panelPalette0ActiveColorA	colour with 0xE6 grey the first panel gradient end takes for palette 0 while state is 5 (alpha set from the camera)
 D_00261120	g_panelBankReleaseMasks	per-bank masks SetTextPanelOpen ANDs with GetUsableVaultRewards before ReleasePanelEntries for self->savedBank
 D_00261128	g_compassDirectionNames	the eight compass labels N NW W SW S SE E NE the compass strip prints and measures (indexed by the camera heading divided by pi/4)
-D_00261148	g_panelFrameStyle	PanelStyle(2.0) a panel stores as its frame (self->frame)
+D_00261148	g_panelFrameStyle	the frame style (FrameStyle, '-', padding 2) a panel stores as its frame (self->frame)
 D_00261168	g_objectLabelStyle	PanelStyle(32, 16) the object labels copy into their local style before drawing
 D_00261184	g_nearestLabelScale	scale 1.0 the label of the nearest object approaches (f58); others approach D_00261188
 D_00261188	g_otherLabelScale	scale 0.5 the labels of objects other than the nearest approach
@@ -907,8 +933,8 @@ D_00262860	g_choiceKeys	the six ChoiceKeys (state-walker key walked to and targe
 D_00262890	g_choiceSounds	the six ChoiceSound requests (0x20 bytes each) SetCurrentObjectChoice and DrawMovieSelector index by choice
 D_00262950	g_defaultChoiceSound	the ChoiceSound SetCurrentObjectChoice and DrawMovieSelector use when there is no choice
 D_00262970	g_choiceSoundGap	minimum time between two choice sounds (compared with t - lastAt; lastAt is set to its negative at init)
-D_00262988	g_selectionCaptionFrame	BoxStyle(2.0, 1.0) InitSelectionCaption stores as its frame
-D_002629A8	g_movieSelectorFrame	BoxStyle InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its colour
+D_00262988	g_selectionCaptionFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitSelectionCaption stores as its frame
+D_002629A8	g_movieSelectorFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its colour
 D_002629C8	g_currentTargetFollower	set by SetCurrentTargetFollower, cleared by ClearCurrentTargetFollower; FollowableObject messages and InitTargetFollower use it
 D_002629D0	g_targetFollowerLoadLinks	five-entry id table LoadTargetFollowerRecords (class 0x47 slot 10) loads
 D_00262A10	g_targetFollowerResolveLinks	two-entry table ResolveTargetFollowerLinks (class 0x47 slot 20) loads
@@ -945,6 +971,9 @@ D_00262E18	g_jumpKind3SpeedScale	0.7: multiplies jumpSpeed when jumpKind is 3
 D_00262E1C	g_jumpKind4SpeedScale	0.6: multiplies jumpSpeed when jumpKind is 4
 D_00262E20	g_soundEffect94Volume	the volume argument (0.7) of the StartSoundEffect(0x94) calls in player.cpp (the sound played when HasNoAlertedAgentSquad holds)
 D_00262E24	g_soundEffect7EVolume	the volume argument (0.6) of the StartSoundEffect(0x7E) calls in player.cpp and player_target.cpp
+D_00262E28	g_rollSpeed	[inference] 1000: StepPlayer in PLAYER_SUBSTATE_ROLL and ROLL_AIRBORNE aims the angular velocity at stickLevel * it / radius3CC about the axis a quarter turn from the heading (ComputePolarOffset(m.r[0], heading + pi/2, ...)), the spin of a ball of that radius rolling at this speed
+D_00262E2C	g_rollMinStartSpeed	850: SetPlayerState entering PLAYER_SUBSTATE_ROLL raises the velocity to at least this length (or sets it along the heading at this length when slower than g_rollHeadingStartSpeed) before handing it to slot m20
+D_00262E30	g_rollRadius	50: SetPlayerState entering PLAYER_STATE_ROLL stores it in radius3CC, which divides the roll's speed into its spin (StepPlayer, the roll start)
 D_00262E34	g_slideRateFirst	ComputePlayerSlideRates loads it into its first output when the player state f2220 is 0xD (read)
 D_00262E38	g_slideRateSecond	ComputePlayerSlideRates loads it into its second output when f2220 is 0xD (read)
 D_00262E3C	g_rollMinDuration	player state 13 may only leave when g_gameTime minus f2224 exceeds it (0.25 s); read in player.cpp
@@ -958,37 +987,81 @@ D_002636E0	g_phaseSoundInitial4	record InitPlayer copies whole into phaseSoundSt
 D_002636F0	g_ledgeHandOffsetInitial	vector InitPlayer copies into ledgeHandOffset
 D_00263700	g_playerGravityScale	passed to SetTurningColliderGravityScale in the player's start-up
 D_00263704	g_playerMass	passed to SetColliderMass in the player's start-up
+D_00263710	g_caneTrailSpeedAlphaCurve	(-1.5, 0.001, 0): StartPlayer copies it into f1560, +0x40 of the cane trail ring at 0x1520 (TrailRing::poly40, a new point's alpha over the trail's speed)
+D_00263720	g_caneTrailAgeAlphaCurve	(1, -4, 0): StartPlayer copies it into f1570, +0x50 of the cane trail ring (TrailRing::poly, the alpha curve over a point's age)
 D_00263730	g_playerTiltRampProfile	the RampProfile ApproachValueClampingVelocity uses for the tilt speed in ApplyPlayerDefaultSteering
 D_00263740	g_steeringRampProfileSlow	RampProfile blended toward D_00263750 by ground-speed fraction t in ApplyPlayerDefaultSteering; used alone off the ground (comment there)
 D_00263750	g_steeringRampProfileFast	the other end of the BlendRamp in ApplyPlayerDefaultSteering (t grows with speed)
 D_00263760	g_steeringBlendBySpeedCurve	EvalCurve3 curve turning the ground speed into the blend fraction t of the two steering ramp profiles
 D_00263770	g_steeringBlendByLeanCurve	EvalCurve3 curve of f634 whose result scales the ramp's maxSpeed and endSpeed in ApplyPlayerDefaultSteering
 D_00263780	g_turnTowardRotationRates	rate vector passed to TurnColliderTowardRotation for state 0x38 (read)
+D_00263790	g_rollSpinGain	(0, 2.5, 0): StepPlayer in the roll sub-states multiplies it by stickLevel and passes it as the gain of SteerColliderTowardRotation toward the roll's angular velocity (g_rollSpeed)
+D_002637A0	g_keySceneStopGain	(0, 5, 0): StepPlayer in PLAYER_STATE_KEY_SCENE, after 0.25 s, cancels gravity and passes it as the velocity gain (turn) of SteerColliderTowardPosition toward a zero velocity
+D_002637B0	g_hurtContactFriction	1.0: ComputePlayerSlideRates gives it as the friction in PLAYER_STATE_HURT (with bounce 0 in sub-states 0x28 and 0x31, else g_hurtContactBounce)
+D_002637B4	g_hurtContactBounce	0.3: ComputePlayerSlideRates gives it as the bounce in PLAYER_STATE_HURT except in sub-states 0x28 and 0x31
+D_002637B8	g_standContactFriction	1.5: ComputePlayerSlideRates gives it as the friction (bounce 0) of a contact the player can stand on (descriptor slot 90), except on a sliding rail
+D_002637BC	g_hurtContactLimitRate	2.0: ClampPlayerContactLimit in PLAYER_STATE_HURT, flags 0x10 and 1, lowers the contact limit to -mass * gravity.z * dt * it
+D_002637C0	g_hurtContactLimitScale	{0.1, 2.0, 0}: ClampPlayerContactLimit in PLAYER_STATE_HURT, flag 0x10 without 1, lowers the contact limit to -mass * gravity.z * [0]
+D_002637CC	g_keyEffectScale	[inference] 0.876: HandlePlayerNotification message 0x13E starts an effect 0x1A per found key (keysFound) at the trail source with it as the scale argument of m00; message 0x140 starts the effects back from the key holders with 1 / it
 D_002637D0	g_spinTargetRateDefault	50: spinTargetRate as a float in the 0x13C case when subState is not 8
 D_002637D4	g_spinTargetRateSubState8	100: spinTargetRate as a float in the 0x13C case when subState is 8
 D_002637D8	g_motionLookaheadTime	the time step (0.1 s) TransformPointAtTime moves a point by and the divisor of the velocity estimate (player.cpp around 1415)
 D_002637DC	g_followPullRange	distance divisor (1000) clamped to 1 before the EvalCurve3 of the pull strength; also scales the turn input (player.cpp 1389, 1419)
+D_002637E0	g_followPullOffset	20: PosePlayerTargetPart sets the rig attachment's x and y to the horizontal motion of what the player rides (in the heading frame) normalised, times it, times the pull factor g of g_followPullCurve
+D_002637E4	g_followPullDrop	-7.5: the z of the same rig attachment offset is it times g (PosePlayerTargetPart)
+D_002637E8	g_followPullArmScale	{0.5, 0}: PosePlayerTargetPart with no cane mode gives the two arm attachments (f2504 on armPartA, f2508 on armPartB) the rig attachment offset times [0]
 D_002637F0	g_followPullCurve	EvalCurve3 curve of the clamped distance ratio, giving the pull factor g (player.cpp 1419)
+D_00263800	g_railWalkAttackRigOffset	(-20, 5, -25): PosePlayerTargetPart on a rail that does not slide, in PLAYER_CANE_MODE_ATTACK_A/B: the rig pose source's offset before it is turned about g_railWalkAttackRigPivot by the feet's tilt
+D_00263810	g_railWalkAttackRigAngles	(0, -0.6, 0.5): the Euler angles PosePlayerTargetPart gives BuildEulerRotationMatrix for the rig pose source in the same case
+D_00263820	g_railSlideAttackRigOffset	(-20, 5, -25): the rig pose source's offset PosePlayerTargetPart sets on a sliding rail (Rail::slides) in PLAYER_CANE_MODE_ATTACK_A/B
+D_00263830	g_railSlideAttackRigAngles	(0, -0.6, 0.5): the Euler angles of the rig pose source in that case
+D_00263840	g_railWalkAttackRigPivot	(0, 0, -100): the point PosePlayerTargetPart turns g_railWalkAttackRigOffset about (about the y axis): pivot + rotate(offset - pivot)
+D_00263850	g_railWalkAttackTiltScale	-0.5: the angle of that turn is it times ArctangentOfRatio(height of footPartA over footPartB, g_railWalkFootSpan)
+D_00263854	g_railWalkFootSpan	100: the run of that arctangent: PosePlayerTargetPart tilts the rig by the feet's height difference over it
 D_00263858	g_hookTurnRamp	ramp profile for ApproachValueClampingVelocity of f1098 (player.cpp 1392)
+D_00263870	g_followPullFootCurve	(0, 0.5, 0): PosePlayerTargetPart evaluates it (EvalCurve3) at each foot attachment's offset z and keeps the rig attachment's z at or below the results
+D_00263880	g_footProbeTopOffset	50: MeasurePlayerFootProbe starts the probe segment it gives CollectBoundsSpans this far above the sampled foot point (along g_unitZVector)
+D_00263884	g_footProbeBottomOffset	-50: MeasurePlayerFootProbe ends that probe segment this far along g_unitZVector (below the point)
 D_00263888	g_scaleApproachRamp	RampProfile for ApproachValueWithRamp of f2724/f2728 (player.cpp 1686, 1689)
+D_00263894	g_invisibleOuterFadeScale	0.35: BlendPlayerPose eases outerFadeScale to it over 0.5 s in PLAYER_CONTEXT_MODE_INVISIBLE while HasNoAlertedAgentSquad holds
+D_00263898	g_invisibleInnerFadeScale	0.0: the target BlendPlayerPose ramps innerFadeScale toward (g_scaleApproachRamp) in that case; 1 otherwise
 D_002638A0	g_spinRampParams	SpinRampParams passed to ApproachValueWithRamp to return the spin angle f2434 to a full turn (player.cpp 1829)
 D_002638B8	g_cameraPoseMaxOffset	75: upper clamp of the camera pose z relative to the player's pos.z (zhi)
 D_002638BC	g_cameraPoseMinOffset	-325: lower clamp of the camera pose z relative to the player's pos.z (zlo)
 D_002638C0	g_cameraHeightMaxOffset	-50: upper clamp of cameraHeight relative to the player's pos.z
 D_002638C4	g_cameraHeightMinOffset	-350: lower clamp of cameraHeight relative to the player's pos.z
 D_002638C8	g_cameraHeightStartOffset	-300 in [0]: cameraHeight is set to pos.z plus it
+D_002638D0	g_standPoseWeightCurve	(1.5, -0.5, 0): CapturePlayerPose in PLAYER_STATE_STAND evaluates it at |v160.z|, clamps it to g_unitRange and multiplies pose->weight by it
 D_002638E0	g_pivotApproachRamp	RampProfile for ApproachPointWithRamp moving v2530 to the origin (player.cpp 2170)
 D_002638F0	g_heightApproachRamp	RampProfile for ApproachValueWithRamp following the height z (player.cpp 2152)
 D_00263900	g_forceApproachRamp	RampProfile for ApproachValueWithRamp of the force stored at 0x300 of f2678 (player.cpp 2365)
 D_00263910	g_playerCallbackWindow	0.15: ControlPlayer runs the player's callback while g_gameTime is within it of f2734
 D_00263918	g_positionApproachRamp	RampProfile for ApproachPointWithRamp moving v24D0 to the origin (player.cpp 3036)
 D_00263924	g_uprightThreshold	0.9: the player's rot z axis must have z above it for the branch of state code at player.cpp 3088
+D_00263928	g_rollEndSpinThreshold	[inference] {8, 0}: UpdatePlayer in PLAYER_SUBSTATE_ROLL_END, once upright (g_uprightThreshold), puts the player in PLAYER_SUBSTATE_FALL when the horizontal length of v160 (the spin the roll start sets through slot m21) is under [0]
 D_00263930	g_stateFallbackChain	16-entry table of states: ChoosePlayerState walks it from state 0x24 on to fall back when a node is missing
+D_00263970	g_hurtChainGravity	(0, 0, -750): SetPlayerState entering PLAYER_STATE_HURT sets the gravity of tailChain and secondChain to it
+D_00263980	g_waterChainGravity	(0, 0, 500): SetPlayerState entering PLAYER_SUBSTATE_DEATH_DROWN or WATER_SURVIVE sets tailChain's gravity to it (upward)
+D_00263990	g_railReverseFacingDot	-0.2: SetPlayerState entering PLAYER_CONTEXT_MODE_RAIL sets trackReversed when the dot of the rail's horizontal tangent with the player's facing (m110.r[0]) is under it
+D_00263994	g_soundEffect50Volume	1.0: the volume (fc) of StartSoundEffect(0x50) when SetPlayerState enters PLAYER_SUBSTATE_LEAP_TO_SPIRE or LEAP_TO_RAIL
+D_00263998	g_soundEffect50Pitch	0.5: the pitch (fd) of the same StartSoundEffect(0x50) call
 D_0026399C	g_jumpAttackStrikeDuration	0.25: entering PLAYER_SUBSTATE_JUMP_ATTACK sets caneModeEndTime to the game time plus this (player.cpp)
+D_002639A0	g_knockedTurnCurve	(-1, 0.004, 0): SetPlayerState entering PLAYER_SUBSTATE_DEATH_KNOCKED while moving backward faster than 250 turns the heading toward the reverse of the velocity by this quadratic of the horizontal speed, clamped to g_unitRange
+D_002639B0	g_rollHeadingStartSpeed	{150, -0.75}: SetPlayerState entering PLAYER_SUBSTATE_ROLL with a ground speed under [0] starts the roll along the heading at g_rollMinStartSpeed instead of along the velocity
+D_002639B8	g_freezeShockedAnimation	0, never written: SetPlayerState entering PLAYER_SUBSTATE_HURT_SHOCKED or HURT_BURNED starts the animation at speed 0 when it is nonzero
+D_002639C0	g_targetArcEndOffset	(0, 0, 75): ComputeTargetArc adds it to the target point for the arc's end, except for the classes below
+D_002639D0	g_hookArcEndOffset	(0, 0, -225): ComputeTargetArc's end offset for a target of class 0x76 (HookSpot): the arc ends below the hook
+D_002639E0	g_targetVectorArcBackOffset	{-75, 0}: for a target of class 0x70 (TargetVector) ComputeTargetArc's end offset is the path frame's x axis (PlaceOnPathAt) times [0]
 D_002639E8	g_targetArcDurations	nine candidate durations the target-arc search in player.cpp (around 5303) tries in turn, keeping the one with the lowest score
 D_00263A10	g_hitRingOffsets	eight 2D offsets (radius 40, every 45 degrees) added to the hit point to probe around it
 D_00263A90	g_searchBoxMargin	200,200,200: subtracted from the low corner and added to the high corner of a search box
+D_00263AA0	g_landingCrowdCostCurve	(400, -1, 0): ScoreTargetCandidate evaluates it at each listed object's distance from the landing point less its radius3D0, clamps to g_landingCrowdCostRange and keeps the largest as the score
+D_00263AB0	g_landingCrowdCostRange	{0, 1000}: the low and high ScoreTargetCandidate clamps g_landingCrowdCostCurve to
+D_00263AC0	g_clockwerkFourthBlendWeight	0.0: UpdateClockwerkBoss in CLOCKWERK_BOSS_MODE_FLY sets flightBlend's item 3 weight to it and scales the other three by 1 - it; in hover it scales hoverBlend's weights by 1 - it too
 D_00263AC8	g_jetpackLinks	26-entry link table StartJetpack (class 0x1B) installs through func_00124DF8
+D_00263C20	g_jetpackAnchorPositionGain	(0, 20, 0): StepJetpack in the fly and fall modes passes it as the position gain (pull) of SteerColliderTowardPosition toward the anchor or its own position
+D_00263C30	g_jetpackAnchorVelocityGain	(0, 10, 0): the velocity gain (turn) of that SteerColliderTowardPosition call in StepJetpack
+D_00263C40	g_jetpackRotationGain	(25, 0, 0.5): the gain StepJetpack passes to TurnColliderTowardRotation toward m620
 D_00263C4C	g_jetpackLeanSmoothing	0.7: UpdateJetpack blends the new aim deltas with the stored f704/f708 as k*new + (1-k)*old
 D_00263C50	g_jetpackButtonWindow	0.15 s: ControlJetpack calls the m50 method while less than this time has passed since the 0x40 pad button was pressed (f6DC)
 D_00263C58	g_jetpackAimBoundsRamp	RampProfile ControlJetpack approaches the low and high bounds of the aim range with
@@ -1005,7 +1078,13 @@ D_00263CF0	g_jetpackTiltCoefficients	quadratic of the horizontal speed giving th
 D_00263D00	g_jetpackTiltLimits	{0, 0.3}: ClampBetween bounds of the tilt angle
 D_00263D08	g_jetpackPartRotationRamp	RampProfile the two child parts' rotations approach their targets with (ApproachRotationWithRamp)
 D_00263D18	g_jetpackAimRotationRamp	RampProfile the aiming part's rotation approaches its target with
+D_00263D30	g_jetpackHurtTintFadeCurve	(1, 0, -0.75): ApplyJetpackHurtTint evaluates it at half the time since pulseFadeStart (0 in JETPACK_MODE_CHARM_HIT) and clamps to g_unitRange: the tint's fade
+D_00263D40	g_jetpackHurtTintPulseCurve	(0.7, 0.3, 0): ApplyJetpackHurtTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the colour toward 0x800000A0
 D_00263D58	g_clockwerkBossLinks	13-entry link table StartClockwerkBoss (class 0x4A) installs through func_00124DF8
+D_00263DF4	g_clockwerkBlendLookaheadTime	0.5: UpdateClockwerkBoss takes its frame's velocity this many seconds ahead (ComputeObjectFrameAtTime) for the flight and hover blend weights
+D_00263DF8	g_clockwerkFlyBlendSpeed	[inference] 1250: UpdateClockwerkBoss in CLOCKWERK_BOSS_MODE_FLY divides that velocity's local x by it, clamps to -1..1 and splits it into flightBlend items 0 (positive) and 2 (negative), item 1 taking the rest
+D_00263DFC	g_clockwerkHoverBlendSpeedX	[inference] 750: UpdateClockwerkBoss in hover divides the local x by it, clamped to 0..1, for hoverBlend item 1
+D_00263E00	g_clockwerkHoverBlendSpeedY	[inference] 750: UpdateClockwerkBoss in hover divides the local y by it, clamped to -1..1, for hoverBlend items 2 (positive) and 3 (negative)
 D_00263E04	g_clockwerkHeadEndingDelay	the float 3.0 that UpdateClockwerkHead compares the time elapsed since the object's start time against
 D_00263E08	g_clockwerkHeadLinks	the three-entry table StartClockwerkHead hands to func_00124DF8
 D_00263E2C	g_clockwerkHeadStateRequest	clockwerk_boss.cpp resets it to -1, sets it to 2 when the countdown reaches 0, and passes it to SetClockwerkHeadState when it is not -1
@@ -1014,12 +1093,40 @@ D_00263E38	g_queueGoalReachDistance	entry-queue completion test for the case tha
 D_00263E3C	g_queuePathReachTolerance	entry-queue completion test for case 7: |f2410 - f64| below it (entry_queue.cpp 443)
 D_00263E40	g_entrySubState2Delay	0.2: seconds in subState 2 before the entry queue lets the player pick a target
 D_00263E44	g_entrySubState3Delay	0.5: seconds in subState 3 before the entry queue lets the player pick a target
+D_00263E50	g_jumpSubStateDuration	0.15: UpdatePlayerInAir moves PLAYER_SUBSTATE_JUMP on to JUMP_RISE once g_gameTime - subStateStartTime exceeds it (to FALL sooner when falling)
+D_00263E54	g_airFaceVelocitySpeed	300: UpdatePlayerInAir with no cane mode (sub-states other than 0, 7, 8, 12, 13) turns the heading to the velocity when the horizontal speed is over it
+D_00263E58	g_airAccelGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the force along the horizontal velocity when the wanted ground velocity v2290 is ahead of the current speed
+D_00263E5C	g_airBrakeGain	3.5: StepPlayerInAir, sub-states other than JUMP: the gain of that force when v2290 is behind the current speed
+D_00263E60	g_airSideGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the sideways force toward v2290
+D_00263E64	g_jumpAirAccelGain	60: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the force along the velocity when v2290 is ahead of the current speed
+D_00263E68	g_jumpAirBrakeGain	20: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of that force when v2290 is behind
+D_00263E6C	g_jumpAirSideGain	10: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the sideways force toward v2290
+D_00263E70	g_jumpStickFullWindow	0.07: UpdatePlayerInAir, jumpStickPhase 0: when the stick has not reached full within it of jumpStartTime, steerKeepsDirection is set
+D_00263E74	g_jumpStickTapDuration	0.3: UpdatePlayerInAir, jumpStickPhase 1: releasing a full stick held for less than it (since stickFullTime) sets steerKeepsDirection
+D_00263E78	g_airFallSpeedLimit	-750: StepPlayerInAir (not LAUNCHED) adds a lift when v150.z is under it * sqrt(gravityScale)
+D_00263E7C	g_airFallLimitGain	5: that lift is (g_airFallSpeedLimit * sqrt(gravityScale) - v150.z) * it (StepPlayerInAir)
 D_00263E80	g_jumpKind1SpeedBase	700: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 1
 D_00263E84	g_jumpApexHeight	245: ComputePlayerJumpVelocity (kinds 0 and 2) aims for an apex this far above the ground contact point
 D_00263E88	g_jumpKind3SpeedBase	900: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 3
 D_00263E8C	g_jumpKind4SpeedBase	800: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 4
+D_00263E90	g_launchedVelocityGain	(0, 5, 0): StepPlayerInAir in PLAYER_SUBSTATE_LAUNCHED passes it as the velocity gain of SteerColliderTowardPosition toward v2290 plus the stick's offset
+D_00263EA0	g_diveCollectionVelocityGain	(0, 10, 0): StepPlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION passes it as the velocity gain of SteerColliderTowardPosition toward zero (then straight down after marker 0x1BA)
+D_00263EB0	g_doubleJumpLeapDelay	{0.4}: ControlPlayerInAir in PLAYER_SUBSTATE_DOUBLE_JUMP looks for a leap target only once g_gameTime - subStateStartTime passes [0]
 D_00263EC0	g_probeSegmentEndpoints	22 points (11 pairs) TestProbeSegmentsAgainstColliders transforms by the probe matrix two at a time (player_state2.cpp 467)
+D_00264020	g_ledgeClearanceBack	60: FindPlayerLedgeContact skips a ledge when the contact point moved back by it times the ledge offset and up by g_ledgeClearanceHeight is inside the other tree (FindPlaneTreeNodeForPoint)
+D_00264024	g_ledgeClearanceHeight	70: the height along g_unitZVector of that test point in FindPlayerLedgeContact
+D_00264028	g_diveLandingRadius	300: SendDiveLandingEvents gathers colliders in a sphere of it, and only aim spots and colliders within it of the ground contact point (g_coinSearchRadius under a coin) get the ATTACK_KIND_DIVE_LANDING event
 D_0026402C	g_coinSearchRadius	the larger range used in place of D_00264028 when an ancestor of the object is a coin (PICKUP_CLASS_COIN, player_state2.cpp)
+D_00264030	g_diveLandingPushSpeed	1000: SendDiveLandingEvents gives each event the direction away from the ground contact point times it as its velocity
+D_00264034	g_diveLandingStrengthPerMass	3000: SendDiveLandingEvents gives each event the player's mass times it as its strength
+D_00264038	g_diveLandingHeightBand	{-150, 150}: SendDiveLandingEvents takes only what overlaps the ground contact point's z plus [0] to plus [1]
+D_00264040	g_jumpAttackLandDelay	0.35: UpdatePlayerInAir leaves PLAYER_SUBSTATE_JUMP_ATTACK on ground contact only once g_gameTime - subStateStartTime exceeds it
+D_00264044	g_diveLandingDelay	0.35: UpdatePlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION sends the dive landing events (SendDiveLandingEvents) on ground contact only once g_gameTime - subStateStartTime exceeds it
+D_00264048	g_leapMaxVelocityChange	[inference] {10000, 0}: UpdatePlayerInAir drops a leap (sub-states 9 to 15) to PLAYER_SUBSTATE_FALL when the Hermite path's mean acceleration (now and at the end) times the time left exceeds [0]
+D_00264050	g_upwardBoostCurve	(682, 0.5, 0): ComputeUpwardBoostVelocity's quadratic of the velocity's z, clamped to g_upwardBoostRange (never below the original z)
+D_00264060	g_upwardBoostRange	{-FLT_MAX, 682}: the clamp of g_upwardBoostCurve in ComputeUpwardBoostVelocity
+D_00264070	g_upwardBoostUnitSlopeCurve	(682, 1, 0): ComputeUpwardBoostVelocityUnitSlope's quadratic of the velocity's z, clamped to g_upwardBoostUnitSlopeRange
+D_00264080	g_upwardBoostUnitSlopeRange	{-FLT_MAX, 682}: the clamp of g_upwardBoostUnitSlopeCurve in ComputeUpwardBoostVelocityUnitSlope
 D_00264088	g_pointObjects	the list head RegisterPointObject and UnregisterPointObject append to and unlink from for the 0x80 class (ClearPointObjectList empties it)
 D_00264098	g_triangleGroupGrey	the colour (0xBF, 0xBF, 0xBF, 0x7F) DrawTriangleGroups gives the groups of kinds 3 and 4
 D_002640A0	g_triangleGroupBlue	the colour (0x00, 0x87, 0xFF, 0x7F) DrawTriangleGroups gives the other groups
@@ -1027,6 +1134,14 @@ D_002640A4	g_coloredTriangleSet	the single object InitColoredTriangles (class 0x
 D_002640B0	g_modeWalkerLinks	the ten-entry ObjectLink table StartModeWalkerObject passes to ResolveObjectLinks
 D_00264128	g_walkerButtonPressWindow	0.15: the walker mode acts while g_gameTime - buttonPressTime is under it
 D_00264130	g_walkerRotationRamp	RampProfile for ApproachRotationWithRamp on the walker's rotation
+D_0026413C	g_modeWalkerAimShare	0.5: ControlModeWalker gives the fBD0 attachment this fraction of fBC0's turned offset (rotated vBE0 minus vBE0) and of its rotation's angle (BuildAxisAngleMatrix(k, it * angle))
+D_00264140	g_modeWalkerSpringRampCurve	(0, 2, 0): UpdateModeWalkerObject evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales fBCC's position and rotation springs by it
+D_00264150	g_modeWalkerPositionSpring	6: UpdateModeWalkerObject gives SetScaledPositionSpring(fBCC) the ramp times it
+D_00264154	g_modeWalkerRotationSpring	3: UpdateModeWalkerObject gives SetScaledRotationSpring(fBCC) the ramp times it
+D_00264160	g_modeWalkerTintFadeCurve	(1, 0, -0.75): ApplyModeWalkerTint evaluates it at half the time since pulseFadeStart (0 in mode 2), clamped: the tint's fade
+D_00264170	g_modeWalkerTintPulseCurve	(0.7, 0.3, 0): ApplyModeWalkerTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the colour toward 0x800000A0
+D_00264180	g_modeWalkerLaunchPoint	(-300, 0, 200): LaunchPlayerFromModeWalker takes it from the walker's frame to the world as the point the player is thrown to
+D_00264190	g_modeWalkerLaunchApexHeight	150: LaunchPlayerFromModeWalker gives it to ComputeColliderJumpVelocity as the height the throw rises above the higher end
 D_00264198	g_walkerAimRateRamp	RampProfile for ApproachValueWithRamp on rateX and rateY
 D_002641A4	g_walkerAimRateScale	1.5: rateX and rateY times dt times it are added to aim[0], aim[1]
 D_002641A8	g_walkerAimDistanceRamp	RampProfile that moves aim[2] toward the farther of the far plane and the nearest hit
@@ -1035,12 +1150,16 @@ D_002641C4	g_walkerSpinRate	3.0: g_gameTime times it is the angle of the matrix 
 D_002641C8	g_walkerQuadTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
 D_002641F0	g_walkerQuadCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
 D_00264230	g_pathSpeedColliderLinks	the two ObjectLink entries StartPathSpeedCollider passes to ResolveObjectLinks
-D_00264250	g_pathSpeedColliderRotationRamp	RampProfile MoveC24Object approaches the object's rotation with
+D_00264250	g_pathSpeedColliderRotationRamp	RampProfile MovePathSpeedCollider approaches the object's rotation with
 D_00264260	g_lightingChangeFrame	set to the frame count D_002622CC whenever a lighting setting changes (NoteConeVolumeLightingChange, func_001DD5F8 and func_001DD610 for the world's +0x1D6C and +0x1D68); func_00166690 reads it
 D_00264264	g_lightCount	the number of cone volumes UploadLightVolumes sorted into g_sortedLights this frame
 D_00264268	g_sortedLights	256 cone volume pointers: the world's lights in the order of CompareObjectsForSort (UploadLightVolumes fills it)
 D_00264668	g_lightGroupCount	the index of the last run in g_lightGroups (UploadLightVolumes keeps it below 16, CollectLightsForSphere walks to it)
 D_00264670	g_lightGroups	16 runs of g_sortedLights of one kind each (struct LightGroup): first light, count, flags and the kind CollectLightsForSphere tests them with
+D_00264770	g_defaultAimYawCurve	(0, 1, 0): InitAim copies it into v50, the quadratic applied to the yaw toward the target (the identity)
+D_00264780	g_defaultAimYawLimits	{-FLT_MAX, FLT_MAX}: InitAim copies it into p60, the low and high the yaw is clamped to
+D_00264790	g_defaultAimPitchCurve	(0, 1, 0): InitAim copies it into v70, the quadratic applied to the pitch (the identity)
+D_002647A0	g_defaultAimPitchLimits	{-1, 1}: InitAim copies it into p80, the low and high the pitch is clamped to
 D_002647A8	g_iopModuleNames	six module file names (sio2man.irx ... 989snd.irx) that LoadIopModules passes in turn to func_00140B60
 D_002647C0	g_startupInitializers	29 function pointers that RunStartupInitializers walks at start-up (tables.tsv: data table of 29 methods)
 D_00264840	g_surfaceFriction	thirteen weight and value pairs, one per surface kind, that GetSurfacePairFriction combines
@@ -1051,10 +1170,15 @@ D_00264950	g_muggshotBossClipIds	the three animation ids StartMuggshotBoss resol
 D_00264960	g_muggshotBossGaugeTargets	the 6 GaugeTarget records copied to front memory into fE24 (CopyToFrontMemory(0x48, ...), 107)
 D_002649B0	g_muggshotBossBlockerKinds	the five object kinds IsMuggshotBossBlocker tests the query's object against (muggshot_boss.cpp 217)
 D_002649C4	g_bossNearestHitRange	150: range passed to FindNearestHitObject
+D_002649C8	g_muggshotBossAimLookaheadTime	0.25: HasMuggshotBossClearLine, when the line to the target is blocked, tests it again to where the target will be this many seconds ahead (ComputeObjectFrameAtTime)
+D_002649D0	g_muggshotBossLeadTimeLimits	{0, 0.25}: UpdateMuggshotBossState in state 14 blends the most lead time from [0] (level factor 1) to [1] (level factor 0) and aims at where the target will be after the smaller of it and the distance's lead
 D_002649D8	g_muggshotBossPhaseEndStates	the state AdvanceMuggshotBossPhase gives ChangeAgentState for each phase index fE28 (368)
 D_002649E8	g_muggshotBossRetreatStages	the value AdvanceMuggshotBossPhase stores in fE3C for the phase index (370)
 D_00264A00	g_bossNearCurve	QuadraticCurve evaluated at dist and limited to 0..1 for the boss's near factor
 D_00264A10	g_bossFarCurve	QuadraticCurve evaluated at dist and limited to 0..1 for the boss's far factor
+D_00264A20	g_muggshotBossTurnBlendCurve	(1.3, -0.2546, 0): UpdateMuggshotBossState in state 12 evaluates it at |facing - heading|, clamps to g_unitRange and multiplies the weight it gives SetPlayerBlendWeights by it
+D_00264A34	g_muggshotBossShotHeight	20: HandleMuggshotBossNotification (0x442, 0x443) in MUGGSHOT_STAGE_FIGHT_1 and FIGHT_2 sets the launched pool object's target z to the boss's z plus it
+D_00264A38	g_muggshotBossShotRaise	20: HandleMuggshotBossNotification in MUGGSHOT_STAGE_FIGHT_3 adds it to the launch point's z for the launched pool object's target
 D_00264A40	g_memoryCard	the one MemoryCard record that the memory-card functions of memory_card.cpp take as their first parameter
 D_0026998C	g_cardSlotInAction	the card slot UpdatePauseMenu sets when a slot is confirmed on pages 11 and 16 (before page 0x12) and clears when the background job of page 19 finishes
 D_00269990	g_backgroundJob	the one BackgroundJob record: func_0018B5C0 sets it up, func_0018B670 starts a job on it and func_0018B770 asks whether its thread still runs; the memory-card code is its only user
@@ -1096,7 +1220,7 @@ D_0026A108	g_turretControlChoiceTexts	the two texts for the turrets' up directio
 D_0026A110	g_jetPackControlChoiceTexts	the two texts for the jet pack's up direction of choice 26, chosen by bit 0x800 of the save's f19EC
 D_0026A118	g_pauseStreamKey	8-word record BuildPauseMenuPage passes to OpenKeyRecord when page 20 opens and no stream voice runs
 D_0026A138	g_choiceTextSets	27 records (count, texts), one per item id; BuildPauseMenuPage copies the text of the choice's current state into that item's label buffer in g_menuChoiceLabels
-D_0026A210	g_pauseMenuBoxStyle	MenuBoxStyle(15) that InitPauseMenu stores as the menu's frame (self->frame) and DrawPauseMenu reads the colour of
+D_0026A210	g_pauseMenuBoxStyle	the frame style (FrameStyle, '-', padding 15, scale 0.6) that InitPauseMenu stores as the menu's frame (self->frame) and DrawPauseMenu reads the colour of
 D_0026A22C	g_screenAdjustRateX	5.0: the speed UpdatePauseMenu moves the screen position's x at on the screen-position page (analog difference times it)
 D_0026A230	g_screenAdjustRateY	record {2.0, 0}: UpdatePauseMenu moves the screen position's y at its first element times the analog difference
 D_0026A238	g_pauseMenuItems	the item list (8 entries) of the first page "Paused" in g_pauseMenuPages
@@ -1122,12 +1246,31 @@ D_0026A71C	g_swampSkiffFloorPushStrength	4000: pushStrength set at init and whil
 D_0026A720	g_swampSkiffMaxFuelShots	5: the most UpdatePiranhaAgent lets the gauge collider's count at 0x67C reach
 D_0026A728	g_swampSkiffLoadLinks	the one-entry ObjectLink table LoadSwampSkiff installs
 D_0026A738	g_swampSkiffStartLinks	the 13-entry ObjectLink table StartSwampSkiff installs
+D_0026A7D8	g_swampSkiffTurnGain	(7, 0, 0.1, 0, 0, 0): StepSwampSkiff passes it to TurnColliderTowardRotation toward the heading tilted to groundNormal
+D_0026A7F0	g_swampSkiffDriveTurnCurve	(3, -2, -1): StepSwampSkiff evaluates it at |turn to the heading|, limited to g_unitRange: the driving force is full when facing and none past 1 radian
+D_0026A800	g_swampSkiffAirborneTime	{0.25}: StepSwampSkiff divides the time since lastGroundTime by .x for the phase of g_swampSkiffAirborneDriveCurve
+D_0026A810	g_swampSkiffAirborneDriveCurve	(1.2, -1.2, 0): StepSwampSkiff evaluates it at that phase, limited to g_unitRange, and scales the driving and drag forces by it (they fade out off the ground)
+D_0026A820	g_swampSkiffProbeTop	60: UpdateSwampSkiff starts each ground probe's segment (GatherCollidersInBox, FindNearestSpanObject) this far above the probe point
+D_0026A824	g_swampSkiffProbeBottom	-30: UpdateSwampSkiff ends each ground probe's segment this far along z from the probe point (below it)
+D_0026A828	g_swampSkiffTorchLookaheadTime	0.25: FindUnlitTorchAhead moves the skiff ahead by v150 times it and takes each torch anchor's target frame that many seconds ahead (ComputeObjectFrameAtTime)
+D_0026A82C	g_swampSkiffTorchMaxAngle	0.7: FindUnlitTorchAhead skips a torch whose direction from the skiff is more than it (radians) off the heading
 D_0026A830	g_swampSkiffTorchSearchRange	250: starting value of the nearest-distance search
 D_0026A834	g_swampSkiffTorchLightDelay	0.25: seconds after pickTime before a held pick is handled
 D_0026A838	g_piranhaSpawnInterval	0.5: added to the time to give nextPlaceTime
 D_0026A83C	g_swampSkiffContactBounce	0.2: written to out->bounce
 D_0026A840	g_swampSkiffContactFriction	0.1: written to out->friction
+D_0026A844	g_swampSkiffContactNormalGainBias	1.3: ApplySwampSkiffAttachedSetContact scales g_swampSkiffContactVelocityGain by it plus the depth for the velocity along the contact normal
+D_0026A850	g_swampSkiffContactVelocityGain	(0, 3, 0): ApplySwampSkiffAttachedSetContact's gain of SteerColliderTowardPosition toward the set's point velocity: times (g_swampSkiffContactNormalGainBias + depth) along the normal, times depth across, times the drag factor
+D_0026A860	g_swampSkiffContactSpinGain	(0, 0.75, 0): ApplySwampSkiffAttachedSetContact's gain of SteerColliderTowardRotation toward no spin: times depth along the normal, unscaled across, times the drag factor
+D_0026A870	g_piranhaMaxAcceleration	{5000}: StepPiranhaAgent clamps its acceleration toward the heading velocity to .x times the factor of g_piranhaAccelTurnCurve
+D_0026A880	g_piranhaAccelTurnCurve	(3, -2, -1): StepPiranhaAgent evaluates it at |turn to the heading|, limited to g_unitRange, for the most acceleration
 D_0026A890	g_piranhaWanderMinDistance	UpdatePiranhaAgentGoal picks a random graph point only if it is farther than it from the agent (swamp_skiff.cpp 1163, 1192)
+D_0026A8A0	g_piranhaAnimSpeedCurve	(1.8, -0.00025, 0): UpdatePiranhaAgentState in state 12: the animation speed as a quadratic of the ground distance to the active collider at assist level 0 (blended toward g_piranhaAssistAnimSpeedCurve by assistLevel)
+D_0026A8B0	g_piranhaAnimSpeedRange	{1.1, 1.6}: the clamp of that animation speed at assist level 0 (blended toward g_piranhaAssistAnimSpeedRange)
+D_0026A8C0	g_piranhaAssistAnimSpeedCurve	(1.4, -0.005, 0): UpdatePiranhaAgentState's animation speed curve at full assist level
+D_0026A8D0	g_piranhaAssistAnimSpeedRange	{0.9, 1.2}: the clamp of that animation speed at full assist level
+D_0026A8D8	g_piranhaLoseSightDistance	2000: CanPiranhaAgentSeeTarget clears nearCollider when the skiff is farther than it on the ground plane
+D_0026A8DC	g_piranhaSightDistance	1100: CanPiranhaAgentSeeTarget sets nearCollider when the skiff comes nearer than it
 D_0026A8E0	g_tikiTorchLinks	the 3-entry ObjectLink table StartTikiTorch installs
 D_0026A904	g_swampSkiff	the one class 0x18 gauge collider: InitSwampSkiff stores itself here and EndSwampSkiffOnTimeout reads its walker at 0x6B8 through it
 D_0026A910	g_objectSetPushSpeed	100.0: UpdateObjectSet adds this much along the horizontal direction away from the target to the target's velocity for the object's new velocity (m20)
@@ -1220,6 +1363,7 @@ D_0026DD48	g_hitCountCaptionA	caption StartHitCountCollider points at self+0x690
 D_0026DFC8	g_hitCountCaptionB	caption StartHitCountCollider points at self+0x694 with rate 4.0; shown with g_hitCountCaptionA
 D_0026E248	g_gaugeBarElement	the screen element of t217d.h that is a filled bar following a value and flashing a letter (GaugeBar), shown and hidden by SetElementStackState
 D_0026E4E0	g_swampSkiffFuelCaption	caption ShowSwampSkiffDisplays shows with g_minigameCountCaption and g_timerElement while the walker is in state 0x3F3
+D_0026E744	g_swampSkiffFuelCaptionTarget	the address of g_swampSkiffFuelCaption's target field (0x26E4E0 + 0x264, CounterCaption::target): HandleSwampSkiffNotification stores &fuelShots there at SWAMP_SKIFF_STAGE_PLAYING, as it sets g_minigameCountCaption.target
 D_0026E760	g_timerElement	the on-screen timer object of t217d.h (TimerElement: counts up or down, minutes and seconds); UpdateBestTimeState reads its time
 D_0026E9F8	g_timerCaption	the screen element t217d.h documents as the caption of the timed sprint (SprintCaption)
 D_0026EC58	g_timerCaptionState	g_timerCaption's state word (SprintCaption::state at +0x260, given its own label by the split): SetBestTimeState sets it, 2 while a Master Thief Sprint runs; the pause menu offers "Restart Sprint" only then, checkpoints are not saved (UpdateFlaggedObject) and lucky charm pickups are removed (RemoveLuckyCharmPickups)
@@ -1261,18 +1405,18 @@ D_002743B4	g_gaugeBarY	bar y at scale 1 (8): InitGauge stores it times the scale
 D_002743B8	g_gaugeBarWidth	bar width at scale 1 (26): InitGauge stores it times the scale in barW
 D_002743BC	g_gaugeBarHeight	bar height at scale 1 (340): InitGauge stores it times the scale in barH
 D_002743C0	g_gaugeFillRamp	RampProfile DrawGauge approaches the fill level fillTarget with (ApproachValueWithRamp on self->fill)
-D_002743D0	g_framedElementStyle	TextStyle InitFramedElement stores as the frame of its element (and DrawGauge uses); built by ConstructScreenTextStyles
-D_002743F0	g_pointerCaptionStyle	TextStyle InitPointerTextCaption stores as its frame; built by ConstructScreenTextStyles
-D_00274410	g_copiedCaptionStyle	TextStyle InitCopiedTextCaption stores as its frame; built by ConstructScreenTextStyles
+D_002743D0	g_framedElementStyle	the frame style (FrameStyle) InitFramedElement stores as the frame of its element (and DrawGauge uses); built by ConstructScreenTextStyles
+D_002743F0	g_pointerCaptionStyle	the frame style (FrameStyle) InitPointerTextCaption stores as its frame; built by ConstructScreenTextStyles
+D_00274410	g_copiedCaptionStyle	the frame style (FrameStyle) InitCopiedTextCaption stores as its frame; built by ConstructScreenTextStyles
 D_00274430	g_episodeTitles	the six episode titles ("", "Tide of Terror", ... "The Cold Heart of Hate") SetEpisodeSummaryText starts its text with
 D_00274448	g_titleFontScaleX	0.9: horizontal scale of the font clone InitTitleElement makes
 D_0027444C	g_titleFontScaleY	0.9: vertical scale of the font clone InitTitleElement makes
-D_00274450	g_titleStyle	TextStyle InitTitleElement stores as its frame; built by ConstructScreenTextStyles
+D_00274450	g_titleStyle	the frame style (FrameStyle) InitTitleElement stores as its frame; built by ConstructScreenTextStyles
 D_0027446C	g_promptFontScaleX	InitPromptElement clones its font with this x scale (0.7)
 D_00274470	g_promptFontScaleY	InitPromptElement clones its font with [0] (0.6) as the y scale
 D_00274478	g_promptTexts	the three prompt lines ("Press START ... New Game", "... Resume Game", "Press SELECT ... Menu") RebuildPromptText formats two of with "%s\n%s"
 D_00274484	g_noControllerText	the "No Controller" text RebuildPromptText copies when no controller is connected
-D_00274488	g_promptStyle	TextStyle InitPromptElement stores as its frame; built by ConstructScreenTextStyles
+D_00274488	g_promptStyle	the frame style (FrameStyle) InitPromptElement stores as its frame; built by ConstructScreenTextStyles
 D_002744A4	g_letterPopDuration	the letter glyph's size curve: k = (1 - start)/(it^2), and the pop lasts peak + it seconds
 D_002744A8	g_letterGlyphScale	1.3: the font scale InitLetterGlyphElement and its draw push for the glyph
 D_002744AC	g_cyclingGlyphElementScale	InitCyclingGlyphElement passes it to SetScreenElementScale
@@ -1668,7 +1812,7 @@ D_002763F8	g_warpCursorTable3	slot 3 of g_warpCursorTables
 D_002764A8	g_warpCursorTable4	slot 4 of g_warpCursorTables
 D_00276558	g_warpCursorTable5	slot 5 of g_warpCursorTables
 D_00276608	g_warpCursorTables	six pointers (first zero) to the per-page cursor neighbour tables MoveWarpCursor picks with the page's slot: table[cursor][direction] gives the next entry, -1 for none, and a zero table refuses the move with a sound
-D_00276620	g_warpTextStyle	the WarpTextStyle built by the file's static initialiser and set as the warp menu's frame (4897)
+D_00276620	g_warpTextStyle	the frame style (FrameStyle, '=') built by the file's static initialiser and set as the warp menu's frame (4897)
 D_0027663C	g_warpLabelFontScale	times the entry's dim gives the font scale of the warp label
 D_00276648	g_warpCircleScale	multiplies the size for the outer coloured circle of a warp entry
 D_00276650	g_warpInnerCircleScale	0.75 times g_warpCircleScale; multiplies the size of the inner circle

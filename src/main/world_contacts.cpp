@@ -69,8 +69,8 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
     ContactPairLink* n2;
     s32 ia = a - w->tables;
     s32 ib = b - w->tables;
-    u8* p = (u8*)w->buf1ADC + (ia << 8) + ib;
-    u8* q = (u8*)w->buf1ADC + (ib << 8) + ia;
+    u8* p = (u8*)w->tablePairFlags + (ia << 8) + ib;
+    u8* q = (u8*)w->tablePairFlags + (ib << 8) + ia;
     u8 v = (set | *p) & ~clr;
     *q = v;
     *p = v;
@@ -95,8 +95,8 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
             if (!(n1->fC->flags538 & m)) ClearRootTries(n1->fC);
             if (!(n2->fC->flags538 & m)) ClearRootTries(n2->fC);
         }
-        PushFreeSlot(&w->pool1AF0, n1);
-        PushFreeSlot(&w->pool1AF0, n2);
+        PushFreeSlot(&w->contactRowPool, n1);
+        PushFreeSlot(&w->contactRowPool, n2);
     }
 }
 
@@ -109,7 +109,7 @@ struct ContactRowSource { u8 pad0[4]; s32 value4; };
 // front of the list.
 ContactRowNode* PushContactRow(World* self, ContactRowList* list, ContactRowSource* src)
 {
-    ContactRowNode* n = (ContactRowNode*)TakePoolSlot(&self->pool1AF0);
+    ContactRowNode* n = (ContactRowNode*)TakePoolSlot(&self->contactRowPool);
     n->a0 = 0;
     n->value = src->value4;
     n->next = list->head;
@@ -183,7 +183,7 @@ void AddColliderToSweepAxes(World* self, void* arg)
     s32 n = 2;
     do {
         n--;
-        SweepAxisSlot* e = (SweepAxisSlot*)((u8*)t->buf1AD8 + off + t->count38 * stride);
+        SweepAxisSlot* e = (SweepAxisSlot*)((u8*)t->sweepAxes + off + t->bodyCount * stride);
         off += 0x1800;
         e->link = a2;
         e->flag = 0;
@@ -213,7 +213,7 @@ void RemoveColliderFromSweepAxes(World* self, void* owner)
     SweepAxisSlot* start;
 
     for (i = 0; i < 3; i++) {
-        base = (SweepAxisSlot*)((u8*)self->buf1AD8 + i * 0x1800);
+        base = (SweepAxisSlot*)((u8*)self->sweepAxes + i * 0x1800);
         cur = base;
         for (;;) {
             if (cur->owner != owner) {
@@ -229,7 +229,7 @@ void RemoveColliderFromSweepAxes(World* self, void* owner)
         }
         s32 n = cur - start;
         MoveMemory(start, start + 1, n * 12 - 12);
-        MoveMemory(cur - 1, cur + 1, (self->count38 * 2 - (cur - base)) * 12 - 12);
+        MoveMemory(cur - 1, cur + 1, (self->bodyCount * 2 - (cur - base)) * 12 - 12);
     }
 }
 
@@ -252,7 +252,7 @@ void MarkSweepAxesUnsorted(World* a0)
 }
 
 
-// An entry of one of the three sweep axes (0x200 of them each in buf1AD8): a body's start (0)
+// An entry of one of the three sweep axes (0x200 of them each in sweepAxes): a body's start (0)
 // or end (1) on the axis and the bound it reads.
 struct SweepEntry {
     s32 end;                // 0x00
@@ -265,18 +265,18 @@ struct SweepEntry {
 // the multiply and the product takes its own register (docs/TOOLCHAIN.md, "Loops").
 void SortSweepAxes(World* self)
 {
-    if (self->count38 == 0 || self->sweepSorted != 0) {
+    if (self->bodyCount == 0 || self->sweepSorted != 0) {
         return;
     }
     s32 axisSize = 0x1800; // one axis: 0x200 entries
     s32 axis = 0;
     u8 bit = 1;
     for (; axis < 3; axis++) {
-        SweepEntry* list = (SweepEntry*)((u8*)self->buf1AD8 + axis * axisSize);
+        SweepEntry* list = (SweepEntry*)((u8*)self->sweepAxes + axis * axisSize);
         SweepEntry* p = list;
         f32 top = *p->bound;
         p++;
-        for (s32 k = self->count38 * 2; --k > 0; p++) {
+        for (s32 k = self->bodyCount * 2; --k > 0; p++) {
             f32 v = *p->bound;
             if (top <= v) {
                 top = v;
@@ -348,7 +348,7 @@ void UpdateWorldContacts(World* w, s32 arg)
     ContactBody* o;
     ContactPart* ch;
     SortSweepAxes(w);
-    for (o = (ContactBody*)w->list6C.head; o; o = o->next)
+    for (o = (ContactBody*)w->updatedObjects.head; o; o = o->next)
     {
         pair[0] = o;
         if (o->kind == 7)
@@ -409,7 +409,7 @@ void UpdateWorldContacts(World* w, s32 arg)
             }
         }
     }
-    for (o = (ContactBody*)w->list6C.head; o; o = o->next)
+    for (o = (ContactBody*)w->updatedObjects.head; o; o = o->next)
     {
         if (o->kind & 4)
         {
@@ -424,7 +424,7 @@ void UpdateWorldContacts(World* w, s32 arg)
         }
         o->bits538 |= 0x8000ull << 46;
     }
-    for (o = (ContactBody*)w->list6C.head; o; o = o->next)
+    for (o = (ContactBody*)w->updatedObjects.head; o; o = o->next)
     {
         if (o->bits538 & (0x8000ull << 46))
         {

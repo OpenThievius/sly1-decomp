@@ -100,7 +100,7 @@ struct RuntimeAnimation : Animation {
 
 typedef char check_AnimEvent[sizeof(AnimEvent) == 0x10 ? 1 : -1];
 typedef char check_Animation[sizeof(Animation) == 0xB0 ? 1 : -1];
-typedef char check_C84[sizeof(RuntimeAnimation) == 0xD0 ? 1 : -1];
+typedef char check_RuntimeAnimation[sizeof(RuntimeAnimation) == 0xD0 ? 1 : -1];
 typedef char check_Track83[sizeof(AnimationTrack) == 0x1C ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.

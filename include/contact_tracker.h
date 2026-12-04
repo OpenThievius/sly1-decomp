@@ -57,7 +57,7 @@ struct OverlapTracker : ContactTracker {
 
 typedef char check_Rec36[sizeof(ContactTrackerRecord) == 0x120 ? 1 : -1];
 typedef char check_ContactTracker[sizeof(ContactTracker) == 0x860 ? 1 : -1];
-typedef char check_C37[sizeof(OverlapTracker) == 0x860 ? 1 : -1];
+typedef char check_OverlapTracker[sizeof(OverlapTracker) == 0x860 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitContactTracker(ContactTracker* self);                       // 0x36 slot 0

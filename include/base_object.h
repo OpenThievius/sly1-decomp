@@ -11,7 +11,7 @@
 #include "common.h"
 
 struct BaseObject;
-struct World;     // the world, class 0x6C (include/c6c.h): the level every object lives in
+struct World;     // the world, class 0x6C (include/world.h): the level every object lives in
 
 // A list (func_00152438 sets the offset, func_00152470 appends, func_00152600 removes): the
 // first and the last element, and the offset inside an element of its link, the element's

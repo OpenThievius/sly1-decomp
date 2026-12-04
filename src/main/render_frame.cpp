@@ -32,7 +32,7 @@
 #include "font.h"
 #include "render_frame.h"
 #include "text_reader.h"
-#include "layout_137228.h"
+#include "text_box_layout.h"
 #include "scope_marker.h"
 #include "vu0.h"
 #include "list_walk.h"
@@ -512,7 +512,7 @@ void ReleaseFrameNodes(RenderFrame* self)
         BeginListWalk::Of(&it, &self->releasedObjects);
         while ((n = NextInList<FrameNode>::Of(&it)) != 0) {
             RemoveFromList(&self->releasedObjects, n);
-            AppendToList(&n->owner->list1CC0, n);
+            AppendToList(&n->owner->unregisteredListedObjects, n);
         }
         ClearList(&self->releasedObjects);
         g_activeListFrames = it.prev;
@@ -521,10 +521,10 @@ void ReleaseFrameNodes(RenderFrame* self)
         BeginListWalk::Of(&it, &self->detachedRecords);
         while ((n = NextInList<FrameNode>::Of(&it)) != 0) {
             if (n->pooledSlot != 0) {
-                PushFreeSlot(&g_currentWorld->pool1B4C, n->pooledSlot);
+                PushFreeSlot(&g_currentWorld->renderSlotPool, n->pooledSlot);
             }
             RemoveFromList(&self->detachedRecords, n);
-            PushFreeSlot(&g_currentWorld->pool1B40, n);
+            PushFreeSlot(&g_currentWorld->listedRecordPool, n);
         }
         ClearList(&self->detachedRecords);
         g_activeListFrames = it.prev;
@@ -533,7 +533,7 @@ void ReleaseFrameNodes(RenderFrame* self)
         BeginListWalk::Of(&it, &self->deferredReleases);
         while ((n = NextInList<FrameNode>::Of(&it)) != 0) {
             RemoveFromList(&self->deferredReleases, n);
-            PushFreeSlot(&g_currentWorld->pool1BF4, n);
+            PushFreeSlot(&g_currentWorld->rangeRecordPool, n);
         }
         g_activeListFrames = it.prev;
     }

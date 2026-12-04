@@ -161,14 +161,14 @@ f32 g_walkerQuadCorners[16] = { 24.0f, -24.0f, 0.0f, 0.0f, 24.0f, 24.0f, 0.0f, 0
 void RegisterListedKeepObject(ListedKeepObject* self)
 {
     RegisterObject(self);
-    AppendToList(&self->world->list1C9C, self);
+    AppendToList(&self->world->listedKeepObjects, self);
 }
 
 // Unregisters the object and removes it from the world's list at 0x1C9C.
 void UnregisterListedKeepObject(ListedKeepObject* self)
 {
     UnregisterObject(self);
-    RemoveFromList(&self->world->list1C9C, self);
+    RemoveFromList(&self->world->listedKeepObjects, self);
 }
 
 // Copies the object's data from src but keeps its own list link.
@@ -577,15 +577,15 @@ void SetModeWalkerMode(ModeWalker* self, s32 mode)
         break;
     }
     if (mode == 0) {
-        self->f580 = 0;
+        self->pickupReachActive = 0;
     } else if (mode < 0) {
-        self->f580 = 1;
+        self->pickupReachActive = 1;
     } else if (mode >= 4) {
-        self->f580 = 1;
+        self->pickupReachActive = 1;
     } else if (mode >= 2) {
-        self->f580 = 0;
+        self->pickupReachActive = 0;
     } else {
-        self->f580 = 1;
+        self->pickupReachActive = 1;
     }
     self->walkerMode = mode;
     self->walkerModeTime = g_gameClock.time;

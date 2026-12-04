@@ -16,8 +16,9 @@
 #include "functions/text_format.h"
 
 #include "list_iter.h"
-#pragma implementation "layout_137228.h"
-#include "layout_137228.h"
+#pragma implementation "text_box_layout.h"
+#include "text_box_layout.h"
+#include "font_frame.h"
 #include "screen_element.h"
 #include "step_sequence.h"
 #include "packet_writer.h"
@@ -177,7 +178,7 @@ struct PercentClampStore {
 };
 
 struct TextReader;
-struct StringLayout;
+struct TextBoxLayout;
 struct Vec4U;
 Font* InitTextReader(TextReader* self, char* text, Font* font);
 s32 CountTextChars(void* self);
@@ -260,39 +261,8 @@ void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
 void AddGifRgbaEntry(PacketWriter* q, u32 v);
 void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
 
-// The file's .data, in retail's order from 0x261090. The colours and the two styles are built
-// by the static initialiser (func_00136FE8); their bytes are zero until then.
-struct PanelStyle {
-    s32 font;
-    u8 f4;
-    f32 paddingX;
-    f32 paddingY;
-    f32 scaleX;
-    f32 scaleY;
-    u32 color;
-    PanelStyle()
-    {
-    }
-    PanelStyle(f32 w)
-    {
-        FillMemory(this, 0, 0x1C);
-        f4 = 0x2D;
-        paddingX = w;
-        scaleX = 0.3f;
-        scaleY = 0.3f;
-        color = 0xFF7D4B00;
-    }
-    PanelStyle(s32 w, s32 h)
-    {
-        FillMemory(this, 0, 0x1C);
-        f4 = 0x2D;
-        paddingX = w;
-        paddingY = h;
-        scaleY = scaleX = 0.3f;
-        color = 0xFF7D4B00;
-    }
-};
-
+// The file's .data, in retail's order from 0x261090. The colours and the two frame styles are
+// built by the static initialiser (func_00136FE8); their bytes are zero until then.
 s32 g_hintLabelOffset[4] = { 75, 0, 0, 0 };
 f32 g_panelEdgeCurvePointsA[4] = { 80.0f, -288.0f, 288.0f, 0.0f };
 f32 g_panelEdgeCurvePointsB[4] = { 280.800018f, 376.0f, -376.0f, 0.0f };
@@ -310,8 +280,8 @@ PanelColor D_00261118(0x2F, 0x72, 0x3E, 0x80);
 s32 g_panelBankReleaseMasks[2] = { -268435456, -268435456 };
 // The eight compass points, read by func_00131198 and func_001316E8.
 const char* g_compassDirectionNames[8] = { "N", "NW", "W", "SW", "S", "SE", "E", "NE" };
-PanelStyle g_panelFrameStyle(2.0f);
-PanelStyle g_objectLabelStyle(32, 16);
+BuiltFrameStyle g_panelFrameStyle(FRAME_LINE_SINGLE, 2, 0.3f);
+BuiltFrameStyle g_objectLabelStyle(FRAME_LINE_SINGLE, 32, 16, 0.3f);
 f32 g_nearestLabelScale = 1.0f;
 f32 g_otherLabelScale = 0.5f;
 f32 g_panelFocusPoint[4] = { 0.0f, 0.300000012f, 0.0f, 0.0f };
@@ -529,7 +499,7 @@ struct PanelFont {
 };
 
 f32 MeasureFontString(Font* font, const char* text);
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 
 // Draws the compass strip at the top of the screen: a dark backdrop, a row of eleven scrolling tick
 // marks (shifted by tickScroll), and the names of the three compass directions nearest the camera's
@@ -604,8 +574,8 @@ void DrawCompassStrip(CaptionBox* self, PacketWriter* gs)
         col.w[0] = grey;
         L.Color(col.w);
     }
-    L.SetF14(0);
-    L.SetF18(0);
+    L.SetHorizontalAlign(TEXT_ALIGN_START);
+    L.SetVerticalAlign(TEXT_ALIGN_START);
 
     font = PanelFont::Of(self);
     L.h = (f32)font->height * font->sy;
@@ -613,10 +583,10 @@ void DrawCompassStrip(CaptionBox* self, PacketWriter* gs)
     *(PanelColor*)&L.color = PanelColor(g_arcTickColorFrom);
     L.x = xPrev;
     L.y = row;
-    DrawFontString(PanelFont::Of(self), g_compassDirectionNames[prev], (StringLayout*)&L, 0, gs);
+    DrawFontString(PanelFont::Of(self), g_compassDirectionNames[prev], &L, 0, gs);
     L.x = xNext;
     L.y = row;
-    DrawFontString(PanelFont::Of(self), g_compassDirectionNames[next], (StringLayout*)&L, 0, gs);
+    DrawFontString(PanelFont::Of(self), g_compassDirectionNames[next], &L, 0, gs);
 
     {
         SpanHead q = { 0.0f, 4.0f, -4.0f };
@@ -625,7 +595,7 @@ void DrawCompassStrip(CaptionBox* self, PacketWriter* gs)
     }
     L.x = xCur;
     L.y = row;
-    DrawFontString(PanelFont::Of(self), g_compassDirectionNames[cur], (StringLayout*)&L, 0, gs);
+    DrawFontString(PanelFont::Of(self), g_compassDirectionNames[cur], &L, 0, gs);
 
     BeginGifTag(gs, 0, 1, 0xE);
     AddGifRegisterWrite(gs, 0x40, 0xDF0000027F0000);
@@ -643,8 +613,8 @@ struct ScreenLayout {
         l->Size(640.0f, 492.800018f);
         s32 c = color;
         l->Color(&c);
-        l->SetF14(0);
-        l->SetF18(0);
+        l->SetHorizontalAlign(TEXT_ALIGN_START);
+        l->SetVerticalAlign(TEXT_ALIGN_START);
     }
 
     static s32* Words(Quad4& q)
@@ -660,8 +630,8 @@ struct ScreenLayout {
         l->Size(640.0f, 492.800018f);
         col.w[0] = 0xFF808080;
         l->Color(Words(col));
-        l->SetF14(0);
-        l->SetF18(0);
+        l->SetHorizontalAlign(TEXT_ALIGN_START);
+        l->SetVerticalAlign(TEXT_ALIGN_START);
     }
 };
 
@@ -712,8 +682,8 @@ void DrawTextPanelControlLabels(CaptionBox* self, PacketWriter* gs)
     Font* text = GetFontById(0);
     FormatToString(buf, g_characterFormat, 0x28);
     TextBoxLayout* lay = &L;
-    lay->f14 = 1;
-    lay->f18 = 1;
+    lay->horizontalAlign = TEXT_ALIGN_CENTER;
+    lay->verticalAlign = TEXT_ALIGN_CENTER;
     L.w = 0.0f;
     L.h = 0.0f;
     f32 s = 0.4f;
@@ -723,7 +693,7 @@ void DrawTextPanelControlLabels(CaptionBox* self, PacketWriter* gs)
     PushFontScale(glyphs, s, s);
     L.x = 265.0f;
     L.y = row;
-    DrawFontString(glyphs, buf, (StringLayout*)&L, 0, gs);
+    DrawFontString(glyphs, buf, &L, 0, gs);
     PopFontScale(glyphs);
     FormatToString(buf, g_characterFormat, 0x29);
     s = 0.4f;
@@ -733,19 +703,19 @@ void DrawTextPanelControlLabels(CaptionBox* self, PacketWriter* gs)
     PushFontScale(glyphs, s, s);
     L.x = 375.0f;
     L.y = row;
-    DrawFontString(glyphs, buf, (StringLayout*)&L, 0, gs);
+    DrawFontString(glyphs, buf, &L, 0, gs);
     PopFontScale(glyphs);
     *(PanelColor*)&L.color = PanelColor(0x32, 0x84, 0xB0, 0x80);
     PushFontScale(text, 0.6f, 0.6f);
     TextBoxLayout& move = L;
-    move.f14 = 2;
+    move.horizontalAlign = TEXT_ALIGN_END;
     L.x = (f32)(320 - g_hintLabelOffset[0]);
     L.y = row;
-    DrawFontString(text, g_moveLabel, (StringLayout*)&L, 0, gs);
-    L.f14 = 0;
+    DrawFontString(text, g_moveLabel, &L, 0, gs);
+    L.horizontalAlign = TEXT_ALIGN_START;
     L.x = (f32)(g_hintLabelOffset[0] + 320);
     L.y = row;
-    DrawFontString(text, g_zoomLabel, (StringLayout*)&L, 0, gs);
+    DrawFontString(text, g_zoomLabel, &L, 0, gs);
     PopFontScale(text);
 }
 
@@ -1149,17 +1119,17 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
         layout.y = y;
         layout.w = g_labelBaseWidth * obj->f58;
         layout.h = h;
-        PanelStyle style(g_objectLabelStyle);
+        FrameStyle style(g_objectLabelStyle);
         Font* font = GetFontById(2);
-        style.font = (s32)font;
+        style.font = font;
         ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
         style.paddingX *= obj->f58;
         style.paddingY *= obj->f58;
         StyleDrawer::Draw((Font**)&style, &layout, q);
         ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
-        DrawFontString(self->font, buf, (StringLayout*)&layout, 0, q);
+        DrawFontString(self->font, buf, &layout, 0, q);
         BeginGifTag(q, 0xC1, 3, 0x441);
-        AddGifRgbaEntry(q, ((u32*)self->frame)[6]);
+        AddGifRgbaEntry(q, ((FrameStyle*)self->frame)->color);
         AddGifXyzfEntry(q, CenterFrameMath::ScreenX(x + g_labelPointerOffsetX * obj->f58), CenterFrameMath::ScreenY(y + h + g_labelPointerOffsetY * obj->f58), 0, 0);
         y = screen.y * -246.400009f + 246.400009f;
         x = screen.x * 320.0f + 320.0f;
@@ -1481,8 +1451,8 @@ void RefreshPanelEntries(CaptionBox* self, PadRecord* pad)
     if (self->bankState == 1) {
         f32 k = 3.4028235e38f;
         World* world = g_currentWorld;
-        CollectPanelEntriesOfClass(self, 0x2E, func_00135E20 + 0x10, func_00135E40 + 8, 5, world->slot1CE8[23], k);
-        CollectPanelEntriesOfClass(self, 0x21, func_00135E20 + 0x10, func_00135E40 + 8, 5, (g_currentWorld)->slot1CE8[27], k);
+        CollectPanelEntriesOfClass(self, 0x2E, func_00135E20 + 0x10, func_00135E40 + 8, 5, world->keyedObjects[23], k);
+        CollectPanelEntriesOfClass(self, 0x21, func_00135E20 + 0x10, func_00135E40 + 8, 5, (g_currentWorld)->keyedObjects[27], k);
     }
 }
 
@@ -1714,8 +1684,8 @@ struct PanelLayout {
         l->Size(w, h);
         col.w[0] = color;
         l->Color(Words(col));
-        l->SetF14(0);
-        l->SetF18(0);
+        l->SetHorizontalAlign(TEXT_ALIGN_START);
+        l->SetVerticalAlign(TEXT_ALIGN_START);
         return l;
     }
 };
@@ -1754,7 +1724,7 @@ void DrawTextPanel(CaptionBox* self)
     Rgba4 color = *(Rgba4*)&self->highlight;
     Rgba4 frameColor;
     if (self->frame != 0) {
-        frameColor = *(Rgba4*)&((PanelStyle*)self->frame)->color;
+        frameColor = *(Rgba4*)&((FrameStyle*)self->frame)->color;
     } else {
         *(u32*)&frameColor = 0;
     }
@@ -1795,11 +1765,11 @@ void DrawTextPanel(CaptionBox* self)
         frameColor = u;
     }
     if (self->state == 3 && self->frame != 0) {
-        PanelStyle* style = (PanelStyle*)self->frame;
+        FrameStyle* style = (FrameStyle*)self->frame;
         Rgba4 saved = *(Rgba4*)&style->color;
         *(Rgba4*)&style->color = frameColor;
         StyleDrawer::Draw(self->frame, &box, &g_gsPacketWriter);
-        *(Rgba4*)&((PanelStyle*)self->frame)->color = saved;
+        *(Rgba4*)&((FrameStyle*)self->frame)->color = saved;
     }
     if (self->text[0] != 0) {
         TextScratch all;
@@ -1864,9 +1834,9 @@ void DrawTextPanel(CaptionBox* self)
         s32 glyphColor = 0xFF808080;
         TextBoxLayout at;
         TextBoxLayout* l = PanelLayout::Set(&at, x, y, 0.0f, 0.0f, glyphColor);
-        l->f14 = 1;
-        l->f18 = 1;
-        DrawFontString(font, glyph, (StringLayout*)l, 0, &g_gsPacketWriter);
+        l->horizontalAlign = TEXT_ALIGN_CENTER;
+        l->verticalAlign = TEXT_ALIGN_CENTER;
+        DrawFontString(font, glyph, l, 0, &g_gsPacketWriter);
         PopFontScale(font);
     }
 }
@@ -1911,7 +1881,7 @@ void EndTextPanelState(CaptionBox* self)
     }
 }
 
-// The text layout's setters (layout_137228.h): defined after their callers, which call them,
+// The text layout's setters (text_box_layout.h): defined after their callers, which call them,
 // and written out here at the end of the file, after the static initialiser.
 inline void TextBoxLayout::Pos(f32 x_, f32 y_)
 {
@@ -1930,9 +1900,9 @@ inline void TextBoxLayout::Color(s32* value)
     color = *(LayoutRgba*)value;
 }
 
-inline void TextBoxLayout::SetF14(s32 value) { f14 = value; }
+inline void TextBoxLayout::SetHorizontalAlign(s32 value) { horizontalAlign = value; }
 
-inline void TextBoxLayout::SetF18(s32 value)
+inline void TextBoxLayout::SetVerticalAlign(s32 value)
 {
-    f18 = value;
+    verticalAlign = value;
 }

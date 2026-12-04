@@ -13,7 +13,15 @@ struct WarpMenu_eu {
 extern f32 D_eu_0027FDA0[];
 extern char D_eu_0024FAF8[];
 extern char D_eu_0024FB00[];
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
+void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 f);
+
+// PAL's layout, a word longer (text_box_layout.h): the base's verticalAlign is PAL's horizontal
+// alignment, and the word added here PAL's vertical one, set through PAL's own setter.
+struct Layout_eu_1F20A8 : LayoutBuilder {
+    s32 palVerticalAlign;  // 0x1C
+    void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
+};
 
 void DrawWarpMenu(WarpMenu_eu* self)
 {
@@ -89,7 +97,7 @@ void DrawWarpMenu(WarpMenu_eu* self)
                 Font* font = GetFontById(3);
                 f32 k = D_eu_0027FDA0[0] * scale;
                 PushFontScale(font, k, k);
-                WarpLabelLayout L;
+                Layout_eu_1F20A8 L;
                 f32 x = pos[0];
                 f32 y = pos[1];
                 b = *(WarpColor*)&self->rgba;
@@ -100,10 +108,10 @@ void DrawWarpMenu(WarpMenu_eu* self)
                 T217D_Word tmp;
                 tmp.v = held;
                 L.Color(&tmp.v);
-                L.FlagA(0);
-                L.FlagB(1);
-                L.FlagC(1);
-                DrawFontString(font, (flags & 2) ? D_eu_0024FAF8 : D_eu_0024FB00, (StringLayout*)&L, 0, &g_gsPacketWriter);
+                L.SetHorizontalAlign(0);
+                L.SetVerticalAlign(1);
+                L.SetVerticalPlacement(1);
+                DrawFontString(font, (flags & 2) ? D_eu_0024FAF8 : D_eu_0024FB00, &L, 0, &g_gsPacketWriter);
                 PopFontScale(font);
             }
         }

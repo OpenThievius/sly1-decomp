@@ -167,7 +167,7 @@ struct AimSpotList {
     u8 pad0C[0x10 - 0x0C];
 };
 
-extern AimSpotList g_aimSpotList;      // class75_list.cpp
+extern AimSpotList g_aimSpotList;      // aim_spot.cpp
 
 // Each class ends at its descriptor's size.
 typedef char check_TransformObject[sizeof(TransformObject) == 0x80 ? 1 : -1];

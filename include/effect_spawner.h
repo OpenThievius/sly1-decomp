@@ -5,7 +5,7 @@
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
 // field at its retail offset. Class 0x4D's slot 23 also copies class 0x02's float at 0x80
-// (include/c02.h) from it.
+// (include/placed_object.h) from it.
 #ifndef EFFECT_SPAWNER_H
 #define EFFECT_SPAWNER_H
 

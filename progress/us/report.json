@@ -705,7 +705,7 @@
      "address": "11384",
      "metadata": {
       "virtual_address": "1060160",
-      "demangled_name": "SendScriptEmptyMessageC7A"
+      "demangled_name": "SendScriptHoldingMemberEmptyMessage"
      }
     },
     {
@@ -715,7 +715,7 @@
      "address": "11544",
      "metadata": {
       "virtual_address": "1060320",
-      "demangled_name": "SendScriptTwoVectorMessageC7A"
+      "demangled_name": "SendScriptHoldingMemberTwoVectorMessage"
      }
     },
     {
@@ -725,7 +725,7 @@
      "address": "11848",
      "metadata": {
       "virtual_address": "1060624",
-      "demangled_name": "SendScriptEmptyMessageC78"
+      "demangled_name": "SendScriptMemberGroupEmptyMessage"
      }
     },
     {
@@ -735,7 +735,7 @@
      "address": "12008",
      "metadata": {
       "virtual_address": "1060784",
-      "demangled_name": "SendScriptTwoVectorMessageC78"
+      "demangled_name": "SendScriptMemberGroupTwoVectorMessage"
      }
     },
     {
@@ -1755,7 +1755,7 @@
      "address": "30848",
      "metadata": {
       "virtual_address": "1079624",
-      "demangled_name": "StartScriptC24ObjectPath"
+      "demangled_name": "SetScriptPathSpeedColliderPath"
      }
     },
     {
@@ -23083,7 +23083,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1582192",
-      "demangled_name": "InitC24Object"
+      "demangled_name": "InitPathSpeedCollider"
      }
     },
     {
@@ -23113,7 +23113,7 @@
      "address": "728",
      "metadata": {
       "virtual_address": "1582920",
-      "demangled_name": "MoveC24Object"
+      "demangled_name": "MovePathSpeedCollider"
      }
     },
     {
@@ -27241,7 +27241,7 @@
      "address": "1104",
      "metadata": {
       "virtual_address": "1652320",
-      "demangled_name": "FindObject42CStateWalker"
+      "demangled_name": "FindRaceStateWalker"
      }
     },
     {
@@ -28510,7 +28510,7 @@
      "address": "14928",
      "metadata": {
       "virtual_address": "1688528",
-      "demangled_name": "RegisterC7CObject"
+      "demangled_name": "RegisterGatherTarget"
      }
     },
     {
@@ -28520,7 +28520,7 @@
      "address": "14984",
      "metadata": {
       "virtual_address": "1688584",
-      "demangled_name": "UnregisterC7CObject"
+      "demangled_name": "UnregisterGatherTarget"
      }
     },
     {
@@ -40492,7 +40492,7 @@
    }
   },
   {
-   "name": "game/class75_list",
+   "name": "game/aim_spot",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "300",
@@ -40578,7 +40578,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/class75_list.cpp"
+    "source_path": "src/main/aim_spot.cpp"
    }
   },
   {
@@ -43537,7 +43537,7 @@
      "address": "29024",
      "metadata": {
       "virtual_address": "2030128",
-      "demangled_name": "CreateRecord2505C0"
+      "demangled_name": "CreateStateResetGroup"
      }
     },
     {

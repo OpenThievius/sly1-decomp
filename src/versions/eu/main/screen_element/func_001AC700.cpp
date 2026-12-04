@@ -10,14 +10,12 @@ void SetTextLayoutVerticalPlacement(Out_eu_1AD438* out, s32 v);
 // PAL hands the layout's word at 0x14 an object where the US build passes flags: left as the free
 // function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
 void SetTextLayoutHorizontalAlign(Out_eu_1AD438* out, void* p);
-struct Out_eu_1AD438 {
-    u8 d[0x20];
-    void Pos(f32 x, f32 y) { ((TextBoxLayout*)this)->Pos(x, y); }
-    void Size(f32 x, f32 y) { ((TextBoxLayout*)this)->Size(x, y); }
-    void Color(s32* c) { ((TextBoxLayout*)this)->Color(c); }
+// PAL's layout, a word longer (text_box_layout.h): the base's horizontalAlign is PAL's line record,
+// its verticalAlign PAL's horizontal alignment, and the word added here PAL's vertical one.
+struct Out_eu_1AD438 : LayoutBuilder {
+    s32 palVerticalAlign;  // 0x1C
     void Link(void* p) { SetTextLayoutHorizontalAlign(this, p); }
-    void FlagB(s32 f) { ((TextBoxLayout*)this)->SetF18(f); }
-    void FlagC(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
+    void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
 struct Attach_eu_1AD438 { u8 pad0[0x18]; T217D_Word col; };
 struct Hd_eu_1AD438 {
@@ -53,8 +51,8 @@ void DrawElementWithFadedFrame(Actor_eu_1AD438* self)
             L.Color(&tag.v);
         }
         L.Link(link);
-        L.FlagB(0);
-        L.FlagC(0);
+        L.SetVerticalAlign(0);
+        L.SetVerticalPlacement(0);
         Attach_eu_1AD438* obj = (Attach_eu_1AD438*)self->f520;
         f32 v;
         if (obj != 0) {

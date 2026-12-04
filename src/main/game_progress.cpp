@@ -937,7 +937,7 @@ void RemoveFromList(ObjectList* list, void* item);
 // camera sees a member within its radius, and moves the members into or out of the world's lists.
 void UpdateGroupsNearCamera(World* self)
 {
-    for (PlacedObject* g = (PlacedObject*)self->list54.head; g != 0; g = (PlacedObject*)g->link48.next) {
+    for (PlacedObject* g = (PlacedObject*)self->rootPlacedObjects.head; g != 0; g = (PlacedObject*)g->link48.next) {
         if (g->linkListOwner != g) {
             continue;
         }
@@ -975,15 +975,15 @@ void UpdateGroupsNearCamera(World* self)
             if (active != ((s32)(m->flags >> 37) & 1)) {
                 if (active != 0) {
                     VisitObjectTree((VisitNode*)m, 0);
-                    AppendToList((ObjectList*)&self->list60, m);
+                    AppendToList((ObjectList*)&self->pendingStarts, m);
                     if (m->desc->flags & 2) {
-                        AppendToList((ObjectList*)&self->list6C, m);
+                        AppendToList((ObjectList*)&self->updatedObjects, m);
                     }
                 } else {
                     VisitObjectTree((VisitNode*)m, (void*)1);
-                    RemoveFromList((ObjectList*)&self->list60, m);
+                    RemoveFromList((ObjectList*)&self->pendingStarts, m);
                     if (m->desc->flags & 2) {
-                        RemoveFromList((ObjectList*)&self->list6C, m);
+                        RemoveFromList((ObjectList*)&self->updatedObjects, m);
                     }
                 }
                 m->flags = (m->flags & mask) | bit;

@@ -14,7 +14,7 @@
 
 #include "collider.h"
 
-struct Effect;   // the records of list558 (include/t219c.h)
+struct Effect;   // the records of list558 (include/effect.h)
 
 struct EffectOwner : Collider {
     s32 exclusive;          // 0x550: 0 or 1, as the world hands the object out (func_0019E040 sets it);

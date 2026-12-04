@@ -250,7 +250,7 @@ void UpdateObjectSet(ObjectSet* self, f32 dt)
     if (((SlotTest*)self->desc)[76](self) != 1) {
         return;
     }
-    ActiveReach* r = (ActiveReach*)&a->f580;
+    ActiveReach* r = (ActiveReach*)&a->pickupReachActive;
     if (r->on == 0) {
         return;
     }
@@ -1174,7 +1174,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
     }
 }
 
-// After the base handler, message 12 from the trigger object either puts Sly at the vault (when f654
+// After the base handler, message 12 from the trigger object either puts Sly at the vault (when seatsPlayer
 // is set) or plays the next line of a reaction group chosen by the share of the level's clue bottles
 // found: under half, under 80 percent, more, all but one (only before any blueprints), all, or the
 // last vault still locked (IsLastVaultLocked).
@@ -1182,7 +1182,7 @@ void HandleVaultNotification(Vault* self, s32 msg, s32* rec)
 {
     HandleSwitchedColliderNotification(self, msg, rec);
     if (msg == 12 && rec[1] == (s32)self->triggerObject) {
-        if (self->f654 != 0 && g_player != 0) {
+        if (self->seatsPlayer != 0 && g_player != 0) {
             g_player->targetSwitch = self;
             g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
             SetPlayerState(g_player, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
@@ -1389,14 +1389,14 @@ void StartObjectGatherer(ObjectGatherer* self)
 void AddObjectGatherer(ObjectGatherer* obj)
 {
     RegisterCollider(obj);
-    AppendToList(&obj->world->list1C60, obj);
+    AppendToList(&obj->world->objectGatherers, obj);
 }
 
 // Unregisters the collider and removes it from the world list at 0x1C60.
 void RemoveObjectGatherer(ObjectGatherer* obj)
 {
     UnregisterCollider(obj);
-    RemoveFromList(&obj->world->list1C60, obj);
+    RemoveFromList(&obj->world->objectGatherers, obj);
 }
 
 // Copies the collider but keeps this gatherer's own 64-bit value at 0x600.
@@ -1479,7 +1479,7 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
     }
     if (act != 0 && (u32)state < 2 && Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(target), Vu0::Q(self->v140)), Vu0::Sub(Vu0::Q(target), Vu0::Q(self->v140)))) < 90000.0f) {
         ListFrame frame;
-        BeginListWalk::Of(&frame, &self->world->list1C60);
+        BeginListWalk::Of(&frame, &self->world->objectGatherers);
         ObjectGatherer* n;
         while ((n = NextInList<ObjectGatherer>::Of(&frame)) != 0) {
             if (self != n) {
@@ -1546,7 +1546,7 @@ void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
             if (self->modeEndTime < g_gameClock.time && act != 0 && 360000.0f < Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140)), Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140))))) {
                 ListFrame frame;
                 s32 any = 0;
-                BeginListWalk::Of(&frame, &self->world->list1C60);
+                BeginListWalk::Of(&frame, &self->world->objectGatherers);
                 while (NextInList<ObjectGatherer>::Of(&frame) != 0) {
                     if (Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140)), Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(act->v140)))) < 90000.0f) {
                         any = 1;
@@ -1698,7 +1698,7 @@ void ChooseObjectGathererCandidate(ObjectGatherer* self)
     }
     best = 0;
     bestDist = 0.0f;
-    BeginListWalk::Of(&frame, &self->world->list1C6C);
+    BeginListWalk::Of(&frame, &self->world->gatherTargets);
     GatherCandidate* node;
     while ((node = NextInList<GatherCandidate>::Of(&frame)) != 0) {
         TransformPointBetweenFrames((PlacedObject*)node->frame, 0, &node->pos, &point);
@@ -1727,11 +1727,11 @@ void ChooseObjectGathererCandidate(ObjectGatherer* self)
 // match and zeroes its velocities.
 void SetObjectGathererSuspended(ObjectGatherer *self, s32 a1) {
     if (a1 != 0) {
-        RemoveFromList(&self->world->list1C60, self);
+        RemoveFromList(&self->world->objectGatherers, self);
         ((BaseObject *)self->companionObject)->desc->m03((BaseObject *)self->companionObject);
     } else {
         Quad4 buf;
-        AppendToList(&self->world->list1C60, self);
+        AppendToList(&self->world->objectGatherers, self);
         ((BaseObject *)self->companionObject)->desc->m02((BaseObject *)self->companionObject);
         TransformPointBetweenFrames((PlacedObject*)((GatherCandidate*)self->candidate)->frame, 0,
                       &((GatherCandidate*)self->candidate)->pos, (Vec4*)&buf);
@@ -1799,17 +1799,17 @@ void SetObjectGathererState(ObjectGatherer* self, s32 mode)
 }
 
 // Registers the object and appends it to the world list at 0x1C6C.
-void RegisterC7CObject(BaseObject* obj)
+void RegisterGatherTarget(BaseObject* obj)
 {
     RegisterObject(obj);
-    AppendToList(&obj->world->list1C6C, obj);
+    AppendToList(&obj->world->gatherTargets, obj);
 }
 
 // Unregisters the object and removes it from the world list at 0x1C6C.
-void UnregisterC7CObject(BaseObject* obj)
+void UnregisterGatherTarget(BaseObject* obj)
 {
     UnregisterObject(obj);
-    RemoveFromList(&obj->world->list1C6C, obj);
+    RemoveFromList(&obj->world->gatherTargets, obj);
 }
 
 // Initialises the object with both ids at 0x34 and 0x38 unset (-1).

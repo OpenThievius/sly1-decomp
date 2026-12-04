@@ -17,7 +17,7 @@ struct TextPointObject;
 struct __attribute__((aligned(16))) ObjectPoint { f32 x, y, z, w; };
 
 // The link (next, previous) of a 0x7F, 0x80 or 0x81 in its list, at offset 0x50
-// (g_targetPointList, g_pointObjects, World::list1C84), which a copy keeps (slot 9: saved, the
+// (g_targetPointList, g_pointObjects, World::listedPoints), which a copy keeps (slot 9: saved, the
 // parent's copy, restored); retail moves it as one unaligned doubleword, and a walk of the list
 // reads its first word as the next object (ChoosePlayerTargetByCost).
 struct __attribute__((packed)) PointObjectLink { u64 bits; };
@@ -57,9 +57,9 @@ struct TargetFindingPoint : PointObject {
     u8 pad64[0x70 - 0x64];
 };
 
-// 0x81: registers itself in a table inside its level (World::list1C84, slots 6, 7).
+// 0x81: registers itself in a table inside its level (World::listedPoints, slots 6, 7).
 struct ListedPointObject : PointObject {
-    PointObjectLink link;   // 0x50: the link in World::list1C84
+    PointObjectLink link;   // 0x50: the link in World::listedPoints
     f32 maxHeightAbove;     // 0x58: how far the player may be above it for it to be a landing
                             // target, no limit at setup (InitListedPointObject, ChoosePlayerTargetByCost)
     s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
@@ -77,7 +77,7 @@ struct TextPointObject : PointObject {
 // Each class ends at its descriptor's size.
 typedef char check_PointObject[sizeof(PointObject) == 0x50 ? 1 : -1];
 typedef char check_TargetPoint[sizeof(TargetPoint) == 0x80 ? 1 : -1];
-typedef char check_C80[sizeof(TargetFindingPoint) == 0x70 ? 1 : -1];
+typedef char check_TargetFindingPoint[sizeof(TargetFindingPoint) == 0x70 ? 1 : -1];
 typedef char check_ListedPointObject[sizeof(ListedPointObject) == 0x60 ? 1 : -1];
 typedef char check_TextPointObject[sizeof(TextPointObject) == 0x60 ? 1 : -1];
 

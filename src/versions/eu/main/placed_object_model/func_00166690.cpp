@@ -81,7 +81,7 @@ void DrawModelPart(PartDrawRequest* self)
     if (part->flags & 4) {
         b.w.fAC = 1.0f;
     } else {
-        b.w.fAC = ((ModelWorldView*)g_currentWorld)->f234C;
+        b.w.fAC = g_currentWorld->value;
     }
     count = 0;
 

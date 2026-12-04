@@ -119,10 +119,10 @@ ScriptValue* SetScriptEffectSpawnerActiveForever(ScriptValue* ret, EffectSpawner
 ScriptValue* SetScriptEffectSpawnerInactive(ScriptValue* ret, EffectSpawner* obj, s32 unused, ScriptValue* args);
 ScriptValue* AddScriptSpawnRangeEntry(ScriptValue* ret, EffectSpawner* obj, s32 unused, ScriptValue* args);
 ScriptValue* AddScriptRecordMemberRangeEntry(ScriptValue* ret, RecordMember* obj, s32 unused, ScriptValue* args);
-ScriptValue* SendScriptEmptyMessageC7A(ScriptValue* ret, HoldingMember* obj, s32 unused, ScriptValue* args);
-ScriptValue* SendScriptTwoVectorMessageC7A(ScriptValue* ret, HoldingMember* obj, s32 unused, ScriptValue* args);
-ScriptValue* SendScriptEmptyMessageC78(ScriptValue* ret, MemberGroup* obj, s32 unused, ScriptValue* args);
-ScriptValue* SendScriptTwoVectorMessageC78(ScriptValue* ret, MemberGroup* obj, s32 unused, ScriptValue* args);
+ScriptValue* SendScriptHoldingMemberEmptyMessage(ScriptValue* ret, HoldingMember* obj, s32 unused, ScriptValue* args);
+ScriptValue* SendScriptHoldingMemberTwoVectorMessage(ScriptValue* ret, HoldingMember* obj, s32 unused, ScriptValue* args);
+ScriptValue* SendScriptMemberGroupEmptyMessage(ScriptValue* ret, MemberGroup* obj, s32 unused, ScriptValue* args);
+ScriptValue* SendScriptMemberGroupTwoVectorMessage(ScriptValue* ret, MemberGroup* obj, s32 unused, ScriptValue* args);
 ScriptValue* CreateScriptStateWalker(ScriptValue* ret, StateGraph* obj, s32 unused, ScriptValue* args);
 ScriptValue* DestroyScriptStateWalker(ScriptValue* ret, void* obj, s32 unused, ScriptValue* args);
 ScriptValue* ScatterScriptRandomCoins(ScriptValue* ret, World* obj, s32 unused, ScriptValue* args);
@@ -224,7 +224,7 @@ ScriptValue* ResetScriptPathFollower(ScriptValue* ret, PathFollower* obj, s32 un
 ScriptValue* TestScriptPointAgainstObjectShape(ScriptValue* ret, TransformObject* obj, s32 unused, ScriptValue* args);
 ScriptValue* TestScriptPointInsideFaceTreeObject(ScriptValue* ret, ScalingVolume* obj, s32 unused, ScriptValue* args);
 ScriptValue* AddScriptSeekingAgentObject(ScriptValue* ret, SeekingAgent* obj, s32 unused, ScriptValue* args);
-ScriptValue* StartScriptC24ObjectPath(ScriptValue* ret, PathSpeedCollider* obj, s32 unused, ScriptValue* args);
+ScriptValue* SetScriptPathSpeedColliderPath(ScriptValue* ret, PathSpeedCollider* obj, s32 unused, ScriptValue* args);
 ScriptValue* ResetScriptEntryQueue(ScriptValue* ret, EntryQueue* obj, s32 unused, ScriptValue* args);
 ScriptValue* BindScriptEntryQueueToObject(ScriptValue* ret, EntryQueue* obj, s32 unused, ScriptValue* args);
 ScriptValue* UnbindScriptEntryQueue(ScriptValue* ret, EntryQueue* obj, s32 unused, ScriptValue* args);

@@ -15,7 +15,7 @@
 #include "placed_object.h"
 
 // The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
-// g_targetVectors, World::rails, World::list1C9C), which a copy keeps (slot 9: saved, the
+// g_targetVectors, World::rails, World::listedKeepObjects), which a copy keeps (slot 9: saved, the
 // parent's copy, restored); retail moves it as one unaligned doubleword, and a walk of the list
 // reads its first word as the next object (ChoosePlayerTargetByCost).
 struct __attribute__((packed)) PathCurveObjectLink { u64 bits; };
@@ -80,7 +80,7 @@ struct Rail : PathCurveObject {
 // 0x72: registers itself in the world's list at +0x1C9C (slots 6 and 7, RegisterListedKeepObject)
 // and has only its link.
 struct ListedKeepObject : PathCurveObject {
-    PathCurveObjectLink link; // 0x38: the link in World::list1C9C
+    PathCurveObjectLink link; // 0x38: the link in World::listedKeepObjects
 };
 
 // Each class ends at its descriptor's size.

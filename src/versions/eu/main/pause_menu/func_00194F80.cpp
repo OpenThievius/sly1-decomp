@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: draws a menu box with its title (laid out into the owner's line table), its items and a separator line.
-// PAL's layout record is 0x20 bytes (its setters differ): its own type, not TextBoxLayout.
-struct Out_eu_194F80 { u8 b[0x20]; };
+// PAL's layout, a word longer (text_box_layout.h): the base's horizontalAlign is PAL's line record,
+// its verticalAlign PAL's horizontal alignment, and the word added here PAL's vertical one.
+struct Out_eu_194F80 : TextBoxLayout {
+    s32 palVerticalAlign;  // 0x1C
+};
 struct Menu_eu_194F80 { s32 title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
 struct Buf_eu_194F80 { u8 b[0xC0]; };
 struct Lines_eu_194F80 { f32 f0; f32 f4; f32 height; };
@@ -11,7 +14,7 @@ struct Self_eu_194F80 {
     u8 pad1[0x408 - 8];
     Lines_eu_194F80 lines;
     u8 pad1b[0x520 - 0x414];
-    MenuBoxStyle* f210;
+    FrameStyle* frame;
     u8 pad2[0x534 - 0x524];
     f32 f224;
     f32 f228;
@@ -40,13 +43,13 @@ void* GetMenuChoiceLabel(s32 menu, s32 id);
 
 struct Setup_eu_194F80 { static void Do(Out_eu_194F80* out, f32 x, f32 y, f32 w, f32 h, s32 color, Lines_eu_194F80* lines, s32 flag)
 {
-    ((TextBoxLayout*)out)->Pos(x, y);
-    ((TextBoxLayout*)out)->Size(w, h);
+    out->Pos(x, y);
+    out->Size(w, h);
     LayoutRgba tmp;
     tmp.value = color;
-    ((TextBoxLayout*)out)->Color((s32*)&tmp);
+    out->Color((s32*)&tmp);
     SetTextLayoutHorizontalAlign(out, lines);
-    ((TextBoxLayout*)out)->SetF18(flag);
+    out->SetVerticalAlign(flag);
     SetTextLayoutVerticalPlacement(out, 0);
 } };
 
@@ -89,38 +92,38 @@ void DrawPauseMenu(Self_eu_194F80* self)
     }
     self->f284 = ApproachValueWithRamp(self->f284, fade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->f284 * 255.0f);
-    if (self->f210 != 0) {
+    if (self->frame != 0) {
         Out_eu_194F80 out;
         s32 backColor = 0xFF808080;
-        ((TextBoxLayout*)&out)->Pos(cx, cy);
-        ((TextBoxLayout*)&out)->Size(w, h);
+        out.Pos(cx, cy);
+        out.Size(w, h);
         {
             LayoutRgba tmp;
             tmp.value = backColor;
-            ((TextBoxLayout*)&out)->Color((s32*)&tmp);
+            out.Color((s32*)&tmp);
         }
-        ((TextBoxLayout*)&out)->SetF14(0);
-        ((TextBoxLayout*)&out)->SetF18(0);
+        out.SetHorizontalAlign(0);
+        out.SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(&out, 0);
-        Rgba4 saved = self->f210->color;
+        Rgba4 saved = *(Rgba4*)&self->frame->color;
         {
             Rgba4 t = saved;
             t.a = alpha;
-            self->f210->color = t;
+            *(Rgba4*)&self->frame->color = t;
         }
         if (menu->count == 0) {
-            MenuBoxStyle* cur = self->f210;
+            FrameStyle* cur = self->frame;
             Rgba4 gray;
             gray.r = 0x6F; 
             gray.g = 0x6F; 
             gray.b = 0x6F; 
             gray.a = alpha; 
             Rgba4 res;
-            LerpColor::Do(&res, cur->color, gray, pulse * pulse);
-            cur->color = res;
+            LerpColor::Do(&res, *(Rgba4*)&cur->color, gray, pulse * pulse);
+            *(Rgba4*)&cur->color = res;
         }
-        DrawBoxWithFont::Do(self->f210, (TextBoxLayout*)&out, &g_gsPacketWriter);
-        self->f210->color = saved;
+        DrawBoxWithFont::Do(self->frame, &out, &g_gsPacketWriter);
+        *(Rgba4*)&self->frame->color = saved;
     }
     if (menu->title != -1) {
         Buf_eu_194F80 buf;
@@ -207,7 +210,7 @@ void DrawPauseMenu(Self_eu_194F80* self)
     }
     PopFontScale(self->f4);
     if (menu->title != -1 && menu->count != 0) {
-        Rgba4 c = g_pauseMenuBoxStyle.color;
+        Rgba4 c = *(Rgba4*)&g_pauseMenuBoxStyle.color;
         c.a = alpha;
         s32 y = (s32)((base * 0.5462963f + 1920.0f) * 16.0f);
         DrawLineSegment((s32)((cx + 1728.0f) * 16.0f), y, 0, (s32)((cx + w + 1728.0f) * 16.0f), y, 0, &c, 0);

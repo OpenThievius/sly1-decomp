@@ -141,7 +141,7 @@ void ScheduleAmbientSoundRecord(PlayingSound* self);
 void StartSoundRecordVoice(PlayingSound* self, s32 id);
 // The list walk of list_iter.h over a ObjectList: push the frame, take each element, pop the frame.
 void ComputeSoundAttenuation(void* self, f32* out, s32* flag, f32 a, f32 b, f32 c);
-// The list walk of World::list1BAC, element by element.
+// The list walk of World::soundRecords, element by element.
 struct PlayingSoundFrame : ListFrame {
     PlayingSound* Next() { PlayingSound* n = *(PlayingSound**)link; link = (u8*)n + offset; return n; }
 };
@@ -618,18 +618,18 @@ void ResumeStagedBankVoice(void)
 // Takes a sound level entry (12 bytes) from the world's pool and links it into the level list.
 void* AllocateSoundLevelEntry(void)
 {
-    void* p = PopFreeSlot(&g_currentWorld->pool1BB8);
+    void* p = PopFreeSlot(&g_currentWorld->soundLevelEntryPool);
     if (p != 0) {
         FillMemory((u8*)p, 0, 12);
-        AppendToList(&g_currentWorld->list1BC4, p);
+        AppendToList(&g_currentWorld->soundLevelEntries, p);
     }
     return p;
 }
 
 void RemoveSoundLevelEntry(void* self)
 {
-    RemoveFromList(&g_currentWorld->list1BC4, self);
-    PushFreeSlot(&g_currentWorld->pool1BB8, self);
+    RemoveFromList(&g_currentWorld->soundLevelEntries, self);
+    PushFreeSlot(&g_currentWorld->soundLevelEntryPool, self);
 }
 
 // Removes every sound level entry of the world, sends the IOP level 0x14 (the lowest) and resets
@@ -637,7 +637,7 @@ void RemoveSoundLevelEntry(void* self)
 void ClearSoundLevels(void)
 {
     ListFrame it;
-    ListWalkSteps::Begin(&it, &g_currentWorld->list1BC4);
+    ListWalkSteps::Begin(&it, &g_currentWorld->soundLevelEntries);
     SoundLevelEntry* node;
     for (node = (SoundLevelEntry*)ListWalkSteps::Next(&it); node != 0; node = (SoundLevelEntry*)ListWalkSteps::Next(&it)) {
         RemoveSoundLevelEntry(node);
@@ -654,7 +654,7 @@ void ClearSoundLevels(void)
 // level (or the list was empty) it becomes the current level and the old one the previous level.
 SoundLevelEntry* PushSoundLevel(s32 x)
 {
-    s32 flag = IsListEmpty(&g_currentWorld->list1BC4);
+    s32 flag = IsListEmpty(&g_currentWorld->soundLevelEntries);
     SoundLevelEntry* p = (SoundLevelEntry*)AllocateSoundLevelEntry();
     s32 hi = 0x6B;
     s32 v = -20;
@@ -677,7 +677,7 @@ SoundLevelEntry* PushSoundLevel(s32 x)
 void RecomputeSoundLevel(SoundLevelEntry* entry)
 {
     ListFrame f;
-    u8* P = (u8*)&g_currentWorld->list1BC4;
+    u8* P = (u8*)&g_currentWorld->soundLevelEntries;
     SoundLevelEntry* x;
     f.list = P;
     f.link = P;
@@ -891,10 +891,10 @@ void ComputeSoundAttenuation(void* self, f32* out, s32* flag, f32 a, f32 b, f32 
 // record list.
 void* AllocateSoundRecord(void)
 {
-    void* s = PopFreeSlot(&g_currentWorld->pool1BA0);
+    void* s = PopFreeSlot(&g_currentWorld->soundRecordPool);
     if (s) {
         FillMemory(s, 0, 0x90);
-        AppendToList(&g_currentWorld->list1BAC, s);
+        AppendToList(&g_currentWorld->soundRecords, s);
     }
     return s;
 }
@@ -915,8 +915,8 @@ void FreeSoundRecord(PlayingSound* self)
         *self->owner = 0;
     }
     self->serial = -1;
-    RemoveFromList(&g_currentWorld->list1BAC, self);
-    PushFreeSlot(&g_currentWorld->pool1BA0, self);
+    RemoveFromList(&g_currentWorld->soundRecords, self);
+    PushFreeSlot(&g_currentWorld->soundRecordPool, self);
 }
 
 // Stops a sound record's voice, at once for n = 0 or with a fade of n * 0.24 units, and frees
@@ -1140,7 +1140,7 @@ void UpdateSoundEmitters(void)
     if (IsSoundEmitterUpdateDisabled() != 0) return;
     void* v4 = GetSoundListenerPosition();
     ListenerDistanceFn v5 = ChooseSoundListenerFunction();
-    u8* P = (u8*)&g_currentWorld->list1BAC;
+    u8* P = (u8*)&g_currentWorld->soundRecords;
     ListFrame* saved = g_activeListFrames;
     f.list = P;
     f.link = P;
@@ -1353,7 +1353,7 @@ void StopWorldSoundRecords(s32 item)
     if (g_currentWorld) {
         ListFrame it;
         u8* obj;
-        ListWalkSteps::Begin(&it, &g_currentWorld->list1BAC);
+        ListWalkSteps::Begin(&it, &g_currentWorld->soundRecords);
         for (obj = ListWalkSteps::Next(&it); obj; obj = ListWalkSteps::Next(&it)) {
             StopSoundRecord((PlayingSound*)obj, item);
         }
@@ -1502,11 +1502,11 @@ void InitIdLinkedObject(IdLinkedObject* self)
     InitPlacedObject(self);
     self->color = 0x80808080;
     self->f2D4 = 0.5f;
-    self->f2D8 = 400.0f;
+    self->closeUpDistance = 400.0f;
     self->f2DC = 0.5f;
     self->f2E0 = 0.5f;
-    self->f320 = 0.3f;
-    self->f324 = 0.5f;
+    self->closeUpScreenX = 0.3f;
+    self->closeUpScreenY = 0.5f;
     Vu0::Q(self->v2F0) = Vu0::FromFloats(0.0f, 0.0f, 50.0f);
     Vu0::Q(self->v300) = Vu0::FromFloats(100.0f, 80.0f, 50.0f);
     self->linkId = -1;
@@ -1548,14 +1548,14 @@ void InitListedPointObject(ListedPointObject* self)
 void RegisterListedPointObject(ListedPointObject* self)
 {
     RegisterObject(self);
-    AppendToList(&self->world->list1C84, self);
+    AppendToList(&self->world->listedPoints, self);
 }
 
 // Undoes RegisterListedPointObject.
 void UnregisterListedPointObject(ListedPointObject* self)
 {
     UnregisterObject(self);
-    RemoveFromList(&self->world->list1C84, self);
+    RemoveFromList(&self->world->listedPoints, self);
 }
 
 // Copy for class 0x81: copies the object's data but keeps the object's own list link.

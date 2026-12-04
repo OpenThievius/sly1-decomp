@@ -10,7 +10,7 @@ f32 WrapAngle(f32 x);
 extern "C" f32 Cosine(f32 x);
 f32 MeasureFontString(Font* self, const char* s);
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 
 void DrawHintGlyphElement(Obj_eu_1AE500* self)
 {
@@ -33,9 +33,9 @@ void DrawHintGlyphElement(Obj_eu_1AE500* self)
     ((TextBoxLayout*)out)->Size(w, h);
     tmp[0] = color;
     ((TextBoxLayout*)out)->Color(tmp);
-    ((TextBoxLayout*)out)->SetF14(0);
-    ((TextBoxLayout*)out)->SetF18(0);
+    ((TextBoxLayout*)out)->SetHorizontalAlign(0);
+    ((TextBoxLayout*)out)->SetVerticalAlign(0);
     SetTextLayoutVerticalPlacement(out, 0);
-    DrawFontString((Font*)font, D_eu_0024E350, (StringLayout*)out, 0, (PacketWriter*)D_eu_00263590);
+    DrawFontString((Font*)font, D_eu_0024E350, (TextBoxLayout*)out, 0, (PacketWriter*)D_eu_00263590);
     PopFontScale((Font*)font);
 }

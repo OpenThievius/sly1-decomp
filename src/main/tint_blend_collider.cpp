@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x5E (ChainLink) and class 0x14 (TintBlendCollider), from 0x1DDCE0 to 0x1DFD48. Its .data opens
 // with the vector func_001DDCE0 reads (0x275730), just after the zeroed globals that close the
-// previous file's, and ends at 0x2758D0, where class75_list.cpp's starts; its .rodata is the one
+// previous file's, and ends at 0x2758D0, where aim_spot.cpp's starts; its .rodata is the one
 // float func_001DFBE0 reads (0x24DCA8).
 #include "common.h"
 #include "render_frame.h"
@@ -401,8 +401,8 @@ void StartTintBlendCollider(TintBlendCollider* self)
         flag = 0;
     }
     SetTintBlendColliderState(self, flag);
-    s->f598 = self;
-    s->f594 = 150.0f;
+    s->pickupReachObject = self;
+    s->pickupReachRadius = 150.0f;
 }
 
 // NEAR: the call sequence, the list walk and the frame (0xC0) match; the scale constant D_002757D0 is held in s8 in retail but the C here addresses it through a pointer, so the register numbering of the constants 1 and 4 and the float tail differ (40 differing lines).
@@ -905,10 +905,10 @@ void SetTintBlendColliderState(TintBlendCollider* self, s32 mode)
             self->headingVelocity = g_zeroVector;
             BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->headingMatrix);
 
-            self->f580 = 0;
+            self->pickupReachActive = 0;
             break;
         default:
-            self->f580 = 1;
+            self->pickupReachActive = 1;
             break;
         }
         self->state = mode;

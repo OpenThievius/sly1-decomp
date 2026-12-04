@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x24-byte record at PlacedObject::soundRecord (c02.h): func_0012ABA8 has func_001BE4D8 make it when the
+// The 0x24-byte record at PlacedObject::soundRecord (placed_object.h): func_0012ABA8 has func_001BE4D8 make it when the
 // field is empty, class 0x02's slot 9 (func_00127048) copies it with func_0018D568(0x24, src),
 // and func_00127378 (slot 13) and func_0015FBB8 (slot 20) read it. Written for this project from
 // what retail's code does (build/swarm/st3/groups.tsv, g885). func_001BE4D8 makes it with its

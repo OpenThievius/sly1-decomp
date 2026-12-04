@@ -520,7 +520,7 @@ void ReadSlotObjects(World* self, void* a1, void* a2)
             obj->desc->m0A(obj, a2);
             s32 r = MapKeyToSlotIndex(key);
             if (r >= 0) {
-                self->slot1CE8[r] = (BaseObject*)obj;
+                self->keyedObjects[r] = (BaseObject*)obj;
 
                 ResolveAndStartObject(obj);
             }
@@ -1629,7 +1629,7 @@ WeightCurve* CreateWeightCurve(u32 kind)
 // for the owner.
 Attachment* CreatePoseSource(World* root, PlacedObject* value, const T2195_Vt* table)
 {
-	Attachment* node = (Attachment*)PopZeroedFreeSlot(&root->pool1B20);
+	Attachment* node = (Attachment*)PopZeroedFreeSlot(&root->attachmentPool);
 	node->vt = table;
 	table->init(node, value);
 	return node;
@@ -1648,7 +1648,7 @@ void CopyPoseSource(Attachment* self, Attachment* src)
 {
     Link2195 tmp = self->link;
     PlacedObject* saved = self->owner;
-    CopyMemory(self, src, g_currentWorld->pool1B20.size);
+    CopyMemory(self, src, g_currentWorld->attachmentPool.size);
     self->link = tmp;
     self->owner = saved;
 }
@@ -1692,7 +1692,7 @@ void ReleasePoseSource(Attachment* self, s32 flags)
             SetPlacedObjectSpin(m, (Vec4*)&g_zeroVector);
         }
     }
-    PushFreeSlot(&m->world->pool1B20, self);
+    PushFreeSlot(&m->world->attachmentPool, self);
 }
 
 // Gives the owner's position and a zero vector, then tells the owner through its slot-28 method if

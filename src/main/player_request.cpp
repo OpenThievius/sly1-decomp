@@ -392,7 +392,7 @@ void SetPlayerBlendWeights(f32 f12, f32 f13, TurningCollider* a0, TurnBlendRecor
     a1->weight3 = 0;
     a1->weight5 = 0;
     SetBlendItemWeights(a2, 0x50, 6, a1);
-    SumBlendEntryVectors(6, (WeightedRow*)a1, (f32*)a2->pC0->p8, (Vec4*)&a0->f640);
+    SumBlendEntryVectors(6, (WeightedRow*)a1, (f32*)a2->pC0->p8, (Vec4*)&a0->headingVelocity);
 }
 
 // Builds the combined animation blend of the eight entries: for each it works out the entry's

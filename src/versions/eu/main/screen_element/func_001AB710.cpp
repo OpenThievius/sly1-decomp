@@ -3,7 +3,7 @@
 struct Actor_001AB710_eu { u8 pad0[4]; Font* p4; u16 f08; u8 pad1[0x518 - 0xA]; s32 f518; f32 f51C; void* f520; u8 pad2[8]; f32 f52C; f32 f530; u8 pad3[0x10]; f32 f544; f32 f548; u8 pad4[0x40]; T217D_Word w58C; u8 pad5[4]; s32 f594; };
 
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 void InitWideTextReader(void* buf, void* name, void* p, s32 zero);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 
@@ -21,8 +21,8 @@ void DrawTimerElement(Actor_001AB710_eu* self)
         ((TextBoxLayout*)&L)->Size(f544, f548);
         tag.w[0] = s0v;
         ((TextBoxLayout*)&L)->Color(&tag.w[0]);
-        ((TextBoxLayout*)&L)->SetF14(0);
-        ((TextBoxLayout*)&L)->SetF18(0);
+        ((TextBoxLayout*)&L)->SetHorizontalAlign(0);
+        ((TextBoxLayout*)&L)->SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(&L, 0);
         void* obj = self->f520;
         if (obj != 0) {
@@ -37,7 +37,7 @@ void DrawTimerElement(Actor_001AB710_eu* self)
         PushFontScale(self->p4, v, v);
         ((u8*)&tag)[0] = 0x54;
         ((u8*)&tag)[1] = 0;
-        DrawFontString(self->p4, (const char*)&tag, (StringLayout*)&L, 0, (PacketWriter*)dp);
+        DrawFontString(self->p4, (const char*)&tag, (TextBoxLayout*)&L, 0, (PacketWriter*)dp);
         f32 r = MeasureFontString(self->p4, (const char*)&tag);
         f32 a = self->f52C + r;
         L.y = self->f530;

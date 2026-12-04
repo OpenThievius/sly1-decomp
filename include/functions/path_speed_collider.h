@@ -9,10 +9,10 @@
 struct PathCurveObject;
 struct PathSpeedCollider;
 
-void InitC24Object(PathSpeedCollider* self);
+void InitPathSpeedCollider(PathSpeedCollider* self);
 void StartPathSpeedCollider(PathSpeedCollider* self);
 void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt);
-void MoveC24Object(PathSpeedCollider* self, s32 a1, f32 dt);
+void MovePathSpeedCollider(PathSpeedCollider* self, s32 a1, f32 dt);
 void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 speed);
 
 #endif

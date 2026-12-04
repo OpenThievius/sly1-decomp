@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the object's fields are at 0x518 to 0x570 (US 0x208 to 0x260); the alignment flags are
 // (0, 1) and PAL's third flag (func_eu_001374E0) is cleared; the layout's alignment words are at
-// +0x18 and +0x1C (CaptionLayout's VERSION_EU word); the default title is text 0xAC
+// +0x18 and +0x1C (the word PAL's layout adds); the default title is text 0xAC
 // (func_eu_001DDAB0), drawn through a text reader (func_eu_0015DCB8, func_eu_0015E7E0) whose
 // 0xC0-byte buffer is declared after the colour's block; the cells go through DrawFontString;
 // the line's y is scaled by 0.5462963f and offset by 1920.0f.
@@ -26,10 +26,13 @@ struct Obj_16BEA0_eu {
 
 const char* GetTextTableEntry(s32 id);
 void InitWideTextReader(void* out, const char* p, Font* font, s32 z);
-void DrawWrappedAlignedText(void* a, CaptionLayout* b, s32 c, void* d);
-void SetTextLayoutVerticalPlacement(CaptionLayout* out, s32 v);
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
-struct Out_eu_16BEA0 : CaptionLayout {
+void DrawWrappedAlignedText(void* a, TextBoxLayout* b, s32 c, void* d);
+void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 v);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
+// PAL's layout, a word longer (text_box_layout.h): the base's verticalAlign is PAL's horizontal
+// alignment, and the word added here PAL's vertical one.
+struct Out_eu_16BEA0 : LayoutBuilder {
+    s32 palVerticalAlign;  // 0x1C
     void Mode(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
     void Draw(void* loc, s32 z, void* tbl) { DrawWrappedAlignedText(loc, this, z, tbl); }
 };
@@ -51,8 +54,8 @@ void DrawMovieSelector(Obj_16BEA0_eu* self)
         slot.v = held;
         s32* color = &slot.v;
         out.Color(color);
-        out.FlagA(0);
-        out.FlagB(1);
+        out.SetHorizontalAlign(0);
+        out.SetVerticalAlign(1);
         out.Mode(0);
         u8* h = (u8*)self->frame;
         if (h != 0) {
@@ -82,8 +85,8 @@ void DrawMovieSelector(Obj_16BEA0_eu* self)
     f32 dy = (f32)f->height * f->sy + gap;
     out.w = 0;
     out.h = 0;
-    o->hAlign = 1;
-    o->vAlign = 1;
+    o->verticalAlign = TEXT_ALIGN_CENTER;
+    o->palVerticalAlign = TEXT_ALIGN_CENTER;
     for (s32 i = 0; i < 4; i++) {
         f32 y = y0 + (f32)i * dy;
         for (s32 j = 0; j < 4; j++) {
@@ -97,7 +100,7 @@ void DrawMovieSelector(Obj_16BEA0_eu* self)
                 k = (k - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + k;
             f32 v = self->blend * (k * 1.3f);
             PushFontScale(f, v, v);
-            DrawFontString(f, s, (StringLayout*)&out, 0, &g_gsPacketWriter);
+            DrawFontString(f, s, (TextBoxLayout*)&out, 0, &g_gsPacketWriter);
             PopFontScale(f);
         }
     }

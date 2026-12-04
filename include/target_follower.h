@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x47 (descriptor D_0021F188, 0x5E0 bytes): a collision object that keeps a path of
-// records it loads at +0x550, a list of the class 0x2A objects (include/c29.h) at +0x55C, and a
+// records it loads at +0x550, a list of the class 0x2A objects (include/zone_collider.h) at +0x55C, and a
 // few tuning values (+0x5B0). Written for this project from what retail's code does
 // (config/us/classes.tsv).
 #ifndef TARGET_FOLLOWER_H

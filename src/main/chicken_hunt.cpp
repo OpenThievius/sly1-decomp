@@ -255,7 +255,7 @@ void UpdateChickenAgentFleeGoal(ChickenAgent* self, s32 flag)
                     score = score + (1.0f - q) * 3.0f;
                 }
                 f32 next = angle + step;
-                for (ChickenAgent* o = (ChickenAgent*)self->world->list1CCC.head; o != 0;
+                for (ChickenAgent* o = (ChickenAgent*)self->world->listedAgents.head; o != 0;
                      o = *(ChickenAgent**)&o->listLink) {
                     if (o == self) {
                         continue;
@@ -386,7 +386,7 @@ s32 ChooseBombRoosterAgentState(BombRoosterAgent* self)
         result = 0xB;
         n->vtbl[0x50](n, &buf);
     }
-    for (ListedAgentView* x = (ListedAgentView*)self->world->list1CCC.head; x != 0; x = x->next) {
+    for (ListedAgentView* x = (ListedAgentView*)self->world->listedAgents.head; x != 0; x = x->next) {
         if (x != (void*)self && IsObjectOfKind((BaseObject*)x, 0x12) != 0 && IsContactBetweenParts(self, x) != 0) {
             ChangeAgentState((Agent*)x, 0xB, 0);
         }

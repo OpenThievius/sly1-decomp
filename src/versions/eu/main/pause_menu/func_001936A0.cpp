@@ -52,7 +52,7 @@ void BuildPauseMenuPage(Self_1936A0_eu* self)
                     break;
                 }
                 show = 0;
-                s32 walker = FindObject42CStateWalker();
+                s32 walker = FindRaceStateWalker();
                 if (walker != 0) {
                     s32 code;
                     GetStateWalkerCurrentKey((StateWalker*)walker, &code);

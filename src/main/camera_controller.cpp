@@ -39,6 +39,7 @@
 #include "pad_record.h"
 #include "ramp_profile.h"
 #include "globals.h"
+#include "id_linked_object.h"
 #include "functions/agent.h"
 #include "functions/camera.h"
 #include "functions/iop_commands.h"
@@ -325,7 +326,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
 // zoom fraction moves (stick, fit to a kept object, fixed, none) and drives the zoom sound; the
 // sticks then give yaw and pitch speeds (mode 2 aims within a collider's ranges, 3 looks at an
 // object, 4 frames one directly), and it ends in UpdateOrbitCameraPlacement.
-void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRecord* pad, f32 dt)
+void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
     Quad16 target = GetCameraControllerTargetPoint(self);
     Quad16 eye;
@@ -569,10 +570,11 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
             return;
         }
         Quad16 pos = *(Quad16*)&((PlacedObject*)obj)->v140;
-        // the object's class is not known
-        f32 sy = *(f32*)((u8*)s->target + 0x324) * 2.0f - 1.0f;
-        f32 sx = *(f32*)((u8*)s->target + 0x320) * 2.0f - 1.0f;
-        f32 reach = *(f32*)((u8*)s->target + 0x2D8) * 0.22222222f;
+        // the arc's target, a caption speaker: class 0x66 by its colour at 0x2D0 and walker at
+        // 0x334 (pooled_object.cpp's CaptionSpeaker) [inference]
+        f32 sy = ((IdLinkedObject*)s->target)->closeUpScreenY * 2.0f - 1.0f;
+        f32 sx = ((IdLinkedObject*)s->target)->closeUpScreenX * 2.0f - 1.0f;
+        f32 reach = ((IdLinkedObject*)s->target)->closeUpDistance * 0.22222222f;
         Vec4 dir;
         if (self->anchorObject != 0) {
             ConvertPositionToWorld((BaseObject*)self->anchorObject, (Vec4*)&target);
@@ -582,9 +584,8 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
             Vu0::Vec k = Vu0::Vec::Scalar(sx);
             Vu0::Q(dir) = Normalized(Vu0::MulAddX(fwd, Vu0::Vec::Of(((PlacedObject*)obj)->m110.r[1]), k)).q;
         }
-        // the object's class is not known
-        u8* tg = (u8*)s->target;
-        Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), ScalarHere(reach * 2.0f))), Vu0::Vec::Of(*(Vec4*)(tg + 0x310))).q;
+        IdLinkedObject* speaker = (IdLinkedObject*)s->target;
+        Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), ScalarHere(reach * 2.0f))), Vu0::Vec::Of(speaker->closeUpOffset)).q;
         f32 heading;
         f32 tilt;
         f32 length;
@@ -600,8 +601,7 @@ void UpdateTargetCameraController(TargetCameraController* self, u8* eye0, PadRec
         Mat3 mx;
         BuildAxisAngleMatrix(&g_unitZVector, a, &mz);
         BuildAxisAngleMatrix(&g_unitYVector, -b, &my);
-        // the object's class is not known
-        BuildAxisAngleMatrix(&g_unitXVector, *(f32*)((u8*)s->target + 0x328), &mx);
+        BuildAxisAngleMatrix(&g_unitXVector, ((IdLinkedObject*)s->target)->closeUpRoll, &mx);
         Mat3 rot;
         Mat3 m;
         MulRotationThenCopy(&m, mz, my);
@@ -668,8 +668,7 @@ void UpdateFrameCameraController(FrameCameraController* self, f32 dt)
     Vec4 target;
     MulRotationCopied(&basis, frame->m110, *(Mat3*)&self->frame20);
     Vu0::Q(eye) = Vu0::MulAddX(Vu0::Vec::Of(frame->v140), Vu0::Vec::Of(basis.r[0]), Vu0::Vec::Scalar(10.0f)).q;
-    // a vector view over four fields of different roles
-    Vu0::Q(rv) = Vu0::Rotate(frame->m110, Vu0::Q(*(Vec4*)((u8*)self + 0x10)));
+    Vu0::Q(rv) = Vu0::Rotate(frame->m110, Vu0::Q(self->targetOffset));
     Vu0::Q(target) = Vu0::Add(Vu0::Q(frame->v140), Vu0::Q(rv));
     Vu0::Q(eye) = Vu0::Add(Vu0::Q(eye), Vu0::Q(rv));
     f32 one = 1.0f;

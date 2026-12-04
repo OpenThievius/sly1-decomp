@@ -4,7 +4,7 @@
 // what retail's code does (config/us/classes.tsv).
 //
 // Fields follow the parent's and end at the size the descriptor gives; the pads keep every
-// field at its retail offset. Its methods also use two of class 0x02's fields (include/c02.h):
+// field at its retail offset. Its methods also use two of class 0x02's fields (include/placed_object.h):
 // the float at 0x80 and the flags word at 0x2C8.
 #ifndef WORLD_LISTED_OBJECT_H
 #define WORLD_LISTED_OBJECT_H
@@ -57,7 +57,7 @@ struct WorldListedObject : PlacedObject {
     f32 f61C;               // 0x61C: from the source's +0x194
     s32 particleCount;      // 0x620: cleared by func_00139D68
     OffsetList members;               // 0x624
-    WorldListedObject* next;          // 0x630: in World::list1CB4 (func_0013B430)
+    WorldListedObject* next;          // 0x630: in World::registeredListedObjects (func_0013B430)
     u8 pad634[0x640 - 0x634];
 };
 

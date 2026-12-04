@@ -53,7 +53,7 @@
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/child_group_object.h"
-#include "functions/class75_list.h"
+#include "functions/aim_spot.h"
 #include "functions/collider.h"
 #include "functions/collider_contact.h"
 #include "functions/collider_span.h"
@@ -251,10 +251,6 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 mode, s32 value);
 
 s32 ReadBufferedU32(BufferedStream* self);
 void SkipBufferedBlock(BufferedStream* self);
-
-struct CloneBatch { s32 count; PlacedObject** values; };
-
-struct __attribute__((packed)) PackedCloneBatch { s32 n; void* buf; };
 
 void* AllocateFrontMemory(s32 size);
 
@@ -996,56 +992,56 @@ void InitWorldPools(World* self)
     f32 x;
     InitObject(self);
     SetIopChannel2Setting(self, 0, 0);
-    self->buf1AD8 = (void*)AllocateFrontMemory(0x4800);
-    self->buf1ADC = AllocateZeroedFrontMemory(0x10000);
+    self->sweepAxes = (void*)AllocateFrontMemory(0x4800);
+    self->tablePairFlags = AllocateZeroedFrontMemory(0x10000);
     InitContactTables(self);
-    InitSlotPool(&self->pool1AF0, 0x10, 0x400);
-    InitSlotPool(&self->pool1AFC, 0xE0, 0x100);
-    InitSlotPool(&self->pool1B08, 0x10, 0x80);
-    InitSlotPool(&self->pool1B14, 0x14, 0x400);
-    InitSlotPool(&self->pool1B2C, 0x140, 0x180);
-    InitAlignedSlotPool(&self->pool1B40, 0x10C0, 0x80);
-    InitSlotPool(&self->pool1B4C, 0x580, 0x20);
-    InitSlotPool(&self->pool1B58, 0xEC, 0x100);
-    InitSlotPool(&self->pool1B20, 0xD0, 0x400);
-    InitSlotPool(&self->pool1BA0, 0x90, 0x80);
-    InitSlotPool(&self->pool1BB8, 0xC, 0x20);
-    InitSlotPool(&self->pool1B88, 0x40, 0x100);
-    InitSlotPool(&self->pool1BF4, 0x2E0, 0x20);
-    InitSlotPool(&self->pool1BD0, 0x70, 0x20);
-    InitSlotPool(&self->pool1C0C, 0x8, 0x80);
-    InitSlotPool(&self->pool1C18, 0x14, 0x100);
+    InitSlotPool(&self->contactRowPool, 0x10, 0x400);
+    InitSlotPool(&self->contactPool, 0xE0, 0x100);
+    InitSlotPool(&self->attachRecordPool, 0x10, 0x80);
+    InitSlotPool(&self->queuedCallPool, 0x14, 0x400);
+    InitSlotPool(&self->effectPool, 0x140, 0x180);
+    InitAlignedSlotPool(&self->listedRecordPool, 0x10C0, 0x80);
+    InitSlotPool(&self->renderSlotPool, 0x580, 0x20);
+    InitSlotPool(&self->animationPlayerPool, 0xEC, 0x100);
+    InitSlotPool(&self->attachmentPool, 0xD0, 0x400);
+    InitSlotPool(&self->soundRecordPool, 0x90, 0x80);
+    InitSlotPool(&self->soundLevelEntryPool, 0xC, 0x20);
+    InitSlotPool(&self->walkerHandlePool, 0x40, 0x100);
+    InitSlotPool(&self->rangeRecordPool, 0x2E0, 0x20);
+    InitSlotPool(&self->delayedMessagePool, 0x70, 0x20);
+    InitSlotPool(&self->touchNodePool, 0x8, 0x80);
+    InitSlotPool(&self->clockNodePool, 0x14, 0x100);
     self->regroupObjects = (PlacedObject**)AllocateFrontMemory(0x1000);
-    SetListLinkOffset(&self->list48, 0x1C);
-    SetListLinkOffset(&self->list54, 0x48);
-    SetListLinkOffset(&self->list78, 0x48);
-    SetListLinkOffset((ObjectList*)&self->list60, 0x40);
-    SetListLinkOffset((ObjectList*)&self->list6C, 0x414);
+    SetListLinkOffset(&self->rootObjects, 0x1C);
+    SetListLinkOffset(&self->rootPlacedObjects, 0x48);
+    SetListLinkOffset(&self->steppedRootObjects, 0x48);
+    SetListLinkOffset((ObjectList*)&self->pendingStarts, 0x40);
+    SetListLinkOffset((ObjectList*)&self->updatedObjects, 0x414);
     SetListLinkOffset(&self->bodies, 0x2D0);
-    SetListLinkOffset(&self->list1B64, 0x34);
-    SetListLinkOffset(&self->list1B70, 0x34);
-    SetListLinkOffset((ObjectList*)&self->list1B7C, 0x34);
-    SetListLinkOffset(&self->list1B94, 0x10);
-    SetListLinkOffset(&self->list1BAC, 0x64);
-    SetListLinkOffset(&self->list1BC4, 0x4);
-    SetListLinkOffset(&self->list1BE8, 0x410);
-    SetListLinkOffset(&self->list1C00, 0xB8);
-    SetListLinkOffset(&self->list1BDC, 0x64);
-    SetListLinkOffset(&self->list1C3C, 0x2DC);
-    SetListLinkOffset(&self->list1C48, 0x5DC);
+    SetListLinkOffset(&self->animationPlayers, 0x34);
+    SetListLinkOffset(&self->listedAnimationPlayers, 0x34);
+    SetListLinkOffset((ObjectList*)&self->endedAnimationPlayers, 0x34);
+    SetListLinkOffset(&self->walkerHandles, 0x10);
+    SetListLinkOffset(&self->soundRecords, 0x64);
+    SetListLinkOffset(&self->soundLevelEntries, 0x4);
+    SetListLinkOffset(&self->coneVolumes, 0x410);
+    SetListLinkOffset(&self->rangeRecords, 0xB8);
+    SetListLinkOffset(&self->delayedMessages, 0x64);
+    SetListLinkOffset(&self->objectGroups, 0x2DC);
+    SetListLinkOffset(&self->objectCyclers, 0x5DC);
     SetListLinkOffset(&self->pickupList, 0x374);
-    SetListLinkOffset(&self->list1C60, 0x600);
-    SetListLinkOffset(&self->list1C6C, 0x90);
-    SetListLinkOffset(&self->list1C78, 0x56C);
-    SetListLinkOffset(&self->list1C84, 0x50);
+    SetListLinkOffset(&self->objectGatherers, 0x600);
+    SetListLinkOffset(&self->gatherTargets, 0x90);
+    SetListLinkOffset(&self->pooledObjects, 0x56C);
+    SetListLinkOffset(&self->listedPoints, 0x50);
     SetListLinkOffset(&self->rails, 0x38);
-    SetListLinkOffset(&self->list1C9C, 0x38);
-    SetListLinkOffset(&self->list1CA8, 0xAF0);
-    SetListLinkOffset(&self->list1CB4, 0x630);
-    SetListLinkOffset(&self->list1CC0, 0x630);
-    SetListLinkOffset(&self->list1C24, 0xC);
-    SetListLinkOffset(&self->list1C30, 0xC);
-    SetListLinkOffset(&self->list1CCC, 0xC10);
+    SetListLinkOffset(&self->listedKeepObjects, 0x38);
+    SetListLinkOffset(&self->timedGroups, 0xAF0);
+    SetListLinkOffset(&self->registeredListedObjects, 0x630);
+    SetListLinkOffset(&self->unregisteredListedObjects, 0x630);
+    SetListLinkOffset(&self->worldClockNodes, 0xC);
+    SetListLinkOffset(&self->stepClockNodes, 0xC);
+    SetListLinkOffset(&self->listedAgents, 0xC10);
     SetListLinkOffset(&self->list1CD8, 0x34);
     x = -1500.0f;
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_LOW_GRAVITY) {
@@ -1166,12 +1162,12 @@ void RefreshCachedVoiceParamBuiltin(void* unused, s32 a1, s32 a2)
 
 // True for an object whose descriptor has flag 2 when the world already holds 0xF7 or more
 // bodies and value is 0.
-s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 value) { return (obj->desc->flags & 2) && self->count38 >= 0xF7 && value == 0; }
+s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 value) { return (obj->desc->flags & 2) && self->bodyCount >= 0xF7 && value == 0; }
 
 // Takes a 16-byte attach record from the world's pool, zeroed.
 void* TakeAttachRecord(World* self)
 {
-    void* p = TakePoolSlot(&self->pool1B08);
+    void* p = TakePoolSlot(&self->attachRecordPool);
     FillMemory(p, 0, 16);
     return p;
 }
@@ -1182,7 +1178,7 @@ void ReleaseAttachRecords(World* self, ColliderAttachment* node)
     if (node) {
         do {
             ColliderAttachment* next = node->nextOwn;
-            PushFreeSlot(&self->pool1B08, node);
+            PushFreeSlot(&self->attachRecordPool, node);
             node = next;
         } while (node);
     }
@@ -1191,7 +1187,7 @@ void ReleaseAttachRecords(World* self, ColliderAttachment* node)
 // Takes a 0x14-byte call record from the world's pool, zeroed.
 void* TakeCallRecord(World* self)
 {
-    void* p = TakePoolSlot(&self->pool1B14);
+    void* p = TakePoolSlot(&self->queuedCallPool);
     FillMemory(p, 0, 0x14);
     return p;
 }
@@ -1201,7 +1197,7 @@ void ReleaseCallRecords(World* self, T219CHook* node)
 {
     while (node != 0) {
         T219CHook* next = node->next;
-        PushFreeSlot(&self->pool1B14, node);
+        PushFreeSlot(&self->queuedCallPool, node);
         node = next;
     }
 }
@@ -1375,7 +1371,7 @@ void RunDueDelayedScriptCalls(World* self, f32 limit)
 // Takes an 8-byte touch node from the world's pool, zeroed.
 void* AllocateTouchNode(World* self)
 {
-    void* p = TakePoolSlot(&self->pool1C0C);
+    void* p = TakePoolSlot(&self->touchNodePool);
     FillMemory(p, 0, 0x8);
     return p;
 }
@@ -1385,7 +1381,7 @@ void FreeTouchNodes(World* owner, TouchedObjectLink* node)
 {
     while (node != 0) {
         TouchedObjectLink* next = node->next;
-        PushFreeSlot(&owner->pool1C0C, node);
+        PushFreeSlot(&owner->touchNodePool, node);
         node = next;
     }
 }
@@ -1394,24 +1390,24 @@ void FreeTouchNodes(World* owner, TouchedObjectLink* node)
 // records the array and count as the world's next clone batch.
 void PushCloneBatch(World* self, void* src, s32 n)
 {
-    struct PackedCloneBatch tmp;
+    CloneBatch tmp;
     s32 i;
     s32 idx;
 
-    tmp.n = n - 1;
-    if (tmp.n > 0) {
-        tmp.buf = AllocateFrontMemory(tmp.n * 4);
-        for (i = 0; i < tmp.n; i++) {
-            ((void**)tmp.buf)[i] = CreateObjectCopy((BaseObject*)src, self, 0);
+    tmp.count = n - 1;
+    if (tmp.count > 0) {
+        tmp.values = (PlacedObject**)AllocateFrontMemory(tmp.count * 4);
+        for (i = 0; i < tmp.count; i++) {
+            tmp.values[i] = (PlacedObject*)CreateObjectCopy((BaseObject*)src, self, 0);
         }
     }
     idx = self->cloneBatchCount;
-    ((PackedCloneBatch*)self->cloneBatches)[idx] = tmp;
+    self->cloneBatches[idx] = tmp;
     self->cloneBatchCount = idx + 1;
 }
 
 // Pops and gives back the last value of the world's clone batch number index.
-PlacedObject* PopSpawnedClone(World* self, s32 index) { CloneBatch* s = &((CloneBatch*)self->cloneBatches)[index]; s->count--; return s->values[s->count]; }
+PlacedObject* PopSpawnedClone(World* self, s32 index) { CloneBatch* s = &self->cloneBatches[index]; s->count--; return s->values[s->count]; }
 
 // A list walk's frame (as ListFrame) that pushes itself and pops itself when it goes.
 struct ColliderListWalker {
@@ -1442,8 +1438,8 @@ void* AllocateBackMemory(s32 size);
 // count. Gives none when skip is flagged as not colliding.
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out)
 {
-    s32 size = world->count34 * 4;
-    ColliderListWalker walk((ObjectList*)&world->list6C);
+    s32 size = world->colliderCount * 4;
+    ColliderListWalker walk((ObjectList*)&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     if (skip != 0 && ((skip->flags538 & 0x80000000000ull) != 0 || (skip->root03()->flags538 & 0x40000000000ull) != 0)) {
         goto done;
@@ -1495,8 +1491,8 @@ done:
 // count.
 void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* center, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out)
 {
-    s32 size = world->count34 * 4;
-    ColliderListWalker walk((ObjectList*)&world->list6C);
+    s32 size = world->colliderCount * 4;
+    ColliderListWalker walk((ObjectList*)&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
     if (skip != 0 && ((skip->flags538 & 0x80000000000ull) != 0 || (skip->root03()->flags538 & 0x40000000000ull) != 0)) {
         goto done;
@@ -1599,7 +1595,7 @@ void ReleaseContactTable(World* owner, BodyContactTable* handle)
 {
     ContactRow03* e = handle->head;
     if (e != 0) {
-        void* freeList = &owner->pool1AF0;
+        void* freeList = &owner->contactRowPool;
         do {
             ContactRow03* next = e->next;
             ContactRow03* s1 = UnlinkContactRow(owner, &e->other->contacts->head, handle);
@@ -1626,7 +1622,7 @@ void ReleaseContactTable(World* owner, BodyContactTable* handle)
     if (p != 0) {
         do {
             s32 b = p - owner->tables;
-            u8* tab = (u8*)owner->buf1ADC;
+            u8* tab = (u8*)owner->tablePairFlags;
             u8* r1 = tab + (a3 << 8);
             u8* r2 = tab + (b << 8);
             r2[a3] = 0;
@@ -1775,7 +1771,7 @@ void StartWorldSoundEntries(World* self);
 //  5. creates the cone volumes if none were read, sets the fill alpha to 0x80, fills the screen
 //     clear packet with the world's colour and scales two floats by 1/255 (0.003921569);
 //  6. spawns the listed object copies, then runs the queued calls, calls method 0x0F of every
-//     object in the main list (list48) that has one, runs the queued calls again, calls method
+//     object in the main list (rootObjects) that has one, runs the queued calls again, calls method
 //     0x10 of every object of that list (walked under a ListFrame so the list may change), and
 //     runs the queued calls a third time;
 //  7. updates the level-entry assist, resumes the element stack, and when no map screen is
@@ -1818,23 +1814,23 @@ void LoadWorld(World* self, BufferedStream* s)
     }
     RequestStagedBank(self->stagedBank);
     SendResidentImages();
-    if (IsListEmpty(&self->list1BE8) != 0) {
+    if (IsListEmpty(&self->coneVolumes) != 0) {
         CreateConeVolumes(self);
     }
     self->fillAlpha = 0x80;
-    color = self->color1D64;
+    color = self->fillColor;
     FillScreenColor(g_screenClearPacketA, &color, 0);
     self->lightingParamB *= 0.003921569f;
     self->lightingParamA *= 0.003921569f;
     SpawnListedObjectCopies(self);
     RunQueuedCalls(self);
-    for (BaseObject* o = (BaseObject*)self->list48.head; o != 0; o = o->next) {
+    for (BaseObject* o = (BaseObject*)self->rootObjects.head; o != 0; o = o->next) {
         if (o->desc->m0F != 0) {
             o->desc->m0F(o);
         }
     }
     RunQueuedCalls(self);
-    ObjectList* list = &self->list48;
+    ObjectList* list = &self->rootObjects;
     frame.list = list;
     frame.offset = list->offset;
     frame.prev = g_activeListFrames;

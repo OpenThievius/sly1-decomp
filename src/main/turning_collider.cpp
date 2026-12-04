@@ -75,25 +75,25 @@ void StartTurningCollider(TurningCollider* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 6, g_turningColliderLinks);
     SetTurningColliderLinkFlag(self, 1);
-    if (self->f628 == 0) {
-        self->linkPartA = self->f620;
+    if (self->footTipA == 0) {
+        self->linkPartA = self->legPartA;
     } else {
-        self->linkPartA = self->f628;
+        self->linkPartA = self->footTipA;
     }
-    if (self->f62C == 0) {
-        self->linkPartB = self->f624;
+    if (self->footTipB == 0) {
+        self->linkPartB = self->legPartB;
     } else {
-        self->linkPartB = self->f62C;
+        self->linkPartB = self->footTipB;
     }
     Mat3* dst = &self->headingMatrix;
     *dst = g_identityMatrix;
 }
 
 // Sets or clears bit 2 of the link flags of the link records of the two objects it is linked to
-// (f61C and f618), for those whose record has flag 0x20.
+// (armPartB and armPartA), for those whose record has flag 0x20.
 void SetTurningColliderLinkFlag(TurningCollider* self, s32 a1)
 {
-    PlacedObject* h = (PlacedObject*)self->f61C;
+    PlacedObject* h = (PlacedObject*)self->armPartB;
     if (h != 0) {
         Rec2195_224* s = h->linkRecord;
         if (s != 0 && (s->flags & 0x20) != 0) {
@@ -101,12 +101,12 @@ void SetTurningColliderLinkFlag(TurningCollider* self, s32 a1)
             else s->linkFlags &= ~2;
         }
     }
-    PlacedObject* v = (PlacedObject*)self->f618;
+    PlacedObject* v = (PlacedObject*)self->armPartA;
     if (v != 0) {
         Rec2195_224* s = v->linkRecord;
         if (s != 0 && (s->flags & 0x20) != 0) {
             if (a1 != 0) s->linkFlags |= 2;
-            else ((PlacedObject*)self->f61C)->linkRecord->linkFlags &= ~2;
+            else ((PlacedObject*)self->armPartB)->linkRecord->linkFlags &= ~2;
         }
     }
 }
@@ -246,7 +246,7 @@ void PlayPhaseCrossingSound(Player* self, f32* p, f32 f) {
     f32 old = self->stepPhase;
     f32 ang;
     self->stepPhase = f;
-    if (g_gameClock.time - self->f6C8 < g_phaseSoundMinInterval[0]) return;
+    if (g_gameClock.time - self->stepSoundHoldTime < g_phaseSoundMinInterval[0]) return;
     if (WrapModulo(f - p[0], 1.0f) < 0.5f && 0.5f < WrapModulo(old - p[0], 1.0f)) {
         ang = p[2];
     } else if (WrapModulo(self->stepPhase - p[1], 1.0f) < 0.5f && 0.5f < WrapModulo(old - p[1], 1.0f)) {
@@ -805,8 +805,8 @@ void ScaleTurningColliderRamp(TurningCollider* self, f32 s)
 {
     *(ThreeWords*)&self->turnGain = *(ThreeWords*)g_turningColliderTurnRampDefaults;
     self->turnGain *= s;
-    self->f6E4 *= s;
-    self->f6E8 *= 1.0f / Fpu::Sqrt(s);
+    self->turnEndSpeed *= s;
+    self->turnRampTime *= 1.0f / Fpu::Sqrt(s);
 }
 
 

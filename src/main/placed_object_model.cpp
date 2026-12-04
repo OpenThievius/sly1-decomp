@@ -1858,7 +1858,6 @@ struct PartHeaderBatch {
     };
 };
 struct ModelVifQuadword { u64 lo; u64 hi; };
-struct ModelWorldView { u8 pad0[0x234C]; f32 f234C; };
 extern s32 g_lightCount;
 struct VifPacketWriter {
     static u32* Open(PacketWriter* w)
@@ -2045,7 +2044,7 @@ void DrawModelPart(PartDrawRequest* self)
     if (part->flags & 4) {
         b.w.fAC = 1.0f;
     } else {
-        b.w.fAC = ((ModelWorldView*)g_currentWorld)->f234C;
+        b.w.fAC = g_currentWorld->value;
     }
     count = 0;
 

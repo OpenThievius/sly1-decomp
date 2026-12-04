@@ -56,8 +56,8 @@ struct ScreenLayout_eu_134CE0 {
         l->Size(640.0f, 468.610168f);
         Words(col)[0] = 0xFF808080;
         l->Color(Words(col));
-        l->SetF14(0);
-        l->SetF18(0);
+        l->SetHorizontalAlign(0);
+        l->SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(l, 0);
     }
 };
@@ -100,7 +100,7 @@ void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
         TextPointObject* obj = objs[i];
         ConvertPositionToWorld(obj, &pos);
         TextBoxLayout layout;
-        PanelStyle style;
+        FrameStyle style;
         TextReader_eu_134CE0 reader;
         const f32* k = g_labelAlphaCoefficients;
         const ValueRange* lim = &g_unitRange;
@@ -125,10 +125,10 @@ void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
         layout.y = y;
         layout.w = g_labelBaseWidth * obj->f58;
         layout.h = h;
-        layout.f14 = (s32)&self->lines;
+        layout.horizontalAlign = (s32)&self->lines;  // PAL's line record (text_box_layout.h)
         style = g_objectLabelStyle;
         Font* font = GetFontById(2);
-        style.font = (s32)font;
+        style.font = font;
         ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
         style.paddingX *= obj->f58;
         style.paddingY *= obj->f58;
@@ -136,7 +136,7 @@ void DrawTextPanelMarkers(Obj_eu_134CE0* self, PacketWriter* q)
         ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
         DrawWrappedAlignedText(&reader, &layout, 0, q);
         BeginGifTag(q, 0xC1, 3, 0x441);
-        AddGifRgbaEntry(q, ((u32*)self->frame)[6]);
+        AddGifRgbaEntry(q, ((FrameStyle*)self->frame)->color);
         AddGifXyzfEntry(q, Gfx_eu_134CE0::ScreenX(x + g_labelPointerOffsetX * obj->f58), Gfx_eu_134CE0::ScreenY(y + self->lines.height + g_labelPointerOffsetY * obj->f58), 0, 0);
         y = screen.y * -234.305084f + 234.305084f;
         x = screen.x * 320.0f + 320.0f;

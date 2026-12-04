@@ -55,7 +55,8 @@
 #include "asm_func.h"
 #include "vu0.h"
 #include "object_finder.h"
-#include "layout_137228.h"
+#include "layout_builder.h"
+#include "font_frame.h"
 #include "plane_node.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
@@ -254,7 +255,7 @@ struct NextActor {
     }
 };
 struct BeginActorWalk {
-    static void Of(ListFrame* it, ActorList6C* list)
+    static void Of(ListFrame* it, UpdatedObjectList* list)
     {
         it->list = list;
         it->link = (u8*)list;
@@ -399,7 +400,7 @@ extern s32 g_pendingWarpEntryAtEnd;
 void StartScreenFade(ScreenFade* dst, FadeRequest* args, s32 count);
 void SetWarpPageMode(WarpPage* self, u32 next);
 void* AllocateFrontMemory(int size);
-// The pad (include/c73.h's neighbours): its buttons at +0xAA, its direction timers at +0x30 .. 0x3C.
+// The pad (PadRecord, include/pad_record.h): its buttons at +0xAA, its direction timers at +0x30 .. 0x3C.
 s32 IsWarpEntryAvailable(WarpPage* o, s32 n, s32* a, s32* b);
 void MoveWarpCursor(WarpPage* o, s32 n);
 s32 GetCurrentWarpEntry(void);
@@ -429,29 +430,7 @@ struct WorldKeyBlock;
 struct LevelInfo;
 s32 GetLevelIdByKey(LevelInfo* key);
 void ShowCountedScreenElement(World* self);
-struct WarpTextStyle;
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-// The text style the warp menu draws with: the static initialiser (func_001F2688) zeroes it, then
-// sets its kind, two sizes given as integers, 0.3 twice and its colour.
-struct WarpTextStyle {
-    u8 pad0[4];
-    u8 kind;
-    u8 pad5[3];
-    f32 paddingX;
-    f32 paddingY;
-    f32 scaleX;
-    f32 scaleY;
-    s32 color;
-    WarpTextStyle(s32 a, s32 b)
-    {
-        FillMemory(this, 0, 0x1C);
-        kind = 0x3D;
-        paddingX = a;
-        paddingY = b;
-        scaleY = scaleX = 0.3f;
-        color = (s32)0xFF7D4B00;
-    }
-};
 extern f32 g_warpInnerCircleScale;
 s32 IsFontLoaded(s32 n);
 Font* GetFontById(s32 n);
@@ -569,7 +548,7 @@ extern s32 g_warpCursorTable4[11][4];
 extern s32 g_warpCursorTable5[11][4];
 extern s32 (*g_warpCursorTables[6])[4];
 #ifndef VERSION_EU
-extern WarpTextStyle g_warpTextStyle;
+extern BuiltFrameStyle g_warpTextStyle;
 #endif
 #ifdef VERSION_EU
 extern f32 D_eu_0027FDAC;
@@ -1259,7 +1238,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     UpdateWorldObjectLists(self);
     {
         ListFrame it;
-        BeginByteWalk::Of(&it, (ObjectList*)&self->list60);
+        BeginByteWalk::Of(&it, (ObjectList*)&self->pendingStarts);
         for (u8* n = NextByte::Of(&it); n != 0; n = NextByte::Of(&it)) {
             UpdateObjectTree(n, dt);
         }
@@ -1267,7 +1246,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     }
     {
         ListFrame it;
-        BeginByteWalk::Of(&it, (ObjectList*)&self->animationPlayers);
+        BeginByteWalk::Of(&it, &self->animationPlayers);
         for (u8* n = NextByte::Of(&it); n != 0; n = NextByte::Of(&it)) {
             UpdateAnimationPlayer((AnimationPlayer*)n, dt);
         }
@@ -1275,7 +1254,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
     }
     {
         ListFrame it;
-        BeginByteWalk::Of(&it, (ObjectList*)&self->worldClockNodes);
+        BeginByteWalk::Of(&it, &self->worldClockNodes);
         for (u8* n = NextByte::Of(&it); n != 0; n = NextByte::Of(&it)) {
             StepObjectLevelRamp((WorldObjectNode*)n, dt);
         }
@@ -1291,7 +1270,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
 void UpdateUnflaggedParts(World* self)
 {
     ListFrame frame;
-    Collider* s1 = (Collider*)self->list6C.head;
+    Collider* s1 = (Collider*)self->updatedObjects.head;
     if (s1 != 0) {
         do {
             Collider* s0 = (Collider*)s1->parts.head;
@@ -1317,16 +1296,16 @@ void UpdateWorldStepLists(World* self, f32 dt)
 {
     if (dt == 0.0f) return;
     ListFrame it;
-    BeginNodeWalk::Of(&it, &self->list78);
+    BeginNodeWalk::Of(&it, &self->steppedRootObjects);
     for (ListedObject* obj = NextNode::Of(&it); obj; obj = NextNode::Of(&it)) UpdateObjectTree(obj, dt);
     EndNodeWalk::Of(&it);
-    BeginNodeWalk::Of(&it, (ObjectList*)&self->listedAnimationPlayers);
+    BeginNodeWalk::Of(&it, &self->listedAnimationPlayers);
     for (ListedObject* obj = NextNode::Of(&it); obj; obj = NextNode::Of(&it)) UpdateAnimationPlayer((AnimationPlayer*)obj, dt);
     EndNodeWalk::Of(&it);
-    BeginNodeWalk::Of(&it, (ObjectList*)&self->stepClockNodes);
+    BeginNodeWalk::Of(&it, &self->stepClockNodes);
     for (ListedObject* obj = NextNode::Of(&it); obj; obj = NextNode::Of(&it)) StepObjectLevelRamp((WorldObjectNode*)obj, dt);
     EndNodeWalk::Of(&it);
-    BeginNodeWalk::Of(&it, &self->list78);
+    BeginNodeWalk::Of(&it, &self->steppedRootObjects);
     for (ListedObject* obj = NextNode::Of(&it); obj; obj = NextNode::Of(&it)) obj->vtbl->update(obj, 0, dt);
     EndNodeWalk::Of(&it);
     RunQueuedCalls(self);
@@ -1360,7 +1339,7 @@ void UpdateWorld(World* self, f32 unused1)
         UpdateUnflaggedParts(self);
         UpdateWorldContacts(self, 0);
         ProcessColliderGroups(self, 1, clock->dt);
-        BeginActorWalk::Of(&it, &self->list6C);
+        BeginActorWalk::Of(&it, &self->updatedObjects);
         for (UpdatedObject* obj; (obj = NextActor::Of(&it)) != 0;) {
             if (obj->vtable->update != 0) {
                 obj->vtable->update(obj, clock->dt);
@@ -1369,7 +1348,7 @@ void UpdateWorld(World* self, f32 unused1)
         g_activeListFrames = it.prev;
         UpdateWorldContacts(self, 1);
         ProcessColliderGroups(self, 6, g_gameClock.dt);
-        BeginActorWalk::Of(&it, &self->list60);
+        BeginActorWalk::Of(&it, &self->pendingStarts);
         for (UpdatedObject* obj; (obj = NextActor::Of(&it)) != 0;) {
             if (obj->tries < 2) {
                 if (IsObjectTreeAtRest(obj) != 0) {
@@ -1380,7 +1359,7 @@ void UpdateWorld(World* self, f32 unused1)
             }
         }
         g_activeListFrames = it.prev;
-        BeginActorWalk::Of(&it, &self->list6C);
+        BeginActorWalk::Of(&it, &self->updatedObjects);
         for (UpdatedObject* obj; (obj = NextActor::Of(&it)) != 0;) {
             obj->vtable->post(obj);
             if (obj->flags & 0x8000000000000000ULL) {
@@ -1393,7 +1372,7 @@ void UpdateWorld(World* self, f32 unused1)
         StepAnimators(g_gameClock.dt);
     }
     NotifyWorldActiveFollower(self);
-    BeginActorWalk::Of(&it, &self->list1B7C);
+    BeginActorWalk::Of(&it, &self->endedAnimationPlayers);
     for (UpdatedObject* obj; (obj = NextActor::Of(&it)) != 0;) {
         ReleaseWorldListEntry(obj);
     }
@@ -2177,7 +2156,7 @@ void InitMzRubyBoss(MzRubyBoss* self)
     self->beat = -1;
     self->responseDelayBeats = 8;
     self->syncedPlayers = (BeatSyncedPlayer*)AllocateFrontMemory(0x400);
-    self->world->f2358 = 1;
+    self->world->beatBossLoaded = 1;
     StopStagedBankVoice();
     g_mzRubyMusicSyncState = 2;
     g_mzRubyPendingMusicSection = 0;
@@ -2452,7 +2431,7 @@ s32 (*g_warpCursorTables[6])[4] = { 0, (s32(*)[4])g_warpCursorTable1, (s32(*)[4]
 #ifndef VERSION_EU
 // PAL has no style here (its func_001F1960 draws without one): its static initialiser only
 // sets D_00276650.
-WarpTextStyle g_warpTextStyle(2, 1);
+BuiltFrameStyle g_warpTextStyle(FRAME_LINE_DOUBLE, 2, 1, 0.3f);
 #endif
 INCLUDE_DATA(D_0027663C);
 #ifdef VERSION_EU
@@ -3031,12 +3010,12 @@ void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* msg)
         g_mzRubyResponseGlyphElement.vt->setMode(&g_mzRubyResponseGlyphElement, 0);
         break;
     case 4:
-        ((MzRubyBoss*)self->boss)->fC4C = 1;
+        ((MzRubyBoss*)self->boss)->callShown = 1;
         g_mzRubyCallGlyphElement.vt->setMode(&g_mzRubyCallGlyphElement, 2);
         StartSoundEffect(0, 0, 0, 0, 80000.0f, 70000.0f, 1.5f, -0.25f, 0.0f, 0, 0);
         break;
     case 5:
-        ((MzRubyBoss*)self->boss)->fC4C = 0;
+        ((MzRubyBoss*)self->boss)->callShown = 0;
         g_mzRubyCallGlyphElement.vt->setMode(&g_mzRubyCallGlyphElement, 0);
         break;
     }
@@ -4191,7 +4170,7 @@ void HandleStateResetNotification(StateResetObject* self, s32 kind, StateResetMs
 }
 
 // Allocates a zeroed 48-byte state-reset group and installs its method table.
-void* CreateRecord2505C0(void)
+void* CreateStateResetGroup(void)
 {
     StateResetGroup* p = (StateResetGroup*)AllocateZeroedFrontMemory(48);
     p->vtbl = g_stateResetGroupMethods;
@@ -5329,9 +5308,9 @@ u32 GetLevelFlags(s32 id);
 void PushFontScale(Font* font, f32 x, f32 y);
 struct Font;
 struct PacketWriter;
-struct StringLayout;
+struct TextBoxLayout;
 struct Vec4U;
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 void PopFontScale(Font* font);
 extern f32 g_warpCircleScale;
 // Three floats; the first sizes the warp map's level labels.
@@ -5350,26 +5329,6 @@ struct WarpColor {
     }
 };
 
-// The text layout DrawFontString reads (TextBoxLayout's fields), filled through its setters.
-struct WarpLabelLayout;
-#ifdef VERSION_EU
-void SetTextLayoutVerticalPlacement(WarpLabelLayout* self, s32 f);  // only PAL has this setter
-#endif
-struct WarpLabelLayout {
-    f32 x, y;
-    f32 w, h;
-    s32 color;
-    s32 f14;
-    void* f18;
-    void Pos(f32 x_, f32 y_) { ((TextBoxLayout*)this)->Pos(x_, y_); }
-    void Size(f32 x_, f32 y_) { ((TextBoxLayout*)this)->Size(x_, y_); }
-    void Color(s32* c) { ((TextBoxLayout*)this)->Color(c); }
-    void FlagA(s32 f) { ((TextBoxLayout*)this)->SetF14(f); }
-    void FlagB(s32 f) { ((TextBoxLayout*)this)->SetF18(f); }
-#ifdef VERSION_EU
-    void FlagC(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
-#endif
-};
 
 
 void DrawWarpMenu(WarpPageList* self)
@@ -5446,7 +5405,7 @@ void DrawWarpMenu(WarpPageList* self)
                 Font* font = GetFontById(3);
                 f32 k = g_warpLabelFontScale[0] * scale;
                 PushFontScale(font, k, k);
-                WarpLabelLayout L;
+                LayoutBuilder L;
                 f32 x = pos[0];
                 f32 y = pos[1];
                 b = *(WarpColor*)&self->rgba;
@@ -5457,9 +5416,9 @@ void DrawWarpMenu(WarpPageList* self)
                 T217D_Word tmp;
                 tmp.v = held;
                 L.Color(&tmp.v);
-                L.FlagA(1);
-                L.FlagB(1);
-                DrawFontString(font, (flags & 2) ? "k" : "l", (StringLayout*)&L, 0, &g_gsPacketWriter);
+                L.SetHorizontalAlign(TEXT_ALIGN_CENTER);
+                L.SetVerticalAlign(TEXT_ALIGN_CENTER);
+                DrawFontString(font, (flags & 2) ? "k" : "l", &L, 0, &g_gsPacketWriter);
                 PopFontScale(font);
             }
         }

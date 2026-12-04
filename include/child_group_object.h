@@ -84,7 +84,7 @@ struct ContactListObject : ChildGroupObject {
     s32 items6C0[4];        // 0x6C0: their ids
     s32 count6D0;           // 0x6D0: the ids of items6D4
     s32 items6D4[4];        // 0x6D4: object kinds (AddContactListKind)
-    void* f6E4;             // 0x6E4
+    void* allowedContact;   // 0x6E4: an object it may always touch (TestContactListMayContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
     u8 pad6E8[0x6F0 - 0x6E8];
 };
 

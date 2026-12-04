@@ -5,8 +5,8 @@
 //
 // One declaration each; a global defined in C stays defined where it is (the file named), and
 // takes this type there. The records that have a type of their own are declared with it, in
-// its header (g27c220.h, g262c70.h, g264a40.h, g275f80.h, ...). D_0027B314 is list_iter.h's and
-// the ScreenElement objects (D_0026E248, D_002701F8, ...) are t217d.h's.
+// its header (game_progress.h, pad_record.h, memory_card.h, screen_fade.h, ...). D_0027B314 is list_iter.h's and
+// the ScreenElement objects (D_0026E248, D_002701F8, ...) are screen_element.h's.
 #ifndef GLOBALS_H
 #define GLOBALS_H
 
@@ -19,7 +19,7 @@
 #include "packet_writer.h"
 #include "font.h"
 
-// The player, an object of class 0x07 (c05.h): its views reach 0x2758..0x275C, inside the class's
+// The player, an object of class 0x07 (switched_collider.h): its views reach 0x2758..0x275C, inside the class's
 // 0x2BF0 bytes and past the 0x720 of its parent 0x06; no class derives from 0x07
 // (config/us/classes.tsv), and func_001D29C8 and func_001D31D0, which name it, are class 0x07's
 // (methods.tsv). player.cpp defines it (= 0).
@@ -46,7 +46,7 @@ extern PacketWriter g_gsPacketWriter;
 extern ImageRecord* g_imageRecordsA;
 extern PaletteRecord* g_imageRecordsB;
 
-// List heads (ObjectList, c01.h), defined in render_frame.cpp (D_002626E8, D_002626F8 and D_00262708
+// List heads (ObjectList, base_object.h), defined in render_frame.cpp (D_002626E8, D_002626F8 and D_00262708
 // in target_lists.cpp, D_00264088 in player_state2.cpp): each label is 0xC bytes (D_00262300's and D_00264088's run to the next
 // label with a word or a pad after them).
 extern ObjectList g_deferredReleaseListA;

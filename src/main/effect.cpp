@@ -704,9 +704,9 @@ Effect* CreateEffect(s32 kind, EffectOwner* sys)
         sys = AcquireEffectOwner(g_currentWorld, 0);
         if (sys == 0) return 0;
     }
-    Effect* o = (Effect*)PopFreeSlot(&sys->world->pool1B2C);
+    Effect* o = (Effect*)PopFreeSlot(&sys->world->effectPool);
     if (o != 0) {
-        FillMemory(o, 0, sys->world->pool1B2C.size);
+        FillMemory(o, 0, sys->world->effectPool.size);
         const Vt219C* r = GetEffectKindTable(kind);
         o->kind = kind;
         o->owner = sys;
@@ -752,7 +752,7 @@ void ReleaseEffect(Effect* self)
         }
         ReleaseCallRecords(g_currentWorld, head);
     }
-    PushFreeSlot(&self->owner->world->pool1B2C, self);
+    PushFreeSlot(&self->owner->world->effectPool, self);
 }
 
 // Removes the effect when enabled.
@@ -1047,7 +1047,7 @@ void InitFallingEffect(Effect* self, void* pos, f32 scale, s32 flags)
     InitEffect(self, pos, scale, flags);
     self->life = 5.0f;
     World* g = g_currentWorld;
-    self->i20 = (s32)g->slot1CE8[1];
+    self->i20 = (s32)g->keyedObjects[1];
     self->qC0 = *(Quad219C*)&g->gravity;
 }
 
@@ -1134,7 +1134,7 @@ void InitImpactEffect(Effect* self, void* pos, f32 limit, s32 flags)
     InitEffect(self, pos, limit, flags);
     f32 c = 200.0f;
     f32 v = c <? limit;
-    self->i20 = (s32)g_currentWorld->slot1CE8[2];
+    self->i20 = (s32)g_currentWorld->keyedObjects[2];
     self->m30[0] = v;
     self->m30[1] = v * 0.6f;
 }
@@ -1145,7 +1145,7 @@ void InitGrowingEffect(Effect* self, void* pos, f32 scale, s32 flags)
     InitEffect(self, pos, scale, flags);
     self->life = 3.0f;
     World* g = g_currentWorld;
-    s32 v = (s32)g->slot1CE8[3];
+    s32 v = (s32)g->keyedObjects[3];
     self->m30[1] = 0.6f;
     self->i20 = v;
 }
@@ -1166,7 +1166,7 @@ void InitDroppingEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitEffect(self, pos, scale, flags);
     World* g = g_currentWorld;
-    s32 v = (s32)g->slot1CE8[6];
+    s32 v = (s32)g->keyedObjects[6];
     self->life = 0.5f;
     self->i20 = v;
 }
@@ -1199,7 +1199,7 @@ void DrawDroppingEffect(Effect* self, void* a1)
         f32 t = (g_gameTime - self->start) / self->life;
         f32 x;
         ClampedQuadratic::Get(x, (const QuadraticCoeffs*)&self->q40, t);
-        DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->slot1CE8[7], (PlacedObject*)a1, (Vec4*)&self->prevPos, (Vec4*)&self->pos, 0.1f, x);
+        DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[7], (PlacedObject*)a1, (Vec4*)&self->prevPos, (Vec4*)&self->pos, 0.1f, x);
     }
 }
 
@@ -1216,7 +1216,7 @@ void InitStreakEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitEffect(self, pos, scale, flags);
     self->life = 0.25f;
-    s32 v = (s32)g_currentWorld->slot1CE8[4];
+    s32 v = (s32)g_currentWorld->keyedObjects[4];
     self->i20 = v;
     self->q40 = g_unitXQuad;
     self->f120 = 0.05f;
@@ -1250,7 +1250,7 @@ void InitScaledEffect(Effect* self, void* pos, f32 f, s32 flags)
 {
     InitEffect(self, pos, f, flags);
     self->life = 0.5f;
-    s32 v = (s32)g_currentWorld->slot1CE8[5];
+    s32 v = (s32)g_currentWorld->keyedObjects[5];
     u8* p = (u8*)&g_scaledEffectSizeCurve;
     self->i20 = v;
     Quadword128 t;
@@ -1269,7 +1269,7 @@ void InitTrailSegment(Effect* self, void* pos, f32 f, s32 flags)
     InitEffect(self, pos, f, flags);
     Quad219C* sub = &self->q30;
     u8* p = (u8*)g_trailSegmentSizeCurve;
-    s32 v = (s32)g_currentWorld->slot1CE8[7];
+    s32 v = (s32)g_currentWorld->keyedObjects[7];
     self->fB0 = -15.0f;
     self->i20 = v;
     self->q40 = *(Quad219C*)g_trailSegmentAlphaCurve;
@@ -1505,7 +1505,7 @@ void InitSpawningEffect(Effect* self, void* pos, f32 f, s32 flags)
     InitEffect(self, pos, f, flags);
     Quad219C* sub = &self->q30;
     u8* p = (u8*)g_spawningEffectSizeCurve;
-    s32 v = (s32)g_currentWorld->slot1CE8[8];
+    s32 v = (s32)g_currentWorld->keyedObjects[8];
     self->life = 0.25f;
     self->i20 = v;
     Quadword128 t;
@@ -1539,7 +1539,7 @@ void InitFollowUpEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitEffect(self, pos, scale, flags);
     World* sys = g_currentWorld;
-    self->i20 = (s32)sys->slot1CE8[9];
+    self->i20 = (s32)sys->keyedObjects[9];
     self->life = 3.0f;
     self->q40 = *(Quad219C*)g_followUpEffectAlphaCurve;
     self->m30[1] = self->m30[0] * 0.25f;
@@ -1554,7 +1554,7 @@ void InitWideTrailSegment(Effect* self, void* pos, f32 f, s32 flags)
     InitTrailSegment(self, pos, f, flags);
     Quad219C* sub = &self->q30;
     u8* p = (u8*)g_wideTrailSizeCurve;
-    s32 v = (s32)g_currentWorld->slot1CE8[10];
+    s32 v = (s32)g_currentWorld->keyedObjects[10];
     self->fB0 = -15.0f;
     self->i20 = v;
     self->q40 = *(Quad219C*)g_wideTrailAlphaCurve;
@@ -1571,7 +1571,7 @@ void InitShortFallingEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitEffect(self, pos, scale, flags);
     World* g = g_currentWorld;
-    s32 v = (s32)g->slot1CE8[1];
+    s32 v = (s32)g->keyedObjects[1];
     self->life = 0.5f;
     self->i20 = v;
     self->qC0 = *(Quad219C*)&g->gravity;
@@ -1747,7 +1747,7 @@ void InitLongStreakEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitStreakEffect(self, pos, scale, flags);
     World* ctx = g_currentWorld;
-    s32 v = ctx->f1D28;
+    s32 v = (s32)ctx->keyedObjects[16];
     self->f120 = 0.15f;
     self->i20 = v;
 }
@@ -1756,7 +1756,7 @@ void InitLongStreakEffect(Effect* self, void* pos, f32 scale, s32 flags)
 void InitPhasedEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitEffect(self, pos, scale, flags);
-    s32 v = g_currentWorld->f1D28;
+    s32 v = (s32)g_currentWorld->keyedObjects[16];
     self->i120 = -1;
     self->i20 = v;
     self->i128 = -1;
@@ -2415,7 +2415,7 @@ void PlaceEffectAtSource(Effect* dst, void* a1)
 void DrawStreakedEffect(Effect* self, void* a1)
 {
     if (self->i20 == 0) {
-        BaseObject* tmpl = g_currentWorld->slot1CE8[11];
+        BaseObject* tmpl = g_currentWorld->keyedObjects[11];
         Vec4 dir;
         Vec4 tail;
         u128 v = Vu0::Q(self->qA0);
@@ -2512,7 +2512,7 @@ void InitFacingEffect(Effect* self, void* pos, f32 scale, s32 flags)
     InitEffect(self, pos, scale, flags);
     f32 half = 0.5f;
     self->life = half;
-    self->i20 = (s32)g_currentWorld->slot1CE8[18];
+    self->i20 = (s32)g_currentWorld->keyedObjects[18];
     self->q40 = *(Quad219C*)g_facingEffectAlphaCurve;
     self->q30 = *(Quad219C*)g_facingEffectSizeCurve;
 }

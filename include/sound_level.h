@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// A request for a sound level: a 12-byte record of the pool at World::pool1BB8, kept on
-// World::list1BC4 (func_001BEEF8 makes one). The highest level among them is the current one
+// A request for a sound level: a 12-byte record of the pool at World::soundLevelEntryPool, kept on
+// World::soundLevelEntries (func_001BEEF8 makes one). The highest level among them is the current one
 // (func_001BEF88); the IOP is sent the level plus 20. Objects hold the one they pushed and
 // give it back with RemoveSoundLevelAndRecompute (func_001BF0D8). Written for this project from
 // what retail's code does.

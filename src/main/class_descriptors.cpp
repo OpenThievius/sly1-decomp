@@ -22,7 +22,7 @@
 #include "functions/camera.h"
 #include "functions/camera_controller.h"
 #include "functions/child_group_object.h"
-#include "functions/class75_list.h"
+#include "functions/aim_spot.h"
 #include "functions/collider.h"
 #include "functions/collider_contact.h"
 #include "functions/colored_triangle_set.h"
@@ -1795,7 +1795,7 @@ extern const ClassDescriptor<84> D_0021D1D8 = { &g_switchedColliderClass, 0x17, 
 } };
 extern const ClassDescriptor<28> D_0021D338 = { &D_0021C298, 0x7C, 0x0, 0xA0, {
     (Fn_Table)InitTransformObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
-    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterC7CObject, (Fn_Table)UnregisterC7CObject,
+    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterGatherTarget, (Fn_Table)UnregisterGatherTarget,
     (Fn_Table)CloneObject, (Fn_Table)CopyObjectData, (Fn_Table)ReadObjectTransformAndTables, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
     (Fn_Table)StartObject, 0, 0, 0,
@@ -2703,13 +2703,13 @@ extern const ClassDescriptor<72> g_clockwerkHeadClass = { &g_colliderClass, 0x4B
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
 } };
 extern const ClassDescriptor<74> D_00220958 = { &g_playerFlaggedColliderClass, 0x24, 0x13, 0x6F0, {
-    (Fn_Table)InitC24Object, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)InitPathSpeedCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterCollider, (Fn_Table)UnregisterCollider,
     (Fn_Table)ClonePlacedObject, (Fn_Table)CopyMaskedCollider, (Fn_Table)LoadMaskedCollider, 0,
     0, (Fn_Table)HandlePlacedObjectNotification, (Fn_Table)SendColliderNotification, (Fn_Table)PostLoadPlacedObject,
     (Fn_Table)StartPathSpeedCollider, (Fn_Table)UpdatePathSpeedCollider, (Fn_Table)RecomputeColliderFrame, (Fn_Table)ComputeColliderWorldFrame,
     (Fn_Table)SetColliderFrozen, (Fn_Table)ReparentCollider, (Fn_Table)ReframeColliderAnchors, (Fn_Table)AddObjectListener,
-    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MoveC24Object,
+    (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, (Fn_Table)MovePathSpeedCollider,
     (Fn_Table)StepCollider, (Fn_Table)SetColliderPosition, (Fn_Table)SetColliderRotation, (Fn_Table)CopyPlacedObjectFrame,
     (Fn_Table)SetColliderVelocity, (Fn_Table)SetColliderSpin, (Fn_Table)GetPlacedObjectPositionAt, (Fn_Table)GetPlacedObjectRotationAt,
     (Fn_Table)ApplyPlacedObjectTransform, (Fn_Table)DrawCollider, (Fn_Table)QueuePlacedObjectModelParts, (Fn_Table)UpdateAttachmentFrames,

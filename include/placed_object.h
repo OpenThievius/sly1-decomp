@@ -12,13 +12,13 @@
 #include "base_object.h"
 
 struct PlacedObject;
-struct Attachment;   // an attachment (t2195.h): a record of the world's pool at World::pool1B20
-struct Rec2195_224;     // the 0xC0-byte record at +0x224 (t2195.h)
+struct Attachment;   // an attachment (attachment.h): a record of the world's pool at World::attachmentPool
+struct Rec2195_224;     // the 0xC0-byte record at +0x224 (attachment.h)
 struct AimAttachment;       // the aim attachment at +0x200 (attachment.h)
 struct TiltValueAttachment;       // the own-value attachment at +0x204 (attachment.h)
 struct OwnerPointerAttachment;       // the value-pointer attachment at +0x2C0 (attachment.h)
-struct RangeRecord;         // the 0x2E0-byte record at +0x284 (s1291d0.h)
-struct SoundRecord;         // the 0x24-byte record at +0x2AC (s1be4d8.h)
+struct RangeRecord;         // the 0x2E0-byte record at +0x284 (range_record.h)
+struct SoundRecord;         // the 0x24-byte record at +0x2AC (sound_record.h)
 struct Animation;           // class 0x83 (animation.h)
 struct ObjectEvent;         // what slot 45 takes (object_event.h)
 
@@ -167,7 +167,7 @@ struct PlacedObject : BaseObject {
     u8* p218;               // 0x218: D_00260EA0
     u8* p21C;               // 0x21C: D_00260EB0
     u8* p220;               // 0x220: D_00260EC0
-    Rec2195_224* linkRecord; // 0x224: a 0xC0-byte record (t2195.h)
+    Rec2195_224* linkRecord; // 0x224: a 0xC0-byte record (attachment.h)
     s32 tries;              // 0x228: as UpdatedObject::tries; func_0013DC38 tests it, func_00129DF8 clears the root's
     union {
         u8 sub22C[0x26C - 0x22C];   // 0x22C: a record func_00165728/165828/165920/165FE0 work on

@@ -415,13 +415,13 @@ void LoadWalkerCollider(WalkerCollider* self, BufferedStream* stream)
     ResolveObjectLinks(self, 2, g_walkerColliderLoadLinks);
 }
 
-// Starts the walker collider: when it is enabled (f678), resolves its links, sets its anchors,
+// Starts the walker collider: when a pair controller watches it (controller), resolves its links, sets its anchors,
 // creates its state and sub-state walkers (if it has their graphs), gathers up to three effect
 // spawners (id 0x50) and enters state 2 and sub-state 0; otherwise the object is turned off.
 void StartWalkerCollider(WalkerCollider* self)
 {
     StartPlacedObject(self);
-    if (self->f678 != 0) {
+    if (self->controller != 0) {
         ResolveObjectLinks(self, 6, g_walkerColliderStartLinks);
         SetColliderAnchors(self, 0, 0, 3, 0);
         if (self->stateGraph != 0) {
@@ -430,7 +430,7 @@ void StartWalkerCollider(WalkerCollider* self)
         if (self->subStateGraph != 0) {
             self->subStateWalker = CreateStateWalker((StateGraph*)self->subStateGraph, self, -1, 1);
         }
-        self->spawnerCount = GatherObjectsById(g_currentWorld, 1, 0x50, self->f664, 3, self->spawners);
+        self->spawnerCount = GatherObjectsById(g_currentWorld, 1, 0x50, self->spawnerScope, 3, self->spawners);
         SetWalkerColliderState(self, 2);
         SetWalkerColliderSubState(self, 0);
     } else {
@@ -454,11 +454,11 @@ void ControlWalkerCollider(WalkerCollider* self, PadRecord* src, f32 dt)
     ReadWalkerColliderInput(self, src);
     ComputePolarOffset((Vec3*)&self->moveOffset, self->heading, self->stickLength * self->speedScale, 0.0f);
     f.ramp = *(RampParams*)g_walkerControlRamp;
-    f32 r = ArctangentOfRatio(((PlacedObject*)self->f64C)->m110.r[0].y, ((PlacedObject*)self->f64C)->m110.r[0].x);
+    f32 r = ArctangentOfRatio(self->aimedPart->m110.r[0].y, self->aimedPart->m110.r[0].x);
     r = ApproachAngleWithRamp(r, self->aimHeading, g_frameDt, &f.ramp, 0);
     BuildYawPitchMatrix(r, 0.0f, (Mat3*)&f.rot);
     TransformRotationBetweenFrames(0, self, &f.rot, &f.rot);
-    ((PlacedObject*)self->f64C)->desc02()->m1E(((PlacedObject*)self->f64C), &f.rot);
+    ((PlacedObject*)self->aimedPart)->desc02()->m1E(((PlacedObject*)self->aimedPart), &f.rot);
 }
 
 s32 ChooseWalkerColliderState(WalkerCollider* self);
@@ -585,11 +585,11 @@ void SetWalkerColliderState(WalkerCollider* self, s32 n)
         break;
     case 2:
         snd = 0x290;
-        h = self->f680;
+        h = self->startAnimation;
         break;
     case 3:
         snd = 0x290;
-        h = self->f67C;
+        h = self->exitAnimation;
         BeginLevelExit(0, SCREEN_FADE_STYLE_SLOW);
         break;
     }
@@ -701,11 +701,11 @@ void HandleWalkerColliderNotification(WalkerCollider* self, s32 code, MessageBod
     return;
 kind295:
     StartSoundEffect(0x152, 0, 0, &self->v140, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, 0, 0);
-    SetEffectSpawnerInactive((EffectSpawner*)self->f65C);
+    SetEffectSpawnerInactive((EffectSpawner*)self->stopSpawnerA);
     return;
 kind296:
     StartSoundEffect(0x152, 0, 0, &self->v140, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, 0, 0);
-    SetEffectSpawnerInactive((EffectSpawner*)self->f660);
+    SetEffectSpawnerInactive((EffectSpawner*)self->stopSpawnerB);
     return;
 code5:
     if (rec == self->stateAnimPlayer) {
@@ -898,11 +898,6 @@ struct ControlledSoundObject {
     void* controller;
 };
 
-struct ControlledWatchedObject {
-    u8 pad[0x678];
-    void* controller;
-};
-
 
 // After loading, only for the entry variant it belongs to: finds the objects it controls by id (a
 // watched object, two kinds of paired object, an optional target) and tells each its controller;
@@ -915,7 +910,7 @@ void ResolvePairControllerLinks(PairController* self)
         u8* s = (u8*)self;
         void* first = FindFirstObjectByIdMode4(g_currentWorld, self->id2D8, self);
         self->watchedObject = first;
-        ((ControlledWatchedObject*)first)->controller = self;
+        ((WalkerCollider*)first)->controller = self;
         PairedObject* a = (PairedObject*)FindFirstObjectByIdMode4(g_currentWorld, self->id2D0, self);
         a->controller = self;
         PairedObject* b = (PairedObject*)FindFirstObjectByIdMode4(g_currentWorld, self->id2D4, self);

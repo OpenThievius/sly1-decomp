@@ -10,14 +10,11 @@ struct Actor_eu_1AE138 {
 };
 struct Out_eu_1AE138;
 void SetTextLayoutVerticalPlacement(Out_eu_1AE138* out, s32 v);
-struct Out_eu_1AE138 {
-    u8 d[0x20];
-    void Pos(f32 x, f32 y) { ((TextBoxLayout*)this)->Pos(x, y); }
-    void Size(f32 x, f32 y) { ((TextBoxLayout*)this)->Size(x, y); }
-    void Color(s32* c) { ((TextBoxLayout*)this)->Color(c); }
-    void FlagA(s32 f) { ((TextBoxLayout*)this)->SetF14(f); }
-    void FlagB(s32 f) { ((TextBoxLayout*)this)->SetF18(f); }
-    void Fin(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
+// PAL's layout, a word longer (text_box_layout.h): the base's horizontalAlign is PAL's line record,
+// its verticalAlign PAL's horizontal alignment, and the word added here PAL's vertical one.
+struct Out_eu_1AE138 : LayoutBuilder {
+    s32 palVerticalAlign;  // 0x1C
+    void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
 };
 struct Globals_eu_1AE138 { u8 pad0[0x560]; s32 f560; u8 pad1[0xC]; s32 f570; };
 struct Mode_eu_1AE138 { u8 pad0[0x56C]; s32 f56C; struct Owner_eu_1AE138* f570; };
@@ -62,9 +59,9 @@ void DrawMessageElement(Actor_eu_1AE138* self)
     L.Size(f544, f548);
     slot.v = s0v;
     L.Color(&slot.v);
-    L.FlagA(0);
-    L.FlagB(0);
-    L.Fin(0);
+    L.SetHorizontalAlign(0);
+    L.SetVerticalAlign(0);
+    L.SetVerticalPlacement(0);
     if (self->f974 == 0) {
         PacketWriter* ctx = (PacketWriter*)D_eu_00263590;
         f32 a = phase;

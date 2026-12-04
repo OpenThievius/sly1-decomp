@@ -22,7 +22,9 @@
 #include "globals.h"
 #include "packet_writer.h"
 #include "screen_fade.h"
-#include "layout_137228.h"
+#include "text_box_layout.h"
+#include "layout_builder.h"
+#include "font_frame.h"
 #include "texture_table.h"
 #include "cursor_animator.h"
 #include "warp_page.h"
@@ -45,28 +47,15 @@ struct BackgroundJob;
 
 extern void* const g_screenElements[];
 
-// A 28-byte text style the static initialiser (func_001AEA70) clears (func_001F5C0C with 0x1C)
-// and then fills.
-struct TextStyle {
-    void* font;
-    u8 f04;
-    u8 pad05[3];
-    f32 f08;
-    f32 f0C;
-    f32 f10;
-    f32 f14;
-    u32 color;
-};
-
 // The font object's calls.
 struct Font;
 Font* GetFontById(s32 k);
 void PushFontScale(Font* font, f32 x, f32 y);
 f32 MeasureFontString(Font* self, const char* s);
 struct PacketWriter;
-struct StringLayout;
+struct TextBoxLayout;
 struct Vec4U;
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s);
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 void PopFontScale(Font* font);
 void* InitTextReader(TextReader* self, char* text, Font* font);
 void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWriter* s);
@@ -176,10 +165,10 @@ void MeasureText(TextReader* self, f32 f, f32* out1, f32* out2);
 void RebuildPromptText(PromptElement* self);
 
 
-extern TextStyle g_framedElementStyle;
+extern FrameStyle g_framedElementStyle;
 
 
-extern TextStyle g_pointerCaptionStyle;
+extern FrameStyle g_pointerCaptionStyle;
 
 extern "C" s32 CompareStrings(const char* a, const char* b);
 
@@ -188,7 +177,7 @@ extern "C" s32 CompareStrings(const char* a, const char* b);
 s32 MatchesObjectId(void* key, s32 item);
 
 
-extern TextStyle g_copiedCaptionStyle;
+extern FrameStyle g_copiedCaptionStyle;
 
 // NEAR: register and load order of D_00262C84 vs D_00269988 (retail keeps the x load in v1, ours in a0; xori placed differently)
 
@@ -211,7 +200,7 @@ extern f32 g_promptFontScaleX;
 // The vertical scale of the clone func_001ADF28 makes of its font (D_0027446C is the
 // horizontal one); the label runs on over a word nothing reads.
 extern f32 g_promptFontScaleY[2];
-extern TextStyle g_promptStyle;
+extern FrameStyle g_promptStyle;
 
 s32 MatchesObjectId(s32 value, s32 item);
 
@@ -231,7 +220,7 @@ void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
 
 extern f32 g_titleFontScaleX;
 extern f32 g_titleFontScaleY;
-extern TextStyle g_titleStyle;
+extern FrameStyle g_titleStyle;
 
 AnimRecord* FindAnimRecord(s32 key);
 
@@ -289,14 +278,6 @@ void CloseGifTag(PacketWriter* p, s32 a);
 
 extern s32 g_worldLoadFlags;
 
-// A layout with its setters as calls (SetTextLayoutPosition and the others).
-struct LayoutBuilder : TextBoxLayout {
-    void Pos(f32 x, f32 y) { ((TextBoxLayout*)this)->Pos(x, y); }
-    void Size(f32 x, f32 y) { ((TextBoxLayout*)this)->Size(x, y); }
-    void Color(s32* c) { ((TextBoxLayout*)this)->Color(c); }
-    void FlagA(s32 f) { ((TextBoxLayout*)this)->SetF14(f); }
-    void FlagB(s32 f) { ((TextBoxLayout*)this)->SetF18(f); }
-};
 struct StyleDrawerBuilder {
     static void Draw(Font** h, LayoutBuilder* out, void* tbl)
     {
@@ -324,13 +305,6 @@ void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
 void AddGifRegisterWrite(PacketWriter* f, u64 a, u64 b);
 void AddGifRgbaEntry(PacketWriter* f, u32 v);
 void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-struct LayoutByValue : TextBoxLayout {
-    void Pos(f32 x, f32 y) { ((TextBoxLayout*)this)->Pos(x, y); }
-    void Size(f32 x, f32 y) { ((TextBoxLayout*)this)->Size(x, y); }
-    void Color(s32 c) { ((TextBoxLayout*)this)->Color(&c); }
-    void FlagA(s32 f) { ((TextBoxLayout*)this)->SetF14(f); }
-    void FlagB(s32 f) { ((TextBoxLayout*)this)->SetF18(f); }
-};
 
 struct FontCalls {
     // the class's this-adjustment from its vtable, not a field
@@ -520,7 +494,7 @@ void SetScreenElementScale(ScreenElement* self, f32 v)
 // Draws the element's frame, if any, and its text at its position and size.
 void DrawScreenElementText(ScreenElement* self)
 {
-    u8 out[32];
+    TextBoxLayout out;
     s32 tmp;
     void* handle;
     f32 x;
@@ -529,12 +503,12 @@ void DrawScreenElementText(ScreenElement* self)
         f32 p = self->w;
         f32 q = self->h;
         s32 held = self->color;
-        ((TextBoxLayout*)out)->Pos(self->x, self->y);
-        ((TextBoxLayout*)out)->Size(p, q);
+        out.Pos(self->x, self->y);
+        out.Size(p, q);
         tmp = held;
-        ((TextBoxLayout*)out)->Color(&tmp);
-        ((TextBoxLayout*)out)->SetF14(0);
-        ((TextBoxLayout*)out)->SetF18(0);
+        out.Color(&tmp);
+        out.SetHorizontalAlign(TEXT_ALIGN_START);
+        out.SetVerticalAlign(TEXT_ALIGN_START);
 
         handle = self->frame;
         if (handle != 0) {
@@ -542,12 +516,12 @@ void DrawScreenElementText(ScreenElement* self)
             if (obj != 0) {
                 const FontVt* vt = ((Font*)obj)->vt;
                 // the class's this-adjustment from its vtable, not a field
-                vt->drawBox((Font*)((u8*)obj + vt->adj9), handle, out, &g_gsPacketWriter);
+                vt->drawBox((Font*)((u8*)obj + vt->adj9), handle, &out, &g_gsPacketWriter);
             }
         }
         x = self->scale;
         PushFontScale(self->font, x, x);
-        DrawFontString(self->font, &self->text[0], (StringLayout*)out, 0, &g_gsPacketWriter);
+        DrawFontString(self->font, &self->text[0], &out, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -882,7 +856,7 @@ void UpdateCounterCaption(CounterCaption* self)
 // Draws the counter caption's text, faded by the pause menu's fade when that is up.
 void DrawCounterCaption(CounterCaption* self)
 {
-    u8 out[0x20];
+    TextBoxLayout out;
     T217D_Word packed;
     s32 held;
     s32 tmp[4];
@@ -905,15 +879,15 @@ void DrawCounterCaption(CounterCaption* self)
     held = packed.v;
     px = self->w;
     py = self->h;
-    ((TextBoxLayout*)out)->Pos(self->x, self->y);
-    ((TextBoxLayout*)out)->Size(px, py);
+    out.Pos(self->x, self->y);
+    out.Size(px, py);
     tmp[0] = held;
-    ((TextBoxLayout*)out)->Color(&tmp[0]);
-    ((TextBoxLayout*)out)->SetF14(0);
-    ((TextBoxLayout*)out)->SetF18(0);
+    out.Color(&tmp[0]);
+    out.SetHorizontalAlign(TEXT_ALIGN_START);
+    out.SetVerticalAlign(TEXT_ALIGN_START);
     PushFontScale(self->font, self->scale, self->scale);
     InitTextReader((TextReader*)buf, &self->text[0], self->font);
-    DrawAlignedText((TextReader*)buf, (TextBoxLayout*)out, 0, &g_gsPacketWriter);
+    DrawAlignedText((TextReader*)buf, &out, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
 
@@ -1041,12 +1015,12 @@ void DrawTimerElement(TimerElement* self)
         f32 f234 = self->w;
         f32 f238 = self->h;
         s32 s0v = self->color;
-        ((TextBoxLayout*)&L)->Pos(self->x, self->y);
-        ((TextBoxLayout*)&L)->Size(f234, f238);
+        L.Pos(self->x, self->y);
+        L.Size(f234, f238);
         tag.w[0] = s0v;
-        ((TextBoxLayout*)&L)->Color(&tag.w[0]);
-        ((TextBoxLayout*)&L)->SetF14(0);
-        ((TextBoxLayout*)&L)->SetF18(0);
+        L.Color(&tag.w[0]);
+        L.SetHorizontalAlign(TEXT_ALIGN_START);
+        L.SetVerticalAlign(TEXT_ALIGN_START);
         void* obj = self->frame;
         if (obj != 0) {
             Font* sub = *(Font**)obj;
@@ -1061,7 +1035,7 @@ void DrawTimerElement(TimerElement* self)
         PushFontScale(self->font, v, v);
         ((u8*)&tag)[0] = 0x54;
         ((u8*)&tag)[1] = 0;
-        DrawFontString(self->font, (const char*)&tag, (StringLayout*)&L, 0, (PacketWriter*)dp);
+        DrawFontString(self->font, (const char*)&tag, &L, 0, (PacketWriter*)dp);
         f32 r = MeasureFontString(self->font, (const char*)&tag);
         f32 a = self->x + r;
         L.y = self->y;
@@ -1070,7 +1044,7 @@ void DrawTimerElement(TimerElement* self)
             warn = self->warnColor;
             *(T217D_Word*)&L.color = warn;
         }
-        DrawFontString(self->font, &self->text[1], (StringLayout*)&L, 0, (PacketWriter*)dp);
+        DrawFontString(self->font, &self->text[1], &L, 0, (PacketWriter*)dp);
         PopFontScale(self->font);
     }
 }
@@ -1368,15 +1342,15 @@ void DrawGauge(GaugeBar* self)
     f32 h = self->fill * y;
     y -= h;
     f32 w = self->barW;
-    ((TextBoxLayout*)&out)->Pos(self->x + self->barX, self->y + self->barY);
-    ((TextBoxLayout*)&out)->Size(w, y);
+    out.Pos(self->x + self->barX, self->y + self->barY);
+    out.Size(w, y);
     {
         Quad4 tmp;
         tmp.w[0] = grey;
-        ((TextBoxLayout*)&out)->Color(tmp.w);
+        out.Color(tmp.w);
     }
-    ((TextBoxLayout*)&out)->SetF14(0);
-    ((TextBoxLayout*)&out)->SetF18(0);
+    out.SetHorizontalAlign(TEXT_ALIGN_START);
+    out.SetVerticalAlign(TEXT_ALIGN_START);
     {
     Rgba4 col;
     col.r = 0x20; col.g = 0x20; col.b = 0x20; col.a = 0xC0;
@@ -1408,14 +1382,14 @@ void DrawGauge(GaugeBar* self)
     out.y = self->y + self->letterY + dy;
     out.w = 0.0f;
     out.h = 0.0f;
-    out.f14 = 1;
-    out.f18 = 1;
+    out.horizontalAlign = TEXT_ALIGN_CENTER;
+    out.verticalAlign = TEXT_ALIGN_CENTER;
     char str[2] = { self->letter + 0x72, 0 };
-    DrawFontString(self->font, str, (StringLayout*)&out, 0, &g_gsPacketWriter);
+    DrawFontString(self->font, str, &out, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
 
-TextStyle g_framedElementStyle = {0};
+FrameStyle g_framedElementStyle = {0};
 
 // Sets up a framed element with a 1.25 scaled copy of its font and the frame font.
 void InitFramedElement(ButtonHintElement* self)
@@ -1472,15 +1446,15 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
         out.Size(p, q);
         slot.v = held;
         out.Color(&slot.v);
-        out.FlagA(0);
-        out.FlagB(0);
+        out.SetHorizontalAlign(TEXT_ALIGN_START);
+        out.SetVerticalAlign(TEXT_ALIGN_START);
 
-        TextStyle* h = (TextStyle*)self->frame;
+        FrameStyle* h = (FrameStyle*)self->frame;
         if (h != 0) {
             slot = *(T217D_Word*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             StyleDrawerBuilder::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(T217D_Word*)&((TextStyle*)self->frame)->color = slot;
+            *(T217D_Word*)&((FrameStyle*)self->frame)->color = slot;
         }
         PushFontScale(self->font, self->scale, self->scale);
         InitTextReader((TextReader*)loc, &self->text[0], self->font);
@@ -1489,7 +1463,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
     }
 }
 
-TextStyle g_pointerCaptionStyle = {0};
+FrameStyle g_pointerCaptionStyle = {0};
 
 // Sets up a caption with a 0.9 scaled copy of its font, a grey colour and the frame font.
 void InitPointerTextCaption(PointerTextCaption* self)
@@ -1577,7 +1551,7 @@ void HideElementOrDropPendingText(PointerTextCaption* self)
 // stretching along. In mode 2 it is drawn as plain text.
 void DrawSlidingGlyphElement(PointerTextCaption* self)
 {
-    LayoutByValue out;
+    LayoutBuilder out;
     s32 n;
     s32 i;
     f32 c;
@@ -1610,8 +1584,8 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
         out.Pos(x * c + y * rest, self->y);
         out.Size(w, h);
         out.Color(grey);
-        out.FlagA(0);
-        out.FlagB(0);
+        out.SetHorizontalAlign(TEXT_ALIGN_START);
+        out.SetVerticalAlign(TEXT_ALIGN_START);
         Font* o = *self->frame;
         if (o != 0) {
             // the class's this-adjustment from its vtable, not a field
@@ -1632,7 +1606,7 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
     FontCalls::End(self->font, 0, &g_gsPacketWriter);
 }
 
-TextStyle g_copiedCaptionStyle = {0};
+FrameStyle g_copiedCaptionStyle = {0};
 
 // Sets up a caption with a copy of font 0, scale 0.8, a slide-out time of 0.5 and the frame
 // font.
@@ -1850,8 +1824,8 @@ void DrawMessageElement(CopiedTextCaption* self)
     out.Size(px, py);
     slot.v = held;
     out.Color(&slot.v);
-    out.FlagA(0);
-    out.FlagB(0);
+    out.SetHorizontalAlign(TEXT_ALIGN_START);
+    out.SetVerticalAlign(TEXT_ALIGN_START);
     if (self->announce == 0) {
         WarpPageList* g2 = &g_mapScreenList;
         PacketWriter* s = &g_gsPacketWriter;
@@ -1928,13 +1902,13 @@ void DrawHintGlyphElement(HintGlyphElement* self)
     PushFontScale(h, s2, s2);
     f32 w = MeasureFontString(h, (const char*)((void*)"L"));
     f32 ht = (f32)h->height * h->sy;
-    ((TextBoxLayout*)&buf)->Pos(self->x + 2.0f + self->w * half - w * half, self->y + 14.0f + self->h * half - ht * half);
-    ((TextBoxLayout*)&buf)->Size(w, ht);
+    buf.Pos(self->x + 2.0f + self->w * half - w * half, self->y + 14.0f + self->h * half - ht * half);
+    buf.Size(w, ht);
     tmp.w[0] = mask;
-    ((TextBoxLayout*)&buf)->Color(&tmp.w[0]);
-    ((TextBoxLayout*)&buf)->SetF14(0);
-    ((TextBoxLayout*)&buf)->SetF18(0);
-    DrawFontString(h, "L", (StringLayout*)&buf, 0, &g_gsPacketWriter);
+    buf.Color(&tmp.w[0]);
+    buf.SetHorizontalAlign(TEXT_ALIGN_START);
+    buf.SetVerticalAlign(TEXT_ALIGN_START);
+    DrawFontString(h, "L", &buf, 0, &g_gsPacketWriter);
     PopFontScale(h);
 }
 
@@ -2010,7 +1984,7 @@ void DrawLetterboxElement(LetterboxElement* self)
 
 f32 g_titleFontScaleX = 0.9f;
 f32 g_titleFontScaleY = 0.9f;
-TextStyle g_titleStyle = {0};
+FrameStyle g_titleStyle = {0};
 
 // Sets up the title element with a scaled copy of its font and the frame font; with the
 // animation record 0x493 present it is sized 366.75 by 165.75, otherwise it shows the game's
@@ -2064,7 +2038,7 @@ f32 g_promptFontScaleX = 0.7f;
 f32 g_promptFontScaleY[2] = { 0.6f, 0.0f };
 const char* g_promptTexts[3] = { "Press START button for New Game", "Press START button to Resume Game", "Press SELECT button for Menu" };
 const char* g_noControllerText = "No Controller";
-TextStyle g_promptStyle = {0};
+FrameStyle g_promptStyle = {0};
 
 // Sets up the prompt element with a scaled copy of its font and the frame font, reads its two
 // display flags (one from a global equal to 3, one from a nonzero field of another object) and
@@ -2181,8 +2155,8 @@ void DrawPromptElement(PromptElement* self)
     out.Size(w, h);
     slot.v = held;
     out.Color(&slot.v);
-    out.FlagA(2);
-    out.FlagB(0);
+    out.SetHorizontalAlign(TEXT_ALIGN_END);
+    out.SetVerticalAlign(TEXT_ALIGN_START);
     if (self->frame != 0) {
         StyleDrawerBuilder::Draw(self->frame, &out, &g_gsPacketWriter);
     }
@@ -2268,9 +2242,9 @@ void DrawLetterGlyphElement(ScreenElement* self)
         out.Size(w, h);
         tmp = held;
         out.Color(&tmp);
-        out.FlagA(0);
-        out.FlagB(0);
-        DrawFontString(self->font, text, (StringLayout*)&out, 0, &g_gsPacketWriter);
+        out.SetHorizontalAlign(TEXT_ALIGN_START);
+        out.SetVerticalAlign(TEXT_ALIGN_START);
+        DrawFontString(self->font, text, &out, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }
@@ -2314,7 +2288,7 @@ void SetElementModeClearingFlag(CyclingGlyphElement* self, s32 flag)
 // once the background job has ended).
 void DrawCyclingGlyphElement(CyclingGlyphElement* self)
 {
-    u8 out[0x20];
+    TextBoxLayout out;
     s32 tmp[4];
     char str[0x20];
     u8 buf[0xB0];
@@ -2351,19 +2325,19 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
     held = self->color;
     px = self->w;
     py = self->h;
-    ((TextBoxLayout*)out)->Pos(self->x, self->y + adj);
-    ((TextBoxLayout*)out)->Size(px, py);
+    out.Pos(self->x, self->y + adj);
+    out.Size(px, py);
     tmp[0] = held;
-    ((TextBoxLayout*)out)->Color(tmp);
-    ((TextBoxLayout*)out)->SetF14(0);
-    ((TextBoxLayout*)out)->SetF18(0);
+    out.Color(tmp);
+    out.SetHorizontalAlign(TEXT_ALIGN_START);
+    out.SetVerticalAlign(TEXT_ALIGN_START);
     fmt = "%c&1^07~b2a83d%d%%&.";
     sp = str;
     c = GetCyclingGlyph();
     FormatToString(sp, fmt, c, ComputeCompletionPercent(g_saveData));
     PushFontScale(self->font, self->scale, self->scale);
     InitTextReader((TextReader*)buf, sp, self->font);
-    DrawAlignedText((TextReader*)buf, (TextBoxLayout*)out, 0, &g_gsPacketWriter);
+    DrawAlignedText((TextReader*)buf, &out, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
 
@@ -2392,34 +2366,34 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority)
         for (i = 3; i != -1; i--) {
         }
         FillMemory(&g_framedElementStyle, 0, 0x1C);
-        g_framedElementStyle.f04 = 0x2D;
-        g_framedElementStyle.f08 = 2.0f;
-        g_framedElementStyle.f0C = 1.0f;
-        g_framedElementStyle.f14 = g_framedElementStyle.f10 = 0.3f;
+        g_framedElementStyle.glyph = '-';
+        g_framedElementStyle.paddingX = 2.0f;
+        g_framedElementStyle.paddingY = 1.0f;
+        g_framedElementStyle.scaleY = g_framedElementStyle.scaleX = 0.3f;
         g_framedElementStyle.color = 0xFF7D4B00;
         FillMemory(&g_pointerCaptionStyle, 0, 0x1C);
-        g_pointerCaptionStyle.f04 = 0x2D;
-        g_pointerCaptionStyle.f08 = 2.0f;
-        g_pointerCaptionStyle.f0C = -4.0f;
-        g_pointerCaptionStyle.f14 = g_pointerCaptionStyle.f10 = 0.3f;
+        g_pointerCaptionStyle.glyph = '-';
+        g_pointerCaptionStyle.paddingX = 2.0f;
+        g_pointerCaptionStyle.paddingY = -4.0f;
+        g_pointerCaptionStyle.scaleY = g_pointerCaptionStyle.scaleX = 0.3f;
         g_pointerCaptionStyle.color = 0xFF7D4B00;
         FillMemory(&g_copiedCaptionStyle, 0, 0x1C);
-        g_copiedCaptionStyle.f04 = 0x3D;
-        g_copiedCaptionStyle.f08 = 2.0f;
-        g_copiedCaptionStyle.f0C = -4.0f;
-        g_copiedCaptionStyle.f14 = g_copiedCaptionStyle.f10 = 0.3f;
+        g_copiedCaptionStyle.glyph = '=';
+        g_copiedCaptionStyle.paddingX = 2.0f;
+        g_copiedCaptionStyle.paddingY = -4.0f;
+        g_copiedCaptionStyle.scaleY = g_copiedCaptionStyle.scaleX = 0.3f;
         g_copiedCaptionStyle.color = 0xFF7D4B00;
         FillMemory(&g_titleStyle, 0, 0x1C);
-        g_titleStyle.f04 = 0x2D;
-        g_titleStyle.f08 = 2.0f;
-        g_titleStyle.f0C = -4.0f;
-        g_titleStyle.f14 = g_titleStyle.f10 = 0.3f;
+        g_titleStyle.glyph = '-';
+        g_titleStyle.paddingX = 2.0f;
+        g_titleStyle.paddingY = -4.0f;
+        g_titleStyle.scaleY = g_titleStyle.scaleX = 0.3f;
         g_titleStyle.color = 0xFF7D4B00;
         FillMemory(&g_promptStyle, 0, 0x1C);
-        g_promptStyle.f04 = 0x2D;
-        g_promptStyle.f08 = 2.0f;
-        g_promptStyle.f0C = -4.0f;
-        g_promptStyle.f14 = g_promptStyle.f10 = 0.3f;
+        g_promptStyle.glyph = '-';
+        g_promptStyle.paddingX = 2.0f;
+        g_promptStyle.paddingY = -4.0f;
+        g_promptStyle.scaleY = g_promptStyle.scaleX = 0.3f;
         g_promptStyle.color = 0xFF7D4B00;
     }
 }

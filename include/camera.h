@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x6D (descriptor D_00221520, 0x590 bytes), a direct child of 0x01. Written for this
-// project from what retail's code does (config/us/classes.tsv). Only the span func_00143648
-// sets up is declared; its other users (camera.cpp) still reach the rest by offset.
+// project from what retail's code does (config/us/classes.tsv).
 #ifndef CAMERA_H
 #define CAMERA_H
 
@@ -9,6 +8,17 @@
 #include "camera_controller.h"
 #include "placed_object.h"   // Vec4
 #include "shapes.h"          // Mat4
+#include "collider_pose.h"
+
+// The record of the target in action (Camera::placement, 0x50 bytes), which every controller's
+// m04 gets each frame: the target's slot 73 (+0x124) captures the pose (UpdateCamera,
+// GetCameraTargetPlacement), and UpdateCameraTargetTracking adds the camera's tracking offset to
+// its position. ComputeOffsetBehindTarget reads pose.heading and pose.weight as the heading the
+// camera stays behind and its distance.
+struct CameraPlacement {
+    ColliderPose pose;      // 0x00: what the target's slot 73 captures
+    Vec4 trackedPosition;   // 0x40: pose.position plus the camera's tracking offset
+};
 
 // func_00143648 (slot 0) fills the identity frame at 0x80 and the settings at 0x1C0..0x208,
 // then five sub-objects at 0x454, 0x460, 0x4C0, 0x510 and 0x520.
@@ -34,15 +44,9 @@ struct Camera : BaseObject {
     };
     f32 rangeScale;         // 0xB0: scales a spawner's range (func_00155AB0)
     u8 padB4[0xC0 - 0xB4];
-    union {
-        struct {
-            f32 fC0;                // 0xC0: sent to VU1 with a listed object's draw (func_0013AD80)
-            u8 padC4[0xD4 - 0xC4];
-            f32 fD4;                // 0xD4: and this
-            u8 padD8[0x100 - 0xD8];
-        };
-        Mat4 projection;    // 0xC0: the projection matrix (UpdateCameraProjection)
-    };
+    Mat4 projection;        // 0xC0: the projection matrix (UpdateCameraProjection); m[0][0] and
+                            //       m[1][1], its x and y scales, go to VU1 with a listed object's
+                            //       draw (func_0013AD80)
     union {
         struct {
             Vec4 f100; // 0x100
@@ -88,9 +92,12 @@ struct Camera : BaseObject {
     f32 snapValue;          // 0x22C: the value a snap with a source carries
     Vec4 v230;             // 0x230: from p to the screen point's place on the view ray (func_00145610)
     Vec4 v240;             // 0x240: D_00248D30 at func_00145610
-    u8 pad250[0x270 - 0x250];
-    Vec4 v270;             // 0x270: the offset the on-off controllers spring (func_001E3380)
-    Vec4 v280;             // 0x280: its goal
+    Vec4 trackingOffset;    // 0x250: the offset from the target's pose to the tracked position,
+                            //       sprung toward the offset behind it (UpdateCameraTargetTracking)
+    Vec4 trackingVelocity;  // 0x260: its velocity
+    Vec4 lookOffset;        // 0x270: an offset sprung toward zero for a target (UpdateCameraTargetTracking)
+                            //       and by the on-off controllers (func_001E3380); added to their point
+    Vec4 lookVelocity;      // 0x280: its velocity
     u8 pad290[0x2B0 - 0x290];
     f32 headingRate;        // 0x2B0: the rate of the heading of the view around the focus
     f32 pitchRate;          // 0x2B4: the rate of the pitch of the view around the focus
@@ -103,19 +110,13 @@ struct Camera : BaseObject {
     void* f2E4; // 0x2E4
     void* f2E8; // 0x2E8
     BaseObject* f2EC; // 0x2EC
-    Vec4 f2F0; // 0x2F0
-    Vec4 f300; // 0x300
-    Vec4 f310; // 0x310
-    u8 pad320[0x334 - 0x320];
-    s32 f334; // 0x334
-    s32 f338; // 0x338
-    u8 pad33C[0x340 - 0x33C];
+    CameraPlacement placement; // 0x2F0: the record of the target in action (UpdateCamera)
     s32 objectCount;        // 0x340: how many objects are in the list at f344
     void* objects[8];       // 0x344: up to eight objects the camera keeps in view
     f32 controllerSwitchTime; // 0x364: the game time the first controller last started
     u8 pad368[0x370 - 0x368];
-    s32 f370; // 0x370
-    u8 pad374[0x3A0 - 0x374];
+    Mat3 groundFrame;      // 0x370: the forward axis flattened to the ground, the side axis and
+                           //       the up axis (BuildCameraGroundFrame, which also fills rot3A0)
     Mat3 rot3A0;           // 0x3A0: a rotation DrawPhasedEffect turns each piece of its strip by
     s32 stackCount;         // 0x3D0: how many entries are in use
     CameraControllerEntry stack[8];    // 0x3D4: the first is in action

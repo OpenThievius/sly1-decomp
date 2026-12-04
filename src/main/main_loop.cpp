@@ -6,7 +6,7 @@
 #include "screen_element.h"
 #include "asm_func.h"
 #include "functions/camera.h"
-#include "functions/class75_list.h"
+#include "functions/aim_spot.h"
 #include "functions/disc_access.h"
 #include "functions/display.h"
 #include "functions/font.h"
@@ -222,7 +222,7 @@ void UploadLightVolumes(World* world)
     s32 slots = 0;
     LightGroup* group = 0;
     LightObject* l;
-    for (l = (LightObject*)world->list1BE8.head;
+    for (l = (LightObject*)world->coneVolumes.head;
          l != 0 && count < sizeof(g_sortedLights) / sizeof(g_sortedLights[0]); l = l->next) {
         g_sortedLights[count++] = l;
     }

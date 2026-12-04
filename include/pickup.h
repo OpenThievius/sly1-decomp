@@ -9,7 +9,7 @@
 // for good when its flag-table bit is set (collectedFlagIndex). Coins and extra lives dropped by
 // breakables and guards come from a pool of copies the world keeps (GatherFreePickups,
 // ScatterPickups). Each class's fields follow its parent's; the pads keep every field at its
-// retail offset. Class 0x55 sits under 0x02 (include/c02.h).
+// retail offset. Class 0x55 sits under 0x02 (include/placed_object.h).
 #ifndef PICKUP_H
 #define PICKUP_H
 

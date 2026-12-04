@@ -9,7 +9,7 @@
 #include "collider.h"
 struct BufferedStream;
 
-struct StateWalker;     // a handle func_001B6290 makes (s1b6290.h)
+struct StateWalker;     // a handle func_001B6290 makes (state_walker.h)
 
 struct FlaggedObject : Collider {
     s32 nIdsA;              // 0x550: the ids at idsA (func_00141338 looks each up)

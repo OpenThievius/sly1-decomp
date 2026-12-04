@@ -127,7 +127,7 @@ void InitAgent(Agent* self)
     self->flags538 = (self->flags538 & ~((u64)0xF0 << 32)) | ((u64)1 << 37);
     self->usesStartPhase = s1;
     self->secondaryTargetKey = s0;
-    self->fB30 = one;
+    self->chaseTurnCoefficients[0] = one;
     self->coinDropCount = s0;
     SetSwitchedColliderEnabled(self, 0);
     f32 d = 3.4028235e+38f;
@@ -142,7 +142,7 @@ void InitAgent(Agent* self)
     self->tauntDelayMin = 0;
     s4[1] = 0.8f;
     self->bindingKey = s0;
-    *(f32*)&self->fBD0 = one;
+    self->pushTurnFraction = one;
     self->fadesOut = s1;
     self->contactValue = 1.25f;
     self->turnsToPush = s1;
@@ -380,7 +380,7 @@ void StepAgent(Agent* self, f32 dt)
         f32 k = LimitToUnitRange(g_agentTurnBlendCoefficients.c[0] + a * (g_agentTurnBlendCoefficients.c[1] + a * g_agentTurnBlendCoefficients.c[2]));
         if (self->state == AGENT_STATE_CHASE) {
             f32 d = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->v140))));
-            f32* q = &self->fB30;
+            f32* q = self->chaseTurnCoefficients;
             k = k * LimitToUnitRange(q[0] + d * (q[1] + d * q[2]));
         }
         u128 s = Vu0::Scalar(-k);
@@ -401,7 +401,7 @@ void StepAgent(Agent* self, f32 dt)
         ClampVectorLength(&v, &v, 20000.0f);
         AddColliderForce(self, &v);
         TurnColliderTowardRotation(self, dt, &self->headingMatrix, &self->turnGain);
-    } else if (self->state == AGENT_STATE_HURT && self->fA6C != 0) {
+    } else if (self->state == AGENT_STATE_HURT && self->hurtSteers != 0) {
         Vec4 q2;
         Vec4 q;
         f32 x;
@@ -910,7 +910,7 @@ void BuildAgentPath(Agent* self)
     if (self->leapActive != 0) {
         self->pathCount = 2;
         u128 pos = Vu0::Q(self->v140);
-        Vu0::Q(self->f940) = pos;
+        Vu0::Q(self->pathPoints[0]) = pos;
         f32 maxLen = __builtin_fabsf(self->leapSpan);
         u128 goal = Vu0::Q(self->snappedGoal);
         f32 len = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(goal, pos), Vu0::Sub(goal, pos))));
@@ -951,7 +951,7 @@ void BuildAgentPath(Agent* self)
             Vu0::Q(c) = Vu0::MulAddX(Vu0::Q(span.q[0]), Vu0::Q(g_unitZVector), Vu0::Scalar(h));
         }
         PopBackMemoryMark();
-        self->f950 = c;
+        self->pathPoints[1] = c;
     } else {
         self->pathCount = 0;
         if (self->pathGraph != 0) {
@@ -959,8 +959,8 @@ void BuildAgentPath(Agent* self)
         }
         if (self->pathCount == 0) {
             self->pathCount = 2;
-            self->f940 = self->v140;
-            self->f950 = self->snappedGoal;
+            self->pathPoints[0] = self->v140;
+            self->pathPoints[1] = self->snappedGoal;
         }
     }
     self->pathIndex = 0;
@@ -1019,7 +1019,7 @@ void FaceAgentAlongPath(Agent* self)
         switch (self->state) {
         case AGENT_STATE_GO_TO_SEARCH: case AGENT_STATE_SEARCH: case AGENT_STATE_NOTICE: case AGENT_STATE_TAUNT:
         case AGENT_STATE_CHASE: case AGENT_STATE_FACE_TARGET: case AGENT_STATE_ATTACK: case 15:
-            dz += *(f32*)self->fB20;
+            dz += self->pitchAimLift;
             break;
         }
         f32 g1 = g_agentPitchDistanceCoefficients.c[0] + dist * (g_agentPitchDistanceCoefficients.c[1] + dist * g_agentPitchDistanceCoefficients.c[2]);
@@ -1464,7 +1464,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
             self->facingLocked = 0;
             f32 heading = ArctangentOfRatio(-ev->velocity.y, -ev->velocity.x);
             f32 turn = WrapAngle(heading - self->heading);
-            SetAgentFacingAngles(self, WrapAngle(self->heading + turn * *(f32*)&self->fBD0), self->pitch);
+            SetAgentFacingAngles(self, WrapAngle(self->heading + turn * self->pushTurnFraction), self->pitch);
             TurnColliderTowardHeading(self);
         }
     }
@@ -2450,7 +2450,7 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
 }
 
 
-// True when facing is locked, +0xB80 is set or the player is seeking; SetAgentFacingAngles tests
+// True when facing is locked, facingHeld is set or the player is seeking; SetAgentFacingAngles tests
 // it.
 s32 IsAgentFacingBlocked(Agent* self)
 {
@@ -2459,7 +2459,7 @@ s32 IsAgentFacingBlocked(Agent* self)
     if (self->facingLocked != 0) {
         goto set;
     }
-    if (self->fB80 != 0) {
+    if (self->facingHeld != 0) {
         r = 1;
     } else {
         g = g_player;
@@ -2568,7 +2568,7 @@ void ResolveAgentSquadIds(AgentSquad* a0)
     }
 }
 
-// The 48-byte record CreateRecord2505C0 makes for a group of StateResetObject objects: the keeper at +0x2C.
+// The 48-byte record CreateStateResetGroup makes for a group of StateResetObject objects: the keeper at +0x2C.
 struct ItemTimeoutGroup {
     u8 pad0[0x2C];
     void* keeper;           // 0x2C
@@ -2605,7 +2605,7 @@ void GroupAnimationEventObjects(AgentSquad* self)
         for (j = 0; j < e->count; j++) {
             StateResetObject* node = e->items[j];
             if (node->group == 0) {
-                node->group = CreateRecord2505C0();
+                node->group = CreateStateResetGroup();
                 ((ItemTimeoutGroup*)node->group)->keeper = self;
                 AppendToSmallList((StateResetGroup*)node->group, node);
                 if (node->id2E0 != -1) {

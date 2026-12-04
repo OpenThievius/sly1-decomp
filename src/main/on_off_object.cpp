@@ -224,20 +224,19 @@ Vec4 g_onOffCameraProbeOffsets[5] = { { 0, 0, 0, 0 }, { 0, -50.0f, 0, 0 }, { 0, 
 // Gives the block at 0x2F0 of the object, or the default block when there is no object.
 void* GetOnOffObjectBlock(OnOffObject* self) { return self ? (void*)&self->block2F0 : (void*)g_onOffObjectBlockDefaults; }
 
-struct CameraPlacement { Vec4 q[5]; };
 // The orbit's polynomial block: three rows of four floats, cleared before the blend fills them.
 struct OrbitPoly {
     f32 f[12];
     void Clear() { FillMemory(this, 0, (s32)sizeof(*this)); }
 };
 
-// Gives the point the camera looks at: the eye's point blended between two (by t) and, when an
-// on/off object is given, moved by an orbit-style offset from it.
-void BlendOnOffCameraPoint(void* block, CameraPlacement* eye, Vec4* out, OnOffObject* object)
+// Gives the point the camera looks at: the placement's pose position and tracked position blended
+// by t and, when an on/off object is given, moved by an orbit-style offset from it.
+void BlendOnOffCameraPoint(void* block, CameraPlacement* placement, Vec4* out, OnOffObject* object)
 {
     OnOffCameraBlock* b = (OnOffCameraBlock*)block;
     f32 t = b->f60;
-    Vu0::Q(*out) = Vu0::MulXSum(Vu0::Q(eye->q[1]), Vu0::Scalar(1.0f - t), Vu0::Q(eye->q[4]), Vu0::Scalar(t));
+    Vu0::Q(*out) = Vu0::MulXSum(Vu0::Q(placement->pose.position), Vu0::Scalar(1.0f - t), Vu0::Q(placement->trackedPosition), Vu0::Scalar(t));
     if (object != 0) {
         Vec4 x;
         OrbitPoly poly;
@@ -551,8 +550,6 @@ struct OnOffCameraView {
 };
 struct OnOffEventObject { u8 pad[0x434]; s32 snapsCamera; f32 zoomOverride; f32 savedZoom; };
 
-struct TargetRecord_00143418;
-struct Camera;
 
 // Starts the controller on an object: reads the target's placement, computes the blended point
 // and, for a curved or circular rail, its angle, then stores the camera's angle, distance and
@@ -571,7 +568,7 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
     self->ptr = object;
     void* target = cam->stack[0].target;
     void* block = GetOnOffObjectBlock(object);
-    GetCameraTargetPlacement(cam, target, (TargetRecord_00143418*)&place, 0.0f);
+    GetCameraTargetPlacement(cam, target, &place, 0.0f);
     BlendOnOffCameraPoint(block, &place, &blended, 0);
     if (object != 0) {
         if (object->curve != 0) {
@@ -585,7 +582,7 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
         }
         BlendOnOffCameraPoint(block, &place, &blended, object);
     }
-    Vu0::Q(sum) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->v270));
+    Vu0::Q(sum) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->lookOffset));
     ConvertOffsetToCylindrical((const Vec4*)cam->position, &sum, &view->angle, &view->distance, &view->height);
     f32 reach = Fpu::Sqrt(view->distance * view->distance + view->height * view->height);
     f32 scale = (reach - cam->nearDistance) / reach;
@@ -636,10 +633,10 @@ void NoteOnOffCameraControllerRemoved(OnOffCameraController* self, s32 arg) {}
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// Updates the object's rail angle for the eye point: for a curve it asks the curve (probably for
+// Updates the object's rail angle for the target's point: for a curve it asks the curve (probably for
 // the nearest parameter to the point), for a circle it takes the angle of the point around the
 // centre scaled by the radius.
-void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* eye)
+void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* placement)
 {
     Vec4 blended;
     Vec4 here;
@@ -649,7 +646,7 @@ void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* eye
         return;
     if (!object->curve && !object->orbitsPoint)
         return;
-    BlendOnOffCameraPoint(GetOnOffObjectBlock(object), eye, &blended, 0);
+    BlendOnOffCameraPoint(GetOnOffObjectBlock(object), placement, &blended, 0);
     TransformPointBetweenFrames(0, object, &blended, &here);
     if (object->curve) {
         void (*fn)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = object->curve->vt->m12;
@@ -686,10 +683,10 @@ void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
 // Per-frame update of the camera controller of an on/off object (looks like a camera rail, a
-// curve or circle whose angle the camera follows): blends the eye point, lets the stick turn the
+// curve or circle whose angle the camera follows): blends the target's point, lets the stick turn the
 // camera (a button snaps it to the goal angle), otherwise drifts the angle toward what the rail
 // wants and places the camera. Modes 1 and 2 are the rail's two sides, 4 is free turning.
-void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* eye, PadRecord* pad, f32 dt)
+void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt)
 {
     OnOffCameraView* view = (OnOffCameraView*)self;
     f32 step;
@@ -713,19 +710,19 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
         flags = 4;
         hold = 0;
     }
-    ComputeOnOffCameraHeading(self, eye);
+    ComputeOnOffCameraHeading(self, placement);
     OnOffCameraParams* block = (OnOffCameraParams*)GetOnOffObjectBlock(object);
     Vec4 blended;
     Vec4 sum;
-    BlendOnOffCameraPoint(block, eye, &blended, object);
+    BlendOnOffCameraPoint(block, placement, &blended, object);
     if (target == g_player && target->cameraSpringMode == 2) {
         Vec4 goal;
         Vu0::Q(goal) = Vu0::Sub(Vu0::Q(target->v2690), Vu0::Q(blended));
-        SpringCameraVector(g_camera, &g_camera->v270, &g_camera->v280, &goal, 8.0f, -6.0f, dt);
+        SpringCameraVector(g_camera, &g_camera->lookOffset, &g_camera->lookVelocity, &goal, 8.0f, -6.0f, dt);
     }
-    Vu0::Q(sum) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->v270));
-    view->turnScale = ApproachValueWithRamp(view->turnScale, (*(s32*)&eye->q[0] & 1) ? 0.0f : block->turnRate, dt, &g_onOffCameraFadeRamp, 0);
-    view->f40 = eye->q[3].z >? view->f40;
+    Vu0::Q(sum) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->lookOffset));
+    view->turnScale = ApproachValueWithRamp(view->turnScale, (placement->pose.flags & 1) ? 0.0f : block->turnRate, dt, &g_onOffCameraFadeRamp, 0);
+    view->f40 = placement->pose.stampTime >? view->f40;
     Vec4 frame;
     Vec4 dir;
     Vec4 orbit1;
@@ -761,12 +758,12 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
             view->angle = cam->snapValue;
         } else if (!(flags & 3)) {
             view->mode = 4;
-            view->angle = eye->q[3].x;
+            view->angle = placement->pose.heading;
         } else if (!(flags & 2)) {
             view->mode = 1;
         } else if (flags & 1) {
-            f32 a = WrapAngle(angle1 - eye->q[3].x);
-            f32 b = WrapAngle(angle2 - eye->q[3].x);
+            f32 a = WrapAngle(angle1 - placement->pose.heading);
+            f32 b = WrapAngle(angle2 - placement->pose.heading);
             if (__builtin_fabsf(a) < __builtin_fabsf(b)) {
                 view->mode = 1;
             } else {
@@ -784,7 +781,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
     Vec4 offset;
     if (object != 0 && object->lookAtObject != 0) {
         Vec4 d;
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q((object->lookAtObject)->v140), Vu0::Q(eye->q[1]));
+        Vu0::Q(d) = Vu0::Sub(Vu0::Q((object->lookAtObject)->v140), Vu0::Q(placement->pose.position));
         d.z = 0.0f;
         const u128& zero = Vu0::Q(g_zeroVector);
         Vu0::Vec v = Vu0::Vec::Of(d);
@@ -800,7 +797,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
         f32 s = ((ValueRange*)&object->pack460)->Clamp(p);
         Vu0::Set(offset, Vu0::MulX(Vu0::Vec::Of(d).q, Vu0::Scalar(s)));
     } else {
-        offset = eye->q[2];
+        offset = placement->pose.dir;
     }
     f32 angle = view->angle;
     if (pad->flags & 0x400) {
@@ -808,7 +805,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
             ClearPadPressedBits(pad, 0x400);
             StartSoundEffect(3, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
             view->turningToGoal = 1;
-            view->goalAngle = WrapAngle(eye->q[3].x);
+            view->goalAngle = WrapAngle(placement->pose.heading);
             view->lastTurnTime = g_gameClock.time;
             view->userTurned = 1;
             goto done;
@@ -863,7 +860,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* e
         f32 dist = Vu0::ToFloat(l);
         s32 sel;
         if (object == 0 || (sel = object->axisMode) == -1) {
-            sel = *(s32*)&eye->q[3].w;
+            sel = placement->pose.turnAxis;
         }
         Vec4 axis;
         switch (sel) {

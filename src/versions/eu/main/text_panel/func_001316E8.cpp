@@ -47,8 +47,8 @@ struct ScreenLayout_eu_1316E8 {
         l->Size(640.0f, 468.610168f);
         col.w[0] = color;
         l->Color(Words(col));
-        l->SetF14(0);
-        l->SetF18(0);
+        l->SetHorizontalAlign(0);
+        l->SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(l, 0);
     }
 };

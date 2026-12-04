@@ -17,5 +17,5 @@ func_0016BB78	IsMovieUnlocked	returns the movie's bit (MOVIE_BIT, 0 to 15) of Ga
 func_0016BBA8	HandleMovieSelectorInput	the movie selector's pad slot: closes on the back buttons (or 5 s without a pad), plays the cursor's movie on Cross if unlocked (sound 0x7B if not), and moves the cursor around the 4x4 grid with sound 0x79
 func_0016BDD0	SetMovieSelectorOpen	slot 3 of g_movieSelectorMethods: opening takes the pad, shows the element and puts the cursor on the last unlocked movie; closing gives the pad back and hides it
 func_0016BEA0	DrawMovieSelector	the movie selector's draw slot: the frame, the cursor's movie title (GetMovieTitle; "???" while locked), the 4x4 grid of letters a..p (an underscore for a locked movie) with the cursor's pulsing, and a line under the title
-func_0016C360	ConstructBoxStyles	the file's static initialiser: builds the two 0x1C-byte box styles D_00262988 and D_002629A8 (cleared, kind 0x2D, sizes 2.0 and 1.0, 0.3 twice, colour 0xFF7D4B00)
+func_0016C360	ConstructBoxStyles	the file's static initialiser: builds the two frame styles (FrameStyle) D_00262988 and D_002629A8 (cleared, glyph '-', paddings 2 and 1, 0.3 twice, colour 0xFF7D4B00)
 func_0016C450	ConstructBoxStylesAtStartup	the file's _GLOBAL_$I$: calls ConstructBoxStyles with (1, 0xFFFF); an entry of the startup init-list D_0027B130

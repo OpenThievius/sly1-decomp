@@ -13,7 +13,8 @@
 #include "shapes.h"
 #include "load_progress.h"
 #include "text_reader.h"
-#include "layout_137228.h"
+#include "text_box_layout.h"
+#include "font_frame.h"
 #include "game_progress.h"
 #include "pad_record.h"
 #include "memory_card.h"
@@ -163,28 +164,6 @@ void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// The style of the menu's box (D_0026A210, the element's frame): the font that draws it and
-// its colour; the static initialiser builds it.
-struct MenuBoxStyle {
-    Font* font;
-    u8 f4;
-    f32 f8;
-    f32 fC;
-    f32 f10;
-    f32 f14;
-    union {
-        u32 f18;
-        Rgba4 color;
-    };
-    MenuBoxStyle(s32 size)
-    {
-        FillMemory(this, 0, 0x1C);
-        f4 = 0x2D;
-        f8 = size;
-        f14 = f10 = 0.6f;
-        f18 = 0xFF7D4B00;
-    }
-};
 // A page of the pause menu (g_pauseMenuPages): its title, the scales of the title and the items,
 // whether the items stand in a column, and the items (indices of choice labels).
 struct MenuPage { char* title; f32 titleScale; f32 itemScale; s32 vertical; s32 count; s32* items; };
@@ -203,23 +182,23 @@ void PopFontScale(Font* font);
 f32 SumTextWidth(TextReader* buf);
 char* GetMenuChoiceLabel(s32 index);
 
-struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, s32 flag)
+struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, s32 horizontalAlign)
 {
-    ((TextBoxLayout*)out)->Pos(x, y);
-    ((TextBoxLayout*)out)->Size(w, h);
+    out->Pos(x, y);
+    out->Size(w, h);
     Quad4 tmp;
     tmp.w[0] = color;
-    ((TextBoxLayout*)out)->Color(tmp.w);
-    ((TextBoxLayout*)out)->SetF14(flag);
-    ((TextBoxLayout*)out)->SetF18(0);
+    out->Color(tmp.w);
+    out->SetHorizontalAlign(horizontalAlign);
+    out->SetVerticalAlign(TEXT_ALIGN_START);
 } };
 
-struct DrawBoxWithFont { static void Do(MenuBoxStyle* o, TextBoxLayout* out, void* d)
+struct DrawBoxWithFont { static void Do(FrameStyle* style, TextBoxLayout* out, void* d)
 {
-    Font* hk = o->font;
+    Font* hk = style->font;
     if (hk != 0) {
         // the class's this-adjustment from its vtable, not a field
-        hk->vt->drawBox((Font*)((u8*)hk + hk->vt->adj9), o, out, d);
+        hk->vt->drawBox((Font*)((u8*)hk + hk->vt->adj9), style, out, d);
     }
 } };
 
@@ -375,7 +354,8 @@ ChoiceLabels g_choiceTextSets[27] = {
     { 2, g_turretControlChoiceTexts },
     { 2, g_jetPackControlChoiceTexts },
 };
-MenuBoxStyle g_pauseMenuBoxStyle(15);
+// The style of the menu's box, which the menu installs as its frame.
+BuiltFrameStyle g_pauseMenuBoxStyle(FRAME_LINE_SINGLE, 15, 0.6f);
 f32 g_screenAdjustRateX = 5.0f;
 ScreenAdjustRate g_screenAdjustRateY = { 2.0f, 0.0f };
 s32 g_pauseMenuItems[8] = { 0 };
@@ -401,7 +381,7 @@ void UpdateLoadProgress(LoadProgress* self, s32 value);
 void EndLoadProgress(LoadProgress* p);
 void DrawLoadProgressBar(LoadProgress* o);
 void FormatGameSummary(GameProgress* self, char* dst);
-s32 FindObject42CStateWalker(void);
+s32 FindRaceStateWalker(void);
 void InitPauseMenu(PauseMenu* self);
 void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b);
 void SetPauseMenuOpen(PauseMenu* self, s32 mode);
@@ -503,7 +483,7 @@ void FormatGameSummary(GameProgress* self, char* dst)
     FormatToString(dst, "%d%% - %s - %d:%02d", a, b, t / 60, t % 60);
 }
 
-s32 FindObject42CStateWalker(void)
+s32 FindRaceStateWalker(void)
 {
     BaseObject* r = FindFirstObjectById(g_currentWorld, 5, 0x42C, 0);
     s32 v;
@@ -553,7 +533,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                     break;
                 }
                 show = 0;
-                s32 walker = FindObject42CStateWalker();
+                s32 walker = FindRaceStateWalker();
                 if (walker != 0) {
                     s32 code;
                     GetStateWalkerCurrentKey((StateWalker*)walker, &code);
@@ -1265,37 +1245,37 @@ void DrawPauseMenu(PauseMenu* self)
     }
     self->fade = ApproachValueWithRamp(self->fade, fade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->fade * 255.0f);
-    if (((MenuBoxStyle*)self->frame) != 0) {
+    if (((FrameStyle*)self->frame) != 0) {
         TextBoxLayout out;
         s32 backColor = 0xFF808080;
-        ((TextBoxLayout*)&out)->Pos(cx, cy);
-        ((TextBoxLayout*)&out)->Size(w, h);
+        out.Pos(cx, cy);
+        out.Size(w, h);
         {
             Quad4 tmp;
             tmp.w[0] = backColor;
-            ((TextBoxLayout*)&out)->Color(tmp.w);
+            out.Color(tmp.w);
         }
-        ((TextBoxLayout*)&out)->SetF14(0);
-        ((TextBoxLayout*)&out)->SetF18(0);
-        Rgba4 saved = ((MenuBoxStyle*)self->frame)->color;
+        out.SetHorizontalAlign(TEXT_ALIGN_START);
+        out.SetVerticalAlign(TEXT_ALIGN_START);
+        Rgba4 saved = *(Rgba4*)&((FrameStyle*)self->frame)->color;
         {
             Rgba4 t = saved;
             t.a = alpha;
-            ((MenuBoxStyle*)self->frame)->color = t;
+            *(Rgba4*)&((FrameStyle*)self->frame)->color = t;
         }
         if (menu->count == 0) {
-            MenuBoxStyle* cur = ((MenuBoxStyle*)self->frame);
+            FrameStyle* cur = ((FrameStyle*)self->frame);
             Rgba4 gray;
             gray.r = 0x6F; 
             gray.g = 0x6F; 
             gray.b = 0x6F; 
             gray.a = alpha; 
             Rgba4 res;
-            LerpColor::Do(&res, cur->color, gray, pulse * pulse);
-            cur->color = res;
+            LerpColor::Do(&res, *(Rgba4*)&cur->color, gray, pulse * pulse);
+            *(Rgba4*)&cur->color = res;
         }
-        DrawBoxWithFont::Do(((MenuBoxStyle*)self->frame), &out, &g_gsPacketWriter);
-        ((MenuBoxStyle*)self->frame)->color = saved;
+        DrawBoxWithFont::Do(((FrameStyle*)self->frame), &out, &g_gsPacketWriter);
+        *(Rgba4*)&((FrameStyle*)self->frame)->color = saved;
     }
     if (menu->title != 0) {
         TextReader buf;
@@ -1308,7 +1288,7 @@ void DrawPauseMenu(PauseMenu* self)
         c.g = 0x7F;
         c.b = 0x7F;
         c.a = alpha;
-        SetupLayout::Do(&out, cx, cy, w, h, *(s32*)&c, 1);
+        SetupLayout::Do(&out, cx, cy, w, h, *(s32*)&c, TEXT_ALIGN_CENTER);
         DrawAlignedText(&buf, &out, 0, &g_gsPacketWriter);
         cy += MeasureTextHeight(&buf, 500.0f);
         PopFontScale(self->font);
@@ -1370,7 +1350,7 @@ void DrawPauseMenu(PauseMenu* self)
         f32 width2 = SumTextWidth(&buf);
         th = (f32)self->font->height * self->font->sy;
         TextBoxLayout out;
-        SetupLayout::Do(&out, x + (width - width2) * 0.5f, cy + (lineH - th) * 0.5f, w, th, *(s32*)&col, 0);
+        SetupLayout::Do(&out, x + (width - width2) * 0.5f, cy + (lineH - th) * 0.5f, w, th, *(s32*)&col, TEXT_ALIGN_START);
         DrawAlignedText(&buf, &out, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
@@ -1381,7 +1361,7 @@ void DrawPauseMenu(PauseMenu* self)
     }
     PopFontScale(self->font);
     if (menu->title != 0 && menu->count != 0) {
-        Rgba4 c = g_pauseMenuBoxStyle.color;
+        Rgba4 c = *(Rgba4*)&g_pauseMenuBoxStyle.color;
         c.a = alpha;
         s32 y = (s32)((base * 0.45454547f + 1936.0f) * 16.0f);
         DrawLineSegment((s32)((cx + 1728.0f) * 16.0f), y, 0, (s32)((cx + w + 1728.0f) * 16.0f), y, 0, (u8*)&c, 0);
@@ -1421,7 +1401,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         }
         case 18: {
             s32 v;
-            void* s2 = (void*)FindObject42CStateWalker();
+            void* s2 = (void*)FindRaceStateWalker();
             void* s0 = GetActiveSwitchedCollider();
             if (s2 != 0 && s0 != 0 && IsObjectOfKind((BaseObject*)s0, 0x19) != 0) {
                 GetStateWalkerCurrentKey((StateWalker*)s2, &v);

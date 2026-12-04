@@ -365,7 +365,7 @@ void StaggerGroupOffsets()
 {
     ListFrame frame;
     s32 count = 0;
-    TimedGroup* n = (TimedGroup*)g_currentWorld->list1CA8.head;
+    TimedGroup* n = (TimedGroup*)g_currentWorld->timedGroups.head;
     while (n != 0) {
         s32 t = count + 1;
         count = (n->state != 8) ? t : count;
@@ -373,7 +373,7 @@ void StaggerGroupOffsets()
     }
     if (count != 0) {
         s32 idx = 0;
-        n = (TimedGroup*)g_currentWorld->list1CA8.head;
+        n = (TimedGroup*)g_currentWorld->timedGroups.head;
         while (n != 0) {
             if (n->state != 8) {
                 n->nextStepTime = g_gameClock.time + (0.03333333507180214f / (f32)count) * (f32)idx;
@@ -467,11 +467,11 @@ void SetStaggeredColliderFrozen(TimedGroup* self, s32 p)
     SetColliderFrozen(self, p);
     if (p != 0) {
         if (self->flagAF8 != 0) {
-            RemoveFromList(&self->world->list1CA8, self);
+            RemoveFromList(&self->world->timedGroups, self);
             self->flagAF8 = 0;
         }
     } else {
-        AppendToList(&self->world->list1CA8, self);
+        AppendToList(&self->world->timedGroups, self);
         self->flagAF8 = 1;
     }
     g_groupStaggerDirty = 1;

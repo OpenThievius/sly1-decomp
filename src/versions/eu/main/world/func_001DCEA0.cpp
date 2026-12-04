@@ -46,23 +46,23 @@ void LoadWorld(World* self, BufferedStream* s)
     }
     RequestStagedBank(self->stagedBank);
     SendResidentImages();
-    if (IsListEmpty(&self->list1BE8) != 0) {
+    if (IsListEmpty(&self->coneVolumes) != 0) {
         CreateConeVolumes(self);
     }
     self->fillAlpha = 0x80;
-    color = self->color1D64;
+    color = self->fillColor;
     FillScreenColor(g_screenClearPacketA, &color, 0);
     self->lightingParamB *= 0.003921569f;
     self->lightingParamA *= 0.003921569f;
     SpawnListedObjectCopies(self);
     RunQueuedCalls(self);
-    for (BaseObject* o = (BaseObject*)self->list48.head; o != 0; o = o->next) {
+    for (BaseObject* o = (BaseObject*)self->rootObjects.head; o != 0; o = o->next) {
         if (o->desc->m0F != 0) {
             o->desc->m0F(o);
         }
     }
     RunQueuedCalls(self);
-    ObjectList* list = &self->list48;
+    ObjectList* list = &self->rootObjects;
     frame.list = list;
     frame.offset = list->offset;
     frame.prev = g_activeListFrames;

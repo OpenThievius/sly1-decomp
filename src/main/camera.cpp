@@ -55,11 +55,6 @@ void UpdateCameraProjection(Camera* self);
 
 
 
-struct Target_00143148 {
-    u8 pad0[0x30];
-    f32 heading;
-    f32 distance;
-};
 
 
 
@@ -139,7 +134,6 @@ void SetCameraPlacement(Camera* self, Quad16* a, Quad16* b);
 
 
 
-struct __attribute__((packed)) Value_00143A08 { u32 value; };
 
 
 // EXACT: float constants and .data floats as locals, 1.0f stores in source order 1C0,1C4,1C8
@@ -176,16 +170,16 @@ extern const Fn_Table g_onOffCameraControllerMethods[];
 
 
 
-struct Tracking_001433E0;
-void ResetCameraTargetTracking(Tracking_001433E0* self, void* a1, Target_00143148* a2);
-struct Spring_00143208;
-struct Record_00143208;
-void UpdateCameraTargetTracking(Spring_00143208* self, void* target, f32 dt, Record_00143208* rec);
+void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* placement);
+void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement);
 void SnapCameraZoom(void* self, f32 x);
 void UpdateCameraProjection(Camera* c);
 
 
-typedef void (*VFn_143E40)(void* self, f32 dt, void* a);
+// Slot 73 (+0x124) of a target's method table: CaptureColliderPose and its overrides fill the
+// placement's pose for the frame's time step. The time step is in $f12 whatever its place in
+// the list; UpdateCamera's call needs it written before the record.
+typedef void (*TargetCaptureFn)(void* self, f32 dt, CameraPlacement* out);
 
 
 
@@ -234,7 +228,7 @@ void ComputeLookFrameCoordinates(Quad16* a, Quad16* b, Quad16* out, f32* x, f32*
 void BuildBasisFromX(Vec4* x, Mat3* out);
 
 void InitCameraModule(void);
-void ComputeOffsetBehindTarget(void* a0, void* a1, Target_00143148* a2, void* a3);
+void ComputeOffsetBehindTarget(Camera* camera, void* target, CameraPlacement* placement, Vec4* out);
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 p);
 void SnapCurrentCameraZoom(void* unused0, f32 zoom);
 void SetCurrentCameraNearDistance(void* unused0, f32 distance);
@@ -309,11 +303,11 @@ void InitCameraModule(void)
 {
 }
 
-// Gives in a3 the offset that puts the camera behind the target: its distance away, opposite its
-// heading (heading plus pi).
-void ComputeOffsetBehindTarget(void* a0, void* a1, Target_00143148* a2, void* a3)
+// Gives in out the offset that puts the camera behind the target: the placement's distance away,
+// opposite its heading (heading plus pi).
+void ComputeOffsetBehindTarget(Camera* camera, void* target, CameraPlacement* placement, Vec4* out)
 {
-    ComputePolarOffset((Vec3*)a3, a2->heading + 3.1415927f, a2->distance, 0.0f);
+    ComputePolarOffset((Vec3*)out, placement->pose.heading + 3.1415927f, placement->pose.weight, 0.0f);
 }
 
 // One step of a damped spring pulling pos toward target: the velocity gains (target - pos) * k
@@ -334,100 +328,60 @@ void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, Vec4* target, f32 k,
     Vu0::Q(*pos) = Vu0::MulAddX(Vu0::Q(*pos), Vu0::Q(*vel), Vu0::Scalar(dt));
 }
 
-// The camera func_00143208 springs towards the target's offset: the spring's two vectors
-// (+0x250/+0x260 and +0x270/+0x280) and the record func_00143148 reads.
-struct Spring_00143208 {
-    u8 pad0[0x250];
-    Vec4 v250;             // 0x250
-    Vec4 v260;             // 0x260
-    Vec4 v270;             // 0x270
-    Vec4 v280;             // 0x280
-};
-
-struct Record_00143208 {
-    u8 pad0[0x10];
-    Vec4 v10;              // 0x10
-    u8 pad20[0x40 - 0x20];
-    Vec4 v40;              // 0x40
-};
-
 void SpringCameraVector(Camera* self, Vec4* pos, Vec4* vel, Vec4* target, f32 k, f32 damp, f32 dt);
-void ComputeOffsetBehindTarget(void* a0, void* a1, Target_00143148* a2, void* a3);
 
-// Moves the camera's tracking offset (v250, with velocity v260) and look offset (v270 and v280)
+// Moves the camera's tracking offset (with its velocity) and look offset (with its velocity)
 // toward the offset behind the target by springs; for the player the springs depend on its camera
-// state (0 normal, 1 slower, 2 position only). Writes the tracked position, the record's base plus
-// the offset, into the record.
-void UpdateCameraTargetTracking(Spring_00143208* self, void* target, f32 dt, Record_00143208* rec)
+// state (0 normal, 1 slower, 2 position only). Writes the tracked position, the pose's position
+// plus the tracking offset, into the placement.
+void UpdateCameraTargetTracking(Camera* self, void* target, f32 dt, CameraPlacement* placement)
 {
     Vec4 offset;
 
-    ComputeOffsetBehindTarget(self, target, (Target_00143148*)rec, &offset);
+    ComputeOffsetBehindTarget(self, target, placement, &offset);
     if (target == g_player) {
         switch (g_player->cameraSpringMode) {
         case 0:
-            SpringCameraVector((Camera*)self, &self->v250, &self->v260, &offset, 5.0f, -3.5f, dt);
-            SpringCameraVector((Camera*)self, &self->v270, &self->v280, (Vec4*)&g_zeroVector, 5.0f, -3.5f, dt);
+            SpringCameraVector(self, &self->trackingOffset, &self->trackingVelocity, &offset, 5.0f, -3.5f, dt);
+            SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, (Vec4*)&g_zeroVector, 5.0f, -3.5f, dt);
             break;
         case 1:
-            SpringCameraVector((Camera*)self, &self->v250, &self->v260, &offset, 1.0f, -10.0f, dt);
-            SpringCameraVector((Camera*)self, &self->v270, &self->v280, &self->v270, 0.0f, -10.0f, dt);
+            SpringCameraVector(self, &self->trackingOffset, &self->trackingVelocity, &offset, 1.0f, -10.0f, dt);
+            SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &self->lookOffset, 0.0f, -10.0f, dt);
             break;
         case 2:
-            SpringCameraVector((Camera*)self, &self->v250, &self->v260, &offset, 5.0f, -3.5f, dt);
+            SpringCameraVector(self, &self->trackingOffset, &self->trackingVelocity, &offset, 5.0f, -3.5f, dt);
             break;
         }
     } else {
-        SpringCameraVector((Camera*)self, &self->v250, &self->v260, &offset, 5.0f, -3.5f, dt);
-        SpringCameraVector((Camera*)self, &self->v270, &self->v280, (Vec4*)&g_zeroVector, 5.0f, -3.5f, dt);
+        SpringCameraVector(self, &self->trackingOffset, &self->trackingVelocity, &offset, 5.0f, -3.5f, dt);
+        SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, (Vec4*)&g_zeroVector, 5.0f, -3.5f, dt);
     }
-    Vu0::Q(rec->v40) = Vu0::Add(Vu0::Q(rec->v10), Vu0::Q(self->v250));
+    Vu0::Q(placement->trackedPosition) = Vu0::Add(Vu0::Q(placement->pose.position), Vu0::Q(self->trackingOffset));
 }
 
-// What func_001433E0 resets: the offset ComputeOffsetBehindTarget gives (+0x250) and three
-// vectors after it.
-struct Tracking_001433E0 {
-    u8 pad0[0x250];
-    Quad16 offset;          // 0x250
-    Quad16 v260;            // 0x260
-    Quad16 v270;            // 0x270
-    Quad16 v280;            // 0x280
-};
-
-// Starts the target camera over: the offset behind the target is recomputed and the three tracking
-// vectors at 0x260, 0x270 and 0x280 are zeroed.
-void ResetCameraTargetTracking(Tracking_001433E0* self, void* a1, Target_00143148* a2)
+// Starts the target camera over: the tracking offset is set to the offset behind the target and
+// the tracking velocity, the look offset and its velocity are zeroed.
+void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* placement)
 {
-    ComputeOffsetBehindTarget(self, a1, a2, &self->offset);
-    Vu0::Q(self->v260) = Vu0::Zero();
-    Vu0::Q(self->v270) = Vu0::Zero();
-    Vu0::Q(self->v280) = Vu0::Zero();
+    ComputeOffsetBehindTarget(self, target, placement, &self->trackingOffset);
+    Vu0::Q(self->trackingVelocity) = Vu0::Zero();
+    Vu0::Q(self->lookOffset) = Vu0::Zero();
+    Vu0::Q(self->lookVelocity) = Vu0::Zero();
 }
-
-// The 0x50-byte record of the target in action (Camera +0x2F0): the target's slot 73 fills it.
-struct TargetRecord_00143418 {
-    u8 pad0[0x10];
-    Vec4 v10;              // 0x10
-    u8 pad20[0x40 - 0x20];
-    Vec4 v40;              // 0x40
-};
-
-// Slot 73 (0x124) of the target's method table: CaptureColliderPose and its overrides take the
-// record and the frame's time step.
-typedef void (*VFn_143418)(void* self, TargetRecord_00143418* out, f32 dt);
 
 // dt is the caller's $f12 (func_001E2E68 passes 0.0f), passed on to the target's slot 73 as
 // the other callers of that slot do; the time step's register is never mentioned because it
 // is still in $f12 at the call.
-void GetCameraTargetPlacement(Camera* self, void* o, TargetRecord_00143418* out, f32 dt)
+void GetCameraTargetPlacement(Camera* self, void* o, CameraPlacement* out, f32 dt)
 {
     Vec4 offset;
     if (o == self->currentTarget) {
-        *out = *(TargetRecord_00143418*)&self->f2F0;
+        *out = self->placement;
     } else {
-        ((VFn_143418)(*(void***)o)[0x124 / 4])(o, out, dt);
-        ComputeOffsetBehindTarget(self, o, (Target_00143148*)out, &offset);
-        Vu0::Q(out->v40) = Vu0::Add(Vu0::Q(out->v10), Vu0::Q(offset));
+        ((TargetCaptureFn)(*(void***)o)[0x124 / 4])(o, dt, out);
+        ComputeOffsetBehindTarget(self, o, out, &offset);
+        Vu0::Q(out->trackedPosition) = Vu0::Add(Vu0::Q(out->pose.position), Vu0::Q(offset));
     }
 }
 
@@ -608,7 +562,7 @@ void SetCameraFogStrength(void* ptr, f32 value)
 // Sets the camera's fog colour and updates the projection.
 void SetCameraFogColor(void* self, void* value)
 {
-    *(Value_00143A08*)&((Camera*)self)->fogColor = *(Value_00143A08*)value;
+    *(FogColorWord*)&((Camera*)self)->fogColor = *(FogColorWord*)value;
     UpdateCameraProjection((Camera*)self);
 }
 
@@ -760,15 +714,15 @@ void UpdateCamera(Camera* self, s32 flag, f32 dt)
         if (n != 0) {
             do {
                 void* o = self->stack[0].target;
-                u8* x;
+                CameraPlacement* x;
                 if (o != 0) {
-                    x = (u8*)&self->f2F0;
+                    x = &self->placement;
                     if (o != last) {
-                        ((VFn_143E40)(*(void***)o)[0x124 / 4])(o, dt, x);
+                        ((TargetCaptureFn)(*(void***)o)[0x124 / 4])(o, dt, x);
                         if (prev != 0 || o != self->currentTarget) {
-                            ResetCameraTargetTracking((Tracking_001433E0*)self, o, (Target_00143148*)x);
+                            ResetCameraTargetTracking(self, o, x);
                         }
-                        UpdateCameraTargetTracking((Spring_00143208*)self, o, dt, (Record_00143208*)x);
+                        UpdateCameraTargetTracking(self, o, dt, x);
                         self->currentTarget = o;
                         last = o;
                     }
@@ -778,7 +732,7 @@ void UpdateCamera(Camera* self, s32 flag, f32 dt)
                 const CameraControllerVt* vt = n->vt;
                 if (vt->m04 != 0) {
                     PadRecord* t = (g_padRouting & 1) ? &g_padRecord : &g_blankPadRecord;
-                    vt->m04(n, x, (u8*)t, dt);
+                    vt->m04(n, x, t, dt);
                 }
                 prev = n;
                 if (self->stackCount <= 0) break;
@@ -800,21 +754,9 @@ void UpdateCamera(Camera* self, s32 flag, f32 dt)
 
 ASM_FUNC(func_00144008);
 
-// The camera's frame as func_00144128 reads it: rows at 0x80, a position at 0x40, two scales.
-struct Frame_00144128 {
-    u8 pad0[0x40];
-    Vec4 pos;              // 0x40
-    u8 pad50[0x80 - 0x50];
-    Mat3 rot;              // 0x80
-    u8 padB0[0x1F0 - 0xB0];
-    f32 scaleY;             // 0x1F0
-    f32 scaleZ;             // 0x1F4
-};
-
 // The inverse of ProjectPointToCamera: from a[0], a[1] and depth a[2] makes the world point.
 void UnprojectCameraPoint(Camera* camera, f32* a, Vec4* out)
 {
-    Frame_00144128* self = (Frame_00144128*)camera;
     Vec4 v;
     v.x = a[2];
     v.y = -a[0];
@@ -823,9 +765,9 @@ void UnprojectCameraPoint(Camera* camera, f32* a, Vec4* out)
         v.y = -a[0] * a[2];
         v.z = a[1] * a[2];
     }
-    v.y = v.y * self->scaleY;
-    v.z = v.z * self->scaleZ;
-    Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(self->rot, Vu0::Q(v)), Vu0::Q(self->pos));
+    v.y = v.y * camera->projectionScaleX;
+    v.z = v.z * camera->projectionScaleY;
+    Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(camera->rot80, Vu0::Q(v)), Vu0::Q(camera->position));
 }
 
 // Projects a world point into the camera's frame: out[2] is the depth along the camera's x axis,
@@ -833,14 +775,13 @@ void UnprojectCameraPoint(Camera* camera, f32* a, Vec4* out)
 // point in front of the camera (depth above 1e-4), divided by the depth.
 void ProjectPointToCamera(Camera* camera, Vec4* in, f32* out)
 {
-    Frame_00144128* self = (Frame_00144128*)camera;
     Vec4 v;
-    Vu0::Q(v) = Vu0::RotateTransposed(self->rot, Vu0::Sub(Vu0::Q(*in), Vu0::Q(self->pos)));
+    Vu0::Q(v) = Vu0::RotateTransposed(camera->rot80, Vu0::Sub(Vu0::Q(*in), Vu0::Q(camera->position)));
     out[2] = v.x;
     out[1] = v.z;
     out[0] = -v.y;
-    out[0] /= self->scaleY;
-    out[1] /= self->scaleZ;
+    out[0] /= camera->projectionScaleX;
+    out[1] /= camera->projectionScaleY;
     if (1e-4f < v.x) {
         out[0] /= v.x;
         out[1] /= v.x;
@@ -1538,23 +1479,16 @@ s32 HasColliderSecondTree(void* unused, Collider* other)
     return other->tree2.nodes != 0;
 }
 
-// The vectors func_00145DE8 reads: a direction at +0x10 and a distance at +0x20.
-struct Heading_00145DE8 {
-    u8 pad0[0x10];
-    Quad16 dir;             // 0x10
-    f32 dist;               // 0x20
-};
-
 extern f32 g_frameStep;
 
-// How far the camera's probe along direction h->dir is clear of a hit at v: the dot of v with the
-// direction minus the clearance, which follows a ramp toward the camera's probe distance less the
-// probe radius.
-f32 ComputeCameraHitClearance(Camera* self, void* unused, Quad16* v, Heading_00145DE8* h)
+// How far the camera's probe from v is clear of the hit: the dot of v with the hit's normal minus
+// the clearance, which follows a ramp from the hit's depth toward the camera's near clearance less
+// the probe radius.
+f32 ComputeCameraHitClearance(Camera* self, void* unused, Quad16* v, MeshHitSample* hit)
 {
     f32 out;
-    ApproachValueWithRamp(h->dist, self->nearClearance - g_cameraProbeRadius, g_frameStep, &g_cameraClearanceRamp, &out);
-    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*v), Vu0::Q(h->dir))) - out;
+    ApproachValueWithRamp(hit->depth, self->nearClearance - g_cameraProbeRadius, g_frameStep, &g_cameraClearanceRamp, &out);
+    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*v), Vu0::Q(hit->normal))) - out;
 }
 
 // The camera's sweep probe: the step's direction from origin to dest, the colliders in a box

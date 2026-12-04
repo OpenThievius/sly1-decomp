@@ -17,7 +17,7 @@ struct WorldKeyBlock;
 struct WorldLoadRequest;
 
 void* GetOnOffObjectBlock(OnOffObject* self);
-void BlendOnOffCameraPoint(void* block, CameraPlacement* eye, Vec4* out, OnOffObject* object);
+void BlendOnOffCameraPoint(void* block, CameraPlacement* placement, Vec4* out, OnOffObject* object);
 void InitOnOffObject(OnOffObject* self);
 void UnregisterOnOffObject(OnOffObject* self);
 void LoadOnOffObject(OnOffObject* self, void* a1);
@@ -35,8 +35,8 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
 void DeactivateOnOffCameraController(OnOffCameraController* self);
 void NoteOnOffCameraControllerPushed(OnOffCameraController* self, s32 arg);
 void NoteOnOffCameraControllerRemoved(OnOffCameraController* self, s32 arg);
-void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* eye);
-void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* eye, PadRecord* pad, f32 dt);
+void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* placement);
+void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center);
 f32 GetSpanCandidateValue(void* a0, void* a1, void* a2, SpanCandidate* a3);
 void FindFreeOnOffCameraAngle(CameraController* self, Vec4* p, Vec4* q, Vec4* out);

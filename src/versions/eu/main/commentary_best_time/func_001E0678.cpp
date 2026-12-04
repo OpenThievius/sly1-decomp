@@ -24,22 +24,26 @@ struct Obj_eu_1E0678 {
 };
 
 extern f32 D_eu_0027939C;
-void SetTextLayoutVerticalPlacement(TextLayout* out, s32 flag);
+void SetTextLayoutVerticalPlacement(TextBoxLayout* out, s32 flag);
 // PAL hands the layout's word at 0x14 an address where the US build passes flags: left as the free
 // function it was on that word (a 64-bit hazard for a port), not a cast to the method's s32.
-void SetTextLayoutHorizontalAlign(TextLayout* out, void* tex);
+void SetTextLayoutHorizontalAlign(TextBoxLayout* out, void* tex);
 void PushFontScale(s32 handle, f32 a, f32 b);
 void InitWideTextReader(void* out, void* p, s32 handle, s32 z);
 void DrawWrappedAlignedText(void* a, void* b, s32 c, void* d);
 void PopFontScale(s32 handle);
 
-struct OutT_eu_1E0678 : TextLayout {
+// PAL's layout, a word longer (text_box_layout.h): the base's horizontalAlign holds the text
+// reader's lines, the base's verticalAlign PAL's horizontal alignment, and the word added here PAL's
+// vertical one.
+struct OutT_eu_1E0678 : LayoutBuilder {
+    s32 palVerticalAlign;  // 0x1C
     void Tex(void* t) { SetTextLayoutHorizontalAlign(this, t); }
-    void FlagC(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
+    void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
 
 struct Hd_eu_1E0678 {
-    static void Draw(void* h, TextLayout* out, void* tbl)
+    static void Draw(void* h, TextBoxLayout* out, void* tbl)
     {
         if (*(void**)h != 0) {
             VTab_1E0678* vt = *(VTab_1E0678**)((u8*)*(void**)h + 0x4C);
@@ -68,8 +72,8 @@ void DrawFramedText(Obj_eu_1E0678* self)
         slot.v = held;
         out.Color(&slot.v);
         out.Tex(tex);
-        out.FlagB(0);
-        out.FlagC(0);
+        out.SetVerticalAlign(0);
+        out.SetVerticalPlacement(0);
 
         u8* h = (u8*)self->f520;
         if (h != 0) {

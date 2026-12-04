@@ -490,8 +490,8 @@ void StartPlayer(Player* self)
     CreateSixEntryBlend(self, (PlayerBlendItem*)self->sixItemsB, &self->sixBlendB);
     CreateThreeEntryBlend(self, (ThreeBlendRecord*)&self->linkTowardWeight, &self->linkBlend);
     CreateSixEntryBlend(self, (PlayerBlendItem*)self->sixItemsC, &self->sixBlendC);
-    self->f598 = self;
-    self->f5F0 = self->subStateAnims[28];
+    self->pickupReachObject = self;
+    self->keyAnimation = self->subStateAnims[28];
     ChildSumPoseSource* a = (ChildSumPoseSource*)CreatePoseSource(self->world, self->rigObject, (const T2195_Vt*)g_childSumPoseSourceMethods);
     a->mode0 = 9;
     a->mode1 = 9;
@@ -500,8 +500,8 @@ void StartPlayer(Player* self)
     InsertAttachment(self->rigObject, a);
     self->f24FC = a;
     AddMatrixAttachment(self->rigObject, 5, (Attachment**)&self->rigAttachment);
-    AddMatrixAttachment((PlacedObject*)self->f618, 5, (Attachment**)&self->f2504);
-    AddMatrixAttachment((PlacedObject*)self->f61C, 5, (Attachment**)&self->f2508);
+    AddMatrixAttachment((PlacedObject*)self->armPartA, 5, (Attachment**)&self->f2504);
+    AddMatrixAttachment((PlacedObject*)self->armPartB, 5, (Attachment**)&self->f2508);
     AddMatrixAttachment((PlacedObject*)self->linkPartA, 7, (Attachment**)&self->footPartA);
     AddMatrixAttachment((PlacedObject*)self->linkPartB, 7, (Attachment**)&self->footPartB);
     self->rigPoseSource = CreatePoseSource(self->world, self->rigObject, (const T2195_Vt*)g_snapshotPoseSourceMethods);
@@ -564,9 +564,9 @@ void StartPlayer(Player* self)
     }
     self->selfPoseSource = CreatePoseSource(self->world, self, (const T2195_Vt*)g_snapshotPoseSourceMethods);
     InsertAttachment(self, (Attachment*)self->selfPoseSource);
-    self->snapshotPoseFirst = (Attachment*)CreatePoseSource(self->world, (PlacedObject*)self->f61C, (const T2195_Vt*)g_snapshotPoseSourceMethods);
+    self->snapshotPoseFirst = (Attachment*)CreatePoseSource(self->world, (PlacedObject*)self->armPartB, (const T2195_Vt*)g_snapshotPoseSourceMethods);
     self->snapshotPoseFirst->key = 5;
-    InsertAttachment((PlacedObject*)self->f61C, self->snapshotPoseFirst);
+    InsertAttachment((PlacedObject*)self->armPartB, self->snapshotPoseFirst);
     self->snapshotPoseSecond = (Attachment*)CreatePoseSource(self->world, (PlacedObject*)(self->cane), (const T2195_Vt*)g_snapshotPoseSourceMethods);
     self->snapshotPoseSecond->key = 5;
     InsertAttachment((PlacedObject*)(self->cane), self->snapshotPoseSecond);
@@ -1609,9 +1609,9 @@ void UpdatePlayerStanding(Player* self)
     if (self->footPartA == 0) return;
     u8* p1 = (u8*)&self->footProbeA;
     f32 k = 5.0f;
-    MeasurePlayerFootProbe(self, self->f628, self->f620, self->footPartA, k, p1);
+    MeasurePlayerFootProbe(self, self->footTipA, self->legPartA, self->footPartA, k, p1);
     u8* p2 = (u8*)&self->footProbeB;
-    MeasurePlayerFootProbe(self, self->f62C, self->f624, self->footPartB, k, p2);
+    MeasurePlayerFootProbe(self, self->footTipB, self->legPartB, self->footPartB, k, p2);
     if (ProbePlayerFootGround(self, p1, self->footPartA) != 0) {
         if (ProbePlayerFootGround(self, p2, self->footPartB) != 0) return;
     }
@@ -1671,7 +1671,7 @@ void DropPlayerFromHold(Player* self)
 }
 
 
-// Builds the rotation of the spin part (f61C) at a point in the frame: the player's rotation turned
+// Builds the rotation of the spin part (armPartB) at a point in the frame: the player's rotation turned
 // by the spin angle minus the rate times the frame time times t (about the z axis in sub-state 8,
 // the x axis otherwise), then combined with the part's own rotation, into *out.
 void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t)
@@ -1687,7 +1687,7 @@ void OrientPlayerSpinPart(Player* self, Mat3* out, f32 t)
     Mat3 a;
     Mat3 c;
     MulRotationThenCopy(&c, self->rot, m);
-    MulRotationCopiedVia(out, a, c, ((PlacedObject*)self->f61C)->rot);
+    MulRotationCopiedVia(out, a, c, ((PlacedObject*)self->armPartB)->rot);
 }
 
 extern f32 D_00263894;
@@ -1743,10 +1743,10 @@ void BlendPlayerPose(Player* self, void* a, void* b)
         u128 r1 = Vu0::Q(m90.r[1]);
         u128 r2 = Vu0::Q(m90.r[2]);
         Vu0::Q(pos) = Vu0::RotateRows(r0, r1, r2, Vu0::Q(obj->pos));
-        Vu0::Q(pos) = Vu0::Add(Vu0::Q(((Collider*)self->f61C)->v140), Vu0::Q(pos));
+        Vu0::Q(pos) = Vu0::Add(Vu0::Q(((Collider*)self->armPartB)->v140), Vu0::Q(pos));
         MulRotationCopied(&turned, m90, *b3);
         AddTrailPoint((TrailRing*)self->trail, &pos, &turned, 0, self->spinRate, g_gameClock.dt);
-        ((Collider*)self->f61C)->flags |= (0x8000ULL << 17);
+        ((Collider*)self->armPartB)->flags |= (0x8000ULL << 17);
     } else {
         s32 flag;
         switch (self->state) {
@@ -1768,7 +1768,7 @@ void BlendPlayerPose(Player* self, void* a, void* b)
         return;
     }
     ApplyPlacedObjectTransform(self, (Camera*)a, (ScaledTransform*)b);
-    ((Collider*)self->f61C)->flags &= ~(0x8000ULL << 17);
+    ((Collider*)self->armPartB)->flags &= ~(0x8000ULL << 17);
 }
 
 
@@ -1792,8 +1792,8 @@ void RecomputePlayerFrame(Player* self)
             goto clear;
         }
         f32 k = 6.0f;
-        BuildPartProbeTowardLink(self, (PlacedObject*)a1, a1, (PlacedObject*)self->f620, k, (FollowProbe*)((u8*)&self->footProbeA));
-        BuildPartProbeTowardLink(self, (PlacedObject*)self->linkPartB, self->linkPartB, (PlacedObject*)self->f624, k, (FollowProbe*)((u8*)&self->footProbeB));
+        BuildPartProbeTowardLink(self, (PlacedObject*)a1, a1, (PlacedObject*)self->legPartA, k, (FollowProbe*)((u8*)&self->footProbeA));
+        BuildPartProbeTowardLink(self, (PlacedObject*)self->linkPartB, self->linkPartB, (PlacedObject*)self->legPartB, k, (FollowProbe*)((u8*)&self->footProbeB));
     }
     return;
 clear:
@@ -1820,16 +1820,16 @@ void DrawPlayer(Player* self, void* a, void* b)
     }
     if (self->spinAngle != 0.0f || self->spinRate != 0.0f)
     {
-        ((PlacedObject*)self->f61C)->flags &= ~(1ULL << 32);
+        ((PlacedObject*)self->armPartB)->flags &= ~(1ULL << 32);
         BuildPlacedObjectTransform(self, (Quad16*)b, (ScaledTransform*)out);
         out[16] *= 0.25f;
         for (i = 0; i < 4; i++)
         {
             OrientPlayerSpinPart(self, (Mat3*)buf, (f32)i * 0.25f);
-            BuildMatrixFromRotationAndTranslation((const Vec4*)&((PlacedObject*)self->f61C)->v140, (const Mat3*)buf, (Mat4A*)out);
-            ((PlacedObject*)self->f61C)->desc02()->m24((PlacedObject*)self->f61C, a, out);
+            BuildMatrixFromRotationAndTranslation((const Vec4*)&((PlacedObject*)self->armPartB)->v140, (const Mat3*)buf, (Mat4A*)out);
+            ((PlacedObject*)self->armPartB)->desc02()->m24((PlacedObject*)self->armPartB, a, out);
         }
-        ((PlacedObject*)self->f61C)->flags |= 0x100000000UL;
+        ((PlacedObject*)self->armPartB)->flags |= 0x100000000UL;
     }
     if (self->state == PLAYER_STATE_SWING)
     {
@@ -2210,7 +2210,7 @@ void CapturePlayerPose(Player* self, ColliderPose* pose, f32 dt)
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_SNEAK:
         case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
-            pose->f3C = 1;
+            pose->turnAxis = 1;
             break;
         case PLAYER_CONTEXT_MODE_BARREL:
         case PLAYER_CONTEXT_MODE_RAIL:
@@ -3231,9 +3231,9 @@ void SetPlayerPartLayers(Player* self, s32 flags)
         ((LayeredPart*)self->footPartB)->f10 = b ? 9 : -1;
         PlacedObject* o = self->rigObject;
         o->desc02()->m2B(o);
-        o = (PlacedObject*)self->f618;
+        o = (PlacedObject*)self->armPartA;
         o->desc02()->m2B(o);
-        o = (PlacedObject*)self->f61C;
+        o = (PlacedObject*)self->armPartB;
         o->desc02()->m2B(o);
         o = (PlacedObject*)self->linkPartA;
         o->desc02()->m2B(o);
@@ -3412,7 +3412,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             ((Attachment*)self->snapshotPoseFirst)->mode0 = -1;
             ((Attachment*)self->snapshotPoseFirst)->mode1 = -1;
-            PlacedObject* p = (PlacedObject*)self->f61C;
+            PlacedObject* p = (PlacedObject*)self->armPartB;
             p->desc02()->m2B(p);
             ((Attachment*)self->snapshotPoseSecond)->mode1 = -1;
             p = (PlacedObject*)self->cane;
@@ -3458,7 +3458,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->secondChain != 0) {
                 self->secondChain->gravity = g_zeroVector;
             }
-            self->f580 = 1;
+            self->pickupReachActive = 1;
             ResetTrailRing((TrailRing*)self->trail);
             self->pulseFadeStart = g_gameClock.time;
             break;
@@ -3626,7 +3626,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             speed = 0.0f;
             ((Attachment*)self->snapshotPoseFirst)->mode0 = 2;
             ((Attachment*)self->snapshotPoseFirst)->mode1 = 2;
-            PlacedObject* p = (PlacedObject*)self->f61C;
+            PlacedObject* p = (PlacedObject*)self->armPartB;
             p->desc02()->m2B(p);
             ((Attachment*)self->snapshotPoseSecond)->mode1 = 2;
             p = (PlacedObject*)self->cane;
@@ -3636,8 +3636,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Mat3 rotB;
             f32 heading;
             ComputePlayerLinkPose(self, &pos, &rotA, &rotB);
-            Vu0::Q(self->f22F0) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f61C)->pos), Vu0::Q(pos));
-            MultiplyMatrices3x3(&rotA, &((PlacedObject*)self->f61C)->rot, &self->f2300);
+            Vu0::Q(self->f22F0) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->armPartB)->pos), Vu0::Q(pos));
+            MultiplyMatrices3x3(&rotA, &((PlacedObject*)self->armPartB)->rot, &self->f2300);
             MultiplyMatrices3x3(&rotB, &((PlacedObject*)self->cane)->rot, &self->f2330);
             TriggerScriptEvent(self->boundObject, 2, 0, 0);
             BaseObject* o = self->boundObject;
@@ -3766,7 +3766,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-            self->f580 = 0;
+            self->pickupReachActive = 0;
             self->pulseFadeStart = 3.40282347e+38f;
             break;
         case PLAYER_STATE_CONTEXT: {

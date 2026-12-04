@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
-// Kind t2195: the attachments of a placed object (class 0x02, c02.h): a record that gives the
+// The attachments of a placed object (class 0x02, placed_object.h): a record that gives the
 // object a position, an orientation and values of its own, or takes them from somewhere else
 // (another object, a track of an animation, an aim). Written for this project from what
 // retail's code does (config/us/tables.tsv, docs/DISC.md "Objects").
 //
-// The records come from the world's pool at World::pool1B20 (func_00121228 takes one, stores the
+// The records come from the world's pool at World::attachmentPool (func_00121228 takes one, stores the
 // table at +0 and calls its slot 0; func_00121358, slot 2, gives it back). An object keeps its
 // attachments in the list at PlacedObject::list1E0 (the link at +8), and the ones that give its position
 // and orientation in PlacedObject::positionAttachment and PlacedObject::orientationAttachment. Eight tables (D_00219560 ...) of ten slots make
@@ -17,7 +17,7 @@
 #include "placed_object.h"
 #include "shapes.h"   // Quad16
 
-struct Animation;     // an animation (c83.h)
+struct Animation;     // an animation (animation.h)
 struct QueuedCall; // a callback record (queued_call.h)
 struct Attachment;
 
@@ -100,7 +100,7 @@ struct Rec2195_224 {
 // The player an animation track attachment follows (D_002197C0): it holds the animation, a
 // time and a speed, the attachment it drives (+0x28) and the list of the ones that follow it
 // (+0x44). func_0012E9E0 keeps the time (+0x14) and the speed (+0x18) within the length.
-// It is a 0xEC-byte record of the world's pool at World::pool1B58 (func_0012D3F8 takes one,
+// It is a 0xEC-byte record of the world's pool at World::animationPlayerPool (func_0012D3F8 takes one,
 // stores the table D_002197B8 at +0, makes the list at +0x44 with offset 0x20 and points +0x60
 // at its own +0x64).
 struct AnimationPlayer {
@@ -131,7 +131,7 @@ struct AnimationPlayer {
     s32 rootCount;          // 0x5C: the number of f60 entries (func_0012C288)
     void* roots;            // 0x60: its own +0x64 at set-up (func_0012D3F8)
     u8 pad64[0xE4 - 0x64]; // 0x64
-    QueuedCall* callbacks;     // 0xE4: its callbacks, records of World::pool1B14 (func_0012F760 calls each, func_0012E760 gives them back)
+    QueuedCall* callbacks;     // 0xE4: its callbacks, records of World::queuedCallPool (func_0012F760 calls each, func_0012E760 gives them back)
     u8 padE8[0xEC - 0xE8]; // 0xE8
 };
 

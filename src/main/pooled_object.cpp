@@ -448,7 +448,7 @@ void InitPooledObject(PooledObject* self)
 void RemoveFromWorldQueue(PooledObject* self)
 {
     RegisterCollider(self);
-    if (IsInList(&self->world->list1C78, self)) RemoveFromList(&self->world->list1C78, self);
+    if (IsInList(&self->world->pooledObjects, self)) RemoveFromList(&self->world->pooledObjects, self);
     if (self->parent != 0 && IsObjectOfKind(self->parent, 0x3A) != 0) {
         self->flags538 |= (u64)0x8000 << 28;
     } else {
@@ -461,7 +461,7 @@ void RemoveFromWorldQueue(PooledObject* self)
 void AddToWorldQueue(PooledObject* self)
 {
     RemoveObjectFromParentList(self);
-    AppendToList(&self->world->list1C78, self);
+    AppendToList(&self->world->pooledObjects, self);
     SetPooledObjectState(self, 0);
 }
 
@@ -933,11 +933,11 @@ s32 AcquirePooledObject(PooledHolder* self) {
             self->reservedObject = 0;
         }
     }
-    if (IsListEmpty(&self->world->list1C78) != 0 || self->reservedObject != 0) {
+    if (IsListEmpty(&self->world->pooledObjects) != 0 || self->reservedObject != 0) {
         SelectEarliestPooledObject(self);
         return 0;
     }
-    s0 = (PooledObject*)self->world->list1C78.head;
+    s0 = (PooledObject*)self->world->pooledObjects.head;
     s0->taker = self;
     s0->desc->m02(s0);
     s0->desc->m15(s0, self->savedParent);

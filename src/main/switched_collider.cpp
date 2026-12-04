@@ -116,12 +116,12 @@ EffectSpawnData g_switchedEffectBlock = {
 s32 g_switchedColliderCount;
 void* g_switchedColliders[16];
 
-// Initialises the collider, points f598 at itself, sets f580 to 1 and enables it.
+// Initialises the collider, points pickupReachObject at itself, sets pickupReachActive to 1 and enables it.
 void InitSwitchedCollider(SwitchedCollider* self)
 {
     InitCollider(self);
-    self->f598 = self;
-    self->f580 = 1;
+    self->pickupReachObject = self;
+    self->pickupReachActive = 1;
     SetSwitchedColliderEnabled(self, 1);
 }
 
@@ -234,7 +234,7 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
 {
     switch (mode) {
     case 0:
-        if (self->f5F0 == 0)
+        if (self->keyAnimation == 0)
             return;
         {
             Effect* n = (Effect*)CreateEffect(0x1A, 0);
@@ -244,7 +244,7 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
                 void (*init)(Effect* self, void* pos, f32 scale, s32 flags) = n->vt->m00;
                 init(n, (u8*)&other->v140, 1.0f, 0);
                 AddEffectListener(n, self);
-                f32 r = GetAnimationMarkerTime((Animation*)self->f5F0, 0x13F);
+                f32 r = GetAnimationMarkerTime((Animation*)self->keyAnimation, 0x13F);
                 n->life = r;
                 n->i20 = (s32)self->trailSources[0];
                 n->vC0 = other->world->gravity;
@@ -454,7 +454,7 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
         }
     }
 
-    if (self->f600 == 1 || self->f600 == 3) {
+    if (self->keySceneMode == 1 || self->keySceneMode == 3) {
         EmitSwitchedColliderTrailPoints(self);
     }
 }
@@ -516,7 +516,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
     SlotMessage msg;
     Vec4 a;
     Vec4 b;
-    BaseObject* sink = self->world->slot1CE8[29];
+    BaseObject* sink = self->world->keyedObjects[29];
     s32 count;
     if (sink != 0) {
         PlacedObject* target = 0;
@@ -530,15 +530,15 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
         if (target != 0) {
             count = 1;
             s32 still = 0;
-            if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->f5E0))) < 0.0001f
-                && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->f5E0))) < 0.0001f
-                && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->f5E0))) < 0.0001f) {
+            if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->keyTrailPoint))) < 0.0001f
+                && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->keyTrailPoint))) < 0.0001f
+                && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->keyTrailPoint))) < 0.0001f) {
                 still = 1;
             }
             if (still) {
                 from[0] = target->v140;
             } else {
-                from[0] = (self->f5E0);
+                from[0] = (self->keyTrailPoint);
             }
             to[0] = target->v140;
         } else {
@@ -569,7 +569,7 @@ void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
             }
             *(Vu0::Vec*)&msg.vb = Vu0::Vec::Of(b);
             sink->desc->m1B(sink, &msg);
-            (self->f5E0) = b;
+            (self->keyTrailPoint) = b;
         }
     }
 }

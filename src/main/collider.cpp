@@ -127,7 +127,7 @@ void CopyMemory(void* dst, void* src, u32 size);
 struct ConnectedCounts { s32 pad; s32 n1; s32 n2; };
 // What the update pass calls through slot 27 of a collider's class (func_001BDD00).
 typedef void (*ColliderStepFn)(Collider* self, s32 a, f32 dt);
-// The next object of World::list6C, at Collider::link414 read as one aligned word.
+// The next object of World::updatedObjects, at Collider::link414 read as one aligned word.
 struct ListedCollider {
     u8 pad0[0x414];
     ListedCollider* next;
@@ -198,12 +198,12 @@ void InitCollider(Collider* self)
 void RegisterCollider(Collider* self)
 {
     World* owner = self->world;
-    owner->count34++;
+    owner->colliderCount++;
     if (self->parent == 0) {
         AddColliderToSweepAxes(owner, self);
         self->contacts = TakeContactTable(owner, self);
         InitContactPairFlags(owner, self);
-        owner->count38++;
+        owner->bodyCount++;
         AppendToList(&owner->bodies, self);
     }
     RegisterPlacedObject(self);
@@ -226,11 +226,11 @@ void UnregisterCollider(Collider* self)
     World* owner = self->world;
     SetColliderPartListed(self, 0);
     UnregisterPlacedObject(self);
-    owner->count34--;
+    owner->colliderCount--;
     if (self->parent == 0) {
         RemoveColliderFromSweepAxes(owner, self);
         ReleaseContactTable(owner, self->contacts);
-        owner->count38--;
+        owner->bodyCount--;
         RemoveFromList(&owner->bodies, self);
     }
     FreeTouchNodes(owner, self->touching);
@@ -1073,7 +1073,7 @@ void CaptureColliderPose(Collider* self, ColliderPose* out)
     out->weight = 100.0f;
     out->flags = 0;
     out->stampTime = g_gameClock.time;
-    out->f3C = 0;
+    out->turnAxis = 0;
 }
 
 // Whether there is a contact between a descendant of this collider and a descendant of other.
@@ -2038,7 +2038,7 @@ void ExtractContactsByPartMode(Collider* self, BodyContact** out)
                     if (e) {
                         switch (e->partMode) {
                         case 1: {
-                            BodyContact* c = (BodyContact*)TakePoolSlot(&self->world->pool1AFC);
+                            BodyContact* c = (BodyContact*)TakePoolSlot(&self->world->contactPool);
                             *c = *n;
                             c->next = *out;
                             *out = c;
@@ -2623,13 +2623,13 @@ void ProcessColliderGroups(World* self, s32 flags, f32 f)
     s32 i;
     Collider* s;
     PushBackMemoryMark();
-    arr1 = (Collider**)AllocateBackMemory(self->count38 * 4);
+    arr1 = (Collider**)AllocateBackMemory(self->bodyCount * 4);
     c.n1 = 0;
-    arr2 = (Collider**)AllocateBackMemory(self->count38 * 4);
+    arr2 = (Collider**)AllocateBackMemory(self->bodyCount * 4);
     c.n2 = 0;
     SyncDataCache(0);
     if (flags & 1) {
-        s32 e = (s32)&self->list60;
+        s32 e = (s32)&self->pendingStarts;
         fr.link = (u8*)e;
         fr.list = (void*)e;
         s32 old = (s32)g_activeListFrames;
@@ -2653,7 +2653,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 f)
         }
         g_activeListFrames = fr.prev;
     }
-    for (s = (Collider*)self->list6C.head; s != 0; s = (Collider*)((ListedCollider*)s)->next) {
+    for (s = (Collider*)self->updatedObjects.head; s != 0; s = (Collider*)((ListedCollider*)s)->next) {
         if (s->flags538 & (1ULL << 57)) continue;
         if (s->flags538 & (1ULL << 55)) continue;
         CollectConnectedColliders(s, &c.n1, arr1, &c.n2, arr2);

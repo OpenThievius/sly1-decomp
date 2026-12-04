@@ -24,8 +24,8 @@ void DrawScreenElementText(Actor_eu_001AB558* self)
         ((TextBoxLayout*)&L)->Size(f544, f548);
         L.tag = s0v;
         ((TextBoxLayout*)&L)->Color(&L.tag);
-        ((TextBoxLayout*)&L)->SetF14((s32)rt);
-        ((TextBoxLayout*)&L)->SetF18(0);
+        ((TextBoxLayout*)&L)->SetHorizontalAlign((s32)rt);
+        ((TextBoxLayout*)&L)->SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(&L, 0);
         void* obj = self->f520;
         if (obj != 0) {

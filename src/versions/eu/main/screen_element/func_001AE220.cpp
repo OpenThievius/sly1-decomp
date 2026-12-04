@@ -48,8 +48,8 @@ void DrawPromptElement(Prompt_eu_1AEF48* self)
     out.Size(w, h);
     slot.v = held;
     out.Color(&slot.v);
-    out.FlagA((s32)link);
-    out.FlagB(2);
+    out.SetHorizontalAlign((s32)link);
+    out.SetVerticalAlign(2);
     SetTextLayoutVerticalPlacement(&out, 0);
     if (self->frame != 0) {
         StyleDrawerBuilder::Draw(self->frame, &out, D_eu_00263590);

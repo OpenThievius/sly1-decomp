@@ -41,7 +41,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     }
     bestT = 0.0f;
     ComputeUpwardBoostVelocity(self, &from);
-    for (ListedPointObject* o = (ListedPointObject*)self->world->list1C84.head; o != 0; o = *(ListedPointObject**)&o->link) {
+    for (ListedPointObject* o = (ListedPointObject*)self->world->listedPoints.head; o != 0; o = *(ListedPointObject**)&o->link) {
         ConvertPositionToWorld(o, &at);
         if (o != keep && o->maxHeightAbove < self->pos.z - at.z) {
             continue;

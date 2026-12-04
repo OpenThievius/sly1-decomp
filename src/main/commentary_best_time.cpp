@@ -17,7 +17,8 @@
 #include "level_entry.h"
 #include "pad_record.h"
 #include "memory_card.h"
-#include "layout_137228.h"
+#include "layout_builder.h"
+#include "font_frame.h"
 #include "functions/game_progress.h"
 #include "functions/memory_card.h"
 #include "functions/pad_input.h"
@@ -62,28 +63,8 @@ extern const char g_levelCredits0506[40] = "Rob McDaniel\nDev Madan\nTravis Kotz
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// The text style the best time draws with: the static initialiser (func_001E0848) zeroes it,
-// then sets its kind, two sizes given as integers, 0.3 twice and its colour.
-struct BestTimeTextStyle {
-    u8 pad0[4];
-    u8 kind;
-    u8 pad5[3];
-    f32 f8;
-    f32 fC;
-    f32 f10;
-    f32 f14;
-    s32 color;
-    BestTimeTextStyle(s32 a, s32 b)
-    {
-        FillMemory(this, 0, 0x1C);
-        kind = 0x2D;
-        f8 = a;
-        fC = b;
-        f14 = f10 = 0.3f;
-        color = (s32)0xFF7D4B00;
-    }
-};
-BestTimeTextStyle g_commentaryFrameStyle(2, 1);
+// The frame style the sprint caption draws its box with.
+BuiltFrameStyle g_commentaryFrameStyle(FRAME_LINE_SINGLE, 2, 1, 0.3f);
 
 struct BestTimeTextBuffer { char c[0x40]; };
 BestTimeTextBuffer g_bestTimeText = {};
@@ -325,17 +306,8 @@ void SetBestTimeState(SprintCaption* self, s32 n)
     self->active = (self->state != SPRINT_CAPTION_STATE_OFF);
 }
 
-struct TextLayout;
-struct TextLayout {
-    u8 b[32];
-    void Pos(f32 x, f32 y) { ((TextBoxLayout*)this)->Pos(x, y); }
-    void Size(f32 x, f32 y) { ((TextBoxLayout*)this)->Size(x, y); }
-    void Color(s32* c) { ((TextBoxLayout*)this)->Color(c); }
-    void FlagA(s32 f) { ((TextBoxLayout*)this)->SetF14(f); }
-    void FlagB(s32 f) { ((TextBoxLayout*)this)->SetF18(f); }
-};
 struct FrameFont {
-    static void Draw(Font** h, TextLayout* out, void* tbl)
+    static void Draw(Font** h, LayoutBuilder* out, void* tbl)
     {
         if (*h != 0) {
             const FontVt* vt = (*h)->vt;
@@ -364,7 +336,7 @@ void PopFontScale(Font* font);
 void DrawFramedText(SprintCaption* self)
 {
     T217D_Word tmp;
-    TextLayout out;
+    LayoutBuilder out;
     T217D_Word slot;
     u8 loc[0xB0];
 
@@ -379,18 +351,18 @@ void DrawFramedText(SprintCaption* self)
         out.Size(p, q);
         slot.v = held;
         out.Color(&slot.v);
-        out.FlagA(0);
-        out.FlagB(0);
+        out.SetHorizontalAlign(TEXT_ALIGN_START);
+        out.SetVerticalAlign(TEXT_ALIGN_START);
 
-        BestTimeTextStyle* h = (BestTimeTextStyle*)self->frame;
+        FrameStyle* h = (FrameStyle*)self->frame;
         if (h != 0) {
             slot = *(T217D_Word*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             FrameFont::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(T217D_Word*)&((BestTimeTextStyle*)self->frame)->color = slot;
+            *(T217D_Word*)&((FrameStyle*)self->frame)->color = slot;
         }
         InitTextReader((TextReader*)loc, &self->text[0], self->font);
-        DrawAlignedText((TextReader*)loc, (TextBoxLayout*)&out, 0, &g_gsPacketWriter);
+        DrawAlignedText((TextReader*)loc, &out, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }

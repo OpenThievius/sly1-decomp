@@ -51,7 +51,7 @@ func_001DC710	UnlinkContactTable	removes node from the doubly linked list whose 
 func_001DC740	InitContactTables	allocates 0x1000 bytes, makes them 0x100 16-byte BodyContactTable records chained through next/prev, sets tables and freeTables to the block
 func_001DC7B0	PushContactTable	pushes node on the front of the doubly linked list *head (next, prev)
 func_001DC7D0	TakeContactTable	unlinks the first of freeTables, pushes it onto usedTables and sets its owner
-func_001DC828	ReleaseContactTable	gives back every contact row of the table to pool1AF0, clears its byte pair entries in buf1ADC, unlinks it from usedTables and pushes it onto freeTables
+func_001DC828	ReleaseContactTable	gives back every contact row of the table to contactRowPool, clears its byte pair entries in tablePairFlags, unlinks it from usedTables and pushes it onto freeTables
 func_001DC9A0	CreateConeVolumes	for each of bits 1, 2, 4, 8 of D_00275630[0] creates a ConeVolume with func_0011E580 (mode 0..3) and sets the same distances and the per-mode ranges from the D_002756xx floats
 func_001DCCC0	SkipBufferedBlocks	reads a u32 count n from the buffered stream and, when D_00275714 is set, skips n-1 blocks with SkipBufferedBlock
 func_001DCD28	SpawnListedObjectCopies	for two (key, count) pairs finds the first object of pickupList with that descriptor key and flag334 clear and makes count copies of it with func_00183058, setting 0x2D8 to 2 and calling slots 19 and 20

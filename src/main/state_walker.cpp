@@ -456,14 +456,14 @@ void SpawnInitialStateWalker(StateGraph* self)
 // (StartNextStateWalkerEdge) and sends script event 0x11.
 StateWalker* CreateStateWalker(StateGraph* self, void* a1, s32 a2, s32 a3)
 {
-    StateWalker* obj = (StateWalker*)PopZeroedFreeSlot(&self->world->pool1B88);
+    StateWalker* obj = (StateWalker*)PopZeroedFreeSlot(&self->world->walkerHandlePool);
     obj->object = a1;
     obj->vt = (void*)&g_stateWalkerMethods;
     obj->playerFlags = a3;
     obj->speed = 1.0f;
     obj->owner = self;
     obj->nextEntry = -1;
-    AppendToList(&self->world->list1B94, obj);
+    AppendToList(&self->world->walkerHandles, obj);
 
     AppendToList(&self->walkers, obj);
     if (a2 != -1) {
@@ -539,8 +539,8 @@ void DestroyStateWalker(StateWalker* self)
     ReleaseCallRecords(self->owner->world, (T219CHook*)self->calls);
     self->calls = 0;
     RemoveFromList(&self->owner->walkers, self);
-    RemoveFromList(&self->owner->world->list1B94, self);
-    PushFreeSlot(&self->owner->world->pool1B88, self);
+    RemoveFromList(&self->owner->world->walkerHandles, self);
+    PushFreeSlot(&self->owner->world->walkerHandlePool, self);
     TriggerScriptEvent(owner, 0x12, 0, 0);
 }
 
@@ -1064,8 +1064,8 @@ Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collid
 // both loops, which share one index (docs/toolchain/loops.md, "A count set in each arm").
 s32 CanFlashlightAgentSeeTarget(FlashlightAgent* self)
 {
-    if (IsPadSelectFlagHeld(self->world) != 0 || self->fCCC != 0) return 0;
-    if (self->fCC8 != 0) return 1;
+    if (IsPadSelectFlagHeld(self->world) != 0 || self->blinded != 0) return 0;
+    if (self->alwaysSees != 0) return 1;
     PlacedObject* target = (PlacedObject*)self->desc08()->m62(self);
     if (target != 0) {
         if (self->beam == 0 || self->state == 0xB || self->state == 0x10) return 0;
@@ -1103,12 +1103,12 @@ s32 CanFlashlightAgentSeeTarget(FlashlightAgent* self)
             if (self->reachHeight < __builtin_fabsf(delta.z)) return 0;
         }
         s32 v = GetAgentSquadState(self);
-        if ((self->fCD0 & 1) == 0) {
+        if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0) {
             if (v != 2) {
                 if (IsPlayerHiddenFromAgent(self) != 0) return 0;
             }
         }
-        if (self->fCD0 & 2) return 1;
+        if (self->sightFlags & FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT) return 1;
         f32* table;
         s32 n;
         switch (v) {
@@ -1122,7 +1122,7 @@ s32 CanFlashlightAgentSeeTarget(FlashlightAgent* self)
             n = 4;
             break;
         }
-        Vec4* pos = self->f734 != 0 ? &self->f734->v140 : &self->v140;
+        Vec4* pos = self->sightOrigin != 0 ? &self->sightOrigin->v140 : &self->v140;
         PushBackMemoryMark();
         Vec4 lo = *pos;
         Vec4 hi = *pos;

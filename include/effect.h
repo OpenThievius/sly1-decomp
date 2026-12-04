@@ -28,8 +28,8 @@
 #include "common.h"
 #include "placed_object.h"
 
-struct EffectOwner;     // the owner (include/c1e.h)
-struct Collider;     // the body some records follow (include/c03.h)
+struct EffectOwner;     // the owner (include/effect_owner.h)
+struct Collider;     // the body some records follow (include/collider.h)
 struct Effect;
 
 // A 16-byte, 16-aligned block moved as one quadword.

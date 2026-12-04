@@ -7,7 +7,7 @@ void UpdateCameraMatrices(Camera* self)
     Mat3 rotation;
     f32 f6 = g_gameTime - self->swingStartTime;
     if (g_cameraSwingDuration < f6) {
-        BuildViewProjectionMatrix((f32*)self->position, (f32*)self->rotation, (void*)((u8*)self + 0xC0), (Quad16*)((u8*)self + 0x100));
+        BuildViewProjectionMatrix((f32*)self->position, (f32*)self->rotation, &self->projection, (Quad16*)&self->viewProjection);
     } else {
         f32 t = f6 / g_cameraSwingDuration;
         f32 amount = g_unitRange.Limit(g_cameraSwingFalloffCurve[0] + t * (g_cameraSwingFalloffCurve[1] + t * g_cameraSwingFalloffCurve[2]));
@@ -23,16 +23,16 @@ void UpdateCameraMatrices(Camera* self)
         Vu0::Q(corner) = Vu0::MulAddX(Vu0::Q(g_unitScale), Vu0::Q(*(Vec4*)g_cameraSwingCornerShift), Vu0::Scalar(swing));
         Vu0::Q(tilt) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraSwingTiltShift), Vu0::Scalar(swing));
         BuildProjectionMatrix(&proj, corner.x * 640.0f / (self->projectionScaleX * 4096.0f), corner.y * 256.0f / (self->projectionScaleY * 4096.0f), tilt.x, tilt.y, self->nearDistance, self->farDistance);
-        BuildViewProjectionMatrix((f32*)&pos, (f32*)&rotation, &proj, (Quad16*)((u8*)self + 0x100));
+        BuildViewProjectionMatrix((f32*)&pos, (f32*)&rotation, &proj, (Quad16*)&self->viewProjection);
     }
-    InvertMatrix4x4((u8*)self + 0x100, (u8*)self + 0x140);
-    BuildFrustumSideNormals((Mat3*)self->rotation, (Vec4*)((u8*)self + 0x180), self->projectionScaleX, self->projectionScaleY);
+    InvertMatrix4x4((u8*)&self->viewProjection, (u8*)&self->inverseViewProjection);
+    BuildFrustumSideNormals((Mat3*)self->rotation, self->frustum, self->projectionScaleX, self->projectionScaleY);
     {
-        f32* e = (f32*)((u8*)self + 0x1B0);
+        f32* e = (f32*)&self->frustum[3];
         f32* d = self->planes[0];
-        f32* c = (f32*)((u8*)self + 0x1A0);
-        f32* b = (f32*)((u8*)self + 0x190);
-        f32* a = (f32*)((u8*)self + 0x180);
+        f32* c = (f32*)&self->frustum[2];
+        f32* b = (f32*)&self->frustum[1];
+        f32* a = (f32*)&self->frustum[0];
         s32 n = 2;
         do {
             d[0] = *a++;

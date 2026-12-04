@@ -230,7 +230,7 @@ dump:
 - **The weight as `Vu0::Scalar(100.0f)`** instead of the near miss's own `Vec4 k` slot: the
   cast's MEM_SCALAR_P temporary is stored last, in the call's delay slot, as retail's
   `sqc2 $vf4, 32(sp)` is (the Scalar-slot lever).
-- **The template read first, `BaseObject* tmpl = g_currentWorld->slot1CE8[11];`, before the
+- **The template read first, `BaseObject* tmpl = g_currentWorld->keyedObjects[11];`, before the
   vector work.** The stores to `dir` and `tail` go through `u128` casts (no alias flag), so
   true_dependence makes a later load through a pointer register (`[r158+0x1d14]`) depend on
   every one of them: sched1's table showed the slot load with the three stores as its

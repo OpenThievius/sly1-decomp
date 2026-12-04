@@ -52,7 +52,7 @@ void ActivatePauseMenuSelection(Menu_195958_eu* self)
         }
         case 18: {
             s32 v;
-            void* s2 = (void*)FindObject42CStateWalker();
+            void* s2 = (void*)FindRaceStateWalker();
             void* s0 = GetActiveSwitchedCollider();
             if (s2 != 0 && s0 != 0 && IsObjectOfKind((BaseObject*)s0, 0x19) != 0) {
                 GetStateWalkerCurrentKey((StateWalker*)s2, &v);

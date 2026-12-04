@@ -33,7 +33,7 @@
 #include "font.h"
 #include "render_frame.h"
 #include "text_reader.h"
-#include "layout_137228.h"
+#include "text_box_layout.h"
 #include "scope_marker.h"
 #include "vu0.h"
 #include "functions/buffered_stream.h"
@@ -163,7 +163,7 @@ void RewindTextReader(TextReader* self);
 
 
 
-typedef struct StringLayout StringLayout;
+struct TextBoxLayout;
 
 
 
@@ -351,7 +351,7 @@ LINKER_REMNANT(func_0015C630);
 // first line's y from the vertical alignment, and for each line finds x from the horizontal
 // alignment (0 left, 1 centre, 2 right) and draws the characters, advancing by each glyph's width.
 // A newline moves down one line height.
-void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip, PacketWriter *s)
+void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s)
 {
   const char *p;
   const char *next;
@@ -359,7 +359,7 @@ void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip,
   f32 x;
   f32 y;
   self->vt->begin((Font*) (((u8*) self) + self->vt->adj4), clip, s);
-  if (par->verticalAlign == 0)
+  if (par->verticalAlign == TEXT_ALIGN_START)
   {
     y = par->y;
   }
@@ -379,19 +379,19 @@ void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip,
       }
       while ((*q) != 0);
     }
-    if (par->verticalAlign == 2)
+    if (par->verticalAlign == TEXT_ALIGN_END)
     {
-      y = (par->y + par->height) - h;
+      y = (par->y + par->h) - h;
     }
     else
     {
-      y = par->y + ((par->height - h) * 0.5f);
+      y = par->y + ((par->h - h) * 0.5f);
     }
   }
   for (p = str; (*p) != 0; p = next)
   {
     f32 half = 0.5f;
-    s32 right = 2;
+    s32 right = TEXT_ALIGN_END;
     char c = *((const u8 *) p);
     next = p + 1;
     if (c == '\n')
@@ -403,7 +403,7 @@ void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip,
     {
       if (pending != 0)
       {
-        if (par->horizontalAlign == 0)
+        if (par->horizontalAlign == TEXT_ALIGN_START)
         {
           x = par->x;
         }
@@ -417,16 +417,16 @@ void DrawFontString(Font *self, const char *str, StringLayout *par, Vec4U *clip,
           }
           if (par->horizontalAlign == right)
           {
-            x = (par->x + par->width) - x;
+            x = (par->x + par->w) - x;
           }
           else
           {
-            x = par->x + ((par->width - x) * half);
+            x = par->x + ((par->w - x) * half);
           }
         }
         pending = 0;
       }
-      x += self->vt->draw(x, y, (Font*) (((u8*) self) + self->vt->adj6), *p, par->color, s);
+      x += self->vt->draw(x, y, (Font*) (((u8*) self) + self->vt->adj6), *p, par->color.value, s);
     }
   }
 
@@ -652,22 +652,22 @@ void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
     AddGifXyzfRegListEntry(s, (s32)((x1 + 1728.0f) * 16.0f), (s32)((y1 * 0.45454547f + 1936.0f) * 16.0f), self->drawZ, 0);
 }
 
-// Draws one glyph of a frame (a border drawn from a font glyph) stretched over the rectangle r with
-// the item's padding and scale: the glyph's texture rectangle is cut into corners and edges and
-// drawn as the sprites of the frame around the rectangle.
-void DrawFontFrame(Font* self, FrameGlyph* item, FrameRect* r, PacketWriter* s)
+// Draws a text frame (a border cut from one font glyph, FrameStyle) around the layout's rectangle
+// r with the style's padding and scale: the glyph's texture rectangle is cut into corners and edges
+// and drawn as the sprites of the frame around the rectangle.
+void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* r, PacketWriter* s)
 {
     // retail's caller passes the key sign-extended, as a signed char
-    FontGlyph* e = ((FontGlyph* (*)(Font*, s8))FindFontGlyph)(self, item->key);
+    FontGlyph* e = ((FontGlyph* (*)(Font*, s8))FindFontGlyph)(self, style->glyph);
     if (e != 0) {
-        PushFontScale(item->font, item->scaleX, item->scaleY);
+        PushFontScale(style->font, style->scaleX, style->scaleY);
         f32 top = r->y;
         f32 sx = self->sx;
         f32 left = r->x;
         s32 u2i = e->u + e->w;
-        f32 x2 = left + r->w + item->paddingX * sx;
+        f32 x2 = left + r->w + style->paddingX * sx;
         f32 cw = (f32)e->w * sx;
-        f32 x1 = left - item->paddingX * sx;
+        f32 x1 = left - style->paddingX * sx;
         s32 sz = 1 << (s32)((self->texWordU >> 30) & 0xF);
         s32 height = self->height;
         f32 sy = self->sy;
@@ -677,25 +677,25 @@ void DrawFontFrame(Font* self, FrameGlyph* item, FrameRect* r, PacketWriter* s)
         f32 u1 = (f32)((e->u + u2i) / 2);
         f32 v1 = (f32)((v0i + v2i) / 2);
         f32 u0 = (f32)e->u;
-        f32 y1 = top - item->paddingY * sy;
+        f32 y1 = top - style->paddingY * sy;
         f32 v0 = (f32)v0i;
         f32 x3 = x2 + cw;
-        f32 y2 = top + r->h + item->paddingY * sy;
+        f32 y2 = top + r->h + style->paddingY * sy;
         f32 y0 = y1 - (f32)height * sy;
         f32 y3 = y2 + (f32)height * sy;
         self->vt->begin((Font*)((u8*)self + self->vt->adj4), 0, s);
         f32 v2 = (f32)v2i;
         f32 u2 = (f32)u2i;
-        DrawFontQuad(self, item->color, x0, y0, x1, y1, u0, v0, u1, v1, s);
-        DrawFontQuad(self, item->color, x2, y0, x3, y1, u1, v0, u2, v1, s);
-        DrawFontQuad(self, item->color, x0, y2, x1, y3, u0, v1, u1, v2, s);
-        DrawFontQuad(self, item->color, x2, y2, x3, y3, u1, v1, u2, v2, s);
-        DrawFontQuad(self, item->color, x1, y0, x2, y1, u1, v0, u1, v1, s);
-        DrawFontQuad(self, item->color, x1, y2, x2, y3, u1, v1, u1, v2, s);
-        DrawFontQuad(self, item->color, x0, y1, x1, y2, u0, v1, u1, v1, s);
-        DrawFontQuad(self, item->color, x2, y1, x3, y2, u1, v1, u2, v1, s);
-        DrawFontQuad(self, item->color, x1, y1, x2, y2, u1, v1, u1, v1, s);
-        PopFontScale(item->font);
+        DrawFontQuad(self, style->color, x0, y0, x1, y1, u0, v0, u1, v1, s);
+        DrawFontQuad(self, style->color, x2, y0, x3, y1, u1, v0, u2, v1, s);
+        DrawFontQuad(self, style->color, x0, y2, x1, y3, u0, v1, u1, v2, s);
+        DrawFontQuad(self, style->color, x2, y2, x3, y3, u1, v1, u2, v2, s);
+        DrawFontQuad(self, style->color, x1, y0, x2, y1, u1, v0, u1, v1, s);
+        DrawFontQuad(self, style->color, x1, y2, x2, y3, u1, v1, u1, v2, s);
+        DrawFontQuad(self, style->color, x0, y1, x1, y2, u0, v1, u1, v1, s);
+        DrawFontQuad(self, style->color, x2, y1, x3, y2, u1, v1, u2, v1, s);
+        DrawFontQuad(self, style->color, x1, y1, x2, y2, u1, v1, u1, v1, s);
+        PopFontScale(style->font);
         self->vt->end((Font*)((u8*)self + self->vt->adj7), 0, s);
     }
 }
@@ -705,7 +705,7 @@ void ResetFontClipRect(Font* unused, Vec4U* clip, PacketWriter* obj);
 void BeginFontDraw(Font* self, Vec4U* clip, void* obj);
 void BeginFontGlyphPacket(Font* self, void* obj);
 void DrawFontGlyphTurned(Font* self, s8 key, u32 color, PacketWriter* s, f32 x, f32 y);
-void DrawFontFrame(Font* self, FrameGlyph* item, FrameRect* r, PacketWriter* s);
+void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* r, PacketWriter* s);
 extern "C" void HandleAbstractCall();
 extern const VtableEntry g_fontMethods[22] = {{0, 0}, {0, (void (*)())CloneFont}, {0, (void (*)())HasFontGlyph}, {0, (void (*)())GetFontCharWidth}, {0, (void (*)())BeginFontDraw}, {0, (void (*)())BeginFontGlyphPacket}, {0, (void (*)())DrawFontGlyph}, {0, (void (*)())ResetFontClipRect}, {0, (void (*)())(void (*)(Font*, s8, u32, PacketWriter*, f32, f32))DrawFontGlyphTurned}, {0, (void (*)())DrawFontFrame}, {0, 0}, {0, 0}, {0, HandleAbstractCall}, {0, HandleAbstractCall}, {0, HandleAbstractCall}, {0, (void (*)())SetFontClipRect}, {0, HandleAbstractCall}, {0, HandleAbstractCall}, {0, (void (*)())ResetFontClipRect}, {0, HandleAbstractCall}, {0, HandleAbstractCall}, {0, 0}};
 
@@ -1095,12 +1095,12 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWrit
             f[n] += self->font->Width(c);
         }
     }
-    c = (s32)p->f18;
-    if (c == 0) {
+    c = (s32)p->verticalAlign;
+    if (c == TEXT_ALIGN_START) {
         top = p->y;
     } else {
         f32 tot = (f32)(n + 1) * ((f32)self->defaultFont->height * self->defaultFont->sy);
-        if (c == 2)
+        if (c == TEXT_ALIGN_END)
             top = (p->y + p->h) - tot;
         else
             top = p->y + (p->h - tot) * 0.5f;
@@ -1119,11 +1119,11 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* p, Vec4U* clip, PacketWrit
             continue;
         }
         if (first) {
-            if (p->f14 == 0) {
+            if (p->horizontalAlign == TEXT_ALIGN_START) {
                 left = p->x;
             } else {
                 f32 g = *fp;
-                if (p->f14 == 2)
+                if (p->horizontalAlign == TEXT_ALIGN_END)
                     left = (p->x + p->w) - g;
                 else
                     left = p->x + (p->w - g) * half;

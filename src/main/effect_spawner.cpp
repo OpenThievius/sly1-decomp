@@ -38,7 +38,7 @@
 #include "font.h"
 #include "render_frame.h"
 #include "text_reader.h"
-#include "layout_137228.h"
+#include "text_box_layout.h"
 #include "scope_marker.h"
 #include "vu0.h"
 #include "object_finder.h"
@@ -204,8 +204,6 @@ struct KeyedObject { BroadcastFn* vtbl; u8 pad0[0x8C]; BroadcastRecord* f90; };
 
 struct KeyedObjectList { u8 pad0[0x90]; s32 count; KeyedObject* items[1]; };
 
-struct KeyedWorldView { u8 pad0[0x1CE8]; KeyedObjectList* list; };
-
 struct __attribute__((aligned(16))) SpawnBlock { Quad16 q[8]; };
 struct __attribute__((aligned(16))) SpawnTail { Quad16 q[4]; };
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -261,7 +259,7 @@ struct MemberTargetObject;
 // A message held back by SendMessageAfterDelay (a slot of the world's pool at +0x1BD0, in its
 // list at +0x1BDC, linked at +0x64): the receiver, the 0x50-byte message, the time it is due.
 #include "delayed_message_body.h"
-struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body; f32 due; u8 link[8]; /* 0x64: the link in World::list1BDC */ };
+struct QueuedDelayedMessage { void* owner; u8 pad0[0xC]; DelayedMessageBody body; f32 due; u8 link[8]; /* 0x64: the link in World::delayedMessages */ };
 
 struct ListLink;
 void ClearListLinks(ListLink* p);
@@ -601,7 +599,7 @@ void ClearList(ObjectList* l);
 
 
 
-typedef struct StringLayout StringLayout;
+struct TextBoxLayout;
 typedef signed char s8;
 typedef unsigned char u8;
 typedef signed short s16;
@@ -1459,7 +1457,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* p, f32 chance
 // Sends a point event (kind 12, the point and a value) to the world's listener in slot 9 if any.
 void SendPointEventToWorldListener(Quad16* a0, f32 f)
 {
-    BaseObject* obj = g_currentWorld->slot1CE8[9];
+    BaseObject* obj = g_currentWorld->keyedObjects[9];
     if (obj != 0) {
         PointEventMessage m;
         m.kind = 12;
@@ -1926,9 +1924,9 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qua
     }
     if (!set) {
         World* world = g_currentWorld;
-        if (world->pool1B40.head == 0) return;
+        if (world->listedRecordPool.head == 0) return;
         if (self->f130 == 2) {
-            if (world->pool1B4C.head == 0) return;
+            if (world->renderSlotPool.head == 0) return;
         }
         set = ResetFirstListedObject(world);
         if (!set) return;
@@ -2139,7 +2137,7 @@ LINKER_REMNANT(func_00157FF0);
 void BroadcastPointEvent(void* self, void* obj, f32 x)
 {
     BroadcastMessage frame;
-    KeyedObjectList* list = (*(KeyedWorldView**)((u8*)&g_currentWorld))->list;
+    KeyedObjectList* list = (KeyedObjectList*)g_currentWorld->keyedObjects[0];
 
     if (list == 0) return;
     for (s32 i = 0; i < list->count; i++) {
@@ -2581,7 +2579,7 @@ void SendMessageAfterDelay(HoldingMember* self, void* message)
     s32 done = 0;
 
     if (0.0f < self->delay) {
-        r = (QueuedDelayedMessage*)PopFreeSlot(&self->world->pool1BD0);
+        r = (QueuedDelayedMessage*)PopFreeSlot(&self->world->delayedMessagePool);
         if (r != 0) {
             r->owner = self;
             r->body = *(DelayedMessageBody*)message;
@@ -2589,7 +2587,7 @@ void SendMessageAfterDelay(HoldingMember* self, void* message)
             k = &g_gameClock;
             r->due = k->time + self->delay;
             ClearListLinks((ListLink*)r->link);
-            AppendToList(&self->world->list1BDC, r);
+            AppendToList(&self->world->delayedMessages, r);
         }
     }
     if (done == 0) {
@@ -2825,13 +2823,13 @@ void FindOrBuildMemberGroup(void** out, void* self)
 void DispatchDelayedMessages(World* self)
 {
     ListFrame it;
-    BeginListWalk::Of(&it, &self->list1BDC);
+    BeginListWalk::Of(&it, &self->delayedMessages);
     QueuedDelayedMessage* node;
     while ((node = NextInList<QueuedDelayedMessage>::Of(&it)) != 0) {
         if (!(g_gameClock.time < node->due)) {
             HandleSpawnMessage(node->owner, &node->body);
-            RemoveFromList(&self->list1BDC, node);
-            PushFreeSlot(&self->pool1BD0, node);
+            RemoveFromList(&self->delayedMessages, node);
+            PushFreeSlot(&self->delayedMessagePool, node);
         }
     }
     g_activeListFrames = it.prev;
@@ -3033,12 +3031,12 @@ void StepObjectLevelRamp(WorldObjectNode* self, f32 dt)
 // for objects that run on the frame step clock or the one for those that do not.
 WorldObjectNode* AddObjectNodeToWorld(PlacedObject* self)
 {
-    WorldObjectNode* node = (WorldObjectNode*)PopZeroedFreeSlot(&g_currentWorld->pool1C18);
+    WorldObjectNode* node = (WorldObjectNode*)PopZeroedFreeSlot(&g_currentWorld->clockNodePool);
     node->owner = self;
     if (self->frameStepClock != 0) {
-        AppendToList(&g_currentWorld->list1C30, node);
+        AppendToList(&g_currentWorld->stepClockNodes, node);
     } else {
-        AppendToList(&g_currentWorld->list1C24, node);
+        AppendToList(&g_currentWorld->worldClockNodes, node);
     }
     return node;
 }
@@ -3048,12 +3046,12 @@ WorldObjectNode* AddObjectNodeToWorld(PlacedObject* self)
 void RemoveObjectNodeFromWorld(WorldObjectNode* node)
 {
     if (node->owner->frameStepClock != 0) {
-        RemoveFromList(&g_currentWorld->list1C30, node);
+        RemoveFromList(&g_currentWorld->stepClockNodes, node);
     } else {
-        RemoveFromList(&g_currentWorld->list1C24, node);
+        RemoveFromList(&g_currentWorld->worldClockNodes, node);
     }
     node->owner->rampNode = 0;
-    PushFreeSlot(&g_currentWorld->pool1C18, node);
+    PushFreeSlot(&g_currentWorld->clockNodePool, node);
 }
 
 // Draws a full-screen colour fill: builds the packet from the colour at 0x60 and sends it to the

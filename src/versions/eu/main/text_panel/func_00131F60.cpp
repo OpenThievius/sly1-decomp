@@ -11,8 +11,10 @@ struct Obj_eu_131F60 {
     s32 state;
 };
 
+// PAL's layout, a word longer (text_box_layout.h): the base's horizontalAlign is PAL's line record,
+// its verticalAlign PAL's horizontal alignment, and the word added here PAL's vertical one.
 struct Layout_eu_131F60 : TextBoxLayout {
-    void* f1C;
+    void* palVerticalAlign;  // 0x1C
 };
 
 struct TextReader_eu_131F60 { u8 bytes[0xC0]; };
@@ -50,8 +52,8 @@ struct ScreenLayout_eu_131F60 {
         s32* word = col.w;
         *word = color;
         l->Color(word);
-        l->SetF14(0);
-        l->SetF18(0);
+        l->SetHorizontalAlign(0);
+        l->SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(l, 0);
     }
 };
@@ -97,8 +99,8 @@ void DrawTextPanelControlLabels(Obj_eu_131F60* self, PacketWriter* gs)
     Font* text = GetFontById(0);
     FormatToString(buf, D_eu_0024C520, 0x28);
     Layout_eu_131F60* lay = &L;
-    lay->f18 = 1;
-    lay->f1C = (void*)1;
+    lay->verticalAlign = TEXT_ALIGN_CENTER;
+    lay->palVerticalAlign = (void*)TEXT_ALIGN_CENTER;
     L.w = 0.0f;
     L.h = 0.0f;
     f32 s = 0.4f;
@@ -108,7 +110,7 @@ void DrawTextPanelControlLabels(Obj_eu_131F60* self, PacketWriter* gs)
     PushFontScale(glyphs, s, s);
     L.x = 265.0f;
     L.y = row;
-    DrawFontString(glyphs, buf, (StringLayout*)&L, 0, gs);
+    DrawFontString(glyphs, buf, (TextBoxLayout*)&L, 0, gs);
     PopFontScale(glyphs);
     FormatToString(buf, D_eu_0024C520, 0x29);
     s = 0.4f;
@@ -118,18 +120,18 @@ void DrawTextPanelControlLabels(Obj_eu_131F60* self, PacketWriter* gs)
     PushFontScale(glyphs, s, s);
     L.x = 375.0f;
     L.y = row;
-    DrawFontString(glyphs, buf, (StringLayout*)&L, 0, gs);
+    DrawFontString(glyphs, buf, (TextBoxLayout*)&L, 0, gs);
     PopFontScale(glyphs);
     *(PanelColor*)&L.color = PanelColor(0x32, 0x84, 0xB0, 0x80);
     PushFontScale(text, 0.6f, 0.6f);
     Layout_eu_131F60& move = L;
-    move.f18 = 2;
+    move.verticalAlign = TEXT_ALIGN_END;
     L.x = (f32)(320 - g_hintLabelOffset[0]);
     L.y = row;
     TextReader_eu_131F60 moveText;
     InitTextReaderFromTextTable(&moveText, 0x4F, text, 0);
     DrawWrappedAlignedText(&moveText, &L, 0, gs);
-    L.f18 = 0;
+    L.verticalAlign = TEXT_ALIGN_START;
     L.x = (f32)(g_hintLabelOffset[0] + 320);
     L.y = row;
     TextReader_eu_131F60 zoomText;

@@ -58,7 +58,7 @@ void CreatePlayerTwoEntryBlend(Player* self)
         i--;
     } while (i >= 0);
     BuildCombinedBlendAnimation(self, 0x10, 2, self->f103C, 0, 0, 0, (BlendAnimation**)&self->pathBlendItem);
-    SampleAnimationFrameChain((BlendAnimationView*)self->f1064, 0.0f, 1.0f, (PlacedObject*)self->f618, (PlacedObject*)self, 1, (Vec4*)&self->v23E0, 0, 0, 0);
+    SampleAnimationFrameChain((BlendAnimationView*)self->f1064, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, (Vec4*)&self->v23E0, 0, 0, 0);
     SampleAnimationFrameChain((BlendAnimationView*)self->f1064, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, (Vec4*)&self->f23F0, 0, 0, 0);
     f32 avg = (self->f23E0 + self->f23F0) * 0.5f;
     self->f23F4 = 0.0f;

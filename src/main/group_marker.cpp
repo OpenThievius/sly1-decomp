@@ -148,7 +148,7 @@ void RunWorldFrameLists(World* self, void* arg)
     ListFrame f1;
     ListFrame f2;
     ListFrame f3;
-    s32 e = (s32)&self->list60;
+    s32 e = (s32)&self->pendingStarts;
     f1.link = (u8*)e;
     f1.list = (void*)e;
     s32 old = (s32)g_activeListFrames;
@@ -167,14 +167,14 @@ void RunWorldFrameLists(World* self, void* arg)
         f1.link = (u8*)(nx + f1.offset);
         n = nx;
     }
-    s32 e2 = (s32)&self->list78;
+    s32 e2 = (s32)&self->steppedRootObjects;
     s32 old2 = (s32)g_activeListFrames;
     f2.link = (u8*)e2;
     f2.list = (void*)e2;
     s32 link2 = *(s32*)(e2 + 8);
     g_activeListFrames = &f2;
     f2.prev = (ListFrame*)old2;
-    s32 h2 = *(s32*)&self->list78;
+    s32 h2 = *(s32*)&self->steppedRootObjects;
     f2.offset = link2;
     f2.link = (u8*)(h2 + link2);
     n = h2;

@@ -11,7 +11,7 @@
 struct TimedObject;     // class 0x30 (timed_object.h)
 struct PlayingSound;
 struct SoundLevelEntry;
-struct StateWalker;     // a handle func_001B6290 makes (s1b6290.h)
+struct StateWalker;     // a handle func_001B6290 makes (state_walker.h)
 
 struct StateTrigger : Collider {
     s32 state;              // 0x550: func_00123888 (-1 at set-up)
@@ -30,7 +30,7 @@ struct StateTrigger : Collider {
     s32 done;               // 0x61C: counted up by func_00123B18; state 1 follows when it equals count1
     PlayingSound* sound;    // 0x620: handed to func_001BF788 when state 2 ends
     SoundLevelEntry* soundLevel; // 0x624: handed to func_001BF048 when state 2 ends
-    s32 f628;               // 0x628
+    s32 silent;             // 0x628: set, entering state 2 does not start sound 0x15
     s32 count62C;           // 0x62C: the entries of table630 (func_0013EC00)
     u8 table630[0x6B0 - 0x630];  // 0x630: func_0013ECB0 and func_0013EC00 work on it
     s32 id6B0;              // 0x6B0: an id of the table at D_00261420 (func_00140FF8)

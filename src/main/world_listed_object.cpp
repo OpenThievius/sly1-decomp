@@ -120,7 +120,7 @@ void AppendToList(ObjectList* self, void* item);
 // record when its mode is 2) and links it into the object's member list; 0 when a pool is empty.
 OwnedRecord* AcquireOwnedRecord(WorldListedObject* o)
 {
-    OwnedRecord* s = (OwnedRecord*)PopFreeSlot(&o->world->pool1B40);
+    OwnedRecord* s = (OwnedRecord*)PopFreeSlot(&o->world->listedRecordPool);
     if (!s) {
         return 0;
     }
@@ -128,13 +128,13 @@ OwnedRecord* AcquireOwnedRecord(WorldListedObject* o)
     if (o->mode != 2) {
         s->owner = o;
     } else {
-        void* r = PopFreeSlot(&o->world->pool1B4C);
+        void* r = PopFreeSlot(&o->world->renderSlotPool);
         s->extraRecord = r;
         if (r) {
             FillMemory(r, 0, 0x580);
             s->owner = o;
         } else {
-            PushFreeSlot(&o->world->pool1B40, s);
+            PushFreeSlot(&o->world->listedRecordPool, s);
             return 0;
         }
     }
@@ -158,7 +158,7 @@ void DetachOwnedRecord(OwnedRecord* o)
 // fade distance set to 1e10, and calls its slot 2.
 WorldListedObject* ResetFirstListedObject(World* self)
 {
-    WorldListedObject* s0 = (WorldListedObject*)self->list1CC0.head;
+    WorldListedObject* s0 = (WorldListedObject*)self->unregisteredListedObjects.head;
     if (s0 != 0) {
         u64 b = ((s0->flags & 0xFFFFFFFFF3FFFFFFull) | 0x08000000ull) & 0xFFFFFFFFCFFFFFFFull | 0x20000000ull;
         s0->source = 0;
@@ -179,7 +179,7 @@ void SetListLinkOffset(ObjectList* self, s32 offset);
 // flags and a far fade distance of 1e10.
 void InitWorldListedObject(WorldListedObject* self)
 {
-    AppendToList(&self->world->list1CC0, self);
+    AppendToList(&self->world->unregisteredListedObjects, self);
     InitPlacedObject(self);
     SetListLinkOffset((ObjectList*)&self->members, 0x1090);
     u64 b = self->flags;
@@ -198,8 +198,8 @@ void AppendToList(ObjectList* self, void* item);
 // +0x1CB4 (the one ReleaseWorldListedObject takes it out of) and registers the placed object.
 void LeaveWorldLists(WorldListedObject* self)
 {
-    RemoveFromList(&self->world->list1CC0, self);
-    AppendToList(&self->world->list1CB4, self);
+    RemoveFromList(&self->world->unregisteredListedObjects, self);
+    AppendToList(&self->world->registeredListedObjects, self);
     RegisterPlacedObject(self);
 }
 
@@ -229,7 +229,7 @@ void ReleaseWorldListedObject(WorldListedObject* self)
         fr.link = nx + fr.offset;
         node = nx;
     }
-    RemoveFromList(&obj->world->list1CB4, self);
+    RemoveFromList(&obj->world->registeredListedObjects, self);
     AppendToList(&g_deferredReleaseListA, self);
 
     UnregisterPlacedObject(self);
@@ -797,8 +797,8 @@ void WriteListedObjectParticlePacket(void* self)
             s32* q;
             ReserveVifUnpack(&g_vifPacketWriter, 0xC, 1, 5, 0, (u8**)&p);
             Camera* cam = g_camera;
-            p[0] = cam->fC0;
-            p[1] = cam->fD4;
+            p[0] = cam->projection.m[0][0];
+            p[1] = cam->projection.m[1][1];
             p[2] = obj->f61C;
             p[3] = g_gameClock.time;
             ReserveVifUnpack(&g_vifPacketWriter, 0xC, 1, 6, 0, (u8**)&q);
@@ -865,7 +865,7 @@ void UpdateMatchingListedObjects(s32 mask)
     ListFrame frame;
 
     if (mask != 0) {
-        node = (WorldListedObject*)g_currentWorld->list1CB4.head;
+        node = (WorldListedObject*)g_currentWorld->registeredListedObjects.head;
 
         if (node != 0) {
             do {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x2E0-byte record a placed object keeps at PlacedObject::rangeRecord (c02.h): func_001291D0 takes it from
-// the world's pool World::pool1BF4 (func_001B5EE0), sets it up with func_001B1AC8 and puts it in
-// World::list1C00. Written for this project from what retail's code does.
+// The 0x2E0-byte record a placed object keeps at PlacedObject::rangeRecord (placed_object.h): func_001291D0 takes it from
+// the world's pool World::rangeRecordPool (func_001B5EE0), sets it up with func_001B1AC8 and puts it in
+// World::rangeRecords. Written for this project from what retail's code does.
 //
-// The size is the pool's: func_001DB4C8 sets pool1BF4 up with func_001B5DD0(pool, 0x2E0, 0x20).
+// The size is the pool's: func_001DB4C8 sets rangeRecordPool up with func_001B5DD0(pool, 0x2E0, 0x20).
 // Its readers are func_00124A48 (PlacedObject slot 16), func_001293D8, func_00152E48 and the functions
 // func_001B1B38..func_001B2010 of src/main/range_record.cpp.
 #ifndef RANGE_RECORD_H
@@ -30,7 +30,7 @@ struct RangeRecord {
     u8 viewProjection[0x40]; // 0x70: the matrix BuildRangeRecordPacket builds and copies into the packet
     s32 textureObjectId;    // 0xB0: -1 at set-up; func_00124A48, func_001293D8
     void* textureObject;    // 0xB4: func_00124A48
-    RangeRecord* next;      // 0xB8: in World::list1C00 (func_001B2790 walks it)
+    RangeRecord* next;      // 0xB8: in World::rangeRecords (func_001B2790 walks it)
     u8 padBC[0xC0 - 0xBC];
     s32 packetValid;        // 0xC0: cleared by func_001B1BF0 whenever a value above changes
     u8 padC4[0xD0 - 0xC4];

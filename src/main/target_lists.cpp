@@ -60,7 +60,7 @@ struct Vec4;
 #include "gathered_event_object.h"
 
 void GatherAnimationEventObjects(Animation* self, BaseObject* ctx, s32* outCount, BaseObject*** outArr);
-void* CreateRecord2505C0(void);
+void* CreateStateResetGroup(void);
 struct StateResetObject;
 struct StateResetGroup;
 void AppendToSmallList(StateResetGroup* self, StateResetObject* value);

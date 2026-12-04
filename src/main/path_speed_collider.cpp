@@ -67,7 +67,7 @@ f32 g_pathSpeedColliderRotationRamp[4] = { 20.0f, 0.0f, 0.5f, 0.0f };
 
 // Initialises a path-speed collider: the player-flagged collider's defaults, then its level limit
 // 10, level rate 1 and the fields at 0x6CC-0x6D8 (1000, 0, 0.5, 3000).
-void InitC24Object(PathSpeedCollider* self)
+void InitPathSpeedCollider(PathSpeedCollider* self)
 {
     InitPlayerFlaggedCollider(self);
     self->levelLimit = 10.0f;
@@ -148,7 +148,7 @@ typedef void (*WeightCurveFn)(void* curve, void* owner, s32 a2, f32* out0, f32* 
 // Moves the path-speed object to the point and velocity its curve table gives for the current
 // level, turns it toward the velocity (with the acceleration relative to gravity as its up hint)
 // through a rotation ramp, steps its children, and calls slot 18 unless a1 is set.
-void MoveC24Object(PathSpeedCollider* self, s32 a1, f32 dt)
+void MovePathSpeedCollider(PathSpeedCollider* self, s32 a1, f32 dt)
 {
     if (self->curveTable != 0) {
         Vec4 pos;
