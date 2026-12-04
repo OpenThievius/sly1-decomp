@@ -1620,6 +1620,8 @@
 #define g_onOffCameraAngleRamp                            D_00275A90
 #define g_onOffCameraProbeOffsets                         D_00275AA0
 #define g_worldLoadRequest                                D_00275AF0
+#define g_worldLoadFlags                                  D_00275B00
+#define g_loadedLevelKey                                  D_00275B04
 #define g_playerLinkedColliderLinks                       D_00275B28
 #define g_arcGreyColor                                    D_00275B50
 #define g_arcSpriteRange                                  D_00275B58

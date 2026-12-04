@@ -2536,7 +2536,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
                     if (e->kind == 1) {
                         BaseObject* o = FindFirstObjectById(q->world, 0x104, e->id, (void*)q->lastFoundObject);
                         if (o != 0 && IsObjectOfKind(o, 0x74)) {
-                            StartObjectFade(&D_00275B04, o->id, 1);
+                            StartObjectFade(&g_loadedLevelKey, o->id, 1);
                             ClearPadPressedBits(&g_padRecord, 0x800);
                             break;
                         }

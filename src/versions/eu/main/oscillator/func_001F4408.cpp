@@ -37,7 +37,7 @@ l4490:
     return;
 larg:
     args.kind = 1;
-    args.key = &D_00275B04;
+    args.key = &g_loadedLevelKey;
     args.arrivalKeyA = -1;
     args.arrivalKeyB = -1;
     args.flags = 0;

@@ -79,15 +79,15 @@ void StartScreenFadeFromFlagTable(FlagTable* r)
 {
     FadeRequest args;
     args.kind = 1;
-    args.key = &D_00275B04;
+    args.key = &g_loadedLevelKey;
     if (r->hasFade != 0) {
         args.arrivalKeyA = r->fadeA;
         args.arrivalKeyB = r->fadeB;
-        args.flags = 0x11;
+        args.flags = WORLD_LOAD_FLAG_RESTORE_CHECKPOINT | WORLD_LOAD_FLAG_SHOW_LIVES;
     } else {
         args.arrivalKeyA = -1;
         args.arrivalKeyB = -1;
-        args.flags = 0x10;
+        args.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
     }
     StartScreenFade(&g_screenFade, &args, 1);
 }

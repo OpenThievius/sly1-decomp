@@ -868,7 +868,7 @@ void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2)
         if (a1 != 0) {
             FadeRequest r;
             r.kind = 1;
-            r.key = &D_00275B04;
+            r.key = &g_loadedLevelKey;
             r.arrivalKeyA = -1;
             r.arrivalKeyB = -1;
             r.flags = 0;
@@ -882,10 +882,10 @@ void ExitLevelFromPauseMenu(PauseMenu* a0, s32 a1, s32 a2)
     if (a1 != 0) {
         FadeRequest r;
         r.kind = 1;
-        r.key = &D_00275B04;
+        r.key = &g_loadedLevelKey;
         r.arrivalKeyA = -1;
         r.arrivalKeyB = -1;
-        r.flags = 0x10;
+        r.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
         StartScreenFade(&g_screenFade, &r, a2);
     } else {
         BeginLevelExit(0, a2);
@@ -899,7 +899,7 @@ void StartPauseMenuExitFade(void)
     args.text = g_sessionFadeKey;
     args.arrivalKeyA = -1;
     args.arrivalKeyB = -1;
-    args.flags = 4;
+    args.flags = WORLD_LOAD_FLAG_NEW_SESSION;
     StartScreenFade(&g_screenFade, &args, 0);
 }
 

@@ -12,6 +12,7 @@
 // sequence is nearly as large, and none of its families names the whole.
 #include "listed_collision_part.h"
 #include "common.h"
+#include "screen_fade.h"
 #include "pickup.h"
 #include "hit_kind.h"
 #include "player_state.h"
@@ -327,7 +328,7 @@ void SetStepSequenceState(StepSequence* self, s32 mode);
 void ClearList(ObjectList* node);
 
 
-extern s32 D_00275B00;
+extern s32 g_worldLoadFlags;
 void SetLuckyCharms(s32 value);
 f32 ClampToRange(ValueRange* span, f32 x);
 void SetAssistLevel(void*, f32);
@@ -1839,12 +1840,12 @@ void ResetAssistForLevel(AssistController* self)
 }
 
 // On entering a level: when it is the level just played being reloaded (bit 8 of the load
-// request's flags, D_00275B00), gives Sly the lucky charms his assist level has earned (one from
+// request's flags, g_worldLoadFlags), gives Sly the lucky charms his assist level has earned (one from
 // mercyCharmLevel1, two from mercyCharmLevel2); on a fresh entry clamps the assist level to the
 // tuning's entry range. Then RemoveLuckyCharmPickups.
 void ApplyLevelEntryAssist(AssistController* self)
 {
-    if (D_00275B00 & 8) {
+    if (g_worldLoadFlags & WORLD_LOAD_FLAG_SAME_LEVEL) {
                 if (((AssistTuning*)self->table)->mercyCharmLevel1 <= g_currentLevel->assistLevel && g_currentLevel->assistLevel < ((AssistTuning*)self->table)->mercyCharmLevel2) {
             if (g_saveData->luckyCharms < ((AssistTuning*)self->table)->mercyCharms1) {
                 SetLuckyCharms(((AssistTuning*)self->table)->mercyCharms1);

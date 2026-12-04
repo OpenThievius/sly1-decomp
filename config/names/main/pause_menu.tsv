@@ -11,7 +11,7 @@ func_001936A0	BuildPauseMenuPage	fills the pause menu's current page (g_pauseMen
 func_00193E58	InitPauseMenu	slot 0 of the pause menu: runs the base initialiser, sets page and stage to -1, the three wanted pages to -1 and fade to 1.0
 func_00193EE8	ChangePauseMenuPage	when the page changes, stops the sound, hides the displays of the old page and sets up those of the new one by the page number
 func_001940E8	SetPauseMenuOpen	opens or closes the pause menu: plays the menu change on D_00275BC0, changes page, calls slot 14 or 15 and sets open
-func_00194278	ExitLevelFromPauseMenu	ActivatePauseMenuSelection calls it: clears the menu's layer page, then starts a screen fade (D_00275B04) or, without the flag, sets the pair controller 0x5F to state 6 (level key 0x106) or calls func_001F4408
+func_00194278	ExitLevelFromPauseMenu	ActivatePauseMenuSelection calls it: clears the menu's layer page, then starts a screen fade (g_loadedLevelKey) or, without the flag, sets the pair controller 0x5F to state 6 (level key 0x106) or calls func_001F4408
 func_00194398	StartPauseMenuExitFade	starts the screen fade (StartScreenFade, kind 1) to the entry D_00247AB0 that ResetGameSessionAndFade also fades to; the pause menu calls it when a save of stage 2 ends well and on leaving
 func_001943E8	UpdatePauseMenu	shows or hides the four pause-menu layers by the level key 0x19D8/0x19DC and the page, moves the selection with the pad's vertical or horizontal step, and on buttons 0x810, 0x80 and 0x40 runs CancelPauseMenuPage, SetPauseMenuLayerPage or ActivatePauseMenuSelection
 func_00194D30	SetPauseMenuLayerPage	stores the page layer idx asks for, takes the last set of the three, and changes to it at once or queues it while sliding

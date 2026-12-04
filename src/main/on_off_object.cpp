@@ -9,6 +9,7 @@
 // cut is at 0x1E2420, the first on-off object function. It holds several families; its name is
 // ours, after the largest, the on-off object and its camera controller.
 #include "common.h"
+#include "screen_fade.h"
 #include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -160,8 +161,8 @@ struct WorldLoadRequest {
     WorldKeyBlock* key;     // 0x04: the level to load, or 0 to stay
     s32 arrivalKeyA;        // 0x08: the ids FindOrActivateSwitchedCollider starts from
     s32 arrivalKeyB;        // 0x0C
-    s32 flags;              // 0x10: handed to EnterLevel; 0x10 shows D_0026C6C8
-    WorldKeyBlock current;  // 0x14: the level loaded last
+    s32 flags;              // 0x10: WorldLoadFlag bits, handed to EnterLevel (g_worldLoadFlags)
+    WorldKeyBlock current;  // 0x14: the level loaded last (g_loadedLevelKey)
     WorldLoadRequest();
 };
 
@@ -1385,7 +1386,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     RestoreSelectionCaptionCamera(&g_selectionCaption);
     UpdateWorldContacts(g_currentWorld, 0);
     UpdateCamera(g_camera, 0, g_frameStep);
-    if (self->flags & 0x10) g_livesCaption.vt->show(&g_livesCaption);
+    if (self->flags & WORLD_LOAD_FLAG_SHOW_LIVES) g_livesCaption.vt->show(&g_livesCaption);
     SetGameClockScale(1.0f);
 end:
     ResetVolumeChannelFactors();

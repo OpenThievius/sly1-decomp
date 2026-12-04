@@ -382,7 +382,7 @@ struct SameAsFixedKey {
     static s32 Of(IdentityKey* t)
     {
         IdentityKey* p;
-        p = &D_00275B04;
+        p = &g_loadedLevelKey;
         if (t == p) {
             return 1;
         }
@@ -4385,9 +4385,9 @@ void StartScreenFade(ScreenFade* dst, FadeRequest* args, s32 count)
             }
         }
         if (args->key == 0 || SameAsFixedKey::Of(args->key)) {
-            args->flags |= 8;
+            args->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
-            args->flags &= ~8;
+            args->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
         }
         dst->active = *args;
         dst->style = count;
@@ -4423,10 +4423,10 @@ s32 RestoreFadeRequest(ScreenFade* self, PadRecord* o, s32 mode)
         self->style = self->queuedStyle;
         FadeRequest* rr = &self->active;
         IdentityKey* kk = rr->key;
-        if (kk == 0 || SameKeys::Of(kk, &D_00275B04)) {
-            rr->flags |= 8;
+        if (kk == 0 || SameKeys::Of(kk, &g_loadedLevelKey)) {
+            rr->flags |= WORLD_LOAD_FLAG_SAME_LEVEL;
         } else {
-            rr->flags &= ~8;
+            rr->flags &= ~WORLD_LOAD_FLAG_SAME_LEVEL;
         }
         SetScreenFadeMode(self, mode);
         return 1;

@@ -19,6 +19,16 @@
 #include "common.h"
 #include "identity_key.h"
 
+// The flags of a level load (FadeRequest::flags, WorldLoadRequest::flags; EnterLevel and
+// RunPendingWorldLoad act on them).
+enum WorldLoadFlag {
+    WORLD_LOAD_FLAG_RESTORE_CHECKPOINT = 0x1,   // the flag table of the last checkpoint is restored
+    WORLD_LOAD_FLAG_RESET_LIVES = 0x2,          // lives and charms are reset (as after a game over)
+    WORLD_LOAD_FLAG_NEW_SESSION = 0x4,          // the whole session is reset (leaving to the title)
+    WORLD_LOAD_FLAG_SAME_LEVEL = 0x8,           // the level just played is loaded again (StartScreenFade sets it)
+    WORLD_LOAD_FLAG_SHOW_LIVES = 0x10,          // the lives counter is shown once the level is in
+};
+
 // A request: func_001EFFA0 takes one as its second parameter and copies it into the record
 // (its callers build it on their stacks: func_00160DA0, func_001F4408, func_001F4A30), and
 // func_001F00F0 copies the saved one over the current one as 0x14 bytes (Blk20_1F00F0: two
@@ -31,7 +41,7 @@ struct FadeRequest {
     };
     s32 arrivalKeyA;        // 0x08: where the player arrives in the level loaded, -1 for none (FindArrivalPoint);
     s32 arrivalKeyB;        // 0x0C: SetScreenFadeMode hands both to QueueWorldLoad (WorldLoadRequest)
-    s32 flags;              // 0x10: func_001EFFA0 and func_001F00F0 set 8 when there is no key or it is D_00275B04, clear it otherwise
+    s32 flags;              // 0x10: WorldLoadFlag bits; StartScreenFade and func_001F00F0 set WORLD_LOAD_FLAG_SAME_LEVEL when there is no key or it is g_loadedLevelKey
 };
 
 struct ScreenFade {

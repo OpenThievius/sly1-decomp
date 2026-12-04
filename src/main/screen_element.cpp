@@ -292,7 +292,7 @@ void AddGifRgbaEntry(PacketWriter* p, u32 value);
 void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
 void CloseGifTag(PacketWriter* p, s32 a);
 
-extern u8 D_00275B00[];
+extern s32 g_worldLoadFlags;
 
 // A layout with its setters as calls (SetTextLayoutPosition and the others).
 struct LayoutBuilder : TextBoxLayout {
@@ -1968,7 +1968,7 @@ void SetElementModeFollowingFade(LetterboxElement* self, s32 newval)
         if (g_screenFade.mode == 3) {
             if ((u32)(newval - 1) < 2) {
                 newval = 0;
-                if ((*(s32*)D_00275B00 & 8) == 0) {
+                if ((g_worldLoadFlags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0) {
                     newval = 2;
                     if (g_saveData->episodeIndex != 0 && g_activeStepSequence == 0) {
                         g = &g_copiedTextCaption;

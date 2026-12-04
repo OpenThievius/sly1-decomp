@@ -6,7 +6,7 @@
 // (build/swarm/st3/groups.tsv, g2307 and g4680).
 //
 // func_0018E410, func_0018F0E8 and func_0018F198 (movie_player.cpp) take one as a parameter;
-// D_00248490 is one (global_tables.cpp defines it), D_00275B04 another (its label is 0x1C bytes: its
+// D_00248490 is one (global_tables.cpp defines it), g_loadedLevelKey another (its label is 0x1C bytes: its
 // readers stop at the seventh word), and every entry of D_00247AF0 begins with one (s1600a0.h).
 // The same-key test stays with its views: their forms differ (SessionKey also tests this).
 #ifndef IDENTITY_KEY_H
@@ -24,6 +24,6 @@ struct IdentityKey {
 typedef char check_IdentityKey[sizeof(IdentityKey) == 0x20 ? 1 : -1];
 
 extern const IdentityKey g_watchedMovieKey;    // global_tables.cpp
-extern IdentityKey D_00275B04;      // warp_menu.cpp, oscillator.cpp, game_progress.cpp (label of 0x1C bytes)
+extern IdentityKey g_loadedLevelKey;      // warp_menu.cpp, oscillator.cpp, game_progress.cpp (label of 0x1C bytes)
 
 #endif

@@ -1271,8 +1271,9 @@ s32 ChecksumGameProgress(GameProgress* s)
 
 // Makes the level whose world has this key the current one (g_currentEpisode, g_currentLevel and
 // the indexes in the saved game) and marks it and its episode visited. Before that, by the load's
-// flags: lives and charms are reset (2, or always after a game over), the checkpoint's flag table
-// is restored (1), or the whole session is reset (4); otherwise the level's flag table is cleared.
+// flags (WorldLoadFlag): lives and charms are reset (or always after a game over), the checkpoint's
+// flag table is restored, or the whole session is reset; otherwise the level's flag table is
+// cleared.
 void EnterLevel(LevelInfo* worldKey, s32 flags)
 {
     s32 id = GetLevelIdByKey(worldKey);
@@ -1283,11 +1284,11 @@ void EnterLevel(LevelInfo* worldKey, s32 flags)
     s32 lives = save->lives;
     g_currentEpisode = episode;
     g_currentLevel = &episode->levels[levelIndex];
-    if (lives < 0 || (flags & 2) != 0) {
+    if (lives < 0 || (flags & WORLD_LOAD_FLAG_RESET_LIVES) != 0) {
         ResetLivesAndCharms();
-    } else if ((flags & 1) != 0) {
+    } else if ((flags & WORLD_LOAD_FLAG_RESTORE_CHECKPOINT) != 0) {
         RestoreFlagTableSnapshot((FlagTable*)g_flagTable);
-    } else if ((flags & 4) != 0) {
+    } else if ((flags & WORLD_LOAD_FLAG_NEW_SESSION) != 0) {
         ResetGameSession();
     } else {
         ResetFlagTable((FlagTable*)g_flagTable);
@@ -1364,7 +1365,7 @@ void ResumeAtSavedLevel(void)
         k = &g_sessionFadeKey;
     }
     ClearTwoWords(D_002623D8);
-    if (g_elementStack.resumeState != 1 || g_saveData->totalTime != 0.0f || !SessionKey::Same(k, (SessionKey*)&D_00275B04)) {
+    if (g_elementStack.resumeState != 1 || g_saveData->totalTime != 0.0f || !SessionKey::Same(k, (SessionKey*)&g_loadedLevelKey)) {
         StartObjectFade(k, -1, 1);
     } else if (g_elementStack.resumeState == 1) {
         if (g_resumeSoundSetupDone == 0) {
@@ -1521,14 +1522,14 @@ void LoseLife(void)
     if (g_saveData->levelIndex == 1) {
         FadeRequest reload;
         reload.kind = 1;
-        // D_00275B04 is g_worldLoadRequest.current, the key of the level loaded last. Retail reads
+        // g_loadedLevelKey is g_worldLoadRequest.current, the key of the level loaded last. Retail reads
         // the request's arrival keys (+0x8, +0xC) back from that address; WorldLoadRequest is
         // only declared in on_off_object.cpp.
-        reload.key = &D_00275B04;
+        reload.key = &g_loadedLevelKey;
         u8* request = (u8*)reload.key - 0x14;
         reload.arrivalKeyA = *(s32*)(request + 0x8);
         reload.arrivalKeyB = *(s32*)(request + 0xC);
-        reload.flags = 0x10;    // show the lives counter once the level is in
+        reload.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
         StartScreenFade(&g_screenFade, &reload, 1);
     } else if (g_saveData->lives >= 0) {
         StartScreenFadeFromFlagTable((FlagTable*)g_flagTable);
