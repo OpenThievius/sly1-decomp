@@ -3734,8 +3734,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             u128 zero = Vu0::Zero();
-            // the object's class is not known
-            sound = AT(s32, self->boundObject, 0xA8);
+            sound = ((HookSpot*)self->boundObject)->grabSound;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
             for (Collider* c = (Collider*)((BaseObject*)self->boundObject)->parent; c != 0; c = (Collider*)c->parent) {
                 if (c->desc->flags & 2) {
@@ -3803,8 +3802,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             TransformPointBetweenFrames((PlacedObject*)((BaseObject*)self->aimCurve)->parent, 0, &a, &a);
             TransformPointBetweenFrames(self, 0, &self->v23E0, &b);
             Vu0::Q(self->pathPoseOffset) = Vu0::Sub(Vu0::Q(a), Vu0::Q(b));
-            // the object's class is not known
-            sound = AT(s32, self->aimCurve, 0x50);
+            sound = ((TargetVector*)self->aimCurve)->grabSound;
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(a));
             break;
         }
@@ -4026,7 +4024,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->desc02()->m2B(self);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_POINT:
-            if (state != PLAYER_STATE_CONTEXT || self->contextMode != ((TargetVector*)self->targetPoint)->f58) {
+            if (state != PLAYER_STATE_CONTEXT || self->contextMode != ((TargetPoint*)self->targetPoint)->mode58) {
                 self->targetPoint = 0;
             }
             ((Attachment*)self->selfPoseSource)->mode0 = -1;
@@ -4339,19 +4337,19 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                             ((OnOffObject*)self->forcedOnOffObject)->obj = (OnOffCurve*)((PathCurveObject*)self->targetCurve)->curve;
                         }
                     } else if (self->targetPoint != 0) {
-                        TargetVector* o = (TargetVector*)self->targetPoint;
-                        if ((s32)o->target == 0) {
+                        TargetPoint* o = (TargetPoint*)self->targetPoint;
+                        if (o->f68 == 0) {
                             self->forcedOnOffObject = 0;
-                        } else if (o->targetId != 0) {
-                            self->forcedOnOffObject = o->targetId;
+                        } else if (o->target != 0) {
+                            self->forcedOnOffObject = (s32)o->target;
                         } else {
                             self->forcedOnOffObject = (s32)self->ownOnOffObject;
                             ResetPlayerOnOffObject(self);
                             OnOffObject* p = (OnOffObject*)self->forcedOnOffObject;
                             p->desc->m15(p, ((BaseObject*)self->targetPoint)->parent);
                             ((OnOffObject*)self->forcedOnOffObject)->orbitsPoint = 1;
-                            ((OnOffObject*)self->forcedOnOffObject)->v400 = *(Vec4*)&((TargetVector*)self->targetPoint)->q40;
-                            ((OnOffObject*)self->forcedOnOffObject)->orbitRadius = ((TargetVector*)self->targetPoint)->f5C;
+                            ((OnOffObject*)self->forcedOnOffObject)->v400 = *(Vec4*)&((TargetPoint*)self->targetPoint)->pos;
+                            ((OnOffObject*)self->forcedOnOffObject)->orbitRadius = ((TargetPoint*)self->targetPoint)->radius5C;
                         }
                     }
                     if ((OnOffObject*)self->forcedOnOffObject == self->ownOnOffObject) {
@@ -5583,7 +5581,7 @@ void RecordPlayerTargetMemo(Player* self)
                 key = o;
                 ConvertPositionToWorld((BaseObject*)o, (Vec4*)&tmp);
                 Vu0::Q(tmp.pos) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(*(Vec4*)&tmp));
-                w = ArctangentOfRatio(tmp.pos.y, tmp.pos.x) * ((TargetVector*)self->targetPoint)->f5C;
+                w = ArctangentOfRatio(tmp.pos.y, tmp.pos.x) * ((TargetPoint*)self->targetPoint)->radius5C;
             }
             break;
         }

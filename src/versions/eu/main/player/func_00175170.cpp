@@ -341,7 +341,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             u128 zero = Vu0::Zero();
-            sound = AT(s32, self->boundObject, 0xA8);
+            sound = ((HookSpot*)self->boundObject)->grabSound;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
             for (Collider* c = (Collider*)AT(BaseObject*, self->boundObject, 0x18); c != 0; c = (Collider*)c->parent) {
                 if (c->desc->flags & 2) {
@@ -408,7 +408,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             TransformPointBetweenFrames((PlacedObject*)(AT(void*, self->aimCurve, 0x18)), 0, &a, &a);
             TransformPointBetweenFrames(self, 0, (Vec4*)&self->f23E0, &b);
             Vu0::Q(self->pathPoseOffset) = Vu0::Sub(Vu0::Q(a), Vu0::Q(b));
-            sound = AT(s32, self->aimCurve, 0x50);
+            sound = ((TargetVector*)self->aimCurve)->grabSound;
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(a));
             break;
         }

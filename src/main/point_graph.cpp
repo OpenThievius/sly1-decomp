@@ -1357,16 +1357,16 @@ void ClearTargetVectorList(void)
     ClearList(&g_targetVectors.list);
 }
 
-// Initialises a target vector object: the unit x vector at 0x40, f50 = 8, f54 = 9, f58 = -1, f5C
-// the largest float and no target id.
+// Initialises a target vector object: the unit x vector at 0x40, its grab and release sounds, f58
+// = -1, no height limit and no target id.
 void InitTargetVector(TargetVector* self)
 {
     InitObject(self);
     self->q40 = *(TargetVectorQuad*)&g_unitXVector;
-    self->f54 = 9;
-    self->f50 = 8;
+    self->releaseSound = 9;
+    self->grabSound = 8;
     self->f58 = -1;
-    self->f5C = 3.40282347e+38f;
+    self->maxHeightAbove = 3.40282347e+38f;
     self->targetId = -1;
 }
 

@@ -148,6 +148,18 @@ struct AimSpot : TransformObject {
     u8 pad94[0xA0 - 0x94];
 };
 
+// Class 0x76 (0xC0 bytes), a hook: an aim spot that answers only to the cane's reach
+// (ATTACK_KIND_HOOK), with the sounds of catching it and letting go and how far above the player
+// it is taken as a target (InitHookSpot).
+struct HookSpot : AimSpot {
+    u8 padA0[0xA8 - 0xA0];
+    s32 grabSound;          // 0xA8: 8, played as the player catches it (SetPlayerState)
+    s32 releaseSound;       // 0xAC: 9, played as the player lets go (SetPlayerCaneMode)
+    u8 padB0[0xB4 - 0xB0];
+    f32 maxHeightAbove;     // 0xB4: no limit at set-up (ChoosePlayerTargetByCost)
+    u8 padB8[0xC0 - 0xB8];
+};
+
 // Each class ends at its descriptor's size.
 typedef char check_TransformObject[sizeof(TransformObject) == 0x80 ? 1 : -1];
 typedef char check_TransformSet[sizeof(TransformSet) == 0x100 ? 1 : -1];
@@ -155,7 +167,8 @@ typedef char check_MemberObject[sizeof(MemberObject) == 0x90 ? 1 : -1];
 typedef char check_MemberGroup[sizeof(MemberGroup) == 0xC0 ? 1 : -1];
 typedef char check_RecordMember[sizeof(RecordMember) == 0xA0 ? 1 : -1];
 typedef char check_HoldingMember[sizeof(HoldingMember) == 0xD0 ? 1 : -1];
-typedef char check_Class75Object[sizeof(AimSpot) == 0xA0 ? 1 : -1];
+typedef char check_AimSpot[sizeof(AimSpot) == 0xA0 ? 1 : -1];
+typedef char check_HookSpot[sizeof(HookSpot) == 0xC0 ? 1 : -1];
 typedef char check_Rec79[sizeof(TransformRecord) == 0x200 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.

@@ -15,6 +15,7 @@
 #include "list_iter.h"
 #include "vu0.h"
 #include "transform_object.h"
+#include "path_curve_object.h"
 #include "aim_blend_grid.h"
 #include "game_clock.h"
 #include "functions/base_object.h"
@@ -151,19 +152,6 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec
     }
 }
 
-// An attachment that follows an animation player (its list at +0x44, link at 0x20): two byte states and a time (SetPlayerCaneMode delays its end).
-struct AimPlayerItem {
-    u8 pad0[0x10];
-    s8 state10;             // 0x10
-    s8 state11;             // 0x11
-    u8 pad12[0x18 - 0x12];
-    f32 time;               // 0x18
-    u8 pad1C[0x20 - 0x1C];
-    AimPlayerItem* next;    // 0x20
-};
-
-struct AimSoundSource { u8 pad0[0xAC]; s32 fAC; };
-struct AimSoundPoint { u8 pad0[0x54]; s32 f54; };
 
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
@@ -200,10 +188,10 @@ void SetPlayerCaneMode(Player* self, s32 state)
     self->pendingFlags &= ~2;
     switch (self->caneMode) {
     case PLAYER_CANE_MODE_HOOK:
-        id = ((AimSoundSource*)self->boundObject)->fAC;
+        id = ((HookSpot*)self->boundObject)->releaseSound;
         goto play;
     case PLAYER_CANE_MODE_CLIMB:
-        id = ((AimSoundPoint*)self->aimCurve)->f54;
+        id = ((TargetVector*)self->aimCurve)->releaseSound;
     play:
         StartSoundEffect(id, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     case PLAYER_CANE_MODE_REACH:
@@ -386,18 +374,20 @@ void SetPlayerCaneMode(Player* self, s32 state)
     self->boundsPointCount = 0;
     ReplaceAnimationPlayer((Animation*)anim, self, 1, &self->caneAnimPlayer, start, speed);
     if (delay != 0.0f) {
-        AimPlayerItem* it = (AimPlayerItem*)self->caneAnimPlayer->list44.head;
+        // Delays the end of each attachment the animation drives (its position and orientation
+        // modes 3 become 6).
+        TrackFollowAttachment* it = (TrackFollowAttachment*)self->caneAnimPlayer->list44.head;
         if (it != 0) {
             do {
-                if (it->state10 == 3) {
-                    it->state10 = 6;
-                    it->time = g_gameClock.time + delay;
+                if (it->mode0 == 3) {
+                    it->mode0 = 6;
+                    it->endTime = g_gameClock.time + delay;
                 }
-                if (it->state11 == 3) {
-                    it->state11 = 6;
-                    it->time = g_gameClock.time + delay;
+                if (it->mode1 == 3) {
+                    it->mode1 = 6;
+                    it->endTime = g_gameClock.time + delay;
                 }
-                it = it->next;
+                it = (TrackFollowAttachment*)it->w20.lo;
             } while (it != 0);
         }
     }

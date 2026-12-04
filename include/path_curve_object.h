@@ -41,16 +41,16 @@ struct TargetCurve : PathCurveObject {
 
 struct __attribute__((aligned(16))) TargetVectorQuad { u8 b[16]; };
 
-// 0x70, a target vector: registers itself in the list D_00269BA8 (g_targetVectors, slots 6
+// 0x70, a target vector (a climbable the player takes hold of with the cane): registers itself in the list D_00269BA8 (g_targetVectors, slots 6
 // and 7); a 16-byte value set from D_00248D00 (the unit X vector), three integers, a float
 // and an object id resolved when it starts.
 struct TargetVector : PathCurveObject {
     PathCurveKeptBits keep; // 0x38
     TargetVectorQuad q40;   // 0x40
-    s32 f50;                // 0x50: 8 at setup
-    s32 f54;                // 0x54: 9 at setup
+    s32 grabSound;          // 0x50: 8 at setup, played as the player takes hold (SetPlayerState)
+    s32 releaseSound;       // 0x54: 9 at setup, played as the player lets go (SetPlayerCaneMode)
     s32 f58;                // 0x58: -1 at setup
-    f32 f5C;                // 0x5C: D_0024B650 at setup
+    f32 maxHeightAbove;     // 0x5C: how far above the player it is taken as a target, no limit at setup (ChoosePlayerTargetByCost)
     u8 pad60[0x64 - 0x60];
     s32 targetId;           // 0x64: -1 for none
     BaseObject* target;     // 0x68: what func_0015A418 returns for targetId

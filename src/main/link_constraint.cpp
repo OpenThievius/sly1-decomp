@@ -3,6 +3,7 @@
 // (0x8D4 of 0x990 bytes); the small overrides before it are described below.
 #include "common.h"
 #include "attack_kind.h"
+#include "transform_object.h"
 #include "asm_functions.h"
 #include "c52.h"
 #include "vu0.h"
@@ -23,22 +24,11 @@
 // func_0016C470's FLT_MAX literal at 0x24A7DC and, after it, two -FLT_MAX words no code reads.
 
 
-// A hook (class 0x76, 0xC0 bytes, under the aim spot 0x75): the fields its set-up writes.
-struct HookSpotView {
-    u8 pad0[0x88];
-    s32 attackMask;         // 0x88: the AttackKinds it answers to (AimSpot::attackMask)
-    u8 pad8C[0xA8 - 0x8C];
-    s32 grabSound;          // 0xA8: played as the player catches it
-    s32 releaseSound;       // 0xAC: played as the player lets go (SetPlayerCaneMode)
-    u8 padB0[0xB4 - 0xB0];
-    f32 maxHeightAbove;     // 0xB4: how far above the player it is taken as a target (ChoosePlayerTargetByCost)
-};
-
 // Initialiser of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
 // its grab and release sounds and no height limit.
 void InitHookSpot(void* a0)
 {
-    HookSpotView* self = (HookSpotView*)a0;
+    HookSpot* self = (HookSpot*)a0;
     InitAimSpot(a0);
     self->attackMask = ATTACK_KIND_HOOK;
     self->grabSound = 8;
