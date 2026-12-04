@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // Draws a fading label: builds a transform/colour block, lets the attached object draw into it, then draws the text.
 struct Actor_eu_1AD438 {
-    u8 pad0[4]; Font* p4; u16 f08; u8 pad1[0x408 - 0xA]; T217D_Word f408;
-    u8 pad2[0x518 - 0x40C]; T217D_Word col; f32 f51C; void* f520; u8 pad3[8];
+    u8 pad0[4]; Font* p4; u16 f08; u8 pad1[0x408 - 0xA]; S32P f408;
+    u8 pad2[0x518 - 0x40C]; S32P col; f32 f51C; void* f520; u8 pad3[8];
     f32 f52C; f32 f530; u8 pad4[0x10]; f32 f544; f32 f548; f32 f54C;
 };
 struct Out_eu_1AD438;
@@ -17,7 +17,7 @@ struct Out_eu_1AD438 : LayoutBuilder {
     void Link(void* p) { SetTextLayoutHorizontalAlign(this, p); }
     void SetVerticalPlacement(s32 f) { SetTextLayoutVerticalPlacement(this, f); }
 };
-struct Attach_eu_1AD438 { u8 pad0[0x18]; T217D_Word col; };
+struct Attach_eu_1AD438 { u8 pad0[0x18]; S32P col; };
 struct Hd_eu_1AD438 {
     static void Draw(void* h, Out_eu_1AD438* out, void* tbl)
     {
@@ -34,10 +34,10 @@ void DrawWrappedAlignedText(void* buf, Out_eu_1AD438* out, s32 zero, void* d);
 
 void DrawElementWithFadedFrame(Actor_eu_1AD438* self)
 {
-    T217D_Word c;
+    S32P c;
     Out_eu_1AD438 L;
     if (self->f08 != 0) {
-        T217D_Word* link = &self->f408;
+        S32P* link = &self->f408;
         c = self->col;
         ((u8*)&c)[3] = (u8)((f32)((u8*)&c)[3] * self->f54C);
         f32 f544 = self->f544;
@@ -46,7 +46,7 @@ void DrawElementWithFadedFrame(Actor_eu_1AD438* self)
         L.Pos(self->f52C, self->f530);
         L.Size(f544, f548);
         {
-            T217D_Word tag;
+            S32P tag;
             tag.v = held;
             L.Color(&tag.v);
         }
@@ -56,7 +56,7 @@ void DrawElementWithFadedFrame(Actor_eu_1AD438* self)
         Attach_eu_1AD438* obj = (Attach_eu_1AD438*)self->f520;
         f32 v;
         if (obj != 0) {
-            T217D_Word saved = obj->col;
+            S32P saved = obj->col;
             ((u8*)&obj->col)[3] = (u8)((f32)((u8*)&obj->col)[3] * self->f54C);
             Hd_eu_1AD438::Draw(self->f520, &L, D_eu_00263590);
             ((Attach_eu_1AD438*)self->f520)->col = saved;

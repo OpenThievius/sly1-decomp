@@ -178,12 +178,12 @@ extern s32 D_0025C2E8;
 
 // Copies a chain of keyed values: each node's key and value (the value cloned with c), making a
 // new node for each next link.
-void CopyKeyedValueChain(R11B008Key* a, R11B008Key* b, s32 c)
+void CopyKeyedValueChain(KeyedScriptValue* a, KeyedScriptValue* b, s32 c)
 {
     b->key = a->key;
     CloneScriptValue(&a->value, &b->value, c);
     if (a->next != 0) {
-        R11B008Key* n = NewKeyedValue();
+        KeyedScriptValue* n = NewKeyedValue();
         CopyKeyedValueChain(a->next, n, c);
         b->next = n;
     }
@@ -193,9 +193,9 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Takes a node from the keyed value pool, clears its 16 bytes and gives its value the tag -1
 // (empty).
-R11B008Key* NewKeyedValue(void)
+KeyedScriptValue* NewKeyedValue(void)
 {
-    R11B008Key* n = (R11B008Key*)TakePoolEntry(&g_keyedValuePool);
+    KeyedScriptValue* n = (KeyedScriptValue*)TakePoolEntry(&g_keyedValuePool);
     FillMemory(n, 0, 16);
     InitScriptValue(&n->value);
     n->value.tag = -1;
@@ -203,7 +203,7 @@ R11B008Key* NewKeyedValue(void)
 }
 
 // Destroys the node's value (mode 2).
-void DestroyKeyedValue(R11B008Key* a)
+void DestroyKeyedValue(KeyedScriptValue* a)
 {
     DestroyScriptValue(&a->value, 2);
 }

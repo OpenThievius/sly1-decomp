@@ -31,6 +31,7 @@
 #include "value_range.h"
 #include "object_finder.h"
 #include "walker_holder.h"
+#include "effect_spawner.h"
 #include "functions/flagged_object.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
@@ -102,11 +103,9 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
 {
     if (self->nitroEffect != 0) {
         f32 t = (g_gameTime - self->nitroTime) / g_nitroBoostTime;
-        // the nitro effect (class 0x22) is written at 0x334, inside Collider::invInertia: its role there is not known
-        *(f32*)((u8*)self->nitroEffect + 0x334) = g_unitRange.Clamp(((QuadraticCurve*)g_nitroEffectFadeCurve)->Eval(t));
-        BaseObject* o = self->nitroEffect;
-        // the same word of the nitro effect (role not known)
-        if (*(f32*)((u8*)o + 0x334) == 0.0f) {
+        self->nitroEffect->rateScale = g_unitRange.Clamp(((QuadraticCurve*)g_nitroEffectFadeCurve)->Eval(t));
+        EffectSpawner* o = self->nitroEffect;
+        if (o->rateScale == 0.0f) {
             ((void (*)(BaseObject*))o->desc->m03)(o);
         }
     }

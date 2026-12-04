@@ -23,7 +23,7 @@ struct Attachment;
 
 // The table. Slots 4 and 5 give the position and the orientation (each with a vector next to
 // it), slot 6 a float and its slope, slot 7 a matrix, slot 8 a float by index.
-struct T2195_Vt {
+struct AttachmentMethods {
     void (*init)(Attachment* self, PlacedObject* owner);                              // 0x00: set up for an owner
     void (*copy)(Attachment* self, Attachment* src);                              // 0x04: copy src's record, keeping the owner and the link
     void (*release)(Attachment* self, s32 flags);                            // 0x08: out of the owner's list, back to the pool
@@ -49,18 +49,18 @@ typedef f32 (*AttachGetIndexed)(Attachment* self, s32 index);
 
 // The table of the attachments that take their pose from the owner itself (GetOwnerPosition,
 // GetOwnerRotation, ...; class_descriptors.cpp defines it).
-extern const T2195_Vt g_ownerPoseSourceMethods;
+extern const AttachmentMethods g_ownerPoseSourceMethods;
 
 // The link in the owner's list (an unaligned doubleword, as PlacedObject::link40 and the others).
-struct __attribute__((packed)) Link2195 {
+struct __attribute__((packed)) AttachmentListLink {
     Attachment* next;            // 0x00
     Attachment* prev;            // 0x04
 };
 
 struct Attachment {
-    const T2195_Vt* vt;     // 0x00
+    const AttachmentMethods* vt;     // 0x00
     PlacedObject* owner;             // 0x04: set by slot 0
-    Link2195 link;          // 0x08: in PlacedObject::list1E0
+    AttachmentListLink link;          // 0x08: in PlacedObject::list1E0
     s8 mode0;               // 0x10: -1 unset; how the position is given (2, 3; 7 becomes 3, func_001226D8)
     s8 mode1;               // 0x11: the same for the orientation (0 ends the chain of func_00122C48)
     s8 mode2;               // 0x12
@@ -71,7 +71,7 @@ struct Attachment {
 // The 0xC0-byte record the owner points to at PlacedObject::linkRecord (func_00128C10 reads it from the
 // stream by the flag bits at +0xB0): two matrices, then either the objects it follows (ids until
 // func_00128DB8 resolves them) or, with flag 0x80, four quadwords of its own (func_001261C0).
-struct Rec2195_224 {
+struct LinkRecord {
     union {
         u8 pad00[0x60];
         Mat3 m[2];         // 0x00: two matrices (flags 1 and 2), each the identity at first
@@ -141,8 +141,8 @@ typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];   
 // class and id 0x92, a class head with no methods.
 extern const ClassHead g_animationPlayerMethods;
 
-struct __attribute__((packed)) Pk8_2195 { u64 v; };
-struct __attribute__((packed)) Pair2195 { s32 lo; s32 hi; };
+// Two words read and written as one unaligned doubleword (TrackFollowAttachment's w20).
+struct __attribute__((packed)) S32PairP { s32 lo; s32 hi; };
 
 // D_00219588: a copy of the owner's position, matrix and values, taken when it is set up.
 struct OwnerSnapshotAttachment : Attachment {
@@ -152,7 +152,7 @@ struct OwnerSnapshotAttachment : Attachment {
     Vec4 vec;              // 0x30
     Mat3 rot;              // 0x40: PlacedObject::m1A0
     Vec4 v70;              // 0x70
-    f32 f80;                // 0x80: the value at Rec2195_224::initialAngle, when its flag is set
+    f32 f80;                // 0x80: the value at LinkRecord::initialAngle, when its flag is set
     f32 f84;                // 0x84
     u8 pad88[0x90 - 0x88]; // 0x88
     Mat3 m90;              // 0x90: the identity
@@ -167,7 +167,7 @@ struct OwnerPointerAttachment : Attachment {
     Vec4* vec;             // 0x20: D_00248D30
     Mat3* rot;             // 0x24: &PlacedObject::m1A0
     Vec4* vec2;            // 0x28: D_00248D30
-    f32* p2C;               // 0x2C: &Rec2195_224::initialAngle, when its flag is set
+    f32* p2C;               // 0x2C: &LinkRecord::initialAngle, when its flag is set
     f32* p30;               // 0x30: D_00248D30
     Mat3* ident;           // 0x34: D_002483D0
     s32* count;             // 0x38: &PlacedObject::valueCount
@@ -194,7 +194,7 @@ struct TiltValueAttachment : Attachment {
 struct TrackFollowAttachment : Attachment {
     f32 endTime;            // 0x18
     AnimationPlayer* player;     // 0x1C
-    Pair2195 w20;           // 0x20: kept by slot 1
+    S32PairP w20;           // 0x20: kept by slot 1
     s32 index;              // 0x28: the track
 };
 
@@ -211,11 +211,11 @@ struct AimAttachment : Attachment {
     s32 farKey;             // 0x48: -1; the key taken when the target is beyond f40
     s32 hold;               // 0x4C: while set, func_00185538 hands back the owner's own matrix
     Vec4 v50;              // 0x50: the quadratic (a, b, c) applied to the yaw toward the target
-    Pk8_2195 p60;           // 0x60: the low and high the yaw is clamped to
+    U64P p60;           // 0x60: the low and high the yaw is clamped to
     u8 pad68[0x70 - 0x68]; // 0x68
     Vec4 v70;              // 0x70: the same for the pitch
     union {
-        Pk8_2195 p80;       // 0x80: the low and high the pitch is clamped to
+        U64P p80;       // 0x80: the low and high the pitch is clamped to
         struct {
             s32 f80;        // 0x80: 0 (func_001B6F50)
             s32 f84;        // 0x84: 0 (func_001B6F50)
@@ -223,8 +223,8 @@ struct AimAttachment : Attachment {
     };
 };
 
-typedef char check_Rec2195_224[sizeof(Rec2195_224) == 0xC0 ? 1 : -1];
+typedef char check_LinkRecord[sizeof(LinkRecord) == 0xC0 ? 1 : -1];
 typedef char check_Attachment[sizeof(Attachment) == 0x18 ? 1 : -1];
-typedef char check_T2195_Vt[sizeof(T2195_Vt) == 0x28 ? 1 : -1];
+typedef char check_AttachmentMethods[sizeof(AttachmentMethods) == 0x28 ? 1 : -1];
 
 #endif

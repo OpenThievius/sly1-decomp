@@ -202,7 +202,7 @@ void StartModeWalkerObject(ModeWalker* self)
     SetModeWalkerMode(self, 1);
     self->paceChangeTime = 3.4028234663852886e+38f;
     AimReticle* base = &g_spinningSpriteElement;
-    ((T217D_Float*)&base->alphaScale)->v = 0.0f;
+    ((F32P*)&base->alphaScale)->v = 0.0f;
     base->icon = FindAnimRecord(0x36A);
 }
 

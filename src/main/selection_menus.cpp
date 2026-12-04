@@ -401,7 +401,7 @@ void InitSelectionCaption(ObjectScreenCaption* self)
 void RestoreSelectionCaptionCamera(ObjectScreenCaption* self)
 {
     if (self->open != 0) {
-        void* p = FindFirstObjectByIdMode4(g_currentWorld, 0x4FD, 0);
+        LookupObject* p = (LookupObject*)FindFirstObjectByIdMode4(g_currentWorld, 0x4FD, 0);
         if (p != 0) {
             PushObjectCameraController(p);
         }
@@ -524,9 +524,9 @@ void PopFontScale(Font* font);
 // text, scaled by a pulse (between 0.9 and 1) driven by the elapsed time.
 void DrawSelectionCaption(ObjectScreenCaption* self)
 {
-    T217D_Word tmp;
+    S32P tmp;
     LayoutBuilder out;
-    T217D_Word slot;
+    S32P slot;
     u8 loc[0xB0];
 
     if (self->node != 0 && self->text[0] != 0) {
@@ -544,10 +544,10 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
 
         FrameStyle* h = (FrameStyle*)self->frame;
         if (h != 0) {
-            slot = *(T217D_Word*)&h->color;
+            slot = *(S32P*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(T217D_Word*)&((FrameStyle*)self->frame)->color = slot;
+            *(S32P*)&((FrameStyle*)self->frame)->color = slot;
         }
         f32 r = Sine(g_elapsedTime * 10.0f);
         f32 t = r * 0.5f + 0.5f;
@@ -701,7 +701,7 @@ const char* GetMovieTitle(s32 index);
 // title.
 void DrawMovieSelector(MovieSelector* self)
 {
-    T217D_Word tmp;
+    S32P tmp;
     LayoutBuilder out;
 
     tmp = self->colorWord;
@@ -715,7 +715,7 @@ void DrawMovieSelector(MovieSelector* self)
         // The colour word's slot, reused below for the frame's own colour; its address is named
         // (retail computes it into a register in this block, which gcse then reuses for the
         // string and the line's colour at the same offset).
-        T217D_Word slot;
+        S32P slot;
         slot.v = held;
         s32* color = &slot.v;
         out.Color(color);
@@ -723,10 +723,10 @@ void DrawMovieSelector(MovieSelector* self)
         out.SetVerticalAlign(TEXT_ALIGN_START);
         FrameStyle* h = (FrameStyle*)self->frame;
         if (h != 0) {
-            slot = *(T217D_Word*)&h->color;
+            slot = *(S32P*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             CaptionDrawer::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(T217D_Word*)&((FrameStyle*)self->frame)->color = slot;
+            *(S32P*)&((FrameStyle*)self->frame)->color = slot;
         }
     }
     const char* title = "???";
@@ -768,7 +768,7 @@ void DrawMovieSelector(MovieSelector* self)
     }
     PopFontScale(f);
     s32 y = (s32)(((self->y + (f32)self->font->height * self->font->sy + -1.0f) * 0.45454547f + 1936.0f) * 16.0f);
-    T217D_Word slot = *(T217D_Word*)&g_movieSelectorFrame.color;
+    S32P slot = *(S32P*)&g_movieSelectorFrame.color;
     DrawLineSegment((s32)((self->x + 1728.0f) * 16.0f), y, 0, (s32)((self->x + self->w + 1728.0f) * 16.0f), y, 0,
                     &slot, 0);
 }

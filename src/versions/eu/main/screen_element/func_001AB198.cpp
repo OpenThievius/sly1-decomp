@@ -6,7 +6,7 @@ struct Obj_1AB198_eu {
     u16 f8;
     u8 pad1[0x408 - 0xA];
     u8 f408[0x518 - 0x408];
-    T217D_Word f518;
+    S32P f518;
     f32 f51c;
     u8 pad3[0x52C - 0x520];
     f32 f52c;
@@ -35,7 +35,7 @@ void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* data);
 void DrawCounterCaption(Obj_1AB198_eu* self)
 {
     u8 out[0x20];
-    T217D_Word packed;
+    S32P packed;
     s32 held;
     s32 tmp[4];
     u8 buf[0xC0];

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: every field from f208 on sits 784 (0x310) bytes further on than in US.
 
-struct Obj_001AB890_eu;
-typedef void (*VFn_001AB890_eu)(Obj_001AB890_eu* self);
+struct PalTimer;
+typedef void (*PalTimerFn)(PalTimer* self);
 
-struct Obj_001AB890_eu {
-    VFn_001AB890_eu* vtbl;
+struct PalTimer {
+    PalTimerFn* vtbl;
     u8 pad0[0x208 - 4 + 0x310];
     u32 f208;
     u8 pad1[0x268 - 0x20C];
@@ -22,10 +22,10 @@ struct Obj_001AB890_eu {
     s32 f290;
 };
 
-void SetTimerState(Obj_001AB890_eu* self, s32 state);
-void StepTimer(Obj_001AB890_eu* self, f32 value);
+void SetTimerState(PalTimer* self, s32 state);
+void StepTimer(PalTimer* self, f32 value);
 
-void StartTimer(Obj_001AB890_eu* self, f32 x)
+void StartTimer(PalTimer* self, f32 x)
 {
     self->f280 = 0;
     self->f284 = 0;

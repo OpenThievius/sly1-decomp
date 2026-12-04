@@ -331,14 +331,12 @@ void PlaceOnRail(Player* self, Rail* node, Vec4* outA, Vec4* outB, f32 t)
     }
     TransformPointBetweenFrames((PlacedObject*)node->parent, 0, &a, &c);
     TransformDirectionBetweenFrames((PlacedObject*)node->parent, 0, &b, &d);
-    // a field inside the blend items' byte array (the item record type is not known)
-    ComputePolarOffset((Vec3*)&e, self->stickHeading, Vu0::ToFloat(Vu0::Length(Vu0::Q(*(Vec4*)((u8*)self + 0xE90)))) * self->stickLevel, 0.0f);
+    ComputePolarOffset((Vec3*)&e, self->stickHeading, Vu0::ToFloat(Vu0::Length(Vu0::Q(self->railItems[1].velocity))) * self->stickLevel, 0.0f);
     f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(e), Vu0::Q(d)));
     PathCurve* s2 = node->curve;
     f32 value = s2->vt->m05(s2, t);
-    // a field inside the blend items' byte array (the item record type is not known)
-    f.y = -*(f32*)((u8*)self + 0xE40);
-    f.x = -*(f32*)((u8*)self + 0xE90);
+    f.y = -self->railItems[0].velocity.x;
+    f.x = -self->railItems[1].velocity.x;
     f.z = g_pathEdgeRampTime;
     ApproachValueWithRamp(value, g_targetPathEdgeInset, g_gameClock.dt, (RampProfile*)&f, &lo);
     PathCurve* s3 = node->curve;
@@ -999,7 +997,6 @@ f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void SetPlayerOnOffPhase(Player* self, s32 n);
 struct BlendAnimationView;
-struct TurnBlendRecords;
 struct TurningCollider;
 
 // v made unit length, or fallback when shorter than 0.0001 (as player_path.cpp's).
@@ -1050,12 +1047,10 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         }
         f32 speed;
         if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-            // a field inside the blend slots' byte array (the slot record type is not known)
-            speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*(Vec4*)((u8*)self + 0xAB0)))) *
+            speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->sneakSlots[4].velocity))) *
                     ((PhasePlayer*)self->stateAnimPlayer)->speed;
         } else {
-            // a field inside the blend slots' byte array (the slot record type is not known)
-            speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(*(Vec4*)((u8*)self + 0xB80)))) *
+            speed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->sneakReversedSlots[2].velocity))) *
                     ((PhasePlayer*)self->stateAnimPlayer)->speed;
         }
         a.z = self->pos.z;
@@ -1133,7 +1128,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_IDLE || self->subState == PLAYER_SUBSTATE_CONTEXT_MOVE) {
             if (0.0f < self->stickLevel) {
                 sub = PLAYER_SUBSTATE_CONTEXT_MOVE;
-                SetPlayerBlendWeights(self->stickHeading, self->stickLevel, self, (TurnBlendRecords*)self->sixItemsB, self->sixBlendB);
+                SetPlayerBlendWeights(self->stickHeading, self->stickLevel, self, self->barrelItems, self->barrelBlend);
             } else {
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
                 sub = PLAYER_SUBSTATE_CONTEXT_IDLE;
@@ -1144,7 +1139,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         if (GetUsableVaultRewards() & VAULT_REWARD_INVISIBLE_MOVE) {
             if (0.0f < self->stickLevel) {
                 sub = PLAYER_SUBSTATE_CONTEXT_MOVE;
-                SetPlayerBlendWeights(self->stickHeading, self->stickLevel * g_invisibleMoveStickScale, self, (TurnBlendRecords*)self->sixWayItems, self->sixWayBlend);
+                SetPlayerBlendWeights(self->stickHeading, self->stickLevel * g_invisibleMoveStickScale, self, self->sixWayItems, self->sixWayBlend);
             } else {
                 Vu0::Q(self->headingVelocity) = Vu0::Zero();
                 sub = PLAYER_SUBSTATE_CONTEXT_IDLE;
@@ -1229,9 +1224,8 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         if (rec->slides != 0) {
             along = 0.0f;
         } else {
-            // a field inside the blend items' byte array (the item record type is not known)
-            i.y = -*(f32*)((u8*)self + 0xE40);
-            i.x = -*(f32*)((u8*)self + 0xE90);
+            i.y = -self->railItems[0].velocity.x;
+            i.x = -self->railItems[1].velocity.x;
             i.z = g_railEdgeRampTime;
             if (m->wrap != 0) {
                 end = i.x;
@@ -1249,7 +1243,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         }
         if (0.0f < along) {
             sub = PLAYER_SUBSTATE_CONTEXT_MOVE;
-            SetPlayerBlendWeights(angle, along, self, (TurnBlendRecords*)self->sixItemsC, self->sixBlendC);
+            SetPlayerBlendWeights(angle, along, self, self->railItems, self->railBlend);
         } else {
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->heading = angle;
@@ -1311,7 +1305,6 @@ void CollectPlayerTargetSpans(Player* self, TargetProbe* t, u8* out)
 
 
 extern f32 g_phaseTimeOffset;
-struct BlendSlot;
 
 // The per-frame update of the player's state 6 by sub-state: CONTEXT_SNEAK and CONTEXT_MOVE update
 // the animation blend weights for the target mode (eight- or six-entry blend) and play the
@@ -1322,18 +1315,18 @@ void UpdatePlayerTargetPhase(Player* self)
 {
     switch (self->subState) {
     case PLAYER_SUBSTATE_CONTEXT_SNEAK: {
-        void* slots;
+        BlendSlot* slots;
         BlendAnimationView* n;
         void* sounds;
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_SNEAK:
-            slots = self->eightSlotsB;
-            n = self->eightBlendB;
+            slots = self->sneakSlots;
+            n = self->sneakBlend;
             sounds = &self->phaseSoundStates[3];
             break;
         case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
-            slots = self->eightSlotsC;
-            n = self->eightBlendC;
+            slots = self->sneakReversedSlots;
+            n = self->sneakReversedBlend;
             sounds = &self->phaseSoundStates[4];
             break;
         case PLAYER_CONTEXT_MODE_INVISIBLE:
@@ -1342,15 +1335,14 @@ void UpdatePlayerTargetPhase(Player* self)
             sounds = &self->phaseSoundStates[1];
             break;
         }
-        UpdateEightEntryBlendWeights(self, (BlendSlot*)slots, n);
+        UpdateEightEntryBlendWeights(self, slots, n);
         PhasePlayer* ph = (PhasePlayer*)self->stateAnimPlayer;
         f32 t = WrapModulo((ph->time + g_phaseTimeOffset * ph->speed) / ph->clip->length, 1.0f);
         if (self->forcedOnOffObject == self->ownOnOffObject) {
             s32 m = self->onOffPhase;
             if (m < 3) {
                 if (m > 0) {
-                    // a field inside the blend slots' byte array (the slot record type is not known)
-                    if (m == 1) *(f32*)&self->f26A0 >?= *(f32*)((u8*)self + 0xA40); else *(f32*)&self->f26A0 >?= *(f32*)self->eightSlotsB;
+                    if (m == 1) self->sneakPeakWeight >?= self->sneakSlots[1].weight; else self->sneakPeakWeight >?= self->sneakSlots[0].weight;
                 }
             }
         }
@@ -1360,10 +1352,10 @@ void UpdatePlayerTargetPhase(Player* self)
     case PLAYER_SUBSTATE_CONTEXT_MOVE: {
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_RAIL:
-            UpdateSixEntryBlendWeights(self, self->sixItemsC, self->sixBlendC, self->stateAnimPlayer);
+            UpdateSixEntryBlendWeights(self, self->railItems, self->railBlend, self->stateAnimPlayer);
             break;
         case PLAYER_CONTEXT_MODE_BARREL:
-            UpdateSixEntryBlendWeights(self, self->sixItemsB, self->sixBlendB, self->stateAnimPlayer);
+            UpdateSixEntryBlendWeights(self, self->barrelItems, self->barrelBlend, self->stateAnimPlayer);
             break;
         case PLAYER_CONTEXT_MODE_INVISIBLE:
             UpdateSixEntryBlendWeights(self, self->sixWayItems, self->sixWayBlend, self->stateAnimPlayer);
@@ -1462,7 +1454,7 @@ void SetPlayerOnOffPhase(Player* self, s32 n)
     }
     self->onOffPhase = n;
     self->onOffPhaseTime = g_gameClock.time;
-    self->f26A0 = 0;
+    self->sneakPeakWeight = 0.0f;
     if (n <= 0) {
         return;
     }

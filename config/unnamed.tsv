@@ -287,60 +287,14 @@ include/switched_collider.h:ModeWalker.fBC4	role not shown	read in a few places,
 include/switched_collider.h:ModeWalker.fBCC	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:ModeWalker.fBD0	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:PathFollower.fB98	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1014	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1030	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1034	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1038	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f103C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1060	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1064	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1068	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f118C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1530	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1538	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1540	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1560	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f1570	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2218	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2238	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2250	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f22F0	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2300	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2330	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f23DC	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f23E0	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f23E4	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f23F0	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f23F4	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f249C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f24FC	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2504	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2508	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f25B8	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f25BC	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f25C0	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f26A0	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f26B0	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f271C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2720	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f272C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2770	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.f2B74	no reader	never accessed by name in src/ or include/
-include/switched_collider.h:Player.f2B78	no reader	never accessed by name in src/ or include/
-include/switched_collider.h:Player.f2B7C	no reader	never accessed by name in src/ or include/
-include/switched_collider.h:Player.f2B80	no reader	never accessed by name in src/ or include/
-include/switched_collider.h:Player.f2B84	no reader	never accessed by name in src/ or include/
-include/switched_collider.h:Player.f2B88	no reader	never accessed by name in src/ or include/
-include/switched_collider.h:Player.f2B8C	no reader	never accessed by name in src/ or include/
-include/switched_collider.h:Player.f2BD4	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.fB24	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.fB28	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.fB2C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.fC34	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.fC38	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.fC3C	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.fE24	role not shown	read in a few places, none shows what it holds
-include/switched_collider.h:Player.fE2C	role not shown	read in a few places, none shows what it holds
+include/switched_collider.h:Player.f23DC	no reader	only set to -1 on leaving PLAYER_STATE_HURT (SetPlayerState)
+include/switched_collider.h:Player.f249C	no reader	only set to FLT_MAX on entering PLAYER_STATE_AIR (SetPlayerState)
+include/switched_collider.h:Player.f25BC	role not shown	link 0x106: the animation of sub-state 32 of PLAYER_STATE_DIVE, which nothing in C enters
+include/switched_collider.h:Player.f2BD4	role not shown	ControlPlayer's step-sequence skip reads it with the pad's 0xC bits; no writer by name
+include/switched_collider.h:Player.fB28	role not shown	link 0xA9: the animation SetPlayerState plays for sub-state 18 in PLAYER_CONTEXT_MODE_SNEAK; nothing in C enters sub-state 18, so what it is is not shown
+include/switched_collider.h:Player.fB2C	role not shown	link 0xA8: the same for sub-state 19 in SNEAK; nothing in C enters sub-state 19
+include/switched_collider.h:Player.fC38	role not shown	link 0xB4: the animation of sub-state 18 in SNEAK_REVERSED (see fB28)
+include/switched_collider.h:Player.fC3C	role not shown	link 0xB3: the animation of sub-state 19 in SNEAK_REVERSED (see fB2C)
 include/switched_collider.h:PlayerLinkedCollider.f61C	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:PlayerLinkedCollider.f628	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:PlayerLinkedCollider.f630	role not shown	read in a few places, none shows what it holds
@@ -432,8 +386,8 @@ src/lib/throw.c:ExceptionBlock.f14	no reader	block zeroed, field never used)
 src/lib/tlb.cpp:TlbSetup.f1C	no reader	
 src/main/arc_element.cpp:ArcQueueRequest.f04	no reader	
 src/main/buffered_stream.cpp:LinkedItem.f10	role not shown	a float read from the stream)
-src/main/effect_spawner.cpp:*	role not shown	SplashTail, SpawnSoundParams, SpawnRecord fA0/fA4/f1D0/f1D4/f1E0/f120, SpawnMessage.f38, BroadcastRecord.f120, MemberTargetObject.f20: brace-initialised or positional values whose meaning the code does not show; SpawnMessage.f38 only copied to rec.f1E0)
-src/main/effect_spawner.cpp:*	role not shown	remaining SplashTail, SpawnRecord, SpawnMessage and BroadcastRecord fields; SpawnSoundParams was named from the sound call)
+src/main/effect_spawner.cpp:*	role not shown	SplashTail, SpawnSoundParams, SpawnRecord fA0/fA4/f1D0/f1D4/f1E0/f120, SpawnMessage.f38, MemberTargetObject.f20: brace-initialised or positional values whose meaning the code does not show; SpawnMessage.f38 only copied to rec.f1E0)
+src/main/effect_spawner.cpp:*	role not shown	remaining SplashTail, SpawnRecord and SpawnMessage fields; SpawnSoundParams was named from the sound call)
 src/main/game_progress.cpp:ClearedRecord.f4	role not shown	words of a cleared record not read by name)
 src/main/game_progress.cpp:VertexBatch.f94	no reader	set to -1 at set-up)
 src/main/main_loop.cpp:LightObject.f334	role not shown	only sent as the w word of a directional light)
@@ -447,13 +401,6 @@ src/main/player.cpp:ChildSumPoseSource.f1C	no reader	2 at set-up)
 src/main/player.cpp:ContactedObject.f4E0	role not shown	a small kind tested 0, 1 or 4 while walking parents)
 src/main/player.cpp:WalkerHost.f2D8	role not shown	a target object for effects)
 src/main/player_request.cpp:PlayerBlendCurve.f10	no reader	only written)
-src/main/player_request.cpp:SixBlendEntry.f10	role not shown	a reference value subtracted from the heading velocity)
-src/main/player_request.cpp:SixBlendEntry.f144	role not shown	flag tested in the next branch)
-src/main/player_request.cpp:SixBlendEntry.f34	role not shown	weight multiplied by a heading velocity difference)
-src/main/player_request.cpp:SixBlendEntry.f54	role not shown	flag: nonzero computes a heading-velocity blend t)
-src/main/player_request.cpp:SixBlendEntry.f60	role not shown	second reference value subtracted from the heading velocity)
-src/main/player_request.cpp:SixBlendEntry.f84	role not shown	second weight)
-src/main/player_request.cpp:SixBlendEntry.fA4	role not shown	flag: nonzero takes the span times path)
 src/main/pooled_object.cpp:f20	role not shown	not a field (a local variable)
 src/main/script_machine.cpp:MarkEntry.f10	no reader	
 src/main/script_machine.cpp:MarkRecord.f8	no reader	

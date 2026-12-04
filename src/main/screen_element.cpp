@@ -181,9 +181,9 @@ extern FrameStyle g_copiedCaptionStyle;
 
 // NEAR: register and load order of D_00262C84 vs D_00269988 (retail keeps the x load in v1, ours in a0; xori placed differently)
 
-struct Node_001AE178 { u8 pad0[0xC]; f32 f0C; };
+struct PromptFlagSource { u8 pad0[0xC]; f32 f0C; };
 extern s32 D_00262C84;
-extern Node_001AE178* D_00269988;
+extern PromptFlagSource* D_00269988;
 
 // NEAR: the store of func_0015C1C0 result is before the float load and call; retail puts it in the delay slot of the func_001AA788 call
 
@@ -246,7 +246,7 @@ extern const char* g_promptTexts[];
 extern const char* g_noControllerText;
 
 // A colour and a text reader, one frame slot (func_001ADFF0).
-struct ColoredText { T217D_Rgba col; u8 pad[12]; TextReader reader; };
+struct ColoredText { RgbaBytes col; u8 pad[12]; TextReader reader; };
 
 s32 FormatToString(char* dst, const char* fmt, ...);
 void* CopyString(void* dst, const char* src);
@@ -674,7 +674,7 @@ void SetScreenElementSize(ScreenElement *self, f32 x, f32 y) {
 // with dx and dy as margins (0 centres; negative counts from the far edge). Then sets the hidden
 // position from the side it slides in from and moves the element to match its mode.
 void PlaceScreenElement(ScreenElement* self) {
-    T217D_Place* r = self->place;
+    ElementPlace* r = self->place;
     f32 x0 = 0.0f;
     f32 x1 = 640.0f;
     f32 y1 = 492.80002f;
@@ -682,7 +682,7 @@ void PlaceScreenElement(ScreenElement* self) {
 
     if (r->anchor != -1) {
         ScreenElement** objs = (ScreenElement**)g_screenElements;
-        T217D_Place* recs = (T217D_Place*)&g_elementPlaces;
+        ElementPlace* recs = (ElementPlace*)&g_elementPlaces;
         do {
             ScreenElement* o = objs[r->anchor];
             if (o->vt->isOnScreenWith(o, self)) {
@@ -747,7 +747,7 @@ void PlaceScreenElement(ScreenElement* self) {
 // Places again every element (of 0x25) that is anchored to the element that changed.
 void PlaceAnchoredScreenElements(ScreenElement* changed)
 {
-    T217D_Place* e = (T217D_Place*)&g_elementPlaces;
+    ElementPlace* e = (ElementPlace*)&g_elementPlaces;
     s32 i;
 
     for (i = 0; i < 0x25; i++, e++) {
@@ -857,7 +857,7 @@ void UpdateCounterCaption(CounterCaption* self)
 void DrawCounterCaption(CounterCaption* self)
 {
     TextBoxLayout out;
-    T217D_Word packed;
+    S32P packed;
     s32 held;
     s32 tmp[4];
     u8 buf[0xB0];
@@ -1010,7 +1010,7 @@ void DrawTimerElement(TimerElement* self)
 {
     TextBoxLayout L;
     Quad4 tag;
-    T217D_Word warn;
+    S32P warn;
     if (self->text[0] != 0) {
         f32 f234 = self->w;
         f32 f238 = self->h;
@@ -1042,7 +1042,7 @@ void DrawTimerElement(TimerElement* self)
         L.x = a;
         if (self->warned != 0) {
             warn = self->warnColor;
-            *(T217D_Word*)&L.color = warn;
+            *(S32P*)&L.color = warn;
         }
         DrawFontString(self->font, &self->text[1], &L, 0, (PacketWriter*)dp);
         PopFontScale(self->font);
@@ -1075,7 +1075,7 @@ void SetTimerRate(TimerElement* self, f32 value)
 }
 
 // Sets the time at which the timer ends and the function to call then.
-void SetTimerLimit(TimerElement* self, f32 limit, T217D_510_Fn onEnd)
+void SetTimerLimit(TimerElement* self, f32 limit, TimerElementFn onEnd)
 {
     self->limit = limit;
     self->onEnd = onEnd;
@@ -1431,9 +1431,9 @@ void SetCaptionTextAndSize(ButtonHintElement* self, const char* p)
 // blend.
 void DrawElementWithFadedFrame(ButtonHintElement* self)
 {
-    T217D_Word tmp;
+    S32P tmp;
     LayoutBuilder out;
-    T217D_Word slot;
+    S32P slot;
     u8 loc[0xB0];
 
     if (self->text[0] != 0) {
@@ -1451,10 +1451,10 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
 
         FrameStyle* h = (FrameStyle*)self->frame;
         if (h != 0) {
-            slot = *(T217D_Word*)&h->color;
+            slot = *(S32P*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             StyleDrawerBuilder::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(T217D_Word*)&((FrameStyle*)self->frame)->color = slot;
+            *(S32P*)&((FrameStyle*)self->frame)->color = slot;
         }
         PushFontScale(self->font, self->scale, self->scale);
         InitTextReader((TextReader*)loc, &self->text[0], self->font);
@@ -1790,9 +1790,9 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
 // text caption box is on screen.
 void DrawMessageElement(CopiedTextCaption* self)
 {
-    T217D_Word packed;
+    S32P packed;
     LayoutBuilder out;
-    T217D_Word slot;
+    S32P slot;
     TextReader buf;
     f32 scale;
     f32 off;
@@ -2139,8 +2139,8 @@ extern f32 g_elementBlendLimit;
 void DrawPromptElement(PromptElement* self)
 {
     LayoutBuilder out;
-    T217D_Word tmp;
-    T217D_Word slot;
+    S32P tmp;
+    S32P slot;
     u8 loc[0xB0];
 
     f32 s = Sine(g_elapsedTime * 3.0f);

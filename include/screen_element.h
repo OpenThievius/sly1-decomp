@@ -7,8 +7,8 @@
 // what retail's code does (config/us/tables.tsv, dispatch.tsv).
 //
 // ScreenElement is the base: the fields the generic slots (func_001AA1F0 ... func_001AAF58) use, up to
-// 0x260; the derived elements add their own from 0x260 on (T217D_XXX, XXX the last three hex
-// digits of the table). Fields are named for what the code does with them; a later step may
+// 0x260; the derived elements add their own from 0x260 on. Fields are named for what the code
+// does with them; a later step may
 // rename them. The globals' sizes are not known (the labels in .data are 0x23C to 0x298 apart,
 // and some labels sit inside an object): no sizeof check is made for the variants.
 // Three tables of the later segment end in the same three digits as one of the first
@@ -25,17 +25,15 @@ struct WarpPage;    // a warp page, class 0x67 (include/warp_page.h)
 struct PadRecord;   // the pad's state (include/pad_record.h)
 
 // A four-byte word that may sit at any address: copying one is a pair of unaligned loads.
-struct __attribute__((packed)) T217D_Word { s32 v; };
-// The same for a pointer: an element's field that holds an object and is stored unaligned.
-struct __attribute__((packed)) T217D_Ptr { void* v; };
+struct __attribute__((packed)) S32P { s32 v; };
 // A float that may sit at any address: storing one is a pair of unaligned stores (swl, swr).
-struct __attribute__((packed)) T217D_Float { f32 v; };
+struct __attribute__((packed)) F32P { f32 v; };
 // A colour as four bytes (red, green, blue, alpha), copied as a whole.
-struct T217D_Rgba { u8 c[4]; };
+struct RgbaBytes { u8 c[4]; };
 
 // Where an element goes: one 20-byte record of D_0026C3E0 per element, in the order of
 // D_002486B0 (func_001AAB60 reads them, func_001AA1F0 picks the element's).
-struct T217D_Place {
+struct ElementPlace {
     f32 dx;         // 0x00: distance from the edge (0 centred, > 0 from the left or top, < 0 from the right or bottom)
     f32 dy;         // 0x04
     s32 from;       // 0x08: the side the element slides in from (0 left, 1 right, 2 top, 3 bottom)
@@ -43,11 +41,11 @@ struct T217D_Place {
     s32 relation;   // 0x10: which side of that element (0 .. 3), -1 for none
 };
 
-typedef char check_T217D_Place[sizeof(T217D_Place) == 20 ? 1 : -1];   // func_001AA1F0 steps 20 bytes
+typedef char check_ElementPlace[sizeof(ElementPlace) == 20 ? 1 : -1];   // func_001AA1F0 steps 20 bytes
 
 // D_0026C3E0: the 37 elements' places and a word after them.
 struct ElementPlaceTable {
-    T217D_Place e[37];
+    ElementPlace e[37];
     s32 end;
 };
 
@@ -100,13 +98,13 @@ struct ScreenElement {
     char text[0x200];           // 0x08: the text; its first byte is the element's visible flag
     union {
         u32 color;              // 0x208: 0xFF808080 is "no tint"; the alpha is the top byte
-        T217D_Word colorWord;   // 0x208
-        T217D_Rgba rgba;        // 0x208
+        S32P colorWord;   // 0x208
+        RgbaBytes rgba;        // 0x208
     };
     f32 scale;                  // 0x20C: text size
     Font** frame;              // 0x210: a cell holding the object drawn behind the text, or 0
     s32 index;                  // 0x214: position in D_002486B0
-    T217D_Place* place;         // 0x218: its record of D_0026C3E0
+    ElementPlace* place;         // 0x218: its record of D_0026C3E0
     f32 x;                      // 0x21C: where it is now
     f32 y;                      // 0x220
     f32 shownX;                 // 0x224: where it rests when shown
@@ -140,7 +138,7 @@ struct CounterCaption : ScreenElement {
 };
 
 struct TimerElement;
-typedef void (*T217D_510_Fn)(TimerElement* self, s32 arg);
+typedef void (*TimerElementFn)(TimerElement* self, s32 arg);
 
 // The timer (D_00218510): counts up or down and shows minutes and seconds.
 struct TimerElement : ScreenElement {
@@ -151,11 +149,11 @@ struct TimerElement : ScreenElement {
     s32 lastSecond;             // 0x270
     s32 lastTenth;              // 0x274
     f32 warnAt;                 // 0x278: the time to warn at, FLT_MAX for none
-    T217D_Word warnColor;       // 0x27C: the colour shown once warned
-    T217D_510_Fn onWarn;        // 0x280
+    S32P warnColor;       // 0x27C: the colour shown once warned
+    TimerElementFn onWarn;        // 0x280
     s32 warned;                 // 0x284
     f32 limit;                  // 0x288: the time it stops at
-    T217D_510_Fn onEnd;         // 0x28C
+    TimerElementFn onEnd;         // 0x28C
     s32 hideWhenStopped;        // 0x290: set by func_001AB600 and func_001AB958, 0 by func_001AB890
 };
 
@@ -234,7 +232,7 @@ struct CyclingGlyphElement : ScreenElement {
 
 // One of the 57 points on the outline of D_0021A3F0's sparkle (a circle of 57 vertices, 1 / 57 apart
 // in y): its place, the next vertex's place, two colours and the brightness animation.
-struct T217D_3F0_Pt {
+struct SparklePoint {
     f32 x;                      // 0x00: the vertex (func_001E5E70: sign * sqrt(1 - y * y))
     f32 nextX;                  // 0x04: the next vertex's x (the last one's is 0)
     f32 y;                      // 0x08: i / 57 * 2 - 1
@@ -248,7 +246,7 @@ struct T217D_3F0_Pt {
     f32 rateC;                  // 0x28
 };
 
-typedef char check_T217D_3F0_Pt[sizeof(T217D_3F0_Pt) == 0x2C ? 1 : -1];   // func_001E5E70 steps 0x2C bytes
+typedef char check_SparklePoint[sizeof(SparklePoint) == 0x2C ? 1 : -1];   // func_001E5E70 steps 0x2C bytes
 
 // The sparkle round a held item (D_0021A3F0, two objects: D_002708E0 and D_00271558).
 struct HeldItemSparkle : ScreenElement {
@@ -260,7 +258,7 @@ struct HeldItemSparkle : ScreenElement {
     void* current;              // 0x274: the one it has taken hold of (func_001E7460)
     void* special;              // 0x278: the one whose flag 0x100000000 it set (func_001E87F0)
     void* sprite;               // 0x27C: the effect func_001E6188 creates (func_0011E580)
-    T217D_3F0_Pt pts[57];       // 0x280
+    SparklePoint pts[57];       // 0x280
     f32 edgeFrom;               // 0xC4C
     f32 edgeTo;                 // 0xC50
     f32 lineLen;                // 0xC54
@@ -275,13 +273,13 @@ struct HeldItemSparkle : ScreenElement {
 
 // A marker the caption box keeps for an object CollectPanelEntriesOfClass (func_001358D0) found:
 // the object and the effect drawn at it (the handle of the slot after it below).
-struct T217D_440_Marker {
+struct CaptionMarker {
     void* obj;                  // 0x00
     void* effect;               // 0x04
 };
 
 // A slot of the glyph bank D_0021A440 keeps at its end: a handle and one more word.
-struct T217D_440_Slot {
+struct GlyphBankSlot {
     void* handle;               // 0x00: what func_0019EBE8 / func_001A1DF0 take
     s32 extra;                  // 0x04
 };
@@ -319,9 +317,9 @@ struct CaptionBox : ScreenElement {
     union {
         struct {
             u8 pad358[0x35C - 0x358];
-            T217D_440_Slot entries[31]; // 0x35C: `count` of them; 31 fill the object to D_00270650 (0x458 bytes)
+            GlyphBankSlot entries[31]; // 0x35C: `count` of them; 31 fill the object to D_00270650 (0x458 bytes)
         };
-        T217D_440_Marker markers[31];   // 0x358: the same `count`, read as each object and its effect (func_001358D0)
+        CaptionMarker markers[31];   // 0x358: the same `count`, read as each object and its effect (func_001358D0)
     };
 };
 
@@ -386,7 +384,7 @@ struct AimReticle : ScreenElement {
     f32 aim[4];                 // 0x270: the aim, x and y in -1..1, and the zoom (func_00181ED0); the sprite's place as a fraction of the screen (func_001821B0)
     void* target;               // 0x280: the class 0x75 object the aim chose last (func_00181ED0)
     void* icon;                   // 0x284: func_001B4688(0x36A) (func_00180F98)
-    f32 alphaScale;             // 0x288: 0.0 at the start, stored through T217D_Float (func_001793F0, func_00180F98)
+    f32 alphaScale;             // 0x288: 0.0 at the start, stored through F32P (func_001793F0, func_00180F98)
 };
 
 // D_00218720 (D_00272E08): four sub-elements of the same kind (D_00218330) stacked, drawn together.

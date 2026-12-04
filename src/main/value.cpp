@@ -26,9 +26,9 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void* TakePoolEntry(EntryPool* pool);
 void InitEntryPool(EntryPool* pool, s32 size, s32 count);
 void ShutDownEntryPool(EntryPool* pool);
-R11B008Key* NewKeyedValue(void);
-void CopyKeyedValueChain(R11B008Key* src, R11B008Key* dst, s32 zero);
-void DestroyKeyedValue(R11B008Key* a);
+KeyedScriptValue* NewKeyedValue(void);
+void CopyKeyedValueChain(KeyedScriptValue* src, KeyedScriptValue* dst, s32 zero);
+void DestroyKeyedValue(KeyedScriptValue* a);
 void InitPayloadPools(void);
 void ShutDownPayloadPools(void);
 extern u8 g_markStacks[];
@@ -70,20 +70,20 @@ void* TakeZeroedPoolEntry(void)
 
 // Copies a chain of script value nodes: clones each node's value and makes a new node for each
 // next link.
-void CopyScriptValueChain(R11B008Node* src, R11B008Node* dst, s32 first)
+void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first)
 {
     CloneScriptValue(src, dst, first);
     if (src->next != 0) {
-        R11B008Node* copy = NewScriptValueNode();
+        ScriptValueNode* copy = NewScriptValueNode();
         CopyScriptValueChain(src->next, copy, first);
         dst->next = copy;
     }
 }
 
 // Takes a node from the value node pool, clears its 12 bytes and gives it the tag -1 (empty).
-R11B008Node* NewScriptValueNode(void)
+ScriptValueNode* NewScriptValueNode(void)
 {
-    R11B008Node* node = (R11B008Node*)TakePoolEntry(&g_valueNodePool);
+    ScriptValueNode* node = (ScriptValueNode*)TakePoolEntry(&g_valueNodePool);
     FillMemory(node, 0, 12);
     InitScriptValue(node);
     node->tag = -1;
@@ -91,14 +91,14 @@ R11B008Node* NewScriptValueNode(void)
 }
 
 // Pool callback: destroys the node's value (without freeing its memory).
-void DestroyScriptValueNode(R11B008Node* self)
+void DestroyScriptValueNode(ScriptValueNode* self)
 {
     DestroyScriptValue(self, 2);
 }
 
 // Copies the record's five words into dst, using first as the first word when it is nonzero and
 // the source's own otherwise.
-void CopyScriptValueRecord(R11AFC8* src, R11AFC8* dst, s32 first)
+void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 first)
 {
     if (first == 0) {
         first = src->w0;
@@ -111,9 +111,9 @@ void CopyScriptValueRecord(R11AFC8* src, R11AFC8* dst, s32 first)
 }
 
 // Takes a record from the payload pool and clears its 0x14 bytes.
-R11AFC8* NewScriptValueRecord(void)
+ScriptValueRecord* NewScriptValueRecord(void)
 {
-    R11AFC8* p = (R11AFC8*)TakePoolEntry(&g_payloadPool);
+    ScriptValueRecord* p = (ScriptValueRecord*)TakePoolEntry(&g_payloadPool);
     FillMemory(p, 0, 0x14);
     return p;
 }
@@ -218,7 +218,7 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
     dst->tag = src->tag;
     switch (src->tag) {
     case 0x1E: {
-        R11B008Node* n = NewScriptValueNode();
+        ScriptValueNode* n = NewScriptValueNode();
         CopyScriptValueChain(src->node, n, first);
         dst->node = n;
         break;
@@ -259,7 +259,7 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
         break;
     }
     case 0x1F: {
-        R11AFC8* r = NewScriptValueRecord();
+        ScriptValueRecord* r = NewScriptValueRecord();
         CopyScriptValueRecord(src->rec, r, first);
         dst->rec = r;
         break;
@@ -349,7 +349,7 @@ void SetScriptValueIntB(ScriptValue* self, s32 value)
 }
 
 // Makes the value a chain of nodes (tag 0x1E).
-void SetScriptValueChain(ScriptValue* self, R11B008Node* node)
+void SetScriptValueChain(ScriptValue* self, ScriptValueNode* node)
 {
     ReleaseScriptValuePayload(self);
     self->node = node;
@@ -357,7 +357,7 @@ void SetScriptValueChain(ScriptValue* self, R11B008Node* node)
 }
 
 // Makes the value a record (tag 0x1F).
-void SetScriptValueRecord(ScriptValue* self, R11AFC8* rec)
+void SetScriptValueRecord(ScriptValue* self, ScriptValueRecord* rec)
 {
     ReleaseScriptValuePayload(self);
     self->rec = rec;
@@ -463,14 +463,14 @@ ScriptValue* ConvertScriptValueToFloat(ScriptValue* out, const ScriptValue* in)
 // (0xFF ends, bit 0x80 means a following node) and a payload by the tag (an int, float, bool,
 // pointer, vector, matrix, four-float vector, pair, triple, or a nested chain for tag 30). Gives
 // the first node, or null for 0xFF.
-R11B008Node* ReadScriptValueChain(BufferedStream* rd)
+ScriptValueNode* ReadScriptValueChain(BufferedStream* rd)
 {
     s32 tag = ReadBufferedU8(rd);
     if (tag == 0xFF) {
         return 0;
     }
     s32 flag = tag & 0x80;
-    R11B008Node* n = NewScriptValueNode();
+    ScriptValueNode* n = NewScriptValueNode();
     n->tag = tag & 0x7F;
     if (g_scriptStreamExtras) {
         ReadBufferedU16(rd);
@@ -588,11 +588,11 @@ R11B008Node* ReadScriptValueChain(BufferedStream* rd)
 
 // Adds a new entry with the key and a copy of value at the head of the list, and gives back a
 // value with tag 0x22 in out.
-ScriptValue* AddKeyedValue(ScriptValue* out, R11B008List* list, s32 key, const ScriptValue* value)
+ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
     ScriptValue tmp;
     InitScriptValue(&tmp);
-    R11B008Key* node = NewKeyedValue();
+    KeyedScriptValue* node = NewKeyedValue();
     node->key = key;
     (void)AssignScriptValue(&node->value, value);
     node->next = list->head;
@@ -605,10 +605,10 @@ ScriptValue* AddKeyedValue(ScriptValue* out, R11B008List* list, s32 key, const S
 
 // Looks for key in the list and, if found, assigns value to that entry; either way it gives back
 // a value with tag 0x22 in out.
-ScriptValue* UpdateKeyedValue(ScriptValue* out, R11B008List* list, s32 key, const ScriptValue* value)
+ScriptValue* UpdateKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
     ScriptValue tmp;
-    R11B008Key* node = list->head;
+    KeyedScriptValue* node = list->head;
     while (node != 0) {
         if (node->key == key) {
             InitScriptValue(&tmp);
@@ -630,9 +630,9 @@ done:
 
 // Looks for key in the list; if found, copies its value into *out when out is given, and gives 1,
 // else 0.
-s32 FindKeyedValue(R11B008List* list, s32 key, ScriptValue* out)
+s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out)
 {
-    R11B008Key* n = list->head;
+    KeyedScriptValue* n = list->head;
     while (n != 0) {
         if (n->key == key) {
             if (out != 0) {
@@ -647,17 +647,17 @@ s32 FindKeyedValue(R11B008List* list, s32 key, ScriptValue* out)
 
 // Makes a copy of the list's whole chain of keyed values in a new first node and sets it as out's
 // head.
-void CopyKeyedList(R11B008List* self, R11B008List* out)
+void CopyKeyedList(KeyedScriptValueList* self, KeyedScriptValueList* out)
 {
-    R11B008Key* copy = NewKeyedValue();
+    KeyedScriptValue* copy = NewKeyedValue();
     CopyKeyedValueChain(self->head, copy, 0);
     out->head = copy;
 }
 
 // Allocates a keyed list (one word, its head) from front memory, empty.
-R11B008List* NewKeyedList(void)
+KeyedScriptValueList* NewKeyedList(void)
 {
-    R11B008List* p = (R11B008List*)AllocateZeroedFrontMemory(4);
+    KeyedScriptValueList* p = (KeyedScriptValueList*)AllocateZeroedFrontMemory(4);
     FillMemory(p, 0, 4);
     return p;
 }

@@ -88,8 +88,7 @@ EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
 void SetSpawnRecordKind(EffectSpawnerRecord* self,s32 kind);
 
 struct RecordMember;
-struct TransformRecord;
-TransformRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own);
+EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own);
 void SetSpawnRecordKind(EffectSpawnerRecord* self,s32 kind);
 
 // The message SendPointEventToWorldListener sends (kind 12): a point and a float.
@@ -185,9 +184,6 @@ f32 WrapAngle(f32 x);
 f32 RandomFloatInRange(f32 a, f32 b);
 
 
-typedef void (*BroadcastFn)(void* self, void* frame);
-
-
 struct BroadcastMessage {
     s32 kind;
     u8 pad0[0x1C];
@@ -197,12 +193,6 @@ struct BroadcastMessage {
     void* object;
     u8 pad1[0xC];
 };
-
-struct BroadcastRecord { u8 pad0[0x120]; s32 f120; u8 pad1[0x8C]; s32 messageMode; };
-
-struct KeyedObject { BroadcastFn* vtbl; u8 pad0[0x8C]; BroadcastRecord* f90; };
-
-struct KeyedObjectList { u8 pad0[0x90]; s32 count; KeyedObject* items[1]; };
 
 struct __attribute__((aligned(16))) SpawnBlock { Quad16 q[8]; };
 struct __attribute__((aligned(16))) SpawnTail { Quad16 q[4]; };
@@ -881,7 +871,7 @@ void StartEffectSpawner(EffectSpawner* self)
         self->rate = RandomFloatInRange(self->delay.lo, self->delay.hi);
         break;
     }
-    self->volumeScale = 1.0f;
+    self->rateScale = 1.0f;
     EffectSpawnerRecord* rec = self->rec;
     if (rec->kind == 1) {
         f32* box = rec->box20;
@@ -894,9 +884,9 @@ void StartEffectSpawner(EffectSpawner* self)
         }
         if (self->scaleByVolume != 0) {
             if (self->targetCount != 0.0f)
-                self->volumeScale = (box[4] - box[0]) * (box[5] - box[1]) * (box[6] - box[2]) * 1e-6f;
+                self->rateScale = (box[4] - box[0]) * (box[5] - box[1]) * (box[6] - box[2]) * 1e-6f;
             else
-                self->volumeScale = (box[5] - box[1]) * (box[6] - box[2]) * 1e-4f;
+                self->rateScale = (box[5] - box[1]) * (box[6] - box[2]) * 1e-4f;
         }
     }
     if (self->sharedId != -1) {
@@ -1111,7 +1101,7 @@ spawn:
     s32 n = 0;
     switch (self->mode) {
     case 3: {
-        f32 acc = self->spawnRemainder + self->rate * self->volumeScale * dt;
+        f32 acc = self->spawnRemainder + self->rate * self->rateScale * dt;
         n = (s32)acc;
         self->spawnRemainder = acc - (f32)n;
         if (1.0f < (f32)n) {
@@ -1147,7 +1137,7 @@ spawn:
         self->rate = RandomFloatInRange(self->delayMin, self->delayMax);
         break;
     case 0: {
-        f32 acc = self->spawnRemainder + self->rate * self->volumeScale * dt;
+        f32 acc = self->spawnRemainder + self->rate * self->rateScale * dt;
         n = (s32)acc;
         self->spawnRemainder = acc - (f32)n;
         if (n == 0) {
@@ -1162,7 +1152,7 @@ spawn:
         break;
     }
     case 1: {
-        n = (s32)(self->targetCount * self->volumeScale);
+        n = (s32)(self->targetCount * self->rateScale);
         s32 have;
         BaseObject* held;
         if (self->rec->effectMode == 0) {
@@ -2132,20 +2122,21 @@ void SpawnEffectsAt(Quad16* self, Quad16* a1, s32 a2, SpawnTail* a3, SpawnBlock*
 
 LINKER_REMNANT(func_00157FF0);
 
-// Sends every keyed object of the current world an event for the point self: kind 4 normally, 0x14
-// (with value x) or 0x24 (with obj) when the object's record is in message mode 4 or 2.
+// Sends every member of the current world's keyed group 0 (record members) an event for the point
+// self: kind 4 normally, 0x14 (with value x) or 0x24 (with obj) when the member's spawn record has
+// effect mode 1 and effect kind 4 or 2.
 void BroadcastPointEvent(void* self, void* obj, f32 x)
 {
     BroadcastMessage frame;
-    KeyedObjectList* list = (KeyedObjectList*)g_currentWorld->keyedObjects[0];
+    MemberGroup* list = (MemberGroup*)g_currentWorld->keyedObjects[0];
 
     if (list == 0) return;
     for (s32 i = 0; i < list->count; i++) {
-        KeyedObject* e = list->items[i];
+        RecordMember* e = (RecordMember*)list->members[i];
         frame.kind = 4;
         frame.pos = *(Quad16*)self;
-        if (e->f90->f120 == 1) {
-            switch (e->f90->messageMode) {
+        if (e->rec->effectMode == 1) {
+            switch (e->rec->effectKind) {
             case 4:
                 frame.kind = 0x14;
                 frame.value = x;
@@ -2156,7 +2147,7 @@ void BroadcastPointEvent(void* self, void* obj, f32 x)
                 break;
             }
         }
-        e->vtbl[31](e, &frame);
+        e->desc->m1B(e, &frame);
     }
 }
 
@@ -2433,25 +2424,25 @@ void InitRecordMember(RecordMember* self)
 // list read from the stream).
 void LoadRecordMember(RecordMember* self, void* stream)
 {
-    TransformRecord* p = (TransformRecord*)AllocateZeroedFrontMemory(0x200);
+    EffectSpawnerRecord* p = (EffectSpawnerRecord*)AllocateZeroedFrontMemory(0x200);
     self->rec = p;
     InitSpawnRecord(p);
     ReadTransformObject(self, stream);
     s32 idx = ReadBufferedS8((BufferedStream*)stream);
     if (idx != -1) {
-        TransformRecord* n = GetOwnedSpawnRecord(self, 1);
+        EffectSpawnerRecord* n = GetOwnedSpawnRecord(self, 1);
         n->curve20 = CreatePathCurve(idx);
         if (n->curve20->vt->m00 != 0) {
             n->curve20->vt->m00(n->curve20, (BufferedStream*)stream);
         }
     }
-    TransformRecord* q = self->rec;
+    EffectSpawnerRecord* q = self->rec;
     if (q->kind == 4) {
         ReadSpawnMesh(&q->curve20, stream);
     }
     s32 t = ReadBufferedU16((BufferedStream*)stream);
     if (t != 0) {
-        TransformRecord* m = GetOwnedSpawnRecord(self, 1);
+        EffectSpawnerRecord* m = GetOwnedSpawnRecord(self, 1);
         ReadCappedWordList(&m->words130, t, self, stream);
     }
 }
@@ -2468,14 +2459,14 @@ void CopyRecordMember(RecordMember* self, RecordMember* src)
 // both ids are unset and the record has nothing of its own to resolve.
 void ResolveRecordMemberTargets(RecordMember* self)
 {
-    TransformRecord* r;
-    TransformRecord* c;
+    EffectSpawnerRecord* r;
+    EffectSpawnerRecord* c;
 
     if (self->id94 == -1 && self->id98 == -1) {
         c = self->rec;
         if (c->kind != 3) {
-            if (c->link120 != 0) goto tail_c;
-            if (c->link188 == -1) goto tail;
+            if (c->effectMode != 0) goto tail_c;
+            if (c->f188 == -1) goto tail;
         }
     }
 
@@ -2512,10 +2503,10 @@ void AddRecordMemberRangeEntry(RecordMember* self, s32 a, s32 b, f32 x, f32 y, f
 }
 
 // Gives the member's spawn record; with own 1 it first makes it the member's own copy.
-TransformRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own)
+EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own)
 {
     if (own == 1) {
-        self->rec = (TransformRecord*)CloneSharedSpawnRecord((EffectSpawnerRecord*)self->rec);
+        self->rec = CloneSharedSpawnRecord(self->rec);
     }
     return self->rec;
 }
@@ -2533,7 +2524,7 @@ void InitHoldingMember(HoldingMember* self)
 // 0xB4, the last only if it is of kind 3) into the spawn record's found array.
 void ResolveHoldingMemberTargets(HoldingMember* self)
 {
-    TransformRecord* s;
+    EffectSpawnerRecord* s;
     void* p;
 
     ResolveRecordMemberTargets(self);
@@ -2605,7 +2596,7 @@ s32 GetOrCreateSoundParams(void* self)
     return o->soundParams;
 }
 
-// The 0x200-byte spawn record (TransformRecord) as func_001590A0 changes its copy: the copy is written
+// The 0x200-byte spawn record (EffectSpawnerRecord) as func_001590A0 changes its copy: the copy is written
 // field by field, so each store is a structure member's and the message's flags word is read
 // again after it (docs/TOOLCHAIN.md, "A store to a stack struct's member").
 struct __attribute__((aligned(16))) SpawnRecordView {

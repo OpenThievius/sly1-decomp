@@ -21,7 +21,7 @@
 // for all, and each kind's own fields sit in the span from +0x28 to +0x140 where the others
 // leave it free. Where two kinds read one offset differently (a float, an integer, a pointer),
 // a union holds them. The tables are defined in src/main/class_descriptors.cpp as arrays of function
-// pointers; Vt219C gives their slots types.
+// pointers; EffectKindMethods gives their slots types.
 #ifndef EFFECT_H
 #define EFFECT_H
 
@@ -33,14 +33,14 @@ struct Collider;     // the body some records follow (include/collider.h)
 struct Effect;
 
 // A 16-byte, 16-aligned block moved as one quadword.
-struct __attribute__((aligned(16))) Quad219C {
+struct __attribute__((aligned(16))) EffectQuad {
     s32 a, b, c, d;
 };
 
 // The 8 slots of a kind's table. Slot 0 is the kind's set-up (the creator calls it right after
 // func_0019EA78 with the place); 3, 4, 5, 6 and 7 are mostly the shared func_0019F390,
 // func_0019F560, func_0019F858, func_0019ECE0 and func_0019ED58.
-struct Vt219C {
+struct EffectKindMethods {
     void (*m00)(Effect* self, void* pos, f32 scale, s32 flags);          // 0x00: set-up
     void (*m01)(Effect* self, void* other);                              // 0x04
     void (*m02)(Effect* self);                                           // 0x08
@@ -52,11 +52,11 @@ struct Vt219C {
 };
 
 // What a record runs when it ends (+0x118, the list func_0019EC30 walks).
-struct T219CHook {
+struct EffectEndHook {
     void (*fn)(void* payload, s32 kind, Effect* owner);      // 0x00
     void* payload;                                          // 0x04
     u8 pad08[0x10 - 0x08];                                  // 0x08
-    T219CHook* next;                                        // 0x10
+    EffectEndHook* next;                                        // 0x10
 };
 
 // The parameter block a kind-0x10 record points to (+0x130): D_00261AD0, D_00261B60 and
@@ -73,7 +73,7 @@ struct __attribute__((aligned(16))) T219C_Params {
 };
 
 struct Effect {
-    const Vt219C* vt;       // 0x00
+    const EffectKindMethods* vt;       // 0x00
     s32 kind;               // 0x04
     s32 uses;               // 0x08: func_0019EC20 counts one, func_0019EC30 ends at 0
     EffectOwner* owner;             // 0x0C: the 0x1E object whose list holds it
@@ -88,15 +88,15 @@ struct Effect {
     Collider* target;            // 0x24: the body it follows (func_0019F560, func_0019F9D0)
     u8 pad28[0x30 - 0x28];  // 0x28
     union {
-        Quad219C q30;       // 0x30
+        EffectQuad q30;       // 0x30
         f32 m30[3];         // 0x30
     };
-    Quad219C q40;           // 0x40
+    EffectQuad q40;           // 0x40
     Vec4 rotation[3];      // 0x50: the placement (func_0019F858 reads it with the one at +0x80)
-    Quad219C pos;           // 0x80: the effect's current point
-    Quad219C prevPos;       // 0x90: the point it was at last frame
+    EffectQuad pos;           // 0x80: the effect's current point
+    EffectQuad prevPos;       // 0x90: the point it was at last frame
     union {
-        Quad219C qA0;       // 0xA0
+        EffectQuad qA0;       // 0xA0
         u8 padA0[0xB0 - 0xA0];  // 0xA0
     };
     union {
@@ -105,7 +105,7 @@ struct Effect {
     };
     u8 padB4[0xC0 - 0xB4];  // 0xB4
     union {
-        Quad219C qC0;       // 0xC0
+        EffectQuad qC0;       // 0xC0
         Vec4 vC0;          // 0xC0: kind 26's direction (func_001924C8 gives it the world's gravity)
     };
     u8 padD0[0x100 - 0xD0]; // 0xD0
@@ -115,7 +115,7 @@ struct Effect {
         f32 spinDrag;       // 0x110: its drag, per second (func_0019F390)
     };
     void* oscillator;       // 0x114: the frame func_0019F858 places the record by
-    T219CHook* hooks;       // 0x118: run at its end (func_0019EC30)
+    EffectEndHook* hooks;       // 0x118: run at its end (func_0019EC30)
     u8 pad11C[0x120 - 0x11C];   // 0x11C
     union {
         f32 f120;           // 0x120
@@ -145,8 +145,8 @@ struct Effect {
     u8 pad138[0x140 - 0x138];   // 0x138
 };
 
-typedef char check_Quad219C[sizeof(Quad219C) == 0x10 ? 1 : -1];
-typedef char check_T219CHook[sizeof(T219CHook) == 0x14 ? 1 : -1];
+typedef char check_EffectQuad[sizeof(EffectQuad) == 0x10 ? 1 : -1];
+typedef char check_EffectEndHook[sizeof(EffectEndHook) == 0x14 ? 1 : -1];
 typedef char check_T219C_Params[sizeof(T219C_Params) == 0x70 && __alignof__(T219C_Params) == 16 ? 1 : -1];
 typedef char check_Effect[sizeof(Effect) == 0x140 ? 1 : -1];
 

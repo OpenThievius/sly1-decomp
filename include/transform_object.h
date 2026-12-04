@@ -76,37 +76,11 @@ struct CappedWordList {
     s32 source;  // 0x54
 };
 
-// The 0x200-byte record a 0x79 shares with its copies (func_00158C28 counts them;
-// func_00158DD8 makes the object's own before a change).
-struct TransformRecord {
-    s32 uses;               // 0x00
-    u8 pad04[0x10 - 0x04];
-    s32 kind;               // 0x10: 3, 4 seen
-    u8 pad14[0x20 - 0x14];
-    union {
-        PathCurve* curve20;     // 0x20: the key-frame curve found by index (func_00158B30)
-        s32 value20;        // 0x20: a value taken from another object (func_00158C60)
-    };
-    u8 pad24[0x7C - 0x24];
-    void* target;           // 0x7C
-    u8 pad80[0x120 - 0x80];
-    void* link120;          // 0x120
-    u8 pad124[0x130 - 0x124];
-    union {
-        struct {
-            u8 pad130[0x188 - 0x130];
-            s32 link188;            // 0x188
-        };
-        CappedWordList words130;    // 0x130
-    };
-    u8 pad18C[0x1D8 - 0x18C];
-    void* found[3];         // 0x1D8: objects named by a 0x7A's ids
-    u8 pad1E4[0x200 - 0x1E4];
-};
+struct EffectSpawnerRecord;   // effect_spawner.h
 
-// 0x79: a member with a shared record and two object ids (-1 for none).
+// 0x79: a member with a shared spawn record and two object ids (-1 for none).
 struct RecordMember : MemberObject {
-    TransformRecord* rec;             // 0x90
+    EffectSpawnerRecord* rec;   // 0x90: shared with its copies (CopyRecordMember counts them; GetOwnedSpawnRecord makes it its own before a change)
     s32 id94;               // 0x94
     s32 id98;               // 0x98
     u8 pad9C[0xA0 - 0x9C];
@@ -179,7 +153,6 @@ typedef char check_HoldingMember[sizeof(HoldingMember) == 0xD0 ? 1 : -1];
 typedef char check_AimSpot[sizeof(AimSpot) == 0xA0 ? 1 : -1];
 typedef char check_HookSpot[sizeof(HookSpot) == 0xC0 ? 1 : -1];
 typedef char check_AimSpotList[sizeof(AimSpotList) == 0x10 ? 1 : -1];
-typedef char check_Rec79[sizeof(TransformRecord) == 0x200 ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitTransformObject(TransformObject* self);                       // 0x73 slot 0
@@ -201,6 +174,6 @@ void InitHoldingMember(HoldingMember* self);                       // 0x7A slot 
 void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other); // 0x7A slot 13
 void ResolveHoldingMemberTargets(HoldingMember* self);                       // 0x7A slot 15
 void SendMessageAfterDelay(HoldingMember* self, void* message);        // 0x7A slot 27
-TransformRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own);            // the record, made the object's own first
+EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own);            // the record, made the object's own first
 
 #endif

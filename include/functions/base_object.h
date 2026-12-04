@@ -11,7 +11,7 @@ struct ConeVolume;
 struct LinePoints;
 struct ObjectCallback;
 struct Quad16;
-struct R11B008Node;
+struct ScriptValueNode;
 struct U64P;
 struct World;
 
@@ -45,7 +45,7 @@ s32 MatchesObjectId(BaseObject* self, s32 id);
 s32 GetAliasId(BaseObject* self);
 s32 GetEffectiveObjectId(BaseObject* a);
 void GetObjectAliasId(BaseObject* self, s32* out);
-void RunScriptEventHandler(BaseObject* self, s32 key, R11B008Node* list);
+void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list);
 s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* out);
 void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out);
 void SetExtraObjectPropertyBool(BaseObject* a0, s32 a1, s32 a2);

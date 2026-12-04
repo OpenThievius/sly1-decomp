@@ -89,7 +89,7 @@ struct BaseObject;
 
 
 
-extern Quad219C g_unitXQuad;
+extern EffectQuad g_unitXQuad;
 
 
 
@@ -726,18 +726,18 @@ void StepWalkerCollider(WalkerCollider* self, f32 dt)
 
 // What func_001A4538 moves: a walker's point (+0x630), and a contact record's normal (+0x80)
 // with its entries of 0x40 bytes, each with a point at +0x30.
-struct Walker_001A4538 {
+struct WalkerPointView {
     u8 pad0[0x630];
     Vec4 point;            // 0x630
 };
 
-struct ContactEntry_001A4538 {
+struct ContactPointEntry {
     u8 pad0[0x30];
     Vec4 point;            // 0x30
 };
 
-union Contact_001A4538 {
-    ContactEntry_001A4538 entries[1];   // 0x00
+union ContactPoints {
+    ContactPointEntry entries[1];   // 0x00
     struct {
         u8 pad0[0x80];
         Vec4 normal;       // 0x80
@@ -746,7 +746,7 @@ union Contact_001A4538 {
 
 // Slot 0x104 of the walker collider: unless its attachment is animation-driven, removes from the
 // contact point the part of its drive along the contact normal.
-void ResolveWalkerColliderContact(Walker_001A4538* self, Contact_001A4538* c, s32 i)
+void ResolveWalkerColliderContact(WalkerPointView* self, ContactPoints* c, s32 i)
 {
     if (HasAnimationDrivenAttachment((SwitchedCollider*)self) == 0) {
         Vec4* p = &c->entries[i].point;

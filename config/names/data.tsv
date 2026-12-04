@@ -987,8 +987,8 @@ D_002636E0	g_phaseSoundInitial4	record InitPlayer copies whole into phaseSoundSt
 D_002636F0	g_ledgeHandOffsetInitial	vector InitPlayer copies into ledgeHandOffset
 D_00263700	g_playerGravityScale	passed to SetTurningColliderGravityScale in the player's start-up
 D_00263704	g_playerMass	passed to SetColliderMass in the player's start-up
-D_00263710	g_caneTrailSpeedAlphaCurve	(-1.5, 0.001, 0): StartPlayer copies it into f1560, +0x40 of the cane trail ring at 0x1520 (TrailRing::poly40, a new point's alpha over the trail's speed)
-D_00263720	g_caneTrailAgeAlphaCurve	(1, -4, 0): StartPlayer copies it into f1570, +0x50 of the cane trail ring (TrailRing::poly, the alpha curve over a point's age)
+D_00263710	g_caneTrailSpeedAlphaCurve	(-1.5, 0.001, 0): StartPlayer copies it into trailSpeedAlpha, +0x40 of the cane trail ring at 0x1520 (TrailRing::poly40, a new point's alpha over the trail's speed)
+D_00263720	g_caneTrailAgeAlphaCurve	(1, -4, 0): StartPlayer copies it into trailAgeAlpha, +0x50 of the cane trail ring (TrailRing::poly, the alpha curve over a point's age)
 D_00263730	g_playerTiltRampProfile	the RampProfile ApproachValueClampingVelocity uses for the tilt speed in ApplyPlayerDefaultSteering
 D_00263740	g_steeringRampProfileSlow	RampProfile blended toward D_00263750 by ground-speed fraction t in ApplyPlayerDefaultSteering; used alone off the ground (comment there)
 D_00263750	g_steeringRampProfileFast	the other end of the BlendRamp in ApplyPlayerDefaultSteering (t grows with speed)
@@ -1009,7 +1009,7 @@ D_002637D8	g_motionLookaheadTime	the time step (0.1 s) TransformPointAtTime move
 D_002637DC	g_followPullRange	distance divisor (1000) clamped to 1 before the EvalCurve3 of the pull strength; also scales the turn input (player.cpp 1389, 1419)
 D_002637E0	g_followPullOffset	20: PosePlayerTargetPart sets the rig attachment's x and y to the horizontal motion of what the player rides (in the heading frame) normalised, times it, times the pull factor g of g_followPullCurve
 D_002637E4	g_followPullDrop	-7.5: the z of the same rig attachment offset is it times g (PosePlayerTargetPart)
-D_002637E8	g_followPullArmScale	{0.5, 0}: PosePlayerTargetPart with no cane mode gives the two arm attachments (f2504 on armPartA, f2508 on armPartB) the rig attachment offset times [0]
+D_002637E8	g_followPullArmScale	{0.5, 0}: PosePlayerTargetPart with no cane mode gives the two arm attachments (armAttachmentA on armPartA, armAttachmentB on armPartB) the rig attachment offset times [0]
 D_002637F0	g_followPullCurve	EvalCurve3 curve of the clamped distance ratio, giving the pull factor g (player.cpp 1419)
 D_00263800	g_railWalkAttackRigOffset	(-20, 5, -25): PosePlayerTargetPart on a rail that does not slide, in PLAYER_CANE_MODE_ATTACK_A/B: the rig pose source's offset before it is turned about g_railWalkAttackRigPivot by the feet's tilt
 D_00263810	g_railWalkAttackRigAngles	(0, -0.6, 0.5): the Euler angles PosePlayerTargetPart gives BuildEulerRotationMatrix for the rig pose source in the same case
@@ -1095,12 +1095,12 @@ D_00263E40	g_entrySubState2Delay	0.2: seconds in subState 2 before the entry que
 D_00263E44	g_entrySubState3Delay	0.5: seconds in subState 3 before the entry queue lets the player pick a target
 D_00263E50	g_jumpSubStateDuration	0.15: UpdatePlayerInAir moves PLAYER_SUBSTATE_JUMP on to JUMP_RISE once g_gameTime - subStateStartTime exceeds it (to FALL sooner when falling)
 D_00263E54	g_airFaceVelocitySpeed	300: UpdatePlayerInAir with no cane mode (sub-states other than 0, 7, 8, 12, 13) turns the heading to the velocity when the horizontal speed is over it
-D_00263E58	g_airAccelGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the force along the horizontal velocity when the wanted ground velocity v2290 is ahead of the current speed
-D_00263E5C	g_airBrakeGain	3.5: StepPlayerInAir, sub-states other than JUMP: the gain of that force when v2290 is behind the current speed
-D_00263E60	g_airSideGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the sideways force toward v2290
-D_00263E64	g_jumpAirAccelGain	60: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the force along the velocity when v2290 is ahead of the current speed
-D_00263E68	g_jumpAirBrakeGain	20: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of that force when v2290 is behind
-D_00263E6C	g_jumpAirSideGain	10: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the sideways force toward v2290
+D_00263E58	g_airAccelGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the force along the horizontal velocity when the wanted ground velocity steerDirection is ahead of the current speed
+D_00263E5C	g_airBrakeGain	3.5: StepPlayerInAir, sub-states other than JUMP: the gain of that force when steerDirection is behind the current speed
+D_00263E60	g_airSideGain	2.5: StepPlayerInAir, sub-states other than JUMP: the gain of the sideways force toward steerDirection
+D_00263E64	g_jumpAirAccelGain	60: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the force along the velocity when steerDirection is ahead of the current speed
+D_00263E68	g_jumpAirBrakeGain	20: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of that force when steerDirection is behind
+D_00263E6C	g_jumpAirSideGain	10: StepPlayerInAir in PLAYER_SUBSTATE_JUMP: the gain of the sideways force toward steerDirection
 D_00263E70	g_jumpStickFullWindow	0.07: UpdatePlayerInAir, jumpStickPhase 0: when the stick has not reached full within it of jumpStartTime, steerKeepsDirection is set
 D_00263E74	g_jumpStickTapDuration	0.3: UpdatePlayerInAir, jumpStickPhase 1: releasing a full stick held for less than it (since stickFullTime) sets steerKeepsDirection
 D_00263E78	g_airFallSpeedLimit	-750: StepPlayerInAir (not LAUNCHED) adds a lift when v150.z is under it * sqrt(gravityScale)
@@ -1109,7 +1109,7 @@ D_00263E80	g_jumpKind1SpeedBase	700: ComputePlayerJumpVelocity z = it * sqrt(gra
 D_00263E84	g_jumpApexHeight	245: ComputePlayerJumpVelocity (kinds 0 and 2) aims for an apex this far above the ground contact point
 D_00263E88	g_jumpKind3SpeedBase	900: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 3
 D_00263E8C	g_jumpKind4SpeedBase	800: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 4
-D_00263E90	g_launchedVelocityGain	(0, 5, 0): StepPlayerInAir in PLAYER_SUBSTATE_LAUNCHED passes it as the velocity gain of SteerColliderTowardPosition toward v2290 plus the stick's offset
+D_00263E90	g_launchedVelocityGain	(0, 5, 0): StepPlayerInAir in PLAYER_SUBSTATE_LAUNCHED passes it as the velocity gain of SteerColliderTowardPosition toward steerDirection plus the stick's offset
 D_00263EA0	g_diveCollectionVelocityGain	(0, 10, 0): StepPlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION passes it as the velocity gain of SteerColliderTowardPosition toward zero (then straight down after marker 0x1BA)
 D_00263EB0	g_doubleJumpLeapDelay	{0.4}: ControlPlayerInAir in PLAYER_SUBSTATE_DOUBLE_JUMP looks for a leap target only once g_gameTime - subStateStartTime passes [0]
 D_00263EC0	g_probeSegmentEndpoints	22 points (11 pairs) TestProbeSegmentsAgainstColliders transforms by the probe matrix two at a time (player_state2.cpp 467)
@@ -1348,7 +1348,7 @@ D_0026B898	g_soundStateSoundIds	two sound ids (688, 689) SetSoundStateObjectStat
 D_0026B8A0	g_objectCreatorLinks	the one-entry ObjectLink table LoadObjectCreator resolves
 D_0026B8B0	g_padPatterns	eleven 0x104-byte entries (count then pairs of two bytes and a delay float) indexed by func_001A7CE8 only
 D_0026C3DC	g_padPatternSetting	0 to 3: written by func_001A7E70 and func_001A7F50, read by func_001A7E90 and func_001A7EE8; no other reader in src
-D_0026C3E0	g_elementPlaces	the array of 20-byte placement records (T217D_Place) func_001AAB60 and InstallScreenElements read, one per screen element in the order of D_002486B0
+D_0026C3E0	g_elementPlaces	the array of 20-byte placement records (ElementPlace) func_001AAB60 and InstallScreenElements read, one per screen element in the order of D_002486B0
 D_0026C6C8	g_livesCaption	screen element 3, the counter caption InitCounterCaption points at g_saveData->lives; CollectExtraLife and CollectCoin show it when a life is added
 D_0026C948	g_clueBottleCaption	screen element 4, the counter caption InitCounterCaption points at the level's clueBottlesFound out of World::clueBottleCount
 D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCaption points at g_currentEpisode->keysFound; SetTreasureKeyState shows it when a treasure key is picked up

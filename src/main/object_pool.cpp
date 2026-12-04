@@ -1381,7 +1381,7 @@ void DrawScreenElements(void)
 // clock, its size, and its position at the hidden spot.
 void InitScreenElement(ScreenElement* self, s32 index)
 {
-    self->place = (T217D_Place*)((u8*)&g_elementPlaces + index * 20);
+    self->place = (ElementPlace*)((u8*)&g_elementPlaces + index * 20);
     self->outTime = 0.25f;
     self->inTime = 0.25f;
     self->clock = &g_elapsedTime;

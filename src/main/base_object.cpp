@@ -85,7 +85,7 @@ struct __attribute__((packed)) PairValuePayload { u64 v; };
 extern u8 g_markStacks[];
 
 struct MarkStacks;
-void AddMarkRootList(MarkStacks* self, R11B008List* list);
+void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list);
 
 void CopyMemory(void* dst, void* src, u32 size);
 
@@ -112,9 +112,9 @@ void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
 
 
 
-struct T219CHook;
+struct EffectEndHook;
 struct World;
-void ReleaseCallRecords(World* self, T219CHook* node);
+void ReleaseCallRecords(World* self, EffectEndHook* node);
 
 
 
@@ -140,7 +140,7 @@ void SetScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
 
 void* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
 
-void* EvalScriptBody(ScriptValue* ret, R11B008Node* list, ScriptScope* scope);
+void* EvalScriptBody(ScriptValue* ret, ScriptValueNode* list, ScriptScope* scope);
 
 extern const s32 g_scriptEventOffsets[];
 extern s32 g_scriptEventPairs[];
@@ -160,7 +160,7 @@ struct LinePoints { f32 x; f32 y; };
 
 
 
-struct Quad_001B4580;
+struct ColorQuad;
 
 
 
@@ -364,8 +364,8 @@ void CloneObject(BaseObject* self, BaseObject* src)
 void CopyObjectData(BaseObject* self, BaseObject* src)
 {
     if (src->keyedList != 0) {
-        R11B008List* p = NewKeyedList();
-        CopyKeyedList((R11B008List*)src->keyedList, p);
+        KeyedScriptValueList* p = NewKeyedList();
+        CopyKeyedList((KeyedScriptValueList*)src->keyedList, p);
         self->keyedList = p;
         AddMarkRootList((MarkStacks*)g_markStacks, p);
     }
@@ -415,7 +415,7 @@ test:
     }
     *link = node->next;
     node->next = 0;
-    ReleaseCallRecords(mgr, (T219CHook*)node);
+    ReleaseCallRecords(mgr, (EffectEndHook*)node);
 }
 
 // Registers a callback (function and context) on the object.
@@ -514,7 +514,7 @@ void GetObjectAliasId(BaseObject* self, s32* out)
 // passes it on unchanged): TriggerScriptEvent queues the call with the list's address in that word
 // (or 0), so the word is a pointer here. AppendQueuedCall takes its words as s32 because the other
 // queued calls (all but this one) pass plain integers; on a 64-bit build the word is a hazard.
-void RunScriptEventHandler(BaseObject* self, s32 key, R11B008Node* list)
+void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
 {
     ScriptValue q0;
     ScriptValue q1;
@@ -538,7 +538,7 @@ void RunScriptEventHandler(BaseObject* self, s32 key, R11B008Node* list)
     AssignScriptValue(&q2, &q3);
     DestroyScriptValue(&q3, 2);
     if (list != 0) {
-        R11B008Node* it = list;
+        ScriptValueNode* it = list;
         ScriptParam* l = rec->params->head;
         do {
             DefineScriptVariable(&q3, slot, l->name, it);
@@ -548,7 +548,7 @@ void RunScriptEventHandler(BaseObject* self, s32 key, R11B008Node* list)
             l = l->next;
         } while (it != 0);
     }
-    EvalScriptBody(&q3, (R11B008Node*)rec->body, slot);
+    EvalScriptBody(&q3, (ScriptValueNode*)rec->body, slot);
     AssignScriptValue(&q2, &q3);
     DestroyScriptValue(&q3, 2);
     DestroyScriptValue(&q2, 2);
@@ -613,7 +613,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* out)
                     c->queuedCallHead = 0;
                 }
                 n->next = 0;
-                ReleaseCallRecords(self->world, (T219CHook*)n);
+                ReleaseCallRecords(self->world, (EffectEndHook*)n);
                 return 1;
             }
         }
@@ -904,7 +904,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
     UsePacketBufferMemory(&w, 0x20, self->packet);
     Vec4 c;
     if (0.0001f < self->hsv.z) {
-        ConvertHsv255ToRgb255((Quad_001B4580*)&self->hsv, (f32*)&c);
+        ConvertHsv255ToRgb255((ColorQuad*)&self->hsv, (f32*)&c);
         Vu0::Q(c) = Vu0::MulX(Vu0::Q(c), Vu0::Scalar(1.0f / self->hsv.z));
     } else {
         Vu0::Q(c) = Vu0::Zero();
@@ -1169,12 +1169,12 @@ void GetConeVolumeSecondLevel(ConeVolume* self, f32* out)
 void SetConeVolumeColorRgb(ConeVolume* self, void* a1)
 {
     Quad16 q;
-    ConvertRgb255ToHsv255((Quad_001B4580*)a1, (f32*)&q);
+    ConvertRgb255ToHsv255((ColorQuad*)a1, (f32*)&q);
     SetConeVolumeColor(self, &q);
 }
 
 // Writes the cone volume's colour, stored as HSV, into out as RGB (0..255).
 void GetConeVolumeColorRgb(u8* self, f32* out)
 {
-    ConvertHsv255ToRgb255((Quad_001B4580*)&((ConeVolume*)self)->hsv, out);
+    ConvertHsv255ToRgb255((ColorQuad*)&((ConeVolume*)self)->hsv, out);
 }

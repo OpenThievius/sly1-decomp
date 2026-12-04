@@ -6,10 +6,9 @@ struct Obj_16B520_eu { u8 pad0[0x56C]; s32 field56C; };
 void RestoreSelectionCaptionCamera(Obj_16B520_eu* self)
 {
     if (self->field56C != 0) {
-        void* p = FindFirstObjectByIdMode4(g_currentWorld, 0x4FD, 0);
+        LookupObject* p = (LookupObject*)FindFirstObjectByIdMode4(g_currentWorld, 0x4FD, 0);
         if (p != 0) {
             PushObjectCameraController(p);
         }
     }
 }
-

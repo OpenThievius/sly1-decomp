@@ -335,9 +335,9 @@ void PopFontScale(Font* font);
 // and the text aligned in it.
 void DrawFramedText(SprintCaption* self)
 {
-    T217D_Word tmp;
+    S32P tmp;
     LayoutBuilder out;
-    T217D_Word slot;
+    S32P slot;
     u8 loc[0xB0];
 
     if (self->text[0] != 0) {
@@ -356,10 +356,10 @@ void DrawFramedText(SprintCaption* self)
 
         FrameStyle* h = (FrameStyle*)self->frame;
         if (h != 0) {
-            slot = *(T217D_Word*)&h->color;
+            slot = *(S32P*)&h->color;
             ((u8*)&h->color)[3] = (u8)((f32)((u8*)&h->color)[3] * self->blend);
             FrameFont::Draw(self->frame, &out, &g_gsPacketWriter);
-            *(T217D_Word*)&((FrameStyle*)self->frame)->color = slot;
+            *(S32P*)&((FrameStyle*)self->frame)->color = slot;
         }
         InitTextReader((TextReader*)loc, &self->text[0], self->font);
         DrawAlignedText((TextReader*)loc, &out, 0, &g_gsPacketWriter);

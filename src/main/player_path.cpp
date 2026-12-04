@@ -33,13 +33,6 @@ float g_pathTurnThreshold = 0.400000006f;
 float g_pathPlaceStep[2] = {10.0f, 0.0f};
 float g_pathVelocityRamp[4] = {1500.0f, 0.0f, 0.5f, 0.0f};
 
-struct TwoEntryBlendEntry {
-    u8 pad0[4];
-    void* p4;
-    u8 pad8[4];
-    f32 fC;
-};
-
 struct BlendAnimation;
 struct Collider;
 
@@ -49,22 +42,22 @@ struct Collider;
 void CreatePlayerTwoEntryBlend(Player* self)
 {
     f32 out[4];
-    TwoEntryBlendEntry* e = (TwoEntryBlendEntry*)self->f103C;
+    PlayerBlendEntry* e = self->pathBlendEntries;
     s32 i = 1;
     do {
-        SampleAnimationFrameChain((BlendAnimationView*)e->p4, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, 0, 0, (Vec4*)out, 0);
-        e->fC = out[2];
+        SampleAnimationFrameChain((BlendAnimationView*)e->anim, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, 0, 0, (Vec4*)out, 0);
+        e->speed = out[2];
         e++;
         i--;
     } while (i >= 0);
-    BuildCombinedBlendAnimation(self, 0x10, 2, self->f103C, 0, 0, 0, (BlendAnimation**)&self->pathBlendItem);
-    SampleAnimationFrameChain((BlendAnimationView*)self->f1064, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, (Vec4*)&self->v23E0, 0, 0, 0);
-    SampleAnimationFrameChain((BlendAnimationView*)self->f1064, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, (Vec4*)&self->f23F0, 0, 0, 0);
-    f32 avg = (self->f23E0 + self->f23F0) * 0.5f;
-    self->f23F4 = 0.0f;
-    self->f23E4 = 0.0f;
-    self->f23F0 = avg;
-    self->f23E0 = avg;
+    BuildCombinedBlendAnimation(self, 0x10, 2, (u8*)self->pathBlendEntries, 0, 0, 0, (BlendAnimation**)&self->pathBlendItem);
+    SampleAnimationFrameChain((BlendAnimationView*)self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->armPartA, (PlacedObject*)self, 1, &self->climbHandPoint, 0, 0, 0);
+    SampleAnimationFrameChain((BlendAnimationView*)self->pathIdleAnim, 0.0f, 1.0f, (PlacedObject*)self->linkPartB, (PlacedObject*)self, 1, &self->climbFootPoint, 0, 0, 0);
+    f32 avg = (self->climbHandPoint.x + self->climbFootPoint.x) * 0.5f;
+    self->climbFootPoint.y = 0.0f;
+    self->climbHandPoint.y = 0.0f;
+    self->climbFootPoint.x = avg;
+    self->climbHandPoint.x = avg;
 }
 
 // v made unit length, or fallback when shorter than 0.0001, as an if with the fallback in its
@@ -383,7 +376,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     }
     rev = self->pathFlipped;
     if (0.01f < amount) {
-        vel = (1.0f - amount) * self->blend103C[0].speed + amount * self->blend103C[1].speed;
+        vel = (1.0f - amount) * self->pathBlendEntries[0].speed + amount * self->pathBlendEntries[1].speed;
         if (state == 0x1A) {
             vel = -vel;
         }
@@ -396,7 +389,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     }
     PathRamp ramp;
     k = g_pathSpeedEaseRate * g_gameClock.dt;
-    ramp.rate = __builtin_fabsf(self->blend103C[1].speed);
+    ramp.rate = __builtin_fabsf(self->pathBlendEntries[1].speed);
     ramp.f04 = 0.0f;
     ramp.f08 = 0.2f;
     self->pathSpeedEased = -k * vel / ramp.rate + (1.0f - k) * self->pathSpeedEased;
@@ -423,12 +416,12 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         state = 0x18;
         SetPlayerPadSelectMode(self, -1);
     } else {
-        amount = (__builtin_fabsf(vel) - __builtin_fabsf(self->blend103C[0].speed)) /
-                 (__builtin_fabsf(self->blend103C[1].speed) - __builtin_fabsf(self->blend103C[0].speed));
+        amount = (__builtin_fabsf(vel) - __builtin_fabsf(self->pathBlendEntries[0].speed)) /
+                 (__builtin_fabsf(self->pathBlendEntries[1].speed) - __builtin_fabsf(self->pathBlendEntries[0].speed));
         amount = ClampBetween(amount, 0.0f, 1.0f);
-        self->blend103C[1].weight = amount;
-        self->blend103C[0].weight = 1.0f - amount;
-        SetBlendItemWeights((BlendAnimationView*)self->pathBlendItem, 0x10, 2, self->f103C);
+        self->pathBlendEntries[1].weight = amount;
+        self->pathBlendEntries[0].weight = 1.0f - amount;
+        SetBlendItemWeights((BlendAnimationView*)self->pathBlendItem, 0x10, 2, self->pathBlendEntries);
     }
     SetPlayerState(self, PLAYER_STATE_CLIMB, state);
 }
@@ -471,7 +464,7 @@ void PinPlayerToPath(Player* self)
     TransformDirectionBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &dir, &dir);
     Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(dir), *(const u128*)&g_unitZVector));
     BuildPerpendicularPair(&dir, perp, &g_unitXVector, &g_unitZVector);
-    TransformPointBetweenFrames(self, 0, &self->v23E0, &local);
+    TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &local);
     Vu0::Q(delta) = Vu0::Sub(Vu0::Add(Vu0::Q(local), Vu0::Q(self->pathPoseOffset)), Vu0::Q(pos));
     CreatePooledContact(self, path->parent, &local, &perp[0], Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(perp[0]))), 0xB, 0, 0, row);
     CreatePooledContact(self, path->parent, &local, &perp[1], Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(perp[1]))), 0xB, 0, 0, row);
@@ -529,7 +522,7 @@ void SetPlayerPath(Player* self, TargetVector* path)
         path->curve->vt->m02(path->curve, self->aimCurvePos, &pos, 0);
     }
     TransformPointBetweenFrames((PlacedObject*)path->parent, self, &pos, &local);
-    Vu0::Q(local) = Vu0::Sub(Vu0::Q(local), Vu0::Q(self->v23E0));
+    Vu0::Q(local) = Vu0::Sub(Vu0::Q(local), Vu0::Q(self->climbHandPoint));
     TransformPointBetweenFrames(self, 0, &local, &world);
     self->desc02()->m1D(self, &world);
     SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);

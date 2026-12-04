@@ -95,7 +95,7 @@ void SetTurningColliderLinkFlag(TurningCollider* self, s32 a1)
 {
     PlacedObject* h = (PlacedObject*)self->armPartB;
     if (h != 0) {
-        Rec2195_224* s = h->linkRecord;
+        LinkRecord* s = h->linkRecord;
         if (s != 0 && (s->flags & 0x20) != 0) {
             if (a1 != 0) s->linkFlags |= 2;
             else s->linkFlags &= ~2;
@@ -103,7 +103,7 @@ void SetTurningColliderLinkFlag(TurningCollider* self, s32 a1)
     }
     PlacedObject* v = (PlacedObject*)self->armPartA;
     if (v != 0) {
-        Rec2195_224* s = v->linkRecord;
+        LinkRecord* s = v->linkRecord;
         if (s != 0 && (s->flags & 0x20) != 0) {
             if (a1 != 0) s->linkFlags |= 2;
             else ((PlacedObject*)self->armPartB)->linkRecord->linkFlags &= ~2;
@@ -133,7 +133,7 @@ void BuildPartProbeTowardLink(void* unused0, PlacedObject* self, void* unused2, 
     Vec4 pos;
     Vec4 dir;
     out->active = 0;
-    Rec2195_224* rec = obj->linkRecord;
+    LinkRecord* rec = obj->linkRecord;
     if (rec != 0 && (rec->flags & 0x20) != 0) {
         TransformPointBetweenFrames(obj, 0, (Vec4*)&rec->q60[0], &pos);
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(((PlacedObject*)obj->linkRecord->linkParent)->v140));

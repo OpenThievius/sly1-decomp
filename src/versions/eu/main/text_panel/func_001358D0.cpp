@@ -10,7 +10,7 @@ struct PanelMarkers_1358D0_eu {
     u8 pad5CC[0x5DC - 0x5CC];
     s32 countA;                 // 0x5DC
     s32 count;                  // 0x5E0
-    T217D_440_Marker markers[31]; // 0x5E4
+    CaptionMarker markers[31]; // 0x5E4
 };
 
 void CollectPanelEntriesOfClass(PanelMarkers_1358D0_eu* self, s32 kind, void* a2, void* a3, s32 limit, s32 a5, f32 range)

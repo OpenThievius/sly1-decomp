@@ -409,7 +409,7 @@ void GetSwitchedColliderInteractFlags(void*, void*, InteractFlags* out)
 void ShowTypedTextCaptionBox(SwitchedCollider* self, void* value)
 {
     CaptionBox* block = &g_typedTextCaptionBox;
-    ((T217D_Ptr*)&block->child)->v = value;
+    ((PtrP*)&block->child)->v = value;
     PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
 }
 

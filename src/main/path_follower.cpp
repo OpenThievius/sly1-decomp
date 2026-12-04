@@ -64,6 +64,9 @@
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
+#include "point_object.h"
+#include "attached_set.h"
+#include "effect_spawner.h"
 struct ContactPair;
 struct PlacedObject;
 
@@ -329,7 +332,6 @@ struct Oscillator;
 struct TreeNode03;
 s32 ProbeColliderBelowPoint(Player* self, Collider* col, Vec4* out);
 typedef s32 (*PrepareHitFn)(Collider* self, s32 a, HitRequest* msg);
-typedef void (*HitFn)(Collider* self, HitMessage* msg);
 
 // For the player standing on an object (f2438): tests whether the player's feet are inside its
 // plane tree (following any oscillator), sends the object a message when the player lands, and
@@ -338,8 +340,8 @@ typedef void (*HitFn)(Collider* self, HitMessage* msg);
 void NotifyPlayerGroundObject(Player* self)
 {
     u32 i;
-    // the object's class is not known (a subclass of Collider)
-    if (self->containingCollider != 0 && *(s32*)((u8*)self->containingCollider + 0x58C) != 0) {
+    // the player rides an attached set (message 10 names it; HandleAttachedSetNotification's 11 releases it)
+    if (self->containingCollider != 0 && ((AttachedSet*)self->containingCollider)->isWater != 0) {
         Vec4 p;
         Vec4 moved;
         p = self->v140;
@@ -371,31 +373,30 @@ void NotifyPlayerGroundObject(Player* self)
     f32 fresh = 0.05f;
     for (i = 0; i < 8; i++) {
         HitStamp* rec = &self->hitStamps[i];
-        Collider* obj = rec->obj;
+        MemberObject* obj = rec->obj;
         if (obj == 0) {
             continue;
         }
         if (g_gameClock.time - rec->time < fresh) {
             continue;
         }
-        Collider* list[8];
+        MemberObject* list[8];
         s32 count;
         if (IsObjectOfKind(obj, 0x78) != 0) {
-            CopyMemory(list, (u8*)&obj->save94, 0x20);
-            count = obj->save90;
+            CopyMemory(list, (u8*)((MemberGroup*)obj)->members, 0x20);
+            count = ((MemberGroup*)obj)->count;
         } else {
             list[0] = obj;
             count = 1;
         }
         for (s32 j = 0; j < count; j++) {
-            Collider* o = list[j];
+            RecordMember* o = (RecordMember*)list[j];
             Vec4 lo;
             Vec4 hi;
             s32 hit = 0;
             GetObjectWorldPosition(o, &lo);
-            // the object's class is not known
-            hi = *(Vec4*)((u8*)o + 0x40);
-            TransformPointAtTime((PlacedObject*)((BaseObject*)obj)->parent, 0, g_gameClock.dt, &hi, 0, 0, 0);
+            hi = o->pos;
+            TransformPointAtTime((PlacedObject*)obj->parent, 0, g_gameClock.dt, &hi, 0, 0, 0);
             if (out.z <= lo.z) {
                 if (hi.z <= out.z) {
                     hit = 1;
@@ -408,14 +409,12 @@ void NotifyPlayerGroundObject(Player* self)
                 m.v20 = lo;
                 m.v20.z = out.z;
                 m.kind = 4;
-                // the object's class is not known
-                u8* e = *(u8**)((u8*)o + 0x90);
-                // the object's class is not known
-                if (*(s32*)(e + 0x120) == 1 && *(s32*)(e + 0x1B0) == 2) {
+                EffectSpawnerRecord* e = o->rec;
+                if (e->effectMode == 1 && e->effectKind == 2) {
                     m.kind = 0x24;
                     m.source = self->containingCollider;
                 }
-                ((HitFn*)o->desc)[31](o, &m);
+                o->desc->m1B(o, &m);
                 rec->time = g_gameClock.time;
             }
         }
@@ -857,8 +856,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         Vec4 accel;
         Vec4 spin;
         s32 front = (s32)i < 2;
-        // the object's class is not known
-        a = *(Vec4*)((u8*)s->obj8 + 0x40);
+        a = *(Vec4*)&s->startPoint->pos;
         a.z -= front ? self->frontWheelRadius : self->rearWheelRadius;
         TransformPointBetweenFrames(self, 0, &a, &a);
         b = s->obj->v190;

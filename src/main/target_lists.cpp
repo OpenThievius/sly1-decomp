@@ -499,13 +499,13 @@ void InitListedCollisionPart(ListedCollisionPart* self)
 // when missing) and sets its first three rows to the identity.
 void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream)
 {
-    Rec2195_224* b;
+    LinkRecord* b;
     Quad16* dst;
     Quad16* src;
 
     LoadCollider(self, stream);
     if (self->linkRecord == 0) {
-        self->linkRecord = (Rec2195_224*)AllocateZeroedFrontMemory(0xC0);
+        self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(0xC0);
 
     }
     b = self->linkRecord;

@@ -138,7 +138,7 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* n, Vec4* out, f32* ou
 }
 
 // The part of the player func_0017BB78 aims: a position, a time, the aim and the mark it leaves.
-struct Aim_0017BB78 {
+struct AimedPlayerView {
     u8 pad0[0x100];
     Vec4 pos;              // 0x100
     u8 pad110[0x554 - 0x110];
@@ -153,7 +153,7 @@ struct Aim_0017BB78 {
 // given, aims the player at the node's anchor, 125 units above it.
 void SetEntryQueueTargetNode(EntryQueue* self, BaseObject* target)
 {
-    Aim_0017BB78* p = (Aim_0017BB78*)self->player;
+    AimedPlayerView* p = (AimedPlayerView*)self->player;
     if (self->aimTarget != 0) {
         Vu0::Q(p->mark) = Vu0::Sub(Vu0::Q(p->aim), Vu0::Q(p->pos));
         p->targeting = 0;
@@ -348,7 +348,7 @@ void StartNextQueueEntry(EntryQueue* self)
             p->heading = h;
             p->stickHeading = h;
         }
-        p->f2250 = e->value10;
+        p->landHard = e->value10;
         break;
     }
     case 9: {

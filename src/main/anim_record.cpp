@@ -86,7 +86,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 FloatRemainder(f32 x, f32 y);
 void* AllocateZeroedFrontMemory(s32 size);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct __attribute__((aligned(16))) Quad_001B4580 { f32 v[4]; };
+struct __attribute__((aligned(16))) ColorQuad { f32 v[4]; };
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 extern const Fn_Table g_frameRunAnimatorMethods[];
@@ -690,7 +690,7 @@ static inline f32 ClampTo(f32 v, f32 lo, f32 hi)
 // Converts a colour from hue (degrees, 0 to 360, negative for none), saturation and value (0 to 1)
 // in hsv to red, green and blue (0 to 1) in rgb. With no saturation the result is the grey of the
 // value.
-void ConvertHsvToRgb(Quad_001B4580* hsv, Quad_001B4580* rgb)
+void ConvertHsvToRgb(ColorQuad* hsv, ColorQuad* rgb)
 {
     f32 h;
     if (0.0f <= hsv->v[0]) {
@@ -736,25 +736,25 @@ void ConvertHsvToRgb(Quad_001B4580* hsv, Quad_001B4580* rgb)
 
 // Converts a colour from hue, saturation, value (the last two 0 to 255) to red, green, blue (0 to
 // 255).
-void ConvertHsv255ToRgb255(Quad_001B4580* src, f32* dst)
+void ConvertHsv255ToRgb255(ColorQuad* src, f32* dst)
 {
-    Quad_001B4580 tmp = *src;
+    ColorQuad tmp = *src;
     tmp.v[1] = tmp.v[1] * 0.003921569f;
     tmp.v[2] = tmp.v[2] * 0.003921569f;
-    ConvertHsvToRgb(&tmp, (Quad_001B4580*)dst);
+    ConvertHsvToRgb(&tmp, (ColorQuad*)dst);
     dst[0] = dst[0] * 255.0f;
     dst[1] = dst[1] * 255.0f;
     dst[2] = dst[2] * 255.0f;
 }
 
-void ConvertRgbToHsv(Quad_001B4580* p, f32* dst);
+void ConvertRgbToHsv(ColorQuad* p, f32* dst);
 
 // Converts a colour from red, green, blue (0 to 255) to hue, saturation, value with the last two
 // scaled to 0 to 255.
-void ConvertRgb255ToHsv255(Quad_001B4580* src, f32* dst)
+void ConvertRgb255ToHsv255(ColorQuad* src, f32* dst)
 {
-    Quad_001B4580 tmp;
-    Quad_001B4580 k;
+    ColorQuad tmp;
+    ColorQuad k;
     Vu0::Q(k) = Vu0::FromFloat(0.003921569f);
     Vu0::Q(tmp) = Vu0::MulX(Vu0::Q(*src), Vu0::Q(k));
     ConvertRgbToHsv(&tmp, dst);

@@ -7,8 +7,8 @@
 #include "common.h"
 
 struct EntryPool;
+struct KeyedScriptValue;
 struct PoolEntryHeader;
-struct R11B008Key;
 struct TriplePayloadSlot;
 
 void InitEntryPool(EntryPool* p, s32 count, s32 size);
@@ -23,9 +23,9 @@ void* GetPoolEntryPayload(PoolEntryHeader* entry);
 PoolEntryHeader* GetPoolEntryHeader(u8* base);
 s32 IsPoolEntryUnmarked(void* payload);
 void MarkPoolEntryUsed(void* payload);
-void CopyKeyedValueChain(R11B008Key* a, R11B008Key* b, s32 c);
-R11B008Key* NewKeyedValue(void);
-void DestroyKeyedValue(R11B008Key* a);
+void CopyKeyedValueChain(KeyedScriptValue* a, KeyedScriptValue* b, s32 c);
+KeyedScriptValue* NewKeyedValue(void);
+void DestroyKeyedValue(KeyedScriptValue* a);
 void* AcquireVectorAPayload(void);
 s32 AddRefVectorAPayload(void* payload);
 void ReleaseVectorAPayload(void* payload);

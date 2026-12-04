@@ -8,6 +8,7 @@
 
 struct AngleBlendWeightCurve;
 struct Attachment;
+struct AttachmentMethods;
 struct AxisPositionCurve;
 struct AxisRotationCurve;
 struct AxisScaleCurve;
@@ -30,7 +31,6 @@ struct RotationCurve;
 struct RotationCurveKind2;
 struct ScaleCurve;
 struct Stream83;
-struct T2195_Vt;
 struct TangentWeightCurve;
 struct TiltValueAttachment;
 struct TrackFollowAttachment;
@@ -101,7 +101,7 @@ PositionCurve* CreatePositionCurve(s32 kind);
 RotationCurve* CreateRotationCurve(s32 kind);
 ScaleCurve* CreateScaleCurve(s32 kind);
 WeightCurve* CreateWeightCurve(u32 kind);
-Attachment* CreatePoseSource(World* root, PlacedObject* value, const T2195_Vt* table);
+Attachment* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table);
 Attachment* ClonePoseSource(Attachment* self, World* a, PlacedObject* b);
 void CopyPoseSource(Attachment* self, Attachment* src);
 void InitPoseSource(Attachment* self, PlacedObject* value);

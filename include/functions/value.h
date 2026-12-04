@@ -7,17 +7,17 @@
 #include "common.h"
 
 struct BufferedStream;
-struct R11AFC8;
-struct R11B008List;
-struct R11B008Node;
+struct KeyedScriptValueList;
 struct ScriptValue;
+struct ScriptValueNode;
+struct ScriptValueRecord;
 
 void* TakeZeroedPoolEntry(void);
-void CopyScriptValueChain(R11B008Node* src, R11B008Node* dst, s32 first);
-R11B008Node* NewScriptValueNode(void);
-void DestroyScriptValueNode(R11B008Node* self);
-void CopyScriptValueRecord(R11AFC8* src, R11AFC8* dst, s32 first);
-R11AFC8* NewScriptValueRecord(void);
+void CopyScriptValueChain(ScriptValueNode* src, ScriptValueNode* dst, s32 first);
+ScriptValueNode* NewScriptValueNode(void);
+void DestroyScriptValueNode(ScriptValueNode* self);
+void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 first);
+ScriptValueRecord* NewScriptValueRecord(void);
 ScriptValue* InitScriptValue(ScriptValue* self);
 ScriptValue* CopyConstructScriptValue(ScriptValue* self, const ScriptValue* src);
 void DestroyScriptValue(ScriptValue* self, s32 flags);
@@ -32,8 +32,8 @@ void SetScriptValueFloat(ScriptValue* self, f32 value);
 void SetScriptValueBool(ScriptValue* self, s32 flag);
 void SetScriptValuePointer(ScriptValue* self, void* p);
 void SetScriptValueIntB(ScriptValue* self, s32 value);
-void SetScriptValueChain(ScriptValue* self, R11B008Node* node);
-void SetScriptValueRecord(ScriptValue* self, R11AFC8* rec);
+void SetScriptValueChain(ScriptValue* self, ScriptValueNode* node);
+void SetScriptValueRecord(ScriptValue* self, ScriptValueRecord* rec);
 void SetScriptValueVectorA(ScriptValue* self, f32* v);
 void SetScriptValueMatrix(ScriptValue* self, f32* v);
 void SetScriptValueVectorB(ScriptValue* self, f32* v);
@@ -43,12 +43,12 @@ void SetScriptValuePointerB(ScriptValue* self, void* p);
 void SetScriptValueIntC(ScriptValue* self, s32 value);
 ScriptValue* ConvertScriptValueToInt(ScriptValue* out, const ScriptValue* in);
 ScriptValue* ConvertScriptValueToFloat(ScriptValue* out, const ScriptValue* in);
-R11B008Node* ReadScriptValueChain(BufferedStream* rd);
-ScriptValue* AddKeyedValue(ScriptValue* out, R11B008List* list, s32 key, const ScriptValue* value);
-ScriptValue* UpdateKeyedValue(ScriptValue* out, R11B008List* list, s32 key, const ScriptValue* value);
-s32 FindKeyedValue(R11B008List* list, s32 key, ScriptValue* out);
-void CopyKeyedList(R11B008List* self, R11B008List* out);
-R11B008List* NewKeyedList(void);
+ScriptValueNode* ReadScriptValueChain(BufferedStream* rd);
+ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value);
+ScriptValue* UpdateKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value);
+s32 FindKeyedValue(KeyedScriptValueList* list, s32 key, ScriptValue* out);
+void CopyKeyedList(KeyedScriptValueList* self, KeyedScriptValueList* out);
+KeyedScriptValueList* NewKeyedList(void);
 void InitScriptValuePools(void);
 void ShutDownScriptValuePools(void);
 

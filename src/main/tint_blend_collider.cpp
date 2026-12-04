@@ -318,7 +318,7 @@ void SimulateChain(ChainLink* self)
     for (i = first - 1; i < self->stepCount - 1; i++) {
         step = &self->steps[i];
         *(Vec*)&a = Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos));
-        Rec2195_224* rec = step->node->linkRecord;
+        LinkRecord* rec = step->node->linkRecord;
         if (rec != 0) {
             M = MulRotationValue(MulRotationValue(MulRotationValue(m, rec->m[1]), step->node->m1A0),
                                  step->node->linkRecord->m[0]);

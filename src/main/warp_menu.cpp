@@ -2097,7 +2097,7 @@ s32 ApplyHitToMzRubyDodgeCollider(void)
 
 // What GetMzRubyDodgeColliderPositionAt reads of its f67C: an object to place at a time (+0x18), a
 // point in its frame (+0x40) and the rotation func_001EBDD0 turns the object's by (+0x50).
-struct FramePoint_001EBD10 {
+struct RotatedFramePoint {
     u8 pad0[0x18];
     void* object;           // 0x18
     u8 pad1C[0x40 - 0x1C];
@@ -2120,9 +2120,9 @@ void GetMzRubyDodgeColliderPositionAt(MzRubyDodgeCollider* self, f32 t, Vec4* po
     Mat3 rot;
     Vec4 v;
     Vec4 w;
-    ComputeObjectFrameAtTime((PlacedObject*)(((FramePoint_001EBD10*)self->frameAnchor)->object), 0, t, &p, &rot, &v, &w);
-    Vu0::Q(*pos) = Vu0::Add(Vu0::Q(p), Vu0::Rotate(rot, Vu0::Q(((FramePoint_001EBD10*)self->frameAnchor)->point)));
-    Vu0::Q(*vel) = Vu0::Add(Vu0::Q(v), Vu0::Cross(Vu0::Q(w), Vu0::Q(((FramePoint_001EBD10*)self->frameAnchor)->point)));
+    ComputeObjectFrameAtTime((PlacedObject*)(((RotatedFramePoint*)self->frameAnchor)->object), 0, t, &p, &rot, &v, &w);
+    Vu0::Q(*pos) = Vu0::Add(Vu0::Q(p), Vu0::Rotate(rot, Vu0::Q(((RotatedFramePoint*)self->frameAnchor)->point)));
+    Vu0::Q(*vel) = Vu0::Add(Vu0::Q(v), Vu0::Cross(Vu0::Q(w), Vu0::Q(((RotatedFramePoint*)self->frameAnchor)->point)));
 }
 
 
@@ -2137,8 +2137,8 @@ void GetMzRubyDodgeColliderRotationAt(MzRubyDodgeCollider* self, f32 t, Mat3* ro
     }
     Mat3 m;
     Vec4 w;
-    ComputeObjectFrameAtTime((PlacedObject*)(((FramePoint_001EBD10*)self->frameAnchor)->object), 0, t, 0, &m, 0, &w);
-    FramePoint_001EBD10* f = (FramePoint_001EBD10*)self->frameAnchor;
+    ComputeObjectFrameAtTime((PlacedObject*)(((RotatedFramePoint*)self->frameAnchor)->object), 0, t, 0, &m, 0, &w);
+    RotatedFramePoint* f = (RotatedFramePoint*)self->frameAnchor;
     MulRotationRowsIndexed(rot, m, f->m50);
     *spin = w;
 }
@@ -2654,7 +2654,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, TempoNoticeRec* re
             f32 half = self->beatLength * 0.5f;
             f32 t = self->responseDelaySeconds + self->castTime - g_gameClock.time + ((MzRubyDodgeCollider*)self->dodgeCollider)->timingWindowBeats * half;
             u8* r = (u8*)line->chosenObject;
-            FramePoint_001EBD10* fp = (FramePoint_001EBD10*)((MzRubyDodgeCollider*)self->dodgeCollider)->noteTargets[self->castNote];
+            RotatedFramePoint* fp = (RotatedFramePoint*)((MzRubyDodgeCollider*)self->dodgeCollider)->noteTargets[self->castNote];
             GetObjectPoolLaunchTransform(sub, &a, b.r, 0);
             ComputeObjectFrameAtTime((PlacedObject*)fp->object, 0, t, &p, &rot, 0, 0);
             Vu0::Q(line->target.point) = Vu0::Add(Vu0::Q(p), Vu0::Rotate(rot, Vu0::Q(fp->point)));
@@ -5413,7 +5413,7 @@ void DrawWarpMenu(WarpPageList* self)
                 s32 held = *(s32*)&b;
                 L.Pos(x, y);
                 L.Size(0.0f, 0.0f);
-                T217D_Word tmp;
+                S32P tmp;
                 tmp.v = held;
                 L.Color(&tmp.v);
                 L.SetHorizontalAlign(TEXT_ALIGN_CENTER);

@@ -77,6 +77,7 @@
 #include "functions/value.h"
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"
+#include "point_object.h"
 struct ColliderPose;
 struct ParentFrame;
 struct PlacedObject;
@@ -108,7 +109,7 @@ void RefreshCachedVoiceParam(s32 i, s32 unused1);
 
 void* TakeCallRecord(World* self);
 
-void ReleaseCallRecords(World* self, T219CHook* node);
+void ReleaseCallRecords(World* self, EffectEndHook* node);
 
 typedef void (*FollowerEffectFn)(void* self, s32 mode, PlacedObject* other);
 struct FollowerEffectTarget { FollowerEffectFn* vtbl; };
@@ -143,9 +144,9 @@ struct MarkStacks;
 void MarkPoolLiveEnds(MarkStacks* stacks);
 struct ScriptScope;
 s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 flag, ScriptValue* out);
-struct R11B008Node;
+struct ScriptValueNode;
 struct ScriptValue;
-ScriptValue* EvalScriptExpression(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
+ScriptValue* EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
 void* AssignScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
 extern u8 g_markStacks[];
 
@@ -578,8 +579,7 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 a2, 
             Vec4 q;
             Vec4 k;
             ColliderSpan hit;
-            // the class of the slot's object (obj8) is not known: a point at 0x40
-            p = *(Vec4*)((u8*)slot->obj8 + 0x40);
+            p = *(Vec4*)&slot->startPoint->pos;
             p.z = p.z - (first ? self->frontWheelRadius : self->rearWheelRadius);
             TransformPointBetweenFrames(self, 0, &p, &p);
             q = slot->obj->v190;
@@ -920,8 +920,9 @@ void AddPathFollowerActiveEntry(PathFollower* self, void* a, f32 x, f32 y, s32 b
 void SetPathFollowerMode(PathFollower* self, s32 mode)
 {
     if (mode != self->mode) {
-        // a field access here changes retail's code (0xB34 is PathFollower::mode, stored as a bare word)
-        *(s32*)((u8*)self + 0xB34) = mode;
+        // stored through the field's address, which flags the store neither as a member nor as a
+        // scalar: a member store is scheduled after the clock's load (docs/toolchain/alias-classes.md)
+        *&self->mode = mode;
         self->modeTime = g_gameTime;
         if (mode == 2 && self != GetActiveSwitchedCollider()) {
             ActivateSwitchedCollider(self);
@@ -1193,10 +1194,10 @@ void* TakeCallRecord(World* self)
 }
 
 // Gives a chain of call records back to the world's call-record pool.
-void ReleaseCallRecords(World* self, T219CHook* node)
+void ReleaseCallRecords(World* self, EffectEndHook* node)
 {
     while (node != 0) {
-        T219CHook* next = node->next;
+        EffectEndHook* next = node->next;
         PushFreeSlot(&self->queuedCallPool, node);
         node = next;
     }
@@ -1283,7 +1284,7 @@ void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 k2, s32
             cur = next;
         } while (cur != 0);
     }
-    ReleaseCallRecords(self, (T219CHook*)removed);
+    ReleaseCallRecords(self, (EffectEndHook*)removed);
 }
 
 // Runs and releases every call queued on the world (AppendQueuedCall), in order, calling fn
@@ -1296,7 +1297,7 @@ void RunQueuedCalls(World* self)
         self->queuedCallHead = node->next;
         node->next = 0;
         node->fn(node->arg, node->k2, node->k3);
-        ReleaseCallRecords(self, (T219CHook*)node);
+        ReleaseCallRecords(self, (EffectEndHook*)node);
     }
 }
 
@@ -1312,7 +1313,7 @@ void RunDueDelayedScriptCalls(World* self, f32 limit)
     InitScriptValue(&q);
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
     LookupScriptVariable((ScriptScope*)self->scriptScope, self->scopeVariableId, 0, &a);
-    R11B008Node* n;
+    ScriptValueNode* n;
     s32 found;
     if (a.tag != 0x1E) {
         goto fin;
@@ -1321,11 +1322,11 @@ void RunDueDelayedScriptCalls(World* self, f32 limit)
         n = a.node;
         found = 0;
         while (n) {
-            R11B008Node* e = n->node;
+            ScriptValueNode* e = n->node;
             f32 d = e->f - limit;
             if (d <= 0.0f) {
                 found = 1;
-                EvalScriptExpression(&t, (R11B008Node*)e->next, (ScriptScope*)self->scriptScope);
+                EvalScriptExpression(&t, (ScriptValueNode*)e->next, (ScriptScope*)self->scriptScope);
                 AssignScriptValue(&q, &t);
                 DestroyScriptValue(&t, 2);
                 SetScriptValueTag(n, 0);
@@ -1343,8 +1344,8 @@ void RunDueDelayedScriptCalls(World* self, f32 limit)
     }
     LookupScriptVariable((ScriptScope*)self->scriptScope, self->scopeVariableId, 0, &a);
     {
-        R11B008Node* head = a.node;
-        R11B008Node* prev = 0;
+        ScriptValueNode* head = a.node;
+        ScriptValueNode* prev = 0;
         for (n = a.node; n; n = n->next) {
             if (n->tag == 0x1E) {
                 prev = n;

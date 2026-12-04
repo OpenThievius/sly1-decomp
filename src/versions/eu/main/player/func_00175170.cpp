@@ -255,10 +255,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         switch (state) {
         case PLAYER_STATE_STAND:
             walkerId = PLAYER_WALKER_ENTRY_STAND;
-            self->f118C = 0;
+            self->edgeEntered = 0;
             walker = self->stateGraph;
             if (self->state == PLAYER_STATE_AIR) {
-                s32 late = self->f2250;
+                s32 late = self->landHard;
                 if (late == -1) {
                     f32 limit = 0.95f;
                     if (self->subState == PLAYER_SUBSTATE_DOUBLE_JUMP) {
@@ -285,7 +285,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->jumpKind == -1) {
                 self->jumpKind = 0;
             }
-            self->f2250 = -1;
+            self->landHard = -1;
             self->canDoubleJump = 0;
             PS(f32, 0x249C) = 3.40282347e+38f;
             break;
@@ -406,7 +406,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 s->vt->m02(s, self->pathPos, &a, 0);
             }
             TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &a, &a);
-            TransformPointBetweenFrames(self, 0, (Vec4*)&self->f23E0, &b);
+            TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &b);
             Vu0::Q(self->pathPoseOffset) = Vu0::Sub(Vu0::Q(a), Vu0::Q(b));
             sound = self->aimCurve->grabSound;
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(a));
@@ -832,11 +832,11 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->steerKeepsDirection = 1;
             self->jumpStickPhase = 2;
             self->jumpSpeed = g_jumpSpeedBase * Fpu::Sqrt(self->gravityScale);
-            self->v2290 = self->v150;
+            self->steerDirection = self->v150;
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->groundContact = 0;
             anim = PS(void*, 0x1020);
-            self->v2290.z = 0.0f;
+            self->steerDirection.z = 0.0f;
             break;
         case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
             self->canDoubleJump = 1;
@@ -1018,7 +1018,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->pathSpeedEased = 0.0f;
             break;
         case PLAYER_SUBSTATE_CLIMB_IDLE:
-            anim = self->f1064;
+            anim = self->pathIdleAnim;
             break;
         case PLAYER_SUBSTATE_CLIMB_FORWARD:
             anim = self->pathBlendItem;

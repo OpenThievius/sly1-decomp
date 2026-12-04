@@ -132,7 +132,7 @@ void StepPlayerInAir(Player* self)
     case PLAYER_SUBSTATE_LAUNCHED:
         if (0.0001f < self->stickLevel) {
             ComputePolarOffset((Vec3*)&a, self->stickHeading, self->stickLevel * self->jumpSpeed, 0.0f);
-            Vu0::Q(b) = Vu0::Add(Vu0::Q(self->v2290), Vu0::Q(a));
+            Vu0::Q(b) = Vu0::Add(Vu0::Q(self->steerDirection), Vu0::Q(a));
             b.z = self->v150.z;
             SteerColliderTowardPosition(self, 0, 0, &b, g_launchedVelocityGain, g_gameClock.dt);
         }
@@ -180,7 +180,7 @@ void StepPlayerInAir(Player* self)
         }
         f32 len = Vu0::ToFloat(l);
         BuildBasisFromX(&a, &m);
-        Vu0::Q(b) = Vu0::RotateTransposed(m, Vu0::Q(self->v2290));
+        Vu0::Q(b) = Vu0::RotateTransposed(m, Vu0::Q(self->steerDirection));
         f32 s;
         f32 u;
         f32 x;
@@ -279,7 +279,7 @@ void ControlPlayerInAir(Player* p, PadRecord* pad)
                 Vu0::Q(aim) = Vu0::MulAddX(Vu0::Q(side), Vu0::Q(dir), Vu0::Scalar(speed));
             }
         }
-        p->v2290 = aim;
+        p->steerDirection = aim;
         break;
     }
     switch (p->subState) {
@@ -839,10 +839,10 @@ s32 ShouldPlayerLaunchAtTarget(Player* self)
     if (now - self->subStateStartTime < 1.0f) {
         return 0;
     }
-    if (now - self->f2238 < 1.0f) {
+    if (now - self->launchCheckTime < 1.0f) {
         return 0;
     }
-    self->f2238 = now;
+    self->launchCheckTime = now;
     if (self->groundContact != 0) {
         return 0;
     }

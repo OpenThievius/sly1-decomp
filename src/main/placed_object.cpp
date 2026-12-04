@@ -99,7 +99,7 @@ struct MarkStacks;
 struct ModelRecord;
 struct MoviePlayer;
 struct PlayingSound;
-struct Quad_001B4580;
+struct ColorQuad;
 struct PackedRampProfile;
 struct RampProfile;
 struct RefCounted;
@@ -378,7 +378,7 @@ void ConvertVectorsBetweenObjectFrames(BaseObject* a, BaseObject* b, void* c, vo
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 extern const Fn_Table g_trackPoseSourceMethods[10];
-Attachment* CreatePoseSource(World* root, PlacedObject* value, const T2195_Vt* table);
+Attachment* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table);
 
 void SetOrientationSourceMode(PlacedObject* self, s32 value);
 
@@ -729,7 +729,7 @@ struct EndEventLocals { s32 a; s32 b; };
 
 void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out);
 void NotifyAnimationPlayerCallbacks(AnimationPlayer* self, s32 a1, void* a2);
-void ReleaseCallRecords(World* self, T219CHook* node);
+void ReleaseCallRecords(World* self, EffectEndHook* node);
 void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 v);
 void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 k2, s32 k3);
 
@@ -807,7 +807,7 @@ void StartChunkRead(StreamReader* self);
 void CommitChunk(StreamReader* self);
 
 extern u8 g_markStacks[];
-void AddMarkRootList(MarkStacks* self, R11B008List* list);
+void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list);
 
 // When the object does not hold its count, tells its counter that one more is done; then runs the
 // masked collider's activation handling.
@@ -1677,7 +1677,7 @@ static inline void MulRotationIntoWorld(PlacedObject* o, const Mat3& a, const Ma
 // the range record's position and direction, and calls each child's own update.
 void ComputePlacedObjectWorldFrame(PlacedObject* self)
 {
-    Rec2195_224* rec = self->linkRecord;
+    LinkRecord* rec = self->linkRecord;
     PlacedObject* par;
     if (rec != 0 && (rec->flags & 0xC) != 0) {
         par = (rec->flags & 4) ? (PlacedObject*)rec->p60 : (PlacedObject*)self->parent;
@@ -1725,7 +1725,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
             n->desc->m13(n);
         }
     }
-    Rec2195_224* last = self->linkRecord;
+    LinkRecord* last = self->linkRecord;
     if (last != 0 && (last->flags & 0x8020) == 0x8020) {
         ((PlacedObject*)last->linkParent)->linkRecord->p64 = (BaseObject*)1;
         ((PlacedObject*)last->p84)->linkRecord->p64 = (BaseObject*)1;
@@ -1822,7 +1822,7 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
     while (self != top) {
         chain[n] = self;
         n++;
-        Rec2195_224* rec = self->linkRecord;
+        LinkRecord* rec = self->linkRecord;
         if (rec != 0 && (rec->flags & 0xC)) {
             self = (PlacedObject*)rec->p60;
         } else {
@@ -2023,7 +2023,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
         t.outerFade *= self->rampNode->level;
     }
     if (xf != 0) {
-        Rec2195_224* rec = self->linkRecord;
+        LinkRecord* rec = self->linkRecord;
         if (rec != 0 && (rec->flags & 0x80) && rec->unscaleByParent != 0) {
             PlacedObject* parent = (PlacedObject*)self->parent;
             if (parent != 0) {
@@ -2092,11 +2092,11 @@ void DrawPlacedObject(PlacedObject* self, void* b, void* m)
 {
     Quad16* src = (Quad16*)m;
     self->desc02()->m2C(self);
-    Rec2195_224* in = self->linkRecord;
+    LinkRecord* in = self->linkRecord;
     if (in != 0 && (in->flags & 0x80) != 0) {
         if (src != 0) {
             in->hasDrawQuads = 1;
-            Rec2195_224* p = self->linkRecord;
+            LinkRecord* p = self->linkRecord;
             p->q60[0] = src[0];
             p->q60[1] = src[1];
             p->q60[2] = src[2];
@@ -2345,7 +2345,7 @@ void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt)
     Vu0::Q(hsv) = Vu0::Add(Vu0::MulX(Vu0::Q(r->c10), Vu0::Scalar(c)), Vu0::MulX(Vu0::Q(r->c20), Vu0::Scalar(1.0f - c)));
     f32 rgb[4];
     u8 color[4];
-    ConvertHsv255ToRgb255((Quad_001B4580*)&hsv, rgb);
+    ConvertHsv255ToRgb255((ColorQuad*)&hsv, rgb);
     color[0] = (s32)rgb[0];
     color[1] = (s32)rgb[1];
     color[2] = (s32)rgb[2];
@@ -2486,7 +2486,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     CopyObjectData(self, src);
     CopyAttachmentBlock((AttachmentCopy*)self->sub22C, self, src->sub22C);
     if (self->linkRecord) {
-        self->linkRecord = (Rec2195_224*)CopyToFrontMemory(0xC0, self->linkRecord);
+        self->linkRecord = (LinkRecord*)CopyToFrontMemory(0xC0, self->linkRecord);
     }
     ClearList(&self->children);
     self->link48 = t48;
@@ -2652,9 +2652,9 @@ void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
     self->desc02()->m1E(self, (Mat3*)L.a50);
     self->desc02()->m20(self, (Vec4*)L.a30);
     self->desc02()->m21(self, (Vec4*)L.a40);
-    Rec2195_224* a = self->linkRecord;
+    LinkRecord* a = self->linkRecord;
     if (a != 0 && (a->flags & 0x20)) {
-        Rec2195_224* b = other->linkRecord;
+        LinkRecord* b = other->linkRecord;
         if (b != 0 && (b->flags & 0x20)) {
             a->angle = b->angle;
             self->linkRecord->angleSlope = other->linkRecord->angleSlope;
@@ -2706,7 +2706,7 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
     while (o != top) {
         *p = o;
         p++;
-        Rec2195_224* rec = o->linkRecord;
+        LinkRecord* rec = o->linkRecord;
         if (rec != 0 && (rec->flags & 0xC)) {
             o = (PlacedObject*)rec->p60;
         } else {
@@ -2773,7 +2773,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 n, Vec4* po
     while (self != top) {
         chain[i] = self;
         i++;
-        Rec2195_224* rec = self->linkRecord;
+        LinkRecord* rec = self->linkRecord;
         if (rec != 0 && (rec->flags & 0xC)) {
             self = (PlacedObject*)rec->p60;
         } else {
@@ -3141,7 +3141,7 @@ s32 TestChildrenAccepted(PlacedObject* self, ScriptListBuilder* context)
 // Creates a track pose source (an attachment driven by an animation track) for the object.
 Attachment* CreateTrackAttachment(BaseObject* item)
 {
-    return CreatePoseSource(item->world, (PlacedObject*)item, (const T2195_Vt*)g_trackPoseSourceMethods);
+    return CreatePoseSource(item->world, (PlacedObject*)item, (const AttachmentMethods*)g_trackPoseSourceMethods);
 }
 
 void LoadFollowRecord(PlacedObject* self, void* a1);
@@ -3202,7 +3202,7 @@ void LoadFollowRecord(PlacedObject* self, void* a1)
 {
     s32 flags = ReadBufferedU32((BufferedStream*)a1);
     if (flags) {
-        Rec2195_224* p = (Rec2195_224*)AllocateZeroedFrontMemory(0xC0);
+        LinkRecord* p = (LinkRecord*)AllocateZeroedFrontMemory(0xC0);
         self->linkRecord = p;
         p->flags = flags;
 
@@ -3244,7 +3244,7 @@ void LoadFollowRecord(PlacedObject* self, void* a1)
 // are also stored, 0x40 two objects; sets flag 0x8000.
 void ResolveFollowRecordObjects(PlacedObject* self)
 {
-    Rec2195_224* p = self->linkRecord;
+    LinkRecord* p = self->linkRecord;
     if (p == 0) return;
     s32 v = p->flags | 0x8000;
     p->flags = v;
@@ -3270,7 +3270,7 @@ void ResolveFollowRecordObjects(PlacedObject* self)
 // Does nothing with no link record.
 void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* m, Vec4* v)
 {
-    Rec2195_224* p = self->linkRecord;
+    LinkRecord* p = self->linkRecord;
     if (p != 0) {
         Mat3 t;
         if ((p->flags & 1) && m != 0) {
@@ -3297,7 +3297,7 @@ void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* m, Vec4* v)
 void RemoveObjectFrameOffsetFromPose(PlacedObject* self, Mat3* m)
 {
     Mat3 t;
-    Rec2195_224* p = self->linkRecord;
+    LinkRecord* p = self->linkRecord;
     if (p != 0) {
         if (p->flags & 1) {
             Mat3 u;
@@ -3557,7 +3557,7 @@ void EnsureBaseAttachment(PlacedObject* self)
 void EnsureAimAttachment(PlacedObject* self)
 {
     if (self->aimAttachment == 0) {
-        AimAttachment* v = (AimAttachment*)CreatePoseSource(self->world, self, (const T2195_Vt*)g_aimSwitchPoseSourceMethods);
+        AimAttachment* v = (AimAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
         self->aimAttachment = v;
         InsertAttachment(self, v);
     }
@@ -3579,7 +3579,7 @@ void ChooseActiveAttachments(PlacedObject* self)
         if (s2 == 0) if (n->mode1 != -1) s2 = n;
         if (s3 == 0) if (n->mode2 != -1) s3 = n;
         if (n->mode3 == -1) continue;
-        if (n->vt == (const T2195_Vt*)g_trackPoseSourceMethods) {
+        if (n->vt == (const AttachmentMethods*)g_trackPoseSourceMethods) {
             AnimationTrack* e = &((TrackFollowAttachment*)n)->player->anim->tracks[((TrackFollowAttachment*)n)->index];
             for (i = 0; i < e->morphCount; i++) {
                 if (e->morph[i] != 0) {
@@ -3695,11 +3695,11 @@ void* FindTrackPlayer(PlacedObject* node)
 {
     while (node != 0) {
         Attachment* a = node->positionAttachment;
-        if (a != 0 && a->vt == (const T2195_Vt*)g_trackPoseSourceMethods) {
+        if (a != 0 && a->vt == (const AttachmentMethods*)g_trackPoseSourceMethods) {
             return ((TrackFollowAttachment*)a)->player;
         }
         a = node->orientationAttachment;
-        if (a != 0 && a->vt == (const T2195_Vt*)g_trackPoseSourceMethods) {
+        if (a != 0 && a->vt == (const AttachmentMethods*)g_trackPoseSourceMethods) {
             return ((TrackFollowAttachment*)a)->player;
         }
         node = (PlacedObject*)node->parent;
@@ -3714,7 +3714,7 @@ void AddMatrixAttachment(PlacedObject* self, s32 key, Attachment** out)
     Attachment* n;
 
     if (self != 0) {
-        n = CreatePoseSource(self->world, self, (const T2195_Vt*)(((u8*)g_identityPoseSourceMethods)));
+        n = CreatePoseSource(self->world, self, (const AttachmentMethods*)(((u8*)g_identityPoseSourceMethods)));
         n->key = key;
         InsertAttachment(self, n);
         *out = n;
@@ -3986,7 +3986,7 @@ void GetAimYawCurve(PlacedObject* self, Quad16* out)
 }
 
 // Stores the aim attachment's yaw limits (creating the attachment if needed).
-void SetAimYawLimits(PlacedObject* self, Pk8_2195* src)
+void SetAimYawLimits(PlacedObject* self, U64P* src)
 {
     EnsureAimAttachment(self);
     self->aimAttachment->p60 = *src;
@@ -4014,7 +4014,7 @@ void GetAimPitchCurve(PlacedObject* self, Quad16* out)
 }
 
 // Stores the aim attachment's pitch limits (creating the attachment if needed).
-void SetAimPitchLimits(PlacedObject* self, Pk8_2195* src)
+void SetAimPitchLimits(PlacedObject* self, U64P* src)
 {
     EnsureAimAttachment(self);
     self->aimAttachment->p80 = *src;
@@ -4105,7 +4105,7 @@ void SetAimHold(PlacedObject* self)
 void SetValueAttachment(PlacedObject* self, s32 a1, f32 x, f32 y)
 {
     if (self->ownValueAttachment == 0) {
-        TiltValueAttachment* r = (TiltValueAttachment*)CreatePoseSource(self->world, self, (const T2195_Vt*)(((u8*)g_aimPoseSourceBases)));
+        TiltValueAttachment* r = (TiltValueAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)(((u8*)g_aimPoseSourceBases)));
         self->ownValueAttachment = r;
         InsertAttachment(self, r);
     }
@@ -4507,7 +4507,7 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
         }
         if (i < self->keyedValueCount) {
             if (self->keyedValueAttachment == 0) {
-                self->keyedValueAttachment = (OwnerPointerAttachment*)CreatePoseSource(self->world, self, (const T2195_Vt*)(((u8*)g_linkedPoseSourceMethods)));
+                self->keyedValueAttachment = (OwnerPointerAttachment*)CreatePoseSource(self->world, self, (const AttachmentMethods*)(((u8*)g_linkedPoseSourceMethods)));
                 InsertAttachment(self, self->keyedValueAttachment);
             }
             callVt = SetMode3::Of(self->keyedValueAttachment, 3);
@@ -4593,10 +4593,10 @@ void SetFollowObjects(PlacedObject* self, void* a1, void* a2)
     if (a1 == t || a2 == t || a1 == a2) {
         if (a1 != 0 || a2 != 0) {
             if (self->linkRecord == 0) {
-                self->linkRecord = (Rec2195_224*)AllocateZeroedFrontMemory(0xC0);
+                self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(0xC0);
             }
         }
-        Rec2195_224* p = self->linkRecord;
+        LinkRecord* p = self->linkRecord;
         if (a1 != self->parent) {
             p->p60 = (BaseObject*)a1;
             p->flags = p->flags | 4;
@@ -5688,11 +5688,11 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* msg, s32* out)
     case 12:
     case 13: {
         s32 on = msg->kind == 12;
-        Collider* t;
+        LookupObject* t;
         if (rev) {
             on = !on;
         }
-        t = (Collider*)FindFirstObjectById(world, 4, msg->a8.i, self->anim);
+        t = (LookupObject*)FindFirstObjectById(world, 4, msg->a8.i, self->anim);
         if (t != 0) {
             if (on) {
                 PushObjectCameraController(t);
@@ -6135,7 +6135,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
         RunAnimationEvent(self, it, (s32*)&tmp);
     }
     NotifyAnimationPlayerCallbacks(self, 6, self);
-    ReleaseCallRecords((World*)base, (T219CHook*)self->callbacks);
+    ReleaseCallRecords((World*)base, (EffectEndHook*)self->callbacks);
     self->callbacks = 0;
     UnregisterObjectGroup((World*)base, (FoundList*)self->f54);
     SetAnimationPlayerPadSelect(self, 0);
@@ -6965,7 +6965,7 @@ void EnsureKeyedList(BaseObject* self)
     if (self->keyedList == 0) {
         void* v = NewKeyedList();
         self->keyedList = v;
-        AddMarkRootList((MarkStacks*)g_markStacks, (R11B008List*)v);
+        AddMarkRootList((MarkStacks*)g_markStacks, (KeyedScriptValueList*)v);
 
     }
 }

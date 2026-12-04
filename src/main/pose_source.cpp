@@ -1410,7 +1410,7 @@ void EvaluateAngleBlendCurve(AngleBlendWeightCurve* o, PlacedObject* cam, s32 c,
         WeightCurve* tg = o->targets[i];
         if (!tg) {
             if (cam) {
-                f32 r = WrapAngle(((Rec2195_224*)cam->linkRecord)->angle - v0);
+                f32 r = WrapAngle(((LinkRecord*)cam->linkRecord)->angle - v0);
                 v0 += r * e->weight / (w + e->weight);
             }
         } else {
@@ -1627,7 +1627,7 @@ WeightCurve* CreateWeightCurve(u32 kind)
 
 // Takes a zeroed slot from the world's pose source pool, sets its method table and initialises it
 // for the owner.
-Attachment* CreatePoseSource(World* root, PlacedObject* value, const T2195_Vt* table)
+Attachment* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table)
 {
 	Attachment* node = (Attachment*)PopZeroedFreeSlot(&root->attachmentPool);
 	node->vt = table;
@@ -1646,7 +1646,7 @@ Attachment* ClonePoseSource(Attachment* self, World* a, PlacedObject* b)
 // Copies a pose source's whole record over this one, keeping this one's list links and owner.
 void CopyPoseSource(Attachment* self, Attachment* src)
 {
-    Link2195 tmp = self->link;
+    AttachmentListLink tmp = self->link;
     PlacedObject* saved = self->owner;
     CopyMemory(self, src, g_currentWorld->attachmentPool.size);
     self->link = tmp;
@@ -1717,7 +1717,7 @@ void GetOwnerRotation(Attachment* self, Mat3* out1, Vec4* out2)
 // Gives the owner's link record value and a slope of 0.
 void GetOwnerValue(Attachment* self, f32* value, f32* slope)
 {
-	Rec2195_224* rec = (Rec2195_224*)self->owner->linkRecord;
+	LinkRecord* rec = (LinkRecord*)self->owner->linkRecord;
 	*value = rec->initialAngle;
 	*slope = 0.0f;
 }
@@ -2206,7 +2206,7 @@ void InitSnapshotPoseSource(OwnerSnapshotAttachment* self, PlacedObject* src)
     self->rot.r[0] = src->m1A0.r[0];
     self->rot.r[1] = src->m1A0.r[1];
     self->rot.r[2] = src->m1A0.r[2];
-    Rec2195_224* p = (Rec2195_224*)src->linkRecord;
+    LinkRecord* p = (LinkRecord*)src->linkRecord;
     if (p != 0) {
         if (p->flags & 0x20) {
             self->f80 = p->initialAngle;
@@ -2276,7 +2276,7 @@ void InitLinkedPoseSource(OwnerPointerAttachment* self, PlacedObject* src)
     self->vec = (Vec4*)&g_zeroVector;
     self->vec2 = (Vec4*)&g_zeroVector;
     self->values = src->defaultValues;
-    Rec2195_224* o = (Rec2195_224*)src->linkRecord;
+    LinkRecord* o = (LinkRecord*)src->linkRecord;
     if (o != 0) {
         if (o->flags & 0x20) {
             self->p30 = (f32*)&g_zeroVector;
@@ -2478,7 +2478,7 @@ void ReleaseTrackPoseSource(TrackFollowAttachment* self, s32 a1)
 void CopyTrackPoseSource(TrackFollowAttachment* self, Attachment* a1)
 {
     AnimationPlayer* saved = self->player;
-    Pair2195 tmp = self->w20;
+    S32PairP tmp = self->w20;
     CopyPoseSource(self, a1);
     self->w20 = tmp;
     self->player = saved;

@@ -3,7 +3,7 @@
 // ScreenElement is 0x310 bytes longer, as func_0017A700's PAL definition shows).
 
 // D_00270650 as PAL lays it out, for the aim's speeds and the aim.
-struct T217D_BF0Rates {
+struct PalAimReticleRates {
     u8 pad000[0x570];
     Vec4 rates;                // 0x570
     Vec4 aim;                  // 0x580
@@ -22,8 +22,8 @@ void SetJetpackMode(Jetpack* self, s32 mode)
     void* anim = 0;
     switch (mode) {
     case JETPACK_MODE_FLY: {
-        Vu0::Q(((T217D_BF0Rates*)&g_spinningSpriteElement)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
-        ((T217D_BF0Rates*)&g_spinningSpriteElement)->rates = g_zeroVector;
+        Vu0::Q(((PalAimReticleRates*)&g_spinningSpriteElement)->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
+        ((PalAimReticleRates*)&g_spinningSpriteElement)->rates = g_zeroVector;
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 2);
         anim = self->leanBlend;
         break;

@@ -6,7 +6,7 @@ struct ArcPoints_1E6600_eu {
     f32 x;                      // 0x52C
     f32 y;                      // 0x530
     u8 pad534[0x590 - 0x534];
-    T217D_3F0_Pt pts[69];       // 0x590
+    SparklePoint pts[69];       // 0x590
     f32 edgeFrom;               // 0x116C
     f32 edgeTo;                 // 0x1170
 };
@@ -25,7 +25,7 @@ void WriteArcPointVertices(ArcPoints_1E6600_eu* self, PacketWriter* buf)
     f32 xe = self->x + self->edgeTo;
     BeginGifTag(buf, 0x44, 5, 0x44441);
     for (s32 i = first; i < last; i++) {
-        T217D_3F0_Pt* p = &self->pts[i];
+        SparklePoint* p = &self->pts[i];
         f32 xa = x0 + p->x * 63.152542f;
         f32 xb = x0 + p->nextX * 63.152542f;
         f32 ya = y0 + p->y * 63.152542f;
@@ -55,7 +55,7 @@ void WriteArcPointVertices(ArcPoints_1E6600_eu* self, PacketWriter* buf)
     AddGifRgbaEntry(buf, 0x80000000);
     BeginGifTag(buf, 0, 1, 4);
     for (s32 i = first; i < last; i++) {
-        T217D_3F0_Pt* p = &self->pts[i];
+        SparklePoint* p = &self->pts[i];
         s32 n = (s32)(p->level * 3.999f) + 2;
         if (n != 0) {
             f32 xa = x0 + p->x * 63.152542f;

@@ -982,9 +982,10 @@ void SetPickupState(Pickup* self, s32 state)
             obj->desc->m03(obj);
         }
     }
-    // a field access here changes retail's code
-    *(s32*)((u8*)self + 0x2D0) = state;
-    *(f32*)((u8*)self + 0x2D4) = g_gameTime;
+    // stored through the field's address, which flags the store neither as a member nor as a
+    // scalar: a member store is scheduled after the clock's load (docs/toolchain/alias-classes.md)
+    *&self->state = state;
+    self->stateSince = g_gameTime;
     if (event != -1) {
         void* h = self->host;
         if (h == 0) {
@@ -1346,7 +1347,7 @@ s32 CompareFloatsDescending(const f32* first, const f32* second)
 }
 
 // A candidate GatherFreePickups sorts: its squared distance from the point of view, and the object.
-struct Candidate_00148938 {
+struct PickupCandidate {
     union {
         f32 dist;
         u32 bits;
@@ -1362,7 +1363,7 @@ void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, con
 s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
 {
     Vec4 origin;
-    Candidate_00148938* recs;
+    PickupCandidate* recs;
     s32 n;
     if (max == 0) {
         return 0;
@@ -1377,10 +1378,10 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
     }
     origin = *src;
     n = 0;
-    recs = (Candidate_00148938*)AllocateBackMemory(CountListItems(&self->pickupList) * 8);
+    recs = (PickupCandidate*)AllocateBackMemory(CountListItems(&self->pickupList) * 8);
     for (Pickup* p = (Pickup*)self->pickupList.head; p != 0; p = p->nextPickup) {
         if (p->pooled != 0 && ((BaseObjectDescriptor*)p->desc)->id == kind) {
-            Candidate_00148938* r = &recs[n++];
+            PickupCandidate* r = &recs[n++];
             r->obj = p;
             if (p->state == PICKUP_STATE_GONE) {
                 r->dist = 3.4028234663852886e+38f;
@@ -1598,7 +1599,7 @@ extern f32 D_00261BE4;
 
 // A race vehicle (class 0x19) whose mesh touches the nitro takes it: the nitro is thrown along the
 // vehicle's velocity (never downward), tells its listener, plays sound 0x2C and is gone, and the
-// player's vehicle counts one more nitro (+0x858, at most 99) [inference: the Cooper Van races'
+// player's vehicle counts one more nitro (PathFollower::nitros, at most 99) [inference: the Cooper Van races'
 // nitros; Square spends one, world.cpp].
 void UpdateNitroPickup(NitroPickup* self, f32 dt)
 {
@@ -1614,20 +1615,19 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
     n = GatherObjectsById(self->world, 5, 0x19, 0, 6, found);
     for (s32 i = 0; i < n; i++) {
         f32 zero = 0.0f;
-        PlacedObject* o = found[i];
+        PathFollower* o = (PathFollower*)found[i];
         Vec d = Vu0::Sub(Vec::Of(o->v140), Vec::Of(probe));
         if (250000.0f < Vu0::ToFloat(Vu0::Dot(d, d))) {
             continue;
         }
-        if (CollectMeshHits(&probe, 100.0f, ((Collider*)o)->tree.count2, (FaceRef*)(((Collider*)o)->tree.nodes), 0, &((Collider*)o)->meshCopy, 1, (MeshHitEntry*)hit) <= 0) {
+        if (CollectMeshHits(&probe, 100.0f, o->tree.count2, (FaceRef*)o->tree.nodes, 0, &o->meshCopy, 1, (MeshHitEntry*)hit) <= 0) {
             continue;
         }
         if ((void*)o == (void*)GetActiveSwitchedCollider()) {
-            // the object's class is not known
-            s32 c = *(s32*)((u8*)o + 0x858) + 1;
+            s32 c = o->nitros + 1;
             s32 v = 99;
             if (c < 99) v = c;
-            *(s32*)((u8*)o + 0x858) = v;
+            o->nitros = v;
         }
         Vec k = Vec::ScalarAtValue(g_nitroPushScale);
         Vu0::Q(push) = Vu0::MulX(Vec::Of(o->v150), k).q;

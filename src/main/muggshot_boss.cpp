@@ -321,7 +321,7 @@ second:
     return 0;
 }
 
-typedef s32 (*VFnI_0018AAE0)(void* self);
+typedef s32 (*DescriptorTestFn)(void* self);
 
 // Whether the boss can take part in something: not while the pad select flag is held, it is
 // flagged busy (fC10), in state 0xB or 0x10, or slot 0x66 of its descriptor says no, and only when
@@ -333,7 +333,7 @@ s32 CanMuggshotBossSeeTarget(MuggshotBoss* self)
     if (self->busy != 0) goto zero;
     if (self->state == 0x10) goto zero;
     if (self->state == 0xB) goto zero;
-    if (((VFnI_0018AAE0*)self->desc)[0x66](self) == 0) goto zero;
+    if (((DescriptorTestFn*)self->desc)[0x66](self) == 0) goto zero;
     GetStateWalkerCurrentKey((StateWalker*)self->walker, &out);
     if (out == MUGGSHOT_STAGE_FIGHT_2) goto one;
     if (out < MUGGSHOT_STAGE_RETREAT_2) {
@@ -458,7 +458,6 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag)
 
 void UpdateAgentState(Agent* self);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-struct TurnBlendRecords;
 struct BlendTimeScale;
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
@@ -499,7 +498,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         f32 heading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
         f32 turn = __builtin_fabsf(WrapAngle(heading - self->heading));
         f32 k = g_unitRange.Clamp(((QuadraticCurve*)g_muggshotBossTurnBlendCurve)->Eval(turn));
-        SetPlayerBlendWeights(self->heading, weight * k, self, (TurnBlendRecords*)self->blendItems, self->blendView);
+        SetPlayerBlendWeights(self->heading, weight * k, self, (PlayerBlendItem*)self->blendItems, self->blendView);
         // One mover and one sequence variable for both objects: set twice, they are left to
         // global-alloc, which gives retail's v0 and a0 (docs/TOOLCHAIN.md, local-alloc).
         PoseSource* m;

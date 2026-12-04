@@ -2070,7 +2070,7 @@ void SetAimBlendGridVectorFlagged(AimBlendGrid* self, f32 x, f32 y, f32 z)
 }
 
 // What func_0019CE50 reads: an object to place at a time (+0x18) and a point in its frame (+0x40).
-struct FramePoint_0019CE50 {
+struct FramePoint {
     u8 pad0[0x18];
     void* object;           // 0x18
     u8 pad1C[0x40 - 0x1C];
@@ -2080,7 +2080,7 @@ struct FramePoint_0019CE50 {
 
 // Gives where a point fixed to an object's frame is at time t: the object's position and rotation
 // at t applied to the point.
-void PlaceFramePointAtTime(void* self, FramePoint_0019CE50* p, Vec4* out, f32 t)
+void PlaceFramePointAtTime(void* self, FramePoint* p, Vec4* out, f32 t)
 {
     Vec4 pos;
     Mat3 rot;
@@ -2089,7 +2089,7 @@ void PlaceFramePointAtTime(void* self, FramePoint_0019CE50* p, Vec4* out, f32 t)
 }
 
 // What func_0019CEC0 reads of its first argument: the object whose frame it measures in.
-struct FrameOwner_0019CEC0 {
+struct FrameOwnerView {
     u8 pad0[0x3C];
     void* object;           // 0x3C
 };
@@ -2100,8 +2100,8 @@ void PlaceFramePointInOwnerFrame(void* self, void* p, void* out, f32 t)
     Vec4 pos;
     Vec4 point;
     Mat3 rot;
-    PlaceFramePointAtTime(self, (FramePoint_0019CE50*)p, &point, t);
-    ComputeObjectFrameAtTime((PlacedObject*)(((FrameOwner_0019CEC0*)self)->object), 0, t, &pos, &rot, 0, 0);
+    PlaceFramePointAtTime(self, (FramePoint*)p, &point, t);
+    ComputeObjectFrameAtTime((PlacedObject*)(((FrameOwnerView*)self)->object), 0, t, &pos, &rot, 0, 0);
     Vu0::Q(point) = Vu0::Sub(Vu0::Q(point), Vu0::Q(pos));
     Vu0::Q(*(Vec4*)out) = Vu0::RotateTransposed(rot, Vu0::Q(point));
 }

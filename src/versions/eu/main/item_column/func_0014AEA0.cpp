@@ -4,7 +4,7 @@ typedef void (*VFn_14AEA0)(void* self, s32 arg);
 struct Obj_14AEA0_eu {
     VFn_14AEA0* vtbl;
     u8 pad004[0x528 - 0x004];
-    T217D_Place* pair;
+    ElementPlace* pair;
     u8 pad52C[0x544 - 0x52C];
     f32 f234;
     u8 pad548[0x570 - 0x548];

@@ -137,7 +137,7 @@ extern u8 g_aimSwitchPoseSourceMethods[];
 
 struct StateGraph;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void* CreatePoseSource(World* root, PlacedObject* value, const T2195_Vt* table);
+void* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table);
 void* AllocateFrontMemory(s32 size);
 void AppendToList(ObjectList* self, void* item);
 
@@ -508,7 +508,7 @@ void StartSwampSkiff(SwampSkiff* self)
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     self->carryWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->carryGraph, self, -1, 1);
 
-    self->poseSource = CreatePoseSource(self->world, (PlacedObject*)self->poseObject, (const T2195_Vt*)g_aimSwitchPoseSourceMethods);
+    self->poseSource = CreatePoseSource(self->world, (PlacedObject*)self->poseObject, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
     ((Attachment*)self->poseSource)->mode1 = 2;
     InsertAttachment((PlacedObject*)self->poseObject, (Attachment*)self->poseSource);
     ((AimAttachment*)self->poseSource)->hasTarget = 1;
@@ -1044,7 +1044,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
             g_minigameCountCaption.limit = &self->torchCount;
             SetWorldActiveFollower(self->world, self);
             StartTimer(&g_timerElement, self->timeLimit);
-            SetTimerLimit(&g_timerElement, 0.0f, (T217D_510_Fn)EndSwampSkiffOnTimeout);
+            SetTimerLimit(&g_timerElement, 0.0f, (TimerElementFn)EndSwampSkiffOnTimeout);
             StartTimerCounting(&g_timerElement);
         } else {
             if (code < SWAMP_SKIFF_STAGE_PLAYING) {

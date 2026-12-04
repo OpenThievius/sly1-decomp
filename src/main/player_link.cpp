@@ -536,7 +536,7 @@ void ReleaseFarPlayerLinks(Player* self)
             PathCurve* curve = self->previousAimCurve->curve;
             void (*fn)(PathCurve*, f32, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->m12;
             if (fn != 0) {
-                fn(curve, self->f2218, &pos, 0, &q, 0, 0, &self->f2218);
+                fn(curve, self->previousAimCurvePos, &pos, 0, &q, 0, 0, &self->previousAimCurvePos);
             }
             if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(q), Vu0::Q(q))) > 2500.0f) {
                 self->previousAimCurve = 0;
@@ -635,11 +635,6 @@ void GetLinkedObjectHeading(Player* self, f32* heading)
     *heading = ArctangentOfRatio(v.y, v.x);
 }
 
-struct LinkRecord {
-    u8 pad00[0x80];
-    PlacedObject* object;   // 0x80
-};
-
 // Computes the pose that the player's two link attachments should have: the vector from the
 // player's anchor on the bound object to the held object, the shortest-arc rotation from the x axis
 // to it, and the position and two rotations (the reach scaled) that go to the output.
@@ -652,7 +647,7 @@ void ComputePlayerLinkPose(Player* self, Vec4* pos, Mat3* rotA, Mat3* rotB)
     Mat3 axis;
     Vec4 k;
     HookSpot* source = self->boundObject;
-    PlacedObject* held = ((LinkRecord*)((PlacedObject*)self->armPartB)->linkRecord)->object;
+    PlacedObject* held = (PlacedObject*)((PlacedObject*)self->armPartB)->linkRecord->linkParent;
     TransformPointBetweenFrames((PlacedObject*)source->parent, self, &source->pos, &a);
     TransformPointBetweenFrames(0, self, &held->v140, &b);
     Vu0::Q(gap) = Vu0::Sub(Vu0::Q(a), Vu0::Q(b));
@@ -685,13 +680,6 @@ struct LinkPoseTarget {
     Mat3 rot;              // 0x40
 };
 
-struct LinkPoseView {
-    u8 pad00[0x22F0];
-    Vec4 offset;           // 0x22F0
-    Mat3 rotA;             // 0x2300
-    Mat3 rotB;             // 0x2330
-};
-
 static inline void MulRotationInto(LinkPoseTarget* obj, const Mat3& a, const Mat3& b)
 {
     Mat3 r;
@@ -715,14 +703,13 @@ void UpdatePlayerLinkPose(Player* self)
     Vec4 pos;
     Mat3 a;
     Mat3 b;
-    LinkPoseView* v = (LinkPoseView*)self;
     ComputePlayerLinkPose(self, &pos, &a, &b);
-    *(Quad128*)&v->offset = ApproachPointWithRamp(*(Quad128*)&v->offset, *(const Quad128*)&g_zeroVector, g_gameClock.dt, (RampProfile*)g_linkPoseOffsetRamp, 0);
-    ApproachRotationWithRamp(&v->rotA, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &v->rotA, 0);
-    ApproachRotationWithRamp(&v->rotB, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &v->rotB, 0);
-    Vu0::Q(((LinkPoseTarget*)self->snapshotPoseFirst)->pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(v->offset));
-    MulRotationInto((LinkPoseTarget*)self->snapshotPoseFirst, v->rotA, a);
-    MulRotationInto((LinkPoseTarget*)self->snapshotPoseSecond, v->rotB, b);
+    *(Quad128*)&self->linkPoseOffset = ApproachPointWithRamp(*(Quad128*)&self->linkPoseOffset, *(const Quad128*)&g_zeroVector, g_gameClock.dt, (RampProfile*)g_linkPoseOffsetRamp, 0);
+    ApproachRotationWithRamp(&self->linkArmRotation, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkArmRotation, 0);
+    ApproachRotationWithRamp(&self->linkCaneRotation, (Mat3*)&g_identityMatrix, (RampProfile*)g_linkPoseRotationRamp, g_gameClock.dt, &self->linkCaneRotation, 0);
+    Vu0::Q(((LinkPoseTarget*)self->snapshotPoseFirst)->pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(self->linkPoseOffset));
+    MulRotationInto((LinkPoseTarget*)self->snapshotPoseFirst, self->linkArmRotation, a);
+    MulRotationInto((LinkPoseTarget*)self->snapshotPoseSecond, self->linkCaneRotation, b);
     ApplyPoseSource((Attachment*)self->snapshotPoseFirst, 1);
     ApplyPoseSource((Attachment*)self->snapshotPoseSecond, 1);
 }

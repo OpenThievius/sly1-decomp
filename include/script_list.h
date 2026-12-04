@@ -5,8 +5,8 @@
 
 #include "common.h"
 
-struct R11B008Node;
-struct ScriptListBuilder { s32 type; R11B008Node* head; R11B008Node* tail; };
-struct ScriptValueFilter { u32 type; R11B008Node* list; };
+struct ScriptValueNode;
+struct ScriptListBuilder { s32 type; ScriptValueNode* head; ScriptValueNode* tail; };
+struct ScriptValueFilter { u32 type; ScriptValueNode* list; };
 
 #endif

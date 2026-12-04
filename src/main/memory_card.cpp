@@ -761,7 +761,7 @@ void StartMemoryCardSave(MemoryCard* self)
         } else {
             StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, self);
             CyclingGlyphElement* obj = &g_cyclingGlyphElement;
-            ((T217D_Word*)&obj->flag)->v = 0;
+            ((S32P*)&obj->flag)->v = 0;
             obj->vt->show(obj);
         }
     }

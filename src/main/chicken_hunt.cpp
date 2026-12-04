@@ -80,7 +80,7 @@ struct ListedAgentView {
 
 // The 32-byte block func_0014BDC8 builds its hit request in (InitHitRequest fills the
 // first 16 bytes; the frame has room for 32).
-struct Scratch_0014BDC8 {
+struct HitRequestBuffer {
     s32 words[8];
 };
 
@@ -381,7 +381,7 @@ s32 ChooseBombRoosterAgentState(BombRoosterAgent* self)
     if (result == 0xB) return result;
     ListedAgentView* n = (ListedAgentView*)GetActiveSwitchedCollider();
     if (n != 0 && IsContactBetweenParts(self, n) != 0) {
-        Scratch_0014BDC8 buf;
+        HitRequestBuffer buf;
         InitHitRequest((HitRequest*)&buf, HIT_KIND_KNOCKBACK, self);
         result = 0xB;
         n->vtbl[0x50](n, &buf);

@@ -58,7 +58,7 @@ struct __attribute__((packed)) PtrP {
     void* v;                // 0x00
 };
 
-// A doubleword read and written with ldl/ldr (U64_12A678, U64_1626C0, Pk8_2195).
+// A doubleword read and written with ldl/ldr (U64_12A678, U64_1626C0, U64P).
 struct __attribute__((packed)) U64P {
     u64 v;                  // 0x00
 };

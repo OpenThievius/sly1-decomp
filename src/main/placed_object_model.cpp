@@ -1595,7 +1595,7 @@ void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 f)
 // (0x10) set and a linked object, ApplyLinkConstraint is run on that object.
 void UpdateLinkConstraint(PlacedObject* self)
 {
-    Rec2195_224* p = self->linkRecord;
+    LinkRecord* p = self->linkRecord;
     if (p && (p->flags & 16) && p->p64) ApplyLinkConstraint((PlacedObject*)p->p60);
 }
 

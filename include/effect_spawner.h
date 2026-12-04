@@ -66,7 +66,9 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     ParticleRange range19C;       // 0x19C: the range of a particle's second frame
     s32 randomTurn;         // 0x1A4: set, each particle gets a random turn
     u8 pad1A8[0x1B0 - 0x1A8];
-    s32 effectKind;         // 0x1B0: -1 or a value; set, starting the spawner sets f120 (func_00155270)
+    s32 effectKind;         // 0x1B0: -1 or a value; set, starting the spawner sets f120 (func_00155270); with
+                            // effectMode 1, a record member's point events are kind 0x14 for 4 and 0x24 for 2
+                            // (BroadcastPointEvent, NotifyPlayerGroundObject)
     u8 pad1B4[0x1C0 - 0x1B4];
     f32 poly1C0[3];         // 0x1C0: a quadratic (AimEffectAtNearestObject)
     u8 pad1CC[0x1D8 - 0x1CC];
@@ -117,7 +119,7 @@ struct EffectSpawner : PlacedObject {
     f32 rate;               // 0x328: a random delay (func_00155270)
     f32 rateInterval;       // 0x32C
     f32 nextRateTime;       // 0x330
-    f32 volumeScale;        // 0x334: 1.0, or the volume of the record's box scaled
+    f32 rateScale;          // 0x334: the spawn rate's factor: 1.0, the volume of the record's box scaled, or a path follower's nitro fade (EmitPathFollowerWheelParticles)
     f32 margin;             // 0x338: half the side of the box around the target its points wrap in (func_00155868)
     f32 spawnRemainder;     // 0x33C: the fraction of a spawn carried to the next frame (func_00155AB0)
     f32 activeUntil;        // 0x340: -1.0 at setup

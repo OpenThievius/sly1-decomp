@@ -717,7 +717,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
     BlendOnOffCameraPoint(block, placement, &blended, object);
     if (target == g_player && target->cameraSpringMode == 2) {
         Vec4 goal;
-        Vu0::Q(goal) = Vu0::Sub(Vu0::Q(target->v2690), Vu0::Q(blended));
+        Vu0::Q(goal) = Vu0::Sub(Vu0::Q(target->cameraLookPoint), Vu0::Q(blended));
         SpringCameraVector(g_camera, &g_camera->lookOffset, &g_camera->lookVelocity, &goal, 8.0f, -6.0f, dt);
     }
     Vu0::Q(sum) = Vu0::Add(Vu0::Q(blended), Vu0::Q(g_camera->lookOffset));

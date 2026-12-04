@@ -24,7 +24,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
             *(void**)(tbl + 0x578) = (u8*)self + 0x684;
             SetWorldActiveFollower(self->world, self);
             StartTimer(&g_timerElement, self->timeLimit);
-            SetTimerLimit(&g_timerElement, 0.0f, (T217D_510_Fn)EndSwampSkiffOnTimeout);
+            SetTimerLimit(&g_timerElement, 0.0f, (TimerElementFn)EndSwampSkiffOnTimeout);
             StartTimerCounting(&g_timerElement);
         } else {
             if (code < SWAMP_SKIFF_STAGE_PLAYING) {

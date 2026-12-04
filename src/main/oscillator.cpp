@@ -1412,7 +1412,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
 void InitLookupObject(LookupObject* self) { InitPlacedObject(self); self->id = -1; }
 
 // Start of the lookup object: finds the object it names by id and keeps it in one of two fields
-// according to what it is (found2D8 when the descriptor's flag bit 0 is set, found2D4 for class
+// according to what it is (lookObject when the descriptor's flag bit 0 is set, lookPoint for class
 // 0x7E).
 void StartLookupObject(LookupObject* self)
 {
@@ -1421,21 +1421,20 @@ void StartLookupObject(LookupObject* self)
         BaseObject* c = FindFirstObjectById(self->world, 0x104, self->id, self);
         if (c) {
             if (c->desc->flags & 1) {
-                self->found2D8 = c;
+                self->lookObject = (PlacedObject*)c;
             } else if (IsObjectOfKind(c, 0x7E)) {
-                self->found2D4 = c;
+                self->lookPoint = c;
             }
         }
     }
 }
 
-// Pushes camera controller 7 for the object if it has not pushed one yet (flag at +0x310).
-// the object's class is not known
-void PushObjectCameraController(void* self) { if (!*(s32*)((u8*)self + 0x310)) { PushCameraController(g_camera, 7, &g_camera->ctl510, 0, self); *(s32*)((u8*)self + 0x310) = 1; } }
+// Pushes camera controller 7 (the value controller, which places the camera from the object) for
+// the lookup object if it has not pushed one yet.
+void PushObjectCameraController(LookupObject* self) { if (!self->cameraPushed) { PushCameraController(g_camera, 7, &g_camera->ctl510, 0, self); self->cameraPushed = 1; } }
 
 // Removes the camera controller that PushObjectCameraController pushed, if it did.
-// the object's class is not known
-void RemoveObjectCameraController(void* self) { if (*(s32*)((u8*)self + 0x310)) { RemoveCameraControllers(g_camera, 0xB, 7, &g_camera->ctl510, 0, self); *(s32*)((u8*)self + 0x310) = 0; } }
+void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, 0xB, 7, &g_camera->ctl510, 0, self); self->cameraPushed = 0; } }
 
 void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b);
 

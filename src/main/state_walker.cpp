@@ -44,11 +44,11 @@ struct SoundLevelEntry;
 // A free slot of a world pool (FreeListPool): its first word links the next.
 struct FreeSlot { FreeSlot* next; };
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct T219CHook;
+struct EffectEndHook;
 struct World;
 void AppendQueuedCall(World* self, void* code, void* arg, s32 c, s32 d);
-void ReleaseCallRecords(World* self, T219CHook* node);
-struct __attribute__((aligned(16))) Quad_001B4580 { f32 v[4]; };
+void ReleaseCallRecords(World* self, EffectEndHook* node);
+struct __attribute__((aligned(16))) ColorQuad { f32 v[4]; };
 void* AllocateFrontMemory(s32 size);
 typedef s32 (*VFn_1B7818)(void* self);
 struct AgentNotification;
@@ -60,7 +60,7 @@ extern u8 g_aimSwitchPoseSourceMethods[];
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
 void* AllocateBackMemory(u32 bytes);
-void* CreatePoseSource(World* root, PlacedObject* value, const T2195_Vt* table);
+void* CreatePoseSource(World* root, PlacedObject* value, const AttachmentMethods* table);
 extern f32 g_defaultLookPoint[8];
 void* AllocateBackMemory(s32 size);
 
@@ -126,7 +126,7 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 }
 
 // Slot 4 of the triangle animator (g_triangleAnimatorMethods): where the segment between the
-// objects at Rec2195_224::p64 and p60 crosses the strip, the strip's coordinates there, offset,
+// objects at LinkRecord::p64 and p60 crosses the strip, the strip's coordinates there, offset,
 // clamped and eased into the cursor. &self->cursor is written at the call: GCSE makes the entry
 // test's self+16 its reaching register, a PRE pseudo numbered by its hash bucket. The edges are
 // subtracted as u128 values (no Vec copies), which brings GCSE's table to 183 buckets, where
@@ -536,7 +536,7 @@ void DestroyStateWalker(StateWalker* self)
         StopAnimationPlayer(self->player);
         self->player = 0;
     }
-    ReleaseCallRecords(self->owner->world, (T219CHook*)self->calls);
+    ReleaseCallRecords(self->owner->world, (EffectEndHook*)self->calls);
     self->calls = 0;
     RemoveFromList(&self->owner->walkers, self);
     RemoveFromList(&self->owner->world->walkerHandles, self);
@@ -977,7 +977,7 @@ void ResolveFlashlightAgentObjects(FlashlightAgent* self)
     self->beam = (void*)best;
     PopBackMemoryMark();
     if (self->beam != 0) {
-        self->beamAim = CreatePoseSource(self->world, (PlacedObject*)self->beam, (const T2195_Vt*)g_aimSwitchPoseSourceMethods);
+        self->beamAim = CreatePoseSource(self->world, (PlacedObject*)self->beam, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
         ((AimAttachment*)self->beamAim)->mode1 = 2;
         ((AimAttachment*)self->beamAim)->hasTarget = 1;
         ((AimAttachment*)self->beamAim)->f84 = ((AimAttachment*)self->beamAim)->f80 = 0;

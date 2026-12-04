@@ -66,18 +66,11 @@ float g_hullAngleStep = 0.25f;
 float g_ringSevenPoints[14] = {0.0f, 1.0f, 0.781831503f, 0.623489797f, 0.974927902f, -0.222520933f, 0.433883727f, -0.90096885f, -0.433883727f, -0.90096885f, -0.974927902f, -0.222520933f, -0.781831503f, 0.623489797f};
 float g_ringSeventeenPoints[34] = {1.0f, 0.0f, 0.932472229f, 0.361241668f, 0.739008904f, 0.673695624f, 0.445738345f, 0.895163298f, 0.0922683626f, 0.995734155f, -0.273662984f, 0.961825669f, -0.602634609f, 0.798017204f, -0.850217164f, 0.526432157f, -0.982973099f, 0.183749512f, -0.982973099f, -0.183749512f, -0.850217164f, -0.526432157f, -0.602634609f, -0.798017204f, -0.273662984f, -0.961825669f, 0.0922683626f, -0.995734155f, 0.445738345f, -0.895163298f, 0.739008904f, -0.673695624f, 0.932472229f, -0.361241668f};
 
-// The eight blend slots func_001D4148 fills (0x20 bytes each), the weight of slot 6 first.
-struct BlendSlotObject;
-struct BlendSlot {
-    f32 weight;             // 0x00
-    BlendSlotObject* object; // 0x04
-    u8 pad08[0x10 - 0x08];
-    Vec4 v10;              // 0x10: where the object's mover puts it
-};
-
 typedef void (*SlotMoveFn)(PoseSource* m, void* body, f32 x, f32 y, s32 z, Vec4* out, Vec4* out2);
 struct SlotMover { SlotMoveFn* vtbl; };
 struct SlotMoverHolder { u8 pad00[4]; SlotMover* mover; };
+// The animation of a blend item or slot (switched_collider.h) as these functions read it: its
+// length and the mover of its root.
 struct BlendSlotObject {
     u8 pad00[0x34];
     f32 duration;           // 0x34
@@ -88,18 +81,6 @@ struct BlendSlotObject {
 struct BlendAnimation;
 struct Collider;
 BlendSourceEntry* FindEntryByObjectId(BlendAnimationView* self, BaseObject* key);
-
-struct PlayerBlendItem {
-    f32 weight;             // 0x00
-    BlendSlotObject* object; // 0x04
-    u8 pad08[0x10 - 0x08];
-    Vec4 v10;              // 0x10
-    Vec4 v20;              // 0x20
-    f32 timeAtFirstKey;     // 0x30
-    u8 pad34[0x40 - 0x34];
-    f32 timeAtSecondKey;    // 0x40
-    u8 pad44[0x50 - 0x44];
-};
 struct PlayerBlendCurve { u8 pad00[0x10]; void* f10; };
 
 
@@ -114,7 +95,7 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     BlendAnimationView* blend;
     s32 i;
 
-    if (items[0].object == 0) {
+    if (items[0].anim == 0) {
         *out = 0;
         return;
     }
@@ -123,22 +104,22 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     ComputeWrappedDeltas(0x50, 6, (u8*)items, 0x40, 2, g_playerBlendDeltaIdsB);
     for (i = 0; i < 6; i++) {
         PlayerBlendItem* it = &items[i];
-        BlendSlotObject* o = it->object;
+        BlendSlotObject* o = it->anim;
         if (o != 0) {
             f32 one = 1.0f;
             SlotMover* m = o->holder->mover;
             (*m->vtbl)((PoseSource*)m, self, 0.0f, one, 0, &a0, 0);
             m = o->holder->mover;
             (*m->vtbl)((PoseSource*)m, self, o->duration, one, 0, &a10, 0);
-            *(Vu0::Vec*)&it->v10 = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(a0), Vu0::Vec::Of(a10)), Vu0::Vec::ScalarAt(o->duration));
+            *(Vu0::Vec*)&it->velocity = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(a0), Vu0::Vec::Of(a10)), Vu0::Vec::ScalarAt(o->duration));
             Vec4 a20;
-            m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)it->object, (BaseObject*)self->linkPartA)->mover;
+            m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)it->anim, (BaseObject*)self->linkPartA)->mover;
             (*m->vtbl)((PoseSource*)m, self->linkPartA, it->timeAtFirstKey, one, 0, &a20, 0);
             Vec4 a30;
-            m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)it->object, (BaseObject*)self->linkPartB)->mover;
+            m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)it->anim, (BaseObject*)self->linkPartB)->mover;
             (*m->vtbl)((PoseSource*)m, self->linkPartB, it->timeAtSecondKey, one, 0, &a30, 0);
             Vu0::Vec h = Vu0::Vec::Scalar(0.5f);
-            *(Vu0::Vec*)&it->v20 = Vu0::MulXSum(Vu0::Vec::Of(a20), h, Vu0::Vec::Of(a30), h);
+            *(Vu0::Vec*)&it->keyMidpoint = Vu0::MulXSum(Vu0::Vec::Of(a20), h, Vu0::Vec::Of(a30), h);
         }
     }
     BuildCombinedBlendAnimation((TurningCollider*)self, 0x50, 6, (u8*)items, 2, D_00274FB8, D_00274FB0, (BlendAnimation**)&blend);
@@ -172,20 +153,18 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     }
 }
 
-struct WeightedRow { f32 w; u8 pad0[0xC]; Vec4 v; u8 pad1[0x14]; f32 d; u8 pad2[0x18]; };
-
-// Sums n weighted rows into *out: each row's vector times its weight times its d divided by
-// scale[1].
-void SumBlendEntryVectors(s32 n, WeightedRow* rows, f32* scale, Vec4* out)
+// Sums n blend items' vectors into *out: each item's velocity times its weight times its first
+// key span divided by scale[1].
+void SumBlendEntryVectors(s32 n, PlayerBlendItem* items, f32* scale, Vec4* out)
 {
     Vec4 k;
     Vu0::Q(*out) = Vu0::Zero();
     if (n > 0) {
         do {
-            f32 t = rows->w * (rows->d / scale[1]);
+            f32 t = items->weight * (items->firstKeySpan / scale[1]);
             Vu0::Q(k) = Vu0::FromFloat(t);
-            Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*out), Vu0::Q(rows->v), Vu0::Q(k));
-            rows++;
+            Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*out), Vu0::Q(items->velocity), Vu0::Q(k));
+            items++;
         } while (--n);
     }
 }
@@ -257,33 +236,14 @@ extern "C" double ConvertFloatToDouble(f32 x);
 struct BlendSpan { f32 t; u8 pad4[8]; f32 len; };
 struct BlendSpans { u8 pad0[8]; BlendSpan* a; u8 padC[8]; BlendSpan* b; };
 
-// One entry of the six-entry blend, a record of 0x148 bytes or more.
-struct SixBlendEntry {
-    u8 pad00[0x10];
-    f32 f10;                // 0x10
-    u8 pad14[0x34 - 0x14];
-    f32 f34;                // 0x34
-    u8 pad38[0x54 - 0x38];
-    s32 f54;                // 0x54
-    u8 pad58[0x60 - 0x58];
-    f32 f60;                // 0x60
-    u8 pad64[0x84 - 0x64];
-    f32 f84;                // 0x84
-    u8 pad88[0xA4 - 0x88];
-    s32 fA4;                // 0xA4
-    u8 padA8[0x144 - 0xA8];
-    s32 f144;               // 0x144
-};
-
 void InterpolateBlendEntryPosition(void* p, void* e, f32 a, f32 b, s32 i, s32 j, void* out);
 
 // Per-frame weights for the six-entry blend: works out two blend factors from where the player
 // stands against the entries' positions and whether the segments between them hit a collider
 // (FindObjectAlongSegment), turns them into the weights of a 3 by 2 grid (FillOuterProductTable)
 // and, when any weight changed, sets them and the player's heading velocity.
-void UpdateSixEntryBlendWeights(TurningCollider* p, void* e, BlendAnimationView* g, void* a3)
+void UpdateSixEntryBlendWeights(TurningCollider* p, PlayerBlendItem* items, BlendAnimationView* g, void* a3)
 {
-    SixBlendEntry* en = (SixBlendEntry*)e;
     f32 t;
     f32 lo;
     f32 hi;
@@ -291,22 +251,22 @@ void UpdateSixEntryBlendWeights(TurningCollider* p, void* e, BlendAnimationView*
     Vec4 vb;
     Vec4 vd;
     Vec4 vc;
-    if (en->f54 == 0) {
+    if (items[1].anim == 0) {
         t = 0.0f;
     } else {
         f32 zero = 0.0f;
         f32 one = 1.0f;
-        f32 d0 = p->headingVelocity.x - en->f10;
-        f32 d1 = p->headingVelocity.x - en->f60;
-        f32 n = en->f34 * d0;
-        t = n / (n - en->f84 * d1);
+        f32 d0 = p->headingVelocity.x - items[0].velocity.x;
+        f32 d1 = p->headingVelocity.x - items[1].velocity.x;
+        f32 n = items[0].firstKeySpan * d0;
+        t = n / (n - items[1].firstKeySpan * d1);
         if (t < zero) {
             t = zero;
         } else if (one < t) {
             t = one;
         }
     }
-    if (en->fA4 == 0) {
+    if (items[2].anim == 0) {
         lo = 0.0f;
         hi = lo;
     } else {
@@ -324,13 +284,13 @@ void UpdateSixEntryBlendWeights(TurningCollider* p, void* e, BlendAnimationView*
         f32 r = y / sp->a->len;
         hi = q;
         lo = (r <? q);
-        InterpolateBlendEntryPosition(p, e, lo, t, 2, 3, &va);
-        InterpolateBlendEntryPosition(p, e, lo, t, 0, 1, &vb);
+        InterpolateBlendEntryPosition(p, items, lo, t, 2, 3, &va);
+        InterpolateBlendEntryPosition(p, items, lo, t, 0, 1, &vb);
         if (FindObjectAlongSegment(p, &va, &vb, (f32*)&vc)) {
             lo = 0.0f;
             hi = 1.0f - vc.x;
-        } else if (en->f144 != 0) {
-            InterpolateBlendEntryPosition(p, e, lo, t, 4, 5, &vd);
+        } else if (items[4].anim != 0) {
+            InterpolateBlendEntryPosition(p, items, lo, t, 4, 5, &vd);
             if (FindObjectAlongSegment(p, &vb, &vd, (f32*)&vc)) {
                 lo = vc.x;
                 hi = 0.0f;
@@ -346,53 +306,35 @@ void UpdateSixEntryBlendWeights(TurningCollider* p, void* e, BlendAnimationView*
     double hv = ConvertFloatToDouble(hi);
     double lv = ConvertFloatToDouble(lo);
     double tv = ConvertFloatToDouble(t);
-    if (FillOuterProductTable(0x50, 3, 2, (char*)e, hv, lv, tv)) {
-        SetBlendItemWeights(g, 0x50, 6, e);
-        SumBlendEntryVectors(6, (WeightedRow*)e, (f32*)g->pC0->p8, &p->headingVelocity);
+    if (FillOuterProductTable(0x50, 3, 2, (char*)items, hv, lv, tv)) {
+        SetBlendItemWeights(g, 0x50, 6, items);
+        SumBlendEntryVectors(6, items, (f32*)g->pC0->p8, &p->headingVelocity);
     }
 }
 
 #undef F
 #undef W
 
-// The six blend records func_001D40A0 hands to func_001399F8 (0x50 bytes each): the weight
-// of each at its start; the second record's word at +4 says whether it blends at all.
-struct TurnBlendRecords {
-    f32 weight0;
-    u8 pad4[0x4C];
-    f32 weight1;
-    s32 secondBlends;
-    u8 pad58[0x48];
-    s32 weight2;
-    u8 padA4[0x4C];
-    s32 weight3;
-    u8 padF4[0x4C];
-    s32 weight4;
-    u8 pad144[0x4C];
-    s32 weight5;
-};
-
-
-// Stores the heading and sets the six blend weights: 1 and 0 for the first two when there is no
-// second blend, else 1-f13 and f13, the rest 0; applies them to the animation view and sums the
-// blended vectors into the player's field 0x640.
-void SetPlayerBlendWeights(f32 f12, f32 f13, TurningCollider* a0, TurnBlendRecords* a1, BlendAnimationView* a2)
+// Stores the heading and sets the six blend weights: 1 and 0 for the first two when the second
+// item has no animation, else 1-amount and amount, the rest 0; applies them to the blend and sums
+// the items' vectors into the collider's heading velocity.
+void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, PlayerBlendItem* items, BlendAnimationView* blend)
 {
-    a0->heading = f12;
-    if (a1->secondBlends == 0) {
-        a1->weight0 = 1.0f;
-        a1->weight1 = 0.0f;
+    self->heading = heading;
+    if (items[1].anim == 0) {
+        items[0].weight = 1.0f;
+        items[1].weight = 0.0f;
     } else {
         f32 one = 1.0f;
-        a1->weight1 = f13;
-        a1->weight0 = one - f13;
+        items[1].weight = amount;
+        items[0].weight = one - amount;
     }
-    a1->weight2 = 0;
-    a1->weight4 = 0;
-    a1->weight3 = 0;
-    a1->weight5 = 0;
-    SetBlendItemWeights(a2, 0x50, 6, a1);
-    SumBlendEntryVectors(6, (WeightedRow*)a1, (f32*)a2->pC0->p8, (Vec4*)&a0->headingVelocity);
+    items[2].weight = 0.0f;
+    items[4].weight = 0.0f;
+    items[3].weight = 0.0f;
+    items[5].weight = 0.0f;
+    SetBlendItemWeights(blend, 0x50, 6, items);
+    SumBlendEntryVectors(6, items, (f32*)blend->pC0->p8, (Vec4*)&self->headingVelocity);
 }
 
 // Builds the combined animation blend of the eight entries: for each it works out the entry's
@@ -408,7 +350,7 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
     slots[6].weight = 1.0f;
     for (i = 0; i < 8; i++) {
         BlendSlot* e = &slots[i];
-        BlendSlotObject* o = e->object;
+        BlendSlotObject* o = e->anim;
         if (o->holder && o->holder->mover) {
             SlotMover* m = o->holder->mover;
             (*m->vtbl)((PoseSource*)m, self, 0.0f, 1.0f, 0, &here, 0);
@@ -416,23 +358,23 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
             (*m->vtbl)((PoseSource*)m, self, o->duration, 1.0f, 0, &there, 0);
             Vu0::Q(delta) = Vu0::Sub(Vu0::Q(there), Vu0::Q(here));
             Vu0::Q(k) = Vu0::FromFloat(-1.0f / o->duration);
-            Vu0::Q(e->v10) = Vu0::MulX(Vu0::Q(delta), Vu0::Q(k));
+            Vu0::Q(e->velocity) = Vu0::MulX(Vu0::Q(delta), Vu0::Q(k));
         } else {
             switch (i) {
             case 0:
             case 2:
             case 4:
             case 6: {
-                SlotMover* m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)e->object, (BaseObject*)self->linkPartA)->mover;
-                (*m->vtbl)((PoseSource*)m, self->linkPartA, 0.0f, 1.0f, 0, 0, &e->v10);
+                SlotMover* m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)e->anim, (BaseObject*)self->linkPartA)->mover;
+                (*m->vtbl)((PoseSource*)m, self->linkPartA, 0.0f, 1.0f, 0, 0, &e->velocity);
                 break;
             }
             case 1:
             case 3:
             case 5:
             case 7: {
-                SlotMover* m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)e->object, (BaseObject*)self->linkPartB)->mover;
-                (*m->vtbl)((PoseSource*)m, self->linkPartB, 0.0f, 1.0f, 0, 0, &e->v10);
+                SlotMover* m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)e->anim, (BaseObject*)self->linkPartB)->mover;
+                (*m->vtbl)((PoseSource*)m, self->linkPartB, 0.0f, 1.0f, 0, 0, &e->velocity);
                 break;
             }
             }
@@ -447,21 +389,21 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimati
 static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 o, f32 scale)
 {
     f32 zero;
-    u128 v = Vu0::Q(slots[o + 0].v10);
+    u128 v = Vu0::Q(slots[o + 0].velocity);
     f32 length = scale * Vu0::ToFloatMoved(Vu0::Dot(v, v));
     f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->headingVelocity), v));
     f32 first = along / length;
     zero = 0.0f;
-    u128 v2 = Vu0::Q(slots[o + 2].v10);
+    u128 v2 = Vu0::Q(slots[o + 2].velocity);
     f32 length2 = scale * Vu0::ToFloatMoved(Vu0::Dot(v2, v2));
-    u128 v4 = Vu0::Q(slots[o + 4].v10);
+    u128 v4 = Vu0::Q(slots[o + 4].velocity);
     f32 length4 = scale * Vu0::ToFloatMoved(Vu0::Dot(v4, v4));
     f32 w0 = first >? zero;
     slots[o + 0].weight = w0;
     f32 second = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), v2)) / length2;
     f32 w2 = second >? zero;
     slots[o + 2].weight = w2;
-    f32 w4 = (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[o + 4].v10))) / length4) >? zero;
+    f32 w4 = (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[o + 4].velocity))) / length4) >? zero;
     slots[o + 4].weight = w4;
     f32 sum = w0 + w2 + w4;
     if (sum < 1.0f) {
@@ -484,7 +426,7 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
     f32 scale = ((AnimationPlayer*)self->stateAnimPlayer)->speed;
     s32 i;
     if (self->eightWayHalf == -1) {
-        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[0].v10))) < 0.0f)
+        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[0].velocity))) < 0.0f)
             self->eightWayHalf = 1;
         else
             self->eightWayHalf = 0;
@@ -504,7 +446,7 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
     Vu0::Q(acc) = Vu0::Zero();
     BlendSlot* e = slots;
     for (i = 0; i < 8; i++) {
-        Vu0::Q(acc) = Vu0::MulAddX(Vu0::Q(acc), Vu0::Q(e->v10), Vu0::ScalarAt(e->weight));
+        Vu0::Q(acc) = Vu0::MulAddX(Vu0::Q(acc), Vu0::Q(e->velocity), Vu0::ScalarAt(e->weight));
         e++;
     }
     Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(acc), Vu0::Scalar(scale));
@@ -513,9 +455,9 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
 static inline f32 MinF(f32 a, f32 b) { return b <? a; }
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
-// The velocity of a heading and speed, from six axes of the basis: forward (y) by the
+// The velocity of a heading and speed, from six of the slots' velocities: forward (y) by the
 // heading's length ahead, and right or left by its side (x), the set picked by the walk mode.
-void SetPlayerVelocityFromHeading(Player* self, const Vec4* basis, BlendAnimationView* blend, f32 heading, f32 speed)
+void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAnimationView* blend, f32 heading, f32 speed)
 {
     Vec4 h;
     ComputePolarOffset((Vec3*)&h, heading - self->heading, speed, 0.0f);
@@ -543,12 +485,12 @@ void SetPlayerVelocityFromHeading(Player* self, const Vec4* basis, BlendAnimatio
         u128 s = Vu0::Scalar(h.y);
         u128 t = Vu0::Scalar(MaxF(h.x, 0.0f));
         u128 u = Vu0::Scalar(-MinF(h.x, 0.0f));
-        Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(basis[3]), s, Vu0::Q(basis[7]), t, Vu0::Q(basis[11]), u);
+        Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(slots[1].velocity), s, Vu0::Q(slots[3].velocity), t, Vu0::Q(slots[5].velocity), u);
     } else {
         u128 s = Vu0::Scalar(-h.y);
         u128 t = Vu0::Scalar(MaxF(h.x, 0.0f));
         u128 u = Vu0::Scalar(-MinF(h.x, 0.0f));
-        Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(basis[1]), s, Vu0::Q(basis[5]), t, Vu0::Q(basis[9]), u);
+        Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(slots[0].velocity), s, Vu0::Q(slots[2].velocity), t, Vu0::Q(slots[4].velocity), u);
     }
     self->headingVelocity.z = 0.0f;
     Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::ScalarAt(((AnimationPlayer*)self->stateAnimPlayer)->speed));
@@ -639,7 +581,7 @@ void UpdatePlayerHurt(Player* self) {
                    (IsObjectOfKind((BaseObject*)self->touchedObject, 0x76) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x70) ||
                     IsObjectOfKind((BaseObject*)self->touchedObject, 0x71) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x81) ||
                     IsObjectOfKind((BaseObject*)self->touchedObject, 0x6F) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x7F))) {
-            if (self->f26B0 != 0) {
+            if (self->pendingCallback != 0) {
                 RunPlayerCallback(self);
             } else {
                 void* o = self->touchedObject;
@@ -658,7 +600,7 @@ void UpdatePlayerHurt(Player* self) {
 // Sets the callback RunPlayerCallback runs once.
 void SetPlayerCallback(Player* self, void (*value)(Player* self))
 {
-    self->cb26B0 = value;
+    self->pendingCallback = value;
 }
 
 
@@ -667,10 +609,10 @@ void SetPlayerCallback(Player* self, void (*value)(Player* self))
 void RunPlayerCallback(Player* self)
 {
     s32 v = self->pendingFlags;
-    void (*fn)(Player* self) = self->cb26B0;
+    void (*fn)(Player* self) = self->pendingCallback;
 
     v &= -0x11;
-    self->cb26B0 = 0;
+    self->pendingCallback = 0;
 
     self->pendingFlags = v;
     if (fn != 0) {

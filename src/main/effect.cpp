@@ -269,7 +269,7 @@ struct PlaneTreeOutput;
 
 
 
-extern Quad219C g_unitXQuad;
+extern EffectQuad g_unitXQuad;
 
 
 
@@ -662,36 +662,36 @@ void DrawEffects(EffectOwner* self, void* arg, void* arg2)
 
 // Gives the table of methods of an effect kind: kinds 0 and 2 to 27 (there is no kind 1) map to the
 // tables of g_*EffectMethods in the class descriptors; any other number gives null.
-const Vt219C* GetEffectKindTable(u32 n)
+const EffectKindMethods* GetEffectKindTable(u32 n)
 {
     switch (n) {
-    case 0: return (const Vt219C*)(g_basicEffectMethods);
-    case 2: return (const Vt219C*)(g_fallingEffectMethods);
-    case 3: return (const Vt219C*)(g_risingEffectMethods);
-    case 4: return (const Vt219C*)(g_impactEffectMethods);
-    case 5: return (const Vt219C*)(g_growingEffectMethods);
-    case 6: return (const Vt219C*)(g_shrinkingFallEffectMethods);
-    case 7: return (const Vt219C*)(g_droppingEffectMethods);
-    case 8: return (const Vt219C*)(g_streakEffectMethods);
-    case 9: return (const Vt219C*)(g_scaledEffectMethods);
-    case 10: return (const Vt219C*)(g_trailSegmentEffectMethods);
-    case 11: return (const Vt219C*)(g_spawningEffectMethods);
-    case 12: return (const Vt219C*)(g_followUpEffectMethods);
-    case 13: return (const Vt219C*)(g_wideTrailSegmentEffectMethods);
-    case 14: return (const Vt219C*)(g_shortFallingEffectMethods);
-    case 15: return (const Vt219C*)g_emitterEffectMethods;
-    case 16: return (const Vt219C*)(g_cameraSpaceEffectMethods);
-    case 17: return (const Vt219C*)(g_longStreakEffectMethods);
-    case 18: return (const Vt219C*)(g_phasedEffectMethods);
-    case 19: return (const Vt219C*)(g_projectileEffectMethods);
-    case 20: return (const Vt219C*)(g_hitMarkEffectMethods);
-    case 21: return (const Vt219C*)(g_tumblingEffectMethods);
-    case 22: return (const Vt219C*)(g_aimedEffectMethods);
-    case 23: return (const Vt219C*)(g_streakedEffectMethods);
-    case 24: return (const Vt219C*)(g_spinningEffectMethods);
-    case 25: return (const Vt219C*)(g_facingEffectMethods);
-    case 26: return (const Vt219C*)(g_delayedEffectMethods);
-    case 27: return (const Vt219C*)(g_messageEffectMethods);
+    case 0: return (const EffectKindMethods*)(g_basicEffectMethods);
+    case 2: return (const EffectKindMethods*)(g_fallingEffectMethods);
+    case 3: return (const EffectKindMethods*)(g_risingEffectMethods);
+    case 4: return (const EffectKindMethods*)(g_impactEffectMethods);
+    case 5: return (const EffectKindMethods*)(g_growingEffectMethods);
+    case 6: return (const EffectKindMethods*)(g_shrinkingFallEffectMethods);
+    case 7: return (const EffectKindMethods*)(g_droppingEffectMethods);
+    case 8: return (const EffectKindMethods*)(g_streakEffectMethods);
+    case 9: return (const EffectKindMethods*)(g_scaledEffectMethods);
+    case 10: return (const EffectKindMethods*)(g_trailSegmentEffectMethods);
+    case 11: return (const EffectKindMethods*)(g_spawningEffectMethods);
+    case 12: return (const EffectKindMethods*)(g_followUpEffectMethods);
+    case 13: return (const EffectKindMethods*)(g_wideTrailSegmentEffectMethods);
+    case 14: return (const EffectKindMethods*)(g_shortFallingEffectMethods);
+    case 15: return (const EffectKindMethods*)g_emitterEffectMethods;
+    case 16: return (const EffectKindMethods*)(g_cameraSpaceEffectMethods);
+    case 17: return (const EffectKindMethods*)(g_longStreakEffectMethods);
+    case 18: return (const EffectKindMethods*)(g_phasedEffectMethods);
+    case 19: return (const EffectKindMethods*)(g_projectileEffectMethods);
+    case 20: return (const EffectKindMethods*)(g_hitMarkEffectMethods);
+    case 21: return (const EffectKindMethods*)(g_tumblingEffectMethods);
+    case 22: return (const EffectKindMethods*)(g_aimedEffectMethods);
+    case 23: return (const EffectKindMethods*)(g_streakedEffectMethods);
+    case 24: return (const EffectKindMethods*)(g_spinningEffectMethods);
+    case 25: return (const EffectKindMethods*)(g_facingEffectMethods);
+    case 26: return (const EffectKindMethods*)(g_delayedEffectMethods);
+    case 27: return (const EffectKindMethods*)(g_messageEffectMethods);
     default: return 0;
     }
 }
@@ -707,7 +707,7 @@ Effect* CreateEffect(s32 kind, EffectOwner* sys)
     Effect* o = (Effect*)PopFreeSlot(&sys->world->effectPool);
     if (o != 0) {
         FillMemory(o, 0, sys->world->effectPool.size);
-        const Vt219C* r = GetEffectKindTable(kind);
+        const EffectKindMethods* r = GetEffectKindTable(kind);
         o->kind = kind;
         o->owner = sys;
         o->vt = r;
@@ -744,10 +744,10 @@ void ReleaseEffect(Effect* self)
     if (fn != 0) {
         fn(self);
     }
-    T219CHook* head = self->hooks;
+    EffectEndHook* head = self->hooks;
     if (head != 0) {
         self->hooks = 0;
-        for (T219CHook* it = head; it != 0; it = it->next) {
+        for (EffectEndHook* it = head; it != 0; it = it->next) {
             it->fn(it->payload, 0x10, self);
         }
         ReleaseCallRecords(g_currentWorld, head);
@@ -1048,7 +1048,7 @@ void InitFallingEffect(Effect* self, void* pos, f32 scale, s32 flags)
     self->life = 5.0f;
     World* g = g_currentWorld;
     self->i20 = (s32)g->keyedObjects[1];
-    self->qC0 = *(Quad219C*)&g->gravity;
+    self->qC0 = *(EffectQuad*)&g->gravity;
 }
 
 // End of an effect that hit something (flag set): spawns an impact effect (kind 4, 0.75 s) at its
@@ -1057,7 +1057,7 @@ void EndEffectWithImpact(Effect* self, s32 flag)
 {
     if (flag != 0) {
         ColliderSpan s[16];
-        *(Quad219C*)&s[0].q[0] = self->pos;
+        *(EffectQuad*)&s[0].q[0] = self->pos;
         if (self->target->tree.nodes != 0) {
             CollectTreeNodeSpans(self->target->tree.nodes, (Vec4*)&self->prevPos, (Vec4*)&self->pos, 0, 0x10, s);
         }
@@ -1157,7 +1157,7 @@ void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, s32 flags)
     InitEffect(self, pos, scale, flags);
     self->life = 2.0f;
     World* g = g_currentWorld;
-    self->qC0 = *(Quad219C*)&g->gravity;
+    self->qC0 = *(EffectQuad*)&g->gravity;
     self->m30[2] = -1.0f;
 }
 
@@ -1255,7 +1255,7 @@ void InitScaledEffect(Effect* self, void* pos, f32 f, s32 flags)
     self->i20 = v;
     Quadword128 t;
     StoreFloatAsQuadword((u128*)&t, f);
-    Quad219C* sub = &self->q30;
+    EffectQuad* sub = &self->q30;
     Quadword128 tv = t;
     Quadword128 u;
     CopyQuadword((u128*)&u, p);
@@ -1267,12 +1267,12 @@ void InitScaledEffect(Effect* self, void* pos, f32 f, s32 flags)
 void InitTrailSegment(Effect* self, void* pos, f32 f, s32 flags)
 {
     InitEffect(self, pos, f, flags);
-    Quad219C* sub = &self->q30;
+    EffectQuad* sub = &self->q30;
     u8* p = (u8*)g_trailSegmentSizeCurve;
     s32 v = (s32)g_currentWorld->keyedObjects[7];
     self->fB0 = -15.0f;
     self->i20 = v;
-    self->q40 = *(Quad219C*)g_trailSegmentAlphaCurve;
+    self->q40 = *(EffectQuad*)g_trailSegmentAlphaCurve;
     self->life = 0.35f;
     Quadword128 t;
     StoreFloatAsQuadword((u128*)&t, f);
@@ -1311,7 +1311,7 @@ void SetTrailSegmentAnchor(void* selfv, s32 kind, void* extra)
         anchor->desc->m1A(anchor, (void*)OnTrailAnchorEnded, self);
         if (kind == 0) {
             if (extra != 0) {
-                Vu0::Q(self->prevPos) = Vu0::Q(*(Quad219C*)extra);
+                Vu0::Q(self->prevPos) = Vu0::Q(*(EffectQuad*)extra);
             } else {
                 Vu0::Q(self->prevPos) = Vu0::Q(((PlacedObject*)self->p128)->v140);
             }
@@ -1503,7 +1503,7 @@ three:
 void InitSpawningEffect(Effect* self, void* pos, f32 f, s32 flags)
 {
     InitEffect(self, pos, f, flags);
-    Quad219C* sub = &self->q30;
+    EffectQuad* sub = &self->q30;
     u8* p = (u8*)g_spawningEffectSizeCurve;
     s32 v = (s32)g_currentWorld->keyedObjects[8];
     self->life = 0.25f;
@@ -1515,7 +1515,7 @@ void InitSpawningEffect(Effect* self, void* pos, f32 f, s32 flags)
     CopyQuadword((u128*)&u, p);
     (void)StoreQuadword((u128*)sub, ScaleQuadword(tv, u));
     u8* q = (u8*)g_spawningEffectAlphaCurve;
-    self->q40 = *(Quad219C*)q;
+    self->q40 = *(EffectQuad*)q;
 }
 
 // Updates the effect and, in the frame 0.15 s after its start, spawns a follow-up effect (kind
@@ -1541,9 +1541,9 @@ void InitFollowUpEffect(Effect* self, void* pos, f32 scale, s32 flags)
     World* sys = g_currentWorld;
     self->i20 = (s32)sys->keyedObjects[9];
     self->life = 3.0f;
-    self->q40 = *(Quad219C*)g_followUpEffectAlphaCurve;
+    self->q40 = *(EffectQuad*)g_followUpEffectAlphaCurve;
     self->m30[1] = self->m30[0] * 0.25f;
-    self->qC0 = *(Quad219C*)g_followUpEffectAcceleration;
+    self->qC0 = *(EffectQuad*)g_followUpEffectAcceleration;
     self->fB0 = -1.0f;
 }
 
@@ -1552,12 +1552,12 @@ void InitFollowUpEffect(Effect* self, void* pos, f32 scale, s32 flags)
 void InitWideTrailSegment(Effect* self, void* pos, f32 f, s32 flags)
 {
     InitTrailSegment(self, pos, f, flags);
-    Quad219C* sub = &self->q30;
+    EffectQuad* sub = &self->q30;
     u8* p = (u8*)g_wideTrailSizeCurve;
     s32 v = (s32)g_currentWorld->keyedObjects[10];
     self->fB0 = -15.0f;
     self->i20 = v;
-    self->q40 = *(Quad219C*)g_wideTrailAlphaCurve;
+    self->q40 = *(EffectQuad*)g_wideTrailAlphaCurve;
     Quadword128 t;
     StoreFloatAsQuadword((u128*)&t, f);
     Quadword128 tv = t;
@@ -1574,7 +1574,7 @@ void InitShortFallingEffect(Effect* self, void* pos, f32 scale, s32 flags)
     s32 v = (s32)g->keyedObjects[1];
     self->life = 0.5f;
     self->i20 = v;
-    self->qC0 = *(Quad219C*)&g->gravity;
+    self->qC0 = *(EffectQuad*)&g->gravity;
 }
 
 void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
@@ -1593,7 +1593,7 @@ void InitCameraSpaceEffect(Effect* self, void* pos, f32 scale, s32 flags)
     self->life = g_cameraSpaceEffectLife[0];
     Vu0::Q(self->qA0) = Vu0::FromFloats(x, y, z);
     self->q40 = g_unitXQuad;
-    self->q30 = *(const Quad219C*)&p->rows[20];
+    self->q30 = *(const EffectQuad*)&p->rows[20];
 }
 
 
@@ -1601,12 +1601,12 @@ void InitCameraSpaceEffect(Effect* self, void* pos, f32 scale, s32 flags)
 // of its life, then converts the result back to a world position.
 void MoveCameraSpaceEffect(Effect* self, f32 f)
 {
-    Quad219C a;
-    Quad219C b;
+    EffectQuad a;
+    EffectQuad b;
     f32 t = self->start + self->life - g_gameTime;
     t = t >? f;
     EvaluateHermiteVectorSegment(t, f, 1.0f, (const Vec4*)&self->f120, (const Vec4*)&self->qA0, (const Vec4*)self->params, (const Vec4*)(self->params->rows + 4), (Vec4*)&a, (Vec4*)&b, 0);
-    *(Quad219C*)&self->f120 = a;
+    *(EffectQuad*)&self->f120 = a;
     self->qA0 = b;
     UnprojectCameraPoint(g_camera, (f32*)&a, (Vec4*)&self->pos);
 }
@@ -1968,15 +1968,15 @@ void SetEffectPhase(Effect* self, s32 mode)
     }
     switch (mode) {
     case 0:
-        self->q40 = *(Quad219C*)g_phaseFadeInAlphaCurve;
+        self->q40 = *(EffectQuad*)g_phaseFadeInAlphaCurve;
         self->life = 0.25f;
         break;
     case 1:
-        self->q40 = *(Quad219C*)((u8*)&g_unitXQuad);
+        self->q40 = *(EffectQuad*)((u8*)&g_unitXQuad);
         self->life = 3.4028235e+38f;
         break;
     case 2:
-        self->q40 = *(Quad219C*)g_phaseFadeOutAlphaCurve;
+        self->q40 = *(EffectQuad*)g_phaseFadeOutAlphaCurve;
         self->life = 0.5f;
         break;
     }
@@ -2513,8 +2513,8 @@ void InitFacingEffect(Effect* self, void* pos, f32 scale, s32 flags)
     f32 half = 0.5f;
     self->life = half;
     self->i20 = (s32)g_currentWorld->keyedObjects[18];
-    self->q40 = *(Quad219C*)g_facingEffectAlphaCurve;
-    self->q30 = *(Quad219C*)g_facingEffectSizeCurve;
+    self->q40 = *(EffectQuad*)g_facingEffectAlphaCurve;
+    self->q30 = *(EffectQuad*)g_facingEffectSizeCurve;
 }
 
 // Draws a facing effect: an object turned to the camera, scaled and faded by the distance and
@@ -2563,7 +2563,7 @@ void DrawFacingEffect(Effect* self, Camera* cam)
 void InitDelayedEffect(Effect* self, void* pos, f32 x, s32 flags)
 {
     InitEffect(self, pos, x, flags);
-    self->q40 = *(Quad219C*)&g_unitXQuad;
+    self->q40 = *(EffectQuad*)&g_unitXQuad;
     self->m30[0] = x;
     self->m30[1] = 1.0f - x;
     *(s32*)&self->m30[2] = 0;
@@ -2642,8 +2642,8 @@ void MoveDelayedEffect(Effect* self, f32 f)
         Vu0::Q(v10) = Vu0::MulXSum3(d, w1, Vu0::Q(self->qA0), w2, c, w3);
         EvaluateHermiteVectorSegment(t, f, 1.0f, (const Vec4*)&self->pos, (const Vec4*)&self->qA0, &pos, &v10, &v20, &v30, 0);
         BuildAxisAngleMatrix((Vec4*)&self->f120, self->f130 * t / self->life, &turn);
-        self->pos = *(Quad219C*)&v20;
-        self->qA0 = *(Quad219C*)&v30;
+        self->pos = *(EffectQuad*)&v20;
+        self->qA0 = *(EffectQuad*)&v30;
         MulRows(self->rotation, turn, rot);
     }
 }

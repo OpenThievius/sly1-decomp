@@ -108,5 +108,5 @@ void DrawMovieSelector(Obj_16BEA0_eu* self)
     s32 y = (s32)(((self->y + (f32)self->font->height * self->font->sy + -1.0f) * 0.5462963f + 1920.0f) * 16.0f);
     Pk4_16BEA0 slot = *(Pk4_16BEA0*)((u8*)&g_movieSelectorFrame + 0x18);
     DrawLineSegment((s32)((self->x + 1728.0f) * 16.0f), y, 0, (s32)((self->x + self->w + 1728.0f) * 16.0f), y, 0,
-                    (T217D_Word*)&slot, 0);
+                    (S32P*)&slot, 0);
 }

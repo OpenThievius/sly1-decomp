@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: f270, f274, f278 and f290 sit 784 (0x310) bytes further on than in US.
-struct Self_001AB600_eu {
+struct PalTimerSetup {
     u8 p0[4];
     void* p4;
     u8 p8[0x270 - 8 + 0x310];
@@ -11,10 +11,10 @@ struct Self_001AB600_eu {
     s32 f290;
 };
 
-void SetupScreenElementText(Self_001AB600_eu* self);
-void SetTimerState(Self_001AB600_eu* self, s32 state);
+void SetupScreenElementText(PalTimerSetup* self);
+void SetTimerState(PalTimerSetup* self, s32 state);
 
-void InitTimerElement(Self_001AB600_eu* self)
+void InitTimerElement(PalTimerSetup* self)
 {
     SetupScreenElementText(self);
     self->p4 = (void*)GetFontById(2);

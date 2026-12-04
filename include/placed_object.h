@@ -13,7 +13,7 @@
 
 struct PlacedObject;
 struct Attachment;   // an attachment (attachment.h): a record of the world's pool at World::attachmentPool
-struct Rec2195_224;     // the 0xC0-byte record at +0x224 (attachment.h)
+struct LinkRecord;     // the 0xC0-byte record at +0x224 (attachment.h)
 struct AimAttachment;       // the aim attachment at +0x200 (attachment.h)
 struct TiltValueAttachment;       // the own-value attachment at +0x204 (attachment.h)
 struct OwnerPointerAttachment;       // the value-pointer attachment at +0x2C0 (attachment.h)
@@ -167,7 +167,7 @@ struct PlacedObject : BaseObject {
     u8* p218;               // 0x218: D_00260EA0
     u8* p21C;               // 0x21C: D_00260EB0
     u8* p220;               // 0x220: D_00260EC0
-    Rec2195_224* linkRecord; // 0x224: a 0xC0-byte record (attachment.h)
+    LinkRecord* linkRecord; // 0x224: a 0xC0-byte record (attachment.h)
     s32 tries;              // 0x228: as UpdatedObject::tries; func_0013DC38 tests it, func_00129DF8 clears the root's
     union {
         u8 sub22C[0x26C - 0x22C];   // 0x22C: a record func_00165728/165828/165920/165FE0 work on

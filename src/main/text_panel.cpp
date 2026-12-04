@@ -1418,7 +1418,7 @@ void ReleasePanelEntries(CaptionBox* self, s32 state, s32 flag)
     s32 i = 0;
     void* blockA = self->blockA;
     if (self->count > 0) {
-        T217D_440_Slot* e = self->entries;
+        GlyphBankSlot* e = self->entries;
         do {
             if (flag != 0) {
                 RemoveEffect((Effect*)e->handle);

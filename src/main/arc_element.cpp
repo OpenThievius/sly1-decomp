@@ -574,7 +574,7 @@ void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* c, s32 k)
             AddGifXyzfNoDrawEntry(c, x0, y0, k, 0);
             AddGifXyzfNoDrawEntry(c, (s32)((t + 1728.0f) * 16.0f), y0, k, 0);
             for (i = r[0]; i < r[1]; i++) {
-                T217D_3F0_Pt* p = &self->pts[i];
+                SparklePoint* p = &self->pts[i];
                 t = bx + p->nextX * 62.7f;
                 s32 x = (s32)((b + 1728.0f) * 16.0f);
                 y0 = (s32)(((a + p->nextY * 62.7f) * 0.45454547f + 1936.0f) * 16.0f);
@@ -614,7 +614,7 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
     f32 xe = self->x + self->edgeTo;
     BeginGifTag(buf, 0x44, 5, 0x44441);
     for (s32 i = first; i < last; i++) {
-        T217D_3F0_Pt* p = &self->pts[i];
+        SparklePoint* p = &self->pts[i];
         f32 xa = x0 + p->x * 62.7f;
         f32 xb = x0 + p->nextX * 62.7f;
         f32 ya = y0 + p->y * 62.7f;
@@ -644,7 +644,7 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
     AddGifRgbaEntry(buf, 0x80000000);
     BeginGifTag(buf, 0, 1, 4);
     for (s32 i = first; i < last; i++) {
-        T217D_3F0_Pt* p = &self->pts[i];
+        SparklePoint* p = &self->pts[i];
         s32 n = (s32)(p->level * 3.999f) + 2;
         if (n != 0) {
             f32 xa = x0 + p->x * 62.7f;
@@ -709,7 +709,7 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
     f32 xe = self->x + self->edgeTo;
     s32 first, last;
     GetArcVisibleRange(self, &first, &last);
-    T217D_3F0_Pt* e = &self->pts[first];
+    SparklePoint* e = &self->pts[first];
     f32 len = self->lineLen;
     f32 xa = x0 + e->x * 62.7f;
     f32 xb = x0 + (len + 62.7f) * e->x;
@@ -806,7 +806,7 @@ void SetArcPhase(HeldItemSparkle* self, s32 mode)
     case 0: {
         StartSoundEffect(0x8C, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         for (s32 i = 0; i < 57; i++) {
-            T217D_3F0_Pt* e = &self->pts[i];
+            SparklePoint* e = &self->pts[i];
             e->level = 1.0f;
             e->target = RandomFloatInRange(0.0f, 0.05f);
             e->rateA = 1.0f;
@@ -958,7 +958,7 @@ void UpdateArc(HeldItemSparkle* self)
             self->pts[idx].level = v;
             s32 big = 0x1A;
             f32* q;
-            T217D_3F0_Pt* e;
+            SparklePoint* e;
             s32 i;
             for (q = &self->pts[0].rateA, e = self->pts, i = 0; i < 57; q += 11, i++, e++)
             {

@@ -60,7 +60,7 @@ typedef unsigned char u8;
 // An entry of World::scriptEntries: an expression read from the level and the scope it was evaluated in
 // (0 until func_001C13E8 evaluates it).
 struct ScriptScope;
-struct WorldScriptEntry { R11B008Node* expr; ScriptScope* scope; };
+struct WorldScriptEntry { ScriptValueNode* expr; ScriptScope* scope; };
 extern u8 g_markStacks[];
 struct MarkEntry;
 struct MarkStacks;
@@ -122,7 +122,7 @@ extern u32 g_scriptStreamExtras;
 // call GCC 2.95 makes with no value register. Declared ScriptValue*, the call becomes a
 // `call_value` setting v0 and the second scheduling pass swaps `lw a1,0(v0)` and `lw a2,4(v0)`
 // in func_001C13E8 (EvalScriptEntry); world.cpp's caller compiles the same either way.
-void EvalScriptExpression(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
+void EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
 // A type and a list of script values: func_001C1AD8 tells whether a value is among them.
 
 // The payloads of script values of kind 10 and 11 (two and three words), copied word by word.
@@ -449,7 +449,7 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
     d.flags = 2;
     d.type = self->type;
     d.getter = 0;
-    R11B008Node* n = NewScriptValueNode();
+    ScriptValueNode* n = NewScriptValueNode();
     // retail schedules this call as one whose result is unused, as a call of a function giving
     // nothing back
     ((void (*)(ScriptValue*, void*, PropertyDescriptor*))ReadPropertyValue)(&t, value, &d);
@@ -469,7 +469,7 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
 // (vectors, matrices and the like), gives 0.
 s32 ScriptListContainsValue(ScriptValueFilter* filter, void* val) {
     ScriptValue q;
-    R11B008Node* l;
+    ScriptValueNode* l;
     InitScriptValue(&q);
     l = filter->list;
     if (l) {
@@ -708,7 +708,7 @@ ScriptValue* GetObjectProperty(ScriptValue* self, BaseObject* p, s32 n)
     } else {
         ScriptValue q;
         InitScriptValue(&q);
-        FindKeyedValue((R11B008List*)p->keyedList, n, &q);
+        FindKeyedValue((KeyedScriptValueList*)p->keyedList, n, &q);
         CopyConstructScriptValue(self, &q);
         DestroyScriptValue(&q, 2);
     }
@@ -723,7 +723,7 @@ ScriptValue* UpdateObjectProperty(ScriptValue* self, BaseObject* p, s32 key, Scr
         PropertyDescriptor* d = FindPropertyDescriptor(p, key);
         WritePropertyValue(self, p, d, value);
     } else {
-        UpdateKeyedValue(self, (R11B008List*)p->keyedList, key, value);
+        UpdateKeyedValue(self, (KeyedScriptValueList*)p->keyedList, key, value);
     }
     return self;
 }
@@ -732,7 +732,7 @@ ScriptValue* UpdateObjectProperty(ScriptValue* self, BaseObject* p, s32 key, Scr
 ScriptValue* AddObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value)
 {
     EnsureKeyedList(p);
-    AddKeyedValue(self, (R11B008List*)p->keyedList, key, value);
+    AddKeyedValue(self, (KeyedScriptValueList*)p->keyedList, key, value);
     return self;
 }
 
@@ -740,8 +740,8 @@ ScriptValue* AddObjectProperty(ScriptValue* self, BaseObject* p, s32 key, Script
 ScriptValue* SetExtraObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value)
 {
     EnsureKeyedList(p);
-    if (FindKeyedValue((R11B008List*)p->keyedList, key, 0)) UpdateKeyedValue(self, (R11B008List*)p->keyedList, key, value);
-    else AddKeyedValue(self, (R11B008List*)p->keyedList, key, value);
+    if (FindKeyedValue((KeyedScriptValueList*)p->keyedList, key, 0)) UpdateKeyedValue(self, (KeyedScriptValueList*)p->keyedList, key, value);
+    else AddKeyedValue(self, (KeyedScriptValueList*)p->keyedList, key, value);
     return self;
 }
 

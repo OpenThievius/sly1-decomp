@@ -365,7 +365,7 @@ void RecordChildGroupPose(ChildGroupObject* self, Collider* obj, Vec4* pos, Vec4
     case 0: {
         BuildShortestArcRotation(&self->m110.r[2], z ? z : (Vec4*)&g_unitZVector, &a);
         MulPoseRows(self, a, self->m110);
-        Rec2195_224* rec = self->linkRecord;
+        LinkRecord* rec = self->linkRecord;
         void* frame;
         if (rec != 0) {
             if ((rec->flags & 8) != 0) {

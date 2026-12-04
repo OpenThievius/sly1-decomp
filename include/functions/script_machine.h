@@ -7,14 +7,14 @@
 #include "common.h"
 #include <vu0.h>
 
+struct KeyedScriptValueList;
 struct MarkEntry;
 struct MarkRecord;
 struct MarkStacks;
-struct R11B008List;
-struct R11B008Node;
 struct RetValue;
 struct ScriptScope;
 struct ScriptValue;
+struct ScriptValueNode;
 
 ScriptValue* AddScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -151,23 +151,23 @@ ScriptValue* SampleScriptAnimation(ScriptValue* ret, s32 count, ScriptValue* arg
 u128* StoreFloatAsQuadword(u128* out, f32 f);
 u128* CopyQuadword(u128* out, void* src);
 u128* StoreQuadword(u128* out, u128 v);
-ScriptValue* EvalScriptVariable(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptAssign(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptDefine(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptAssert(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptIf(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptOr(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-RetValue EvalScriptAnd(R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptCond(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptCase(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptLet(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptWhile(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptLambda(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptBody(ScriptValue* ret, R11B008Node* list, ScriptScope* scope);
-ScriptValue* EvalScriptSequence(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptCall(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptImportScope(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptExpression(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
+ScriptValue* EvalScriptVariable(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptAssign(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptDefine(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptAssert(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptIf(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptOr(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+RetValue EvalScriptAnd(ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptCond(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptCase(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptLet(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptWhile(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptLambda(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptBody(ScriptValue* ret, ScriptValueNode* list, ScriptScope* scope);
+ScriptValue* EvalScriptSequence(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptImportScope(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
 void SetScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
 void AddScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
 ScriptValue* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
@@ -180,7 +180,7 @@ void ReleaseScriptScope(void);
 void ResetMarkRoots(MarkStacks* self);
 void ShutDownMarkRoots(MarkStacks* stacks);
 void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
-void AddMarkRootList(MarkStacks* self, R11B008List* list);
+void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list);
 void PushMarkObject(MarkStacks* self, MarkEntry* value);
 MarkEntry* PopMarkObject(MarkStacks* self);
 void PushMarkChain(MarkStacks* self, MarkEntry* value);

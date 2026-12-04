@@ -80,7 +80,7 @@ extern RemoteCallClient g_iopBankLoadRpc;
 
 s32 SendIopCommandAndWait(s32 id, s32 size, void* data);
 
-#define ASSERT_0011CBB8(cond, line) \
+#define REQUIRE_RPC_BIND(cond, line) \
     if (!(cond)) { \
         PrintFormatted(g_rpcBindErrorFormat, g_sndSourceName, line); \
         for (;;) { \
@@ -103,7 +103,7 @@ void InitIopCommandChannels(void)
     g_iopCallbackTables[1] = g_iopCallbackTable1;
     InitRemoteCalls(0);
     do {
-        ASSERT_0011CBB8(BindRemoteService(&g_iopCommandRpc, 0x123456, 0) >= 0, 0x6E);
+        REQUIRE_RPC_BIND(BindRemoteService(&g_iopCommandRpc, 0x123456, 0) >= 0, 0x6E);
         for (n = 10000; --n != -1;) {
         }
     } while (g_iopCommandRpc.server == 0);
@@ -112,7 +112,7 @@ void InitIopCommandChannels(void)
     g_soundBankLoadCallback.arg = 0;
     g_iopChannel2Result.result = 0;
     do {
-        ASSERT_0011CBB8(BindRemoteService(&g_iopBankLoadRpc, 0x123457, 0) >= 0, 0x83);
+        REQUIRE_RPC_BIND(BindRemoteService(&g_iopBankLoadRpc, 0x123457, 0) >= 0, 0x83);
         for (n = 10000; --n != -1;) {
         }
     } while (g_iopBankLoadRpc.server == 0);

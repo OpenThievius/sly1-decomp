@@ -183,7 +183,7 @@ void StartJetpack(Jetpack* self)
     SetBlendItemWeights((BlendAnimationView*)self->leanBlend, 0xC, 5, &self->restWeight);
     SetJetpackMode(self, JETPACK_MODE_FLY);
     AimReticle* base = &g_spinningSpriteElement;
-    ((T217D_Float*)&base->alphaScale)->v = 0.0f;
+    ((F32P*)&base->alphaScale)->v = 0.0f;
     base->icon = FindAnimRecord(0x36A);
 }
 
@@ -906,8 +906,9 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
         }
     }
     (void)ReplaceAnimationPlayer((Animation*)x, self, 1, &self->modePlayer, 0.0f, 1.0f);
-    // a field access here changes retail's code
-    *(s32*)((u8*)self + 0x550) = mode;
+    // stored through the field's address, which flags the store neither as a member nor as a
+    // scalar: a member store is scheduled after the clock's load (docs/toolchain/alias-classes.md)
+    *&self->mode = mode;
     self->modeTime = g_gameTime;
 done:
     return;

@@ -153,7 +153,7 @@ static inline void MulRotationInto(Mat3* out, const Mat3& a, const Mat3& b)
 void ApplyLinkConstraint(PlacedObject* self)
 {
     typedef Vu0::Vec Vec;
-    Rec2195_224* rec = self->linkRecord;
+    LinkRecord* rec = self->linkRecord;
     s32 flags = rec->linkFlags;
     PlacedObject* a = (PlacedObject*)rec->linkParent;
     PlacedObject* b = (PlacedObject*)rec->p84;
@@ -173,7 +173,7 @@ void ApplyLinkConstraint(PlacedObject* self)
         }
     }
     a->rot = MulRotationValue(a->linkRecord->m[1], a->linkRecord->m[0]);
-    Rec2195_224* rb = b->linkRecord;
+    LinkRecord* rb = b->linkRecord;
     if (rb != 0 && (rb->flags & 3)) {
         b->rot = MulRotationValue(rb->m[1], rb->m[0]);
     } else {

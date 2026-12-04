@@ -20,7 +20,7 @@ void InitIopCommandChannels(s32 flags)
     }
     InitRemoteCalls(0);
     do {
-        ASSERT_0011CBB8(BindRemoteService(&g_iopCommandRpc, 0x123456, 0) >= 0, 0xAF);
+        REQUIRE_RPC_BIND(BindRemoteService(&g_iopCommandRpc, 0x123456, 0) >= 0, 0xAF);
         for (n = 10000; --n != -1;) {
         }
     } while (g_iopCommandRpc.server == 0);
@@ -29,7 +29,7 @@ void InitIopCommandChannels(s32 flags)
     g_soundBankLoadCallback.arg = 0;
     g_iopChannel2Result.result = 0;
     do {
-        ASSERT_0011CBB8(BindRemoteService(&g_iopBankLoadRpc, 0x123457, 0) >= 0, 0xC4);
+        REQUIRE_RPC_BIND(BindRemoteService(&g_iopBankLoadRpc, 0x123457, 0) >= 0, 0xC4);
         for (n = 10000; --n != -1;) {
         }
     } while (g_iopBankLoadRpc.server == 0);

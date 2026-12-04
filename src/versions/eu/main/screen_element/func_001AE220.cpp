@@ -7,9 +7,9 @@ struct Prompt_eu_1AEF48 {
     void* vt;               // 0x000
     Font* font;             // 0x004
     u16 text[0x200];        // 0x008: the text, wide
-    T217D_Word link;        // 0x408
+    S32P link;        // 0x408
     u8 pad40C[0x518 - 0x40C];
-    T217D_Word colorWord;   // 0x518
+    S32P colorWord;   // 0x518
     f32 scale;              // 0x51C
     Font** frame;           // 0x520
     u8 pad524[0x534 - 0x524];
@@ -31,10 +31,10 @@ void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
 void DrawPromptElement(Prompt_eu_1AEF48* self)
 {
     LayoutBuilder out;
-    T217D_Word tmp;
-    T217D_Word slot;
+    S32P tmp;
+    S32P slot;
     u8 loc[0xC0];
-    T217D_Word* link = &self->link;
+    S32P* link = &self->link;
 
     f32 s = Sine(g_elapsedTime * 3.0f);
     tmp = self->colorWord;

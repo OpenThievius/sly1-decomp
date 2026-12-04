@@ -28,7 +28,8 @@ struct AttachedSet : Collider {
     s32 tellsLanding;       // 0x580: nonzero, a body landing on it is told of the point (func_001EEF90)
     s32 splashSoundEnabled; // 0x584: 1 at set-up
     s32 splashBurstEnabled; // 0x588: 1 at set-up
-    u8 pad58C[0x590 - 0x58C];
+    s32 isWater;            // 0x58C: nonzero, the player it carries is tested against its plane tree and
+                            // handed a HIT_KIND_WATER hit when inside (NotifyPlayerGroundObject) [inference: water]
     ContactTrackerRecord trackedNodes;     // 0x590: tracked nodes, as a contact tracker keeps (InitAttachedSet)
 };
 

@@ -36,7 +36,7 @@ struct BaseObject;
 // lists them from func_00112698 on), their helpers and the collector's mark stacks: one source
 // file, 0x112698 to 0x11AE78 (.rodata from 0x248FE0, .data from 0x259938 to 0x25C250, no .bss).
 // A built-in has ScriptBuiltinFn's signature (script_builtin.h); the evaluator (func_0011A080) and the
-// handlers it dispatches to take the result's place, an expression (a chain of R11B008Node) and
+// handlers it dispatches to take the result's place, an expression (a chain of ScriptValueNode) and
 // the scope.
 
 // The mark stacks of the collector (func_0011A850 walks them; value.cpp's functions run it through
@@ -69,7 +69,7 @@ struct MarkStacks {
     s32 rootCount;              // 0x0000: AddUniqueMarkRoot
     MarkEntry* roots[0x140];    // 0x0004
     s32 listCount;              // 0x0504: AddMarkRootList
-    R11B008List* lists[0x80];   // 0x0508
+    KeyedScriptValueList* lists[0x80];   // 0x0508
     s32 objectCount;            // 0x0708: PushMarkObject, PopMarkObject
     MarkEntry* objects[0x200];  // 0x070C
     s32 chainCount;             // 0x0F0C: PushMarkChain, PopMarkChain
@@ -92,8 +92,8 @@ f32* AcquireMatrixPayload(void);
 f32* AcquireVectorBPayload(void);
 f32* AcquirePairPayload(void);
 f32* AcquireTriplePayload(void);
-R11B008Key* NewKeyedValue(void);
-void CopyKeyedValueChain(R11B008Key* src, R11B008Key* dst, s32 first);
+KeyedScriptValue* NewKeyedValue(void);
+void CopyKeyedValueChain(KeyedScriptValue* src, KeyedScriptValue* dst, s32 first);
 
 // The pools (value.cpp) and the collector's calls on them (value_pools.cpp).
 void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out);
@@ -262,22 +262,22 @@ u128* CopyQuadword(u128* out, void* src);
 u128* StoreQuadword(u128* out, u128 v);
 
 // The evaluator (func_0011A080) and the handlers it dispatches to by the expression's kind.
-ScriptValue* EvalScriptVariable(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptAssign(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptDefine(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptAssert(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptIf(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptOr(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptCond(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptCase(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptLet(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptWhile(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptLambda(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptBody(ScriptValue* ret, R11B008Node* list, ScriptScope* scope);
-ScriptValue* EvalScriptSequence(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptCall(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptImportScope(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
-ScriptValue* EvalScriptExpression(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope);
+ScriptValue* EvalScriptVariable(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptAssign(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptDefine(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptAssert(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptIf(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptOr(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptCond(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptCase(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptLet(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptWhile(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptLambda(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptBody(ScriptValue* ret, ScriptValueNode* list, ScriptScope* scope);
+ScriptValue* EvalScriptSequence(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptImportScope(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
+ScriptValue* EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
 
 // The scopes.
 void SetScriptScopeParent(ScriptScope* scope, ScriptScope* parent);
@@ -294,7 +294,7 @@ void ReleaseScriptScope(void);
 void ResetMarkRoots(MarkStacks* self);
 void ShutDownMarkRoots(MarkStacks* stacks);
 void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value);
-void AddMarkRootList(MarkStacks* self, R11B008List* list);
+void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list);
 void PushMarkObject(MarkStacks* self, MarkEntry* value);
 MarkEntry* PopMarkObject(MarkStacks* self);
 void PushMarkChain(MarkStacks* self, MarkEntry* value);
@@ -472,7 +472,7 @@ ScriptValue* AddScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, Scr
     ScriptValue t;
     InitScriptValue(&t);
     s32 tag = args[0].tag;
-    R11B008Node* n;
+    ScriptValueNode* n;
     if (args[1].tag == 0) {
         n = 0;
     } else {
@@ -552,7 +552,7 @@ ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
     ScriptValue t;
     InitScriptValue(&t);
     s32 tag = args[0].tag;
-    R11B008Node* n;
+    ScriptValueNode* n;
     if (args[1].tag == 0) {
         n = 0;
     } else {
@@ -708,7 +708,7 @@ ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
         *pair = *(ScriptFloatPair*)args[0].v;
         break;
     }
-    R11B008Node* x = 0;
+    ScriptValueNode* x = 0;
     if (args[1].tag != 0) {
         x = args[1].node;
     }
@@ -904,7 +904,7 @@ ScriptValue* DivideScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, 
         *pair = *(ScriptFloatPair*)args[0].v;
         break;
     }
-    R11B008Node* x = 0;
+    ScriptValueNode* x = 0;
     if (args[1].tag != 0) {
         x = args[1].node;
     }
@@ -1169,8 +1169,8 @@ ScriptValue* CompareScriptValues(ScriptValue* ret, ScriptValue* a, ScriptValue* 
     } else {
         switch (a->tag) {
         case 30: {
-            R11B008Node* p = a->node;
-            R11B008Node* q = b->node;
+            ScriptValueNode* p = a->node;
+            ScriptValueNode* q = b->node;
             if (p == q) {
                 r = 1;
             } else if ((p->next == 0) != (q->next == 0)) {
@@ -1201,8 +1201,8 @@ ScriptValue* CompareScriptValues(ScriptValue* ret, ScriptValue* a, ScriptValue* 
             break;
         }
         case 31: {
-            R11AFC8* p = a->rec;
-            R11AFC8* q = b->rec;
+            ScriptValueRecord* p = a->rec;
+            ScriptValueRecord* q = b->rec;
             if (p == q) {
                 r = 1;
             } else if (p->w8 != q->w8 || p->wC != q->wC || p->w0 != q->w0) {
@@ -1211,8 +1211,8 @@ ScriptValue* CompareScriptValues(ScriptValue* ret, ScriptValue* a, ScriptValue* 
                 InitScriptValue(&A);
                 InitScriptValue(&B);
                 InitScriptValue(&E);
-                SetScriptValueChain(&A, (R11B008Node*)p->w10);
-                SetScriptValueChain(&B, (R11B008Node*)q->w10);
+                SetScriptValueChain(&A, (ScriptValueNode*)p->w10);
+                SetScriptValueChain(&B, (ScriptValueNode*)q->w10);
                 CompareScriptValues(&F, &A, &B);
                 AssignScriptValue(&E, &F);
                 DestroyScriptValue(&F, 2);
@@ -1472,7 +1472,7 @@ ScriptValue* PrependScriptListItem(ScriptValue* ret, s32 count, ScriptValue* arg
 {
     ScriptValue q;
     InitScriptValue(&q);
-    R11B008Node* node = NewScriptValueNode();
+    ScriptValueNode* node = NewScriptValueNode();
     AssignScriptValue(node, args);
     s32 kind = args[1].tag;
     args = args + 1;
@@ -1503,8 +1503,8 @@ ScriptValue* GetScriptListTail(ScriptValue* ret, s32 count, ScriptValue* args, S
 {
     ScriptValue q;
     InitScriptValue(&q);
-    R11B008Node* in = args->node;
-    R11B008Node* v = in->next;
+    ScriptValueNode* in = args->node;
+    ScriptValueNode* v = in->next;
     if (v != 0) {
         SetScriptValueChain(&q, v);
     } else {
@@ -1520,7 +1520,7 @@ ScriptValue* GetScriptListTail(ScriptValue* ret, s32 count, ScriptValue* args, S
 ScriptValue* SetScriptListCell(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope, s32 mode)
 {
     ScriptValue q;
-    R11B008Node* p;
+    ScriptValueNode* p;
     InitScriptValue(&q);
     p = args[0].node;
     if (mode == 0x23) {
@@ -1559,7 +1559,7 @@ ScriptValue* GetScriptListLength(ScriptValue* ret, s32 count, ScriptValue* args,
     InitScriptValue(&q);
     s32 n = 0;
     if (args->tag == 0x1E && args->node) {
-        R11B008Node* node = args->node;
+        ScriptValueNode* node = args->node;
         do {
             node = node->next;
             n++;
@@ -1579,7 +1579,7 @@ ScriptValue* GetScriptListItem(ScriptValue* ret, s32 count, ScriptValue* args, S
     InitScriptValue(&q);
     SetScriptValueTag(&q, 0);
     if (args->tag == 0x1E) {
-        R11B008Node* node = args->node;
+        ScriptValueNode* node = args->node;
         ScriptValue* sub = &args[1];
         s32 i = 0;
         while (node != 0) {
@@ -1606,7 +1606,7 @@ ScriptValue* TestScriptListContains(ScriptValue* ret, s32 count, ScriptValue* ar
     ScriptValue C[2];
     ScriptValue D;
     s32 n;
-    R11B008Node* cur;
+    ScriptValueNode* cur;
 
     InitScriptValue(&A);
     InitScriptValue(&B);
@@ -1665,7 +1665,7 @@ ScriptValue* ReturnScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args
 // argument (a0), so its declared parameters sit one register later, and it returns that same
 // address in v0. Retail's callers and the built-in table D_00259958 call these functions as
 // plain functions of (result, declared parameters...): the evaluator casts EvalScriptAnd to
-// ScriptValue* (*)(ScriptValue*, R11B008Node*, ScriptScope*) and gives its own temporary as the
+// ScriptValue* (*)(ScriptValue*, ScriptValueNode*, ScriptScope*) and gives its own temporary as the
 // place. The casts are therefore exact for this target and are kept; the place is a 32-bit
 // pointer in the same register as any other argument, but the layout would differ on another ABI.
 struct RetValue : ScriptValue {
@@ -1683,12 +1683,12 @@ RetValue AppendScriptLists(s32 count, ScriptValue* args, ScriptScope* scope)
     if (args->tag == 0) {
         return *(RetValue*)args;
     }
-    R11B008Node* n = args->node;
-    R11B008Node* head = 0;
-    R11B008Node* last;
+    ScriptValueNode* n = args->node;
+    ScriptValueNode* head = 0;
+    ScriptValueNode* last;
     while (n != 0) {
         if (n->tag == 0x1E) {
-            R11B008Node* c;
+            ScriptValueNode* c;
             if (n->next != 0) {
                 c = NewScriptValueNode();
                 CopyScriptValueChain(n->node, c, 0);
@@ -1723,8 +1723,8 @@ RetValue AppendScriptLists(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue* MapScriptList(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
-    R11B008Node arr[5];
-    R11B008Node* it;
+    ScriptValueNode arr[5];
+    ScriptValueNode* it;
     InitScriptValue(&q);
     it = arr;
     for (s32 k = 4; k != -1; k--) {
@@ -1735,9 +1735,9 @@ ScriptValue* MapScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Scrip
     if (args[1].tag == 0) {
         AssignScriptValue(&q, &args[1]);
     } else {
-        R11B008Node* list = NewScriptValueNode();
-        R11B008Node* p[2];
-        R11B008Node* last;
+        ScriptValueNode* list = NewScriptValueNode();
+        ScriptValueNode* p[2];
+        ScriptValueNode* last;
         list->tag = 0x1E;
         for (u32 i = 0; i < 2; i++) {
             p[i] = NewScriptValueNode();
@@ -1754,8 +1754,8 @@ ScriptValue* MapScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Scrip
         arr[4].tag = 0x11;
         arr[4].next = p[1];
         ScriptValue* m = &args[1];
-        for (R11B008Node* l = m->node; l != 0; l = l->next) {
-            R11B008Node* e = NewScriptValueNode();
+        for (ScriptValueNode* l = m->node; l != 0; l = l->next) {
+            ScriptValueNode* e = NewScriptValueNode();
             ScriptValue t;
             AssignScriptValue(p[1], l);
             EvalScriptExpression(&t, &arr[0], scope);
@@ -1771,7 +1771,7 @@ ScriptValue* MapScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Scrip
         SetScriptValueChain(&q, list->node);
     }
     CopyConstructScriptValue(ret, &q);
-    R11B008Node* end = arr + 5;
+    ScriptValueNode* end = arr + 5;
     while (arr != end) {
         end--;
         DestroyScriptValue(end, 2);
@@ -1786,9 +1786,9 @@ ScriptValue* MapScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Scrip
 ScriptValue* FilterScriptList(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
-    R11B008Node arr[5];
-    R11B008Node* it;
-    R11B008Node* p[2];
+    ScriptValueNode arr[5];
+    ScriptValueNode* it;
+    ScriptValueNode* p[2];
     ScriptValue r;
     InitScriptValue(&q);
     it = arr;
@@ -1801,8 +1801,8 @@ ScriptValue* FilterScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     if (args[1].tag == 0) {
         AssignScriptValue(&q, &args[1]);
     } else {
-        R11B008Node* list = 0;
-        R11B008Node* last;
+        ScriptValueNode* list = 0;
+        ScriptValueNode* last;
         for (u32 i = 0; i < 2; i++) {
             p[i] = NewScriptValueNode();
         }
@@ -1818,14 +1818,14 @@ ScriptValue* FilterScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Sc
         arr[4].tag = 0x11;
         arr[4].next = p[1];
         ScriptValue* m = &args[1];
-        for (R11B008Node* l = m->node; l != 0; l = l->next) {
+        for (ScriptValueNode* l = m->node; l != 0; l = l->next) {
             ScriptValue t;
             AssignScriptValue(p[1], l);
             EvalScriptExpression(&t, &arr[0], scope);
             AssignScriptValue(&r, &t);
             DestroyScriptValue(&t, 2);
             if (r.tag == 0x1B && r.i != 0) {
-                R11B008Node* e = NewScriptValueNode();
+                ScriptValueNode* e = NewScriptValueNode();
                 AssignScriptValue(e, l);
                 if (list == 0) {
                     list = NewScriptValueNode();
@@ -1844,7 +1844,7 @@ ScriptValue* FilterScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     }
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&r, 2);
-    R11B008Node* end = arr + 5;
+    ScriptValueNode* end = arr + 5;
     while (arr != end) {
         end--;
         DestroyScriptValue(end, 2);
@@ -1859,8 +1859,8 @@ ScriptValue* FilterScriptList(ScriptValue* ret, s32 count, ScriptValue* args, Sc
 ScriptValue* ForEachScriptListItem(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue q;
-    R11B008Node arr[5];
-    R11B008Node* it;
+    ScriptValueNode arr[5];
+    ScriptValueNode* it;
     InitScriptValue(&q);
     it = arr;
     for (s32 k = 4; k != -1; k--) {
@@ -1869,7 +1869,7 @@ ScriptValue* ForEachScriptListItem(ScriptValue* ret, s32 count, ScriptValue* arg
         it++;
     }
     if (args[1].tag == 0x1E) {
-        R11B008Node* p[2];
+        ScriptValueNode* p[2];
         for (u32 i = 0; i < 2; i++) {
             p[i] = NewScriptValueNode();
         }
@@ -1885,7 +1885,7 @@ ScriptValue* ForEachScriptListItem(ScriptValue* ret, s32 count, ScriptValue* arg
         arr[4].tag = 0x11;
         arr[4].next = p[1];
         ScriptValue* m = &args[1];
-        for (R11B008Node* l = m->node; l != 0; l = l->next) {
+        for (ScriptValueNode* l = m->node; l != 0; l = l->next) {
             ScriptValue t;
             AssignScriptValue(p[1], l);
             EvalScriptExpression(&t, &arr[0], scope);
@@ -1895,7 +1895,7 @@ ScriptValue* ForEachScriptListItem(ScriptValue* ret, s32 count, ScriptValue* arg
     }
     q.tag = 0x22;
     CopyConstructScriptValue(ret, &q);
-    R11B008Node* end = arr + 5;
+    ScriptValueNode* end = arr + 5;
     while (arr != end) {
         end--;
         DestroyScriptValue(end, 2);
@@ -1911,7 +1911,7 @@ ScriptValue* EvalScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args, 
     ScriptValue t;
     ScriptValue u;
     InitScriptValue(&t);
-    R11B008Node* n = NewScriptValueNode();
+    ScriptValueNode* n = NewScriptValueNode();
     AssignScriptValue(n, args);
     EvalScriptExpression(&u, n, scope);
     AssignScriptValue(&t, &u);
@@ -1960,7 +1960,7 @@ ScriptValue* MakeScriptMatrix(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     ScriptValue t, u;
     InitScriptValue(&t);
     MatrixRow* a = (MatrixRow*)AcquireMatrixPayload();
-    R11B008Node* n = args->node;
+    ScriptValueNode* n = args->node;
     switch (count) {
     case 3:
     case 4: {
@@ -2088,7 +2088,7 @@ ScriptValue* GetScriptVectorElement(ScriptValue* ret, s32 count, ScriptValue* ar
 {
     ScriptValue q;
     InitScriptValue(&q);
-    R11B008Node* indexNode = args[1].node;
+    ScriptValueNode* indexNode = args[1].node;
     switch (args[0].tag) {
     case 0x16:
         SetScriptValueFloat(&q, ((ScriptVectorRow*)args[0].v)->v[indexNode->i]);
@@ -2434,8 +2434,8 @@ ScriptValue* GetScriptAngleAndAxis(ScriptValue* ret, s32 count, ScriptValue* arg
 {
     ScriptValue t;
     InitScriptValue(&t);
-    R11B008Node* a = NewScriptValueNode();
-    R11B008Node* b = NewScriptValueNode();
+    ScriptValueNode* a = NewScriptValueNode();
+    ScriptValueNode* b = NewScriptValueNode();
     a->next = b;
     f32* c = AcquireVectorAPayload();
     SetScriptValueVectorA(b, c);
@@ -2571,8 +2571,8 @@ ScriptValue* GetScriptMatrixAxisAngle(ScriptValue* ret, s32 count, ScriptValue* 
     ScriptValue t;
     Vec4U vec;
     InitScriptValue(&t);
-    R11B008Node* a = NewScriptValueNode();
-    R11B008Node* b = NewScriptValueNode();
+    ScriptValueNode* a = NewScriptValueNode();
+    ScriptValueNode* b = NewScriptValueNode();
     f32* c = AcquireVectorAPayload();
     SetScriptValueVectorA(b, c);
     a->next = b;
@@ -2815,7 +2815,7 @@ ScriptValue* GetScriptMaximum(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     } else {
         args = args[1].node;
     }
-    R11B008Node* x = (R11B008Node*)args;
+    ScriptValueNode* x = (ScriptValueNode*)args;
     if (x != 0) {
         do {
             if (q.tag == 0x14) {
@@ -2860,7 +2860,7 @@ ScriptValue* GetScriptMinimum(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     } else {
         args = args[1].node;
     }
-    R11B008Node* x = (R11B008Node*)args;
+    ScriptValueNode* x = (ScriptValueNode*)args;
     if (x != 0) {
         do {
             if (q.tag == 0x14) {
@@ -2926,12 +2926,12 @@ ScriptValue* ScheduleScriptCall(ScriptValue* ret, s32 count, ScriptValue* args, 
     ScriptValue r;
     InitScriptValue(&q);
     InitScriptValue(&r);
-    R11B008Node* a = NewScriptValueNode();
-    R11B008Node* b = NewScriptValueNode();
-    R11B008Node* c = NewScriptValueNode();
-    R11B008Node* d = NewScriptValueNode();
-    R11B008Node* e;
-    R11B008Node* f;
+    ScriptValueNode* a = NewScriptValueNode();
+    ScriptValueNode* b = NewScriptValueNode();
+    ScriptValueNode* c = NewScriptValueNode();
+    ScriptValueNode* d = NewScriptValueNode();
+    ScriptValueNode* e;
+    ScriptValueNode* f;
     e = NewScriptValueNode();
     f = NewScriptValueNode();
     SetScriptValueChain(a, b);
@@ -2947,9 +2947,9 @@ ScriptValue* ScheduleScriptCall(ScriptValue* ret, s32 count, ScriptValue* args, 
     SetScriptValueRecord(f, args[1].rec);
     s32 idx = D_00259DE8;
     if (idx < count) {
-        R11B008Node* n = args[idx].node;
+        ScriptValueNode* n = args[idx].node;
         if (n) {
-            R11B008Node* prev = d;
+            ScriptValueNode* prev = d;
             do {
                 d = NewScriptValueNode();
                 e = NewScriptValueNode();
@@ -2957,7 +2957,7 @@ ScriptValue* ScheduleScriptCall(ScriptValue* ret, s32 count, ScriptValue* args, 
                 SetScriptValueTag(e, 0x11);
                 e->next = n;
                 prev->next = d;
-                R11B008Node* nx = n->next;
+                ScriptValueNode* nx = n->next;
                 n->next = 0;
                 n = nx;
                 prev = d;
@@ -3065,12 +3065,12 @@ RetValue MakeScriptRefList(s32 count, void** values)
 {
     RetValue q;
     if (count != 0) {
-        R11B008Node* prev = 0;
+        ScriptValueNode* prev = 0;
         if (count > 0) {
             void** v = values;
             s32 n = count;
             do {
-                R11B008Node* node = NewScriptValueNode();
+                ScriptValueNode* node = NewScriptValueNode();
                 if (prev) {
                     prev->next = node;
                 } else {
@@ -3261,15 +3261,15 @@ RetValue SearchScriptObjectHits(s32 id, s32 count, ScriptValue* args, ScriptScop
         AssignScriptValue(&l0, args);
     } else {
         s32 kind = 0x71;
-        R11B008Node* head = 0;
-        R11B008Node* tail;
-        R11B008Node* it;
+        ScriptValueNode* head = 0;
+        ScriptValueNode* tail;
+        ScriptValueNode* it;
         for (it = args[0].node; it != 0; it = it->next) {
             ScriptValue* pa = &args[1];
             ScriptValue* pb = &args[2];
-            R11B008Node* n1;
-            R11B008Node* n2;
-            R11B008Node* n3;
+            ScriptValueNode* n1;
+            ScriptValueNode* n2;
+            ScriptValueNode* n3;
             Quad16* v;
             void* e = it->p;
             if (e == 0)
@@ -3523,13 +3523,13 @@ ScriptValue* SampleScriptAnimation(ScriptValue* ret, s32 count, ScriptValue* arg
     }
     SampleAnimationFrameChain((BlendAnimationView*)anim, a, b, (PlacedObject*)from, (PlacedObject*)to, n, (Vec4*)positions, (Mat3*)rotations,
                   (Vec4*)q4, (Vec4*)q8);
-    R11B008Node* head = 0;
-    R11B008Node* tail = 0;
+    ScriptValueNode* head = 0;
+    ScriptValueNode* tail = 0;
     for (s32 bit = 1; bit < 9; bit <<= 1) {
         if (!(mask & bit)) {
             continue;
         }
-        R11B008Node* node = NewScriptValueNode();
+        ScriptValueNode* node = NewScriptValueNode();
         if (tail != 0) {
             tail->next = node;
         } else {
@@ -3537,7 +3537,7 @@ ScriptValue* SampleScriptAnimation(ScriptValue* ret, s32 count, ScriptValue* arg
         }
         tail = node;
         SetScriptValueTag(node, 0);
-        R11B008Node* last = 0;
+        ScriptValueNode* last = 0;
         for (s32 i = 0; i < n; i++) {
             // The sample's byte offsets into the back-memory buffers, computed before the switch:
             // loop.c then finds every index of i in its first pass and counts the loop down.
@@ -3613,7 +3613,7 @@ ASM_FUNC(func_00118D30);
 
 // Evaluator for a variable node: looks the key up through the scope chain and gives back its
 // value.
-ScriptValue* EvalScriptVariable(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptVariable(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue t;
     InitScriptValue(&t);
@@ -3625,13 +3625,13 @@ ScriptValue* EvalScriptVariable(ScriptValue* ret, R11B008Node* expr, ScriptScope
 
 // Evaluator for an assignment node: evaluates the right-hand side, stores it into the existing
 // variable of that key in the scope chain (AssignScriptVariable) and gives the value back.
-ScriptValue* EvalScriptAssign(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptAssign(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue q;
     ScriptValue t;
     InitScriptValue(&q);
-    R11B008Node* p = expr->node;
-    R11B008Node* m = p->next;
+    ScriptValueNode* p = expr->node;
+    ScriptValueNode* m = p->next;
     EvalScriptExpression(&t, m->next, scope);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
@@ -3645,13 +3645,13 @@ ScriptValue* EvalScriptAssign(ScriptValue* ret, R11B008Node* expr, ScriptScope* 
 
 // Evaluator for a definition node: evaluates the initial value and defines a new variable of that
 // key in the innermost scope (DefineScriptVariable), giving the value back.
-ScriptValue* EvalScriptDefine(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptDefine(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue q;
     ScriptValue t;
     InitScriptValue(&q);
-    R11B008Node* p = expr->node;
-    R11B008Node* m = p->next;
+    ScriptValueNode* p = expr->node;
+    ScriptValueNode* m = p->next;
     EvalScriptExpression(&t, m->next, scope);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
@@ -3670,20 +3670,20 @@ INCLUDE_RODATA(D_00249200);
 
 // The script's assert form: evaluates its condition and, when the value is zero, prints the failure
 // message (PrintFormatted). Either way it gives back the empty result (tag 0x22).
-ScriptValue* EvalScriptAssert(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptAssert(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue q;
     ScriptValue t;
     InitScriptValue(&q);
-    R11B008Node* a = expr->node;
-    R11B008Node* b = a->next;
-    R11B008Node* c = b->next;
+    ScriptValueNode* a = expr->node;
+    ScriptValueNode* b = a->next;
+    ScriptValueNode* c = b->next;
     EvalScriptExpression(&t, b, scope);
     AssignScriptValue(&q, &t);
     DestroyScriptValue(&t, 2);
     if (q.i == 0) {
-        R11B008Node* v = c->node;
-        R11B008Node* w = v->next;
+        ScriptValueNode* v = c->node;
+        ScriptValueNode* w = v->next;
         PrintFormatted(g_assertFailedMessage);
         IgnoreScriptArgument(&t, 1, w, scope);
         DestroyScriptValue(&t, 2);
@@ -3697,13 +3697,13 @@ ScriptValue* EvalScriptAssert(ScriptValue* ret, R11B008Node* expr, ScriptScope* 
 // The script's if form: evaluates the condition; if it is true (a bool value of 1) it evaluates and
 // gives back the then-branch, otherwise the else-branch, or the empty result (tag 0x22) when there
 // is no else.
-ScriptValue* EvalScriptIf(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptIf(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue q;
     ScriptValue t;
-    R11B008Node* m;
-    R11B008Node* n2;
-    R11B008Node* n3;
+    ScriptValueNode* m;
+    ScriptValueNode* n2;
+    ScriptValueNode* n3;
     InitScriptValue(&q);
     m = expr->node->next;
     n2 = m->next;
@@ -3729,11 +3729,11 @@ ScriptValue* EvalScriptIf(ScriptValue* ret, R11B008Node* expr, ScriptScope* scop
 
 // The script's or form: evaluates the operands in order and gives back the first one that is not
 // boolean false, without evaluating the rest; false when none is.
-ScriptValue* EvalScriptOr(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptOr(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue L;
     ScriptValue M;
-    R11B008Node* n;
+    ScriptValueNode* n;
 
     InitScriptValue(&L);
     n = expr->node->next;
@@ -3759,11 +3759,11 @@ done:
 
 // The script's and form: starts from true and evaluates the operands in order, stopping at the
 // first boolean false (which it gives back); otherwise it gives back the last operand's value.
-RetValue EvalScriptAnd(R11B008Node* expr, ScriptScope* scope)
+RetValue EvalScriptAnd(ScriptValueNode* expr, ScriptScope* scope)
 {
     RetValue L;
     SetScriptValueBool(&L, 1);
-    for (R11B008Node* n = expr->node->next; n != 0; n = n->next) {
+    for (ScriptValueNode* n = expr->node->next; n != 0; n = n->next) {
         ScriptValue t;
         EvalScriptExpression(&t, n, scope);
         AssignScriptValue(&L, &t);
@@ -3778,15 +3778,15 @@ RetValue EvalScriptAnd(R11B008Node* expr, ScriptScope* scope)
 // clause whose test is not boolean false (a clause headed by the else marker, node tag 10, always
 // matches) and gives back the body's last value, or the test's own value when the body is empty; no
 // clause gives the empty result.
-ScriptValue* EvalScriptCond(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptCond(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue q, r, t;
     InitScriptValue(&q);
     InitScriptValue(&r);
     SetScriptValueTag(&q, 0x22);
-    R11B008Node* n = expr->node->next;
+    ScriptValueNode* n = expr->node->next;
     while (n) {
-        R11B008Node* e = n->node;
+        ScriptValueNode* e = n->node;
         s32 flag;
         if (e->tag == 10) {
             flag = 1;
@@ -3823,7 +3823,7 @@ ScriptValue* EvalScriptCond(ScriptValue* ret, R11B008Node* expr, ScriptScope* sc
 // body. The first clause that has a constant identical to the key (TestScriptValuesIdentical), or
 // the else clause (node tag 10), has its body evaluated and the last value is the result; no match
 // gives the empty result.
-ScriptValue* EvalScriptCase(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptCase(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue a;
     ScriptValue b[2];
@@ -3837,19 +3837,19 @@ ScriptValue* EvalScriptCase(ScriptValue* ret, R11B008Node* expr, ScriptScope* sc
     }
     InitScriptValue(&c);
     SetScriptValueTag(&a, 0x22);
-    R11B008Node* s0 = expr->node->next;
+    ScriptValueNode* s0 = expr->node->next;
     EvalScriptExpression(&d, s0, scope);
     AssignScriptValue(&b[0], &d);
     DestroyScriptValue(&d, 2);
     expr = s0->next;
     if (expr) do {
-        R11B008Node* e = expr->node;
+        ScriptValueNode* e = expr->node;
         s32 found;
         if (e->tag == 10) {
             found = 1;
         } else {
             found = 0;
-            R11B008Node* x = e->node;
+            ScriptValueNode* x = e->node;
             if (x) {
                 do {
                     AssignScriptValue(&b[1], x);
@@ -3897,21 +3897,21 @@ ScriptValue* EvalScriptCase(ScriptValue* ret, R11B008Node* expr, ScriptScope* sc
 // value in the outer scope and defines it in a new scope whose parent is the current one; otherwise
 // the body runs in the current scope. The remaining operands are evaluated in order and the last
 // value is the result.
-ScriptValue* EvalScriptLet(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptLet(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue q, r, u, t;
     InitScriptValue(&q);
     InitScriptValue(&r);
     InitScriptValue(&u);
-    R11B008Node* p = expr->node->next;
+    ScriptValueNode* p = expr->node->next;
     ScriptScope* d;
-    R11B008Node* n;
+    ScriptValueNode* n;
     if (p->tag == 0x1E) {
         d = NewScriptScope();
-        R11B008Node* l = p->node;
+        ScriptValueNode* l = p->node;
         if (l) {
             do {
-                R11B008Node* e = l->node;
+                ScriptValueNode* e = l->node;
                 ScriptValue* pr = &r;
                 EvalScriptExpression(&t, e->next, scope);
                 AssignScriptValue(pr, &t);
@@ -3942,13 +3942,13 @@ ScriptValue* EvalScriptLet(ScriptValue* ret, R11B008Node* expr, ScriptScope* sco
 
 // The script's while form: evaluates the test and, for as long as it is not boolean false,
 // evaluates the body; gives back the empty result (tag 0x22).
-ScriptValue* EvalScriptWhile(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptWhile(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue q, t;
     s32 a, b;
     InitScriptValue(&q);
-    R11B008Node* first = expr->node->next;
-    R11B008Node* second = first->next;
+    ScriptValueNode* first = expr->node->next;
+    ScriptValueNode* second = first->next;
     for (;;) {
         EvalScriptExpression(&t, first, scope);
         AssignScriptValue(&q, &t);
@@ -3974,13 +3974,13 @@ ScriptValue* EvalScriptWhile(ScriptValue* ret, R11B008Node* expr, ScriptScope* s
 // The script's lambda form: makes a function record (tag 0x1F) holding the defining scope, the
 // parameter list, the body and the parameter count; a parameter marker of node tag 0x13 ends the
 // fixed parameters and says the function takes the rest of the arguments as a list.
-ScriptValue* EvalScriptLambda(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptLambda(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue q;
     InitScriptValue(&q);
-    R11B008Node* first = expr->node->next;
-    R11B008Node* after = first->next;
-    R11AFC8* p = NewScriptValueRecord();
+    ScriptValueNode* first = expr->node->next;
+    ScriptValueNode* after = first->next;
+    ScriptValueRecord* p = NewScriptValueRecord();
     p->w0 = (s32)scope;
     if (first->tag == 0)
         p->w4 = 0;
@@ -3989,7 +3989,7 @@ ScriptValue* EvalScriptLambda(ScriptValue* ret, R11B008Node* expr, ScriptScope* 
     p->w10 = (s32)after;
     s32 found = 0;
     s32 count = 0;
-    R11B008Node* n = (R11B008Node*)p->w4;
+    ScriptValueNode* n = (ScriptValueNode*)p->w4;
     while (n != 0) {
         if (n->tag == 0x13) {
             found = 1;
@@ -4008,11 +4008,11 @@ ScriptValue* EvalScriptLambda(ScriptValue* ret, R11B008Node* expr, ScriptScope* 
 }
 
 // Evaluates a chain of expressions (at least one) in order and gives back the last result.
-ScriptValue* EvalScriptBody(ScriptValue* ret, R11B008Node* list, ScriptScope* scope)
+ScriptValue* EvalScriptBody(ScriptValue* ret, ScriptValueNode* list, ScriptScope* scope)
 {
     ScriptValue q, t;
     InitScriptValue(&q);
-    R11B008Node* n = list;
+    ScriptValueNode* n = list;
     do {
         EvalScriptExpression(&t, n, scope);
         AssignScriptValue(&q, &t);
@@ -4026,12 +4026,12 @@ ScriptValue* EvalScriptBody(ScriptValue* ret, R11B008Node* list, ScriptScope* sc
 
 // Evaluator for a sequence node: evaluates each expression after the first in order and gives
 // back the last result (the empty value when there are none).
-ScriptValue* EvalScriptSequence(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptSequence(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue q, t;
     InitScriptValue(&q);
     SetScriptValueTag(&q, 0x22);
-    R11B008Node* n = expr->node->next;
+    ScriptValueNode* n = expr->node->next;
     while (n != 0) {
         EvalScriptExpression(&t, n, scope);
         AssignScriptValue(&q, &t);
@@ -4047,9 +4047,9 @@ ScriptValue* EvalScriptSequence(ScriptValue* ret, R11B008Node* expr, ScriptScope
 // function (0x21) or a script function (0x1F). The fixed arguments are evaluated into an array and
 // extras are collected into a rest list. A built-in or host function is called directly; a script
 // function's body runs in a new scope under its defining scope.
-ScriptValue* EvalScriptCall(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
-    R11B008Node* node;
+    ScriptValueNode* node;
     ScriptValue a;
     ScriptValue b;
     ScriptValue arr[32];
@@ -4058,7 +4058,7 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, R11B008Node* expr, ScriptScope* sc
     s32 total;
     ScriptBuiltin* ent;
     ScriptHostCall* host;
-    R11AFC8* d;
+    ScriptValueRecord* d;
     s32 n;
     s32 last;
     s32 count;
@@ -4072,7 +4072,7 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, R11B008Node* expr, ScriptScope* sc
         InitScriptValue(p);
         p++;
     }
-    R11B008Node* first = expr->node;
+    ScriptValueNode* first = expr->node;
     EvalScriptExpression(&t, first, scope);
     AssignScriptValue(&a, &t);
     DestroyScriptValue(&t, 2);
@@ -4101,11 +4101,11 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, R11B008Node* expr, ScriptScope* sc
         node = node->next;
     }
     if (last) {
-        R11B008Node* tail = 0;
-        R11B008Node* head = 0;
-        R11B008Node* m;
+        ScriptValueNode* tail = 0;
+        ScriptValueNode* head = 0;
+        ScriptValueNode* m;
         for (m = node; m; m = m->next) {
-            R11B008Node* e = NewScriptValueNode();
+            ScriptValueNode* e = NewScriptValueNode();
             EvalScriptExpression(&t, m, scope);
             AssignScriptValue(e, &t);
             DestroyScriptValue(&t, 2);
@@ -4134,7 +4134,7 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, R11B008Node* expr, ScriptScope* sc
         d = a.rec;
         ScriptScope* s = NewScriptScope();
         SetScriptScopeParent(s, (ScriptScope*)d->w0);
-        R11B008Node* q = (R11B008Node*)d->w4;
+        ScriptValueNode* q = (ScriptValueNode*)d->w4;
         for (i = 0; i < total; i++) {
             InitScriptValue(&t);
             if (0x13 == q->tag) {
@@ -4146,7 +4146,7 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, R11B008Node* expr, ScriptScope* sc
             q = q->next;
             DestroyScriptValue(&t, 2);
         }
-        EvalScriptBody(&t, (R11B008Node*)d->w10, s);
+        EvalScriptBody(&t, (ScriptValueNode*)d->w10, s);
         AssignScriptValue(&b, &t);
         DestroyScriptValue(&t, 2);
         break;
@@ -4171,7 +4171,7 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, R11B008Node* expr, ScriptScope* sc
 // The script's import form: takes the entry number written after the operator, finds that script
 // entry's scope in the current world (evaluating the entry first if it has not run yet) and adds it
 // as another parent of the current scope. Gives back the empty result.
-ScriptValue* EvalScriptImportScope(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptImportScope(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue a;
     ScriptValue b;
@@ -4198,12 +4198,12 @@ ScriptValue* EvalScriptImportScope(ScriptValue* ret, R11B008Node* expr, ScriptSc
 // to itself, a variable node is looked up in the scope, and a list is dispatched on its head's node
 // tag to the form handlers (assign, define, assert, if, or, and, cond, case, let, while, sequence,
 // lambda, import; tag 17 quotes its operand). Any other list is a call.
-ScriptValue* EvalScriptExpression(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)
+ScriptValue* EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue t;
     ScriptValue u;
     ScriptValue* src;
-    R11B008Node* p;
+    ScriptValueNode* p;
     InitScriptValue(&t);
     switch (expr->tag) {
     case 0:
@@ -4225,7 +4225,7 @@ ScriptValue* EvalScriptExpression(ScriptValue* ret, R11B008Node* expr, ScriptSco
         case 7: EvalScriptOr(&u, expr, scope); goto tail;
         // EvalScriptAnd gives its value back as a class; the evaluator passes its own
         // temporary as the result's place, as for the other forms
-        case 8: ((ScriptValue* (*)(ScriptValue*, R11B008Node*, ScriptScope*))EvalScriptAnd)(&u, expr, scope); goto tail;
+        case 8: ((ScriptValue* (*)(ScriptValue*, ScriptValueNode*, ScriptScope*))EvalScriptAnd)(&u, expr, scope); goto tail;
         case 9: EvalScriptCond(&u, expr, scope); goto tail;
         case 11: EvalScriptCase(&u, expr, scope); goto tail;
         case 12: EvalScriptLet(&u, expr, scope); goto tail;
@@ -4276,7 +4276,7 @@ void AddScriptScopeParent(ScriptScope* scope, ScriptScope* parent)
 ScriptValue* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value)
 {
     ScriptValue a;
-    R11B008Key* node;
+    KeyedScriptValue* node;
 
     InitScriptValue(&a);
     node = NewKeyedValue();
@@ -4326,7 +4326,7 @@ s32 LookupScriptVariable(ScriptScope* scope, s32 key, s32 flag, ScriptValue* out
 ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 flag)
 {
     ScriptValue* found = 0;
-    R11B008Key* n;
+    KeyedScriptValue* n;
     s32 i;
 
     scope->busy = 1;
@@ -4357,7 +4357,7 @@ void CopyScriptScope(ScriptScope* src, ScriptScope* dst)
     dst->count = src->count;
     CopyMemory(dst->parents, src->parents, src->count * 4);
     if (src->head != 0) {
-        R11B008Key* n = NewKeyedValue();
+        KeyedScriptValue* n = NewKeyedValue();
         CopyKeyedValueChain(src->head, n, (s32)dst);
         dst->head = n;
     }
@@ -4402,7 +4402,7 @@ void AddUniqueMarkRoot(MarkStacks* self, MarkEntry* value)
     self->roots[self->rootCount++] = value;
 }
 
-void AddMarkRootList(MarkStacks* self, R11B008List* list) { self->lists[self->listCount++] = list; }
+void AddMarkRootList(MarkStacks* self, KeyedScriptValueList* list) { self->lists[self->listCount++] = list; }
 
 void PushMarkObject(MarkStacks* self, MarkEntry* value) { self->objects[self->objectCount++] = value; }
 
@@ -4587,7 +4587,7 @@ void CollectScriptPools(MarkStacks* w) {
     }
     s32 j = w->listCount;
     for (j--; j >= 0; j--) {
-        R11B008Key* n = w->lists[j]->head;
+        KeyedScriptValue* n = w->lists[j]->head;
         while (n) {
             MarkPoolEntryUsed((MarkEntry*)n);
             ScriptValue* sp = &n->value;

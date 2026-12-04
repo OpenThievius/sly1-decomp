@@ -632,8 +632,9 @@ void FadeOutPlacedObject(Collider* self, f32 time);
 void SetTimedState(TimedStateObject* self, s32 state)
 {
     if (state != self->state) {
-        // a field access here changes retail's code
-        *(s32*)((u8*)self + 0x550) = state;
+        // stored through the field's address, which flags the store neither as a member nor as
+        // a scalar: a member store changes retail's schedule (docs/toolchain/alias-classes.md)
+        *&self->state = state;
         f32 t = g_gameTime;
         self->stamp = t;
         if (state == 2) {
@@ -1100,8 +1101,9 @@ void SetZoneMode(TriggerZoneRecord* self, s32 b)
             s2 = 1;
         }
     }
-    // a field access here changes retail's code
-    *(s32*)((u8*)self + 0x12C) = b;
+    // stored through the field's address, which flags the store neither as a member nor as a
+    // scalar: a member store changes retail's schedule (docs/toolchain/alias-classes.md)
+    *&self->mode = b;
     self->stamp = g_gameTime;
     ClearRootTries(self->owner);
     if (s1 != 0) {

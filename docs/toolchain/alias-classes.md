@@ -1840,7 +1840,7 @@ TurnColliderTowardRotation (2026-11-09):
   block's load (the memory unit was busy) cycle 6, adjacent to the place's death.
 - **The fix was the signature.** InitEffect reads $a2 (stored at +0x24) and $f12 (the scale)
   besides $a1; slot 0's signature is `(Effect* self, void* pos, f32 scale, s32 flags)`
-  (effect.h's Vt219C). Declared with it and passing all four on (`InitEffect(self, pos, scale,
+  (effect.h's EffectKindMethods). Declared with it and passing all four on (`InitEffect(self, pos, scale,
   flags)`), the first call sets $a2 too: no longer set once, the addiu is not raised, `move a1`
   wins the tie on register weight (0 against 1) with the lui in cycle 4, the addiu goes with
   `lw a0` in cycle 5 and the load follows in cycle 6, one insn clear of the place's death. Both

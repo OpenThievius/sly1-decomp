@@ -41,14 +41,14 @@ struct ScriptHostCall {
 };
 
 // A scope: up to four enclosing scopes searched after its own names, and its names as a list of
-// R11B008Key (key: the name, value: what it holds). 0x1C bytes from the pool D_0025C270, cleared
+// KeyedScriptValue (key: the name, value: what it holds). 0x1C bytes from the pool D_0025C270, cleared
 // (func_0011A630); func_0011A328 gives it one enclosing scope, func_0011A358 adds a name,
 // func_0011A4D8 looks one up (`busy` stops the search coming back through a cycle),
 // func_0011A5B0 copies one.
 struct ScriptScope {
     s32 count;              // 0x00: func_0011A328, func_0011A4D8, func_0011A5B0
     ScriptScope* parents[4];    // 0x04: func_0011A328, func_0011A4D8, func_0011A5B0 (count * 4 bytes)
-    R11B008Key* head;       // 0x14: func_0011A358, func_0011A4D8, func_0011A5B0
+    KeyedScriptValue* head;       // 0x14: func_0011A358, func_0011A4D8, func_0011A5B0
     s32 busy;               // 0x18: func_0011A4D8
 };
 

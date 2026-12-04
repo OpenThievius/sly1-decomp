@@ -124,7 +124,7 @@ struct ContactListGlider;
 struct ContactListObject;
 struct ContactPair;
 struct ContactTracker;
-union Contact_001A4538;
+union ContactPoints;
 struct ExtraLifePickup;
 struct CountedCollider;
 struct CountedNotice;
@@ -246,7 +246,7 @@ struct TurningCollider;
 struct ValueCameraController;
 struct ValueListObject;
 struct WalkerCollider;
-struct Walker_001A4538;
+struct WalkerPointView;
 struct RaleighBoss;
 struct MuggshotBoss;
 struct MzRubyDodgeCollider;
@@ -264,7 +264,7 @@ struct ZoneCollider;
 // D_00219600: an attachment's table, then the base tables of the four families of animation
 // curves (anim_curve.h), in the order of their factories; nothing refers to those four.
 struct AttachmentAndCurveBases {
-    T2195_Vt attachment;        // 0x00
+    AttachmentMethods attachment;        // 0x00
     PositionCurveVt position;   // 0x28
     RotationCurveVt rotation;   // 0x38
     ScaleCurveVt scale;         // 0x48
@@ -764,18 +764,18 @@ extern const ClassDescriptor<28> D_002194E0 = { &g_objectClass, 0x85, 0x0, 0x34,
     0, (Fn_Table)ReparentObject, 0, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };
-extern const T2195_Vt g_ownerPoseSourceMethods = {
+extern const AttachmentMethods g_ownerPoseSourceMethods = {
     (AttachInit)InitPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, 0,
     (AttachGetPos)GetOwnerPosition, (AttachGetRot)GetOwnerRotation, (AttachGetValue)GetOwnerValue, (AttachGetMatrix)GetIdentityMatrix,
     (AttachGetIndexed)GetOwnerIndexedValue, 0,
 };
-extern const T2195_Vt g_snapshotPoseSourceMethods = {
+extern const AttachmentMethods g_snapshotPoseSourceMethods = {
     (AttachInit)InitSnapshotPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, 0,
     (AttachGetPos)GetSnapshotPosition, (AttachGetRot)GetSnapshotRotation, (AttachGetValue)GetSnapshotValue, (AttachGetMatrix)GetSnapshotMatrix,
     (AttachGetIndexed)GetSnapshotIndexedValue, 0,
 };
-extern const T2195_Vt g_linkedPoseSourceMethods = { (AttachInit)InitLinkedPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, 0, (AttachGetPos)GetLinkedPosition, (AttachGetRot)GetLinkedRotation, (AttachGetValue)GetLinkedValue, (AttachGetMatrix)GetLinkedMatrix, (AttachGetIndexed)GetLinkedIndexedValue, 0 };
-extern const T2195_Vt g_identityPoseSourceMethods = { (AttachInit)InitIdentityPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, 0, (AttachGetPos)GetIdentityPosePosition, (AttachGetRot)GetIdentityPoseRotation, (AttachGetValue)GetNextPoseSourceValue, (AttachGetMatrix)GetIdentityPoseMatrix, (AttachGetIndexed)GetIdentityPoseIndexedValue, 0 };
+extern const AttachmentMethods g_linkedPoseSourceMethods = { (AttachInit)InitLinkedPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, 0, (AttachGetPos)GetLinkedPosition, (AttachGetRot)GetLinkedRotation, (AttachGetValue)GetLinkedValue, (AttachGetMatrix)GetLinkedMatrix, (AttachGetIndexed)GetLinkedIndexedValue, 0 };
+extern const AttachmentMethods g_identityPoseSourceMethods = { (AttachInit)InitIdentityPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, 0, (AttachGetPos)GetIdentityPosePosition, (AttachGetRot)GetIdentityPoseRotation, (AttachGetValue)GetNextPoseSourceValue, (AttachGetMatrix)GetIdentityPoseMatrix, (AttachGetIndexed)GetIdentityPoseIndexedValue, 0 };
 extern const AttachmentAndCurveBases g_aimPoseSourceBases = {
     { (AttachInit)InitAimPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, 0, (AttachGetPos)GetOwnerPosition, (AttachGetRot)GetAimPoseRotation, (AttachGetValue)GetOwnerValue, (AttachGetMatrix)GetIdentityMatrix, (AttachGetIndexed)GetOwnerIndexedValue, 0 },
     { (PositionCurveEval)EvaluateNoPositionCurve, 0, (PositionCurveTimes)GetNoPositionCurveTimes, 0 },
@@ -806,7 +806,7 @@ extern const ClassDescriptor<28> g_animationClass = { &g_objectClass, 0x83, 0x40
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };
 extern const ClassHead g_animationPlayerMethods = { &g_classRoot, 0x92 };
-extern const T2195_Vt g_trackPoseSourceMethods = { (AttachInit)InitPoseSource, (AttachCopy)CopyTrackPoseSource, (AttachRelease)ReleaseTrackPoseSource, 0, (AttachGetPos)GetTrackPosition, (AttachGetRot)GetTrackRotation, (AttachGetValue)GetTrackValue, (AttachGetMatrix)GetTrackScaleMatrix, (AttachGetIndexed)GetTrackIndexedValue, 0 };
+extern const AttachmentMethods g_trackPoseSourceMethods = { (AttachInit)InitPoseSource, (AttachCopy)CopyTrackPoseSource, (AttachRelease)ReleaseTrackPoseSource, 0, (AttachGetPos)GetTrackPosition, (AttachGetRot)GetTrackRotation, (AttachGetValue)GetTrackValue, (AttachGetMatrix)GetTrackScaleMatrix, (AttachGetIndexed)GetTrackIndexedValue, 0 };
 extern const ClassDescriptor<28> g_skipAnimationPlayerClass = { &g_animationClass, 0x84, 0x40, 0xD0, {
     (Fn_Table)InitAnimation, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterObject, (Fn_Table)UnregisterObject,
@@ -1044,7 +1044,7 @@ extern const ClassDescriptor<72> g_listedCollisionPartClass = { &g_colliderClass
     0, 0, 0, (Fn_Table)NotifyContactHandlers,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
 } };
-extern const T2195_Vt g_aimSwitchPoseSourceMethods = {
+extern const AttachmentMethods g_aimSwitchPoseSourceMethods = {
     (AttachInit)InitAim, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, (AttachUpdate)SwitchAimByTargetDistance,
     (AttachGetPos)GetOwnerPosition, (AttachGetRot)GetAimRotation, (AttachGetValue)GetOwnerValue, (AttachGetMatrix)GetIdentityMatrix,
     (AttachGetIndexed)GetOwnerIndexedValue, 0,
@@ -1082,7 +1082,7 @@ extern const ClassDescriptor<88> g_turningColliderClass = { &g_switchedColliderC
     (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, 0,
 } };
-extern const T2195_Vt g_childSumPoseSourceMethods = {
+extern const AttachmentMethods g_childSumPoseSourceMethods = {
     (AttachInit)InitPoseSource, (AttachCopy)CopyPoseSource, (AttachRelease)ReleasePoseSource, 0,
     (AttachGetPos)SumChildPoseOffsets, (AttachGetRot)CombineChildPoseRotations, (AttachGetValue)GetOwnerValue, (AttachGetMatrix)GetIdentityMatrix,
     (AttachGetIndexed)GetOwnerIndexedValue, 0,

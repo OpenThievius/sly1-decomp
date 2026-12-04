@@ -53,7 +53,7 @@ void UpdateTimerElement(TimerElement* self);
 void DrawTimerElement(TimerElement* self);
 void StartTimer(TimerElement* self, f32 x);
 void SetTimerRate(TimerElement* self, f32 value);
-void SetTimerLimit(TimerElement* self, f32 limit, T217D_510_Fn onEnd);
+void SetTimerLimit(TimerElement* self, f32 limit, TimerElementFn onEnd);
 void StartTimerCounting(TimerElement* self);
 void StopTimer(TimerElement* self);
 void StepTimer(TimerElement* self, f32 dt);

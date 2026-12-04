@@ -3,7 +3,7 @@
 // bytes longer).
 
 // D_00270650 as PAL lays it out, for the aim's fields.
-struct T217D_BF0Eu {
+struct PalAimReticle {
     u8 pad000[0x570];
     f32 rateX;                  // 0x570
     f32 rateY;                  // 0x574
@@ -14,7 +14,7 @@ struct T217D_BF0Eu {
 
 void SteerWalkerAimAtNearestTarget(AimReticle* element, PadStick* pad)
 {
-    T217D_BF0Eu* self = (T217D_BF0Eu*)element;
+    PalAimReticle* self = (PalAimReticle*)element;
     Vec4 p;
     Vec4 best;
     f32 bestScore = 3.40282347e+38f;

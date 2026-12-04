@@ -449,10 +449,10 @@ held:
     HandlePlayerSquareButton(self, pad);
     switch (self->state) {
     case PLAYER_STATE_WALK_EIGHT_WAY:
-        SetPlayerVelocityFromHeading(self, (const Vec4*)((u8*)self + 0x910), self->eightWayBlend, self->stickHeading, self->stickLevel);
+        SetPlayerVelocityFromHeading(self, self->eightWaySlots, self->eightWayBlend, self->stickHeading, self->stickLevel);
         break;
     case PLAYER_STATE_RUN:
-        SetPlayerBlendWeights(self->stickHeading, self->stickLevel, self, (TurnBlendRecords*)((u8*)self + 0x720), self->sixWayBlend);
+        SetPlayerBlendWeights(self->stickHeading, self->stickLevel, self, self->sixWayItems, self->sixWayBlend);
         break;
     case PLAYER_STATE_HURT:
     case PLAYER_STATE_DIVE: {

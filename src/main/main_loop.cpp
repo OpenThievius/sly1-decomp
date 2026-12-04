@@ -370,9 +370,9 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
     self->targetId = -1;
     self->aimRange = 800.0f;
     self->v50 = *(Vec4*)&g_defaultAimYawCurve;
-    self->p60 = *(Pk8_2195*)&g_defaultAimYawLimits;
+    self->p60 = *(U64P*)&g_defaultAimYawLimits;
     self->v70 = *(Vec4*)&g_defaultAimPitchCurve;
-    self->p80 = *(Pk8_2195*)&g_defaultAimPitchLimits;
+    self->p80 = *(U64P*)&g_defaultAimPitchLimits;
     self->nearKey = 1;
     self->farKey = -1;
 }

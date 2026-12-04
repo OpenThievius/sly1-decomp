@@ -31,7 +31,8 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
         }
     }
     (void)ReplaceAnimationPlayer((Animation*)x, self, 1, &self->modePlayer, 0.0f, 1.0f);
-    *(s32*)((u8*)self + 0x550) = mode;
+    // through the field's address, as in US (docs/toolchain/alias-classes.md)
+    *&self->mode = mode;
     self->modeTime = g_gameTime;
 done:
     return;

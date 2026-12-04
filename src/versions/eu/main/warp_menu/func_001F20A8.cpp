@@ -4,8 +4,8 @@
 // PAL's warp menu: its fields lie 0x2EC (blend, rgba) and 0x310 (current) later.
 struct WarpMenu_eu {
     u8 pad0[0x518];
-    T217D_Rgba rgba;
-    u8 pad1[0x54C - 0x518 - sizeof(T217D_Rgba)];
+    RgbaBytes rgba;
+    u8 pad1[0x54C - 0x518 - sizeof(RgbaBytes)];
     f32 blend;
     u8 pad2[0x570 - 0x550];
     WarpPage* current;
@@ -105,7 +105,7 @@ void DrawWarpMenu(WarpMenu_eu* self)
                 s32 held = *(s32*)&b;
                 L.Pos(x, y);
                 L.Size(0.0f, 0.0f);
-                T217D_Word tmp;
+                S32P tmp;
                 tmp.v = held;
                 L.Color(&tmp.v);
                 L.SetHorizontalAlign(0);

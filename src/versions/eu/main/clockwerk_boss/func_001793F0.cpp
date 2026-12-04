@@ -13,7 +13,7 @@ void StartJetpack(Jetpack* self)
     SetBlendItemWeights((BlendAnimationView*)self->leanBlend, 0xC, 5, &self->restWeight);
     SetJetpackMode(self, JETPACK_MODE_FLY);
     u8* base = (u8*)&g_spinningSpriteElement;
-    ((T217D_Float*)(base + 0x598))->v = 0.0f;
+    ((F32P*)(base + 0x598))->v = 0.0f;
     *(AnimRecord**)(base + 0x594) = FindAnimRecord(0x36A);
 }
 

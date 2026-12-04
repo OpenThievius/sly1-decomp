@@ -40,6 +40,7 @@
 #include "ramp_profile.h"
 #include "globals.h"
 #include "id_linked_object.h"
+#include "lookup_object.h"
 #include "functions/agent.h"
 #include "functions/camera.h"
 #include "functions/iop_commands.h"
@@ -690,23 +691,10 @@ void ActivateValueCameraController(ValueCameraController* obj, void* target) { o
 void DeactivateValueCameraController(ValueCameraController* obj) { obj->value = 0; }
 
 
-// The placed object a value camera controller takes the camera's place from (its class is not
-// named): a point to look at or an object to look at, a point in its own frame the camera
-// stands at, and two vectors that give the look direction when it has neither.
-struct CameraRigObject : PlacedObject {
-    u8 pad2D0[0x2D4 - 0x2D0];
-    void* lookPoint;        // 0x2D4: an object whose position the camera looks at
-    PlacedObject* lookObject; // 0x2D8: an object the camera looks at (tried first)
-    u8 pad2DC[0x2E0 - 0x2DC];
-    Vec4 anchor;           // 0x2E0: the camera's place in this object's frame
-    Vec4 forwardHint;      // 0x2F0
-    Vec4 upHint;           // 0x300
-};
-
-// Sets the camera's position and orientation from a placed object that carries them: the position
-// comes from a point in the object's frame, and the basis looks at the object's target (an object,
-// or a converted position) or, with neither, is built from two stored vectors and rotated by the
-// object's matrix. Ends with SetCameraPlacement.
+// Sets the camera's position and orientation from the lookup object (class 0x4E) that pushed the
+// controller: the position comes from a point in the object's frame, and the basis looks at the
+// object's target (an object, or a converted position) or, with neither, is built from two stored
+// vectors and rotated by the object's matrix. Ends with SetCameraPlacement.
 void UpdateValueCameraController(ValueCameraController* ctl)
 {
     Vec4 pos;
@@ -715,14 +703,14 @@ void UpdateValueCameraController(ValueCameraController* ctl)
     Vec4 v50;
     Mat3 t1;
     Mat3 t2;
-    CameraRigObject* o = (CameraRigObject*)ctl->ptr;
+    LookupObject* o = (LookupObject*)ctl->ptr;
     Camera* cam = ctl->owner;
     TransformPointBetweenFrames(o, 0, &o->anchor, &pos);
     if (o->lookObject != 0) {
         Vu0::Q(v40) = Vu0::Sub(Vu0::Q(o->lookObject->v140), Vu0::Q(pos));
         BuildBasisFromX(&v40, &basis);
     } else if (o->lookPoint != 0) {
-        ConvertPositionToWorld((BaseObject*)o->lookPoint, &v40);
+        ConvertPositionToWorld(o->lookPoint, &v40);
         Vu0::Q(v50) = Vu0::Sub(Vu0::Q(v40), Vu0::Q(pos));
         BuildBasisFromX(&v50, &basis);
     } else {
