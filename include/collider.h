@@ -15,6 +15,9 @@
 #include "shapes.h"
 
 struct Collider;
+struct ActiveSetItem;   // active_set_solver.h
+// A collider's slot 0x108 (ColliderDescriptor::m3E): told of a solver item of one of its contacts.
+typedef void (*ColliderContactItemFn)(Collider* self, s32 flags, ActiveSetItem* item, s32 end, f32 dt);
 
 // What a vector is constrained by: an axis, and how (0 none, 1 the part along the axis removed,
 // 2 only the part along it kept, 3 zero) (ConstrainVectorByAnchor; the anchor of the path
@@ -188,7 +191,11 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
     void* m3B;                                      // 0xFC: func_001B8B90
     void* m3C;                                      // 0x100
     void* m3D;                                      // 0x104
-    void* m3E;                                      // 0x108
+    // 0x108: told of a solver item of one of its contacts (kind 9, 10, 0xC or a friction pass's
+    // flags | 0x10) and the contact's end that is its own: ClampTurningColliderContactLimit
+    // (class 0x06) and the player's and agents' overrides limit the item (ProcessColliderGroup,
+    // the active-set solver's friction items).
+    ColliderContactItemFn m3E;                      // 0x108
     void* m3F;                                      // 0x10C
     void* m40;                                      // 0x110
     void (*m41)(Collider* self, BodyContact* c, s32 end);  // 0x114: told of a contact (func_001B8A48)

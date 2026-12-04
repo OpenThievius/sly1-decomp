@@ -15,7 +15,6 @@ struct HoldingMember;
 struct LookupObject;
 struct Mat3;
 struct NodeAttachment;
-struct NodeOwner;
 struct NoiseBlend;
 struct ObjectSubGroup;
 struct Oscillator;
@@ -31,7 +30,7 @@ struct VectorList4;
 struct World;
 
 void InitOscillator(Oscillator* self);
-void AttachNodeToOwner(NodeOwner* self, void* unused, NodeAttachment* ctx);
+void AttachNodeToOwner(Oscillator* self, void* unused, NodeAttachment* ctx);
 void RefreshOscillatorFrames(Oscillator* self);
 void ComputeOscillatorDisplacement(Oscillator* self, f32 time, Vec4* in, Vec4* deltas, Vec4* outA, Vec4* outDeltas, Vec4* outB);
 void ComputeOscillatorMaxDisplacement(Oscillator* self, Vec4* out);

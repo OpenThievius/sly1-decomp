@@ -298,7 +298,7 @@ void StartSeekingAgent(SeekingAgent* self)
 {
     StartAgent(self);
     ResolveObjectLinks(self, 2, g_pointGraphLinks);
-    self->keyAnimation = ResolveAgentClip(self, 0xEF);
+    self->data.keyAnimation = ResolveAgentClip(self, 0xEF);
     self->removeClip = (Animation*)ResolveAgentClip(self, 0x16C);
     self->hurtClip = (Animation*)ResolveAgentClip(self, 0x16D);
     self->removeClipAlt = (Animation*)ResolveAgentClip(self, 0x16A);
@@ -453,7 +453,7 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         SetAgentFacingAngles(self, a, 0.0f);
         break;
     case 8:
-        if (*(void**)((u8*)self->statePlayer + 8) != self->keyAnimation) {
+        if (*(void**)((u8*)self->statePlayer + 8) != self->data.keyAnimation) {
             break;
         }
         Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(*(Vec4*)g_camera->position), Vu0::Q(self->v140));
@@ -599,7 +599,7 @@ void StartSeekingAgentEffect(SeekingAgent* self, s32 flag, PlacedObject* extra)
 {
     StartSwitchedColliderEffect(self, flag, extra);
     if (flag == 0) {
-        ChangeAgentState(self, 8, self->keyAnimation);
+        ChangeAgentState(self, 8, self->data.keyAnimation);
     }
 }
 

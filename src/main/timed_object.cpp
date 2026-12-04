@@ -508,7 +508,7 @@ void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
         return;
     }
     if (fp == 0) {
-        fp = (void*)self->world->defaultBeamObject;
+        fp = self->world->keyedObjects[11];
         if (fp == 0) return;
     }
     s32 i = 0;
@@ -856,7 +856,7 @@ void SetupSequencedObject(SequencedObject* self)
         self->phaseObject = self;
     }
     if (self->beamObject == 0) {
-        self->beamObject = self->world->defaultBeamObject;
+        self->beamObject = (s32)self->world->keyedObjects[11];
     }
     if (self->aimAttachment != 0) {
         ((TimedAimRecord*)self->aimAttachment)->f44 = 0;

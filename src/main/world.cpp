@@ -47,7 +47,7 @@
 #include "fpu.h"
 #include "scope_marker.h"
 #include "object_finder.h"
-#include "walker_holder.h"
+#include "state_graph.h"
 #include "functions/agent.h"
 #include "functions/anim_record.h"
 #include "functions/base_object.h"
@@ -451,9 +451,9 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     }
     switch (self->kind) {
     case 0: {
-        WalkerHolder* r = (WalkerHolder*)FindFirstObjectById(self->world, 5, 0x42C, 0);
+        StateGraph* r = (StateGraph*)FindFirstObjectById(self->world, 5, 0x42C, 0);
         if (r != 0) {
-            void* dev = r->walker;
+            void* dev = r->walkers.head;
             s32 code;
             GetStateWalkerTargetKey((StateWalker*)dev, &code);
             if (code == -1) {
@@ -480,9 +480,9 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
         break;
     }
     case 1: {
-        WalkerHolder* r = (WalkerHolder*)FindFirstObjectById(self->world, 5, 0x42C, 0);
+        StateGraph* r = (StateGraph*)FindFirstObjectById(self->world, 5, 0x42C, 0);
         if (r != 0) {
-            void* dev = r->walker;
+            void* dev = r->walkers.head;
             s32 code;
             GetStateWalkerTargetKey((StateWalker*)dev, &code);
             if (code == -1) {
@@ -513,9 +513,9 @@ void UpdatePathFollowerScreenElements(PathFollower* self)
     s32 b = 0;
     switch (self->kind) {
     case 0: {
-        WalkerHolder* r = (WalkerHolder*)FindFirstObjectById(self->world, 5, 0x42C, 0);
+        StateGraph* r = (StateGraph*)FindFirstObjectById(self->world, 5, 0x42C, 0);
         if (r != 0) {
-            void* dev = r->walker;
+            void* dev = r->walkers.head;
             s32 code;
             GetStateWalkerTargetKey((StateWalker*)dev, &code);
             if (code == -1) {
@@ -1043,7 +1043,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->worldClockNodes, 0xC);
     SetListLinkOffset(&self->stepClockNodes, 0xC);
     SetListLinkOffset(&self->listedAgents, 0xC10);
-    SetListLinkOffset(&self->list1CD8, 0x34);
+    SetListLinkOffset(&self->runningColorFades, 0x34);
     x = -1500.0f;
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_LOW_GRAVITY) {
         x = -900.0f;

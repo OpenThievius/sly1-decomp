@@ -13,6 +13,31 @@ struct OscillatorFrame {
     Vec4 r[4];
 };
 
+struct Oscillator;
+struct OscMesh;
+
+// A part an oscillator moves (the list at +0x8E0, AttachNodeToOwner): the object, its mesh, how
+// the vertices' weights are taken (mode: -1 all 1, 0 to 3 the distance from the part's frame with
+// an axis left out, 4 to 6 one axis), the distances between which the weight goes from
+// startWeight to endWeight, and the frame (m40). A placed object an oscillator moves holds its
+// part at PlacedObject::oscillatorPart, and its readers take the oscillator from the part's owner.
+struct OscPart {
+    PlacedObject* obj;      // 0x00
+    OscMesh* mesh;          // 0x04
+    u8 pad08[0x0C - 0x08];
+    Oscillator* owner;      // 0x0C: the oscillator whose list holds the part (AttachNodeToOwner)
+    u8 pad10[0x20 - 0x10];
+    s32 mode;               // 0x20
+    f32 endDistance;        // 0x24: the distance at which the vertex weight is endWeight
+    f32 endWeight;          // 0x28: the weight at endDistance
+    f32 startDistance;      // 0x2C: the distance at which the vertex weight is startWeight
+    f32 startWeight;        // 0x30: the weight at startDistance
+    u8 pad34[0x40 - 0x34];
+    Vec4 m40[4];            // 0x40
+    u8 pad80[0x84 - 0x80];
+    OscPart* next;          // 0x84
+};
+
 // 0x8D: a set of 0xD0-byte entries (at +0x50) that EvaluateOscillator turns by a sine (kind 0)
 // or a noise blend (kind 1) of the clock, once per clock time. Scripts add entries
 // (AddOscillatorXEntry, AddOscillatorYZEntry) and set the current one's period;
@@ -28,7 +53,7 @@ struct Oscillator : BaseObject {
     u8 pad6D4[0x6E0 - 0x6D4];
     OscillatorFrame framesA[4]; // 0x6E0: the rows EvaluateOscillator writes (an entry's frame, rows from its row)
     OscillatorFrame framesB[4]; // 0x7E0: their xy for the second set
-    void* partList;         // 0x8E0: the parts the oscillator moves (OscPart)
+    OscPart* partList;      // 0x8E0: the parts the oscillator moves, linked by next (AttachNodeToOwner)
     s32 framesDirty;        // 0x8E4: set when an entry changed (RefreshOscillatorFrames)
     u8 pad8E8[0x8F0 - 0x8E8];
 };

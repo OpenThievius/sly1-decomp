@@ -401,8 +401,8 @@ void StartTintBlendCollider(TintBlendCollider* self)
         flag = 0;
     }
     SetTintBlendColliderState(self, flag);
-    s->pickupReachObject = self;
-    s->pickupReachRadius = 150.0f;
+    s->data.pickupReachObject = self;
+    s->data.pickupReachRadius = 150.0f;
 }
 
 // NEAR: the call sequence, the list walk and the frame (0xC0) match; the scale constant D_002757D0 is held in s8 in retail but the C here addresses it through a pointer, so the register numbering of the constants 1 and 4 and the float tail differ (40 differing lines).
@@ -905,10 +905,10 @@ void SetTintBlendColliderState(TintBlendCollider* self, s32 mode)
             self->headingVelocity = g_zeroVector;
             BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->headingMatrix);
 
-            self->pickupReachActive = 0;
+            self->data.pickupReachActive = 0;
             break;
         default:
-            self->pickupReachActive = 1;
+            self->data.pickupReachActive = 1;
             break;
         }
         self->state = mode;

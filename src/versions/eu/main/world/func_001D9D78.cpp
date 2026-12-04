@@ -47,9 +47,9 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
     }
     switch (self->kind) {
     case 0: {
-        WalkerHolder* r = (WalkerHolder*)FindFirstObjectById(self->world, 5, 0x42C, 0);
+        StateGraph* r = (StateGraph*)FindFirstObjectById(self->world, 5, 0x42C, 0);
         if (r != 0) {
-            void* dev = r->walker;
+            void* dev = r->walkers.head;
             s32 code;
             GetStateWalkerTargetKey((StateWalker*)dev, &code);
             if (code == -1) {
@@ -76,9 +76,9 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
         break;
     }
     case 1: {
-        WalkerHolder* r = (WalkerHolder*)FindFirstObjectById(self->world, 5, 0x42C, 0);
+        StateGraph* r = (StateGraph*)FindFirstObjectById(self->world, 5, 0x42C, 0);
         if (r != 0) {
-            void* dev = r->walker;
+            void* dev = r->walkers.head;
             s32 code;
             GetStateWalkerTargetKey((StateWalker*)dev, &code);
             if (code == -1) {

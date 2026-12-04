@@ -123,7 +123,6 @@ struct PooledContact;
 struct RingSource;
 struct ScaledTransform;
 struct ThreeBlendRecord;
-struct TrailRing;
 
 // The ramp ApproachValueWithRamp turns the player's spin angle (0x2434) back to zero with
 // (func_001727B0); the two ids are those of the spin's links (0x16F, 0x170).
@@ -487,8 +486,8 @@ void StartPlayer(Player* self)
     CreateSixEntryBlend(self, self->barrelItems, &self->barrelBlend);
     CreateThreeEntryBlend(self, (ThreeBlendRecord*)&self->linkTowardWeight, &self->linkBlend);
     CreateSixEntryBlend(self, self->railItems, &self->railBlend);
-    self->pickupReachObject = self;
-    self->keyAnimation = self->subStateAnims[28];
+    self->data.pickupReachObject = self;
+    self->data.keyAnimation = self->subStateAnims[28];
     ChildSumPoseSource* a = (ChildSumPoseSource*)CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)g_childSumPoseSourceMethods);
     a->mode0 = 9;
     a->mode1 = 9;
@@ -504,15 +503,15 @@ void StartPlayer(Player* self)
     self->rigPoseSource = CreatePoseSource(self->world, self->rigObject, (const AttachmentMethods*)g_snapshotPoseSourceMethods);
     ((OwnerSnapshotAttachment*)self->rigPoseSource)->key = 1;
     InsertAttachment(self->rigObject, (Attachment*)self->rigPoseSource);
-    self->trailOwner = self->cane;
-    self->trailAnimRecord = FindAnimRecord(0x15A);
-    self->trailEdgeAlphaScale = 0.5f;
-    self->trailSpeedAlpha = *(Vec4*)g_caneTrailSpeedAlphaCurve;
-    self->trailAgeAlpha = *(Vec4*)g_caneTrailAgeAlphaCurve;
-    self->trailEdgeCount = 2;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->cane, &((PlacedObject*)self->caneTip)->v140, &self->trailEdgeOffset);
-    f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->trailEdgeOffset)));
-    Vu0::Q(self->trailEdgeOffset) = Vu0::MulX(Vu0::Q(self->trailEdgeOffset), Vu0::Scalar((len + self->boundsRadius) / len));
+    self->trail.target = self->cane;
+    self->trail.batchMode = FindAnimRecord(0x15A);
+    self->trail.edgeAlphaScale = 0.5f;
+    self->trail.speedAlphaCurve = *(Vec4*)g_caneTrailSpeedAlphaCurve;
+    self->trail.ageAlphaCurve = *(Vec4*)g_caneTrailAgeAlphaCurve;
+    self->trail.edgeCount = 2;
+    TransformPointBetweenFrames(0, (PlacedObject*)self->cane, &((PlacedObject*)self->caneTip)->v140, &self->trail.edgeOffsets[0]);
+    f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
+    Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]), Vu0::Scalar((len + self->boundsRadius) / len));
     BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendA, 0, 0, 0, (BlendAnimation**)&self->attackAnimA);
     BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendB, 0, 0, 0, (BlendAnimation**)&self->attackAnimB);
     BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendAStanding, 0, 0, 0, (BlendAnimation**)&self->attackAnimAStanding);
@@ -1116,25 +1115,25 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             break;
         case 0x13E: {
             f32 left = GetAnimationMarkerTime(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x140) - msg->time;
-            self->effectCount = 0;
+            self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
             s32 n = MinOfCounts(count, most);
             for (s32 i = 0; i < n; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
                 PlayerNoticeEffect* fx = CreateEffect(0x1A, 0);
-                self->effects[self->effectCount++] = fx;
+                self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->m00(fx, (u8*)&self->trailSources[0]->v140, g_keyEffectScale, 0);
+                    fx->vt->m00(fx, (u8*)&self->data.trailSources[0]->v140, g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
                     PlacedObject* to = (PlacedObject*)h->f2D8;
-                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->v140), Vu0::Q(self->trailSources[0]->v140))));
+                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->v140), Vu0::Q(self->data.trailSources[0]->v140))));
                     fx->p20 = to;
                     d = nearest >? d;
                     fx->life = left <? (d * 0.00055555557f);
                     fx->vC0 = g_currentWorld->gravity;
-                    fx->p134 = self->trailSources[0];
+                    fx->p134 = self->data.trailSources[0];
                 }
             }
             break;
@@ -1165,20 +1164,20 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
                 break;
             }
             f32 left = e[0] - ((PlayerNoticePlayer*)self->stateAnimPlayer)->time;
-            self->effectCount = 0;
+            self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
             s32 n = MinOfCounts(count, most);
             for (i = 0; i < n; i++) {
                 WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
                 PlayerNoticeEffect* fx = CreateEffect(0x1A, 0);
-                self->effects[self->effectCount++] = fx;
+                self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
                     fx->vt->m00(fx, (u8*)&((PlacedObject*)h->f2D8)->v140, 1.0f / g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
-                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->f2D8)->v140), Vu0::Q(self->trailSources[0]->v140))));
-                    fx->p20 = self->trailSources[0];
+                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->f2D8)->v140), Vu0::Q(self->data.trailSources[0]->v140))));
+                    fx->p20 = self->data.trailSources[0];
                     d = nearest >? d;
                     f32 life = left <? (d * 0.0016666667f);
                     fx->life = life;
@@ -1742,7 +1741,7 @@ void BlendPlayerPose(Player* self, void* a, void* b)
         Vu0::Q(pos) = Vu0::RotateRows(r0, r1, r2, Vu0::Q(obj->pos));
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(((Collider*)self->armPartB)->v140), Vu0::Q(pos));
         MulRotationCopied(&turned, m90, *b3);
-        AddTrailPoint((TrailRing*)self->trail, &pos, &turned, 0, self->spinRate, g_gameClock.dt);
+        AddTrailPoint(&self->trail, &pos, &turned, 0, self->spinRate, g_gameClock.dt);
         ((Collider*)self->armPartB)->flags |= (0x8000ULL << 17);
     } else {
         s32 flag;
@@ -1756,7 +1755,7 @@ void BlendPlayerPose(Player* self, void* a, void* b)
             flag = 0;
             break;
         }
-        AddTrailPoint((TrailRing*)self->trail, 0, 0, flag, 0.0f, g_gameClock.dt);
+        AddTrailPoint(&self->trail, 0, 0, flag, 0.0f, g_gameClock.dt);
     }
     if (self->state == PLAYER_STATE_BINOCUCOM && self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
         return;
@@ -1835,7 +1834,7 @@ void DrawPlayer(Player* self, void* a, void* b)
     DrawTurningCollider(self, a, b);
     if (self->trailEnabled)
     {
-        QueueTrailRibbonDraw((TrailRing*)self->trail, (u8*)a);
+        QueueTrailRibbonDraw(&self->trail, (u8*)a);
     }
     QueuePlayerEffectRingDraw(self, (RingSource*)a, b);
 }
@@ -3420,7 +3419,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 ReleaseAttachRecords((World*)self->world, (ColliderAttachment*)self->linkSystem);
                 self->linkSystem = 0;
             }
-            ResetTrailRing((TrailRing*)self->trail);
+            ResetTrailRing(&self->trail);
             break;
         }
         case PLAYER_STATE_CLIMB: {
@@ -3440,7 +3439,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetPlayerCaneMode(self, aim);
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(self->pos));
             self->poseOffset.z = 0.0f;
-            ResetTrailRing((TrailRing*)self->trail);
+            ResetTrailRing(&self->trail);
             break;
         }
         case PLAYER_STATE_LEDGE_HANG:
@@ -3455,8 +3454,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->secondChain != 0) {
                 self->secondChain->gravity = g_zeroVector;
             }
-            self->pickupReachActive = 1;
-            ResetTrailRing((TrailRing*)self->trail);
+            self->data.pickupReachActive = 1;
+            ResetTrailRing(&self->trail);
             self->pulseFadeStart = g_gameClock.time;
             break;
         case PLAYER_STATE_CONTEXT: {
@@ -3763,7 +3762,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-            self->pickupReachActive = 0;
+            self->data.pickupReachActive = 0;
             self->pulseFadeStart = 3.40282347e+38f;
             break;
         case PLAYER_STATE_CONTEXT: {
@@ -4858,7 +4857,7 @@ void ReceivePlayerNode(Player* self, InteractTarget* node)
 void SetPlayerPosition(Player* self, Vec4* pos)
 {
     SetColliderPosition(self, pos);
-    ResetTrailRing((TrailRing*)self->trail);
+    ResetTrailRing(&self->trail);
     self->targetMemoCount = 0;
 }
 
@@ -4875,7 +4874,7 @@ AnimRecord* FindAnimRecord(s32 key);
 // Clears the trail ring and registers the switched collider.
 void RegisterPlayer(Player* self)
 {
-    ResetTrailRing((TrailRing*)self->trail);
+    ResetTrailRing(&self->trail);
     RegisterSwitchedCollider(self);
 }
 

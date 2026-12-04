@@ -128,17 +128,11 @@ struct World : BaseObject {
     ObjectList registeredListedObjects; // 0x1CB4: class 0x4D's objects after their slot 6 registers them
     ObjectList unregisteredListedObjects; // 0x1CC0: class 0x4D's objects from their slot 0 until slot 6
     ObjectList listedAgents;    // 0x1CCC: class 0x10's objects (offset 0xC10)
-    ObjectList list1CD8;        // 0x1CD8: the colour fades that are running (StartColorFade)
+    ObjectList runningColorFades; // 0x1CD8: the colour fades that are running (StartColorFade), linked at +0x34
     Vault* vault;               // 0x1CE4: the level's vault while it is not opened (StartVault)
-    union {
-        BaseObject* keyedObjects[31];  // 0x1CE8: objects by key, at the index func_0011ECA0 gives (func_0011ECB8)
-        struct {
-            u8 pad1CE8[0x1D14 - 0x1CE8];
-            s32 defaultBeamObject; // 0x1D14: class 0x32's default for its +0x5D4 (func_001B04D0)
-            u8 pad1D18[0x1D60 - 0x1D18];
-            BaseObject* endListener; // 0x1D60: told (slot 27) when a 0x55-family object ends
-        };
-    };
+    BaseObject* keyedObjects[31];  // 0x1CE8: objects by key, at the index func_0011ECA0 gives (func_0011ECB8);
+                                   //         [11] is class 0x32's default for its +0x5D4 (func_001B04D0),
+                                   //         [30] is told (slot 27) when a 0x55-family object ends
     union {
         struct {
             u8 fillRed;     // 0x1D64

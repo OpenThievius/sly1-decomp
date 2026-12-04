@@ -438,8 +438,6 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 a1, s32 a3, BodyContact** con
     }
 }
 
-typedef void (*HandlerFn)(void* handler, s32 flags, ActiveSetItem* item, s32 end, f32 dt);
-
 // Runs the solver, then adds friction: for the contact with the largest sliding speed along its
 // surface (above a small threshold) it adds a bounded friction item (limit = the normal force
 // times the friction) paired with the normal item, lets the handlers see it, and solves again;
@@ -508,7 +506,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 a1, s32 n, BodyContact*
         for (s32 j = 0; j < 2; j++) {
             Collider* h = FindHandlerForSlot(end[j].part, 0x108);
             if (h != 0) {
-                HandlerFn fn = (HandlerFn)h->desc03()->m3E;
+                ColliderContactItemFn fn = h->desc03()->m3E;
                 if (fn != 0) {
                     fn(h, a1 | 0x10, it, j, dt);
                 }

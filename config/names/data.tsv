@@ -987,8 +987,8 @@ D_002636E0	g_phaseSoundInitial4	record InitPlayer copies whole into phaseSoundSt
 D_002636F0	g_ledgeHandOffsetInitial	vector InitPlayer copies into ledgeHandOffset
 D_00263700	g_playerGravityScale	passed to SetTurningColliderGravityScale in the player's start-up
 D_00263704	g_playerMass	passed to SetColliderMass in the player's start-up
-D_00263710	g_caneTrailSpeedAlphaCurve	(-1.5, 0.001, 0): StartPlayer copies it into trailSpeedAlpha, +0x40 of the cane trail ring at 0x1520 (TrailRing::poly40, a new point's alpha over the trail's speed)
-D_00263720	g_caneTrailAgeAlphaCurve	(1, -4, 0): StartPlayer copies it into trailAgeAlpha, +0x50 of the cane trail ring (TrailRing::poly, the alpha curve over a point's age)
+D_00263710	g_caneTrailSpeedAlphaCurve	(-1.5, 0.001, 0): StartPlayer copies it into the cane trail ring at 0x1520 (TrailRing::speedAlpha at +0x40, a new point's alpha over the trail's speed)
+D_00263720	g_caneTrailAgeAlphaCurve	(1, -4, 0): StartPlayer copies it into the cane trail ring (TrailRing::ageAlpha at +0x50, the alpha curve over a point's age)
 D_00263730	g_playerTiltRampProfile	the RampProfile ApproachValueClampingVelocity uses for the tilt speed in ApplyPlayerDefaultSteering
 D_00263740	g_steeringRampProfileSlow	RampProfile blended toward D_00263750 by ground-speed fraction t in ApplyPlayerDefaultSteering; used alone off the ground (comment there)
 D_00263750	g_steeringRampProfileFast	the other end of the BlendRamp in ApplyPlayerDefaultSteering (t grows with speed)

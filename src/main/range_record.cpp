@@ -284,8 +284,8 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
     for (s32 i = 0; i < count; i++) {
         Collider* obj = list[i];
         if (CollectTreeNodeSpans(obj->tree.nodes, &a, &b, 0, 1, (ColliderSpan*)&hit) != 0) {
-            if (hit.p50 != 0) {
-                s32 face = ((u8*)hit.p50 - (u8*)obj->meshCopy.faces) >> 5;
+            if (hit.face50 != 0) {
+                s32 face = ((u8*)hit.face50 - (u8*)obj->meshCopy.faces) >> 5;
                 s32 end = obj->faceStarts[face + 1];
                 for (s32 j = obj->faceStarts[face]; j < end; j++) {
                     RangeFacePair* pair = (RangeFacePair*)obj->refs + j;

@@ -96,7 +96,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 ReleaseAttachRecords((World*)self->world, (ColliderAttachment*)self->linkSystem);
                 self->linkSystem = 0;
             }
-            ResetTrailRing((TrailRing*)self->trail);
+            ResetTrailRing(&self->trail);
             break;
         }
         case PLAYER_STATE_CLIMB: {
@@ -116,7 +116,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetPlayerCaneMode(self, aim);
             Vu0::Q(self->poseOffset) = Vu0::Sub(Vu0::Q(self->focusPoint), Vu0::Q(self->pos));
             self->poseOffset.z = 0.0f;
-            ResetTrailRing((TrailRing*)self->trail);
+            ResetTrailRing(&self->trail);
             break;
         }
         case PLAYER_STATE_LEDGE_HANG:
@@ -131,8 +131,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->secondChain != 0) {
                 self->secondChain->gravity = g_zeroVector;
             }
-            self->pickupReachActive = 1;
-            ResetTrailRing((TrailRing*)self->trail);
+            self->data.pickupReachActive = 1;
+            ResetTrailRing(&self->trail);
             self->pulseFadeStart = g_gameClock.time;
             break;
         case PLAYER_STATE_CONTEXT: {
@@ -439,7 +439,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
-            self->pickupReachActive = 0;
+            self->data.pickupReachActive = 0;
             self->pulseFadeStart = 3.40282347e+38f;
             break;
         case PLAYER_STATE_CONTEXT: {

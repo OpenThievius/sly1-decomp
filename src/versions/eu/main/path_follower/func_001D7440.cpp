@@ -54,9 +54,9 @@ void StartPathFollower(PathFollower* self)
     {
         void* c = FindFirstObjectById(g_currentWorld, 0x104, 7, self);
         if (c != 0) {
-            self->pickupReachRadius = 200.0f;
+            self->data.pickupReachRadius = 200.0f;
             self->partner = c;
-            self->pickupReachObject = (PlacedObject*)c;
+            self->data.pickupReachObject = (PlacedObject*)c;
         }
     }
     if (self->kind == 1) {

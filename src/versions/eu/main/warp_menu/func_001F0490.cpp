@@ -17,8 +17,7 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB)
         }
         if (kind == 9) {
             if (allowed != 0) {
-                s32 m = mode * 0x44C;
-                if (*(s32*)((u8*)g_saveData + m + 0x88) & 1) {
+                if (g_saveData->episodes[mode].levels[1].flags & 1) {
                     s32 q = g_saveData->episodes[mode].flags;
                     flag = (q & g_warpSlotKindMasks[mode]) != 0;
                 }
@@ -32,7 +31,7 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB)
             sel = mode;
             flag = 0;
             if (allowed != 0) {
-                flag = *(s32*)((u8*)g_saveData + (sel * 0x44C + idx * 0x78) + 0x10) & 1;
+                flag = g_saveData->episodes[sel].levels[idx].flags & 1;
             }
         }
     }

@@ -31,6 +31,7 @@
 struct EffectOwner;     // the owner (include/effect_owner.h)
 struct Collider;     // the body some records follow (include/collider.h)
 struct Effect;
+struct Oscillator;  // class 0x8D (include/oscillator.h)
 
 // A 16-byte, 16-aligned block moved as one quadword.
 struct __attribute__((aligned(16))) EffectQuad {
@@ -114,7 +115,7 @@ struct Effect {
         s32 i110;           // 0x110
         f32 spinDrag;       // 0x110: its drag, per second (func_0019F390)
     };
-    void* oscillator;       // 0x114: the frame func_0019F858 places the record by
+    Oscillator* oscillator; // 0x114: the oscillator of the object it hit (OscPart::owner), which moves it
     EffectEndHook* hooks;       // 0x118: run at its end (func_0019EC30)
     u8 pad11C[0x120 - 0x11C];   // 0x11C
     union {

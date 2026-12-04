@@ -15,7 +15,7 @@ struct ObjectPoolHeading;
 struct ObjectPoolLaunch;
 struct ObjectPoolTarget;
 struct PandaKingBoss;
-struct PoolCandidate;
+struct PlacedObject;
 struct ScreenElement;
 struct Vec4;
 
@@ -32,7 +32,7 @@ void EnableObjectPoolEntry(ObjectPool* table, s32 key);
 void DisableObjectPoolEntry(ObjectPool* table, s32 key);
 void SetObjectPoolEntryCount(ObjectPool* table, s32 key, s32 value);
 s32 IsObjectInPool(ObjectPool* list, BaseObject* query);
-s32 IsObjectPoolItemFree(ObjectPool* self, PoolCandidate* key);
+s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* key);
 void AdvanceObjectPoolEntry(ObjectPool* self);
 void ChooseObjectPoolItem(ObjectPool* self);
 s32 HasObjectPoolChoice(ObjectPool* self);

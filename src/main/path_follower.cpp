@@ -7,6 +7,7 @@
 // Its name is ours, after its largest family, the path follower's start and steps (class 0x19),
 // whose other functions follow in path_follower_helpers.cpp and world.cpp.
 #include "common.h"
+#include "oscillator.h"
 #include "game_clock.h"
 #include "hit_kind.h"
 #include "player_state.h"
@@ -44,7 +45,6 @@
 #include "fpu.h"
 #include "scope_marker.h"
 #include "object_finder.h"
-#include "walker_holder.h"
 #include "functions/base_object.h"
 #include "functions/child_group_object.h"
 #include "functions/collider.h"
@@ -349,8 +349,8 @@ void NotifyPlayerGroundObject(Player* self)
         if (self->subState == PLAYER_SUBSTATE_WATER_SURVIVE || self->subState == PLAYER_SUBSTATE_DEATH_DROWN) {
             p.z = p.z - 10.0f;
         }
-        if (self->containingCollider->oscillatorBlock != 0) {
-            ComputeOscillatorDisplacement((Oscillator*)(((void**)self->containingCollider->oscillatorBlock)[3]), 50.0f, &p, 0, &moved, 0, 0);
+        if (self->containingCollider->oscillatorPart != 0) {
+            ComputeOscillatorDisplacement(self->containingCollider->oscillatorPart->owner, 50.0f, &p, 0, &moved, 0, 0);
             u128 s2 = Vu0::Scalar(2.0f);
             u128 s1 = Vu0::Scalar(-1.0f);
             Vu0::Q(p) = Vu0::MulXSum(Vu0::Q(p), s2, Vu0::Q(moved), s1);
@@ -431,8 +431,8 @@ s32 ProbeColliderBelowPoint(Player* self, Collider* col, Vec4* out)
     Vec4 start;
     Vec4 end;
     ColliderSpan hit;
-    if (col->oscillatorBlock != 0) {
-        ComputeOscillatorDisplacement((Oscillator*)(((void**)col->oscillatorBlock)[3]), 50.0f, &self->v140, 0, &moved, 0, 0);
+    if (col->oscillatorPart != 0) {
+        ComputeOscillatorDisplacement(col->oscillatorPart->owner, 50.0f, &self->v140, 0, &moved, 0, 0);
         Vu0::Q(shift) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->v140));
     } else {
         shift = g_zeroVector;
@@ -757,9 +757,9 @@ void StartPathFollower(PathFollower* self)
     {
         void* c = FindFirstObjectById(g_currentWorld, 0x104, 7, self);
         if (c != 0) {
-            self->pickupReachRadius = 200.0f;
+            self->data.pickupReachRadius = 200.0f;
             self->partner = c;
-            self->pickupReachObject = (PlacedObject*)c;
+            self->data.pickupReachObject = (PlacedObject*)c;
         }
     }
     if (self->kind == 1) {

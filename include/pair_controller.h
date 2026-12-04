@@ -16,7 +16,7 @@ struct PairedObject;
 struct SoundStateObject;
 
 struct ObjectCreator;  // the object at 0x358 (object_creator.h; func_001A4C48 reads its state at 0x550)
-struct LinkedObject;  // the object at 0x658 (func_001A4C48 reads a state at 0x2D4)
+struct StepSequence;  // class 0x65 (step_sequence.h)
 
 struct __attribute__((aligned(16))) AlignedQuad { f32 a, b, c, d; };
 
@@ -64,7 +64,10 @@ struct PairController : PlacedObject {
     Vec4 spawnCentre; // 0x330: the centre new objects start around
     union {
         s32 mode340;  // 0x340
-        f32 minRadius340;  // 0x340: the shortest distance a new object starts at (added to the radius at 0x3D0)
+        // 0x340: the radius of the circle around spawnCentre: a new object starts beyond it (plus
+        // its own radius at 0x3D0), and SteerPairedObjectWithinArea turns a paired object's path
+        // that crosses it to 1.5 radii out
+        f32 innerRadius;  // 0x340
     };
     f32 tune344;  // 0x344
     f32 tune348;  // 0x348
@@ -122,7 +125,10 @@ struct PairController : PlacedObject {
     s32 id64C;  // 0x64C: -1 for none; the state func_001A4B30 compares
     s32 state;  // 0x650: -1 for none; the state machine's state
     f32 stateStartTime; // 0x654
-    LinkedObject* link;  // 0x658
+    // 0x658: the step sequence state 1, 3 or 5 shows in the typed-text caption box (found by id
+    // 0x33B, 0x33E or 0x33D, as the box's child, which other code reads as one); state 5 starts the
+    // target only while it is not playing (state 3) [inference: its class is not checked]
+    StepSequence* link;  // 0x658
     u8 pad65C[0x660 - 0x65C];
 };
 

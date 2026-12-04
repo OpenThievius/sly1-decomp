@@ -13,6 +13,7 @@
 #include "base_object.h"
 #include "path_curve.h"
 #include "placed_object.h"
+struct OnOffObject;    // class 0x63 (on_off_object.h)
 
 // The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
 // g_targetVectors, World::rails, World::listedKeepObjects), which a copy keeps (slot 9: saved, the
@@ -34,7 +35,7 @@ struct TargetCurve : PathCurveObject {
     PathCurveObjectLink link; // 0x38: the link in g_targetCurveList
     s32 sneakMode;          // 0x40: the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetCurve, ChooseNearbyPlayerTarget)
     s32 targetId;           // 0x44: -1 for none
-    void* target;           // 0x48: the object targetId names
+    OnOffObject* target;    // 0x48: the object targetId names (its forcedState cleared after loading)
     s32 sneakUsesOnOffObject; // 0x4C: 1 at setup: sneaking along it, the player hands his on-off object to target, or to his own following the curve (SetPlayerState)
     s32 openEnds;           // 0x50: bit 0, the player may go on past the curve's start, bit 1 past its end: the
                             // stick then leaves it there (ControlPlayerOnTarget) and the push point goes 100 beyond (FillPlayerPushRecord); 3 at setup

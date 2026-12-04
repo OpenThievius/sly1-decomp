@@ -36,6 +36,7 @@
 #include "object_creator.h"
 #include "object_pool.h"
 #include "pair_controller.h"
+#include "step_sequence.h"
 #include "screen_element.h"
 #include "shapes.h"
 #include "object_link.h"
@@ -287,7 +288,6 @@ extern const PairPose g_pairControllerPoseTable;
 
 
 
-struct LinkedObject { u8 pad0[0x2D4]; s32 f2D4; };
 
 
 s32 ChoosePairControllerState(PairController* self);
@@ -326,7 +326,7 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
 
 
-void ReleasePairedAttachment(u8* self, PairedObject* obj);
+void ReleasePairedAttachment(PairController* self, PairedObject* obj);
 
 void ActivatePairedAttachment(void* p, PairedObject* o);
 
@@ -893,11 +893,6 @@ s32 GetCurrentEntryVariant(void)
 // the result b's register, as retail's pose counts are).
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
-struct ControlledSoundObject {
-    u8 pad[0x558];
-    void* controller;
-};
-
 
 // After loading, only for the entry variant it belongs to: finds the objects it controls by id (a
 // watched object, two kinds of paired object, an optional target) and tells each its controller;
@@ -907,7 +902,6 @@ void ResolvePairControllerLinks(PairController* self)
 {
     PostLoadPlacedObject(self);
     if (self->id64C == GetCurrentEntryVariant()) {
-        u8* s = (u8*)self;
         void* first = FindFirstObjectByIdMode4(g_currentWorld, self->id2D8, self);
         self->watchedObject = first;
         ((WalkerCollider*)first)->controller = self;
@@ -927,7 +921,7 @@ void ResolvePairControllerLinks(PairController* self)
             } else {
                 o = CreateObjectCopy(a, g_currentWorld, a->parent);
             }
-            AppendToList((ObjectList*)(s + 0x374), o);
+            AppendToList((ObjectList*)self->list374, o);
         }
         for (i = 0; (f32)i < MaxF(self->poseA[9], self->poseB[9]); i++) {
             void* o;
@@ -936,7 +930,7 @@ void ResolvePairControllerLinks(PairController* self)
             } else {
                 o = CreateObjectCopy(b, g_currentWorld, b->parent);
             }
-            AppendToList((ObjectList*)(s + 0x390), o);
+            AppendToList((ObjectList*)self->list390, o);
         }
         for (i = 0; i < self->idCount; i++) {
             void* found[4];
@@ -948,8 +942,8 @@ void ResolvePairControllerLinks(PairController* self)
                     break;
                 }
             }
-            ((ControlledSoundObject*)hit)->controller = self;
-            AppendToList((ObjectList*)(s + 0x3A0), hit);
+            ((SoundStateObject*)hit)->controller = self;
+            AppendToList((ObjectList*)self->list3A0, hit);
         }
     }
 }
@@ -1022,8 +1016,8 @@ void UpdatePairController(PairController* self, f32 dt)
         t = self->target;
         if (t) {
             if (t->state == 0) {
-                LinkedObject* s = self->link;
-                if (s == 0 || s->f2D4 != 3) {
+                StepSequence* s = self->link;
+                if (s == 0 || s->state2D4 != 3) {
                     SetObjectCreatorState(t, 1);
                 }
             }
@@ -1049,8 +1043,8 @@ void ShowPairControllerElement(PairController* self)
 }
 
 // Chooses the controller's next state: 0 goes to 1 when the watched object's state is 1 or less, 1
-// to 2 when the link is not in its state 3, 2 to 3 once a transition is counted or to 5 when the
-// finished count reaches the limit, 3 to 4 when the link leaves its state 3, and 5 to 6 three
+// to 2 when its step sequence is not playing (state 3), 2 to 3 once a transition is counted or to 5
+// when the finished count reaches the limit, 3 to 4 when the step sequence stops playing, and 5 to 6 three
 // seconds after the target reached its state 3 (five seconds on with no target). 4 and 6 are final.
 s32 ChoosePairControllerState(PairController* self)
 {
@@ -1061,20 +1055,20 @@ s32 ChoosePairControllerState(PairController* self)
         if (((WalkerCollider*)self->watchedObject)->state <= one) s = one; }
         break;
     case 1:
-        if (!self->link || self->link->f2D4 != 3) s = 2;
+        if (!self->link || self->link->state2D4 != 3) s = 2;
         break;
     case 2:
         if (self->transitionCount) { s = 3; break; }
         if (self->finishedCount == self->limit3B8) s = 5;
         break;
     case 3:
-        if (self->link->f2D4 != 3) s = 4;
+        if (self->link->state2D4 != 3) s = 4;
         break;
     case 5:
         if (self->target) {
             if (self->target->state == 3 && self->target->stateTime + 3.0f < g_gameClock.time) s = 6;
         } else if (self->stateStartTime + 5.0f < g_gameClock.time) {
-            if (!self->link || self->link->f2D4 != 3) s = 6;
+            if (!self->link || self->link->state2D4 != 3) s = 6;
         }
         break;
     case 4:
@@ -1106,7 +1100,7 @@ void SetPairControllerState(PairController* self, s32 state)
                 if (g_currentLevel->f14) {
                     self->link = 0;
                 } else {
-                    self->link = (LinkedObject*)FindFirstObjectById(self->world, 0x105, 0x33B, 0);
+                    self->link = (StepSequence*)FindFirstObjectById(self->world, 0x105, 0x33B, 0);
                 }
             }
         }
@@ -1126,7 +1120,7 @@ void SetPairControllerState(PairController* self, s32 state)
     }
     case 5:
         v = FindFirstObjectById(self->world, 0x105, 0x33D, 0);
-        self->link = (LinkedObject*)v;
+        self->link = (StepSequence*)v;
         if (v) {
             g_typedTextCaptionBox.child = (void*)v;
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
@@ -1136,7 +1130,7 @@ void SetPairControllerState(PairController* self, s32 state)
         break;
     case 3:
         v = FindFirstObjectById(self->world, 0x105, 0x33E, 0);
-        self->link = (LinkedObject*)v;
+        self->link = (StepSequence*)v;
         if (v) {
             g_typedTextCaptionBox.child = (void*)v;
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
@@ -1193,7 +1187,7 @@ void SpawnPairedObject(PairController* self)
     o = *(PairedObject**)self->list374;
     for (i = 0; i < 8; i++) {
         f32 angle = RandomFloatInRange(0.0f, 6.2831855f);
-        f32 radius = RandomFloatInRange(self->minRadius340 + o->radius3D0, self->tune344);
+        f32 radius = RandomFloatInRange(self->innerRadius + o->radius3D0, self->tune344);
         other = (PairedObject*)GetActiveSwitchedCollider();
         ComputePolarOffset((Vec3*)&pos, angle, radius, 0.0f);
         pos.y = pos.y * self->tune34C;
@@ -1365,10 +1359,10 @@ void RemoveFinishedHitTarget(PairController* self, HitTarget* obj)
 
 // Moves the paired object's attachment back from the used list to the free list, sets its state to
 // 0 and clears the field.
-void ReleasePairedAttachment(u8* self, PairedObject* obj)
+void ReleasePairedAttachment(PairController* self, PairedObject* obj)
 {
-    RemoveFromList((ObjectList*)(self + 0x3AC), obj->attachment);
-    AppendToList((ObjectList*)(self + 0x3A0), obj->attachment);
+    RemoveFromList((ObjectList*)self->list3AC, obj->attachment);
+    AppendToList((ObjectList*)self->list3A0, obj->attachment);
     SetSoundStateObjectState(obj->attachment, 0);
     obj->attachment = 0;
 }
@@ -1705,13 +1699,6 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
     }
 }
 
-// The ground a paired object keeps to (its controller): a circle around center.
-struct PairArea {
-    u8 pad000[0x330];
-    Vec4 center;           // 0x330
-    f32 radius;             // 0x340
-};
-
 // v made unit length (no test for zero; func_001A6788).
 static inline u128 Normalized(Vec4 v)
 {
@@ -1735,16 +1722,16 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
     from.z = 0.0f;
     to = *goal;
     to.z = 0.0f;
-    PairArea* area = (PairArea*)self->controller;
-    if (0.0001f < area->radius) {
+    PairController* area = (PairController*)self->controller;
+    if (0.0001f < area->innerRadius) {
         ColliderSpan span;
-        if (CollectBoundsSpans(&area->center, &from, &to, area->radius, 1, &span)) {
+        if (CollectBoundsSpans(&area->spawnCentre, &from, &to, area->innerRadius, 1, &span)) {
             Vec4 mid;
             Vec4 dir;
             Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(span.q[0]), Vu0::Scalar(0.5f), Vu0::Q(span.q[1]), Vu0::Scalar(0.5f));
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(mid), Vu0::Q(((PairArea*)self->controller)->center));
+            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(mid), Vu0::Q(((PairController*)self->controller)->spawnCentre));
             Vu0::Q(dir) = Normalized(dir);
-            Vu0::Q(to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(((PairArea*)self->controller)->radius * 1.5f));
+            Vu0::Q(to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(((PairController*)self->controller)->innerRadius * 1.5f));
         }
     }
     Vu0::Q(delta) = Vu0::Sub(Vu0::Q(to), Vu0::Q(from));
@@ -1868,7 +1855,7 @@ void SetPairedState(PairedObject* self, s32 mode)
     }
     switch (self->state) {
     case 1:
-        ReleasePairedAttachment((u8*)self->controller, self);
+        ReleasePairedAttachment((PairController*)self->controller, self);
         break;
     case 5:
         if (mode == 6) ActivatePairedAttachment(self->controller, self);

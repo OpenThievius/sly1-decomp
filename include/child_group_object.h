@@ -73,7 +73,7 @@ struct ChildGroupObject : Collider {
 // The movie player's object (movie_player.cpp): the lists of objects it asks about (slot 56),
 // the movie's data (+0x6B4) and a flag.
 struct ContactListObject : ChildGroupObject {
-    u8 pad690[4];
+    f32 initialSpeed;       // 0x690: the speed a target follower launches a glider (class 0x3D) at (LaunchPoolItemAtTarget)
     PlacedObject* anchorObject; // 0x694
     u8 pad698[0x6A0 - 0x698];
     Vec4 anchorOffset;     // 0x6A0

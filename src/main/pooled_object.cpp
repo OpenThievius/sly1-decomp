@@ -12,6 +12,7 @@
 // sequence is nearly as large, and none of its families names the whole.
 #include "listed_collision_part.h"
 #include "common.h"
+#include "id_linked_object.h"
 #include "game_clock.h"
 #include "screen_fade.h"
 #include "pickup.h"
@@ -358,10 +359,6 @@ extern u8 g_stepWaitButtonGlyphs[16];
 void RemoveFromList(ObjectList* list, void* item);
 void AppendToList(ObjectList* self, void* item);
 
-// The object a caption is spoken by (kind 0x104, found by id by func_00150DC0): its colour
-// becomes the caption box's highlight, its state walker (+0x334) is sent key 0x34C.
-struct StateWalker;
-struct CaptionSpeaker { u8 pad0[0x2D0]; Rgba4 color; u8 pad1[0x334 - 0x2D4]; StateWalker* walker; };
 // A word of a step sequence's message, read as an id or a time.
 struct KeyRecord;
 union MessageWord { s32 i; f32 f; KeyRecord* key; void* p; };
@@ -952,8 +949,6 @@ s32 AcquirePooledObject(PooledHolder* self) {
     return 1;
 }
 
-#define OBJV ((PooledView*)obj)
-struct PooledView { u8 pad00[0x558]; f32 throwSpeed; f32 throwEventRadius; u8 pad560[0x580 - 0x560]; f32 flightTime; f32 throwHeight; };
 void SetPooledObjectState(PooledObject* self, s32 state);
 
 // Throws the object the holder holds: the speed and source are those of the aim target (speed 15)
@@ -999,20 +994,20 @@ void ThrowHeldPooledObject(PooledHolder* self)
     BuildBasisFromX(&d, &basis);
     obj->desc02()->m1E(obj, &basis);
     f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(d)));
-    OBJV->flightTime = len / OBJV->throwSpeed;
+    obj->flightTime = len / obj->holdSpeed;
     TransformDirectionBetweenFrames(source->root, 0, &source->root->v150, &dir);
-    Vu0::Q(step) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(OBJV->flightTime));
+    Vu0::Q(step) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(obj->flightTime));
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(step));
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(obj->v140));
     f32 len2 = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(d)));
-    OBJV->flightTime = len2 / OBJV->throwSpeed;
+    obj->flightTime = len2 / obj->holdSpeed;
     Vu0::Q(d) = Vu0::DivX(Vu0::Q(d), Vu0::Length(Vu0::Q(d)));
-    Vu0::Q(vel) = Vu0::MulX(Vu0::Q(d), Vu0::ScalarAt(OBJV->throwSpeed));
+    Vu0::Q(vel) = Vu0::MulX(Vu0::Q(d), Vu0::ScalarAt(obj->holdSpeed));
     obj->desc02()->m20(obj, &vel);
     SetPooledObjectState(obj, 2);
-    obj->f57C = (s32)source;
-    OBJV->throwHeight = speed;
-    SendPointEventToWorldListener((Quad16*)&obj->v140, OBJV->throwEventRadius);
+    obj->holder = (Collider*)source;
+    obj->holdHeight = speed;
+    SendPointEventToWorldListener((Quad16*)&obj->v140, obj->throwEventValue);
     args[0] = &obj;
     TriggerScriptEvent(self, 0xD, 1, args);
 }
@@ -1398,8 +1393,8 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
 //     counted screen element; 7: queues a movie on the movie player.
 void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
 {
-    CaptionSpeaker* s2;
-    CaptionSpeaker* s4;
+    IdLinkedObject* s2;
+    IdLinkedObject* s4;
     s32 a2;
     BaseObject* a0;
     f32 f20;
@@ -1412,17 +1407,17 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
     case 1:
     case 2:
         if (msg->f4.i != -1) {
-            s2 = (CaptionSpeaker*)FindFirstObjectById(self->world, 0x104, msg->f4.i, self->root ? self->root : self);
+            s2 = (IdLinkedObject*)FindFirstObjectById(self->world, 0x104, msg->f4.i, self->root ? self->root : self);
         } else {
             s2 = 0;
         }
         if (msg->f8.i != -1) {
-            s4 = (CaptionSpeaker*)FindFirstObjectById(self->world, 0x104, msg->f8.i, self->root ? self->root : self);
+            s4 = (IdLinkedObject*)FindFirstObjectById(self->world, 0x104, msg->f8.i, self->root ? self->root : self);
         } else {
             s4 = 0;
         }
-        if (s2 && s2->walker) {
-            SetStateWalkerTarget(s2->walker, 0x34C);
+        if (s2 && s2->link) {
+            SetStateWalkerTarget(s2->link, 0x34C);
         }
         switch (msg->type) {
         case 1:
@@ -1447,11 +1442,11 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         break;
     case 3:
         if (self->p2F0 && MatchesObjectId((BaseObject*)self->p2F0, msg->f18)) {
-            s2 = (CaptionSpeaker*)self->p2F0;
+            s2 = (IdLinkedObject*)self->p2F0;
             SetArcFade(&g_leftArcElement, 1);
             SetArcFade(&g_rightArcElement, 0);
         } else if (self->p2F4 && MatchesObjectId((BaseObject*)self->p2F4, msg->f18)) {
-            s2 = (CaptionSpeaker*)self->p2F4;
+            s2 = (IdLinkedObject*)self->p2F4;
             SetArcFade(&g_rightArcElement, 1);
             SetArcFade(&g_leftArcElement, 0);
         } else {
@@ -1475,7 +1470,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         if (nm && *nm) {
             g_typedTextCaptionBox.vt->setText(&g_typedTextCaptionBox, (const char*)nm);
             if (s2) {
-                *(Rgba4*)&g_typedTextCaptionBox.highlight = s2->color;
+                *(Rgba4*)&g_typedTextCaptionBox.highlight = s2->colorBytes;
             } else {
                 g_typedTextCaptionBox.highlight = 0x80808080;
             }

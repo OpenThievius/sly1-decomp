@@ -96,12 +96,9 @@ void ReparentObject(BaseObject* self, BaseObject* parent);
 
 void InitObject(void* self);
 
-struct OwnedNode { u8 pad0[0xC]; void* owner0C; u8 pad1[0x84 - 0x10]; OwnedNode* next84; };
-struct OwnerSlot { s32 link; u8 pad0[0x3C]; };
 struct SlotPointers { u8 pad0[4]; void* listA[4]; void* listB[1]; };
 struct AttachmentElement { u8 pad0[0x20]; SlotPointers* sub20; u8 pad1[0x2C]; };
-struct NodeAttachment { u8 pad0[0x54]; OwnedNode* node54; s32 count58; AttachmentElement* elems5C; };
-struct NodeOwner { u8 pad0[0x3C]; s32 count3C; u8 pad1[0x6E0 - 0x40]; OwnerSlot items6E0[4]; OwnerSlot items7E0[1]; u8 pad2[0x8E0 - 0x820]; OwnedNode* head8E0; };
+struct NodeAttachment { u8 pad0[0x54]; OscPart* node54; s32 count58; AttachmentElement* elems5C; };
 
 
 void ReadPropertyRecords(void* a, void* b);
@@ -280,46 +277,28 @@ void InitOscillator(Oscillator* self)
     self->currentEntry = -1;
 }
 
-// Links a node into the owner's node list and points each element's slot pointers (two lists) at
-// the owner's matching item arrays.
-void AttachNodeToOwner(NodeOwner* self, void* unused, NodeAttachment* ctx)
+// Links a part into the oscillator's part list and points each element's slot pointers (two
+// lists) at the oscillator's matching frames.
+void AttachNodeToOwner(Oscillator* self, void* unused, NodeAttachment* ctx)
 {
-    OwnedNode* node = ctx->node54;
-    node->next84 = self->head8E0;
-    self->head8E0 = node;
-    node->owner0C = self;
+    OscPart* node = ctx->node54;
+    node->next = self->partList;
+    self->partList = node;
+    node->owner = self;
     for (s32 i = 0; i < ctx->count58; i++) {
         AttachmentElement* elem = ctx->elems5C + i;
         SlotPointers* sub = elem->sub20;
-        for (s32 j = 0; j < self->count3C; j++) {
+        for (s32 j = 0; j < self->nextId; j++) {
             if (sub->listA[j]) {
-                *(void**)sub->listA[j] = &self->items6E0[j];
+                *(void**)sub->listA[j] = &self->framesA[j];
             }
             if (sub->listB[j]) {
-                *(void**)sub->listB[j] = &self->items7E0[j];
+                *(void**)sub->listB[j] = &self->framesB[j];
             }
         }
     }
 }
 
-// A part an oscillator moves (the list at +0x8E0, AttachNodeToOwner): the object, its mesh, how
-// the vertices' weights are taken (f20: -1 all 1, 0 to 3 the distance from the part's frame with
-// an axis left out, 4 to 6 one axis), the distances between which the weight goes from f30 to f28
-// (f2C and f24), and the frame (m40).
-struct OscPart {
-    PlacedObject* obj;      // 0x00
-    struct OscMesh* mesh;   // 0x04
-    u8 pad08[0x20 - 0x08];
-    s32 mode;               // 0x20
-    f32 endDistance;        // 0x24: the distance at which the vertex weight is endWeight
-    f32 endWeight;          // 0x28: the weight at endDistance
-    f32 startDistance;      // 0x2C: the distance at which the vertex weight is startWeight
-    f32 startWeight;        // 0x30: the weight at startDistance
-    u8 pad34[0x40 - 0x34];
-    Vec4 m40[4];           // 0x40
-    u8 pad80[0x84 - 0x80];
-    OscPart* next;          // 0x84
-};
 // A block of a mesh's vertices: the range of the vertex data and its stride (u16s).
 struct OscVertexRange { u16 start; u16 end; u8 pad04[0x10 - 0x04]; u16 stride; };
 // The vertex data and, for each oscillator entry's output, a pointer to the four floats a vertex.
@@ -347,7 +326,7 @@ void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat
 // from a pivot for EvaluateOscillator.
 void RefreshOscillatorFrames(Oscillator* self)
 {
-    for (OscPart* part = (OscPart*)self->partList; part != 0; part = part->next) {
+    for (OscPart* part = self->partList; part != 0; part = part->next) {
         PlacedObject* obj = part->obj;
         OscMesh* mesh = part->mesh;
         Mat4R m;

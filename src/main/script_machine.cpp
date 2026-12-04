@@ -2529,7 +2529,7 @@ ScriptValue* GetScriptMatrixTranslation(ScriptValue* ret, s32 count, ScriptValue
     ScriptValue t;
     InitScriptValue(&t);
     f32* c = AcquireVectorAPayload();
-    *(Quad16*)c = *(Quad16*)((u8*)args[0].p + 0x30);
+    *(Quad16*)c = *(Quad16*)((Mat4A*)args[0].p)->m[3];
     SetScriptValueVectorA(&t, c);
     CopyConstructScriptValue(ret, &t);
     DestroyScriptValue(&t, 2);

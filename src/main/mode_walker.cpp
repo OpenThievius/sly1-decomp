@@ -577,15 +577,15 @@ void SetModeWalkerMode(ModeWalker* self, s32 mode)
         break;
     }
     if (mode == 0) {
-        self->pickupReachActive = 0;
+        self->data.pickupReachActive = 0;
     } else if (mode < 0) {
-        self->pickupReachActive = 1;
+        self->data.pickupReachActive = 1;
     } else if (mode >= 4) {
-        self->pickupReachActive = 1;
+        self->data.pickupReachActive = 1;
     } else if (mode >= 2) {
-        self->pickupReachActive = 0;
+        self->data.pickupReachActive = 0;
     } else {
-        self->pickupReachActive = 1;
+        self->data.pickupReachActive = 1;
     }
     self->walkerMode = mode;
     self->walkerModeTime = g_gameClock.time;

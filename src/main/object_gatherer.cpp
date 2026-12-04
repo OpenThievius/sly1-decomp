@@ -74,11 +74,6 @@ struct AssistController;
 // descriptors give differently).
 typedef s32 (*SlotTest)(void* self);
 typedef void (*SlotFn)(void* self);
-// The active switched collider's data block (SwitchedCollider + 0x580): at 0x18 the collider.
-struct ActiveColliderData {
-    u8 pad0[0x18];
-    void* collider;
-};
 struct StateWalker;
 struct StateGraph;
 void CopyMemory(void* dst, void* src, u32 size);
@@ -226,15 +221,6 @@ void StartObjectSet(ObjectSet* self)
     }
 }
 
-
-// The part of the active collider's block at 0x580 that UpdateObjectSet reads.
-struct ActiveReach {
-    s32 on;                 // 0x00
-    u8 pad04[0x14 - 0x04];
-    f32 reach;              // 0x14
-    PlacedObject* target;   // 0x18
-};
-
 // Each frame while the active collider is near: the set moves to a point 100 out from its
 // target, on the ground away from the set.
 void UpdateObjectSet(ObjectSet* self, f32 dt)
@@ -250,25 +236,25 @@ void UpdateObjectSet(ObjectSet* self, f32 dt)
     if (((SlotTest*)self->desc)[76](self) != 1) {
         return;
     }
-    ActiveReach* r = (ActiveReach*)&a->pickupReachActive;
-    if (r->on == 0) {
+    SwitchedColliderData* r = &a->data;
+    if (r->pickupReachActive == 0) {
         return;
     }
-    if (r->target == 0) {
+    if (r->pickupReachObject == 0) {
         return;
     }
     if (held == 0) {
-        f32 reach = r->reach + self->reachBonus;
-        u128 e = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(r->target->v140));
+        f32 reach = r->pickupReachRadius + self->reachBonus;
+        u128 e = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(r->pickupReachObject->v140));
         s32 far = reach * reach <= Vu0::ToFloatMoved(Vu0::Dot(e, e));
         if (far) {
             return;
         }
     }
     self->desc->m15(self, 0);
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(r->target->v140));
+    Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(r->pickupReachObject->v140));
     d.z = 0.0f;
-    u128 base = Vu0::Q(r->target->v150);
+    u128 base = Vu0::Q(r->pickupReachObject->v150);
     u128 out = Vu0::ScalarAt(g_objectSetPushSpeed);
     Vu0::Q(d) = Vu0::MulAddX2(base, Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_zeroVector)), out, Vu0::Q(g_unitZVector), Vu0::ScalarAt(g_objectSetLiftSpeed));
     self->desc02()->m20(self, &d);
@@ -351,12 +337,12 @@ s32 TestObjectSetMayContact(ObjectSet* unused, void* obj)
 // pair (the one that is not idx).
 void LatchObjectSetContact(ObjectSet* self, BodyContact* elems, s32 idx)
 {
-    ActiveColliderData* r = (ActiveColliderData*)GetActiveSwitchedColliderData();
-    if (r->collider == 0) return;
+    SwitchedColliderData* r = GetActiveSwitchedColliderData();
+    if (r->pickupReachObject == 0) return;
     {
         s32 one = 1;
         ContactEnd03* e = (ContactEnd03*)((u8*)elems + ((one - idx) << 6));
-        if (IsObjectDescendantOf(e->part, (BaseObject*)r->collider) != 0) {
+        if (IsObjectDescendantOf(e->part, r->pickupReachObject) != 0) {
             self->contactLatched = one;
         }
     }
@@ -548,12 +534,6 @@ void StartClueBottle(ClueBottle* self)
     }
 }
 
-struct ActiveColliderTarget {
-    s32 f0;
-    u8 pad4[0x18 - 0x4];
-    PlacedObject* collider;
-};
-
 // The reach test reads the target's position at the use (*(const u128*)&...), not through Q's
 // reference: the reference's address is a pseudo that CSE then reuses for the &target->v140
 // passed after the test, where retail forms it afresh (docs/TOOLCHAIN.md, "CSE").
@@ -568,11 +548,11 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     if (((SlotTest*)self->desc)[76](self) != 1) {
         return;
     }
-    ActiveColliderTarget* data = (ActiveColliderTarget*)GetActiveSwitchedColliderData();
-    if (data->f0 == 0) {
+    SwitchedColliderData* data = GetActiveSwitchedColliderData();
+    if (data->pickupReachActive == 0) {
         return;
     }
-    PlacedObject* target = data->collider;
+    PlacedObject* target = data->pickupReachObject;
     if (target == 0) {
         return;
     }
@@ -583,7 +563,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     ComputeObjectMotionInFrame(target, 0, &target->v140, &first, 0, 0, 0);
     ComputeObjectMotionInFrame(self, 0, &self->v140, &second, 0, 0, 0);
     u128 rel = Vu0::Sub(Vu0::Q(second), Vu0::Q(first));
-    u128 away = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(data->collider->v140));
+    u128 away = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(data->pickupReachObject->v140));
     u128 dir = Vu0::NormalizeOrMoved(away, Vu0::Q(g_zeroVector));
     if (Vu0::ToFloat(Vu0::Dot(rel, dir)) > -50.0f) {
         ((SlotFn*)self->desc)[77](self);
@@ -1010,7 +990,7 @@ tail:
             self->queueCount = n + 1;
         }
         if (g_player != 0) {
-            self->blk580 = g_player->blk580;
+            self->data = g_player->data;
             self->charmLossObject = g_player->charmLossObject;
         }
     } else {

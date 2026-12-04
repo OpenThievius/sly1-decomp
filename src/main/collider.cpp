@@ -10,6 +10,7 @@
 // lie at any function start from 0x1BB378 to 0x1BE1E8 (0x1BE068 would give the sort to the next
 // file), or the two could be one file. Its name is ours, after its class.
 #include "common.h"
+#include "oscillator.h"
 #include "game_clock.h"
 #include "asm_functions.h"
 #include "sound_record.h"
@@ -127,11 +128,6 @@ void CopyMemory(void* dst, void* src, u32 size);
 struct ConnectedCounts { s32 pad; s32 n1; s32 n2; };
 // What the update pass calls through slot 27 of a collider's class (func_001BDD00).
 typedef void (*ColliderStepFn)(Collider* self, s32 a, f32 dt);
-// The next object of World::updatedObjects, at Collider::link414 read as one aligned word.
-struct ListedCollider {
-    u8 pad0[0x414];
-    ListedCollider* next;
-};
 void PushBackMemoryMark();
 void PopBackMemoryMark();
 // The list walk of list_iter.h over a ObjectList: push the frame, take each element, pop the frame.
@@ -1273,9 +1269,6 @@ tail:
 struct Oscillator;
 extern "C" f32 Arccosine(f32 x);
 
-struct OscillatorHolder { u8 pad00[0xC]; void* oscillator; };
-struct SoundHoldingObject { u8 pad00[0x574]; PlayingSound* sound; };
-
 // The rows of m, each turned by r, returned by value (g++'s named return value): each row goes
 // to the result as soon as it is made.
 static inline Mat3 RotateRowsBy(const Mat3& r, const Mat3& m) return out
@@ -1306,11 +1299,11 @@ void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
     if (depth < 0.0001f) {
         return;
     }
-    if (other->oscillatorBlock != 0) {
+    if (other->oscillatorPart != 0) {
         Vec4 axes[3];  // the oscillator reads three offsets: the pair and the normal itself
         axes[2] = normal;
         BuildPerpendicularPair(&axes[2], &axes[0], &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement((Oscillator*)(((OscillatorHolder*)other->oscillatorBlock)->oscillator), 50.0f, &point, &axes[0], 0, &axes[0], 0);
+        ComputeOscillatorDisplacement(other->oscillatorPart->owner, 50.0f, &point, &axes[0], 0, &axes[0], 0);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(axes[0]), Vu0::Q(axes[1])), Vu0::Q(g_unitZVector)));
     }
     f32 push;
@@ -1380,7 +1373,7 @@ void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
     if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
         SpawnSurfaceContactEffects((BaseObject*)self, (u8*)other, (Quad16*)&hit, dt, (Quad16*)&point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else if (self->desc->flags & 8) {
-        StopSoundRecord(((SoundHoldingObject*)self)->sound, 0);
+        StopSoundRecord(((SwitchedCollider*)self)->playingSound, 0);
     }
 }
 
@@ -1956,7 +1949,7 @@ void ApplyColliderImpulseEvent(void* a0, f32 value, void* a1, void* a2)
     f32 zero = 0.0f;
     contact = 0;
     CreatePooledContact(self, 0, origin, &dir, zero, 0xC, 0, 0, &contact);
-    *(Vec4*)((u8*)&contact->end[1] + 0x30) = *target;
+    contact->end[1].v30 = *target;
     contact->bounce = zero;
     contact->friction = 1.0f;
     *(f32*)&contact->featureEnd0 = value;
@@ -2226,9 +2219,6 @@ struct GroupSolveContact {
     f32 speed;                      // 0xC8
     s32 index;                      // 0xCC
 };
-struct GroupSolveHandler;
-struct GroupSolveHandlerClass { u8 pad00[0x108]; void (*m108)(GroupSolveHandler* self, s32 kind, ActiveSetItem* it, s32 end, f32 dt); };
-struct GroupSolveHandler { GroupSolveHandlerClass* desc; };
 
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
@@ -2331,9 +2321,9 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
                 it->val = c->depth + 1.0f;
             }
             for (s32 e = 0; e < 2; e++) {
-                GroupSolveHandler* h = (GroupSolveHandler*)FindHandlerForSlot(c->end[e].part, 0x108);
-                if (h != 0 && h->desc->m108 != 0) {
-                    h->desc->m108(h, 0xC, it, e, dt);
+                Collider* h = FindHandlerForSlot(c->end[e].part, 0x108);
+                if (h != 0 && h->desc03()->m3E != 0) {
+                    h->desc03()->m3E(h, 0xC, it, e, dt);
                 }
             }
         }
@@ -2355,9 +2345,9 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
             GroupSolveContact* c = contacts[j];
             Vu0::StoreX(it->val, Vu0::Dot(Vu0::Q(c->relVel), Vu0::Q(c->normal)));
             for (s32 e = 0; e < 2; e++) {
-                GroupSolveHandler* h = (GroupSolveHandler*)FindHandlerForSlot(c->end[e].part, 0x108);
-                if (h != 0 && h->desc->m108 != 0) {
-                    h->desc->m108(h, 9, it, e, dt);
+                Collider* h = FindHandlerForSlot(c->end[e].part, 0x108);
+                if (h != 0 && h->desc03()->m3E != 0) {
+                    h->desc03()->m3E(h, 9, it, e, dt);
                 }
             }
         }
@@ -2369,9 +2359,9 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
             f32 r = RandomFloatInRange(0.9f, 1.1f);
             it->val = c->speed * (c->bounce * r + 1.0f);
             for (s32 e = 0; e < 2; e++) {
-                GroupSolveHandler* h = (GroupSolveHandler*)FindHandlerForSlot(c->end[e].part, 0x108);
-                if (h != 0 && h->desc->m108 != 0) {
-                    h->desc->m108(h, 10, it, e, dt);
+                Collider* h = FindHandlerForSlot(c->end[e].part, 0x108);
+                if (h != 0 && h->desc03()->m3E != 0) {
+                    h->desc03()->m3E(h, 10, it, e, dt);
                 }
             }
         }
@@ -2653,7 +2643,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 f)
         }
         g_activeListFrames = fr.prev;
     }
-    for (s = (Collider*)self->updatedObjects.head; s != 0; s = (Collider*)((ListedCollider*)s)->next) {
+    for (s = (Collider*)self->updatedObjects.head; s != 0; s = (Collider*)s->link414.next) {
         if (s->flags538 & (1ULL << 57)) continue;
         if (s->flags538 & (1ULL << 55)) continue;
         CollectConnectedColliders(s, &c.n1, arr1, &c.n2, arr2);

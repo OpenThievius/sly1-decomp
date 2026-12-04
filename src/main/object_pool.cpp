@@ -18,6 +18,8 @@
 #include "list_iter.h"
 #include "world.h"
 #include "object_pool.h"
+#include "child_group_object.h"
+#include "masked_collider.h"
 #include "point_object.h"
 #include "transform_object.h"
 #include "screen_element.h"
@@ -236,12 +238,11 @@ extern s32 D_002751D4;
 // EXACT: dst built as i*4 + (u32)items
 
 void AdvanceObjectPoolEntry(ObjectPool* self);
-struct PoolCandidate;
-s32 IsObjectPoolItemFree(ObjectPool* self, PoolCandidate* key);
+s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* key);
 
 
 
-s32 IsObjectPoolItemFree(ObjectPool* self, PoolCandidate* key);
+s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* key);
 
 
 
@@ -271,10 +272,6 @@ void MeasureText(TextReader*, f32, f32*, f32*);
 
 f32 SumTextWidth(TextReader* loc);
 
-
-// An object func_001A88A0 may add to a pool: a class 0x3B with 0x678 clear or a class 0x20
-// with 0x680 set is refused.
-struct PoolCandidate { u8 pad0[0x678]; s32 f678; u8 pad1[4]; s32 f680; };
 
 s32 IsObjectAttached(BaseObject* self);
 
@@ -639,7 +636,7 @@ s32 IsObjectInPool(ObjectPool* list, BaseObject* query) { for(s32 i=0;i<list->en
 
 // Tells whether an object can be released: not already chosen by another pool of the same sub
 // pool, not attached anywhere, and, for kinds 0x3B and 0x20, in their right state.
-s32 IsObjectPoolItemFree(ObjectPool* self, PoolCandidate* key)
+s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* key)
 {
     ObjectPoolShare* group = self->share;
 
@@ -657,7 +654,7 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PoolCandidate* key)
         case 2: {
             ObjectPool* e = (ObjectPool*)group->sharers;
             skip = self;
-            if (e->chosenObject == (PlacedObject*)key) {
+            if (e->chosenObject == key) {
                 return 0;
             }
             list = (ObjectList*)&e->share->sharers;
@@ -667,20 +664,20 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PoolCandidate* key)
         ListWalkBegin::Of(&it, list);
         for (obj = ListWalkNext::Of(&it); obj != 0; obj = ListWalkNext::Of(&it)) {
             ObjectPool* e = *(ObjectPool**)obj;
-            if (e != skip && e->chosenObject == (PlacedObject*)key) {
+            if (e != skip && e->chosenObject == key) {
                 ListWalkEnd::Of(&it);
                 return 0;
             }
         }
         ListWalkEnd::Of(&it);
     }
-    if (IsObjectAttached((BaseObject*)key) != 0) {
+    if (IsObjectAttached(key) != 0) {
         return 0;
     }
-    if (IsObjectOfKind((BaseObject*)key, 0x3B) != 0 && key->f678 == 0) {
+    if (IsObjectOfKind(key, 0x3B) != 0 && ((ChildGroupObject*)key)->selectable == 0) {
         return 0;
     }
-    if (IsObjectOfKind((BaseObject*)key, 0x20) != 0 && key->f680 != 0) {
+    if (IsObjectOfKind(key, 0x20) != 0 && ((MaskedCollider*)key)->hold != 0) {
         return 0;
     }
     return 1;
@@ -706,7 +703,7 @@ void AdvanceObjectPoolEntry(ObjectPool* self)
         ObjectPoolEntry* rec = &self->entries[pos];
         if ((rec->flags & 2) != 0) {
             for (k = 0; k < rec->count; k++) {
-                if (IsObjectPoolItemFree(self, (PoolCandidate*)rec->objects[k]) != 0) {
+                if (IsObjectPoolItemFree(self, (PlacedObject*)rec->objects[k]) != 0) {
                     goto found;
                 }
             }
@@ -737,7 +734,7 @@ void ChooseObjectPoolItem(ObjectPool* self)
             s32 i = 0;
             if (rec->count > 0) {
                 do {
-                    if (IsObjectPoolItemFree(self, (PoolCandidate*)rec->objects[i]) != 0) {
+                    if (IsObjectPoolItemFree(self, (PlacedObject*)rec->objects[i]) != 0) {
                         s4 = (s32)rec->objects[i];
                         if (self->share != 0 && self->share->shared != 0) {
                             s5 = self->share->fC + (self->entryIndex << 5);

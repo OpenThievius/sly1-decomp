@@ -120,8 +120,8 @@ void InitCommentaryPromptElement(SprintCaption* self)
         *self->frame = GetFontById(2);
     }
     SetScreenElementScale(self, 0.6f);
-    // a field access here changes retail's code
-    *(s32*)((u8*)self + 0x208) = (s32)0xDF7F7F7Fu;
+    // retail needs the alias flags of the address (docs/toolchain/alias-classes.md)
+    *&self->color = 0xDF7F7F7F;
     if (IsSprintUnlocked(g_currentWorld, (g_saveData->episodeIndex << 8) | g_saveData->levelIndex)) {
         SetBestTimeState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {

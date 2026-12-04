@@ -44,8 +44,7 @@ struct MeshHit {
     u8 pad48[0x50 - 0x48];
     union {
         s32 i50;            // 0x50
-        void* p50;          // 0x50: the part hit (AddSweptPartMeshContact)
-        MeshFace* face50;   // 0x50: the faces either side of the hit (func_00186BA8)
+        MeshFace* face50;   // 0x50: the face crossed at the entry (func_0013DFD8; AddSweptPartMeshContact pushes along its plane); func_00186BA8's faces either side of the hit
     };
     union {
         s32 i54;            // 0x54

@@ -10,38 +10,13 @@
 #include "hit_target.h"
 #include "deferred_request.h"
 #include "vu0.h"
+#include "trail_ring.h"
 #include "functions/group_marker.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
 #include "functions/pooled_object.h"
 #include "functions/trail_ribbon.h"
-struct Mat3;
-struct Vec4;
 
-
-// A point of the ring: the time it was added, its alpha, and the ribbon's two edges.
-struct TrailPoint { f32 time; f32 alpha; u8 pad8[8]; f32 v10[4]; f32 v20[4]; };
-// The ring of up to 0x40 points a trail keeps: the placed object it follows (its 0x2A8 is read),
-// the oldest live one at +0x08, the next free at +0x0C (ResetTrailRing empties it), an alpha
-// curve over age at +0x50.
-struct TrailRing {
-    PlacedObject* target;
-    u8* batchMode;          // the batch mode SetVertexBatchMode takes
-    s32 oldest;
-    s32 next;
-    f32 edgeAlphaScale;
-    f32 edgeSpread;         // 0x14: when above 0, the two edges are pushed apart along the camera's 0xA0
-    s32 edgeCount;          // 0x18: the edges in use (1 or 2)
-    u8 pad1C[4];
-    Vec4 edgeOffsets[2];   // 0x20: the edges' offsets in the object's frame
-    TimePolynomial poly40;  // 0x40: a new point's alpha over the trail's speed
-    u8 pad4C[4];
-    TimePolynomial poly;
-    u8 pad5C[4];
-    TrailPoint elems[0x40];
-    Vec4 vC60;             // 0xC60: the position of the last update (func_001C29F8)
-    Mat3 mC70;             // 0xC70: and its rotation
-};
 // The object that draws a trail: an alpha scale at +0x50 and its ring at +0x60.
 struct TrailOwner {
     u8 pad0[0x50];
@@ -117,7 +92,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
         speed += scale * m;
     }
     if (flag == 0)
-        alpha = g_unitRange.Clamp(self->poly40.Eval(speed));
+        alpha = g_unitRange.Clamp(self->speedAlpha.Eval(speed));
     else
         alpha = 0.0f;
     if (alpha == 0.0f) {
@@ -238,7 +213,7 @@ void DrawTrailRibbon(TrailOwner* self)
     BeginDmaTag(&g_vifPacketWriter);
     b.f98 = 0;
     SetVertexBatchTransform(&b, ((u8*)&g_zeroVector), (u8*)&g_identityMatrix);
-    SetVertexBatchMode(&b, r->batchMode);
+    SetVertexBatchMode(&b, (u8*)r->batchMode);
     SelectVertexBatchLights(&b, ((u8*)&g_zeroVector), r->target->boundRadius);
     idx = r->oldest;
     if (idx != r->next) {
@@ -247,7 +222,7 @@ void DrawTrailRibbon(TrailOwner* self)
             f32 full = 255.0f;
             TrailPoint* e = (TrailPoint*)((u8*)r->elems + idx * size);
             f32 t = g_gameClock.time - e->time;
-            f32 v = g_unitRange.Clamp(r->poly.Eval(t));
+            f32 v = g_unitRange.Clamp(r->ageAlpha.Eval(t));
             f32 w = self->alphaScale * e->alpha * v;
             if (zero < w) {
                 w = w * full;

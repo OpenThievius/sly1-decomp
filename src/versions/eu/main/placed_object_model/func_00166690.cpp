@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: the part's light record keeps its light at +0x58C (US +0x27C).
-struct LightEu_166690 { u8 pad0[0x58C]; void* f58C; };
+// PAL: the sparkle holding the part's object keeps its sprite at +0x58C (US +0x27C: PAL's screen
+// elements are 0x310 bytes longer, and HeldItemSparkle has US's layout).
+struct SparkleEu_166690 { u8 pad0[0x58C]; void* sprite; };
 void DrawModelPart(PartDrawRequest* self)
 {
     PartHeaderBatch b;
@@ -29,10 +30,10 @@ void DrawModelPart(PartDrawRequest* self)
     n300 = 0;
     n304 = 0;
     if (part->lit != 0) {
-        if (part->light != 0) {
+        if (part->sparkle != 0) {
             n304 = 1;
             n300 = 1;
-            lights[0] = ((LightEu_166690*)part->light)->f58C;
+            lights[0] = ((SparkleEu_166690*)part->sparkle)->sprite;
             b.center = self->center;
             b.mode = 4;
             b.lightCount = 2;

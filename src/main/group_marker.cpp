@@ -185,13 +185,13 @@ void RunWorldFrameLists(World* self, void* arg)
         f2.link = (u8*)(nx + f2.offset);
         n = nx;
     }
-    s32 e3 = (s32)&self->list1CD8;
+    s32 e3 = (s32)&self->runningColorFades;
     s32 old3 = (s32)g_activeListFrames;
     s32 link3 = *(s32*)(e3 + 8);
     f3.prev = (ListFrame*)old3;
     g_activeListFrames = &f3;
     f3.list = (void*)e3;
-    s32 h3 = *(s32*)&self->list1CD8;
+    s32 h3 = *(s32*)&self->runningColorFades;
     f3.offset = link3;
     f3.link = (u8*)(h3 + link3);
     n = h3;

@@ -73,17 +73,6 @@ void AddPlayerLinkedColliderId(PlayerLinkedCollider* self, void* value)
     }
 }
 
-typedef void (*ListenFn)(void* self, void* other);
-
-struct ListenerObject {
-    ListenFn* vtbl;
-};
-
-struct OwnedAgent {
-    u8 pad0[0xC2C];
-    PlayerLinkedCollider* owner;
-};
-
 // Start of a player-linked collider: starts the placed object, resolves its links, creates its
 // state walker from its state graph, then finds the agent it belongs to (class 7) and the objects
 // with ids 0x160 and 0x161... that it uses.
@@ -101,16 +90,16 @@ void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
     if (r != 0) {
         self->target = r;
         self->agent = r;
-        ((OwnedAgent*)r)->owner = self;
-        self->pickupReachObject = (PlacedObject*)r;
-        self->charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, 1, 0x160, r);
+        ((SeekingAgent*)r)->partner = self;
+        self->data.pickupReachObject = (PlacedObject*)r;
+        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, 1, 0x160, r);
         i = 0;
         do {
-            self->charmDisplays[i] = FindFirstObjectById(self->world, 1, i + 0x161, r);
+            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, 1, i + 0x161, r);
             i++;
         } while (i < 3);
-        self->pickupReachRadius = 300.0f;
-        ((ListenerObject*)r)->vtbl[27](r, self);
+        self->data.pickupReachRadius = 300.0f;
+        ((SeekingAgent*)r)->desc->m17((SeekingAgent*)r, self);
     } else {
         self->target = g_player;
     }
@@ -156,9 +145,9 @@ void UpdatePlayerLinkedCollider(PlayerLinkedCollider* self, f32 dt)
                     i++;
                 } while (count != 0);
             }
-            self->pickupReachActive = 0;
+            self->data.pickupReachActive = 0;
         } else {
-            self->pickupReachActive = 1;
+            self->data.pickupReachActive = 1;
         }
     }
 }

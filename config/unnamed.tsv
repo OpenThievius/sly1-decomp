@@ -264,7 +264,7 @@ include/placed_object.h:PlacedObjectElement.f14	role not shown
 include/point_object.h:TextPointObject.f54	no reader	0.5 set when the text panel gathers the object)
 include/point_object.h:TextPointObject.f58	no reader	0.5 set when the text panel gathers the object)
 include/pooled_object.h:PooledObject.f57C	role not shown	union with holder, which already names it)
-include/pooled_object.h:PooledObject.f580	no reader	zeroed when the state leaves 2)
+include/pooled_object.h:PooledObject.f580	role not shown	union with flightTime, which already names it)
 include/pooled_object.h:PooledObject.f584	role not shown	union with holdHeight, which already names it)
 include/property_descriptor.h:PropertyDescriptor.f10	role not shown	kept in a property reference by the getter code, never interpreted)
 include/remote_call_client.h:RemoteCallClient.f10	no reader	cleared by BindRemoteService)
@@ -306,6 +306,7 @@ include/switched_collider.h:PlayerLinkedCollider.f650	role not shown	read in a f
 include/switched_collider.h:PlayerLinkedCollider.f654	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:PlayerLinkedCollider.f658	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:PlayerLinkedCollider.f65C	role not shown	read in a few places, none shows what it holds
+include/switched_collider.h:SwampSkiff.f678	role not shown	linked by id 0x3EB; made the flamethrower record's member when it fires at no torch)
 include/switched_collider.h:TintBlendCollider.f73C	role not shown	read in a few places, none shows what it holds
 include/switched_collider.h:TurningCollider.f698	role not shown	read in a few places, none shows what it holds
 include/target_follower.h:FollowerStateGraph.f38	no reader	
@@ -318,6 +319,7 @@ include/target_follower.h:TargetFollower.f5C4	role not shown	3000.0, passed as a
 include/target_follower.h:TargetFollower.f5C8	role not shown	1000.0, passed as a sound parameter to PlaySoundAndApplyVolumePan)
 include/texture_upload_packet.h:QueuedGifTags.f10	role not shown	a word of the queued GIF tags)
 include/thread_params.h:ThreadParams.f00	no reader	first word of the thread record, not read)
+include/tiki_torch.h:TikiTorch.f55C	role not shown	linked by id 0x3E6; made the flamethrower record's member while the skiff aims at the torch)
 include/timed_object.h:TimedGroup.f5D0	role not shown	tested == 1 together with the player's state before a span search)
 include/timed_object.h:TrackPlayer.f18	value only	a value given back as the record is cleared)
 include/timed_state_object.h:TimedStateFilterObject.f694	role not shown	tested by func_0013DD08)
@@ -408,7 +410,6 @@ src/main/script_machine.cpp:MarkRecord.fC	no reader
 src/main/selection_menus.cpp:ChoiceLevelEntry.f0	no reader	never used
 src/main/selection_menus.cpp:ChoiceLevelEntry.f1C	role not shown	compared with f4
 src/main/selection_menus.cpp:ChoiceLevelEntry.f4	role not shown	compared with f1C by StartObjectFade, meaning not seen
-src/main/pickup.cpp:PickupLead.f00	no reader	no use found)
 src/main/target_follower.cpp:ChaseObject.f6F0	role not shown	end speed for class 0x3D, flight time for class 0x3E)
 src/main/target_follower.cpp:FollowTune.f334	role not shown	negated into a vector along Z of a class 0x3E item; velocity or acceleration unclear)
 src/main/target_lists.cpp:TargetedObject.f398	role not shown	one word of a partial view)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "state_graph.h"
 #include "warp_page.h"
 #include "step_sequence.h"
 #include "world.h"
@@ -483,15 +484,15 @@ void FormatGameSummary(GameProgress* self, char* dst)
     FormatToString(dst, "%d%% - %s - %d:%02d", a, b, t / 60, t % 60);
 }
 
+// The first walker of the state graph (class 0x88) that id 0x42C names, or 0 when there is none.
 s32 FindRaceStateWalker(void)
 {
-    BaseObject* r = FindFirstObjectById(g_currentWorld, 5, 0x42C, 0);
+    StateGraph* graph = (StateGraph*)FindFirstObjectById(g_currentWorld, 5, 0x42C, 0);
     s32 v;
-    if (r == 0) {
+    if (graph == 0) {
         v = 0;
     } else {
-        // the object's class is not known
-        v = *(s32*)((u8*)r + 0x48);
+        v = (s32)graph->walkers.head;
     }
     return v;
 }

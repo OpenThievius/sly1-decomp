@@ -55,7 +55,6 @@
 #include "functions/world.h"
 #include "functions/zone_collider.h"
 struct NodeAttachment;
-struct NodeOwner;
 struct Oscillator;
 
 

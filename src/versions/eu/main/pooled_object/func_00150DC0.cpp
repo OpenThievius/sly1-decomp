@@ -15,8 +15,8 @@ void SetTextPanelSubject(Hud_150DC0_eu* a, BaseObject* b);
 
 void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
 {
-    CaptionSpeaker* s2;
-    CaptionSpeaker* s4;
+    IdLinkedObject* s2;
+    IdLinkedObject* s4;
     s32 a2;
     BaseObject* a0;
     f32 f20;
@@ -29,17 +29,17 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
     case 1:
     case 2:
         if (msg->f4.i != -1) {
-            s2 = (CaptionSpeaker*)FindFirstObjectById(self->world, 0x104, msg->f4.i, self->root ? self->root : self);
+            s2 = (IdLinkedObject*)FindFirstObjectById(self->world, 0x104, msg->f4.i, self->root ? self->root : self);
         } else {
             s2 = 0;
         }
         if (msg->f8.i != -1) {
-            s4 = (CaptionSpeaker*)FindFirstObjectById(self->world, 0x104, msg->f8.i, self->root ? self->root : self);
+            s4 = (IdLinkedObject*)FindFirstObjectById(self->world, 0x104, msg->f8.i, self->root ? self->root : self);
         } else {
             s4 = 0;
         }
-        if (s2 && s2->walker) {
-            SetStateWalkerTarget(s2->walker, 0x34C);
+        if (s2 && s2->link) {
+            SetStateWalkerTarget(s2->link, 0x34C);
         }
         switch (msg->type) {
         case 1:
@@ -64,11 +64,11 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         break;
     case 3:
         if (self->p2F0 && MatchesObjectId((BaseObject*)self->p2F0, msg->f18)) {
-            s2 = (CaptionSpeaker*)self->p2F0;
+            s2 = (IdLinkedObject*)self->p2F0;
             SetArcFade(&g_leftArcElement, 1);
             SetArcFade(&g_rightArcElement, 0);
         } else if (self->p2F4 && MatchesObjectId((BaseObject*)self->p2F4, msg->f18)) {
-            s2 = (CaptionSpeaker*)self->p2F4;
+            s2 = (IdLinkedObject*)self->p2F4;
             SetArcFade(&g_rightArcElement, 1);
             SetArcFade(&g_leftArcElement, 0);
         } else {
@@ -92,7 +92,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         if (nm && *nm) {
             (*(Hud_150DC0_eu*)&g_typedTextCaptionBox).vt->f20(&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox), nm);
             if (s2) {
-                *(Rgba4*)&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox).f2F4 = s2->color;
+                *(Rgba4*)&(*(Hud_150DC0_eu*)&g_typedTextCaptionBox).f2F4 = s2->colorBytes;
             } else {
                 (*(Hud_150DC0_eu*)&g_typedTextCaptionBox).f2F4 = 0x80808080;
             }

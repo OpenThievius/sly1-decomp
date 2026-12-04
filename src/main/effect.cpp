@@ -11,6 +11,7 @@
 // padding marks either edge, so the cut could lie at any function start from 0x1A3598 to
 // 0x1A3B20, or the two could be one file. Its name is ours, after its role.
 #include "common.h"
+#include "oscillator.h"
 #include "game_clock.h"
 #include "asm_functions.h"
 #include "vu0.h"
@@ -66,7 +67,6 @@
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/zone_collider.h"
-struct BriefEffectSource;
 
 
 
@@ -811,7 +811,7 @@ s32 HandleEffectContact(Effect* self, void* b, void* c, void* d)
         Vu0::Q(self->qA0) = vel.q;
         Vu0::Q(self->qC0) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(target), vel), Vu0::Vec::Scalar(time)).q;
         ShortenEffectLife(self, time);
-        SpawnBriefEffectAt(at, (BriefEffectSource*)other, radius * g_attachedHitBriefScale);
+        SpawnBriefEffectAt(at, other, radius * g_attachedHitBriefScale);
         return 1;
     }
     Collider* o = (Collider*)self->p20;
@@ -1008,7 +1008,7 @@ void DrawEffect(Effect* self, void* a1)
     void* a3;
     if (self->oscillator != 0) {
         // stack scratch, not an object
-        ComputeOscillatorDisplacement((Oscillator*)self->oscillator, 50.0f, (Vec4*)&self->pos, (Vec4*)self->rotation, (Vec4*)scratch, (Vec4*)(scratch + 0x10), 0);
+        ComputeOscillatorDisplacement(self->oscillator, 50.0f, (Vec4*)&self->pos, (Vec4*)self->rotation, (Vec4*)scratch, (Vec4*)(scratch + 0x10), 0);
         a2 = scratch;
         // stack scratch, not an object
         a3 = scratch + 0x10;
@@ -1066,8 +1066,8 @@ void EndEffectWithImpact(Effect* self, s32 flag)
             p->vt->m00(p, s, 40.0f, 0);
             p->life = 0.75f;
             p->m30[1] = 30.0f;
-            if (self->target->oscillatorBlock != 0) {
-                p->oscillator = (void*)((s32*)self->target->oscillatorBlock)[3];
+            if (self->target->oscillatorPart != 0) {
+                p->oscillator = self->target->oscillatorPart->owner;
             }
         }
         RemoveEffect(self);

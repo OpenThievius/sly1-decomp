@@ -15,6 +15,7 @@
 #include "collider.h"
 #include "path_curve_object.h"
 #include "point_object.h"
+#include "on_off_object.h"
 #include "list_iter.h"
 #include "attachment.h"
 #include "globals.h"
@@ -103,13 +104,6 @@ void DetachPacketBuffer(PacketWriter* self, u32* outCount, u8** outBegin);
 
 void AppendToList(ObjectList* self, void* item);
 void RemoveFromList(ObjectList* list, void* item);
-
-
-struct TargetedObject {
-    u8 pad_00[0x398];
-    s32 f398;
-};
-
 
 
 void SetScaledRotationSpring(PlacedObject* self, f32 scale);
@@ -305,14 +299,14 @@ void UnregisterTargetCurve(TargetCurve* self)
     RemoveFromList(&g_targetCurveList, self);
 }
 
-// After loading: finds the object the curve targets by id (under its parent), keeps it and
-// clears its f398.
+// After loading: finds the on-off object the curve targets by id (under its parent), keeps it and
+// clears its forced state.
 void PostLoadTargetCurve(TargetCurve* self)
 {
     if (self->targetId != -1) {
-        TargetedObject* r = (TargetedObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
+        OnOffObject* r = (OnOffObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
         self->target = r;
-        r->f398 = 0;
+        r->forcedState = 0;
     }
 }
 
@@ -419,14 +413,14 @@ void UnregisterTargetPoint(TargetPoint* self)
     RemoveFromList(&g_targetPointList, self);
 }
 
-// After loading: finds the object the point targets by id (under its parent), keeps it and
-// clears its f398.
+// After loading: finds the on-off object the point targets by id (under its parent), keeps it and
+// clears its forced state.
 void PostLoadTargetPoint(TargetPoint* self)
 {
     if (self->targetId != -1) {
-        TargetedObject* r = (TargetedObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
+        OnOffObject* r = (OnOffObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self->parent);
         self->target = r;
-        r->f398 = 0;
+        r->forcedState = 0;
     }
 }
 

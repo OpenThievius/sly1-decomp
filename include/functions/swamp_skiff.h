@@ -18,7 +18,6 @@ struct PadRecord;
 struct PiranhaAgent;
 struct SwampSkiff;
 struct TikiTorch;
-struct TikiTorchView;
 
 void InitObjectGroup(ObjectGroup* self);
 void LoadObjectGroup(ObjectGroup* self, LoadStream* rd);
@@ -30,7 +29,7 @@ void StartSwampSkiff(SwampSkiff* self);
 void StepSwampSkiff(SwampSkiff* self, f32 dt);
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
 void UpdateSwampSkiff(SwampSkiff* self, f32 dt);
-TikiTorchView* FindUnlitTorchAhead(SwampSkiff* self);
+TikiTorch* FindUnlitTorchAhead(SwampSkiff* self);
 void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
 void EndSwampSkiffOnTimeout(s32 unused, s32 flag);
 void HandleSwampSkiffActivation(SwampSkiff* a, void* b);

@@ -20,7 +20,7 @@ struct PooledObject : Collider {
         PooledObject* next;          // 0x558: the next in the list at D_00262708 (func_00150298)
         f32 holdSpeed;               // 0x558: held, the speed it follows its holder at (func_0014F270)
     };
-    u8 pad55C[0x560 - 0x55C];
+    f32 throwEventValue;    // 0x55C: handed to SendPointEventToWorldListener when it is thrown (ThrowHeldPooledObject)
     f32 landEventValue;     // 0x560: handed to SendPointEventToWorldListener when it lands (func_0014F270)
     f32 fadeOutTime;        // 0x564: handed to func_00126D60 when the state becomes 5
     f32 delay;              // 0x568: slot 17 waits this long in state 4
@@ -31,7 +31,10 @@ struct PooledObject : Collider {
         s32 f57C;           // 0x57C: zeroed when the state leaves 2
         Collider* holder;   // 0x57C: in state 2, the object it follows (func_0014F270)
     };
-    s32 f580;               // 0x580
+    union {
+        s32 f580;           // 0x580: zeroed when the state leaves 2
+        f32 flightTime;     // 0x580: thrown, the time it takes to reach its holder at holdSpeed (ThrowHeldPooledObject)
+    };
     union {
         s32 f584;           // 0x584
         f32 holdHeight;     // 0x584: in state 2, its height above the holder (func_0014F270)

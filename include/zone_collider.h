@@ -9,6 +9,7 @@
 #include "collider.h"
 #include "trigger_zone.h"
 struct BufferedStream;
+struct EntryTableObject;  // class 0x64 (entry_table_object.h)
 
 struct ZoneCollider : Collider {
     s32 countIds;           // 0x550: how many ids it was loaded with (slot 16 looks each up)
@@ -30,7 +31,7 @@ struct FollowableObject : ZoneCollider {
     s32 id7A0;              // 0x7A0: -1 at set-up
     void* anchor;           // 0x7A4: the object of that id, or the first of kind 0x7E (slot 15)
     s32 id7A8;              // 0x7A8: -1 at set-up
-    void* tuneObject;       // 0x7AC: the object of id7A8 (class 0x47 reads a field of it at +0x318)
+    EntryTableObject* tuneObject; // 0x7AC: the object of id7A8, whose entries and launch tuning a target follower (class 0x47) uses
     ObjectListLink link7B0;         // 0x7B0: the link in class 0x47's list
     u8 pad7B8[0x7C0 - 0x7B8];
 };

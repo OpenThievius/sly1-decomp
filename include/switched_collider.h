@@ -9,12 +9,14 @@
 
 #include "hit_request.h"
 #include "collider.h"
+#include "trail_ring.h"
 
 struct PointGraphObject;
 struct BlendAnimationView;
 struct SwitchedCollider;
 struct TurningCollider;
 struct MemberObject;     // class 0x77 (transform_object.h)
+struct PlayingSound;     // playing_sound.h
 // An object the player hit and the clock when (Player::hitStamps): a record member (class 0x79),
 // or a member group (class 0x78) of them, linked by id at load (NotifyPlayerGroundObject).
 struct HitStamp {
@@ -60,15 +62,19 @@ struct TargetCurve;      // class 0x6F (path_curve_object.h)
 struct TargetVector;     // class 0x70 (path_curve_object.h)
 struct Rail;             // class 0x71 (path_curve_object.h)
 struct PointObject;      // class 0x7E (point_object.h)
+struct TikiTorch;        // class 0x48 (tiki_torch.h)
 struct TargetPoint;      // class 0x7F (point_object.h)
 struct TargetFindingPoint; // class 0x80 (point_object.h)
 struct ListedPointObject; // class 0x81 (point_object.h)
 struct ListedCollisionPart; // class 0x3A (listed_collision_part.h)
 struct Vault;            // class 0x17, below
+struct PlayerLinkedCollider; // below
 
-// 0x80 bytes at 0x580 of class 0x05, which class 0x17's slot 72 copies as one block: the data
-// GetActiveSwitchedColliderData gives, D_00604700 when no collider is active. Its members are
-// known only from the file's two brace initialisers (switched_collider.cpp): the vectors at 0x00
+// A 0x80-byte record that effects are spawned from (SpawnEffectsAt's block), and the type the
+// block at 0x580 of class 0x05 (SwitchedColliderData) is built and copied whole as: class 0x17's
+// slot 72 copies it as one record, and D_00604700, the block GetActiveSwitchedColliderData gives
+// when no collider is active, is built through it. Its members are known only from the file's
+// two brace initialisers (switched_collider.cpp): the vectors at 0x00
 // and 0x70 are Quadratic16s (include/shapes.h: retail's initialiser has the CLOBBER of a union
 // member before each one's first float); those at 0x20 and 0x50 have a first float too and no
 // CLOBBER, so they are plain. The floats at 0x40 are zero in both; SpawnSurfaceContactEffects
@@ -91,6 +97,31 @@ struct EffectSpawnData {
     Quadratic16 v70;        // 0x70
 };
 typedef char check_Blk05[sizeof(EffectSpawnData) == 0x80 ? 1 : -1];
+
+// The 0x80-byte block at 0x580 of class 0x05 (each field's offset in the block, then in the
+// collider): what GetActiveSwitchedColliderData gives pickups and clue bottles. It is built and
+// copied whole as an EffectSpawnData (spawn): the default block D_00604700 is that type's brace
+// initialiser (switched_collider.cpp), and class 0x17's slot 72 copies the player's.
+struct SwitchedColliderData {
+    union {
+        EffectSpawnData spawn;          // 0x00 (0x580): the block as one record
+        struct {
+            s32 pickupReachActive; // 0x00 (0x580): set while pickups and clue bottles react to it as the active collider (pickup.cpp, object_gatherer.cpp); 1 at set-up, 0 while the player is hurt or a mode walker is in modes 0, 2 and 3
+            PlacedObject* charmAnchor; // 0x04 (0x584): link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame, and an awarded charm orbits it (MovePickup, SetPickupState) [inference]
+            PlacedObject* charmDisplays[3]; // 0x08 (0x588): links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, slot 6) and hides the others (slot 7); an arriving charm flies along the frame of the second (MovePickup) [inference]
+            f32 pickupReachRadius; // 0x14 (0x594): how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for a tint-blend collider)
+            PlacedObject* pickupReachObject; // 0x18 (0x598): the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in classes 0x16 and 0x19; an orbiting charm takes its heading (MovePickup)
+            PlacedObject* trailSources[4]; // 0x1C (0x59C): links 0x164..0x166 (the player), 0x167/0x168 (g_pointGraphLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
+            void* effects[9]; // 0x2C (0x5AC): effectCount of them (slot 78 makes the first; slot 13 forgets one)
+            s32 effectCount; // 0x50 (0x5D0): how many entries effects holds
+            u8 pad54[0x60 - 0x54];
+            Vec4 keyTrailPoint; // 0x60 (0x5E0): where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
+            void* keyAnimation; // 0x70 (0x5F0): the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect slot 78 makes in mode 0
+            u8 pad74[0x80 - 0x74];
+        };
+    };
+};
+typedef char check_SwitchedColliderData[sizeof(SwitchedColliderData) == 0x80 ? 1 : -1];
 
 // Records of class 0x08: the targets at 0x758 and 0x870 (an id and the object it resolves
 // to), the id groups at 0x7E8, the entries at 0xA7C.
@@ -231,24 +262,8 @@ struct SwitchedCollider : Collider {
     u8 pad558[0x560 - 0x558];
     Vec4 focusPoint;       // 0x560: v140 kept by slot 72; slot 69 reads its z
     f32 surfaceEffectTime;  // 0x570: the clock when SpawnSurfaceContactEffects last made an effect for it
-    void* playingSound;     // 0x574: given to func_001BF788 by slot 13 (kind 0xB)
-    union {
-        EffectSpawnData blk580;       // 0x580: copied whole by class 0x17 (func_0019A520)
-        struct {
-            s32 pickupReachActive; // 0x580: set while pickups and clue bottles react to it as the active collider (pickup.cpp, object_gatherer.cpp); 1 at set-up, 0 while the player is hurt or a mode walker is in modes 0, 2 and 3
-            PlacedObject* charmAnchor; // 0x584: link 0x160; FinishSwitchedCollider places charmLossObject and the lost-charm effect at its frame [inference]
-            BaseObject* charmDisplays[3]; // 0x588: links 0x161..0x163; UpdateSwitchedCollider shows the one at the charm count (0 to 2, slot 6) and hides the others (slot 7) [inference]
-            f32 pickupReachRadius; // 0x594: how near pickupReachObject a pickup must come to be collected (300.0 in class 0x16, 200.0 for a path follower, 150.0 for a tint-blend collider)
-            PlacedObject* pickupReachObject; // 0x598: the object whose position pickups are measured from: itself at set-up, the partner or agent it stands for in classes 0x16 and 0x19
-            PlacedObject* trailSources[4]; // 0x59C: links 0x164..0x166 (the player), 0x167/0x168 (g_pointGraphLinks); EmitSwitchedColliderTrailPoints draws from the first attached; the key effects fly from the first [inference]
-            void* effects[9]; // 0x5AC: f5D0 of them (slot 78 makes the first; slot 13 forgets one)
-            s32 effectCount; // 0x5D0: how many entries effects holds
-            u8 pad5D4[0x5E0 - 0x5D4];
-            Vec4 keyTrailPoint; // 0x5E0: where EmitSwitchedColliderTrailPoints' last segment ended (the next starts there); SetSwitchedColliderMode clears it entering mode 1 or 3
-            void* keyAnimation; // 0x5F0: the animation of collecting a key (the player's sub-state PLAYER_SUBSTATE_KEY_COLLECTED, an agent's clip 0xEF): its marker 0x13F times the key effect slot 78 makes in mode 0
-            u8 pad5F4[0x600 - 0x5F4];
-        };
-    };
+    PlayingSound* playingSound; // 0x574: the surface contact sound (SpawnSurfaceContactEffects starts it; ApplyColliderAttachedSetContact stops it); given to func_001BF788 by slot 13 (kind 0xB)
+    SwitchedColliderData data; // 0x580: see SwitchedColliderData
     s32 keySceneMode;       // 0x600: set by slot 79 (SetSwitchedColliderMode): 1 when the key effect starts, 2 for slot 78's mode 1, 3 when the player unlocks with the key (PLAYER_SUBSTATE_KEY_UNLOCK), 0 when the key scene ends; slot 17 emits the key trail in 1 and 3
     PlacedObject* charmLossObject;   // 0x604: link 0x18D; FinishSwitchedCollider places it at charmAnchor and plays its animation 0x18C when a charm is lost
     u8 pad608[0x610 - 0x608];
@@ -412,22 +427,7 @@ struct Player : TurningCollider {
     BaseObject* mineSwapTargets[4]; // 0x1508: links 0x18E..0x191; SwapInPlayerStandIn gives mine the first attached one and hides it (slot 3) [inference]
     StandIn* mine;          // 0x1518: link 0x192, the stand-in of the mine power-up: POWER_UP_MINE fades it out, Triangle detonates or drops it (player_mode.cpp)
     u8 contactChainHead[4]; // 0x151C: given to func_001BC4D8
-    union {
-        u8 trail[0x21C0 - 0x1520];  // 0x1520: a record func_001C29E8 and func_001C3028 work on
-        struct {
-            void* trailOwner;   // 0x1520: the object the trail follows (the player's cane)
-            void* trailAnimRecord; // 0x1524: FindAnimRecord(0x15A)
-            u8 pad1528[0x1530 - 0x1528];
-            f32 trailEdgeAlphaScale; // 0x1530: 0.5 at set-up (TrailRing::edgeAlphaScale, StartPlayer)
-            u8 pad1534[0x1538 - 0x1534];
-            s32 trailEdgeCount; // 0x1538: 2 at set-up (TrailRing::edgeCount)
-            u8 pad153C[0x1540 - 0x153C];
-            Vec4 trailEdgeOffset; // 0x1540: the cane tip in the cane's frame, pushed out by boundsRadius (TrailRing::edgeOffsets[0])
-            u8 pad1550[0x1560 - 0x1550];
-            Vec4 trailSpeedAlpha; // 0x1560: g_caneTrailSpeedAlphaCurve (TrailRing::poly40)
-            Vec4 trailAgeAlpha; // 0x1570: g_caneTrailAgeAlphaCurve (TrailRing::poly)
-        };
-    };
+    TrailRing trail;        // 0x1520: the cane's trail (StartPlayer sets it up; BlendPlayerPose adds its points, DrawPlayer queues its ribbon)
     s32 trailEnabled;       // 0x21C0: set, the trail ribbon is drawn
     AimBlendGrid* aimGrid;  // 0x21C4: the aim grid TrackAimTargetObject and TrackAimTargetPoint blend
     f32 squarePressTime;    // 0x21C8: the clock when Square was last pressed (-1 once an attack starts)
@@ -818,7 +818,7 @@ struct RaleighBoss : ConeAgent {
 struct MuggshotBoss : Agent {
     s32 busy;               // 0xC10
     u8 padC14[0xC20 - 0xC14];
-    u8 blendItems[0xE00 - 0xC20]; // 0xC20: the six entries of the clip blend (CreateSixEntryBlend)
+    PlayerBlendItem blendItems[6]; // 0xC20: the six entries of the clip blend (CreateSixEntryBlend)
     BlendAnimationView* blendView; // 0xE00
     s32 firstInRange;       // 0xE04: its first clip was in range last frame (func_0018AE38)
     s32 secondInRange;      // 0xE08: the second's
@@ -853,7 +853,7 @@ struct SeekingAgent : Agent {
     void* objects[4];       // 0xC14: objects
     void* walkTarget;       // 0xC24: an object whose position slot 89 takes (func_001F3BD8)
     void* stateTarget;      // 0xC28: the same in states 12 and 13; slot 71 clears it
-    void* partner;          // 0xC2C: an object (slot 91 calls its slot 80)
+    PlayerLinkedCollider* partner; // 0xC2C: the player-linked collider that found it (StartPlayerLinkedCollider); slot 91 calls its slot 80
     s32 requestKind;        // 0xC30
     s32 requestInPool;      // 0xC34: set when the requester is in the partner's pool
     Animation* removeClip;         // 0xC38
@@ -1071,11 +1071,12 @@ struct SwampSkiff : SwitchedCollider {
     void* poseObject;       // 0x65C
     void* restTarget;       // 0x660: the pose source's target when nothing is carried
     void* poseSource;       // 0x664
-    void* carrier;          // 0x668: its record at +0x2D0 takes the held object's value (func_001974F8)
+    EffectSpawner* carrier; // 0x668: the flamethrower, an effect spawner [inference: its record's member
+                            //       (+0x2D0, +0x18C) is pointed at the torch it aims at (ControlSwampSkiff)]
     u8 pad66C[0x670 - 0x66C];
-    void* carryNode;        // 0x670: the node func_001971B8 measures from (its world position and +0x40)
-    void* targetTorch;      // 0x674: the unlit torch ahead it aims its flamethrower at (FindUnlitTorchAhead)
-    void* f678;             // 0x678
+    PointObject* carryNode; // 0x670: the point FindUnlitTorchAhead measures from (its world position and pos)
+    TikiTorch* targetTorch; // 0x674: the unlit torch ahead it aims its flamethrower at (FindUnlitTorchAhead)
+    void* f678;             // 0x678: the flamethrower record's member while it fires at no torch (ControlSwampSkiff)
     s32 fuelShots;          // 0x67C: one per piranha caught (UpdatePiranhaAgent), at most g_swampSkiffMaxFuelShots
     s32 litTorchCount;      // 0x680: the torches lit, which g_minigameCountCaption shows
     s32 torchCount;         // 0x684: one per tiki torch (StartTikiTorch)

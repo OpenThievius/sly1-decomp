@@ -8,6 +8,7 @@
 // smaller groups after them could be files of their own. Its name is ours, after its largest
 // family, the effect spawner, whose spawn record the member objects share.
 #include "common.h"
+#include "oscillator.h"
 #include "game_clock.h"
 #include "screen_element.h"
 #include "asm_functions.h"
@@ -204,8 +205,6 @@ void InitSpawnRecord(void* mem);
 void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* flags);
 
 
-struct BriefEffectParams { u8 pad0[0xC]; s32 fC; };
-struct BriefEffectSource { u8 pad0[0x278]; BriefEffectParams* f278; };
 typedef void (*EffectStartFn)(Effect* self, void* a, s32 z, f32 f);
 
 
@@ -1398,11 +1397,11 @@ void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* p, f32 chance
         }
         if (snd != 0 && set->splashSoundEnabled != 0) {
             f32 vol = k * 0.9f + 0.1f;
-            PlayingSound* rec = (PlayingSound*)snd->playingSound;
+            PlayingSound* rec = snd->playingSound;
             if (rec != 0) {
                 rec->baseVolume = vol;
             } else {
-                StartSoundEffect(g_surfaceContactSounds[RandomIntInRange(0, 3)], (PlayingSound**)&snd->playingSound, (BaseObject*)snd, 0, 10.0f, 1.0f, vol,
+                StartSoundEffect(g_surfaceContactSounds[RandomIntInRange(0, 3)], &snd->playingSound, (BaseObject*)snd, 0, 10.0f, 1.0f, vol,
                                  0.0f, 0.0f, 0, 0);
             }
         }
@@ -1440,7 +1439,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* p, f32 chance
             SpawnEffectsAt((Quad16*)&pos, (Quad16*)&g_unitZVector, RandomIntInRange(4, 6), (SpawnTail*)&tail, (SpawnBlock*)&block, 0, 0);
         }
     } else if (snd != 0) {
-        StopSoundRecord((PlayingSound*)snd->playingSound, 0);
+        StopSoundRecord(snd->playingSound, 0);
     }
 }
 
@@ -2153,14 +2152,14 @@ void BroadcastPointEvent(void* self, void* obj, f32 x)
 
 // Creates effect type 4 at the given place and starts it with the given strength. It lives 0.75 and
 // follows the source's oscillator if it has one.
-void SpawnBriefEffectAt(void* a0, BriefEffectSource* a1, f32 f)
+void SpawnBriefEffectAt(void* a0, PlacedObject* a1, f32 f)
 {
     Effect* o = (Effect*)CreateEffect(4, 0);
     if (o != 0) {
         ((EffectStartFn)o->vt->m00)(o, a0, 0, f);
         o->life = 0.75f;
-        if (a1->f278 != 0) {
-            o->oscillator = (void*)a1->f278->fC;
+        if (a1->oscillatorPart != 0) {
+            o->oscillator = a1->oscillatorPart->owner;
         }
     }
 }
@@ -3083,7 +3082,7 @@ void UpdateColorFade(ColorFade* self)
             t -= self->holdTime;
             if (!(t < self->fadeOutTime)) {
                 self->running = 0;
-                RemoveFromList(&g_currentWorld->list1CD8, self);
+                RemoveFromList(&g_currentWorld->runningColorFades, self);
                 return;
             }
             a = self->holdColor; b = self->endColor;
@@ -3112,7 +3111,7 @@ void StartColorFade(ColorFade* a0)
     if (a0->running == 0) {
         a0->running = 1;
         a0->startTime = g_gameTime;
-        AppendToList(&g_currentWorld->list1CD8, a0);
+        AppendToList(&g_currentWorld->runningColorFades, a0);
     }
 }
 

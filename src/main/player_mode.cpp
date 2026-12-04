@@ -68,12 +68,6 @@ struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
 
-// An object of id 0x105, as SetStunActive reads it: the animation it seeks.
-struct StunEffectObject { u8 pad[0x7E0]; void* obj; };
-
-
-
-
 void StepCollider(Collider* self, f32 t);
 void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* pull, Vec4* aim, f32* turn, f32 limit);
 
@@ -325,8 +319,8 @@ s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table)
     return idx;
 }
 
-// Turns the stun on (active nonzero) or off, once per change: plays the animation of every object
-// of id 0x105 (kind 8) in the world from its start, or sets it to its end, and stamps the time. While
+// Turns the stun on (active nonzero) or off, once per change: plays the state animation of every
+// agent (class 0x08) in the world from its start, or sets it to its end, and stamps the time. While
 // it is on, guards keep their state (SettleAgentState) [inference: the Stun page freezing them];
 // UpdatePowerUps turns it off after 3 seconds.
 void SetStunActive(Player* self, s32 active)
@@ -337,9 +331,9 @@ void SetStunActive(Player* self, s32 active)
     }
     s32 n = GatherObjectsById(self->world, 0x105, 8, 0, 0x100, buf);
     for (s32 i = 0; i < n; i++) {
-        StunEffectObject* item = (StunEffectObject*)buf[i];
-        if (item->obj != 0) {
-            SeekAnimationPlayer((AnimationPlayer*)item->obj, 1, 0.0f, active != 0 ? 0.0f : 1.0f);
+        Agent* item = (Agent*)buf[i];
+        if (item->statePlayer != 0) {
+            SeekAnimationPlayer(item->statePlayer, 1, 0.0f, active != 0 ? 0.0f : 1.0f);
         }
     }
     self->stunActive = active;

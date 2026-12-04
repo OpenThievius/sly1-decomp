@@ -21,6 +21,7 @@ struct RangeRecord;         // the 0x2E0-byte record at +0x284 (range_record.h)
 struct SoundRecord;         // the 0x24-byte record at +0x2AC (sound_record.h)
 struct Animation;           // class 0x83 (animation.h)
 struct ObjectEvent;         // what slot 45 takes (object_event.h)
+struct OscPart;            // the oscillator part at +0x278 (oscillator.h)
 
 // A 16-byte vector (a position, a velocity, a matrix row), 16-aligned as the code moves it.
 struct __attribute__((aligned(16))) Vec4 {
@@ -184,7 +185,9 @@ struct PlacedObject : BaseObject {
     s32 valueCount;         // 0x26C: the number of f1F8 entries
     f32* currentValues;     // 0x270: the object's value array, valueCount floats
     f32* defaultValues; // 0x274: the values f270 returns to
-    s32 oscillatorBlock;    // 0x278: func_001EECE0 calls slot 50 while it is set
+    OscPart* oscillatorPart; // 0x278: the part an oscillator moves the object by (oscillator.h); its owner's
+                            // displacement is added to the object's points, and StartAttachedSet calls slot 50
+                            // while it is set
     s32 elemCount;          // 0x27C
     PlacedObjectElement** elems;         // 0x280: elemCount of them
     RangeRecord* rangeRecord;   // 0x284: a 0x2E0-byte record in the world's list at 0x1C00

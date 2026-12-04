@@ -1910,7 +1910,7 @@ void LoadMzRubyDodgeCollider(MzRubyDodgeCollider* self, BufferedStream* stream)
 // Copies the player's 0x580 block and its charm-loss object into the dodge collider.
 void CopyPlayerAttachBlock(MzRubyDodgeCollider* a0)
 {
-    a0->blk580 = g_player->blk580;
+    a0->data = g_player->data;
     a0->charmLossObject = g_player->charmLossObject;
 }
 
@@ -3754,7 +3754,7 @@ void StartAttachedSet(AttachedSet* self)
     StartPlacedObject(self);
     FillTrackedNodes(&self->trackedNodes);
     self->group.items = (void**)AllocateFrontMemory(0x80);
-    if (self->oscillatorBlock != 0) {
+    if (self->oscillatorPart != 0) {
         self->desc03()->m32(self);
     }
 }
@@ -3779,8 +3779,8 @@ void GetAttachedSetPointMotion(AttachedSet* self, void* in, Quad16* outA, Quad16
     a.z = 0.0f;
     c = *(Quad16*)&g_zeroVector;
     TransformStateToAncestorFrame(self, 0, &a, 0, (Vec4*)&b, (Vec4*)&c);
-    if (self->oscillatorBlock != 0) {
-        ComputeOscillatorDisplacement((Oscillator*)(*(void**)(self->oscillatorBlock + 0xC)), 50.0f, (Vec4*)in, 0, 0, 0, &d);
+    if (self->oscillatorPart != 0) {
+        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, (Vec4*)in, 0, 0, 0, &d);
         Vu0::Q(*(Vec4*)&b) = Vu0::Add(Vu0::Q(*(Vec4*)&b), Vu0::Q(d));
     }
     if (outA != 0) {
@@ -3860,7 +3860,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
             continue;
         }
         c->flags538 |= 1ULL << 60;
-        if (self->oscillatorBlock != 0) {
+        if (self->oscillatorPart != 0) {
             ClearRootTries((PlacedObject*)(c));
         }
         if (c->flags538 & (1ULL << 59)) {
@@ -3881,9 +3881,9 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
         Vec4 to;
         ColliderSpan spans[16];
         Vec4 off;
-        if (self->oscillatorBlock != 0) {
+        if (self->oscillatorPart != 0) {
             Vec4 d;
-            ComputeOscillatorDisplacement((Oscillator*)(*(void**)(self->oscillatorBlock + 0xC)), 50.0f, &c->v140, 0, &d, 0, 0);
+            ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &c->v140, 0, &d, 0, 0);
             Vu0::Q(off) = Vu0::Sub(Vu0::Vec::Of(d), Vu0::Vec::Of(c->v140)).q;
         } else {
             off = g_zeroVector;
@@ -4027,8 +4027,8 @@ f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* 
     Vec4 from;
     Vec4 to;
     ColliderSpan spans[16];
-    if (self->oscillatorBlock != 0) {
-        ComputeOscillatorDisplacement((Oscillator*)(*(void**)(self->oscillatorBlock + 0xC)), 50.0f, &o->v140, 0, &from, 0, 0);
+    if (self->oscillatorPart != 0) {
+        ComputeOscillatorDisplacement(self->oscillatorPart->owner, 50.0f, &o->v140, 0, &from, 0, 0);
         Vu0::Q(from) = Vu0::Q(to) = Vu0::MulXSum(Vu0::Q(o->v140), Vu0::Scalar(2.0f), Vu0::Q(from), Vu0::Scalar(-1.0f));
     } else {
         from = to = o->v140;
@@ -4062,11 +4062,6 @@ f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* 
     return spans[0].time[1] - spans[0].time[0];
 }
 
-struct SwingRecord {
-    u8 pad00[0x0C];
-    Oscillator* osc;        // 0x0C
-};
-
 void UpdateColliderBounds(Collider* self);
 void ComputeOscillatorMaxDisplacement(Oscillator* osc, Vec4* out);
 
@@ -4074,10 +4069,10 @@ void ComputeOscillatorMaxDisplacement(Oscillator* osc, Vec4* out);
 void UpdateAttachedSetBounds(AttachedSet* self)
 {
     UpdateColliderBounds(self);
-    SwingRecord* r = (SwingRecord*)self->oscillatorBlock;
-    if (r != 0 && r->osc != 0) {
+    OscPart* r = self->oscillatorPart;
+    if (r != 0 && r->owner != 0) {
         Vec4 d;
-        ComputeOscillatorMaxDisplacement(r->osc, &d);
+        ComputeOscillatorMaxDisplacement(r->owner, &d);
         u128 v = Vu0::Q(d);
         f32 len = Vu0::ToFloatMoved(Vu0::SelfLength(v));
         u128 lo = Vu0::Q(self->boundsMin);
@@ -4552,9 +4547,7 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB)
         }
         if (kind == 9) {
             if (allowed != 0) {
-                s32 m = mode * 0x44C;
-                // address arithmetic over a variable index
-                if (*(s32*)((u8*)g_saveData + m + 0x88) & 1) {
+                if (g_saveData->episodes[mode].levels[1].flags & 1) {
                     s32 q = g_saveData->episodes[mode].flags;
                     flag = (q & g_warpSlotKindMasks[mode]) != 0;
                 }
@@ -4568,7 +4561,7 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB)
             sel = mode;
             flag = 0;
             if (allowed != 0) {
-                flag = *(s32*)((u8*)g_saveData + (sel * 0x44C + idx * 0x78) + 0x10) & 1;
+                flag = g_saveData->episodes[sel].levels[idx].flags & 1;
             }
         }
     }

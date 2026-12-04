@@ -3,6 +3,7 @@
 // and the tiki torch's start. Its name is ours, after the swamp skiff and its piranhas, which hold
 // most of its code.
 #include "common.h"
+#include "oscillator.h"
 #include "assist_controller.h"
 #include "game_clock.h"
 #include "object_event.h"
@@ -42,6 +43,8 @@
 #include "object_group.h"
 #include "world.h"
 #include "tiki_torch.h"
+#include "point_object.h"
+#include "effect_spawner.h"
 #include "object_link.h"
 #include "attachment.h"
 #include "shapes.h"
@@ -605,9 +608,6 @@ void PopBackMemoryMark(void);
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* a, Vec4* b, s32 (*filter)(void*, Collider*), void* arg, s32* count, Collider*** out);
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
 
-// The record PlacedObject::oscillatorBlock points at (a swinging part's oscillator): its oscillator at 0xC.
-struct OscillatorBlock { u8 pad00[0x0C]; Oscillator* oscillator; };
-
 // Per-frame update of the swamp skiff: after the base update it sets top speed and push strength
 // by whether it is on the floor (or a notice value is set), and averages the surface normals under
 // its four probe points into groundNormal (the old one where a hit is steeper than 0.7 in z).
@@ -651,11 +651,11 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         Collider* hit = FindNearestSpanObject(1, &hi, &lo, n, list, &span);
         if (hit != 0) {
             *(Quad16*)&dir = span.q[2];
-            if (IsObjectOfKind(hit, 0x1F) != 0 && ((PlacedObject*)hit)->oscillatorBlock != 0) {
+            if (IsObjectOfKind(hit, 0x1F) != 0 && ((PlacedObject*)hit)->oscillatorPart != 0) {
                 Vec4 basis[3];  // the oscillator reads three offsets: the pair and the direction itself
                 basis[2] = dir;
                 BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
-                ComputeOscillatorDisplacement(((OscillatorBlock*)((PlacedObject*)hit)->oscillatorBlock)->oscillator, 50.0f, (Vec4*)&span, basis, 0, basis, 0);
+                ComputeOscillatorDisplacement(((PlacedObject*)hit)->oscillatorPart->owner, 50.0f, (Vec4*)&span, basis, 0, basis, 0);
                 Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(basis[0]), Vu0::Q(basis[1])), Vu0::Q(g_unitZVector)));
             }
             if (!(dir.z < 0.7f)) {
@@ -671,39 +671,24 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
     ClearRootTries(self);
 }
 
-struct TikiTorchAimNode {
-    u8 pad00[0x18];
-    s32 target;             // 0x18
-    u8 pad1C[0x40 - 0x1C];
-    Quad16 q40;             // 0x40
-};
-
-struct TikiTorchView {
-    u8 pad00[0x550];
-    s32 taken;              // 0x550
-    TikiTorchAimNode* anchor;   // 0x554
-    BaseObject* object;     // 0x558
-    s32 f55C;               // 0x55C
-};
-
 
 // Gives the not yet taken object (of the ones found by id 0x48) that the collider is moving toward:
 // it tests each object's anchor segment against a point ahead of the collider, takes the one with
 // the smallest parameter below a limit whose direction is within a limit angle of the heading, or 0
 // if there is none.
-TikiTorchView* FindUnlitTorchAhead(SwampSkiff* self)
+TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
 {
-    TikiTorchView* list[0x40];
+    TikiTorch* list[0x40];
     Mat3 rot;
     Vec4 ahead;
     Vec4 here;
     Vec4 start;
     Vec4 diff;
-    TikiTorchView* best = 0;
+    TikiTorch* best = 0;
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &rot);
     Vu0::Q(ahead) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), Vu0::Vec::Of(self->v150), Vu0::Vec::ScalarAt(g_swampSkiffTorchLookaheadTime)).q;
-    ConvertPositionToWorld((BaseObject*)self->carryNode, &here);
-    Vu0::Q(start) = Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(((TikiTorchAimNode*)self->carryNode)->q40)), Vu0::Vec::Of(ahead)).q;
+    ConvertPositionToWorld(self->carryNode, &here);
+    Vu0::Q(start) = Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(self->carryNode->pos)), Vu0::Vec::Of(ahead)).q;
     Vu0::Q(diff) = Vu0::Sub(Vu0::Vec::Of(start), Vu0::Vec::Of(here)).q;
     f32 nearest = g_swampSkiffTorchSearchRange;
     s32 n = GatherObjectsById(self->world, 5, 0x48, 0, 0x40, list);
@@ -715,14 +700,14 @@ TikiTorchView* FindUnlitTorchAhead(SwampSkiff* self)
         Vec4 d;
         f32 t;
         f32 dist;
-        TikiTorchView* o = list[i];
-        if (o->taken != 0) {
+        TikiTorch* o = list[i];
+        if (o->lit != 0) {
             continue;
         }
-        ComputeObjectFrameAtTime((PlacedObject*)o->anchor->target, 0, g_swampSkiffTorchLookaheadTime, &framePos, &frameRot, 0, 0);
-        ConvertPositionToWorld((BaseObject*)o->anchor, &world);
+        ComputeObjectFrameAtTime((PlacedObject*)o->aimPoint->parent, 0, g_swampSkiffTorchLookaheadTime, &framePos, &frameRot, 0, 0);
+        ConvertPositionToWorld(o->aimPoint, &world);
         Vu0::Q(world) = Vu0::Add(Vu0::Vec::Of(world), Vu0::Vec::Of(diff)).q;
-        Vu0::Q(end) = Vu0::Add(Vu0::Rotate(frameRot, Vu0::Vec::Of(o->anchor->q40)), Vu0::Vec::Of(framePos)).q;
+        Vu0::Q(end) = Vu0::Add(Vu0::Rotate(frameRot, Vu0::Vec::Of(o->aimPoint->pos)), Vu0::Vec::Of(framePos)).q;
         MeasurePointToSegment(&start, &world, &end, &dist, &t);
         if (t < nearest) {
             Vu0::Q(d) = Vu0::Sub(Vu0::Q(world), Vu0::Q(self->v140));
@@ -775,17 +760,7 @@ void HandleSwampSkiffActivation(SwampSkiff* a, void* b)
     HandleSwitchedColliderActivation(a, b);
 }
 
-struct SkiffFlameRec {
-    u8 pad00[0x18C];
-    void* f18C;             // 0x18C
-};
-
-struct SkiffFlame : BaseObject {
-    u8 pad34[0x2D0 - 0x34];
-    SkiffFlameRec* rec;   // 0x2D0
-};
-
-TikiTorchView* FindUnlitTorchAhead(SwampSkiff* self);
+TikiTorch* FindUnlitTorchAhead(SwampSkiff* self);
 extern f32 g_swampSkiffTorchLightDelay;
 
 // Pad control: the stick sets the heading (camera-relative) and the push. A button press (0xC0) at
@@ -812,19 +787,19 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         if (cur == 0x3DB && tgt == cur) {
             if (self->fuelShots > 0) {
                 self->targetTorch = 0;
-                ((SkiffFlame*)self->carrier)->rec->f18C = self->f678;
+                self->carrier->rec->member = (RecordMember*)self->f678;
                 SetStateWalkerTarget(self->carryWalker, 0x3DC);
                 self->fuelShots--;
                 self->fireTime = g_gameClock.time;
             }
         }
     }
-    TikiTorchView* held = (TikiTorchView*)self->targetTorch;
+    TikiTorch* held = self->targetTorch;
     if (held != 0 && self->fireTime + g_swampSkiffTorchLightDelay < g_gameClock.time) {
-        held->taken = 1;
-        BaseObject* o = ((TikiTorchView*)self->targetTorch)->object;
+        held->lit = 1;
+        BaseObject* o = self->targetTorch->flame;
         o->desc->m02(o);
-        BaseObject* c = (BaseObject*)self->carrier;
+        BaseObject* c = self->carrier;
         c->desc->m03(c);
         self->litTorchCount++;
         if (self->litTorchCount >= self->torchCount) {
@@ -842,17 +817,17 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         self->targetTorch = 0;
     }
 settled:
-    if (IsObjectAttached((BaseObject*)self->carrier) != 0) {
+    if (IsObjectAttached(self->carrier) != 0) {
         if (self->targetTorch == 0) {
             self->targetTorch = FindUnlitTorchAhead(self);
             if (self->targetTorch != 0) {
-                TikiTorchView* h = (TikiTorchView*)self->targetTorch;
-                ConvertPositionToWorld((BaseObject*)h->anchor, &pos);
+                TikiTorch* h = self->targetTorch;
+                ConvertPositionToWorld(h->aimPoint, &pos);
                 Vu0::Q(delta) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->v140));
                 self->heading = ArctangentOfRatio(delta.y, delta.x);
-                ((AimAttachment*)self->poseSource)->target = (void*)((TikiTorchView*)self->targetTorch)->anchor->target;
-                ((AimAttachment*)self->poseSource)->point = *(Vec4*)&((TikiTorchView*)self->targetTorch)->anchor->q40;
-                ((SkiffFlame*)self->carrier)->rec->f18C = (void*)((TikiTorchView*)self->targetTorch)->f55C;
+                ((AimAttachment*)self->poseSource)->target = self->targetTorch->aimPoint->parent;
+                ((AimAttachment*)self->poseSource)->point = *(Vec4*)&self->targetTorch->aimPoint->pos;
+                self->carrier->rec->member = (RecordMember*)self->targetTorch->f55C;
             }
         }
     } else {
@@ -959,11 +934,11 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
     Vec4 normal;
     Vec4 gains;
     f32 depth = MeasureAttachedSetContactDepth(set, (TurningCollider*)self, &point, &normal);
-    if (set->oscillatorBlock != 0) {
+    if (set->oscillatorPart != 0) {
         Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
         basis[2] = normal;
         BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement(((OscillatorBlock*)set->oscillatorBlock)->oscillator, 50.0f, &point, basis, 0, basis, 0);
+        ComputeOscillatorDisplacement(set->oscillatorPart->owner, 50.0f, &point, basis, 0, basis, 0);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(basis[0]), Vu0::Q(basis[1])), Vu0::Q(g_unitZVector)));
     }
     f32 push = self->pushFactor * set->pushFactor;
@@ -1014,7 +989,7 @@ void ApplySwampSkiffAttachedSetContact(SwampSkiff* self, AttachedSet* set, f32 d
         SpawnSurfaceContactEffects(self, (u8*)set, (Quad16*)&at, dt, (Quad16*)&point, 0.1f,
                       ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
     } else {
-        StopSoundRecord((PlayingSound*)self->playingSound, 0);
+        StopSoundRecord(self->playingSound, 0);
     }
 }
 

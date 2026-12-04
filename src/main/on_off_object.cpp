@@ -99,8 +99,6 @@ void ReadPropertyRecords(void* a, void* b);
 
 
 
-// What an on-off camera controller points to: while f438 is set, its f43C is the camera's f1C8.
-struct CameraFovSource { u8 pad[0x438]; f32 zoomOverride; f32 savedZoom; };
 
 
 
@@ -548,7 +546,6 @@ struct OnOffCameraView {
     Vec4 v50;
     f32 f60;
 };
-struct OnOffEventObject { u8 pad[0x434]; s32 snapsCamera; f32 zoomOverride; f32 savedZoom; };
 
 
 // Starts the controller on an object: reads the target's placement, computes the blended point
@@ -593,7 +590,7 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
     ComputePolarOffset((Vec3*)&polar, view->angle, lateral, radial);
     Vu0::Q(view->v50) = Vu0::Add(Vu0::Q(sum), Vu0::Q(polar));
     view->mode = 0;
-    if (object != 0 && ((OnOffEventObject*)object)->snapsCamera != 0) {
+    if (object != 0 && object->snapsCamera != 0) {
         RequestCameraSnap(cam, 0);
     }
     view->f60 = g_gameClock.time;
@@ -601,9 +598,9 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
     view->lastTurnTime = g_gameClock.time - 10.0f;
     view->userTurned = 0;
     if (object != 0) {
-        f32 fov = ((OnOffEventObject*)object)->zoomOverride;
+        f32 fov = object->zoomOverride;
         if (fov != 0.0f) {
-            ((OnOffEventObject*)object)->savedZoom = g_camera->zoomGoal;
+            object->savedZoom = g_camera->zoomGoal;
             g_camera->zoomGoal = fov;
         }
     }
@@ -613,7 +610,7 @@ void ActivateOnOffCameraController(OnOffCameraController* self, OnOffObject* obj
 // Restores the camera's zoom goal from the source it overrode (if it did) and forgets the source.
 void DeactivateOnOffCameraController(OnOffCameraController* self)
 {
-    CameraFovSource* s = (CameraFovSource*)self->ptr;
+    OnOffObject* s = (OnOffObject*)self->ptr;
     if (s != 0) {
         if (s->zoomOverride != 0.0f) {
             Camera* g = g_camera;

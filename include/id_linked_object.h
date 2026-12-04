@@ -9,12 +9,17 @@
 #define ID_LINKED_OBJECT_H
 
 #include "placed_object.h"
+#include "shapes.h"
 
 // 0x66: func_001C1030 sets the id: it lets go of the old link (func_001B6438), looks the id
 // up (func_0015A418 with 0x101) and links to what it finds (func_001B6290).
 struct StateWalker;
 struct IdLinkedObject : PlacedObject {
-    u32 color;              // 0x2D0: 0x80808080 at set-up (InitIdLinkedObject)
+    union {
+        u32 color;          // 0x2D0: 0x80808080 at set-up (InitIdLinkedObject)
+        Rgba4 colorBytes;   // 0x2D0: the same colour by channel, as a caption step copies it to the
+                            //       caption box's highlight when the object speaks (HandleStepSequenceMessage)
+    };
     f32 f2D4;               // 0x2D4: 0.5 at set-up
     f32 closeUpDistance;    // 0x2D8: 400.0 at set-up; 4/9 of it is how far the camera stands from
                             //       it in a caption close-up (UpdateTargetCameraController's mode 4,

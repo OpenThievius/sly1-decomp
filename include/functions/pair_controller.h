@@ -60,7 +60,7 @@ void SpawnPairedObject(PairController* self);
 void StartPairedObjects(PairController* self);
 void UpdatePairControllerTuning(PairController* self, f32 dt);
 void RemoveFinishedHitTarget(PairController* self, HitTarget* obj);
-void ReleasePairedAttachment(u8* self, PairedObject* obj);
+void ReleasePairedAttachment(PairController* self, PairedObject* obj);
 void AttachPairedPartner(void* a0, void* a1);
 void DetachPairedPartner(PairController* unused, PairedObject* h);
 void ActivatePairedAttachment(void* unused, PairedObject* obj);

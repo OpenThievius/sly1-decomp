@@ -7,6 +7,7 @@
 #include "c52.h"
 #include "entry_table_object.h"
 #include "zone_collider.h"
+#include "child_group_object.h"
 #include "target_follower.h"
 #include "globals.h"
 #include "game_clock.h"
@@ -252,7 +253,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
         }
         if (c != 0 && mode == 2 && self->nextLaunchTime < g_gameTime) {
             if (self->launchPool != 0 && HasObjectPoolChoice(self->launchPool) != 0) {
-                void* t = ChooseEntryTableObject((EntryTableObject*)self->followedObject->tuneObject);
+                void* t = ChooseEntryTableObject(self->followedObject->tuneObject);
                 if (t != 0) {
                     self->lookTarget = t;
                     mode = 3;
@@ -285,9 +286,6 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-struct FollowerTuneObject { u8 pad0[0x318]; s32 f318; };
-
-
 // Makes x the followed object (nothing if it is already); when its tune object differs it records
 // it and sets the trail countdown to 3, and passes the tune's value to the launch pool.
 void SetFollowedObject(TargetFollower* self, FollowableObject* x)
@@ -305,7 +303,7 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* x)
     }
     self->followedObject = x;
     if (v != 0) {
-        self->launchPool->entryIndex = ((FollowerTuneObject*)x->tuneObject)->f318;
+        self->launchPool->entryIndex = x->tuneObject->mode318;
         ChooseObjectPoolItem(self->launchPool);
         if (self->soundLevel != 0) {
             return;
@@ -319,30 +317,6 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* x)
     }
 }
 
-
-struct ChaseObject {
-    u8 pad00[0x350];
-    Vec4 gravity;          // 0x350
-    u8 pad360[0x690 - 0x360];
-    f32 initialSpeed;       // 0x690: the speed the launch starts at
-    u8 pad694[0x6F0 - 0x694];
-    f32 f6F0;               // 0x6F0
-    f32 speedChangeRate;    // 0x6F4: how fast the speed changes during the flight
-    u8 pad6F8[0x700 - 0x6F8];
-    Vec4 v700;             // 0x700
-};
-
-struct FollowTune {
-    u8 pad00[0x31C];
-    f32 launchInterval;     // 0x31C: the delay before the next launch
-    f32 flightTime;         // 0x320: how long a launched item takes to reach the target
-    f32 speedChangeFraction; // 0x324: the fraction of the flight over which the speed changes
-    f32 endSpeedRatio;      // 0x328: end speed over initial speed
-    f32 launchAngle;        // 0x32C: the angle of a ballistic launch
-    f32 launchSpeed;        // 0x330: the speed along Z given to the launched object
-    f32 f334;               // 0x334
-};
-
 // Launches the item of the follower's pool at the object it looks at: takes the item's current
 // chase target and pose, and when that target is of class 0x3D (or otherwise) computes a launch
 // velocity from the follower's tuning toward the look target's position and gives it to the item.
@@ -353,14 +327,14 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
     Mat3 c;
     GetObjectWorldPosition((BaseObject*)self->lookTarget, &a);
     ObjectPool* obj = self->launchPool;
-    ChaseObject* t = (ChaseObject*)obj->chosenObject;
+    ContactListGlider* t = (ContactListGlider*)obj->chosenObject;
     ObjectPoolLaunch* sa = &obj->launch;
     ObjectPoolTarget* sb = &obj->target;
     if (t == 0) {
         return;
     }
     GetObjectPoolLaunchTransform((ObjectPoolLaunch*)sa, &b, c.r, 0);
-    FollowTune* tune = (FollowTune*)self->followedObject->tuneObject;
+    EntryTableObject* tune = self->followedObject->tuneObject;
     if (IsObjectOfKind((BaseObject*)t, 0x3D) != 0) {
         Vec4 dir;
         const Vec4* fb = &g_unitXVector;
@@ -376,20 +350,20 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
         f32 f5 = tune->speedChangeFraction;
         if (e == 1.0f) {
             f32 q = l / tune->flightTime;
-            t->speedChangeRate = 0.0f;
-            t->f6F0 = q;
+            t->rate6F4 = 0.0f;
+            t->speed6F0 = q;
             t->initialSpeed = q;
         } else {
             f32 q = (l + l) / ((f5 - e * f5 + (e + e)) * tune->flightTime);
             t->initialSpeed = q;
-            t->f6F0 = q * e;
-            t->speedChangeRate = (t->f6F0 - q) / (f5 * tune->flightTime);
+            t->speed6F0 = q * e;
+            t->rate6F4 = (t->speed6F0 - q) / (f5 * tune->flightTime);
         }
         Vu0::Q(sa->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(t->initialSpeed));
     } else if (IsObjectOfKind((BaseObject*)t, 0x3E) != 0) {
         Vu0::Q(obj->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
-        Vu0::Q(t->v700) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->f334));
-        t->f6F0 = tune->flightTime;
+        Vu0::Q(t->v700) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
+        t->speed6F0 = tune->flightTime;
     } else {
         Vec4 dir;
         if (ComputeBallisticLaunchVelocity(tune->launchAngle, &b, &a, &dir, 0) == 0) {
@@ -405,7 +379,7 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
     sa->lifetime = tune->flightTime * D_00262A28[0];
     sb->point = a;
     if (LaunchChosenPoolObject(self->launchPool, 0) != 0) {
-        self->nextLaunchTime = g_gameTime + ((FollowTune*)self->followedObject->tuneObject)->launchInterval;
+        self->nextLaunchTime = g_gameTime + self->followedObject->tuneObject->launchInterval;
     }
 }
 
@@ -565,7 +539,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         Vec4 pos;
         Vec4 d;
         GetActiveSwitchedCollider();
-        EntryTableObject* table = (EntryTableObject*)self->followedObject->tuneObject;
+        EntryTableObject* table = self->followedObject->tuneObject;
         if (self->trailCountdown <= 0) {
             self->lookTarget = self->trailObject;
             FollowerTrail* t = (FollowerTrail*)self->trailObject;
@@ -600,7 +574,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         key = 0x2F0;
         break;
     case 2: {
-        switch (((EntryTableObject*)self->followedObject->tuneObject)->mode318) {
+        switch (self->followedObject->tuneObject->mode318) {
         default:
             key = 0x2F4;
             break;
@@ -644,13 +618,13 @@ void ClearCurrentTargetFollower(TargetFollower* follower)
 void InitEntryTableObject(EntryTableObject* self)
 {
     InitPlacedObject(self);
-    self->tune31C = 2.25f;
-    self->tune320 = 2.0f;
-    self->tune324 = 0.8f;
-    self->tune328 = 4.0f;
-    self->tune32C = 0.5f;
-    self->tune330 = 1000.0f;
-    self->tune334 = 2000.0f;
+    self->launchInterval = 2.25f;
+    self->flightTime = 2.0f;
+    self->speedChangeFraction = 0.8f;
+    self->endSpeedRatio = 4.0f;
+    self->launchAngle = 0.5f;
+    self->launchSpeed = 1000.0f;
+    self->dropSpeed = 2000.0f;
 }
 
 
@@ -729,7 +703,7 @@ void ResolveFollowableObjectLinks(FollowableObject* self)
     } else {
         self->anchor = (void*)FindFirstObjectByIdGathered(self->world, 2, 0x7E, self);
     }
-    self->tuneObject = (void*)FindFirstObjectById(self->world, 4, self->id7A8, self);
+    self->tuneObject = (EntryTableObject*)FindFirstObjectById(self->world, 4, self->id7A8, self);
 }
 
 extern TargetFollower* g_currentTargetFollower;

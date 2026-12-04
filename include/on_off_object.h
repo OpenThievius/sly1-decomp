@@ -70,7 +70,9 @@ struct OnOffObject : PlacedObject {
     f32 limitRampTime;      // 0x428: ramp of the limit branch
     f32 limitSpeed;         // 0x42C: the speed the limit branch asks for
     s32 axisMode;           // 0x430: -1 at construction
-    u8 pad434[0x440 - 0x434];
+    s32 snapsCamera;        // 0x434: nonzero: its camera controller snaps the camera when it starts
+    f32 zoomOverride;       // 0x438: the camera's zoom goal while its controller runs (0 for none)
+    f32 savedZoom;          // 0x43C: the zoom goal it replaced, given back when the controller stops
     s32 skipsGeometryPush;  // 0x440: nonzero: the camera is not pushed out of geometry
     PlacedObject* lookAtObject; // 0x444: an object the camera keeps its view toward
     u8 pad448[0x450 - 0x448];

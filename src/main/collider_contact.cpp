@@ -1069,15 +1069,14 @@ s32 AddSweptPartMeshContact(void* a0, void* a1, s32 a2, void* a3, void* a4, void
     s32 count = CollectTreeNodeSpans((TreeNode03*)a4, &((Collider*)a0)->v370, &((PlacedObject*)a0)->v140, 0, 2, (ColliderSpan*)recs);
     s32 idx = 0;
     if (count > 0) {
-        idx = (recs[0].p50 == 0);
+        idx = (recs[0].face50 == 0);
     }
     if (idx >= count) {
         return 0;
     }
-    void* p = recs[idx].p50;
-    // the object's class is not known
-    FindPartSupportPoint(a0, p, &v1, &v2, *(f32*)((u8*)p + 0x10));
-    CreatePooledContact(a0, a1, &v1, p, v2.x, 8, 0, p, a5);
+    MeshFace* face = recs[idx].face50;
+    FindPartSupportPoint(a0, face, &v1, &v2, face->dist);
+    CreatePooledContact(a0, a1, &v1, face, v2.x, 8, 0, face, a5);
     return 1;
 }
 

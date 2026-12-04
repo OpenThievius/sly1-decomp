@@ -102,7 +102,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
     StartAgent(self);
     SetWorldActiveFollower(self->world, self);
     ResolveObjectLinks(self, 3, g_muggshotBossStartLinks);
-    CreateSixEntryBlend(self, (PlayerBlendItem*)self->blendItems, &self->blendView);
+    CreateSixEntryBlend(self, self->blendItems, &self->blendView);
     self->stateClips[12].obj = (void*)self->blendView;
     self->walker = CreateStateWalker((StateGraph*)self->walkerGraph, 0, MUGGSHOT_STAGE_START, 0);
     for (n = 0; n < 3; n++)
@@ -498,7 +498,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         f32 heading = ArctangentOfRatio(self->m110.r[0].y, self->m110.r[0].x);
         f32 turn = __builtin_fabsf(WrapAngle(heading - self->heading));
         f32 k = g_unitRange.Clamp(((QuadraticCurve*)g_muggshotBossTurnBlendCurve)->Eval(turn));
-        SetPlayerBlendWeights(self->heading, weight * k, self, (PlayerBlendItem*)self->blendItems, self->blendView);
+        SetPlayerBlendWeights(self->heading, weight * k, self, self->blendItems, self->blendView);
         // One mover and one sequence variable for both objects: set twice, they are left to
         // global-alloc, which gives retail's v0 and a0 (docs/TOOLCHAIN.md, local-alloc).
         PoseSource* m;

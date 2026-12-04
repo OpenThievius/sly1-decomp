@@ -30,7 +30,7 @@
 #include "game_progress.h"
 #include "value_range.h"
 #include "object_finder.h"
-#include "walker_holder.h"
+#include "state_graph.h"
 #include "effect_spawner.h"
 #include "functions/flagged_object.h"
 #include "functions/matrix.h"
@@ -264,7 +264,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 v)
                     s32 n = self->lap + 1;
                     self->lap = n;
                     if (self->lapCount < n) {
-                        void* w = ((WalkerHolder*)FindFirstObjectById(self->world, 4, 0x42C, self))->walker;
+                        void* w = ((StateGraph*)FindFirstObjectById(self->world, 4, 0x42C, self))->walkers.head;
                         s32 key;
                         GetStateWalkerTargetKey((StateWalker*)w, &key);
                         if (key == -1) {

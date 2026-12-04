@@ -34,6 +34,7 @@
 #include "packet_writer.h"
 #include "game_progress.h"
 #include "screen_fade.h"
+#include "screen_element.h"
 #include "level_info.h"
 #include "identity_key.h"
 #include "strip_mesh.h"
@@ -53,7 +54,6 @@
 #include "functions/texture_upload.h"
 #include "functions/warp_menu.h"
 struct NodeAttachment;
-struct NodeOwner;
 struct Oscillator;
 
 
@@ -1359,7 +1359,7 @@ void StartAttachments(AttachmentBlock* self, PlacedObject* ctx)
             void* v = FindFirstObjectById(ctx->world, 0x104, n->targetId, ctx);
             if (v != 0)
             {
-                AttachNodeToOwner((NodeOwner*)v, ctx, (NodeAttachment*)n->attachment);
+                AttachNodeToOwner((Oscillator*)v, ctx, (NodeAttachment*)n->attachment);
             }
             n = n->next80;
         } while (n != 0);
@@ -1789,7 +1789,6 @@ struct PartStrip {
     s32 qwc;                // 0x18
     u8* addr;               // 0x1C
 };
-struct PartLight { u8 pad0[0x27C]; void* f27C; };
 struct DrawnModelPart {
     u8 pad0[0x10];
     f32 radius;             // 0x10
@@ -1807,7 +1806,7 @@ struct DrawnModelPart {
     s32 nstrips;            // 0x60
     PartStrip* strips;   // 0x64
     u8 pad68[4];
-    PartLight* light;    // 0x6C
+    HeldItemSparkle* sparkle; // 0x6C: the sparkle that has taken hold of its object (SetObjectTreeRecordsValue); its sprite lights the part
 };
 struct MeshRangeCache {
     s32 f00;                // 0x00
@@ -1992,10 +1991,10 @@ void DrawModelPart(PartDrawRequest* self)
     n300 = 0;
     n304 = 0;
     if (part->lit != 0) {
-        if (part->light != 0) {
+        if (part->sparkle != 0) {
             n304 = 1;
             n300 = 1;
-            lights[0] = part->light->f27C;
+            lights[0] = part->sparkle->sprite;
             b.center = self->center;
             b.mode = 4;
             b.lightCount = 2;

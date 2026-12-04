@@ -11,7 +11,6 @@ struct AnimCursor;
 struct AnimRecord;
 struct AnimatorParams;
 struct BaseObject;
-struct BriefEffectSource;
 struct BufferedStream;
 struct CappedWordList;
 struct ColorFade;
@@ -85,7 +84,7 @@ void GenerateSpawnSetupPair(s32 n, void* owner, SpawnSetup* first, SpawnSetup* s
 void SpawnEffectsFromRecord(s32 a, EffectSpawnerRecord* b, void* c);
 void SpawnEffectsAt(Quad16* self, Quad16* a1, s32 a2, SpawnTail* a3, SpawnBlock* a4, s32 a5, s32 a6);
 void BroadcastPointEvent(void* self, void* obj, f32 x);
-void SpawnBriefEffectAt(void* a0, BriefEffectSource* a1, f32 f);
+void SpawnBriefEffectAt(void* a0, PlacedObject* a1, f32 f);
 void AddRangeEntry(RangeEmitter* self, s32 a1, s32 a2, f32 f12, f32 f13, f32 f14, f32 f15, void* owner);
 void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
 void TurnMatrixBySpin(EffectSpinRecord* spin, f32 dt, f32* out);
