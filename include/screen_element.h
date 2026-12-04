@@ -422,9 +422,9 @@ extern CounterCaption g_keyCountCaption;    // D_00217ED0
 extern CounterCaption g_coinCountCaption;    // D_00217F20
 extern CounterCaption g_pairControllerCountCaption;    // D_00217F70
 extern CounterCaption g_gaugeAmountCaption;    // D_00217FC0
-extern CounterCaption g_pathFollowerFirstCountCaption;    // D_002180B0
-extern CounterCaption D_0026D848;    // D_00218010
-extern CounterCaption g_pathFollowerSecondCountCaption;    // D_00218060
+extern CounterCaption g_raceLapCaption;    // D_002180B0
+extern CounterCaption g_nitroCountCaption;    // D_00218010
+extern CounterCaption g_racePlaceCaption;    // D_00218060
 extern CounterCaption g_hitCountCaptionA;    // D_00218100
 extern CounterCaption g_hitCountCaptionB;    // D_00218150
 extern GaugeBar g_gaugeBarElement;    // D_002182E0

@@ -4,9 +4,9 @@ void HandlePathFollowerActivation(PathFollower* self, void* v)
 {
     HandleSwitchedColliderActivation(self, v);
     if (v != 0) {
-        u8* a = (u8*)&g_pathFollowerFirstCountCaption;
-        *(void**)(D_0026DAAC) = (u8*)self + 0x858;
-        u8* b = (u8*)&g_pathFollowerSecondCountCaption;
+        u8* a = (u8*)&g_raceLapCaption;
+        *(void**)(g_nitroCountCaptionTarget) = (u8*)self + 0x858;
+        u8* b = (u8*)&g_racePlaceCaption;
         *(void**)(a + 0x574) = (u8*)self + 0xB00;
         *(void**)(a + 0x578) = (u8*)self + 0xB04;
         *(void**)(b + 0x574) = (u8*)self + 0xB08;

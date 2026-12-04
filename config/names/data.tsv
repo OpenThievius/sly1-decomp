@@ -67,8 +67,9 @@ D_00217ED0	g_keyCountCaptionMethods	the counter-caption table InstallScreenEleme
 D_00217F20	g_coinCountCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_coinCountCaption
 D_00217F70	g_pairControllerCountCaptionMethods	plain-caption table InstallScreenElements stores in g_pairControllerCountCaption
 D_00217FC0	g_gaugeAmountCaptionMethods	plain-caption table object_pool.cpp stores in g_gaugeAmountCaption
-D_00218060	g_pathFollowerSecondCountCaptionMethods	plain-caption table InstallScreenElements stores in g_pathFollowerSecondCountCaption
-D_002180B0	g_pathFollowerFirstCountCaptionMethods	plain-caption table InstallScreenElements stores in g_pathFollowerFirstCountCaption
+D_00218010	g_nitroCountCaptionMethods	the counter-caption table InstallScreenElements (object_pool.cpp) stores in g_nitroCountCaption
+D_00218060	g_racePlaceCaptionMethods	plain-caption table InstallScreenElements stores in g_racePlaceCaption
+D_002180B0	g_raceLapCaptionMethods	plain-caption table InstallScreenElements stores in g_raceLapCaption
 D_00218100	g_hitCountCaptionAMethods	plain-caption table InstallScreenElements stores in g_hitCountCaptionA
 D_00218150	g_hitCountCaptionBMethods	plain-caption table InstallScreenElements stores in g_hitCountCaptionB
 D_002181A0	g_gaugeColliderCaptionMethods	plain-caption table InstallScreenElements stores in g_gaugeColliderCaption
@@ -1210,8 +1211,10 @@ D_0026CBC8	g_keyCountCaption	screen element 5, the counter caption InitCounterCa
 D_0026CE48	g_coinCountCaption	screen element 6, the counter caption InitCounterCaption points at g_saveData->coins; SetCoinPickupState shows it when a coin is picked up and CollectCoin sets its done callback to the charm or life the 100th coin buys
 D_0026D0C8	g_pairControllerCountCaption	caption PairController sets in state 2: target=&self->f3C4, limit=&self->limit3B8, shown by ShowPairControllerElement when the menus are clear
 D_0026D348	g_gaugeAmountCaption	a plain caption (CounterCaption) whose target counter HandleGaugeManagerNotification points at the gauge manager's amount and HandleGaugeColliderNotification at the gauge collider's +0x680
-D_0026D5C8	g_pathFollowerFirstCountCaption	caption HandlePathFollowerActivation points at the follower's 0xB00 count and 0xB04 limit, shown and hidden by world.cpp
-D_0026DAC8	g_pathFollowerSecondCountCaption	caption HandlePathFollowerActivation points at the follower's 0xB08 count and 0xB0C limit
+D_0026D5C8	g_raceLapCaption	screen element 9: HandlePathFollowerActivation points it at the race vehicle's lap out of its lap count; shown and hidden by world.cpp
+D_0026D848	g_nitroCountCaption	screen element 10, the counter caption HandlePathFollowerActivation points at the race vehicle's nitros (through g_nitroCountCaptionTarget)
+D_0026DAAC	g_nitroCountCaptionTarget	g_nitroCountCaption's target word (CounterCaption::target at +0x264, given its own label by the split); HandlePathFollowerActivation stores &PathFollower::nitros in it
+D_0026DAC8	g_racePlaceCaption	screen element 11: HandlePathFollowerActivation points it at the race vehicle's place out of the number of racers
 D_0026DD48	g_hitCountCaptionA	caption StartHitCountCollider points at self+0x690 (hit count) with limit D_00274A40; shown by hit_count_collider.cpp
 D_0026DFC8	g_hitCountCaptionB	caption StartHitCountCollider points at self+0x694 with rate 4.0; shown with g_hitCountCaptionA
 D_0026E248	g_gaugeBarElement	the screen element of t217d.h that is a filled bar following a value and flashing a letter (GaugeBar), shown and hidden by SetElementStackState
@@ -1468,15 +1471,15 @@ D_002751A0	g_standInRotationTurn	vector (0, 2.5, 0, 0) StepStandIn scales by the
 D_002751B0	g_standInPositionTurn	vector (0, 7.5, 0, 0) StepStandIn scales by the age curve for the turn argument of SteerColliderTowardPosition
 D_002751C0	g_standInAgeCurve	quadratic curve (0, 4, 0) StepStandIn evaluates at the time since f690 and limits to g_unitRange; the result scales the three steering vectors
 D_002751D0	g_pathLookAhead	850.0 added to the follower's progress f83C along its curve when AdvancePathFollowerAlongPath and ComputePathFollowerHeadingTarget sample the curve's position and tangent
-D_002751D8	g_pathFollowerRampTime	1.25 divisor of the time since f854 in StepPathFollower (argument of the lean, grip and acceleration curves) and EmitPathFollowerWheelParticles (argument of its fade curve)
-D_002751DC	g_lapCountCooldown	world.cpp path follower input counts a lap only if more than this long (0.75 s) since lapTime
-D_002751E0	g_leanCurve	quadratic curve (1.35, 0, -0.35) StepPathFollower evaluates at the ramp fraction lap, clamped by g_leanRange, times f85C for the lean
+D_002751D8	g_nitroBoostTime	1.25 seconds: how long a nitro's boost lasts; StepPathFollower and EmitPathFollowerWheelParticles divide the time since nitroTime by it
+D_002751DC	g_nitroCooldown	0.75 seconds: ControlPathFollower lets a vehicle use another nitro only this long after the last (nitroTime)
+D_002751E0	g_leanCurve	quadratic curve (1.35, 0, -0.35) StepPathFollower evaluates at the nitro boost's progress (time since nitroTime over g_nitroBoostTime), clamped by g_leanRange, times f85C for the lean
 D_002751F0	g_leanRange	range (1, 1.35) clamp of g_leanCurve in StepPathFollower; its [1] also caps the tilt
-D_00275200	g_gripScaleCurve	quadratic curve (1.5, 0, -0.5) StepPathFollower evaluates at lap, clamped by g_gripScaleRange, to scale the traction limit
-D_00275210	g_gripScaleRange	range (1, 1.5) clamp of g_gripScaleCurve in StepPathFollower
+D_00275200	g_nitroGripCurve	quadratic curve (1.5, 0, -0.5) of the boost's progress: StepPathFollower scales the vehicle's traction limit by it (1.5 times right after a nitro, back to 1 at the end), clamped by g_nitroGripRange
+D_00275210	g_nitroGripRange	range (1, 1.5) clamp of g_nitroGripCurve in StepPathFollower
 D_00275220	g_maxAccelCurve	quadratic curve (9000, 0, -9000) StepPathFollower evaluates at lap, limited by g_maxAccelRange, for the acceleration cap used in ClampVectorLength
 D_00275230	g_maxAccelRange	range (0, 9000) limit of g_maxAccelCurve in StepPathFollower
-D_00275240	g_pathFollowerFadeCurve	quadratic curve (1, -1, 0) EmitPathFollowerWheelParticles evaluates at the time fraction since f854 and clamps to g_unitRange to fade fB14's value at +0x334 to zero (then calls the descriptor's m03)
+D_00275240	g_nitroEffectFadeCurve	quadratic curve (1, -1, 0) of the boost's progress: EmitPathFollowerWheelParticles fades the nitro effect object (PathFollower::nitroEffect) with it
 D_00275290	g_pathFollowerInitV620	vector (0, 1, 0, 0) InitPathFollower copies into v620
 D_002752A0	g_pathFollowerLinks	20 ObjectLink records StartPathFollower resolves with ResolveObjectLinks(self, 0x14, ...) into the slot fields (four per wheel-slot kind, then fields at 0xB14 to 0xB4C)
 D_00275390	g_uprightSteerDelay	1.0: StepPathFollower steers toward upright (SteerColliderTowardRotation) only when the time since f850 exceeds it

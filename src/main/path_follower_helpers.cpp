@@ -54,8 +54,8 @@ struct ScatterController;
 // A quadratic by its three coefficients (func_001D8E40, func_001D9678).
 #include "quadratic_curve.h"
 
-extern float g_pathFollowerRampTime;
-extern float g_pathFollowerFadeCurve[4];
+extern float g_nitroBoostTime;
+extern float g_nitroEffectFadeCurve[4];
 
 f32 g_wheelParticleTurnRange[2] = { 0.400000006f, 0.800000012f };
 f32 g_wheelParticleTurnRangeWorld3[2] = { 0.0500000007f, 0.300000012f };
@@ -99,16 +99,16 @@ struct WheelSpawn {
 
 typedef void (*EmitFn)(PathEmitter* self, WheelEmit* rec);
 
-// The wheels' particles: the lap timer's fade, then for each wheel the emitters of its two
+// The wheels' particles: the nitro effect's fade over the boost, then for each wheel the emitters of its two
 // spawn counts (the first with a random turn and tilt, the second plain).
 void EmitPathFollowerWheelParticles(PathFollower* self)
 {
-    if (self->lapObject != 0) {
-        f32 t = (g_gameTime - self->lapTime) / g_pathFollowerRampTime;
-        // the lap object (class 0x22) is read at 0x334, inside Collider::invInertia: its role there is not known
-        *(f32*)((u8*)self->lapObject + 0x334) = g_unitRange.Clamp(((QuadraticCurve*)g_pathFollowerFadeCurve)->Eval(t));
-        BaseObject* o = self->lapObject;
-        // the same word of the lap object (role not known)
+    if (self->nitroEffect != 0) {
+        f32 t = (g_gameTime - self->nitroTime) / g_nitroBoostTime;
+        // the nitro effect (class 0x22) is written at 0x334, inside Collider::invInertia: its role there is not known
+        *(f32*)((u8*)self->nitroEffect + 0x334) = g_unitRange.Clamp(((QuadraticCurve*)g_nitroEffectFadeCurve)->Eval(t));
+        BaseObject* o = self->nitroEffect;
+        // the same word of the nitro effect (role not known)
         if (*(f32*)((u8*)o + 0x334) == 0.0f) {
             ((void (*)(BaseObject*))o->desc->m03)(o);
         }
@@ -195,15 +195,14 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
     }
 }
 
-// Counts one lap off: stamps the lap time with the game time, decreases the laps left and calls
-// slot 2 of the lap object if there is one.
-void CountDownPathFollowerLap(PathFollower* self)
+// Spends a nitro: its boost starts now (nitroTime) and its effect object is started (slot 2).
+void UseNitro(PathFollower* self)
 {
-    self->lapTime = g_gameTime;
-    self->lapsLeft = self->lapsLeft - 1;
-    BaseObject* s = self->lapObject;
-    if (s != 0) {
-        s->desc->m02(s);
+    self->nitroTime = g_gameTime;
+    self->nitros = self->nitros - 1;
+    BaseObject* effect = self->nitroEffect;
+    if (effect != 0) {
+        effect->desc->m02(effect);
     }
 }
 

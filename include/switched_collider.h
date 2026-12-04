@@ -1113,8 +1113,8 @@ struct PathFollower : SwitchedCollider {
     PathCurveObject* sidePath; // 0x848: the curve it keeps its side offset on (func_001D87C8)
     f32 sidePathTime;       // 0x84C: the time on f848 found nearest (func_001D87C8)
     f32 uprightTime;        // 0x850: the clock when it last stood upright
-    f32 lapTime;            // 0x854: the clock of the last lap count
-    s32 lapsLeft;           // 0x858
+    f32 nitroTime;          // 0x854: the clock when it last used a nitro (UseNitro); its boost lasts g_nitroBoostTime
+    s32 nitros;             // 0x858: the nitros it holds, at most 99 (NitroPickup adds them, UseNitro spends them)
     f32 pace;               // 0x85C: the share of the top speed it keeps
     f32 paceTarget;         // 0x860
     f32 paceChangeTime;     // 0x864: the clock when the pace target is chosen again
@@ -1130,7 +1130,7 @@ struct PathFollower : SwitchedCollider {
     s32 place;              // 0xB08: its place among the followers
     s32 placeCount;         // 0xB0C: the number of followers when place was counted
     f32 placeChangeTime;    // 0xB10: -10.0 at reset (func_001DB290)
-    BaseObject* lapObject;  // 0xB14
+    BaseObject* nitroEffect; // 0xB14: a class 0x22 object faded out over a nitro's boost and started on each (UseNitro) [inference: the boost's flame]
     PathEmitter* firstEmitter; // 0xB18: the wheels' first emitter (func_001D8E40)
     PathEmitter* secondEmitter; // 0xB1C: the second
     u8 padB20[0xB28 - 0xB20];

@@ -128,7 +128,7 @@ void SetListLinkOffset(ObjectList* self, s32 offset);
 void UpdateColliderBounds(Collider* self);
 void ExpandColliderBoundsBySphere(void* self, void* p, f32 f);
 
-extern u8 D_0026DAAC[];
+extern u8 g_nitroCountCaptionTarget[];
 
 void SetWorldActiveFollower(World* self, void* v);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
@@ -416,7 +416,7 @@ void UpdatePathFollower(PathFollower* self, f32 t)
 }
 
 extern s32 g_movieChecksumFailed;
-extern float g_lapCountCooldown;
+extern float g_nitroCooldown;
 extern s32 D_002751D4;
 
 // The pad's control of a path follower: its heading from the stick, its pace in mode 2 and the
@@ -435,12 +435,13 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
         if (g_movieChecksumFailed != 0) {
             self->targetSpeed = self->targetSpeed * 0.4f;
         }
-        if ((pad->flags & 0x80) != 0) {
-            ClearPadPressedBits(pad, 0x80);
+        if ((pad->flags & PAD_BUTTON_SQUARE) != 0) {
+            ClearPadPressedBits(pad, PAD_BUTTON_SQUARE);
             switch (self->kind) {
             case 0:
-                if (self->lapsLeft > 0 && g_lapCountCooldown < g_gameTime - self->lapTime) {
-                    CountDownPathFollowerLap(self);
+                // Square spends a nitro, at most one per g_nitroCooldown; with none, a refusal sound.
+                if (self->nitros > 0 && g_nitroCooldown < g_gameTime - self->nitroTime) {
+                    UseNitro(self);
                     StartSoundEffect(0x5A, 0, 0, 0, 0.0f, 0.0f, 2.0f, -0.25f, 0.0f, 0, 0);
                 } else {
                     StartSoundEffect(0x73, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
@@ -546,13 +547,13 @@ void UpdatePathFollowerScreenElements(PathFollower* self)
         break;
     }
     if (a != 0) {
-        D_0026D848.vt->show(&D_0026D848);
-        g_pathFollowerFirstCountCaption.vt->show(&g_pathFollowerFirstCountCaption);
-        g_pathFollowerSecondCountCaption.vt->show(&g_pathFollowerSecondCountCaption);
+        g_nitroCountCaption.vt->show(&g_nitroCountCaption);
+        g_raceLapCaption.vt->show(&g_raceLapCaption);
+        g_racePlaceCaption.vt->show(&g_racePlaceCaption);
     } else {
-        D_0026D848.vt->hide(&D_0026D848);
-        g_pathFollowerFirstCountCaption.vt->hide(&g_pathFollowerFirstCountCaption);
-        g_pathFollowerSecondCountCaption.vt->hide(&g_pathFollowerSecondCountCaption);
+        g_nitroCountCaption.vt->hide(&g_nitroCountCaption);
+        g_raceLapCaption.vt->hide(&g_raceLapCaption);
+        g_racePlaceCaption.vt->hide(&g_racePlaceCaption);
     }
     if (b != 0) {
         g_firstTallyCaption.vt->show(&g_firstTallyCaption);
@@ -808,16 +809,16 @@ void CapturePathFollowerPose(PathFollower* self, ColliderPose* pose)
     CaptureColliderPose(self, pose);
 }
 
-// After the base handling, an activation points the two count captions at the follower's lap
-// and place counters and makes it the world's active follower; a deactivation puts a follower
-// in mode 2 back to mode 0.
+// After the base handling, an activation points the race captions at the vehicle's nitros, lap and
+// place and makes it the world's active follower; a deactivation puts a follower in mode 2 back to
+// mode 0.
 void HandlePathFollowerActivation(PathFollower* self, void* v)
 {
     HandleSwitchedColliderActivation(self, v);
     if (v != 0) {
-        CounterCaption* a = &g_pathFollowerFirstCountCaption;
-        *(void**)(D_0026DAAC) = (u8*)&self->lapsLeft;
-        CounterCaption* b = &g_pathFollowerSecondCountCaption;
+        CounterCaption* a = &g_raceLapCaption;
+        g_nitroCountCaption.target = &self->nitros;
+        CounterCaption* b = &g_racePlaceCaption;
         a->target = &self->lap;
         a->limit = &self->lapCount;
         b->target = &self->place;
@@ -948,8 +949,8 @@ void ResetPathFollower(PathFollower* self)
 {
     self->lap = 1;
     self->currentMarker = self->firstMarker;
-    self->lapsLeft = 0;
-    self->lapTime = -10.0f;
+    self->nitros = 0;
+    self->nitroTime = -10.0f;
     self->paceChangeTime = -10.0f;
     self->pushedTime = -10.0f;
     self->placeChangeTime = -10.0f;

@@ -156,15 +156,15 @@ float g_standInPositionTurn[4] = {0.0f, 7.5f, 0.0f, 0.0f};
 float g_standInAgeCurve[4] = {0.0f, 4.0f, 0.0f, 0.0f};
 float g_pathLookAhead = 850.0f;
 s32 D_002751D4 = 60;
-float g_pathFollowerRampTime = 1.25f;
-float g_lapCountCooldown = 0.75f;
+float g_nitroBoostTime = 1.25f;
+float g_nitroCooldown = 0.75f;
 float g_leanCurve[4] = {1.35000002f, 0.0f, -0.349999994f, 0.0f};
 float g_leanRange[4] = {1.0f, 1.35000002f, 0.0f, 0.0f};
-float g_gripScaleCurve[4] = {1.5f, 0.0f, -0.5f, 0.0f};
-float g_gripScaleRange[4] = {1.0f, 1.5f, 0.0f, 0.0f};
+float g_nitroGripCurve[4] = {1.5f, 0.0f, -0.5f, 0.0f};
+float g_nitroGripRange[4] = {1.0f, 1.5f, 0.0f, 0.0f};
 float g_maxAccelCurve[4] = {9000.0f, 0.0f, -9000.0f, 0.0f};
 float g_maxAccelRange[4] = {0.0f, 9000.0f, 0.0f, 0.0f};
-float g_pathFollowerFadeCurve[4] = {1.0f, -1.0f, 0.0f, 0.0f};
+float g_nitroEffectFadeCurve[4] = {1.0f, -1.0f, 0.0f, 0.0f};
 f32 D_00275250[16] = {
     1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f,
     1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f
@@ -798,11 +798,11 @@ void StartPathFollower(PathFollower* self)
 }
 
 extern f32 g_gameClock[];
-extern float g_pathFollowerRampTime;
+extern float g_nitroBoostTime;
 extern float g_leanCurve[];
 extern float g_leanRange[];
-extern float g_gripScaleCurve[];
-extern float g_gripScaleRange[];
+extern float g_nitroGripCurve[];
+extern float g_nitroGripRange[];
 extern float g_maxAccelCurve[];
 extern float g_maxAccelRange[];
 extern float g_uprightSteerDelay;
@@ -939,9 +939,11 @@ void StepPathFollower(PathFollower* self, f32 dt)
     }
     self->drive = drive;
     f32 grip = self->activeZone != 0 ? self->activeZone->grip : self->grip;
-    f32 lap = (g_gameClock[1] - self->lapTime) / g_pathFollowerRampTime;
+    // For g_nitroBoostTime after a nitro the traction limit is raised (and the lean below follows
+    // the same progress).
+    f32 boost = (g_gameClock[1] - self->nitroTime) / g_nitroBoostTime;
     f32 limit = g_gripLimitCap <? grip * sum / self->mass;
-    f32 w = ((ValueRange*)g_gripScaleRange)->Clamp(((QuadraticCurve*)g_gripScaleCurve)->Eval(lap));
+    f32 w = ((ValueRange*)g_nitroGripRange)->Clamp(((QuadraticCurve*)g_nitroGripCurve)->Eval(boost));
     if (1.0f < self->pace) {
         w *= self->pace * self->pace;
     }
@@ -975,7 +977,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     Vu0::Q(torque2) = Vu0::Rotate(self->rot, Vu0::Q(c));
     limit -= __builtin_fabsf(inertia);
     AddColliderTorque(self, &torque2);
-    f32 lean = ((ValueRange*)g_leanRange)->Clamp(((QuadraticCurve*)g_leanCurve)->Eval(lap)) * self->pace;
+    f32 lean = ((ValueRange*)g_leanRange)->Clamp(((QuadraticCurve*)g_leanCurve)->Eval(boost)) * self->pace;
     f32 tilt = (g_leanRange[1] <? lean) / self->pace;
     Vec4 heading;
     ComputePolarOffset((Vec3*)&heading, self->targetHeading, 1.0f, 0.0f);
@@ -991,7 +993,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
     }
     Vu0::Q(want) = Vu0::FromFloats(speed, 0.0f, 0.0f);
     Vu0::Q(want) = Vu0::RotateUntied(roll, Vu0::Q(want));
-    f32 maxAccel = ((ValueRange*)g_maxAccelRange)->Limit(((QuadraticCurve*)g_maxAccelCurve)->Eval(lap));
+    f32 maxAccel = ((ValueRange*)g_maxAccelRange)->Limit(((QuadraticCurve*)g_maxAccelCurve)->Eval(boost));
     Vec4 delta;
     Vec4 world;
     Vec4 clamped;
