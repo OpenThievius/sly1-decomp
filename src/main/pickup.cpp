@@ -702,7 +702,7 @@ void CollectPickupNearPlayer(Pickup* self)
                     self->desc02()->m2F(self, PICKUP_STATE_COLLECTED);
                     return;
                 }
-                if ((GetUsableVaultRewards() & VAULT_REWARD_COIN_MAGNET) != 0 && IsObjectOfKind(self, 0x58) != 0) {
+                if ((GetUsableVaultRewards() & VAULT_REWARD_COIN_MAGNET) != 0 && IsObjectOfKind(self, PICKUP_CLASS_COIN) != 0) {
                     ComputeObjectMotionInFrame(d->trackedObject, 0, &d->trackedObject->v140, &p0, 0, 0, 0);
                     ComputeObjectMotionInFrame(self, 0, pos, &p1, 0, 0, 0);
                     u128 dd = Vu0::Sub(Vu0::Q(self->v140), Vu0::Q(d->trackedObject->v140));
@@ -1099,7 +1099,7 @@ void AwardLuckyCharm(World* world)
     s32 maxCharms;
     s32 charms;
 
-    if (GatherFreePickups(world, 0x56, 1, (Pickup**)&charm) == 0) {
+    if (GatherFreePickups(world, PICKUP_CLASS_LUCKY_CHARM, 1, (Pickup**)&charm) == 0) {
         save = g_saveData;
         maxCharms = GetMaxLuckyCharms();
         charms = save->luckyCharms + 1;
@@ -1485,7 +1485,7 @@ void RemoveLuckyCharmPickups(World* world)
     Pickup* pickup = (Pickup*)world->pickupList.head;
     if (pickup == 0) return;
     do {
-        if (IsObjectOfKind(pickup, 0x56) != 0) {
+        if (IsObjectOfKind(pickup, PICKUP_CLASS_LUCKY_CHARM) != 0) {
             pickup->desc02()->m2F(pickup, PICKUP_STATE_GONE);
         }
         pickup = pickup->nextPickup;

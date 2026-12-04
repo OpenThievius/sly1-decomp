@@ -1018,7 +1018,7 @@ D_00263E84	g_jumpApexHeight	245: ComputePlayerJumpVelocity (kinds 0 and 2) aims 
 D_00263E88	g_jumpKind3SpeedBase	900: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 3
 D_00263E8C	g_jumpKind4SpeedBase	800: ComputePlayerJumpVelocity z = it * sqrt(gravityScale) for jumpKind 4
 D_00263EC0	g_probeSegmentEndpoints	22 points (11 pairs) TestProbeSegmentsAgainstColliders transforms by the probe matrix two at a time (player_state2.cpp 467)
-D_0026402C	g_kind58SearchRadius	the larger range used instead when an ancestor of the object is of kind 0x58 (player_state2.cpp 751)
+D_0026402C	g_coinSearchRadius	the larger range used in place of D_00264028 when an ancestor of the object is a coin (PICKUP_CLASS_COIN, player_state2.cpp)
 D_00264088	g_pointObjects	the list head RegisterPointObject and UnregisterPointObject append to and unlink from for the 0x80 class (ClearPointObjectList empties it)
 D_00264098	g_triangleGroupGrey	the colour (0xBF, 0xBF, 0xBF, 0x7F) DrawTriangleGroups gives the groups of kinds 3 and 4
 D_002640A0	g_triangleGroupBlue	the colour (0x00, 0x87, 0xFF, 0x7F) DrawTriangleGroups gives the other groups

@@ -2125,7 +2125,7 @@ void ScatterRandomCoins(void* unused, s32 a, s32 b, void* c)
 {
     s32 r = RandomIntInRange(a, b);
     if (r != 0) {
-        ScatterPickups(g_currentWorld, 0x58, (Vec4*)c, r, 0);
+        ScatterPickups(g_currentWorld, PICKUP_CLASS_COIN, (Vec4*)c, r, 0);
     }
 }
 

@@ -1027,7 +1027,7 @@
 #define g_jumpKind3SpeedBase                              D_00263E88
 #define g_jumpKind4SpeedBase                              D_00263E8C
 #define g_probeSegmentEndpoints                           D_00263EC0
-#define g_kind58SearchRadius                              D_0026402C
+#define g_coinSearchRadius                                D_0026402C
 #define g_pointObjects                                    D_00264088
 #define g_triangleGroupGrey                               D_00264098
 #define g_triangleGroupBlue                               D_002640A0

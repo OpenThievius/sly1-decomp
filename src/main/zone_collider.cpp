@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "pickup.h"
 #include "asm_functions.h"
 #include "flag_table.h"
 #include "asm_func.h"
@@ -377,14 +378,14 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 if ((u32)(e->kind - 2) < 2) {
                     node->desc02()->m20(node, (Vec4*)g_zeroVector);
                     node->desc02()->m21(node, (Vec4*)g_zeroVector);
-                } else if (IsObjectOfKind(node, 0x2E) || IsObjectOfKind(node, 0x55)) {
+                } else if (IsObjectOfKind(node, 0x2E) || IsObjectOfKind(node, PICKUP_CLASS_PICKUP)) {
                     Mat3 m;
                     RotateMatrixUpright(&node->rot, 0, &m);
                     node->desc02()->m1E(node, &m);
                     node->desc02()->m21(node, (Vec4*)g_zeroVector);
                     if (IsObjectOfKind(node, 0x2E)) {
                         SetColliderAnchors(node, 0, 0, 3, 0);
-                    } else if (IsObjectOfKind(node, 0x59)) {
+                    } else if (IsObjectOfKind(node, PICKUP_CLASS_TREASURE_KEY)) {
                         node->desc02()->m2F(node, 1);
                     } else {
                         node->desc02()->m2F(node, 3);

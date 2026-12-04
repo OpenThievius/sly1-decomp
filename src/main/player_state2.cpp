@@ -3,6 +3,7 @@
 // UpdatePlayerInAir) with its ledge contacts and jump velocities, then the point objects' list.
 // Its name is ours, after the player's mode 2, which holds nearly all of its code.
 #include "common.h"
+#include "pickup.h"
 #include "player_state.h"
 #include "asm_functions.h"
 #include "point_object.h"
@@ -101,7 +102,7 @@ Vec4 g_probeSegmentEndpoints[22] = {
 f32 D_00264020 = 60.0f;
 f32 D_00264024 = 70.0f;
 f32 D_00264028 = 300.0f;
-f32 g_kind58SearchRadius = 500.0f;
+f32 g_coinSearchRadius = 500.0f;
 f32 D_00264030 = 1000.0f;
 f32 D_00264034 = 3000.0f;
 f32 D_00264038[2] = { -150.0f, 150.0f };
@@ -768,8 +769,8 @@ void CollectPlayerHoldQueries(Player* self)
             if ((p->desc->flags & 2) && (((Collider*)p)->flags538 & ((u64)0x8000 << 47))) {
                 goto next;
             }
-            if (IsObjectOfKind(p, 0x58)) {
-                range = g_kind58SearchRadius;
+            if (IsObjectOfKind(p, PICKUP_CLASS_COIN)) {
+                range = g_coinSearchRadius;
             }
         }
         GetObjectWorldPosition(n, &pos);

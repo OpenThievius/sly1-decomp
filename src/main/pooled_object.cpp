@@ -12,6 +12,7 @@
 // sequence is nearly as large, and none of its families names the whole.
 #include "listed_collision_part.h"
 #include "common.h"
+#include "pickup.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "chicken_hunt.h"
@@ -1939,7 +1940,7 @@ void DropRewardPickups(AssistController* self, void* p, s32 n, s32 keepCountdown
             self->dropsUntilBonus--;
         }
         if (n > 0) {
-            ScatterPickups(g_currentWorld, 0x58, (Vec4*)p, n, 0);
+            ScatterPickups(g_currentWorld, PICKUP_CLASS_COIN, (Vec4*)p, n, 0);
         } else {
             if (self->dropsUntilLife < 0) {
                 if (g_currentLevel->extraLifeMeter != 0.0f) {
@@ -1966,7 +1967,7 @@ void DropRewardPickups(AssistController* self, void* p, s32 n, s32 keepCountdown
             done:;
             }
             if (did) {
-                ScatterPickups(g_currentWorld, 0x57, (Vec4*)p, 1, 0);  // an extra life (ExtraLifePickup)
+                ScatterPickups(g_currentWorld, PICKUP_CLASS_EXTRA_LIFE, (Vec4*)p, 1, 0);
             } else {
                 s32 a, b;
                 if (self->dropsUntilBonus < 0) {
@@ -1978,7 +1979,7 @@ void DropRewardPickups(AssistController* self, void* p, s32 n, s32 keepCountdown
                     b = self->coinsMax;
                 }
                 n = RandomIntInRange(a, b);
-                if (n) ScatterPickups(g_currentWorld, 0x58, (Vec4*)p, n, 0);
+                if (n) ScatterPickups(g_currentWorld, PICKUP_CLASS_COIN, (Vec4*)p, n, 0);
             }
         }
     }
