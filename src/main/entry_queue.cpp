@@ -508,7 +508,6 @@ void AdvanceEntryQueue(EntryQueue* self)
         self->pendingEntry = 0;
 }
 
-struct TargetCand;
 extern f32 g_gameTime;
 extern f32 g_pathProbeDistance;
 
@@ -562,7 +561,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
             if (p->state == 2 && o != 0) {
                 if ((p->subState == 2 && g_entrySubState2Delay < g_gameTime - p->subStateStartTime) || (p->subState == 3 && g_entrySubState3Delay < g_gameTime - p->subStateStartTime)) {
                     if (IsObjectOfKind(o, 0x81) || IsObjectOfKind(o, 0x71) || IsObjectOfKind(o, 0x6F) || IsObjectOfKind(o, 0x7F) || IsObjectOfKind(o, 0x70) || IsObjectOfKind(o, 0x76)) {
-                        SetPlayerState(p, 2, ChoosePlayerTargetByCost(p, (TargetCand*)o));
+                        SetPlayerState(p, 2, ChoosePlayerTargetByCost(p, o));
                     }
                 }
             }

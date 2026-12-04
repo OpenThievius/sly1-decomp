@@ -41,6 +41,6 @@ void StepListedCollisionPart(ListedCollisionPart* self, f32 t);
 void SetPooledObjectPlayerHold(PooledObject* self, s32 v);
 s32 CountHeldPooledChildren(PlacedObject* self);
 void* FindEarliestPooledChild(PlacedObject* self);
-void FindRingPointTowardCollider(PlacedObject* self, Vec4* out, f32* angleOut);
+void FindRingPointTowardCollider(ListedCollisionPart* self, Vec4* out, f32* angleOut);
 
 #endif

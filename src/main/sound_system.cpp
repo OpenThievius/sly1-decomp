@@ -1539,12 +1539,11 @@ void SetObjectLinkId(IdLinkedObject* self, s32 v)
     self->linkId = v;
 }
 
-// Initialiser of class 0x81: the object's defaults, with a distance field set to the largest
-// float.
+// Initialiser of class 0x81: the object's defaults, with no height limit (the largest float).
 void InitListedPointObject(ListedPointObject* self)
 {
     InitObject(self);
-    self->f58 = 3.4028235e38f;
+    self->maxHeightAbove = 3.4028235e38f;
 }
 
 // Registers a class 0x81 object and also adds it to the world's list at 0x1C84.
@@ -1561,11 +1560,11 @@ void UnregisterListedPointObject(ListedPointObject* self)
     RemoveFromList(&self->world->list1C84, self);
 }
 
-// Copy for class 0x81: copies the object's data but keeps the object's own list bits.
+// Copy for class 0x81: copies the object's data but keeps the object's own list link.
 void CopyListedPointObject(ListedPointObject* self, ListedPointObject* src)
 {
-    KeptBits saved;
-    saved = self->keep;
+    PointObjectLink saved;
+    saved = self->link;
     CopyObjectData(self, src);
-    self->keep = saved;
+    self->link = saved;
 }

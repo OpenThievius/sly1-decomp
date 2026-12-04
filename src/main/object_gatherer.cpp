@@ -1332,14 +1332,14 @@ void StartC71Object(C71* obj)
         obj->target = FindFirstObjectById(obj->world, 4, obj->targetId, obj);
 }
 
-// Copies the object's data but keeps this object's own bits at keep.
+// Copies the object's data but keeps this object's own list link.
 void CopyC71Object(C71* self, C71* src)
 {
-    PathCurveKeptBits tmp;
+    PathCurveObjectLink tmp;
 
-    tmp = self->keep;
+    tmp = self->link;
     CopyObjectData(self, src);
-    self->keep = tmp;
+    self->link = tmp;
 }
 
 // Initialises the collider with idle times 0.5 to 1.0, the next sound time drawn at random around

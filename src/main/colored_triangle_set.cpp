@@ -68,12 +68,12 @@ union Quad128Floats {
 
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 a, f32 b, f32 c, f32 d);
 
-// Copies the object's data but keeps its own bits (the keep field).
+// Copies the object's data but keeps its own list link.
 void CopyPointObject(TargetFindingPoint* self, TargetFindingPoint* src)
 {
-    KeptBits tmp = self->keep;
+    PointObjectLink tmp = self->link;
     CopyObjectData(self, src);
-    self->keep = tmp;
+    self->link = tmp;
 }
 
 // Starts the object and finds its target object by id (lookup mode 0x104) unless it has none.

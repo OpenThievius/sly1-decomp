@@ -16,9 +16,11 @@ struct TextPointObject;
 
 struct __attribute__((aligned(16))) ObjectPoint { f32 x, y, z, w; };
 
-// Eight bytes that 0x7F, 0x80 and 0x81 keep through a copy (slot 9: saved, the parent's copy,
-// restored); retail moves them as one unaligned doubleword.
-struct __attribute__((packed)) KeptBits { u64 bits; };
+// The link (next, previous) of a 0x7F, 0x80 or 0x81 in its list, at offset 0x50
+// (g_targetPointList, g_pointObjects, World::list1C84), which a copy keeps (slot 9: saved, the
+// parent's copy, restored); retail moves it as one unaligned doubleword, and a walk of the list
+// reads its first word as the next object (ChoosePlayerTargetByCost).
+struct __attribute__((packed)) PointObjectLink { u64 bits; };
 
 // 0x7E: a point, read from the level stream as three floats (func_00192068 through
 // func_00137E70) and moved into and out of another object's frame (func_001920E0,
@@ -31,21 +33,22 @@ struct PointObject : BaseObject {
 // 0x7F: registers itself in the table D_002626F8 (slots 6, 7); an object id (-1 for none)
 // resolved after loading (slot 15) into an object whose 0x398 it clears.
 struct TargetPoint : PointObject {
-    KeptBits keep;          // 0x50
+    PointObjectLink link;   // 0x50: the link in g_targetPointList
     s32 mode58;             // 0x58: 0 or 1: how far the placement stands off (func_0016A240)
     f32 radius5C;           // 0x5C: the radius of the circle round the point
     s32 targetId;           // 0x60: -1 for none (-1 at setup)
     void* target;           // 0x64: the object targetId names
     s32 f68;                // 0x68: 1 at setup
     u8 pad6C[0x70 - 0x6C];
-    f32 f70;                // 0x70: the largest float at setup (D_0024A798)
+    f32 maxHeightAbove;     // 0x70: how far the player may be above it for it to be a landing
+                            // target, no limit at setup (InitTargetPoint, ChoosePlayerTargetByCost)
     u8 pad74[0x80 - 0x74];
 };
 
 // 0x80: registers itself in the table D_00264088 (slots 6, 7); an object id resolved after
 // loading (slot 16, func_0015A418 with 0x104).
 struct TargetFindingPoint : PointObject {
-    KeptBits keep;          // 0x50
+    PointObjectLink link;   // 0x50: the link in g_pointObjects
     u8 pad58[0x5C - 0x58];
     s32 targetId;           // 0x5C: -1 for none
     BaseObject* target;     // 0x60: what func_0015A418 returns for targetId
@@ -54,8 +57,9 @@ struct TargetFindingPoint : PointObject {
 
 // 0x81: registers itself in a table inside its level (World::list1C84, slots 6, 7).
 struct ListedPointObject : PointObject {
-    KeptBits keep;          // 0x50
-    f32 f58;                // 0x58: the largest float at setup
+    PointObjectLink link;   // 0x50: the link in World::list1C84
+    f32 maxHeightAbove;     // 0x58: how far the player may be above it for it to be a landing
+                            // target, no limit at setup (InitListedPointObject, ChoosePlayerTargetByCost)
     u8 pad5C[0x60 - 0x5C];
 };
 

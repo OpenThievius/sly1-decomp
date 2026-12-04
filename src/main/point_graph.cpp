@@ -1389,13 +1389,13 @@ void StartTargetVector(TargetVector* self)
     }
 }
 
-// Copies the object's data from src but keeps the kept bits of self.
+// Copies the object's data from src but keeps the list link of self.
 void CopyTargetVector(TargetVector* self, TargetVector* src)
 {
-    PathCurveKeptBits tmp;
-    tmp = self->keep;
+    PathCurveObjectLink tmp;
+    tmp = self->link;
     CopyObjectData(self, src);
-    self->keep = tmp;
+    self->link = tmp;
 }
 
 // Reads the point's position (3 floats) from the stream and then its property records.

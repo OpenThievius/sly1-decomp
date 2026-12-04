@@ -176,12 +176,12 @@ void UnregisterListedKeepObject(ListedKeepObject* self)
     RemoveFromList(&self->world->list1C9C, self);
 }
 
-// Copies the object's data from src but keeps its own kept bits (they belong to this instance).
+// Copies the object's data from src but keeps its own list link.
 void CopyListedKeepObject(ListedKeepObject* self, ListedKeepObject* src)
 {
-    PathCurveKeptBits saved = self->keep;
+    PathCurveObjectLink saved = self->link;
     CopyObjectData(self, src);
-    self->keep = saved;
+    self->link = saved;
 }
 
 // Initialises the path follower and sets the pulse start time to -10 s (long ago).

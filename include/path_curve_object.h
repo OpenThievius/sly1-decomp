@@ -13,9 +13,11 @@
 #include "base_object.h"
 #include "path_curve.h"
 
-// Eight bytes that each subclass keeps through a copy (slot 9: saved, the parent's copy,
-// restored); retail moves them as one unaligned doubleword.
-struct __attribute__((packed)) PathCurveKeptBits { u64 bits; };
+// The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
+// g_targetVectors, World::list1C90, World::list1C9C), which a copy keeps (slot 9: saved, the
+// parent's copy, restored); retail moves it as one unaligned doubleword, and a walk of the list
+// reads its first word as the next object (ChoosePlayerTargetByCost).
+struct __attribute__((packed)) PathCurveObjectLink { u64 bits; };
 
 // 0x6E: LoadPathCurveObject makes the curve of the kind the stream names and lets it read
 // itself (slot 0 of its table); ReparentPathCurveObject tells it (slot 4) the frames of the
@@ -28,14 +30,15 @@ struct PathCurveObject : BaseObject {
 // and 7); an object id (-1 for none) resolved after loading (slot 15) into an object whose
 // 0x398 it clears.
 struct TargetCurve : PathCurveObject {
-    PathCurveKeptBits keep; // 0x38
+    PathCurveObjectLink link; // 0x38: the link in g_targetCurveList
     s32 mode40;             // 0x40: 0 or 1: how far the placement stands off (func_00169E20)
     s32 targetId;           // 0x44: -1 for none
     void* target;           // 0x48: the object targetId names
     s32 f4C;                // 0x4C: 1 at setup
     s32 f50;                // 0x50: 3 at setup
     u8 pad54[0x58 - 0x54];
-    f32 maxHeightAbove;     // 0x58: the largest float at setup (D_0024A794)
+    f32 maxHeightAbove;     // 0x58: how far the player may be above it for it to be a landing
+                            // target, the largest float at setup (D_0024A794, ChoosePlayerTargetByCost)
     s32 f5C;                // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
 };
 
@@ -45,12 +48,13 @@ struct __attribute__((aligned(16))) TargetVectorQuad { u8 b[16]; };
 // and 7); a 16-byte value set from D_00248D00 (the unit X vector), three integers, a float
 // and an object id resolved when it starts.
 struct TargetVector : PathCurveObject {
-    PathCurveKeptBits keep; // 0x38
+    PathCurveObjectLink link; // 0x38: the link in g_targetVectors
     TargetVectorQuad q40;   // 0x40
     s32 grabSound;          // 0x50: 8 at setup, played as the player takes hold (SetPlayerState)
     s32 releaseSound;       // 0x54: 9 at setup, played as the player lets go (SetPlayerCaneMode)
     s32 f58;                // 0x58: -1 at setup
-    f32 maxHeightAbove;     // 0x5C: how far above the player it is taken as a target, no limit at setup (ChoosePlayerTargetByCost)
+    f32 maxHeightAbove;     // 0x5C: how far the player may be above it for it to be a landing
+                            // target, no limit at setup (ChoosePlayerTargetByCost)
     u8 pad60[0x64 - 0x60];
     s32 targetId;           // 0x64: -1 for none
     BaseObject* target;     // 0x68: what func_0015A418 returns for targetId
@@ -60,18 +64,19 @@ struct TargetVector : PathCurveObject {
 // 0x71: registers itself in the world's list at +0x1C90 (slots 6 and 7); a float and an object
 // id resolved when it starts. Its role is not known yet, so it keeps its id.
 struct C71 : PathCurveObject {
-    PathCurveKeptBits keep; // 0x38
+    PathCurveObjectLink link; // 0x38: the link in World::list1C90
     u8 pad40[0x4C - 0x40];
-    f32 maxHeightAbove;     // 0x4C: D_0024C8C4 at setup
+    f32 maxHeightAbove;     // 0x4C: how far the player may be above it for it to be a landing
+                            // target, D_0024C8C4 at setup (ChoosePlayerTargetByCost)
     u8 pad50[0x54 - 0x50];
     s32 targetId;           // 0x54: -1 for none
     BaseObject* target;     // 0x58: what func_0015A418 returns for targetId
 };
 
 // 0x72: registers itself in the world's list at +0x1C9C (slots 6 and 7, RegisterListedKeepObject)
-// and has only the eight bytes it keeps.
+// and has only its link.
 struct ListedKeepObject : PathCurveObject {
-    PathCurveKeptBits keep; // 0x38
+    PathCurveObjectLink link; // 0x38: the link in World::list1C9C
 };
 
 // Each class ends at its descriptor's size.

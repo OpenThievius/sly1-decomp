@@ -119,7 +119,6 @@ struct PlayingSound;
 struct PooledContact;
 struct RingSource;
 struct ScaledTransform;
-struct TargetCand;
 struct ThreeBlendRecord;
 struct TrailRing;
 struct TurnBlendRecords;

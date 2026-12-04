@@ -18,6 +18,10 @@
 #include "ramp_profile.h"
 #include "fpu.h"
 #include "object_finder.h"
+#include "point_object.h"
+#include "path_curve_object.h"
+#include "transform_object.h"
+#include "listed_collision_part.h"
 #include "functions/collider_contact.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
@@ -86,37 +90,6 @@ OnOffDefaultsBlock g_onOffObjectDefaults = {
       0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f }
 };
 float g_railSpeedRamp[3] = {2500.0f, 0.0f, 1.0f};
-
-struct TargetCurveShape;
-typedef void (*TargetShapeFn_1CDFB8)(TargetCurveShape* self, Vec4* at, s32 a, Vec4* out, s32 b, s32 c, f32* t);
-struct TargetCurveShape { TargetShapeFn_1CDFB8* vtbl; };
-struct TargetCurveObject : BaseObject {
-    TargetCurveShape* shape;      // 0x34
-    TargetCurveObject* next;       // 0x38
-    u8 pad3C[0x40 - 0x3C];
-    s32 mode40;                     // 0x40
-};
-struct TargetPointObject : BaseObject {
-    u8 pad34[0x50 - 0x34];
-    TargetPointObject* next;       // 0x50
-    u8 pad54[0x58 - 0x54];
-    s32 mode58;                     // 0x58
-    f32 radius5C;                   // 0x5C
-};
-struct TargetPartCandidate {
-    u8 pad0[0x140];
-    Vec4 pos;                      // 0x140
-    u8 pad150[0x558 - 0x150];
-    TargetPartCandidate* next;              // 0x558
-    u8 pad55C[0x560 - 0x55C];
-    f32 radius;                     // 0x560
-};
-struct ListedTargetObject : BaseObject {
-    u8 pad34[0x80 - 0x34];
-    ListedTargetObject* next;           // 0x80
-    u8 pad84[0x88 - 0x84];
-    u32 attackMask;                    // 0x88
-};
 extern ObjectList g_aimSpotList;
 
 // Chooses the Circle move: the nearest of the target curves, points, parts, grab objects and target
@@ -132,21 +105,21 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
     f32 vectorT;
     s32 kind = -1;
     f32 best = target != 0 ? -3.40282347e+38f : g_targetSearchLimit;
-    ListedTargetObject* obj;
-    TargetCurveObject* curve;
-    TargetPartCandidate* part;
-    TargetPointObject* point;
-    TargetCurveObject* vector;
+    AimSpot* obj;
+    TargetCurve* curve;
+    ListedCollisionPart* part;
+    TargetPoint* point;
+    TargetVector* vector;
     Vault* targetVault;
     f32 curveU;
     f32 vectorU;
     f32 dist;
 
-    for (TargetCurveObject* c = (TargetCurveObject*)g_targetCurveList.head; c != 0; c = c->next) {
+    for (TargetCurve* c = (TargetCurve*)g_targetCurveList.head; c != 0; c = *(TargetCurve**)&c->link) {
         TransformPointBetweenFrames(0, (PlacedObject*)c->parent, &self->v140, &a);
-        TargetCurveShape* s = c->shape;
-        if (s->vtbl[10] != 0) {
-            s->vtbl[10](s, &a, 0, &b, 0, 0, &curveT);
+        PathCurve* s = c->curve;
+        if (s->vt->m10 != 0) {
+            s->vt->m10(s, &a, 0, &b, 0, 0, &curveT);
         }
         f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
         if (d < best || c == target) {
@@ -156,7 +129,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
             kind = 0;
         }
     }
-    for (TargetPointObject* p = (TargetPointObject*)g_targetPointList.head; p != 0; p = p->next) {
+    for (TargetPoint* p = (TargetPoint*)g_targetPointList.head; p != 0; p = *(TargetPoint**)&p->link) {
         ConvertPositionToWorld(p, &a);
         dist = Vu0::Distance(a, self->v140);
         dist = __builtin_fabsf(dist - p->radius5C);
@@ -166,16 +139,16 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
             kind = 1;
         }
     }
-    for (TargetPartCandidate* q = (TargetPartCandidate*)g_partList.head; q != 0; q = q->next) {
-        dist = Vu0::Distance(q->pos, self->v140);
-        dist = __builtin_fabsf(dist - q->radius);
+    for (ListedCollisionPart* q = (ListedCollisionPart*)g_partList.head; q != 0; q = *(ListedCollisionPart**)&q->listLink) {
+        dist = Vu0::Distance(q->v140, self->v140);
+        dist = __builtin_fabsf(dist - q->ringRadius);
         if (dist < best || q == target) {
             part = q;
             best = best <? dist;
             kind = 2;
         }
     }
-    for (ListedTargetObject* o = (ListedTargetObject*)g_aimSpotList.head; o != 0; o = o->next) {
+    for (AimSpot* o = (AimSpot*)g_aimSpotList.head; o != 0; o = *(AimSpot**)&o->link) {
         if (o != self->previousBoundObject && (o->attackMask & ATTACK_KIND_HOOK) && (target == 0 || o == target) && IsObjectOfKind(o, 0x76) != 0) {
             GetObjectWorldPosition(o, &a);
             f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(self->v140)))) - g_targetReach;
@@ -186,11 +159,11 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
             }
         }
     }
-    for (TargetCurveObject* v = (TargetCurveObject*)g_targetVectors.list.head; v != 0; v = v->next) {
+    for (TargetVector* v = (TargetVector*)g_targetVectors.list.head; v != 0; v = *(TargetVector**)&v->link) {
         TransformPointBetweenFrames(0, (PlacedObject*)v->parent, &self->v140, &a);
-        TargetCurveShape* s = v->shape;
-        if (s->vtbl[10] != 0) {
-            s->vtbl[10](s, &a, 0, &b, 0, 0, &vectorT);
+        PathCurve* s = v->curve;
+        if (s->vt->m10 != 0) {
+            s->vt->m10(s, &a, 0, &b, 0, 0, &vectorT);
         }
         TransformPointBetweenFrames((PlacedObject*)v->parent, 0, &b, &b);
         f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(b), Vu0::Q(self->v140)))) - g_targetReach;
@@ -323,22 +296,8 @@ void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4
     }
 }
 
-typedef void (*PathShapeFn)(void* self, void* out, s32 x);
 typedef void (*PathShapeSampleFn)(void* self, f32 t, Vec4* pos, Vec4* tan);
 
-struct PathShape {
-    PathShapeFn* vtbl;
-};
-
-struct PathTarget {
-    u8 pad0[0x18];
-    s32 frame;
-    u8 pad1C[0x34 - 0x1C];
-    PathShape* shape;
-};
-
-typedef f32 (*ShapeScalarFn)(void* self, f32 t);
-typedef f32 (*ShapeLimitFn)(void* self);
 f32 ApproachValueWithRamp(f32 x, f32 y, f32 z, RampProfile* k, f32* out);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
@@ -355,10 +314,11 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
     return v;
 }
 
-// Works out where the player is put on a path object at place t: the point (in outA, in the world)
-// and the offset along the path's direction in outB, which follows the stick (its heading and
-// length) projected on the direction and is clamped by two ramps that start at the path's two ends.
-void PlaceOnTargetObject(Player* self, PathTarget* node, Vec4* outA, Vec4* outB, f32 t)
+// Works out where the player is put on a class 0x71 object at place t: the point (in outA, in the
+// world) and the offset along its curve's direction in outB, which follows the stick (its heading
+// and length) projected on the direction and is clamped by two ramps that start at the curve's two
+// ends.
+void PlaceOnTargetObject(Player* self, C71* node, Vec4* outA, Vec4* outB, f32 t)
 {
     Vec4 a;
     Vec4 b;
@@ -368,24 +328,24 @@ void PlaceOnTargetObject(Player* self, PathTarget* node, Vec4* outA, Vec4* outB,
     Vec4 f;
     f32 lo;
     f32 hi;
-    PathShape* shape = node->shape;
-    if (shape->vtbl[1] != 0) {
-        ((PathShapeSampleFn)shape->vtbl[1])(shape, t, &a, &b);
+    PathCurve* curve = node->curve;
+    if (curve->vt->m01 != 0) {
+        ((PathShapeSampleFn)curve->vt->m01)(curve, t, &a, &b);
     }
-    TransformPointBetweenFrames((PlacedObject*)node->frame, 0, &a, &c);
-    TransformDirectionBetweenFrames((PlacedObject*)node->frame, 0, &b, &d);
+    TransformPointBetweenFrames((PlacedObject*)node->parent, 0, &a, &c);
+    TransformDirectionBetweenFrames((PlacedObject*)node->parent, 0, &b, &d);
     // a field inside the blend items' byte array (the item record type is not known)
     ComputePolarOffset((Vec3*)&e, self->stickHeading, Vu0::ToFloat(Vu0::Length(Vu0::Q(*(Vec4*)((u8*)self + 0xE90)))) * self->stickLevel, 0.0f);
     f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(e), Vu0::Q(d)));
-    PathShape* s2 = node->shape;
-    f32 value = ((ShapeScalarFn)s2->vtbl[5])(s2, t);
+    PathCurve* s2 = node->curve;
+    f32 value = s2->vt->m05(s2, t);
     // a field inside the blend items' byte array (the item record type is not known)
     f.y = -*(f32*)((u8*)self + 0xE40);
     f.x = -*(f32*)((u8*)self + 0xE90);
     f.z = g_pathEdgeRampTime;
     ApproachValueWithRamp(value, g_targetPathEdgeInset, g_gameClock.dt, (RampProfile*)&f, &lo);
-    PathShape* s3 = node->shape;
-    ApproachValueWithRamp(value, ((ShapeLimitFn)s3->vtbl[8])(s3) - g_targetPathEdgeInset, g_gameClock.dt, (RampProfile*)&f, &hi);
+    PathCurve* s3 = node->curve;
+    ApproachValueWithRamp(value, s3->vt->m08(s3) - g_targetPathEdgeInset, g_gameClock.dt, (RampProfile*)&f, &hi);
     *outA = c;
     f32 clamped = ClampBetween(along, lo, hi);
     Vu0::Q(*outB) = Vu0::MulX(Vu0::Q(d), Vu0::Scalar(clamped));
@@ -396,7 +356,7 @@ void PlaceOnTargetObject(Player* self, PathTarget* node, Vec4* outA, Vec4* outB,
 struct TargetCostContext { Player* p0; BaseObject* p4; u8 pad1[0x10 - 8]; Vec4 point; };
 struct ObjectPlacementScore { u8 vecA[0x10]; u8 vecB[0x10]; f32 result; };
 
-void PlaceOnTargetObject(Player* self, PathTarget* node, Vec4* outA, Vec4* outB, f32 t);
+void PlaceOnTargetObject(Player* self, C71* node, Vec4* outA, Vec4* outB, f32 t);
 void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
 
 // The score of landing on a target object at parameter t: places the point on the object and
@@ -404,7 +364,7 @@ void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4
 f32 ScoreTargetObjectAt(TargetCostContext* self, f32 t)
 {
     ObjectPlacementScore f;
-    PlaceOnTargetObject(self->p0, (PathTarget*)self->p4, (Vec4*)f.vecA, (Vec4*)f.vecB, t);
+    PlaceOnTargetObject(self->p0, (C71*)self->p4, (Vec4*)f.vecA, (Vec4*)f.vecB, t);
     ScorePlayerTargetPlacement(self->p0, &self->point, self->p4->parent, (Vec4*)f.vecA, (Vec4*)f.vecB, 0, &f.result, 0, 0);
     return f.result;
 }
@@ -509,50 +469,50 @@ void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f
     }
 }
 
+// What ScoreTargetPathAt reads: the player, the frame the point is in, and the point.
 // ScorePlayerLeapToPoint also takes a float in $f12 (it reads $f12 at entry); this
 // function passes its own float parameter straight through.
-struct PathScoreArgs { Player* self; BaseObject* obj; s32 pad[2]; s32 c[4]; };
+struct PathScoreArgs { Player* self; BaseObject* obj; u8 pad08[8]; Vec4 c; };
 // The score of a leap to the path's point at parameter t (ScorePlayerLeapToPoint).
 f32 ScoreTargetPathAt(PathScoreArgs* o, f32 t)
 {
     f32 out;
-    ScorePlayerLeapToPoint(o->self, o->obj, t, (Vec4*)o->c, &out, 0, 0);
+    ScorePlayerLeapToPoint(o->self, o->obj, t, &o->c, &out, 0, 0);
     return out;
 }
 
+// What ScoreTargetPathNearest reads: the player and the target vector.
 struct PathScoreContext {
-    s32 f0;
-    PathTarget* node;
+    Player* self;
+    TargetVector* target;
 };
 
 struct PathScoreFrame {
-    Quad16 a;
-    s32 b[2];
-    u8 pad18[8];
-    Quad16 c;
+    Vec4 a;
+    PathScoreArgs args;
     f32 out;
 };
 
 typedef f32 (*MinimumFn)(void* ctx, f32 x);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 
-// The best (lowest) score for a path target: searches for a local minimum of ScoreTargetPathAt
-// along the path's parameter, starting at the context's value and the path's frame, and gives
-// back the score found.
-f32 ScoreTargetPathNearest(PathScoreContext* self)
+// The best (lowest) score for a target vector at length t: takes the vector's point there and
+// searches for a local minimum of ScoreTargetPathAt (the leap's time) from it, in the vector's
+// frame, and gives back the score found.
+f32 ScoreTargetPathNearest(PathScoreContext* self, f32 t)
 {
     PathScoreFrame l;
-    PathTarget* n = self->node;
-    PathShape* o = n->shape;
-    if (o->vtbl[2] != 0) {
-        o->vtbl[2](o, &l.a, 0);
+    TargetVector* n = self->target;
+    PathCurve* o = n->curve;
+    if (o->vt->m02 != 0) {
+        ((PathShapeSampleFn)o->vt->m02)(o, t, &l.a, 0);
     }
     f32 q = 0.25f;
-    l.b[0] = self->f0;
-    l.b[1] = n->frame;
-    l.c = l.a;
-    
-    FindLocalMinimum((MinimumFn)ScoreTargetPathAt, l.b, 0.5f, q, q, 3.0f, 0, &l.out);
+    l.args.self = self->self;
+    l.args.obj = n->parent;
+    l.args.c = l.a;
+
+    FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &l.args, 0.5f, q, q, 3.0f, 0, &l.out);
     return l.out;
 }
 
@@ -628,67 +588,20 @@ f32 AddRepeatTargetPenalty(Player* self, void* target, f32 a, f32 b)
     return r;
 }
 
-// ChoosePlayerTargetByCost: the six candidate searches (objects, paths, class 0x75, target
-// vectors, points, curves), the cheapest kept, and the player's record and state set from it.
+// ChoosePlayerTargetByCost: the six candidate searches (listed points, class 0x71's, hooks, target
+// vectors, target points, target curves), the cheapest kept, and the player's record and state set
+// from it.
 extern f32 g_soundEffect7EVolume;
 extern s32 g_codeChecksumFailed;
 
-struct TargetShape;
-struct TargetShapeDesc {
-    u8 pad00[8];
-    void (*m2)(TargetShape* self, Vec4* out, f32 t, s32 a);           // 0x08
-    u8 pad0C[0x14 - 0x0C];
-    f32 (*m5)(TargetShape* self, f32 t);                               // 0x14
-    f32 (*m6)(TargetShape* self, f32 t);                               // 0x18
-    u8 pad1C[0x20 - 0x1C];
-    f32 (*m8)(TargetShape* self);                                      // 0x20
-    u8 pad24[0x28 - 0x24];
-    void (*m10)(TargetShape* self, Vec4* in, s32 a, Vec4* out, s32 b, f32* t, f32* u); // 0x28
-};
-struct TargetShape { TargetShapeDesc* desc; };
-
-// The candidates: their frame at 0x18, their shape at 0x34 and the heights over the player
-// they are taken within.
-struct TargetCand {
-    u8 pad00[0x18];
-    void* frame;            // 0x18
-    u8 pad1C[0x34 - 0x1C];
-    TargetShape* shape;     // 0x34
-    TargetCand* next38;     // 0x38
-    u8 pad3C[0x40 - 0x3C];
-    union {
-        Vec4 v40;          // 0x40
-        struct {
-            u8 pad40[0xC];
-            f32 f4C;        // 0x4C
-        };
-    };
-    TargetCand* next50;     // 0x50
-    u8 pad54[0x58 - 0x54];
-    f32 f58;                // 0x58
-    f32 f5C;                // 0x5C
-    u8 pad60[0x70 - 0x60];
-    f32 f70;                // 0x70
-    u8 pad74[0x80 - 0x74];
-    TargetCand* next80;     // 0x80
-    u8 pad84[0x88 - 0x84];
-    u32 attackMask;            // 0x88
-    u8 pad8C[0xB4 - 0x8C];
-    f32 fB4;                // 0xB4
-};
 // What a cost search hands its scorer: the player, the target, and the point at +0x10.
 struct CostContext { Player* self; void* target; u8 pad08[8]; Vec4 v; };
-// What ScoreTargetPathAt reads: the player, a frame, and a point in that frame.
-struct PathArgs { Player* self; void* frame; u8 pad08[8]; Vec4 c; };
-// What ScoreTargetPathNearest reads: the player and the vector target.
-struct NearestContext { Player* self; void* target; };
-
 
 void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 a, f32 b);
 s32 AddTargetObstructionCost(f32 limit, BaseObject* self, void* a1, void* a2, void* pa, void* pb, Vec4* pc, void* pd, Vec4* pe);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
-void PlaceOnTargetObject(Player* self, PathTarget* node, Vec4* outA, Vec4* outB, f32 t);
+void PlaceOnTargetObject(Player* self, C71* node, Vec4* outA, Vec4* outB, f32 t);
 void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f32* out1, Vec4* out2, Vec4* out3);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 struct PlayingSound;
@@ -712,7 +625,7 @@ static inline f32 Distance(const Vec4& a, const Vec4& b)
 // limit or blocked, and keeps the cheapest (or keep). It sets the target fields, fills the aim
 // record and gives the sub-state to enter (one of PLAYER_SUBSTATE_LEAP_TO_*), or the current one
 // with a sound if none.
-s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
+s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
 {
     Vec4 cur0;
     Vec4 best0;
@@ -730,19 +643,18 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
     f32 tCurve;
     f32 tCurveBest;
     s32 kind = -1;
-    TargetCand* bestSpire;
-    TargetCand* bestRail;
-    TargetCand* bestPoint;
-    TargetCand* bestCurve;
-    TargetCand* bestHook;
-    TargetCand* bestClimb;
+    ListedPointObject* bestSpire;
+    C71* bestRail;
+    TargetPoint* bestPoint;
+    TargetCurve* bestCurve;
+    AimSpot* bestHook;
+    TargetVector* bestClimb;
     f32 bestCost;
     f32 bestT;
     f32 bestPathT;
     f32 bestPointT;
     f32 bestCurveT;
     f32 bestVectorT;
-    TargetCand* o;
 
     if (keep != 0) {
         bestCost = -3.40282347e+38f;
@@ -751,12 +663,12 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
     }
     bestT = 0.0f;
     ComputeUpwardBoostVelocity(self, &from);
-    for (o = (TargetCand*)self->world->list1C84.head; o != 0; o = o->next50) {
-        ConvertPositionToWorld((BaseObject*)o, &at);
-        if (o != keep && o->f58 < self->pos.z - at.z) {
+    for (ListedPointObject* o = (ListedPointObject*)self->world->list1C84.head; o != 0; o = *(ListedPointObject**)&o->link) {
+        ConvertPositionToWorld(o, &at);
+        if (o != keep && o->maxHeightAbove < self->pos.z - at.z) {
             continue;
         }
-        ScorePlayerTargetPlacement(self, &from, (BaseObject*)o->frame, &at, 0, &t, &cost, &cur0, &cur1);
+        ScorePlayerTargetPlacement(self, &from, o->parent, &at, 0, &t, &cost, &cur0, &cur1);
         cur1.z = from.z + t * self->gravity.z;
         if (o != keep) {
             if (cost >= g_targetMaxCost) {
@@ -777,16 +689,16 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         bestCost = bestCost <? cost;
         bestT = t;
     }
-    for (TargetCand* path = (TargetCand*)self->world->list1C90.head; path != 0; path = path->next38) {
+    for (C71* path = (C71*)self->world->list1C90.head; path != 0; path = *(C71**)&path->link) {
         Vec4 at2;
         CostContext ctx;
         Vec4 q;
-        TransformPointBetweenFrames(0, (PlacedObject*)path->frame, (Vec4*)self->probeVertex, &at);
-        if (path->shape->desc->m10) {
-            path->shape->desc->m10(path->shape, &at, 0, &at2, 0, &tPath, 0);
+        TransformPointBetweenFrames(0, (PlacedObject*)path->parent, (Vec4*)self->probeVertex, &at);
+        if (path->curve->vt->m10) {
+            path->curve->vt->m10(path->curve, &at, 0, &at2, 0, &tPath, 0);
         }
-        TransformPointBetweenFrames((PlacedObject*)path->frame, 0, &at2, &at2);
-        if (path != keep && path->f4C < self->pos.z - at2.z) {
+        TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &at2, &at2);
+        if (path != keep && path->maxHeightAbove < self->pos.z - at2.z) {
             continue;
         }
         ctx.self = self;
@@ -794,10 +706,10 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         ctx.v = from;
         CostContext* c = &ctx;
         f32 start = tPath;
-        f32 step = GetPathCurveSearchStep((PathCurve*)path->shape);
-        f32 lo = path->shape->desc->m6(path->shape, g_targetPathEdgeInset);
+        f32 step = GetPathCurveSearchStep(path->curve);
+        f32 lo = path->curve->vt->m06(path->curve, g_targetPathEdgeInset);
         FindLocalMinimum((MinimumFn)ScoreTargetObjectAt, c, start, step, lo,
-                         path->shape->desc->m6(path->shape, path->shape->desc->m8(path->shape) - g_targetPathEdgeInset),
+                         path->curve->vt->m06(path->curve, path->curve->vt->m08(path->curve) - g_targetPathEdgeInset),
                          &tPathBest, &cost);
         if (path != keep) {
             if (cost >= g_targetMaxCost) {
@@ -808,8 +720,8 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
                 continue;
             }
         }
-        PlaceOnTargetObject(self, (PathTarget*)path, &at2, &q, tPathBest);
-        ScorePlayerTargetPlacement(self, &from, (BaseObject*)path->frame, &at2, &q, &t, 0, &cur0, &cur1);
+        PlaceOnTargetObject(self, path, &at2, &q, tPathBest);
+        ScorePlayerTargetPlacement(self, &from, path->parent, &at2, &q, &t, 0, &cur0, &cur1);
         cur1.z = from.z + t * self->gravity.z;
         if (path != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &from, &cur0, &cur1, 0)) {
             continue;
@@ -822,24 +734,24 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         bestT = t;
         bestPathT = tPathBest;
     }
-    for (o = (TargetCand*)g_aimSpotList.head; o != 0; o = o->next80) {
+    for (AimSpot* o = (AimSpot*)g_aimSpotList.head; o != 0; o = *(AimSpot**)&o->link) {
         if (o != keep) {
             if (keep != 0) {
                 continue;
             }
-            if ((BaseObject*)o == self->previousBoundObject) {
+            if (o == self->previousBoundObject) {
                 continue;
             }
             if ((o->attackMask & ATTACK_KIND_HOOK) == 0) {
                 continue;
             }
-            if (!IsObjectOfKind((BaseObject*)o, 0x76)) {
+            if (!IsObjectOfKind(o, 0x76)) {
                 continue;
             }
         }
-        GetObjectWorldPosition((BaseObject*)o, &at);
+        GetObjectWorldPosition(o, &at);
         if (o != keep) {
-            if (o->fB4 < self->pos.z - at.z) {
+            if (((HookSpot*)o)->maxHeightAbove < self->pos.z - at.z) {
                 continue;
             }
             s32 far = g_farTargetDistance * g_farTargetDistance < DistanceSquared(at, self->v140);
@@ -847,13 +759,13 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
                 continue;
             }
         }
-        PathArgs args;
+        PathScoreArgs args;
         Vec4 p;
         args.self = self;
-        args.frame = o->frame;
-        args.c = o->v40;
+        args.obj = o->parent;
+        args.c = *(Vec4*)&o->pos;
         FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &args, 0.5f, 0.25f, 0.25f, 3.0f, &t, &cost);
-        ScorePlayerLeapToPoint(self, (BaseObject*)args.frame, t, &args.c, 0, &cur0, &cur1);
+        ScorePlayerLeapToPoint(self, args.obj, t, &args.c, 0, &cur0, &cur1);
         if (o != keep) {
             if (cost >= g_targetMaxCost) {
                 continue;
@@ -862,7 +774,7 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
             if (bestCost <= cost) {
                 continue;
             }
-            TransformPointBetweenFrames((PlacedObject*)args.frame, 0, &args.c, &p);
+            TransformPointBetweenFrames((PlacedObject*)args.obj, 0, &args.c, &p);
             if (AddTargetObstructionCost(t, self, 0, 0, &self->v140, &self->v150, &cur0, &cur1, &p)) {
                 continue;
             }
@@ -875,18 +787,18 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         bestCost = cost <? bestCost;
         bestT = t;
     }
-    for (o = (TargetCand*)g_targetVectors.list.head; o != 0; o = o->next38) {
+    for (TargetVector* o = (TargetVector*)g_targetVectors.list.head; o != 0; o = *(TargetVector**)&o->link) {
         Vec4 at2;
-        NearestContext near;
-        PathArgs args;
+        PathScoreContext near;
+        PathScoreArgs args;
         Vec4 p;
-        TransformPointBetweenFrames(0, (PlacedObject*)o->frame, &self->v140, &at);
-        if (o->shape->desc->m10) {
-            o->shape->desc->m10(o->shape, &at, 0, &at2, 0, 0, &tVector);
+        TransformPointBetweenFrames(0, (PlacedObject*)o->parent, &self->v140, &at);
+        if (o->curve->vt->m10) {
+            o->curve->vt->m10(o->curve, &at, 0, &at2, 0, 0, &tVector);
         }
-        TransformPointBetweenFrames((PlacedObject*)o->frame, 0, &at2, &at2);
+        TransformPointBetweenFrames((PlacedObject*)o->parent, 0, &at2, &at2);
         if (o != keep) {
-            if (o->f5C < self->pos.z - at2.z) {
+            if (o->maxHeightAbove < self->pos.z - at2.z) {
                 continue;
             }
             s32 far = g_farTargetDistance < Distance(at2, self->v140);
@@ -894,11 +806,11 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
                 continue;
             }
         }
-        NearestContext* n = &near;
+        PathScoreContext* n = &near;
         near.self = self;
         near.target = o;
         f32 start = tVector;
-        FindLocalMinimum((MinimumFn)ScoreTargetPathNearest, n, start, 100.0f, 50.0f, o->shape->desc->m8(o->shape) - 50.0f,
+        FindLocalMinimum((MinimumFn)ScoreTargetPathNearest, n, start, 100.0f, 50.0f, o->curve->vt->m08(o->curve) - 50.0f,
                          &tVectorBest, &cost);
         if (o != keep) {
             if (cost >= g_targetMaxCost) {
@@ -910,14 +822,14 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
             }
         }
         args.self = self;
-        args.frame = o->frame;
-        if (o->shape->desc->m2) {
-            o->shape->desc->m2(o->shape, &args.c, tVectorBest, 0);
+        args.obj = o->parent;
+        if (o->curve->vt->m02) {
+            ((PathShapeSampleFn)o->curve->vt->m02)(o->curve, tVectorBest, &args.c, 0);
         }
         FindLocalMinimum((MinimumFn)ScoreTargetPathAt, &args, 0.5f, 0.25f, 0.25f, 3.0f, &t, 0);
-        ScorePlayerLeapToPoint(self, (BaseObject*)args.frame, t, &args.c, 0, &cur0, &cur1);
+        ScorePlayerLeapToPoint(self, args.obj, t, &args.c, 0, &cur0, &cur1);
         if (o != keep) {
-            TransformPointBetweenFrames((PlacedObject*)o->frame, 0, &args.c, &p);
+            TransformPointBetweenFrames((PlacedObject*)o->parent, 0, &args.c, &p);
             if (AddTargetObstructionCost(t, self, 0, 0, &self->v140, &self->v150, &cur0, &cur1, &p)) {
                 continue;
             }
@@ -931,15 +843,15 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         bestT = t;
         bestVectorT = tVectorBest;
     }
-    for (o = (TargetCand*)g_targetPointList.head; o != 0; o = o->next50) {
+    for (TargetPoint* o = (TargetPoint*)g_targetPointList.head; o != 0; o = *(TargetPoint**)&o->link) {
         CostContext ctx;
         Vec4 d;
         // The point and curve searches weigh their cost and test it against the limit, both
         // named here (bound by reference: their %hi parts are formed at the top of the body).
         const f32& weight = g_targetCostWeight;
         const f32& maxCost = g_targetMaxCost;
-        ConvertPositionToWorld((BaseObject*)o, &at);
-        if (o->f70 < self->pos.z - at.z) {
+        ConvertPositionToWorld(o, &at);
+        if (o->maxHeightAbove < self->pos.z - at.z) {
             continue;
         }
         CostContext* c = &ctx;
@@ -950,7 +862,7 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         ctx.target = o;
         f32 lo = -3.40282347e+38f;
         f32 hi = 3.40282347e+38f;
-        FindLocalMinimum((MinimumFn)fn, c, ArctangentOfRatio(d.y, d.x) * o->f5C, g_pointSearchStep, lo, hi, &tPoint, &cost);
+        FindLocalMinimum((MinimumFn)fn, c, ArctangentOfRatio(d.y, d.x) * o->radius5C, g_pointSearchStep, lo, hi, &tPoint, &cost);
         cost = cost * weight;
         if (o != keep) {
             if (cost >= maxCost) {
@@ -961,8 +873,8 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
                 continue;
             }
         }
-        PlaceOnTargetPoint((TargetPoint*)o, &at, 0, tPoint);
-        ScorePlayerTargetPlacement(self, &self->v150, (BaseObject*)o->frame, &at, 0, &t, 0, &cur0, &cur1);
+        PlaceOnTargetPoint(o, &at, 0, tPoint);
+        ScorePlayerTargetPlacement(self, &self->v150, o->parent, &at, 0, &t, 0, &cur0, &cur1);
         cur1.z = self->v150.z + t * self->gravity.z;
         if (o != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &self->v150, &cur0, &cur1, 0)) {
             continue;
@@ -975,17 +887,17 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         bestT = t;
         bestPointT = tPoint;
     }
-    for (o = (TargetCand*)g_targetCurveList.head; o != 0; o = o->next38) {
+    for (TargetCurve* o = (TargetCurve*)g_targetCurveList.head; o != 0; o = *(TargetCurve**)&o->link) {
         Vec4 at2;
         CostContext ctx;
         const f32& weight = g_targetCostWeight;
         const f32& maxCost = g_targetMaxCost;
-        TransformPointBetweenFrames(0, (PlacedObject*)o->frame, (Vec4*)self->probeVertex, &at);
-        if (o->shape->desc->m10) {
-            o->shape->desc->m10(o->shape, &at, 0, &at2, 0, 0, &tCurve);
+        TransformPointBetweenFrames(0, (PlacedObject*)o->parent, (Vec4*)self->probeVertex, &at);
+        if (o->curve->vt->m10) {
+            o->curve->vt->m10(o->curve, &at, 0, &at2, 0, 0, &tCurve);
         }
-        TransformPointBetweenFrames((PlacedObject*)o->frame, 0, &at2, &at2);
-        if (o->f58 < self->pos.z - at2.z) {
+        TransformPointBetweenFrames((PlacedObject*)o->parent, 0, &at2, &at2);
+        if (o->maxHeightAbove < self->pos.z - at2.z) {
             continue;
         }
         CostContext* c = &ctx;
@@ -993,7 +905,7 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         ctx.v = self->v150;
         ctx.target = o;
         f32 start = tCurve;
-        FindLocalMinimum((MinimumFn)ScoreTargetCurveAt, c, start, g_curveSearchStep, 30.0f, o->shape->desc->m8(o->shape) - 30.0f,
+        FindLocalMinimum((MinimumFn)ScoreTargetCurveAt, c, start, g_curveSearchStep, 30.0f, o->curve->vt->m08(o->curve) - 30.0f,
                          &tCurveBest, &cost);
         cost = cost * weight;
         if (o != keep) {
@@ -1005,8 +917,8 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
                 continue;
             }
         }
-        PlaceOnTargetCurve((TargetCurve*)o, &at2, 0, tCurveBest);
-        ScorePlayerTargetPlacement(self, &self->v150, (BaseObject*)o->frame, &at2, 0, &t, 0, &cur0, &cur1);
+        PlaceOnTargetCurve(o, &at2, 0, tCurveBest);
+        ScorePlayerTargetPlacement(self, &self->v150, o->parent, &at2, 0, &t, 0, &cur0, &cur1);
         cur1.z = self->v150.z + t * self->gravity.z;
         if (o != keep && AddTargetObstructionCost(t, self, 0, 0, (void*)self->probeVertex, &self->v150, &cur0, &cur1, 0)) {
             continue;
@@ -1031,7 +943,7 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
     case 4:
         self->targetTrack = bestRail;
         self->trackPos = bestPathT;
-        self->trackDistance = bestRail->shape->desc->m5(bestRail->shape, bestPathT);
+        self->trackDistance = bestRail->curve->vt->m05(bestRail->curve, bestPathT);
         state = PLAYER_SUBSTATE_LEAP_TO_RAIL;
         break;
     case 1:
@@ -1046,7 +958,7 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         break;
     case 6:
         self->aimCurve = 0;
-        self->boundObject = (BaseObject*)bestHook;
+        self->boundObject = bestHook;
         self->aimTarget = bestHook;
         SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
         UpdatePlayerAimTarget(self);
@@ -1169,7 +1081,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         } else if (self->targetPoint != 0) {
             PlaceTargetPointNearCollider((TargetPoint*)self->targetPoint, &a, &heading);
         } else {
-            FindRingPointTowardCollider((PlacedObject*)self->heldObject, &a, &heading);
+            FindRingPointTowardCollider((ListedCollisionPart*)self->heldObject, &a, &heading);
         }
         f32 speed;
         if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {

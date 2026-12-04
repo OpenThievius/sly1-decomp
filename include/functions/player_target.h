@@ -7,28 +7,27 @@
 #include "common.h"
 
 struct BaseObject;
+struct C71;
 struct PadRecord;
 struct PathScoreArgs;
 struct PathScoreContext;
-struct PathTarget;
 struct Player;
-struct TargetCand;
 struct TargetCostContext;
 struct TargetProbe;
 struct Vec4;
 
 s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out);
 void ScorePlayerTargetPlacement(Player* self, Vec4* point, BaseObject* obj, Vec4* start, Vec4* extra, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
-void PlaceOnTargetObject(Player* self, PathTarget* node, Vec4* outA, Vec4* outB, f32 t);
+void PlaceOnTargetObject(Player* self, C71* node, Vec4* outA, Vec4* outB, f32 t);
 f32 ScoreTargetObjectAt(TargetCostContext* self, f32 t);
 f32 ScoreTargetPointAt(TargetCostContext* self, f32 t);
 f32 ScoreTargetCurveAt(TargetCostContext* self, f32 t);
 void ScorePlayerLeapToPoint(Player* self, BaseObject* obj, f32 t, Vec4* point, f32* out1, Vec4* out2, Vec4* out3);
 f32 ScoreTargetPathAt(PathScoreArgs* o, f32 t);
-f32 ScoreTargetPathNearest(PathScoreContext* self);
+f32 ScoreTargetPathNearest(PathScoreContext* self, f32 t);
 s32 AddTargetObstructionCost(f32 limit, BaseObject* self, void* a1, void* a2, void* pa, void* pb, Vec4* pc, void* pd, Vec4* pe);
 f32 AddRepeatTargetPenalty(Player* self, void* target, f32 a, f32 b);
-s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep);
+s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep);
 void ControlPlayerOnTarget(Player* self, PadRecord* pad);
 void CollectPlayerTargetSpans(Player* self, TargetProbe* t, u8* out);
 void UpdatePlayerTargetPhase(Player* self);

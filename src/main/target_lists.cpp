@@ -327,12 +327,12 @@ void PostLoadTargetCurve(TargetCurve* self)
     }
 }
 
-// Copy of a target curve: copies the object data but keeps its own list bits.
+// Copy of a target curve: copies the object data but keeps its own list link.
 void CopyTargetCurve(TargetCurve* self, TargetCurve* src)
 {
-    PathCurveKeptBits saved = self->keep;
+    PathCurveObjectLink saved = self->link;
     CopyObjectData(self, src);
-    self->keep = saved;
+    self->link = saved;
 }
 
 f32 WrapAngle(f32 a);
@@ -405,15 +405,15 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* out, void* a2, vo
     *out = f.x;
 }
 
-// Initialiser of the target point (class 0x7F): no target id (-1), f68 = 1 and the largest float
-// as its range.
+// Initialiser of the target point (class 0x7F): no target id (-1), f68 = 1 and no height limit
+// (the largest float).
 void InitTargetPoint(TargetPoint* self)
 {
     InitObject(self);
     f32 k = 3.4028235e+38f;
     self->targetId = -1;
     self->f68 = 1;
-    self->f70 = k;
+    self->maxHeightAbove = k;
 }
 
 // Registers a target point as an object and adds it to the list of target points.
@@ -441,12 +441,12 @@ void PostLoadTargetPoint(TargetPoint* self)
     }
 }
 
-// Copy of a target point: copies the object data but keeps its own list bits.
+// Copy of a target point: copies the object data but keeps its own list link.
 void CopyTargetPoint(TargetPoint* self, TargetPoint* src)
 {
-    KeptBits saved = self->keep;
+    PointObjectLink saved = self->link;
     CopyObjectData(self, src);
-    self->keep = saved;
+    self->link = saved;
 }
 
 void ComputePolarOffset(Vec3* out, f32 angle, f32 scale, f32 z);
@@ -649,10 +649,10 @@ void* FindEarliestPooledChild(PlacedObject* self)
 f32 WrapAngle(f32 a);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// Gives the point on a ring around an object (the radius at +0x560 plus 70) in the direction of the
-// active switched collider, in the horizontal plane, and the heading angle of that direction turned
-// half a turn.
-void FindRingPointTowardCollider(PlacedObject* self, Vec4* out, f32* angleOut)
+// Gives the point on the ring around a listed part the player holds (its ring radius plus 70) in
+// the direction of the active switched collider, in the horizontal plane, and the heading angle of
+// that direction turned half a turn.
+void FindRingPointTowardCollider(ListedCollisionPart* self, Vec4* out, f32* angleOut)
 {
     Vec4 d;
     PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
@@ -660,8 +660,7 @@ void FindRingPointTowardCollider(PlacedObject* self, Vec4* out, f32* angleOut)
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(active->v140), p);
     d.z = 0.0f;
     if (out) {
-        // the held object's class is not known: its ring radius is at 0x560
-        u128 k = Vu0::Scalar(*(f32*)((u8*)self + 0x560) + 70.0f);
+        u128 k = Vu0::Scalar(self->ringRadius + 70.0f);
         Vu0::Q(*out) = Vu0::MulAddX(p, Vu0::NormalizeOr(Vu0::Q(d), Vu0::Q(g_unitXVector)), k);
     }
     if (angleOut) {
