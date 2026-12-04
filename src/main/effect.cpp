@@ -2463,7 +2463,7 @@ s32 HandleStreakedEffectImpact(Effect* self, void* hold, Vec4* where, Vec4* dir)
         q.dir = *(Vec4*)&self->qA0;
         q.hold = hold;
         q.p00 = self->owner;
-        q.kind = 0x10;
+        q.kind = ATTACK_KIND_PROJECTILE;
         if (FindNodeForQuery(&q, 0, 0) != 0) {
             goto remove;
         }

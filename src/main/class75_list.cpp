@@ -3,6 +3,7 @@
 // func_001DFD70 empties it, and the class's methods add and remove themselves. Its name is ours,
 // after that list; what class 0x75 is for is not known yet.
 #include "common.h"
+#include "attack_kind.h"
 #include "switched_collider.h"
 #include "world.h"
 #include "globals.h"
@@ -11,53 +12,54 @@
 #include "functions/oscillator.h"
 #include "functions/pooled_object.h"
 
-u8 g_class75List[16] = {0};
+u8 g_aimSpotList[16] = {0};
 
 
 
-void InitClass75List()
+void InitAimSpotList()
 {
-    SetListLinkOffset((ObjectList*)g_class75List, 0x80);
+    SetListLinkOffset((ObjectList*)g_aimSpotList, 0x80);
 }
 
 
 
-void ClearClass75List()
+void ClearAimSpotList()
 {
-    ClearList((ObjectList*)g_class75List);
+    ClearList((ObjectList*)g_aimSpotList);
 }
 
 
-// Slot 0 of class 0x75: transform object init, a count of 30 and a scale of 25.0.
-void InitClass75Object(void* self)
+// Slot 0 of class 0x75, the aim spot: transform object init, answering to every attack but the
+// hook and the landing, with a radius of 25.
+void InitAimSpot(void* self)
 {
-    Class75Object* o = (Class75Object*)self;
+    AimSpot* o = (AimSpot*)self;
     InitTransformObject((TransformObject*)self);
-    o->count = 30;
-    o->scale = 25.0f;
+    o->attackMask = ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE | ATTACK_KIND_PROJECTILE;
+    o->radius = 25.0f;
 }
 
 
 // Slot 6 of class 0x75: registers the object and appends it to the class's list.
-void RegisterClass75Object(void* self)
+void RegisterAimSpot(void* self)
 {
     RegisterObject((BaseObject*)self);
-    AppendToList((ObjectList*)g_class75List, self);
+    AppendToList((ObjectList*)g_aimSpotList, self);
 }
 
 
 // Slot 7 of class 0x75: unregisters the object and removes it from the class's list.
-void UnregisterClass75Object(void* self)
+void UnregisterAimSpot(void* self)
 {
     UnregisterObject((BaseObject*)self);
-    RemoveFromList((ObjectList*)g_class75List, self);
+    RemoveFromList((ObjectList*)g_aimSpotList, self);
 }
 
 
 // Slot 9 of class 0x75: copies the object data but keeps its own list link.
-void CopyClass75ObjectData(Class75Object* self, Class75Object* src)
+void CopyAimSpotData(AimSpot* self, AimSpot* src)
 {
-    Class75Link tmp;
+    AimSpotLink tmp;
     tmp = self->link;
     CopyObjectData(self, src);
     self->link = tmp;

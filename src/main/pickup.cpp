@@ -299,7 +299,7 @@ void InitPickup(Pickup* self)
 // Marks the object, loads the placed object and resolves its links.
 void LoadPickup(Pickup* self, void* arg)
 {
-    SetClass75ObjectField90(self, 1);
+    SetAimSpotEnabled(self, 1);
     LoadPlacedObject(self, arg);
     ResolveObjectLinks(self, 5, g_pickupLinks);
 }
@@ -503,7 +503,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         f32 t = g_player->caneModeEndTime - g_gameTime;
         t = t >? 0.0f;
         f32 k = dt / (t + dt);
-        ComputeObjectFrameAtTime((PlacedObject*)g_player->f23D4, 0, t, &v, 0, 0, 0);
+        ComputeObjectFrameAtTime((PlacedObject*)g_player->caneTip, 0, t, &v, 0, 0, 0);
         Vu0::Q(self->pos) = Vu0::MulXSum(Vu0::Q(v), Vu0::Scalar(k), Vu0::Q(self->pos), Vu0::Scalar(1.0f - k));
         break;
     }

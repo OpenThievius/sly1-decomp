@@ -1359,11 +1359,11 @@ D_00274B90	g_attackItemDelay	0.0667: the delay SetPlayerCaneMode adds to the gam
 D_00274B94	g_attackADuration	0.1667: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side A (modes 4 and 6)
 D_00274B98	g_attackBDuration	0.1167: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side B (modes 5 and 7)
 D_00274BA0	g_caneModeStanceCounterpart	each cane attack's counterpart in the other stance (4 to 6, 5 to 7, 6 to 4, 7 to 5, the rest -1): SetPlayerCaneMode continues the animation when the new mode is the old one's counterpart; the float after it, 0.15, is read by nothing
-D_00274BD4	g_aimHitDistanceBias	-250.0: FindNearestClass75Ahead adds it to a candidate's hit distance when the root of its parent has flag 8
-D_00274BD8	g_aimBlendOverride	-1.0: SetPlayerClass75AheadBlend uses it as the blend weight t instead of the computed one when it is not negative
-D_00274BE0	g_aimBlendSearchOffset	vector (175, 0, 0, 0) SetPlayerClass75AheadBlend passes to FindNearestClass75Ahead (mask 2) as the offset of the search origin
-D_00274BF0	g_aimTurnSearchOffset8	vector (250, 0, 125, 0) AimPlayerDiveAhead passes to FindNearestClass75Ahead as the search offset
-D_00274C00	g_aimTurnSearchOffset4	vector (125, 0, 0, 0) AimPlayerJumpAttackAhead passes to FindNearestClass75Ahead as the search offset
+D_00274BD4	g_aimHitDistanceBias	-250.0: FindNearestAimSpotAhead adds it to a candidate's hit distance when the root of its parent has flag 8
+D_00274BD8	g_aimBlendOverride	-1.0: AimPlayerCaneAttackAhead uses it as the blend weight t instead of the computed one when it is not negative
+D_00274BE0	g_aimBlendSearchOffset	vector (175, 0, 0, 0) AimPlayerCaneAttackAhead passes to FindNearestAimSpotAhead (mask 2) as the offset of the search origin
+D_00274BF0	g_aimTurnSearchOffset8	vector (250, 0, 125, 0) AimPlayerDiveAhead passes to FindNearestAimSpotAhead as the search offset
+D_00274C00	g_aimTurnSearchOffset4	vector (125, 0, 0, 0) AimPlayerJumpAttackAhead passes to FindNearestAimSpotAhead as the search offset
 D_00274C10	g_forceAttackA	[inference: a debug switch] when set, SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side A (4 or 6) whatever the cane's position; nothing writes it
 D_00274C14	g_forceAttackB	[inference: a debug switch] when set (and g_forceAttackA is not), SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side B (5 or 7); nothing writes it
 D_00274C20	g_agentLoadLinks	ObjectLink table LoadAgent passes to ResolveObjectLinks (1 entry)
@@ -1600,7 +1600,7 @@ D_002758A0	g_tintPushSpeed	the same speed when HasLuckyCharm is false
 D_002758A4	g_tintBodyPushSpeed	speed along the heading given to the tint body
 D_002758A8	g_tintBodyPushLift	z of the tint body's pushed velocity (-100)
 D_002758AC	g_tintBodySpinSpeed	speed along the perpendicular given to the body's slot-0x21 (angular) method
-D_002758D0	g_class75List	the list of the objects of class 0x75: InitClass75List sets it up, their slots 6 and 7 add and remove them, and func_0013B828, func_00177990, func_0017E710, func_00181ED0, func_001C6AA8, func_001CDFB8 and func_001CF158 read it
+D_002758D0	g_aimSpotList	the list of the aim spots (class 0x75) the player's attacks hit and aim at: InitAimSpotList sets it up (link offset 0x80), their slots 6 and 7 add and remove them; FindNearestAimSpotAhead, ApplyPlayerAttackHits and the reticles walk it
 D_002758E0	g_commentaryFrameStyle	the frame style the file's static initialiser func_001E0848 builds, which InitCommentaryPromptElement installs as its element's frame
 D_00275900	g_bestTimeText	the text buffer SetBestTimeState formats "Best time: ..." into and shows on its element
 D_00275940	g_hexDigits	the string "0123456789abcdef": WriteIntegerDigits, GetDecimalDigit and FormatFloatDigits index it with a digit value for the character to write

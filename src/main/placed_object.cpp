@@ -404,7 +404,7 @@ void SetRotationRamp(PlacedObject* self, PackedRampProfile* src);
 void SetGroupActivityMode(PlacedObject* self, u32 value);
 
 
-Class75Object* FindOrCreateClass75Object(PlacedObject* self);
+AimSpot* FindOrCreateAimSpot(PlacedObject* self);
 
 
 
@@ -4129,34 +4129,34 @@ void SetValueAttachment(PlacedObject* self, s32 a1, f32 x, f32 y)
 
 // The first object of id 0x22A in class 0x102 of the world, or a new class 0x75 object with that
 // id.
-Class75Object* FindOrCreateClass75Object(PlacedObject* self)
+AimSpot* FindOrCreateAimSpot(PlacedObject* self)
 {
     void* r = FindFirstObjectById(self->world, 0x102, 0x22A, self);
     if (r != 0) {
-        return (Class75Object*)r;
+        return (AimSpot*)r;
     }
-    return (Class75Object*)CreateTypedRecord(0x75, self->world, self, 0x22A, -1);
+    return (AimSpot*)CreateTypedRecord(0x75, self->world, self, 0x22A, -1);
 }
 
 // Sets the count of the object's class 0x75 record (made if needed), unless value is -1.
-void SetClass75ObjectCount(PlacedObject* self, s32 value)
+void SetAimSpotAttackMask(PlacedObject* self, s32 value)
 {
-    Class75Object* o = FindOrCreateClass75Object(self);
+    AimSpot* o = FindOrCreateAimSpot(self);
     if (value != -1) {
-        o->count = value;
+        o->attackMask = value;
     }
 }
 
 // Sets the scale of the object's class 0x75 record (made if needed).
-void SetClass75ObjectScale(void* self, f32 value)
+void SetAimSpotRadius(void* self, f32 value)
 {
-    FindOrCreateClass75Object((PlacedObject*)self)->scale = value;
+    FindOrCreateAimSpot((PlacedObject*)self)->radius = value;
 }
 
 // Sets the field at 0x90 of the object's class 0x75 record (made if needed).
-void SetClass75ObjectField90(void* self, s32 value)
+void SetAimSpotEnabled(void* self, s32 value)
 {
-    Class75Object* ctx = FindOrCreateClass75Object((PlacedObject*)self);
+    AimSpot* ctx = FindOrCreateAimSpot((PlacedObject*)self);
     ctx->enabled = value;
 }
 

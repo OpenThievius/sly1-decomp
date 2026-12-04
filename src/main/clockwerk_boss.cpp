@@ -870,7 +870,7 @@ void PlayClockwerkBossHitAnimation(ClockwerkBoss* self);
 // gives 1.
 s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* msg)
 {
-    if (msg->attackMask & 0x10) {
+    if (msg->attackMask & ATTACK_KIND_PROJECTILE) {
         if (msg->id == self->weakPointId) {
             DecrementGaugeCount(&g_gaugeBarElement);
             PlayClockwerkBossHitAnimation(self);
@@ -1035,7 +1035,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
             p = 0;
         } else {
             s32 flags = msg->attackMask;
-            if (flags & 2) {
+            if (flags & ATTACK_KIND_CANE) {
                 if (g_player == 0) {
                     p = self->hitAnimation;
                 } else {
@@ -1046,7 +1046,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
                         p = self->altHitAnimation;
                     }
                 }
-            } else if (flags & 4) {
+            } else if (flags & ATTACK_KIND_JUMP_ATTACK) {
                 p = self->thirdHitAnimation;
             } else {
                 p = self->hitAnimation;

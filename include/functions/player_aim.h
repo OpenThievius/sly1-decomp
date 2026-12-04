@@ -18,8 +18,8 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec
 void SetPlayerCaneMode(Player* self, s32 state);
 void UpdatePlayerAimTarget(Player* s);
 void HandlePlayerSquareButton(Player* self, PadRecord* other);
-void FindNearestClass75Ahead(Player* self, s32 mode, void* tbl, void** found, f32* dir, f32 a, f32 b);
-void SetPlayerClass75AheadBlend(Player* s, TwoBlendWeights* out, void* ctx);
+void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, void** found, f32* dir, f32 leadTime, f32 maxAngle);
+void AimPlayerCaneAttackAhead(Player* s, TwoBlendWeights* out, void* ctx);
 void AimPlayerDiveAhead(Player* self);
 void AimPlayerJumpAttackAhead(Player* self);
 

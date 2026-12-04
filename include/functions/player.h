@@ -72,7 +72,7 @@ void SetPlayerScripted(void* self, s32 flag);
 void SetPlayerProbeContactsDisabled(Player* self, s32 value);
 PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list);
 s32 CompareKeysAscending(FloatKeyedItem* a, FloatKeyedItem* b);
-void UpdatePlayerGrabs(Player* self);
+void ApplyPlayerAttackHits(Player* self);
 s32 IsPlayerCameraFree(Player* self);
 void StartPlayerEffect(Player* self, s32 mode, PlacedObject* other);
 void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out);

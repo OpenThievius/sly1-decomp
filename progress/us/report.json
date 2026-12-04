@@ -8363,7 +8363,7 @@
      "address": "30128",
      "metadata": {
       "virtual_address": "1223024",
-      "demangled_name": "FindOrCreateClass75Object"
+      "demangled_name": "FindOrCreateAimSpot"
      }
     },
     {
@@ -8373,7 +8373,7 @@
      "address": "30216",
      "metadata": {
       "virtual_address": "1223112",
-      "demangled_name": "SetClass75ObjectCount"
+      "demangled_name": "SetAimSpotAttackMask"
      }
     },
     {
@@ -8383,7 +8383,7 @@
      "address": "30272",
      "metadata": {
       "virtual_address": "1223168",
-      "demangled_name": "SetClass75ObjectScale"
+      "demangled_name": "SetAimSpotRadius"
      }
     },
     {
@@ -8393,7 +8393,7 @@
      "address": "30312",
      "metadata": {
       "virtual_address": "1223208",
-      "demangled_name": "SetClass75ObjectField90"
+      "demangled_name": "SetAimSpotEnabled"
      }
     },
     {
@@ -20568,7 +20568,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1492080",
-      "demangled_name": "InitC76Object"
+      "demangled_name": "InitHookSpot"
      }
     },
     {
@@ -20578,7 +20578,7 @@
      "address": "72",
      "metadata": {
       "virtual_address": "1492152",
-      "demangled_name": "LoadC76Object"
+      "demangled_name": "LoadHookSpot"
      }
     },
     {
@@ -21674,7 +21674,7 @@
      "address": "33672",
      "metadata": {
       "virtual_address": "1538448",
-      "demangled_name": "UpdatePlayerGrabs"
+      "demangled_name": "ApplyPlayerAttackHits"
      }
     },
     {
@@ -36903,7 +36903,7 @@
      "address": "2960",
      "metadata": {
       "virtual_address": "1862312",
-      "demangled_name": "FindNearestClass75Ahead"
+      "demangled_name": "FindNearestAimSpotAhead"
      }
     },
     {
@@ -36913,7 +36913,7 @@
      "address": "3560",
      "metadata": {
       "virtual_address": "1862912",
-      "demangled_name": "SetPlayerClass75AheadBlend"
+      "demangled_name": "AimPlayerCaneAttackAhead"
      }
     },
     {
@@ -40519,7 +40519,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1965384",
-      "demangled_name": "InitClass75List"
+      "demangled_name": "InitAimSpotList"
      }
     },
     {
@@ -40529,7 +40529,7 @@
      "address": "40",
      "metadata": {
       "virtual_address": "1965424",
-      "demangled_name": "ClearClass75List"
+      "demangled_name": "ClearAimSpotList"
      }
     },
     {
@@ -40539,7 +40539,7 @@
      "address": "72",
      "metadata": {
       "virtual_address": "1965456",
-      "demangled_name": "InitClass75Object"
+      "demangled_name": "InitAimSpot"
      }
     },
     {
@@ -40549,7 +40549,7 @@
      "address": "128",
      "metadata": {
       "virtual_address": "1965512",
-      "demangled_name": "RegisterClass75Object"
+      "demangled_name": "RegisterAimSpot"
      }
     },
     {
@@ -40559,7 +40559,7 @@
      "address": "184",
      "metadata": {
       "virtual_address": "1965568",
-      "demangled_name": "UnregisterClass75Object"
+      "demangled_name": "UnregisterAimSpot"
      }
     },
     {
@@ -40569,7 +40569,7 @@
      "address": "240",
      "metadata": {
       "virtual_address": "1965624",
-      "demangled_name": "CopyClass75ObjectData"
+      "demangled_name": "CopyAimSpotData"
      }
     }
    ],

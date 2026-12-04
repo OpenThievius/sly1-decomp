@@ -1328,12 +1328,12 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
             ((VFn_1A9AE8*)(*(void***)o))[0x7C / 4](o, &msg);
         }
         Animation* which;
-        if ((ev->attackMask & 2) != 0) {
+        if ((ev->attackMask & ATTACK_KIND_CANE) != 0) {
             if (g_player == 0 || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A || g_player->caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING)
                 which = self->hitAnimation;
             else
                 which = self->altHitAnimation;
-        } else if ((ev->attackMask & 4) != 0) {
+        } else if ((ev->attackMask & ATTACK_KIND_JUMP_ATTACK) != 0) {
             which = self->thirdHitAnimation;
         } else {
             which = self->hitAnimation;

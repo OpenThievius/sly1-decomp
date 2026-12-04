@@ -509,13 +509,13 @@ void StartPlayer(Player* self)
     self->rigPoseSource = CreatePoseSource(self->world, self->rigObject, (const T2195_Vt*)g_snapshotPoseSourceMethods);
     ((OwnerSnapshotAttachment*)self->rigPoseSource)->key = 1;
     InsertAttachment(self->rigObject, (Attachment*)self->rigPoseSource);
-    self->trailOwner = self->f23D0;
+    self->trailOwner = self->cane;
     self->trailAnimRecord = FindAnimRecord(0x15A);
     self->f1530 = 0.5f;
     self->f1560 = *(Vec4*)D_00263710;
     self->f1570 = *(Vec4*)D_00263720;
     self->f1538 = 2;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->f23D0, &((PlacedObject*)self->f23D4)->v140, &self->f1540);
+    TransformPointBetweenFrames(0, (PlacedObject*)self->cane, &((PlacedObject*)self->caneTip)->v140, &self->f1540);
     f32 len = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->f1540)));
     Vu0::Q(self->f1540) = Vu0::MulX(Vu0::Q(self->f1540), Vu0::Scalar((len + self->boundsRadius) / len));
     BuildCombinedBlendAnimation(self, 12, 2, self->attackBlendA, 0, 0, 0, (BlendAnimation**)&self->attackAnimA);
@@ -569,9 +569,9 @@ void StartPlayer(Player* self)
     self->snapshotPoseFirst = (Attachment*)CreatePoseSource(self->world, (PlacedObject*)self->f61C, (const T2195_Vt*)g_snapshotPoseSourceMethods);
     self->snapshotPoseFirst->key = 5;
     InsertAttachment((PlacedObject*)self->f61C, self->snapshotPoseFirst);
-    self->snapshotPoseSecond = (Attachment*)CreatePoseSource(self->world, (PlacedObject*)(self->f23D0), (const T2195_Vt*)g_snapshotPoseSourceMethods);
+    self->snapshotPoseSecond = (Attachment*)CreatePoseSource(self->world, (PlacedObject*)(self->cane), (const T2195_Vt*)g_snapshotPoseSourceMethods);
     self->snapshotPoseSecond->key = 5;
-    InsertAttachment((PlacedObject*)(self->f23D0), self->snapshotPoseSecond);
+    InsertAttachment((PlacedObject*)(self->cane), self->snapshotPoseSecond);
     self->flags &= ~(u64)0x0C000000;
     self->flags &= ~(u64)0x30000000;
     BuildCombinedBlendAnimation(self, 12, 3, (u8*)&self->pathLeanRight, 0, 0, 0, (BlendAnimation**)&self->pathLeanBlend);
@@ -1081,7 +1081,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         break;
     case 0x13: {
         PlayerNoticePlayer* src = (PlayerNoticePlayer*)msg->source;
-        if (src != (void*)self->stateAnimPlayer && src != self->caneAnimPlayer) {
+        if (src != (void*)self->stateAnimPlayer && src != (void*)self->caneAnimPlayer) {
             void* other = self->stateWalker;
             if (other == 0 || src != (void*)((StateWalker*)other)->player) {
                 break;
@@ -1629,7 +1629,7 @@ void UpdatePlayerStanding(Player* self)
     }
     if (self->f118C != 0) return;
     if (self->stateGraph == 0) return;
-    if (FindStateEntryIndex((StateGraph*)self->stateGraph, 0x148) >= 0) TeleportStateWalker((StateWalker*)self->stateWalker, 0x148);
+    if (FindStateEntryIndex((StateGraph*)self->stateGraph, PLAYER_WALKER_ENTRY_EDGE) >= 0) TeleportStateWalker((StateWalker*)self->stateWalker, PLAYER_WALKER_ENTRY_EDGE);
     self->f118C = 1;
 }
 
@@ -1750,7 +1750,7 @@ void BlendPlayerPose(Player* self, void* a, void* b)
     self->boundRadius = 500.0f;
     if (self->spinAngle != 0.0f || self->spinRate != 0.0f) {
         OrientPlayerSpinPart(self, &m90, 0.0f);
-        PlacedObject* obj = (PlacedObject*)self->f23D0;
+        PlacedObject* obj = (PlacedObject*)self->cane;
         Mat3* b3 = &obj->rot;
         u128 r0 = Vu0::Q(m90.r[0]);
         u128 r1 = Vu0::Q(m90.r[1]);
@@ -1990,12 +1990,12 @@ void SavePlayerPreviousPosition(Player* self)
 
 void SetPlayerBoundsPoints(Player* self)
 {
-    self->boundsPoints[1] = ((PlacedObject*)self->f23D4)->v140;
+    self->boundsPoints[1] = ((PlacedObject*)self->caneTip)->v140;
     self->boundsPointCount = 0;
     MoveCollider(self, g_frameDt[0], 0);
     if (self->caneMode == PLAYER_CANE_MODE_REACH) {
         self->boundsPoints[0] = self->v140;
-        self->boundsPoints[2] = ((PlacedObject*)self->f23D4)->v140;
+        self->boundsPoints[2] = ((PlacedObject*)self->caneTip)->v140;
         self->boundsPointCount = 3;
         self->desc03()->m32(self);
     } else {
@@ -2473,7 +2473,7 @@ extern s32 g_padRouting;
 extern s32 g_padSelectFlags;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
                    f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
-void UpdatePlayerGrabs(Player* self);
+void ApplyPlayerAttackHits(Player* self);
 extern s32 g_controlBlockingElementCount;
 extern s32 g_screenFadeMode;
 extern StepSequence* g_playerStepSequence;
@@ -2964,7 +2964,7 @@ held:
     case PLAYER_STATE_MINE:
         break;
     }
-    UpdatePlayerGrabs(self);
+    ApplyPlayerAttackHits(self);
 }
 
 s32 HasAnimationDrivenAttachment(SwitchedCollider *self);
@@ -3478,7 +3478,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             PlacedObject* p = (PlacedObject*)self->f61C;
             p->desc02()->m2B(p);
             ((Attachment*)self->snapshotPoseSecond)->mode1 = -1;
-            p = (PlacedObject*)self->f23D0;
+            p = (PlacedObject*)self->cane;
             p->desc02()->m2B(p);
             SetTurningColliderLinkFlag(self, 1);
             if (self->linkSystem != 0) {
@@ -3646,7 +3646,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
 
         switch (state) {
         case PLAYER_STATE_STAND:
-            walkerId = 0x146;
+            walkerId = PLAYER_WALKER_ENTRY_STAND;
             self->f118C = 0;
             walker = self->stateGraph;
             if (self->state == PLAYER_STATE_AIR) {
@@ -3658,10 +3658,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     }
                     late = limit < g_gameTime[0] - self->stateStartTime;
                 }
-                if (late == 1 && FindStateEntryIndex((StateGraph*)walker, 0x14A)) {
-                    walkerId = 0x14A;
-                } else if (FindStateEntryIndex((StateGraph*)walker, 0x149)) {
-                    walkerId = 0x149;
+                if (late == 1 && FindStateEntryIndex((StateGraph*)walker, PLAYER_WALKER_ENTRY_LAND_HARD)) {
+                    walkerId = PLAYER_WALKER_ENTRY_LAND_HARD;
+                } else if (FindStateEntryIndex((StateGraph*)walker, PLAYER_WALKER_ENTRY_LAND)) {
+                    walkerId = PLAYER_WALKER_ENTRY_LAND;
                 }
             }
             layers = 3;
@@ -3694,7 +3694,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             PlacedObject* p = (PlacedObject*)self->f61C;
             p->desc02()->m2B(p);
             ((Attachment*)self->snapshotPoseSecond)->mode1 = 2;
-            p = (PlacedObject*)self->f23D0;
+            p = (PlacedObject*)self->cane;
             p->desc02()->m2B(p);
             Vec4 pos;
             Mat3 rotA;
@@ -3703,7 +3703,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             ComputePlayerLinkPose(self, &pos, &rotA, &rotB);
             Vu0::Q(self->f22F0) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f61C)->pos), Vu0::Q(pos));
             MultiplyMatrices3x3(&rotA, &((PlacedObject*)self->f61C)->rot, &self->f2300);
-            MultiplyMatrices3x3(&rotB, &((PlacedObject*)self->f23D0)->rot, &self->f2330);
+            MultiplyMatrices3x3(&rotB, &((PlacedObject*)self->cane)->rot, &self->f2330);
             TriggerScriptEvent((BaseObject*)self->boundObject, 2, 0, 0);
             BaseObject* o = (BaseObject*)self->boundObject;
             o->desc->m17(o, self);
@@ -4298,7 +4298,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
                 walker = self->stateGraph;
-                walkerId = 0x14C;
+                walkerId = PLAYER_WALKER_ENTRY_SPIRE_ENTER;
                 break;
             case PLAYER_CONTEXT_MODE_RAIL:
                 // the object's class is not known
@@ -4307,7 +4307,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     self->pathLean = self->pathLeanRate = 0.0f;
                 } else {
                     walker = self->stateGraph;
-                    walkerId = 0x14D;
+                    walkerId = PLAYER_WALKER_ENTRY_RAIL_ENTER;
                 }
                 layers = 3;
                 break;
@@ -4560,7 +4560,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_SUBSTATE_SWING_HANG_STILL:
             walker = self->stateGraph;
-            walkerId = 0x14B;
+            walkerId = PLAYER_WALKER_ENTRY_SWING_HANG_STILL;
             break;
         case PLAYER_SUBSTATE_ROLL: {
             Vec4 v;
@@ -4675,11 +4675,11 @@ PlacedObject* FindNodeForQuery(NodeQuery* q, s32 n, PlacedObject** list) {
             if (node == list[i]) return 0;
         }
         switch (q->kind) {
-        case 2: q->out = node->tint[0]; break;
-        case 8: q->out = node->tint[1]; break;
-        case 4: q->out = node->tint[2]; break;
-        case 16: q->out = node->tint[3]; break;
-        case 32: q->out = node->tintByte4; break;
+        case ATTACK_KIND_CANE: q->out = node->tint[0]; break;
+        case ATTACK_KIND_DIVE: q->out = node->tint[1]; break;
+        case ATTACK_KIND_JUMP_ATTACK: q->out = node->tint[2]; break;
+        case ATTACK_KIND_PROJECTILE: q->out = node->tint[3]; break;
+        case ATTACK_KIND_DIVE_LANDING: q->out = node->tintByte4; break;
         default: q->out = 0; break;
         }
         if (node->desc02()->m2D(node, q)) return node;
@@ -4701,7 +4701,7 @@ s32 CompareKeysAscending(FloatKeyedItem* a, FloatKeyedItem* b)
     return r;
 }
 
-extern ObjectList g_class75List;
+extern ObjectList g_aimSpotList;
 typedef s32 (*SortCompareFn)(void* a, void* b);
 void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
@@ -4713,7 +4713,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // node the player has not taken yet is taken (up to 32): its kind 2 drops the player's state,
 // kind 1 ends the grab (the object's slot 3, or state 13 in state 0x37). The frame's contacts
 // go back to the world's pool.
-void UpdatePlayerGrabs(Player* self)
+void ApplyPlayerAttackHits(Player* self)
 {
     NodeQuery recs[64];
     ListFrame frame;
@@ -4750,16 +4750,16 @@ void UpdatePlayerGrabs(Player* self)
     n = 0;
     if (IsObjectAttached(target)) {
         f32 scale = 1000.0f;
-        Class75Object* o;
-        for (o = (Class75Object*)g_class75List.head; o != 0; o = *(Class75Object**)&o->link) {
+        AimSpot* o;
+        for (o = (AimSpot*)g_aimSpotList.head; o != 0; o = *(AimSpot**)&o->link) {
             if (o->enabled == 0) {
                 continue;
             }
-            if (!(o->count & mask)) {
+            if (!(o->attackMask & mask)) {
                 continue;
             }
             GetObjectWorldPosition(o, &pos);
-            if (CollectMeshHits(&pos, o->scale, target->tree.count2, (FaceRef*)target->tree.nodes, 0, &target->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
+            if (CollectMeshHits(&pos, o->radius, target->tree.count2, (FaceRef*)target->tree.nodes, 0, &target->meshCopy, 1, (MeshHitEntry*)&hit) <= 0) {
                 continue;
             }
             if (n >= sizeof(recs) / sizeof(recs[0])) {

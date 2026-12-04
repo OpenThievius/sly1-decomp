@@ -3,6 +3,8 @@
 // the player's aim, and the turn toward the nearest class 0x75 object ahead. Its name is ours,
 // after the player's aim, which holds most of its code.
 #include "common.h"
+#include "animation.h"
+#include "object_event.h"
 #include "player_state.h"
 #include "asm_func.h"
 #include "switched_collider.h"
@@ -31,7 +33,7 @@ struct BaseObject;
 
 
 extern f32 g_gameTime[];
-extern u8 g_class75List[];
+extern u8 g_aimSpotList[];
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern const T2195_Vt g_ownerPoseSourceMethods;
 
@@ -149,7 +151,7 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec
     }
 }
 
-// An item of an animation player's list (func_001C61E0): two byte states and a time.
+// An attachment that follows an animation player (its list at +0x44, link at 0x20): two byte states and a time (SetPlayerCaneMode delays its end).
 struct AimPlayerItem {
     u8 pad0[0x10];
     s8 state10;             // 0x10
@@ -160,27 +162,8 @@ struct AimPlayerItem {
     AimPlayerItem* next;    // 0x20
 };
 
-// The animation player the aim keeps at Player+0x2244.
-struct AimPlayer {
-    u8 pad0[8];
-    BlendAnimationView* anim;             // 0x08
-    u8 pad0C[0x14 - 0x0C];
-    f32 time;               // 0x14
-    f32 speed;              // 0x18
-    f32 rate;               // 0x1C
-    u8 pad20[0x44 - 0x20];
-    AimPlayerItem* items;   // 0x44
-};
-
-struct AimSlotObject;
-typedef void (*AimSlotFn)(AimSlotObject* self);
-// Slot 35 (CopyPlacedObjectFrame) takes the other object.
-typedef void (*AimSlotCopyFn)(AimSlotObject* self, void* other);
-struct AimSlotObject { AimSlotFn* vt; };
-
 struct AimSoundSource { u8 pad0[0xAC]; s32 fAC; };
 struct AimSoundPoint { u8 pad0[0x54]; s32 f54; };
-struct AimTarget { u8 pad0[0x3E4]; BlendAnimationView* f3E4; };
 
 struct PlayingSound;
 void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
@@ -209,9 +192,9 @@ void SetPlayerCaneMode(Player* self, s32 state)
     if (state != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE) {
         chained = state == g_caneModeStanceCounterpart.mode[old];
     }
-    AimSlotObject* hold = (AimSlotObject*)self->slotObjects[0];
-    if (hold != 0 && chained == 0) {
-        hold->vt[7](hold);
+    PlacedObject* hitbox = (PlacedObject*)self->slotObjects[0];
+    if (hitbox != 0 && chained == 0) {
+        hitbox->desc->m03(hitbox);
     }
     s32 id;
     self->pendingFlags &= ~2;
@@ -231,7 +214,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
     case PLAYER_CANE_MODE_RECOIL_A:
     case PLAYER_CANE_MODE_RECOIL_B:
         if (self->state == PLAYER_STATE_STAND) {
-            TeleportStateWalker((StateWalker*)self->stateWalker, 0x146);
+            TeleportStateWalker((StateWalker*)self->stateWalker, PLAYER_WALKER_ENTRY_STAND);
         }
         break;
     case PLAYER_CANE_MODE_NONE:
@@ -263,7 +246,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
         anim = self->climbReleaseAnim;
         break;
     case PLAYER_CANE_MODE_REACH: {
-        BlendAnimationView* g = ((AimTarget*)self->aimGrid)->f3E4;
+        BlendAnimationView* g = self->aimGrid->blendAnimation;
         anim = g;
         sound = 13;
         speed = 0.0f;
@@ -278,7 +261,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
         Vec4 v;
         self->foundNodeCount = 0;
         self->squarePressTime = -1.0f;
-        TransformPointBetweenFrames(0, self, &((PlacedObject*)self->f23D4)->v140, &v);
+        TransformPointBetweenFrames(0, self, &((PlacedObject*)self->caneTip)->v140, &v);
         Vu0::Vec h = Vu0::Vec::Scalar(0.5f);
         Vu0::Q(v) = Vu0::MulXSum(Vu0::Vec::Of(v), h, Vu0::Vec::Of(((PlacedObject*)self->f61C)->pos), h).q;
         if (self->state == PLAYER_STATE_STAND) {
@@ -316,7 +299,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
     case PLAYER_CANE_MODE_ATTACK_A:
     aim4:
         self->foundNodeCount = 0;
-        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->attackBlendA, self->attackAnimA);
+        AimPlayerCaneAttackAhead(self, (TwoBlendWeights*)self->attackBlendA, self->attackAnimA);
         sound = 11;
         delay = g_attackItemDelay;
         anim = self->attackAnimA;
@@ -325,7 +308,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
     case PLAYER_CANE_MODE_ATTACK_B:
     aim5:
         self->foundNodeCount = 0;
-        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->attackBlendB, self->attackAnimB);
+        AimPlayerCaneAttackAhead(self, (TwoBlendWeights*)self->attackBlendB, self->attackAnimB);
         sound = 11;
         delay = g_attackItemDelay;
         anim = self->attackAnimB;
@@ -334,24 +317,24 @@ void SetPlayerCaneMode(Player* self, s32 state)
     case PLAYER_CANE_MODE_ATTACK_A_STANDING:
     aim6:
         self->foundNodeCount = 0;
-        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->attackBlendAStanding, (void*)self->attackAnimAStanding);
+        AimPlayerCaneAttackAhead(self, (TwoBlendWeights*)self->attackBlendAStanding, (void*)self->attackAnimAStanding);
         sound = 11;
         delay = g_attackItemDelay;
         anim = (void*)self->attackAnimAStanding;
-        if (FindStateEntryIndex((StateGraph*)self->stateGraph, 0x14F) >= 0) {
-            TeleportStateWalker((StateWalker*)self->stateWalker, 0x14F);
+        if (FindStateEntryIndex((StateGraph*)self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
+            TeleportStateWalker((StateWalker*)self->stateWalker, PLAYER_WALKER_ENTRY_STANDING_ATTACK);
         }
         self->caneModeEndTime = g_gameClock.time + g_attackADuration;
         break;
     case PLAYER_CANE_MODE_ATTACK_B_STANDING:
     aim7:
         self->foundNodeCount = 0;
-        SetPlayerClass75AheadBlend(self, (TwoBlendWeights*)self->attackBlendBStanding, (void*)self->attackAnimBStanding);
+        AimPlayerCaneAttackAhead(self, (TwoBlendWeights*)self->attackBlendBStanding, (void*)self->attackAnimBStanding);
         sound = 11;
         delay = g_attackItemDelay;
         anim = (void*)self->attackAnimBStanding;
-        if (FindStateEntryIndex((StateGraph*)self->stateGraph, 0x14F) >= 0) {
-            TeleportStateWalker((StateWalker*)self->stateWalker, 0x14F);
+        if (FindStateEntryIndex((StateGraph*)self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
+            TeleportStateWalker((StateWalker*)self->stateWalker, PLAYER_WALKER_ENTRY_STANDING_ATTACK);
         }
         self->caneModeEndTime = g_gameClock.time + g_attackBDuration;
         break;
@@ -363,19 +346,19 @@ void SetPlayerCaneMode(Player* self, s32 state)
         break;
     }
     if (chained != 0) {
-        f32 s = ((AimPlayer*)self->caneAnimPlayer)->speed;
-        start = ((AimPlayer*)self->caneAnimPlayer)->time;
+        f32 s = self->caneAnimPlayer->speed;
+        start = self->caneAnimPlayer->time;
         if (s == 0.0f) {
             if (start == 0.0f) {
                 speed = -1.0f;
-            } else if (start == ((AimPlayer*)self->caneAnimPlayer)->anim->blendedDuration) {
+            } else if (start == self->caneAnimPlayer->anim->length) {
                 speed = 1.0f;
             }
         } else {
             speed = s;
         }
         sound = -1;
-        speed /= ((AimPlayer*)self->caneAnimPlayer)->rate;
+        speed /= self->caneAnimPlayer->speedScale;
     } else {
         self->nextAttackAllowed = 0;
     }
@@ -383,27 +366,27 @@ void SetPlayerCaneMode(Player* self, s32 state)
     s32 isPair = state == PLAYER_CANE_MODE_CLIMB_RELEASE || state == PLAYER_CANE_MODE_CLIMB;
     if (wasPair != isPair) {
         if (state == PLAYER_CANE_MODE_CLIMB_RELEASE || state == PLAYER_CANE_MODE_CLIMB) {
-            AimSlotObject* a = (AimSlotObject*)self->f23D8;
-            a->vt[6](a);
-            a = (AimSlotObject*)self->f23D8;
-            ((AimSlotCopyFn)a->vt[35])(a, self->f23D0);
-            a = (AimSlotObject*)self->f23D0;
-            a->vt[7](a);
+            PlacedObject* a = self->climbCane;
+            a->desc->m02(a);
+            a = self->climbCane;
+            a->desc02()->m1F(a, self->cane);
+            a = self->cane;
+            a->desc->m03(a);
         } else {
-            AimSlotObject* a = (AimSlotObject*)self->f23D0;
-            a->vt[6](a);
-            a = (AimSlotObject*)self->f23D0;
-            ((AimSlotCopyFn)a->vt[35])(a, self->f23D8);
-            a = (AimSlotObject*)self->f23D8;
-            a->vt[7](a);
+            PlacedObject* a = self->cane;
+            a->desc->m02(a);
+            a = self->cane;
+            a->desc02()->m1F(a, self->climbCane);
+            a = self->climbCane;
+            a->desc->m03(a);
         }
     }
     self->caneMode = state;
     self->caneModeStartTime = g_gameClock.time;
     self->boundsPointCount = 0;
-    ReplaceAnimationPlayer((Animation*)anim, self, 1, (AnimationPlayer**)&self->caneAnimPlayer, start, speed);
+    ReplaceAnimationPlayer((Animation*)anim, self, 1, &self->caneAnimPlayer, start, speed);
     if (delay != 0.0f) {
-        AimPlayerItem* it = ((AimPlayer*)self->caneAnimPlayer)->items;
+        AimPlayerItem* it = (AimPlayerItem*)self->caneAnimPlayer->list44.head;
         if (it != 0) {
             do {
                 if (it->state10 == 3) {
@@ -516,11 +499,12 @@ tail:
     SetPlayerCaneMode(self, st);
 }
 
-// Finds the class 75 object nearest the player's line of sight: for each object in the list
-// (whose mask matches mode) it measures the distance from the object's segment (its position to
-// its moved point) to the line ahead of the player, within 300 units and within b radians of the
-// heading, and gives the best object in *found and the vector to its hit point in dir.
-void FindNearestClass75Ahead(Player* self, s32 mode, void* tbl, void** found, f32* dir, f32 a, f32 b)
+// Finds the aim spot nearest the player's line of sight: for each spot that answers to the attack
+// kind it measures the distance from the spot's segment (its position to where its frame will
+// be after leadTime) to the line ahead of the player (from the offset, moved by the velocity
+// over leadTime), within 300 units and within maxAngle radians of the heading, and gives the
+// best spot in *found and the vector to its hit point in dir.
+void FindNearestAimSpotAhead(Player* self, s32 attackMask, void* offset, void** found, f32* dir, f32 leadTime, f32 maxAngle)
 {
     ListFrame frame;
     Mat3 rot;
@@ -533,25 +517,25 @@ void FindNearestClass75Ahead(Player* self, s32 mode, void* tbl, void** found, f3
     Vec4 delta;
     Vec4 hitPoint;
     Vec4 bestPoint;
-    u8* list = g_class75List;
+    u8* list = g_aimSpotList;
     f32 bestDist = 300.0f;
-    Class75Object* best = 0;
+    AimSpot* best = 0;
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &rot);
     {
         Vec4 k;
-        Vu0::Q(k) = Vu0::FromFloat(a);
+        Vu0::Q(k) = Vu0::FromFloat(leadTime);
         Vu0::Q(eye) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->v150), Vu0::Q(k));
     }
-    TransformPointBetweenFrames(self, 0, (Vec4*)tbl, &here);
-    Vu0::Q(world) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(*(Vec4*)tbl)), Vu0::Q(eye));
+    TransformPointBetweenFrames(self, 0, (Vec4*)offset, &here);
+    Vu0::Q(world) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(*(Vec4*)offset)), Vu0::Q(eye));
     Vu0::Q(local) = Vu0::Sub(Vu0::Q(world), Vu0::Q(here));
-    for (Class75Object* n = *(Class75Object**)list; n != 0; n = *(Class75Object**)&n->link) {
+    for (AimSpot* n = *(AimSpot**)list; n != 0; n = *(AimSpot**)&n->link) {
         Vec4 bestDir;
         f32 hit[2];
-        if ((n->count & mode) == 0) {
+        if ((n->attackMask & attackMask) == 0) {
             continue;
         }
-        ComputeObjectFrameAtTime((PlacedObject*)n->parent, 0, a, &objOrigin, &objRot, 0, 0);
+        ComputeObjectFrameAtTime((PlacedObject*)n->parent, 0, leadTime, &objOrigin, &objRot, 0, 0);
         GetObjectWorldPosition(n, &delta);
         Vu0::Q(delta) = Vu0::Add(Vu0::Q(delta), Vu0::Q(local));
         Vu0::Q(hitPoint) = Vu0::Add(Vu0::Rotate(objRot, Vu0::Q(*(Vec4*)&n->pos)), Vu0::Q(objOrigin));
@@ -565,7 +549,7 @@ void FindNearestClass75Ahead(Player* self, s32 mode, void* tbl, void** found, f3
             Vu0::Q(bestDir) = Vu0::Sub(Vu0::Q(delta), Vu0::Q(self->v140));
             f32 ang = ArctangentOfRatio(bestDir.y, bestDir.x);
             f32 diff = WrapAngle(ang - self->heading);
-            if (__builtin_fabsf(diff) > b) {
+            if (__builtin_fabsf(diff) > maxAngle) {
                 continue;
             }
             best = n;
@@ -577,8 +561,8 @@ void FindNearestClass75Ahead(Player* self, s32 mode, void* tbl, void** found, f3
     Vu0::Q(*(Vec4*)dir) = Vu0::Q(bestPoint);
 }
 
-// What FindNearestClass75Ahead finds: the direction to the nearest class 0x75 object ahead
-// and the object, 0 for none.
+// What FindNearestAimSpotAhead finds: the direction to the nearest aim spot ahead and the spot,
+// 0 for none.
 struct NearestAhead {
     f32 dir[4];
     void* found;
@@ -588,17 +572,18 @@ struct TwoBlendWeights { f32 a; u8 pad[0xC - 4]; f32 b; };
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// Sets the weights of a two-entry aim blend from the nearest class 75 object ahead (the higher it
-// is relative to the eye, the more of the second entry; all of it when there is none); remembers
-// that object as the aim target and, in state 0, turns the player toward it.
-void SetPlayerClass75AheadBlend(Player* s, TwoBlendWeights* out, void* ctx)
+// Aims a cane attack: sets the weights of its two-entry blend from the nearest aim spot ahead (the
+// higher it is relative to the eye, the more of the second entry, an upward swing; all of it when
+// there is none); remembers that spot as the aim target and, standing, turns the player toward
+// it.
+void AimPlayerCaneAttackAhead(Player* s, TwoBlendWeights* out, void* ctx)
 {
     NearestAhead fr;
     f32 k = 1.60000002f;
     if (s->state == 0) {
         k = 3.1500001f;
     }
-    FindNearestClass75Ahead(s, 2, g_aimBlendSearchOffset, &fr.found, fr.dir, 0.150000006f, k);
+    FindNearestAimSpotAhead(s, ATTACK_KIND_CANE, g_aimBlendSearchOffset, &fr.found, fr.dir, 0.150000006f, k);
     f32 t;
     if (fr.found != 0) {
         f32 v = (fr.dir[2] - -50.0f) * 0.0090909088f;
@@ -634,7 +619,7 @@ void SetPlayerClass75AheadBlend(Player* s, TwoBlendWeights* out, void* ctx)
 void AimPlayerDiveAhead(Player* self)
 {
     NearestAhead t;
-    FindNearestClass75Ahead(self, 8, g_aimTurnSearchOffset8, &t.found, t.dir, 0.25f, 1.0f);
+    FindNearestAimSpotAhead(self, ATTACK_KIND_DIVE, g_aimTurnSearchOffset8, &t.found, t.dir, 0.25f, 1.0f);
     self->boundObject = 0;
     self->aimTarget = t.found;
     self->aimCurve = 0;
@@ -651,7 +636,7 @@ void AimPlayerDiveAhead(Player* self)
 void AimPlayerJumpAttackAhead(Player* self)
 {
     NearestAhead t;
-    FindNearestClass75Ahead(self, 4, g_aimTurnSearchOffset4, &t.found, t.dir, 0.25f, 3.15f);
+    FindNearestAimSpotAhead(self, ATTACK_KIND_JUMP_ATTACK, g_aimTurnSearchOffset4, &t.found, t.dir, 0.25f, 3.15f);
     self->boundObject = 0;
     self->aimTarget = t.found;
     self->aimCurve = 0;

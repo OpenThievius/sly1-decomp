@@ -113,7 +113,7 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         bestT = t;
         bestPathT = tPathBest;
     }
-    for (o = (TargetCand*)g_class75List.head; o != 0; o = o->next80) {
+    for (o = (TargetCand*)g_aimSpotList.head; o != 0; o = o->next80) {
         if (o != keep) {
             if (keep != 0) {
                 continue;
@@ -121,7 +121,7 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
             if ((BaseObject*)o == self->previousBoundObject) {
                 continue;
             }
-            if ((o->flags88 & 1) == 0) {
+            if ((o->attackMask & ATTACK_KIND_HOOK) == 0) {
                 continue;
             }
             if (!IsObjectOfKind((BaseObject*)o, 0x76)) {

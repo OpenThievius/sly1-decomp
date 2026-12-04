@@ -88,7 +88,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             PlacedObject* p = (PlacedObject*)self->f61C;
             p->desc02()->m2B(p);
             PS(Attachment*, 0x2520)->mode1 = -1;
-            p = (PlacedObject*)self->f23D0;
+            p = (PlacedObject*)self->cane;
             p->desc02()->m2B(p);
             SetTurningColliderLinkFlag(self, 1);
             if (self->linkSystem != 0) {
@@ -254,7 +254,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
 
         switch (state) {
         case PLAYER_STATE_STAND:
-            walkerId = 0x146;
+            walkerId = PLAYER_WALKER_ENTRY_STAND;
             self->f118C = 0;
             walker = self->stateGraph;
             if (self->state == PLAYER_STATE_AIR) {
@@ -266,10 +266,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     }
                     late = limit < g_gameTime[0] - self->stateStartTime;
                 }
-                if (late == 1 && FindStateEntryIndex((StateGraph*)walker, 0x14A)) {
-                    walkerId = 0x14A;
-                } else if (FindStateEntryIndex((StateGraph*)walker, 0x149)) {
-                    walkerId = 0x149;
+                if (late == 1 && FindStateEntryIndex((StateGraph*)walker, PLAYER_WALKER_ENTRY_LAND_HARD)) {
+                    walkerId = PLAYER_WALKER_ENTRY_LAND_HARD;
+                } else if (FindStateEntryIndex((StateGraph*)walker, PLAYER_WALKER_ENTRY_LAND)) {
+                    walkerId = PLAYER_WALKER_ENTRY_LAND;
                 }
             }
             layers = 3;
@@ -302,7 +302,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             PlacedObject* p = (PlacedObject*)self->f61C;
             p->desc02()->m2B(p);
             PS(Attachment*, 0x2520)->mode1 = 2;
-            p = (PlacedObject*)self->f23D0;
+            p = (PlacedObject*)self->cane;
             p->desc02()->m2B(p);
             Vec4 pos;
             Mat3 rotA;
@@ -311,7 +311,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             ComputePlayerLinkPose(self, &pos, &rotA, &rotB);
             Vu0::Q(PS(Vec4, 0x22F0)) = Vu0::Sub(Vu0::Q(((PlacedObject*)self->f61C)->pos), Vu0::Q(pos));
             MultiplyMatrices3x3(&rotA, &((PlacedObject*)self->f61C)->rot, &PS(Mat3, 0x2300));
-            MultiplyMatrices3x3(&rotB, &((PlacedObject*)self->f23D0)->rot, &PS(Mat3, 0x2330));
+            MultiplyMatrices3x3(&rotB, &((PlacedObject*)self->cane)->rot, &PS(Mat3, 0x2330));
             TriggerScriptEvent((BaseObject*)self->boundObject, 2, 0, 0);
             BaseObject* o = (BaseObject*)self->boundObject;
             o->desc->m17(o, self);
@@ -894,7 +894,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
                 walker = self->stateGraph;
-                walkerId = 0x14C;
+                walkerId = PLAYER_WALKER_ENTRY_SPIRE_ENTER;
                 break;
             case PLAYER_CONTEXT_MODE_RAIL:
                 if (AT(s32, self->targetTrack, 0x40) != 0 && self->pathLeanBlend != 0) {
@@ -902,7 +902,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     self->pathLean = self->pathLeanRate = 0.0f;
                 } else {
                     walker = self->stateGraph;
-                    walkerId = 0x14D;
+                    walkerId = PLAYER_WALKER_ENTRY_RAIL_ENTER;
                 }
                 layers = 3;
                 break;
@@ -1154,7 +1154,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         case PLAYER_SUBSTATE_SWING_HANG_STILL:
             walker = self->stateGraph;
-            walkerId = 0x14B;
+            walkerId = PLAYER_WALKER_ENTRY_SWING_HANG_STILL;
             break;
         case PLAYER_SUBSTATE_ROLL: {
             Vec4 v;

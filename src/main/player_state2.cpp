@@ -3,6 +3,7 @@
 // UpdatePlayerInAir) with its ledge contacts and jump velocities, then the point objects' list.
 // Its name is ours, after the player's mode 2, which holds nearly all of its code.
 #include "common.h"
+#include "attack_kind.h"
 #include "pickup.h"
 #include "player_state.h"
 #include "asm_functions.h"
@@ -694,7 +695,7 @@ struct MeshPointHit {
 struct FaceRef;
 struct MeshHitEntry;
 struct ValueRange;
-extern ObjectList g_class75List;
+extern ObjectList g_aimSpotList;
 
 // A walk of a list that RemoveFromList keeps valid: the frame is pushed on g_activeListFrames
 // (list_iter.h) and each step reads the next item through the link (as effect_spawner.cpp's).
@@ -743,7 +744,7 @@ void CollectPlayerHoldQueries(Player* self)
     ListFrame fr;
     s32 count;
     Collider** list;
-    Class75Object* n;
+    AimSpot* n;
     s32 i;
 
     if (!IsObjectAttached((BaseObject*)self->slotObjects[3])) {
@@ -757,8 +758,8 @@ void CollectPlayerHoldQueries(Player* self)
     }
     band[0] = self->groundContactPoint.z + D_00264038[0];
     band[1] = self->groundContactPoint.z + D_00264038[1];
-    BeginListWalkFromFrame::Of(&fr, &g_class75List);
-    n = NextInList<Class75Object>::Of(&fr);
+    BeginListWalkFromFrame::Of(&fr, &g_aimSpotList);
+    n = NextInList<AimSpot>::Of(&fr);
     while (n != 0) {
         NodeQuery q;
         Vec4 pos;
@@ -775,11 +776,11 @@ void CollectPlayerHoldQueries(Player* self)
         }
         GetObjectWorldPosition(n, &pos);
         far = range < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint)),
-                                                         Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint))))) - n->scale;
+                                                         Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint))))) - n->radius;
         if (far) {
             goto next;
         }
-        if (pos.z + n->scale < band[0] || band[1] < pos.z - n->scale) {
+        if (pos.z + n->radius < band[0] || band[1] < pos.z - n->radius) {
             goto next;
         }
         q.Clear();
@@ -790,11 +791,11 @@ void CollectPlayerHoldQueries(Player* self)
             Vu0::Q(q.pos) = Vu0::Q(pos);
             Vu0::Set(q.dir, Vu0::MulX(NormalizedOr(d, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(D_00264030)).q);
             q.weight = self->mass * D_00264034;
-            q.kind = 0x20;
+            q.kind = ATTACK_KIND_DIVE_LANDING;
         }
         FindNodeForQuery(&q, 0, 0);
     next:
-        n = NextInList<Class75Object>::Of(&fr);
+        n = NextInList<AimSpot>::Of(&fr);
     }
     for (i = 0; i < count; i++) {
         Collider* o = list[i];
@@ -834,7 +835,7 @@ void CollectPlayerHoldQueries(Player* self)
             Vu0::Set(q.dir, Vu0::MulX(NormalizedOr(d, Vu0::Vec::Of(g_unitXVector)), Vu0::Vec::ScalarAtCall(D_00264030)).q);
             q.weight = self->mass;
             q.weight *= D_00264034;
-            q.kind = 0x20;
+            q.kind = ATTACK_KIND_DIVE_LANDING;
         }
         FindNodeForQuery(&q, 0, 0);
     }

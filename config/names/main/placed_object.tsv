@@ -170,10 +170,10 @@ func_0012A888	GetAimTarget	stores func_00185468 of the aim attachment (its targe
 func_0012A8B8	ClearAimHold	stores 0 in the flag at +0x4C of the aim attachment (the flag that makes func_00185538 hand back the owner's own matrix)
 func_0012A8C8	SetAimHold	stores 1 in the flag at +0x4C of the aim attachment (the flag that makes func_00185538 hand back the owner's own matrix)
 func_0012A8D8	SetValueAttachment	makes the attachment at +0x204 from the own-value table D_00219600 on first use, stores mode1, a float at +0x1C and a float at +0x20, runs slot 43
-func_0012A970	FindOrCreateClass75Object	returns the object's class 0x75 object with id 0x22A (FindFirstObjectById, kind 0x102), or creates one with CreateTypedRecord(0x75, ...) when there is none
-func_0012A9C8	SetClass75ObjectCount	stores its argument, unless it is -1, as the count (+0x88, 30 at set-up) of the class 0x75 object FindOrCreateClass75Object gives
-func_0012AA00	SetClass75ObjectScale	stores its float as the scale (+0x8C, 25.0 at set-up) of the class 0x75 object FindOrCreateClass75Object gives
-func_0012AA28	SetClass75ObjectField90	finds or creates the class 0x75 object with FindOrCreateClass75Object and stores its argument (a word) at +0x90, next to its count (+0x88) and scale (+0x8C); no function reads the word back by a name, so it is named by its offset; a loader calls it with 1 and a property table lists it
+func_0012A970	FindOrCreateAimSpot	returns the object's aim spot (class 0x75) of id 0x22A (FindFirstObjectById), creating one with CreateTypedRecord when there is none
+func_0012A9C8	SetAimSpotAttackMask	property setter: stores its argument, unless -1, as the AttackKind mask (+0x88, 30 at set-up) of the object's aim spot; ApplyPlayerAttackHits and FindNearestAimSpotAhead test it against the attack's kind
+func_0012AA00	SetAimSpotRadius	property setter: stores its float as the radius (+0x8C, 25.0 at set-up) of the object's aim spot; ApplyPlayerAttackHits hits within it
+func_0012AA28	SetAimSpotEnabled	property setter: stores its argument at +0x90 of the object's aim spot, which ApplyPlayerAttackHits skips while it is 0; LoadPickup sets it to 1
 func_0012AA50	SetElementsScrollScale	calls SetScrollScale with its two floats on each of the object's elements of kind 6
 func_0012AAE8	SetCrossfadeRatioDeep	calls SetCrossfadeRatio on each element of kind 5, then recurses into the children whose class flags have bit 0
 func_0012ABA8	EnsureSoundRecord	when +0x2AC is empty makes the 0x24-byte record with func_001BE4D8

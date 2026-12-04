@@ -109,7 +109,7 @@ struct CameraPlacement;
 struct CameraPositionedObject;
 struct ChildGroupObject;
 struct ChildPoseSource;
-struct Class75Object;
+struct AimSpot;
 struct CodeChecksum;
 struct Collider;
 struct ColliderPose;
@@ -1226,18 +1226,18 @@ extern const ClassDescriptor<78> g_blinkObjectClass = { &g_timedObjectClass, 0x3
     (Fn_Table)SetTimedObjectTarget, (Fn_Table)EnterBlinkObjectState,
 } };
 extern const ClassDescriptor<28> D_0021B158 = { &g_transformObjectClass, 0x75, 0x0, 0xA0, {
-    (Fn_Table)InitClass75Object, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
-    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterClass75Object, (Fn_Table)UnregisterClass75Object,
-    (Fn_Table)CloneObject, (Fn_Table)CopyClass75ObjectData, (Fn_Table)ReadTransformObject, 0,
+    (Fn_Table)InitAimSpot, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterAimSpot, (Fn_Table)UnregisterAimSpot,
+    (Fn_Table)CloneObject, (Fn_Table)CopyAimSpotData, (Fn_Table)ReadTransformObject, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
     (Fn_Table)StartObject, 0, 0, 0,
     0, (Fn_Table)ReparentObjectKeepingTransform, (Fn_Table)TransformObjectIntoFrame, (Fn_Table)AddObjectListener,
     (Fn_Table)RemoveObjectListener, (Fn_Table)AddObjectCallback, (Fn_Table)RemoveObjectCallback, 0,
 } };
 extern const ClassDescriptor<28> D_0021B1D8 = { &D_0021B158, 0x76, 0x0, 0xC0, {
-    (Fn_Table)InitC76Object, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
-    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterClass75Object, (Fn_Table)UnregisterClass75Object,
-    (Fn_Table)CloneObject, (Fn_Table)CopyClass75ObjectData, (Fn_Table)LoadC76Object, 0,
+    (Fn_Table)InitHookSpot, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
+    (Fn_Table)AttachObject, (Fn_Table)DetachObject, (Fn_Table)RegisterAimSpot, (Fn_Table)UnregisterAimSpot,
+    (Fn_Table)CloneObject, (Fn_Table)CopyAimSpotData, (Fn_Table)LoadHookSpot, 0,
     0, 0, (Fn_Table)SendObjectNotification, 0,
     (Fn_Table)StartObject, 0, 0, 0,
     0, (Fn_Table)ReparentObjectKeepingTransform, (Fn_Table)TransformObjectIntoFrame, (Fn_Table)AddObjectListener,

@@ -364,7 +364,7 @@ struct Player : TurningCollider {
     union {
         u8 trail[0x21C0 - 0x1520];  // 0x1520: a record func_001C29E8 and func_001C3028 work on
         struct {
-            void* trailOwner;   // 0x1520: the object the trail follows (the player's f23D0)
+            void* trailOwner;   // 0x1520: the object the trail follows (the player's cane)
             void* trailAnimRecord; // 0x1524: FindAnimRecord(0x15A)
             u8 pad1528[0x1530 - 0x1528];
             f32 f1530;          // 0x1530
@@ -399,7 +399,7 @@ struct Player : TurningCollider {
     f32 f2238; // 0x2238
     s32 caneMode;           // 0x223C: the PlayerCaneMode
     f32 caneModeStartTime;  // 0x2240: the clock when caneMode was set; a guard ignores the first 0.25 s of an attack (func_001CAF38)
-    void* caneAnimPlayer;   // 0x2244: the cane mode's animation player (SetPlayerCaneMode replaces it)
+    AnimationPlayer* caneAnimPlayer; // 0x2244: the cane mode's animation player (SetPlayerCaneMode replaces it)
     s32 nextAttackAllowed;  // 0x2248: set by an attack animation's marker 0x143: Square may start the next attack of the combo; cleared on a change that is not a stance switch
     s32 jumpKind;           // 0x224C: which jump the player makes (-1 none, 0..4)
     s32 f2250;              // 0x2250
@@ -452,9 +452,9 @@ struct Player : TurningCollider {
     f32 trackDistance;      // 0x23C4: added to f23C0 with the speed along the record (func_00171238)
     s32 trackReversed;      // 0x23C8: set, the turn is the other way (func_00171238)
     void* targetSwitch;     // 0x23CC: the vault that set target mode 7 (HandleVaultNotification, ChooseNearbyPlayerTarget)
-    void* f23D0;            // 0x23D0: an object whose slots 6, 7 and 35 PLAYER_CANE_MODE_CLIMB and CLIMB_RELEASE swap with f23D8 (SetPlayerCaneMode)
-    void* f23D4;            // 0x23D4
-    void* f23D8;            // 0x23D8: the other of the pair
+    PlacedObject* cane;     // 0x23D0: the cane (link 0x16F): the trail follows it, the tip hangs from it
+    PlacedObject* caneTip;  // 0x23D4: its tip (link 0x170): what reaches a hook and picks an attack's side
+    PlacedObject* climbCane; // 0x23D8: the cane on a climbable (link 0x173), swapped in for PLAYER_CANE_MODE_CLIMB and CLIMB_RELEASE [inference]
     s32 f23DC;               // 0x23DC
     union {
         Vec4 v23E0;        // 0x23E0
@@ -502,7 +502,7 @@ struct Player : TurningCollider {
     void* selfPoseSource;   // 0x2514: the player's own pose source
     void* rigPoseSource;    // 0x2518: the pose source on rigObject
     Attachment* snapshotPoseFirst; // 0x251C: a snapshot pose source on f61C
-    Attachment* snapshotPoseSecond;  // 0x2520: a snapshot pose source on f23D0
+    Attachment* snapshotPoseSecond;  // 0x2520: a snapshot pose source on cane
     u8 pad2524[0x2530 - 0x2524];
     Vec4 poseOffset;       // 0x2530: an offset of the pose eased to zero (func_00172EE0)
     u8 attackBlendA[0x18];  // 0x2540: the blend set up for PLAYER_CANE_MODE_ATTACK_A (func_001C6D00), with its animation

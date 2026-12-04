@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "attack_kind.h"
 #include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -114,9 +115,9 @@ struct ListedTargetObject : BaseObject {
     u8 pad34[0x80 - 0x34];
     ListedTargetObject* next;           // 0x80
     u8 pad84[0x88 - 0x84];
-    u32 flags88;                    // 0x88
+    u32 attackMask;                    // 0x88
 };
-extern ObjectList g_class75List;
+extern ObjectList g_aimSpotList;
 
 // Chooses the Circle move: the nearest of the target curves, points, parts, grab objects and target
 // vectors (and the vault once every clue bottle is found), or target if given; with nothing near,
@@ -174,8 +175,8 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* out)
             kind = 2;
         }
     }
-    for (ListedTargetObject* o = (ListedTargetObject*)g_class75List.head; o != 0; o = o->next) {
-        if (o != self->previousBoundObject && (o->flags88 & 1) && (target == 0 || o == target) && IsObjectOfKind(o, 0x76) != 0) {
+    for (ListedTargetObject* o = (ListedTargetObject*)g_aimSpotList.head; o != 0; o = o->next) {
+        if (o != self->previousBoundObject && (o->attackMask & ATTACK_KIND_HOOK) && (target == 0 || o == target) && IsObjectOfKind(o, 0x76) != 0) {
             GetObjectWorldPosition(o, &a);
             f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(self->v140)))) - g_targetReach;
             if (d < (best <? 0.0f) || o == target) {
@@ -671,7 +672,7 @@ struct TargetCand {
     u8 pad74[0x80 - 0x74];
     TargetCand* next80;     // 0x80
     u8 pad84[0x88 - 0x84];
-    u32 flags88;            // 0x88
+    u32 attackMask;            // 0x88
     u8 pad8C[0xB4 - 0x8C];
     f32 fB4;                // 0xB4
 };
@@ -821,7 +822,7 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
         bestT = t;
         bestPathT = tPathBest;
     }
-    for (o = (TargetCand*)g_class75List.head; o != 0; o = o->next80) {
+    for (o = (TargetCand*)g_aimSpotList.head; o != 0; o = o->next80) {
         if (o != keep) {
             if (keep != 0) {
                 continue;
@@ -829,7 +830,7 @@ s32 ChoosePlayerTargetByCost(Player* self, TargetCand* keep)
             if ((BaseObject*)o == self->previousBoundObject) {
                 continue;
             }
-            if ((o->flags88 & 1) == 0) {
+            if ((o->attackMask & ATTACK_KIND_HOOK) == 0) {
                 continue;
             }
             if (!IsObjectOfKind((BaseObject*)o, 0x76)) {

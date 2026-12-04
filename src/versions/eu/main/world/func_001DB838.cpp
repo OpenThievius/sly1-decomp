@@ -9,7 +9,7 @@ void ResetWorldSubsystems(s32 a0)
         g_padSelectFlags = 0;
         UpdatePadRouting();
         ClearCameraObjectList(g_camera);
-        ClearClass75List();
+        ClearAimSpotList();
         ClearPointObjectList();
         ClearTargetVectorList();
         ClearObjectLists();

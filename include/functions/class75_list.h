@@ -6,13 +6,13 @@
 
 #include "common.h"
 
-struct Class75Object;
+struct AimSpot;
 
-void InitClass75List();
-void ClearClass75List();
-void InitClass75Object(void* self);
-void RegisterClass75Object(void* self);
-void UnregisterClass75Object(void* self);
-void CopyClass75ObjectData(Class75Object* self, Class75Object* src);
+void InitAimSpotList();
+void ClearAimSpotList();
+void InitAimSpot(void* self);
+void RegisterAimSpot(void* self);
+void UnregisterAimSpot(void* self);
+void CopyAimSpotData(AimSpot* self, AimSpot* src);
 
 #endif

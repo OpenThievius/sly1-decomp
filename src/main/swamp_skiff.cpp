@@ -3,6 +3,7 @@
 // and the tiki torch's start. Its name is ours, after the swamp skiff and its piranhas, which hold
 // most of its code.
 #include "common.h"
+#include "attack_kind.h"
 #include "minigame_stage.h"
 #include "asm_functions.h"
 #include "switched_collider.h"
@@ -1282,7 +1283,7 @@ void UpdatePiranhaAgent(PiranhaAgent* s1, f32 f)
                 if (TestPointAgainstObjectShape((ObjectGatherer*)s0->dropZone, &s1->v140) != 0) {
                     NodeQueryFrame t;
                     t.f00 = s1;
-                    t.kind = 2;
+                    t.kind = ATTACK_KIND_CANE;
                     t.hold = s1;
                     if (FindNodeForQuery((NodeQuery*)&t, 0, 0) != 0) {
                         s32 n = s0->fuelShots + 1;

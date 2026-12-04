@@ -177,7 +177,7 @@ void UpdateChildGroupObject(ChildGroupObject* self, f32 dt)
     }
 }
 
-extern ObjectList g_class75List;
+extern ObjectList g_aimSpotList;
 
 // Rebuilds the group's list of up to 4 contacting attached objects: it first clears the contact
 // flags set for the old ones, then looks through the class 75 list for objects whose bounds touch
@@ -195,11 +195,11 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
         }
     }
     self->entryCount = 0;
-    for (Class75Object* n = (Class75Object*)g_class75List.head; n != 0; n = *(Class75Object**)&n->link) {
+    for (AimSpot* n = (AimSpot*)g_aimSpotList.head; n != 0; n = *(AimSpot**)&n->link) {
         if (n->enabled == 0) {
             continue;
         }
-        if ((n->count & 0x10) == 0) {
+        if ((n->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
             continue;
         }
         PlacedObject* a = (PlacedObject*)n;
@@ -213,7 +213,7 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
             continue;
         }
         GetObjectWorldPosition(n, &tmp);
-        if (CollectBoundsSpans(&tmp, &self->v370, &self->v140, n->scale, 1, &span) == 0) {
+        if (CollectBoundsSpans(&tmp, &self->v370, &self->v140, n->radius, 1, &span) == 0) {
             continue;
         }
         SetContactPairFlags(self->world, self->contacts, ((Collider*)a->root)->contacts, 0x40, 0);
@@ -560,7 +560,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         q.to = c;
         Vu0::Q(q.pos) = Vu0::Q(self->v610);
         Vu0::Q(q.vel) = Vu0::Q(self->v150);
-        q.kind = 0x10;
+        q.kind = ATTACK_KIND_PROJECTILE;
         q.from = self;
         FindNodeForQuery((NodeQuery*)&q, 0, 0);
     }

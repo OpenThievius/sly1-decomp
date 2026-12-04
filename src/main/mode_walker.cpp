@@ -599,7 +599,7 @@ void SetModeWalkerMode(ModeWalker* self, s32 mode)
     self->walkerModeTime = g_gameClock[1];
 }
 
-extern u8 g_class75List[];
+extern u8 g_aimSpotList[];
 
 
 // Moves the element's aim point toward the nearest candidate: each object of the class 75 list that
@@ -612,14 +612,14 @@ void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad)
     Vec4 best;
     f32 bestScore = 3.40282347e+38f;
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
-    Class75Object* chosen = 0;
-    for (Class75Object* o = *(Class75Object**)g_class75List; o != 0; o = *(Class75Object**)&o->link) {
+    AimSpot* chosen = 0;
+    for (AimSpot* o = *(AimSpot**)g_aimSpotList; o != 0; o = *(AimSpot**)&o->link) {
         GetObjectWorldPosition(o, &p);
         ProjectPointToCamera(g_camera, &p, (f32*)&p);
         if (p.z < 100.0f) {
             continue;
         }
-        f32 r = o->scale / (p.z * g_camera->projectionScaleX);
+        f32 r = o->radius / (p.z * g_camera->projectionScaleX);
         u128 d = Vu0::Sub(Vu0::Q(p), Vu0::Q(self->aim));
         f32 eps = 0.0001f;
         f32 score = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(d, d))) - r;

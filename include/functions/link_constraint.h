@@ -11,8 +11,8 @@ struct C52;
 struct PlacedObject;
 struct TransformObject;
 
-void InitC76Object(void* a0);
-void LoadC76Object(TransformObject* self, void* stream);
+void InitHookSpot(void* a0);
+void LoadHookSpot(TransformObject* self, void* stream);
 void DrawC35Collider(C35* self, void* arg1, void* arg2);
 void DrawC52Object(C52* self, void* arg1, void* arg2);
 void ApplyLinkConstraint(PlacedObject* self);

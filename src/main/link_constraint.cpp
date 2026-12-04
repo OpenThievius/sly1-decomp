@@ -2,6 +2,7 @@
 // From 0x16C470 to 0x16CE00. Its name is ours, after ApplyLinkConstraint, nearly all of its code
 // (0x8D4 of 0x990 bytes); the small overrides before it are described below.
 #include "common.h"
+#include "attack_kind.h"
 #include "asm_functions.h"
 #include "c52.h"
 #include "vu0.h"
@@ -22,27 +23,27 @@
 // func_0016C470's FLT_MAX literal at 0x24A7DC and, after it, two -FLT_MAX words no code reads.
 
 
-// An object of class 0x76 (0xC0 bytes, under 0x75): the fields its set-up writes.
-struct LeapTarget {
+// A hook (class 0x76, 0xC0 bytes, under the aim spot 0x75): the fields its set-up writes.
+struct HookSpotView {
     u8 pad0[0x88];
-    s32 f88;
+    s32 attackMask;         // 0x88: the AttackKinds it answers to (AimSpot::attackMask)
     u8 pad8C[0xA8 - 0x8C];
-    s32 fA8;
-    s32 fAC;
+    s32 grabSound;          // 0xA8: played as the player catches it
+    s32 releaseSound;       // 0xAC: played as the player lets go (SetPlayerCaneMode)
     u8 padB0[0xB4 - 0xB0];
-    f32 fB4;
+    f32 maxHeightAbove;     // 0xB4: how far above the player it is taken as a target (ChoosePlayerTargetByCost)
 };
 
-// Initialiser of class 0x4C: the class 0x4B object's, with f88 = 1, fA8 = 8, fAC = 9 and the
-// largest float in fB4.
-void InitC76Object(void* a0)
+// Initialiser of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
+// its grab and release sounds and no height limit.
+void InitHookSpot(void* a0)
 {
-    LeapTarget* self = (LeapTarget*)a0;
-    InitClass75Object(a0);
-    self->f88 = 1;
-    self->fA8 = 8;
-    self->fAC = 9;
-    self->fB4 = 3.4028234663852886e+38f;
+    HookSpotView* self = (HookSpotView*)a0;
+    InitAimSpot(a0);
+    self->attackMask = ATTACK_KIND_HOOK;
+    self->grabSound = 8;
+    self->releaseSound = 9;
+    self->maxHeightAbove = 3.4028234663852886e+38f;
 }
 
 // Two words no code reads, after func_0016C470's literal: those of functions the linker stripped
@@ -53,7 +54,7 @@ extern const f32 D_0024A7E4 = -3.40282347e+38f;
 
 struct TransformObject;
 
-void LoadC76Object(TransformObject* self, void* stream)
+void LoadHookSpot(TransformObject* self, void* stream)
 {
     ReadTransformObject(self, stream);
 }

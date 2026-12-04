@@ -540,13 +540,13 @@ void ReleaseFarPlayerLinks(Player* self)
     LinkedFrame* a = (LinkedFrame*)self->previousBoundObject;
     if (a != 0) {
         TransformPointBetweenFrames((PlacedObject*)a->parent, 0, &a->point, &pos);
-        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)self->f23D4)->v140), Vu0::Q(pos)))) > 50.0f) {
+        if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)self->caneTip)->v140), Vu0::Q(pos)))) > 50.0f) {
             self->previousBoundObject = 0;
             self->stateBits = 0;
         }
     } else {
         if (self->previousAimCurve != 0) {
-            TransformPointBetweenFrames(0, (PlacedObject*)((LinkedFrame*)self->previousAimCurve)->parent, &((PlacedObject*)self->f23D4)->v140, &pos);
+            TransformPointBetweenFrames(0, (PlacedObject*)((LinkedFrame*)self->previousAimCurve)->parent, &((PlacedObject*)self->caneTip)->v140, &pos);
             LinkItemFn fn = (LinkItemFn)((void**)((LinkedFrame*)self->previousAimCurve)->item->desc)[12];
             if (fn != 0) {
                 fn(((LinkedFrame*)self->previousAimCurve)->item, &pos, self->f2218, 0, &q, 0, 0, &self->f2218);
@@ -687,8 +687,8 @@ void ComputePlayerLinkPose(Player* self, Vec4* pos, Mat3* rotA, Mat3* rotB)
     BuildAxisAngleMatrix(&g_unitXVector, g_linkPoseTiltA, &axis);
     MulRotation(rotA, arc, axis);
     BuildAxisAngleMatrix(&g_unitXVector, g_linkPoseTiltB, rotB);
-    u128 turned = Vu0::Rotate(*rotB, Vu0::Q(((PlacedObject*)self->f23D4)->pos));
-    u128 sum = Vu0::Add(Vu0::Q(((PlacedObject*)self->f23D0)->pos), turned);
+    u128 turned = Vu0::Rotate(*rotB, Vu0::Q(((PlacedObject*)self->caneTip)->pos));
+    u128 sum = Vu0::Add(Vu0::Q(((PlacedObject*)self->cane)->pos), turned);
     u128 moved = Vu0::Rotate(*rotA, sum);
     PlacedObject* base = (PlacedObject*)self->f61C;
     u128 total = Vu0::Add(Vu0::Q(base->pos), moved);

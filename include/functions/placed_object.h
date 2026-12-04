@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct AimSpot;
 struct AnimEvent;
 struct Animation;
 struct AnimationPlayer;
@@ -16,7 +17,6 @@ struct BaseObject;
 struct BlendAnimationView;
 struct BufferedStream;
 struct Camera;
-struct Class75Object;
 struct CodeChecksum;
 struct Collider;
 struct CountedObject;
@@ -213,10 +213,10 @@ void GetAimTarget(PlacedObject* self, void** out);
 void ClearAimHold(PlacedObject* self);
 void SetAimHold(PlacedObject* self);
 void SetValueAttachment(PlacedObject* self, s32 a1, f32 x, f32 y);
-Class75Object* FindOrCreateClass75Object(PlacedObject* self);
-void SetClass75ObjectCount(PlacedObject* self, s32 value);
-void SetClass75ObjectScale(void* self, f32 value);
-void SetClass75ObjectField90(void* self, s32 value);
+AimSpot* FindOrCreateAimSpot(PlacedObject* self);
+void SetAimSpotAttackMask(PlacedObject* self, s32 value);
+void SetAimSpotRadius(void* self, f32 value);
+void SetAimSpotEnabled(void* self, s32 value);
 void SetElementsScrollScale(PlacedObject* self, f32 a, f32 b);
 void SetCrossfadeRatioDeep(PlacedObject* self, f32 value);
 void EnsureSoundRecord(PlacedObject* self);

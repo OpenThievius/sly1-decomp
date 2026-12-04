@@ -487,5 +487,5 @@ held:
     case PLAYER_STATE_MINE:
         break;
     }
-    UpdatePlayerGrabs(self);
+    ApplyPlayerAttackHits(self);
 }

@@ -1526,11 +1526,11 @@ s32 ApplyHitToAgent(Agent* self, HitRequest* req)
     if (req->kind == HIT_KIND_SINK) {
         f.kind = req->kind;
     } else if (f.p00 == 0) {
-        f.kind = 2;
+        f.kind = ATTACK_KIND_CANE;
     } else if (((BaseObject*)f.p00)->desc->flags & 0x20) {
-        f.kind = 0x10;
+        f.kind = ATTACK_KIND_PROJECTILE;
     } else {
-        f.kind = 2;
+        f.kind = ATTACK_KIND_CANE;
     }
     f.pos = self->v140;
     return FindNodeForQuery(&f, 0, 0) != 0;
@@ -2361,7 +2361,7 @@ void DeliverAgentAttackHits(Agent* self)
                     NodeQuery q;
                     InitAgentContactQuery(&q, self, part);
                     ComputeObjectMotionInFrame(c->end[j].part, 0, &other->point, &q.dir, 0, 0, 0);
-                    q.kind = 2;
+                    q.kind = ATTACK_KIND_CANE;
                     FindNodeForQuery(&q, 0, 0);
                 }
                 for (i = 0; i < self->attackPartCount; i++) {
