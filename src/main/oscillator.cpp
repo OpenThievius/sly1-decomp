@@ -165,7 +165,7 @@ struct Vec4;
 
 
 struct ContactTrackerRecord;
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, HitRequest* out);
+void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* a1, HitRequest* out);
 struct TimedValue { u8 pad[0x98]; s32 state; f32 value; };
 
 
@@ -1507,8 +1507,8 @@ void CopyContactTracker(ContactTracker* self, ContactTracker* src) { CopyCollide
 
 void ApplyContactTrackerTransform(ContactTracker* self, Camera* cam, ScaledTransform* xf) { ApplyPlacedObjectTransform(self, cam, xf); }
 
-// The tracker's reply to a launch request: OfferTrackedNodeLaunch, giving 1.
-int RequestContactTrackerLaunch(ContactTracker* self, void* source, HitRequest* offer) { OfferTrackedNodeLaunch(&self->rec, source, offer); return 1; }
+// Slot 71 of the tracker: its hit is its tracked nodes' (PrepareTrackedNodeHit), giving 1.
+int PrepareContactTrackerHit(ContactTracker* self, void* source, HitRequest* offer) { PrepareTrackedNodeHit(&self->rec, source, offer); return 1; }
 
 void* GetContactTrackerRecord(void* self) { return &((ContactTracker*)self)->rec; }
 
@@ -1538,7 +1538,7 @@ struct CollisionMesh;
 struct MeshHitEntry;
 struct PooledContact;
 struct HitRequest;
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, HitRequest* out);
+void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* a1, HitRequest* out);
 struct TreeNode03;
 
 // Per-frame update of a collider that reacts to the active switched collider overlapping it (part
@@ -1632,7 +1632,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
         }
     }
     InitHitRequest((HitRequest*)&hit, self->rec.f04, self);
-    OfferTrackedNodeLaunch(&self->rec, (void*)result, (HitRequest*)&hit);
+    PrepareTrackedNodeHit(&self->rec, (void*)result, (HitRequest*)&hit);
     ((SwitchedCollider*)target)->desc05()->m4C((SwitchedCollider*)target, &hit);
     FreePooledContactChain((World*)self->world, (BodyContact*)result);
 }
@@ -1666,11 +1666,11 @@ void FillTrackedNodes(ContactTrackerRecord* self)
     g_activeListFrames = it.prev;
 }
 
-// Launches the player at the best target of a tracked choice: when the choice has candidates it
-// computes the arc (ComputeTargetArc), places the player there with zero velocity and spin and
-// the heading, and sets player state 2/2; otherwise it launches at the target
-// (TossPlayerAtTarget).
-void LaunchPlayerAtTrackedNode(TrackedTargetChoice* ctx, Player* self)
+// The callback of a hit a tracker or a water body prepared (PrepareTrackedNodeHit): puts the player
+// back at the best of its tracked nodes. When the choice has candidates it computes the arc
+// (ComputeTargetArc), places the player there with zero velocity and spin and the heading, and lets
+// him fall (PLAYER_SUBSTATE_FALL); otherwise it tosses him to the target (TossPlayerAtTarget).
+void ReturnPlayerToTrackedNode(TrackedTargetChoice* ctx, Player* self)
 {
     TargetLaunchFrame f;
     ChooseBestTargetCandidate(self, ctx->s94, &ctx->bestTarget, (TargetHit*)f.a, &f.distance);
@@ -1687,16 +1687,15 @@ void LaunchPlayerAtTrackedNode(TrackedTargetChoice* ctx, Player* self)
     }
 }
 
-// Takes a hit over (slot 71): gives the hit the tracker's own kind, the tracker as the callback's
-// context and its launch to a tracked node (LaunchPlayerAtTrackedNode) as the callback, and sends
-// the owner script event 2.
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, HitRequest* out)
+// Fills in a tracker's hit (slot 71): its own kind, the tracker as the callback's context and
+// ReturnPlayerToTrackedNode as the callback; sends the owner script event 2.
+void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* a1, HitRequest* out)
 {
     GetActiveSwitchedCollider();
     s32 v = self->f04;
     out->context = self;
     out->kind = v;
-    out->callback = (void (*)(void))LaunchPlayerAtTrackedNode;
+    out->callback = (void (*)(void))ReturnPlayerToTrackedNode;
     TriggerScriptEvent(self->owner, 2, 0, 0);
 }
 

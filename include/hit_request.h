@@ -3,7 +3,7 @@
 // its kind, its sender and a callback the receiver may call. InitHitRequest (path_follower.cpp)
 // fills it; its senders build it on their stacks, the player keeps the last one
 // (Player::lastHit), and an object asked through slot 71 to take a hit over fills in its own
-// callback (OfferTrackedNodeLaunch). Written for this project from what retail's code does.
+// callback (PrepareTrackedNodeHit). Written for this project from what retail's code does.
 #ifndef HIT_REQUEST_H
 #define HIT_REQUEST_H
 

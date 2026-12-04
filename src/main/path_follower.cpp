@@ -344,7 +344,7 @@ struct HitMessage {
 struct Oscillator;
 struct TreeNode03;
 s32 ProbeColliderBelowPoint(Player* self, Collider* col, Vec4* out);
-typedef s32 (*MessageHandlerFn)(Collider* self, s32 a, HitRequest* msg);
+typedef s32 (*PrepareHitFn)(Collider* self, s32 a, HitRequest* msg);
 typedef void (*HitFn)(Collider* self, HitMessage* msg);
 
 // For the player standing on an object (f2438): tests whether the player's feet are inside its
@@ -376,7 +376,7 @@ void NotifyPlayerGroundObject(Player* self)
     if (i != 0 && (self->v150.z < 0.0f || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
         HitRequest msg;
         InitHitRequest(&msg, HIT_KIND_WATER, self->containingCollider);
-        if (((MessageHandlerFn)self->containingCollider->desc03()->m47)(self->containingCollider, 0, &msg) != 0) {
+        if (((PrepareHitFn)self->containingCollider->desc03()->m47)(self->containingCollider, 0, &msg) != 0) {
             self->desc05()->m4C(self, (void*)&msg);
         }
     }

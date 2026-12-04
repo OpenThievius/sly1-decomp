@@ -2414,8 +2414,8 @@ void SetAgentMainClip(Agent* self, void* value)
     }
 }
 
-// Slot 71 of the agent: accepts a launch request (1) and does nothing with it.
-s32 RequestAgentLaunch(Agent* self, void* source, HitRequest* offer)
+// Slot 71 of the guard: a part of it that touches something deals the hit as built (1).
+s32 PrepareAgentHit(Agent* self, void* source, HitRequest* offer)
 {
     return 1;
 }

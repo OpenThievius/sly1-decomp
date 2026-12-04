@@ -90,7 +90,7 @@ s32 CollectContactingPartsToScriptList(Collider* self, void* value);
 s32 CollectContactingParts(Collider* obj, s32* outCount, void*** outArr);
 s32 IsInTouchingList(TouchedObjectLink* node, Collider* value);
 void UpdateTouchingParts(Collider* self);
-s32 RequestColliderLaunch(Collider* self, void* source, HitRequest* offer);
+s32 PrepareColliderHit(Collider* self, void* source, HitRequest* offer);
 void InitColliderMeshMotion(Collider* self);
 void AdvanceColliderMeshMotion(Collider* self, f32 dt);
 void MoveCollider(Collider* self, f32 x, s32 flag);

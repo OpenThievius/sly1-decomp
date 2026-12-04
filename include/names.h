@@ -5078,7 +5078,7 @@
 #define CollectContactingParts                            func_001BB800
 #define IsInTouchingList                                  func_001BB9A0
 #define UpdateTouchingParts                               func_001BB9D0
-#define RequestColliderLaunch                             func_001BBC30
+#define PrepareColliderHit                                func_001BBC30
 #define InitColliderMeshMotion                            func_001BBC38
 #define AdvanceColliderMeshMotion                         func_001BBEB8
 #define MoveCollider                                      func_001BC088
@@ -5338,7 +5338,7 @@
 #define LaunchObjectWithAgentVelocity                     func_001CAEE0
 #define DeliverAgentAttackHits                            func_001CAF38
 #define SetAgentMainClip                                  func_001CB328
-#define RequestAgentLaunch                                func_001CB3C0
+#define PrepareAgentHit                                   func_001CB3C0
 #define CanAgentSeeTarget                                 func_001CB3C8
 #define IsPlayerHiddenFromAgent                           func_001CB3D0
 #define IsAgentFacingBlocked                              func_001CB578
@@ -5857,7 +5857,7 @@
 #define RebuildAttachedSet                                func_001EF520
 #define MeasureAttachedSetContactDepth                    func_001EF5B8
 #define UpdateAttachedSetBounds                           func_001EF768
-#define RequestAttachedSetLaunch                          func_001EF808
+#define PrepareAttachedSetHit                             func_001EF808
 #define GetAttachedSetTrackedNodes                        func_001EF828
 #define ClearAttachedSetTrackedNodes                      func_001EF830
 #define InitStateResetObject                              func_001EF838
@@ -5955,15 +5955,15 @@
 #define CollectTouchingObjects                            func_001F5008
 #define CopyContactTracker                                func_001F51A0
 #define ApplyContactTrackerTransform                      func_001F51C8
-#define RequestContactTrackerLaunch                       func_001F51E8
+#define PrepareContactTrackerHit                          func_001F51E8
 #define GetContactTrackerRecord                           func_001F5208
 #define ClearTrackedNodes                                 func_001F5210
 #define InitOverlapTracker                                func_001F5218
 #define UpdateOverlapTracker                              func_001F5268
 #define InitTrackedNodes                                  func_001F5590
 #define FillTrackedNodes                                  func_001F55A8
-#define LaunchPlayerAtTrackedNode                         func_001F56D8
-#define OfferTrackedNodeLaunch                            func_001F57E0
+#define ReturnPlayerToTrackedNode                         func_001F56D8
+#define PrepareTrackedNodeHit                             func_001F57E0
 #define AddTrackedKey                                     func_001F5840
 #define AddTrackedNode                                    func_001F5868
 #define RemoveTrackedNode                                 func_001F5930

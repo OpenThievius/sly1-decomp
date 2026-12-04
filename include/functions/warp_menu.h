@@ -199,7 +199,7 @@ void HandleAttachedSetNotification(AttachedSet* self, s32 kind, void* msg);
 void RebuildAttachedSet(AttachedSet* self);
 f32 MeasureAttachedSetContactDepth(AttachedSet* self, TurningCollider* o, Vec4* nOut, Vec4* hitOut);
 void UpdateAttachedSetBounds(AttachedSet* self);
-s32 RequestAttachedSetLaunch(AttachedSet* self, void* source, HitRequest* offer);
+s32 PrepareAttachedSetHit(AttachedSet* self, void* source, HitRequest* offer);
 void* GetAttachedSetTrackedNodes(AttachedSet* self);
 void ClearAttachedSetTrackedNodes(AttachedSet* o);
 void InitStateResetObject(StateResetObject* self);

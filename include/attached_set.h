@@ -4,7 +4,7 @@
 // Collider::attached), registers itself and their targets with the world as one group
 // (RebuildAttachedSet) and keeps the tracked-node record a contact tracker keeps
 // (include/contact_tracker.h) at +0x590 (InitTrackedNodes sets it up, FillTrackedNodes and
-// OfferTrackedNodeLaunch work on it). Written for this project from what retail's code does
+// PrepareTrackedNodeHit work on it). Written for this project from what retail's code does
 // (config/us/classes.tsv).
 #ifndef ATTACHED_SET_H
 #define ATTACHED_SET_H

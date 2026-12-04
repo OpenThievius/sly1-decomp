@@ -290,7 +290,7 @@ void UnregisterObjectGroup(World* self, FoundList* s);
 void RegisterObjectGroup(World* self, FoundList* group);
 struct ContactTrackerRecord;
 struct HitRequest;
-void OfferTrackedNodeLaunch(ContactTrackerRecord* self, void* a1, HitRequest* out);
+void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* a1, HitRequest* out);
 void InitPlacedObject(PlacedObject* self);
 void SetStateAndNotify(void* self, s32 b);
 struct ZoneTargetEntry;
@@ -4132,11 +4132,11 @@ void UpdateAttachedSetBounds(AttachedSet* self)
     }
 }
 
-// Slot 71 of the attached set: passes the launch offer to its tracked nodes and accepts it (returns
-// 1).
-s32 RequestAttachedSetLaunch(AttachedSet* self, void* source, HitRequest* offer)
+// Slot 71 of the attached set (a water body): its hit is its tracked nodes' (PrepareTrackedNodeHit),
+// which return the player to one of them; returns 1.
+s32 PrepareAttachedSetHit(AttachedSet* self, void* source, HitRequest* offer)
 {
-    OfferTrackedNodeLaunch(&self->trackedNodes, source, offer);
+    PrepareTrackedNodeHit(&self->trackedNodes, source, offer);
     return 1;
 }
 

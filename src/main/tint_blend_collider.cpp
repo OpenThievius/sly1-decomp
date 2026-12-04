@@ -407,7 +407,7 @@ void StartTintBlendCollider(TintBlendCollider* self)
 // NEAR: the call sequence, the list walk and the frame (0xC0) match; the scale constant D_002757D0 is held in s8 in retail but the C here addresses it through a pointer, so the register numbering of the constants 1 and 4 and the float tail differ (40 differing lines).
 
 struct TintGlowEffect;
-typedef s32 (*ContactClaimFn)(void* self, void* a1, void* a2);
+typedef s32 (*PrepareHitFn)(void* self, void* a1, void* a2);
 typedef void (*OwnerMessageFn)(void* self, void* a1);
 extern f32 g_gameClock[];
 
@@ -443,7 +443,7 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
                 if (v == 1 || v == 4) {
                     InitHitRequest(&loc, HIT_KIND_KNOCKBACK, s0);
                     while (s0 != 0) {
-                        if (((ContactClaimFn)s0->desc03()->m47)(s0, s1, &loc)) {
+                        if (((PrepareHitFn)s0->desc03()->m47)(s0, s1, &loc)) {
                             break;
                         }
                         s0 = (Collider*)s0->parent;

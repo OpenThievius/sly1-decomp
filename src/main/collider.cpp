@@ -1823,8 +1823,9 @@ void UpdateTouchingParts(Collider* self)
     }
 }
 
-// Always 0: a plain collider does not take the offer of a launch.
-s32 RequestColliderLaunch(Collider* self, void* source, HitRequest* offer)
+// Slot 71: asked to fill in the hit a contacted part of it deals, a plain collider deals none (0),
+// and the caller asks its parent next.
+s32 PrepareColliderHit(Collider* self, void* source, HitRequest* offer)
 {
     return 0;
 }

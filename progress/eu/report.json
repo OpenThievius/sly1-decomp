@@ -34879,7 +34879,7 @@
      "address": "17096",
      "metadata": {
       "virtual_address": "1820960",
-      "demangled_name": "RequestColliderLaunch"
+      "demangled_name": "PrepareColliderHit"
      }
     },
     {
@@ -37716,7 +37716,7 @@
      "address": "17528",
      "metadata": {
       "virtual_address": "1884344",
-      "demangled_name": "RequestAgentLaunch"
+      "demangled_name": "PrepareAgentHit"
      }
     },
     {
@@ -43608,7 +43608,7 @@
      "address": "28552",
      "metadata": {
       "virtual_address": "2033792",
-      "demangled_name": "RequestAttachedSetLaunch"
+      "demangled_name": "PrepareAttachedSetHit"
      }
     },
     {
@@ -44645,7 +44645,7 @@
      "address": "10912",
      "metadata": {
       "virtual_address": "2056680",
-      "demangled_name": "RequestContactTrackerLaunch"
+      "demangled_name": "PrepareContactTrackerHit"
      }
     },
     {
@@ -44715,7 +44715,7 @@
      "address": "12176",
      "metadata": {
       "virtual_address": "2057944",
-      "demangled_name": "LaunchPlayerAtTrackedNode"
+      "demangled_name": "ReturnPlayerToTrackedNode"
      }
     },
     {
@@ -44725,7 +44725,7 @@
      "address": "12440",
      "metadata": {
       "virtual_address": "2058208",
-      "demangled_name": "OfferTrackedNodeLaunch"
+      "demangled_name": "PrepareTrackedNodeHit"
      }
     },
     {

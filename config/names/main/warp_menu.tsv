@@ -157,7 +157,7 @@ func_001EF3D8	HandleAttachedSetNotification	slot 13 of class 0x1F: for message k
 func_001EF520	RebuildAttachedSet	on the root object of class 0x1F, rebuilds the set at +0x554 from the object itself and the target of every attached link and registers it with the world (func_0015F8B0)
 func_001EF5B8	MeasureAttachedSetContactDepth	cuts the segment through a collider's position (the player's offset from -75 up, the others' from +0x428 to +0x438) with the attached set's tree and returns the length of the first span, with the surface normal and the hit record
 func_001EF768	UpdateAttachedSetBounds	slot 50 of class 0x1F, its override of UpdateColliderBounds
-func_001EF808	RequestAttachedSetLaunch	slot 71 of class 0x1F: offers the player a launch at its tracked nodes (OfferTrackedNodeLaunch) and returns 1
+func_001EF808	PrepareAttachedSetHit	the water body deals its own hit kind (HIT_KIND_WATER at set-up) with ReturnPlayerToTrackedNode as the callback (PrepareTrackedNodeHit) and gives 1; slot 71 of class 0x1F: offers the player a launch at its tracked nodes (PrepareTrackedNodeHit) and returns 1
 func_001EF828	GetAttachedSetTrackedNodes	returns the tracked-node record at +0x590 of a class 0x1F object (the script built-in func_00109488 calls it)
 func_001EF830	ClearAttachedSetTrackedNodes	sets the found count of the tracked-node record at +0x590 of a class 0x1F object to 0, as ClearTrackedNodes does (the script built-in func_00102030 calls it)
 func_001EF838	InitStateResetObject	slot 0 of class 0x62: runs InitPlacedObject and sets the state +0x2D0 and the id +0x2E0 to -1

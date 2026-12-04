@@ -89,7 +89,7 @@ void CollideAgentWithObject(Agent* a0, Collider* a1, s32 a2, FaceRef* a3, u8* a4
 void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other);
 void DeliverAgentAttackHits(Agent* self);
 void SetAgentMainClip(Agent* self, void* value);
-s32 RequestAgentLaunch(Agent* self, void* source, HitRequest* offer);
+s32 PrepareAgentHit(Agent* self, void* source, HitRequest* offer);
 s32 CanAgentSeeTarget(void);
 s32 IsPlayerHiddenFromAgent(Agent* self);
 s32 IsAgentFacingBlocked(Agent* self);
