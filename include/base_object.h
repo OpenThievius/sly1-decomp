@@ -107,4 +107,67 @@ struct BaseObject {
 typedef char check_BaseObject[sizeof(BaseObject) == 0x34 ? 1 : -1];
 typedef char check_Desc01[sizeof(BaseObjectDescriptor) == 0x80 ? 1 : -1];
 
+// The script events an object raises (TriggerScriptEvent's event): the number the level's
+// scripts handle. 2 and 3 are a class's own "it happened" and its opposite.
+enum ScriptEvent {
+    SCRIPT_EVENT_START = 0,             // the object starts (StartObject)
+    SCRIPT_EVENT_UPDATE = 1,            // a frame's update, its time step the argument (dropped while eventTimer runs)
+    SCRIPT_EVENT_ACTIVATED = 2,         // the class's own event: activated, grabbed, collected, switched on, hit, a player on its path ...
+    SCRIPT_EVENT_DEACTIVATED = 3,       // its opposite: done, released, dropped, switched off, a player off its path ...
+    SCRIPT_EVENT_REGISTERED = 4,        // the object entered the world's lists
+    SCRIPT_EVENT_UNREGISTERED = 5,      // the object left them
+    SCRIPT_EVENT_TOUCH_START = 6,       // a touch began, the other object the argument
+    SCRIPT_EVENT_TOUCH_END = 7,         // a touch ended
+    SCRIPT_EVENT_FIRST_PLAIN = 8,       // from here on, a queued handler of the same event drops a new one
+    SCRIPT_EVENT_ANIMATION_STARTED = 9, // to an animation: a player of it started (the player the argument)
+    SCRIPT_EVENT_ANIMATION_SCRIPT = 0xA, // to an animation: a script event of its clip (the player and the event's value)
+    SCRIPT_EVENT_ANIMATION_STOPPED = 0xB, // to an animation: a player of it stopped (the player's object slot)
+    SCRIPT_EVENT_INSIDE_CHANGED = 0xC,  // the objects inside a reporting zone collider changed
+    SCRIPT_EVENT_LAUNCHED = 0xD,        // a pool launched or a holder threw an object (the argument)
+    SCRIPT_EVENT_STATE_CHANGED = 0xE,   // to a state graph: a walker moves between two states (walker, from and to keys)
+    SCRIPT_EVENT_AGENT_STATE_CHANGED = 0xF, // a guard changed state
+    SCRIPT_EVENT_STEP = 0x10,           // a step sequence's script-event step (its payload's address)
+    SCRIPT_EVENT_WALKER_CREATED = 0x11, // to a state graph: a walker was created on it
+    SCRIPT_EVENT_WALKER_DESTROYED = 0x12, // to a state graph: one of its walkers went away
+    SCRIPT_EVENT_HIT = 0x13,            // a hit landed (the HitRequest), as on a barrel the player is in
+    SCRIPT_EVENT_HIT_COUNT = 0x14,      // a masked collider was struck (its hit count)
+    SCRIPT_EVENT_SEQUENCE_ENDED = 0x15, // a step sequence stopped running
+    SCRIPT_EVENT_RESTORED = 0x16,       // as ACTIVATED or done, for a state restored from the flag table
+    SCRIPT_EVENT_QUEUE_BOUND = 0x17,    // BindEntryQueueToObject
+    SCRIPT_EVENT_QUEUE_SIGNAL = 0x18,   // a QUEUE_ENTRY_SCRIPT_EVENT, with its value
+    SCRIPT_EVENT_QUEUE_UNBOUND = 0x19,  // UnbindEntryQueue: the queue has finished
+    SCRIPT_EVENT_TIMELINE_RESTART = 0x1A, // Mz. Ruby's timeline restarts
+    SCRIPT_EVENT_TIMELINE_ENTRY = 0x1B, // a MZ_RUBY_TIMELINE_SCRIPT_EVENT entry, with its value
+    SCRIPT_EVENT_TIMELINE_END = 0x1C,   // the timeline ended
+    SCRIPT_EVENT_PAIR_CONTACT = 0x1D,   // an id filter was touched (the other party's entry); never dropped
+};
+
+// The notification kinds (slot 14 SendObjectNotification and slot 13's handlers, the object's
+// callbacks): what happened to the object, or what it heard from an animation player, a state
+// walker, a zone or a sound.
+enum ObjectNotification {
+    OBJECT_NOTIFY_ATTACHED = 1,         // attached to the world (msg: the object)
+    OBJECT_NOTIFY_DETACHED = 2,         // detached, going away (msg: the object)
+    OBJECT_NOTIFY_MOVED = 3,            // its position was set (a MoveNotice: the old position and the object)
+    OBJECT_NOTIFY_ROTATED = 4,          // its rotation was set (msg: the object)
+    OBJECT_NOTIFY_ANIMATION_ENDED = 5,  // an animation player reached the end in hold mode (msg: the player)
+    OBJECT_NOTIFY_ANIMATION_STOPPED = 6, // an animation player was stopped (StopAnimationPlayer)
+    OBJECT_NOTIFY_ANIMATION_LOOPED = 7, // an animation player wrapped around in loop mode
+    OBJECT_NOTIFY_SOUND_STARTED = 8,    // a clip started a sound on it (msg: the sound)
+    OBJECT_NOTIFY_SOUND_FINISHED = 9,   // a one-off sound it played ended
+    OBJECT_NOTIFY_CONTACT_BEGAN = 0xA,  // an object got on or touched it
+    OBJECT_NOTIFY_CONTACT_ENDED = 0xB,  // the object got off or left it
+    OBJECT_NOTIFY_ZONE_ACTIVATED = 0xC, // a zone record activated (msg: the record)
+    OBJECT_NOTIFY_ZONE_DEACTIVATED = 0xD, // a zone record deactivated (msg: the record)
+    OBJECT_NOTIFY_MASKED_BROKEN = 0xE,  // a masked collider broke open (msg: itself)
+    OBJECT_NOTIFY_MASKED_RELEASED = 0xF, // an object was released from a masked collider (msg->target)
+    OBJECT_NOTIFY_EFFECT_ENDED = 0x10,  // an effect it listens to ended (msg: the effect)
+    OBJECT_NOTIFY_ANIMATION_MESSAGE = 0x12, // a clip's ANIM_EVENT_NOTIFY_OBJECT (the player and the value)
+    OBJECT_NOTIFY_ANIMATION_MARKER = 0x13, // a clip's marker (the player, the time and the marker's code)
+    OBJECT_NOTIFY_WALKER_EDGE_STARTED = 0x14, // a state walker started an edge toward its next key (msg: the walker)
+    OBJECT_NOTIFY_ANIMATION_OBJECT = 0x15, // a clip reached an object (ANIM_EVENT_OBJECT_CALLBACK)
+    OBJECT_NOTIFY_STATE_CHANGED = 0x16, // a listened-to object changed state (a StateChangeMsg)
+    OBJECT_NOTIFY_HIT = 0x17,           // a hit was taken, to the listeners (a HitNotice)
+};
+
 #endif

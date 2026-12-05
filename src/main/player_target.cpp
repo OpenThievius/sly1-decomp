@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
 #include "attack_kind.h"
 #include "player_state.h"
 #include "asm_functions.h"
@@ -42,6 +43,7 @@
 #include "functions/world.h"
 #include "functions/collider_span.h"
 #include "functions/curve_segment.h"
+#include "math_constants.h"
 
 struct __attribute__((aligned(16))) OnOffDefaultsBlock { f32 f[36]; };
 
@@ -120,27 +122,8 @@ enum PlayerTargetKind {
     PLAYER_TARGET_KIND_CLIMB = 7,   // a target vector to climb (TargetVector)
 };
 
-#define OBJECT_CLASS_HOOK 0x76          // HookSpot
-#define OBJECT_CLASS_GUARD_SQUAD 0x89   // GuardSquad
 #define MAX_GUARD_SQUADS 64
 #define SOUND_TARGET_NOT_FOUND 0x7E     // played when a leap finds no target [inference]
-
-// The flags of AddPlayerObjectContacts: an axis held always, or only while the player is on the
-// near side of it (a floor along that axis). The axes are the frame of the contact's direction.
-enum PlayerContactAxes {
-    PLAYER_CONTACT_HOLD_X = 0x01,
-    PLAYER_CONTACT_HOLD_Y = 0x02,
-    PLAYER_CONTACT_HOLD_Z = 0x04,
-    PLAYER_CONTACT_FLOOR_X = 0x08,
-    PLAYER_CONTACT_FLOOR_Y = 0x10,
-    PLAYER_CONTACT_FLOOR_Z = 0x20,
-    // On a spire: held in place across the ground, standing on top.
-    PLAYER_CONTACT_SPIRE = PLAYER_CONTACT_HOLD_X | PLAYER_CONTACT_HOLD_Y | PLAYER_CONTACT_FLOOR_Z,
-    // On a rail: held across the rail, free along it, standing on top.
-    PLAYER_CONTACT_RAIL = PLAYER_CONTACT_HOLD_Y | PLAYER_CONTACT_FLOOR_Z,
-    // At a rail's end: also stopped from walking off the end.
-    PLAYER_CONTACT_RAIL_END = PLAYER_CONTACT_RAIL | PLAYER_CONTACT_FLOOR_X,
-};
 
 // Player::onOffPhase while sneaking forward along a target, by how the player moves.
 enum SneakPhase {
@@ -178,7 +161,7 @@ float g_railEdgeRampTime = 0.200000003f;
 OnOffDefaultsBlock g_onOffObjectDefaults = {
     { 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f,
       -225.0f, 1.0f, 0.0f, 0.0f, 20.0f, 1.0f, 0.0f, 0.0f,
-      -3.40282347e+38f, 3.40282347e+38f, -3.40282347e+38f, 3.40282347e+38f, -3.40282347e+38f, 3.40282347e+38f,
+      -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, -F32_MAX, F32_MAX,
       0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f }
 };
 float g_railSpeedRamp[3] = {2500.0f, 0.0f, 1.0f};
@@ -195,7 +178,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     f32 curveT;
     f32 vectorT;
     s32 kind = PLAYER_TARGET_KIND_NONE;
-    f32 best = target != 0 ? -3.40282347e+38f : g_targetSearchLimit;
+    f32 best = target != 0 ? -F32_MAX : g_targetSearchLimit;
     HookSpot* hookSpot;
     TargetCurve* curve;
     ListedCollisionPart* part;
@@ -242,7 +225,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
     }
     // Hooks and target vectors count from the edge of the cane's reach, and only within it.
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != 0; spot = *(AimSpot**)&spot->link) {
-        if (spot != self->previousBoundObject && (spot->attackMask & ATTACK_KIND_HOOK) && (target == 0 || spot == target) && IsObjectOfKind(spot, OBJECT_CLASS_HOOK) != 0) {
+        if (spot != self->previousBoundObject && (spot->attackMask & ATTACK_KIND_HOOK) && (target == 0 || spot == target) && IsObjectOfKind(spot, CLASS_HOOK_SPOT) != 0) {
             GetObjectWorldPosition(spot, &localPos);
             f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(localPos), Vu0::Q(self->worldPos)))) - g_targetReach;
             if (distance < (best <? 0.0f) || spot == target) {
@@ -738,9 +721,9 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     // With a target to keep, every other candidate is skipped and the kept one wins whatever it
     // costs.
     if (keep != 0) {
-        bestCost = -3.40282347e+38f;
+        bestCost = -F32_MAX;
     } else {
-        bestCost = 3.40282347e+38f;
+        bestCost = F32_MAX;
     }
     bestLeapTime = 0.0f;
     // Spires: the leap's cost to each one not too far below; each kind of target below is scored
@@ -833,7 +816,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             if ((candidate->attackMask & ATTACK_KIND_HOOK) == 0) {
                 continue;
             }
-            if (!IsObjectOfKind(candidate, OBJECT_CLASS_HOOK)) {
+            if (!IsObjectOfKind(candidate, CLASS_HOOK_SPOT)) {
                 continue;
             }
         }
@@ -950,7 +933,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         ctx.v = self->velocity;
         ctx.self = self;
         ctx.target = candidate;
-        FindLocalMinimum(scorer, &ctx, ArctangentOfRatio(fromPoint.y, fromPoint.x) * candidate->circleRadius, g_pointSearchStep, -3.40282347e+38f, 3.40282347e+38f, &pointBestPlace, &cost);
+        FindLocalMinimum(scorer, &ctx, ArctangentOfRatio(fromPoint.y, fromPoint.x) * candidate->circleRadius, g_pointSearchStep, -F32_MAX, F32_MAX, &pointBestPlace, &cost);
         cost = cost * weight;
         if (candidate != keep) {
             if (cost >= maxCost) {
@@ -1144,9 +1127,9 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
         // within the speed the easing leaves, and short of an open curve's ends.
         f32 sideHeading;
         if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-            sideHeading = heading + 1.57079637f;
+            sideHeading = heading + HALF_PI;
         } else {
-            sideHeading = heading - 1.57079637f;
+            sideHeading = heading - HALF_PI;
         }
         ComputePolarOffset((Vec3*)&sideDir, sideHeading, 1.0f, 0.0f);
         ComputePolarOffset((Vec3*)&stickDir, self->stickHeading, 1.0f, 0.0f);
@@ -1335,7 +1318,7 @@ void ControlPlayerOnTarget(Player* self, PadRecord* pad)
             along = ClampBetween(self->stickLevel, 0.0f, levelLimit);
         }
         if (self->trackReversed != 0) {
-            angle = WrapAngle(angle + 3.14159274f);
+            angle = WrapAngle(angle + PI);
         }
         if (0.0f < along) {
             substate = PLAYER_SUBSTATE_CONTEXT_MOVE;
@@ -1637,7 +1620,7 @@ void StepPlayerAlongTarget(Player* self)
 s32 HasNoAlertedGuardSquad(Player* self)
 {
     void* squads[MAX_GUARD_SQUADS];
-    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, OBJECT_CLASS_GUARD_SQUAD, 0, MAX_GUARD_SQUADS, squads);
+    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_GUARD_SQUAD, 0, MAX_GUARD_SQUADS, squads);
     for (s32 i = 0; i < count; i++) {
         GuardSquad* squad = (GuardSquad*)squads[i];
         s32 state = squad->state;

@@ -5,7 +5,7 @@
 void HandlePathFollowerNotification(PathFollower* self, s32 code, CountedNotice* rec)
 {
     HandleSwitchedColliderNotification(self, code, rec);
-    if (code == TALLY_NOTICE_CODE && rec->kind == TALLY_NOTICE_KIND) {
+    if (code == OBJECT_NOTIFY_MASKED_BROKEN && rec->kind == TALLY_NOTICE_KIND) {
         PalCounterCaption* firstCaption = (PalCounterCaption*)&g_firstTallyCaption;
         s32 goal = g_pathFollowerTallyGoal;
         if (firstCaption->own < goal) {

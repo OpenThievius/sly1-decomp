@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "game_progress.h"
@@ -45,6 +46,7 @@
 #include "functions/collider_span.h"
 #include "functions/game_progress.h"
 #include "functions/placed_object.h"
+#include "math_constants.h"
 
 typedef void (*SlotMoveFn)(PoseSource* source, void* body, f32 time, f32 scale, s32 flags, Vec4* out, Vec4* out2);
 typedef void (*PlayerRequestFn)(void* data, Player* self);
@@ -93,29 +95,12 @@ struct BlendSlotObject {
 struct PlayerBlendCurve { u8 pad00[0x10]; void* sequence; };
 
 // The six-entry blend's grid: three rows of two items (FillOuterProductTable).
-// The classes of the landing targets a tossed player can take [inference: from the class names].
-enum LandingTargetClass {
-    LANDING_CLASS_TARGET_CURVE = 0x6F,
-    LANDING_CLASS_TARGET_VECTOR = 0x70,
-    LANDING_CLASS_RAIL = 0x71,
-    LANDING_CLASS_HOOK = 0x76,
-    LANDING_CLASS_TARGET_POINT = 0x7F,
-    LANDING_CLASS_LISTED_POINT = 0x81,
-};
-
 // The sounds of the hurt states [inference: named from when they play].
 enum HurtSound {
     HURT_SOUND_LAND = 0x49,     // landing after a knockback, louder the faster the fall
     HURT_SOUND_HIT = 0xA3,      // knocked back, or knocked down and thrown up fast
     HURT_SOUND_KNOCKED_DOWN = 0xA6,
 };
-
-// The script event a barrel gets when the player inside it is hit, and the notification a
-// counted hit sends (the guards taunt on it) [inference].
-#define HURT_EVENT_BARREL_HIT 0x13
-#define HURT_NOTIFY_HIT_COUNTED 0x17
-
-#define PLAYER_REQUEST_PI 3.1415927f
 
 // The rings' outlines (g_ringSevenPoints, g_ringSeventeenPoints: unit circle points) and their
 // textures (animation records) [inference: the shock and burn effects].
@@ -628,7 +613,7 @@ void UpdatePlayerHurt(Player* self)
     // Turn away from the motion; once on the ground for a quarter second, continue
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
         f32 moving = ArctangentOfRatio(self->velocity.y, self->velocity.x);
-        self->heading = ApproachAngleWithRamp(self->heading, moving + PLAYER_REQUEST_PI, g_gameClock.dt, g_requestTurnAwayRamp, 0);
+        self->heading = ApproachAngleWithRamp(self->heading, moving + PI, g_gameClock.dt, g_requestTurnAwayRamp, 0);
         if (0.25f < g_gameClock.time - self->subStateStartTime && self->groundContact != 0) {
             RunPlayerCallback(self);
         }
@@ -640,9 +625,9 @@ void UpdatePlayerHurt(Player* self)
         if (((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time) {
             RunPlayerCallback(self);
         } else if (self->touchedObject != 0 && ((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time + 0.25f &&
-                   (IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_HOOK) || IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_TARGET_VECTOR) ||
-                    IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_RAIL) || IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_LISTED_POINT) ||
-                    IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_TARGET_CURVE) || IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_TARGET_POINT))) {
+                   (IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_HOOK_SPOT) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_VECTOR) ||
+                    IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_RAIL) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_LISTED_POINT_OBJECT) ||
+                    IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_CURVE) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_POINT))) {
             if (self->pendingCallback != 0) {
                 RunPlayerCallback(self);
             } else {
@@ -665,7 +650,7 @@ void SetPlayerCallback(Player* self, void (*value)(Player* self))
     self->pendingCallback = value;
 }
 
-// Clears the pending callback flag (player.cpp's PLAYER_PENDING_CALLBACK), takes and clears the
+// Clears the pending callback flag (PLAYER_PENDING_CALLBACK), takes and clears the
 // stored callback and runs it; with none, finishes a death sub-state, or else drops the player
 // into a fall.
 void RunPlayerCallback(Player* self)
@@ -673,7 +658,7 @@ void RunPlayerCallback(Player* self)
     s32 flags = self->pendingFlags;
     void (*fn)(Player* self) = self->pendingCallback;
 
-    flags &= ~0x10; // PLAYER_PENDING_CALLBACK
+    flags &= ~PLAYER_PENDING_CALLBACK;
     self->pendingCallback = 0;
 
     self->pendingFlags = flags;
@@ -701,7 +686,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     }
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
         HitRequest* held = msg;
-        TriggerScriptEvent(self->heldObject, HURT_EVENT_BARREL_HIT, 1, &held);
+        TriggerScriptEvent(self->heldObject, SCRIPT_EVENT_HIT, 1, &held);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
         return 0;
     }
@@ -822,7 +807,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         HitNotice notice;
         notice.receiver = self;
         notice.source = msg->source;
-        self->desc->sendNotification(self, HURT_NOTIFY_HIT_COUNTED, &notice);
+        self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
     }
     return self->hitCounted;
 }
@@ -834,9 +819,9 @@ void ContinueAfterPlayerKnockback(Player* self)
 {
     // Tossed toward a landing target: with a Lucky Charm, Sly lands on it, else he dies
     if (self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY && self->touchedObject != 0 &&
-        (IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_TARGET_VECTOR) || IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_RAIL) ||
-         IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_LISTED_POINT) || IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_TARGET_CURVE) ||
-         IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_TARGET_POINT) || IsObjectOfKind((BaseObject*)self->touchedObject, LANDING_CLASS_HOOK))) {
+        (IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_VECTOR) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_RAIL) ||
+         IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_LISTED_POINT_OBJECT) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_CURVE) ||
+         IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_TARGET_POINT) || IsObjectOfKind((BaseObject*)self->touchedObject, CLASS_HOOK_SPOT))) {
         if (HasLuckyCharm()) {
             FinishSwitchedCollider(self);
             void* touched = self->touchedObject;
@@ -1003,7 +988,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     RingEntry entries[256];
     Vec4 point;
     Vec4 center;
-    f32 lowest = 3.4028235e+38f;
+    f32 lowest = F32_MAX;
     RingEntry* lowestEntry = 0;
     s32 count = 0;
     s32 i;
@@ -1147,7 +1132,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
         if (texture == 0) {
             continue;
         }
-        f32 prev = -PLAYER_REQUEST_PI;
+        f32 prev = -PI;
         SetVertexBatchMode(&batch, (u8*)texture);
         f32 scroll = WrapModulo(g_gameClock.time * params->rate, 1.0f);
         for (i = 0; i <= count;) {
@@ -1158,16 +1143,16 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             *(Vu0::Vec*)&fromCenter = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
             f32 angle = entry->angle;
             while (angle < prev) {
-                angle += 2.0f * PLAYER_REQUEST_PI;
+                angle += 2.0f * PI;
             }
             prev = angle;
             switch (params->mode) {
             case 0:
             default:
-                texCoord[0] = scroll + params->uScale * angle * (1.0f / (2.0f * PLAYER_REQUEST_PI));
+                texCoord[0] = scroll + params->uScale * angle * (1.0f / (2.0f * PI));
                 break;
             case 1:
-                texCoord[0] = scroll + params->uScale * __builtin_fabsf(WrapAngle(angle - PLAYER_REQUEST_PI / 2.0f)) * (1.0f / (2.0f * PLAYER_REQUEST_PI));
+                texCoord[0] = scroll + params->uScale * __builtin_fabsf(WrapAngle(angle - PI / 2.0f)) * (1.0f / (2.0f * PI));
                 break;
             }
             for (row = strip; row <= strip + 1; row++) {

@@ -3,6 +3,7 @@
 // UpdatePlayerInAir) with its ledge contacts and jump velocities, then the point objects' list.
 // Its name is ours, after the player's mode 2, which holds nearly all of its code.
 #include "common.h"
+#include "class_id.h"
 #include "game_clock.h"
 #include "attack_kind.h"
 #include "pickup.h"
@@ -46,6 +47,7 @@
 #include "path_curve_object.h"
 #include "functions/curve_segment.h"
 #include "functions/heap.h"
+#include "math_constants.h"
 
 // From 0x17D248 to colored_triangle_set: player helpers in VU0 code, the probe test TestProbeSegmentsAgainstColliders, and the
 // point-object list of class 0x80. Its .data runs from 0x263E50 to 0x264094 (tuning floats the
@@ -53,7 +55,6 @@
 // .rodata from 0x24B060 to 0x24B164 is the jump tables of its VU0 functions.
 
 extern f32 g_contactSideSigns[];
-extern u16 D_00262D18;  // a pad button mask (PAD_BUTTON_*): with Cross set the jump keeps steering [inference: the held buttons]
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
@@ -112,9 +113,9 @@ f32 g_jumpAttackLandDelay = 0.349999994f;
 f32 g_diveLandingDelay = 0.349999994f;
 f32 g_leapMaxVelocityChange[2] = { 10000.0f, 0.0f };
 f32 g_upwardBoostCurve[4] = { 682.0f, 0.5f, 0.0f, 0.0f };
-f32 g_upwardBoostRange[4] = { -3.40282347e+38f, 682.0f, 0.0f, 0.0f };
+f32 g_upwardBoostRange[4] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
 f32 g_upwardBoostUnitSlopeCurve[4] = { 682.0f, 1.0f, 0.0f, 0.0f };
-f32 g_upwardBoostUnitSlopeRange[2] = { -3.40282347e+38f, 682.0f };
+f32 g_upwardBoostUnitSlopeRange[2] = { -F32_MAX, 682.0f };
 // size: list head of three words, link offset at +8 (0x50)
 ObjectList g_pointObjects = {0};
 
@@ -624,10 +625,6 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
     return TestProbeSegmentsAgainstColliders(self, point, (Quad16*)offset);
 }
 
-// The ledge class of Collider::colliderFlags (a 4-bit field): the nearest owner with one set
-// decides; class 2 refuses hanging [inference: no hanging from it].
-#define COLLIDER_LEDGE_CLASS_MASK (0xFULL << 36)
-#define COLLIDER_LEDGE_CLASS_NO_HANG (2ULL << 36)
 #define COLLIDER_STATE_BIT_2 2       // Collider::stateBits: unless both bodies have it the contact is reported (no C code sets it)
 #define LEDGE_GRAB_DELAY 0.15f       // no grab this soon after entering the state
 
@@ -650,10 +647,10 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
             Collider* other = contact->end[1 - side].part;
             Collider* owner = other;
             // Skip objects whose nearest owner with a ledge class refuses hanging.
-            while (owner != 0 && (owner->colliderFlags & COLLIDER_LEDGE_CLASS_MASK) == 0) {
+            while (owner != 0 && (owner->colliderFlags & COLLIDER_FLAG_LEDGE_CLASS_MASK) == 0) {
                 owner = (Collider*)owner->parent;
             }
-            if (owner != 0 && (owner->colliderFlags & COLLIDER_LEDGE_CLASS_MASK) == COLLIDER_LEDGE_CLASS_NO_HANG) {
+            if (owner != 0 && (owner->colliderFlags & COLLIDER_FLAG_LEDGE_CLASS_MASK) == COLLIDER_FLAG_LEDGE_CLASS_NO_HANG) {
                 continue;
             }
             s32 feature;
@@ -765,8 +762,6 @@ static inline Vu0::Vec NormalizedOr(Vu0::Vec vec, Vu0::Vec fallback)
     return result;
 }
 
-// SendDiveLandingEvents' mark on the colliders it gathered (Collider::colliderFlags), cleared before it returns.
-#define COLLIDER_FLAG_DIVE_GATHERED (1ULL << 62)
 #define DIVE_HIT_MAX 32  // mesh hits read per collider
 
 // Dive Collection's landing (UpdatePlayerInAir, at the lift marker): the aim spots near the
@@ -807,10 +802,10 @@ void SendDiveLandingEvents(Player* self)
         s32 far;
         // Spots under a gathered collider are left to the collider pass; coins reach farther.
         for (ancestor = (PlacedObject*)spot->parent; ancestor != 0; ancestor = (PlacedObject*)ancestor->parent) {
-            if ((ancestor->desc->flags & 2) && (((Collider*)ancestor)->colliderFlags & COLLIDER_FLAG_DIVE_GATHERED)) {
+            if ((ancestor->desc->flags & CLASS_FLAG_COLLIDER) && (((Collider*)ancestor)->colliderFlags & COLLIDER_FLAG_DIVE_GATHERED)) {
                 goto next;
             }
-            if (IsObjectOfKind(ancestor, PICKUP_CLASS_COIN)) {
+            if (IsObjectOfKind(ancestor, CLASS_COIN_PICKUP)) {
                 range = g_coinSearchRadius;
             }
         }
@@ -908,7 +903,7 @@ static inline Vu0::Vec ContactNormalFrom(Player* body, BodyContact* contact)
 // registers out in turn (allocate_reload_reg starts after the last one it gave), so the copy of
 // the spilled down vector after the solve takes v1 (docs/toolchain/reloads-and-stores.md,
 // "A reload where ours had a pseudo").
-s32 ShouldPlayerLaunchAtTarget(Player* self)
+s32 IsPlayerStuckInAir(Player* self)
 {
     Vec4 push;
     ContactRow* row;
@@ -1073,7 +1068,7 @@ void UpdatePlayerInAir(Player* self)
         SetPlayerState(self, PLAYER_STATE_LEDGE_HANG, PLAYER_SUBSTATE_NONE);
         return;
     }
-    if (ShouldPlayerLaunchAtTarget(self) != 0) {
+    if (IsPlayerStuckInAir(self) != 0) {
         TossPlayerAtTarget(self, 0, 0.0f);
         return;
     }
@@ -1085,7 +1080,7 @@ void UpdatePlayerInAir(Player* self)
         if (self->velocity.z < 0.0f) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         } else if (g_jumpSubStateDuration < g_gameTime - self->subStateStartTime) {
-            if (!(D_00262D18 & PAD_BUTTON_CROSS) && self->jumpStickPhase != JUMP_STICK_NONE) {
+            if (!(g_padRecord.buttons & PAD_BUTTON_CROSS) && self->jumpStickPhase != JUMP_STICK_NONE) {
                 self->steerKeepsDirection = 1;
             }
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP_RISE);

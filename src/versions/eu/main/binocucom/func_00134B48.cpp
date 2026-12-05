@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "math_constants.h"
 #include "object_finder.h"
 #include "pal_screen_element.h"
 // PAL's own definition: a label's name is read into a text reader (0xC0 bytes, func_eu_0015DCB8)
@@ -44,9 +45,9 @@ void DrawBinocucomPointLabels(PalBinocucomScreen* self, PacketWriter* gs)
     TextPointObject* nearest = 0;
     // The text points within 4000 and in view, farthest first; the one nearest the projected's focus
     // projected nearest the focus point the main one.
-    s32 count = GatherObjectsById(g_currentWorld, 5, 0x82, 0, 0x20, points);
+    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, 0, 0x20, points);
     SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
-    f32 nearestDistance = 3.4028235e+38f;
+    f32 nearestDistance = F32_MAX;
     for (i = 0; i < count; i++) {
         TextPointObject* point = points[i];
         ConvertPositionToWorld(point, &position);

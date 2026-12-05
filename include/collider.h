@@ -308,17 +308,71 @@ struct Collider : PlacedObject {
 
 typedef char check_Collider[sizeof(Collider) == 0x550 ? 1 : -1];
 
-// Collider::colliderFlags bits the world's collider queries test (GatherCollidersInBox/InSphere,
-// ReleaseContactTable).
-#define COLLIDER_FLAG_BODY_UNTOUCHABLE (1ULL << 42) // on a root: the body takes part in no query [inference]
-#define COLLIDER_FLAG_PART_UNTOUCHABLE (1ULL << 43) // on a part: queries without a filter leave it out
-#define COLLIDER_FLAG_KEEP_TRIES (1ULL << 55)       // releasing its contacts does not reset its root's try count
-#define COLLIDER_FLAG_SPHERE (1ULL << 40)         // the part is a sphere (sphereRadius), not a mesh
-#define COLLIDER_FLAG_ACTIVE_SWITCHED (1ULL << 45) // the switched collider in play (ActivateSwitchedCollider sets it)
-#define COLLIDER_FLAG_NO_SWEEP (1ULL << 44)       // its motion is not swept for fast contacts [inference]
-#define COLLIDER_FLAG_SWEPT_CONTACT (1ULL << 53)  // a swept contact was made for it this frame
-#define COLLIDER_FLAG_GRAVITY_OFF (1ULL << 51)    // no gravity force (collider.cpp's CF_GRAVITY_OFF, StepPiranha)
-#define COLLIDER_FLAG_CONTACTS_TOUCHED (1ULL << 61) // UpdateWorldContacts: a body whose contacts this pass rebuilt or released, collected at its end
+// Collider::colliderFlags from bit 32 up, as bit numbers (the code shifts by some); the masks
+// below are made from them.
+enum ColliderFlagBit {
+    COLLIDER_FLAG_FIELD32_SHIFT = 32,       // a 4-bit field at 32-35, role unknown (SetColliderFlagNibble32)
+    COLLIDER_FLAG_LEDGE_CLASS_SHIFT = 36,   // a 4-bit field at 36-39: the ledge class (SetColliderFlagNibble36);
+                                            // the nearest owner with one decides, 2 refuses hanging [inference]
+    COLLIDER_FLAG_SPHERE_BIT = 40,          // collides as a sphere of sphereRadius, not a mesh
+                                            // (SetColliderOverrideRadius; the player while rolling)
+    COLLIDER_FLAG_COPIED_BIT = 41,          // made by CopyCollider [inference]
+    COLLIDER_FLAG_BODY_UNTOUCHABLE_BIT = 42, // takes part in no query, nor do its descendants' contacts
+                                            // (SetColliderTreeContactsDropped; every effect owner)
+    COLLIDER_FLAG_PART_UNTOUCHABLE_BIT = 43, // takes no contacts of its own; queries without a filter leave
+                                            // it out (SetColliderContactsDropped; contactless colliders,
+                                            // attack volumes, a pooled object on a catcher)
+    COLLIDER_FLAG_NO_SWEEP_BIT = 44,        // its motion is not swept for fast contacts; drops its contacts
+                                            // of kind 8 or 9 (SetColliderKindContactsDropped) [inference]
+    COLLIDER_FLAG_ACTIVE_SWITCHED_BIT = 45, // the switched collider in play (ActivateSwitchedCollider), which
+                                            // the camera follows: a jump makes it cut
+    COLLIDER_FLAG_CONTACT_SOURCE_BIT = 47,  // may touch a tree-locked collider (TestCollidersMayContact);
+                                            // with bit 56 a contact group of parts [inference]
+    COLLIDER_FLAG_BIT48_BIT = 48,           // role unknown (SetColliderFlagBit48)
+    COLLIDER_FLAG_PART_LISTED_BIT = 50,     // on its body's part list
+    COLLIDER_FLAG_GRAVITY_OFF_BIT = 51,     // no gravity force (SetColliderGravityDisabled; every effect owner)
+    COLLIDER_FLAG_BIT52_BIT = 52,           // role unknown (SetColliderFlagBit52; the player tests it on his ground)
+    COLLIDER_FLAG_SWEPT_CONTACT_BIT = 53,   // a swept contact was made for it this frame
+    COLLIDER_FLAG_ANCHORS_LOCKED_BIT = 54,  // both anchors ANCHOR_LOCKED: it never rides a set
+    COLLIDER_FLAG_TREE_LOCKED_BIT = 55,     // locked, and so are all its children: releasing its contacts
+                                            // keeps its root's try count; a path follower's wheels run on it
+    COLLIDER_FLAG_LOCKED_TO_BODY_BIT = 56,  // locked, and so is every parent up to the body
+    COLLIDER_FLAG_SEEN_BIT = 57,            // a walk over the contact graph reached it
+    COLLIDER_FLAG_MARKED_BIT = 58,          // a body a contact-graph walk collected
+    COLLIDER_FLAG_RIDING_BEFORE_BIT = 59,   // rode an attached set before its records were rebuilt (UpdateAttachedSet)
+    COLLIDER_FLAG_RIDING_AFTER_BIT = 60,    // rides it after them
+    COLLIDER_FLAG_CONTACTS_TOUCHED_BIT = 61, // UpdateWorldContacts: a body whose contacts this pass rebuilt or
+                                            // released, collected at its end
+    COLLIDER_FLAG_DIVE_GATHERED_BIT = 62,   // gathered by SendDiveLandingEvents, cleared before it returns
+    COLLIDER_FLAG_TRACKS_TOUCHING_BIT = 63, // its script scope defines variable 6 or 7: UpdateWorld runs
+                                            // UpdateTouchingParts for it
+};
+
+#define COLLIDER_FLAG_FIELD32_MASK (0xFULL << COLLIDER_FLAG_FIELD32_SHIFT)
+#define COLLIDER_FLAG_LEDGE_CLASS_MASK (0xFULL << COLLIDER_FLAG_LEDGE_CLASS_SHIFT)
+#define COLLIDER_FLAG_LEDGE_CLASS_NO_HANG (2ULL << COLLIDER_FLAG_LEDGE_CLASS_SHIFT)
+#define COLLIDER_FLAG_SPHERE (1ULL << COLLIDER_FLAG_SPHERE_BIT)
+#define COLLIDER_FLAG_COPIED (1ULL << COLLIDER_FLAG_COPIED_BIT)
+#define COLLIDER_FLAG_BODY_UNTOUCHABLE (1ULL << COLLIDER_FLAG_BODY_UNTOUCHABLE_BIT)
+#define COLLIDER_FLAG_PART_UNTOUCHABLE (1ULL << COLLIDER_FLAG_PART_UNTOUCHABLE_BIT)
+#define COLLIDER_FLAG_NO_SWEEP (1ULL << COLLIDER_FLAG_NO_SWEEP_BIT)
+#define COLLIDER_FLAG_ACTIVE_SWITCHED (1ULL << COLLIDER_FLAG_ACTIVE_SWITCHED_BIT)
+#define COLLIDER_FLAG_CONTACT_SOURCE (1ULL << COLLIDER_FLAG_CONTACT_SOURCE_BIT)
+#define COLLIDER_FLAG_BIT48 (1ULL << COLLIDER_FLAG_BIT48_BIT)
+#define COLLIDER_FLAG_PART_LISTED (1ULL << COLLIDER_FLAG_PART_LISTED_BIT)
+#define COLLIDER_FLAG_GRAVITY_OFF (1ULL << COLLIDER_FLAG_GRAVITY_OFF_BIT)
+#define COLLIDER_FLAG_BIT52 (1ULL << COLLIDER_FLAG_BIT52_BIT)
+#define COLLIDER_FLAG_SWEPT_CONTACT (1ULL << COLLIDER_FLAG_SWEPT_CONTACT_BIT)
+#define COLLIDER_FLAG_ANCHORS_LOCKED (1ULL << COLLIDER_FLAG_ANCHORS_LOCKED_BIT)
+#define COLLIDER_FLAG_TREE_LOCKED (1ULL << COLLIDER_FLAG_TREE_LOCKED_BIT)
+#define COLLIDER_FLAG_LOCKED_TO_BODY (1ULL << COLLIDER_FLAG_LOCKED_TO_BODY_BIT)
+#define COLLIDER_FLAG_SEEN (1ULL << COLLIDER_FLAG_SEEN_BIT)
+#define COLLIDER_FLAG_MARKED (1ULL << COLLIDER_FLAG_MARKED_BIT)
+#define COLLIDER_FLAG_RIDING_BEFORE (1ULL << COLLIDER_FLAG_RIDING_BEFORE_BIT)
+#define COLLIDER_FLAG_RIDING_AFTER (1ULL << COLLIDER_FLAG_RIDING_AFTER_BIT)
+#define COLLIDER_FLAG_CONTACTS_TOUCHED (1ULL << COLLIDER_FLAG_CONTACTS_TOUCHED_BIT)
+#define COLLIDER_FLAG_DIVE_GATHERED (1ULL << COLLIDER_FLAG_DIVE_GATHERED_BIT)
+#define COLLIDER_FLAG_TRACKS_TOUCHING (1ULL << COLLIDER_FLAG_TRACKS_TOUCHING_BIT)
 
 typedef char check_ColliderSpan[sizeof(ColliderSpan) == 0x70 ? 1 : -1];
 typedef char check_Desc03[sizeof(ColliderDescriptor) == 0x130 ? 1 : -1];

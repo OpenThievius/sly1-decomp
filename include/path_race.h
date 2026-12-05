@@ -34,7 +34,4 @@ enum RaceWalkerKey {
     RACE_KEY_GIVE_UP = 0x435        // "Try again?" answered No
 };
 
-// The class of the race's vehicle (PathFollower).
-#define CLASS_PATH_FOLLOWER 0x19
-
 #endif

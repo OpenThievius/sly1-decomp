@@ -4,6 +4,7 @@
 // derived from it, with their helpers: the pickups (include/pickup.h). Its name is ours, after
 // them.
 #include "common.h"
+#include "class_id.h"
 #include "assist_controller.h"
 #include "globals.h"
 #include "memory_card.h"
@@ -47,6 +48,7 @@
 #include "functions/world_contacts.h"
 #include "functions/world.h"
 #include "functions/switched_collider.h"
+#include "math_constants.h"
 
 // The state walker keys SetPickupState starts for each state (idleEvent replaces the rest key).
 enum PickupWalkerKey {
@@ -56,12 +58,8 @@ enum PickupWalkerKey {
     PICKUP_KEY_VANISHING = 0x263,
 };
 
-// The notification a state walker sends its owner when it reaches a key.
-#define PICKUP_NOTIFY_WALKER_KEY 0x14
 // The level code (episode << 8 | level) of A Deadly Dance, where collected pickups come back.
 #define PICKUP_LEVEL_A_DEADLY_DANCE 0x308
-// The class of the object a pickup joins (Pickup::joinedObject) [inference: its shadow or sparkle].
-#define PICKUP_JOINED_CLASS 0x75
 
 // The effect classes a pickup starts.
 enum PickupEffectClass {
@@ -81,14 +79,6 @@ enum PickupSound {
 #define PICKUP_MAX_LIVES 99
 // Most nitros the player's race vehicle holds (PathFollower::nitros).
 #define PICKUP_MAX_NITROS 99
-// Class descriptor flags (BaseObjectDescriptor::flags) the pickups test.
-#define PICKUP_CLASS_FLAG_PLACED 0x01      // a placed object, which moves with its parent
-#define PICKUP_CLASS_FLAG_COLLIDER 0x02    // a collider, with a mesh to touch
-// Collider flags (Collider::colliderFlags) the pickups test.
-#define PICKUP_COLLIDER_FLAG_SPHERE 0x10000000000ULL     // a sphere of sphereRadius, without a mesh
-#define PICKUP_COLLIDER_FLAG_NO_BOUNCE (0x8000ULL << 28) // pickups pass through it [inference]
-// The class of the race vehicles that take a nitro (UpdateNitroPickup).
-#define PICKUP_RACE_VEHICLE_CLASS 0x19
 
 // What a pickup tells the world's object (World::keyedObjects[30], its slot 27) or its listener (slot
 // 31): its state and itself.
@@ -302,19 +292,19 @@ void CopyPickup(Pickup* self, void* other)
     self->collectedFlagIndex = flagIndex;
 }
 
-// Starts the placed object, finds its joined object (class PICKUP_JOINED_CLASS) and takes it out of
+// Starts the placed object, finds its joined object (class CLASS_AIM_SPOT) and takes it out of
 // the world until a state wants it, and puts the pickup in its initial state, or gone when its
 // flag-table bit says it was already collected (except in A Deadly Dance).
 void StartPickup(Pickup* self)
 {
     StartPlacedObject(self);
-    BaseObject* joined = (BaseObject*)FindFirstObjectByIdGathered(self->world, 1, PICKUP_JOINED_CLASS, self);
+    BaseObject* joined = (BaseObject*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP, CLASS_AIM_SPOT, self);
     self->joinedObject = joined;
     if (joined != 0) {
         joined->desc->removeFromParent(joined);
     }
     GameProgress* progress = g_saveData;
-    if (((progress->episodeIndex << 8) | progress->levelIndex) != PICKUP_LEVEL_A_DEADLY_DANCE) {
+    if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) != PICKUP_LEVEL_A_DEADLY_DANCE) {
         if (TestFlagTableBit(&g_flagTable, self->collectedFlagIndex)) {
             self->initialState = PICKUP_STATE_GONE;
         }
@@ -415,8 +405,8 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
         f32 targetAngle = WrapAngle(ArctangentOfRatio(reachObject->worldRot.r[0].y, reachObject->worldRot.r[0].x)) + 15.707964f;
         orbitTarget.x = targetAngle;
         f32 gap = targetAngle - self->motionPos.x;
-        if (__builtin_fabsf(gap + 6.2831855f) < __builtin_fabsf(gap)) {
-            orbitTarget.x = targetAngle + 6.2831855f;
+        if (__builtin_fabsf(gap + TWO_PI) < __builtin_fabsf(gap)) {
+            orbitTarget.x = targetAngle + TWO_PI;
         }
         f32* velocities = &self->motionVel.x;
         f32* positions = &self->motionPos.x;
@@ -525,7 +515,7 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
     PlacedObject* child = first;
     if (child != 0) {
         do {
-            if (child->desc->flags & PICKUP_CLASS_FLAG_PLACED) {
+            if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 child->desc->move(child, dt, 1);
             }
             PlacedObject* next = *(PlacedObject**)frame.cursor;
@@ -542,16 +532,16 @@ void MovePickup(Pickup* self, f32 dt, s32 quiet)
 }
 
 // Whether a pickup bounces off a collider (the filter BouncePickupOffSurfaces gathers with): not
-// one flagged PICKUP_COLLIDER_FLAG_NO_BOUNCE, nor one whose root is of class 5 (a switched
+// one flagged COLLIDER_FLAG_PART_UNTOUCHABLE, nor one whose root is of class 5 (a switched
 // collider: Sly, the guards), 0x27, 0x3B, 0x40 or 0x2E.
 s32 IsPickupBounceSurface(void* unused, Collider* self)
 {
-    if (self->colliderFlags & PICKUP_COLLIDER_FLAG_NO_BOUNCE) {
+    if (self->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
         return 0;
     }
-    if (IsObjectOfKind(self->root, 5) != 0 || IsObjectOfKind(self->root, 0x27) != 0 ||
-        IsObjectOfKind(self->root, 0x3B) != 0 || IsObjectOfKind(self->root, 0x40) != 0 ||
-        IsObjectOfKind(self->root, 0x2E) != 0) {
+    if (IsObjectOfKind(self->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(self->root, CLASS_TIMED_STATE) != 0 ||
+        IsObjectOfKind(self->root, CLASS_CHILD_GROUP_OBJECT) != 0 || IsObjectOfKind(self->root, CLASS_OBJECT_CYCLER) != 0 ||
+        IsObjectOfKind(self->root, CLASS_CLUE_BOTTLE) != 0) {
         return 0;
     }
     return 1;
@@ -587,7 +577,7 @@ void BouncePickupOffSurfaces(Pickup* self)
     GatherCollidersInBox(self->world, 0, &boxMin, &boxMax, IsPickupBounceSurface, self, &count, &colliders);
     for (s32 i = 0; i < count; i++) {
         Collider* collider = colliders[i];
-        if (collider->colliderFlags & PICKUP_COLLIDER_FLAG_SPHERE) {
+        if (collider->colliderFlags & COLLIDER_FLAG_SPHERE) {
             f32 dist = Vu0::Distance(collider->worldPos, self->worldPos) - collider->sphereRadius - self->collisionRadius;
             if (dist < deepest) {
                 Vu0::Set(awayDir, Vu0::NormalizeOr(Vu0::Sub(Vec::Of(self->motionPos), Vec::Of(collider->worldPos)),
@@ -663,7 +653,7 @@ void CollectPickupNearPlayer(Pickup* self)
                     return;
                 }
                 // The Coin Magnet takes a coin not moving away from it fast
-                if ((GetUsableVaultRewards() & VAULT_REWARD_COIN_MAGNET) != 0 && IsObjectOfKind(self, PICKUP_CLASS_COIN) != 0) {
+                if ((GetUsableVaultRewards() & VAULT_REWARD_COIN_MAGNET) != 0 && IsObjectOfKind(self, CLASS_COIN_PICKUP) != 0) {
                     ComputeObjectMotionInFrame(data->pickupReachObject, 0, &data->pickupReachObject->worldPos, &reachVelocity, 0, 0, 0);
                     ComputeObjectMotionInFrame(self, 0, pos, &ownVelocity, 0, 0, 0);
                     u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(data->pickupReachObject->worldPos));
@@ -677,7 +667,7 @@ void CollectPickupNearPlayer(Pickup* self)
                 }
                 // Or that object's mesh touches it
                 PlacedObject* reachObject = data->pickupReachObject;
-                if ((reachObject->desc->flags & PICKUP_CLASS_FLAG_COLLIDER) != 0 && ((Collider*)reachObject)->tree.nodes != 0) {
+                if ((reachObject->desc->flags & CLASS_FLAG_COLLIDER) != 0 && ((Collider*)reachObject)->tree.nodes != 0) {
                     if (CollectMeshHits(pos, self->touchRadius, ((Collider*)reachObject)->tree.count, (FaceRef*)(((Collider*)reachObject)->tree.nodes), 0, &((Collider*)reachObject)->meshCopy, 1, (MeshHitEntry*)hit) != 0) {
                         self->desc02()->setState(self, PICKUP_STATE_COLLECTED);
                     }
@@ -836,7 +826,7 @@ static inline void SetScaleFromCurve(Quad16* scale, Pickup* self)
 // itself, so cross-jumping leaves only the arms' own loads in them.
 void ApplyPickupScale(Pickup* self, void* camera, void* transform)
 {
-    if (self->flags & (1ULL << 32)) return;
+    if (self->flags & PLACED_FLAG_HIDDEN) return;
     s32 state = self->state;
     switch (state) {
     case PICKUP_STATE_ORBITING:
@@ -1013,7 +1003,7 @@ static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind
 {
     NotifyFrame frame;
     HandlePlacedObjectNotification(self, kind, target);
-    if (kind != PICKUP_NOTIFY_WALKER_KEY) return;
+    if (kind != OBJECT_NOTIFY_WALKER_EDGE_STARTED) return;
     if (target != self->host) return;
     GetStateWalkerCurrentKey((StateWalker*)target, &frame.code);
     if (frame.code != PICKUP_KEY_VANISHING) return;
@@ -1059,7 +1049,7 @@ void AwardLuckyCharm(World* world)
     s32 maxCharms;
     s32 charms;
 
-    if (GatherFreePickups(world, PICKUP_CLASS_LUCKY_CHARM, 1, (Pickup**)&charm) == 0) {
+    if (GatherFreePickups(world, CLASS_LUCKY_CHARM_PICKUP, 1, (Pickup**)&charm) == 0) {
         save = g_saveData;
         maxCharms = GetMaxLuckyCharms();
         charms = save->luckyCharms + 1;
@@ -1191,7 +1181,7 @@ void SetLuckyCharmPickupState(LuckyCharmPickup* self, s32 state)
     if (state == PICKUP_STATE_COLLECTED) {
         StartSoundEffect(PICKUP_SOUND_LUCKY_CHARM, 0, self, 0, 1500.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         state = PICKUP_STATE_ORBITING;
-        TriggerScriptEvent(self, 2, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     }
     SetPickupState(self, state);
 }
@@ -1242,7 +1232,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
         if (player != 0) {
             player->desc05()->startEffect(player, 0, self);
         }
-        TriggerScriptEvent(self, 2, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
         state = PICKUP_STATE_GONE;
         ResetAssist(&g_assistController);
         StartMemoryCardSave(&g_memoryCard);
@@ -1361,7 +1351,7 @@ s32 GatherFreePickups(World* self, s32 kind, s32 max, Pickup** out)
             PickupCandidate* candidate = &recs[n++];
             candidate->obj = pickup;
             if (pickup->state == PICKUP_STATE_GONE) {
-                candidate->dist = 3.4028234663852886e+38f;
+                candidate->dist = F32_MAX;
             } else {
                 u128 offset = Vu0::Sub(Vu0::Q(origin), Vu0::Q(pickup->worldPos));
                 candidate->bits = Vu0::ToBits(Vu0::Dot(offset, offset));
@@ -1390,8 +1380,8 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
         out = (Pickup**)AllocateBackMemory(n * sizeof(Pickup*));
     }
     s32 count = GatherFreePickups(self, kind, n, out);
-    f32 angleStep = 6.2831855f / (f32)n;
-    f32 angle = RandomFloatInRange(0.0f, 6.2831855f);
+    f32 angleStep = TWO_PI / (f32)n;
+    f32 angle = RandomFloatInRange(0.0f, TWO_PI);
     // Each into the world at the point, falling outward at the next angle round the circle, its
     // walker a little behind the last one's
     for (s32 i = 0; i < count; i++) {
@@ -1422,7 +1412,7 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
 void RemoveLuckyCharmPickups(World* world)
 {
     GameProgress* save = g_saveData;
-    if (((save->episodeIndex << 8) | save->levelIndex) == 0x308) return;
+    if (LEVEL_KEY(save->episodeIndex, save->levelIndex) == 0x308) return;
     s32 maxCharms = GetMaxLuckyCharms();
     if (save->luckyCharms < maxCharms) {
         if (g_timerCaptionState < SPRINT_CAPTION_STATE_RUNNING) return;
@@ -1430,7 +1420,7 @@ void RemoveLuckyCharmPickups(World* world)
     Pickup* pickup = (Pickup*)world->pickupList.head;
     if (pickup == 0) return;
     do {
-        if (IsObjectOfKind(pickup, PICKUP_CLASS_LUCKY_CHARM) != 0) {
+        if (IsObjectOfKind(pickup, CLASS_LUCKY_CHARM_PICKUP) != 0) {
             pickup->desc02()->setState(pickup, PICKUP_STATE_GONE);
         }
         pickup = pickup->nextPickup;
@@ -1564,7 +1554,7 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
     UpdatePickup(self, dt);
     Vu0::Q(probe) = Vu0::Add(Vec::Of(self->worldPos), Vec::Of(g_nitroProbeOffset)).q;
     // Each race vehicle near the nitro whose mesh touches it takes it
-    n = GatherObjectsById(self->world, 5, PICKUP_RACE_VEHICLE_CLASS, 0, 6, found);
+    n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_PATH_FOLLOWER, 0, 6, found);
     for (s32 i = 0; i < n; i++) {
         f32 zero = 0.0f;
         PathFollower* vehicle = (PathFollower*)found[i];

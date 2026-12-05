@@ -6,21 +6,21 @@ void AdvanceCodeChecksum(MoviePlayer* self)
 {
     if (self->remain > 0) {
         s32 remain = self->remain - 4;
-        u32* table = (u32*)g_movieCrcTable;
+        const u8* table = g_movieCrcTable;
         u8* bytes = self->cur;
         u8* next = bytes + 4;
         u32 crc0 = self->crc;
         u32 crc1, crc2, crc3;
 
         // (in retail's order, as US's)
-        crc1 = Crc32Step(table, crc0, bytes[0]);
+        crc1 = Crc32AddByte(table, crc0, bytes[0]);
         self->crc = crc1;
-        crc2 = Crc32Step(table, crc1, bytes[1]);
+        crc2 = Crc32AddByte(table, crc1, bytes[1]);
         self->crc = crc2;
         self->remain = remain;
-        crc3 = Crc32Step(table, crc2, bytes[2]);
+        crc3 = Crc32AddByte(table, crc2, bytes[2]);
         self->crc = crc3;
-        u32 entry = table[(crc3 ^ bytes[3]) & 0xff];
+        u32 entry = *(u32*)(table + (((crc3 ^ bytes[3]) & 0xFF) << 2));
         self->cur = next;
         u32 crc = entry ^ (crc3 >> 8);
         self->crc = crc;

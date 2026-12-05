@@ -104,8 +104,8 @@ void DrawModelPart(PartDrawRequest* self)
             s32 inSecondBuffer = g_vu1BufferBase != VU1_BUFFER_FIRST_BASE;
             g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
             tag = VifPacketWriter::Open(&g_vifPacketWriter);
-            VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CMD_BASE);
-            VifPacketWriter::Word(&g_vifPacketWriter, VIF_CMD_OFFSET);
+            VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
+            VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
             VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
             VifPacketWriter::Pad(&g_vifPacketWriter);
             VifPacketWriter::Close(&g_vifPacketWriter, tag);
@@ -133,8 +133,8 @@ slow:
         g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
         tag = VifPacketWriter::Open(&g_vifPacketWriter);
         batchCount++;
-        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CMD_BASE);
-        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CMD_OFFSET);
+        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
+        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
         if (batchCount == 1) {
             VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
         }
@@ -176,13 +176,13 @@ slow:
                     ConeVolume* light = (ConeVolume*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, VIF_CMD_FLUSHE);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE);
                 if (part->link) {
                     VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
                 } else {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchFinishProgram, VIF_CMD_FLUSHE);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchFinishProgram, VIF_CODE_FLUSHE);
                 break;
             // Fresh lights (or the part's own): every light's packet.
             case 2:
@@ -192,13 +192,13 @@ slow:
                     ConeVolume* light = (ConeVolume*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, VIF_CMD_FLUSHE);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE);
                 if (part->link) {
                     VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
                 } else {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCALF, g_litBatchFinishProgram, 0);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCALF, g_litBatchFinishProgram, 0);
                 break;
             // Recollected: the static lights, then (the FLUSHE raising an interrupt) a record of
             // where this batch's lit results sit in VU1 memory, for building the strip's cache
@@ -209,7 +209,7 @@ slow:
                     ConeVolume* light = (ConeVolume*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, VIF_CMD_FLUSHE | VIF_CMD_INTERRUPT);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE | VIF_CODE_INTERRUPT);
                 {
                     s32 base = g_vu1BufferBase;
                     u32* record = (u32*)g_buildFrameData++;
@@ -224,14 +224,14 @@ slow:
                         ConeVolume* light = (ConeVolume*)lights[k];
                         VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                     }
-                    VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, 0);
+                    VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, 0);
                 }
                 if (part->link) {
                     VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
                 } else {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCALF, g_litBatchFinishProgram, 0);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCALF, g_litBatchFinishProgram, 0);
                 break;
             }
             }
@@ -316,8 +316,8 @@ slow:
         g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
         tag = VifPacketWriter::Open(&g_vifPacketWriter);
         batchCount++;
-        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CMD_BASE);
-        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CMD_OFFSET);
+        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
+        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
         if (batchCount == 1) {
             VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
         }

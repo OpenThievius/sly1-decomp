@@ -8,7 +8,7 @@ extern s32 D_eu_00263710;
 void ResumeAtSavedLevel(void)
 {
     // The saved level's key, the title level's when there is none.
-    SessionKey* key = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
+    SessionKey* key = (SessionKey*)LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
     if (key == 0) {
         key = (SessionKey*)((IdentityKey*)&g_titleLevelKey + D_eu_00263710);
     }
@@ -19,9 +19,9 @@ void ResumeAtSavedLevel(void)
         // Already in the saved level with no time played: once no fade runs, restore the sound
         // options, stop the animations of object 0x494 and resume play.
         if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
-            SilenceVolumeChannel3(g_saveData->optionFlags & SOUND_OPTION_MUSIC_OFF);
-            ApplySoundOptionFlag(g_saveData->optionFlags & SOUND_OPTION_MONO);
-            Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, RESUME_ANIMATIONS_SEARCH, RESUME_ANIMATIONS_ID, 0);
+            SilenceVolumeChannel3(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
+            ApplySoundOptionFlag(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
+            Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, 0);
             if (animation != 0) {
                 PlayerListWalk walk((AnimationPlayerList*)animation->players);
                 for (void* player = walk.Next(); player != 0; player = walk.Next()) {

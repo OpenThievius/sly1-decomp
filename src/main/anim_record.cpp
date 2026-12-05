@@ -38,6 +38,7 @@
 #include "asm_func.h"
 #include "color_quad.h"
 #include "gs_registers.h"
+#include "math_constants.h"
 
 // What an animated image record draws (AnimRecord::kind), named by the GS set-up
 // BuildAnimRecordGifPackets gives its frames (the game-facing use of each is not known).
@@ -89,10 +90,8 @@ enum AnimRecordFlag {
 #define GS_IMAGE_BLOCK_START 0x1E00
 #define GS_MEMORY_BLOCKS 0x4000
 
-// A full turn in radians.
-#define TWO_PI 6.2831855f
 // AnimatorParams::f4 of an angle-frame animator that starts at a random phase (the largest float).
-#define ANGLE_PHASE_RANDOM 3.4028235e+38f
+#define ANGLE_PHASE_RANDOM F32_MAX
 
 // RGBAQ's value written whole: the colour and the bits of q.
 #define GS_RGBAQ_BITS(r, g, b, a, qBits) \

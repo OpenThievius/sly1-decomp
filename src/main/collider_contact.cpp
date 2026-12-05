@@ -20,6 +20,7 @@
 #include "functions/warp_menu.h"
 #include "functions/zone_collider.h"
 #include "functions/heap.h"
+#include "math_constants.h"
 
 // Contacts between colliders: the friction and bounce of a pair of surface kinds, the pooled
 // contact chains, the searches over a collider's edges, and class 0x03's contact method
@@ -38,11 +39,6 @@
 // The descriptor slots FindHandlerForSlot looks up, as byte offsets (ColliderDescriptor).
 #define SLOT_COMPUTE_CONTACT_VALUE 0x100 // computeContactValue, slot 60
 #define SLOT_RESOLVE_CONTACT 0x104       // resolveContact, slot 61
-
-// Colliders whose parts carry either bit make no contact with each other when one of them has
-// bit 56 [inference: two groups of non-colliding parts].
-#define COLLIDER_FLAG_CONTACT_GROUP_A (1ULL << 47)
-#define COLLIDER_FLAG_CONTACT_GROUP_B (1ULL << 56)
 
 // The most hits each contact search keeps.
 #define MAX_MESH_EDGE_HITS 0x80
@@ -631,7 +627,7 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
             s32 key = keys[i][j];
             Vec4* verts = (Vec4*)objs[0]->meshCopy.verts;
             Vec4* keyPoint = &verts[key];
-            f32 best = -3.40282347e+38f;
+            f32 best = -F32_MAX;
             MeshFace* bestFace = 0;
             f32 bestDot;
             MeshHit* h;
@@ -1190,12 +1186,12 @@ void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCo
             continue;
         }
         u64 otherFlags = other->colliderFlags;
-        if (flags & (COLLIDER_FLAG_CONTACT_GROUP_A | COLLIDER_FLAG_CONTACT_GROUP_B)) {
-            if (otherFlags & (COLLIDER_FLAG_CONTACT_GROUP_A | COLLIDER_FLAG_CONTACT_GROUP_B)) {
-                if (flags & COLLIDER_FLAG_CONTACT_GROUP_B) {
+        if (flags & (COLLIDER_FLAG_CONTACT_SOURCE | COLLIDER_FLAG_LOCKED_TO_BODY)) {
+            if (otherFlags & (COLLIDER_FLAG_CONTACT_SOURCE | COLLIDER_FLAG_LOCKED_TO_BODY)) {
+                if (flags & COLLIDER_FLAG_LOCKED_TO_BODY) {
                     continue;
                 }
-                if (otherFlags & COLLIDER_FLAG_CONTACT_GROUP_B) {
+                if (otherFlags & COLLIDER_FLAG_LOCKED_TO_BODY) {
                     continue;
                 }
             }

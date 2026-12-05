@@ -3,6 +3,7 @@
 // (include/base_object.h), with its callbacks, properties and script events, then the cone
 // volume and its fitting helpers. Its name is ours, after the class.
 #include "common.h"
+#include "class_id.h"
 #include "render_frame.h"
 #include "screen_element.h"
 #include "switched_collider.h"
@@ -39,6 +40,7 @@
 #include "functions/world.h"
 #include "functions/warp_menu.h"
 #include "color_quad.h"
+#include "math_constants.h"
 
 struct __attribute__((packed)) PairValuePayload { u64 bits; };
 
@@ -59,28 +61,6 @@ extern u8 g_coneProgramMode0[];
 extern u8 g_coneProgramMode1[];
 extern u8 g_coneProgramMode23[];
 
-// The script events this file raises or filters (the index of a handler in an object's scope).
-#define SCRIPT_EVENT_START 0            // the object starts (StartObject)
-#define SCRIPT_EVENT_UPDATE 1           // a frame's update, its time step the argument (dropped while eventTimer runs)
-#define SCRIPT_EVENT_REGISTERED 4       // the object entered the world's lists
-#define SCRIPT_EVENT_UNREGISTERED 5     // the object left them
-#define SCRIPT_EVENT_TOUCH_START 6      // a touch began, the other object the argument
-#define SCRIPT_EVENT_TOUCH_END 7        // a touch ended
-#define SCRIPT_EVENT_FIRST_PLAIN 8      // from here on, a queued handler of the same event drops a new one
-#define SCRIPT_EVENT_29 29              // never dropped
-
-// The notifications SendObjectNotification passes on when an object enters or leaves the live tree.
-#define OBJECT_NOTIFY_ATTACHED 1
-#define OBJECT_NOTIFY_DETACHED 2
-
-// A class descriptor's flag: the class is a placed object (class 0x02 and below), which keeps the
-// start keys of its own and its children.
-#define OBJECT_CLASS_FLAG_PLACED 0x1
-
-// Two bits of the placed object's flags word that a cone volume's mode sets (meaning unknown).
-#define OBJECT_BITS_40_41_MASK ((u64)3 << 40)
-#define OBJECT_BITS_40_41_ONE ((u64)0x8000 << 25)   // 1 << 40, spelled as retail builds it
-
 // The cone volume's shapes and modes (RefreshConeVolumeShape).
 #define CONE_SHAPE_THIRD_ONLY 0         // only the third falloff line has a level
 #define CONE_SHAPE_SECOND 1             // the second angle and level are non-zero
@@ -92,7 +72,6 @@ extern u8 g_coneProgramMode23[];
 #define CONE_EPSILON 0.0001f            // below this an angle, level or length counts as zero
 #define CONE_NEAR_DISTANCE 50.0f        // the spot cone's near plane
 #define CONE_ALL_LEAVES_MASK 0x0FFFFFFF // every value leaf (mode 0 reaches all of them)
-#define HALF_DEGREES_TO_RADIANS 0.0087266471f   // pi / 360: halves an angle in degrees and turns it into radians
 #define LEVEL_255_TO_UNIT 0.003921569f  // 1 / 255
 
 // Declared void on purpose, although the definition (object_properties.cpp) returns self. The
@@ -180,7 +159,7 @@ void RemoveObjectFromParentList(BaseObject* self)
 void AddObjectKeyToOwner(BaseObject* self)
 {
     PlacedObject* target;
-    if (self->desc->flags & OBJECT_CLASS_FLAG_PLACED) {
+    if (self->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
         target = (PlacedObject*)self;
     } else {
         target = (PlacedObject*)self->parent;
@@ -361,7 +340,7 @@ test:
     }
     *link = node->next;
     node->next = 0;
-    ReleaseCallRecords(world, (EffectEndHook*)node);
+    ReleaseCallRecords(world, (QueuedCall*)node);
 }
 
 // Registers a callback (function and context) on the object.
@@ -529,7 +508,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* args)
     case SCRIPT_EVENT_TOUCH_END:
         break;
     case SCRIPT_EVENT_START:
-    case SCRIPT_EVENT_29:
+    case SCRIPT_EVENT_PAIR_CONTACT:
     default:
         return 0;
     }
@@ -558,7 +537,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* args)
                     world->queuedCallHead = 0;
                 }
                 call->next = 0;
-                ReleaseCallRecords(self->world, (EffectEndHook*)call);
+                ReleaseCallRecords(self->world, call);
                 return 1;
             }
         }
@@ -693,7 +672,7 @@ void SetExtraObjectPropertyVectorA(BaseObject* self, s32 key, void* src)
 // 240, 180 and outer 60) and works out its tangents, then initialises the placed object.
 void InitConeVolume(ConeVolume* self)
 {
-    self->flags = (self->flags & ~OBJECT_BITS_40_41_MASK) | OBJECT_BITS_40_41_ONE;
+    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     self->mode = 0;
     self->direction = *(const Quad16*)&g_unitZVector;
     self->upVector = *(const Quad16*)&g_unitYVector;
@@ -806,9 +785,9 @@ void FitUnitRampBetweenPair(LinePoints* self, f32* intercept, f32* slope)
 // two points go to FitLineThroughPoints.
 void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, f32* intercept, f32* slope)
 {
-    f32 sample0 = Cosine(angle0 * HALF_DEGREES_TO_RADIANS);
+    f32 sample0 = Cosine(angle0 * HALF_RADIANS_PER_DEGREE);
     sample0 = sample0 + sample0 * sample0 * sample0;
-    f32 sample1 = Cosine(angle1 * HALF_DEGREES_TO_RADIANS);
+    f32 sample1 = Cosine(angle1 * HALF_RADIANS_PER_DEGREE);
     sample1 = sample1 + sample1 * sample1 * sample1;
     FitLineThroughPoints(sample0, level0 * LEVEL_255_TO_UNIT, sample1, level1 * LEVEL_255_TO_UNIT, intercept, slope);
 }
@@ -928,9 +907,9 @@ void SetConeVolumeMode(ConeVolume* self, s32 flag)
 {
     self->mode = flag;
     if (flag == 0) {
-        self->flags = (self->flags & ~OBJECT_BITS_40_41_MASK) | OBJECT_BITS_40_41_ONE;
+        self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     } else {
-        self->flags = self->flags & ~OBJECT_BITS_40_41_MASK;
+        self->flags = self->flags & ~PLACED_FLAG_GROUP_MODE_MASK;
     }
     RefreshConeVolumeShape(self);
     UpdateConeVolumeBounds(self);
@@ -1045,10 +1024,10 @@ void UpdateConeVolumeTangents(ConeVolume* self)
 {
     f32 outer = ClampHelper::Of(self->outerAngle, 0.0f, 175.0f);
     f32 inner = ClampHelper::Of(self->innerAngle, 0.0f, outer);
-    f32 outerTangent = Tangent(outer * HALF_DEGREES_TO_RADIANS);
+    f32 outerTangent = Tangent(outer * HALF_RADIANS_PER_DEGREE);
     self->tangentY = outerTangent;
     self->tangentX = outerTangent;
-    f32 innerTangent = Tangent(inner * HALF_DEGREES_TO_RADIANS);
+    f32 innerTangent = Tangent(inner * HALF_RADIANS_PER_DEGREE);
     self->innerRatioX = innerTangent / self->tangentX;
     self->innerRatioY = innerTangent / self->tangentY;
     self->innerRatioYEnd = self->innerRatioXEnd = 1.0f;
@@ -1078,7 +1057,7 @@ void UpdateConeVolumeBounds(ConeVolume* self)
         Vec4 offset;
         Vec4 center;
         Vu0::Q(apex) = Vu0::FromFloats(0.0f, 0.0f, self->rangeMax * 0.5f);
-        f32 tangent = Tangent(self->outerAngle * HALF_DEGREES_TO_RADIANS);
+        f32 tangent = Tangent(self->outerAngle * HALF_RADIANS_PER_DEGREE);
         Vu0::Q(rim) = Vu0::FromFloats(tangent * self->rangeMax, 0.0f, self->rangeMax);
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(rim), Vu0::Q(apex));
         f32 radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset)));

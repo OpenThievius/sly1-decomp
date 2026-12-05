@@ -4,9 +4,6 @@
 
 #define PAL_ARC_RADIUS 63.152542f
 
-#define PAL_GS_X(x) ((s32)(((x) + 1728.0f) * 16.0f))
-#define PAL_GS_Y(y) ((s32)(((y) * 0.5462963f + 1920.0f) * 16.0f))
-
 // Writes the arc's ticks: one blended strip, its colour g_binocucomBlue toward
 // g_binocucomDarkBlue by the fade (in 0.2 s since fadeSince), from a flat cap at the edge by the
 // first visible point, a tick pointing out from each visible point, to a cap past the last.
@@ -47,10 +44,10 @@ void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
     f32 outerX = centerX + (tickLength + PAL_ARC_RADIUS) * point->x;
     f32 innerY = centerY + point->y * PAL_ARC_RADIUS;
     f32 outerY = innerY - tickLength;
-    AddGifXyzfEntry(buf, PAL_GS_X(edgeX), PAL_GS_Y(innerY), 0, 0);
-    AddGifXyzfEntry(buf, PAL_GS_X(edgeX), PAL_GS_Y(outerY), 0, 0);
-    AddGifXyzfEntry(buf, PAL_GS_X(innerX), PAL_GS_Y(innerY), 0, 0);
-    AddGifXyzfEntry(buf, PAL_GS_X(outerX), PAL_GS_Y(outerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(edgeX), PalScreenToGs::Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(edgeX), PalScreenToGs::Y(outerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(innerX), PalScreenToGs::Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(outerX), PalScreenToGs::Y(outerY), 0, 0);
     // A tick from each point straight out from the centre
     for (s32 i = first; i < last; i++) {
         point = &self->pts[i];
@@ -58,16 +55,16 @@ void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
         innerY = centerY + point->y * PAL_ARC_RADIUS;
         outerX = centerX + (self->lineLen + PAL_ARC_RADIUS) * point->x;
         outerY = centerY + (self->lineLen + PAL_ARC_RADIUS) * point->y;
-        AddGifXyzfEntry(buf, PAL_GS_X(innerX), PAL_GS_Y(innerY), 0, 0);
-        AddGifXyzfEntry(buf, PAL_GS_X(outerX), PAL_GS_Y(outerY), 0, 0);
+        AddGifXyzfEntry(buf, PalScreenToGs::X(innerX), PalScreenToGs::Y(innerY), 0, 0);
+        AddGifXyzfEntry(buf, PalScreenToGs::X(outerX), PalScreenToGs::Y(outerY), 0, 0);
     }
     // The last cap: from the place after the last point back to the edge
     innerX = centerX + point->nextX * PAL_ARC_RADIUS;
     innerY = centerY + point->nextY * PAL_ARC_RADIUS;
     outerY = innerY + self->lineLen;
     outerX = centerX + (self->lineLen + PAL_ARC_RADIUS) * point->nextX;
-    AddGifXyzfEntry(buf, PAL_GS_X(innerX), PAL_GS_Y(innerY), 0, 0);
-    AddGifXyzfEntry(buf, PAL_GS_X(outerX), PAL_GS_Y(outerY), 0, 0);
-    AddGifXyzfEntry(buf, PAL_GS_X(edgeX), PAL_GS_Y(innerY), 0, 0);
-    AddGifXyzfEntry(buf, PAL_GS_X(edgeX), PAL_GS_Y(outerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(innerX), PalScreenToGs::Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(outerX), PalScreenToGs::Y(outerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(edgeX), PalScreenToGs::Y(innerY), 0, 0);
+    AddGifXyzfEntry(buf, PalScreenToGs::X(edgeX), PalScreenToGs::Y(outerY), 0, 0);
 }

@@ -95,6 +95,7 @@
 #include "functions/heap.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "math_constants.h"
 
 // Slot 2 of an attachment's table, as ReleasePooledHolder and ThrowHeldPooledObject call it (with 7).
 typedef void (*AttachmentSlot2Fn)(void* self, s32 arg);
@@ -172,15 +173,6 @@ enum {
     HOLDER_KEY_THROW_AT_ITEM = 0x2BB,   // throws, then back to HOLDER_KEY_AIM_AT_ITEM
 };
 
-// The notification kinds the handlers here answer [inference: from their senders].
-enum {
-    NOTIFY_PLAYER_ENDED = 6,            // an animation player finished
-    NOTIFY_WALKER_ARRIVED = 0x14,       // a state walker reached its key
-};
-
-// The colliders' flag (Collider::colliderFlags) set while a pooled object rests on a catcher.
-#define COLLIDER_FLAG_ON_CATCHER ((u64)1 << 43)
-
 #define POOLED_SOUND_LAND 0x33      // a thrown object lands
 #define POOLED_SOUND_CAUGHT 0x34    // a catcher catches one
 #define POOLED_RUMBLE_CAUGHT 4      // the pad pattern when the catcher Sly holds catches one
@@ -188,8 +180,6 @@ enum {
 #define POOLED_MAX_LEAD_TIME 0.25f  // a thrown object aims at most this far ahead of its target
 #define HOLDER_AIMED_THROW_HEIGHT 15.0f // the height above an aimed item a throw goes to
 #define HOLDER_MAX_ITEMS 8              // itemIds, items and collected hold at most this many
-#define HOLDER_THROW_EVENT_ID 0xD       // the script event a throw sends, with the thrown object
-#define SEQUENCE_ENDED_EVENT_ID 0x15    // the script event a step sequence sends when it stops running
 #define SEQUENCE_WAIT_TIMEOUT 5.0f      // seconds a waiting or hinting sequence lasts before going idle
 // The volume row a Binocucom sequence with dimsVolume dips (both columns) while it runs, and how far.
 #define SEQUENCE_DIMMED_VOLUME_ROW 9
@@ -262,9 +252,9 @@ void RemoveFromWorldQueue(PooledObject* self)
     RegisterCollider(self);
     if (IsInList(&self->world->pooledObjects, self)) RemoveFromList(&self->world->pooledObjects, self);
     if (self->parent != 0 && IsObjectOfKind(self->parent, CLASS_LISTED_COLLISION_PART) != 0) {
-        self->colliderFlags |= COLLIDER_FLAG_ON_CATCHER;
+        self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
     } else {
-        self->colliderFlags &= ~COLLIDER_FLAG_ON_CATCHER;
+        self->colliderFlags &= ~COLLIDER_FLAG_PART_UNTOUCHABLE;
     }
 }
 
@@ -296,7 +286,7 @@ void LoadPooledObject(PooledObject* self, BufferedStream* stream)
 void HandlePooledObjectNotification(PooledObject* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == NOTIFY_PLAYER_ENDED) {
+    if (kind == OBJECT_NOTIFY_ANIMATION_STOPPED) {
         if (msg == self->landingPlayer) {
             self->landingPlayer = 0;
             SetPooledObjectState(self, POOLED_STATE_LANDED);
@@ -516,7 +506,7 @@ void HandlePooledHolderNotification(PooledHolder* self, s32 kind, void* msg)
     s32 arrivedKey;
 
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == NOTIFY_WALKER_ARRIVED) {
+    if (kind == OBJECT_NOTIFY_WALKER_EDGE_STARTED) {
         if (msg == self->walker) {
             GetStateWalkerTargetKey((StateWalker*)msg, &arrivedKey);
             if (arrivedKey == HOLDER_KEY_IDLE) {
@@ -816,7 +806,7 @@ void ThrowHeldPooledObject(PooledHolder* self)
     thrown->aimHeight = height;
     SendPointEventToWorldListener((Quad16*)&thrown->worldPos, thrown->throwEventValue);
     args[0] = &thrown;
-    TriggerScriptEvent(self, HOLDER_THROW_EVENT_ID, 1, args);
+    TriggerScriptEvent(self, SCRIPT_EVENT_LAUNCHED, 1, args);
 }
 
 // Frees an object for the holder (AcquirePooledObject), unless one is fading for it already: of
@@ -828,7 +818,7 @@ void SelectEarliestPooledObject(PooledHolder* self)
     if (self->reservedObject != 0) return;
     ListedCollisionPart* catcher = (ListedCollisionPart*)g_partList.head;
     PooledObject* earliest = 0;
-    f32 earliestTime = 3.4028235e+38f; // FLT_MAX
+    f32 earliestTime = F32_MAX; // FLT_MAX
     while (catcher != 0) {
         PooledObject* candidate = FindEarliestPooledChild(catcher);
         catcher = (ListedCollisionPart*)catcher->listLink.next;
@@ -900,7 +890,7 @@ void RecordCollectedItem(PooledHolder* self, void* object)
 void InitStepSequence(StepSequence* self)
 {
     InitPlacedObject(self);
-    self->flags |= (u64)1 << 32;
+    self->flags |= PLACED_FLAG_HIDDEN;
     self->cameraAnchorId = -1;
     self->playedSlotIndex = -1;
 }
@@ -1015,7 +1005,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         // camera, the pad's select flag, the clip and the volume.
         *(s32*)self->playedSlot = 1;
         StopStreamVoice();
-        TriggerScriptEvent(self, SEQUENCE_ENDED_EVENT_ID, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_SEQUENCE_ENDED, 0, 0);
         if (self->mode == SEQUENCE_MODE_BINOCUCOM) {
             RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, 0, 0);
             ReleasePadSelectFlag(g_currentWorld);
@@ -1214,10 +1204,6 @@ enum StepWaitKey {
 };
 #define STEP_KEY_STICK_THRESHOLD 0.8f
 
-// The script event a STEP_SCRIPT_EVENT step triggers (with one argument, its payload's address).
-#define STEP_SCRIPT_EVENT_ID 0x10
-// A speaker's id search: the nearest group level, unattached objects included.
-#define SPEAKER_SEARCH (OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST)
 // The id of a speaker's own talking animation, among its group's objects.
 #define SPEAKER_TALK_ANIMATION_ID 0x54A
 // The state a speaker's state walker is sent to when it takes a portrait [inference: its talk pose].
@@ -1269,12 +1255,12 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
     case STEP_LEFT_SPEAKER:
     case STEP_RIGHT_SPEAKER:
         if (msg->f4.i != -1) {
-            speaker = (IdLinkedObject*)FindFirstObjectById(self->world, SPEAKER_SEARCH, msg->f4.i, StepSearchScope(self));
+            speaker = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->f4.i, StepSearchScope(self));
         } else {
             speaker = 0;
         }
         if (msg->f8.i != -1) {
-            partner = (IdLinkedObject*)FindFirstObjectById(self->world, SPEAKER_SEARCH, msg->f8.i, StepSearchScope(self));
+            partner = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->f8.i, StepSearchScope(self));
         } else {
             partner = 0;
         }
@@ -1368,7 +1354,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         // What the Binocucom looks at, and what the camera is anchored to.
         if (msg->subjectId != -1) {
-            BaseObject* subject = FindFirstObjectById(self->world, SPEAKER_SEARCH, msg->subjectId, StepSearchScope(self));
+            BaseObject* subject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->subjectId, StepSearchScope(self));
             SetBinocucomSubject(&g_binocucomScreen, subject);
         }
         if (msg->anchorId != -1) {
@@ -1386,7 +1372,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         break;
     case STEP_SCRIPT_EVENT: {
         void* payload = &msg->f4;
-        TriggerScriptEvent(self, STEP_SCRIPT_EVENT_ID, 1, &payload);
+        TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &payload);
         break;
     }
     case STEP_SHOW_COUNTER:
@@ -1401,25 +1387,17 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
     }
 }
 
-// The notification an animation player sends when it is stopped (ANIM_NOTICE_STOPPED in
-// placed_object.cpp; StopAnimationPlayer sends it with the player).
-#define ANIMATION_PLAYER_STOPPED 6
-
 // Slot 13 of class 0x65: passes the notification on and forgets the line's animation player when
 // that player reports it has stopped.
 void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* value)
 {
     HandlePlacedObjectNotification(self, kind, value);
-    if (kind == ANIMATION_PLAYER_STOPPED && value == self->animationPlayer)
+    if (kind == OBJECT_NOTIFY_ANIMATION_STOPPED && value == self->animationPlayer)
         self->animationPlayer = 0;
 }
 
 // The arc phase in which a portrait is fully shown (HeldItemSparkle::phase).
 #define ARC_PHASE_FULL 1
-// The g_padRouting bit that lets the player's controls read the pad [inference: the bit the
-// player's own readers test].
-#define PAD_ROUTE_PLAYER 4
-
 // The step after the current one, or none at the last.
 static inline SequenceStep* NextStep(StepSequence* self)
 {
@@ -1470,7 +1448,7 @@ s32 TestStepWaitConditions(StepSequence* self)
     g_binocucomScreen.buttonGlyph = 0;
     if (flags == STEP_WAIT_KEY) {
         s32 done;
-        PadRecord* pad = (g_padRouting & PAD_ROUTE_PLAYER) ? &g_padRecord : &g_blankPadRecord;
+        PadRecord* pad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
         s32 key = self->waitKey;
         done = 0;
         switch (key) {
@@ -1529,7 +1507,7 @@ void SkipRemainingSteps(StepSequence* self)
                     break;
                 case STEP_SCRIPT_EVENT: {
                     s32* payload = &step->w4;
-                    TriggerScriptEvent(self, STEP_SCRIPT_EVENT_ID, 1, &payload);
+                    TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &payload);
                     break;
                 }
                 case STEP_SHOW_COUNTER:
@@ -1651,13 +1629,6 @@ void ClearAssistController(void* controller)
 {
     FillMemory(controller, 0, sizeof(AssistController));
 }
-
-// The episodes and the level number whose assist level is not carried over between visits
-// (g_assistTuningNoCarryOver): the prologue, the last episode and each episode's hub [inference:
-// level 1 of an episode is its hub].
-#define EPISODE_PROLOGUE 0
-#define EPISODE_LAST 5
-#define LEVEL_INDEX_HUB 1
 
 // Resets the assist controller for a new level (ApplyLevelEntryAssist's caller, on loading a
 // level): the coin ranges to their defaults, the tuning by the level (no carry-over in the
@@ -1798,7 +1769,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
             self->dropsUntilBonus--;
         }
         if (n > 0) {
-            ScatterPickups(g_currentWorld, PICKUP_CLASS_COIN, (Vec4*)point, n, 0);
+            ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)point, n, 0);
         } else {
             // An extra life is due: spend the meter on it and draw the next countdown.
             if (self->dropsUntilLife < 0) {
@@ -1831,7 +1802,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
             // Drop the life, else the bonus coins (and draw the next bonus countdown), else a
             // few coins.
             if (dropLife) {
-                ScatterPickups(g_currentWorld, PICKUP_CLASS_EXTRA_LIFE, (Vec4*)point, 1, 0);
+                ScatterPickups(g_currentWorld, CLASS_EXTRA_LIFE_PICKUP, (Vec4*)point, 1, 0);
             } else {
                 s32 minCoins, maxCoins;
                 if (self->dropsUntilBonus < 0) {
@@ -1845,7 +1816,7 @@ void DropRewardPickups(AssistController* self, void* point, s32 n, s32 keepCount
                     maxCoins = self->coinsMax;
                 }
                 n = RandomIntInRange(minCoins, maxCoins);
-                if (n) ScatterPickups(g_currentWorld, PICKUP_CLASS_COIN, (Vec4*)point, n, 0);
+                if (n) ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)point, n, 0);
             }
         }
     }
@@ -2019,13 +1990,6 @@ s32 CountListItems(ObjectList* list)
     }
     return count;
 }
-
-// The EE's DMA channels the game uses, by number (GetDmaChannel).
-#define DMA_CHANNEL_VIF0 0
-#define DMA_CHANNEL_VIF1 1
-#define DMA_CHANNEL_GIF 2
-#define DMA_CHANNEL_FROM_SPR 8
-#define DMA_CHANNEL_TO_SPR 9
 
 // Resets the DMA controller and GS paths and keeps the channel records of VIF0, VIF1, GIF, from-SPR
 // and to-SPR (channels 0, 1, 2, 8 and 9).

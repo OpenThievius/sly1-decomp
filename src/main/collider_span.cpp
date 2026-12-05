@@ -4,6 +4,7 @@
 #include "asm_func.h"
 #include "vu0.h"
 #include "collider.h"
+#include "zone_collider.h"
 #include "shapes.h"
 #include "fpu.h"
 #include "globals.h"
@@ -12,6 +13,7 @@
 #include "functions/heap.h"
 #include "functions/warp_menu.h"
 #include "functions/zone_collider.h"
+#include "math_constants.h"
 
 // A span's endpoint as MergeOverlappingSpans sorts them.
 struct SpanEvent {
@@ -80,7 +82,7 @@ void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, con
 // that starts inside a collider counts its second span (where it leaves).
 Collider* FindNearestSpanObject(s32 flags, Vec4* from, Vec4* to, s32 count, Collider** list, ColliderSpan* out)
 {
-    f32 nearestTime = 3.4028235e+38f; // FLT_MAX
+    f32 nearestTime = F32_MAX; // FLT_MAX
     Collider* nearest = 0;
     ColliderSpan spans[2];
     for (s32 i = 0; i < count; i++) {
@@ -519,24 +521,23 @@ s32 TestTreeSegmentHit(SpanQuery* query, SpanSet* set, Vec4* from, Vec4* to, s32
     reached = reachedEnd;
     f32 halfLen = len * h;
     s32 answer = QueryPlaneTreePoint((PlaneTreeNode*)query->tree, &mid, halfLen + radius, (PlaneTreeOutput*)&reachedEnd);
-    // The answers are zone_collider.cpp's PlaneTreeAnswer.
     switch (answer) {
-    // Wholly outside (PLANE_TREE_ABOVE): no span.
-    case 1:
+    // Wholly outside: no span.
+    case PLANE_TREE_ABOVE:
         total = 0;
         break;
-    // Wholly inside (PLANE_TREE_BELOW): one span over the whole segment.
-    case 0:
+    // Wholly inside: one span over the whole segment.
+    case PLANE_TREE_BELOW:
         FillMemory(out, 0, sizeof(ColliderSpan));
         total = 1;
         *(Vec4*)&out->q[0] = *from;
         *(Vec4*)&out->q[1] = *to;
         out->time[1] = 1.0f;
         break;
-    // Crossing (PLANE_TREE_CUT): the spans of the tree's faces it reached, then those of the
+    // Crossing: the spans of the tree's faces it reached, then those of the
     // capsules around the edges between two reached faces (each face's edges once), merged as
     // they come.
-    case 2:
+    case PLANE_TREE_CUT:
     default:
         reachedCount = reachedEnd - reached;
         total = CollectTreeNodeSpans((FaceTreeNode*)((void*)(reachedEnd - 1)), from, to, 0, max, out);
@@ -586,4 +587,4 @@ LINKER_REMNANT(func_00142EC8);
 
 // The file's .rodata ends with a second FLT_MAX that no code loads: the constant of a function
 // the linker stripped (one of the two above), kept here as the value it is.
-extern const f32 D_00249E48 = 3.4028235e+38f;
+extern const f32 D_00249E48 = F32_MAX;

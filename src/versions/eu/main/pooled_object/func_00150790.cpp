@@ -29,7 +29,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         // camera, the pad's select flag, the clip and the volume.
         *(s32*)self->playedSlot = 1;
         StopStreamVoice();
-        TriggerScriptEvent(self, SEQUENCE_ENDED_EVENT_ID, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_SEQUENCE_ENDED, 0, 0);
         if (self->mode == SEQUENCE_MODE_BINOCUCOM) {
             RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, 0, 0);
             ReleasePadSelectFlag(g_currentWorld);

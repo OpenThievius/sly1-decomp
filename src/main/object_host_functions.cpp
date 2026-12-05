@@ -87,7 +87,6 @@
 // that gives nothing back tags the result SCRIPT_TAG_NOTHING), then copy the result out to the
 // caller's place. DestroyScriptValue's second argument is GCC's in-charge flag, SCRIPT_VALUE_LOCAL
 // for a local (script_value.h).
-#define SCRIPT_VALUE_LOCAL 2
 
 // The kinds a property's arguments are read as (StoreScriptArgumentsVa's fourth argument): one word per
 // argument, copied from the file's .rodata into the frame as one block.
@@ -149,7 +148,7 @@ void GetHasStreamVoice(void* self, s32* out);
 void GetSavedLuckyCharms(void* self, s32* out);
 void GetSavedLives(void* unused, s32* out);
 void SetPathFollowerPath(PathFollower* self, PathCurveObject* arg);
-void SetPathFollowerSecondPath(u8* self, PathCurveObject* obj);
+void SetPathFollowerSecondPath(PathFollower* self, PathCurveObject* obj);
 void SetPathFollowerMode(PathFollower* self, s32 mode);
 
 // The file's .rodata: the argument signatures its functions copy, in retail's order.

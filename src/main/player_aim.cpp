@@ -49,15 +49,6 @@ struct TwoBlendWeights { f32 first; u8 pad[0xC - 4]; f32 second; };
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// Pose source modes (Attachment::positionMode, rotationMode) this file tests, the values of
-// pose_source.cpp's PoseSourceMode.
-enum {
-    POSE_SOURCE_MODE_UNSET = -1,        // look further down the attachment chain
-    POSE_SOURCE_MODE_END_OF_CHAIN = 0,  // the owner's own pose
-    POSE_SOURCE_MODE_RAMP = 3,          // approached at a ramped speed
-    POSE_SOURCE_MODE_RAMP_BY_END = 6,   // ramped, fast enough to arrive by the end time
-};
-
 // True when an attachment's pose mode gives a pose: neither unset nor the end of the chain.
 // (An inline function with the same test was tried: it adds an instruction to each loop.)
 #define POSE_MODE_GIVES_POSE(mode) ((u8)((mode) - POSE_SOURCE_MODE_UNSET) >= 2)
@@ -203,8 +194,8 @@ void SetPlayerCaneMode(Player* self, s32 state)
         hitbox->desc->removeFromParent(hitbox);
     }
     s32 releaseSound;
-    // A pending cane mode change is dropped (PLAYER_PENDING_CANE_MODE, player.cpp).
-    self->pendingFlags &= ~2;
+    // A pending cane mode change is dropped.
+    self->pendingFlags &= ~PLAYER_PENDING_CANE_MODE;
     // Leaving the old mode: let go of a hook or climbable (its sound), or step the walker back to
     // standing after a standing attack.
     switch (self->caneMode) {

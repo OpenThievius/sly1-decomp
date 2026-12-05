@@ -34,6 +34,7 @@
 #include "hit_target.h"
 #include "value_range.h"
 #include "common.h"
+#include "class_id.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "object_finder.h"
@@ -61,26 +62,7 @@
 #include "functions/player.h"
 #include "min_of.h"
 #include "mesh_collision.h"
-
-// The classes this file looks for (config/us/classes.tsv).
-enum OscillatorFileClassId {
-    CLASS_ID_PLAYER = 0x16,             // [inference: Sly; its slots 34 to 37 take a pose]
-    CLASS_ID_OBJECT_GATHERER = 0x41,    // object_gatherer.h
-    CLASS_ID_PATH_CURVE = 0x6E,         // path_curve_object.h
-    CLASS_ID_TARGET_VECTOR = 0x70,
-    CLASS_ID_RAIL = 0x71,
-    CLASS_ID_ARRIVAL_POINT = 0x74,      // TransformSet (transform_object.h)
-    CLASS_ID_HOOK = 0x76,
-    CLASS_ID_OBJECT_SUB_GROUP = 0x7D,
-    CLASS_ID_POINT_OBJECT = 0x7E,
-    CLASS_ID_LISTED_POINT = 0x81
-};
-
-// The script event the arrival point, the sub-group's finish and a tracker's hit send.
-#define SCRIPT_EVENT_ACTIVATED 2
-
-// A full turn in radians: the phases are in turns.
-#define OSC_TWO_PI 6.2831855f
+#include "math_constants.h"
 
 // What an oscillator entry does (OscillatorEntry::kind).
 enum OscillatorEntryKind {
@@ -382,7 +364,7 @@ void RefreshOscillatorFrames(Oscillator* self)
                         f32 sn, cs;
                         s32 slot;
                         Vu0::Vec worldVec; worldVec.q = worldCopy;
-                        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(worldVec, Vu0::Vec::Of(entry->axis))) * (entry->rate * OSC_TWO_PI);
+                        f32 phase = Vu0::ToFloatMoved(Vu0::Dot(worldVec, Vu0::Vec::Of(entry->axis))) * (entry->rate * TWO_PI);
                         slot = entry->index;
                         ComputeSinCos(phase, &sn, &cs);
                         out->f[slot++] = cs * *weight;
@@ -456,7 +438,7 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* po
         }
         f32 phase = Vu0::ToFloatMoved(Vu0::Dot(start, Vu0::Vec::Of(wave->waveAxis))) * wave->waveNumber + g_gameClock.time * wave->frequency + wave->phaseOffset;
         f32 sn, cs;
-        ComputeSinCos(phase * OSC_TWO_PI, &sn, &cs);
+        ComputeSinCos(phase * TWO_PI, &sn, &cs);
         u128 cosine = Vu0::FromFloatAt(cs);
         moved = Vu0::MulAddX2(moved, Vu0::Vec::Of(wave->cosineA), WeightOf(cosine), Vu0::Vec::Of(wave->sineA), Vu0::Vec::Scalar(sn));
         if (outSlope != 0) {
@@ -616,7 +598,7 @@ void EvaluateOscillator(Oscillator* self)
         case OSC_ENTRY_KIND_WAVE: {
             f32 phase = g_gameClock.time * entry->frequency + entry->phaseOffset;
             f32 sn, cs;
-            ComputeSinCos(phase * OSC_TWO_PI, &sn, &cs);
+            ComputeSinCos(phase * TWO_PI, &sn, &cs);
             u128 cosine = Vu0::FromFloatAt(cs);
             Vec4 rowA;
             Vec4 rowB;
@@ -871,7 +853,7 @@ TransformSet* FindArrivalPoint(s32 id, s32 scopeId)
     if (found == 0) {
         fallback = 0;
         mapArrival = 0;
-        count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ID_ARRIVAL_POINT, 0, 0x100, points);
+        count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT, 0, 0x100, points);
         count = MinOf::Of(count, GATHER_CAPACITY);
         for (i = 0; i < count; i++) {
             TransformSet* point = points[i];
@@ -1009,7 +991,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
         }
     }
     // Every sub-group not finished goes back to its first state.
-    s32 n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ID_OBJECT_SUB_GROUP, 0, GATHER_CAPACITY, subGroups);
+    s32 n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_OBJECT_SUB_GROUP, 0, GATHER_CAPACITY, subGroups);
     n = MinOf::Of(n, GATHER_CAPACITY);
     for (n = n - 1; n >= 0; n--) {
         if (subGroups[n]->state != OBJECT_SUB_GROUP_STATE_FINISHED) {
@@ -1054,7 +1036,7 @@ ObjectSubGroup* FindActiveObjectSubGroup(void)
 {
     void* found[GATHER_CAPACITY];
     ObjectSubGroup* active = 0;
-    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ID_OBJECT_SUB_GROUP, 0, 0x100, found);
+    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_OBJECT_SUB_GROUP, 0, 0x100, found);
     count = MinOf::Of(count, GATHER_CAPACITY);
     for (s32 i = 0; i < count; i++) {
         ObjectSubGroup* group = (ObjectSubGroup*)found[i];
@@ -1066,13 +1048,7 @@ ObjectSubGroup* FindActiveObjectSubGroup(void)
     return active;
 }
 
-// The last episode, the episode's levels BeginLevelExit tells apart, and the arrival point in
-// the hub that its intro level leads to [inference: level 0 is an episode's intro, level 1 its
-// hub, as pause_menu.cpp's Exit Level choice reads them].
-#define EPISODE_LAST 5
-#define LEVEL_INDEX_INTRO 0
-#define LEVEL_INDEX_HUB 1
-#define LEVEL_KEY(episode, level) (((episode) << 8) | (level))
+// The arrival point in the hub that an episode's intro level leads to (BeginLevelExit).
 #define HUB_ARRIVAL_FROM_INTRO 0x1BD
 
 // Leaves the level (the pause menu's Exit Level, a script): the last episode, and an intro
@@ -1163,11 +1139,6 @@ void StartObjectSubGroup(ObjectSubGroup* self)
     }
 }
 
-// The two flag bits at 40 of a placed object, which leaving sets to 1 (as a cone volume's mode 0
-// does, base_object.cpp; what they select is not known).
-#define PLACED_FLAGS_BITS_40_MASK (3ULL << 40)
-#define PLACED_FLAGS_BITS_40_ONE (1ULL << 40)
-
 // Moves the exit to a new state and stamps the time: leaving the announcement for anything but
 // leaving hides the caption; leaving sets the flag bits at 40 and takes the pad's select flag.
 void SetObjectSubGroupState(ObjectSubGroup* self, s32 state)
@@ -1176,7 +1147,7 @@ void SetObjectSubGroupState(ObjectSubGroup* self, s32 state)
         if (self->state == OBJECT_SUB_GROUP_STATE_ANNOUNCING && state != OBJECT_SUB_GROUP_STATE_LEAVING)
             g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
         if (state == OBJECT_SUB_GROUP_STATE_LEAVING) {
-            self->flags = (self->flags & ~PLACED_FLAGS_BITS_40_MASK) | PLACED_FLAGS_BITS_40_ONE;
+            self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
             AcquirePadSelectFlag(self->world);
             self->state = state;
         } else {
@@ -1212,7 +1183,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         // Otherwise play the exit's animations (the camera stops following anyone but the
         // player); without an animation that starts the fade with an event, it starts after the
         // delay, or after the first animation.
-        if (player == 0 || IsObjectOfKind(player, CLASS_ID_PLAYER) == 0) {
+        if (player == 0 || IsObjectOfKind(player, CLASS_PLAYER_LINKED_COLLIDER) == 0) {
             RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, 0, 0);
         }
         SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_LEAVING);
@@ -1220,7 +1191,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
             Animation* animation = (Animation*)self->items[i];
             CreateAnimationPlayerWithoutPresetTargets(animation, 0, 0.0f, 1.0f, 0, 0);
             s32 next = 0;
-            if (fadeByEvent != 0 || HasAnimationEventKind19(animation) != 0) {
+            if (fadeByEvent != 0 || HasAnimationScreenFade(animation) != 0) {
                 next = 1;
             }
             fadeByEvent = next;
@@ -1370,9 +1341,6 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
 // Initialiser of the lookup object (class 0x4E slot 0): no id yet.
 void InitLookupObject(LookupObject* self) { InitPlacedObject(self); self->id = -1; }
 
-// A class descriptor's flag: its objects are placed objects (PlacedObject).
-#define CLASS_FLAG_PLACED 0x1
-
 // Starts the lookup object (slot 16): finds the object its id names and keeps it as what the
 // camera looks at: a placed object, or a point (class 0x7E).
 void StartLookupObject(LookupObject* self)
@@ -1381,9 +1349,9 @@ void StartLookupObject(LookupObject* self)
     if (self->id != -1) {
         BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->id, self);
         if (found) {
-            if (found->desc->flags & CLASS_FLAG_PLACED) {
+            if (found->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 self->lookObject = (PlacedObject*)found;
-            } else if (IsObjectOfKind(found, CLASS_ID_POINT_OBJECT)) {
+            } else if (IsObjectOfKind(found, CLASS_POINT_OBJECT)) {
                 self->lookPoint = found;
             }
         }
@@ -1404,10 +1372,6 @@ void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) 
 // is handed out, or the contact itself.
 #define PART_MODE_COPY 1
 #define PART_MODE_MOVE 4
-// The 4-bit field at bit 36 of Collider::colliderFlags, which a contact tracker sets to 2 (what
-// it selects is not known).
-#define COLLIDER_FLAGS_FIELD_36_MASK (0xFULL << 36)
-#define COLLIDER_FLAGS_FIELD_36_TWO (2ULL << 36)
 
 // Initialiser of the contact tracker (class 0x36 slot 0): a collider whose tracked-node record
 // points back to it, handing out copies of its contacts.
@@ -1416,7 +1380,7 @@ void InitContactTracker(ContactTracker* self)
     InitCollider(self);
     InitTrackedNodes(&self->rec, self);
     self->partMode = PART_MODE_COPY;
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAGS_FIELD_36_MASK) | COLLIDER_FLAGS_FIELD_36_TWO;
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
 }
 
 // Starts the contact tracker (slot 16): fills its list of nodes (FillTrackedNodes).
@@ -1438,7 +1402,7 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt)
             if (IsObjectDescendantOf(ownPart, self)) {
                 ContactEnd* other = &contact->end[1 - side];
                 Collider* otherPart = other->part;
-                if (IsObjectOfKind(otherPart, CLASS_ID_OBJECT_GATHERER)) {
+                if (IsObjectOfKind(otherPart, CLASS_OBJECT_GATHERER)) {
                     gatherer = (ObjectGatherer*)otherPart; AddGathererContact::Of(self, gatherer, &other->point, &contact->normal);
                 }
             }
@@ -1609,7 +1573,7 @@ void FillTrackedNodes(ContactTrackerRecord* self)
     BeginListWalk::Of(&walk, &self->owner->children);
     while ((node = NextListed::Of(&walk)) != 0) {
         s32 classId = node->desc->id;
-        if (classId == CLASS_ID_POINT_OBJECT || classId == CLASS_ID_PATH_CURVE) {
+        if (classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT) {
             if (self->found < TRACKER_CAPACITY) {
                 self->nodes[self->found++] = node;
             }
@@ -1665,8 +1629,8 @@ void AddTrackedKey(ContactTrackerRecord* self, s32 id) { u32 count = self->count
 void AddTrackedNode(ContactTrackerRecord* self, BaseObject* object)
 {
     if (self->found < TRACKER_CAPACITY) {
-        if (IsObjectOfKind(object, CLASS_ID_POINT_OBJECT) || IsObjectOfKind(object, CLASS_ID_PATH_CURVE) || IsObjectOfKind(object, CLASS_ID_HOOK) ||
-            IsObjectOfKind(object, CLASS_ID_TARGET_VECTOR) || IsObjectOfKind(object, CLASS_ID_RAIL) || IsObjectOfKind(object, CLASS_ID_LISTED_POINT)) {
+        if (IsObjectOfKind(object, CLASS_POINT_OBJECT) || IsObjectOfKind(object, CLASS_PATH_CURVE_OBJECT) || IsObjectOfKind(object, CLASS_HOOK_SPOT) ||
+            IsObjectOfKind(object, CLASS_TARGET_VECTOR) || IsObjectOfKind(object, CLASS_RAIL) || IsObjectOfKind(object, CLASS_LISTED_POINT_OBJECT)) {
             self->nodes[self->found++] = object;
         }
     }

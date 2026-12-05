@@ -10,7 +10,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
     HandlePlacedObjectNotification(self, kind, key);
     switch (kind) {
     // A spawn's animation ended: the spawn is free again
-    case NOTIFY_PLAYER_ENDED: {
+    case OBJECT_NOTIFY_ANIMATION_STOPPED: {
         s32 i;
         for (i = 0; i < self->spawnCount; i++) {
             if (self->spawns[i].key == key) {
@@ -23,7 +23,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
         break;
     }
     // The stage walker moved: the timer and the count caption run while playing
-    case NOTIFY_WALKER_ARRIVED:
+    case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (key == self->stageWalker) {
             s32 out;
             GetStateWalkerCurrentKey((StateWalker*)key, &out);

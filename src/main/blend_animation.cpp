@@ -53,7 +53,7 @@ void LoopOverMinCountNoOp(s32 countA, const void* listA, s32 countB, const void*
     }
 }
 
-// Builds one blend animation (a record of class CLASS_BLEND_ANIMATION) from count items a stride
+// Builds one blend animation (a record of class CLASS_SKIP_ANIMATION_PLAYER) from count items a stride
 // apart, each holding a weight and a source animation: it makes the key sequences (sequenceCount
 // of them, each with pairCounts[i] time pairs found at pairOffsets[i] in each item) and, for each
 // track target of any source, a combined position, rotation and weight curve whose slot i is item
@@ -76,7 +76,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
     Animation* firstSource = item->src;
     PushBackMemoryMark();
     // The blend record, its copy of the items and its key sequences.
-    RuntimeAnimation* blend = (RuntimeAnimation*)CreateTypedRecord(CLASS_BLEND_ANIMATION, owner->world, owner, -1, -1);
+    RuntimeAnimation* blend = (RuntimeAnimation*)CreateTypedRecord(CLASS_SKIP_ANIMATION_PLAYER, owner->world, owner, -1, -1);
     blend->desc->removeFromParent(blend);
     blend->itemCount = count;
     blend->itemStride = stride;

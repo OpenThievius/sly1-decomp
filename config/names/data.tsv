@@ -1123,7 +1123,7 @@ D_00263EC0	g_probeSegmentEndpoints	22 points (11 pairs) TestProbeSegmentsAgainst
 D_00264020	g_ledgeClearanceBack	60: FindPlayerLedgeContact skips a ledge when the contact point moved back by it times the ledge offset and up by g_ledgeClearanceHeight is inside the other tree (FindPlaneTreeNodeForPoint)
 D_00264024	g_ledgeClearanceHeight	70: the height along g_unitZVector of that test point in FindPlayerLedgeContact
 D_00264028	g_diveLandingRadius	300: SendDiveLandingEvents gathers colliders in a sphere of it, and only aim spots and colliders within it of the ground contact point (g_coinSearchRadius under a coin) get the ATTACK_KIND_DIVE_LANDING event
-D_0026402C	g_coinSearchRadius	the larger range used in place of D_00264028 when an ancestor of the object is a coin (PICKUP_CLASS_COIN, player_state2.cpp)
+D_0026402C	g_coinSearchRadius	the larger range used in place of D_00264028 when an ancestor of the object is a coin (CLASS_COIN_PICKUP, player_state2.cpp)
 D_00264030	g_diveLandingPushSpeed	1000: SendDiveLandingEvents gives each event the direction away from the ground contact point times it as its velocity
 D_00264034	g_diveLandingStrengthPerMass	3000: SendDiveLandingEvents gives each event the player's mass times it as its strength
 D_00264038	g_diveLandingHeightBand	{-150, 150}: SendDiveLandingEvents takes only what overlaps the ground contact point's z plus [0] to plus [1]

@@ -8,12 +8,8 @@
 f32 AbsoluteValue(f32 x);
 f32 SquareRootKernel(f32 x);
 
-#define FLOAT_MAGNITUDE_MASK 0x7FFFFFFF
-#define FLOAT_ONE_BITS 0x3F800000        /* 1.0 */
-#define FLOAT_HALF_BITS 0x3F000000       /* 0.5 */
 #define FLOAT_TINY_BITS 0x32000000       /* 2^-27: below it x^3 is lost against x */
 #define FLOAT_NEAR_ONE_BITS 0x3F79999A   /* 0.975: from here the root needs no split */
-#define FLOAT_HIGH_HALF_MASK 0xFFFFF000  /* keeps the top 11 fraction bits, for an exact square */
 
 static const f32 g_one = 1.0f;
 static const f32 g_tenTo30 = 1.0e30f;
@@ -39,7 +35,7 @@ f32 ArcsineKernel(f32 x)
     f32 reduced, scratch, num, den, root, ratio, tail;
 
     FLOAT_TO_BITS(bits, x);
-    magnitude = bits & FLOAT_MAGNITUDE_MASK;
+    magnitude = bits & FLOAT_ABS_MASK;
     /* |x| = 1 gives +-pi/2 and |x| > 1 a NaN. */
     if (magnitude == FLOAT_ONE_BITS) {
         return x * g_halfPiHead + x * g_halfPiTail;

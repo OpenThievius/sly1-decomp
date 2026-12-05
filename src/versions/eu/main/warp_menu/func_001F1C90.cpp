@@ -35,9 +35,9 @@ void SetWarpMenuOpen(PalWarpPageList* self, s32 open)
             PauseStagedBankVoice();
         }
         self->vt->show((ScreenElement*)self);
-        SetPadSelectFlags(1);
+        SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
-        SetElementStackState(&g_elementStack, 7);
+        SetElementStackState(&g_elementStack, ELEMENT_STACK_WARP_MENU);
     } else {
         self->vt->hide((ScreenElement*)self);
         if (self->current->warpChosen == 0) {
@@ -46,8 +46,8 @@ void SetWarpMenuOpen(PalWarpPageList* self, s32 open)
             if (animation != 0) {
                 SetScreenElementSlideOutTime(self, animation->length);
             }
-            ClearPadSelectFlags(1);
-            SetElementStackState(&g_elementStack, 3);
+            ClearPadSelectFlags(PAD_SELECT_MENU);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
             GameProgress* progress = g_saveData;
             if (((progress->episodeIndex << 8) | progress->levelIndex) == 0x308) {
                 ResumeStagedBankVoice();

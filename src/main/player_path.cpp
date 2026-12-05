@@ -48,11 +48,6 @@ enum PathStickSide {
 // The two clips of the path blend: slow and fast (CreatePlayerTwoEntryBlend).
 #define PATH_BLEND_CLIP_COUNT 2
 
-// The script events the path gets as the player takes hold of it and lets go [inference: other
-// objects send event 2 when they are triggered].
-#define SCRIPT_EVENT_PLAYER_ON_PATH 2
-#define SCRIPT_EVENT_PLAYER_OFF_PATH 3
-
 // The kind of the contacts that hold the player on the path (PinPlayerToPath) [inference: after
 // ContactKind's mesh and sphere kinds].
 #define CONTACT_KIND_PATH_PIN 11
@@ -546,8 +541,8 @@ void SetPlayerPadSelectMode(Player* self, s32 mode)
 }
 
 // Puts the player on a path and has it grab on: a new path is handed over (when the player is
-// on one already, the old path gets SCRIPT_EVENT_PLAYER_OFF_PATH and loses the player as a
-// listener, the new one gets SCRIPT_EVENT_PLAYER_ON_PATH and the listener), the bound object and
+// on one already, the old path gets SCRIPT_EVENT_DEACTIVATED and loses the player as a
+// listener, the new one gets SCRIPT_EVENT_ACTIVATED and the listener), the bound object and
 // aim target are cleared and the place along it is the nearest to the player; then the player is
 // turned to its frame there and moved so that its hand point is on the path.
 void SetPlayerPath(Player* self, TargetVector* path)
@@ -560,9 +555,9 @@ void SetPlayerPath(Player* self, TargetVector* path)
     // find its place along the new one.
     if (self->aimCurve != path) {
         if (self->state == PLAYER_STATE_CLIMB) {
-            TriggerScriptEvent(self->aimCurve, SCRIPT_EVENT_PLAYER_OFF_PATH, 0, 0);
+            TriggerScriptEvent(self->aimCurve, SCRIPT_EVENT_DEACTIVATED, 0, 0);
             self->aimCurve->desc->removeListener(self->aimCurve, self);
-            TriggerScriptEvent(path, SCRIPT_EVENT_PLAYER_ON_PATH, 0, 0);
+            TriggerScriptEvent(path, SCRIPT_EVENT_ACTIVATED, 0, 0);
             path->desc->addListener(path, self);
         }
         self->aimCurve = path;

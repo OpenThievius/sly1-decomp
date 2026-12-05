@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
 #include "asm_functions.h"
 #include "transform_object.h"
 #include "shapes.h"
@@ -56,24 +57,6 @@ struct SjisCharEntry { u16 code; u16 id; };
 // StateEdge::flags.
 #define STATE_EDGE_FLAG_TWO_WAY 0x1   // can be walked from b to a too (its animation backwards)
 #define STATE_EDGE_FLAG_CUT_SHORT 0x2 // a new target ends it at once (SetStateWalkerTarget)
-
-// The script events a state graph triggers on itself.
-#define STATE_GRAPH_EVENT_STATE_CHANGE 0xE      // a walker moves between two states (keys)
-#define STATE_GRAPH_EVENT_WALKER_CREATED 0x11
-#define STATE_GRAPH_EVENT_WALKER_DESTROYED 0x12
-
-// The message a state walker sends its listeners when it starts an edge or stops.
-#define STATE_WALKER_MESSAGE_EDGE_STARTED 0x14
-
-// The notification an animation player sends when it reaches the end of its animation.
-#define ANIMATION_PLAYER_NOTIFY_END 5
-
-// The notification an animation player sends at each clip end [inference]
-// (HandleFlashlightGuardNotification).
-#define ANIMATION_PLAYER_NOTIFY_CLIP_END 7
-
-// The class of a flashlight guard's beam object (ResolveFlashlightGuardObjects).
-#define FLASHLIGHT_BEAM_CLASS 0x60
 
 // The sound level a flashlight guard pushes while its target is near (CanFlashlightGuardSeeTarget).
 #define FLASHLIGHT_GUARD_NEAR_SOUND_LEVEL -20
@@ -308,7 +291,7 @@ void ConvertStringToCharCodes(u8* src, u16* dst)
 void StartCameraPositionedObject(CameraPositionedObject* self)
 {
     StartPlacedObject(self);
-    self->flags = (self->flags & ~(3ULL << 40)) | (1ULL << 40);
+    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
 }
 
 // Updates the object, then moves it to the camera's position, keeping its own height unless it
@@ -492,7 +475,7 @@ StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32
     }
     StartNextStateWalkerEdge(walker);
     StateWalker** walkerArg = &walker;
-    TriggerScriptEvent(self, STATE_GRAPH_EVENT_WALKER_CREATED, 1, (void*)&walkerArg);
+    TriggerScriptEvent(self, SCRIPT_EVENT_WALKER_CREATED, 1, (void*)&walkerArg);
     return walker;
 }
 
@@ -542,12 +525,12 @@ void DestroyStateWalker(StateWalker* self)
         StopAnimationPlayer(self->player);
         self->player = 0;
     }
-    ReleaseCallRecords(self->owner->world, (EffectEndHook*)self->calls);
+    ReleaseCallRecords(self->owner->world, self->calls);
     self->calls = 0;
     RemoveFromList(&self->owner->walkers, self);
     RemoveFromList(&self->owner->world->walkerHandles, self);
     PushFreeSlot(&self->owner->world->walkerHandlePool, self);
-    TriggerScriptEvent(owner, STATE_GRAPH_EVENT_WALKER_DESTROYED, 0, 0);
+    TriggerScriptEvent(owner, SCRIPT_EVENT_WALKER_DESTROYED, 0, 0);
 }
 
 // Sets the state the walker is heading for (by key, -1 for none); when that is a change it
@@ -646,7 +629,7 @@ void TeleportStateWalker(StateWalker* self, s32 key)
 // then the path is walked choosing at random by weight among the edges on shortest paths. Edges
 // without an animation are taken at once, the first one with an animation is started as the
 // walker's animation; with no path the target becomes -1 and the walker stops. The listeners
-// hear STATE_WALKER_MESSAGE_EDGE_STARTED either way. The two shared tails stay labels: an
+// hear OBJECT_NOTIFY_WALKER_EDGE_STARTED either way. The two shared tails stay labels: an
 // if/else nesting with the tail written twice, and inline helpers for each tail, both give
 // 1500+ bytes against retail's 1476.
 void StartNextStateWalkerEdge(StateWalker* self)
@@ -846,7 +829,7 @@ fail:
     }
 done:
     PopBackMemoryMark();
-    CallStateWalkerListeners(self, STATE_WALKER_MESSAGE_EDGE_STARTED, self);
+    CallStateWalkerListeners(self, OBJECT_NOTIFY_WALKER_EDGE_STARTED, self);
 }
 
 // Notifies the change from the current to the next state and makes the next state the current
@@ -863,7 +846,7 @@ void CommitStateWalkerArrival(StateWalker* self)
 // animation, commits the arrival and starts the next edge.
 void HandleStateWalkerTrackEnd(StateWalker* self, s32 code, AnimationPlayer* player)
 {
-    if (code == ANIMATION_PLAYER_NOTIFY_END && player == self->player) {
+    if (code == OBJECT_NOTIFY_ANIMATION_ENDED && player == self->player) {
         CommitStateWalkerArrival(self);
         StartNextStateWalkerEdge(self);
     }
@@ -930,7 +913,7 @@ void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to)
     args[0] = &self;
     args[1] = &fromKey;
     args[2] = &toKey;
-    TriggerScriptEvent(self->owner, STATE_GRAPH_EVENT_STATE_CHANGE, 3, args);
+    TriggerScriptEvent(self->owner, SCRIPT_EVENT_STATE_CHANGED, 3, args);
 }
 
 // Initialises the agent: close radius 2000, reach radius and heights 300, no close zone, no
@@ -968,9 +951,9 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     // The beam: the class 0x60 object with the beam id; the others are taken out.
     PushBackMemoryMark();
     BaseObject* beam = 0;
-    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, FLASHLIGHT_BEAM_CLASS, self, 0, 0);
+    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, CLASS_SCALING_VOLUME, self, 0, 0);
     BaseObject** list = (BaseObject**)AllocateBackMemory(count * sizeof(BaseObject*));
-    count = GatherObjectsById(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, FLASHLIGHT_BEAM_CLASS, self, count, list);
+    count = GatherObjectsById(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, CLASS_SCALING_VOLUME, self, count, list);
     if (count > 0) {
         do {
             if (MatchesObjectId(*list, self->beamId) != 0) {
@@ -1038,10 +1021,10 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
     if (ent->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
         return 0;
     }
-    if (IsObjectOfKind(ent->root, 5) != 0) {
+    if (IsObjectOfKind(ent->root, CLASS_SWITCHED_COLLIDER) != 0) {
         return 0;
     }
-    if (IsObjectOfKind(ent->root, 0x4C) != 0) {
+    if (IsObjectOfKind(ent->root, CLASS_COUNTED_COLLIDER) != 0) {
         return 0;
     }
     for (s32 i = 0; i < self->excludedCount; i++) {
@@ -1071,7 +1054,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         // The point looked at: a player's ground contact (or 70 below its centre), else the
         // target's position.
         Vec4 lookPoint;
-        if (IsObjectOfKind(target, 6) != 0) {
+        if (IsObjectOfKind(target, CLASS_TURNING_COLLIDER) != 0) {
             if (((TurningCollider*)target)->groundContact != 0) {
                 lookPoint = ((TurningCollider*)target)->groundContactPoint;
             } else {
@@ -1273,7 +1256,7 @@ s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
 void HandleFlashlightGuardNotification(FlashlightGuard* self, s32 code, void* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
-    if (code == ANIMATION_PLAYER_NOTIFY_CLIP_END) {
+    if (code == OBJECT_NOTIFY_ANIMATION_LOOPED) {
         if (req == self->statePlayer) {
             self->searchClipCount++;
         }

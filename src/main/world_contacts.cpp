@@ -36,9 +36,6 @@
 #include "functions/world_contacts.h"
 #include "contact_parts.h"
 
-// The body flag of a root in the world's pendingStarts and updatedObjects (placed_object.cpp).
-#define PLACED_FLAG_IN_START_LISTS (1ull << 37)
-
 // Collider::stateBits of a body as the contact pass reads them: a clear bit says what changed
 // since the last pass [inference: ClearRootObjectStateBits clears them when a body moves or
 // changes shape]. The pass sets all of them again at its end.
@@ -96,7 +93,7 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
         rowA = UnlinkContactRow(w, &a->head, b);
         rowB = UnlinkContactRow(w, &b->head, a);
         if (rowA->head) {
-            u64 keepTries = COLLIDER_FLAG_KEEP_TRIES;
+            u64 keepTries = COLLIDER_FLAG_TREE_LOCKED;
             FreePooledContactChain(w, rowA->head);
             if (!(rowA->other->colliderFlags & keepTries)) ClearRootTries(rowA->other);
             if (!(rowB->other->colliderFlags & keepTries)) ClearRootTries(rowB->other);
@@ -356,11 +353,11 @@ void UpdateWorldContacts(World* w, s32 pass)
                 *row->mirrorHead = newContacts;
                 if ((oldContacts == 0) != (row->head == 0))
                 {
-                    if (!(pair[0]->colliderFlags & COLLIDER_FLAG_KEEP_TRIES))
+                    if (!(pair[0]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED))
                     {
                         ClearRootTries((PlacedObject*)pair[0]);
                     }
-                    if (!(pair[1]->colliderFlags & COLLIDER_FLAG_KEEP_TRIES))
+                    if (!(pair[1]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED))
                     {
                         ClearRootTries((PlacedObject*)pair[1]);
                     }

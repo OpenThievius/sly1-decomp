@@ -34,6 +34,7 @@
 #include "pad_record.h"
 #include "gs_registers.h"
 #include "player_state.h"
+#include "char_class.h"
 #include "functions/group_marker.h"
 #include "functions/memory_card.h"
 #include "functions/oscillator.h"
@@ -46,6 +47,7 @@
 #include "functions/base_object.h"
 #include "functions/font.h"
 #include "functions/game_progress.h"
+#include "screen_to_gs.h"
 
 // A text's colour with no tint (the top byte is the alpha).
 #define TEXT_COLOR_NO_TINT 0xFF808080
@@ -53,11 +55,7 @@
 #define FONT_ID_COUNTER 2
 #define FONT_ID_FALLBACK_A 3
 #define FONT_ID_FALLBACK_B 4
-// g_charClassFlags: the bit of a decimal digit.
-#define CHAR_CLASS_DIGIT 4
-// The screen's layout units: 640 across, 492.8 down, in lines 1.1 units high.
-#define SCREEN_WIDTH 640.0f
-#define SCREEN_HEIGHT 492.800018f
+// The screen's lines are 1.1 layout units high.
 #define SCREEN_LINE_HEIGHT 1.1f
 #define SCREEN_LINES_PER_UNIT 0.9090909f    // 1 / SCREEN_LINE_HEIGHT
 // The counter font's icon letters ([inference] from what each counter shows).
@@ -1043,7 +1041,7 @@ void StepTimer(TimerElement* self, f32 dt)
     self->lastSecond = oldSecond;
 
     // Advance the time while the game runs; warn once at warnAt, and end at the limit
-    if (g_gameClock.running != 0 && self->state == TIMER_STATE_COUNTING && (g_padRouting & 2))
+    if (g_gameClock.running != 0 && self->state == TIMER_STATE_COUNTING && (g_padRouting & PAD_ROUTING_HUD))
     {
         s32 warn = 0;
         s32 end = 0;
@@ -1729,28 +1727,10 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
     }
 }
 
-// The letterbox's bar at the bottom of the screen at full blend, and the GS's view of the screen:
-// x from 1728, y from 1936 scaled to the 224 lines of a field, in sixteenths of a pixel.
+// The letterbox's bar at the bottom of the screen at full blend.
 #define LETTERBOX_HEIGHT 66.40001f
-#define GS_FIELD_LEFT 1728.0f
-#define GS_FIELD_TOP 1936.0f
-#define GS_LINES_PER_UNIT 0.45454547f       // 224 lines / 492.8 units
-#define GS_SUBPIXELS 16.0f
 // The depth the screen's sprites and lines are drawn at, in front of everything.
 #define GS_DEPTH_NEAREST 0x0FFFFFF0
-
-// A point of the screen in the GS's coordinates (a constant point folds to its integer).
-struct ScreenToGs {
-    static s32 X(f32 x)
-    {
-        return (s32)((x + GS_FIELD_LEFT) * GS_SUBPIXELS);
-    }
-
-    static s32 Y(f32 y)
-    {
-        return (s32)((y * GS_LINES_PER_UNIT + GS_FIELD_TOP) * GS_SUBPIXELS);
-    }
-};
 
 // The tests of the screen's flat sprites: depth written, always passing.
 #define SCREEN_TEST_DEPTH_ONLY GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)

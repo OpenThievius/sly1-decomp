@@ -65,6 +65,18 @@ enum VaultReward {
     VAULT_REWARD_ALL = (s32)0xF000FFFF,     // every vault's reward: the "all pages" code, IsLastVaultLocked
 };
 
+// GameProgress::episodeIndex values the code tells apart.
+#define EPISODE_PROLOGUE 0
+#define EPISODE_LAST 5
+
+// GameProgress::levelIndex values: level 0 of an episode is its intro, level 1 its hub
+// [inference: as pause_menu.cpp's Exit Level choice reads them].
+#define LEVEL_INDEX_INTRO 0
+#define LEVEL_INDEX_HUB 1
+
+// A level's key: its episode and its index in the episode, one byte each.
+#define LEVEL_KEY(episode, level) (((episode) << 8) | (level))
+
 // EpisodeRecord::flags.
 enum EpisodeFlag {
     EPISODE_FLAG_VISITED = 0x1,         // set on entering one of its levels (EnterLevel)

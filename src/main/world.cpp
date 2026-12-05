@@ -7,6 +7,7 @@
 // g_pathFollowerTallyGoal and g_nitroCooldown, which path_follower.cpp defines. Its name is ours, after its largest
 // family, the world and its script functions; it opens with the rest of the path follower.
 #include "common.h"
+#include "class_id.h"
 #include "render_frame.h"
 #include "assist_controller.h"
 #include "game_clock.h"
@@ -148,19 +149,6 @@ struct ClassCopyCount { s32 classId; s32 count; };
 
 struct ClipPlane { f32 x, y, z, w; };
 
-// The class ids this file tests objects against (IsObjectOfKind, GatherObjectsById).
-#define CLASS_AGENT 0x08                    // the guards (Agent)
-#define CLASS_PATH_FOLLOWER 0x19            // a vehicle on a path (PathFollower)
-#define CLASS_MASS_SCALING_COLLIDER 0x25    // MassScalingCollider (masked_collider.h)
-
-// Class descriptor flags (BaseObjectDescriptor::flags).
-#define CLASS_FLAG_PLAYER_FLAGGED 0x10      // classes 0x21 to 0x24 (PlayerFlaggedCollider)
-#define CLASS_FLAG_CHILD_GROUP 0x20         // classes 0x3B to 0x3F (ChildGroupObject)
-
-// Collider::colliderFlags bits.
-#define COLLIDER_FLAG_SPHERE ((u64)1 << 40)         // collides as a sphere of sphereRadius
-#define COLLIDER_FLAG_WHEEL_GROUND ((u64)1 << 55)   // a path follower's wheels run on it
-
 // The path follower's sounds.
 #define SOUND_NITRO_BOOST 0x5A              // a nitro is spent
 #define SOUND_NITRO_REFUSED 0x73            // Square with no nitro, or too soon after the last
@@ -168,8 +156,8 @@ struct ClipPlane { f32 x, y, z, w; };
 // What Square sends the walker of a tally-kind follower to [inference: its attack].
 #define PATH_FOLLOWER_WALKER_KEY_SQUARE 0x485
 
-// The notification (code, kind) that scores one for a tally-kind follower's side.
-#define TALLY_NOTICE_CODE 0xE
+// The masked collider (its id) whose breaking (OBJECT_NOTIFY_MASKED_BROKEN) scores one for a
+// tally-kind follower's side.
 #define TALLY_NOTICE_KIND 0x426
 
 // The most markers a path follower keeps (PathFollower::markers).
@@ -500,7 +488,7 @@ static inline f32 WheelRadius(PathFollower* self, s32 frontPair)
 // collider (which takes the follower's weight). Anything else meets the follower's contact mesh.
 void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 faceCount, void* faceList, void* cursor)
 {
-    if ((other->colliderFlags & COLLIDER_FLAG_WHEEL_GROUND) != 0 || (other->desc->flags & CLASS_FLAG_PLAYER_FLAGGED) != 0) {
+    if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0 || (other->desc->flags & CLASS_FLAG_PLAYER_FLAGGED_COLLIDER) != 0) {
         for (u32 i = 0; i < 4; i++) {
             FollowerObjectSlot* wheel = &self->wheels[i];
             s32 frontPair = (s32)i < 2;
@@ -542,11 +530,11 @@ void CollidePathFollowerWithObject(PathFollower* self, Collider* other, s32 face
                         }
                     } else if (IsObjectOfKind(other, CLASS_MASS_SCALING_COLLIDER) != 0 && ((MassScalingCollider*)other)->busy == 0 && IsObjectAccepted((MaskedCollider*)other, self) != 0) {
                         MassScalingCollider* scaler = (MassScalingCollider*)other;
-                        if (scaler->turnAnchorPreset != -1) {
-                            SetColliderLinearAnchorPreset(other, scaler->turnAnchorPreset);
+                        if (scaler->linearAnchorPreset != -1) {
+                            SetColliderLinearAnchorPreset(other, scaler->linearAnchorPreset);
                         }
-                        if (scaler->moveAnchorPreset != -1) {
-                            SetColliderAngularAnchorPreset(other, scaler->moveAnchorPreset);
+                        if (scaler->angularAnchorPreset != -1) {
+                            SetColliderAngularAnchorPreset(other, scaler->angularAnchorPreset);
                         }
                         f32 mass = other->mass;
                         scaler->busy = 1;
@@ -766,7 +754,7 @@ void HandlePathFollowerActivation(PathFollower* self, void* active)
 void HandlePathFollowerNotification(PathFollower* self, s32 code, CountedNotice* rec)
 {
     HandleSwitchedColliderNotification(self, code, rec);
-    if (code == TALLY_NOTICE_CODE && rec->kind == TALLY_NOTICE_KIND) {
+    if (code == OBJECT_NOTIFY_MASKED_BROKEN && rec->kind == TALLY_NOTICE_KIND) {
         CounterCaption* firstCaption = &g_firstTallyCaption;
         s32 goal = g_pathFollowerTallyGoal;
         if (firstCaption->own < goal) {
@@ -804,18 +792,16 @@ void SetPathFollowerPath(PathFollower* self, PathCurveObject* path)
 }
 
 // The property setter of class 0x19's second path (object_host_functions.cpp): sets the path and takes the
-// time on its curve nearest the follower. self stays a byte pointer: object_host_functions.cpp
-// declares it so for its property table.
-void SetPathFollowerSecondPath(u8* self, PathCurveObject* path)
+// time on its curve nearest the follower.
+void SetPathFollowerSecondPath(PathFollower* self, PathCurveObject* path)
 {
     s32 nearest[4];
     PathCurve* curve;
 
-    PathFollower* follower = (PathFollower*)self;
-    follower->sidePath = path;
+    self->sidePath = path;
     curve = path->curve;
     if (curve->vt->findNearestPoint != 0) {
-        curve->vt->findNearestPoint(curve, &follower->pos, 0, (Vec4*)nearest, 0, &follower->sidePathTime, 0);
+        curve->vt->findNearestPoint(curve, &self->pos, 0, (Vec4*)nearest, 0, &self->sidePathTime, 0);
     }
 }
 
@@ -942,12 +928,12 @@ LINKER_REMNANT(func_001DB448);
 ASM_FUNC(func_001DB460);
 
 // Sets up the world's 0x200 hash lists, each linked through its objects' word at 0xC (the world
-// class's set-up, through pose_source.cpp, which passes it as a byte pointer).
-void InitWorldHashLists(u8* self)
+// class's set-up, through CreateTypedRecord in pose_source.cpp).
+void InitWorldHashLists(World* self)
 {
     u32 i;
-    for (i = 0; i < sizeof(((World*)self)->hashLists) / sizeof(ObjectList); i++) {
-        SetListLinkOffset(&((World*)self)->hashLists[i], 0xC);
+    for (i = 0; i < sizeof(self->hashLists) / sizeof(ObjectList); i++) {
+        SetListLinkOffset(&self->hashLists[i], 0xC);
     }
 }
 
@@ -1138,7 +1124,7 @@ void RefreshCachedVoiceParamBuiltin(void* unused, s32 index, s32 ignored)
 // zone_collider.cpp).
 s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 matchesId)
 {
-    return (obj->desc->flags & 2) && self->bodyCount >= WORLD_BODY_LIMIT && matchesId == 0;
+    return (obj->desc->flags & CLASS_FLAG_COLLIDER) && self->bodyCount >= WORLD_BODY_LIMIT && matchesId == 0;
 }
 
 // Takes an attach record from the world's pool, zeroed.
@@ -1169,10 +1155,10 @@ void* TakeCallRecord(World* self)
 }
 
 // Gives a chain of call records back to the world's call-record pool.
-void ReleaseCallRecords(World* self, EffectEndHook* node)
+void ReleaseCallRecords(World* self, QueuedCall* node)
 {
     while (node != 0) {
-        EffectEndHook* next = node->next;
+        QueuedCall* next = node->next;
         PushFreeSlot(&self->queuedCallPool, node);
         node = next;
     }
@@ -1260,7 +1246,7 @@ void RemoveQueuedCalls(World* self, u32 mask, void* code, void* arg, s32 secondA
             cur = next;
         } while (cur != 0);
     }
-    ReleaseCallRecords(self, (EffectEndHook*)removed);
+    ReleaseCallRecords(self, removed);
 }
 
 // Runs and releases every call queued on the world (AppendQueuedCall), in order, calling fn
@@ -1273,7 +1259,7 @@ void RunQueuedCalls(World* self)
         self->queuedCallHead = node->next;
         node->next = 0;
         node->fn(node->arg, node->secondArg, node->thirdArg);
-        ReleaseCallRecords(self, (EffectEndHook*)node);
+        ReleaseCallRecords(self, node);
     }
 }
 
@@ -1581,7 +1567,7 @@ BodyContactTable* TakeContactTable(World* world, Collider* body)
 
 // Frees a body's contact table: for each row (the contacts with one other body) it unlinks the
 // other body's mirror row, frees the pooled contact chain (resetting the try count of both bodies'
-// roots unless they are marked COLLIDER_FLAG_KEEP_TRIES) and returns both rows to the pool; then it
+// roots unless they are marked COLLIDER_FLAG_TREE_LOCKED) and returns both rows to the pool; then it
 // clears the table's pair flags and puts it back on the free list.
 void ReleaseContactTable(World* world, BodyContactTable* table)
 {
@@ -1594,10 +1580,10 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
             ContactRow* mirror = UnlinkContactRow(world, &row->other->contacts->head, table);
             if (row->head != 0) {
                 FreePooledContactChain(world, row->head);
-                if (!(row->other->colliderFlags & COLLIDER_FLAG_KEEP_TRIES)) {
+                if (!(row->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                     ClearRootTries(row->other);
                 }
-                if (!(mirror->other->colliderFlags & COLLIDER_FLAG_KEEP_TRIES)) {
+                if (!(mirror->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                     ClearRootTries(mirror->other);
                 }
             }
@@ -1629,12 +1615,6 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
     UnlinkContactTable(table, usedHead);
     PushContactTable(table, &world->freeTables);
 }
-
-// Class ids LoadWorld and CreateConeVolumes create.
-#define CLASS_EFFECT_OWNER 0x1E     // include/effect_owner.h
-#define CLASS_EFFECT_SPAWNER 0x4D   // include/effect_spawner.h
-#define CLASS_CONE_VOLUME 0x51
-#define CLASS_CAMERA 0x6D           // include/camera.h
 
 // Gives a default cone volume the shared colour, angles and levels.
 static inline void SetDefaultConeVolumeLook(ConeVolume* cone)
@@ -1702,7 +1682,7 @@ void SkipBufferedBlocks(BufferedStream* self)
 // charm, each set up and started hidden.
 void SpawnListedObjectCopies(World* self)
 {
-    ClassCopyCount copyCounts[2] = { { PICKUP_CLASS_COIN, 0x23 }, { PICKUP_CLASS_LUCKY_CHARM, 0x5 } };
+    ClassCopyCount copyCounts[2] = { { CLASS_COIN_PICKUP, 0x23 }, { CLASS_LUCKY_CHARM_PICKUP, 0x5 } };
     u32 i;
     for (i = 0; i < 2; i++) {
         // The first pooled pickup of the class, if the world has one
@@ -1764,7 +1744,7 @@ void LoadWorld(World* self, BufferedStream* stream)
         pooled->desc->removeFromParent(pooled);
     }
     for (i = 0; i < 0x28; i++) {
-        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_EFFECT_SPAWNER, self, 0, 0xB, -1);
+        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_WORLD_LISTED_OBJECT, self, 0, 0xB, -1);
         pooled->desc->removeFromParent(pooled);
     }
     // 3. The world's data
@@ -2109,7 +2089,7 @@ void ScatterRandomCoins(void* unused, s32 minCount, s32 maxCount, void* center)
 {
     s32 count = RandomIntInRange(minCount, maxCount);
     if (count != 0) {
-        ScatterPickups(g_currentWorld, PICKUP_CLASS_COIN, (Vec4*)center, count, 0);
+        ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)center, count, 0);
     }
 }
 
@@ -2144,7 +2124,7 @@ void AcquirePadSelectFlag(World* self)
     s32 holds = self->padSelectHolds + 1;
     self->padSelectHolds = holds;
     if (holds == 1) {
-        SetPadSelectFlags(2);
+        SetPadSelectFlags(PAD_SELECT_CONTROLS_ONLY);
     }
 }
 
@@ -2155,7 +2135,7 @@ void ReleasePadSelectFlag(World* self)
     s32 holds = self->padSelectHolds - 1;
     self->padSelectHolds = holds;
     if (holds == 0) {
-        ClearPadSelectFlags(2);
+        ClearPadSelectFlags(PAD_SELECT_CONTROLS_ONLY);
     }
 }
 

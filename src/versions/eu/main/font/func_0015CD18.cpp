@@ -13,7 +13,7 @@ f32 DrawFontGlyph(f32 x, f32 y, Font* self, u16 key, u32 color, PacketWriter* wr
         f32 drawWidth = (f32)glyph->w * self->sx;
         f32 right = x + drawWidth;
         f32 bottom = y + drawHeight;
-        if (0.0f <= right && x <= FONT_SCREEN_WIDTH && 0.0f <= bottom && y <= PAL_SCREEN_HEIGHT) {
+        if (0.0f <= right && x <= SCREEN_WIDTH && 0.0f <= bottom && y <= PAL_SCREEN_HEIGHT) {
             AddGifRegListFloat(writer, FontColorToGs(color), 0.0f);
             AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u), GS_TEXEL(texHeight - glyph->v));
             AddGifXyzfRegListEntry(writer, PalScreenToGs::X(x), PalScreenToGs::Y(y), self->drawZ, 0);

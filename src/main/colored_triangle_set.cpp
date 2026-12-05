@@ -34,11 +34,6 @@ union Quad128Floats {
 
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);
 
-// The screen in layout units (screen_to_gs.h).
-#define TRIANGLE_SCREEN_WIDTH 640.0f
-#define TRIANGLE_SCREEN_HEIGHT 492.80002f
-#define TRIANGLE_SCREEN_CENTER_X (TRIANGLE_SCREEN_WIDTH / 2)
-#define TRIANGLE_SCREEN_CENTER_Y (TRIANGLE_SCREEN_HEIGHT / 2)
 // The triangles draw whatever the depth (the alpha test always fails but still writes the
 // frame), blended source over destination.
 #define TRIANGLE_SET_TEST GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
@@ -225,13 +220,13 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         Vec4 screenPos;
         f32 screenX, screenY;
         ProjectPointToCamera(g_camera, &collider->worldPos, (f32*)&screenPos);
-        screenX = ClampHelper::Of(screenPos.x * TRIANGLE_SCREEN_CENTER_X + TRIANGLE_SCREEN_CENTER_X, 10.0f, TRIANGLE_SCREEN_WIDTH - 10.0f);
-        matrix[12] = (1.0f - progress) * TRIANGLE_SCREEN_CENTER_X + progress * screenX;
-        screenY = ClampHelper::Of(screenPos.y * -TRIANGLE_SCREEN_CENTER_Y + TRIANGLE_SCREEN_CENTER_Y, 16.0f, TRIANGLE_SCREEN_HEIGHT - 16.0f);
-        matrix[13] = (1.0f - progress) * TRIANGLE_SCREEN_CENTER_Y + progress * screenY;
+        screenX = ClampHelper::Of(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
+        matrix[12] = (1.0f - progress) * SCREEN_CENTER_X + progress * screenX;
+        screenY = ClampHelper::Of(screenPos.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y, 16.0f, SCREEN_HEIGHT - 16.0f);
+        matrix[13] = (1.0f - progress) * SCREEN_CENTER_Y + progress * screenY;
     } else {
-        matrix[12] = TRIANGLE_SCREEN_CENTER_X;
-        matrix[13] = TRIANGLE_SCREEN_CENTER_Y;
+        matrix[12] = SCREEN_CENTER_X;
+        matrix[13] = SCREEN_CENTER_Y;
     }
     {
         BlendColor base;
@@ -272,7 +267,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
                         point.v = *(Quad128*)&self->points[*corner];
                         projected.v = TransformVector4(matrix, point.v);
                         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.f[0]), ScreenToGs::Y(projected.f[1]), 0, 0);
-                        visible = visible || 0.0f < projected.f[0] || projected.f[0] < TRIANGLE_SCREEN_WIDTH || 0.0f < projected.f[1] || projected.f[1] < TRIANGLE_SCREEN_HEIGHT;
+                        visible = visible || 0.0f < projected.f[0] || projected.f[0] < SCREEN_WIDTH || 0.0f < projected.f[1] || projected.f[1] < SCREEN_HEIGHT;
                     }
                 }
             }
@@ -288,11 +283,11 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
             AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&base);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(TRIANGLE_SCREEN_WIDTH), ScreenToGs::Y(0.0f), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(0.0f), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(TRIANGLE_SCREEN_WIDTH), ScreenToGs::Y(TRIANGLE_SCREEN_HEIGHT), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.f[0]), ScreenToGs::Y(boundsMax.f[1]), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(TRIANGLE_SCREEN_HEIGHT), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(SCREEN_HEIGHT), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMax.f[1]), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.f[0]), ScreenToGs::Y(boundsMin.f[1]), 0, 0);

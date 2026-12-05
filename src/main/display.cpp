@@ -32,14 +32,11 @@
 #include "dma_chain_block.h"
 #include "functions/game_progress.h"
 #include "functions/pooled_object.h"
+#include "screen_to_gs.h"
 
 struct GsOffset;
 struct GsDBuff;
 
-// The screen this file sets up: 640 pixels wide, 224 lines a field (PAL 256).
-#define DISPLAY_WIDTH 640
-#define DISPLAY_FIELD_HEIGHT 224
-#define PAL_DISPLAY_FIELD_HEIGHT 256
 // The size of a screen-clear packet (FillScreenColor), in quadwords.
 #define SCREEN_CLEAR_PACKET_QWORDS 0x2C
 // The width of each sprite of a screen clear: the GS fills narrow sprites faster [inference].
@@ -325,10 +322,10 @@ void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest)
     AddGifRegisterWrite(&packet, GS_TEST_1,
                         alphaTest != 0 ? GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
                                        : GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
-    for (x = 0; x < DISPLAY_WIDTH; x += SCREEN_CLEAR_STRIP_WIDTH) {
-        AddGifRegisterWrite(&packet, GS_XYZ2, GS_XYZ2_POINT(GS_DRAW_CENTRE - DISPLAY_WIDTH / 2 + x, GS_DRAW_CENTRE - DISPLAY_FIELD_HEIGHT / 2));
+    for (x = 0; x < GS_FIELD_WIDTH; x += SCREEN_CLEAR_STRIP_WIDTH) {
+        AddGifRegisterWrite(&packet, GS_XYZ2, GS_XYZ2_POINT(GS_DRAW_CENTRE - GS_FIELD_WIDTH / 2 + x, GS_DRAW_CENTRE - GS_FIELD_HEIGHT / 2));
         AddGifRegisterWrite(&packet, GS_XYZ2,
-                            GS_XYZ2_POINT(GS_DRAW_CENTRE - DISPLAY_WIDTH / 2 + SCREEN_CLEAR_STRIP_WIDTH + x, GS_DRAW_CENTRE + DISPLAY_FIELD_HEIGHT / 2));
+                            GS_XYZ2_POINT(GS_DRAW_CENTRE - GS_FIELD_WIDTH / 2 + SCREEN_CLEAR_STRIP_WIDTH + x, GS_DRAW_CENTRE + GS_FIELD_HEIGHT / 2));
     }
     AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_GREATER));
     EndGifPacket(&packet);
@@ -344,7 +341,7 @@ void InitDisplay(void)
 
     ResetGs(GS_RESET_FULL, 1, GS_VIDEO_MODE_NTSC, 1);
     u8* registers = (u8*)g_displayRegisters;
-    SetUpDoubleBuffer((GsDBuff*)registers, 0, DISPLAY_WIDTH, DISPLAY_FIELD_HEIGHT, 3, 0x30, 0);
+    SetUpDoubleBuffer((GsDBuff*)registers, 0, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, 3, 0x30, 0);
     // Both display buffers show circuit 2 only, with the fixed alpha 0x80 that applies when
     // ApplyFieldDisplayOffset turns circuit 1 on (PMODE's ALP is its second byte)
     // (A loop over DisplayRegs records, compared by pointer, compiles 16 bytes longer.)
@@ -437,7 +434,7 @@ void FadeScreenToBlack(f32 seconds)
             UsePacketBufferMemory(&packet, 0x40, &packet.value);
             BeginDmaTag(&packet);
             // The height is retail's constant: more than the screen, so the sprite covers it
-            WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, 640.0f, 492.80002f, &packet);
+            WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &packet);
             BeginGifTag(&packet, 0, 1, GIF_REG_AD);
             AddGifRegisterWrite(&packet, GS_FINISH, 0);
             EndGifPacket(&packet);

@@ -21,7 +21,7 @@ void SetPauseMenuOpen(PalPauseMenu* self, s32 open)
         }
         ChangePauseMenuPage(self, PAUSE_MENU_PAGE_NONE, self->page);
         self->vt->show((ScreenElement*)self);
-        SetPadSelectFlags(PAD_SELECT_PAUSE_MENU);
+        SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
         s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
@@ -37,7 +37,7 @@ void SetPauseMenuOpen(PalPauseMenu* self, s32 open)
         }
         ChangePauseMenuPage(self, self->page, PAUSE_MENU_PAGE_NONE);
         self->vt->hide((ScreenElement*)self);
-        ClearPadSelectFlags(PAD_SELECT_PAUSE_MENU);
+        ClearPadSelectFlags(PAD_SELECT_MENU);
     }
     self->open = open;
 }

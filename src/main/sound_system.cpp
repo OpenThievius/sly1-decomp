@@ -61,6 +61,7 @@
 #include "functions/pooled_object.h"
 #include "random_range_low.h"
 #include "sound_entry.h"
+#include "math_constants.h"
 
 // Sound ids StartSoundEffect takes besides the indexes into g_soundEntries.
 enum SoundEffectId {
@@ -109,7 +110,6 @@ enum VolumeFactorRow {
 #define CACHED_VOICE_PARAM_COUNT 8
 #define WORLD_SOUND_ENTRY_MAX 16
 #define IOP_CHANNEL2_STACK_MAX 4
-#define NOTIFY_SOUND_FINISHED 9     // the notification a one-off sound's object gets when it ends
 #define DISC_READY 2                // WaitDiscReady's answer once the drive is free [inference]
 
 // How far the listener is from a position (MeasureCameraWeightedDistance or MeasureListenerDistance, as ChooseSoundListenerFunction chooses).
@@ -1043,7 +1043,7 @@ void ScheduleAmbientSoundRecord(PlayingSound* self)
 {
     self->nextTime = g_gameClock.time + RandomFloatInRange(self->interval.value, (&self->interval.value)[1]);
     if (self->object == 0) {
-        f32 angle = RandomFloatInRange(0.0f, 6.2831855f); // a full turn, 2 pi
+        f32 angle = RandomFloatInRange(0.0f, TWO_PI); // a full turn, 2 pi
         f32 distance = RandomFloatInRange(self->ambientDistance.value, (&self->ambientDistance.value)[1]);
         u128 offset = Vu0::FromFloats(Cosine(angle) * distance, Sine(angle) * distance, 0.0f);
         Vu0::Q(self->position) = offset;
@@ -1220,7 +1220,7 @@ void UpdateSoundEmitters(void)
                 if (0.0f <= sound->interval.value) {
                     sound->voice = 0;
                 } else {
-                    if (sound->object != 0) sound->object->desc->sendNotification(sound->object, NOTIFY_SOUND_FINISHED, sound);
+                    if (sound->object != 0) sound->object->desc->sendNotification(sound->object, OBJECT_NOTIFY_SOUND_FINISHED, sound);
                     // (A jump to the far-range stop below: a StopSoundRecord + continue of its
                     // own here, or a brace block round the far-range test, swaps two registers.)
                     if (sound->keepWhenFar == 0) goto stopRecord;
@@ -1557,7 +1557,7 @@ void SetObjectLinkId(IdLinkedObject* self, s32 id)
 void InitListedPointObject(ListedPointObject* self)
 {
     InitObject(self);
-    self->maxHeightAbove = 3.4028235e38f;
+    self->maxHeightAbove = F32_MAX;
 }
 
 // Registers a class 0x81 object and also adds it to the world's list of listed points.

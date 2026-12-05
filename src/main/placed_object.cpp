@@ -7,6 +7,8 @@
 // curve_segment.cpp made on loop.c's threshold (that file's head), which no boundary signal shows.
 // Between the two it could still be several files.
 #include "common.h"
+#include "crc32.h"
+#include "class_id.h"
 #include "player_state.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -103,16 +105,9 @@
 #include "functions/script_machine.h"
 #include "functions/world.h"
 #include "color_quad.h"
+#include "math_constants.h"
 
 struct PackedRampProfile;
-
-// Class ids this file's code asks IsObjectOfKind about or creates (config/us/classes.tsv).
-#define CLASS_AGENT 0x08            // Agent: told AddAgentStateTrigger
-#define CLASS_COUNTED_OBJECT 0x22   // CountedObject: kept by a state trigger, tells it when done
-#define CLASS_TIMED_OBJECT 0x30     // TimedObject: a state trigger's outputs
-#define CLASS_AIM_SPOT 0x75         // AimSpot (transform_object.h)
-#define CLASS_POINT_OBJECT 0x7E     // point_object.h
-#define CLASS_STATE_GRAPH 0x88      // a state trigger's state graph (a child)
 
 // The states of a state trigger (StateTrigger::state; -1 before its first).
 enum StateTriggerState {
@@ -126,28 +121,8 @@ enum StateTriggerState {
 #define STATE_GRAPH_DONE 0x220
 #define SOUND_STATE_TRIGGER_ACTIVE 0x15     // played while active, unless silent
 #define SOUND_LEVEL_STATE_TRIGGER 0x6B
-// Script events (TriggerScriptEvent) this file's code fires.
-#define SCRIPT_EVENT_UPDATE 1
-#define SCRIPT_EVENT_ACTIVATED 2
-#define SCRIPT_EVENT_DONE 3
-#define SCRIPT_EVENT_REGISTERED 4
-#define SCRIPT_EVENT_UNREGISTERED 5
-#define SCRIPT_EVENT_DONE_AGAIN 0x16  // done, its flag-table bit already set (a later visit [inference])
 
-// Bits of PlacedObject::flags (bit numbers where the code shifts by them, masks otherwise).
-#define PLACED_FLAG_SPECIAL_BIT 32                  // SetPlacedObjectSpecialFlag's bit
-#define PLACED_FLAG_CAMERA_BIT 36                   // in the camera's object list while attached
-#define PLACED_FLAG_CAMERA_OBJECT (1ull << PLACED_FLAG_CAMERA_BIT)
-#define PLACED_FLAG_IN_START_LISTS (1ull << 37)     // a root in the world's pendingStarts (and updatedObjects)
-#define PLACED_FLAG_FROZEN (1ull << 38)             // its children are frozen too (setFrozen)
-#define PLACED_FLAG_ROOT_TAKEN ((u64)1 << 46)       // a root CreateAnimationPlayer has listed already
-// Bits of a class descriptor's flags.
-#define DESC_FLAG_PLACED 1      // a placed-object kind (moves and updates with its parent)
-#define DESC_FLAG_UPDATED 2     // kept in the world's updatedObjects
-// Notifications (sendNotification) of attach and detach.
-#define NOTIFY_ATTACHED 1
-#define NOTIFY_DETACHED 2
-#define FADE_DISTANCE_UNSET 3.4028235e+38f  // the largest float: no fade
+#define FADE_DISTANCE_UNSET F32_MAX  // the largest float: no fade
 #define ALL_VISIBILITY_BITS 0x0FFFFFFF
 
 // An entry of a table of functions defined at the end of this file.
@@ -568,9 +543,9 @@ void SetStateTriggerState(StateTrigger* self, s32 state)
         }
         EndStateTriggerOutputs(self);
         if (TestFlagTableBit(&g_flagTable, self->flagIndex) != 0) {
-            TriggerScriptEvent(self, SCRIPT_EVENT_DONE_AGAIN, 0, 0);
+            TriggerScriptEvent(self, SCRIPT_EVENT_RESTORED, 0, 0);
         } else {
-            TriggerScriptEvent(self, SCRIPT_EVENT_DONE, 0, 0);
+            TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, 0);
         }
         SetFlagTableBit(&g_flagTable, self->flagIndex);
         break;
@@ -751,7 +726,7 @@ void AttachPlacedObject(PlacedObject* self)
     while ((child = ListWalkNextBase::Of(&it)) != 0) {
         child->desc->attach(child);
     }
-    self->desc->sendNotification(self, NOTIFY_ATTACHED, self);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_ATTACHED, self);
     g_activeListFrames = (ListFrame*)it.prev;
 }
 
@@ -775,7 +750,7 @@ void RegisterPlacedObject(PlacedObject* self)
             AppendToList(&world->rootPlacedObjects, self);
             self->flags |= PLACED_FLAG_IN_START_LISTS;
             AppendToList((ObjectList*)&world->pendingStarts, self);
-            if (self->desc->flags & DESC_FLAG_UPDATED) AppendToList((ObjectList*)&world->updatedObjects, self);
+            if (self->desc->flags & CLASS_FLAG_COLLIDER) AppendToList((ObjectList*)&world->updatedObjects, self);
             // Alone in its link list at first, then merged with the members of its link groups
             s32 group = self->linkGroupCount;
             self->linkListOwner = self;
@@ -800,7 +775,7 @@ void RegisterPlacedObject(PlacedObject* self)
         self->desc02()->setRotation(self, &rot);
         self->desc02()->setSpin(self, &pos);
     }
-    if (self->flags & PLACED_FLAG_CAMERA_OBJECT) AddCameraObject(g_camera, self);
+    if (self->flags & PLACED_FLAG_CAMERA_TRACKED) AddCameraObject(g_camera, self);
     if (self->rangeRecord) AppendToList(&self->world->rangeRecords, self->rangeRecord);
     if (self->desc->recomputeFrame) self->desc->recomputeFrame(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_REGISTERED, 0, 0);
@@ -818,7 +793,7 @@ void DetachPlacedObject(PlacedObject* self)
     while ((child = ListWalkNextBase::Of(&it)) != 0) {
         child->desc->detach(child);
     }
-    self->desc->sendNotification(self, NOTIFY_DETACHED, self);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_DETACHED, self);
     g_activeListFrames = (ListFrame*)it.prev;
 }
 
@@ -838,7 +813,7 @@ void UnregisterPlacedObject(PlacedObject* self)
             if ((flags & PLACED_FLAG_IN_START_LISTS) != 0) {
                 self->flags = flags & ~PLACED_FLAG_IN_START_LISTS;
                 RemoveFromList((ObjectList*)&world->pendingStarts, self);
-                if ((self->desc->flags & DESC_FLAG_UPDATED) != 0) {
+                if ((self->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
                     RemoveFromList((ObjectList*)&world->updatedObjects, self);
                 }
             }
@@ -847,7 +822,7 @@ void UnregisterPlacedObject(PlacedObject* self)
             ClearList(&self->linkList);
         }
     }
-    if ((self->flags & PLACED_FLAG_CAMERA_OBJECT) != 0) {
+    if ((self->flags & PLACED_FLAG_CAMERA_TRACKED) != 0) {
         RemoveCameraObject(g_camera, self);
     }
     if (self->rangeRecord != 0) {
@@ -1149,7 +1124,7 @@ void UpdateObjectTree(void* object, f32 dt)
     ListWalkBegin::Of(&it, &self->children);
     BaseObject* child;
     while ((child = ListWalkNextBase::Of(&it)) != 0) {
-        if ((child->desc->flags & DESC_FLAG_PLACED) != 0) {
+        if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             UpdateObjectTree(child, frameTime);
         }
     }
@@ -1352,7 +1327,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
     ListWalkBegin::Of(&it, &self->children);
     BaseObject* child;
     while ((child = ListWalkNextBase::Of(&it)) != 0) {
-        if ((child->desc->flags & DESC_FLAG_PLACED) != 0) {
+        if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             child->desc->move(child, dt, moved);
         }
     }
@@ -1626,13 +1601,13 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, ScaledTransform
     PlacedObject* child = (PlacedObject*)self->children.head;
     if (xf == 0) {
         for (; child != 0; child = (PlacedObject*)child->next) {
-            if (child->desc->flags & DESC_FLAG_PLACED) {
+            if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 child->desc02()->applyTransform(child, cam, 0);
             }
         }
     } else {
         for (; child != 0; child = (PlacedObject*)child->next) {
-            if (child->desc->flags & DESC_FLAG_PLACED) {
+            if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 ScaledTransform ct;
                 Mat4A childMatrix;
                 ScaledTransform inv;
@@ -1720,7 +1695,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
             }
         }
         // Where the part is: fixed (flags bit 33), or its offset through the transform
-        if (self->flags & 0x200000000ULL) {
+        if (self->flags & PLACED_FLAG_MESH_SHARED) {
             request.pos = part->pos;
         } else {
             TransformByMatrixWithW((const Quad16*)&request.block, (const Vec4*)part, 1.0f, (Vec4*)&request.pos);
@@ -1796,7 +1771,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* cam, Quad16* src)
         }
         // Sorted by its own distance, or (FLT_MAX: none) by its squared distance from the camera
         drawn = 1;
-        if (part->dist != 3.402823466e+38f) {
+        if (part->dist != F32_MAX) {
             request.dist = part->dist;
         } else {
             request.dist = Vu0::ToFloat(Vu0::Dot(toPart, toPart));
@@ -1898,7 +1873,7 @@ void SetObjectTreeRecordValue(PlacedObject* object, u32 value)
     object->recordValue = value;
     object->recordFlags |= 2;
     while (child != 0) {
-        if ((child->desc->flags & DESC_FLAG_PLACED) != 0)
+        if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0)
             SetObjectTreeRecordValue(child, value);
         child = (PlacedObject*)child->next;
     }
@@ -1919,7 +1894,7 @@ void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt)
     Vec4 hsv;
     ColorRecord* colors = self->colorRecord;
     // blend = 1/2 + sin(2 pi (time mod period) / period) / 2, from 0 to 1
-    f32 blend = Sine(FloatRemainder(g_gameClock.time, colors->factor) * 6.2831855f / colors->factor) * 0.5f + 0.5f;
+    f32 blend = Sine(FloatRemainder(g_gameClock.time, colors->factor) * TWO_PI / colors->factor) * 0.5f + 0.5f;
     Vu0::Q(hsv) = Vu0::Add(Vu0::MulX(Vu0::Q(colors->firstColor), Vu0::Scalar(blend)), Vu0::MulX(Vu0::Q(colors->secondColor), Vu0::Scalar(1.0f - blend)));
     f32 rgb[4];
     u8 color[4];
@@ -1944,7 +1919,7 @@ void SetObjectTreeRecordsValue(PlacedObject* object, void* sparkle)
     }
     PlacedObject* child = (PlacedObject*)object->children.head;
     while (child != 0) {
-        if ((child->desc->flags & DESC_FLAG_PLACED) != 0)
+        if ((child->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0)
             SetObjectTreeRecordsValue(child, sparkle);
         child = (PlacedObject*)child->next;
     }
@@ -2048,7 +2023,7 @@ void ClonePlacedObject(PlacedObject* self, PlacedObject* owner)
         (void)CreateObjectCopy(obj, self->world, self);
         obj = ListWalkNextBase::Of(&it);
     }
-    if ((self->desc->flags & 2) && self->parent == 0) {
+    if ((self->desc->flags & CLASS_FLAG_COLLIDER) && self->parent == 0) {
         UpdateAnchorModeFlags((Collider*)self);
     }
     g_activeListFrames = (ListFrame*)it.prev;
@@ -2063,7 +2038,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     PlacedObject* savedLinkListOwner = self->linkListOwner;
     PlacedObject* savedRoot = self->root;
     ObjectListLink savedRootListLink = self->rootListLink;
-    u64 savedFlagBit = (self->flags >> 37) & 1;
+    u64 savedFlagBit = (self->flags >> PLACED_FLAG_IN_START_LISTS_BIT) & 1;
     ObjectListLink savedPendingStartLink = self->pendingStartLink;
     ObjectListLink savedLinkListEntry = self->linkListEntry;
     ObjectList savedLinkList = self->linkList;
@@ -2081,7 +2056,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     self->linkList = savedLinkList;
     self->linkListOwner = savedLinkListOwner;
     self->root = savedRoot;
-    self->flags = (self->flags & ~(1ULL << 37)) | ((u64)savedFlagBit << 37);
+    self->flags = (self->flags & ~PLACED_FLAG_IN_START_LISTS) | ((u64)savedFlagBit << PLACED_FLAG_IN_START_LISTS_BIT);
     self->attachments = savedAttachments;
     self->desc02()->chooseActiveAttachments(self);
     // Its own copies of the source's attachments and records
@@ -2110,7 +2085,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     if (src->colorRecord) {
         self->colorRecord = (ColorRecord*)CopyToFrontMemory(0x40, src->colorRecord);
     }
-    if (self->flags & (1ULL << 36)) {
+    if (self->flags & PLACED_FLAG_CAMERA_TRACKED) {
         if (IsObjectAttached(self)) {
             AddCameraObject(g_camera, self);
         }
@@ -2126,7 +2101,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
 // and the game time is not 0.
 void HandlePlacedObjectNotification(PlacedObject* self, s32 mode, void* msg)
 {
-    if (mode == 1) {
+    if (mode == OBJECT_NOTIFY_ATTACHED) {
         SoundRecord* sound = self->soundRecord;
         if (sound != 0) {
             if (g_gameClock.time != 0.0f) {
@@ -2152,7 +2127,7 @@ void SetPlacedObjectPosition(PlacedObject* self, Vec4* src)
     if (self->positionAttachment != 0) {
         SettlePoseSourceModes(self->positionAttachment);
     }
-    self->desc->sendNotification(self, 3, &f);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_MOVED, &f);
 }
 
 LINKER_REMNANT(func_00127468);
@@ -2166,7 +2141,7 @@ void SetPlacedObjectRotation(PlacedObject* self, Mat3* src)
         self->desc->recomputeFrame(self);
     if (self->orientationAttachment)
         SettlePoseSourceModes(self->orientationAttachment);
-    self->desc->sendNotification(self, 4, self);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_ROTATED, self);
 }
 
 // Stores the velocity, settles the position attachment's modes and, when the velocity is not
@@ -2254,12 +2229,12 @@ void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
     PlacedObject* child = (PlacedObject*)self->children.head;
     if (child != 0) {
         do {
-            if ((child->desc->flags ^ DESC_FLAG_PLACED) & DESC_FLAG_PLACED)
+            if ((child->desc->flags ^ CLASS_FLAG_PLACED_OBJECT) & CLASS_FLAG_PLACED_OBJECT)
                 continue;
             PlacedObject* match = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, child->id, other);
             if (match == 0)
                 continue;
-            if ((match->desc->flags ^ DESC_FLAG_PLACED) & DESC_FLAG_PLACED)
+            if ((match->desc->flags ^ CLASS_FLAG_PLACED_OBJECT) & CLASS_FLAG_PLACED_OBJECT)
                 continue;
             if (child->linkRecord != 0 && (child->linkRecord->flags & LINK_FOLLOWS_FRAME))
                 continue;
@@ -3112,9 +3087,6 @@ void GetRangeRecordOuter(PlacedObject* self, f32* out)
     *out = GetRangeRecord(self)->outerDistance;
 }
 
-#define DEGREES_PER_RADIAN 57.295776f
-#define RADIANS_PER_DEGREE 0.017453294f
-
 // Gives the full angle in degrees of the cone the range record's near range and inner distance
 // make: twice atan(near / inner).
 void GetRangeRecordAngle(void* self, f32* out)
@@ -3809,7 +3781,7 @@ void SetCrossfadeRatioDeep(PlacedObject* self, f32 ratio)
         if (element->kind == ELEMENT_KIND_CROSSFADE) SetCrossfadeRatio((CrossfadeAnimator*)element, ratio);
     }
     for (PlacedObject* child = (PlacedObject*)self->children.head; child; child = (PlacedObject*)child->next) {
-        if (child->desc->flags & 1) SetCrossfadeRatioDeep(child, ratio);
+        if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) SetCrossfadeRatioDeep(child, ratio);
     }
 }
 
@@ -4181,12 +4153,12 @@ void SelectValueEntryByKey(PlacedObject* self, s32 key)
 void SetObjectCameraTracked(PlacedObject* self, s32 flag)
 {
     u64 wanted = flag != 0;
-    u64 untracked = ((self->flags >> PLACED_FLAG_CAMERA_BIT) ^ 1) & 1;
+    u64 untracked = ((self->flags >> PLACED_FLAG_CAMERA_TRACKED_BIT) ^ 1) & 1;
     if (wanted != untracked) {
         return;
     }
-    u64 trackedBit = (u64)(flag & 1) << PLACED_FLAG_CAMERA_BIT;
-    self->flags = (self->flags & ~((u64)1 << PLACED_FLAG_CAMERA_BIT)) | trackedBit;
+    u64 trackedBit = (u64)(flag & 1) << PLACED_FLAG_CAMERA_TRACKED_BIT;
+    self->flags = (self->flags & ~PLACED_FLAG_CAMERA_TRACKED) | trackedBit;
     if (IsObjectAttached(self) == 0) {
         return;
     }
@@ -4214,20 +4186,20 @@ void SetPlacedObjectFrameStepClock(PlacedObject* self, s32 flag)
     }
 }
 
-// Sets or clears flag bit 32 of the object.
+// Sets or clears the object's PLACED_FLAG_HIDDEN.
 void SetPlacedObjectSpecialFlag(PlacedObject* self, s32 on)
 {
     if (on != 0) {
-        self->flags |= (u64)1 << PLACED_FLAG_SPECIAL_BIT;
+        self->flags |= PLACED_FLAG_HIDDEN;
     } else {
-        self->flags &= ~((u64)1 << PLACED_FLAG_SPECIAL_BIT);
+        self->flags &= ~PLACED_FLAG_HIDDEN;
     }
 }
 
-// Gives flag bit 32 of the object as 0 or 1.
+// Gives the object's PLACED_FLAG_HIDDEN as 0 or 1.
 void GetPlacedObjectSpecialFlag(PlacedObject* self, s32* out)
 {
-    if ((self->flags & ((u64)1 << PLACED_FLAG_SPECIAL_BIT)) != 0) {
+    if ((self->flags & PLACED_FLAG_HIDDEN) != 0) {
         *out = 1;
     } else {
         *out = 0;
@@ -4270,8 +4242,7 @@ LINKER_REMNANT(func_0012B6A0);
 
 // Initialises an object that checksums the game's code: the range from 0x100018 to the end, an
 // initial CRC of 0xFFFFFFFF and the 256-entry CRC-32 table for the polynomial 0xEDB88320.
-#define CODE_CHECKSUM_START 0x100018     // the first address checksummed
-#define CRC32_POLYNOMIAL 0xEDB88320       // the reflected CRC-32 polynomial
+#define CODE_CHECKSUM_START (CODE_START_ADDRESS + 0x18)  // the first address checksummed
 #define CODE_CHECKSUM_WORDS_PER_FRAME 64
 
 void InitCodeChecksum(CodeChecksum* self)
@@ -4280,7 +4251,7 @@ void InitCodeChecksum(CodeChecksum* self)
     InitPlacedObject(self);
     self->start = CODE_CHECKSUM_START;
     self->end = g_codeChecksumEnd;
-    self->crc = 0xFFFFFFFF;
+    self->crc = CRC32_INITIAL;
     // The table entry of each byte value: its CRC after eight shifts
     for (s32 byte = 0; byte < 256; byte++) {
         crc = (u32)byte;
@@ -4304,8 +4275,7 @@ void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
         s32 bytesLeft = self->remaining;
         u32* cursor = self->cursor;
         u32 crc = self->crc;
-        // a byte pointer with the offsets scaled by hand: indexing the u32 table changes the code
-        u8* table = (u8*)self->table;
+        const u8* table = (const u8*)self->table;
         s32 words = 0;
         // 64 words a frame, a byte at a time (low byte first) through the table
         if (bytesLeft > 0) {
@@ -4313,10 +4283,10 @@ void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
                 u32 word = *cursor;
                 words++;
                 bytesLeft -= 4;
-                crc = *(u32*)(table + (((crc ^ word) & 0xFF) << 2)) ^ (crc >> 8);
-                crc = *(u32*)(table + (((crc ^ (word >> 8)) & 0xFF) << 2)) ^ (crc >> 8);
-                crc = *(u32*)(table + (((crc ^ (word >> 16)) & 0xFF) << 2)) ^ (crc >> 8);
-                crc = *(u32*)(table + (((crc ^ (word >> 24)) & 0xFF) << 2)) ^ (crc >> 8);
+                crc = Crc32AddByte(table, crc, word);
+                crc = Crc32AddByte(table, crc, word >> 8);
+                crc = Crc32AddByte(table, crc, word >> 16);
+                crc = Crc32AddByte(table, crc, word >> 24);
                 cursor++;
                 if (words >= CODE_CHECKSUM_WORDS_PER_FRAME) break;
             } while (bytesLeft > 0);
@@ -4327,7 +4297,7 @@ void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
         // Done: a CRC other than 0 means the code was changed
         if (bytesLeft == 0 && crc != 0) {
             g_checksumMismatch[0] = 1;
-            TriggerScriptEvent(self, 2, 0, 0);
+            TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
         }
     }
 }
@@ -4774,7 +4744,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
         SeekAnimationEventCursor(player);
     }
     heldPlayer = &player;
-    TriggerScriptEvent(self, 9, 1, &heldPlayer);  // script event 9: a player started
+    TriggerScriptEvent(self, SCRIPT_EVENT_ANIMATION_STARTED, 1, &heldPlayer);
 }
 
 // CreateAnimationPlayer with no preset target lists (0, 0).
@@ -4846,9 +4816,9 @@ void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, Anima
     }
 }
 
-// True when any of the animation's timed events is a screen fade (kind 0x19).
+// True when any of the animation's timed events is a screen fade (kind 0x19, ANIM_EVENT_SCREEN_FADE).
 // The kind is read through a byte pointer: a field access here changes retail's code.
-s32 HasAnimationEventKind19(Animation* self)
+s32 HasAnimationScreenFade(Animation* self)
 {
     s32 n = self->timedCount;
     if (n > 0) {
@@ -4904,7 +4874,7 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
             t = limit <? t + step;
         } while (t < limit);
     }
-    RefineNearestAnimationPathTime(self->length, 3.40282347e+38f, track, owner, point, bestT, outT, outPos, outDir);
+    RefineNearestAnimationPathTime(self->length, F32_MAX, track, owner, point, bestT, outT, outPos, outDir);
 }
 
 // Searches an animation's start, timed and end event lists, in that order, for the first marker
@@ -5311,7 +5281,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
             StartSoundEffect(id, busy ? (PlayingSound**)&self->sound : 0, target, 0, (f32)SOUND_CHOICE->farRange, (f32)SOUND_CHOICE->nearRange, SOUND_CHOICE->baseVolume,
                           SOUND_CHOICE->pitch, SOUND_CHOICE->startParam, 0, 0);
             if (busy && self->sound != 0) {
-                target->desc->sendNotification(target, 8, self->sound);
+                target->desc->sendNotification(target, OBJECT_NOTIFY_SOUND_STARTED, self->sound);
             }
         } else {
             StartSoundEffect(id, busy ? (PlayingSound**)&self->sound : 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
@@ -5590,20 +5560,20 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         }
         scratch.p[1] = (void*)event->secondArg.i;
         scratch.p[0] = self;
-        target->desc->sendNotification(target, 0x12, scratch.p);
+        target->desc->sendNotification(target, OBJECT_NOTIFY_ANIMATION_MESSAGE, scratch.p);
         break;
     }
     case ANIM_EVENT_MARKER: {
         *(f32*)&scratch.w[1] = event->time.f;
         scratch.w[2] = event->firstArg.i;
         scratch.p[0] = self;
-        NotifyAnimationPlayerCallbacks(self, 0x13, scratch.w);
+        NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_MARKER, scratch.w);
         break;
     }
     case ANIM_EVENT_SCRIPT_EVENT: {
         scratch.p[1] = &event->firstArg;
         scratch.p[0] = &self;
-        TriggerScriptEvent(self->anim, 0xA, 2, scratch.p);
+        TriggerScriptEvent(self->anim, SCRIPT_EVENT_ANIMATION_SCRIPT, 2, scratch.p);
         break;
     }
     case ANIM_EVENT_OBJECT_CALLBACK: {
@@ -5618,7 +5588,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         scratch.p[1] = target;
         *(f32*)&scratch.w[2] = event->time.f;
         scratch.p[0] = self;
-        NotifyAnimationPlayerCallbacks(self, 0x15, scratch.w);
+        NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_OBJECT, scratch.w);
         break;
     }
     case ANIM_EVENT_SELECT_VALUE_ENTRY: {
@@ -5670,13 +5640,13 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         if (pair->targetId != -1) {
             Collider* source = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, pair->targetId, scope);
             if (source != 0) {
-                if (IsObjectOfKind(source, 2) != 0) {
+                if (IsObjectOfKind(source, CLASS_PLACED_OBJECT) != 0) {
                     scratch.req.owner = source;
                     scratch.req.flags |= 1;
-                } else if (IsObjectOfKind(source, 0x7E) != 0) {
+                } else if (IsObjectOfKind(source, CLASS_POINT_OBJECT) != 0) {
                     scratch.req.flags |= 4;
                     ConvertPositionToWorld(source, (Vec4*)&scratch.req.qb);
-                } else if (IsObjectOfKind(source, 0x73) != 0) {
+                } else if (IsObjectOfKind(source, CLASS_TRANSFORM_OBJECT) != 0) {
                     scratch.req.flags |= 4;
                     GetObjectWorldPosition(source, (Vec4*)&scratch.req.qb);
                 }
@@ -5729,14 +5699,14 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
     {
         ElementStack* stack = &g_elementStack;
         ((U32P*)&stack->resumeState)->v = 0;
-        SetElementStackState(stack, 0);
+        SetElementStackState(stack, ELEMENT_STACK_MEMORY_CARD);
     }
         break;
     case ANIM_EVENT_ELEMENT_STACK_STATE_1:
     {
         ElementStack* stack = &g_elementStack;
-        stack->resumeState = 1;
-        SetElementStackState(stack, 1);
+        stack->resumeState = ELEMENT_STACK_TITLE;
+        SetElementStackState(stack, ELEMENT_STACK_TITLE);
     }
         break;
     case ANIM_EVENT_SET_WORLD_VALUE:
@@ -5763,13 +5733,6 @@ enum AnimationEndMode {
     ANIM_END_HOLD = 0,      // stop at the end
     ANIM_END_LOOP = 1,      // wrap around
     ANIM_END_PING_PONG = 2, // bounce back, reversing the speed
-};
-
-// Notification kinds an animation player sends its object and callbacks.
-enum AnimationPlayerNotice {
-    ANIM_NOTICE_ENDED = 5,   // reached the end in hold mode
-    ANIM_NOTICE_STOPPED = 6, // StopAnimationPlayer
-    ANIM_NOTICE_LOOPED = 7,  // wrapped around in loop mode
 };
 
 // SeekAnimationPlayer's modes: what the time is measured from.
@@ -5868,8 +5831,8 @@ void StopAnimationPlayer(AnimationPlayer* self)
         locals.stop = 0;
         RunAnimationEvent(self, event, (s32*)&locals);
     }
-    NotifyAnimationPlayerCallbacks(self, ANIM_NOTICE_STOPPED, self);
-    ReleaseCallRecords((World*)base, (EffectEndHook*)self->callbacks);
+    NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_STOPPED, self);
+    ReleaseCallRecords((World*)base, self->callbacks);
     self->callbacks = 0;
     UnregisterObjectGroup((World*)base, (FoundList*)self->rootGroup);
     SetAnimationPlayerPadSelect(self, 0);
@@ -5905,7 +5868,7 @@ void StopAnimationPlayer(AnimationPlayer* self)
     if (self->soundHandle != 0)
         ClearSoundRecordHandle((PlayingSound**)&self->soundHandle);
     locals.eventArg = objectSlot;
-    TriggerScriptEvent(anim, 0xB, 1, &locals.eventArg);
+    TriggerScriptEvent(anim, SCRIPT_EVENT_ANIMATION_STOPPED, 1, &locals.eventArg);
     g_activeListFrames = (ListFrame*)fr.prev;
 }
 
@@ -6130,7 +6093,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
         }
     }
     if (ended != 0 || looped != 0) {
-        NotifyAnimationPlayerCallbacks(self, ended != 0 ? ANIM_NOTICE_ENDED : ANIM_NOTICE_LOOPED, self);
+        NotifyAnimationPlayerCallbacks(self, ended != 0 ? OBJECT_NOTIFY_ANIMATION_ENDED : OBJECT_NOTIFY_ANIMATION_LOOPED, self);
     }
 }
 
@@ -6483,9 +6446,9 @@ void HandleIdFilterObjectContact(IdFilterObject* self, u8* table, s32 which)
 {
     Vec4 loc;
     u8* pairEntry;
-    TriggerScriptEvent(self, 2, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     pairEntry = table + ((1 - which) << 6) + 4; // into the other party's entry
-    TriggerScriptEvent(self, 0x1D, 1, &pairEntry);
+    TriggerScriptEvent(self, SCRIPT_EVENT_PAIR_CONTACT, 1, &pairEntry);
     // The other party becomes the pending target, unless the placed target is still within twice
     // its radius of the filter's location: its own position (mode 1) or the found node's (mode 2)
     if (self->mode != 0) {

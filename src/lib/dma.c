@@ -10,7 +10,6 @@
 #include "asm_func.h"
 #include "ee_registers.h"
 
-#define DMA_CHANNEL_COUNT 10
 #define DMA_CTRL_ENABLE 0x1           /* D_CTRL's DMAE: the controller runs */
 #define DMA_STAT_STATUS_BITS 0xFF1F   /* D_STAT's interrupt status bits (write 1 to clear) */
 #define DMA_STAT_MASK_BITS 0xFF1F0000 /* D_STAT's interrupt mask bits (write 1 to toggle) */

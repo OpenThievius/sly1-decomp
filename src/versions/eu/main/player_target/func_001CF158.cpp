@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "math_constants.h"
 // PAL: after a failed code checksum the choice is given up when RandomIntInRange(0, 100) is
 // over 20, where US waits for the game clock to pass a random time (RandomFloatInRange).
 s32 RandomIntInRange(s32 lo, s32 hi);
@@ -37,9 +38,9 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     // With a target to keep, every other candidate is skipped and the kept one wins whatever it
     // costs.
     if (keep != 0) {
-        bestCost = -3.40282347e+38f;
+        bestCost = -F32_MAX;
     } else {
-        bestCost = 3.40282347e+38f;
+        bestCost = F32_MAX;
     }
     bestLeapTime = 0.0f;
     // Spires: the leap's cost to each one not too far below; each kind of target below is scored
@@ -132,7 +133,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             if ((candidate->attackMask & ATTACK_KIND_HOOK) == 0) {
                 continue;
             }
-            if (!IsObjectOfKind(candidate, OBJECT_CLASS_HOOK)) {
+            if (!IsObjectOfKind(candidate, CLASS_HOOK_SPOT)) {
                 continue;
             }
         }
@@ -249,7 +250,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         ctx.v = self->velocity;
         ctx.self = self;
         ctx.target = candidate;
-        FindLocalMinimum(scorer, &ctx, ArctangentOfRatio(fromPoint.y, fromPoint.x) * candidate->circleRadius, g_pointSearchStep, -3.40282347e+38f, 3.40282347e+38f, &pointBestPlace, &cost);
+        FindLocalMinimum(scorer, &ctx, ArctangentOfRatio(fromPoint.y, fromPoint.x) * candidate->circleRadius, g_pointSearchStep, -F32_MAX, F32_MAX, &pointBestPlace, &cost);
         cost = cost * weight;
         if (candidate != keep) {
             if (cost >= maxCost) {

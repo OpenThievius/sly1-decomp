@@ -4,6 +4,7 @@
 // previous file's, and ends at 0x2758D0, where aim_spot.cpp's starts; its .rodata is the one
 // float SetTintBlendColliderState reads (0x24DCA8).
 #include "common.h"
+#include "class_id.h"
 #include "render_frame.h"
 #include "game_clock.h"
 #include "hit_kind.h"
@@ -47,9 +48,7 @@
 #include "functions/world.h"
 #include "functions/world_contacts.h"
 #include "attachment.h"
-
-// The class of a chain link (IsObjectOfKind).
-#define OBJECT_CLASS_CHAIN_LINK 0x5E
+#include "math_constants.h"
 
 // TintBlendCollider::state [inference: the names, from what each state does].
 enum TintBlendState {
@@ -68,18 +67,13 @@ enum TintBlendWalkerKey {
     TINT_WALKER_KEY_THROWN = 0x355, // TINT_BLEND_STATE_THROWN's (teleported to)
 };
 
-// The notifications HandleTintBlendColliderNotification reads and the one a hit sends, and the
-// codes of the walker player's markers (ANIM_MARKER's code) that arm and disarm the second stick.
-enum TintBlendNotice {
-    TINT_NOTIFY_ANIM_MARKER = 0x13,     // msg->sourceId the animation player, msg->code the marker
-    TINT_NOTIFY_WALKER_ARRIVED = 0x14,  // msg is the state walker that reached its key
-    TINT_NOTIFY_HIT = 0x17,             // sent to itself when a hit lands
-};
+// The codes of the walker player's markers (OBJECT_NOTIFY_ANIMATION_MARKER's code) that arm and
+// disarm the second stick.
 #define TINT_MARKER_ARM_PRESS 0x15E
 #define TINT_MARKER_DISARM_PRESS 0x15F
 
 // While the hit state lasts, the fade time is held at the largest float (FLT_MAX).
-#define TINT_FADE_TIME_HELD 3.40282347e+38f
+#define TINT_FADE_TIME_HELD F32_MAX
 // The colour it blends toward while tinted (RGBA 0xA0, 0, 0, 0x80: red, as Rgba4 bytes).
 #define TINT_BLEND_HIT_COLOR 0x800000A0
 // How hard the second stick must be pushed to move it (and to fire the armed press).
@@ -154,7 +148,7 @@ void StartChainLink(ChainLink* self)
     ChainStep* step;
 
     StartPlacedObject(self);
-    if (self->parent != 0 && IsObjectOfKind(self->parent, OBJECT_CLASS_CHAIN_LINK) != 0) {
+    if (self->parent != 0 && IsObjectOfKind(self->parent, CLASS_CHAIN_LINK) != 0) {
         return;
     }
     // Count the links down the chain, each the first link among its object's children. The sibling
@@ -166,7 +160,7 @@ void StartChainLink(ChainLink* self)
         do {
             self->stepCount++;
             next = (BaseObject*)link->children.head;
-            while (next != 0 && IsObjectOfKind(next, OBJECT_CLASS_CHAIN_LINK) == 0) {
+            while (next != 0 && IsObjectOfKind(next, CLASS_CHAIN_LINK) == 0) {
                 next = next->next;
             }
             link = (PlacedObject*)next;
@@ -189,7 +183,7 @@ void StartChainLink(ChainLink* self)
             step->pos = link->worldPos;
             *(u32*)&step->length = Vu0::ToBits(Vu0::Length(Vu0::Q(link->pos)));
             next = (BaseObject*)link->children.head;
-            while (next != 0 && IsObjectOfKind(next, OBJECT_CLASS_CHAIN_LINK) == 0) {
+            while (next != 0 && IsObjectOfKind(next, CLASS_CHAIN_LINK) == 0) {
                 next = next->next;
             }
             link = (PlacedObject*)next;
@@ -608,7 +602,7 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     // The left stick: a reach behind it, and a lean about the horizontal axis across it.
     ComputeCameraRelativeStickHeading(g_camera, pad, 0, &stickHeading);
     f32 reach = ((ValueRange*)g_reachRange)->Clamp(Quadratic(&g_reachCurve.x, pad->stickMagnitude));
-    ComputePolarOffset((Vec3*)&offset, stickHeading + 3.14159274f, reach, 0.0f);
+    ComputePolarOffset((Vec3*)&offset, stickHeading + PI, reach, 0.0f);
     ComputePolarOffset((Vec3*)&axis, stickHeading, 1.0f, 0.0f);
     Vu0::Q(axis) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(axis));
     f32 leanAmount = g_unitRange.Limit(Quadratic(g_tintLeanCurve, pad->stickMagnitude));
@@ -676,7 +670,7 @@ void ApplyTintBlendColliderTint(TintBlendCollider* self, void* cam, void* xf)
     Rgba4 out;
     Rgba4 hitColor;
     f32 sinceFade;
-    if (!(self->flags & PLACED_OBJECT_FLAG_HIDDEN)) {
+    if (!(self->flags & PLACED_FLAG_HIDDEN)) {
         *(u32*)&hitColor = TINT_BLEND_HIT_COLOR;
         if (self->tinted != 0) {
             if (self->state != TINT_BLEND_STATE_HIT) {
@@ -744,7 +738,7 @@ void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider
     horizontal = Vu0::MulX(direction, Vu0::Q(speedVec));
     launch.z = lift;
     other->desc02()->setVelocity(other, &launch);
-    other->heading = WrapAngle(ArctangentOfRatio(launch.y, launch.x) + 3.1415927f);
+    other->heading = WrapAngle(ArctangentOfRatio(launch.y, launch.x) + PI);
     TurnColliderTowardHeading(other);
     SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
@@ -813,7 +807,7 @@ s32 ApplyHitToTintBlendCollider(TintBlendCollider* self, HitRequest* req)
     }
     msg.notice.receiver = self;
     msg.notice.source = req->source;
-    self->desc->sendNotification(self, TINT_NOTIFY_HIT, &msg.notice);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &msg.notice);
     return 1;
 }
 
@@ -852,8 +846,8 @@ void HandleTintBlendColliderNotification(TintBlendCollider* self, s32 code, Mess
 {
     s32 keys[2];
 
-    if (code != TINT_NOTIFY_ANIM_MARKER) {
-        if (code == TINT_NOTIFY_WALKER_ARRIVED) {
+    if (code != OBJECT_NOTIFY_ANIMATION_MARKER) {
+        if (code == OBJECT_NOTIFY_WALKER_EDGE_STARTED) {
             if (rec == (MessageBody*)self->walker) {
                 GetStateWalkerCurrentKey((StateWalker*)rec, &keys[0]);
                 GetStateWalkerTargetKey(self->walker, &keys[1]);

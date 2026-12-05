@@ -24,7 +24,7 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
 BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos);
 s32 ChoosePlayerNextState(Player* self);
 void SendDiveLandingEvents(Player* self);
-s32 ShouldPlayerLaunchAtTarget(Player* self);
+s32 IsPlayerStuckInAir(Player* self);
 void UpdatePlayerInAir(Player* self);
 s32 SolveArrivalTimeAtHeight(Player* self, Vec4* start, Vec4* velocity, Vec4* target, Vec4* targetVel, f32* time);
 void ComputePlayerJumpVelocity(Player* self, Vec4* velocity);

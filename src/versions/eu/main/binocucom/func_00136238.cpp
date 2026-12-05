@@ -32,7 +32,7 @@ void SetBinocucomScreenOpen(PalBinocucomScreen* self, s32 open)
             }
         }
         if (GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING) {
-            count = GatherObjectsById(g_currentWorld, TEXT_POINTS_SEARCH, TEXT_POINT_KIND, 0, MAX_TEXT_POINTS, textPoints);
+            count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_WORLD, CLASS_TEXT_POINT_OBJECT, 0, MAX_TEXT_POINTS, textPoints);
             count = ClampBelow::Of(count, MAX_TEXT_POINTS);
             for (s32 i = 0; i < count; i++) {
                 ResetTextPointToHalf((TextPointObject*)textPoints[i]);

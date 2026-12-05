@@ -16,15 +16,15 @@ void UpdateElementStack(ElementStack* self)
     s32 nextState = self->state;
     PadRecord* pad;
     s32 resumeWhenEmpty;
-    if (g_padRouting & 4) {
+    if (g_padRouting & PAD_ROUTING_CONTROLS) {
         pad = &g_padRecord;
     } else {
         pad = &g_blankPadRecord;
     }
     resumeWhenEmpty = 0;
-    if (g_padSelectFlags & 0x80) {
+    if (g_padSelectFlags & PAD_SELECT_LEVEL_LOAD) {
         if (0.1f < g_gameClock.time) {
-            ClearPadSelectFlags(0x80);
+            ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
         }
     }
     switch (self->state) {
@@ -73,7 +73,7 @@ void UpdateElementStack(ElementStack* self)
     // Play: Start (or a pad pulled out for 5 seconds of game time) pauses, Select opens the map
     // once there is one.
     case ELEMENT_STACK_PLAY: {
-        if (g_padSelectFlags & 2) break;
+        if (g_padSelectFlags & PAD_SELECT_CONTROLS_ONLY) break;
         if (g_screenFade.mode) break;
         {
             u32 pressed = pad->flags;

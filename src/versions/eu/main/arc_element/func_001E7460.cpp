@@ -23,6 +23,6 @@ void ApplyArcTarget(PalHeldItemSparkle* self)
         if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
             SetObjectTreeRecordsValue((PlacedObject*)self->current, self);
         }
-        ((PlacedObject*)self->current)->flags |= ARC_HELD_OBJECT_FLAG;
+        ((PlacedObject*)self->current)->flags |= PLACED_FLAG_HIDDEN;
     }
 }

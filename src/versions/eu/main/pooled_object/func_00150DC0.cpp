@@ -28,12 +28,12 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
     case STEP_LEFT_SPEAKER:
     case STEP_RIGHT_SPEAKER:
         if (msg->f4.i != -1) {
-            speaker = (IdLinkedObject*)FindFirstObjectById(self->world, SPEAKER_SEARCH, msg->f4.i, StepSearchScope(self));
+            speaker = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->f4.i, StepSearchScope(self));
         } else {
             speaker = 0;
         }
         if (msg->f8.i != -1) {
-            partner = (IdLinkedObject*)FindFirstObjectById(self->world, SPEAKER_SEARCH, msg->f8.i, StepSearchScope(self));
+            partner = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->f8.i, StepSearchScope(self));
         } else {
             partner = 0;
         }
@@ -126,7 +126,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         // What the Binocucom looks at, and what the camera is anchored to.
         if (msg->subjectId != -1) {
-            BaseObject* subject = FindFirstObjectById(self->world, SPEAKER_SEARCH, msg->subjectId, StepSearchScope(self));
+            BaseObject* subject = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->subjectId, StepSearchScope(self));
             SetBinocucomSubject(&g_palBinocucomScreen, subject);
         }
         if (msg->anchorId != -1) {
@@ -144,7 +144,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         break;
     case STEP_SCRIPT_EVENT: {
         void* payload = &msg->f4;
-        TriggerScriptEvent(self, STEP_SCRIPT_EVENT_ID, 1, &payload);
+        TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &payload);
         break;
     }
     case STEP_SHOW_COUNTER:

@@ -9,6 +9,8 @@
 // helpers, Mz. Ruby with her beat presses and timelines, the VIF writer, the attached set
 // and the screen fade.
 #include "common.h"
+#include "class_id.h"
+#include "crc32.h"
 #include "flag_table.h"
 #include "assist_controller.h"
 #include "agent_state.h"
@@ -101,6 +103,8 @@
 #include "functions/warp_menu.h"
 #include "double_bits.h"
 #include "gs_registers.h"
+#include "math_constants.h"
+#include "screen_to_gs.h"
 
 // An object Mz. Ruby finds by id at its start (StartMzRubyBoss copies g_mzRubyBossObjectRefs to
 // 0xC9C and fills each obj), and the scale of the ring drawn around it (a RingAnchor of
@@ -152,14 +156,9 @@ extern u8 g_mzRubySpareTimelineEntry[];
 extern s32 g_previousEpisodeIndex;
 extern f32 g_ringSevenPoints[14];
 
-// The float constants of the angle and boss code.
-#define PI 3.1415927f
-#define TWO_PI 6.2831855f
-#define FLOAT_MAX 3.4028235e+38f
-
 // The background memory checksum (StepMemoryChecksum): each pass starts one word past 0x100000,
 // where the executable is loaded, and takes this many words a frame.
-#define MEMORY_CHECKSUM_START ((u32*)0x100004)
+#define MEMORY_CHECKSUM_START ((u32*)(CODE_START_ADDRESS + 4))
 #define MEMORY_CHECKSUM_WORDS_PER_FRAME 32
 
 // This file's data its C does not define (INCLUDE_DATA).
@@ -183,6 +182,8 @@ PlacedObject* FindNearestRaleighPlatform(void* a, void* b);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 void UpdateColliderBounds(Collider* self);
 
+// One byte of the memory checksum's CRC-32 through g_crc32Table (crc32.h's Crc32AddByte here swaps
+// two registers).
 struct Crc32 {
     static u32 Step(u32 h, u8 b) { return g_crc32Table[(h ^ b) & 0xFF] ^ (h >> 8); }
 };
@@ -396,7 +397,7 @@ void InitRaleighBoss(RaleighBoss* self)
 }
 
 // The file's first read-only data, for FindNearestRaleighPlatform.
-extern const f32 D_0024E600[4] = {3.40282347e+38f, 0.0f, 0.0f, 0.0f};
+extern const f32 D_0024E600[4] = {F32_MAX, 0.0f, 0.0f, 0.0f};
 
 // Slot 16 of Sir Raleigh: resolves his links, makes himself the world's active follower, creates
 // his phase walker, sets four phases left (the four hits of his power meter) with a flag table
@@ -534,7 +535,7 @@ s32 ChooseRaleighBossState(RaleighBoss* self)
 {
     s32 state;
     if (self->bouncesLeft <= 0) {
-        self->tauntTime = FLOAT_MAX;
+        self->tauntTime = F32_MAX;
     }
     state = self->state;
     if (state == AGENT_STATE_TAUNT) {
@@ -688,15 +689,15 @@ void UpdateElementStack(ElementStack* self)
     s32 nextState = self->state;
     PadRecord* pad;
     s32 resumeWhenEmpty;
-    if (g_padRouting & 4) {
+    if (g_padRouting & PAD_ROUTING_CONTROLS) {
         pad = &g_padRecord;
     } else {
         pad = &g_blankPadRecord;
     }
     resumeWhenEmpty = 0;
-    if (g_padSelectFlags & 0x80) {
+    if (g_padSelectFlags & PAD_SELECT_LEVEL_LOAD) {
         if (0.1f < g_gameClock.time) {
-            ClearPadSelectFlags(0x80);
+            ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
         }
     }
     switch (self->state) {
@@ -739,7 +740,7 @@ void UpdateElementStack(ElementStack* self)
     // Play: Start (or a pad pulled out for 5 seconds of game time) pauses, Select opens the map
     // once there is one.
     case ELEMENT_STACK_PLAY: {
-        if (g_padSelectFlags & 2) break;
+        if (g_padSelectFlags & PAD_SELECT_CONTROLS_ONLY) break;
         if (g_screenFade.mode) break;
         {
             u32 pressed = pad->flags;
@@ -997,7 +998,7 @@ void StepMemoryChecksum(void)
         if (g_memoryChecksumRemaining == 0) {
             g_memoryChecksumCursor = MEMORY_CHECKSUM_START;
             g_memoryChecksumRemaining = (s32)g_memoryChecksumEnd;   // a linker symbol whose address is the byte count
-            g_memoryChecksumValue = 0xFFFFFFFF;
+            g_memoryChecksumValue = CRC32_INITIAL;
         }
     }
     if (g_memoryChecksumRemaining == 0) {
@@ -1036,7 +1037,7 @@ void UpdateWorldDeltaLists(World* self, f32 dt)
         const SwitchedColliderDescriptor* desc = controlled->desc05();
         if (desc->control != 0) {
             PadRecord* pad;
-            if (g_padRouting & 2)
+            if (g_padRouting & PAD_ROUTING_HUD)
                 pad = &g_padRecord;
             else
                 pad = &g_blankPadRecord;
@@ -1086,7 +1087,7 @@ void UpdateUnflaggedParts(World* self)
             Collider* part = (Collider*)object->parts.head;
             if (part != 0) {
                 do {
-                    u64 sweptHit = (u64)1 << 53;
+                    u64 sweptHit = COLLIDER_FLAG_SWEPT_CONTACT;
                     if ((part->colliderFlags & sweptHit) == 0) {
                         ((ColliderDescriptor*)part->desc)->savePreviousPosition(part);
                     }
@@ -1177,7 +1178,7 @@ void UpdateWorld(World* self, f32 dt)
         BeginActorWalk::Of(&walk, &self->updatedObjects);
         for (UpdatedObject* obj; (obj = NextActor::Of(&walk)) != 0;) {
             obj->vtable->post(obj);
-            if (obj->flags & 0x8000000000000000ULL) {
+            if (obj->flags & COLLIDER_FLAG_TRACKS_TOUCHING) {
                 UpdateTouchingParts((Collider*)obj);
             }
         }
@@ -1483,9 +1484,6 @@ void RemapQuadraticParameter(Vec3* in, f32 scale, f32 shift, Vec3* out)
     out->x = (in->z * shift * shift + in->y * shift) + in->x;
 }
 
-#define HALF_PI 1.5707964f
-#define INV_PI 0.31830987f // 1 / pi
-
 // Computes sine and cosine of an angle in radians: the angle is reduced to a half turn around zero
 // (flipping its sign for odd half turns), the sine comes from a degree-9 polynomial and the cosine
 // from the square root of 1 - sine squared, with the sign of the half turn.
@@ -1717,10 +1715,6 @@ void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, 
 
 LINKER_REMNANT(func_001EB458);
 
-// The object id Mz. Ruby is found by (FindFirstObjectByIdGathered over the whole world).
-#define MZ_RUBY_CLASS_ID 0x13
-#define FIND_ANYWHERE 5 // FindFirstObjectByIdGathered's mode 5: every object of the id
-
 // The dodge collider's walker keys [inference: idle, and judging Sly's answers].
 enum MzRubyDodgeState {
     MZ_RUBY_DODGE_STATE_IDLE = 0x4CA,
@@ -1783,7 +1777,7 @@ void StartMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, void* active)
 {
     HandleSwitchedColliderActivation(self, active);
-    MzRubyBoss* boss = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, FIND_ANYWHERE, MZ_RUBY_CLASS_ID, 0);
+    MzRubyBoss* boss = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
     if (active != 0) {
         SetStateWalkerTarget((StateWalker*)self->walker, MZ_RUBY_DODGE_STATE_JUDGING);
         boss->dodgeCollider = self;
@@ -1881,7 +1875,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* in, f32 dt)
                 InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
                 hit.callback = (void (*)(void))ContinueMzRubyDodgeColliderRequest;
                 g_player->desc05()->applyHit(g_player, &hit);
-                ruby = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, FIND_ANYWHERE, MZ_RUBY_CLASS_ID, 0);
+                ruby = (MzRubyBoss*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
                 EndMzRubyBossTimeline(ruby);
                 ruby->tauntTime = g_gameClock.time;
                 SetCachedVoiceParam(2, 1);
@@ -2049,7 +2043,7 @@ void StartMzRubyBoss(MzRubyBoss* self)
         do {
             // A byte offset rather than an index: retail steps a pointer by 12.
             TempoObjectRef* ref = (TempoObjectRef*)((u8*)self->keyedObjects + offset);
-            ref->obj = FindFirstObjectById(self->world, 1, ref->id, self);
+            ref->obj = FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, ref->id, self);
             i++;
             offset += sizeof(TempoObjectRef);
         } while (i < self->keyedCount);
@@ -2473,12 +2467,6 @@ void ScheduleMzRubyBossNote(MzRubyBoss* self, TimelineEntry* e)
     AppendMzRubyExpectedPress(self->dodgeCollider, (const U64P*)&expected);
 }
 
-// The notification kinds HandleMzRubyBossNotification answers [inference: from their senders].
-enum MzRubyNotification {
-    MZ_RUBY_NOTIFY_PLAYER_ENDED = 6,     // an animation player finished
-    MZ_RUBY_NOTIFY_CLIP_EVENT = 0x13,    // an event of a playing clip
-    MZ_RUBY_NOTIFY_STAGE_CHANGED = 0x14, // a state walker moved to a new key
-};
 #define MZ_RUBY_THROW_EVENT 0x1A5 // the event of her cast clip where the note leaves her
 
 // Handles Mz. Ruby's notifications: her cast clip's throw event launches the note from its pool
@@ -2496,7 +2484,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification*
 
     switch (kind) {
     // Her cast reaches the throw: launch the note so that it reaches its target on Sly's beat.
-    case MZ_RUBY_NOTIFY_CLIP_EVENT:
+    case OBJECT_NOTIFY_ANIMATION_MARKER:
         if (rec->source == self->statePlayer && rec->code == MZ_RUBY_THROW_EVENT) {
             ObjectPool* pool = self->notePools[self->castNote];
             ChooseObjectPoolItem(pool);
@@ -2520,7 +2508,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification*
         }
         break;
     // A beat-synced animation player ended: drop it from the list.
-    case MZ_RUBY_NOTIFY_PLAYER_ENDED: {
+    case OBJECT_NOTIFY_ANIMATION_STOPPED: {
         s32 i;
         for (i = 0; i < self->syncedPlayerCount; i++) {
             if ((void*)self->syncedPlayers[i].player == (void*)rec) {
@@ -2533,7 +2521,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, AgentNotification*
         break;
     }
     // Her stage changed: switch the music to that stage's section.
-    case MZ_RUBY_NOTIFY_STAGE_CHANGED:
+    case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if ((void*)rec == self->walker) {
             GetStateWalkerCurrentKey((StateWalker*)rec, &key);
             switch (key) {
@@ -2807,12 +2795,6 @@ void RemoveMzRubyBossSyncedPlayer(MzRubyBoss* self, AnimationPlayer* key)
 // Script events the timeline raises on itself, and the modes of the call and response glyphs.
 enum
 {
-    MZ_RUBY_TIMELINE_EVENT_RESTART = 0x1A,
-    MZ_RUBY_TIMELINE_EVENT_ENTRY = 0x1B, // a MZ_RUBY_TIMELINE_SCRIPT_EVENT entry, with its value
-    MZ_RUBY_TIMELINE_EVENT_END = 0x1C,
-};
-enum
-{
     MZ_RUBY_GLYPH_HIDDEN = 0,
     MZ_RUBY_GLYPH_SHOWN = 2,
 };
@@ -2829,7 +2811,7 @@ void InitMzRubyTimeline(MzRubyTimeline* self)
 void StartMzRubyTimeline(MzRubyTimeline* self)
 {
     StartObject(self);
-    self->boss = FindFirstObjectByIdGathered(self->world, 5, MZ_RUBY_CLASS_ID, 0);
+    self->boss = FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, 0);
 }
 
 // Rewinds the timeline: the first entry next, her current bar as the bar offset, and raises script
@@ -2838,7 +2820,7 @@ void RestartMzRubyTimeline(MzRubyTimeline* self)
 {
     self->nextEntry = 0;
     self->barOffset = ((MzRubyBoss*)self->boss)->bar;
-    TriggerScriptEvent(self, MZ_RUBY_TIMELINE_EVENT_RESTART, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_TIMELINE_RESTART, 0, 0);
 }
 
 // Ends the timeline: raises script event 0x1C, ends the call and, when a dodge collider is linked,
@@ -2846,7 +2828,7 @@ void RestartMzRubyTimeline(MzRubyTimeline* self)
 void EndMzRubyTimeline(MzRubyTimeline* self)
 {
     s32 kind; // a stand-in entry: only its kind is read
-    TriggerScriptEvent(self, MZ_RUBY_TIMELINE_EVENT_END, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_TIMELINE_END, 0, 0);
     kind = MZ_RUBY_TIMELINE_CALL_END;
     RunMzRubyTimelineEntry(self, (TimelineEntry*)&kind);
     if (((MzRubyBoss*)self->boss)->dodgeCollider) {
@@ -2881,7 +2863,7 @@ void RunMzRubyTimelineEntry(MzRubyTimeline* self, TimelineEntry* entry)
         break;
     case MZ_RUBY_TIMELINE_SCRIPT_EVENT: {
         s32* value = &entry->value;
-        TriggerScriptEvent(self, MZ_RUBY_TIMELINE_EVENT_ENTRY, 1, &value);
+        TriggerScriptEvent(self, SCRIPT_EVENT_TIMELINE_ENTRY, 1, &value);
         break;
     }
     case MZ_RUBY_TIMELINE_RESPONSE_START:
@@ -3179,7 +3161,7 @@ s32 ComputeBallisticLaunchVelocity(f32 angle, Vec4* from, Vec4* to, Vec4* out, u
     if (a < 0.0f) {
         a = 0.0f;
     }
-    f32 theta = a + (1.5707964f - a) * steepness;
+    f32 theta = a + (HALF_PI - a) * steepness;
     f32 e = h - dist * Tangent(theta);
     f32 q = ((Vec4*)gravity)->z / (e + e);
     if (q <= 0.0f) {
@@ -3315,24 +3297,6 @@ done:
     s->cur = (u8*)p;
 }
 
-// VIF codes (bits 24-31 of a VIF code word; the low bits are the code's immediate value).
-enum
-{
-    VIF_CODE_STCYCL = 0x01000000,
-    VIF_CODE_OFFSET = 0x02000000,
-    VIF_CODE_BASE = 0x03000000,
-    VIF_CODE_FLUSHE = 0x10000000,
-    VIF_CODE_FLUSH = 0x11000000,
-    VIF_CODE_FLUSHA = 0x13000000,
-    VIF_CODE_MSCAL = 0x14000000,
-    VIF_CODE_MSCALF = 0x15000000,
-    VIF_CODE_STMASK = 0x20000000,
-    VIF_CODE_STROW = 0x30000000,
-    VIF_CODE_DIRECT = 0x50000000,
-    VIF_CODE_UNPACK = 0x60000000,
-};
-#define VIF_UNPACK_INTERRUPT 0x10000000u // the unpack's interrupt bit, set while the writer's tag is open
-
 // Claims the next 32-bit word at the writer's cursor and returns it for the caller to fill.
 static inline u32* TakePacketWord(PacketWriter* writer)
 {
@@ -3406,18 +3370,18 @@ void WriteVifStmask(PacketWriter* self, s32 value)
     self->mask = value;
 }
 
-// Appends a VIF UNPACK word for a format, a count and an address (the interrupt bit when the writer's
+// Appends a VIF UNPACK word for a format, a count and an address (its mask bit when the writer's
 // tag is open) and returns the data size in bytes (per-format size times count).
 s32 WriteVifUnpackHeader(PacketWriter* self, s32 format, s32 count, s32 address)
 {
-    u32 lo = ((u32)count << 16) | VIF_CODE_UNPACK | 0xC000u; // 0xC000: unsigned, address relative to the double buffer
-    u32 head = ((u32)format << 24) | lo;
+    u32 lo = ((u32)count << 16) | VIF_CODE_UNPACK | VIF_UNPACK_TO_BUFFER | VIF_UNPACK_UNSIGNED;
+    u32 head = ((u32)format << VIF_UNPACK_FORMAT_SHIFT) | lo;
     u32* code = (u32*)self->cur;
     self->cur = (u8*)(code + 1);
     u32 word = head | (u32)address;
     *code = word;
     if (self->openTag != 0) {
-        *code = word | VIF_UNPACK_INTERRUPT;
+        *code = word | VIF_UNPACK_MASKED;
     }
     return g_unpackBytesPerElement[format] * count;
 }
@@ -3685,20 +3649,6 @@ void GetAttachedSetPointMotion(AttachedSet* self, void* in, Quad16* outA, Quad16
     }
 }
 
-// Marker bits in Collider::colliderFlags while an attached set updates its riders: bit 59 for
-// riding before this frame, bit 60 for riding after it.
-#define RIDING_BEFORE (1ULL << 59)
-#define RIDING_AFTER (1ULL << 60)
-// Colliders that never ride a set: both anchor modes 3 (bit 54) or effect owners (bit 42).
-#define RIDING_SKIP_ANCHORED (1ULL << 54)
-#define RIDING_SKIP_EFFECT_OWNER (1ULL << 42)
-// Notifications a collider gets when it starts or stops riding an attached set (with a DetachMsg).
-enum
-{
-    NOTIFY_GOT_ON_SET = 10,
-    NOTIFY_GOT_OFF_SET = 11,
-};
-
 // After the attach records of an owner have been rebuilt, compares each one's two marker bits in
 // its target's flags (59 for the old records, 60 for the new) to remove or add the attachment on
 // the target, drops the records without bit 60 from the list (freeing them in a chain) and clears
@@ -3714,8 +3664,8 @@ void ReconcileColliderAttachments(void* owner, ColliderAttachment** head)
         Collider* rider = node->target;
         ColliderAttachment* next = node->nextOwn;
         // Riding changed this frame: attach or detach.
-        if (((rider->colliderFlags >> 59) & 1) != ((rider->colliderFlags >> 60) & 1)) {
-            if (rider->colliderFlags & RIDING_BEFORE) {
+        if (((rider->colliderFlags >> COLLIDER_FLAG_RIDING_BEFORE_BIT) & 1) != ((rider->colliderFlags >> COLLIDER_FLAG_RIDING_AFTER_BIT) & 1)) {
+            if (rider->colliderFlags & COLLIDER_FLAG_RIDING_BEFORE) {
                 RemoveColliderAttachment(rider, node);
             } else {
                 AddColliderAttachment(rider, node);
@@ -3723,7 +3673,7 @@ void ReconcileColliderAttachments(void* owner, ColliderAttachment** head)
         }
         // Keep the records of riders; chain the rest for release.
         Collider* kept = node->target;
-        if (kept->colliderFlags & RIDING_AFTER) {
+        if (kept->colliderFlags & COLLIDER_FLAG_RIDING_AFTER) {
             link = &node->nextOwn;
         } else {
             *link = next;
@@ -3732,8 +3682,8 @@ void ReconcileColliderAttachments(void* owner, ColliderAttachment** head)
         }
         // Clear both marks for the next frame.
         Collider* marked = node->target;
-        marked->colliderFlags = marked->colliderFlags & ~RIDING_AFTER;
-        marked->colliderFlags = marked->colliderFlags & ~RIDING_BEFORE;
+        marked->colliderFlags = marked->colliderFlags & ~COLLIDER_FLAG_RIDING_AFTER;
+        marked->colliderFlags = marked->colliderFlags & ~COLLIDER_FLAG_RIDING_BEFORE;
         node = next;
     }
     ReleaseAttachRecords((World*)owner, removed);
@@ -3756,7 +3706,7 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
     // Mark the colliders riding now (bit 59), then mark those riding after this frame (bit 60):
     // every pushing collider in contact that sinks into the set; newcomers get a record.
     for (link = self->links; link != 0; link = link->nextOwn) {
-        link->target->colliderFlags |= RIDING_BEFORE;
+        link->target->colliderFlags |= COLLIDER_FLAG_RIDING_BEFORE;
     }
     for (ContactRow* r = ((Collider*)self->root)->contacts->head; r != 0; r = r->next) {
         c = r->other;
@@ -3764,18 +3714,18 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
             continue;
         }
         // Skip colliders with both anchor modes 3 (bit 54, set by UpdateAnchorModeFlags)
-        // and effect owners (bit 42, COLLIDER_EFFECTS_PASS in effect.cpp) [inference].
-        if (c->colliderFlags & (RIDING_SKIP_ANCHORED | RIDING_SKIP_EFFECT_OWNER)) {
+        // and effect owners (COLLIDER_FLAG_BODY_UNTOUCHABLE) [inference].
+        if (c->colliderFlags & (COLLIDER_FLAG_ANCHORS_LOCKED | COLLIDER_FLAG_BODY_UNTOUCHABLE)) {
             continue;
         }
         if (MeasureAttachedSetContactDepth(self, (TurningCollider*)c, 0, 0) == 0.0f) {
             continue;
         }
-        c->colliderFlags |= RIDING_AFTER;
+        c->colliderFlags |= COLLIDER_FLAG_RIDING_AFTER;
         if (self->oscillatorPart != 0) {
             ClearRootTries((PlacedObject*)(c));
         }
-        if (c->colliderFlags & RIDING_BEFORE) {
+        if (c->colliderFlags & COLLIDER_FLAG_RIDING_BEFORE) {
             continue;
         }
         link = TakeAttachRecord(world);
@@ -3832,12 +3782,12 @@ void UpdateAttachedSet(AttachedSet* self, f32 dt)
     for (link = self->links; link != 0; link = link->nextOwn) {
         c = link->target;
         u64 f = c->colliderFlags;
-        if (((f >> 59) & 1) != ((f >> 60) & 1)) {
-            c->onSet = (f >> 60) & 1;
+        if (((f >> COLLIDER_FLAG_RIDING_BEFORE_BIT) & 1) != ((f >> COLLIDER_FLAG_RIDING_AFTER_BIT) & 1)) {
+            c->onSet = (f >> COLLIDER_FLAG_RIDING_AFTER_BIT) & 1;
             DetachMsg m;
             m.self = self;
             m.obj = c;
-            c->desc->sendNotification(c, (c->colliderFlags & RIDING_BEFORE) ? NOTIFY_GOT_OFF_SET : NOTIFY_GOT_ON_SET, &m);
+            c->desc->sendNotification(c, (c->colliderFlags & COLLIDER_FLAG_RIDING_BEFORE) ? OBJECT_NOTIFY_CONTACT_ENDED : OBJECT_NOTIFY_CONTACT_BEGAN, &m);
             changed = 1;
         }
     }
@@ -3862,7 +3812,7 @@ void ForwardAttachedSetLinkStep(AttachedSet* self, ColliderAttachment* link)
 void HandleAttachedSetNotification(AttachedSet* self, s32 kind, void* msg)
 {
     s32 flag = 0;
-    if (kind == 2) {
+    if (kind == OBJECT_NOTIFY_DETACHED) {
         // The set itself is destroyed: let every rider go.
         if (msg == (void*)self) {
             ColliderAttachment* n = self->links;
@@ -3905,7 +3855,7 @@ void HandleAttachedSetNotification(AttachedSet* self, s32 kind, void* msg)
                 RemoveColliderAttachment(n->target, n);
                 ReleaseAttachRecords(self->world, n);
             }
-            m.obj->desc->sendNotification(m.obj, NOTIFY_GOT_OFF_SET, &m);
+            m.obj->desc->sendNotification(m.obj, OBJECT_NOTIFY_CONTACT_ENDED, &m);
         }
     }
     if (flag != 0) {
@@ -4052,12 +4002,6 @@ enum StateResetState {
     STATE_RESET_ON = 2,     // fired: its walker targets are on until it times out
 };
 
-// The notifications the state-reset objects send and handle.
-enum StateResetNotification {
-    STATE_RESET_NOTIFY_RESET = 5,             // msg->id names the object to reset (its id2DC)
-    STATE_RESET_NOTIFY_STATE_CHANGED = 0x16,  // msg is a StateChangeMsg
-};
-
 // Sets the state of a state-reset object when it changes: entering or leaving ON turns its walker
 // targets on or off, and the change is stamped with the game time and sent to the object as a
 // STATE_CHANGED notification with the old and new state.
@@ -4077,7 +4021,7 @@ void SetStateAndNotify(StateResetObject* self, s32 state)
         change.cur = state;
         self->state = state;
         self->stateTime = g_gameClock.time;
-        self->desc->sendNotification(self, STATE_RESET_NOTIFY_STATE_CHANGED, &change);
+        self->desc->sendNotification(self, OBJECT_NOTIFY_STATE_CHANGED, &change);
     }
 }
 
@@ -4086,7 +4030,7 @@ void SetStateAndNotify(StateResetObject* self, s32 state)
 void HandleStateResetNotification(StateResetObject* self, s32 kind, StateResetMsg* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == STATE_RESET_NOTIFY_RESET) {
+    if (kind == OBJECT_NOTIFY_ANIMATION_ENDED) {
         if (msg->id == self->id2DC) {
             SetStateAndNotify(self, STATE_RESET_OFF);
         }
@@ -4260,7 +4204,7 @@ void DrawScreenFade(ScreenFade* self)
     drawSprite:
         // A black sprite over the whole screen.
         f32 alpha = self->opacity * 255.0f;
-        WriteColoredSpritePacket(0, 0, 0, (s32)alpha, 0.0f, 0.0f, 640.0f, 492.80002f, &g_gsPacketWriter);
+        WriteColoredSpritePacket(0, 0, 0, (s32)alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &g_gsPacketWriter);
     }
 }
 
@@ -4382,7 +4326,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             mode = SCREEN_FADE_MODE_LOADING;
             goto loading;
         }
-        SetElementStackState(&g_elementStack, 8);
+        SetElementStackState(&g_elementStack, ELEMENT_STACK_SCREEN_FADE);
         break;
 
     // FADING_IN: the map style reopens the map page (the previous episode's when the stack's
@@ -4433,7 +4377,7 @@ void StartLevelFade(IdentityKey* levelKey, s32 arrivalKey, s32 style)
 // stack's resume state is 2; the page compares its cursor with it before confirming.
 s32 GetCurrentWarpEntry(void)
 {
-    if (g_elementStack.resumeState != 2) {
+    if (g_elementStack.resumeState != ELEMENT_STACK_SELECTION) {
         return g_saveData->levelIndex;
     }
     return WARP_ENTRY_HIDEOUT;
@@ -4533,7 +4477,7 @@ s32 IsWarpEntryReachable(void* self, s32 entry)
 void StartWarpPage(WarpPage* self)
 {
     StartPlacedObject(self);
-    self->flags = (self->flags & ~(3UL << 40)) | (1UL << 40);
+    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     if (g_saveData->episodeIndex) {
         u8* list = (u8*)&g_mapScreenList;
         ((PtrP*)&((WarpPageList*)list)->current)->v = self;
@@ -4570,7 +4514,7 @@ void PostLoadWarpPage(WarpPage* self)
         f32 zero = 0.0f;
         entry->dimTarget = zero;
         entry->dim = zero;
-        entry->phase = RandomFloatInRange(zero, 6.2831855f);   // 2 pi
+        entry->phase = RandomFloatInRange(zero, TWO_PI);   // 2 pi
         entry->speed = RandomFloatInRange(0.5f, 0.7f);
         entry++;
     }
@@ -4608,7 +4552,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
 {
     if (g_pendingWarpEntry == -1) return;
     // The letterbox (shorter in the hideout, level 4 of episode 0) and the level's title caption.
-    SetScreenElementHoldTime(&g_letterboxElement, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 4 ? 0.5f : 2.0f);
+    SetScreenElementHoldTime(&g_letterboxElement, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == 4 ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, 2);
     CopiedTextCaption* caption = &g_copiedTextCaption;
     caption->pending = 0;
@@ -4628,7 +4572,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
         for (s32 i = 0; i < self->closeAnimation->startCount; i++) {
             AnimEvent* event = &self->closeAnimation->startList[i];
             if (event->kind == 10) {
-                BaseObject* object = FindFirstObjectById(self->world, 0x104, event->firstArg.i, self);
+                BaseObject* object = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i, self);
                 if (object != 0) object->desc->addToParent(object);
             }
         }
@@ -4693,7 +4637,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
                 target = GetCurrentWarpEntry();
             }
             Animation* animation = self->entries[target].animation;
-            if (g_elementStack.resumeState != 2) {
+            if (g_elementStack.resumeState != ELEMENT_STACK_SELECTION) {
                 self->entries[GetCurrentWarpEntry()].cursorLevel = 0.0f;
                 self->entries[self->cursor].cursorLevel = 1.0f;
                 self->entries[self->cursor].availableLevel = 1.0f;
@@ -4759,7 +4703,7 @@ void ApplyWarpPageTransform(WarpPage* obj, u8* cam, void* xf)
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind != 5) return;
+    if (kind != OBJECT_NOTIFY_ANIMATION_ENDED) return;
     switch (self->mode) {
     case WARP_PAGE_OPENING:
         SetWarpPageMode(self, self->openKind);
@@ -5185,13 +5129,13 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
             SetScreenElementSlideInTime(self, animation->length);
         }
         GameProgress* progress = g_saveData;
-        if (((progress->episodeIndex << 8) | progress->levelIndex) == 0x308) {
+        if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) == 0x308) {
             PauseStagedBankVoice();
         }
         self->vt->show(self);
-        SetPadSelectFlags(1);
+        SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
-        SetElementStackState(&g_elementStack, 7);
+        SetElementStackState(&g_elementStack, ELEMENT_STACK_WARP_MENU);
     } else {
         self->vt->hide(self);
         if (self->current->warpChosen == 0) {
@@ -5200,10 +5144,10 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
             if (animation != 0) {
                 SetScreenElementSlideOutTime(self, animation->length);
             }
-            ClearPadSelectFlags(1);
-            SetElementStackState(&g_elementStack, 3);
+            ClearPadSelectFlags(PAD_SELECT_MENU);
+            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
             GameProgress* progress = g_saveData;
-            if (((progress->episodeIndex << 8) | progress->levelIndex) == 0x308) {
+            if (LEVEL_KEY(progress->episodeIndex, progress->levelIndex) == 0x308) {
                 ResumeStagedBankVoice();
             }
         }
@@ -5217,7 +5161,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
 {
     FanPoint rim;   // the rim point, and the transparent black of the alternate rim points
     s32 i;
-    f32 step = 6.2831855f / (f32)n;   // 2 pi / n
+    f32 step = TWO_PI / (f32)n;   // 2 pi / n
     // The alpha test never passes but still writes the frame (no depth); the depth test always
     // passes; normal or additive blend.
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
@@ -5227,8 +5171,8 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
     // coordinates (x + 2048 - 320, y / 2.2 + 2048 - 112, in 1/16 pixel).
     BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
     AddGifRgbaEntry(&g_gsPacketWriter, *c1);
-    AddGifXyzfEntry(&g_gsPacketWriter, (u32)(s32)((cx + 1728.0f) * 16.0f),
-                  (u32)(s32)((cy * 0.454545468f + 1936.0f) * 16.0f), 0, 0);
+    AddGifXyzfEntry(&g_gsPacketWriter, (u32)ScreenToGs::X(cx),
+                  (u32)ScreenToGs::Y(cy), 0, 0);
     rim.k = 0;
     for (i = 0; i < n + 1; i++) {
         ComputeSinCos(WrapAngle(angle), &rim.x, &rim.y);
@@ -5240,8 +5184,8 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
             AddGifRgbaEntry(&g_gsPacketWriter, *c2);
         }
         angle += step;
-        AddGifXyzfEntry(&g_gsPacketWriter, (u32)(s32)((rim.x + 1728.0f) * 16.0f),
-                      (u32)(s32)((rim.y * 0.454545468f + 1936.0f) * 16.0f), 0, 0);
+        AddGifXyzfEntry(&g_gsPacketWriter, (u32)ScreenToGs::X(rim.x),
+                      (u32)ScreenToGs::Y(rim.y), 0, 0);
     }
 }
 

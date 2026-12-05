@@ -130,11 +130,11 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
         // Done: hit the player (a burn in one level, else a knockback), tell the message target,
         // leave and raise event 2.
         if (done) {
-            InitHitRequest((HitRequest*)hit, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == PATH_SPEED_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
+            InitHitRequest((HitRequest*)hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == PATH_SPEED_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->desc05()->applyHit(target, hit);
             SendEmptyMessage((MemberObject*)self->messageTarget);
             self->desc->removeFromParent(self);
-            TriggerScriptEvent(self, 2, 0, 0);
+            TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
             return;
         }
         // Close to the end: send the walker to the near-end key.

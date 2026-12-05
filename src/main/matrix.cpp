@@ -10,6 +10,7 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/warp_menu.h"
+#include "math_constants.h"
 
 // Matrices and vectors: identity and transposition, rotations from angles and an axis, the
 // transforms of placed objects, angles back from a matrix or a vector, inversion, a projection;
@@ -294,7 +295,7 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
     v[2] = Fpu::Sqrt(rem);
     // A half turn: the off-diagonal elements of the largest component's row give the others' signs
     if (c < -0.9999f) {
-        *angle = 3.1415927f;
+        *angle = PI;
         f32 x = v[0];
         f32 y = v[1];
         f32 z = v[2];

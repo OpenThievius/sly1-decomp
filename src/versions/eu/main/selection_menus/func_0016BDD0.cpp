@@ -10,7 +10,7 @@ void SetMovieSelectorOpen(PalMovieSelector* self, s32 open)
     }
     if (open != 0) {
         s32 movie = MOVIE_COUNT - 1;
-        SetPadSelectFlags(1);
+        SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
         self->vt->show((ScreenElement*)self);
         // As US: the cursor lands on the last movie when it is unlocked, and on movie 0 otherwise.
@@ -24,7 +24,7 @@ void SetMovieSelectorOpen(PalMovieSelector* self, s32 open)
         }
         self->cursor = movie;
     } else {
-        ClearPadSelectFlags(1);
+        ClearPadSelectFlags(PAD_SELECT_MENU);
         self->vt->hide((ScreenElement*)self);
     }
     self->open = open;

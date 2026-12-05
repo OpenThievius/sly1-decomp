@@ -14,6 +14,7 @@
 #include "level_entry.h"
 #include "sound_entry.h"
 #include "attachment.h"
+#include "math_constants.h"
 
 extern const ClassHead g_classRoot;
 extern const ClassDescriptor<28> g_objectClass;
@@ -703,7 +704,7 @@ extern const Vec4 g_unitYVector = { 0.0f, 1.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitZVector = { 0.0f, 0.0f, 1.0f, 0.0f };
 extern const Vec4 g_zeroVector = { 0.0f, 0.0f, 0.0f, 0.0f };
 extern const Vec4 g_unitScale = { 1.0f, 1.0f, 1.0f, 0.0f };
-extern const f32 D_00248D50[4] = { 3.40282347e+38f, 3.40282347e+38f, 3.40282347e+38f, 0.0f };
+extern const f32 D_00248D50[4] = { F32_MAX, F32_MAX, F32_MAX, 0.0f };
 // Read only by UpdateColliderBounds, which is original assembly (16 bytes, then 16 no code reads).
 extern const u32 D_00248D60[8] = { 0xFF7FFFFF, 0xFF7FFFFF, 0xFF7FFFFF, 0, 0x53DE6B03, 0xF1409707, 0x45DE6074, 0xD41837D9 };
 // The file's .data.

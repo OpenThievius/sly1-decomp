@@ -5,15 +5,6 @@
 #include "common.h"
 #include "float_bits.h"
 
-/* A float's bit fields and the patterns of a few values. */
-#define FLOAT_ABS_MASK 0x7fffffff          /* everything but the sign */
-#define FLOAT_INFINITY_BITS 0x7f800000
-#define FLOAT_ONE_BITS 0x3f800000
-#define FLOAT_MANTISSA_MASK 0x007fffff
-#define FLOAT_MIN_NORMAL_BITS 0x00800000   /* the smallest normal float, the exponent's lowest bit */
-#define FLOAT_MANTISSA_BITS 23             /* the exponent's shift */
-#define FLOAT_EXPONENT_BIAS 127
-
 static const f32 g_ln2Head = 6.9313812256e-01f;
 static const f32 g_ln2Tail = 9.0580006145e-06f;
 static const f32 g_scaleUp = 3.355443200e+07f;

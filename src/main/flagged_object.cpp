@@ -30,11 +30,12 @@
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
 #include "functions/switched_collider.h"
+#include "math_constants.h"
 
 extern s32 g_timerCaptionState;
 
 // "No flag raised yet": the flag table's point when cleared (FLT_MAX in every coordinate).
-#define FLAG_TABLE_NO_POINT 3.4028235e+38f
+#define FLAG_TABLE_NO_POINT F32_MAX
 // A raised flag may be raised again only this far from where it was last raised.
 #define FLAG_RERAISE_DISTANCE 1000.0f
 // The pad pattern a hit on the flagged object plays, and for how long (seconds).
@@ -211,7 +212,7 @@ void CollectChildLists(FlaggedObject* self, BufferedStream* stream)
     if (node != 0) {
         do {
             // Written with a goto: a flag, or a Resolve call in each branch, both change the code
-            if (IsObjectOfKind((BaseObject*)node, CLASS_FLAG_SHAPE)) {
+            if (IsObjectOfKind((BaseObject*)node, CLASS_FLAG_SHAPE_OBJECT)) {
                 self->objsB[self->countB++] = node;
             } else {
                 if (!IsObjectOfKind((BaseObject*)node, CLASS_ANIMATION)) {

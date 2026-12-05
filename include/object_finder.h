@@ -20,6 +20,7 @@ enum ObjectSearchFlags {
     OBJECT_SEARCH_FLAGGED = 0x03,       // objects flagged as group levels
     OBJECT_SEARCH_NEAREST = 0x04,       // the group level nearest the asker
     OBJECT_SEARCH_WORLD = 0x05,         // the whole world
+    OBJECT_SEARCH_SCOPE_MASK = 0xFF,    // the scope's byte
     OBJECT_SEARCH_UNATTACHED = 0x100,   // take unattached objects too
     OBJECT_SEARCH_TRUE_COUNT = 0x200    // return the true count, not capped at max
 };

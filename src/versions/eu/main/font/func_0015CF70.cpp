@@ -15,7 +15,7 @@ void DrawFontGlyphTurned(Font* self, u16 key, u32 color, PacketWriter* writer, f
         f32 drawWidth = (f32)glyph->w * self->sx;
         f32 right = x + drawHeight;
         f32 bottom = y + drawWidth;
-        if (0.0f <= right && x <= FONT_SCREEN_WIDTH && 0.0f <= bottom && y <= PAL_SCREEN_HEIGHT) {
+        if (0.0f <= right && x <= SCREEN_WIDTH && 0.0f <= bottom && y <= PAL_SCREEN_HEIGHT) {
             // The texture's corners, moved by half a texel
             s32 u0 = GS_TEXEL(glyph->u) + D_eu_00263564;
             s32 v0 = GS_TEXEL(texHeight - glyph->v) + D_eu_00263568;

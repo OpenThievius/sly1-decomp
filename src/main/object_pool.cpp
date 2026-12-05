@@ -8,6 +8,7 @@
 // of the file's .data in definition order. Its name is ours, after its first and largest family,
 // the object pool.
 #include "common.h"
+#include "class_id.h"
 #include "player_state.h"
 #include "agent_state.h"
 #include "asm_functions.h"
@@ -63,31 +64,14 @@
 #include "object_message.h"
 #include "hit_target.h"
 #include "value_range.h"
+#include "math_constants.h"
 
 #define OBJECT_POOL_MAX_ENTRIES 4           // the entries AddObjectPoolEntry makes room for
 #define OBJECT_POOL_MAX_REACH 20000.0f      // the default upper clamp of a shot's reach
 #define OBJECT_POOL_DEFAULT_LIFETIME 5.0f   // seconds a launched child group lives by default
-#define OBJECT_POOL_NO_LEAD_LIMIT 3.4028235e+38f    // FLT_MAX: no upper clamp on the lead time
+#define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX    // FLT_MAX: no upper clamp on the lead time
 #define OBJECT_POOL_SHARE_LINK_OFFSET 0x18  // the link of a share record in its owner's list of sharers
-#define OBJECT_POOL_EVENT_LAUNCH 0xD        // the script event a launch sends (TriggerScriptEvent)
-#define OBJECT_POOL_CLASS_FLAG_COLLIDER 0x2 // BaseObjectDescriptor::flags: class 0x03 (colliders) and below
 #define PANDA_KING_MESSAGE_HIT 6            // SlotMessage::kind of the hit message (where, which way) [inference]
-#define PAD_ROUTING_SCREEN_FADE 4           // g_padRouting: the screen fade reads the live pad [inference]
-
-// The classes (config/us/classes.tsv) the pool tells apart among the objects it finds and launches.
-enum ObjectPoolClass {
-    OBJECT_POOL_CLASS_PLACED_OBJECT = 0x02,     // placed_object.h
-    OBJECT_POOL_CLASS_AGENT = 0x08,             // the guards
-    OBJECT_POOL_CLASS_CONE_GUARD = 0x0A,        // a guard with a sight cone (cone_guard.cpp)
-    OBJECT_POOL_CLASS_MASKED_COLLIDER = 0x20,
-    OBJECT_POOL_CLASS_CHILD_GROUP = 0x3B,       // child_group_object.h
-    OBJECT_POOL_CLASS_CONTACT_LIST = 0x3C,      // a shot that flies at a point (ContactListObject)
-    OBJECT_POOL_CLASS_GLIDER = 0x3D,            // a contact-list object without gravity (ContactListGlider)
-    OBJECT_POOL_CLASS_TIMED_SHOT = 0x3E,        // a contact-list object launched along its heading
-    OBJECT_POOL_CLASS_TRANSFORM_OBJECT = 0x73,  // a frame (transform_object.h)
-    OBJECT_POOL_CLASS_AIM_SPOT = 0x75,
-    OBJECT_POOL_CLASS_POINT_OBJECT = 0x7E,      // point_object.h
-};
 
 struct ReleasedObject;
 
@@ -327,7 +311,7 @@ void SpawnObjectPoolCopies(ObjectPool* self)
     }
     for (i = 0; i < self->entryCount; i++) {
         ObjectPoolEntry* entry = &self->entries[i];
-        PlacedObject* original = (PlacedObject*)FindFirstObjectById(self->world, 4, entry->id, self);
+        PlacedObject* original = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, entry->id, self);
         s32 slots;
         s32 copies;
         if (original == 0) {
@@ -413,11 +397,11 @@ void StartObjectPool(ObjectPool* self)
     if (self->launchSourceId != -1) {
         BaseObject* found = (BaseObject*)FindFirstObjectByIdMode4(self->world, self->launchSourceId, self);
         if (found != 0) {
-            if (IsObjectOfKind(found, OBJECT_POOL_CLASS_POINT_OBJECT) != 0) {
+            if (IsObjectOfKind(found, CLASS_POINT_OBJECT) != 0) {
                 self->launch.pointObject = (PointObject*)found;
-            } else if (IsObjectOfKind(found, OBJECT_POOL_CLASS_TRANSFORM_OBJECT) != 0) {
+            } else if (IsObjectOfKind(found, CLASS_TRANSFORM_OBJECT) != 0) {
                 self->launch.frameObject = (TransformObject*)found;
-            } else if (IsObjectOfKind(found, OBJECT_POOL_CLASS_PLACED_OBJECT) != 0) {
+            } else if (IsObjectOfKind(found, CLASS_PLACED_OBJECT) != 0) {
                 self->launch.placedObject = (PlacedObject*)found;
             }
         }
@@ -426,9 +410,9 @@ void StartObjectPool(ObjectPool* self)
     if (self->targetId != -1) {
         BaseObject* found = (BaseObject*)FindFirstObjectByIdMode4(self->world, self->targetId, self);
         if (found != 0) {
-            if (IsObjectOfKind(found, OBJECT_POOL_CLASS_PLACED_OBJECT) != 0) {
+            if (IsObjectOfKind(found, CLASS_PLACED_OBJECT) != 0) {
                 self->target.frameObject = (PlacedObject*)found;
-            } else if (IsObjectOfKind(found, OBJECT_POOL_CLASS_AIM_SPOT) != 0) {
+            } else if (IsObjectOfKind(found, CLASS_AIM_SPOT) != 0) {
                 self->target.aimSpot = (AimSpot*)found;
             }
         }
@@ -437,9 +421,9 @@ void StartObjectPool(ObjectPool* self)
     if (self->headingSourceId != -1) {
         BaseObject* found = (BaseObject*)FindFirstObjectByIdMode4(self->world, self->headingSourceId, self);
         if (found != 0) {
-            if (IsObjectOfKind(found, OBJECT_POOL_CLASS_TRANSFORM_OBJECT) != 0) {
+            if (IsObjectOfKind(found, CLASS_TRANSFORM_OBJECT) != 0) {
                 self->heading.object = (TransformObject*)found;
-            } else if (IsObjectOfKind(found, OBJECT_POOL_CLASS_PLACED_OBJECT) != 0) {
+            } else if (IsObjectOfKind(found, CLASS_PLACED_OBJECT) != 0) {
                 self->heading.collider = (PlacedObject*)found;
             }
         }
@@ -558,10 +542,10 @@ s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
     if (IsObjectAttached(object) != 0) {
         return 0;
     }
-    if (IsObjectOfKind(object, OBJECT_POOL_CLASS_CHILD_GROUP) != 0 && ((ChildGroupObject*)object)->selectable == 0) {
+    if (IsObjectOfKind(object, CLASS_CHILD_GROUP_OBJECT) != 0 && ((ChildGroupObject*)object)->selectable == 0) {
         return 0;
     }
-    if (IsObjectOfKind(object, OBJECT_POOL_CLASS_MASKED_COLLIDER) != 0 && ((MaskedCollider*)object)->hold != 0) {
+    if (IsObjectOfKind(object, CLASS_MASKED_COLLIDER) != 0 && ((MaskedCollider*)object)->hold != 0) {
         return 0;
     }
     return 1;
@@ -692,7 +676,7 @@ static inline u128 NormalizeVectorOr(Vec4& v, const Vec4& fallback)
 // point and gives it a velocity and spin, either the launch placed object's motion or, with
 // aimAtTarget, aimed at the target point (by the heading record, on a ballistic arc or at a set
 // speed; else the preset launch velocity). Also sets its lifetime, hands a homing shot the
-// target's frame, sets a launched guard going, and sends the script event OBJECT_POOL_EVENT_LAUNCH
+// target's frame, sets a launched guard going, and sends the script event SCRIPT_EVENT_LAUNCHED
 // with the object. Gives 1, or 0 when there is nothing to launch. Script host functions and the
 // pool's owners (guards, bosses, turrets) call it.
 s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
@@ -717,7 +701,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     f32 reach = pool->target.reachRange.Clamp(pool->target.reachPolynomial.Eval(Vu0::ToFloatMoved(distance)));
     Vu0::Q(aimPoint) = Vu0::Add(Vu0::Q(launchPos), Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(reach)));
     // A contact-list shot launched by a collider remembers that collider as its allowed contact
-    if (pool->parent != 0 && ((PlacedObject*)pool->parent)->root != 0 && (((PlacedObject*)pool->parent)->root->desc->flags & OBJECT_POOL_CLASS_FLAG_COLLIDER) && IsObjectOfKind((BaseObject*)obj, OBJECT_POOL_CLASS_CONTACT_LIST)) {
+    if (pool->parent != 0 && ((PlacedObject*)pool->parent)->root != 0 && (((PlacedObject*)pool->parent)->root->desc->flags & CLASS_FLAG_COLLIDER) && IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT)) {
         obj->allowedContact = ((PlacedObject*)pool->parent)->root;
     }
     // Launched in a moving frame: the object's position and rotation follow that frame
@@ -751,7 +735,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
             ObjectPoolHeading* heading = &pool->heading;
             // Timed shots and gliders fly straight, by yaw and pitch (the heading record's, else
             // toward the target) at a speed (the record's, else their own)
-            if (IsObjectOfKind((BaseObject*)obj, OBJECT_POOL_CLASS_TIMED_SHOT) || IsObjectOfKind((BaseObject*)obj, OBJECT_POOL_CLASS_GLIDER)) {
+            if (IsObjectOfKind((BaseObject*)obj, CLASS_TIMED_CONTACT_LIST_OBJECT) || IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY)) {
                 Vec4 delta;
                 Vec4 scale;
                 Mat3 headingRot;
@@ -815,11 +799,11 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
         }
     }
     // A child group gets its lifetime
-    if (0.0f < pool->launch.lifetime && IsObjectOfKind((BaseObject*)obj, OBJECT_POOL_CLASS_CHILD_GROUP)) {
+    if (0.0f < pool->launch.lifetime && IsObjectOfKind((BaseObject*)obj, CLASS_CHILD_GROUP_OBJECT)) {
         obj->expiryTime = g_gameTime + pool->launch.lifetime;
     }
     // A contact-list object heads for the target point, or, homing, for the target's frame
-    if (IsObjectOfKind((BaseObject*)obj, OBJECT_POOL_CLASS_CONTACT_LIST)) {
+    if (IsObjectOfKind((BaseObject*)obj, CLASS_CONTACT_LIST_OBJECT)) {
         switch (pool->target.aimMode) {
         case OBJECT_POOL_AIM_MODE_CURRENT:
         case OBJECT_POOL_AIM_MODE_LEAD:
@@ -842,15 +826,15 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     }
     // A launched guard starts in state 16 (AGENT_STATE_HURT, as if knocked flying [inference]); a
     // cone guard then always sees its target (CanConeGuardSeeTarget)
-    if (IsObjectOfKind((BaseObject*)obj, OBJECT_POOL_CLASS_AGENT)) {
+    if (IsObjectOfKind((BaseObject*)obj, CLASS_AGENT)) {
         ChangeAgentState((Agent*)obj, AGENT_STATE_HURT, 0);
-        if (IsObjectOfKind((BaseObject*)obj, OBJECT_POOL_CLASS_CONE_GUARD)) {
+        if (IsObjectOfKind((BaseObject*)obj, CLASS_CONE_AGENT)) {
             ((ConeGuard*)obj)->launched = 1;
         }
     }
     // The script event, with the launched object as its argument
     ReleasedObject** launched = &obj;
-    TriggerScriptEvent((BaseObject*)pool, OBJECT_POOL_EVENT_LAUNCH, 1, &launched);
+    TriggerScriptEvent((BaseObject*)pool, SCRIPT_EVENT_LAUNCHED, 1, &launched);
     ClearObjectPoolChoice(pool);
     return 1;
 }
@@ -1179,7 +1163,7 @@ void UpdateScreenElements(void)
     // The fade's address is taken before the pad is picked (taken at the call, it is loaded later)
     ScreenFade* fade = &g_screenFade;
     PadRecord* pad;
-    if (g_padRouting & PAD_ROUTING_SCREEN_FADE) {
+    if (g_padRouting & PAD_ROUTING_CONTROLS) {
         pad = &g_padRecord;
     } else {
         pad = &g_blankPadRecord;

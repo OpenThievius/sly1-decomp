@@ -22,7 +22,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
             return;
         }
         // Otherwise play the exit's animations and time the fade.
-        if (player == 0 || IsObjectOfKind(player, CLASS_ID_PLAYER) == 0) {
+        if (player == 0 || IsObjectOfKind(player, CLASS_PLAYER_LINKED_COLLIDER) == 0) {
             RemoveCameraControllers(g_camera, CAMERA_MATCH_CONTROLLER, 0, &g_camera->targetController, 0, 0);
         }
         SetObjectSubGroupState(self, OBJECT_SUB_GROUP_STATE_LEAVING);
@@ -30,7 +30,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
             Animation* animation = (Animation*)self->items[i];
             CreateAnimationPlayerWithoutPresetTargets(animation, 0, 0.0f, 1.0f, 0, 0);
             s32 next = 0;
-            if (fadeByEvent != 0 || HasAnimationEventKind19(animation) != 0) {
+            if (fadeByEvent != 0 || HasAnimationScreenFade(animation) != 0) {
                 next = 1;
             }
             fadeByEvent = next;

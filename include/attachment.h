@@ -83,6 +83,13 @@ enum LinkRecordFlag {
     LINK_RESOLVED = 0x8000,
 };
 
+// LinkRecord::linkFlags bits ApplyLinkConstraint reads (LINK_CHAIN_LIMIT_REACH is the one
+// SetTurningColliderLinkFlag toggles).
+enum LinkChainFlag {
+    LINK_CHAIN_FOLLOW_VELOCITY = 0x1, // also set the bones' spins from the target's motion
+    LINK_CHAIN_LIMIT_REACH = 0x2,     // pull the end in when the target is out of reach
+};
+
 // The 0xC0-byte record the owner points to at PlacedObject::linkRecord (LoadFollowRecord reads it from the
 // stream by the flag bits at +0xB0): two matrices, then either the objects it follows (ids until
 // ResolveFollowRecordObjects resolves them) or, with flag 0x80, four quadwords of its own (DrawPlacedObject).
@@ -252,5 +259,19 @@ struct AimAttachment : Attachment {
 typedef char check_LinkRecord[sizeof(LinkRecord) == 0xC0 ? 1 : -1];
 typedef char check_Attachment[sizeof(Attachment) == 0x18 ? 1 : -1];
 typedef char check_AttachmentMethods[sizeof(AttachmentMethods) == 0x28 ? 1 : -1];
+
+// Pose source modes (Attachment::positionMode, rotationMode, matrixMode, valueMode): how the owner
+// follows what its pose source gives, once per frame (ApplyPoseSourcePosition, ApplyPoseSourceRotation).
+enum PoseSourceMode {
+    POSE_SOURCE_MODE_UNSET = -1,       // not given here: look further down the attachment chain
+    POSE_SOURCE_MODE_END_OF_CHAIN = 0,   // stop looking down the chain: the owner's own pose
+    POSE_SOURCE_MODE_SPRING = 1,       // pulled toward the source by a damped spring
+    POSE_SOURCE_MODE_SNAP = 2,         // copied from the source
+    POSE_SOURCE_MODE_RAMP = 3,         // approached at a ramped speed, then settled
+    POSE_SOURCE_MODE_TIMED_BLEND = 4,   // blended to arrive exactly at the end time
+    POSE_SOURCE_MODE_RAMP_BY_END = 6,    // ramped, but fast enough to arrive by the end time
+    POSE_SOURCE_MODE_SETTLED = 7,      // arrived: copied like POSE_SOURCE_MODE_SNAP
+    POSE_SOURCE_MODE_RAMP_HOLD = 9,     // ramped, and never marked settled
+};
 
 #endif

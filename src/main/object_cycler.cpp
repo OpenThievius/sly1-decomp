@@ -61,6 +61,7 @@
 #include "object_event.h"
 #include "object_message.h"
 #include "cycler_draw_params.h"
+#include "math_constants.h"
 
 // The ids of the objects it shows: up to 16 flying ones and, in perch mode, 8 perched ones.
 #define CYCLER_FLY_OBJECT_ID_FIRST 0x23C
@@ -511,7 +512,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
         // velocity, each any heading with a radius and height from their ranges (written out
         // twice: as an inline helper the frame grows and the registers change)
         if (state != OBJECT_CYCLER_STATE_LAND) {
-            f32 angle = RandomFloatInRange(-3.14159274f, 3.14159274f);
+            f32 angle = RandomFloatInRange(-PI, PI);
             f32 radius = RandomFloatInRange(self->targetRadiusRange.a, self->targetRadiusRange.b);
             ComputePolarOffset((Vec3*)&self->targetPos, angle, radius, RandomFloatInRange(self->targetHeightRange.a, self->targetHeightRange.b));
             Vu0::Q(self->targetPos) = Vu0::Add(Vu0::Q(self->targetPos), Vu0::Q(self->initialPos));
@@ -520,7 +521,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
             u128 toTarget = Vu0::Sub(Vu0::Q(self->targetPos), Vu0::Q(self->pos));
             Vu0::Q(self->targetVelocity) = Vu0::MulX(Vu0::DivX(toTarget, Vu0::Length(toTarget)), Vu0::Scalar(CYCLER_LANDING_SPEED));
         } else {
-            f32 angle = RandomFloatInRange(-3.14159274f, 3.14159274f);
+            f32 angle = RandomFloatInRange(-PI, PI);
             f32 radius = RandomFloatInRange(self->tangentRadiusRange.a, self->tangentRadiusRange.b);
             ComputePolarOffset((Vec3*)&self->targetVelocity, angle, radius, RandomFloatInRange(self->tangentHeightRange.a, self->tangentHeightRange.b));
         }
@@ -575,7 +576,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
     self->stateStart = g_gameClock.time;
 }
 
-extern const f32 D_0024A218[2] = {3.4028235e+38f, 0.0f};
+extern const f32 D_0024A218[2] = {F32_MAX, 0.0f};
 
 // In perch mode while flying: when it has a receiver and the next message is due, tells it a
 // point (messageSource's world position, or its own) and a direction (its velocity reversed and

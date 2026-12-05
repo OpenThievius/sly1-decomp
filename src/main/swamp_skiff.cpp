@@ -3,6 +3,7 @@
 // and the tiki torch's start. Its name is ours, after the swamp skiff and its piranhas, which hold
 // most of its code.
 #include "common.h"
+#include "class_id.h"
 #include "agent_state.h"
 #include "clamp_helper.h"
 #include "oscillator.h"
@@ -64,6 +65,7 @@
 #include "functions/player.h"
 #include "functions/pooled_object.h"
 #include "functions/world.h"
+#include "math_constants.h"
 
 // The id that names no object in the level stream.
 #define OBJECT_ID_NONE -1
@@ -73,21 +75,6 @@ struct AgentValueNotice {
     s32 value;
     s32 target;              // the agent the notification is for
 };
-
-// The classes this file finds and tests (config/us/classes.tsv).
-enum SwampSkiffObjectClass {
-    SWAMP_CLASS_PIRANHA = 0xF,          // Piranha, an agent (0xC20 bytes)
-    SWAMP_CLASS_SWAMP_SKIFF = 0x18,     // SwampSkiff (0x6C0 bytes)
-    SWAMP_CLASS_ATTACHED_SET = 0x1F,    // AttachedSet: the water and the floating surfaces (attached_set.h)
-    SWAMP_CLASS_SPAWN_NODE = 0x44,      // SoundStateObject: a piranha's spawn node
-    SWAMP_CLASS_TIKI_TORCH = 0x48,      // TikiTorch
-};
-
-// The notification kinds the skiff and the piranhas act on (agent.cpp's AgentNoticeKind,
-// state_walker.cpp's STATE_WALKER_MESSAGE_EDGE_STARTED).
-#define SWAMP_SKIFF_NOTICE_CONTACT_BEGAN 0xA    // sets noticeValue
-#define SWAMP_SKIFF_NOTICE_CONTACT_ENDED 0xB    // clears it [inference: the end of the contact 0xA began]
-#define SWAMP_SKIFF_NOTICE_WALKER_EDGE 0x14     // a state walker started an edge
 
 // The flamethrower's carry walker keys (SwampSkiff::carryWalker).
 #define SWAMP_SKIFF_CARRY_AT_REST 0x3DB         // ready to fire
@@ -99,13 +86,6 @@ enum SwampSkiffObjectClass {
 // The piranha's state while it waits at its spawn node for the water (agent state 16, which a
 // piranha never takes as AGENT_STATE_HURT).
 #define PIRANHA_STATE_AT_SPAWN_NODE AGENT_STATE_HURT
-
-// The largest float: the spawn time that never comes, and the fade distance read for "none".
-#define SWAMP_FLOAT_MAX 3.4028235e+38f
-
-// BaseObjectDescriptor::flags: the class is a placed object (class 0x02 and its descendants,
-// config/us/classes.tsv).
-#define OBJECT_CLASS_FLAG_PLACED 0x1
 
 // The link of a spawn node in the skiff's node lists: SoundStateObject::listNext.
 #define SPAWN_NODE_LINK_OFFSET 0x568
@@ -261,7 +241,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
             {
                 target = member;
             }
-            else if (member->desc->flags & OBJECT_CLASS_FLAG_PLACED)
+            else if (member->desc->flags & CLASS_FLAG_PLACED_OBJECT)
             {
                 target = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, id, member);
             }
@@ -282,7 +262,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
             target->scriptScope = scope;
         }
         s32 visibilityMask = ReadBufferedU32((BufferedStream*)rd);
-        if (target->desc->flags & OBJECT_CLASS_FLAG_PLACED)
+        if (target->desc->flags & CLASS_FLAG_PLACED_OBJECT)
         {
             target->visibilityMask = visibilityMask;
         }
@@ -292,7 +272,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
         {
             target->fadeCullMode = fadeMode;
             target->fadeDistanceFar = ReadBufferedFloat((BufferedStream*)rd);
-            if (target->fadeDistanceFar == SWAMP_FLOAT_MAX)
+            if (target->fadeDistanceFar == F32_MAX)
             {
                 target->fadeDistanceFar = noFadeLimit;
             }
@@ -421,14 +401,14 @@ void StartSwampSkiff(SwampSkiff* self)
     *(Quad16*)&((AimAttachment*)self->poseSource)->point = *(Quad16*)&g_zeroVector;
     // Count the piranhas, then gather them into an array of that size
     s32 piranhaCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_TRUE_COUNT,
-                                         SWAMP_CLASS_PIRANHA, 0, 0, 0);
+                                         CLASS_PIRANHA_AGENT, 0, 0, 0);
     self->piranhaCount = piranhaCount;
     void* piranhas = AllocateFrontMemory(piranhaCount * sizeof(Piranha*));
     self->piranhas = piranhas;
-    self->piranhaCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, SWAMP_CLASS_PIRANHA, 0,
+    self->piranhaCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED, CLASS_PIRANHA_AGENT, 0,
                                            self->piranhaCount, piranhas);
     // Every spawn node starts free
-    s32 nodeCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, SWAMP_CLASS_SPAWN_NODE, 0, 32, spawnNodes);
+    s32 nodeCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_SOUND_STATE_OBJECT, 0, 32, spawnNodes);
     for (s32 i = 0; i < nodeCount; i++) {
         AppendToList(&self->freeSpawnNodes, (void*)spawnNodes[i]);
     }
@@ -499,7 +479,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self)
 {
     if (self->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) {
-        if (IsObjectOfKind(self, SWAMP_CLASS_ATTACHED_SET) == 0) return 0;
+        if (IsObjectOfKind(self, CLASS_ATTACHED_SET) == 0) return 0;
     }
     return self->root != root;
 }
@@ -544,7 +524,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         Collider* hit = FindNearestSpanObject(1, &boxTop, &boxBottom, colliderCount, colliders, &span);
         if (hit != 0) {
             *(Quad16*)&normal = span.q[2];
-            if (IsObjectOfKind(hit, SWAMP_CLASS_ATTACHED_SET) != 0 && ((PlacedObject*)hit)->oscillatorPart != 0) {
+            if (IsObjectOfKind(hit, CLASS_ATTACHED_SET) != 0 && ((PlacedObject*)hit)->oscillatorPart != 0) {
                 Vec4 basis[3];  // the oscillator reads three offsets: the pair and the normal itself
                 basis[2] = normal;
                 BuildPerpendicularPair(&basis[2], basis, &g_unitXVector, &g_unitZVector);
@@ -586,7 +566,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
     f32 nearest = g_swampSkiffTorchSearchRange;
     // Each unlit torch: the segment from its aim point now (moved with the carrier) to where its
     // aim point will be
-    s32 torchCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, SWAMP_CLASS_TIKI_TORCH, 0, 64, torches);
+    s32 torchCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_TIKI_TORCH, 0, 64, torches);
     for (s32 i = 0; i < torchCount; i++) {
         Vec4 framePos;
         Mat3 frameRot;
@@ -758,7 +738,7 @@ void SpawnPiranhaAtRandomNode(SwampSkiff* self)
         if (IsObjectAttached(((Piranha**)self->piranhas)[i]) == 0) break;
     }
     if (i >= self->piranhaCount) {
-        self->nextPiranhaSpawnTime = SWAMP_FLOAT_MAX;
+        self->nextPiranhaSpawnTime = F32_MAX;
         return;
     }
     Piranha* piranha = ((Piranha**)self->piranhas)[i];
@@ -893,13 +873,13 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
     s32 stageKey;
     HandleSwitchedColliderNotification(self, kind, rec);
     switch (kind) {
-    case SWAMP_SKIFF_NOTICE_CONTACT_ENDED:
+    case OBJECT_NOTIFY_CONTACT_ENDED:
         self->noticeValue = 0;
         return;
-    case SWAMP_SKIFF_NOTICE_CONTACT_BEGAN:
+    case OBJECT_NOTIFY_CONTACT_BEGAN:
         self->noticeValue = *(s32*)rec;
         return;
-    case SWAMP_SKIFF_NOTICE_WALKER_EDGE:
+    case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (rec != self->stageWalker) {
             return;
         }
@@ -1098,8 +1078,8 @@ void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req)
     HandleAgentNotification(self, code, (AgentNotification*)req);
     // (Retail tests "not a contact beginning" first: a switch and an if/else-if on the beginning
     // both compile differently.)
-    if (code != SWAMP_SKIFF_NOTICE_CONTACT_BEGAN) {
-        if (code == SWAMP_SKIFF_NOTICE_CONTACT_ENDED && req->target == (s32)self) {
+    if (code != OBJECT_NOTIFY_CONTACT_BEGAN) {
+        if (code == OBJECT_NOTIFY_CONTACT_ENDED && req->target == (s32)self) {
             self->noticeValue = 0;
         }
     } else if (req->target == (s32)self) {
@@ -1115,7 +1095,7 @@ void UpdatePiranha(Piranha* self, f32 dt)
 {
     SwampSkiff* skiff = (SwampSkiff*)GetActiveSwitchedCollider();
 
-    if (IsObjectOfKind(skiff, SWAMP_CLASS_SWAMP_SKIFF) != 0 && skiff->dropZone != 0
+    if (IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) != 0 && skiff->dropZone != 0
         && IsObjectAttached((BaseObject*)skiff->dropZone) != 0
         && TestPointAgainstObjectShape((ObjectGatherer*)skiff->dropZone, &self->worldPos) != 0) {
         ObjectEvent ev;
@@ -1128,7 +1108,7 @@ void UpdatePiranha(Piranha* self, f32 dt)
                 shots = g_swampSkiffMaxFuelShots;
             }
             skiff->fuelShots = shots;
-            if (skiff->nextPiranhaSpawnTime == SWAMP_FLOAT_MAX) {
+            if (skiff->nextPiranhaSpawnTime == F32_MAX) {
                 skiff->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
             }
         }
@@ -1145,7 +1125,7 @@ u32 CanPiranhaAttackTarget(void) { return 0; }
 s32 CanPiranhaSeeTarget(Piranha* self)
 {
     SwitchedCollider* skiff = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (skiff == 0 || IsObjectOfKind(skiff, SWAMP_CLASS_SWAMP_SKIFF) == 0) {
+    if (skiff == 0 || IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) == 0) {
         return 0;
     }
     u128 offset = Vu0::Sub(Vu0::Q(skiff->worldPos), Vu0::Q(self->worldPos));
@@ -1166,7 +1146,7 @@ void StartTikiTorch(TikiTorch* self)
 {
     ResolveObjectLinks(self, 3, g_tikiTorchLinks);
     StartPlacedObject(self);
-    SwampSkiff* skiff = (SwampSkiff*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, SWAMP_CLASS_SWAMP_SKIFF, 0);
+    SwampSkiff* skiff = (SwampSkiff*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_SWAMP_SKIFF, 0);
     if (skiff != 0) {
         skiff->torchCount = skiff->torchCount + 1;
     }

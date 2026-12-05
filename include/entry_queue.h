@@ -13,7 +13,7 @@ struct OnOffObject;     // class 0x63 (on_off_object.h)
 enum QueueEntryKind {
     QUEUE_ENTRY_FIND_OBJECT = 0,        // remember the object, where the next entries look from
     QUEUE_ENTRY_PLACE_PLAYER = 1,       // put the player at an arrival point or a node
-    QUEUE_ENTRY_SCRIPT_EVENT = 2,       // send ENTRY_QUEUE_EVENT_SIGNAL with the value
+    QUEUE_ENTRY_SCRIPT_EVENT = 2,       // send SCRIPT_EVENT_QUEUE_SIGNAL with the value
     QUEUE_ENTRY_FORCE_ON_OFF = 3,       // take over an on/off object
     QUEUE_ENTRY_WAIT = 4,               // wait valueF seconds, facing the node
     QUEUE_ENTRY_JUMP = 5,               // jump onto the node (value: QueueJumpVelocity)

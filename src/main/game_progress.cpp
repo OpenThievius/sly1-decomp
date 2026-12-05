@@ -8,6 +8,7 @@
 // ours, after its largest family, the game progress (the level entries, the completion and the
 // saved counts); the object groups, the GIF packet writer and the vertex batch share it.
 #include "common.h"
+#include "class_id.h"
 #include "flag_table.h"
 #include "assist_controller.h"
 #include "movie.h"
@@ -60,18 +61,6 @@
 #include "functions/warp_menu.h"
 #include "placed_model_parts.h"
 #include "gs_registers.h"
-
-// Bits of PlacedObject::flags (placed_object.cpp names the first two the same way).
-#define PLACED_FLAG_IN_START_LISTS ((u64)1 << 37)   // its group is active: in the world's pendingStarts (UpdateGroupsNearCamera)
-#define PLACED_FLAG_FROZEN ((u64)1 << 38)           // SetPlacedObjectFrozen
-#define PLACED_FLAG_REGROUP_QUEUED ((u64)1 << 39)   // in the world's regroup queue (QueueObjectForRegroup)
-#define PLACED_FLAG_GROUP_MODE_SHIFT 40           // two bits: how the object's group decides it is active
-                                                  // (0 and 3: active when the camera is near)
-#define GROUP_MODE_FORCE_ON 1                     // keeps its group active
-#define GROUP_MODE_FORCE_OFF 2                    // keeps its group inactive
-// Bits of a class descriptor's flags (placed_object.cpp names them the same way).
-#define DESC_FLAG_PLACED 1      // a placed-object kind
-#define DESC_FLAG_UPDATED 2     // kept in the world's updatedObjects
 
 // The first word of a saved game (GameProgress::type) [inference: its format number].
 #define GAME_PROGRESS_FORMAT 0x12
@@ -554,7 +543,7 @@ void SetObjectTreeFrozen(PlacedObject* self, s32 frozen)
     if (self->desc->setFrozen != 0)
         self->desc->setFrozen(self, frozen);
     for (PlacedObject* child = (PlacedObject*)self->children.head; child != 0; child = (PlacedObject*)child->next) {
-        if (child->desc->flags & DESC_FLAG_PLACED)
+        if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT)
             SetObjectTreeFrozen(child, frozen);
     }
 }
@@ -634,10 +623,10 @@ void UpdateGroupsNearCamera(World* world)
         for (; member != 0; member = (PlacedObject*)member->linkListEntry.next) {
             Camera* cam = g_camera;
             s32 mode = (s32)(member->flags >> PLACED_FLAG_GROUP_MODE_SHIFT) & 3;
-            if (mode == GROUP_MODE_FORCE_ON) {
+            if (mode == PLACED_GROUP_MODE_FORCE_ON) {
                 goto decided;
             }
-            if (mode == GROUP_MODE_FORCE_OFF) {
+            if (mode == PLACED_GROUP_MODE_FORCE_OFF) {
                 member = 0;
                 goto decided;
             }
@@ -657,20 +646,20 @@ void UpdateGroupsNearCamera(World* world)
         if (member == 0) {
             continue;
         }
-        u64 activeBit = (u64)active << 37;
+        u64 activeBit = (u64)active << PLACED_FLAG_IN_START_LISTS_BIT;
         u64 keepMask = ~PLACED_FLAG_IN_START_LISTS;
         while (member != 0) {
             if (active != ((member->flags & PLACED_FLAG_IN_START_LISTS) != 0)) {
                 if (active != 0) {
                     SetObjectTreeFrozen(member, 0);
                     AppendToList((ObjectList*)&world->pendingStarts, member);
-                    if (member->desc->flags & DESC_FLAG_UPDATED) {
+                    if (member->desc->flags & CLASS_FLAG_COLLIDER) {
                         AppendToList((ObjectList*)&world->updatedObjects, member);
                     }
                 } else {
                     SetObjectTreeFrozen(member, 1);
                     RemoveFromList((ObjectList*)&world->pendingStarts, member);
-                    if (member->desc->flags & DESC_FLAG_UPDATED) {
+                    if (member->desc->flags & CLASS_FLAG_COLLIDER) {
                         RemoveFromList((ObjectList*)&world->updatedObjects, member);
                     }
                 }
@@ -1048,17 +1037,9 @@ void ResetGameSessionAndFade(void)
     StartLevelFade((IdentityKey*)&g_titleLevelKey, -1, SCREEN_FADE_STYLE_QUICK);
 }
 
-// GameProgress::optionFlags bits of the Options menu's sound items [inference: the menu's Music
-// and Speakers toggles, pause_menu.cpp choices 15 and 16].
-enum SoundOptionFlag {
-    SOUND_OPTION_MONO = 0x40,       // Speakers: Mono (ApplySoundOptionFlag tells the IOP)
-    SOUND_OPTION_MUSIC_OFF = 0x80,  // Music: Off (SilenceVolumeChannel3 mutes channel 3)
-};
-
 // The world object (id 0x494) whose animation players stop when a saved game resumes on the title
 // level, as FindFirstObjectById finds it.
 enum {
-    RESUME_ANIMATIONS_SEARCH = OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
     RESUME_ANIMATIONS_ID = 0x494,
 };
 
@@ -1068,7 +1049,7 @@ enum {
 void ResumeAtSavedLevel(void)
 {
     // The saved level's key, the title level's when there is none.
-    SessionKey* key = (SessionKey*)LookupLevelInfo((g_saveData->episodeIndex << 8) | g_saveData->levelIndex);
+    SessionKey* key = (SessionKey*)LookupLevelInfo(LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex));
     if (key == 0) {
         key = (SessionKey*)&g_titleLevelKey;
     }
@@ -1079,9 +1060,9 @@ void ResumeAtSavedLevel(void)
         // Already in the saved level with no time played: once no fade runs, restore the sound
         // options, stop the animations of object 0x494 and resume play.
         if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
-            SilenceVolumeChannel3(g_saveData->optionFlags & SOUND_OPTION_MUSIC_OFF);
-            ApplySoundOptionFlag(g_saveData->optionFlags & SOUND_OPTION_MONO);
-            Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, RESUME_ANIMATIONS_SEARCH, RESUME_ANIMATIONS_ID, 0);
+            SilenceVolumeChannel3(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
+            ApplySoundOptionFlag(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
+            Animation* animation = (Animation*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, 0);
             if (animation != 0) {
                 PlayerListWalk walk((AnimationPlayerList*)animation->players);
                 for (void* player = walk.Next(); player != 0; player = walk.Next()) {
@@ -1225,9 +1206,6 @@ s32 GetMaxLuckyCharms(void)
     return SLY_MAX_LUCKY_CHARMS;
 }
 
-// The level index of an episode's hub, in GameProgress::levelIndex.
-#define EPISODE_HUB_LEVEL_INDEX 1
-
 // Takes a life when Sly dies, then restarts play:
 // - in a hub (entry 1 of an episode), the hub reloads at the point Sly arrived at, even on the
 //   last life; a count below 0 goes back to 5 when the hub is entered (EnterLevel);
@@ -1244,7 +1222,7 @@ void LoseLife(void)
     // the streamed voice line holding the lock.
     PopActiveSequenceElement(g_currentWorld);
     StopLockedStreamVoice();
-    if (g_saveData->levelIndex == EPISODE_HUB_LEVEL_INDEX) {
+    if (g_saveData->levelIndex == LEVEL_INDEX_HUB) {
         FadeRequest reload;
         reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
         // g_loadedLevelKey is g_worldLoadRequest.current, the key of the level loaded last. Retail reads
@@ -1686,14 +1664,6 @@ void SetVertexBatchMode(VertexBatch* batch, u8* value)
     white = 0xFFFFFFFF;
     SetVertexColor(batch, &white);
 }
-
-// The VIF UNPACK formats the vertex packets use (the command's vn/vl bits).
-enum VifUnpackFormat {
-    VIF_UNPACK_V3_32 = 0x8,     // three floats
-    VIF_UNPACK_V4_32 = 0xC,     // four words
-    VIF_UNPACK_V4_16 = 0xD,     // four halfwords
-    VIF_UNPACK_V4_8 = 0xE,      // four bytes
-};
 
 // Where the vertex packets unpack into VU memory (quadword addresses): the header, and the first
 // vertex array after it.

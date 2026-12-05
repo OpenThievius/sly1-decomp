@@ -282,7 +282,7 @@ AnimationPlayer* FindAnimationPlayerByScope(Animation* self, BaseObject* key);
 void FindOrCreateAnimationPlayerAndSeek(void* self, BaseObject* key, s32 seekMode, s32 flags, void** out, f32 time, f32 speed);
 void* FindOrCreateSeekedAnimationPlayer(void* self, BaseObject* key, s32 seekMode, s32 flags, f32 time, f32 speed);
 void ReplaceAnimationPlayer(Animation* anim, BaseObject* owner, s32 flags, AnimationPlayer** out, f32 startTime, f32 speed);
-s32 HasAnimationEventKind19(Animation* self);
+s32 HasAnimationScreenFade(Animation* self);
 void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 start, Vec4* point, f32* outT, Vec4* outPos, Vec4* outDir);
 AnimEvent* FindAnimationMarkerEvent(Animation* self, s32 key);
 f32 GetAnimationMarkerTime(Animation* self, s32 key);

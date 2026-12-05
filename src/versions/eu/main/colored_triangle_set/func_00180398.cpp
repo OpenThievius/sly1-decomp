@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: CC0-1.0
-#define PAL_TRIANGLE_SCREEN_CENTER_Y (PAL_SCREEN_HEIGHT / 2)
-
 #include "pal_screen_element.h"
 // PAL's screen is 468.6 units high (PAL_SCREEN_HEIGHT, not 492.8): the centre, the clamp, the
 // visibility test and the frame's corners follow it, and points map onto its 256-line field
@@ -18,13 +16,13 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
         Vec4 screenPos;
         f32 screenX, screenY;
         ProjectPointToCamera(g_camera, &collider->worldPos, (f32*)&screenPos);
-        screenX = ClampHelper::Of(screenPos.x * TRIANGLE_SCREEN_CENTER_X + TRIANGLE_SCREEN_CENTER_X, 10.0f, TRIANGLE_SCREEN_WIDTH - 10.0f);
-        matrix[12] = (1.0f - progress) * TRIANGLE_SCREEN_CENTER_X + progress * screenX;
-        screenY = ClampHelper::Of(screenPos.y * -PAL_TRIANGLE_SCREEN_CENTER_Y + PAL_TRIANGLE_SCREEN_CENTER_Y, 16.0f, PAL_SCREEN_HEIGHT - 16.0f);
-        matrix[13] = (1.0f - progress) * PAL_TRIANGLE_SCREEN_CENTER_Y + progress * screenY;
+        screenX = ClampHelper::Of(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
+        matrix[12] = (1.0f - progress) * SCREEN_CENTER_X + progress * screenX;
+        screenY = ClampHelper::Of(screenPos.y * -PAL_SCREEN_CENTER_Y + PAL_SCREEN_CENTER_Y, 16.0f, PAL_SCREEN_HEIGHT - 16.0f);
+        matrix[13] = (1.0f - progress) * PAL_SCREEN_CENTER_Y + progress * screenY;
     } else {
-        matrix[12] = TRIANGLE_SCREEN_CENTER_X;
-        matrix[13] = PAL_TRIANGLE_SCREEN_CENTER_Y;
+        matrix[12] = SCREEN_CENTER_X;
+        matrix[13] = PAL_SCREEN_CENTER_Y;
     }
     {
         BlendColor base;
@@ -65,7 +63,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
                         point.v = *(Quad128*)&self->points[*corner];
                         projected.v = TransformVector4(matrix, point.v);
                         AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(projected.f[0]), PalScreenToGs::Y(projected.f[1]), 0, 0);
-                        visible = visible || 0.0f < projected.f[0] || projected.f[0] < TRIANGLE_SCREEN_WIDTH || 0.0f < projected.f[1] || projected.f[1] < PAL_SCREEN_HEIGHT;
+                        visible = visible || 0.0f < projected.f[0] || projected.f[0] < SCREEN_WIDTH || 0.0f < projected.f[1] || projected.f[1] < PAL_SCREEN_HEIGHT;
                     }
                 }
             }
@@ -81,9 +79,9 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
             AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&base);
             AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(0.0f), PalScreenToGs::Y(0.0f), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMin.f[0]), PalScreenToGs::Y(boundsMin.f[1]), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(TRIANGLE_SCREEN_WIDTH), PalScreenToGs::Y(0.0f), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(0.0f), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMax.f[0]), PalScreenToGs::Y(boundsMin.f[1]), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(TRIANGLE_SCREEN_WIDTH), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), 0, 0);
+            AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMax.f[0]), PalScreenToGs::Y(boundsMax.f[1]), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(0.0f), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), 0, 0);
             AddGifXyzfEntry(&g_gsPacketWriter, PalScreenToGs::X(boundsMin.f[0]), PalScreenToGs::Y(boundsMax.f[1]), 0, 0);

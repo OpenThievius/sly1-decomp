@@ -62,8 +62,8 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
                 for (s32 i = start; i < queue->entryCount; i++) {
                     QueueEntry* entry = &((QueueEntry*)queue->buffer)[i];
                     if (entry->kind == 1) {
-                        BaseObject* object = FindFirstObjectById(queue->world, 0x104, entry->id, (void*)queue->lastFoundObject);
-                        if (object != 0 && IsObjectOfKind(object, 0x74)) {
+                        BaseObject* object = FindFirstObjectById(queue->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, (void*)queue->lastFoundObject);
+                        if (object != 0 && IsObjectOfKind(object, CLASS_ARRIVAL_POINT)) {
                             StartLevelFade(&g_loadedLevelKey, object->id, SCREEN_FADE_STYLE_SLOW);
                             ClearPadPressedBits(&g_padRecord, PAD_BUTTON_START);
                             break;
@@ -170,7 +170,7 @@ held:
     }
     UpdatePowerUps(self, pad);
     if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
-        PadRecord* routedPad = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
+        PadRecord* routedPad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = (StepSequence*)((BinocucomScreen_eu*)&g_binocucomScreen)->sequence;
         if (seq != 0 && seq->state == 3 && seq->buttonSkipBlocked == 0 && (routedPad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *(s32*)seq->playedSlot != 0) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
@@ -407,7 +407,7 @@ held:
             if (pad->buttons & PAD_BUTTON_CIRCLE) {
                 break;
             }
-            if (g_padSelectFlags & 1) {
+            if (g_padSelectFlags & PAD_SELECT_MENU) {
                 break;
             }
             state = ChoosePlayerNextState(self);

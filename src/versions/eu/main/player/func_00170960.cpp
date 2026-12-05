@@ -7,7 +7,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
     HandleSwitchedColliderNotification(self, kind, msg);
     switch (kind) {
     // An animation player ended: queue the state that follows the finished clip.
-    case PLAYER_NOTIFY_ANIM_ENDED:
+    case OBJECT_NOTIFY_ANIMATION_ENDED:
         if ((void*)msg == self->caneAnimPlayer) {
             self->pendingFlags |= PLAYER_PENDING_CANE_MODE;
             if (self->caneMode == PLAYER_CANE_MODE_CLIMB_GRAB) {
@@ -60,7 +60,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         break;
     // Kind 7 from the state clip [inference: it looped]: the eight-way blend picks its half again.
-    case PLAYER_NOTIFY_ANIM_LOOPED:
+    case OBJECT_NOTIFY_ANIMATION_LOOPED:
         if ((void*)msg == self->stateAnimPlayer) {
             switch (self->state) {
             case PLAYER_STATE_WALK_EIGHT_WAY:
@@ -71,7 +71,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         break;
     // An animation marker of one of Sly's clips.
-    case PLAYER_NOTIFY_ANIM_MARKER: {
+    case OBJECT_NOTIFY_ANIMATION_MARKER: {
         PlayerNoticePlayer* animPlayer = (PlayerNoticePlayer*)msg->source;
         if (animPlayer != (void*)self->stateAnimPlayer && animPlayer != (void*)self->caneAnimPlayer) {
             void* walker = self->stateWalker;
@@ -210,7 +210,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         break;
     }
     // Entered or timeLeft a containing collider.
-    case PLAYER_NOTIFY_ENTERED_COLLIDER:
+    case OBJECT_NOTIFY_CONTACT_BEGAN:
         if (msg->obj == self) {
             self->containingCollider = (Collider*)msg->source;
             for (u32 slot = 0; slot < 8; slot++) {
@@ -218,13 +218,13 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             }
         }
         break;
-    case PLAYER_NOTIFY_LEFT_COLLIDER:
+    case OBJECT_NOTIFY_CONTACT_ENDED:
         if (msg->obj == self && msg->source == self->containingCollider) {
             self->containingCollider = 0;
         }
         break;
     // The object Sly holds (hook, path, spire or rail) goes away: drop him.
-    case PLAYER_NOTIFY_OBJECT_GONE: {
+    case OBJECT_NOTIFY_DETACHED: {
         void* held;
         // Written with gotos: retail tests the rail's track in a block of its own after the shared
         // test of the others; returns or a structured switch reorder the blocks.

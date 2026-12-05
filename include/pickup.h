@@ -13,17 +13,7 @@
 #ifndef PICKUP_H
 #define PICKUP_H
 
-// The pickups' class ids (IsObjectOfKind, GatherFreePickups, ScatterPickups).
-enum PickupClass {
-    PICKUP_CLASS_PICKUP = 0x55,         // the base class
-    PICKUP_CLASS_LUCKY_CHARM = 0x56,
-    PICKUP_CLASS_EXTRA_LIFE = 0x57,
-    PICKUP_CLASS_COIN = 0x58,
-    PICKUP_CLASS_TREASURE_KEY = 0x59,
-    PICKUP_CLASS_SPRINT_HOURGLASS = 0x5A,
-    PICKUP_CLASS_NITRO = 0x5B,          // [inference: the Cooper Van races' nitro]
-};
-
+#include "class_id.h"
 #include "placed_object.h"
 struct Camera;
 struct Pickup;

@@ -2,11 +2,10 @@
 #include "pal_screen_element.h"
 // PAL: sets up the 69 ring elements (PalHeldItemSparkle: fields 0x310 further on, tail 0x520 further on).
 
-// PAL's arc: 69 points down a half circle of radius 63.15, and the screen's y mapped by 0.5462963
-// from 1920 (the later PAL definitions of this file use these too).
+// PAL's arc: 69 points down a half circle of radius 63.15 (the later PAL definitions of this file
+// use these too).
 #define PAL_ARC_POINT_COUNT 69
 #define PAL_ARC_RADIUS 63.152542f
-#define PAL_GIF_SCREEN_Y(y) ((s32)(((y) * 0.5462963f + 1920.0f) * 16.0f))
 
 // PAL's own definitions of the directory, on PAL's layout.
 void InitArcPoints(PalHeldItemSparkle* self, s32 kind);

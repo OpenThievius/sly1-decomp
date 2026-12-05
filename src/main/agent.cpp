@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
 #include "assist_controller.h"
 #include "game_clock.h"
 #include "object_event.h"
@@ -56,47 +57,11 @@
 #include "functions/script_machine.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
-
-// Collider::colliderFlags bits this file uses (see collider.h and collider.cpp's ColliderFlagBit).
-#define AGENT_FLAG_NIBBLE36_MASK ((u64)0xF0 << 32)          // the 4-bit field at bits 36-39
-#define AGENT_FLAG_NIBBLE36_TWO ((u64)1 << 37)              // that field set to 2
-#define AGENT_FLAG_ATTACK_VOLUME ((u64)1 << 43)             // an attack volume, as player.cpp's COLLIDER_FLAG_ATTACK_VOLUME
-#define AGENT_FLAG_TREE_FREE ((u64)1 << 55)                 // free, and so are all its children
-
-// The class ids the agent looks for (IsObjectOfKind, FindFirstObjectByIdGathered).
-#define AGENT_CLASS_SWITCHED_COLLIDER 0x05  // switched_collider.h: guards and the other classes under it
-#define AGENT_CLASS_OBJECT_CYCLER 0x40      // object_cycler.h
-#define AGENT_CLASS_OBJECT_GATHERER 0x41    // object_gatherer.h
-#define AGENT_CLASS_OBJECT_POOL 0x8C        // object_pool.h
-
-// BaseObjectDescriptor::flags bits (as effect.cpp names them).
-#define AGENT_CLASS_FLAG_PLACED 0x01    // a placed object, with a world position [inference]
-#define AGENT_CLASS_FLAG_COLLIDER 0x02  // a collider
-#define AGENT_CLASS_FLAG_MOVING 0x80    // moves, so it can push
-
-// How the agent's links are looked up: in its own group, unattached objects included.
-#define AGENT_LINK_SEARCH (OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED)
-
-// The largest float: a deadline that never comes.
-#define AGENT_TIME_NEVER 3.4028235e+38f
+#include "math_constants.h"
 
 // PlacedObject::flags bits 30 and 31 as the patrol sees them: bit 30 alone pauses it.
 #define AGENT_PATROL_PAUSE_BITS 0xC0000000
 #define AGENT_PATROL_PAUSED 0x40000000
-
-// The script event a state change raises (ChangeAgentState), with two arguments.
-#define AGENT_EVENT_STATE_CHANGED 15
-
-// The notification kinds HandleAgentNotification acts on (the kind argument of slot
-// sendNotification).
-enum AgentNoticeKind {
-    AGENT_NOTICE_PLAYER_ENDED = 5,              // msg is the animation player that ended
-    AGENT_NOTICE_CONTACT_BEGAN = 0xA,
-    AGENT_NOTICE_ANIMATION_MARKER = 0x13,       // a marker of a clip's player (msg->code)
-    AGENT_NOTICE_ANIMATION_OBJECT = 0x15,       // a clip reached an object (ANIM_EVENT_OBJECT_CALLBACK)
-    AGENT_NOTICE_STATE_OBJECT_CHANGED = 0x16,   // a listened-to object changed state (msg->code)
-    AGENT_NOTICE_HIT = 0x17,                    // something was hit (HandleAgentObjectEvent and other hit handlers)
-};
 
 // Agent::requestBits: what ApplyPendingAgentChanges does at the next update.
 enum AgentRequestBit {
@@ -173,7 +138,7 @@ void InitAgent(Agent* self)
     f32 attackRange = 300.0f;
     self->state = AGENT_STATE_NONE;
     self->pathGraphId = -1;
-    self->colliderFlags = (self->colliderFlags & ~AGENT_FLAG_NIBBLE36_MASK) | AGENT_FLAG_NIBBLE36_TWO;
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
     self->attackRangeMax = attackRange;
     self->attackCooldownMin = 0.2f;
     self->attackCooldownMax = 0.5f;
@@ -194,13 +159,13 @@ void InitAgent(Agent* self)
     s32 on = 1;
     s32 none = -1;
     self->defeatedFlagIndex = flagIndex;
-    self->colliderFlags = (self->colliderFlags & ~AGENT_FLAG_NIBBLE36_MASK) | AGENT_FLAG_NIBBLE36_TWO;
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
     self->usesStartPhase = on;
     self->secondaryTargetKey = none;
     self->chaseTurnCoefficients[0] = one;
     self->coinDropCount = none;
     SetSwitchedColliderEnabled(self, 0);
-    f32 never = AGENT_TIME_NEVER;
+    f32 never = TIME_NEVER;
     self->gravityScale = 1.5f;
     self->startPhase = -1.0f;   // negative: a random start phase
     self->leapFractionRange = one;
@@ -254,7 +219,7 @@ void PostLoadAgent(Agent* self)
     }
     if (self->hasMemberGroupId != 0) {
         if (self->memberGroupId != -1) {
-            self->memberGroup = FindFirstObjectById(self->world, AGENT_LINK_SEARCH, self->memberGroupId, self);
+            self->memberGroup = FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, self->memberGroupId, self);
         }
     } else {
         FindOrBuildMemberGroup((void**)&self->memberGroup, self);
@@ -297,20 +262,20 @@ void StartAgent(Agent* self)
     // attack uses them.
     for (s32 j = 0; j < self->attackPartCount; j++) {
         AgentMeshKey* key = &self->attackParts[j];
-        Collider* part = (Collider*)FindFirstObjectById(self->world, AGENT_LINK_SEARCH, key->key, self);
+        Collider* part = (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, key->key, self);
         key->obj = part;
         if (part != 0) {
-            part->colliderFlags |= AGENT_FLAG_ATTACK_VOLUME;
+            part->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
             ((Collider*)key->obj)->desc->removeFromParent((Collider*)key->obj);
         }
     }
     // The projectile pool: by its id, or the first object pool gathered.
     if (self->hasProjectilePoolId != 0) {
         if (self->projectilePoolId != -1) {
-            self->projectilePool = (ObjectPool*)FindFirstObjectById(self->world, AGENT_LINK_SEARCH, self->projectilePoolId, self);
+            self->projectilePool = (ObjectPool*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, self->projectilePoolId, self);
         }
     } else {
-        self->projectilePool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, AGENT_LINK_SEARCH, AGENT_CLASS_OBJECT_POOL, self);
+        self->projectilePool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, CLASS_OBJECT_POOL, self);
     }
     SetTurningColliderGravityScale(self, self->gravityScale);
     ChangeAgentState(self, AGENT_STATE_DECIDE, 0);
@@ -334,7 +299,7 @@ s32 TestAgentMayContact(Agent* self, Collider* other)
         }
     }
     if (self->state == AGENT_STATE_DEFEATED) {
-        if ((other->colliderFlags & AGENT_FLAG_TREE_FREE) == 0) {
+        if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) == 0) {
             return 1;
         }
     }
@@ -370,10 +335,10 @@ void UnregisterAgent(Agent* self)
     self->pathValid = 0;
     self->nextAttackTime = 0;
     self->arrivalTime = 0;
-    self->searchEndTime = AGENT_TIME_NEVER;
-    self->alertReactTime = AGENT_TIME_NEVER;
-    self->tauntTime = AGENT_TIME_NEVER;
-    self->loseTargetTime = AGENT_TIME_NEVER;
+    self->searchEndTime = TIME_NEVER;
+    self->alertReactTime = TIME_NEVER;
+    self->tauntTime = TIME_NEVER;
+    self->loseTargetTime = TIME_NEVER;
 
 }
 
@@ -928,15 +893,15 @@ s32 HasAgentReachedPathEnd(Agent* self)
 s32 IsAgentPathBlocker(void* context, Collider* candidate)
 {
     // An attack volume counts only when it can be pushed.
-    if ((candidate->colliderFlags & AGENT_FLAG_ATTACK_VOLUME) != 0) {
-        if ((candidate->desc->flags & AGENT_CLASS_FLAG_MOVING) == 0)
+    if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0) {
+        if ((candidate->desc->flags & CLASS_FLAG_ATTACHED_SET) == 0)
             return 0;
         if (candidate->pushFactor == 0.0f)
             return 0;
     }
     // Guards and the other switched colliders, object cyclers and gatherers are not ground.
-    if (IsObjectOfKind(candidate->root, AGENT_CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(candidate->root, AGENT_CLASS_OBJECT_CYCLER) != 0
-        || IsObjectOfKind(candidate->root, AGENT_CLASS_OBJECT_GATHERER) != 0)
+    if (IsObjectOfKind(candidate->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(candidate->root, CLASS_OBJECT_CYCLER) != 0
+        || IsObjectOfKind(candidate->root, CLASS_OBJECT_GATHERER) != 0)
         return 0;
     return 1;
 }
@@ -1217,7 +1182,7 @@ void UpdateAgentState(Agent* self)
 
 // Moves the agent to a new state: drops a pending change request, calls the leave and enter slots
 // (91 and 92) around storing the state and the time it began, and tells the script
-// (AGENT_EVENT_STATE_CHANGED) the old and new state. context goes to both slots (a clip to play).
+// (SCRIPT_EVENT_AGENT_STATE_CHANGED) the old and new state. context goes to both slots (a clip to play).
 void ChangeAgentState(Agent* self, s32 state, void* context)
 {
     self->requestBits &= ~AGENT_REQUEST_CHANGE_STATE;
@@ -1230,7 +1195,7 @@ void ChangeAgentState(Agent* self, s32 state, void* context)
     StateChangeArgs args;
     args.oldSlot = &oldState;
     args.stateSlot = &self->state;
-    TriggerScriptEvent(self, AGENT_EVENT_STATE_CHANGED, 2, &args);
+    TriggerScriptEvent(self, SCRIPT_EVENT_AGENT_STATE_CHANGED, 2, &args);
 }
 
 // Forces a state (from the script): -1 releases the forced state, any other state holds it (no
@@ -1298,7 +1263,7 @@ void LeaveAgentState(Agent* self, s32 nextState)
         self->contactsDisabled = 0;
         break;
     case AGENT_STATE_LOSE_TARGET:
-        self->loseTargetTime = AGENT_TIME_NEVER;
+        self->loseTargetTime = TIME_NEVER;
         break;
     }
     if (self->statePlayer != 0) {
@@ -1401,14 +1366,14 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         self->hitsLeft--;
         break;
     case AGENT_STATE_SEARCH:
-        self->searchEndTime = AGENT_TIME_NEVER;
+        self->searchEndTime = TIME_NEVER;
         SetAgentFacingAngles(self, self->searchHeading, 0.0f);
         break;
     case AGENT_STATE_NOTICE:
-        self->alertReactTime = AGENT_TIME_NEVER;
+        self->alertReactTime = TIME_NEVER;
         break;
     case AGENT_STATE_TAUNT:
-        self->tauntTime = AGENT_TIME_NEVER;
+        self->tauntTime = TIME_NEVER;
         break;
     }
 
@@ -1489,14 +1454,14 @@ s32 GetGuardSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE
 // Slot 45 of the agent, an object event on it: ignored while requests are blocked or when it comes
 // from its own projectile; otherwise the generic handler runs. When a damaging hit lands, the agent
 // turns with the push, is hurt (hits left) or defeated, tells its member group where it was hit and
-// which way it is pushed and sends itself AGENT_NOTICE_HIT.
+// which way it is pushed and sends itself OBJECT_NOTIFY_HIT.
 s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
 {
     SlotMessage msg;
     if (self->requestsBlocked != 0) {
         return 1;
     }
-    if (self->projectilePool != 0 && (ev->source->desc->flags & AGENT_CLASS_FLAG_COLLIDER) != 0 && IsObjectInPool(self->projectilePool, (Collider*)ev->source) != 0) {
+    if (self->projectilePool != 0 && (ev->source->desc->flags & CLASS_FLAG_COLLIDER) != 0 && IsObjectInPool(self->projectilePool, (Collider*)ev->source) != 0) {
         return 1;
     }
     s32 handled = HandleObjectEvent(self, ev);
@@ -1529,7 +1494,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
         msg.kind = 6;   // the hit message [inference]
         Vu0::Q(msg.vb) = Vu0::Q(self->worldPos);
         msg.vb.z = ev->pos.z;
-        if (ev->source != 0 && (ev->source->desc->flags & AGENT_CLASS_FLAG_PLACED) != 0) {
+        if (ev->source != 0 && (ev->source->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
             Vu0::Q(msg.va) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)), Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos))));
         } else {
             Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
@@ -1538,17 +1503,9 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
     }
     ((HitNotice*)&msg)->receiver = self;
     ((HitNotice*)&msg)->source = ev->source;
-    self->desc->sendNotification(self, AGENT_NOTICE_HIT, &msg);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &msg);
     return handled;
 }
-
-// BaseObjectDescriptor::flags bits this part of the file tests: each marks a class and all its
-// subclasses (config/us/classes.tsv's flags column).
-enum AgentClassFlag {
-    CLASS_FLAG_COLLIDER = 0x2,              // class 0x03 (g_colliderClass) and below
-    CLASS_FLAG_SWITCHED_COLLIDER = 0x8,     // class 0x05 (g_switchedColliderClass) and below
-    CLASS_FLAG_CHILD_GROUP_OBJECT = 0x20,   // class 0x3B (g_childGroupObjectClass) and 0x3C to 0x3F
-};
 
 // A guard's answer to its squad's search poll (slot answerSearchPoll, AreGuardSquadMembersDoneSearching).
 enum AgentSearchAnswer {
@@ -1595,7 +1552,7 @@ s32 ApplyHitToAgent(Agent* self, HitRequest* req)
         event.attackMask = req->kind;
     } else if (event.source == 0) {
         event.attackMask = ATTACK_KIND_CANE;
-    } else if (event.source->desc->flags & CLASS_FLAG_CHILD_GROUP_OBJECT) {
+    } else if (event.source->desc->flags & CLASS_FLAG_CHILD_GROUP) {
         event.attackMask = ATTACK_KIND_PROJECTILE;
     } else {
         event.attackMask = ATTACK_KIND_CANE;
@@ -1622,7 +1579,7 @@ void ApplyPendingAgentChanges(Agent* self)
                 self->statePlayer = 0;
             } else {
                 self->statePlayer->time = self->statePlayer->anim->length;
-                self->statePlayer->delay = 3.4028235e+38f;  // never resumes
+                self->statePlayer->delay = F32_MAX;  // never resumes
             }
         }
         self->requestBits &= ~AGENT_REQUEST_END_STATE_CLIP;
@@ -1662,7 +1619,7 @@ void SteerAgentAlongPath(Agent* self)
     // Face the direction of travel and take the heading velocity from the launch.
     if (1.0f < speed) {
         f32 heading = ArctangentOfRatio(toTarget.y, toTarget.x);
-        if (self->leapSpan < 0.0f) heading += 3.14159265f;
+        if (self->leapSpan < 0.0f) heading += PI;
         SetAgentFacingAngles(self, heading, 0.0f);
         // The -1 splat is also stored to a stack slot, dead in the C but needed for the match:
         // without it the function differs.
@@ -1731,7 +1688,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     HandleSwitchedColliderNotification(self, kind, msg);
     switch (kind) {
     // An animation player ended: the state clip's end is acted on at the next update.
-    case AGENT_NOTICE_PLAYER_ENDED:
+    case OBJECT_NOTIFY_ANIMATION_ENDED:
         if ((void*)msg == self->statePlayer) {
             self->requestBits |= AGENT_REQUEST_END_STATE_CLIP;
         } else if ((void*)msg == self->mainPlayer) {
@@ -1740,7 +1697,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         break;
     // The patrol reached an object with an action: take it and switch to the patrol action. The
     // squad's first such group gets state 1, the others 2 [inference: one group acts at a time].
-    case AGENT_NOTICE_ANIMATION_OBJECT: {
+    case OBJECT_NOTIFY_ANIMATION_OBJECT: {
         if (msg->source != self->mainPlayer) {
             break;
         }
@@ -1765,7 +1722,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     }
     // The action object changed state: 2 starts its animation, 0 sends the guard back to its
     // patrol.
-    case AGENT_NOTICE_STATE_OBJECT_CHANGED:
+    case OBJECT_NOTIFY_STATE_CHANGED:
         if (msg->source != self->stateObject) {
             break;
         }
@@ -1782,7 +1739,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         }
         break;
     // A marker of the state clip.
-    case AGENT_NOTICE_ANIMATION_MARKER: {
+    case OBJECT_NOTIFY_ANIMATION_MARKER: {
         AnimationPlayer* player = (AnimationPlayer*)msg->source;
         Animation* anim = player->anim;
         if (player != self->statePlayer) {
@@ -1900,7 +1857,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         break;
     }
     // A contact began while the loop back is armed: the leap has landed, restart the clip.
-    case AGENT_NOTICE_CONTACT_BEGAN:
+    case OBJECT_NOTIFY_CONTACT_BEGAN:
         if (msg->obj == self && self->loopBackArmed != 0) {
             ((AgentSlotFn)self->desc08()->restartClip)(self);
         }
@@ -1908,7 +1865,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
     // The target was hit on the guards' side: the guards nearer to it taunt sooner, the nearest
     // after tauntDelayMin, the others spread up to tauntDelayMax. Only colliders count as either
     // side.
-    case AGENT_NOTICE_HIT: {
+    case OBJECT_NOTIFY_HIT: {
         Collider* mine = (((Collider*)msg->source)->desc->flags & CLASS_FLAG_COLLIDER) ? (Collider*)msg->source : 0;
         Collider* other = (((Collider*)msg->obj)->desc->flags & CLASS_FLAG_COLLIDER) ? (Collider*)msg->obj : 0;
         if (TestAgentTargetContact(self, (s32)mine, other) == 0) {
@@ -1919,7 +1876,7 @@ void HandleAgentNotification(Agent* self, s32 kind, AgentNotification* msg)
         f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(mine->worldPos))));
         s32 count = 0;
         s32 nearer = 0;
-        s32 n = GatherObjectsById(self->world, 5, 8, 0, 0x20, found);
+        s32 n = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, 8, 0, 0x20, found);
         for (s32 i = 0; i < n; i++) {
             Agent* mate = (Agent*)found[i];
             if (mate == self) {
@@ -2062,7 +2019,7 @@ void AddAgentExtraClip(Agent* self, s32 mask, s32 id)
 // and prepares it for this agent (disabled, tracks moved to the end, started); returns it or 0.
 void* ResolveAgentClip(Agent* self, s32 id)
 {
-    Animation* clip = (Animation*)FindFirstObjectById(self->world, 0x101, id, self->copySource);
+    Animation* clip = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, id, self->copySource);
     if (clip != 0) {
         clip->enabled = 0;
         MoveObjectAnimationTrackToEnd(clip, self);
@@ -2119,7 +2076,7 @@ void ResolveAgentSecondaryClips(Agent* self)
     for (s32 i = 0; i < AGENT_CLIP_SLOT_COUNT; i++) {
         IdObjectSlot* slot = &self->secondaryClips[i];
         if (slot->id != -1) {
-            void* clip = FindFirstObjectById(self->world, 0x101, slot->id, self);
+            void* clip = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, slot->id, self);
             slot->obj = clip;
             if (clip != 0) ResolveAndStartObject((BaseObject*)clip);
         }
@@ -2215,9 +2172,9 @@ void PickAgentSecondaryTarget(Agent* self)
     // Lead each position by its horizontal velocity over g_agentLeadTime. The lead time's splat
     // is stored to leadSplat again in the loop: dead in the C but needed for the match (without
     // it the code differs).
-    s32 n = GatherObjectsByMode(self->world, 5, self->secondaryTargetKey, 0, 0x20, found);
+    s32 n = GatherObjectsByMode(self->world, OBJECT_SEARCH_WORLD, self->secondaryTargetKey, 0, 0x20, found);
     PlacedObject* pick = 0;
-    f32 bestDistSq = 3.40282347e+38f;
+    f32 bestDistSq = F32_MAX;
     vel = self->velocity;
     vel.z = 0.0f;
     Vu0::Vec leadTime;
@@ -2288,7 +2245,7 @@ void ClampAgentContactLimit(Agent* self, s32 flags, ContactLimit* out)
 }
 
 // Script built-in: sets the attack angle limit from degrees (stored in radians, times pi/180).
-void SetAgentAttackAngleDegrees(Agent* self, f32 degrees) { self->attackAngleLimit = degrees * 0.017453294f; }
+void SetAgentAttackAngleDegrees(Agent* self, f32 degrees) { self->attackAngleLimit = degrees * RADIANS_PER_DEGREE; }
 
 // Script built-in: hands a state trigger to the agent's squad.
 void AddAgentStateTrigger(Agent* self, StateTrigger* trigger)
@@ -2322,7 +2279,7 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceRef
         if (other->parent != 0) {
             return;
         }
-        if (IsObjectOfKind(other, 0x4C) == 0) {
+        if (IsObjectOfKind(other, CLASS_COUNTED_COLLIDER) == 0) {
             return;
         }
     }
@@ -2332,7 +2289,7 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceRef
             // A sphere collider (flag bit 40) against the part's whole face tree, else the
             // faces the broad phase found. (The part is re-read from attackPart at each use: a
             // Collider* local of it changes the code.)
-            if (other->colliderFlags & 0x10000000000ULL) {
+            if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
                 Collider* part = (Collider*)attackPart->obj;
                 AddMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.count,
                               (FaceRef*)part->tree.nodes, 0, (PooledContact**)&self->attackContacts);
@@ -2348,7 +2305,7 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceRef
 void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other)
 {
     other->desc02()->setVelocity(other, &self->launchVelocity);
-    if (IsObjectOfKind(other, 7) != 0) {
+    if (IsObjectOfKind(other, CLASS_PLAYER) != 0) {
         SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
     }
 }
@@ -2434,7 +2391,7 @@ void DeliverAgentAttackHits(Agent* self)
                 Collider* part = other->part;
                 HitRequest request;
                 Vec4 vel;
-                if (IsObjectOfKind(part, 5) != 0) {
+                if (IsObjectOfKind(part, CLASS_SWITCHED_COLLIDER) != 0) {
                     InitHitRequest(&request, attackPart->messageKind, self);
                     // A knockdown from a flying agent launches with no velocity; a knockback (or a
                     // walking agent's knockdown) launches along the part's motion, boosted, limited
@@ -2518,7 +2475,7 @@ s32 CanAgentSeeTarget(void)
 s32 IsPlayerHiddenFromAgent(Agent* self)
 {
     Player* player = (Player*)self->desc08()->selectTarget(self);
-    if (IsObjectOfKind(player, 7) == 0) {
+    if (IsObjectOfKind(player, CLASS_PLAYER) == 0) {
         return 0;
     }
     if (player->state != PLAYER_STATE_CONTEXT) {
@@ -2585,7 +2542,7 @@ enum { GUARD_SQUAD_LIST_CAPACITY = 16 };
 // StartAgent calls it.
 void* CreateGuardSquad(void* world)
 {
-    void* squad = CreateTypedRecord(0x89, world, 0, 0x436, -1);
+    void* squad = CreateTypedRecord(CLASS_GUARD_SQUAD, world, 0, 0x436, -1);
     AppendQueuedCall(g_currentWorld, (void*)GroupAnimationEventObjects, squad, 0, 0);
     return squad;
 }
@@ -2779,7 +2736,7 @@ s32 ChooseGuardSquadState(GuardSquad* self)
         // member is of class 9.
         if (self->targetSeen != 0) {
             for (i = 0; i < self->members.count; i++) {
-                if (IsObjectOfKind(self->members.found[i], 9) == 0) {
+                if (IsObjectOfKind(self->members.found[i], CLASS_FLASHLIGHT_AGENT) == 0) {
                     break;
                 }
             }
@@ -2945,7 +2902,7 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
     while (i < MinOfCounts(self->members.count, self->searchSpots.count)) {
         Agent* member = self->members.found[i];
         s32 best = -1;
-        f32 bestDist = 3.4028235e+38f;
+        f32 bestDist = F32_MAX;
         for (s32 j = 0; j < self->searchSpots.count; j++) {
             if (taken[j] == 0) {
                 GetObjectWorldPosition(self->searchSpots.found[j], &pos);
@@ -2971,7 +2928,7 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
     if (i != self->members.count) {
         f32 memberCount = (f32)self->members.count;
         f32 radius = memberCount * g_guardSquadSearchSpacing[0] * 0.15915494f;  // 1 / (2 pi)
-        f32 step = 6.2831855f / memberCount;
+        f32 step = TWO_PI / memberCount;
         PlacedObject* target = (PlacedObject*)GetGuardSquadTarget(self);
         f32 heading;
         if (target != 0) {

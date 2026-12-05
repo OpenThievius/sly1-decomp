@@ -30,6 +30,7 @@
 #include "functions/world.h"
 #include "functions/zone_collider.h"
 #include "functions/warp_menu.h"
+#include "math_constants.h"
 
 struct RangeSlot {
     u8 pad00[0x18];
@@ -69,11 +70,8 @@ extern "C" f32 Tangent(f32 x);
 // ModelPart::flags: the kinds of range record link (AnimRecord::kind) that reach the part.
 #define MODEL_PART_RANGE_KIND_2 0x1
 #define MODEL_PART_RANGE_KIND_3 0x2
-// A degree angle times this is half the angle in radians (pi / 360).
-#define DEGREES_TO_HALF_RADIANS 0.00872664712f
 // The range record packet: the uniforms (six quadwords of 32-bit words) at VU1 address 0x16 and
 // the linked mesh's data at 0x1C, then the range microprogram.
-#define VIF_UNPACK_V4_32 0xC
 #define RANGE_VU_UNIFORMS 0x16
 #define RANGE_VU_UNIFORM_QUADS 6
 #define RANGE_VU_MESH 0x1C
@@ -260,7 +258,7 @@ void StoreRangeRecordOuter(RangeRecord* self, f32 distance)
 // inner and outer distances; invalidates the packet.
 void ScaleRangeRecordByAngle(RangeRecord* self, f32 angle)
 {
-    f32 halfTangent = Tangent(angle * DEGREES_TO_HALF_RADIANS);
+    f32 halfTangent = Tangent(angle * HALF_RADIANS_PER_DEGREE);
     self->nearRange = halfTangent * self->innerDistance;
     self->farRange = halfTangent * self->outerDistance;
     InvalidateRangeRecordPacket(self);
@@ -396,8 +394,8 @@ void BuildRangeRecordPacket(RangeRecord* self)
                 projection.m[1][1] = scale;
                 projection.m[3][0] = half;
                 projection.m[3][1] = half;
-                uniforms->nearZ = -3.40282347e+38f;
-                uniforms->farZ = 3.40282347e+38f;
+                uniforms->nearZ = -F32_MAX;
+                uniforms->farZ = F32_MAX;
                 uniforms->clipZ = self->innerDistance - g_rangeRecordClipMargin;
             } else {
                 // The perspective from the apex, apexOffset behind the origin

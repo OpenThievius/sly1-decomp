@@ -2,12 +2,22 @@
 // US's screen in the GS's coordinates. The game lays the screen out in units, 640 across and 492.8
 // down; the GS draws it into a 640 by 224 field whose top left corner is at (1728, 1936) of the
 // GS's coordinate space (2048, its centre, less half the field), in 12.4 fixed point (16 to a
-// pixel). PAL's screen is other (pal_screen_element.h's PalScreenToGs). binocucom.cpp and
-// screen_element.cpp still hold copies of their own.
+// pixel). PAL's screen is other (pal_screen_element.h's PalScreenToGs).
 #ifndef SCREEN_TO_GS_H
 #define SCREEN_TO_GS_H
 
 #include "common.h"
+
+// The screen in layout units.
+#define SCREEN_WIDTH 640.0f
+#define SCREEN_HEIGHT 492.800018f
+#define SCREEN_CENTER_X 320.0f
+#define SCREEN_CENTER_Y 246.400009f
+
+// The GS's field in pixels: US's 224 lines, PAL's 256.
+#define GS_FIELD_WIDTH 640
+#define GS_FIELD_HEIGHT 224
+#define PAL_GS_FIELD_HEIGHT 256
 
 #define GS_FIELD_LEFT 1728.0f
 #define GS_FIELD_TOP 1936.0f

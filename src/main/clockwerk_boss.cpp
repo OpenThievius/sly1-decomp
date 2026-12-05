@@ -45,6 +45,7 @@
 #include "functions/world.h"
 #include "functions/world_contacts.h"
 #include "functions/anim_record.h"
+#include "math_constants.h"
 
 // Classes 0x1B, 0x4A and 0x4B (Clockwerk's head). Its .rodata is SetJetpackMode's FLT_MAX literal
 // at 0x24AFF4; its .data runs from 0x263AC0 to 0x263E34, in retail's order.
@@ -291,7 +292,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
         }
     }
     // The aiming reticle shows while Sly flies the jetpack (and pad select bit 1 is clear).
-    if (self == GetActiveSwitchedCollider() && (g_padSelectFlags & 2) == 0) {
+    if (self == GetActiveSwitchedCollider() && (g_padSelectFlags & PAD_SELECT_CONTROLS_ONLY) == 0) {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_SHOWN);
     } else {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
@@ -568,7 +569,7 @@ void ApplyJetpackHurtTint(Jetpack* self, void* camera, void* transform)
     f32 fadeClamped;
     u8 hurtColor[4];
 
-    if ((self->flags & (1ULL << 32)) != 0) return;
+    if ((self->flags & PLACED_FLAG_HIDDEN) != 0) return;
     *(u32*)hurtColor = JETPACK_HURT_COLOR;
     if (self->pulseActive != 0) {
         // The fade holds while the charm-hit clip runs, then runs on half speed.
@@ -606,8 +607,6 @@ s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind)
     return 0;
 }
 
-// The notification a receiver sends its listeners when a hit counts (a HitNotice).
-#define HIT_NOTICE_NOTIFICATION 0x17
 // What the steering rates are set to when a hit knocks the jetpack: straight up.
 #define JETPACK_KNOCK_RATE_X 0.0f
 #define JETPACK_KNOCK_RATE_Y 3.0f
@@ -643,14 +642,12 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
     HitNotice* notice = (HitNotice*)&anchor;
     notice->receiver = self;
     notice->source = request->source;
-    self->desc->sendNotification(self, HIT_NOTICE_NOTIFICATION, notice);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, notice);
     return 1;
 }
 
-// The notification an animation player sends for an event of its clip, and the jetpack's clips'
-// events: the window for Cross to end a charm hit opening and closing, and the moment Sly lets go
-// in the fall.
-#define ANIM_EVENT_NOTIFICATION 0x13
+// The jetpack's clips' events: the window for Cross to end a charm hit opening and closing, and
+// the moment Sly lets go in the fall.
 #define JETPACK_CLIP_EVENT_PRESS_WINDOW_OPEN 0x15E
 #define JETPACK_CLIP_EVENT_PRESS_WINDOW_CLOSE 0x15F
 #define JETPACK_CLIP_EVENT_RELEASE 0x467
@@ -659,7 +656,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
 // UpdateJetpack act on them), then runs the switched collider's own handler.
 void HandleJetpackNotification(Jetpack* self, s32 kind, MessageBody* message)
 {
-    if (kind == ANIM_EVENT_NOTIFICATION && (AnimationPlayer*)message->sourceId == self->modeAnimPlayer) {
+    if (kind == OBJECT_NOTIFY_ANIMATION_MARKER && (AnimationPlayer*)message->sourceId == self->modeAnimPlayer) {
         switch (message->code) {
         case JETPACK_CLIP_EVENT_PRESS_WINDOW_OPEN:
             self->pressArmed = 1;
@@ -709,11 +706,11 @@ void SetJetpackMode(Jetpack* self, s32 mode)
         break;
     case JETPACK_MODE_CHARM_HIT:
         clip = self->charmHitAnim;
-        self->pulseFadeStart = 3.4028235e+38f;
+        self->pulseFadeStart = F32_MAX;
         break;
     case JETPACK_MODE_FALL:
         clip = self->fallAnim;
-        self->pulseFadeStart = 3.4028235e+38f;
+        self->pulseFadeStart = F32_MAX;
         SetFollowObjects((PlacedObject*)self->follower, self, self);
         break;
     }
@@ -880,19 +877,16 @@ void ShowClockwerkBossBar(ClockwerkBoss* self)
     else g_gaugeBarElement.vt->hide(&g_gaugeBarElement);
 }
 
-// The script event Clockwerk's flying body and head send when a hit counts.
-#define CLOCKWERK_SCRIPT_EVENT_HIT 2
-
 // A hit on the flying Clockwerk (class slot handleObjectEvent): a projectile's event that hit the
 // object the script set (weakPoint) takes one away from his power meter, plays his hit animation
-// and sends CLOCKWERK_SCRIPT_EVENT_HIT. Always gives 1.
+// and sends SCRIPT_EVENT_ACTIVATED. Always gives 1.
 s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* event)
 {
     if (event->attackMask & ATTACK_KIND_PROJECTILE) {
         if (event->target == self->weakPoint) {
             DecrementGaugeCount(&g_gaugeBarElement);
             PlayClockwerkBossHitAnimation(self);
-            TriggerScriptEvent(self, CLOCKWERK_SCRIPT_EVENT_HIT, 0, 0);
+            TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
         }
     }
     return 1;
@@ -1029,7 +1023,7 @@ void ShowClockwerkHeadBar(ClockwerkHead* self)
 // A hit on Clockwerk's head (class slot handleObjectEvent): a damaging event takes one hit off his
 // count and his power meter and requests his defeat at zero; otherwise it plays a hit clip by the
 // move (the first for one cane swing, the second for the other, the third for the jump attack) and
-// sends CLOCKWERK_SCRIPT_EVENT_HIT. The event, with its damage flag consumed, then goes to the
+// sends SCRIPT_EVENT_ACTIVATED. The event, with its damage flag consumed, then goes to the
 // object's own handler.
 s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
 {
@@ -1065,7 +1059,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
         }
         ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->hitPlayer, 0.0f, 1.0f);
         event->eventFlags &= ~OBJECT_EVENT_FLAG_DAMAGE;
-        TriggerScriptEvent(self, CLOCKWERK_SCRIPT_EVENT_HIT, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     }
     return HandleObjectEvent(self, event);
 }

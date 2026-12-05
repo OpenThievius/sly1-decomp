@@ -2949,7 +2949,7 @@
 #define FindOrCreateAnimationPlayerAndSeek                func_0012C840
 #define FindOrCreateSeekedAnimationPlayer                 func_0012C8F8
 #define ReplaceAnimationPlayer                            func_0012C918
-#define HasAnimationEventKind19                           func_0012C9A8
+#define HasAnimationScreenFade                            func_0012C9A8
 #define FindNearestAnimationPathTime                      func_0012C9E8
 #define FindAnimationMarkerEvent                          func_0012CBE8
 #define GetAnimationMarkerTime                            func_0012CCC0
@@ -4144,7 +4144,7 @@
 #define FindPlayerLedgeContact                            func_0017E3C8
 #define ChoosePlayerNextState                             func_0017E6D0
 #define SendDiveLandingEvents                             func_0017E710
-#define ShouldPlayerLaunchAtTarget                        func_0017ECE8
+#define IsPlayerStuckInAir                                func_0017ECE8
 #define UpdatePlayerInAir                                 func_0017F018
 #define SolveArrivalTimeAtHeight                          func_0017FAC0
 #define ComputePlayerJumpVelocity                         func_0017FB78

@@ -8,7 +8,7 @@ void InitDisplay(void)
 
     ResetGs(GS_RESET_FULL, 1, GS_VIDEO_MODE_PAL, 1);
     u8* registers = (u8*)g_displayRegisters;
-    SetUpDoubleBuffer((GsDBuff*)registers, 0, DISPLAY_WIDTH, PAL_DISPLAY_FIELD_HEIGHT, 3, 0x30, 0);
+    SetUpDoubleBuffer((GsDBuff*)registers, 0, GS_FIELD_WIDTH, PAL_GS_FIELD_HEIGHT, 3, 0x30, 0);
     // Both display buffers show circuit 2 only, with the fixed alpha 0x80 that applies when
     // ApplyFieldDisplayOffset turns circuit 1 on (PMODE's ALP is its second byte)
     u8* pmode = registers;

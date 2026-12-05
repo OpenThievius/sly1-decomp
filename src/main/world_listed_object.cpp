@@ -55,6 +55,7 @@
 #include "dma_channel.h"
 #include "gs_registers.h"
 #include "class_id.h"
+#include "math_constants.h"
 
 // The world-listed object's mode (WorldListedObject::mode): how its particles move each frame.
 enum ListedObjectMode {
@@ -84,14 +85,6 @@ enum ListedParticleMode {
 #define LISTED_FADE_DISTANCE_NONE 1e10f
 // The texture register writes a listed object keeps at most (WorldListedObject::regs).
 #define LISTED_TEXTURE_REGISTER_LIMIT 0x20
-
-// The VIF unpack formats the particle packet uses (four or three components of 32, 16 or 8 bits).
-enum ListedVifUnpackFormat {
-    VIF_UNPACK_V3_32 = 0x8,
-    VIF_UNPACK_V3_16 = 0x9,
-    VIF_UNPACK_V4_32 = 0xC,
-    VIF_UNPACK_V4_8 = 0xE,
-};
 
 // The particle microprograms' VU memory (quadword addresses), as WriteListedObjectParticlePacket fills it.
 enum ListedVuAddress {
@@ -255,9 +248,9 @@ void InitWorldListedObject(WorldListedObject* self)
     u64 flags = self->flags;
     flags &= ~(3ULL << 28);
     flags |= 2ULL << 28;
-    flags &= ~(3ULL << 40);
+    flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
     self->fadeDistanceFar = LISTED_FADE_DISTANCE_NONE;
-    flags |= 1ULL << 40;
+    flags |= PLACED_FLAG_GROUP_FORCE_ON;
     self->flags = flags;
 }
 
@@ -540,8 +533,8 @@ static inline void SendPointsToScratchpad(Vec4* points, s32 count)
 // then a copy that loop.c counts and cse2 folds.
 void StepListedObjectParticles(WorldListedObject* self, f32 dt)
 {
-    Quadratic16 lo = {{3.4028235e+38f}, 3.4028235e+38f, 3.4028235e+38f, 0.0f};
-    Quadratic16 hi = {{-3.4028235e+38f}, -3.4028235e+38f, -3.4028235e+38f, 0.0f};
+    Quadratic16 lo = {{F32_MAX}, F32_MAX, F32_MAX, 0.0f};
+    Quadratic16 hi = {{-F32_MAX}, -F32_MAX, -F32_MAX, 0.0f};
     Vec4 spinMatrix[4];
     // Walk the owned records with a registered list walk; the first one's arrays go to the
     // scratchpad ahead of the loop.
@@ -615,8 +608,8 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
         StepListedObjectParticles(self, dt);
         return;
     }
-    Quadratic16 lo = {{3.4028235e+38f}, 3.4028235e+38f, 3.4028235e+38f, 0.0f};
-    Quadratic16 hi = {{-3.4028235e+38f}, -3.4028235e+38f, -3.4028235e+38f, 0.0f};
+    Quadratic16 lo = {{F32_MAX}, F32_MAX, F32_MAX, 0.0f};
+    Quadratic16 hi = {{-F32_MAX}, -F32_MAX, -F32_MAX, 0.0f};
     ViewListWalk walk(&self->members);
     OwnedRecord* node = (OwnedRecord*)walk.Next();
     while (node != 0) {

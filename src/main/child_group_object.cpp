@@ -38,6 +38,7 @@
 #include "class_id.h"
 #include "player_state.h"
 #include "sound_record.h"
+#include "math_constants.h"
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -56,15 +57,11 @@ enum ChildGroupPoseMode {
 };
 
 // blastTime while no blast is due: FLT_MAX, a time the clock never reaches.
-#define CHILD_GROUP_NO_BLAST 3.4028235e+38f
-// The notification (kind) that sets a waiting group off; path_follower.cpp's stand-in also stops on it.
-#define CHILD_GROUP_NOTIFY_SET_OFF 0xA
+#define CHILD_GROUP_NO_BLAST F32_MAX
 // The most children of class 0x27 a group keeps as its members.
 #define CHILD_GROUP_MAX_MEMBERS 16
 // The most aim spots a group records as contacts in a frame (its entries table).
 #define CHILD_GROUP_MAX_AIM_HITS 4
-// SetContactPairFlags bit: the pair is in contact whatever its bounds say (world_contacts.cpp).
-#define CONTACT_PAIR_FORCED 0x40
 // A child group the blast reaches goes off this many seconds later.
 #define CHILD_GROUP_CHAIN_DELAY 0.1f
 // The push aims this high above a pushed object's position, so it lifts as it flies.
@@ -82,8 +79,6 @@ enum ChildGroupPoseMode {
 #define CHILD_GROUP_DEFAULT_SOUND_OUTER 3000.0f
 #define CHILD_GROUP_DEFAULT_SOUND_INNER 300.0f
 #define CHILD_GROUP_DEFAULT_SOUND_VOLUME 1.0f
-// The script event a group's blast triggers on it.
-#define CHILD_GROUP_SCRIPT_EVENT_BLOWN 2
 
 // The file's .data, in retail's order: class 0x3B's set-up values, then the constants of its
 // assembly functions.
@@ -162,7 +157,7 @@ void StartChildGroupObject(ChildGroupObject* self)
     StartPlacedObject(self);
     ChildListFrame frame(&self->children);
     for (void* child = frame.Next(); child != 0; child = frame.Next()) {
-        if (IsObjectOfKind((BaseObject*)child, CLASS_TIMED_STATE_OBJECT)) {
+        if (IsObjectOfKind((BaseObject*)child, CLASS_TIMED_STATE)) {
             s32 count = self->memberCount;
             if ((u32)count < CHILD_GROUP_MAX_MEMBERS) {
                 self->members[count] = (Collider*)child;
@@ -182,7 +177,7 @@ void StartChildGroupObject(ChildGroupObject* self)
 void HandleChildGroupNotification(ChildGroupObject* self, s32 kind, ObjectMessage* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == CHILD_GROUP_NOTIFY_SET_OFF) {
+    if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
         ChildGroupObject* target = (ChildGroupObject*)msg->target;
         if (target == self && target->contactMode == CHILD_GROUP_CONTACT_ANY) {
             StartChildGroupDelay(target, 0.0f);
@@ -430,7 +425,7 @@ void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other)
 {
     Vec4 away;
     Vec4 push;
-    if (IsObjectOfKind(self, CLASS_CONTACT_LIST_GLIDER) != 0) {
+    if (IsObjectOfKind(self, CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY) != 0) {
         away = ((ContactListGlider*)self)->goalVelocity;
     } else {
         Vu0::Q(away) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
@@ -634,7 +629,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     // The group itself is gone: off the world, its script hears the event, and it is ready to be
     // hit again.
     self->desc->removeFromParent(self);
-    TriggerScriptEvent(self, CHILD_GROUP_SCRIPT_EVENT_BLOWN, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     self->poseRecorded = 0;
     self->blastTime = CHILD_GROUP_NO_BLAST;
 }

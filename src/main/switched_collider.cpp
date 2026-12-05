@@ -50,12 +50,6 @@ struct InteractFlags {
     s32 allowStart;         // 0x04: set, a pending step sequence may start
 };
 
-// The notifications HandleSwitchedColliderNotification acts on (slot 13's kind).
-enum SwitchedColliderNotice {
-    SWITCHED_NOTIFY_LEFT_COLLIDER = 0xB,   // left by the object (as PLAYER_NOTIFY_LEFT_COLLIDER)
-    SWITCHED_NOTIFY_LISTENED_GONE = 0x10,  // msg, an object it listens to (its key effect), is going away [inference]
-};
-
 // The list of switched colliders: at most this many.
 #define SWITCHED_COLLIDER_LIST_MAX 16
 
@@ -70,7 +64,6 @@ enum SwitchedColliderNotice {
 // The skip buttons of a running step sequence (L1 and R1), and the routing bit under which the
 // skip reads the live pad.
 #define STEP_SKIP_BUTTONS (PAD_BUTTON_L1 | PAD_BUTTON_R1)
-#define PAD_ROUTING_STEP_SKIP 4
 
 // Where EmitSwitchedColliderTrailPoints sends its points (the world's slot object 29, the trail
 // sink [inference]), how far apart along a segment, and the message kind it sends them as.
@@ -149,10 +142,10 @@ void HandleSwitchedColliderNotification(SwitchedCollider* self, s32 kind, void* 
 {
     HandlePlacedObjectNotification(self, kind, msg);
     switch (kind) {
-    case SWITCHED_NOTIFY_LEFT_COLLIDER:
+    case OBJECT_NOTIFY_CONTACT_ENDED:
         StopSoundRecord(self->playingSound, 0);
         break;
-    case SWITCHED_NOTIFY_LISTENED_GONE: {
+    case OBJECT_NOTIFY_EFFECT_ENDED: {
         s32 i;
         for (i = 0; i < self->data.effectCount; i++) {
             if (self->data.effects[i] == msg) {
@@ -431,7 +424,7 @@ void HandleStepSequenceSkipButtons(void* self, PadRecord* pad)
 {
     if (IsTopCameraController(&g_camera->baseController) != 0)
         return;
-    PadRecord* routedPad = (g_padRouting & PAD_ROUTING_STEP_SKIP) ? &g_padRecord : &g_blankPadRecord;
+    PadRecord* routedPad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
     StepSequence* sequence = g_activeStepSequence;
     if (sequence != 0 && sequence->state == SEQUENCE_STATE_RUNNING && sequence->buttonSkipBlocked == 0
         && (routedPad->flags & STEP_SKIP_BUTTONS) != 0 && *(s32*)sequence->playedSlot != 0) {
@@ -455,7 +448,7 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 
     for (s32 i = 0; i < 3; i++) {
         BaseObject* display = self->data.charmDisplays[i];
-        if ((self->flags & PLACED_OBJECT_FLAG_HIDDEN) == 0 && i == shown) {
+        if ((self->flags & PLACED_FLAG_HIDDEN) == 0 && i == shown) {
             if (display != 0) {
                 display->desc->addToParent(display);
             }
@@ -496,7 +489,7 @@ void FinishSwitchedCollider(SwitchedCollider* self)
         lossObject->desc02()->setRotation(lossObject, &upright);
         lossObject->desc02()->setVelocity(lossObject, (Vec4*)&g_zeroVector);
         lossObject->desc02()->setSpin(lossObject, (Vec4*)&g_zeroVector);
-        void* animation = (void*)FindFirstObjectById(self->world, 1, SWITCHED_CHARM_LOSS_ANIMATION_ID, lossObject);
+        void* animation = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, SWITCHED_CHARM_LOSS_ANIMATION_ID, lossObject);
         if (animation != 0) {
             CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, lossObject, 0.0f, 1.0f, 0, 0);
         }

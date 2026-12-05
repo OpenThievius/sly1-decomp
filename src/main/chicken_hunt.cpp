@@ -11,6 +11,7 @@
 // largest family, the chicken hunt manager (class 0x68), which holds most of its code.
 #include "point_graph_object.h"
 #include "common.h"
+#include "class_id.h"
 #include "render_frame.h"
 #include "game_clock.h"
 #include "minigame_stage.h"
@@ -57,6 +58,7 @@
 #include "functions/world.h"
 #include "sin_cos_pair.h"
 #include "agent_state.h"
+#include "math_constants.h"
 
 // The 32-byte block ChooseBombRoosterState builds its hit request in (InitHitRequest fills the
 // first 16 bytes; the frame has room for 32: a plain HitRequest gives a smaller frame).
@@ -124,8 +126,6 @@ void ComputeChickenHuntRates(ChickenHuntManager* self);
 void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken);
 void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
 
-#define CHICKEN_CLASS_BOMB_ROOSTER 0x12         // the bomb roosters' class (BombRooster)
-#define CHICKEN_HUNT_NEVER 3.4028235e+38f       // FLT_MAX: no release scheduled
 #define CHICKEN_FLEE_HEADINGS 16                // the headings a fleeing chicken tries
 #define CHICKEN_FLEE_HEADING_STEP 0.3926991f    // 2 pi / 16
 #define CHICKEN_FLEE_PROBE_DISTANCE 3000.0f     // how far ahead each heading is probed
@@ -138,8 +138,6 @@ void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
 #define CHICKEN_HUNT_GATHER_MAX 0x20            // the bomb roosters CountWhackedChicken blows up at most
 #define COLLIDER_HIT_PHASE_DOWN 2               // getHitPhase's answer while the player goes down
 #define TIMER_END_EXPIRED 1                     // the onEnd mode of a timer that ran out
-#define NOTIFY_PLAYER_ENDED 6                   // an animation player finished
-#define NOTIFY_WALKER_ARRIVED 0x14              // a state walker reached its key
 
 // The file's statics (.bss from 0x27C00C).
 static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, set by its set-up (InitChickenHuntManager)
@@ -163,7 +161,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
     case AGENT_STATE_FACE_TARGET:
         if (g_frameCount % g_chickenGoalPeriod == self->number % g_chickenGoalPeriod) {
             f32 step = CHICKEN_FLEE_HEADING_STEP;
-            f32 bestScore = 3.40282347e+38f;
+            f32 bestScore = F32_MAX;
             f32 angle = self->heading;
             f32 clearFraction;
             Vec4 bestProbe;
@@ -257,7 +255,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                     score = score + (1.0f - gapFraction) * 0.5f;
                 }
                 // The turn from the current heading costs up to 2 (at a half turn)
-                f32 turnHalves = WrapAngle(angle - self->heading) * 0.31830987f;
+                f32 turnHalves = WrapAngle(angle - self->heading) * INV_PI;
                 score = score + (__builtin_fabsf(turnHalves) + __builtin_fabsf(turnHalves));
                 if (score < bestScore) {
                     bestScore = score;
@@ -378,7 +376,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
     // The chain reaction through the roosters it touches
     for (WorldListedAgent* other = (WorldListedAgent*)self->world->listedAgents.head; other != 0;
          other = *(WorldListedAgent**)&other->listLink) {
-        if (other != (void*)self && IsObjectOfKind((BaseObject*)other, CHICKEN_CLASS_BOMB_ROOSTER) != 0 && IsContactBetweenParts(self, other) != 0) {
+        if (other != (void*)self && IsObjectOfKind((BaseObject*)other, CLASS_BOMB_ROOSTER_AGENT) != 0 && IsContactBetweenParts(self, other) != 0) {
             ChangeAgentState((Agent*)other, AGENT_STATE_DEFEATED, 0);
         }
     }
@@ -447,7 +445,7 @@ void InitChickenHuntManager(ChickenHuntManager* self)
     self->params1.waitFrom.Set(12.0f, 12.0f);
     self->params1.waitTo.Set(12.0f, 12.0f);
     self->timer.Init();
-    self->nextRoosterTime = CHICKEN_HUNT_NEVER;
+    self->nextRoosterTime = TIME_NEVER;
     self->maxBombRoosters = CHICKEN_HUNT_MAX_BOMB_ROOSTERS;
     self->roostersStarted = 0;
     g_chickenHuntManager = self;
@@ -643,7 +641,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
     // Up to two roosters, while fewer than two are out and the pool has one free
     do {
         if (self->bombRoostersOut >= CHICKEN_HUNT_MAX_BOMB_ROOSTERS) {
-            self->nextRoosterTime = CHICKEN_HUNT_NEVER;
+            self->nextRoosterTime = TIME_NEVER;
             return;
         }
         ChooseObjectPoolItem(self->bombRoosterPool);
@@ -722,7 +720,7 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     f32 position[4];
     f32 rotation[12];
     if (self->chickensOut >= self->maxChickens) {
-        self->nextChickenTime = CHICKEN_HUNT_NEVER;
+        self->nextChickenTime = TIME_NEVER;
         return;
     }
     ChooseObjectPoolItem(self->chickenPool);
@@ -791,7 +789,7 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         s32 hitPhase = player->desc05()->getHitPhase(player);
         if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && hitPhase != COLLIDER_HIT_PHASE_DOWN) {
             SetStateWalkerTarget((StateWalker*)self->stageWalker, CHICKEN_HUNT_STAGE_WON);
-            s32 roosterCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CHICKEN_CLASS_BOMB_ROOSTER, 0, CHICKEN_HUNT_GATHER_MAX, roosters);
+            s32 roosterCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, 0, CHICKEN_HUNT_GATHER_MAX, roosters);
             for (s32 i = 0; i < roosterCount; i++) {
                 ChangeAgentState((Agent*)roosters[i], AGENT_STATE_DEFEATED, 0);
             }
@@ -814,7 +812,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
     HandlePlacedObjectNotification(self, kind, key);
     switch (kind) {
     // A spawn's animation ended: the spawn is free again
-    case NOTIFY_PLAYER_ENDED: {
+    case OBJECT_NOTIFY_ANIMATION_STOPPED: {
         s32 i;
         for (i = 0; i < self->spawnCount; i++) {
             if (self->spawns[i].key == key) {
@@ -827,7 +825,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
         break;
     }
     // The stage walker moved: the timer and the count caption run while playing
-    case NOTIFY_WALKER_ARRIVED:
+    case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (key == self->stageWalker) {
             s32 out;
             GetStateWalkerCurrentKey((StateWalker*)key, &out);

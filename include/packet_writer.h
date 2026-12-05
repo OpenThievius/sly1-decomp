@@ -15,6 +15,7 @@
 #define PACKET_WRITER_H
 
 #include "common.h"
+#include "ee_registers.h"
 
 struct PacketWriter;
 
@@ -58,12 +59,35 @@ typedef char check_PacketWriter[sizeof(PacketWriter) == 0x30 ? 1 : -1];
 // The cast between a pointer and an integer is the operation itself (a mask on the address).
 #define DMA_PHYSICAL_ADDRESS(p) ((void*)((uptr)(p) & 0xFFFFFFF))
 
-// A DMA source-chain tag's id, in bits 28 to 30 of its first word (the quadword count in the low
-// 16 bits, the address in the high word); the tag's second dword is zero or a VIF code.
-#define DMA_TAG_CNT 0x10000000       // the data follows the tag
-#define DMA_TAG_REFS 0x40000000      // the data is at the tag's address (stalls on the VIF)
-#define DMA_TAG_CALL 0x50000000      // the tag's address holds a chain ending in a RET tag
-#define DMA_TAG_RET 0x60000000       // back after the CALL tag
-#define DMA_TAG_END 0x70000000       // the chain ends after this tag's data
+// VIF codes: the command in bits 24-31 of a code word, the code's immediate value below it.
+enum VifCode {
+    VIF_CODE_STCYCL = 0x01000000,    // the unpacks' cycle: write length, cycle length
+    VIF_CODE_OFFSET = 0x02000000,    // the second buffer starts at BASE plus this
+    VIF_CODE_BASE = 0x03000000,      // the double buffer's base in VU1 memory
+    VIF_CODE_FLUSHE = 0x10000000,    // wait for the microprogram to end
+    VIF_CODE_FLUSH = 0x11000000,
+    VIF_CODE_FLUSHA = 0x13000000,
+    VIF_CODE_MSCAL = 0x14000000,     // start the microprogram at the address / 8
+    VIF_CODE_MSCALF = 0x15000000,    // the same after waiting for the GIF
+    VIF_CODE_STMASK = 0x20000000,
+    VIF_CODE_STROW = 0x30000000,
+    VIF_CODE_DIRECT = 0x50000000,
+    VIF_CODE_UNPACK = 0x60000000,    // its format in bits 24-27 (VifUnpackFormat)
+};
+#define VIF_CODE_INTERRUPT 0x80000000 // a code's interrupt bit
+
+// An UNPACK's format (its vn/vl bits; ReserveVifUnpack's format), and its flags.
+enum VifUnpackFormat {
+    VIF_UNPACK_S_32 = 0x0,          // one word
+    VIF_UNPACK_V3_32 = 0x8,         // three words
+    VIF_UNPACK_V3_16 = 0x9,         // three halfwords
+    VIF_UNPACK_V4_32 = 0xC,         // four words
+    VIF_UNPACK_V4_16 = 0xD,         // four halfwords
+    VIF_UNPACK_V4_8 = 0xE,          // four bytes
+};
+#define VIF_UNPACK_FORMAT_SHIFT 24
+#define VIF_UNPACK_UNSIGNED 0x4000
+#define VIF_UNPACK_TO_BUFFER 0x8000  // the address is relative to the current buffer (TOPS)
+#define VIF_UNPACK_MASKED 0x10000000u // bit 28, M: the unpack applies the STMASK mask
 
 #endif

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
 #include "assist_controller.h"
 #include "game_clock.h"
 #include "pickup.h"
@@ -49,35 +50,13 @@
 #include "flagged_object.h"
 #include "object_gatherer.h"
 #include "player_state.h"
-
-// The classes this file tests objects against with IsObjectOfKind (config/us/classes.tsv).
-enum ZoneClass {
-    ZONE_CLASS_SWITCHED_COLLIDER = 0x05,    // SwitchedCollider: Sly and the other bodies the pad drives
-    ZONE_CLASS_TIMED_STATE = 0x27,          // TimedStateObject
-    ZONE_CLASS_CLUE_BOTTLE = 0x2E,          // ClueBottle
-    ZONE_CLASS_OBJECT_GROUP = 0x53,         // ObjectGroup
-    ZONE_CLASS_CAMERA = 0x6D,               // Camera
-    ZONE_CLASS_TRANSFORM_OBJECT = 0x73,     // TransformObject: a rotation marker
-    ZONE_CLASS_AIM_SPOT = 0x75,             // AimSpot
-    ZONE_CLASS_HOOK_SPOT = 0x76,            // HookSpot: a hook Sly swings on
-    ZONE_CLASS_HOLDING_MEMBER = 0x7A,       // HoldingMember
-    ZONE_CLASS_POINT_OBJECT = 0x7E,         // PointObject: a point marker
-};
-
-// BaseObjectDescriptor::flags bits this file tests: each marks a class and all its subclasses
-// (config/us/classes.tsv's flags column).
-enum ZoneClassFlag {
-    ZONE_CLASS_FLAG_PLACED_OBJECT = 0x1,    // class 0x02 (PlacedObject) and below: it moves and spins
-    ZONE_CLASS_FLAG_COLLIDER = 0x2,         // class 0x03 (Collider) and below
-    ZONE_CLASS_FLAG_CHILD_GROUP = 0x20,     // class 0x3B (ChildGroupObject) and below
-    ZONE_CLASS_FLAG_ANIMATION = 0x40,       // classes 0x83 (Animation) and 0x84: a clip a zone plays
-};
+#include "math_constants.h"
 
 // MaskedCollider::mask: which objects IsObjectAccepted lets set the collider off (0: any).
 enum MaskedAcceptBit {
     MASKED_ACCEPT_PLAYER = 0x1,             // the active switched collider (Sly)
     MASKED_ACCEPT_LISTED = 0x2,             // an object whose id or kind is in its lists
-    MASKED_ACCEPT_CHILD_GROUP = 0x4,        // any object of ZONE_CLASS_FLAG_CHILD_GROUP
+    MASKED_ACCEPT_CHILD_GROUP = 0x4,        // any object of CLASS_FLAG_CHILD_GROUP
     MASKED_ACCEPT_NOTHING = 0x8,            // set when every other bit is cleared, so the mask is not 0
 };
 
@@ -103,23 +82,6 @@ enum MaskedSlotKind {
 #define ZONE_ACTIVATE_SOUND 2               // the sound a zone record plays when it activates
 #define ZONE_SOUND_FAR 3000.0f              // StartSoundEffect's default ranges
 #define ZONE_SOUND_NEAR 300.0f
-
-// The notifications (slot sendNotification) this file sends.
-enum ZoneNoticeKind {
-    ZONE_NOTICE_ACTIVATED = 0xC,            // a zone record activated (msg: the record)
-    ZONE_NOTICE_DEACTIVATED = 0xD,          // a zone record deactivated (msg: the record)
-    MASKED_NOTICE_BROKEN = 0xE,             // a masked collider broke open (msg: itself)
-    MASKED_NOTICE_RELEASED = 0xF,           // an object was released from a masked collider (msg->target)
-};
-
-// The script events this file raises (TriggerScriptEvent).
-enum ZoneScriptEvent {
-    ZONE_SCRIPT_ACTIVATED = 2,              // a zone activated, a masked collider broke
-    ZONE_SCRIPT_DEACTIVATED = 3,
-    ZONE_SCRIPT_INSIDE_CHANGED = 0xC,       // the objects inside a reporting zone collider changed
-    ZONE_SCRIPT_HIT = 0x14,                 // a masked collider was struck (argument: its hit count)
-    ZONE_SCRIPT_RESTORED = 0x16,            // as ACTIVATED, for a state restored from the flag table
-};
 
 // TriggerZoneRecord::mode (SetZoneMode).
 enum ZoneMode {
@@ -262,14 +224,14 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
     frame.cursor = head + link;
     for (child = (MaskedCollider*)head; child != 0; child = NextMaskedChild(&frame)) {
         if (self->busy) {
-            if (!IsObjectOfKind(child, ZONE_CLASS_CLUE_BOTTLE)) continue;
+            if (!IsObjectOfKind(child, CLASS_CLUE_BOTTLE)) continue;
             GetClueBottleFound((ClueBottle*)child, &frame.found);
             if (frame.found) continue;
         }
-        if (IsObjectOfKind(child, ZONE_CLASS_AIM_SPOT)) continue;
-        if (IsObjectOfKind(child, ZONE_CLASS_HOLDING_MEMBER)) continue;
-        if (IsObjectOfKind(child, ZONE_CLASS_OBJECT_GROUP)) continue;
-        if (IsObjectOfKind(child, ZONE_CLASS_TIMED_STATE)) ((TimedStateObject*)child)->child = (TimedStateFilterObject*)self;
+        if (IsObjectOfKind(child, CLASS_AIM_SPOT)) continue;
+        if (IsObjectOfKind(child, CLASS_HOLDING_MEMBER)) continue;
+        if (IsObjectOfKind(child, CLASS_OBJECT_GROUP)) continue;
+        if (IsObjectOfKind(child, CLASS_TIMED_STATE)) ((TimedStateObject*)child)->child = (TimedStateFilterObject*)self;
         // File it under the slot keyed for it, or a new slot. (A slot that keeps its child in the
         // world jumps to the next child from inside the switch: retail tests the kind there, and
         // a flag tested after the search or a switch after it compile differently.)
@@ -334,7 +296,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     if (ev->source == 0) {
         return 0;
     }
-    if ((ev->source->desc->flags & ZONE_CLASS_FLAG_COLLIDER) == 0) {
+    if ((ev->source->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
         return 0;
     }
     for (i = 0; i < self->eventKindCount; i++) {
@@ -366,7 +328,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     }
     hitCount = &self->hitCount;
     self->hitCount++;
-    TriggerScriptEvent(self, ZONE_SCRIPT_HIT, 1, &hitCount);
+    TriggerScriptEvent(self, SCRIPT_EVENT_HIT_COUNT, 1, &hitCount);
     if (self->hitCount >= self->hitLimit) {
         self->desc20()->handleActivation(self);
     }
@@ -421,7 +383,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 continue;
             }
             // Fling it: a random push within the spread, scaled from its position, and a random spin.
-            if ((node->desc->flags & ZONE_CLASS_FLAG_PLACED_OBJECT) && !IsReleasedAtRest(slot->kind)) {
+            if ((node->desc->flags & CLASS_FLAG_PLACED_OBJECT) && !IsReleasedAtRest(slot->kind)) {
                 Vec4 velocity;
                 Vec4 spinVelocity;
                 f32 randX = RandomFloatInRange(-self->spread, self->spread);
@@ -437,7 +399,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
                 randZ = RandomFloatInRange(-self->spin, self->spin);
                 Vu0::Q(spinVelocity) = Vu0::FromFloats(randX, randY, randZ);
                 node->desc02()->setSpin(node, &spinVelocity);
-                if (node->desc->flags & ZONE_CLASS_FLAG_COLLIDER) {
+                if (node->desc->flags & CLASS_FLAG_COLLIDER) {
                     SetColliderAnchors(node, 0, 0, 0, 0);
                 }
             }
@@ -446,24 +408,24 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             if (slot->kind == MASKED_SLOT_HIDDEN_FLUNG || slot->kind == MASKED_SLOT_HIDDEN_AT_REST) {
                 node->desc->addToParent(node);
             }
-            if (!IsReleasedAtRest(slot->kind) && (node->desc->flags & ZONE_CLASS_FLAG_COLLIDER)) {
+            if (!IsReleasedAtRest(slot->kind) && (node->desc->flags & CLASS_FLAG_COLLIDER)) {
                 node->desc->reparent(node, 0);
             } else {
                 node->desc->reparent(node, self->parent);
             }
             // Stopped dead, or a flung clue bottle or pickup turned upright with no spin.
-            if (node->desc->flags & ZONE_CLASS_FLAG_PLACED_OBJECT) {
+            if (node->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 if (IsReleasedAtRest(slot->kind)) {
                     node->desc02()->setVelocity(node, (Vec4*)&g_zeroVector);
                     node->desc02()->setSpin(node, (Vec4*)&g_zeroVector);
-                } else if (IsObjectOfKind(node, ZONE_CLASS_CLUE_BOTTLE) || IsObjectOfKind(node, PICKUP_CLASS_PICKUP)) {
+                } else if (IsObjectOfKind(node, CLASS_CLUE_BOTTLE) || IsObjectOfKind(node, CLASS_PICKUP)) {
                     Mat3 upright;
                     RotateMatrixUpright(&node->rot, 0, &upright);
                     node->desc02()->setRotation(node, &upright);
                     node->desc02()->setSpin(node, (Vec4*)&g_zeroVector);
-                    if (IsObjectOfKind(node, ZONE_CLASS_CLUE_BOTTLE)) {
+                    if (IsObjectOfKind(node, CLASS_CLUE_BOTTLE)) {
                         SetColliderAnchors(node, 0, 0, 3, 0);
-                    } else if (IsObjectOfKind(node, PICKUP_CLASS_TREASURE_KEY)) {
+                    } else if (IsObjectOfKind(node, CLASS_TREASURE_KEY)) {
                         node->desc02()->setState(node, 1);
                     } else {
                         node->desc02()->setState(node, 3);
@@ -472,7 +434,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             }
             msg.p0 = self;
             msg.target = node;
-            node->desc->sendNotification(node, MASKED_NOTICE_RELEASED, &msg);
+            node->desc->sendNotification(node, OBJECT_NOTIFY_MASKED_RELEASED, &msg);
         }
         // The first break: the blast, the coin drop and the sound.
         if (!wasBroken) {
@@ -513,11 +475,11 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
     }
     self->hold = 1;
     SetFlagTableBit(&g_flagTable, self->flagIndex);
-    self->desc->sendNotification(self, MASKED_NOTICE_BROKEN, self);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_MASKED_BROKEN, self);
     if (wasBroken) {
-        TriggerScriptEvent(self, ZONE_SCRIPT_RESTORED, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_RESTORED, 0, 0);
     } else {
-        TriggerScriptEvent(self, ZONE_SCRIPT_ACTIVATED, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     }
 }
 
@@ -653,7 +615,7 @@ s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
         }
     }
     if (self->mask & MASKED_ACCEPT_CHILD_GROUP) {
-        if (object->desc->flags & ZONE_CLASS_FLAG_CHILD_GROUP) {
+        if (object->desc->flags & CLASS_FLAG_CHILD_GROUP) {
             return 1;
         }
     }
@@ -696,24 +658,24 @@ void UpdateTimedState(TimedStateObject* self, f32 dt)
 void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectMessage* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == MASKED_NOTICE_RELEASED) {
+    if (kind == OBJECT_NOTIFY_MASKED_RELEASED) {
         if ((TimedStateObject*)msg->target == self) {
             SetTimedState(self, 1);
         }
     }
 }
 
-// Whether a contact with another collider counts: never for one flagged COLLIDER_FLAG_KEEP_TRIES,
+// Whether a contact with another collider counts: never for one flagged COLLIDER_FLAG_TREE_LOCKED,
 // always when the object accepts all, and otherwise not for another timed state object unless
 // the masked collider that held it allows it.
 s32 TestTimedStateContact(TimedStateObject* self, Collider* src)
 {
     s32 isTimedState;
-    if (src->colliderFlags & COLLIDER_FLAG_KEEP_TRIES) return 0;
+    if (src->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) return 0;
     if (self->acceptAll != 0) return 1;
     TimedStateFilterObject* holder = self->child;
     if (holder == 0 || holder->f694 == 0) {
-        isTimedState = IsObjectOfKind(src, ZONE_CLASS_TIMED_STATE);
+        isTimedState = IsObjectOfKind(src, CLASS_TIMED_STATE);
         if (isTimedState != 0) return 0;
     }
     return 1;
@@ -749,8 +711,8 @@ void InitMassScalingCollider(MassScalingCollider* self)
     InitMaskedCollider(self);
     self->mask = MASKED_ACCEPT_PLAYER;
     self->scale = 1.0f;
-    self->turnAnchorPreset = -1;
-    self->moveAnchorPreset = -1;
+    self->linearAnchorPreset = -1;
+    self->angularAnchorPreset = -1;
 }
 
 // The contact slot: when the collider is neither held nor busy and accepts the other body of the
@@ -764,8 +726,8 @@ void LatchContactObject(MassScalingCollider* self, u8* table, s32 index)
     other = ((BodyContact*)table)->end[1 - index].body;
     if (self->busy != 0) return;
     if (IsObjectAccepted(self, other) == 0) return;
-    if (self->turnAnchorPreset != -1) SetColliderLinearAnchorPreset(self, self->turnAnchorPreset);
-    if (self->moveAnchorPreset != -1) SetColliderAngularAnchorPreset(self, self->moveAnchorPreset);
+    if (self->linearAnchorPreset != -1) SetColliderLinearAnchorPreset(self, self->linearAnchorPreset);
+    if (self->angularAnchorPreset != -1) SetColliderAngularAnchorPreset(self, self->angularAnchorPreset);
     self->busy = 1;
     self->cur = other;
     self->mass = self->mass * self->scale;
@@ -780,7 +742,7 @@ void LatchAcceptedSwitchedCollider(LatchedSwitchCollider* self, u8* table, s32 i
     LatchContactObject(self, table, index);
     if (self->hold != 0) return;
     other = ((BodyContact*)table)->end[1 - index].body;
-    if (IsObjectOfKind(other, ZONE_CLASS_SWITCHED_COLLIDER) != 0) {
+    if (IsObjectOfKind(other, CLASS_SWITCHED_COLLIDER) != 0) {
         if (IsObjectAccepted(self, other) != 0) {
             self->latchedCollider = (SwitchedCollider*)other;
         }
@@ -946,13 +908,6 @@ struct PlaneTreeNode {
 
 struct PlaneTreeOutput {
     PlaneTreeNode* cur;     // 0x00: the next node to write
-};
-
-// QueryPlaneTreePoint's answer: the leaf the point falls in, or a cut through it.
-enum PlaneTreeAnswer {
-    PLANE_TREE_BELOW = 0,   // the leaf an empty below side ends in
-    PLANE_TREE_ABOVE = 1,   // the leaf an empty above side ends in
-    PLANE_TREE_CUT = 2,     // the neighbourhood reaches both: the node written last is the cut
 };
 
 // Classifies a point against a tree of planes within eps: follows the one side while the point
@@ -1127,7 +1082,7 @@ void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
     self->owner = collider;
     BaseObject* node;
     while ((node = ListWalkNextBase::Of(&it)) != 0) {
-        if (node->desc->flags & ZONE_CLASS_FLAG_ANIMATION) {
+        if (node->desc->flags & CLASS_FLAG_ANIMATION) {
             if (IsObjectInIdList(&self->pairs[ZONE_SIDE_DEACTIVATE].seen, node) == 0) {
                 if (IsObjectInIdList(&self->pairs[ZONE_SIDE_ACTIVATE].seen, node) == 0) {
                     AppendToQueuedObjects(&self->pairs[ZONE_SIDE_ACTIVATE], node);
@@ -1341,9 +1296,9 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
 void ActivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek, s32 restored)
 {
     if (restored != 0) {
-        TriggerScriptEvent(self->owner, ZONE_SCRIPT_RESTORED, 0, 0);
+        TriggerScriptEvent(self->owner, SCRIPT_EVENT_RESTORED, 0, 0);
     } else {
-        TriggerScriptEvent(self->owner, ZONE_SCRIPT_ACTIVATED, 0, 0);
+        TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, 0);
     }
     if (self->silent == 0) {
         if (restored == 0) {
@@ -1357,17 +1312,17 @@ void ActivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek, s32 restored)
     if (self->persistent != 0) {
         SetFlagTableBit(&g_flagTable, self->flagIndex);
     }
-    self->owner->desc->sendNotification(self->owner, ZONE_NOTICE_ACTIVATED, self);
+    self->owner->desc->sendNotification(self->owner, OBJECT_NOTIFY_ZONE_ACTIVATED, self);
 }
 
 // Deactivates a zone record (back to off): raises the script event, runs the deactivate side and
 // tells the owner.
 void DeactivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek)
 {
-    TriggerScriptEvent(self->owner, ZONE_SCRIPT_DEACTIVATED, 0, 0);
+    TriggerScriptEvent(self->owner, SCRIPT_EVENT_DEACTIVATED, 0, 0);
     RunZoneRecordEntries(self, ZONE_SIDE_DEACTIVATE, restoreSeek, 0);
     Collider* owner = self->owner;
-    owner->desc->sendNotification(owner, ZONE_NOTICE_DEACTIVATED, self);
+    owner->desc->sendNotification(owner, OBJECT_NOTIFY_ZONE_DEACTIVATED, self);
 }
 
 // Slot 0: initialises the collider and its zone record.
@@ -1472,16 +1427,16 @@ void StartTriggerZone(TriggerZone* self)
     SetTriggerZoneMode(self, ZONE_MODE_OFF);
     s32 state = self->state;
     for (PlacedObject* node = (PlacedObject*)frame.Next(); node != 0; node = (PlacedObject*)frame.Next()) {
-        if (state == TRIGGER_ZONE_SLIDE && IsObjectOfKind(node, ZONE_CLASS_POINT_OBJECT)) {
+        if (state == TRIGGER_ZONE_SLIDE && IsObjectOfKind(node, CLASS_POINT_OBJECT)) {
             TransformPointBetweenFrames(self, (PlacedObject*)self->parent, (Vec4*)&((TransformObject*)node)->pos, &work);
             AddTriggerZoneQuad(self, node, (TriggerZoneQuad*)&work);
-        } else if (state == TRIGGER_ZONE_TURN && IsObjectOfKind(node, ZONE_CLASS_TRANSFORM_OBJECT) && !IsObjectOfKind(node, ZONE_CLASS_AIM_SPOT)) {
+        } else if (state == TRIGGER_ZONE_TURN && IsObjectOfKind(node, CLASS_TRANSFORM_OBJECT) && !IsObjectOfKind(node, CLASS_AIM_SPOT)) {
             Mat3 rotation;
             TransformRotationBetweenFrames(self, (PlacedObject*)self->parent, (Mat3*)&((TransformObject*)node)->rot, &rotation);
             AddTriggerZoneRotation(self, node, &rotation);
             node->desc->removeFromParent(node);
         }
-        if (IsObjectOfKind(node, ZONE_CLASS_HOOK_SPOT)) {
+        if (IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
             self->hook = (HookSpot*)node;
         }
     }
@@ -1623,7 +1578,7 @@ s32 PassesTriggerFilters(TriggerZone* self, void* object)
 }
 
 // The vector FindNearestStoredPoint loads.
-extern const Vec4 D_00249DD0 = { 3.4028235e+38f, 0.0f, 0.0f, 0.0f };
+extern const Vec4 D_00249DD0 = { F32_MAX, 0.0f, 0.0f, 0.0f };
 
 ASM_FUNC(func_0013F8A0);
 
@@ -1952,13 +1907,13 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
     for (s32 i = 0; i < self->countObjs; i++) {
         candidate = (PlacedObject*)self->objs[i];
         // Its position in the world, by what it is.
-        if (candidate->desc->flags & ZONE_CLASS_FLAG_PLACED_OBJECT) {
+        if (candidate->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             pos = candidate->worldPos;
-        } else if (IsObjectOfKind((Collider*)candidate, ZONE_CLASS_CAMERA)) {
+        } else if (IsObjectOfKind((Collider*)candidate, CLASS_CAMERA)) {
             pos = ((TransformObject*)candidate)->pos;
-        } else if (IsObjectOfKind((Collider*)candidate, ZONE_CLASS_POINT_OBJECT)) {
+        } else if (IsObjectOfKind((Collider*)candidate, CLASS_POINT_OBJECT)) {
             ConvertPositionToWorld((BaseObject*)candidate, &pos);
-        } else if (IsObjectOfKind((Collider*)candidate, ZONE_CLASS_TRANSFORM_OBJECT)) {
+        } else if (IsObjectOfKind((Collider*)candidate, CLASS_TRANSFORM_OBJECT)) {
             GetObjectWorldPosition((BaseObject*)candidate, &pos);
         }
         s32 inside = 0;
@@ -1992,7 +1947,7 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
         if (changed) {
             self->countInside = foundCount;
             CopyMemory(self->inside, found, foundCount * sizeof(found[0]));
-            TriggerScriptEvent(self, ZONE_SCRIPT_INSIDE_CHANGED, 0, 0);
+            TriggerScriptEvent(self, SCRIPT_EVENT_INSIDE_CHANGED, 0, 0);
         }
     }
     SetZoneColliderMode(self, anyInside);

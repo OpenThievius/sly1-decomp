@@ -8,14 +8,6 @@
 f32 Arctangent(f32 x);
 f32 AbsoluteValue(f32 x);
 
-/* A float's bit fields: the sign, the magnitude (all but the sign), the exponent field of an
- * infinity (a larger magnitude is a NaN), 1.0f, and the exponent's position. */
-#define FLOAT_SIGN_BIT 0x80000000
-#define FLOAT_MAGNITUDE_MASK 0x7FFFFFFF
-#define FLOAT_INFINITY_BITS 0x7F800000
-#define FLOAT_ONE_BITS 0x3F800000
-#define FLOAT_EXPONENT_SHIFT 23
-
 static const f32 g_tenToMinus30 = 1.0e-30f;
 static const f32 g_zero = 0.0f;
 static const f32 g_quarterPi = 7.8539818525e-01f;
@@ -33,9 +25,9 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
     f32 angle;
 
     FLOAT_TO_BITS(xBits, x);
-    xMag = xBits & FLOAT_MAGNITUDE_MASK;
+    xMag = xBits & FLOAT_ABS_MASK;
     FLOAT_TO_BITS(yBits, y);
-    yMag = yBits & FLOAT_MAGNITUDE_MASK;
+    yMag = yBits & FLOAT_ABS_MASK;
     /* A NaN in, a NaN out; x = 1 is the plain arctangent. */
     if (xMag > FLOAT_INFINITY_BITS || yMag > FLOAT_INFINITY_BITS) {
         return x + y;
@@ -89,7 +81,7 @@ f32 ArctangentOfRatioKernel(f32 y, f32 x)
         return yBits < 0 ? -g_halfPi - g_tenToMinus30 : g_halfPi + g_tenToMinus30;
     }
     /* Otherwise the arctangent of |y / x|, or its limits when the magnitudes are far apart. */
-    exponentGap = (yMag - xMag) >> FLOAT_EXPONENT_SHIFT;
+    exponentGap = (yMag - xMag) >> FLOAT_MANTISSA_BITS;
     if (exponentGap > 60) {
         angle = g_halfPi + 0.5f * g_piTail;
     } else if (xBits < 0 && exponentGap < -60) {

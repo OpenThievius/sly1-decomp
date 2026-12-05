@@ -23,7 +23,7 @@ struct ControlLabelsLayout {
     {
         Quad4 col;
         l->Pos(0.0f, 0.0f);
-        l->Size(640.0f, 468.610168f);
+        l->Size(SCREEN_WIDTH, PAL_SCREEN_HEIGHT);
         s32* word = col.w;
         *word = color;
         l->Color(word);
@@ -72,7 +72,7 @@ void DrawBinocucomZoomGaugeAndLabels(PalBinocucomScreen* self, PacketWriter* gs)
     PalTextBoxLayout layout;
     f32 rowY = 366.610168f;
     ControlLabelsLayout::Reset(&layout, 0xFF808080);
-    PadRecord* pad = (g_padRouting & 2) ? &g_padRecord : &g_blankPadRecord;
+    PadRecord* pad = (g_padRouting & PAD_ROUTING_HUD) ? &g_padRecord : &g_blankPadRecord;
     Font* glyphFont = GetFontById(1);
     Font* textFont = GetFontById(0);
     FormatToString(glyph, D_eu_0024C520, GLYPH_LEFT_STICK);

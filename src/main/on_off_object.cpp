@@ -9,6 +9,7 @@
 // cut is at 0x1E2420, the first on-off object function. It holds several families; its name is
 // ours, after the largest, the on-off object and its camera controller.
 #include "common.h"
+#include "class_id.h"
 #include "assist_controller.h"
 #include "game_clock.h"
 #include "screen_fade.h"
@@ -60,22 +61,12 @@
 #include "functions/path_curve.h"
 #include "functions/world.h"
 #include "functions/buffered_stream.h"
-
-// A full turn, half a turn and a quarter turn in radians.
-#define ON_OFF_TWO_PI 6.2831855f
-#define ON_OFF_PI 3.1415927f
-#define ON_OFF_HALF_PI 1.5707964f
+#include "math_constants.h"
 
 // The on/off object's states (OnOffObject::onOffState).
 enum OnOffState {
     ON_OFF_STATE_OFF = 0,
     ON_OFF_STATE_ON = 1
-};
-
-// The script events SetOnOffObjectState triggers.
-enum OnOffEvent {
-    ON_OFF_EVENT_SWITCHED_ON = 2,
-    ON_OFF_EVENT_SWITCHED_OFF = 3
 };
 
 // The ways the camera controller may place the camera (OnOffObject::orbitFlags bits, and the
@@ -99,9 +90,6 @@ enum OnOffCameraMode {
 // The seconds after the controller starts, a snap or the target's pose stamp before the limit
 // drift ramps in.
 #define ON_OFF_CAMERA_HOLD_DELAY 0.75f
-
-// The world's class (config/us/classes.tsv), created afresh for each level loaded.
-#define CLASS_WORLD 0x6C
 
 // The screen owner (SetScreenOwner) while a world loads.
 #define WORLD_LOAD_SCREEN_OWNER 2
@@ -178,10 +166,10 @@ f32 g_onOffCameraMoveCooldown = 0.5f;
 f32 g_onOffCameraRetryDelay = 2.0f;
 s32 g_onOffCameraPushDisabled = 0;
 f32 g_onOffObjectBlockDefaults[16] = { -450.0f, 0, 0, 0, 0, 1.0f, 0, 0, 0, 1.0f, 0, 0, 125.0f, 1.0f, 0, 0 };
-f32 g_onOffCameraOrbitLimits[20] = { -3.4028235e38f, 3.4028235e38f, -3.4028235e38f, 3.4028235e38f, -3.4028235e38f, 3.4028235e38f, 0, -0.1f,
+f32 g_onOffCameraOrbitLimits[20] = { -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, -F32_MAX, F32_MAX, 0, -0.1f,
                         1.0f, 1.0f, 1.0f, 0, 1.0f, 1.0f, 1.0f, 0, 1.0f, 1.0f, 0, 0 };
 f32 g_onOffObjectQuad450Default[4] = { 0, 0.5f, 0, 0 };
-f32 g_onOffObjectPackDefault[2] = { 0, 3.4028235e38f };
+f32 g_onOffObjectPackDefault[2] = { 0, F32_MAX };
 f32 g_onOffCameraTurnLimit = 2.5f;
 f32 g_onOffCameraAimGain = 2.5f;
 f32 g_onOffCameraStepRate[4] = { 15.0f, 0.0f, 0.0f, 0.0f };
@@ -237,7 +225,7 @@ void InitOnOffObject(OnOffObject* self)
     self->cameraBlock = *(OnOffCameraBlock*)g_onOffObjectBlockDefaults;
     self->limitRampTime = 2.0f;
     self->limitSpeed = 1.0f;
-    self->flags = (self->flags & ~(3ULL << 40)) | (1ULL << 40);
+    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     self->holdRampTime = 2.0f;
     self->holdSpeed = 1.0f;
     self->axisMode = -1;
@@ -310,11 +298,11 @@ void SetOnOffObjectState(void* selfv, s32 state)
         }
         Camera* camera = g_camera;
         PushCameraController(camera, self->controllerKindBase + 2, &camera->onOffController, self->switchedCollider, self);
-        TriggerScriptEvent(self, ON_OFF_EVENT_SWITCHED_ON, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     } else {
         Camera* camera = g_camera;
         RemoveCameraControllers(camera, CAMERA_MATCH_ARGUMENT, -1, 0, 0, self);
-        TriggerScriptEvent(self, ON_OFF_EVENT_SWITCHED_OFF, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, 0);
     }
     self->onOffState = state;
 stamp:
@@ -478,7 +466,7 @@ void PlaceOnOffCameraOrbit(f32 angle, f32 offset, OnOffObject* self, f32* x, f32
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &railFrame);
         Vu0::Q(rotated) = Vu0::Rotate(railFrame, Vu0::Q(railOffset));
     } else if (self->orbitsPoint != 0) {
-        f32 circumference = self->orbitRadius * ON_OFF_TWO_PI;
+        f32 circumference = self->orbitRadius * TWO_PI;
         f32 sideAngle = SideRailAngle(angle, offset, mode);
         f32 wrapped = FloatRemainder(sideAngle, circumference);
         ComputePolarOffset((Vec3*)&railPoint, wrapped / self->orbitRadius, self->orbitRadius, 0.0f);
@@ -604,7 +592,7 @@ void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* pla
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(object->orbitCentre));
         f32 angle = ArctangentOfRatio(delta.y, delta.x);
         if (angle < 0.0f)
-            angle += ON_OFF_TWO_PI;
+            angle += TWO_PI;
         object->orbitAngle = angle * object->orbitRadius;
     }
 }
@@ -615,7 +603,7 @@ void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* pla
 #define ON_OFF_HAS_REACHED_SIDE(lastAngle, lastSideAngle, angle, sideAngle)              \
     ((WrapAngle((lastAngle) - (lastSideAngle)) * WrapAngle((angle) - (sideAngle)) <= 0.0f || \
       __builtin_fabsf(WrapAngle((angle) - (sideAngle))) < 0.0001f) &&                    \
-     __builtin_fabsf(WrapAngle((angle) - (sideAngle))) < ON_OFF_HALF_PI)
+     __builtin_fabsf(WrapAngle((angle) - (sideAngle))) < HALF_PI)
 
 // The on/off camera controller's per-frame update (camera controller slot, run by UpdateCamera
 // while an on/off object's controller is on top): the camera follows a rail (a curve, a circle or
@@ -981,15 +969,15 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
                 // (smoothstep) from side 2 to side 1.
                 if (angle1 > self->angle && angle2 > self->angle) {
                     if (angle2 < angle1) {
-                        angle1 -= ON_OFF_TWO_PI;
+                        angle1 -= TWO_PI;
                     } else {
-                        angle2 -= ON_OFF_TWO_PI;
+                        angle2 -= TWO_PI;
                     }
                 } else if (angle1 < self->angle && angle2 < self->angle) {
                     if (angle1 < angle2) {
-                        angle1 += ON_OFF_TWO_PI;
+                        angle1 += TWO_PI;
                     } else {
-                        angle2 += ON_OFF_TWO_PI;
+                        angle2 += TWO_PI;
                     }
                 }
                 blend = (self->angle - angle2) / (angle1 - angle2);
@@ -1064,7 +1052,7 @@ void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center)
     OnOffCameraController* controller = (OnOffCameraController*)self;
     Camera* cam = (Camera*)self->owner;
     Collider* target = (Collider*)cam->stack[0].target;
-    if (g_padSelectFlags & 2) {
+    if (g_padSelectFlags & PAD_SELECT_CONTROLS_ONLY) {
         controller->lastMoveTime = g_gameTime;
         return;
     }
@@ -1149,7 +1137,7 @@ void FindFreeOnOffCameraAngle(CameraController* self, Vec4* from, Vec4* wanted, 
         Vec4 bestFree;
         ((OnOffCameraController*)self)->mode = ON_OFF_CAMERA_MODE_FREE;
         ConvertOffsetToCylindrical(wanted, from, &wantedAngle, &wantedDistance, &wantedHeight);
-        f32 bestScore = 3.40282347e+38f;
+        f32 bestScore = F32_MAX;
         f32 angle = 0.0f;
         f32 next;
         // Blocked: try angles alternately either side, widening by pi/11 (about 16 degrees), each
@@ -1172,7 +1160,7 @@ void FindFreeOnOffCameraAngle(CameraController* self, Vec4* from, Vec4* wanted, 
             if (bestScore < (__builtin_fabsf(next) + 0.47123894f) * 0.25f) {
                 break;
             }
-        } while (next < ON_OFF_PI);
+        } while (next < PI);
         best = bestFree;
     } else {
         Vu0::Q(best) = Vu0::MulXSum(Vu0::Q(freePoint), Vu0::Scalar(1.0f - spanHi), Vu0::Q(*wanted), Vu0::Scalar(spanHi));
@@ -1295,7 +1283,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             g_currentWorld = 0;
             ReadBufferedBlockHeader(isNewLevel, &stream);
             SetGameClockTime(&g_gameClock, 0.0f);
-            SetPadSelectFlags(0x80);
+            SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
             self->current = requested;
             EnterLevel((LevelInfo*)currentKey, self->flags);
             g_currentWorld = (World*)CreateTypedRecord(CLASS_WORLD, 0, 0, 3, -1);

@@ -29,6 +29,8 @@
 #include "functions/zone_collider.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
+#include "math_constants.h"
+#include "screen_to_gs.h"
 
 // Built at startup: the compiler's initialiser and constructor for this file are ConstructCameraStaticColor
 // and ConstructCameraStaticColorAtStartup (config/us/generated.tsv).
@@ -84,13 +86,8 @@ void BuildCameraGroundFrame(void* self);
 void LookupValueTreeLeaf(void* a, void* b, void* c);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-#define CAMERA_PI 3.14159274f
-#define CAMERA_TWO_PI 6.28318548f
 // The projection matrix maps the view to the 640x224 frame buffer (US; PAL's is 256 lines), in
 // the 1/4096 units of BuildProjectionMatrix's scales [inference].
-#define CAMERA_SCREEN_WIDTH 640.0f
-#define CAMERA_SCREEN_HEIGHT 224.0f
-#define CAMERA_PAL_SCREEN_HEIGHT 256.0f
 #define CAMERA_PROJECTION_UNIT 4096.0f
 // The fog terms: a fog factor of 0..255 in 1/16 steps, biased by 2^23 so that the float's low
 // mantissa bits hold the integer, and a second term with an extra offset.
@@ -211,7 +208,7 @@ void InitCameraModule(void)
 // opposite its heading (heading plus pi).
 void ComputeOffsetBehindTarget(Camera* camera, void* target, CameraPlacement* placement, Vec4* out)
 {
-    ComputePolarOffset((Vec3*)out, placement->pose.heading + CAMERA_PI, placement->pose.weight, 0.0f);
+    ComputePolarOffset((Vec3*)out, placement->pose.heading + PI, placement->pose.weight, 0.0f);
 }
 
 // One step of a damped spring pulling pos toward target: the velocity gains
@@ -323,7 +320,7 @@ void UpdateCameraProjection(Camera* self)
     // The near plane's corner distance: the tangent to the frustum's corner times the distance.
     f32 cornerTan = halfTan * Fpu::Sqrt(cornerSquared);
     self->nearClearance = cornerTan * self->nearDistance + one;
-    BuildProjectionMatrix(&self->projection, CAMERA_SCREEN_WIDTH / (halfTan * aspect * CAMERA_PROJECTION_UNIT), CAMERA_SCREEN_HEIGHT / (halfTan * CAMERA_PROJECTION_UNIT), 0.0f, 0.0f, self->nearDistance, self->farDistance);
+    BuildProjectionMatrix(&self->projection, GS_FIELD_WIDTH / (halfTan * aspect * CAMERA_PROJECTION_UNIT), GS_FIELD_HEIGHT / (halfTan * CAMERA_PROJECTION_UNIT), 0.0f, 0.0f, self->nearDistance, self->farDistance);
     ComputeCameraFogTerms(self, self->fogTerms, one);
     UpdateCameraMatrices(self);
 }
@@ -634,7 +631,7 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
                 }
                 const CameraControllerVt* vt = controller->vt;
                 if (vt->update != 0) {
-                    PadRecord* pad = (g_padRouting & 1) ? &g_padRecord : &g_blankPadRecord;
+                    PadRecord* pad = (g_padRouting & PAD_ROUTING_CAMERA) ? &g_padRecord : &g_blankPadRecord;
                     vt->update(controller, placement, pad, dt);
                 }
                 previous = controller;
@@ -802,7 +799,7 @@ void UpdateCameraMatrices(Camera* self)
         Mat4 proj;
         Vu0::Q(corner) = Vu0::MulAddX(Vu0::Q(g_unitScale), Vu0::Q(*(Vec4*)g_cameraSwingCornerShift), Vu0::Scalar(swing));
         Vu0::Q(tilt) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraSwingTiltShift), Vu0::Scalar(swing));
-        BuildProjectionMatrix(&proj, corner.x * CAMERA_SCREEN_WIDTH / (self->projectionScaleX * CAMERA_PROJECTION_UNIT), corner.y * CAMERA_SCREEN_HEIGHT / (self->projectionScaleY * CAMERA_PROJECTION_UNIT), tilt.x, tilt.y, self->nearDistance, self->farDistance);
+        BuildProjectionMatrix(&proj, corner.x * GS_FIELD_WIDTH / (self->projectionScaleX * CAMERA_PROJECTION_UNIT), corner.y * GS_FIELD_HEIGHT / (self->projectionScaleY * CAMERA_PROJECTION_UNIT), tilt.x, tilt.y, self->nearDistance, self->farDistance);
         BuildViewProjectionMatrix((f32*)&pos, (f32*)&rotation, &proj, (Quad16*)&self->viewProjection);
     }
     // The inverse, and the side planes transposed into four plane rows for the visibility test.
@@ -945,7 +942,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
     }
     // The wanted orbit (heading, pitch, distance) and view (yaw, tilt), and the current ones.
     ConvertOffsetToSpherical(target, focus, &heading, &pitch, &dist);
-    f32 yaw = heading + CAMERA_PI + yawOffset * self->zoom * self->aspectScale * 0.5f;
+    f32 yaw = heading + PI + yawOffset * self->zoom * self->aspectScale * 0.5f;
     f32 tilt = -pitch - pitchOffset * self->zoom * 0.5f;
     ConvertOffsetToSpherical((Vec4*)self->position, (Vec4*)self->lookFocus, &curHeading, &curPitch, &curDist);
     VectorToAngles((Vec3*)self->rotation, &curYaw, &curTilt);
@@ -967,15 +964,15 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
         if (2.0f < __builtin_fabsf(dHeading) && 2.0f < __builtin_fabsf(dYaw) && dHeading * dYaw < 0.0f) {
             if (__builtin_fabsf(dYaw) < __builtin_fabsf(dHeading)) {
                 if (dYaw < 0.0f) {
-                    dYaw += CAMERA_TWO_PI;
+                    dYaw += TWO_PI;
                 } else {
-                    dYaw -= CAMERA_TWO_PI;
+                    dYaw -= TWO_PI;
                 }
             } else {
                 if (dHeading < 0.0f) {
-                    dHeading += CAMERA_TWO_PI;
+                    dHeading += TWO_PI;
                 } else {
-                    dHeading -= CAMERA_TWO_PI;
+                    dHeading -= TWO_PI;
                 }
             }
         }
@@ -1308,14 +1305,14 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
     f32 gapEnd;
     // Probe in steps of 5 units, as a fraction of the radius.
     f32 step = 5.0f / radius;
-    f32 nearest = 3.4028234663852886e+38f; // FLT_MAX
+    f32 nearest = F32_MAX; // FLT_MAX
     best = *origin;
     // Nine rings from straight down to straight up (pi/8 apart), each sampled around half a turn.
     for (s32 i = 0; i < 9; i++) {
         f32 sampleCount = g_freePointRingSamples[i];
-        f32 pitch = (f32)(i - 4) * (CAMERA_PI / 8.0f);
+        f32 pitch = (f32)(i - 4) * (PI / 8.0f);
         for (s32 j = 0; (f32)j < sampleCount; j++) {
-            ComputeDirectionFromAngles((Vec3*)&dir, (f32)j * CAMERA_PI / sampleCount, pitch, radius);
+            ComputeDirectionFromAngles((Vec3*)&dir, (f32)j * PI / sampleCount, pitch, radius);
             Vu0::Q(candidate) = Vu0::Add(Vu0::Q(*origin), Vu0::Q(dir));
             if (FindFirstFreeSpan(count, colliders, origin, &candidate, step + step, &gapStart, &gapEnd) != 0) {
                 if (0.0f < gapStart) {

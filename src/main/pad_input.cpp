@@ -7,6 +7,7 @@
 #include "globals.h"
 #include "game_clock.h"
 #include "pad_record.h"
+#include "pad_library.h"
 #include "game_progress.h"
 #include "screen_element.h"
 #include "asm_func.h"
@@ -34,11 +35,7 @@ struct ButtonCodeTimer { f32 time; f32 pad[3]; };
 #define PAD_READ_TIMEOUT 2.0f
 
 // The pad library's answers and arguments, by its public documentation's meaning.
-enum PadSlotState {
-    PAD_SLOT_DISCONNECTED = 0, // no pad in the slot
-    PAD_SLOT_FIND_CTP1 = 2,    // a pad found, in its basic mode
-    PAD_SLOT_STABLE = 6,       // a pad ready to be read and set up
-};
+// (The slot and request states: pad_library.h.)
 enum PadInfoKind {
     PAD_INFO_ID = 1,          // GetPadReplyListValue: the controller's id
     PAD_INFO_EXTENDED_ID = 2, // and its extended id (0 without one)
@@ -56,11 +53,6 @@ enum PadActuatorInfo {
     PAD_ACTUATOR_FUNCTION = 1, // an actuator's function (1: vibration)
     PAD_ACTUATOR_SUB = 2,      // its kind of control
     PAD_ACTUATOR_SIZE = 3,     // the bytes of data it takes
-};
-enum PadRequestState {
-    PAD_REQUEST_COMPLETE = 0, // GetPadRequestMode: the last request is done
-    PAD_REQUEST_FAILED = 1,   // it failed
-    PAD_REQUEST_BUSY = 2,     // it is still in flight
 };
 
 // The bytes of a pad's report (ReadPadFrame, public DualShock 2 documentation).
@@ -258,15 +250,15 @@ void UpdatePadConnection(PadRecord* self)
     // step that has taken two seconds, starts over.
     s32 ready = 0;
     s32 slotState = GetPadSlotState(self->port, self->slot);
-    if (slotState == PAD_SLOT_STABLE || slotState == PAD_SLOT_FIND_CTP1) {
+    if (slotState == PAD_SLOT_STATE_STABLE || slotState == PAD_SLOT_STATE_FINDCTP1) {
         ready = 1;
     }
     s32 step = self->connectionStep;
     if (self->connectionMode != PAD_MODE_READY && step != PAD_STEP_IDENTIFY
         && PAD_SETUP_TIMEOUT <= g_gameClock.elapsed - self->connectionChangeTime) {
-        slotState = PAD_SLOT_DISCONNECTED;
+        slotState = PAD_SLOT_STATE_DISCONNECT;
     }
-    if (step != PAD_STEP_IDENTIFY && slotState == PAD_SLOT_DISCONNECTED) {
+    if (step != PAD_STEP_IDENTIFY && slotState == PAD_SLOT_STATE_DISCONNECT) {
         SetPadConnectionState(self, PAD_MODE_SEARCHING, PAD_STEP_IDENTIFY);
     }
     if (!ready) {

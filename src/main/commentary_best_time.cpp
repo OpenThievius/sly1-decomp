@@ -51,7 +51,7 @@ void SetPauseMenuLayerPage(PauseMenu* menu, s32 layer, s32 page);
 // The key FindLevelEntry and IsSprintUnlocked take for the level being played: episode and level.
 static inline s32 CurrentLevelKey()
 {
-    return (g_saveData->episodeIndex << 8) | g_saveData->levelIndex;
+    return LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
 }
 
 extern const char g_levelCredits0100[24] = "Nate Fox\nHokyo Lim";

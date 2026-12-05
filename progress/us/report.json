@@ -9072,7 +9072,7 @@
      "address": "38376",
      "metadata": {
       "virtual_address": "1231272",
-      "demangled_name": "HasAnimationEventKind19"
+      "demangled_name": "HasAnimationScreenFade"
      }
     },
     {
@@ -22603,7 +22603,7 @@
      "address": "6816",
      "metadata": {
       "virtual_address": "1567976",
-      "demangled_name": "ShouldPlayerLaunchAtTarget"
+      "demangled_name": "IsPlayerStuckInAir"
      }
     },
     {

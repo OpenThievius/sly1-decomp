@@ -144,8 +144,8 @@ typedef char check_PathSpeedCollider[sizeof(PathSpeedCollider) == 0x6F0 ? 1 : -1
 
 struct MassScalingCollider : MaskedCollider {
     f32 scale;              // 0x6C0
-    s32 turnAnchorPreset;   // 0x6C4: -1 at set-up
-    s32 moveAnchorPreset;   // 0x6C8: -1 at set-up
+    s32 linearAnchorPreset;   // 0x6C4: -1 at set-up
+    s32 angularAnchorPreset;   // 0x6C8: -1 at set-up
     BaseObject* cur;        // 0x6CC
 };
 

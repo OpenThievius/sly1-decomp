@@ -26,7 +26,7 @@ void LoadWorld(World* self, BufferedStream* stream)
         pooled->desc->removeFromParent(pooled);
     }
     for (i = 0; i < 0x28; i++) {
-        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_EFFECT_SPAWNER, self, 0, 0xB, -1);
+        BaseObject* pooled = (BaseObject*)CreateTypedRecord(CLASS_WORLD_LISTED_OBJECT, self, 0, 0xB, -1);
         pooled->desc->removeFromParent(pooled);
     }
     // 3. The world's data

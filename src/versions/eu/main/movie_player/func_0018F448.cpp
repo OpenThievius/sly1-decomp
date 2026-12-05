@@ -38,9 +38,9 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     self->uploadPacket = D_eu_005A4240;
     self->drawPacket = D_eu_005C04C0;
     D_eu_002639FC = 0;
-    g_moviePlayer.cur = (u8*)CODE_CHECKSUM_START;
+    g_moviePlayer.cur = (u8*)MOVIE_CHECKSUM_START;
     g_moviePlayer.remain = (s32)D_eu_0014B588;
-    g_moviePlayer.crc = 0xFFFFFFFF;
+    g_moviePlayer.crc = CRC32_INITIAL;
     // (in retail's order, as US's)
     u8* table = D_eu_005C05E0;
     s32 i = 0;

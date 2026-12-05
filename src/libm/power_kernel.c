@@ -9,18 +9,9 @@ f32 AbsoluteValue(f32 x);
 f32 SquareRootKernel(f32 x);
 f32 ScaleByPowerOfTwo(f32 x, s32 n);
 
-/* A float's bit fields and the patterns of a few values. */
-#define FLOAT_ABS_MASK 0x7fffffff          /* everything but the sign */
-#define FLOAT_INFINITY_BITS 0x7f800000
-#define FLOAT_ONE_BITS 0x3f800000
-#define FLOAT_MANTISSA_MASK 0x7fffff
-#define FLOAT_MIN_NORMAL_BITS 0x800000     /* the smallest normal float, the exponent's lowest bit */
-#define FLOAT_MANTISSA_BITS 23             /* the exponent's shift */
-#define FLOAT_EXPONENT_BIAS 0x7f
-/* Clears the low 12 mantissa bits: the head of a two-part value, whose products are exact. The
+/* The head of a two-part value (FLOAT_HIGH_HALF_MASK), whose products are exact: the
  * three-statement chop is written out each time: a static inline helper was tried and changes
  * the code. */
-#define HEAD_CHOP_MASK 0xfffff000
 
 static const f32 g_bases[] = { 1.0f, 1.5f };
 static const f32 g_log2BaseHead[] = { 0.0f, 5.84960938e-01f };
@@ -151,7 +142,7 @@ f32 PowerKernel(f32 x, f32 y)
         partB = scratch * g_invLn2Tail - corr * g_invLn2;
         log2Head = partA + partB;
         FLOAT_TO_BITS(chopBits, log2Head);
-        chopBits &= HEAD_CHOP_MASK;
+        chopBits &= FLOAT_HIGH_HALF_MASK;
         BITS_TO_FLOAT(log2Head, chopBits);
         log2Tail = partB - (log2Head - partA);
     } else {
@@ -182,7 +173,7 @@ f32 PowerKernel(f32 x, f32 y)
         factor = partA * partB;
         factorHead = factor;
         FLOAT_TO_BITS(chopBits, factorHead);
-        chopBits &= HEAD_CHOP_MASK;
+        chopBits &= FLOAT_HIGH_HALF_MASK;
         BITS_TO_FLOAT(factorHead, chopBits);
         chopBits = ((xMag >> 1) | 0x20000000) + 0x40000 + (slot << 21);
         BITS_TO_FLOAT(splitHead, chopBits);
@@ -194,14 +185,14 @@ f32 PowerKernel(f32 x, f32 y)
         factor2 = factorHead * factorHead;
         splitHead = 3.0f + factor2 + poly;
         FLOAT_TO_BITS(chopBits, splitHead);
-        chopBits &= HEAD_CHOP_MASK;
+        chopBits &= FLOAT_HIGH_HALF_MASK;
         BITS_TO_FLOAT(splitHead, chopBits);
         splitTail = poly - ((splitHead - 3.0f) - factor2);
         partA = factorHead * splitHead;
         partB = factorTail * splitHead + splitTail * factor;
         prodHead = partA + partB;
         FLOAT_TO_BITS(chopBits, prodHead);
-        chopBits &= HEAD_CHOP_MASK;
+        chopBits &= FLOAT_HIGH_HALF_MASK;
         BITS_TO_FLOAT(prodHead, chopBits);
         prodTail = partB - (prodHead - partA);
         logHead = g_twoOver3Ln2Head * prodHead;
@@ -209,7 +200,7 @@ f32 PowerKernel(f32 x, f32 y)
         scratch = (f32)n;
         log2Head = ((logHead + logTail) + g_log2BaseHead[slot]) + scratch;
         FLOAT_TO_BITS(chopBits, log2Head);
-        chopBits &= HEAD_CHOP_MASK;
+        chopBits &= FLOAT_HIGH_HALF_MASK;
         BITS_TO_FLOAT(log2Head, chopBits);
         log2Tail = logTail - (((log2Head - scratch) - g_log2BaseHead[slot]) - logHead);
     }
@@ -260,7 +251,7 @@ f32 PowerKernel(f32 x, f32 y)
     }
     scratch = prodTail + prodHead;
     FLOAT_TO_BITS(chopBits, scratch);
-    chopBits &= HEAD_CHOP_MASK;
+    chopBits &= FLOAT_HIGH_HALF_MASK;
     BITS_TO_FLOAT(scratch, chopBits);
     partA = scratch * g_ln2Head;
     partB = (prodTail - (scratch - prodHead)) * g_ln2 + scratch * g_ln2Tail;

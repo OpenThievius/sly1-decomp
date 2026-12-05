@@ -5,6 +5,7 @@
 // to g_aimPoseSourceBases and g_trackPoseSourceMethods), with the object methods GetPlacedObjectPositionAt and GetPlacedObjectRotationAt that
 // read them. The state trigger code at 0x1233C0 starts the next file.
 #include "common.h"
+#include "class_id.h"
 #include "asm_functions.h"
 #include "asm_func.h"
 #include "property_descriptor.h"
@@ -141,9 +142,6 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 void OrthonormalizeMatrix(Mat3* m);
 
-// The class index of the world (include/world.h): CreateTypedRecord makes it its own world.
-#define CLASS_INDEX_WORLD 0x6C
-
 // The keys a level's slot objects are stored under: 12 to 42, in World::keyedObjects[0..30].
 #define FIRST_SLOT_KEY 12
 #define SLOT_KEY_COUNT 31
@@ -167,16 +165,16 @@ void InitObjectBuiltinTable(void)
 // Creates an object of the class with this index in the class table (ReadSlotObjects, and the
 // spawners): a zeroed record of the class's size with its descriptor, id, parent, world and script
 // scope set, added to the world's hash list by id and to the list of its class; then the class's
-// init method runs. A world (CLASS_INDEX_WORLD) is its own world.
+// init method runs. A world (CLASS_WORLD) is its own world.
 BaseObject* CreateTypedRecord(s32 classIndex, void* world, BaseObject* parent, s32 id, s32 scriptId)
 {
     BaseObjectDescriptor* classDesc = ((BaseObjectDescriptor**)g_classDescriptorTable)[classIndex];
     BaseObject* object = (BaseObject*)AllocateZeroedFrontMemory(classDesc->size);
     object->desc = classDesc;
     object->id = id;
-    if (classIndex == CLASS_INDEX_WORLD) {
+    if (classIndex == CLASS_WORLD) {
         world = object;
-        InitWorldHashLists((u8*)object);
+        InitWorldHashLists((World*)object);
     }
     object->parent = parent;
     object->world = (World*)world;
@@ -1304,26 +1302,11 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner,
         ((RotationToldFn)owner->desc02()->applyFrameOffsetToPose)(owner, outRotation, outSpin);
 }
 
-// Pose source modes (Attachment::positionMode, rotationMode, matrixMode, valueMode): how the owner
-// follows what its pose source gives, once per frame (ApplyPoseSourcePosition, ApplyPoseSourceRotation).
-enum PoseSourceMode {
-    POSE_SOURCE_MODE_UNSET = -1,       // not given here: look further down the attachment chain
-    POSE_SOURCE_MODE_END_OF_CHAIN = 0,   // stop looking down the chain: the owner's own pose
-    POSE_SOURCE_MODE_SPRING = 1,       // pulled toward the source by a damped spring
-    POSE_SOURCE_MODE_SNAP = 2,         // copied from the source
-    POSE_SOURCE_MODE_RAMP = 3,         // approached at a ramped speed, then settled
-    POSE_SOURCE_MODE_TIMED_BLEND = 4,   // blended to arrive exactly at the end time
-    POSE_SOURCE_MODE_RAMP_BY_END = 6,    // ramped, but fast enough to arrive by the end time
-    POSE_SOURCE_MODE_SETTLED = 7,      // arrived: copied like POSE_SOURCE_MODE_SNAP
-    POSE_SOURCE_MODE_RAMP_HOLD = 9,     // ramped, and never marked settled
-};
 // ReleasePoseSource flags: hand the owner the constrained current velocity / spin.
 enum {
     RELEASE_KEEP_VELOCITY = 1,
     RELEASE_KEEP_SPIN = 2,
 };
-// The descriptor flag of the collider classes (BaseObjectDescriptor::flags).
-#define CLASS_FLAG_COLLIDER 2
 // Below this length a vector (or angle) counts as zero.
 #define POSE_EPSILON 1e-4f
 

@@ -48,7 +48,7 @@ s32 TestStepWaitConditions(StepSequence* self)
     g_palBinocucomScreen.buttonGlyph = 0;
     if (flags == STEP_WAIT_KEY) {
         s32 done;
-        PadRecord* pad = (g_padRouting & PAD_ROUTE_PLAYER) ? &g_padRecord : &g_blankPadRecord;
+        PadRecord* pad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
         s32 key = self->waitKey;
         done = 0;
         switch (key) {

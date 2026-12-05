@@ -24,7 +24,7 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
     AddGifRegisterWrite(gs, GS_SCISSOR_1, GS_SCISSOR(0, 639, 4, 190));
 
     // The colour wave turns faster while the right stick is pushed up or down (backward when down).
-    pad = (g_padRouting & 2) ? &g_padRecord : &g_blankPadRecord;
+    pad = (g_padRouting & PAD_ROUTING_HUD) ? &g_padRecord : &g_blankPadRecord;
     phaseSpeed = 3.0f;
     if (0.0f < pad->secondStickY) {
         phaseSpeed = 6.0f;

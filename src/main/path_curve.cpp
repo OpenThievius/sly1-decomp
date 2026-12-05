@@ -16,6 +16,7 @@
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/world.h"
+#include "math_constants.h"
 
 // What the nearest-time search (FindLocalMinimum) passes its measure: the curve and two points,
 // the ends of the segment MeasurePathCurveDistance measures against (FindPathCurveNearestTime), or
@@ -52,7 +53,7 @@ extern const Fn_Table g_pathCurveKind1Methods[];
 extern const Vec4 g_unitXVector;
 
 // The bound the nearest-point searches start from, and the search range of a wrapping curve.
-#define PATH_CURVE_FAR 3.4028235e+38f
+#define PATH_CURVE_FAR F32_MAX
 // The searches along a curve step by this fraction of its first key interval.
 #define PATH_CURVE_SEARCH_STEP_FRACTION 0.1f
 // The fraction of a spline segment between two of its samples: 1 / (SPLINE_SEGMENT_SAMPLE_COUNT - 1).

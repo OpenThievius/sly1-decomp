@@ -134,10 +134,10 @@ void QueueArcDraw(PalHeldItemSparkle* self)
         request.arc = self;
         QueueDeferredRequest((DeferredRequest*)&request);
     }
-    ((ArcHeld*)self->current)->flags &= ~ARC_HELD_OBJECT_FLAG;
+    ((ArcHeld*)self->current)->flags &= ~PLACED_FLAG_HIDDEN;
     place.scaleX = place.scaleY = 1.0f;
     ((ArcHeld*)self->current)->desc02()->applyTransform((ArcHeld*)self->current, g_camera, &place);
-    ((ArcHeld*)self->current)->flags |= ARC_HELD_OBJECT_FLAG;
+    ((ArcHeld*)self->current)->flags |= PLACED_FLAG_HIDDEN;
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         PalArcQueueRequest request;
         ClearArcQueueRequest(&request);

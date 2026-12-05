@@ -41,6 +41,7 @@
 #include "globals.h"
 #include "game_clock.h"
 #include "pad_record.h"
+#include "packet_writer.h"
 #include "memory_card.h"
 #include "placed_object.h"
 #include "value_range.h"
@@ -52,11 +53,10 @@
 #include "functions/warp_menu.h"
 #include "ee_registers.h"
 #include "load_progress.h"
+#include "math_constants.h"
 
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
-
-#define PLACED_FLAG_FROZEN_BIT 38   // PlacedObject::flags: its children are frozen too (placed_object.cpp)
 
 // A light's kind (SortKeyedObject::kind), which picks its VU0 test and what it uploads.
 enum LightKind {
@@ -75,7 +75,6 @@ enum LightGroupFlag {
 #define LIGHT_GROUP_MAX_LIGHTS 16
 #define LIGHT_DIRECTION_SLOTS 1     // VU0 quadwords of a directional light
 #define LIGHT_VOLUME_SLOTS 6        // VU0 quadwords of a volume light
-#define VIF_UNPACK_V4_32 0xC        // VIF UNPACK format: four 32-bit words per quadword
 #define LIGHT_PACKET_QUADWORDS 0x102
 
 #define IOP_MODULE_COUNT 6
@@ -173,7 +172,7 @@ void* g_sortedLights[256] = {0};
 s32 g_lightGroupCount = 0;
 LightGroup g_lightGroups[16] = {};
 Vec4 g_defaultAimYawCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
-Vec4 g_defaultAimYawLimits = { -3.4028234663852886e38f, 3.4028234663852886e38f, 0.0f, 0.0f };
+Vec4 g_defaultAimYawLimits = { -F32_MAX, F32_MAX, 0.0f, 0.0f };
 Vec4 g_defaultAimPitchCurve = { 0.0f, 1.0f, 0.0f, 0.0f };
 ValueRange g_defaultAimPitchLimits = { -1.0f, 1.0f };
 const char* g_iopModuleNames[IOP_MODULE_COUNT] = {
@@ -245,7 +244,7 @@ void UploadLightVolumes(World* world)
         if (light->sortKey != 0) {
             flags |= LIGHT_GROUP_KEYED;
         }
-        if ((light->flags & (1ULL << PLACED_FLAG_FROZEN_BIT)) != 0) {
+        if ((light->flags & PLACED_FLAG_FROZEN) != 0) {
             flags |= LIGHT_GROUP_FROZEN;
         }
         if (group != 0 && group->count < LIGHT_GROUP_MAX_LIGHTS && group->kind == kind && group->flags == flags) {

@@ -9,6 +9,7 @@
 // is ours, after its largest family, the object gatherer (class 0x41); none of its families names
 // the whole.
 #include "common.h"
+#include "class_id.h"
 #include "flag_table.h"
 #include "assist_controller.h"
 #include "game_clock.h"
@@ -66,6 +67,7 @@
 #include "functions/warp_menu.h"
 #include "functions/sound_system.h"
 #include "power_up.h"
+#include "math_constants.h"
 
 // A descriptor slot called by its index (the slots past class 0x01's, whose types the
 // descriptors give differently).
@@ -87,23 +89,10 @@ enum ObjectSetActivationState {
     OBJECT_SET_INACTIVE = 2,
 };
 
-// The classes this file's families test for (config/us/classes.tsv) [inference: names by use].
-enum ObjectGathererFileClass {
-    OBJECT_SET_CONTACT_CLASS_A = 0x08,      // an object set may touch these two classes only
-    OBJECT_SET_CONTACT_CLASS_B = 0x3B,
-    CLUE_BOTTLE_HOLDER_CLASS = 0x20,        // what a clue bottle may sit in (turned off with it)
-    CLUE_BOTTLE_CLASS = 0x2E,
-    STATE_WALKER_OBJECT_CLASS = 0x5C,
-};
-
-// The class flag that marks a child an object set gathers when it loads.
-#define OBJECT_SET_MEMBER_FLAG 0x40
-
 // A clue bottle's keyframe objects (its bob), ids 0x318 up to 0x337, and its script event on
 // collection.
 #define CLUE_BOTTLE_KEYFRAME_FIRST 0x318
 #define CLUE_BOTTLE_KEYFRAME_END 0x338
-#define OBJECT_SET_EVENT_COLLECTED 2
 
 // The state walker group's keys: every walker starts at one of the two, by the episode flag.
 #define STATE_WALKER_GROUP_KEY_UNSET 0x22E
@@ -236,7 +225,7 @@ void InitObjectSet(ObjectSet* self)
 }
 
 // Loads an object set: the collider and its member group, then gathers every child whose class
-// carries OBJECT_SET_MEMBER_FLAG into the set's found list, resolving and starting each.
+// carries CLASS_FLAG_ANIMATION into the set's found list, resolving and starting each.
 void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
@@ -245,7 +234,7 @@ void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
     frame.cursor = (s32)self->children.head + frame.link;
     BaseObject* child = (BaseObject*)self->children.head;
     while (child != 0) {
-        if (child->desc->flags & OBJECT_SET_MEMBER_FLAG) {
+        if (child->desc->flags & CLASS_FLAG_ANIMATION) {
             s32 count = self->foundCount;
             self->found[count] = child;
             self->foundCount = count + 1;
@@ -281,7 +270,7 @@ void StartObjectSet(ObjectSet* self)
     StartPlacedObject(self);
     for (i = 0; i < self->foundCount; i++) {
         void* member = self->found[i];
-        if (HasAnimationEventKind19((Animation*)member)) {
+        if (HasAnimationScreenFade((Animation*)member)) {
             self->f558 = 1;
         }
         ResolveAndStartObject((BaseObject*)member);
@@ -335,7 +324,7 @@ void UpdateObjectSet(ObjectSet* self, f32 dt)
 }
 
 // Collects an object set: calls slot 7, starts each member's seeked animation (last first),
-// notifies the member group and sends script event OBJECT_SET_EVENT_COLLECTED.
+// notifies the member group and sends script event SCRIPT_EVENT_ACTIVATED.
 void CollectObjectSet(ObjectSet* self)
 {
     SlotFn slot7 = ((SlotFn*)self->desc)[7];
@@ -346,7 +335,7 @@ void CollectObjectSet(ObjectSet* self)
         (void)FindOrCreateSeekedAnimationPlayer(self->found[i], 0, 1, 0, 0.0f, 1.0f);
     }
     ((SlotFn*)self->desc)[OBJECT_SET_SLOT_NOTIFY_TARGET](self);
-    (void)TriggerScriptEvent(self, OBJECT_SET_EVENT_COLLECTED, 0, 0);
+    (void)TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
 }
 
 // Slot 78: tells the set's member group (message kind 1, naming the set) that it was collected.
@@ -382,7 +371,7 @@ void AddObjectSetKey(ObjectSet* self, s32 key)
 void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* message)
 {
     (void)HandlePlacedObjectNotification(self, msg, message);
-    if (msg == 5) {
+    if (msg == OBJECT_NOTIFY_ANIMATION_ENDED) {
         for (s32 i = 0; i < self->foundCount; i++) {
             if (message->key == (s32)self->found[i]) {
                 self->marks588[i] = 1;
@@ -398,10 +387,10 @@ void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* messag
     }
 }
 
-// An object set may touch only objects of the two contact classes.
+// An object set may touch only agents and child group objects.
 s32 TestObjectSetMayContact(ObjectSet* self, void* other)
 {
-    if (IsObjectOfKind((BaseObject*)other, OBJECT_SET_CONTACT_CLASS_A) != 0 || IsObjectOfKind((BaseObject*)other, OBJECT_SET_CONTACT_CLASS_B) != 0) {
+    if (IsObjectOfKind((BaseObject*)other, CLASS_AGENT) != 0 || IsObjectOfKind((BaseObject*)other, CLASS_CHILD_GROUP_OBJECT) != 0) {
         return 1;
     }
     return 0;
@@ -479,11 +468,11 @@ void LoadStateWalkerGroup(StateWalkerGroup* self, BufferedStream* stream)
 void StartStateWalkerGroup(StateWalkerGroup* self)
 {
     StartPlacedObject(self);
-    self->objectCount = GatherObjectsById(self->world, 1, STATE_WALKER_OBJECT_CLASS, self, STATE_WALKER_GROUP_MAX, self->objects);
+    self->objectCount = GatherObjectsById(self->world, OBJECT_SEARCH_GROUP, CLASS_STATE_WALKER_OBJECT, self, STATE_WALKER_GROUP_MAX, self->objects);
     s32 i;
     StateWalkerObject* object;
     for (i = 0; i < self->idCount; i++) {
-        object = (StateWalkerObject*)FindFirstObjectById(self->world, 4, self->ids[i], self);
+        object = (StateWalkerObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->ids[i], self);
         if (object != 0) {
             u32 count = self->objectCount;
             if (count < STATE_WALKER_GROUP_MAX) {
@@ -542,7 +531,7 @@ void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
     ResolveObjectLinks(self, 1, g_clueBottleLinks);
     self->keyframes = AllocateFrontMemory((CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(void*));
     while (id < CLUE_BOTTLE_KEYFRAME_END) {
-        void* keyframe = FindFirstObjectById(self->world, 1, id, self);
+        void* keyframe = FindFirstObjectById(self->world, OBJECT_SEARCH_GROUP, id, self);
         if (keyframe == 0) {
             break;
         }
@@ -569,7 +558,7 @@ void CopyClueBottle(ClueBottle* self, ClueBottle* src)
 void StartClueBottle(ClueBottle* self)
 {
     StartObjectSet(self);
-    self->spinAngle = RandomFloatInRange(-3.14159274f, 3.14159274f);
+    self->spinAngle = RandomFloatInRange(-PI, PI);
     self->spinSpeed = RandomFloatInRange(g_clueBottleSpinRange[0], g_clueBottleSpinRange[1]);
     if (RandomIntInRange(0, 1) != 0) {
         self->spinSpeed = -self->spinSpeed;
@@ -674,7 +663,7 @@ void RecordClueBottleFound(ClueBottle* self)
         StartSoundEffect(SOUND_LAST_BOTTLE_RECORDED, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     }
     g_saveData->optionFlags = g_saveData->optionFlags | onceFlag;
-    StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, 1, sequenceId, 0);
+    StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_GROUP, sequenceId, 0);
     if (scene != 0) {
         ChooseStepSequenceState(scene);
     }
@@ -731,7 +720,7 @@ void MarkClueBottleFound(ClueBottle* self)
         FindOrCreateSeekedAnimationPlayer(self->found[i], 0, 1, 0, 0.0f, 1.0f);
         i--;
     }
-    TriggerScriptEvent(self, OBJECT_SET_EVENT_COLLECTED, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
 }
 
 // Whether the level record has this bottle found (a script query).
@@ -846,7 +835,7 @@ void SpinClueBottleTransform(ClueBottle* self, void* camera, void* transformIn)
 void CollectAllClueBottles(void)
 {
     void* bottles[0x100];
-    s32 i = GatherObjectsById(g_currentWorld, 0x105, CLUE_BOTTLE_CLASS, 0, 0x100, bottles) - 1;
+    s32 i = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, CLASS_CLUE_BOTTLE, 0, 0x100, bottles) - 1;
     // Walked by index and by slot pointer together, each use reading the slot again, as retail
     // does: a for over bottles[i], or the bottle held in a local, saves one register fewer.
     if (i >= 0) {
@@ -854,7 +843,7 @@ void CollectAllClueBottles(void)
         do {
             MarkClueBottleFound((ClueBottle*)*slot);
             if ((*slot)->parent != 0) {
-                if (IsObjectOfKind((*slot)->parent, CLUE_BOTTLE_HOLDER_CLASS) != 0) {
+                if (IsObjectOfKind((*slot)->parent, CLASS_MASKED_COLLIDER) != 0) {
                     BaseObject* holder = (*slot)->parent;
                     holder->desc->removeFromParent(holder);
                 }
@@ -918,7 +907,7 @@ void MarkEpisodeVisited(s32 index)
 void UnlockAllLevels()
 {
     for (s32 i = 0; i < 6; i++) MarkEpisodeVisited(i);
-    if (g_elementStack.resumeState == 2) ReloadLevel(0);
+    if (g_elementStack.resumeState == ELEMENT_STACK_SELECTION) ReloadLevel(0);
 }
 
 // Initialises a vault: the switched collider, with its trigger and extra ids unset (-1).
@@ -933,7 +922,7 @@ void InitVault(Vault* self)
 // starts it, and starts its walker on the given key (VAULT_KEY_DIGIT0, the digit 0).
 void StartVaultDial(VaultDial* self, s32 startKey)
 {
-    self->object = FindFirstObjectById(g_currentWorld, 0x101, VAULT_DIAL_OBJECT_ID, (void*)self->owner);
+    self->object = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, VAULT_DIAL_OBJECT_ID, (void*)self->owner);
     ResolveAndStartObject(self->object);
     self->walker = CreateStateWalker((StateGraph*)self->object, (void*)self->owner, startKey, 0);
 }
@@ -976,7 +965,7 @@ void StartVault(Vault* self)
     BaseObject* trigger = (BaseObject*)self->triggerObject;
     if (trigger)
         trigger->desc->addListener(trigger, self);
-    if (((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 3) {
+    if (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == 3) {
         self->reward = VAULT_REWARD_POLICE_FILE;
     } else {
         GetEpisodeBlueprintsReward((u32*)&self->reward);
@@ -1226,9 +1215,6 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
     }
 }
 
-// The notification kind the vault's trigger object sends when Sly steps on it [inference: from
-// seatsPlayer's use]; message[1] names the sender.
-#define VAULT_NOTIFY_TRIGGER_STEP 12
 // Any episode's blueprints (VAULT_REWARD_BLUEPRINTS_1..4).
 #define VAULT_REWARD_BLUEPRINTS_ANY 0xF0000000
 
@@ -1239,7 +1225,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
 void HandleVaultNotification(Vault* self, s32 kind, s32* message)
 {
     HandleSwitchedColliderNotification(self, kind, message);
-    if (kind == VAULT_NOTIFY_TRIGGER_STEP && message[1] == (s32)self->triggerObject) {
+    if (kind == OBJECT_NOTIFY_ZONE_ACTIVATED && message[1] == (s32)self->triggerObject) {
         if (self->seatsPlayer != 0 && g_player != 0) {
             g_player->targetSwitch = self;
             g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
@@ -1295,9 +1281,8 @@ void AddVaultReactionKey(Vault* self, u32 reaction, s32 key)
 // [inference: their only setter].
 #define SAVE_OPTION_FIRST_VAULT_OPENED 0x8
 #define SAVE_OPTION_SECOND_VAULT_OPENED 0x10
-// What OpenVault starts once a vault with a reward opens: the object of class 0x101 with one of
-// these ids, the Police File's own sequence or every other vault's.
-#define VAULT_OPENED_SEQUENCE_CLASS 0x101
+// What OpenVault starts once a vault with a reward opens: the object (in its group, unattached
+// ones included) with one of these ids, the Police File's own sequence or every other vault's.
 #define VAULT_OPENED_SEQUENCE_POLICE_FILE 0x37E
 #define VAULT_OPENED_SEQUENCE_PAGE 0x37F
 
@@ -1357,7 +1342,7 @@ void OpenVault(Vault* self)
             StartMemoryCardSave(&g_memoryCard);
         }
 
-        sequence = (BaseObject*)FindFirstObjectById(self->world, VAULT_OPENED_SEQUENCE_CLASS, sequenceId, self);
+        sequence = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, sequenceId, self);
         if (sequence != 0) {
             sequence->desc->addToParent(sequence);
         }
@@ -1375,7 +1360,7 @@ void OpenVault(Vault* self)
 }
 
 // Rail::maxHeightAbove when the rail has no height limit (FLT_MAX).
-#define RAIL_NO_HEIGHT_LIMIT 3.4028235e+38f
+#define RAIL_NO_HEIGHT_LIMIT F32_MAX
 
 // Initialises a rail, with no steering guide and no height limit.
 void InitRail(Rail* self)
@@ -1399,15 +1384,12 @@ void UnregisterRail(Rail* self)
     RemoveFromList(&self->world->rails, self);
 }
 
-// The class of a rail's steering guide, a path curve object.
-#define RAIL_STEER_GUIDE_CLASS 4
-
 // Starts the rail and looks up its steering guide by id, if it has one.
 void StartRail(Rail* self)
 {
     StartObject(self);
     if (self->steerGuideId != -1)
-        self->steerGuide = (PathCurveObject*)FindFirstObjectById(self->world, RAIL_STEER_GUIDE_CLASS, self->steerGuideId, self);
+        self->steerGuide = (PathCurveObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->steerGuideId, self);
 }
 
 // Copies the rail's data but keeps its own list link.
@@ -1904,7 +1886,7 @@ void SetObjectGathererState(ObjectGatherer* self, s32 state)
         Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
         break;
     case GATHERER_STATE_WANDER: {
-        f32 angle = RandomFloatInRange(0.0f, 6.2831855f);
+        f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(0.0f, self->wanderRadius);
         ComputePolarOffset((Vec3*)&offset, angle, radius, 0.0f);
         Vu0::Q(self->wanderPoint) = Vu0::Add(Vu0::Q(self->initialPos), Vu0::Q(offset));

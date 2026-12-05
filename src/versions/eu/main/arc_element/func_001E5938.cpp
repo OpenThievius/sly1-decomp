@@ -40,9 +40,9 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
             target->frameObject = found;
             TransformPointBetweenFrames(0, found, &hit.point, &pool->target.point);
             aimPoint = hit.point;
-            if (IsObjectOfKind(found->root, OBJECT_CLASS_AGENT_0E) != 0 || IsObjectOfKind(found->root, OBJECT_CLASS_PLAYER) != 0) {
+            if (IsObjectOfKind(found->root, CLASS_SEEKING_AGENT) != 0 || IsObjectOfKind(found->root, CLASS_PLAYER) != 0) {
                 ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_RED;
-            } else if (IsObjectOfKind(found->root, OBJECT_CLASS_AGENT) != 0) {
+            } else if (IsObjectOfKind(found->root, CLASS_AGENT) != 0) {
                 ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_YELLOW;
             } else {
                 // Climb from the hit part toward the root until one of the linked objects

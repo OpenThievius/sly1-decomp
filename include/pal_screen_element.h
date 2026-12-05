@@ -12,26 +12,30 @@
 #include "screen_element.h"
 #include "layout_builder.h"
 #include "pal_text_reader.h"
+#include "screen_to_gs.h"
 
 // PAL's screen height in layout units (US's SCREEN_HEIGHT is 492.8).
 #define PAL_SCREEN_HEIGHT 468.610168f
+#define PAL_SCREEN_CENTER_Y 234.305084f
 // PAL's letterbox bar at full blend (US's 66.4).
 #define PAL_LETTERBOX_HEIGHT 54.305084f
 
-// The GS lines of PAL's 256-line field per layout unit (US's 0.4545).
+// The GS lines of PAL's 256-line field per layout unit (US's 0.4545), and the field's top: 2048
+// less half its 256 lines (US's 1936).
 #define PAL_GS_LINES_PER_UNIT 0.5462963f
+#define PAL_GS_FIELD_TOP 1920.0f
 
 // A point of PAL's 640 by 468.6 screen in the GS's fixed-point coordinates: x from 1728, y from
 // 1920 and scaled to the 256 lines of a field (US's ScreenToGs::X and Y).
 struct PalScreenToGs {
     static s32 X(f32 x)
     {
-        return (s32)((x + 1728.0f) * 16.0f);
+        return (s32)((x + GS_FIELD_LEFT) * GS_SUBPIXELS);
     }
 
     static s32 Y(f32 y)
     {
-        return (s32)((y * PAL_GS_LINES_PER_UNIT + 1920.0f) * 16.0f);
+        return (s32)((y * PAL_GS_LINES_PER_UNIT + PAL_GS_FIELD_TOP) * GS_SUBPIXELS);
     }
 };
 

@@ -252,7 +252,7 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
 void BecomeCurrentObject(CurrentPlacedObject* self)
 {
     StartPlacedObject(self);
-    self->flags = (self->flags & ~(3ULL << 40)) | (1ULL << 40);
+    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     g_currentPlacedObject = (s32)self;
     g_elementStack.resumeState = ELEMENT_STACK_SELECTION;
     SetElementStackState(&g_elementStack, ELEMENT_STACK_SELECTION);
@@ -348,7 +348,7 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
             // An animation with a scripted event leads on by itself; otherwise fade to the
             // episode's first level (level 0) when its entry has a key [inference: a key's words 1
             // and 7 differ].
-            if (animation == 0 || HasAnimationEventKind19(animation) == 0) {
+            if (animation == 0 || HasAnimationScreenFade(animation) == 0) {
                 LevelInfo* firstLevel = (LevelInfo*)LookupLevelInfo(self->choice << 8);
                 s32 hasLevel = 0;
                 if (firstLevel != 0) {
@@ -546,14 +546,14 @@ void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 open)
     }
     if (open != 0) {
         SetCurrentObjectChoice((CurrentPlacedObject*)self->node, ((CurrentPlacedObject*)self->node)->choice, CHOICE_KEY_WALK);
-        SetPadSelectFlags(1);
+        SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
         if (self->sound != 0) {
             StopStreamVoice();
             self->sound = 0;
         }
-        ClearPadSelectFlags(1);
+        ClearPadSelectFlags(PAD_SELECT_MENU);
         self->vt->hide(self);
         g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
     }
@@ -706,7 +706,7 @@ void SetMovieSelectorOpen(MovieSelector* self, s32 open)
     }
     if (open != 0) {
         s32 movie = MOVIE_COUNT - 1;
-        SetPadSelectFlags(1);
+        SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
         self->vt->show(self);
         // The search for the last movie unlocked starts from a mask that is already the last
@@ -722,7 +722,7 @@ void SetMovieSelectorOpen(MovieSelector* self, s32 open)
         }
         self->cursor = movie;
     } else {
-        ClearPadSelectFlags(1);
+        ClearPadSelectFlags(PAD_SELECT_MENU);
         self->vt->hide(self);
     }
     self->open = open;

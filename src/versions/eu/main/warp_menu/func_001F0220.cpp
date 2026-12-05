@@ -56,7 +56,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             goto loading;
         }
         ((ElementStackP*)&g_elementStack)->resumeState = 8;
-        SetElementStackState(&g_elementStack, 8);
+        SetElementStackState(&g_elementStack, ELEMENT_STACK_SCREEN_FADE);
         break;
 
     // FADING_IN: the map style reopens the map page (the previous episode's when the stack's

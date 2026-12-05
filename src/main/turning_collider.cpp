@@ -24,15 +24,14 @@
 #include "functions/turning_collider.h"
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
+#include "math_constants.h"
 
 extern s32 g_lastPhaseSoundId;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// The largest float (FLT_MAX), the start of a search for the least.
-#define TURNING_FLOAT_MAX 3.40282347e+38f
 // The time a probe span keeps while it has found nothing: later than any hit.
-#define PART_PROBE_NO_HIT TURNING_FLOAT_MAX
+#define PART_PROBE_NO_HIT F32_MAX
 // The gap left between a part probe's end and the link's anchor object.
 #define PART_PROBE_ANCHOR_GAP 15.0f
 // The least up component (z) of a contact normal that IsTurningColliderGroundContact takes as ground.
@@ -42,9 +41,6 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define TURNING_CONTACT_KIND_SIDE 10
 // The least gravity scale SetTurningColliderGravityScale accepts.
 #define TURNING_MIN_GRAVITY_SCALE 0.1f
-// The LinkRecord::linkFlags bit SetTurningColliderLinkFlag toggles: link_constraint.cpp's
-// LINK_CHAIN_LIMIT_REACH (pull the chain's end in when its target is out of reach).
-#define TURNING_LINK_LIMIT_REACH 0x2
 // CollectColliderSpansInTree's spanKind: the segment enters or leaves the surface.
 #define PROBE_SPAN_ENTER 0
 #define PROBE_SPAN_LEAVE 1
@@ -119,16 +115,16 @@ void SetTurningColliderLinkFlag(TurningCollider* self, s32 set)
     if (armB != 0) {
         LinkRecord* record = armB->linkRecord;
         if (record != 0 && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
-            if (set != 0) record->linkFlags |= TURNING_LINK_LIMIT_REACH;
-            else record->linkFlags &= ~TURNING_LINK_LIMIT_REACH;
+            if (set != 0) record->linkFlags |= LINK_CHAIN_LIMIT_REACH;
+            else record->linkFlags &= ~LINK_CHAIN_LIMIT_REACH;
         }
     }
     PlacedObject* armA = self->armPartA;
     if (armA != 0) {
         LinkRecord* record = armA->linkRecord;
         if (record != 0 && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
-            if (set != 0) record->linkFlags |= TURNING_LINK_LIMIT_REACH;
-            else self->armPartB->linkRecord->linkFlags &= ~TURNING_LINK_LIMIT_REACH;
+            if (set != 0) record->linkFlags |= LINK_CHAIN_LIMIT_REACH;
+            else self->armPartB->linkRecord->linkFlags &= ~LINK_CHAIN_LIMIT_REACH;
         }
     }
 }
@@ -394,7 +390,7 @@ void CopyTurningColliderMeshesInFrame(TurningCollider* self, Collider* other, s3
     s32 i = 0;
     CopyColliderMeshesInFrame(self, other, mode);
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, (Mat4A*)&world);
-    f32 lowZ = TURNING_FLOAT_MAX;
+    f32 lowZ = F32_MAX;
     for (; i < self->mesh.vertCount; i++) {
         Vec4* vert = (Vec4*)self->mesh.verts + i;
         if (i == self->mesh.vertCount - 1) {
@@ -650,7 +646,7 @@ void CollectTurningColliderContacts(TurningCollider* self)
 {
     BodyContact* freed = 0;
     BodyContact* best = 0;
-    f32 bestHeight = TURNING_FLOAT_MAX;
+    f32 bestHeight = F32_MAX;
     self->groundContact = 0;
     // Pass 1: the ground contact is the one the collider stands the lowest above
     ContactRow* row = self->contacts->head;

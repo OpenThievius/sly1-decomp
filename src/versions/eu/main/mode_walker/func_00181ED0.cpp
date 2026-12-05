@@ -21,7 +21,7 @@ void SteerWalkerAimAtNearestTarget(AimReticle* element, PadStick* pad)
     PalAimReticle* self = (PalAimReticle*)element;
     Vec4 screen;
     Vec4 best;
-    f32 bestScore = MODE_WALKER_FLOAT_MAX;
+    f32 bestScore = F32_MAX;
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     AimSpot* chosen = 0;
     // The aim spot in front of the camera nearest the reticle (the current one counts half)

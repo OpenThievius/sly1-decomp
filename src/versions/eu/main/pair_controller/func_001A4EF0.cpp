@@ -10,7 +10,7 @@ struct __attribute__((packed)) PalBinocucomScreenPacked { u8 pad0[0x5B0]; void* 
 // ShowPairSequence with PAL's Binocucom screen.
 static inline void ShowPalPairSequence(PairController* self, s32 sequenceId)
 {
-    void* sequence = FindFirstObjectById(self->world, PAIR_SEQUENCE_FIND_MODE, sequenceId, 0);
+    void* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, 0);
     self->link = (StepSequence*)sequence;
     if (sequence) {
         ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = sequence;
@@ -43,7 +43,7 @@ void SetPairControllerState(PairController* self, s32 state)
                 if (g_currentLevel->f14) {
                     self->link = 0;
                 } else {
-                    self->link = (StepSequence*)FindFirstObjectById(self->world, PAIR_SEQUENCE_FIND_MODE, PAIR_SEQUENCE_INTRO, 0);
+                    self->link = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, PAIR_SEQUENCE_INTRO, 0);
                 }
             }
         }

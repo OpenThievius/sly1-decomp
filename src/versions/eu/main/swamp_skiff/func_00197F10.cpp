@@ -13,13 +13,13 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
     s32 stageKey;
     HandleSwitchedColliderNotification(self, kind, rec);
     switch (kind) {
-    case SWAMP_SKIFF_NOTICE_CONTACT_ENDED:
+    case OBJECT_NOTIFY_CONTACT_ENDED:
         self->noticeValue = 0;
         return;
-    case SWAMP_SKIFF_NOTICE_CONTACT_BEGAN:
+    case OBJECT_NOTIFY_CONTACT_BEGAN:
         self->noticeValue = *(s32*)rec;
         return;
-    case SWAMP_SKIFF_NOTICE_WALKER_EDGE:
+    case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (rec != self->stageWalker) {
             return;
         }

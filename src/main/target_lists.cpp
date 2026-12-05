@@ -49,6 +49,7 @@
 #include "texture_upload_packet.h"
 #include "gathered_event_object.h"
 #include "dma_chain_block.h"
+#include "math_constants.h"
 
 // A walk over an object's children as the game keeps it (list_iter.h's ListFrame): pushed on
 // g_activeListFrames while it lasts.
@@ -97,9 +98,7 @@ struct HoldMatrices {
 typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
 
 // The largest float: no limit.
-#define TARGET_NO_LIMIT 3.4028235e+38f
-// Half a turn, in radians.
-#define TARGET_HALF_TURN 3.14159274f
+#define TARGET_NO_LIMIT F32_MAX
 // How far the player stands off a target curve, point or held part in each sneak mode.
 #define SNEAK_STAND_OFF 20.0f
 #define SNEAK_REVERSED_STAND_OFF 70.0f
@@ -107,9 +106,6 @@ typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
 #define TARGET_CURVE_END_MARGIN 30.0f
 // TargetCurve::openEnds: both ends open.
 #define TARGET_CURVE_BOTH_ENDS_OPEN 3
-// The script events a listed collision part raises when the player takes and lets go of it.
-#define PART_EVENT_TAKEN 2
-#define PART_EVENT_DROPPED 3
 // SetColliderAnchors' mode that pins a held part to its parent [inference].
 #define PART_ANCHOR_PINNED 3
 
@@ -215,7 +211,7 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 length)
     if (angleOut) {
         *angleOut = ArctangentOfRatio(-tangent.x, tangent.y);
         if (self->sneakMode == PLAYER_CONTEXT_MODE_SNEAK_REVERSED) {
-            *angleOut = WrapAngle(*angleOut + TARGET_HALF_TURN);
+            *angleOut = WrapAngle(*angleOut + PI);
         }
     }
 }
@@ -319,7 +315,7 @@ void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 arcLeng
     if (angleOut) {
         *angleOut = angle;
         if (self->sneakMode == PLAYER_CONTEXT_MODE_SNEAK_REVERSED)
-            *angleOut = WrapAngle(angle + TARGET_HALF_TURN);
+            *angleOut = WrapAngle(angle + PI);
     }
 }
 
@@ -417,9 +413,9 @@ void StepListedCollisionPart(ListedCollisionPart* self, f32 dt)
 }
 
 // Sets whether the player holds the part. Letting go reparents it to nothing, frees its anchors
-// and raises PART_EVENT_DROPPED; taking it reparents it to the player, stops it, pins it, and
+// and raises SCRIPT_EVENT_DEACTIVATED; taking it reparents it to the player, stops it, pins it, and
 // keeps in its link record the player's upright rotation times its own upright rotation (its
-// pose in the player's hands), raising PART_EVENT_TAKEN. The time of the change is stamped.
+// pose in the player's hands), raising SCRIPT_EVENT_ACTIVATED. The time of the change is stamped.
 void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held)
 {
     HoldMatrices hold;
@@ -430,7 +426,7 @@ void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held)
     if (self->heldByPlayer == 1) {
         self->desc->reparent(self, 0);
         SetColliderAnchors(self, 0, 0, 0, 0);
-        TriggerScriptEvent(self, PART_EVENT_DROPPED, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, 0);
     }
     if (held == 1) {
         self->desc->reparent(self, (BaseObject*)g_player);
@@ -441,7 +437,7 @@ void SetPartHeldByPlayer(ListedCollisionPart* self, s32 held)
         RotateMatrixUpright(&self->worldRot, &hold.partTilt, &hold.partUpright);
         MatrixToAxisAngle(&hold.partTilt, &hold.tiltAngle, &hold.tiltAxis);
         MultiplyMatrices3x3(&hold.playerUpright, &hold.partUpright, &self->linkRecord->m[0]);
-        TriggerScriptEvent(self, PART_EVENT_TAKEN, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     }
     self->heldByPlayer = held;
     self->holdTime = g_gameClock.time;
@@ -502,6 +498,6 @@ void FindRingPointTowardCollider(ListedCollisionPart* self, Vec4* out, f32* angl
         Vu0::Q(*out) = Vu0::MulAddX(center, Vu0::NormalizeOr(Vu0::Q(toPlayer), Vu0::Q(g_unitXVector)), radius);
     }
     if (angleOut) {
-        *angleOut = WrapAngle(ArctangentOfRatio(toPlayer.y, toPlayer.x) + TARGET_HALF_TURN);
+        *angleOut = WrapAngle(ArctangentOfRatio(toPlayer.y, toPlayer.x) + PI);
     }
 }

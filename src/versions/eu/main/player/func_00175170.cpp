@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "math_constants.h"
 #include "pal_screen_element.h"
 // PAL: the Binocucom screen's sequence sits at 0x5B0 (not 0x324).
 
@@ -241,7 +242,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         // Out of a roll: the normal collider flag, hook and followed mesh again.
         case PLAYER_STATE_ROLL:
-            self->colliderFlags &= ~COLLIDER_FLAG_ROLLING;
+            self->colliderFlags &= ~COLLIDER_FLAG_SPHERE;
             self->hook = self->savedHook;
             if (self->stateNodes[PLAYER_STATE_ROLL] != 0) {
                 SetTurningColliderFollowedMesh(self, (Collider*)self->stateNodes[PLAYER_STATE_ROLL], 1);
@@ -288,7 +289,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             }
             self->landHard = -1;
             self->canDoubleJump = 0;
-            self->f249C = 3.40282347e+38f;
+            self->f249C = F32_MAX;
             break;
         // Onto a hook: the swing blend at its middle, the arm and cane held on the hook, facing
         // the way the hook allows (or the stick picks), and a link to whatever moves the hook.
@@ -311,7 +312,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             MultiplyMatrices3x3(&rotB, &self->cane->rot, &self->linkCaneRotation);
             ListenToGrabbedObject(self, self->boundObject);
             GetLinkedObjectHeading(self, &heading);
-            f32 back = WrapAngle(heading + 3.14159274f);
+            f32 back = WrapAngle(heading + PI);
             s32 kind = SWING_FACING_FORWARD;
             if (self->boundObject != 0) {
                 kind = self->boundObject->swingFacing;
@@ -326,7 +327,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 self->linkReversed = 0;
                 break;
             case SWING_FACING_BY_STICK:
-                if (__builtin_fabsf(WrapAngle(heading - self->stickHeading)) < 1.57079637f) {
+                if (__builtin_fabsf(WrapAngle(heading - self->stickHeading)) < HALF_PI) {
                     self->heading = heading;
                     self->linkReversed = 0;
                 } else {
@@ -339,7 +340,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             entrySound = self->boundObject->grabSound;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
             for (Collider* collider = (Collider*)self->boundObject->parent; collider != 0; collider = (Collider*)collider->parent) {
-                if (collider->desc->flags & 2) {
+                if (collider->desc->flags & CLASS_FLAG_COLLIDER) {
                     if ((collider->linearAnchorMode != 3 && collider->positionAttachment != 0 && collider->positionAttachment->positionMode == 1) ||
                         (collider->angularAnchorMode != 3 && collider->orientationAttachment != 0 && collider->orientationAttachment->rotationMode == 1)) {
                         ColliderAttachment* attachment = TakeAttachRecord(self->world);
@@ -437,7 +438,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             self->data.pickupReachActive = 0;
-            self->pulseFadeStart = 3.40282347e+38f;
+            self->pulseFadeStart = F32_MAX;
             break;
         // Into a Circle move: its own set-up, and the world's sound turned down in a barrel, at the vault, sneaking or invisible.
         case PLAYER_STATE_CONTEXT: {
@@ -546,7 +547,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         case PLAYER_STATE_ROLL:
             self->savedHook = self->hook;
             self->hook = 0;
-            self->colliderFlags |= COLLIDER_FLAG_ROLLING;
+            self->colliderFlags |= COLLIDER_FLAG_SPHERE;
             self->sphereRadius = g_rollRadius;
             if (self->stateNodes[PLAYER_STATE_ROLL] != 0) {
                 SetTurningColliderFollowedMesh(self, 0, 0);
@@ -1119,7 +1120,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     } else {
                         clamped = turnBlend;
                     }
-                    self->heading = WrapAngle(self->heading + WrapAngle(ArctangentOfRatio(self->velocity.y, self->velocity.x) + 3.14159274f - self->heading) * clamped);
+                    self->heading = WrapAngle(self->heading + WrapAngle(ArctangentOfRatio(self->velocity.y, self->velocity.x) + PI - self->heading) * clamped);
                     TurnColliderTowardHeading(self);
                 }
             }

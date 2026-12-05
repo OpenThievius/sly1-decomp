@@ -46,13 +46,6 @@ void StartIpuInputForReset(u32 control)
     EnableInterrupts();
 }
 
-// Waits while the IPU runs a command (IPU_CTRL's BUSY bit is its sign).
-static inline void WaitIpuIdle(void)
-{
-    while ((s32)EE_REGISTER(IPU_CTRL) < 0) {
-    }
-}
-
 // Sends the IPU a command and waits for it to finish.
 static inline void RunIpuCommand(u32 command)
 {

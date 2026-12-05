@@ -449,7 +449,7 @@ struct Player : TurningCollider {
     f32 subStateStartTime;  // 0x222C: the time the sub-state was entered
     ObjectMessage* stateAnimPlayer; // 0x2230: the message whose object set it lets go of (HandleObjectSetNotification)
     void* stateWalker;      // 0x2234: the player's state walker
-    f32 launchCheckTime;    // 0x2238: the clock when ShouldPlayerLaunchAtTarget last looked; it looks once a second
+    f32 launchCheckTime;    // 0x2238: the clock when IsPlayerStuckInAir last looked; it looks once a second
     s32 caneMode;           // 0x223C: the PlayerCaneMode
     f32 caneModeStartTime;  // 0x2240: the clock when caneMode was set; a guard ignores the first 0.25 s of an attack (DeliverAgentAttackHits)
     AnimationPlayer* caneAnimPlayer; // 0x2244: the cane mode's animation player (SetPlayerCaneMode replaces it)

@@ -13,7 +13,7 @@ void UpdateBinocucomMarkersOfKind(PalBinocucomScreen* self, s32 kind, MarkerPosi
     s32 i;
     // Each object's place and its distance from the camera (less its radius), sorted nearest
     // first; found clue bottles, or detached objects, sort last.
-    s32 count = GatherObjectsById(g_currentWorld, MARKED_OBJECTS_SEARCH, kind, 0, MAX_MARKER_CANDIDATES, objects);
+    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, kind, 0, MAX_MARKER_CANDIDATES, objects);
     MarkerCandidate* candidate;
     for (i = 0; i < count; i++) {
         candidate = &candidates[i];
@@ -21,7 +21,7 @@ void UpdateBinocucomMarkersOfKind(PalBinocucomScreen* self, s32 kind, MarkerPosi
         readPosition(candidate->target, &candidate->position, &candidate->radius);
         candidate->distance = Vu0::Distance(candidate->position, *(MarkerPosition*)g_camera->position) - candidate->radius;
     }
-    HeapSortRecords(candidates, count, sizeof(MarkerCandidate), (SortCompareFn)(kind == MARKED_KIND_CLUE_BOTTLE ? CompareClueBottleCandidates : CompareMarkerCandidates));
+    HeapSortRecords(candidates, count, sizeof(MarkerCandidate), (SortCompareFn)(kind == CLASS_CLUE_BOTTLE ? CompareClueBottleCandidates : CompareMarkerCandidates));
     // A new marker may start only g_binocucomMarkerInterval (a quarter second) after the last.
     s32 mayStart = 1;
     FillMemory(self->arrowWanted, 0, sizeof(self->arrowWanted));
@@ -31,7 +31,7 @@ void UpdateBinocucomMarkersOfKind(PalBinocucomScreen* self, s32 kind, MarkerPosi
     for (i = 0; i < count; i++) {
         candidate = &candidates[i];
         // Wanted: in state 1, among the nearest `limit`, within range and still to be dealt with.
-        if (kind == MARKED_KIND_CLUE_BOTTLE) {
+        if (kind == CLASS_CLUE_BOTTLE) {
             GetClueBottleFound((ClueBottle*)candidate->target, &wanted);
             wanted = wanted == 0 && self->state == BINOCUCOM_STATE_LOOK && i < limit && candidate->distance < range;
         } else {

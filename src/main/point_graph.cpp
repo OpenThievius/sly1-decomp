@@ -10,6 +10,7 @@
 // collider's functions begin. Its name is ours, after its largest family, the point graph and its
 // searches.
 #include "common.h"
+#include "class_id.h"
 #include "game_clock.h"
 #include "hit_request.h"
 #include "hit_kind.h"
@@ -61,6 +62,7 @@
 
 // One of the two scratchpad transfer buffers (object_properties.cpp): the blocks StartToSprChain sent.
 #include "spr_block.h"
+#include "math_constants.h"
 
 // The object a seeking agent of kind 0x10 keeps at 0xC2C: a method table, and at 0x618 the object
 // pool IsObjectInPool looks a request's source up in [inference: a PlayerLinkedCollider, whose
@@ -79,16 +81,8 @@ struct SourceNotice {
     s32 markerId;           // 0x08
 };
 
-// The notification a seeking agent's state player sends at a marker, and the marker of the clip
-// that costs the player a life.
-#define SEEK_NOTICE_MARKER 0x13
+// The marker of a seeking agent's state player's clip that costs the player a life.
 #define SEEK_MARKER_LOSE_LIFE 0x53A
-
-// The object classes a seeking agent's objects are tested against (IsObjectOfKind).
-enum SeekObjectClass {
-    SEEK_OBJECT_CLASS_GUARD = 8,    // the guards (agent.cpp)
-    SEEK_OBJECT_CLASS_GUARD_9 = 9,  // a kind of guard that still counts while it taunts [inference: unnamed]
-};
 
 // The request queued for a part: the part drawer, the depth and group, the transform and the
 // fades, the part's centre, the object and the part.
@@ -126,7 +120,7 @@ TargetVectorList g_targetVectors = { 0 };
 void InitContactlessCollider(ContactlessCollider* self)
 {
     InitCollider(self);
-    self->colliderFlags |= (u64)0x8000 << 28;
+    self->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
@@ -140,7 +134,7 @@ void InitContactlessCollider(ContactlessCollider* self)
 #define PART_GROUP_FADING_ALT 0xE
 
 // A part's sort distance that asks for its distance to the camera instead.
-#define PART_DIST_FROM_CAMERA 3.4028235e+38f
+#define PART_DIST_FROM_CAMERA F32_MAX
 
 // Queues a draw request (DrawModelPart) for each model part of the object that the camera can see,
 // without the per-part masks of QueuePlacedObjectModelParts: the parts and their states are
@@ -515,7 +509,7 @@ s32 HandleSeekingAgentObjectEvent(SeekingAgent* self, ObjectEvent* ev)
     }
     args.receiver = self;
     args.source = ev->source;
-    self->desc->sendNotification(self, 0x17, &args);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &args);
     return 1;
 }
 
@@ -527,12 +521,12 @@ s32 HasAttachedSeekingTarget(SeekingAgent* self)
     if (self->stateTarget != 0) {
         for (i = 0; i < self->objectCount; i++) {
             Agent* object = (Agent*)self->objects[i];
-            if (IsObjectOfKind(object, SEEK_OBJECT_CLASS_GUARD) != 0) {
+            if (IsObjectOfKind(object, CLASS_AGENT) != 0) {
                 s32 objectState = object->state;
                 if (objectState == AGENT_STATE_DEFEATED) {
                     continue;
                 }
-                if (IsObjectOfKind(object, SEEK_OBJECT_CLASS_GUARD_9) == 0 && objectState == AGENT_STATE_TAUNT) {
+                if (IsObjectOfKind(object, CLASS_FLASHLIGHT_AGENT) == 0 && objectState == AGENT_STATE_TAUNT) {
                     continue;
                 }
             }
@@ -559,7 +553,7 @@ s32 CanSeekingAgentAttackTarget(void)
 s32 AddSeekingAgentObject(SeekingAgent* self, Agent* item)
 {
     if (item != 0 && IsObjectAttached(item) != 0) {
-        if (IsObjectOfKind(item, SEEK_OBJECT_CLASS_GUARD) == 0 || item->state != AGENT_STATE_DEFEATED) {
+        if (IsObjectOfKind(item, CLASS_AGENT) == 0 || item->state != AGENT_STATE_DEFEATED) {
             s32 count = self->objectCount;
             if ((u32)count < 4) {
                 self->objects[count] = item;
@@ -607,7 +601,7 @@ s32 GetSeekingAgentStateKind(SeekingAgent* self)
 void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, SourceNotice* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
-    if (code == SEEK_NOTICE_MARKER) {
+    if (code == OBJECT_NOTIFY_ANIMATION_MARKER) {
         if (req->source == (s32)self->statePlayer) {
             if (req->markerId == SEEK_MARKER_LOSE_LIFE) {
                 LoseLife();
@@ -1142,7 +1136,7 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
         return;
     }
     // Off the graph: the nearest point of the nearest link, measured at p's height.
-    f32 best = 3.4028235e38f;
+    f32 best = F32_MAX;
     f32 bestT = -1.0f;
     GraphPoint** nearest = 0;
     for (s32 i = 0; i < self->outerLinkCount; i++) {
@@ -1404,7 +1398,7 @@ void InitTargetVector(TargetVector* self)
     self->releaseSound = 9;
     self->grabSound = 8;
     self->climbFlip = -1;
-    self->maxHeightAbove = 3.40282347e+38f;
+    self->maxHeightAbove = F32_MAX;
     self->targetId = -1;
 }
 
@@ -1428,7 +1422,7 @@ void StartTargetVector(TargetVector* self)
 {
     StartObject(self);
     if (self->targetId != -1) {
-        self->target = (PathCurveObject*)FindFirstObjectById(self->world, 4, self->targetId, self);
+        self->target = (PathCurveObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->targetId, self);
     }
 }
 

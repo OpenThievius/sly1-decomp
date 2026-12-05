@@ -15,7 +15,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
         if (player != 0) {
             player->desc05()->startEffect(player, 0, self);
         }
-        TriggerScriptEvent(self, 2, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
         state = PICKUP_STATE_GONE;
         ResetAssist(&g_assistController);
         StartMemoryCardSave(&g_memoryCard);

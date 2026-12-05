@@ -11,6 +11,7 @@
 // padding marks either edge, so the cut could lie at any function start from 0x1A3598 to
 // 0x1A3B20, or the two could be one file. Its name is ours, after its role.
 #include "common.h"
+#include "class_id.h"
 #include "oscillator.h"
 #include "game_clock.h"
 #include "asm_functions.h"
@@ -73,6 +74,7 @@
 
 // A quadratic evaluated at t and clamped to a range (UpdatePairControllerTuning).
 #include "clamped_quadratic.h"
+#include "math_constants.h"
 
 // An entry of the effect kinds' tables of functions (src/main/class_descriptors.cpp).
 typedef void (*Fn_Table)();
@@ -117,9 +119,6 @@ enum TrailAnchor {
     TRAIL_ANCHOR_NEXT_SEGMENT = 3,      // the segment split off after it (anchorEffect)
 };
 
-// The message an effect's end hooks get when its last use goes (ReleaseEffect).
-#define EFFECT_ENDED_MESSAGE 0x10
-
 // The world's keyed objects (World::keyedObjects) the effects show.
 #define KEYED_FALLING_EFFECT_OBJECT 1
 #define KEYED_IMPACT_EFFECT_OBJECT 2
@@ -134,31 +133,6 @@ enum TrailAnchor {
 #define KEYED_STREAKED_BEAM_OBJECT 11   // DrawStreakedEffect's beam when the effect has no object
 #define KEYED_STRIP_EFFECT_OBJECT 16    // the long streak's and the phased effect's
 #define KEYED_FACING_EFFECT_OBJECT 18
-
-// Bits of PlacedObject::flags: fadeCullMode (bits 28-29; 2 reads fadeDistanceFar), the 2-bit
-// field at bits 40-41 [inference: a draw mode], bit 38 (the owner is done: UpdateEffectOwner
-// removes it) and bit 35 (onSet: an anchor object that has it set lets its trail go).
-#define OBJECT_FADE_CULL_MODE_MASK ((u64)3 << 28)
-#define OBJECT_FADE_CULL_BY_FAR_DISTANCE ((u64)2 << 28)
-#define OBJECT_BITS_40_41_MASK ((u64)3 << 40)
-#define OBJECT_BITS_40_41_ONE ((u64)1 << 40)
-#define OBJECT_DONE ((u64)1 << 38)
-#define OBJECT_ON_SET ((u64)1 << 35)
-
-// Bits of Collider::colliderFlags: effects pass through an object with bit 42 (every effect owner
-// has it, so effects never hit each other's owners), and through a part with bit 43 unless the part
-// moves (class flag 0x80) [inference]; bit 51 is set on every effect owner [inference].
-#define COLLIDER_EFFECTS_PASS ((u64)1 << 42)
-#define COLLIDER_EFFECTS_PASS_STILL_PART ((u64)1 << 43)
-#define COLLIDER_BIT_51 ((u64)1 << 51)
-
-// A class flag (BaseObjectDescriptor::flags): the object moves, so a hit takes on its motion.
-#define CLASS_FLAG_MOVING 0x80
-// A class flag: the object is a collider, with a mesh (HandleEffectContact bounces off its vertices).
-#define CLASS_FLAG_COLLIDER 2
-
-// The largest float (an empty box's min corner starts at it).
-#define EFFECT_FLT_MAX 3.4028235e+38f
 
 // A 0x30-byte point ComputeHullSeenFromCamera sorts by its angle about a centre (its position at 0x10, the
 // angle at 0x20).
@@ -296,7 +270,7 @@ f32 g_phaseFadeInAlphaCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 
 f32 g_phaseFadeOutAlphaCurve[4] = { 1.0f, -1.0f, 0.0f, 0.0f };
 
-s32 g_effectImpactIgnoredKinds[4] = { 0x40, 5, 0x42, 0x43 };
+s32 g_effectImpactIgnoredKinds[4] = { CLASS_OBJECT_CYCLER, CLASS_SWITCHED_COLLIDER, CLASS_PAIRED_OBJECT, CLASS_HIT_TARGET };
 
 f32 g_tumbleSpinCurve[4] = { 0.0f, -0.01f, 0.0f, 0.0f };
 
@@ -352,14 +326,14 @@ void InitEffectOwner(EffectOwner* self)
     SetListLinkOffset(&self->effects, 0x10);
     // The statements are interleaved as retail schedules them.
     u64 flags = self->flags;
-    flags &= ~OBJECT_FADE_CULL_MODE_MASK;
-    flags |= OBJECT_FADE_CULL_BY_FAR_DISTANCE;
+    flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
+    flags |= PLACED_FLAG_FADE_CULL_BY_FAR_DISTANCE;
     u64 colliderFlags = self->colliderFlags;
-    colliderFlags |= COLLIDER_EFFECTS_PASS;
-    flags &= ~OBJECT_BITS_40_41_MASK;
-    colliderFlags |= COLLIDER_BIT_51;
+    colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
+    flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
+    colliderFlags |= COLLIDER_FLAG_GRAVITY_OFF;
     f32 farDistance = 1e10f;
-    flags |= OBJECT_BITS_40_41_ONE;
+    flags |= PLACED_FLAG_GROUP_FORCE_ON;
     self->colliderFlags = colliderFlags;
     self->fadeDistanceFar = farDistance;
     self->flags = flags;
@@ -398,8 +372,8 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
 {
     ListWalk walk(&self->effects);
     // Move each started effect and take the box of its path this frame.
-    self->boundsMin.x = self->boundsMin.y = self->boundsMin.z = EFFECT_FLT_MAX;
-    self->boundsMax.x = self->boundsMax.y = self->boundsMax.z = -EFFECT_FLT_MAX;
+    self->boundsMin.x = self->boundsMin.y = self->boundsMin.z = F32_MAX;
+    self->boundsMax.x = self->boundsMax.y = self->boundsMax.z = -F32_MAX;
     Effect* effect = (Effect*)walk.First();
     while (effect != 0) {
         if (effect->start <= g_gameClock.time) {
@@ -447,7 +421,7 @@ void UpdateEffectOwner(EffectOwner* self, f32 dt)
         effect->vt->update(effect, dt);
         ReleaseEffect(effect);
     }
-    if ((self->flags & OBJECT_DONE) != 0 || IsListEmpty(&self->effects) != 0) {
+    if ((self->flags & PLACED_FLAG_FROZEN) != 0 || IsListEmpty(&self->effects) != 0) {
         self->desc->removeFromParent(self);
     } else {
         CollideEffects(self);
@@ -467,7 +441,7 @@ void CollideEffects(EffectOwner* self)
     for (contact = self->contacts->head; contact != 0; contact = contact->next) {
         ListFrame partWalk;
         BeginListWalk::Of(&partWalk, &contact->other->parts);
-        if (contact->other->colliderFlags & COLLIDER_EFFECTS_PASS) {
+        if (contact->other->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
             EndListWalk::Of(&partWalk);
             continue;
         }
@@ -477,7 +451,7 @@ void CollideEffects(EffectOwner* self)
             void* nearNodes;
             ColliderSpan hits[4];
             BeginListWalk::Of(&effectWalk, &self->effects);
-            if ((part->colliderFlags & COLLIDER_EFFECTS_PASS_STILL_PART) && (part->desc->flags & CLASS_FLAG_MOVING) == 0) {
+            if ((part->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) && (part->desc->flags & CLASS_FLAG_ATTACHED_SET) == 0) {
                 EndListWalk::Of(&effectWalk);
                 continue;
             }
@@ -626,9 +600,9 @@ void ReleaseEffect(Effect* self)
     if (hooks != 0) {
         self->hooks = 0;
         for (EffectEndHook* hook = hooks; hook != 0; hook = hook->next) {
-            hook->fn(hook->payload, EFFECT_ENDED_MESSAGE, self);
+            hook->fn(hook->payload, OBJECT_NOTIFY_EFFECT_ENDED, self);
         }
-        ReleaseCallRecords(g_currentWorld, hooks);
+        ReleaseCallRecords(g_currentWorld, (QueuedCall*)hooks);
     }
     PushFreeSlot(&self->owner->world->effectPool, self);
 }
@@ -685,7 +659,7 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
     }
     f32 lifeFraction = (g_gameTime - self->start) / self->life;
     radius *= ClampedQuadratic::Eval((const QuadraticCoeffs*)&self->scaleCurveQuad, lifeFraction);
-    if (other->desc->flags & CLASS_FLAG_MOVING) {
+    if (other->desc->flags & CLASS_FLAG_ATTACHED_SET) {
         // Ride along with a moving object.
         Vec4 target;
         GetAttachedSetPointMotion((AttachedSet*)other, at, (Quad16*)&target, 0);
@@ -709,7 +683,7 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
         Vec4* end = (Vec4*)shape->mesh.verts + shape->mesh.vertCount;
         Vec4 deepest;
         Vu0::Q(deepest) = Vu0::Q(g_zeroVector);
-        f32 deepestDot = EFFECT_FLT_MAX;
+        f32 deepestDot = F32_MAX;
         for (Vec4* v = (Vec4*)shape->mesh.verts; v < end; v++) {
             Vu0::Q(vertex) = Vu0::Q(*v);
             f32 dot = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(localNormal), Vu0::Vec::Of(vertex)));
@@ -1012,7 +986,7 @@ void MoveDriftingEffect(Effect* self, f32 dt)
         BuildPerpendicularPair(&heading, side, &g_unitXVector, &g_unitZVector);
         // roll / 0.3 runs from 0 to 1 over the frames that drift.
         f32 speed = RandomFloatInRange(100.0f, (1.0f - roll * 3.3333333f) * 300.0f + 100.0f);
-        ComputeSinCos(RandomFloatInRange(0.0f, 6.2831855f), &sine, &cosine);
+        ComputeSinCos(RandomFloatInRange(0.0f, TWO_PI), &sine, &cosine);
         Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(side[0]), Vu0::Scalar(sine * speed), Vu0::Q(side[1]), Vu0::Scalar(cosine * speed));
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(push), Vu0::Scalar(dt));
     }
@@ -1307,7 +1281,7 @@ void MoveTrailSegment(Effect* self, f32 dt)
         break;
     case TRAIL_ANCHOR_OBJECT: {
         PlacedObject* object = (PlacedObject*)self->anchorObject;
-        if (object->flags & OBJECT_ON_SET) {
+        if (object->flags & PLACED_FLAG_ON_SET) {
             SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, 0);
             return;
         }
@@ -1379,26 +1353,22 @@ void DrawTrailSegment(Effect* self, Camera* cam)
 }
 
 // Callback a trail segment registers on its anchor (SetTrailSegmentAnchor): when the anchor
-// reports it is gone (notice 2, 10 or EFFECT_ENDED_MESSAGE) the segment's far end stays fixed
+// reports it is gone (notice 2, 10 or OBJECT_NOTIFY_EFFECT_ENDED) the segment's far end stays fixed
 // where it was, and on notice 3 it is fixed at the position the notice carries.
 void OnTrailAnchorEnded(void* self, s32 notice, void* record)
 {
     switch (notice) {
-    case 2:
-    case 10:
-    case EFFECT_ENDED_MESSAGE:
+    case OBJECT_NOTIFY_DETACHED:
+    case OBJECT_NOTIFY_CONTACT_BEGAN:
+    case OBJECT_NOTIFY_EFFECT_ENDED:
         SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, 0);
         break;
-    case 3:
+    case OBJECT_NOTIFY_MOVED:
         // the position at +0x10 of the notice's record, not an object
         SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, (u8*)record + 16);
         break;
     }
 }
-
-// pi and 2 pi as the effects use them (single precision).
-#define EFFECT_PI 3.14159274f
-#define EFFECT_TWO_PI 6.28318548f
 
 // curve scaled by scale, into dst: the four coefficients multiplied in one quadword (the
 // shared helpers of asm_functions.h, as retail calls them).
@@ -1536,7 +1506,7 @@ void DrawCameraSpaceEffect(Effect* self, Camera* cam)
     MatrixToAxisAngle(&toCamera, &angle, &axis);
     age = (g_gameTime - self->start) / self->life;
     BuildAxisAngleMatrix(&axis, angle * age, &follow);
-    BuildAxisAngleMatrix((Vec4*)&self->params->rows[16], (age + age) * EFFECT_PI, &spin);
+    BuildAxisAngleMatrix((Vec4*)&self->params->rows[16], (age + age) * PI, &spin);
     MulRotationRowsInto(&turnAndSpin, follow, spin);
     MulRotationRowsIntoIndexed(&rotated, turnAndSpin, *rotation);
     out = rotated;
@@ -1763,13 +1733,13 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
     // up to 63 points; the entry after the last repeats the first, closing the loop
     s32 count = self->points(self->source, 0x3F, pts);
     pts[count] = pts[0];
-    f32 scaleMin = EFFECT_FLT_MAX;
+    f32 scaleMin = F32_MAX;
     draw.scale = 1.0f;
     draw.alpha = 0.0f;
     for (i = 0; i < count; i++) {
         p = &pts[i];
         Vu0::Q(v) = Vu0::Sub(Vu0::Q(pts[i + 1].at), Vu0::Q(p->at));
-        f32 heading = ArctangentOfRatio(v.y, v.x) + EFFECT_PI;
+        f32 heading = ArctangentOfRatio(v.y, v.x) + PI;
         p->heading = heading;
         f32 depth = cam->nearDistance >? p->at.z;
         f32 alpha;
@@ -1791,7 +1761,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
         p = &pts[i];
         f32 headingChange = p[1].heading - p->heading;
         if (headingChange <= 0.0f) {
-            headingChange += EFFECT_TWO_PI;
+            headingChange += TWO_PI;
         }
         f32 turn = headingChange * g_phaseSizeCurve[0] / p[1].at.z;
         p->turn = turn;
@@ -1851,7 +1821,7 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
                 t = (pos + step) / (pos - rest);
                 f32 headingChange = p[1].heading - p->heading;
                 if (headingChange <= 0.0f) {
-                    headingChange += EFFECT_TWO_PI;
+                    headingChange += TWO_PI;
                 }
                 BuildAxisAngleMatrix(&g_unitXVector, p->heading + t * headingChange, &headingTurn);
                 f32 lift = size * scaleMin;
@@ -1898,7 +1868,7 @@ void SetEffectPhase(Effect* self, s32 phase)
         break;
     case EFFECT_PHASE_STEADY:
         self->alphaCurve = g_unitXQuad;
-        self->life = EFFECT_FLT_MAX;
+        self->life = F32_MAX;
         break;
     case EFFECT_PHASE_FADE_OUT:
         self->alphaCurve = *(EffectQuad*)g_phaseFadeOutAlphaCurve;
@@ -1972,7 +1942,7 @@ s32 ComputeHullSeenFromCamera(Vec4* target, s32 count, HullPoint* pts)
 s32 ComputeProjectedHull(void* projection, s32 count, HullPoint* pts)
 {
     HullPoint swap;
-    f32 lowest = EFFECT_FLT_MAX;
+    f32 lowest = F32_MAX;
     s32 lowestIndex = -1;
     s32 i;
     HullPoint* p;
@@ -2077,7 +2047,7 @@ void AttachHitMarkEffect(Effect* self, s32 markObject, void* other, Vec4* point,
             BuildPerpendicularPair(normal, basis.r, &g_unitXVector, &g_unitZVector);
             angles.y = zero;
             angles.x = zero;
-            angles.z = RandomFloatInRange(zero, EFFECT_TWO_PI);
+            angles.z = RandomFloatInRange(zero, TWO_PI);
             BuildEulerRotationMatrix((f32*)&angles, (f32*)&roll);
             {
                 Mat3 placed;
@@ -2111,7 +2081,7 @@ void AttachHitMarkEffect(Effect* self, s32 markObject, void* other, Vec4* point,
 
 // Contact method of the projectile effect: passes through objects whose root is of one of the
 // four classes of g_effectImpactIgnoredKinds (gives 0); otherwise leaves a hit mark of its mark
-// object (mode) on the object hit, unless that is of class 0x1F, and removes itself (gives 1).
+// object (mode) on the object hit, unless that is of class CLASS_ATTACHED_SET, and removes itself (gives 1).
 s32 HandleEffectImpact(Effect* self, PlacedObject* other, void* point, void* normal)
 {
     u32 i;
@@ -2120,7 +2090,7 @@ s32 HandleEffectImpact(Effect* self, PlacedObject* other, void* point, void* nor
             return 0;
         }
     }
-    if (IsObjectOfKind(other, 0x1F) == 0) {
+    if (IsObjectOfKind(other, CLASS_ATTACHED_SET) == 0) {
         AttachHitMarkEffect(self, self->mode, other, (Vec4*)point, (Vec4*)normal, 0);
     }
     RemoveEffect(self);
@@ -2255,10 +2225,10 @@ s32 HandleTumblingEffectImpact(Effect* self, void* hit, void* point, void* norma
     u8 out[0x10];
     void* p;
 
-    if (IsObjectOfKind(other->root, 0x40) != 0) {
+    if (IsObjectOfKind(other->root, CLASS_OBJECT_CYCLER) != 0) {
         return 0;
     }
-    if (IsObjectOfKind(other->root, 6) != 0) {
+    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
         return 0;
     }
     AttachHitMarkEffect(self, self->objectBits, other, (Vec4*)point, (Vec4*)normal, (Effect**)out);
@@ -2417,7 +2387,7 @@ void RandomizeEffectSpin(Effect* self, EffectSpawnerRecord* src)
 // 0), otherwise bounces off like any effect (HandleEffectContact).
 s32 HandleEffectContactUnlessKind6(Effect* self, PlacedObject* other, void* point, void* normal)
 {
-    if (IsObjectOfKind(other->root, 6) != 0) {
+    if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
         return 0;
     }
     return HandleEffectContact(self, other, point, normal);
@@ -2526,9 +2496,9 @@ void TakeDelayedEffectSourcePose(Effect* self)
     MultiplyMatrices3x3(&endRot, (Mat3*)self->rotation, &turn);
     MatrixToAxisAngle(&turn, &self->turnAngle, (Vec4*)&self->turnAxis);
     if (0.0f < self->turnAngle) {
-        self->turnAngle = self->turnAngle + EFFECT_TWO_PI;
+        self->turnAngle = self->turnAngle + TWO_PI;
     } else {
-        self->turnAngle = self->turnAngle - EFFECT_TWO_PI;
+        self->turnAngle = self->turnAngle - TWO_PI;
     }
     ((BaseObject*)self->source)->desc->removeFromParent((BaseObject*)self->source);
     self->source = 0;
@@ -2619,7 +2589,7 @@ void DrawDelayedEffect(Effect* self, void* camera)
 void ResolveEffectTarget(Effect* self, void* record)
 {
     EffectSpawnerRecord* src = (EffectSpawnerRecord*)record;
-    self->host = FindFirstObjectById(g_currentWorld, 0x104, src->targetId, src->target);
+    self->host = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, src->targetId, src->target);
     self->messageRate = src->messageRate;
 }
 

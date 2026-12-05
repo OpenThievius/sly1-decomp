@@ -57,6 +57,8 @@
 #include "functions/zone_collider.h"
 #include "functions/anim_record.h"
 #include "functions/heap.h"
+#include "math_constants.h"
+#include "screen_to_gs.h"
 
 // A pad record's stick and buttons (PadRecord's 0x40, 0x44, 0xA8 and 0xAA: pad_record.h's ranges
 // clash with this file's view of g_unitRange).
@@ -101,19 +103,8 @@ enum ModeWalkerKey {
 };
 #define MODE_WALKER_FIRE_BUTTON PAD_BUTTON_SQUARE
 #define MODE_WALKER_RECOVER_BUTTON PAD_BUTTON_CROSS
-#define MODE_WALKER_ANIM_EVENT_NOTIFICATION 0x13    // an animation player's clip event
-#define MODE_WALKER_HIT_NOTICE_NOTIFICATION 0x17    // a hit was taken, to the listeners
 #define MODE_WALKER_RETICLE_ICON 0x36A              // the reticle's animation record
-#define MODE_WALKER_FLOAT_MAX 3.40282347e+38f       // "never" for a time, "none yet" for a score
 
-// The reticle's screen: its aim runs -1..1 across 640 by 492.8 square pixels, which are drawn into
-// 224 lines at the centre (2048, 2048) of the GS's coordinate space, in 1/16 pixel units.
-#define RETICLE_HALF_WIDTH 320.0f
-#define RETICLE_HALF_HEIGHT 246.400009f
-#define RETICLE_GS_LEFT 1728.0f                 // 2048 - 320
-#define RETICLE_GS_TOP 1936.0f                  // 2048 - 112
-#define RETICLE_LINE_SCALE 0.45454547f          // 224 lines / 492.8
-#define RETICLE_GS_SUBPIXELS 16.0f
 #define RETICLE_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_BLEND)
 #define RETICLE_TEST GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
 #define RETICLE_OPAQUE_WHITE 0x80FFFFFF
@@ -196,7 +187,7 @@ void StartModeWalkerObject(ModeWalker* self)
     self->followPart->desc02()->chooseActiveAttachments(self->followPart);
     TransformPointBetweenFrames(0, self->aimPart, &self->followPart->worldPos, &self->followOffset);
     SetModeWalkerMode(self, MODE_WALKER_MODE_READY);
-    self->paceChangeTime = MODE_WALKER_FLOAT_MAX;
+    self->paceChangeTime = F32_MAX;
     AimReticle* reticle = &g_spinningSpriteElement;
     ((F32P*)&reticle->alphaScale)->v = 0.0f;
     reticle->icon = FindAnimRecord(MODE_WALKER_RETICLE_ICON);
@@ -450,7 +441,7 @@ void LaunchPlayerFromModeWalker(void* walker, void* playerObject)
     ComputeColliderJumpVelocity(player, (f32*)&launchPoint, (f32*)&velocity, g_modeWalkerLaunchApexHeight);
     player->desc02()->setVelocity(player, &velocity);
     f32 flightHeading = ArctangentOfRatio(velocity.y, velocity.x);
-    player->heading = WrapAngle(flightHeading + 3.1415927f);
+    player->heading = WrapAngle(flightHeading + PI);
     TurnColliderTowardHeading(player);
     SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
@@ -490,7 +481,7 @@ s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* request)
     // Tell the listeners of the hit
     message.notice.receiver = self;
     message.notice.source = request->source;
-    self->desc->sendNotification(self, MODE_WALKER_HIT_NOTICE_NOTIFICATION, &message.notice);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &message.notice);
     return 1;
 }
 
@@ -498,7 +489,7 @@ s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* request)
 // for Cross to recover from a hit (pressArmed); then the path follower's handler runs.
 void HandleModeWalkerNotification(ModeWalker* self, s32 kind, MessageBody* message)
 {
-    if (kind == MODE_WALKER_ANIM_EVENT_NOTIFICATION) {
+    if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
         StateWalker* walker = self->stateWalker;
         s32 sender = message->sourceId;
         if (walker != 0 && sender == (s32)walker->player) {
@@ -549,11 +540,11 @@ void SetModeWalkerMode(ModeWalker* self, s32 mode)
         break;
     case MODE_WALKER_MODE_HIT:
         TeleportStateWalker(self->stateWalker, MODE_WALKER_KEY_HIT);
-        self->pulseFadeStart = MODE_WALKER_FLOAT_MAX;
+        self->pulseFadeStart = F32_MAX;
         break;
     case MODE_WALKER_MODE_THROWN:
         TeleportStateWalker(self->stateWalker, MODE_WALKER_KEY_THROWN);
-        self->pulseFadeStart = MODE_WALKER_FLOAT_MAX;
+        self->pulseFadeStart = F32_MAX;
         break;
     }
     switch (mode) {
@@ -578,7 +569,7 @@ void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad)
 {
     Vec4 screen;
     Vec4 best;
-    f32 bestScore = MODE_WALKER_FLOAT_MAX;
+    f32 bestScore = F32_MAX;
     Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     AimSpot* chosen = 0;
     // The aim spot in front of the camera nearest the reticle (the current one counts half)
@@ -648,17 +639,17 @@ void DrawSpinningSpriteElement(AimReticle* self)
     BeginGifTag(&g_gsPacketWriter, RETICLE_PRIM, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2));
     color.a = (u8)(s32)(self->alphaScale * (f32)color.a);
     for (u32 i = 0; i < 4; i++) {
-        f32 centerX = self->aim[0] * RETICLE_HALF_WIDTH + RETICLE_HALF_WIDTH;
-        f32 centerY = self->aim[1] * -RETICLE_HALF_HEIGHT + RETICLE_HALF_HEIGHT;
+        f32 centerX = self->aim[0] * SCREEN_CENTER_X + SCREEN_CENTER_X;
+        f32 centerY = self->aim[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
         Vu0::Q(corner) = Vu0::Rotate(spin, Vu0::Q(g_walkerQuadCorners[i * 4]));
         corner.x = corner.x + centerX;
         corner.y = corner.y + centerY;
         AddGifStEntry(&g_gsPacketWriter, g_walkerQuadTexCoords[i * 2], g_walkerQuadTexCoords[i * 2 + 1], 1.0f);
         AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
         // The left edge in a variable of its own (written inline the code differs)
-        f32 left = RETICLE_GS_LEFT;
-        s32 gsX = (s32)((corner.x + left) * RETICLE_GS_SUBPIXELS);
-        s32 gsY = (s32)((corner.y * RETICLE_LINE_SCALE + RETICLE_GS_TOP) * RETICLE_GS_SUBPIXELS);
+        f32 left = GS_FIELD_LEFT;
+        s32 gsX = (s32)((corner.x + left) * GS_SUBPIXELS);
+        s32 gsY = (s32)((corner.y * GS_LINES_PER_UNIT + GS_FIELD_TOP) * GS_SUBPIXELS);
         AddGifXyzfEntry(&g_gsPacketWriter, gsX, gsY, 0, 0);
     }
 }

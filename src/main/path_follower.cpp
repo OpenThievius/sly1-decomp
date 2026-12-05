@@ -7,6 +7,7 @@
 // Its name is ours, after its largest family, the path follower's start and steps (class 0x19),
 // whose other functions follow in path_follower_helpers.cpp and world.cpp.
 #include "common.h"
+#include "class_id.h"
 #include "oscillator.h"
 #include "game_clock.h"
 #include "hit_kind.h"
@@ -73,13 +74,10 @@
 
 // A quadratic by its three coefficients (UpdatePathFollowerPace).
 #include "quadratic_curve.h"
+#include "math_constants.h"
 
 typedef s32 (*PrepareHitFn)(Collider* self, s32 a, HitRequest* msg);
 typedef int Quadword __attribute__((mode(TI)));
-
-// Object classes this file tests for (see the class headers).
-#define CLASS_MEMBER_GROUP 0x78 // a group of up to eight members (transform_object.h)
-#define CLASS_PATH_FOLLOWER 0x19 // a path follower (this file)
 
 // The output buffer's staging area (AppendToOutputBuffer flushes when it holds this many bytes;
 // the struct declares only the first 0x80) and the most FlushOutputBuffer prints at once.
@@ -342,7 +340,7 @@ void NotifyPlayerGroundObject(Player* self)
         // A member group stands for its members, a lone member for itself
         MemberObject* members[8];
         s32 count;
-        if (IsObjectOfKind(struck, CLASS_MEMBER_GROUP) != 0) {
+        if (IsObjectOfKind(struck, CLASS_GROUP_MEMBERS) != 0) {
             CopyMemory(members, (u8*)((MemberGroup*)struck)->members, sizeof(members));
             count = ((MemberGroup*)struck)->count;
         } else {
@@ -550,7 +548,7 @@ void StopStandIn(StandIn* self, ContactPair* pair, s32 kind)
 void HandleStandInNotification(StandIn* self, s32 kind, ObjectMessage* message)
 {
     HandleChildGroupNotification(self, kind, message);
-    if (kind == 10 && message->target == self) {
+    if (kind == OBJECT_NOTIFY_CONTACT_BEGAN && message->target == self) {
         ((StandIn*)message->target)->running = 0;
     }
 }
@@ -946,7 +944,7 @@ f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
         return x;
     }
     // Inside a span: the closest span end that no other span covers.
-    f32 bestDistance = 3.4028234663852886e+38f; // FLT_MAX
+    f32 bestDistance = F32_MAX; // FLT_MAX
     f32 best = bestDistance;
     for (s32 i = 0; i < count; i++) {
         ValueRange* span = &spans[i];

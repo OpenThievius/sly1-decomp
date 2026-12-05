@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
 #include "game_clock.h"
 #include "hit_kind.h"
 #include "object_event.h"
@@ -36,17 +37,9 @@
 #include "vu0.h"
 #include "path_curve.h"
 
-// The classes of a timed group's children PostLoadTimedGroup sorts out.
-#define TIMED_CLASS_EFFECT_SPAWNER 0x50 // effect_spawner.h
-#define TIMED_CLASS_PATH_CURVE 0x6E     // path_curve_object.h
-
-// The script event a timed object sends when it trips (armed to tripped).
-#define TIMED_EVENT_TRIPPED 2
-
 // The effect spawner of this id is pinned to a beam's cut only by objects carrying
-// COLLIDER_FLAG_PINS_BEAM_SPARKS; the others by anything [inference].
+// COLLIDER_FLAG_LOCKED_TO_BODY; the others by anything [inference].
 #define TIMED_GROUP_FLAGGED_SPAWNER_ID 0x289
-#define COLLIDER_FLAG_PINS_BEAM_SPARKS (1ULL << 56) // [inference]
 
 // A timed group looks along its beams once per step of 1/30 s, the groups staggered over it.
 #define TIMED_GROUP_STEP_TIME (1.0f / 30.0f)
@@ -135,7 +128,7 @@ void EnterTimedObjectState(TimedObject* self, s32 state)
             SetStateTriggerStateFromMessage(self->trigger, 0);
             if (self->state != TIMED_STATE_ARMED) state = self->state;
         }
-        TriggerScriptEvent(self, TIMED_EVENT_TRIPPED, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     }
     self->state = state;
     self->stateStartTime = g_gameClock.time;
@@ -297,7 +290,7 @@ void PostLoadTimedGroup(TimedGroup* self)
     BeginListWalk::Of(&frame, &self->children);
     BaseObject* child;
     while ((child = NextInList<BaseObject>::Of(&frame)) != 0) {
-        if (IsObjectOfKind(child, TIMED_CLASS_PATH_CURVE) != 0) {
+        if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT) != 0) {
             if ((u32)self->groupCount < sizeof(self->groups) / sizeof(self->groups[0])) {
                 PathCurve* curve = ((GroupCurveObject*)child)->curve;
                 if (curve->kind == 0) {
@@ -325,7 +318,7 @@ void PostLoadTimedGroup(TimedGroup* self)
                     }
                 }
             }
-        } else if (IsObjectOfKind(child, TIMED_CLASS_EFFECT_SPAWNER) != 0) {
+        } else if (IsObjectOfKind(child, CLASS_EFFECT_SPAWNER) != 0) {
             if ((u32)self->groups[0].count < 4) {
                 TimedGroupEntry* entry = &self->groups[0].items[self->groups[0].count++];
                 entry->obj = child;
@@ -709,7 +702,7 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
         for (s32 j = 0; j < beam->count; j++) {
             TimedGroupEntry* entry = &beam->items[j];
             Collider* hit;
-            if (holdSpawners && (hit = beam->hit) != 0 && ((hit->colliderFlags & COLLIDER_FLAG_PINS_BEAM_SPARKS) != 0 || entry->value == 0)) {
+            if (holdSpawners && (hit = beam->hit) != 0 && ((hit->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0 || entry->value == 0)) {
                 // the record's direction (at 0x60) takes the surface normal at the cut
                 Quad16* record = (Quad16*)GetOwnSpawnRecord((EffectSpawner*)entry->obj, 1);
                 record[6] = span.q[2];

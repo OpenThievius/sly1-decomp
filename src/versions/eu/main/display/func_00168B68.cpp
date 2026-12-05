@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL runs at 50 fields a second (50.0f) and uses a 468.61017f sprite height.
 void FadeScreenToBlack(f32 seconds)
 {
@@ -20,7 +21,7 @@ void FadeScreenToBlack(f32 seconds)
             UsePacketBufferMemory(&packet, 0x40, &packet.value);
             BeginDmaTag(&packet);
             // The height is retail's constant: more than the screen, so the sprite covers it
-            WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, 640.0f, 468.61017f, &packet);
+            WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, SCREEN_WIDTH, PAL_SCREEN_HEIGHT, &packet);
             BeginGifTag(&packet, 0, 1, GIF_REG_AD);
             AddGifRegisterWrite(&packet, GS_FINISH, 0);
             EndGifPacket(&packet);

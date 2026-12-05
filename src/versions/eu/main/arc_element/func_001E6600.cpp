@@ -37,13 +37,13 @@ void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
             color = mixed;
         }
         AddGifRgbaEntry(buf, *(u32*)&color);
-        s32 gsEdgeX = GIF_SCREEN_X(edgeX);
-        s32 gsPointY = PAL_GIF_SCREEN_Y(pointY);
+        s32 gsEdgeX = PalScreenToGs::X(edgeX);
+        s32 gsPointY = PalScreenToGs::Y(pointY);
         AddGifXyzfEntry(buf, gsEdgeX, gsPointY, 0, 0);
-        AddGifXyzfEntry(buf, GIF_SCREEN_X(pointX), gsPointY, 0, 0);
-        s32 gsNextY = PAL_GIF_SCREEN_Y(nextY);
+        AddGifXyzfEntry(buf, PalScreenToGs::X(pointX), gsPointY, 0, 0);
+        s32 gsNextY = PalScreenToGs::Y(nextY);
         AddGifXyzfEntry(buf, gsEdgeX, gsNextY, 0, 0);
-        AddGifXyzfEntry(buf, GIF_SCREEN_X(nextX), gsNextY, 0, 0);
+        AddGifXyzfEntry(buf, PalScreenToGs::X(nextX), gsNextY, 0, 0);
     }
     // Then the sparkles: black at alpha 0x80, as points (primitive 0)
     BeginGifTag(buf, 0, 1, GIF_REG_RGBAQ);
@@ -64,7 +64,7 @@ void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
             for (s32 j = 0; j < sparkles; j++) {
                 f32 x = RandomFloatInRange(left, right);
                 f32 y = RandomFloatInRange(pointY, nextY);
-                AddGifXyzfEntry(buf, GIF_SCREEN_X(x), PAL_GIF_SCREEN_Y(y), 0, 0);
+                AddGifXyzfEntry(buf, PalScreenToGs::X(x), PalScreenToGs::Y(y), 0, 0);
             }
         }
     }

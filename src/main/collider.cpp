@@ -10,6 +10,7 @@
 // lie at any function start from 0x1BB378 to 0x1BE1E8 (0x1BE068 would give the sort to the next
 // file), or the two could be one file. Its name is ours, after its class.
 #include "common.h"
+#include "class_id.h"
 #include "oscillator.h"
 #include "game_clock.h"
 #include "asm_functions.h"
@@ -69,34 +70,10 @@
 #include "functions/heap.h"
 #include "functions/world.h"
 #include "script_list.h"
+#include "math_constants.h"
 
 // A quadword passed by value in one register (TransformMeshToWorld's position).
 typedef u64 Qword128 __attribute__((mode(TI)));
-
-// The bits of Collider::colliderFlags this file names (bit numbers; COLLIDER_FLAG makes the mask).
-#define COLLIDER_FLAG(bit) (1ULL << (bit))
-enum ColliderFlagBit {
-    CF_NIBBLE32 = 32,               // a 4-bit field at 32-35 (SetColliderFlagNibble32)
-    CF_MESH_SHARED = 33,            // the mesh needs no copy of its own
-    CF_NIBBLE36 = 36,               // a 4-bit field at 36-39 (SetColliderFlagNibble36)
-    CF_OVERRIDE_RADIUS = 40,        // the bounds use overrideRadius
-    CF_COPIED = 41,                 // made by CopyCollider [inference]
-    CF_TREE_CONTACTS_DROPPED = 42,
-    CF_CONTACTS_DROPPED = 43,
-    CF_KIND_CONTACTS_DROPPED = 44,
-    CF_CAMERA_FOLLOWED = 45,        // a jump makes the camera cut
-    CF_CONTACT_SOURCE = 47,         // may touch a CF_TREE_LOCKED collider (TestCollidersMayContact) [inference]
-    CF_BIT48 = 48,                  // role unknown
-    CF_PART_LISTED = 50,            // on its body's part list
-    CF_GRAVITY_OFF = 51,
-    CF_BIT52 = 52,                  // role unknown
-    CF_ANCHORS_LOCKED = 54,         // both anchors ANCHOR_LOCKED
-    CF_TREE_LOCKED = 55,            // locked, and so are all its children
-    CF_LOCKED_TO_BODY = 56,         // locked, and so is every parent up to the body
-    CF_SEEN = 57,
-    CF_MARKED = 58,
-    CF_SCRIPT_VARS = 63,            // its script scope defines variable 6 or 7
-};
 
 // The modes of a collider's anchors (linearAnchorMode, angularAnchorMode; ConstrainVectorByAnchor):
 // how a motion vector is limited against the anchor's axis.
@@ -170,7 +147,7 @@ static inline s32 IsVectorNegligible(u128 v, f32 eps)
 
 // Set-up of a collider's own state: links its part list, clears and copies its mesh record, gives
 // a child locked anchors (it moves only with its parent), marks its solver index and index unused
-// (-1), sets CF_SCRIPT_VARS when its script scope defines variable 6 or 7, and takes the world's
+// (-1), sets COLLIDER_FLAG_TRACKS_TOUCHING when its script scope defines variable 6 or 7, and takes the world's
 // gravity. Runs from the class's init slot.
 void InitCollider(Collider* self)
 {
@@ -190,12 +167,10 @@ void InitCollider(Collider* self)
         defined = LookupScriptVariable((ScriptScope*)self->scriptScope, 6, 1, &found);
         defined |= LookupScriptVariable((ScriptScope*)self->scriptScope, 7, 1, &found);
         if (defined != 0) {
-            self->colliderFlags |= COLLIDER_FLAG(CF_SCRIPT_VARS);
+            self->colliderFlags |= COLLIDER_FLAG_TRACKS_TOUCHING;
         }
     }
     self->gravity = self->world->gravity;
-// BaseObjectDescriptor::flags: the class is a collider (class 0x03 or one derived from it).
-#define CLASS_FLAG_COLLIDER 2
 
     ResolveContactHandler(self);
     DestroyScriptValue(&found, 2);
@@ -218,7 +193,7 @@ void RegisterCollider(Collider* self)
     RegisterPlacedObject(self);
     SetColliderPartListed(self, 1);
     self->desc03()->savePreviousPosition(self);
-    if (!(self->colliderFlags & COLLIDER_FLAG(CF_ANCHORS_LOCKED))) {
+    if (!(self->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED)) {
         UpdateAnchorModeFlags(self->root03());
     } else {
         UpdateAnchorModeFlags(self);
@@ -245,7 +220,7 @@ void UnregisterCollider(Collider* self)
     FreeTouchNodes(world, self->touching);
     u64 flags = self->colliderFlags;
     self->touching = 0;
-    if (!(flags & COLLIDER_FLAG(CF_ANCHORS_LOCKED)) && oldRoot != self) {
+    if (!(flags & COLLIDER_FLAG_ANCHORS_LOCKED) && oldRoot != self) {
         UpdateAnchorModeFlags(oldRoot);
     }
 }
@@ -254,7 +229,7 @@ void UnregisterCollider(Collider* self)
 // bits and calls the root's method 0x32 when the flag changes.
 void SetColliderPartListed(Collider* self, s32 flag)
 {
-    if (flag == ((self->colliderFlags >> CF_PART_LISTED) & 1)) {
+    if (flag == ((self->colliderFlags >> COLLIDER_FLAG_PART_LISTED_BIT) & 1)) {
         return;
     }
     if (flag != 0) {
@@ -262,7 +237,7 @@ void SetColliderPartListed(Collider* self, s32 flag)
     } else {
         RemoveFromList(&self->root03()->parts, self);
     }
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_PART_LISTED)) | ((u64)(flag & 1) << CF_PART_LISTED);
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_PART_LISTED) | ((u64)(flag & 1) << COLLIDER_FLAG_PART_LISTED_BIT);
     ClearRootObjectStateBits(self->world, self, 7);
     Collider* sub = self->root03();
     sub->desc03()->updateBounds(sub);
@@ -314,7 +289,7 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
     ListFrame it;
     ListWalkSteps::Begin(&it, &self->children);
     for (PlacedObject* c = (PlacedObject*)ListWalkSteps::Next(&it); c != 0; c = (PlacedObject*)ListWalkSteps::Next(&it)) {
-        if (c->desc->flags & 2) {
+        if (c->desc->flags & CLASS_FLAG_COLLIDER) {
             c->desc02()->applyPendingMove(c, moved);
         }
     }
@@ -351,7 +326,7 @@ void ApplyColliderPendingImpulse(Collider* self, s32 moved)
     ListFrame it;
     ListWalkSteps::Begin(&it, &self->children);
     for (PlacedObject* c = (PlacedObject*)ListWalkSteps::Next(&it); c != 0; c = (PlacedObject*)ListWalkSteps::Next(&it)) {
-        if (c->desc->flags & 2) {
+        if (c->desc->flags & CLASS_FLAG_COLLIDER) {
             ((Collider*)c)->desc03()->applyPendingImpulse((Collider*)c, moved);
         }
     }
@@ -405,7 +380,7 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
     ListWalkSteps::Begin(&it, &self->children);
     PlacedObject* c;
     while ((c = (PlacedObject*)ListWalkSteps::Next(&it)) != 0) {
-        if (c->desc->flags & 2) {
+        if (c->desc->flags & CLASS_FLAG_COLLIDER) {
             ((Collider*)c)->desc03()->applyPendingImpulseHalfStep((Collider*)c, moved);
         }
     }
@@ -447,8 +422,8 @@ void RecomputeColliderFrame(Collider* self)
 // Whether a and b may touch: only when a has flag 47 or 55 set and b has flag 55 set.
 s32 TestCollidersMayContact(Collider* a, Collider* b)
 {
-    if ((a->colliderFlags & (COLLIDER_FLAG(CF_CONTACT_SOURCE) | COLLIDER_FLAG(CF_TREE_LOCKED))) != 0) {
-        if ((b->colliderFlags & COLLIDER_FLAG(CF_TREE_LOCKED)) != 0) {
+    if ((a->colliderFlags & (COLLIDER_FLAG_CONTACT_SOURCE | COLLIDER_FLAG_TREE_LOCKED)) != 0) {
+        if ((b->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0) {
             return 1;
         }
     }
@@ -688,7 +663,7 @@ void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* rotationGain
     AddColliderTorque(self, &torque);
 }
 
-// Per-step work of a collider: for a body without parent and without CF_GRAVITY_OFF adds the
+// Per-step work of a collider: for a body without parent and without COLLIDER_FLAG_GRAVITY_OFF adds the
 // gravity, limited by the anchor, as a force; then calls method 0x33 of each attached object with
 // the time step.
 void StepCollider(Collider* self, f32 dt)
@@ -696,7 +671,7 @@ void StepCollider(Collider* self, f32 dt)
     Vec4U force;
     ColliderAttachment* node;
     if (self->parent == 0) {
-        if ((self->colliderFlags & COLLIDER_FLAG(CF_GRAVITY_OFF)) == 0) {
+        if ((self->colliderFlags & COLLIDER_FLAG_GRAVITY_OFF) == 0) {
             ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, 0);
             AddColliderForce(self, (Vec4*)&force);
         }
@@ -830,7 +805,7 @@ void SetColliderPosition(Collider* self, Vec4* pos)
     note.who = self;
     note.before = self->worldPos;
     // A camera-followed collider (flag 45) that jumps more than 10 units makes the camera cut.
-    if ((self->colliderFlags & COLLIDER_FLAG(CF_CAMERA_FOLLOWED)) != 0) {
+    if ((self->colliderFlags & COLLIDER_FLAG_ACTIVE_SWITCHED) != 0) {
         if (10.0f < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*pos))))) {
             Camera* cam = g_camera;
             cam->currentTarget = 0;
@@ -854,7 +829,7 @@ void SetColliderPosition(Collider* self, Vec4* pos)
             part = (Collider*)part->partLink.next;
         }
     }
-    self->desc->sendNotification(self, 3, &note);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_MOVED, &note);
 }
 
 // Sets the rotation matrix; when the collider is in a world it calls method 0x12 and drops its
@@ -870,7 +845,7 @@ void SetColliderRotation(Collider* self, Mat3* src)
         }
         DropColliderContacts(self, 1);
     }
-    self->desc->sendNotification(self, 4, self);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_ROTATED, self);
 }
 
 // Tries up to ten positions starting at start and moving by step each time: puts the collider
@@ -943,11 +918,11 @@ ASM_FUNC(func_001B9AB0);
 ASM_FUNC(func_001B9AC8);
 
 // Sets the two anchors (mode and vector each, the vector left alone when null) and refreshes the
-// root's anchor flags if CF_ANCHORS_LOCKED no longer says whether both are ANCHOR_LOCKED.
+// root's anchor flags if COLLIDER_FLAG_ANCHORS_LOCKED no longer says whether both are ANCHOR_LOCKED.
 void SetColliderAnchors(Collider* self, s32 linearMode, Vec4* linearAnchor, s32 angularMode, Vec4* angularAnchor)
 {
     self->linearAnchorMode = linearMode;
-    u64 flag = (self->colliderFlags >> CF_ANCHORS_LOCKED) & 1;
+    u64 flag = (self->colliderFlags >> COLLIDER_FLAG_ANCHORS_LOCKED_BIT) & 1;
     if (linearAnchor != 0) {
         self->linearAnchor = *linearAnchor;
     }
@@ -984,11 +959,11 @@ void ReparentCollider(Collider* self, BaseObject* parent)
     TransformDirectionBetweenFrames(0, (PlacedObject*)parent, &linearWorld, &self->linearAnchor);
     TransformDirectionBetweenFrames(0, (PlacedObject*)parent, &angularWorld, &self->angularAnchor);
     if (self->root != 0) {
-        if ((self->colliderFlags & COLLIDER_FLAG(CF_ANCHORS_LOCKED)) != 0 && oldRoot != 0) {
+        if ((self->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED) != 0 && oldRoot != 0) {
             UpdateAnchorModeFlags(oldRoot);
         }
         Collider* newRoot = self->root03();
-        if ((newRoot->colliderFlags & COLLIDER_FLAG(CF_TREE_LOCKED)) != 0) {
+        if ((newRoot->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0) {
             UpdateAnchorModeFlags(newRoot);
         } else {
             UpdateAnchorModeFlags(self);
@@ -1116,7 +1091,7 @@ void* FindContactingPart(Collider* self)
 void CopyCollider(Collider* self, Collider* other)
 {
     // Keep this collider's own list links, contact table and handler across the copy.
-    u64 listed = (self->colliderFlags >> CF_PART_LISTED) & 1;
+    u64 listed = (self->colliderFlags >> COLLIDER_FLAG_PART_LISTED_BIT) & 1;
     ObjectListLink bodyLink, partLink, updatedLink;
     ObjectList parts;
     bodyLink = self->bodyLink;
@@ -1134,7 +1109,7 @@ void CopyCollider(Collider* self, Collider* other)
     self->handler = handler;
     self->attached = 0;
     self->stateBits = 0;
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_PART_LISTED)) | (listed << CF_PART_LISTED);
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_PART_LISTED) | (listed << COLLIDER_FLAG_PART_LISTED_BIT);
     SetColliderPartListed(self, 1);
     // Rebuild the meshes and plane trees from the other's into this collider's own storage.
     if (self->meshCopy.vertCount) CopyMeshTransformed(&other->meshCopy, 0, &self->meshCopy);
@@ -1142,7 +1117,7 @@ void CopyCollider(Collider* self, Collider* other)
     if (self->mesh2Copy.vertCount) CopyMeshTransformed(&other->mesh2Copy, 0, &self->mesh2Copy);
     if (self->tree2.nodes) CloneTreeNodes(&other->mesh2Copy, &other->tree2, &self->mesh2Copy, &self->tree2);
     self->touching = 0;
-    self->colliderFlags |= COLLIDER_FLAG(CF_COPIED);
+    self->colliderFlags |= COLLIDER_FLAG_COPIED;
 }
 
 // Limits the vector in by an anchor (AnchorMode), like ConstrainVectorByAnchor but with the axis
@@ -1315,7 +1290,7 @@ void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
     }
     // Buoyancy: a push against gravity in proportion to the depth (none when gravity is off).
     f32 push;
-    if ((self->colliderFlags & COLLIDER_FLAG(CF_GRAVITY_OFF)) == 0) {
+    if ((self->colliderFlags & COLLIDER_FLAG_GRAVITY_OFF) == 0) {
         push = self->pushFactor * other->pushFactor;
     } else {
         push = 0.0f;
@@ -1385,7 +1360,7 @@ void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
     // collider's sound.
     if (0.0f < depth && depth < 1.0f && 0.9f < normal.z) {
         SpawnSurfaceContactEffects((BaseObject*)self, (u8*)other, (Quad16*)&surfaceVelocity, dt, (Quad16*)&point, 0.1f, ((self->boundsMax.x - self->boundsMin.x) + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
-    } else if (self->desc->flags & 8) {
+    } else if (self->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
         StopSoundRecord(((SwitchedCollider*)self)->playingSound, 0);
     }
 }
@@ -1394,10 +1369,6 @@ void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
 void IgnoreColliderAttachmentStep(Collider* self, ColliderAttachment* node, f32 dt)
 {
 }
-
-// The bit of PlacedObject::flags LoadCollider reads first: the meshes are used as loaded, with no
-// transformed copy of their own.
-#define PLACED_FLAG_MESH_SHARED 33
 
 // Slot 10 of the collider class, its load at level load: reads the mesh and its face tree, mass, inertia and
 // offset, the groups and face references, a second mesh with its tree, then the placed object's
@@ -1410,11 +1381,11 @@ void LoadCollider(Collider* self, BufferedStream* in)
     CollisionRefPair* e;
     // The first mesh and its face tree, used as loaded when the stream says it needs no copy.
     u8 shared = ReadBufferedU8(in) & 1;
-    self->flags = (self->flags & ~(1ULL << PLACED_FLAG_MESH_SHARED)) | ((u64)shared << PLACED_FLAG_MESH_SHARED);
+    self->flags = (self->flags & ~PLACED_FLAG_MESH_SHARED) | ((u64)shared << PLACED_FLAG_MESH_SHARED_BIT);
     ReadMeshFromStream(in, &self->mesh);
     self->outerRadius = self->mesh.radius;
     self->sphereRadius = self->mesh.radius;
-    if (self->flags & (1ULL << PLACED_FLAG_MESH_SHARED)) {
+    if (self->flags & PLACED_FLAG_MESH_SHARED) {
         self->meshCopy = self->mesh;
     } else {
         CopyMeshTransformed(&self->mesh, 0, &self->meshCopy);
@@ -1463,7 +1434,7 @@ void LoadCollider(Collider* self, BufferedStream* in)
     }
     // The second mesh and its face tree, then the placed object's own part.
     ReadMeshFromStream(in, &self->mesh2);
-    if (self->flags & (1ULL << PLACED_FLAG_MESH_SHARED)) {
+    if (self->flags & PLACED_FLAG_MESH_SHARED) {
         self->mesh2Copy = self->mesh2;
     } else {
         CopyMeshTransformed(&self->mesh2, 0, &self->mesh2Copy);
@@ -1478,11 +1449,11 @@ void LoadCollider(Collider* self, BufferedStream* in)
     }
 }
 
-// Property load (a collider's radius): sets the bounding sphere's radius and CF_OVERRIDE_RADIUS,
+// Property load (a collider's radius): sets the bounding sphere's radius and COLLIDER_FLAG_SPHERE,
 // so that IsPointInsideCollider accepts any point within it.
 void SetColliderOverrideRadius(Collider* self, f32 radius)
 {
-    self->colliderFlags |= COLLIDER_FLAG(CF_OVERRIDE_RADIUS);
+    self->colliderFlags |= COLLIDER_FLAG_SPHERE;
     self->sphereRadius = radius;
 }
 
@@ -1525,16 +1496,16 @@ void SetColliderAngularAnchorPreset(Collider* self, s32 index)
 
 // Property load: stores the low 4 bits of value in bits 32 to 35 of the collider flags (their
 // role is unknown).
-void SetColliderFlagNibble32(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~(0xFULL << CF_NIBBLE32)) | ((u64)(value & 0xF) << CF_NIBBLE32); }
+void SetColliderFlagNibble32(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_FIELD32_MASK) | ((u64)(value & 0xF) << COLLIDER_FLAG_FIELD32_SHIFT); }
 
-// Property setter and load: stores the low bit of value in CF_CONTACT_SOURCE, which
+// Property setter and load: stores the low bit of value in COLLIDER_FLAG_CONTACT_SOURCE, which
 // TestCollidersMayContact tests on its first collider.
-void SetColliderFlagBit47(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_CONTACT_SOURCE)) | ((u64)(value & 1) << CF_CONTACT_SOURCE); }
+void SetColliderFlagBit47(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_CONTACT_SOURCE) | ((u64)(value & 1) << COLLIDER_FLAG_CONTACT_SOURCE_BIT); }
 
-// Property load: stores the low bit of flag in CF_BIT48 (its role is unknown).
+// Property load: stores the low bit of flag in COLLIDER_FLAG_BIT48 (its role is unknown).
 void SetColliderFlagBit48(Collider* self, s32 flag)
 {
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_BIT48)) | ((u64)(flag & 1) << CF_BIT48);
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_BIT48) | ((u64)(flag & 1) << COLLIDER_FLAG_BIT48_BIT);
 }
 
 // Property setter and load: the surface kind each contact end of the collider reports
@@ -1543,7 +1514,7 @@ void SetColliderSurfaceKind(Collider* self, u8 kind) { self->surfaceKind = kind;
 
 // Stores the low 4 bits of value in bits 36 to 39 of the collider flags (their role is unknown);
 // the script built-in SetScriptColliderFlagNibble36 calls it.
-void SetColliderFlagNibble36(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~(0xFULL << CF_NIBBLE36)) | ((u64)(value & 0xF) << CF_NIBBLE36); }
+void SetColliderFlagNibble36(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | ((u64)(value & 0xF) << COLLIDER_FLAG_LEDGE_CLASS_SHIFT); }
 
 // Sends a notification to the collider (SendObjectNotification), then to the notification
 // method of every other object attached to it.
@@ -1565,7 +1536,7 @@ void SendColliderNotification(Collider* self, s32 kind, void* data)
 }
 
 // The least z a floor contact's point can have before FindColliderFloorContact finds one.
-#define FLOOR_SEARCH_START_Z 3.4028235e38f   // FLT_MAX
+#define FLOOR_SEARCH_START_Z F32_MAX   // FLT_MAX
 // The z component a contact's normal (pointing away from end 0) needs to count as floor.
 #define FLOOR_NORMAL_MIN_Z 0.7f
 
@@ -1607,42 +1578,39 @@ void* FindColliderFloorContact(void* self, s32 key, s32* ownEnd)
     return best;
 }
 
-// Property setter and load: stores the low bit of flag in CF_GRAVITY_OFF; set, StepCollider adds
+// Property setter and load: stores the low bit of flag in COLLIDER_FLAG_GRAVITY_OFF; set, StepCollider adds
 // no gravity to the body.
 void SetColliderGravityDisabled(Collider* self, s32 flag)
 {
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_GRAVITY_OFF)) | ((u64)(flag & 1) << CF_GRAVITY_OFF);
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_GRAVITY_OFF) | ((u64)(flag & 1) << COLLIDER_FLAG_GRAVITY_OFF_BIT);
 }
 
-// Property setter and load: stores CF_TREE_CONTACTS_DROPPED and, when set, drops the body's
+// Property setter and load: stores COLLIDER_FLAG_BODY_UNTOUCHABLE and, when set, drops the body's
 // contacts with the collider or any of its descendants (DropColliderContacts mode 1).
 void SetColliderTreeContactsDropped(Collider* self, s32 value)
 {
-    u64 bit = (u64)(value & 1) << CF_TREE_CONTACTS_DROPPED;
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_TREE_CONTACTS_DROPPED)) | bit;
+    u64 bit = (u64)(value & 1) << COLLIDER_FLAG_BODY_UNTOUCHABLE_BIT;
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_BODY_UNTOUCHABLE) | bit;
     DropColliderContacts(self, value != 0);
 }
 
-// Property setter and load: stores CF_CONTACTS_DROPPED and, when set, drops the body's contacts
+// Property setter and load: stores COLLIDER_FLAG_PART_UNTOUCHABLE and, when set, drops the body's contacts
 // with exactly this collider (DropColliderContacts mode 2).
 void SetColliderContactsDropped(Collider* self, s32 value)
 {
-    u64 bit = (u64)(value & 1) << CF_CONTACTS_DROPPED;
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_CONTACTS_DROPPED)) | bit;
+    u64 bit = (u64)(value & 1) << COLLIDER_FLAG_PART_UNTOUCHABLE_BIT;
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_PART_UNTOUCHABLE) | bit;
     DropColliderContacts(self, value != 0 ? 2 : 0);
 }
 
-// Property setter and load: stores CF_KIND_CONTACTS_DROPPED and, when set, drops the contacts of
+// Property setter and load: stores COLLIDER_FLAG_NO_SWEEP and, when set, drops the contacts of
 // kind 8 or 9 the collider is end 0 of (DropColliderContacts mode 3).
 void SetColliderKindContactsDropped(Collider* self, s32 value)
 {
-    u64 bit = (u64)(value & 1) << CF_KIND_CONTACTS_DROPPED;
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_KIND_CONTACTS_DROPPED)) | bit;
+    u64 bit = (u64)(value & 1) << COLLIDER_FLAG_NO_SWEEP_BIT;
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_NO_SWEEP) | bit;
     DropColliderContacts(self, value != 0 ? 3 : 0);
 }
-
-// BaseObjectDescriptor::flags: the class is a collider (class 0x03 or one derived from it).
-#define CLASS_FLAG_COLLIDER 2
 
 // Works out which collider handles this one's contacts: itself when its class has a contact
 // method (slot 60, 61, 62 or 65), otherwise its parent's handler (none for a body); then does the
@@ -1684,9 +1652,9 @@ Collider* FindHandlerForSlot(Collider* part, s32 slotOffset)
 }
 
 // Recomputes the anchor flags of a collider and, recursively, of its collider children:
-// CF_ANCHORS_LOCKED when both anchors are ANCHOR_LOCKED, CF_LOCKED_TO_BODY when that holds all the
-// way up to the body, CF_TREE_LOCKED when it holds for it and all of its children. A body whose
-// CF_TREE_LOCKED changes refreshes its contact pair flags.
+// COLLIDER_FLAG_ANCHORS_LOCKED when both anchors are ANCHOR_LOCKED, COLLIDER_FLAG_LOCKED_TO_BODY when that holds all the
+// way up to the body, COLLIDER_FLAG_TREE_LOCKED when it holds for it and all of its children. A body whose
+// COLLIDER_FLAG_TREE_LOCKED changes refreshes its contact pair flags.
 void UpdateAnchorModeFlags(Collider* self)
 {
     ListFrame frame;
@@ -1694,25 +1662,25 @@ void UpdateAnchorModeFlags(Collider* self)
     if (self->linearAnchorMode == ANCHOR_LOCKED) {
         locked = (self->angularAnchorMode == ANCHOR_LOCKED);
     }
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_ANCHORS_LOCKED)) | ((u64)locked << CF_ANCHORS_LOCKED);
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_ANCHORS_LOCKED) | ((u64)locked << COLLIDER_FLAG_ANCHORS_LOCKED_BIT);
     s32 treeLocked = locked & 1;
     s32 lockedToBody = 0;
-    if (self->colliderFlags & COLLIDER_FLAG(CF_ANCHORS_LOCKED)) {
-        if (self->parent == 0 || (((Collider*)self->parent)->colliderFlags & COLLIDER_FLAG(CF_LOCKED_TO_BODY)) != 0) lockedToBody = 1;
+    if (self->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED) {
+        if (self->parent == 0 || (((Collider*)self->parent)->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) != 0) lockedToBody = 1;
     }
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_LOCKED_TO_BODY)) | ((u64)lockedToBody << CF_LOCKED_TO_BODY);
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LOCKED_TO_BODY) | ((u64)lockedToBody << COLLIDER_FLAG_LOCKED_TO_BODY_BIT);
     // Locked here and in every collider child below.
     Collider* child = (Collider*)self->children.head;
     while (child != 0) {
         if (child->desc->flags & CLASS_FLAG_COLLIDER) {
             UpdateAnchorModeFlags(child);
-            if ((child->colliderFlags & COLLIDER_FLAG(CF_TREE_LOCKED)) == 0) treeLocked = 0;
+            if ((child->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) == 0) treeLocked = 0;
         }
         child = (Collider*)child->next;
     }
-    u64 wasTreeLocked = (self->colliderFlags >> CF_TREE_LOCKED) & 1;
+    u64 wasTreeLocked = (self->colliderFlags >> COLLIDER_FLAG_TREE_LOCKED_BIT) & 1;
     if (wasTreeLocked != (u64)treeLocked) {
-        self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_TREE_LOCKED)) | ((u64)(treeLocked & 1) << CF_TREE_LOCKED);
+        self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_TREE_LOCKED) | ((u64)(treeLocked & 1) << COLLIDER_FLAG_TREE_LOCKED_BIT);
         if (self->parent == 0 && self->root != 0) {
             InitContactPairFlags(self->world, self);
         }
@@ -1787,11 +1755,6 @@ s32 IsInTouchingList(TouchedObjectLink* node, Collider* obj)
     }
     return 0;
 }
-
-// The script events UpdateTouchingParts fires on the collider (TriggerScriptEvent), each with
-// the other object.
-#define SCRIPT_EVENT_TOUCH_START 6
-#define SCRIPT_EVENT_TOUCH_END 7
 
 // Compares the collider's touching list with the contacts it has now and fires its script events:
 // 6 for each object newly touching, 7 for each one no longer touching; then rebuilds the touching
@@ -2142,10 +2105,10 @@ void ExtractContactsByPartMode(Collider* self, BodyContact** out)
 }
 
 // Whether the point lies inside the collider: within its bounding sphere when it has an override
-// radius (CF_OVERRIDE_RADIUS), or inside its face tree.
+// radius (COLLIDER_FLAG_SPHERE), or inside its face tree.
 s32 IsPointInsideCollider(Collider* self, Vec4* point)
 {
-    if ((self->colliderFlags & COLLIDER_FLAG(CF_OVERRIDE_RADIUS)) != 0) {
+    if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
         s32 inside = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*point), Vu0::Q(self->worldPos)))) < self->sphereRadius;
         if (inside) {
             return 1;
@@ -2157,17 +2120,17 @@ s32 IsPointInsideCollider(Collider* self, Vec4* point)
     return 0;
 }
 
-// Property setter and load: stores the low bit of flag in CF_BIT52 (its role is unknown;
+// Property setter and load: stores the low bit of flag in COLLIDER_FLAG_BIT52 (its role is unknown;
 // GetColliderFlagBit52 reads it back).
 void SetColliderFlagBit52(Collider* self, u32 flag)
 {
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG(CF_BIT52)) | ((u64)(flag & 1) << CF_BIT52);
+    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_BIT52) | ((u64)(flag & 1) << COLLIDER_FLAG_BIT52_BIT);
 }
 
-// Property getter: gives CF_BIT52 of the collider through out.
+// Property getter: gives COLLIDER_FLAG_BIT52 of the collider through out.
 void GetColliderFlagBit52(Collider* self, u32* out)
 {
-    *out = (u32)(self->colliderFlags >> CF_BIT52) & 1;
+    *out = (u32)(self->colliderFlags >> COLLIDER_FLAG_BIT52_BIT) & 1;
 }
 
 // Slot 53 of the collider class: gives the collider the next part number (Collider::index),
@@ -2205,8 +2168,8 @@ void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 id
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(hit->point), Vu0::Q(linear));
     }
     for (Collider* part = c->end[idx].part; part != 0; part = (Collider*)part->parent) {
-        if (part->colliderFlags & COLLIDER_FLAG(CF_ANCHORS_LOCKED)) {
-            if (part->colliderFlags & COLLIDER_FLAG(CF_LOCKED_TO_BODY)) {
+        if (part->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED) {
+            if (part->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) {
                 break;
             }
             continue;
@@ -2244,7 +2207,7 @@ void AddParentVelocityToChildRows(void* unusedA, void* unusedB, s32 n, Collider*
         ImpulseRow* parentRow = &rows[parent->index];
         ComputeColliderPointVelocity(parent, &part->worldPos, parentRow, &vel);
         // A locked part simply takes its parent's motion.
-        if (part->colliderFlags & COLLIDER_FLAG(CF_ANCHORS_LOCKED)) {
+        if (part->colliderFlags & COLLIDER_FLAG_ANCHORS_LOCKED) {
             Vu0::Q(row->linear) = Vu0::Add(Vu0::Vec::Of(row->linear), Vu0::Vec::Of(vel)).q;
             Vu0::Q(row->angular) = Vu0::Add(Vu0::Vec::Of(row->angular), Vu0::Vec::Of(parentRow->angular)).q;
             continue;
@@ -2388,15 +2351,15 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         *(Vec4*)item->axis = c->normal;
         switch (c->kind) {
         case CONTACT_KIND_TWO_SIDED:
-            item->kind = 2;
+            item->kind = ACTIVE_SET_KIND_EQUALITY;
             break;
         case CONTACT_KIND_BOUNDED:
-            item->kind = 0;
+            item->kind = ACTIVE_SET_KIND_CONTACT;
             item->bounded = 1;
             item->limit = c->limit;
             break;
         default:
-            item->kind = 0;
+            item->kind = ACTIVE_SET_KIND_CONTACT;
             break;
         }
         AddActiveSetItem(&solver, item);
@@ -2484,7 +2447,7 @@ done:
 
 // Gathers up to cap contacts of the given bodies into out: each body's loose contacts, then those
 // of each of its contact rows whose other body is not taken yet, so that a pair's contacts come
-// once. Marks the bodies taken with CF_MARKED while it works; gives the count.
+// once. Marks the bodies taken with COLLIDER_FLAG_MARKED while it works; gives the count.
 s32 CollectGroupItems(s32 count, Collider** bodies, s32 cap, BodyContact** out)
 {
     s32 n = 0;
@@ -2492,13 +2455,13 @@ s32 CollectGroupItems(s32 count, Collider** bodies, s32 cap, BodyContact** out)
     Collider* body;
     for (i = 0; i < count; i++) {
         body = bodies[i];
-        body->colliderFlags |= COLLIDER_FLAG(CF_MARKED);
+        body->colliderFlags |= COLLIDER_FLAG_MARKED;
         for (BodyContact* contact = body->extraContacts; contact; contact = contact->next) {
             if (n >= cap) goto full;
             out[n++] = contact;
         }
         for (ContactRow* row = body->contacts->head; row; row = row->next) {
-            if (row->other->colliderFlags & COLLIDER_FLAG(CF_MARKED)) continue;
+            if (row->other->colliderFlags & COLLIDER_FLAG_MARKED) continue;
             for (BodyContact* contact = row->head; contact; contact = contact->next) {
                 if (n >= cap) goto full;
                 out[n++] = contact;
@@ -2516,7 +2479,7 @@ full:
                 body = *at;
                 i--;
                 at++;
-                body->colliderFlags &= ~COLLIDER_FLAG(CF_MARKED);
+                body->colliderFlags &= ~COLLIDER_FLAG_MARKED;
             } while (i != 0);
         }
     }
@@ -2524,63 +2487,48 @@ full:
 }
 
 // Starting from one body, finds the bodies connected to it through contacts, breadth first over
-// the contact rows. Bodies locked with all their parts (CF_TREE_LOCKED) are listed in locked but
+// the contact rows. Bodies locked with all their parts (COLLIDER_FLAG_TREE_LOCKED) are listed in locked but
 // not followed further; the others are queued and followed. Gives both counts; the queued bodies
-// keep their CF_SEEN mark for the caller (ProcessColliderGroups) to clear.
+// keep their COLLIDER_FLAG_SEEN mark for the caller (ProcessColliderGroups) to clear.
 void CollectConnectedColliders(Collider* self, s32* outQueued, Collider** queue, s32* outLocked, Collider** locked)
 {
     s32 queuedCount = 1;
     s32 lockedCount = 0;
     queue[0] = self;
-    self->colliderFlags |= COLLIDER_FLAG(CF_SEEN);
+    self->colliderFlags |= COLLIDER_FLAG_SEEN;
     s32 i;
     for (i = 0; i < queuedCount; i++) {
         Collider* body = queue[i];
         for (ContactRow* row = body->contacts->head; row != 0; row = row->next) {
             Collider* other = row->other;
-            if ((other->colliderFlags & COLLIDER_FLAG(CF_SEEN)) == 0 && row->head != 0) {
-                if (other->colliderFlags & COLLIDER_FLAG(CF_TREE_LOCKED)) {
+            if ((other->colliderFlags & COLLIDER_FLAG_SEEN) == 0 && row->head != 0) {
+                if (other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) {
                     locked[lockedCount] = other;
                     lockedCount++;
                 } else {
                     queue[queuedCount] = other;
                     queuedCount++;
                 }
-                other->colliderFlags |= COLLIDER_FLAG(CF_SEEN);
+                other->colliderFlags |= COLLIDER_FLAG_SEEN;
             }
         }
     }
     // Unmark the locked bodies, which other groups may touch too.
     for (i = 0; i < lockedCount; i++) {
-        locked[i]->colliderFlags &= ~COLLIDER_FLAG(CF_SEEN);
+        locked[i]->colliderFlags &= ~COLLIDER_FLAG_SEEN;
     }
     *outQueued = queuedCount;
     *outLocked = lockedCount;
 }
 
-// Bits of PlacedObject::savedAnchorFlags: where SetColliderForcedState keeps CF_ANCHORS_LOCKED and
-// CF_TREE_LOCKED.
-#define SAVED_ANCHORS_LOCKED 0
-#define SAVED_TREE_LOCKED 1
-
-// Bits of PlacedObject::savedAnchorFlags: where SetColliderForcedState keeps CF_ANCHORS_LOCKED and
-// CF_TREE_LOCKED.
-#define SAVED_ANCHORS_LOCKED 0
-#define SAVED_TREE_LOCKED 1
-
-// Bits of PlacedObject::savedAnchorFlags: where SetColliderForcedState keeps CF_ANCHORS_LOCKED and
-// CF_TREE_LOCKED.
-#define SAVED_ANCHORS_LOCKED 0
-#define SAVED_TREE_LOCKED 1
-
-// Bits of PlacedObject::savedAnchorFlags: where SetColliderForcedState keeps CF_ANCHORS_LOCKED and
-// CF_TREE_LOCKED.
+// Bits of PlacedObject::savedAnchorFlags: where SetColliderForcedState keeps COLLIDER_FLAG_ANCHORS_LOCKED and
+// COLLIDER_FLAG_TREE_LOCKED.
 #define SAVED_ANCHORS_LOCKED 0
 #define SAVED_TREE_LOCKED 1
 
 // Locked set (ProcessColliderGroup, for the half of a group held still): locks the collider
-// rigidly to its parent for a solve (both anchors ANCHOR_LOCKED, CF_ANCHORS_LOCKED and
-// CF_TREE_LOCKED set), keeping the old modes and flags; cleared, restores them.
+// rigidly to its parent for a solve (both anchors ANCHOR_LOCKED, COLLIDER_FLAG_ANCHORS_LOCKED and
+// COLLIDER_FLAG_TREE_LOCKED set), keeping the old modes and flags; cleared, restores them.
 void SetColliderForcedState(Collider* self, s32 locked)
 {
     // Each branch keeps retail's order of reads and single-bit steps: one combined expression for
@@ -2589,13 +2537,13 @@ void SetColliderForcedState(Collider* self, s32 locked)
         u64 flags = self->colliderFlags;
         u64 saved = self->savedAnchorFlags;
         saved &= ~((u64)1 << SAVED_ANCHORS_LOCKED);
-        saved |= (flags >> CF_ANCHORS_LOCKED) & 1;
+        saved |= (flags >> COLLIDER_FLAG_ANCHORS_LOCKED_BIT) & 1;
         saved &= ~((u64)1 << SAVED_TREE_LOCKED);
-        u64 treeLocked = (flags >> CF_TREE_LOCKED) & 1;
-        flags |= COLLIDER_FLAG(CF_ANCHORS_LOCKED);
+        u64 treeLocked = (flags >> COLLIDER_FLAG_TREE_LOCKED_BIT) & 1;
+        flags |= COLLIDER_FLAG_ANCHORS_LOCKED;
         s32 linearMode = self->linearAnchorMode;
         s32 angularMode = self->angularAnchorMode;
-        flags |= COLLIDER_FLAG(CF_TREE_LOCKED);
+        flags |= COLLIDER_FLAG_TREE_LOCKED;
         saved |= treeLocked << SAVED_TREE_LOCKED;
         self->savedLinearAnchorMode = linearMode;
         self->savedAngularAnchorMode = angularMode;
@@ -2610,25 +2558,16 @@ void SetColliderForcedState(Collider* self, s32 locked)
         s32 angularMode = self->savedAngularAnchorMode;
         self->linearAnchorMode = linearMode;
         self->angularAnchorMode = angularMode;
-        self->colliderFlags = ((self->colliderFlags & ~COLLIDER_FLAG(CF_ANCHORS_LOCKED)) | (anchorsLocked << CF_ANCHORS_LOCKED))
-            & ~COLLIDER_FLAG(CF_TREE_LOCKED) | (treeLocked << CF_TREE_LOCKED);
+        self->colliderFlags = ((self->colliderFlags & ~COLLIDER_FLAG_ANCHORS_LOCKED) | (anchorsLocked << COLLIDER_FLAG_ANCHORS_LOCKED_BIT))
+            & ~COLLIDER_FLAG_TREE_LOCKED | (treeLocked << COLLIDER_FLAG_TREE_LOCKED_BIT);
     }
 }
 
 // The count SortCollidersByContactCount stops at: bodies with this many rows or more sort last.
 #define SORT_CONTACT_COUNT_CAP 4
 
-// The count SortCollidersByContactCount stops at: bodies with this many rows or more sort last.
-#define SORT_CONTACT_COUNT_CAP 4
-
-// The count SortCollidersByContactCount stops at: bodies with this many rows or more sort last.
-#define SORT_CONTACT_COUNT_CAP 4
-
-// The count SortCollidersByContactCount stops at: bodies with this many rows or more sort last.
-#define SORT_CONTACT_COUNT_CAP 4
-
 // Sorts the bodies, stably and in place, by how many of their contact rows have contacts (a
-// count only a CF_TREE_LOCKED body has; capped at 4) with a counting sort. ProcessColliderGroup
+// count only a COLLIDER_FLAG_TREE_LOCKED body has; capped at 4) with a counting sort. ProcessColliderGroup
 // sorts a large group so before splitting it.
 void SortCollidersByContactCount(s32 n, Collider** bodies)
 {
@@ -2650,7 +2589,7 @@ void SortCollidersByContactCount(s32 n, Collider** bodies)
         Collider* body = bodies[i];
         u32 count = 0;
         for (ContactRow* row = body->contacts->head; row != 0; row = row->next) {
-            if (row->head != 0 && (body->colliderFlags & COLLIDER_FLAG(CF_TREE_LOCKED)) != 0) {
+            if (row->head != 0 && (body->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) != 0) {
                 count++;
                 if (count >= SORT_CONTACT_COUNT_CAP) {
                     break;
@@ -2695,7 +2634,7 @@ static inline void SetBodyPartsLocked(ListFrame* it, Collider* body, s32 locked)
 
 // Solves one connected group of bodies (ProcessColliderGroups). With fewer than 64 contacts (or a
 // single body) it is solved at once; otherwise it is sorted by contact count and split in halves:
-// the second half is solved without its contacts with the first (marked CF_MARKED, which
+// the second half is solved without its contacts with the first (marked COLLIDER_FLAG_MARKED, which
 // CollectGroupItems skips), then the first with the second locked still.
 void ProcessColliderGroup(World* world, s32 count, Collider** bodies, f32 dt, s32 flags)
 {
@@ -2711,11 +2650,11 @@ void ProcessColliderGroup(World* world, s32 count, Collider** bodies, f32 dt, s3
     s32 i;
     // The second half alone...
     for (i = 0; i < half; i++) {
-        bodies[i]->colliderFlags |= COLLIDER_FLAG(CF_MARKED);
+        bodies[i]->colliderFlags |= COLLIDER_FLAG_MARKED;
     }
     ProcessColliderGroup(world, count - half, bodies + half, dt, flags);
     for (i = 0; i < half; i++) {
-        bodies[i]->colliderFlags &= ~COLLIDER_FLAG(CF_MARKED);
+        bodies[i]->colliderFlags &= ~COLLIDER_FLAG_MARKED;
     }
     // ...then the first half against the second held still.
     for (i = half; i < count; i++) {
@@ -2752,7 +2691,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
         ListWalkSteps::Begin(&fr, (ObjectList*)&self->pendingStarts);
         for (at = ListWalkSteps::Next(&fr); at; at = ListWalkSteps::Next(&fr)) {
             Collider* node = (Collider*)at;
-            if (!(node->desc->flags & CLASS_FLAG_COLLIDER) || (node->colliderFlags & COLLIDER_FLAG(CF_TREE_LOCKED))) {
+            if (!(node->desc->flags & CLASS_FLAG_COLLIDER) || (node->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                 if (node->tries < 2) {
                     ((ColliderStepFn)node->desc->move)(node, 0, g_gameClock.dt);
                 }
@@ -2761,8 +2700,8 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
         ListWalkSteps::End(&fr);
     }
     for (body = (Collider*)self->updatedObjects.head; body != 0; body = (Collider*)body->updatedLink.next) {
-        if (body->colliderFlags & COLLIDER_FLAG(CF_SEEN)) continue;
-        if (body->colliderFlags & COLLIDER_FLAG(CF_TREE_LOCKED)) continue;
+        if (body->colliderFlags & COLLIDER_FLAG_SEEN) continue;
+        if (body->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) continue;
         CollectConnectedColliders(body, &counts.queuedCount, queue, &counts.flaggedCount, locked);
         if (flags & 1) {
             // Skip a group whose bodies have all settled (tried twice); step the others.
@@ -2788,7 +2727,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
     }
     // Clear the seen marks.
     for (body = (Collider*)self->bodies.head; body != 0; body = (Collider*)body->bodyLink.next) {
-        body->colliderFlags &= ~COLLIDER_FLAG(CF_SEEN);
+        body->colliderFlags &= ~COLLIDER_FLAG_SEEN;
     }
     PopBackMemoryMark();
 }

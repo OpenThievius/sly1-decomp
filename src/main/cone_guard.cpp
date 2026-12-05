@@ -5,6 +5,7 @@
 // the display (display.cpp): these four methods read no .rodata or .data, so the cut could lie
 // from 0x167F10 to 0x168130. The name is ours, after its role.
 #include "common.h"
+#include "class_id.h"
 #include "asm_func.h"
 #include "system.h"
 #include "listed_collision_part.h"
@@ -31,15 +32,15 @@
 #include "gathered_event_object.h"
 #include "agent_state.h"
 #include "switched_collider.h"
+#include "math_constants.h"
 
-#define CONE_GUARD_CLASS_SWITCHED_COLLIDER 0x05 // the player and the other switched colliders
 #define CONE_GUARD_HIT_PHASE_DYING 2            // getHitPhase: going down
 
 // The sight cone and leash a cone guard starts with (level data may change them).
 #define CONE_GUARD_NEAR_RANGE 1000.0f
 #define CONE_GUARD_FAR_RANGE 1500.0f
 #define CONE_GUARD_FAR_ANGLE 0.78539816f        // 45 degrees either way at farRange
-#define CONE_GUARD_NEAR_ANGLE 3.14159265f       // 180 degrees: all around up close
+#define CONE_GUARD_NEAR_ANGLE PI       // 180 degrees: all around up close
 #define CONE_GUARD_LEASH_DISTANCE 2000.0f
 #define CONE_GUARD_LEASH_HEIGHT 300.0f
 #define CONE_GUARD_ATTACK_RANGE_MAX 300.0f
@@ -122,7 +123,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     s32 offLeash;
     if (self->disabled != 0 || target == 0) {
         offLeash = 1;
-    } else if (IsObjectOfKind(target, CONE_GUARD_CLASS_SWITCHED_COLLIDER) != 0
+    } else if (IsObjectOfKind(target, CLASS_SWITCHED_COLLIDER) != 0
                && ((SwitchedCollider*)target)->desc05()->getHitPhase((SwitchedCollider*)target) == CONE_GUARD_HIT_PHASE_DYING) {
         offLeash = 1;
     } else if (self->zone != 0) {

@@ -8,6 +8,7 @@
 // smaller groups after them could be files of their own. Its name is ours, after its largest
 // family, the effect spawner, whose spawn record the member objects share.
 #include "common.h"
+#include "class_id.h"
 #include "oscillator.h"
 #include "game_clock.h"
 #include "screen_element.h"
@@ -75,6 +76,7 @@
 #include "functions/pooled_object.h"
 #include "functions/warp_menu.h"
 #include "delayed_message_body.h"
+#include "math_constants.h"
 
 // The message SendPointEventToWorldListener sends (kind 12): a point and a float.
 struct PointEventMessage {
@@ -328,15 +330,10 @@ struct SpawnTargetRecord {
 
 struct SpawnTargetOwner { u8 pad00[0x14]; void* world; };
 
-// The largest float: an active time that never ends, a rate time never reached.
-#define FOREVER 3.4028235e+38f
-#define TWO_PI 6.2831855f
 // The list link of the spawners that feed a shared spawner (EffectSpawner::list314).
 #define FEEDER_LINK_OFFSET 0x320
 // The particles one chunk of a particle owner holds.
 #define PARTICLES_PER_CHUNK 0x2C
-// FindFirstObjectById's flags for an object of any kind (mode 4), attached or not (0x100).
-#define FIND_ANY_BY_ID 0x104
 
 // The kinds of spawn shape (EffectSpawnerRecord::kind, ChooseSpawnPosition).
 enum SpawnShapeKind { SHAPE_POINT, SHAPE_BOX, SHAPE_CURVE, SHAPE_SEGMENTS, SHAPE_MESH };
@@ -572,22 +569,22 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
         || self->rec->kind == SHAPE_SEGMENTS || (self->rec->effectMode == 0 && self->rec->memberId != -1)) {
         EffectSpawnerRecord* own = GetOwnSpawnRecord(self, 1);
         if (self->linkIds[0] != -1) {
-            SpawnerLinkedObject* target = (SpawnerLinkedObject*)FindFirstObjectById(self->world, FIND_ANY_BY_ID, self->linkIds[0], self);
+            SpawnerLinkedObject* target = (SpawnerLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->linkIds[0], self);
             own->target = target;
             if (target != 0) AppendQueuedCall(self->world, (void*)ReparentEffectSpawnerToSource, self, 0, 0);
         }
         if (self->linkIds[1] != -1) {
-            own->found[0] = FindFirstObjectById(self->world, FIND_ANY_BY_ID, self->linkIds[1], self);
+            own->found[0] = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->linkIds[1], self);
         }
         if (self->id304 != -1) {
-            own->found[1] = FindFirstObjectById(self->world, FIND_ANY_BY_ID, self->id304, self);
+            own->found[1] = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->id304, self);
         }
         if (self->id300 != -1) {
-            SpawnerLinkedObject* kind3 = (SpawnerLinkedObject*)FindFirstObjectById(self->world, FIND_ANY_BY_ID, self->id300, self);
-            if (IsObjectOfKind((BaseObject*)kind3, 3) != 0) own->found[2] = kind3;
+            SpawnerLinkedObject* kind3 = (SpawnerLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->id300, self);
+            if (IsObjectOfKind((BaseObject*)kind3, CLASS_COLLIDER) != 0) own->found[2] = kind3;
         }
         if (self->id30C != -1) {
-            SpawnerLinkedObject* source = (SpawnerLinkedObject*)FindFirstObjectById(self->world, FIND_ANY_BY_ID, self->id30C, self);
+            SpawnerLinkedObject* source = (SpawnerLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->id30C, self);
             own->linkCount = source->value;
             own->target = source->target;
         }
@@ -615,7 +612,7 @@ void StartEffectSpawner(EffectSpawner* self)
     }
     switch (self->mode) {
     case SPAWNER_BURST:
-        self->nextRateTime = FOREVER;
+        self->nextRateTime = TIME_NEVER;
         self->rate = RandomFloatInRange(self->delay.lo, self->delay.hi);
         if (self->triggered != 0)
             StopEffectSpawner(self);
@@ -623,7 +620,7 @@ void StartEffectSpawner(EffectSpawner* self)
             HoldEffectSpawnerFor(self, RandomFloatInRange(self->holdTime.lo, self->holdTime.hi));
         break;
     case SPAWNER_BURST_RATE:
-        self->nextRateTime = FOREVER;
+        self->nextRateTime = TIME_NEVER;
         self->rate = RandomFloatInRange(self->delay.lo, self->delay.hi) * 60.0f;
         if (self->triggered != 0)
             StopEffectSpawner(self);
@@ -662,7 +659,7 @@ void StartEffectSpawner(EffectSpawner* self)
     if (self->sharedId != -1) {
         EffectSpawner* copy = (EffectSpawner*)FindFirstObjectByIdMode1(self->world, self->sharedId, 0);
         if (copy == 0) {
-            copy = (EffectSpawner*)CreateTypedRecord(0x50, self->world, 0, self->sharedId, -1);
+            copy = (EffectSpawner*)CreateTypedRecord(CLASS_EFFECT_SPAWNER, self->world, 0, self->sharedId, -1);
             copy->rec = (EffectSpawnerRecord*)AllocateFrontMemory(0x200);
             *copy->rec = *self->rec;
             copy->rec->target = 0;
@@ -674,7 +671,7 @@ void StartEffectSpawner(EffectSpawner* self)
             copy->holdTime = self->holdTime;
             copy->targetCount = self->targetCount;
             copy->triggered = self->triggered;
-            copy->flags = ((copy->flags | (1ULL << 32)) & ~(3ULL << 40)) | (1ULL << 40);
+            copy->flags = ((copy->flags | PLACED_FLAG_HIDDEN) & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
             copy->rot = copy->worldRot = self->rot;
             if (copy->desc->postLoad != 0)
                 copy->desc->postLoad(copy);
@@ -849,7 +846,7 @@ void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
             return;
         }
         do {
-            if (!(feeder->flags & ((u64)1 << 38)) && IsObjectAttached(feeder)) {
+            if (!(feeder->flags & PLACED_FLAG_FROZEN) && IsObjectAttached(feeder)) {
                 if (feeder->parent == 0) {
                     goto spawn;
                 }
@@ -987,7 +984,7 @@ void HoldEffectSpawnerFor(EffectSpawner* self, f32 duration)
 // Holds the spawner for good: it spawns nothing until resumed.
 void StopEffectSpawner(EffectSpawner* self)
 {
-    self->heldUntil = FOREVER;
+    self->heldUntil = TIME_NEVER;
 }
 
 // Ends any hold: the spawner spawns again.
@@ -1157,7 +1154,7 @@ void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* surfaceVeloci
     // A splash by chance: about dt / 3 a frame, once every 3 seconds.
     s32 splashNow = RandomFloatInRange(zero, 3.0f) < dt;
     SwitchedCollider* collider = 0;
-    if (self->desc->flags & 8) {
+    if (self->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
         collider = (SwitchedCollider*)self;
     }
     // In contact when moving faster than 10 or splashing by chance; the strength goes from 0
@@ -1343,7 +1340,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
             roots[0] = along / seg->widthStart;
         }
         f32 fraction = roots[0] / seg->distance;
-        ComputePolarOffset((Vec3*)&offset, RandomFloatInRange(-3.14159265f, 3.14159265f), (1.0f - fraction) * seg->radiusStart + fraction * seg->radiusEnd,
+        ComputePolarOffset((Vec3*)&offset, RandomFloatInRange(-PI, PI), (1.0f - fraction) * seg->radiusStart + fraction * seg->radiusEnd,
                            roots[0]);
         Vu0::Set(at, Vu0::Add(Vu0::Vec::Of(seg->from->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
         TransformPointBetweenFrames(0, (PlacedObject*)shape->anchor, &at, pos);
@@ -1488,7 +1485,7 @@ void ComputeSpawnRingDirection(SpawnRing* ring, SpawnSpan* range, Vec4* axis, s3
     }
     // The angle across moved a quarter turn ([inference] ComputeDirectionFromAngles measures it
     // from the pole, the span from the axis's plane).
-    across = WrapAngle(across + 1.57079637f);
+    across = WrapAngle(across + HALF_PI);
     around = WrapAngle(around);
     ComputeDirectionFromAngles((Vec3*)&dir, around, across, RandomFloatInRange(range->lo, range->hi));
     basis.r[2] = *axis;
@@ -1692,7 +1689,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
                 if (self->skipCameraFacing == 0) {
                     if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_camera->rotationMatrix.r[1]), Vu0::Q(*particleVel)))) *(f32*)&frames->w[2] = -turnRate;
                 }
-                if (self->randomTurn != 0) *(f32*)&frames->w[3] = RandomFloatInRange(-3.14159274f, 3.14159274f);
+                if (self->randomTurn != 0) *(f32*)&frames->w[3] = RandomFloatInRange(-PI, PI);
             }
             if (owner->mode == 2) {
                 ParticleExtra* extra = &chunk->extra[index];
@@ -1797,7 +1794,7 @@ void GenerateSpawnSetupPair(s32 count, void* owner, SpawnSetup* first, SpawnSetu
     // Move each second point with the followed object as it will be at the first set's end time
     // (sampled once per distinct time), adding its motion by the mode; the second velocity is
     // then reversed.
-    f32 last = FOREVER;
+    f32 last = TIME_NEVER;
     for (s32 i = 0; i < count; i++) {
         if (member->rec->target != 0) {
             f32 timeLeft = ((f32*)first->out[3])[i] - g_gameClock.time;
@@ -1957,14 +1954,14 @@ void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f3
 void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner)
 {
     if (rec->effectMode == 0 && rec->targetId != -1) {
-        rec->targetObject = (MemberTargetObject*)FindFirstObjectById((World*)owner->world, FIND_ANY_BY_ID, rec->targetId, owner);
+        rec->targetObject = (MemberTargetObject*)FindFirstObjectById((World*)owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, rec->targetId, owner);
     }
     if (rec->kind == SHAPE_SEGMENTS) {
         f32 total = 0.0f;
         for (s32 i = 0; i < rec->count; i++) {
             SpawnLink* link = &rec->links[i];
             for (s32 j = 0; j < 2; j++) {
-                link->objs[j] = (PlacedObject*)FindFirstObjectById((World*)owner->world, FIND_ANY_BY_ID, link->ids[j], owner);
+                link->objs[j] = (PlacedObject*)FindFirstObjectById((World*)owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, link->ids[j], owner);
             }
             f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(link->objs[0]->worldPos), Vu0::Q(link->objs[1]->worldPos))));
             link->distance = distance;
@@ -2055,8 +2052,6 @@ void SendMemberObjectMessage()
 {
 }
 
-// The descriptor flag of a class whose objects are groups of other objects (BaseObject::flags).
-#define CLASS_FLAG_GROUP 0x100
 // The most members a member group holds (MemberGroup::members).
 #define MEMBER_GROUP_CAPACITY 8
 
@@ -2079,7 +2074,7 @@ void LoadGroupMembers(MemberGroup* self, void* src)
         s32 createdCount;
         obj->desc->load(obj, src);
         // A group brings its first eight members; anything else is a member itself.
-        if (obj->desc->flags & CLASS_FLAG_GROUP) {
+        if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
             GroupCell* cell = (GroupCell*)((ObjectGroup*)obj)->cells.first;
             createdCount = 0;
             while (cell != 0) {
@@ -2100,7 +2095,7 @@ void LoadGroupMembers(MemberGroup* self, void* src)
             s32 left;
             for (left = createdCount; left != 0; left--, next++) {
                 MemberObject* member = (MemberObject*)*next;
-                if (IsObjectOfKind(member, 0x78) != 0 || IsObjectOfKind(member, 0x7A) != 0) {
+                if (IsObjectOfKind(member, CLASS_GROUP_MEMBERS) != 0 || IsObjectOfKind(member, CLASS_HOLDING_MEMBER) != 0) {
                     member->desc->removeFromParent(member);
                     u32 slot = self->count;
                     if (slot < MEMBER_GROUP_CAPACITY) {
@@ -2219,10 +2214,10 @@ void ResolveRecordMemberTargets(RecordMember* self)
 
         owned = GetOwnedSpawnRecord(self, 1);
         if (self->targetId != none) {
-            owned->target = FindFirstObjectById(self->world, FIND_ANY_BY_ID, self->targetId, self);
+            owned->target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->targetId, self);
         }
         if (self->memberTargetId != none) {
-            MemberTargetObject* memberTarget = (MemberTargetObject*)FindFirstObjectById(self->world, FIND_ANY_BY_ID, self->memberTargetId, self);
+            MemberTargetObject* memberTarget = (MemberTargetObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->memberTargetId, self);
             owned->linkCount = memberTarget->value;
             owned->target = memberTarget->target;
         }
@@ -2279,14 +2274,14 @@ void ResolveHoldingMemberTargets(HoldingMember* self)
     }
     owned = GetOwnedSpawnRecord(self, 1);
     if (self->idAC != -1) {
-        owned->found[0] = FindFirstObjectById(self->world, FIND_ANY_BY_ID, self->idAC, self);
+        owned->found[0] = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->idAC, self);
     }
     if (self->idB0 != -1) {
-        owned->found[1] = FindFirstObjectById(self->world, FIND_ANY_BY_ID, self->idB0, self);
+        owned->found[1] = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->idB0, self);
     }
     if (self->idB4 != -1) {
-        third = FindFirstObjectById(self->world, FIND_ANY_BY_ID, self->idB4, self);
-        if (IsObjectOfKind((BaseObject*)third, 3) != 0) {
+        third = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->idB4, self);
+        if (IsObjectOfKind((BaseObject*)third, CLASS_COLLIDER) != 0) {
             owned->found[2] = third;
         }
     }
@@ -2530,23 +2525,8 @@ void HandleSpawnMessage(void* self, void* body)
     }
 }
 
-// The search flags of GatherObjectsByMode and GatherObjectsById: a scope in the low byte, and two
-// options.
-enum FindScope {
-    FIND_SCOPE_MASK = 0xFF,
-    FIND_SCOPE_GROUP_LEVEL = 1, // nearest marked ancestor is root's own level
-    FIND_SCOPE_CHILDREN = 2,    // a direct child of root
-    FIND_SCOPE_LEVELLED = 3,    // an object with a level (GatherObjectsById: root's ancestors)
-    FIND_SCOPE_NEAREST_LEVEL = 4, // the levelled ancestors nearest root's chain
-    FIND_SCOPE_ANY = 5          // any object
-};
-#define FIND_UNATTACHED 0x100   // also take objects that are not attached
-#define FIND_FULL_COUNT 0x200   // return how many there are, not at most max
 // No level met yet in a nearest-level search.
 #define FIND_NO_LEVEL 0x7FFFFFFF
-// The class flag of objects that hold children; an object of another class is tested through its
-// parent [inference].
-#define CLASS_FLAG_HAS_CHILDREN 1
 // The 4-bit level an object carries in bits 42 to 45 of its flags (0: none).
 #define OBJECT_LEVEL_SHIFT 42
 #define OBJECT_LEVEL_BITS ((u64)0xF << OBJECT_LEVEL_SHIFT)
@@ -2563,7 +2543,7 @@ void FindOrBuildMemberGroup(void** out, void* self)
     s32 i;
     MemberGroup* group;
 
-    foundCount = GatherObjectsById(owner->world, FIND_FULL_COUNT | FIND_SCOPE_CHILDREN, 0x77, self, sizeof(found) / sizeof(found[0]), found);
+    foundCount = GatherObjectsById(owner->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_CHILDREN, 0x77, self, sizeof(found) / sizeof(found[0]), found);
     switch (foundCount) {
     case 0:
         *out = 0;
@@ -2573,7 +2553,7 @@ void FindOrBuildMemberGroup(void** out, void* self)
         return;
     }
     // Several: they go into a new group object (class 0x78) under self and leave their parents.
-    group = (MemberGroup*)CreateTypedRecord(0x78, owner->world, (BaseObject*)self, 0x202, -1);
+    group = (MemberGroup*)CreateTypedRecord(CLASS_GROUP_MEMBERS, owner->world, (BaseObject*)self, 0x202, -1);
     kept = MEMBER_GROUP_CAPACITY;
     if (foundCount < MEMBER_GROUP_CAPACITY) {
         kept = foundCount;
@@ -2852,7 +2832,7 @@ void DrawScreenFill(u8* request)
 // display mode is not 1 or 2.
 void UpdateColorFade(ColorFade* self)
 {
-    if (g_elementStack.state != 3) return;
+    if (g_elementStack.state != ELEMENT_STACK_PLAY) return;
     s32 displayMode = g_displayMode;
     if (displayMode == 1) return;
     if (displayMode == 2) return;
@@ -2926,12 +2906,12 @@ void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 f
     PlacedObject* stop;
     switch (mode) {
     // A direct child of root.
-    case FIND_SCOPE_CHILDREN:
+    case OBJECT_SEARCH_CHILDREN:
         if (self->alias != 0 && fromGroup == 0) return;
         if (self->parent == root) goto add;
         return;
     // The nearest marked ancestor must be root's own level (mark 1), with no alias on the way.
-    case FIND_SCOPE_GROUP_LEVEL:
+    case OBJECT_SEARCH_GROUP:
         if (self->alias != 0 && fromGroup == 0) return;
         up = (PlacedObject*)self->parent;
         if (up == 0) return;
@@ -2946,17 +2926,17 @@ void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 f
         } while (up != 0);
         return;
     // An object with a level.
-    case FIND_SCOPE_LEVELLED:
-        if (self->desc->flags & CLASS_FLAG_HAS_CHILDREN) {
+    case OBJECT_SEARCH_FLAGGED:
+        if (self->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             if (self->flags & OBJECT_LEVEL_BITS) goto add;
         }
         return;
     // The levelled ancestor with the lowest level wins; finding a lower one restarts the list.
     // Aliases on the way must be root's own.
-    case FIND_SCOPE_NEAREST_LEVEL:
+    case OBJECT_SEARCH_NEAREST:
         stop = 0;
         up = self;
-        if ((self->desc->flags & CLASS_FLAG_HAS_CHILDREN) == 0) up = (PlacedObject*)self->parent;
+        if ((self->desc->flags & CLASS_FLAG_PLACED_OBJECT) == 0) up = (PlacedObject*)self->parent;
         while (up != 0) {
             u64 upFlags = up->flags;
             if (upFlags & OBJECT_LEVEL_BITS) {
@@ -2987,7 +2967,7 @@ void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 f
         if (*nearestLevel != FIND_NO_LEVEL) return;
         goto add;
     // Any object (and where the tests above pass): attached unless unattached ones are wanted.
-    case FIND_SCOPE_ANY:
+    case OBJECT_SEARCH_WORLD:
     add:
         if (takeUnattached == 0 && IsObjectAttached(self) == 0) return;
         if (*count < cap) found[*count] = self;
@@ -3021,7 +3001,7 @@ struct HashedObject {
 // Collects the objects that have the given object id (from the world's hash table, a group counting
 // through its members) and lie in the scope that flags' low byte names, up to max, and returns the
 // count. Marks the scope's ancestor chain for the duration so CollectObjectByMode can test it;
-// FIND_UNATTACHED takes unattached objects, FIND_FULL_COUNT returns the true count.
+// OBJECT_SEARCH_UNATTACHED takes unattached objects, OBJECT_SEARCH_TRUE_COUNT returns the true count.
 s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, void* found)
 {
     s32 count;
@@ -3035,13 +3015,13 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
     }
     // The ancestor-walking scopes number root's ancestor chain (1 at root's own level); with no
     // root they take any object (none for the levelled scope).
-    s32 scope = flags & FIND_SCOPE_MASK;
+    s32 scope = flags & OBJECT_SEARCH_SCOPE_MASK;
     switch (scope) {
-    case FIND_SCOPE_GROUP_LEVEL:
-    case FIND_SCOPE_LEVELLED:
-    case FIND_SCOPE_NEAREST_LEVEL: {
+    case OBJECT_SEARCH_GROUP:
+    case OBJECT_SEARCH_FLAGGED:
+    case OBJECT_SEARCH_NEAREST: {
         chainStart = (PlacedObject*)root;
-        if (chainStart != 0 && !(chainStart->desc->flags & CLASS_FLAG_HAS_CHILDREN)) {
+        if (chainStart != 0 && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
             chainStart = (PlacedObject*)chainStart->parent;
         }
         chain = chainStart;
@@ -3053,10 +3033,10 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
         }
         nearestLevel = FIND_NO_LEVEL;
         if (root == 0) {
-            if (scope == FIND_SCOPE_LEVELLED) {
+            if (scope == OBJECT_SEARCH_FLAGGED) {
                 return 0;
             }
-            scope = FIND_SCOPE_ANY;
+            scope = OBJECT_SEARCH_WORLD;
         }
         break;
     }
@@ -3070,19 +3050,19 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
         if (obj->id != id) {
             continue;
         }
-        if (obj->desc->flags & CLASS_FLAG_GROUP) {
+        if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
             for (GroupMemberLink* link = obj->members; link != 0; link = link->next) {
-                CollectObjectByMode(link->obj, scope, flags & FIND_UNATTACHED, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
+                CollectObjectByMode(link->obj, scope, flags & OBJECT_SEARCH_UNATTACHED, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
             }
         } else if (obj->alias == 0 || obj->alias->id != obj->id) {
-            CollectObjectByMode((PlacedObject*)obj, scope, flags & FIND_UNATTACHED, 0, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
+            CollectObjectByMode((PlacedObject*)obj, scope, flags & OBJECT_SEARCH_UNATTACHED, 0, (PlacedObject*)root, max, &count, (PlacedObject**)found, &nearestLevel);
         }
     }
     // Clear the marks again.
     for (chain = chainStart; chain != 0; chain = (PlacedObject*)chain->parent) {
         chain->mark = 0;
     }
-    if (!(flags & FIND_FULL_COUNT) && max < count) {
+    if (!(flags & OBJECT_SEARCH_TRUE_COUNT) && max < count) {
         count = max;
     }
     return count;
@@ -3092,7 +3072,7 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
 BaseObject* FindFirstObjectById(World* self,s32 flags,s32 id,void* root)
 {
     BaseObject* out=0;
-    GatherObjectsByMode(self,flags|FIND_FULL_COUNT,id,root,1,&out);
+    GatherObjectsByMode(self,flags|OBJECT_SEARCH_TRUE_COUNT,id,root,1,&out);
     return out;
 }
 
@@ -3101,7 +3081,7 @@ BaseObject* FindFirstObjectById(World* self,s32 flags,s32 id,void* root)
 BaseObject* FindFirstObjectByIdMode4(World* self,s32 id,void* root)
 {
     BaseObject* out=0;
-    GatherObjectsByMode(self,FIND_FULL_COUNT | FIND_SCOPE_NEAREST_LEVEL,id,root,1,&out);
+    GatherObjectsByMode(self,OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_NEAREST,id,root,1,&out);
     return out;
 }
 
@@ -3109,7 +3089,7 @@ BaseObject* FindFirstObjectByIdMode4(World* self,s32 id,void* root)
 BaseObject* FindFirstObjectByIdMode1(World* self,s32 id,void* root)
 {
     BaseObject* out=0;
-    GatherObjectsByMode(self,FIND_FULL_COUNT | FIND_SCOPE_GROUP_LEVEL,id,root,1,&out);
+    GatherObjectsByMode(self,OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP,id,root,1,&out);
     return out;
 }
 
@@ -3129,7 +3109,7 @@ s32 IsClassOfKind(s32 index, s32 value)
 }
 
 // Collects the objects of the class id (IsObjectOfKind) that the search scope allows, up to max,
-// into found, and returns how many there are (more than max with FIND_FULL_COUNT). The levelled
+// into found, and returns how many there are (more than max with OBJECT_SEARCH_TRUE_COUNT). The levelled
 // scope here walks the scope's ancestors, the children scope (attached only) takes its children,
 // and the others scan the world's per-class lists, tested as GatherObjectsByMode does.
 s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, void* foundp)
@@ -3152,25 +3132,25 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
     if (root == 0 && (flags & 5) == 0) {
         return 0;
     }
-    kind = flags & FIND_SCOPE_MASK;
+    kind = flags & OBJECT_SEARCH_SCOPE_MASK;
     count = 0;
     // The levelled scope: up the ancestors.
-    if (kind == FIND_SCOPE_LEVELLED) {
+    if (kind == OBJECT_SEARCH_FLAGGED) {
         // Retail reads obj here before anything sets it (lw 0($s0) with $s0 unset).
-        if (!(obj->desc->flags & CLASS_FLAG_HAS_CHILDREN)) {
+        if (!(obj->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
             obj = (PlacedObject*)obj->parent;
         }
         for (; obj != 0; obj = (PlacedObject*)obj->parent) {
-            if (IsObjectOfKind(obj, id) != 0 && ((flags & FIND_UNATTACHED) || IsObjectAttached(obj) != 0)) {
+            if (IsObjectOfKind(obj, id) != 0 && ((flags & OBJECT_SEARCH_UNATTACHED) || IsObjectAttached(obj) != 0)) {
                 if (count < max) {
                     found[count] = obj;
                 }
                 count++;
             }
         }
-    } else if (kind == FIND_SCOPE_CHILDREN && !(flags & FIND_UNATTACHED)) {
+    } else if (kind == OBJECT_SEARCH_CHILDREN && !(flags & OBJECT_SEARCH_UNATTACHED)) {
         // The children scope (attached only): root's children.
-        if (!(root->desc->flags & CLASS_FLAG_HAS_CHILDREN)) {
+        if (!(root->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
             return 0;
         }
         for (obj = (PlacedObject*)root->children.head; obj != 0; obj = (PlacedObject*)obj->next) {
@@ -3186,11 +3166,11 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
         // Otherwise every object of the class and its subclasses (which follow it in the class
         // table), tested as GatherObjectsByMode does, with root's ancestor chain numbered.
         switch (kind) {
-        case FIND_SCOPE_GROUP_LEVEL:
-        case FIND_SCOPE_LEVELLED:
-        case FIND_SCOPE_NEAREST_LEVEL:
+        case OBJECT_SEARCH_GROUP:
+        case OBJECT_SEARCH_FLAGGED:
+        case OBJECT_SEARCH_NEAREST:
             chainStart = root;
-            if (chainStart != 0 && !(chainStart->desc->flags & CLASS_FLAG_HAS_CHILDREN)) {
+            if (chainStart != 0 && !(chainStart->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
                 chainStart = (PlacedObject*)chainStart->parent;
             }
             chain = chainStart;
@@ -3208,14 +3188,14 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
         }
         for (classIndex = id; classIndex < sizeof(world->objectsById) / sizeof(world->objectsById[0]) && IsClassOfKind(classIndex, id); classIndex++) {
             for (obj = (PlacedObject*)world->objectsById[classIndex]; obj != 0; obj = (PlacedObject*)obj->nextById) {
-                CollectObjectByMode(obj, kind, flags & FIND_UNATTACHED, 0, root, max, &count, found, &nearestLevel);
+                CollectObjectByMode(obj, kind, flags & OBJECT_SEARCH_UNATTACHED, 0, root, max, &count, found, &nearestLevel);
             }
         }
         for (chain = chainStart; chain != 0; chain = (PlacedObject*)chain->parent) {
             chain->mark = 0;
         }
     }
-    if (!(flags & FIND_FULL_COUNT) && max < count) {
+    if (!(flags & OBJECT_SEARCH_TRUE_COUNT) && max < count) {
         count = max;
     }
     return count;
@@ -3225,7 +3205,7 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
 PlacedObject* FindFirstObjectByIdGathered(World* self,s32 flags,s32 id,void* root)
 {
     PlacedObject* out=0;
-    GatherObjectsById(self,flags|FIND_FULL_COUNT,id,root,1,&out);
+    GatherObjectsById(self,flags|OBJECT_SEARCH_TRUE_COUNT,id,root,1,&out);
     return out;
 }
 

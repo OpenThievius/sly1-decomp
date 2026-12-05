@@ -811,7 +811,7 @@ void StartToSprChain(s32 size, ...)
             sprAddress += size;
             s32 nextSource = VA_ARG_WORD(ap, s32);
             if (source != 0) {
-                transfer->tags[block].lo = (u64)(size >> 4) | ((u64)(nextSource != 0 ? DMA_TAG_REF : DMA_TAG_REFE) << DMA_TAG_ID_SHIFT) | ((u64)source << 32);
+                transfer->tags[block].lo = (u64)(size >> 4) | (u64)(nextSource != 0 ? DMA_TAG_REF : DMA_TAG_REFE) | ((u64)source << 32);
             }
             source = nextSource;
             size = nextSize;

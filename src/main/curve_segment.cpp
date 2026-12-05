@@ -24,6 +24,7 @@
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
 #include "functions/warp_menu.h"
+#include "math_constants.h"
 
 // One sampled point of a segment (a Vec4).
 struct CurvePoint { u8 pad0[16]; };
@@ -322,7 +323,7 @@ void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
     BEGIN_WINDOW_SCAN(count, cursor, windowEnd, windows);
     // The smallest candidate, 0 or a window's end, that no window covers. (A while loop with
     // continue and break, and an inline window test, each change the scan's code.)
-    f32 earliest = 3.4028234663852886e+38f; // FLT_MAX
+    f32 earliest = F32_MAX; // FLT_MAX
 next:
     if (cursor < count) {
         f32 candidate = cursor < 0 ? 0.0f : windows[cursor];

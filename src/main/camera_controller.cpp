@@ -54,6 +54,7 @@
 #include "sin_cos_pair.h"
 
 #include "playing_sound.h"
+#include "math_constants.h"
 
 // The modes of the target camera controller, the value on top of its stack (PeekStackValue).
 enum TargetCameraMode {
@@ -588,7 +589,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         ConvertOffsetToSpherical((const Vec4*)&target, (const Vec4*)&pos, &heading, &tilt, &length);
         // Face back at the speaker, turned so it sits at its close-up place on screen.
         f32 viewZoom = cam->zoom;
-        f32 yawAngle = heading + 3.1415927f + sx * viewZoom * cam->aspectScale * 0.5f;
+        f32 yawAngle = heading + PI + sx * viewZoom * cam->aspectScale * 0.5f;
         f32 pitchAngle = -tilt - sy * viewZoom * 0.5f;
         Vec4 off;
         ComputeDirectionFromAngles((Vec3*)&off, heading, tilt, length);

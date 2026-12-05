@@ -43,25 +43,14 @@
 #include "functions/point_graph.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
+#include "math_constants.h"
 
 extern f32 g_pathProbeDistance;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// Where a queue looks up an entry's object: the group level nearest the queue, attached or not.
-#define QUEUE_OBJECT_SEARCH (OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST)
-
-// The script events the queue sends.
-enum EntryQueueEvent {
-    ENTRY_QUEUE_EVENT_BOUND = 0x17,     // BindEntryQueueToObject
-    ENTRY_QUEUE_EVENT_SIGNAL = 0x18,    // a QUEUE_ENTRY_SCRIPT_EVENT, with its value
-    ENTRY_QUEUE_EVENT_UNBOUND = 0x19,   // UnbindEntryQueue: the queue has finished
-};
-
-#define PAD_SELECT_ENTRY_QUEUE 4        // the pad select bit a bound queue holds (SetPadSelectFlags)
 #define QUEUE_PLAYER_ANCHOR_DROP 75.0f  // a player's anchor is this far below his position (his feet [inference])
 #define QUEUE_FOCUS_HEIGHT 125.0f       // the player looks at this height above a node's anchor
-#define PI_F 3.14159274f
 
 // The entry queue (class 0x8F): its set-up, the functions that start, advance, bind and fill it,
 // and the script commands that add entries. Its .rodata (0x24B000-0x24B054) is the jump tables
@@ -205,7 +194,7 @@ void StartNextQueueEntry(EntryQueue* self)
     }
     QueueEntry* entry = &((QueueEntry*)self->buffer)[index];
     Player* player = (Player*)self->player;
-    BaseObject* node = (BaseObject*)FindFirstObjectById(self->world, QUEUE_OBJECT_SEARCH, entry->id, self->lastFoundObject);
+    BaseObject* node = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
     switch (entry->kind) {
     case QUEUE_ENTRY_FIND_OBJECT:
         self->lastFoundObject = node;
@@ -244,7 +233,7 @@ void StartNextQueueEntry(EntryQueue* self)
         }
         if (IsObjectOfKind(node, CLASS_TARGET_POINT) || IsObjectOfKind(node, CLASS_TARGET_CURVE)
             || IsObjectOfKind(node, CLASS_LISTED_COLLISION_PART) || IsObjectOfKind(node, CLASS_TARGET_VECTOR)
-            || IsObjectOfKind(node, CLASS_HOOK)) {
+            || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
             s32 subState = ChooseNearbyPlayerTarget(player, node, &player->contextMode);
             if (subState != -1) {
                 SetPlayerState(player, PLAYER_STATE_CONTEXT, subState);
@@ -338,7 +327,7 @@ void StartNextQueueEntry(EntryQueue* self)
         GetNodeAnchorAndHeading(self, node, &goal, 0);
         ComputeObjectMotionInFrame((PlacedObject*)node->parent, 0, &goal, &drift, 0, 0, 0);
         Vu0::Q(goal) = Vu0::MulAddX(Vu0::Vec::Of(goal), Vu0::Vec::Of(drift), Vu0::Vec::Scalar(rise)).q;
-        if (IsObjectOfKind(node, CLASS_HOOK)) {
+        if (IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
             goal.z += g_queueHookGoalDrop;
         }
         // When the jump can reach the goal's height, the horizontal velocity that gets there in
@@ -390,7 +379,7 @@ void StartNextQueueEntry(EntryQueue* self)
         break;
     case QUEUE_ENTRY_SCRIPT_EVENT: {
         s32* eventArg = &entry->value;
-        TriggerScriptEvent(self, ENTRY_QUEUE_EVENT_SIGNAL, 1, &eventArg);
+        TriggerScriptEvent(self, SCRIPT_EVENT_QUEUE_SIGNAL, 1, &eventArg);
         break;
     }
     // Take over the node if it is an on/off object (else release the one held).
@@ -412,7 +401,7 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* entry)
 {
     s32 done;
     Player* player = (Player*)self->player;
-    void* node = FindFirstObjectById(player->world, QUEUE_OBJECT_SEARCH, entry->id, self->lastFoundObject);
+    void* node = FindFirstObjectById(player->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
     switch (entry->kind) {
     default:
         done = 1;
@@ -523,7 +512,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
         return;
     }
     {
-        BaseObject* node = (BaseObject*)FindFirstObjectById(player->world, QUEUE_OBJECT_SEARCH, entry->id, self->lastFoundObject);
+        BaseObject* node = (BaseObject*)FindFirstObjectById(player->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
         switch (entry->kind) {
         // Waiting: face the node, stand still.
         case QUEUE_ENTRY_WAIT:
@@ -544,7 +533,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                     || (player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP && g_queueDoubleJumpLeapDelay < g_gameTime - player->subStateStartTime)) {
                     if (IsObjectOfKind(node, CLASS_LISTED_POINT_OBJECT) || IsObjectOfKind(node, CLASS_RAIL)
                         || IsObjectOfKind(node, CLASS_TARGET_CURVE) || IsObjectOfKind(node, CLASS_TARGET_POINT)
-                        || IsObjectOfKind(node, CLASS_TARGET_VECTOR) || IsObjectOfKind(node, CLASS_HOOK)) {
+                        || IsObjectOfKind(node, CLASS_TARGET_VECTOR) || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
                         SetPlayerState(player, PLAYER_STATE_AIR, ChoosePlayerTargetByCost(player, node));
                     }
                 }
@@ -592,7 +581,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                         turnBack = 1;
                     }
                     if (turnBack) {
-                        player->stickHeading = WrapAngle(player->stickHeading + PI_F);
+                        player->stickHeading = WrapAngle(player->stickHeading + PI);
                     }
                 } else {
                     GetNodeAnchorAndHeading(self, node, &pos, 0);
@@ -645,7 +634,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                 turnBack = 1;
             }
             if (turnBack) {
-                player->stickHeading = WrapAngle(player->stickHeading + PI_F);
+                player->stickHeading = WrapAngle(player->stickHeading + PI);
                 pad->stickX = -pad->stickX;
                 pad->stickY = -pad->stickY;
             }
@@ -679,13 +668,13 @@ void ResetEntryQueue(EntryQueue* self)
 }
 
 // Binds the queue to the player it will drive: restarts it before its first entry, sends
-// ENTRY_QUEUE_EVENT_BOUND and, when the queue takes them, holds the pad select flags.
+// SCRIPT_EVENT_QUEUE_BOUND and, when the queue takes them, holds the pad select flags.
 void BindEntryQueueToObject(EntryQueue* self, Player* player)
 {
     player->entryQueue = self;
     self->player = player;
     self->entryIndex = -1;
-    TriggerScriptEvent(self, ENTRY_QUEUE_EVENT_BOUND, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_QUEUE_BOUND, 0, 0);
     if (self->takesPadSelect != 0) {
         SetPadSelectFlags(PAD_SELECT_ENTRY_QUEUE);
         AcquirePadSelectFlag(self->world);
@@ -694,7 +683,7 @@ void BindEntryQueueToObject(EntryQueue* self, Player* player)
 
 // Lets go of the player: releases the forced on/off object and the look target, stops the
 // animation player, puts the clock back to normal speed, marks every entry as run, sends
-// ENTRY_QUEUE_EVENT_UNBOUND and releases the pad select flags if it held them.
+// SCRIPT_EVENT_QUEUE_UNBOUND and releases the pad select flags if it held them.
 void UnbindEntryQueue(EntryQueue* self)
 {
     if (self->player != 0) {
@@ -710,7 +699,7 @@ void UnbindEntryQueue(EntryQueue* self)
         self->pendingEntry = 0;
         ((Player*)self->player)->entryQueue = 0;
         self->player = 0;
-        TriggerScriptEvent(self, ENTRY_QUEUE_EVENT_UNBOUND, 0, 0);
+        TriggerScriptEvent(self, SCRIPT_EVENT_QUEUE_UNBOUND, 0, 0);
         if (self->takesPadSelect != 0) {
             ClearPadSelectFlags(PAD_SELECT_ENTRY_QUEUE);
             ReleasePadSelectFlag(self->world);
@@ -759,7 +748,7 @@ void* AddQueueEntryKind10(void* self, s32 id)
     return AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_LOOK_AT_NODE, id, 1);
 }
 
-// Adds a QUEUE_ENTRY_SCRIPT_EVENT entry, which sends ENTRY_QUEUE_EVENT_SIGNAL with the value.
+// Adds a QUEUE_ENTRY_SCRIPT_EVENT entry, which sends SCRIPT_EVENT_QUEUE_SIGNAL with the value.
 void AddQueueEntryKind2(void* self, s32 value)
 {
     QueueEntry* entry = (QueueEntry*)AddQueueEntry((EntryQueue*)self, QUEUE_ENTRY_SCRIPT_EVENT, -1, 1);

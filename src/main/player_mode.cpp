@@ -68,11 +68,8 @@ s32 g_countedColliderLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
 // SeekAnimationPlayer's mode: the time is added to the player's current time.
 #define ANIMATION_SEEK_RELATIVE 1
 
-// The counted collider's notifications, sound and script event.
-#define COUNTED_NOTIFY_HIT_NOTICE 0x17  // a touch counted, to the listeners (a HitNotice)
-#define COUNTED_NOTIFY_TOUCHED 10       // an object touched it (the message's kind word)
+// The counted collider's sound.
 #define COUNTED_SOUND_SPENT 0x67        // played when the last touch is taken
-#define COUNTED_SCRIPT_EVENT_SPENT 2    // raised when the last touch is taken
 // Beyond this distance from the player the counted collider is spent at once.
 #define COUNTED_RELEASE_DISTANCE 2000.0f
 
@@ -357,7 +354,7 @@ void TakeCountedColliderTouch(CountedCollider* self, void* toucher, s32 forced)
         HitNotice notice;
         notice.source = toucher;
         notice.receiver = self;
-        self->desc->sendNotification(self, COUNTED_NOTIFY_HIT_NOTICE, &notice);
+        self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
         self->touchesLeft = self->touchesLeft - 1;
         if (self->touchesLeft > 0) {
             return;
@@ -365,7 +362,7 @@ void TakeCountedColliderTouch(CountedCollider* self, void* toucher, s32 forced)
     }
     SendEmptyMessage((MemberObject*)self->target);
     StartSoundEffect(COUNTED_SOUND_SPENT, 0, 0, &self->worldPos, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, 0, 0);
-    TriggerScriptEvent(self, COUNTED_SCRIPT_EVENT_SPENT, 0, 0);
+    TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
     self->desc->removeFromParent(self);
 }
 
@@ -472,7 +469,7 @@ void ComputeCountedColliderWorldFrame(CountedCollider* self)
 void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMessage* msg)
 {
     HandlePlacedObjectNotification(self, kind, msg);
-    if (kind == COUNTED_NOTIFY_TOUCHED) {
+    if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
         CreatePooledContact(self, (void*)msg->kind, &self->worldPos, (void*)&g_unitZVector, 0.0f, 10, 0, 0, &self->contacts);
     }
 }

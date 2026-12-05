@@ -10,6 +10,7 @@
 // .data is the globals below. Its name is ours, after its largest family, the pair controller and
 // the paired objects (classes 0x5F and 0x42); none of its families names the whole.
 #include "common.h"
+#include "class_id.h"
 #include "assist_controller.h"
 #include "game_clock.h"
 #include "screen_fade.h"
@@ -70,20 +71,13 @@
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "clamped_quadratic.h"
+#include "math_constants.h"
 
 // The three floats of ApproachAngleWithRamp's ramp (g_walkerControlRamp: the top speed, the end
 // speed and the ramp time), copied as a doubleword and a word.
 struct RampParams {
     s64 speeds __attribute__((packed)); // 0x00: the top and end speeds
     s32 rampTime;                       // 0x08
-};
-
-// The class ids the walker collider and the pair controller test objects against
-// (config/us/classes.tsv).
-enum PairControllerClassId {
-    CLASS_ID_PAIRED_OBJECT = 0x42,
-    CLASS_ID_HIT_TARGET = 0x43,
-    CLASS_ID_SOUND_STATE_OBJECT = 0x44,
 };
 
 // The walker collider's states (WalkerCollider::state; ChooseWalkerColliderState).
@@ -120,10 +114,6 @@ enum WalkerColliderSubState {
 #define SOUND_WALKER_AIM_LOOP 0x150
 #define SOUND_WALKER_SPAWNER_START 0x152
 
-// The notification codes HandleWalkerColliderNotification acts on.
-#define NOTIFY_ANIMATION_DONE 5
-#define NOTIFY_MESSAGE 0x13
-
 // The pair controller's states (PairController::state; ChoosePairControllerState).
 enum PairControllerState {
     PAIR_STATE_WAIT_WALKER = 0,  // waits for the watched walker collider to finish starting
@@ -135,16 +125,11 @@ enum PairControllerState {
     PAIR_STATE_DONE = 6,         // final: the walker collider exits the level
 };
 
-// The step sequences the pair controller shows (object ids, found with mode 0x105).
-#define PAIR_SEQUENCE_FIND_MODE 0x105
+// The step sequences the pair controller shows (object ids, searched for over the whole world).
 #define PAIR_SEQUENCE_INTRO 0x33B
 #define PAIR_SEQUENCE_SUCCESS 0x33D
 #define PAIR_SEQUENCE_FAILURE 0x33E
 #define STEP_SEQUENCE_PLAYING 3   // StepSequence::state while it plays
-
-// The largest float: the next start or attach time while its limit is reached; and a full turn.
-#define NEVER_TIME 3.4028235e+38f
-#define TWO_PI 6.2831855f
 
 // The paired object's states (PairedObject::state): ChoosePairedObjectState picks them,
 // SetPairedState enters them. A paired object leaves its attachment, finds a partner (a hit
@@ -372,7 +357,7 @@ void StartWalkerCollider(WalkerCollider* self)
         if (self->subStateGraph != 0) {
             self->subStateWalker = CreateStateWalker((StateGraph*)self->subStateGraph, self, -1, 1);
         }
-        self->spawnerCount = GatherObjectsById(g_currentWorld, 1, WALKER_SPAWNER_ID, self->spawnerScope, 3, self->spawners);
+        self->spawnerCount = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_GROUP, WALKER_SPAWNER_ID, self->spawnerScope, 3, self->spawners);
         SetWalkerColliderState(self, WALKER_STATE_STARTING);
         SetWalkerColliderSubState(self, WALKER_AIM_RESTING);
     } else {
@@ -637,8 +622,8 @@ static inline void StartWalkerSpawner(WalkerCollider* self, EffectSpawner** spaw
 void HandleWalkerColliderNotification(WalkerCollider* self, s32 code, MessageBody* rec)
 {
     HandleSwitchedColliderNotification(self, code, rec);
-    if (code != NOTIFY_ANIMATION_DONE) {
-        if (code == NOTIFY_MESSAGE) {
+    if (code != OBJECT_NOTIFY_ANIMATION_ENDED) {
+        if (code == OBJECT_NOTIFY_ANIMATION_MARKER) {
             switch (rec->code) {
             case WALKER_MESSAGE_START_SPAWNER_A:
                 StartWalkerSpawner(self, &self->stopSpawnerA);
@@ -703,7 +688,7 @@ void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyCo
     savedAnchor = self->linearAnchor;
     savedAnchorMode = self->linearAnchorModeQuad;
     if (other != 0) {
-        if (IsObjectOfKind((BaseObject*)other, CLASS_ID_HIT_TARGET) || IsObjectOfKind((BaseObject*)other, CLASS_ID_PAIRED_OBJECT)) {
+        if (IsObjectOfKind((BaseObject*)other, CLASS_HIT_TARGET) || IsObjectOfKind((BaseObject*)other, CLASS_PAIRED_OBJECT)) {
             self->linearAnchorMode = 1;
             self->linearAnchor = g_unitZVector;
         }
@@ -865,10 +850,10 @@ void ResolvePairControllerLinks(PairController* self)
         // For each id, its sound state object, a free attachment
         for (i = 0; i < self->idCount; i++) {
             void* found[4];
-            s32 foundCount = GatherObjectsByMode(g_currentWorld, 0x104, self->ids[i], self, 2, found);
+            s32 foundCount = GatherObjectsByMode(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->ids[i], self, 2, found);
             void* attachment = 0;
             for (s32 j = 0; j < foundCount; j++) {
-                if (IsObjectOfKind((BaseObject*)found[j], CLASS_ID_SOUND_STATE_OBJECT) != 0) {
+                if (IsObjectOfKind((BaseObject*)found[j], CLASS_SOUND_STATE_OBJECT) != 0) {
                     attachment = found[j];
                     break;
                 }
@@ -1013,7 +998,7 @@ s32 ChoosePairControllerState(PairController* self)
 // as the controller's link.
 static inline void ShowPairSequence(PairController* self, s32 sequenceId)
 {
-    void* sequence = FindFirstObjectById(self->world, PAIR_SEQUENCE_FIND_MODE, sequenceId, 0);
+    void* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, 0);
     self->link = (StepSequence*)sequence;
     if (sequence) {
         g_binocucomScreen.sequence = sequence;
@@ -1046,7 +1031,7 @@ void SetPairControllerState(PairController* self, s32 state)
                 if (g_currentLevel->f14) {
                     self->link = 0;
                 } else {
-                    self->link = (StepSequence*)FindFirstObjectById(self->world, PAIR_SEQUENCE_FIND_MODE, PAIR_SEQUENCE_INTRO, 0);
+                    self->link = (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, PAIR_SEQUENCE_INTRO, 0);
                 }
             }
         }
@@ -1123,7 +1108,7 @@ void SpawnPairedObject(PairController* self)
     s32 i;
 
     if (self->outCount >= self->outLimit) {
-        self->nextStartTime = NEVER_TIME;
+        self->nextStartTime = TIME_NEVER;
         return;
     }
     spawning = *(PairedObject**)self->spareFirsts;
@@ -1192,7 +1177,7 @@ void SpawnPairedObject(PairController* self)
 void StartPairedObjects(PairController* self)
 {
     if (self->attachCount >= self->attachLimit) {
-        self->nextAttachTime = NEVER_TIME;
+        self->nextAttachTime = TIME_NEVER;
     } else {
         PairedObject* paired = *(PairedObject**)(self->spareSeconds);
         s32 count = CountListItems((ObjectList*)self->freeAttachments);
@@ -1338,12 +1323,6 @@ enum PadPatternSetting {
 // GameProgress::optionFlags bit: vibration switched off.
 #define OPTION_FLAG_VIBRATION_OFF 0x20
 
-// The classes these objects look for (IsObjectOfKind, FindFirstObjectByIdGathered).
-#define CLASS_HIT_TARGET 0x43
-#define CLASS_ATTACHMENT_ANCHOR 0x7E
-#define CLASS_TREASURE_KEY 0x59
-#define FIND_BY_CLASS 0x101
-
 // The binding key that hands the partner to the grab and carry animations.
 #define BINDING_KEY_PARTNER 0x2A0
 
@@ -1364,9 +1343,6 @@ static inline void PlayPairSound(s32 sound, Vec4* position, f32 farRange, f32 ne
 {
     StartSoundEffect(sound, 0, 0, position, farRange, nearRange, 1.0f, 0.0f, 0.0f, 0, 0);
 }
-
-// The largest float: the starting best distance of the nearest-object searches.
-#define FAR_DISTANCE 3.4028234663852886e+38f
 
 // The paired object's partner, as a collider.
 static inline Collider* PartnerOf(PairedObject* self)
@@ -1493,7 +1469,7 @@ s32 PairWithNearestFreeObject(void* self, void* child)
     if (IsListEmpty((ObjectList*)controller->waitingFirsts) != 0) {
         return 0;
     }
-    f32 best = FAR_DISTANCE;
+    f32 best = F32_MAX;
     PairedObject* found;
     for (PairedObject* target = controller->waitingFirstsHead; target != 0; target = target->nextFree) {
         f32 dist = GroundDistance(Vu0::Q(target->worldPos), Vu0::Q(seeker->worldPos));
@@ -1549,7 +1525,7 @@ s32 PairWithNearestWaitingObject(void* self, void* child)
     ListFrame frame;
     PairController* controller = (PairController*)self;
     PairedObject* target = (PairedObject*)child;
-    f32 best = FAR_DISTANCE;
+    f32 best = F32_MAX;
     PairedObject* found = 0;
     for (PairedObject* seeker = controller->activeSecondsHead; seeker != 0; seeker = seeker->nextActive) {
         if (seeker->partner == 0 && seeker->state == PAIRED_WANDERING) {
@@ -1579,7 +1555,7 @@ s32 AssignNearestListedObjectToPair(PairController* self, PairedObject* obj)
     if (IsListEmpty((ObjectList*)self->freeAttachments) != 0) {
         return 0;
     }
-    f32 best = FAR_DISTANCE;
+    f32 best = F32_MAX;
     SoundStateObject* found = 0;
     for (SoundStateObject* attachment = self->freeAttachmentsHead; attachment != 0; attachment = attachment->listNext) {
         f32 dist = GroundDistance(Vu0::Q(attachment->worldPos), Vu0::Q(obj->worldPos));
@@ -1598,7 +1574,7 @@ s32 AssignNearestListedObjectToPair(PairController* self, PairedObject* obj)
 // to the controller's offsetRadius, the y squashed by the controller's yScale (an ellipse).
 void RandomizePairedObjectOffset(PairController* self, PairedObject* obj)
 {
-    f32 angle = RandomFloatInRange(0.0f, 6.2831855f);
+    f32 angle = RandomFloatInRange(0.0f, TWO_PI);
     f32 radius = RandomFloatInRange(0.0f, self->offsetRadius);
     ComputePolarOffset((Vec3*)&obj->steerTarget, angle, radius, 0.0f);
     obj->steerTarget.y = obj->steerTarget.y * self->yScale;
@@ -1741,7 +1717,7 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
     f32 bearing = ArctangentOfRatio(delta.y, delta.x);
     f32 heading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
     if (backwards) {
-        heading = WrapAngle(heading + 3.1415927f);
+        heading = WrapAngle(heading + PI);
     }
     f32 turn = WrapAngle(bearing - heading);
     if (0.05235988f < __builtin_fabsf(turn)) {
@@ -2184,7 +2160,7 @@ void StartSoundStateObject(SoundStateObject* self)
     }
     BaseObject* child = (BaseObject*)self->children.head;
     while (child != 0) {
-        if (IsObjectOfKind(child, CLASS_ATTACHMENT_ANCHOR) != 0) {
+        if (IsObjectOfKind(child, CLASS_POINT_OBJECT) != 0) {
             self->anchorChild = child;
             break;
         }
@@ -2248,7 +2224,7 @@ void StartObjectCreator(ObjectCreator* self)
         self->desc->removeFromParent(self);
         return;
     }
-    self->created = FindFirstObjectByIdGathered(self->world, FIND_BY_CLASS, CLASS_TREASURE_KEY, self->children.head);
+    self->created = FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP, CLASS_TREASURE_KEY, self->children.head);
     SetObjectCreatorState(self, CREATOR_WAITING);
 }
 

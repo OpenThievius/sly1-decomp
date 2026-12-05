@@ -18,9 +18,9 @@ void UpdateBinocucomMarkers(PalBinocucomScreen* self, PadRecord* pad)
     if (self->markersOn == 1) {
         f32 anyDistance = D_00249CFC;
         World* world = g_currentWorld;
-        UpdateBinocucomMarkersOfKind(self, MARKED_KIND_CLUE_BOTTLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
+        UpdateBinocucomMarkersOfKind(self, CLASS_CLUE_BOTTLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
                                      MARKERS_PER_KIND, world->keyedObjects[KEYED_CLUE_BOTTLE_MARKER], anyDistance);
-        UpdateBinocucomMarkersOfKind(self, MARKED_KIND_BREAKABLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
+        UpdateBinocucomMarkersOfKind(self, CLASS_PLAYER_FLAGGED_COLLIDER, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
                                      MARKERS_PER_KIND, g_currentWorld->keyedObjects[KEYED_BREAKABLE_MARKER], anyDistance);
     }
 }

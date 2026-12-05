@@ -211,9 +211,6 @@ void WriteDisplayRegisters(GsDispEnv* env)
 
 /* How many polls of a busy channel 2 SendDrawEnvironment waits before it gives up. */
 #define GIF_DMA_WAIT_LIMIT 0x1000000
-/* The scratchpad's address range (0x70000000 on) in the EE's map. */
-#define EE_SCRATCHPAD_SEGMENT 0x70000000
-#define EE_PHYSICAL_ADDRESS_MASK 0x0FFFFFFF
 
 /* Waits for DMA channel 2 to finish and sends a drawing environment's packet (its GIF tag and
  * the tag's nloop quadwords) through it. */
@@ -229,10 +226,10 @@ s32 SendDrawEnvironment(GifTag* packet)
         } while (EE_REGISTER(DMA_GIF_CHCR) & DMA_CHCR_STR);
     }
     EE_REGISTER(DMA_GIF_QWC) = (s32)(*(s64*)packet & 0x7FFF) + 1;
-    if (((u32)packet & EE_SCRATCHPAD_SEGMENT) == EE_SCRATCHPAD_SEGMENT) {
-        EE_REGISTER(DMA_GIF_MADR) = ((u32)packet & EE_PHYSICAL_ADDRESS_MASK) | DMA_MADR_SPR;
+    if (((u32)packet & EE_SCRATCHPAD) == EE_SCRATCHPAD) {
+        EE_REGISTER(DMA_GIF_MADR) = ((u32)packet & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
     } else {
-        EE_REGISTER(DMA_GIF_MADR) = (u32)packet & EE_PHYSICAL_ADDRESS_MASK;
+        EE_REGISTER(DMA_GIF_MADR) = (u32)packet & EE_PHYSICAL_MASK;
     }
     EE_REGISTER(DMA_GIF_CHCR) = DMA_CHCR_STR | DMA_CHCR_FROM_MEMORY;
     return 0;

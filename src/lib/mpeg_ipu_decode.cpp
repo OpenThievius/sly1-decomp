@@ -1482,8 +1482,8 @@ void StartBlockChainToScratchpad(MpegDecoder* self)
     for (s32 i = 0; i < blockCount; i++) {
         u64 first = (u64)((uptr)self->macroblock[self->currentMacroblock].src0[i] & EE_PHYSICAL_MASK) << 32;
         u64 second = (u64)((uptr)self->macroblock[self->currentMacroblock].src1[i] & EE_PHYSICAL_MASK) << 32;
-        u64 id = (i == blockCount - 1) ? DMA_TAG_REFE : DMA_TAG_REF;
-        tag[0].word = first | ((u64)DMA_TAG_REF << DMA_TAG_ID_SHIFT) | (MPEG_MACROBLOCK_DECODED_BYTES / 16);
+        u64 id = ((i == blockCount - 1) ? DMA_TAG_REFE : DMA_TAG_REF) >> DMA_TAG_ID_SHIFT; // as a number shifted back in: or-ing the tag id directly compiles differently
+        tag[0].word = first | (u64)DMA_TAG_REF | (MPEG_MACROBLOCK_DECODED_BYTES / 16);
         tag[1].word = second | (id << DMA_TAG_ID_SHIFT) | (MPEG_MACROBLOCK_DECODED_BYTES / 16);
         tag += 2;
     }
@@ -1505,13 +1505,6 @@ void StartIpuOutputDma(u32 address, s32 size)
     EE_REGISTER(DMA_FROM_IPU_QWC) = size >> 4;
     EE_REGISTER(DMA_FROM_IPU_CHCR) = DMA_CHCR_STR;
     EnableInterrupts();
-}
-
-// Waits while the IPU runs a command.
-static inline void WaitIpuIdle()
-{
-    while (*(volatile s32*)IPU_CTRL < 0) {
-    }
 }
 
 // With interrupts disabled, starts DMA channel 3 out of the IPU towards an address for a number

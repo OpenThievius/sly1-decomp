@@ -33,6 +33,7 @@
 #include "functions/world.h"
 #include "functions/warp_menu.h"
 #include "class_id.h"
+#include "math_constants.h"
 
 // The collider's states (SetHitCountColliderState); -1 before the first.
 enum HitCountColliderState {
@@ -47,23 +48,17 @@ enum HitCountColliderState {
 // The hits it shrugs off at the start and after a lucky charm saved it.
 #define HIT_COUNT_START_HITS 5
 #define HIT_COUNT_REFILL_HITS 3
-// The id of the objects it collects (NoteHitCountColliderContact), and the class of the group
-// object a collected one's group answers to (derived from the transform object).
+// The id of the objects it collects (NoteHitCountColliderContact).
 #define HIT_COUNT_COLLECTIBLE_ID 0x52F
-#define HIT_COUNT_COLLECT_GROUP_CLASS 0x77
 // The keys of the state walker while the right stick aims and while it does not [inference: its
 // firing and idle states].
 #define HIT_COUNT_WALKER_AIMING 0x485
 #define HIT_COUNT_WALKER_IDLE 0x484
-// The notification it sends itself on a hit (a HitNotice).
-#define HIT_COUNT_NOTIFY_HIT 0x17
 // How long the accepted mark lasts once the saved state ends, in seconds.
 #define HIT_COUNT_MARK_DURATION 2.0f
 // The tint (an RGBA word): green, and the red the accepted mark pulses toward.
 #define HIT_COUNT_TINT_NORMAL 0x8010FF00
 #define HIT_COUNT_TINT_ALERT 0x800000FF
-// The largest float: a time never reached, a distance beyond any.
-#define HIT_COUNT_FLT_MAX 3.4028235e+38f
 
 // A quadratic in t (c[0] + t * (c[1] + t * c[2])), on 16 bytes: the file's four start on a
 // 16-byte line, so 0x274A48 is padding after the float before the first.
@@ -154,7 +149,7 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 dt)
     UpdateSwitchedCollider(self, dt);
     // A collected object is counted, its group object told, and it leaves the world.
     if (self->collectedObject) {
-        void* group = FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, HIT_COUNT_COLLECT_GROUP_CLASS, self->collectedObject);
+        void* group = FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP | OBJECT_SEARCH_UNATTACHED, CLASS_MEMBER_OBJECT, self->collectedObject);
         if (group) SendEmptyMessage((MemberObject*)group);
         self->collectedCount = self->collectedCount + 1;
         self->collectedObject->desc->removeFromParent(self->collectedObject);
@@ -383,7 +378,7 @@ s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* request)
     }
     notice.receiver = self;
     notice.source = request->source;
-    self->desc->sendNotification(self, HIT_COUNT_NOTIFY_HIT, &notice);
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
     return 1;
 }
 
@@ -450,7 +445,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
     if (state <= HIT_COUNT_STATE_FAILED) if (state >= HIT_COUNT_STATE_SAVED) {
         Vec4 spin;
         f32 motionHeading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
-        f32 awayHeading = WrapAngle(motionHeading + 3.14159274f);
+        f32 awayHeading = WrapAngle(motionHeading + PI);
         self->heading = awayHeading;
         self->aimHeading = awayHeading;
         spin = g_zeroVector;
@@ -467,7 +462,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
     case HIT_COUNT_STATE_DRIVING: anim = self->stateAnims[1]; break;
     case HIT_COUNT_STATE_SAVED:
         anim = self->stateAnims[2];
-        self->markStartTime = HIT_COUNT_FLT_MAX; // the mark lasts until the state ends
+        self->markStartTime = F32_MAX; // the mark lasts until the state ends
         break;
     case HIT_COUNT_STATE_FAILED: anim = self->stateAnims[3]; break;
     case HIT_COUNT_STATE_TRY_AGAIN:
@@ -510,7 +505,7 @@ void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* item)
         f32 bestDistance = 0.0f;
         for (s32 i = 0; i < self->placePointCount; i++) {
             ConvertPositionToWorld(self->placePoints[i], &point);
-            f32 nearest = HIT_COUNT_FLT_MAX;
+            f32 nearest = F32_MAX;
             for (s32 j = 0; j < self->itemCount; j++) {
                 PlacedObject* other = (PlacedObject*)self->items[j];
                 if (IsObjectAttached(other)) {
@@ -529,7 +524,7 @@ void PlaceHitCountColliderItem(HitCountCollider* self, PlacedObject* item)
         if (IsObjectOfKind(item, CLASS_PLAYER_FLAGGED_COLLIDER)) {
             Vec4 velocity;
             Vec4 spin;
-            ComputePolarOffset((Vec3*)&velocity, RandomFloatInRange(-3.1415927f, 3.1415927f), RandomFloatInRange(g_hitCountItemSpeedRange[0], g_hitCountItemSpeedRange[1]), 0.0f);
+            ComputePolarOffset((Vec3*)&velocity, RandomFloatInRange(-PI, PI), RandomFloatInRange(g_hitCountItemSpeedRange[0], g_hitCountItemSpeedRange[1]), 0.0f);
             item->desc02()->setVelocity(item, &velocity);
             Vu0::Set(spin, Vu0::FromFloats(0.0f, 0.0f, RandomFloatInRange(g_hitCountItemSpinRange.c[0], g_hitCountItemSpinRange.c[1])));
             item->desc02()->setSpin(item, &spin);

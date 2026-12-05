@@ -8,6 +8,7 @@
 // font's .data ends before g_gsPacketWriter and its functions read this file's packet writers only as
 // globals, so the cut could lie from 0x15E5F0 to 0x15E6A8. The name is ours, after its role.
 #include "common.h"
+#include "crc32.h"
 #include "asm_functions.h"
 #include "effect_spawner.h"
 #include "vu0.h"
@@ -68,9 +69,6 @@
 // The screen owner the render frames take while they build and drain [inference: SetScreenOwner's
 // codes are not named elsewhere].
 #define SCREEN_OWNER_RENDER_FRAMES 3
-// The reflected CRC-32 polynomial of the code checksum, and where the checked code starts.
-#define CRC32_POLYNOMIAL 0xEDB88320
-#define CODE_START_ADDRESS 0x00100000
 
 // The world and the camera (globals.h, which this file does not include: it defines the packet
 // writers that header declares as PacketWriter, at their own sizes, below).
@@ -378,12 +376,6 @@ void ActivateRenderFrame(RenderFrame* self)
     }
 }
 
-// One byte (the low 8 bits of byte) added to a reflected CRC-32 through InitRenderFrames' table.
-static inline u32 Crc32AddByte(const u8* table, u32 crc, u32 byte)
-{
-    return *(u32*)(table + (((crc ^ byte) & 0xFF) << 2)) ^ (crc >> 8);
-}
-
 // Runs a table-driven CRC-32 over the program's code in memory from 0x100000
 // (g_codeChecksumSize bytes, a byte at a time, lowest first) and sets the failure flag if the
 // result is not 0 (the code ends with the word that brings a whole CRC to 0).
@@ -391,7 +383,7 @@ void VerifyCodeChecksum(void)
 {
     const u8* table = g_packetBufferMemory;
     s32 remaining = (s32)g_codeChecksumSize;
-    u32 crc = 0xFFFFFFFF;
+    u32 crc = CRC32_INITIAL;
     u32* cursor = (u32*)CODE_START_ADDRESS;
     if (remaining > 0) {
         do {

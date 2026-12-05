@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
 #include "state_graph.h"
 #include "warp_page.h"
 #include "step_sequence.h"
@@ -122,10 +123,8 @@ enum PauseMenuChoice {
 };
 
 // The pad-select flag the pause menu holds while open (SetPadSelectFlags).
-#define PAD_SELECT_PAUSE_MENU 1
 
-// A level's key: its episode in the high byte, its number within the episode in the low one.
-#define LEVEL_KEY(episode, level) (((episode) << 8) | (level))
+// Levels the pause menu tells apart (LEVEL_KEY, game_progress.h).
 #define LEVEL_KEY_RACE_A LEVEL_KEY(2, 4)        // the two race levels (FindRaceStateWalker)
 #define LEVEL_KEY_RACE_B LEVEL_KEY(4, 7)
 #define LEVEL_KEY_DEADLY_DANCE LEVEL_KEY(3, 8)  // the staged voice plays through it
@@ -867,7 +866,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         }
         ChangePauseMenuPage(self, PAUSE_MENU_PAGE_NONE, self->page);
         self->vt->show(self);
-        SetPadSelectFlags(PAD_SELECT_PAUSE_MENU);
+        SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
         s32 levelKey = LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex);
@@ -883,7 +882,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         }
         ChangePauseMenuPage(self, self->page, PAUSE_MENU_PAGE_NONE);
         self->vt->hide(self);
-        ClearPadSelectFlags(PAD_SELECT_PAUSE_MENU);
+        ClearPadSelectFlags(PAD_SELECT_MENU);
     }
     self->open = open;
 }

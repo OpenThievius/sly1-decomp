@@ -5,6 +5,7 @@
 // labels), the text box the step sequences' conversations type their messages into, and the
 // turret sight's reticle. At its end, the text layout's setters (text_box_layout.h).
 #include "common.h"
+#include "class_id.h"
 #include "game_clock.h"
 #include "asm_func.h"
 #include "object_finder.h"
@@ -45,6 +46,8 @@
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/warp_menu.h"
+#include "math_constants.h"
+#include "screen_to_gs.h"
 
 // A parabola across the screen: At(u) = constant + u * (linear + u * quadratic), u running from 0
 // at the left edge to 1 at the right.
@@ -163,37 +166,12 @@ struct BinocucomColor
 struct ColorWave {
     static f32 At(f32 x, f32 wavelength, f32 phase)
     {
-        return Cosine(phase + (x / wavelength) * 2.0f * 3.1415927f);
+        return Cosine(phase + (x / wavelength) * 2.0f * PI);
     }
 };
 
-// The screen's geometry. The game lays the screen out in units, 640 across and 492.8 down; the GS
-// draws it into a 640 by 224 field whose top left corner is at (1728, 1936) of the GS's
-// coordinate space (2048, its centre, less half the field), in 12.4 fixed point (16 to a pixel).
-// PAL's screen is other (pal_screen_element.h's PalScreenToGs).
-#define SCREEN_WIDTH 640.0f
-#define SCREEN_HEIGHT 492.800018f
-#define SCREEN_CENTER_X 320.0f
-#define GS_FIELD_LEFT 1728.0f
-#define GS_FIELD_TOP 1936.0f
-#define GS_LINES_PER_UNIT 0.45454547f       // 224 lines / 492.8 units
-#define GS_SUBPIXELS 16.0f
-#define PI 3.1415927f
 // The light blue the compass's faced point and the stick labels are drawn in.
 #define BINOCUCOM_LIGHT_BLUE BinocucomColor(0x32, 0x84, 0xB0, 0x80)
-
-// A point of the screen in the GS's fixed-point coordinates.
-struct ScreenToGs {
-    static s32 X(f32 x)
-    {
-        return (s32)((x + GS_FIELD_LEFT) * GS_SUBPIXELS);
-    }
-
-    static s32 Y(f32 y)
-    {
-        return (s32)((y * GS_LINES_PER_UNIT + GS_FIELD_TOP) * GS_SUBPIXELS);
-    }
-};
 
 // The depth the lens mask is drawn at, in front of everything. (A constant of ScreenToGs, as
 // ScreenToGs::X(273.0f), is folded by the compiler into the integer it gives.)
@@ -655,7 +633,7 @@ void DrawBinocucomZoomGaugeAndLabels(BinocucomScreen* self, PacketWriter* gs)
     TextBoxLayout layout;
     f32 rowY = 390.800018f;
     ScreenLayout::Reset(&layout, 0xFF808080);
-    PadRecord* pad = (g_padRouting & 2) ? &g_padRecord : &g_blankPadRecord;
+    PadRecord* pad = (g_padRouting & PAD_ROUTING_HUD) ? &g_padRecord : &g_blankPadRecord;
     Font* glyphFont = GetFontById(1);
     Font* textFont = GetFontById(0);
     FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
@@ -722,7 +700,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, PacketWriter* gs)
     AddGifRegisterWrite(gs, GS_SCISSOR_1, GS_SCISSOR(0, 639, 3, 169));
 
     // The colour wave turns faster while the right stick is pushed up or down (backward when down).
-    pad = (g_padRouting & 2) ? &g_padRecord : &g_blankPadRecord;
+    pad = (g_padRouting & PAD_ROUTING_HUD) ? &g_padRecord : &g_blankPadRecord;
     phaseSpeed = 3.0f;
     if (0.0f < pad->secondStickY) {
         phaseSpeed = 6.0f;
@@ -1040,9 +1018,6 @@ struct StyleDrawer {
     }
 };
 
-// The middle of the screen's height: the projection's y of 0.
-#define SCREEN_CENTER_Y 246.400009f
-
 // The Binocucom's labels of the text points (class 0x82) in view, the Computer Hacking reward's
 // read-outs [inference: the guards' data cards]: each gathered point the camera sees within 4000
 // is labelled at its place on the screen with its text (spaces for underscores), the one nearest
@@ -1062,9 +1037,9 @@ void DrawBinocucomPointLabels(BinocucomScreen* self, PacketWriter* gs)
     // The text points, farthest first; those within 4000 and in front of the camera's three side
     // planes are kept (at the front of the array), the others reset. The one projected nearest
     // the screen's focus point is the main one.
-    s32 count = GatherObjectsById(g_currentWorld, 5, 0x82, 0, 0x20, points);
+    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_WORLD, 0x82, 0, 0x20, points);
     SortElements(points, count, 4, (s32 (*)(const void*, const void*))CompareObjectsFarthestFirst);
-    f32 nearestDistance = 3.4028235e+38f;
+    f32 nearestDistance = F32_MAX;
     for (i = 0; i < count; i++) {
         TextPointObject* point = points[i];
         ConvertPositionToWorld(point, &position);
@@ -1210,7 +1185,6 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, PacketWriter* gs)
 // The world object (id 0x495) whose animation players run only while no Binocucom screen is up,
 // as FindFirstObjectById finds it (search flags 0x105).
 enum {
-    FROZEN_ANIMATIONS_SEARCH = 0x105,
     FROZEN_ANIMATIONS_ID = 0x495,
 };
 
@@ -1218,7 +1192,7 @@ enum {
 struct FrozenAnimations {
     static void SetSpeed(f32 speed)
     {
-        AnimationPlayerGroup* group = (AnimationPlayerGroup*)FindFirstObjectById(g_currentWorld, FROZEN_ANIMATIONS_SEARCH, FROZEN_ANIMATIONS_ID, 0);
+        AnimationPlayerGroup* group = (AnimationPlayerGroup*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, FROZEN_ANIMATIONS_ID, 0);
         if (group != 0) {
             ListFrame frame;
             ListWalkBegin::Of(&frame, &group->players);
@@ -1300,14 +1274,7 @@ void SetBinocucomState(BinocucomScreen* self, s32 state)
     self->stateSince = g_gameTime;
 }
 
-// The kinds of object the Binocucom marks (their class ids, as GatherObjectsById takes them).
-enum BinocucomMarkedKind {
-    MARKED_KIND_BREAKABLE = 0x21,
-    MARKED_KIND_CLUE_BOTTLE = 0x2E,
-};
-
 enum {
-    MARKED_OBJECTS_SEARCH = 0x105,  // GatherObjectsById's flags: the whole world
     MAX_MARKER_CANDIDATES = 0x80,   // the objects of a kind considered
     MARKER_EFFECT_KIND = 18,        // the phased effect a marker is (effect.h)
     EFFECT_PHASE_FADE_IN = 0,       // SetEffectPhase's phases
@@ -1377,7 +1344,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
     s32 i;
     // Each object's place and its distance from the camera (less its radius), sorted nearest
     // first; found clue bottles, or detached objects, sort last.
-    s32 count = GatherObjectsById(g_currentWorld, MARKED_OBJECTS_SEARCH, kind, 0, MAX_MARKER_CANDIDATES, objects);
+    s32 count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, kind, 0, MAX_MARKER_CANDIDATES, objects);
     MarkerCandidate* candidate;
     for (i = 0; i < count; i++) {
         candidate = &candidates[i];
@@ -1385,7 +1352,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
         readPosition(candidate->target, &candidate->position, &candidate->radius);
         candidate->distance = Vu0::Distance(candidate->position, *(MarkerPosition*)g_camera->position) - candidate->radius;
     }
-    HeapSortRecords(candidates, count, sizeof(MarkerCandidate), (SortCompareFn)(kind == MARKED_KIND_CLUE_BOTTLE ? CompareClueBottleCandidates : CompareMarkerCandidates));
+    HeapSortRecords(candidates, count, sizeof(MarkerCandidate), (SortCompareFn)(kind == CLASS_CLUE_BOTTLE ? CompareClueBottleCandidates : CompareMarkerCandidates));
     // A new marker may start only g_binocucomMarkerInterval (a quarter second) after the last.
     s32 mayStart = 1;
     FillMemory(self->arrowWanted, 0, sizeof(self->arrowWanted));
@@ -1395,7 +1362,7 @@ void UpdateBinocucomMarkersOfKind(BinocucomScreen* self, s32 kind, MarkerPositio
     for (i = 0; i < count; i++) {
         candidate = &candidates[i];
         // Wanted: in state 1, among the nearest `limit`, within range and still to be dealt with.
-        if (kind == MARKED_KIND_CLUE_BOTTLE) {
+        if (kind == CLASS_CLUE_BOTTLE) {
             GetClueBottleFound((ClueBottle*)candidate->target, &wanted);
             wanted = wanted == 0 && self->state == BINOCUCOM_STATE_LOOK && i < limit && candidate->distance < range;
         } else {
@@ -1521,11 +1488,11 @@ void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad)
     }
     ReleaseBinocucomMarkers(self, 1, 0);
     if (self->markersOn == 1) {
-        f32 anyDistance = 3.4028235e38f;    // the largest float
+        f32 anyDistance = F32_MAX;    // the largest float
         World* world = g_currentWorld;
-        UpdateBinocucomMarkersOfKind(self, MARKED_KIND_CLUE_BOTTLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
+        UpdateBinocucomMarkersOfKind(self, CLASS_CLUE_BOTTLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
                                      MARKERS_PER_KIND, world->keyedObjects[KEYED_CLUE_BOTTLE_MARKER], anyDistance);
-        UpdateBinocucomMarkersOfKind(self, MARKED_KIND_BREAKABLE, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
+        UpdateBinocucomMarkersOfKind(self, CLASS_PLAYER_FLAGGED_COLLIDER, (MarkerPositionReader)ReadMarkerTargetPosition, (MarkerPointsReader)ReadMarkerEffectPoint,
                                      MARKERS_PER_KIND, g_currentWorld->keyedObjects[KEYED_BREAKABLE_MARKER], anyDistance);
     }
 }
@@ -1589,8 +1556,6 @@ extern const AimRamp g_binocucomAimActiveRamp = { 0x4248000042A00000ULL, 0x3F000
 extern const AimRamp g_binocucomAimIdleRamp = { 0x43480000437A0000ULL, 0x3DCCCCCD };
 
 enum {
-    TEXT_POINTS_SEARCH = 0x205,     // GatherObjectsById's flags for the text points
-    TEXT_POINT_KIND = 0x82,         // the text points' class (TextPointObject)
     MAX_TEXT_POINTS = 0x100,
 };
 
@@ -1621,7 +1586,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
             }
         }
         if (GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING) {
-            count = GatherObjectsById(g_currentWorld, TEXT_POINTS_SEARCH, TEXT_POINT_KIND, 0, MAX_TEXT_POINTS, textPoints);
+            count = GatherObjectsById(g_currentWorld, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_WORLD, CLASS_TEXT_POINT_OBJECT, 0, MAX_TEXT_POINTS, textPoints);
             count = ClampBelow::Of(count, MAX_TEXT_POINTS);
             for (s32 i = 0; i < count; i++) {
                 ResetTextPointToHalf((TextPointObject*)textPoints[i]);

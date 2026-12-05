@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
 #include "game_clock.h"
 #include "player_state.h"
 #include "asm_functions.h"
@@ -26,6 +27,7 @@
 #include "functions/turning_collider.h"
 #include "functions/world_contacts.h"
 #include "functions/warp_menu.h"
+#include "math_constants.h"
 
 typedef u64 Quad128 __attribute__((mode(TI)));
 
@@ -37,25 +39,11 @@ struct LinkAimMessage { u8 pad0[0x14]; f32 time; f32 speed; }; // the state's an
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-#define LINK_HALF_TURN 3.14159274f
-#define LINK_QUARTER_TURN 1.57079637f
 #define LINK_STICK_DEAD_ZONE 0.3f           // Player::stickLevel above which the stick counts
 #define LINK_STICK_TOWARD_ANGLE 1.04719758f // 60 degrees either side of the heading: a push toward
 #define LINK_STICK_AWAY_ANGLE 2.09439516f   // beyond 120 degrees: a push away
-#define LINK_CLASS_FLAG_COLLIDER 2          // BaseObjectDescriptor::flags: a collider class, with a root body [inference: the classes that apply a pending move]
-#define LINK_PAIR_FORCED 0x40               // SetContactPairFlags: the pair is kept in contact whatever its overlap
 #define LINK_CONTACT_ONE_SIDED 10           // BodyContact::kind: pushes apart only
 #define LINK_CONTACT_TWO_SIDED 11           // holds both ways (collider.cpp's CONTACT_KIND_TWO_SIDED)
-
-// AddPlayerObjectContacts's flags, per axis of its frame.
-enum PlayerContactAxes {
-    PLAYER_CONTACT_HOLD_X = 0x01,   // always a two-sided contact
-    PLAYER_CONTACT_HOLD_Y = 0x02,
-    PLAYER_CONTACT_HOLD_Z = 0x04,
-    PLAYER_CONTACT_STOP_X = 0x08,   // a one-sided contact once at or below the origin
-    PLAYER_CONTACT_STOP_Y = 0x10,
-    PLAYER_CONTACT_STOP_Z = 0x20,
-};
 
 // The file's .data, in retail's order: the constants of its assembly.
 float g_linkAlongDrag = -0.25f;
@@ -406,7 +394,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     s32 away = 0;
     GetLinkedObjectHeading(self, &self->heading);
     if (self->linkReversed != 0) {
-        self->heading = WrapAngle(self->heading + LINK_HALF_TURN);
+        self->heading = WrapAngle(self->heading + PI);
     }
     ComputeCameraRelativeStickHeading(g_camera, (PadRecord*)pad, 0, &stickHeading);
     f32 stickOffset = WrapAngle(stickHeading - self->heading);
@@ -427,7 +415,7 @@ void ControlPlayerOnLinkedObject(Player* self, void* pad)
     Vu0::Set(toAnchor, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(anchorPos), Vu0::Q(self->worldPos)), Vu0::Q(g_unitZVector)));
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &headingRot);
     Vu0::Q(localDir) = Vu0::RotateTransposed(headingRot, Vu0::Q(toAnchor));
-    f32 swingAngle = WrapAngle(ArctangentOfRatio(localDir.z, localDir.x) - LINK_QUARTER_TURN);
+    f32 swingAngle = WrapAngle(ArctangentOfRatio(localDir.z, localDir.x) - HALF_PI);
     // The swing sub-state: pushing toward or away, swinging, and hanging still once aligned under
     // the hook and slow; holding a push long enough lets it swing, and the push it came from is
     // not taken again until the stick is let go.
@@ -559,7 +547,7 @@ void SetFlaggedLinkContactMask(Collider* self, BaseObject* node, s32 hold)
 {
     BaseObject* owner = node;
     while (owner != 0) {
-        if ((owner->desc->flags & LINK_CLASS_FLAG_COLLIDER) != 0) {
+        if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
             break;
         }
         owner = owner->parent;
@@ -568,7 +556,7 @@ void SetFlaggedLinkContactMask(Collider* self, BaseObject* node, s32 hold)
         if (IsObjectAttached(owner) != 0) {
             SetContactPairFlags(self->world, self->contacts,
                                 ((Collider*)((PlacedObject*)owner)->root)->contacts,
-                                hold != 0 ? LINK_PAIR_FORCED : 0, hold != 0 ? 0 : LINK_PAIR_FORCED);
+                                hold != 0 ? CONTACT_PAIR_FORCED : 0, hold != 0 ? 0 : CONTACT_PAIR_FORCED);
         }
     }
     self->stateBits = 0;
@@ -576,7 +564,7 @@ void SetFlaggedLinkContactMask(Collider* self, BaseObject* node, s32 hold)
 
 // Adds the player's contacts with the collider owning node, along the axes of a frame whose x is
 // axis (the world's axes without one), at offset: an axis whose PLAYER_CONTACT_HOLD_* bit is set
-// gets a two-sided contact; one whose PLAYER_CONTACT_STOP_* bit is set gets a one-sided contact when
+// gets a two-sided contact; one whose PLAYER_CONTACT_FLOOR_* bit is set gets a one-sided contact when
 // the player is at or below origin along it. They join the contact row of that collider's root (or
 // the player's extra contacts). When node is no longer attached the player falls instead.
 void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* origin, Vec4* axis, Vec4* offset)
@@ -592,7 +580,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     s32 holdX = flags & PLAYER_CONTACT_HOLD_X;
     s32 holdZ = flags & PLAYER_CONTACT_HOLD_Z;
     BaseObject* owner = node;
-    while (owner != 0 && (owner->desc->flags & LINK_CLASS_FLAG_COLLIDER) == 0) {
+    while (owner != 0 && (owner->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
         owner = owner->parent;
     }
     // The list the contacts join: the row of the owner's root body, else the extra contacts
@@ -618,14 +606,14 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     // Where the player stands from origin, in the frame
     Vu0::Q(fromOrigin) = Vu0::Sub(Vu0::Add(Vu0::Q(*offset), Vu0::Q(self->pathPoseOffset)), Vu0::Q(*origin));
     Vu0::Q(fromOrigin) = Vu0::RotateTransposed(frame, Vu0::Q(fromOrigin));
-    if (holdX != 0 || ((flags & PLAYER_CONTACT_STOP_X) != 0 && fromOrigin.x < 0.0001f)) {
+    if (holdX != 0 || ((flags & PLAYER_CONTACT_FLOOR_X) != 0 && fromOrigin.x < 0.0001f)) {
         CreatePooledContact(self, owner, offset, &frame.r[0], fromOrigin.x, holdX != 0 ? LINK_CONTACT_TWO_SIDED : LINK_CONTACT_ONE_SIDED, 0, 0, head);
     }
-    if (holdY != 0 || ((flags & PLAYER_CONTACT_STOP_Y) != 0 && fromOrigin.y < 0.0001f)) {
+    if (holdY != 0 || ((flags & PLAYER_CONTACT_FLOOR_Y) != 0 && fromOrigin.y < 0.0001f)) {
         CreatePooledContact(self, owner, offset, &frame.r[1], fromOrigin.y, holdY != 0 ? LINK_CONTACT_TWO_SIDED : LINK_CONTACT_ONE_SIDED, 0, 0, head);
     }
     // A one-sided contact along z is the player's ground contact (probeVertex)
-    if (holdZ != 0 || ((flags & PLAYER_CONTACT_STOP_Z) != 0 && fromOrigin.z < 0.0001f)) {
+    if (holdZ != 0 || ((flags & PLAYER_CONTACT_FLOOR_Z) != 0 && fromOrigin.z < 0.0001f)) {
         CreatePooledContact(self, owner, offset, &frame.r[2], fromOrigin.z, holdZ != 0 ? LINK_CONTACT_TWO_SIDED : LINK_CONTACT_ONE_SIDED, holdZ != 0 ? 0 : *(void**)&self->probeVertex, 0, head);
     }
     *last = *head;

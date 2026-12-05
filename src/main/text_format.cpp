@@ -37,6 +37,7 @@
 #include "functions/render_frame.h"
 #include "functions/warp_menu.h"
 #include "double_bits.h"
+#include "char_class.h"
 
 // The stack room of an output buffer as the format functions declare one: its header and the
 // 0x400 bytes AppendToOutputBuffer fills before it flushes.
@@ -54,17 +55,6 @@ typedef char check_RecursiveLock[sizeof(RecursiveLock) == 0xC ? 1 : -1];
 
 // RecursiveLock::holder when no thread holds the lock.
 #define RECURSIVE_LOCK_NO_HOLDER -1
-
-// The character class table's bits (g_charClassFlags, one byte per character).
-enum CharClassFlag {
-    CHAR_CLASS_UPPER = 1,   // an upper-case letter
-    CHAR_CLASS_LOWER = 2,   // a lower-case letter
-    CHAR_CLASS_DIGIT = 4,   // a decimal digit
-    CHAR_CLASS_SPACE = 8,   // white space
-};
-
-// What upper and lower case letters differ by.
-#define CHAR_CASE_OFFSET 0x20
 
 extern u8 g_charClassFlags[];
 

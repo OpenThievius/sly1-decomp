@@ -2,6 +2,7 @@
 // The methods of class 0x0C (0xE50 bytes, an agent): its links and clips, the search for the
 // object it acts on, its states and the notifications it answers.
 #include "common.h"
+#include "class_id.h"
 #include "game_clock.h"
 #include "boss_stage.h"
 #include "object_pool.h"
@@ -44,6 +45,7 @@
 #include "functions/sound_system.h"
 #include "quadratic_curve.h"
 #include "agent_state.h"
+#include "math_constants.h"
 
 // The camera as an agent's draw method reads it (include/camera.h): its position and the first row
 // of its rotation, along which the depth of a deferred request is measured.
@@ -77,13 +79,9 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define MUGGSHOT_RING_REQUEST_GROUP 0xD         // the deferred request group the ring is drawn in
 #define NEAREST_HIT_SKIP_TOUCHING 1             // FindNearestHitObject: skip a first hit at the segment's start
 #define MUGGSHOT_BLOCKER_KINDS 5                // the classes in g_muggshotBossBlockerKinds
-#define CLASS_ID_SKIPPED_BLOCKER 3              // a class id that never blocks his line
-#define CLASS_ID_FILTER_OBJECT 0x34             // IdFilterObject: blocks only when its filter lets him in
 #define MUGGSHOT_SEE_THROUGH_ID_A 0x449         // two objects that never block his line
 #define MUGGSHOT_SEE_THROUGH_ID_B 0x44A
-#define TARGET_DESC_FLAG_HAS_HIT_PHASE 8        // the target's class has a hit phase to ask
 #define MUGGSHOT_SHOT_SOUND 0x1CC               // [inference: a shot of his gun]
-#define NOTIFY_ANIM_MARKER 0x13                 // an animation marker; the message's code says which
 #define MUGGSHOT_MARKER_FIRE_FIRST 0x442        // fire from the first pool
 #define MUGGSHOT_MARKER_FIRE_SECOND 0x443       // fire from the second pool
 #define MUGGSHOT_MARKER_RING_ON 0x444
@@ -161,7 +159,7 @@ void DrawMuggshotBossMarkerRing(DeferredRequest* request)
 
 // The static's guard (D_002649A8) is written out with the function above, so the data below
 // follows it.
-s32 g_muggshotBossBlockerKinds[5] = { 4, 5, 60, 41, 76 };
+s32 g_muggshotBossBlockerKinds[5] = { CLASS_MODEL_PART_COLLIDER, CLASS_SWITCHED_COLLIDER, CLASS_CONTACT_LIST_OBJECT, CLASS_ZONE_COLLIDER, CLASS_COUNTED_COLLIDER };
 f32 g_bossNearestHitRange = 1.5e+02f;
 f32 g_muggshotBossAimLookaheadTime = 0.25f;
 f32 g_muggshotBossLeadTimeLimits[2] = { 0.0f, 0.25f };
@@ -197,7 +195,7 @@ s32 FindNearestHitObject(s32 flags, void* start, void* end, s32 count, s32* coll
     HitCandidate hits[2];
     s32* table = colliders;
     s32 best = 0;
-    f32 bestScore = 3.4028234663852886e+38f;
+    f32 bestScore = F32_MAX;
     s32 i;
 
     for (i = 0; i < count; i++) {
@@ -238,7 +236,7 @@ s32 IsMuggshotBossBlocker(void* self, BlockerQuery* rec)
     if (i < MUGGSHOT_BLOCKER_KINDS) {
         return 0;
     }
-    if (rec->sub->desc->id == CLASS_ID_SKIPPED_BLOCKER) {
+    if (rec->sub->desc->id == CLASS_COLLIDER) {
         return 0;
     }
     if (IsObjectOfKind(rec->sub, CLASS_ID_FILTER_OBJECT) != 0) {
@@ -283,7 +281,7 @@ s32 HasMuggshotBossClearLine(MuggshotBoss* self)
     if (target == 0) {
         return 0;
     }
-    if (target->desc->flags & TARGET_DESC_FLAG_HAS_HIT_PHASE) {
+    if (target->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) {
         if (target->desc05()->getHitPhase(target)) {
             return 0;
         }
@@ -554,7 +552,7 @@ void LeaveMuggshotBossState(MuggshotBoss* self, s32 mode)
 // Everything else goes to the agent's handler.
 void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, MessageBody* message)
 {
-    if (messageKind == NOTIFY_ANIM_MARKER && message->sourceId == (s32)self->statePlayer) {
+    if (messageKind == OBJECT_NOTIFY_ANIMATION_MARKER && message->sourceId == (s32)self->statePlayer) {
         switch (message->code) {
         case MUGGSHOT_MARKER_FIRE_FIRST:
         case MUGGSHOT_MARKER_FIRE_SECOND: {

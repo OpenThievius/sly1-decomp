@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "common.h"
+#include "class_id.h"
+#include "crc32.h"
+#include "ee_registers.h"
 #include "game_clock.h"
 #include "screen_fade.h"
 #include "movie.h"
@@ -138,16 +141,6 @@ enum MovieStreamState {
 #define MOVIE_IPU_CHUNK 0x1000
 #define MOVIE_IPU_PADDING 0x40
 
-// The DMA controller's channel 4 (to the IPU) and its enable register, as the public EE
-// documentation names them.
-#define DMAC_ENABLEW ((volatile u32*)0x1000F590)    // written to hold (bit 16) or release all channels
-#define DMAC_ENABLE_SUSPEND 0x10000
-#define DMA_IPU_TO_CHCR ((volatile u32*)0x1000B400)
-#define DMA_IPU_TO_MADR ((volatile u32*)0x1000B410)
-#define DMA_IPU_TO_QWC ((volatile u32*)0x1000B420)
-#define DMA_CHCR_FROM_MEMORY 0x1
-#define DMA_CHCR_START 0x100
-
 // GS primitive coordinates: 12.4 fixed point around the drawing offset (2048, 2048).
 #define MOVIE_GS_COORD(pixel) ((2048 + (pixel)) << 4)
 // The decoded picture's place in GS memory and the texture it is drawn from (640 pixels wide).
@@ -160,10 +153,8 @@ enum MovieStreamState {
 #define MOVIE_UPLOAD_PACKET_SIZE 0x1C28
 #define MOVIE_DRAW_PACKET_SIZE 0x12
 
-// The CRC-32 of the code checksum (the reflected polynomial of zlib's CRC-32).
-#define CRC32_POLYNOMIAL 0xEDB88320
 // AdvanceCodeChecksum's range: the executable's code, from just after its first words.
-#define CODE_CHECKSUM_START 0x100010
+#define MOVIE_CHECKSUM_START (CODE_START_ADDRESS + 0x10)
 
 extern u8 g_movieDataRingBuffer[];
 extern DmaChannel* g_gifChannel;
@@ -310,7 +301,7 @@ void LoadContactListObject(ContactListObject* self, BufferedStream* stream)
 {
     LoadChildGroupObject(self, stream);
     ResolveObjectLinks(self, 1, g_contactListObjectLinks);
-    self->flags = (self->flags & ~(3ULL << 40)) | (1ULL << 40);
+    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
 }
 
 // Slot 7: unregisters the collider and stops its animation player.
@@ -365,7 +356,7 @@ void ApplyContactListAttachments(ContactListObject* self, void* camera, void* pa
 {
     AttachedTransformFrame f;
 
-    if ((self->flags & (1ULL << 32)) == 0) {
+    if ((self->flags & PLACED_FLAG_HIDDEN) == 0) {
         if (self->positionAttachment == 0 && self->orientationAttachment == 0) {
             ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)parentTransform);
         } else {
@@ -541,7 +532,7 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
     // Move the children that move with it, then let the class rebuild the frame.
     ListWalk walk(&self->children);
     for (PlacedObject* child = (PlacedObject*)walk.First(); child != 0; child = (PlacedObject*)walk.Next()) {
-        if (child->desc->flags & 1) {
+        if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             child->desc->move(child, dt, 1);
         }
     }
@@ -744,13 +735,13 @@ s32 IpuDmaSink::Put(s32 size, u8* data)
     s32 bytes = size & 0xFFFFFFF0;
     if (bytes > MOVIE_IPU_CHUNK) bytes = MOVIE_IPU_CHUNK;
     // (retail reads the enable back from the write register itself)
-    u32 savedEnable = *DMAC_ENABLEW;
-    *DMAC_ENABLEW = DMAC_ENABLE_SUSPEND;
-    *DMA_IPU_TO_QWC = (u32)bytes >> 4;
-    u32 physical = (u32)data & 0x0FFFFFFF;
-    *DMA_IPU_TO_MADR = physical;
-    *DMA_IPU_TO_CHCR = DMA_CHCR_START | DMA_CHCR_FROM_MEMORY;
-    *DMAC_ENABLEW = savedEnable;
+    u32 savedEnable = EE_REGISTER(DMA_ENABLEW);
+    EE_REGISTER(DMA_ENABLEW) = DMA_ENABLE_SUSPEND;
+    EE_REGISTER(DMA_TO_IPU_QWC) = (u32)bytes >> 4;
+    u32 physical = (u32)data & EE_PHYSICAL_MASK;
+    EE_REGISTER(DMA_TO_IPU_MADR) = physical;
+    EE_REGISTER(DMA_TO_IPU_CHCR) = DMA_CHCR_STR | DMA_CHCR_FROM_MEMORY;
+    EE_REGISTER(DMA_ENABLEW) = savedEnable;
     return bytes;
 }
 
@@ -1101,9 +1092,9 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     self->uploadPacket = g_movieUploadPacket;
     self->drawPacket = g_movieDrawPacket;
     g_fieldOffsetMode = 0;
-    g_moviePlayer.cur = (u8*)CODE_CHECKSUM_START;
+    g_moviePlayer.cur = (u8*)MOVIE_CHECKSUM_START;
     g_moviePlayer.remain = (s32)g_moviePlayerChecksumEnd;
-    g_moviePlayer.crc = 0xFFFFFFFF;
+    g_moviePlayer.crc = CRC32_INITIAL;
     // Each entry: its index shifted through the polynomial bit by bit. (retail takes the entry's
     // byte offset and the next index before the shifts: a for loop or table[i] reorders them)
     u8* table = g_movieCrcTable;
@@ -1121,12 +1112,6 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     } while (next < 256);
 }
 
-// One byte of a table-driven CRC-32.
-static inline u32 Crc32Step(const u32* table, u32 crc, u8 byte)
-{
-    return table[(crc ^ byte) & 0xff] ^ (crc >> 8);
-}
-
 // Folds the next four bytes of the executable's code (from cur) into the running CRC-32, a word
 // each frame while a movie plays (StepMovieFrame); when the whole range has been read and the
 // result is not zero, the code was changed: it sets g_movieChecksumFailed.
@@ -1134,22 +1119,22 @@ void AdvanceCodeChecksum(MoviePlayer* self)
 {
     if (self->remain > 0) {
         s32 remain = self->remain - 4;
-        u32* table = (u32*)g_movieCrcTable;
+        const u8* table = g_movieCrcTable;
         u8* bytes = self->cur;
         u8* next = bytes + 4;
         u32 crc0 = self->crc;
         u32 crc1, crc2, crc3;
 
         // (the stores to the player between the steps are retail's order; the last step is
-        // split around the cur store as retail does it: Crc32Step after the store differs)
-        crc1 = Crc32Step(table, crc0, bytes[0]);
+        // split around the cur store as retail does it: Crc32AddByte after the store differs)
+        crc1 = Crc32AddByte(table, crc0, bytes[0]);
         self->crc = crc1;
-        crc2 = Crc32Step(table, crc1, bytes[1]);
+        crc2 = Crc32AddByte(table, crc1, bytes[1]);
         self->crc = crc2;
         self->remain = remain;
-        crc3 = Crc32Step(table, crc2, bytes[2]);
+        crc3 = Crc32AddByte(table, crc2, bytes[2]);
         self->crc = crc3;
-        u32 entry = table[(crc3 ^ bytes[3]) & 0xff];
+        u32 entry = *(u32*)(table + (((crc3 ^ bytes[3]) & 0xFF) << 2));
         self->cur = next;
         u32 crc = entry ^ (crc3 >> 8);
         self->crc = crc;

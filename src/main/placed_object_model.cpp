@@ -56,6 +56,7 @@
 #include "functions/heap.h"
 #include "functions/anim_record.h"
 #include "placed_model_parts.h"
+#include "math_constants.h"
 
 // A packet buffer this reader fills (0x24 bytes: the three are 0x24 apart).
 struct ModelPacket {
@@ -228,7 +229,6 @@ enum ModelPartReadFlag {
 // The part defaults; FLT_MAX in the stream means "use the default".
 #define MODEL_PART_DEFAULT_OUTER_FADE 1.0e10f
 #define MODEL_PART_DEFAULT_INNER_FADE 2000.0f
-#define MODEL_FLOAT_MAX 3.402823466e+38f
 
 // Reads a placed object's model from the stream and builds its draw packets; everything is
 // allocated in front memory, the per-strip scratch in back memory (marked and popped per strip).
@@ -294,7 +294,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
         } else {
             part->outerFadeDistance = MODEL_PART_DEFAULT_OUTER_FADE;
             part->innerFadeDistance = MODEL_PART_DEFAULT_INNER_FADE;
-            part->dist = MODEL_FLOAT_MAX;
+            part->dist = F32_MAX;
             part->fogStrength = 1.0f;
             part->radiusScale = 1.0f;
             part->skinned = defaultSkinned;
@@ -318,8 +318,8 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
         }
         if (hasSortDist) {
             f32 dist = ReadBufferedFloat(stream);
-            if (dist == MODEL_FLOAT_MAX) {
-                part->dist = MODEL_FLOAT_MAX;
+            if (dist == F32_MAX) {
+                part->dist = F32_MAX;
             } else {
                 part->dist = dist * __builtin_fabsf(dist);
             }
@@ -329,13 +329,13 @@ void ReadPlacedObjectModel(ModelRecord* self, void* streamArg, PlacedObject* own
         }
         if (hasOuterFade) {
             part->outerFadeDistance = ReadBufferedFloat(stream);
-            if (part->outerFadeDistance == MODEL_FLOAT_MAX) {
+            if (part->outerFadeDistance == F32_MAX) {
                 part->outerFadeDistance = MODEL_PART_DEFAULT_OUTER_FADE;
             }
         }
         if (hasInnerFade) {
             part->innerFadeDistance = ReadBufferedFloat(stream);
-            if (part->innerFadeDistance == MODEL_FLOAT_MAX) {
+            if (part->innerFadeDistance == F32_MAX) {
                 part->innerFadeDistance = MODEL_PART_DEFAULT_INNER_FADE;
             }
         }
@@ -1141,31 +1141,16 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
     }
 }
 
-// The DMA tags and VIF codes the part drawer writes (the tag id or the command in the word's top
-// bits) and where its packets go in VU1 memory.
-#define DMA_TAG_CNT 0x10000000       // the data follows the tag
-#define DMA_TAG_REFS 0x40000000      // the data is at the tag's address (stalls on the VIF)
-#define DMA_TAG_CALL 0x50000000      // the tag's address holds a chain ending in a RET tag
-#define VIF_CMD_OFFSET 0x02000000    // OFFSET: the second buffer starts at BASE plus this
-#define VIF_CMD_BASE 0x03000000      // BASE: the double buffer's base in VU1 memory
-#define VIF_CMD_FLUSHE 0x10000000    // FLUSHE: wait for the microprogram to end
-#define VIF_CMD_INTERRUPT 0x80000000 // the code's interrupt bit
-#define VIF_CMD_MSCAL 0x14000000     // MSCAL: start the microprogram at the address / 8
-#define VIF_CMD_MSCALF 0x15000000    // MSCALF: the same after waiting for the GIF
-#define VIF_CMD_UNPACK_V1_32 0x60000000
-#define VIF_CMD_UNPACK_V4_32 0x6C000000
-#define VIF_UNPACK_UNSIGNED 0x4000
-#define VIF_UNPACK_TO_BUFFER 0x8000  // the address is relative to the current buffer (TOPS)
-#define VIF_UNPACK_V4_TO_BUFFER (VIF_CMD_UNPACK_V4_32 | VIF_UNPACK_TO_BUFFER | VIF_UNPACK_UNSIGNED)
-#define VIF_UNPACK_V1_TO_BUFFER (VIF_CMD_UNPACK_V1_32 | VIF_UNPACK_TO_BUFFER | VIF_UNPACK_UNSIGNED)
-#define VU1_DATA_MEMORY 0x1100C000   // VU1's data memory as the EE sees it
+// The unpack codes the part drawer writes (into the current VU1 buffer) and where its packets go
+// in VU1 memory.
+#define VIF_UNPACK_V4_TO_BUFFER (VIF_CODE_UNPACK | VIF_UNPACK_V4_32 << VIF_UNPACK_FORMAT_SHIFT | VIF_UNPACK_TO_BUFFER | VIF_UNPACK_UNSIGNED)
+#define VIF_UNPACK_V1_TO_BUFFER (VIF_CODE_UNPACK | VIF_UNPACK_S_32 << VIF_UNPACK_FORMAT_SHIFT | VIF_UNPACK_TO_BUFFER | VIF_UNPACK_UNSIGNED)
 // The two VU1 buffers the batches alternate between: their bases sum to VU1_BUFFER_BASE_SUM, so
 // the other buffer's base is that minus the current one (g_vu1BufferBase).
 #define VU1_BUFFER_FIRST_BASE 0x28
 #define VU1_BUFFER_BASE_SUM 0x23C
 // Where the morph targets' colour goes in a buffer.
 #define PART_MORPH_COLOR_ADDRESS 0x1A
-#define VIF_FORMAT_V4_8 0xE          // ReserveVifUnpack's format: four bytes a quadword
 #define VIF_CYCLE_EVERY_FOURTH 4     // STCYCL's write length 4: an unpack fills one quadword of four
 #define PACKET_MEMORY_TAG 0x1A       // AllocateQuadwordBuffer's kind for these packets [inference]
 // Builds the two cached lighting packets of a lit strip (kind 0) of a part that is not skinned,
@@ -1185,15 +1170,15 @@ void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, PartPackets* packet
     vertexCount = (strip->unpack->off[1] - strip->unpack->off[0]) / 4;
     AllocateQuadwordBuffer(&writer, (u32)((vertexCount + 7) / 4), PACKET_MEMORY_TAG);
     WriteVifStcycl(&writer, 1, VIF_CYCLE_EVERY_FOURTH);
-    ReserveVifUnpack(&writer, VIF_FORMAT_V4_8, vertexCount, strip->unpack->off[0] + 1, 0, (u8**)&packets->firstUnpackCursor);
+    ReserveVifUnpack(&writer, VIF_UNPACK_V4_8, vertexCount, strip->unpack->off[0] + 1, 0, (u8**)&packets->firstUnpackCursor);
     WriteVifStcycl(&writer, 1, 1);
     WriteVifMscal(&writer, g_litBatchFinishProgram);
     DetachPacketBuffer(&writer, (u32*)&packets->firstQwc, (u8**)&packets->firstBuffer);
     AllocateQuadwordBuffer(&writer, (u32)((vertexCount + 4) / 2), PACKET_MEMORY_TAG);
     WriteVifStcycl(&writer, 1, VIF_CYCLE_EVERY_FOURTH);
-    ReserveVifUnpack(&writer, VIF_FORMAT_V4_8, vertexCount, strip->unpack->off[0] + 2, 0, (u8**)&packets->secondUnpackCursor);
+    ReserveVifUnpack(&writer, VIF_UNPACK_V4_8, vertexCount, strip->unpack->off[0] + 2, 0, (u8**)&packets->secondUnpackCursor);
     WriteVifStcycl(&writer, 1, 1);
-    ReserveVifUnpack(&writer, VIF_FORMAT_V4_8, vertexCount, strip->unpack->off[1], 0, 0);
+    ReserveVifUnpack(&writer, VIF_UNPACK_V4_8, vertexCount, strip->unpack->off[1], 0, 0);
     WriteVifMscal(&writer, g_litBatchSecondFinishProgram);
     DetachPacketBuffer(&writer, (u32*)&packets->secondQwc, (u8**)&packets->secondBuffer);
 }
@@ -1683,7 +1668,7 @@ struct VifPacketWriter {
         *(u64*)w->cur = ((s64)addr << 32) | DMA_TAG_CALL;
         w->cur += 16;
     }
-    // A quadword of its own that starts a microprogram (mscal is VIF_CMD_MSCAL or _MSCALF),
+    // A quadword of its own that starts a microprogram (mscal is VIF_CODE_MSCAL or _MSCALF),
     // followed by the code `then` and two NOPs.
     static void StartMicroprogram(PacketWriter* w, u32 mscal, u8* program, u32 then)
     {
@@ -1847,8 +1832,8 @@ void DrawModelPart(PartDrawRequest* self)
             s32 inSecondBuffer = g_vu1BufferBase != VU1_BUFFER_FIRST_BASE;
             g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
             tag = VifPacketWriter::Open(&g_vifPacketWriter);
-            VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CMD_BASE);
-            VifPacketWriter::Word(&g_vifPacketWriter, VIF_CMD_OFFSET);
+            VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
+            VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
             VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
             VifPacketWriter::Pad(&g_vifPacketWriter);
             VifPacketWriter::Close(&g_vifPacketWriter, tag);
@@ -1876,8 +1861,8 @@ slow:
         g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
         tag = VifPacketWriter::Open(&g_vifPacketWriter);
         batchCount++;
-        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CMD_BASE);
-        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CMD_OFFSET);
+        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
+        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
         if (batchCount == 1) {
             VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
         }
@@ -1919,13 +1904,13 @@ slow:
                     ConeVolume* light = (ConeVolume*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, VIF_CMD_FLUSHE);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE);
                 if (part->link) {
                     VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
                 } else {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchFinishProgram, VIF_CMD_FLUSHE);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchFinishProgram, VIF_CODE_FLUSHE);
                 break;
             // Fresh lights (or the part's own): every light's packet.
             case 2:
@@ -1935,13 +1920,13 @@ slow:
                     ConeVolume* light = (ConeVolume*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, VIF_CMD_FLUSHE);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE);
                 if (part->link) {
                     VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
                 } else {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCALF, g_litBatchFinishProgram, 0);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCALF, g_litBatchFinishProgram, 0);
                 break;
             // Recollected: the static lights, then (the FLUSHE raising an interrupt) a record of
             // where this batch's lit results sit in VU1 memory, for building the strip's cache
@@ -1952,7 +1937,7 @@ slow:
                     ConeVolume* light = (ConeVolume*)lights[k];
                     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, VIF_CMD_FLUSHE | VIF_CMD_INTERRUPT);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, VIF_CODE_FLUSHE | VIF_CODE_INTERRUPT);
                 {
                     s32 base = g_vu1BufferBase;
                     u32* record = (u32*)g_buildFrameData++;
@@ -1967,14 +1952,14 @@ slow:
                         ConeVolume* light = (ConeVolume*)lights[k];
                         VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
                     }
-                    VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCAL, g_litBatchSecondProgram, 0);
+                    VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_litBatchSecondProgram, 0);
                 }
                 if (part->link) {
                     VifPacketWriter::Call(&g_vifPacketWriter, strip->addr[2]);
                 } else {
                     VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[2], strip->addr[2]);
                 }
-                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CMD_MSCALF, g_litBatchFinishProgram, 0);
+                VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCALF, g_litBatchFinishProgram, 0);
                 break;
             }
             }
@@ -2059,8 +2044,8 @@ slow:
         g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
         tag = VifPacketWriter::Open(&g_vifPacketWriter);
         batchCount++;
-        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CMD_BASE);
-        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CMD_OFFSET);
+        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
+        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
         if (batchCount == 1) {
             VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
         }

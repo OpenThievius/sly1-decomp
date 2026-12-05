@@ -3126,12 +3126,6 @@ RetValue MakeScriptRefList(s32 count, void** values)
     return list;
 }
 
-// The search FindScriptObject and its list form use: the asker's own group when the script names
-// an asker (args[1]), the whole world when it does not; unattached objects count either way.
-#define SCRIPT_SEARCH_ASKER_GROUP (OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP)
-#define SCRIPT_SEARCH_WORLD (OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD)
-// FindScriptObjectById's search: the group level nearest the asker.
-#define SCRIPT_SEARCH_NEAREST (OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST)
 // How many objects the list built-ins gather at most (the stack buffer's size in pointers).
 #define SCRIPT_OBJECT_LIST_MAX 0x40
 #define SCRIPT_GATHER_LIST_MAX 0x100
@@ -3143,7 +3137,7 @@ ScriptValue* FindScriptObject(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     ScriptValue result;
     void* found;
     InitScriptValue(&result);
-    found = FindFirstObjectById(g_currentWorld, args[1].i ? SCRIPT_SEARCH_ASKER_GROUP : SCRIPT_SEARCH_WORLD,
+    found = FindFirstObjectById(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
                                 args[0].i, args[1].p);
     SetScriptValuePointerB(&result, found);
     CopyConstructScriptValue(ret, &result);
@@ -3158,7 +3152,7 @@ ScriptValue* FindScriptObjectList(ScriptValue* ret, s32 count, ScriptValue* args
     ScriptValue result;
     void* found[SCRIPT_OBJECT_LIST_MAX];
     InitScriptValue(&result);
-    s32 n = GatherObjectsByMode(g_currentWorld, args[1].i ? SCRIPT_SEARCH_ASKER_GROUP : SCRIPT_SEARCH_WORLD,
+    s32 n = GatherObjectsByMode(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
                                 args[0].i, args[1].p, SCRIPT_OBJECT_LIST_MAX, found);
     {
         RetValue list = MakeScriptRefList(n, found);
@@ -3176,7 +3170,7 @@ ScriptValue* FindScriptObjectById(ScriptValue* ret, s32 count, ScriptValue* args
     ScriptValue result;
     void* found;
     InitScriptValue(&result);
-    found = FindFirstObjectById(g_currentWorld, SCRIPT_SEARCH_NEAREST, args[0].i, args[1].p);
+    found = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i, args[1].p);
     SetScriptValuePointerB(&result, found);
     CopyConstructScriptValue(ret, &result);
     DestroyScriptValue(&result, 2);
@@ -3189,7 +3183,7 @@ ScriptValue* FindScriptObjectListById(ScriptValue* ret, s32 count, ScriptValue* 
     ScriptValue result;
     void* found[SCRIPT_OBJECT_LIST_MAX];
     InitScriptValue(&result);
-    s32 n = GatherObjectsByMode(g_currentWorld, SCRIPT_SEARCH_NEAREST, args[0].i, args[1].p, SCRIPT_OBJECT_LIST_MAX, found);
+    s32 n = GatherObjectsByMode(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i, args[1].p, SCRIPT_OBJECT_LIST_MAX, found);
     {
         RetValue list = MakeScriptRefList(n, found);
         AssignScriptValue(&result, &list);
@@ -3239,7 +3233,7 @@ ScriptValue* GatherScriptObjectsById(ScriptValue* ret, s32 count, ScriptValue* a
     ScriptValue result;
     void* found[SCRIPT_GATHER_LIST_MAX];
     InitScriptValue(&result);
-    s32 n = GatherObjectsById(g_currentWorld, args[1].i ? SCRIPT_SEARCH_ASKER_GROUP : SCRIPT_SEARCH_WORLD,
+    s32 n = GatherObjectsById(g_currentWorld, args[1].i ? OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_GROUP : OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
                               args[0].i, args[1].p, SCRIPT_GATHER_LIST_MAX, found);
     {
         RetValue list = MakeScriptRefList(n, found);

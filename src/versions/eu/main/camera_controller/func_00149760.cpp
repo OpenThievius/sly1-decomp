@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "math_constants.h"
 #include "pal_screen_element.h"
 // Per-frame update of the target camera controller (UpdateTargetCameraController in
 // camera_controller.cpp). PAL: the two arcs' fields are 0x310 later (their screen element is
@@ -298,7 +299,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         ConvertOffsetToSpherical((const Vec4*)&target, (const Vec4*)&pos, &heading, &tilt, &length);
         // Face back at the speaker, turned so it sits at its close-up place on screen.
         f32 viewZoom = cam->zoom;
-        f32 yawAngle = heading + 3.1415927f + sx * viewZoom * cam->aspectScale * 0.5f;
+        f32 yawAngle = heading + PI + sx * viewZoom * cam->aspectScale * 0.5f;
         f32 pitchAngle = -tilt - sy * viewZoom * 0.5f;
         Vec4 off;
         ComputeDirectionFromAngles((Vec3*)&off, heading, tilt, length);

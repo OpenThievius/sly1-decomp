@@ -45,6 +45,7 @@
 #include "font_frame.h"
 #include "gs_registers.h"
 #include "bump_allocator.h"
+#include "screen_to_gs.h"
 
 struct FontHeader {
     u16 imageIndex;      // 0x0: the entry of g_imageRecordsA
@@ -70,15 +71,6 @@ extern s32 g_glyphVOffset;
 // FontHeader's paletteIndex for a font without a palette.
 #define FONT_NO_PALETTE 0xFFFF
 
-// The screen's geometry. The game lays the screen out in units, 640 across and 492.8 down; the GS
-// draws it into a 640 by 224 field whose top left corner is at (1728, 1936) of the GS's
-// coordinate space, in 12.4 fixed point (16 to a pixel). binocucom.cpp's ScreenToGs is the same.
-#define FONT_SCREEN_WIDTH 640.0f
-#define FONT_SCREEN_HEIGHT 492.80002f
-#define FONT_GS_FIELD_LEFT 1728.0f
-#define FONT_GS_FIELD_TOP 1936.0f
-#define FONT_GS_LINES_PER_UNIT 0.45454547f       // 224 lines / 492.8 units
-#define FONT_GS_SUBPIXELS 16.0f
 // The whole 640 by 224 field, as the scissor rectangle a text draw restores.
 #define FONT_FULL_SCISSOR GS_SCISSOR(0, 639, 0, 223)
 
@@ -95,19 +87,6 @@ extern s32 g_glyphVOffset;
 #define FONT_STRIP_REGS GIF_REGS9(GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2, \
                                   GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2)
 
-// A point of the screen in the GS's fixed-point coordinates.
-struct FontScreenToGs {
-    static s32 X(f32 x)
-    {
-        return (s32)((x + FONT_GS_FIELD_LEFT) * FONT_GS_SUBPIXELS);
-    }
-
-    static s32 Y(f32 y)
-    {
-        return (s32)((y * FONT_GS_LINES_PER_UNIT + FONT_GS_FIELD_TOP) * FONT_GS_SUBPIXELS);
-    }
-};
-
 // A layout colour (0xAABBGGRR, alpha 0 to 255) as the GS's RGBAQ wants it: the alpha halved,
 // rounding up, to the GS's 0 to 128 range.
 static inline u32 FontColorToGs(u32 color)
@@ -118,7 +97,7 @@ static inline u32 FontColorToGs(u32 color)
 // Whether a rectangle from (left, top) to (right, bottom) touches the screen. (A macro: the same
 // test as an inline function, returning s32 or bool, changes retail's branches.)
 #define FONT_IS_ON_SCREEN(left, top, right, bottom) \
-    (0.0f <= (right) && (left) <= FONT_SCREEN_WIDTH && 0.0f <= (bottom) && (top) <= FONT_SCREEN_HEIGHT)
+    (0.0f <= (right) && (left) <= SCREEN_WIDTH && 0.0f <= (bottom) && (top) <= SCREEN_HEIGHT)
 
 void CopyFont(Font*, Font*);
 void RewindTextReader(TextReader* self);
@@ -218,8 +197,8 @@ void SetFontClipRect(Font* unused, Vec4U* rect, PacketWriter* writer)
 {
     if (rect != 0) {
         s32 right = (s32)(rect->x + rect->z) - 1;
-        s32 bottom = (s32)((rect->y + rect->w) * FONT_GS_LINES_PER_UNIT) - 1;
-        s32 top = (s32)(rect->y * FONT_GS_LINES_PER_UNIT);
+        s32 bottom = (s32)((rect->y + rect->w) * GS_LINES_PER_UNIT) - 1;
+        s32 top = (s32)(rect->y * GS_LINES_PER_UNIT);
         s32 left = (s32)rect->x;
         BeginGifTag(writer, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(writer, GS_SCISSOR_1, GS_SCISSOR(left, right, top, bottom));
@@ -511,10 +490,10 @@ f32 DrawFontGlyph(f32 x, f32 y, Font* self, s8 key, u32 color, PacketWriter* wri
         if (FONT_IS_ON_SCREEN(x, y, right, bottom)) {
             AddGifRegListFloat(writer, FontColorToGs(color), 0.0f);
             AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u), GS_TEXEL(texHeight - glyph->v));
-            AddGifXyzfRegListEntry(writer, FontScreenToGs::X(x), FontScreenToGs::Y(y), self->drawZ, 0);
+            AddGifXyzfRegListEntry(writer, ScreenToGs::X(x), ScreenToGs::Y(y), self->drawZ, 0);
             AddGifUvRegListEntry(writer, GS_TEXEL(glyph->u + glyph->w),
                                  GS_TEXEL(texHeight - (glyph->v + self->height)));
-            AddGifXyzfRegListEntry(writer, FontScreenToGs::X(right), FontScreenToGs::Y(bottom), self->drawZ, 0);
+            AddGifXyzfRegListEntry(writer, ScreenToGs::X(right), ScreenToGs::Y(bottom), self->drawZ, 0);
         }
         return (f32)(glyph->w + 1) * self->sx;
     }
@@ -560,14 +539,14 @@ void DrawFontGlyphTurned(Font* self, s8 key, u32 color, PacketWriter* writer, f3
             BeginGifRegListTag(writer, 9, FONT_STRIP_REGS);
             AddGifRegListFloat(writer, FontColorToGs(color), 0.0f);
             AddGifUvRegListEntry(writer, u0, v0);
-            s32 gsLeft = FontScreenToGs::X(x);
-            s32 gsBottom = FontScreenToGs::Y(bottom);
+            s32 gsLeft = ScreenToGs::X(x);
+            s32 gsBottom = ScreenToGs::Y(bottom);
             AddGifXyzfRegListEntry(writer, gsLeft, gsBottom, self->drawZ, 0);
             AddGifUvRegListEntry(writer, u1, v0);
-            s32 gsTop = FontScreenToGs::Y(y);
+            s32 gsTop = ScreenToGs::Y(y);
             AddGifXyzfRegListEntry(writer, gsLeft, gsTop, self->drawZ, 0);
             AddGifUvRegListEntry(writer, u0, v1);
-            s32 gsRight = FontScreenToGs::X(right);
+            s32 gsRight = ScreenToGs::X(right);
             AddGifXyzfRegListEntry(writer, gsRight, gsBottom, self->drawZ, 0);
             AddGifUvRegListEntry(writer, u1, v1);
             AddGifXyzfRegListEntry(writer, gsRight, gsTop, self->drawZ, 0);
@@ -583,10 +562,10 @@ void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
 {
     color = FontColorToGs(color);
     AddGifRegListFloat(writer, color, 0.0f);
-    AddGifUvRegListEntry(writer, (s32)(u0 * FONT_GS_SUBPIXELS), (s32)(v0 * FONT_GS_SUBPIXELS));
-    AddGifXyzfRegListEntry(writer, FontScreenToGs::X(x0), FontScreenToGs::Y(y0), self->drawZ, 0);
-    AddGifUvRegListEntry(writer, (s32)(u1 * FONT_GS_SUBPIXELS), (s32)(v1 * FONT_GS_SUBPIXELS));
-    AddGifXyzfRegListEntry(writer, FontScreenToGs::X(x1), FontScreenToGs::Y(y1), self->drawZ, 0);
+    AddGifUvRegListEntry(writer, (s32)(u0 * GS_SUBPIXELS), (s32)(v0 * GS_SUBPIXELS));
+    AddGifXyzfRegListEntry(writer, ScreenToGs::X(x0), ScreenToGs::Y(y0), self->drawZ, 0);
+    AddGifUvRegListEntry(writer, (s32)(u1 * GS_SUBPIXELS), (s32)(v1 * GS_SUBPIXELS));
+    AddGifXyzfRegListEntry(writer, ScreenToGs::X(x1), ScreenToGs::Y(y1), self->drawZ, 0);
 }
 
 // Slot 9 of the font: draws a text frame (a border cut from one font glyph, FrameStyle) around

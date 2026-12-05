@@ -35,6 +35,7 @@
 #include "functions/state_walker.h"
 #include "functions/warp_menu.h"
 #include "functions/switched_collider.h"
+#include "math_constants.h"
 
 extern const KeyRecord g_streamVoiceKeys[7];
 
@@ -78,14 +79,6 @@ enum FollowerMarkerCode {
     FOLLOWER_MARKER_LEAP = 0x300          // leap at the followed object
 };
 
-// The placed-object notifications this file handles.
-enum FollowerNotificationKind {
-    FOLLOWER_NOTIFY_REMOVED = 2,            // the object is taken out [inference]
-    FOLLOWER_NOTIFY_ZONE_ACTIVATED = 0xC,   // its zone activated: the player is in it
-    FOLLOWER_NOTIFY_ZONE_DEACTIVATED = 0xD, // its zone deactivated
-    FOLLOWER_NOTIFY_ANIM_MARKER = 0x13      // an animation marker (FollowerNotification::code)
-};
-
 // EntryTableObject::pickMode.
 enum EntryPickMode {
     ENTRY_PICK_NEAREST = 0,             // the entry nearest the player
@@ -93,11 +86,7 @@ enum EntryPickMode {
 };
 
 #define ENTRY_TABLE_CAPACITY 16         // EntryTableObject::entries
-#define CLASS_OBJECT_POOL 0x8C
-#define CLASS_GLIDER 0x3D               // a pooled item flying straight at its target
-#define CLASS_DROPPER 0x3E              // a pooled item thrown up and falling back
 #define FOLLOWER_LIST_LINK_OFFSET 0x7B0 // FollowableObject's link in TargetFollower::followables
-#define FOLLOWER_FLT_MAX 3.40282347e+38f
 
 // The target follower (class 0x47), the entry-table object (0x64) and the followable object
 // (0x2A). Its .data runs from 0x2629C8 to 0x262A30: the current follower, the two link tables of
@@ -156,7 +145,7 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, 2, (ObjectLink*)g_targetFollowerResolveLinks);
     self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
-    self->launchPool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, 1, CLASS_OBJECT_POOL, self);
+    self->launchPool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_GROUP, CLASS_OBJECT_POOL, self);
     ConvertPositionToWorld((BaseObject*)self->heightObject, &heightObjectPos);
     self->heightOffset = self->worldPos.z - heightObjectPos.z;
     if (self->followedObjectId != -1)
@@ -370,7 +359,7 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
     EntryTableObject* tune = self->followedObject->tuneObject;
     // A glider: straight at the target, its speed changing from start to end so that it arrives
     // after the flight time.
-    if (IsObjectOfKind((BaseObject*)item, CLASS_GLIDER) != 0) {
+    if (IsObjectOfKind((BaseObject*)item, CLASS_CONTACT_LIST_OBJECT_WITHOUT_GRAVITY) != 0) {
         Vec4 dir;
         const Vec4* fallback = &g_unitXVector;
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(launchPos));
@@ -399,7 +388,7 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
         }
         Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(item->initialSpeed));
     // A dropper: thrown straight up, then falling at the drop speed.
-    } else if (IsObjectOfKind((BaseObject*)item, CLASS_DROPPER) != 0) {
+    } else if (IsObjectOfKind((BaseObject*)item, CLASS_TIMED_CONTACT_LIST_OBJECT) != 0) {
         Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
         Vu0::Q(item->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
         item->glideSpeed = tune->flightTime;
@@ -498,7 +487,7 @@ void PlayPendingFollowerSound(TargetFollower* self)
 void HandleTargetFollowerNotification(TargetFollower* self, s32 kind, FollowerNotification* packet)
 {
     HandlePlacedObjectNotification(self, kind, packet);
-    if (kind != FOLLOWER_NOTIFY_ANIM_MARKER) {
+    if (kind != OBJECT_NOTIFY_ANIMATION_MARKER) {
         return;
     }
     switch (packet->code) {
@@ -541,7 +530,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, &anchorPos);
         Vu0::Q(toAnchor) = Vu0::Sub(Vu0::Q(anchorPos), Vu0::Q(self->worldPos));
         self->heading = ArctangentOfRatio(toAnchor.y, toAnchor.x);
-        f32 never = FOLLOWER_FLT_MAX;
+        f32 never = F32_MAX;
         self->arrivalTime = never;
         self->phaseOneEndTime = never;
         break;
@@ -645,7 +634,7 @@ void InitEntryTableObject(EntryTableObject* self)
 void LoadEntryTable(EntryTableObject* self, BufferedStream* stream)
 {
     LoadPlacedObject(self, stream);
-    s32 count = GatherObjectsById(self->world, 0x201, CLASS_TRANSFORM_OBJECT, self, ENTRY_TABLE_CAPACITY, self->entries);
+    s32 count = GatherObjectsById(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_GROUP, CLASS_TRANSFORM_OBJECT, self, ENTRY_TABLE_CAPACITY, self->entries);
     self->entryCount = count;
     if ((u32)count > ENTRY_TABLE_CAPACITY) {
         self->entryCount = ENTRY_TABLE_CAPACITY;
@@ -672,7 +661,7 @@ void* ChooseEntryTableObject(EntryTableObject* self)
             void** entries = (void**)self->entries;
             return entries[pick];
         }
-        f32 nearest = FOLLOWER_FLT_MAX;
+        f32 nearest = F32_MAX;
         void* found = 0;
         Collider* player = (Collider*)GetActiveSwitchedCollider();
         for (s32 i = 0; i < self->entryCount; i++) {
@@ -707,11 +696,11 @@ void ResolveFollowableObjectLinks(FollowableObject* self)
 {
     PostLoadPlacedObject(self);
     if (self->anchorId != -1) {
-        self->anchor = (void*)FindFirstObjectById(self->world, 4, self->anchorId, self);
+        self->anchor = (void*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->anchorId, self);
     } else {
-        self->anchor = (void*)FindFirstObjectByIdGathered(self->world, 2, CLASS_POINT_OBJECT, self);
+        self->anchor = (void*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
     }
-    self->tuneObject = (EntryTableObject*)FindFirstObjectById(self->world, 4, self->tuneObjectId, self);
+    self->tuneObject = (EntryTableObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->tuneObjectId, self);
 }
 
 // Handles the placed-object notification and keeps the current target follower's list of
@@ -722,7 +711,7 @@ void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* 
     HandlePlacedObjectNotification(self, kind, arg);
     switch (kind)
     {
-    case FOLLOWER_NOTIFY_REMOVED:
+    case OBJECT_NOTIFY_DETACHED:
         if (g_currentTargetFollower != 0)
         {
             if (IsInList(&g_currentTargetFollower->followables, self) != 0)
@@ -731,13 +720,13 @@ void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* 
             }
         }
         break;
-    case FOLLOWER_NOTIFY_ZONE_ACTIVATED:
+    case OBJECT_NOTIFY_ZONE_ACTIVATED:
         if (g_currentTargetFollower != 0)
         {
             AppendToList(&g_currentTargetFollower->followables, self);
         }
         break;
-    case FOLLOWER_NOTIFY_ZONE_DEACTIVATED:
+    case OBJECT_NOTIFY_ZONE_DEACTIVATED:
         if (g_currentTargetFollower != 0)
         {
             RemoveFromList(&g_currentTargetFollower->followables, self);

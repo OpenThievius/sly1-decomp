@@ -237,8 +237,6 @@ struct PlacedObject : BaseObject {
     void* keyedValues;      // 0x2BC
     OwnerPointerAttachment* keyedValueAttachment; // 0x2C0: the attachment SelectValueEntryByKey points at the values of a key of keyedValues
     StartKeyNode* keys;     // 0x2C4: slot 16 resolves each and empties the list
-// flags bit 32: the object is hidden, not drawn (UpdateSwitchedCollider, ApplyTintBlendColliderTint).
-#define PLACED_OBJECT_FLAG_HIDDEN (1ULL << 32)
     union {
         u64 flags;          // 0x2C8
         struct {
@@ -281,5 +279,44 @@ struct PlacedObject : BaseObject {
 typedef char check_PlacedObject[sizeof(PlacedObject) == 0x2D0 ? 1 : -1];
 typedef char check_ColorRecord[sizeof(ColorRecord) == 0x40 ? 1 : -1];
 typedef char check_Desc02[sizeof(PlacedObjectDescriptor) == 0xD0 ? 1 : -1];
+
+// Bits of PlacedObject::flags above its byte fields, as bit numbers (the code shifts by some);
+// the masks below are made from them. Bits 24-31 are the bit-fields of the flags union
+// (visibilityMaskMode, areaCullMode, fadeCullMode, followState) and 42-45 its mark.
+enum PlacedFlagBit {
+    PLACED_FLAG_HIDDEN_BIT = 32,          // not drawn by its parent's pass: hidden (UpdateSwitchedCollider,
+                                          // ApplyTintBlendColliderTint), or drawn by its owner alone (the
+                                          // arc's held object, the spinning cane DrawPlayer blurs)
+    PLACED_FLAG_MESH_SHARED_BIT = 33,     // its geometry is used as loaded, with no transformed copy (LoadCollider,
+                                          // QueuePlacedObjectModelParts' fixed part positions)
+    PLACED_FLAG_ON_SET_BIT = 35,          // the onSet bit-field: Collider::colliderFlags bit 60, copied (UpdateAttachedSet)
+    PLACED_FLAG_CAMERA_TRACKED_BIT = 36,  // in the camera's object list while attached (SetObjectCameraTracked)
+    PLACED_FLAG_IN_START_LISTS_BIT = 37,  // a root in the world's pendingStarts (and updatedObjects): its group is active
+    PLACED_FLAG_FROZEN_BIT = 38,          // frozen, and so are its children (SetPlacedObjectFrozen)
+    PLACED_FLAG_REGROUP_QUEUED_BIT = 39,  // in the world's regroup queue (QueueObjectForRegroup)
+    PLACED_FLAG_GROUP_MODE_SHIFT = 40,    // two bits: a PlacedGroupMode
+    PLACED_FLAG_ROOT_TAKEN_BIT = 46,      // a root CreateAnimationPlayer has listed already
+};
+
+// How an object's group decides it is active (UpdateGroupsNearCamera), at PLACED_FLAG_GROUP_MODE_SHIFT;
+// 0 and 3: active when the camera is near.
+enum PlacedGroupMode {
+    PLACED_GROUP_MODE_FORCE_ON = 1,       // keeps its group active
+    PLACED_GROUP_MODE_FORCE_OFF = 2,      // keeps its group inactive
+};
+
+#define PLACED_FLAG_HIDDEN (1ULL << PLACED_FLAG_HIDDEN_BIT)
+#define PLACED_FLAG_MESH_SHARED (1ULL << PLACED_FLAG_MESH_SHARED_BIT)
+#define PLACED_FLAG_ON_SET (1ULL << PLACED_FLAG_ON_SET_BIT)
+#define PLACED_FLAG_CAMERA_TRACKED (1ULL << PLACED_FLAG_CAMERA_TRACKED_BIT)
+#define PLACED_FLAG_IN_START_LISTS (1ULL << PLACED_FLAG_IN_START_LISTS_BIT)
+#define PLACED_FLAG_FROZEN (1ULL << PLACED_FLAG_FROZEN_BIT)
+#define PLACED_FLAG_REGROUP_QUEUED (1ULL << PLACED_FLAG_REGROUP_QUEUED_BIT)
+#define PLACED_FLAG_GROUP_MODE_MASK (3ULL << PLACED_FLAG_GROUP_MODE_SHIFT)
+#define PLACED_FLAG_GROUP_FORCE_ON ((u64)PLACED_GROUP_MODE_FORCE_ON << PLACED_FLAG_GROUP_MODE_SHIFT)
+#define PLACED_FLAG_ROOT_TAKEN (1ULL << PLACED_FLAG_ROOT_TAKEN_BIT)
+// The fadeCullMode bit-field (bits 28-29) as a mask, and its mode 2 (fadeDistanceFar is read).
+#define PLACED_FLAG_FADE_CULL_MODE_MASK (3ULL << 28)
+#define PLACED_FLAG_FADE_CULL_BY_FAR_DISTANCE (2ULL << 28)
 
 #endif

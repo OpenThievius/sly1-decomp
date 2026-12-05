@@ -43,7 +43,7 @@ void StepTimer(PalTimerElement* self, f32 dt)
     self->lastSecond = oldSecond;
 
     // Advance the time while the game runs; warn once at warnAt, and end at the limit
-    if (g_gameClock.running != 0 && self->state == TIMER_STATE_COUNTING && (g_padRouting & 2))
+    if (g_gameClock.running != 0 && self->state == TIMER_STATE_COUNTING && (g_padRouting & PAD_ROUTING_HUD))
     {
         s32 warn = 0;
         s32 end = 0;

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "math_constants.h"
 #include "pal_screen_element.h"
 // PAL: the aim reticle's speeds at 0x570 and its aim at 0x580 (US 0x260 and 0x270; PAL's
 // ScreenElement is 0x310 bytes longer).
@@ -27,11 +28,11 @@ void SetJetpackMode(Jetpack* self, s32 mode)
         break;
     case JETPACK_MODE_CHARM_HIT:
         clip = self->charmHitAnim;
-        self->pulseFadeStart = 3.4028235e+38f;
+        self->pulseFadeStart = F32_MAX;
         break;
     case JETPACK_MODE_FALL:
         clip = self->fallAnim;
-        self->pulseFadeStart = 3.4028235e+38f;
+        self->pulseFadeStart = F32_MAX;
         SetFollowObjects((PlacedObject*)self->follower, self, self);
         break;
     }

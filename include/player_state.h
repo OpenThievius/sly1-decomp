@@ -155,4 +155,31 @@ enum PlayerCaneMode {
     PLAYER_CANE_MODE_CLIMB_RELEASE = 11,    // letting go of a climbable into the air
 };
 
+// The deferred changes queued in Player::pendingFlags (0x2254), carried out by
+// ApplyPendingPlayerStateRequest at the next step.
+enum PlayerPendingFlag {
+    PLAYER_PENDING_STATE = 0x1,       // pendingState and pendingSubState
+    PLAYER_PENDING_CANE_MODE = 0x2,   // pendingCaneMode
+    PLAYER_PENDING_JUMP_KIND = 0x8,   // pendingJumpKind
+    PLAYER_PENDING_CALLBACK = 0x10,   // RunPlayerCallback
+};
+
+// The flags of AddPlayerObjectContacts: an axis held always, or only while the player is on the
+// near side of it (a floor along that axis). The axes are the frame of the contact's direction.
+enum PlayerContactAxes {
+    PLAYER_CONTACT_HOLD_X = 0x01,
+    PLAYER_CONTACT_HOLD_Y = 0x02,
+    PLAYER_CONTACT_HOLD_Z = 0x04,
+    PLAYER_CONTACT_HOLD_ALL = PLAYER_CONTACT_HOLD_X | PLAYER_CONTACT_HOLD_Y | PLAYER_CONTACT_HOLD_Z,
+    PLAYER_CONTACT_FLOOR_X = 0x08,   // a one-sided contact once at or below the origin
+    PLAYER_CONTACT_FLOOR_Y = 0x10,
+    PLAYER_CONTACT_FLOOR_Z = 0x20,
+    // On a spire: held in place across the ground, standing on top.
+    PLAYER_CONTACT_SPIRE = PLAYER_CONTACT_HOLD_X | PLAYER_CONTACT_HOLD_Y | PLAYER_CONTACT_FLOOR_Z,
+    // On a rail: held across the rail, free along it, standing on top.
+    PLAYER_CONTACT_RAIL = PLAYER_CONTACT_HOLD_Y | PLAYER_CONTACT_FLOOR_Z,
+    // At a rail's end: also stopped from walking off the end.
+    PLAYER_CONTACT_RAIL_END = PLAYER_CONTACT_RAIL | PLAYER_CONTACT_FLOOR_X,
+};
+
 #endif

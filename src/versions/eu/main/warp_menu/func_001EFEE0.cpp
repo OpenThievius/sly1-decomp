@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL's overlay height is 468.61017 where US has 492.80002.
 void DrawScreenFade(ScreenFade* self)
 {
@@ -20,6 +21,6 @@ void DrawScreenFade(ScreenFade* self)
     drawSprite:
         // A black sprite over the whole screen.
         f32 alpha = self->opacity * 255.0f;
-        WriteColoredSpritePacket(0, 0, 0, (s32)alpha, 0.0f, 0.0f, 640.0f, 468.61017f, &g_gsPacketWriter);
+        WriteColoredSpritePacket(0, 0, 0, (s32)alpha, 0.0f, 0.0f, SCREEN_WIDTH, PAL_SCREEN_HEIGHT, &g_gsPacketWriter);
     }
 }

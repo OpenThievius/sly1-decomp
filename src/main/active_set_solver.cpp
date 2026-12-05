@@ -89,7 +89,6 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 #define PART_DRAW_RECORD_SIZE 0x70
 #define PART_DRAW_FRAME_HEAD_SIZE 0x80
 #define PART_DRAW_FRAME_KIND 3
-#define VIF_UNPACK_V4_32 0xC    // VIF UNPACK format: four 32-bit words per quadword
 
 // What cut a pivot step short (PivotActiveSet): nothing (a full step), an at-low or at-high item
 // whose residual reached 0 (it rejoins the active list), or an active item whose value reached 0
