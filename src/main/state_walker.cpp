@@ -908,7 +908,7 @@ void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to)
     TriggerScriptEvent(self->owner, SCRIPT_EVENT_STATE_CHANGED, 3, args);
 }
 
-// Initialises the agent: close radius 2000, reach radius and heights 300, no close zone, no
+// Initializes the agent: close radius 2000, reach radius and heights 300, no close zone, no
 // beam, and its 17 look entries set to id -1.
 void InitFlashlightGuard(FlashlightGuard* self)
 {
@@ -1036,7 +1036,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
     PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
     if (target != 0) {
         if (self->beam == 0 || self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) return 0;
-        // The point looked at: a player's ground contact (or 70 below its centre), else the
+        // The point looked at: a player's ground contact (or 70 below its center), else the
         // target's position.
         Vec4 lookPoint;
         if (IsObjectOfKind(target, CLASS_TURNING_COLLIDER) != 0) {

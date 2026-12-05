@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_text_reader.h"
-// Reads the next character of a text, first applying the markup codes before it (~colour, &font,
+// Reads the next character of a text, first applying the markup codes before it (~color, &font,
 // ^size) unless the reader is plain.
 
 s32 PeekTextReaderChar(PalTextReader* self, s32 i);
@@ -21,8 +21,8 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
     while (!done) {
         s32 ch = PeekTextReaderChar(self, 0);
         switch (ch) {
-        // A colour code: six hex digits, halved to the GS's range; "~." takes the default colour
-        // back, "~~" gives a '~', and an unfinished code resets the font and colour and gives
+        // A color code: six hex digits, halved to the GS's range; "~." takes the default color
+        // back, "~~" gives a '~', and an unfinished code resets the font and color and gives
         // the '~'
         case '~':
             if (PeekTextReaderChar(self, 1) == ch) {

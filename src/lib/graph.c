@@ -189,7 +189,7 @@ GsParam* GetGsParams(void)
 
 /* Writes a display environment's words to the GS's privileged registers by the GS version in
  * g_gsParams: version 1 takes the frame buffer and position in read circuit 1's registers (and
- * the background colour at 0xC0 [inference: that revision's map]), later ones in circuit 2's. */
+ * the background color at 0xC0 [inference: that revision's map]), later ones in circuit 2's. */
 void WriteDisplayRegisters(GsDispEnv* env)
 {
     s16 version = GetGsParams()->version;
@@ -233,8 +233,8 @@ s32 SendDrawEnvironment(GifTag* packet)
     return 0;
 }
 
-/* The GS's drawing area is centred at 2048, 2048. */
-#define GS_DRAW_CENTRE 0x800
+/* The GS's drawing area is centered at 2048, 2048. */
+#define GS_DRAW_CENTER 0x800
 
 /* Defines the two display and drawing environments of a double buffer for a pixel format, width
  * and height, with an optional clear (InitDisplay calls it). */
@@ -249,10 +249,10 @@ void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm
     DefineDisplayEnvironment(&self->display1.env, psm, w, h, 0, 0);
     DefineDrawEnvironment(&self->draw0.env, psm, w, h, ztest, zpsm);
     DefineDrawEnvironment(&self->draw1, psm, w, h, ztest, zpsm);
-    /* The clear packets draw a black rectangle over the frame, centred on the drawing area */
+    /* The clear packets draw a black rectangle over the frame, centered on the drawing area */
     if (clear) {
-        s32 left = GS_DRAW_CENTRE - (w >> 1);
-        s32 top = GS_DRAW_CENTRE - (h >> 1);
+        s32 left = GS_DRAW_CENTER - (w >> 1);
+        s32 top = GS_DRAW_CENTER - (h >> 1);
         DefineClearPacket(self->clear0, ztest, left, top, w, h, 0, 0, 0, 0, 0);
         DefineClearPacket(self->clear1, ztest, left, top, w, h, 0, 0, 0, 0, 0);
     }
@@ -301,14 +301,14 @@ s32 SwapGsInterruptMask(s32 mask)
     return old;
 }
 
-/* Sets a drawing environment's offset from its centre, half a line lower on the odd field
+/* Sets a drawing environment's offset from its center, half a line lower on the odd field
  * (FlipDisplayFrame calls it). */
-void SetFieldDrawOffset(GsDrawEnv* self, s16 centreX, s16 centreY, s16 oddField)
+void SetFieldDrawOffset(GsDrawEnv* self, s16 centerX, s16 centerY, s16 oddField)
 {
     u64 scissor = self->scissor;
     s64 halfHeight = (u64)((s32)((scissor >> 48) & 0x7FF) + 1) >> 1;
-    s64 top = centreY;
-    s64 left = centreX;
+    s64 top = centerY;
+    s64 left = centerX;
     s64 halfWidth = (u64)((s32)((scissor >> 16) & 0x7FF) + 1) >> 1;
     s64 topFixed;
     u64 lo;
@@ -411,7 +411,7 @@ s32 CountFrameBufferPages(s16 psm, s16 w, s16 h)
 }
 
 /* The drawing environment of a w by h frame buffer of format psm with a z buffer of format zpsm
- * (none written when ztest is 0), centred at the GS's 2048, 2048: the registers' values and
+ * (none written when ztest is 0), centered at the GS's 2048, 2048: the registers' values and
  * addresses (FRAME_1 to TEST_1); returns the count of registers, 8. */
 s32 DefineDrawEnvironment(GsDrawEnv* env, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm)
 {
@@ -424,12 +424,12 @@ s32 DefineDrawEnvironment(GsDrawEnv* env, s16 psm, s16 w, s16 h, s16 ztest, s16 
     } else {
         env->zbuf = (u64)(s16)CountFrameBufferPages(psm, w, h) | ((u64)(zpsm & 0xF) << 24);
     }
-    /* Centre the w by h frame on the drawing area and scissor it to that frame */
+    /* Center the w by h frame on the drawing area and scissor it to that frame */
     env->xyoffsetAddr = GS_XYOFFSET_1;
-    env->xyoffset = (((u64)GS_DRAW_CENTRE - (w >> 1)) << 4) | ((((u64)GS_DRAW_CENTRE - (h >> 1)) << 4) << 32);
+    env->xyoffset = (((u64)GS_DRAW_CENTER - (w >> 1)) << 4) | ((((u64)GS_DRAW_CENTER - (h >> 1)) << 4) << 32);
     env->scissorAddr = GS_SCISSOR_1;
     env->scissor = ((u64)(w - 1) << 16) | ((u64)(h - 1) << 48);
-    /* Primitive mode from PRIM, colour clamping, and dithering for a 16-bit format */
+    /* Primitive mode from PRIM, color clamping, and dithering for a 16-bit format */
     env->prmodecontAddr = GS_PRMODECONT;
     env->prmodecont.on = 1;
     env->colclampAddr = GS_COLCLAMP;

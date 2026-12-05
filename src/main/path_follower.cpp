@@ -197,7 +197,7 @@ static inline f32 ClampFloat(f32 x, f32 lo, f32 hi)
 
 // While the player is shocked or burned (or rolls with the Electric Roll page), queues a deferred
 // draw of the matching ring (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing),
-// and tints the player's object tree record with a colour pulsing with time while he is
+// and tints the player's object tree record with a color pulsing with time while he is
 // invulnerable after a charm.
 void QueuePlayerEffectRingDraw(Player* self, RingSource* view, void* unused)
 {
@@ -675,7 +675,7 @@ void FlushOutputBuffer(OutputBuffer* self)
     self->pending = 0;
 }
 
-// Initialises the switched collider and sets the follower's defaults (wheel radius 50, max speed
+// Initializes the switched collider and sets the follower's defaults (wheel radius 50, max speed
 // 3000, side limit 1300, grip 2, three laps, its pace curve and blend ends), then resets it.
 void InitPathFollower(PathFollower* self)
 {
@@ -936,7 +936,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
             wheel->firstEmitterOwed += spinAmount * g_gameClock.dt;
         }
     }
-    // The force acts below the centre of mass: its pitching torque
+    // The force acts below the center of mass: its pitching torque
     Vec4 leverTorque;
     Vu0::Q(leverTorque) = Vu0::Cross(Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::ScalarAt(g_forceLeverDrop)), Vu0::MulX(Vu0::Q(worldAccel), Vu0::ScalarAt(self->mass)));
     ApplyColliderInverseInertia(self, &leverTorque, &worldTorque);

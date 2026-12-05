@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The small shapes many files declare for themselves: blocks of four words, vectors and
-// matrices of floats, an unaligned word and a colour. Written for this project from what
+// matrices of floats, an unaligned word and a color. Written for this project from what
 // retail's code does with them (build/swarm/st3/PLAN.md, section 6).
 //
 // The alignment is part of each shape: GCC 2.95 copies a 16-aligned block with lq/sq, a
@@ -19,10 +19,10 @@ struct __attribute__((aligned(16))) Quad16 {
 };
 
 // The coefficients of a quadratic, constant first (c.x + t * (c.y + t * c.z)): four floats,
-// 16-aligned. Its first float is a union's member, which retail's brace initialisers show: the
-// compiler puts a CLOBBER of a union member's storage before its non-zero initialiser's store,
+// 16-aligned. Its first float is a union's member, which retail's brace initializers show: the
+// compiler puts a CLOBBER of a union member's storage before its non-zero initializer's store,
 // and the scheduler orders the object's other stores around it (docs/toolchain/large-functions.md,
-// "A brace initialiser's union member is a CLOBBER": a ring's rows, the spawn block's first and
+// "A brace initializer's union member is a CLOBBER": a ring's rows, the spawn block's first and
 // last vectors, MoveEmitterEffect's two curves). What the union's other member was is not known.
 struct __attribute__((aligned(16))) Quadratic16 {
     union {
@@ -46,7 +46,7 @@ struct __attribute__((packed)) QuadP {
     u64 hi;                 // 0x08
 };
 
-// One word read and written with lwl/lwr (a colour or a key at an unaligned address).
+// One word read and written with lwl/lwr (a color or a key at an unaligned address).
 struct __attribute__((packed)) U32P {
     u32 v;                  // 0x00
 };
@@ -62,7 +62,7 @@ struct __attribute__((packed)) U64P {
     u64 v;                  // 0x00
 };
 
-// A colour, one byte per channel (g_defaultModelColor, g_binocucomBlue, g_binocucomDarkBlue and the views of them).
+// A color, one byte per channel (g_defaultModelColor, g_binocucomBlue, g_binocucomDarkBlue and the views of them).
 struct Rgba4 {
     u8 r;                   // 0x00
     u8 g;                   // 0x01
@@ -70,7 +70,7 @@ struct Rgba4 {
     u8 a;                   // 0x03
 };
 
-// A colour as its four channels or as one word (r | g << 8 | b << 16 | a << 24), built from the
+// A color as its four channels or as one word (r | g << 8 | b << 16 | a << 24), built from the
 // word.
 struct ColorWord {
     union {
@@ -81,8 +81,8 @@ struct ColorWord {
     ColorWord(u32 v) { rgba = v; }
 };
 
-// The colour a model is drawn with when it has none of its own, and the one the tints blend from:
-// 0x80101010 (placed_object_model.cpp defines it, set by its static initialiser).
+// The color a model is drawn with when it has none of its own, and the one the tints blend from:
+// 0x80101010 (placed_object_model.cpp defines it, set by its static initializer).
 extern ColorWord g_defaultModelColor;
 
 // Three floats: a point or a direction without the fourth word (24 views).

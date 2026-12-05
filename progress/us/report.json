@@ -26428,7 +26428,7 @@
      "address": "3672",
      "metadata": {
       "virtual_address": "1640416",
-      "demangled_name": "GetNeighbourFace"
+      "demangled_name": "GetNeighborFace"
      }
     },
     {
@@ -26438,7 +26438,7 @@
      "address": "3688",
      "metadata": {
       "virtual_address": "1640432",
-      "demangled_name": "GetNeighbourTriangle"
+      "demangled_name": "GetNeighborTriangle"
      }
     },
     {
@@ -41768,7 +41768,7 @@
      "address": "13568",
      "metadata": {
       "virtual_address": "2001016",
-      "demangled_name": "ConstructGreyColor"
+      "demangled_name": "ConstructGrayColor"
      }
     },
     {
@@ -41778,7 +41778,7 @@
      "address": "13624",
      "metadata": {
       "virtual_address": "2001072",
-      "demangled_name": "ConstructGreyColorAtStartup"
+      "demangled_name": "ConstructGrayColorAtStartup"
      }
     }
    ],
@@ -52441,7 +52441,7 @@
      "address": "4352",
      "metadata": {
       "virtual_address": "2145952",
-      "demangled_name": "LoadIpuQuantiserMatrix"
+      "demangled_name": "LoadIpuQuantizerMatrix"
      }
     },
     {
@@ -53051,7 +53051,7 @@
      "address": "6304",
      "metadata": {
       "virtual_address": "2160520",
-      "demangled_name": "ReadSliceQuantiser"
+      "demangled_name": "ReadSliceQuantizer"
      }
     },
     {
@@ -53131,7 +53131,7 @@
      "address": "8024",
      "metadata": {
       "virtual_address": "2162240",
-      "demangled_name": "ReadQuantiserMatrixExtension"
+      "demangled_name": "ReadQuantizerMatrixExtension"
      }
     },
     {
@@ -53271,7 +53271,7 @@
      "address": "12056",
      "metadata": {
       "virtual_address": "2166272",
-      "demangled_name": "ConvertSmallPictureColours"
+      "demangled_name": "ConvertSmallPictureColors"
      }
     },
     {
@@ -53281,7 +53281,7 @@
      "address": "12336",
      "metadata": {
       "virtual_address": "2166552",
-      "demangled_name": "ContinueColourConversionOutput"
+      "demangled_name": "ContinueColorConversionOutput"
      }
     },
     {
@@ -53291,7 +53291,7 @@
      "address": "12712",
      "metadata": {
       "virtual_address": "2166928",
-      "demangled_name": "ConvertLargePictureColours"
+      "demangled_name": "ConvertLargePictureColors"
      }
     },
     {
@@ -53301,7 +53301,7 @@
      "address": "13144",
      "metadata": {
       "virtual_address": "2167360",
-      "demangled_name": "ContinueColourConversionInput"
+      "demangled_name": "ContinueColorConversionInput"
      }
     },
     {
@@ -53311,7 +53311,7 @@
      "address": "13408",
      "metadata": {
       "virtual_address": "2167624",
-      "demangled_name": "ConvertPictureColours"
+      "demangled_name": "ConvertPictureColors"
      }
     }
    ],

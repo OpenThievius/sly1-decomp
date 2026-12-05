@@ -6,7 +6,7 @@
 #define PAL_SCREEN_TO_PROJECTION_Y 0.00426794f  // 2 / 468.6
 
 // Each control step while an object of the pool is chosen: casts the ray through the sight's
-// crosshair, aims the pool at the first collider it hits (or at the ray's far end), colours the
+// crosshair, aims the pool at the first collider it hits (or at the ray's far end), colors the
 // crosshair by what it hits and turns the pool's launcher toward the aim point.
 void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
@@ -24,7 +24,7 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         Collider** colliders;
         s32 colliderCount;
 
-        // The ray through the crosshair, from depth 10 to 80000: the centre in -1..1 screen units
+        // The ray through the crosshair, from depth 10 to 80000: the center in -1..1 screen units
         GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
         Vu0::Set(nearScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f, 1.0f - centerY * PAL_SCREEN_TO_PROJECTION_Y, 10.0f));
         Vu0::Set(farScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f, 1.0f - centerY * PAL_SCREEN_TO_PROJECTION_Y, 80000.0f));

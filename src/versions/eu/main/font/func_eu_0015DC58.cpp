@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_text_reader.h"
-// Sets a text reader up on a byte string: kind 0, the text, the default font, every colour
+// Sets a text reader up on a byte string: kind 0, the text, the default font, every color
 // 0xFF808080 and the plain flag; then rewinds it.
 void RewindTextReader(PalTextReader* self);
 PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText) : kind(0)

@@ -59,7 +59,7 @@ f32 FloatRemainderKernel(f32 x, f32 y)
     }
     diff = xBits - yBits;
     if (diff >= 0) xBits = diff;
-    /* Normalise the remainder and rebuild the float at y's exponent (a denormal when too small). */
+    /* Normalize the remainder and rebuild the float at y's exponent (a denormal when too small). */
     if (xBits == 0) return g_signedZeros[(u32)sign >> 31];
     while (xBits < 0x00800000) {
         xBits = xBits + xBits;

@@ -10,7 +10,7 @@
 // range is w[0] ^ w[5] and w[1] ^ w[7]; two blocks are the same level when w[2] ^ w[6] agree.
 struct WorldKeyBlock { u32 w[8]; };
 
-// Built at startup: its constructor is ConstructWorldLoadRequest; the compiler's initialiser and
+// Built at startup: its constructor is ConstructWorldLoadRequest; the compiler's initializer and
 // constructor for on_off_object.cpp are ConstructWorldLoadRequestGlobal and
 // ConstructWorldLoadRequestGlobalAtStartup (config/us/generated.tsv).
 struct WorldLoadRequest {

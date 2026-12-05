@@ -40,7 +40,7 @@ void DrawMessageElement(PalCopiedTextCaption* self)
         fade = self->blend;
         dropY = 0.0f;
     }
-    // the element's colour with its alpha scaled by the fade
+    // the element's color with its alpha scaled by the fade
     textColor = self->colorWord;
     ((u8*)&textColor)[3] = (u8)((f32)((u8*)&textColor)[3] * fade);
     f32 width = self->w;

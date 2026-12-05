@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's InitPointerTextCaption: a 0.9 scaled copy of its font, a grey colour and the frame font;
-// the colour and frame sit at 0x518 and 0x520 (US 0x208 and 0x210).
+// PAL's InitPointerTextCaption: a 0.9 scaled copy of its font, a gray color and the frame font;
+// the color and frame sit at 0x518 and 0x520 (US 0x208 and 0x210).
 void SetupScreenElementText(PalScreenElement* self);
 s32 IsFontLoaded(s32 k);
 
-// Sets up a caption (its init slot) with a 0.9 scaled copy of its font, a translucent grey colour
+// Sets up a caption (its init slot) with a 0.9 scaled copy of its font, a translucent gray color
 // and, once the frame font is loaded, its frame style.
 void InitPointerTextCaption(PalPointerTextCaption* self)
 {

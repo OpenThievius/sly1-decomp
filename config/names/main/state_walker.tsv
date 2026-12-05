@@ -6,7 +6,7 @@ func_001B5B58	MapCharToCode	maps one byte of a string to a 16-bit character code
 func_001B5C40	ConvertStringToCharCodes	maps each byte of a string through func_001B5B58, swaps the two bytes of the result into a 16-bit unit and ends the output with 0
 func_001B5CD8	StartCameraPositionedObject	slot 16 (start) of class 0x54: StartPlacedObject, then clears flag bits 40 and 41 and sets bit 40
 func_001B5D28	MoveObjectToCamera	slot 17 (update) of class 0x54: UpdatePlacedObject, then sets its position (slot 29) to the camera's vector at +0x40, keeping its own height unless +0x2D0 is set
-func_001B5D80	BuildFreeList	stores the stride in word 0, then chains count nodes at that stride from the base in word 1 (each node's first word points to the next) and ends the chain with 0; the two pool initialisers call it
+func_001B5D80	BuildFreeList	stores the stride in word 0, then chains count nodes at that stride from the base in word 1 (each node's first word points to the next) and ends the chain with 0; the two pool initializers call it
 func_001B5DD0	InitSlotPool	rounds the slot size up to 8, allocates size times count bytes with func_0018D500 into word 1 and chains them with BuildFreeList
 func_001B5E30	InitAlignedSlotPool	allocates size times count plus 0x30 bytes, aligns the base up to 0x40 and chains the slots with BuildFreeList
 func_001B5EA0	PopFreeSlot	takes the node at the pool's head (+8), moves the head to its next word and returns the node (0 when empty)

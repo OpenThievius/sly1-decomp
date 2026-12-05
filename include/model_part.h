@@ -52,7 +52,7 @@ struct ModelLink {
 // One strip of a part (0x50 bytes each): its bounds, its mesh record, the VU addresses and the
 // three packets the strip builders made for it, and the bones that move it.
 struct ModelStrip {
-    Vec4 pos;               // 0x00: the centre of its bounding sphere (w unused)
+    Vec4 pos;               // 0x00: the center of its bounding sphere (w unused)
     f32 radius;             // 0x10
     u32 litScale;           // 0x14: a byte of the stream; the lit builder scales it (0..255 to 0..0x7FA6) into unpack->litScale
     StripMesh* mesh;        // 0x18: its mesh record (g_animRecords); the kind picks the builder and the draw
@@ -64,7 +64,7 @@ struct ModelStrip {
     u8* addr[3];            // 0x44: the packets
 };
 
-// One morph target of a part (0x20 bytes each), drawn in the model's colour after the strips.
+// One morph target of a part (0x20 bytes each), drawn in the model's color after the strips.
 struct ModelMorph {
     u16* unpack;            // 0x00: the VU addresses its packet unpacks to (BuildMorphTargetPacket): [0] the
                             //       vectors, [2] the extra words, [4] the bone matrices, [5] the skin words

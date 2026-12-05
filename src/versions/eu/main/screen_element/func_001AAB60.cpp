@@ -10,7 +10,7 @@ void PlaceAnchoredScreenElements(PalScreenElement* self);
 
 // Works out where a screen element shows and hides: it is placed inside the 640 x 468.6 screen,
 // after the other elements it is anchored to (relation 0 to 3 is right, left, below, above them),
-// with dx and dy as margins (0 centres; negative counts from the far edge). Then sets the hidden
+// with dx and dy as margins (0 centers; negative counts from the far edge). Then sets the hidden
 // position from the side it slides in from and moves the element to match its mode.
 void PlaceScreenElement(PalScreenElement* self)
 {

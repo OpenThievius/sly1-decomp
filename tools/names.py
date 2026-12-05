@@ -22,7 +22,7 @@ of them first.
 
 `apply` rewrites the address names of named symbols to their readable names in src/, nonmatching/
 and include/ (or in the files it is given): definitions, prototypes, extern declarations, bodies,
-initialisers. It keeps the markers (INCLUDE_ASM and the others), comments, strings and #include
+initializers. It keeps the markers (INCLUDE_ASM and the others), comments, strings and #include
 lines as they are, changes a file only from the point where it has seen names.h, and reports a
 name that is also another identifier in a file instead of converting it there. It is idempotent,
 and the objects are byte for byte the same. The tools find a definition under either name

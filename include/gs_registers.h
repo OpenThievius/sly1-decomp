@@ -11,7 +11,7 @@
 // The register numbers of an A+D write.
 enum GsRegister {
     GS_PRIM = 0x00,         // the primitive type and its flags
-    GS_RGBAQ = 0x01,        // the vertex colour and q
+    GS_RGBAQ = 0x01,        // the vertex color and q
     GS_XYZ2 = 0x05,         // a vertex position without fog (that kicks a primitive)
     GS_TEX0_1 = 0x06,       // the texture: its buffer, size and format
     GS_CLAMP_1 = 0x08,      // how texture coordinates wrap
@@ -25,7 +25,7 @@ enum GsRegister {
     GS_ALPHA_2 = 0x43,
     GS_SCISSOR_2 = 0x41,
     GS_TEST_2 = 0x48,
-    GS_FOGCOL = 0x3D,       // the colour fogged primitives fade to
+    GS_FOGCOL = 0x3D,       // the color fogged primitives fade to
     GS_TEXFLUSH = 0x3F,     // any write waits for texture uploads to finish
     GS_BITBLTBUF = 0x50,    // an image transfer's source and destination buffers
     GS_TRXPOS = 0x51,       // an image transfer's source and destination corners
@@ -35,7 +35,7 @@ enum GsRegister {
     GS_XYOFFSET_1 = 0x18,   // the offset from primitive coordinates to the frame (drawing environment)
     GS_PRMODECONT = 0x1A,   // whether PRIM or PRMODE gives the primitive's attributes
     GS_DTHE = 0x45,         // dithering on or off
-    GS_COLCLAMP = 0x46,     // colours clamp (else wrap) to 0..255
+    GS_COLCLAMP = 0x46,     // colors clamp (else wrap) to 0..255
     GS_FRAME_1 = 0x4C,      // the frame buffer: base page, width (in 64 pixels), format
     GS_ZBUF_1 = 0x4E,       // the z buffer: base page, format, write mask
     GS_XYOFFSET_2 = 0x19,   // context 2's FRAME, ZBUF and XYOFFSET
@@ -45,7 +45,7 @@ enum GsRegister {
 
 // A GIF tag's register descriptors: what each word of a packed element writes.
 enum GifRegister {
-    GIF_REG_RGBAQ = 0x1,    // the vertex colour
+    GIF_REG_RGBAQ = 0x1,    // the vertex color
     GIF_REG_ST = 0x2,       // a vertex's texture coordinates s, t and q
     GIF_REG_UV = 0x3,       // a vertex's texel coordinates
     GIF_REG_XYZF2 = 0x4,    // a vertex position (that kicks a primitive)
@@ -86,7 +86,7 @@ enum GsPrimType {
     GS_PRIM_SPRITE = 6,
 };
 enum GsPrimFlag {
-    GS_PRIM_GOURAUD = 0x08,     // colours interpolated across the primitive
+    GS_PRIM_GOURAUD = 0x08,     // colors interpolated across the primitive
     GS_PRIM_TEXTURED = 0x10,    // textured by TEX0_1
     GS_PRIM_FOG = 0x20,         // fogged by the vertex's F and FOGCOL
     GS_PRIM_UV = 0x100,         // texel coordinates given as UV rather than STQ
@@ -98,7 +98,7 @@ enum GsPrimFlag {
 // SCISSOR_1: the pixels drawn, x0 to x1 and y0 to y1 inclusive.
 #define GS_SCISSOR(x0, x1, y0, y1) ((u64)(x0) | (u64)(x1) << 16 | (u64)(y0) << 32 | (u64)(y1) << 48)
 
-// ALPHA_1: colour = (A - B) * C + D, each picked from the source, the destination or zero (C
+// ALPHA_1: color = (A - B) * C + D, each picked from the source, the destination or zero (C
 // from the source's or the destination's alpha).
 enum GsBlendInput { GS_BLEND_SOURCE = 0, GS_BLEND_DEST = 1, GS_BLEND_ZERO = 2, GS_BLEND_FIX = 2 /* C only: FIX */ };
 #define GS_ALPHA(a, b, c, d) ((a) | (b) << 2 | (c) << 4 | (d) << 6)
@@ -125,7 +125,7 @@ enum GsTextureFilter { GS_FILTER_NEAREST = 0, GS_FILTER_LINEAR = 1 };
 #define GS_TEX1_LCM_FIXED 0x1      // the level of detail from K alone
 
 // TEX0_1: the texture's base block, width (in 64 pixels), pixel format, log2 size, whether its
-// alpha is used and how it combines with the vertex colour.
+// alpha is used and how it combines with the vertex color.
 // (GS_PSMT8 and GS_PSMT4 index a palette; GS_PSMZ32 is a z buffer's.)
 enum GsPixelFormat { GS_PSMCT32 = 0, GS_PSMT8 = 0x13, GS_PSMT4 = 0x14, GS_PSMZ32 = 0x30 };
 // FRAME_n: the frame buffer's base page (2048 words) and width in 64 pixels.
@@ -144,7 +144,7 @@ enum GsTextureFunction { GS_TFX_MODULATE = 0, GS_TFX_DECAL = 1 };
 enum GsTransferDirection { GS_TRXDIR_HOST_TO_LOCAL = 0 };
 
 // The GS's privileged registers, written by the EE directly (the display, not drawing).
-#define GS_DRAW_CENTRE 0x800        // primitive coordinates 2048, 2048 are the drawing area's centre
+#define GS_DRAW_CENTER 0x800        // primitive coordinates 2048, 2048 are the drawing area's center
 #define GS_VIDEO_MODE_NTSC 2        // ResetGs's video modes
 #define GS_VIDEO_MODE_PAL 3
 #define GS_RESET_FULL 0             // ResetGs's mode that resets the GS
@@ -157,7 +157,7 @@ enum GsTransferDirection { GS_TRXDIR_HOST_TO_LOCAL = 0 };
 #define GS_REG_DISPFB2 0x12000090   // read circuit 2's frame buffer
 #define GS_REG_DISPLAY2 0x120000A0  // read circuit 2's position and size on the screen
 #define GS_REG_EXTDATA 0x120000C0   // the feedback write's source area
-#define GS_REG_BGCOLOR 0x120000E0   // the background colour behind both circuits
+#define GS_REG_BGCOLOR 0x120000E0   // the background color behind both circuits
 #define GS_REG_CSR 0x12001000       // the GS's control and status register
 #define GS_CSR_FINISH 0x2           // FINISH: set once a FINISH write's drawing is done; a write clears it
 #define GS_CSR_FIELD_SHIFT 13       // bit 13: the field being shown (1 odd)

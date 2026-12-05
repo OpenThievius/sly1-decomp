@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: the reticle's fields lie 0x310 later (aim at 0x580, icon 0x594, fade 0x598) and the
-// screen is 640 by 468.6 (scale 0.5463, centre 234.3 and 1920).
+// screen is 640 by 468.6 (scale 0.5463, center 234.3 and 1920).
 
 // Draws the reticle (each frame): its alpha eases toward 1 while menus and fades are clear and
 // toward 0 otherwise (at once when the camera snaps); while visible it sends the icon's texture

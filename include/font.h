@@ -95,7 +95,7 @@ struct FontBase {
     virtual void Begin(Vec4U* clip, PacketWriter* writer);
     // Continues a run in this font after the text changed font.
     virtual void Flush(PacketWriter* writer) = 0;
-    // Draws the character c at x, y in the colour; returns its advance.
+    // Draws the character c at x, y in the color; returns its advance.
     virtual f32 Draw(f32 x, f32 y, s32 c, u32 color, PacketWriter* writer) = 0;
     // Ends a run: the full screen again when it had a clip rectangle.
     virtual void End(Vec4U* clip, PacketWriter* writer);

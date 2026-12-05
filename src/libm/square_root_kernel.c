@@ -26,7 +26,7 @@ f32 SquareRootKernel(f32 x)
         if (bits < 0)
             return (x - x) / (x - x);
     }
-    /* Normalise a denormal, then make the exponent even by doubling the mantissa, so that the root
+    /* Normalize a denormal, then make the exponent even by doubling the mantissa, so that the root
      * halves it exactly. */
     exponent = bits >> FLOAT_MANTISSA_BITS;
     if (exponent == 0) {

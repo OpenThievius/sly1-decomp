@@ -31,7 +31,7 @@ s32 PeekIpuBits(MpegDecoder* self, s32 count);
 void SkipIpuBits(MpegDecoder* self, u32 count);
 u32 ReadIpuBits(MpegDecoder* self, s32 count);
 void FindNextStartCode(MpegDecoder* self);
-s32 ReadSliceQuantiser(MpegDecoder* self);
+s32 ReadSliceQuantizer(MpegDecoder* self);
 s32 ParseMpegHeaders(MpegDecoder* self);
 void ReadPictureHeader(MpegDecoder* self);
 void ReadExtensionsAndUserData(MpegDecoder* self);
@@ -39,7 +39,7 @@ void ReadPictureCodingExtension(MpegDecoder* self);
 void SkipExtraInformation(MpegDecoder* self);
 s32 UpdatePictureOrder(MpegDecoder* self, s32 temporalReference);
 void ReadGroupOfPicturesHeader(MpegDecoder* self);
-void ReadQuantiserMatrixExtension(MpegDecoder *self);
+void ReadQuantizerMatrixExtension(MpegDecoder *self);
 void ReadPictureDisplayExtension(MpegDecoder* self);
 void ReadCopyrightExtension(MpegDecoder* self);
 s32 DecodePictureData(MpegDecoder* self);
@@ -53,10 +53,10 @@ void OutputFramePicture(MpegDecoder* self, MpegPicture* picture, s32 pictureNumb
 void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* second, s32 pictureNumber);
 void StartBlockChainToScratchpad(MpegDecoder* self);
 void StartIpuOutputDma(u32 address, s32 size);
-void ConvertSmallPictureColours(MpegDecoder* self, u32 output, u32 macroblocks);
-s32 ContinueColourConversionOutput(s32 channel, void* context);
-void ConvertLargePictureColours(MpegDecoder* self, s32 output, s32 macroblocks);
-s32 ContinueColourConversionInput(s32 unusedChannel, void* context);
-void ConvertPictureColours(MpegDecoder* self, MpegPicture* picture);
+void ConvertSmallPictureColors(MpegDecoder* self, u32 output, u32 macroblocks);
+s32 ContinueColorConversionOutput(s32 channel, void* context);
+void ConvertLargePictureColors(MpegDecoder* self, s32 output, s32 macroblocks);
+s32 ContinueColorConversionInput(s32 unusedChannel, void* context);
+void ConvertPictureColors(MpegDecoder* self, MpegPicture* picture);
 
 #endif

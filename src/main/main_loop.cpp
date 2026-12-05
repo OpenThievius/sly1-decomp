@@ -81,7 +81,7 @@ enum LightGroupFlag {
 
 #define IOP_MODULE_COUNT 6
 #define STARTUP_INITIALIZER_COUNT 29
-// RunStartupInitializers' progress bar starts after the first three initialisers (placed objects,
+// RunStartupInitializers' progress bar starts after the first three initializers (placed objects,
 // heap, DMA: what it needs to draw [inference]).
 #define STARTUP_FIRST_SHOWN 3
 // The screen owner the startup holds [inference: SetScreenOwner's codes are not named elsewhere].
@@ -115,7 +115,7 @@ struct LightObject : SortKeyedObject {
 // the kind that picks the VU0 test.
 struct LightGroup { void** lights; s32 count; s32 flags; u16 kind; s16 firstSlot; };
 
-// RunStartupInitializers's locals: the load progress record and the four colours InitLoadProgress
+// RunStartupInitializers's locals: the load progress record and the four colors InitLoadProgress
 // takes, each in a quadword of the frame.
 struct ProgressColorSlot { u32 rgb; u8 pad04[0x10 - 0x04]; };
 struct ProgressFrame {
@@ -307,7 +307,7 @@ void UploadLightVolumes(World* world)
 // skipMask is left out, and the mask of a group is read when the next one is set up, or
 // after the last. Writes up to maxLights lights, their number, and how many have the flag
 // bit 0 (LIGHT_GROUP_STATIC); returns the highest mode among them (at least 1 when the world's lightingParamA is set).
-s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
+s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
                   LightObject** out)
 {
     u32 keepOut = ~skipMask;
@@ -316,7 +316,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 ski
     LightGroup* previous = 0;
     u32 mask;
     s32 strongest = world->lightingParamA != 0.0f;
-    Vec4 sphere = *centre;
+    Vec4 sphere = *center;
     sphere.w = radius;
     Vu0::LoadVf<31>(&sphere);
     for (s32 i = 0; i < g_lightGroupCount + 1; i++) {
@@ -366,7 +366,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 ski
     return strongest;
 }
 
-// Initialises the pose source with an aim range of 800, four constant vectors and the near and far
+// Initializes the pose source with an aim range of 800, four constant vectors and the near and far
 // keys at 1 and -1.
 void InitAim(AimAttachment* self, PlacedObject* owner)
 {
@@ -459,13 +459,13 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
     BuildYawPitchMatrix(angles[0], angles[1], rot);
 }
 
-// The game's top-level loop; never returns. After the constructors and startup initialisers, each
+// The game's top-level loop; never returns. After the constructors and startup initializers, each
 // frame it plays queued movies, runs a pending world load, updates pad, memory card and element
 // stack and, while a world exists, advances the clock, updates the camera, runs the world's frame
 // lists and deferred requests, draws the screen elements and submits the frame.
 extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
 {
-    // Start-up: constructors, arguments, then the startup initialisers.
+    // Start-up: constructors, arguments, then the startup initializers.
     RunConstructorsOnce();
     g_mainArgumentCount = argumentCount;
     g_mainArguments = arguments;
@@ -507,9 +507,9 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
     }
 }
 
-// Boot-time IOP setup: builds the path of the IOP image ("ioprp243.img"), initialises the remote
+// Boot-time IOP setup: builds the path of the IOP image ("ioprp243.img"), initializes the remote
 // calls and the disc library (hanging forever if the disc is not ready), resets the IOP with that
-// image and waits for it, initialises them again, then loads the six IOP modules named in
+// image and waits for it, initializes them again, then loads the six IOP modules named in
 // g_iopModuleNames, retrying each until it loads.
 void LoadIopModules()
 {
@@ -547,7 +547,7 @@ void LoadIopModules()
     }
 }
 
-// A startup initialiser: sends the VU0 program chain on the VIF0 DMA channel (with CHCR's tag
+// A startup initializer: sends the VU0 program chain on the VIF0 DMA channel (with CHCR's tag
 // transfer on, so the chain's tags carry the VIF codes that load the microprograms) and waits for
 // it to finish.
 void SendVif0StartupPacket(void)
@@ -559,7 +559,7 @@ void SendVif0StartupPacket(void)
     g_vif0Channel->chcr &= ~DMA_CHCR_TTE;
 }
 
-// A startup initialiser: the same for the VU1 program chain on the VIF1 DMA channel.
+// A startup initializer: the same for the VU1 program chain on the VIF1 DMA channel.
 void SendVif1StartupPacket()
 {
     g_vif1Channel->chcr |= DMA_CHCR_TTE;
@@ -569,7 +569,7 @@ void SendVif1StartupPacket()
     g_vif1Channel->chcr &= ~DMA_CHCR_TTE;
 }
 
-// Runs the table of 29 startup initialisers in order behind a load-progress bar: from the fourth one
+// Runs the table of 29 startup initializers in order behind a load-progress bar: from the fourth one
 // on, the bar is updated before each call with the steps left (from 26 down), then set to 0 and
 // ended. Holds screen owner 1 while it runs. RunMainLoop calls it once at boot.
 void RunStartupInitializers(void)
@@ -578,7 +578,7 @@ void RunStartupInitializers(void)
     u32 i;
     s32 stepsLeft;
 
-    // The progress bar's colours (red lowest): the part done blue, the rest grey, then yellow
+    // The progress bar's colors (red lowest): the part done blue, the rest gray, then yellow
     // and red as updates stall.
     frame.barColor.rgb = 0x7F0000;
     frame.color0.rgb = 0x3F3F3F;
@@ -588,7 +588,7 @@ void RunStartupInitializers(void)
     stepsLeft = STARTUP_INITIALIZER_COUNT - STARTUP_FIRST_SHOWN;
     SetScreenOwner(SCREEN_OWNER_STARTUP);
     BeginLoadProgress(&frame.progress);
-    // Run each initialiser, the progress bar counting down from the fourth one on.
+    // Run each initializer, the progress bar counting down from the fourth one on.
     i = 0;
     do {
         if ((s32)i >= STARTUP_FIRST_SHOWN) {

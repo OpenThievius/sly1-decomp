@@ -458,7 +458,7 @@ void SamplePathCurveAtLength(PathCurve* self, f32 length, Vec4* pos, Vec4* tan)
 
 // Draws one segment of the path curve (slot 3) as a line from point idx to the next one (the
 // first one, when wrap is set, for the last; otherwise nothing), with the points transformed by
-// matrix, in the colour at color.
+// matrix, in the color at color.
 void DrawPathCurveSegment(PathCurve* self, s32 idx, Quad16* matrix, u8* camera, void* color, s32 depthTest)
 {
     Quad16 from;
@@ -592,7 +592,7 @@ void SampleSplineSegment(SplinePathCurve* self, s32 segment)
 }
 
 // Evaluates the spline path at the time given (kind 1's slot 1): finds its segment, evaluates the
-// Hermite segment between its points and tangents (outputs to pos), and writes the normalised
+// Hermite segment between its points and tangents (outputs to pos), and writes the normalized
 // direction (the x axis if zero) to dir if given.
 void SampleSplinePathAtTime(SplinePathCurve* self, f32 time, Vec4* pos, Vec4* dir)
 {
@@ -617,7 +617,7 @@ void SampleSplinePathAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4
 }
 
 // Draws the segment from key idx to the next (kind 1's slot 3) as a curve through matrix: its two
-// points and their tangents, drawn in the colour at colorPtr. The last key starts no segment.
+// points and their tangents, drawn in the color at colorPtr. The last key starts no segment.
 void DrawSplinePathSegment(SplinePathCurve* self, s32 idx, Quad16* matrix, u8* camera, void* colorPtr)
 {
     Vec4 from;

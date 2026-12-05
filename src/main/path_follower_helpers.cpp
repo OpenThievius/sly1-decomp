@@ -160,7 +160,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 BuildAxisAngleMatrix(&g_unitZVector, tilt, &tiltRotation);
                 MulRotation(&rotation, tiltRotation, rotation);
                 TransformPointBetweenFrames(0, self, &slot->contactPoint, &spawn.pos);
-                // The start: the contact moved up to the wheel's centre and back down along the
+                // The start: the contact moved up to the wheel's center and back down along the
                 // turned axis, so the particle leaves the rim. The offset is the wheel's radius,
                 // front or rear.
                 if (isFront) {
@@ -329,7 +329,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
 // Per-frame update of the follower's engine sound (when its sound is playing): eases a speed value
 // toward the target speed (as a 0..1 fraction of g_followerSoundSpeedScale) and derives the two
 // engine sounds' pitch and volume from it and from how much of the velocity is along the
-// follower's forward axis, then the tyres' slide sound from its sideways drift. Each curve is a
+// follower's forward axis, then the tires' slide sound from its sideways drift. Each curve is a
 // quadratic of the mix, clamped to its limits.
 void UpdatePathFollowerSound(PathFollower* self, f32 dt)
 {

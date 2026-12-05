@@ -48,7 +48,7 @@ statement or self-assignment than its start, or with a local that is never read,
 local; the unit tests (tests/test_tsearch.py) run the whole library over the near misses and
 check that none does. Dependences are judged on the text (a local by name; memory by field name,
 a global by name, anything through `*` or a call as everything), which is conservative about
-memory and blind to aliasing by type: an EXACT candidate is retail's bytes whatever the judgement,
+memory and blind to aliasing by type: an EXACT candidate is retail's bytes whatever the judgment,
 and is a match only once tools/check.py and tools/build.py say so. Read each before landing it.
 
 --beam 0 keeps every code a step reaches (through its first two texts): the closure of the
@@ -251,7 +251,7 @@ class ExprParser:
         return tok.text in ("(", "-", "+", "!", "~", "*", "&", "++", "--")
 
     def type_ahead(self, j, close=None):
-        """Whether tokens j..close (a parenthesised group) name a type."""
+        """Whether tokens j..close (a parenthesized group) name a type."""
         if close is None:
             close = self.u.match(j - 1)
         words = self.t[j:close]
@@ -1217,7 +1217,7 @@ def t_compound(ctx):
 
 
 def t_operands(ctx):
-    """Commuted operands of + * & | ^ == != (both free of side effects; parenthesised as needed),
+    """Commuted operands of + * & | ^ == != (both free of side effects; parenthesized as needed),
     a comparison written the other way round (a < b as b > a)."""
     u = ctx.u
     seen = set()
@@ -1310,8 +1310,8 @@ def _top_insert(u):
 
 
 def t_decls(ctx):
-    """A declaration hoisted to the top of the function (its initialiser left as an assignment
-    in place), or to the top of its block; a declaration without initialiser sunk into its first
+    """A declaration hoisted to the top of the function (its initializer left as an assignment
+    in place), or to the top of its block; a declaration without initializer sunk into its first
     assignment; a for loop's own declaration hoisted out."""
     u = ctx.u
     names = [st.p["name"] for st in u.decls if st.kind == "decl"] + [p[2] for p in u.params]
@@ -1836,7 +1836,7 @@ def t_arguments(ctx):
                     break
             if not ok:
                 continue
-            # The use statement itself may write what the initialiser reads before the use: only
+            # The use statement itself may write what the initializer reads before the use: only
             # when it is a single expression whose own writes are disjoint, or a simple statement.
             if items[j].kind not in ("expr", "decl", "return", "if", "switch", "while", "for"):
                 continue
@@ -2301,7 +2301,7 @@ LOOSE_BEFORE = ASSIGN | {"(", ",", "return"}
 
 
 def _canon(ty):
-    """A type's text without qualifiers, float and int written f32 and s32, spaces normalised."""
+    """A type's text without qualifiers, float and int written f32 and s32, spaces normalized."""
     words = [w for w in ty.replace("*", " * ").replace("&", " & ").split()
              if w not in ("const", "static", "extern", "volatile", "register", "inline")]
     return " ".join(CANON_TYPE.get(w, w) for w in words).replace(" *", "*").replace(" &", "&")
@@ -2368,7 +2368,7 @@ def _written_through(u, i):
 
 def _constants(u):
     """The maximal constant subexpressions of the function: the float ones, and the integer ones
-    (but 0) that are an operand of arithmetic or a comparison, an assignment's or initialiser's
+    (but 0) that are an operand of arithmetic or a comparison, an assignment's or initializer's
     value, a return's or a call's argument; not a shift count, a mask, an index, a case label, a
     template's or an upper-case macro's argument."""
     out, seen = [], set()
@@ -2891,7 +2891,7 @@ def _decl_uses(u):
 
 
 def _decl_as_assignment(u, d, name):
-    """The edit that turns a declaration into an assignment of its initialiser to `name` (or
+    """The edit that turns a declaration into an assignment of its initializer to `name` (or
     removes it when it has none); a for loop's own declaration stays in the loop's head."""
     in_for = u.toks[d.e - 1].text != ";"
     if d.p["init"]:
@@ -3096,7 +3096,7 @@ def _test_out_of_arms(ctx, u, st):
 
 def _switch_groups(u, sw):
     """A switch's arms as [(first item, end item)] of its body, or None when an arm falls through
-    or the body is not a list of labelled arms."""
+    or the body is not a list of labeled arms."""
     if sw.p["body"].kind != "block":
         return None
     items = sw.p["body"].p["items"]

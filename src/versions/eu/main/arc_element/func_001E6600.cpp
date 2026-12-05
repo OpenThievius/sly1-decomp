@@ -4,7 +4,7 @@
 // radius is 63.152542 and the screen's y maps by 0.5462963 and 1920.
 
 // Writes the arc's points (DrawArcTickPacket): a quad from the arc's edge to each shown point,
-// its colour taken from the point's own toward grey by its level, then sparkle dots scattered at
+// its color taken from the point's own toward gray by its level, then sparkle dots scattered at
 // random over each point's span, more the brighter the point.
 void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
 {
@@ -16,7 +16,7 @@ void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
     f32 centerX = self->x + self->edgeFrom;
     f32 centerY = self->y + PAL_ARC_RADIUS;
     f32 edgeX = self->x + self->edgeTo;
-    // A blended strip quad from the edge to each point: its colour, then four corners
+    // A blended strip quad from the edge to each point: its color, then four corners
     BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
     for (s32 i = first; i < last; i++) {
         SparklePoint* point = &self->pts[i];
@@ -27,7 +27,7 @@ void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
         Rgba4 color;
         {
             Rgba4 from = *(Rgba4*)&point->colorB;
-            Rgba4 to = *(Rgba4*)g_arcGreyColor;
+            Rgba4 to = *(Rgba4*)g_arcGrayColor;
             f32 amount = point->level;
             Rgba4 mixed;
             mixed.r = ColorLerp::Of(from.r, to.r, amount);

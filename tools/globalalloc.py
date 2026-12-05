@@ -265,7 +265,7 @@ def parse_lreg(text):
             chain.append(int(sx[1]))
             kinds[int(sx[1])] = regalloc.head(sx)
             if regalloc.head(sx) in ("insn", "jump_insn", "call_insn") and len(sx) > 4:
-                # after the pattern: the insn code, `{name}` when recognised, LOG_LINKS,
+                # after the pattern: the insn code, `{name}` when recognized, LOG_LINKS,
                 # REG_NOTES and, for a call, CALL_INSN_FUNCTION_USAGE
                 rest = [x for x in sx[5:] if isinstance(x, list) or x == "nil"]
                 notes = rest[1] if len(rest) > 1 else None

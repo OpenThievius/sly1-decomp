@@ -13,7 +13,7 @@ void DrawHintGlyphElement(PalHintGlyphElement* self)
 {
     PalTextBoxLayout layout;
     Quad4 color;
-    s32 grey = (s32)TEXT_COLOR_NO_TINT;
+    s32 gray = (s32)TEXT_COLOR_NO_TINT;
     DrawScreenElementText(self);
     f32 pulse = Cosine(WrapAngle(g_elapsedTime * 8.0f)) * 0.5f + 0.5f;
     Font* font = GetFontById(FONT_ID_ICONS);
@@ -23,7 +23,7 @@ void DrawHintGlyphElement(PalHintGlyphElement* self)
     f32 height = (f32)font->height * font->sy;
     layout.Pos(self->x + 2.0f + self->w * 0.5f - width * 0.5f, self->y + 14.0f + self->h * 0.5f - height * 0.5f);
     layout.Size(width, height);
-    color.w[0] = grey;
+    color.w[0] = gray;
     layout.Color(color.w);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);

@@ -3,7 +3,7 @@
 // PAL: the sprite is at 0x58C (US 0x27C).
 
 // Class slot SetupText of the arcs: makes the arc's sprite, a cone volume (class 0x51) in mode 1
-// with the shared cone volume colour, angles and levels and the arcs' range, kept out of the world
+// with the shared cone volume color, angles and levels and the arcs' range, kept out of the world
 // until the arc shows it.
 void CreateArcSprite(PalHeldItemSparkle* self)
 {

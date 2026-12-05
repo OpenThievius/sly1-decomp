@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x1C1190 to 0x1C29E8 (its .rodata from 0x24D3C0, its .data from 0x2748F0): the
 // script entries and object properties (their jump tables are its .rodata), and the scratchpad
-// transfers with the static initialiser that builds them (ConstructScratchpadTransfers, its _GLOBAL_$I$
+// transfers with the static initializer that builds them (ConstructScratchpadTransfers, its _GLOBAL_$I$
 // ConstructScratchpadTransfersAtStartup in retail's constructor list). It ends at an exact edge. Its start is NOT proved
 // by retail: the cut at 0x1C1190 follows the change of role, inside the range retail's .rodata
 // allows (sound_system.cpp says why: from 0x1C10D8 to 0x1C15D8), and its two families could be
@@ -109,7 +109,7 @@ ScriptValue EvalScriptExpression(ScriptValueNode* expr, ScriptScope* scope);
 ScriptValue EvalScriptEntry(s32 index, World* ctx);
 
 // Transfer index's record, cleared, with its tags read uncached and its first tag's scratchpad
-// address (each transfer has half the scratchpad): the static initialiser
+// address (each transfer has half the scratchpad): the static initializer
 // (ConstructScratchpadTransfers) builds the two in a temporary and copies each into g_sprTransfers.
 static inline SprTransfer MakeSprTransfer(s32 index)
 {

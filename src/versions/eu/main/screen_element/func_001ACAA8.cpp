@@ -39,12 +39,12 @@ void DrawSlidingGlyphElement(PalScreenElement* self)
     progress = ClampFloatSelect::Of(self->blend / (1.0f / (f32)length), 0.0f, 1.0f);
     rest = 1.0f - progress;
     if (self->frame != 0) {
-        s32 grey = 0xFF808080;
+        s32 gray = 0xFF808080;
         f32 width = shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w;
         f32 height = self->h;
         layout.Pos(shownX * progress + hiddenX * rest, self->y);
         layout.Size(width, height);
-        layout.Color(grey);
+        layout.Color(gray);
         layout.SetHorizontalAlign(0);
         layout.SetVerticalAlign(0);
         SetTextLayoutVerticalPlacement(&layout, 0);

@@ -185,7 +185,7 @@ f32 g_nitroProbeOffset[4] = { 0.0f, 0.0f, 200.0f, 0.0f };
 f32 g_nitroPushScale = 0.75f;
 f32 g_nitroSoundPitch = -1.0f;
 
-// Initialises the collider with a scale of 100.
+// Initializes the collider with a scale of 100.
 void InitScaledOffsetObject(ScaledOffsetObject* self)
 {
     InitCollider(self);
@@ -208,7 +208,7 @@ void StartScaledOffsetObject(ScaledOffsetObject* self)
 }
 
 // Pushes one end of a contact out along the cross product of the object's second axis and the
-// contact normal by the scale, normalised; does nothing when that vector is almost zero.
+// contact normal by the scale, normalized; does nothing when that vector is almost zero.
 void ResolveScaledOffsetContact(ScaledOffsetObject* self, BodyContact* contact, s32 end)
 {
     Vec4 push;
@@ -250,7 +250,7 @@ void ApplyScaledOffset(ScaledOffsetObject* self)
     }
 }
 
-// Initialises the placed object, adds the pickup to the world's pickup list (0x1C54), takes a flag
+// Initializes the placed object, adds the pickup to the world's pickup list (0x1C54), takes a flag
 // table index for it and sets the defaults: initially at rest, count rate 30, tint 0x10,
 // collectible.
 void InitPickup(Pickup* self)
@@ -959,7 +959,7 @@ void SetPickupState(Pickup* self, s32 state)
     }
 }
 
-// Initialises a coin: its radii, speeds and retention factors, and a dropped coin's life of 8 to
+// Initializes a coin: its radii, speeds and retention factors, and a dropped coin's life of 8 to
 // 10 seconds.
 void InitCoinPickup(CoinPickup* self)
 {
@@ -1132,7 +1132,7 @@ void SetCoinPickupState(CoinPickup* self, s32 mode)
     }
 }
 
-// Initialises a lucky charm pickup: its radii, speeds and retention factors.
+// Initializes a lucky charm pickup: its radii, speeds and retention factors.
 void InitLuckyCharmPickup(LuckyCharmPickup* self)
 {
     InitPickup(self);
@@ -1163,7 +1163,7 @@ void SetLuckyCharmPickupState(LuckyCharmPickup* self, s32 state)
     SetPickupState(self, state);
 }
 
-// Initialises a treasure key: its radii, speeds and retention factors; it starts gone when the
+// Initializes a treasure key: its radii, speeds and retention factors; it starts gone when the
 // level's key is already found.
 void InitTreasureKey(TreasureKey* self)
 {
@@ -1211,7 +1211,7 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
     SetPickupState(self, state);
 }
 
-// Initialises the Master Thief Sprint's hourglass: its radii, speeds and retention factors; it starts
+// Initializes the Master Thief Sprint's hourglass: its radii, speeds and retention factors; it starts
 // gone unless the sprint caption is active (g_timerCaptionActive, SprintCaption::active: a sprint can be
 // started).
 void InitSprintHourglass(SprintHourglass* self)
@@ -1394,7 +1394,7 @@ void RemoveLuckyCharmPickups(World* world)
     } while (pickup != 0);
 }
 
-// Initialises an extra life: its radii, speeds and retention factors, and a dropped life's life of
+// Initializes an extra life: its radii, speeds and retention factors, and a dropped life's life of
 // 4 to 6 seconds.
 void InitExtraLifePickup(ExtraLifePickup* self)
 {
@@ -1498,7 +1498,7 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 mode)
     SetPickupState(self, mode);
 }
 
-// Initialises a nitro: a pickup Sly on foot cannot collect.
+// Initializes a nitro: a pickup Sly on foot cannot collect.
 void InitNitroPickup(NitroPickup* self)
 {
     InitPickup(self);

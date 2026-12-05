@@ -6,7 +6,7 @@ func_00169D20	RegisterTargetCurve	class 0x6F slot 6: RegisterObject, then append
 func_00169D58	UnregisterTargetCurve	class 0x6F slot 7: UnregisterObject, then removes it from the list D_002626E8
 func_00169D90	PostLoadTargetCurve	class 0x6F at table offset 0x4C: when targetId is not -1 finds that object with func_0015A448, stores it in target and clears its 0x398 word
 func_00169DD8	CopyTargetCurve	class 0x6F slot 9: saves the 8 bytes at +0x38, calls CopyObjectData and restores them
-func_00169E20	PlaceOnTargetCurve	samples the target curve's track (+0x34, through its slot 1) at a length and converts the point and direction to world space through the curve's owner (+0x18, func_00128018, func_001280C0), with the heading from ArctangentOfRatio; CopyTargetCurve's neighbour FindTargetCurveLengthNearCollider and ComputeTargetArc call it
+func_00169E20	PlaceOnTargetCurve	samples the target curve's track (+0x34, through its slot 1) at a length and converts the point and direction to world space through the curve's owner (+0x18, func_00128018, func_001280C0), with the heading from ArctangentOfRatio; CopyTargetCurve's neighbor FindTargetCurveLengthNearCollider and ComputeTargetArc call it
 func_00169FC0	FindTargetCurveLengthNearCollider	projects the active switched collider's position onto the target curve's track through its slot 10, keeps the result 30 inside the track's ends unless it wraps, places the target there (func_00169E20) and returns it (func_001CFFD0 calls it)
 func_0016A100	InitTargetPoint	class 0x7F slot 0: InitObject, then targetId = -1, f68 = 1 and f70 = the largest float
 func_0016A140	RegisterTargetPoint	class 0x7F slot 6: RegisterObject, then appends the object to the list D_002626F8

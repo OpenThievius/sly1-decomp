@@ -33,7 +33,7 @@
 #define IPU_CTRL_IDP_SHIFT 16               // bits 16-17: the intra DC precision
 #define IPU_CTRL_IVF_SHIFT 20               // bit 20: the intra VLC format
 #define IPU_CTRL_AS_SHIFT 21                // bit 21: the alternate scan
-#define IPU_CTRL_QST_SHIFT 22               // bit 22: the quantiser scale type
+#define IPU_CTRL_QST_SHIFT 22               // bit 22: the quantizer scale type
 #define IPU_CTRL_MP1_SHIFT 23               // bit 23: MPEG-1 bit stream
 #define IPU_CTRL_PCT_SHIFT 24               // bits 24-26: the picture coding type
 #define IPU_CTRL_RST 0x40000000             // a write resets the IPU
@@ -44,16 +44,16 @@
 #define IPU_COMMAND_BDEC 0x20000000         // decode a macroblock's blocks
 #define IPU_COMMAND_VDEC 0x30000000         // decode a variable-length code
 #define IPU_COMMAND_FDEC 0x40000000         // read fixed-length bits (the operand: how many to skip)
-#define IPU_COMMAND_SETIQ 0x50000000        // load the intra quantiser matrix from the stream
-#define IPU_COMMAND_SETVQ 0x60000000        // load the colour table (VQ CLUT) from the stream
-#define IPU_COMMAND_CSC 0x70000000          // convert macroblocks' colours (the operand: how many)
+#define IPU_COMMAND_SETIQ 0x50000000        // load the intra quantizer matrix from the stream
+#define IPU_COMMAND_SETVQ 0x60000000        // load the color table (VQ CLUT) from the stream
+#define IPU_COMMAND_CSC 0x70000000          // convert macroblocks' colors (the operand: how many)
 #define IPU_COMMAND_SETTH 0x90000000        // set the transparency thresholds (the operand)
 #define IPU_COMMAND_SHIFT 28                // the command code's position
 #define IPU_SETIQ_NON_INTRA 0x08000000      // SETIQ loads the non-intra matrix instead
 #define IPU_BDEC_INTRA_SHIFT 27             // BDEC: an intra macroblock
 #define IPU_BDEC_DC_RESET_SHIFT 26          // BDEC: reset the DC predictors
 #define IPU_BDEC_FIELD_DCT_SHIFT 25         // BDEC: field DCT
-#define IPU_BDEC_QUANTISER_SHIFT 16         // BDEC: the quantiser scale code
+#define IPU_BDEC_QUANTIZER_SHIFT 16         // BDEC: the quantizer scale code
 #define IPU_VDEC_TABLE_SHIFT 26             // VDEC: which table
 
 // The tables of VDEC.

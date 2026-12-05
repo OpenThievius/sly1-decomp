@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The constructor list g_constructorList that RunConstructorsOnce walks: its count (0x12), the static
-// initialisers of the files that have one (their _GLOBAL_$I$ functions), then a zero; after it,
+// initializers of the files that have one (their _GLOBAL_$I$ functions), then a zero; after it,
 // in the same run of words, the destructor list (its count, 3, the three exit functions, a zero)
 // and the count of the frame information list (6), whose six objects g_frameInfoList lists, ending in
 // a zero, to the end of .data. g_destructorFunctions, the destructor list's first function, is a label inside
@@ -36,7 +36,7 @@ void* g_constructorList[26] = {
     (void*)ConstructCameraStaticColorAtStartup, (void*)ResetPacketWriters, (void*)ConstructDefaultRgbaColorAtStartup, (void*)ConstructBoxStylesAtStartup,
     (void*)ConstructTriangleGroupColorsAtStartup, (void*)ConstructMovieRingSinkAtStartup, (void*)ConstructSwitchedColliderDefaultsAtStartup, (void*)ConstructMenuBoxStyleAtStartup,
     (void*)ConstructScreenTextStylesAtStartup, (void*)ConstructScratchpadTransfersAtStartup, (void*)ConstructBestTimeTextStyleAtStartup, (void*)ConstructWorldLoadRequestGlobalAtStartup,
-    (void*)ConstructGreyColorAtStartup, (void*)ConstructWarpTextStyleGlobalsAtStartup, (void*)RegisterProgramFrameInfo, 0,
+    (void*)ConstructGrayColorAtStartup, (void*)ConstructWarpTextStyleGlobalsAtStartup, (void*)RegisterProgramFrameInfo, 0,
     (void*)3, (void*)DestroyScriptMachineStaticsAtExit, (void*)DestroyValuePoolsAtExit, (void*)ReleaseProgramFrameInfo, 0,
     (void*)6
 };

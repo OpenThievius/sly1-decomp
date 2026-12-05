@@ -497,7 +497,7 @@ s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radixArg)
     return count;
 }
 
-// Writes one integer conversion into the sink, honouring the spec: sign (d, i), the alternate
+// Writes one integer conversion into the sink, honoring the spec: sign (d, i), the alternate
 // prefix (0b, 0, 0x), precision as minimum digits, width with left, zero or space padding, upper
 // case, and the case of a zero value with an explicit precision of zero printing nothing.
 void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)

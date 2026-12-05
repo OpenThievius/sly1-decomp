@@ -101,7 +101,7 @@ The threshold work is in docs/toolchain/loops.md, "A threshold of 94" and
 cc1plus does not expand macros or fix hazards; it leaves both to the
 assembler, so the choice of assembler shows in the bytes. Compiled C is fed to
 `ee/bin/as.exe`, which is what the compiler driver calls, with the driver's
-options (`-G0 -O2`). Its behaviour:
+options (`-G0 -O2`). Its behavior:
 
 - It turns `move` into `daddu`, like retail. A current GNU as emits `or`.
 - It puts no `nop` after `mtc1` before the register's use (`li.s`,
@@ -472,7 +472,7 @@ walls are at the end.
 - **Frame-address parameters of an inline layout helper** produce a new
   `addiu` at every call and take the buffer from a spill slot (PAL func_001316E8
   "Integration: an inline function's parameters and results"; func_00134B48).
-- **A constant argument that is not an immediate** (a colour literal) makes
+- **A constant argument that is not an immediate** (a color literal) makes
   try_constants keep the inline frame's base pseudo, and CSE then holds it in a
   saved register. Pass a variable (func_001366A0 "One layout helper for three
   layouts"). In the same section: a pointer argument to an inline
@@ -500,11 +500,11 @@ walls are at the end.
 - **A local used by two loops gets one register.** Where retail's loops use
   different registers, they had separate variables.
 - **A record cleared by a memset call and then filled with constants is a brace
-  initialiser.** The compiler clears it and stores the members in declaration
-  order. A non-zero initialiser for a union member adds a CLOBBER around which
+  initializer.** The compiler clears it and stores the members in declaration
+  order. A non-zero initializer for a union member adds a CLOBBER around which
   sched1 orders all the record's stores (reload then deletes it). A member with
-  a constructor makes the initialiser run at run time
-  (docs/toolchain/large-functions.md, "A brace initialiser's union member is a
+  a constructor makes the initializer run at run time
+  (docs/toolchain/large-functions.md, "A brace initializer's union member is a
   CLOBBER": the five ring records, func_001930B8, func_001549C8 and the two
   locals of func_001A1030).
 

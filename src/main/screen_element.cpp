@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The source file from 0x1AA268 to 0x1AECB0, built whole (config/us/files.tsv): the screen
 // elements' shared methods (SetupScreenElementText sets one up) and those of the screen elements built
-// on them, up to the static initialiser that builds this file's text styles (ConstructScreenTextStyles)
+// on them, up to the static initializer that builds this file's text styles (ConstructScreenTextStyles)
 // and its _GLOBAL_$I$ (ConstructScreenTextStylesAtStartup). Its .rodata (0x24CBD0 to 0x24CFBB) is the
 // strings, FLT_MAX literals and jump tables of its functions; its .data (0x2743A0 to 0x2744B8)
 // is the globals below, each defined before the first function that reads it. Named after the
@@ -48,7 +48,7 @@
 #include "functions/game_progress.h"
 #include "screen_to_gs.h"
 
-// A text's colour with no tint (the top byte is the alpha).
+// A text's color with no tint (the top byte is the alpha).
 #define TEXT_COLOR_NO_TINT 0xFF808080
 // GetFontById's fonts: the counters' font, and the two that lend a glyph another font lacks.
 #define FONT_ID_COUNTER 2
@@ -326,7 +326,7 @@ void SetScreenElementScale(ScreenElement* self, f32 scale)
 }
 
 // Draws a text element (slot 9): its frame, if it has one, then its text at its place and size, in
-// its colour and at its scale. An element with no text draws nothing.
+// its color and at its scale. An element with no text draws nothing.
 void DrawScreenElementText(ScreenElement* self)
 {
     TextBoxLayout layout;
@@ -493,7 +493,7 @@ void SetScreenElementSize(ScreenElement* self, f32 width, f32 height)
 // Works out where a screen element shows and hides, whenever its size or mode changes or an
 // element it is anchored to moves. The free area is the screen less the first element along its
 // anchor chain that is on the screen with it (the element sits right of, left of, below or above
-// that one); the margins dx and dy place it in that area (0 centres, a negative one counts from the
+// that one); the margins dx and dy place it in that area (0 centers, a negative one counts from the
 // far edge), on a whole screen line. The hidden place is past the edge it slides in from. A hidden
 // or shown element moves to its place at once.
 void PlaceScreenElement(ScreenElement* self)
@@ -689,7 +689,7 @@ void UpdateCounterCaption(CounterCaption* self)
     }
 }
 
-// A colour word read whole or byte by byte.
+// A color word read whole or byte by byte.
 union PackedColor {
     S32P word;
     RgbaBytes bytes;
@@ -700,7 +700,7 @@ void DrawCounterCaption(CounterCaption* self)
 {
     TextBoxLayout layout;
     PackedColor faded;
-    Quad4 color;    // its first word is the colour Color reads
+    Quad4 color;    // its first word is the color Color reads
 
     if (self->text[0] == 0) {
         return;
@@ -855,14 +855,14 @@ void UpdateTimerElement(TimerElement* self)
     }
 }
 
-// The timer's draw scratch: first the colour word Color reads, then the clock icon's string.
+// The timer's draw scratch: first the color word Color reads, then the clock icon's string.
 union TimerDrawScratch {
     s32 color;
     char icon[16];
 };
 
 // Draws the timer: its frame box, the clock icon, then the time text after it, in the warning
-// colour once the timer has warned.
+// color once the timer has warned.
 void DrawTimerElement(TimerElement* self)
 {
     TextBoxLayout layout;
@@ -900,7 +900,7 @@ void DrawTimerElement(TimerElement* self)
 }
 
 // Starts the timer at startTime with no limit, warning or callbacks, counting down one second per
-// second, in grey, and shows it (not yet counting: StartTimerCounting).
+// second, in gray, and shows it (not yet counting: StartTimerCounting).
 void StartTimer(TimerElement* self, f32 startTime)
 {
     self->onWarn = 0;
@@ -908,7 +908,7 @@ void StartTimer(TimerElement* self, f32 startTime)
     self->limit = 0;
     self->onEnd = 0;
     self->hideWhenStopped = 0;
-    self->color = TIMER_COLOR_GREY;
+    self->color = TIMER_COLOR_GRAY;
     self->rate = -1.0f;
     self->lastSecond = -1;
     self->lastTenth = -1;
@@ -1109,7 +1109,7 @@ static inline s32 StartGaugeCount(GaugeBar* gauge)
 // Sets up the gauge element (its init slot): font 4 at scale 1, the number of segments and cells
 // per segment by the current episode (the bar starts full in episodes 2 and 3, else rises to
 // full), the bar's place from the gauge constants, and the element's size and the letter's place
-// from the font: the icon above, then the letter centred below it.
+// from the font: the icon above, then the letter centered below it.
 void InitGauge(GaugeBar* self)
 {
     s32 count = GAUGE_FONT;  // the font id, later the cell count
@@ -1191,7 +1191,7 @@ void DecrementGaugeCount(GaugeBar* self)
 RampProfile g_gaugeFillRamp = { 0.5f, 0.25f, 0.2f, 0.0f };
 
 // Draws the vertical gauge element: a dark background bar, a fill bar in proportion to the fill
-// value (which eases toward its target), whose colour flashes from red toward grey for half a
+// value (which eases toward its target), whose color flashes from red toward gray for half a
 // second after a change, the icon and the gauge's letter, which shakes for 0.75 s after a change.
 void DrawGauge(GaugeBar* self)
 {
@@ -1204,8 +1204,8 @@ void DrawGauge(GaugeBar* self)
         if (sinceChange < 0.5f) flash = 1.0f - (sinceChange + sinceChange);
         shaking = sinceChange < 0.75f;
     }
-    u32 grey = 0xFF808080;
-    // The dark bar, then the fill rising from its bottom, flashing from red to grey
+    u32 gray = 0xFF808080;
+    // The dark bar, then the fill rising from its bottom, flashing from red to gray
     self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &g_gaugeFillRamp, 0);
     f32 emptyHeight = self->barH;
     f32 fillHeight = self->fill * emptyHeight;
@@ -1215,13 +1215,13 @@ void DrawGauge(GaugeBar* self)
     layout.Size(barWidth, emptyHeight);
     {
         Quad4 colorWord;
-        colorWord.w[0] = grey;
+        colorWord.w[0] = gray;
         layout.Color(colorWord.w);
     }
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
     {
-        // The fill's colour starts as the dark bar's
+        // The fill's color starts as the dark bar's
         Rgba4 fillColor;
         fillColor.r = 0x20; fillColor.g = 0x20; fillColor.b = 0x20; fillColor.a = 0xC0;
         WriteColoredSpritePacket(0x20, 0x20, 0x20, 0xC0, layout.x, layout.y, layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
@@ -1292,12 +1292,12 @@ void SetCaptionTextAndSize(ButtonHintElement* self, const char* text)
 }
 
 // Draws the element's frame and text, both faded by multiplying their alpha by the element's
-// blend (the frame style's colour is restored afterwards).
+// blend (the frame style's color is restored afterwards).
 void DrawElementWithFadedFrame(ButtonHintElement* self)
 {
     S32P fadedColor;
     LayoutBuilder layout;
-    S32P colorWord;  // the text colour Color reads, then the frame's saved colour
+    S32P colorWord;  // the text color Color reads, then the frame's saved color
 
     if (self->text[0] != 0) {
         fadedColor = self->colorWord;
@@ -1328,7 +1328,7 @@ void DrawElementWithFadedFrame(ButtonHintElement* self)
 
 FrameStyle g_pointerCaptionStyle = {0};
 
-// Sets up a caption (its init slot) with a 0.9 scaled copy of its font, a translucent grey colour
+// Sets up a caption (its init slot) with a 0.9 scaled copy of its font, a translucent gray color
 // and, once the frame font is loaded, its frame style.
 void InitPointerTextCaption(PointerTextCaption* self)
 {
@@ -1434,12 +1434,12 @@ void DrawSlidingGlyphElement(PointerTextCaption* self)
     progress = ClampFloatSelect::Of(self->blend / (1.0f / (f32)length), 0.0f, 1.0f);
     rest = 1.0f - progress;
     if (self->frame != 0) {
-        s32 grey = (s32)TEXT_COLOR_NO_TINT;
+        s32 gray = (s32)TEXT_COLOR_NO_TINT;
         f32 width = shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w;
         f32 height = self->h;
         layout.Pos(shownX * progress + hiddenX * rest, self->y);
         layout.Size(width, height);
-        layout.Color(grey);
+        layout.Color(gray);
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
         Font* frameFont = self->frame->font;
@@ -1643,7 +1643,7 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
 
 // The tests of the screen's flat sprites: depth written, always passing.
 #define SCREEN_TEST_DEPTH_ONLY GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
-// A flat translucent sprite: two A+D writes (the tests, the blend), its colour and two corners.
+// A flat translucent sprite: two A+D writes (the tests, the blend), its color and two corners.
 #define SCREEN_SPRITE_REGS GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2)
 
 // Draws a message element: its text, faded by the element's blend, with a translucent black bar
@@ -1675,7 +1675,7 @@ void DrawMessageElement(CopiedTextCaption* self)
         fade = self->blend;
         dropY = 0.0f;
     }
-    // the element's colour with its alpha scaled by the fade
+    // the element's color with its alpha scaled by the fade
     textColor = self->colorWord;
     ((u8*)&textColor)[3] = (u8)(s32)((f32)((u8*)&textColor)[3] * fade);
     colorBits = textColor.v;
@@ -1740,13 +1740,13 @@ void UpdateHintGlyphElement(HintGlyphElement* self)
     self->vt->hide(self);
 }
 
-// Draws the element's text plus the glyph "L" of the icons' font centred on it (2 right, 14 down),
+// Draws the element's text plus the glyph "L" of the icons' font centered on it (2 right, 14 down),
 // its size pulsing between 0.5 and 0.6 with the elapsed time.
 void DrawHintGlyphElement(HintGlyphElement* self)
 {
     TextBoxLayout layout;
     Quad4 color;
-    s32 grey = (s32)TEXT_COLOR_NO_TINT;
+    s32 gray = (s32)TEXT_COLOR_NO_TINT;
     DrawScreenElementText(self);
     f32 pulse = Cosine(WrapAngle(g_elapsedTime * 8.0f)) * 0.5f + 0.5f;
     Font* font = GetFontById(FONT_ID_ICONS);
@@ -1756,7 +1756,7 @@ void DrawHintGlyphElement(HintGlyphElement* self)
     f32 height = (f32)font->height * font->sy;
     layout.Pos(self->x + 2.0f + self->w * 0.5f - width * 0.5f, self->y + 14.0f + self->h * 0.5f - height * 0.5f);
     layout.Size(width, height);
-    color.w[0] = grey;
+    color.w[0] = gray;
     layout.Color(&color.w[0]);
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
@@ -1842,7 +1842,7 @@ FrameStyle g_titleStyle = {0};
 #define TITLE_LOGO_ANIM_RECORD 0x493
 #define TITLE_LOGO_WIDTH 366.75f
 #define TITLE_LOGO_HEIGHT 165.75f
-// The logo sprite's tests: alpha test failing every pixel but still writing its colour (the depth
+// The logo sprite's tests: alpha test failing every pixel but still writing its color (the depth
 // untouched), depth always passing.
 #define TITLE_LOGO_TEST GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
 // TEX1_1: bilinear filtering when magnified and minified. CLAMP_1: clamped in u and in v.
@@ -1930,7 +1930,7 @@ void InitPromptElement(PromptElement* self)
     RebuildPromptText(self);
 }
 
-// Rebuilds the prompt's text: in grey, "Press START" for a new game or to resume it over "Press
+// Rebuilds the prompt's text: in gray, "Press START" for a new game or to resume it over "Press
 // SELECT button for Menu" when a controller is connected, otherwise "No Controller" in red; then
 // sizes the element to the text.
 void RebuildPromptText(PromptElement *self)
@@ -2024,13 +2024,13 @@ void DrawPromptElement(PromptElement* self)
 }
 
 // A line's tests, in two parts the flag picks separately: with the depth test the alpha test is on
-// (failing every pixel, which keeps only the colour: the depth is left as it was) and the depth
+// (failing every pixel, which keeps only the color: the depth is left as it was) and the depth
 // method is nearer only; without it the alpha test is off and the depth always passes.
 #define LINE_TEST_FLAGS GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, 0)
 #define GS_TEST_ATE 1
 #define GS_TEST_ZTST(method) ((method) << 17)
 
-// Draws one line between two points in GS coordinates (x, y, z of each end) in the RGBA colour
+// Draws one line between two points in GS coordinates (x, y, z of each end) in the RGBA color
 // given (its alpha 0 to 255, halved to the GS's 0 to 128), blended when it is not opaque; with
 // depthTest, only where it is nearer than what is drawn.
 void DrawLineSegment(s32 x0, s32 y0, s32 z0, s32 x1, s32 y1, s32 z1, void* color, s32 depthTest)
@@ -2212,7 +2212,7 @@ GlyphChar GetCyclingGlyph(void)
     return g_cyclingGlyphSet.p[(u32)step % glyphCount];
 }
 
-// The file's static initialiser: on the construction pass at the highest priority it walks the
+// The file's static initializer: on the construction pass at the highest priority it walks the
 // elements of three arrays that need no construction, then builds the five frame styles. The
 // 16 bytes left of two layout setters follow it.
 void ConstructScreenTextStyles(s32 initialize, s32 priority)
@@ -2226,7 +2226,7 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority)
         }
         for (i = 3; i != -1; i--) {
         }
-        // Each style: zeroed, its glyph, padding, scale 0.3 and the frame colour (blue 0x4B,
+        // Each style: zeroed, its glyph, padding, scale 0.3 and the frame color (blue 0x4B,
         // green 0x7D, opaque)
         FillMemory(&g_framedElementStyle, 0, sizeof(FrameStyle));
         g_framedElementStyle.glyph = '-';

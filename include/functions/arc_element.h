@@ -47,7 +47,7 @@ void DrawArcTickPacket(ArcDrawRequest* request);
 void SetArcTarget(HeldItemSparkle* self, void* target);
 void SetArcSpecialObject(HeldItemSparkle* self, void* special);
 void ResetArc(HeldItemSparkle* self);
-void ConstructGreyColor(s32 initialize, u32 priority);
-void ConstructGreyColorAtStartup(void);
+void ConstructGrayColor(s32 initialize, u32 priority);
+void ConstructGrayColorAtStartup(void);
 
 #endif

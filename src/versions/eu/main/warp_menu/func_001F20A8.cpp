@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's warp menu (PalWarpPageList): its colour and blend 0x310 later than US's, and the page.
+// PAL's warp menu (PalWarpPageList): its color and blend 0x310 later than US's, and the page.
 void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 f);
 
 // PAL's layout (PalLayoutBuilder), its vertical alignment set through PAL's own setter.

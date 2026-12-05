@@ -85,7 +85,7 @@ struct SourceNotice {
 #define SEEK_MARKER_LOSE_LIFE 0x53A
 
 // The request queued for a part: the part drawer, the depth and group, the transform and the
-// fades, the part's centre, the object and the part.
+// fades, the part's center, the object and the part.
 struct __attribute__((aligned(16))) PartRequest {
     void* callback;         // 0x00: DrawModelPart
     f32 depth;              // 0x04
@@ -116,7 +116,7 @@ f32 g_turnAngleSearchOrder[11] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 
 s32 g_screenOwner = 0;
 TargetVectorList g_targetVectors = { 0 };
 
-// Initialises the collider, sets flag bit 43 of its flags and its anchors (3, 0, 3, 0).
+// Initializes the collider, sets flag bit 43 of its flags and its anchors (3, 0, 3, 0).
 void InitContactlessCollider(ContactlessCollider* self)
 {
     InitCollider(self);
@@ -261,7 +261,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
     }
 }
 
-// Initialises the agent with fadesOut and pushTurnFraction cleared.
+// Initializes the agent with fadesOut and pushTurnFraction cleared.
 void InitSeekingAgent(SeekingAgent* self)
 {
     InitAgent(self);
@@ -608,38 +608,38 @@ void HandleSeekingAgentNotification(SeekingAgent* self, s32 code, SourceNotice* 
 }
 
 // An untagged plane-tree child (low bit clear) is another node: gives it; a tagged child gives 0.
-u32 GetNeighbourFace(u32 child)
+u32 GetNeighborFace(u32 child)
 {
     return (child & 1) ? 0 : child;
 }
 
 // A tagged plane-tree child (low bit set) is a triangle: gives it with the tag cleared; an untagged
 // child gives 0.
-s32 GetNeighbourTriangle(s32 child)
+s32 GetNeighborTriangle(s32 child)
 {
     if (child & 1) return child & ~1;
     return 0;
 }
 
 // A node of the binary tree over the point graph's triangles: a plane (normal and offset) and
-// the two sides. A side with its low bit set is a triangle (GetNeighbourTriangle), otherwise
+// the two sides. A side with its low bit set is a triangle (GetNeighborTriangle), otherwise
 // another node.
 
 // Walks a plane tree from node with point p: on the side p lies (more than 1e-4 above the node's
-// plane or not), a tagged child gives its triangle (GetNeighbourTriangle) and an untagged one is
+// plane or not), a tagged child gives its triangle (GetNeighborTriangle) and an untagged one is
 // descended into; 0 when the walk ends without a triangle.
 s32 FindPointGraphTriangle(PlaneNode* node, Vec4* point)
 {
     while (node != 0) {
         f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(node->normal))) - node->offset;
         if (height > 1e-4f) {
-            s32 triangle = GetNeighbourTriangle(node->above);
+            s32 triangle = GetNeighborTriangle(node->above);
             if (triangle != 0) {
                 return triangle;
             }
             node = (PlaneNode*)node->above;
         } else {
-            s32 triangle = GetNeighbourTriangle(node->below);
+            s32 triangle = GetNeighborTriangle(node->below);
             if (triangle != 0) {
                 return triangle;
             }
@@ -650,7 +650,7 @@ s32 FindPointGraphTriangle(PlaneNode* node, Vec4* point)
 }
 
 // Finds the graph triangle that contains point p by walking the plane tree from node: each plane
-// sends the walk above or below (both when the point is within 1.0 of the plane) and a neighbouring
+// sends the walk above or below (both when the point is within 1.0 of the plane) and a neighboring
 // triangle is returned as soon as one is found; 0 when none.
 s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* point)
 {
@@ -660,7 +660,7 @@ s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* point)
             s32 triangle;
             // Clearly above: only the above side.
             if (height > 1.0f) {
-                triangle = GetNeighbourTriangle(node->above);
+                triangle = GetNeighborTriangle(node->above);
                 if (triangle != 0) {
                     return triangle;
                 }
@@ -668,7 +668,7 @@ s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* point)
                 continue;
             }
             // Near the plane: search the above side whole first.
-            triangle = GetNeighbourTriangle(node->above);
+            triangle = GetNeighborTriangle(node->above);
             if (triangle != 0) {
                 return triangle;
             }
@@ -679,7 +679,7 @@ s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* point)
         }
         // Below or near the plane: go on down the below side.
         {
-            s32 triangle = GetNeighbourTriangle(node->below);
+            s32 triangle = GetNeighborTriangle(node->below);
             if (triangle != 0) {
                 return triangle;
             }
@@ -776,10 +776,10 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
         // Wholly below (or touching): the below side.
         if ((sideA == PLANE_SIDE_BELOW && sideB != PLANE_SIDE_ABOVE) || (sideB == PLANE_SIDE_BELOW && sideA != PLANE_SIDE_ABOVE)) {
             cur.leaf = (s32)cur.node;
-            cur.node = (PlaneNode*)GetNeighbourFace(cur.node->below);
+            cur.node = (PlaneNode*)GetNeighborFace(cur.node->below);
         } else if ((sideA == PLANE_SIDE_ABOVE && sideB != PLANE_SIDE_BELOW) || (sideB == PLANE_SIDE_ABOVE && sideA != PLANE_SIDE_BELOW)) {
             // Wholly above: the above side, a triangle or a node.
-            if (GetNeighbourTriangle(cur.node->above) != 0) {
+            if (GetNeighborTriangle(cur.node->above) != 0) {
                 cur.leaf = (s32)cur.node;
                 cur.node = 0;
             } else {
@@ -789,7 +789,7 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
         } else if (sideA == PLANE_SIDE_ON && sideB == PLANE_SIDE_ON) {
             // Along the plane: the below side.
             cur.leaf = (s32)cur.node;
-            cur.node = (PlaneNode*)GetNeighbourFace(cur.node->below);
+            cur.node = (PlaneNode*)GetNeighborFace(cur.node->below);
         } else {
             // Crossing it: split at the crossing, the far part onto the stack.
             f32 cut = heightA / (heightA - heightB);
@@ -799,7 +799,7 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
                 top++;
                 top->t = cut;
                 if (heightAtPart <= 0.0f) {
-                    if (GetNeighbourTriangle(cur.node->above) != 0) {
+                    if (GetNeighborTriangle(cur.node->above) != 0) {
                         top->leaf = (s32)cur.node;
                         top->node = 0;
                     } else {
@@ -808,14 +808,14 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
                     }
                 } else {
                     top->leaf = (s32)cur.node;
-                    top->node = (PlaneNode*)GetNeighbourFace(cur.node->below);
+                    top->node = (PlaneNode*)GetNeighborFace(cur.node->below);
                 }
             }
             if (heightAtPart < 0.0f || (heightAtPart == 0.0f && heightAtPartEnd <= 0.0f)) {
                 cur.leaf = (s32)cur.node;
-                cur.node = (PlaneNode*)GetNeighbourFace(cur.node->below);
+                cur.node = (PlaneNode*)GetNeighborFace(cur.node->below);
             } else {
-                if (GetNeighbourTriangle(cur.node->above) != 0) {
+                if (GetNeighborTriangle(cur.node->above) != 0) {
                     cur.leaf = (s32)cur.node;
                     cur.node = 0;
                 } else {
@@ -907,7 +907,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
     u128 toGoal = Vu0::Sub(Vu0::Q(from->pos), Vu0::Q(goal->pos));
     start.score = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
     if (from != goal) {
-        // Expand the cheapest open node: queue each neighbour not reached yet, sorted by score,
+        // Expand the cheapest open node: queue each neighbor not reached yet, sorted by score,
         // until the goal comes off the list.
         do {
             GraphPoint* here = cur->point;
@@ -921,7 +921,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
                 f32 cost = cur->cost + link->length;
                 node->cost = cost;
                 // The straight distance is measured from the point being expanded, not from the
-                // neighbour.
+                // neighbor.
                 u128 hereToGoal = Vu0::Sub(Vu0::Q(here->pos), Vu0::Q(goal->pos));
                 node->parent = cur;
                 node->score = cost + Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(hereToGoal, hereToGoal)));
@@ -1211,23 +1211,23 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
         face->planeOffset = ReadBufferedFloat(stream);
         side = ReadBufferedS16(stream);
         if (side == -1) {
-            face->neighbourA = 0;
+            face->neighborA = 0;
         } else if (side >= 0) {
-            face->neighbourA = (u8*)graph->faces + (side << 5);
+            face->neighborA = (u8*)graph->faces + (side << 5);
         } else {
             side += 2;
             side = -side;
-            face->neighbourA = (void*)((u32)((GraphTri*)graph->tris + side) | 1);
+            face->neighborA = (void*)((u32)((GraphTri*)graph->tris + side) | 1);
         }
         side = ReadBufferedS16(stream);
         if (side == -1) {
-            face->neighbourB = 0;
+            face->neighborB = 0;
         } else if (side >= 0) {
-            face->neighbourB = (u8*)graph->faces + (side << 5);
+            face->neighborB = (u8*)graph->faces + (side << 5);
         } else {
             side += 2;
             side = -side;
-            face->neighbourB = (void*)((u32)((GraphTri*)graph->tris + side) | 1);
+            face->neighborB = (void*)((u32)((GraphTri*)graph->tris + side) | 1);
         }
     }
     MeasurePointGraphEdges(graph);
@@ -1367,7 +1367,7 @@ void ClearTargetVectorList(void)
     ClearList(&g_targetVectors.list);
 }
 
-// Initialises a target vector object: the unit x vector at 0x40, its grab and release sounds, the
+// Initializes a target vector object: the unit x vector at 0x40, its grab and release sounds, the
 // climb's way chosen by the slope (-1), no height limit and no target id.
 void InitTargetVector(TargetVector* self)
 {

@@ -26,7 +26,7 @@ struct RangeRecord {
     f32 innerDistance;      // 0x40: 100 at set-up; StoreRangeRecordInner, ScaleRangeRecordByAngle
     f32 outerDistance;      // 0x44: 400 at set-up; StoreRangeRecordOuter, ScaleRangeRecordByAngle
     u8 pad48[0x50 - 0x48];
-    Vec4 boundsCenter;      // 0x50: the middle of the range, the centre of its bounding sphere (UpdateRangeRecordBounds)
+    Vec4 boundsCenter;      // 0x50: the middle of the range, the center of its bounding sphere (UpdateRangeRecordBounds)
     f32 halfLength;         // 0x60: half its length (UpdateRangeRecordBounds)
     u8 pad64[0x70 - 0x64];
     u8 viewProjection[0x40]; // 0x70: the matrix BuildRangeRecordPacket builds and copies into the packet

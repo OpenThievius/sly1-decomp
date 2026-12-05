@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// Initialiser of the item column: a screen element that owns four items, each initialised. PAL:
+// Initializer of the item column: a screen element that owns four items, each initialized. PAL:
 // the first item is 0x574 in and the items are 0x570 apart (US 0x264 and 0x260).
 void InitScreenElement(PalScreenElement* self, s32 index);
 void InitItemColumn(PalStackedCaptionGroup* self)

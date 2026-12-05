@@ -71,10 +71,10 @@ enum PadReportByte {
 // A d-pad diagonal standing in for the stick reaches this far along each axis.
 #define DPAD_DIAGONAL_SCALE 0.8f
 
-// The analog sticks (ReadAnalogStick): the raw band around the centre a resting stick reads in,
+// The analog sticks (ReadAnalogStick): the raw band around the center a resting stick reads in,
 // the directions whose widest reaches it tracks, the reach each starts at, and the dead zone.
-#define STICK_RAW_CENTRE_LO 0x60
-#define STICK_RAW_CENTRE_HI 0xA0
+#define STICK_RAW_CENTER_LO 0x60
+#define STICK_RAW_CENTER_HI 0xA0
 #define STICK_DIRECTION_COUNT 4
 #define STICK_START_REACH 0.75f
 #define STICK_DEAD_ZONE 0.35f
@@ -175,7 +175,7 @@ ButtonCode* g_buttonCodes = 0;
 
 ButtonCodeTimer g_buttonCodeTimer = { 0.0f, { 0.0f, 0.0f, 0.0f } };
 
-// Sets the pad routing, initialises the pad library and the main pad record (port 0, slot 0).
+// Sets the pad routing, initializes the pad library and the main pad record (port 0, slot 0).
 void InitPadSystem(void)
 {
     UpdatePadRouting();
@@ -218,7 +218,7 @@ void UpdatePadRouting()
     g_padRouting = PAD_ROUTING_ALL;
 }
 
-// Initialises a pad record for the given port and slot: clears it, allocates its 64-byte-aligned
+// Initializes a pad record for the given port and slot: clears it, allocates its 64-byte-aligned
 // buffer for the pad library and its vibration pattern player, and opens the pad port. The
 // connection starts searching (PAD_MODE_SEARCHING, PAD_STEP_IDENTIFY). InitPadSystem runs it.
 void InitPadRecord(PadRecord* self, s32 port, s32 slot)
@@ -423,21 +423,21 @@ static inline f32 ClampStick(f32 v, f32 lo, f32 hi)
     return v;
 }
 
-// Reads one analog stick (raw bytes 0 to 255, 128 centred, y down) into a direction and a
-// response from 0 to 1, for PollPadInput. The stick counts once it has left the centre or moved;
+// Reads one analog stick (raw bytes 0 to 255, 128 centered, y down) into a direction and a
+// response from 0 to 1, for PollPadInput. The stick counts once it has left the center or moved;
 // the response is how far it reaches toward the widest reach seen so far along four directions
 // (g_stickDirectionAxes), past a dead zone of STICK_DEAD_ZONE and doubled.
 void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32* outMagnitude,
                      u8* prevRawX, u8* prevRawY, s32* active, ValueRange* ranges)
 {
     f32 stickX, stickY;
-    // The stick counts once a read finds it off centre or moved; until then it reads as centred.
+    // The stick counts once a read finds it off center or moved; until then it reads as centered.
     if (*active == 0) {
         s32 moved = 0;
         if (pad->lastReadTime != 0.0f
             && (rawX != *prevRawX || rawY != *prevRawY
-                || rawX < STICK_RAW_CENTRE_LO || rawX > STICK_RAW_CENTRE_HI
-                || rawY < STICK_RAW_CENTRE_LO || rawY > STICK_RAW_CENTRE_HI)) {
+                || rawX < STICK_RAW_CENTER_LO || rawX > STICK_RAW_CENTER_HI
+                || rawY < STICK_RAW_CENTER_LO || rawY > STICK_RAW_CENTER_HI)) {
             moved = 1;
         }
         *active = moved;

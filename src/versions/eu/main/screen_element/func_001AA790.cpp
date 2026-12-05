@@ -6,7 +6,7 @@
 
 void SetTextLayoutVerticalPlacement(void* out, s32 v);
 void DrawWrappedAlignedText(void* buf, void* out, s32 zero, void* d);
-// The layout and, after it, the word its colour is passed through.
+// The layout and, after it, the word its color is passed through.
 struct PalElementTextLayout {
     PalTextBoxLayout box;       // 0x00
     s32 color;                  // 0x20

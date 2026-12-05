@@ -417,7 +417,7 @@ def strip_attribute(item):
 def member_fields(body):
     """The data members of a struct's body, as one C declaration per line (an anonymous union or
     struct of plain fields kept whole), or None when it holds anything else but methods: a template,
-    a nested type, a typedef, an enum, an initialiser."""
+    a nested type, a typedef, an enum, an initializer."""
     out, depth, start, i = [], 0, 0, 0
     while i < len(body):
         c = body[i]
@@ -488,7 +488,7 @@ def plain_c_item(stripped, tags):
     """Whether the permuter's parser can read this declaration as it is, so that it knows the
     fields of a struct and the type of a global or a function (without them the randomizer fails on
     `p->x`, on a global's name or on a call to a function it has never seen): a struct of plain
-    fields, an `extern` global or a prototype that names no C++ construct and has no initialiser."""
+    fields, an `extern` global or a prototype that names no C++ construct and has no initializer."""
     if CPP_ONLY.search(stripped) or "=" in stripped or "//" in stripped:
         return False
     if PLAIN_STRUCT.match(stripped):

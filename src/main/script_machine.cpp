@@ -41,7 +41,7 @@
 
 // The mark stacks of the collector (DrainMarkStacks walks them; value.cpp's functions run it through
 // CollectScriptPools). Its constructor (ConstructMarkStacks) and destructor (DestructMarkStacks) are defined below at
-// their places; the compiler's initialiser, constructor and destructor for this file are
+// their places; the compiler's initializer, constructor and destructor for this file are
 // ConstructScriptMachineStatics, ConstructScriptMachineStaticsAtStartup and DestroyScriptMachineStaticsAtExit (config/us/generated.tsv).
 // A pooled entry the collector marks: a scope (a count and that many values from 0x04, its
 // chain of keyed values at 0x14) or a value node (a tag, a payload, the next node at 0x08).
@@ -2034,7 +2034,7 @@ ScriptValue GetScriptDistanceSquared(s32 count, ScriptValue* args, ScriptScope* 
 // Shorter vectors than this have no usable direction for NormalizeScriptVector.
 #define SCRIPT_NORMALIZE_MIN_LENGTH 0.0001f
 
-// The script's normalise built-in: args[0] divided by its length. When the length is under
+// The script's normalize built-in: args[0] divided by its length. When the length is under
 // SCRIPT_NORMALIZE_MIN_LENGTH it gives back the fallback instead: the optional second argument,
 // or the zero vector (g_zeroVector) when there is none.
 ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope)

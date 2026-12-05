@@ -130,7 +130,7 @@ static inline void StartObjectCyclerLoopSound(ObjectCycler* self)
     StartSoundEffect(CYCLER_SOUND_LOOP, (PlayingSound**)&self->handle, self, 0, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }
 
-// Slot 0 of class 0x40: initialises the collider part, sets no state, points the cycler's random
+// Slot 0 of class 0x40: initializes the collider part, sets no state, points the cycler's random
 // ranges (target and tangent radii and heights, check delay, hold, advance, wrap and message
 // intervals) at their default tables, sets no swap kind, indexStep 1 and assisted coin drops, and
 // adds itself to the world's list of cyclers.

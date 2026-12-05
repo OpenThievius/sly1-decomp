@@ -28,7 +28,7 @@ void UpdateElementStack(ElementStack* self)
         }
     }
     switch (self->state) {
-    // Once the memory card dialogue comes up, the active object sub-group finishes.
+    // Once the memory card dialog comes up, the active object sub-group finishes.
     case ELEMENT_STACK_MEMORY_CARD: {
         s32 cardDialogShown = 0;
         if (g_pauseMenuMode == SCREEN_ELEMENT_MODE_HIDDEN) {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's static initialiser of the file: the same as US's, its first two arrays 0x45 elements long
+// PAL's static initializer of the file: the same as US's, its first two arrays 0x45 elements long
 // where US's are 0x39.
 void ConstructScreenTextStyles(s32 initialize, s32 priority)
 {
@@ -12,7 +12,7 @@ void ConstructScreenTextStyles(s32 initialize, s32 priority)
         }
         for (i = 3; i != -1; i--) {
         }
-        // Each style: zeroed, its glyph, padding, scale 0.3 and the frame colour
+        // Each style: zeroed, its glyph, padding, scale 0.3 and the frame color
         FillMemory(&g_framedElementStyle, 0, sizeof(FrameStyle));
         g_framedElementStyle.glyph = '-';
         g_framedElementStyle.paddingX = 2.0f;

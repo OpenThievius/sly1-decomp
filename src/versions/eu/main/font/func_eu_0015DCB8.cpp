@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_text_reader.h"
-// Sets a text reader up on a 16-bit string: kind 1, the text, the default font, every colour
+// Sets a text reader up on a 16-bit string: kind 1, the text, the default font, every color
 // 0xFF808080 and the plain flag; then rewinds it.
 void RewindTextReader(PalTextReader* self);
 

@@ -182,7 +182,7 @@ s32 TestPointAgainstObjectShape(ObjectGatherer* self, void* point)
     return IsPointInsideFaceTree(self->faceTree, (FacePoint*)&localPoint);
 }
 
-// Initialises the collider, gives it a flag-table index and the next ordinal of the world's
+// Initializes the collider, gives it a flag-table index and the next ordinal of the world's
 // count at +0x2304, no child id and anchors of 3.
 void InitFlaggedObject(FlaggedObject* self)
 {

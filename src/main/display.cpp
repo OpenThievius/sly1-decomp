@@ -58,7 +58,7 @@ extern u8 g_screenClearPacketB[];
 void SendDisplayResetPacket(void);
 void SignalDisplaySync(void);
 extern "C" void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode);
-extern "C" void SetFieldDrawOffset(GsOffset* self, s16 centreX, s16 centreY, s16 oddField);
+extern "C" void SetFieldDrawOffset(GsOffset* self, s16 centerX, s16 centerY, s16 oddField);
 extern "C" void SyncDataCache(s32 mode);
 extern "C" s32 SwapDoubleBuffer(void* self, s32 field);
 void SendGsPacketAndWait(DmaChannel* channel, void* chain);
@@ -203,7 +203,7 @@ void FlipDisplayFrame(void)
     } else {
         packet = g_fieldOffsetPacket1;
     }
-    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTRE, GS_DRAW_CENTRE, g_drawFieldParity);
+    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncDataCache(0);
     g_displayFrameCounter = g_displayFrameCounter + 1;
     SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
@@ -233,7 +233,7 @@ void ApplyPendingDisplayFlip(void)
         } else {
             packet = g_fieldOffsetPacket0;
         }
-        SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTRE, GS_DRAW_CENTRE, g_drawFieldParity);
+        SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
         SyncDataCache(0);
         u8* drawEnv;
         if (g_displayFrameCounter & 1) {
@@ -268,7 +268,7 @@ void ResetDisplayBuffers(void)
     } else {
         packet = g_fieldOffsetPacket1;
     }
-    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTRE, GS_DRAW_CENTRE, g_drawFieldParity);
+    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncDataCache(0);
     g_displayFrameCounter = g_displayFrameCounter + 1;
     SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
@@ -299,10 +299,10 @@ void SendGsPacketAndWait(DmaChannel* channel, void* chain)
     AwaitSemaphore(g_gsFinishSemaphore);
 }
 
-// Builds in buffer a GIF packet that fills the screen with a colour: the colour, a depth test
+// Builds in buffer a GIF packet that fills the screen with a color: the color, a depth test
 // that always passes (with alphaTest, an alpha test that never passes and so writes depth only),
 // a row of 32-pixel-wide sprites across the screen, then the depth test GREATER the game draws
-// with. The colour is blended when its alpha is below 0x80.
+// with. The color is blended when its alpha is below 0x80.
 void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest)
 {
     PacketWriter packet;
@@ -316,9 +316,9 @@ void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest)
                         alphaTest != 0 ? GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
                                        : GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
     for (x = 0; x < GS_FIELD_WIDTH; x += SCREEN_CLEAR_STRIP_WIDTH) {
-        AddGifRegisterWrite(&packet, GS_XYZ2, GS_XYZ2_POINT(GS_DRAW_CENTRE - GS_FIELD_WIDTH / 2 + x, GS_DRAW_CENTRE - GS_FIELD_HEIGHT / 2));
+        AddGifRegisterWrite(&packet, GS_XYZ2, GS_XYZ2_POINT(GS_DRAW_CENTER - GS_FIELD_WIDTH / 2 + x, GS_DRAW_CENTER - GS_FIELD_HEIGHT / 2));
         AddGifRegisterWrite(&packet, GS_XYZ2,
-                            GS_XYZ2_POINT(GS_DRAW_CENTRE - GS_FIELD_WIDTH / 2 + SCREEN_CLEAR_STRIP_WIDTH + x, GS_DRAW_CENTRE + GS_FIELD_HEIGHT / 2));
+                            GS_XYZ2_POINT(GS_DRAW_CENTER - GS_FIELD_WIDTH / 2 + SCREEN_CLEAR_STRIP_WIDTH + x, GS_DRAW_CENTER + GS_FIELD_HEIGHT / 2));
     }
     AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_GREATER));
     EndGifPacket(&packet);
@@ -326,7 +326,7 @@ void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest)
 
 // Sets the display up once at start: resets the GS, sets up a 640x224 double buffer, prepares the
 // three black screen-clear packets, creates the vertical-blank and GS FINISH semaphores and hooks
-// their interrupt handlers, initialises the mesh queue and resets the display buffers.
+// their interrupt handlers, initializes the mesh queue and resets the display buffers.
 void InitDisplay(void)
 {
     Rgba4 black;

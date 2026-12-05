@@ -61,8 +61,8 @@ struct PairController : PlacedObject {
     s32 idCount;          // 0x2E0
     s32 ids[1];           // 0x2E4
     u8 pad2E8[0x330 - 0x2E8];
-    Vec4 spawnCentre; // 0x330: the centre new objects start around
-    // 0x340: the radius of the circle around spawnCentre: a new object starts beyond it (plus
+    Vec4 spawnCenter; // 0x330: the center new objects start around
+    // 0x340: the radius of the circle around spawnCenter: a new object starts beyond it (plus
     // its own radius at 0x3D0), and SteerPairedObjectWithinArea turns a paired object's path
     // that crosses it to 1.5 radii out
     f32 innerRadius;        // 0x340

@@ -73,7 +73,7 @@ f32 g_turningColliderTurnRampDefaults[3] = { 25.0f, 0.0f, 0.25f };
 struct __attribute__((packed)) UnalignedPair { u64 v; };
 struct ThreeWords { UnalignedPair a; s32 b; };
 
-// Initialises the switched collider with a gravity scale of 1.0, its push factor, the ramp
+// Initializes the switched collider with a gravity scale of 1.0, its push factor, the ramp
 // scaled by 1.0 and its heading curve and rest and sink ramps taken from constants.
 void InitTurningCollider(TurningCollider* self)
 {

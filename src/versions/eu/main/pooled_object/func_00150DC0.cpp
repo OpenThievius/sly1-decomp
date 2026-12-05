@@ -2,7 +2,7 @@
 #include "object_finder.h"
 #include "pal_screen_element.h"
 // PAL: the caption is a 16-bit string (measured by GetWideStringLength, func_eu_001E3018), and the
-// Binocucom screen's typing speed and text colour sit at 0x57C/0x580 (its PAL layout).
+// Binocucom screen's typing speed and text color sit at 0x57C/0x580 (its PAL layout).
 
 u32 GetWideStringLength(u16* a);
 void SetBinocucomTargetZoomPercent(PalBinocucomScreen* a, f32 b);
@@ -87,7 +87,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
             CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, (BaseObject*)speaker, 0.0f, 1.0f, 1, &self->animationPlayer);
             AddAnimationPlayerRecordCallback(self->animationPlayer, (PlacedObject**)self);
         }
-        // The caption, typed in the speaker's colour so that it ends with the clip or the duration.
+        // The caption, typed in the speaker's color so that it ends with the clip or the duration.
         caption = (u16*)msg->text;
         if (caption && *caption) {
             g_palBinocucomScreen.vt->setText((ScreenElement*)&g_palBinocucomScreen, (const char*)caption);

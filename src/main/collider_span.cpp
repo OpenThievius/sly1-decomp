@@ -134,7 +134,7 @@ s32 TestColliderSegmentHit(Collider* self, void* from, void* to, f32 radius, s32
 }
 
 // Writes a sphere span's two ends at the given times along a-b into out: each end's point on the
-// segment and its outward normal from center (the x axis when the point is at the centre).
+// segment and its outward normal from center (the x axis when the point is at the center).
 static inline void WriteSphereSpan(const Vec4* center, const Vec4* a, const Vec4* b, f32* roots, ColliderSpan* out)
 {
     for (s32 j = 0; j < 2; j++) {
@@ -509,8 +509,8 @@ s32 TestTreeSegmentHit(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4* to
             if ((face->flags & SPAN_OBJECT_EDGES_TESTED) == 0) {
                 face->flags |= SPAN_OBJECT_EDGES_TESTED;
                 for (MeshEdge* edge = face->edges; edge != 0; edge = edge->next) {
-                    MeshFace* neighbour = &((MeshFace*)mesh->faces)[edge->face[1]];
-                    if ((neighbour->flags & SPAN_OBJECT_REACHED) != 0) {
+                    MeshFace* neighbor = &((MeshFace*)mesh->faces)[edge->face[1]];
+                    if ((neighbor->flags & SPAN_OBJECT_REACHED) != 0) {
                         ColliderSpan* edgeSpans = out + total;
                         s32 got = IntersectSegmentWithCapsule(from, to, &((Vec4*)mesh->verts)[edge->x], &((Vec4*)mesh->verts)[edge->y], radius, max - total, edgeSpans);
                         if (got > 0) {

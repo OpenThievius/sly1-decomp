@@ -4,17 +4,17 @@
 // from what retail's code does: the reader's offsets give the layout, and the functions that
 // build a block (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing, DrawMuggshotBossMarkerRing, DrawMzRubyBossHurtRing)
 // give the form of its members, since each builds it once as a function-local static with a
-// brace initialiser (docs/toolchain/large-functions.md, "A brace initialiser's union member is
+// brace initializer (docs/toolchain/large-functions.md, "A brace initializer's union member is
 // a CLOBBER"):
 //  - the compiler clears the block with its own memset call and stores the non-zero members in
 //    declaration order, which is the order retail's stores have before the scheduler;
-//  - a colour is stored as one word even when it is zero, so it is a member with a constructor
-//    (a constructor call is never skipped as a zero, and it makes the initialiser run at run
+//  - a color is stored as one word even when it is zero, so it is a member with a constructor
+//    (a constructor call is never skipped as a zero, and it makes the initializer run at run
 //    time behind a guard); the reader copies it as four unaligned bytes;
 //  - a row's radius terms are a Quadratic16 (include/shapes.h), whose first float is a union's
-//    member: its non-zero initialiser (row 2 only) puts a CLOBBER of the member before its
+//    member: its non-zero initializer (row 2 only) puts a CLOBBER of the member before its
 //    store, which every earlier store must precede and every later one follow. That is retail's
-//    order: the stores up to row 1's colour, then row 2's.
+//    order: the stores up to row 1's color, then row 2's.
 #ifndef RING_PARAMS_H
 #define RING_PARAMS_H
 
@@ -34,7 +34,7 @@ struct RingAnchor {
     PlacedObject* obj;      // 0x08
 };
 
-// A row's colour: four bytes, set as one word.
+// A row's color: four bytes, set as one word.
 struct RingColor {
     u8 r, g, b, a;
     RingColor(u32 rgba) { *(u32*)this = rgba; }

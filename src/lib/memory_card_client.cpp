@@ -160,7 +160,7 @@ s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult);
 // The library's identification string, 16 characters without a terminator.
 char g_cardLibraryIdentification[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'c', ' ', ' ', ' ', '2', '4', '3', '0' };
 
-// The request in flight (0 when none) and the semaphore that serialises the requests.
+// The request in flight (0 when none) and the semaphore that serializes the requests.
 s32 g_cardRequestInFlight = 0;
 s32 g_cardSemaphore = -1;
 

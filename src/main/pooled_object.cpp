@@ -1187,7 +1187,7 @@ enum StepWaitKey {
 #define SPEAKER_TALK_ANIMATION_ID 0x54A
 // The state a speaker's state walker is sent to when it takes a portrait [inference: its talk pose].
 #define SPEAKER_PORTRAIT_STATE 0x34C
-// The caption colour when no speaker talks (grey, RGBA 0x80 each), and the typing speed without
+// The caption color when no speaker talks (gray, RGBA 0x80 each), and the typing speed without
 // a duration, in characters per second.
 #define CAPTION_DEFAULT_COLOR 0x80808080
 #define CAPTION_DEFAULT_CHARS_PER_SECOND 15.0f
@@ -1210,7 +1210,7 @@ static inline void* StepSearchScope(StepSequence* self)
 //     and the special object of the left or right portrait arc and wait for the arc to show it.
 //  STEP_LINE: fades in the arc of the stored speaker the message names and the other out; plays
 //     the message's animation (waited for) or else the speaker's own talking animation; types the
-//     text in the Binocucom screen in the speaker's colour, at a speed that ends it with the
+//     text in the Binocucom screen in the speaker's color, at a speed that ends it with the
 //     clip (or the duration arg2; 15 chars/s without one); zooms to arg1 percent (arg1 >= 0); waits
 //     until arg2 seconds from now (arg2 >= 0); sets the Binocucom subject and the camera's anchor
 //     (the message's, else the sequence's default, else none); waits for a key if asked, and
@@ -1293,7 +1293,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
             CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, (BaseObject*)speaker, 0.0f, 1.0f, 1, &self->animationPlayer);
             AddAnimationPlayerRecordCallback(self->animationPlayer, (PlacedObject**)self);
         }
-        // The caption, typed in the speaker's colour so that it ends with the clip or the duration.
+        // The caption, typed in the speaker's color so that it ends with the clip or the duration.
         caption = msg->text;
         if (caption && *caption) {
             g_binocucomScreen.vt->setText(&g_binocucomScreen, (const char*)caption);
@@ -2179,7 +2179,7 @@ void SkipDisplayListWriterSlot() {}
 
 LINKER_REMNANT(func_00152E20);
 
-// A texture render object's initialiser: a placed object's.
+// A texture render object's initializer: a placed object's.
 void InitTextureRenderObject(TextureRenderObject* self)
 {
     InitPlacedObject(self);
@@ -2250,8 +2250,8 @@ void BuildTexturePackets(TextureRenderObject* self, RangeRecord* range)
     ClearPacketBuffer(&vifWriter);
     AllocateTempPacketBuffer(&gifWriter, 0x80);
     AllocateTempPacketBuffer(&vifWriter, 0x80);
-    // The texture itself as the source, decal (its colours as they are), filtered linearly; an
-    // alpha test that never passes writes the colour only.
+    // The texture itself as the source, decal (its colors as they are), filtered linearly; an
+    // alpha test that never passes writes the color only.
     bits = (tex->tex0 & ~GS_TEX0(0, 0, 0, 0, 0, 0, 3)) | GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_DECAL);
     BeginGifTag(&gifWriter, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);

@@ -141,7 +141,7 @@ Measured on this compiler; add to this list when you learn something.
   `(head - 1) + n`, so split it (`t = head - 1; t += n;`). Runs of stores to one base are
   rescheduled whatever the source order: try the permutations of a few stores before anything
   else.
-- **Struct initialisers** (`Pair p = { a, b };`) call `memset`; assign the fields one by one.
+- **Struct initializers** (`Pair p = { a, b };`) call `memset`; assign the fields one by one.
   Packing only an 8-byte member gives `ldl`/`ldr`/`sdl`/`sdr` while the rest stays aligned.
 - **A store after a call** can land in the call's delay slot; write it before the call when retail
   has it there. A local whose address is passed to a callee lives in the frame: put such locals
@@ -199,13 +199,13 @@ Measured on this compiler; add to this list when you learn something.
   word before an 8-aligned label: the padding GCC leaves before an aggregate of 8 bytes or more
   (a scalar `f32 D_X = 150.0f;` followed by four zero bytes, not an `f32[2]`). The full build is the check: a
   wrong value makes it `DIFFER` at that global's offset. With GCC 2.95, a C++ global goes to
-  `.data` even with no initialiser (`= 0` too); only a file's `static` variables go to `.bss`.
+  `.data` even with no initializer (`= 0` too); only a file's `static` variables go to `.bss`.
   So a `.bss` label (from 0x27B300) is a `static` of the one file that uses it, named
   `D_XXXXXXXX` and defined before its first use: all of a file's statics share its `.bss`, and
   each must sit at its address's offset from the first. `.bss` is not in the image, but every
   instruction that addresses it is.
-- **A global built at startup.** A global whose initialiser is not constant (it copies another
-  global, or calls a function) makes the compiler write a static initialiser
+- **A global built at startup.** A global whose initializer is not constant (it copies another
+  global, or calls a function) makes the compiler write a static initializer
   (`__static_initialization_and_destruction_0`) and a constructor that calls it
   (`_GLOBAL_$I$`, named after the file's first public definition), which retail's constructor
   list in `.data` calls. `config/us/generated.tsv` gives them retail's names
@@ -230,31 +230,31 @@ Measured on this compiler; add to this list when you learn something.
   `DrawPlayerShockRing` and its kin (func_001D5FA8, func_001D60B0, func_001D61C8, whose
   three guards end player_request.cpp's `.data`, and func_0018A510, whose guard sits before
   muggshot_boss.cpp's later globals, so those are defined after the function) are the known
-  cases: each is a brace initialiser that runs once (include/ring_params.h; a record cleared
+  cases: each is a brace initializer that runs once (include/ring_params.h; a record cleared
   by the compiler's memset call and filled with constants in one block is that form,
-  docs/toolchain/large-functions.md, "A brace initialiser's union member is a CLOBBER").
+  docs/toolchain/large-functions.md, "A brace initializer's union member is a CLOBBER").
 - **A real source file.** A 16 KiB window is our cut, not the original's. Where retail shows one
-  of the original files (a static initialiser ends a file; data used together sits together, in
+  of the original files (a static initializer ends a file; data used together sits together, in
   code order), its functions move to a file of their own, `src/main/<name>.cpp`, in retail's
   order, and `config/us/files.tsv` gives its code range and the addresses of its `.rodata`,
   `.data` and `.bss`. Such a file is compiled whole, as the original was (no
   `-ffunction-sections` or `-fdata-sections`, no literal baking), and each of its sections is
   linked in one piece: the full build's `MATCH` proves the boundary. Its globals with
-  constructors bring the compiler's initialiser functions, named in `config/us/generated.tsv`.
+  constructors bring the compiler's initializer functions, named in `config/us/generated.tsv`.
   Its original assembly functions, and those of its functions not matched yet, are included at
   their place with `INCLUDE_ASM(func_X);` (include/asm_func.h); an unmatched one still counts as
   unmatched, and its C replaces the line once it is EXACT. Retail's constructor list
   (`D_0027B130`) names each file's `_GLOBAL_$I$` function, so it gives that file's exact end.
 - **Finding and proving a file.** Retail's constructor list (`D_0027B130`) names each file's
-  `_GLOBAL_$I$` function, so it gives the exact end of every file with a static initialiser. A
+  `_GLOBAL_$I$` function, so it gives the exact end of every file with a static initializer. A
   file's start comes from its data: `.rodata`, `.data` and `.bss` are laid out in file order, in
-  several stretches of their own (method tables, literals and strings, initialised data), so the
+  several stretches of their own (method tables, literals and strings, initialized data), so the
   last label the previous file's functions read bounds it. Inside one file the data follows the
   definitions' order, not the code's. What the full build showed while proving files:
   - GCC aligns a jump table to 16, so a file's `.rodata` must start where its tables land on 16.
   - A string or float the code reads once is a literal in the code, placed before its
     function's jump table; a named `extern const` would be emitted elsewhere, or folded.
-  - A global with no initialiser goes to the end of the file's `.data`; one in the middle of
+  - A global with no initializer goes to the end of the file's `.data`; one in the middle of
     retail's carries `= { 0 }`. A global built by a constructor stays at its definition.
   - The linker pads before a file's `.data` or `.rodata` to that file's own alignment, up to 16.
     One file's literals and jump tables leave no gap of their own (a float literal is aligned
@@ -289,11 +289,11 @@ Measured on this compiler; add to this list when you learn something.
     D_0024A0E0 (PacketWriter's base, pooled_object.cpp) before PivotActiveSet's jump table at
     0x24A100 (active_set_solver.cpp), and D_0024A6F8 (the GIF writer's, game_progress.cpp) before
     ReadPlacedObjectModel's FLT_MAX at 0x24A710 (placed_object_model.cpp).
-  - Functions GCC emits after the static initialiser and before `_GLOBAL_$I$` (the setters at
+  - Functions GCC emits after the static initializer and before `_GLOBAL_$I$` (the setters at
     0x137248 to 0x137268) look like inline functions it emitted out of line at the end of the file.
-  - The colour objects (`Clr_180E38`, four bytes set in the constructor; `ColorWord` (placed_object_model.cpp), one word)
+  - The color objects (`Clr_180E38`, four bytes set in the constructor; `ColorWord` (placed_object_model.cpp), one word)
     and the 0x1C-byte style object (zeroed, then 0x2D, 0xFF7D4B00, two sizes given as integers,
-    0.3 twice) recur in many files' static initialisers.
+    0.3 twice) recur in many files' static initializers.
   - The compiler has one read-only section. A test unit with a `const` table of function
     pointers, a `const` aggregate with relocations, a `static const`, a vtable, a string literal,
     a float and a jump table, built whole, gives one `.rodata` (cc1plus writes `.rdata` for all

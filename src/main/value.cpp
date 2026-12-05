@@ -28,7 +28,7 @@ extern u32 g_scriptStreamExtras;
 #define SCRIPT_PROPERTY_REF_SIZE 12
 
 // The five pools values are taken from (TakePoolEntry): InitScriptValuePools sets them up, ShutDownScriptValuePools
-// empties them all. Built at startup: the compiler's initialiser, constructor and destructor for this
+// empties them all. Built at startup: the compiler's initializer, constructor and destructor for this
 // file are ConstructValuePools, ConstructValuePoolsAtStartup and DestroyValuePoolsAtExit (config/us/generated.tsv).
 EntryPool g_valueNodePool;
 EntryPool g_scopePool;

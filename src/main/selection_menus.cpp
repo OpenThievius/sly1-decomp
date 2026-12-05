@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // From 0x16AA18 to 0x16C470: the current object's choices, the selection caption and the grid
 // selector (three pick-one screens, each with its input, opening and drawing), and the box styles
-// its static initialiser builds. Its name is ours, after that role.
+// its static initializer builds. Its name is ours, after that role.
 #include "common.h"
 #include "key_record.h"
 #include "game_clock.h"
@@ -106,7 +106,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self);
 void ConfirmCurrentObjectChoice(CurrentPlacedObject* self);
 void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad);
 
-// Fades a colour by a blend: scales its alpha, byte 3 of its RGBA bytes.
+// Fades a color by a blend: scales its alpha, byte 3 of its RGBA bytes.
 inline void FadeColorAlpha(void* rgba, f32 blend)
 {
     ((u8*)rgba)[3] = (u8)((f32)((u8*)rgba)[3] * blend);
@@ -426,7 +426,7 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
 }
 
 // Slot of the selection caption set-up: text element, font 2's frame when that font is loaded,
-// no hold time, no node, its colour, no voice playing, and the voice timer already past the gap.
+// no hold time, no node, its color, no voice playing, and the voice timer already past the gap.
 void InitSelectionCaption(ObjectScreenCaption* self)
 {
     SetupScreenElementText(self);
@@ -561,7 +561,7 @@ void SetSelectionCaptionOpen(ObjectScreenCaption* self, s32 open)
 }
 
 // Slot of the selection caption's drawing, every frame: when it has a node and text, draws its
-// frame (box colour and frame colour faded by the element's blend) and its text centred in the
+// frame (box color and frame color faded by the element's blend) and its text centered in the
 // box, the text's scale pulsing between 0.9 and 1 with the elapsed time.
 void DrawSelectionCaption(ObjectScreenCaption* self)
 {
@@ -583,7 +583,7 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
         layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
         layout.SetVerticalAlign(TEXT_ALIGN_CENTER);
 
-        // The frame, its colour faded for the draw and then put back.
+        // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             color = *(S32P*)&frame->color;
@@ -605,7 +605,7 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
 }
 
 // Slot of the movie selector's set-up: text element, font 2's frame when that font is loaded, a
-// copy of its font, its colour, and its size: the title line plus four rows and four columns of
+// copy of its font, its color, and its size: the title line plus four rows and four columns of
 // font 4's cells at 1.3 times their size, plus margins (60 high, 90 wide).
 void InitMovieSelector(MovieSelector* self)
 {
@@ -726,10 +726,10 @@ void SetMovieSelectorOpen(MovieSelector* self, s32 open)
 // Pushes one scale for both axes.
 inline void PushUniformFontScale(Font* font, f32 s) { PushFontScale(font, s, s); }
 
-// Slot of the movie selector's drawing, every frame: the box and frame (their colours faded by the
+// Slot of the movie selector's drawing, every frame: the box and frame (their colors faded by the
 // element's blend), the title of the cursor's movie ("???" until it is unlocked), the 4x4 grid of
 // letters 'a'..'p' (an underscore for a locked movie) in font 4 at 1.3 times its size, the
-// cursor's cell pulsing between 0.9 and 1 of that, and a line in the frame's colour under the
+// cursor's cell pulsing between 0.9 and 1 of that, and a line in the frame's color under the
 // title.
 void DrawMovieSelector(MovieSelector* self)
 {
@@ -744,14 +744,14 @@ void DrawMovieSelector(MovieSelector* self)
     layout.Pos(self->x, self->y);
     layout.Size(width, height);
     {
-        // The colour word, reused below for the frame's own colour.
+        // The color word, reused below for the frame's own color.
         S32P slot;
         slot.v = boxColorBits;
         s32* color = &slot.v;
         layout.Color(color);
         layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
-        // The frame, its colour faded for the draw and then put back.
+        // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             slot = *(S32P*)&frame->color;
@@ -767,7 +767,7 @@ void DrawMovieSelector(MovieSelector* self)
     LayoutBuilder* textLayout = &layout;
     DrawFontString(self->font, title, textLayout, 0, &g_gsPacketWriter);
     // The grid: cells of one underscore's width and one line's height, 18 apart across and 12
-    // down, starting under the title; each letter is centred on its cell.
+    // down, starting under the title; each letter is centered on its cell.
     f32 columnGap = MOVIE_GRID_COLUMN_GAP;
     f32 rowGap = MOVIE_GRID_ROW_GAP;
     Font* cellFont = GetFontById(4);
@@ -807,7 +807,7 @@ void DrawMovieSelector(MovieSelector* self)
     DrawLineSegment(ScreenToGs::X(self->x), lineY, 0, ScreenToGs::X(self->x + self->w), lineY, 0, &lineColor, 0);
 }
 
-// The file's .data, from 0x262718. The two styles are built by the file's static initialiser
+// The file's .data, from 0x262718. The two styles are built by the file's static initializer
 // (ConstructBoxStyles); their bytes are zero until then.
 // The rodata from 0x24A7A0 is ShowCurrentObjectCaptions's strings ("" to the mission prompt) and
 // DrawMovieSelector's "???", all literals.
@@ -846,8 +846,8 @@ f32 D_00262980 = 0.1f;
 f32 D_00262984 = 0.0f;
 BuiltFrameStyle g_selectionCaptionFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);
 f32 D_002629A4 = 0.5f;
-BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);  // DrawMovieSelector draws the line under the title in its colour
+BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);  // DrawMovieSelector draws the line under the title in its color
 
-// The static initialiser above (ConstructBoxStyles) is followed by 12 bytes the linker left
+// The static initializer above (ConstructBoxStyles) is followed by 12 bytes the linker left
 // of a setter this file wrote out, then the file's _GLOBAL_$I$ (ConstructBoxStylesAtStartup).
 LINKER_REMNANT_AFTER_INIT(func_0016C440);

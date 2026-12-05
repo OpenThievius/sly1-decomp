@@ -8,7 +8,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
     BuildUniformScaleAboutPoint(0, matrix, scale);
     matrix[12] = screenX;
     matrix[13] = screenY;
-    // Alpha blending on, then each group as a triangle list in its colour.
+    // Alpha blending on, then each group as a triangle list in its color.
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, TRIANGLE_SET_TEST);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
@@ -18,7 +18,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
             TriangleColor color;
             s32 i;
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
-            color = *(TriangleColor*)(group == 3 || group == 4 ? &g_triangleGroupGrey : &g_triangleGroupBlue);
+            color = *(TriangleColor*)(group == 3 || group == 4 ? &g_triangleGroupGray : &g_triangleGroupBlue);
             color.c[3] = (u8)(s32)((f32)color.c[3] * alpha);
             AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
             BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, color.c[3]), 1, GIF_REG_XYZF2);

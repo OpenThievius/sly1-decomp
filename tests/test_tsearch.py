@@ -33,7 +33,7 @@ def results(src, func="func_00100000", only=None):
 
 
 def has(rs, prefix, want):
-    """Whether some rewrite labelled `prefix...` gives `want` (whitespace aside)."""
+    """Whether some rewrite labeled `prefix...` gives `want` (whitespace aside)."""
     want = body(want)
     return any(label.startswith(prefix) and text == want for label, text in rs.items())
 
@@ -117,7 +117,7 @@ class Rewrites(unittest.TestCase):
         self.assertTrue(has(rs, "expand", "s32 func_00100000(s32 x, s32 y) { x = x + y; y = y + 2; x++; return x + y; }"))
         self.assertTrue(has(rs, "incdec", "s32 func_00100000(s32 x, s32 y) { x = x + y; y += 2; ++x; return x + y; }"))
 
-    def test_commute_parenthesises(self):
+    def test_commute_parenthesizes(self):
         src = "s32 func_00100000(s32 a, s32 b, s32 c) { return a + b + c; }\n"
         rs = results(src, only={"operands"})
         self.assertTrue(has(rs, "commute", "s32 func_00100000(s32 a, s32 b, s32 c) { return c + (a + b); }"))
@@ -226,7 +226,7 @@ class Rewrites(unittest.TestCase):
         src = "void h(f32);\nvoid func_00100000(f32 x) { h(x * 9.0f); h(x - 9.0f); }\n"
         rs = results(src, only={"named-constant"})
         self.assertTrue(has(rs, "name-constant", "void func_00100000(f32 x) { f32 k = 9.0f; h(x * k); h(x - k); }"))
-        # the reverse, parenthesised where the place needs it
+        # the reverse, parenthesized where the place needs it
         src = "void h(f32);\nvoid func_00100000(f32 x) { f32 step = 1.0f / 15.0f; h(x + step); h(step); }\n"
         rs = results(src, only={"named-constant"})
         self.assertTrue(has(rs, "literal", "void func_00100000(f32 x) { h(x + (1.0f / 15.0f)); h(1.0f / 15.0f); }"))

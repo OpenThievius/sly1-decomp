@@ -107,7 +107,7 @@ ObjectLink g_sequencedObjectLinks[2] = {
     { 2, 0x28D, offsetof(SequencedObject, beamObject) },
 };
 
-// Initialiser of the timed object: a collider that does not repeat, with no state yet.
+// Initializer of the timed object: a collider that does not repeat, with no state yet.
 void InitTimedObject(TimedObject* self)
 {
     InitCollider(self);
@@ -255,7 +255,7 @@ void AddTimedObjectExcludedClassId(TimedObject* self, u32 classId)
     AddToIdList(&self->excludedClassIds, classId);
 }
 
-// Initialiser of the timed group: the timed object's, at fade 1.
+// Initializer of the timed group: the timed object's, at fade 1.
 void InitTimedGroup(TimedGroup* self)
 {
     InitTimedObject(self);
@@ -835,7 +835,7 @@ void SetTimedGroupFadeOutTime(TimedGroup* self, f32 seconds)
 // Sets the fade rate so that the group fades in in the given number of seconds.
 void SetTimedGroupFadeInTime(TimedGroup* self, f32 seconds) { self->fadeRate = 1.0f / seconds; }
 
-// Initialiser of the sequenced object: the timed object's, with no substate yet.
+// Initializer of the sequenced object: the timed object's, with no substate yet.
 void InitSequencedObject(SequencedObject* self)
 {
     InitTimedObject(self);
@@ -1216,7 +1216,7 @@ void EnterSequencedSubstate(SequencedObject* self, s32 substate)
     self->substateStartTime = g_gameClock.time;
 }
 
-// Initialiser of the blink object: the timed object's, with its three frame ranges and its
+// Initializer of the blink object: the timed object's, with its three frame ranges and its
 // blink frame unset (-1).
 void InitBlinkObject(BlinkObject* self)
 {

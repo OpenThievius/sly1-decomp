@@ -13,7 +13,7 @@
 // The reader (US TextReader), 0xC0 bytes: built on a byte string (func_eu_0015DC58), a 16-bit
 // string (func_eu_0015DCB8) or a text id (func_eu_0015DD18), then measured or drawn.
 struct PalTextReader {
-    // Each sets the reader up with the default font, every colour at the starting colour and
+    // Each sets the reader up with the default font, every color at the starting color and
     // the plain flag, and rewinds it: on a string of bytes (kind 0), of 16-bit characters (kind
     // 1), or on the text of an id (GetTextTableEntry, kind 1).
     PalTextReader(u8* string, Font* font, s32 plainText);
@@ -28,11 +28,11 @@ struct PalTextReader {
     u8 pad14[4];
     Font inlineFont;            // 0x18: the font a `&` code copies in (ReadTextCharAnyWidth)
     s32 fontChanged;            // 0xA0: set when a code changes the font; the draw flushes then
-    // The colours are byte records, read and written as whole words.
-    Rgba4 color;                // 0xA4: the colour characters are drawn in
-    Rgba4 baseColor;            // 0xA8: the colour a ~RRGGBB code set
-    Rgba4 defaultColor;         // 0xAC: the colour ~. and the end of a code go back to
-    Rgba4 inlineFontColor;      // 0xB0: the colour an inline font draws in
+    // The colors are byte records, read and written as whole words.
+    Rgba4 color;                // 0xA4: the color characters are drawn in
+    Rgba4 baseColor;            // 0xA8: the color a ~RRGGBB code set
+    Rgba4 defaultColor;         // 0xAC: the color ~. and the end of a code go back to
+    Rgba4 inlineFontColor;      // 0xB0: the color an inline font draws in
     s32 plain;                  // 0xB4: nonzero, codes are read as plain characters (ReadTextCharAnyWidth)
     u8 padB8[0xC0 - 0xB8];
 };

@@ -126,7 +126,7 @@ struct LitVertex
     f32 u, v;
     s32 flag;
 };
-// The mesh the two vertex-packet builders draw (the layout of StripMesh): its colour, its
+// The mesh the two vertex-packet builders draw (the layout of StripMesh): its color, its
 // frames of packet data and the cursor whose frame picks one.
 struct MeshFrameCursor { u8 pad[0x18]; s32 n; };
 struct MeshFrameData { s32 n; u8* data; };
@@ -1294,7 +1294,7 @@ s32 CollectEntriesForKey(CollisionMesh* mesh, MeshTree* tree, s32 key, s32 maxOu
 
 extern const Fn_Table g_gifPacketMethods[6] = { 0, 0, 0, (Fn_Table)(void (*)(PacketWriter* f, s32 n))CloseGifTag, 0, 0 };
 
-// Initialises a packet writer for GIF data (its method table closes tags with CloseGifTag) with
+// Initializes a packet writer for GIF data (its method table closes tags with CloseGifTag) with
 // no tag open.
 PacketWriter* InitGifPacket(PacketWriter* self)
 {
@@ -1390,7 +1390,7 @@ void BeginGifTag(PacketWriter* self, s32 prim, s32 registerCount, u64 registers)
     self->entryCount = 0;
 }
 
-// Appends one RGBAQ entry: the four bytes of the packed colour, each widened to a word, as one
+// Appends one RGBAQ entry: the four bytes of the packed color, each widened to a word, as one
 // quadword.
 void AddGifRgbaEntry(PacketWriter* self, u32 color)
 {
@@ -1493,7 +1493,7 @@ void BeginGifRegListTag(PacketWriter* self, u32 registerCount, u64 registers)
 }
 
 // Appends one 64-bit REGLIST entry: low in the low word and the float's bits in the high word
-// (an RGBAQ entry: the colour, then q).
+// (an RGBAQ entry: the color, then q).
 void AddGifRegListFloat(PacketWriter* self, s32 low, f32 value)
 {
     CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_RGBAQ);
@@ -1583,7 +1583,7 @@ void SetVertexBatchTransform(VertexBatch* batch, void* pos, void* rot)
 
 // Chooses the lights for a vertex batch around a sphere (center, radius) with
 // CollectLightsForSphere (up to 16 lights, mask 1), or clears the selection when the batch's mode
-// is not 0 (unlit). The caller, trail_ribbon.cpp's builder, sets the centre and radius.
+// is not 0 (unlit). The caller, trail_ribbon.cpp's builder, sets the center and radius.
 void SelectVertexBatchLights(VertexBatch* batch, void* center, f32 radius)
 {
     if (*batch->mode != 0) {
@@ -1608,7 +1608,7 @@ void ResetVertexBatch(VertexBatch* batch)
     FillMemory(batch->vertices, 0, VERTEX_BATCH_CLEARED_BYTES);
 }
 
-// Flushes the batch, sets its mode pointer to value and resets the vertex colour to opaque
+// Flushes the batch, sets its mode pointer to value and resets the vertex color to opaque
 // white.
 void SetVertexBatchMode(VertexBatch* batch, u8* value)
 {
@@ -1624,7 +1624,7 @@ void SetVertexBatchMode(VertexBatch* batch, u8* value)
 #define VERTEX_PACKET_ARRAYS_ADDR 0x24
 
 // Turns an unlit vertex batch into a VIF unpack packet in the VIF writer: the unpack header, then
-// each vertex's position, colour and texture coordinates, with the batch's GIF tags copied in.
+// each vertex's position, color and texture coordinates, with the batch's GIF tags copied in.
 void BuildUnlitVertexPacket(VertexBatch* batch)
 {
     UnlitVertexBatch* self = (UnlitVertexBatch*)batch;
@@ -1664,7 +1664,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     }
     WriteVifMscal(&g_vifPacketWriter, g_unlitBatchProgram);
     WriteVifStcycl(&g_vifPacketWriter, 1, 3);
-    // Colours: the mesh's colour times the vertex's, scaled so that 255 by 255 gives 128 (full).
+    // Colors: the mesh's color times the vertex's, scaled so that 255 by 255 gives 128 (full).
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, self->vertexCount, header->arrayOffset + 1, 0, &colors);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     for (i = 0; i < self->vertexCount; i++) {
@@ -1695,7 +1695,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
 }
 
 // Turns a lit vertex batch into a VIF unpack packet in the VIF writer: reserves the unpack header,
-// copies the batch's transform and tags, and writes each vertex's position, normal, colour and
+// copies the batch's transform and tags, and writes each vertex's position, normal, color and
 // texture coordinates in the layout the microprogram reads.
 void BuildLitVertexPacket(VertexBatch* batch)
 {
@@ -1737,7 +1737,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
         points++;
     }
     WriteVifStcycl(&g_vifPacketWriter, 1, 4);
-    // Normals four vertices at a time as matrix columns, and colours, for the first microprogram.
+    // Normals four vertices at a time as matrix columns, and colors, for the first microprogram.
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, (self->n + 3) & ~3, header->arrayOffset, 0, (u8**)&normals);
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, self->n, header->arrayOffset + 1, 0, &colors);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
@@ -1851,7 +1851,7 @@ void SetVertexPosition(VertexBatch* batch, Vec3* position)
 
 LINKER_REMNANT(func_001626A0);
 
-// Copies a packed 32-bit colour into the batch as the colour of the vertices that follow.
+// Copies a packed 32-bit color into the batch as the color of the vertices that follow.
 void SetVertexColor(VertexBatch* batch, void* color)
 {
     batch->color = *(U32P*)color;

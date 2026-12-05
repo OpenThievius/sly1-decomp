@@ -91,11 +91,11 @@ enum ListedVuAddress {
     LISTED_VU_LAYOUT = 0x00,            // the points' start, the output's start, the count
     LISTED_VU_CURVES = 0x01,            // the four quadratic curves (curve2F0, curve2E0, registerCurve, curve310)
     LISTED_VU_VIEW = 0x05,              // the projection's x and y scales, f61C, the time
-    LISTED_VU_DRAW = 0x06,              // paired colours, colour count, register count, the frame step
+    LISTED_VU_DRAW = 0x06,              // paired colors, color count, register count, the frame step
     LISTED_VU_FRAME = 0x07,             // the matrix of the frame drawn at
     LISTED_VU_FADE = 0x0B,              // its fade
     LISTED_VU_TEXTURE_REGISTERS = 0x0F, // the texture register writes
-    LISTED_VU_GS_STATE = 0x30,          // the GS state packet (the colours end here)
+    LISTED_VU_GS_STATE = 0x30,          // the GS state packet (the colors end here)
     LISTED_VU_POINTS = 0x34,            // the points
 };
 
@@ -277,7 +277,7 @@ void ReleaseWorldListedObject(WorldListedObject* self)
 }
 
 // Binds the animation record of the key (the first record when none has it) and, when the object
-// has no colours yet, takes the record's four bytes from 0x04 halved as its one colour; then
+// has no colors yet, takes the record's four bytes from 0x04 halved as its one color; then
 // rebuilds its texture registers.
 void AssignAnimRecord(WorldListedObject* self, s32 key)
 {
@@ -355,7 +355,7 @@ struct LookSourceTail {
     f32 rateSpan;       // 0x174: the time the register count is spread over
     u8 pad58[0x5C - 0x58];
     s32 colorCount;     // 0x17C
-    u8* colors;         // 0x180: colorCount colours of four bytes
+    u8* colors;         // 0x180: colorCount colors of four bytes
     s32 pairedColors;   // 0x184: copied to WorldListedObject::pairedColors
     u8 pad68[0x70 - 0x68];
     s32 particleMode;   // 0x190: copied to WorldListedObject::particleMode
@@ -380,7 +380,7 @@ struct LookSource {
     LookSourceTail tail;    // 0x120
 };
 
-// Copies an effect spawner's look into the listed object: particle mode, colours (halved, last
+// Copies an effect spawner's look into the listed object: particle mode, colors (halved, last
 // first), anim record, a rate to step through the texture registers, and the three quadratic
 // curves over the source's duration. The object is moving (LISTED_MODE_MOVING, and takes the
 // source's spin block) unless the source is still: flagged so, or with no acceleration, drag
@@ -391,7 +391,7 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
     self->particleMode = src->tail.particleMode;
     self->f61C = src->tail.f194;
     self->colorCount = src->tail.colorCount;
-    // The colours, halved, last first.
+    // The colors, halved, last first.
     for (s32 i = 0; i < self->colorCount; i++) {
         s32 colorIndex = self->colorCount - i - 1;
         for (s32 j = 0; j < 4; j++) {
@@ -519,7 +519,7 @@ static inline void SendPointsToScratchpad(Vec4* points, s32 count)
 // next record's are sent while this one's are filtered), FilterParticleVerticesVu0 drops the
 // expired particles and packs the rest into the record's other bank with the bounds updated,
 // and an emptied record is detached. With no particle left the object ends itself (slot 3);
-// otherwise its centre and radius are set from the bounds.
+// otherwise its center and radius are set from the bounds.
 void StepListedObjectParticles(WorldListedObject* self, f32 dt)
 {
     Quadratic16 lo = {{F32_MAX}, F32_MAX, F32_MAX, 0.0f};
@@ -562,7 +562,7 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
         }
         record = next;
     }
-    // No particles left: the object ends; otherwise the bounds give its centre and radius.
+    // No particles left: the object ends; otherwise the bounds give its center and radius.
     if (self->particleCount <= 0) {
         self->desc->removeFromParent(self);
     } else {
@@ -581,7 +581,7 @@ struct VecPair { Vec4 a; Vec4 b; };
 // closing the gaps of the points whose time has come: a still object's point moves by its
 // velocity, a curved one's along its Hermite segment (its extra pair moves down with it); the
 // w's and the spin follow, the angle advanced for spinning particles. The record then switches banks, or is
-// detached when empty. The object's centre and radius are set from the points' bounds, or the
+// detached when empty. The object's center and radius are set from the points' bounds, or the
 // object is removed when it has none left.
 void MoveWorldListedObject(WorldListedObject* self, f32 dt)
 {
@@ -648,7 +648,7 @@ void MoveWorldListedObject(WorldListedObject* self, f32 dt)
         }
         node = (OwnedRecord*)walk.Next();
     }
-    // No points left: the object ends; otherwise the bounds give its centre and radius.
+    // No points left: the object ends; otherwise the bounds give its center and radius.
     if (self->particleCount <= 0) {
         self->desc->removeFromParent(self);
     } else {
@@ -745,7 +745,7 @@ void WriteListedObjectParticlePacket(void* self)
         identityFrame.fade = request->fade;
     }
     // One packet per owned record; the first two (one for each half of VU memory) also carry the shared
-    // words: the projection, the time, the colours, the curves and the texture registers.
+    // words: the projection, the time, the colors, the curves and the texture registers.
     s32 sent = 0;
     BeginDmaTag(&g_vifPacketWriter);
     ViewListWalk walk(&owner->members);
@@ -768,7 +768,7 @@ void WriteListedObjectParticlePacket(void* self)
             drawParams[1] = owner->colorCount;
             drawParams[2] = owner->regCount;
             *(f32*)&drawParams[3] = g_gameClock.step;
-            // The colours end where the GS state packet starts.
+            // The colors end where the GS state packet starts.
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_8, owner->colorCount, (u32*)owner->color, LISTED_VU_GS_STATE - owner->colorCount);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->curve2F0, LISTED_VU_CURVES);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->curve2E0, LISTED_VU_CURVES + 1);

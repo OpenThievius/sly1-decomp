@@ -177,7 +177,7 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
 
 // Carries each contact's end points into the world: an end on a part takes the part's frame
 // (TransformPointBetweenFrames), except for the kinds whose end lies on the part's sphere, where
-// the point is the part's centre moved by its radius against the contact's normal (kinds 4 to 6
+// the point is the part's center moved by its radius against the contact's normal (kinds 4 to 6
 // at end 0, kinds 7 and 9 at end 1).
 void RefreshContactEndPoints(World* world, s32 count, BodyContact** list)
 {
@@ -196,8 +196,8 @@ void RefreshContactEndPoints(World* world, s32 count, BodyContact** list)
                 case CONTACT_KIND_SPHERE_VERTEX:
                 case CONTACT_KIND_SPHERE_EDGE:
                 case CONTACT_KIND_SPHERE_FACE: {
-                    u128 centre = Vu0::Q(part->worldPos);
-                    Vu0::Q(end->point) = Vu0::MulAddX(centre, Vu0::Q(contact->normal), Vu0::Scalar(-part->sphereRadius));
+                    u128 center = Vu0::Q(part->worldPos);
+                    Vu0::Q(end->point) = Vu0::MulAddX(center, Vu0::Q(contact->normal), Vu0::Scalar(-part->sphereRadius));
                     break;
                 }
                 default:
@@ -205,8 +205,8 @@ void RefreshContactEndPoints(World* world, s32 count, BodyContact** list)
                     break;
                 }
             } else if (contact->kind == CONTACT_KIND_SPHERE_SPHERE || contact->kind == CONTACT_KIND_SWEPT_SPHERE) {
-                u128 centre = Vu0::Q(part->worldPos);
-                Vu0::Q(end->point) = Vu0::MulAddX(centre, Vu0::Q(contact->normal), Vu0::Scalar(-part->sphereRadius));
+                u128 center = Vu0::Q(part->worldPos);
+                Vu0::Q(end->point) = Vu0::MulAddX(center, Vu0::Q(contact->normal), Vu0::Scalar(-part->sphereRadius));
             } else {
                 TransformPointBetweenFrames(part, 0, &end->localPoint, &end->point);
             }
@@ -338,7 +338,7 @@ s32 CollectEdgeContacts(Collider* other, Collider* self, FaceTreeNode* tree, s32
 
 // Collects the hits of the collider's tree on the edges of the listed faces: marks each listed
 // face whose bounding sphere (the mesh's point and radius word for the face, grown by the
-// collider's radius) reaches the collider's centre, then for each marked face not done yet runs
+// collider's radius) reaches the collider's center, then for each marked face not done yet runs
 // CollectTreeNodeSpans on each edge whose far face is marked too, recording the edge in the
 // hits it adds, and clears both marks at the end. Returns the number of hits.
 s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceTreeNode* list, s32 cap, MeshHit* out)
@@ -974,7 +974,7 @@ void AddMeshContacts(Collider* self, f32 radius, Vec4* center, Collider* other, 
 }
 
 // Adds a sphere-sphere contact (kind 7) when the bounding spheres of two colliders overlap:
-// normal along the line between the centres, point on self's sphere, depth the distance minus the
+// normal along the line between the centers, point on self's sphere, depth the distance minus the
 // sum of the radii.
 void AddSphereSphereContact(Collider* self, Collider* other, BodyContact** contacts)
 {

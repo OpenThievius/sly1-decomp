@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x8E (descriptor g_coloredTriangleSetClass, 0xA0 bytes), a direct child of 0x01: a single object
 // (setup stores it in g_coloredTriangleSet) that loads a list of points, two ranges and five lists of
-// index triples with a colour each (LoadColoredTriangles). Written for this project from what
+// index triples with a color each (LoadColoredTriangles). Written for this project from what
 // retail's code does (config/us/classes.tsv).
 //
 // Fields follow the parent's 0x34 bytes and end at the descriptor's size; they are named for
@@ -21,7 +21,7 @@ struct TriangleIndices { s32 a; s32 b; s32 c; };
 
 struct TriangleColor { u8 c[4]; };
 
-// One list: its colour (from FindAnimRecord, halved, or grey), the count and the triples.
+// One list: its color (from FindAnimRecord, halved, or gray), the count and the triples.
 struct TriangleList {
     TriangleColor col;      // 0x00
     s32 count;              // 0x04

@@ -18,13 +18,13 @@ void DrawBinocucomRewardOverlays(PalBinocucomScreen* self, PacketWriter* gs)
         {
             u8 paleOlive[4];
             u8 darkOlive[4];
-            u8 grey[4];
+            u8 gray[4];
             u8 color[4];
-            // Each arrow's colour runs from grey (glow 0) to a pulse between pale and dark olive
+            // Each arrow's color runs from gray (glow 0) to a pulse between pale and dark olive
             // (glow 1), channel by channel, its alpha halved (0xFF to 0x80, opaque).
             *(u32*)paleOlive = 0xFF408080;
             *(u32*)darkOlive = 0xFF406060;
-            *(u32*)grey = 0xFF404040;
+            *(u32*)gray = 0xFF404040;
             f32 pulse = Cosine(g_gameClock.time * g_binocucomArrowPulseRate[0]) * 0.5f + 0.5f;
             for (u32 i = 0; i < 4; i++)
             {
@@ -32,7 +32,7 @@ void DrawBinocucomRewardOverlays(PalBinocucomScreen* self, PacketWriter* gs)
                 self->arrowGlow[i] = glow;
                 for (s32 channel = 0; channel < 4; channel++)
                 {
-                    color[channel] = (s32)((1.0f - glow) * (f32)grey[channel] + glow * pulse * (f32)darkOlive[channel] + glow * (1.0f - pulse) * (f32)paleOlive[channel]);
+                    color[channel] = (s32)((1.0f - glow) * (f32)gray[channel] + glow * pulse * (f32)darkOlive[channel] + glow * (1.0f - pulse) * (f32)paleOlive[channel]);
                 }
                 color[3] = (color[3] + 1) >> 1;
                 // The arrow, a quadrilateral fan of its four corners, around the point 391.6 down

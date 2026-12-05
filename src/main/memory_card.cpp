@@ -133,7 +133,7 @@ enum CardFileFlag {
 #define CARD_TYPE_PS2 2
 
 // The icon file icon.sys: the magic it starts with (g_iconSysMagic), an icon file's name, and the
-// whole 0x3C4-byte header (the title's line break, the background colours, the lights and the
+// whole 0x3C4-byte header (the title's line break, the background colors, the lights and the
 // three icon files' names).
 struct IconSysMagic {
     s32 magic;
@@ -1002,7 +1002,7 @@ extern const char g_iconSysFileName[24] = "icon.sys";
 
 // Writes the save's icon header file (icon.sys) into directory dir on the card: the browser's
 // record with the title (in character codes, its second line starting at character 16), the
-// background colours and alpha, the three lights and the ambient colour, and the icon file shown for
+// background colors and alpha, the three lights and the ambient color, and the icon file shown for
 // the save in the list, while copying and while deleting (one icon for all three).
 s32 WriteMemoryCardSaveHeader(void* owner, void* dir, void* title)
 {
@@ -1026,7 +1026,7 @@ s32 WriteMemoryCardSaveHeader(void* owner, void* dir, void* title)
     header.backgroundColor3Red = 0;
     header.backgroundColor3Green = 0x87;
     header.backgroundColor3Blue = 0xFF;
-    // The lights' directions and colours, and the ambient light
+    // The lights' directions and colors, and the ambient light
     header.lightDir1X = 0;
     header.lightDir1Y = 0.5f;
     header.lightDir1Z = -0.5f;

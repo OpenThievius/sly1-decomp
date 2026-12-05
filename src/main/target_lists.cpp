@@ -132,7 +132,7 @@ void ClearObjectLists()
     ClearList(&g_partList);
 }
 
-// Initialiser of the target curve (class 0x6F): no target id (-1), sneakUsesOnOffObject set, both
+// Initializer of the target curve (class 0x6F): no target id (-1), sneakUsesOnOffObject set, both
 // ends open and no height limit.
 void InitTargetCurve(TargetCurve* self)
 {
@@ -246,7 +246,7 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* 
     *lengthOut = probe.length;
 }
 
-// Initialiser of the target point (class 0x7F): no target id (-1), sneakUsesOnOffObject set and no
+// Initializer of the target point (class 0x7F): no target id (-1), sneakUsesOnOffObject set and no
 // height limit.
 void InitTargetPoint(TargetPoint* self)
 {
@@ -329,7 +329,7 @@ void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut)
     PlaceOnTargetPoint(self, out, angleOut, ArctangentOfRatio(toPlayer.y, toPlayer.x) * self->circleRadius);
 }
 
-// Initialiser of class 0x3A: a collider with springs and ramps set to scale 3 (2 for the
+// Initializer of class 0x3A: a collider with springs and ramps set to scale 3 (2 for the
 // rotation ramp) and a leap height limit of 300.
 void InitListedCollisionPart(ListedCollisionPart* self)
 {

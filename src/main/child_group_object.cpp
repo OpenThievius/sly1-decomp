@@ -337,7 +337,7 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
 }
 
 // Handles an event for the group: after the normal handling, a handled strike records the hit
-// with the event's direction (normalised, the z axis when zero) and starts the blast now.
+// with the event's direction (normalized, the z axis when zero) and starts the blast now.
 s32 HandleChildGroupObjectEvent(ChildGroupObject* self, ObjectEvent* ev)
 {
     s32 handled = HandleObjectEvent(self, ev);

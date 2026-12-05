@@ -140,7 +140,7 @@ struct World : BaseObject {
     ObjectList registeredListedObjects; // 0x1CB4: class 0x4D's objects after their slot 6 registers them
     ObjectList unregisteredListedObjects; // 0x1CC0: class 0x4D's objects from their slot 0 until slot 6
     ObjectList listedAgents; // 0x1CCC: class 0x10's objects (offset 0xC10)
-    ObjectList runningColorFades; // 0x1CD8: the colour fades that are running (StartColorFade), linked at +0x34
+    ObjectList runningColorFades; // 0x1CD8: the color fades that are running (StartColorFade), linked at +0x34
     Vault* vault;           // 0x1CE4: the level's vault while it is not opened (StartVault)
     BaseObject* keyedObjects[31]; // 0x1CE8: objects by key, at the index MapKeyToSlotIndex gives (ReadSlotObjects);
                                    //         [11] is class 0x32's default for its +0x5D4 (SetupSequencedObject),
@@ -152,7 +152,7 @@ struct World : BaseObject {
             u8 fillBlue;
             u8 fillAlpha;   // 0x1D67: 0x80 at load (LoadWorld)
         };
-        Rgba4 fillColor;    // 0x1D64: the colour the screen is filled with at load
+        Rgba4 fillColor;    // 0x1D64: the color the screen is filled with at load
     };
     f32 lightingParamB;     // 0x1D68
     f32 lightingParamA;     // 0x1D6C

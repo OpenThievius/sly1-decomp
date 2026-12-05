@@ -45,7 +45,7 @@ struct RangeSlot {
 struct RangePartState { s32 mask; RangeSlot* slots; u8 pad08[0x28 - 8]; };
 struct RangeFacePair { s32 part; s32 slot; };
 
-// What the range record's first unpack holds: the view-projection matrix, the link's colour bytes
+// What the range record's first unpack holds: the view-projection matrix, the link's color bytes
 // halved, and the near and far planes of the range with the clip below the near one.
 struct RangeUniforms {
     u8 viewProjection[0x40];
@@ -126,7 +126,7 @@ void InvalidateRangeRecordPacket(RangeRecord* self)
     self->packetQuads = 0;
 }
 
-// Recomputes halfLength and the centre point v50 of the record's bounding sphere from its inner and
+// Recomputes halfLength and the center point v50 of the record's bounding sphere from its inner and
 // outer distances along its direction and its near and far ranges (the slab is a box when the
 // ranges are equal, otherwise a frustum slice); v50 is placed along the direction from the
 // position.
@@ -135,7 +135,7 @@ void UpdateRangeRecordBounds(RangeRecord* self)
     Vec4 scaled;
     f32 half;
     f32 centerDistance;
-    // Equal ranges: a box, its sphere centred halfway between the inner and outer distances
+    // Equal ranges: a box, its sphere centered halfway between the inner and outer distances
     if (AreFloatsNearlyEqual(self->nearRange, self->farRange, RANGE_RECORD_EPSILON)) {
         half = (__builtin_fabsf(self->outerDistance - self->innerDistance)) * 0.5f;
         centerDistance = self->innerDistance + half;
@@ -300,7 +300,7 @@ s32 IsRangeRecordBodyCandidate(void* context, Collider* collider)
     return accepted;
 }
 
-// Each frame gathers the colliders within halfLength of the record's centre and, for each one hit
+// Each frame gathers the colliders within halfLength of the record's center and, for each one hit
 // by the segment from the inner to the outer distance along the record's direction, registers the
 // record as an owner (up to four per slot) in the slots of that face's draw parts whose kinds
 // match. Slots are reset when their stamp differs from the clock time.
@@ -354,7 +354,7 @@ done:
 // block and the link's mesh data and runs the range microprogram. The uniforms hold the
 // view-projection matrix of the record's slab (orthographic when nearRange equals farRange, else a
 // perspective from the apex where its sides meet), the near, far and clip depths and the link's
-// colour halved.
+// color halved.
 void BuildRangeRecordPacket(RangeRecord* self)
 {
     if (self->link != 0) {
@@ -388,7 +388,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
             axis = self->direction;
             BuildBasisFromXAndZHint(&axis, &self->upHint, &basis);
             if (AreFloatsNearlyEqual(self->nearRange, self->farRange, RANGE_RECORD_EPSILON) != 0) {
-                // The box: x and y scaled by the range into 0..1 around the centre, every depth
+                // The box: x and y scaled by the range into 0..1 around the center, every depth
                 eye = self->origin;
                 InitIdentityMatrix((Mat4*)&projection);
                 f32 scale = 0.5f / self->nearRange;
@@ -415,7 +415,7 @@ void BuildRangeRecordPacket(RangeRecord* self)
                 }
                 uniforms->clipZ = uniforms->nearZ - g_rangeRecordClipMargin;
             }
-            // The uniforms: the view-projection matrix and the link's colour, halved (rounded)
+            // The uniforms: the view-projection matrix and the link's color, halved (rounded)
             BuildViewProjectionMatrix((f32*)&eye, (f32*)&basis, &projection, (Quad16*)self->viewProjection);
             CopyMemory(uniforms, self->viewProjection, sizeof(self->viewProjection));
             for (s32 i = 0; i < 4; i++) {

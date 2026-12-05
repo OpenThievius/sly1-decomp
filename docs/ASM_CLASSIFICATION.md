@@ -178,22 +178,22 @@ For assembly:
 For C:
 
 - the C below, compiled with the file's flags, is **EXACT** (all 125 words), and its
-  neighbour func_001FA9C0 stays EXACT in the same unit. Its only unusual line is
+  neighbor func_001FA9C0 stays EXACT in the same unit. Its only unusual line is
   `register s32 i __asm__("$25");`. The same C with a plain `s32 i;` gives the compiler's own
   choice: the counter in `$s2`, a fourth saved register (`$s3`), a 0x50 frame and 504 bytes. So
   `$t9` is exactly what a register variable gives, and nothing else the compiler does differs;
 - every shape is GCC 2.95's: the frame (0x40, `$s0`/`$s1`/`$s2` at 0/0x10/0x20, `$ra` at 0x30,
   the saves interleaved with the first `lui`/`addiu`), the record's high half kept in `$s2` and
-  `addiu $s0, $s2, %lo(D_00277FE0)` rematerialised before each block (-G0), each loop rotated to
+  `addiu $s0, $s2, %lo(D_00277FE0)` rematerialized before each block (-G0), each loop rotated to
   `bnezl` with its first load duplicated in the likely slot, `slt $v0, $t9, $s1` recomputed after
   the overflow calls, the last loop's `0xE0000000 + (j << 13)` strength-reduced to `addiu $s1,
   $s1, 0x2000`, and a `nop` before a loop label only where the label would not otherwise be
   8-byte aligned (0x1FAA8C and 0x1FAAF4, not before 0x1FAB70): the compiler's loop alignment,
   which the C reproduces;
-- a compiler artefact, not a choice anyone writes: retail returns `$t9` after `sll $t9, $t9, 13`
+- a compiler artifact, not a choice anyone writes: retail returns `$t9` after `sll $t9, $t9, 13`
   in the last loop's guard (0x1FABA4), i.e. the count shifted by 13. The C that matches says
   `return i;` (`return i << 13;` adds a second `sll`): GCC does not reserve a local register
-  variable's register, and its loop optimiser computed the address's starting value into `$25`
+  variable's register, and its loop optimizer computed the address's starting value into `$25`
   itself. An author of assembly who wanted the shifted value would not get it this way;
 - a single helper, `mtc0 %z0, $6; sync.p` with the operand constraint `"dJ"`, gives both writes
   (`$zero` for 0, `$t9` for the count), also EXACT;
@@ -255,7 +255,7 @@ For C:
   is hoisted into the `beq`'s delay slot (0x1F71EC), the early return is `b 0x1F7258` with
   `ld $ra` taken from its target into the slot and the branch moved past it (reorg's delay-slot
   filling from the target), `-1` is set in a `b`'s slot, and the ring's address is copied for no
-  reason (`daddu $v1, $a1, $zero` at 0x1F7240, then `sb` through both): artefacts of GCC's CSE
+  reason (`daddu $v1, $a1, $zero` at 0x1F7240, then `sb` through both): artifacts of GCC's CSE
   and scheduling that nobody writes by hand;
 - `beq $s0, $a0` reads the argument after the `syscall`: C that tells the compiler only `$3`
   is clobbered gives exactly that;

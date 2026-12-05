@@ -169,7 +169,7 @@ ObjectLink g_tikiTorchLinks[3] = { { 0x0, 0x3E4, 0x558 }, { 0x0, 0x3E5, 0x554 },
 // The object InitSwampSkiff registers itself as; filled at run time.
 SwampSkiff* g_swampSkiff = 0;
 
-// Initialises the placed object and appends it to the world's list of object groups.
+// Initializes the placed object and appends it to the world's list of object groups.
 void InitObjectGroup(ObjectGroup* self)
 {
     InitPlacedObject(self);
@@ -356,7 +356,7 @@ void StartObjectGroup(ObjectGroup* self)
     self->desc->removeFromParent(self);
 }
 
-// Initialises the switched collider and sets its defaults (last ground time -10 s, the up
+// Initializes the switched collider and sets its defaults (last ground time -10 s, the up
 // vector as its ground normal, a 120 s time limit, push strength and top speed) and the links of
 // its node lists; it also becomes the global swamp skiff.
 void InitSwampSkiff(SwampSkiff* self)

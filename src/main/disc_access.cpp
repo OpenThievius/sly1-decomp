@@ -218,7 +218,7 @@ extern const char g_discPathFormat[8] = "%s\\%s";
 extern const char g_discDevicePrefix[8] = "cdrom0:";
 extern const char g_emptyPathPrefix[4] = "";
 
-// Builds the full disc path of a file name into self: normalised, with backslash separators, behind
+// Builds the full disc path of a file name into self: normalized, with backslash separators, behind
 // the "cdrom0:" device prefix when withDevice is set.
 void FormatDiscPath(void* self, const char* name, s32 withDevice)
 {

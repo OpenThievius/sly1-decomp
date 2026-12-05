@@ -556,13 +556,13 @@ void ResolvePlayerTableObjects(Player* self)
 }
 
 // Per-frame forces of the hurt sub-states (PLAYER_STATE_HURT's step): shocked or burned, gravity
-// is cancelled and the player eased to rest; in a pit, the same but for the fall the heading
+// is canceled and the player eased to rest; in a pit, the same but for the fall the heading
 // velocity asks; always turns toward the heading matrix.
 void StepPlayerHurt(Player* self)
 {
     Vec4 force;
     switch (self->subState) {
-    // Shocked or burned: gravity cancelled, eased to rest
+    // Shocked or burned: gravity canceled, eased to rest
     case PLAYER_SUBSTATE_HURT_SHOCKED:
     case PLAYER_SUBSTATE_HURT_BURNED: {
         Vec4 negate;
@@ -572,7 +572,7 @@ void StepPlayerHurt(Player* self)
         SteerColliderTowardPosition(self, 0, 0, &g_zeroVector, g_requestSteerProfile, g_gameClock.dt);
         break;
     }
-    // In a pit: gravity cancelled, eased to rest but for the fall the heading velocity asks
+    // In a pit: gravity canceled, eased to rest but for the fall the heading velocity asks
     case PLAYER_SUBSTATE_PIT_SURVIVE:
     case PLAYER_SUBSTATE_DEATH_PIT: {
         Vec4 aim;
@@ -952,7 +952,7 @@ void FinishPlayerDeath(void* self)
     LoseLife();
 }
 
-// A point of the ring in camera space and its angle about the centre.
+// A point of the ring in camera space and its angle about the center.
 struct __attribute__((aligned(16))) RingEntry {
     Vec4 pos;               // 0x00
     f32 angle;              // 0x10
@@ -965,7 +965,7 @@ s32 CompareSortedTargets(RingEntry* a, RingEntry* b) { if (a->angle < b->angle) 
 
 // The ring around a set of anchors: the points projected into camera space, the lowest first,
 // sorted by angle about it, the hull (a Graham scan against the z axis), the points where the
-// hull crosses the centre's x, the angles about the centre, the gaps filled every g_hullAngleStep
+// hull crosses the center's x, the angles about the center, the gaps filled every g_hullAngleStep
 // radians, then the strip drawn once per texture with two rows of the three.
 void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, RingAnchor* anchors, RingParams* params, DeferredRequest* request)
 {
@@ -979,7 +979,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     s32 next;
     RingEntry* entry;
     Vu0::Vec base;
-    // Project each anchor's offsets into camera space, at the centre's depth, keeping the lowest
+    // Project each anchor's offsets into camera space, at the center's depth, keeping the lowest
     ProjectPointToCamera(g_camera, at, (f32*)&center);
     for (s32 j = 0; j < nAnchors; j++) {
         RingAnchor* anchor = &anchors[j];
@@ -1034,7 +1034,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
     }
     count = top - entries;
     entries[count] = entries[0];
-    // The hull's centre, from its bounds
+    // The hull's center, from its bounds
     Vec4 boundsMin;
     Vec4 boundsMax;
     boundsMin = boundsMax = center;
@@ -1044,7 +1044,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
         *(Vu0::Vec*)&boundsMax = Vu0::Max(Vu0::Vec::Of(boundsMax), Vu0::Vec::Of(entry->pos));
     }
     *(Vu0::Vec*)&center = Vu0::MulXSum(Vu0::Vec::Of(boundsMin), Vu0::Vec::Scalar(0.5f), Vu0::Vec::Of(boundsMax), Vu0::Vec::Scalar(0.5f));
-    // Add the points where the hull crosses the centre's x
+    // Add the points where the hull crosses the center's x
     for (i = count - 1; i >= 0; i--) {
         entry = &entries[i];
         f32 x0 = entry[0].pos.x;
@@ -1058,7 +1058,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             *(Vu0::Vec*)&entries[count++].pos = Vu0::MulXSum(p0, s0, p1, s1);
         }
     }
-    // Sort the points by their angle about the centre
+    // Sort the points by their angle about the center
     for (i = count - 1; i >= 0; i--) {
         Vec4 fromCenter;
         entry = &entries[i];
@@ -1160,7 +1160,7 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
 }
 
 // The three rings each keep their parameter block as a function-local static with a brace
-// initialiser (include/ring_params.h); the textures are looked up at every call. Each is a
+// initializer (include/ring_params.h); the textures are looked up at every call. Each is a
 // deferred request's callback (QueuePlayerEffectRingDraw), the player the request's argument.
 // The shock ring: the electric texture in the second strip only, around the player's ring anchors.
 void DrawPlayerShockRing(DeferredRequest* request)

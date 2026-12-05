@@ -75,7 +75,7 @@ func_001C0C68	RefreshCachedVoiceParam	reloads D_006053E0[i] from GetVoiceParam
 func_001C0CB0	ClearCachedVoiceParams	calls SetCachedVoiceParam(i, 0) for i in 0..7 (StopAllSoundsAndWait calls it)
 func_001C0CF0	StepBiasedRandomWalk	adds a table entry (picked by the random value 0..5 and the current D_00274830) to D_00274830 and returns it
 func_001C0EC0	PlaySoundWithWanderingPitch	when D_002748EC is set, starts sound 0x77 with a pitch of StepBiasedRandomWalk's value over 12
-func_001C0F30	InitIdLinkedObject	slot 0 of class 0x66 (StartIdLinkedObject is its start): InitPlacedObject, then the link id -1 at 0x32C, the colour 0x80808080 at 0x2D0 and its default sizes
+func_001C0F30	InitIdLinkedObject	slot 0 of class 0x66 (StartIdLinkedObject is its start): InitPlacedObject, then the link id -1 at 0x32C, the color 0x80808080 at 0x2D0 and its default sizes
 func_001C0FF0	StartIdLinkedObject	slot 16 of class 0x66: StartPlacedObject, then SetObjectLinkId with its linkId, then slot 3
 func_001C1030	SetObjectLinkId	lets go of the old link (func_001B6438), looks the new id up with func_0015A418, links to what it finds with func_001B6290 and stores the id in linkId
 func_001C10A8	InitListedPointObject	slot 0 of class 0x81: InitObject, then sets the float at 0x58 to the largest float

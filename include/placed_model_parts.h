@@ -29,7 +29,7 @@ struct __attribute__((packed)) BatchVertexWords {
     u64 posXY;              // 0x00: x and y (SetVertexPosition)
     u64 posZ;               // 0x08: z, then an unused word
     u64 unused10;           // 0x10
-    u64 colorTexU;          // 0x18: the colour (SetVertexColor), then texture u (SetVertexTexCoord)
+    u64 colorTexU;          // 0x18: the color (SetVertexColor), then texture u (SetVertexTexCoord)
     s32 texV;               // 0x20: texture v
     s32 value;
     BatchVertexWords() {}

@@ -73,7 +73,7 @@ enum TargetCameraMode {
 // The fade StopSoundRecord gives the second sound at deactivation.
 #define CAMERA_SOUND_SECOND_FADE 500
 
-// The near distance the target camera sets while it runs (and recognises as its own at the end).
+// The near distance the target camera sets while it runs (and recognizes as its own at the end).
 #define TARGET_CAMERA_NEAR_DISTANCE 49.0f
 // How close two zooms count as equal before the camera's zoom is snapped.
 #define CAMERA_ZOOM_EPSILON 0.0001f

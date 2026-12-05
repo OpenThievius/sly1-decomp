@@ -72,7 +72,7 @@ enum TintBlendWalkerKey {
 
 // While the hit state lasts, the fade time is held at the largest float (FLT_MAX).
 #define TINT_FADE_TIME_HELD F32_MAX
-// The colour it blends toward while tinted (RGBA 0xA0, 0, 0, 0x80: red, as Rgba4 bytes).
+// The color it blends toward while tinted (RGBA 0xA0, 0, 0, 0x80: red, as Rgba4 bytes).
 #define TINT_BLEND_HIT_COLOR 0x800000A0
 // How hard the second stick must be pushed to move it (and to fire the armed press).
 #define TINT_STICK_THRESHOLD 0.7f
@@ -133,7 +133,7 @@ f32 g_tintBodySpinSpeed = 5.0f;
 f32 g_tintGripScale[4] = { 1.5f, 0.0f, 0.0f, 0.0f };
 f32 g_tintGripCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 
-// Slot 0: initialises the placed object and sets its tip offset (100 along x).
+// Slot 0: initializes the placed object and sets its tip offset (100 along x).
 void InitChainLink(ChainLink* self)
 {
     InitPlacedObject(self);
@@ -394,7 +394,7 @@ void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
     CopyPlacedObjectFrame(self, other);
 }
 
-// Slot 0: initialises the turning collider, takes its heading from its rotation's first row,
+// Slot 0: initializes the turning collider, takes its heading from its rotation's first row,
 // builds the heading matrix, sets no state (-1), a hit time far in the past (-10) and the heading
 // weight curve.
 void InitTintBlendCollider(TintBlendCollider* self)
@@ -643,11 +643,11 @@ void SetTintBlendColliderTracked(TintBlendCollider* self, void* activator)
     }
 }
 
-// Slot 36, applyTransform: unless hidden, sets its tree record's colour and
-// applies the placed object's transform. While tinted the model colour is blended toward
+// Slot 36, applyTransform: unless hidden, sets its tree record's color and
+// applies the placed object's transform. While tinted the model color is blended toward
 // TINT_BLEND_HIT_COLOR by the product of two curves: one of the time since the hit state ended
 // (held at its start while still in it), the other of a cosine pulsing from the hit (10 radians
-// a second); untinted it is the model colour.
+// a second); untinted it is the model color.
 void ApplyTintBlendColliderTint(TintBlendCollider* self, void* cam, void* xf)
 {
     Rgba4 out;

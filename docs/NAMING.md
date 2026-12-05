@@ -69,7 +69,7 @@ its `config/unnamed.tsv` row (`D_eu_00263624`).
 
 `python3 tools/names.py apply [--dry-run] [FILE ...]` rewrites the address name of every named
 symbol to its readable name in `src/`, `nonmatching/` and `include/` (or in the files given):
-definitions, prototypes, extern declarations, bodies, function-pointer initialisers and `#define`
+definitions, prototypes, extern declarations, bodies, function-pointer initializers and `#define`
 bodies. It leaves markers, comments, string literals, `#include` and `#undef` lines and `names.h`
 alone. It changes a file only from the first `#include` that brings in `names.h` (usually
 `common.h`), since a readable name used before that would declare a new function; the files and

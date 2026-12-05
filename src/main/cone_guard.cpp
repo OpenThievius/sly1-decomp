@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The cone guard (class 0x0A), 0x167D68 to 0x168130 (no .rodata, .data or .bss of its own): its
 // set-up, start, draw and free test. Its start is placed_object_model.cpp's proved end (that
-// file's static initialiser); its end is not proved by retail, only by the change of role to
+// file's static initializer); its end is not proved by retail, only by the change of role to
 // the display (display.cpp): these four methods read no .rodata or .data, so the cut could lie
 // from 0x167F10 to 0x168130. The name is ours, after its role.
 #include "common.h"
@@ -46,7 +46,7 @@
 #define CONE_GUARD_ATTACK_RANGE_MAX 300.0f
 #define CONE_GUARD_ATTACK_ANGLE_LIMIT 1.04719755f   // 60 degrees
 
-// Slot 0 of the cone guard: initialises the agent with its sight cone (ranges 1000 and 1500,
+// Slot 0 of the cone guard: initializes the agent with its sight cone (ranges 1000 and 1500,
 // angles 180 and 45 degrees), a leash of 2000 by 300, an attack range up to 300 within 60 degrees,
 // and both zone ids unset.
 void InitConeGuard(ConeGuard* self)

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's decoder front end, from 0x20ADA0 to 0x20C1A0, built whole
-// (config/us/files.tsv): the library's initialisation (InitMpegLibrary), the decoder's creation,
+// (config/us/files.tsv): the library's initialization (InitMpegLibrary), the decoder's creation,
 // reset and deletion and the setters the game calls (CreateMpegDecoder to SetMpegCallback), its message
 // queue, ring buffer and error reporting, the picture loop (RunMpegPictureLoop to OutputPendingPicture), the
 // sequence header and the extensions it reads (ReadSequenceHeader to RejectTemporalScalableExtension), and the IPU's DMA
 // stop and restart around a picture (SaveMpegDmaState, RestoreMpegDmaState). One file between two edges,
 // with no evidence of a boundary inside it; it could be several. Its .rodata is its messages and
 // the jump table of RunMpegPictureLoop, its .data the library's identification string and the default
-// quantiser matrices. Written for this project from retail's code.
+// quantizer matrices. Written for this project from retail's code.
 #include "common.h"
 #include "asm_func.h"
 #include "mpeg_decoder.h"
@@ -40,7 +40,7 @@ void ReportMpegErrorFormat(MpegDecoder* self, const char* fmt, s32 value);
 void ReportMpegError(MpegDecoder* self, const char* text);
 void AllocatePictureBuffers(MpegHandle* handle);
 void SetUpPictureBufferAddresses(u32* frame0, u32* frame1, u32* frame2, u32* firstField0, u32* firstField1, u32* firstField2, u32* secondField0, u32* secondField1, u32* secondField2, u32 buffer0, u32 buffer1, u32 buffer2, s32 width, s32 height);
-void LoadIpuQuantiserMatrix(MpegDecoder* self, u32 command, u8* table);
+void LoadIpuQuantizerMatrix(MpegDecoder* self, u32 command, u8* table);
 void SaveMpegDmaState(MpegHandle* self);
 void RestoreMpegDmaState(MpegHandle* self);
 
@@ -64,11 +64,11 @@ void RestoreMpegDmaState(MpegHandle* self);
 // The library's identification string, 16 characters without a terminator.
 char g_mpegLibraryVersion[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'm', 'p', 'e', 'g', ' ', '2', '4', '2', '0' };
 
-// The default quantiser matrices: intra, and non-intra (all 16).
-u8 g_defaultIntraQuantiser[64] = { 0x08, 0x10, 0x10, 0x13, 0x10, 0x13, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x1a, 0x18, 0x1a, 0x1b, 0x1b, 0x1b, 0x1a, 0x1a, 0x1a, 0x1a, 0x1b, 0x1b, 0x1b, 0x1d, 0x1d, 0x1d, 0x22, 0x22, 0x22, 0x1d, 0x1d, 0x1d, 0x1b, 0x1b, 0x1d, 0x1d, 0x20, 0x20, 0x22, 0x22, 0x25, 0x26, 0x25, 0x23, 0x23, 0x22, 0x23, 0x26, 0x26, 0x28, 0x28, 0x28, 0x30, 0x30, 0x2e, 0x2e, 0x38, 0x38, 0x3a, 0x45, 0x45, 0x53 };
-u8 g_defaultNonIntraQuantiser[64] = { 16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16 };
+// The default quantizer matrices: intra, and non-intra (all 16).
+u8 g_defaultIntraQuantizer[64] = { 0x08, 0x10, 0x10, 0x13, 0x10, 0x13, 0x16, 0x16, 0x16, 0x16, 0x16, 0x16, 0x1a, 0x18, 0x1a, 0x1b, 0x1b, 0x1b, 0x1a, 0x1a, 0x1a, 0x1a, 0x1b, 0x1b, 0x1b, 0x1d, 0x1d, 0x1d, 0x22, 0x22, 0x22, 0x1d, 0x1d, 0x1d, 0x1b, 0x1b, 0x1d, 0x1d, 0x20, 0x20, 0x22, 0x22, 0x25, 0x26, 0x25, 0x23, 0x23, 0x22, 0x23, 0x26, 0x26, 0x28, 0x28, 0x28, 0x30, 0x30, 0x2e, 0x2e, 0x38, 0x38, 0x3a, 0x45, 0x45, 0x53 };
+u8 g_defaultNonIntraQuantizer[64] = { 16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16 };
 
-// Initialises the MPEG library: resets the IPU (ResetIpu); InitMoviePlayback calls it once before
+// Initializes the MPEG library: resets the IPU (ResetIpu); InitMoviePlayback calls it once before
 // it makes a decoder.
 void InitMpegLibrary(void)
 {
@@ -111,12 +111,12 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     handle->info[1].pts = -1;
     handle->info[1].dts = -1;
     handle->info[1].flags = 0;
-    decoder->outputCentreHorizontal[0] = 0;
-    decoder->outputCentreHorizontal[1] = 0;
-    decoder->outputCentreHorizontal[2] = 0;
-    decoder->outputCentreVertical[0] = 0;
-    decoder->outputCentreVertical[1] = 0;
-    decoder->outputCentreVertical[2] = 0;
+    decoder->outputCenterHorizontal[0] = 0;
+    decoder->outputCenterHorizontal[1] = 0;
+    decoder->outputCenterHorizontal[2] = 0;
+    decoder->outputCenterVertical[0] = 0;
+    decoder->outputCenterVertical[1] = 0;
+    decoder->outputCenterVertical[2] = 0;
     decoder->outputDisplayWidth = 0;
     decoder->outputDisplayHeight = 0;
     decoder->firstStructure = 0;
@@ -128,7 +128,7 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->overridePhase = 0;
     decoder->callbacks[MPEG_MESSAGE_ERROR].fn = 0;
     decoder->callbacks[MPEG_MESSAGE_STALL].fn = 0;
-    decoder->callbacks[MPEG_MESSAGE_COLOUR_CONVERSION].fn = 0;
+    decoder->callbacks[MPEG_MESSAGE_COLOR_CONVERSION].fn = 0;
     decoder->callbacks[MPEG_MESSAGE_TIME_STAMPS].fn = 0;
     decoder->callbacks[6].fn = 0;
     decoder->overridePts = -1;
@@ -151,7 +151,7 @@ s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
     decoder->pictureLimit[2] = -1;
     decoder->handle = handle;
     decoder->streamTable = (MpegStreamEntry*)table;
-    decoder->convertColours = 1;
+    decoder->convertColors = 1;
     // The scratchpad buffers, a clean decoder, and the picture records each slot points to
     // (slots 2, 6 and 10 are set per picture).
     SetUpMpegScratchpadBuffers(decoder);
@@ -186,7 +186,7 @@ LINKER_REMNANT(func_0020B050);
 s32 DecodeMpegPicture(MpegHandle* self, void* picture, s32 macroblocks)
 {
     MpegDecoder* decoder = self->decoder;
-    decoder->convertColours = 1;
+    decoder->convertColors = 1;
     decoder->outputBuffer = ((u32)picture & EE_PHYSICAL_MASK) | EE_UNCACHED;
     decoder->outputMacroblocks = macroblocks;
     decoder->outputHeight = 0;
@@ -249,7 +249,7 @@ void* SetMpegCallback(MpegHandle* self, s32 index, void* fn, void* context)
 }
 
 // Runs the decoder's callback for the kind a message names (kinds 0 to 4: error text, stall,
-// quantiser matrix load, colour conversion start and end as the callers use them) with the
+// quantizer matrix load, color conversion start and end as the callers use them) with the
 // message's argument.
 s32 RunMpegCallback(MpegHandle* self, MpegMessage* message)
 {
@@ -596,8 +596,8 @@ s32 SetPictureDimensions(MpegPicture* picture, s32 width, s32 height)
 }
 
 // Reads a sequence header (start code 0x1B3) and the extensions after it: the picture size, rate
-// and aspect, an optional intra and non-intra quantiser matrix (else the defaults, loaded with
-// LoadIpuQuantiserMatrix); ParseMpegHeaders calls it.
+// and aspect, an optional intra and non-intra quantizer matrix (else the defaults, loaded with
+// LoadIpuQuantizerMatrix); ParseMpegHeaders calls it.
 void ReadSequenceHeader(MpegDecoder* self)
 {
     self->firstStructure = 0;
@@ -616,7 +616,7 @@ void ReadSequenceHeader(MpegDecoder* self)
         SendIpuCommand(self, IPU_COMMAND_SETIQ);
         WaitIpuCommandDone(self);
     } else {
-        LoadIpuQuantiserMatrix(self, IPU_COMMAND_SETIQ, g_defaultIntraQuantiser);
+        LoadIpuQuantizerMatrix(self, IPU_COMMAND_SETIQ, g_defaultIntraQuantizer);
     }
     self->loadNonIntraMatrix = ReadIpuBits(self, 1);
     if (self->loadNonIntraMatrix) {
@@ -624,7 +624,7 @@ void ReadSequenceHeader(MpegDecoder* self)
         SendIpuCommand(self, IPU_COMMAND_SETIQ | IPU_SETIQ_NON_INTRA);
         WaitIpuCommandDone(self);
     } else {
-        LoadIpuQuantiserMatrix(self, IPU_COMMAND_SETIQ | IPU_SETIQ_NON_INTRA, g_defaultNonIntraQuantiser);
+        LoadIpuQuantizerMatrix(self, IPU_COMMAND_SETIQ | IPU_SETIQ_NON_INTRA, g_defaultNonIntraQuantizer);
     }
     ReadExtensionsAndUserData(self);
     AllocatePictureBuffers(self->handle);
@@ -724,7 +724,7 @@ void SetUpPictureBufferAddresses(u32* frame0, u32* frame1, u32* frame2, u32* fir
 // Runs the DMA start and end callbacks around a DMA of a 64-byte matrix to the IPU through channel
 // 4 followed by a SETIQ command (intra or non-intra, from the caller), waiting for the IPU each step
 // (ReadSequenceHeader calls it for the default matrices).
-void LoadIpuQuantiserMatrix(MpegDecoder* self, u32 command, u8* table)
+void LoadIpuQuantizerMatrix(MpegDecoder* self, u32 command, u8* table)
 {
     MpegSignal signal;
     signal.kind = MPEG_MESSAGE_DMA_START;
@@ -778,7 +778,7 @@ void ReadSequenceExtension(MpegDecoder *self)
     self->vbvBufferSize += bits << 10;
 }
 
-// Reads the sequence display extension: a 3-bit format, an optional colour description of three
+// Reads the sequence display extension: a 3-bit format, an optional color description of three
 // bytes, and two 14-bit display sizes.
 void ReadSequenceDisplayExtension(MpegDecoder* self)
 {

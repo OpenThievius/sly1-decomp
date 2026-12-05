@@ -9,7 +9,7 @@
 
 /* What a single taken apart holds, in libgcc fp-bit's order. */
 enum FloatClass {
-    FLOAT_CLASS_SNAN = 0,     /* signalling NaN */
+    FLOAT_CLASS_SNAN = 0,     /* signaling NaN */
     FLOAT_CLASS_QNAN = 1,     /* quiet NaN */
     FLOAT_CLASS_ZERO = 2,     /* zero (denormals are read as zero) */
     FLOAT_CLASS_NUMBER = 3,   /* finite, non-zero */
@@ -91,7 +91,7 @@ f32 PackFloat(Packed* parts)
             } else {
                 mant = mant + (FLOAT_GUARD_HALF - 1);
             }
-            /* A carry out of bit 30 renormalises */
+            /* A carry out of bit 30 renormalizes */
             if ((s32)mant < 0) {
                 mant = mant >> 1;
                 expo = expo + 1;

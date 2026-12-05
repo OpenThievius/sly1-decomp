@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's screen is 468.6 units high (PAL_SCREEN_HEIGHT, not 492.8): the centre, the clamp, the
+// PAL's screen is 468.6 units high (PAL_SCREEN_HEIGHT, not 492.8): the center, the clamp, the
 // visibility test and the frame's corners follow it, and points map onto its 256-line field
 // (PalScreenToGs).
 void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
@@ -8,7 +8,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
     f32 matrix[16];
     SwitchedCollider* collider;
 
-    // Shrink from filling the screen to a dot, the centre moving to Sly's place on screen while
+    // Shrink from filling the screen to a dot, the center moving to Sly's place on screen while
     // he is in his hit phase 2 [inference: a dying wipe].
     BuildUniformScaleAboutPoint(0, matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
     collider = (SwitchedCollider*)GetActiveSwitchedCollider();
@@ -68,7 +68,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
                 }
             }
         }
-        // Fill the screen around the shape's bounds with list 0's colour (a strip joining the screen
+        // Fill the screen around the shape's bounds with list 0's color (a strip joining the screen
         // corners to the bound corners), and at the very end fade a quad over the bounds too.
         if (visible) {
             Quad128Floats boundsMin, boundsMax;

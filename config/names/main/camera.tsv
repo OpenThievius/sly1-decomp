@@ -14,7 +14,7 @@ func_00143810	SetCurrentCameraFarDistance	calls SetCameraFarDistance on g_camera
 func_00143838	SetCurrentCameraFogNear	calls SetCameraFogNear on g_camera with the float it is given
 func_00143860	SetCurrentCameraFogFar	calls SetCameraFogFar on g_camera with the float it is given
 func_00143888	SetCurrentCameraFogStrength	calls SetCameraFogStrength on g_camera with the float it is given
-func_001438B0	SetCurrentCameraFogColor	calls SetCameraFogColor on g_camera with the colour it is given
+func_001438B0	SetCurrentCameraFogColor	calls SetCameraFogColor on g_camera with the color it is given
 func_001438D8	SetCurrentCameraDistanceScale	calls SetCameraDistanceScale on g_camera with the float it is given
 func_00143900	SetCameraPosition	calls SetCameraPlacement with only the position argument (the 16 bytes copied to 0x40)
 func_00143920	SetCameraOrientation	calls SetCameraPlacement with only the second argument (the three 16-byte rows copied to 0x80, 0x90, 0xA0)
@@ -24,7 +24,7 @@ func_00143988	SetCameraFarDistance	stores the value at 0x1E8 (default 20000, the
 func_001439A8	SetCameraFogNear	stores the value at 0x1F8 (default 500, the near term of ComputeCameraFogTerms) and updates the projection
 func_001439C8	SetCameraFogFar	stores the value at 0x1FC (default 20000, the far term of ComputeCameraFogTerms) and updates the projection
 func_001439E8	SetCameraFogStrength	stores the value at 0x200 (default 0.5, how far ComputeCameraFogTerms lowers the far value) and updates the projection
-func_00143A08	SetCameraFogColor	copies the 32-bit colour at 0x204 (default 0x80303030) and updates the projection
+func_00143A08	SetCameraFogColor	copies the 32-bit color at 0x204 (default 0x80303030) and updates the projection
 func_00143A38	SetCameraDistanceScale	stores the value at 0x1C0, which UpdateCameraProjection divides by the zoom into the scale at 0xB0 that ComputeCameraDistanceFade multiplies distances by, then updates g_camera's projection
 func_00143A60	ResetCamera	optionally places the camera from D_00261880/D_00261890, then empties the controller stack (count 0x3D0 = 0), pushes controller baseController with func_00145088, clears the pending snap and sets 0x218/0x21C
 func_00143AF0	ClearCameraObjectList	sets the count at 0x340 of the object pointer list at 0x344 to 0
@@ -33,7 +33,7 @@ func_00143B20	RemoveCameraObject	finds the value in the list at 0x344, shifts th
 func_00143BA8	IsCameraObstacle	the filter func_00143BE0 passes to func_001DC238 around the camera: accepts an object whose bits 32..35 of the 64-bit flags at 0x538 are 1 or whose 0x404 is set
 func_00143BE0	FadeCameraObstructingParts	boxes the camera and its tracked objects (flag bit 37), gathers camera-obstacle colliders in the box, and for each tree span crossing the camera-to-target segment marks the part's state (until time and fade, which QueuePlacedObjectModelParts reads) so the part goes translucent
 func_00143E40	UpdateCamera	runs the top controller on the frame time (calls the target's slot 0x124/4, the controller's slot 4) and eases the zoom at 0x1C4 toward 0x1C8 with func_001EA620, updating the projection
-func_00144008	BuildCameraGroundFrame	original assembly: normalises the camera's forward vector flattened to the ground (-x, -y, 0 of +0x80 and +0x84), crosses it with the up constant, and stores the resulting basis and the negated axes into the five quadwords at +0x370..+0x3C0; UpdateCameraLocation calls it first
+func_00144008	BuildCameraGroundFrame	original assembly: normalizes the camera's forward vector flattened to the ground (-x, -y, 0 of +0x80 and +0x84), crosses it with the up constant, and stores the resulting basis and the negated axes into the five quadwords at +0x370..+0x3C0; UpdateCameraLocation calls it first
 func_00144128	UnprojectCameraPoint	turns a point given in the camera's screen terms (x and y scaled by the depth and by the factors at 0x1F0/0x1F4) into a world point through the rows at 0x80 and the position at 0x40
 func_001441C0	ProjectPointToCamera	the inverse of UnprojectCameraPoint: brings a world point into the frame at 0x40/0x80 and divides x and y by the factors at 0x1F0/0x1F4 and by the depth
 func_00144270	UpdateCameraLocation	recomputes the camera's derived rows (func_00144008), then finds the leaf of the world's tree at 0x1EC4 holding the position at 0x40 (func_001EEBB0) and keeps it at 0x21C; RunMainLoop and LoadWorld call it
@@ -70,5 +70,5 @@ func_00145FF8	PeekCameraStackValue	returns PeekStackValue of the camera's contro
 func_00146018	SetCameraControllerSettings	stores a word and two floats at 0x50, 0x54 and 0x58 of the camera's controller at 0x460 (defaults 0, 0.5, -1.0); the script method func_00104900 calls it with its three arguments
 func_00146028	RecordCameraTimestamp	stores g_gameTime at 0x218 (ResetCamera sets it to -10; UpdateCameraMatrices reads it)
 func_00146038	IsSphereInCameraView	tests a point with a radius against the three planes at 0x50..0x70 around the position at 0x40 and, when inside, returns whether ComputeCameraDistanceFade accepts it
-func_001460B8	ConstructCameraStaticColor	the file's static initialiser: on the construction pass sets the colour D_002618B0 to 0x80303030
+func_001460B8	ConstructCameraStaticColor	the file's static initializer: on the construction pass sets the color D_002618B0 to 0x80303030
 func_001460E0	ConstructCameraStaticColorAtStartup	the file's _GLOBAL_$I$: calls ConstructCameraStaticColor(1, 0xFFFF); an entry of the startup init list D_0027B130

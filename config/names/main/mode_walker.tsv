@@ -8,7 +8,7 @@ func_00181078	ControlModeWalker	slot 0x134 of class 0x1A, the control slot Contr
 func_00181448	UpdateModeWalkerObject	slot 17 of class 0x1A: after the base update walks the contact list at 0xC04, frees it with FreePooledContactChain and fits a clamped ramp from the clock into two calls on the object at 0xBCC
 func_00181658	RecomputeModeWalker	original assembly: slot 0x58 of class 0x1A
 func_00181780	HandleModeWalkerActivation	slot 0x130 of class 0x1A, the slot HandleSwitchedColliderActivation fills for 0x05: runs HandlePathFollowerActivation, then updates D_00270650 through its slots by the activation
-func_00181818	ApplyModeWalkerTint	slot 36 of class 0x1A: blends the base colour with a fixed one by two clamped ramps while the flag at 0xBF0 is set, passes it to func_00126A48 and runs func_00125C90
+func_00181818	ApplyModeWalkerTint	slot 36 of class 0x1A: blends the base color with a fixed one by two clamped ramps while the flag at 0xBF0 is set, passes it to func_00126A48 and runs func_00125C90
 func_00181A58	CaptureModeWalkerTarget	slot 0x124 of class 0x1A: runs func_001DAE48 and copies the position (+0x140) of its object at +0xBC0 to the output's +0x10
 func_00181A98	IsModeWalkerImmuneToHit	slot 0x13C of class 0x1A (as IsJetpackImmuneToHit for 0x1B): 1 unless its mode +0xBB0 is 1, its accepted flag +0xBF0 is clear and func_001DDA80 does not hold for the world
 func_00181AE0	HasModeWalkerAcceptedRequest	slot 0x144 of class 0x1A: whether +0xBF0 is set

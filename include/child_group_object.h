@@ -56,7 +56,7 @@ struct ChildGroupObject : Collider {
     s32 poseMode;           // 0x608: 0, 1 or 2: how RecordChildGroupPose takes the pose
     s32 poseRecorded;       // 0x60C: set by it (HandleChildGroupObjectContact and RecordChildGroupPose do nothing while it is set)
     Vec4 hitPos;            // 0x610: the position it was given when hit, or the object's own
-                            // (RecordChildGroupPose); the centre of its repulsion (ApplyChildGroupRepulsion)
+                            // (RecordChildGroupPose); the center of its repulsion (ApplyChildGroupRepulsion)
     Mat3 hitRot;            // 0x620: the orientation it records then
     Vec4 hitVelocity;       // 0x650: the object's velocity then
     Vec4 hitAngularVelocity; // 0x660: the object's angularVelocity then

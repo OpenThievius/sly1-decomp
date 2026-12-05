@@ -64,7 +64,7 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
    cd sly1-decomp
    ```
 
-2. Register the disc images. Place them in `baserom/` under any name (an `.iso`, or the `.img` of a raw CD dump), or pass the folder that contains them. For each recognised version the script prints `ok: us baserom/us/SCUS_971.98 ...`.
+2. Register the disc images. Place them in `baserom/` under any name (an `.iso`, or the `.img` of a raw CD dump), or pass the folder that contains them. For each recognized version the script prints `ok: us baserom/us/SCUS_971.98 ...`.
    ```sh
    python3 tools/setup.py            # or: python3 tools/setup.py ~/path/to/discs
    ```

@@ -206,7 +206,7 @@ class Resolver:
 def data_pairs(key, path=None):
     """{US address: the version's} of the data config/<key>/data_map.tsv pairs by hand: a global
     both versions have that no paired code names in both (the code that reads it differs, or the
-    datum moved against its neighbours), each row with the evidence that the two are one datum.
+    datum moved against its neighbors), each row with the evidence that the two are one datum.
     A pair holds for that address alone (Resolver.translate)."""
     path = ROOT / "config" / key / "data_map.tsv" if path is None else Path(path)
     if not path.exists():

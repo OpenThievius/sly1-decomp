@@ -150,7 +150,7 @@ f32 g_cameraResetTarget[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 f32 g_cameraDefaultFogNear = 5e+02f;
 f32 g_cameraDefaultFogFar = 2e+04f;
 f32 g_cameraDefaultFogStrength = 0.5f;
-// Built at startup: the compiler's initialiser and constructor for this file are ConstructCameraStaticColor
+// Built at startup: the compiler's initializer and constructor for this file are ConstructCameraStaticColor
 // and ConstructCameraStaticColorAtStartup (config/us/generated.tsv).
 ColorWord g_cameraDefaultFogColor(0x80303030);
 RampProfile g_cameraDefaultRamp = { 0.5f, 0.0f, 0.1f, 10.0f };
@@ -289,7 +289,7 @@ void UpdateCameraProjection(Camera* self)
     UpdateCameraMatrices(self);
 }
 
-// Initialises the camera object: the scale and ramp defaults, the near-clip and fog defaults (a
+// Initializes the camera object: the scale and ramp defaults, the near-clip and fog defaults (a
 // field of view ratio of about 1.3, near 100, far 20000), the identity orientation, the projection,
 // and the five controllers it owns (the base one, the target, frame, value and on/off controllers)
 // with their method tables and owner; ends with ResetCamera.
@@ -417,7 +417,7 @@ void SetCameraFogStrength(void* self, f32 value)
     UpdateCameraProjection(camera);
 }
 
-// Sets the camera's fog colour and updates the projection.
+// Sets the camera's fog color and updates the projection.
 void SetCameraFogColor(void* self, void* value)
 {
     ((Camera*)self)->fogColor = *(Rgba4*)value;

@@ -13,12 +13,12 @@ func_001E5DA8	TestPlayerLinkedColliderMayContact	slot 56 of class 0x16 (the slot
 func_001E5E08	StartPlayerLinkedColliderEffect	slot 78 of class 0x16: forwards the call to slot 78 of its linked object at +0x624 when it has one, else runs StartSwitchedColliderEffect
 func_001E5E50	GetPlayerLinkedColliderInteractFlags	slot 0x154 of class 0x16, the slot GetPlayerInteractFlags fills for the player: clears both output flags
 func_001E5E60	GetPlayerLinkedColliderTarget	returns the object at 0x620 when set, else itself
-func_001E5E70	InitArcPoints	sets the element's size to 160 by 125.4, builds its 57 points on a half circle (x = +-sqrt(1-y*y), y from -1 to 1) with colours and random rates, and the three random pulse values; kind 0x1A mirrors it and uses other ranges
+func_001E5E70	InitArcPoints	sets the element's size to 160 by 125.4, builds its 57 points on a half circle (x = +-sqrt(1-y*y), y from -1 to 1) with colors and random rates, and the three random pulse values; kind 0x1A mirrors it and uses other ranges
 func_001E6188	CreateArcSprite	slot 1: creates a type 0x51 record with CreateTypedRecord, sets its fields from D_00275650..D_00275660 and D_00275B58 and calls its slot 7
-func_001E6268	GetArcVisibleRange	writes the range of point indices (57 - n) / 2 .. (57 - n) / 2 + n centred in the 57 points, n being size * 57
+func_001E6268	GetArcVisibleRange	writes the range of point indices (57 - n) / 2 .. (57 - n) / 2 + n centered in the 57 points, n being size * 57
 func_001E62A8	WriteArcOutlineVertices	writes the outline vertices: a rectangle at the element's shown position when D_00270458 is 4, else the vertices of the visible points (GetArcVisibleRange) scaled by 62.7
 func_001E6600	WriteArcPointVertices	original assembly: writes the GIF entries (BeginGifTag, AddGifRgbaEntry, AddGifXyzfEntry) of the arc's visible points (GetArcVisibleRange) with random offsets (RandomFloatInRange); DrawArc calls it before WriteArcTickVertices
-func_001E6C20	WriteArcTickVertices	picks the fade factor from the fade mode and time (5 per second, clamped 0..1), blends two colours with it and writes the tick-line vertices of the visible points, each from radius 62.7 to 62.7 + line length
+func_001E6C20	WriteArcTickVertices	picks the fade factor from the fade mode and time (5 per second, clamped 0..1), blends two colors with it and writes the tick-line vertices of the visible points, each from radius 62.7 to 62.7 + line length
 func_001E73B8	DrawArc	slot 9: when func_001E9A68 allows it, writes the packet header and then the arc's outline and tick vertices
 func_001E7440	SetArcFade	stores the fade mode and the time D_00261868 when the mode changes
 func_001E7460	ApplyArcTarget	makes the target object the current one: calls slot 3 of the old and slot 2 of the new, links it to the element and sets bit 32 of its flags
@@ -31,5 +31,5 @@ func_001E83E0	DrawArcTickPacket	the second request QueueArcDraw queues: inside a
 func_001E86E0	SetArcTarget	stores the target object; in state 4 of D_002701F8 switches modes and phases (1 and 2 when set, 3 and 0 when cleared), otherwise enters phase 2
 func_001E87F0	SetArcSpecialObject	clears bit 32 of the old special object's flags, stores the new one and sets bit 32 on it
 func_001E8840	ResetArc	slot 5: runs ResetScreenElement and zeroes size, current and target and sets the phase to 3
-func_001E8878	ConstructGreyColor	the file's static initialiser: on the construction pass (1, 0xFFFF) sets the first four bytes of D_00275B50 to 0x80
-func_001E88B0	ConstructGreyColorAtStartup	the file's _GLOBAL_$I$: calls ConstructGreyColor with (1, 0xFFFF); an entry of the startup init-list D_0027B130
+func_001E8878	ConstructGrayColor	the file's static initializer: on the construction pass (1, 0xFFFF) sets the first four bytes of D_00275B50 to 0x80
+func_001E88B0	ConstructGrayColorAtStartup	the file's _GLOBAL_$I$: calls ConstructGrayColor with (1, 0xFFFF); an entry of the startup init-list D_0027B130

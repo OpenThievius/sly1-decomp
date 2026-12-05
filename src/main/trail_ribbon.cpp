@@ -200,7 +200,7 @@ void QueueTrailRibbonDraw(TrailRing* self, u8* cameraObject)
 
 // Draws the trail as a ribbon (the deferred request QueueTrailRibbonDraw queued): starts a vertex
 // batch with the ring's batch mode and the target's lights, then goes through the ring's points
-// from the oldest, giving each vertex a colour whose alpha falls with its age (seconds since it
+// from the oldest, giving each vertex a color whose alpha falls with its age (seconds since it
 // was added), and flushes the batch.
 void DrawTrailRibbon(TrailOwner* self)
 {

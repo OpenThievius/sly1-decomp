@@ -2518,7 +2518,7 @@ ScriptValue AddScriptQueueEntryKind12(EntryQueue* obj, s32 count, ScriptValue* a
     return result;
 }
 
-// Script function: starts the colour fade, noting the time and adding it to the world's list at
+// Script function: starts the color fade, noting the time and adding it to the world's list at
 // 0x1CD8; nothing if it is already running.
 ScriptValue StartScriptColorFade(ColorFade* obj, s32 count, ScriptValue* args)
 {
@@ -2796,7 +2796,7 @@ void FillObjectPropertyTable()
     PropertyDescriptor* p = g_objectPropertyDescriptors;
 
     // The table runs family by family; each comment names what the entries after it serve, by
-    // the functions they name (entries with only an offset belong with their neighbours).
+    // the functions they name (entries with only an offset belong with their neighbors).
     // Every object: class and kind tests, parent lists, copies, ids, extra script properties.
     p->type = ARG_CLASS_KIND; p->flags = PROP_GET_FUNCTION; p->getter = (sptr)GetObjectClassId; p++;
     p->type = ARG_BOOL; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)TestScriptObjectOfKind; p->putter = 1; p++;
@@ -2896,7 +2896,7 @@ void FillObjectPropertyTable()
     p->type = ARG_WORD | 0x1F; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetAimSpotAttackMask; p->offset = (sptr)SetAimSpotAttackMask; p++;
     p->type = ARG_FLOAT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetAimSpotRadius; p->offset = (sptr)SetAimSpotRadius; p++;
     p->type = ARG_BOOL; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetAimSpotEnabled; p->offset = (sptr)SetAimSpotEnabled; p++;
-    // Crossfade ratios, record values, colour records and sound records.
+    // Crossfade ratios, record values, color records and sound records.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptCrossfadeRatioDeep; p->putter = 1; p++;
     p->type = ARG_INT; p->flags = PROP_SET_FUNCTION | PROP_LOAD_FUNCTION; p->putter = (sptr)SetObjectRecordValue; p->offset = (sptr)SetObjectRecordValue; p++;
     p->type = ARG_INT; p->flags = PROP_SET_FUNCTION; p->putter = (sptr)SetObjectTreeRecordValue; p++;
@@ -3955,7 +3955,7 @@ void FillObjectPropertyTable()
     p->type = ARG_FLOAT; p->flags = PROP_GET_FIELD | PROP_SET_FIELD | PROP_LOAD_FIELD; p->getter = 1752; p->putter = 1752; p->offset = 1752; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)SetScriptPathSpeedColliderPath; p->putter = 2; p++;
     p->type = ARG_WORD | 0x50; p->flags = PROP_GET_FIELD | PROP_SET_FUNCTION; p->getter = 2992; p->putter = (sptr)SetModeWalkerMode; p++;
-    // Entry queues and their entries by kind; colour fades.
+    // Entry queues and their entries by kind; color fades.
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE | PROP_LOAD_CALL; p->getter = p->method = (sptr)ResetScriptEntryQueue; p->putter = 0; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)BindScriptEntryQueueToObject; p->putter = 1; p++;
     p->type = ARG_FUNCTION; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)UnbindScriptEntryQueue; p->putter = 0; p++;

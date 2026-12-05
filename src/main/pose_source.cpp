@@ -1540,7 +1540,7 @@ WeightCurve* CreateWeightCurve(u32 kind)
     return curve;
 }
 
-// Takes a zeroed slot from the world's pose source pool, sets its method table and initialises it
+// Takes a zeroed slot from the world's pose source pool, sets its method table and initializes it
 // for the owner.
 Attachment* CreatePoseSource(World* world, PlacedObject* owner, const AttachmentMethods* table)
 {

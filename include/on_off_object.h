@@ -64,7 +64,7 @@ struct OnOffObject : PlacedObject {
                             // (PLAYER_STATE_AIR); else it stays as it is then, unless forced or the
                             // camera snaps (UpdateOnOffObjectState)
     s32 controllerKindBase; // 0x388: camera controller kind, plus 2
-    s32 orbitsPoint;        // 0x38C: nonzero: orbit the point orbitCentre when there is no list
+    s32 orbitsPoint;        // 0x38C: nonzero: orbit the point orbitCenter when there is no list
     f32 frameAngleStepLimit; // 0x390: largest angle step per update
     s32 onOffState;         // 0x394: the current state (0 off, 1 on)
     s32 forcedState;        // 0x398: -1 at construction
@@ -78,7 +78,7 @@ struct OnOffObject : PlacedObject {
     Vec4 frameOrigin;       // 0x3E0: and its origin
     f32 lastCurveValue;     // 0x3F0: the list's last value, or 0
     u8 pad3F4[0x400 - 0x3F4];
-    Vec4 orbitCentre;       // 0x400: the point the angle is measured from: the centre of the circle
+    Vec4 orbitCenter;       // 0x400: the point the angle is measured from: the center of the circle
                             // of orbitRadius the rail is when orbitsPoint is set
     f32 orbitRadius;        // 0x410: scales the angle
     s32 orbitFlags;         // 0x414: 7 with a list, 5 without

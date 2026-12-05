@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | `us` | NTSC-U v1.00 | `SCUS_971.98` | 2002-08-24 | primary target |
 | `eu` | PAL v1.00, *Sly Raccoon* (En, Fr, De, Es, It) | `SCES_509.17` | 2002-11-27 | second target |
-| `may19` | E3 build 5-19D, prototype | `SCUS_971.98` | 2002-05-19 | recognised only: nothing is taken from it ([PROTOTYPE.md](PROTOTYPE.md)) |
+| `may19` | E3 build 5-19D, prototype | `SCUS_971.98` | 2002-05-19 | recognized only: nothing is taken from it ([PROTOTYPE.md](PROTOTYPE.md)) |
 
 Every checksum is in [`config/versions.json`](../config/versions.json). The US
 target is primary because it is the original release.
@@ -61,7 +61,7 @@ What makes PAL differ, from the first `differs` rows read one by one:
   for both: a version's unit starts with `#define VERSION_EU 1`, so the declaration can read
   `#ifdef VERSION_EU` / `typedef u8 GlyphChar;` / `#else` / `typedef s8 ...` / `#endif`
   (src/main/screen_element.cpp, func_001AEA08). A struct whose layout differs is declared the same way:
-  `MovieStream` (src/main/movie_player.cpp) is a word longer in PAL, which the static initialiser
+  `MovieStream` (src/main/movie_player.cpp) is a word longer in PAL, which the static initializer
   GCC generates for that file needs, having no definition of its own to replace. That is the
   macro's one use: it never selects code, which is PAL's own definition's job.
 - **Other calls and arguments.** A call to a function only PAL has, or one more argument.
@@ -181,7 +181,7 @@ it under that name, noted `only in PAL`.
 A function only PAL has can still be a US function's counterpart that the position pairing missed, because
 PAL's own changes (fields moved for its wide text, an extra call) changed its bytes too much.
 `tools/inventory.py` has a last step for these (`similar` in `config/eu/map.tsv`): the unpaired PAL
-functions between the PAL copies of a US function's paired neighbours are scored by instruction
+functions between the PAL copies of a US function's paired neighbors are scored by instruction
 similarity and shared callees, and a clear one-to-one match is paired. Such a counterpart is
 PAL's own definition of the US function, `src/versions/eu/<file>/<US function>.cpp`, like any
 other (PAL's func_eu_001AD800, 780 bytes, is US DrawSlidingGlyphElement, func_001ACAA8, 760

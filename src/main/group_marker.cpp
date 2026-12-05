@@ -4,7 +4,7 @@
 // set-up each group's marker runs (PrepareBasicGroup ... PrepareUnzoomedGroup), a GS sprite writer
 // (WriteColoredSpritePacket) and the init function of the game's table g_startupInitializers that fills the 18 group
 // markers (InitGroupMarkers). No .rodata. Its .data (0x26ABF0 to 0x26B530) is the two projection
-// vectors below, then three uninitialised globals in the order group_marker.h declares them:
+// vectors below, then three uninitialized globals in the order group_marker.h declares them:
 // g_deferredQueue, g_projectionExtraConstants and the group markers g_groupMarkers, after which
 // it is named.
 #include "common.h"
@@ -62,7 +62,7 @@ void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 f32 g_projectionScale[4] = { 33218888.0f, 33218888.0f, 4.2520177e+09f, 0.0f };
 f32 g_projectionOffset[4] = { 8.623489e+09f, 8.623489e+09f, 1.2884902e+10f, 0.0f };
 
-// The deferred request queue, a GIF tag and the group markers: no initialiser.
+// The deferred request queue, a GIF tag and the group markers: no initializer.
 DeferredQueue g_deferredQueue;
 s32 g_projectionExtraConstants[4];
 GroupMarker g_groupMarkers[18];
@@ -151,7 +151,7 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
 #define DRAW_HOOK_SLOT 40
 
 // Per-frame walk of the world's three lists: calls the draw hook of each object in the first two
-// (resetting the deferred request cursor first) and updates each colour fade of the third.
+// (resetting the deferred request cursor first) and updates each color fade of the third.
 void RunWorldFrameLists(World* self, void* camera)
 {
     ListFrame startFrame;
@@ -196,7 +196,7 @@ void RunWorldFrameLists(World* self, void* camera)
         stepFrame.link = (u8*)(next + stepFrame.offset);
         node = next;
     }
-    // The running colour fades
+    // The running color fades
     s32 fadeList = (s32)&self->runningColorFades;
     s32 fadeOuterFrame = (s32)g_activeListFrames;
     s32 fadeOffset = ((ObjectList*)fadeList)->offset;
@@ -380,8 +380,8 @@ void SubmitDeferredRequests(World* world, void* camera)
     g_deferredQueue.next = 0;
 }
 
-// Writes a flat-coloured rectangle sprite from (x0, y0) to (x1, y1) in screen coordinates and an
-// RGBA colour to the GS packet, alpha-blended unless the alpha is 255.
+// Writes a flat-colored rectangle sprite from (x0, y0) to (x1, y1) in screen coordinates and an
+// RGBA color to the GS packet, alpha-blended unless the alpha is 255.
 void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, PacketWriter* writer)
 {
     u32 color;
@@ -408,7 +408,7 @@ void InitGroupMarkers(void)
     s32 i;
 
     // The GIF tag of the projection constants: textured, fogged, blended gouraud fans of
-    // coordinates, colour and position.
+    // coordinates, color and position.
     InitGifPacket(&writer);
     UsePacketBufferMemory(&writer, 1, g_projectionExtraConstants);
     ReserveGifPackedData(&writer, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_FOG | GS_PRIM_BLEND, 0, 3,

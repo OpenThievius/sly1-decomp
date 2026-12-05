@@ -51,8 +51,8 @@ struct WorldListedObject : PlacedObject {
     s32 regCount;           // 0x384: a power of two up to 16 (RebuildAnimRecordEntries)
     u8 pad388[0x390 - 0x388];
     TextureRegWrite regs[32]; // 0x390: one for each texture entry, the first ones doubled to fill regCount
-    s32 colorCount;         // 0x590: the colours in color: the source's (ApplyLookSourceToListedObject), or 1 taken from the record (AssignAnimRecord)
-    u8 color[32][4];        // 0x594: halved bytes: the source's colours last first, or the record's bytes 4..7
+    s32 colorCount;         // 0x590: the colors in color: the source's (ApplyLookSourceToListedObject), or 1 taken from the record (AssignAnimRecord)
+    u8 color[32][4];        // 0x594: halved bytes: the source's colors last first, or the record's bytes 4..7
     s32 pairedColors;       // 0x614: copied from the source's +0x184 (ApplyLookSourceToListedObject)
     s32 particleMode;       // 0x618: from the source's +0x190
     f32 f61C;               // 0x61C: from the source's +0x194

@@ -42,7 +42,7 @@ s32 SetPictureDimensions(MpegPicture* picture, s32 width, s32 height);
 void ReadSequenceHeader(MpegDecoder* self);
 void AllocatePictureBuffers(MpegHandle* handle);
 void SetUpPictureBufferAddresses(u32* frame0, u32* frame1, u32* frame2, u32* firstField0, u32* firstField1, u32* firstField2, u32* secondField0, u32* secondField1, u32* secondField2, u32 buffer0, u32 buffer1, u32 buffer2, s32 width, s32 height);
-void LoadIpuQuantiserMatrix(MpegDecoder* self, u32 command, u8* table);
+void LoadIpuQuantizerMatrix(MpegDecoder* self, u32 command, u8* table);
 void ReadSequenceExtension(MpegDecoder *self);
 void ReadSequenceDisplayExtension(MpegDecoder* self);
 void RejectSequenceScalableExtension(MpegDecoder* self);

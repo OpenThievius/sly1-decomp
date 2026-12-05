@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x1E2420 to 0x1E5378 (its .rodata from 0x24E5F0, its .data from 0x275970): the
 // on-off object and its camera controller, the mesh tables and face tree test, and the world load
-// request with its static initialiser (ConstructWorldLoadRequestGlobalAtStartup, in the game's constructor list). Its .data
+// request with its static initializer (ConstructWorldLoadRequestGlobalAtStartup, in the game's constructor list). Its .data
 // provably starts at 0x275970: the word before it, g_movieDecodeThread, ends at
 // 0x275968, where g_onOffCameraMoveCooldown (a float, aligned to 4) would follow in one file; the image has 8 bytes
 // of zeros and puts it on 16, the linker's padding before a new file's .data. Its start in the
@@ -371,10 +371,10 @@ void PlaceOnOffCameraFrame(OnOffObject* self, Vec4* eye, Vec4* out, Vec4* dir)
         BuildBasisFromXAndZHint(dir, &g_unitZVector, &railFrame);
         Vu0::Q(*out) = Vu0::RotateTransposed(railFrame, Vu0::Sub(Vu0::Q(localEye), Vu0::Q(railPoint)));
     } else if (self->orbitsPoint != 0) {
-        // A circle round orbitCentre: the angle is an arc length, the tangent is across the radius.
+        // A circle round orbitCenter: the angle is an arc length, the tangent is across the radius.
         Vec4 radial;
         ComputePolarOffset((Vec3*)&radial, self->orbitAngle / self->orbitRadius, self->orbitRadius, 0.0f);
-        Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(self->orbitCentre), Vu0::Q(radial));
+        Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(self->orbitCenter), Vu0::Q(radial));
         u128 tangent = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(radial));
         Vu0::Q(*dir) = Vu0::DivX(tangent, Vu0::Length(tangent));
         BuildBasisFromXAndZHint(dir, &g_unitZVector, &railFrame);
@@ -450,7 +450,7 @@ void PlaceOnOffCameraOrbit(f32 angle, f32 offset, OnOffObject* self, f32* x, f32
         f32 wrapped = FloatRemainder(sideAngle, circumference);
         ComputePolarOffset((Vec3*)&railPoint, wrapped / self->orbitRadius, self->orbitRadius, 0.0f);
         u128 tangent = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(railPoint));
-        Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(railPoint), Vu0::Q(self->orbitCentre));
+        Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(railPoint), Vu0::Q(self->orbitCenter));
         Vu0::Q(dir) = Vu0::DivX(tangent, Vu0::Length(tangent));
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &railFrame);
         Vu0::Q(rotated) = Vu0::Rotate(railFrame, Vu0::Q(railOffset));
@@ -548,7 +548,7 @@ void NoteOnOffCameraControllerRemoved(OnOffCameraController* self, s32 ignored) 
 
 // Updates the object's rail angle for the target's point: for a curve it asks the curve for the
 // nearest length to the point near the current one [inference], for a circle it takes the angle of
-// the point around the centre as an arc length (times the radius).
+// the point around the center as an arc length (times the radius).
 void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* placement)
 {
     Vec4 blended;
@@ -567,7 +567,7 @@ void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* pla
             return;
         findNearest(object->curve, object->orbitAngle, &localPoint, 0, 0, 0, 0, &object->orbitAngle);
     } else {
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(object->orbitCentre));
+        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(object->orbitCenter));
         f32 angle = ArctangentOfRatio(delta.y, delta.x);
         if (angle < 0.0f)
             angle += TWO_PI;
@@ -1238,7 +1238,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         if (key.second == 0) goto end;
         {
             WorldKeyBlock* currentKey = &self->current;
-            // Read the new world under a load progress display (its four colours [inference]):
+            // Read the new world under a load progress display (its four colors [inference]):
             // reset the old one, enter the level and load the world record.
             s32 isNewLevel = !SameWorldKey::Of(&requested, currentKey);
             progressColor1.v = 0x3F00;

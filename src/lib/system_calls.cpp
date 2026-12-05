@@ -188,14 +188,14 @@ s32 EnableInterruptCause(s32 cause)
 }
 
 // Disables a DMA channel's interrupt (DisableDmaInterruptSyscall, 0x17) with interrupts held off;
-// ShutDownCommandChannel and the colour conversion's set-ups call it.
+// ShutDownCommandChannel and the color conversion's set-ups call it.
 s32 DisableDmaInterrupt(s32 channel)
 {
     return CallWithInterruptsHeld<DisableDmaInterruptSyscall>(channel);
 }
 
 // Enables a DMA channel's interrupt (EnableDmaInterruptSyscall, 0x16) with interrupts held off;
-// InitCommandChannel and the colour conversion's set-ups call it.
+// InitCommandChannel and the color conversion's set-ups call it.
 s32 EnableDmaInterrupt(s32 channel)
 {
     return CallWithInterruptsHeld<EnableDmaInterruptSyscall>(channel);

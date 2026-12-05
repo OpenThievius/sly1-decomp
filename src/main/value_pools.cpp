@@ -375,7 +375,7 @@ static inline void InitPayloadPool(FreeListPool* pool, s32 slotSize, s32* capaci
     *refCounts = (u8*)AllocateZeroedFrontMemory(*capacity);
 }
 
-// Initialises the five pools that hold the script values' payloads, each with its capacity and
+// Initializes the five pools that hold the script values' payloads, each with its capacity and
 // reference counts.
 void InitPayloadPools(void)
 {

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the arc's position and size 0x310 further on, and PAL's screen height, scale and centre.
+// PAL: the arc's position and size 0x310 further on, and PAL's screen height, scale and center.
 
 #define PAL_ARC_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, 255)
 
 // Draw callback queued after the held object: over the element's box clipped to the screen it
 // draws three sprites that put back what the outline packet changed [inference]: depth 0, then the
-// nearest depth where the alpha bit is set, then alpha 0x80 with the colour kept; then the scissor
+// nearest depth where the alpha bit is set, then alpha 0x80 with the color kept; then the scissor
 // goes back to the whole screen. Nothing is drawn when no point shows.
 void DrawArcTickPacket(PalArcDrawRequest* request)
 {

@@ -7,7 +7,7 @@ Thievius Raccoonus*. Source code is rebuilt until it gives back the retail boot
 executable byte for byte. The NTSC-U disc's `SCUS_971.98` came first; the PAL
 disc's `SCES_509.17` followed.
 
-## Licence
+## License
 
 All of the repository is dedicated to the public domain under **CC0 1.0
 Universal** ([LICENSE](LICENSE)). This includes:
@@ -43,7 +43,7 @@ ends. Nothing from them enters the repository (AGENTS.md, "Rules").
 |---|---|
 | Code from any other project | No. That includes other decompilations and ports of this game. Their code, symbol maps, file splits, names and notes are all off limits. |
 | Libraries inside the retail executable (Sony's libraries, the compiler's runtime) | Decompiled from retail, the same as the game's own code. |
-| The May 2002 preview disc | Never. The tools recognise it, but no code, data, names, types or file lists come from it ([docs/PROTOTYPE.md](docs/PROTOTYPE.md)). |
+| The May 2002 preview disc | Never. The tools recognize it, but no code, data, names, types or file lists come from it ([docs/PROTOTYPE.md](docs/PROTOTYPE.md)). |
 | Free tools the project runs (splat, spimdisasm, wibo and others) | Each contributor installs them. They are not in the repository. |
 
 ## Never in the repository
@@ -74,7 +74,7 @@ disc. Put what you see into words instead.
 - the retail executables of a disc you own, studied with disassembly, Ghidra,
   m2c or emulators;
 - hardware documentation that is public;
-- free tools, within their licences.
+- free tools, within their licenses.
 
 When a function resembles SDK sample code, work it out from the assembly.
 

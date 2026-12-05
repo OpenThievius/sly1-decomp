@@ -14,7 +14,7 @@ of plain C++; their bodies are one `__asm__` statement of VU0 instructions each.
 
 - Each helper's comment ends in a "Computes:" line: the result per lane (x, y, z, w), which lanes
   are not defined, which lane a broadcast form uses, the accumulator expression, and the
-  behaviour of `vdiv` and `vsqrt` at zero and negative inputs. The header's top comment
+  behavior of `vdiv` and `vsqrt` at zero and negative inputs. The header's top comment
   lists the VU0 float conventions (no infinity or NaN, rounding toward zero, denormals as zero).
 - A port replaces the header: the same names and signatures with portable bodies. Callers pass
   vectors as `u128`/`Vu0::Vec` values and as 16-aligned 16-byte objects in memory, so the
@@ -76,7 +76,7 @@ of plain C++; their bodies are one `__asm__` statement of VU0 instructions each.
 - **Names** are macros from `config/names/` (docs/NAMING.md); the readable name and the address
   name are the same symbol.
 - **Floats** follow the EE's and VU0's rules (rounding toward zero, no infinity or NaN,
-  denormals as zero): see the top of include/vu0.h and `Fpu::Sqrt`. Where the game's behaviour
+  denormals as zero): see the top of include/vu0.h and `Fpu::Sqrt`. Where the game's behavior
   depends on them (saturating divisions, the square root of a negative), the "Computes:" lines
   say so. These float rules come from public descriptions of the hardware and are not proved by
   the decompilation, which checks bytes, not arithmetic: test them before relying on them.

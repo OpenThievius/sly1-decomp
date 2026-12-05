@@ -681,7 +681,7 @@ everything reads vf2. One instruction short.
   the then arm's uses instead. cprop replaces a copy's destination wherever the copy is
   available at a block's entry and its source is not set earlier in that block, in any insn whose
   pattern is a SET (asm operands included); only PRE's copies, made after cprop in the single
-  pass, escape it, and cse2's paths then canonicalise them back the same way.
+  pass, escape it, and cse2's paths then canonicalize them back the same way.
 - **The class of the GPR value.** A test unit shows regclass's balance for a Splat result:
   `=r` output, one store and one `j` use give VU0 (`qmtc2` after the asm, `sqc2`); two stores
   and one `j` use give a GPR (`pextlw v0,v1,v1; sq v0; qmtc2 v0,vf3` before the MulX: retail's
@@ -724,7 +724,7 @@ everything reads vf2. One instruction short.
   the join (the user variable's two lives make one pseudo, and both splats go to VU0, 8
   instructions worse).
 - **The loop is retail's.** `Vec4* pts = r->points[r->bank];` before the loop and `Vec4* p =
-  &pts[i];` in its body: loop.c reduces the address to a pointer giv initialised in the
+  &pts[i];` in its body: loop.c reduces the address to a pointer giv initialized in the
   preheader after the entry test (`addu v1,a0,s1` in the `blez` slot, `move s0,v1`), where a
   pointer stepped by the `for` (`p++`) is the variable itself. With it the loop and the tail
   equal retail's instruction for instruction; only the head's missing instruction is left (it
@@ -745,7 +745,7 @@ everything reads vf2. One instruction short.
   (oprs_not_set_p). That is one variable reused: `corner = MulX(corner, Scalar(-1.0f)); Q(lo) =
   corner;`. The product is then V too (retail's `vmulx vf2,vf3,vf1x`: vf2 is V's register in
   both arms, and the input's reload cannot take the output's register, hence vf3). On the then
-  path cse2 canonicalises the head's store and the arm's two uses back to V; on the else path
+  path cse2 canonicalizes the head's store and the arm's two uses back to V; on the else path
   S stays. regclass then sees S with the asm's `=r`, the hi store and one `j` use: a GPR.
 - **The copy must not follow the asm directly.** cse_insn's swap (`(set REG0 REG1)` after the
   insn that set REG1, REG0 canonical) turns `S = asm; V = S` into `V = asm; S = V`, which
@@ -770,7 +770,7 @@ miss is 96 of 107 instructions with it):
 - **purge_addressof runs after cse1.** The `.cse` dump still has `(mem (addressof (reg k)))`
   for every read of a struct local (`Vu0::Vec k`); the `.addressof` dump after it has a fresh
   copy `tmp = k` at each read. cse1 never sees those copies, gcse's copy propagation leaves a
-  copy whose destination is set in the same block, and cse2 canonicalises them.
+  copy whose destination is set in the same block, and cse2 canonicalizes them.
 - **cprop moves a use one copy per pass, and there are two passes** (before PRE and the final
   one): "COPY-PROP: Replacing reg 193 in insn 476 with reg 194", then "Replacing reg 194 in
   insn 476 with reg 191". A use two copies from its source ends on the source (`kz = k` for a
@@ -809,7 +809,7 @@ miss is 96 of 107 instructions with it):
   and agent.cpp use), called with the member's address for both `dst` and `p`, integrate.c
   substitutes each address at its use and retail's frame and saved registers follow; the
   remaining difference was the block's constructor stores, matched 2026-11-12 as a brace
-  initialiser ("A brace initialiser's union member is a CLOBBER", large-functions.md).
+  initializer ("A brace initializer's union member is a CLOBBER", large-functions.md).
 
 ### PRE hoists an exit block's expressions above a loop; a variable whose address is taken keeps them (func_0015F320)
 
@@ -848,7 +848,7 @@ Read from gcse.c (compute_hash_table, pre_insert) and lcm.c (pre_lcm) of GCC 2.9
 emulation of pre_lcm over the `-dG` dump (build/swarm/w15-17E088/lcm.py, 2026-11-10):
 
 - **What differed.** Each of the player's two event loops clears an ObjectEvent on the stack
-  (`FillMemory(&ev, 0, 0x40)`), fills it, normalises a direction (two arms) and calls
+  (`FillMemory(&ev, 0, 0x40)`), fills it, normalizes a direction (two arms) and calls
   DeliverObjectEvent(&ev, 0, 0). Ours kept `sp+32` in s0 from before the arms to the call (8
   bytes more over both loops); retail forms `addiu a0,sp,32` at each call.
 - **Why.** A frame address is never killed: on a call gcse marks every call-used hard register
@@ -999,7 +999,7 @@ its life. Read from the `-dG`, `-dl` and `-dg` dumps and tools/globalalloc.py:
   an occurrence that is available on the way to a deleted one gets a copy into it after itself
   (pre_insert_copy_insn). So two unrelated uses of the same text share one pseudo, with one life
   each.
-- **Retail's shape said so.** Before the angles-about-the-centre loop retail has `addiu s0,s5,-1`
+- **Retail's shape said so.** Before the angles-about-the-center loop retail has `addiu s0,s5,-1`
   ... `move s3,s0`, and in the second sort's delay slot `move s0,s3`: i's own `n - 1`, a copy
   into s3, and i set again from s3. The near miss had that from a variable (`s32 last = n - 1;
   for (i = last; ..)`, then `for (i = last; ..)` for the gap loop), which is a pseudo of its own

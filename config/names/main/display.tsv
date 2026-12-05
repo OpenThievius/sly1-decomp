@@ -7,8 +7,8 @@ func_001684E8	ApplyPendingDisplayFlip	when a flip is pending (D_002BE474) clears
 func_001685B8	ResetDisplayBuffers	sends the display reset packet, sets the GS mode, zeroes the flip state, sets the buffers by the field bit and advances g_displayFrameCounter (InitDisplay calls it)
 func_00168698	HandleGsFinish	the interrupt handler InitDisplay installs for cause 0 (the GS): when SendGsPacketAndWait has armed D_002BE468 and the GS CSR's FINISH bit (0x12001000 bit 1) is set, clears the flag and posts the semaphore D_002BE464 it waits on
 func_001686E8	SendGsPacketAndWait	sets D_002BE468, sets the GS CSR's FINISH bit, sends a packet on a DMA channel and waits on D_002BE464 (SendMaskedImagesToGif and the render thread call it)
-func_00168770	FillScreenColor	builds a GS packet that sets the colour register from its four bytes and draws sprites in 32-pixel steps across 0x280 pixels, two strips per step, with the flag choosing between two prim values
-func_001688B8	InitDisplay	clears the display records, fills three images with a colour (func_00168770), creates two semaphores, installs the two interrupt handlers func_001682C0 and func_00168698, then runs InitMeshQueue and func_001685B8
+func_00168770	FillScreenColor	builds a GS packet that sets the color register from its four bytes and draws sprites in 32-pixel steps across 0x280 pixels, two strips per step, with the flag choosing between two prim values
+func_001688B8	InitDisplay	clears the display records, fills three images with a color (func_00168770), creates two semaphores, installs the two interrupt handlers func_001682C0 and func_00168698, then runs InitMeshQueue and func_001685B8
 func_00168A48	SendPacketToBothBuffers	sends a packet on the GIF channel once for each of the two draw buffers and waits for the channel
 func_00168AF8	SendDisplayResetPacket	builds a packet that refers to the 0x2C quadwords at D_002BE1A0 and sends it to both draw buffers (SendPacketToBothBuffers)
-func_00168B68	FadeScreenToBlack	for t*60 frames draws a full-screen 640-wide quad of colour (0,0,0,alpha) with alpha = (i/n)^2*255 into a packet and calls FlipDisplayFrame, so the screen goes to black
+func_00168B68	FadeScreenToBlack	for t*60 frames draws a full-screen 640-wide quad of color (0,0,0,alpha) with alpha = (i/n)^2*255 into a packet and calls FlipDisplayFrame, so the screen goes to black

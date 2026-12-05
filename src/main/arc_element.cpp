@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // From 0x1E5378 to 0x1E88D0: the player-linked collider, the arc (a screen element of 57 points on
-// a half circle, with its outline and ticks) and the grey colour its static initialiser builds.
+// a half circle, with its outline and ticks) and the gray color its static initializer builds.
 // Its name is ours, after the arc, which holds most of its code.
 #include "common.h"
 #include "class_id.h"
@@ -74,7 +74,7 @@ enum PlayerLinkedKey {
 };
 #define PLAYER_LINKED_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
 
-// BinocucomScreen::reticlePalette: the sight's colours by what it aims at.
+// BinocucomScreen::reticlePalette: the sight's colors by what it aims at.
 enum ReticlePalette {
     RETICLE_PALETTE_BLUE = 0,       // nothing of note
     RETICLE_PALETTE_YELLOW = 1,     // a guard or one of the linked objects
@@ -89,7 +89,7 @@ struct SpanHit {
 struct ZeroPair { s32 lo; s32 hi; };
 
 // A view of the vertices that starts one vertex before the first (0x254): through it, the fields
-// of the vertex i are at 0x2C more (x at 0x2C, y at 0x34, the colours at 0x3C and 0x40, the
+// of the vertex i are at 0x2C more (x at 0x2C, y at 0x34, the colors at 0x3C and 0x40, the
 // brightness at 0x44 and 0x48, the rates from 0x4C), and the previous vertex's next place is at
 // 0x04 and 0x0C.
 struct ArcPointStep {
@@ -148,7 +148,7 @@ typedef char check_ArcDrawRequest[sizeof(ArcDrawRequest) == 0x80 ? 1 : -1];
 // The draw group of the arc's packets.
 #define ARC_DRAW_GROUP 2
 
-extern u8 g_arcGreyColor[8];
+extern u8 g_arcGrayColor[8];
 extern f32 g_arcSpriteRange[2];
 extern Rgba4 g_binocucomBlue;
 extern Rgba4 g_binocucomDarkBlue;
@@ -342,7 +342,7 @@ s32 IsPlayerLinkedColliderCandidate(PlayerLinkedCollider* self, Collider* node)
 }
 
 // Each control step while an object of the pool is chosen: casts the ray through the sight's
-// crosshair, aims the pool at the first collider it hits (or at the ray's far end), colours the
+// crosshair, aims the pool at the first collider it hits (or at the ray's far end), colors the
 // crosshair by what it hits and turns the pool's launcher toward the aim point.
 void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
@@ -360,7 +360,7 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         Collider** colliders;
         s32 colliderCount;
 
-        // The ray through the crosshair, from depth 10 to 80000: the centre in -1..1 screen units
+        // The ray through the crosshair, from depth 10 to 80000: the center in -1..1 screen units
         GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
         Vu0::Set(nearScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f, 1.0f - centerY * SCREEN_TO_PROJECTION_Y, 10.0f));
         Vu0::Set(farScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f, 1.0f - centerY * SCREEN_TO_PROJECTION_Y, 80000.0f));
@@ -500,7 +500,7 @@ void* GetPlayerLinkedColliderTarget(PlayerLinkedCollider* self) { return self->t
 
 // Class slot Init of the two arcs of the Binocucom's sight (left SCREEN_ELEMENT_LEFT_ARC, right
 // SCREEN_ELEMENT_RIGHT_ARC, mirror images): a 160 by 125.4 (twice the radius) box, the edge the arc
-// stands against and its centre, the 57 points down the half circle and the rates of their flicker.
+// stands against and its center, the 57 points down the half circle and the rates of their flicker.
 void InitArcPoints(HeldItemSparkle* self, s32 kind)
 {
     self->w = 160.0f;
@@ -508,7 +508,7 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
     self->lineLen = self->lineLen2 = 3.3000002f;
     InitScreenElement(self, kind);
     // Which way the half circle bulges: the left arc stands against its box's left edge with its
-    // centre one radius in from the right, the right arc the other way round
+    // center one radius in from the right, the right arc the other way round
     f32 sign;
     if (kind == SCREEN_ELEMENT_LEFT_ARC) {
         self->edgeTo = 0.0f;
@@ -519,7 +519,7 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
         self->edgeFrom = ARC_RADIUS;
         sign = -1.0f;
     }
-    // The 57 points down the unit half circle (y from -1 to 1), alternately dark and grey at
+    // The 57 points down the unit half circle (y from -1 to 1), alternately dark and gray at
     // alpha 0x30, each with random flicker rates (livelier for the left arc); each point is also
     // the previous one's next
     f32 step = 1.0f / ARC_POINT_COUNT;
@@ -566,7 +566,7 @@ void InitArcPoints(HeldItemSparkle* self, s32 kind)
 }
 
 // Class slot SetupText of the arcs: makes the arc's sprite, a cone volume (class 0x51) in mode 1
-// with the shared cone volume colour, angles and levels and the arcs' range, kept out of the world
+// with the shared cone volume color, angles and levels and the arcs' range, kept out of the world
 // until the arc shows it.
 void CreateArcSprite(HeldItemSparkle* self)
 {
@@ -636,7 +636,7 @@ void WriteArcOutlineVertices(HeldItemSparkle* self, PacketWriter* packet, s32 de
     }
 }
 
-// One channel of a colour taken `amount` (0 to 1) of the way from `from` to `to`, rounding toward
+// One channel of a color taken `amount` (0 to 1) of the way from `from` to `to`, rounding toward
 // `to` (the 0.999).
 struct ColorLerp {
     static u8 Of(s32 from, s32 to, f32 amount)
@@ -648,7 +648,7 @@ struct ColorLerp {
 };
 
 // Writes the arc's points (DrawArcTickPacket): a quad from the arc's edge to each shown point,
-// its colour taken from the point's own toward grey by its level, then sparkle dots scattered at
+// its color taken from the point's own toward gray by its level, then sparkle dots scattered at
 // random over each point's span, more the brighter the point.
 void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
 {
@@ -660,7 +660,7 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
     f32 centerX = self->x + self->edgeFrom;
     f32 centerY = self->y + ARC_RADIUS;
     f32 edgeX = self->x + self->edgeTo;
-    // A blended strip quad from the edge to each point: its colour, then four corners
+    // A blended strip quad from the edge to each point: its color, then four corners
     BeginGifTag(buf, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5, GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
     for (s32 i = first; i < last; i++) {
         SparklePoint* point = &self->pts[i];
@@ -671,7 +671,7 @@ void WriteArcPointVertices(HeldItemSparkle* self, PacketWriter* buf)
         Rgba4 color;
         {
             Rgba4 from = *(Rgba4*)&point->colorB;
-            Rgba4 to = *(Rgba4*)g_arcGreyColor;
+            Rgba4 to = *(Rgba4*)g_arcGrayColor;
             f32 amount = point->level;
             Rgba4 mixed;
             mixed.r = ColorLerp::Of(from.r, to.r, amount);
@@ -727,7 +727,7 @@ struct FadeClamp {
 enum ArcFade { ARC_FADE_IN = 0, ARC_FADE_OUT = 1 };
 enum ArcPhase { ARC_PHASE_GROWING = 0, ARC_PHASE_FULL = 1, ARC_PHASE_SHRINKING = 2, ARC_PHASE_GONE = 3 };
 
-// The arc grows and shrinks in 0.2 s; the tick colour fades in the same time.
+// The arc grows and shrinks in 0.2 s; the tick color fades in the same time.
 #define ARC_GROW_RATE 5.0f
 #define ARC_SOUND_GROW 0x8C
 #define ARC_SOUND_SHRINK 0x8D
@@ -739,12 +739,12 @@ enum ArcPhase { ARC_PHASE_GROWING = 0, ARC_PHASE_FULL = 1, ARC_PHASE_SHRINKING =
 #define ARC_TEST_DEPTH_ONLY GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
 // Depth only, and only where the destination's alpha bit is set
 #define ARC_TEST_DEPTH_ONLY_MARKED GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 1, 1, 1, GS_ZTEST_ALWAYS)
-// (0 - 0) * Ad + Cd: the colour stays, only the source's alpha is written
+// (0 - 0) * Ad + Cd: the color stays, only the source's alpha is written
 #define ARC_ALPHA_KEEP_COLOR GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_DEST, GS_BLEND_DEST)
 #define ARC_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, 223)
 enum { ARC_DEPTH_NEAREST = 0x0FFFFFF0 };
 
-// Writes the arc's ticks: one blended strip, its colour g_binocucomBlue toward
+// Writes the arc's ticks: one blended strip, its color g_binocucomBlue toward
 // g_binocucomDarkBlue by the fade (in 0.2 s since fadeSince), from a flat cap at the edge by the
 // first visible point, a tick pointing out from each visible point, to a cap past the last.
 void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
@@ -788,7 +788,7 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
     AddGifXyzfEntry(buf, ScreenToGs::X(edgeX), ScreenToGs::Y(outerY), 0, 0);
     AddGifXyzfEntry(buf, ScreenToGs::X(innerX), ScreenToGs::Y(innerY), 0, 0);
     AddGifXyzfEntry(buf, ScreenToGs::X(outerX), ScreenToGs::Y(outerY), 0, 0);
-    // A tick from each point straight out from the centre
+    // A tick from each point straight out from the center
     for (s32 i = first; i < last; i++) {
         point = &self->pts[i];
         innerX = centerX + point->x * ARC_RADIUS;
@@ -809,7 +809,7 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
     AddGifXyzfEntry(buf, ScreenToGs::X(edgeX), ScreenToGs::Y(outerY), 0, 0);
 }
 
-// The arc element's draw: when the menus allow it, sets the colour-only test and the usual blend,
+// The arc element's draw: when the menus allow it, sets the color-only test and the usual blend,
 // then writes the arc's points and ticks to the GS packet.
 void DrawArc(HeldItemSparkle* self)
 {
@@ -1095,7 +1095,7 @@ void QueueArcDraw(HeldItemSparkle* self)
         UnprojectCameraPoint(g_camera, &screen.x, &world);
     }
     // Turn it toward a point beside the camera (moved by the arc's stick in a conversation, by the
-    // square of the stick for a fine touch near the centre), or place it in the special object's frame
+    // square of the stick for a fine touch near the center), or place it in the special object's frame
     {
         f32 side = 150.0f;
         f32 height = 20.0f;
@@ -1173,7 +1173,7 @@ done:
 // Draw callback of the arc's outline, queued before the held object: skips an empty visible
 // range, sends the camera's matrices at the held object's zoom when the camera's differs, then
 // over the element's box clipped to the screen sets the scissor, clears the depth to the nearest
-// and the alpha to 0 while keeping the colour, and writes the outline's depth alone
+// and the alpha to 0 while keeping the color, and writes the outline's depth alone
 // [inference: a mask the held object is drawn through].
 void DrawArcOutlinePacket(ArcDrawRequest* request)
 {
@@ -1214,7 +1214,7 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
     s32 lineTop = (s32)top;
     s32 lineBottom = (s32)boxBottom - 1;
     AddGifRegisterWrite(&buf, GS_SCISSOR_1, GS_SCISSOR(pixelLeft, pixelRight, lineTop, lineBottom));
-    // A sprite over the box: the nearest depth everywhere, alpha 0 with the colour kept
+    // A sprite over the box: the nearest depth everywhere, alpha 0 with the color kept
     BeginGifTag(&buf, GS_PRIM_SPRITE, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DRAW_ALL);
     AddGifRegisterWrite(&buf, GS_ALPHA_1, ARC_ALPHA_KEEP_COLOR);
@@ -1236,7 +1236,7 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
 
 // Draw callback queued after the held object: over the element's box clipped to the screen it
 // draws three sprites that put back what the outline packet changed [inference]: depth 0, then the
-// nearest depth where the alpha bit is set, then alpha 0x80 with the colour kept; then the scissor
+// nearest depth where the alpha bit is set, then alpha 0x80 with the color kept; then the scissor
 // goes back to the whole screen. Nothing is drawn when no point shows.
 void DrawArcTickPacket(ArcDrawRequest* request)
 {
@@ -1342,25 +1342,25 @@ void ResetArc(HeldItemSparkle* self)
     self->phase = ARC_PHASE_GONE;
 }
 
-// The static initialiser of g_arcGreyColor (run with initialize 1 and priority 0xFFFF): its first
-// four bytes become 0x80, a mid grey at full PS2 alpha.
-#define ARC_GREY_LEVEL 0x80
-void ConstructGreyColor(s32 initialize, u32 priority)
+// The static initializer of g_arcGrayColor (run with initialize 1 and priority 0xFFFF): its first
+// four bytes become 0x80, a mid gray at full PS2 alpha.
+#define ARC_GRAY_LEVEL 0x80
+void ConstructGrayColor(s32 initialize, u32 priority)
 {
     if (priority == 0xFFFF && initialize) {
-        g_arcGreyColor[0] = ARC_GREY_LEVEL;
-        g_arcGreyColor[1] = ARC_GREY_LEVEL;
-        g_arcGreyColor[2] = ARC_GREY_LEVEL;
-        g_arcGreyColor[3] = ARC_GREY_LEVEL;
+        g_arcGrayColor[0] = ARC_GRAY_LEVEL;
+        g_arcGrayColor[1] = ARC_GRAY_LEVEL;
+        g_arcGrayColor[2] = ARC_GRAY_LEVEL;
+        g_arcGrayColor[3] = ARC_GRAY_LEVEL;
     }
 }
 
-// The startup constructor: builds the arc's grey colour.
-void ConstructGreyColorAtStartup(void)
+// The startup constructor: builds the arc's gray color.
+void ConstructGrayColorAtStartup(void)
 {
-    ConstructGreyColor(1, 0xFFFF);
+    ConstructGrayColor(1, 0xFFFF);
 }
 
 ObjectLink g_playerLinkedColliderLinks[3] = { { 0, 0x356, 0x618 }, { 0, 0x357, 0x610 }, { 2, 0x35C, 0x61C } };
-u8 g_arcGreyColor[8] = { 0 };
+u8 g_arcGrayColor[8] = { 0 };
 f32 g_arcSpriteRange[2] = { 500.0f, 2500.0f };

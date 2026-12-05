@@ -2,7 +2,7 @@
 // The fonts and text, 0x15C178 to 0x15E6A8 (its .rodata from 0x24A220, its .data from
 // 0x262250): the font registry, measuring, wrapping and drawing strings, the font's methods
 // (Font and its abstract base FontBase, include/font.h), glyph drawing and frames, loading and
-// image upload, and the text reader with its colour, font and scale codes. Its .rodata is the two
+// image upload, and the text reader with its color, font and scale codes. Its .rodata is the two
 // vtables the compiler writes for the font's classes (g_fontMethods), which come after a file's
 // literals and jump tables (docs/AGENT_WORKFLOW.md, "Finding
 // and proving a file"): they end the range's .rodata at 0x24A2D0, consistent with this file but
@@ -74,20 +74,20 @@ extern s32 g_glyphVOffset;
 // The whole 640 by 224 field, as the scissor rectangle a text draw restores.
 #define FONT_FULL_SCISSOR GS_SCISSOR(0, 639, 0, 223)
 
-// The GS state a glyph is drawn with: the alpha test always fails and writes the colour only
+// The GS state a glyph is drawn with: the alpha test always fails and writes the color only
 // (so text never writes depth), blended over what is behind, the texture filtered and clamped.
 #define FONT_DEFAULT_TEST GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
 #define FONT_TEX1 GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR)
 #define FONT_CLAMP GS_CLAMP(GS_WRAP_CLAMP, GS_WRAP_CLAMP)
 #define FONT_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS | GS_PRIM_UV)
 #define FONT_STRIP_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS | GS_PRIM_UV)
-// A glyph sprite's register list: its colour, then a UV and a position for each of two corners.
+// A glyph sprite's register list: its color, then a UV and a position for each of two corners.
 #define FONT_SPRITE_REGS GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2)
-// A turned glyph's register list: its colour, then a UV and a position for each of four corners.
+// A turned glyph's register list: its color, then a UV and a position for each of four corners.
 #define FONT_STRIP_REGS GIF_REGS9(GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2, \
                                   GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2)
 
-// A layout colour (0xAABBGGRR, alpha 0 to 255) as the GS's RGBAQ wants it: the alpha halved,
+// A layout color (0xAABBGGRR, alpha 0 to 255) as the GS's RGBAQ wants it: the alpha halved,
 // rounding up, to the GS's 0 to 128 range.
 static inline u32 FontColorToGs(u32 color)
 {
@@ -280,7 +280,7 @@ LINKER_REMNANT(func_0015C630);
 
 // Draws a string with a font in a layout rectangle: begins the draw (with the clip), finds the
 // first line's y from the vertical alignment, and for each line finds x from the horizontal
-// alignment (start, centre or end) and draws the characters, advancing by each glyph's width.
+// alignment (start, center or end) and draws the characters, advancing by each glyph's width.
 // A newline moves down one line height.
 void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
 {
@@ -291,7 +291,7 @@ void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* 
     f32 penY;
     self->Begin(clip, writer);
     // The first line's y: the top, or the text's height (one line per newline) up from the bottom
-    // or centred
+    // or centered
     if (layout->verticalAlign == TEXT_ALIGN_START) {
         penY = layout->y;
     } else {
@@ -460,8 +460,8 @@ void Font::Flush(PacketWriter* writer)
     BeginGifRegListTag(writer, 5, FONT_SPRITE_REGS);
 }
 
-// Writes one glyph's sprite (its colour, then the UV and position of its top left and bottom
-// right corners) at x, y with the font's scale and the colour, when it is on the screen.
+// Writes one glyph's sprite (its color, then the UV and position of its top left and bottom
+// right corners) at x, y with the font's scale and the color, when it is on the screen.
 // Returns the advance (glyph width plus 1, or the font's default advance for a missing glyph,
 // times the scale).
 f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
@@ -487,7 +487,7 @@ f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 }
 
 // Draws one glyph turned a quarter turn (its width runs up the screen and its height across) at
-// x, y with the colour, when it is on the screen, as a packet of its own: the font's images when
+// x, y with the color, when it is on the screen, as a packet of its own: the font's images when
 // not yet in this frame, the GS state and a textured four-corner strip.
 void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
 {
@@ -541,7 +541,7 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, PacketWriter* writer)
     }
 }
 
-// Writes one sprite of a frame: the colour, then the texture area u0, v0 to u1, v1 (in texels)
+// Writes one sprite of a frame: the color, then the texture area u0, v0 to u1, v1 (in texels)
 // on the screen rectangle from x0, y0 to x1, y1.
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
                    f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* writer)
@@ -683,11 +683,11 @@ FontGlyph* FindFontGlyph(Font* self, u8 key)
     return 0;
 }
 
-// The colour a text reader starts with: opaque, every channel at half intensity (the GS's 1.0).
+// The color a text reader starts with: opaque, every channel at half intensity (the GS's 1.0).
 #define TEXT_READER_START_COLOR 0xFF808080
 
-// Sets up a text reader on a string and a default font, with every colour at the starting
-// colour, and rewinds it.
+// Sets up a text reader on a string and a default font, with every color at the starting
+// color, and rewinds it.
 TextReader::TextReader(char* string, Font* font)
 {
     start = string;
@@ -699,7 +699,7 @@ TextReader::TextReader(char* string, Font* font)
     RewindTextReader(this);
 }
 
-// Puts the reader back at the start of the text with the default font and default colour.
+// Puts the reader back at the start of the text with the default font and default color.
 void RewindTextReader(TextReader* self)
 {
     self->cur = (char*)self->text;
@@ -709,22 +709,22 @@ void RewindTextReader(TextReader* self)
     self->fontChanged = 0;
 }
 
-// Sets the reader's default colour, which colour codes in the text go back to, and the current
-// colour.
+// Sets the reader's default color, which color codes in the text go back to, and the current
+// color.
 void SetTextDefaultColor(TextReader* self, LayoutRgba* color)
 {
-    // Copied as whole words: the layout's colour may be unaligned
+    // Copied as whole words: the layout's color may be unaligned
     s32 word = ((U32P*)color)->v;
     ((U32P*)&self->defaultColor)->v = word;
     word = ((U32P*)&self->defaultColor)->v;
     ((U32P*)&self->color)->v = word;
 }
 
-// A "~RRGGBB" colour code's length: the '~' and six hex digits.
+// A "~RRGGBB" color code's length: the '~' and six hex digits.
 #define TEXT_COLOR_CODE_LENGTH 7
 
 // Returns the next character of the text reader's string (0 at the end), handling inline codes on
-// the way: "~RRGGBB" sets the colour and "~." restores the default, "&k" (k a font escape key)
+// the way: "~RRGGBB" sets the color and "~." restores the default, "&k" (k a font escape key)
 // and "&." change the font, "^dd" and "^." the scale, and "~~", "&&" and "^^" give the character.
 s32 ReadTextChar(TextReader* self)
 {
@@ -734,8 +734,8 @@ s32 ReadTextChar(TextReader* self)
     do {
         char* code = self->cur;
         switch (*code) {
-        // A colour code: six hex digits, halved to the GS's range; "~." takes the default colour
-        // back, "~~" gives a '~', and an unfinished code resets the font and colour and gives
+        // A color code: six hex digits, halved to the GS's range; "~." takes the default color
+        // back, "~~" gives a '~', and an unfinished code resets the font and color and gives
         // the '~'
         case '~':
             if (code[1] == '~') {
@@ -790,7 +790,7 @@ s32 ReadTextChar(TextReader* self)
                 Font* found = FindFontByKeyChar(code[1]);
                 if (found != 0) {
                     // Copy the font into the reader, scaled to the default font's line height,
-                    // drawn in the inline font colour at the current alpha
+                    // drawn in the inline font color at the current alpha
                     CopyFont(found, inlineFont);
                     self->cur += 2;
                     Font* defaultFont = self->defaultFont;
@@ -967,8 +967,8 @@ void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight)
 }
 
 // Draws the text of a reader in a layout: it first measures each line's width, then positions the
-// lines from the layout's alignment (start, centre or end horizontally and vertically) and draws
-// each character with its font and colour.
+// lines from the layout's alignment (start, center or end horizontally and vertically) and draws
+// each character with its font and color.
 void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, PacketWriter* writer)
 {
     f32 lineWidths[64];

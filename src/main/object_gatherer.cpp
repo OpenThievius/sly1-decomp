@@ -5,7 +5,7 @@
 // gatherer (class 0x41), class 0x7C and class 0x8B with the VU0 helpers only it and
 // TrackAimTargetObject/TrackAimTargetPoint call. Its .rodata (0x24C870 to 0x24C930) is the jump tables of
 // ControlVaultDials, UpdateObjectGatherer and SetObjectGathererState and the FLT_MAX literal of
-// InitRail; its .data (0x26A910 to 0x26ABF0) is the globals below, all initialised. Its name
+// InitRail; its .data (0x26A910 to 0x26ABF0) is the globals below, all initialized. Its name
 // is ours, after its largest family, the object gatherer (class 0x41); none of its families names
 // the whole.
 #include "common.h"
@@ -217,7 +217,7 @@ s32 g_aimBlendGridMarkers[2] = { 0x130, 0x132 };
 s32 g_aimBlendGridPairCounts[2] = { 2, 0 };
 s32 g_aimBlendGridPairOffsets[4] = { 0x10, 0, 0, 0 };
 
-// Initialises an object set: the collider, and the set starts active.
+// Initializes an object set: the collider, and the set starts active.
 void InitObjectSet(ObjectSet* self)
 {
     InitCollider(self);
@@ -405,7 +405,7 @@ void LatchObjectSetContact(ObjectSet* self, BodyContact* contact, s32 side)
     }
 }
 
-// Initialises a flagged object set: the object set, and a free bit of the flag table for it.
+// Initializes a flagged object set: the object set, and a free bit of the flag table for it.
 void InitFlaggedObjectSet(FlaggedObjectSet* self)
 {
     InitObjectSet(self);
@@ -513,7 +513,7 @@ void QueueWalkerActivationOnPlayer(StateWalkerGroup* group)
     }
 }
 
-// Initialises a clue bottle: the object set, and the next number among the level's bottles.
+// Initializes a clue bottle: the object set, and the next number among the level's bottles.
 void InitClueBottle(ClueBottle* self)
 {
     InitObjectSet(self);
@@ -889,7 +889,7 @@ void UnlockAllLevels()
     if (g_elementStack.resumeState == ELEMENT_STACK_SELECTION) ReloadLevel(0);
 }
 
-// Initialises a vault: the switched collider, with its trigger and extra ids unset (-1).
+// Initializes a vault: the switched collider, with its trigger and extra ids unset (-1).
 void InitVault(Vault* self)
 {
     InitSwitchedCollider(self);
@@ -1321,7 +1321,7 @@ void OpenVault(Vault* self)
 // Rail::maxHeightAbove when the rail has no height limit (FLT_MAX).
 #define RAIL_NO_HEIGHT_LIMIT F32_MAX
 
-// Initialises a rail, with no steering guide and no height limit.
+// Initializes a rail, with no steering guide and no height limit.
 void InitRail(Rail* self)
 {
     InitObject(self);
@@ -1375,7 +1375,7 @@ static inline f32 NextGathererSoundTime()
     return RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
 }
 
-// Initialises the collider with idle times 0.5 to 1.0 s, the first idle sound about three seconds
+// Initializes the collider with idle times 0.5 to 1.0 s, the first idle sound about three seconds
 // ahead, and the assist controller's choice of coins to drop.
 void InitObjectGatherer(ObjectGatherer* self)
 {
@@ -1508,7 +1508,7 @@ static inline f32 GathererDistanceSquared(Vec4& a, Vec4& b)
 }
 
 // Slot 17 of the gatherer, each frame: its idle sound, its state's transitions (it and its
-// neighbours flee to a hiding place once the active collider comes within GATHERER_SCARE_RADIUS),
+// neighbors flee to a hiding place once the active collider comes within GATHERER_SCARE_RADIUS),
 // and its speed.
 void UpdateObjectGatherer(ObjectGatherer* self, f32 dt)
 {
@@ -1879,7 +1879,7 @@ void UnregisterGatherTarget(BaseObject* self)
     RemoveFromList(&self->world->gatherTargets, self);
 }
 
-// Initialises the object with both ids at 0x34 and 0x38 unset (-1).
+// Initializes the object with both ids at 0x34 and 0x38 unset (-1).
 void InitAimBlendGrid(AimBlendGrid* obj)
 {
     InitObject(obj);
@@ -2045,7 +2045,7 @@ void BlendCellCornerRecords(AimBlendGrid* self, GridCell* cell, Quad16* point)
 
 // Computes the 24 blend weights for a grid coordinate (x in -1 to 1, left to right; y in 0 to 1,
 // low to high; z in 0 to 3, the four levels): the products of the weights along each axis, linear
-// between neighbouring grid lines, written in the order of the slots.
+// between neighboring grid lines, written in the order of the slots.
 void ComputeGridBlendWeights(AimBlendGrid* self, f32* out, f32 x, f32 y, f32 z)
 {
     f32 xLeft, xMid;

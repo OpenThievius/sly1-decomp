@@ -18,7 +18,7 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
   address (`ClockDt(const LinkClock*)`) give retail's form: the high part in a
   saved register and `addiu sX, sY, %lo` per use; a plain field read folds the
   offset into the address and costs a saved register.
-- **Normalising in place.** An inline that normalises a vector in place,
+- **Normalizing in place.** An inline that normalizes a vector in place,
   taking the fallback by reference, loads the fallback's address before the
   difference, as retail does.
 - **A fallback's address in the block before the test.** Where retail forms a
@@ -131,7 +131,7 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
   `tools/decls.py` cannot see it, since no caller reads the value and the
   callees have no C: an original-assembly function that writes v0 in its
   return's delay slot is the evidence.
-- **Constructor stores kept in source order (solved 2026-11-12: see "A brace initialiser's
+- **Constructor stores kept in source order (solved 2026-11-12: see "A brace initializer's
   union member is a CLOBBER" below, for the five ring records and
   func_001930B8).** In func_001D5FA8,
   func_001D61C8, func_001D60B0, func_0018A510 and func_001930B8 (a static
@@ -180,7 +180,7 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
     gives that.
   - **Ruled out besides the above:** an inline setter per field (through a
     pointer), a constructor taking the values as parameters, memset
-    declared and called instead of FillMemory, an aggregate initialiser
+    declared and called instead of FillMemory, an aggregate initializer
     (store_constructor clears with memset and stores the fields, but
     through a temporary that is then copied), a label between the stores
     (jump deletes it before sched1), `-g`, one local reused for -100.0 and
@@ -219,7 +219,7 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
     value. Also ruled out: one variable reused for 5.0/1.0, 100/75 and
     50/-100 (retail's register pairs; the anti-dependences pull 5.0's
     store first and push 0.5 late), and a zeroing base class with
-    sub-records whose constructors set the colours (an empty base shifts
+    sub-records whose constructors set the colors (an empty base shifts
     the fields).
   - **The guard's place and the late constant, reproduced; the order inside
     the groups is not a weight sort (func_001D61C8, 2026-11-09).** g++
@@ -286,9 +286,9 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
     the `(set r149 r149)` of `%hi(cfg)` GCSE leaves in the init block,
     which gives i0 one anti link of cost 1, too short). func_001930B8 has
     the same requirement on frame stores, so the missing form is common
-    to the file-scope initialiser and the function-local statics.
+    to the file-scope initializer and the function-local statics.
 
-  - **func_001930B8, the static initialiser (2026-11-10, `-dS -dl -dg`,
+  - **func_001930B8, the static initializer (2026-11-10, `-dS -dl -dg`,
     local-alloc.c read).** Its two records go to a stack temporary that a
     `movstrsi` loop copies to the global, so every store is frame-relative
     and sched2 is free to reorder them; only the registers carry sched1's
@@ -312,11 +312,11 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
       places it after local-alloc has given $f0 to a constant live across
       it ($f6 here). The emulator with the variable global finds no
       schedule at all that gives retail's registers.
-    - **Written as the file's real static initialiser** (inline functions
+    - **Written as the file's real static initializer** (inline functions
       returning each record by value, `static EffectSpawnData D_00604700 = MakeA();`,
       checked against the generated `__static_initialization_and_destruction_0`)
       the code is the near miss's exactly: the first record exact, the same
-      34 lines in the second. An aggregate initialiser instead stores the
+      34 lines in the second. An aggregate initializer instead stores the
       fields straight into the globals (no temporary, no copy loop): not
       retail's form.
     - **A compound literal is the plausible form of the records (wave 15,
@@ -331,7 +331,7 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
       the near miss's differences (34 lines against 33: 1200 and -1750
       swap $f0/$f2). Retail's loads after the first two (1000, 1200,
       -1750, 0.5, 2.0, -1.0) are in field order too, which fits an
-      initialiser.
+      initializer.
     - **What the registers need, read again.** Retail's locals avoid $f0
       altogether (-1750 has the shortest life and still takes $f1), so
       $f0 went to a quantity that local-alloc ranked first: -0.5 and
@@ -383,7 +383,7 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
     give retail's groups (A, the late 75.0, the guard, then f50/f60/f54).
     A guard of priority 3 needs a dependent after `guard = 1` in the block,
     and expand_static_init emits after it only the cleanups of the
-    initialiser's temporaries and, for a type with a destructor, the
+    initializer's temporaries and, for a type with a destructor, the
     atexit call: both would be calls retail does not have. So retail held
     the C stores back instead of raising the guard.
   - **A hidden second constant is possible.** reload_cse_regs (after
@@ -424,7 +424,7 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
     sched2's own find_basic_blocks), so C was not a block of its own in
     sched1. sched_analyze's remaining sources of a link are a call-used
     hard register (an anti link to the last call), a pseudo with a
-    REG_EQUIV of a MEM (only the address is analysed, not the memory),
+    REG_EQUIV of a MEM (only the address is analyzed, not the memory),
     CLOBBERs, TRAP_IF and asm; none occurs in these blocks. A pseudo set
     twice from `(lo_sum hi cfg)` loses its base (record_set), which makes
     the guard conflict with C as well, so the guard comes last.
@@ -434,30 +434,30 @@ func_00146518, func_001CC818, func_0019ED58, func_00134B48):
     inline returning 1.0f, an enumerator: each is one 1.0 pseudo after CSE
     with the same order. -100.0 and 75.0 in one variable with C reordered:
     22 lines (75.0 then follows f44 at once). The record as a POD with an
-    aggregate initialiser holding a non-constant element (dynamic
-    initialisation through store_constructor, guarded): constants first
+    aggregate initializer holding a non-constant element (dynamic
+    initialization through store_constructor, guarded): constants first
     as before, and store_constructor skips i28's zero, where retail stores
     `sw zero,40(s0)`, so the original assigned the fields (40 lines).
 
-### A brace initialiser's union member is a CLOBBER (the ring records, matched 2026-11-12)
+### A brace initializer's union member is a CLOBBER (the ring records, matched 2026-11-12)
 
 (Also the two FLT_MAX bound vectors of func_0013A618 and func_0013A940, 2026-11-12, w40-fb:
-written as brace-initialised `Quadratic16` locals their prologues are retail's; see
+written as brace-initialized `Quadratic16` locals their prologues are retail's; see
 docs/toolchain/sched1.md, "Two literal %hi's issued in one cycle". A wall of the form "two
 constants' `%hi`s issue in one cycle" or "one object's stores come out interleaved with
-another's" is this one when the objects are constant-initialised vectors.)
+another's" is this one when the objects are constant-initialized vectors.)
 
 func_001D5FA8, func_001D60B0, func_001D61C8, func_0018A510 and func_001EC190 (w37-f3) match
 as `static RingParams params = { ... };` (include/ring_params.h): the records are brace
-initialisers, and the dependence between their stores is a union member's CLOBBER. What was
+initializers, and the dependence between their stores is a union member's CLOBBER. What was
 established, in the order it was found (haifa-sched.c, alias.c, expr.c, cp/typeck2.c,
 cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
 
 - **The source order is the declaration order.** Read back through sched2 (after reload a
   constant load and a store of equal priority keep sched1's order, and an FPR reused by a later
   constant raises its first store's priority by one anti link), retail's sched1 output is: the
-  first constants; the stores up to row 1's colour (0x48), those whose constant dies first, then
-  the others in offset order; the constants of row 2; row 2's colour (0x68); the guard; row 2's
+  first constants; the stores up to row 1's color (0x48), those whose constant dies first, then
+  the others in offset order; the constants of row 2; row 2's color (0x68); the guard; row 2's
   other stores, the dying ones first (f50, f60, [f64], f54). Every tie in it is INSN_REG_WEIGHT
   and then LUID with the fields in *offset* order, so the "source order" of the near misses
   (f44, f4, f40, ...) was the scheduler's, not the programmer's.
@@ -465,7 +465,7 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
   that output when one insn D sits between the store at 0x48 and the store at 0x50, every
   earlier store links to D and D links to every later store (build/swarm/w37-f3/h2.py: the
   stores before D get priority 4, the same as row 2's constants, and win the tie on weight or
-  LUID; after D the colour at 0x68, where the base and the colour die, ties the guard's weight
+  LUID; after D the color at 0x68, where the base and the color die, ties the guard's weight
   -1 and wins on LUID). D emits no code, does not hold the constants in sched2 (`li v1,1` for
   the guard and the loads of row 2's constants cross its place there) and does not conflict with
   the guard in sched1: it is a memory reference of unknown size on the record's own symbol.
@@ -480,28 +480,28 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
   `.lreg` dump still has it, `.greg` and `.sched2` do not), so sched2 never sees it: there the
   stores through s0 are held only by the guard's store and the constants move freely, as
   retail's do.
-- **A brace initialiser gives the rest.** g++ expands `static T x = { ... };` at run time,
+- **A brace initializer gives the rest.** g++ expands `static T x = { ... };` at run time,
   behind the guard, when T needs constructing or an element is not a constant (typeck2.c's
-  store_init_value returns the initialiser for a TYPE_NEEDS_CONSTRUCTING type, and an aggregate
+  store_init_value returns the initializer for a TYPE_NEEDS_CONSTRUCTING type, and an aggregate
   with a member that has a constructor is one). store_constructor then clears the whole record
   with the compiler's own memset call (config/us/libcalls.tsv: FillMemory) because a C++
   constructor never lists as many elements as TYPE_FIELDS, stores the non-zero members in
   declaration order straight into the static, and skips a zero member (is_zeros_p) unless it is
-  a constructor call: func_001D5FA8's and func_001D61C8's `sw zero,40(s0)` is row 0's colour,
+  a constructor call: func_001D5FA8's and func_001D61C8's `sw zero,40(s0)` is row 0's color,
   built by its constructor from 0. A zero union member is skipped before its CLOBBER, so only
   row 2's first float (75, 25) has one; rows 0 and 1 leave theirs zero. A union over the whole
   vector is ruled out (row 1's y is not zero: its CLOBBER at 0x30 would hold f4 and f8 before
   f44, which retail stores first; compiled, 32 lines differ).
-- **The colour only has to be a call.** Compiled: a POD colour with a constant initialiser makes
-  the whole initialiser constant and the record static data (no guard, no init block); a colour
+- **The color only has to be a call.** Compiled: a POD color with a constant initializer makes
+  the whole initializer constant and the record static data (no guard, no init block); a color
   with a constructor (include/ring_params.h's RingColor, the form landed: the reader copies the
-  colour as four unaligned bytes and the initialiser stores it as one word) and a POD colour
-  returned by an inline function are both EXACT, since either makes the initialiser run at run
+  color as four unaligned bytes and the initializer stores it as one word) and a POD color
+  returned by an inline function are both EXACT, since either makes the initializer run at run
   time and stores its zero. The union may likewise have other members than the one written; only
   its place (a row's first float) and its being a union are retail's.
 - **Ruled out on the way.** Compiled or replayed: a nested struct or array constructor (no
   CLOBBER inside a cleared record: build/swarm/w37-f3/v2.cpp, v5.cpp); a union over the whole
-  vector (above); the hidden insn placed before row 2's colour instead (the colour then follows
+  vector (above); the hidden insn placed before row 2's color instead (the color then follows
   the guard). Reasoned from the source only: a loop note between the groups (a barrier in sched2
   as well, where retail's `li v1,1` and row 2's constants cross it); a second set of `this` (a
   self copy loses the base in alias.c's record_set, so the guard would follow every store; an
@@ -509,9 +509,9 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
   to its use (needs a pseudo used in two blocks).
 - **Spot it:** a record cleared by a memset call and filled with constants in one block, whose
   stores come out in two groups with the second group's constants loaded late: a brace
-  initialiser with a union member at the first offset of the second group.
+  initializer with a union member at the first offset of the second group.
 - **func_001930B8, the file-scope records (matched the same day).** switched_collider.cpp's
-  static initialiser is the compiler's own, made from `static EffectSpawnData D_00604700 = { ... };` and
+  static initializer is the compiler's own, made from `static EffectSpawnData D_00604700 = { ... };` and
   `EffectSpawnData D_00269C10 = { ... };` (config/us/generated.tsv names it and its `_GLOBAL_$I$`). A
   vector member copied from a global (`*(Quad16*)&g_unitZVector`) is not safe to store straight
   into the target (expr.c's safe_from_p: an INDIRECT_REF against a MEM), so each record is built
@@ -525,7 +525,7 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
   union, 1 to 3 of 8).
 - **func_001549C8, two function-local statics built the same way.** Its vectors and its spawn
   block (the same EffectSpawnData, with 750, 750, 1.0 and 1.0, 0, -1.0 in the two Quadratic16s) are
-  `static` brace initialisers behind two guards, each through a temporary; the CLOBBER at 0x70
+  `static` brace initializers behind two guards, each through a temporary; the CLOBBER at 0x70
   is what held f70 and f78 behind the other stores (docs/toolchain/alias-classes.md, "A constant
   set in an earlier block and used once").
 - **A local is the same (func_001A1030).** `Quadratic16 a = { 125.0f, -25.0f, 0.0f };` on the

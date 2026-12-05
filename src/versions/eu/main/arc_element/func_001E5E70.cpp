@@ -26,7 +26,7 @@ void ResetArc(PalHeldItemSparkle* self);
 
 // Class slot Init of the two arcs of the Binocucom's sight (left SCREEN_ELEMENT_LEFT_ARC, right
 // SCREEN_ELEMENT_RIGHT_ARC, mirror images): a 160 by 126.3 (twice the radius) box, the edge the arc
-// stands against and its centre, the 69 points down the half circle and the rates of their flicker.
+// stands against and its center, the 69 points down the half circle and the rates of their flicker.
 void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
 {
     self->w = 160.0f;
@@ -34,7 +34,7 @@ void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
     self->lineLen = self->lineLen2 = 2.7457628f;
     InitScreenElement((ScreenElement*)self, kind);
     // Which way the half circle bulges: the left arc stands against its box's left edge with its
-    // centre one radius in from the right, the right arc the other way round
+    // center one radius in from the right, the right arc the other way round
     f32 sign;
     if (kind == SCREEN_ELEMENT_LEFT_ARC) {
         self->edgeTo = 0.0f;
@@ -45,7 +45,7 @@ void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
         self->edgeFrom = PAL_ARC_RADIUS;
         sign = -1.0f;
     }
-    // The 69 points down the unit half circle (y from -1 to 1), alternately dark and grey at
+    // The 69 points down the unit half circle (y from -1 to 1), alternately dark and gray at
     // alpha 0x30, each with random flicker rates (livelier for the left arc); each point is also
     // the previous one's next
     f32 step = 1.0f / PAL_ARC_POINT_COUNT;

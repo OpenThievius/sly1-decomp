@@ -37,30 +37,30 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
 // The triangles draw whatever the depth (the alpha test always fails but still writes the
 // frame), blended source over destination.
 #define TRIANGLE_SET_TEST GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
-// The frame around the shape: a colour, then ten strip vertices.
+// The frame around the shape: a color, then ten strip vertices.
 #define FRAME_STRIP_REGISTERS \
     (GIF_REGS10(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, \
                 GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2) | (u64)GIF_REG_XYZF2 << 40)
-// A list's grey when it has no animated colour, and the colour list 0 darkens to (both at GS
+// A list's gray when it has no animated color, and the color list 0 darkens to (both at GS
 // alpha 0x80, opaque).
-#define TRIANGLE_COLOR_GREY 0x80808080
+#define TRIANGLE_COLOR_GRAY 0x80808080
 #define TRIANGLE_COLOR_BLACK 0x80000000
-// The first animated colour record of the five lists.
+// The first animated color record of the five lists.
 #define TRIANGLE_LIST_COLOR_RECORD 0x48E
 
-// The primitive for a colour's GS alpha: blended when translucent (below 0x80), else antialiased.
+// The primitive for a color's GS alpha: blended when translucent (below 0x80), else antialiased.
 static inline s32 TrianglePrim(s32 prim, u8 gsAlpha)
 {
     return (s8)gsAlpha >= 0 ? prim | GS_PRIM_BLEND : prim | GS_PRIM_ANTIALIAS;
 }
 
-// The colour of a group of triangles; the file's static initialiser (ConstructTriangleGroupColors,
+// The color of a group of triangles; the file's static initializer (ConstructTriangleGroupColors,
 // ConstructTriangleGroupColorsAtStartup) builds the two below.
 struct TriangleGroupColor {
     u8 r, g, b, a;
     TriangleGroupColor(u8 r_, u8 g_, u8 b_, u8 a_) : r(r_), g(g_), b(b_), a(a_) {}
 };
-TriangleGroupColor g_triangleGroupGrey(0xBF, 0xBF, 0xBF, 0x7F);
+TriangleGroupColor g_triangleGroupGray(0xBF, 0xBF, 0xBF, 0x7F);
 TriangleGroupColor g_triangleGroupBlue(0x00, 0x87, 0xFF, 0x7F);
 
 ColoredTriangleSet* g_coloredTriangleSet;
@@ -82,16 +82,16 @@ void StartPointObject(TargetFindingPoint* self)
     }
 }
 
-// Initialises the object and makes it the game's colored triangle set (global).
+// Initializes the object and makes it the game's colored triangle set (global).
 void InitColoredTriangles(ColoredTriangleSet* self)
 {
     InitObject(self);
     g_coloredTriangleSet = self;
 }
 
-// Reads a coloured triangle set from a stream: its property records, its points (x, negated y, w =
-// 1), the bounds, and five lists of triangles as point indexes, each list's colour taken from the
-// animated record 0x48E plus the list number (halved), or grey when there is none.
+// Reads a colored triangle set from a stream: its property records, its points (x, negated y, w =
+// 1), the bounds, and five lists of triangles as point indexes, each list's color taken from the
+// animated record 0x48E plus the list number (halved), or gray when there is none.
 void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
 {
     s32 i;
@@ -115,8 +115,8 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
     self->maxY = ReadBufferedFloat(reader);
     self->width = self->maxX - self->minX;
     self->maxW = 1.0f;
-    // Five lists of triangles, each with its colour from the animated record (halved to GS
-    // brightness) or grey.
+    // Five lists of triangles, each with its color from the animated record (halved to GS
+    // brightness) or gray.
     for (listIndex = 0; listIndex < 5; listIndex++) {
         TriangleColor* animColors = (TriangleColor*)FindAnimRecord(listIndex + TRIANGLE_LIST_COLOR_RECORD);
         TriangleList* list = &self->lists[listIndex];
@@ -126,9 +126,9 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
                 list->col.c[k] = (list->col.c[k] + 1) >> 1;
             }
         } else {
-            TriangleColor grey;
-            *(u32*)&grey = TRIANGLE_COLOR_GREY;
-            list->col = grey;
+            TriangleColor gray;
+            *(u32*)&gray = TRIANGLE_COLOR_GRAY;
+            list->col = gray;
         }
         list->count = ReadBufferedU16(reader);
         list->triangles = (TriangleIndices*)AllocateFrontMemory(list->count * sizeof(TriangleIndices));
@@ -142,7 +142,7 @@ void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
 }
 
 // Draws the triangle lists 4 down to 1 of a set at the screen position (screenX, screenY), scaled
-// by scale and with alpha multiplied by alpha: groups 3 and 4 in one fixed grey, groups 1 and 2 in a
+// by scale and with alpha multiplied by alpha: groups 3 and 4 in one fixed gray, groups 1 and 2 in a
 // fixed blue.
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha)
 {
@@ -151,7 +151,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
     BuildUniformScaleAboutPoint(0, matrix, scale);
     matrix[12] = screenX;
     matrix[13] = screenY;
-    // Alpha blending on, then each group as a triangle list in its colour.
+    // Alpha blending on, then each group as a triangle list in its color.
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, TRIANGLE_SET_TEST);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
@@ -161,7 +161,7 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
             TriangleColor color;
             s32 i;
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
-            color = *(TriangleColor*)(group == 3 || group == 4 ? &g_triangleGroupGrey : &g_triangleGroupBlue);
+            color = *(TriangleColor*)(group == 3 || group == 4 ? &g_triangleGroupGray : &g_triangleGroupBlue);
             color.c[3] = (u8)(s32)((f32)color.c[3] * alpha);
             AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
             BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, color.c[3]), 1, GIF_REG_XYZF2);
@@ -188,7 +188,7 @@ struct BlendColor {
         if (from < to) return from + (s32)(amount * ((f32)to + 0.999f - (f32)from));
         return to + (s32)((1.0f - amount) * ((f32)from + 0.999f - (f32)to));
     }
-    // Sets this colour to `from` moved towards `to` by amount.
+    // Sets this color to `from` moved towards `to` by amount.
     void Blend(const BlendColor& from, const BlendColor& to, f32 amount)
     {
         BlendColor result;
@@ -200,16 +200,16 @@ struct BlendColor {
     }
 };
 
-// Draws the five coloured triangle lists of a set (the last first) as GS triangles, scaled about a
-// centre from full size at progress = 0 to a small one at progress = 1 and faded in over the first 0.4 of progress; the
-// centre follows the active collider's projected position, clamped to the screen, when its target
+// Draws the five colored triangle lists of a set (the last first) as GS triangles, scaled about a
+// center from full size at progress = 0 to a small one at progress = 1 and faded in over the first 0.4 of progress; the
+// center follows the active collider's projected position, clamped to the screen, when its target
 // is in state 2. When visible it adds a box between the bounds, with a fading outline at the end.
 void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
 {
     f32 matrix[16];
     SwitchedCollider* collider;
 
-    // Shrink from filling the screen to a dot, the centre moving to Sly's place on screen while
+    // Shrink from filling the screen to a dot, the center moving to Sly's place on screen while
     // he is in his hit phase 2 [inference: a dying wipe].
     BuildUniformScaleAboutPoint(0, matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
     collider = (SwitchedCollider*)GetActiveSwitchedCollider();
@@ -269,7 +269,7 @@ void DrawColoredTriangles(ColoredTriangleSet* self, f32 progress)
                 }
             }
         }
-        // Fill the screen around the shape's bounds with list 0's colour (a strip joining the screen
+        // Fill the screen around the shape's bounds with list 0's color (a strip joining the screen
         // corners to the bound corners), and at the very end fade a quad over the bounds too.
         if (visible) {
             Quad128Floats boundsMin, boundsMax;

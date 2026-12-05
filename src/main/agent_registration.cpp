@@ -66,7 +66,7 @@ void CopyWorldListedAgent(WorldListedAgent* self, void* other)
     self->listLink = ownLink;
 }
 
-// Initialises the agent, sets its gauge value to 1 and resets the shared running count to 0, so the
+// Initializes the agent, sets its gauge value to 1 and resets the shared running count to 0, so the
 // chickens set up after it are numbered from 0 again.
 void InitChicken(Chicken* self)
 {

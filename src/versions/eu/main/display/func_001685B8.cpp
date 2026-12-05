@@ -20,7 +20,7 @@ void ResetDisplayBuffers(void)
     } else {
         packet = g_fieldOffsetPacket1;
     }
-    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTRE, GS_DRAW_CENTRE, g_drawFieldParity);
+    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
     SyncDataCache(0);
     g_displayFrameCounter = g_displayFrameCounter + 1;
     SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);

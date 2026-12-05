@@ -281,7 +281,7 @@ MoviePlayer g_moviePlayer;
 s32 g_movieChecksumFailed;
 s32 g_keyedMovieWatched;
 
-// Slot 0: initialises the child group object and marks it ready (to face its velocity).
+// Slot 0: initializes the child group object and marks it ready (to face its velocity).
 void InitContactListObject(ContactListObject* self)
 {
     InitChildGroupObject(self);
@@ -413,7 +413,7 @@ void AddContactListKind(ContactListObject* self, s32 kind)
     }
 }
 
-// Slot 0 of class 0x3D: initialises the contact list object without gravity.
+// Slot 0 of class 0x3D: initializes the contact list object without gravity.
 void InitContactListObjectWithoutGravity(ContactListObject* self)
 {
     InitContactListObject(self);
@@ -928,8 +928,8 @@ void UploadMovieFrame(void* packetMemory, u8* picture, s32 width, s32 height)
 }
 
 // Builds the packet that draws the decoded movie picture as one textured sprite across the
-// screen (640 by 224 pixels around the centre), from the movie's texture with linear filtering,
-// its texture coordinates (at texel centres) up to the picture's width and height.
+// screen (640 by 224 pixels around the center), from the movie's texture with linear filtering,
+// its texture coordinates (at texel centers) up to the picture's width and height.
 void DrawMovieFrame(void* packetMemory, s32 width, s32 height)
 {
     PacketWriter packet;
@@ -1055,7 +1055,7 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_VIDEO, 0, (MpegStreamFn)AcceptMovieDataIntoRing, self);
     SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_AUDIO, 0, (MpegStreamFn)PassMovieDataToStream, self);
     SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_STALL, (void*)FlushMovieToIpu, self);
-    SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_COLOUR_CONVERSION, (void*)FeedMovieDecoderWithoutWaiting, self);
+    SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_COLOR_CONVERSION, (void*)FeedMovieDecoderWithoutWaiting, self);
     SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_ERROR, (void*)AcceptMovieDecoderEvent, self);
     while (FeedMovieDecoder(self, 1) != 0) {
     }

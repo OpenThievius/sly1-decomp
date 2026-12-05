@@ -2,7 +2,7 @@
 // Role: the player's aim blend grid: pose records on a grid of points, blended into 24 weights for the aimed point (BlendCellCornerRecords), with a plane tree that limits the aim (FindNearestAcceptedPointOnSegment).
 // Class 0x8B (descriptor g_aimBlendGridClass, 0x3F0 bytes), a child of the root: an object read from a
 // level stream (LoadAimBlendGrid) that is made of a grid of positions, a list of points on it, and
-// triangles linked to their neighbours; after loading (StartAimBlendGrid) it finds its
+// triangles linked to their neighbors; after loading (StartAimBlendGrid) it finds its
 // objects, fills a table of 24 slots, and measures it. Written for this project from what
 // retail's code does (config/us/classes.tsv).
 //

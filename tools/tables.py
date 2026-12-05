@@ -10,7 +10,7 @@ one function address (`.word func_X`). Each label is one table, except that a
 label holding several GCC vtables one after the other is cut at each vtable's
 header. Every table gets a kind:
 
-  descriptor     a class descriptor listed in D_00247448 (clsA maps these; not analysed here)
+  descriptor     a class descriptor listed in D_00247448 (clsA maps these; not analyzed here)
   descriptor?    a descriptor's shape (word 0 a descriptor or D_00217410, three
                  integers, then methods) but not in D_00247448's list
   vtable         GCC 2.95's vtable under -fno-rtti: 8-byte entries {s16 delta,

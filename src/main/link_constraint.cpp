@@ -27,7 +27,7 @@
 
 extern "C" f32 Arccosine(f32 x);
 
-// Initialiser of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
+// Initializer of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
 // its grab and release sounds and no height limit.
 void InitHookSpot(void* object)
 {

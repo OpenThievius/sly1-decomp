@@ -9,7 +9,7 @@
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 
-// The full-screen layout, its colour written into a four-word buffer.
+// The full-screen layout, its color written into a four-word buffer.
 struct ControlLabelsLayout {
     static void Reset(TextBoxLayout* l, s32 color)
     {
@@ -68,9 +68,9 @@ void DrawBinocucomZoomGaugeAndLabels(PalBinocucomScreen* self, PacketWriter* gs)
     Font* glyphFont = GetFontById(1);
     Font* textFont = GetFontById(0);
     FormatToString(glyph, g_characterFormat, GLYPH_LEFT_STICK);
-    PalTextBoxLayout* centred = &layout;
-    centred->verticalAlign = TEXT_ALIGN_CENTER;
-    centred->palVerticalAlign = TEXT_ALIGN_CENTER;
+    PalTextBoxLayout* centered = &layout;
+    centered->verticalAlign = TEXT_ALIGN_CENTER;
+    centered->palVerticalAlign = TEXT_ALIGN_CENTER;
     layout.w = 0.0f;
     layout.h = 0.0f;
     f32 glyphScale = 0.4f;

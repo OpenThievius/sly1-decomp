@@ -92,7 +92,7 @@ f32 g_hitCountPushSpeed = 1000.0f;
 f32 g_hitCountItemSpeedRange[2] = { 0.0f, 300.0f };
 PaddedQuadratic g_hitCountItemSpinRange = { { -1.0f, 1.0f, 0.0f } };
 
-// Initialises a hit-count collider: the switched collider's defaults, no state yet and the
+// Initializes a hit-count collider: the switched collider's defaults, no state yet and the
 // starting hits.
 void InitHitCountCollider(HitCountCollider* self)
 {
@@ -215,7 +215,7 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 dt)
         f32 pulseHi = g_unitRange.hi;
         if (pulseLevel < pulseLo) pulseLevel = pulseLo;
         else if (pulseHi < pulseLevel) pulseLevel = pulseHi;
-        // Mix the two colours by the faded pulse.
+        // Mix the two colors by the faded pulse.
         f32 alert = fade * pulseLevel;
         f32 normal = 1.0f - alert;
         f32 red = normal * ((u8*)tint)[0] + alert * ((u8*)alertTint)[0];
@@ -326,7 +326,7 @@ void NoteHitCountColliderContact(HitCountCollider* self, BodyContact* contact, s
 }
 
 // Contact method: while the hit clip plays and the radius grows, the contact point at end moves
-// outward from the centre at the growth speed, added to its velocity.
+// outward from the center at the growth speed, added to its velocity.
 void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* contact, s32 end)
 {
     AnimationPlayer* hitPlayer = self->hitPlayer;

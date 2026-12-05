@@ -144,7 +144,7 @@ static inline s32 SectorsFor(s32 bytes)
     return ((bytes + DISC_SECTOR_BYTES - 1) & -DISC_SECTOR_BYTES) / DISC_SECTOR_BYTES;
 }
 
-// Initialises a stream over a buffer of size bytes rounded up to a 0x40 boundary, with no
+// Initializes a stream over a buffer of size bytes rounded up to a 0x40 boundary, with no
 // mode, no data and the given flags.
 BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s32 flags)
 {

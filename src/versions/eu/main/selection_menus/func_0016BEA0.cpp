@@ -31,7 +31,7 @@ void DrawMovieSelector(PalMovieSelector* self)
         layout.SetHorizontalAlign(0);
         layout.SetVerticalAlign(1);
         layout.SetVerticalPlacement(0);
-        // The frame, its colour faded for the draw and then put back.
+        // The frame, its color faded for the draw and then put back.
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             slot = *(S32P*)&frame->color;

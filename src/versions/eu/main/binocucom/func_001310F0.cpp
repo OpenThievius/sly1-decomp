@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL's initialiser: sets four fields (other offsets than US) and calls the base initialiser.
+// PAL's initializer: sets four fields (other offsets than US) and calls the base initializer.
 void InitScreenElement(PalScreenElement* self, s32 index);
 void InitBinocucomScreen(PalBinocucomScreen* self, s32 index)
 {

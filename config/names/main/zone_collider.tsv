@@ -63,7 +63,7 @@ func_0013FA10	StepTriggerZone	slot 28 of class 0x28: runs StepCollider then, by 
 func_0013FAE8	ReleaseTriggerZoneContacts	class 0x28's slot at 0x110, the slot ReleasePlayerContacts fills for the player
 func_0013FD20	UpdateTriggerZone	slot 17 of class 0x28: runs the base update then switches on the zone mode and state to pick the next mode and sets it with SetTriggerZoneMode
 func_00140028	HandleTriggerZoneEvent	the 0xC4 slot of class 0x28: runs HandleObjectEvent and, when it returned non-zero, the event's flags have no bit 4, state is 3 and the zone mode is 0, calls func_0013F6F8 with 1
-func_001400A8	InitZoneCollider	slot 0 of class 0x29: runs InitCollider, initialises the embedded zone record with func_0013E918, sets bit 0x8000<<28 in colliderFlags and clears two ranges with func_001B9AE0
+func_001400A8	InitZoneCollider	slot 0 of class 0x29: runs InitCollider, initializes the embedded zone record with func_0013E918, sets bit 0x8000<<28 in colliderFlags and clears two ranges with func_001B9AE0
 func_00140100	LoadZoneCollider	slot 10 of class 0x29: runs LoadCollider, loads the embedded zone record with func_0013E950 and sets zone.f13C when f790 is non-zero
 func_00140140	StartZoneCollider	slot 16 of class 0x29: runs the base start, starts the zone record (func_0013EA38), looks each loaded id up in the world with func_0015A448 into objs, and sets f5BC when there are no ids
 func_00140200	CopyZoneCollider	slot 9 of class 0x29: keeps zone.flagIndex across the collider copy func_001BA130 and points zone.owner back at itself

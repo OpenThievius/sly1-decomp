@@ -558,7 +558,7 @@ class PermuterTest(unittest.TestCase):
         self.assertIn("sizeof(Obj);", plain)
         self.assertEqual(aliases, [("make_Obj", "Obj")])
 
-    def test_a_direct_initialisation_is_a_call_and_comes_back(self):
+    def test_a_direct_initialization_is_a_call_and_comes_back(self):
         body = "void func_00100043(Obj* o)\n{\n    Obj a(o->b, f(1, 2));\n    const Obj b(3);\n    Obj c;\n}"
         plain, _ = permuter_setup.plain_calls(body, {"Obj"})
         self.assertIn("Obj a = permuter_ctor_Obj(o->b, f(1, 2));", plain)
@@ -602,7 +602,7 @@ class PermuterTest(unittest.TestCase):
         self.assertIn("extern s32 D_00200010[];", text)
         self.assertIn("s32 func_00100001(s32 a);", text)
         self.assertIn("f32 __builtin_fabsf(f32 x);", text)
-        self.assertIn("PERM_IGNORE(s32 g = 4;)", text)         # an initialiser: not a declaration
+        self.assertIn("PERM_IGNORE(s32 g = 4;)", text)         # an initializer: not a declaration
         self.assertIn("PERM_IGNORE(void F(s32& r);)", text)    # a reference: C++
         self.assertIn("PERM_IGNORE(struct Cls {", text)        # no field: nothing to learn
         # with nothing visible, the old base
@@ -1273,7 +1273,7 @@ class MovedPairingTest(unittest.TestCase):
 
 
 class SimilarPairingTest(unittest.TestCase):
-    """inventory.similar: unpaired functions between paired neighbours, by shape and callees."""
+    """inventory.similar: unpaired functions between paired neighbors, by shape and callees."""
 
     BODY = ["addiu $sp, $sp, -N", "sq $ra, N($sp)", "jal N", "nop ", "lw $v0, N($a0)", "addu $v0, $v0, $a1",
             "lq $ra, N($sp)", "jr $ra", "addiu $sp, $sp, N", "nop "]
@@ -1284,7 +1284,7 @@ class SimilarPairingTest(unittest.TestCase):
         pairs = [(eu[0], us[0], "fingerprint"), (eu[1], None, "none"), (eu[2], us[2], "fingerprint")]
         return us, pairs
 
-    def test_a_changed_copy_between_paired_neighbours_is_paired(self):
+    def test_a_changed_copy_between_paired_neighbors_is_paired(self):
         us, pairs = self.rows()
         us_body = {"func_B": (self.BODY, ["func_A"])}
         eu_body = {"func_X": (self.BODY[:4] + ["lw $v0, N($a0)", "sll $v0, $v0, N"] + self.BODY[5:], ["func_A"])}
@@ -1304,7 +1304,7 @@ class SimilarPairingTest(unittest.TestCase):
         out = inventory.similar(pairs, us, {"func_X": (self.BODY, ["func_C"])}, {"func_B": (self.BODY, ["func_A"])})
         self.assertEqual(out[1][1], None)
 
-    def test_a_copy_outside_the_neighbours_window_is_left_unpaired(self):
+    def test_a_copy_outside_the_neighbors_window_is_left_unpaired(self):
         us, pairs = self.rows()
         pairs[1] = (("func_X", 0x200, 44, "code", "x"), None, "none")
         out = inventory.similar(pairs, us, {"func_X": (self.BODY, [])}, {"func_B": (self.BODY, [])})

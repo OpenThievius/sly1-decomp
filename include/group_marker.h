@@ -33,7 +33,7 @@ struct DeferredQueue {
 
 typedef char check_DeferredQueue[sizeof(DeferredQueue) == 0x10 ? 1 : -1];
 
-// The globals of group_marker.cpp's .data that have no initialiser, declared in their order
+// The globals of group_marker.cpp's .data that have no initializer, declared in their order
 // (GCC writes such globals in the order they are first declared): the deferred request queue,
 // a GIF tag, the markers.
 extern DeferredQueue g_deferredQueue;

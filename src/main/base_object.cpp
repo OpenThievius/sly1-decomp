@@ -65,7 +65,7 @@ extern u8 g_coneProgramMode23[];
 // The cone volume's shapes and modes (RefreshConeVolumeShape).
 #define CONE_SHAPE_THIRD_ONLY 0         // only the third falloff line has a level
 #define CONE_SHAPE_SECOND 1             // the second angle and level are non-zero
-#define CONE_SHAPE_FIRST 2              // the first angle and level (the colour's value) are non-zero
+#define CONE_SHAPE_FIRST 2              // the first angle and level (the color's value) are non-zero
 #define CONE_MODE_DIRECTIONAL 0         // [inference] a directional light
 #define CONE_MODE_POINT 1               // [inference] a point light
 #define CONE_MODE_SPOT_SQUARE 2         // [inference] a spot light, square falloff across it
@@ -597,7 +597,7 @@ void SetExtraObjectPropertyVectorA(BaseObject* self, s32 key, void* src)
 }
 
 // Sets the cone volume's defaults (mode 0, axis and side vectors, range 200 to 2000, angles 180,
-// 240, 180 and outer 60) and works out its tangents, then initialises the placed object.
+// 240, 180 and outer 60) and works out its tangents, then initializes the placed object.
 void InitConeVolume(ConeVolume* self)
 {
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
@@ -726,7 +726,7 @@ void NoteConeVolumeLightingChange(ConeVolume* self)
 }
 
 // Rebuilds the cone volume's vertex-unit packet after a change: picks its shape (0, 1 or 2 by
-// which angles and levels are non-zero), writes its colour, the lines fitted through its angle
+// which angles and levels are non-zero), writes its color, the lines fitted through its angle
 // and level samples, the mode's direction or range data and starts the mode's VU program.
 void RefreshConeVolumeShape(ConeVolume* self)
 {
@@ -740,7 +740,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
     } else {
         self->shape = CONE_SHAPE_THIRD_ONLY;
     }
-    // The colour at full value, and the three falloff lines through the angle and level samples.
+    // The color at full value, and the three falloff lines through the angle and level samples.
     UsePacketBufferMemory(&writer, 0x20, self->packet);
     Vec4 color;
     if (CONE_EPSILON < self->hsv.z) {
@@ -837,7 +837,7 @@ void SetConeVolumeMode(ConeVolume* self, s32 mode)
     UpdateConeVolumeBounds(self);
 }
 
-// Stores the colour (a Quad16 in HSV) and rebuilds the shape.
+// Stores the color (a Quad16 in HSV) and rebuilds the shape.
 void SetConeVolumeColor(ConeVolume* self, Quad16* src)
 {
     *(Quad16*)self->color = *src;
@@ -958,7 +958,7 @@ void UpdateConeVolumeTangents(ConeVolume* self)
 
 // Updates the mask of which value leaves the cone volume touches: all of them in mode 0, those
 // within rangeMax of the volume in mode 1, and in modes 2 and 3 those within the sphere that
-// encloses the cone (centre half way along the axis).
+// encloses the cone (center half way along the axis).
 void UpdateConeVolumeBounds(ConeVolume* self)
 {
     if (self->value == 0) {
@@ -1003,7 +1003,7 @@ void GetConeVolumeSecondLevel(ConeVolume* self, f32* level)
     *level = self->secondLevel;
 }
 
-// Takes a colour as RGB (0..255), converts it to HSV and sets it as the cone volume's colour.
+// Takes a color as RGB (0..255), converts it to HSV and sets it as the cone volume's color.
 void SetConeVolumeColorRgb(ConeVolume* self, void* rgb)
 {
     Quad16 hsv;
@@ -1011,7 +1011,7 @@ void SetConeVolumeColorRgb(ConeVolume* self, void* rgb)
     SetConeVolumeColor(self, &hsv);
 }
 
-// Writes the cone volume's colour, stored as HSV, into out as RGB (0..255).
+// Writes the cone volume's color, stored as HSV, into out as RGB (0..255).
 void GetConeVolumeColorRgb(u8* self, f32* rgb)
 {
     ConvertHsv255ToRgb255((ColorQuad*)&((ConeVolume*)self)->hsv, rgb);

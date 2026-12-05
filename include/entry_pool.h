@@ -7,7 +7,7 @@
 // memory comes from AllocateFrontMemory, and the entries are chained into the free list through
 // their first word (GetPoolEntry gives entry n: mem + n * stride). MarkPoolLiveEnd,
 // ClearPoolLiveStates and ReleaseDeadPoolEntries walk and unlink the live entries. The constructor and
-// destructor are value.cpp's: its static initialiser builds the five (ConstructValuePools, with
+// destructor are value.cpp's: its static initializer builds the five (ConstructValuePools, with
 // ConstructValuePoolsAtStartup and DestroyValuePoolsAtExit, config/us/generated.tsv), so they stay as it has them.
 #ifndef ENTRY_POOL_H
 #define ENTRY_POOL_H

@@ -20,13 +20,13 @@ struct GraphLink { f32 pad[2]; };
 // A point (32 bytes): its position (ReadBufferedVector3) and the links that meet there.
 struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; u8 pad2[8]; };
 
-// A face (32 bytes): a plane (ReadBufferedVector3, then a float) and two neighbours, each a face,
+// A face (32 bytes): a plane (ReadBufferedVector3, then a float) and two neighbors, each a face,
 // a tagged link (bit 0 set) or none.
 struct GraphFace {
     u8 pad[0x10];           // 0x00: a vector read from the stream, the plane's normal [inference]
     f32 planeOffset;        // 0x10: the float read after it, the plane's offset along it [inference]
-    void* neighbourA;       // 0x14
-    void* neighbourB;       // 0x18
+    void* neighborA;       // 0x14
+    void* neighborB;       // 0x18
     u8 pad2[8];
 };
 

@@ -75,7 +75,7 @@ func_0019C470	LoadAimBlendGrid	slot 10 (+0x38) of class 0x8B: reads its counts, 
 func_0019C728	StartAimBlendGrid	slot 16 (+0x50) of class 0x8B: StartObject, then finds its objects by id (FindFirstObjectByIdMode4, FindFirstObjectByIdMode1) and sets up their links and blend records
 func_0019C9C8	BlendCellCornerRecords	computes for the four corners of a grid cell the weight of each from the point's position against the plane of the other three, then adds the four corners' 24-float records scaled by those weights into the slots and hands them to SetBlendItemWeights
 func_0019CC10	ComputeGridBlendWeights	writes 24 floats: the product of a 3-way weight from x (-1 to 1), a 4-way linear weight from y (0 to 3) and a 2-way weight from z (0 to 1); StartAimBlendGrid calls it for each grid cell's coordinates from DecodeAimBlendGridIndex and for the two positions that fill the object's 24 slots
-func_0019CD90	DecodeAimBlendGridIndex	splits an index into three grid coordinates of a (2n+1) by (n+1) by (3n+1) grid with n at +0x48, each divided by n (the first centred on n); StartAimBlendGrid calls it
+func_0019CD90	DecodeAimBlendGridIndex	splits an index into three grid coordinates of a (2n+1) by (n+1) by (3n+1) grid with n at +0x48, each divided by n (the first centered on n); StartAimBlendGrid calls it
 func_0019CE28	SetAimBlendGridVector	stores three floats at +0x54, +0x58 and +0x5C; the script built-in func_00105F70 calls it
 func_0019CE38	SetAimBlendGridVectorFlagged	sets +0x80 to 1 and stores three floats at +0x54, +0x58 and +0x5C; the script built-in func_00106048 calls it
 func_0019CE50	PlaceFramePointAtTime	places a point given in an object's frame (+0x40, the object at +0x18) in the world at a time with ComputeObjectFrameAtTime

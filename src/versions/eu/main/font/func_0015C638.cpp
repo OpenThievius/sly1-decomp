@@ -9,7 +9,7 @@ void DrawFontString(Font* self, u8* text, PalTextBoxLayout* layout, Vec4U* clip,
     s32 atLineStart = 1;
     self->Begin(clip, writer);
     // The first line's y: the top, or the text's height (one line per newline) up from the bottom
-    // or centred
+    // or centered
     if (layout->palVerticalAlign == TEXT_ALIGN_START) {
         penY = layout->y;
     } else {

@@ -4,7 +4,7 @@
 // update and drawing of the 37 screen elements (InstallScreenElements ... InitScreenElement), whose objects
 // it defines. Its .rodata is the FLT_MAX literal of InitObjectPool (0x24CBC4); its .data
 // (0x26C3E0 to 0x274398) is the per-element placement table g_elementPlaces, then the 37 screen
-// objects, uninitialised (zero, filled at run time by InstallScreenElements), at the end of the
+// objects, uninitialized (zero, filled at run time by InstallScreenElements), at the end of the
 // file's .data in definition order. Its name is ours, after its first and largest family, the
 // object pool.
 #include "common.h"
@@ -173,7 +173,7 @@ ElementPlaceTable g_elementPlaces = {
 };
 
 // The 37 screen objects, in address order (g_screenElements lists them in another order). They have
-// no initialiser: InstallScreenElements installs their tables at run time.
+// no initializer: InstallScreenElements installs their tables at run time.
 CounterCaption g_livesCaption;
 CounterCaption g_clueBottleCaption;
 CounterCaption g_keyCountCaption;

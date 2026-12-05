@@ -2,7 +2,7 @@
 // The render frames, 0x15E6A8 to 0x15F678 (its .data from 0x262280; no .rodata or .bss of its
 // own): the two render frames and their lists, building, closing and submitting a frame's GS
 // and VIF buffers, the code checksum, the render thread and the blit to the display, ending with
-// the static initialiser that sets up the GS and VIF packet writers, g_gsPacketWriter and g_vifPacketWriter,
+// the static initializer that sets up the GS and VIF packet writers, g_gsPacketWriter and g_vifPacketWriter,
 // this file's first .data. Its end is certain (the constructor list names ResetPacketWriters); its
 // start only follows from the change of role from the fonts and text (font.cpp): the font's .data
 // ends before g_gsPacketWriter and its functions read this file's packet writers only as globals,
@@ -168,8 +168,8 @@ template <class T> struct NextInList {
     }
 };
 
-// A frame's colour record, as PackFrameColors reads it: 64-byte entries whose quadwords at +0x10
-// and +0x20 hold colours as four words, a run of colour quadwords, and where the packed colours go.
+// A frame's color record, as PackFrameColors reads it: 64-byte entries whose quadwords at +0x10
+// and +0x20 hold colors as four words, a run of color quadwords, and where the packed colors go.
 struct FrameColorEntry {
     u8 pad00[0x10];
     Quad16 firstColor;             // 0x10
@@ -191,14 +191,14 @@ struct FrameColorRecord {
     FrameColorOutput* out;    // 0x0C
 };
 
-// A colour as four words, packed into one: each word a byte, the first lowest.
+// A color as four words, packed into one: each word a byte, the first lowest.
 static inline u32 PackColor(Quad16 color)
 {
     return color.w[0] | color.w[1] << 8 | color.w[2] << 16 | color.w[3] << 24;
 }
 
 // The VIF1 interrupt handler (a VIFcode's interrupt bit stalls the VIF1 in the frame's packet):
-// packs the colours of the frame's current record (g_drawFrameData) into the words the packet
+// packs the colors of the frame's current record (g_drawFrameData) into the words the packet
 // reads next, moves on to the next record, then lets the VIF1 go on (FBRST's STC).
 s32 PackFrameColors(s32 cause)
 {
@@ -511,7 +511,7 @@ static inline u64 TextureFromFrame(const u64& frame)
     return ((frame & 0x1FF) << 5) | (((frame >> 16) & 0x3F) << 14) | (((frame >> 24) & 0x3F) << 20) | GS_TEX0(0, 0, 0, 10, 10, 0, 0);
 }
 
-// The picture the blit copies: 640 x 224 pixels in columns of 32, centred on the GS's primitive
+// The picture the blit copies: 640 x 224 pixels in columns of 32, centered on the GS's primitive
 // coordinate 2048 (coordinates and texels in sixteenths).
 #define BLIT_WIDTH 640
 #define BLIT_HEIGHT 224
@@ -519,7 +519,7 @@ static inline u64 TextureFromFrame(const u64& frame)
 #define GS_XY_CENTER 2048
 #define GS_ZBUF_ZMSK ((u64)1 << 32)
 // The settings both versions' blits share: bilinear, clamped, no depth test, the copy blended at
-// a fixed alpha of 0x30 over the destination, from a neutral grey vertex (q 1.0).
+// a fixed alpha of 0x30 over the destination, from a neutral gray vertex (q 1.0).
 #define BLIT_TEX1 (GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR))
 #define BLIT_CLAMP GS_CLAMP(GS_WRAP_CLAMP, GS_WRAP_CLAMP)
 #define BLIT_TEST GS_TEST(0, GS_ATEST_ALWAYS, 0, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_ALWAYS)
@@ -574,7 +574,7 @@ void BlitFrameToDisplay(void)
     SendGsPacketAndWait(g_gifChannel, packet);
 }
 
-// The static initialiser of the GS and VIF packet writers (run with initialize 1 and priority
+// The static initializer of the GS and VIF packet writers (run with initialize 1 and priority
 // 0xFFFF).
 void ConstructPacketWriters(s32 initialize, s32 priority)
 {

@@ -166,7 +166,7 @@ void CopyListedKeepObject(ListedKeepObject* self, ListedKeepObject* src)
     self->link = saved;
 }
 
-// Initialises the path follower and sets the pulse start time to -10 s (long ago).
+// Initializes the path follower and sets the pulse start time to -10 s (long ago).
 void InitModeWalkerObject(ModeWalker* self)
 {
     InitPathFollower(self);
@@ -363,7 +363,7 @@ void HandleModeWalkerActivation(ModeWalker* self, void* active)
     }
 }
 
-// Draw hook that tints the walker red while its pulse is active: the model colour is blended toward
+// Draw hook that tints the walker red while its pulse is active: the model color is blended toward
 // MODE_WALKER_TINT_COLOR by a weight, the product of a fade curve (of the time since the fade began,
 // at half speed; held at 0 while hit) and a pulse curve (of the cosine of the time since the pulse
 // began, at 10 radians per second), each clamped to 0..1.
@@ -441,7 +441,7 @@ void LaunchPlayerFromModeWalker(void* walker, void* playerObject)
     SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 
-// The walker is hit (slot 76): refused when its slot 75 says so; starts the colour pulse while
+// The walker is hit (slot 76): refused when its slot 75 says so; starts the color pulse while
 // Sly has a lucky charm (HasLuckyCharm) and records the time. Without a charm it hands the player a
 // knockback whose callback launches him from the walker; then it tells its listeners of the hit.
 s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* request)

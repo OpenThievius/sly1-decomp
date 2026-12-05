@@ -150,7 +150,7 @@ s32 g_clockwerkHeadStateRequest = 0;
 
 s32 g_clockwerkHeadEndingStarted = 0;
 
-// Initialiser of the jetpack: a switched collider with no mode yet (-1).
+// Initializer of the jetpack: a switched collider with no mode yet (-1).
 void InitJetpack(Jetpack* self)
 {
     InitSwitchedCollider(self);
@@ -394,7 +394,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     case JETPACK_MODE_CHARM_HIT:
     case JETPACK_MODE_FALL: {
         // Move the reticle within a window about the aim target: the stick sets where it
-        // heads while flying, the window's centre otherwise.
+        // heads while flying, the window's center otherwise.
         Vec4 targetInAim;
         Vec4 reticlePos;
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &targetInAim);
@@ -542,14 +542,14 @@ void HandleJetpackActivation(Jetpack* self, void* active)
     }
 }
 
-// The hurt flash's colour (r 0xA0, g 0, b 0, a 0x80: a dark red) and how fast it pulses.
+// The hurt flash's color (r 0xA0, g 0, b 0, a 0x80: a dark red) and how fast it pulses.
 #define JETPACK_HURT_COLOR 0x800000A0
 #define JETPACK_HURT_PULSE_RATE 10.0f
 
 // Draw-time tint of the jetpack (class slot applyTransform): while the hurt flash is on, its
-// object tree's colour is the default model colour mixed toward the hurt colour by a pulse (a
+// object tree's color is the default model color mixed toward the hurt color by a pulse (a
 // cosine of the time since the hit) faded out over the time since the hit clip ended; otherwise
-// the default colour. Then applies the placed object's transform. Skipped for objects with flag
+// the default color. Then applies the placed object's transform. Skipped for objects with flag
 // bit 32 (hidden).
 void ApplyJetpackHurtTint(Jetpack* self, void* camera, void* transform)
 {
@@ -723,7 +723,7 @@ void PlaceJetpackAtAnchor(Jetpack* self)
     self->desc02()->setVelocity(self, &anchorVel);
 }
 
-// Initialiser of the boss object: a collider with no mode yet (-1).
+// Initializer of the boss object: a collider with no mode yet (-1).
 void InitClockwerkBoss(ClockwerkBoss* self)
 {
     InitCollider(self);
@@ -951,7 +951,7 @@ void PlayClockwerkBossHitAnimation(ClockwerkBoss* self)
 // The episode whose boss Clockwerk is, for MarkBossBeaten.
 #define CLOCKWERK_EPISODE 5
 
-// Initialiser of Clockwerk's head: CLOCKWERK_HEAD_HITS hits left, no pending state request and the
+// Initializer of Clockwerk's head: CLOCKWERK_HEAD_HITS hits left, no pending state request and the
 // ending not started.
 void InitClockwerkHead(ClockwerkHead* self)
 {

@@ -47,7 +47,7 @@ enum AnimRecordKind {
     ANIM_RECORD_DEPTH_GREATER = 1,  // textured, drawn only in front of what is there
     ANIM_RECORD_BLENDED = 2,        // textured, blended over what is there
     ANIM_RECORD_BRIGHTENED = 3,     // textured, the destination brightened by the source's alpha
-    ANIM_RECORD_FOUR_PASS = 4,      // an image or plain pass, two alpha set-ups and a coloured fan
+    ANIM_RECORD_FOUR_PASS = 4,      // an image or plain pass, two alpha set-ups and a colored fan
     ANIM_RECORD_CONTEXT2 = 5,       // textured, in drawing context 2
     ANIM_RECORD_TEXTURED_A = 6,     // 6 to 8: textured like kind 1, without its depth test
     ANIM_RECORD_TEXTURED_B = 7,
@@ -93,7 +93,7 @@ enum AnimRecordFlag {
 // AnimatorParams::f4 of an angle-frame animator that starts at a random phase (the largest float).
 #define ANGLE_PHASE_RANDOM F32_MAX
 
-// RGBAQ's value written whole: the colour and the bits of q.
+// RGBAQ's value written whole: the color and the bits of q.
 #define GS_RGBAQ_BITS(r, g, b, a, qBits) \
     ((u64)(r) | (u64)(g) << 8 | (u64)(b) << 16 | (u64)(a) << 24 | (u64)(qBits) << 32)
 
@@ -230,7 +230,7 @@ void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, vo
 }
 
 // Reads a palette record's 12 bytes from the level stream, turns its data offset into an address
-// in the level's image data and works out its size in quadwords (four bytes a colour).
+// in the level's image data and works out its size in quadwords (four bytes a color).
 void ReadImageRecordB(void* stream, PaletteRecord* record)
 {
     ReadBufferedStreamBytes((BufferedStream*)stream, PALETTE_RECORD_STREAM_SIZE, record);
@@ -512,12 +512,12 @@ static inline void StartNextFramePacket(PacketWriter* packet, AnimRecordEntry* e
 #define POSITION_VERTEX GIF_REGS3(GIF_REG_NOP, GIF_REG_NOP, GIF_REG_XYZF2)
 // ALPHA's (Cs - Cs) * As + Cs: the source alone, not blended.
 #define GS_ALPHA_SOURCE_ONLY GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_SOURCE, GS_BLEND_SOURCE, GS_BLEND_SOURCE)
-// ALPHA's (0 - 0) * FIX + Cd: the destination's colour kept (only alpha and depth are drawn).
+// ALPHA's (0 - 0) * FIX + Cd: the destination's color kept (only alpha and depth are drawn).
 #define GS_ALPHA_KEEP_DEST GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST)
 
 // Builds the GS set-up packets of every frame of the animated image records whose image mask holds
 // all the bits of mask (LoadScreenResources for the resident images, SwitchActiveImageMask for a new
-// mask): by the record's kind and flags, the alpha and depth test, the blend, the fog colour and
+// mask): by the record's kind and flags, the alpha and depth test, the blend, the fog color and
 // the frame's texture (SendTextureRegisters), with GIF tags reserved for the record's vertices.
 // Layered records get three packets a frame, four-pass ones four. Does nothing for a mask of 0.
 void BuildAnimRecordGifPackets(s32 mask)
@@ -542,7 +542,7 @@ void BuildAnimRecordGifPackets(s32 mask)
         for (frame = 0; frame < record->count; frame++) {
             entry = record->ents;
             switch (record->kind) {
-            // One textured packet: the test and blend by the kind and flags, the fog colour and the
+            // One textured packet: the test and blend by the kind and flags, the fog color and the
             // texture.
             case ANIM_RECORD_DEPTH_GREATER:
             case ANIM_RECORD_TEXTURED_A:
@@ -587,8 +587,8 @@ void BuildAnimRecordGifPackets(s32 mask)
                 SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 CloseDmaTag(&packet);
                 break;
-            // Four packets: the textured pass (or a plain one that sets the destination's colour),
-            // a second plain one, a fogged pass in half the record's colour, and the reserved
+            // Four packets: the textured pass (or a plain one that sets the destination's color),
+            // a second plain one, a fogged pass in half the record's color, and the reserved
             // tags of the strips and fans drawn with them.
             case ANIM_RECORD_FOUR_PASS:
                 StartFramePacket(&packet, entry, frame);
@@ -724,7 +724,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                 SendTextureRegisters(record->elems, frame, 0, record->kind, &packet);
                 CloseDmaTag(&packet);
                 break;
-            // One untextured packet that keeps the destination's colour. Its buffer holds one
+            // One untextured packet that keeps the destination's color. Its buffer holds one
             // packet (LoadScreenResources) [inference: such records have one frame].
             case ANIM_RECORD_UNTEXTURED:
                 StartFramePacket(&packet, entry, frame);
@@ -779,8 +779,8 @@ static inline f32 ClampTo(f32 value, f32 low, f32 high)
     return value;
 }
 
-// Converts a colour from hue (degrees, 0 to 360, negative for none), saturation and value (0 to 1)
-// in hsv to red, green and blue (0 to 1) in rgb. With no saturation the result is the grey of the
+// Converts a color from hue (degrees, 0 to 360, negative for none), saturation and value (0 to 1)
+// in hsv to red, green and blue (0 to 1) in rgb. With no saturation the result is the gray of the
 // value.
 void ConvertHsvToRgb(ColorQuad* hsv, ColorQuad* rgb)
 {
@@ -828,7 +828,7 @@ void ConvertHsvToRgb(ColorQuad* hsv, ColorQuad* rgb)
     }
 }
 
-// Converts a colour from hue, saturation, value (the last two 0 to 255) to red, green, blue (0 to
+// Converts a color from hue, saturation, value (the last two 0 to 255) to red, green, blue (0 to
 // 255).
 void ConvertHsv255ToRgb255(ColorQuad* hsv, f32* rgb)
 {
@@ -841,7 +841,7 @@ void ConvertHsv255ToRgb255(ColorQuad* hsv, f32* rgb)
     rgb[2] = rgb[2] * 255.0f;
 }
 
-// Converts a colour from red, green, blue (0 to 255) to hue, saturation, value with the last two
+// Converts a color from red, green, blue (0 to 255) to hue, saturation, value with the last two
 // scaled to 0 to 255.
 void ConvertRgb255ToHsv255(ColorQuad* rgb, f32* hsv)
 {
@@ -1316,7 +1316,7 @@ void SetScrollScale(ScrollAnimator* self, f32 scaleU, f32 scaleV)
     self->mulV = scaleV;
 }
 
-// Slot 0 of a circle: the base, the angular speed, radius and centre, and the cursor made a
+// Slot 0 of a circle: the base, the angular speed, radius and center, and the cursor made a
 // coordinates cursor.
 void LoadCircleAnimator(CircleAnimator* self, AnimatorParams* params)
 {

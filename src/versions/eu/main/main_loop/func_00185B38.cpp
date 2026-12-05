@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Runs the startup initialisers behind a load-progress display (RunStartupInitializers in
-// main_loop.cpp). PAL starts the steps left at 29 (every initialiser counted) and updates the bar
+// Runs the startup initializers behind a load-progress display (RunStartupInitializers in
+// main_loop.cpp). PAL starts the steps left at 29 (every initializer counted) and updates the bar
 // only once the GIF channel is set up (g_gifChannel non-zero).
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
@@ -10,7 +10,7 @@ void RunStartupInitializers(void)
     u32 i;
     s32 stepsLeft;
 
-    // The progress bar's colours (red lowest): the part done blue, the rest grey, then yellow
+    // The progress bar's colors (red lowest): the part done blue, the rest gray, then yellow
     // and red as updates stall.
     frame.barColor.rgb = 0x7F0000;
     frame.color0.rgb = 0x3F3F3F;

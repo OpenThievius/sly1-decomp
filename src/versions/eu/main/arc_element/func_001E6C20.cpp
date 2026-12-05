@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: fields 0x310 further on (0x520 for the tail), and PAL's screen scale and centre.
+// PAL: fields 0x310 further on (0x520 for the tail), and PAL's screen scale and center.
 
 #define PAL_ARC_RADIUS 63.152542f
 
-// Writes the arc's ticks: one blended strip, its colour g_binocucomBlue toward
+// Writes the arc's ticks: one blended strip, its color g_binocucomBlue toward
 // g_binocucomDarkBlue by the fade (in 0.2 s since fadeSince), from a flat cap at the edge by the
 // first visible point, a tick pointing out from each visible point, to a cap past the last.
 void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
@@ -48,7 +48,7 @@ void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
     AddGifXyzfEntry(buf, PalScreenToGs::X(edgeX), PalScreenToGs::Y(outerY), 0, 0);
     AddGifXyzfEntry(buf, PalScreenToGs::X(innerX), PalScreenToGs::Y(innerY), 0, 0);
     AddGifXyzfEntry(buf, PalScreenToGs::X(outerX), PalScreenToGs::Y(outerY), 0, 0);
-    // A tick from each point straight out from the centre
+    // A tick from each point straight out from the center
     for (s32 i = first; i < last; i++) {
         point = &self->pts[i];
         innerX = centerX + point->x * PAL_ARC_RADIUS;

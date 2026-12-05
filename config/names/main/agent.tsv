@@ -57,7 +57,7 @@ func_001CA998	SetAgentPathObjectId	stores the index at 0x924 and its object from
 func_001CAA08	SelectAgentTarget	slot 98 of class 0x08: chooses the target from 0xB50, 0xB48 or the controlled object (func_001925F0), calls slot 28 of the old and slot 27 of the new one and stores it in 0xB54
 func_001CAAD0	StoreAgentTarget	writes the result of slot 98 (SelectAgentTarget) through out
 func_001CAB00	SetAgentSecondaryTarget	stores the object at 0xB48 and sets 0xB40; SelectAgentTarget uses it when 0xB50 is empty and 0xB40 is set
-func_001CAB10	PickAgentSecondaryTarget	gathers up to 32 objects of the key at 0xB4C (GatherObjectsByMode, mode 5) and stores the nearest to a point ahead of the agent at 0xB48, favouring the current one by halving its distance, and sets 0xB40; PostLoadAgent and UpdateAgent call it
+func_001CAB10	PickAgentSecondaryTarget	gathers up to 32 objects of the key at 0xB4C (GatherObjectsByMode, mode 5) and stores the nearest to a point ahead of the agent at 0xB48, favoring the current one by halving its distance, and sets 0xB40; PostLoadAgent and UpdateAgent call it
 func_001CAC28	SetAgentDecoyTarget	the object UpdateAgent gives the guards while the squad is not alerted: the player's contact owner, which SelectPowerUp removes [inference: the Decoy power-up's decoy]; stores the object at 0xB50, the first choice of SelectAgentTarget
 func_001CAC30	ComputeAgentContactValue	slot 0x100 of class 0x08 (ComputeWalkerColliderContactValue's slot): the constants D_00274CF4/D_00274CF8 when 0xC04 is set, else 0xBE8 when its slot 90 accepts the contact, else zeros
 func_001CACB0	ClampAgentContactLimit	slot 62 of class 0x08: runs func_001C5388 and, when 0xC04 is set with flags 0x12, clears out+0x30 if the surface value out->p0+0x88 is above 0.7

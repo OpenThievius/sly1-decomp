@@ -4,7 +4,7 @@
 // list g_constructorList). Its .rodata runs 0x24E600-0x24E840 and its .data 0x275B60-0x276680, which ends
 // with a build stamp no code reads; the C library's state record after it is
 // src/lib/library_state.c's (that file says why). Its name is ours, after its largest family, the
-// warp page and menu, whose text styles its static initialiser builds. That is about a fifth of
+// warp page and menu, whose text styles its static initializer builds. That is about a fifth of
 // its code: it also holds Sir Raleigh, the element stack, the world's update, the math
 // helpers, Mz. Ruby with her beat presses and timelines, the VIF writer, the attached set
 // and the screen fade.
@@ -134,7 +134,7 @@ struct FadeRequestBlock {
 // The sounds MoveWarpCursor plays: the cursor moved, or it could not.
 enum WarpCursorSound { WARP_SOUND_MOVE = 0x79, WARP_SOUND_REFUSE = 0x7B };
 
-// A point of the fan DrawColoredCircle draws: its colour and, at 0x10, its position.
+// A point of the fan DrawColoredCircle draws: its color and, at 0x10, its position.
 struct FanPoint { s32 k; s32 pad[3]; f32 x; f32 y; };
 
 // The type HandleAttachedSetNotification calls an attached object's contact slot as.
@@ -652,7 +652,7 @@ s32 TestRaleighBossMayContactExceptPlatforms(RaleighBoss* self, Collider* probe)
     return TestAgentMayContact(self, probe);
 }
 
-// Initialises the global element stack that the pause and map screens push to and pop from.
+// Initializes the global element stack that the pause and map screens push to and pop from.
 void InitGlobalElementStack(void)
 {
     InitElementStack(&g_elementStack);
@@ -698,7 +698,7 @@ void UpdateElementStack(ElementStack* self)
         }
     }
     switch (self->state) {
-    // Once the memory card dialogue comes up, the active object sub-group finishes.
+    // Once the memory card dialog comes up, the active object sub-group finishes.
     case ELEMENT_STACK_MEMORY_CARD: {
         s32 cardDialogShown = 0;
         if (g_pauseMenuMode == SCREEN_ELEMENT_MODE_HIDDEN) {
@@ -1412,7 +1412,7 @@ f32 RandomGaussian(f32 mean, f32 deviation, f32 limit)
     f32 x;
     f32 y;
     f32 radiusSquared;
-    // A random point strictly inside the unit circle (not its centre).
+    // A random point strictly inside the unit circle (not its center).
     do {
         x = RandomFloatInRange(-1.0f, 1.0f);
         y = RandomFloatInRange(-1.0f, 1.0f);
@@ -2086,7 +2086,7 @@ static inline void StoreScaledQuadword(void* dst, f32 scale, void* src)
 }
 
 // Mz. Ruby's ring: the block's defaults are built once, as a function-local static with
-// a brace initialiser (include/ring_params.h), and copied for each draw, where rows 1 and 2 are
+// a brace initializer (include/ring_params.h), and copied for each draw, where rows 1 and 2 are
 // scaled by the agent's level. DrawMzRubyBoss queues it as a deferred request's callback, the
 // agent the request's argument.
 void DrawMzRubyBossHurtRing(DeferredRequest* request)
@@ -2248,7 +2248,7 @@ s32 g_warpCursorTable5[11][4] = {
 };
 s32 (*g_warpCursorTables[6])[4] = { 0, (s32(*)[4])g_warpCursorTable1, (s32(*)[4])g_warpCursorTable2, (s32(*)[4])g_warpCursorTable3, (s32(*)[4])g_warpCursorTable4, (s32(*)[4])g_warpCursorTable5 };
 #ifndef VERSION_EU
-// PAL has no style here (its InitWarpMenu draws without one): its static initialiser only
+// PAL has no style here (its InitWarpMenu draws without one): its static initializer only
 // sets g_warpInnerCircleScale.
 BuiltFrameStyle g_warpTextStyle(FRAME_LINE_DOUBLE, 2, 1, 0.3f);
 #endif
@@ -2926,7 +2926,7 @@ ASM_FUNC(func_001ED738);
 ASM_FUNC(func_001ED780);
 
 // Writes a unit vector perpendicular to v: crosses v with a copy whose two smaller-magnitude
-// components are swapped (one negated), then normalises the result.
+// components are swapped (one negated), then normalizes the result.
 void ComputeUnitPerpendicular(Vec4* v, Vec4* out)
 {
     Vec4 w;
@@ -4092,7 +4092,7 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
 }
 
 // Draws the screen fade when one is active: the quick style is a black full-screen sprite with
-// alpha opacity * 255, the slow style draws the coloured triangle set at that opacity (or the
+// alpha opacity * 255, the slow style draws the colored triangle set at that opacity (or the
 // sprite when there is none); the map and cut styles draw nothing.
 void DrawScreenFade(ScreenFade* self)
 {
@@ -4857,7 +4857,7 @@ void MoveWarpCursor(WarpPage* self, s32 direction)
 
 // Gives in out the screen position (in 640x492.8 pixel units) of one of an entry's two anchor
 // objects (the second when useSecond is set): its point is taken into the page's frame, then the
-// camera's, and projected; the screen centre if the entry has no such object.
+// camera's, and projected; the screen center if the entry has no such object.
 void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSecond, f32* out)
 {
     Vec4 point;
@@ -5030,7 +5030,7 @@ void SetWarpMenuOpen(WarpPageList* self, s32 open)
     self->open = open;
 }
 
-// Draws a filled circle as a triangle fan of n segments from angle on: c1 at the centre, c2 on the
+// Draws a filled circle as a triangle fan of n segments from angle on: c1 at the center, c2 on the
 // rim (flags 2: every other rim point transparent; flags 1 picks the other blend setting).
 void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s32* c2, s32 flags)
 {
@@ -5042,7 +5042,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, (flags & 1) ? GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST) : GS_ALPHA_NORMAL);
-    // The fan: the centre, then n + 1 rim points (the last closes it). Screen pixels go to GS
+    // The fan: the center, then n + 1 rim points (the last closes it). Screen pixels go to GS
     // coordinates (x + 2048 - 320, y / 2.2 + 2048 - 112, in 1/16 pixel).
     BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
     AddGifRgbaEntry(&g_gsPacketWriter, *c1);
@@ -5064,7 +5064,7 @@ void DrawColoredCircle(f32 cx, f32 cy, f32 radius, f32 angle, s32 n, s32* c1, s3
     }
 }
 
-// A colour of the warp map, one byte per channel, passed to DrawColoredCircle.
+// A color of the warp map, one byte per channel, passed to DrawColoredCircle.
 struct WarpColor {
     u8 r, g, b, a;
     WarpColor() {}
@@ -5079,7 +5079,7 @@ struct WarpColor {
 };
 
 // Slot 9 (draw): the map's cursor ring and its marker on the selected entry, then two counter-
-// spinning rings on each reachable entry (bright on entries 0 and 2 to 7, grey on the rest) and,
+// spinning rings on each reachable entry (bright on entries 0 and 2 to 7, gray on the rest) and,
 // on levels whose flag 2 is set, a glyph of font 3: "k" once the save's flag 2 is set, else "l"
 // (the level's key [inference]).
 void DrawWarpMenu(WarpPageList* self)
@@ -5181,7 +5181,7 @@ void DrawWarpMenu(WarpPageList* self)
     g_camera->zoomGoal = savedZoomGoal;
 }
 
-// The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initialiser GCC writes
+// The style above (g_warpTextStyle) and g_warpInnerCircleScale are built by the static initializer GCC writes
 // here (ConstructWarpTextStyleGlobals), and its _GLOBAL_$I$ (ConstructWarpTextStyleGlobalsAtStartup) follows the 12 bytes the linker left
 // of a function this file wrote out after it (tools/compile.py moves the block there).
 LINKER_REMNANT_AFTER_INIT(func_001F2728);

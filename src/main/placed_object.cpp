@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // 0x1233C0 to 0x130168: the state triggers (classes 0x22 and 0x2F), the placed object's set-up,
-// update and loading (InitPlacedObject to LoadPlacedObject), its range, sound and colour records, the
+// update and loading (InitPlacedObject to LoadPlacedObject), its range, sound and color records, the
 // code checksum, the animation players and their events, the id filter object, the sector stream
 // reader and three object helpers. Its .rodata runs from 0x2499F0 to 0x249C90, its .data from
 // 0x260E70. Its start is an edge retail proves; its end is a choice, the cut before
@@ -1122,7 +1122,7 @@ void UpdateObjectTree(void* object, f32 dt)
 }
 
 // Slot 17 (per-frame update) of a placed object: steps its attachments' animators and its range
-// record, pulses its colour, runs each attachment's own update, and gives the script the frame
+// record, pulses its color, runs each attachment's own update, and gives the script the frame
 // time (script event 1).
 void UpdatePlacedObject(PlacedObject* self, f32 dt)
 {
@@ -1836,7 +1836,7 @@ void DrawBeamBetweenPoints(PlacedObject* self, PlacedObject* viewer, Vec4* from,
     }
 }
 
-// Tints the object and its placed-object descendants: stores the RGBA colour value in each one's
+// Tints the object and its placed-object descendants: stores the RGBA color value in each one's
 // recordValue and sets recordFlags bit 2 (a tint is set). The tinting colliders call it every frame
 // (ApplyPulsingColorToObjectTree, clockwerk_boss.cpp, tint_blend_collider.cpp ...).
 void SetObjectTreeRecordValue(PlacedObject* object, u32 value)
@@ -1859,7 +1859,7 @@ void SetObjectRecordValue(PlacedObject* object, u32 value)
     object->recordFlags |= 2;
 }
 
-// Pulses the object's tint: blends the colour record's two colours by a sine of the game time
+// Pulses the object's tint: blends the color record's two colors by a sine of the game time
 // (period colors->factor seconds), converts the result from hue/saturation/value to RGB with
 // alpha 0x80 (opaque on the PS2's scale), and tints the object tree with it.
 void ApplyPulsingColorToObjectTree(PlacedObject* self, f32 dt)
@@ -2919,7 +2919,7 @@ void GetPlacedObjectScaleZ(PlacedObject* self, f32* out)
     *out = self->zScale * 100.0f;
 }
 
-// Gives the object a range record from the world's pool, initialised and on the world's range
+// Gives the object a range record from the world's pool, initialized and on the world's range
 // record list, if it has none; gives it back.
 void* EnsureRangeRecord(PlacedObject* self)
 {
@@ -2997,7 +2997,7 @@ void SetRangeRecordCode(void* self, s32 textureObjectId)
     ((RangeRecord*)EnsureRangeRecord((PlacedObject*)self))->textureObjectId = textureObjectId;
 }
 
-// The object's range record or, when it has none, a shared default one (re-initialised each time).
+// The object's range record or, when it has none, a shared default one (re-initialized each time).
 RangeRecord* GetRangeRecord(PlacedObject* self)
 {
     if (self->rangeRecord != 0) return self->rangeRecord;
@@ -3880,7 +3880,7 @@ void StopPlayingSound(PlacedObject* self)
     if (record != 0) StopSoundRecord((PlayingSound*)record->sound, 0);
 }
 
-// Gives the object a colour record, copied from the default record with no preset, if it has none.
+// Gives the object a color record, copied from the default record with no preset, if it has none.
 void EnsureColorRecord(void* object)
 {
     PlacedObject* self = (PlacedObject*)object;
@@ -3891,7 +3891,7 @@ void EnsureColorRecord(void* object)
     }
 }
 
-// Sets the colour record's preset (record made if needed) and, unless it is -1, loads the record
+// Sets the color record's preset (record made if needed) and, unless it is -1, loads the record
 // from that preset.
 void SetColorPreset(PlacedObject* self, s32 preset)
 {
@@ -3901,43 +3901,43 @@ void SetColorPreset(PlacedObject* self, s32 preset)
     if (record->preset != -1) *record = g_colorPresets[record->preset];
 }
 
-// Gives the colour record's preset, -1 when the object has no record.
+// Gives the color record's preset, -1 when the object has no record.
 void GetColorPreset(PlacedObject* self, s32* out) { *out = self->colorRecord ? self->colorRecord->preset : -1; }
 
-// Stores the colour record's first colour (made if needed).
+// Stores the color record's first color (made if needed).
 void SetColorRecordFirstColor(PlacedObject* self, Quad16* input)
 {
     EnsureColorRecord(self);
     *(Quad16*)&self->colorRecord->firstColor = *input;
 }
 
-// Gives the colour record's first colour (zero when the object has no record).
+// Gives the color record's first color (zero when the object has no record).
 void GetColorRecordFirstColor(PlacedObject* self, Quad16* out)
 {
     *out = *(Quad16*)(self->colorRecord ? &self->colorRecord->firstColor : &g_zeroVector);
 }
 
-// Stores the colour record's second colour (made if needed).
+// Stores the color record's second color (made if needed).
 void SetColorRecordSecondColor(PlacedObject* self, Quad16* input)
 {
     EnsureColorRecord(self);
     *(Quad16*)&self->colorRecord->secondColor = *input;
 }
 
-// Gives the colour record's second colour (zero when the object has no record).
+// Gives the color record's second color (zero when the object has no record).
 void GetColorRecordSecondColor(PlacedObject* self, Quad16* out)
 {
     *out = *(Quad16*)(self->colorRecord ? &self->colorRecord->secondColor : &g_zeroVector);
 }
 
-// Stores the colour record's factor (made if needed).
+// Stores the color record's factor (made if needed).
 void SetColorRecordFactor(PlacedObject* self, f32 value)
 {
     EnsureColorRecord(self);
     self->colorRecord->factor = value;
 }
 
-// Gives the colour record's factor, 0 when the object has no record.
+// Gives the color record's factor, 0 when the object has no record.
 void GetColorRecordFactor(PlacedObject* self, f32* out)
 {
     *out = self->colorRecord != 0 ? self->colorRecord->factor : 0.0f;
@@ -4150,7 +4150,7 @@ void SetFollowObjects(PlacedObject* self, void* positionTarget, void* rotationTa
 
 LINKER_REMNANT(func_0012B6A0);
 
-// Initialises an object that checksums the game's code: the range from 0x100018 to the end, an
+// Initializes an object that checksums the game's code: the range from 0x100018 to the end, an
 // initial CRC of 0xFFFFFFFF and the 256-entry CRC-32 table for the polynomial 0xEDB88320.
 #define CODE_CHECKSUM_START (CODE_START_ADDRESS + 0x18)  // the first address checksummed
 #define CODE_CHECKSUM_WORDS_PER_FRAME 64
@@ -4215,7 +4215,7 @@ void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
 // Empty: the module has no set-up of its own.
 void InitPlacedObjectModule(void) {}
 
-// Initialises an animation: the link offset of its player list (0x3C, AnimationPlayer::animNext)
+// Initializes an animation: the link offset of its player list (0x3C, AnimationPlayer::animNext)
 // and its kinematic value at 1 (velocity and acceleration 0), limits 0 and 1 and output 1.
 void InitAnimation(Animation* self)
 {
@@ -6215,7 +6215,7 @@ void AddAnimationPlayerRecordCallback(AnimationPlayer* self, PlacedObject** slot
     AddCallbackNode(self->anim->world, (ObjectCallback**)&self->callbacks, (void*)(*slot)->pendingStartLink.prev, slot);
 }
 
-// Initialises the collider with anchors (3, 0, 3, 0) and no id.
+// Initializes the collider with anchors (3, 0, 3, 0) and no id.
 void InitIdFilterObject(IdFilterObject* self)
 {
     InitCollider(self);
@@ -6430,7 +6430,7 @@ s32 OpenSectorStream(StreamReader *self, s32 sector, s32 size)
     return 1;
 }
 
-// Closes the stream's source: the file for kind 0, or the pending disc read (cancelled and
+// Closes the stream's source: the file for kind 0, or the pending disc read (canceled and
 // committed) for kind 1; the kind becomes -1.
 void CloseStreamReader(StreamReader* self)
 {

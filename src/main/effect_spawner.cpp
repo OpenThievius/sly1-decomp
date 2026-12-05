@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x1549C8 to 0x15AAE0 (its .rodata from 0x24A120, its .data from 0x261F70): the
 // effect spawner (class 0x50) and its spawn helpers, the member objects (classes 0x77 to 0x7A)
-// and their delayed messages, the crossfade animator, the colour fade, the object gathering by
+// and their delayed messages, the crossfade animator, the color fade, the object gathering by
 // id and the scaling volume (class 0x60). Its start is exact; it ends where the object cycler
 // begins (object_cycler.cpp), a cut by role only, which that file's head explains. The spawner
 // and the member objects share the spawn record and its helpers, so they are not cut apart; the
@@ -169,8 +169,8 @@ struct ScaledDrawFrame { Quad16 q0; u8 pad1[0x30]; Quad16 transform[4]; u8 pad2[
 
 struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
 
-// The colour UpdateColorFade blends, word-aligned, and its request: DeferredRequest's layout
-// with that colour at +0x60 (DeferredRequest's Rgba4 would copy it unaligned).
+// The color UpdateColorFade blends, word-aligned, and its request: DeferredRequest's layout
+// with that color at +0x60 (DeferredRequest's Rgba4 would copy it unaligned).
 struct __attribute__((aligned(4))) FadeColor { u8 c[4]; };
 struct FadeEffectRequest { void* fn; f32 f; s32 mode; u8 pad[0x54]; FadeColor col; u8 pad2[0x1C]; };
 
@@ -413,7 +413,7 @@ template <class T> struct NextInList {
 
 // Fills a new 0x200-byte spawn record with its defaults: one user, a point shape with the unit x
 // direction, the default spawn block and the default table (LoadEffectSpawner).
-// The vectors and the block are function-local statics with brace initialisers, set up on the
+// The vectors and the block are function-local statics with brace initializers, set up on the
 // first call (some of their vectors are copies of global vectors).
 void InitSpawnRecord(void* mem)
 {
@@ -433,7 +433,7 @@ void InitSpawnRecord(void* mem)
     self->table = g_spawnRecordDefaults;
 }
 
-// Initialises the placed object and puts every id and counter at its unset value (-1), with both
+// Initializes the placed object and puts every id and counter at its unset value (-1), with both
 // delays at 10 and the feeder list linked through FEEDER_LINK_OFFSET.
 void InitEffectSpawner(EffectSpawner* self)
 {
@@ -1108,7 +1108,7 @@ void SetOwnedSpawnRecordKind(void* self, s32 kind)
 }
 
 // The splash of an object on a surface: its sound by distance, the effect, and from 500 on a
-// burst through SpawnEffectsAt. The burst's spawn record is given as two brace-initialised
+// burst through SpawnEffectsAt. The burst's spawn record is given as two brace-initialized
 // parts: this tail (the record from its effect kind on, 0x1B0, SpawnEffectParams' fields) and
 // the spawn block (EffectSpawnData).
 struct __attribute__((aligned(16))) SplashTail {
@@ -1600,7 +1600,7 @@ union ParticleQuad {
 struct ParticleState {
     ParticleQuad pos[PARTICLES_PER_CHUNK];  // 0x000: f[3] is the size
     ParticleQuad vel[PARTICLES_PER_CHUNK];  // 0x2C0: f[3] is the spin
-    ParticleQuad rec[PARTICLES_PER_CHUNK];  // 0x580: colour frame, second frame, turn rate, turn angle
+    ParticleQuad rec[PARTICLES_PER_CHUNK];  // 0x580: color frame, second frame, turn rate, turn angle
 };
 // The second end of a particle of a two-ended owner (mode 2).
 struct ParticleExtra {
@@ -1666,7 +1666,7 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, 
             particleVel->q = vel[i];
             particleVel->f[3] = spin[i];
             FillMemory(frames, 0, sizeof(*frames));
-            // A random colour frame (an even one with paired colours) and second frame.
+            // A random color frame (an even one with paired colors) and second frame.
             s32 color = RandomIntInRange(0, owner->colorCount - 1);
             frames->w[0] = color;
             if (owner->pairedColors != 0) frames->w[0] = color & ~1u;
@@ -2130,7 +2130,7 @@ void BroadcastMessageToMembers(MemberGroup* self, void* message)
     }
 }
 
-// Initialises the transform object and puts both target ids at -1.
+// Initializes the transform object and puts both target ids at -1.
 void InitRecordMember(RecordMember* self)
 {
     InitTransformObject(self);
@@ -2138,7 +2138,7 @@ void InitRecordMember(RecordMember* self)
     self->memberTargetId = -1;
 }
 
-// Slot 4 of class 0x79 (load): allocates and initialises the member's spawn record, then reads the
+// Slot 4 of class 0x79 (load): allocates and initializes the member's spawn record, then reads the
 // transform, an optional path curve (index byte, -1 for none), a mesh for kind 4, and the list of
 // stream ids.
 void LoadRecordMember(RecordMember* self, void* stream)
@@ -2229,7 +2229,7 @@ EffectSpawnerRecord* GetOwnedSpawnRecord(RecordMember* self, s32 own)
     return self->rec;
 }
 
-// Initialises the record member and puts its three held ids at -1.
+// Initializes the record member and puts its three held ids at -1.
 void InitHoldingMember(HoldingMember* self)
 {
     InitRecordMember(self);
@@ -2394,7 +2394,7 @@ struct SpawnSoundParams {
 // from a copy of the spawner's record, overrides it with what the message's flags carry (target,
 // direction, a point or a frame, a scale), picks the count (the message's or random in the
 // member's range), spawns the effects from the changed record and plays the member's sound at the
-// spawn's centre.
+// spawn's center.
 void HandleSpawnMessage(void* self, void* body)
 {
     SpawnMessage* message = (SpawnMessage*)body;
@@ -2471,7 +2471,7 @@ void HandleSpawnMessage(void* self, void* body)
         owners = 0;
     }
     SpawnEffectsFromRecord(count, (EffectSpawnerRecord*)&rec, owners);
-    // The sound plays at the spawn's centre for its shape kind, carried to the world.
+    // The sound plays at the spawn's center for its shape kind, carried to the world.
     if (member->soundParams != 0) {
         switch (rec.kind) {
         case SHAPE_POINT:
@@ -2788,8 +2788,8 @@ void RemoveObjectNodeFromWorld(WorldObjectNode* node)
     PushFreeSlot(&g_currentWorld->clockNodePool, node);
 }
 
-// Draws a full-screen colour fill (a deferred request UpdateColorFade queues): builds the packet
-// from the request's colour and sends it to the VIF as a direct packet.
+// Draws a full-screen color fill (a deferred request UpdateColorFade queues): builds the packet
+// from the request's color and sends it to the VIF as a direct packet.
 void DrawScreenFill(DeferredRequest* request)
 {
     ScreenFillPacket packet;
@@ -2801,7 +2801,7 @@ void DrawScreenFill(DeferredRequest* request)
     CloseDmaTag(writer);
 }
 
-// Per-frame step of a timed colour fade: the colour goes from the start colour to the hold colour
+// Per-frame step of a timed color fade: the color goes from the start color to the hold color
 // over fadeInTime, stays for holdTime, then fades out over fadeOutTime; at the end it stops and
 // leaves the world's fade list. Does nothing unless the element stack is in state 3 and the
 // display mode is not 1 or 2.
@@ -2837,7 +2837,7 @@ void UpdateColorFade(ColorFade* self)
             span = self->fadeOutTime;
         }
     }
-    // Blend the stretch's two colours and queue a full-screen fill of the result, at the stage
+    // Blend the stretch's two colors and queue a full-screen fill of the result, at the stage
     // the fade's mode picks.
     f32 blend = elapsed / span;
     for (s32 i = 0; i < 4; i++)
@@ -2906,7 +2906,7 @@ void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 f
             if (self->flags & OBJECT_LEVEL_BITS) goto add;
         }
         return;
-    // The levelled ancestor with the lowest level wins; finding a lower one restarts the list.
+    // The leveled ancestor with the lowest level wins; finding a lower one restarts the list.
     // Aliases on the way must be root's own.
     case OBJECT_SEARCH_NEAREST:
         stop = 0;
@@ -2990,7 +2990,7 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, voi
         return 0;
     }
     // The ancestor-walking scopes number root's ancestor chain (1 at root's own level); with no
-    // root they take any object (none for the levelled scope).
+    // root they take any object (none for the leveled scope).
     s32 scope = flags & OBJECT_SEARCH_SCOPE_MASK;
     switch (scope) {
     case OBJECT_SEARCH_GROUP:
@@ -3052,7 +3052,7 @@ BaseObject* FindFirstObjectById(World* self, s32 flags, s32 id, void* root)
     return out;
 }
 
-// Gathers the first attached object with the id among the levelled ancestors nearest root; null if
+// Gathers the first attached object with the id among the leveled ancestors nearest root; null if
 // none.
 BaseObject* FindFirstObjectByIdMode4(World* self, s32 id, void* root)
 {
@@ -3085,7 +3085,7 @@ s32 IsClassOfKind(s32 index, s32 value)
 }
 
 // Collects the objects of the class id (IsObjectOfKind) that the search scope allows, up to max,
-// into found, and returns how many there are (more than max with OBJECT_SEARCH_TRUE_COUNT). The levelled
+// into found, and returns how many there are (more than max with OBJECT_SEARCH_TRUE_COUNT). The leveled
 // scope here walks the scope's ancestors, the children scope (attached only) takes its children,
 // and the others scan the world's per-class lists, tested as GatherObjectsByMode does.
 s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, void* foundp)
@@ -3110,7 +3110,7 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
     }
     kind = flags & OBJECT_SEARCH_SCOPE_MASK;
     count = 0;
-    // The levelled scope: up the ancestors.
+    // The leveled scope: up the ancestors.
     if (kind == OBJECT_SEARCH_FLAGGED) {
         // obj is read here before anything sets it: the walk starts from whatever it holds.
         if (!(obj->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
@@ -3200,7 +3200,7 @@ BaseObject* FindCommonAncestor(BaseObject* list, BaseObject* other)
 
 LINKER_REMNANT(func_0015A8B0);
 
-// Slot 0 of the scaling volume (init): initialises the placed object with current and target scale
+// Slot 0 of the scaling volume (init): initializes the placed object with current and target scale
 // 1, and a scale ramp (the RampProfile's first three fields) of at most 1 a second, slowing to 0.2
 // over the last 0.1 seconds.
 void InitScalingVolume(ScalingVolume* self)

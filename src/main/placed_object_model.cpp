@@ -2,8 +2,8 @@
 // The placed objects' models: ReadPlacedObjectModel reads a model from the level stream, the
 // strip-mesh and morph-target packet builders lay out its VU1 batches, the attachments are
 // started, bound, copied and updated with their prebuilt DMA chains, and DrawModelPart sends a
-// part's batches each frame. The file ends with the static initialiser that builds the default
-// colour g_defaultModelColor.
+// part's batches each frame. The file ends with the static initializer that builds the default
+// color g_defaultModelColor.
 #include "common.h"
 #include "cursor_animator.h"
 #include "render_frame.h"
@@ -168,9 +168,9 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
                    f32* weights, PacketSlot* pkt, s32** outs);
 void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, PartPackets* packets);
 
-// The lights a batch is lit by (main_loop.cpp): the world, the sphere's centre and radius, a mask
+// The lights a batch is lit by (main_loop.cpp): the world, the sphere's center and radius, a mask
 // of the kinds to skip, a maximum, then the static count, the total count and the lights.
-s32 CollectLightsForSphere(World* world, const Vec4* centre, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
+s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 skipMask, s32 maxLights, s32* flagged, s32* outCount,
                   LightObject** out);
 
 s32 ReadBufferedU8(BufferedStream* self);
@@ -558,7 +558,7 @@ void WriteMorphTargetMscal(s32 mode, void* writer)
     }
 }
 
-// The GS's RGBAQ register value of a colour, with Q 1.0.
+// The GS's RGBAQ register value of a color, with Q 1.0.
 static inline u64 PackRgbaq(u8 a, u8 r, u8 g, u8 b)
 {
     return (u64)r | ((u64)g << 8) | ((u64)b << 16) | ((u64)a << 24) | (1ULL << 32);
@@ -647,7 +647,7 @@ void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32
 }
 
 // Builds the VIF packets of an unlit strip mesh (the lit one is BuildLitStripMeshPacket): the
-// unpack header, then the vertex positions, colours and UVs, with weights and deltas when skinned,
+// unpack header, then the vertex positions, colors and UVs, with weights and deltas when skinned,
 // per the mesh's kind.
 void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh,
                    Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* recs,
@@ -714,7 +714,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
     }
     cOut = 0;
     uvOut = 0;
-    // Each vertex is three quadwords (UV, colour, position), written interleaved.
+    // Each vertex is three quadwords (UV, color, position), written interleaved.
     WriteVifStcycl(pkt, 1, 3);
     if (hasUv) {
         ReserveVifUnpack(pkt, 8, vertexCount, hdr->unpack->off[0], 0, (u8**)&uvOut);
@@ -833,7 +833,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
         off += vertexCount;
     }
     WriteVifMscal(pkt, tail);
-    // The colours: the mesh colour halved, or blended with the vertex's tint.
+    // The colors: the mesh color halved, or blended with the vertex's tint.
     if (tinted) {
         WriteVifStcycl(pkt, 1, 3);
         ReserveVifUnpack(pkt, 0xE, vertexCount, hdr->unpack->off[0] + 1, 0, &cOut);
@@ -869,7 +869,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, Model
 }
 
 // Builds the VIF packets of a lit strip mesh: the unpack header, then the vertex positions,
-// normals, colours and UVs of the strip (with the skin weights and their deltas when the mesh is
+// normals, colors and UVs of the strip (with the skin weights and their deltas when the mesh is
 // skinned or morphs), marking the owner lit.
 void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr,
                    StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
@@ -982,7 +982,7 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
         }
     }
     // Packet 1: the normals (in groups of four vertices, one coordinate to a quadword, when skinned
-    // without bones or morphs) and the colours, with the morph targets' normal deltas.
+    // without bones or morphs) and the colors, with the morph targets' normal deltas.
     WriteVifStcycl((PacketWriter*)&pkt[1], 1, 4);
     if (part->skinned != 0 && hdr->nbones == 0 && self->nweights == 0) {
         ReserveVifUnpack((PacketWriter*)&pkt[1], 0xC, (vertexCount + 3) & ~3, hdr->unpack->off[0], 0, (u8**)&quads);
@@ -1015,7 +1015,7 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
         WriteVifMscal((PacketWriter*)&pkt[1], g_normalDeltaFinishProgram);
     }
     WriteVifMscal((PacketWriter*)&pkt[1], g_litBatchProgram);
-    // The colours as in the unlit mesh; each normal carries the colour's brightness in w.
+    // The colors as in the unlit mesh; each normal carries the color's brightness in w.
     for (i = 0; i < vertexCount; i++) {
         s32 j;
         ref = &recs[i];
@@ -1126,15 +1126,15 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerBy
 // the other buffer's base is that minus the current one (g_vu1BufferBase).
 #define VU1_BUFFER_FIRST_BASE 0x28
 #define VU1_BUFFER_BASE_SUM 0x23C
-// Where the morph targets' colour goes in a buffer.
+// Where the morph targets' color goes in a buffer.
 #define PART_MORPH_COLOR_ADDRESS 0x1A
 #define VIF_CYCLE_EVERY_FOURTH 4     // STCYCL's write length 4: an unpack fills one quadword of four
 #define PACKET_MEMORY_TAG 0x1A       // AllocateQuadwordBuffer's kind for these packets [inference]
 // Builds the two cached lighting packets of a lit strip (kind 0) of a part that is not skinned,
 // which DrawModelPart sends by reference for a cache-lit part (MeshRangeCache has this layout):
-// each unpacks one V4-8 colour a vertex (the vertices are 4 quadwords apart, so one write in four)
+// each unpacks one V4-8 color a vertex (the vertices are 4 quadwords apart, so one write in four)
 // and starts a finishing microprogram. The first fills each vertex's quadword 1; the second its
-// quadword 2, plus as much again at the strip's second address. The colours are written into the
+// quadword 2, plus as much again at the strip's second address. The colors are written into the
 // packets later through the two unpack cursors.
 void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, PartPackets* packets)
 {
@@ -1427,7 +1427,7 @@ struct AttachmentDmaResult { u8 pad0[4]; DmaPacketRow* packets; u8 pad8[0x18 - 8
 // Builds (when the object starts) the prebuilt DMA chains DrawModelPart calls for a part drawn
 // unlit or with cached lights: only for a part with no skinning, no morph weights and no bones.
 // For each of the two VU1 buffers the part's first batch can start in, a chain sends each strip's
-// packets (called when the part is linked) and each morph target with the default colour, every
+// packets (called when the part is linked) and each morph target with the default color, every
 // batch after the first in the other buffer; a part of one batch uses the first chain for both.
 void BuildAttachmentDmaChain(void* modelArg, void* partArg, void* recordArg, void* ctx)
 {
@@ -1671,7 +1671,7 @@ static inline u8 LimitModelAlpha(u8 a)
 }
 // Draw callback of one model part (queued by QueuePlacedObjectModelParts): builds the DMA/VIF
 // packets that draw the part's strips and morph targets. Parts, in order:
-//  1. Header batch: the part's matrix and its inverse, fog and the sphere centre.
+//  1. Header batch: the part's matrix and its inverse, fog and the sphere center.
 //  2. Lighting mode header.mode, from the part's flags and its light cache: -1 unlit; 4 the part
 //     has its own light, or is skinned (lights collected for the sphere); 2 no cache, collect
 //     fresh; 0 cache still valid and no dynamic light reaches the part (reuse the cached count);
@@ -1689,7 +1689,7 @@ static inline u8 LimitModelAlpha(u8 a)
 //     and microprogram starts with the lit-batch programs); kinds 1, 6-10 send the data only;
 //     kinds 4 and 5 are sent and then skip the range records.
 //  6. Morph targets (skipped when the skin hides the part or the alpha is <= 0): each opens a
-//     packet with its bones and skin, the colour (the skin's, or the default colour
+//     packet with its bones and skin, the color (the skin's, or the default color
 //     g_defaultModelColor) scaled by the request's alpha, and refs the target's packet.
 // Packet data is either called (shared in front memory when part->link) or sent by reference.
 void DrawModelPart(PartDrawRequest* self)
@@ -1697,7 +1697,7 @@ void DrawModelPart(PartDrawRequest* self)
     PartHeaderBatch header;
     void* lights[128];
     void* rangeRecords[16];
-    ModelVifQuadword quad; // the strip's centre in view space, then the morph targets' colour
+    ModelVifQuadword quad; // the strip's center in view space, then the morph targets' color
     s32 staticLightCount;
     s32 lightCount;
     s32 rangeRecordCount;
@@ -1984,7 +1984,7 @@ slow:
         }
     }
 
-    // 6. The morph targets, unless hidden: each with its bones, skin words and its colour scaled by
+    // 6. The morph targets, unless hidden: each with its bones, skin words and its color scaled by
     // the alpha.
     if (skin != 0 && (skin->flags & 1)) {
         return;

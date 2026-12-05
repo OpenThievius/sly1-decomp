@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the loading bar (DrawLoadProgressBar) at PAL's own screen row and row scale (54/59); the
-// part loaded in the bar colour, the rest in the colour of the current stall count.
+// part loaded in the bar color, the rest in the color of the current stall count.
 #define PAL_LOAD_BAR_ROW 471.037048f        // the bar's row before the row scale
 #define PAL_LOAD_BAR_ROW_SCALE 0.915254235f // PAL's row scale
 #define PAL_LOAD_BAR_HEIGHT 5.49152565f     // 6 rows at that scale

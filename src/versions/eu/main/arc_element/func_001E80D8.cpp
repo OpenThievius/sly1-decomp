@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the arc's fields 0x310 further on, and PAL's screen height, scale and centre.
+// PAL: the arc's fields 0x310 further on, and PAL's screen height, scale and center.
 
 // Draw callback of the arc's outline, queued before the held object: skips an empty visible
 // range, sends the camera's matrices at the held object's zoom when the camera's differs, then
 // over the element's box clipped to the screen sets the scissor, clears the depth to the nearest
-// and the alpha to 0 while keeping the colour, and writes the outline's depth alone
+// and the alpha to 0 while keeping the color, and writes the outline's depth alone
 // [inference: a mask the held object is drawn through].
 void DrawArcOutlinePacket(PalArcDrawRequest* request)
 {
@@ -46,7 +46,7 @@ void DrawArcOutlinePacket(PalArcDrawRequest* request)
     s32 lineTop = (s32)top;
     s32 lineBottom = (s32)boxBottom - 1;
     AddGifRegisterWrite(&buf, GS_SCISSOR_1, GS_SCISSOR(pixelLeft, pixelRight, lineTop, lineBottom));
-    // A sprite over the box: the nearest depth everywhere, alpha 0 with the colour kept
+    // A sprite over the box: the nearest depth everywhere, alpha 0 with the color kept
     BeginGifTag(&buf, GS_PRIM_SPRITE, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DRAW_ALL);
     AddGifRegisterWrite(&buf, GS_ALPHA_1, ARC_ALPHA_KEEP_COLOR);

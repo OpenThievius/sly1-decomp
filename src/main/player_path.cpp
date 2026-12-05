@@ -79,7 +79,7 @@ float g_pathVelocityRamp[4] = {1500.0f, 0.0f, 0.5f, 0.0f};
 
 // Sets up the player's path animations: each of the two path clips' speed (the forward velocity
 // of linkPartB in it), the blend of the two, and the hand and foot points the player holds the
-// path by, taken from the idle clip and centred between each other.
+// path by, taken from the idle clip and centered between each other.
 void CreatePlayerTwoEntryBlend(Player* self)
 {
     f32 velocity[4];

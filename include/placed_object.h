@@ -88,7 +88,7 @@ struct WorldObjectNode {
     f32 rate;               // 0x08
 };
 
-// The 0x40-byte colour record at +0x288 (EnsureColorRecord makes it from g_defaultColorRecord[0]); the presets
+// The 0x40-byte color record at +0x288 (EnsureColorRecord makes it from g_defaultColorRecord[0]); the presets
 // g_colorPresets are records of this shape, given as words.
 struct __attribute__((aligned(16))) ColorRecord {
     union {
@@ -96,7 +96,7 @@ struct __attribute__((aligned(16))) ColorRecord {
         struct {
             s32 preset;     // 0x00: the preset's index, -1 when none (SetColorPreset)
             u8 pad04[0x10 - 0x04];
-            Vec4 firstColor; // 0x10: a colour (SetColorRecordFirstColor)
+            Vec4 firstColor; // 0x10: a color (SetColorRecordFirstColor)
             Vec4 secondColor; // 0x20: a second one (SetColorRecordSecondColor)
             f32 factor;     // 0x30: 2.0 in the presets (SetColorRecordFactor)
         };
@@ -237,7 +237,7 @@ struct PlacedObject : BaseObject {
                             // the script builtin SetScriptObjectEventTimer sets it
     };
     AnimationStart* animationStart; // 0x2A0
-    f32 extentRadius;       // 0x2A4: the distance from the object's centre to its bounds' corner (MoveEffectsAndBounds,
+    f32 extentRadius;       // 0x2A4: the distance from the object's center to its bounds' corner (MoveEffectsAndBounds,
                             // MoveWorldListedObject); a breaking masked collider's blast reaches the larger of it
                             // and sphereRadius
     f32 boundRadius;        // 0x2A8: the radius for culling and ranges

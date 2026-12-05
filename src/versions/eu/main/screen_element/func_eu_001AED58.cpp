@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // Only in PAL (US RebuildPromptText): builds the prompt's 16-bit text on the stack from PAL's text
-// table (a line, a separator, an optional third), sets the colour at +0x518 (grey with a
+// table (a line, a separator, an optional third), sets the color at +0x518 (gray with a
 // controller, red without) and passes the text to the element's setText (slot 8).
 #include "pal_language.h"
 const char* GetTextTableEntry(s32 id);

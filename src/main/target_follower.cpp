@@ -96,7 +96,7 @@ s32 g_targetFollowerLoadLinks[16] = { 0x0, 0x2EE, 0x550, 0x0, 0x2F8, 0x57C, 0x0,
 s32 g_targetFollowerResolveLinks[6] = { 0x0, 0x2FA, 0x584, 0x0, 0x2F7, 0x568 };
 f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
 
-// Initialises the collider and sets the follower's defaults (no followed id, no mode, 3000 and
+// Initializes the collider and sets the follower's defaults (no followed id, no mode, 3000 and
 // 1000 for its sound ranges, its tune values) and clears the current target follower.
 void InitTargetFollower(TargetFollower* self)
 {
@@ -610,7 +610,7 @@ void ClearCurrentTargetFollower(TargetFollower* follower)
     g_currentTargetFollower = 0;
 }
 
-// Initialises the placed object and sets its tuning values (2.25, 2, 0.8, 4, 0.5, 1000, 2000).
+// Initializes the placed object and sets its tuning values (2.25, 2, 0.8, 4, 0.5, 1000, 2000).
 void InitEntryTableObject(EntryTableObject* self)
 {
     InitPlacedObject(self);
@@ -674,7 +674,7 @@ void* ChooseEntryTableObject(EntryTableObject* self)
     return 0;
 }
 
-// Initialises the zone collider and clears the zone duration and the two ids (anchor and tune
+// Initializes the zone collider and clears the zone duration and the two ids (anchor and tune
 // object) to -1.
 void InitFollowableObject(FollowableObject* self)
 {

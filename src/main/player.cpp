@@ -673,7 +673,7 @@ void StartPlayer(Player* self)
     self->flags &= ~(u64)0x0C000000;
     self->flags &= ~(u64)0x30000000;
     BuildCombinedBlendAnimation(self, 12, 3, (u8*)&self->pathLeanRight, 0, 0, 0, (RuntimeAnimation**)&self->pathLeanBlend);
-    self->pathLeanCentre = 1.0f;
+    self->pathLeanCenter = 1.0f;
     if (self->pathLeanBlend != 0) {
         SetBlendItemWeights((RuntimeAnimation*)(self->pathLeanBlend), 12, 3, (u8*)&self->pathLeanRight);
     }
@@ -1459,7 +1459,7 @@ void PosePlayerTargetPart(Player* self)
                         f32 left = -lean >? 0.0f;
                         self->pathLeanRight = right;
                         self->pathLeanLeft = left;
-                        self->pathLeanCentre = 1.0f - right - left;
+                        self->pathLeanCenter = 1.0f - right - left;
                         SetBlendItemWeights((RuntimeAnimation*)self->pathLeanBlend, 0xC, 3, &self->pathLeanRight);
                     }
                     goto motion;
@@ -4339,7 +4339,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         } else {
                             TakeOwnSneakOnOffObject(self, self->targetPoint);
                             self->forcedOnOffObject->orbitsPoint = 1;
-                            self->forcedOnOffObject->orbitCentre = self->targetPoint->pos;
+                            self->forcedOnOffObject->orbitCenter = self->targetPoint->pos;
                             self->forcedOnOffObject->orbitRadius = self->targetPoint->circleRadius;
                         }
                     }

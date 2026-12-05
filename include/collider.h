@@ -198,7 +198,7 @@ struct TouchedObjectLink {
 struct ColliderDescriptor : PlacedObjectDescriptor {
     void (*applyPendingImpulse)(Collider* self, s32 moved);          // 0xD0: slot 48, add the pending vectors into the velocity and spin, then the parts' (ApplyColliderPendingImpulse)
     void (*applyPendingImpulseHalfStep)(Collider* self, s32 moved);  // 0xD4: slot 49, the same over half a step (ApplyColliderPendingImpulseHalfStep)
-    void (*updateBounds)(Collider* self);                            // 0xD8: slot 50, the box, centre and radii of the parts (UpdateColliderBounds, UpdatePlayerBounds, ...)
+    void (*updateBounds)(Collider* self);                            // 0xD8: slot 50, the box, center and radii of the parts (UpdateColliderBounds, UpdatePlayerBounds, ...)
     void (*stepAttached)(Collider* self, ColliderAttachment* node, f32 dt); // 0xDC: slot 51, run with the frame time by what it is attached to (StepCollider; IgnoreColliderAttachmentStep does nothing)
     void (*copyMeshesInFrame)(Collider* self, void* src, s32 flag);  // 0xE0: slot 52, take src's meshes (CopyColliderMeshesInFrame)
     void (*numberParts)(Collider* self, s32* index, Collider** list); // 0xE4: slot 53 (NumberColliderParts)
@@ -254,7 +254,7 @@ struct Collider : PlacedObject {
     f32 outerRadius;        // 0x3D0: mesh.radius at load
     f32 boundsRadius;       // 0x3D4: grown with outerRadius by an attached set's swing (UpdateAttachedSetBounds)
     u8 pad3D8[0x3E0 - 0x3D8];
-    Vec4 boundsCenter;      // 0x3E0: the centre of the bounding sphere of radius boundsRadius
+    Vec4 boundsCenter;      // 0x3E0: the center of the bounding sphere of radius boundsRadius
                             // (ExpandColliderBoundsBySphere); the sweep's plane-tree
                             // query is made at it (BuildObjectPairContacts)
     MeshTree tree;          // 0x3F0: meshCopy's tree

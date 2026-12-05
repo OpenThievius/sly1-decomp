@@ -974,7 +974,7 @@ void InitWorldPools(World* self)
     SetListLinkOffset(&self->stepClockNodes, 0xC);
     SetListLinkOffset(&self->listedAgents, offsetof(WorldListedAgent, listLink));
     SetListLinkOffset(&self->runningColorFades, 0x34);
-    // Defaults: gravity (lighter under the low-gravity code), the fill colour, the sound bank,
+    // Defaults: gravity (lighter under the low-gravity code), the fill color, the sound bank,
     // the timers and the world's value
     SetWorldGravityZ(self, (g_buttonCodeFlags & BUTTON_CODE_FLAG_LOW_GRAVITY) ? -900.0f : -1500.0f);
     self->fillRed = 0x10;
@@ -1561,7 +1561,7 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
     PushContactTable(table, &world->freeTables);
 }
 
-// Gives a default cone volume the shared colour, angles and levels.
+// Gives a default cone volume the shared color, angles and levels.
 static inline void SetDefaultConeVolumeLook(ConeVolume* cone)
 {
     SetConeVolumeColor(cone, (Quad16*)g_coneVolumeColor);
@@ -1573,7 +1573,7 @@ static inline void SetDefaultConeVolumeLook(ConeVolume* cone)
 }
 
 // Creates the world's default cone volumes when its stream has none (LoadWorld): one for each bit
-// of g_coneVolumeMask, the bit's number as its mode (0 to 3), with the shared colour, angles and
+// of g_coneVolumeMask, the bit's number as its mode (0 to 3), with the shared color, angles and
 // levels; modes 0, 2 and 3 take the shared direction, and from mode 1 on each takes a range of
 // its own and the shared position.
 void CreateConeVolumes(World* self)
@@ -1661,7 +1661,7 @@ void SpawnListedObjectCopies(World* self)
 //  4. loads the sound bank if the id is >= 0, silences volume channel 2 when the world has it off,
 //     requests the staged bank and sends the resident images;
 //  5. creates the cone volumes if none were read, sets the fill alpha to 0x80, fills the screen
-//     clear packet with the world's colour and scales two floats by 1/255 (0.003921569);
+//     clear packet with the world's color and scales two floats by 1/255 (0.003921569);
 //  6. spawns the listed object copies, then runs the queued calls, calls method 0x0F of every
 //     object in the main list (rootObjects) that has one, runs the queued calls again, calls method
 //     0x10 of every object of that list (walked under a ListFrame so the list may change), and
@@ -1798,7 +1798,7 @@ s32 ClipSegmentToPlanes(ClipPoint* ends)
     return 1;
 }
 
-// Draws a 3D line from from to to in the colour color (path debug drawing, path_curve.cpp): both
+// Draws a 3D line from from to to in the color color (path debug drawing, path_curve.cpp): both
 // ends, with w 1, are taken into clip space by the camera's view-projection matrix, clipped by
 // ClipSegmentToPlanes and, if any of the line is left, divided by w, mapped to the screen and
 // drawn (DrawLineSegment, with its flag).
@@ -1839,7 +1839,7 @@ void DrawProjectedLine(ClipPoint* from, ClipPoint* to, PackedColor* color, u8* c
 }
 
 // Draws a curve (two points and their tangents, SampleCurvePoints over duration) as 9 projected
-// line segments through 10 samples, in the colour color (path debug drawing, path_curve.cpp).
+// line segments through 10 samples, in the color color (path debug drawing, path_curve.cpp).
 void DrawProjectedCurve(void* start, void* startTangent, void* end, void* endTangent, void* color, u8* camera, s32 unused6, f32 duration)
 {
     CurveFrame frame;

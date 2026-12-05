@@ -82,17 +82,17 @@ struct PlayerLinkedCollider; // below
 // block at 0x580 of class 0x05 (SwitchedColliderData) is built and copied whole as: class 0x17's
 // slot 72 copies it as one record, and g_defaultSwitchedColliderData, the block GetActiveSwitchedColliderData gives
 // when no collider is active, is built through it. Its members are known only from the file's
-// two brace initialisers (switched_collider.cpp): the vectors at 0x00
-// and 0x70 are Quadratic16s (include/shapes.h: retail's initialiser has the CLOBBER of a union
+// two brace initializers (switched_collider.cpp): the vectors at 0x00
+// and 0x70 are Quadratic16s (include/shapes.h: retail's initializer has the CLOBBER of a union
 // member before each one's first float); those at 0x20 and 0x50 have a first float too and no
 // CLOBBER, so they are plain. The spin mode at 0x40 is zero in both; SpawnSurfaceContactEffects
-// (effect_spawner.cpp) fills 0x44 and 0x48 with two angles, and its initialiser has a CLOBBER
+// (effect_spawner.cpp) fills 0x44 and 0x48 with two angles, and its initializer has a CLOBBER
 // before them: one of the two is a union's member (either gives retail's code; 0x44 is kept).
 struct EffectSpawnData {
     Quadratic16 v00;        // 0x00
     Vec4 v10;               // 0x10
     Vec4 v20;               // 0x20
-    Quad16 spinAxis;        // 0x30: the axis an effect spun by its record turns about, normalised into
+    Quad16 spinAxis;        // 0x30: the axis an effect spun by its record turns about, normalized into
                             // its spin block (FillLookDirectionBlock, EffectSpinRecord::axis)
     s32 spinMode;           // 0x40: 1 turns the axis by the target's frame (EffectSpinRecord::mode)
     union {
@@ -110,7 +110,7 @@ typedef char check_Blk05[sizeof(EffectSpawnData) == 0x80 ? 1 : -1];
 // The 0x80-byte block at 0x580 of class 0x05 (each field's offset in the block, then in the
 // collider): what GetActiveSwitchedColliderData gives pickups and clue bottles. It is built and
 // copied whole as an EffectSpawnData (spawn): the default block g_defaultSwitchedColliderData is that type's brace
-// initialiser (switched_collider.cpp), and class 0x17's slot 72 copies the player's.
+// initializer (switched_collider.cpp), and class 0x17's slot 72 copies the player's.
 struct SwitchedColliderData {
     union {
         EffectSpawnData spawn;          // 0x00 (0x580): the block as one record
@@ -417,7 +417,7 @@ struct Player : TurningCollider {
     void* pathTurnAnim;     // 0x1068: link 0x9D; PLAYER_SUBSTATE_CLIMB_TURN's
     f32 pathLeanRight;      // 0x106C: the three weights PosePlayerTargetPart gives SetBlendItemWeights, 0xC apart
     u8 pad1070[0x1078 - 0x1070];
-    f32 pathLeanCentre;     // 0x1078: the weight of no lean
+    f32 pathLeanCenter;     // 0x1078: the weight of no lean
     u8 pad107C[0x1084 - 0x107C];
     f32 pathLeanLeft;       // 0x1084: the weight of the negative lean
     u8 pad1088[0x1090 - 0x1088];
@@ -967,12 +967,12 @@ struct MzRubyBoss : Agent {
     void* keyedObjects;     // 0xC9C
 };
 
-// Class 0x14 (tint_blend_collider.cpp): a turning collider Sly steers from inside, whose colour
+// Class 0x14 (tint_blend_collider.cpp): a turning collider Sly steers from inside, whose color
 // blends to red while it is hit. state: TintBlendState (tint_blend_collider.cpp).
 struct TintBlendCollider : TurningCollider {
     s32 state;              // 0x720: the state SetTintBlendColliderState sets (TINT_BLEND_STATE_*)
     f32 stateTime;          // 0x724: the clock when it last changed (SetTintBlendColliderState)
-    s32 tinted;             // 0x728: set while its colour is blended
+    s32 tinted;             // 0x728: set while its color is blended
     f32 tintStartTime;      // 0x72C: the clock when it was last hit
     f32 tintFadeTime;       // 0x730: the clock when the hit state ended (FLT_MAX while in it)
     u8 pad734[0x738 - 0x734];
@@ -1144,7 +1144,7 @@ struct PathFollower : SwitchedCollider {
     f32 frontWheelRadius;   // 0x610: the radius of the front wheels
     f32 rearWheelRadius;    // 0x614: the radius of the rear wheels
     f32 maxSpeed;           // 0x618: the top speed
-    f32 sideLimit;          // 0x61C: the furthest it keeps from the path's centre line
+    f32 sideLimit;          // 0x61C: the furthest it keeps from the path's center line
     Vec4 paceBlendCurve;    // 0x620: x, y, z the blend's curve over the entry's clock (ResetPathFollower)
     union {
         u8 blendEnds[0x40]; // 0x630: InitPathFollower copies them from g_pathFollowerDefaultBlendEnds
@@ -1182,7 +1182,7 @@ struct PathFollower : SwitchedCollider {
     f32 pathLength;         // 0x834: the path's length
     f32 pathTime;           // 0x838: the time it samples the path at (RecomputeModeWalker)
     f32 pathDistance;       // 0x83C: the distance along the path
-    f32 sideOffset;         // 0x840: the signed distance from the path's centre line
+    f32 sideOffset;         // 0x840: the signed distance from the path's center line
     f32 sideTarget;         // 0x844: the side offset it aims at
     PathCurveObject* sidePath; // 0x848: the curve it keeps its side offset on (AdvancePathFollowerAlongPath)
     f32 sidePathTime;       // 0x84C: the time on f848 found nearest (AdvancePathFollowerAlongPath)

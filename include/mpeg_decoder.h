@@ -50,7 +50,7 @@ enum MpegMessageKind {
     MPEG_MESSAGE_STALL = 1,             // the decoder waits for the IPU's input
     MPEG_MESSAGE_DMA_START = 2,         // a stretch of the decoder's DMA starts
     MPEG_MESSAGE_DMA_END = 3,           // and ends
-    MPEG_MESSAGE_COLOUR_CONVERSION = 4, // a colour conversion is under way
+    MPEG_MESSAGE_COLOR_CONVERSION = 4, // a color conversion is under way
     MPEG_MESSAGE_TIME_STAMPS = 5,       // asks for the time stamps of the picture just read
 };
 
@@ -81,7 +81,7 @@ enum MpegPictureSlot {
 
 // A message the decoder passes to the callback of its kind (RunMpegCallback runs it): the kind
 // first, then whatever that kind carries. 0 is an error (its text), 1 the decoder waiting on the
-// IPU, 2 and 3 the start and the end of a stretch of its DMA, 4 a colour conversion under way,
+// IPU, 2 and 3 the start and the end of a stretch of its DMA, 4 a color conversion under way,
 // 5 a request for the time stamps of the picture just read.
 struct MpegMessage {
     s32 kind;               // 0x00
@@ -176,8 +176,8 @@ struct MpegPicture {
     s32 progressiveFrame;   // 0x38
     s32 topFieldFirst;      // 0x3C
     s32 repeatFirstField;   // 0x40
-    s32 centreHorizontal[3]; // 0x44
-    s32 centreVertical[3];  // 0x50
+    s32 centerHorizontal[3]; // 0x44
+    s32 centerVertical[3];  // 0x50
     s32 displayWidth;       // 0x5C
     s32 displayHeight;      // 0x60
     u8 pad64[0x68 - 0x64];
@@ -247,9 +247,9 @@ struct MpegDecoder {
     s32 pictureLimit[3];    // 0x094: how many frames, top fields and bottom fields to decode (-1: all)
     s32 pictureCount[3];    // 0x0A0: how many of each have been decoded
     s32 firstPictureNumber; // 0x0AC
-    s32 convertColours;     // 0x0B0: set by DecodeMpegPicture before it runs the picture loop
-    s32 outputCentreHorizontal[3]; // 0x0B4: the output picture's display extension
-    s32 outputCentreVertical[3]; // 0x0C0
+    s32 convertColors;     // 0x0B0: set by DecodeMpegPicture before it runs the picture loop
+    s32 outputCenterHorizontal[3]; // 0x0B4: the output picture's display extension
+    s32 outputCenterVertical[3]; // 0x0C0
     s32 outputDisplayWidth; // 0x0CC
     s32 outputDisplayHeight; // 0x0D0
     s32 firstStructure;     // 0x0D4: the first picture's structure
@@ -275,7 +275,7 @@ struct MpegDecoder {
     s32 progressiveSequence; // 0x13C
     s32 chromaFormat;       // 0x140
     s32 matrixCoefficients; // 0x144: the sequence display extension's matrix coefficients (its third
-                            // colour byte, ReadSequenceDisplayExtension); 5 for an MPEG-1 stream
+                            // color byte, ReadSequenceDisplayExtension); 5 for an MPEG-1 stream
     s32 displayWidth;       // 0x148
     s32 displayHeight;      // 0x14C
     s32 pictureType;        // 0x150: 1 intra, 2 predicted, 3 bidirectional
@@ -290,13 +290,13 @@ struct MpegDecoder {
     s32 concealmentMotionVectors; // 0x180
     s32 repeatFirstField;   // 0x184
     s32 progressiveFrame;   // 0x188
-    s32 centreHorizontal[3]; // 0x18C: the picture display extension's offsets (ReadPictureDisplayExtension)
-    s32 centreVertical[3];  // 0x198
+    s32 centerHorizontal[3]; // 0x18C: the picture display extension's offsets (ReadPictureDisplayExtension)
+    s32 centerVertical[3];  // 0x198
     s32 closedGop;          // 0x1A4
     s32 brokenLink;         // 0x1A8
     s32 pictureOrder;       // 0x1AC
     s32 dcReset;            // 0x1B0
-    s32 quantiserScale;     // 0x1B4
+    s32 quantizerScale;     // 0x1B4
     MpegPicture* pictures[12]; // 0x1B8
     MpegPicture views[9];   // 0x1E8
     MpegMacroblock macroblock[2]; // 0x590

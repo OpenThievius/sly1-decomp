@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: US's DrawBinocucomRim with the colour phase at 0x598, on PAL's screen (the bottom edge's
+// PAL: US's DrawBinocucomRim with the color phase at 0x598, on PAL's screen (the bottom edge's
 // ends at y 256.6).
 
 void DrawBinocucomRim(PalBinocucomScreen* self, PacketWriter* gs)
@@ -10,7 +10,7 @@ void DrawBinocucomRim(PalBinocucomScreen* self, PacketWriter* gs)
     BinocucomColor edgeColor;
     f32 stepWidth = 1.0f / 24.0f;
     f32 t;
-    // Three colours from the dark blue to the blue, a quarter turn apart along the colour wave.
+    // Three colors from the dark blue to the blue, a quarter turn apart along the color wave.
     t = 0.5f - Cosine(self->colorPhase) * 0.5f;
     outerColor = BinocucomColor::Blend(g_binocucomDarkBlue, g_binocucomBlue, t);
     t = 0.5f - Cosine(self->colorPhase + PI / 2.0f) * 0.5f;
@@ -20,7 +20,7 @@ void DrawBinocucomRim(PalBinocucomScreen* self, PacketWriter* gs)
     s32 i;
     f32 u;
 
-    // The inner strips, from each notched edge 4 toward the centre (the edges end at y 80 and
+    // The inner strips, from each notched edge 4 toward the center (the edges end at y 80 and
     // 256.6), edgeColor to middleColor.
     BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_ANTIALIAS, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
 
@@ -68,7 +68,7 @@ void DrawBinocucomRim(PalBinocucomScreen* self, PacketWriter* gs)
     AddGifRgbaEntry(gs, *(u32*)&middleColor);
     AddGifXyzfEntry(gs, PalScreenToGs::X(SCREEN_WIDTH), PalScreenToGs::Y(252.61017f), 0, 0);
 
-    // The outer strips, the next 4 toward the centre, middleColor to outerColor.
+    // The outer strips, the next 4 toward the center, middleColor to outerColor.
     AddGifRgbaEntry(gs, *(u32*)&middleColor);
     AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(84.0f), 0, 0);
     AddGifRgbaEntry(gs, *(u32*)&outerColor);

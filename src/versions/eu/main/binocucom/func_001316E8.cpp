@@ -8,7 +8,7 @@ f32 SumTextWidth(PalTextReader* reader);
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 
-// The full-screen layout the compass points are drawn in: the screen's size, a colour written into
+// The full-screen layout the compass points are drawn in: the screen's size, a color written into
 // a four-word buffer and passed by the buffer's address, and the other words cleared.
 struct CompassStripLayout {
     static s32* Words(Quad4& q)
@@ -73,9 +73,9 @@ void DrawBinocucomCompass(PalBinocucomScreen* self, PacketWriter* gs)
         AddGifXyzfEntry(gs, tickRight, bottomY, 0, 0);
     }
 
-    // The faced compass point and its neighbours, each centred in its slot, sliding with the
+    // The faced compass point and its neighbors, each centered in its slot, sliding with the
     // heading (US's comment).
-    s32 grey = 0xFF808080;
+    s32 gray = 0xFF808080;
     f32 leftShare = 0.5f;
     f32 labelTop = 6.0f;
     f32 heading = WrapModulo(g_camera->targetController.yaw + PI / 8.0f, 2.0f * PI);
@@ -99,9 +99,9 @@ void DrawBinocucomCompass(PalBinocucomScreen* self, PacketWriter* gs)
     f32 previousX = (SCREEN_CENTER_X - slotWidth) - (slide - previousMargin);
     f32 nextX = (slotWidth + SCREEN_CENTER_X) - (slide - nextMargin);
 
-    CompassStripLayout::Reset(&layout, grey);
+    CompassStripLayout::Reset(&layout, gray);
 
-    // The neighbours in blue.
+    // The neighbors in blue.
     layout.h = (f32)self->compassFont->height * self->compassFont->sy;
     layout.w = g_binocucomCompassLabelWidth;
     *(BinocucomColor*)&layout.color = BinocucomColor(g_binocucomBlue);

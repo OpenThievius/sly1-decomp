@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: US's DrawBinocucomReticle with the state, colour phase and reticle palette at 0x570, 0x598
+// PAL: US's DrawBinocucomReticle with the state, color phase and reticle palette at 0x570, 0x598
 // and 0x5AC, on PAL's screen (its drawing rectangle lines 4 to 190, the full field 256 lines).
 void GetBinocucomReticleCenter(PalBinocucomScreen* self, f32* x, f32* y);
 
@@ -17,13 +17,13 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
     f32 tickX;
     f32 tickY;
 
-    // Colour only, the drawing rectangle PAL's lines 4 to 190.
+    // Color only, the drawing rectangle PAL's lines 4 to 190.
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRegisterWrite(gs, GS_SCISSOR_1, GS_SCISSOR(0, 639, 4, 190));
 
-    // The colour wave turns faster while the right stick is pushed up or down (backward when down).
+    // The color wave turns faster while the right stick is pushed up or down (backward when down).
     pad = (g_padRouting & PAD_ROUTING_HUD) ? &g_padRecord : &g_blankPadRecord;
     phaseSpeed = 3.0f;
     if (0.0f < pad->secondStickY) {
@@ -33,13 +33,13 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
     }
     self->colorPhase = WrapAngle(self->colorPhase + g_frameDt * phaseSpeed);
 
-    // The reticle palette's two colours, alpha 0x30 to 0x48 as the camera zooms in: blue (grey and
+    // The reticle palette's two colors, alpha 0x30 to 0x48 as the camera zooms in: blue (gray and
     // white on the turret sight), yellow or red.
     alpha = (s32)(g_camera->targetController.zoomFraction * 24.999f) + 0x30;
     switch (self->reticlePalette) {
     case 0:
         if (self->state == BINOCUCOM_STATE_TURRET_SIGHT) {
-            BinocucomColor color = g_binocucomReticleLightGrey;
+            BinocucomColor color = g_binocucomReticleLightGray;
             color.a = alpha;
             darkColor = color;
             color = g_binocucomReticleWhite;
@@ -79,7 +79,7 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
     scale = g_camera->targetController.zoomFraction + 1.0f;
 
     {
-        // A colour of the wave is the blend from the dark colour to the bright one by
+        // A color of the wave is the blend from the dark color to the bright one by
         // (1 - cos) / 2, the wave 256 long (512 for the side ticks).
         f32 stepWidth = 1.0f / 24.0f;
         f32 wavelength = 256.0f;
@@ -94,7 +94,7 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
         s32 i;
 
         // The upper bracket: a strip 70 wide (scaled) along the reticle's notched edge above the
-        // centre, 5 thick, its outer side in one colour of the wave and its inner side in
+        // center, 5 thick, its outer side in one color of the wave and its inner side in
         // another. Its ends sit at the edge's value at the sides, -8.
         BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2, GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
 
@@ -120,7 +120,7 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
         AddGifRgbaEntry(gs, *(u32*)&innerColor);
         AddGifXyzfEntry(gs, PalScreenToGs::X(right), PalScreenToGs::Y(centerY + scale * -4.0f), 0, 0);
 
-        // The lower bracket, the upper one mirrored below the centre.
+        // The lower bracket, the upper one mirrored below the center.
         AddGifRgbaEntry(gs, *(u32*)&outerColor);
         AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(left), PalScreenToGs::Y(centerY - scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&innerColor);
@@ -143,7 +143,7 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
         AddGifRgbaEntry(gs, *(u32*)&innerColor);
         AddGifXyzfEntry(gs, PalScreenToGs::X(right), PalScreenToGs::Y(centerY - scale * -4.0f), 0, 0);
 
-        // The tick strokes, small sprites (scaled) each in the wave's colour at its place: 64
+        // The tick strokes, small sprites (scaled) each in the wave's color at its place: 64
         // pairs 2 by 10, from 41 out to either side every 8, then 32 pairs 10 by 2, from 24 up
         // and down every 8.
         if (self->state != BINOCUCOM_STATE_TURRET_SIGHT) {
@@ -159,7 +159,7 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
                 y = centerY + scale * tickY;
                 BinocucomColor color = BinocucomColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
                 AddGifRgbaEntry(gs, *(u32*)&color);
-                // Right of the centre, then its mirror to the left.
+                // Right of the center, then its mirror to the left.
                 AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(x), PalScreenToGs::Y(y), 0, 0);
                 AddGifXyzfEntry(gs, PalScreenToGs::X(x + scale * 2.0f), PalScreenToGs::Y(y + scale * 10.0f), 0, 0);
                 y = centerY + scale * tickY;
@@ -178,7 +178,7 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
                 y = centerY + scale * tickY;
                 BinocucomColor color = BinocucomColor::Blend(darkColor, brightColor, 0.5f - wave * 0.5f);
                 AddGifRgbaEntry(gs, *(u32*)&color);
-                // Below the centre, then its mirror above.
+                // Below the center, then its mirror above.
                 AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(x), PalScreenToGs::Y(y), 0, 0);
                 AddGifXyzfEntry(gs, PalScreenToGs::X(x + scale * 10.0f), PalScreenToGs::Y(y + scale * 2.0f), 0, 0);
                 y = centerY - scale * tickY;

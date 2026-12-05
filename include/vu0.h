@@ -205,7 +205,7 @@ struct Vu0 {
     // (ScalarAt reads the word through a cast pointer: no flag). ApplyLinkConstraint's twist rate
     // (self->f224->f94) is loaded before an earlier weight's store, as retail does. The slot's
     // address is taken here, not through Q, as Scalar's and ScalarAt's are: Q's reference left
-    // it in a pseudo that CSE handed to a later local given the same freed slot (a colour
+    // it in a pseudo that CSE handed to a later local given the same freed slot (a color
     // passed by address), which loop.c then moved out of the loop (DrawAngleSortedRing).
     // Computes: Scalar(f) with f read from memory: x = f, the other lanes not defined.
     static u128 ScalarAtValue(const f32 f)
@@ -1257,7 +1257,7 @@ struct Vu0 {
     // Computes: waits for the microprogram started before to end, sets $vi3 = firstSlot and $vi4 = count
     // (the group of lights the next run tests, an index into the light records in VU0 data memory and
     // their number), and returns $vi2, the mask the previous run left: bit (count-1-k) of that group's
-    // count is set when its light k reaches the sphere in $vf31 (x, y, z centre, w radius). The two
+    // count is set when its light k reaches the sphere in $vf31 (x, y, z center, w radius). The two
     // microprograms (0x60 for kind 1, 0x168 for kind 2) are not decompiled; a port reimplements the
     // test of a light of that kind against the sphere (src/main/main_loop.cpp, CollectLightsForSphere).
     static u32 NextLightGroup(u32 firstSlot, u32 count)

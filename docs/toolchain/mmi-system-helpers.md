@@ -28,7 +28,7 @@ shared helpers.
 
 - **The status bit in its own register.** Retail's `mfc0 s0, $12; and s0, s0, v0` is a variable
   given the register and then masked in place: `u32 enabled = ReadCop0Status(); enabled &=
-  0x10000;`; the mask written in the initialiser gives `mfc0 v1` and `and s0, v1, v0`.
+  0x10000;`; the mask written in the initializer gives `mfc0 v1` and `and s0, v1, v0`.
 - **Count is a doubleword.** Retail stores `mfc0`'s result with `sd` at once; mfc0
   sign-extends, so the helper's result is u64 (a u32 assigned to the u64 global adds the
   zero-extension).

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_text_reader.h"
 // Sets a text reader up on the text of an id (func_eu_001DDAB0): kind 1, the default font, the
-// plain flag and every colour 0xFF808080; then rewinds it.
+// plain flag and every color 0xFF808080; then rewinds it.
 const char* GetTextTableEntry(s32 id);
 void RewindTextReader(PalTextReader* self);
 

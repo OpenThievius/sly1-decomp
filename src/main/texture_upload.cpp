@@ -125,7 +125,7 @@ void BeginImageTransfer(u32 destBase, u32 destWidth, u32 pixelFormat, u64 width,
 }
 
 // Sets a palette's TEX0 fields: its base block in GS memory, the format of the images that use it
-// (4-bit indices for up to 16 colours, else 8-bit), a 32-bit palette of the first storage mode
+// (4-bit indices for up to 16 colors, else 8-bit), a 32-bit palette of the first storage mode
 // at entry 0, loaded whenever the register is written.
 void BuildPaletteTexRegister(PaletteRecord* self, u32 address)
 {
@@ -138,8 +138,8 @@ void BuildPaletteTexRegister(PaletteRecord* self, u32 address)
     bits->cld = 1;
 }
 
-// Starts uploading a palette to GS block address, as a 32-bit image 16 colours wide (8 for a
-// 16-colour one) with as many rows as its colours fill.
+// Starts uploading a palette to GS block address, as a 32-bit image 16 colors wide (8 for a
+// 16-color one) with as many rows as its colors fill.
 void StartPaletteUpload(PaletteRecord* palette, s32 address, void* writer)
 {
     s32 rowWidth = (palette->colorCount > 16) ? 16 : 8;
@@ -149,7 +149,7 @@ void StartPaletteUpload(PaletteRecord* palette, s32 address, void* writer)
 }
 
 // Fills the image record's TEX0 word: the base at address, the buffer width and pixel format from the
-// record, texture width and height as the log2 of its sizes, and the colour component bit set.
+// record, texture width and height as the log2 of its sizes, and the color component bit set.
 void BuildImageTexRegister(ImageRecord* self, u32 address)
 {
     GsTex0* bits = (GsTex0*)&self->texWord;

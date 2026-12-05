@@ -7,7 +7,7 @@ func_001F6940	Syscall0C	system call stub 0x0C; nothing in retail calls it, so th
 func_001F6950	AddInterruptHandler	system call stub 0x10, which installs a handler for an interrupt cause and returns its id; InitDisplay and InitRenderFrames install their handlers with it before EnableInterruptCause
 func_001F6960	RemoveInterruptHandler	system call stub 0x11; the GS reset func_00201A18 removes a handler by cause and id with it before DisableInterruptCause
 func_001F6970	AddDmaHandler	system call stub 0x12 with a cause, handler and argument; InitCommandChannel installs its DMA-channel 5 handler func_001FA6B0 with it
-func_001F6980	AddDmaHandlerAlt	system call stub 0x12 again, a second entry the library keeps for the same call; the MPEG library's colour-conversion set-ups (func_00211090, func_00211348) install their channel 3 and 4 handlers with it
+func_001F6980	AddDmaHandlerAlt	system call stub 0x12 again, a second entry the library keeps for the same call; the MPEG library's color-conversion set-ups (func_00211090, func_00211348) install their channel 3 and 4 handlers with it
 func_001F6990	RemoveDmaHandler	system call stub 0x13; ShutDownCommandChannel removes its DMA-channel 5 handler with it
 func_001F69A0	EnableInterruptCauseSyscall	system call stub 0x14; only the wrapper EnableInterruptCause calls it
 func_001F69B0	DisableInterruptCauseSyscall	system call stub 0x15; only the wrapper DisableInterruptCause calls it
@@ -69,5 +69,5 @@ func_001F6D20	QueryMemorySize	system call stub 0x7F; the TLB set-up func_001FA9C
 func_001F6D30	SetUpTlbSyscall	system call stub 0x82; SetUpTlbForMemory calls it instead of the C TLB set-up when QueryMemorySize does not report 0x2000000
 func_001F6D40	DisableInterruptCause	runs DisableInterruptCauseSyscall (0x15) on a cause, between DisableInterrupts and EnableInterrupts when the status register's bit 16 is set; the GS reset func_00201A18 calls it
 func_001F6DA8	EnableInterruptCause	runs EnableInterruptCauseSyscall (0x14) on a cause the same way; InitDisplay and InitRenderFrames call it after AddInterruptHandler
-func_001F6E10	DisableDmaInterrupt	runs DisableDmaInterruptSyscall (0x17) on a channel the same way; ShutDownCommandChannel and the colour conversion's set-ups call it
-func_001F6E78	EnableDmaInterrupt	runs EnableDmaInterruptSyscall (0x16) on a channel the same way; InitCommandChannel and the colour conversion's set-ups call it
+func_001F6E10	DisableDmaInterrupt	runs DisableDmaInterruptSyscall (0x17) on a channel the same way; ShutDownCommandChannel and the color conversion's set-ups call it
+func_001F6E78	EnableDmaInterrupt	runs EnableDmaInterruptSyscall (0x16) on a channel the same way; InitCommandChannel and the color conversion's set-ups call it

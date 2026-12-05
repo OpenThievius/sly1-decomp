@@ -75,7 +75,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
         UnprojectCameraPoint(g_camera, &screen.x, &world);
     }
     // Turn it toward a point beside the camera (moved by the arc's stick in a conversation, by the
-    // square of the stick for a fine touch near the centre), or place it in the special object's frame
+    // square of the stick for a fine touch near the center), or place it in the special object's frame
     {
         f32 side = 150.0f;
         f32 height = 20.0f;

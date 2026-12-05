@@ -8,7 +8,7 @@
 
 /* What a double taken apart holds, in libgcc fp-bit's order (as soft_float_single.c's FloatClass). */
 enum DoubleClass {
-    DOUBLE_CLASS_SNAN = 0,     /* signalling NaN */
+    DOUBLE_CLASS_SNAN = 0,     /* signaling NaN */
     DOUBLE_CLASS_QNAN = 1,     /* quiet NaN */
     DOUBLE_CLASS_ZERO = 2,     /* zero (denormals are read as zero) */
     DOUBLE_CLASS_NUMBER = 3,   /* finite, non-zero */
@@ -215,7 +215,7 @@ Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* result)
             aFraction = 0;
         }
     }
-    /* Opposite signs subtract (the result normalised back up); the same signs add. */
+    /* Opposite signs subtract (the result normalized back up); the same signs add. */
     if (a->sign != b->sign) {
         if (a->sign) difference = -aFraction + bFraction;
         else difference = aFraction - bFraction;
@@ -275,7 +275,7 @@ u64 SubtractDoubles(u64 aBits, u64 bBits)
 
 /* Multiplies two unpacked doubles (the soft-float multiply core): NaN and infinity/zero cases
  * first (infinity times zero gives the NaN record g_invalidOperationNan), then the 64-bit fractions through
- * four 32-bit partial products, the exponents added and the result renormalised and rounded to
+ * four 32-bit partial products, the exponents added and the result renormalized and rounded to
  * nearest even. */
 static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* result)
 {
@@ -339,7 +339,7 @@ static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* result)
     sumHigh += ((middle >> 32) & 0xFFFFFFFF) + prodHiHi;
     high = sumHigh;
     low = sumLow;
-    /* Normalise the high half (the low half's bits shifted in and out), then round to nearest
+    /* Normalize the high half (the low half's bits shifted in and out), then round to nearest
      * even on the 8 guard bits, the low half breaking a tie. */
     result->exponent = a->exponent + b->exponent;
     result->sign = a->sign != b->sign;
@@ -522,7 +522,7 @@ s32 CompareDoubles(u64 aBits, u64 bBits)
     return CompareUnpackedDoubles(&a, &b);
 }
 
-/* Builds a double from a signed 32-bit integer: sign, normalised magnitude and exponent, then
+/* Builds a double from a signed 32-bit integer: sign, normalized magnitude and exponent, then
  * PackDouble. */
 u64 ConvertS32ToDouble(s32 value)
 {
@@ -546,7 +546,7 @@ u64 ConvertS32ToDouble(s32 value)
         } else {
             parts.fraction.ll = value;
         }
-        /* Normalise the magnitude to the fraction's top bit. */
+        /* Normalize the magnitude to the fraction's top bit. */
         fraction = parts.fraction.ll;
         if (fraction < DOUBLE_IMPLICIT_BIT) {
             exponent = parts.exponent;

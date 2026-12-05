@@ -48,7 +48,7 @@ void ClearKeyId(KeyId* keyId)
 
 // Sets up the main heap: the front, permanent and back cursors all start at the end of the loaded
 // image (16-aligned) or at the 32 MB top, the back-mark stack is emptied and the heap lock is
-// initialised.
+// initialized.
 void InitHeap(void)
 {
     g_heapStart = (s32)g_imageEnd & -HEAP_ALIGNMENT;

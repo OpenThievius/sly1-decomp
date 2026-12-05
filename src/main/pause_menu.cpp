@@ -194,7 +194,7 @@ void SetPauseMenuPage(PauseMenu* self, s32 page);
 void ActivatePauseMenuSelection(PauseMenu* self);
 void CancelPauseMenuPage(PauseMenu* self);
 
-// Places a text box: position, size, colour, the given horizontal alignment and top alignment.
+// Places a text box: position, size, color, the given horizontal alignment and top alignment.
 struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32 h, s32 color, s32 horizontalAlign)
 {
     out->Pos(x, y);
@@ -215,7 +215,7 @@ struct DrawBoxWithFont { static void Do(FrameStyle* style, TextBoxLayout* out, P
     }
 } };
 
-// Steps one colour channel from a to b by t, rounding so that t = 1 reaches b exactly.
+// Steps one color channel from a to b by t, rounding so that t = 1 reaches b exactly.
 struct LerpChannel { static s32 Do(s32 a, s32 b, f32 t)
 {
     if (a == b) {
@@ -227,7 +227,7 @@ struct LerpChannel { static s32 Do(s32 a, s32 b, f32 t)
     return b + (s32)((1.0f - t) * ((f32)a + 0.999f - (f32)b));
 } };
 
-// Blends two colours channel by channel (LerpChannel).
+// Blends two colors channel by channel (LerpChannel).
 struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 {
     Rgba4 r;
@@ -251,7 +251,7 @@ struct LerpColor { static void Do(Rgba4* out, Rgba4 a, Rgba4 b, f32 t)
 #define LOAD_BAR_TOP (TruncateFloat(LOAD_BAR_ROW) * LOAD_BAR_ROW_SCALE)
 
 // The file's .data, from 0x269CD8, and the strings of its menus, which open its .rodata. The
-// style (ConstructMenuBoxStyle, the static initialiser, builds it) and the buffers the menus'
+// style (ConstructMenuBoxStyle, the static initializer, builds it) and the buffers the menus'
 // labels are written into at run time are zeros until then.
 s32 g_pauseMenuCandidates[8] = { 3, 18, 19, 20, 4, 5, 21, 9 };
 s32 g_yesNoItems[2] = { 0, 1 };
@@ -384,7 +384,7 @@ f32 g_screenAdjustY = 0;
 f32 g_screenAdjustSavedX = 0;
 f32 g_screenAdjustSavedY = 0;
 
-// Sets up the loading bar: its colour and the three colours of the part still to load (by how
+// Sets up the loading bar: its color and the three colors of the part still to load (by how
 // long the count has stalled), and an idle state.
 LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2)
 {
@@ -441,7 +441,7 @@ void EndLoadProgress(LoadProgress* progress)
 }
 
 // Draws the loading bar near the bottom of the screen straight to both frame buffers: the part
-// loaded in the bar colour, the rest in the colour of the current stall count (0, 1, 2 or more).
+// loaded in the bar color, the rest in the color of the current stall count (0, 1, 2 or more).
 void DrawLoadProgressBar(LoadProgress* progress)
 {
     BarPacket packet;
@@ -1234,11 +1234,11 @@ void HidePauseMenu(PauseMenu* self)
     HideScreenElement(self);
 }
 
-// The colours of the menu (an alpha of the menu's fade is added to each).
-#define PAUSE_MENU_TITLE_GREY 0x7F          // the title
-#define PAUSE_MENU_ITEM_GREY 0x5F           // the items not under the cursor
-#define PAUSE_MENU_CURSOR_GREY 0x6F         // the cursor's red and green; its blue pulses from 0x2F up by 64
-#define PAUSE_MENU_WAIT_GREY 0x6F           // the grey a page without choices pulses the box toward
+// The colors of the menu (an alpha of the menu's fade is added to each).
+#define PAUSE_MENU_TITLE_GRAY 0x7F          // the title
+#define PAUSE_MENU_ITEM_GRAY 0x5F           // the items not under the cursor
+#define PAUSE_MENU_CURSOR_GRAY 0x6F         // the cursor's red and green; its blue pulses from 0x2F up by 64
+#define PAUSE_MENU_WAIT_GRAY 0x6F           // the gray a page without choices pulses the box toward
 #define PAUSE_MENU_PULSE_RATE 10.0f         // the pulse's angular speed, in radians a second
 #define PAUSE_MENU_CURSOR_GROWTH 0.1f       // how much larger the cursor's item is at the pulse's low
 
@@ -1254,7 +1254,7 @@ struct PauseMenuLineHeight { template <class F> static f32 Of(F* font)
     return (f32)font->height * font->sy;
 } };
 
-// Slot 9 (draw): the box, grown from its centre by the slide, the title, the items (the cursor's
+// Slot 9 (draw): the box, grown from its center by the slide, the title, the items (the cursor's
 // pulsing and slightly larger) and a rule under the title.
 void DrawPauseMenu(PauseMenu* self)
 {
@@ -1274,7 +1274,7 @@ void DrawPauseMenu(PauseMenu* self)
     if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         return;
     }
-    // The box at the slide's blend: from a point at its centre to its full size.
+    // The box at the slide's blend: from a point at its center to its full size.
     {
         f32 fullWidth = self->w;
         f32 fullHeight = self->h;
@@ -1296,7 +1296,7 @@ void DrawPauseMenu(PauseMenu* self)
     }
     self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->fade * 255.0f);
-    // The box, pulsing toward grey on pages without choices (the "please wait" pages).
+    // The box, pulsing toward gray on pages without choices (the "please wait" pages).
     if (self->frame != 0) {
         TextBoxLayout layout;
         s32 backColor = 0xFF808080;
@@ -1317,35 +1317,35 @@ void DrawPauseMenu(PauseMenu* self)
         }
         if (menu->count == 0) {
             FrameStyle* frame = self->frame;
-            Rgba4 waitGrey;
-            waitGrey.r = PAUSE_MENU_WAIT_GREY;
-            waitGrey.g = PAUSE_MENU_WAIT_GREY;
-            waitGrey.b = PAUSE_MENU_WAIT_GREY;
-            waitGrey.a = alpha;
+            Rgba4 waitGray;
+            waitGray.r = PAUSE_MENU_WAIT_GRAY;
+            waitGray.g = PAUSE_MENU_WAIT_GRAY;
+            waitGray.b = PAUSE_MENU_WAIT_GRAY;
+            waitGray.a = alpha;
             Rgba4 pulsed;
-            LerpColor::Do(&pulsed, *(Rgba4*)&frame->color, waitGrey, pulse * pulse);
+            LerpColor::Do(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
             *(Rgba4*)&frame->color = pulsed;
         }
         DrawBoxWithFont::Do(self->frame, &layout, &g_gsPacketWriter);
         *(Rgba4*)&self->frame->color = savedColor;
     }
-    // The title, centred at the top; the items start under it.
+    // The title, centered at the top; the items start under it.
     if (menu->title != 0) {
         TextBoxLayout layout;
         Rgba4 titleColor;
         f32 scale = menu->titleScale * self->blend;
         PushFontScale(self->font, scale, scale);
         TextReader reader(menu->title, self->font);
-        titleColor.r = PAUSE_MENU_TITLE_GREY;
-        titleColor.g = PAUSE_MENU_TITLE_GREY;
-        titleColor.b = PAUSE_MENU_TITLE_GREY;
+        titleColor.r = PAUSE_MENU_TITLE_GRAY;
+        titleColor.g = PAUSE_MENU_TITLE_GRAY;
+        titleColor.b = PAUSE_MENU_TITLE_GRAY;
         titleColor.a = alpha;
         SetupLayout::Do(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, TEXT_ALIGN_CENTER);
         DrawAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         boxY += MeasureTextHeight(&reader, 500.0f);
         PopFontScale(self->font);
     }
-    // The items: a horizontal row is centred as a whole (two spaces between items), a column item
+    // The items: a horizontal row is centered as a whole (two spaces between items), a column item
     // by item. boxY is now the top of the current item.
     ruleY = boxY + -1.0f;
     {
@@ -1372,22 +1372,22 @@ void DrawPauseMenu(PauseMenu* self)
         f32 grownHeight;
         if (i == self->cursor) {
             Rgba4 c;
-            c.r = PAUSE_MENU_CURSOR_GREY;
-            c.g = PAUSE_MENU_CURSOR_GREY;
+            c.r = PAUSE_MENU_CURSOR_GRAY;
+            c.g = PAUSE_MENU_CURSOR_GRAY;
             c.b = (s32)(pulse * 64.0f) + 0x2F;
             c.a = alpha;
             itemColor = c;
             grow = (1.0f - pulse) * PAUSE_MENU_CURSOR_GROWTH + 1.0f;
         } else {
             Rgba4 c;
-            c.r = PAUSE_MENU_ITEM_GREY;
-            c.g = PAUSE_MENU_ITEM_GREY;
-            c.b = PAUSE_MENU_ITEM_GREY;
+            c.r = PAUSE_MENU_ITEM_GRAY;
+            c.g = PAUSE_MENU_ITEM_GRAY;
+            c.b = PAUSE_MENU_ITEM_GRAY;
             c.a = alpha;
             itemColor = c;
             grow = 1.0f;
         }
-        // The label's width at the items' scale places it; grown, it stays centred on that place.
+        // The label's width at the items' scale places it; grown, it stays centered on that place.
         label = GetMenuChoiceLabel(menu->items[i]);
         {
             TextReader reader(label, self->font);
@@ -1414,7 +1414,7 @@ void DrawPauseMenu(PauseMenu* self)
         }
     }
     PopFontScale(self->font);
-    // The rule between the title and the choices, across the box, in the menu style's colour.
+    // The rule between the title and the choices, across the box, in the menu style's color.
     if (menu->title != 0 && menu->count != 0) {
         Rgba4 ruleColor = *(Rgba4*)&g_pauseMenuBoxStyle.color;
         ruleColor.a = alpha;
@@ -1789,7 +1789,7 @@ void CancelPauseMenuPage(PauseMenu* self)
     }
 }
 
-// The style above is built by the file's static initialiser (ConstructMenuBoxStyle), and its
+// The style above is built by the file's static initializer (ConstructMenuBoxStyle), and its
 // startup entry (ConstructMenuBoxStyleAtStartup) follows the 16 bytes left of two layout setters
 // this file wrote out after it.
 LINKER_REMNANT_AFTER_INIT(func_001963A8);

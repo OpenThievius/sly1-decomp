@@ -457,7 +457,7 @@ D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields 
 D_00248D10	g_unitYVector	constant quad (0,1,0,0) copied into object axis fields and listed as an axis in the table in collider.cpp
 D_00248D20	g_unitZVector	constant quad (0,0,1,0) used as the rotation axis of the heading matrix (BuildTurningColliderHeadingMatrix) and copied into direction fields
 D_00248D30	g_zeroVector	all-zero quad: the default velocity and spin (SetPlacedObjectVelocity/Spin in pose_source.cpp, ComputeObjectSteeringHeading when an attachment is absent), and the camera fallbacks in pose_source.cpp
-D_00248D40	g_unitScale	quad (1,1,1,0): the scale BuildScaledTransformMatrix gets in placed_object.cpp, and the factor the bounding box corners are made with (centre -/+ radius, pickup.cpp; camera.cpp's corner shift)
+D_00248D40	g_unitScale	quad (1,1,1,0): the scale BuildScaledTransformMatrix gets in placed_object.cpp, and the factor the bounding box corners are made with (center -/+ radius, pickup.cpp; camera.cpp's corner shift)
 D_00248D50	g_colliderBoundsStartMin	(F32_MAX, F32_MAX, F32_MAX, 0): UpdateColliderBounds (func_001B8540) starts the minimum corner of the parts' bounds from it
 D_00248D60	g_colliderBoundsStartMax	its first four words (-F32_MAX three times, 0): UpdateColliderBounds (func_001B8540) starts the maximum corner of the parts' bounds from them; the four words after are not read
 D_00248D80	g_createScriptObjectCopyArgKinds	argument-kind list the script host function CreateScriptObjectCopy hands to StoreScriptArguments (object_host_functions.cpp); also read by SetScriptFollowObjects
@@ -518,8 +518,8 @@ D_002495C0	g_bankLoadFailureMessages	the failure texts (RPC call failed, load in
 D_002497D8	g_iopBufferFullMessage	"BUFFER %d FULL(%d)! Sound stalled..." printed by QueueIopCommand with the buffer index and its first word
 D_00249838	g_iopContinueMessage	"continueing (%d)." printed by QueueIopCommand with the loop counter
 D_00249CE0	g_characterFormat	"%c" format DrawBinocucomZoomGaugeAndLabels prints the stick glyphs 0x28 and 0x29 with (FormatToString)
-D_00249CE8	g_moveLabel	the text "Move" DrawBinocucomZoomGaugeAndLabels draws in state 1 left of the centre, at 320 - g_binocucomStickLabelOffset[0], beside the left stick's glyph (the left stick pans the Binocucom)
-D_00249CF0	g_zoomLabel	the text "Zoom" DrawBinocucomZoomGaugeAndLabels draws in state 1 right of the centre, at 320 + g_binocucomStickLabelOffset[0], beside the right stick's glyph (the right stick zooms)
+D_00249CE8	g_moveLabel	the text "Move" DrawBinocucomZoomGaugeAndLabels draws in state 1 left of the center, at 320 - g_binocucomStickLabelOffset[0], beside the left stick's glyph (the left stick pans the Binocucom)
+D_00249CF0	g_zoomLabel	the text "Zoom" DrawBinocucomZoomGaugeAndLabels draws in state 1 right of the center, at 320 + g_binocucomStickLabelOffset[0], beside the right stick's glyph (the right stick zooms)
 D_00249D00	g_binocucomAimActiveRamp	RampProfile (80, 50, 0.5) HandleBinocucomPad (state 1) eases the reticle's aim with toward the sticks while their magnitudes sum above 0.0001 (ApproachPointWithRamp)
 D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomPad eases the reticle's aim back with while the sticks are at rest
 D_00249D80	g_baseReaderMethods	the GCC vtable of the memory reader's base class, its entry 1 being ReadNothing; nothing builds that class, the memory reader's own table is g_memoryReaderMethods
@@ -714,22 +714,22 @@ D_00260EC0	g_defaultRotationRamp	the rotation ramp PlacedObject starts with (rot
 D_00260ED0	g_fadeRampProfile	three-float profile (2.0, 0, 0.1) passed to ApproachValueWithRamp for the fade value in pause_menu.cpp:1129
 D_00260EE0	g_steeringHeadingCurve	the coefficients (-50, 4, 0) ComputeObjectSteeringHeading uses when p1 is null: evaluated at the distance as a + len*(b + len*c)
 D_00260EF0	g_steeringHeadingLimits	the range (0, 400) ComputeObjectSteeringHeading clamps that curve's value to when p3 is null
-D_00260F00	g_colorPresets	the 64-byte colour records SetColorPreset copies over an object's colour record by index
-D_00261000	g_defaultColorRecord	the 64-byte colour record EnsureColorRecord copies into a new record
+D_00260F00	g_colorPresets	the 64-byte color records SetColorPreset copies over an object's color record by index
+D_00261000	g_defaultColorRecord	the 64-byte color record EnsureColorRecord copies into a new record
 D_00261080	g_checksumMismatch	written with 1 by UpdateCodeChecksum when the finished sum is nonzero; no other reader in src
-D_00261090	g_binocucomStickLabelOffset	x distance from the screen centre (320) of the Binocucom's Move and Zoom labels (first word, 75; DrawBinocucomZoomGaugeAndLabels)
+D_00261090	g_binocucomStickLabelOffset	x distance from the screen center (320) of the Binocucom's Move and Zoom labels (first word, 75; DrawBinocucomZoomGaugeAndLabels)
 D_002610A0	g_binocucomTopEdgeParabola	the parabola (80, -288, 288) InitNotchedEdge gets for g_binocucomTopEdge: the Binocucom's top edge, 8 at the middle and 80 at the screen's sides
 D_002610B0	g_binocucomBottomEdgeParabola	the parabola (280.8, 376, -376) InitNotchedEdge gets for g_binocucomBottomEdge: the Binocucom's bottom edge (PAL 256.6)
 D_002610C0	g_binocucomReticleParabola	the parabola (-8, -40, 40) InitNotchedEdge gets for g_binocucomReticleEdge: the reticle's brackets, scaled with the zoom
 D_002610D0	g_binocucomMaskColor	black (alpha 0x80; 0x60 in the packet) the darkened bands above and below the Binocucom's eyepieces are drawn in (SetupBinocucomScreen)
-D_002610D8	g_binocucomBlue	the Binocucom's blue (0x00, 0x52, 0x7E): the rim's and the reticle's light end (DrawBinocucomRim, DrawBinocucomReticle palette 0), the compass's side labels, the zoom gauge's lit bands, and the colour WriteArcTickVertices blends the portrait windows' ticks from toward g_binocucomDarkBlue
-D_002610E0	g_binocucomDarkBlue	the Binocucom's dark blue (0x19, 0x1E, 0x6E): the rim's and the reticle's dark end, the compass's ticks, the zoom gauge's unlit bands, and the colour WriteArcTickVertices blends toward as the fade weight goes to 1
+D_002610D8	g_binocucomBlue	the Binocucom's blue (0x00, 0x52, 0x7E): the rim's and the reticle's light end (DrawBinocucomRim, DrawBinocucomReticle palette 0), the compass's side labels, the zoom gauge's lit bands, and the color WriteArcTickVertices blends the portrait windows' ticks from toward g_binocucomDarkBlue
+D_002610E0	g_binocucomDarkBlue	the Binocucom's dark blue (0x19, 0x1E, 0x6E): the rim's and the reticle's dark end, the compass's ticks, the zoom gauge's unlit bands, and the color WriteArcTickVertices blends toward as the fade weight goes to 1
 D_002610E8	g_binocucomReticleOrange	orange, the light end of the reticle's palette 2 (DrawBinocucomReticle), set when the sight aims at an object of kind 0xE or 7
 D_002610F0	g_binocucomReticleDarkRed	dark red, the dark end of the reticle's palette 2
 D_002610F8	g_binocucomReticleYellow	bright yellow, the light end of the reticle's palette 1 (an object of kind 8, or one the collider is linked to)
 D_00261100	g_binocucomReticleDarkYellow	dark yellow, the dark end of the reticle's palette 1
 D_00261108	g_binocucomReticleWhite	white, the light end of the reticle's palette 0 in state 5 (the turret sight)
-D_00261110	g_binocucomReticleLightGrey	light grey (0xE6), the dark end of the reticle's palette 0 in state 5 (alpha set from the zoom)
+D_00261110	g_binocucomReticleLightGray	light gray (0xE6), the dark end of the reticle's palette 0 in state 5 (alpha set from the zoom)
 D_00261120	g_binocucomMarkerRewardMasks	the vault-reward masks SetBinocucomScreenOpen tests, by savedMarkersOn, with GetUsableVaultRewards before bringing the markers back (ReleaseBinocucomMarkers)
 D_00261128	g_binocucomCompassPoints	the eight compass points N NW W SW S SE E NE the Binocucom's compass prints and measures (indexed by the camera heading divided by pi/4)
 D_00261148	g_binocucomTextFrameStyle	the frame style (FrameStyle, '-', padding 2) the Binocucom screen keeps as its frame and draws around its text box in state 3
@@ -737,7 +737,7 @@ D_00261168	g_binocucomPointLabelStyle	the frame style (32, 16) each text point's
 D_00261184	g_pointLabelNearestScale	scale 1.0 the label of the text point nearest the focus point approaches (DrawBinocucomPointLabels)
 D_00261188	g_pointLabelOtherScale	scale 0.5 the other text points' labels approach
 D_00261190	g_pointLabelFocusPoint	screen point (0, 0.3) DrawBinocucomPointLabels measures each projected text point from; the nearest is the main label
-D_002611A0	g_pointLabelAlphaParabola	the parabola (1.5, -1.5) of a text point's screen distance from the centre that gives its label's alpha, limited to 0..1
+D_002611A0	g_pointLabelAlphaParabola	the parabola (1.5, -1.5) of a text point's screen distance from the center that gives its label's alpha, limited to 0..1
 D_002611B0	g_pointLabelAlphaRamp	RampProfile a label's alpha approaches its target with
 D_002611BC	g_pointLabelOtherAlpha	0.5 the alpha is multiplied by for the labels other than the main one
 D_002611C0	g_pointLabelScaleRamp	RampProfile a label's scale approaches its target with
@@ -748,7 +748,7 @@ D_002611D8	g_pointLabelLeaderOffsetX	x offset (-15) from the label's box of the 
 D_002611DC	g_pointLabelLeaderOffsetY	y offset (1) from the label's box of the leader line's end
 D_002611E0	g_binocucomArrowCornersX	x of the four corners of each of the four arrows (left, right, up, down) DrawBinocucomRewardOverlays draws, around x 320
 D_00261220	g_binocucomArrowCornersY	y of the four corners of each of the four arrows, around y 415.8
-D_00261260	g_binocucomArrowPulseRate	the rate (8) the clock is multiplied by in the cosine the arrows' colour pulses with
+D_00261260	g_binocucomArrowPulseRate	the rate (8) the clock is multiplied by in the cosine the arrows' color pulses with
 D_00261268	g_binocucomArrowGlowRamp	RampProfile each arrow's glow (arrowGlow) approaches 1 or 0 with, by arrowWanted
 D_00261274	g_binocucomMarkerInterval	0.25: the seconds that must pass since the last marker started (lastMarkerTime) before another may start (UpdateBinocucomMarkersOfKind)
 D_00261280	g_binocucomTopEdge	the NotchedEdge of the Binocucom's top edge, set up from g_binocucomTopEdgeParabola and evaluated at 24 steps across the screen (the darkened band, the rim)
@@ -790,7 +790,7 @@ D_00261890	g_cameraResetTarget	vector (0, 0, 0, 0): the point ResetCamera makes 
 D_002618A0	g_cameraDefaultFogNear	500.0: InitCamera stores it as f1F8, the fog near value SetCameraFogNear sets and ComputeCameraFogTerms reads
 D_002618A4	g_cameraDefaultFogFar	20000.0: InitCamera stores it as f1FC, the fog far value SetCameraFogFar sets
 D_002618A8	g_cameraDefaultFogStrength	0.5: InitCamera stores it as f200, the value SetCameraFogStrength sets (ComputeCameraFogTerms multiplies it by p)
-D_002618B0	g_cameraDefaultFogColor	packed colour word 0x80303030 InitCamera stores at +0x204, the fog colour (fogColor)
+D_002618B0	g_cameraDefaultFogColor	packed color word 0x80303030 InitCamera stores at +0x204, the fog color (fogColor)
 D_002618B8	g_cameraDefaultRamp	four floats (0.5, 0, 0.1, 10) InitCamera copies to +0x1D0, the ramp profile the test-yaw approach (ApproachValueClampingVelocity on testYaw) reads
 D_002618C8	g_cameraSwingDuration	0.5: for this many seconds after f218 UpdateCameraMatrices swings the view; also the divisor of the time fraction t
 D_002618CC	g_cameraSwingRate	50.0: UpdateCameraMatrices takes the sine of the time since f218 times this for the swing
@@ -894,7 +894,7 @@ D_00262250	g_fontEscapeKeys	the characters '0','2','1','3','4': func_0015C200 ma
 D_00262258	g_glyphUOffset	-8: the font draw adds it to the glyph's u (in 1/16 pixels) for both corners
 D_0026225C	g_glyphVOffset	-8: the font draw adds it to the glyph's v (in 1/16 pixels) for both corners
 D_00262260	g_fontCount	number of font records: set by func_001B2DF8 (anim_record.cpp) from ReadBufferedU16, which then allocates g_fontRecords with it; looped over in func_0015E5F0 (effect_spawner.cpp)
-D_00262264	g_fontRecords	array allocated with new for g_fontCount entries; func_0015D8A8 initialises each and registers it by id in g_fonts
+D_00262264	g_fontRecords	array allocated with new for g_fontCount entries; func_0015D8A8 initializes each and registers it by id in g_fonts
 D_00262268	g_fonts	five font pointers by id, filled by func_0015D8A8 and read by GetFontById
 D_0026227C	g_defaultFont	font GetFontById returns when an id has none; set from func_0015C1C0(0) and read by screen_element.cpp as the default font
 D_00262280	g_gsPacketWriter	writer DrawColoredCircle and DrawColoredTriangles emit GS packets into; BeginRenderFrame points it at the build frame's bufA (0x8000 bytes)
@@ -922,7 +922,7 @@ D_002623CC	g_previousEpisodeIndex	EnterLevel stores the episode being left here 
 D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id no level has
 D_002623D8	g_activeStateTriggerCounter	the counter SetStateTriggerState increments when a state trigger becomes active and releases when an active one is done; ResetGameSession clears it and the on/off object resets it on load
 D_002623DC	g_timerRateExponent	the exponent the best-time screen's timer rate is -2 to the power of (SetTimerRate(o, -Power(2, D_002623DC)) in UpdateBestTimeState and its sibling; game_progress.cpp defines it as 0)
-D_002623E0	g_defaultModelColor	0x80101010 RGBA word placed_object_model.cpp writes as the colour register value of its GIF packets (r|g<<8|b<<16|a<<24)
+D_002623E0	g_defaultModelColor	0x80101010 RGBA word placed_object_model.cpp writes as the color register value of its GIF packets (r|g<<8|b<<16|a<<24)
 D_002623E8	g_morphStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildMorphTargetPacket indexes by the header's count and writes before the data copy
 D_00262400	g_morphUnpackAddresses	offsets (-1, 0, 4, 8, 12, 0) BuildMorphTargetPacket indexes by the header's count as the first argument of CopyWordsToWriter
 D_00262418	g_stripStmasks	the same STMASK words BuildStripMeshPacket indexes by the header's count before ReserveVifUnpack
@@ -955,8 +955,8 @@ D_00262890	g_choiceSounds	the six ChoiceSound requests (0x20 bytes each) SetCurr
 D_00262950	g_defaultChoiceSound	the ChoiceSound SetCurrentObjectChoice and DrawMovieSelector use when there is no choice
 D_00262970	g_choiceSoundGap	minimum time between two choice sounds (compared with t - lastAt; lastAt is set to its negative at init)
 D_00262988	g_selectionCaptionFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitSelectionCaption stores as its frame
-D_002629A8	g_movieSelectorFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its colour
-D_002629C0	g_movieSelectorFrameColor	a label at g_movieSelectorFrame's colour (+0x18, FrameStyle::color); DrawMovieSelector passes its address for the title's underline
+D_002629A8	g_movieSelectorFrame	the frame style (FrameStyle, '-', padding 2 and 1) InitMovieSelector takes as its frame; DrawMovieSelector also draws the title's underline in its color
+D_002629C0	g_movieSelectorFrameColor	a label at g_movieSelectorFrame's color (+0x18, FrameStyle::color); DrawMovieSelector passes its address for the title's underline
 D_002629C8	g_currentTargetFollower	set by SetCurrentTargetFollower, cleared by ClearCurrentTargetFollower; FollowableObject messages and InitTargetFollower use it
 D_002629D0	g_targetFollowerLoadLinks	five-entry id table LoadTargetFollowerRecords (class 0x47 slot 10) loads
 D_00262A10	g_targetFollowerResolveLinks	two-entry table ResolveTargetFollowerLinks (class 0x47 slot 20) loads
@@ -984,10 +984,10 @@ D_00262C48	g_passwordMessageButtonCode	button-code record whose callback is Show
 D_00262C64	g_buttonCodeFlags	flag word the button-code callbacks SetButtonCodeFlags / DisableButtonCodes change; many callers test its bits
 D_00262C68	g_padRouting	the mask of which readers see g_padRecord rather than g_blankPadRecord (bits 1, 2 and 4, tested by the camera, the step sequence and others); UpdatePadRouting sets it
 D_00262C6C	g_padSelectFlags	the flags SetPadSelectFlags sets and ClearPadSelectFlags clears, from which UpdatePadRouting sets g_padRouting
-D_00262C70	g_padRecord	the pad record InitPadSystem initialises with InitPadRecord and readers pick when the selection bit is set
+D_00262C70	g_padRecord	the pad record InitPadSystem initializes with InitPadRecord and readers pick when the selection bit is set
 D_00262C84	g_padConnectionMode	a label inside g_padRecord at its connectionMode (+0x14, 3 once the controller is connected, SetPadConnectionState); InitPromptElement and UpdatePromptElement read it as a word of its own to choose between the start prompts and the no-controller text
 D_00262CEC	g_padSecondStickMagnitude	a label inside g_padRecord at its secondStickMagnitude (+0x7C, 0x68 after g_padConnectionMode at +0x14); DrawPauseMenu fades the paused page's menu by it (1 - it)
-D_00262D38	g_blankPadRecord	the second pad record, defined as zeros and never initialised; readers pick it when the selection bit is clear
+D_00262D38	g_blankPadRecord	the second pad record, defined as zeros and never initialized; readers pick it when the selection bit is clear
 D_00262DFC	g_buttonCodes	the head of the button-code list: AddButtonCode pushes onto it, AdvanceButtonCodes and RunCompletedButtonCode walk it
 D_00262E00	g_buttonCodeTimer	ButtonCodeTimer: its time is set one second ahead when a code completes (RunCompletedButtonCode) and AdvanceButtonCodes waits on it
 D_00262E10	g_player	singleton LoadPlayerCharacter (class 0x07 slot 10) stores itself in; SelectPowerUp and others read it
@@ -1032,7 +1032,7 @@ D_002637D0	g_spinTargetRateDefault	50: spinTargetRate as a float in the 0x13C ca
 D_002637D4	g_spinTargetRateSubState8	100: spinTargetRate as a float in the 0x13C case when subState is 8
 D_002637D8	g_motionLookaheadTime	the time step (0.1 s) TransformPointAtTime moves a point by and the divisor of the velocity estimate (player.cpp around 1415)
 D_002637DC	g_followPullRange	distance divisor (1000) clamped to 1 before the EvalCurve3 of the pull strength; also scales the turn input (player.cpp 1389, 1419)
-D_002637E0	g_followPullOffset	20: PosePlayerTargetPart sets the rig attachment's x and y to the horizontal motion of what the player rides (in the heading frame) normalised, times it, times the pull factor g of g_followPullCurve
+D_002637E0	g_followPullOffset	20: PosePlayerTargetPart sets the rig attachment's x and y to the horizontal motion of what the player rides (in the heading frame) normalized, times it, times the pull factor g of g_followPullCurve
 D_002637E4	g_followPullDrop	-7.5: the z of the same rig attachment offset is it times g (PosePlayerTargetPart)
 D_002637E8	g_followPullArmScale	{0.5, 0}: PosePlayerTargetPart with no cane mode gives the two arm attachments (armAttachmentA on armPartA, armAttachmentB on armPartB) the rig attachment offset times [0]
 D_002637F0	g_followPullCurve	EvalCurve3 curve of the clamped distance ratio, giving the pull factor g (player.cpp 1419)
@@ -1093,7 +1093,7 @@ D_00263C4C	g_jetpackLeanSmoothing	0.7: UpdateJetpack blends the new aim deltas w
 D_00263C50	g_jetpackButtonWindow	0.15 s: ControlJetpack calls the finishHit method (slot 80) while less than this time has passed since the 0x40 pad button was pressed (f6DC)
 D_00263C58	g_jetpackAimBoundsRamp	RampProfile ControlJetpack approaches the low and high bounds of the aim range with
 D_00263C68	g_jetpackAimSpeedRamp	RampProfile the aim speeds f6F4/f6F8 approach their targets with
-D_00263C78	g_jetpackAimMargin	{-1, 1}: low and high margin around the aim centre u or v that the aim position is clamped to
+D_00263C78	g_jetpackAimMargin	{-1, 1}: low and high margin around the aim center u or v that the aim position is clamped to
 D_00263C80	g_jetpackSteerRamp	RampProfile copied and scaled by the progress curve for the f704/f708 steering speeds
 D_00263C90	g_jetpackSteerLimits	{-1, 1}: bounds the steering positions f6FC/f700 are clamped to
 D_00263CA0	g_jetpackAimMapY	linear-to-quadratic map (0, -750, 0): turns the target's y into u and back into the aim position y
@@ -1106,7 +1106,7 @@ D_00263D00	g_jetpackTiltLimits	{0, 0.3}: ClampBetween bounds of the tilt angle
 D_00263D08	g_jetpackPartRotationRamp	RampProfile the two child parts' rotations approach their targets with (ApproachRotationWithRamp)
 D_00263D18	g_jetpackAimRotationRamp	RampProfile the aiming part's rotation approaches its target with
 D_00263D30	g_jetpackHurtTintFadeCurve	(1, 0, -0.75): ApplyJetpackHurtTint evaluates it at half the time since pulseFadeStart (0 in JETPACK_MODE_CHARM_HIT) and clamps to g_unitRange: the tint's fade
-D_00263D40	g_jetpackHurtTintPulseCurve	(0.7, 0.3, 0): ApplyJetpackHurtTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the colour toward 0x800000A0
+D_00263D40	g_jetpackHurtTintPulseCurve	(0.7, 0.3, 0): ApplyJetpackHurtTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the color toward 0x800000A0
 D_00263D58	g_clockwerkBossLinks	13-entry link table StartClockwerkBoss (class 0x4A) installs through func_00124DF8
 D_00263DF4	g_clockwerkBlendLookaheadTime	0.5: UpdateClockwerkBoss takes its frame's velocity this many seconds ahead (ComputeObjectFrameAtTime) for the flight and hover blend weights
 D_00263DF8	g_clockwerkFlyBlendSpeed	[inference] 1250: UpdateClockwerkBoss in CLOCKWERK_BOSS_MODE_FLY divides that velocity's local x by it, clamps to -1..1 and splits it into flightBlend items 0 (positive) and 2 (negative), item 1 taking the rest
@@ -1156,8 +1156,8 @@ D_00264060	g_upwardBoostRange	{-FLT_MAX, 682}: the clamp of g_upwardBoostCurve i
 D_00264070	g_upwardBoostUnitSlopeCurve	(682, 1, 0): ComputeUpwardBoostVelocityUnitSlope's quadratic of the velocity's z, clamped to g_upwardBoostUnitSlopeRange
 D_00264080	g_upwardBoostUnitSlopeRange	{-FLT_MAX, 682}: the clamp of g_upwardBoostUnitSlopeCurve in ComputeUpwardBoostVelocityUnitSlope
 D_00264088	g_pointObjects	the list head RegisterPointObject and UnregisterPointObject append to and unlink from for the 0x80 class (ClearPointObjectList empties it)
-D_00264098	g_triangleGroupGrey	the colour (0xBF, 0xBF, 0xBF, 0x7F) DrawTriangleGroups gives the groups of kinds 3 and 4
-D_002640A0	g_triangleGroupBlue	the colour (0x00, 0x87, 0xFF, 0x7F) DrawTriangleGroups gives the other groups
+D_00264098	g_triangleGroupGray	the color (0xBF, 0xBF, 0xBF, 0x7F) DrawTriangleGroups gives the groups of kinds 3 and 4
+D_002640A0	g_triangleGroupBlue	the color (0x00, 0x87, 0xFF, 0x7F) DrawTriangleGroups gives the other groups
 D_002640A4	g_coloredTriangleSet	the single object InitColoredTriangles (class 0x8E) stores itself in; func_001EFEE0 passes it to func_00180398 with its opacity and the teardown code clears it
 D_002640B0	g_modeWalkerLinks	the ten-entry ObjectLink table StartModeWalkerObject passes to ResolveObjectLinks
 D_00264128	g_walkerButtonPressWindow	0.15: the walker mode acts while g_gameTime - buttonPressTime is under it
@@ -1167,7 +1167,7 @@ D_00264140	g_modeWalkerSpringRampCurve	(0, 2, 0): UpdateModeWalkerObject evaluat
 D_00264150	g_modeWalkerPositionSpring	6: UpdateModeWalkerObject gives SetScaledPositionSpring(followPart) the ramp times it
 D_00264154	g_modeWalkerRotationSpring	3: UpdateModeWalkerObject gives SetScaledRotationSpring(followPart) the ramp times it
 D_00264160	g_modeWalkerTintFadeCurve	(1, 0, -0.75): ApplyModeWalkerTint evaluates it at half the time since pulseFadeStart (0 in mode 2), clamped: the tint's fade
-D_00264170	g_modeWalkerTintPulseCurve	(0.7, 0.3, 0): ApplyModeWalkerTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the colour toward 0x800000A0
+D_00264170	g_modeWalkerTintPulseCurve	(0.7, 0.3, 0): ApplyModeWalkerTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the color toward 0x800000A0
 D_00264180	g_modeWalkerLaunchPoint	(-300, 0, 200): LaunchPlayerFromModeWalker takes it from the walker's frame to the world as the point the player is thrown to
 D_00264190	g_modeWalkerLaunchApexHeight	150: LaunchPlayerFromModeWalker gives it to ComputeColliderJumpVelocity as the height the throw rises above the higher end
 D_00264198	g_walkerAimRateRamp	RampProfile for ApproachValueWithRamp on rateX and rateY
@@ -1254,7 +1254,7 @@ D_0026A108	g_turretControlChoiceTexts	the two texts for the turrets' up directio
 D_0026A110	g_jetPackControlChoiceTexts	the two texts for the jet pack's up direction of choice 26, chosen by bit 0x800 of the save's f19EC
 D_0026A118	g_pauseStreamKey	8-word record BuildPauseMenuPage passes to OpenKeyRecord when page 20 opens and no stream voice runs
 D_0026A138	g_choiceTextSets	27 records (count, texts), one per item id; BuildPauseMenuPage copies the text of the choice's current state into that item's label buffer in g_menuChoiceLabels
-D_0026A210	g_pauseMenuBoxStyle	the frame style (FrameStyle, '-', padding 15, scale 0.6) that InitPauseMenu stores as the menu's frame (self->frame) and DrawPauseMenu reads the colour of
+D_0026A210	g_pauseMenuBoxStyle	the frame style (FrameStyle, '-', padding 15, scale 0.6) that InitPauseMenu stores as the menu's frame (self->frame) and DrawPauseMenu reads the color of
 D_0026A22C	g_screenAdjustRateX	5.0: the speed UpdatePauseMenu moves the screen position's x at on the screen-position page (analog difference times it)
 D_0026A230	g_screenAdjustRateY	record {2.0, 0}: UpdatePauseMenu moves the screen position's y at its first element times the analog difference
 D_0026A238	g_pauseMenuItems	the item list (8 entries) of the first page "Paused" in g_pauseMenuPages
@@ -1679,7 +1679,7 @@ D_0027506C	g_hullAngleStep	the angle gap in the hull walk is divided by it to co
 D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawAngleSortedRing call with count 7 uses: the player, the world 2 boss and the world 3 boss rings
 D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 0x11 (player_request.cpp 1207)
 D_00275140	g_markerRingTintCurve	quadratic curve (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the time fraction t of the player's ring tint, clamped to g_unitRange
-D_00275150	g_markerRingPulseCurve	quadratic curve (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange, and multiplies with the tint weight to blend the ring colour toward 0x800000A0
+D_00275150	g_markerRingPulseCurve	quadratic curve (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange, and multiplies with the tint weight to blend the ring color toward 0x800000A0
 D_00275160	g_requestFinishMinSpeedZ	RecoverPlayerFromHit raises the z of the copy of the player's velocity to at least this 650.0 before handing it to the descriptor's setVelocity (>? operator)
 D_00275164	g_groundProbeTopOffset	ProbeColliderBelowPoint adds this 100.0 to z of the probe's upper end
 D_00275168	g_groundProbeBottomOffset	ProbeColliderBelowPoint adds this -100.0 to z of the probe's lower end, CollectTreeNodeSpans then looks for the surface between the two
@@ -1767,7 +1767,7 @@ D_00275614	g_pushSpinScale	0.002: ProcessPathFollowerContacts crosses z with the
 D_00275618	g_pathFollowerGripMinSpeed	800.0: ComputePathFollowerContactValue (slot 60 of class 0x19) gives a contact whose normal points up (over 0.7 on its side) friction 1.0 and bounce 0.15 only while the follower's speed (the length of its velocity) is above this, else 0 and 0
 D_00275620	g_wheelAttachRamp	ramp profile (2000, 0, 0.15, 0) UpdatePathFollowerAttachmentFrames passes to ApproachPointWithRamp to move a slot's point v10 toward its object's initialPos when the slot is not the active one
 D_00275630	g_coneVolumeMask	CreateConeVolumes tests bits 1, 2, 4 and 8 of word 0 and creates one ConeVolume (modes 0 to 3) for each bit set.
-D_00275640	g_coneVolumeColor	vector (0, 255, 255, 0): the colour CreateConeVolumes and CreateArcSprite give each cone volume with SetConeVolumeColor
+D_00275640	g_coneVolumeColor	vector (0, 255, 255, 0): the color CreateConeVolumes and CreateArcSprite give each cone volume with SetConeVolumeColor
 D_00275650	g_coneVolumeFirstAngle	0.0: the first angle both CreateConeVolumes and CreateArcSprite give the cone volume (SetConeVolumeFirstAngle)
 D_00275654	g_coneVolumeSecondLevel	255.0: the level of the second band both give the cone volume (SetConeVolumeSecondLevel)
 D_00275658	g_coneVolumeSecondAngle	240.0: the angle of the second band both give the cone volume (SetConeVolumeSecondAngle)
@@ -1802,10 +1802,10 @@ D_00275840	g_tintSpeedInfluenceCurve	quadratic of the collider's speed, clamped 
 D_00275850	g_tintStickInfluenceCurve	quadratic of the stick magnitude, clamped
 D_00275860	g_tintSpeedInfluenceGain	times that curve / speed gives the weight of the velocity in the body velocity
 D_00275864	g_tintStickInfluenceGain	times that curve gives the weight of the stick direction in the body velocity
-D_00275870	g_tintBlendTimeCurve	quadratic in time that is the first factor of the tint colour blend
-D_00275880	g_tintBlendPulseCurve	quadratic in the cosine pulse that is the second factor of the tint colour blend
+D_00275870	g_tintBlendTimeCurve	quadratic in time that is the first factor of the tint color blend
+D_00275880	g_tintBlendPulseCurve	quadratic in the cosine pulse that is the second factor of the tint color blend
 D_00275890	g_tintEffectImpulseScale	the pending impulse (rotated into the effect's frame) is subtracted from the effect's velocity scaled by it
-D_00275894	g_tintLaunchSpeed	horizontal speed given to the other object along its normalised horizontal velocity
+D_00275894	g_tintLaunchSpeed	horizontal speed given to the other object along its normalized horizontal velocity
 D_00275898	g_tintLaunchLift	z component of that launch velocity
 D_0027589C	g_tintPushSpeedWithSpare	speed along the heading given to the collider when HasLuckyCharm is true
 D_002758A0	g_tintPushSpeed	the same speed when HasLuckyCharm is false
@@ -1815,7 +1815,7 @@ D_002758AC	g_tintBodySpinSpeed	speed along the perpendicular given to the body's
 D_002758B0	g_tintGripScale	ComputeTintBlendColliderContactValue multiplies the grip curve's value by its first float (1.5) for a ground contact's friction
 D_002758C0	g_tintGripCurve	quadratic in time since tintStartTime, clamped to the unit range: a ground contact's friction before g_tintGripScale (ComputeTintBlendColliderContactValue)
 D_002758D0	g_aimSpotList	the list of the aim spots (class 0x75) the player's attacks hit and aim at: InitAimSpotList sets it up (link offset 0x80), their slots 6 and 7 add and remove them; FindNearestAimSpotAhead, ApplyPlayerAttackHits and the reticles walk it
-D_002758E0	g_commentaryFrameStyle	the frame style the file's static initialiser func_001E0848 builds, which InitCommentaryPromptElement installs as its element's frame
+D_002758E0	g_commentaryFrameStyle	the frame style the file's static initializer func_001E0848 builds, which InitCommentaryPromptElement installs as its element's frame
 D_00275900	g_bestTimeText	the text buffer SetBestTimeState formats "Best time: ..." into and shows on its element
 D_00275940	g_hexDigits	the string "0123456789abcdef": WriteIntegerDigits, GetDecimalDigit and FormatFloatDigits index it with a digit value for the character to write
 D_00275958	g_mainAndRenderThreads	func_001E2398 stores the current thread id in word 0 and the id of the thread it creates (entry func_0015EE80, stack D_006056D0) in word 1; InitRenderFrames starts word 1.
@@ -1837,12 +1837,12 @@ D_00275A58	g_onOffCameraAngleProfileScales	builds the angle ramp: maxSpeed and e
 D_00275A70	g_onOffCameraTurnBlendCoefficients	quadratic of t, limited to 0..1, that the turn is multiplied by
 D_00275A80	g_onOffCameraFadeRamp	RampProfile view->f44 approaches its target with
 D_00275A90	g_onOffCameraAngleRamp	RampProfile ApproachAngleClampingVelocity uses for the view angle
-D_00275AA0	g_onOffCameraProbeOffsets	five offsets (centre, -y 50, +y 50, +z 75, -z 50) rotated by the target's basis and added to its position as the points FindFreeOnOffCameraScreenSpan tests
+D_00275AA0	g_onOffCameraProbeOffsets	five offsets (center, -y 50, +y 50, +z 75, -z 50) rotated by the target's basis and added to its position as the points FindFreeOnOffCameraScreenSpan tests
 D_00275AF0	g_worldLoadRequest	the WorldLoadRequest built at start-up by its constructor (func_001E4E38) that QueueWorldLoad fills and RunPendingWorldLoad consumes
 D_00275B00	g_worldLoadFlags	g_worldLoadRequest.flags (WorldLoadRequest+0x10, given its own label by the split): the WorldLoadFlag bits of the load under way; ApplyLevelEntryAssist and the level caption test WORLD_LOAD_FLAG_SAME_LEVEL in it
 D_00275B04	g_loadedLevelKey	g_worldLoadRequest.current (WorldLoadRequest+0x14, given its own label by the split): the key of the level loaded last; reloads, checkpoints and the pause menu load it again
 D_00275B28	g_playerLinkedColliderLinks	the three ObjectLink records StartPlayerLinkedCollider resolves with ResolveObjectLinks(self, 3, ...); the label's tenth word is the next table's alignment on 8
-D_00275B50	g_arcGreyColor	4-byte colour ConstructGreyColor sets to grey (0x80 in each channel) in some case; WriteArcPointVertices blends each point's colour toward it by the point's level
+D_00275B50	g_arcGrayColor	4-byte color ConstructGrayColor sets to gray (0x80 in each channel) in some case; WriteArcPointVertices blends each point's color toward it by the point's level
 D_00275B58	g_arcSpriteRange	pair (500, 2500) CreateArcSprite gives the cone volume with SetConeVolumeRange
 D_00275B60	g_raleighBossLinks	the 8-entry ObjectLink table StartRaleighBoss passes to ResolveObjectLinks (warp_menu.cpp 675)
 D_00275BC0	g_elementStack	the stack object InitGlobalElementStack, func_0016B580, func_0016BBA8, func_001940E8 and func_001DB838 pass to PushStackElement, PopStackElement, SetElementStackState and ResetElementStack
@@ -1853,7 +1853,7 @@ D_00275C18	g_worldValueFallRamp	StepWorldValueTowardTarget ramp when the target 
 D_00275C28	g_worldValueRiseRamp	StepWorldValueTowardTarget ramp when the target is above the value
 D_00275C34	g_memoryChecksumFailed	StepMemoryChecksum sets it when its CRC of the code from 0x100004 comes out nonzero; while set, a treasure key is not counted (SetTreasureKeyState) and a found clue bottle may be lost again (StartClueBottle, one chance in five): the game punishes modified code [inference]
 D_00275C40	g_zeroQuad	a 16-byte zero vector: StepStandIn uses it as a pull and GetAimYawCurve and its sibling use it as the fallback when the object has no f200 block
-D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and pair-controller initialisers copy it into their q40 and q3D0 fields
+D_00275C50	g_unitXQuad	the 16-byte vector (1, 0, 0, 0): effect and pair-controller initializers copy it into their q40 and q3D0 fields
 D_00275C60	g_unitRange	an ValueRange range {0.0, 1.0} that func_001EB0F8 clamps the level record's word 0x10 to (pooled_object.cpp) and func_001EB460 clamps its blend factor to.
 D_00275C68	g_signedUnitRange	the ValueRange {-1, 1} after g_unitRange {0, 1}, defined in warp_menu.cpp; nothing reads it
 D_00275C70	g_mzRubyTimingWindowRange	InitMzRubyDodgeCollider blends the timingWindow between [0] and [1]
@@ -1886,10 +1886,10 @@ D_00276348	g_warpCursorTable2	slot 2 of g_warpCursorTables
 D_002763F8	g_warpCursorTable3	slot 3 of g_warpCursorTables
 D_002764A8	g_warpCursorTable4	slot 4 of g_warpCursorTables
 D_00276558	g_warpCursorTable5	slot 5 of g_warpCursorTables
-D_00276608	g_warpCursorTables	six pointers (first zero) to the per-page cursor neighbour tables MoveWarpCursor picks with the page's slot: table[cursor][direction] gives the next entry, -1 for none, and a zero table refuses the move with a sound
-D_00276620	g_warpTextStyle	the frame style (FrameStyle, '=') built by the file's static initialiser and set as the warp menu's frame (4897)
+D_00276608	g_warpCursorTables	six pointers (first zero) to the per-page cursor neighbor tables MoveWarpCursor picks with the page's slot: table[cursor][direction] gives the next entry, -1 for none, and a zero table refuses the move with a sound
+D_00276620	g_warpTextStyle	the frame style (FrameStyle, '=') built by the file's static initializer and set as the warp menu's frame (4897)
 D_0027663C	g_warpLabelFontScale	times the entry's dim gives the font scale of the warp label
-D_00276648	g_warpCircleScale	multiplies the size for the outer coloured circle of a warp entry
+D_00276648	g_warpCircleScale	multiplies the size for the outer colored circle of a warp entry
 D_00276650	g_warpInnerCircleScale	0.75 times g_warpCircleScale; multiplies the size of the inner circle
 D_00276654	g_pendingWarpEntryAtEnd	SetPendingWarpEntry's second argument; AnnouncePendingWarpEntry starts the entry's animation at its length when it is 0 (4464)
 D_00276680	g_libraryStateStorage	the C library's state record (error number, three stream pointers, the string "C" and the random seed, then three streams); g_libraryState points to it
@@ -1989,7 +1989,7 @@ D_0027A600	g_discReceiveBuffer	the buffer several S-client calls and the init re
 D_0027AA40	g_discSendBuffer	the word sent to the S client by the commands that take a value (cdvd.c 500-511, 662-671)
 D_0027AE48	g_discSClient	the second disc client, bound to the service 0x80000593 by BeginDiscSCommand
 D_0027AE70	g_padLibraryVersion	the version string "PsIIlibpad  2410" the pad library keeps
-D_0027AE80	g_padLibraryInitialised	set to 1 by InitPadLibrary
+D_0027AE80	g_padLibraryInitialized	set to 1 by InitPadLibrary
 D_0027AE84	g_padDiagnosticsEnabled	initially 1: SendPadDma, InitPadLibrary and OpenPadPort print their failure messages only while it is non-zero
 D_0027AE88	g_padSlotStateNames	the names of a slot's eight states (DISCONNECT, FINDCTP1, EXECCMD, STABLE, ERROR ...)
 D_0027AEA8	g_padResultNames	the names of a command's results (COMPLETE, FAILED, BUSY)
@@ -1998,15 +1998,15 @@ D_0027AEC8	g_cardRequestInFlight	the operation of the card request in flight, 0 
 D_0027AECC	g_cardSemaphore	the semaphore that keeps one card request at a time (SyncCardRequest releases it)
 D_0027AED0	g_streamIds	the table of stream ids GetStreamId reads
 D_0027AF70	g_mpegLibraryVersion	the version string "PsIIlibmpeg 2420" the decoder library keeps
-D_0027AF80	g_defaultIntraQuantiser	64-byte matrix ReadSequenceHeader loads into the IPU's intra quantiser matrix (LoadIpuQuantiserMatrix at 0x50000000) when the stream gives none
-D_0027AFC0	g_defaultNonIntraQuantiser	64 bytes of 16 that ReadSequenceHeader loads as the IPU's non-intra quantiser matrix (0x58000000) when the stream gives none
+D_0027AF80	g_defaultIntraQuantizer	64-byte matrix ReadSequenceHeader loads into the IPU's intra quantizer matrix (LoadIpuQuantizerMatrix at 0x50000000) when the stream gives none
+D_0027AFC0	g_defaultNonIntraQuantizer	64 bytes of 16 that ReadSequenceHeader loads as the IPU's non-intra quantizer matrix (0x58000000) when the stream gives none
 D_0027B000	g_lumaBlockFunctions	8 function pointers (fetch and blend of the luma block, whole, half vertical, half horizontal, half both) the macroblock decoder indexes with the luma selector into each prediction's luma slot
 D_0027B020	g_chromaBlockFunctions	8 function pointers (the chroma block counterparts) the macroblock decoder indexes with the chroma selector into each prediction's chroma slot
 D_0027B040	g_ipuCommandWindowInvalid	SendIpuCommand stores the entry for the command kind (value >> 28) in the decoder's windowInvalid
 D_0027B068	g_displayFieldCounts	16 words OutputFramePicture indexes with the output flags' bits 5 to 8 (repeat first field, top field first, progressive frame, progressive sequence) and stores in the decoder's lastFieldUnits, which FillPictureOutputInfo multiplies by half the frame duration to time the next picture: 2 for a frame, 3 with a repeated field, 4 and 6 for a progressive sequence's repeated frame, 0 for the combinations a stream may not use
 D_0027B0B0	g_ipuLibraryVersion	16-byte string "PsIIlibipu  2400" in the IPU library's data; no code reads it, it names the library's version
-D_0027B0C0	g_ipuQuantiserMatrices	five quadwords ResetIpu writes one after another to the IPU's FIFO register 0x10007010: the default intra matrix (four quadwords) and one row of the non-intra matrix sent four times
-D_0027B110	g_ipuColourTable	two quadwords ResetIpu writes to the IPU FIFO register after the matrices: the colour table the reset loads
+D_0027B0C0	g_ipuQuantizerMatrices	five quadwords ResetIpu writes one after another to the IPU's FIFO register 0x10007010: the default intra matrix (four quadwords) and one row of the non-intra matrix sent four times
+D_0027B110	g_ipuColorTable	two quadwords ResetIpu writes to the IPU FIFO register after the matrices: the color table the reset loads
 D_0027B130	g_constructorList	the list of 0x12 constructors RunConstructorsOnce walks (constructor_list.cpp)
 D_0027B184	g_destructorFunctions	a label inside g_constructorList at the destructor list's first function (constructor_list.cpp); g_tlbSetup's last word holds its address
 D_0027B198	g_frameInfoList	list of the six frame-information objects, ending in 0
@@ -2019,7 +2019,7 @@ D_0027B314	g_activeListFrames	RemoveFromList walks this chain of live iteration 
 D_0027B328	g_systemCallError	the error number SignalProcess's call leaves; SendSignalFor clears it before the call and copies it into the state record after
 D_0027B4C8	g_iopCommandRpc	the first RPC channel InitIopCommandChannels binds (id 0x123456); SendIopCommandAndWait and FlushIopCommandBuffer call over it
 D_0027B4F0	g_iopBankLoadRpc	the second RPC channel InitIopCommandChannels binds (id 0x123457); LoadSoundBankAtLocation and StartSoundBankLoad send command 3 over it
-D_0027B520	g_sharedRangeRecord	the RangeRecord GetRangeRecord initialises and returns for objects without their own f284 (placed_object.cpp 3484)
+D_0027B520	g_sharedRangeRecord	the RangeRecord GetRangeRecord initializes and returns for objects without their own f284 (placed_object.cpp 3484)
 D_0027B800	g_discCheckSectorBuffer	the sector buffer StepDiscSectorCheck reads the checked sector into (StartDiscRead, one sector) and runs the CRC-32 over (0x800 bytes) to compare with the expected value
 D_0027C008	g_chickenCounter	running count: InitChicken resets it to 0 and StartChicken hands it out (post-increment) as each agent's fC2C index
 D_0027C00C	g_chickenHuntManager	pointer to the gauge manager, set by InitChickenHuntManager and read by the numbered and contact agents (CountWhackedChicken, RemoveBombRooster) and EndChickenHuntOnTimeout
@@ -2027,7 +2027,7 @@ D_0027C220	g_saveDataBlock	the storage g_saveData points at (game_progress.cpp 3
 D_0027C230	g_saveEpisodes	the episode records of the saved game (g_saveDataBlock.episodes, 0x10 past it); g_currentEpisode and g_currentLevel start at its first record
 D_0027DC20	g_meshQueueEntries	the pool of mesh queue entries: QueueMeshStrip (texture_upload.cpp) takes entry g_meshQueueCount from it and CopyAttachmentPart reads entries of it as FrameTarget
 D_002832F0	g_globalPointer	the global pointer value the library functions give new threads (the gp field of the thread parameters in request_thread, movie_player, memory_card and text_format)
-D_002BDC20	g_screenClearPacketA	0x2C-quadword packet display.cpp's InitDisplay fills with FillScreenColor (black) and world.cpp refills with a fade colour; the group preparation sends it to the VIF with WriteVifDirect
+D_002BDC20	g_screenClearPacketA	0x2C-quadword packet display.cpp's InitDisplay fills with FillScreenColor (black) and world.cpp refills with a fade color; the group preparation sends it to the VIF with WriteVifDirect
 D_002BDEE0	g_screenClearPacketB	0x2C-quadword packet InitDisplay fills with FillScreenColor (black, flag 1); the group preparation sends it with WriteVifDirect on another path
 D_002BE1A0	g_screenClearPacketC	0x2C-quadword packet InitDisplay fills with FillScreenColor (black) and SendDisplayResetPacket references with a DMA ref tag of 0x2C quadwords
 D_002BE460	g_vblankSemaphore	lock semaphore InitDisplay creates; HandleVblankStart posts it when g_vblankWaiting is set and SignalDisplaySync waits on it

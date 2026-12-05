@@ -18,9 +18,9 @@ func_001906F0	SetSeekingAgentTarget	stores an object at 0xC24, the target that U
 func_001906F8	StartSeekingAgentEffect	slot 78 of class 0x0E: runs StartSwitchedColliderEffect and, for mode 0, changes to state 8 with the clip at 0x5F0
 func_00190740	GetSeekingAgentStateKind	slot 77 of class 0x0E: returns 1 in state 0x10, 2 in state 0xB, otherwise 0
 func_00190770	HandleSeekingAgentNotification	slot 13 of class 0x0E: runs HandleAgentNotification, then for code 0x13 from its own object 0x7E0 with value 0x53A calls func_00160DA0
-func_001907E0	GetNeighbourFace	returns the neighbour word unchanged when its low bit is clear (a face, as LoadPointGraph stores it) and 0 when the bit is set (a triangle)
-func_001907F0	GetNeighbourTriangle	returns the neighbour word with the low bit cleared when it is set (a triangle, as LoadPointGraph stores it) and 0 otherwise
-func_00190810	FindPointGraphTriangle	walks the point graph's face tree from a face: by the side of each face's plane (normal +0x0, distance +0x10) the point lies on, follows the front (+0x18) or back (+0x14) neighbour until one is a triangle (GetNeighbourTriangle), which it returns, or 0
+func_001907E0	GetNeighborFace	returns the neighbor word unchanged when its low bit is clear (a face, as LoadPointGraph stores it) and 0 when the bit is set (a triangle)
+func_001907F0	GetNeighborTriangle	returns the neighbor word with the low bit cleared when it is set (a triangle, as LoadPointGraph stores it) and 0 otherwise
+func_00190810	FindPointGraphTriangle	walks the point graph's face tree from a face: by the side of each face's plane (normal +0x0, distance +0x10) the point lies on, follows the front (+0x18) or back (+0x14) neighbor until one is a triangle (GetNeighborTriangle), which it returns, or 0
 func_001908C0	FindPointGraphTriangleWithin	the face-tree walk of FindPointGraphTriangle with a margin of 1: a point within 1 of a face's plane searches both sides (recursing into the front), returning the first triangle found or 0; SnapPointToPointGraph and func_00191290 call it
 func_001909B0	ClassifyAgainstUnitRange	returns 0 for a value above 1.0, 1 for one below -1.0 and 2 for one inside
 func_001909F0	CollectSegmentSpansInPlaneTree	walks a plane tree with an explicit stack of 32 entries along the segment a to b, splitting at each plane crossing, and writes the pieces inside the solid as spans (two points, two times, kind 3) up to max, merging touching ones; returns the count; the box collider and the point graph code call it
@@ -30,7 +30,7 @@ func_00190EB8	SearchPointGraph	under a back-memory scope searches the point grap
 func_00191128	SimplifyPointPath	copies the first and last of an array of points and each point func_00190E30 keeps between them into a new array, recurses while the count shrinks and is 3 or more, and copies the result back with its count
 func_00191290	FindPointGraphPath	finds the triangles of the start and end points (FindPointGraphTriangle, or SnapPointToPointGraph then FindPointGraphTriangleWithin), returns at once when they share one, else links both points to their triangle's corners by distance, searches the graph (SearchPointGraph, at most 0x80 points) and simplifies the result (SimplifyPointPath); FindOwnerGraphPath calls it
 func_00191570	SnapPointToPointGraph	returns at once when the point lies in a triangle of the graph (FindPointGraphTriangleWithin from the root +0x20); else finds the graph's edge (+0x10, count +0xC) nearest the point (MeasurePointToSegment) and writes the nearest point of it
-func_001916D0	LoadPointGraph	reads the point count, link and triangle records, per-point link lists and the faces with their neighbours from the level stream into the graph; slot 10
+func_001916D0	LoadPointGraph	reads the point count, link and triangle records, per-point link lists and the faces with their neighbors from the level stream into the graph; slot 10
 func_001919F8	MeasurePointGraphEdges	stores in each 12-byte edge of the graph (+0x10, count +0x8) the horizontal distance between its two points; LoadPointGraph calls it
 func_00191A68	FindOwnerGraphPath	FindPointGraphPath on the point graph the object holds; BuildAgentPath calls it
 func_00191A88	SnapPointToOwnerGraph	SnapPointToPointGraph on the point graph the object holds; BuildAgentPath, UpdatePiranhaGoal and func_001C8418 call it

@@ -14,7 +14,7 @@ void DrawCounterCaption(PalCounterCaption* self)
 {
     PalTextBoxLayout layout;
     PackedColor faded;
-    Quad4 color;    // its first word is the colour Color reads
+    Quad4 color;    // its first word is the color Color reads
 
     if (self->text[0] == 0) {
         return;

@@ -4,8 +4,8 @@
 // macroblock layer that drives the IPU's decoding (WaitIpuDecodeDone to ReadMotionVector), the IPU's
 // commands and its bit reading (SendIpuCommand to ReadIpuBits), the picture header and its
 // extensions, dispatched through the table g_mpegExtensionHandlers (FindNextStartCode to DecodePictureData), the
-// pictures' output and their buffers (OutputPictureIfDecoded to OutputFieldPicturePair), and the colour conversion by
-// DMA and its interrupt handlers (StartBlockChainToScratchpad to ConvertPictureColours). Its start is exact: the
+// pictures' output and their buffers (OutputPictureIfDecoded to OutputFieldPicturePair), and the color conversion by
+// DMA and its interrupt handlers (StartBlockChainToScratchpad to ConvertPictureColors). Its start is exact: the
 // hand-written prediction object ends at 0x20DEE8, and this file's .rodata starts at 0x250300 and
 // its .data at 0x27B040, after src/lib/mpeg_macroblock.cpp's. Its end is chosen: the bit reader of
 // src/lib/mpeg_bit_reader.cpp follows, which nothing here calls. Its .rodata is its messages and
@@ -42,7 +42,7 @@ enum MpegMacroblockType {
     MPEG_MB_PATTERN = 0x2,              // has a coded block pattern
     MPEG_MB_BACKWARD = 0x4,             // has backward motion vectors
     MPEG_MB_FORWARD = 0x8,              // has forward motion vectors
-    MPEG_MB_QUANT = 0x10,               // carries a new quantiser scale
+    MPEG_MB_QUANT = 0x10,               // carries a new quantizer scale
     MPEG_MB_CODED = MPEG_MB_INTRA | MPEG_MB_PATTERN,    // has blocks to decode
 };
 
@@ -74,9 +74,9 @@ enum MpegMotionType {
 #define IPU_CSC_CHUNK_MACROBLOCKS 0x3FF
 #define DMA_MAX_QWC 0xFFFF
 
-// The colour conversion's output in chunks of 0x3FF macroblocks, which ConvertLargePictureColours
-// starts and its DMA handler ContinueColourConversionOutput carries on.
-struct ColourOutputTransfer {
+// The color conversion's output in chunks of 0x3FF macroblocks, which ConvertLargePictureColors
+// starts and its DMA handler ContinueColorConversionOutput carries on.
+struct ColorOutputTransfer {
     volatile s32 done;      // 0x00: the chunks done
     s32 error;              // 0x04: set when the output channel was still busy after a chunk
     s32 size;               // 0x08: the picture's macroblocks, then those of the last chunk
@@ -84,7 +84,7 @@ struct ColourOutputTransfer {
     s32 total;              // 0x10: the chunks in all
 };
 
-// What is left of the colour conversion's input to send (ContinueColourConversionInput): its
+// What is left of the color conversion's input to send (ContinueColorConversionInput): its
 // quadwords and where it continues.
 struct PendingInput { u32 size; u32 addr; };
 
@@ -108,20 +108,20 @@ s32 PeekIpuBits(MpegDecoder* self, s32 count);
 void SkipIpuBits(MpegDecoder* self, u32 count);
 u32 ReadIpuBits(MpegDecoder* self, s32 count);
 void FindNextStartCode(MpegDecoder* self);
-s32 ReadSliceQuantiser(MpegDecoder* self);
+s32 ReadSliceQuantizer(MpegDecoder* self);
 void ReadPictureHeader(MpegDecoder* self);
 void ReadExtensionsAndUserData(MpegDecoder* self);
 void ReadPictureCodingExtension(MpegDecoder* self);
 void SkipExtraInformation(MpegDecoder* self);
 s32 UpdatePictureOrder(MpegDecoder* self, s32 temporalReference);
 void ReadGroupOfPicturesHeader(MpegDecoder* self);
-void ReadQuantiserMatrixExtension(MpegDecoder *self);
+void ReadQuantizerMatrixExtension(MpegDecoder *self);
 void ReadPictureDisplayExtension(MpegDecoder* self);
 void ReadCopyrightExtension(MpegDecoder* self);
 void OutputFramePicture(MpegDecoder* self, MpegPicture* picture, s32 count);
 void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* second, s32 count);
 void StartIpuOutputDma(u32 address, s32 size);
-void ConvertPictureColours(MpegDecoder* self, MpegPicture* picture);
+void ConvertPictureColors(MpegDecoder* self, MpegPicture* picture);
 
 // Sets or clears the MPEG-1 mode bit of the IPU's control register, as the sequence header says.
 void SetIpuMpeg1Mode(u32 value)
@@ -319,7 +319,7 @@ static inline void ResetMotionPredictors(MpegMotionVector* vectors, s32 directio
 }
 
 // Finds the next start code, checks it is a slice code (0x101 to 0x1AF), reads the slice's
-// quantiser and address increment, and gives the index of the slice's first macroblock.
+// quantizer and address increment, and gives the index of the slice's first macroblock.
 s32 ReadSliceStart(MpegDecoder *self, s32 unusedCount, s32 *index, s32 *pending, MpegMotionVector *vectors)
 {
     u32 startCode;
@@ -334,7 +334,7 @@ s32 ReadSliceStart(MpegDecoder *self, s32 unusedCount, s32 *index, s32 *pending,
         return SLICE_STATUS_ABORT;
     }
     SkipIpuBits(self, 32);
-    verticalExtension = ReadSliceQuantiser(self);
+    verticalExtension = ReadSliceQuantizer(self);
     increment = ReadMacroblockAddressIncrement(self);
     *pending = increment;
     if (self->errored != 0) {
@@ -444,7 +444,7 @@ s32 HandleSkippedMacroblock(MpegDecoder *self, MpegMotionVector *vectors, s32 *m
     return ok;
 }
 
-// Reads a macroblock's type, motion type, quantiser and motion vectors by the picture's coding and
+// Reads a macroblock's type, motion type, quantizer and motion vectors by the picture's coding and
 // sends the IPU the command that decodes its blocks (DecodeSliceMacroblocks calls it).
 s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType, MpegMotionVector* vectors, s32* select, s32* dualPrime)
 {
@@ -485,7 +485,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
     if (frameMotion == 0) {
         fieldInFrame = (self->pictureStructure == MPEG_STRUCTURE_FRAME);
     }
-    // Field or frame DCT, and a new quantiser scale.
+    // Field or frame DCT, and a new quantizer scale.
     s32 dctBit;
     if (self->pictureStructure == MPEG_STRUCTURE_FRAME && self->framePredFrameDct == 0) {
         if ((*type & MPEG_MB_CODED) != 0) {
@@ -498,7 +498,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
     }
     *dctType = dctBit;
     if (*type & MPEG_MB_QUANT) {
-        self->quantiserScale = ReadIpuBits(self, 5);
+        self->quantizerScale = ReadIpuBits(self, 5);
     }
     // The forward vectors (or an intra macroblock's concealment vectors), then the backward ones.
     if ((*type & MPEG_MB_FORWARD) || ((*type & MPEG_MB_INTRA) && self->concealmentMotionVectors)) {
@@ -531,7 +531,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
     if (*type & MPEG_MB_CODED) {
         StartIpuOutputDma(self->macroblock[self->currentMacroblock].output, MPEG_MACROBLOCK_DECODED_BYTES);
         WaitIpuCommandDone(self);
-        s32 intraAndScale = ((*type & MPEG_MB_INTRA) << IPU_BDEC_INTRA_SHIFT) | (self->quantiserScale << IPU_BDEC_QUANTISER_SHIFT);
+        s32 intraAndScale = ((*type & MPEG_MB_INTRA) << IPU_BDEC_INTRA_SHIFT) | (self->quantizerScale << IPU_BDEC_QUANTIZER_SHIFT);
         s32 commandBits = (self->dcReset << IPU_BDEC_DC_RESET_SHIFT) | IPU_COMMAND_BDEC;
         s32 dctField = *dctType << IPU_BDEC_FIELD_DCT_SHIFT;
         SendIpuCommand(self, intraAndScale | commandBits | dctField);
@@ -790,11 +790,11 @@ void FindNextStartCode(MpegDecoder* self)
     }
 }
 
-// Reads a slice's 5-bit quantiser scale and skips its extra information (the intra slice flag,
+// Reads a slice's 5-bit quantizer scale and skips its extra information (the intra slice flag,
 // reserved bits and extra bytes); returns the vertical position extension, 0 here.
-s32 ReadSliceQuantiser(MpegDecoder* self)
+s32 ReadSliceQuantizer(MpegDecoder* self)
 {
-    self->quantiserScale = ReadIpuBits(self, 5);
+    self->quantizerScale = ReadIpuBits(self, 5);
     if (ReadIpuBits(self, 1) != 0) {
         ReadIpuBits(self, 1);
         SkipIpuBits(self, 7);
@@ -861,7 +861,7 @@ typedef void (*ExtensionHandlerFn)(MpegDecoder* self);
 
 // The handlers of the extensions by their 4-bit id (the sequence's in src/lib/mpeg_decoder.cpp);
 // ReadExtensionsAndUserData copies the first 11.
-extern const ExtensionHandlerFn g_mpegExtensionHandlers[12] = { RejectUnknownExtension, ReadSequenceExtension, ReadSequenceDisplayExtension, ReadQuantiserMatrixExtension, ReadCopyrightExtension, RejectSequenceScalableExtension, RejectUnknownExtension, ReadPictureDisplayExtension, ReadPictureCodingExtension, RejectSpatialScalableExtension, RejectTemporalScalableExtension, 0 };
+extern const ExtensionHandlerFn g_mpegExtensionHandlers[12] = { RejectUnknownExtension, ReadSequenceExtension, ReadSequenceDisplayExtension, ReadQuantizerMatrixExtension, ReadCopyrightExtension, RejectSequenceScalableExtension, RejectUnknownExtension, ReadPictureDisplayExtension, ReadPictureCodingExtension, RejectSpatialScalableExtension, RejectTemporalScalableExtension, 0 };
 
 // The highest extension id the table handles.
 #define MPEG_EXTENSION_ID_LAST 10
@@ -977,9 +977,9 @@ void ReadGroupOfPicturesHeader(MpegDecoder* self)
     ReadExtensionsAndUserData(self);
 }
 
-// Reads the quantiser matrix extension's four load flags, having the IPU load the intra and
+// Reads the quantizer matrix extension's four load flags, having the IPU load the intra and
 // non-intra matrices from the stream (SETIQ) and reporting the chroma matrices as unsupported.
-void ReadQuantiserMatrixExtension(MpegDecoder *self)
+void ReadQuantizerMatrixExtension(MpegDecoder *self)
 {
     s32 load;
 
@@ -1008,7 +1008,7 @@ void ReadQuantiserMatrixExtension(MpegDecoder *self)
     ReportMpegError(self, "load_chroma_non_intra_quantizer_matrix == 1");
 }
 
-// Reads the picture display extension's centre offsets: one to three pairs of a 16-bit
+// Reads the picture display extension's center offsets: one to three pairs of a 16-bit
 // horizontal and vertical offset (each followed by a marker bit), as many as the fields the
 // picture displays for.
 void ReadPictureDisplayExtension(MpegDecoder* self)
@@ -1024,9 +1024,9 @@ void ReadPictureDisplayExtension(MpegDecoder* self)
         offsetCount = (self->repeatFirstField != 0) ? 3 : 2;
     }
     for (i = 0; i < offsetCount; i++) {
-        self->centreHorizontal[i] = ReadIpuBits(self, 16);
+        self->centerHorizontal[i] = ReadIpuBits(self, 16);
         ReadIpuBits(self, 1);
-        self->centreVertical[i] = ReadIpuBits(self, 16);
+        self->centerVertical[i] = ReadIpuBits(self, 16);
         ReadIpuBits(self, 1);
     }
 }
@@ -1200,12 +1200,12 @@ s32 SelectPictureBuffer(MpegDecoder* self, s32 secondField)
     current->progressiveFrame = self->progressiveFrame;
     current->topFieldFirst = self->topFieldFirst;
     current->repeatFirstField = self->repeatFirstField;
-    current->centreHorizontal[0] = self->centreHorizontal[0];
-    current->centreHorizontal[1] = self->centreHorizontal[1];
-    current->centreHorizontal[2] = self->centreHorizontal[2];
-    current->centreVertical[0] = self->centreVertical[0];
-    current->centreVertical[1] = self->centreVertical[1];
-    current->centreVertical[2] = self->centreVertical[2];
+    current->centerHorizontal[0] = self->centerHorizontal[0];
+    current->centerHorizontal[1] = self->centerHorizontal[1];
+    current->centerHorizontal[2] = self->centerHorizontal[2];
+    current->centerVertical[0] = self->centerVertical[0];
+    current->centerVertical[1] = self->centerVertical[1];
+    current->centerVertical[2] = self->centerVertical[2];
     current->displayWidth = self->displayWidth;
     current->displayHeight = self->displayHeight;
     return ok;
@@ -1374,16 +1374,16 @@ void OutputFramePicture(MpegDecoder* self, MpegPicture* picture, s32 pictureNumb
     self->lastFieldUnits = g_displayFieldCounts[displayKind];
     self->outputDisplayWidth = picture->displayWidth;
     self->outputDisplayHeight = picture->displayHeight;
-    self->outputCentreHorizontal[0] = picture->centreHorizontal[0];
-    self->outputCentreHorizontal[1] = picture->centreHorizontal[1];
-    self->outputCentreHorizontal[2] = picture->centreHorizontal[2];
-    self->outputCentreVertical[0] = picture->centreVertical[0];
-    self->outputCentreVertical[1] = picture->centreVertical[1];
-    self->outputCentreVertical[2] = picture->centreVertical[2];
+    self->outputCenterHorizontal[0] = picture->centerHorizontal[0];
+    self->outputCenterHorizontal[1] = picture->centerHorizontal[1];
+    self->outputCenterHorizontal[2] = picture->centerHorizontal[2];
+    self->outputCenterVertical[0] = picture->centerVertical[0];
+    self->outputCenterVertical[1] = picture->centerVertical[1];
+    self->outputCenterVertical[2] = picture->centerVertical[2];
     if (CheckPictureBufferSize(self, picture)) {
         if (picture->decoded == 1) {
-            if (self->convertColours) {
-                ConvertPictureColours(self, picture);
+            if (self->convertColors) {
+                ConvertPictureColors(self, picture);
             } else {
                 CopyPictureThroughScratchpad(self, picture);
             }
@@ -1421,16 +1421,16 @@ void OutputFieldPicturePair(MpegDecoder* self, MpegPicture* first, MpegPicture* 
     handle->info[1].flags |= topFirstFlag;
     self->outputDisplayWidth = earlier->displayWidth;
     self->outputDisplayHeight = earlier->displayHeight;
-    self->outputCentreHorizontal[0] = earlier->centreHorizontal[0];
-    self->outputCentreHorizontal[1] = later->centreHorizontal[1];
-    self->outputCentreVertical[0] = earlier->centreVertical[0];
-    self->outputCentreVertical[1] = later->centreVertical[1];
+    self->outputCenterHorizontal[0] = earlier->centerHorizontal[0];
+    self->outputCenterHorizontal[1] = later->centerHorizontal[1];
+    self->outputCenterVertical[0] = earlier->centerVertical[0];
+    self->outputCenterVertical[1] = later->centerVertical[1];
     // Both fields decoded: output them as one picture of twice the height.
     if (CheckPictureBufferSize(self, first)) {
         if (first->decoded == 1 && second->decoded == 1) {
             first->mbHeight <<= 1;
-            if (self->convertColours) {
-                ConvertPictureColours(self, first);
+            if (self->convertColors) {
+                ConvertPictureColors(self, first);
             } else {
                 CopyPictureThroughScratchpad(self, first);
             }
@@ -1508,27 +1508,27 @@ void StartIpuOutputDma(u32 address, s32 size)
         EnableInterrupts(); \
     }
 
-// Converts the colours of a picture of up to 0x3FF macroblocks in one CSC command: starts
+// Converts the colors of a picture of up to 0x3FF macroblocks in one CSC command: starts
 // the IPU's output DMA to the output buffer, sends the command and tells the callback, then waits
 // for both to end.
-void ConvertSmallPictureColours(MpegDecoder* self, u32 output, u32 macroblocks)
+void ConvertSmallPictureColors(MpegDecoder* self, u32 output, u32 macroblocks)
 {
     MpegSignal signal;
     WaitIpuIdle();
     START_DMA_FROM_IPU(output & EE_PHYSICAL_MASK, macroblocks * MPEG_MACROBLOCK_RGBA32_QWC);
     SendIpuCommand(self, macroblocks | IPU_COMMAND_CSC);
-    signal.kind = MPEG_MESSAGE_COLOUR_CONVERSION;
+    signal.kind = MPEG_MESSAGE_COLOR_CONVERSION;
     RunMpegCallback(self->handle, &signal);
     while ((EE_REGISTER(DMA_FROM_IPU_CHCR) >> DMA_CHCR_STR_SHIFT) & 1) { }
     WaitIpuIdle();
 }
 
-// The DMA handler of the colour conversion's output channel (3): after each chunk, starts the
+// The DMA handler of the color conversion's output channel (3): after each chunk, starts the
 // next chunk of 0x3FF macroblocks (or the last, with what is left) and its CSC command, or flags
 // an error when the channel was still busy.
-s32 ContinueColourConversionOutput(s32 channel, void* context)
+s32 ContinueColorConversionOutput(s32 channel, void* context)
 {
-    ColourOutputTransfer* transfer = (ColourOutputTransfer*)context;
+    ColorOutputTransfer* transfer = (ColorOutputTransfer*)context;
     EE_REGISTER(DMA_STAT) = 1 << DMA_CHANNEL_FROM_IPU;
     transfer->done++;
     if (EE_REGISTER(DMA_FROM_IPU_QWC) != 0 || (EE_REGISTER(DMA_FROM_IPU_CHCR) & DMA_CHCR_STR)) {
@@ -1549,26 +1549,26 @@ s32 ContinueColourConversionOutput(s32 channel, void* context)
     return 0;
 }
 
-// Converts the colours of a larger picture in chunks of 0x3FF macroblocks: installs
-// ContinueColourConversionOutput on channel 3, starts the first chunk, tells the callback and
+// Converts the colors of a larger picture in chunks of 0x3FF macroblocks: installs
+// ContinueColorConversionOutput on channel 3, starts the first chunk, tells the callback and
 // waits for the chunks, reporting "CSC handler error" on failure.
-void ConvertLargePictureColours(MpegDecoder* self, s32 output, s32 macroblocks)
+void ConvertLargePictureColors(MpegDecoder* self, s32 output, s32 macroblocks)
 {
     s32 chunk = IPU_CSC_CHUNK_MACROBLOCKS;
     MpegSignal signal;
-    ColourOutputTransfer transfer;
+    ColorOutputTransfer transfer;
     transfer.total = macroblocks / chunk + 1;
     transfer.addr = (output + IPU_CSC_CHUNK_MACROBLOCKS * MPEG_MACROBLOCK_RGBA32_BYTES) & EE_PHYSICAL_MASK;
     transfer.size = macroblocks;
     transfer.error = 0;
     transfer.done = 0;
     WaitIpuIdle();
-    s32 handlerId = AddDmaHandlerAlt(DMA_CHANNEL_FROM_IPU, ContinueColourConversionOutput, 0, &transfer);
+    s32 handlerId = AddDmaHandlerAlt(DMA_CHANNEL_FROM_IPU, ContinueColorConversionOutput, 0, &transfer);
     EE_REGISTER(DMA_STAT) = 1 << DMA_CHANNEL_FROM_IPU;
     EnableDmaInterrupt(DMA_CHANNEL_FROM_IPU);
     START_DMA_FROM_IPU(output & EE_PHYSICAL_MASK, chunk * MPEG_MACROBLOCK_RGBA32_QWC);
     EE_REGISTER(IPU_CMD) = chunk | IPU_COMMAND_CSC;
-    signal.kind = MPEG_MESSAGE_COLOUR_CONVERSION;
+    signal.kind = MPEG_MESSAGE_COLOR_CONVERSION;
     RunMpegCallback(self->handle, &signal);
     while (transfer.done < transfer.total) {
     }
@@ -1580,9 +1580,9 @@ void ConvertLargePictureColours(MpegDecoder* self, s32 output, s32 macroblocks)
     RemoveDmaHandler(DMA_CHANNEL_FROM_IPU, handlerId);
 }
 
-// The DMA handler of the colour conversion's input channel (4): starts the next chunk of up to
+// The DMA handler of the color conversion's input channel (4): starts the next chunk of up to
 // 0xFFFF quadwords into the IPU, and ends the handler with 1 once none is left.
-s32 ContinueColourConversionInput(s32 unusedChannel, void* context)
+s32 ContinueColorConversionInput(s32 unusedChannel, void* context)
 {
     PendingInput* pending = (PendingInput*)context;
     EE_REGISTER(DMA_STAT) = 1 << DMA_CHANNEL_TO_IPU;
@@ -1600,11 +1600,11 @@ s32 ContinueColourConversionInput(s32 unusedChannel, void* context)
     return 0;
 }
 
-// Converts a decoded picture's colours to RGBA32 in the output buffer with the IPU: resets it
+// Converts a decoded picture's colors to RGBA32 in the output buffer with the IPU: resets it
 // after an error and clears its input, then feeds it the picture (in chunks through a DMA handler
 // when it is larger than one transfer) while converting, all between the callback's start and
 // end of DMA messages.
-void ConvertPictureColours(MpegDecoder* self, MpegPicture* picture)
+void ConvertPictureColors(MpegDecoder* self, MpegPicture* picture)
 {
     MpegSignal signal;
     PendingInput input;
@@ -1622,16 +1622,16 @@ void ConvertPictureColours(MpegDecoder* self, MpegPicture* picture)
     input.size = macroblocks * MPEG_MACROBLOCK_RAW8_QWC;
     input.addr = address & EE_PHYSICAL_MASK;
     if (input.size > DMA_MAX_QWC) {
-        s32 handlerId = AddDmaHandlerAlt(DMA_CHANNEL_TO_IPU, ContinueColourConversionInput, 0, &input);
+        s32 handlerId = AddDmaHandlerAlt(DMA_CHANNEL_TO_IPU, ContinueColorConversionInput, 0, &input);
         EE_REGISTER(DMA_STAT) = 1 << DMA_CHANNEL_TO_IPU;
         EnableDmaInterrupt(DMA_CHANNEL_TO_IPU);
         START_DMA_TO_IPU(input.addr, DMA_MAX_QWC);
         input.addr = (input.addr + DMA_MAX_QWC * 16) & EE_PHYSICAL_MASK;
         input.size = input.size - DMA_MAX_QWC;
         if (small) {
-            ConvertSmallPictureColours(self, self->outputBuffer, macroblocks);
+            ConvertSmallPictureColors(self, self->outputBuffer, macroblocks);
         } else {
-            ConvertLargePictureColours(self, self->outputBuffer, macroblocks);
+            ConvertLargePictureColors(self, self->outputBuffer, macroblocks);
         }
         DisableDmaInterrupt(DMA_CHANNEL_TO_IPU);
         RemoveDmaHandler(DMA_CHANNEL_TO_IPU, handlerId);
@@ -1639,9 +1639,9 @@ void ConvertPictureColours(MpegDecoder* self, MpegPicture* picture)
         START_DMA_TO_IPU(picture->address & EE_PHYSICAL_MASK, input.size);
         input.size = 0;
         if (small) {
-            ConvertSmallPictureColours(self, self->outputBuffer, macroblocks);
+            ConvertSmallPictureColors(self, self->outputBuffer, macroblocks);
         } else {
-            ConvertLargePictureColours(self, self->outputBuffer, macroblocks);
+            ConvertLargePictureColors(self, self->outputBuffer, macroblocks);
         }
     }
     signal.kind = MPEG_MESSAGE_DMA_END;

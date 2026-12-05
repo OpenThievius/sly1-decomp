@@ -47,7 +47,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     case JETPACK_MODE_CHARM_HIT:
     case JETPACK_MODE_FALL: {
         // Move the reticle within a window about the aim target: the stick sets where it
-        // heads while flying, the window's centre otherwise.
+        // heads while flying, the window's center otherwise.
         Vec4 targetInAim;
         Vec4 reticlePos;
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &targetInAim);

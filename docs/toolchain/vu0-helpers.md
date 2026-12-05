@@ -47,7 +47,7 @@ What retail shows, and what the compiler does:
   FromFloatAt passes the float's bits, which the compiler loads with lw:
   as the qmtc2's own operand ("rV"), which reload loads into the register of
   an address that dies there, as retail does ("Reloads and stores").
-- **A normalisation with a fallback.** Retail's "the unit vector, or this
+- **A normalization with a fallback.** Retail's "the unit vector, or this
   one when shorter than 1e-4" loads the fallback before the test (lq, then
   qmtc2 on the fallback's path), and the result's address, when it is a
   store's, is formed before the test too: the fallback is an argument of a
@@ -270,7 +270,7 @@ What retail shows, and what the compiler does:
 - **A length compared is ToFloatMoved.** Where retail's `mtc1` of a length (or a squared
   distance) comes straight after its `qmfc2`, before an unrelated store or load that ours puts
   between them, the qmfc2 is the compiler's: ToFloatMoved, and NormalizeOrMoved for the
-  normalisation with a fallback (func_001C96D8, func_00189C28, func_001ED908, func_0012FB68,
+  normalization with a fallback (func_001C96D8, func_00189C28, func_001ED908, func_0012FB68,
   func_001A9AE8, 2026-11-08). In func_00187A88 it gives the order but moves the VU0 registers;
   there both moves are one sequence, Vu0::ToFloatNow (qmfc2 and mtc1 through a GPR the
   compiler picks), which keeps the stack store sched2 would otherwise put between them out.
@@ -282,9 +282,9 @@ What retail shows, and what the compiler does:
 - **Wave 6 findings (night-vumid2, 2026-11-08).** (1) A float read from a vector's lane for a
   compare and then again after the arms (func_0017D248's `b.x`) is `x = b.x` written *after* the
   arm's other statements in each arm: assigned first, the allocator gives it f1 where retail has
-  f0. (2) The idiom `lq v0,0(sp); qmtc2 v0,vf3` of a vector stored by pieces and then normalised
+  f0. (2) The idiom `lq v0,0(sp); qmtc2 v0,vf3` of a vector stored by pieces and then normalized
   (func_0017D248, func_001E31F0) is the vector as a `Vu0::Vec` value (`Vec::Of(a)`, Length, DivX,
-  ToFloat); a plain u128 or Q(a) read gives lqc2. The normalisation's length survives the if in
+  ToFloat); a plain u128 or Q(a) read gives lqc2. The normalization's length survives the if in
   a VU0 register only with ToFloat (the compiler's own qmfc2 of ToFloatMoved is shared and the
   length is moved back with qmtc2). (3) A loop of `Vec` values (func_001BC978, func_001CC490) is big
   enough for loop.c to leave its row address and list index alone; the same loop of u128 values
@@ -509,10 +509,10 @@ numbers, from the `.lreg` dump and tools/globalalloc.py:
   declared last, its copy (`$f12` to a pseudo that gets `$f12`: no code) follows outCount's.
   Declared before it, the copy takes a slot ahead of outCount's, which then also falls behind
   the float compare: its life starts two insns later.
-- So the radius is not the last parameter: `(world, centre, radius, skipMask, maxLights,
+- So the radius is not the last parameter: `(world, center, radius, skipMask, maxLights,
   flagged, outCount, out)`. A float parameter takes `$f12` wherever it is declared, so the
   callers' code is the same, and their declarations (placed_object_model.cpp, game_progress.cpp)
-  already had it third, after the centre it belongs with. outCount is then 2 references over
+  already had it third, after the center it belongs with. outCount is then 2 references over
   88 insns (priority 227 against 223) and the function is EXACT, US and PAL.
 - The four one-instruction helpers with the new signature still differ in the two places the
   section above explains (the count's load first, the join's addiu in the case-0 delay slot):

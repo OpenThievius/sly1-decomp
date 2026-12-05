@@ -46,7 +46,7 @@ void DrawPauseMenu(PalPauseMenu* self)
     if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN) {
         return;
     }
-    // The box at the slide's blend: from a point at its centre to its full size.
+    // The box at the slide's blend: from a point at its center to its full size.
     {
         f32 fullWidth = self->w;
         f32 fullHeight = self->h;
@@ -69,7 +69,7 @@ void DrawPauseMenu(PalPauseMenu* self)
     }
     self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, (RampProfile*)g_fadeRampProfile, 0);
     alpha = (u8)(s32)(self->fade * 255.0f);
-    // The box, pulsing toward grey on pages without choices (the "please wait" pages).
+    // The box, pulsing toward gray on pages without choices (the "please wait" pages).
     if (self->frame != 0) {
         PalTextBoxLayout layout;
         s32 backColor = 0xFF808080;
@@ -91,19 +91,19 @@ void DrawPauseMenu(PalPauseMenu* self)
         }
         if (menu->count == 0) {
             FrameStyle* frame = self->frame;
-            Rgba4 waitGrey;
-            waitGrey.r = PAUSE_MENU_WAIT_GREY;
-            waitGrey.g = PAUSE_MENU_WAIT_GREY;
-            waitGrey.b = PAUSE_MENU_WAIT_GREY;
-            waitGrey.a = alpha;
+            Rgba4 waitGray;
+            waitGray.r = PAUSE_MENU_WAIT_GRAY;
+            waitGray.g = PAUSE_MENU_WAIT_GRAY;
+            waitGray.b = PAUSE_MENU_WAIT_GRAY;
+            waitGray.a = alpha;
             Rgba4 pulsed;
-            LerpColor::Do(&pulsed, *(Rgba4*)&frame->color, waitGrey, pulse * pulse);
+            LerpColor::Do(&pulsed, *(Rgba4*)&frame->color, waitGray, pulse * pulse);
             *(Rgba4*)&frame->color = pulsed;
         }
         DrawBoxWithFont::Do(self->frame, &layout, &g_gsPacketWriter);
         *(Rgba4*)&self->frame->color = savedColor;
     }
-    // The title (a text id, -1 for none), wrapped into the element's lines and centred at the
+    // The title (a text id, -1 for none), wrapped into the element's lines and centered at the
     // top; the items start under it.
     if (menu->title != -1) {
         PalTextBoxLayout layout;
@@ -112,16 +112,16 @@ void DrawPauseMenu(PalPauseMenu* self)
         PushFontScale(self->font, scale, scale);
         PalTextReader reader(menu->title, self->font, 0);
         BreakTextIntoLines(&reader, &self->lines, self->blend * 500.0f);
-        titleColor.r = PAUSE_MENU_TITLE_GREY;
-        titleColor.g = PAUSE_MENU_TITLE_GREY;
-        titleColor.b = PAUSE_MENU_TITLE_GREY;
+        titleColor.r = PAUSE_MENU_TITLE_GRAY;
+        titleColor.g = PAUSE_MENU_TITLE_GRAY;
+        titleColor.b = PAUSE_MENU_TITLE_GRAY;
         titleColor.a = alpha;
         PalSetupLayout::Do(&layout, boxX, boxY, boxWidth, boxHeight, *(s32*)&titleColor, &self->lines, 1);
         DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         boxY += self->lines.height;
         PopFontScale(self->font);
     }
-    // The items: a horizontal row is centred as a whole (two spaces between items), a column item
+    // The items: a horizontal row is centered as a whole (two spaces between items), a column item
     // by item. boxY is now the top of the current item.
     ruleY = boxY + -1.0f;
     {
@@ -149,22 +149,22 @@ void DrawPauseMenu(PalPauseMenu* self)
         f32 grownHeight;
         if (i == self->cursor) {
             Rgba4 c;
-            c.r = PAUSE_MENU_CURSOR_GREY;
-            c.g = PAUSE_MENU_CURSOR_GREY;
+            c.r = PAUSE_MENU_CURSOR_GRAY;
+            c.g = PAUSE_MENU_CURSOR_GRAY;
             c.b = (s32)(pulse * 64.0f) + 0x2F;
             c.a = alpha;
             itemColor = c;
             grow = (1.0f - pulse) * PAUSE_MENU_CURSOR_GROWTH + 1.0f;
         } else {
             Rgba4 c;
-            c.r = PAUSE_MENU_ITEM_GREY;
-            c.g = PAUSE_MENU_ITEM_GREY;
-            c.b = PAUSE_MENU_ITEM_GREY;
+            c.r = PAUSE_MENU_ITEM_GRAY;
+            c.g = PAUSE_MENU_ITEM_GRAY;
+            c.b = PAUSE_MENU_ITEM_GRAY;
             c.a = alpha;
             itemColor = c;
             grow = 1.0f;
         }
-        // The label's width at the items' scale places it; grown, it stays centred on that place.
+        // The label's width at the items' scale places it; grown, it stays centered on that place.
         label = GetMenuChoiceLabel(page, menu->items[i]);
         {
             PalTextReader reader((u16*)label, self->font, 0);
@@ -191,7 +191,7 @@ void DrawPauseMenu(PalPauseMenu* self)
         }
     }
     PopFontScale(self->font);
-    // The rule between the title and the choices, across the box, in the menu style's colour.
+    // The rule between the title and the choices, across the box, in the menu style's color.
     if (menu->title != -1 && menu->count != 0) {
         Rgba4 ruleColor = *(Rgba4*)&g_pauseMenuBoxStyle.color;
         ruleColor.a = alpha;

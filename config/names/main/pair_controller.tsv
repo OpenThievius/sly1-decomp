@@ -49,7 +49,7 @@ func_001A64F8	LoadPairedObject	slot 10 of the 0x42 class: LoadCollider, then res
 func_001A6540	CopyPairedObject	slot 9 of the 0x42 class: saves the 8-byte field at 0x5B0, runs CopyCollider (func_001BA130) and restores the field
 func_001A6588	StartPairedObject	slot 16 of the 0x42 class: StartPlacedObject, sets state 0 with func_001A6BE0, then calls its own slot 7
 func_001A65C8	UpdatePairedObject	slot 0x54 (update) of class 0x42: UpdateCollider, then SetPairedState until the state is the one ChoosePairedObjectState returns, and per state moves the object (func_001A6788)
-func_001A6788	SteerPairedObjectWithinArea	the per-state motion UpdatePairedObject runs: picks a point within the controller's area (centre +0x330, radius +0x340, func_00141F48) and turns the object toward it, setting its spin (SetPlacedObjectSpinFromFloats)
+func_001A6788	SteerPairedObjectWithinArea	the per-state motion UpdatePairedObject runs: picks a point within the controller's area (center +0x330, radius +0x340, func_00141F48) and turns the object toward it, setting its spin (SetPlacedObjectSpinFromFloats)
 func_001A69F8	ChoosePairedObjectState	returns the next state of a PairedObject from its state at +0x550 (a jump table of 11 cases), linking it to a hit target child (FindHitTargetChild, LinkPairedObjects) where that state calls for it
 func_001A6BE0	SetPairedState	stops the handle and sound started for the old state, runs the leave function of states 1, 5, 6 and 9, stores the new state and its time, and starts the handle or sound of the new state
 func_001A6DE0	HandlePairedHit	slot 45 (handleEvent) of class 0x42, the event handler: on a hit (flag 0x20) it moves a PairedObject in states 1-8 to state 9, sends its notify record a message and plays a sound

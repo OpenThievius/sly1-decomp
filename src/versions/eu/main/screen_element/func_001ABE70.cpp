@@ -18,7 +18,7 @@ static inline s32 StartGaugeCount(PalGaugeBar* gauge)
 // Sets up the gauge element (its init slot): font 4 at scale 1, the number of segments and cells
 // per segment by the current episode (the bar starts full in episodes 2 and 3, else rises to
 // full), the bar's place from the gauge constants, and the element's size and the letter's place
-// from the font: the icon above, then the letter centred below it.
+// from the font: the icon above, then the letter centered below it.
 void InitGauge(PalGaugeBar* self)
 {
     s32 count = GAUGE_FONT;  // the font id, later the cell count

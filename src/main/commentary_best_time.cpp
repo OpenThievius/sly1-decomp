@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The bonus commentary and the Master Thief Sprint's best time, as the level's screen element
 // shows them. Its .rodata opens with the names the commentary table (g_levelEntries, read only by
-// FindLevelEntry here) points to; its .data is the style its static initialiser builds and the
+// FindLevelEntry here) points to; its .data is the style its static initializer builds and the
 // buffer the best time is written into.
 #include "common.h"
 #include "game_clock.h"
@@ -44,7 +44,7 @@ void SetPauseMenuLayerPage(PauseMenu* menu, s32 layer, s32 page);
 
 #define LEVEL_ENTRY_COUNT 33            // the records of g_levelEntries
 #define CAPTION_FRAME_FONT 2            // the font the caption's frame is drawn with (as the binocucom's)
-#define CAPTION_COLOR 0xDF7F7F7F        // the caption's text colour (A B G R: white at 0xDF alpha)
+#define CAPTION_COLOR 0xDF7F7F7F        // the caption's text color (A B G R: white at 0xDF alpha)
 #define SOUND_SPRINT_START 0x6D         // the sound as the Master Thief Sprint begins
 #define LETTERBOX_CAPTION_LIFT 66.40000915527344f // the caption moves up this far times g_letterboxBlend
 
@@ -121,7 +121,7 @@ struct CommentaryRecord {
 };
 
 // Sets up the sprint caption as the level starts: the level entry's sprint time, commentary and
-// credits (where the world has none), the frame font, the scale 0.6 and the colour; the sprint is
+// credits (where the world has none), the frame font, the scale 0.6 and the color; the sprint is
 // AVAILABLE once unlocked, and once the level's sprint is beaten the caption prompts for the bonus
 // commentary while there is some to play.
 void InitCommentaryPromptElement(SprintCaption* self)
@@ -345,14 +345,14 @@ struct FrameFont {
     }
 };
 
-// Scales the alpha (the top byte) of an A B G R colour by blend.
+// Scales the alpha (the top byte) of an A B G R color by blend.
 static inline void FadeAlpha(void* color, f32 blend)
 {
     u8* alpha = (u8*)color + 3;
     *alpha = (u8)((f32)*alpha * blend);
 }
 
-// The caption's draw: with a text set, scales the font, fades the text colour and the frame's by
+// The caption's draw: with a text set, scales the font, fades the text color and the frame's by
 // the slide's blend, draws the frame box at the shown position (lifted while the letterbox shows)
 // and the text in it from its top left corner.
 void DrawFramedText(SprintCaption* self)
@@ -375,7 +375,7 @@ void DrawFramedText(SprintCaption* self)
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
 
-        // The frame is drawn with its alpha faded too, then given its own colour back.
+        // The frame is drawn with its alpha faded too, then given its own color back.
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             savedColor = *(S32P*)&frame->color;
@@ -397,6 +397,6 @@ void FinishBestTimeRun(void* self)
     SetBestTimeState((SprintCaption*)self, SPRINT_CAPTION_STATE_FINISHED);
 }
 
-// The static initialiser that builds the style above (ConstructBestTimeTextStyle) and its startup
+// The static initializer that builds the style above (ConstructBestTimeTextStyle) and its startup
 // entry (ConstructBestTimeTextStyleAtStartup) follow the 12 bytes left of a function after it.
 LINKER_REMNANT_AFTER_INIT(func_001E08C8);

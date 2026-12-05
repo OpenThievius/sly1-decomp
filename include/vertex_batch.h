@@ -35,7 +35,7 @@ struct VertexBatch {
     f32 y;                  // 0x100
     f32 z;                  // 0x104
     u8 pad108[0x114 - 0x108];
-    U32P color;             // 0x114: the colour of the vertices that follow (SetVertexColor)
+    U32P color;             // 0x114: the color of the vertices that follow (SetVertexColor)
     U64P texCoord;          // 0x118: SetVertexTexCoord (ldl/ldr; the pair of floats the caller copies in)
     u8 pad120[0x124 - 0x120];
     s32 vertexCount;        // 0x124: the vertices in the area below

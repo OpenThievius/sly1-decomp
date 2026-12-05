@@ -3,7 +3,7 @@
 
 When retail's loop keeps its constants and multiplies its index each time round (`li 0xD0;
 mult` for an array of 0xD0-byte entries, the constants 0, 1.0 and 2pi loaded inside), yet its
-top is still aligned, the loop optimiser ran and chose to move nothing (2026-11-07,
+top is still aligned, the loop optimizer ran and chose to move nothing (2026-11-07,
 func_00140258, func_001F2EF0, func_001F3408):
 
 - **A big loop is left alone.** GCC 2.95's loop.c moves an invariant out of a loop only when
@@ -218,7 +218,7 @@ the givs strength_reduce reduced, all before the loop's start; so what the secon
 
 - **Retail.** SampleScriptAnimation's inner loop `for (i = 0; i < n; i++)` indexes four arrays
   by i and calls functions. Retail counts it down (`move s3,v0` after the entry test,
-  `addiu s3,s3,-1; bnez s3`), with the four array pointers in s4..s7 initialised after the
+  `addiu s3,s3,-1; bnez s3`), with the four array pointers in s4..s7 initialized after the
   entry test, in the preheader.
 - **check_dbra_loop.** In a loop with calls it reverses a counter only when it is used for
   nothing but counting: `bl->giv_count == 0`. Loop.c runs twice (-frerun-loop-opt): givs pass 1
@@ -433,7 +433,7 @@ the curve-window search: four quadratics per curve chosen by `switch (j)` over `
   nothing sits between a tree constant and its jump.
 - **Retail moved the 3 in pass 1, probably the 1 too.** Built with `-fmove-all-movables` (to
   explore only) the 1, the 2 and the 3 all move in pass 1, global-alloc gives 2 and 3 s6 and s8,
-  the 1 gets no saved register and reload rematerialises `li v0,1` in the loop: retail's code
+  the 1 gets no saved register and reload rematerializes `li v0,1` in the loop: retail's code
   and preheader order exactly, apart from one block (below). So retail's 1 and 3 each had
   `savings * life >= 2` with the loop near 104 insns, or the loop was at most 73 insns in pass
   1 (or 76 in pass 2). With four calls in the loop (each case sets a0 and calls; cross-jumping
@@ -549,7 +549,7 @@ D_00262474's `%hi` (t8); the UNPACK command words 0x6C0BC000 and 0x6C01C01A are 
   equivalence, which try_constants cannot put into the store (a MIPS store needs a register), so
   the pseudo stays and lives from the inline's entry to the store: `.loop` shows `reg/v` with
   life 5 and 6, moved at `160 * 5 >= 333`. Hoisted, they live over the whole loop and
-  global-alloc gives them t9 and t8; `&D_002623E0` and 1 are then spilled and rematerialised at
+  global-alloc gives them t9 and t8; `&D_002623E0` and 1 are then spilled and rematerialized at
   each use (24 bytes more, every register after them shifted).
 - **Retail's form.** `UnpackV4(w, src, num, addr)` stores `(num << 16) | addr | 0x6C00C000`
   itself: the literal is formed at the store (life 1, "not desirable"), as `(n << 16) |
@@ -747,14 +747,14 @@ the `-dL -dl -dg` dumps (2026-11-10):
   pass 1 (94 < 95) and moves in pass 2 (94 >= 84). See "A threshold of 94" at the end of this
   chapter.
 
-### Life-1 invariants that reload rematerialises: a `lui` in a loop with every saved register taken (func_0013A618, near miss)
+### Life-1 invariants that reload rematerializes: a `lui` in a loop with every saved register taken (func_0013A618, near miss)
 
 Read from loop.c (move_movables) with `-dL` dumps (2026-11-10, nonmatching/func_0013A618.cpp, the
 scratchpad transfer loop of a WorldListedObject's owned records). Retail's loop starts with `lui
 a3,%hi(g_toSprChannel)` (copied by reorg into the bnez slot and before the label) and forms
 `lui a3; addiu a3,%lo(D_002748F0)` again inside the loop; ours forms the first in v0. All nine
 saved registers (s0-s8) hold values here, so an invariant loop.c moves gets no register and
-reload rematerialises it from its REG_EQUIV at each use, in a reload register (a3 in both
+reload rematerializes it from its REG_EQUIV at each use, in a reload register (a3 in both
 places). That is what retail shows for the `%hi` of g_toSprChannel: loop.c moved it. Ours stays
 in the loop because its life is 1 (the `%hi` and the `lw` that uses it are adjacent: the call's
 argument is expanded into the move to a0): `80 * 1 * 1 < 95` insns in pass 1 (87 in pass 2).
@@ -763,7 +763,7 @@ insn, life 2, so `160 >= 95`), the `lui a3` comes out exactly as retail's, which
 mechanism; but the preheader then loses retail's `move v1,v0` (the move happens in pass 1 and
 changes the preheader's order), and the form is not plausible code. Retail's 1 of `1 -
 D_00274990` (`li v0,1` with the result in the loaded register's v1, where ours ties the result to
-the constant's pseudo) is probably the same: a moved, rematerialised constant. As func_00130C58
+the constant's pseudo) is probably the same: a moved, rematerialized constant. As func_00130C58
 above: what gives retail's life-1 invariants their move is not found.
 
 ### Memory givs absorbed by a multi-use address giv (func_0013A940, matched 2026-11-13: "Which giv absorbs the memory references" below)
@@ -946,7 +946,7 @@ the loop's own: two scratch floats set more than once (`d` = 1/15, then a produc
 `k` = 55, then 0.5), which loop.c does not move, and the eight as locals set before the loop.
 That gave retail's code but for one local-alloc tie against a global-alloc ranking that no order
 of the statements satisfied (long-block-constants.md, "A scratch float in a loop"). Both were
-artefacts of the invented scratch variables. Read from the `-dL`, `-dl` and `-dg` dumps:
+artifacts of the invented scratch variables. Read from the `-dL`, `-dl` and `-dg` dumps:
 
 - **Every constant of the loop was moved out; five got no register.** The loop holds four values
   across its calls (x0, x1, y0, y1), so eight of the twelve saved float registers are left and
@@ -1055,7 +1055,7 @@ what that loop does and which sources cannot stand in for it.
   two uses at local-alloc time, a block of its own, and the `%hi` would take v0.
 - **The search loop, written as a loop, is not retail's at 94 either.** `while (k < found)`,
   `for (k = -1; k < found; )`, `for (;;)` with `if (k >= found) break;` and the three
-  assignments as the `for`'s initialiser, each with `continue` for both jumps or with the inner
+  assignments as the `for`'s initializer, each with `continue` for both jumps or with the inner
   jump a `goto`: 76 and 59 differing lines (rolled, and windows[k] reduced), as at 79.
 - **What is left.** The front end emits loop notes for `while`, `do`, `for` and for the
   element loop of an array of class objects (cp/init.c), nothing else; so the original had a
@@ -1114,7 +1114,7 @@ kinds of insn are in that count that the final code never shows:
   `%hi` not in pass 1 (95 or more insns), and in pass 2 `N <= 91` for the 1 and `N > 88` for
   the 2, with pass 2 eight insns shorter than pass 1: **97 to 99 and 89 to 91**. Confirmed:
   with three extra counted insns (97 and 89) the loop's top is retail's to the instruction
-  (`lui a3` for both rematerialised addresses, `li a1,2`, `lw a2,116(sp)`); with two (96 and
+  (`lui a3` for both rematerialized addresses, `li a1,2`, `lw a2,116(sp)`); with two (96 and
   88) only the 2 differs (moved, `li v1,2`); with one (95 and 87) the same; with none (94 and
   85) &hi is hoisted to a stack slot and the frame grows.
 - **The preheader's `lui v0; move v1,v0; addiu v1,v1,%lo; addiu s5,v1,8`.** With the element
@@ -1199,7 +1199,7 @@ vf31. Three near misses whose notes all read "a life-1 constant moved out of a l
   pass 1 (1732 bytes). The lower edge, 87, is measured and not derived.
 - **func_00130C58** (the sections on its switch constants above). The near miss with no
   `do { } while (0)` goes from 179 differing lines to 49 at N = 27 and to 6 at N = 29, 30 and
-  31: the 2 and the 3 move and the 1 is rematerialised, as retail. The 6 lines left are the
+  31: the 2 and the 3 move and the 1 is rematerialized, as retail. The 6 lines left are the
   block after the outer loop (the `%hi` of FLT_MAX against the window count's subtraction),
   which the threshold does not touch.
 - **One value fits all three: 94, `-mvu0-use-vf0-vf30`.** 001D9488 needs 94 to 96, 0013AD80 87

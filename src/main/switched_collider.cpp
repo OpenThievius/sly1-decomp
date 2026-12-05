@@ -2,7 +2,7 @@
 // The file from 0x1921A8 to 0x193210 (its .data from 0x269BC0, its .bss from 0x604700): the
 // switched collider (class 0x05), the list of up to 16 of
 // them and the active one, showing a step sequence on the Binocucom screen, the step skipping it drives, and the static
-// initialiser (ConstructSwitchedColliderDefaults, its _GLOBAL_$I$ ConstructSwitchedColliderDefaultsAtStartup in retail's constructor list). Its
+// initializer (ConstructSwitchedColliderDefaults, its _GLOBAL_$I$ ConstructSwitchedColliderDefaultsAtStartup in retail's constructor list). Its
 // .data provably starts at 0x269BC0: the global before it, g_targetVectors, is a
 // list head of 0xC bytes like every other (include/globals.h), so g_followZRamp (f32[3], aligned to
 // 8) would follow it at 0x269BB8 in one file; retail has 8 more bytes of zeros and puts it on 16,
@@ -99,9 +99,9 @@ struct ClampInt {
 f32 g_followZRamp[3] = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeSwitchedCollider = -1;
 EffectSpawnParams g_switchedEffectParams = { 0x18, -1, 0, 0, 1.0f, 2.0f, 0, 0, 1.0f, 2.0f, 0, 0, 0, 1, 0, 0 };
-// Built by the file's static initialiser (ConstructSwitchedColliderDefaults, which the compiler
-// makes from these two brace initialisers, as each copies a vector from a global): the static in
-// .bss, the global at the end of .data with the uninitialised ones. The default one is a
+// Built by the file's static initializer (ConstructSwitchedColliderDefaults, which the compiler
+// makes from these two brace initializers, as each copies a vector from a global): the static in
+// .bss, the global at the end of .data with the uninitialized ones. The default one is a
 // SwitchedColliderData built through its first member, an EffectSpawnData.
 static SwitchedColliderData g_defaultSwitchedColliderData = { { {
     { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { { 0, 0, 0, 0 } }, 0, 0.0f, 0.0f, 0,
@@ -114,7 +114,7 @@ EffectSpawnData g_switchedEffectBlock = {
 s32 g_switchedColliderCount;
 SwitchedCollider* g_switchedColliders[SWITCHED_COLLIDER_LIST_MAX];
 
-// Initialises the collider, points pickupReachObject at itself, sets pickupReachActive to 1 and enables it.
+// Initializes the collider, points pickupReachObject at itself, sets pickupReachActive to 1 and enables it.
 void InitSwitchedCollider(SwitchedCollider* self)
 {
     InitCollider(self);
@@ -579,5 +579,5 @@ void* GetSwitchedColliderTarget(SwitchedCollider* self)
     return self;
 }
 
-// The file's static initialiser (ConstructSwitchedColliderDefaults) and its _GLOBAL_$I$ (ConstructSwitchedColliderDefaultsAtStartup) follow: the
-// compiler makes them from g_defaultSwitchedColliderData's and g_switchedEffectBlock's initialisers (config/us/generated.tsv).
+// The file's static initializer (ConstructSwitchedColliderDefaults) and its _GLOBAL_$I$ (ConstructSwitchedColliderDefaultsAtStartup) follow: the
+// compiler makes them from g_defaultSwitchedColliderData's and g_switchedEffectBlock's initializers (config/us/generated.tsv).

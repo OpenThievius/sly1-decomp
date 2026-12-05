@@ -134,7 +134,7 @@ enum TrailAnchor {
 #define KEYED_STRIP_EFFECT_OBJECT 16    // the long streak's and the phased effect's
 #define KEYED_FACING_EFFECT_OBJECT 18
 
-// A 0x30-byte point ComputeHullSeenFromCamera sorts by its angle about a centre (its position at 0x10, the
+// A 0x30-byte point ComputeHullSeenFromCamera sorts by its angle about a center (its position at 0x10, the
 // angle at 0x20).
 struct AngledPoint { u8 pad00[0x20]; f32 angle; };
 
@@ -205,7 +205,7 @@ s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, const void* y));
 
-// The file's .data (0x26B530 to 0x26C3E0), all initialised, in address order.
+// The file's .data (0x26B530 to 0x26C3E0), all initialized, in address order.
 
 // Every effect's alpha curve until its kind sets its own (InitEffect).
 f32 g_defaultEffectAlphaCurve[4] = { 1.0f, 1.666667f, -2.666667f, 0.0f };
@@ -318,7 +318,7 @@ EffectOwner* AcquireEffectOwner(World* self, s32 exclusive)
     return owner;
 }
 
-// Initialiser of class 0x1E: a collider whose list of effects is linked through Effect::next,
+// Initializer of class 0x1E: a collider whose list of effects is linked through Effect::next,
 // faded by its far distance (1e10, so never faded out) and that effects pass through.
 void InitEffectOwner(EffectOwner* self)
 {
@@ -358,7 +358,7 @@ void ReleaseEffectOwner(EffectOwner* self)
 
 // Slot 27 of the effect owner (table offset 0x7C), its move: moves every effect that has started
 // (its kind's move with the frame time) and rebuilds the owner's bounds: the box of every effect's
-// current and previous point, grown by boundsMargin, the owner at its centre and its radii reaching
+// current and previous point, grown by boundsMargin, the owner at its center and its radii reaching
 // a corner.
 void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
 {
@@ -381,7 +381,7 @@ void MoveEffectsAndBounds(EffectOwner* self, f32 dt)
         Vu0::Q(self->boundsMin) = Vu0::Sub(Vu0::Q(self->boundsMin), Vu0::Q(margin));
         Vu0::Q(self->boundsMax) = Vu0::Add(Vu0::Q(self->boundsMax), Vu0::Q(margin));
     }
-    // The owner sits at the box's centre, its radii reaching the box's corner.
+    // The owner sits at the box's center, its radii reaching the box's corner.
     Vec4 center;
     const PlacedObjectDescriptor* desc = self->desc02();
     Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(self->boundsMin), Vu0::Scalar(0.5f), Vu0::Q(self->boundsMax), Vu0::Scalar(0.5f));
@@ -657,7 +657,7 @@ s32 HandleEffectContact(Effect* self, void* hitPart, void* hitPoint, void* hitNo
         SpawnBriefEffectAt(at, other, radius * g_attachedHitBriefScale);
         return 1;
     }
-    // The lever arm from the centre to the touching point.
+    // The lever arm from the center to the touching point.
     Collider* shape = (Collider*)self->object;
     Vu0::Vec n = Vu0::Vec::Of(*normal);
     Vu0::Vec arm;

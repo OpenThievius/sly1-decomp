@@ -62,7 +62,7 @@ f32 g_pathSpeedColliderNearEndLevel = 2.5f;
 f32 g_pathSpeedColliderHitRange = 300.0f;
 RampProfile g_pathSpeedColliderRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
 
-// Initialises a path-speed collider (class slot 0): the player-flagged collider's defaults, then
+// Initializes a path-speed collider (class slot 0): the player-flagged collider's defaults, then
 // its level limit 10, level rate 1 and the speed ramp toward the path's end (top speed 1000, end
 // speed 0, ramp time 0.5, top acceleration 3000).
 void InitPathSpeedCollider(PathSpeedCollider* self)
@@ -200,7 +200,7 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
     }
 }
 
-// Builds the speed table for travelling a path curve in a set time: at each curve node the speed
+// Builds the speed table for traveling a path curve in a set time: at each curve node the speed
 // is limited by the curve's sharpness (from points half a unit either side) and by a ramp toward
 // the end; the times to each node are accumulated and the table is rescaled so the whole path
 // takes the level range 0 to levelLimit (the given duration). Restarts the level at 0 and the

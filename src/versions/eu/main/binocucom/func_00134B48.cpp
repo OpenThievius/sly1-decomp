@@ -67,7 +67,7 @@ void DrawBinocucomPointLabels(PalBinocucomScreen* self, PacketWriter* gs)
         }
     }
     // Each label: its text with spaces for underscores, faded and shrunk away from the projected's
-    // centre (the others more), framed, with a pointer line down to the point.
+    // center (the others more), framed, with a pointer line down to the point.
     for (i = 0; i < shown; i++) {
         TextPointObject* point = points[i];
         ConvertPositionToWorld(point, &position);

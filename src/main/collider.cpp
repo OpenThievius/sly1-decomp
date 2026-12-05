@@ -314,7 +314,7 @@ void ApplyColliderPendingImpulse(Collider* self, s32 moved)
 }
 
 // Like ApplyColliderPendingImpulse, but also advances the position and rotation by half a frame
-// (g_frameDt * 0.5) of the queued change, so the integration is centred in the step; calls slot
+// (g_frameDt * 0.5) of the queued change, so the integration is centered in the step; calls slot
 // 18 when something moved and flag is 0.
 void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
 {
@@ -1827,7 +1827,7 @@ void AdvanceColliderMeshMotion(Collider* self, f32 dt)
     Vec4* vel = ((MeshMotion*)self->hook)->velocity;
     Vec4* acc = ((MeshMotion*)self->hook)->accel;
     f32 farthestSq = 0.0f;
-    // Advance each vertex and keep the farthest from the centre for the radius.
+    // Advance each vertex and keep the farthest from the center for the radius.
     for (s32 i = 0; i < self->mesh.vertCount; i++) {
         u128 p = Vu0::Q(verts[i]);
         u128 t = Vu0::Scalar(dt);
@@ -1852,7 +1852,7 @@ void AdvanceColliderMeshMotion(Collider* self, f32 dt)
         MeshFace* face = &faces[i];
         Vu0::Q(edge1) = Vu0::Sub(Vu0::Q(verts[tri[i].i[1]]), Vu0::Q(verts[tri[i].i[0]]));
         Vu0::Q(edge2) = Vu0::Sub(Vu0::Q(verts[tri[i].i[2]]), Vu0::Q(verts[tri[i].i[0]]));
-        // The normal is stored, then normalised in place.
+        // The normal is stored, then normalized in place.
         Vu0::Q(face->normal) = Vu0::Cross(Vu0::Q(edge1), Vu0::Q(edge2));
         Vu0::Q(face->normal) = Vu0::DivX(Vu0::Q(face->normal), Vu0::Sqrt(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(face->normal))));
         *(u32*)&face->dist = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(verts[face->ref])));
@@ -2087,7 +2087,7 @@ void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 id
             continue;
         }
         // Velocity: the part of the push its linear anchor lets through, over its mass (the rest
-        // goes on up to the parent); spin: the torque about its centre through its inverse
+        // goes on up to the parent); spin: the torque about its center through its inverse
         // inertia, as its angular anchor allows.
         ImpulseRow* row = &rows[part->index];
         Vu0::Set(torque, Vu0::Cross(Vu0::Sub(Vu0::Q(end->point), Vu0::Q(part->worldPos)), Vu0::Q(push)));

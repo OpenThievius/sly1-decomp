@@ -14,7 +14,7 @@ and the `compiler` row. The game is SN GCC 2.95.3; Sony's libraries are Sony's
 own 2.9-ee-991111. Every file also gets
 -ffunction-sections and -fdata-sections, so that the build can place each
 function and each global it defines at its address (tools/build.py). The
-functions the compiler makes for a file (a static initialiser, the constructor
+functions the compiler makes for a file (a static initializer, the constructor
 that calls it) take retail's names from config/us/generated.tsv, and a
 function's local static variables (and the guard of one with a constructor)
 take retail's labels from config/us/statics.tsv.
@@ -91,7 +91,7 @@ def rename_generated(asm, names, strict=True):
     """The assembly with each compiler-made symbol under its function name. A name ending in `*`
     stands for any rest: `_GLOBAL_$I$*` is the file's constructor, which GCC names after the
     file's first public definition. Not strict, a symbol the compiler did not make is skipped:
-    a near miss holds one function of its file, not the file's static initialiser. A function
+    a near miss holds one function of its file, not the file's static initializer. A function
     only one version has (a PAL constructor) is skipped too where the compiler did not make it:
     only that version's unit defines it."""
     for sym, func in names.items():
@@ -291,7 +291,7 @@ CONSTRUCTOR = re.compile(r"^\t\.align\t\d+\n\t\.globl\t_GLOBAL_\$I\$", re.M)
 def place_remnants(asm):
     """Move the LINKER_REMNANT_AFTER_INIT blocks a file writes after its last function to just
     before its _GLOBAL_$I$, where retail has them (include/asm_func.h). GCC emits a file-scope asm
-    where it reads it, and the static initialiser and _GLOBAL_$I$ only at the end of the unit."""
+    where it reads it, and the static initializer and _GLOBAL_$I$ only at the end of the unit."""
     init, ctor = STATIC_INIT.search(asm), CONSTRUCTOR.search(asm)
     if not init or not ctor or ctor.start() < init.start():
         return asm

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The text reader (font.cpp): the text, the cursor in it, the current font and the default one,
-// an inline font (Font, font.h) the text's font codes change, and four colours (0xFF808080 at
+// an inline font (Font, font.h) the text's font codes change, and four colors (0xFF808080 at
 // set-up). It is built on a text and a default font (its constructor); ReadTextChar reads
-// the next character, acting on the codes in the text (~ colour, & font, ^ scale);
+// the next character, acting on the codes in the text (~ color, & font, ^ scale);
 // RewindTextReader, SetTextDefaultColor, SumTextWidth, MeasureTextHeight, MeasureText and DrawAlignedText
 // take it as the first parameter; SetScreenElementText, UpdateCounterCaption and DrawPauseMenu keep one on
 // their stacks. Written for this project from what retail's code does
@@ -18,8 +18,8 @@
 #include "font.h"
 
 struct TextReader {
-    // Sets the reader up on the string with the default font, every colour at the starting
-    // colour, and rewinds it.
+    // Sets the reader up on the string with the default font, every color at the starting
+    // color, and rewinds it.
     TextReader(char* string, Font* font);
 
     union {
@@ -33,19 +33,19 @@ struct TextReader {
     Font inlineFont;        // 0x10: ReadTextChar, DrawAlignedText
     s32 fontChanged;        // 0x98: RewindTextReader, ReadTextChar, DrawAlignedText
     union {
-        u32 colorBits;      // 0x9C: the colour characters are drawn in (ReadTextChar)
+        u32 colorBits;      // 0x9C: the color characters are drawn in (ReadTextChar)
         Rgba4 color;        // 0x9C
     };
     union {
-        u32 baseColorBits;  // 0xA0: the colour a ~RRGGBB code set
+        u32 baseColorBits;  // 0xA0: the color a ~RRGGBB code set
         Rgba4 baseColor;    // 0xA0
     };
     union {
-        u32 defaultColorBits; // 0xA4: the colour ~. and the end of a code go back to
+        u32 defaultColorBits; // 0xA4: the color ~. and the end of a code go back to
         Rgba4 defaultColor; // 0xA4
     };
     union {
-        u32 inlineFontColorBits; // 0xA8: the colour (with the current alpha) an inline font draws in
+        u32 inlineFontColorBits; // 0xA8: the color (with the current alpha) an inline font draws in
         Rgba4 inlineFontColor; // 0xA8
     };
 };

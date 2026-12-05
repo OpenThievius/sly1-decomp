@@ -70,7 +70,7 @@ static const u8 bits_table[256] = {
         (count) = 32 - (bits_table[(x) >> shift_] + shift_);    \
     } while (0)
 
-/* (high:low) / den in two 16-bit steps; den is normalised. */
+/* (high:low) / den in two 16-bit steps; den is normalized. */
 #define DIV_STEP(quot, rem, high, low, den)                     \
     do {                                                        \
         u32 dh_, dl_, q1_, q0_, r1_, r0_, m_;                   \

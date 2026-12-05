@@ -4,11 +4,11 @@
     python3 tools/setup.py                    # every image in baserom/
     python3 tools/setup.py PATH [PATH ...]    # these images, or every image in these folders
 
-Each image is recognised by the executable its SYSTEM.CNF boots and that
+Each image is recognized by the executable its SYSTEM.CNF boots and that
 executable's SHA-1 (config/versions.json), so file names do not matter. The
 executable is written to baserom/<version>/<name>, which git ignores. A file
 already there is checked, never overwritten. A reference disc (the May 2002
-prototype) is recognised and reported, and nothing is extracted from it.
+prototype) is recognized and reported, and nothing is extracted from it.
 """
 
 import argparse

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL: initialises the IOP command buffers and RPC channels; takes a flags word (bit 1 turns the debug prints off) that is passed on to the IOP.
+// PAL: initializes the IOP command buffers and RPC channels; takes a flags word (bit 1 turns the debug prints off) that is passed on to the IOP.
 extern s32 g_iopDebugPrintsOff;
 
 void InitIopCommandChannels(s32 flags)

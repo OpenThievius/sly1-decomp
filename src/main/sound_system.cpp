@@ -116,9 +116,9 @@ typedef f32 (*ListenerDistanceFn)(void* listener, void* position);
 typedef void (*IopCallbackFn)(s32 reply, s64 callbackArg);
 // StepBiasedRandomWalk's random walk: six steps for each of seven rows, and the row for each position
 // from -12 to 12, copied to the stack.
-#define RANDOM_WALK_CENTRE 12
+#define RANDOM_WALK_CENTER 12
 struct RandomWalkSteps { s32 v[7][6]; };
-struct RandomWalkRows { s32 v[2 * RANDOM_WALK_CENTRE + 1]; };
+struct RandomWalkRows { s32 v[2 * RANDOM_WALK_CENTER + 1]; };
 typedef char check_RandomWalkSteps[sizeof(RandomWalkSteps) == 42 * 4 ? 1 : -1];
 // The list walk of World::soundRecords, element by element.
 struct PlayingSoundFrame : ListFrame {
@@ -401,7 +401,7 @@ s32 CheckStreamVoicePending(void)
 }
 
 // Sends a sound record's volume and pan to its voice. The pan (-1 left .. 1 right) goes as an
-// angle in degrees, 0 straight ahead [inference]: (pan + 2) * 179.5 gives 359 at the centre down
+// angle in degrees, 0 straight ahead [inference]: (pan + 2) * 179.5 gives 359 at the center down
 // to 179.5 at the left, and a pan to the right wraps round by 359 to run 0 .. 179.5.
 void ApplySoundRecordVolumePan(PlayingSound* self)
 {
@@ -1464,7 +1464,7 @@ s32 StepBiasedRandomWalk()
     RandomWalkSteps steps = g_randomWalkSteps;
     RandomWalkRows rows = g_randomWalkRows;
     s32 choice = RandomIntInRange(0, 5);
-    g_randomWalkPosition += steps.v[rows.v[g_randomWalkPosition + RANDOM_WALK_CENTRE]][choice];
+    g_randomWalkPosition += steps.v[rows.v[g_randomWalkPosition + RANDOM_WALK_CENTER]][choice];
     return g_randomWalkPosition;
 }
 
@@ -1478,8 +1478,8 @@ void PlaySoundWithWanderingPitch(void)
     }
 }
 
-// Initialiser of class 0x66, an object linked to another by id: sets the placed-object defaults,
-// a grey colour (0x80808080), a few tuning floats and two vectors, and no link yet (id -1).
+// Initializer of class 0x66, an object linked to another by id: sets the placed-object defaults,
+// a gray color (0x80808080), a few tuning floats and two vectors, and no link yet (id -1).
 void InitIdLinkedObject(IdLinkedObject* self)
 {
     InitPlacedObject(self);
@@ -1520,7 +1520,7 @@ void SetObjectLinkId(IdLinkedObject* self, s32 id)
     self->linkId = id;
 }
 
-// Initialiser of class 0x81: the object's defaults, with no height limit (the largest float).
+// Initializer of class 0x81: the object's defaults, with no height limit (the largest float).
 void InitListedPointObject(ListedPointObject* self)
 {
     InitObject(self);

@@ -7,7 +7,7 @@ void DrawModelPart(PartDrawRequest* self)
     PartHeaderBatch header;
     void* lights[128];
     void* rangeRecords[16];
-    ModelVifQuadword quad; // the strip's centre in view space, then the morph targets' colour
+    ModelVifQuadword quad; // the strip's center in view space, then the morph targets' color
     s32 staticLightCount;
     s32 lightCount;
     s32 rangeRecordCount;
@@ -294,7 +294,7 @@ slow:
         }
     }
 
-    // 6. The morph targets, unless hidden: each with its bones, skin words and its colour scaled by
+    // 6. The morph targets, unless hidden: each with its bones, skin words and its color scaled by
     // the alpha.
     if (skin != 0 && (skin->flags & 1)) {
         return;

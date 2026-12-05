@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: draws a gauge box (dark frame, a bar fading from red to grey), then the gauge's letter over
+// PAL: draws a gauge box (dark frame, a bar fading from red to gray), then the gauge's letter over
 // it that shakes while the timer runs; the fields sit 0x310 later and the layout has a fourth word
 // (func_eu_001374E0).
 
@@ -18,8 +18,8 @@ void DrawGauge(PalGaugeBar* self)
         if (sinceChange < 0.5f) flash = 1.0f - (sinceChange + sinceChange);
         shaking = sinceChange < 0.75f;
     }
-    u32 grey = 0xFF808080;
-    // The dark bar, then the fill rising from its bottom, flashing from red to grey
+    u32 gray = 0xFF808080;
+    // The dark bar, then the fill rising from its bottom, flashing from red to gray
     self->fill = ApproachValueWithRamp(self->fill, self->fillTarget, g_gameClock.dt, &g_gaugeFillRamp, 0);
     f32 emptyHeight = self->barH;
     f32 fillHeight = self->fill * emptyHeight;
@@ -29,7 +29,7 @@ void DrawGauge(PalGaugeBar* self)
     layout.Size(barWidth, emptyHeight);
     {
         Quad4 colorWord;
-        colorWord.w[0] = grey;
+        colorWord.w[0] = gray;
         layout.Color(colorWord.w);
     }
     layout.SetHorizontalAlign(0);

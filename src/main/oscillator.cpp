@@ -192,7 +192,7 @@ extern s32 g_copiedTextCaptionMode;
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
-// Initialiser of the oscillator (class slot 0): no frame id waiting for a second wave, no entry
+// Initializer of the oscillator (class slot 0): no frame id waiting for a second wave, no entry
 // current and no time evaluated yet.
 void InitOscillator(Oscillator* self)
 {
@@ -766,7 +766,7 @@ void AddOscillatorEntryVectorB(void* self, f32 weight, f32 frequency, f32 offset
     AppendVector4ToBuffer(&entry->listB, weight, frequency, offset, damping);
 }
 
-// Initialiser of the transform object (class 0x73 slot 0): the identity rotation.
+// Initializer of the transform object (class 0x73 slot 0): the identity rotation.
 void InitTransformObject(TransformObject* self)
 {
     InitObject(self);
@@ -1327,7 +1327,7 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
     }
 }
 
-// Initialiser of the lookup object (class 0x4E slot 0): no id yet.
+// Initializer of the lookup object (class 0x4E slot 0): no id yet.
 void InitLookupObject(LookupObject* self) { InitPlacedObject(self); self->id = -1; }
 
 // Starts the lookup object (slot 16): finds the object its id names and keeps it as what the
@@ -1362,7 +1362,7 @@ void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) 
 #define PART_MODE_COPY 1
 #define PART_MODE_MOVE 4
 
-// Initialiser of the contact tracker (class 0x36 slot 0): a collider whose tracked-node record
+// Initializer of the contact tracker (class 0x36 slot 0): a collider whose tracked-node record
 // points back to it, handing out copies of its contacts.
 void InitContactTracker(ContactTracker* self)
 {
@@ -1429,7 +1429,7 @@ void ClearTrackedNodes(ContactTracker* self) { self->rec.found = 0; }
 // The anchor mode both of an overlap tracker's anchors take (SetColliderAnchors).
 #define OVERLAP_TRACKER_ANCHOR_MODE 3
 
-// Initialiser of the overlap tracker (class 0x37 slot 0): the contact tracker's, left out of the
+// Initializer of the overlap tracker (class 0x37 slot 0): the contact tracker's, left out of the
 // world's unfiltered queries, with both anchors in mode 3.
 void InitOverlapTracker(OverlapTracker* self)
 {
@@ -1449,7 +1449,7 @@ struct TrackerHit {
 
 // Per-frame update of the overlap tracker (slot 17): hits the player (the switched collider in
 // play) with its kind when he overlaps it and is not immune. A pit takes him only when he is
-// falling or at rest and wholly inside it; another kind when his centre is inside, or a contact
+// falling or at rest and wholly inside it; another kind when his center is inside, or a contact
 // between the two exists (sphere and sphere, sphere and mesh, or mesh and mesh).
 void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
 {
@@ -1509,12 +1509,12 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
             }
         }
     } else {
-        // Anything else: a player whose centre is outside needs a real contact with it.
+        // Anything else: a player whose center is outside needs a real contact with it.
         s32 inside;
         if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
-            u128 fromCentre = Vu0::Sub(Vu0::Q(player->worldPos), ownPos);
+            u128 fromCenter = Vu0::Sub(Vu0::Q(player->worldPos), ownPos);
             inside = 1;
-            if (!(Vu0::ToFloat(Vu0::Length(fromCentre)) < radius)) {
+            if (!(Vu0::ToFloat(Vu0::Length(fromCenter)) < radius)) {
                 inside = 0;
             }
         } else {

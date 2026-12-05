@@ -22,7 +22,7 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
         SetStreamCallback((MpegHandle*)&self->decoder, MOVIE_STREAM_AUDIO + 1, channel, (MpegStreamFn)PassMovieDataToStream, self);
     }
     SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_STALL, (void*)FlushMovieToIpu, self);
-    SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_COLOUR_CONVERSION, (void*)FeedMovieDecoderWithoutWaiting, self);
+    SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_COLOR_CONVERSION, (void*)FeedMovieDecoderWithoutWaiting, self);
     SetMpegCallback((MpegHandle*)&self->decoder, MPEG_MESSAGE_ERROR, (void*)AcceptMovieDecoderEvent, self);
     while (FeedMovieDecoder(self, 1) == PAL_MOVIE_FEED_TAKEN) {
     }

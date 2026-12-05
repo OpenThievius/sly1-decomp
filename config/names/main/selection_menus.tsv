@@ -11,11 +11,11 @@ func_0016B520	RestoreSelectionCaptionCamera	while the selection caption is open,
 func_0016B560	UpdateSelectionCaption	slot 2 of D_002212E0: calls UpdateScreenElementSlide
 func_0016B580	HandleSelectionCaptionInput	slot 4 of D_002212E0: per frame with the pad record, releases the held node's handle, shows the captions and answers the pad bits 0x800 (opens the pause menu), 0x140 (ConfirmCurrentObjectChoice) and otherwise MoveCurrentObjectChoice
 func_0016B7A8	SetSelectionCaptionOpen	slot 3 of D_002212E0: on opening sets the node's choice and runs func_0016E0F0 and func_0016EC88, on closing stops the sound handle, runs func_0016E118 and hides both captions
-func_0016B860	DrawSelectionCaption	slot 9 of D_002212E0: draws the frame box and the text with the colour alpha scaled by blend and a scale pulsed by func_00205400 of the clock
+func_0016B860	DrawSelectionCaption	slot 9 of D_002212E0: draws the frame box and the text with the color alpha scaled by blend and a scale pulsed by func_00205400 of the clock
 func_0016BA40	InitMovieSelector	slot 1 of g_movieSelectorMethods: sets the text up, clones the font at scale 1.0, measures its size and takes g_movieSelectorFrame as its frame
 func_0016BB78	IsMovieUnlocked	returns the movie's bit (MOVIE_BIT, 0 to 15) of GameProgress::unlockedMovies, 0 for 16 or more
 func_0016BBA8	HandleMovieSelectorInput	the movie selector's pad slot: closes on the back buttons (or 5 s without a pad), plays the cursor's movie on Cross if unlocked (sound 0x7B if not), and moves the cursor around the 4x4 grid with sound 0x79
 func_0016BDD0	SetMovieSelectorOpen	slot 3 of g_movieSelectorMethods: opening takes the pad, shows the element and puts the cursor on the last unlocked movie; closing gives the pad back and hides it
 func_0016BEA0	DrawMovieSelector	the movie selector's draw slot: the frame, the cursor's movie title (GetMovieTitle; "???" while locked), the 4x4 grid of letters a..p (an underscore for a locked movie) with the cursor's pulsing, and a line under the title
-func_0016C360	ConstructBoxStyles	the file's static initialiser: builds the two frame styles (FrameStyle) D_00262988 and D_002629A8 (cleared, glyph '-', paddings 2 and 1, 0.3 twice, colour 0xFF7D4B00)
+func_0016C360	ConstructBoxStyles	the file's static initializer: builds the two frame styles (FrameStyle) D_00262988 and D_002629A8 (cleared, glyph '-', paddings 2 and 1, 0.3 twice, color 0xFF7D4B00)
 func_0016C450	ConstructBoxStylesAtStartup	the file's _GLOBAL_$I$: calls ConstructBoxStyles with (1, 0xFFFF); an entry of the startup init-list D_0027B130

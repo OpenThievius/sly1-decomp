@@ -575,7 +575,7 @@ s32 InvertMatrix4x4(void* src, void* dst)
     return InvertSquareMatrix(4, (f32*)src, (f32*)dst);
 }
 
-// Builds a rotation basis whose x row is the direction x (normalised) and whose z row is
+// Builds a rotation basis whose x row is the direction x (normalized) and whose z row is
 // perpendicular to both it and the hint, so that the y row lies as near the hint as the x row
 // allows. When the hint is parallel to x, an arbitrary perpendicular is used.
 void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out)
@@ -594,7 +594,7 @@ void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out)
     Vu0::Q(out->r[1]) = Vu0::Cross(Vu0::Q(out->r[2]), Vu0::Q(out->r[0]));
 }
 
-// Builds a rotation basis whose x row is the direction x (normalised) and whose y row is
+// Builds a rotation basis whose x row is the direction x (normalized) and whose y row is
 // perpendicular to both it and the hint, so that the z row lies as near the hint (the up direction)
 // as the x row allows. When the hint is parallel to x, an arbitrary perpendicular is used.
 void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out)

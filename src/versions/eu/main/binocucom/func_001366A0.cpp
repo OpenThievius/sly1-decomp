@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's own definition: the Binocucom screen's fields sit later (state 0x570, frame 0x520, colour 0x580, glyph
+// PAL's own definition: the Binocucom screen's fields sit later (state 0x570, frame 0x520, color 0x580, glyph
 // 0x584, bands 0x5A4); its text is 16-bit (a reader of 0xC0 bytes, func_eu_0015DCB8, and PAL's copy
 // and append, func_eu_001E3050, func_eu_001E3178); the line breaks are a record of their own (0x408,
 // laid out by func_eu_0015E4A8 in SetBinocucomText), copied whole and cut at the line being typed
@@ -109,7 +109,7 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
         shiftY = 54.0f;
         break;
     }
-    s32 boxColor = TEXT_BOX_GREY;
+    s32 boxColor = TEXT_BOX_GRAY;
     PalTextBoxLayout box;
     PalPlacedLayout::Set(&box, shiftX + TEXT_BOX_LEFT, shiftY + PAL_TEXT_BOX_TOP, width, height, boxColor, 0);
     // Faded out as far as the speakers' portrait windows are not yet blended in.
@@ -207,7 +207,7 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
             y = shiftY + PAL_GLYPH_Y;
         }
         PushFontScale(font, size, size);
-        s32 glyphColor = TEXT_BOX_GREY;
+        s32 glyphColor = TEXT_BOX_GRAY;
         PalTextBoxLayout at;
         PalTextBoxLayout* l = (PalTextBoxLayout*)PalPlacedLayout::Set(&at, x, y, 0.0f, 0.0f, glyphColor, 0);
         l->verticalAlign = TEXT_ALIGN_CENTER;

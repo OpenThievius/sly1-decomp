@@ -11,11 +11,11 @@ func_0014DA18	GetBaseCurveLengthAtTime	slot 5 of the abstract curve table D_0021
 func_0014DA28	GetBaseCurveTimeAtLength	slot 6 of the abstract curve table D_00217568: returns 0
 func_0014DA38	FindPathCurveSegmentByTime	FindPathCurveSegment over the curve's times array
 func_0014DA68	FindPathCurveSegmentByLength	FindPathCurveSegment over the curve's arc-length array
-func_0014DA98	MeasureSplinePathDistance	original assembly: the function FindSplinePathNearestTime minimises over time (func_001EB168), as MeasurePathCurveDistance is for the path curve
+func_0014DA98	MeasureSplinePathDistance	original assembly: the function FindSplinePathNearestTime minimizes over time (func_001EB168), as MeasurePathCurveDistance is for the path curve
 func_0014DB40	GetPathCurveEndTime	table slot 7: returns the last entry of the times array
 func_0014DB58	GetPathCurveEndLength	table slot 8: returns the last entry of the arc-length array
-func_0014DB78	MeasurePathCurveDistance	samples the curve at the time through its slot 1, then measures that point against the context's two points with func_00186320 and returns the second result; FindPathCurveNearestTime minimises it
-func_0014DBD0	FindPathCurveNearestTime	minimises MeasurePathCurveDistance over the curve's times from a start time (func_001EB168, a tenth of the first segment as step, unbounded when it wraps), samples the curve there through slot 1 and returns the time and its length (slot 5); func_001D87C8 calls it
+func_0014DB78	MeasurePathCurveDistance	samples the curve at the time through its slot 1, then measures that point against the context's two points with func_00186320 and returns the second result; FindPathCurveNearestTime minimizes it
+func_0014DBD0	FindPathCurveNearestTime	minimizes MeasurePathCurveDistance over the curve's times from a start time (func_001EB168, a tenth of the first segment as step, unbounded when it wraps), samples the curve there through slot 1 and returns the time and its length (slot 5); func_001D87C8 calls it
 func_0014DD00	GetPathCurveSearchStep	returns a tenth of the first time interval (times[1]-times[0]); func_0014DBD0 passes it as the step of its parameter search
 func_0014DD28	ReadPathCurve	table slot 0: reads wrap, count, then a time and a 16-byte point per key from the stream into freshly allocated arrays, then calls table slot 9
 func_0014DE08	SamplePathCurveAtTime	slot 1 of the path curve table D_002176D0: interpolates its points (func_0014D280) by its times
@@ -39,5 +39,5 @@ func_0014E910	GetSplineLengthAtTime	table slot 5 of kind 1: finds the segment of
 func_0014E990	GetSplineTimeAtLength	table slot 6 of kind 1: samples the segment of an arc length, locates the length among the 20 sample lengths and blends the segment's key times by the fraction (1/19 steps)
 func_0014EA48	FillSplinePathLengths	table slot 9 of kind 1: sets the first length to 0 and adds the Hermite length of each segment (func_00130C20) to the running total
 func_0014EB10	FindSplinePathNearestPoint	original assembly: slot 10 of the spline curve table D_00217708, the counterpart of FindPathCurveNearestPoint
-func_0014EC70	FindSplinePathNearestTime	slot 11 of the spline curve table D_00217708: minimises MeasureSplinePathDistance over the curve's times from a start time, samples there through slot 1 and returns the time and its length (slot 5)
+func_0014EC70	FindSplinePathNearestTime	slot 11 of the spline curve table D_00217708: minimizes MeasureSplinePathDistance over the curve's times from a start time, samples there through slot 1 and returns the time and its length (slot 5)
 func_0014ED98	ProjectOntoSplinePathNearLength	slot 12 of the spline curve table D_00217708: turns the length into a time (slot 6) and calls slot 11 with it

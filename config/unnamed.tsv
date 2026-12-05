@@ -172,7 +172,7 @@ src/lib/remote_call.cpp:ServiceRecord.fC	no reader
 src/lib/throw.c:ExceptionBlock.f10	no reader	block zeroed, field never used)
 src/lib/throw.c:ExceptionBlock.f14	no reader	block zeroed, field never used)
 src/main/arc_element.cpp:ArcQueueRequest.f04	no reader	
-src/main/effect_spawner.cpp:*	role not shown	SplashTail, SpawnSoundParams, SpawnRecordView fA0/fA4 (scaled by the message's scale ratio), MemberTargetObject.f20: brace-initialised or positional values whose meaning the code does not show)
+src/main/effect_spawner.cpp:*	role not shown	SplashTail, SpawnSoundParams, SpawnRecordView fA0/fA4 (scaled by the message's scale ratio), MemberTargetObject.f20: brace-initialized or positional values whose meaning the code does not show)
 src/main/effect_spawner.cpp:*	role not shown	remaining SplashTail fields; SpawnSoundParams was named from the sound call)
 src/main/oscillator.cpp:TrackerHit.f80	role not shown	tested after the span call; looks like part of the collision span result
 src/main/oscillator.cpp:TrackerHit.f84	role not shown	same as f80

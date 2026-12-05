@@ -51,7 +51,7 @@ void ResolveFollowableObjectLinks(FollowableObject* self);          // slot 15
 enum PlaneTreeAnswer {
     PLANE_TREE_BELOW = 0,   // the leaf an empty below side ends in
     PLANE_TREE_ABOVE = 1,   // the leaf an empty above side ends in
-    PLANE_TREE_CUT = 2,     // the neighbourhood reaches both: the node written last is the cut
+    PLANE_TREE_CUT = 2,     // the neighborhood reaches both: the node written last is the cut
 };
 
 #endif

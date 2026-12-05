@@ -142,7 +142,7 @@ s32 GetPadModuleVersion(void);
 void RefreshPadFrames(void* start, void* end);
 
 char g_padLibraryVersion[16] = "PsIIlibpad  2410";
-s32 g_padLibraryInitialised = 0;
+s32 g_padLibraryInitialized = 0;
 s32 g_padDiagnosticsEnabled = 1;
 
 static RemoteCallClient g_padClients[2] __attribute__((aligned(64)));
@@ -208,7 +208,7 @@ s32 InitPadLibrary(s32 mode)
     s32 version;
     s32 major;
 
-    g_padLibraryInitialised = 1;
+    g_padLibraryInitialized = 1;
     /* Bind both services, spinning between tries. */
     for (;;) {
         BindRemoteService(&g_padClients[0], PAD_SERVICE_COMMANDS, 0);

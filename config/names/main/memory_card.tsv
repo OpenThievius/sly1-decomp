@@ -26,12 +26,12 @@ func_0018C770	WriteSelectedMemoryCardSlot	same file name as func_0018C638, deriv
 func_0018C7F8	StartMemoryCardSave	when the save flag allows, starts the background job SaveGameToMemoryCardSlot, otherwise shows the pause-menu page; called when a level is marked done
 func_0018C888	ListMemoryCardDirectory	rejects counts above 0x12 and names longer than 0x40, calls the card directory read (operation 0xD) into a 0x480-byte buffer and converts every entry (0x40 each) into a 0x5C record with func_0018B780
 func_0018C9C0	CheckMemoryCardFileExists	lists the directory entries matching a name with func_0018C888 (at most 1) and returns 0 when exactly one is found, else 14
-func_0018CA10	WriteMemoryCardSaveHeader	builds a 0x3C4-byte settings block of colours and floats, with the icon name, and writes it as "dir/icon.sys" with func_0018D368
+func_0018CA10	WriteMemoryCardSaveHeader	builds a 0x3C4-byte settings block of colors and floats, with the icon name, and writes it as "dir/icon.sys" with func_0018D368
 func_0018CBF8	WriteMemoryCardIcon	writes the keyed data D_00248470 under the name "sly.ico" in the given directory with func_0018CC20
 func_0018CC20	WriteMemoryCardKeyedFile	opens "dir/name" for creation, opens the stream described by a key and copies it to the file in 0x1000-byte pieces; code 0x27 without a key
 func_0018CDD8	ReadMemoryCardSlotFile	reads a save file, requires the directory entry attributes, size 0x1A00, type 18, matching size and checksum (func_00160650), and copies the record out; codes 20, 28, 27, 8 for the failures
 func_0018CFC0	WriteMemoryCardSlotFile	sets the slot record's type to 18 and size to 0x1A00, stores the checksum of func_00160650 and writes 0x1A00 bytes to the file with func_0018D368
-func_0018D028	WriteMemoryCardSlot	initialises the slot record with func_001605E8, writes it with func_0018CFC0 and then checks the file with func_0018C9C0
+func_0018D028	WriteMemoryCardSlot	initializes the slot record with func_001605E8, writes it with func_0018CFC0 and then checks the file with func_0018C9C0
 func_0018D0A0	PollMemoryCard	queries the card at port and slot with func_00209CB8 into the card words and free blocks, sets targetState from the result and nextPollTime to the clock plus 0.3
 func_0018D168	GetMemoryCardFreeBytes	calls the card info function (operation 1), maps result codes 9 and 10 to 0 and 12 and stores the free block count << 10
 func_0018D1F8	FormatMemoryCard	sends the card server operation 0x10 (func_00209FA8) with only the card's port and slot (+4, +8) and passes the result to FinishMemoryCardCall; RunMemoryCardFormatJob runs it before the save files are created

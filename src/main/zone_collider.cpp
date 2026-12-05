@@ -1290,7 +1290,7 @@ void DeactivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek)
     owner->desc->sendNotification(owner, OBJECT_NOTIFY_ZONE_DEACTIVATED, self);
 }
 
-// Slot 0: initialises the collider and its zone record.
+// Slot 0: initializes the collider and its zone record.
 void InitTriggerZone(TriggerZone* self)
 {
     InitCollider(self);
@@ -1767,7 +1767,7 @@ s32 HandleTriggerZoneEvent(TriggerZone* self, ObjectEvent* ev)
     return handled;
 }
 
-// Slot 0: initialises the collider and its zone record; the zone is a part queries leave out
+// Slot 0: initializes the collider and its zone record; the zone is a part queries leave out
 // and both its anchors use preset 3.
 void InitZoneCollider(ZoneCollider* self)
 {

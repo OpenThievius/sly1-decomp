@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Initialises the camera object (InitCamera in camera.cpp). PAL: the aspect scale is 1.36574075f
+// Initializes the camera object (InitCamera in camera.cpp). PAL: the aspect scale is 1.36574075f
 // (0x3FAED098) where US has 1.29870129f.
 void InitCamera(Camera* self)
 {

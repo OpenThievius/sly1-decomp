@@ -29,7 +29,7 @@ struct PadRecord;   // the pad's state (include/pad_record.h)
 struct __attribute__((packed)) S32P { s32 v; };
 // A float that may sit at any address: storing one is a pair of unaligned stores (swl, swr).
 struct __attribute__((packed)) F32P { f32 v; };
-// A colour as four bytes (red, green, blue, alpha), copied as a whole.
+// A color as four bytes (red, green, blue, alpha), copied as a whole.
 struct RgbaBytes { u8 c[4]; };
 
 // The elements' indices in g_screenElements (ScreenElement::index, ElementPlace::anchor).
@@ -102,7 +102,7 @@ enum ElementRelation {
 // Where an element goes: one 20-byte record of g_elementPlaces per element, in the order of
 // g_screenElements (PlaceScreenElement reads them, InitScreenElement picks the element's).
 struct ElementPlace {
-    f32 dx;         // 0x00: distance from the edge (0 centred, > 0 from the left or top, < 0 from the right or bottom)
+    f32 dx;         // 0x00: distance from the edge (0 centered, > 0 from the left or top, < 0 from the right or bottom)
     f32 dy;         // 0x04
     s32 from;       // 0x08: the side the element slides in from (ScreenEdge)
     s32 anchor;     // 0x0C: the index of the element it is placed against, SCREEN_ELEMENT_NONE for the screen
@@ -214,8 +214,8 @@ enum TimerState {
 
 // The timer's warnAt when it has no warning time (FLT_MAX: never reached).
 #define TIMER_NO_WARNING 3.4028235e+38f
-// The timer's colour after StartTimer: opaque mid grey.
-#define TIMER_COLOR_GREY 0xFF808080
+// The timer's color after StartTimer: opaque mid gray.
+#define TIMER_COLOR_GRAY 0xFF808080
 // The timer font's clock icon, drawn as the first character of the timer's text.
 #define TIMER_GLYPH_CLOCK 'T'
 // The timer's sounds (StepTimer): the tick of each odd and even second, the two ticks per second
@@ -238,7 +238,7 @@ struct TimerElement : ScreenElement {
     s32 lastSecond;             // 0x270
     s32 lastTenth;              // 0x274
     f32 warnAt;                 // 0x278: the time to warn at, FLT_MAX for none
-    S32P warnColor;             // 0x27C: the colour shown once warned
+    S32P warnColor;             // 0x27C: the color shown once warned
     TimerElementFn onWarn;      // 0x280
     s32 warned;                 // 0x284
     f32 limit;                  // 0x288: the time it stops at
@@ -320,7 +320,7 @@ struct CyclingGlyphElement : ScreenElement {
 };
 
 // One of the 57 points on the outline of g_arcElementMethods's sparkle (a circle of 57 vertices, 1 / 57 apart
-// in y): its place, the next vertex's place, two colours and the brightness animation.
+// in y): its place, the next vertex's place, two colors and the brightness animation.
 struct SparklePoint {
     f32 x;                      // 0x00: the vertex (InitArcPoints: sign * sqrt(1 - y * y))
     f32 nextX;                  // 0x04: the next vertex's x (the last one's is 0)
@@ -376,7 +376,7 @@ enum BinocucomState {
     BINOCUCOM_STATE_CONVERSATION = 2,       // a step sequence of mode 0 plays in the whole view (a briefing seen through the Binocucom, which the player's Binocucom state opens); the portrait windows turn with the sticks (QueueArcDraw)
     BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a sequence of mode 1 (shown at once, ReceivePlayerNode): no view, the text box in its frame, the portraits beside it
     BINOCUCOM_STATE_CUTSCENE_CAPTION = 4,   // a sequence of mode 2, which takes the camera (SetStepSequenceState): no view, two wider lines lower down at 0.8 scale, the portraits at their speakers' points in the world
-    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandlePlayerLinkedColliderActivation, the player-linked collider that aims a launcher: the reticle alone, held 50 below the centre, its colours by what it aims at [inference: the blasting stations]
+    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandlePlayerLinkedColliderActivation, the player-linked collider that aims a launcher: the reticle alone, held 50 below the center, its colors by what it aims at [inference: the blasting stations]
 };
 
 // The Binocucom's screen element (g_binocucomScreenMethods, g_binocucomScreen), pushed on
@@ -384,7 +384,7 @@ enum BinocucomState {
 // and when a step sequence shows its text (ShowStepSequenceText, ReceivePlayerNode). Its
 // `state` (BinocucomState) says what it draws. The view (states 1 and 2): the screen darkened
 // above and below the two fused eyepieces (the bands SetupBinocucomScreen builds along the top and
-// bottom notched edges), the coloured rim along those edges, the reticle, the compass, the zoom
+// bottom notched edges), the colored rim along those edges, the reticle, the compass, the zoom
 // gauge and, while Sly looks, the stick labels, the arrows toward off-screen clue bottles and
 // breakables and the text points' labels (the episode's blueprints and the Computer Hacking
 // reward). Every state but 0 types the sequence's message text out in the text box at the bottom;
@@ -397,19 +397,19 @@ struct BinocucomScreen : ScreenElement {
     s32 lineBreaks[16];         // 0x270: the character index of each
     u8 pad2B0[0x2F0 - 0x2B0];
     f32 charsPerSecond;     // 0x2F0: the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (HandleStepSequenceMessage)
-    u32 textColor;          // 0x2F4: the text's colour: 0x80FFFFFF (InitBinocucomScreen), the speaker's (HandleStepSequenceMessage)
+    u32 textColor;          // 0x2F4: the text's color: 0x80FFFFFF (InitBinocucomScreen), the speaker's (HandleStepSequenceMessage)
     char buttonGlyph;       // 0x2F8: the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
     u8 pad2F9[0x2FC - 0x2F9];
     BaseObject* subject;        // 0x2FC: the object a message names as its subject (SetBinocucomSubject; no reader in C)
     f32 targetZoom;             // 0x300: 0 to 1, the zoom a step waits for the camera to reach (SetBinocucomTargetZoomPercent)
-    f32 aimX;                   // 0x304: the reticle's offset from the screen's centre, eased toward the sticks (HandleBinocucomPad)
+    f32 aimX;                   // 0x304: the reticle's offset from the screen's center, eased toward the sticks (HandleBinocucomPad)
     f32 aimY;                   // 0x308
-    f32 colorPhase;             // 0x30C: the angle the rim's and reticle's colour wave has turned, faster with the right stick (DrawBinocucomReticle)
+    f32 colorPhase;             // 0x30C: the angle the rim's and reticle's color wave has turned, faster with the right stick (DrawBinocucomReticle)
     Font* compassFont;          // 0x310: a copy of the font at 0.7 by 0.8, for the compass (SetupBinocucomScreen)
     f32 compassScroll;          // 0x314: 0 to 1, how far the compass's ticks have scrolled with the aim (HandleBinocucomPad)
     s32 lensMaskQwc;            // 0x318: the quadword count of the GS packet of the darkened bands (SetupBinocucomScreen)
     void* lensMaskPacket;       // 0x31C: where the packet's copy in front memory starts
-    s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's colour pair: 0 blue, 1 yellow, 2 red (ChoosePlayerLinkedColliderTarget, by what the sight aims at)
+    s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's color pair: 0 blue, 1 yellow, 2 red (ChoosePlayerLinkedColliderTarget, by what the sight aims at)
     void* sequence;             // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
     s32 markersOn;              // 0x328: 1 while the blueprints' markers are kept (UpdateBinocucomMarkers), 0 once ReleaseBinocucomMarkers ended them
     s32 savedMarkersOn;         // 0x32C: markersOn when the screen was last closed (SetBinocucomScreenOpen)
@@ -516,7 +516,7 @@ void PlaceScreenElement(ScreenElement* self);
 void PlaceAnchoredScreenElements(ScreenElement* changed);
 void SetScreenElementClock(ScreenElement* self, f32* clock);
 
-// The 37 objects, in .data in address order (GCC writes uninitialised globals in the order
+// The 37 objects, in .data in address order (GCC writes uninitialized globals in the order
 // they are first declared; g_screenElements lists them in its own order). Each is of the variant of
 // its table (g_buttonHintElement and the four sub-elements of g_stackedCaptionGroup have the base's table g_buttonHintElementMethods).
 extern CounterCaption g_livesCaption;        // g_livesCaptionMethods

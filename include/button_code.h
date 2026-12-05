@@ -9,7 +9,7 @@
 // every record's position on a button change (a match moves it on, a miss back to 0), and
 // RunCompletedButtonCode runs the callback of the completed record with the longest sequence.
 //
-// The records are 0x1C bytes; in .data they are 4 bytes apart from their neighbours (the next
+// The records are 0x1C bytes; in .data they are 4 bytes apart from their neighbors (the next
 // data block starts 8-aligned), which ButtonCodeSlot adds for the eight that are followed by one.
 #ifndef BUTTON_CODE_H
 #define BUTTON_CODE_H

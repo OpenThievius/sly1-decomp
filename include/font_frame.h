@@ -14,7 +14,7 @@ struct FontUploadFrame { PacketWriter a; u8 buf[0x100]; };
 // font that draws it (a screen element keeps a pointer to the style as its frame and calls the
 // font's DrawFrame with it and the text layout), the font glyph the box is cut from
 // ('-' or '='), the padding the box leaves around the layout's rectangle (in font units), the font
-// scale it is drawn at and its colour.
+// scale it is drawn at and its color.
 struct FrameStyle {
     Font* font;             // 0x00
     s8 glyph;               // 0x04: the character of the font glyph the box is cut from
@@ -32,10 +32,10 @@ enum FrameLine {
     FRAME_LINE_DOUBLE = 1
 };
 
-// A frame style built by its file's static initialiser: cleared, then given its glyph, padding,
-// scale and the frames' orange colour; the element that installs it as its frame sets the font.
+// A frame style built by its file's static initializer: cleared, then given its glyph, padding,
+// scale and the frames' orange color; the element that installs it as its frame sets the font.
 // The screen elements' styles are FrameStyle itself, built by a function written out with the
-// same stores (ConstructScreenTextStyles) until their file's static initialiser is written with
+// same stores (ConstructScreenTextStyles) until their file's static initializer is written with
 // these constructors. The paddings are integers converted where they are stored, and the glyph is
 // chosen from the kind of line: retail loads both after the clear, where a float or a character
 // passed in would be held across the call.

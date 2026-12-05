@@ -1086,7 +1086,7 @@ static inline s32 IsNearSpotOf(const Vec4& spot, PairedObject* near, PairedObjec
 
 // Brings the first spare paired object (spareFirsts) into play, unless as many are out as the
 // limit allows (then no start is scheduled). It tries up to eight random spots in the ring around
-// the spawn centre (its y stretched) and takes the first clear of the active collider and of every
+// the spawn center (its y stretched) and takes the first clear of the active collider and of every
 // object in play; the object starts there at the spawn height, at rest with a random heading, joins
 // the waiting list, pairs with the nearest waiting object, and the next start is scheduled.
 void SpawnPairedObject(PairController* self)
@@ -1111,7 +1111,7 @@ void SpawnPairedObject(PairController* self)
         collider = (PairedObject*)GetActiveSwitchedCollider();
         ComputePolarOffset((Vec3*)&spot, angle, radius, 0.0f);
         spot.y = spot.y * self->yScale;
-        Vu0::Q(spot) = Vu0::Add(Vu0::Q(self->spawnCentre), Vu0::Q(spot));
+        Vu0::Q(spot) = Vu0::Add(Vu0::Q(self->spawnCenter), Vu0::Q(spot));
         if (collider != 0 && IsNearSpot(spot, collider, spawning)) {
             continue;
         }
@@ -1675,7 +1675,7 @@ static inline f32 MinF(f32 a, f32 b) { return a <? b; }
 #define PAIRED_FACING_TOLERANCE 0.05235988f
 
 // Steers the object toward goal in the horizontal plane around the controller's inner circle (a
-// path that would cross it goes instead to 1.5 inner radii from the centre, on the side it
+// path that would cross it goes instead to 1.5 inner radii from the center, on the side it
 // crosses). Facing more than 3 degrees off it stops and turns; otherwise it moves at up to
 // maxSpeed (backwards if asked) and turns at up to maxTurn per second.
 void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
@@ -1690,11 +1690,11 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
     PairController* area = self->controller;
     if (0.0001f < area->innerRadius) {
         ColliderSpan span;
-        if (CollectBoundsSpans(&area->spawnCentre, &from, &to, area->innerRadius, 1, &span)) {
+        if (CollectBoundsSpans(&area->spawnCenter, &from, &to, area->innerRadius, 1, &span)) {
             Vec4 mid;
             Vec4 dir;
             Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(span.q[0]), Vu0::Scalar(0.5f), Vu0::Q(span.q[1]), Vu0::Scalar(0.5f));
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(mid), Vu0::Q(self->controller->spawnCentre));
+            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(mid), Vu0::Q(self->controller->spawnCenter));
             Vu0::Q(dir) = Normalized(dir);
             Vu0::Q(to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(self->controller->innerRadius * 1.5f));
         }

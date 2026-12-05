@@ -940,7 +940,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         } else {
                             TakeOwnSneakOnOffObject(self, self->targetPoint);
                             self->forcedOnOffObject->orbitsPoint = 1;
-                            self->forcedOnOffObject->orbitCentre = self->targetPoint->pos;
+                            self->forcedOnOffObject->orbitCenter = self->targetPoint->pos;
                             self->forcedOnOffObject->orbitRadius = self->targetPoint->circleRadius;
                         }
                     }
