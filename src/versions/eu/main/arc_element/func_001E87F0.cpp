@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the linked pointer is at 0x588 (US 0x278).
 struct Obj_1E87F0_eu { u8 pad0[0x588]; PlacedObject* f588; };
 

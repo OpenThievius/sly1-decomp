@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 // PAL: field at 0x560 (US 0x250); fades the 0x105/0x495 group's items out or in when the value goes to or from zero.
 struct Obj_135550_eu { u8 pad0[0x560]; s32 f560; };

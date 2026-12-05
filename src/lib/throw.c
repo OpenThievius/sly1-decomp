@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The C++ runtime's exception support, the whole object, 0x1FD920-0x1FE890 (config/us/libcalls.tsv):
  * the terminate hook, the per-thread exception context, the handler chain's throw and unwind, the
  * unwind tables' range lookup and the throw and rethrow entry points.

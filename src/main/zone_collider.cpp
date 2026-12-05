@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "common.h"
 #include "asm_functions.h"
 #include "flag_table.h"
@@ -100,7 +100,7 @@ void CopyMaskedCollider(MaskedCollider* self, MaskedCollider* other)
         self->soundParams = CopyToFrontMemory(0x24, other->soundParams);
 }
 
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "common.h"
 #include "list_iter.h"
 #include "timed_state_object.h"
@@ -1975,7 +1975,7 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
     SetZoneColliderMode(self, hit);
 }
 
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "common.h"
 #include "list_iter.h"
 #include "trigger_zone.h"

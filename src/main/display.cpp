@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The display, 0x168130 to 0x168D00 (its .data from 0x262480, its .bss from 0x2BE460): the
 // field and flip handling, the vertical-blank and GS interrupt handlers with their semaphores,
 // the GS packets sent and waited on, the screen fill and the fade to black. Its edges are not

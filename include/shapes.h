@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The small shapes many files declare for themselves: blocks of four words, vectors and
 // matrices of floats, an unaligned word and a colour. Written for this project from what
 // retail's code does with them (build/swarm/st3/PLAN.md, section 6).

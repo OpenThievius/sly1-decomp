@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Dispatches on the state at +0x560 (0 to 3): calls func_eu_001AB2B0 for state 0; otherwise sets the flag at +0x570 and calls func_eu_001E3100 or func_eu_001E3050, then the virtual slot 16 of self with 3.
 typedef void (*VFnS_eu_001ADBA8)(void* self, s32 a);
 

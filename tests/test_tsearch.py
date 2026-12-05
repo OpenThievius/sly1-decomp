@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Unit tests for tools/tsearch.py, the search over plain C++ rewrites: each rewrite on a small
 text (text in, text out), the guard against what AGENTS.md forbids, the whole library over the
 near misses in nonmatching/, and the scorer. They need no compiler."""
@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import tsearch  # noqa: E402
 
-HEAD = "// SPDX-License-Identifier: AGPL-3.0-or-later\n#include \"common.h\"\n\n"
+HEAD = "// SPDX-License-Identifier: CC0-1.0\n#include \"common.h\"\n\n"
 
 
 def body(text):

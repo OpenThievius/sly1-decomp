@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Takes the sub-object from the helper, runs its update with 1.0 twice, stores the result, sets the text and clears the flag at 0x570.
 extern char D_eu_0024E348[];
 

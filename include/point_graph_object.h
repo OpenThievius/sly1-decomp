@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x8A (descriptor D_0021C448, 0x58 bytes), a direct child of 0x01: a graph of points,
 // links and faces read from the level stream (func_001916D0). Written for this project from
 // what retail's code does (config/us/classes.tsv).

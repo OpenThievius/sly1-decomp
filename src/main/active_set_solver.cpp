@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The active-set solver, 0x1533A8 to 0x1549C8 (its .rodata from 0x24A100, its .data from
 // 0x261F30 to 0x261F70; no .bss of its own): DrawPlacedObjectParts, then InitActiveSetSolver to
 // SolveActiveSetSystem, the bounded linear solve the contact code runs for its impulses. Its

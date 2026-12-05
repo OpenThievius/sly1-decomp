@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The IPU library's transfers, from 0x2117D0 to 0x211B40, built whole (config/us/files.tsv): the
 // start of a transfer from the IPU (func_002117D0, DMA channel 3) and to it (func_00211838,
 // channel 4), each with the DMA suspended while its control register is written, the saving of

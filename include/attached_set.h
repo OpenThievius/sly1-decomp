@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x1F (descriptor D_00218770, 0x6B0 bytes), an attached set: a collision object that keeps
 // a list of the objects attached to it (+0x550; each link is also in the target's list at
 // Collider::attached), registers itself and their targets with the world as one group

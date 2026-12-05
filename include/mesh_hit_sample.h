@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The 0x30-byte hit CollectMeshHits gives (collider_contact.cpp's MeshHitEntry), as the camera's push-out
 // and the player's probe read it: only the normal, at 0x10, is named.
 #ifndef MESH_HIT_SAMPLE_H

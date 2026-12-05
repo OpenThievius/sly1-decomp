@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // An object of the kernel library from 0x1FAC00 to 0x1FAE38, built whole (config/us/files.tsv):
 // func_001FAC00, original assembly (config/us/original_asm.tsv), which calls through the word at
 // address 0 on a stack at 0x1000, returns from an exception with the registers saved in

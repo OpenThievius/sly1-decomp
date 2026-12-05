@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: 50 Hz (a hold of 1/50 s, not 1/60), the entries are 0x570 apart from 0x574, and the text goes through a PAL-only lookup
 // (func_eu_001DDAB0) in place of US's underscore-to-space loop.
 

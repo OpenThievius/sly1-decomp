@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The last object of .text, 0x211DE0-0x211E0C, built whole (config/us/files.tsv): the pair of
 // functions that register the program's exception frame information with the runtime
 // (func_001FFBE0, in src/lib/unwind.c) at startup and take it back at exit. Retail's constructor

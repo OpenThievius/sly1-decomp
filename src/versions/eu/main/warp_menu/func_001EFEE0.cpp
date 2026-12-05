@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's overlay height is 468.61017 where US has 492.80002.
 void DrawScreenFade(ScreenFade* self)
 {

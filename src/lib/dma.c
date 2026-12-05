@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The DMA library, one object in retail from 0x202768 to 0x202D08: the table of the EE's ten
  * DMA channels, the reset of the controller and its settings, the start of a channel's transfer
  * and the wait for its end. Its .data holds the table of channels, the library's identification

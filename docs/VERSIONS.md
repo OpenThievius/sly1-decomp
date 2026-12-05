@@ -198,6 +198,4 @@ classified as that by tools/classify_asm.py, as US's is.
     python3 tools/version_src.py todo      # the functions only PAL has, not yet defined: size, tags, file
     python3 tools/check.py src/versions/eu/main/00134000/func_eu_001374E0.cpp func_eu_001374E0
 
-A definition counts only when it is EXACT in PAL, and the shared C stays EXACT in US. This
-layout follows OpenRAC's (rac1-decomp, `docs/VERSIONS.md`; credited in
-[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)); the tools are ours.
+A definition counts only when it is EXACT in PAL, and the shared C stays EXACT in US.

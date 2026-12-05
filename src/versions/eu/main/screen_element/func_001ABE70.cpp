@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's InitGauge (US func_001ABE70) with its fields moved: the font, the grid from the mode,
 // the bar and label sizes and the cell count.
 struct Game_eu_1AE6D0;

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Make the C functions that read .rodata linkable.
 
     python3 tools/rodata.py OBJECT        # bakes one compiled object in place

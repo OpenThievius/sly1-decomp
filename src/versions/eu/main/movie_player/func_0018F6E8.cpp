@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: tears down a stream object whose fields sit at other offsets (state at 0x148, thread at 0x144).
 struct Obj_18F6E8_eu {
     u8 pad0[0x10];

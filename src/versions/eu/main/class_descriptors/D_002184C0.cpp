@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The prompt element's table, with PAL's slot 16: PAL's holds the generic SetScreenElementMode
 // (func_001AB790), where US's has SetElementModeRebuildingText (US func_001AE130).
 // Slot 8 stays SetScreenElementText, which PAL's translation table pairs with its

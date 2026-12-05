@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // 0x11E560 to 0x1233C0: the stream reader func_0011E680 (its three jump tables open the file's
 // .rodata at 0x249870), the keyed curves (method tables D_00219668 to D_00219728) and the
 // attachments that give a placed object its position and orientation (method tables D_00219560

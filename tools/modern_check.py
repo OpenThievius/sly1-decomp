@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Compile the source with a modern Clang, syntax only, to find what a port's compiler rejects.
 
     python3 tools/modern_check.py             # counts by kind, and the errors a port must fix

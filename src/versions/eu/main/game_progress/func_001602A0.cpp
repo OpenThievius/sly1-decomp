@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // ANDs a mask over the 46 entries of D_00247AF0 (0xAC apart), keyed through func_00160810, then clears bit 1 once for each of 5 entries of D_002623C0 (0x44C apart) whose flag 0x20 is clear.
 
 struct Ent_eu_001608C8 { u8 pad[0xA0]; s32 key; u8 pad2[4]; s32 flags; };

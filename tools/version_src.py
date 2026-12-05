@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """A version's own C: the functions whose bytes differ there from the shared C.
 
     python3 tools/version_src.py unit src/versions/eu/main/00134000/func_001365A8.cpp
@@ -21,9 +21,6 @@ function only the version has is defined the same way, in the shared file whose
 code it sits among (`todo` names it: the file of the closest function before it
 that both versions have); having no shared definition to replace, it is added at
 the end of that file's unit.
-
-The layout follows OpenRAC's (rac1-decomp, docs/VERSIONS.md; credited in
-THIRD_PARTY_NOTICES.md); the code is ours.
 """
 
 import argparse

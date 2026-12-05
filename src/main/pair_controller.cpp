@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x1A3AE0 to 0x1A7FE8 (its .rodata from 0x24C9C0, its .data from 0x26B778): class
 // 0x15 (the walker collider), the pair controller (class 0x5F) and the paired objects (class
 // 0x42), classes 0x43, 0x44 and 0x45 (the hit target, the sound state object, the object

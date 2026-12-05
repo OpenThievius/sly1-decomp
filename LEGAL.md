@@ -1,91 +1,89 @@
-# Legal scope of this project
+# Legal
 
-This repository is a **matching decompilation** of *Sly Cooper and the
-Thievius Raccoonus* (PS2): the boot executable of the NTSC-U disc
-(`SCUS_971.98`), and later the PAL disc's (`SCES_509.17`), rebuilt from source
-until every byte equals retail.
+## What the project is
 
-## The license
+The goal is a **matching decompilation** of the PS2 game *Sly Cooper and the
+Thievius Raccoonus*. Source code is rebuilt until it gives back the retail boot
+executable byte for byte. The NTSC-U disc's `SCUS_971.98` came first; the PAL
+disc's `SCES_509.17` followed.
 
-Everything in this repository is licensed under the **GNU Affero General
-Public License, version 3 or (at your option) any later version**
-([LICENSE](LICENSE)). That covers the tools, tests, build files,
-configuration tables, headers, documentation and the decompiled source in
-`src/`. Each source file starts with `SPDX-License-Identifier: AGPL-3.0-or-later`.
+## Licence
 
-The license covers what the contributors wrote. It cannot cover the game: the
-decompiled source reconstructs the behaviour of a program whose copyright
-belongs to Sony Interactive Entertainment. The contributors license their own
-work in it under the AGPL; nothing here grants any right to the original
+All of the repository is dedicated to the public domain under **CC0 1.0
+Universal** ([LICENSE](LICENSE)). This includes:
+
+- the tools, tests and build files;
+- the configuration tables and the headers;
+- the documentation;
+- the decompiled source in `src/`.
+
+Every source file begins with the line `SPDX-License-Identifier: CC0-1.0`.
+
+CC0 only reaches what the contributors wrote. The game itself is not theirs to
+give away. Its copyright belongs to Sony Interactive Entertainment, and the
+decompiled source reconstructs how that program behaves. The contributors give
+up their own rights in that work. They grant no right at all to the original
 game, its code or its assets.
 
-The tables in `config/` record facts about the retail executables: addresses,
-sizes, section layout, checksums, and the names we gave things. They contain
-no game code.
+`config/` holds facts about the retail executables. These are addresses,
+sizes, the layout of sections, checksums, and the names the project chose. No
+game code is in those tables.
 
 ## Our own work only
 
-Everything here is written by this project's contributors and derived from
-the retail executable of a disc they own:
+Contributors write everything here, deriving it from the retail executable of a
+disc they own and from public hardware documentation. Nothing is taken from
+anyone else's work. One narrow exception: the library archives in the toolchain
+each contributor installs to build may be read for their members' source-file
+kind (`.S` or `.c`) and, for the compiler's runtime, compared word for word with
+retail, to confirm how a library function was built and where one of its files
+ends. Nothing from them enters the repository (AGENTS.md, "Rules").
 
-- **No third-party code.** Nothing is copied from other projects, including
-  other decompilations or ports of this game: not their code, symbol maps,
-  file splits, names or notes. Library code in the retail executable (Sony's
-  libraries, the compiler's runtime) is decompiled from retail like the rest.
-- **Nothing from the prototype.** The May 2002 preview disc is recognised by
-  the tools and never used as a source: no code, data, names, types or file
-  lists come from it ([docs/PROTOTYPE.md](docs/PROTOTYPE.md)).
-- The free tools the project runs (splat, spimdisasm, wibo and others) are
-  installed by each contributor and are not part of the repository.
+| Source | Allowed? |
+|---|---|
+| Code from any other project | No. That includes other decompilations and ports of this game. Their code, symbol maps, file splits, names and notes are all off limits. |
+| Libraries inside the retail executable (Sony's libraries, the compiler's runtime) | Decompiled from retail, the same as the game's own code. |
+| The May 2002 preview disc | Never. The tools recognise it, but no code, data, names, types or file lists come from it ([docs/PROTOTYPE.md](docs/PROTOTYPE.md)). |
+| Free tools the project runs (splat, spimdisasm, wibo and others) | Each contributor installs them. They are not in the repository. |
 
-## OpenRAC
+## Never in the repository
 
-[OpenRAC](https://github.com/OpenRAC/OpenRAC), the Ratchet & Clank
-decompilation and port, is the sister project of the same maintainers, and the
-one exception to "our own work only". Its own work (tools, build code,
-checks, documentation, policies, research on the PS2 toolchain) may be used
-here, openly credited: in the commit that brings it, and in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+None of the following may be committed, even for a moment on a branch:
 
-- What OpenRAC's maintainers wrote is used here under the AGPL-3.0-or-later,
-  by their decision.
-- What other OpenRAC contributors wrote keeps its GPL-3.0-or-later notice;
-  section 13 of both licenses lets it be combined with this AGPL code.
-- It does not cover what OpenRAC itself took from other projects (its own
-  third-party notices list that), nor any Ratchet & Clank game code.
+- a disc image, a boot executable, or any other file from a disc;
+- anything generated from those files: `asm/`, `assets/`, `build/`, dumps;
+- a compiler, assembler, linker or other SDK binary;
+- Sony SDK source, samples or headers, or a recreation of them;
+- leaked or NDA material.
 
-## No proprietary material, ever
+CI runs `tests/check_repository.py` on every push to `master` and every pull request against it. It
+calls `tools/proprietary.py`, which refuses:
 
-The repository never contains, not even briefly on a branch:
+- binaries, disc images and archives;
+- game data folders;
+- toolchain files and symbolic links;
+- Sony SDK headers and banners;
+- pasted disassembly and dumps of retail data.
 
-- disc images, the boot executables or any other file from a disc;
-- what is generated from them: `asm/`, `assets/`, `build/`, dumps;
-- the compiler, assembler, linker or any other SDK binary;
-- Sony SDK source, samples or headers, or anything recreated from them;
-- leaked or NDA material of any kind.
+The same holds outside the repository. Game data does not go in an issue, a
+pull request or a chat, and that includes files a tool made from your own
+disc. Put what you see into words instead.
 
-`tests/check_repository.py` (run by CI on every push and pull request) runs
-`tools/proprietary.py`, which rejects binaries, disc images, archives, game
-data folders, toolchain files and links, Sony SDK headers and banners, pasted
-disassembly and dumps of retail data. Do not post game data anywhere else
-either: not in an issue, a pull request or a chat, including files a tool
-generated from your own disc. Describe what you see in words.
+## Sources you may work from
 
-## What you may use while working
+- the retail executables of a disc you own, studied with disassembly, Ghidra,
+  m2c or emulators;
+- hardware documentation that is public;
+- free tools, within their licences.
 
-- the retail executables of a disc you own (disassembly, Ghidra, m2c,
-  emulators);
-- public hardware documentation;
-- free tools, used as their licenses allow.
+When a function resembles SDK sample code, work it out from the assembly.
 
-If a function looks like SDK sample code, decode it from the assembly.
+## What this means in practice
 
-## Practical implication
+A game only builds for someone who already owns the disc and supplies it on
+their own machine. A clone holds tools and, as work goes on, source code. It
+never holds assets or the retail executables.
 
-Nothing here builds a game for anyone who does not already own the disc and
-supply it locally. Cloning gets you tools and, as the work goes on, source
-code: never assets, never the retail executables.
-
-*Sly Cooper* is a trademark of Sony Interactive Entertainment. This is an
-unofficial fan project, not affiliated with or endorsed by Sucker Punch
-Productions or Sony Interactive Entertainment.
+*Sly Cooper* is a trademark of Sony Interactive Entertainment. This fan
+project is unofficial. Neither Sucker Punch Productions nor Sony Interactive
+Entertainment is affiliated with it or endorses it.

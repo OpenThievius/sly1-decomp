@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: case 3 calls func_eu_001387C8 (a 16-bit string reader) instead of func_001384A0.
 void ReadBufferedWideString(BufferedStream* r, void* out);
 

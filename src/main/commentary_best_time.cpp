@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The bonus commentary and the Master Thief Sprint's best time, as the level's screen element
 // shows them. Its .rodata opens with the names the commentary table (D_00248748, read only by
 // func_001DFE80 here) points to; its .data is the style its static initialiser builds and the

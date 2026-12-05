@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL definition: same code as US, PAL data addresses.
 struct Ctx_eu_16BBA8 { u8 pad0[0x570]; s32 f570; };
 void HandleGridSelectorInput(Ctx_eu_16BBA8* ctx, PadRecord* o)

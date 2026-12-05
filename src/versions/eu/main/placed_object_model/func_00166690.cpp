@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the part's light record keeps its light at +0x58C (US +0x27C).
 struct LightEu_166690 { u8 pad0[0x58C]; void* f58C; };
 void DrawModelPart(PartDrawRequest* self)

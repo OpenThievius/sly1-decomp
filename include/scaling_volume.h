@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Role: a volume of face meshes (ReadMeshTables) whose uniform scale eases toward a target (UpdateScalingVolume); it draws with that scale and tests whether a point is inside its face tree (IsPointInsideObjectFaces).
 // Class 0x60 (descriptor 0x300 bytes, parent 0x02), an object with a three-float value at
 // +0x2E0 and two floats after it that slots 17 and 37 read. Written for this

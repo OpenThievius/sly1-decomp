@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Sets the shared value at D_eu_0026358C into field 4, 1.0 into the float at 0x51C, a constant word into 0x518 and clears the short at 8.
 extern s32 D_eu_0026358C;
 struct Obj_eu_1AAFB0 { u8 pad[0x518]; s32 f518; f32 f51C; };

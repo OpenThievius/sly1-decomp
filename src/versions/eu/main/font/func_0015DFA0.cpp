@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Initialises the object, runs func_eu_0015DF58 up to n times until it returns 0, then clears with func_eu_0015DEE0.
 s32 ReadTextCharAnyWidth(void* self);
 void StoreTextReaderChar(void* self, s32 v);

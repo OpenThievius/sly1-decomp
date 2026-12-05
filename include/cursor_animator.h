@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Kind 0x21E3: cursor animators, objects that move a cursor (a frame index or a pair of
 // coordinates) over a record (src/main/anim_record.cpp and effect_spawner.cpp). Each is read from the
 // level stream by func_001B4A10: a type (1 to 8), an

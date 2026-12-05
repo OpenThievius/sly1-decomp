@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's own definition: reports whether an action is allowed, with the selector and index it used.
 s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB)
 {

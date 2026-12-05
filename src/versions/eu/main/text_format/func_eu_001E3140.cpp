@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Copies the bytes of src into dst as halfwords up to its NUL, writes a 0 halfword after them and returns dst.
 u16* CopyStringToWide(u16* dst, u8* src)
 {

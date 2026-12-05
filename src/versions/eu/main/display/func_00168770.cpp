@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Clears the screen with a colour: a GS packet of sprite-block fills; PAL uses other VRAM bases.
 void FillScreenColor(u8* buffer, Rgba4* color, s32 flag)
 {

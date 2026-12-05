@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Reads the next character of a text, first applying the markup codes before it (~colour, &font, ^size).
 
 struct Font_eu_15DF58 { u8 pad0[8]; s32 f8; u8 pad1[0x38]; f32 f44; f32 f48; };

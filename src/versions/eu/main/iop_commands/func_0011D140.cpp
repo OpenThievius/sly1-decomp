@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: each debug print is skipped when the PAL-only flag D_eu_0025D6B8 is set.
 extern s32 D_eu_0025D6B8;
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's allocation support, the whole object, 0x1FFFD0-0x200080: the handler an
 // allocation failure calls, the two placement allocations, and the allocation failure's class
 // (include/new.h), whose inline member, vtable, type information and destructor the compiler

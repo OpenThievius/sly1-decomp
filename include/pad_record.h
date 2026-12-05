@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The two 0xC4-byte records D_00262C70 and D_00262D38 (pad_input.cpp defines both as zeros):
 // one type, read by the functions of pad_input.cpp (func_0016E1A0, func_0016E238, func_0016E630,
 // func_0016E940, func_0016EC20, func_0016EC38, func_0016EC88, func_0016EED0, func_0016F108,

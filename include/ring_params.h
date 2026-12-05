@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The parameter block of a ring drawn around a set of anchors by DrawAngleSortedRing
 // (func_001D5678, player_request.cpp), and the anchors it is given. Written for this project
 // from what retail's code does: the reader's offsets give the layout, and the functions that

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's allocation, the whole object 0x1FD8A8-0x1FD920: it takes the memory from the
 // game's allocator (func_0018D758) and may throw only bad_alloc, an exception specification that
 // gives the object its .gcc_except_table and frame tables. Its .rodata is the "bad_alloc" literal

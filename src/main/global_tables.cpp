@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A file of data only, after src/main/property_registry.cpp in the link and before
 // src/main/object_host_functions.cpp (.rodata 0x244F40 to 0x248D80, .data 0x250580 to 0x2505D8):
 // tables code all over the game reads, the sound table, the class descriptors by class id, the

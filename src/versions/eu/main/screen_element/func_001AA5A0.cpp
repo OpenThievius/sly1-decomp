@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Rewrites a string into a local buffer: a character the element's font lacks becomes an escape code
 // naming font 3 or font 4 (whichever has it), and a "/digits" run is wrapped in two markers; then hands
 // it to func_eu_001AB238. Each escape and each plain copy is written in its own arm (jump2's

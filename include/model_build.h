@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The records the placed objects' model builders and attachments read (placed_object_model.cpp,
 // and the declarations of game_progress.cpp, whose range holds the same prototypes): the mesh
 // build state, a strip mesh's owner and info, the attachment lists and a part's packets.

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """The near misses in nonmatching/: their verdicts, their index, and staging the closest attempts.
 
     python3 tools/nonmatching.py check                 # re-score every staged file (compiler needed)
@@ -26,9 +26,6 @@ nonmatching/README.md lists every one, closest first; it is generated.
 `stage` adds an attempt (a worker's file) when it is within --max of retail's bytes and closer
 than what is staged. Landing a function removes its staged file (by whoever staged it: --check
 lists those left over, and progress ignores them).
-
-The layout follows OpenRAC's (rac1-decomp, docs/reference/NONMATCHING.md; credited in
-THIRD_PARTY_NOTICES.md); the tool is ours.
 """
 
 import argparse
@@ -47,7 +44,7 @@ import versions  # noqa: E402
 ROOT = versions.ROOT
 DIR = ROOT / "nonmatching"
 INDEX = DIR / "README.md"
-SPDX = "// SPDX-License-Identifier: AGPL-3.0-or-later"
+SPDX = "// SPDX-License-Identifier: CC0-1.0"
 VERDICT = re.compile(r"^// (?:BYTES (\d+)/(\d+) \([\d.]+%\)|SIZE (\d+)/(\d+)|(BROKEN)), checked (\d{4}-\d{2}-\d{2})$")
 UNIT = re.compile(r"--unit (\S+\.cpp)")
 

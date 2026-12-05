@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Role: an object that owns a state walker, made from a state graph its link table resolves; a StateWalkerGroup finds it by kind and drives its walker.
 // Class 0x5C (descriptor D_0021D038, 0x2E0 bytes), a placed object (under 0x02) whose own
 // methods only set it up (func_00199170 loads the common block and registers one table,

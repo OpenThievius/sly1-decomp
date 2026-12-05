@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Formats up to three PAL-only texts from record id of the table at D_002623C0 (0x44C apart, from +0x10) into buf1, then the name of id goes through func_eu_001DDAB0 into buf2 and self's virtual slot 8 receives it.
 extern u8 D_eu_0024E2E8[];
 extern u8 D_eu_0024E308[];

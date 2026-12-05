@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x53 (descriptor D_0021A320, 0x2F0 bytes, flags 0x101), a group of placed objects: it
 // holds the cells of the objects it loaded (their class ids and their own data come from the
 // level stream, func_00196410). Written for this project from what retail's code does

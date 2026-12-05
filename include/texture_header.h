@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A texture's header as func_00169B18 (texture_upload.cpp) and func_00152E48 (pooled_object.cpp) read it:
 // the width and height, and a doubleword of GS bits at 0x18 (the layout of the GS's TEX0
 // register: func_00169B18 takes the width and height exponents out of bits 26 to 33). Written

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // For a code below 0x80 returns bit 2 of a byte of D_eu_0024FB49; for the others returns 1 when the code plus 0xF0 is below 10.
 extern u8 D_eu_0024FB49[];
 u32 IsWideCharDigit(s32 a0)

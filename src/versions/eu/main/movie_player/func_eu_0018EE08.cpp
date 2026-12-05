@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Copies len bytes of dst through a scratch buffer, rearranging each cols << 10 byte chunk from interleaved to strided rows, for kind 0x10 with more than one column.
 struct Obj_eu_18EE08 {
     u8 pad0[4];

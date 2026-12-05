@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The 64-bit product (__muldi3 in config/us/libcalls.tsv), its own object in retail. C, built
  * by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md): the compiler issues
  * the second cross product as mult1, to the EE's second pipeline. The low halves multiply with

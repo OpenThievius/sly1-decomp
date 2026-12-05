@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: fields from f214 on sit 784 (0x310) bytes further on than in US.
 struct Obj_1AAF88_eu {
     u8 pad000[4];

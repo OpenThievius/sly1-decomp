@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: f260 is at 0x570 and f304..f314 at 0x590..0x5A0 (US 0x260 and 0x304..0x314).
 struct Self_136040_eu {
     u8 pad_000[0x570];

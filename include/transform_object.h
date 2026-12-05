@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x73 (descriptor D_002178C0, 0x80 bytes), an object with a place of its own, and the
 // classes under it that form groups: 0x77 (a member, 0x90), 0x78 (a group of up to eight
 // members, 0xC0), 0x79 (a member with a shared record, 0xA0) and 0x7A (0xD0). Written for this

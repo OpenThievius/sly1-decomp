@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Check every C function of src/ at its PAL counterpart.
 
     python3 tools/version_check.py [--check]

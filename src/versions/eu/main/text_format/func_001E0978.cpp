@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL reads the format string as unsigned bytes (lbu where US has lb)
 s32 ParseSignedDecimal(u8* s, s32* out);
 

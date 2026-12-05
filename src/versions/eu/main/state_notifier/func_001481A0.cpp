@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: f26C, fn274 and p278 are at 0x57C, 0x584 and 0x588 (US 0x26C, 0x274, 0x278).
 typedef void (*VFn_1481A0)(void* self);
 struct VObj_1481A0 {

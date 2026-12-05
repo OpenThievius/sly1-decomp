@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x03 (descriptor D_00217568, 0x550 bytes), the parent of every object with collision:
 // what its load method 0x1BAC30 reads before the common block is the collision prefix of
 // docs/DISC.md ("Collision"). Written for this project from what retail's code does

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: no 0x6000 allocation or third sub-object; fields at 0xA0/0xA4, channel 0x10 instead of 8, 0x20000 buffer, returns nothing.
 struct Obj_18E940_eu {
     s32 f00;

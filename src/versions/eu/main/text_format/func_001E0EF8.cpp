@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL takes the character unsigned (andi 0xff instead of sign extension).
 s32 GetConversionRadix(u8 c)
 {

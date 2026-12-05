@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The toolchain runtime's software floating point, single precision: the whole object,
  * 0x1FD5D0-0x1FD8A8 (pack, unpack, the conversion to an unsigned integer, and the entry that
  * packs from loose parts and the one that widens to a double). A single travels as its 32 bits.

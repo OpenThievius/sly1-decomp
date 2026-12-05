@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 // PAL's own definition: resets the two engines after a pending change and restores the slot's pose.
 struct Eng_1F0908;

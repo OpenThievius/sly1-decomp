@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Returns entry i of the text table when i is in range, otherwise the empty string at D_eu_0027F0B0.
 extern s32 D_eu_0027EE8C;
 extern s32* D_eu_0027ED80;

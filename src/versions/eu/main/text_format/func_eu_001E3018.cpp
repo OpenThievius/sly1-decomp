@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: returns the length of a 16-bit zero-terminated string.
 s32 GetWideStringLength(const u16* s)
 {

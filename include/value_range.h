@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A value range, two floats: func_001EB050 says whether a value is inside it, func_001EB080 asks
 // it of each range of an array, func_001EB0F8 clamps a value to it (Clamp is the same clamp
 // inlined, as trail_ribbon.cpp has it). Written for this project from what retail's code does.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL picks an id from a word table and resolves it with a PAL-only function instead of indexing 32-byte slots.
 extern s32 D_eu_0024AFD8[];
 KeyRecord* GetLoadedKeyRecord(s32 id);

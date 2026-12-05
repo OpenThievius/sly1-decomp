@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the whole object is laid out 0x310 further on: f210 at 0x520, f260 at 0x570, arr268 at 0x578, f27C at 0x58C, f284 at 0x594.
 struct Obj_193E58_eu {
     u8 pad0[0x520];

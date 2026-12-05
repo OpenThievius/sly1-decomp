@@ -1,8 +1,8 @@
 name: Checks
 
-# Toolchain-free checks: they need no game data and no compiler, so they run on
-# every push and pull request. Builds need your own disc and the proprietary
-# compiler, so they run on contributors' machines.
+# What runs here needs neither a disc nor the proprietary compiler, so it can
+# run for every push and pull request to master. Real builds depend on each
+# contributor's own disc and compiler and happen locally.
 
 on:
   push:
@@ -17,17 +17,24 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Fetch the repository
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+
+      - name: Install Python 3.12
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Unit tests
+
+      - name: Run the test suite
         run: python -m unittest discover -s tests -v
-      - name: No game data, licence headers
+
+      - name: Check headers and absence of game data
         run: python tests/check_repository.py
-      - name: Compile tools
+
+      - name: Byte-compile tools and tests
         run: python -m compileall -q tools tests
-      - name: A modern compiler accepts the source (Clang, syntax only)
+
+      - name: Parse the source with Clang (syntax check)
         run: python tools/modern_check.py --check

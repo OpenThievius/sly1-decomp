@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's constructor tail of an object: sets its colour, speed fields and a bound-handle slot.
 struct Obj_16B4A0_eu {
     u8 pad0[0x518];

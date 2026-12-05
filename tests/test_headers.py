@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Unit tests for tools/headers.py: the parser of declarations and definitions, and the
 committed headers of include/functions/."""
 import sys

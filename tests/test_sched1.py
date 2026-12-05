@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Unit tests for tools/sched1.py, the replay of GCC 2.95's first scheduling pass. They need no
 compiler: the dumps are synthetic, in the form -dS -fsched-verbose-6 and -dN write them."""
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x2F (descriptor D_0021AB08, 0x6C0 bytes): a collision object with three states (0, 1, 2)
 // that watches lists of other objects: the ones it keeps (items1), the ones it asks for in
 // state 2 (items2), the ones it found and tells (outItems) and a last list of ids (items3).

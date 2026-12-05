@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 #
 # The label macros of the disassembly (asm/<version>/), for GNU as. Every listing splat writes
 # starts with `.include "macro.inc"`, and tools/build.py assembles it with include/ on the

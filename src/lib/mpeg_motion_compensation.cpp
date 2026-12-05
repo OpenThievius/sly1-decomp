@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The MPEG library's hand-written motion compensation, the whole object, 0x20D138-0x20DEE8
 // (config/us/files.tsv): sixteen routines in the EE's 128-bit multimedia instructions that fetch
 // and average a prediction block, whole or half pixel, for each kind of motion (retail's two

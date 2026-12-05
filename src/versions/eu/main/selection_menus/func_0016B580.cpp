@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: f250, p260 and f264 sit 784 (0x310) bytes further on than in US; from f2D0 on nothing moves.
 struct Obj_16B580_eu {
     u8 pad0[0x2D0];

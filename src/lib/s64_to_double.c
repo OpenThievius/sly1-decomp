@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* A signed 64-bit integer converted to a double, one of the toolchain runtime's conversion
  * files, each its own object in retail. C, built by the Linux cc1 of 2.9-ee-991111
  * (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's code. */

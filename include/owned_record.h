@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A record an owner object (WorldListedObject, list at +0x624) keeps: the 0x10C0-byte record AcquireOwnedRecord (func_00139C70) takes from the world's pool at World+0x1B40
 // (func_001B5EA0) and clears (func_001F5C0C, 0x10C0 bytes): it keeps a 0x580-byte record from the
 // pool at +0x1B4C and its owner. Written for this project from what retail's code does

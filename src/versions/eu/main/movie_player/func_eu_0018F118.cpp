@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: copies a block into the IOP's ring (waiting for the transfer), then for kind 0x10 tells the IOP the block's slot.
 struct Obj_eu_18F118 {
     u8 pad0[4];

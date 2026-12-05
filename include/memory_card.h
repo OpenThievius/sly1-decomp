@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The 0x4F50-byte record at D_00264A40 (memory_card.cpp defines it as zeros): the state of the
 // memory-card functions of memory_card.cpp (func_0018B670 .. func_0018D0A0), which take it as their
 // first parameter, and of func_001943E8, func_00195958 and func_001E9108, which name it.

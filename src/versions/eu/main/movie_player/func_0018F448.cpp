@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: initialises the loader object, its tasks and callbacks, and the CRC table; adds a per-channel task loop.
 struct Obj_eu_18F448 {
     u8 pad0[0xC];

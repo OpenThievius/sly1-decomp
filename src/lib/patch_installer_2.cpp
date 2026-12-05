@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The kernel library's second patch installer, its own object from 0x1F9EE8 to 0x1FA068, built
 // whole (config/us/files.tsv): file-local copies of the system call stubs 0x74, 0x5A and 0x5B
 // (func_001F9EE8, func_001F9EF8, func_001F9F40, original assembly: config/us/original_asm.tsv),

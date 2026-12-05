@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL definition: draws a nine-patch box of font glyph tiles around a rectangle.
 typedef void (*Fn_eu_15D4E0)(void* at, s32 a, void* b);
 struct Disp_eu_15D4E0 {

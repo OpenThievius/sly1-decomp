@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the mode is at 0x570 (US 0x260).
 struct S_136648_eu { u8 pad[0x570]; s32 mode; };
 extern f32 GetScreenElementSlideOutTime(S_136648_eu* s);

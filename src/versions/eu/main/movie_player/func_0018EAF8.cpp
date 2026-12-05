@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL checks a key byte first and, when the first part is done, starts the next with a PAL-only call.
 struct Stream_18EAF8_eu {
     s32 mode;

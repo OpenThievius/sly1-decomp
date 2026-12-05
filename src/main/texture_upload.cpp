@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The texture upload, 0x168D00 to 0x169C58 (its .data from 0x2626D0): the mesh queue and its
 // bump allocator, the image and palette records' GS registers and transfers, the masked image
 // packets, the mesh queue's entries and the texture render target. Its edges are not proved by

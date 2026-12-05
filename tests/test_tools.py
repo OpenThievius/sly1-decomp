@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Unit tests for the tools. They need no disc and no compiler."""
 
 import re
@@ -168,7 +168,7 @@ class ProprietaryTest(unittest.TestCase):
         self.check = proprietary.check_file
 
     def test_clean_source_passes(self):
-        src = b"// SPDX-License-Identifier: AGPL-3.0-or-later\n#include \"common.h\"\nint Add(int a, int b) { return a + b; }\n"
+        src = b"// SPDX-License-Identifier: CC0-1.0\n#include \"common.h\"\nint Add(int a, int b) { return a + b; }\n"
         self.assertEqual(self.check("src/add.cpp", src), [])
         self.assertEqual(self.check("baserom/README.md", b"# discs\n"), [])
         self.assertEqual(self.check("toolchains/README.md", b"# compilers\n"), [])
@@ -338,7 +338,7 @@ class ClassifyAsmTest(unittest.TestCase):
 
 
 class SystemEvidenceTest(unittest.TestCase):
-    """The #18 rules: kernel and system instructions, and stores before the frame, as OpenRAC's."""
+    """The #18 rules: kernel and system instructions, and stores before the frame."""
 
     def test_a_kernel_instruction_is_original_assembly(self):
         self.assertIn("syscall", classify_asm.handwritten(["addiu", "syscall", "jr", "nop"], "code"))

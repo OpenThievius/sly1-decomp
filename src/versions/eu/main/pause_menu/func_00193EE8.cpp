@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL uses its own floats at 0x26BB30..3C, keeps f288 at 0x598 and has a case 20 that calls func_eu_001DE018(6) and stores func_001BE980().
 struct Self_193EE8_eu {
     u8 pad[0x598];

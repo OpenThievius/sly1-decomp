@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x7D (descriptor D_002179C0, 0x330 bytes), a placed object that holds the objects it
 // creates from the level stream (func_001F4500 loads them; func_001F4660 starts each one).
 // Written for this project from what retail's code does (config/us/classes.tsv).

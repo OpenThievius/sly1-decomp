@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A target key bound to an object: the fourth parameter of func_0012C288 (placed_object.cpp): func_00124CC0
 // builds one at the start of its frame (StartBindingFrame), and one sits at Agent+0xBEC. Written for
 // this project from what retail's code does (build/swarm/st3/groups.tsv, g915).

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Search the plain C++ rewrites of a near miss, transform by transform, for retail's bytes.
 
     python3 tools/tsearch.py FUNC [--file nonmatching/FUNC.cpp] [--minutes 20] [--jobs 3]

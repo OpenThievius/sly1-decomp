@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Builds a title string on the stack (a name, a separator, an optional suffix), sets the colour at +0x518 and passes it to virtual slot 8.
 struct Rgba_eu_1AED58 {
     u8 r, g, b, a;

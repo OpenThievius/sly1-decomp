@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The combined blend animations, 0x138FF0 to 0x139B70 (no .rodata, .data or .bss of its own):
 // LoopOverMinCountNoOp, BuildCombinedBlendAnimation and the duration, weight and range helpers
 // it uses, and SetBlendEntryRecordFlag. The edges are not proved by retail, only by the change

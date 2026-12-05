@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // An original assembly function inside a whole file (config/us/files.tsv). Written for this
 // project. The function was not made from C (docs/ASM_CLASSIFICATION.md), but the original file
 // held it between its C functions, so the whole file's object holds it at its place:
@@ -15,8 +15,8 @@
             ".s\"\n\t.set reorder\n\t.set at")
 
 // The same inclusion, for the two kinds of function that are final source, never replaced by C
-// (config/us/original_asm.tsv, docs/ASM_CLASSIFICATION.md), as OpenRAC's decompilations mark
-// them: ASM_FUNC for hand-written assembly, LINKER_REMNANT for the bytes the linker left of a
+// (config/us/original_asm.tsv, docs/ASM_CLASSIFICATION.md): ASM_FUNC for hand-written assembly,
+// LINKER_REMNANT for the bytes the linker left of a
 // stripped function. INCLUDE_ASM itself then always means a function still to match; tools/build.py
 // checks that each marker agrees with the classification.
 #define ASM_FUNC(NAME) INCLUDE_ASM(NAME)

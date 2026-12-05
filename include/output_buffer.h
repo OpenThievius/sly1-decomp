@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A buffered writer: func_001D7190(w, text, n) writes into it, func_001D72C8 flushes the
 // 0x80-byte buffer at 0x18, and func_001D7148(w, flags) is its destructor (it flushes, and with
 // flags & 1 frees it with func_0018D778). func_001E0CD0, func_001E1028, func_001E17A8,

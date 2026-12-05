@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The camera's controllers, 0x149398 to 0x14ABD0 (its .rodata from 0x249EA0, its .data from
 // 0x261BF0): the base controller and its value stack, and the target, frame and value
 // controllers (their method tables D_00217398 to D_002173E0). Its .rodata (func_00149760's

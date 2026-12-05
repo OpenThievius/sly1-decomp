@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the unaligned word is at 0x590 (US 0x280).
 void ShowPauseMenuPageWith(void* unused, s32 a1, s32 a2)
 {

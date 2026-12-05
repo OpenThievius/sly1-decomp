@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Constructor tail of an object holding a child: refreshes the child pointer, its colour and layout position.
 void SetupScreenElementText(void* self);
 void SetScreenElementSize(void* self, f32 x, f32 y);

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Sets up an object: kind 1, the table D_0024A220 at +0x64, the pointer that func_eu_001DDAB0 returns at +0x4, two fields, four 0xFF808080 colours, then runs RewindTextReader.
 const char* GetTextTableEntry(s32 id);
 void RewindTextReader(TextReader* self);

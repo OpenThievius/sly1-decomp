@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The buffered stream reader, 0x137290 to 0x1385A0 (no .rodata, .data or .bss of its own): the
 // stream's set-up, refills from sectors or a file, its LZ-style unpacking and the typed readers
 // (bytes, words, floats, vectors, matrices, meshes, face trees, strings, blocks). Its start is

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The MPEG library's decoder front end, from 0x20ADA0 to 0x20C1A0, built whole
 // (config/us/files.tsv): the library's initialisation (func_0020ADA0), the decoder's creation,
 // reset and deletion and the setters the game calls (func_0020AE40 to func_0020B168), its message

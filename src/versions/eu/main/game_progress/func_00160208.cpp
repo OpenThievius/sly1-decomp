@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Zeroes three counters, then counts the table entries whose id word has key in bits 8 and up, by the flag bits 2, 4 and 8.
 extern u8 D_eu_002490F0[];
 
