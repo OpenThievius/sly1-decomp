@@ -93,7 +93,7 @@ s32 PrepareAgentHit(Agent* self, void* source, HitRequest* offer);
 s32 CanAgentSeeTarget(void);
 s32 IsPlayerHiddenFromAgent(Agent* self);
 s32 IsAgentFacingBlocked(Agent* self);
-void* CreateGuardSquad(void* world);
+GuardSquad* CreateGuardSquad(void* world);
 void InitGuardSquad(GuardSquad* self);
 void AddGuardSquadMember(GuardSquad* self, Agent* member);
 void AddGuardSquadMemberId(GuardSquad* self, s32 id);

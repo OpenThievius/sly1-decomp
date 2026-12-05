@@ -82,13 +82,13 @@ void StartConeGuard(ConeGuard* self)
     }
     if (self->mainClip != 0) {
         PushBackMemoryMark();
-        GatherAnimationEventObjects((Animation*)self->mainClip, self, &gathered.count, (BaseObject***)&gathered.items);
+        GatherAnimationEventObjects(self->mainClip, self, &gathered.count, (BaseObject***)&gathered.items);
         for (i = 0; i < gathered.count; i++) {
             GatheredEventObject* eventObject = gathered.items[i];
             if (eventObject->group == 0) {
-                void* group = CreateStateResetGroup();
+                StateResetGroup* group = (StateResetGroup*)CreateStateResetGroup();
                 eventObject->group = (s32)group;
-                AppendToSmallList((StateResetGroup*)group, (StateResetObject*)eventObject);
+                AppendToSmallList(group, (StateResetObject*)eventObject);
             }
         }
         PopBackMemoryMark();

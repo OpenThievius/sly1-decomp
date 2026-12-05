@@ -15,8 +15,7 @@ void UpdateTimerElement(PalTimerElement* self)
     }
     if (self->state == TIMER_STATE_STOPPED) {
         s32 stoppedASecondAgo = (1.0f <= g_gameTime - self->stateSince);
-        // mode 1 or 2: sliding in or shown
-        if ((u32)(self->mode - SCREEN_ELEMENT_MODE_SLIDING_IN) < 2) {
+        if (IsArrivingOrShown(self->mode)) {
             if (self->hideWhenStopped != 0 || stoppedASecondAgo) {
                 self->vt->hide((ScreenElement*)self);
             }

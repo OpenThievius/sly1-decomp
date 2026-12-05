@@ -8,19 +8,21 @@
 
 struct AgentDrawArgs;
 struct Animation;
-struct BlockerQuery;
+struct Collider;
+struct ColliderSpan;
 struct DeferredRequest;
 struct MessageBody;
 struct MuggshotBoss;
+struct Vec4;
 
 void InitMuggshotBoss(MuggshotBoss* self);
 void LoadMuggshotBoss(MuggshotBoss* self, void* reader);
 void StartMuggshotBoss(MuggshotBoss* self);
 void DrawMuggshotBossMarkerRing(DeferredRequest* request);
 void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* camera, void* transform);
-s32 FindNearestHitObject(s32 flags, void* start, void* end, s32 count, s32* colliders, void* hitOut, f32 range);
-s32 IsMuggshotBossBlocker(void* self, BlockerQuery* rec);
-s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, void* start, void* end);
+Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Collider** colliders, ColliderSpan* hitOut, f32 range);
+s32 IsMuggshotBossBlocker(void* boss, Collider* node);
+s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, Vec4* start, Vec4* end);
 s32 HasMuggshotBossClearLine(MuggshotBoss* self);
 s32 CanMuggshotBossSeeTarget(MuggshotBoss* self);
 void EnterMuggshotBossState(MuggshotBoss* self, s32 evt, Animation* arg);

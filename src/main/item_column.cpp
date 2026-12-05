@@ -46,8 +46,7 @@ void InitItemColumn(StackedCaptionGroup* self)
     ButtonHintElement* item = self->items;
     for (i = 0; i < ITEM_COLUMN_ITEM_COUNT; i++) {
         item->vt = &g_buttonHintElementMethods;
-        // Read through a non-const view: retail loads the slot again after each store.
-        ((ScreenElementMethods*)&g_buttonHintElementMethods)->init(item, SCREEN_ELEMENT_BUTTON_HINT);
+        item->vt->init(item, SCREEN_ELEMENT_BUTTON_HINT);
         item++;
     }
 }
@@ -106,10 +105,9 @@ void DrawItemColumn(StackedCaptionGroup* self)
             ButtonHintElement* item = &self->items[i];
             f32 savedBlend = item->blend;
             f32 columnX = self->x;
-            f32 scaledBlend = savedBlend * g_timeScale;
             item->y = itemTop;
             item->x = columnX;
-            item->blend = scaledBlend;
+            item->blend = savedBlend * g_timeScale;
             item->vt->draw(item);
             item->blend = savedBlend;
             itemTop += item->h;
@@ -156,9 +154,7 @@ void PostItemColumnEntry(StackedCaptionGroup* self, s32 index, char* text, f32 h
     SetScreenElementSize(self, width, (f32)font->height * font->sy * (f32)self->count);
     if (hold != 0.0f) {
         item = &self->items[index];
-        f32 slideTime = item->vt->slideInTime(item);
-        slideTime += item->vt->slideOutTime(item);
-        hold -= slideTime;
+        hold -= item->vt->slideInTime(item) + item->vt->slideOutTime(item);
         if (hold <= 0.0f) {
             hold = 1.0f / 60.0f;
         }

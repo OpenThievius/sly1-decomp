@@ -13,6 +13,7 @@
 #define ASSIST_CONTROLLER_H
 
 #include "common.h"
+#include "value_range.h"
 
 struct ThresholdRange;      // threshold_range.h
 
@@ -25,9 +26,8 @@ enum CoinDropCount {
 // A tuning AssistController::tuning points at (0x60 bytes): ResetAssistForLevel picks one by the
 // level (g_assistTuningNormal, g_assistTuningKeyFound, g_assistTuningNoCarryOver).
 struct AssistTuning {
-    f32 levelMin;           // 0x00: the assist level's bounds (SetAssistLevel reads them as a ValueRange)
-    f32 levelMax;           // 0x04
-    f32 entryLevelRange[2]; // 0x08: the bounds it is clamped to on a fresh entry (ApplyLevelEntryAssist)
+    ValueRange levelRange;  // 0x00: the assist level's bounds (SetAssistLevel)
+    ValueRange entryLevelRange; // 0x08: the bounds it is clamped to on a fresh entry (ApplyLevelEntryAssist)
     f32 failureStep;        // 0x10: added to the level per failure (RaiseAssistForFailure)
     f32 newProgressStep;    // 0x14: added for a checkpoint reached for the first time (LowerAssistForProgress)
     f32 repeatProgressStep; // 0x18: added for one reached before

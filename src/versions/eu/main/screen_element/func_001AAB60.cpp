@@ -2,6 +2,9 @@
 #include "pal_screen_element.h"
 // PAL: the fields from place on sit 0x310 bytes further on, and the screen's height and its
 // scale are PAL's (468.6 for 492.8, 1.0926 and 0.9153 for 0.9091 and 1.1).
+// PAL's screen lines are 0.9153 layout units high.
+#define PAL_SCREEN_LINE_HEIGHT 0.9152542352676392f
+#define PAL_SCREEN_LINES_PER_UNIT 1.0925925970077515f    // 1 / PAL_SCREEN_LINE_HEIGHT
 
 void PlaceAnchoredScreenElements(PalScreenElement* self);
 
@@ -15,13 +18,13 @@ void PlaceScreenElement(PalScreenElement* self)
     f32 left = 0.0f;
     f32 right = SCREEN_WIDTH;
     f32 bottom = PAL_SCREEN_HEIGHT;
-    f32 top = left;
+    f32 top = 0.0f;
 
     // The free area: the screen, less the first element along the anchor chain that is on screen
     // with this one
     if (place->anchor != SCREEN_ELEMENT_NONE) {
-        PalScreenElement** elements = (PalScreenElement**)g_screenElements;
-        ElementPlace* places = (ElementPlace*)&g_elementPlaces;
+        PalScreenElement* const* elements = (PalScreenElement* const*)g_screenElements;
+        ElementPlace* places = g_elementPlaces.e;
         do {
             PalScreenElement* anchor = elements[place->anchor];
             if (anchor->vt->isOnScreenWith((ScreenElement*)anchor, (ScreenElement*)self)) {
@@ -61,7 +64,7 @@ void PlaceScreenElement(PalScreenElement* self)
     } else {
         self->shownY = bottom + dy - self->h;
     }
-    f32 lineY = TruncateFloat(self->shownY * 1.0925925970077515f) * 0.9152542352676392f;
+    f32 lineY = TruncateFloat(self->shownY * PAL_SCREEN_LINES_PER_UNIT) * PAL_SCREEN_LINE_HEIGHT;
     self->hiddenX = self->shownX;
     self->shownY = lineY;
     self->hiddenY = lineY;

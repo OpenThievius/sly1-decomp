@@ -11,17 +11,15 @@ void InitMovieSelector(PalMovieSelector* self)
         self->frame = &g_movieSelectorFrame;
         self->frame->font = GetFontById(2);
     }
-    Font* font = self->font;
-    f32 height = 60.0f;
-    f32 width = 90.0f;
-    Font* titleFont = font->Clone(1.0f, 1.0f);
+    f32 height = MOVIE_SELECTOR_MARGIN_HEIGHT;
+    f32 width = MOVIE_SELECTOR_MARGIN_WIDTH;
+    Font* titleFont = self->font->Clone(1.0f, 1.0f);
     self->font = titleFont;
     self->color = SELECTION_TEXT_COLOR;
     height = (f32)titleFont->height * titleFont->sy + height;
     Font* cellFont = GetFontById(4);
-    PushFontScale(cellFont, 1.3f, 1.3f);
-    f32 cellWidth = cellFont->Width('_');
-    width = cellWidth * MOVIE_GRID_SIDE + width;
+    PushFontScale(cellFont, MOVIE_CELL_SCALE, MOVIE_CELL_SCALE);
+    width = cellFont->Width('_') * MOVIE_GRID_SIDE + width;
     height = height + (f32)cellFont->height * cellFont->sy * MOVIE_GRID_SIDE;
     PopFontScale(cellFont);
     SetScreenElementSize((ScreenElement*)self, width, height);

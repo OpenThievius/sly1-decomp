@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The power x ** y of floats (the kernel, unchecked). One of the math library's files, each its own object in retail
- * (config/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). Written for this project from retail's code. */
+/* The power x ** y of floats (the kernel, unchecked). One of the math library's files, each its
+ * own object (config/us/files.tsv), built as C (config/cflags.tsv). */
 #include "common.h"
 #include "float_bits.h"
 
@@ -9,9 +8,8 @@ f32 AbsoluteValue(f32 x);
 f32 SquareRootKernel(f32 x);
 f32 ScaleByPowerOfTwo(f32 x, s32 n);
 
-/* The head of a two-part value (FLOAT_HIGH_HALF_MASK), whose products are exact: the
- * three-statement chop is written out each time: a static inline helper was tried and changes
- * the code. */
+/* Long values are carried as a head and a tail: the head (cut to FLOAT_HIGH_HALF_MASK) has
+ * exact products, the tail keeps the rest. */
 
 static const f32 g_bases[] = { 1.0f, 1.5f };
 static const f32 g_log2BaseHead[] = { 0.0f, 5.84960938e-01f };

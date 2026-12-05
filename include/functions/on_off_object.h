@@ -40,7 +40,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
 void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center);
 f32 GetSpanCandidateValue(void* context, void* ignoredA, void* ignoredB, SpanCandidate* candidate);
 void FindFreeOnOffCameraAngle(CameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
-void ReadMeshTables(void* stream, void* nOut, void* pointsOut, void* mOut, void* linksOut);
+void ReadMeshTables(void* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, void** linksOut);
 void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 arrivalKeyA, s32 arrivalKeyB, s32 flags);
 void RunPendingWorldLoad(WorldLoadRequest* self);
 void ReloadLevel(s32 mode);

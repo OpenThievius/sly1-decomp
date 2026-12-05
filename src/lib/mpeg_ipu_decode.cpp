@@ -126,9 +126,7 @@ void ConvertPictureColours(MpegDecoder* self, MpegPicture* picture);
 // Sets or clears the MPEG-1 mode bit of the IPU's control register, as the sequence header says.
 void SetIpuMpeg1Mode(u32 value)
 {
-    u32* control = (u32*)IPU_CTRL;
-    u32 result = (*control & ~(1u << IPU_CTRL_MP1_SHIFT)) | (value << IPU_CTRL_MP1_SHIFT);
-    *control = result;
+    EE_REGISTER(IPU_CTRL) = (EE_REGISTER(IPU_CTRL) & ~(1u << IPU_CTRL_MP1_SHIFT)) | (value << IPU_CTRL_MP1_SHIFT);
 }
 
 // Takes the IPU's next 32 bits as the decoder's window, of which those past the bit position
@@ -178,7 +176,7 @@ s32 WaitIpuDecodeDone(MpegDecoder* self)
         DisableInterrupts();
         EE_REGISTER(DMA_ENABLEW) = EE_REGISTER(DMA_ENABLER) | DMA_ENABLE_SUSPEND;
         EE_REGISTER(DMA_FROM_IPU_CHCR) = 0;
-        *(u32*)DMA_ENABLEW = EE_REGISTER(DMA_ENABLER) & ~DMA_ENABLE_SUSPEND;
+        EE_REGISTER(DMA_ENABLEW) = EE_REGISTER(DMA_ENABLER) & ~DMA_ENABLE_SUSPEND;
         EnableInterrupts();
         EE_REGISTER(DMA_FROM_IPU_QWC) = 0;
     }
@@ -192,10 +190,8 @@ s32 DecodeIpuMotionCode(MpegDecoder* self)
     return DecodeIpuVariableLength(self, IPU_VDEC_DMVECTOR);
 }
 
-// A dual prime difference scaled by half (DUAL_PRIME_HALF) or three halves, rounded as the
-// standard's (scaled + (delta > 0)) >> 1. Three halves takes the tripled difference from a local
-// computed before the branch, as retail does (the product written inside the macro is computed
-// on both sides of it).
+// A dual prime difference scaled by half (DUAL_PRIME_HALF) or three halves (the tripled
+// difference as scaled), rounded as the standard's (scaled + (delta > 0)) >> 1.
 #define DUAL_PRIME_SCALED(delta, scaled) (((delta) > 0 ? (scaled) + 1 : (scaled)) >> 1)
 #define DUAL_PRIME_HALF(delta) DUAL_PRIME_SCALED(delta, delta)
 
@@ -296,14 +292,13 @@ s32 DecodeAllMacroblocks(MpegDecoder* self)
         status = DecodeSliceMacroblocks(self, count);
     } while (status == SLICE_STATUS_ERROR || status == SLICE_STATUS_SLICE_END);
     // Let the IPU and the prediction's scratchpad transfer finish, then add the last
-    // macroblock's residual. (The busy test as a shifted bit: & DMA_CHCR_STR tests differently.)
+    // macroblock's residual.
     WaitIpuCommandDone(self);
     if (WaitIpuDecodeDone(self) == 0) status = SLICE_STATUS_ABORT;
     while ((EE_REGISTER(DMA_TO_SPR_CHCR) >> DMA_CHCR_STR_SHIFT) & 1) {}
     if (status == SLICE_STATUS_DONE) AddMacroblockResiduals(self, self->currentMacroblock == 0);
     if (status == SLICE_STATUS_ERROR || status == SLICE_STATUS_ABORT) ReportMpegError(self, "= Skip to the next picture =");
-    succeeded = (status == SLICE_STATUS_DONE);
-    return succeeded;
+    return status == SLICE_STATUS_DONE;
 }
 
 // The motion vector predictors of a macroblock: vectors[direction] is the first vector of a
@@ -558,8 +553,7 @@ s32 DecodeMacroblock(MpegDecoder* self, s32* type, s32* motionType, s32* dctType
         ResetMotionPredictors(vectors, MOTION_FORWARD);
         ResetMotionPredictors(vectors, MOTION_BACKWARD);
     }
-    s32 pictureType = self->pictureType;
-    if (pictureType == MPEG_PICTURE_P && (*type & (MPEG_MB_INTRA | MPEG_MB_FORWARD)) == 0) {
+    if (self->pictureType == MPEG_PICTURE_P && (*type & (MPEG_MB_INTRA | MPEG_MB_FORWARD)) == 0) {
         ResetMotionPredictors(vectors, MOTION_FORWARD);
         if (self->pictureStructure == MPEG_STRUCTURE_FRAME) {
             *motionType = MPEG_MOTION_FRAME;
@@ -666,10 +660,8 @@ u32 g_ipuCommandWindowInvalid[10] = { 0x1, 0x1, 0x0, 0x0, 0x0, 0x1, 0x1, 0x1, 0x
 // stale (g_ipuCommandWindowInvalid).
 void SendIpuCommand(MpegDecoder* self, u32 command)
 {
-    u32 index = command >> IPU_COMMAND_SHIFT;
-    volatile u32* commandRegister = (volatile u32*)IPU_CMD;
-    *commandRegister = command;
-    self->windowInvalid = g_ipuCommandWindowInvalid[index];
+    EE_REGISTER(IPU_CMD) = command;
+    self->windowInvalid = g_ipuCommandWindowInvalid[command >> IPU_COMMAND_SHIFT];
 }
 
 // Whether the IPU runs a command without having hit an error.
@@ -688,9 +680,7 @@ static inline void WaitWhileIpuBusy(MpegDecoder* self)
     }
 }
 
-// Waits while the IPU is busy, as WaitWhileIpuBusy. Retail's leaves a value in $v0, but the
-// function is void: WaitIpuDecodeDone's and FindNextStartCode's registers show that their calls
-// take no result.
+// Waits while the IPU is busy, as WaitWhileIpuBusy.
 void WaitIpuCommandDone(MpegDecoder* self)
 {
     WaitWhileIpuBusy(self);
@@ -731,8 +721,7 @@ s16 DecodeIpuVariableLength(MpegDecoder* self, s32 table)
         }
         result = *(volatile s64*)IPU_CMD;
     }
-    // RefreshIpuWindow, with the unread bits as a masked negation (the helper's test of a zero
-    // position compiles to a branch retail's code does not have here).
+    // The bit window, as RefreshIpuWindow takes it, the unread bits as a masked negation.
     u32 bitPosition = EE_REGISTER(IPU_BP);
     s64 window = *(s64*)IPU_TOP;
     self->window = (s32)window;
@@ -792,8 +781,7 @@ u32 ReadIpuBits(MpegDecoder* self, s32 count)
 void FindNextStartCode(MpegDecoder* self)
 {
     WaitIpuCommandDone(self);
-    volatile u32* bitPosition = (volatile u32*)IPU_BP;
-    s32 bitsToByte = -(*bitPosition & 7) & 7;
+    s32 bitsToByte = -(EE_REGISTER(IPU_BP) & 7) & 7;
     if (bitsToByte != 0) {
         SkipIpuBits(self, bitsToByte);
     }
@@ -888,8 +876,6 @@ void ReadExtensionsAndUserData(MpegDecoder* self)
     s32 extensionCode = MPEG_START_EXTENSION;
     s32 startCode;
 
-    // The codes and the id limit are held in registers through the loop, as retail does (each
-    // written as a constant in place compiles differently).
     FindNextStartCode(self);
     u32 lastId = MPEG_EXTENSION_ID_LAST;
     while ((startCode = PeekIpuBits(self, 32)) == extensionCode || startCode == userDataCode) {
@@ -917,7 +903,7 @@ void ReadPictureCodingExtension(MpegDecoder* self)
     self->fCode[1] = ReadIpuBits(self, 4);
     self->fCode[2] = ReadIpuBits(self, 4);
     self->fCode[3] = ReadIpuBits(self, 4);
-    *(u32*)IPU_CTRL = (*(u32*)IPU_CTRL & ~(3u << IPU_CTRL_IDP_SHIFT)) | (ReadIpuBits(self, 2) << IPU_CTRL_IDP_SHIFT);
+    EE_REGISTER(IPU_CTRL) = (EE_REGISTER(IPU_CTRL) & ~(3u << IPU_CTRL_IDP_SHIFT)) | (ReadIpuBits(self, 2) << IPU_CTRL_IDP_SHIFT);
     s32 structure = ReadIpuBits(self, 2);
     self->pictureStructure = structure;
     if (self->firstStructure == 0) self->firstStructure = structure;
@@ -1101,7 +1087,6 @@ s32 DecodePictureData(MpegDecoder* self)
 // OutputFieldPicturePair; then moves a pending timestamp override from phase 1 on to 2.
 void OutputPictureIfDecoded(MpegDecoder* self, s32 pictureNumber, s32 pending)
 {
-    s32 number = pictureNumber;
     if (pending != 0) {
         if (self->pictureStructure == MPEG_STRUCTURE_FRAME) {
             MpegPicture* first;
@@ -1110,7 +1095,7 @@ void OutputPictureIfDecoded(MpegDecoder* self, s32 pictureNumber, s32 pending)
             } else {
                 first = self->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_OLDER_REFERENCE];
             }
-            OutputFramePicture(self, first, number - 1);
+            OutputFramePicture(self, first, pictureNumber - 1);
         } else {
             MpegPicture* first;
             MpegPicture* second;
@@ -1121,8 +1106,7 @@ void OutputPictureIfDecoded(MpegDecoder* self, s32 pictureNumber, s32 pending)
                 first = self->pictures[MPEG_SLOT_TOP_FIELD + MPEG_SLOT_OLDER_REFERENCE];
                 second = self->pictures[MPEG_SLOT_BOTTOM_FIELD + MPEG_SLOT_OLDER_REFERENCE];
             }
-            number = number - 1;
-            OutputFieldPicturePair(self, first, second, number);
+            OutputFieldPicturePair(self, first, second, pictureNumber - 1);
         }
     }
     if (self->overridePhase == 1) {
@@ -1136,8 +1120,7 @@ void OutputPictureIfDecoded(MpegDecoder* self, s32 pictureNumber, s32 pending)
      (self)->pictures[MPEG_SLOT_TOP_FIELD + (slot)] = (self)->pictures[MPEG_SLOT_TOP_FIELD + (from)], \
      (self)->pictures[MPEG_SLOT_BOTTOM_FIELD + (slot)] = (self)->pictures[MPEG_SLOT_BOTTOM_FIELD + (from)])
 
-// Swaps a set's older and newer reference pictures through the caller's temporary (an inline
-// function with a temporary of its own compiles differently).
+// Swaps a set's older and newer reference pictures through the caller's temporary.
 #define SWAP_REFERENCES(self, swap, set) \
     (swap = (self)->pictures[(set) + MPEG_SLOT_OLDER_REFERENCE], \
      (self)->pictures[(set) + MPEG_SLOT_OLDER_REFERENCE] = (self)->pictures[(set) + MPEG_SLOT_NEWER_REFERENCE], \
@@ -1310,9 +1293,8 @@ s32 SignalPictureReady(MpegDecoder* self)
 {
     s32 result = 1;
     if (self->phase != 2) {
-        s32 number = self->pictureNumber;
+        self->firstPictureNumber = self->pictureNumber;
         self->phase = 2;
-        self->firstPictureNumber = number;
     }
     self->pictureReady = result;
     return result;
@@ -1332,8 +1314,7 @@ void FillPictureOutputInfo(MpegDecoder* self, MpegPicture* picture, s64* pts, s6
 
     // With running time stamps, a picture without one gets the last one plus the last
     // picture's display length: its fields times half a frame, an odd half frame of an odd
-    // frame duration rounded up every other time. (The products go through the runtime's
-    // 64-bit multiply, which retail calls by its address.)
+    // frame duration rounded up every other time.
     if (self->f70 != 0) {
         value = picture->pts;
         if (value >= 0) {
@@ -1476,13 +1457,11 @@ void StartBlockChainToScratchpad(MpegDecoder* self)
 {
     SourceChainTag* tag = (SourceChainTag*)(((u32)g_blockChainTags & EE_PHYSICAL_MASK) | EE_UNCACHED);
     s32 blockCount = self->macroblock[self->currentMacroblock].count;
-    // Each tag: the block's address, its id and one decoded macroblock's quadwords. (Both
-    // addresses are taken before the tags are built, as retail does; one expression per tag
-    // compiles differently.)
+    // Each tag: the block's address, its id and one decoded macroblock's quadwords.
     for (s32 i = 0; i < blockCount; i++) {
         u64 first = (u64)((uptr)self->macroblock[self->currentMacroblock].src0[i] & EE_PHYSICAL_MASK) << 32;
         u64 second = (u64)((uptr)self->macroblock[self->currentMacroblock].src1[i] & EE_PHYSICAL_MASK) << 32;
-        u64 id = ((i == blockCount - 1) ? DMA_TAG_REFE : DMA_TAG_REF) >> DMA_TAG_ID_SHIFT; // as a number shifted back in: or-ing the tag id directly compiles differently
+        u64 id = ((i == blockCount - 1) ? DMA_TAG_REFE : DMA_TAG_REF) >> DMA_TAG_ID_SHIFT;
         tag[0].word = first | (u64)DMA_TAG_REF | (MPEG_MACROBLOCK_DECODED_BYTES / 16);
         tag[1].word = second | (id << DMA_TAG_ID_SHIFT) | (MPEG_MACROBLOCK_DECODED_BYTES / 16);
         tag += 2;
@@ -1508,8 +1487,7 @@ void StartIpuOutputDma(u32 address, s32 size)
 }
 
 // With interrupts disabled, starts DMA channel 3 out of the IPU towards an address for a number
-// of quadwords. (A block macro: as an inline function GCC 2.95 calls it rather than inlining
-// it, and do { } while (0) changes the register allocation.)
+// of quadwords.
 #define START_DMA_FROM_IPU(address, qwc) \
     { \
         DisableInterrupts(); \
@@ -1611,10 +1589,9 @@ s32 ContinueColourConversionInput(s32 unusedChannel, void* context)
     if (pending->size == 0) {
         return 1;
     }
-    u32 max = DMA_MAX_QWC;
-    if (pending->size > max) {
-        START_DMA_TO_IPU(pending->addr, max);
-        pending->size = pending->size - max;
+    if (pending->size > DMA_MAX_QWC) {
+        START_DMA_TO_IPU(pending->addr, DMA_MAX_QWC);
+        pending->size = pending->size - DMA_MAX_QWC;
         pending->addr = (pending->addr + DMA_MAX_QWC * 16) & EE_PHYSICAL_MASK;
     } else {
         START_DMA_TO_IPU(pending->addr, pending->size);
@@ -1642,16 +1619,15 @@ void ConvertPictureColours(MpegDecoder* self, MpegPicture* picture)
     SendIpuCommand(self, IPU_COMMAND_BCLR);
     u32 address = picture->address;
     WaitIpuIdle();
-    u32 chunk = DMA_MAX_QWC;
     input.size = macroblocks * MPEG_MACROBLOCK_RAW8_QWC;
     input.addr = address & EE_PHYSICAL_MASK;
-    if (input.size > chunk) {
+    if (input.size > DMA_MAX_QWC) {
         s32 handlerId = AddDmaHandlerAlt(DMA_CHANNEL_TO_IPU, ContinueColourConversionInput, 0, &input);
         EE_REGISTER(DMA_STAT) = 1 << DMA_CHANNEL_TO_IPU;
         EnableDmaInterrupt(DMA_CHANNEL_TO_IPU);
-        START_DMA_TO_IPU(input.addr, chunk);
+        START_DMA_TO_IPU(input.addr, DMA_MAX_QWC);
         input.addr = (input.addr + DMA_MAX_QWC * 16) & EE_PHYSICAL_MASK;
-        input.size = input.size - chunk;
+        input.size = input.size - DMA_MAX_QWC;
         if (small) {
             ConvertSmallPictureColours(self, self->outputBuffer, macroblocks);
         } else {

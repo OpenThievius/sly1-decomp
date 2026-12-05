@@ -17,19 +17,21 @@
 // What a pool calls on an entry's payload when its collector frees the entry.
 typedef void (*PoolRemoveFn)(void* payload);
 
+// The header of every entry of an entry pool, 8 bytes before the entry's payload: the link of the
+// free or live list, and the state word the collector marks (MarkPoolEntryUsed) and the sweep tests
+// (ReleaseDeadPoolEntries).
+struct PoolEntryHeader {
+    PoolEntryHeader* next;  // 0x00: the next entry of the free or live list
+    s32 state;              // 0x04: 1 once marked, 0 when cleared (ClearPoolLiveStates)
+};
+
 struct EntryPool {
     s32 stride;             // 0x00: size + 8 (InitEntryPool); GetPoolEntry multiplies by it
     s32 count;              // 0x04: entries (InitEntryPool)
     u8* mem;                // 0x08: InitEntryPool, GetPoolEntry
-    void* freeList;         // 0x0C: the first free entry (InitEntryPool, ReleaseDeadPoolEntries)
-    union {
-        s32 live;           // 0x10: cleared by InitEntryPool
-        void* liveHead;     // 0x10: the first live entry (MarkPoolLiveEnd, ClearPoolLiveStates, ReleaseDeadPoolEntries)
-    };
-    union {
-        s32 high;           // 0x14: cleared by InitEntryPool
-        void* liveMark;     // 0x14: the end mark of the live list: MarkPoolLiveEnd sets it to the head, ReleaseDeadPoolEntries sweeps after it
-    };
+    PoolEntryHeader* freeList; // 0x0C: the first free entry (InitEntryPool, ReleaseDeadPoolEntries)
+    PoolEntryHeader* liveHead; // 0x10: the first live entry (MarkPoolLiveEnd, ClearPoolLiveStates, ReleaseDeadPoolEntries)
+    PoolEntryHeader* liveMark; // 0x14: the end mark of the live list: MarkPoolLiveEnd sets it to the head, ReleaseDeadPoolEntries sweeps after it
     PoolRemoveFn removeCallback; // 0x18: set by InitScriptValuePools; ReleaseDeadPoolEntries calls it on removal
     s32 pad1C;              // 0x1C
 

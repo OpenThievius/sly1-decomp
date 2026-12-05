@@ -207,7 +207,8 @@ void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, con
 
 // The file's .data (0x26B530 to 0x26C3E0), all initialised, in address order.
 
-f32 D_0026B530[4] = { 1.0f, 1.666667f, -2.666667f, 0.0f };
+// Every effect's alpha curve until its kind sets its own (InitEffect).
+f32 g_defaultEffectAlphaCurve[4] = { 1.0f, 1.666667f, -2.666667f, 0.0f };
 
 // A hit on a moving object (HandleEffectContact): the effect's velocity goes half way to the
 // object's motion there, reaches it over 0.5 s, the effect ends then, and a brief effect 1.5 times
@@ -224,8 +225,7 @@ f32 g_effectFloorZ = 200.0f;
 
 f32 g_effectFloorLife = 0.25f;
 
-// A size curve, read as one quadword (InitScaledEffect): 16-aligned, which leaves retail's 12
-// bytes of zeros after the float before it.
+// A size curve, read as one quadword (InitScaledEffect), so 16-aligned.
 Vec4 g_scaledEffectSizeCurve = { 0.5f, 2.0f, -2.0f, 0.0f };
 
 f32 g_trailSegmentAlphaCurve[4] = { 0.5f, -0.5f, 0.0f, 0.0f };
@@ -323,20 +323,12 @@ EffectOwner* AcquireEffectOwner(World* self, s32 exclusive)
 void InitEffectOwner(EffectOwner* self)
 {
     InitCollider(self);
-    SetListLinkOffset(&self->effects, 0x10);
-    // The statements are interleaved as retail schedules them.
-    u64 flags = self->flags;
-    flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
-    flags |= PLACED_FLAG_FADE_CULL_BY_FAR_DISTANCE;
-    u64 colliderFlags = self->colliderFlags;
-    colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
-    flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
-    colliderFlags |= COLLIDER_FLAG_GRAVITY_OFF;
-    f32 farDistance = 1e10f;
-    flags |= PLACED_FLAG_GROUP_FORCE_ON;
-    self->colliderFlags = colliderFlags;
-    self->fadeDistanceFar = farDistance;
-    self->flags = flags;
+    SetListLinkOffset(&self->effects, offsetof(Effect, next));
+    u64 flags = self->flags & ~PLACED_FLAG_FADE_CULL_MODE_MASK | PLACED_FLAG_FADE_CULL_BY_FAR_DISTANCE;
+    self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
+    self->colliderFlags |= COLLIDER_FLAG_GRAVITY_OFF;
+    self->fadeDistanceFar = 1e10f;
+    self->flags = flags & ~PLACED_FLAG_GROUP_MODE_MASK | PLACED_FLAG_GROUP_FORCE_ON;
 }
 
 // Copies a spawner record's bounds margin to the effect owner (MoveEffectsAndBounds grows the
@@ -457,8 +449,6 @@ void CollideEffects(EffectOwner* self)
             }
             // Narrow the part's tree to the nodes near the owner's sphere (12-byte entries); when
             // none is near, nothing is swept.
-            // The goto stays: a flag tested before the sweep and a do/while(0) with break were tried,
-            // and both compile to longer code.
             PushBackMemoryMark();
             if (part->tree.count > 0) {
                 nearNodes = AllocateBackMemory(part->tree.count2 * 12);
@@ -500,7 +490,6 @@ void DrawEffects(EffectOwner* self, void* camera, void* matrix)
     BeginListWalk::Of(&walk, &self->effects);
     Effect* effect;
     while ((effect = NextEffect::Of(&walk)) != 0) {
-        // Not "start < time": retail tests start >= time and skips (c.le.s with the branch flipped).
         if (!(effect->start >= g_gameClock.time)) {
             effect->vt->draw(effect, camera);
         }
@@ -586,9 +575,7 @@ void CountEffectUse(Effect* self)
 // hook the ended message and returns the record to the world's pool.
 void ReleaseEffect(Effect* self)
 {
-    s32 usesLeft = self->uses - 1;
-    self->uses = usesLeft;
-    if (usesLeft != 0) {
+    if (--self->uses != 0) {
         return;
     }
     void (*release)(Effect*) = self->vt->release;
@@ -628,8 +615,7 @@ void ShortenEffectLife(Effect* self, f32 newRemaining)
     }
 }
 
-// The larger of two floats (max.s; through an inline function, b >? a reads a first and gives
-// the result b's register).
+// The larger of two floats.
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
 // Slot 7 of most kinds, an effect's contact with a part (CollideEffects). Against a moving object
@@ -785,8 +771,7 @@ void UpdateEffect(Effect* self, f32 dt)
         RemoveEffect(self);
         return;
     }
-    EffectOwner* owner = self->owner;
-    if (owner->exclusive == 1) {
+    if (self->owner->exclusive == 1) {
         return;
     }
     Collider* target = self->target;
@@ -963,8 +948,7 @@ void MoveDriftingEffect(Effect* self, f32 dt)
 {
     MoveEffect(self, dt);
     f32 roll = RandomFloatInRange(0.0f, 1.0f);
-    // Only a moving effect drifts, in three frames of ten. Two flags, as retail's code sets them:
-    // the condition as one expression, and with the drift flag dropped, compile differently.
+    // Only a moving effect drifts, in three frames of ten.
     s32 drift = 0;
     s32 still = 0;
     if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->velocity))) < 0.0001f
@@ -1016,8 +1000,7 @@ void InitGrowingEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitEffect(self, pos, scale, flags);
     self->life = 3.0f;
-    World* world = g_currentWorld;
-    s32 object = (s32)world->keyedObjects[KEYED_GROWING_EFFECT_OBJECT];
+    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_GROWING_EFFECT_OBJECT];
     self->scaleCurve[1] = 0.6f;
     self->objectBits = object;
 }
@@ -1028,8 +1011,7 @@ void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitEffect(self, pos, scale, flags);
     self->life = 2.0f;
-    World* world = g_currentWorld;
-    self->accelerationQuad = *(EffectQuad*)&world->gravity;
+    self->accelerationQuad = *(EffectQuad*)&g_currentWorld->gravity;
     self->scaleCurve[2] = -1.0f;
 }
 
@@ -1037,8 +1019,7 @@ void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, s32 flags)
 void InitDroppingEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitEffect(self, pos, scale, flags);
-    World* world = g_currentWorld;
-    s32 object = (s32)world->keyedObjects[KEYED_DROPPING_EFFECT_OBJECT];
+    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_DROPPING_EFFECT_OBJECT];
     self->life = 0.5f;
     self->objectBits = object;
 }
@@ -1082,13 +1063,23 @@ void EndDroppingEffect(Effect* self, void* inside)
     }
 }
 
+// curve scaled by scale, into dst: the four coefficients multiplied in one quadword.
+static inline void ScaleCurveInto(EffectQuad* dst, f32 scale, void* curve)
+{
+    s128 scaleQuad;
+    StoreFloatAsQuadword((u128*)&scaleQuad, scale);
+    s128 scaleValue = scaleQuad;
+    s128 curveQuad;
+    CopyQuadword((u128*)&curveQuad, curve);
+    StoreQuadword((u128*)dst, ScaleQuadword(scaleValue, curveQuad));
+}
+
 // Slot 0 (init) of the streak effect: lasts 0.25 s at full alpha, its streak at most 0.05 s long.
 void InitStreakEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitEffect(self, pos, scale, flags);
     self->life = 0.25f;
-    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_STREAK_EFFECT_OBJECT];
-    self->objectBits = object;
+    self->objectBits = (s32)g_currentWorld->keyedObjects[KEYED_STREAK_EFFECT_OBJECT];
     self->alphaCurve = g_unitXQuad;
     self->tailTime = 0.05f;
 }
@@ -1122,18 +1113,8 @@ void InitScaledEffect(Effect* self, void* pos, f32 size, s32 flags)
 {
     InitEffect(self, pos, size, flags);
     self->life = 0.5f;
-    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_SCALED_EFFECT_OBJECT];
-    u8* curve = (u8*)&g_scaledEffectSizeCurve;
-    self->objectBits = object;
-    // The size is copied once more before the call (factor): retail moves it between registers,
-    // and passing sizeQuad straight compiles differently.
-    s128 sizeQuad;
-    StoreFloatAsQuadword((u128*)&sizeQuad, size);
-    EffectQuad* sizeCurve = &self->scaleCurveQuad;
-    s128 factor = sizeQuad;
-    s128 base;
-    CopyQuadword((u128*)&base, curve);
-    StoreQuadword((u128*)sizeCurve, ScaleQuadword(factor, base));
+    self->objectBits = (s32)g_currentWorld->keyedObjects[KEYED_SCALED_EFFECT_OBJECT];
+    ScaleCurveInto(&self->scaleCurveQuad, size, &g_scaledEffectSizeCurve);
 }
 
 // Slot 0 (init) of a trail segment: lasts 0.35 s, drag -15, fading out (g_trailSegmentAlphaCurve)
@@ -1142,18 +1123,13 @@ void InitTrailSegment(Effect* self, void* pos, f32 width, s32 flags)
 {
     InitEffect(self, pos, width, flags);
     EffectQuad* sizeCurve = &self->scaleCurveQuad;
-    u8* curve = (u8*)g_trailSegmentSizeCurve;
+    void* curve = g_trailSegmentSizeCurve;
     s32 object = (s32)g_currentWorld->keyedObjects[KEYED_BEAM_EFFECT_OBJECT];
     self->drag = -15.0f;
     self->objectBits = object;
     self->alphaCurve = *(EffectQuad*)g_trailSegmentAlphaCurve;
     self->life = 0.35f;
-    s128 widthQuad;
-    StoreFloatAsQuadword((u128*)&widthQuad, width);
-    s128 factor = widthQuad;
-    s128 base;
-    CopyQuadword((u128*)&base, curve);
-    StoreQuadword((u128*)sizeCurve, ScaleQuadword(factor, base));
+    ScaleCurveInto(sizeCurve, width, curve);
 }
 
 // Slot 2 (release) of the trail segments: lets go of the anchor, so its end callback goes too.
@@ -1240,8 +1216,6 @@ void SplitTrailSegment(Effect* self)
         // behind an object the size curve passes on unchanged.
         if (self->mode == TRAIL_ANCHOR_EFFECT) {
             anchor = self->anchorEffect;
-            // Written out twice: an inline SizeCurveAt(curve, fraction) helper, called in one
-            // expression or two, schedules the loads differently.
             f32* curve = anchor->scaleCurve;
             f32 fraction = (self->start - anchor->start) / anchor->life;
             f32 sizeThen = anchor->scaleCurve[0] + fraction * (curve[1] + fraction * curve[2]);
@@ -1370,18 +1344,6 @@ void OnTrailAnchorEnded(void* self, s32 notice, void* record)
     }
 }
 
-// curve scaled by scale, into dst: the four coefficients multiplied in one quadword (the
-// shared helpers of asm_functions.h, as retail calls them).
-static inline void ScaleCurveInto(EffectQuad* dst, f32 scale, void* curve)
-{
-    s128 scaleQuad;
-    StoreFloatAsQuadword((u128*)&scaleQuad, scale);
-    s128 scaleValue = scaleQuad;
-    s128 curveQuad;
-    CopyQuadword((u128*)&curveQuad, curve);
-    StoreQuadword((u128*)dst, ScaleQuadword(scaleValue, curveQuad));
-}
-
 // Init method of the spawning effect (kind 11): lives 0.25 s, with its own size curve scaled
 // by the spawn size and its own alpha curve.
 void InitSpawningEffect(Effect* self, void* pos, f32 size, s32 flags)
@@ -1416,8 +1378,7 @@ void SpawnFollowUpEffect(Effect* self, f32 dt)
 void InitFollowUpEffect(Effect* self, void* pos, f32 size, s32 flags)
 {
     InitEffect(self, pos, size, flags);
-    World* world = g_currentWorld;
-    self->objectBits = (s32)world->keyedObjects[KEYED_FOLLOW_UP_EFFECT_OBJECT];
+    self->objectBits = (s32)g_currentWorld->keyedObjects[KEYED_FOLLOW_UP_EFFECT_OBJECT];
     self->life = 3.0f;
     self->alphaCurve = *(EffectQuad*)g_followUpEffectAlphaCurve;
     self->scaleCurve[1] = self->scaleCurve[0] * 0.25f;
@@ -1548,9 +1509,7 @@ static inline f32 ClampRange(f32 v, f32 lo, f32 hi)
 
 // Move method of the emitter effect (kind 15): springs it toward a point on X and a turn rate
 // that both follow quadratics of its age (the y of its velocity is its turn rate about the
-// vertical, not a motion). Each Quadratic16 (include/shapes.h) is a brace initialiser: the
-// compiler clears the local and stores the non-zero coefficients, and the CLOBBER of the first
-// one's union orders the frame stores as retail has them.
+// vertical, not a motion).
 void MoveEmitterEffect(Effect* self, f32 dt)
 {
     Vec4 toPoint, toRate, motion, targetPoint, targetRate;
@@ -1574,7 +1533,7 @@ void MoveEmitterEffect(Effect* self, f32 dt)
 // Update method of the emitter effect: turns its orientation about the vertical at its turn
 // rate and, each time its first axis turns away from the camera's view direction (once it is
 // over half a second old), makes a camera-space flash (0.25 s) at its turned position in its
-// host's frame and counts one down (i124); the last flash removes it.
+// host's frame and counts one down (flashesLeft); the last flash removes it.
 void UpdateEmitterEffect(Effect* self, f32 dt)
 {
     Mat3 turn;
@@ -1594,7 +1553,7 @@ void UpdateEmitterEffect(Effect* self, f32 dt)
             flashEffect->vt->init(flashEffect, &pos, 1.0f, 0);
             flashEffect->life = 0.25f;
         }
-        if (--self->i124 <= 0) {
+        if (--self->flashesLeft <= 0) {
             RemoveEffect(self);
             return;
         }
@@ -1621,8 +1580,7 @@ void DrawEmitterEffect(Effect* self, void* camera)
 void InitLongStreakEffect(Effect* self, void* pos, f32 scale, s32 flags)
 {
     InitStreakEffect(self, pos, scale, flags);
-    World* world = g_currentWorld;
-    s32 object = (s32)world->keyedObjects[KEYED_STRIP_EFFECT_OBJECT];
+    s32 object = (s32)g_currentWorld->keyedObjects[KEYED_STRIP_EFFECT_OBJECT];
     self->tailTime = 0.15f;
     self->objectBits = object;
 }
@@ -1689,10 +1647,7 @@ struct PhasedEffectPoint {
 
 // Draw method of the phased effect (kind 18): asks its source for the loop of points, works out
 // each point's heading, length and turn, then draws the strip piece by piece along the loop,
-// from the point it started at (startPointId), shifted along by its cycling phase. Each piece's
-// operands are formed in the order retail loads and stores them: the first loop's weights and
-// ends as locals, each weight before its end, and both loops' scale after the position
-// (docs/TOOLCHAIN.md, "A weighted sum's operands in insn order").
+// from the point it started at (startPointId), shifted along by its cycling phase.
 void DrawPhasedEffect(Effect* self, Camera* cam)
 {
     PhasedEffectPoint pts[64];
@@ -1701,17 +1656,8 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
     Mat3 headingTurn;
     Mat3 rot;
     Vec4 scale;
-    f32 one = 1.0f;
     // The piece size for the phase and the time into it.
-    f32 rawAge = (g_gameTime - self->start) / self->life;
-    f32 t;
-    if (rawAge < 0.0f) {
-        t = 0.0f;
-    } else if (one < rawAge) {
-        t = one;
-    } else {
-        t = rawAge;
-    }
+    f32 t = ClampRange((g_gameTime - self->start) / self->life, 0.0f, 1.0f);
     f32 size;
     switch (self->mode) {
     case EFFECT_PHASE_FADE_IN:
@@ -1846,21 +1792,10 @@ void DrawPhasedEffect(Effect* self, Camera* cam)
 // reached.
 void SetEffectPhase(Effect* self, s32 phase)
 {
-    f32 t;
-    f32 rawAge;
-
     if (phase == self->mode) {
         return;
     }
-    f32 one = 1.0f;
-    rawAge = (g_gameClock.time - self->start) / self->life;
-    if (rawAge < 0.0f) {
-        t = 0.0f;
-    } else if (one < rawAge) {
-        t = one;
-    } else {
-        t = rawAge;
-    }
+    f32 t = ClampRange((g_gameClock.time - self->start) / self->life, 0.0f, 1.0f);
     switch (phase) {
     case EFFECT_PHASE_FADE_IN:
         self->alphaCurve = *(EffectQuad*)g_phaseFadeInAlphaCurve;
@@ -1986,24 +1921,23 @@ s32 ComputeProjectedHull(void* projection, s32 count, HullPoint* pts)
 }
 
 // Spawner-record method of the projectile effect (kind 19): takes the record's found object as
-// its host and the record's kind flag (i124: face the camera when drawn).
+// its host and the record's kind flag (facesCamera).
 void CopyEffectSourceIds(Effect* self, EffectSpawnerRecord* src)
 {
     self->host = src->found[1];
-    self->i124 = src->kindFlag;
+    self->facesCamera = src->kindFlag;
 }
 
 // Draw method of the projectile effect: drawn along its direction of travel (velocity), its up
-// facing back toward the camera when i124 is set, along Z otherwise.
+// facing back toward the camera when facesCamera is set, along Z otherwise.
 void DrawProjectileEffect(Effect* self, void* camera)
 {
     Vec4 upHint;
     Mat3 rot;
     Vec4 minusOne;
     u128 hint;
-    // stored through a pointer: a direct store to upHint schedules differently
     Vec4* upHintAt = &upHint;
-    if (self->i124 != 0) {
+    if (self->facesCamera != 0) {
         u128 view = Vu0::Q(g_camera->forward);
         Vu0::Q(minusOne) = Vu0::FromFloat(-1.0f);
         hint = Vu0::MulX(view, Vu0::Q(minusOne));
@@ -2152,11 +2086,7 @@ static inline f32 EvalClampedQuadratic(const f32* poly, const f32* range, f32 z)
 }
 
 // Turns an effect by angle about the second row of rot (its placement): the turn built into the
-// caller's matrix, then the velocity and the placement's rows rotated by it, rot's rows read by
-// index through the parameter and the result stored through the effect. The parameter is a
-// pseudo of the inline's own, without the pointer flag a declared pointer gets, set before the
-// call; its row loads may alias the frame's stores, so each waits for the row before
-// (docs/TOOLCHAIN.md, "An inline's pointer parameter and frame stores").
+// caller's matrix, then the velocity and the placement's rows rotated by it.
 static inline void TurnEffectAboutRow(Effect* effect, const Mat3& rot, Mat3* turn, f32 angle)
 {
     BuildAxisAngleMatrix(&rot.r[1], angle, turn);
@@ -2196,8 +2126,7 @@ static inline f32 NormalizeInPlace(Vec4* v, const Vec4& fallback)
 // row (g_tumbleSpinCurve, clamped to g_tumbleSpinRange); the velocity's part along the motion
 // eases toward g_tumbleTargetSpeed (g_tumbleAlongDrag) and the rest slows by the effect's drag,
 // which is cleared for MoveEffect and put back after. One float holds the spin input and then
-// the speed: one pseudo with two deaths, which global-alloc places above the block's locals in
-// both places ($f4).
+// the speed.
 void MoveTumblingEffect(Effect* self, f32 dt)
 {
     f32 value = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(self->rotation[0])));
@@ -2222,8 +2151,7 @@ void MoveTumblingEffect(Effect* self, f32 dt)
 s32 HandleTumblingEffectImpact(Effect* self, void* hit, void* point, void* normal)
 {
     PlacedObject* other = (PlacedObject*)hit;
-    u8 out[0x10];
-    void* p;
+    Effect* mark;
 
     if (IsObjectOfKind(other->root, CLASS_OBJECT_CYCLER) != 0) {
         return 0;
@@ -2231,10 +2159,9 @@ s32 HandleTumblingEffectImpact(Effect* self, void* hit, void* point, void* norma
     if (IsObjectOfKind(other->root, CLASS_TURNING_COLLIDER) != 0) {
         return 0;
     }
-    AttachHitMarkEffect(self, self->objectBits, other, (Vec4*)point, (Vec4*)normal, (Effect**)out);
-    p = *(void**)out;
-    if (p != 0) {
-        TransformRotationBetweenFrames(0, other, (Mat3*)((Effect*)p)->rotation, (Mat3*)((Effect*)p)->rotation);
+    AttachHitMarkEffect(self, self->objectBits, other, (Vec4*)point, (Vec4*)normal, &mark);
+    if (mark != 0) {
+        TransformRotationBetweenFrames(0, other, (Mat3*)mark->rotation, (Mat3*)mark->rotation);
     }
     RemoveEffect(self);
     return 1;
@@ -2291,7 +2218,7 @@ void AimEffectAtNearestObject(Effect* self, EffectSpawnerRecord* src)
 
 // Spawner-record method of the streaked effect (kind 23), a fast shot: starts at the record's
 // point (kept in its target's frame, converted to world coordinates) with no drag, and takes
-// the record's bounce flag (mode) and whether it strikes what it hits (i124).
+// the record's bounce flag (mode) and whether it strikes what it hits (strikes).
 void PlaceEffectAtSource(Effect* self, void* record)
 {
     EffectSpawnerRecord* src = (EffectSpawnerRecord*)record;
@@ -2299,14 +2226,12 @@ void PlaceEffectAtSource(Effect* self, void* record)
     self->dragBits = 0;
     self->spinDragBits = 0;
     self->mode = src->placedMode;
-    self->i124 = src->kindFlag;
+    self->strikes = src->kindFlag;
 }
 
 // Draw method of the streaked effect (kind 23): without an object of its own, a beam 100 long
 // trailing behind it along its velocity (the world's KEYED_STREAKED_BEAM_OBJECT); otherwise its
-// object, pointing along its velocity. The beam's object is read first, before the stores of dir
-// and tail: a load through the world pointer would wait for them (docs/TOOLCHAIN.md, "A pointer
-// read before the frame stores").
+// object, pointing along its velocity.
 void DrawStreakedEffect(Effect* self, void* camera)
 {
     if (self->objectBits == 0) {
@@ -2325,16 +2250,14 @@ void DrawStreakedEffect(Effect* self, void* camera)
     }
 }
 
-// Contact method of the streaked effect: when it strikes (i124) it first sends the object hit an
+// Contact method of the streaked effect: when it strikes it first sends the object hit an
 // event of ATTACK_KIND_PROJECTILE and is removed if the object takes it. If it bounces (mode) it
 // moves to the hit point and reflects its velocity (the part along the hit direction reversed and
 // scaled by 0.85 to 0.95, the others given up to 400 of random spread); otherwise it is removed.
 // Always gives 1.
 s32 HandleStreakedEffectImpact(Effect* self, PlacedObject* hit, Vec4* where, Vec4* dir)
 {
-    // The goto shares retail's single removal block: an early return in the strike branch and a
-    // "taken" flag tested with mode both compile differently.
-    if (self->i124 != 0) {
+    if (self->strikes != 0) {
         ObjectEvent ev;
         FillMemory(&ev, 0, sizeof(ev));
         ev.pos = *where;
@@ -2458,7 +2381,6 @@ void DrawFacingEffect(Effect* self, Camera* cam)
         BuildAxisAngleMatrix(&g_unitXVector, ClampedQuadratic::Eval((const QuadraticCoeffs*)g_facingEffectRollCurve, age), &roll);
         MulRotationRowsX(&rot, basis, roll);
         BuildScaledTransformMatrix(&pos.x, (f32(*)[4])&rot, &scale.x, draw.m);
-        // re-read from the effect: reusing model holds it across the calls and changes the code
         ((PlacedObject*)self->object)->desc02()->queueModelParts((PlacedObject*)self->object, cam, &draw);
     }
 }
@@ -2469,10 +2391,10 @@ void DrawFacingEffect(Effect* self, Camera* cam)
 void InitDelayedEffect(Effect* self, void* pos, f32 size, s32 flags)
 {
     InitEffect(self, pos, size, flags);
-    self->alphaCurve = *(EffectQuad*)&g_unitXQuad;
+    self->alphaCurve = g_unitXQuad;
     self->scaleCurve[0] = size;
     self->scaleCurve[1] = 1.0f - size;
-    *(s32*)&self->scaleCurve[2] = 0;
+    self->scaleCurve[2] = 0.0f;
 }
 
 // Called by the delayed effect's update once it starts: takes its source object's pose and then

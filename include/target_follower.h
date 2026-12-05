@@ -41,11 +41,12 @@ struct FollowerNotification {
     s32 code;               // 0x08
 };
 
-// The three values slot 0 sets (25.0, 0, 0.25).
+// The spin limits slot 28 turns the follower toward its heading with (TurnColliderTowardRotation's
+// gain): the top spin, the spin it starts from and the time to reach the top one.
 struct FollowerTuning {
-    f32 a;                  // 0x00
-    s32 b;                  // 0x04
-    f32 c;                  // 0x08
+    f32 maxSpin;            // 0x00: 25.0 at set-up
+    f32 startSpin;          // 0x04: 0 at set-up
+    f32 spinUpTime;         // 0x08: 0.25 at set-up
 };
 
 struct TargetFollower : Collider {

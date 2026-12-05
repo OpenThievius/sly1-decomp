@@ -4,27 +4,27 @@
  * (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 
-typedef unsigned long long u64_t;
-typedef long long s64_t;
+/* 1 / 2^32: takes a double's high word down to the units. */
+#define DOUBLE_HIGH_WORD_SCALE (1.0 / 4294967296.0)
 
 u32 ConvertDoubleToU32(double a);
-double ConvertS64ToDouble(s64_t x);
+double ConvertS64ToDouble(s64 x);
 
 /* A double converted to an unsigned 64-bit integer: 0 for a negative; otherwise the high word
  * from a / 2^32, then the remainder corrected in a second step through ConvertS64ToDouble, so the
  * result is exact for large values. */
-u64_t ConvertDoubleToU64(double a)
+u64 ConvertDoubleToU64(double a)
 {
     double highPart;
-    u64_t result;
+    u64 result;
 
     if (a < 0)
         return 0;
-    result = ConvertDoubleToU32(a * (1.0 / 4294967296.0));
+    result = ConvertDoubleToU32(a * DOUBLE_HIGH_WORD_SCALE);
     result <<= 32;
     /* The high word back as a double (halved and doubled when its top bit is set, as the signed
      * conversion needs), then the rest of a added or taken off. */
-    if ((s64_t)result >= 0) {
+    if ((s64)result >= 0) {
         highPart = ConvertS64ToDouble(result);
     } else {
         highPart = ConvertS64ToDouble((result & 1) | (result >> 1));

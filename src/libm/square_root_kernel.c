@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The square root of a float, bit by bit (the kernel, unchecked). One of the math library's files, each its own object in retail
- * (config/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). Written for this project from retail's code. */
+/* The square root of a float, bit by bit (the kernel, unchecked). One of the math library's
+ * files, each its own object (config/us/files.tsv), written in C (config/cflags.tsv). */
 #include "common.h"
 #include "float_bits.h"
 
@@ -13,30 +12,30 @@ static const f32 g_tenToMinus30 = 1.0e-30f;
  * a negative. */
 f32 SquareRootKernel(f32 x)
 {
-    s32 bits, exponent, i, twiceRoot, root, trial, bit;
+    s32 bits, exponent, shift, twiceRoot, root, trial, bit;
     f32 result;
 
     FLOAT_TO_BITS(bits, x);
     /* Infinity and NaN: x * x + x gives the infinity back and makes a NaN quiet; a negative gives
      * NaN. */
-    if ((bits & 0x7F800000) == 0x7F800000)
+    if ((bits & FLOAT_INFINITY_BITS) == FLOAT_INFINITY_BITS)
         return x * x + x;
     if (bits <= 0) {
-        if ((bits & 0x7FFFFFFF) == 0)
+        if ((bits & FLOAT_ABS_MASK) == 0)
             return x;
         if (bits < 0)
             return (x - x) / (x - x);
     }
     /* Normalise a denormal, then make the exponent even by doubling the mantissa, so that the root
      * halves it exactly. */
-    exponent = bits >> 23;
+    exponent = bits >> FLOAT_MANTISSA_BITS;
     if (exponent == 0) {
-        for (i = 0; (bits & 0x800000) == 0; i++)
+        for (shift = 0; (bits & FLOAT_MIN_NORMAL_BITS) == 0; shift++)
             bits <<= 1;
-        exponent -= i - 1;
+        exponent -= shift - 1;
     }
-    exponent -= 127;
-    bits = (bits & 0x7FFFFF) | 0x800000;
+    exponent -= FLOAT_EXPONENT_BIAS;
+    bits = (bits & FLOAT_MANTISSA_MASK) | FLOAT_MIN_NORMAL_BITS;
     bits <<= exponent & 1;
     bits <<= 1;
     exponent >>= 1;
@@ -44,7 +43,7 @@ f32 SquareRootKernel(f32 x)
      * in the remainder. */
     twiceRoot = 0;
     root = 0;
-    bit = 0x1000000;
+    bit = FLOAT_MIN_NORMAL_BITS << 1;
     while (bit != 0) {
         trial = twiceRoot + bit;
         if (trial <= bits) {
@@ -58,7 +57,7 @@ f32 SquareRootKernel(f32 x)
     /* Round with the remainder, then put the halved exponent back. */
     if (bits != 0)
         root += root & 1;
-    bits = (root >> 1) + 0x3F000000;
-    BITS_TO_FLOAT(result, bits + (exponent << 23));
+    bits = (root >> 1) + FLOAT_HALF_BITS;
+    BITS_TO_FLOAT(result, bits + (exponent << FLOAT_MANTISSA_BITS));
     return result;
 }

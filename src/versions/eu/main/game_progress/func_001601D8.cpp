@@ -5,9 +5,5 @@
 u32 GetLevelFlags(s32 id)
 {
     PalLevelInfo* level = (PalLevelInfo*)FindLevelInfo(id);
-    s32 flags = 0;
-    if (level) {
-        flags = level->flags;
-    }
-    return flags;
+    return level != 0 ? level->flags : 0;
 }

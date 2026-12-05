@@ -9,17 +9,15 @@ void RunMovieDecodeThread(void);
 void CreateMovieDecodeThread(void)
 {
     ThreadParams params;
-    s32 thread;
 
     g_moviePlayer.frameSemaphore = CreateLockSemaphore(0, 1);
     g_moviePlayer.reader = 0;
-    (void)FillMemory(&params, 0, sizeof(params));
+    FillMemory(&params, 0, sizeof(params));
     params.entry = RunMovieDecodeThread;
     params.stack = D_eu_002CC280;
     params.gp = D_eu_0028CA70;
     params.stackSize = MOVIE_DECODE_THREAD_STACK_SIZE;
     params.priority = MOVIE_DECODE_THREAD_PRIORITY;
-    thread = MakeThread(&params);
-    D_eu_0027F0DC = thread;
-    RunThread(thread, 0);
+    D_eu_0027F0DC = MakeThread(&params);
+    RunThread(D_eu_0027F0DC, 0);
 }

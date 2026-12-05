@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: the timer's fields sit 0x310 further on; it formats into a 16-byte stack buffer and hands it
-// to func_eu_001AB238 instead of drawing with the font calls.
+// to SetScreenElementByteText instead of drawing with the font calls.
 void SetTimerState(PalTimerElement* self, s32 state);
 void SetScreenElementByteText(PalScreenElement* self, const char* s);
 

@@ -17,10 +17,7 @@ struct TextureTable {
     u8 cellCount;           // 0x05: the cells at 0x10 (ReadTextureTable)
     u8 pad06[0x08 - 0x06];
     AnimRecord* record;     // 0x08: the record it belongs to; of kind 0, three cells per entry, else one (GetTextureRegisterBits)
-    union {
-        void** entries;     // 0x0C: GetTextureRegisterBits
-        void** p0c;         // 0x0C: DrawTitleElement (pairs)
-    };
+    void** entries;         // 0x0C: GetTextureRegisterBits; DrawTitleElement reads the first entry's image
     void** cells;           // 0x10: GetTextureRegisterBits
 };
 

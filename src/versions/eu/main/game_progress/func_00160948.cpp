@@ -12,7 +12,7 @@ void ResumeAtSavedLevel(void)
     if (key == 0) {
         key = (SessionKey*)((IdentityKey*)&g_titleLevelKey + D_eu_00263710);
     }
-    ClearTwoWords(D_002623D8);
+    ClearTwoWords(g_activeStateTriggerCounter);
     if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SessionKey::Same(key, (SessionKey*)&g_loadedLevelKey)) {
         StartLevelFade(key, -1, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {

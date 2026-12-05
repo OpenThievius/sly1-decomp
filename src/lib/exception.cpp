@@ -6,8 +6,8 @@
 // exception::what; the compiler writes out (`#pragma implementation`) the inline members of
 // include/exception.h, the vtables of exception and bad_exception and their type information.
 // C++, built by the Linux cc1plus of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md); the
-// functions the compiler makes keep retail's names (config/us/generated.tsv). Written for this
-// project from retail's code.
+// functions the compiler makes keep their address names (config/us/generated.tsv). Written for
+// this project from the game's code.
 #include "common.h"
 #pragma implementation "exception.h"
 #include "exception.h"
@@ -68,12 +68,12 @@ struct ThrowMatchHeader {
 // The function a handler gives, which returns the type it takes.
 typedef const type_info* (*HandlerTypeFn)();
 
-extern void (*g_terminateHandler)();
+extern TerminateHandler g_terminateHandler;
 // The unexpected handler, at first DefaultUnexpectedHandler (defined at the end of the file, after
 // its first use).
-extern s32 g_unexpectedHandler;
+extern UnexpectedHandler g_unexpectedHandler;
 
-extern "C" u8* GetActiveExceptionSlot();
+extern "C" ExceptionSlot* GetActiveExceptionSlot();
 extern "C" void* EnterRuntimeLock(u32 size);
 extern "C" void LeaveRuntimeLock(void* p);
 extern "C" void* MatchThrownType(const type_info* want, const type_info* have, void* object);
@@ -85,7 +85,7 @@ void InvokeUnexpectedHandler(void) __attribute__((noreturn));
 // Calls the terminate hook g_terminateHandler and never returns.
 void InvokeTerminateHandler(void)
 {
-    ((TerminateHandler)g_terminateHandler)();
+    g_terminateHandler();
 }
 
 // The first value of the unexpected handler g_unexpectedHandler: calls InvokeTerminateHandler.
@@ -97,15 +97,15 @@ void DefaultUnexpectedHandler(void)
 // Stores a new terminate hook in g_terminateHandler and returns the old one.
 TerminateHandler ReplaceTerminateHandler(TerminateHandler handler)
 {
-    TerminateHandler old = (TerminateHandler)g_terminateHandler;
-    g_terminateHandler = (void (*)())handler;
+    TerminateHandler old = g_terminateHandler;
+    g_terminateHandler = handler;
     return old;
 }
 
 // Stores a new unexpected handler in g_unexpectedHandler and returns the old one.
-s32 ReplaceUnexpectedHandler(s32 value)
+UnexpectedHandler ReplaceUnexpectedHandler(UnexpectedHandler value)
 {
-    s32 previous = g_unexpectedHandler;
+    UnexpectedHandler previous = g_unexpectedHandler;
     g_unexpectedHandler = value;
     return previous;
 }
@@ -113,26 +113,26 @@ s32 ReplaceUnexpectedHandler(s32 value)
 // Calls the unexpected handler g_unexpectedHandler and never returns; CheckExceptionSpecification calls it.
 void InvokeUnexpectedHandler(void)
 {
-    ((UnexpectedHandler)g_unexpectedHandler)();
+    g_unexpectedHandler();
 }
 
 // Returns the address of the object the handler matched in the active exception record.
 void* GetThrownObjectAddress(void)
 {
-    return &(*(ThrownException**)GetActiveExceptionSlot())->object;
+    return &GetActiveExceptionSlot()->active->object;
 }
 
 // Returns the active exception record from the exception context.
 void* GetActiveExceptionRecord(ExceptionLookupArg* self)
 {
-    return *(void**)GetActiveExceptionSlot();
+    return GetActiveExceptionSlot()->active;
 }
 
 // Marks the active exception record as caught, counts the handler in its 64-bit count and returns
 // it; the compiler calls it on entering a catch.
 ThrownException* BeginCatchHandler(void)
 {
-    ThrownException* record = *(ThrownException**)GetActiveExceptionSlot();
+    ThrownException* record = GetActiveExceptionSlot()->active;
     record->caught = 1;
     record->refs++;
     return record;
@@ -188,7 +188,7 @@ void PushThrownException(void* object, const type_info* type, void* destructor)
     record->matchFn = (void*)MatchPendingThrowType;
     record->kind = THROWN_KIND_CXX;
     record->revision = 1;
-    ThrownException** chain = (ThrownException**)GetActiveExceptionSlot();
+    ThrownException** chain = &GetActiveExceptionSlot()->active;
     record->next = *chain;
     *chain = record;
 }
@@ -197,7 +197,7 @@ void PushThrownException(void* object, const type_info* type, void* destructor)
 // callback, frees its buffer and the record; terminates when it is not on the chain.
 void PopThrownException(ThrownException* self)
 {
-    ThrownException** link = (ThrownException**)GetActiveExceptionSlot();
+    ThrownException** link = &GetActiveExceptionSlot()->active;
     if (--self->refs != 0) {
         return;
     }
@@ -218,7 +218,7 @@ void PopThrownException(ThrownException* self)
     if (self->cleanup != 0) {
         self->cleanup(self->object, CLEANUP_DESTROY_ONLY);
     }
-    if (IsPointerType((const type_info*)self->type) == 0) {
+    if (IsPointerType(self->type) == 0) {
         FreeRuntimeBlock(self->value);
     }
     FreeRuntimeBlock(self);
@@ -228,7 +228,7 @@ void PopThrownException(ThrownException* self)
 // compiler calls it on leaving a handler without catching.
 void AbandonCatchHandler(void)
 {
-    ThrownException* record = ((ExceptionSlot*)GetActiveExceptionSlot())->active;
+    ThrownException* record = GetActiveExceptionSlot()->active;
     if (record == 0)
         InvokeTerminateHandler();
     record->caught = 0;
@@ -239,7 +239,7 @@ void AbandonCatchHandler(void)
 // that is allowed, else terminates.
 void CheckExceptionSpecification(s32 count, void** allowed)
 {
-    ThrownException* info = *(ThrownException**)GetActiveExceptionSlot();
+    ThrownException* info = GetActiveExceptionSlot()->active;
     s32 i;
 
     // A type the specification allows passes the exception on unchanged
@@ -286,7 +286,7 @@ void ThrowTypeidError()
 // Returns 1 when an exception record is active and no handler has caught it yet.
 s32 HasUncaughtException(void)
 {
-    ThrownException* record = ((ExceptionSlot*)GetActiveExceptionSlot())->active;
+    ThrownException* record = GetActiveExceptionSlot()->active;
     s32 uncaught = 0;
     if (record != 0) {
         uncaught = record->caught == 0;
@@ -301,4 +301,4 @@ const char* exception::what() const
     return typeid(*this).name();
 }
 
-s32 g_unexpectedHandler = (s32)DefaultUnexpectedHandler;
+UnexpectedHandler g_unexpectedHandler = DefaultUnexpectedHandler;

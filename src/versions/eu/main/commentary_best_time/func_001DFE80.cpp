@@ -12,7 +12,6 @@ void* FindLevelEntry(s32 levelKey)
 {
     PalLevelEntry* entry = (PalLevelEntry*)g_levelEntries;
     PalLevelEntry* end = (PalLevelEntry*)g_levelEntries + LEVEL_ENTRY_COUNT;
-    // The test the other way round, as US's.
     do {
         if (levelKey != entry->levelId) {
             entry++;

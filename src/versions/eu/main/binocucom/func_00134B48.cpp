@@ -6,11 +6,7 @@
 // and laid out into the Binocucom screen's line record at 0x408 (func_eu_0015E4A8), whose height (0x410)
 // places and sizes the label; the layout carries that record in its word at 0x14 and has a fourth
 // word to clear (func_eu_001374E0); the reader is drawn (func_eu_0015E7E0), and the screen is PAL's
-// 512 lines high. The frame shows the order of the body's locals: the layout at 0xB0, the style at
-// 0xD0 and the reader at 0xF0, though the style is filled after the reader is read, so the three
-// are declared together and the style assigned where US constructs it. The colour's quadword sits
-// in the slot the first loop's temporaries freed (0xA0) and its address is formed at the call:
-// its word is written through Words() as it is passed, where US's form hoists the address.
+// 512 lines high.
 void InitWideTextReader(PalTextReader* out, u8* text, Font* font, s32 zero);
 void BreakTextIntoLines(PalTextReader* reader, PalTextLines* lines, f32 w);
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);

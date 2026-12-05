@@ -104,7 +104,9 @@ struct ModelPart {
 // A part's state (partStates, 0x28 bytes each).
 struct ModelPartState {
     u32 mask;               // 0x00: the camera's f21C bits it is drawn under
-    u8 pad04[0x10 - 0x04];
+    u8 pad04[0x08 - 0x04];
+    s32 value;              // 0x08: -1 once cleared (ClearObjectRecordValues)
+    u8 pad0C[0x10 - 0x0C];
     f32 fade;               // 0x10: eased to 1, or 0.5 until `until`
     f32 until;              // 0x14
     u8 pad18[0x28 - 0x18];

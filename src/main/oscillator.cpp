@@ -498,10 +498,9 @@ void ComputeOscillatorMaxDisplacement(Oscillator* self, Vec4* out)
 // A pseudo-random float in [0, 1) from an integer, by a fixed integer hash.
 f32 HashToUnitFloat(s32 seed)
 {
-    s32 n = seed;
-    n ^= n << 13;
-    n = n * (n * n * NOISE_HASH_SQUARE_FACTOR + NOISE_HASH_LINEAR_FACTOR) + NOISE_HASH_OFFSET & 0x7FFFFFFF;
-    return (f32)n * NOISE_HASH_TO_UNIT;
+    seed ^= seed << 13;
+    seed = seed * (seed * seed * NOISE_HASH_SQUARE_FACTOR + NOISE_HASH_LINEAR_FACTOR) + NOISE_HASH_OFFSET & 0x7FFFFFFF;
+    return (f32)seed * NOISE_HASH_TO_UNIT;
 }
 
 // Smooth noise of the game time: hashes the integers on each side of t = 2 * frequency * time +
@@ -592,9 +591,7 @@ void EvaluateOscillator(Oscillator* self)
         OscillatorFrame* frameB = &self->framesB[entry->frame];
         switch (entry->kind) {
         // A wave: its offset (cos * cosine + sin * sine) and its rate of change (-sin * cosine +
-        // cos * sine) at the phase, into two rows of each frame (only x and y in frames B). The
-        // rows' components are stored one by one: a helper taking the row, or a loop over the
-        // axes, keeps the vector in memory and lengthens the code.
+        // cos * sine) at the phase, into two rows of each frame (only x and y in frames B).
         case OSC_ENTRY_KIND_WAVE: {
             f32 phase = g_gameClock.time * entry->frequency + entry->phaseOffset;
             f32 sn, cs;
@@ -614,9 +611,6 @@ void EvaluateOscillator(Oscillator* self)
             Vu0::Set(rowB, Vu0::MulXSum(Vu0::Vec::Of(entry->cosineB), WeightOf(cosine), Vu0::Vec::Of(entry->sineB), Vu0::Vec::Scalar(sn)).q);
             frameB->r[row].x = rowB.x;
             frameB->r[row].y = rowB.y;
-            // The last term's two vectors taken into locals before the call: written inline as
-            // the other three (or with only the cosine vector in a local), the loads are ordered
-            // otherwise.
             Vu0::Vec cosineB = Vu0::Vec::Of(entry->cosineB);
             Vu0::Vec cosineWeight = WeightOf(cosine);
             Vu0::Set(rowB, Vu0::MulXSum(cosineB, Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(entry->sineB), cosineWeight).q);
@@ -668,10 +662,7 @@ void AddOscillatorXEntry(Oscillator* self)
         self->pendingId = -1;
         entry->row = 2;
     } else {
-        s32 id = self->nextId;
-        entry->frame = id;
-        id++;
-        self->nextId = id;
+        entry->frame = self->nextId++;
         self->pendingId = entry->frame;
         entry->row = 0;
     }
@@ -681,8 +672,6 @@ void AddOscillatorXEntry(Oscillator* self)
 // blends straight (bias 0.5), and makes it current; it takes a frame id of its own.
 void AddOscillatorYZEntry(Oscillator* self)
 {
-    // Both counts read into locals first and stepped there: the plain self->entryCount++ and
-    // self->currentEntry++ (or the stores of index + 1 and current + 1) order the code otherwise.
     s32 current = self->currentEntry;
     s32 index = self->entryCount;
     OscillatorPlaneEntry* entry = (OscillatorPlaneEntry*)((OscillatorEntry*)self->entries + index);
@@ -782,7 +771,7 @@ void InitTransformObject(TransformObject* self)
 {
     InitObject(self);
     Mat3* rotation = &self->rot;
-    *rotation = *(Mat3*)&g_identityMatrix;
+    *rotation = g_identityMatrix;
 }
 
 // Reads a transform object from the level data (slot 10): a rotation, a position, then the
@@ -1020,13 +1009,13 @@ void StoreValueAndMarkSet(TimedValue* self, f32 value) { self->value = value; se
 // switched collider is in play, activates the current one where it is.
 void FindOrActivateSwitchedCollider(World* world, s32 id, s32 scopeId)
 {
-    void* found = FindArrivalPoint(id, scopeId);
-    if (found != 0) {
-        PlaceAtArrivalPoint((TransformSet*)found);
+    TransformSet* arrivalPoint = FindArrivalPoint(id, scopeId);
+    if (arrivalPoint != 0) {
+        PlaceAtArrivalPoint(arrivalPoint);
     } else if (GetActiveSwitchedCollider() == 0) {
-        found = GetCurrentSwitchedCollider();
-        if (found != 0) {
-            ActivateSwitchedCollider(found);
+        void* current = GetCurrentSwitchedCollider();
+        if (current != 0) {
+            ActivateSwitchedCollider(current);
         }
     }
 }
@@ -1124,7 +1113,7 @@ void StartObjectSubGroup(ObjectSubGroup* self)
         if (desc->postLoad != 0) {
             desc->postLoad(item);
         }
-        // The item read again after its post-load (which retail's code allows to change it).
+        // The item read again after its post-load, which may replace it.
         BaseObject* started = self->items[i];
         started->desc->start(started);
     }
@@ -1403,7 +1392,8 @@ void CollectTouchingObjects(ContactTracker* self, f32 dt)
                 ContactEnd* other = &contact->end[1 - side];
                 Collider* otherPart = other->part;
                 if (IsObjectOfKind(otherPart, CLASS_OBJECT_GATHERER)) {
-                    gatherer = (ObjectGatherer*)otherPart; AddGathererContact::Of(self, gatherer, &other->point, &contact->normal);
+                    gatherer = (ObjectGatherer*)otherPart;
+                    AddGathererContact::Of(self, gatherer, &other->point, &contact->normal);
                 }
             }
         }
@@ -1476,9 +1466,7 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
     if (((SwitchedCollider*)player)->desc05()->isImmuneToHit((SwitchedCollider*)player, self->rec.hitKind) != 0) {
         return;
     }
-    // Nothing unless the two bounding spheres meet. Written with a flag set first and cleared
-    // when they meet: the plain `if (reach * reach < distance squared) return;` branches the
-    // other way, and the flag without its first 1 moves its constant.
+    // Nothing unless the two bounding spheres meet.
     s32 apart = 1;
     f32 radius = self->sphereRadius;
     f32 reach = radius + player->sphereRadius;

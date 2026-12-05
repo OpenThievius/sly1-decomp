@@ -31,6 +31,8 @@ typedef struct MathError {
 
 /* g_mathErrorMode values the checked functions test. */
 #define MATH_ERROR_MODE_OFF (-1)       /* report nothing */
+#define MATH_ERROR_MODE_FINITE 0       /* call the hook, with finite results (the largest float, x or 0) where the others give infinity or NaN */
+#define MATH_ERROR_MODE_HOOK 1         /* call the hook; set the error number when it declines */
 #define MATH_ERROR_MODE_ERRNO_ONLY 2   /* set the error number without calling the hook */
 
 extern const s32 g_mathErrorMode;    /* the error mode: -1 none, 0, 1, 2 (only the error code) */

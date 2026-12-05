@@ -55,6 +55,7 @@ struct AnimEvent {
     union {
         s32 i;
         f32 f;
+        void* p;
         struct {
             s16 lo;
             s16 hi;

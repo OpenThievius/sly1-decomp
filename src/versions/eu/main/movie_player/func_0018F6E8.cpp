@@ -3,10 +3,9 @@
 // stream sit 0x14 later (thread step at 0x148, semaphore at 0x144).
 void StepMovieFrame(MoviePlayer* self)
 {
-    MovieStream* stream;
     if (self->threadStep == MOVIE_THREAD_UPLOADING) {
         do {
-            (void)FeedMovieDecoder(self, 0);
+            FeedMovieDecoder(self, 0);
         } while (self->threadStep == MOVIE_THREAD_UPLOADING);
     }
     if (DecodeMpegPicture((MpegHandle*)&self->decoder, self->picture, MOVIE_MAX_MACROBLOCKS) < 0) {
@@ -17,13 +16,12 @@ void StepMovieFrame(MoviePlayer* self)
         DrawMovieFrame(self->drawPacket, self->decoder.width, self->decoder.height);
         SyncDataCache(0);
     }
-    stream = &self->stream;
     if (self->threadStep != MOVIE_THREAD_IDLE) {
         do {
-            (void)FeedMovieDecoder(self, 0);
+            FeedMovieDecoder(self, 0);
             AdvanceCodeChecksum(self);
         } while (self->threadStep != MOVIE_THREAD_IDLE);
     }
     PostSemaphore(self->frameSemaphore);
-    UpdateMovieStream(stream);
+    UpdateMovieStream(&self->stream);
 }

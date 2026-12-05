@@ -20,7 +20,7 @@ typedef struct PadSlot {
     u32* iopBuffer;
     s32 dmaId;
     s32 open;
-    s32 f14; /* cleared by ResetPadModule; nothing left in retail reads them */
+    s32 f14; /* cleared by ResetPadModule; no function of the game reads them */
     s32 f18;
 } PadSlot;
 
@@ -162,11 +162,8 @@ enum PadDmaWord {
 /* The busy-wait between two tries at binding a pad service. */
 #define PAD_BIND_RETRY_SPIN 0x10000
 
-/* Sends a slot's DMA words to the IOP, into the half of its IOP buffer the new count selects.
- * The record table holds sixteen transfers, of which one is sent: retail's frame has 0x100
- * bytes of locals with the record at its bottom (docs/TOOLCHAIN.md, "A local's size is the
- * frame"). The failure message is written twice, as cross-jumping merges the copies after
- * allocation; written once, CSE carries the busy test's slot offset into the transfer. */
+/* Sends a slot's DMA words to the IOP, into the half of its IOP buffer the new count selects,
+ * refusing while the slot's previous transfer is still running. */
 s32 SendPadDma(s32 port, s32 slot)
 {
     PadDmaTransfer transfers[16];
@@ -246,7 +243,6 @@ s32 ResetPadModule(s32 mode)
 {
     s32 i;
 
-    /* Both ports in one pass: an inner loop over the ports compiles longer. */
     for (i = 0; i < 4; i++) {
         g_padSlots[0][i].open = 0;
         g_padSlots[0][i].f18 = 0;
@@ -374,8 +370,7 @@ LINKER_REMNANT(func_002046C8);
 
 /* Tells of an open, identified controller's actuators: with index -1 how many it has, else byte
  * kind-1 (kind 1 to 4, pad_input.cpp's PadActuatorInfo plus one) of actuator index; 0 for
- * anything unknown (the pad connection code reads them to set up vibration). The switch
- * stays: a range test with actuators[index][kind - 1] compiles differently. */
+ * anything unknown (the pad connection code reads them to set up vibration). */
 s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind)
 {
     PadFrame* frame;
@@ -503,11 +498,8 @@ s32 SendPadSixByteRequest(s32 port, s32 slot, u8* src)
     request->command = PAD_COMMAND_SET_ACTUATORS;
     request->port = port;
     request->slot = slot;
-    i = 0;
-    do {
+    for (i = 0; i < PAD_ACTUATOR_BYTES; i++)
         request->bytes[i] = src[i];
-        i++;
-    } while (i < PAD_ACTUATOR_BYTES);
     if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, 0, 0) < 0)
         return 0;
     if (request->result == 1)
@@ -530,7 +522,6 @@ s32 GetPadButtonMask(s32 port, s32 slot)
         return 0;
     if (frame->maskLevel < 2)
         return 0;
-    /* The u64 shifts are retail's: the plain int form compiles differently. */
     return frame->maskByte0 + ((u64)frame->maskByte1 << 8) + ((u64)frame->maskByte2 << 16) + ((u64)frame->maskByte3 << 24);
 }
 
@@ -538,15 +529,13 @@ s32 GetPadButtonMask(s32 port, s32 slot)
 s32 SendPadMaskRequest(s32 port, s32 slot, s32 mask)
 {
     PadInfoRequest* request = (PadInfoRequest*)g_padRequest;
-    s32 status;
     s32 result;
 
     request->data = mask;
     request->command = PAD_COMMAND_SET_MASK;
     request->port = port;
     request->slot = slot;
-    status = CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, 0, 0);
-    if (status < 0)
+    if (CallRemoteService(g_padClients, 1, 0, request, PAD_REQUEST_SIZE, request, PAD_REQUEST_SIZE, 0, 0) < 0)
         return 0;
     result = request->result;
     if (result == 1) {
@@ -593,6 +582,7 @@ ASM_FUNC(func_00204E20);
 void RefreshPadFrames(void* start, void* end)
 {
     u32 enabled = ReadCop0Status();
+
     enabled &= COP0_STATUS_EIE;
     if (enabled)
         DisableInterrupts();
@@ -603,7 +593,7 @@ void RefreshPadFrames(void* start, void* end)
 
 LINKER_REMNANT(func_00204F48);
 
-/* The names of a slot's states and of a command's results, which no function left in retail
+/* The names of a slot's states and of a command's results, which no function of the game
  * reads. */
 const char* g_padSlotStateNames[8] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };
 const char* g_padResultNames[3] = { "COMPLETE", "FAILED", "BUSY" };

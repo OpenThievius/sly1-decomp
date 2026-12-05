@@ -15,13 +15,13 @@ void ChooseStepSequenceState(StepSequence* self)
     if (self == g_activeStepSequence)
         return;
     s32 state = SEQUENCE_STATE_WAITING;
-    if (*(s32*)self->playedSlot != 0) {
+    if (*self->playedSlot != 0) {
         state = (self->mode == SEQUENCE_MODE_BINOCUCOM) ? self->state : SEQUENCE_STATE_HINT_SHOWN;
     } else {
         s32 count = self->extraTargetCount;
         if (count > 0) {
             for (s32 i = 0; i < count; i++) {
-                if (*(s32*)self->extraTargets[i] != 0) {
+                if (*self->extraTargets[i] != 0) {
                     state = SEQUENCE_STATE_HINT_SHOWN;
                     break;
                 }

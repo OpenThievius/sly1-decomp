@@ -11,7 +11,7 @@ void InitPauseMenu(PalPauseMenu* self)
         self->frame->font = GetFontById(PAUSE_MENU_FONT_ID);
     }
     self->page = PAUSE_MENU_PAGE_NONE;
-    self->stage = -1;
+    self->stage = PAUSE_MENU_PAGE_NONE;
     for (u32 layer = 0; layer < PAUSE_MENU_LAYER_COUNT; layer++) {
         self->want[layer] = PAUSE_MENU_PAGE_NONE;
     }

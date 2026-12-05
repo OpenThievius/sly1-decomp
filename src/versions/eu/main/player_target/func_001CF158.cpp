@@ -89,8 +89,7 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
         ctx.self = self;
         ctx.target = rail;
         ctx.v = launchVel;
-        // The search's start, step and low end as locals, as retail evaluates them before the high
-        // end (passing railStartT directly changes the code).
+        // The search runs from the nearest point, clear of both ends.
         f32 start = railStartT;
         f32 step = GetPathCurveSearchStep(rail->curve);
         f32 lo = rail->curve->vt->timeAtLength(rail->curve, g_targetPathEdgeInset);
@@ -142,9 +141,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             if (((HookSpot*)candidate)->maxHeightAbove < self->pos.z - targetPos.z) {
                 continue;
             }
-            // The test kept in a flag: a plain if on it changes the code.
-            s32 far = g_farTargetDistance * g_farTargetDistance < DistanceSquared(targetPos, self->worldPos);
-            if (far) {
+            s32 tooFar = g_farTargetDistance * g_farTargetDistance < DistanceSquared(targetPos, self->worldPos);
+            if (tooFar) {
                 continue;
             }
         }
@@ -191,9 +189,8 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
             if (candidate->maxHeightAbove < self->pos.z - nearestPos.z) {
                 continue;
             }
-            // The test kept in a flag: a plain if on it changes the code.
-            s32 far = g_farTargetDistance < Distance(nearestPos, self->worldPos);
-            if (far) {
+            s32 tooFar = g_farTargetDistance < Distance(nearestPos, self->worldPos);
+            if (tooFar) {
                 continue;
             }
         }
@@ -236,15 +233,14 @@ s32 ChoosePlayerTargetByCost(Player* self, BaseObject* keep)
     for (TargetPoint* candidate = (TargetPoint*)g_targetPointList.head; candidate != 0; candidate = *(TargetPoint**)&candidate->link) {
         CostContext ctx;
         Vec4 fromPoint;
-        // The point and curve searches weigh their cost and test it against the limit, both
-        // named here (bound by reference: their %hi parts are formed at the top of the body).
+        // The weight the point and curve searches put on their cost, and the limit it is held to.
         const f32& weight = g_targetCostWeight;
         const f32& maxCost = g_targetMaxCost;
         ConvertPositionToWorld(candidate, &targetPos);
         if (candidate->maxHeightAbove < self->pos.z - targetPos.z) {
             continue;
         }
-        // The scorer named before the bearing is worked out (passed inline, the code changes).
+        // The search starts at the player's bearing round the circle.
         MinimumFn scorer = (MinimumFn)ScoreTargetPointAt;
         Vu0::Set(fromPoint, Vu0::Sub(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(targetPos)).q);
         ctx.v = self->velocity;

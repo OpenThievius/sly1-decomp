@@ -7,14 +7,11 @@ void OpenKeyRecord(KeyRecord* self)
     if (g_streamVoiceLocked != 0) {
         return;
     }
-    // The stream's disc location; none, no stream. (Reached through a pointer, as retail keeps
-    // its address in a register; naming the local directly changes the code.)
-    KeyId location;
-    KeyId* key;
     if (HasStreamVoice() != 0) {
         StopStreamVoice();
     }
-    key = &location;
+    KeyId location; // the stream's disc location; none, no stream
+    KeyId* key = &location;
     ClearKeyId(key);
     s32 hasLocation = 0;
     if (self != 0) {

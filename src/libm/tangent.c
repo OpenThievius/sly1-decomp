@@ -8,6 +8,9 @@
 s32 ReduceByHalfPi(f32 x, f32* parts);
 f32 TangentKernel(f32 x, f32 y, s32 sign);
 
+/* pi/4: up to it the kernel takes the angle as it is. */
+#define TANGENT_UNREDUCED_LIMIT_BITS 0x3F490FDA
+
 /* Tangent of a float in radians: reduces by multiples of pi/2 (ReduceByHalfPi) and calls
  * TangentKernel with a sign that flips (cotangent form) on odd quadrants; NaN for infinities and
  * NaNs. */
@@ -18,12 +21,12 @@ f32 Tangent(f32 x)
     s32 quadrant;
 
     FLOAT_TO_BITS(magnitude, x);
-    magnitude &= 0x7FFFFFFF;
+    magnitude &= FLOAT_ABS_MASK;
     /* |x| up to about pi/4 needs no reduction; infinity and NaN give NaN. */
-    if (magnitude <= 0x3F490FDA) {
+    if (magnitude <= TANGENT_UNREDUCED_LIMIT_BITS) {
         return TangentKernel(x, 0.0f, 1);
     }
-    if (magnitude > 0x7F7FFFFF) {
+    if (magnitude > FLOAT_MAX_BITS) {
         return x - x;
     }
     quadrant = ReduceByHalfPi(x, parts);

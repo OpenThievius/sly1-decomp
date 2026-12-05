@@ -8,10 +8,11 @@
 
 #include "collider.h"
 
-// The object at +0x560: a part of another class whose +0x694 TestTimedStateContact tests.
+// The masked collider at +0x560 that held the object (AttachMaskedColliderChildren), as
+// TestTimedStateContact reads it.
 struct TimedStateFilterObject {
     u8 pad0[0x694];
-    s32 f694;
+    s32 allowsTimedStateContacts; // 0x694: its held timed state objects may touch each other
 };
 
 struct TimedStateObject : Collider {

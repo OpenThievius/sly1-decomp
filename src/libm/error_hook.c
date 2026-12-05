@@ -8,10 +8,9 @@
  * library has no handler, so it always returns 0 (the caller then sets the error number itself). */
 s32 HandleMathError(MathError* error)
 {
-    s32 result = 0;
-
+    /* A NaN argument is told apart, but both ways decline. */
     if (error->firstArg != error->firstArg) {
         return 0;
     }
-    return result;
+    return 0;
 }

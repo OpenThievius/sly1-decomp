@@ -17,7 +17,7 @@ struct LoadBusyFlag { s32 busy; s32 pad; };
 typedef void (*IopCallbackFn)(s32 reply, s64 callbackArg);
 // A callback and its argument, as the callback tables and the bank load keep them.
 struct IopCallback { IopCallbackFn fn; s32 pad; u64 arg; };
-struct ReplyCallback { s32 fn; s32 pad; };
+struct ReplyCallback { IopCallbackFn fn; s32 pad; };
 struct IopCommandReply { s32 head; s32 result; s32 pad[14]; };
 // The bank load service's reply: IOP_RESULT_PENDING until the IOP writes the bank's handle.
 struct IopRpcResult { u32 result; s32 pad[15]; };
@@ -114,8 +114,8 @@ typedef struct ReadMode ReadMode;
 // g_iopCommandBuffers and g_iopReplyTables are arrays of buffer pointers, one per IOP command buffer.
 extern s32 g_iopCommandBuffer0[1024];
 extern s32 g_iopCommandBuffer1[1024];
-extern s32 g_iopCallbackTable0[1024];
-extern s32 g_iopCallbackTable1[1024];
+extern IopCallback g_iopCallbackTable0[IOP_BUFFER_MAX_COMMANDS];
+extern IopCallback g_iopCallbackTable1[IOP_BUFFER_MAX_COMMANDS];
 extern s32 g_iopReplyTable0[272];
 extern s32 g_iopReplyTable1[272];
 
@@ -156,13 +156,13 @@ s32* g_iopReplyBuffer = 0;
 s32 g_iopReplyWordCount = 0;
 s32 g_soundBankLoadError = 0;
 s32 g_iopDiscAccess = 0;
-s32 g_discReadDoneCallback = 0;
+IopNotifyFn g_discReadDoneCallback = 0;
 s32 g_discReadPending = 0;
 s32 g_discReadDone = 0;
 s32 g_iopReplyCallbackPending = 0;
 s32* g_iopCommandBuffers[2] = { g_iopCommandBuffer0, g_iopCommandBuffer1 };
 s32 g_iopCommandSpace[2] = { IOP_BUFFER_FREE_BYTES, IOP_BUFFER_FREE_BYTES };
-s32* g_iopCallbackTables[2] = { g_iopCallbackTable0, g_iopCallbackTable1 };
+IopCallback* g_iopCallbackTables[2] = { g_iopCallbackTable0, g_iopCallbackTable1 };
 s32* g_iopReplyTables[2] = { g_iopReplyTable0, g_iopReplyTable1 };
 s32 g_iopBufferIndex = 0;
 s32 g_iopFlushDeferred = 0;
@@ -174,8 +174,8 @@ IopCommandReply g_iopCommandReply = { 0 };
 u8 g_iopCommandArgs[320] = { 0 };
 s32 g_iopCommandBuffer0[1024] = { 0 };
 s32 g_iopCommandBuffer1[1024] = { 0 };
-s32 g_iopCallbackTable0[1024] = { 0 };
-s32 g_iopCallbackTable1[1024] = { 0 };
+IopCallback g_iopCallbackTable0[IOP_BUFFER_MAX_COMMANDS] = { 0 };
+IopCallback g_iopCallbackTable1[IOP_BUFFER_MAX_COMMANDS] = { 0 };
 s32 g_iopReplyTable0[272] = { 0 };
 s32 g_iopReplyTable1[272] = { 0 };
 volatile IopSharedPacket g_iopSharedPacket = { 0 };
@@ -228,8 +228,7 @@ void InitIopCommandChannels(void)
     g_iopCommandSpace[0] = IOP_BUFFER_FREE_BYTES;
     g_iopCommandSpace[1] = IOP_BUFFER_FREE_BYTES;
     g_iopSharedPacket.result = 0;
-    // The spin counter's slot carries the address: retail's counter lives in memory because its
-    // address is taken here (a separate local keeps it in a register and changes the loops).
+    // The IOP is sent the shared packet's address.
     spin = (s32)&g_iopSharedPacket;
     SendIopCommandAndWait(IOP_CMD_SET_SHARED_PACKET, sizeof(spin), &spin);
 }
@@ -249,14 +248,12 @@ s32 PollIopCommands(void)
     if (g_iopReplyBuffer != 0 && IsIopReplyReady() != 0) {
         if (g_iopReplyCallbackPending != 0) {
             if (g_iopReplyCallback.fn != 0)
-                ((IopCallbackFn)g_iopReplyCallback.fn)(g_iopCommandReply.result, g_iopReplyCallbackArg[0]);
+                g_iopReplyCallback.fn(g_iopCommandReply.result, g_iopReplyCallbackArg[0]);
             g_iopReplyCallback.fn = 0;
             g_iopReplyCallbackPending = 0;
         } else {
             bufferIndex = g_iopBufferIndex != 1;  // the other buffer
             for (i = 0; i < g_iopCommandBuffers[bufferIndex][0]; i++) {
-                // Entry i of the buffer's callback table; the address is summed as integers
-                // (pointer forms, either order, swap addu's operands).
                 IopCallback* entry = (IopCallback*)(i * sizeof(IopCallback) + (u32)g_iopCallbackTables[bufferIndex]);
                 if (entry->fn != 0)
                     entry->fn(g_iopReplyTables[bufferIndex][i + 1], entry->arg);
@@ -281,8 +278,7 @@ s32 PollIopCommands(void)
     }
     // Nothing in flight: send the buffer being filled, unless flushing is deferred.
     if (g_iopReplyBuffer == 0) {
-        s32* commandBuffer = g_iopCommandBuffers[g_iopBufferIndex];
-        if (commandBuffer[0] != 0 && g_iopFlushDeferred == 0)
+        if (g_iopCommandBuffers[g_iopBufferIndex][0] != 0 && g_iopFlushDeferred == 0)
             FlushIopCommandBuffer();
     }
     // A disc read through the IOP that has finished calls its callback.
@@ -290,7 +286,7 @@ s32 PollIopCommands(void)
         SyncDiscRead(1);
         if (g_discReadDone != 0) {
             g_discReadPending = 0;
-            discCallback = (IopNotifyFn)g_discReadDoneCallback;
+            discCallback = g_discReadDoneCallback;
             g_discReadDone = 0;
             if (discCallback != 0)
                 discCallback(1);
@@ -345,7 +341,6 @@ LINKER_REMNANT(func_0011D138);
 // (SOUND_BANK_ERROR_RPC_FAILED is then recorded).
 s32 LoadSoundBankAtLocation(s32 location, s32 word1)
 {
-    s32 discBusy;
     s32 callResult;
     s32 result;
 
@@ -355,8 +350,7 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
         PrintFormatted(g_bankLoadInProgressMessage);
         return 0;
     }
-    discBusy = SyncDiscRead(1);
-    if (discBusy == 1) {
+    if (SyncDiscRead(1) == 1) {
         PrintFormatted(g_bankLoadCdBusyMessage);
         return 0;
     }
@@ -692,7 +686,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     // The command's size in the buffer: a halfword id and a halfword length, then the data, padded
     // to a word.
     s32 size = len + 4;
-    waitCount = 0;  // set here: after the padding it changes the code
+    waitCount = 0;
     if (size % 4 != 0)
         size += 4 - size % 4;
 
@@ -712,10 +706,10 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     if (restoreDeferred != 0)
         g_iopFlushDeferred = 1;
 
-    // Write the command after the buffer's used bytes (IOP_BUFFER_BYTES less the free space; the
-    // sum written that way reorders the code), and its callback in the callback table at its index.
+    // Write the command after the buffer's used bytes, and its callback in the callback table at
+    // its index.
     {
-        s16* cursor = (s16*)((u8*)g_iopCommandBuffers[g_iopBufferIndex] - (g_iopCommandSpace[g_iopBufferIndex] - IOP_BUFFER_BYTES));
+        s16* cursor = (s16*)((u8*)g_iopCommandBuffers[g_iopBufferIndex] + IOP_BUFFER_BYTES - g_iopCommandSpace[g_iopBufferIndex]);
         s32 byte;
         *cursor = cmd;
         cursor++;
@@ -727,9 +721,8 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     {
         s32 bufferIndex = g_iopBufferIndex;
         g_iopCommandSpace[bufferIndex] -= size;
-        // The table indexed in each store: a local for the table moves the loads.
-        ((IopCallback*)g_iopCallbackTables[bufferIndex])[*g_iopCommandBuffers[bufferIndex]].fn = callback;
-        ((IopCallback*)g_iopCallbackTables[bufferIndex])[*g_iopCommandBuffers[bufferIndex]].arg = callbackArg;
+        g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].fn = callback;
+        g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].arg = callbackArg;
     }
     CommitQueuedIopCommand();
 }
@@ -738,8 +731,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
 // of queueing a command.
 void CommitQueuedIopCommand()
 {
-    s32* commandBuffer = g_iopCommandBuffers[g_iopBufferIndex];
-    commandBuffer[0]++;
+    g_iopCommandBuffers[g_iopBufferIndex][0]++;
     PollIopCommands();
 }
 
@@ -757,7 +749,7 @@ void FlushIopCommandBuffer(void)
                       IOP_BUFFER_BYTES - g_iopCommandSpace[g_iopBufferIndex], g_iopReplyTables[g_iopBufferIndex],
                       *g_iopCommandBuffers[g_iopBufferIndex] * sizeof(s32) + 2 * sizeof(s32), 0, 0);
     // Fill the other buffer from now on.
-    s32 next = g_iopBufferIndex != 1;  // the other buffer (written as ^ 1 the code differs)
+    s32 next = g_iopBufferIndex != 1;
     g_iopBufferIndex = next;
     *g_iopCommandBuffers[next] = 0;
     g_iopCommandSpace[next] = IOP_BUFFER_FREE_BYTES;
@@ -769,7 +761,6 @@ void FlushIopCommandBuffer(void)
 s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3)
 {
     s32 args[4];
-    s32 result;
     if (g_iopDiscAccess == 1)
         return 0;
     // Let a sound bank load finish first.
@@ -782,9 +773,8 @@ s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3)
     args[1] = word1;
     args[2] = word2;
     args[3] = word3;
-    result = SendIopCommandAndWait(IOP_CMD_ENABLE_DISC_ACCESS, sizeof(args), args);
-    g_iopDiscAccess = result;
-    return result;
+    g_iopDiscAccess = SendIopCommandAndWait(IOP_CMD_ENABLE_DISC_ACCESS, sizeof(args), args);
+    return g_iopDiscAccess;
 }
 
 // Queues IOP command 0x34: stops every sound.

@@ -14,7 +14,7 @@ extern "C" f32 ConvertS64ToFloat(s64 x);
 #define GAME_CLOCK_MIN_STEP 0.016666668f
 #define GAME_CLOCK_MAX_STEP 0.033333335f
 
-// The file's .data, in retail's order: the two scale factors, the clock, and the tick count
+// The file's .data: the two scale factors, the clock, and the tick count
 // ResetGameClockTick and the assembly ReadCycleCounter keep.
 f32 g_timeScale = 1.0f;
 f32 g_stepScale = 1.0f;
@@ -67,13 +67,10 @@ void AdvanceGameClock(GameClock* self)
         self->step = gameStep;
     }
     // Advance the game time and the elapsed time, keeping the previous step.
-    f32 newTime = self->time + gameStep;
-    f32 previousDt = self->dt;
-    f32 newElapsed = self->elapsed + self->step;
-    self->time = newTime;
-    self->previousDt = previousDt;
+    self->time += gameStep;
+    self->previousDt = self->dt;
     self->dt = gameStep;
-    self->elapsed = newElapsed;
+    self->elapsed += self->step;
     self->lastTick = now;
 }
 

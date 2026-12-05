@@ -2,9 +2,8 @@
 /* The toolchain runtime's software floating point, double precision: the whole object,
  * 0x1FC910-0x1FD5D0 (pack, add, subtract, compare, multiply, divide, and the conversions to and
  * from integers and single precision). A double travels as its 64 bits. C, built by cc1
- * (config/cflags.tsv), as the runtime was compiled (docs/TOOLCHAIN.md). Written for this project
- * from retail's code. FLUSH_TINY is the runtime's build switch that reads denormals as zero: the
- * code it disables leaves its loop's alignment in retail. */
+ * (config/cflags.tsv), as the runtime was compiled (docs/TOOLCHAIN.md). Written for this project.
+ * FLUSH_TINY is the runtime's build switch that reads denormals as zero. */
 #include "common.h"
 
 /* What a double taken apart holds, in libgcc fp-bit's order (as soft_float_single.c's FloatClass). */
@@ -626,7 +625,7 @@ u32 ConvertDoubleToU32(u64 value)
         return 0xFFFFFFFF;
     }
     /* The fraction shifted so the binary point lands at bit 0 (the left shift, for exponents past
-     * DOUBLE_POINT, cannot happen after the test above but is in retail's code). */
+     * DOUBLE_POINT, cannot happen after the test above). */
     exponent = parts.exponent;
     if (exponent > DOUBLE_POINT) {
         return (u32)(parts.fraction.ll << (exponent - DOUBLE_POINT));

@@ -12,7 +12,7 @@ s32 IsBinocucomTextTyped(PalBinocucomScreen* self)
         return 1;
     }
     InitWideTextReader(&reader, self->text, self->font, 0);
-    s32 length = CountTextChars(&reader);
+    s32 length = CountTextChars((TextReader*)&reader);
     s32 typed = (s32)((g_gameTime - self->textSince) * self->charsPerSecond);
     return typed >= length;
 }

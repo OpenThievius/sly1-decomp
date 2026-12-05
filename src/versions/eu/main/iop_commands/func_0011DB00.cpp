@@ -23,7 +23,7 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     // The command's size in the buffer: a halfword id and a halfword length, then the data, padded
     // to a word.
     s32 size = len + 4;
-    waitCount = 0;  // set here: after the padding it changes the code
+    waitCount = 0;
     if (size % 4 != 0)
         size += 4 - size % 4;
 
@@ -43,10 +43,10 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     if (restoreDeferred != 0)
         g_iopFlushDeferred = 1;
 
-    // Write the command after the buffer's used bytes (IOP_BUFFER_BYTES less the free space; the
-    // sum written that way reorders the code), and its callback in the callback table at its index.
+    // Write the command after the buffer's used bytes, and its callback in the callback table at
+    // its index.
     {
-        s16* cursor = (s16*)((u8*)g_iopCommandBuffers[g_iopBufferIndex] - (g_iopCommandSpace[g_iopBufferIndex] - IOP_BUFFER_BYTES));
+        s16* cursor = (s16*)((u8*)g_iopCommandBuffers[g_iopBufferIndex] + IOP_BUFFER_BYTES - g_iopCommandSpace[g_iopBufferIndex]);
         s32 byte;
         *cursor = cmd;
         cursor++;
@@ -58,9 +58,8 @@ void QueueIopCommand(s32 cmd, s32 len, void* data, IopCallbackFn callback, u64 c
     {
         s32 bufferIndex = g_iopBufferIndex;
         g_iopCommandSpace[bufferIndex] -= size;
-        // The table indexed in each store: a local for the table moves the loads.
-        ((IopCallback*)g_iopCallbackTables[bufferIndex])[*g_iopCommandBuffers[bufferIndex]].fn = callback;
-        ((IopCallback*)g_iopCallbackTables[bufferIndex])[*g_iopCommandBuffers[bufferIndex]].arg = callbackArg;
+        g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].fn = callback;
+        g_iopCallbackTables[bufferIndex][*g_iopCommandBuffers[bufferIndex]].arg = callbackArg;
     }
     CommitQueuedIopCommand();
 }

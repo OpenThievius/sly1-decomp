@@ -23,7 +23,7 @@ f32 SquareRoot(f32 x)
         error.function = "sqrtf";
         error.errorCode = 0;
         error.firstArg = error.secondArg = (double)x;
-        if (g_mathErrorMode == 0) {
+        if (g_mathErrorMode == MATH_ERROR_MODE_FINITE) {
             error.result = 0.0;
         } else {
             error.result = 0.0 / 0.0;

@@ -28,7 +28,7 @@ void DrawBinocucomRewardOverlays(PalBinocucomScreen* self, PacketWriter* gs)
             f32 pulse = Cosine(g_gameClock.time * g_binocucomArrowPulseRate[0]) * 0.5f + 0.5f;
             for (u32 i = 0; i < 4; i++)
             {
-                f32 glow = ApproachValueWithRamp(self->arrowGlow[i], self->arrowWanted[i] ? 1.0f : 0.0f, g_gameClock.dt, (RampProfile*)&g_binocucomArrowPulseRate[2], 0);
+                f32 glow = ApproachValueWithRamp(self->arrowGlow[i], self->arrowWanted[i] ? 1.0f : 0.0f, g_gameClock.dt, (RampProfile*)g_binocucomArrowGlowRamp, 0);
                 self->arrowGlow[i] = glow;
                 for (s32 channel = 0; channel < 4; channel++)
                 {

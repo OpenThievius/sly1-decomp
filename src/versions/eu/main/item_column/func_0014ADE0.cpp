@@ -11,10 +11,9 @@ void DrawItemColumn(PalStackedCaptionGroup* self)
             PalButtonHintElement* item = &self->items[i];
             f32 savedBlend = item->blend;
             f32 columnX = self->x;
-            f32 scaledBlend = savedBlend * g_timeScale;
             item->y = itemTop;
             item->x = columnX;
-            item->blend = scaledBlend;
+            item->blend = savedBlend * g_timeScale;
             item->vt->draw((ScreenElement*)item);
             item->blend = savedBlend;
             itemTop += item->h;

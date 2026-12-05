@@ -31,27 +31,26 @@ void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* c
         n = count;
     } else {
         single.start = 0;
-        f32 w = SumTextWidth(self);
-        single.width = w;
+        single.width = SumTextWidth(self);
         line = &single;
         end = &single + 1;
         n = 1;
     }
     // The first line's y from the vertical alignment
-    if (box->palVerticalAlign == 0) {
+    if (box->palVerticalAlign == TEXT_ALIGN_START) {
         y = box->y;
     } else {
-        f32 h = (f32)n * ((f32)self->defaultFont->height * self->defaultFont->sy);
-        if (box->palVerticalAlign == 2) {
-            y = (box->y + box->h) - h;
+        f32 textHeight = (f32)n * ((f32)self->defaultFont->height * self->defaultFont->sy);
+        if (box->palVerticalAlign == TEXT_ALIGN_END) {
+            y = (box->y + box->h) - textHeight;
         } else {
-            y = box->y + (box->h - h) * 0.5f;
+            y = box->y + (box->h - textHeight) * 0.5f;
         }
     }
     LayoutRgba color = box->color;
     SetTextDefaultColor(self, &color);
     Font* started = 0;
-    s32 right = 2;
+    s32 alignEnd = TEXT_ALIGN_END;
     // Draw each character: at each recorded line start move down a line and start at x from the
     // horizontal alignment of the line's width, skipping the spaces that begin it
     RewindTextReader(self);
@@ -65,9 +64,9 @@ void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* c
             }
         }
         if (lineStart != 0) {
-            if (box->verticalAlign == 0) {
+            if (box->verticalAlign == TEXT_ALIGN_START) {
                 x = box->x;
-            } else if (box->verticalAlign == right) {
+            } else if (box->verticalAlign == alignEnd) {
                 x = (box->x + box->w) - line->width;
             } else {
                 x = box->x + (box->w - line->width) * 0.5f;
@@ -76,12 +75,10 @@ void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* c
             lineStart = 0;
         }
         if (started == 0) {
-            Font* h = self->font;
-            h->vt->begin((Font*)((u8*)h + h->vt->adj4), clip, writer);
+            self->font->Begin(clip, writer);
             started = self->font;
         } else if (self->fontChanged != 0) {
-            Font* h = self->font;
-            h->vt->flush((Font*)((u8*)h + h->vt->adj5), writer);
+            self->font->Flush(writer);
             self->fontChanged = 0;
         }
         if (pending != 0) {
@@ -89,10 +86,8 @@ void DrawWrappedAlignedText(PalTextReader* self, PalTextBoxLayout* box, Vec4U* c
                 continue;
             }
         }
-        Font* h = self->font;
         pending = 0;
-        x += h->vt->draw(x, y, (Font*)((u8*)h + h->vt->adj6), ch, *(s32*)&self->color, writer);
+        x += self->font->Draw(x, y, ch, *(s32*)&self->color, writer);
     }
-    Font* h = self->font;
-    h->vt->end((Font*)((u8*)h + h->vt->adj7), clip, writer);
+    self->font->End(clip, writer);
 }

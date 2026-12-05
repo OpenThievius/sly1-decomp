@@ -119,9 +119,9 @@ void SteerWalkerAimAtNearestTarget(AimReticle* self, PadStick* pad);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
 
-// The file's .data, 0x2640B0 to 0x264230, in retail's order. GCC puts an object of eight bytes
-// or more on 8, so the words after g_walkerButtonPressWindow, g_modeWalkerRotationSpring and g_modeWalkerLaunchApexHeight are padding: the three
-// vectors at 0x264160 are on 16 (Vec4; TransformPointBetweenFrames loads g_modeWalkerLaunchPoint with lqc2).
+// The file's .data, 0x2640B0 to 0x264230: the walker's links and tuning values. Objects of eight
+// bytes or more sit on 8, so the words after g_walkerButtonPressWindow, g_modeWalkerRotationSpring
+// and g_modeWalkerLaunchApexHeight are padding, and the three vectors at 0x264160 are on 16 (Vec4).
 ObjectLink g_modeWalkerLinks[10] = {
     { 0, 0x35D, 0xBB8 }, { 4, 0x363, 0xBC0 }, { 4, 0x364, 0xBC4 }, { 4, 0x60, 0xBCC }, { 4, 0x365, 0xBC8 },
     { 2, 0x161, 0x588 }, { 2, 0x162, 0x58C }, { 2, 0x163, 0x590 }, { 4, 0x160, 0x584 }, { 7, 0x366, 0xC08 }
@@ -197,9 +197,6 @@ void StartModeWalkerObject(ModeWalker* self)
 // fire key and releasing it back; after a charm hit, Cross pressed while the clip's window is open
 // recovers early. While on the ready or fire key it steers the reticle (with a blank pad while hit)
 // and turns its parts toward it.
-// The rotation's weight is a Scalar passed straight to MulX (its expand-time slot, a scalar's
-// memory, stored after the product as retail's is), and turn and the axis are declared after
-// that statement: the slot is freed there and the axis takes it (retail's 0x50, between d and m2).
 void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
 {
     s32 currentKey;
@@ -246,7 +243,7 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
             SteerWalkerAimAtNearestTarget(&g_spinningSpriteElement, pad);
             // Turn the side part upright, square to the camera's view
             Vu0::Q(rot.r[2]) = Vu0::Q(self->worldRot.r[2]);
-            u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(*(Vec4*)g_camera->rotation)), *(u128*)&self->worldRot.r[1]);
+            u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(*(Vec4*)g_camera->rotation)), Vu0::Q(self->worldRot.r[1]));
             Vu0::Q(rot.r[1]) = side;
             Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
             TransformRotationBetweenFrames(0, (PlacedObject*)(self->sidePart->parent), &rot, &rot);
@@ -280,7 +277,7 @@ void ControlModeWalker(ModeWalker* self, PadStick* pad, f32 dt)
 // after a pulse and ends a pulse 2 s into its fade.
 void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
 {
-    s32 request[4];
+    HitRequest request;
     UpdatePathFollower(self, dt);
     if (self->contactChainHead != 0) {
         BodyContact* contact = (BodyContact*)self->contactChainHead;
@@ -289,12 +286,12 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
             Collider* part = contact->end[1 - selfIsSecond].part;
             while (part != 0 && part->partMode == 0) part = (Collider*)part->parent;
             if (part != 0 && (part->partMode == 1 || part->partMode == 4)) {
-                InitHitRequest((HitRequest*)request, HIT_KIND_KNOCKBACK, part);
+                InitHitRequest(&request, HIT_KIND_KNOCKBACK, part);
                 while (part != 0) {
-                    if (((s32 (*)(Collider*, BodyContact*, void*))part->desc03()->prepareHit)(part, contact, request) != 0) break;
+                    if (((s32 (*)(Collider*, BodyContact*, HitRequest*))part->desc03()->prepareHit)(part, contact, &request) != 0) break;
                     part = (Collider*)part->parent;
                 }
-                ((SwitchedColliderDescriptor*)self->desc)->applyHit(self, request);
+                ((SwitchedColliderDescriptor*)self->desc)->applyHit(self, &request);
             }
             contact = contact->next;
         } while (contact != 0);
@@ -310,9 +307,7 @@ void UpdateModeWalkerObject(ModeWalker* self, f32 dt)
     if (self->pulseActive != 0 && self->walkerMode != MODE_WALKER_MODE_HIT && g_gameClock.time - self->pulseFadeStart > 2.0f) self->pulseActive = 0;
 }
 
-// A matrix set from three rows passed by reference as the signed 128-bit type: the unsigned rows
-// the caller passes are each copied to a temporary of their own, a scalar's memory, which retail's
-// frame keeps after the matrix locals (docs/TOOLCHAIN.md, "Rows bound by reference as s128").
+// Sets a matrix from three rows.
 static inline void SetMatrixRows(Mat3& m, const s128& a, const s128& b, const s128& c)
 {
     Vu0::Q(m.r[0]) = (u128)a;
@@ -524,8 +519,7 @@ void SetModeWalkerMode(ModeWalker* self, s32 mode)
         return;
     }
     oldMode = self->walkerMode;
-    // Leaving a hit or a throw (nested tests: one combined test, or comparing with the two modes,
-    // lays the code out otherwise)
+    // Leaving a hit or a throw
     if (oldMode < 4) {
         if (oldMode >= MODE_WALKER_MODE_HIT) {
             self->pulseFadeStart = g_gameClock.time;
@@ -646,7 +640,6 @@ void DrawSpinningSpriteElement(AimReticle* self)
         corner.y = corner.y + centerY;
         AddGifStEntry(&g_gsPacketWriter, g_walkerQuadTexCoords[i * 2], g_walkerQuadTexCoords[i * 2 + 1], 1.0f);
         AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
-        // The left edge in a variable of its own (written inline the code differs)
         f32 left = GS_FIELD_LEFT;
         s32 gsX = (s32)((corner.x + left) * GS_SUBPIXELS);
         s32 gsY = (s32)((corner.y * GS_LINES_PER_UNIT + GS_FIELD_TOP) * GS_SUBPIXELS);

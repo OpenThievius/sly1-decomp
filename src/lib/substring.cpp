@@ -3,10 +3,11 @@
 // (config/us/files.tsv): one function, word for word a member of the toolchain's libc.a built
 // from a .c source. No data of its own. Retail pads it to 0x1F6900, where Sony's kernel library
 // starts.
+#include "common.h"
 
 // The C library's substring search (strstr): returns the first place in text where pattern occurs, text
 // itself when pattern is empty, or 0 when it does not occur.
-char* func_001F6880(char* text, char* pattern)
+char* FindSubstring(char* text, char* pattern)
 {
     int offset;
     if (*text == 0) {

@@ -26,13 +26,13 @@ void CancelPauseMenuPage(PalPauseMenu* self)
         s32 savedX = ConvertFloatToU32(D_eu_0026BB38);
         DisplayReg64 displayB = regs->displayRegB;
         DisplayReg32 displayA = regs->displayRegA;
-        displayB.lo = savedX;
-        displayA.lo = savedX;
+        displayB.x = savedX;
+        displayA.x = savedX;
         regs->displayRegB = displayB;
         regs->displayRegA = displayA;
         s32 savedY = ConvertFloatToU32(D_eu_0026BB3C);
-        displayB.mid = savedY;
-        displayA.mid = savedY;
+        displayB.y = savedY;
+        displayA.y = savedY;
         regs->displayRegB = displayB;
         regs->displayRegA = displayA;
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);

@@ -9,6 +9,7 @@
 #include "placed_object.h"   // Vec4
 #include "shapes.h"          // Mat4
 #include "collider_pose.h"
+#include "ramp_profile.h"
 
 // The record of the target in action (Camera::placement, 0x50 bytes), which every controller's
 // m04 gets each frame: the target's slot 69 (+0x124, ColliderDescriptor::capturePose) captures the pose (UpdateCamera,
@@ -81,12 +82,8 @@ struct Camera : BaseObject {
     f32 distanceScale;      // 0x1C0: scales the spawner range and the VU1 draw distance
     f32 zoom;               // 0x1C4: the current zoom
     f32 zoomGoal;           // 0x1C8: the zoom UpdateCamera approaches
-    union {
-        s32 zoomSpeedBits;  // 0x1CC
-        f32 zoomSpeed;      // 0x1CC: the speed of the zoom approach
-    };
-    f32 zoomProfile;        // 0x1D0: the ramp profile of the zoom approach
-    u8 pad1D4[0x1E0 - 0x1D4];
+    f32 zoomSpeed;          // 0x1CC: the speed of the zoom approach
+    RampProfile zoomProfile; // 0x1D0: the ramp profile of the zoom approach
     f32 aspectScale;        // 0x1E0: scales the yaw offset with f1C4 (UpdateOrbitCameraPlacement)
     f32 nearDistance;       // 0x1E4: the near clip distance
     f32 farDistance;        // 0x1E8: the far clip distance

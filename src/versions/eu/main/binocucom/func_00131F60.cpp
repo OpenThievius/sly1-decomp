@@ -12,12 +12,7 @@ void InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zer
 void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 zero, PacketWriter* gs);
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 
-// The full-screen layout, its colour written into a four-word buffer. The buffer is the inline
-// function's own frame, which is allocated when the inline is expanded (so before the text readers,
-// at 0x40) and whose address integration keeps in a pseudo with the address as its equivalent: a
-// first reference that copies it (`word`) lets the store and the argument take the address itself,
-// so retail forms it again (addiu a1, sp, 0x40) and stores at 0x40(sp); with `col.w` at each use
-// the pseudo carries the address across Pos and Size in a saved register.
+// The full-screen layout, its colour written into a four-word buffer.
 struct ControlLabelsLayout {
     static void Reset(TextBoxLayout* l, s32 color)
     {

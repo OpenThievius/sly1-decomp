@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL reads the %c argument as an unsigned byte (lbu where US has lb)
+// PAL reads the %c argument as an unsigned byte.
 // Writes one parsed conversion of a printf-style format: %% and %c directly, %s via
 // FormatStringArg, %p as hex with precision 8, b d i o u x via FormatIntegerArg, e f g via
 // FormatFloatArg (vectors and matrices as braces, one row per line, where vectorCount is set), %n
@@ -81,7 +81,6 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
             **(s32**)TakeArgSlot(va) = sink->count;
             break;
         case FORMAT_LENGTH_SHORT: {
-            // Through locals: a direct store like the others compiles differently
             s16* target = *(s16**)TakeArgSlot(va);
             s32 count = sink->count;
             *target = count;

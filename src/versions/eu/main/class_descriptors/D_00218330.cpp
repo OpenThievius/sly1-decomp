@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The framed element's table, with PAL's slot 8: US's SetCaptionTextAndSize is absent from PAL,
-// whose element tables hold SetScreenElementWideText (func_eu_001AB2B0) there.
+// whose element tables hold SetScreenElementWideText there.
 void SetScreenElementWideText();
 extern const ScreenElementMethods g_buttonHintElementMethods = {
     (ElementIntFn)InitScreenElement, (ElementFn)InitFramedElement, (ElementFn)UpdateScreenElementSlide, 0,

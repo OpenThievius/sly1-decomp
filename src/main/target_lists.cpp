@@ -2,10 +2,10 @@
 // The target lists, 0x169C58 to 0x16AA18 (its .rodata from 0x24A794, its .data from 0x2626E8):
 // the three object lists SetObjectListLinkOffsets sets up and their classes, the target curve
 // (0x6F), the target point (0x7F) and the listed collision part (0x3A), then the pooled
-// children's hold helpers and FindRingPointTowardCollider. Its end is selection_menus.cpp's proved
-// start; its start is not proved by retail, only by the change of role from the texture upload
-// (texture_upload.cpp): the lists are this file's .data and only its functions read them, so
-// the cut could lie from 0x169B18 to 0x169C58. The name is ours, after its role.
+// children's hold helpers and FindRingPointTowardCollider. Its end is selection_menus.cpp's
+// start; its start follows the change of role from the texture upload (texture_upload.cpp): the
+// lists are this file's .data and only its functions read them, so the cut could lie anywhere
+// from 0x169B18 to 0x169C58. The name is ours, after its role.
 #include "common.h"
 #include "game_clock.h"
 #include "player_state.h"
@@ -111,7 +111,7 @@ typedef char check_HoldMatrices[sizeof(HoldMatrices) == 0xB0 ? 1 : -1];
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
-// The file's .data, in retail's order (0x2626E8 to 0x262714): the three object lists.
+// The file's .data (0x2626E8 to 0x262714): the three object lists.
 ObjectList g_targetCurveList = { 0 };
 ObjectList g_targetPointList = { 0 };
 ObjectList g_partList = { 0 };
@@ -119,9 +119,9 @@ ObjectList g_partList = { 0 };
 // Sets the link offset of the three lists: each class's own list link.
 void SetObjectListLinkOffsets()
 {
-    SetListLinkOffset(&g_targetCurveList, 0x38);  // TargetCurve::link
-    SetListLinkOffset(&g_targetPointList, 0x50);  // TargetPoint::link
-    SetListLinkOffset(&g_partList, 0x558);        // ListedCollisionPart::listLink
+    SetListLinkOffset(&g_targetCurveList, offsetof(TargetCurve, link));
+    SetListLinkOffset(&g_targetPointList, offsetof(TargetPoint, link));
+    SetListLinkOffset(&g_partList, offsetof(ListedCollisionPart, listLink));
 }
 
 // Empties the three lists (target curves, target points, parts).
@@ -232,8 +232,6 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* 
         curve->vt->findNearestPoint(curve, &probe.pos, &probe.anchor, 0, 0, 0, &probe.length);
     }
     if (curve->wrap == 0) {
-        // Retail reloads self->curve and keeps the margin in a register: reusing `curve`, the
-        // literal, or clamping probe.length in place all change the code.
         f32 margin = TARGET_CURVE_END_MARGIN;
         f32 last = self->curve->vt->endLength(self->curve) - margin;
         f32 length = probe.length;
@@ -347,7 +345,6 @@ void InitListedCollisionPart(ListedCollisionPart* self)
 // missing) a first offset rotation, the identity.
 void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream)
 {
-    LinkRecord* record;
     Quad16* dst;
     Quad16* src;
 
@@ -355,10 +352,8 @@ void LoadListedCollisionPart(ListedCollisionPart* self, BufferedStream* stream)
     if (self->linkRecord == 0) {
         self->linkRecord = (LinkRecord*)AllocateZeroedFrontMemory(sizeof(LinkRecord));
     }
-    record = self->linkRecord;
-    record->flags |= LINK_FIRST_OFFSET;
-    // Copied as three quadwords: a Mat3 assignment copies word by word, and a loop over the rows
-    // is not unrolled.
+    self->linkRecord->flags |= LINK_FIRST_OFFSET;
+    // The identity, copied row by row.
     dst = (Quad16*)&self->linkRecord->m[0];
     src = (Quad16*)&g_identityMatrix;
     dst[0] = src[0];

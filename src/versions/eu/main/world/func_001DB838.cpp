@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
+#include "pal_screen_element.h"
 // PAL's ResetWorldSubsystems: the coin counter's and the timer's callback words lie 0x310 later
 // than in US.
 void ResetWorldSubsystems(s32 world)
@@ -19,15 +20,17 @@ void ResetWorldSubsystems(s32 world)
         ShutDownScriptValuePools();
         ResetElementStack(&g_elementStack);
         ResetFrontMemory();
-        u8* coinCaption = (u8*)&g_coinCountCaption;
-        u8* timer = (u8*)&g_timerElement;
+        // Drop the coin counter's and the timer's callbacks (onDone and its argument, onWarn and
+        // onEnd); the first word of each is written unaligned
+        PalCounterCaption* coinCaption = (PalCounterCaption*)&g_coinCountCaption;
+        PalTimerElement* timer = (PalTimerElement*)&g_timerElement;
         g_camera = 0;
         g_coloredTriangleSet = 0;
         g_stepScale = 1.0f;
-        ((PackedWord*)(coinCaption + 0x584))->v = 0;
-        ((PackedWord*)(timer + 0x590))->v = 0;
+        ((PackedWord*)&coinCaption->onDone)->v = 0;
+        ((PackedWord*)&timer->onWarn)->v = 0;
         g_controlBlockingElementCount = 0;
-        *(s32*)(coinCaption + 0x588) = 0;
-        *(s32*)(timer + 0x59C) = 0;
+        coinCaption->doneArg = 0;
+        timer->onEnd = 0;
     }
 }

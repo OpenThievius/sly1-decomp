@@ -630,17 +630,12 @@ ScriptValue* SubtractScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
 }
 
 // The payloads of the vector and matrix tags (GetScriptVectorElement reads them too): a 16-byte vector
-// (tags 0x16, 0x18) and the four rows of the 0x40-byte block (tag 0x17), 16-aligned (a row is
-// copied with lq/sq). A matrix is copy-constructed with CopyBytes (the scaled matrix
-// ScaledMatrix returns: CopyBytes(&scaled, &result, 0x40) in MultiplyScriptValues and
-// DivideScriptValues); it is assigned member by member (lq/sq).
+// (tags 0x16, 0x18) and the four rows of the 0x40-byte block (tag 0x17), 16-aligned. A matrix is
+// copy-constructed with CopyBytes and assigned member by member.
 struct __attribute__((aligned(16))) ScriptVectorRow {
     f32 v[4];               // 0x00
 };
 
-// Declared void here: retail's calls leave v0 free for the copy that follows (a value the call
-// set would end in v0, and the next lq would take v1). Retail's CopyBytes returns a value, but
-// DivideScriptValues differs in registers when it is declared so.
 extern "C" void CopyBytes(void* dst, void* src, s32 n);
 struct ScriptMatrixPayload {
     ScriptVectorRow row[4];      // 0x00
@@ -649,9 +644,7 @@ struct ScriptMatrixPayload {
 };
 
 // A matrix scaled by a weight in a GPR (Vu0::ScalarInGpr), returned by value: ScaleMatrix into
-// the inline's own matrix, which the return copies into the caller's with CopyBytes. Inlined, the
-// call's arguments go straight into a0-a2, so retail forms the matrix's address afresh for
-// ScaleMatrix and again for CopyBytes (addiu a0, sp, 0x60; addiu a1, sp, 0x60).
+// the inline's own matrix, which the return copies into the caller's.
 static inline ScriptMatrixPayload ScaledMatrix(const ScriptMatrixPayload* matrix, u128 scale)
 {
     ScriptMatrixPayload result;
@@ -664,10 +657,10 @@ static inline void ScaleVector4(ScriptVectorRow* vector4, f32 scale, void* sourc
 {
     u128 scaleQuad;
     StoreFloatAsQuadword(&scaleQuad, scale);
-    u128 scaleValue = scaleQuad;
+    u128 scale4 = scaleQuad;
     u128 sourceQuad;
     CopyQuadword(&sourceQuad, source);
-    StoreQuadword((u128*)vector4, ScaleQuadword(scaleValue, *&sourceQuad));
+    StoreQuadword((u128*)vector4, ScaleQuadword(scale4, sourceQuad));
 }
 
 // The script's * built-in (slot 2): multiplies the first argument by each further one. Number times
@@ -745,8 +738,7 @@ ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
             case SCRIPT_TAG_MATRIX: {
                 matrix = (ScriptMatrixPayload*)AcquireMatrixPayload();
                 tag = SCRIPT_TAG_MATRIX;
-                ScriptMatrixPayload scaled = ScaledMatrix((ScriptMatrixPayload*)operand->v, Vu0::ScalarInGpr(number));
-                *matrix = scaled;
+                *matrix = ScaledMatrix((ScriptMatrixPayload*)operand->v, Vu0::ScalarInGpr(number));
                 break;
             }
             case SCRIPT_TAG_VECTOR4: {
@@ -780,13 +772,11 @@ ScriptValue* MultiplyScriptValues(ScriptValue* ret, s32 count, ScriptValue* args
         case SCRIPT_TAG_MATRIX:
             switch (operand->tag) {
             case SCRIPT_TAG_INT: {
-                ScriptMatrixPayload scaled = ScaledMatrix(matrix, Vu0::ScalarInGpr((f32)operand->i));
-                *matrix = scaled;
+                *matrix = ScaledMatrix(matrix, Vu0::ScalarInGpr((f32)operand->i));
                 break;
             }
             case SCRIPT_TAG_FLOAT: {
-                ScriptMatrixPayload scaled = ScaledMatrix(matrix, Vu0::ScalarInGprAt(operand->f));
-                *matrix = scaled;
+                *matrix = ScaledMatrix(matrix, Vu0::ScalarInGprAt(operand->f));
                 break;
             }
             case SCRIPT_TAG_VECTOR:
@@ -935,13 +925,11 @@ ScriptValue* DivideScriptValues(ScriptValue* ret, s32 count, ScriptValue* args, 
         case SCRIPT_TAG_MATRIX:
             switch (operand->tag) {
             case SCRIPT_TAG_INT: {
-                ScriptMatrixPayload scaled = ScaledMatrix(matrix, Vu0::ScalarInGpr(1.0f / (f32)operand->i));
-                *matrix = scaled;
+                *matrix = ScaledMatrix(matrix, Vu0::ScalarInGpr(1.0f / (f32)operand->i));
                 break;
             }
             case SCRIPT_TAG_FLOAT: {
-                ScriptMatrixPayload scaled = ScaledMatrix(matrix, Vu0::ScalarInGpr(1.0f / operand->f));
-                *matrix = scaled;
+                *matrix = ScaledMatrix(matrix, Vu0::ScalarInGpr(1.0f / operand->f));
                 break;
             }
             }
@@ -1442,8 +1430,7 @@ ScriptValue* TestScriptNearlyEqual(ScriptValue* ret, s32 count, ScriptValue* arg
             numbers[i] = args[i].f;
         }
     }
-    s32 nearlyEqual = AreFloatsNearlyEqual(numbers[0], numbers[1], numbers[2]);
-    SetScriptValueBool(&result, nearlyEqual);
+    SetScriptValueBool(&result, AreFloatsNearlyEqual(numbers[0], numbers[1], numbers[2]));
     CopyConstructScriptValue(ret, &result);
     DestroyScriptValue(&result, 2);
     return ret;
@@ -1524,9 +1511,8 @@ enum ScriptListCellPart {
 ScriptValue* SetScriptListCell(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope, s32 part)
 {
     ScriptValue result;
-    ScriptValueNode* cell;
     InitScriptValue(&result);
-    cell = args[0].node;
+    ScriptValueNode* cell = args[0].node;
     if (part == SCRIPT_LIST_CELL_HEAD) {
         AssignScriptValue(cell, &args[1]);
     } else {
@@ -1614,7 +1600,7 @@ ScriptValue* TestScriptListContains(ScriptValue* ret, s32 count, ScriptValue* ar
 
     InitScriptValue(&found);
     InitScriptValue(&equal);
-    // Construct the array as GCC does (a count-down loop), destroyed in reverse below
+    // Construct the two argument slots, destroyed in reverse below
     ScriptValue* slot = pair;
     left = 1;
     do {
@@ -1661,19 +1647,12 @@ ScriptValue* ReturnScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args
 }
 
 // AppendScriptLists, SearchScriptObjectHits and EvalScriptAnd give their value back as a class
-// (the result's place is GCC's hidden first argument), and their early return keeps its own copy
-// and destruction only so: written with the plain value and explicit calls, GCC cross-jumps that
-// return into the last one. MakeScriptRefList gives its list back the same way. The table
-// g_scriptBuiltins holds AppendScriptLists as a built-in, and the evaluator calls EvalScriptAnd
-// with its own temporary as the result's place.
-// The convention the functions returning RetValue rely on (MIPS, GCC 2.95): a function that gives
-// back a class with a constructor and destructor gets the place of the result as a hidden first
-// argument (a0), so its declared parameters sit one register later, and it returns that same
-// address in v0. Retail's callers and the built-in table g_scriptBuiltins call these functions as
-// plain functions of (result, declared parameters...): the evaluator casts EvalScriptAnd to
-// ScriptValue* (*)(ScriptValue*, ScriptValueNode*, ScriptScope*) and gives its own temporary as the
-// place. The casts are therefore exact for this target and are kept; the place is a 32-bit
-// pointer in the same register as any other argument, but the layout would differ on another ABI.
+// whose early return keeps its own copy and destruction. MakeScriptRefList gives its list back
+// the same way. A function returning such a class takes the place of its result as a hidden first
+// argument and returns that place, so the built-in table g_scriptBuiltins (AppendScriptLists) and
+// the evaluator (EvalScriptAnd, cast to ScriptValue* (*)(ScriptValue*, ScriptValueNode*,
+// ScriptScope*) with its own temporary as the place) call them as plain functions of (result,
+// declared parameters...). This holds for the MIPS calling convention the game is built for.
 struct RetValue : ScriptValue {
     RetValue() { InitScriptValue(this); }
     RetValue(const RetValue& o) { CopyConstructScriptValue(this, &o); }
@@ -1729,7 +1708,7 @@ RetValue AppendScriptLists(s32 count, ScriptValue* args, ScriptScope* scope)
 // The map, filter and for-each built-ins evaluate the expression ((quote function) (quote element))
 // once per list element, built in five nodes on the stack: call[0] is the expression, call[1] and
 // call[2] its two cells, call[3] and call[4] the quote forms in front of the two slots (written
-// out in each function: as a shared inline function GCC allocates the registers differently).
+// out in each function).
 
 // The script's map built-in: calls the function args[0] on each element of the list args[1] and
 // gives back the list of the results. It builds a small call expression (the function applied to
@@ -2028,13 +2007,11 @@ ScriptValue* MakeScriptVector4FromThree(ScriptValue* ret, s32 count, ScriptValue
 {
     ScriptValue result;
     ScriptValue component;
-    f32* vector;
-    f32* out;
     s32 left = 2;
     InitScriptValue(&result);
     ScriptValue* argument = args;
-    vector = AcquireVectorBPayload();
-    out = vector;
+    f32* vector = AcquireVectorBPayload();
+    f32* out = vector;
     do {
         ConvertScriptValueToFloat(&component, argument);
         argument++;
@@ -2054,9 +2031,8 @@ ScriptValue* MakeScriptFloatPair(ScriptValue* ret, s32 count, ScriptValue* args,
 {
     ScriptValue result;
     ScriptValue component;
-    f32* pair;
     InitScriptValue(&result);
-    pair = AcquirePairPayload();
+    f32* pair = AcquirePairPayload();
     ConvertScriptValueToFloat(&component, args);
     AssignScriptValue(&result, &component);
     DestroyScriptValue(&component, 2);
@@ -2181,8 +2157,7 @@ ScriptValue* GetScriptRandomFloat(ScriptValue* ret, s32 count, ScriptValue* args
     } else {
         high = args[1].f;
     }
-    f32 random = RandomFloatInRange(low, high);
-    SetScriptValueFloat(&result, random);
+    SetScriptValueFloat(&result, RandomFloatInRange(low, high));
     CopyConstructScriptValue(ret, &result);
     DestroyScriptValue(&result, 2);
     return ret;
@@ -2212,8 +2187,7 @@ ScriptValue* CallScriptMathFunction(ScriptValue* ret, ScriptValue* arg, s32 func
     } else {
         number = (f32)arg->i;
     }
-    f32 value = g_scriptMathFunctions[function](number);
-    SetScriptValueFloat(&result, value);
+    SetScriptValueFloat(&result, g_scriptMathFunctions[function](number));
     CopyConstructScriptValue(ret, &result);
     DestroyScriptValue(&result, 2);
     return ret;
@@ -2291,8 +2265,7 @@ ScriptValue* GetScriptAtan2(ScriptValue* ret, s32 count, ScriptValue* args, Scri
         }
         out++;
     }
-    f32 angle = ArctangentOfRatio(xy[0], xy[1]);
-    SetScriptValueFloat(&result, angle);
+    SetScriptValueFloat(&result, ArctangentOfRatio(xy[0], xy[1]));
     CopyConstructScriptValue(ret, &result);
     DestroyScriptValue(&result, 2);
     return ret;
@@ -2530,12 +2503,12 @@ ScriptValue* InterpolateScriptRotation(ScriptValue* ret, s32 count, ScriptValue*
     Mat3 delta;
     Vec4 axis;
     Mat3 rotated;
-    Mat3 rotatedCopy; // written alongside rotated but never read, as retail's stores show
+    Mat3 rotatedCopy; // a second copy of the rotated rows, never read
     f32 angle;
     InitScriptValue(&result);
     f32* matrix = AcquireMatrixPayload();
     MultiplyMatrices3x3((Mat3*)args[0].p, (Mat3*)args[1].p, &delta);
-    MatrixToAxisAngle(&delta, &angle, (Vec4*)&axis);
+    MatrixToAxisAngle(&delta, &angle, &axis);
     BuildAxisAngleMatrix(&axis, angle * args[2].f, &delta);
     const Mat3* from = (const Mat3*)args[0].p;
     u128 row0 = Vu0::Q(from->r[0]);
@@ -2596,7 +2569,7 @@ ScriptValue* GetScriptMatrixEuler(ScriptValue* ret, s32 count, ScriptValue* args
 ScriptValue* GetScriptMatrixAxisAngle(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    Vec4U angle; // only x is used: the angle sits in a 16-byte stack slot as in retail
+    Vec4U angle; // only x is used
     InitScriptValue(&result);
     ScriptValueNode* angleCell = NewScriptValueNode();
     ScriptValueNode* axisCell = NewScriptValueNode();
@@ -2834,7 +2807,7 @@ ScriptValue* GetScriptMaximum(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     ScriptValue best;
     InitScriptValue(&best);
     AssignScriptValue(&best, args);
-    // args itself holds the rest list's first cell: retail reuses the parameter's register
+    // args now walks the rest list
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
         args = 0;
     } else {
@@ -2880,7 +2853,7 @@ ScriptValue* GetScriptMinimum(ScriptValue* ret, s32 count, ScriptValue* args, Sc
     ScriptValue best;
     InitScriptValue(&best);
     AssignScriptValue(&best, args);
-    // args itself holds the rest list's first cell: retail reuses the parameter's register
+    // args now walks the rest list
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
         args = 0;
     } else {
@@ -2905,8 +2878,7 @@ ScriptValue* GetScriptMinimum(ScriptValue* ret, s32 count, ScriptValue* args, Sc
                         AssignScriptValue(&best, other);
                     }
                 } else {
-                    f32 otherFloat = other->f;
-                    if (otherFloat < best.f) {
+                    if (other->f < best.f) {
                         AssignScriptValue(&best, other);
                     }
                 }
@@ -3246,9 +3218,7 @@ ScriptValue* GatherScriptObjectsById(ScriptValue* ret, s32 count, ScriptValue* a
 
 // Script built-in: the colliders of the current world inside the box between its two corner
 // vectors (taken component by component, so either corner order works), as a list of references.
-// Both are read through ScriptValue::Vector(): the second's `this` is the inliner's fresh pseudo,
-// so its pointer is read again after the store of lo, as retail does (docs/TOOLCHAIN.md, "An
-// inline method's this").
+// Both corners are read through ScriptValue::Vector().
 ScriptValue* FindScriptObjectsInBox(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
@@ -3660,8 +3630,7 @@ u128* StoreFloatAsQuadword(u128* out, f32 f)
 // Copies the 128-bit value at src into out.
 u128* CopyQuadword(u128* out, void* src)
 {
-    u128 v = *(u128*)src;
-    *out = v;
+    *out = *(u128*)src;
     return out;
 }
 
@@ -3726,8 +3695,7 @@ ScriptValue* EvalScriptDefine(ScriptValue* ret, ScriptValueNode* expr, ScriptSco
     return ret;
 }
 
-// The message EvalScriptAssert prints, kept as retail's bytes: retail places it on 16 bytes, 8 past
-// where GCC puts the literal (the 8 zero bytes before it are not explained yet).
+// The message EvalScriptAssert prints, a 16-byte aligned string.
 INCLUDE_RODATA(D_00249200);
 
 // The script's assert form (assert condition (message...)): evaluates the condition and, when its
@@ -3816,7 +3784,6 @@ ScriptValue* EvalScriptOr(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* 
     SetScriptValueBool(&result, 0);
     CopyConstructScriptValue(ret, &result);
     DestroyScriptValue(&result, 2);
-    // One shared return: a return inside the loop lays the blocks out differently from retail
 done:
     return ret;
 }
@@ -3893,7 +3860,6 @@ ScriptValue* EvalScriptCase(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
     ScriptValue same;
     ScriptValue temp;
     InitScriptValue(&result);
-    // The array's construction and destruction loops are GCC's own for a local array
     ScriptValue* p = compared;
     for (s32 left = 1; left != -1; left--) {
         InitScriptValue(p);
@@ -4131,7 +4097,6 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
 
     InitScriptValue(&op);
     InitScriptValue(&value);
-    // The array's construction and destruction loops are GCC's own for a local array
     p = args;
     for (s32 left = SCRIPT_CALL_MAX_ARGS - 1; left != -1; left--) {
         InitScriptValue(p);
@@ -4268,8 +4233,7 @@ ScriptValue* EvalScriptImportScope(ScriptValue* ret, ScriptValueNode* expr, Scri
 // The script evaluator: a constant (int, float, vector, matrix, bool, built-in, function, empty
 // list...) evaluates to itself, a variable node is looked up in the scope, and a list is dispatched
 // on its head's node kind to the form handlers; quote gives its operand unevaluated. Any other list
-// is a call. The gotos share the two tails (copy a value, or take a handler's result), as retail's
-// code does.
+// is a call. The gotos share the two tails (copy a value, or take a handler's result).
 ScriptValue* EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope)
 {
     ScriptValue result;
@@ -4422,7 +4386,6 @@ ScriptValue* FindScriptVariable(ScriptScope* scope, s32 key, s32 searchParents)
             }
         }
     }
-    // Both finds jump to the one exit (a found-test in the loops adds code retail does not have)
 done:
     scope->busy = 0;
     return found;
@@ -4533,7 +4496,7 @@ void MarkPoolLiveEnds(MarkStacks* self)
 // The mark phase of the script pool collector: pops entries off the object, record and chain mark
 // stacks until all are empty and marks (MarkPoolEntryUsed) everything they reach, pushing each
 // newly marked scope, value chain or function record on the matching stack so it is walked in turn.
-// The three tag switches are written out: an inline helper for them changes the registers.
+// The three tag switches are written out in full.
 void DrainMarkStacks(MarkStacks* self)
 {
     MarkEntry* entry;

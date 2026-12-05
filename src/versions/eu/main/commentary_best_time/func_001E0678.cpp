@@ -30,7 +30,6 @@ void DrawFramedText(PalSprintCaption* self)
         PushFontScale(self->font, self->scale, self->scale);
         color = self->colorWord;
         FadeAlpha(&color, self->blend);
-        // Read in US's order (see DrawFramedText there).
         f32 width = self->w;
         f32 height = self->h;
         s32 fadedColor = color.v;

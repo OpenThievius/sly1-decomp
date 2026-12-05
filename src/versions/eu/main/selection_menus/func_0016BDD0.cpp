@@ -13,11 +13,10 @@ void SetMovieSelectorOpen(PalMovieSelector* self, s32 open)
         SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
         self->vt->show((ScreenElement*)self);
-        // As US: the cursor lands on the last movie when it is unlocked, and on movie 0 otherwise.
+        // The cursor lands on the last movie when it is unlocked, and on movie 0 otherwise.
         s32 mask = IsMovieUnlocked(MOVIE_COUNT - 1);
-        GameProgress* progress = g_saveData;
         for (; movie > 0; movie--) {
-            if (progress->unlockedMovies & mask) {
+            if (g_saveData->unlockedMovies & mask) {
                 break;
             }
             mask >>= 1;

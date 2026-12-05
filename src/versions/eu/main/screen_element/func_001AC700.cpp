@@ -25,7 +25,6 @@ struct PalFrameStyleDrawer {
         }
     }
 };
-extern u8 D_eu_00263590[];
 void InitWideTextReader(void* buf, void* name, void* p, s32 zero);
 void DrawWrappedAlignedText(void* buf, PalFadedFrameLayout* out, s32 zero, void* d);
 
@@ -55,14 +54,14 @@ void DrawElementWithFadedFrame(PalScreenElement* self)
         if (frame != 0) {
             S32P saved = *(S32P*)&frame->color;
             ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
-            PalFrameStyleDrawer::Draw(self->frame, &layout, D_eu_00263590);
+            PalFrameStyleDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = saved;
         }
         scale = self->scale;
         PushFontScale(self->font, scale, scale);
         PalTextReader reader;
         InitWideTextReader(&reader, self->text, self->font, 0);
-        DrawWrappedAlignedText(&reader, &layout, 0, D_eu_00263590);
+        DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }

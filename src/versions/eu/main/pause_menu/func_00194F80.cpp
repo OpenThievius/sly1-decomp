@@ -126,7 +126,7 @@ void DrawPauseMenu(PalPauseMenu* self)
     }
     // The items: a horizontal row is centred as a whole (two spaces between items), a column item
     // by item. boxY is now the top of the current item.
-    ruleY = boxY + -1.0f; // (boxY - 1.0f compiles to another instruction)
+    ruleY = boxY + -1.0f;
     {
         f32 scale = menu->itemScale * self->blend;
         PushFontScale(self->font, scale, scale);

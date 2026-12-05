@@ -65,9 +65,9 @@ struct StripUnpack {
     u16 f12;            // 0x12: the lit builder's ModelStrip::f14 scaled from 0..255 to 0..0x7FA6
     u16 pad14[2];
 };
-struct QuadMatrix { Quad16 q[4]; };
 struct TargetObject { u8 pad0[0x110]; u8 worldRot[0x30]; u8 worldPos[0x40]; };
-struct AttachmentTarget { TargetObject* target; u8 pad0[0xC]; QuadMatrix m; u8 tail[0x90 - 0x50]; };
+struct AttachmentTarget { TargetObject* target; u8 pad0[0xC]; Mat4A m; u8 tail[0x90 - 0x50]; };
+typedef char check_AttachmentTarget[sizeof(AttachmentTarget) == 0x90 ? 1 : -1];
 struct AttachmentTargets { s32 count; AttachmentTarget* elems; s32* keys; };
 struct AnimatorOwner {
     u8 pad0[0x4C];
@@ -87,7 +87,8 @@ struct FramedObject { FramedObjectVt* vt; u8 pad0[0x10C]; u8 worldRot[0x30]; u8 
 // An entry of a model's links (ModelRecord::links, 0x90 bytes): the object found by id, a matrix
 // (0x10), and ownerSpaceMatrix (0x50), the object's frame in the owner's space times that matrix,
 // written by UpdateAttachmentFrames.
-struct FramedAttachment { FramedObject* obj; u8 pad[0xC]; Quad16 offsetMatrix[4]; QuadMatrix ownerSpaceMatrix;  };
+struct FramedAttachment { FramedObject* obj; u8 pad[0xC]; Mat4A offsetMatrix; Mat4A ownerSpaceMatrix; };
+typedef char check_FramedAttachment[sizeof(FramedAttachment) == 0x90 ? 1 : -1];
 struct FramedAttachmentList { s32 count; FramedAttachment* items; };
 struct PacketSlot {
     u8 pad[0x24];

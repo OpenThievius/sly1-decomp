@@ -31,8 +31,6 @@
 #include "functions/warp_menu.h"
 #include "functions/collider.h"
 
-typedef u64 Qword128 __attribute__((mode(TI)));
-
 extern f32 g_stepScale;
 extern f32 g_frameStep;
 
@@ -43,7 +41,7 @@ void SetStunActive(Player* self, s32 active);
 void SelectPowerUp(s32 powerUp);
 s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void TransformMeshToWorld(CollisionMesh* mesh, CollisionMesh* out, Qword128 position, Mat3* rotation);
+void TransformMeshToWorld(CollisionMesh* mesh, CollisionMesh* out, u128 position, Mat3* rotation);
 
 // The vault rewards that make each power-up usable (any of them), and its label under Triangle.
 s32 g_powerUpRewards[8] = {
@@ -390,12 +388,11 @@ void UpdateCountedCollider(CountedCollider* self, f32 dt)
 // upright rotation.
 void StepCountedCollider(CountedCollider* self, f32 dt)
 {
-    u8 upright[0x30];
-
     StepCollider(self, dt);
     if (self->parent == 0) {
-        RotateMatrixUpright(&self->rot, 0, (Mat3*)upright);
-        SteerColliderTowardRotation(self, (Mat3*)upright, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
+        Mat3 upright;
+        RotateMatrixUpright(&self->rot, 0, &upright);
+        SteerColliderTowardRotation(self, &upright, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
     }
 }
 
@@ -447,8 +444,6 @@ void ComputeCountedColliderWorldFrame(CountedCollider* self)
         u128 row0 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[0]));
         u128 row1 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[1]));
         u128 row2 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[2]));
-        // Retail also stores the rows into two more matrices it never reads (dropping them, tried,
-        // changes the frame and the stores).
         Vu0::Q(copyB.r[0]) = row0;
         Vu0::Q(copyA.r[0]) = row0;
         Vu0::Q(copyB.r[1]) = row1;
@@ -458,7 +453,7 @@ void ComputeCountedColliderWorldFrame(CountedCollider* self)
         Vu0::Q(world.r[0]) = row0;
         Vu0::Q(world.r[1]) = row1;
         Vu0::Q(world.r[2]) = row2;
-        TransformMeshToWorld(&self->mesh, &self->meshCopy, *(Qword128*)&self->worldPos, &world);
+        TransformMeshToWorld(&self->mesh, &self->meshCopy, Vu0::Q(self->worldPos), &world);
     } else {
         ComputeColliderWorldFrame(self);
     }

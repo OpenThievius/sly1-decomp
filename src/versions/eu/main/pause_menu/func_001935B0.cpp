@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the line is built as a 16-bit string: the percentage formatted as "%d%% - " on the
 // stack, widened into dst, then the translated name of the level key appended; PAL drops
-// the time. Its retail counterpart is PAL's func_00194120, not func_00194190 (which is
+// the time. In PAL's code this is func_00194120, not func_00194190 (which is
 // PAL's GetMenuChoiceLabel, a text lookup that grew a switch): PAL's caller of func_00194190
 // calls this one.
 extern const char D_eu_0024D940[]; // "%d%% - "

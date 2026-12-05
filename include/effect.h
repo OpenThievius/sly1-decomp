@@ -130,7 +130,9 @@ struct Effect {
         f32 bounce;         // 0x124: kind 24's bounce at a contact (HandleEffectContact; 0.7 for the others)
         f32 phase;          // 0x124: kind 18's cycling phase, 0 to 1 (AdvanceEffectPhases, DrawPhasedEffect)
         f32 messageRate;    // 0x124: kind 27's messages per unit of time (SendEffectMessagesAtRate)
-        s32 i124;           // 0x124
+        s32 flashesLeft;    // 0x124: kind 15's camera-space flashes still to make (UpdateEmitterEffect)
+        s32 facesCamera;    // 0x124: kind 19: drawn with its up toward the camera (DrawProjectileEffect)
+        s32 strikes;        // 0x124: kind 23: sends what it hits an attack event (HandleStreakedEffectImpact)
         Effect* anchorEffect; // 0x124: a trail segment's anchor of kinds 1 and 3: the effect its far end follows (SetTrailSegmentAnchor)
     };
     union {

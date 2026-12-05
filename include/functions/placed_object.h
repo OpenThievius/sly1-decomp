@@ -32,7 +32,6 @@ struct PairedObject;
 struct PlacedObject;
 struct Player;
 struct Quad16;
-struct RangeFalloffOwner;
 struct RangeRecord;
 struct ScaledTransform;
 struct ScriptListBuilder;
@@ -304,7 +303,7 @@ void RunAnimationEventsToTime(AnimationPlayer* self, Animation* anim, s32* stop)
 void ReleaseWorldListEntry(void* player);
 void StopAnimationPlayer(AnimationPlayer* self);
 void ReleasePlayerAttachment(void* player, s32 owner, s32 how);
-f32 GetRangeFalloffScale(RangeFalloffOwner* self, f32 distance);
+f32 GetRangeFalloffScale(AnimEvent* event, f32 distance);
 s32 ApplyAnimationLoopMode(AnimationPlayer* self, f32* time, f32* speed);
 void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt);
 void SeekAnimationPlayer(AnimationPlayer* self, s32 mode, f32 time, f32 speed);

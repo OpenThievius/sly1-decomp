@@ -96,8 +96,6 @@ void* FindLevelEntry(s32 levelKey)
 {
     const LevelEntry* entry = g_levelEntries;
     const LevelEntry* end = g_levelEntries + LEVEL_ENTRY_COUNT;
-    // The test is written the other way round, as `==` with the step after it compiles one
-    // instruction longer.
     do {
         if (levelKey != entry->levelId) {
             entry++;
@@ -150,7 +148,6 @@ void InitCommentaryPromptElement(SprintCaption* self)
         self->frame->font = GetFontById(CAPTION_FRAME_FONT);
     }
     SetScreenElementScale(self, 0.6f);
-    // retail needs the alias flags of the address (docs/toolchain/alias-classes.md)
     *&self->color = CAPTION_COLOR;
     // The sprint is on offer once unlocked; a level whose sprint is beaten prompts for its
     // commentary while some is left.
@@ -371,9 +368,6 @@ void DrawFramedText(SprintCaption* self)
         PushFontScale(self->font, self->scale, self->scale);
         color = self->colorWord;
         FadeAlpha(&color, self->blend);
-        // The size and the faded colour are read before the position is set, and the colour is
-        // passed from savedColor: setting size and colour straight from self and color compiles
-        // to other code.
         f32 width = self->w;
         f32 height = self->h;
         s32 fadedColor = color.v;
@@ -406,7 +400,6 @@ void FinishBestTimeRun(void* self)
     SetBestTimeState((SprintCaption*)self, SPRINT_CAPTION_STATE_FINISHED);
 }
 
-// The style above is built by the static initialiser GCC writes here (ConstructBestTimeTextStyle), and its
-// _GLOBAL_$I$ (ConstructBestTimeTextStyleAtStartup) follows the 12 bytes the linker left of a function this file wrote
-// out after it (tools/compile.py moves the block there).
+// The static initialiser that builds the style above (ConstructBestTimeTextStyle) and its startup
+// entry (ConstructBestTimeTextStyleAtStartup) follow the 12 bytes left of a function after it.
 LINKER_REMNANT_AFTER_INIT(func_001E08C8);

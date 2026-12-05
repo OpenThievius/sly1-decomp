@@ -180,14 +180,14 @@ s32 OpenBufferedSectorStream(BufferedStream* stream, s32 sector, s32 size)
     stream->bytesToRead = size;
     stream->bytesLeft = size;
     stream->nextPtr = stream->end;
-    stream->f38 = 0;
-    stream->f44 = 0;
+    stream->readDone = 0;
+    stream->readStart = 0;
     stream->discOpen = 0;
     s32 megabytes = stream->bufferSize / BUFFERED_STREAM_CHUNK_UNIT;
     s32 chunks = BUFFERED_STREAM_MIN_CHUNKS;
     if (chunks < megabytes) chunks = megabytes;
-    stream->f50 = 0;
-    stream->f54 = 0;
+    stream->filledChunks = 0;
+    stream->readChunk = 0;
     stream->chunkCount = chunks;
     stream->lastChunk = chunks - 1;
     return 1;
@@ -206,7 +206,6 @@ s32 OpenBufferedSectorStreamRange(BufferedStream* stream, KeyId* pair)
 // pointers, counts and unpack state.
 void CloseBufferedStream(BufferedStream* self)
 {
-    s32 closed = BUFFERED_STREAM_MODE_CLOSED;
     switch (self->mode) {
     case BUFFERED_STREAM_MODE_FILE:
         if (self->fileHandle >= 0) {
@@ -225,7 +224,7 @@ void CloseBufferedStream(BufferedStream* self)
     default:
         break;
     }
-    self->mode = closed;
+    self->mode = BUFFERED_STREAM_MODE_CLOSED;
     self->nextPtr = 0;
     self->ptr = 0;
     self->nextCount = 0;
@@ -325,7 +324,7 @@ void RefillBufferedStreamFromSectors(SectorStreamState* self)
         if (self->filledChunks == 0) {
             self->available = 0;
         } else {
-            s32 singleBuffer = 1; // only the buffer being read is queued: it may still be loading
+            s32 singleBuffer = 1; // only the chunk being read is queued: it may still be loading
             s32 limit = chunkBytes;
             if (self->filledChunks == singleBuffer) limit = self->readDone;
             s32 unread = limit - (self->readPos - (self->buffer + self->readChunk * chunkBytes));
@@ -391,8 +390,7 @@ void UnpackBufferedStream(BufferedStream* stream)
             }
             flags = *input++ + UNPACK_FLAG_BYTE_MARK;
         }
-        // Each input byte is counted off, refilling the buffer when it is used up (an inline helper
-        // taking input and inputLeft by reference was tried: it puts them in the frame).
+        // Each input byte is counted off, refilling the buffer when it is used up.
         if (--inputLeft < 0) {
             RefillBufferedStream(stream);
             if (stream->nextCount <= 0) break;
@@ -485,8 +483,7 @@ void ReadBufferedStreamBytes(BufferedStream* self, s32 bytes, void* out)
 void AlignBufferedStreamPosition(BufferedStream* self, s32 alignment)
 {
     sptr head = self->ptr;
-    // (head + alignment - 1) & -alignment, from the byte before head; the one-expression forms
-    // (both orders of the sum) schedule the add differently.
+    // (head + alignment - 1) & -alignment, from the byte before head.
     sptr lastByte = head - 1;
     sptr aligned = (lastByte + alignment) & -alignment;
     s32 skipped = aligned - head;
@@ -674,8 +671,6 @@ void ReadMeshFromStream(BufferedStream* in, CollisionMesh* mesh)
     void* edges = AllocateZeroedFrontMemory(edgeCount * sizeof(MeshEdge));
     mesh->edges = edges;
     MeshEdge* nextEdge = (MeshEdge*)edges;
-    // (The vertices are read through mesh->verts each time: a Vec4* local for them changes the
-    // loop's register use.)
     while (face < mesh->faceCount) {
         MeshFace* thisFace = (MeshFace*)mesh->faces + face;
         s32 edge = 0;

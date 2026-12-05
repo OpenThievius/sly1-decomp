@@ -26,7 +26,7 @@ f32 FloatRemainder(f32 x, f32 y)
         error.errorCode = 0;
         error.firstArg = (double)x;
         error.secondArg = (double)y;
-        if (g_mathErrorMode == 0) {
+        if (g_mathErrorMode == MATH_ERROR_MODE_FINITE) {
             error.result = (double)x;
         } else {
             error.result = 0.0 / 0.0;

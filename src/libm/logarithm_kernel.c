@@ -5,6 +5,14 @@
 #include "common.h"
 #include "float_bits.h"
 
+/* Added to the mantissa bits, carries into the exponent when the mantissa is sqrt(2) or more. */
+#define LOG_SQRT2_CARRY 0x4AFB20
+/* The mantissa bits of about 1.38 and 1.42, between which the f^2 / 2 term is split off. */
+#define LOG_SPLIT_LOWER_BITS 0x30A3D0
+#define LOG_SPLIT_UPPER_BITS 0x35C288
+/* 2^25, and the exponent a denormal gains when scaled by it. */
+#define LOG_DENORMAL_SCALE_EXPONENT 25
+
 static const f32 g_ln2Head = 6.9313812256e-01f;
 static const f32 g_ln2Tail = 9.0580006145e-06f;
 static const f32 g_scaleUp = 3.355443200e+07f;
@@ -35,7 +43,7 @@ f32 LogarithmKernel(f32 x)
         if (bits < 0) {
             return (x - x) / g_zero;
         }
-        exponent -= 25;
+        exponent -= LOG_DENORMAL_SCALE_EXPONENT;
         x *= g_scaleUp;
         FLOAT_TO_BITS(bits, x);
     }
@@ -43,11 +51,11 @@ f32 LogarithmKernel(f32 x)
         return x + x;
     }
     /* x = 2^exponent times a mantissa in [sqrt(2)/2, sqrt(2)); f is the mantissa less 1. Adding
-     * 0x4AFB20 carries into the exponent's lowest bit when the mantissa is sqrt(2) or more:
+     * LOG_SQRT2_CARRY carries into the exponent's lowest bit when the mantissa is sqrt(2) or more:
      * then the mantissa is halved (exponent bits of 0.5) and the exponent goes up by one. */
     exponent += (bits >> FLOAT_MANTISSA_BITS) - FLOAT_EXPONENT_BIAS;
     bits &= FLOAT_MANTISSA_MASK;
-    halved = (bits + (0x95F64 << 3)) & FLOAT_MIN_NORMAL_BITS;
+    halved = (bits + LOG_SQRT2_CARRY) & FLOAT_MIN_NORMAL_BITS;
     BITS_TO_FLOAT(x, bits | (halved ^ FLOAT_ONE_BITS));
     exponent += (halved >> FLOAT_MANTISSA_BITS);
     frac = x - 1.0f;
@@ -68,14 +76,14 @@ f32 LogarithmKernel(f32 x)
         return exponentF * g_ln2Head - ((poly - exponentF * g_ln2Tail) - frac);
     }
     /* Otherwise the series in s = f / (2 + f), its even and odd powers apart; for a mantissa
-     * between about 1.38 and 1.42 (bits 0x30A3D0 to 0x35C288, both differences non-negative)
+     * between about 1.38 and 1.42 (LOG_SPLIT_LOWER_BITS to LOG_SPLIT_UPPER_BITS, both differences non-negative)
      * the f^2 / 2 term is taken apart for precision. */
     ratio = frac / (2.0f + frac);
     exponentF = (f32)exponent;
     ratio2 = ratio * ratio;
-    aboveLower = bits - (0x6147A << 3);
+    aboveLower = bits - LOG_SPLIT_LOWER_BITS;
     ratio4 = ratio2 * ratio2;
-    belowUpper = (0x6B851 << 3) - bits;
+    belowUpper = LOG_SPLIT_UPPER_BITS - bits;
     evenTerms = ratio4 * (g_logS4 + ratio4 * (g_logS8 + ratio4 * g_logS12));
     oddTerms = ratio2 * (g_logS2 + ratio4 * (g_logS6 + ratio4 * (g_logS10 + ratio4 * g_logS14)));
     aboveLower |= belowUpper;

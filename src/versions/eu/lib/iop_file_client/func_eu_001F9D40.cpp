@@ -3,9 +3,6 @@
 // sends the open request (the flags without their top bits, the mode, the name up to 0x400
 // bytes) and waits for the reply; the handle's id and flags are set under the table's lock
 // (g_fileHandleTableSemaphore, the one ClaimFreeFileHandle takes). Returns the handle's index, or a negative error.
-// The name is copied as chars and the copy's value tested, so the test sign-extends the stored
-// byte (retail's sll by 24). As CloseFile does with its reply, one variable holds the reply word
-// and then the index returned (retail's copy into s1 before the last lock).
 // The bits of the open flags the IOP is sent: not the client's own claimed-handle bit (28) nor
 // the top bit.
 #define FILE_OPEN_FLAGS_SENT 0x6FFFFFFF
@@ -35,7 +32,6 @@ s32 OpenFile(const char* name, u32 flags, ...)
     s32 result;
     s32 index;
     s32 out;
-    s32* reply;
 
     // One request at a time, to a file service of a known version, with a free handle.
     LockFileRequests(0);
@@ -76,8 +72,7 @@ s32 OpenFile(const char* name, u32 flags, ...)
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
     }
-    reply = (s32*)UNCACHED(g_fileCallResult);
-    result = *reply;
+    result = *(s32*)UNCACHED(g_fileCallResult);
     UnlockFileRequests();
     if (result == 0) {
         FreeSemaphore(sema);

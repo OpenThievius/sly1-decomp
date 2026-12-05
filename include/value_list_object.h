@@ -7,6 +7,8 @@
 
 #include "base_object.h"
 
+struct BufferedStream;
+
 // 0x86: registers itself in its level (InitValueListObject) and loads a list of values
 // (LoadValueList).
 struct ValueListObject : BaseObject {
@@ -19,6 +21,6 @@ struct ValueListObject : BaseObject {
 typedef char check_ValueListObject[sizeof(ValueListObject) == 0x44 ? 1 : -1];
 
 void InitValueListObject(ValueListObject* self);                 // slot 0
-void LoadValueList(ValueListObject* self, void* stream);         // slot 10
+void LoadValueList(ValueListObject* self, BufferedStream* stream); // slot 10
 
 #endif

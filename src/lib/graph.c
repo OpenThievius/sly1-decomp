@@ -1,12 +1,10 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The graphics library, one object in retail from 0x2018E0 to 0x202768: the reset of the paths
- * to the GS and their wait (assembly: they drive VU0 and VIF1 with macro instructions), the
- * reset of the GS and its parameters, the display and drawing environments and their transfer
- * through DMA channel 2. Its .data holds the two VIF1 words the path reset sends, the library's
- * identification string and the GS parameters; its .rodata its two messages. The linker
- * stripped the function before the first and left a remnant of it. C, built by the cc1 of
- * 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's
- * code. */
+/* The graphics library, from 0x2018E0 to 0x202768: the reset of the paths to the GS and their
+ * wait (assembly: they drive VU0 and VIF1 with macro instructions), the reset of the GS and its
+ * parameters, the display and drawing environments and their transfer through DMA channel 2. Its
+ * .data holds the two groups of VIF1 codes the path reset sends, the library's identification
+ * string and the GS parameters; its .rodata its two messages. Only a remnant is left of the
+ * function before the first. */
 #include "common.h"
 #include "asm_func.h"
 #include "system.h"
@@ -115,8 +113,8 @@ s32 DefineClearPacket(void* env, s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 red,
 s32 CountFrameBufferPages(s16 psm, s16 w, s16 h);
 
 /* The words the path reset writes to VIF1's FIFO, each 16 bytes. */
-u32 D_00279300[4] __attribute__((aligned(16))) = { 0x01000404, 0x20000000, 0, 0x05000000 };
-u32 D_00279310[4] __attribute__((aligned(16))) = { 0x06000000, 0x03000000, 0x02000000, 0x04000000 };
+u32 g_vif1ResetCodes[4] __attribute__((aligned(16))) = { 0x01000404, 0x20000000, 0, 0x05000000 };
+u32 g_vif1ResetPathCodes[4] __attribute__((aligned(16))) = { 0x06000000, 0x03000000, 0x02000000, 0x04000000 };
 char g_graphLibraryVersion[16] = "PsIIlibgraph2400";
 GsParam g_gsParams = { 1, 2, 1, 3, 0, 0 };
 
@@ -225,7 +223,7 @@ s32 SendDrawEnvironment(GifTag* packet)
             }
         } while (EE_REGISTER(DMA_GIF_CHCR) & DMA_CHCR_STR);
     }
-    EE_REGISTER(DMA_GIF_QWC) = (s32)(*(s64*)packet & 0x7FFF) + 1;
+    EE_REGISTER(DMA_GIF_QWC) = packet->nloop + 1;
     if (((u32)packet & EE_SCRATCHPAD) == EE_SCRATCHPAD) {
         EE_REGISTER(DMA_GIF_MADR) = ((u32)packet & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
     } else {
@@ -242,9 +240,8 @@ s32 SendDrawEnvironment(GifTag* packet)
  * and height, with an optional clear (InitDisplay calls it). */
 void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear)
 {
-    /* The first word of g_gsParams: interlace in bits 0-15, the field (frame mode) flag in 32-47.
-     * Retail tests both in one 64-bit compare; params->interlace == 1 && params->field == 1
-     * compiles to two halfword tests. */
+    /* The first word of g_gsParams: interlace in bits 0-15, the field (frame mode) flag in 32-47,
+     * tested together below. */
     u64* mode = (u64*)GetGsParams();
     s32 pages;
 
@@ -274,8 +271,8 @@ void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm
      * buffer start half the counted pages in */
     pages = CountFrameBufferPages(psm, w, h);
     if ((*mode & 0xFFFF0000FFFFULL) == 0x100000001ULL || *(s16*)mode == 0) {
-        s16 half = pages >> 1;
-        self->display1.dispfb.fbp.page = half;
+        s16 halfPages = pages >> 1;
+        self->display1.dispfb.fbp.page = halfPages;
         self->draw0.fbp.page = pages >> 1;
     }
 }
@@ -340,9 +337,7 @@ s32 GetGsInterruptMask(void)
     (((u64)(magh) << 23) | ((u64)(dh) << 44) | (u64)(dx) | ((u64)(dy) << 12) | ((u64)(dw) << 32))
 
 /* The horizontal magnification of a width: how many times it fits in 2560 GS units, rounded
- * up. It is written out at each use, not kept in a local: each use expands its own division
- * and zero trap, cse folds the quotients into one, and the traps left over order the block
- * as retail's is (docs/toolchain/sched1.md, "The zero trap of DefineDisplayEnvironment"). */
+ * up. */
 #define MAGH(w) (((w) + 0x9FF) / (w))
 
 /* PMODE: read circuit 2 on (EN2), CRTMD 1, alpha from ALP (MMOD) and blended over the background

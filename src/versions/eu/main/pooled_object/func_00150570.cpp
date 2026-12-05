@@ -6,26 +6,25 @@ void ReadBufferedWideString(BufferedStream* r, void* out);
 // that type has (SequenceMessage names them).
 void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr)
 {
-    s32 i = 0;
     *outCount = ReadBufferedS8(stream);
     *outArr = (SequenceStep*)AllocateZeroedFrontMemory(*outCount * sizeof(SequenceMessage));
-    for (i = 0; i < *outCount; i++) {
+    for (s32 i = 0; i < *outCount; i++) {
         SequenceMessage* step = &((SequenceMessage*)*outArr)[i];
         step->type = ReadBufferedS8(stream);
         switch (step->type) {
         case STEP_OPEN_KEY_RECORD:
         case STEP_MOVIE:
-            ReadOptionalBufferedBlock(stream, (u8**)&step->f4.p);
+            ReadOptionalBufferedBlock(stream, (u8**)&step->arg1.p);
             break;
         case STEP_LEFT_SPEAKER:
         case STEP_RIGHT_SPEAKER:
             // The speaker's id and its partner's.
-            step->f4.i = ReadBufferedS16(stream);
-            step->f8.i = ReadBufferedS16(stream);
+            step->arg1.i = ReadBufferedS16(stream);
+            step->arg2.i = ReadBufferedS16(stream);
             break;
         case STEP_LINE:
-            step->f4.f = ReadBufferedFloat(stream);
-            step->f8.f = ReadBufferedFloat(stream);
+            step->arg1.f = ReadBufferedFloat(stream);
+            step->arg2.f = ReadBufferedFloat(stream);
             step->waitsForKey = ReadBufferedU8(stream);
             step->waitKey = ReadBufferedU8(stream);
             step->speakerId = ReadBufferedS16(stream);
@@ -36,7 +35,7 @@ void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, Sequ
             break;
         case STEP_SCRIPT_EVENT:
             // The event's payload.
-            step->f4.i = ReadBufferedS16(stream);
+            step->arg1.i = ReadBufferedS16(stream);
             break;
         }
     }

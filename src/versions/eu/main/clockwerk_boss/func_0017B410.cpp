@@ -30,8 +30,7 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
             SetWorldActiveFollower(self->world, 0);
         }
     }
-    (void)ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->modePlayer, 0.0f, 1.0f);
-    // through the field's address, as in US (docs/toolchain/alias-classes.md)
+    ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->modePlayer, 0.0f, 1.0f);
     *&self->mode = mode;
     self->modeTime = g_gameTime;
 }

@@ -19,14 +19,8 @@ void DrawLoadProgressBar(LoadProgress* progress)
     UsePacketBufferMemory(&packet.f, 0x40, &packet);
     BeginDmaTag(&packet.f);
     // The loaded part, from the left edge.
-    {
-        u8 r = progress->barColor.r;
-        u8 g = progress->barColor.g;
-        u8 b = progress->barColor.b;
-        f32 top = PAL_LOAD_BAR_TOP;
-        f32 right = (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL);
-        WriteColoredSpritePacket(r, g, b, 255, LOAD_BAR_LEFT, top, right, PAL_LOAD_BAR_TOP + PAL_LOAD_BAR_HEIGHT, &packet.f);
-    }
+    WriteColoredSpritePacket(progress->barColor.r, progress->barColor.g, progress->barColor.b, 255, LOAD_BAR_LEFT,
+                             PAL_LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL), PAL_LOAD_BAR_TOP + PAL_LOAD_BAR_HEIGHT, &packet.f);
     // The part still to load turns from color0 to color1 to color2 while the count stalls.
     if (progress->stalls <= 0) {
         restColor = progress->color0;
@@ -35,15 +29,8 @@ void DrawLoadProgressBar(LoadProgress* progress)
     } else {
         restColor = progress->color2;
     }
-    {
-        u8 r = restColor.r;
-        u8 g = restColor.g;
-        u8 b = restColor.b;
-        f32 left = (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL);
-        f32 top = PAL_LOAD_BAR_TOP;
-        f32 right = (f32)(barWidth + LOAD_BAR_LEFT_PIXEL);
-        WriteColoredSpritePacket(r, g, b, 255, left, top, right, PAL_LOAD_BAR_TOP + PAL_LOAD_BAR_HEIGHT, &packet.f);
-    }
+    WriteColoredSpritePacket(restColor.r, restColor.g, restColor.b, 255, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL),
+                             PAL_LOAD_BAR_TOP, (f32)(barWidth + LOAD_BAR_LEFT_PIXEL), PAL_LOAD_BAR_TOP + PAL_LOAD_BAR_HEIGHT, &packet.f);
     EndGifPacket(&packet.f);
     AddDmaEndTag(&packet.f);
     CloseDmaTag(&packet.f);

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
+// The turning collider (TurningCollider, a switched collider): a body that turns toward its
+// heading with a ramp, follows another collider's mesh with a probe vertex below its lowest
+// vertex, takes ground contacts at that probe and plays the step sounds of a walking player.
 #include "common.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -49,7 +52,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define STEP_SOUND_LAST 0x4A
 #define STEP_SOUND_COUNT (STEP_SOUND_LAST - STEP_SOUND_FIRST + 1)
 
-// The file's .data, in retail's order.
+// The file's .data.
 f32 g_contactSideSigns[2] = { 1.0f, -1.0f };
 ObjectLink g_turningColliderLinks[6] = { {6, 0x36, 0x61C}, {6, 0x35, 0x618}, {6, 0x37, 0x628}, {6, 0x3A, 0x62C}, {6, 0x38, 0x620}, {6, 0x3B, 0x624} };
 f32 g_turningColliderPushFactor = 0.5f;
@@ -101,14 +104,13 @@ void StartTurningCollider(TurningCollider* self)
     } else {
         self->linkPartB = self->legPartB;
     }
-    // Copied through a pointer: assigned directly, the matrix's address is formed after the copy
-    Mat3* dst = &self->headingMatrix;
-    *dst = g_identityMatrix;
+    Mat3* heading = &self->headingMatrix;
+    *heading = g_identityMatrix;
 }
 
 // Sets or clears the limit-reach bit in the link records of the two arm parts (armPartB, then
 // armPartA) whose records pose a two-segment chain. Clearing through armPartA clears armPartB's
-// record instead, as retail does.
+// record instead, a slip in the game's code.
 void SetTurningColliderLinkFlag(TurningCollider* self, s32 set)
 {
     PlacedObject* armB = self->armPartB;
@@ -133,8 +135,6 @@ void SetTurningColliderLinkFlag(TurningCollider* self, s32 set)
 // probe runs from a point radius below the part's position, back along the direction from the link
 // record's anchor object toward the link's point, for that distance minus 15. Leaves valid at 0
 // when there is no link or the distance is under 0.0001.
-// The floats stand among the other parameters where retail's callers evaluate them: the EE passes
-// them in their own registers, so only a caller's code shows their place.
 void BuildPartProbeTowardLink(void* unused0, PlacedObject* part, void* unused2, PlacedObject* obj, f32 radius, FootProbe* out)
 {
     Vec4 linkPoint;
@@ -244,10 +244,8 @@ void ReadTurningColliderStickHeading(TurningCollider* self, PadRecord* pad)
 // Sets the player's step phase to phase and, when it crosses one of the two step points
 // settings[0] and settings[1] (and g_phaseSoundMinInterval has passed since stepSoundHoldTime),
 // plays a step sound at the player, never the same one twice in a row, with the volume
-// settings[2] or settings[3], then varies the pitch. The second test reads stepPhase back from
-// the player, as retail does. A point at offset is crossed when the phase now lies in the first
-// half-cycle after it and lay in the second half before; the test is written out twice because
-// as an inline helper the compiler keeps a flag instead of branching straight to the sound.
+// settings[2] or settings[3], then varies the pitch. A point at offset is crossed when the phase
+// now lies in the first half-cycle after it and lay in the second half before.
 void PlayPhaseCrossingSound(Player* self, f32* settings, f32 phase)
 {
     f32 oldPhase = self->stepPhase;
@@ -272,10 +270,7 @@ void PlayPhaseCrossingSound(Player* self, f32* settings, f32 phase)
 }
 
 // Each vertex's velocity toward the other mesh's vertex in the world: the vertex moved by
-// the ramp over this frame, as a speed. The count runs down (`--i >= 0`) and the floats are
-// read by index, which loop.c reduces to the walking pointers of retail's inner loop; written
-// as pointer copies (`f32* c = (f32*)cur`), CSE after loop makes the copies canonical and the
-// increments PRE hoisted read them (docs/TOOLCHAIN.md).
+// the ramp over this frame, as a speed.
 void TrackFollowedMeshVertexVelocities(TurningCollider* self)
 {
     Collider* other = (Collider*)self->followedMesh;
@@ -301,12 +296,6 @@ void TrackFollowedMeshVertexVelocities(TurningCollider* self)
 // vertices over the collider's own and zeroes its speed, or, unless all is set, only of those
 // within 1 of every face plane; when anything changed, clears the root's state bits 7 and steps the
 // mesh motion once.
-//
-// The point is a Vu0::Vec value: its temporaries are stores in the plane loop when CSE runs,
-// so cse_around_loop keeps the loop's own read of the face count, which GCSE and loop.c turn
-// into retail's `move a3,v0`. `changed = 0` after the pointers keeps jump.c from hoisting
-// `changed = 1` above the test of `other` (docs/TOOLCHAIN.md). The goto skips a vertex outside
-// a plane: a break with a test of j after the loop, or an inline plane test, each add code.
 void SetTurningColliderFollowedMesh(TurningCollider* self, Collider* other, s32 all)
 {
     if (other == self->followedMesh) {
@@ -534,11 +523,11 @@ void RecomputeTurningColliderFrame(TurningCollider* self)
     RecomputeColliderFrame(self);
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     f32 offset = __builtin_fabsf(WrapAngle(self->heading - facing));
-    ValueRange* lim = &g_unitRange;
+    ValueRange* range = &g_unitRange;
     Vec4* curve = &self->headingWeightCurve;
     f32 weight = self->headingWeightCurve.x + offset * (curve->y + offset * curve->z);
-    f32 lo = lim->lo;
-    f32 hi = lim->hi;
+    f32 lo = range->lo;
+    f32 hi = range->hi;
     if (weight < lo) {
         weight = lo;
     } else if (hi < weight) {
@@ -565,14 +554,6 @@ static inline u128 RemoveAlong(u128 v, u128 n)
 // toward rest. A contact deeper than 2 is first moved out to the ground vertex's height. The
 // end's velocity then gains the push and the heading's velocity (headingMatrix times
 // headingVelocity) less its part along the contact's normal, scaled by headingWeight.
-//
-// The frame (208 bytes: the ground push's weight at 32, the tail's weights at 64, out1 and
-// out2 at 80 and 84) needs offset and closing declared at the top and the ramp copies at function scope
-// after the ground push, live through the tail: the zero-push path jumps over them with a
-// goto (docs/toolchain/stack-slots.md, "Ramp copies live through a tail: a goto over
-// function-scope locals"). The tail is one expression, each weight before its vector, so the
-// rotation's loads follow the weights in the insn stream and self dies at its first row
-// (docs/toolchain/sched1.md, "Two weights' qmtc2s tied on priority").
 void ResolveTurningColliderGroundContact(TurningCollider* self, BodyContact* contact, s32 side)
 {
     Vec4 offset;
@@ -641,7 +622,7 @@ static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 // and keeps the one the collider stands lowest above, recording its time, point, normal and part.
 // If the collider follows a mesh it then drops its own part's contacts at the lowest or probe
 // vertex that cannot stay, adds a horizontal side contact for each contact facing up and frees
-// the dropped ones. The drop path is a label shared by two tests (a goto each).
+// the dropped ones.
 void CollectTurningColliderContacts(TurningCollider* self)
 {
     BodyContact* freed = 0;

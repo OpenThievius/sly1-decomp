@@ -77,8 +77,7 @@ struct AxisCurveClosure {
 };
 
 // A class's property list (PropertyEntry records) seen from its first descriptor pointer: the
-// descriptor, then the id of the next entry. ApplyObjectClassDefaults walks it so, as retail's code
-// does (walking the PropertyEntry records themselves compiles to other code).
+// descriptor, then the id of the next entry. ApplyObjectClassDefaults walks it so.
 struct PropertyFromDescriptor { PropertyDescriptor* prop; s32 nextId; };
 
 // A property's setter method (ApplyPropertyRecord), called as the value's type wants.
@@ -181,10 +180,8 @@ BaseObject* CreateTypedRecord(s32 classIndex, void* world, BaseObject* parent, s
     object->scriptScope = GetScriptEntryScope(scriptId, (World*)world);
     AppendToList((ObjectList*)(GetHashedSlot((u8*)object->world, object->id)), object);
     // Push it on the front of its class's chain.
-    void** classChains = object->world->objectsById;
-    void** classChain = &classChains[classIndex];
-    object->nextById = (BaseObject*)*classChain;
-    *classChain = object;
+    object->nextById = (BaseObject*)object->world->objectsById[classIndex];
+    object->world->objectsById[classIndex] = object;
     object->desc->init(object);
     return object;
 }
@@ -192,9 +189,8 @@ BaseObject* CreateTypedRecord(s32 classIndex, void* world, BaseObject* parent, s
 // Reads one property value from the stream as the descriptor says and applies it to obj
 // (ReadPropertyRecords, ApplyObjectClassDefaults): as the arguments of a script call
 // (PROP_LOAD_CALL), by storing it in the field at the descriptor's offset
-// (PROP_LOAD_FIELD), or through a setter method.
-// The call's result is destroyed first, then the arguments from the last one down, as retail's
-// code has it (while (args.buf != cur)).
+// (PROP_LOAD_FIELD), or through a setter method. After a call, its result is destroyed, then the
+// arguments from the last one down.
 void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* stream)
 {
     PropertyValues args;
@@ -206,8 +202,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         s32 argCount;
         s32 index;
         ScriptValue* cur;
-        // A countdown beside a walking pointer, as retail has it: counting i up over args.buf[i],
-        // or walking one pointer to the end, compile to other loops.
+        // Every argument slot starts empty.
         ScriptValue* init = args.buf;
         i = 31;
         result = &ret;
@@ -469,8 +464,6 @@ void ApplyObjectClassDefaults(BaseObject* self)
     s32 count = g_classPropertyLists.lists[classId].count;
     const PropertyEntry* entries = g_classPropertyLists.lists[classId].entries;
     if (count > 0) {
-        // Counted down from count inside a test of it, as retail's code has it (a for loop over
-        // the entries compiles to other code).
         const PropertyFromDescriptor* entry = (const PropertyFromDescriptor*)&entries->prop;
         s32 left = count;
         do {
@@ -837,8 +830,7 @@ void GatherAxisCurveTimes(WeightCurve** curves, s32* outCount, f32** outTimes)
     }
     write = merged + 1;
     SortElements(merged, total, sizeof(f32), (s32 (*)(const void*, const void*))CompareFloats);
-    // Keep each time that differs from the last one kept. total is reused as the countdown:
-    // a counter of its own (counting down to 1 or to 0) allocates other registers.
+    // Keep each time that differs from the last one kept.
     f32* read = write;
     for (total = timesAfterFirst - 1; total >= 0; total--) {
         if (*read != write[-1]) { *write = *read; write++; }
@@ -1159,8 +1151,7 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner,
         } else {
             // When to play the curve: over a plain blend, at the same fraction of its own length
             // (so at the ratio of the lengths); with a sequence, from the entry's start of the
-            // current range at its own pace for that range, wrapping past the curve's end. (An
-            // inline helper giving time and speed, by pointer or as a struct, adds a stack slot.)
+            // current range at its own pace for that range, wrapping past the curve's end.
             f32 targetTime, targetSpeed;
             if (!seq) {
                 f32 length = entry->sub->length;
@@ -1168,7 +1159,7 @@ void EvaluateBlendedPositionCurve(PositionCurveKind2* self, PlacedObject* owner,
                 targetTime = phase * length;
             } else {
                 // The entry's (start, length) pairs follow it at seq->stride, one per range.
-                BlendTimeScale* range = (BlendTimeScale*)((u8*)entry + seq->stride + rangeIndex * 8);
+                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + seq->stride))[rangeIndex];
                 targetSpeed = range->b;
                 targetTime = range->a + phase * targetSpeed;
                 if (entry->sub->length < targetTime)
@@ -1260,7 +1251,7 @@ void EvaluateBlendedRotationCurve(RotationCurveKind2* self, PlacedObject* owner,
                 targetSpeed = length / cfg->length;
                 targetTime = phase * length;
             } else {
-                BlendTimeScale* range = (BlendTimeScale*)((u8*)entry + seq->stride + rangeIndex * 8);
+                BlendTimeScale* range = &((BlendTimeScale*)((u8*)entry + seq->stride))[rangeIndex];
                 targetSpeed = range->b;
                 targetTime = range->a + phase * targetSpeed;
                 if (entry->sub->length < targetTime)
@@ -1605,8 +1596,6 @@ void CopyPoseSource(Attachment* self, Attachment* src)
 // Sets the owner and puts all four mode bytes at POSE_SOURCE_MODE_UNSET.
 void InitPoseSource(Attachment* self, PlacedObject* owner)
 {
-    // Three of the bytes take -1 from one variable and valueMode from a literal: retail loads -1
-    // into two registers (four literals, or four stores of the variable, load it once).
     s8 unset = POSE_SOURCE_MODE_UNSET;
     self->owner = owner;
     self->matrixMode = unset;
@@ -1729,7 +1718,6 @@ void ApplyPoseSource(Attachment* self, s32 force)
     if (self == owner->orientationAttachment) {
         if (force != 0 || self->rotationMode == POSE_SOURCE_MODE_SNAP) {
             self->vt->getRot(self, 0.0f, &pose.rot, &pose.pos);
-
             owner->desc02()->setRotation(owner, &pose.rot);
             owner->desc02()->setSpin(owner, &pose.pos);
         }
@@ -1782,8 +1770,7 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
     f32 now;
     Vec4 sourcePos;
     Vec4 sourceVelocity;
-    // The owner's clock: the frame-step clock or the game clock. (Read in two tests: one test that
-    // sets both changes the code.)
+    // The owner's clock: the frame-step clock or the game clock.
     if (owner->frameStepClock != 0) {
         dt = g_gameClock.step;
     } else {
@@ -1835,8 +1822,7 @@ void ApplyPoseSourcePosition(TrackFollowAttachment* self)
         }
         Vu0::Q(dir) = direction.q;
         f32 alongSpeed = SplitVectorAlongAxis(&sourceVelocity, &dir, 0, &sideVelocity);
-        // The owner's position ramp, raised by the source's own speed along the way (read afresh
-        // each time: a local pointer to it changes the code).
+        // The owner's position ramp, raised by the source's own speed along the way.
         ramp.maxSpeed = ((RampProfile*)owner->positionRamp)->maxSpeed + alongSpeed;
         ramp.endSpeed = ((RampProfile*)owner->positionRamp)->endSpeed + alongSpeed;
         ramp.rampTime = ((RampProfile*)owner->positionRamp)->rampTime;
@@ -2047,7 +2033,7 @@ void ApplyPoseSourceRotation(Attachment* self)
     case POSE_SOURCE_MODE_TIMED_BLEND: {
         f32 left = ((TrackFollowAttachment*)self)->endTime - now;
         if (left <= dt) {
-            // Is the source still? (Kept as a flag: testing the condition directly changes the code.)
+            // Is the source still?
             s32 still = 0;
             if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(sourceSpin))) < POSE_EPSILON
                 && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(sourceSpin))) < POSE_EPSILON
@@ -2284,8 +2270,6 @@ f32 GetLinkedIndexedValue(OwnerPointerAttachment* self, s32 index)
 void InitIdentityPoseSource(IdentityMatrixAttachment* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
-    // Row 0 is stored directly and rows 1 and 2 through the rows' address, as retail does: a
-    // whole-matrix copy (or a row loop) stores every row at its own offset and changes the code.
     const Vec4* identity = g_identityMatrix.r;
     Vec4* rotRows = self->rot.r;
     Vec4* matrixRows = self->matrix.r;
@@ -2392,7 +2376,7 @@ void GetAimPoseRotation(TiltValueAttachment* self, Mat3* out, Vec4* spin)
 {
     Vec4 up;
     Vec4 aheadVelocity;
-    Vec4* upSlot = &up; // stored through: storing to up directly changes the code
+    Vec4* upOut = &up;
     PlacedObject* owner = self->owner;
     Attachment* source = owner->positionAttachment;
     Vu0::Vec antiGravity;
@@ -2401,7 +2385,7 @@ void GetAimPoseRotation(TiltValueAttachment* self, Mat3* out, Vec4* spin)
     } else {
         antiGravity = Vu0::MulX(Vu0::Vec::Of(owner->world->gravity), Vu0::Vec::Scalar(-1.0f));
     }
-    Vu0::Q(*upSlot) = antiGravity.q;
+    Vu0::Q(*upOut) = antiGravity.q;
     // Lean up toward the acceleration the position source is about to give: up += tilt * dv / dt.
     if (source != 0 && self->sampleTime != 0.0f && self->tiltScale != 0.0f) {
         source->vt->getPos(source, self->sampleTime, 0, &aheadVelocity);
@@ -2446,10 +2430,8 @@ void GetTrackPosition(TrackFollowAttachment* self, Vec4* outPosition, Vec4* outV
         f32 sampleTime;
         f32 sampleSpeed;
         if (lead != 0.0f) {
-            f32 time = player->time;
-            f32 speed = player->speed;
-            sampleSpeed = speed;
-            sampleTime = time + lead * speed;
+            sampleSpeed = player->speed;
+            sampleTime = player->time + lead * sampleSpeed;
             ApplyAnimationLoopMode(player, &sampleTime, &sampleSpeed);
         } else {
             sampleTime = player->time;
@@ -2478,10 +2460,8 @@ void GetTrackRotation(TrackFollowAttachment* self, Mat3* outRotation, Vec4* outS
         f32 sampleTime;
         f32 sampleSpeed;
         if (lead != 0.0f) {
-            f32 time = player->time;
-            f32 speed = player->speed;
-            sampleSpeed = speed;
-            sampleTime = time + lead * speed;
+            sampleSpeed = player->speed;
+            sampleTime = player->time + lead * sampleSpeed;
             ApplyAnimationLoopMode(player, &sampleTime, &sampleSpeed);
         } else {
             sampleTime = player->time;

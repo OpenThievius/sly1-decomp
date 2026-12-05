@@ -6,9 +6,8 @@
 s32 PeekTextReaderChar(PalTextReader* self, s32 i);
 u8* AdvanceTextReader(PalTextReader* self, s32 n);
 
-// AdvanceTextReader called as a function without a result, as US calls FindFontGlyph through a
-// cast: this function never reads the result, and called with it, retail's registers after the
-// `&` code's call differ.
+// Skips n characters: AdvanceTextReader called as a function without a result, which this
+// function never reads.
 static inline void SkipTextChars(PalTextReader* self, s32 n)
 {
     ((void (*)(PalTextReader*, s32))AdvanceTextReader)(self, n);
@@ -76,13 +75,13 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 self->fontChanged = 1;
                 SkipTextChars(self, 2);
             } else if (IsWideCharDigit(PeekTextReaderChar(self, 1))) {
-                Font* found = (Font*)FindFontByKeyChar(PeekTextReaderChar(self, 1));
+                Font* found = FindFontByKeyChar(PeekTextReaderChar(self, 1));
                 if (found) {
                     Font* own = &self->inlineFont;
                     CopyFont(found, own);
                     SkipTextChars(self, 2);
-                    Font* b = self->defaultFont;
-                    f32 ratio = ((f32)b->height * b->sy) / ((f32)own->height * own->sy);
+                    Font* defaultFont = self->defaultFont;
+                    f32 ratio = ((f32)defaultFont->height * defaultFont->sy) / ((f32)own->height * own->sy);
                     self->inlineFont.sx *= ratio;
                     self->inlineFont.sy *= ratio;
                     self->font = own;
@@ -109,8 +108,8 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 SkipTextChars(self, 2);
             } else if (IsWideCharDigit(PeekTextReaderChar(self, 1)) && IsWideCharDigit(PeekTextReaderChar(self, 2))) {
                 s32 units = PeekTextReaderChar(self, 1);
-                s32 b = PeekTextReaderChar(self, 2);
-                f32 scale = (f32)(units - '0') + (f32)(b - '0') * 0.1f;
+                s32 tenths = PeekTextReaderChar(self, 2);
+                f32 scale = (f32)(units - '0') + (f32)(tenths - '0') * 0.1f;
                 PushFontScale(self->font, scale * self->font->sx, scale * self->font->sy);
                 SkipTextChars(self, 3);
             } else {

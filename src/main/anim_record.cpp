@@ -156,7 +156,7 @@ struct LoadedFont : Font {
     void* operator new[](__SIZE_TYPE__ size) { return AllocateOrThrow(size); }
 };
 
-// The file's .data, in retail's order.
+// The level's screen image records and their animators.
 s32 g_animRecordCount = 0;
 AnimRecord* g_animRecords = 0;
 s32 g_imageRecordCountA = 0;
@@ -194,15 +194,15 @@ void SendTextureRegisters(TextureTable* table, s32 entry, s32 cell, s32 kind, vo
 {
     GifWord tex0;
     GifWord tex1;
-    GifWord unused1;    // retail zeroes two more words it never writes
-    GifWord unused2;
+    GifWord tex2;       // zeroed but never sent
+    GifWord miptbp1;    // zeroed but never sent
     GifWord clamp;
     s32 inContext1 = kind ^ ANIM_RECORD_CONTEXT2;
 
     FillMemory(&tex0, 0, 8);
     FillMemory(&tex1, 0, 8);
-    FillMemory(&unused1, 0, 8);
-    FillMemory(&unused2, 0, 8);
+    FillMemory(&tex2, 0, 8);
+    FillMemory(&miptbp1, 0, 8);
     FillMemory(&clamp, 0, 8);
 
     // TEX0: the image and its palette.
@@ -261,12 +261,8 @@ void LoadImageRecordsB(void* stream)
             g_imageSlotsB++;
         }
     }
-    {
-        s32 residentCount = g_imageSlotsB;
-        s32 otherCount = g_imageRecordCountB - residentCount;
-        if (residentCount < otherCount) {
-            g_imageSlotsB = otherCount;
-        }
+    if (g_imageSlotsB < g_imageRecordCountB - g_imageSlotsB) {
+        g_imageSlotsB = g_imageRecordCountB - g_imageSlotsB;
     }
 }
 
@@ -276,10 +272,8 @@ void ReadImageRecordA(void* stream, ImageRecord* record)
 {
     ReadBufferedStreamBytes((BufferedStream*)stream, IMAGE_RECORD_STREAM_SIZE, record);
     u8* imageData = g_bufferedBlockData;
-    u32 bytes = record->bytes;
-    s32 dataOffset = record->dataOffset;
-    record->blockCount = (bytes + 0xF) >> 4;
-    record->data = imageData + dataOffset;
+    record->blockCount = (record->bytes + 0xF) >> 4;
+    record->data = imageData + record->dataOffset;
 }
 
 // Reads the level's image records (LoadScreenResources) and sizes their GS slots as
@@ -297,12 +291,8 @@ void LoadImageRecordsA(void* stream)
             g_imageSlotsA++;
         }
     }
-    {
-        s32 residentCount = g_imageSlotsA;
-        s32 otherCount = g_imageRecordCountA - residentCount;
-        if (residentCount < otherCount) {
-            g_imageSlotsA = otherCount;
-        }
+    if (g_imageSlotsA < g_imageRecordCountA - g_imageSlotsA) {
+        g_imageSlotsA = g_imageRecordCountA - g_imageSlotsA;
     }
 }
 
@@ -405,8 +395,7 @@ void LoadScreenResources(BufferedStream* stream)
         record->ents = (AnimRecordEntry*)AllocateZeroedFrontMemory(record->entCount * sizeof(AnimRecordEntry));
 
         // Each packet's buffer, sized for what BuildAnimRecordGifPackets writes in it: a packet's
-        // quadwords (the entry's type) times the frames. Written out per entry: an inline helper
-        // taking the quadwords (reading them back or not) changes the register allocation.
+        // quadwords (the entry's type) times the frames.
         AnimRecordEntry* entries = record->ents;
         AnimRecordEntry* entry;
         switch (record->kind) {
@@ -483,9 +472,9 @@ void LoadScreenResources(BufferedStream* stream)
 // forgets the active image mask, so the next SwitchActiveImageMask sends its images too.
 void SendResidentImages(void)
 {
-    s32 scratch[4];     // a BumpAllocator's room
-    InitBumpAllocator((BumpAllocator*)scratch, GS_IMAGE_BLOCK_START, GS_MEMORY_BLOCKS);
-    SendMaskedImagesToGif(IMAGE_MASK_RESIDENT, (BumpAllocator*)scratch);
+    BumpAllocator scratch;
+    InitBumpAllocator(&scratch, GS_IMAGE_BLOCK_START, GS_MEMORY_BLOCKS);
+    SendMaskedImagesToGif(IMAGE_MASK_RESIDENT, &scratch);
     g_activeImageMask = 0;
 }
 
@@ -497,7 +486,7 @@ void SwitchActiveImageMask(s32 mask)
     FlushCursors();
     if (mask != g_activeImageMask) {
         ResetBumpAllocator(&g_bumpAllocator);
-        SendMaskedImagesToGif(mask, (BumpAllocator*)&g_bumpAllocator);
+        SendMaskedImagesToGif(mask, &g_bumpAllocator);
         BuildAnimRecordGifPackets(mask);
         FlushMeshQueue();
         UpdateMatchingListedObjects(mask);
@@ -585,7 +574,7 @@ void BuildAnimRecordGifPackets(s32 mask)
                     AddGifRegisterWrite(&packet, GS_TEST_1, test);
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_SOURCE_ONLY);
                 } else if (record->flags & ANIM_RECORD_FLAG_INVERSE_BLEND) {
-                    // The fields chosen at run time are doublewords: as ints the code differs.
+                    // The tests chosen at run time, as doublewords.
                     test = GS_TEST(1, (u64)((record->kind == ANIM_RECORD_DEPTH_GREATER) ? GS_ATEST_GEQUAL : GS_ATEST_NEVER), 0x7E,
                                    (u64)((record->flags & ANIM_RECORD_FLAG_FAIL_RGB) ? GS_AFAIL_RGB_ONLY : GS_AFAIL_FRAME_ONLY), 0, 0, 1,
                                    (u64)((record->kind == ANIM_RECORD_DEPTH_GREATER) ? GS_ZTEST_GREATER : GS_ZTEST_ALWAYS));
@@ -786,8 +775,7 @@ LINKER_REMNANT(func_001B4180);
 
 ASM_FUNC(func_001B4188);
 
-// A value clamped to [low, high], as an inline function of its own: each clamp of ConvertHsvToRgb
-// sets its 0 and 1 again.
+// A value clamped to [low, high].
 static inline f32 ClampTo(f32 value, f32 low, f32 high)
 {
     if (value < low) {
@@ -882,16 +870,10 @@ AnimRecord* FindAnimRecord(s32 key)
     if (key == -1) {
         return 0;
     }
-    s32 i = 0;
-    if (i < g_animRecordCount) {
-        AnimRecord* record = g_animRecords;
-        do {
-            if (record->key == key) {
-                return record;
-            }
-            i++;
-            record++;
-        } while (i < g_animRecordCount);
+    for (s32 i = 0; i < g_animRecordCount; i++) {
+        if (g_animRecords[i].key == key) {
+            return &g_animRecords[i];
+        }
     }
     return 0;
 }
@@ -1248,8 +1230,7 @@ void LoadAngleFrameAnimator(AngleFrameAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
     self->phase = params->f4;
-    f32 sectorCount = (f32)(u32)params->i8;
-    f32 sector = TWO_PI / sectorCount;
+    f32 sector = TWO_PI / (f32)(u32)params->i8;
     self->sector = sector;
     if (self->phase == ANGLE_PHASE_RANDOM) {
         self->phase = RandomFloatInRange(0.0f, sector);
@@ -1381,15 +1362,13 @@ f32 GetCircleProgress(CircleAnimator* self)
 void LoadTriangleAnimator(TriangleAnimator* self, AnimatorParams* params)
 {
     LoadAnimatorBase(self, params);
-    s32 flags = self->cursor.flags;
     self->uOffset = params->f4;
     self->vOffset = params->f8;
     self->uMin = params->fC - params->f4;
     self->uMax = params->f10 - params->f4;
     self->vMin = params->vLow - params->f8;
-    f32 vMax = params->vHigh - params->f8;
-    self->cursor.flags = (flags & ~ANIM_CURSOR_FRAMES) | ANIM_CURSOR_COORDS;
-    self->vMax = vMax;
+    self->vMax = params->vHigh - params->f8;
+    self->cursor.flags = (self->cursor.flags & ~ANIM_CURSOR_FRAMES) | ANIM_CURSOR_COORDS;
 }
 
 // Slot 6 of a triangle: the addresses of the strip's point count, points and coordinates, which the

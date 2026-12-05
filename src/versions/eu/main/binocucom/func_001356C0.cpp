@@ -12,7 +12,7 @@ void SetBinocucomState(PalBinocucomScreen* self, s32 state)
     if (state == self->state) {
         return;
     }
-    // What leaving the old state does, tested as US tests it.
+    // What leaving the old state does.
     if (self->state != BINOCUCOM_STATE_LOOK) {
         if (self->state < BINOCUCOM_STATE_CONVERSATION) {
             if (self->state == BINOCUCOM_STATE_OFF) {

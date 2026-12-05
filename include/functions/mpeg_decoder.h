@@ -25,7 +25,7 @@ s32 RunMpegStallCallback(MpegHandle* self);
 void InitMpegRing(MpegRing* ring, u32 start, u32 size);
 void MarkMpegRing(MpegRing* ring);
 s32 RewindMpegRingToMark(MpegRing* ring);
-s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* pool, u32 offset, u32 align);
+s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* ring, u32 size, u32 align);
 s32 RunMpegPictureLoop(MpegHandle* self);
 s32 DecodeFramePicture(MpegHandle* self, s32 count, s32 limit);
 s32 DecodePictureByStructure(MpegHandle* self, s32 count, s32 limit);

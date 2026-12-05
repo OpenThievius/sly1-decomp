@@ -167,8 +167,8 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
         if (rest < PART_BLOCK_COUNT) {
             nextCount = rest;
         }
-        StartToSprChain(nextCount * sizeof(ModelPart), (u8*)self->drawParts + nextStart * sizeof(ModelPart),
-                        nextCount * sizeof(ModelPartState), (u8*)self->partStates + nextStart * sizeof(ModelPartState), 0, 0);
+        StartToSprChain(nextCount * sizeof(ModelPart), (ModelPart*)self->drawParts + nextStart,
+                        nextCount * sizeof(ModelPartState), (ModelPartState*)self->partStates + nextStart, 0, 0);
         ModelPart* parts = (ModelPart*)SprBlock::Of(0);
         ModelPartState* states = (ModelPartState*)SprBlock::Of(1);
         // Each part this view can see: inside the camera planes and not faded out.
@@ -204,7 +204,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
                 target = 0.5f;
             }
             if (target != state->fade) {
-                ModelPartState* home = (ModelPartState*)((u8*)self->partStates + (j + blockStart) * sizeof(ModelPartState));
+                ModelPartState* home = (ModelPartState*)self->partStates + (j + blockStart);
                 f32 fade = ApproachValueWithRamp(state->fade, target, g_gameClock.dt, (RampProfile*)g_pointFadeRamp, 0);
                 state->fade = fade;
                 home->fade = fade;
@@ -213,8 +213,8 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam)
             if (request.fade <= 0.0f) {
                 continue;
             }
-            request.part = (ModelPart*)((u8*)self->drawParts + (j + blockStart) * sizeof(ModelPart));
-            request.partState = (ModelPartState*)((u8*)self->partStates + (j + blockStart) * sizeof(ModelPartState));
+            request.part = (ModelPart*)self->drawParts + (j + blockStart);
+            request.partState = (ModelPartState*)self->partStates + (j + blockStart);
             request.at = part->pos;
             if (part->dist != PART_DIST_FROM_CAMERA) {
                 request.depth = part->dist;
@@ -309,7 +309,7 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride
             clip = self->removeClip;
         }
         if (self->squad != 0) {
-            RemoveGuardSquadMember((GuardSquad*)self->squad, self);
+            RemoveGuardSquadMember(self->squad, self);
         }
         break;
     }
@@ -393,10 +393,7 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
 // their own checks and moves.
 void UpdateSeekingAgentState(SeekingAgent* self)
 {
-    Vec4 heading;
-    // Retail's frame has room for two more vectors nothing uses; without them the frame shrinks.
-    Vec4 unusedSecond;
-    Vec4 unusedThird;
+    Mat3 facing;    // the rotation to face along: its first row is the heading
     f32 angle;
 
     switch (self->state) {
@@ -411,16 +408,16 @@ void UpdateSeekingAgentState(SeekingAgent* self)
             break;
         }
         if (self->walkTarget != 0) {
-            GetObjectWorldRotation((BaseObject*)self->walkTarget, (Mat3*)&heading);
-            angle = ArctangentOfRatio(heading.y, heading.x);
+            GetObjectWorldRotation((BaseObject*)self->walkTarget, &facing);
+            angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
             SetAgentFacingAngles(self, angle, 0.0f);
         } else {
             SwitchedCollider* other = (SwitchedCollider*)GetActiveSwitchedCollider();
             if (other == 0 || other == self) {
                 break;
             }
-            Vu0::Q(heading) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
-            angle = ArctangentOfRatio(heading.y, heading.x);
+            Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
+            angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
             SetAgentFacingAngles(self, angle, 0.0f);
         }
         break;
@@ -429,8 +426,8 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         if (self->stateTarget == 0) {
             break;
         }
-        GetObjectWorldRotation((BaseObject*)self->stateTarget, (Mat3*)&heading);
-        angle = ArctangentOfRatio(heading.y, heading.x);
+        GetObjectWorldRotation((BaseObject*)self->stateTarget, &facing);
+        angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
         SetAgentFacingAngles(self, angle, 0.0f);
         break;
     // Lose target, while its key animation plays: face the camera.
@@ -438,8 +435,8 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         if ((void*)self->statePlayer->anim != self->data.keyAnimation) {
             break;
         }
-        Vu0::Q(heading) = Vu0::Sub(Vu0::Q(*(Vec4*)g_camera->position), Vu0::Q(self->worldPos));
-        angle = ArctangentOfRatio(heading.y, heading.x);
+        Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->worldPos));
+        angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
         SetAgentFacingAngles(self, angle, 0.0f);
         break;
     // Defeated and hurt, held by a partner: face away from the partner, turned by a set angle.
@@ -448,8 +445,8 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         if (self->requestInPool == 0) {
             break;
         }
-        Vu0::Q(heading) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(((PlacedObject*)self->partner)->worldPos));
-        angle = ArctangentOfRatio(heading.y, heading.x);
+        Vu0::Q(facing.r[0]) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(((PlacedObject*)self->partner)->worldPos));
+        angle = ArctangentOfRatio(facing.r[0].y, facing.r[0].x);
         if (self->state == AGENT_STATE_HURT) {
             angle = WrapAngle(angle + 4.0f);
         } else {
@@ -633,8 +630,6 @@ s32 GetNeighbourTriangle(s32 child)
 // descended into; 0 when the walk ends without a triangle.
 s32 FindPointGraphTriangle(PlaneNode* node, Vec4* point)
 {
-    // Each side is read twice, as retail does: choosing the side once (side = above or below,
-    // then one test) loads it a single time and changes the code.
     while (node != 0) {
         f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(node->normal))) - node->offset;
         if (height > 1e-4f) {
@@ -659,8 +654,6 @@ s32 FindPointGraphTriangle(PlaneNode* node, Vec4* point)
 // triangle is returned as soon as one is found; 0 when none.
 s32 FindPointGraphTriangleWithin(PlaneNode* node, Vec4* point)
 {
-    // The above side's triangle test is written in both branches: one shared test before the
-    // "clearly above" branch reorders retail's blocks.
     while (node != 0) {
         f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(*point), Vu0::Q(node->normal))) - node->offset;
         if (!(height < -1.0f)) {
@@ -731,9 +724,7 @@ struct SegmentPoint {
 
 // Walks a plane tree along the segment a to b and collects, up to max, the spans (entry and exit)
 // of the segment inside the tree's solid leaves into spans; returns how many. A 32-entry stack
-// holds the far sides still to visit. Going to a node's sides is written out at each use: inline
-// helpers taking the entry by pointer (EnterBelowSide/EnterAboveSide) put cur in memory and
-// change the code.
+// holds the far sides still to visit.
 s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, ColliderSpan* spans)
 {
     SegmentWalkEntry cur;
@@ -840,8 +831,6 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
 // the whole segment (times 0 to 1); any other result blocks it (1).
 s32 IsPointPathShortcutBlocked(void* tree, Vec4* from, Vec4* to)
 {
-    // Every count is its own case, as retail compares them: one test (count 1 and the whole
-    // segment), or a switch with only case 1, compiles to other branches.
     ColliderSpan spans[2];
     switch (CollectSegmentSpansInPlaneTree((PlaneNode*)tree, from, to, 2, spans)) {
     case 0:
@@ -915,7 +904,7 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
     start.cost = 0.0f;
     start.parent = 0;
     start.depth = 1;
-    u128 toGoal = Vu0::Sub(Vu0::Q(*(Vec4*)from), Vu0::Q(*(Vec4*)goal));
+    u128 toGoal = Vu0::Sub(Vu0::Q(from->pos), Vu0::Q(goal->pos));
     start.score = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
     if (from != goal) {
         // Expand the cheapest open node: queue each neighbour not reached yet, sorted by score,
@@ -932,8 +921,8 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
                 f32 cost = cur->cost + link->length;
                 node->cost = cost;
                 // The straight distance is measured from the point being expanded, not from the
-                // neighbour, as retail does.
-                u128 hereToGoal = Vu0::Sub(Vu0::Q(*(Vec4*)here), Vu0::Q(*(Vec4*)goal));
+                // neighbour.
+                u128 hereToGoal = Vu0::Sub(Vu0::Q(here->pos), Vu0::Q(goal->pos));
                 node->parent = cur;
                 node->score = cost + Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(hereToGoal, hereToGoal)));
                 node->depth = cur->depth + 1;
@@ -988,9 +977,7 @@ void SimplifyPointPath(void* tree, s32* pathLength, Vec4** path)
     end = path + length;
     kept[0] = path[0];
     count = 1;
-    // Keep a point only when the last kept point cannot see past it to the next one. The step to
-    // the next point is written in both branches, as retail orders it (a shared step after the
-    // test, or a for loop, changes the code).
+    // Keep a point only when the last kept point cannot see past it to the next one.
     while (next < end) {
         if (IsPointPathShortcutBlocked(tree, *lastKept, *next) != 0) {
             keptPoint = *candidate;
@@ -1082,7 +1069,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     PathNode goalNode;
     PathLink goalLinks[3];
     s32 count;
-    PathNode* startPoint = &startNode;     // read through a pointer, as retail does (startNode. differs)
+    PathNode* startPoint = &startNode;
     startNode.pos = startOnGraph;
     startNode.count = 3;
     startNode.links = (PathLink**)AllocateBackMemory(3 * sizeof(PathLink*));
@@ -1098,7 +1085,6 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
     goalNode.pos = goalOnGraph;
     goalNode.count = 0;
     goalNode.links = 0;
-    // One counter for both walks of the goal's corners (retail's t0 in each).
     s32 c;
     for (c = 0; c < 3; c++) {
         PathLink* link = &goalLinks[c];
@@ -1126,9 +1112,7 @@ s32 FindPointGraphPath(PointGraph* graph, Vec4* start, Vec4* goal, s32 maxOut, V
 }
 
 // p, when it is outside every face, moved to the nearest point of the nearest link (each link
-// taken at p's height); otherwise p itself. The weighted sum's operands are formed weight, end,
-// weight, end, the order retail's stores and loads keep (docs/TOOLCHAIN.md, "A weighted sum's
-// operands in insn order").
+// taken at p's height); otherwise p itself.
 void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
 {
     if (FindPointGraphTriangleWithin((PlaneNode*)self->faces, p) != 0) {
@@ -1141,8 +1125,8 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
     GraphPoint** nearest = 0;
     for (s32 i = 0; i < self->outerLinkCount; i++) {
         GraphPoint** link = (GraphPoint**)(self->links + i * GRAPH_LINK_SIZE);
-        Vec4 a = *(Vec4*)link[0];
-        Vec4 b = *(Vec4*)link[1];
+        Vec4 a = link[0]->pos;
+        Vec4 b = link[1]->pos;
         f32 t;
         f32 d;
         a.z = p->z;
@@ -1154,8 +1138,8 @@ void SnapPointToPointGraph(PointGraph* self, Vec4* p, Vec4* out)
             best = d;
         }
     }
-    Vec4* b = (Vec4*)nearest[1];
-    Vec4* a = (Vec4*)nearest[0];
+    Vec4* b = &nearest[1]->pos;
+    Vec4* a = &nearest[0]->pos;
     Vu0::Vec s = Vu0::Vec::Scalar(1.0f - bestT);
     Vu0::Vec pa = Vu0::Vec::Of(*a);
     Vu0::Vec t = Vu0::Vec::Scalar(bestT);
@@ -1174,21 +1158,21 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
     LoadObjectProperties(self, in);
     i = 0;
     self->graph.pointCount = ReadBufferedU16(stream);
-    graph->points = (GraphPoint*)AllocateZeroedFrontMemory(self->graph.pointCount << 5);
+    graph->points = (GraphPoint*)AllocateZeroedFrontMemory(self->graph.pointCount * sizeof(GraphPoint));
     graph->outerLinkCount = ReadBufferedU16(stream);
     graph->linkCount = ReadBufferedU16(stream) + graph->outerLinkCount;
     graph->links = (u8*)AllocateZeroedFrontMemory(graph->linkCount * GRAPH_LINK_SIZE);
     graph->triCount = ReadBufferedU16(stream);
-    graph->tris = (u8*)AllocateZeroedFrontMemory(graph->triCount * 12);
+    graph->tris = (u8*)AllocateZeroedFrontMemory(graph->triCount * sizeof(GraphTri));
     // Each point: its position and its links.
     if (self->graph.pointCount > 0) {
         do {
             GraphPoint* point = &graph->points[i];
             s32 nextPoint = i + 1;
             j = 0;
-            ReadBufferedVector3(stream, point);
+            ReadBufferedVector3(stream, &point->pos);
             point->linkCount = ReadBufferedU8(stream);
-            point->links = (GraphLink**)AllocateFrontMemory((point->linkCount + 1) << 2);
+            point->links = (GraphLink**)AllocateFrontMemory((point->linkCount + 1) * sizeof(GraphLink*));
             if (point->linkCount > 0) {
                 do {
                     point->links[j] = (GraphLink*)(graph->links + ReadBufferedU16(stream) * GRAPH_LINK_SIZE);
@@ -1217,9 +1201,7 @@ void LoadPointGraph(PointGraphObject* self, Stream8A* in)
         }
     }
     // The plane tree: each face's plane and its two sides (-1 none, another face, or a triangle
-    // as -2 - index, tagged with the low bit). The two sides are written out: a helper reading
-    // one side (returning it, from one exit or several) changes the code, as does indexing the
-    // faces as an array (graph->faces[e]).
+    // as -2 - index, tagged with the low bit).
     graph->faceCount = ReadBufferedU16(stream);
     graph->faces = (GraphFace*)AllocateZeroedFrontMemory(graph->faceCount << 5);
     for (s32 e = 0; e < graph->faceCount; e++) {
@@ -1272,20 +1254,16 @@ s32 TestOwnerGraphSpan(PointGraphObject* self, Vec4* from, Vec4* to, s32 max, Co
     return CollectSegmentSpansInPlaneTree((PlaneNode*)self->graph.faces, from, to, max, out);
 }
 
-// A matrix copied whole: the call's arguments are its parameters, substituted as constants.
-static inline void CopyMatrix(Mat3* d, const Mat3* s) { CopyBytes(d, (void*)s, 0x30); }
+// A matrix copied whole.
+static inline void CopyMatrix(Mat3* d, const Mat3* s) { CopyBytes(d, s, sizeof(Mat3)); }
 
 // A step fitted to the graph: the step turned about Z by each of eleven angles in turn (none,
 // then half a radian more to either side each time) and scaled, the span from the position to
 // its end tested against the graph, and the furthest point reached kept (a whole step ends the
 // search). The step becomes the way to that point, divided by the scale.
-// The scale is made a vector where the turned matrix is scaled, after the matrix's call, and
-// again for the division after the loop (Vu0::ScalarMovedReg and Vu0::ScalarMoved, this
-// function's own under AGENTS.md's named exception). loop.c leaves the first in the loop: an
-// asm with a float operand may trap, and a call has been passed. gcse puts the second at the
-// end of the loop's first block, where cse2 makes it a copy of the first: the load before the
-// branch on the test's result (docs/toolchain/loops.md, "An asm kept in its loop"). Retail
-// stores a copy of the scale beside the scaled matrix (0xF0), which nothing reads.
+// The scale is made a vector where the turned matrix is scaled and again for the division after
+// the loop (Vu0::ScalarMovedReg and Vu0::ScalarMoved, this function's own under AGENTS.md's named
+// exception).
 void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* step)
 {
     Mat3 turn;
@@ -1295,7 +1273,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
     f32 best = -1.0f;
     for (u32 i = 0; i < 11; i++) {
         Mat3 scaled;
-        Vec4 weight;
+        Vec4 scaleVector;
         Mat3 rows;
         BuildAxisAngleMatrix(&g_unitZVector, g_turnAngleSearchOrder[i], &turn);
         Vu0::Vec k;
@@ -1304,7 +1282,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
         *(Vu0::Vec*)&rows.r[1] = Vu0::MulX(Vu0::Vec::Of(turn.r[1]), k);
         *(Vu0::Vec*)&rows.r[2] = Vu0::MulX(Vu0::Vec::Of(turn.r[2]), k);
         u128 from = Vu0::Q(*pos);
-        *(Vu0::Vec*)&weight = k;
+        Vu0::Q(scaleVector) = k.q;
         CopyMatrix(&scaled, &rows);
         Vu0::Q(end) = Vu0::Add(from, Vu0::Rotate(scaled, Vu0::Q(*step)));
         if (TestOwnerGraphSpan(self, pos, &end, 1, &span) != 0 && best < span.time[1]) {
@@ -1320,8 +1298,8 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
 // from the first corner, which go through edge1 and edge2.
 static inline f32 DoubleTriangleArea(GraphTri* tri, Vec4& edge1, Vec4& edge2)
 {
-    Vu0::Q(edge1) = Vu0::Sub(Vu0::Vec::Of(*tri->corner[1]), Vu0::Vec::Of(*tri->corner[0])).q;
-    Vu0::Q(edge2) = Vu0::Sub(Vu0::Vec::Of(*tri->corner[2]), Vu0::Vec::Of(*tri->corner[0])).q;
+    Vu0::Q(edge1) = Vu0::Sub(Vu0::Vec::Of(tri->corner[1]->pos), Vu0::Vec::Of(tri->corner[0]->pos)).q;
+    Vu0::Q(edge2) = Vu0::Sub(Vu0::Vec::Of(tri->corner[2]->pos), Vu0::Vec::Of(tri->corner[0]->pos)).q;
     return edge1.x * edge2.y - edge1.y * edge2.x;
 }
 
@@ -1354,11 +1332,11 @@ void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
         v = 1.0f - v;
     }
     Vu0::Vec su = Vu0::Vec::Scalar(u);
-    Vu0::Vec a = Vu0::Vec::Of(*tri->corner[0]);
+    Vu0::Vec a = Vu0::Vec::Of(tri->corner[0]->pos);
     Vu0::Vec sv = Vu0::Vec::Scalar(v);
-    Vu0::Vec b = Vu0::Vec::Of(*tri->corner[1]);
+    Vu0::Vec b = Vu0::Vec::Of(tri->corner[1]->pos);
     Vu0::Vec sw = Vu0::Vec::Scalar(1.0f - u - v);
-    Vu0::Vec c = Vu0::Vec::Of(*tri->corner[2]);
+    Vu0::Vec c = Vu0::Vec::Of(tri->corner[2]->pos);
     Vu0::Q(*out) = Vu0::MulXSum3(a, su, b, sv, c, sw).q;
 }
 
@@ -1380,7 +1358,7 @@ void ClearScreenOwner(s32 owner)
 // Sets the list's link offset to 0x38: the list's nodes are linked through that field.
 void SetTargetVectorListLinkOffset()
 {
-    SetListLinkOffset(&g_targetVectors.list, 0x38);
+    SetListLinkOffset(&g_targetVectors.list, offsetof(TargetVector, link));
 }
 
 // Empties the global target-vector list.
@@ -1445,7 +1423,7 @@ void LoadPointObject(PointObject* self, void* other)
 // Gives back the object's position (at 0x40) converted from its parent's frame to world space.
 void ConvertPositionToWorld(BaseObject* self, Vec4* out)
 {
-    TransformPointBetweenFrames((PlacedObject*)self->parent, 0, (Vec4*)&((TransformObject*)self)->pos, out);
+    TransformPointBetweenFrames((PlacedObject*)self->parent, 0, &((TransformObject*)self)->pos, out);
 }
 
 // Converts the point's position from its old parent's frame into value's and then reparents it.

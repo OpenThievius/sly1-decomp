@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL reads the format string as unsigned bytes (lbu where US has lb)
+// PAL reads the format string as unsigned bytes.
 s32 ParseSignedDecimal(u8* s, s32* out);
 
 // Parses the format conversion starting at the '%' into spec and returns how many characters it
@@ -71,10 +71,8 @@ s32 ParseFormatSpec(u8* at, FormatSpec* spec, s32** va)
                     s32 width = TakeIntArg(va);
                     spec->width = width;
                     if (width < 0) {
-                        // Retail takes the absolute value here; a plain -width compiles differently
-                        width = (width < 0) ? -width : width;
                         spec->left = 1;
-                        spec->width = width;
+                        spec->width = __builtin_abs(width);
                     }
                     advance = 1;
                 } else {

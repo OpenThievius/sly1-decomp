@@ -41,8 +41,9 @@ struct __attribute__((aligned(16))) OnOffCameraBlock {
 
 typedef char check_OnOffCameraBlock[sizeof(OnOffCameraBlock) == 0x90 ? 1 : -1];
 
+// A quadratic's coefficients (constant, linear, square) and an unused fourth float.
 struct __attribute__((aligned(16))) OnOffQuad {
-    u8 d[0x10];
+    f32 coef[4];
 };
 
 struct __attribute__((packed)) OnOffPackedPair {
@@ -64,7 +65,7 @@ struct OnOffObject : PlacedObject {
                             // camera snaps (UpdateOnOffObjectState)
     s32 controllerKindBase; // 0x388: camera controller kind, plus 2
     s32 orbitsPoint;        // 0x38C: nonzero: orbit the point orbitCentre when there is no list
-    s32 frameAngleStepLimit; // 0x390: largest angle step per update (read as a float)
+    f32 frameAngleStepLimit; // 0x390: largest angle step per update
     s32 onOffState;         // 0x394: the current state (0 off, 1 on)
     s32 forcedState;        // 0x398: -1 at construction
     f32 stateChangeTime;    // 0x39C: the game time of the last state change

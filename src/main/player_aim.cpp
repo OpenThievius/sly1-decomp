@@ -50,7 +50,6 @@ struct TwoBlendWeights { f32 first; u8 pad[0xC - 4]; f32 second; };
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 
 // True when an attachment's pose mode gives a pose: neither unset nor the end of the chain.
-// (An inline function with the same test was tried: it adds an instruction to each loop.)
 #define POSE_MODE_GIVES_POSE(mode) ((u8)((mode) - POSE_SOURCE_MODE_UNSET) >= 2)
 
 #define SOUND_CANE_SWING 11     // a cane attack's swing [inference]
@@ -67,7 +66,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define CANE_AIM_LOW_HEIGHT -50.0f
 #define CANE_AIM_HEIGHT_SCALE 0.0090909088f // 1 / 110
 
-// The file's .data, in retail's order.
+// The file's .data.
 f32 g_attackItemDelay = 0.06666667f;
 f32 g_attackADuration = 0.16666667f;
 f32 g_attackBDuration = 0.116666675f;
@@ -95,7 +94,7 @@ void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
     *pos = owner->initialPos;
     *vel = g_zeroVector;
     Attachment* source = self;
-    s32 left = ((ChildPoseSource*)source)->count;
+    s32 left = self->count;
     if (left > 0) {
         source = source->link.next;
         while (source != 0) {
@@ -117,8 +116,8 @@ void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
     }
 }
 
-// The rows of rows, each turned by rotation, returned by value (g++'s named return value):
-// rotation's rows are read once, and each row goes to the result as soon as it is made.
+// The rows of rows, each turned by rotation, returned by value: rotation's rows are read once, and
+// each row goes to the result as soon as it is made.
 static inline Mat3 RotateRowsBy(const Mat3& rotation, const Mat3& rows) return out
 {
     Mat3 turned;
@@ -149,7 +148,7 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outSpi
     owner->desc02()->applyFrameOffsetToPose(owner, outRot, 0);
     ownerRot = *outRot;
     Attachment* source = self;
-    s32 left = ((ChildPoseSource*)source)->count;
+    s32 left = self->count;
     if (left > 0) {
         source = source->link.next;
         while (source != 0) {
@@ -199,8 +198,6 @@ void SetPlayerCaneMode(Player* self, s32 state)
     // Leaving the old mode: let go of a hook or climbable (its sound), or step the walker back to
     // standing after a standing attack.
     switch (self->caneMode) {
-    // (The hook and the climbable share the sound call through a label: a conditional sound id
-    // and two separate calls were tried, and both change the code.)
     case PLAYER_CANE_MODE_HOOK:
         releaseSound = self->boundObject->releaseSound;
         goto playReleaseSound;
@@ -262,8 +259,7 @@ void SetPlayerCaneMode(Player* self, s32 state)
         break;
     }
     case PLAYER_CANE_MODE_ATTACK: {
-        // Each choice jumps into its attack's case below (choosing the mode before the switch was
-        // tried: it changes the code).
+        // Each choice jumps into its attack's case below.
         Vec4 tip;
         self->foundNodeCount = 0;
         self->squarePressTime = -1.0f;
@@ -491,8 +487,7 @@ void HandlePlayerSquareButton(Player* self, PadRecord* pad)
     }
     if (pressed != 0)
         self->squarePressTime = g_gameClock.time;
-    // A recent press starts an attack, from no mode or as the next hit of a combo (an inline
-    // helper for the press test was tried: it compiles to a longer function).
+    // A recent press starts an attack, from no mode or as the next hit of a combo.
     s32 caneMode = self->caneMode;
     if (caneMode == PLAYER_CANE_MODE_NONE) {
         if (mayAttack != 0) {
@@ -599,12 +594,11 @@ void AimPlayerCaneAttackAhead(Player* self, TwoBlendWeights* out, void* blend)
     f32 high;
     if (nearest.found != 0) {
         f32 height = (nearest.dir[2] - CANE_AIM_LOW_HEIGHT) * CANE_AIM_HEIGHT_SCALE;
-        // (The bounds are held in locals: literal bounds in the tests compile longer.)
-        f32 one = 1.0f;
-        f32 zero = 0.0f;
-        if (height < zero) {
-            high = zero;
-        } else if (one < height) {
+        f32 lowest = 0.0f;
+        f32 highest = 1.0f;
+        if (height < lowest) {
+            high = lowest;
+        } else if (highest < height) {
             high = 1.0f;
         } else {
             high = height;

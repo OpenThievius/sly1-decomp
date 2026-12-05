@@ -13,7 +13,6 @@ struct type_info;
 
 void InvokeTerminateHandler(void);
 void DefaultUnexpectedHandler(void);
-s32 ReplaceUnexpectedHandler(s32 value);
 void InvokeUnexpectedHandler(void);
 void* GetThrownObjectAddress(void);
 void* GetActiveExceptionRecord(ExceptionLookupArg* self);

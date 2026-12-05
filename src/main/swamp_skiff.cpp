@@ -87,10 +87,9 @@ struct AgentValueNotice {
 // piranha never takes as AGENT_STATE_HURT).
 #define PIRANHA_STATE_AT_SPAWN_NODE AGENT_STATE_HURT
 
-// The link of a spawn node in the skiff's node lists: SoundStateObject::listNext.
-#define SPAWN_NODE_LINK_OFFSET 0x568
+// The link of a spawn node in the skiff's node lists.
+#define SPAWN_NODE_LINK_OFFSET offsetof(SoundStateObject, listNext)
 
-extern u8 g_swampSkiffFuelCaptionTarget[];
 extern u8 g_aimSwitchPoseSourceMethods[];
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -196,7 +195,7 @@ void LoadObjectGroup(ObjectGroup* self, LoadStream* rd)
     PlacedObject* first;
 
     // The group's frame
-    SetListLinkOffset((ObjectList*)&self->cells, 8);
+    SetListLinkOffset((ObjectList*)&self->cells, offsetof(GroupCell, next));
     ReadBufferedRotation3((BufferedStream*)rd, &self->rot);
     ReadBufferedVector3((BufferedStream*)rd, &self->pos);
     memberCount = ReadBufferedU8((BufferedStream*)rd);
@@ -329,7 +328,7 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
     self->kept = saved;
     GroupList oldCells = self->cells;
     ClearList((ObjectList*)&self->cells);
-    ListFrame unusedFrame;  // retail's frame reserves its stack slot
+    ListFrame unusedFrame;
     GroupCell* oldCell = (GroupCell*)oldCells.first;
     while (oldCell != 0) {
         // The parent's child whose alias is the old cell: the copy of its member
@@ -364,7 +363,7 @@ void InitSwampSkiff(SwampSkiff* self)
 {
     InitSwitchedCollider(self);
     self->lastGroundTime = -10.0f;
-    (*(Quad16*)&self->groundNormal) = *(Quad16*)&g_unitZVector;
+    self->groundNormal = g_unitZVector;
     self->timeLimit = 120.0f;
     self->pushStrength = g_swampSkiffFloorPushStrength;
     self->topSpeed = g_swampSkiffFloorTopSpeed;
@@ -398,7 +397,7 @@ void StartSwampSkiff(SwampSkiff* self)
     InsertAttachment((PlacedObject*)self->poseObject, (Attachment*)self->poseSource);
     ((AimAttachment*)self->poseSource)->hasTarget = 1;
     ((AimAttachment*)self->poseSource)->target = self->restTarget;
-    *(Quad16*)&((AimAttachment*)self->poseSource)->point = *(Quad16*)&g_zeroVector;
+    ((AimAttachment*)self->poseSource)->point = g_zeroVector;
     // Count the piranhas, then gather them into an array of that size
     s32 piranhaCount = GatherObjectsById(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_TRUE_COUNT,
                                          CLASS_PIRANHA_AGENT, 0, 0, 0);
@@ -430,8 +429,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &goal);
     BuildShortestArcRotation(&g_unitZVector, &self->groundNormal, &tilt);
     {
-        // goal = tilt * goal, row by row (the row copies only take retail's stack slots; every
-        // MulRotation* helper of mul_rotation.h compiles differently)
+        // goal = tilt * goal, row by row
         u128 tilt0 = Vu0::Q(tilt.r[0]);
         u128 tilt1 = Vu0::Q(tilt.r[1]);
         u128 tilt2 = Vu0::Q(tilt.r[2]);
@@ -511,7 +509,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
     }
     // The ground normal: the mean of the surface normals under the four probes (a moving
     // surface's moved by its oscillator); a hit steeper than 0.7 keeps the old normal
-    sum = *(Vec4*)&g_zeroVector;
+    sum = g_zeroVector;
     for (i = 0; i < 4; i++) {
         // The colliders in a vertical box around the probe, and the nearest surface in it
         ConvertPositionToWorld((BaseObject*)self->groundProbes[i], &probePos);
@@ -697,7 +695,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         }
     } else {
         ((AimAttachment*)self->poseSource)->target = self->restTarget;
-        *(Quad16*)&((AimAttachment*)self->poseSource)->point = *(Quad16*)&g_zeroVector;
+        ((AimAttachment*)self->poseSource)->point = g_zeroVector;
     }
     GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &stageNow);
     if (stageNow == SWAMP_SKIFF_STAGE_PLAYING) {
@@ -730,7 +728,7 @@ void ShowSwampSkiffDisplays(SwampSkiff* self)
 // play the time becomes the largest float, so it stops trying.
 void SpawnPiranhaAtRandomNode(SwampSkiff* self)
 {
-    ListFrame unusedFrame;  // retail's frame reserves its stack slot
+    ListFrame unusedFrame;
     if (g_gameClock.time < self->nextPiranhaSpawnTime) return;
     // The first piranha not in play
     s32 i = 0;
@@ -779,7 +777,6 @@ void ReleasePiranhaSpawnNode(SwampSkiff* self, Piranha* piranha)
 // Fills the contact's bounce and friction with fixed values; the collider itself is not read.
 void ComputeSwampSkiffContactValue(SwampSkiff* self, BodyContact* out)
 {
-    (void)self;
     out->bounce = g_swampSkiffContactBounce;
     out->friction = g_swampSkiffContactFriction;
 }
@@ -886,7 +883,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
         GetStateWalkerCurrentKey((StateWalker*)rec, &stageKey);
         if (stageKey == SWAMP_SKIFF_STAGE_PLAYING) {
             // The game starts: the captions count the fuel and the torches, the timer runs
-            *(void**)g_swampSkiffFuelCaptionTarget = &self->fuelShots;
+            g_swampSkiffFuelCaption.target = &self->fuelShots;
             g_minigameCountCaption.target = &self->litTorchCount;
             g_minigameCountCaption.limit = &self->torchCount;
             SetWorldActiveFollower(self->world, self);
@@ -894,8 +891,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
             SetTimerLimit(&g_timerElement, 0.0f, (TimerElementFn)EndSwampSkiffOnTimeout);
             StartTimerCounting(&g_timerElement);
         } else {
-            // Won or timed out: the game ends (a single else-if on the range, or on the two
-            // keys, compiles differently)
+            // Won or timed out: the game ends
             if (stageKey < SWAMP_SKIFF_STAGE_PLAYING) {
                 return;
             }
@@ -1076,8 +1072,6 @@ void UpdatePiranhaState(Piranha* self)
 void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req)
 {
     HandleAgentNotification(self, code, (AgentNotification*)req);
-    // (Retail tests "not a contact beginning" first: a switch and an if/else-if on the beginning
-    // both compile differently.)
     if (code != OBJECT_NOTIFY_CONTACT_BEGAN) {
         if (code == OBJECT_NOTIFY_CONTACT_ENDED && req->target == (s32)self) {
             self->noticeValue = 0;
@@ -1148,6 +1142,6 @@ void StartTikiTorch(TikiTorch* self)
     StartPlacedObject(self);
     SwampSkiff* skiff = (SwampSkiff*)FindFirstObjectByIdGathered(self->world, OBJECT_SEARCH_WORLD, CLASS_SWAMP_SKIFF, 0);
     if (skiff != 0) {
-        skiff->torchCount = skiff->torchCount + 1;
+        skiff->torchCount++;
     }
 }

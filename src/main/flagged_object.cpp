@@ -53,11 +53,11 @@ enum FlaggedObjectStateKey {
 // The file's .rodata: the FLT_MAX literal of ResetFlagTable, then the literal of
 // UpdateFlaggedObject.
 
-// The file's .data, in retail's order: the loader's link table of class 0x38, then the flag
-// table (its bitmap and the snapshot SaveFlagTableSnapshot saves, 0x430 bytes in two labels).
+// The file's .data: the loader's link table of class 0x38, then the flag table (its bitmap and
+// the snapshot SaveFlagTableSnapshot saves, 0x430 bytes in two labels).
 u32 g_flaggedObjectLinks[4] = { 2, 0x545, 0x5A8, 0 };
-// Retail has two labels over the one FlagTable (g_flagTableSaved at its 0x210), so it is defined as two
-// byte arrays; the other files declare it as FlagTable.
+// The one FlagTable has a second label at its point (0x210), so it is defined as two byte
+// arrays; the other files declare it as FlagTable.
 u8 g_flagTable[528] = {0};
 u8 g_flagTableSaved[544] = {0};
 
@@ -189,8 +189,7 @@ void InitFlaggedObject(FlaggedObject* self)
     InitCollider(self);
     self->flagIndex = TakeFlagTableIndex((FlagTable*)g_flagTable);
     self->childId = -1;
-    World* world = self->world;
-    self->ordinal = world->flaggedObjectCount++;
+    self->ordinal = self->world->flaggedObjectCount++;
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
@@ -205,13 +204,11 @@ void CollectChildLists(FlaggedObject* self, BufferedStream* stream)
     // Sort the children: trigger shapes (kind 0x7B) into the B list, animations (kind 0x83)
     // into the A list
     ScopedListFrame frame(&self->children);
-    // a field access here changes retail's code
-    void* head = *(void**)((u8*)self + 0x34);
+    void* head = *(void**)&self->children;
     frame.cursor = (void*)((s32)head + frame.next_off);
     void* node = head;
     if (node != 0) {
         do {
-            // Written with a goto: a flag, or a Resolve call in each branch, both change the code
             if (IsObjectOfKind((BaseObject*)node, CLASS_FLAG_SHAPE_OBJECT)) {
                 self->objsB[self->countB++] = node;
             } else {

@@ -5,12 +5,8 @@
 // sliding in or shown, both sliding out, or the other sliding out while this one is shown.
 s32 AreScreenElementsTogether(PalScreenElement* self, PalScreenElement* other)
 {
-    s32 together = 0;
     s32 mode = self->mode;
-    if ((IsArrivingOrShown(mode) && IsArrivingOrShown(other->mode))
+    return (IsArrivingOrShown(mode) && IsArrivingOrShown(other->mode))
         || (mode == SCREEN_ELEMENT_MODE_SLIDING_OUT && other->mode == SCREEN_ELEMENT_MODE_SLIDING_OUT)
-        || (other->mode == SCREEN_ELEMENT_MODE_SLIDING_OUT && mode == SCREEN_ELEMENT_MODE_SHOWN)) {
-        together = 1;
-    }
-    return together;
+        || (other->mode == SCREEN_ELEMENT_MODE_SLIDING_OUT && mode == SCREEN_ELEMENT_MODE_SHOWN);
 }

@@ -13,32 +13,26 @@ void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
 
 void UpdateCounterCaption(PalCounterCaption* self)
 {
-    PalTextReader reader;
-    f32 counted;
-    s32 whole;
-    s32 target;
-    s32* targetPtr;
-
     UpdateScreenElementSlide(self);
-    targetPtr = self->target;
+    s32* target = self->target;
     // Count the shown value toward the target at the rate, carrying the fraction between frames
-    if (self->shown == *targetPtr) {
+    if (self->shown == *target) {
         return;
     }
     if (self->shown >= 0) {
-        counted = D_eu_00262B60 * self->rate + self->fraction;
-        whole = (s32)counted;
+        f32 counted = D_eu_00262B60 * self->rate + self->fraction;
+        s32 whole = (s32)counted;
         self->fraction = counted - (f32)whole;
-        target = *self->target;
-        if (target < self->shown) {
+        s32 goal = *self->target;
+        if (goal < self->shown) {
             s32 down = self->shown - whole;
-            self->shown = target < down ? down : target;
+            self->shown = goal < down ? down : goal;
         } else {
             s32 up = self->shown + whole;
-            self->shown = up < target ? up : target;
+            self->shown = up < goal ? up : goal;
         }
     } else {
-        self->shown = *targetPtr;
+        self->shown = *target;
     }
     // Arrived: call the done callback once, then rebuild the text and size
     if (self->shown == *self->target && self->onDone != 0) {
@@ -49,7 +43,8 @@ void UpdateCounterCaption(PalCounterCaption* self)
     FormatCounterCaption(self);
     if (self->text[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
-        InitWideTextReader(&reader, &self->text[0], self->font, 0);
+        PalTextReader reader;
+        InitWideTextReader(&reader, self->text, self->font, 0);
         f32 width = SumTextWidth(&reader);
         f32 height = (f32)self->font->height * self->font->sy;
         SetScreenElementSize(self, width, height);

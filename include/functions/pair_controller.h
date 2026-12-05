@@ -45,7 +45,7 @@ s32 IsWalkerColliderCameraFree(void);
 void InitPairController(PairController* self);
 void SetPairControllerFirstTemplateId(PairController* self, s32 id);
 void SetPairControllerSecondTemplateId(PairController* self, s32 id);
-void SetPairControllerHostId(u8* self, s32 id);
+void SetPairControllerHostId(PairController* self, s32 id);
 void SetPairControllerExtraId(PairController* self, s32 id);
 void AppendPairControllerId(PairController* self, s32 id);
 s32 GetCurrentEntryVariant(void);

@@ -2,7 +2,7 @@
 // The path-speed collider (class 0x24, under 0x21), 0x182470 to 0x182C18 (its .data from
 // 0x264230): its set-up, start, update and per-frame motion, and BuildPathSpeedProfile, the
 // travel-time table its motion steps through. Its end is base_object.cpp's proved start; its
-// start is not proved by retail, only by the change of role from mode_walker.cpp's mode walker
+// start is not proved by the binary, only by the change of role from mode_walker.cpp's mode walker
 // (class 0x1A) and its sprite element: none of these functions reads the other side's .data,
 // which follows the code's order (this file's from g_pathSpeedColliderLinks, its link table), and neither
 // side has .rodata here, so the cut could lie from 0x1821B0 to 0x182470. The name is ours,
@@ -56,11 +56,11 @@
 // The curve table's key storage, 0xC00 bytes (up to 128 keys).
 #define PATH_SPEED_CURVE_BYTES 0xC00
 
-// The file's .data, 0x264230 to 0x264260, in retail's order.
+// The file's .data, 0x264230 to 0x264260.
 ObjectLink g_pathSpeedColliderLinks[2] = { { 0, 0x36B, 0x6C4 }, { 0x20, 0x36C, 0x6EC } };
 f32 g_pathSpeedColliderNearEndLevel = 2.5f;
 f32 g_pathSpeedColliderHitRange = 300.0f;
-f32 g_pathSpeedColliderRotationRamp[4] = { 20.0f, 0.0f, 0.5f, 0.0f };
+RampProfile g_pathSpeedColliderRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
 
 // Initialises a path-speed collider (class slot 0): the player-flagged collider's defaults, then
 // its level limit 10, level rate 1 and the speed ramp toward the path's end (top speed 1000, end
@@ -70,10 +70,10 @@ void InitPathSpeedCollider(PathSpeedCollider* self)
     InitPlayerFlaggedCollider(self);
     self->levelLimit = 10.0f;
     self->levelRate = 1.0f;
-    self->rampMaxAccel = 3000.0f;
-    self->rampMaxSpeed = 1000.0f;
-    self->rampEndSpeed = 0;
-    self->rampTime = 0.5f;
+    self->ramp.maxAccel = 3000.0f;
+    self->ramp.maxSpeed = 1000.0f;
+    self->ramp.endSpeed = 0.0f;
+    self->ramp.rampTime = 0.5f;
 }
 
 // Starts a path-speed collider: starts it as a masked collider, resolves its links, creates its
@@ -97,7 +97,7 @@ void StartPathSpeedCollider(PathSpeedCollider* self)
 void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
 {
     SwitchedCollider* target;
-    u8 hit[0x10];
+    HitRequest hit;
     s32 key;
     UpdateMaskedCollider(self, dt);
     if (self->curveTable != 0) {
@@ -130,8 +130,8 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
         // Done: hit the player (a burn in one level, else a knockback), tell the message target,
         // leave and raise event 2.
         if (done) {
-            InitHitRequest((HitRequest*)hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == PATH_SPEED_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
-            target->desc05()->applyHit(target, hit);
+            InitHitRequest(&hit, LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex) == PATH_SPEED_BURN_LEVEL ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
+            target->desc05()->applyHit(target, &hit);
             SendEmptyMessage((MemberObject*)self->messageTarget);
             self->desc->removeFromParent(self);
             TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, 0);
@@ -161,23 +161,23 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
         // The distance along the path and the speed for the current level, as a point and a
         // velocity in the world.
         self->curveTable->vt->eval(self->curveTable, self, self->level, self->levelRate, 0, &distance, &speed);
-        PathCurve* curve = ((PathCurveObject*)self->path)->curve;
+        PathCurve* curve = self->path->curve;
         void (*sample)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtLength;
         if (sample) {
             sample(curve, distance, &pos, &dir);
         }
         u128 speedVector = Vu0::FromFloatAt(speed);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), speedVector);
-        void* pathParent = ((PathCurveObject*)self->path)->parent;
+        PlacedObject* pathParent = (PlacedObject*)self->path->parent;
         Vu0::Set(upHint, speedVector);
-        TransformStateToAncestorFrame((PlacedObject*)pathParent, 0, &pos, 0, &vel, 0);
+        TransformStateToAncestorFrame(pathParent, 0, &pos, 0, &vel, 0);
         // Face the velocity, banked by the acceleration against gravity.
         Vu0::Set(upHint, Vu0::MulXSum(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f),
                                       Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity)), Vu0::Scalar(1.0f / dt)));
         BuildBasisFromXAndZHint(&vel, &upHint, &basis);
         self->pos = pos;
         self->velocity = vel;
-        ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_pathSpeedColliderRotationRamp, dt, &self->rot, &self->angularVelocity);
+        ApproachRotationWithRamp(&self->rot, &basis, &g_pathSpeedColliderRotationRamp, dt, &self->rot, &self->angularVelocity);
     }
     // Move the placed children with it, then let the class rebuild the frame.
     ScopedListFrame frame(&self->children);
@@ -219,7 +219,7 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 d
     s32 nodeCount = curve->count;
     TangentWeightKey* keys = self->curveTable->keys;
     self->curveTable->count = nodeCount;
-    f32* speeds = (f32*)AllocateBackMemory(nodeCount << 2);
+    f32* speeds = (f32*)AllocateBackMemory(nodeCount * sizeof(f32));
     // At each node, the top speed the curve's bend allows (sharper is slower: a chord across the
     // node shortens), and no more than a ramp toward the end allows.
     for (i = 0; i < nodeCount; i++) {
@@ -230,8 +230,8 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 d
             }
         }
         f32 chord = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(before), Vu0::Q(after))));
-        speeds[i] = Fpu::Sqrt(self->rampMaxAccel / chord);
-        ApproachValueWithRamp(curve->lengths[i], totalLength + 100.0f, 0.0f, (RampProfile*)&self->rampMaxSpeed, &rampSpeed);
+        speeds[i] = Fpu::Sqrt(self->ramp.maxAccel / chord);
+        ApproachValueWithRamp(curve->lengths[i], totalLength + 100.0f, 0.0f, &self->ramp, &rampSpeed);
         speeds[i] = rampSpeed <? speeds[i];
     }
     // A key per node: the time to reach it at those speeds (trapezoids: distance over the mean

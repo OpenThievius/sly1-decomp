@@ -10,7 +10,6 @@ void SetBinocucomState(PalBinocucomScreen* self, s32 mode);
 void InitTextReaderFromTextTable(PalTextReader* out, s32 id, Font* font, s32 zero);
 f32 SumTextWidth(PalTextReader* reader);
 
-
 void SetupBinocucomScreen(PalBinocucomScreen* self)
 {
     // The compass's smaller clone of the font, drawn only inside the compass's window, the text's
@@ -72,7 +71,7 @@ void SetupBinocucomScreen(PalBinocucomScreen* self)
     // The bottom band: from the screen's bottom up to the bottom edge (its ends at y 256.6).
     AddGifXyzfNoDrawEntry(&gs, ScreenToGs::X(0.0f), PalScreenToGs::Y(PAL_SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
     AddGifXyzfNoDrawEntry(&gs, ScreenToGs::X(0.0f), PalScreenToGs::Y(256.61017f), GS_DEPTH_NEAREST, 0);
-    u = 1.0f / 24.0f;
+    u = stepWidth;
     for (i = 1; i < 24; i++) {
         f32 x = u * SCREEN_WIDTH;
         f32 y = EvaluateNotchedEdge(&g_binocucomBottomEdge, i);

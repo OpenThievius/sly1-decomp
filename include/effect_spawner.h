@@ -78,7 +78,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     u8 pad1EC[0x1F0 - 0x1EC];
     union {
         f32 radius;         // 0x1F0: kind 24's radius, the effect's own (RandomizeEffectSpin); 25 by default (SetSpawnRecordKind)
-        s32 kindFlag;       // 0x1F0: kinds 19 and 23: the effect's i124 (CopyEffectSourceIds, PlaceEffectAtSource)
+        s32 kindFlag;       // 0x1F0: kinds 19 and 23: the effect's facesCamera or strikes (CopyEffectSourceIds, PlaceEffectAtSource)
         s32 targetId;       // 0x1F0: kind 27: the id of the object it sends messages to (ResolveEffectTarget); -1 by default
     };
     union {
@@ -116,8 +116,8 @@ struct EffectSpawner : PlacedObject {
     s32 triggered;          // 0x308: set, a burst spawner starts stopped and stops again after each burst, so it bursts once per ResumeEffectSpawner
     s32 id30C;              // 0x30C
     s32 sharedId;           // 0x310: -1 at setup
-    u8 list314[0x10];       // 0x314: initialised with SetListLinkOffset
-    u8 pad324[0x328 - 0x324];
+    ObjectList feeders;     // 0x314: the spawners that feed this shared one (StartEffectSpawner), linked through feederLink
+    EffectSpawner* feederLink[2]; // 0x320: this spawner's link in a shared spawner's feeder list: next, previous
     f32 rate;               // 0x328: a random delay (StartEffectSpawner)
     f32 rateInterval;       // 0x32C
     f32 nextRateTime;       // 0x330

@@ -9,6 +9,9 @@ s32 ReduceByHalfPi(f32 x, f32* parts);
 f32 CosineKernel(f32 x, f32 y);
 f32 SineKernel(s32 hasTail, f32 x, f32 y);
 
+/* Just under pi/4: below it the kernels take the angle as it is. */
+#define TRIG_UNREDUCED_LIMIT_BITS 0x3F490FD8
+
 static const f32 g_one = 1.0f;
 
 /* Cosine of a float in radians: reduces by multiples of pi/2 (ReduceByHalfPi) and picks the
@@ -20,13 +23,13 @@ f32 Cosine(f32 x)
     s32 magnitude;
 
     FLOAT_TO_BITS(magnitude, x);
-    magnitude = magnitude & 0x7fffffff;
+    magnitude = magnitude & FLOAT_ABS_MASK;
 
     /* |x| up to about pi/4 needs no reduction; infinity and NaN give NaN. */
-    if (magnitude <= 0x3F490FD8) {
+    if (magnitude <= TRIG_UNREDUCED_LIMIT_BITS) {
         return CosineKernel(x, 0.0f);
     }
-    if (magnitude > 0x7F7FFFFF) {
+    if (magnitude > FLOAT_MAX_BITS) {
         return x - x;
     }
     quadrant = ReduceByHalfPi(x, parts);

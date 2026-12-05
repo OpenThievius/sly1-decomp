@@ -37,14 +37,8 @@ ASM_FUNC(func_001F6EF0);
 s32 CopyKernelWords(s32* dst, const s32* src, u32 bytes)
 {
     u32 wordCount = bytes >> 2;
-    u32 copied = 0;
-    if (wordCount != 0) {
-        do {
-            s32 word = *src;
-            copied++;
-            src++;
-            *dst++ = word;
-        } while (copied < wordCount);
+    for (u32 copied = 0; copied < wordCount; copied++) {
+        *dst++ = *src++;
     }
     return 0;
 }

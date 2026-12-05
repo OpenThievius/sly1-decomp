@@ -2,10 +2,9 @@
 #include "pal_screen_element.h"
 // PAL's DrawLetterboxElement: the two black bands, their height the element's blend (0x54C) times
 // PAL_LETTERBOX_HEIGHT, on PAL's 512-line screen.
-extern u8 D_eu_00263590[];
 void DrawLetterboxElement(PalScreenElement* self)
 {
-    PacketWriter* gs = (PacketWriter*)D_eu_00263590;
+    PacketWriter* gs = &g_gsPacketWriter;
     f32 barHeight = self->blend * PAL_LETTERBOX_HEIGHT;
     f32 bottomBarTop = PAL_SCREEN_HEIGHT - barHeight;
     BeginGifTag(gs, GS_PRIM_SPRITE, 7,

@@ -10,8 +10,7 @@ s32 FlushMovieToIpu(void* decoder, void* message, MoviePlayer* self)
         if (result == PAL_MOVIE_FEED_END) {
             u8 zero[MOVIE_IPU_PADDING];
             FillMemory(zero, 0, MOVIE_IPU_PADDING);
-            s32 filled = self->videoRing.filled;
-            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (filled % 32), zero);
+            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (self->videoRing.filled % 32), zero);
             break;
         }
         if (result == PAL_MOVIE_FEED_RINGS_FULL) {

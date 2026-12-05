@@ -25,18 +25,18 @@ void DrawFontGlyphTurned(Font* self, u16 key, u32 color, PacketWriter* writer, f
             s32 uploaded = AddFontImagesToFrame(self, writer);
             BeginGifTag(writer, 6, 1, GIF_REG_AD);
             if (uploaded != 0) {
-                AddGifRegisterWrite(writer, GS_TEXFLUSH, (u64)0);
+                AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
             }
             u64 test = FONT_DEFAULT_TEST;
             if (self->useTestWord != 0) {
                 test = self->testWord;
             }
-            AddGifRegisterWrite(writer, GS_TEST_1, (u64)test);
-            AddGifRegisterWrite(writer, GS_ALPHA_1, (u64)GS_ALPHA_NORMAL);
-            AddGifRegisterWrite(writer, GS_TEX0_1, (u64)self->texWordU);
-            AddGifRegisterWrite(writer, GS_TEX1_1, (u64)FONT_TEX1);
-            AddGifRegisterWrite(writer, GS_CLAMP_1, (u64)FONT_CLAMP);
-            AddGifRegisterWrite(writer, GS_PRIM, (u64)FONT_STRIP_PRIM);
+            AddGifRegisterWrite(writer, GS_TEST_1, test);
+            AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
+            AddGifRegisterWrite(writer, GS_TEX0_1, self->texWordU);
+            AddGifRegisterWrite(writer, GS_TEX1_1, FONT_TEX1);
+            AddGifRegisterWrite(writer, GS_CLAMP_1, FONT_CLAMP);
+            AddGifRegisterWrite(writer, GS_PRIM, FONT_STRIP_PRIM);
             // The four corners: the glyph's width runs up the screen from its bottom, its height
             // across
             BeginGifRegListTag(writer, 9, FONT_STRIP_REGS);

@@ -4,7 +4,6 @@ extern s32 D_eu_0025D6B8;
 
 s32 LoadSoundBankAtLocation(s32 location, s32 word1)
 {
-    s32 discBusy;
     s32 callResult;
     s32 result;
 
@@ -16,8 +15,7 @@ s32 LoadSoundBankAtLocation(s32 location, s32 word1)
         }
         return 0;
     }
-    discBusy = SyncDiscRead(1);
-    if (discBusy == 1) {
+    if (SyncDiscRead(1) == 1) {
         if (D_eu_0025D6B8 == 0) {
             PrintFormatted(g_bankLoadCdBusyMessage);
         }

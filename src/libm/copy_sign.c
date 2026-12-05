@@ -12,6 +12,6 @@ f32 CopySign(f32 x, f32 y)
 
     FLOAT_TO_BITS(xBits, x);
     FLOAT_TO_BITS(yBits, y);
-    BITS_TO_FLOAT(x, (xBits & 0x7FFFFFFF) | (yBits & 0x80000000));
+    BITS_TO_FLOAT(x, (xBits & FLOAT_ABS_MASK) | (yBits & FLOAT_SIGN_BIT));
     return x;
 }

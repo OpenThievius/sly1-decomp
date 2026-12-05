@@ -5,7 +5,7 @@
 // episode at most, and Murray's walkers always stand at Bentley's choice.
 void SetupCurrentObjectChoices(CurrentPlacedObject* self)
 {
-    // The walkers of the slots that have a state graph.
+    // The walkers of the slots that have a state graph
     if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, 0, -1, 0);
     if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, 0, -1, 0);
     if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, 0, -1, 0);

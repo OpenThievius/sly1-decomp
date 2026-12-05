@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The combined blend animations, 0x138FF0 to 0x139B70 (no .rodata, .data or .bss of its own):
 // LoopOverMinCountNoOp, BuildCombinedBlendAnimation and the duration, weight and range helpers
-// it uses, and SetBlendEntryRecordFlag. The edges are not proved by retail, only by the change
-// of role: the world's contact pairs end before it (world_contacts.cpp) and the alpha state
-// packets and world-listed objects begin after it (world_listed_object.cpp); none of these
-// functions reads .rodata or .data of either side, so the cut before could lie from 0x138F28 to
-// 0x139038 and the one after from 0x139B38 to 0x139B70. The name is ours, after its role.
+// it uses, and SetBlendEntryRecordFlag. Its edges follow the change of role: the world's contact
+// pairs end before it (world_contacts.cpp) and the alpha state packets and world-listed objects
+// begin after it (world_listed_object.cpp).
 #include "common.h"
 #include "asm_func.h"
 #include "list_iter.h"
@@ -106,8 +104,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, u8* ite
         for (s32 j = 0; j < item->src->trackCount; j++) {
             AnimationTrack* source = &item->src->tracks[j];
             if (source->pos == 0 && source->rot == 0 && source->weight == 0 && source->morph == 0) continue;
-            // The combined track of the same target, or a new one. (A break with a test after
-            // the loop, and an inline find-or-add helper, both change the loop's code.)
+            // The combined track of the same target, or a new one.
             AnimationTrack* combined;
             for (s32 m = 0; m < usedTracks; m++) {
                 combined = &scratchTracks[m];
@@ -208,9 +205,7 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 pairOffset, s32 
         BlendTimeScale* pair = (BlendTimeScale*)((u8*)item + pairOffset);
         BlendTimeScale* firstPair = pair;
         s32 remaining;
-        s32 pairBytes = markerCount * sizeof(BlendTimeScale);
-        // Each marker's time in the item's clip. (Both loops are counted down inside a guard:
-        // an indexed for loop and a counted-down for loop each change their code.)
+        // Each marker's time in the item's clip.
         if (markerCount > 0) {
             s32* marker = markers;
             remaining = markerCount;
@@ -223,7 +218,7 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 pairOffset, s32 
         }
         // Each pair's length runs to the next marker's time, the last one's round the clip's end.
         pair = firstPair;
-        BlendTimeScale* previous = (BlendTimeScale*)((u8*)pair + (pairBytes - sizeof(BlendTimeScale)));
+        BlendTimeScale* previous = pair + (markerCount - 1);
         if (markerCount > 0) {
             remaining = markerCount;
             do {
@@ -247,7 +242,6 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* items, s32 pairOffset, s32 
 // total. SetBlendItemWeights runs it for each key sequence when the weights change.
 void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, s32 pairCount, BlendTimeScale* pairs, void* out)
 {
-    BlendTimeScale* keys = pairs;
     f32* duration = (f32*)out;
     f32 total = 0.0f;
     s32 itemIndex;
@@ -269,14 +263,14 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, 
     }
     // Each key's length: the items' lengths for it, by weight.
     for (keyIndex = 0; keyIndex < pairCount; keyIndex++) {
-        keys[keyIndex].b = 0.0f;
+        pairs[keyIndex].b = 0.0f;
         for (itemIndex = 0; itemIndex < count; itemIndex++) {
             item = (BlendEntry*)((u8*)items + itemIndex * stride);
             if (item->sub != 0) {
-                keys[keyIndex].b += ((BlendTimeScale*)((u8*)item + pairOffset))[keyIndex].b * item->weight;
+                pairs[keyIndex].b += ((BlendTimeScale*)((u8*)item + pairOffset))[keyIndex].b * item->weight;
             }
         }
-        total += keys[keyIndex].b;
+        total += pairs[keyIndex].b;
     }
     // The blend's phase (a fraction of a cycle): the weighted clips' phases at the first key
     // averaged, each taken within half a cycle of the first.
@@ -302,13 +296,13 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 pairOffset, 
             }
         }
     }
-    // The keys' starts follow on from that phase, round the total.
-    keys[0].a = WrapModulo(phase, 1.0f) * total;
+    // The pairs' starts follow on from that phase, round the total.
+    pairs[0].a = WrapModulo(phase, 1.0f) * total;
     for (keyIndex = 1; keyIndex < pairCount; keyIndex++) {
-        f32 start = keys[keyIndex - 1].a + keys[keyIndex - 1].b;
-        keys[keyIndex].a = start;
+        f32 start = pairs[keyIndex - 1].a + pairs[keyIndex - 1].b;
+        pairs[keyIndex].a = start;
         if (total <= start) {
-            keys[keyIndex].a = start - total;
+            pairs[keyIndex].a = start - total;
         }
     }
     if (duration != 0) {
@@ -351,9 +345,8 @@ void SetBlendItemWeights(RuntimeAnimation* self, s32 stride, s32 itemCount, void
 {
     AnimationPlayer* player = *(AnimationPlayer**)self->players;
     s32 i;
-    s32 count;
     BlendSequence* sequence;
-    ListFrame frame; // unused: retail's frame has room for one (0x80 bytes, not 0x70)
+    ListFrame frame;
 
     // The players' times as phases of the old duration, then back to times of the new one.
     while (player != 0) {
@@ -361,7 +354,7 @@ void SetBlendItemWeights(RuntimeAnimation* self, s32 stride, s32 itemCount, void
         player = player->animNext;
     }
     CopyMemory(self->itemWeights, items, itemCount * stride);
-    count = self->sequenceCount;
+    s32 count = self->sequenceCount;
     if (count == 0) {
         ComputeBlendedDuration(stride, itemCount, items, 0, 0, 0, &self->length);
     } else {

@@ -22,6 +22,9 @@ struct LevelInfo {
 
 typedef char check_LevelInfo[sizeof(LevelInfo) == 0x2C ? 1 : -1];
 
-extern const LevelInfo g_levelInfos[];   // global_tables.cpp: 46 entries
+// The levels of g_levelInfos.
+#define LEVEL_INFO_COUNT 46
+
+extern const LevelInfo g_levelInfos[];   // global_tables.cpp: LEVEL_INFO_COUNT entries
 
 #endif

@@ -5,9 +5,8 @@
 // at 0x518 to 0x570 (US 0x208 to 0x260, PalMovieSelector); the alignment flags are (0, 1) and
 // PAL's third flag (SetTextLayoutVerticalPlacement) is cleared; the layout's alignment words are
 // at +0x18 and +0x1C (the word PAL's layout adds); the default title is text 0xAC
-// (GetTextTableEntry), drawn through a text reader (InitWideTextReader, DrawWrappedAlignedText)
-// whose 0xC0-byte buffer is declared after the colour's block; the cells go through
-// DrawFontString; the line goes through PalScreenToGs.
+// (GetTextTableEntry), drawn through a text reader (InitWideTextReader, DrawWrappedAlignedText);
+// the cells go through DrawFontString; the line goes through PalScreenToGs.
 const char* GetTextTableEntry(s32 id);
 void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip, PacketWriter *s);
 
@@ -32,7 +31,7 @@ void DrawMovieSelector(PalMovieSelector* self)
         layout.SetHorizontalAlign(0);
         layout.SetVerticalAlign(1);
         layout.SetVerticalPlacement(0);
-        // The frame, its colour faded for the draw and then put back (written out, as US).
+        // The frame, its colour faded for the draw and then put back.
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             slot = *(S32P*)&frame->color;
@@ -50,10 +49,10 @@ void DrawMovieSelector(PalMovieSelector* self)
     InitWideTextReader(&reader, title, self->font, 0);
     PalCaptionLayout* textLayout = &layout;
     textLayout->Draw(&reader, 0, &g_gsPacketWriter);
-    f32 columnGap = 18.0f;
-    f32 rowGap = 12.0f;
+    f32 columnGap = MOVIE_GRID_COLUMN_GAP;
+    f32 rowGap = MOVIE_GRID_ROW_GAP;
     Font* cellFont = GetFontById(4);
-    PushUniformFontScale(cellFont, 1.3f);
+    PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);
     f32 cellWidth = cellFont->Width('_');
     f32 cellHeight = (f32)cellFont->height * cellFont->sy;
     f32 firstRowY = self->y + (f32)self->font->height * self->font->sy + rowGap + cellHeight * half;
@@ -75,7 +74,7 @@ void DrawMovieSelector(PalMovieSelector* self)
             f32 factor = 1.0f;
             if (movie == self->cursor)
                 factor = (factor - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + factor;
-            f32 scale = self->blend * (factor * 1.3f);
+            f32 scale = self->blend * (factor * MOVIE_CELL_SCALE);
             PushFontScale(cellFont, scale, scale);
             DrawFontString(cellFont, letter, (TextBoxLayout*)&layout, 0, &g_gsPacketWriter);
             PopFontScale(cellFont);

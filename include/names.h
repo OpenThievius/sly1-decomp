@@ -532,6 +532,7 @@
 #define g_emptyPathPrefix                                 D_00249E38
 #define g_defaultChickenHuntParams                        D_00249F00
 #define g_packetWriterVtable                              D_0024A0E0
+#define g_cyclerNoLandingDistance                         D_0024A218
 #define g_fontMethods                                     D_0024A220
 #define g_levelNameSplash                                 D_0024A2D0
 #define g_levelNameParisFrance                            D_0024A2D8
@@ -913,6 +914,7 @@
 #define g_currentLevel                                    D_002623C8
 #define g_previousEpisodeIndex                            D_002623CC
 #define g_missingLevelName                                D_002623D0
+#define g_activeStateTriggerCounter                       D_002623D8
 #define g_timerRateExponent                               D_002623DC
 #define g_defaultModelColor                               D_002623E0
 #define g_morphStmasks                                    D_002623E8
@@ -1200,6 +1202,7 @@
 #define g_muggshotBossShotHeight                          D_00264A34
 #define g_muggshotBossShotRaise                           D_00264A38
 #define g_memoryCard                                      D_00264A40
+#define g_showSaveAndQuit                                 D_00269984
 #define g_resumePromptSource                              D_00269988
 #define g_cardSlotInAction                                D_0026998C
 #define g_backgroundJob                                   D_00269990
@@ -1310,11 +1313,15 @@
 #define g_objectGathererStartLinks                        D_0026ABA0
 #define g_gathererTurnRamp                                D_0026ABB0
 #define g_gathererApproachCurve                           D_0026ABC0
+#define g_aimBlendGridMarkers                             D_0026ABD0
+#define g_aimBlendGridPairCounts                          D_0026ABD8
+#define g_aimBlendGridPairOffsets                         D_0026ABE0
 #define g_projectionScale                                 D_0026ABF0
 #define g_projectionOffset                                D_0026AC00
-#define g_nextDeferredRequest                             D_0026AC10
+#define g_deferredQueue                                   D_0026AC10
 #define g_projectionExtraConstants                        D_0026AC20
 #define g_groupMarkers                                    D_0026AC30
+#define g_defaultEffectAlphaCurve                         D_0026B530
 #define g_attachedHitDuration                             D_0026B540
 #define g_attachedHitBlend                                D_0026B544
 #define g_attachedHitBriefScale                           D_0026B548
@@ -1405,6 +1412,8 @@
 #define g_pauseMenuElement                                D_0026FF68
 #define g_binocucomScreen                                 D_002701F8
 #define g_displayMode                                     D_00270458
+#define g_cameraLookAtObject                              D_002704F4
+#define g_cameraLookAtZoomFraction                        D_002704F8
 #define g_activeStepSequence                              D_0027051C
 #define g_spinningSpriteElement                           D_00270650
 #define g_modeWalkerScreenPoint                           D_002708C0
@@ -1505,10 +1514,14 @@
 #define g_hitCountColliderLinks                           D_002749B0
 #define g_hitCountCollectTotal                            D_00274A40
 #define g_hitCountHitRadius                               D_00274A44
+#define g_hitCountStepScaleCurve                          D_00274A50
 #define g_hitCountRotationRamp                            D_00274A60
+#define g_hitCountAlertFadeCurve                          D_00274A70
+#define g_hitCountAlertPulseCurve                         D_00274A80
 #define g_hitCountStickSpeedScale                         D_00274A90
 #define g_hitCountMinSpeedLimit                           D_00274A98
 #define g_hitCountAccelLimit                              D_00274A9C
+#define g_hitCountMinStickGain                            D_00274AA0
 #define g_hitCountTurnRamp                                D_00274AA8
 #define g_hitCountPushSpeed                               D_00274AB4
 #define g_hitCountItemSpeedRange                          D_00274AB8
@@ -1632,12 +1645,15 @@
 #define g_countedColliderLinkIds                          D_00274F90
 #define g_playerBlendDeltaIdsA                            D_00274FA0
 #define g_playerBlendDeltaIdsB                            D_00274FA8
+#define g_sixBlendKeyCounts                               D_00274FB0
+#define g_sixBlendKeyOffsets                              D_00274FB8
 #define g_playerRingAnchors                               D_00274FC0
 #define g_requestSteerProfile                             D_00275020
 #define g_requestTurnAwayRamp                             D_00275030
 #define g_requestDropVelocity                             D_00275040
 #define g_requestLandingVolumeCurve                       D_00275050
 #define g_requestLandingVolumeRange                       D_00275060
+#define g_hurtLandingSoundPitch                           D_00275068
 #define g_hullAngleStep                                   D_0027506C
 #define g_ringSevenPoints                                 D_00275070
 #define g_ringSeventeenPoints                             D_002750A8
@@ -1666,7 +1682,8 @@
 #define g_maxAccelCurve                                   D_00275220
 #define g_maxAccelRange                                   D_00275230
 #define g_nitroEffectFadeCurve                            D_00275240
-#define g_pathFollowerInitV620                            D_00275290
+#define g_pathFollowerDefaultBlendEnds                    D_00275250
+#define g_pathFollowerDefaultPaceBlendCurve               D_00275290
 #define g_pathFollowerLinks                               D_002752A0
 #define g_uprightSteerDelay                               D_00275390
 #define g_uprightRampTime                                 D_00275394
@@ -1758,6 +1775,7 @@
 #define g_reachRange                                      D_002757F0
 #define g_tintLeanCurve                                   D_00275800
 #define g_leanTiltFactor                                  D_00275810
+#define g_tintPartLeanCurve                               D_00275820
 #define g_tintBodyLeanFactor                              D_00275830
 #define g_tintSpeedInfluenceCurve                         D_00275840
 #define g_tintStickInfluenceCurve                         D_00275850
@@ -1773,6 +1791,8 @@
 #define g_tintBodyPushSpeed                               D_002758A4
 #define g_tintBodyPushLift                                D_002758A8
 #define g_tintBodySpinSpeed                               D_002758AC
+#define g_tintGripScale                                   D_002758B0
+#define g_tintGripCurve                                   D_002758C0
 #define g_aimSpotList                                     D_002758D0
 #define g_commentaryFrameStyle                            D_002758E0
 #define g_bestTimeText                                    D_00275900
@@ -1849,6 +1869,7 @@
 #define g_pendingWarpEntryAtEnd                           D_00276654
 #define g_libraryStateStorage                             D_00276680
 #define g_libraryState                                    D_0027696C
+#define g_kernelLibraryId                                 D_00276970
 #define g_firstKernelPatchCode                            D_00276980
 #define g_secondKernelPatchCode                           D_002770C0
 #define g_kernelPatchHandlers                             D_002770E8
@@ -1862,6 +1883,7 @@
 #define g_fileHandleTableSemaphore                        D_002771C0
 #define g_fileReplySemaphore                              D_002771C4
 #define g_moduleLoaderBound                               D_002771CC
+#define g_moduleLoaderAnyVersion                          D_002771D0
 #define g_kernelWordSearchCall                            D_002771D8
 #define g_librarySemaphore0                               D_002771E4
 #define g_librarySemaphore1                               D_002771E8
@@ -1902,6 +1924,8 @@
 #define g_unsignedCharTypeInfo                            D_00278E78
 #define g_signedCharTypeInfo                              D_00278E80
 #define g_frameInfoObject5                                D_00278E88
+#define g_vif1ResetCodes                                  D_00279300
+#define g_vif1ResetPathCodes                              D_00279310
 #define g_graphLibraryVersion                             D_00279320
 #define g_gsParams                                        D_00279330
 #define g_dmaChannels                                     D_00279340
@@ -1922,8 +1946,10 @@
 #define g_discNCommandBusy                                D_00279430
 #define g_discReadFlags                                   D_00279434
 #define g_discNBindState                                  D_00279438
+#define g_discCallbackHandlerState                        D_0027943C
 #define g_discModeBindState                               D_00279444
 #define g_discSBindState                                  D_00279448
+#define g_discInitBindState                               D_0027944C
 #define g_discInitCount                                   D_00279450
 #define g_discCommandResult                               D_00279454
 #define g_discLastCommandResult                           D_00279458
@@ -1970,6 +1996,7 @@
 #define g_chickenCounter                                  D_0027C008
 #define g_chickenHuntManager                              D_0027C00C
 #define g_saveDataBlock                                   D_0027C220
+#define g_saveEpisodes                                    D_0027C230
 #define g_meshQueueEntries                                D_0027DC20
 #define g_globalPointer                                   D_002832F0
 #define g_screenClearPacketA                              D_002BDC20
@@ -1985,10 +2012,12 @@
 #define g_cardDirectoryBuffer                             D_002BE540
 #define g_cardDirectoryPath                               D_002BE9C0
 #define g_backgroundJobStack                              D_002BEA10
+#define g_heapBottom                                      D_002C2A10
 #define g_permanentCursor                                 D_002C2A14
 #define g_frontResetMark                                  D_002C2A18
 #define g_frontCursor                                     D_002C2A1C
 #define g_backCursor                                      D_002C2A20
+#define g_heapTop                                         D_002C2A24
 #define g_heapLock                                        D_002C2A28
 #define g_backMarkIndex                                   D_002C2A34
 #define g_backMarks                                       D_002C2A38
@@ -4253,7 +4282,7 @@
 #define SetConeVolumeRange                                func_00184990
 #define SetConeVolumeOuterAngle                           func_001849D0
 #define SetConeVolumeInnerAngle                           func_00184A08
-#define SetConeVolumeVector340                            func_00184A38
+#define SetConeVolumeUpVector                             func_00184A38
 #define UpdateConeVolumeTangents                          func_00184A70
 #define UpdateConeVolumeBounds                            func_00184B58
 #define SetConeVolumeOuterLevels                          func_00184CD0

@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The world's contact pairs, 0x1385A0 to 0x138FF0 (no .rodata, .data or .bss of its own):
 // SetContactPairFlags and the contact rows, the three sweep axes (add, remove, sort) and
-// UpdateWorldContacts. The edges are not proved by retail, only by the change of role: the
-// buffered stream reader ends before it (buffered_stream.cpp) and the blend animations begin
-// after it (blend_animation.cpp), and none of the three reads .rodata or .data of its own, so
-// a cut anywhere between their functions links to the same bytes. The cut before could lie
-// from 0x138550 to 0x1385A0, the one after from 0x138F28 to 0x139038 (LoopOverMinCountNoOp,
-// which BuildCombinedBlendAnimation calls, goes with the blend animations). The name is ours,
-// after its role.
+// UpdateWorldContacts. Its edges follow the change of role: the buffered stream reader ends
+// before it (buffered_stream.cpp) and the blend animations begin after it (blend_animation.cpp);
+// LoopOverMinCountNoOp, which BuildCombinedBlendAnimation calls, goes with the blend animations.
 #include "common.h"
 #include "asm_functions.h"
 #include "asm_func.h"
@@ -93,10 +89,9 @@ void SetContactPairFlags(World* w, BodyContactTable* a, BodyContactTable* b, u8 
         rowA = UnlinkContactRow(w, &a->head, b);
         rowB = UnlinkContactRow(w, &b->head, a);
         if (rowA->head) {
-            u64 keepTries = COLLIDER_FLAG_TREE_LOCKED;
             FreePooledContactChain(w, rowA->head);
-            if (!(rowA->other->colliderFlags & keepTries)) ClearRootTries(rowA->other);
-            if (!(rowB->other->colliderFlags & keepTries)) ClearRootTries(rowB->other);
+            if (!(rowA->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) ClearRootTries(rowA->other);
+            if (!(rowB->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) ClearRootTries(rowB->other);
         }
         PushFreeSlot(&w->contactRowPool, rowA);
         PushFreeSlot(&w->contactRowPool, rowB);
@@ -158,10 +153,8 @@ s32 GetContactRowHead(Collider* self, Collider* other)
 
 // Adds the collider's start and end entries (its box's low and high bound on the axis) at the
 // end of each of the three sweep axes and marks the axes unsorted (a body joining the world).
-// The two entries' size is a named local: see SortSweepAxes.
 void AddColliderToSweepAxes(World* self, void* collider)
 {
-    World* world = self;
     s32 bodyEntriesSize = 2 * sizeof(SweepEntry);
     s32 endEntry = 1;
     f32* maxBound = (f32*)&((Collider*)collider)->boundsMax;
@@ -170,7 +163,7 @@ void AddColliderToSweepAxes(World* self, void* collider)
     s32 axesLeft = SWEEP_AXIS_COUNT - 1;
     do {
         axesLeft--;
-        SweepEntry* entry = (SweepEntry*)((u8*)world->sweepAxes + axisOffset + world->bodyCount * bodyEntriesSize);
+        SweepEntry* entry = (SweepEntry*)((u8*)self->sweepAxes + axisOffset + self->bodyCount * bodyEntriesSize);
         axisOffset += SWEEP_AXIS_ENTRIES * sizeof(SweepEntry);
         entry->bound = minBound;
         entry->end = 0;
@@ -187,11 +180,7 @@ void AddColliderToSweepAxes(World* self, void* collider)
 
 // Takes the collider's two entries out of each of the three axes (a body leaving the world):
 // the scan passes the other colliders' entries, remembers the collider's start entry and stops
-// at its end entry, and MoveMemory closes the two gaps. The pass over another collider's entry
-// is its own `continue`: g++ rolls the loop's tests to its end with that label among them, so
-// jump.c does not copy them in front of the loop, the owner is compared once at this loop's
-// depth, and its few references put it after self in global-alloc's order (docs/TOOLCHAIN.md,
-// "Loops").
+// at its end entry, and MoveMemory closes the two gaps.
 void RemoveColliderFromSweepAxes(World* self, void* owner)
 {
     s32 axis;
@@ -215,7 +204,6 @@ void RemoveColliderFromSweepAxes(World* self, void* owner)
             cur++;
         }
         // Close the gap of the start entry, then (one entry further down) that of the end entry.
-        // The sizes subtract one entry's bytes: (count - 1) * size, and unsigned sizeof, change the code
         s32 between = cur - start;
         MoveMemory(start, start + 1, between * (s32)sizeof(SweepEntry) - (s32)sizeof(SweepEntry));
         MoveMemory(cur - 1, cur + 1, (self->bodyCount * 2 - (cur - entries)) * (s32)sizeof(SweepEntry) - (s32)sizeof(SweepEntry));
@@ -231,10 +219,7 @@ void MarkSweepAxesUnsorted(World* self)
 // Sorts the three sweep axes' entries by their bounds (insertion sort, as they change little from
 // one frame to the next) and, for each start passing an end, sets or clears the pair's overlap
 // bit for the axis (CONTACT_PAIR_OVERLAP_AXIS0 shifted by the axis): the pair overlaps on the
-// axis while the start lies below the end. Runs at the start of UpdateWorldContacts. The axes'
-// size is a named local, as AddColliderToSweepAxes names its stride: a pseudo live over the loop
-// that gets no saved register, so reload rematerialises it before the multiply and the product
-// takes its own register (docs/TOOLCHAIN.md, "Loops").
+// axis while the start lies below the end. Runs at the start of UpdateWorldContacts.
 void SortSweepAxes(World* self)
 {
     if (self->bodyCount == 0 || self->sweepSorted != 0) {

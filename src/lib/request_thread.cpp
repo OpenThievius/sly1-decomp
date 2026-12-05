@@ -117,8 +117,7 @@ s32 StartRequestThread(void)
 
 // From an interrupt handler: wakes thread tid unless it is the current one; for the current
 // one (which cannot be woken from here), queues a wake request for it and signals the request
-// semaphore. Returns the
-// wake's result, -1 when there is no request thread, or the id.
+// semaphore. Returns the wake's result, -1 when there is no request thread, or the id.
 s32 QueueThreadRequest(s32 tid)
 {
     s32 current = CurrentThreadIdFromInterrupt();

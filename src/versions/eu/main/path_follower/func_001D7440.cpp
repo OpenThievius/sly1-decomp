@@ -22,8 +22,7 @@ void StartPathFollower(PathFollower* self)
         SetStateWalkerTarget(walker, self->kind == 1 ? 0x484 : 0x384);
     }
     // The engine and slide loops of the level's sound bank (the first engine's by `enabled`),
-    // each at a slightly different pitch. The shared tail is a goto target: a flag tested after
-    // the switch, and the start calls in an inline helper per case, both compile differently.
+    // each at a slightly different pitch; the banks share the code that starts them.
     switch (g_currentWorld->soundBank) {
     case 3:
         engineBSound = self->enabled ? 0x1D2 : 0x1AD;
@@ -45,7 +44,7 @@ void StartPathFollower(PathFollower* self)
         StartSoundEffect(slideSound, (PlayingSound**)self->slideSound, self, 0, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, 0, 0);
         {
             f32 pitchOffset = RandomFloatInRange(-0.1f, 0.1f);
-            self->slidePitchOffset = self->engineBPitchOffset = self->engineAPitchOffset = self->fB98 = pitchOffset;
+            self->slidePitchOffset = self->engineBPitchOffset = self->engineAPitchOffset = self->spareSoundPitchOffset = pitchOffset;
         }
         break;
     default:

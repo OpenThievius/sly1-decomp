@@ -8,6 +8,8 @@
 #include "base_object.h"
 
 struct OnOffObject;     // class 0x63 (on_off_object.h)
+struct Player;
+struct AnimationPlayer;
 
 // What a queue entry does (StartNextQueueEntry starts it, CheckQueueEntryDone tells when it ends).
 enum QueueEntryKind {
@@ -61,14 +63,14 @@ typedef char check_QueueEntry[sizeof(QueueEntry) == 0x14 ? 1 : -1];
 // level, ControlPlayer). InitEntryQueue (slot 0) allocates the entry buffer.
 struct EntryQueue : BaseObject {
     s32 entryCount;         // 0x34: the entries in the queue's buffer
-    void* buffer;           // 0x38
-    void* player;           // 0x3C: the player it drives (BindEntryQueueToObject binds it)
+    QueueEntry* buffer;     // 0x38: the ENTRY_QUEUE_CAPACITY entries
+    Player* player;         // 0x3C: the player it drives (BindEntryQueueToObject binds it)
     s32 entryIndex;         // 0x40: the index of the entry being run
     f32 entryStartTime;     // 0x44: g_gameTime when the current entry started (QUEUE_ENTRY_WAIT counts from it)
-    void* pendingEntry;     // 0x48: a queued entry (AdvanceEntryQueue hands it to CheckQueueEntryDone)
+    QueueEntry* pendingEntry; // 0x48: a queued entry (AdvanceEntryQueue hands it to CheckQueueEntryDone)
     BaseObject* lastFoundObject; // 0x4C: the object the last entry found, where the next looks from
-    void* animationPlayer;  // 0x50: the animation player a queue entry started
-    void* aimTarget;        // 0x54: the object SetEntryQueueTargetNode aims the player at
+    AnimationPlayer* animationPlayer; // 0x50: the animation player a queue entry started
+    BaseObject* aimTarget;  // 0x54: the object SetEntryQueueTargetNode aims the player at
     OnOffObject* forcedOnOffObject; // 0x58: the on-off object it forces on (ReplaceQueueOnOffObject)
     s32 startedForced;      // 0x5C: forcedOnOffObject was not attached, so the queue put it in its parent's list
     f32 targetTrackPos;     // 0x60: QUEUE_ENTRY_WALK_TO_NODE: the place on the rail nearest the node

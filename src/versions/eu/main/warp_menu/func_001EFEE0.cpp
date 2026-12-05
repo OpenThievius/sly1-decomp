@@ -5,8 +5,6 @@ void DrawScreenFade(ScreenFade* self)
 {
     if (g_currentWorld != 0 && g_screenFade.mode != SCREEN_FADE_MODE_IDLE) {
         // Only the quick and slow styles draw; the slow one uses the triangle set when there is one.
-        // (Written with a jump into the sprite step: the if/else and switch forms reorder retail's
-        // style tests.)
         s32 style = self->style;
         if (style != SCREEN_FADE_STYLE_SLOW) {
             if (style < SCREEN_FADE_STYLE_MAP) {

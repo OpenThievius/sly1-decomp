@@ -11,8 +11,7 @@ void InitItemColumn(PalStackedCaptionGroup* self)
     PalButtonHintElement* item = self->items;
     for (i = 0; i < 4; i++) {
         item->vt = &g_buttonHintElementMethods;
-        // Read through a non-const view: retail loads the slot again after each store.
-        ((ScreenElementMethods*)&g_buttonHintElementMethods)->init((ScreenElement*)item, SCREEN_ELEMENT_BUTTON_HINT);
+        item->vt->init((ScreenElement*)item, SCREEN_ELEMENT_BUTTON_HINT);
         item++;
     }
 }

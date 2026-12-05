@@ -135,8 +135,6 @@ struct PooledContact {
 // depth, point, normal and kind, the body and the point in each part's frame at both ends, the
 // surface-pair friction and bounce and the vertex and face involved; lets each end's handler
 // (slot 60) see it, completes it (NotifyContactEnds) and links it to the front of the list *list.
-// The floats stand among the other parameters where retail's callers evaluate them: the EE passes
-// them in their own registers, so only a caller's code shows their place.
 PooledContact* CreatePooledContact(void* partA, void* partB, void* point, void* normal, f32 depth, s32 kind, void* vertex, void* face, void* list)
 {
     s32 surfaces[2];
@@ -295,7 +293,7 @@ void MeasurePointToLine(Vec4* p, Vec4* a, Vec4* b, f32* t, f32* dist)
         distSq = Vu0::Dot(Vu0::Sub(Vu0::Q(*p), Vu0::Q(*a)), Vu0::Sub(Vu0::Q(*p), Vu0::Q(*a)));
     } else {
         *t = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(rel))) / len2;
-        // The foot of the perpendicular should be a + t dir; retail scales dir by len2 instead
+        // The foot of the perpendicular should be a + t dir; the code scales dir by len2 instead
         // [inference: a slip that only gives the right distance on a unit-length line]
         u128 foot = Vu0::MulXSum(Vu0::Q(*a), Vu0::Scalar(1.0f), Vu0::Q(dir), Vu0::Scalar(len2));
         u128 offset = Vu0::Sub(Vu0::Q(*p), foot);
@@ -348,11 +346,11 @@ s32 CollectEdgeContacts(Collider* other, Collider* self, u8* ctx, s32 cap, MeshH
     s32 total = 0;
     s32 filled = 0;
     MeshEdge* table = (MeshEdge*)self->meshCopy.edges;
-    u8* base = (u8*)self->meshCopy.verts;
+    Vec4* verts = (Vec4*)self->meshCopy.verts;
 
     while (i >= 0) {
         MeshEdge* edge = &table[i];
-        total += CollectTreeNodeSpans((FaceTreeNode*)ctx, (Vec4*)(base + edge->x * 16), (Vec4*)(base + edge->y * 16), 0, cap - total, (ColliderSpan*)&out[total]);
+        total += CollectTreeNodeSpans((FaceTreeNode*)ctx, &verts[edge->x], &verts[edge->y], 0, cap - total, (ColliderSpan*)&out[total]);
         if (filled < total) {
             for (; filled < total; filled++)
                 out[filled].edge = edge;
@@ -379,7 +377,7 @@ s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceRef
     MeshFace* face;
     s32 total = 0;
     s32 filled = 0;
-    u8* verts = (u8*)other->meshCopy.verts;
+    Vec4* verts = (Vec4*)other->meshCopy.verts;
     MeshFace* faces = (MeshFace*)other->meshCopy.faces;
     // Mark the faces whose bounding sphere reaches the collider
     for (i = n; --i >= 0; ) {
@@ -404,7 +402,7 @@ s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceRef
                 if (!(far->flags & MESH_FACE_NEAR)) {
                     continue;
                 }
-                total += CollectTreeNodeSpans((FaceTreeNode*)self->tree.nodes, (Vec4*)(verts + edge->x * 16), (Vec4*)(verts + edge->y * 16), 0, cap - total, (ColliderSpan*)&out[total]);
+                total += CollectTreeNodeSpans((FaceTreeNode*)self->tree.nodes, &verts[edge->x], &verts[edge->y], 0, cap - total, (ColliderSpan*)&out[total]);
                 if (filled < total) {
                     for (; filled < total; filled++) {
                         out[filled].edge = edge;
@@ -481,8 +479,6 @@ void GroupEdgesByKey(s32 count, MeshHit* base, s32* outCount, s32* keys, MeshHit
     // A group of one hit whose vertex no hit kept apart shares joins the head list
     for (j = 0; j < groupCount; j++) {
         if (groups[j]->next == 0) {
-            // A goto: an inline search helper, a found flag, and a break tested after the loop
-            // (continue or a nested if) all change the code
             hit = unmatched;
             while (hit) {
                 MeshEdge* edge = hit->edge;
@@ -547,8 +543,6 @@ s32 FindGraphPath(PathVertex* base, s32 key, s32 target, PathEdge* head, PathEdg
                     pathLength++;
                     step = step->parent;
                 }
-                // A goto: a found flag in the loop condition and an early return through a
-                // mark-clearing helper both change the code
                 goto done;
             }
             PathVertex* vertex = &base[id];
@@ -570,10 +564,7 @@ done:
     return pathLength;
 }
 
-// The dot product of two vectors as a float, the vectors passed as values (each a movti copy
-// into the parameter, which the GCSE table's size counts: docs/TOOLCHAIN.md, "GCSE"). The
-// Moved form leaves the qmfc2 to the compiler (Vu0::ToFloatMoved), as retail's last
-// edge-against-face contact has it.
+// The dot product of two vectors as a float, the vectors passed as values.
 static inline f32 DotFloat(Vu0::Vec a, Vu0::Vec b)
 {
     return Vu0::ToFloat(Vu0::Dot(a, b));
@@ -696,8 +687,6 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
                 seg[2] = &vb[h->edge->v[0]];
                 seg[3] = &vb[h->edge->v[1]];
                 FindSegmentClosestParams(seg[0], seg[1], seg[2], seg[3], params, &depth, &normal);
-                // Each weight beside its end, in the order retail stores and loads them (s, a,
-                // t, b: docs/TOOLCHAIN.md, "A weighted sum's operands in insn order").
                 Vu0::Vec s0 = Vu0::Vec::Scalar(1.0f - params[0]);
                 Vu0::Vec a0 = Vu0::Vec::Of(*seg[0]);
                 Vu0::Vec t0 = Vu0::Vec::Scalar(params[0]);
@@ -719,8 +708,6 @@ void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, Face
                 MeshFace* faces = (MeshFace*)self->meshCopy.faces;
                 if (h->entryFace == &faces[edge->face[0]] || h->entryFace == &faces[edge->face[1]] ||
                     h->exitFace == &faces[edge->face[0]] || h->exitFace == &faces[edge->face[1]]) {
-                    // A goto: an inline search helper and a break tested after the loop both
-                    // change the code
                     goto next;
                 }
             }
@@ -798,8 +785,6 @@ s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceRef* list, FaceRef*
     MeshFace* face;
     MeshHitEntry* hit;
 
-    // The gotos stay: early returns that pop the mark, inline search helpers for the "already
-    // kept" tests and a break tested after the loop each change the code
     PushBackMemoryMark();
     vertexHitCount = 0;
     hitCount = 0;
@@ -1101,10 +1086,7 @@ s32 AddSweptPartMeshContact(Collider* part, Collider* other, s32 faceCount, void
 }
 
 // Where the segment from b to c first meets the sphere of radius r around a: the quadratic in t
-// of |b + t(c - b) - a|^2 = r^2 (aa = e.e, b2 = 2 e.d, cc = d.d - r^2). The two differences are
-// stored as locals before the products are taken, and the squared length of e before the cross
-// term: local-alloc then ranks d's register ahead of the products' (docs/TOOLCHAIN.md,
-// "Local allocation's ranking"). Its outputs are optional.
+// of |b + t(c - b) - a|^2 = r^2 (aa = e.e, b2 = 2 e.d, cc = d.d - r^2). Its outputs are optional.
 s32 IntersectSegmentWithSphere(Vec4* a, Vec4* b, Vec4* c, f32* tOut, Vec4* hitOut, Vec4* nOut, f32* dOut, f32 r)
 {
     Vec4 e;
@@ -1165,15 +1147,9 @@ s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, PooledContact** 
     return 1;
 }
 
-// Class 0x03's contact method: each part of this collider against another body. The hit test is
-// written in each arm of both sweeps: the two tails are separate blocks until jump2 merges them
-// after sched2, so PRE shares no load of the flags across them and the bit-53 constant has four
-// uses (docs/toolchain/gcse.md, "A test written in each arm").
+// Class 0x03's contact method: each part of this collider against another body.
 void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCount, FaceRef* faceList, FaceRef* cursor, PooledContact** contacts)
 {
-    // Retail's frame has a slot at 0(sp) that nothing touches, under the sweep flag's spill at
-    // 4(sp): a scope object whose body is compiled out (include/scope_marker.h;
-    // docs/toolchain/stack-slots.md, "A 4-byte slot nothing touches").
     ScopeMarker scope;
     for (Collider* part = (Collider*)self->parts.head; part != 0; part = (Collider*)part->partLink.next) {
         // Skip a part left out of queries or with no shape (neither a sphere nor a tree), and a pair
@@ -1253,10 +1229,7 @@ struct ColliderPair {
     Collider* second;
 };
 
-// A mark on the back memory for as long as it is in scope. Retail's frame has its one-byte
-// slot at 0x10, between the ordered pair and the two address-taken locals, and reads the result
-// after PopBackMemoryMark (docs/TOOLCHAIN.md, "A scalar local's store and a call's argument
-// registers").
+// A mark on the back memory for as long as it is in scope.
 struct BackMemoryScope {
     BackMemoryScope() { PushBackMemoryMark(); }
     ~BackMemoryScope() { PopBackMemoryMark(); }

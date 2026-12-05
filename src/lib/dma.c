@@ -1,11 +1,10 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The DMA library, one object in retail from 0x202768 to 0x202D08: the table of the EE's ten
- * DMA channels, the reset of the controller and its settings, the start of a channel's transfer
- * and the wait for its end. Its .data holds the table of channels, the library's identification
- * string, which channels the reset clears, the controller's priority codes and the last
- * settings; its .rodata the one message of its three waits. The linker stripped three of its
- * functions and left remnants of them. C, built by the cc1 of 2.9-ee-991111 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). Written for this project from retail's code. */
+/* The DMA library, from 0x202768 to 0x202D08: the table of the EE's ten DMA channels, the reset
+ * of the controller and its settings, the start of a channel's transfer and the wait for its end.
+ * Its .data holds the table of channels, the library's identification string, which channels
+ * the reset clears, the controller's priority codes and the last settings; its .rodata the one
+ * message of its three waits. The linker stripped three of its functions and left remnants of
+ * them. Written for this project from retail's code. */
 #include "common.h"
 #include "asm_func.h"
 #include "ee_registers.h"
@@ -55,7 +54,7 @@ DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT] = {
     (DmaChannel*)0x1000B400, (DmaChannel*)0x1000C000, (DmaChannel*)0x1000C400, (DmaChannel*)0x1000C800,
     (DmaChannel*)0x1000D000, (DmaChannel*)0x1000D400,
 };
-/* On 16 bytes, as retail has it after the table's 8 bytes of padding. */
+/* The library's identification string, on 16 bytes. */
 char g_dmaLibraryVersion[16] __attribute__((aligned(16))) = "PsIIlibdma  2400";
 s32 g_dmaChannelsToReset[DMA_CHANNEL_COUNT] = { 1, 1, 1, 1, 1, 0, 0, 0, 1, 1 };
 u8 g_dmaReleaseBits[16] = { 0, 0, 0, 3, 0, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0 };
@@ -112,13 +111,11 @@ s32 ResetDmaController(s32 mode)
     }
     /* Clear the channels' interrupt status bits, then write the set mask bits back to clear them */
     *(volatile u32*)DMA_STAT = DMA_STAT_STATUS_BITS;
-    pending = *(volatile u32*)DMA_STAT & DMA_STAT_MASK_BITS;
-    *(u32*)DMA_STAT = pending;
+    *(u32*)DMA_STAT = *(volatile u32*)DMA_STAT & DMA_STAT_MASK_BITS;
     ClearBytes((u8*)&settings, sizeof(settings));
     SetDmaSettings(&settings);
     if (mode == 1) {
-        volatile u32* ctrl = (volatile u32*)DMA_CTRL;
-        *ctrl |= DMA_CTRL_ENABLE;
+        *(volatile u32*)DMA_CTRL |= DMA_CTRL_ENABLE;
     }
     return wasEnabled;
 }
@@ -225,8 +222,7 @@ s32 WaitDmaChannel(DmaChannel* channel, s32 mode, s32 timeout)
     if (timeout == 0) {
         timeout = DMA_SYNC_TIMEOUT;
     }
-    /* WaitWhileRunning's loop, written out: calling the helper (with the default set before it
-     * or as a conditional argument) allocates the timeout in another register than retail */
+    /* WaitWhileRunning's loop, with the caller's timeout */
     while (channel->chcr & DMA_CHCR_STR) {
         if (--timeout < 0) {
             PrintFormatted("libdma: sync timeout\n");

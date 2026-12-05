@@ -7,8 +7,8 @@
 extern f32 D_eu_0027DBBC;
 extern f32 D_eu_0027DBC0;
 extern s32 D_eu_00263EEC;
-// Read as an aggregate's first word (its neighbours at 0x26ABE4 and 0x26ABEC are written through a base), so the
-// load waits behind the stores to self, as retail's does.
+// PAL's g_resumePromptSource, the first word of an aggregate with its neighbours at 0x26ABE4 and
+// 0x26ABEC.
 extern ResumePromptSource* D_eu_0026ABE8[];
 void SetupScreenElementText(PalScreenElement* self);
 void RebuildPromptWideText(PalPromptElement* self);

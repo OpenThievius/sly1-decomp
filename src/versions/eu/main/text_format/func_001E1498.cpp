@@ -12,7 +12,7 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
     // Infinity and NaN
     if ((bits.u & DOUBLE_EXPONENT_MASK) == DOUBLE_EXPONENT_MASK) {
         const char* name = (bits.u & DOUBLE_MANTISSA_MASK) ? "(nan)" : "(inf)";
-        CopyString(buf, (char*)name);
+        CopyString(buf, name);
         return GetStringLength(buf);
     }
     char* out = buf;
@@ -27,10 +27,8 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
     }
     s32 firstPlace = 0;
     if (exponentForm) firstPlace = exponent;
-    s32 precision = spec->prec;
-    // Round by half a unit of the last digit kept, which may carry the exponent up (retail
-    // computes the new exponent twice; one call compared with its result compiles differently)
-    f32 lastUnit = Power(10.0f, (f32)(firstPlace - precision));
+    // Round by half a unit of the last digit kept, which may carry the exponent up
+    f32 lastUnit = Power(10.0f, (f32)(firstPlace - spec->prec));
     double rounded = AddDoubles(value, MultiplyDoubles(ConvertFloatToDouble(lastUnit), 0.5));
     s32 roundedExponent = GetDecimalExponent(rounded);
     if (exponent < GetDecimalExponent(rounded)) exponent = roundedExponent;

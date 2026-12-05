@@ -27,7 +27,7 @@ void ResetMpegDecoder(MpegHandle* self);
 s32 ReleaseMpegPictures(MpegHandle* device);
 void InitMpegRing(MpegRing* ring, u32 start, u32 size);
 void MarkMpegRing(MpegRing* ring);
-s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* pool, u32 offset, u32 align);
+s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* ring, u32 size, u32 align);
 s32 RunMpegPictureLoop(MpegHandle* self);
 s32 DecodePictureByStructure(MpegHandle* self, s32 count, s32 limit);
 s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit);
@@ -223,7 +223,6 @@ void ResetMpegDecoder(MpegHandle* self)
 s32 ReleaseMpegPictures(MpegHandle* device)
 {
     MpegDecoder* state = device->decoder;
-    // Written out per slot: a loop over the three sets changes the order of the six tests.
     if (state->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_OLDER_REFERENCE]) state->pictures[MPEG_SLOT_FRAME + MPEG_SLOT_OLDER_REFERENCE]->decoded = 0;
     if (state->pictures[MPEG_SLOT_TOP_FIELD + MPEG_SLOT_OLDER_REFERENCE]) state->pictures[MPEG_SLOT_TOP_FIELD + MPEG_SLOT_OLDER_REFERENCE]->decoded = 0;
     if (state->pictures[MPEG_SLOT_BOTTOM_FIELD + MPEG_SLOT_OLDER_REFERENCE]) state->pictures[MPEG_SLOT_BOTTOM_FIELD + MPEG_SLOT_OLDER_REFERENCE]->decoded = 0;
@@ -233,18 +232,17 @@ s32 ReleaseMpegPictures(MpegHandle* device)
     return 1;
 }
 
-// Sets the callback of an index (RunMpegCallback runs it) and returns the one it replaces. Retail
-// addresses the function and its argument from two bases (the table's start, and its start moved
-// by the function's offset), which the words of the table's entries give where one
-// MpegCallback pointer would be a single base: the table is walked as words, as the original did.
+// Sets the callback of an index (RunMpegCallback runs it) with its argument and returns the one it
+// replaces. The table is addressed as words from the decoder's start: an entry's function at word
+// 3 + 2 * index and its argument at word 4 + 2 * index.
 void* SetMpegCallback(MpegHandle* self, s32 index, void* fn, void* context)
 {
-    void** array = (void**)self->decoder;
-    void** current = array + 3;
+    void** words = (void**)self->decoder;
+    void** current = words + 3;
     u32 offset = index * 2;
     current += offset;
-    array += offset;
-    array[4] = context;
+    words += offset;
+    words[4] = context;
     void* old = *current;
     *current = fn;
     return old;
@@ -289,8 +287,7 @@ void InitMpegRing(MpegRing* ring, u32 start, u32 size)
 }
 
 // Copies a ring buffer's allocation position (+8) into its mark (+0xC), which RewindMpegRingToMark
-// returns to; CreateMpegDecoder sets it once the ring is made. Retail's leaves the mark in $v0, but
-// it is void: CreateMpegDecoder's registers show that its caller takes no result.
+// returns to; CreateMpegDecoder sets it once the ring is made.
 void MarkMpegRing(MpegRing* ring)
 {
     ring->mark = ring->cursor;
@@ -307,19 +304,15 @@ s32 RewindMpegRingToMark(MpegRing* ring)
 
 // Takes an aligned block of a size from a decoder's ring buffer, reporting an error when it does
 // not fit.
-s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* pool, u32 offset, u32 align)
+s32 AllocateFromMpegRing(MpegDecoder* owner, MpegRing* ring, u32 size, u32 align)
 {
-    u32 base;
-    u32 end;
-
-    base = (pool->cursor + align - 1) / align;
-    base = base * align;
-    end = base + offset;
-    if (pool->start + pool->size >= end) {
-        pool->cursor = end;
+    u32 base = (ring->cursor + align - 1) / align * align;
+    u32 end = base + size;
+    if (ring->start + ring->size >= end) {
+        ring->cursor = end;
         return base;
     }
-    (void)ReportMpegError(owner, "work area size is too small");
+    ReportMpegError(owner, "work area size is too small");
     return 0;
 }
 
@@ -348,7 +341,7 @@ s32 RunMpegPictureLoop(MpegHandle* self)
         // By the picture type: the end of the stream, I (which restarts the counts), P, or B.
         switch (header) {
         case MPEG_PICTURE_LOOP_END:
-            (void)FlushPendingPicture(self);
+            FlushPendingPicture(self);
             decoder->ended = 1;
             break;
         case MPEG_PICTURE_I:
@@ -402,7 +395,7 @@ s32 DecodeFramePicture(MpegHandle* self, s32 count, s32 limit)
     } else {
         result = SelectPictureBuffer(decoder, 0);
         stalled = 1;
-        (void)RunMpegStallCallback(self);
+        RunMpegStallCallback(self);
     }
     OutputPictureIfDecoded(decoder, decoder->pictureNumber, decoder->pending);
     if (decoder->pictureStructure != MPEG_STRUCTURE_FRAME && stalled == 0) {
@@ -448,15 +441,14 @@ s32 DecodeFieldPicture(MpegHandle* self, s32 count, s32 limit)
     }
     if (SelectPictureBuffer(decoder, 0) != 0) {
         if (belowLimit != 0) {
-            (void)DecodePictureData(decoder);
+            DecodePictureData(decoder);
         }
     }
     // The second field: its header, of the other parity, then its data.
-    // One register holds the 1 for every use below: literal 1s load it again each time.
     one = 1;
     decoder->secondField = one;
     if (ParseMpegHeaders(decoder) == 0) {
-        (void)FlushPendingPicture(self);
+        FlushPendingPicture(self);
         decoder->ended = one;
         return 0;
     }
@@ -743,11 +735,11 @@ void LoadIpuQuantiserMatrix(MpegDecoder* self, u32 command, u8* table)
     WaitIpuCommandDone(self);
     EE_REGISTER(IPU_CMD) = IPU_COMMAND_BCLR;
     WaitIpuCommandDone(self);
-    (void)DisableInterrupts();
+    DisableInterrupts();
     EE_REGISTER(DMA_TO_IPU_MADR) = (u32)table & EE_PHYSICAL_MASK;
     EE_REGISTER(DMA_TO_IPU_QWC) = 64 / 16;
     EE_REGISTER(DMA_TO_IPU_CHCR) = DMA_CHCR_STR | DMA_CHCR_FROM_MEMORY;
-    (void)EnableInterrupts();
+    EnableInterrupts();
     SendIpuCommand(self, command);
     WaitIpuCommandDone(self);
     signal.kind = MPEG_MESSAGE_DMA_END;

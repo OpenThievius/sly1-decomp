@@ -23,8 +23,8 @@ extern "C" double DivideDoubles(double a, double b);
 extern "C" double ConvertDoubleToU64(double a);
 void PrintToOutputHook(const char* fmt, ...);
 
-// The EE's serial port: its status word and transmit register (public hardware notes); the
-// status bit is the one retail waits on before each write [inference: the transmit FIFO full].
+// The EE's serial port: its status word and transmit register (public hardware notes); output
+// waits while the status bit is set [inference: the transmit FIFO full].
 #define SIO_ISR 0x1000F130
 #define SIO_ISR_TX_FULL 0x8000
 #define SIO_TXFIFO 0x1000F180
@@ -173,8 +173,8 @@ static inline u64 NextUnsignedArg(char*& args, s32 sizeModifier)
 
 // The small formatter of %c %d %u %o %x %s %e %f with l, h and a zero-padded width, writing each
 // character through its character function (PrintToOutputHook and PrintBuffered call it).
-// Each integer conversion repeats its write-out tail: an inline helper (taking the cursor by
-// value or by reference, or giving the start) moves the digit cursor to another register.
+// Each integer conversion writes its digits backwards from the end of `digits` and then sends
+// them out, from the padding when that reaches further left.
 void FormatOutput(const char* fmt, char* args)
 {
     char digits[32];

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL reads the conversion letter as an unsigned byte (lbu where US has lb)
+// PAL reads the conversion letter as an unsigned byte.
 s32 ExtractIntegerSign(FormatSpec* self, void* dst);
 s32 GetConversionRadix(u8 c);
 
@@ -11,7 +11,6 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
     char digits[0x50];
     char prefix[0x10];
     char padScratch[0x10];
-    u64 magnitude;
     s32 total;
     s32 leading;
     s32 trailing;
@@ -19,18 +18,17 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
     s32 prefixLength;
     s32 digitCount;
 
-    magnitude = value;
     // A precision turns zero padding off; a zero with an explicit precision of 0 prints no digits
     if (spec->noprec != 0 || spec->prec != 0) {
         spec->zero = 0;
     }
-    if (spec->noprec != 0 && magnitude == 0) {
+    if (spec->noprec != 0 && value == 0) {
         prefixLength = 0;
         zeros = 0;
         digitCount = 0;
     } else {
         // The sign or the alternate prefix, then the digits; zeros make up the precision
-        s32 negative = ExtractIntegerSign(spec, &magnitude);
+        s32 negative = ExtractIntegerSign(spec, &value);
         zeros = spec->prec;
         prefix[0] = 0;
         switch ((u8)spec->conv) {
@@ -63,7 +61,7 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
         }
         prefixLength = GetStringLength(prefix);
         // At most 64 digits, a u64 in binary
-        digitCount = WriteIntegerDigits((u8*)digits, 64, magnitude, GetConversionRadix(spec->conv));
+        digitCount = WriteIntegerDigits((u8*)digits, 64, value, GetConversionRadix(spec->conv));
         zeros -= digitCount;
         zeros = zeros >= 0 ? zeros : 0;
     }

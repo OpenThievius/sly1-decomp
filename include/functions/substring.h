@@ -6,6 +6,6 @@
 
 #include "common.h"
 
-char* func_001F6880(char* text, char* pattern);
+char* FindSubstring(char* text, char* pattern);
 
 #endif

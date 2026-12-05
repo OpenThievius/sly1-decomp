@@ -141,7 +141,7 @@ struct IconSysMagic {
 };
 
 struct IconFileName {
-    u8 name[8];
+    char name[8];
 };
 
 struct IconSysHeader {
@@ -288,8 +288,7 @@ struct CardFileName {
 // The first words of a save image (a GameProgress) as WriteMemoryCardSlotFile stamps it.
 struct ProgressHeader { s32 type; s32 size; s32 sum; };
 
-// The running job's thread id (NO_THREAD when none). An array: declared as a plain s32, GCC moves
-// StartBackgroundJob's store ahead of its reload of job->thread.
+// The running job's thread id (NO_THREAD when none).
 extern s32 g_backgroundJobThread[];
 extern u8 g_backgroundJobStack[];
 extern u8 g_globalPointer[];
@@ -593,8 +592,7 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         case -6: return 23;
         }
         return UnlistedCardError::Code(result, MEMORY_CARD_NO_CARD, -9);
-    // Formatting (and call 17) succeed on exactly 0 (they share the function's single exit with
-    // the unknown calls: returning directly, from them or from both, reorders the jump table)
+    // Formatting (and call 17) succeed on exactly 0.
     case MEMORY_CARD_CALL_FORMAT:
         code = MEMORY_CARD_OK;
         if (result != 0) return UnlistedCardError::Code(result, MEMORY_CARD_FORMAT_FAILED, 0);
@@ -790,7 +788,7 @@ s32 GetKeyedDataSize(KeyRecord* record)
     return 0;
 }
 
-// The save files' names, in the order retail's .rodata holds them.
+// The save files' names.
 extern const char g_cardRootPath[8] = "/";
 extern const char g_saveDirectoryPath[24] = "/BASCUS-97198YAOTWTD!";
 extern const char g_saveFilePath[48] = "/BASCUS-97198YAOTWTD!/BASCUS-97198YAOTWTD!";
@@ -862,13 +860,11 @@ s32 LoadMemoryCardSaveSlots(void* card)
         }
         return MEMORY_CARD_NOT_FOUND;
     }
-    // The loop re-tests result although the slot reads leave it alone (retail's form: a plain
-    // for loop and a test-free state change compile differently)
     slotIndex = 0;
     if (result == MEMORY_CARD_OK) {
         for (; result == MEMORY_CARD_OK && slotIndex < 3; slotIndex++) {
             FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotIndex + 1);
-            (void)ReadMemoryCardSlotFile(self, &slotPath, &self->slots[slotIndex].data, self->slots[slotIndex].info);
+            ReadMemoryCardSlotFile(self, &slotPath, &self->slots[slotIndex].data, self->slots[slotIndex].info);
         }
         if (result == MEMORY_CARD_OK && self->targetState < MEMORY_CARD_STATE_SLOTS_LOADED) {
             self->targetState = MEMORY_CARD_STATE_SLOTS_LOADED;
@@ -900,7 +896,7 @@ s32 SaveGameToMemoryCardSlot(MemoryCard* self)
         return MEMORY_CARD_NO_SLOT;
     }
     ApplyPadPatternSetting(g_saveData);
-    *(GameProgress*)self->saveSlotBytes = *g_saveData;
+    *self->image = *g_saveData;
     s32 slotNumber = (CardSlot*)self->saveSlotBytes - self->slots + 1;
     FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);
     return WriteMemoryCardSlotFile(self, &slotPath, self->saveSlotBytes);
@@ -918,7 +914,7 @@ s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
     }
     s32 slotNumber = picked - self->slots + 1;
     FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);
-    // The slot is read from the object again (reusing picked compiles longer)
+    // The slot is read from the object again.
     CardSlot* slot = (CardSlot*)self->pickedSlot;
     return WriteMemoryCardSlot(self, &slotPath, slot, slot->info);
 }
@@ -1000,7 +996,7 @@ LINKER_REMNANT(func_0018C9F8);
 
 // The header and icon files' names.
 extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };
-extern const char g_iconFileName[8] = "sly.ico";
+extern const IconFileName g_iconFileName = { "sly.ico" };
 extern const char g_pathJoinFormat[8] = "%s/%s";
 extern const char g_iconSysFileName[24] = "icon.sys";
 
@@ -1012,7 +1008,7 @@ s32 WriteMemoryCardSaveHeader(void* owner, void* dir, void* title)
 {
     IconSysHeader header;
     CardFileName headerPath;
-    (void)FillMemory(&header, 0, sizeof(header));
+    FillMemory(&header, 0, sizeof(header));
     header.magic = ((IconSysMagic*)&g_iconSysMagic)->magic;
     header.magicTerminator = ((IconSysMagic*)&g_iconSysMagic)->terminator;
     header.titleBreakOffset = 0x20;
@@ -1053,9 +1049,9 @@ s32 WriteMemoryCardSaveHeader(void* owner, void* dir, void* title)
     header.ambientGreen = 0.5f;
     header.ambientBlue = 0.5f;
     ConvertStringToCharCodes((u8*)title, header.title);
-    header.listIconName = (*(IconFileName*)&g_iconFileName);
-    header.copyIconName = (*(IconFileName*)&g_iconFileName);
-    header.deleteIconName = (*(IconFileName*)&g_iconFileName);
+    header.listIconName = g_iconFileName;
+    header.copyIconName = g_iconFileName;
+    header.deleteIconName = g_iconFileName;
     FormatToString(headerPath.path, g_pathJoinFormat, dir, g_iconSysFileName);
     return CreateMemoryCardFile(owner, &headerPath, &header, sizeof(header));
 }
@@ -1063,7 +1059,7 @@ s32 WriteMemoryCardSaveHeader(void* owner, void* dir, void* title)
 // Writes the icon file into the save directory, with the icon key and file name.
 s32 WriteMemoryCardIcon(void* self, const char* dir)
 {
-    return WriteMemoryCardKeyedFile(self, dir, (void*)g_memoryCardIconKey, g_iconFileName);
+    return WriteMemoryCardKeyedFile(self, dir, (void*)g_memoryCardIconKey, g_iconFileName.name);
 }
 
 // Copies the file the key record names (read from the disc through a buffered stream in back
@@ -1084,15 +1080,14 @@ s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* keyRecord, const
     // Open the new card file and the keyed file, then copy a chunk at a time
     PushBackMemoryMark();
     fd = -1;
-    (void)InitBufferedStream(&stream, 0x8040, (u8*)AllocateBackMemory(0x8040), 0);
+    InitBufferedStream(&stream, 0x8040, (u8*)AllocateBackMemory(0x8040), 0);
     FormatToString(path, g_pathJoinFormat, dir, name);
     status = OpenMemoryCardFile(self, path, CARD_OPEN_CREATE_WRITE, &fd);
     if (status == MEMORY_CARD_OK) {
         if (!keyId.Set(key) || !OpenBufferedSectorStreamRange(&stream, &keyId)) {
             status = MEMORY_CARD_KEY_NOT_OPENED;
         } else {
-            // A failed or short write jumps past the "copied" status to the closing (a loop with
-            // breaks, with the status set before it or in a for(;;)'s exit test, compiles differently)
+            // A failed or short write jumps past the "copied" status to the closing.
             s32 left = stream.totalSize;
             while (left > 0) {
                 s32 chunkSize = KEYED_COPY_CHUNK;

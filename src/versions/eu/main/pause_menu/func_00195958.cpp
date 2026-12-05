@@ -45,7 +45,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
             void* vehicle = GetActiveSwitchedCollider();
             if (race != 0 && vehicle != 0 && IsObjectOfKind((BaseObject*)vehicle, CLASS_PATH_FOLLOWER) != 0) {
                 GetStateWalkerCurrentKey(race, &raceKey);
-                // Racing or rival finished; nested so (one && in either order compares differently).
+                // Only while racing or after the rival has finished.
                 if (raceKey < RACE_KEY_LOST) {
                     if (raceKey >= RACE_KEY_RACING) {
                         RecordPathFollowerProgress((PathFollower*)vehicle);
@@ -99,16 +99,14 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
             RebuildPauseMenuPageInPlace::Do(self);
             return;
         case PAUSE_MENU_CHOICE_MUSIC: {
-            GameProgress* save = g_saveData;
-            save->optionBits ^= GAME_OPTION_MUSIC_OFF;
-            SilenceVolumeChannel3(save->optionBits & GAME_OPTION_MUSIC_OFF);
+            g_saveData->optionBits ^= GAME_OPTION_MUSIC_OFF;
+            SilenceVolumeChannel3(g_saveData->optionBits & GAME_OPTION_MUSIC_OFF);
             RebuildPauseMenuPageInPlace::Do(self);
             return;
         }
         case PAUSE_MENU_CHOICE_SPEAKERS: {
-            GameProgress* save = g_saveData;
-            save->optionBits ^= GAME_OPTION_SPEAKERS_MONO;
-            ApplySoundOptionFlag(save->optionBits & GAME_OPTION_SPEAKERS_MONO);
+            g_saveData->optionBits ^= GAME_OPTION_SPEAKERS_MONO;
+            ApplySoundOptionFlag(g_saveData->optionBits & GAME_OPTION_SPEAKERS_MONO);
             RebuildPauseMenuPageInPlace::Do(self);
             return;
         }
@@ -148,14 +146,13 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
     // the save's end (UpdatePauseMenu) then fades out to the title.
     case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         if (choice == PAUSE_MENU_CHOICE_YES) {
-            MemoryCard* card = &g_memoryCard;
-            if (card->saveSlot != 0) {
+            if (g_memoryCard.saveSlot != 0) {
                 self->stage = PAUSE_MENU_PAGE_CONFIRM_QUIT;
                 if ((g_saveData->optionBits & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
                 } else {
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);
-                    StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, card);
+                    StartBackgroundJob(&g_backgroundJob, (void*)SaveGameToMemoryCardSlot, &g_memoryCard);
                 }
             } else {
                 StartPauseMenuExitFade();
@@ -200,8 +197,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         D_eu_00263624 = 1;
         return;
-    // Overwrite? Yes saves to the picked slot. Retail shares that code with the save page's: an
-    // inline helper used twice duplicated it, so the goto stays.
+    // Overwrite? Yes saves to the picked slot, as the save page does for a free one.
     case PAUSE_MENU_PAGE_CONFIRM_OVERWRITE:
         if (choice == PAUSE_MENU_CHOICE_YES) {
             goto saveToPickedSlot;
@@ -209,8 +205,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         return;
     // Unformatted card, no save file: Yes formats it or creates the file; No, like the notices,
-    // closes the card dialog (a goto into the shared code: one merged case testing the page
-    // compiled differently).
+    // closes the card dialog.
     case PAUSE_MENU_PAGE_CARD_UNFORMATTED:
         if (choice == PAUSE_MENU_CHOICE_YES) {
             StartBackgroundJob(&g_backgroundJob, (void*)RunMemoryCardFormatJob, &g_memoryCard);
@@ -275,7 +270,6 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
     case PAUSE_MENU_PAGE_SAVE_GAME: {
         CardSlot* slot;
         u32 address;
-        // &D_eu_00255538[choice] spelt as an address sum: the plain index schedules the store differently.
         address = choice * sizeof(CardSlot);
         address += (u32)D_eu_00255538;
         slot = (CardSlot*)address;
@@ -314,8 +308,7 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
     // memory card's own autosave, which shows the saving icon instead of the page).
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE: {
         g_saveData->optionBits |= GAME_OPTION_AUTOSAVE_NOTICE_SEEN;
-        s32 askedBy = self->stage;
-        switch (askedBy) {
+        switch (self->stage) {
         case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         case PAUSE_MENU_PAGE_SAVE_GAME:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);

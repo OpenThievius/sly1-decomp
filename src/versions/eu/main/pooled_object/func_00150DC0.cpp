@@ -22,18 +22,18 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
     u16* caption;
     switch (msg->type) {
     case STEP_OPEN_KEY_RECORD:
-        OpenKeyRecord(msg->f4.key);
+        OpenKeyRecord(msg->arg1.key);
         self->waitFlags |= STEP_WAIT_VOICE_PENDING;
         break;
     case STEP_LEFT_SPEAKER:
     case STEP_RIGHT_SPEAKER:
-        if (msg->f4.i != -1) {
-            speaker = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->f4.i, StepSearchScope(self));
+        if (msg->arg1.i != -1) {
+            speaker = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->arg1.i, StepSearchScope(self));
         } else {
             speaker = 0;
         }
-        if (msg->f8.i != -1) {
-            partner = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->f8.i, StepSearchScope(self));
+        if (msg->arg2.i != -1) {
+            partner = (IdLinkedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, msg->arg2.i, StepSearchScope(self));
         } else {
             partner = 0;
         }
@@ -98,31 +98,29 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
             }
             if (self->animationPlayer) {
                 if (msg->animationId == -1) {
-                    duration = msg->f8.f;
+                    duration = msg->arg2.f;
                 } else {
                     duration = self->animationPlayer->anim->length;
                 }
             } else {
-                duration = msg->f8.f;
+                duration = msg->arg2.f;
             }
-            // A pointer to the screen in the second branch only: written alike in both, or with
-            // none, GCC keeps the screen's address in another register than retail.
+            // The typing speed.
             if (0.0f < duration) {
                 g_palBinocucomScreen.charsPerSecond = (f32)(GetWideStringLength((u16*)msg->text) + CAPTION_TYPING_SLACK) / duration;
             } else {
-                PalBinocucomScreen* captionBox = &g_palBinocucomScreen;
-                captionBox->charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
+                g_palBinocucomScreen.charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
             }
             self->waitFlags |= STEP_WAIT_TEXT;
         }
-        // The zoom (f4 percent) and the time limit (f8 seconds), when given.
-        if (msg->f4.f >= 0.0f) {
-            SetBinocucomTargetZoomPercent(&g_palBinocucomScreen, msg->f4.f + 1.0f);
+        // The zoom (arg1 percent) and the time limit (arg2 seconds), when given.
+        if (msg->arg1.f >= 0.0f) {
+            SetBinocucomTargetZoomPercent(&g_palBinocucomScreen, msg->arg1.f + 1.0f);
             self->waitFlags |= STEP_WAIT_ZOOM;
         }
-        if (msg->f8.f >= 0.0f) {
+        if (msg->arg2.f >= 0.0f) {
             self->waitFlags |= STEP_WAIT_DEADLINE;
-            self->waitDeadline = g_gameClock.time + msg->f8.f;
+            self->waitDeadline = g_gameClock.time + msg->arg2.f;
         }
         // What the Binocucom looks at, and what the camera is anchored to.
         if (msg->subjectId != -1) {
@@ -143,7 +141,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         self->waitFlags |= STEP_WAIT_VOICE;
         break;
     case STEP_SCRIPT_EVENT: {
-        void* payload = &msg->f4;
+        void* payload = &msg->arg1;
         TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &payload);
         break;
     }
@@ -154,7 +152,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         HideCountedScreenElement(self->world);
         break;
     case STEP_MOVIE:
-        QueueMovie(&g_moviePlayer, msg->f4.p);
+        QueueMovie(&g_moviePlayer, msg->arg1.p);
         break;
     }
 }

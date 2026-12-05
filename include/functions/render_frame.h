@@ -22,7 +22,7 @@ void SendRenderFrameToDma(RenderFrame* self, s32 flag);
 void ReleaseFrameNodes(RenderFrame* self);
 void DrainRenderFrames(s32 flag);
 void BlitFrameToDisplay(void);
-void ConstructPacketWriters(s32 flag, s32 code);
+void ConstructPacketWriters(s32 initialize, s32 priority);
 void ResetPacketWriters(void);
 
 #endif

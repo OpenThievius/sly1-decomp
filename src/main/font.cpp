@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The fonts and text, 0x15C178 to 0x15E6A8 (its .rodata from 0x24A220, its .data from
-// 0x262250): the font registry, measuring, wrapping and drawing strings, the font's GCC vtables
+// 0x262250): the font registry, measuring, wrapping and drawing strings, the font's vtables
 // (g_fontMethods, the font's and its abstract base's), glyph drawing and frames, loading and
 // image upload, and the text reader with its colour, font and scale codes. Its .rodata is its two
-// vtables, which GCC 2.95 writes after a file's literals and jump tables (docs/AGENT_WORKFLOW.md,
-// "Finding and proving a file"): they end the range's .rodata at 0x24A2D0, consistent with this
-// file but not proving its start. Its edges are cut by role only, from the object cycler
+// vtables, which come after a file's literals and jump tables (docs/AGENT_WORKFLOW.md, "Finding
+// and proving a file"): they end the range's .rodata at 0x24A2D0, consistent with this file but
+// not proving its start. Its edges are cut by role only, from the object cycler
 // (object_cycler.cpp) and to the render frames (render_frame.cpp); the cut before could lie
 // from 0x15C0A0 to 0x15C178, the one after from 0x15E5F0 to 0x15E6A8. The name is ours, after
 // its role.
@@ -94,8 +94,7 @@ static inline u32 FontColorToGs(u32 color)
     return (color & 0xFFFFFF) | ((((color >> 24) + 1) & 0x1FE) << 23);
 }
 
-// Whether a rectangle from (left, top) to (right, bottom) touches the screen. (A macro: the same
-// test as an inline function, returning s32 or bool, changes retail's branches.)
+// Whether a rectangle from (left, top) to (right, bottom) touches the screen.
 #define FONT_IS_ON_SCREEN(left, top, right, bottom) \
     (0.0f <= (right) && (left) <= SCREEN_WIDTH && 0.0f <= (bottom) && (top) <= SCREEN_HEIGHT)
 
@@ -103,9 +102,8 @@ void CopyFont(Font*, Font*);
 void RewindTextReader(TextReader* self);
 FontGlyph* FindFontGlyph(Font* self, u8 key);
 void SetFontClipRect(Font* unused, Vec4U* rect, PacketWriter* writer);
-s32 AddFontImagesToFrame(Font* self, void* writer);
+s32 AddFontImagesToFrame(Font* self, PacketWriter* writer);
 s32 WrapFontString(Font* self, u8* text, f32 limit);
-void func_0015E678(void);
 void SetTextDefaultColor(TextReader* self, LayoutRgba* color);
 Font* FindFontByKeyChar(s32 keyChar);
 void PopFontScale(Font* font);
@@ -116,8 +114,8 @@ void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1,
 void DrawFontGlyphTurned(Font* self, s8 key, u32 color, PacketWriter* writer, f32 x, f32 y);
 extern "C" void HandleAbstractCall();
 
-// A character's glyph, the character passed as the signed char retail's callers sign-extend
-// (FindFontGlyph itself takes it unsigned).
+// A character's glyph, the character passed as a signed char (FindFontGlyph itself takes it
+// unsigned).
 static inline FontGlyph* FindGlyphForChar(Font* self, s8 key)
 {
     return ((FontGlyph* (*)(Font*, s8))FindFontGlyph)(self, key);
@@ -218,13 +216,11 @@ void ResetFontClipRect(Font* unused, Vec4U* clip, PacketWriter* writer)
 // The width of a string in this font (the sum of its characters' advances); 0 for a null string.
 f32 MeasureFontString(Font* self, const char* text)
 {
-    f32 width;
-    const char* cursor;
     if (text == 0) {
         return 0.0f;
     }
-    cursor = text;
-    width = 0.0f;
+    const char* cursor = text;
+    f32 width = 0.0f;
     while (*cursor != 0) {
         width = width + self->Width(*cursor++);
     }
@@ -320,13 +316,11 @@ void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* 
             penY = layout->y + (layout->h - textHeight) * 0.5f;
         }
     }
-    // Draw each line, starting it at x from the horizontal alignment of its own width. (The half
-    // and the alignment held in locals here is retail's register use; the constants written in
-    // place load them elsewhere.)
+    // Draw each line, starting it at x from the horizontal alignment of its own width
     for (cursor = text; *cursor != 0; cursor = next) {
         f32 half = 0.5f;
         s32 alignEnd = TEXT_ALIGN_END;
-        char ch = *(const u8*)cursor;
+        char ch = *cursor;
         next = cursor + 1;
         if (ch == '\n') {
             atLineStart = 1;
@@ -356,7 +350,7 @@ void DrawFontString(Font* self, const char* text, TextBoxLayout* layout, Vec4U* 
 }
 
 // Pushes the font's current scale and makes the new one the first pushed scale times scaleX and
-// scaleY. (Retail saves sx in both halves of the entry, so a pop gives back sx for sy too.)
+// scaleY. (The entry saves sx in both halves, so a pop gives back sx for sy too.)
 void PushFontScale(Font* font, f32 scaleX, f32 scaleY)
 {
     FontScale* saved = &font->stack[font->depth++];
@@ -419,18 +413,18 @@ f32 GetFontCharWidth(Font* self, s8 key)
 
 // Adds the font's image and palette transfers to the packet unless this frame already has them
 // (tracked by the font's mask bit); returns whether it added them.
-s32 AddFontImagesToFrame(Font* self, void* writer)
+s32 AddFontImagesToFrame(Font* self, PacketWriter* writer)
 {
     s32 added = (g_buildFrame->flags & self->mask) == 0;
     if (added != 0) {
-        CloseDmaTag((PacketWriter*)writer);
-        AddDmaRefTag((PacketWriter*)writer, self->imageTagCount, self->imageTagData);
-        AddDmaRefTag((PacketWriter*)writer, self->imgA->blockCount, self->imgA->data);
+        CloseDmaTag(writer);
+        AddDmaRefTag(writer, self->imageTagCount, self->imageTagData);
+        AddDmaRefTag(writer, self->imgA->blockCount, self->imgA->data);
         if (self->imgB != 0) {
-            AddDmaRefTag((PacketWriter*)writer, self->paletteTagCount, self->paletteTagData);
-            AddDmaRefTag((PacketWriter*)writer, self->imgB->blockCount, self->imgB->data);
+            AddDmaRefTag(writer, self->paletteTagCount, self->paletteTagData);
+            AddDmaRefTag(writer, self->imgB->blockCount, self->imgB->data);
         }
-        BeginDmaTag((PacketWriter*)writer);
+        BeginDmaTag(writer);
         g_buildFrame->flags |= self->mask;
     }
     return added;
@@ -439,39 +433,39 @@ s32 AddFontImagesToFrame(Font* self, void* writer)
 // Slot 4 of the font: starts a text draw: sets the clip rectangle, adds the font's images if
 // needed (waiting for their upload), and writes the GS state (alpha test, blending, texture,
 // filtering, clamping, sprites) and the register list of the glyph sprites that follow.
-void BeginFontDraw(Font* self, Vec4U* clip, void* writer)
+void BeginFontDraw(Font* self, Vec4U* clip, PacketWriter* writer)
 {
-    SetFontClipRect(self, clip, (PacketWriter*)writer);
+    SetFontClipRect(self, clip, writer);
     s32 uploaded = AddFontImagesToFrame(self, writer);
-    BeginGifTag((PacketWriter*)writer, 6, 1, GIF_REG_AD);
+    BeginGifTag(writer, 6, 1, GIF_REG_AD);
     if (uploaded != 0) {
-        AddGifRegisterWrite((PacketWriter*)writer, GS_TEXFLUSH, 0);
+        AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
     }
     s64 test = FONT_DEFAULT_TEST;
     if (self->useTestWord != 0) {
         test = self->testWord;
     }
-    AddGifRegisterWrite((PacketWriter*)writer, GS_TEST_1, test);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_TEX0_1, self->texWord);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_TEX1_1, FONT_TEX1);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_CLAMP_1, FONT_CLAMP);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_PRIM, FONT_SPRITE_PRIM);
-    BeginGifRegListTag((PacketWriter*)writer, 5, FONT_SPRITE_REGS);
+    AddGifRegisterWrite(writer, GS_TEST_1, test);
+    AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    AddGifRegisterWrite(writer, GS_TEX0_1, self->texWord);
+    AddGifRegisterWrite(writer, GS_TEX1_1, FONT_TEX1);
+    AddGifRegisterWrite(writer, GS_CLAMP_1, FONT_CLAMP);
+    AddGifRegisterWrite(writer, GS_PRIM, FONT_SPRITE_PRIM);
+    BeginGifRegListTag(writer, 5, FONT_SPRITE_REGS);
 }
 
 // Slot 5 of the font: when the text reader switches font in the middle of a draw, adds the new
 // font's images if needed and points the GS at its texture before the sprites go on.
-void BeginFontGlyphPacket(Font* self, void* writer)
+void BeginFontGlyphPacket(Font* self, PacketWriter* writer)
 {
     s32 uploaded = AddFontImagesToFrame(self, writer);
-    BeginGifTag((PacketWriter*)writer, 6, 1, GIF_REG_AD);
+    BeginGifTag(writer, 6, 1, GIF_REG_AD);
     if (uploaded != 0) {
-        AddGifRegisterWrite((PacketWriter*)writer, GS_TEXFLUSH, 0);
+        AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
     }
-    AddGifRegisterWrite((PacketWriter*)writer, GS_TEX0_1, self->texWord);
-    AddGifRegisterWrite((PacketWriter*)writer, GS_PRIM, FONT_SPRITE_PRIM);
-    BeginGifRegListTag((PacketWriter*)writer, 5, FONT_SPRITE_REGS);
+    AddGifRegisterWrite(writer, GS_TEX0_1, self->texWord);
+    AddGifRegisterWrite(writer, GS_PRIM, FONT_SPRITE_PRIM);
+    BeginGifRegListTag(writer, 5, FONT_SPRITE_REGS);
 }
 
 // Slot 6 of the font: writes one glyph's sprite (its colour, then the UV and position of its top
@@ -522,18 +516,18 @@ void DrawFontGlyphTurned(Font* self, s8 key, u32 color, PacketWriter* writer, f3
             s32 uploaded = AddFontImagesToFrame(self, writer);
             BeginGifTag(writer, 6, 1, GIF_REG_AD);
             if (uploaded != 0) {
-                AddGifRegisterWrite(writer, GS_TEXFLUSH, (u64)0);
+                AddGifRegisterWrite(writer, GS_TEXFLUSH, 0);
             }
             u64 test = FONT_DEFAULT_TEST;
             if (self->useTestWord != 0) {
                 test = self->testWord;
             }
-            AddGifRegisterWrite(writer, GS_TEST_1, (u64)test);
-            AddGifRegisterWrite(writer, GS_ALPHA_1, (u64)GS_ALPHA_NORMAL);
-            AddGifRegisterWrite(writer, GS_TEX0_1, (u64)self->texWordU);
-            AddGifRegisterWrite(writer, GS_TEX1_1, (u64)FONT_TEX1);
-            AddGifRegisterWrite(writer, GS_CLAMP_1, (u64)FONT_CLAMP);
-            AddGifRegisterWrite(writer, GS_PRIM, (u64)FONT_STRIP_PRIM);
+            AddGifRegisterWrite(writer, GS_TEST_1, test);
+            AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
+            AddGifRegisterWrite(writer, GS_TEX0_1, self->texWordU);
+            AddGifRegisterWrite(writer, GS_TEX1_1, FONT_TEX1);
+            AddGifRegisterWrite(writer, GS_CLAMP_1, FONT_CLAMP);
+            AddGifRegisterWrite(writer, GS_PRIM, FONT_STRIP_PRIM);
             // The four corners: the glyph's width runs up the screen from its bottom, its height
             // across
             BeginGifRegListTag(writer, 9, FONT_STRIP_REGS);
@@ -632,16 +626,13 @@ void LoadFont(Font* font, BufferedStream* stream)
     font->id = id;
     g_fonts[id] = font;
     font->imgA = &g_imageRecordsA[header.imageIndex];
-    void* palette;
-    if (header.paletteIndex != FONT_NO_PALETTE) {
-        palette = &g_imageRecordsB[header.paletteIndex];
-    } else {
-        palette = 0;
-    }
-    font->imgB = (PaletteRecord*)palette;
+    font->imgB = header.paletteIndex != FONT_NO_PALETTE ? &g_imageRecordsB[header.paletteIndex] : 0;
     s32 glyphCount = header.glyphCount;
-    s32 headerB4 = header.b4, advance = header.advance, height = header.height; f32 scale = header.scale;
-    font->f00 = headerB4;
+    s32 b4 = header.b4;
+    s32 advance = header.advance;
+    s32 height = header.height;
+    f32 scale = header.scale;
+    font->f00 = b4;
     font->sx = scale;
     font->glyphCount = glyphCount;
     font->height = height;
@@ -654,34 +645,29 @@ void LoadFont(Font* font, BufferedStream* stream)
 // Builds the packets that upload a font's glyph image (and its palette, if it has one) to the GS:
 // allocates each one's space in video memory, sets the font's texture word and keeps the packet
 // data in the font for AddFontImagesToFrame.
-void UploadFontImages(Font* self, void* vramCursor)
+void UploadFontImages(Font* self, BumpAllocator* vram)
 {
     FontUploadFrame packet;
     s32 address;
 
-    (void)InitGifPacket(&packet.a);
-    ImageRecord* image = self->imgA;
-    address = AllocateBump((s32*)vramCursor, image->bumpSize);
+    InitGifPacket(&packet.a);
+    address = AllocateBump((s32*)vram, self->imgA->bumpSize);
     BuildImageTexRegister(self->imgA, address);
     self->texWordU = self->imgA->texWord;
     UsePacketBufferMemory(&packet.a, sizeof(packet.buf) / 16, packet.buf);
     StartImageUpload(self->imgA, address, &packet.a);
     DetachPacketBufferCopy(&packet.a, &self->imageTagCount, 0, &self->imageTagData, 7);
     if (self->imgB != 0) {
-        address = AllocateBump((s32*)vramCursor, self->imgB->bumpSize);
+        address = AllocateBump((s32*)vram, self->imgB->bumpSize);
         BuildPaletteTexRegister(self->imgB, address);
-        u64 texWord = self->texWordU;
-        texWord |= self->imgB->texWordBits;
-        self->texWordU = texWord;
+        self->texWordU |= self->imgB->texWordBits;
         UsePacketBufferMemory(&packet.a, sizeof(packet.buf) / 16, packet.buf);
         StartPaletteUpload(self->imgB, address, &packet.a);
         DetachPacketBufferCopy(&packet.a, &self->paletteTagCount, 0, &self->paletteTagData, 7);
     }
 }
 
-// Finds a key's glyph by binary search of the font's glyph table (sorted by key), or 0. The
-// element's address is written offset + (u32)glyphs, the form retail's code has (&glyphs[mid]
-// and glyphs + mid change it).
+// Finds a key's glyph by binary search of the font's glyph table (sorted by key), or 0.
 FontGlyph* FindFontGlyph(Font* self, u8 key)
 {
     s32 low = 0;
@@ -739,8 +725,7 @@ void RewindTextReader(TextReader* self)
 // colour.
 void SetTextDefaultColor(TextReader* self, LayoutRgba* color)
 {
-    // Copied as words through U32P: the u32 fields (defaultColorBits = color->value) change
-    // retail's loads and stores
+    // Copied as whole words: the layout's colour may be unaligned
     s32 word = ((U32P*)color)->v;
     ((U32P*)&self->defaultColor)->v = word;
     word = ((U32P*)&self->defaultColor)->v;
@@ -756,7 +741,6 @@ void SetTextDefaultColor(TextReader* self, LayoutRgba* color)
 s32 ReadTextChar(TextReader* self)
 {
     s32 done = 0;
-    // (The 1 held in a local is retail's register use for the fontChanged stores.)
     s32 changed = 1;
     Font* inlineFont = &self->inlineFont;
     do {
@@ -767,7 +751,7 @@ s32 ReadTextChar(TextReader* self)
         // the '~'
         case '~':
             if (code[1] == '~') {
-                self->cur = (char*)code + 1;
+                self->cur = code + 1;
                 done = 1;
             } else if (code[1] == '.') {
                 self->baseColor = self->defaultColor;
@@ -807,7 +791,7 @@ s32 ReadTextChar(TextReader* self)
         // the default font back, "&&" gives a '&'
         case '&':
             if (code[1] == '&') {
-                self->cur = (char*)code + 1;
+                self->cur = code + 1;
                 done = 1;
             } else if (code[1] == '.') {
                 self->font = self->defaultFont;
@@ -843,7 +827,7 @@ s32 ReadTextChar(TextReader* self)
         // A scale of d.d times the current one; "^." takes it back, "^^" gives a '^'
         case '^':
             if (code[1] == '^') {
-                self->cur = (char*)code + 1;
+                self->cur = code + 1;
                 done = 1;
             } else if (code[1] == '.') {
                 PopFontScale(self->font);
@@ -868,11 +852,11 @@ s32 ReadTextChar(TextReader* self)
 }
 
 // The number of characters the reader returns for the text.
-s32 CountTextChars(void* self)
+s32 CountTextChars(TextReader* self)
 {
     s32 count = 0;
-    RewindTextReader((TextReader*)self);
-    while (ReadTextChar((TextReader*)self) != 0) {
+    RewindTextReader(self);
+    while (ReadTextChar(self) != 0) {
         count++;
     }
     return count;
@@ -964,7 +948,7 @@ f32 MeasureTextWidth(TextReader* self)
 {
     f32 best = 0.0f;
     RewindTextReader(self);
-    f32 width = best;
+    f32 width = 0.0f;
     s32 ch;
     while ((ch = ReadTextChar(self)) != 0) {
         if (ch == '\n') {
@@ -1017,7 +1001,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, Packe
         }
     }
     // The first line's top from the vertical alignment
-    s32 verticalAlign = (s32)layout->verticalAlign;
+    s32 verticalAlign = layout->verticalAlign;
     if (verticalAlign == TEXT_ALIGN_START) {
         top = layout->y;
     } else {
@@ -1028,9 +1012,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, Packe
             top = layout->y + (layout->h - textHeight) * 0.5f;
     }
     // Second pass: draw, starting each line from the horizontal alignment of its width; a font
-    // change in the text sets the new font's texture before its characters. (The half in a local
-    // and the pass's own character variable are retail's register use: 0.5f written in place,
-    // or ch reused, change the code.)
+    // change in the text sets the new font's texture before its characters
     color = layout->color;
     SetTextDefaultColor(self, &color);
     Font* started = 0;
@@ -1086,15 +1068,11 @@ void UploadAllFontImages(void)
 
 LINKER_REMNANT(func_0015E678);
 
-// The file's .data, 0x262250 to 0x262280, in retail's order.
+// The file's .data, 0x262250 to 0x262280.
 s8 g_fontEscapeKeys[8] = "02134";
 s32 g_glyphUOffset = -8;
 s32 g_glyphVOffset = -8;
-// size: s32 (lw/sw), 4-byte label
-s32 g_fontCount = 0;
-// size: pointer to array allocated by new Ent[g_fontCount] (lw/sw), 4-byte label
-Font* g_fontRecords = 0;
-// size: loop bound 5, stride 4 in FindFontByKeyChar
-Font* g_fonts[5] = {0};
-// size: s32 (lw/sw), 4-byte label
+s32 g_fontCount = 0;           // the fonts loaded (UploadAllFontImages)
+Font* g_fontRecords = 0;       // the array of g_fontCount fonts
+Font* g_fonts[5] = {0};        // the fonts by id (FONT_SLOT_COUNT)
 Font* g_defaultFont = 0;

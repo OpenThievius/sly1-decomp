@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The symmetric solve, 0x14B0C0 to 0x14B550 (no .rodata, .data or .bss of its own):
 // FactorSymmetricMatrix and SolveFactoredSystem, the factor and the forward and back
-// substitution the active-set solver (active_set_solver.cpp) runs each round. Its edges are not
-// proved by retail, only by the change of role from the item column (item_column.cpp) and to
-// the class 0x10 and 0x11 methods (agent_registration.cpp): none of these functions reads .rodata or
-// .data, so the cut before could lie from 0x14AF38 to 0x14B0C0 and the one after at 0x14B550 or
-// later, up to 0x14B6A8. The name is ours, after its role.
+// substitution the active-set solver (active_set_solver.cpp) runs each round. Its edges follow
+// only from the change of role from the item column (item_column.cpp) and to the class 0x10 and
+// 0x11 methods (agent_registration.cpp): none of these functions reads .rodata or .data, so the
+// cut before could lie from 0x14AF38 to 0x14B0C0 and the one after at 0x14B550 or later, up to
+// 0x14B6A8. The name is ours, after its role.
 #include "common.h"
 #include "asm_func.h"
 #include "switched_collider.h"
@@ -102,7 +102,7 @@ void FactorSymmetricMatrix(s32 n, f32* matrix, f32* factor)
             }
         }
     }
-    // The last pivot (n - 1 written out: a local for it changes the code).
+    // The last pivot.
     sum = 0.0f;
     for (k = 0; k < n - 1; k++)
     {

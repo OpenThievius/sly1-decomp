@@ -20,7 +20,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         }
     }
     // Nothing while the base camera controller is on top; without Sly it may start.
-    FillMemory(interact, 0, 8);
+    FillMemory(interact, 0, sizeof(interact));
     host = (SwitchedCollider*)GetActiveSwitchedCollider();
     if (IsTopCameraController(&g_camera->baseController) != 0) {
         interact[1] = 0;
@@ -42,9 +42,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             }
         }
         break;
-    // The hint glyph shown or hidden as Sly allows; both time out. The gotos share retail's one
-    // timeout block: an inline timeout test in each arm, and one merged case testing the state,
-    // both change the jump table.
+    // The hint glyph shown or hidden as Sly allows; both time out.
     case SEQUENCE_STATE_HINT_SHOWN:
         if (interact[0] == 0) {
             nextState = SEQUENCE_STATE_HINT_HIDDEN;

@@ -23,10 +23,20 @@ struct GroupMarker {
 
 typedef char check_GroupMarker[sizeof(GroupMarker) == 0x80 ? 1 : -1];
 
+// The deferred request queue's cursor, a quadword of its own: the next free entry of
+// g_deferredRequests, or null while the queue is closed.
+struct DeferredRequest;
+struct DeferredQueue {
+    DeferredRequest* next;  // 0x00
+    u8 pad04[0x10 - 0x04];
+};
+
+typedef char check_DeferredQueue[sizeof(DeferredQueue) == 0x10 ? 1 : -1];
+
 // The globals of group_marker.cpp's .data that have no initialiser, declared in their order
-// (GCC writes such globals in the order they are first declared): the next free deferred
-// request (g_deferredRequests), a GIF tag, the markers.
-extern u8 g_nextDeferredRequest[16];
+// (GCC writes such globals in the order they are first declared): the deferred request queue,
+// a GIF tag, the markers.
+extern DeferredQueue g_deferredQueue;
 extern s32 g_projectionExtraConstants[4];
 extern GroupMarker g_groupMarkers[18];
 

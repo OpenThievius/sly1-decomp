@@ -242,9 +242,8 @@ void InitWorldListedObject(WorldListedObject* self)
 {
     AppendToList(&self->world->unregisteredListedObjects, self);
     InitPlacedObject(self);
-    SetListLinkOffset((ObjectList*)&self->members, (s32)&((OwnedRecord*)0)->next);
-    // Fade cull mode 2 and the field at bit 40 to 1, built in a copy of the flags (the bitfield
-    // stores, tried, reload the flags between the two fields).
+    SetListLinkOffset((ObjectList*)&self->members, offsetof(OwnedRecord, next));
+    // Fade cull mode 2 and the field at bit 40 to 1, set together in a copy of the flags.
     u64 flags = self->flags;
     flags &= ~(3ULL << 28);
     flags |= 2ULL << 28;
@@ -447,12 +446,9 @@ void UpdateWorldListedObject(WorldListedObject* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
     ClearRootTries(self);
-    AnimRecord* record = self->flagRecord;
-    Camera* camera = g_camera;
+    u32 recordMask = self->flagRecord->maskC;
+    u32 areaMask = g_camera->areaMask;
     s32 inArea = 0;
-    u32 recordMask = record->maskC;
-    u32 areaMask = camera->areaMask;
-
     if ((recordMask & ANIM_RECORD_ALL_AREAS) != 0 || (areaMask & recordMask) == areaMask)
         inArea = 1;
     if (inArea == 0)
@@ -469,7 +465,7 @@ void CopyWorldListedObject(WorldListedObject* self, BaseObject* src)
         EffectSpawner* from = (EffectSpawner*)src;
         self->source = from;
         self->fadeDistanceFar = from->fadeDistanceFar;
-        if (IsListEmpty((ObjectList*)from->list314) == 0) {
+        if (IsListEmpty(&from->feeders) == 0) {
             self->areaCullMode = 0;
             self->fadeCullMode = 0;
         }
@@ -523,14 +519,6 @@ static inline void SendPointsToScratchpad(Vec4* points, s32 count)
 // expired particles and packs the rest into the record's other bank with the bounds updated,
 // and an emptied record is detached. With no particle left the object ends itself (slot 3);
 // otherwise its centre and radius are set from the bounds.
-//
-// The bounds are brace-initialised union-first vectors: the union member's CLOBBER orders each
-// bound's stores (docs/toolchain/large-functions.md, "A brace initialiser's union member is a
-// CLOBBER"). The loop's registers follow from loop.c's count of the body, 97 insns in its first
-// pass (docs/toolchain/loops.md, "What loop.c counts"): the channel is read through a local (a
-// load and a copy to the argument register), and the mode through GetParticleMode, whose
-// out-parameter makes the variable an ADDRESSOF until purge_addressof, after cse1: its read is
-// then a copy that loop.c counts and cse2 folds.
 void StepListedObjectParticles(WorldListedObject* self, f32 dt)
 {
     Quadratic16 lo = {{F32_MAX}, F32_MAX, F32_MAX, 0.0f};
@@ -594,14 +582,6 @@ struct VecPair { Vec4 a; Vec4 b; };
 // w's and the spin follow, the angle advanced for spinning particles. The record then switches banks, or is
 // detached when empty. The object's centre and radius are set from the points' bounds, or the
 // object is removed when it has none left.
-//
-// The four pointers named at the top of the loop body and the two named before the third
-// vector's copy are what loop.c's giv combination needs (docs/toolchain/loops.md, "Which giv
-// absorbs the memory references"): each address of the body is then a pointer plus a
-// constant, no `base + 16j` is computed twice, and the third vector's pointers, used more
-// than once, take every memory reference of their array; the first two pairs are left as
-// registers of their own for the call. The time left is the end's own variable, and the
-// record's extra block is read from the record at each use.
 void MoveWorldListedObject(WorldListedObject* self, f32 dt)
 {
     if (self->mode == LISTED_MODE_MOVING) {
@@ -708,8 +688,7 @@ struct ViewedFrame { f32 m[4][4]; f32 fade; u8 pad44[0x50 - 0x44]; };
 
 // The frames of the objects in view (or one identity frame), then one VIF packet per owned record: the
 // shared words for the first two, and for each frame its matrix, fade and the record's three
-// point arrays. The frame loop's `&frames[i]` is reduced by loop.c's second pass, which this
-// file's flags allow (config/cflags.tsv; docs/toolchain/loops.md, "A threshold of 94").
+// point arrays.
 void WriteListedObjectParticlePacket(void* self)
 {
     DeferredRadiusRequest* request = (DeferredRadiusRequest*)self;
@@ -720,10 +699,10 @@ void WriteListedObjectParticlePacket(void* self)
     WorldListedObject* owner = (WorldListedObject*)request->owner;
     // The frames to draw at: each object of the spawner's list that is in this area, attached, in
     // view and not faded out; or one identity frame.
-    if (owner->source != 0 && IsListEmpty((ObjectList*)(((EffectSpawner*)owner->source)->list314)) == 0) {
+    if (owner->source != 0 && IsListEmpty(&((EffectSpawner*)owner->source)->feeders) == 0) {
         count = 0;
-        ViewListWalk walk(((EffectSpawner*)owner->source)->list314);
-        frames = (ViewedFrame*)AllocateBackMemory(CountListItems((ObjectList*)(((EffectSpawner*)owner->source)->list314)) * sizeof(ViewedFrame));
+        ViewListWalk walk(&((EffectSpawner*)owner->source)->feeders);
+        frames = (ViewedFrame*)AllocateBackMemory(CountListItems(&((EffectSpawner*)owner->source)->feeders) * sizeof(ViewedFrame));
         ViewedFrame* out = frames;
         ViewedPart* part;
         while ((part = (ViewedPart*)walk.Next()) != 0) {
@@ -795,7 +774,7 @@ void WriteListedObjectParticlePacket(void* self)
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)&owner->q300, LISTED_VU_CURVES + 2);
             CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, (u32*)owner->curve310, LISTED_VU_CURVES + 3);
             // An additive anim record blends with the second state packet.
-            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)((void*)((owner->flagRecord->flags & ANIM_RECORD_FLAG_ADDITIVE) != 0 ? g_alphaStatePacket2 : g_alphaStatePacket1)), LISTED_VU_GS_STATE);
+            CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)((owner->flagRecord->flags & ANIM_RECORD_FLAG_ADDITIVE) != 0 ? g_alphaStatePacket2 : g_alphaStatePacket1), LISTED_VU_GS_STATE);
             WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, owner->regCount, owner->regs, LISTED_VU_TEXTURE_REGISTERS, 0);
         }
         // The record's layout in VU memory: where its points start, where the microprogram's
@@ -846,7 +825,7 @@ void UpdateMatchingListedObjects(s32 mask)
     WorldListedObject* object;
     s32 recordMask;
     s32 inArea;
-    ListFrame unusedFrame; // never used, but retail's stack frame keeps its room (removed, tried: the frame shrinks)
+    ListFrame unusedFrame;
 
     if (mask != 0) {
         object = (WorldListedObject*)g_currentWorld->registeredListedObjects.head;

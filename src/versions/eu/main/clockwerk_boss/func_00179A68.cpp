@@ -53,10 +53,10 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &targetInAim);
         f32 targetX = (targetInAim.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
         f32 targetY = (targetInAim.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
-        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &highX);
-        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &lowX);
-        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &highY);
-        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &lowY);
+        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp, &highX);
+        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[0], 0.0f, &g_jetpackAimBoundsRamp, &lowX);
+        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp, &highY);
+        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[0], 0.0f, &g_jetpackAimBoundsRamp, &lowY);
         f32 stickY = pad->stickY;
         if (g_saveData->optionFlags & GAME_OPTION_INVERT_JET_PACK) {
             stickY = -stickY;
@@ -70,8 +70,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             goalX = (lowX + highX) * 0.5f;
             goalY = (lowY + highY) * 0.5f;
         }
-        self->aimRateX = ApproachValueWithRamp(self->aimRateX, goalX, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
-        self->aimRateY = ApproachValueWithRamp(self->aimRateY, goalY, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
+        self->aimRateX = ApproachValueWithRamp(self->aimRateX, goalX, dt, &g_jetpackAimSpeedRamp, 0);
+        self->aimRateY = ApproachValueWithRamp(self->aimRateY, goalY, dt, &g_jetpackAimSpeedRamp, 0);
         self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, targetX + g_jetpackAimMargin[0], targetX + g_jetpackAimMargin[1]);
         f32 clampedY = ClampBetween(self->aimY + dt * self->aimRateY, targetY + g_jetpackAimMargin[0], targetY + g_jetpackAimMargin[1]);
         self->aimY = clampedY;
@@ -81,19 +81,20 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         TransformPointBetweenFrames((PlacedObject*)self->aimFrame, 0, &reticlePos, &reticlePos);
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &reticlePos, &((PlacedObject*)self->aimMarker)->rot.r[2]);
         ProjectPointToCamera(g_camera, &reticlePos, ((PalAimReticleElement*)&g_spinningSpriteElement)->aim);
+        // The two turned parts point at the reticle.
         for (i = 0; i < 2; i++) {
             Vec4 toReticle;
-            *(Vu0::Vec*)&toReticle = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->turnedParts[i]->worldPos));
+            Vu0::Q(toReticle) = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->turnedParts[i]->worldPos)).q;
             BuildBasisFromXAndZHint(&toReticle, &g_unitZVector, &partAims[i]);
             TransformRotationBetweenFrames(0, (PlacedObject*)self->turnedParts[i]->parent, &partAims[i], &partAims[i]);
         }
         // The steering offsets: from the stick while flying, eased upward through the hit or
         // fall clip otherwise.
-        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &highX);
-        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &lowX);
-        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &highY);
-        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &lowY);
-        RampProfile3 steerRamp = *(RampProfile3*)g_jetpackSteerRamp;
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp, &highX);
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp, &lowX);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp, &highY);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp, &lowY);
+        RampProfile3 steerRamp = *(RampProfile3*)&g_jetpackSteerRamp;
         if (self->mode == JETPACK_MODE_FLY) {
             goalX = lowX + (pad->stickX + 1.0f) * ((highX - lowX) * 0.5f);
             goalY = lowY + (stickY + 1.0f) * ((highY - lowY) * 0.5f);
@@ -161,7 +162,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     // Ease the parts toward their aims.
     Mat3 eased;
     for (i = 0; i < 2; i++) {
-        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &partAims[i], (RampProfile*)g_jetpackPartRotationRamp, dt, &eased, 0);
+        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &partAims[i], &g_jetpackPartRotationRamp, dt, &eased, 0);
         self->turnedParts[i]->desc02()->setRotation(self->turnedParts[i], &eased);
     }
     if (self->thirdTurnedPart->orientationAttachment == 0) {

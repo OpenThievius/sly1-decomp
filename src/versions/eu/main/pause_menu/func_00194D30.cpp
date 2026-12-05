@@ -5,18 +5,15 @@
 // Sets the page `layer` asks for and shows the highest layer's page, as US's.
 void SetPauseMenuLayerPage(PalPauseMenu* self, s32 layer, s32 page)
 {
-    s32 oldPage;
-    s32 newPage;
-    u32 i;
-
-    newPage = page;
+    s32 newPage = page;
     self->want[layer] = newPage;
-    for (i = 0; i < PAUSE_MENU_LAYER_COUNT; i++) {
+    for (u32 i = 0; i < PAUSE_MENU_LAYER_COUNT; i++) {
         if (self->want[i] != PAUSE_MENU_PAGE_NONE) {
             newPage = self->want[i];
         }
     }
     // The page on view, or the one already waiting for the slide out.
+    s32 oldPage;
     if (self->queued != 0) {
         oldPage = self->queuedPage;
     } else {

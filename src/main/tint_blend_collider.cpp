@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x5E (ChainLink) and class 0x14 (TintBlendCollider), from 0x1DDCE0 to 0x1DFD48. Its .data opens
-// with the vector InitChainLink reads (0x275730), just after the zeroed globals that close the
-// previous file's, and ends at 0x2758D0, where aim_spot.cpp's starts; its .rodata is the one
-// float SetTintBlendColliderState reads (0x24DCA8).
+// Class 0x5E (ChainLink), a chain of links that swing under gravity, and class 0x14
+// (TintBlendCollider), the collider Sly steers that blends red when hit.
 #include "common.h"
 #include "class_id.h"
 #include "render_frame.h"
@@ -52,7 +50,7 @@
 
 // TintBlendCollider::state [inference: the names, from what each state does].
 enum TintBlendState {
-    TINT_BLEND_STATE_PARKED = 0,    // still and not hittable: Cross while steered (with f73C), or at start with f73C and Sly in the level
+    TINT_BLEND_STATE_PARKED = 0,    // still and not hittable: Cross while steered (when parkable), or at start when parkable and Sly is in the level
     TINT_BLEND_STATE_STEERED = 1,   // Sly steers it with the sticks; the only state a hit lands in
     TINT_BLEND_STATE_HIT = 2,       // hit while Sly has a lucky charm: it only blends red
     TINT_BLEND_STATE_THROWN = 3,    // hit without a charm: Sly is put back in the world and knocked away
@@ -98,11 +96,17 @@ extern "C" f32 Cosine(f32 x);
 void OrthonormalizeMatrix(Mat3* m);
 
 Quad16 g_chainLinkDefaultTipOffset = { 0x42C80000, 0, 0, 0 };
-Quad16 g_tintBlendHeadingWeightCurve = { { 0x3F800000, 0, 0, 0 } };
+Vec4 g_tintBlendHeadingWeightCurve = { 1.0f, 0.0f, 0.0f, 0.0f };
 ColliderLinkTable g_tintBlendColliderLinks = { {
-    { 0x0, 0x34D, 0x6DC }, { 0x0, 0x350, 0x758 }, { 0x4, 0x60, 0x748 },
-    { 0x4, 0x50, 0x750 }, { 0x4, 0x34E, 0x744 }, { 0x2, 0x161, 0x588 },
-    { 0x2, 0x162, 0x58C }, { 0x2, 0x163, 0x590 }, { 0x4, 0x160, 0x584 }
+    { 0x0, 0x34D, offsetof(TintBlendCollider, followedMesh) },
+    { 0x0, 0x350, offsetof(TintBlendCollider, walkerGraph) },
+    { 0x4, 0x60, offsetof(TintBlendCollider, primaryPart) },
+    { 0x4, 0x50, offsetof(TintBlendCollider, secondaryPart) },
+    { 0x4, 0x34E, offsetof(TintBlendCollider, playerFrameObject) },
+    { 0x2, 0x161, offsetof(TintBlendCollider, data.charmDisplays[0]) },
+    { 0x2, 0x162, offsetof(TintBlendCollider, data.charmDisplays[1]) },
+    { 0x2, 0x163, offsetof(TintBlendCollider, data.charmDisplays[2]) },
+    { 0x4, 0x160, offsetof(TintBlendCollider, data.charmAnchor) }
     }, 0 };
 f32 g_tintSpringCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 f32 g_tintPositionSpringScale[1] = { 6.0f };
@@ -111,7 +115,7 @@ Vec4 g_reachCurve = { 0.0f, 0.0f, 800.0f, 0.0f };
 f32 g_reachRange[4] = { 0.0f, 800.0f, 0.0f, 0.0f };
 f32 g_tintLeanCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 f32 g_leanTiltFactor[4] = { 0.150000006f, 0.0f, 0.0f, 0.0f };
-f32 D_00275820[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+f32 g_tintPartLeanCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 f32 g_tintBodyLeanFactor[4] = { -0.200000003f, 0.0f, 0.0f, 0.0f };
 f32 g_tintSpeedInfluenceCurve[4] = { 0.0f, 0.00124999997f, 0.0f, 0.0f };
 f32 g_tintStickInfluenceCurve[4] = { 0.0f, 2.0f, -1.0f, 0.0f };
@@ -127,8 +131,8 @@ f32 g_tintPushSpeed = 300.0f;
 f32 g_tintBodyPushSpeed = 400.0f;
 f32 g_tintBodyPushLift = -100.0f;
 f32 g_tintBodySpinSpeed = 5.0f;
-f32 D_002758B0[4] = { 1.5f, 0.0f, 0.0f, 0.0f };
-f32 D_002758C0[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
+f32 g_tintGripScale[4] = { 1.5f, 0.0f, 0.0f, 0.0f };
+f32 g_tintGripCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
 
 // Slot 0: initialises the placed object and sets its tip offset (100 along x).
 void InitChainLink(ChainLink* self)
@@ -151,10 +155,7 @@ void StartChainLink(ChainLink* self)
     if (self->parent != 0 && IsObjectOfKind(self->parent, CLASS_CHAIN_LINK) != 0) {
         return;
     }
-    // Count the links down the chain, each the first link among its object's children. The sibling
-    // walk stays written out twice, the `if` around a do-while is retail's loop shape: a `for`, or
-    // an inline helper returning the next link (tried with one and with two variables), moves the
-    // register copies.
+    // Count the links down the chain, each the first link among its object's children.
     link = self;
     if (self != 0) {
         do {
@@ -202,11 +203,7 @@ void StartChainLink(ChainLink* self)
 
 // The clock's dt, read through the clock's address.
 static inline const f32& ClockDt(const GameClock* clock) { return clock->dt; }
-// The product a b of two rotations, returned (g++'s named return value, so that the rows are
-// stored where the caller's temporary is, with no address register). b's rows are read through a
-// pointer (mul_rotation.h's Indexed forms: retail's `lqc2 0x30(v0); addiu v0, v0, 0x30; lqc2
-// 0x10(v0)`); rows 0 and 1 store the result before the row local, row 2 after, as retail's P3 and
-// else-branch products do (P1 and P2 order theirs either way).
+// The product a b of two rotations, returned by value.
 static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
 {
     const u128* p = (const u128*)&a;
@@ -222,9 +219,7 @@ static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
     *(u128*)&r.r[2] = Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, q[2]);
 }
 
-// The same with b's rows read through Vu0::Q, which CSE folds into frame offsets: the R * M
-// product, whose b is the frame's M (through a pointer the rows are read via the hoisted &M and the
-// stores fall between them).
+// The same, with b's rows read as its members.
 static inline Mat3 MulRotationValue2(const Mat3& a, const Mat3& b) return r
 {
     const u128* p = (const u128*)&a;
@@ -271,7 +266,7 @@ void SimulateChain(ChainLink* self)
     Vec4 relVel;
     Vec4 pull;
     // After a move: take the links' positions and motion from their objects again. (The motion
-    // loop reads the same, last, step each time, as retail's does.)
+    // loop reads the same step, the last, each time.)
     if (self->resync != 0) {
         for (i = 0; i < self->stepCount - 1; i++) {
             step = &self->steps[i];
@@ -416,15 +411,14 @@ void InitTintBlendCollider(TintBlendCollider* self)
     BuildAxisAngleMatrix(&g_unitZVector, heading, &self->headingMatrix);
     self->state = -1;
     self->tintStartTime = -10.0f;
-    (*(Quad16*)&self->headingWeightCurve) = g_tintBlendHeadingWeightCurve;
+    self->headingWeightCurve = g_tintBlendHeadingWeightCurve;
 }
 
 // Slot 16, the start method: starts the turning collider, resolves its nine links and copies its
 // followed mesh, gives its two parts matrix attachments (the primary one taking both position and
 // rotation from it, the secondary one the rotation) and lets them choose their attachments again,
-// makes its state walker, parks it when f73C is set and Sly is in the level (else Sly steers it),
-// and makes itself the pickup reach object. Retail's code stores literal 1s (no local holds the
-// 1), tests one `||` condition and compares g_player as a pointer.
+// makes its state walker, parks it when it is parkable and Sly is in the level (else Sly steers it),
+// and makes itself the pickup reach object.
 void StartTintBlendCollider(TintBlendCollider* self)
 {
     s32 state;
@@ -440,7 +434,7 @@ void StartTintBlendCollider(TintBlendCollider* self)
     self->secondaryPartAttachment->rotationMode = 1;
     self->secondaryPart->desc02()->chooseActiveAttachments(self->secondaryPart);
     self->walker = (StateWalker*)CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 1);
-    if (self->f73C == 0 || g_player == 0) {
+    if (self->parkable == 0 || g_player == 0) {
         state = TINT_BLEND_STATE_STEERED;
     } else {
         state = TINT_BLEND_STATE_PARKED;
@@ -536,7 +530,7 @@ static inline f32 Quadratic(const f32* poly, f32 z)
     return poly[0] + z * (poly[1] + z * poly[2]);
 }
 
-// The rows of m, each turned by r, returned by value (g++'s named return value).
+// The rows of m, each turned by r, returned by value.
 static inline Mat3 RotatedRows(const Mat3& r, const Mat3& m) return out
 {
     const u128* q = (const u128*)&m;
@@ -556,7 +550,7 @@ static inline Mat3 RotatedRows(const Mat3& r, const Mat3& m) return out
 // that is within 0.5 of where it faces (stand otherwise). The left stick then reaches its heading
 // velocity out behind the stick and leans its heading matrix and its parts by the stick's
 // deflection, and blends the primary part's velocity from its own and the stick's. Cross (with
-// f73C set and Sly in the level) parks it.
+// parkable and Sly in the level) parks it.
 void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
 {
     Vec4 offset;
@@ -608,9 +602,7 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     f32 leanAmount = g_unitRange.Limit(Quadratic(g_tintLeanCurve, pad->stickMagnitude));
     BuildAxisAngleMatrix(&axis, g_leanTiltFactor[0] * leanAmount, &tilt);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &turn);
-    // The heading matrix: the heading's turn, tilted. Row 0 is stored after rows 1 and 2: the six
-    // stores of this block tie in sched1 and go in the order they are written
-    // (docs/toolchain/sched1.md, "Argument moves held back").
+    // The heading matrix: the heading's turn, tilted.
     u128 row0 = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[0]));
     Vu0::Q(self->headingMatrix.r[1]) = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[1]));
     Vu0::Q(self->headingMatrix.r[2]) = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[2]));
@@ -618,13 +610,8 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     lean = self->headingMatrix;
     Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(offset));
     partRot = lean;
-    // The second curve's amount, computed and never used: the call below takes the first
-    // one's. Retail's data has the curve (D_00275820, the same shape as g_tintLeanCurve) between
-    // the two scales and no code reads it; the statement leaves no instruction, but its
-    // clamp's test ends the block here, which holds the call's arguments back behind the
-    // stores, and its sums are scheduled among the rows' loads (docs/toolchain/sched1.md,
-    // "Argument moves held back").
-    f32 unusedLean = g_unitRange.Limit(Quadratic(D_00275820, pad->stickMagnitude));
+    // The parts' own lean curve is evaluated and never used: they lean by the heading's amount.
+    f32 partLeanAmount = g_unitRange.Limit(Quadratic(g_tintPartLeanCurve, pad->stickMagnitude));
     // The parts lean the other way, in their frame's terms.
     BuildAxisAngleMatrix(&axis, g_tintBodyLeanFactor[0] * leanAmount, &lean);
     PlacedObject* frame = (PlacedObject*)self->primaryPart->parent;
@@ -645,7 +632,7 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     Vec4 vel;
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(speedWeight), Vu0::Q(axis), Vu0::Scalar(stickWeight));
     Vu0::Q(self->primaryPartAttachment->pos) = Vu0::RotateTransposedMembers(((PlacedObject*)self->primaryPart->parent)->worldRot, Vu0::Q(vel));
-    if (self->f73C != 0 && g_player != 0 && (pad->flags & PAD_BUTTON_CROSS)) {
+    if (self->parkable != 0 && g_player != 0 && (pad->flags & PAD_BUTTON_CROSS)) {
         ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
         SetTintBlendColliderState(self, TINT_BLEND_STATE_PARKED);
     }
@@ -708,7 +695,6 @@ void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved)
     PlacedObject* part = self->primaryPart;
     Vu0::Q(local) = Vu0::RotateTransposed(((PlacedObject*)part->parent)->worldRot, Vu0::Q(self->pendingLinear));
     u128 velocity = Vu0::Q(part->velocity);
-    // Retail also stores the scale in a stack vector it never reads (sqc2 $vf6, 16(sp)).
     Vu0::Q(scaleVec) = scale;
     Vu0::Q(part->velocity) = Vu0::Sub(velocity, Vu0::MulX(Vu0::Q(local), scale));
     ApplyColliderPendingImpulse(self, moved);
@@ -822,17 +808,17 @@ void CollectTintBlendColliderContacts(TintBlendCollider* self)
 typedef s32 (*GroundContactFn)(void* self, void* contact, s32 end);
 
 // Slot 60: a contact's friction. On ground it stands on (slot 86), a curve of the time since the
-// hit clamped to the unit range, times D_002758B0 (1.5); otherwise 0. The bounce is cleared.
+// hit clamped to the unit range, times g_tintGripScale (1.5); otherwise 0. The bounce is cleared.
 void ComputeTintBlendColliderContactValue(TintBlendCollider* self, void* out, s32 end)
 {
     BodyContact* contact = (BodyContact*)out;
 
     if (((GroundContactFn)self->desc06()->isGroundContact)(self, out, end)) {
         f32 sinceHit = g_gameTime - self->tintStartTime;
-        f32 grip = g_unitRange.Limit(D_002758C0[0] + sinceHit * (D_002758C0[1] + sinceHit * D_002758C0[2]));
-        f32 scale = D_002758B0[0];
+        f32 grip = g_unitRange.Limit(g_tintGripCurve[0] + sinceHit * (g_tintGripCurve[1] + sinceHit * g_tintGripCurve[2]));
+        f32 gripScale = g_tintGripScale[0];
         contact->bounce = 0.0f;
-        contact->friction = grip * scale;
+        contact->friction = grip * gripScale;
     } else {
         contact->friction = 0.0f;
         contact->bounce = 0.0f;

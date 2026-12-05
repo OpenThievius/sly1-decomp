@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x1E2420 to 0x1E5378 (its .rodata from 0x24E5F0, its .data from 0x275970): the
 // on-off object and its camera controller, the mesh tables and face tree test, and the world load
-// request with its static initialiser (ConstructWorldLoadRequestGlobalAtStartup, retail's constructor list). Its .data
+// request with its static initialiser (ConstructWorldLoadRequestGlobalAtStartup, in the game's constructor list). Its .data
 // provably starts at 0x275970: the word before it, g_movieDecodeThread, ends at
-// 0x275968, where g_onOffCameraMoveCooldown (a float, aligned to 4) would follow in one file; retail has 8 bytes
+// 0x275968, where g_onOffCameraMoveCooldown (a float, aligned to 4) would follow in one file; the image has 8 bytes
 // of zeros and puts it on 16, the linker's padding before a new file's .data. Its start in the
 // code is a choice, any function start from 0x1E1DB8 to 0x1E2420 (text_format.cpp says why); the
 // cut is at 0x1E2420, the first on-off object function. It holds several families; its name is
@@ -62,6 +62,7 @@
 #include "functions/world.h"
 #include "functions/buffered_stream.h"
 #include "math_constants.h"
+#include "world_load_request.h"
 
 // The on/off object's states (OnOffObject::onOffState).
 enum OnOffState {
@@ -117,24 +118,6 @@ struct MeshLink {
     MeshLink* next[2];
 };
 
-// The eight scrambled words that locate a level's data on the disc: the key of the sector
-// range is w[0] ^ w[5] and w[1] ^ w[7]; two blocks are the same level when w[2] ^ w[6] agree.
-struct WorldKeyBlock { u32 w[8]; };
-
-// The world load QueueWorldLoad asks for and RunPendingWorldLoad
-// (RunPendingWorldLoad) carries out. Built at startup: its constructor is ConstructWorldLoadRequest; the
-// compiler's initialiser and constructor for this file are ConstructWorldLoadRequestGlobal and ConstructWorldLoadRequestGlobalAtStartup
-// (config/us/generated.tsv).
-struct WorldLoadRequest {
-    s32 state;              // 0x00: 1 while a load is queued
-    WorldKeyBlock* key;     // 0x04: the level to load, or 0 to stay
-    s32 arrivalKeyA;        // 0x08: the ids FindOrActivateSwitchedCollider starts from
-    s32 arrivalKeyB;        // 0x0C
-    s32 flags;              // 0x10: WorldLoadFlag bits, handed to EnterLevel (g_worldLoadFlags)
-    WorldKeyBlock current;  // 0x14: the level loaded last (g_loadedLevelKey)
-    WorldLoadRequest();
-};
-
 struct SameWorldKey {
     static s32 Of(WorldKeyBlock* a, WorldKeyBlock* b)
     {
@@ -147,8 +130,8 @@ struct OwnedStream : BufferedStream {
     void SetOwner(void* o) { owner = o; }
 };
 
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
-extern u8 D_002623D8[];
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
+extern u8 g_activeStateTriggerCounter[];
 extern f32 g_frameStep;
 extern s32 D_0026FA64;
 extern f32 g_cameraAimSpringStiffness;
@@ -263,8 +246,7 @@ void LoadOnOffObject(OnOffObject* self, void* stream)
         if (read != 0) {
             read(curve, (BufferedStream*)stream);
         }
-        PathCurve* loaded = self->curve;
-        self->lastCurveValue = loaded->lengths[loaded->count - 1];
+        self->lastCurveValue = self->curve->lengths[self->curve->count - 1];
     } else {
         ReadBufferedRotation3((BufferedStream*)stream, &self->fixedFrame);
         ReadBufferedVector3((BufferedStream*)stream, &self->frameOrigin);
@@ -289,8 +271,6 @@ void SetOnOffObjectState(void* selfv, s32 state)
 {
     OnOffObject* self = (OnOffObject*)selfv;
     if (self->onOffState == state) return;
-    // Written with the goto: an if/else-if chain or a nested if storing the state once (or in
-    // each branch) lays the branches out differently from retail.
     if (state != ON_OFF_STATE_OFF) {
         if (state != ON_OFF_STATE_ON) {
             self->onOffState = state;
@@ -340,7 +320,7 @@ void UpdateOnOffObjectState(OnOffObject* self, s32 ignoredA, s32 ignoredB)
     } else {
         state = self->forcedState;
     }
-    if (self->updatesInAir == 0 && collider == (u8*)g_player && ((Player*)collider)->state == PLAYER_STATE_AIR &&
+    if (self->updatesInAir == 0 && collider == g_player && ((Player*)collider)->state == PLAYER_STATE_AIR &&
         g_camera->snapping == 0 && self->forcedState == ON_OFF_NOT_FORCED) {
         return;
     }
@@ -431,8 +411,7 @@ void PlaceOnOffCameraOrbit(f32 angle, f32 offset, OnOffObject* self, f32* x, f32
     Mat3 railFrame;
     Vec4 rotated;
     // The offset from the rail: each coordinate a quadratic of x clamped to its range; side 2
-    // mirrors it to the other side. A counted-down do-while over walking pointers: an indexed
-    // for loop over the three coordinates compiles differently.
+    // mirrors it to the other side.
     s32 remaining = 2;
     f32* coordinate = &railOffset.x;
     do {
@@ -553,8 +532,7 @@ void DeactivateOnOffCameraController(OnOffCameraController* self)
     OnOffObject* object = (OnOffObject*)self->ptr;
     if (object != 0) {
         if (object->zoomOverride != 0.0f) {
-            Camera* camera = g_camera;
-            camera->zoomGoal = object->savedZoom;
+            g_camera->zoomGoal = object->savedZoom;
         }
     }
     self->ptr = 0;
@@ -598,8 +576,7 @@ void ComputeOnOffCameraHeading(OnOffCameraController* self, CameraPlacement* pla
 }
 
 // Whether the camera angle has just reached a side's angle: it crossed the side's angle since
-// the last update (or sits on it) and is within a quarter turn of it. A macro: the same test as
-// an inline function compiles to different code.
+// the last update (or sits on it) and is within a quarter turn of it.
 #define ON_OFF_HAS_REACHED_SIDE(lastAngle, lastSideAngle, angle, sideAngle)              \
     ((WrapAngle((lastAngle) - (lastSideAngle)) * WrapAngle((angle) - (sideAngle)) <= 0.0f || \
       __builtin_fabsf(WrapAngle((angle) - (sideAngle))) < 0.0001f) &&                    \
@@ -667,7 +644,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
         if (object->usesCylindricalFrame != 0) {
             ConvertOffsetToCylindrical(&frame, (Vec4*)&g_zeroVector, &frame.x, &frame.y, &frame.z);
             if (self->active == 0) {
-                frame.x += ClampToMagnitude(WrapAngle(self->frameAngle - frame.x), *(f32*)&object->frameAngleStepLimit);
+                frame.x += ClampToMagnitude(WrapAngle(self->frameAngle - frame.x), object->frameAngleStepLimit);
             }
             self->frameAngle = frame.x;
         }
@@ -730,7 +707,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
             Vu0::Set(toObject, Vu0::DivX(flat, length).q);
         }
         f32 distance = Vu0::ToFloatMoved(length);
-        f32* poly = (f32*)&object->lookOffsetCurve;
+        f32* poly = object->lookOffsetCurve.coef;
         f32 value = poly[0] + distance * (poly[1] + distance * poly[2]);
         f32 leadLength = ((ValueRange*)&object->lookOffsetRange)->Clamp(value);
         Vu0::Set(lead, Vu0::MulX(Vu0::Vec::Of(toObject).q, Vu0::Scalar(leadLength)));
@@ -840,7 +817,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
             } else {
                 // Facing along the rail (its tangent) weighs most; a rolling player faces where it moves.
                 Vec4 forward;
-                Mat3 unusedBasis; // never used, but retail's frame has room for it
+                Mat3 unusedBasis;
                 if (target == g_player && target->state == PLAYER_STATE_ROLL) {
                     forward = target->velocity;
                 } else {
@@ -865,11 +842,11 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
             f32 speed;
             if (g_player != 0) {
                 if (g_player->state == PLAYER_STATE_CONTEXT && g_player->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-                    f32 one = 1.0f;
-                    speed = one <? Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.005f;
+                    f32 fullSpeed = 1.0f;
+                    speed = fullSpeed <? Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.005f;
                 } else {
-                    f32 one = 1.0f;
-                    speed = one <? Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.0016666667f;
+                    f32 fullSpeed = 1.0f;
+                    speed = fullSpeed <? Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(lead), Vu0::Q(lead)))) * 0.0016666667f;
                 }
             } else {
                 speed = 0.0f;
@@ -1020,8 +997,7 @@ void UpdateOnOffCameraController(OnOffCameraController* self, CameraPlacement* p
     ConvertOffsetToCylindrical(&pos, &lookPoint, &placeAngle, &placeDist, &placeHeight);
     self->placedPosition = pos;
     ComputePolarOffset((Vec3*)&offset, placeAngle, placeDist, placeHeight);
-    u128 offsetLength = Vu0::Length(Vu0::Q(offset));
-    f32 length = Vu0::ToFloatMoved(offsetLength);
+    f32 length = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset)));
     Vu0::Q(pos) = Vu0::Add(Vu0::Q(lookPoint), Vu0::MulX(Vu0::Q(offset), Vu0::Scalar((length + cam->nearDistance) / length)));
     AimCameraAtPointWithSpring(cam, &lookPoint, &pos, aimX, aimY);
     self->angle = placeAngle;
@@ -1066,7 +1042,7 @@ void FindFreeOnOffCameraScreenSpan(CameraController* self, Vec4* center)
         return;
     }
     // Five probe points around the target in a frame facing the camera, and the box around them and
-    // the camera (retail grows the box's top from its bottom, not from the top so far).
+    // the camera (the box's top grows from its bottom, not from the top so far).
     lo = hi = *(Vec4*)cam->position;
     *(Vu0::Vec*)&basis.r[2] = Vu0::Vec::Of(g_unitZVector);
     Vu0::Vec side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(g_unitZVector), Vu0::Sub(Vu0::Vec::Of(target->worldPos), Vu0::Vec::Of(cam->position))), Vu0::Vec::Of(g_unitXVector));
@@ -1189,7 +1165,7 @@ static inline void SetLink(MeshLink* link, s32 which, MeshLink* links, s32 index
 // and a vector each) and a table of links between them (a point and two child link ids, laid out
 // as FaceTreeNode), allocated from front memory; gives the counts and tables through the four out
 // pointers.
-void ReadMeshTables(void* stream, void* nOut, void* pointsOut, void* mOut, void* linksOut)
+void ReadMeshTables(void* stream, s32* pointCountOut, void** pointsOut, s32* linkCountOut, void** linksOut)
 {
     BufferedStream* buffered = (BufferedStream*)stream;
     s32 pointCount = ReadBufferedU16(buffered);
@@ -1206,10 +1182,10 @@ void ReadMeshTables(void* stream, void* nOut, void* pointsOut, void* mOut, void*
         SetLink(link, 0, links, ReadBufferedS16(buffered));
         SetLink(link, 1, links, ReadBufferedS16(buffered));
     }
-    *(s32*)nOut = pointCount;
-    *(MeshPoint**)pointsOut = points;
-    *(s32*)mOut = linkCount;
-    *(MeshLink**)linksOut = links;
+    *pointCountOut = pointCount;
+    *pointsOut = points;
+    *linkCountOut = linkCount;
+    *linksOut = links;
 }
 
 ASM_FUNC(func_001E4DC0);
@@ -1243,8 +1219,7 @@ void QueueWorldLoad(WorldLoadRequest* self, WorldKeyBlock* key, s32 arrivalKeyA,
 // has been seen; then settles the world (the camera, sound, the arrival point, the assist
 // controller, the captions and contacts). A request without sectors, or whose stream does not
 // open, skips to the end, which always restores the volume channels, gives the screen back and
-// clears the request state. The gotos stay: the load as an inline helper returning whether to
-// settle, or a settle flag, both compile to longer code.
+// clears the request state.
 void RunPendingWorldLoad(WorldLoadRequest* self)
 {
     KeyId key;
@@ -1307,7 +1282,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     SetVolumeChannelFactor(0xA, 0, 1.0f);
     FindOrActivateSwitchedCollider(g_currentWorld, self->arrivalKeyA, self->arrivalKeyB);
     NotifyAssistControllerLoaded(&g_assistController);
-    ResetCounter((Counter*)D_002623D8);
+    ResetCounter((Counter*)g_activeStateTriggerCounter);
     RestoreSelectionCaptionCamera(&g_selectionCaption);
     UpdateWorldContacts(g_currentWorld, 0);
     UpdateCamera(g_camera, 0, g_frameStep);

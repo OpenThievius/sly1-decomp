@@ -41,7 +41,7 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     g_moviePlayer.cur = (u8*)MOVIE_CHECKSUM_START;
     g_moviePlayer.remain = (s32)D_eu_0014B588;
     g_moviePlayer.crc = CRC32_INITIAL;
-    // (in retail's order, as US's)
+    // Each entry: its index shifted through the polynomial bit by bit.
     u8* table = D_eu_005C05E0;
     s32 i = 0;
     s32 next;

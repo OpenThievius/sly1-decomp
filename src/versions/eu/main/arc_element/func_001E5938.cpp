@@ -3,6 +3,8 @@
 // PAL: the Binocucom screen g_binocucomScreen keeps its reticle palette at 0x5AC (US 0x320), and the screen is 234.3
 // rows high where US has 246.4 (the unprojection's vertical scale).
 
+#define PAL_SCREEN_TO_PROJECTION_Y 0.00426794f  // 2 / 468.6
+
 // Each control step while an object of the pool is chosen: casts the ray through the sight's
 // crosshair, aims the pool at the first collider it hits (or at the ray's far end), colours the
 // crosshair by what it hits and turns the pool's launcher toward the aim point.
@@ -23,12 +25,11 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         s32 colliderCount;
 
         // The ray through the crosshair, from depth 10 to 80000: the centre in -1..1 screen units
-        // (2/640 across, 2/468.6 down)
         GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
-        Vu0::Set(nearScreen, Vu0::FromFloats(centerX * 0.003125f - 1.0f, 1.0f - centerY * 0.00426794f, 10.0f));
-        Vu0::Set(farScreen, Vu0::FromFloats(centerX * 0.003125f - 1.0f, 1.0f - centerY * 0.00426794f, 80000.0f));
-        UnprojectCameraPoint(g_camera, (f32*)&nearScreen, &rayStart);
-        UnprojectCameraPoint(g_camera, (f32*)&farScreen, &rayEnd);
+        Vu0::Set(nearScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f, 1.0f - centerY * PAL_SCREEN_TO_PROJECTION_Y, 10.0f));
+        Vu0::Set(farScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f, 1.0f - centerY * PAL_SCREEN_TO_PROJECTION_Y, 80000.0f));
+        UnprojectCameraPoint(g_camera, &nearScreen.x, &rayStart);
+        UnprojectCameraPoint(g_camera, &farScreen.x, &rayEnd);
         Vec4 aimPoint;
         SpanHit hit;
         // The nearest collider along it is the aim; the crosshair turns red on the player or an
@@ -46,18 +47,18 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
                 ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_YELLOW;
             } else {
                 // Climb from the hit part toward the root until one of the linked objects
-                u8* part = (u8*)found;
+                BaseObject* part = found;
                 while (part != 0) {
                     s32 i;
                     for (i = 0; i < self->linkedCount; i++) {
-                        if (((u8**)self->linkedObjects)[i] == part) {
+                        if (self->linkedObjects[i] == part) {
                             break;
                         }
                     }
                     if (i < self->linkedCount) {
                         break;
                     }
-                    part = (u8*)((BaseObject*)part)->parent;
+                    part = part->parent;
                 }
                 if (part != 0) {
                     ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = RETICLE_PALETTE_YELLOW;

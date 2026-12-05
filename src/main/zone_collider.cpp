@@ -119,15 +119,15 @@ struct ZoneTargetEntry {
     s32 offState;           // 0x0C: otherwise
 };
 
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" f32 Arccosine(f32 x);
 s32 FindNearestStoredPoint(TriggerZone* self, f32* out);
 
-// The file's .data, in retail's order: two boxes (the corners 0 and the size -1e8 or 1e8) and
-// the records that point at them, which QueryPlaneTreePoint reads, then the disc code's sector check
-// state (disc_access.cpp uses it; its own .data must start 8-aligned).
+// The file's data: two boxes (the corners 0 and the size -1e8 or 1e8) and the records that point
+// at them, which QueryPlaneTreePoint reads, then the disc code's sector check state (disc_access.cpp
+// uses it).
 f32 g_planeTreeBelowBounds[8] = { 0.0f, 0.0f, 0.0f, 0.0f, -100000000.0f, 0.0f, 0.0f, 0.0f };
 f32 g_planeTreeAboveBounds[8] = { 0.0f, 0.0f, 0.0f, 0.0f, 100000000.0f, 0.0f, 0.0f, 0.0f };
 f32* g_planeTreeEmptyBelow[4] = { g_planeTreeBelowBounds, 0, 0, 0 };
@@ -232,9 +232,8 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
         if (IsObjectOfKind(child, CLASS_HOLDING_MEMBER)) continue;
         if (IsObjectOfKind(child, CLASS_OBJECT_GROUP)) continue;
         if (IsObjectOfKind(child, CLASS_TIMED_STATE)) ((TimedStateObject*)child)->child = (TimedStateFilterObject*)self;
-        // File it under the slot keyed for it, or a new slot. (A slot that keeps its child in the
-        // world jumps to the next child from inside the switch: retail tests the kind there, and
-        // a flag tested after the search or a switch after it compile differently.)
+        // File it under the slot keyed for it, or a new slot. A slot that keeps its child in the
+        // world goes straight on to the next child.
         for (i = 0; i < self->slotCount; i++) {
             slot = &self->slots[i];
             if (MatchesObjectId(child, slot->key)) {
@@ -335,7 +334,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     return 1;
 }
 
-// The larger of two floats, b first in max.s (retail's operand order, as pair_controller.cpp's).
+// The larger of two floats.
 static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
 
 // The sound a released zone plays (the block at 0x6B4, GetMaskedColliderSoundParams).
@@ -495,9 +494,7 @@ void SetObjectHold(MaskedCollider* self, s32 hold)
     }
 }
 
-// Appends a slot for the objects matching a key to the collider's slots (ignored when full). A
-// macro: as an inline function the kind constant is loaded later than retail loads it (in the
-// callers whose kind is not 0 or 1).
+// Appends a slot for the objects matching a key to the collider's slots (ignored when full).
 #define ADD_MASKED_SLOT(self, slotKey, slotKind)                     \
     if ((u32)(self)->slotCount < MASKED_SLOT_CAPACITY) {             \
         (self)->slots[(self)->slotCount].key = (slotKey);            \
@@ -670,13 +667,11 @@ void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectMessag
 // the masked collider that held it allows it.
 s32 TestTimedStateContact(TimedStateObject* self, Collider* src)
 {
-    s32 isTimedState;
     if (src->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) return 0;
     if (self->acceptAll != 0) return 1;
     TimedStateFilterObject* holder = self->child;
-    if (holder == 0 || holder->f694 == 0) {
-        isTimedState = IsObjectOfKind(src, CLASS_TIMED_STATE);
-        if (isTimedState != 0) return 0;
+    if (holder == 0 || holder->allowsTimedStateContacts == 0) {
+        if (IsObjectOfKind(src, CLASS_TIMED_STATE) != 0) return 0;
     }
     return 1;
 }
@@ -685,13 +680,10 @@ s32 TestTimedStateContact(TimedStateObject* self, Collider* src)
 void SetTimedState(TimedStateObject* self, s32 state)
 {
     if (state != self->state) {
-        // stored through the field's address, which flags the store neither as a member nor as
-        // a scalar: a member store changes retail's schedule (docs/toolchain/alias-classes.md)
         *&self->state = state;
-        f32 now = g_gameTime;
-        self->stamp = now;
+        self->stamp = g_gameTime;
         if (state == 2) {
-            (void)FadeOutPlacedObject(self, self->param);
+            FadeOutPlacedObject(self, self->param);
         }
     }
 }
@@ -916,9 +908,6 @@ struct PlaneTreeOutput {
 // boxes g_planeTreeEmptyBelow and g_planeTreeEmptyAbove), and the answer is PLANE_TREE_CUT.
 s32 QueryPlaneTreePoint(PlaneTreeNode* node, Vec4* point, f32 eps, PlaneTreeOutput* output)
 {
-    // (The answer is set and the shared return reached by goto: retail returns through one
-    // copy of it; early returns, or a break out of the loop with the leaf's answer set before or
-    // after it, compile differently.)
     f32 distance;
     s32 answer;
     while (node != 0) {
@@ -1148,8 +1137,6 @@ void SetZoneMode(TriggerZoneRecord* self, s32 mode)
             deactivate = 1;
         }
     }
-    // stored through the field's address, which flags the store neither as a member nor as a
-    // scalar: a member store changes retail's schedule (docs/toolchain/alias-classes.md)
     *&self->mode = mode;
     self->stamp = g_gameTime;
     ClearRootTries(self->owner);
@@ -1181,8 +1168,6 @@ s32 UpsertKeyedEntry(ZoneTargetEntry* table, s32 capacity, s32* count, s32 flag,
         return 0;
     }
     *count = used + 1;
-    // (added as integers, the offset first: &table[used] or byte-pointer forms add the two the
-    // other way round)
     ZoneTargetEntry* added = (ZoneTargetEntry*)(used * (s32)sizeof(ZoneTargetEntry) + (s32)table);
     added->id = id;
     added->key = key;
@@ -1226,7 +1211,7 @@ void SetGatheredWalkerTargets(void* self, s32 count, ZoneTargetEntry* entries, v
 
 // A clip queued on a zone side (RunZoneRecordEntries): the id of the object it plays on and
 // whether it skips the jump to its end on a restore.
-struct ZoneQueuedObject { u8 pad[0x40]; s32 targetId; s32 flag44; };
+struct ZoneQueuedObject { u8 pad[0x40]; s32 targetId; s32 keepsPlaceOnRestore; };
 
 // FindOrCreateSeekedAnimationPlayer's seek modes as a zone uses them (always with time 0).
 enum ZoneClipSeek {
@@ -1257,7 +1242,7 @@ void RunZoneRecordEntries(TriggerZoneRecord* self, s32 side, s32 restoreSeek, s3
             } else {
                 target = 0;
             }
-            if (restoreSeek != 0 && clip->flag44 == 0) {
+            if (restoreSeek != 0 && clip->keepsPlaceOnRestore == 0) {
                 f32 speed = self->clipSpeed;
                 seek = ZONE_CLIP_FROM_START;
                 if (speed >= 0.0f) {
@@ -1348,10 +1333,8 @@ void AddTriggerZoneQuad(TriggerZone* self, void* object, TriggerZoneQuad* quad)
     if (MatchesObjectId((BaseObject*)object, TRIGGER_ZONE_FRONT_ID)) {
         index = 0;
         if (count > 0) {
-            // (written as self plus the size, then the field's offset 0x7C0: &self->quads[count]
-            // adds the field's offset first)
             s32 size = count * sizeof(TriggerZoneQuad);
-            MoveMemory((u8*)(size + (s32)self) + 0x7C0, &self->quads[0], size);
+            MoveMemory(((TriggerZone*)(size + (s32)self))->quads, self->quads, size);
         }
     } else {
         index = count;
@@ -1360,8 +1343,7 @@ void AddTriggerZoneQuad(TriggerZone* self, void* object, TriggerZoneQuad* quad)
     self->quadCount++;
 }
 
-// count rotations moved up by one place: the size is the inline's own product, which retail
-// multiplies again apart from the destination's.
+// Moves count rotations up by one place.
 static inline void MoveRotations(void* dst, void* src, s32 count) { MoveMemory(dst, src, count * sizeof(ZoneRotationEntry)); }
 
 // Adds a rotation marker's rotation to a turning zone's rotations: the marker matching
@@ -1378,7 +1360,7 @@ void AddTriggerZoneRotation(TriggerZone* self, BaseObject* object, Mat3* rotatio
     } else {
         index = count;
     }
-    *(Mat3*)&self->entries[index] = *rotation;
+    self->entries[index].rot = *rotation;
     self->rotationCount++;
 }
 
@@ -1468,23 +1450,23 @@ void StartTriggerZone(TriggerZone* self)
         // last rotations, the side directions the row after, and the test point lies along the
         // next unit axis.
         if (TRIGGER_ZONE_AXIS_PICK < axis.x) {
-            rows.r[0] = ((Mat3*)self->entries)->r[2];
-            side = &((Mat3*)self->entries)->r[1];
+            rows.r[0] = self->entries[0].rot.r[2];
+            side = &self->entries[0].rot.r[1];
             up = &g_unitYVector;
-            last = RowOf((Mat3*)&self->entries[lastIndex], 1);
-            rows.r[1] = ((Mat3*)&self->entries[lastIndex])->r[2];
+            last = RowOf(&self->entries[lastIndex].rot, 1);
+            rows.r[1] = self->entries[lastIndex].rot.r[2];
         } else if (TRIGGER_ZONE_AXIS_PICK < axis.y) {
-            rows.r[0] = ((Mat3*)self->entries)->r[0];
-            side = &((Mat3*)self->entries)->r[2];
+            rows.r[0] = self->entries[0].rot.r[0];
+            side = &self->entries[0].rot.r[2];
             up = &g_unitZVector;
-            last = RowOf((Mat3*)&self->entries[lastIndex], 2);
-            rows.r[1] = ((Mat3*)&self->entries[lastIndex])->r[0];
+            last = RowOf(&self->entries[lastIndex].rot, 2);
+            rows.r[1] = self->entries[lastIndex].rot.r[0];
         } else {
-            rows.r[0] = ((Mat3*)self->entries)->r[1];
-            side = &((Mat3*)self->entries)->r[0];
+            rows.r[0] = self->entries[0].rot.r[1];
+            side = &self->entries[0].rot.r[0];
             up = &g_unitXVector;
-            last = RowOf((Mat3*)&self->entries[lastIndex], 0);
-            rows.r[1] = ((Mat3*)&self->entries[lastIndex])->r[1];
+            last = RowOf(&self->entries[lastIndex].rot, 0);
+            rows.r[1] = self->entries[lastIndex].rot.r[1];
         }
         if (self->parent != 0) {
             rows.r[2] = self->pos;
@@ -1528,8 +1510,7 @@ void SetTriggerZoneMode(TriggerZone* self, s32 mode)
 
 // Whether an object may set a contact zone off: when the zone lists ids that count, the object
 // must match one, otherwise it must match none of the ids that do not; the same then for the
-// lists of classes. With no lists every object passes. (Four loops written out: a shared inline
-// search, by count or by the count's address, compiles differently.)
+// lists of classes. With no lists every object passes.
 s32 PassesTriggerFilters(TriggerZone* self, void* object)
 {
     if (self->countIdsIn > 0) {
@@ -1596,7 +1577,7 @@ s32 FindLargestEntryIndex(TriggerZone* self, f32* angle)
     }
     for (i = self->rotationCount - 1; i >= 0; i--) {
         ZoneRotationEntry* entry = &self->entries[i];
-        MultiplyMatrices3x3(&self->rot, (Mat3*)entry, (Mat3*)&product);
+        MultiplyMatrices3x3(&self->rot, &entry->rot, (Mat3*)&product);
         f32 cosine = GetMatrixRotationCosine((f32*)&product);
         if (bestCosine < cosine) {
             bestCosine = cosine;
@@ -1630,7 +1611,7 @@ void StepTriggerZone(TriggerZone* self, f32 dt)
             if (self->zone.mode != ZONE_MODE_RESETTING) {
                 target += self->chosenIndex;
             }
-            SteerColliderTowardRotation(self, (Mat3*)target, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
+            SteerColliderTowardRotation(self, &target->rot, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
         }
         break;
     }
@@ -1749,9 +1730,6 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
         }
         case TRIGGER_ZONE_CONTACT: {
             // On while some contact of the body is with this part and an object that passes.
-            // (The search leaves both loops by goto, as retail jumps straight to the mode change;
-            // an inline search returning the mode, or the mode tested in the outer loop's
-            // condition, compiles differently.)
             Collider* root = self->root03();
             ContactRow* row = root->contacts->head;
             nextMode = ZONE_MODE_OFF;

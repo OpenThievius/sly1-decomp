@@ -92,10 +92,10 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             Vu0::Q(velocity) = Vu0::Rotate(self->headingMatrix, Vu0::Q(velocity));
             self->desc02()->setVelocity(self, &velocity);
             if (animPlayer == (void*)self->stateAnimPlayer) {
-                Vec4 negOneVec;
-                u128 negOne = Vu0::FromFloat(-1.0f);
-                Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(velocity), negOne);
-                Vu0::Q(negOneVec) = negOne;
+                Vec4 flip;
+                u128 minus = Vu0::FromFloat(-1.0f);
+                Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(velocity), minus);
+                Vu0::Q(flip) = minus;
             }
             break;
         }
@@ -209,7 +209,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         break;
     }
-    // Entered or timeLeft a containing collider.
+    // Entered or left a containing collider.
     case OBJECT_NOTIFY_CONTACT_BEGAN:
         if (msg->obj == self) {
             self->containingCollider = (Collider*)msg->source;
@@ -226,8 +226,7 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
     // The object Sly holds (hook, path, spire or rail) goes away: drop him.
     case OBJECT_NOTIFY_DETACHED: {
         void* held;
-        // Written with gotos: retail tests the rail's track in a block of its own after the shared
-        // test of the others; returns or a structured switch reorder the blocks.
+        // Each hold has its own object; on a rail, the track is the object that goes away.
         switch (self->state) {
         case PLAYER_STATE_SWING:
             held = self->boundObject;

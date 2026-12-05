@@ -350,20 +350,18 @@ void RunFileClientCallback(void* packet, FileCommandCall* call)
 s32 OpenFileClient(void)
 {
     s32 i;
-    RemoteCallClient* client;
     FileCommandCall* call = &g_fileCommandCallback;
     InitRemoteCalls(0);
-    g_fileCommandCallback.fn = 0;
+    call->fn = 0;
     call->arg = 0;
     DisableInterrupts();
     SetCommandHandler(FILE_COMMAND_REPLY, (CommandHandler)&HandleFileReply, g_fileReplyHandlerArgument);
-    SetCommandHandler(FILE_COMMAND_CALLBACK, (CommandHandler)&RunFileClientCallback, (void*)call);
+    SetCommandHandler(FILE_COMMAND_CALLBACK, (CommandHandler)&RunFileClientCallback, call);
     EnableInterrupts();
     // Bind to the file service, spinning a while between tries until the IOP has it up.
     for (;;) {
-        client = &g_fileClient;
-        if (BindRemoteService(client, FILE_SERVICE_ID, 0) < 0) return -1;
-        if (client->server != 0) break;
+        if (BindRemoteService(&g_fileClient, FILE_SERVICE_ID, 0) < 0) return -1;
+        if (g_fileClient.server != 0) break;
         i = 0x100000;
         while (i-- != 0) {
         }
@@ -402,8 +400,7 @@ static inline s32 NewReplySemaphore(void)
     return NewSemaphore(&params);
 }
 
-// The smaller of two values (an inline function: the conditional written out in CloseFile, as
-// `r < 0 ? r : 0` or an `if`, changes the code).
+// The smaller of two values.
 static inline s32 MinS32(s32 a, s32 b) { return a < b ? a : b; }
 
 // Sends the close request for a handle and waits for its reply (CloseStreamReader and
@@ -415,7 +412,6 @@ s32 CloseFile(s32 fd)
     s32 sema;
     s32 closeResult;
     s32 reply;
-    u8* callResult;
 
     // The handle, once the client is open.
     entry = (FileHandleEntry*)FindFileHandle(fd);
@@ -435,9 +431,8 @@ s32 CloseFile(s32 fd)
     request->sema = sema;
     request->result = (s32)&closeResult;
     request->resultSize = 4;
-    callResult = g_fileCallResult;
     // Send it; a refused call or a zero result fails, otherwise wait for the reply.
-    reply = CallRemoteService(&g_fileClient, FILE_REQUEST_CLOSE, 0, request, sizeof(FileCloseRequest), callResult, 4, 0, 0);
+    reply = CallRemoteService(&g_fileClient, FILE_REQUEST_CLOSE, 0, request, sizeof(FileCloseRequest), g_fileCallResult, 4, 0, 0);
     if (reply >= 0) {
         entry->used = 0;
     } else {
@@ -445,7 +440,7 @@ s32 CloseFile(s32 fd)
         UnlockFileRequests();
         return FILE_ERROR_CALL_FAILED;
     }
-    reply = *(s32*)UNCACHED(callResult);
+    reply = *(s32*)UNCACHED(g_fileCallResult);
     UnlockFileRequests();
     if (reply == 0) {
         FreeSemaphore(sema);
@@ -577,9 +572,7 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
         }
         PostSemaphore(g_fileReplySemaphore);
     }
-    // The bytes up to the buffer's first 16-byte boundary travel inside the request itself (the
-    // boundary as the address shifted down and up: 16 - (buf & 15) and (buf & ~15) + 16 - buf
-    // change the code).
+    // The bytes up to the buffer's first 16-byte boundary travel inside the request itself.
     if (((u32)buf & 0xF) == 0)
         head = 0;
     else
@@ -618,8 +611,6 @@ s32 WriteFile(s32 fd, void* buf, s32 size)
 s32 ControlFile(s32 fd, s32 mode, u32* out)
 {
     FileControlRequest* request = &g_fileRequestBuffer.control;
-    // Set first and copied from controlResult at the end: retail's register use needs it
-    // (returning controlResult directly, or leaving this unset, changes the code).
     s32 result = 1;
     FileHandleEntry* entry = (FileHandleEntry*)FindFileHandle(fd);
     LockFileRequests(FILE_REQUEST_CONTROL);

@@ -45,7 +45,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 #define LINK_CONTACT_ONE_SIDED 10           // BodyContact::kind: pushes apart only
 #define LINK_CONTACT_TWO_SIDED 11           // holds both ways (collider.cpp's CONTACT_KIND_TWO_SIDED)
 
-// The file's .data, in retail's order: the constants of its assembly.
+// The file's .data: the link's tuning constants.
 float g_linkAlongDrag = -0.25f;
 float g_linkSwingAcrossDrag = -2.5f;
 float g_linkRestAcrossDrag = -1.0f;
@@ -268,9 +268,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     // Keep the rope's length, easing it toward the hook's reach.
     f32 lengthRate;
     f32 length = ApproachValueClampingVelocity(dist, speed, g_linkLengthMax - self->boundObject->linkOffset, ClockDt(&g_gameClock), g_linkLengthRamp, &lengthRate);
-    f32 minLength = g_linkLengthMin;
-    f32 maxLength = g_linkLengthMax;
-    Vu0::Q(turnRate) = Vu0::MulX(Vu0::Q(turnRate), Vu0::Scalar((maxLength <? dist) / (minLength >? length)));
+    Vu0::Q(turnRate) = Vu0::MulX(Vu0::Q(turnRate), Vu0::Scalar((g_linkLengthMax <? dist) / (g_linkLengthMin >? length)));
     // The anchor's velocity, with its springs' pull when it hangs from a link system.
     Vec4 anchorVel;
     Vec4 springLinear;
@@ -306,13 +304,10 @@ void PlacePlayerOnLinkedObject(Player* self)
     Vec4 nextPos;
     Vec4 nextVel;
     Mat3 stepRot;
-    // The half step's turn (springLinear and springAngular are reused as retail's slots are)
+    // The half step's turn
     Vu0::Q(springLinear) = Vu0::MulX(Vu0::Add(Vu0::Q(swingRate), Vu0::Q(turnRate)), Vu0::Scalar(ClockDt(&g_gameClock) * 0.5f));
     BuildRotationFromVector(&springLinear, &stepRot);
     u128 nextDir = Vu0::Rotate(stepRot, Vu0::Q(dir));
-    // The new direction times the length is written at each use: cse1 merges the two products
-    // and qmtc2s, and the second Scalar's slot store, which reload deletes, depends on the first
-    // (docs/toolchain/sched1.md, "A weight written again in the next statement").
     Vu0::Q(nextPos) = Vu0::Add(Vu0::Q(anchorPos), Vu0::MulX(nextDir, Vu0::Scalar(length)));
     Vu0::Q(nextVel) = Vu0::Add(Vu0::Add(Vu0::Q(anchorVel), Vu0::Cross(Vu0::Q(turnRate), Vu0::MulX(nextDir, Vu0::Scalar(length)))), Vu0::MulX(nextDir, Vu0::ScalarAt(lengthRate)));
     *(u128*)&result = Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(nextVel), Vu0::Q(self->velocity)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity));
@@ -361,7 +356,7 @@ void TurnPlayerTowardLinkedObject(Player* self)
 
 struct LinkTargetHolder { s32 pad0; void* target; };
 
-// Passes the player's force and torque (at 0x22D0 and 0x22E0) on to its link target collider.
+// Passes the player's link force and torque on to its link target collider.
 void SyncPlayerTarget(Player* self)
 {
     AddColliderForce((Collider*)((LinkTargetHolder*)self->linkSystem)->target, &self->linkForce);
@@ -575,7 +570,6 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         return;
     }
-    // (y's test first, as retail's code has it; a loop over the three axes does not match)
     s32 holdY = flags & PLAYER_CONTACT_HOLD_Y;
     s32 holdX = flags & PLAYER_CONTACT_HOLD_X;
     s32 holdZ = flags & PLAYER_CONTACT_HOLD_Z;
@@ -645,7 +639,7 @@ void ComputePlayerLinkPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneR
     Vec4 gap;
     Mat3 arc;
     Mat3 tilt;
-    Vec4 spill;     // written twice and never read: retail's code stores both values there
+    Vec4 lastPoint;     // the reach, then the cane tip's position; nothing reads it
     HookSpot* source = self->boundObject;
     PlacedObject* held = (PlacedObject*)((PlacedObject*)self->armPartB)->linkRecord->linkParent;
     TransformPointBetweenFrames((PlacedObject*)source->parent, self, &source->pos, &hookPoint);
@@ -654,7 +648,7 @@ void ComputePlayerLinkPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneR
     BuildShortestArcRotation(&g_unitXVector, &gap, &arc);
     u128 hookAt = Vu0::Q(hookPoint);
     u128 reach = Vu0::FromFloatAt(self->boundObject->linkOffset);
-    Vu0::Q(spill) = reach;
+    Vu0::Q(lastPoint) = reach;
     Vu0::Q(hookPoint) = Vu0::MulAddX(hookAt, Vu0::NormalizeOr(Vu0::Q(gap), Vu0::Q(g_zeroVector)), reach);
     BuildAxisAngleMatrix(&g_unitXVector, g_linkPoseTiltA, &tilt);
     MulRotation(armRot, arc, tilt);
@@ -664,7 +658,7 @@ void ComputePlayerLinkPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneR
     u128 tipFromArm = Vu0::Rotate(*armRot, caneTipInArm);
     PlacedObject* arm = (PlacedObject*)self->armPartB;
     u128 tipPos = Vu0::Add(Vu0::Q(arm->pos), tipFromArm);
-    Vu0::Q(spill) = tipPos;
+    Vu0::Q(lastPoint) = tipPos;
     Vu0::Q(*armPos) = Vu0::Add(Vu0::Q(arm->pos), Vu0::Sub(Vu0::Q(hookPoint), tipPos));
 }
 

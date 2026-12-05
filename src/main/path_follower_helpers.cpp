@@ -1,23 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 // From 0x1D8E40 to 0x1D9AC8: five of class 0x19's helpers (the wheels' particles, the laps, the
 // entry markers and the sound), called from UpdatePathFollower and ControlPathFollower in
-// world.cpp but RecordPathFollowerProgress, which AdvancePathFollowerEntry and ActivatePauseMenuSelection call. Built at
-// -mvu0-use-vf0-vf30 (config/cflags.tsv), a threshold of 94 for loop.c, where the files around
-// it take the default (79).
-// Evidence: AdvancePathFollowerEntry is retail's code only at N = 30 or 31, while StepPathFollower before it
-// matches only up to N = 19 and ProcessPathFollowerContacts after it only up to 24, so no one unit at one N
-// holds the three (docs/toolchain/loops.md, "The threshold by function"); EmitPathFollowerWheelParticles matches
-// at 12 to 31 and the other three at any N.
-// Choice: no boundary signal shows either edge; the cut was decided on 2026-11-12 on the threshold
-// evidence. The edges are where the data cuts with the fewest crossings. This file's .data runs
-// from 0x275500 (EmitPathFollowerWheelParticles's ranges) to 0x2755FC (UpdatePathFollowerSound's curves) and starts on 16
-// because it holds the Vec4 at 0x275530 (retail's eight zero bytes before it show an object on
-// 16 or a new file there; the type is ours). Starting it at 0x275518, past EmitPathFollowerWheelParticles's ranges,
-// would need g_followerSoundSpeedScale to be a 12-byte object no reader shows; starting at 0x275530 would leave
-// g_followerSpeedRamp and g_followerSoundSpeedScale in path_follower.cpp, read only here. As cut, g_nitroBoostTime (also read
-// there) and g_nitroEffectFadeCurve are path_follower.cpp's, declared extern; world.cpp starts its .data
-// at 0x275600. No .rodata, no .bss. Its name is ours, after its role: five of the path follower's
-// helpers.
+// world.cpp but RecordPathFollowerProgress, which AdvancePathFollowerEntry and
+// ActivatePauseMenuSelection call. Built with its own flags (config/cflags.tsv). Its .data runs
+// from 0x275500 (the wheels' particle ranges) to 0x2755FC (the sound's curves);
+// g_nitroBoostTime and g_nitroEffectFadeCurve belong to path_follower.cpp. No .rodata, no .bss.
 #include "common.h"
 #include "assist_controller.h"
 #include "game_clock.h"
@@ -138,26 +125,22 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
             ((void (*)(BaseObject*))effect->desc->removeFromParent)(effect);
         }
     }
-    f32 one = 1.0f;
-    f32 zero = 0.0f;
+    f32 wholeParticle = 1.0f;
     WheelSpawn spawn;
     for (u32 wheel = 0; wheel < FOLLOWER_WHEEL_COUNT; wheel++) {
         FollowerObjectSlot* slot = &self->wheels[wheel];
         // The first emitter, when it owes a particle and the follower is fast: thrown back from
         // the wheel's contact at the follower's speed, turned and tilted at random (the front
         // wheels also by the steering).
-        if (one <= slot->firstEmitterOwed) {
+        if (wholeParticle <= slot->firstEmitterOwed) {
             if (WHEEL_PARTICLE_MIN_SPEED < self->targetSpeed) {
                 Vec4 radiusOffset;
                 Vec4 direction;
                 Mat3 rotation;
                 Mat3 tiltRotation;
                 f32* turnRange = (g_currentWorld->soundBank == WHEEL_PARTICLE_NARROW_SOUND_BANK) ? g_wheelParticleTurnRangeBank3 : g_wheelParticleTurnRange;
-                // The angle is a statement of its own: &rotation is formed at the call, after it.
                 f32 turn = RandomFloatInRange(turnRange[0], turnRange[1]);
                 BuildAxisAngleMatrix(&g_unitYVector, turn, &rotation);
-                // The tilt's range through a pointer, as the turn's: loop.c then moves its
-                // address out of the loop with the %hi of its first word.
                 f32* tiltRange = g_wheelParticleTiltRange;
                 f32 tilt = RandomFloatInRange(tiltRange[0], tiltRange[1]);
                 switch ((s32)wheel) {
@@ -178,19 +161,18 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
                 MulRotation(&rotation, tiltRotation, rotation);
                 TransformPointBetweenFrames(0, self, &slot->contactPoint, &spawn.pos);
                 // The start: the contact moved up to the wheel's centre and back down along the
-                // turned axis, so the particle leaves the rim. The offset is stored in each arm:
-                // the join after them makes CSE read it back from memory, as retail does;
-                // cross-jumping merges the two tails.
+                // turned axis, so the particle leaves the rim. The offset is the wheel's radius,
+                // front or rear.
                 if (isFront) {
-                    Vu0::Q(radiusOffset) = Vu0::FromFloats(zero, zero, self->frontWheelRadius);
+                    Vu0::Q(radiusOffset) = Vu0::FromFloats(0.0f, 0.0f, self->frontWheelRadius);
                 } else {
-                    Vu0::Q(radiusOffset) = Vu0::FromFloats(zero, zero, self->rearWheelRadius);
+                    Vu0::Q(radiusOffset) = Vu0::FromFloats(0.0f, 0.0f, self->rearWheelRadius);
                 }
                 Vu0::Q(spawn.pos) = Vu0::Sub(Vu0::Add(Vu0::Q(spawn.pos), Vu0::Q(radiusOffset)),
                                              Vu0::Rotate(rotation, Vu0::Q(radiusOffset)));
                 TransformDirectionBetweenFrames(0, self, &slot->contactDirection, &direction);
                 BuildBasisFromX(&direction, &spawn.basis);
-                Vu0::Q(spawn.vel) = Vu0::FromFloats(-self->targetSpeed, zero, zero);
+                Vu0::Q(spawn.vel) = Vu0::FromFloats(-self->targetSpeed, 0.0f, 0.0f);
                 Vu0::Q(spawn.vel) = Vu0::RotateUntied(rotation, Vu0::Q(spawn.vel));
                 WheelEmit emission;
                 emission.flags = WHEEL_EMIT_FLAGS;
@@ -209,7 +191,7 @@ void EmitPathFollowerWheelParticles(PathFollower* self)
             slot->firstEmitterOwed = slot->firstEmitterOwed - (f32)(s32)slot->firstEmitterOwed;
         }
         // The second emitter: plain particles at the contact.
-        if (one <= slot->secondEmitterOwed) {
+        if (wholeParticle <= slot->secondEmitterOwed) {
             Vec4 direction;
             WheelEmit emission;
             FillMemory(&spawn, 0, sizeof(spawn));
@@ -249,8 +231,7 @@ void RecordPathFollowerProgress(PathFollower* self)
 {
     f32 lo = 0.0f;
     f32 hi = 1.0f;
-    s32 lapsDone = self->lap - 1;
-    f32 progress = (f32)(lapsDone * RACE_MARKERS_PER_LAP + self->currentMarker->index) * RACE_PROGRESS_PER_MARKER;
+    f32 progress = (f32)((self->lap - 1) * RACE_MARKERS_PER_LAP + self->currentMarker->index) * RACE_PROGRESS_PER_MARKER;
     if (progress < lo) {
         progress = lo;
     } else if (hi < progress) {
@@ -282,8 +263,7 @@ void RecordPathFollowerProgress(PathFollower* self)
 // For each entry marker the follower moves into or out of, each frame it drives: a lap marker
 // entered in order advances the current marker, counts the laps and past the last one moves the
 // race's state walker on; a zone marker is the follower's active zone (activeZone) while inside
-// it. Its loop's constants leave the loop as retail's only at this file's threshold of 94
-// (docs/toolchain/loops.md, "A threshold of 94").
+// it.
 void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
 {
     for (s32 i = 0; i < self->markerCount; i++) {
@@ -350,8 +330,7 @@ void AdvancePathFollowerEntry(PathFollower* self, s32 markerPassed /* unread */)
 // toward the target speed (as a 0..1 fraction of g_followerSoundSpeedScale) and derives the two
 // engine sounds' pitch and volume from it and from how much of the velocity is along the
 // follower's forward axis, then the tyres' slide sound from its sideways drift. Each curve is a
-// quadratic of the mix, clamped to its limits. (The three 0..1 clamps are written out: an inline
-// clamp helper changes the code.)
+// quadratic of the mix, clamped to its limits.
 void UpdatePathFollowerSound(PathFollower* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
@@ -369,13 +348,13 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     }
     self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, (RampProfile*)g_followerSpeedRamp, 0);
     f32 forwardFraction = Vu0::ToFloat(Vu0::Dot(Vec::Of(self->velocity), Vec::Of(self->worldRot.r[0]))) / g_followerSoundSpeedScale;
-    f32 lo1 = 0.0f;
-    f32 hi1 = 1.0f;
+    f32 shareMin = 0.0f;
+    f32 shareMax = 1.0f;
     f32 share;
-    if (forwardFraction < lo1) {
-        share = lo1;
-    } else if (hi1 < forwardFraction) {
-        share = hi1;
+    if (forwardFraction < shareMin) {
+        share = shareMin;
+    } else if (shareMax < forwardFraction) {
+        share = shareMax;
     } else {
         share = forwardFraction;
     }
@@ -394,13 +373,13 @@ void UpdatePathFollowerSound(PathFollower* self, f32 dt)
     Vu0::Q(drift) = Vu0::MulAddX(Vec::Of(localVelocity), Vec::Of(g_unitXVector), Vec::Scalar(-self->targetSpeed)).q;
     drift.x = drift.x * g_followerSlideSidewaysFactor;
     f32 driftFraction = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(drift), Vu0::Q(drift)))) / g_followerSlideSpeedScale;
-    f32 lo2 = 0.0f;
-    f32 hi2 = 1.0f;
+    f32 slideMin = 0.0f;
+    f32 slideMax = 1.0f;
     f32 slide;
-    if (driftFraction < lo2) {
-        slide = lo2;
-    } else if (hi2 < driftFraction) {
-        slide = hi2;
+    if (driftFraction < slideMin) {
+        slide = slideMin;
+    } else if (slideMax < driftFraction) {
+        slide = slideMax;
     } else {
         slide = driftFraction;
     }

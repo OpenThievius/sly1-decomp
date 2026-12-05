@@ -4,10 +4,10 @@
 // SolveActiveSetSystem, the bounded linear solve the contact code runs for its impulses. Its
 // .rodata provably starts a file: the display-list writer's base vtable g_packetWriterVtable, which
 // pooled_object.cpp's PacketWriter (its one virtual SkipDisplayListWriterSlot) brings, lies just before
-// PivotActiveSet's jump table at 0x24A100, and GCC 2.95 writes a file's vtables after all of its
-// functions' literals and jump tables (a test unit built whole puts its vtable after the jump
-// table of a function defined after the class's methods), so that vtable ends the previous
-// file's .rodata. Its .data provably starts a file too: g_unitSquareToClipMatrix, the matrix
+// PivotActiveSet's jump table at 0x24A100, and a file's vtables follow all of its functions'
+// literals and jump tables (a test unit built whole puts its vtable after the jump table of a
+// function defined after the class's methods), so that vtable ends the previous file's .rodata.
+// Its .data provably starts a file too: g_unitSquareToClipMatrix, the matrix
 // DrawPlacedObjectParts hands MultiplyMatrices, which reads it with lqc2, is 16-aligned (Mat4A),
 // and pooled_object.cpp's .data starts at 0x261CC8, 8 mod 16, so the matrix cannot lie inside
 // it; the 8 zero bytes before it are the linker's padding. Its start in the code is a choice: any
@@ -128,19 +128,15 @@ Mat4A g_unitSquareToClipMatrix = { { { 2.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 2.0f, 0
 void DrawPlacedObjectParts(DeferredRequest* self)
 {
     PartDrawFrame frame;
-    s32 partIndex;
-    u8* writer = (u8*)&g_vifPacketWriter;
     TextureRenderObject* object = (TextureRenderObject*)self->arg;
-    AddDmaRefTag((PacketWriter*)writer, object->firstPacketQwc, object->firstPacket);
+    AddDmaRefTag((PacketWriter*)&g_vifPacketWriter, object->firstPacketQwc, object->firstPacket);
     FillMemory(&frame, 0, PART_DRAW_FRAME_HEAD_SIZE);
     frame.kind = PART_DRAW_FRAME_KIND;
     frame.fn = (void*)DrawModelPart;
     frame.copy = self->block;
     frame.object = object;
     frame.record = object->model;
-    partIndex = 0;
-    // retail's call passes the frame's own rows as the result's place, which an assignment of the
-    // returned matrix does not
+    // The product goes straight into the frame.
     ((void (*)(Quad16*, Mat4A*, void*))MultiplyMatrices)(frame.product, &g_unitSquareToClipMatrix, &((RangeRecord*)object->drawRange)->viewProjection);
     frame.matrix[0] = frame.product[0];
     frame.matrix[1] = frame.product[1];
@@ -150,15 +146,9 @@ void DrawPlacedObjectParts(DeferredRequest* self)
     WriteVifBaseOffset((PacketWriter*)&g_vifPacketWriter, 0, 0);
     CopyWordsToWriter(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, (u32*)frame.matrix, 4);
     CloseDmaTag((PacketWriter*)&g_vifPacketWriter);
-    if (object->drawPartCount > 0) {
-        s32 partOffset = 0;
-        do {
-            partIndex++;
-            // address arithmetic over a variable index
-            frame.part = (u8*)object->drawParts + partOffset;
-            DrawModelPart((PartDrawRequest*)&frame);
-            partOffset += PART_DRAW_RECORD_SIZE;
-        } while (partIndex < object->drawPartCount);
+    for (s32 partIndex = 0; partIndex < object->drawPartCount; partIndex++) {
+        frame.part = (u8*)object->drawParts + partIndex * PART_DRAW_RECORD_SIZE;
+        DrawModelPart((PartDrawRequest*)&frame);
     }
     AddDmaRefTag((PacketWriter*)&g_vifPacketWriter, object->secondPacketQwc, object->secondPacket);
 }
@@ -167,12 +157,12 @@ void DrawPlacedObjectParts(DeferredRequest* self)
 // for twice as many items, the item lists, and the square matrices and vectors the pivoting uses.
 void InitActiveSetSolver(ActiveSetSolver* self, s32 count)
 {
-    (void)FillMemory(self, 0, sizeof(ActiveSetSolver));
+    FillMemory(self, 0, sizeof(ActiveSetSolver));
     s32 slots = count << 1;
     self->slots = slots;
     s32 itemBytes = sizeof(ActiveSetItem) * slots;
     self->items = (u8*)AllocateBackMemory(itemBytes);
-    (void)FillMemory(self->items, 0, itemBytes);
+    FillMemory(self->items, 0, itemBytes);
     SetListLinkOffset(&self->active, ACTIVE_SET_ITEM_LINK);
     SetListLinkOffset(&self->atLow, ACTIVE_SET_ITEM_LINK);
     SetListLinkOffset(&self->atHigh, ACTIVE_SET_ITEM_LINK);
@@ -197,7 +187,7 @@ void ResetActiveSetSolver(ActiveSetSolver* self)
     for (i = 0; i < self->count; i++) {
         ActiveSetItem* item = SolverItem(self, i);
         item->x = item->val = 0.0f;
-        (void)FillMemory(&item->next, 0, 8);
+        FillMemory(&item->next, 0, 8);
         AppendToList(&self->pending, item);
     }
 }
@@ -247,11 +237,9 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 flags, ActiveSetItem* item,
                 Vu0::Q(endVelocity[endIndex]) = Vu0::Zero();
             } else if (body == contact->end[0].body) {
                 Collider* part = ends[endIndex].part;
-                // address arithmetic over a variable index
                 ComputeColliderPointVelocity(part, &ends[endIndex].point, (ImpulseRow*)((u8*)item->rows[0] + (part->index << 5)), &endVelocity[endIndex]);
             } else if (body == contact->end[1].body) {
                 Collider* part = ends[endIndex].part;
-                // address arithmetic over a variable index
                 ComputeColliderPointVelocity(part, &ends[endIndex].point, (ImpulseRow*)((u8*)item->rows[1] + (part->index << 5)), &endVelocity[endIndex]);
             } else {
                 Vu0::Q(endVelocity[endIndex]) = Vu0::Zero();
@@ -420,7 +408,6 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
     // Activate every equality item and solve for them, walking the pending list with a list frame
     // (list_iter.h) since the walk unlinks items
     WordListFrame walk;
-    // an unused frame: retail's stack keeps room for it (dropping it shrinks the frame by 16 bytes)
     ListFrame unusedFrame;
     s32 pending = (s32)&self->pending;
     walk.link = pending;
@@ -443,11 +430,10 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
             self->activeCount++;
         }
         ActiveSetItem* next = *(ActiveSetItem**)walk.link;
-        s32 nextLinkOffset = walk.offset;
-        walk.link = (s32)next + nextLinkOffset;
+        walk.link = (s32)next + walk.offset;
         node = next;
     }
-    PivotActiveSet(self, (ActiveSetItem*)0);
+    PivotActiveSet(self, 0);
     g_activeListFrames = (ListFrame*)walk.prev;
     // Then pivot in the pending item with the most negative residual until none is low enough
     for (;;) {
@@ -473,14 +459,13 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 flags, s32 contactCount, Body
 // repeats until no contact slides.
 void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 flags, s32 contactCount, BodyContact** contacts, s32* sizes, void** lists, f32 dt)
 {
-    u128 zero = Vu0::Zero();
     Vec4 best;
     for (;;) {
         RunActiveSetSolver(self, flags, contactCount, contacts, sizes, lists);
         // Find the pushing contact whose relative velocity, after the solved impulses, slides
         // fastest along its surface
         s32 bestIndex = -1;
-        Vu0::Q(best) = zero;
+        Vu0::Q(best) = Vu0::Zero();
         f32 bestSlideSq = FRICTION_MIN_SLIDE_SQ;
         BodyContact* bestContact = 0;
         for (s32 i = 0; i < contactCount; i++) {
@@ -584,9 +569,9 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 groupCount, s32* coun
 
     // An impulse accumulator for each part of each group
     PushBackMemoryMark();
-    groupImpulses = (PartImpulse**)AllocateBackMemory(groupCount * 4);
+    groupImpulses = (PartImpulse**)AllocateBackMemory(groupCount * sizeof(PartImpulse*));
     for (group = 0; group < groupCount; group++) {
-        groupImpulses[group] = (PartImpulse*)AllocateZeroedBackMemory(counts[group] << 5);
+        groupImpulses[group] = (PartImpulse*)AllocateZeroedBackMemory(counts[group] * sizeof(PartImpulse));
     }
     maxLinSq = maxLin * maxLin;
     maxAngSq = maxAng * maxAng;
@@ -663,8 +648,8 @@ void SolveActiveSetSystem(s32 count, u8* matrix, f32* values, f32* out)
     InitActiveSetSolver(&solver, count);
     for (i = 0; i < count; i++) {
         ActiveSetItem* item = SolverItem(&solver, i);
-        item->row = (f32*)AllocateBackMemory(count * 4);
-        CopyMemory(item->row, matrix + i * count * 4, count * 4);
+        item->row = (f32*)AllocateBackMemory(count * sizeof(f32));
+        CopyMemory(item->row, matrix + i * count * sizeof(f32), count * sizeof(f32));
         item->val = values[i];
         AppendToList(&solver.pending, item);
     }

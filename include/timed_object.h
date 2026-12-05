@@ -16,6 +16,7 @@ struct BufferedStream;
 
 struct TimedObject;
 struct StateTrigger;
+struct CursorAnimator;
 
 // The track player FindTrackPlayer returns (an AnimationPlayer, attachment.h), as StopTrackPlayer
 // and UpdateTimedObject reach into it: its speed, held and zeroed (as an integer) while the player
@@ -156,7 +157,7 @@ struct BlinkObject : TimedObject {
     f32 blinkRate;          // 0x604
     f32 blinkDuration;      // 0x608
     f32 restartDelay;       // 0x60C
-    PlacedObjectElement* blinkElem; // 0x610: an entry of PlacedObject's list at 0x280 (a frame target for SetBlinkObjectFrame)
+    CursorAnimator* blinkAnimator; // 0x610: the frame-run animator of PlacedObject's list at 0x280 that SetBlinkObjectFrame steps
     f32 savedStartTime;     // 0x614
     s32 resuming;           // 0x618
     u8 pad61C[0x620 - 0x61C];

@@ -6,7 +6,7 @@
 void* FindLevelInfo(s32 id)
 {
     PalLevelInfo* level = D_eu_002490F0;
-    PalLevelInfo* end = level + 46;
+    PalLevelInfo* end = level + LEVEL_INFO_COUNT;
     for (;;) {
         if (id != level->id) {
             level++;

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The reduction of a float argument by pi / 2: the quadrant and the remainder in two floats. One of the math library's files, each its own object in retail
- * (config/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). Written for this project from retail's code. */
+/* The reduction of a float argument by pi / 2: the quadrant and the remainder in two floats.
+ * One of the math library's files, each its own object (config/us/files.tsv). Written for this
+ * project from retail's code. */
 #include "common.h"
 #include "float_bits.h"
 
@@ -57,7 +57,7 @@ static const f32 g_halfPiTail3 = 6.1232342629e-17f;
 s32 ReduceByHalfPi(f32 x, f32* parts)
 {
     s32 bits, magnitude, remBits, quadrant, i, xExp, exponent, digitCount;
-    f32 scaled, rem, correction, absX, quadrantF, digits[3];
+    f32 scaled, rem, correction, reduceFrom, quadrantF, digits[3];
 
     FLOAT_TO_BITS(bits, x);
     magnitude = bits & 0x7FFFFFFF;
@@ -97,12 +97,11 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
     /* |x| up to about 2^7 pi/2: n is the nearest multiple; when the subtraction cancels many
      * bits (n's multiple matches x, or the exponent drops), pi/2's next pieces refine it */
     if (magnitude <= 0x43490F80) {
-        absX = AbsoluteValue(x);
-        quadrant = (s32)(absX * g_invHalfPi + g_half);
+        reduceFrom = AbsoluteValue(x);
+        quadrant = (s32)(reduceFrom * g_invHalfPi + g_half);
         quadrantF = (f32)quadrant;
-        rem = absX - quadrantF * g_halfPiHead1;
+        rem = reduceFrom - quadrantF * g_halfPiHead1;
         correction = quadrantF * g_halfPiTail1;
-        /* Both arms store parts[0]: one store before the test moves the branch (tried) */
         if (quadrant < 32 && (magnitude & 0xFFFFFF00) != g_halfPiMultiples[quadrant - 1]) {
             parts[0] = rem - correction;
         } else {
@@ -111,19 +110,19 @@ s32 ReduceByHalfPi(f32 x, f32* parts)
             FLOAT_TO_BITS(remBits, parts[0]);
             i = xExp - (((u32)remBits >> 23) & 0xFF);
             if (i > 8) {
-                /* absX now holds the previous remainder (a local of its own changes the code) */
-                absX = rem;
+                /* The next pieces of pi/2 come off the remainder so far */
+                reduceFrom = rem;
                 correction = quadrantF * g_halfPiHead2;
-                rem = absX - correction;
-                correction = quadrantF * g_halfPiTail2 - ((absX - rem) - correction);
+                rem = reduceFrom - correction;
+                correction = quadrantF * g_halfPiTail2 - ((reduceFrom - rem) - correction);
                 parts[0] = rem - correction;
                 FLOAT_TO_BITS(remBits, parts[0]);
                 i = xExp - (((u32)remBits >> 23) & 0xFF);
                 if (i > 25) {
-                    absX = rem;
+                    reduceFrom = rem;
                     correction = quadrantF * g_halfPiHead3;
-                    rem = absX - correction;
-                    correction = quadrantF * g_halfPiTail3 - ((absX - rem) - correction);
+                    rem = reduceFrom - correction;
+                    correction = quadrantF * g_halfPiTail3 - ((reduceFrom - rem) - correction);
                     parts[0] = rem - correction;
                 }
             }

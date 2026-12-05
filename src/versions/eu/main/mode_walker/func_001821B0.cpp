@@ -1,19 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the element's fields lie 0x310 later (aim at 0x580, icon 0x594, fade 0x598) and the
+// PAL: the reticle's fields lie 0x310 later (aim at 0x580, icon 0x594, fade 0x598) and the
 // screen is 640 by 468.6 (scale 0.5463, centre 234.3 and 1920).
-struct SpinningSprite_eu {
-    u8 pad0[0x580];
-    f32 aim[4];
-    u8 pad1[0x594 - 0x590];
-    s32 icon;
-    f32 alphaScale;         // 0x598: AimReticle::alphaScale
-};
 
 // Draws the reticle (each frame): its alpha eases toward 1 while menus and fades are clear and
 // toward 0 otherwise (at once when the camera snaps); while visible it sends the icon's texture
 // set-up and then a 48-pixel quad spun by the clock at the reticle's point on screen.
-void DrawSpinningSpriteElement(SpinningSprite_eu* self)
+void DrawSpinningSpriteElement(PalAimReticleElement* self)
 {
     Rgba4 color;
     Mat3 spin;
@@ -48,7 +41,6 @@ void DrawSpinningSpriteElement(SpinningSprite_eu* self)
         corner.y = corner.y + centerY;
         AddGifStEntry(&g_gsPacketWriter, g_walkerQuadTexCoords[i * 2], g_walkerQuadTexCoords[i * 2 + 1], 1.0f);
         AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
-        // The left edge in a variable of its own (written inline the code differs)
         f32 left = GS_FIELD_LEFT;
         s32 gsX = (s32)((corner.x + left) * GS_SUBPIXELS);
         s32 gsY = (s32)((corner.y * PAL_GS_LINES_PER_UNIT + PAL_GS_FIELD_TOP) * GS_SUBPIXELS);

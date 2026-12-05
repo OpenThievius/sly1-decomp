@@ -8,18 +8,9 @@
 #define MASKED_COLLIDER_H
 
 #include "collider.h"
+#include "ramp_profile.h"
 
 struct StateWalker;     // a handle CreateStateWalker makes (state_walker.h)
-
-// The aim attachment (AimAttachment, attachment.h) of the part PooledHolder keeps at 0x734, as the
-// holder reads it: its target flag at 0x1C and its hold flag at 0x4C.
-struct HeldAimAttachment {
-    void** vtbl;            // 0x00
-    u8 pad04[0x1C - 4];
-    s32 aimAtTarget;        // 0x1C
-    u8 pad20[0x4C - 0x20];
-    s32 hold;               // 0x4C: AimAttachment::hold: set while the holder is idle (state 0x2B7), cleared when it leaves it (SetPooledHolderWalkerState)
-};
 
 struct MaskedCollider;
 struct StateTrigger;
@@ -95,13 +86,13 @@ typedef char check_CountedObject[sizeof(CountedObject) == 0x6D0 ? 1 : -1];
 
 struct PooledHolder : PlayerFlaggedCollider {
     s32 templateId;         // 0x6C0: -1 at set-up; the kind of object slot 16 looks up
-    s32 cnt;                // 0x6C4
+    s32 objectCount;        // 0x6C4: how many pooled objects StartPooledHolder makes, the template included
     BaseObject* heldObject; // 0x6C8: slot 72 lets go of it
     PooledObject* reservedObject; // 0x6CC: the object of class 0x46 it holds while its state is 5 (AcquirePooledObject)
     f32 acquireDelay;       // 0x6D0: how long before AcquirePooledObject is tried again
     f32 throwHeight;        // 0x6D4: the height above throwTarget (Sly) a throw aims at (ThrowHeldPooledObject)
     f32 acquireTime;        // 0x6D8: the clock when AcquirePooledObject took the object
-    s32 throwTarget;        // 0x6DC: Sly's rig object, what it throws at without an aimed item (SyncPooledHolderWithPlayer)
+    PlacedObject* throwTarget; // 0x6DC: Sly's rig object, what it throws at without an aimed item (SyncPooledHolderWithPlayer)
     PooledObject* targetObject; // 0x6E0: the collected item it aims at (UpdatePooledHolderAim)
     u8 pad6E4[0x6F0 - 0x6E4];
     Vec4 savedPos;          // 0x6F0: the template object's initial position, where AcquirePooledObject puts an object
@@ -123,16 +114,14 @@ struct PooledHolder : PlayerFlaggedCollider {
 
 typedef char check_PooledHolder[sizeof(PooledHolder) == 0x7C0 ? 1 : -1];
 
+struct PathCurveObject; // path_curve_object.h
 struct TangentWeightCurve;
 
 struct PathSpeedCollider : PlayerFlaggedCollider {
-    void* path;             // 0x6C0: the path object it follows (MovePathSpeedCollider)
+    PathCurveObject* path;  // 0x6C0: the path object it follows (MovePathSpeedCollider)
     void* stateGraph;       // 0x6C4: loaded (g_pathSpeedColliderLinks)
     StateWalker* walker;    // 0x6C8: a handle CreateStateWalker makes for x6C4
-    f32 rampMaxSpeed;       // 0x6CC: with the next three, the RampProfile toward the path's end (BuildPathSpeedProfile): 1000 at set-up
-    s32 rampEndSpeed;       // 0x6D0: 0 at set-up
-    f32 rampTime;           // 0x6D4: 0.5 at set-up
-    f32 rampMaxAccel;       // 0x6D8: 3000 at set-up; also the acceleration a node's speed is limited by, sqrt(rampMaxAccel / chord) (BuildPathSpeedProfile)
+    RampProfile ramp;       // 0x6CC: the speed ramp toward the path's end (BuildPathSpeedProfile); its maxAccel is also the acceleration a node's speed is limited by, sqrt(maxAccel / chord)
     f32 levelLimit;         // 0x6DC
     f32 levelRate;          // 0x6E0
     f32 level;              // 0x6E4: the level between 0 and f6DC, raised by f6E0 each second (UpdatePathSpeedCollider)

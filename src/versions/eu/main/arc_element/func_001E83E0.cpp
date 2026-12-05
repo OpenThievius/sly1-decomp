@@ -20,13 +20,14 @@ void DrawArcTickPacket(PalArcDrawRequest* request)
     PushBackMemoryMark();
     InitGifPacket(&buf);
     AllocateTempPacketBuffer(&buf, 0x200);
-    f32 zero = 0.0f;
-    f32 right = SCREEN_WIDTH;
-    f32 bottom = PAL_SCREEN_HEIGHT;
-    f32 left = zero >? self->x;
-    f32 top = zero >? self->y;
-    f32 boxRight = right <? self->x + self->w;
-    f32 boxBottom = bottom <? self->y + self->h;
+    // The element's box clipped to the screen
+    f32 screenOrigin = 0.0f;
+    f32 screenRight = SCREEN_WIDTH;
+    f32 screenBottom = PAL_SCREEN_HEIGHT;
+    f32 left = screenOrigin >? self->x;
+    f32 top = screenOrigin >? self->y;
+    f32 boxRight = screenRight <? self->x + self->w;
+    f32 boxBottom = screenBottom <? self->y + self->h;
     BeginGifTag(&buf, GS_PRIM_SPRITE, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&buf, GS_TEST_1, ARC_TEST_DEPTH_ONLY);
     s32 gsLeft = PalScreenToGs::X(left);

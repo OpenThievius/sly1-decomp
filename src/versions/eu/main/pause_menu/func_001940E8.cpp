@@ -12,11 +12,10 @@ void SetPauseMenuOpen(PalPauseMenu* self, s32 open)
         } else if (g_activeStepSequence != 0) {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else {
-            ElementStack* stack = &g_elementStack;
-            if (stack->state == ELEMENT_STACK_PLAY) {
-                SetElementStackState(stack, ELEMENT_STACK_PAUSING);
+            if (g_elementStack.state == ELEMENT_STACK_PLAY) {
+                SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSING);
             } else {
-                SetElementStackState(stack, ELEMENT_STACK_PAUSED);
+                SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
             }
         }
         ChangePauseMenuPage(self, PAUSE_MENU_PAGE_NONE, self->page);

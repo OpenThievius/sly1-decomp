@@ -209,7 +209,6 @@ void DrawTrailRibbon(TrailOwner* self)
     Rgba4 vertexColor;
     TrailRing* ring = self->ring;
     s32 firstVisible = -1;
-    // A named stride: retail keeps the size in a register across the loop.
     u32 stride = sizeof(TrailPoint);
     u32 index;
     InitVertexBatch(&batch);
@@ -224,7 +223,6 @@ void DrawTrailRibbon(TrailOwner* self)
     index = ring->oldest;
     if (index != ring->next) {
         do {
-            // zero as a local: a literal 0.0f in the test changes the code.
             f32 zero = 0.0f;
             f32 alphaMax = 255.0f;
             TrailPoint* point = (TrailPoint*)((u8*)ring->elems + index * stride);

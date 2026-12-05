@@ -57,8 +57,8 @@ struct SortHelpers {
     } else \
         SortHelpers::Exchange(first, second, size, kind)
 
-// Sorts the n elements at base by insertion (small or nearly sorted parts). A macro on the
-// caller's locals: as an inline function (tried) the code changes.
+// Sorts the n elements at base by insertion (small or nearly sorted parts), on the caller's
+// locals.
 #define INSERTION_SORT() \
     for (middle = (char*)base + size; middle < (char*)base + n * size; middle += size) \
         for (lower = middle; lower > (char*)base && compare(lower - size, lower) > 0; lower -= size) { \
@@ -151,7 +151,7 @@ again:
     if ((u32)(delta = rightEqualStart - right) > size) {
         base = upper - delta;
         n = delta / size;
-        // A goto: an outer for (;;) left by return, break or continue changes the code.
+        // Sort the larger-than part in this call.
         goto again;
     }
 }

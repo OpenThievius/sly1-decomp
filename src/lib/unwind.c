@@ -3,8 +3,8 @@
  * tables' encoded numbers, the sort of each registered table's records, the lookup of a code
  * address's record, the reading of its common record and instructions, and the registration of a
  * table, which throw (src/lib/throw.c) relies on to unwind each frame. C, built by the Linux cc1
- * of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's
- * code. */
+ * of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from the
+ * game's code. */
 #include "common.h"
 #include "asm_func.h"
 
@@ -139,8 +139,7 @@ typedef struct KeyedArray {
 /* The head of the blocks of frame descriptions. */
 static FrameTable* g_frameTableList;
 /* The lock of the list, in a runtime built for one thread: its functions do nothing. It sits in the
- * word after the list (nothing reads it), and its inline functions keep FindFrameDescription's check of
- * the walk's result where retail has it. */
+ * word after the list and nothing reads it; FindFrameDescription takes it around its walk. */
 static s32 g_frameTableLock;
 
 static inline s32 LockFrameTables(s32* lock) { return 0; }
@@ -197,11 +196,8 @@ u8* ReadSignedLeb128(u8* input, s32* output)
         shift += 7;
     } while (byte & LEB128_MORE);
 
-    if (shift < 32) {
-        s32 signMask = -1;
-        if (byte & LEB128_SIGN) {
-            value |= signMask << shift;
-        }
+    if (shift < 32 && (byte & LEB128_SIGN)) {
+        value |= -1 << shift;
     }
     *output = (s32)value;
     return input;
@@ -235,13 +231,10 @@ static inline s32 CompareFrames(KeyedElem* x, KeyedElem* y)
     return x->key - y->key;
 }
 
-/* The runtime's swap is a statement macro: retail's sift loops need its do-while form (a plain
- * block of the same three statements changes them). */
+/* The runtime's swap, a statement macro. */
 #define SWAP_FRAMES(x, y) do { KeyedElem* tmp = x; x = y; y = tmp; } while (0)
 
-/* A heap sort of the records that came out of order. The two sift loops stay written out: one
- * inline sift helper (with the index as its parameter, or copied to a local) makes the
- * function 24 bytes longer. */
+/* A heap sort of the records that came out of order. */
 static inline void SortFrames(KeyedArray* erratic)
 {
     KeyedElem** items = erratic->data;

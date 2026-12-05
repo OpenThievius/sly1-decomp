@@ -38,16 +38,16 @@ enum {
 // (0 and 7: an optional block at +4; 1, 2: two shorts; 3: two floats, two bytes, a string at
 // +0x14 and four shorts; 4: a short). SkipRemainingSteps plays them; TestStepWaitConditions looks ahead.
 struct SequenceStep {
-    s32 type;               // 0x00
-    s32 w4;                 // 0x04
-    s32 w8;                 // 0x08
-    s32 wC;                 // 0x0C
-    s32 w10;                // 0x10
-    s32 w14[1];             // 0x14
-    s32 w18;                // 0x18
-    s32 w1C;                // 0x1C
-    s32 w20;                // 0x20
-    s32 w24;                // 0x24
+    s32 type;               // 0x00: SequenceStepType
+    s32 arg1;               // 0x04: by type: a key record or movie, a speaker id, a zoom percent, an event payload
+    s32 arg2;               // 0x08: by type: a partner id, a duration
+    s32 waitsForKey;        // 0x0C: a line: nonzero waits for waitKey
+    s32 waitKey;            // 0x10
+    s8* text;               // 0x14: a line's caption
+    s32 speakerId;          // 0x18
+    s32 animationId;        // 0x1C
+    s32 subjectId;          // 0x20
+    s32 anchorId;           // 0x24
 };
 
 typedef char check_SequenceStep[sizeof(SequenceStep) == 0x28 ? 1 : -1];
@@ -57,7 +57,7 @@ struct StepSequence : PlacedObject {
     s32 state;              // 0x2D4: the state machine's state (0 to 6)
     f32 stateTime;          // 0x2D8: when the state was entered
     s32 stepCount;          // 0x2DC: number of steps (written by ReadSequenceSteps)
-    void* steps;            // 0x2E0: the steps (written by ReadSequenceSteps)
+    SequenceStep* steps;    // 0x2E0: the steps (written by ReadSequenceSteps)
     s32 stepIndex;          // 0x2E4: the step being played
     s32 waitFlags;          // 0x2E8: the conditions a step still waits for
     s32 waitKey;            // 0x2EC: which button or condition the key wait is for
@@ -67,13 +67,13 @@ struct StepSequence : PlacedObject {
                             // cleared when message 6 brings it back (HandleStepSequenceNotification)
     f32 waitDeadline;       // 0x2FC: the time the timer wait ends
     s32 cameraAnchorId;     // 0x300: -1 at load; else the id of the object the target camera controller is anchored to (SetStepSequenceState, HandleStepSequenceMessage)
-    void* playedSlot;       // 0x304: the word that records the sequence as played: the level's indexed target slot
+    s32* playedSlot;        // 0x304: the word that records the sequence as played: the level's indexed target slot
                             // playedSlotIndex (GetIndexedTargetSlot), else ownPlayedSlot; set to 1 when it plays
                             // (SetStepSequenceState), read to allow the skip (ControlPlayer, ChooseStepSequenceState)
-    u8 ownPlayedSlot[4];    // 0x308: the word used when the level has no slot (StartStepSequence)
+    s32 ownPlayedSlot;      // 0x308: the word used when the level has no slot (StartStepSequence)
     s32 playedSlotIndex;    // 0x30C: -1 at load; then the sequence's own id (StartStepSequence)
     s32 extraTargetCount;   // 0x310: the entries of extraTargets
-    void* extraTargets[4];  // 0x314: up to four extra target slots
+    s32* extraTargets[4];   // 0x314: up to four extra target slots
     s32 startPending;       // 0x324: set when the sequence should start as soon as it can
     s32 otherSkipBlocked;   // 0x328
     s32 buttonSkipBlocked;  // 0x32C

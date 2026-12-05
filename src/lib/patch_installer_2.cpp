@@ -28,13 +28,10 @@ ASM_FUNC(func_001F9EF8);
 // system call 0x5A and copies its code through it.
 s32 CopyKernelWordsSecondPatch(s32* dst, s32* src, u32 bytes)
 {
-    s32* to = dst;
-    s32* from = src;
     u32 wordCount = bytes >> 2;
     u32 i;
     for (i = 0; i < wordCount; i++) {
-        s32 word = *from++;
-        *to++ = word;
+        *dst++ = *src++;
     }
     return 0;
 }
@@ -148,10 +145,8 @@ void InstallSecondKernelPatch(void)
         SetSystemCallHandlerSecondPatch(g_secondKernelPatchHandlers[1].key, g_secondKernelPatchHandlers[1].value);
         // The remaining entries (one)
         slot = &g_secondKernelPatchHandlers[2];
-        for (i = 2; i < 3; i++) {
-            s32 handler = RunSyscall5BSecondPatch(slot->key);
-            SetSystemCallHandlerSecondPatch(slot->key, handler);
-            slot++;
+        for (i = 2; i < 3; i++, slot++) {
+            SetSystemCallHandlerSecondPatch(slot->key, RunSyscall5BSecondPatch(slot->key));
         }
     }
 }

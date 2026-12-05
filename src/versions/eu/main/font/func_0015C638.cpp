@@ -7,7 +7,6 @@ void DrawFontString(Font* self, u8* text, PalTextBoxLayout* layout, Vec4U* clip,
     f32 penX;
     f32 penY;
     s32 atLineStart = 1;
-    // (The alignment and the half held in locals are retail's register use, as in US.)
     s32 alignEnd = TEXT_ALIGN_END;
     self->Begin(clip, writer);
     // The first line's y: the top, or the text's height (one line per newline) up from the bottom

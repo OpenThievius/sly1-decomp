@@ -43,9 +43,7 @@ enum RemoteCallResult {
 };
 
 // A packet of the command channel: the channel's header, then the request. This is a request of
-// this side, taken from the pool of TakeRequestPacket: its self word is its own address, and a
-// pointer (CallRemoteService's code needs that store in a class of its own:
-// docs/toolchain/alias-classes.md, "A store that conflicts with two classes").
+// this side, taken from the pool of TakeRequestPacket: its self word is its own address.
 struct RemoteCallPacket {
     u32 head[4];
     u32 flags;
@@ -63,8 +61,7 @@ struct RemoteCallPacket {
 };
 
 // A packet the IOP sent, and the reply to one: the same layout, with the sender's self and
-// client words, which are the IOP's and plain words here (AnswerIopCall's and
-// AnswerServiceLookup's code needs them in the int class).
+// client words, which are the IOP's addresses.
 struct IopCallPacket {
     u32 head[4];
     u32 flags;
@@ -213,8 +210,6 @@ extern "C" void InitRemoteCalls(s32 mode)
     state->thirdPool = (RemoteCallPacket*)((u32)D_00627000 | EE_UNCACHED);
     state->thirdPoolCount = REMOTE_POOL_PACKETS;
     state->replyCursor = 0;
-    // The id counter is set after the pools: Sony's compiler then stores it after the pool
-    // sizes (docs/TOOLCHAIN.md, "A run of stores in two alias classes").
     state->nextId = 1;
     SetCommandHandler(REMOTE_CMD_REPLY, (CommandHandler)HandleRemoteCallReply, state);
     SetCommandHandler(REMOTE_CMD_BIND, (CommandHandler)AnswerServiceLookup, state);
@@ -294,8 +289,6 @@ void HandleRemoteCallReply(RemoteCallPacket* reply)
     RemoteCallClient* client;
     // By the command answered: a call (run its end callback), a lookup (keep the service found),
     // or another.
-    // Written with gotos: a switch tests BIND first, and if/else chains lay the arms out in
-    // another order than retail's (tests, the other commands, the call, the lookup).
     u32 cmd = reply->cmd;
     if (cmd == REMOTE_CMD_CALL) goto answered_call;
     if (cmd > REMOTE_CMD_CALL) {
@@ -382,17 +375,10 @@ void AnswerServiceLookup(IopCallPacket* src, RemoteCallState* pools)
 // client in). Returns a RemoteCallResult.
 extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
 {
-    SemaphoreParams params;
-    RemoteCallPacket* packet;
-    s32 sema;
-
     self->f10 = 0;
     self->server = 0;
-    packet = TakeRequestPacket(&g_remoteCallState);
+    RemoteCallPacket* packet = TakeRequestPacket(&g_remoteCallState);
     if (packet == 0) return REMOTE_CALL_NO_PACKET;
-    // The id is read before the client's packet word is written: that word is a union member,
-    // whose store holds every later load (docs/toolchain/alias-classes.md, "A store that
-    // conflicts with two classes").
     s32 id = packet->id;
     self->packet.ptr = packet;
     self->id = id;
@@ -400,9 +386,10 @@ extern "C" s32 BindRemoteService(RemoteCallClient* self, u32 cmd, s32 mode)
     packet->self = packet;
     packet->client = (u32)self;
     if ((mode & REMOTE_MODE_NO_WAIT) == 0) {
+        SemaphoreParams params;
         params.initCount = 0;
         params.maxCount = 1;
-        sema = NewSemaphore(&params);
+        s32 sema = NewSemaphore(&params);
         self->sema = sema;
         if (sema < 0) {
             FreeRequestPacket(packet);
@@ -463,13 +450,8 @@ void QueueServerRequest(ServerRequestPacket* self)
 extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void* send, s32 sendSize, void* recv, s32 recvSize,
                       RemoteCallEndFn callback, void* callbackArg)
 {
-    SemaphoreParams params;
-    RemoteCallPacket* packet;
-    s32 sema;
-
-    packet = TakeRequestPacket(&g_remoteCallState);
+    RemoteCallPacket* packet = TakeRequestPacket(&g_remoteCallState);
     if (packet == 0) return REMOTE_CALL_NO_PACKET;
-    // As in BindRemoteService, the id is read before the client's packet word is written.
     s32 id = packet->id;
     self->packet.ptr = packet;
     self->id = id;
@@ -492,8 +474,6 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
         }
     }
     if (mode & REMOTE_MODE_NO_WAIT) {
-        // Written as an if/else: `wantsReply = callback != 0` compiles to an sltu where retail
-        // stores one of two constants.
         if (callback == 0) {
             packet->wantsReply = 0;
         } else {
@@ -506,9 +486,10 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
         FreeRequestPacket(packet);
         return REMOTE_CALL_NOT_SENT;
     }
+    SemaphoreParams params;
     params.initCount = 0;
     params.maxCount = 1;
-    sema = NewSemaphore(&params);
+    s32 sema = NewSemaphore(&params);
     self->sema = sema;
     if (sema < 0) {
         FreeRequestPacket(packet);
@@ -529,8 +510,6 @@ extern "C" s32 CallRemoteService(RemoteCallClient* self, s32 cmd, s32 mode, void
 extern "C" s32 IsRemoteCallPending(RemoteCallClient* self)
 {
     RemoteCallPacket* packet = self->packet.ptr;
-    // Written with a jump to the true result: a single return of the three tests compiles to a
-    // different branch layout.
     if (packet != 0 && self->id == packet->id) {
         u32 inUse = packet->flags & REMOTE_PACKET_IN_USE;
         if (inUse != 0) goto pending;

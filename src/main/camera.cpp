@@ -43,30 +43,16 @@ struct PackedRgba
     PackedRgba(u32 v) { rgba = v; }
 };
 
-// What InitCamera copies whole: the four settings at 0x1D0 (from g_cameraDefaultRamp), the fog
-// colour at 0x204 and the three rows of the identity frame at 0x80.
-struct __attribute__((packed)) ParamBlock16 {
-    u64 a;
-    u64 b;
-};
-
+// A colour word copied whole, byte by byte (the camera's fog colour).
 struct __attribute__((packed)) FogColorWord {
     s32 a;
-};
-
-struct __attribute__((aligned(16))) FrameRow {
-    s32 a;
-    s32 b;
-    s32 c;
-    s32 d;
 };
 
 // An entry of a table of functions defined at the end of this file.
 typedef void (*Fn_Table)();
 
 // Slot 73 (+0x124) of a target's method table: CaptureColliderPose and its overrides fill the
-// placement's pose for the frame's time step. The time step is in $f12 whatever its place in
-// the list; UpdateCamera's call needs it written before the record.
+// placement's pose for the frame's time step.
 typedef void (*TargetCaptureFn)(void* self, f32 dt, CameraPlacement* out);
 
 typedef f32 (*MeshHitWeigh)(void* ctx, void* center, void* point, MeshHitSample* hit);
@@ -174,14 +160,14 @@ void SetCameraControllerSettings(Camera* self, s32 keptObjectBits, f32 distanceF
 void RecordCameraTimestamp(Camera* self);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 
-// The file's .data, in retail's order; the labels only its assembly reads are included.
+// The defaults and tuning values of the camera.
 f32 g_cameraResetPosition[4] = { 0.0f, -2000.0f, 500.0f, 0.0f };
 f32 g_cameraResetTarget[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 f32 g_cameraDefaultFogNear = 5e+02f;
 f32 g_cameraDefaultFogFar = 2e+04f;
 f32 g_cameraDefaultFogStrength = 0.5f;
 PackedRgba g_cameraDefaultFogColor(0x80303030);
-f32 g_cameraDefaultRamp[4] = { 0.5f, 0.0f, 0.1f, 10.0f };
+RampProfile g_cameraDefaultRamp = { 0.5f, 0.0f, 0.1f, 10.0f };
 f32 g_cameraSwingDuration = 0.5f;
 f32 g_cameraSwingRate = 50.0f;
 f32 g_cameraSwingFalloffCurve[4] = { 1.0f, -2.0f, 1.0f, 0.0f };
@@ -271,10 +257,8 @@ void ResetCameraTargetTracking(Camera* self, void* target, CameraPlacement* plac
 }
 
 // Fills out with where target is this frame: the camera's own placement for its current target,
-// otherwise what the target's capture slot gives plus the offset behind it. dt is the caller's
-// $f12 (ActivateOnOffCameraController passes 0.0f), passed on to the capture slot as the other
-// callers of that slot do; the time step's register is never mentioned because it is still in
-// $f12 at the call.
+// otherwise what the target's capture slot gives for the time step dt plus the offset behind it
+// (ActivateOnOffCameraController passes 0).
 void GetCameraTargetPlacement(Camera* self, void* target, CameraPlacement* out, f32 dt)
 {
     Vec4 behind;
@@ -292,12 +276,8 @@ void GetCameraTargetPlacement(Camera* self, void* target, CameraPlacement* out, 
 // one); the values are biased for the GS's float-to-integer trick.
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor)
 {
-    f32 one = 1.0f;
-    f32 scale = CAMERA_FOG_SCALE;
     f32 strength = self->fogStrength * factor;
-    f32 fogFar = self->fogFar;
-    f32 fogNear = self->fogNear;
-    FitReciprocalThroughPoints(out, out + 1, one, scale, fogFar / fogNear, (one - strength) * scale);
+    FitReciprocalThroughPoints(out, out + 1, 1.0f, CAMERA_FOG_SCALE, self->fogFar / self->fogNear, (1.0f - strength) * CAMERA_FOG_SCALE);
     out[0] = out[0] + CAMERA_FOG_INTEGER_BIAS;
     out[2] = self->fogNear;
     out[3] = out[0] + CAMERA_FOG_TERM_OFFSET;
@@ -315,11 +295,9 @@ void UpdateCameraProjection(Camera* self)
     f32 aspect = self->aspectScale;
     self->projectionScaleY = halfTan;
     self->projectionScaleX = halfTan * aspect;
-    f32 cornerSquared = aspect * aspect + one;
     self->rangeScale = (one >? self->distanceScale * inverseZoom);
     // The near plane's corner distance: the tangent to the frustum's corner times the distance.
-    f32 cornerTan = halfTan * Fpu::Sqrt(cornerSquared);
-    self->nearClearance = cornerTan * self->nearDistance + one;
+    self->nearClearance = halfTan * Fpu::Sqrt(aspect * aspect + one) * self->nearDistance + one;
     BuildProjectionMatrix(&self->projection, GS_FIELD_WIDTH / (halfTan * aspect * CAMERA_PROJECTION_UNIT), GS_FIELD_HEIGHT / (halfTan * CAMERA_PROJECTION_UNIT), 0.0f, 0.0f, self->nearDistance, self->farDistance);
     ComputeCameraFogTerms(self, self->fogTerms, one);
     UpdateCameraMatrices(self);
@@ -328,35 +306,24 @@ void UpdateCameraProjection(Camera* self)
 // Initialises the camera object: the scale and ramp defaults, the near-clip and fog defaults (a
 // field of view ratio of about 1.3, near 100, far 20000), the identity orientation, the projection,
 // and the five controllers it owns (the base one, the target, frame, value and on/off controllers)
-// with their method tables and owner; ends with ResetCamera. The constants and the .data defaults
-// are read into locals first, and the three stores of 1.0f (0x1C0, 0x1C4, 0x1C8) come in source
-// order, as retail's code has them.
+// with their method tables and owner; ends with ResetCamera.
 void InitCamera(Camera* self)
 {
     InitObject(self);
     // Zoom and its easing.
-    f32 one = 1.0f;
-    self->distanceScale = one;
-    self->zoom = one;
-    self->zoomGoal = one;
-    *(struct ParamBlock16*)&self->zoomProfile = *(struct ParamBlock16*)g_cameraDefaultRamp;
+    self->distanceScale = 1.0f;
+    self->zoom = 1.0f;
+    self->zoomGoal = 1.0f;
+    self->zoomProfile = g_cameraDefaultRamp;
     // The view's shape, clip distances and fog.
-    f32 aspect = CAMERA_DEFAULT_ASPECT;
-    f32 fogNear = g_cameraDefaultFogNear;
-    f32 fogFar = g_cameraDefaultFogFar;
-    f32 fogStrength = g_cameraDefaultFogStrength;
-    f32 nearDistance = CAMERA_DEFAULT_NEAR;
-    f32 farDistance = CAMERA_DEFAULT_FAR;
-    self->aspectScale = aspect;
-    self->nearDistance = nearDistance;
-    self->farDistance = farDistance;
-    self->fogNear = fogNear;
-    self->fogFar = fogFar;
-    self->fogStrength = fogStrength;
+    self->aspectScale = CAMERA_DEFAULT_ASPECT;
+    self->nearDistance = CAMERA_DEFAULT_NEAR;
+    self->farDistance = CAMERA_DEFAULT_FAR;
+    self->fogNear = g_cameraDefaultFogNear;
+    self->fogFar = g_cameraDefaultFogFar;
+    self->fogStrength = g_cameraDefaultFogStrength;
     *(struct FogColorWord*)&self->fogColor = *(struct FogColorWord*)&g_cameraDefaultFogColor;
-    *(struct FrameRow*)&self->rotationMatrix.r[0] = *(struct FrameRow*)&g_identityMatrix.r[0];
-    *(struct FrameRow*)&self->rotationMatrix.r[1] = *(struct FrameRow*)&g_identityMatrix.r[1];
-    *(struct FrameRow*)&self->rotationMatrix.r[2] = *(struct FrameRow*)&g_identityMatrix.r[2];
+    self->rotationMatrix = g_identityMatrix;
     UpdateCameraProjection(self);
     // The five controllers the camera owns.
     self->baseController.vt = (const CameraControllerVt*)g_cameraControllerMethods;
@@ -423,8 +390,8 @@ void SnapCameraZoom(void* self, f32 zoom)
     Camera* camera = (Camera*)self;
     camera->zoom = zoom;
     camera->zoomGoal = zoom;
-    camera->zoomSpeedBits = 0;
-    UpdateCameraProjection((Camera*)self);
+    camera->zoomSpeed = 0.0f;
+    UpdateCameraProjection(camera);
 }
 
 // Sets the near plane distance and updates the projection.
@@ -432,7 +399,7 @@ void SetCameraNearDistance(void* self, f32 distance)
 {
     Camera* camera = (Camera*)self;
     camera->nearDistance = distance;
-    UpdateCameraProjection((Camera*)self);
+    UpdateCameraProjection(camera);
 }
 
 // Sets the far plane distance and updates the projection.
@@ -515,7 +482,7 @@ void RemoveCameraObject(Camera* self, void* object)
 {
     for (s32 i = 0; i < self->objectCount; i++) {
         if (object == self->objects[i]) {
-            CopyMemory(&self->objects[i], &self->objects[i + 1], (self->objectCount - i - 1) * 4);
+            CopyMemory(&self->objects[i], &self->objects[i + 1], (self->objectCount - i - 1) * sizeof(void*));
             self->objectCount--;
             return;
         }
@@ -523,14 +490,10 @@ void RemoveCameraObject(Camera* self, void* object)
 }
 
 // Collider filter for the camera: a collider is an obstacle when bits 32..35 of its flags hold
-// 1 (the masks are built by shifts as retail does) or it has node groups.
+// 1 or it has node groups.
 s32 IsCameraObstacle(void* context, Collider* collider)
 {
-    s64 kindMask = 0xF000;
-    s64 obstacleKind = 0x8000;
-    kindMask <<= 20;
-    obstacleKind <<= 17;
-    return (collider->colliderFlags & kindMask) == obstacleKind || collider->nodeGroups != 0;
+    return (collider->colliderFlags & 0xF00000000LL) == 0x100000000LL || collider->nodeGroups != 0;
 }
 
 // A part's state as FadeCameraObstructingParts writes it (0x28 bytes, PlacedObject::partStates): the time
@@ -694,15 +657,12 @@ void ProjectPointToCamera(Camera* camera, Vec4* point, f32* out)
 // camera's position and keeps its value (when non-zero) as the area mask.
 void UpdateCameraLocation(Camera* self)
 {
-    Quad16 position;
-    s32 areaMask;
-    World* world;
-
     BuildCameraGroundFrame(self);
-    world = g_currentWorld;
+    World* world = g_currentWorld;
     if (world != 0) {
-        position = *(Quad16*)self->position;
-        LookupValueTreeLeaf((void*)world->valueListObject, &position, &areaMask);
+        Quad16 position = *(Quad16*)self->position;
+        s32 areaMask;
+        LookupValueTreeLeaf(world->valueListObject, &position, &areaMask);
         if (areaMask != 0) {
             self->areaMask = areaMask;
         }
@@ -716,29 +676,13 @@ void BuildViewProjectionMatrix(f32* position, f32* rotation, void* projection, Q
 {
     Mat4 frame;
     Mat4 view;
-    f32* row0;
-    f32* row1;
-    f32* row2;
-    f32* row3;
     // The camera's frame as a 4x4 matrix: the three axis rows and the position.
     InitIdentityMatrix(&frame);
-    f32* positionWord = position;
-    f32* rotationColumn = rotation;
-    row3 = frame.m[3];
-    row2 = frame.m[2];
-    row1 = frame.m[1];
-    row0 = frame.m[0];
     for (s32 i = 0; i < 3; i++) {
-        f32 w = *positionWord;
-        f32 x = -rotationColumn[4];
-        f32 y = -rotationColumn[8];
-        f32 z = rotationColumn[0];
-        *row0++ = x;
-        *row1++ = y;
-        *row2++ = z;
-        *row3++ = w;
-        positionWord++;
-        rotationColumn++;
+        frame.m[0][i] = -rotation[i + 4];
+        frame.m[1][i] = -rotation[i + 8];
+        frame.m[2][i] = rotation[i];
+        frame.m[3][i] = position[i];
     }
     // The view is its inverse, then projected.
     InvertMatrix4x4(&frame, &view);
@@ -761,21 +705,15 @@ static inline u128 Unit(u128 v)
 // unit edge direction.
 void BuildFrustumSideNormals(Mat3* axes, Vec4* out, f32 halfWidth, f32 halfHeight)
 {
-    f32 negHalfWidth = -halfWidth;
-    f32 negHalfHeight = -halfHeight;
     Vu0::Q(out[0]) = Vu0::Cross(Vu0::Q(axes->r[2]), Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(halfWidth))));
-    Vu0::Q(out[1]) = Vu0::Cross(Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(negHalfWidth))), Vu0::Q(axes->r[2]));
+    Vu0::Q(out[1]) = Vu0::Cross(Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[1]), Vu0::Scalar(-halfWidth))), Vu0::Q(axes->r[2]));
     Vu0::Q(out[2]) = Vu0::Cross(Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(halfHeight))), Vu0::Q(axes->r[1]));
-    Vu0::Q(out[3]) = Vu0::Cross(Vu0::Q(axes->r[1]), Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(negHalfHeight))));
+    Vu0::Q(out[3]) = Vu0::Cross(Vu0::Q(axes->r[1]), Unit(Vu0::MulAddX(Vu0::Q(axes->r[0]), Vu0::Q(axes->r[2]), Vu0::Scalar(-halfHeight))));
 }
 
 // Rebuilds the camera's view-projection matrix, its inverse and its frustum side planes from its
 // position and orientation. For g_cameraSwingDuration seconds after self->swingStartTime the view
-// swings by a sine of the time since then, scaled by a curve of that time. The weight is written
-// at each use: each Vu0::Scalar(swing) stores its slot again, and the repeat (dir's before the
-// call, tilt's after the product) is what holds the first store ahead of the other stores and
-// leaves no code (docs/toolchain/sched1.md, "A weight written again in the next statement").
-// corner comes after the product, so the product's rows are read before corner's store.
+// swings by a sine of the time since then, scaled by a curve of that time.
 void UpdateCameraMatrices(Camera* self)
 {
     Vec4 pos;
@@ -792,7 +730,7 @@ void UpdateCameraMatrices(Camera* self)
         u128 turn = Vu0::Rotate(*(Mat3*)self->rotation, Vu0::Q(*(Vec4*)g_cameraSwingOffset));
         Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(*(Vec4*)self->position), turn, Vu0::Scalar(swing));
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraSwingTurn), Vu0::Scalar(swing));
-        BuildRotationFromVector(&dir, (Mat3*)&rotation);
+        BuildRotationFromVector(&dir, &rotation);
         MulRotationRowsX(&rotation, *(Mat3*)self->rotation, rotation);
         Vec4 corner;
         Vec4 tilt;
@@ -977,8 +915,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, con
             }
         }
         // Scale the five differences down together so that none exceeds its own limit, keeping
-        // their proportions. (Inline helpers for the wrap and for each limit test, with an if or a
-        // ternary, change the code; the blocks are written out.)
+        // their proportions.
         f32 overshoot = 1.0f;
         f32 ratio = __builtin_fabsf(dHeading) * CAMERA_ORBIT_TURN_SCALE;
         if (overshoot < ratio) {
@@ -1052,8 +989,6 @@ void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, 
 LINKER_REMNANT(func_00145080);
 
 // Moves the entries from the given one on up by one, to open a slot for a new entry.
-// Its parameter copies give retail its (i * 16 + self) base shared by both pointers
-// (as RemoveFromSmallList's helper in warp_menu.cpp).
 struct MoveEntriesUp {
     static void Of(CameraControllerEntry* dst, CameraControllerEntry* src, s32 n)
     {
@@ -1067,8 +1002,7 @@ struct MoveEntriesUp {
 void PushCameraController(Camera* self, s32 key, CameraController* controller, void* target, void* argument)
 {
     s32 i;
-    // Find the slot: after every entry whose key is at least the new one's. (stack[i].key here
-    // changes the code; the pointer form is retail's.)
+    // Find the slot: after every entry whose key is at least the new one's.
     for (i = 0; i < self->stackCount; i++) {
         if ((self->stack + i)->key < key) {
             break;
@@ -1165,7 +1099,7 @@ void ConvertOffsetToCylindrical(const Vec4* point, const Vec4* origin, f32* angl
     }
     if (dist != 0) {
         u128 v = Vu0::Q(d);
-        *(u32*)dist = Vu0::ToBits(Vu0::Sqrt(Vu0::DotXY(v, v)));
+        Vu0::StoreX(*dist, Vu0::Sqrt(Vu0::DotXY(v, v)));
     }
     if (height != 0) {
         *height = d.z;
@@ -1190,7 +1124,7 @@ void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* headin
         *pitch = WrapAngle(ArctangentOfRatio(d.z, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(v, v)))));
     }
     if (dist != 0) {
-        *(u32*)dist = Vu0::ToBits(Vu0::Length(Vu0::Q(d)));
+        Vu0::StoreX(*dist, Vu0::Length(Vu0::Q(d)));
     }
 }
 
@@ -1274,9 +1208,7 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, void* from, void* to, f32
         total += CollectTreeNodeSpans(colliders[i]->tree2.nodes, (Vec4*)from, (Vec4*)to, 0, 0x40 - total, &spans[total]);
     }
     total = MergeOverlappingSpans(total, spans);
-    // Walk the gaps: before the first span, between spans, and after the last. (j runs with k:
-    // indexing by k alone gives the same size but different register use; a loop carrying the
-    // gap start forward with an early return is 4 bytes longer.)
+    // Walk the gaps: before the first span, between spans, and after the last.
     j = 0;
     for (k = 0;; k++) {
         if (total < k) return 0;
@@ -1354,9 +1286,9 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     // Solve for one weight per hit normal so that the push meets what weigh asks of each hit, then
     // sum the weighted normals.
     PushBackMemoryMark();
-    f32* dots = (f32*)AllocateBackMemory(total * total * 4);
-    f32* rhs = (f32*)AllocateBackMemory(total * 4);
-    f32* weights = (f32*)AllocateBackMemory(total * 4);
+    f32* dots = (f32*)AllocateBackMemory(total * total * sizeof(f32));
+    f32* rhs = (f32*)AllocateBackMemory(total * sizeof(f32));
+    f32* weights = (f32*)AllocateBackMemory(total * sizeof(f32));
     cursor = dots;
     for (i = 0; i < total; i++) {
         for (j = 0; j < total; j++) {

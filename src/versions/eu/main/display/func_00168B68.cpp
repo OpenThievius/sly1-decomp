@@ -20,7 +20,7 @@ void FadeScreenToBlack(f32 seconds)
             i++;
             UsePacketBufferMemory(&packet, 0x40, &packet.value);
             BeginDmaTag(&packet);
-            // The height is retail's constant: more than the screen, so the sprite covers it
+            // The sprite is taller than the screen, so it covers it whole
             WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, SCREEN_WIDTH, PAL_SCREEN_HEIGHT, &packet);
             BeginGifTag(&packet, 0, 1, GIF_REG_AD);
             AddGifRegisterWrite(&packet, GS_FINISH, 0);

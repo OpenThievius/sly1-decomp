@@ -5,7 +5,6 @@
 void HideScreenElement(PalScreenElement* self)
 {
     s32 mode = self->mode;
-    // Two nested tests: one test of the range (|| or &&) folds into a subtract-and-compare
     if (mode < SCREEN_ELEMENT_MODE_SLIDING_OUT) {
         if (mode > SCREEN_ELEMENT_MODE_HIDDEN) {
             self->vt->setMode((ScreenElement*)self, SCREEN_ELEMENT_MODE_SLIDING_OUT);

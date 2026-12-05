@@ -7,8 +7,8 @@ void StartWarpPage(WarpPage* self)
     StartPlacedObject(self);
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     if (g_saveData->episodeIndex) {
-        u8* list = (u8*)&g_mapScreenList;
-        ((PtrP*)&((PalWarpPageList*)list)->current)->v = self;
+        PalWarpPageList* list = (PalWarpPageList*)&g_mapScreenList;
+        ((PtrP*)&list->current)->v = self;
     }
     switch (self->id) {
     case 0x1C7: self->slot = 1; break;

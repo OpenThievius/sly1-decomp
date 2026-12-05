@@ -5,28 +5,19 @@ void InitCamera(Camera* self)
 {
     InitObject(self);
     // Zoom and its easing.
-    f32 one = 1.0f;
-    self->distanceScale = one;
-    self->zoom = one;
-    self->zoomGoal = one;
-    *(struct ParamBlock16*)&self->zoomProfile = *(struct ParamBlock16*)g_cameraDefaultRamp;
+    self->distanceScale = 1.0f;
+    self->zoom = 1.0f;
+    self->zoomGoal = 1.0f;
+    self->zoomProfile = g_cameraDefaultRamp;
     // The view's shape, clip distances and fog.
-    f32 aspect = CAMERA_PAL_DEFAULT_ASPECT;
-    f32 fogNear = g_cameraDefaultFogNear;
-    f32 fogFar = g_cameraDefaultFogFar;
-    f32 fogStrength = g_cameraDefaultFogStrength;
-    f32 nearDistance = CAMERA_DEFAULT_NEAR;
-    f32 farDistance = CAMERA_DEFAULT_FAR;
-    self->aspectScale = aspect;
-    self->nearDistance = nearDistance;
-    self->farDistance = farDistance;
-    self->fogNear = fogNear;
-    self->fogFar = fogFar;
-    self->fogStrength = fogStrength;
+    self->aspectScale = CAMERA_PAL_DEFAULT_ASPECT;
+    self->nearDistance = CAMERA_DEFAULT_NEAR;
+    self->farDistance = CAMERA_DEFAULT_FAR;
+    self->fogNear = g_cameraDefaultFogNear;
+    self->fogFar = g_cameraDefaultFogFar;
+    self->fogStrength = g_cameraDefaultFogStrength;
     *(struct FogColorWord*)&self->fogColor = *(struct FogColorWord*)&g_cameraDefaultFogColor;
-    *(struct FrameRow*)&self->rotationMatrix.r[0] = *(struct FrameRow*)&g_identityMatrix.r[0];
-    *(struct FrameRow*)&self->rotationMatrix.r[1] = *(struct FrameRow*)&g_identityMatrix.r[1];
-    *(struct FrameRow*)&self->rotationMatrix.r[2] = *(struct FrameRow*)&g_identityMatrix.r[2];
+    self->rotationMatrix = g_identityMatrix;
     UpdateCameraProjection(self);
     // The five controllers the camera owns.
     self->baseController.vt = (const CameraControllerVt*)g_cameraControllerMethods;

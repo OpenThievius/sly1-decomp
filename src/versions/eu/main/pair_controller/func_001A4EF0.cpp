@@ -3,8 +3,7 @@
 #include "pal_screen_element.h"
 // PAL: the Binocucom screen's sequence is at 0x5B0 (not 0x324) and the count caption's target and limit
 // at 0x574 and 0x578 (not 0x264 and 0x268).
-// The intro's sequence is stored through a packed view (an unaligned swl/swr store), as US stores it
-// through PtrP.
+// The intro writes the screen's sequence as an unaligned pointer, through a packed view.
 struct __attribute__((packed)) PalBinocucomScreenPacked { u8 pad0[0x5B0]; void* sequence; };
 
 // ShowPairSequence with PAL's Binocucom screen.
@@ -29,7 +28,7 @@ static inline void ShowPalPairSequence(PairController* self, s32 sequenceId)
 void SetPairControllerState(PairController* self, s32 state)
 {
     PairedObject* paired;
-    ListFrame frame;  // never used: retail's frame has room for it
+    ListFrame frame;
     if (self->state == state) return;
     self->state = state;
     self->stateStartTime = g_gameClock.time;

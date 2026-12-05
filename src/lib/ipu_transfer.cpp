@@ -61,11 +61,12 @@ void SaveIpuDmaChannels(IpuDmaState* out)
 void RestoreIpuDmaChannels(IpuDmaState* state)
 {
     // The input channel resumes from the quadwords still queued in the IPU's input FIFO (IPU_BP's
-    // IFC and FP fields), which go back into the transfer
+    // IFC and FP fields, 16 bytes a quadword), which go back into the transfer
     u32 bitPosition = (u32)state->bitPosition;
     u32 bitOffset = bitPosition & IPU_BP_BP;
-    u32 queued = ((bitPosition >> 16) & 3u) + ((bitPosition >> 8) & 0xFu);
-    s32 inAddress = state->inAddress - (s32)(queued << 4);
+    u32 queued = ((bitPosition >> IPU_BP_FP_SHIFT) & IPU_BP_FP_MASK) +
+                 ((bitPosition >> IPU_BP_IFC_SHIFT) & IPU_BP_IFC_MASK);
+    s32 inAddress = state->inAddress - (s32)(queued * 16);
     s32 inCount = state->inCount + (s32)queued;
 
     // Restart the output channel where it stopped

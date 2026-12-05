@@ -8,7 +8,6 @@ void SendIopRingBlockSlot(s32 size, s32 offset);
 s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* data)
 {
     IopDmaTransfer span;
-    void* transfer;
     s32 position = 0;
 
     // A column sink's blocks all land at the ring's base; the IOP is told where they go.
@@ -17,10 +16,10 @@ s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* data)
     }
     span.src = (s32)data;
     span.dest = self->iopBase + position;
-    span.size = (void*)size;
+    span.size = size;
     span.attr = 0;
     SyncDataCache(0);
-    transfer = StartIopDma(&span, 1);
+    void* transfer = StartIopDma(&span, 1);
     while (GetIopDmaStatus(transfer) >= 0) {
     }
     if (self->kind == IOP_RING_KIND_COLUMNS) {

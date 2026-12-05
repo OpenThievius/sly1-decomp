@@ -8,16 +8,18 @@
 #define CHILD_GROUP_OBJECT_H
 
 #include "collider.h"
+#include "time_polynomial.h"
+#include "value_range.h"
 struct ContactPair;
 struct BufferedStream;
 
-struct __attribute__((aligned(16))) ChildGroupQuad {
-    s32 a, b, c, d;
+// A quadratic of the blast radius the scatter of a group's members follows, on 16 bytes.
+struct __attribute__((aligned(16))) ChildGroupCurve {
+    TimePolynomial poly;    // 0x00
+    f32 unused0C;           // 0x0C
 };
 
-struct ChildValueRange {
-    s32 a, b;
-};
+typedef char check_ChildGroupCurve[sizeof(ChildGroupCurve) == 0x10 ? 1 : -1];
 
 // A 0x30-byte entry of the table at +0x68C: an aim spot the group's last move passed into
 // (RefreshChildGroupObjectContacts records it, RunKeyedChildGroupEntry makes a contact of it).
@@ -39,18 +41,18 @@ struct ChildGroupObject : Collider {
     f32 playerBlastRadius;  // 0x560: 200.0
     s32 contactBlast;       // 0x564: set, the blast reaches the parts in contact with it (CollectContactingParts); clear, the colliders in its radius
     f32 pushStrength;       // 0x568: 800.0
-    ChildValueRange massRange; // 0x56C: 50.0, 5000.0
+    ValueRange massRange;   // 0x56C: 50.0, 5000.0
     f32 maxMass;            // 0x574: 5000.0
     s32 memberCount;        // 0x578: the objects of members (at most 16)
     Collider* members[16];  // 0x57C: its children of class 0x27 (TimedStateObject) that slot 16 found: the debris the blast scatters
     void* memberGroup;      // 0x5BC: FindOrBuildMemberGroup finds it (slot 10)
     f32 blastStrength;      // 0x5C0: sent with the blast message to memberGroup
     u8 pad5C4[0x5D0 - 0x5C4];
-    ChildGroupQuad speedCurve;      // 0x5D0
-    ChildValueRange speedRange;     // 0x5E0
+    ChildGroupCurve speedCurve; // 0x5D0
+    ValueRange speedRange;  // 0x5E0
     u8 pad5E8[0x5F0 - 0x5E8];
-    ChildGroupQuad spinCurve; // 0x5F0
-    ChildValueRange spinRange; // 0x600
+    ChildGroupCurve spinCurve; // 0x5F0
+    ValueRange spinRange;   // 0x600
     s32 poseMode;           // 0x608: 0, 1 or 2: how RecordChildGroupPose takes the pose
     s32 poseRecorded;       // 0x60C: set by it (HandleChildGroupObjectContact and RecordChildGroupPose do nothing while it is set)
     Vec4 hitPos;            // 0x610: the position it was given when hit, or the object's own

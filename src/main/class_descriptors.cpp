@@ -3,8 +3,8 @@
 // (include/class_descriptor.h) and the method tables of the other objects, those of animation
 // curves, attachments, paths, screen elements, cursor animators and effects. Each class's group
 // sits with the other classes whose methods are in the same file, but the groups are not in the
-// order of those files: the compiler puts all of a file's read-only data in its .rodata, so these
-// were defined in a file of their own, linked before every file with code (its empty code range in
+// order of those files: a file's read-only data all lands in its own .rodata, so these were
+// defined in a file of their own, linked before every file with code (its empty code range in
 // config/us/files.tsv is where it sits in the link; docs/AGENT_WORKFLOW.md, "Finding and proving
 // a file"). Named after what it holds.
 #include "common.h"
@@ -106,18 +106,18 @@ void SetSwitchedColliderMode(SwitchedCollider* self, s32 mode);
 void InitPauseMenu(PauseMenu* self);
 void SetPauseMenuOpen(PauseMenu* self, s32 mode);
 void UpdatePauseMenu(PauseMenu* self);
-void SetPauseMenuMode(PauseMenu* self, s32 v);
+void SetPauseMenuMode(PauseMenu* self, s32 mode);
 void ShowPauseMenu(PauseMenu* self);
 void HidePauseMenu(PauseMenu* self);
 void DrawPauseMenu(PauseMenu* self);
-void ComputeObjectGathererContactValues(ObjectGatherer* self, BodyContact* c);
-void ResolveObjectGathererContact(ObjectGatherer* self, BodyContact* c, s32 i);
+void ComputeObjectGathererContactValues(ObjectGatherer* self, BodyContact* contact);
+void ResolveObjectGathererContact(ObjectGatherer* self, BodyContact* contact, s32 index);
 void InitEffect(Effect* self, void* pos, f32 scale, s32 flags);
 void UpdateColliderBounds(Collider* self);
-void ComputePathFollowerContactValue(PathFollower* self, BodyContact* c, s32 i);
+void ComputePathFollowerContactValue(PathFollower* self, BodyContact* contact, s32 index);
 void InitWarpMenu(WarpPageList* self);
-void HandleWarpMenuInput(WarpPageList* self, PadRecord* t);
-void SetWarpMenuOpen(WarpPageList* self, s32 a1);
+void HandleWarpMenuInput(WarpPageList* self, PadRecord* pad);
+void SetWarpMenuOpen(WarpPageList* self, s32 open);
 void DrawWarpMenu(WarpPageList* self);
 
 extern const ClassDescriptor<2> D_00217380 = { 0x0, 0x0, 0x0, 0x0, {

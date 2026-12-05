@@ -14,12 +14,12 @@ struct LibcState;
 typedef u64 Quadword __attribute__((mode(TI)));
 
 extern u8 g_imageEnd[];
-extern s32 D_002C2A10;
+extern s32 g_heapBottom;
 extern u8* g_permanentCursor;
 extern u8* g_frontResetMark;
 extern u8* g_frontCursor;
 extern u8* g_backCursor;
-extern s32 D_002C2A24;
+extern s32 g_heapTop;
 extern RecursiveLock g_heapLock;
 extern s32 g_backMarkIndex;
 extern u8* g_backMarks[];
@@ -53,10 +53,10 @@ void InitHeap(void)
 {
     g_heapStart = (s32)g_imageEnd & -HEAP_ALIGNMENT;
     g_heapEnd = HEAP_TOP;
-    // Every front cursor starts at the bottom and the back cursor at the top; D_002C2A10 and
-    // D_002C2A24 keep the two ends and nothing reads them.
-    D_002C2A10 = (s32)(g_permanentCursor = g_frontResetMark = g_frontCursor = (u8*)g_heapStart);
-    g_backCursor = (u8*)(D_002C2A24 = g_heapEnd);
+    // Every front cursor starts at the bottom and the back cursor at the top; g_heapBottom and
+    // g_heapTop keep the two ends and nothing reads them.
+    g_heapBottom = (s32)(g_permanentCursor = g_frontResetMark = g_frontCursor = (u8*)g_heapStart);
+    g_backCursor = (u8*)(g_heapTop = g_heapEnd);
     g_backMarkIndex = -1;
     InitRecursiveLock(&g_heapLock);
 }
@@ -80,10 +80,9 @@ void* ReservePermanentMemory(s32 size)
 
 LINKER_REMNANT(func_0018D4F0);
 
-// Empty: the size check of the original allocator is compiled out of retail.
+// Checks nothing: every allocation size is accepted.
 void CheckAllocationSize(s32 size)
 {
-    (void)size;
 }
 
 // Bump-allocates size bytes (rounded up to 16) at the heap's front cursor; gives back 0 for a size
@@ -135,8 +134,7 @@ void* AllocateZeroedFrontMemory(s32 size)
 void PushBackMemoryMark(void)
 {
     EnterRecursiveLock(&g_heapLock);
-    g_backMarkIndex = g_backMarkIndex + 1;
-    g_backMarks[g_backMarkIndex] = g_backCursor;
+    g_backMarks[++g_backMarkIndex] = g_backCursor;
 }
 
 // Bump-allocates size bytes (rounded up to 16) downward from the heap's top end; gives back 0 for a
@@ -149,8 +147,7 @@ void* AllocateBackMemory(s32 size)
         return 0;
     }
     CheckAllocationSize(size);
-    result = g_backCursor;
-    result = result - RoundToHeapAlignment(size);
+    result = g_backCursor - RoundToHeapAlignment(size);
     g_backCursor = result;
     return result;
 }
@@ -169,11 +166,7 @@ void* AllocateZeroedBackMemory(s32 size)
 // releases the heap lock PushBackMemoryMark took.
 void PopBackMemoryMark(void)
 {
-    s32 index = g_backMarkIndex;
-    u8** mark = &g_backMarks[index];
-    index = index - 1;
-    g_backMarkIndex = index;
-    g_backCursor = *mark;
+    g_backCursor = g_backMarks[g_backMarkIndex--];
     LeaveRecursiveLock(&g_heapLock);
 }
 
@@ -209,7 +202,7 @@ void CopyQuadwords(void* dst, void* src, s32 count)
     Quadword* from = (Quadword*)src;
     s32 leftover = count & 3;
     s32 blockTotal = count - leftover;
-    s32 done;   // one counter for both loops: separate ones change the register allocation
+    s32 done;
     if (leftover != 0) {
         done = leftover;
         do {

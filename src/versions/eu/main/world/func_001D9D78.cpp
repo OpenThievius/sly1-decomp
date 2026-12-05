@@ -43,7 +43,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                     self->pushedCount = 0;
                 }
                 break;
-            case PATH_FOLLOWER_KIND_PLAIN:  // nothing to do: retail's compare tree has the case
+            case PATH_FOLLOWER_KIND_PLAIN:  // a plain follower has no action
                 break;
             }
         }
@@ -97,7 +97,7 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
         }
         break;
     }
-    case PATH_FOLLOWER_KIND_PLAIN:  // as above
+    case PATH_FOLLOWER_KIND_PLAIN:  // nor a contest
         break;
     }
 }

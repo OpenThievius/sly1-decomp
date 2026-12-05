@@ -7,8 +7,7 @@
 #include "functions/iop_commands.h"
 #include "functions/text_format.h"
 
-// The sector check's state, the word before this file's .data: GCC aligns the read errors
-// (24 bytes) to 8, so a .data that started at 0x2613EC would put them at 0x261400.
+// The sector check's state, the word just before this file's .data.
 extern s32 g_discSectorCheckState;
 
 // In another stretch of .rodata (global_tables.cpp defines them): the read mode, the checked sector
@@ -16,7 +15,7 @@ extern s32 g_discSectorCheckState;
 extern const u32 g_discCheckReadMode;
 extern const u32 g_discCheckSector;
 extern const u32 g_discCheckExpectedCrc[2];
-extern u8 D_002701B8[];
+extern s32 D_002701B8;
 extern u8 g_discCheckSectorBuffer[];
 extern u32 g_crc32Table[];
 
@@ -31,7 +30,7 @@ extern "C" s32 GetDiscStatus();
 s32 TestDiscReadDone(s32 value);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
-// The file's .data, in retail's order: the drive's state, the last result of a read request
+// The file's .data: the drive's state, the last result of a read request
 // and the read errors.
 s32 g_discStatus = -1;
 s32 g_lastDiscReadResult = 0;
@@ -136,9 +135,7 @@ s32 NormalizeDiscPath(s8* path)
 }
 
 // Takes the drive's status into g_discStatus and says whether it is DISC_STATUS_READY. The store
-// is repeated until the word reads back as the status: a back edge made by hand, so no loop notes
-// (a `while` gives the same code with the loop's aligned label and its weighted references;
-// docs/toolchain/gcse.md, "A %hi copied into a second register").
+// is repeated until the word reads back as the status.
 s32 RefreshDiscStatus(void)
 {
     s32 status = GetDiscStatus();
@@ -169,7 +166,6 @@ void InitDiscAccessModule(void) {}
 void StepDiscSectorCheck(void)
 {
     s32 changed[1];
-    s32 driveState;
     switch (g_discSectorCheckState) {
     // Waiting for a disc change; a drive no longer ready shows the disc-removed page
     case DISC_CHECK_STATE_WAIT_CHANGE:
@@ -184,12 +180,10 @@ void StepDiscSectorCheck(void)
         break;
     // The drive is back: read the check sector
     case DISC_CHECK_STATE_READ_SECTOR:
-        driveState = *(s32*)D_002701B8;
-        if (driveState == 2) {
+        if (D_002701B8 == 2) {
             if (RefreshDiscStatus() != 0) {
                 if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, (ReadMode*)&g_discCheckReadMode) == 1) {
-                    // Retail stores driveState, which is 2 here
-                    g_discSectorCheckState = driveState;
+                    g_discSectorCheckState = DISC_CHECK_STATE_VERIFY_SECTOR;
                 }
             }
         }
@@ -201,14 +195,13 @@ void StepDiscSectorCheck(void)
             u32* table = g_crc32Table;
             u32 crc = 0xFFFFFFFF;
             s32 remaining = DISC_SECTOR_SIZE - 1;
-            // The table entry by byte offset: table[(crc ^ *byte) & 0xFF] (also tried with
-            // g_crc32Table indexed directly) adds the index first, retail adds the table first
             do {
+                // The table's entry for the low byte of crc ^ *byte.
                 crc = *(u32*)((u8*)table + (((crc ^ *byte) & 0xFF) << 2)) ^ (crc >> 8);
                 byte++;
                 remaining--;
             } while (remaining != -1);
-            if ((s32)crc != (s32)g_discCheckExpectedCrc[0]) {
+            if (crc != g_discCheckExpectedCrc[0]) {
                 g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
             } else {
                 SetPauseMenuLayerPage(&g_pauseMenuElement, 2, PAUSE_MENU_PAGE_NONE);

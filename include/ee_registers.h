@@ -22,6 +22,10 @@
 
 // IPU_BP's fields.
 #define IPU_BP_BP 0x7F                      // the bit offset in the current quadword
+#define IPU_BP_IFC_SHIFT 8                  // bits 8-11: the quadwords queued in the input FIFO
+#define IPU_BP_IFC_MASK 0xF
+#define IPU_BP_FP_SHIFT 16                  // bits 16-17: the quadwords held in the bit decoder
+#define IPU_BP_FP_MASK 3
 
 // IPU_CTRL's fields.
 #define IPU_CTRL_OFC 0xF0                   // the quadwords waiting in the output FIFO

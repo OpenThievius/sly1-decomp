@@ -4,26 +4,23 @@
 // were read (a width or precision of a conversion).
 s32 ParseSignedDecimal(u8* text, s32* out)
 {
-    u8* cursor = text;
     s32 sign = 1;
     s32 value = 0;
     s32 count = 0;
 
-    // The two tests are retail's: one test that also steps past the '-' compiles differently
-    if (*cursor == '-') {
+    if (*text == '-') {
         sign = -1;
     }
     if (sign == -1) {
-        cursor++;
+        text++;
         count = 1;
     }
-    // (An if around a do loop: a while loop compiles differently here.)
-    if ((u32)(*cursor - '0') < 10) {
+    if ((u32)(*text - '0') < 10) {
         do {
-            value = value * 10 + (*cursor - '0');
-            cursor++;
+            value = value * 10 + (*text - '0');
+            text++;
             count++;
-        } while ((u32)(*cursor - '0') < 10);
+        } while ((u32)(*text - '0') < 10);
     }
     *out = value * sign;
     return count;

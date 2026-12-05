@@ -105,11 +105,8 @@ extern "C" void StartDmaChainToMemory(DmaChannel* ch);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 ScriptScope* NewScriptScope(void);
 ScriptValue* DefineScriptVariable(ScriptValue* ret, ScriptScope* scope, s32 key, ScriptValue* value);
-// Declared void on purpose, although the definition (script_machine.cpp) returns ret: as
-// SetExtraObjectProperty in base_object.cpp, the original returned a ScriptValue by value, a
-// call GCC 2.95 makes with no value register. Declared ScriptValue*, the call becomes a
-// `call_value` setting v0 and the second scheduling pass swaps `lw a1,0(v0)` and `lw a2,4(v0)`
-// in EvalScriptEntry; world.cpp's caller compiles the same either way.
+// Declared returning nothing, although the definition (script_machine.cpp) returns ret: the
+// callers here read the value from ret.
 void EvalScriptExpression(ScriptValue* ret, ScriptValueNode* expr, ScriptScope* scope);
 ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx);
 
@@ -131,8 +128,7 @@ static inline SprTransfer MakeSprTransfer(s32 index)
 SprTransfer g_sprTransfers[2] = { MakeSprTransfer(0), MakeSprTransfer(1) };
 s32 g_sprTransferIndex = 0;
 
-// Script entry index of the world (retail adds the entry's offset to the table's address, in that
-// order; `table + index` adds them the other way round).
+// Script entry index of the world.
 static inline WorldScriptEntry* WorldScriptEntryAt(World* world, s32 index)
 {
     return (WorldScriptEntry*)((index << 3) + (s32)world->scriptEntries);
@@ -156,7 +152,6 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     s32 variableCount = ReadBufferedU32(stream);
     s32 extraBlockCount = ReadBufferedU32(stream);
     for (i = 0; i < self->scriptEntryCount; i++) {
-        // indexed as an array here: WorldScriptEntryAt's offset-first sum allocates differently
         WorldScriptEntry* entry = (WorldScriptEntry*)self->scriptEntries + i;
         entry->expr = ReadScriptValueChain(stream);
         entry->scope = 0;
@@ -220,7 +215,6 @@ ScriptValue* EvalScriptEntry(ScriptValue* self, s32 index, World* ctx)
     WorldScriptEntry* entry = WorldScriptEntryAt(ctx, index);
     if (entry->expr != 0 && entry->scope == 0) {
         ScriptValue value;
-        // the entry is looked up again after the call, as retail reloads the table's address
         ScriptScope* scope = NewScriptScope();
         WorldScriptEntryAt(ctx, index)->scope = scope;
         entry = WorldScriptEntryAt(ctx, index);
@@ -446,10 +440,8 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
     FillMemory(&desc, 0, sizeof(PropertyDescriptor));
     desc.flags = PROP_GET_FIELD;
     desc.type = self->type;
-    desc.getter = 0;
+    desc.getter = 0;    // the value itself is the field
     ScriptValueNode* node = NewScriptValueNode();
-    // retail schedules this call as one whose result is unused, as a call of a function giving
-    // nothing back
     ((void (*)(ScriptValue*, void*, PropertyDescriptor*))ReadPropertyValue)(&converted, value, &desc);
     AssignScriptValue(node, &converted);
     DestroyScriptValue(&converted, SCRIPT_VALUE_LOCAL);
@@ -565,8 +557,7 @@ ScriptValue* StoreScriptArguments(ScriptValue* out, s32 count, ScriptValue* args
         case ARG_TRIPLE:
             *(ScriptTriple*)dst = *(ScriptTriple*)arg.p;
             break;
-        // Words and object pointers store the value's word, as bool does (tested one after the
-        // other: one combined test is 3 instructions shorter than retail)
+        // Words and object pointers store the value's word, as bool does
         default:
             if (kind & ARG_WORD) {
                 *(s32*)dst = arg.i;
@@ -677,8 +668,7 @@ ScriptValue* WritePropertyValue(ScriptValue* out, void* base, PropertyDescriptor
         case ARG_BOOL:
             setter(target, val->i);
             break;
-        // The payload types pass their payload (one call per case: merged into one case, the
-        // registers of the setter and the target swap)
+        // The payload types pass their payload
         case ARG_VECTOR_A:
             ((PropertyPayloadSetter)setter)(target, val->p);
             break;
@@ -753,7 +743,6 @@ ScriptValue* SetExtraObjectProperty(ScriptValue* self, BaseObject* object, s32 k
 {
     EnsureKeyedList(object);
     if (FindKeyedValue((KeyedScriptValueList*)object->keyedList, key, 0)) {
-        // the list is read again after the lookup, as retail does
         UpdateKeyedValue(self, (KeyedScriptValueList*)object->keyedList, key, value);
     } else {
         AddKeyedValue(self, (KeyedScriptValueList*)object->keyedList, key, value);
@@ -769,14 +758,8 @@ ScriptValue* StoreScriptArgumentsVa(ScriptValue* ret, s32 count, ScriptValue* ar
     void* values[32];
     // the variadic slots start 32 bytes (four 8-byte register slots) before the one after kinds
     char* ap = (char*)__builtin_next_arg(kinds) - 32;
-    if (count > 0) {
-        void** dst = values;
-        s32 left = count;
-        do {
-            *dst = VA_ARG_WORD(ap, void*);
-            dst++;
-            left--;
-        } while (left != 0);
+    for (s32 i = 0; i < count; i++) {
+        values[i] = VA_ARG_WORD(ap, void*);
     }
     StoreScriptArguments(ret, count, args, (const u32*)kinds, values);
     return ret;

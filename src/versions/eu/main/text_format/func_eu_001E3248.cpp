@@ -5,14 +5,13 @@ extern u8 D_eu_0024FB49[];
 
 void UppercaseByteString(u8* s)
 {
-    u8* p = s;
-    while (*p != 0) {
-        u8 c = *p;
+    while (*s != 0) {
+        u8 c = *s;
         s32 upper = c - CHAR_CASE_OFFSET;
         if ((D_eu_0024FB49[c] & CHAR_CLASS_LOWER) == 0) {
             upper = c;
         }
-        *p = upper;
-        p++;
+        *s = upper;
+        s++;
     }
 }

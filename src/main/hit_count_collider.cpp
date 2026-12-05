@@ -65,8 +65,8 @@ enum HitCountColliderState {
 struct __attribute__((aligned(16))) PaddedQuadratic { f32 c[3]; };
 
 extern f32 g_stepScale;
-// g_hitCountCaptionB's shown word, under its own label: retail reaches it by that label (PAL's
-// caption is longer, so g_hitCountCaptionB.shown would be another address there).
+// g_hitCountCaptionB's shown word, under its own label (PAL's caption is longer, so the word
+// lies at another offset there).
 extern s32 g_hitCountCaptionBShown;
 
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -75,18 +75,18 @@ void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
 void SetHitCountColliderState(HitCountCollider* self, s32 state);
 void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester);
 
-// The file's .data, in retail's order.
+// The file's .data.
 s32 g_hitCountColliderLinks[36] = { 4, 1317, 1632, 4, 1320, 1580, 2, 354, 1420, 2, 355, 1424, 6, 352, 1412, 0, 1319, 1636, 0, 1321, 1560, 0, 1322, 1564, 0, 1323, 1568, 0, 1324, 1572, 0, 1325, 1652, 0, 1326, 1656 };
 s32 g_hitCountCollectTotal = 13;
 f32 g_hitCountHitRadius = 150.0f;
-PaddedQuadratic D_00274A50 = { { 0.2f, 0.0f, 0.0f } };
+PaddedQuadratic g_hitCountStepScaleCurve = { { 0.2f, 0.0f, 0.0f } };
 f32 g_hitCountRotationRamp[3] = { 40.0f, 0.0f, 0.3f };
-PaddedQuadratic D_00274A70 = { { 1.0f, 0.0f, -0.75f } };
-PaddedQuadratic D_00274A80 = { { 0.7f, 0.3f, 0.0f } };
+PaddedQuadratic g_hitCountAlertFadeCurve = { { 1.0f, 0.0f, -0.75f } };
+PaddedQuadratic g_hitCountAlertPulseCurve = { { 0.7f, 0.3f, 0.0f } };
 f32 g_hitCountStickSpeedScale[2] = { 1200.0f, 1.0f };
 f32 g_hitCountMinSpeedLimit = 0.25f;
 f32 g_hitCountAccelLimit = 3000.0f;
-f32 D_00274AA0 = 0.1f;
+f32 g_hitCountMinStickGain = 0.1f;
 f32 g_hitCountTurnRamp[3] = { 20.0f, 0.0f, 0.3f };
 f32 g_hitCountPushSpeed = 1000.0f;
 f32 g_hitCountItemSpeedRange[2] = { 0.0f, 300.0f };
@@ -122,15 +122,13 @@ void StartHitCountCollider(HitCountCollider* self)
     self->aimHeading = ArctangentOfRatio(aim->rot.r[0].y, aim->rot.r[0].x);
     *(UnalignedFloatPair*)&self->drivenBaseX = *(UnalignedFloatPair*)&((IdLinkedObject*)self->drivenObject)->f2DC;
     CounterCaption* collectedCaption = &g_hitCountCaptionA;
-    ((UnalignedPointer*)&collectedCaption->target)->p = (u8*)&self->collectedCount;
+    ((UnalignedPointer*)&collectedCaption->target)->p = &self->collectedCount;
     CounterCaption* hitsCaption = &g_hitCountCaptionB;
-    ((UnalignedPointer*)&hitsCaption->target)->p = (u8*)&self->hitsLeft;
+    ((UnalignedPointer*)&hitsCaption->target)->p = &self->hitsLeft;
     collectedCaption->limit = &g_hitCountCollectTotal;
     hitsCaption->rate = 4.0f;
     SetWorldActiveFollower(self->world, self);
-    s32 itemCount = self->itemCount;
-    self->items[itemCount] = self;
-    self->itemCount = itemCount + 1;
+    self->items[self->itemCount++] = self;
     SetHitCountColliderState(self, HIT_COUNT_STATE_DRIVING);
 }
 
@@ -175,11 +173,10 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 dt)
     // radius grows toward the hit radius.
     f32 progress;
     if (self->hitPlayer) {
-        f32* limits = &g_unitRange.lo;
         f32 clipProgress = self->hitPlayer->time / self->hitPlayer->anim->length;
-        f32* curve = D_00274A50.c;
-        f32 lo = limits[0];
-        f32 hi = limits[1];
+        f32* curve = g_hitCountStepScaleCurve.c;
+        f32 lo = g_unitRange.lo;
+        f32 hi = g_unitRange.hi;
         f32 stepScale = curve[0] + clipProgress * (curve[1] + clipProgress * curve[2]);
         if (stepScale < lo) stepScale = lo;
         else if (hi < stepScale) stepScale = hi;
@@ -209,18 +206,16 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 dt)
         if (self->state != HIT_COUNT_STATE_SAVED) stateAge = (g_gameClock.time - self->stateTime) * 0.5f;
         else stateAge = 0.0f;
         f32 pulse = Cosine((g_gameClock.time - self->acceptedTime) * 10.0f);
-        f32 fadeCurve = D_00274A70.c[0] + stateAge * (D_00274A70.c[1] + stateAge * D_00274A70.c[2]);
+        f32 fadeCurve = g_hitCountAlertFadeCurve.c[0] + stateAge * (g_hitCountAlertFadeCurve.c[1] + stateAge * g_hitCountAlertFadeCurve.c[2]);
         f32 lo = g_unitRange.lo;
         f32 hi = g_unitRange.hi;
         f32 fade = fadeCurve < lo ? lo : (hi < fadeCurve ? hi : fadeCurve);
-        f32 pulseLevel = D_00274A80.c[0] + pulse * (D_00274A80.c[1] + pulse * D_00274A80.c[2]);
-        f32 lo2 = g_unitRange.lo;
-        f32 hi2 = g_unitRange.hi;
-        if (pulseLevel < lo2) pulseLevel = lo2;
-        else if (hi2 < pulseLevel) pulseLevel = hi2;
-        // Mix the two colours by the faded pulse. (Each channel written out, stored red, blue,
-        // green: a loop over the channels, or a helper clamping to g_unitRange above, changes the
-        // code.)
+        f32 pulseLevel = g_hitCountAlertPulseCurve.c[0] + pulse * (g_hitCountAlertPulseCurve.c[1] + pulse * g_hitCountAlertPulseCurve.c[2]);
+        f32 pulseLo = g_unitRange.lo;
+        f32 pulseHi = g_unitRange.hi;
+        if (pulseLevel < pulseLo) pulseLevel = pulseLo;
+        else if (pulseHi < pulseLevel) pulseLevel = pulseHi;
+        // Mix the two colours by the faded pulse.
         f32 alert = fade * pulseLevel;
         f32 normal = 1.0f - alert;
         f32 red = normal * ((u8*)tint)[0] + alert * ((u8*)alertTint)[0];
@@ -279,7 +274,7 @@ void ControlHitCountCollider(HitCountCollider* self, PadRecord* pad, f32 dt)
         speedLimit = speedLimit >? pad->stickMagnitude;
         self->speedLimit = speedLimit;
         ComputePolarOffset((Vec3*)&self->desiredVelocity, self->heading, speedScale * pad->stickMagnitude, 0.0f);
-        self->stickGain = (D_00274AA0 >? pad->stickMagnitude);
+        self->stickGain = (g_hitCountMinStickGain >? pad->stickMagnitude);
         // The right stick: the aim heading, and the walker's aiming key while it is pushed.
         if (0.0f < pad->secondStickMagnitude) {
             ComputeCameraRelativeStickHeading(g_camera, pad, 1, &self->aimHeading);
@@ -332,8 +327,6 @@ void NoteHitCountColliderContact(HitCountCollider* self, BodyContact* contact, s
 
 // Contact method: while the hit clip plays and the radius grows, the contact point at end moves
 // outward from the centre at the growth speed, added to its velocity.
-// The velocity is read first, and each of the three references to the end takes its address
-// again through Q (docs/toolchain/reloads-and-stores.md, "Three adds of one address").
 void ResolveHitCountColliderContact(HitCountCollider* self, BodyContact* contact, s32 end)
 {
     AnimationPlayer* hitPlayer = self->hitPlayer;
@@ -441,7 +434,6 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
         self->markStartTime = now;
     }
     self->stickGain = 0.0f;
-    // (Two tests, the upper bound first: one && reorders them into a range check.)
     if (state <= HIT_COUNT_STATE_FAILED) if (state >= HIT_COUNT_STATE_SAVED) {
         Vec4 spin;
         f32 motionHeading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
@@ -479,9 +471,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
 // Appends a place point (an object the script gives) to the collider's list.
 void AddHitCountColliderId(HitCountCollider* self, BaseObject* point)
 {
-    s32 count = self->placePointCount;
-    self->placePoints[count] = point;
-    self->placePointCount = count + 1;
+    self->placePoints[self->placePointCount++] = point;
 }
 
 // Puts an item object back into play: when it is not attached, picks the place point farthest from

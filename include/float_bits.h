@@ -20,6 +20,10 @@
 #define FLOAT_MANTISSA_BITS 23              // the exponent's shift
 #define FLOAT_EXPONENT_BIAS 127
 #define FLOAT_HIGH_HALF_MASK 0xFFFFF000     // keeps the top 11 fraction bits: a head whose products are exact
+#define FLOAT_EXPONENT_MASK 0x7F800000      // the exponent field
+#define FLOAT_EXPONENT_FIELD_MAX 0xFF       // the exponent field of infinity and NaN
+#define FLOAT_MAX_BITS 0x7F7FFFFF           // the largest finite float
+#define FLOAT_MINUS_ONE_BITS 0xBF800000     // -1.0
 
 typedef union FloatBits {
     f32 f;

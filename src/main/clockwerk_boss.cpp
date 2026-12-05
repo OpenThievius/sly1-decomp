@@ -48,7 +48,7 @@
 #include "math_constants.h"
 
 // Classes 0x1B, 0x4A and 0x4B (Clockwerk's head). Its .rodata is SetJetpackMode's FLT_MAX literal
-// at 0x24AFF4; its .data runs from 0x263AC0 to 0x263E34, in retail's order.
+// at 0x24AFF4; its .data runs from 0x263AC0 to 0x263E34.
 
 extern s32 g_displayMode;
 extern s32 D_00270B54;
@@ -100,10 +100,10 @@ f32 g_jetpackAnchorVelocityGain[4] = { 0.0f, 10.0f, 0.0f, 0.0f };
 f32 g_jetpackRotationGain[3] = { 25.0f, 0.0f, 0.5f };
 f32 g_jetpackLeanSmoothing = 0.699999988f;
 f32 g_jetpackButtonWindow[2] = { 0.150000006f, 0.0f };
-f32 g_jetpackAimBoundsRamp[4] = { 1.5f, 0.0f, 0.75f, 0.0f };
-f32 g_jetpackAimSpeedRamp[4] = { 20.0f, 0.0f, 0.100000001f, 0.0f };
+RampProfile g_jetpackAimBoundsRamp = { 1.5f, 0.0f, 0.75f, 0.0f };
+RampProfile g_jetpackAimSpeedRamp = { 20.0f, 0.0f, 0.100000001f, 0.0f };
 f32 g_jetpackAimMargin[2] = { -1.0f, 1.0f };
-f32 g_jetpackSteerRamp[4] = { 10.0f, 0.0f, 0.100000001f, 0.0f };
+RampProfile g_jetpackSteerRamp = { 10.0f, 0.0f, 0.100000001f, 0.0f };
 f32 g_jetpackSteerLimits[4] = { -1.0f, 1.0f, 0.0f, 0.0f };
 f32 g_jetpackAimMapY[4] = { 0.0f, -750.0f, 0.0f, 0.0f };
 f32 g_jetpackAimMapZ[4] = { 0.0f, -450.0f, 0.0f, 0.0f };
@@ -112,7 +112,7 @@ f32 g_jetpackPitchCoefficients[4] = { 0.0f, 0.5f, 0.0f, 0.0f };
 f32 g_jetpackYawCoefficients[4] = { 0.0f, 0.300000012f, 0.0f, 0.0f };
 f32 g_jetpackTiltCoefficients[4] = { 0.0f, 0.00100000005f, 0.0f, 0.0f };
 f32 g_jetpackTiltLimits[2] = { 0.0f, 0.300000012f };
-f32 g_jetpackPartRotationRamp[4] = { 30.0f, 0.0f, 0.5f, 0.0f };
+RampProfile g_jetpackPartRotationRamp = { 30.0f, 0.0f, 0.5f, 0.0f };
 f32 g_jetpackAimRotationRamp[6] = { 30.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f };
 
 f32 g_jetpackHurtTintFadeCurve[4] = { 1.0f, 0.0f, -0.75f, 0.0f };
@@ -202,8 +202,6 @@ void StepJetpack(Jetpack* self, f32 dt)
     Vec4 anchor;
     Vec4 anchorVel;
     s32 mode = self->mode;
-    // Written with jumps: if/else chains, a switch and range tests fold the mode tests into one
-    // range check (addiu/sltiu) where retail tests mode < 2, < 4 and == 4 in turn.
     if (mode < JETPACK_MODE_FLY) {
         goto plainStep;
     }
@@ -326,36 +324,31 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     SetBlendItemWeights((RuntimeAnimation*)self->leanBlend, BLEND_WEIGHT_STRIDE, JETPACK_LEAN_CLIP_COUNT, &self->restWeight);
 }
 
-// The three floats of a ramp profile ApproachValueWithRamp reads, copied whole.
+// The first three floats of a ramp profile (RampProfile), copied whole.
 struct RampProfile3 {
     f32 maxSpeed;
     f32 endSpeed;
     f32 rampTime;
 };
 
-// The product outer inner of two rotations into product: outer's rows loaded once, inner's rows
-// each rotated by them, each result row stored to its vector local and then to product's row.
+// The product outer inner of two rotations into product: inner's rows each rotated by outer's,
+// each result row kept in a vector local and stored to product's row.
 static inline void RotationProductInto(Mat3* product, const Mat3& outer, const Mat3& inner)
 {
     Vu0::Vec row0 = Vu0::Vec::Of(outer.r[0]);
     Vu0::Vec row1 = Vu0::Vec::Of(outer.r[1]);
     Vu0::Vec row2 = Vu0::Vec::Of(outer.r[2]);
-    Vec4 copy0;
-    Vec4 copy1;
-    Vec4 copy2;
-    Vu0::Q(product->r[0]) = Vu0::Q(copy0) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[0]));
-    Vu0::Q(product->r[1]) = Vu0::Q(copy1) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[1]));
-    Vu0::Q(product->r[2]) = Vu0::Q(copy2) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[2]));
+    Vec4 productRow0;
+    Vec4 productRow1;
+    Vec4 productRow2;
+    Vu0::Q(product->r[0]) = Vu0::Q(productRow0) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[0]));
+    Vu0::Q(product->r[1]) = Vu0::Q(productRow1) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[1]));
+    Vu0::Q(product->r[2]) = Vu0::Q(productRow2) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[2]));
 }
 
 // The jetpack's pad control: the Lucky Charm's early end of a hit, Square's switch of the state
 // walker's key, then while flying (or hit, or falling) the reticle's aim and the jetpack's lean
-// from the stick, the turned parts pointed at the reticle. Every clamp returns its result
-// (ClampBetween): the sum it is given is then a pseudo set once, which sched1's adjust_priority
-// raises when it becomes ready, so the f700 sum is added before the bound's load and the bound
-// takes the product's $f0 (docs/TOOLCHAIN.md, "sched1"). The function's insn count at GCSE sets
-// the hash table, and with it the order of the address spill slots: the last `toward` stored through
-// Vu0::Q keeps it in retail's range.
+// from the stick, the turned parts pointed at the reticle.
 void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
 {
     Mat3 partAims[2];
@@ -407,10 +400,10 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &targetInAim);
         f32 targetX = (targetInAim.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
         f32 targetY = (targetInAim.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
-        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &highX);
-        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &lowX);
-        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &highY);
-        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &lowY);
+        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp, &highX);
+        ApproachValueWithRamp(self->aimX, targetX + g_jetpackAimMargin[0], 0.0f, &g_jetpackAimBoundsRamp, &lowX);
+        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[1], 0.0f, &g_jetpackAimBoundsRamp, &highY);
+        ApproachValueWithRamp(self->aimY, targetY + g_jetpackAimMargin[0], 0.0f, &g_jetpackAimBoundsRamp, &lowY);
         f32 stickY = pad->stickY;
         if (g_saveData->optionFlags & GAME_OPTION_INVERT_JET_PACK) {
             stickY = -stickY;
@@ -424,8 +417,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             goalX = (lowX + highX) * 0.5f;
             goalY = (lowY + highY) * 0.5f;
         }
-        self->aimRateX = ApproachValueWithRamp(self->aimRateX, goalX, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
-        self->aimRateY = ApproachValueWithRamp(self->aimRateY, goalY, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
+        self->aimRateX = ApproachValueWithRamp(self->aimRateX, goalX, dt, &g_jetpackAimSpeedRamp, 0);
+        self->aimRateY = ApproachValueWithRamp(self->aimRateY, goalY, dt, &g_jetpackAimSpeedRamp, 0);
         self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, targetX + g_jetpackAimMargin[0], targetX + g_jetpackAimMargin[1]);
         f32 clampedY = ClampBetween(self->aimY + dt * self->aimRateY, targetY + g_jetpackAimMargin[0], targetY + g_jetpackAimMargin[1]);
         self->aimY = clampedY;
@@ -438,17 +431,17 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         // The two turned parts point at the reticle.
         for (i = 0; i < 2; i++) {
             Vec4 toReticle;
-            *(Vu0::Vec*)&toReticle = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->turnedParts[i]->worldPos));
+            Vu0::Q(toReticle) = Vu0::Sub(Vu0::Vec::Of(reticlePos), Vu0::Vec::Of(self->turnedParts[i]->worldPos)).q;
             BuildBasisFromXAndZHint(&toReticle, &g_unitZVector, &partAims[i]);
             TransformRotationBetweenFrames(0, (PlacedObject*)self->turnedParts[i]->parent, &partAims[i], &partAims[i]);
         }
         // The steering offsets: from the stick while flying, eased upward through the hit or
         // fall clip otherwise.
-        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &highX);
-        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &lowX);
-        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &highY);
-        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &lowY);
-        RampProfile3 steerRamp = *(RampProfile3*)g_jetpackSteerRamp;
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp, &highX);
+        ApproachValueWithRamp(self->steerX, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp, &lowX);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[1], 0.0f, &g_jetpackAimBoundsRamp, &highY);
+        ApproachValueWithRamp(self->steerY, g_jetpackSteerLimits[0], 0.0f, &g_jetpackAimBoundsRamp, &lowY);
+        RampProfile3 steerRamp = *(RampProfile3*)&g_jetpackSteerRamp;
         if (self->mode == JETPACK_MODE_FLY) {
             goalX = lowX + (pad->stickX + 1.0f) * ((highX - lowX) * 0.5f);
             goalY = lowY + (stickY + 1.0f) * ((highY - lowY) * 0.5f);
@@ -516,7 +509,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
     // Ease the parts toward their aims.
     Mat3 eased;
     for (i = 0; i < 2; i++) {
-        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &partAims[i], (RampProfile*)g_jetpackPartRotationRamp, dt, &eased, 0);
+        ApproachRotationWithRamp(&self->turnedParts[i]->rot, &partAims[i], &g_jetpackPartRotationRamp, dt, &eased, 0);
         self->turnedParts[i]->desc02()->setRotation(self->turnedParts[i], &eased);
     }
     if (self->thirdTurnedPart->orientationAttachment == 0) {
@@ -750,19 +743,18 @@ void InitClockwerkBoss(ClockwerkBoss* self)
 void StartClockwerkBoss(ClockwerkBoss* self)
 {
     StartPlacedObject(self);
-    f32 one = 1.0f;
     ResolveObjectLinks(self, 13, g_clockwerkBossLinks);
 
     BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, (u8*)self->flightWeights, 0, 0, 0, (RuntimeAnimation**)&self->flightBlend);
-    self->flightWeights[3].w = one;
+    self->flightWeights[3].w = 1.0f;
     SetBlendItemWeights((RuntimeAnimation*)self->flightBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_FLIGHT_CLIP_COUNT, self->flightWeights);
 
     BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, (u8*)self->hoverWeights, 0, 0, 0, (RuntimeAnimation**)&self->hoverBlend);
-    self->hoverWeights[0].w = one;
+    self->hoverWeights[0].w = 1.0f;
     SetBlendItemWeights((RuntimeAnimation*)self->hoverBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_HOVER_CLIP_COUNT, self->hoverWeights);
 
     BuildCombinedBlendAnimation(self, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, (u8*)self->lookWeights, 0, 0, 0, (RuntimeAnimation**)&self->lookBlend);
-    self->lookWeights[0].w = one;
+    self->lookWeights[0].w = 1.0f;
     SetBlendItemWeights((RuntimeAnimation*)self->lookBlend, BLEND_WEIGHT_STRIDE, CLOCKWERK_LOOK_CLIP_COUNT, self->lookWeights);
 
     SetClockwerkBossMode(self, CLOCKWERK_BOSS_MODE_FLY);
@@ -776,8 +768,7 @@ static inline f32 MinF(f32 first, f32 second) { return first <? second; }
 // The flying Clockwerk's update: blends his flight or hover clips by where his motion is about
 // to take him, turns his head toward the active collider (Sly), and ends a finished hit clip.
 // Mode 0 stores its weights unscaled and then scales them by 1 - g_clockwerkFourthBlendWeight in
-// place: the stores before the scaling stay until flow2, so the remainder's product takes
-// flyScale's register.
+// place.
 void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
 {
     Vec4 frameMotion; // then Sly's position in his frame
@@ -788,7 +779,6 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
     Mat3 aheadRot;
 
     UpdateCollider(self, dt);
-    // Nested tests: joined with && they fold into one range check (addiu/sltu), retail tests each.
     if (self->mode >= CLOCKWERK_BOSS_MODE_FLY) {
         if (self->mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
             ComputeObjectMotionInFrame(self, 0, &self->worldPos, &frameMotion, 0, 0, 0);
@@ -856,8 +846,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
 }
 
 // Whether nothing covers the power meter: unless g_displayMode is 3, or it is and neither
-// D_00270B54 nor D_002717CC is set. A macro: as an inline function the result is materialised
-// and tested again (12 bytes more).
+// D_00270B54 nor D_002717CC is set.
 #define IS_GAUGE_BAR_UNCOVERED() (g_displayMode != 3 || (D_00270B54 == 0 && D_002717CC == 0))
 
 // Shows his power meter while he flies or hovers and nothing (menus, a fade) covers the screen,
@@ -923,9 +912,7 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
             SetWorldActiveFollower(self->world, 0);
         }
     }
-    (void)ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->modePlayer, 0.0f, 1.0f);
-    // stored through the field's address, which flags the store neither as a member nor as a
-    // scalar: a member store is scheduled after the clock's load (docs/toolchain/alias-classes.md)
+    ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->modePlayer, 0.0f, 1.0f);
     *&self->mode = mode;
     self->modeTime = g_gameTime;
 }
@@ -986,10 +973,8 @@ void StartClockwerkHead(ClockwerkHead* self)
 // after g_clockwerkHeadEndingDelay seconds.
 void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
 {
-    AnimationPlayer* hitPlayer;
-
     UpdateCollider(self, dt);
-    hitPlayer = self->hitPlayer;
+    AnimationPlayer* hitPlayer = self->hitPlayer;
     if (hitPlayer != 0) {
         if (hitPlayer->speed == 0.0f) {
             StopAnimationPlayer(hitPlayer);
@@ -1029,8 +1014,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
 {
     void* animation;
     if (event->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) {
-        // One hit off, not below zero. The comparison kept in its own local: as `remaining > 0 ?`
-        // or `>?` the select costs an instruction more.
+        // One hit off, not below zero.
         s32 remaining = self->hitsLeft - 1;
         s32 positive = (0 < remaining);
         self->hitsLeft = positive ? remaining : 0;

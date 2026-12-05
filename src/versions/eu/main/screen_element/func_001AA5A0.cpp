@@ -2,9 +2,7 @@
 #include "pal_screen_element.h"
 // Rewrites a string into a local buffer: a character the element's font lacks becomes an escape code
 // naming font 3 or font 4 (whichever has it), and a "/digits" run is wrapped in two markers; then hands
-// it to func_eu_001AB238. Each escape and each plain copy is written in its own arm (jump2's
-// cross-jumping merges them after reload, but global-alloc counts both): with one shared tail the
-// hoisted format addresses and the string and buffer pointers take other registers.
+// it to SetScreenElementByteText.
 extern u8 D_eu_00263550[];
 extern char D_eu_0024E0A0[];
 extern char D_eu_0024E0A8[];

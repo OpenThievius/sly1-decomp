@@ -4,9 +4,9 @@
 // set-up each group's marker runs (PrepareBasicGroup ... PrepareUnzoomedGroup), a GS sprite writer
 // (WriteColoredSpritePacket) and the init function of the game's table g_startupInitializers that fills the 18 group
 // markers (InitGroupMarkers). No .rodata. Its .data (0x26ABF0 to 0x26B530) is the two projection
-// vectors below, then three uninitialised globals, which GCC writes at the end of the file's
-// .data in the order they are first declared (group_marker.h): g_nextDeferredRequest, g_projectionExtraConstants and the
-// group markers g_groupMarkers, after which it is named.
+// vectors below, then three uninitialised globals in the order group_marker.h declares them:
+// g_deferredQueue, g_projectionExtraConstants and the group markers g_groupMarkers, after which
+// it is named.
 #include "common.h"
 #include "world.h"
 #include "list_iter.h"
@@ -33,7 +33,7 @@
 typedef void (*DrawHook)(ColorFade* self, void* camera, s32 transform);
 typedef s32 (*SortCompareFn)(void* a, void* b);
 
-extern u8 g_projectionConstantsUploaded[];
+extern s32 g_projectionConstantsUploaded;
 extern s32 g_groupConstantsUploaded;
 extern s32 g_groupConstantsCurrent;
 extern u32 g_cameraUploadedThisFrame;
@@ -62,8 +62,8 @@ void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp);
 f32 g_projectionScale[4] = { 33218888.0f, 33218888.0f, 4.2520177e+09f, 0.0f };
 f32 g_projectionOffset[4] = { 8.623489e+09f, 8.623489e+09f, 1.2884902e+10f, 0.0f };
 
-// The next free entry of g_deferredRequests, a GIF tag and the group markers: no initialiser.
-u8 g_nextDeferredRequest[16];
+// The deferred request queue, a GIF tag and the group markers: no initialiser.
+DeferredQueue g_deferredQueue;
 s32 g_projectionExtraConstants[4];
 GroupMarker g_groupMarkers[18];
 
@@ -73,13 +73,13 @@ GroupMarker g_groupMarkers[18];
 #define GROUP_MARKER_COUNT 18
 
 // Queues a copy of a draw request for SubmitDeferredRequests, when the table has room.
-// g_nextDeferredRequest points at the next free 128-byte entry of g_deferredRequests; the copy is
+// g_deferredQueue points at the next free 128-byte entry of g_deferredRequests; the copy is
 // written through the uncached segment.
 void QueueDeferredRequest(DeferredRequest* request)
 {
-    DeferredRequest* slot = *(DeferredRequest**)g_nextDeferredRequest;
+    DeferredRequest* slot = g_deferredQueue.next;
     if ((u32)(slot - g_deferredRequests) < DEFERRED_REQUEST_CAPACITY) {
-        *(DeferredRequest**)g_nextDeferredRequest = slot + 1;
+        g_deferredQueue.next = slot + 1;
         *(DeferredRequest*)((u32)slot | EE_UNCACHED) = *request;
     }
 }
@@ -152,9 +152,6 @@ s32 BucketDeferredRequests(s32 count, DeferredRequest* requests, void** out)
 
 // Per-frame walk of the world's three lists: calls the draw hook of each object in the first two
 // (resetting the deferred request cursor first) and updates each colour fade of the third.
-// Each walk pushes its frame on g_activeListFrames by hand: a shared push/step helper and typed
-// pointer locals were tried and reorder the three set-ups, which retail schedules differently.
-
 void RunWorldFrameLists(World* self, void* camera)
 {
     ListFrame startFrame;
@@ -166,7 +163,7 @@ void RunWorldFrameLists(World* self, void* camera)
     startFrame.list = (void*)startList;
     s32 outerFrame = (s32)g_activeListFrames;
     s32 startOffset = ((ObjectList*)startList)->offset;
-    *(s32*)g_nextDeferredRequest = (s32)g_deferredRequests;
+    g_deferredQueue.next = g_deferredRequests;
     g_activeListFrames = &startFrame;
     startFrame.prev = (ListFrame*)outerFrame;
     startFrame.offset = startOffset;
@@ -182,12 +179,12 @@ void RunWorldFrameLists(World* self, void* camera)
     }
     // The draw hook of each stepped root object
     s32 stepList = (s32)&self->steppedRootObjects;
-    s32 outerFrame2 = (s32)g_activeListFrames;
+    s32 stepOuterFrame = (s32)g_activeListFrames;
     stepFrame.link = (u8*)stepList;
     stepFrame.list = (void*)stepList;
     s32 stepOffset = ((ObjectList*)stepList)->offset;
     g_activeListFrames = &stepFrame;
-    stepFrame.prev = (ListFrame*)outerFrame2;
+    stepFrame.prev = (ListFrame*)stepOuterFrame;
     s32 stepHead = *(s32*)&self->steppedRootObjects;
     stepFrame.offset = stepOffset;
     stepFrame.link = (u8*)(stepHead + stepOffset);
@@ -201,9 +198,9 @@ void RunWorldFrameLists(World* self, void* camera)
     }
     // The running colour fades
     s32 fadeList = (s32)&self->runningColorFades;
-    s32 outerFrame3 = (s32)g_activeListFrames;
+    s32 fadeOuterFrame = (s32)g_activeListFrames;
     s32 fadeOffset = ((ObjectList*)fadeList)->offset;
-    fadeFrame.prev = (ListFrame*)outerFrame3;
+    fadeFrame.prev = (ListFrame*)fadeOuterFrame;
     g_activeListFrames = &fadeFrame;
     fadeFrame.list = (void*)fadeList;
     s32 fadeHead = *(s32*)&self->runningColorFades;
@@ -223,8 +220,8 @@ void RunWorldFrameLists(World* self, void* camera)
 // world field) to the VU in one DMA packet; later calls do nothing.
 void UploadProjectionConstants(void)
 {
-    if (*(s32*)g_projectionConstantsUploaded == 0) {
-        *(s32*)g_projectionConstantsUploaded = 1;
+    if (g_projectionConstantsUploaded == 0) {
+        g_projectionConstantsUploaded = 1;
         PacketWriter* writer = &g_vifPacketWriter;
         BeginDmaTag(writer);
         WriteVifBaseOffset(writer, 0, 0);
@@ -340,16 +337,15 @@ void PrepareUnzoomedGroup(void)
         void* maskUpload = g_maskImageUploads[g_currentWarpPage->slot];
         if (maskUpload != 0) {
             *(u64*)writer->cur = ((u64)(u32)maskUpload << 32) | DMA_TAG_CALL;
-            writer->cur = writer->cur + 0x10;
+            writer->cur += 0x10;
         }
     }
 
     // Send the camera matrices at the fixed zoom, then put the zoom and its goal back.
     {
-        Camera* camera = g_camera;
-        f32 savedZoom = camera->zoom;
-        f32 savedZoomGoal = camera->zoomGoal;
-        SnapCameraZoom(camera, UNZOOMED_GROUP_ZOOM);
+        f32 savedZoom = g_camera->zoom;
+        f32 savedZoomGoal = g_camera->zoomGoal;
+        SnapCameraZoom(g_camera, UNZOOMED_GROUP_ZOOM);
         WriteCameraMatricesPacket(g_camera);
         SnapCameraZoom(g_camera, savedZoom);
         g_camera->zoomGoal = savedZoomGoal;
@@ -359,17 +355,17 @@ void PrepareUnzoomedGroup(void)
 // Draws the frame's queued requests: uploads the light volumes, clears the per-frame upload flags,
 // sorts the requests into their groups (BucketDeferredRequests) and runs each entry's callback (a
 // group marker's prepare function or a request's draw); with nothing queued it sends the screen
-// clear packet. The queue is left closed (null) until RunWorldFrameLists reopens it. The caller
-// passes the camera too, unused here; the four flags are cleared in address order.
+// clear packet. The queue is left closed (null) until RunWorldFrameLists reopens it. The camera
+// parameter is unused.
 void SubmitDeferredRequests(World* world, void* camera)
 {
     DeferredRequest* list[DEFERRED_REQUEST_CAPACITY + GROUP_MARKER_COUNT];
     UploadLightVolumes(world);
-    s32 queuedCount = *(DeferredRequest**)g_nextDeferredRequest - g_deferredRequests;
+    s32 queuedCount = g_deferredQueue.next - g_deferredRequests;
     g_groupConstantsUploaded = 0;
     g_groupConstantsCurrent = 0;
     g_cameraUploadedThisFrame = 0;
-    *(u32*)g_projectionConstantsUploaded = 0;
+    g_projectionConstantsUploaded = 0;
     g_vu1BufferBase = 0x214;
     s32 count = BucketDeferredRequests(queuedCount, g_deferredRequests, (void**)list);
     g_vifPacketWriter.registerCount = 1;
@@ -381,13 +377,11 @@ void SubmitDeferredRequests(World* world, void* camera)
     if (count == 0) {
         WriteVifDirect(&g_vifPacketWriter, SCREEN_CLEAR_PACKET_QWORDS, g_screenClearPacketA, 0);
     }
-    *(DeferredRequest**)g_nextDeferredRequest = 0;
+    g_deferredQueue.next = 0;
 }
 
 // Writes a flat-coloured rectangle sprite from (x0, y0) to (x1, y1) in screen coordinates and an
 // RGBA colour to the GS packet, alpha-blended unless the alpha is 255.
-// The floats stand among the other parameters where retail's callers evaluate them: the EE passes
-// them in their own registers, so only a caller's code shows their place.
 void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f32 y0, f32 x1, f32 y1, PacketWriter* writer)
 {
     u32 color;
@@ -411,7 +405,6 @@ void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f
 void InitGroupMarkers(void)
 {
     PacketWriter writer;
-    GroupMarker* rows;
     s32 i;
 
     // The GIF tag of the projection constants: textured, fogged, blended gouraud fans of
@@ -420,27 +413,25 @@ void InitGroupMarkers(void)
     UsePacketBufferMemory(&writer, 1, g_projectionExtraConstants);
     ReserveGifPackedData(&writer, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_FOG | GS_PRIM_BLEND, 0, 3,
                          GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2), 0);
-    rows = g_groupMarkers;
 
-    rows[0].handler = PrepareBasicGroup;
-    rows[1].handler = PrepareFlushedGroup;
-    rows[2].handler = PrepareGroupWithoutCamera;
-    rows[3].handler = PrepareStandardGroup;
-    rows[4].handler = PrepareStandardGroup;
-    rows[5].handler = PrepareAlternateBlockGroup;
-    rows[6].handler = PrepareStandardGroup;
-    rows[7].handler = PrepareStandardGroup;
-    rows[8].handler = PrepareStandardGroup;
-    rows[9].handler = PrepareAlternateBlockGroup;
-    // Rows 12, 11, 10 in retail's store order (written 10 to 12 the stores move).
-    rows[12].handler = PrepareStandardGroup;
-    rows[11].handler = PrepareStandardGroup;
-    rows[10].handler = PrepareStandardGroup;
-    rows[13].handler = PrepareStandardGroup;
-    rows[14].handler = PrepareAlternateBlockGroup;
-    rows[15].handler = PrepareAlternateBlockGroup;
-    rows[16].handler = PrepareStandardGroup;
-    rows[17].handler = PrepareUnzoomedGroup;
+    g_groupMarkers[0].handler = PrepareBasicGroup;
+    g_groupMarkers[1].handler = PrepareFlushedGroup;
+    g_groupMarkers[2].handler = PrepareGroupWithoutCamera;
+    g_groupMarkers[3].handler = PrepareStandardGroup;
+    g_groupMarkers[4].handler = PrepareStandardGroup;
+    g_groupMarkers[5].handler = PrepareAlternateBlockGroup;
+    g_groupMarkers[6].handler = PrepareStandardGroup;
+    g_groupMarkers[7].handler = PrepareStandardGroup;
+    g_groupMarkers[8].handler = PrepareStandardGroup;
+    g_groupMarkers[9].handler = PrepareAlternateBlockGroup;
+    g_groupMarkers[12].handler = PrepareStandardGroup;
+    g_groupMarkers[11].handler = PrepareStandardGroup;
+    g_groupMarkers[10].handler = PrepareStandardGroup;
+    g_groupMarkers[13].handler = PrepareStandardGroup;
+    g_groupMarkers[14].handler = PrepareAlternateBlockGroup;
+    g_groupMarkers[15].handler = PrepareAlternateBlockGroup;
+    g_groupMarkers[16].handler = PrepareStandardGroup;
+    g_groupMarkers[17].handler = PrepareUnzoomedGroup;
 
     for (i = GROUP_MARKER_COUNT - 1; i >= 0; i--) {
         g_groupMarkers[i].f08 = -1;

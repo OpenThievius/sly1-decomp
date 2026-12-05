@@ -11,7 +11,7 @@ f32 AbsoluteValue(f32 x)
     s32 bits;
 
     FLOAT_TO_BITS(bits, x);
-    bits &= 0x7FFFFFFF;
+    bits &= FLOAT_ABS_MASK;
     BITS_TO_FLOAT(x, bits);
     return x;
 }

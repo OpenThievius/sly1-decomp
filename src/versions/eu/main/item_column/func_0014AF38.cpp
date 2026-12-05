@@ -16,12 +16,10 @@ void PostItemColumnEntry(PalStackedCaptionGroup* self, s32 index, char* text, f3
         width = self->items[i].w >? width;
     }
     Font* font = self->items[0].font;
-    SetScreenElementSize((ScreenElement*)self, width, (f32)font->height * font->sy * (f32)self->count);
+    SetScreenElementSize(self, width, (f32)font->height * font->sy * (f32)self->count);
     if (hold != 0.0f) {
         item = &self->items[index];
-        f32 slideTime = item->vt->slideInTime((ScreenElement*)item);
-        slideTime += item->vt->slideOutTime((ScreenElement*)item);
-        hold -= slideTime;
+        hold -= item->vt->slideInTime((ScreenElement*)item) + item->vt->slideOutTime((ScreenElement*)item);
         if (hold <= 0.0f) {
             hold = 1.0f / 50.0f;
         }

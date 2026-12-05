@@ -74,16 +74,9 @@ extern u8 g_coneProgramMode23[];
 #define CONE_ALL_LEAVES_MASK 0x0FFFFFFF // every value leaf (mode 0 reaches all of them)
 #define LEVEL_255_TO_UNIT 0.003921569f  // 1 / 255
 
-// Declared void on purpose, although the definition (object_properties.cpp) returns self. The
-// original returned a ScriptValue by value: retail's callers here construct the argument
-// (InitScriptValue), pass a temporary as the hidden first argument and destroy both after the call
-// (DestroyScriptValue with in-charge 2), as GCC 2.95 does for a class returned in memory. GCC calls
-// such a function with no value register, a `call` insn, and the callee hands the address back
-// in v0. Declared ScriptValue* here, the call becomes a `call_value` setting v0, whose dependences
-// change the second scheduling pass's order: SetExtraObjectPropertyVectorB and SetExtraObjectPropertyVectorA then swap
-// `move a1,v0` and `move a0,sp` before SetScriptValueVectorB (cc1plus -dS -dR dumps, 2026-11-21). The
-// callers in script_machine.cpp compile the same either way. The project calls the value's class
-// through free functions (include/script_value.h), so the no-value call is spelled void.
+// The property's new value comes back in the caller's ScriptValue (the first argument), which the
+// caller initialises beforehand and destroys afterwards; the function itself returns nothing the
+// callers use.
 void SetExtraObjectProperty(ScriptValue* self, BaseObject* p, s32 key, ScriptValue* value);
 ScriptValue* BuildScriptListFromPairs(ScriptValue* self, s32 n, s32* keys, sptr* vals);
 extern "C" f32 Cosine(f32 x);
@@ -131,7 +124,6 @@ void AttachObject(BaseObject* self)
 // Does nothing: the base class has nothing to register.
 void RegisterObject(BaseObject* self)
 {
-    (void)self;
 }
 
 // Takes the object out of its parent's child list (the world's list when it has no parent); when
@@ -190,7 +182,6 @@ void DetachObject(BaseObject* self)
 // Does nothing: the base class has nothing to unregister.
 void UnregisterObject(BaseObject* self)
 {
-    (void)self;
 }
 
 // When the object is attached, calls the class's postLoad (slot 15, if any) and start (slot 16),
@@ -198,9 +189,9 @@ void UnregisterObject(BaseObject* self)
 void ResolveAndStartObject(BaseObject* self)
 {
     if (IsObjectAttached(self)) {
-        void (*f)(BaseObject*) = self->desc->postLoad;
-        if (f) {
-            f(self);
+        void (*postLoad)(BaseObject*) = self->desc->postLoad;
+        if (postLoad) {
+            postLoad(self);
         }
         self->desc->start(self);
         self->desc->removeFromParent(self);
@@ -242,11 +233,9 @@ s32 IsObjectAttached(BaseObject* self)
         if (next != 0) {
             list = &((PlacedObject*)next)->children;
         } else {
-            // The world's root list (World::rootObjects, 0x48), reached through the same local
-            // the world pointer was loaded into: &node->world->rootObjects (as is, through a
-            // World* local, or with the branches swapped) loads the world into another register.
+            // The world's root list (World::rootObjects).
             list = node->world;
-            list = (u8*)list + 0x48;
+            list = (u8*)list + offsetof(World, rootObjects);
         }
         if (IsInList((ObjectList*)list, node) == 0) {
             return 0;
@@ -323,9 +312,6 @@ void AddCallbackNode(World* world, ObjectCallback** head, void* fn, void* ctx)
 void RemoveCallbackNode(World* world, ObjectCallback** link, void* fn, void* ctx)
 {
     // Walk the links until one points at a matching node, then unlink and release that node.
-    // The loop is spelled with gotos: retail's code enters at the test and reloads *link to
-    // advance; while, for(;;)-with-break and for(;;)-with-continue forms each copy the exit test
-    // ahead of the loop (88 bytes retail, 96 to 104 ours).
     ObjectCallback* node;
     goto test;
 advance:
@@ -493,10 +479,8 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* args)
         f32 timer = ((PlacedObject*)self)->eventTimer;
         if (timer <= 0.0f) return 0;
         f32 remaining = timer - *(f32*)argList[0];
-        s32 running = 1;
         ((PlacedObject*)self)->eventTimer = remaining;
-        if (!(0.0f < remaining)) running = 0;
-        return running;
+        return 0.0f < remaining;
     }
     case SCRIPT_EVENT_REGISTERED:
         oppositeEvent = SCRIPT_EVENT_UNREGISTERED;
@@ -570,7 +554,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 flag, void* args)
         } else {
             listWord = 0;
         }
-        AppendQueuedCall(self->world, (void*)(void (*)(void*, s32, void*))RunScriptEventHandler, self, event, listWord);
+        AppendQueuedCall(self->world, (void*)RunScriptEventHandler, self, event, listWord);
     }
     DestroyScriptValue(&handler, 2);
 }
@@ -631,10 +615,9 @@ void SetExtraObjectPropertyPair(BaseObject* self, s32 key, void* src)
 {
     ScriptValue value;
     ScriptValue result;
-    void* payload;
     InitScriptValue(&value);
-    payload = AcquirePairPayload();
-    *(PairValuePayload*)payload = *(PairValuePayload*)src;
+    PairValuePayload* payload = (PairValuePayload*)AcquirePairPayload();
+    *payload = *(PairValuePayload*)src;
     SetScriptValuePair(&value, (f32*)payload);
     SetExtraObjectProperty(&result, self, key, &value);
     DestroyScriptValue(&result, 2);
@@ -694,21 +677,19 @@ void RefreshConeVolume(ConeVolume* self)
     UpdateConeVolumeBounds(self);
 }
 
-// Takes the cone volume off the world's list at 0x1BE8 and notes the lighting change.
+// Takes the cone volume off the world's list and notes the lighting change.
 void RemoveConeVolumeFromWorldList(ConeVolume* self)
 {
     RemoveFromList(&self->world->coneVolumes, self);
     NoteConeVolumeLightingChange(self);
 }
 
-// Appends the cone volume to the world's list at 0x1BE8 and calls the class's method 0x12.
+// Appends the cone volume to the world's list and recomputes its frame (recomputeFrame).
 void AddConeVolumeToWorldList(ConeVolume* self)
 {
-    void (*fn)(BaseObject*);
-
     AppendToList(&self->world->coneVolumes, self);
-    fn = self->desc->recomputeFrame;
-    if (fn != 0) fn(self);
+    void (*recomputeFrame)(BaseObject*) = self->desc->recomputeFrame;
+    if (recomputeFrame != 0) recomputeFrame(self);
 }
 
 // Registers the placed object and adds the volume to the world's list.
@@ -762,8 +743,7 @@ void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* s
 // coincide or an x is nearly 0 it gives a constant (scale 0, offset = y0).
 void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1, f32 y1)
 {
-    const f32 eps = CONE_EPSILON;
-    if (AreFloatsNearlyEqual(x0, x1, eps) || __builtin_fabsf(x0) < eps || __builtin_fabsf(x1) < eps) {
+    if (AreFloatsNearlyEqual(x0, x1, CONE_EPSILON) || __builtin_fabsf(x0) < CONE_EPSILON || __builtin_fabsf(x1) < CONE_EPSILON) {
         *scale = 0.0f;
         *offset = y0;
         return;
@@ -869,24 +849,21 @@ void RefreshConeVolumeShape(ConeVolume* self)
         f32 proj[4][4];
         f32 view[4][4];
         f32 ramp[2][4];
-        f32 one = 1.0f;
-        f32 zero = 0.0f;
-        u128 neg = Vu0::ScalarInGpr(-1.0f);
-        Vu0::Q(self->planes[5]) = Vu0::MulX(Vu0::Q(self->basis.r[0]), neg);
+        Vu0::Q(self->planes[5]) = Vu0::MulX(Vu0::Q(self->basis.r[0]), Vu0::ScalarInGpr(-1.0f));
         near.w = CONE_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[5])));
-        BuildProjectionMatrix((Mat4*)proj, one / self->tangentX, one / self->tangentY, zero, zero, CONE_NEAR_DISTANCE, self->rangeMax);
+        BuildProjectionMatrix((Mat4*)proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f, CONE_NEAR_DISTANCE, self->rangeMax);
         BuildViewProjectionMatrix((f32*)&self->worldPos, (f32*)&self->basis, proj, (Quad16*)view);
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarInGpr(-1.0f));
         if (self->mode == CONE_MODE_SPOT_SQUARE) {
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioX, &ramp[0][0], &ramp[1][0]);
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioY, &ramp[0][1], &ramp[1][1]);
-            ramp[0][2] = one;
-            ramp[1][2] = zero;
+            ramp[0][2] = 1.0f;
+            ramp[1][2] = 0.0f;
         } else {
-            ramp[0][0] = one;
-            ramp[1][0] = zero;
-            ramp[0][1] = one;
-            ramp[1][1] = zero;
+            ramp[0][0] = 1.0f;
+            ramp[1][0] = 0.0f;
+            ramp[0][1] = 1.0f;
+            ramp[1][1] = 0.0f;
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioRoot, &ramp[0][2], &ramp[1][2]);
         }
         FitUnitRampBetweenPair((LinePoints*)&self->rangeMin, &ramp[0][3], &ramp[1][3]);
@@ -901,12 +878,12 @@ void RefreshConeVolumeShape(ConeVolume* self)
     DetachPacketBuffer(&writer, &self->packetSize, 0);
 }
 
-// Sets the cone volume's mode; mode 0 sets flag 0x8000<<25 and clears the two bits at 40, other
-// modes only clear them; then rebuilds the shape and bounds.
-void SetConeVolumeMode(ConeVolume* self, s32 flag)
+// Sets the cone volume's mode; the directional mode (0) forces its group on, the others clear the
+// group mode; then rebuilds the shape and bounds.
+void SetConeVolumeMode(ConeVolume* self, s32 mode)
 {
-    self->mode = flag;
-    if (flag == 0) {
+    self->mode = mode;
+    if (mode == 0) {
         self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
     } else {
         self->flags = self->flags & ~PLACED_FLAG_GROUP_MODE_MASK;
@@ -957,8 +934,8 @@ void SetConeVolumeThirdAngle(ConeVolume* self, f32 angle)
     RefreshConeVolumeShape(self);
 }
 
-// Stores the direction (q310) and the unit vector against it (q320, the up vector when it is too
-// short), then rebuilds the shape and bounds.
+// Stores the direction as given and its negated unit vector (the Z axis when it is too short),
+// then rebuilds the shape and bounds.
 void SetConeVolumeDirection(ConeVolume* self, Quad16* dir)
 {
     self->givenDirection = *dir;
@@ -1010,8 +987,7 @@ void SetConeVolumeInnerAngle(ConeVolume* self, f32 angle)
 }
 
 // Stores the up vector (the spot's roll) and rebuilds the shape and bounds.
-void SetConeVolumeVector340(ConeVolume* self, Quad16* src)
-
+void SetConeVolumeUpVector(ConeVolume* self, Quad16* src)
 {
     self->upVector = *src;
     RefreshConeVolumeShape(self);
@@ -1076,7 +1052,7 @@ void SetConeVolumeOuterLevels(ConeVolume* self, f32 level)
     SetConeVolumeThirdLevel(self, level);
 }
 
-// Writes the second level into *out.
+// Writes the second level into *level.
 void GetConeVolumeSecondLevel(ConeVolume* self, f32* level)
 {
     *level = self->secondLevel;

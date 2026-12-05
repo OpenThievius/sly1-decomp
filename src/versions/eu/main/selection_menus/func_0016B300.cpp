@@ -16,9 +16,9 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
     if (choice != self->walkerChoice && choice > 0) {
         KeyRecord* line = 0;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
-            if (!(g_saveData->optionFlags & 2)) {
+            if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
                 line = GetLoadedKeyRecord(5);
-                g_saveData->optionFlags |= 2;
+                g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
             }
         } else {
             PalObjectScreenCaption* caption = (PalObjectScreenCaption*)&g_selectionCaption;
@@ -41,8 +41,7 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
                 SetStateWalkerTarget(self->walkers[0].walker, g_choiceKeys[choice].walkerKey);
             }
         } else {
-            // Word keyIndex of the choice's keys, as byte arithmetic (as US).
-            SetStateWalkerTarget(walker, *(s32*)((u8*)g_choiceKeys + (choice * 8 + keyIndex * 4)));
+            SetStateWalkerTarget(walker, g_choiceKeys[choice].keys[keyIndex]);
         }
     }
     self->choice = choice;

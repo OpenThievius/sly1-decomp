@@ -315,6 +315,10 @@ enum PlacedGroupMode {
 #define PLACED_FLAG_GROUP_MODE_MASK (3ULL << PLACED_FLAG_GROUP_MODE_SHIFT)
 #define PLACED_FLAG_GROUP_FORCE_ON ((u64)PLACED_GROUP_MODE_FORCE_ON << PLACED_FLAG_GROUP_MODE_SHIFT)
 #define PLACED_FLAG_ROOT_TAKEN (1ULL << PLACED_FLAG_ROOT_TAKEN_BIT)
+// The areaCullMode bit-field (bits 26-27) as a mask, and its mode 2 (the visibility mask is
+// tested against the camera's areas).
+#define PLACED_FLAG_AREA_CULL_MODE_MASK (3ULL << 26)
+#define PLACED_FLAG_AREA_CULL_BY_MASK (2ULL << 26)
 // The fadeCullMode bit-field (bits 28-29) as a mask, and its mode 2 (fadeDistanceFar is read).
 #define PLACED_FLAG_FADE_CULL_MODE_MASK (3ULL << 28)
 #define PLACED_FLAG_FADE_CULL_BY_FAR_DISTANCE (2ULL << 28)

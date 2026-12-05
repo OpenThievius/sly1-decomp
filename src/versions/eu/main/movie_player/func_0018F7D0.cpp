@@ -10,7 +10,7 @@ void FinishMovie(MoviePlayer* self)
     ResetMovieStream(&self->stream);
     StopMovieStream(&self->stream);
     ResetMpegDecoder((MpegHandle*)&self->decoder);
-    (void)DeleteMpegDecoder((MpegHandle*)&self->decoder);
+    DeleteMpegDecoder((MpegHandle*)&self->decoder);
     if (self->threadStep != MOVIE_THREAD_IDLE) {
         do {
         } while (self->threadStep != MOVIE_THREAD_IDLE);

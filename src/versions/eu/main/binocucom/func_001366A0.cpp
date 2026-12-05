@@ -95,7 +95,7 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
         *(u32*)&frameColor = 0;
     }
     f32 shiftY = 0.0f;
-    f32 shiftX = shiftY;
+    f32 shiftX = 0.0f;
     f32 lineHeight = (f32)self->font->height * self->font->sy;
     f32 width = TEXT_WIDTH;
     f32 height = lineHeight * 3.0f;
@@ -144,7 +144,7 @@ void DrawBinocucomScreen(PalBinocucomScreen* self)
     if (self->text[0] != 0) {
         PalTextReader all;
         InitWideTextReader(&all, self->text, self->font, 0);
-        s32 total = CountTextChars(&all);
+        s32 total = CountTextChars((TextReader*)&all);
         s32 shown = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
         u16 text[0x200];
         PalTextLines lines = self->lines;

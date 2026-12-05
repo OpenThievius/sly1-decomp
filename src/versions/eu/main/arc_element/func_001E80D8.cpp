@@ -29,13 +29,14 @@ void DrawArcOutlinePacket(PalArcDrawRequest* request)
     PushBackMemoryMark();
     InitGifPacket(&buf);
     AllocateTempPacketBuffer(&buf, 0x100);
-    f32 zero = 0.0f;
-    f32 right = SCREEN_WIDTH;
-    f32 bottom = PAL_SCREEN_HEIGHT;
-    f32 left = zero >? self->x;
-    f32 top = zero >? self->y;
-    f32 boxRight = right <? self->x + self->w;
-    f32 boxBottom = bottom <? self->y + self->h;
+    // The element's box clipped to the screen
+    f32 screenOrigin = 0.0f;
+    f32 screenRight = SCREEN_WIDTH;
+    f32 screenBottom = PAL_SCREEN_HEIGHT;
+    f32 left = screenOrigin >? self->x;
+    f32 top = screenOrigin >? self->y;
+    f32 boxRight = screenRight <? self->x + self->w;
+    f32 boxBottom = screenBottom <? self->y + self->h;
     // The scissor, in pixels and lines
     BeginGifTag(&buf, 0, 1, GIF_REG_AD);
     s32 pixelLeft = (s32)left;

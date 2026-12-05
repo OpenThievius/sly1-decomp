@@ -1,30 +1,30 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The signed quotient (__divdi3 in config/us/libcalls.tsv). One of the toolchain runtime's
- * division files, each its own object in retail with its own table (include/divide.h). C, built by the Linux cc1 of
- * 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's
- * code. */
+ * division files, each its own object in retail with its own table (include/divide.h). C, built
+ * by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this
+ * project from retail's code. */
+#include "names.h"
 #include "divide.h"
 
-/* Signed 64-bit division (the compiler's __divdi3): divides the magnitudes with divide() and
- * negates the quotient when exactly one operand was negative. Division by zero is not handled
- * here. */
-s64 func_001FAE38(s64 num, s64 den)
+/* Signed 64-bit division: divides the magnitudes with divide() and negates the quotient when
+ * exactly one operand was negative. Division by zero is not handled here. */
+s64 DivideSigned64(s64 numerator, s64 denominator)
 {
-    int neg = 0;
-    Halves nn, dd, ww;
+    int negative = 0;
+    Halves num, den, quotient;
 
-    nn.all = num;
-    dd.all = den;
-    if (nn.h.hi < 0) {
-        neg = ~neg;
-        nn.all = negate(nn.all);
+    num.all = numerator;
+    den.all = denominator;
+    if (num.h.hi < 0) {
+        negative = ~negative;
+        num.all = negate(num.all);
     }
-    if (dd.h.hi < 0) {
-        neg = ~neg;
-        dd.all = negate(dd.all);
+    if (den.h.hi < 0) {
+        negative = ~negative;
+        den.all = negate(den.all);
     }
-    ww.all = divide(nn.all, dd.all, 0);
-    if (neg)
-        ww.all = negate(ww.all);
-    return ww.all;
+    quotient.all = divide(num.all, den.all, 0);
+    if (negative)
+        quotient.all = negate(quotient.all);
+    return quotient.all;
 }

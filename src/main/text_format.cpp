@@ -102,14 +102,6 @@ struct FormatSpec {
     s32 upper;      // 0x30: the letter was upper case
 };
 
-// FormatToOutputBuffer's frame: the conversion it parses, then the argument pointer.
-struct FormatFrame {
-    FormatSpec spec;    // the conversion spec, at sp + 0
-    u8 pad34[0x40 - 0x34];
-    void* va;           // the argument pointer, at sp + 0x40
-    u8 pad44[0xC];
-};
-
 struct PaddedOutput : OutputBuffer {
     void Pad(u8 ch, s32 count)
     {
@@ -166,7 +158,7 @@ extern "C" double SubtractDoubles(double a, double b);
 extern "C" double MultiplyDoubles(double a, double b);
 extern "C" s32 CompareDoubles(double a, double b);
 
-// The file's .data, in retail's order; the labels only its assembly reads are included.
+// The file's .data.
 u8 g_hexDigits[0x18] = "0123456789abcdef";
 ThreadIds g_mainAndRenderThreads = { 0, 0 };
 u8 g_backgroundJobThread[4] = { 0 };
@@ -204,25 +196,23 @@ static inline u8* TakeArgSlot(u8** va)
 // were read (a width or precision of a conversion).
 s32 ParseSignedDecimal(s8* text, s32* out)
 {
-    s8* cursor = text;
     s32 sign = 1;
     s32 value = 0;
     s32 count = 0;
     u8 ch;
 
-    // The two tests are retail's: one test that also steps past the '-' compiles differently
-    if (*cursor == '-') {
+    if (*text == '-') {
         sign = -1;
     }
     if (sign == -1) {
-        cursor++;
+        text++;
         count = 1;
     }
-    ch = *cursor;
+    ch = *text;
     while ((u32)(ch - '0') < 10) {
         value = value * 10 + ((s8)ch - '0');
-        cursor++;
-        ch = *cursor;
+        text++;
+        ch = *text;
         count++;
     }
     *out = value * sign;
@@ -298,10 +288,8 @@ s32 ParseFormatSpec(s8* at, FormatSpec* spec, s32** va)
                     s32 width = TakeIntArg(va);
                     spec->width = width;
                     if (width < 0) {
-                        // Retail takes the absolute value here; a plain -width compiles differently
-                        width = (width < 0) ? -width : width;
                         spec->left = 1;
-                        spec->width = width;
+                        spec->width = __builtin_abs(width);
                     }
                     advance = 1;
                 } else {
@@ -433,11 +421,10 @@ s32 ExtractIntegerSign(FormatSpec* spec, void* arg)
 {
     s32 negative = 0;
     // Widen the argument to 64 bits: a short's low 16 bits, an int's high word cleared
-    // (Retail's test order: a switch or an if/else-if on the length compiles differently.)
     if (spec->length != FORMAT_LENGTH_SHORT) {
         if (spec->length < FORMAT_LENGTH_LONG) {
             if (spec->length == FORMAT_LENGTH_INT) {
-                *(u32*)((u8*)arg + 4) = 0;
+                ((u32*)arg)[1] = 0;
             }
         }
     } else {
@@ -518,7 +505,6 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
     char digits[0x50];
     char prefix[0x10];
     char padScratch[0x10];
-    u64 magnitude;
     s32 total;
     s32 leading;
     s32 trailing;
@@ -526,18 +512,17 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
     s32 prefixLength;
     s32 digitCount;
 
-    magnitude = value;
     // A precision turns zero padding off; a zero with an explicit precision of 0 prints no digits
     if (spec->noprec != 0 || spec->prec != 0) {
         spec->zero = 0;
     }
-    if (spec->noprec != 0 && magnitude == 0) {
+    if (spec->noprec != 0 && value == 0) {
         prefixLength = 0;
         zeros = 0;
         digitCount = 0;
     } else {
         // The sign or the alternate prefix, then the digits; zeros make up the precision
-        s32 negative = ExtractIntegerSign(spec, &magnitude);
+        s32 negative = ExtractIntegerSign(spec, &value);
         zeros = spec->prec;
         prefix[0] = 0;
         switch ((u8)spec->conv) {
@@ -570,7 +555,7 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
         }
         prefixLength = GetStringLength(prefix);
         // At most 64 digits, a u64 in binary
-        digitCount = WriteIntegerDigits((u8*)digits, 64, magnitude, GetConversionRadix(spec->conv));
+        digitCount = WriteIntegerDigits((u8*)digits, 64, value, GetConversionRadix(spec->conv));
         zeros -= digitCount;
         zeros = zeros >= 0 ? zeros : 0;
     }
@@ -626,20 +611,16 @@ s32 GetDecimalExponent(double value)
 // digit, else value scaled by 10^-place, truncated, modulo 10.
 s8 GetDecimalDigit(double value, s32 valueExponent, s32 place)
 {
-    double scaled = value;
     s32 digit;
     if (valueExponent < place || valueExponent - 15 >= place) {
         digit = 0;
     } else {
-        f32 scale = Power(10.0f, (f32)(-place));
-        double product = MultiplyDoubles(scaled, ConvertFloatToDouble(scale));
-        scaled = TruncateDouble(product);
+        double scaled = TruncateDouble(MultiplyDoubles(value, ConvertFloatToDouble(Power(10.0f, (f32)(-place)))));
         // scaled - floor(scaled / 10) * 10
-        product = TruncateDouble(MultiplyDoubles(scaled, 0.1));
-        product = MultiplyDoubles(product, 10.0);
-        digit = ConvertDoubleToS32(SubtractDoubles(scaled, product));
+        double tens = MultiplyDoubles(TruncateDouble(MultiplyDoubles(scaled, 0.1)), 10.0);
+        digit = ConvertDoubleToS32(SubtractDoubles(scaled, tens));
     }
-    return ((s8*)&g_hexDigits)[digit];
+    return g_hexDigits[digit];
 }
 
 // A double's exponent bits (all set for infinity and NaN) and its mantissa bits (nonzero for NaN).
@@ -657,7 +638,7 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
     // Infinity and NaN
     if ((bits.u & DOUBLE_EXPONENT_MASK) == DOUBLE_EXPONENT_MASK) {
         const char* name = (bits.u & DOUBLE_MANTISSA_MASK) ? "(nan)" : "(inf)";
-        CopyString(buf, (char*)name);
+        CopyString(buf, name);
         return GetStringLength(buf);
     }
     char* out = buf;
@@ -672,10 +653,8 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
     }
     s32 firstPlace = 0;
     if (exponentForm) firstPlace = exponent;
-    s32 precision = spec->prec;
-    // Round by half a unit of the last digit kept, which may carry the exponent up (retail
-    // computes the new exponent twice; one call compared with its result compiles differently)
-    f32 lastUnit = Power(10.0f, (f32)(firstPlace - precision));
+    // Round by half a unit of the last digit kept, which may carry the exponent up
+    f32 lastUnit = Power(10.0f, (f32)(firstPlace - spec->prec));
     double rounded = AddDoubles(value, MultiplyDoubles(ConvertFloatToDouble(lastUnit), 0.5));
     s32 roundedExponent = GetDecimalExponent(rounded);
     if (exponent < GetDecimalExponent(rounded)) exponent = roundedExponent;
@@ -858,7 +837,6 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
             **(s32**)TakeArgSlot(va) = sink->count;
             break;
         case FORMAT_LENGTH_SHORT: {
-            // Through locals: a direct store like the others compiles differently
             s16* target = *(s16**)TakeArgSlot(va);
             s32 count = sink->count;
             *target = count;
@@ -880,10 +858,10 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
 // fills; then flushes the sink and gives back the character count.
 s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
 {
-    FormatFrame frame;
+    FormatSpec spec;
+    void* va = args;
     const char* cursor = fmt;
 
-    frame.va = args;
     if (*cursor != 0) {
         do {
             // Copy the text up to the next '%' (or the end), then format that conversion
@@ -900,8 +878,8 @@ s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
                 cursor = percent;
             }
             if (*cursor == '%') {
-                s32 specLength = ParseFormatSpec((s8*)cursor, &frame.spec, (s32**)&frame.va);
-                FormatConversionArg(&frame.spec, sink, (u8**)&frame.va, cursor, specLength);
+                s32 specLength = ParseFormatSpec((s8*)cursor, &spec, (s32**)&va);
+                FormatConversionArg(&spec, sink, (u8**)&va, cursor, specLength);
                 cursor = cursor + specLength;
             }
         } while (*cursor != 0);
@@ -1053,7 +1031,7 @@ void EnterRecursiveLock(RecursiveLock* self)
 {
     s32 thread = GetCurrentThreadId();
     if (thread != self->holder) {
-        (void)AwaitSemaphore(self->sema);
+        AwaitSemaphore(self->sema);
         self->holder = thread;
         self->count = 1;
     } else {
@@ -1085,7 +1063,7 @@ void CreateRenderThread(void)
 
     g_mainAndRenderThreads.main = GetCurrentThreadId();
     SetThreadPriority(g_mainAndRenderThreads.main, MAIN_THREAD_PRIORITY);
-    (void)FillMemory(&params, 0, sizeof(params));
+    FillMemory(&params, 0, sizeof(params));
     params.stackSize = RENDER_THREAD_STACK_SIZE;
     params.stack = g_renderThreadStack;
     params.priority = RENDER_THREAD_PRIORITY;

@@ -26,13 +26,10 @@ ASM_FUNC(func_001FA890);
 // system call 0x5A and copies its code through it.
 s32 CopyKernelWordsThirdPatch(s32* dst, s32* src, u32 bytes)
 {
-    s32* to = dst;
-    s32* from = src;
     u32 words = bytes >> 2;
     u32 i;
     for (i = 0; i < words; i++) {
-        s32 word = *from++;
-        *to++ = word;
+        *dst++ = *src++;
     }
     return 0;
 }
@@ -79,8 +76,6 @@ u32 g_thirdKernelPatchHandlers[16] = { 0x5A, 0x1FA8A0, 0x5B, 0x80075000, 0x54, 0
 void InstallThirdKernelPatch()
 {
     u32* handlers = g_thirdKernelPatchHandlers;
-    u32* pair;
-    u32 slot = 3;
     // The word copy first, as system call 0x5A, to copy the code into the kernel.
     SetSystemCallHandlerThirdPatch(handlers[0], handlers[1]);
     CopyKernelWordsSyscallThirdPatch(THIRD_PATCH_CODE_ADDRESS, g_thirdKernelPatchCode, THIRD_PATCH_CODE_BYTES);
@@ -90,9 +85,8 @@ void InstallThirdKernelPatch()
     SetSystemCallHandlerThirdPatch(handlers[4], handlers[5]);
     // Each remaining call (0x55 to 0x59) gets the handler system call 0x5B finds for it in the
     // copied code's table.
-    for (pair = handlers + 6; slot < THIRD_PATCH_HANDLER_SLOTS; pair += 2) {
-        slot++;
-        u32 handler = RunSyscall5BThirdPatch(pair[0]);
-        SetSystemCallHandlerThirdPatch(pair[0], handler);
+    u32* pair = handlers + 6;
+    for (u32 slot = 3; slot < THIRD_PATCH_HANDLER_SLOTS; slot++, pair += 2) {
+        SetSystemCallHandlerThirdPatch(pair[0], RunSyscall5BThirdPatch(pair[0]));
     }
 }

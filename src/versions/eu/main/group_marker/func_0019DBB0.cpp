@@ -17,16 +17,15 @@ void PrepareUnzoomedGroup(void)
         void* maskUpload = g_maskImageUploads[g_currentWarpPage->slot];
         if (maskUpload != 0) {
             *(u64*)writer->cur = ((u64)(u32)maskUpload << 32) | DMA_TAG_CALL;
-            writer->cur = writer->cur + 0x10;
+            writer->cur += 0x10;
         }
     }
 
     // Send the camera matrices at the fixed zoom, then put the zoom and its goal back.
     {
-        Camera* camera = g_camera;
-        f32 savedZoom = camera->zoom;
-        f32 savedZoomGoal = camera->zoomGoal;
-        SnapCameraZoom(camera, PAL_UNZOOMED_GROUP_ZOOM);
+        f32 savedZoom = g_camera->zoom;
+        f32 savedZoomGoal = g_camera->zoomGoal;
+        SnapCameraZoom(g_camera, PAL_UNZOOMED_GROUP_ZOOM);
         WriteCameraMatricesPacket(g_camera);
         SnapCameraZoom(g_camera, savedZoom);
         g_camera->zoomGoal = savedZoomGoal;

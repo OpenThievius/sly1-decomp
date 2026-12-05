@@ -3,9 +3,7 @@
 // and comparison, the three routines the compiler calls to fill in a class's type information,
 // and the three casts that find a base inside an object; the compiler writes out here
 // (`#pragma implementation`) the inline members of include/typeinfo.h, the classes' vtables and
-// their type information. C++, built by the Linux cc1plus of 2.9-ee-991111 (config/cflags.tsv,
-// docs/TOOLCHAIN.md); the functions keep retail's names (config/us/generated.tsv). Written for
-// this project from retail's code.
+// their type information. The functions keep their original names (config/us/generated.tsv).
 #include "common.h"
 #include "placement.h"
 #include "new.h"

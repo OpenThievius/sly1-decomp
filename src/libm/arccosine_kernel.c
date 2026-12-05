@@ -22,6 +22,8 @@ static const f32 g_denT2 = 2.0209457874e+00f;
 static const f32 g_denT3 = -6.8828397989e-01f;
 static const f32 g_denT4 = 7.7038154006e-02f;
 
+#define ACOS_TINY_BITS 0x23000000 // 2^-57: below it pi/2 - x rounds to pi/2
+
 /* The numerator and denominator of the rational approximation every range uses: their ratio is
  * (asin(r) - r) / r for z = r^2. */
 #define ASIN_NUMERATOR(z) ((z) * (g_numT1 + (z) * (g_numT2 + (z) * (g_numT3 + (z) * (g_numT4 + (z) * (g_numT5 + (z) * g_numT6))))))
@@ -33,23 +35,23 @@ static const f32 g_denT4 = 7.7038154006e-02f;
 f32 ArccosineKernel(f32 x)
 {
     f32 polyInput, num, den, ratio, root, head, tail;
-    s32 bits, mag, headBits;
+    s32 bits, magnitude, headBits;
 
     FLOAT_TO_BITS(bits, x);
-    mag = bits & 0x7fffffff;
+    magnitude = bits & FLOAT_ABS_MASK;
 
     /* |x| = 1 is exact; |x| > 1 has no arccosine */
-    if (mag == 0x3f800000) {
+    if (magnitude == FLOAT_ONE_BITS) {
         if (bits > 0) {
             return 0.0f;
         }
         return g_pi + 2.0f * g_halfPiTail;
-    } else if (mag > 0x3f800000) {
+    } else if (magnitude > FLOAT_ONE_BITS) {
         return (x - x) / (x - x);
     }
     /* |x| < 0.5: pi/2 - asin(x), the polynomial in x squared (pi/2 alone when x is tiny) */
-    if (mag < 0x3f000000) {
-        if (mag <= 0x23000000) {
+    if (magnitude < FLOAT_HALF_BITS) {
+        if (magnitude <= ACOS_TINY_BITS) {
             return g_halfPiHead + g_halfPiTail;
         }
         polyInput = x * x;
@@ -72,7 +74,7 @@ f32 ArccosineKernel(f32 x)
         root = SquareRootKernel(polyInput);
         head = root;
         FLOAT_TO_BITS(headBits, head);
-        BITS_TO_FLOAT(head, headBits & 0xfffff000);
+        BITS_TO_FLOAT(head, headBits & FLOAT_HIGH_HALF_MASK);
         tail = (polyInput - head * head) / (root + head);
         num = ASIN_NUMERATOR(polyInput);
         den = ASIN_DENOMINATOR(polyInput);

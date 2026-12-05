@@ -12,7 +12,6 @@ void AdvanceCodeChecksum(MoviePlayer* self)
         u32 crc0 = self->crc;
         u32 crc1, crc2, crc3;
 
-        // (in retail's order, as US's)
         crc1 = Crc32AddByte(table, crc0, bytes[0]);
         self->crc = crc1;
         crc2 = Crc32AddByte(table, crc1, bytes[1]);

@@ -62,13 +62,10 @@ struct PairController : PlacedObject {
     s32 ids[1];           // 0x2E4
     u8 pad2E8[0x330 - 0x2E8];
     Vec4 spawnCentre; // 0x330: the centre new objects start around
-    union {
-        s32 innerRadiusBits;  // 0x340
-        // 0x340: the radius of the circle around spawnCentre: a new object starts beyond it (plus
-        // its own radius at 0x3D0), and SteerPairedObjectWithinArea turns a paired object's path
-        // that crosses it to 1.5 radii out
-        f32 innerRadius;      // 0x340
-    };
+    // 0x340: the radius of the circle around spawnCentre: a new object starts beyond it (plus
+    // its own radius at 0x3D0), and SteerPairedObjectWithinArea turns a paired object's path
+    // that crosses it to 1.5 radii out
+    f32 innerRadius;        // 0x340
     f32 spawnRadius;        // 0x344
     f32 offsetRadius;       // 0x348
     f32 yScale;             // 0x34C
@@ -83,13 +80,19 @@ struct PairController : PlacedObject {
         PairedObject* waitingFirstsHead;
         u8 waitingFirsts[0x374 - 0x368];
     };
-    u8 spareFirsts[0x380 - 0x374];
+    union {
+        PairedObject* spareFirstsHead;
+        u8 spareFirsts[0x380 - 0x374];
+    };
     s32 outCount;  // 0x380: paired objects out; at outLimit a removal schedules the next start (f62C to f630 later, at f634)
     union {
         PairedObject* activeSecondsHead;
         u8 activeSeconds[0x390 - 0x384];
     };
-    u8 spareSeconds[0x39C - 0x390];
+    union {
+        PairedObject* spareSecondsHead;
+        u8 spareSeconds[0x39C - 0x390];
+    };
     s32 attachCount;  // 0x39C: attachments out; at f628 a removal schedules the next (f638 to f63C later, at f640)
     union {
         SoundStateObject* freeAttachmentsHead;
@@ -102,7 +105,7 @@ struct PairController : PlacedObject {
     s32 finishedCount; // 0x3C4
     u8 pad3C8[0x3D0 - 0x3C8];
     union {
-        AlignedQuad kinQuad;  // 0x3D0: set from g_unitXQuad
+        AlignedQuad kinQuad;  // 0x3D0: set from g_unitXQuad (1, 0, 0: weight 1, at rest)
         BlendMotion kin;      // 0x3D0: the blend's weight, speed and acceleration
     };
     f32 poseA[48];  // 0x3E0

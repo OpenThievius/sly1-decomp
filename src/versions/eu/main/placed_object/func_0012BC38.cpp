@@ -6,7 +6,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
     s32 i;
     s32 merged;
     *count = ReadBufferedS8(stream);
-    *out = (AnimEvent*)AllocateZeroedFrontMemory(*count * 16);
+    *out = (AnimEvent*)AllocateZeroedFrontMemory(*count * sizeof(AnimEvent));
     for (i = 0; i < *count; i++) {
         event = &(*out)[i];
         // Each event: its kind, its time when the list is timed, and its kind's payload
@@ -35,8 +35,7 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             choice.startParam = ReadBufferedFloat(stream);
             choice.count = 1;
             choice.cur = 0;
-            // The search for that earlier event, written with retail's jumps: the loops that say it
-            // plainly change the register allocation and the block order.
+            // Search back for that earlier event
             previous = i - 1;
             do {
                 j = previous;
@@ -56,12 +55,12 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             *count = *count - 1;
             i = previous;
             merged = 1;
-            joined = (SoundChoice*)earlier->firstArg.i;
+            joined = (SoundChoice*)earlier->firstArg.p;
             if (joined->count < 6) goto join;
         done:
             if (!merged) {
-                event->firstArg.i = (s32)AllocateFrontMemory(0x28);
-                *(SoundChoice*)event->firstArg.i = choice;
+                event->firstArg.p = AllocateFrontMemory(sizeof(SoundChoice));
+                *(SoundChoice*)event->firstArg.p = choice;
             }
             break;
         }
@@ -82,33 +81,33 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             break;
         case ANIM_EVENT_DRIVE_POSITION:
         case ANIM_EVENT_DRIVE_ROTATION:
-            event->firstArg.i = (s32)AllocateZeroedFrontMemory(0xC);
-            ((EventAttachmentDrive*)event->firstArg.i)->owner = ReadBufferedS16(stream);
-            ((EventAttachmentDrive*)event->firstArg.i)->f4 = ReadBufferedFloat(stream);
-            ((EventAttachmentDrive*)event->firstArg.i)->f8 = ReadBufferedFloat(stream);
+            event->firstArg.p = AllocateZeroedFrontMemory(sizeof(EventAttachmentDrive));
+            ((EventAttachmentDrive*)event->firstArg.p)->owner = ReadBufferedS16(stream);
+            ((EventAttachmentDrive*)event->firstArg.p)->minimum = ReadBufferedFloat(stream);
+            ((EventAttachmentDrive*)event->firstArg.p)->maximum = ReadBufferedFloat(stream);
             break;
         case ANIM_EVENT_SCREEN_FADE:
         case ANIM_EVENT_FADE_SKIP:
             event->firstArg.h.lo = ReadBufferedS16(stream);
-            event->secondArg.i = (s32)AllocateZeroedFrontMemory(0x14);
+            event->secondArg.p = AllocateZeroedFrontMemory(sizeof(FadeRequest));
             // A level load: the fade request to the arrival key, with its 32 bytes of text
-            ((FadeRequest*)event->secondArg.i)->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-            ((FadeRequest*)event->secondArg.i)->arrivalKeyA = ReadBufferedS16(stream);
-            ((FadeRequest*)event->secondArg.i)->arrivalKeyB = -1;
-            ((FadeRequest*)event->secondArg.i)->flags = 0;
-            ((FadeRequest*)event->secondArg.i)->text = (u8*)AllocateZeroedFrontMemory(0x20);
-            ReadBufferedStreamBytes(stream, 0x20, ((FadeRequest*)event->secondArg.i)->text);
+            ((FadeRequest*)event->secondArg.p)->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+            ((FadeRequest*)event->secondArg.p)->arrivalKeyA = ReadBufferedS16(stream);
+            ((FadeRequest*)event->secondArg.p)->arrivalKeyB = -1;
+            ((FadeRequest*)event->secondArg.p)->flags = 0;
+            ((FadeRequest*)event->secondArg.p)->text = (u8*)AllocateZeroedFrontMemory(0x20);
+            ReadBufferedStreamBytes(stream, 0x20, ((FadeRequest*)event->secondArg.p)->text);
             break;
         case ANIM_EVENT_LEVEL_EXIT:
             event->firstArg.i = ReadBufferedU8(stream);
             event->secondArg.i = ReadBufferedS16(stream);
             break;
         case ANIM_EVENT_START_ANIMATION:
-            event->firstArg.i = (s32)AllocateZeroedFrontMemory(0x10);
-            ((EventObjectPair*)event->firstArg.i)->animationId = ReadBufferedS16(stream);
-            ((EventObjectPair*)event->firstArg.i)->targetId = ReadBufferedS16(stream);
-            F32(((EventObjectPair*)event->firstArg.i)->f8) = ReadBufferedFloat(stream);
-            ((EventObjectPair*)event->firstArg.i)->fC = ReadBufferedFloat(stream);
+            event->firstArg.p = AllocateZeroedFrontMemory(sizeof(EventObjectPair));
+            ((EventObjectPair*)event->firstArg.p)->animationId = ReadBufferedS16(stream);
+            ((EventObjectPair*)event->firstArg.p)->targetId = ReadBufferedS16(stream);
+            ((EventObjectPair*)event->firstArg.p)->startTime = ReadBufferedFloat(stream);
+            ((EventObjectPair*)event->firstArg.p)->speed = ReadBufferedFloat(stream);
             break;
         case ANIM_EVENT_PAD_RECORD_PATTERN:
             event->firstArg.h.lo = ReadBufferedS16(stream);
@@ -148,11 +147,11 @@ void ReadAnimationEvents(void* animation, BufferedStream* stream, s32 timed, s32
             event->secondArg.i = ReadBufferedS16(stream);
             break;
         case ANIM_EVENT_SEND_REQUEST:
-            event->firstArg.i = (s32)AllocateZeroedFrontMemory(0x10);
-            ((EventObjectPair*)event->firstArg.i)->animationId = ReadBufferedS16(stream);
-            ((EventObjectPair*)event->firstArg.i)->targetId = ReadBufferedS16(stream);
-            ((EventObjectPair*)event->firstArg.i)->f8 = ReadBufferedS16(stream);
-            ((EventObjectPair*)event->firstArg.i)->fC = ReadBufferedFloat(stream);
+            event->firstArg.p = AllocateZeroedFrontMemory(sizeof(EventObjectPair));
+            ((EventObjectPair*)event->firstArg.p)->animationId = ReadBufferedS16(stream);
+            ((EventObjectPair*)event->firstArg.p)->targetId = ReadBufferedS16(stream);
+            ((EventObjectPair*)event->firstArg.p)->linkedId = ReadBufferedS16(stream);
+            ((EventObjectPair*)event->firstArg.p)->speed = ReadBufferedFloat(stream);
             break;
         case ANIM_EVENT_SHOW_OBJECT:
         case ANIM_EVENT_HIDE_OBJECT:

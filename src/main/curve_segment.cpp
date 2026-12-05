@@ -26,8 +26,8 @@
 #include "functions/warp_menu.h"
 #include "math_constants.h"
 
-// One sampled point of a segment (a Vec4).
-struct CurvePoint { u8 pad0[16]; };
+// One sampled point of a segment.
+struct CurvePoint { Vec4 pos; };
 
 // The points MeasureCurveSegmentLength samples along a segment.
 #define CURVE_LENGTH_SAMPLES 20
@@ -147,8 +147,6 @@ void EvaluateHermiteSegment(f32 duration, f32 time, f32 rateScale, f32 startValu
 // point into pos, the velocity (scaled by rateScale) into vel and the acceleration (by rateScale
 // squared) into acc, each when given. u and w = 1 - u are the Hermite parameter and its
 // complement, as in EvaluateHermiteSegment.
-// The floats stand among the other parameters where retail's callers evaluate them: the EE passes
-// them in their own registers, so only a caller's code shows their place.
 void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const Vec4* p0, const Vec4* m0, const Vec4* p1, const Vec4* m1, Vec4* pos, Vec4* vel, Vec4* acc)
 {
     Vec4 chord;
@@ -193,8 +191,7 @@ static inline f32 NormalizeAxis(Vec4& axis, const Vec4& fallback)
 // Blends from rotation `from` to rotation `to` over duration seconds, at time, with angular
 // velocities fromSpin and toSpin at the ends (a cubic Hermite blend of orientation). Writes the
 // interpolated rotation to outRotation and its angular velocity (scaled by rateScale) to outSpin;
-// either may be null. Used for the player's path
-// moves and the pose source's link blends.
+// either may be null. Used for the player's path moves and the pose source's link blends.
 void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, const Vec4* fromSpin, Mat3* to, const Vec4* toSpin, Mat3* outRotation, Vec4* outSpin,
                             s32 unused)
 {
@@ -253,7 +250,7 @@ void SampleCurvePoints(f32 duration, const Vec4* p0, const Vec4* m0, const Vec4*
     f32 time = start;
     s32 i;
     for (i = 0; i < count; i++) {
-        EvaluateHermiteVectorSegment(duration, time, 1.0f, p0, m0, p1, m1, (Vec4*)(out + i), 0, 0);
+        EvaluateHermiteVectorSegment(duration, time, 1.0f, p0, m0, p1, m1, &out[i].pos, 0, 0);
         time += step;
     }
 }
@@ -290,7 +287,7 @@ void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
 
     // Each curve's four limit quadratics (two slopes, each against +scale and -scale); each pair
     // of roots is a window outside the limits, kept in order. The arguments are read as va_arg
-    // does, 8 bytes each. (A sign and an if in place of the switch change the loop's code.)
+    // does, 8 bytes each.
     for (i = 0; i < curveCount; i++) {
         f32* coeff = *(f32**)((args += 8) - 8);
         f32 scale = ConvertDoubleToFloat(*(double*)((args += 8) - 8));
@@ -321,9 +318,8 @@ void FindEarliestTimeWithinCurveLimits(s32 curveCount, ...)
         }
     }
     BEGIN_WINDOW_SCAN(count, cursor, windowEnd, windows);
-    // The smallest candidate, 0 or a window's end, that no window covers. (A while loop with
-    // continue and break, and an inline window test, each change the scan's code.)
-    f32 earliest = F32_MAX; // FLT_MAX
+    // The smallest candidate, 0 or a window's end, that no window covers.
+    f32 earliest = F32_MAX;
 next:
     if (cursor < count) {
         f32 candidate = cursor < 0 ? 0.0f : windows[cursor];

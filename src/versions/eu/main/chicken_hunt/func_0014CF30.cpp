@@ -26,10 +26,11 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
         if (key == self->stageWalker) {
             s32 out;
-            GetStateWalkerCurrentKey((StateWalker*)key, &out);
+            GetStateWalkerCurrentKey(self->stageWalker, &out);
             if (out == CHICKEN_HUNT_STAGE_PLAYING) {
-                (*(PalCounterCaption*)&g_minigameCountCaption).target = &self->chickenCount;
-                (*(PalCounterCaption*)&g_minigameCountCaption).limit = &self->chickenGoal;
+                PalCounterCaption* caption = (PalCounterCaption*)&g_minigameCountCaption;
+                caption->target = &self->chickenCount;
+                caption->limit = &self->chickenGoal;
                 SetWorldActiveFollower(self->world, self);
                 StartTimer(&g_timerElement, self->timeLimit);
                 SetTimerLimit(&g_timerElement, 0.0f, EndChickenHuntOnTimeout);

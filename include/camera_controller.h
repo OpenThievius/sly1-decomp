@@ -43,8 +43,7 @@ struct CameraController {
     Camera* owner;                      // 0x04: SetCameraControllerOwner sets it; IsTopCameraController asks whether it is the top
     union {
         s32 value;          // 0x08: SetCameraControllerValue, ActivateValueCameraController set it, DeactivateValueCameraController clears it
-        f32 yaw;            // 0x08 as a float: a TargetCameraController's yaw (UpdateTargetCameraController
-                            // stores it as a member: the alias rule, docs/TOOLCHAIN.md)
+        f32 yaw;            // 0x08 as a float: a TargetCameraController's yaw
         void* ptr;          // 0x08: g_onOffCameraControllerMethods's target (DeactivateOnOffCameraController clears it)
     };
 };
@@ -56,30 +55,18 @@ struct ValueCameraController : CameraController {
 
 // g_targetCameraControllerMethods's, 0x60 bytes: a mover with a stack of four numbers (PushStackValue pushes,
 // PopStackValue pops, PeekStackValue reads the top). ActivateTargetCameraController (slot 0) sets it up from the
-// camera at +0x80 and +0x1C8, DeactivateTargetCameraController (slot 1) hands the camera its place back.
+// camera's rotation and zoomGoal, DeactivateTargetCameraController (slot 1) hands the camera its place back.
 struct TargetCameraController : CameraController {
-    union {
-        s32 yawSpeedBits;   // 0x0C: the same, cleared as an integer at activation
-        f32 yawSpeed;       // 0x0C as a float: the yaw speed (UpdateTargetCameraController)
-    };
+    f32 yawSpeed;           // 0x0C: the yaw speed (UpdateTargetCameraController), 0 at activation
     f32 pitch;              // 0x10: g_cameraStartPitch at activation
-    union {
-        s32 pitchSpeedBits; // 0x14: the same, cleared as an integer at activation
-        f32 pitchSpeed;     // 0x14 as a float: the pitch speed (UpdateTargetCameraController)
-    };
-    union {
-        s32 zoomFractionBits; // 0x18: the same, cleared as an integer at activation
-        f32 zoomFraction;   // 0x18 as a float: TestStepWaitConditions compares it with the typed caption's
+    f32 pitchSpeed;         // 0x14: the pitch speed (UpdateTargetCameraController), 0 at activation
+    f32 zoomFraction;       // 0x18: TestStepWaitConditions compares it with the typed caption's
                             // value, DrawBinocucomReticle scales text by it (the camera's +0x478)
-    };
-    union {
-        s32 zoomSpeedBits;  // 0x1C: the same, cleared as an integer at activation
-        f32 zoomSpeed;      // 0x1C as a float: zoomFraction's speed (UpdateTargetCameraController)
-    };
+    f32 zoomSpeed;          // 0x1C: zoomFraction's speed (UpdateTargetCameraController)
     f32 zoomDivisor;        // 0x20: 10.0, the divisor ActivateTargetCameraController takes the rate by
-    f32 zoomMin;            // 0x24: the camera's f1C8 divided by f20
-    f32 zoomMax;            // 0x28: the camera's f1C8; DeactivateTargetCameraController gives it back
-    f32 savedNearDistance;  // 0x2C: the camera's f1E4; DeactivateTargetCameraController gives it back
+    f32 zoomMin;            // 0x24: the camera's zoomGoal divided by zoomDivisor
+    f32 zoomMax;            // 0x28: the camera's zoomGoal; DeactivateTargetCameraController gives it back
+    f32 savedNearDistance;  // 0x2C: the camera's nearDistance; DeactivateTargetCameraController gives it back
     s32 items[4];           // 0x30: the stack of numbers
     s32 count;              // 0x40: how many
     s32 soundPaused;        // 0x44: set while zoomSound's voice is paused (UpdateTargetCameraController)
@@ -96,17 +83,16 @@ struct TargetCameraController : CameraController {
     f32 sizeOverride;       // 0x58: -1.0
     void* anchorObject;     // 0x5C: the object whose place GetCameraControllerTargetPoint reads, or 0
 };
-
-// A 3 by 4 block of the identity (g_identityMatrix) the controller keeps.
-struct __attribute__((aligned(16))) CameraFrameBlock { u8 b[48]; };
+typedef char check_TargetCameraController[sizeof(TargetCameraController) == 0x60 ? 1 : -1];
 
 // g_frameCameraControllerMethods's, 0x50 bytes: InitFrameCameraController copies g_identityMatrix to +0x20.
 struct FrameCameraController : CameraController {
     u8 pad0C[0x10 - 0x0C];  // 0x0C
     Vec4 targetOffset;      // 0x10: rotated by the target's frame and added to the eye and the
                             //       point looked at (UpdateFrameCameraController); no code writes it
-    CameraFrameBlock frame; // 0x20
+    Mat3 frame;             // 0x20: a rotation InitFrameCameraController sets to the identity
 };
+typedef char check_FrameCameraController[sizeof(FrameCameraController) == 0x50 ? 1 : -1];
 
 // g_onOffCameraControllerMethods's, 0x70 bytes (up to the end of class 0x6D): +0x08 is a pointer (CameraController::ptr).
 // ActivateOnOffCameraController sets it up and UpdateOnOffCameraController (on_off_object.cpp)

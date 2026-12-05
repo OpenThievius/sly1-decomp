@@ -35,6 +35,8 @@ enum {
 #define IOP_COMMAND_RESET ((s32)0x80000003)
 #define IOP_TRANSFER_MODE_RESET 0x44 // the flags the reset packet's transfer is sent with
 #define IOP_RESET_PACKET_SIZE 0x68 // the header, the length, the option and 80 bytes of text
+#define IOP_RESET_LOADER "rom0:UDNL " // the IOP's loader, the start of a reset's command line
+#define KERNEL_MEMORY_START 0x80000000 // where FindKernelWord starts looking
 
 // A transfer to the IOP: the data, where it goes, its size and its flags (the command channel's
 // DmaTransfer, which holds the address as a word).
@@ -51,6 +53,7 @@ struct IopResetCommand {
     union {
         u64 hdr;
         s32 words[2];
+        u8 packetSize; // 0x00: the header's first byte
     };
     s32 cmd;      // 0x08
     s32 padC;
@@ -60,8 +63,7 @@ struct IopResetCommand {
     u8 rest[0x418];
 };
 
-// Two semaphore parameter records side by side, eight words apart: kept as one frame, which is
-// what the compiler gives the two records declared together.
+// Two semaphore parameter records declared together, eight words apart.
 struct SemaphoreParamsPair {
     SemaphoreParams first;
     u8 pad18[8];
@@ -113,7 +115,7 @@ s32 SendIopReset(char* text, void* option)
     g_iopResetPacket.cmd = IOP_COMMAND_RESET;
     // The header's packet size (byte 0) and no extra data (bytes 1 to 3)
     g_iopResetPacket.hdr = g_iopResetPacket.hdr & 0xFFFFFFFF000000FFULL;
-    *(u8*)&g_iopResetPacket = IOP_RESET_PACKET_SIZE;
+    g_iopResetPacket.packetSize = IOP_RESET_PACKET_SIZE;
     // Clear the flag IsIopResetDone polls and send the packet to the IOP's buffer in one DMA
     // transfer; once it is queued, clear the ready flags so the links are set up again
     transfer.src = &g_iopResetPacket;
@@ -149,7 +151,7 @@ s32 ResetIop(char* argument)
 {
     char commandLine[80];
     char* end = argument;
-    const char* prefix = "rom0:UDNL ";
+    const char* prefix = IOP_RESET_LOADER;
     char* write;
     char* base;
 
@@ -157,8 +159,7 @@ s32 ResetIop(char* argument)
     while (*end != 0) {
         end++;
     }
-    // The prefix and the terminator take 11 bytes
-    base = argument - 11;
+    base = argument - sizeof(IOP_RESET_LOADER);
     if ((u32)(end - base) > sizeof(commandLine)) {
         PrintBuffered("too long parameter '%s'\n", argument);
         return 0;
@@ -203,7 +204,7 @@ void CreateLibrarySemaphores(void)
 // Returns the address of the first word equal to a value from 0x80000000 on.
 s32* FindKernelWord(s32 value)
 {
-    s32* word = (s32*)0x80000000; // the start of the kernel's memory
+    s32* word = (s32*)KERNEL_MEMORY_START;
     while (*word != value)
         word++;
     return word;

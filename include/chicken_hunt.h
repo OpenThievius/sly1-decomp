@@ -12,6 +12,10 @@
 
 #include "placed_object.h"
 struct ObjectPool;      // object_pool.h
+struct StateGraph;      // state_walker.h
+struct StateWalker;     // state_walker.h
+struct Animation;
+struct AnimationPlayer;
 
 struct ChickenHuntPair {
     f32 a;
@@ -53,9 +57,9 @@ struct ChickenHuntSpawn {
         s32 id;             // 0x00: the object's id, until PostLoad finds it
         BaseObject* obj;    // 0x00
     };
-    void* anchor;           // 0x04: the object whose position and rotation the agent takes
-    void* animation;        // 0x08
-    void* key;              // 0x0C
+    BaseObject* anchor;     // 0x04: the object whose position and rotation the agent takes
+    Animation* animation;   // 0x08: the animation played as an agent comes out
+    AnimationPlayer* key;   // 0x0C: that animation's player while it runs
     s32 taken;              // 0x10: an agent holds the slot
 };
 
@@ -67,8 +71,8 @@ struct ChickenHuntManager : PlacedObject {
     ChickenHuntSpawn spawns[16]; // 0x2E0
     ObjectPool* bombRoosterPool; // 0x420: the pool of bomb roosters (ReleaseBombRoosterPair takes the next ones)
     ObjectPool* chickenPool; // 0x424: the pool of chickens (ReleaseChickenAtRandomSpawn)
-    void* stageGraph;       // 0x428
-    void* stageWalker;      // 0x42C: its stage walker (ChickenHuntStage)
+    StateGraph* stageGraph; // 0x428: the graph of its stages (a link resolved at start)
+    StateWalker* stageWalker; // 0x42C: its stage walker (ChickenHuntStage)
     union {
         s32 lastStage;      // 0x430: the stage read from the walker
         u8 buf430[0x1C];

@@ -14,7 +14,6 @@ struct PalMessageLayout : PalLayoutBuilder {
 extern PalBinocucomScreen D_eu_00275E98;
 extern PalWarpPageList D_eu_00274868;
 extern f32 D_eu_0027939C;
-extern u8 D_eu_00263590[];
 void InitWideTextReader(PalTextReader* reader, u16* text, Font* font, s32 zero);
 void DrawWrappedAlignedText(PalTextReader* reader, PalMessageLayout* out, s32 zero, void* d);
 
@@ -60,7 +59,7 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     // A message sits on a translucent black bar along the bottom, the letterbox's height (unfaded
     // over a map page of the warp menu)
     if (self->announce == 0) {
-        PacketWriter* gs = (PacketWriter*)D_eu_00263590;
+        PacketWriter* gs = &g_gsPacketWriter;
         f32 barFade = fade;
         if (D_eu_00274868.open != 0 && D_eu_00274868.current != 0 && D_eu_00274868.current->mode == 2) {
             barFade = 1.0f;
@@ -80,6 +79,6 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     textScale = self->scale;
     PushFontScale(self->font, textScale, textScale);
     InitWideTextReader(&reader, self->text, self->font, 0);
-    DrawWrappedAlignedText(&reader, &layout, 0, D_eu_00263590);
+    DrawWrappedAlignedText(&reader, &layout, 0, &g_gsPacketWriter);
     PopFontScale(self->font);
 }

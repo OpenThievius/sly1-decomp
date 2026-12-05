@@ -6,12 +6,5 @@ u8* FindLevelInfoByAnyKey(u8* a0);
 s32 GetLevelIdByKey(LevelInfo* worldKey)
 {
     PalLevelInfo* level = (PalLevelInfo*)FindLevelInfoByAnyKey((u8*)worldKey);
-    s32 id;
-
-    if (level != 0) {
-        id = level->id;
-    } else {
-        id = -1;
-    }
-    return id;
+    return level != 0 ? level->id : -1;
 }

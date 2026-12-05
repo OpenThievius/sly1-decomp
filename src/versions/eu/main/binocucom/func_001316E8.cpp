@@ -10,11 +10,7 @@ void DrawWrappedAlignedText(PalTextReader* reader, TextBoxLayout* layout, s32 ze
 void SetTextLayoutVerticalPlacement(TextBoxLayout* layout, s32 value);
 
 // The full-screen layout the compass points are drawn in: the screen's size, a colour written into
-// a four-word buffer and passed by the buffer's address, and the other words cleared. Retail forms
-// the layout's address again (addiu a0, sp, 0x240) for each of these six calls, as integration
-// does with an inline function's unchanged pointer parameter, and passes the buffer from a spilled
-// register, as it does with a pointer an inline function returns (docs/TOOLCHAIN.md, "Integration:
-// an inline function's parameters and results (DrawBinocucomCompass)").
+// a four-word buffer and passed by the buffer's address, and the other words cleared.
 struct CompassStripLayout {
     static s32* Words(Quad4& q)
     {

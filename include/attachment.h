@@ -18,6 +18,7 @@
 #include "shapes.h"   // Quad16
 
 struct Animation;     // an animation (animation.h)
+struct AnimEvent;     // an animation event (animation.h)
 struct QueuedCall;    // a callback record (queued_call.h)
 struct Attachment;
 
@@ -142,8 +143,8 @@ struct AnimationPlayer {
     s8 padSelect;           // 0x24: SetAnimationPlayerPadSelect
     u8 pad25[0x28 - 0x25];  // 0x25
     Attachment* driven;     // 0x28
-    void* positionFalloff;  // 0x2C: RunAnimationEvent
-    void* rotationFalloff;  // 0x30: RunAnimationEvent
+    AnimEvent* positionFalloff; // 0x2C: the drive event slowing the player by the driven object's distance (RunAnimationEvent)
+    AnimEvent* rotationFalloff; // 0x30: the drive event slowing it by the driven object's angle (RunAnimationEvent)
     AnimationPlayer* next;  // 0x34: the link in World's list at 0x1B64 or 0x1B70 (offset 0x34, QueuePlayerEffectRingDraw)
     u8 pad38[0x3C - 0x38];  // 0x38
     AnimationPlayer* animNext; // 0x3C: in its animation's list at Animation::players (FindAnimationPlayerByScope)
@@ -158,8 +159,8 @@ struct AnimationPlayer {
                             // roots: RegisterObjectGroup takes it (CreateAnimationPlayer), UnregisterObjectGroup
                             // (UnregisterObjectGroup) gives it back (StopAnimationPlayer)
     s32 rootCount;          // 0x5C: the number of roots entries (CreateAnimationPlayer)
-    void* roots;            // 0x60: its own +0x64 at set-up (NewAnimationPlayer)
-    u8 pad64[0xE4 - 0x64];  // 0x64
+    PlacedObject** roots;   // 0x60: rootStore at set-up (NewAnimationPlayer)
+    PlacedObject* rootStore[32]; // 0x64: the roots, one per object tree the player drives (CreateAnimationPlayer)
     QueuedCall* callbacks;  // 0xE4: its callbacks, records of World::queuedCallPool (NotifyAnimationPlayerCallbacks calls each, StopAnimationPlayer gives them back)
     u8 padE8[0xEC - 0xE8];  // 0xE8
 };

@@ -23,16 +23,12 @@ const char* GetTextTableEntry(s32 id);
 // US's.
 void UpdatePauseMenu(PalPauseMenu* self)
 {
-    GameProgress* progress = g_saveData;
     PalMenuPage* row = &((PalMenuPage*)g_pauseMenuPages)[self->page];
-    s32 showCounters;
-    s32 step;
-    PadRecord* pad;
 
     // The counter captions show on the main page, except in seven special levels (the races,
     // the restartable levels and others with counters of their own).
-    showCounters = 0;
-    switch (LEVEL_KEY(progress->episodeIndex, progress->levelIndex)) {
+    s32 showCounters = 0;
+    switch (LEVEL_KEY(g_saveData->episodeIndex, g_saveData->levelIndex)) {
     case LEVEL_KEY_PAIR_EXIT:
     case LEVEL_KEY_RACE_A:
     case LEVEL_KEY(3, 4):
@@ -81,7 +77,8 @@ void UpdatePauseMenu(PalPauseMenu* self)
     if (self->queued != 0 || self->mode != SCREEN_ELEMENT_MODE_SHOWN || !(0.1f < g_elapsedTime - self->since)) {
         buttonsReady = 0;
     }
-    pad = &g_padRecord;
+    PadRecord* pad = &g_padRecord;
+    s32 step;
     if (row->count == 0) {
         step = 0;
     } else if (row->vertical != 0) {
@@ -115,7 +112,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
             CardSlot* slot = &D_eu_00255538[row->items[self->cursor]];
             if (slot->totalTime != 0.0f) {
                 g_cardSlotInAction = slot;
-                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CONFIRM_ERASE);
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CONFIRM_ERASE);
             }
         }
         return;
@@ -134,25 +131,24 @@ void UpdatePauseMenu(PalPauseMenu* self)
         f32 moveX = right - GetPadButtonAnalog(pad, PAD_PRESSURE_LEFT);
         f32 down = GetPadButtonAnalog(pad, PAD_PRESSURE_DOWN);
         f32 moveY = down - GetPadButtonAnalog(pad, PAD_PRESSURE_UP);
-        f32 newY;
         if (moveX == 0.0f && moveY == 0.0f) {
             return;
         }
         D_eu_0026BB30 = ClampHelper::Of(D_eu_0026BB30 + moveX * g_screenAdjustRateX, PAL_SCREEN_ADJUST_MIN_X, PAL_SCREEN_ADJUST_MAX_X);
-        newY = ClampHelper::Of(D_eu_0026BB34 + moveY * g_screenAdjustRateY.verticalRate, PAL_SCREEN_ADJUST_MIN_Y, PAL_SCREEN_ADJUST_MAX_Y);
+        f32 newY = ClampHelper::Of(D_eu_0026BB34 + moveY * g_screenAdjustRateY.verticalRate, PAL_SCREEN_ADJUST_MIN_Y, PAL_SCREEN_ADJUST_MAX_Y);
         D_eu_0026BB34 = newY;
         {
             DisplayPositionRegs* regs = &g_displayRegisters;
             s32 x = ConvertFloatToU32(D_eu_0026BB30);
             DisplayReg64 displayB = regs->displayRegB;
             DisplayReg32 displayA = regs->displayRegA;
-            displayB.lo = x;
-            displayA.lo = x;
+            displayB.x = x;
+            displayA.x = x;
             regs->displayRegB = displayB;
             regs->displayRegA = displayA;
             s32 y = ConvertFloatToU32(newY);
-            displayB.mid = y & ~1;
-            displayA.mid = y & 0x7FE;
+            displayB.y = y & ~1;
+            displayA.y = y & 0x7FE;
             regs->displayRegB = displayB;
             regs->displayRegA = displayA;
         }
@@ -162,12 +158,12 @@ void UpdatePauseMenu(PalPauseMenu* self)
     case PAUSE_MENU_PAGE_SAVE_GAME:
     case PAUSE_MENU_PAGE_NEW_GAME:
     case PAUSE_MENU_PAGE_LOAD_GAME:
-        if (g_memoryCard.displayMode != 1) {
+        if (g_memoryCard.displayMode != MEMORY_CARD_DISPLAY_REPORT) {
             CancelPauseMenuPage(self);
             return;
         } else {
             s32 choice = row->items[self->cursor];
-            if ((u32)(choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0) < 3) {
+            if ((u32)(choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0) < ARRAY_COUNT(g_memoryCard.slots)) {
                 CardSlot* slot = &D_eu_00255538[choice];
                 if (self->page == PAUSE_MENU_PAGE_NEW_GAME) {
                     if (slot->totalTime != 0.0f) {
@@ -195,7 +191,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
         }
         break;
     case PAUSE_MENU_PAGE_CONFIRM_ERASE:
-        if (g_memoryCard.displayMode != 1) {
+        if (g_memoryCard.displayMode != MEMORY_CARD_DISPLAY_REPORT) {
             CancelPauseMenuPage(self);
         }
         break;
@@ -204,7 +200,7 @@ void UpdatePauseMenu(PalPauseMenu* self)
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE: {
         u16* scan;
         s32 found;
-        if (g_memoryCard.displayMode != 1) {
+        if (g_memoryCard.displayMode != MEMORY_CARD_DISPLAY_REPORT) {
             CancelPauseMenuPage(self);
         }
         found = 0;
@@ -230,66 +226,62 @@ void UpdatePauseMenu(PalPauseMenu* self)
         }
         break;
     }
-    // The card notices close themselves once D_00264A4C reaches 5.
+    // The card notices close themselves once the card's save slots are read.
     case PAUSE_MENU_PAGE_NO_MEMORY_CARD:
     case PAUSE_MENU_PAGE_CARD_UNFORMATTED:
     case PAUSE_MENU_PAGE_NO_SAVE_FILE:
     case PAUSE_MENU_PAGE_CARD_FULL:
     case PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE:
-        if (D_00264A4C == 5) {
-            SetPauseMenuLayerPage((PalPauseMenu*)&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_NONE);
+        if (g_memoryCard.state == MEMORY_CARD_STATE_SLOTS_LOADED) {
+            SetPauseMenuLayerPage((PalPauseMenu*)&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
         }
         break;
     // Formatting, creating the save file, saving and erasing wait for the background job, then
     // show the next step or the error.
     case PAUSE_MENU_PAGE_FORMATTING: {
-        BackgroundJob* job = &g_backgroundJob;
-        if (IsBackgroundJobRunning(job) == 0) {
-            if (job->result == 0) {
-                StartBackgroundJob(job, (void*)(void (*)(MemoryCard*))CreateMemoryCardSaveFiles, ((u8*)&g_memoryCard));
-                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
+        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+            if (g_backgroundJob.result == 0) {
+                StartBackgroundJob(&g_backgroundJob, (void*)CreateMemoryCardSaveFiles, &g_memoryCard);
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CREATING_SAVE_FILE);
             } else {
-                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_FORMAT_FAILED);
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_FORMAT_FAILED);
             }
         }
         break;
     }
     case PAUSE_MENU_PAGE_CREATING_SAVE_FILE: {
-        BackgroundJob* job = &g_backgroundJob;
-        if (IsBackgroundJobRunning(job) == 0) {
-            if (job->result == 0) {
-                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
+        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+            if (g_backgroundJob.result == 0) {
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
             } else {
-                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_CREATE_FAILED);
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CREATE_FAILED);
             }
         }
         break;
     }
     case PAUSE_MENU_PAGE_SAVING: {
-        BackgroundJob* job = &g_backgroundJob;
-        if (IsBackgroundJobRunning(job) == 0) {
-            if (job->result == 0) {
-                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
+        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
+            if (g_backgroundJob.result == 0) {
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
                 // Save and Quit: leave once saved.
-                if (self->stage == 2) {
+                if (self->stage == PAUSE_MENU_PAGE_CONFIRM_QUIT) {
                     StartPauseMenuExitFade();
                 }
             } else {
-                SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
-                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVE_FAILED);
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVE_FAILED);
             }
         }
         break;
     }
     case PAUSE_MENU_PAGE_ERASING: {
-        BackgroundJob* job = &g_backgroundJob;
-        if (IsBackgroundJobRunning(job) == 0) {
+        if (IsBackgroundJobRunning(&g_backgroundJob) == 0) {
             g_cardSlotInAction = 0;
-            if (job->result == 0) {
-                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_NONE);
+            if (g_backgroundJob.result == 0) {
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
             } else {
-                SetPauseMenuLayerPage(self, 0, PAUSE_MENU_PAGE_OPTIONS);
-                SetPauseMenuLayerPage(self, 1, PAUSE_MENU_PAGE_SAVE_FAILED);
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
+                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVE_FAILED);
             }
         }
         break;

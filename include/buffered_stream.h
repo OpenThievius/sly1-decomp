@@ -37,14 +37,14 @@ struct BufferedStream {
         void* owner;        // 0x30: RunPendingWorldLoad sets it
     };
     s32 fileHandle;         // 0x34: CloseBufferedStream
-    s32 f38;                // 0x38
+    s32 readDone;           // 0x38: the bytes of the disc read in flight that have arrived
     s32 discOpen;           // 0x3C
     s32 bytesLeft;          // 0x40: the bytes left of a sector stream (OpenBufferedSectorStream; ReduceBufferedStreamBytesLeft counts it down)
-    s32 f44;                // 0x44
+    s32 readStart;          // 0x44: where in its chunk the last disc request began
     s32 sector;             // 0x48: the start sector of a sector stream (OpenBufferedSectorStream)
     s32 chunkCount;         // 0x4C: the chunks of its ring, two or more
-    s32 f50;                // 0x50
-    s32 f54;                // 0x54
+    s32 filledChunks;       // 0x50: the chunks requested and not yet consumed
+    s32 readChunk;          // 0x54: the chunk the reader is in
     s32 lastChunk;          // 0x58: chunkCount - 1
     u8 pad5C[0x60 - 0x5C];
 };

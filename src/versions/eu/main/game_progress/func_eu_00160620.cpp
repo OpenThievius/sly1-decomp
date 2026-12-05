@@ -6,9 +6,8 @@ extern s32 D_eu_00263710;
 
 void SelectLanguage(s32 p)
 {
-    s32 key = p;
     u32 i = 0;
-    while (i < 5) {
+    while (i < PAL_LANGUAGE_COUNT) {
         if (p == D_eu_002636D8[i]) {
             D_eu_00263710 = i;
             break;

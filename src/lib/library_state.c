@@ -20,7 +20,7 @@
 
 /* One of the three stream records at the record's end (0x58 bytes each, at +0x1E4, +0x23C and
  * +0x294), which its words at +4, +8 and +0xC point at. No code of the game reads their fields
- * and retail holds them as zeros: a byte array of each one's size. */
+ * and they start as zeros: a byte array of each one's size. */
 typedef struct {
     u8 b[0x58];
 } LibraryStream;

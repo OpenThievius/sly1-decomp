@@ -3,10 +3,10 @@
 // own): the two render frames and their lists, building, closing and submitting a frame's GS
 // and VIF buffers, the code checksum, the render thread and the blit to the display, ending with
 // the static initialiser that sets up the GS and VIF packet writers, g_gsPacketWriter and g_vifPacketWriter,
-// this file's first .data. Its end is exact (the constructor list names ResetPacketWriters); its start
-// is not proved by retail, only by the change of role from the fonts and text (font.cpp): the
-// font's .data ends before g_gsPacketWriter and its functions read this file's packet writers only as
-// globals, so the cut could lie from 0x15E5F0 to 0x15E6A8. The name is ours, after its role.
+// this file's first .data. Its end is certain (the constructor list names ResetPacketWriters); its
+// start only follows from the change of role from the fonts and text (font.cpp): the font's .data
+// ends before g_gsPacketWriter and its functions read this file's packet writers only as globals,
+// so the cut could lie from 0x15E5F0 to 0x15E6A8. The name is ours, after its role.
 #include "common.h"
 #include "crc32.h"
 #include "asm_functions.h"
@@ -73,12 +73,13 @@
 // The world and the camera (globals.h, which this file does not include: it defines the packet
 // writers that header declares as PacketWriter, at their own sizes, below).
 
-// The two packet writers this file defines, as retail lays them out: labels of 0x28 and 0x24
-// bytes. The GS writer is a GIF writer: InitGifPacket sets its fields through the entry count at
-// 0x24 (CountGifEntry, CloseGifTag). The VIF writer ends with the count at 0x20 (InitPacketWriter
-// sets it, SubmitDeferredRequests sets it to 1). The other files and the functions take both as
-// PacketWriter (packet_writer.h), which has the stack frames' 0x30 bytes (UploadFontImages,
-// FadeScreenToBlack, the masked-image packets); these are its first 0x28 and 0x24 bytes.
+// The two packet writers this file defines, as the program lays them out: records of 0x28 and
+// 0x24 bytes. The GS writer is a GIF writer: InitGifPacket sets its fields through the entry count
+// at 0x24 (CountGifEntry, CloseGifTag). The VIF writer ends with the count at 0x20
+// (InitPacketWriter sets it, SubmitDeferredRequests sets it to 1). The other files and the
+// functions take both as PacketWriter (packet_writer.h), the 0x30-byte writer that functions keep
+// as locals (UploadFontImages, FadeScreenToBlack, the masked-image packets); these are its first
+// 0x28 and 0x24 bytes.
 struct GsWriterState {
     u8* end;                    // 0x00
     u8* begin;                  // 0x04
@@ -134,7 +135,7 @@ extern u8 g_codeChecksumSize[];
 extern s32 g_codeChecksumFailed;
 extern s32 g_frameDoneSemaphore;
 extern volatile s32 g_renderThreadWaiting;
-extern void* g_drawingFrame;
+extern RenderFrame* g_drawingFrame;
 extern s32 g_fieldOffsetMode;
 extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
 extern u32 g_renderFrameIndex;
@@ -153,7 +154,6 @@ extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
-void func_0015E678(void);
 void BlitFrameToDisplay(void);
 void ReleaseFrameNodes(RenderFrame* self);
 
@@ -247,27 +247,21 @@ void InitRenderFrames(void)
     SetListLinkOffset(&g_deferredReleaseListA, RELEASED_OBJECT_LINK);
     SetListLinkOffset(&g_deferredReleaseListB, DETACHED_RECORD_LINK);
     SetListLinkOffset(&g_deferredReleaseListC, DEFERRED_RELEASE_LINK);
-    // code address: the handler starts 0x30 bytes into func_0015E678 (the entry that saves the
-    // registers and calls PackFrameColors)
-    AddInterruptHandler(INTC_CAUSE_VIF1, (void (*)(void))((u8*)func_0015E678 + 0x30), 0);
+    AddInterruptHandler(INTC_CAUSE_VIF1, (void (*)(void))PackFrameColors, 0);
     EnableInterruptCause(INTC_CAUSE_VIF1);
     g_frameReadySemaphore = CreateLockSemaphore(0, 2);
     g_frameDoneSemaphore = CreateLockSemaphore(2, 2);
     // The CRC-32 table VerifyCodeChecksum uses, in the GS packet memory before any packet.
     u32* table = (u32*)g_packetBufferMemory;
-    // The entry's byte offset is computed before the bit loop: indexing table[byte] after it (in
-    // a for or a do loop) schedules the store's address differently from retail.
-    s32 byte = 0;
-    do {
+    for (s32 byte = 0; byte < 256; byte++) {
         u32 crc = byte;
-        s32 offset = byte * 4;
+        s32 offset = byte * sizeof(u32);
         for (s32 bit = 7; bit >= 0; bit--) {
             if (crc & 1) crc = (crc >> 1) ^ CRC32_POLYNOMIAL;
             else crc >>= 1;
         }
         *(u32*)((u8*)table + offset) = crc;
-        byte++;
-    } while (byte < 256);
+    }
     RunThread(g_mainAndRenderThreads.render, 0);
 }
 
@@ -276,25 +270,21 @@ void InitRenderFrames(void)
 // image mask from the camera and points the GS and VIF packet writers at its buffers.
 void BeginRenderFrame(void)
 {
-    s32 frameIndex;
-
     SetScreenOwner(SCREEN_OWNER_RENDER_FRAMES);
     AwaitSemaphore(g_frameDoneSemaphore);
-    frameIndex = g_nextBuildFrameIndex;
+    s32 frameIndex = g_nextBuildFrameIndex;
     g_nextBuildFrameIndex = frameIndex + 1;
     g_buildFrame = &g_renderFrames[frameIndex];
     if ((u32)(frameIndex + 1) >= RENDER_FRAME_COUNT) {
         g_nextBuildFrameIndex = 0;
     }
     ReleaseFrameNodes(g_buildFrame);
-    {
-        RenderFrame* frame = g_buildFrame;
-        s32 areaMask = g_camera->areaMask;
-        frame->flags = 0;
-        frame->imageMask = areaMask;
-        frame->hasMaskedImages = 0;
-        UsePacketBufferMemory((PacketWriter*)&g_gsPacketWriter, GS_PACKET_QUADWORDS, frame->bufA);
-    }
+    RenderFrame* frame = g_buildFrame;
+    s32 areaMask = g_camera->areaMask;
+    frame->flags = 0;
+    frame->imageMask = areaMask;
+    frame->hasMaskedImages = 0;
+    UsePacketBufferMemory((PacketWriter*)&g_gsPacketWriter, GS_PACKET_QUADWORDS, frame->bufA);
     UsePacketBufferMemory((PacketWriter*)&g_vifPacketWriter, VIF_PACKET_QUADWORDS, g_buildFrame->bufB);
     g_buildFrameData = (Quad4*)g_buildFrame->frameData;
     BeginDmaTag((PacketWriter*)&g_gsPacketWriter);
@@ -320,14 +310,13 @@ void WriteGsFinishPacket(void* self, void* outCount, u8** outBegin)
 {
     UQuadword128 mem[8];
     PacketWriter gif;
-    void* gifWriter = &gif;
-    InitGifPacket((PacketWriter*)gifWriter);
-    UsePacketBufferMemory((PacketWriter*)gifWriter, 8, mem);
-    BeginGifTag((PacketWriter*)gifWriter, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite((PacketWriter*)gifWriter, GS_FINISH, 0);
-    EndGifPacket((PacketWriter*)gifWriter);
+    InitGifPacket(&gif);
+    UsePacketBufferMemory(&gif, 8, mem);
+    BeginGifTag(&gif, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&gif, GS_FINISH, 0);
+    EndGifPacket(&gif);
     WriteVifFlush((PacketWriter*)self);
-    WriteVifDirectFromWriter((PacketWriter*)self, (PacketWriter*)gifWriter);
+    WriteVifDirectFromWriter((PacketWriter*)self, &gif);
     AddDmaRefTagIfChanged(self, g_groupMicroprogram, g_groupMicroprogramEnd);
     AddDmaEndTag((PacketWriter*)self);
     DetachPacketBuffer((PacketWriter*)self, (u32*)outCount, outBegin);
@@ -349,9 +338,8 @@ void CloseDrawBuffer(void* writer, void* outCount, u8** outBegin)
 // the render thread.
 void SubmitRenderFrame(void)
 {
-    // the frame's word at 0x8 has no field of RenderFrame (it lies in pad08)
-    WriteGsFinishPacket((PacketWriter*)&g_vifPacketWriter, (u8*)g_buildFrame + 8, 0);
-    CloseDrawBuffer((PacketWriter*)&g_gsPacketWriter, g_buildFrame, 0);
+    WriteGsFinishPacket(&g_vifPacketWriter, &g_buildFrame->vifPacketSize, 0);
+    CloseDrawBuffer(&g_gsPacketWriter, &g_buildFrame->gsPacketSize, 0);
     g_buildFrame->releasedObjects = g_deferredReleaseListA;
     ClearList(&g_deferredReleaseListA);
     g_buildFrame->detachedRecords = g_deferredReleaseListB;
@@ -416,11 +404,11 @@ void RunRenderThread(void)
         if (g_renderFrameIndex >= RENDER_FRAME_COUNT) {
             g_renderFrameIndex = 0;
         }
-        ActivateRenderFrame((RenderFrame*)g_drawingFrame);
+        ActivateRenderFrame(g_drawingFrame);
         ApplyPendingDisplayFlip();
-        SendGsPacketAndWait(g_vif1Channel, ((RenderFrame*)g_drawingFrame)->bufB);
+        SendGsPacketAndWait(g_vif1Channel, g_drawingFrame->bufB);
         *(volatile s32*)GIF_MODE = 0;
-        SendGsPacketAndWait(g_gifChannel, ((RenderFrame*)g_drawingFrame)->bufA);
+        SendGsPacketAndWait(g_gifChannel, g_drawingFrame->bufA);
         BlitFrameToDisplay();
         WaitDmaChannel(g_vif1Channel, 0, 0);
         PostSemaphore(g_frameDoneSemaphore);
@@ -487,29 +475,27 @@ void ReleaseFrameNodes(RenderFrame* self)
 // and gives the screen back.
 void DrainRenderFrames(s32 flag)
 {
-    for (s32 i = 0; (u32)i < RENDER_FRAME_COUNT; i++) {
+    for (u32 i = 0; i < RENDER_FRAME_COUNT; i++) {
         AwaitSemaphore(g_frameDoneSemaphore);
     }
-    for (s32 i = 0; (u32)i < RENDER_FRAME_COUNT; i++) {
+    for (u32 i = 0; i < RENDER_FRAME_COUNT; i++) {
         PostSemaphore(g_frameDoneSemaphore);
     }
     while (g_renderThreadWaiting == 0) {
     }
     if (flag != 0 && g_drawingFrame != 0) {
-        s32 redrawsLeft = 2;
-        do {
-            SendRenderFrameToDma((RenderFrame*)g_drawingFrame, 1);
+        for (s32 redraw = 0; redraw < 3; redraw++) {
+            SendRenderFrameToDma(g_drawingFrame, 1);
             BlitFrameToDisplay();
             FlipDisplayFrame();
-        } while (--redrawsLeft >= 0);
+        }
         g_fieldOffsetMode = 3;
     }
     RenderFrame* frame = g_renderFrames;
-    RenderFrame* end = frame + RENDER_FRAME_COUNT;
     do {
         ReleaseFrameNodes(frame);
         frame++;
-    } while (frame < end);
+    } while (frame < g_renderFrames + RENDER_FRAME_COUNT);
     ClearScreenOwner(SCREEN_OWNER_RENDER_FRAMES);
     g_drawingFrame = 0;
 }
@@ -590,48 +576,39 @@ void BlitFrameToDisplay(void)
     SendGsPacketAndWait(g_gifChannel, packet);
 }
 
-// Constructs the GS packet writer and the VIF packet writer when called with flag set and code
-// 0xFFFF.
-void ConstructPacketWriters(s32 flag, s32 code)
+// The static initialiser of the GS and VIF packet writers (run with initialize 1 and priority
+// 0xFFFF).
+void ConstructPacketWriters(s32 initialize, s32 priority)
 {
-    if (code == 0xFFFF && flag != 0) {
+    if (priority == 0xFFFF && initialize != 0) {
         InitGifPacket((PacketWriter*)&g_gsPacketWriter);
         InitPacketWriter((PacketWriter*)&g_vifPacketWriter);
     }
 }
 
-// Constructs the two packet writers again.
+// The startup constructor: builds the two packet writers.
 void ResetPacketWriters(void)
 {
     ConstructPacketWriters(1, 0xFFFF);
 }
 
-// The file's .data, 0x262280 to 0x2623C0, in retail's order.
+// The file's .data, 0x262280 to 0x2623C0.
 GsWriterState g_gsPacketWriter = {0};
 VifWriterState g_vifPacketWriter = {0};
 s32 g_frameCount = 1;
-// size: pointer (lw/sw), 4-byte label
 Quad4* g_buildFrameData = 0;
-// size: s32 (lw/sw), 4-byte label
 s32 g_drawFrameData = 0;
-// size: pointer (lw/sw), 4 bytes before an 8-aligned next label
 RenderFrame* g_buildFrame = 0;
-// size: 12-byte record copied into Slot r20 by SubmitRenderFrame, 4 bytes pad before 16-aligned next label
+// What the frame being built releases; SubmitRenderFrame moves each list into the frame's own.
 ObjectList g_deferredReleaseListA = {};
-// size: 12-byte record copied into Slot r2C by SubmitRenderFrame, 4 bytes pad before 16-aligned next label
 ObjectList g_deferredReleaseListB = {};
-// size: 12-byte record copied into Slot r38 by SubmitRenderFrame
 ObjectList g_deferredReleaseListC = {};
 void* g_lastDmaRefStart = 0;
-// size: s32 (sw), 4-byte label
 s32 g_codeChecksumFailed = 0;
 u32 g_renderFrameIndex = 0;
-// size: s32 (lw/sw), 4-byte label
 s32 g_nextBuildFrameIndex = 0;
-void* g_drawingFrame = 0;
-// size: InitRenderFrames loops 2 records of stride 0x48 (end = base + 0x90)
-RenderFrame g_renderFrames[2] = {};
+RenderFrame* g_drawingFrame = 0;
+RenderFrame g_renderFrames[RENDER_FRAME_COUNT] = {};
 s32 g_frameReadySemaphore = 0;
-// size: pointer (lw/sw), 4-byte label
 s32 g_frameDoneSemaphore = 0;
 volatile s32 g_renderThreadWaiting = 0;

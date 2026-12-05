@@ -28,7 +28,7 @@ void DrawBinocucomRim(PalBinocucomScreen* self, PacketWriter* gs)
     AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(80.0f), 0, 0);
     AddGifRgbaEntry(gs, *(u32*)&middleColor);
     AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(84.0f), 0, 0);
-    u = 1.0f / 24.0f;
+    u = stepWidth;
     for (i = 1; i < 24; i++)
     {
         f32 edgeY = EvaluateNotchedEdge(&g_binocucomTopEdge, i);
@@ -50,7 +50,7 @@ void DrawBinocucomRim(PalBinocucomScreen* self, PacketWriter* gs)
     AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(256.61017f), 0, 0);
     AddGifRgbaEntry(gs, *(u32*)&middleColor);
     AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(252.61017f), 0, 0);
-    u = 1.0f / 24.0f;
+    u = stepWidth;
     for (i = 1; i < 24; i++)
     {
         f32 edgeY = EvaluateNotchedEdge(&g_binocucomBottomEdge, i);
@@ -73,7 +73,7 @@ void DrawBinocucomRim(PalBinocucomScreen* self, PacketWriter* gs)
     AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(84.0f), 0, 0);
     AddGifRgbaEntry(gs, *(u32*)&outerColor);
     AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(88.0f), 0, 0);
-    u = 1.0f / 24.0f;
+    u = stepWidth;
     for (i = 1; i < 24; i++)
     {
         f32 edgeY = EvaluateNotchedEdge(&g_binocucomTopEdge, i);
@@ -96,7 +96,7 @@ void DrawBinocucomRim(PalBinocucomScreen* self, PacketWriter* gs)
     AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(252.61017f), 0, 0);
     AddGifRgbaEntry(gs, *(u32*)&outerColor);
     AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(0.0f), PalScreenToGs::Y(248.61017f), 0, 0);
-    u = 1.0f / 24.0f;
+    u = stepWidth;
     for (i = 1; i < 24; i++)
     {
         f32 edgeY = EvaluateNotchedEdge(&g_binocucomBottomEdge, i);

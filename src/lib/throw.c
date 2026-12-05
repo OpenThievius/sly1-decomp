@@ -2,11 +2,9 @@
 /* The C++ runtime's exception support, the whole object, 0x1FD920-0x1FE890 (config/us/libcalls.tsv):
  * the terminate hook, the per-thread exception context, the handler chain's throw and unwind, the
  * unwind tables' range lookup and the throw and rethrow entry points.
- * C, built by the Linux cc1 with -fexceptions (config/cflags.tsv): the stub that returns into the
- * handler and the prologue that saves every register are __builtin_unwind_init's and
- * __builtin_eh_return's, which only GCC's C front end has, and without -fexceptions the stub
- * moves (RethrowActiveException) or cc1 fails (ThrowException). Written for this project from retail's
- * code. */
+ * C, built with -fexceptions (config/cflags.tsv): the throw and rethrow entries save every register
+ * and return into the handler through __builtin_unwind_init and __builtin_eh_return, which only
+ * GCC's C front end has. Written for this project. */
 #include "common.h"
 
 /* The end marker of a range table (FindInnermostRangeValue) and of a handler span table. */
@@ -139,7 +137,7 @@ ExceptionBlock* AllocateZeroedNodeOrTerminate(void)
     if (block == 0) {
         RunTerminateHook();
     }
-    (void)FillMemory(block, 0, sizeof(ExceptionBlock));
+    FillMemory(block, 0, sizeof(ExceptionBlock));
     block->storage = (u8*)block->inlineStorage;
     return block;
 }
@@ -154,16 +152,15 @@ s32 GetExceptionContext(void)
  * exception entry points read it. */
 u8* GetActiveExceptionSlot(void)
 {
-    return (u8*)(*g_exceptionContextGetter)() + 8;
+    return (u8*)&(*g_exceptionContextGetter)()->active;
 }
 
 /* First call of g_exceptionContextGetter: replaces it with GetStaticExceptionContext and calls
    that. */
 void InstallExceptionContextGetter(void)
 {
-    void (*getter)(void) = (void (*)(void))GetStaticExceptionContext;
-    g_exceptionContextGetter = (EhContext* (*)(void))getter;
-    getter();
+    g_exceptionContextGetter = GetStaticExceptionContext;
+    g_exceptionContextGetter();
 }
 
 static EhContext g_staticExceptionContext;
@@ -176,16 +173,16 @@ EhContext* GetStaticExceptionContext(void)
 {
     if (g_staticExceptionContextReady == 0) {
         g_staticExceptionContextReady = 1;
-        (void)FillMemory(&g_staticExceptionContext, 0, 0x10);
+        FillMemory(&g_staticExceptionContext, 0, sizeof(EhContext));
         g_staticExceptionContext.chain = g_staticHandlerChain;
     }
-    return (EhContext*)&g_staticExceptionContext;
+    return &g_staticExceptionContext;
 }
 
 /* Returns the address of the handler chain head, at +4 of the exception context. */
 u8* GetHandlerChainSlot(void)
 {
-    return (u8*)(*g_exceptionContextGetter)() + 4;
+    return (u8*)&(*g_exceptionContextGetter)()->chain;
 }
 
 /* Pops and calls each cleanup of a handler's list (a cleanup: the next one, the function, its
@@ -242,10 +239,7 @@ void PopHandlerAndThrow(void)
     void*** chain = &ctx->chain;
     void*** cleanups = (void***)&(*chain)[1];
 
-    /* Run the top handler's cleanups as ThrowToTopHandler does (the block is not shared through
-     * an inline function: inlining one that calls __builtin_setjmp moves the setjmp buffer and
-     * saves every register in the caller's frame; a cleanup structure for the list changed the
-     * loads too) */
+    /* Run the top handler's cleanups as ThrowToTopHandler does */
     if (cleanups[0] != 0) {
         double space[200];
         void** frame = (void**)space;
@@ -264,8 +258,6 @@ void PopHandlerAndThrow(void)
     ThrowToTopHandler();
 }
 
-/* The active exception, asked whether it matches a runtime type through its matcher. */
-
 /* Asks the active exception's type information to match a given type through its matcher and
  * returns whether it did. */
 s32 ActiveExceptionMatches(void* type)
@@ -278,17 +270,24 @@ s32 ActiveExceptionMatches(void* type)
     return match(info, type, 0) != 0;
 }
 
-/* Reads the halfword at +6 of an exception record; PushThrownException stores 1 there. */
+/* The header of an exception record PushThrownException fills: its kind (4, which the matcher
+ * tests for) and subkind (1). */
+typedef struct ExceptionRecordHeader {
+    s32 word0;
+    s16 kind;               /* 0x04 */
+    s16 subkind;            /* 0x06 */
+} ExceptionRecordHeader;
+
+/* Reads an exception record's subkind. */
 s16 GetExceptionRecordSubkind(void* object)
 {
-    return *(s16*)((u8*)object + 6);
+    return ((ExceptionRecordHeader*)object)->subkind;
 }
 
-/* Reads the halfword at +4 of an exception record; PushThrownException stores 4 there and the
- * matcher tests for it. */
+/* Reads an exception record's kind. */
 s16 GetExceptionRecordKind(void* object)
 {
-    return *(s16*)((u8*)object + 4);
+    return ((ExceptionRecordHeader*)object)->kind;
 }
 
 typedef struct UnwindRange {
@@ -329,6 +328,13 @@ typedef struct HandlerSpan {
     s32 value;
     void* cb;
 } HandlerSpan;
+/* A handler span table: the UNWIND_ENTRY_SPAN_TABLE marker word and a word this file does not read,
+ * then the spans, ended by one whose start is UNWIND_TABLE_END. */
+typedef struct HandlerSpanTable {
+    u32 marker;
+    u8 pad04[4];
+    HandlerSpan spans[1];   /* 0x08 */
+} HandlerSpanTable;
 /* The pending record the context's word at 0xC points to: its count is the key to resume from. */
 typedef struct PendingHandlerRecord {
     s32 pad0;
@@ -349,9 +355,9 @@ s32 FindHandlerInSpanTable(s32 where, void* table, ActiveException* exception, s
     *cleanupOnly = 1;
     if (table != 0) {
         idx = 0;
-        base = (HandlerSpan*)((u8*)table + 8);
+        base = ((HandlerSpanTable*)table)->spans;
         if (resuming != 0) {
-            idx = ((u8*)where - (u8*)base) >> 4;
+            idx = (HandlerSpan*)where - base;
             key = ((PendingHandlerRecord*)where)->count - 1;
             if (base[idx].lo != UNWIND_TABLE_END) {
                 idx++;

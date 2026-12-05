@@ -13,10 +13,10 @@
 
 AimSpotList g_aimSpotList = {0};
 
-// Sets up the aim spot list, linked through each spot's link at +0x80.
+// Sets up the aim spot list, linked through each spot's link (AimSpot::link).
 void InitAimSpotList()
 {
-    SetListLinkOffset(&g_aimSpotList.list, 0x80);
+    SetListLinkOffset(&g_aimSpotList.list, offsetof(AimSpot, link));
 }
 
 // Empties the aim spot list.
@@ -52,8 +52,7 @@ void UnregisterAimSpot(void* self)
 // Slot 9 of class 0x75: copies the object data but keeps its own list link.
 void CopyAimSpotData(AimSpot* self, AimSpot* src)
 {
-    AimSpotLink savedLink;
-    savedLink = self->link;
+    AimSpotLink savedLink = self->link;
     CopyObjectData(self, src);
     self->link = savedLink;
 }

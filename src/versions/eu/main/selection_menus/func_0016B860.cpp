@@ -39,7 +39,6 @@ void DrawSelectionCaption(PalObjectScreenCaption* self)
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             color = *(S32P*)&frame->color;
-            // Written out, as US.
             ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
             CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = color;

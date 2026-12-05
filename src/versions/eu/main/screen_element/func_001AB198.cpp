@@ -14,29 +14,24 @@ void DrawWrappedAlignedText(PalTextReader* reader, PalTextBoxLayout* out, s32 ze
 void DrawCounterCaption(PalCounterCaption* self)
 {
     PalTextBoxLayout layout;
-    S32P fadedColor;
-    s32 colorWord;
-    Quad4 color;
+    PackedColor faded;
+    Quad4 color;    // its first word is the colour Color reads
     PalTextReader reader;
-    f32 fade;
-    f32 width;
-    f32 height;
-    PalPauseMenu* pauseMenu;
 
     if (self->text[0] == 0) {
         return;
     }
-    pauseMenu = (PalPauseMenu*)&g_pauseMenuElement;
-    fade = 1.0f;
+    PalPauseMenu* pauseMenu = (PalPauseMenu*)&g_pauseMenuElement;
+    f32 fade = 1.0f;
     if (pauseMenu->mode != SCREEN_ELEMENT_MODE_HIDDEN) {
         fade = pauseMenu->fade;
     }
-    fadedColor = self->colorWord;
+    faded.word = self->colorWord;
     void* lines = &self->lines;
-    ((u8*)&fadedColor)[3] = (u8)(s32)(fade * 255.0f);
-    colorWord = fadedColor.v;
-    width = self->w;
-    height = self->h;
+    faded.bytes.c[3] = (u8)(s32)(fade * 255.0f);
+    s32 colorWord = faded.word.v;
+    f32 width = self->w;
+    f32 height = self->h;
     layout.Pos(self->x, self->y);
     layout.Size(width, height);
     color.w[0] = colorWord;

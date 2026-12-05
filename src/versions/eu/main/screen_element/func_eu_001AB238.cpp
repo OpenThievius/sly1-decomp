@@ -8,13 +8,10 @@ void CopyStringToWide(u16* dst, const char* s);
 
 void SetScreenElementByteText(PalScreenElement* self, const char* s)
 {
-    if (s != 0) {
-        if (GetStringLength(s) != 0) {
-            CopyStringToWide(self->text, s);
-            goto call;
-        }
+    if (s != 0 && GetStringLength(s) != 0) {
+        CopyStringToWide(self->text, s);
+    } else {
+        self->text[0] = 0;
     }
-    self->text[0] = 0;
-call:
     self->vt->setText((ScreenElement*)self, (const char*)self->text);
 }

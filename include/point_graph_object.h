@@ -9,6 +9,7 @@
 #define POINT_GRAPH_OBJECT_H
 
 #include "base_object.h"
+#include "placed_object.h"
 struct PointGraphObject;
 struct Stream8A;
 
@@ -17,7 +18,7 @@ struct Stream8A;  // the level stream the graph is read from (ReadBufferedU16 an
 struct GraphLink { f32 pad[2]; };
 
 // A point (32 bytes): its position (ReadBufferedVector3) and the links that meet there.
-struct GraphPoint { u8 pad[0x10]; s32 linkCount; GraphLink** links; u8 pad2[8]; };
+struct GraphPoint { Vec4 pos; s32 linkCount; GraphLink** links; u8 pad2[8]; };
 
 // A face (32 bytes): a plane (ReadBufferedVector3, then a float) and two neighbours, each a face,
 // a tagged link (bit 0 set) or none.

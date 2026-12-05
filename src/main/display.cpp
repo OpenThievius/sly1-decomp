@@ -79,10 +79,10 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" void PostSemaphoreFromInterrupt(s32 sema);
 extern "C" void WriteDisplayRegisters(void* self);
 
-// The file's .data, in retail's order (0x262480 to 0x2626D0): the word HandleVblankStart reads,
-// the display's two records (0x28 bytes each, read by ApplyFieldDisplayOffset; retail puts them on 16
-// after the 4-byte g_displayFieldCountdown) and its two pairs of packets, the frame counter and modes. Then
-// its .bss (0x2BE460 to 0x2BE478), the statics the display code shares with HandleVblankStart and
+// The file's .data (0x262480 to 0x2626D0): the word HandleVblankStart reads, the display's two
+// records (0x28 bytes each, read by ApplyFieldDisplayOffset, aligned to 16 after the 4-byte
+// g_displayFieldCountdown) and its two pairs of packets, the frame counter and modes. Then its
+// .bss (0x2BE460 to 0x2BE478), the statics the display code shares with HandleVblankStart and
 // HandleGsFinish.
 s32 g_displayFieldReload = 0xF;
 s32 g_displayFieldCountdown = 0;
@@ -186,16 +186,14 @@ void FlipDisplayFrame(void)
     SignalDisplaySync();
     // Choose the field the next frame is drawn for: even for a few frames after a reset, then
     // the one the GS is not showing
-    s32 parity = g_drawFieldParity;
-    s32 countdown = g_displayFieldCountdown;
-    g_displayFieldParity = parity;
+    g_displayFieldParity = g_drawFieldParity;
     g_displayFlipBusy = 0;
-    if (countdown > 0) {
+    if (g_displayFieldCountdown > 0) {
         g_drawFieldParity = 0;
-        g_displayFieldCountdown = countdown - 1;
+        g_displayFieldCountdown--;
     } else {
         u32 field = GS_SHOWN_FIELD();
-        g_drawFieldParity = (field == 0);
+        g_drawFieldParity = field == 0;
     }
     // Shift the next buffer's drawing by half a line on an odd field, then show the frame just
     // drawn
@@ -205,8 +203,7 @@ void FlipDisplayFrame(void)
     } else {
         packet = g_fieldOffsetPacket1;
     }
-    s16 oddField = (s16)g_drawFieldParity;
-    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTRE, GS_DRAW_CENTRE, oddField);
+    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTRE, GS_DRAW_CENTRE, g_drawFieldParity);
     SyncDataCache(0);
     g_displayFrameCounter = g_displayFrameCounter + 1;
     SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
@@ -228,17 +225,15 @@ void ApplyPendingDisplayFlip(void)
         // The handler showed the next buffer: set its drawing up for the field the GS is not
         // showing
         u32 field = GS_SHOWN_FIELD();
-        s32 frame = g_displayFrameCounter;
         g_displayFlipPending = 0;
         g_drawFieldParity = (field == 0);
         u8* packet;
-        if (frame & 1) {
+        if (g_displayFrameCounter & 1) {
             packet = g_fieldOffsetPacket1;
         } else {
             packet = g_fieldOffsetPacket0;
         }
-        s16 oddField = (s16)g_drawFieldParity;
-        SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTRE, GS_DRAW_CENTRE, oddField);
+        SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTRE, GS_DRAW_CENTRE, g_drawFieldParity);
         SyncDataCache(0);
         u8* drawEnv;
         if (g_displayFrameCounter & 1) {
@@ -263,19 +258,17 @@ void ResetDisplayBuffers(void)
     ResetGs(GS_RESET_FULL, 1, GS_VIDEO_MODE_NTSC, 1);
     // Count fields again from the one the GS shows now, and show the cleared buffer
     u32 field = GS_SHOWN_FIELD();
-    s32 frame = g_displayFrameCounter;
     g_fieldOffsetMode = DISPLAY_FIELD_MODE_OFF;
     g_displayFieldCountdown = 0;
     g_displayFieldParity = field;
     g_drawFieldParity = (field == 0);
     u8* packet;
-    if (frame & 1) {
+    if (g_displayFrameCounter & 1) {
         packet = g_fieldOffsetPacket0;
     } else {
         packet = g_fieldOffsetPacket1;
     }
-    s16 oddField = (s16)g_drawFieldParity;
-    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTRE, GS_DRAW_CENTRE, oddField);
+    SetFieldDrawOffset((GsOffset*)packet, GS_DRAW_CENTRE, GS_DRAW_CENTRE, g_drawFieldParity);
     SyncDataCache(0);
     g_displayFrameCounter = g_displayFrameCounter + 1;
     SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
@@ -340,13 +333,11 @@ void InitDisplay(void)
     Rgba4 color;
 
     ResetGs(GS_RESET_FULL, 1, GS_VIDEO_MODE_NTSC, 1);
-    u8* registers = (u8*)g_displayRegisters;
-    SetUpDoubleBuffer((GsDBuff*)registers, 0, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, 3, 0x30, 0);
+    SetUpDoubleBuffer((GsDBuff*)g_displayRegisters, 0, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, 3, 0x30, 0);
     // Both display buffers show circuit 2 only, with the fixed alpha 0x80 that applies when
     // ApplyFieldDisplayOffset turns circuit 1 on (PMODE's ALP is its second byte)
-    // (A loop over DisplayRegs records, compared by pointer, compiles 16 bytes longer.)
-    u8* pmode = registers;
-    s32 end = (s32)registers + sizeof(g_displayRegisters);
+    u8* pmode = (u8*)g_displayRegisters;
+    s32 end = (s32)g_displayRegisters + sizeof(g_displayRegisters);
     do {
         *(s32*)pmode &= ~GS_PMODE_EN1;
         pmode[1] = 0x80;
@@ -411,7 +402,7 @@ void SendDisplayResetPacket(void)
 }
 
 // Fades the screen to black over the given seconds, one step a field (the NTSC field rate,
-// 59.999996 as retail's constant has it): each step draws a black sprite over the screen whose
+// 59.999996 fields a second): each step draws a black sprite over the screen whose
 // alpha grows with the square of the step's fraction (up to 255), waits for the GS and flips the
 // display; it blocks until done. Turns the field correction off first.
 void FadeScreenToBlack(f32 seconds)
@@ -433,7 +424,7 @@ void FadeScreenToBlack(f32 seconds)
             i++;
             UsePacketBufferMemory(&packet, 0x40, &packet.value);
             BeginDmaTag(&packet);
-            // The height is retail's constant: more than the screen, so the sprite covers it
+            // The sprite is taller than the screen, so it covers it whole
             WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, &packet);
             BeginGifTag(&packet, 0, 1, GIF_REG_AD);
             AddGifRegisterWrite(&packet, GS_FINISH, 0);

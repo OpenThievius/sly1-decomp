@@ -3,6 +3,8 @@
 #define PAL_COUNT_CAPTION_TARGET 0x574  // US: MinigameCountCaption::target (0x264)
 #define PAL_COUNT_CAPTION_LIMIT 0x578   // US: MinigameCountCaption::limit (0x268)
 
+extern u8 g_swampSkiffFuelCaptionTarget[];
+
 // Handles notifications after the base handler: a contact's end clears the notice value, its
 // beginning sets it, and an edge of the stage walker reacts to its key. At
 // SWAMP_SKIFF_STAGE_PLAYING the game starts (caption targets, the world's active follower and the
@@ -36,8 +38,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec)
             SetTimerLimit(&g_timerElement, 0.0f, (TimerElementFn)EndSwampSkiffOnTimeout);
             StartTimerCounting(&g_timerElement);
         } else {
-            // Won or timed out: the game ends (a single else-if on the range, or on the two
-            // keys, compiles differently)
+            // Won or timed out: the game ends
             if (stageKey < SWAMP_SKIFF_STAGE_PLAYING) {
                 return;
             }

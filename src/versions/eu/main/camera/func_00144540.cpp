@@ -18,7 +18,7 @@ void UpdateCameraMatrices(Camera* self)
         u128 turn = Vu0::Rotate(*(Mat3*)self->rotation, Vu0::Q(*(Vec4*)g_cameraSwingOffset));
         Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(*(Vec4*)self->position), turn, Vu0::Scalar(swing));
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraSwingTurn), Vu0::Scalar(swing));
-        BuildRotationFromVector(&dir, (Mat3*)&rotation);
+        BuildRotationFromVector(&dir, &rotation);
         MulRotationRowsX(&rotation, *(Mat3*)self->rotation, rotation);
         Vec4 corner;
         Vec4 tilt;

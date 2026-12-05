@@ -14,12 +14,10 @@ s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags)
         PostSemaphore(g_cardSemaphore);
         return CARD_ERROR_NO_NAME;
     }
-    // Copy the name, then fill the five words before it. Retail addresses the request through
-    // the name's pointer; taking the request's address first (as ReadCardDirectory does) gives
-    // other registers and offsets.
+    // Copy the name, then fill the five words before it.
     char* name = g_cardPathRequestBuffer.name;
     CopyStringBounded(name, path, CARD_NAME_MAX);
-    CardNameRequest* request = (CardNameRequest*)(name - 5 * sizeof(s32));
+    CardNameRequest* request = (CardNameRequest*)(name - offsetof(CardNameRequest, name));
     request->port = port;
     request->openFlags = openFlags;
     request->slot = slot;

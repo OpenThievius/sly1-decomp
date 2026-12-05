@@ -53,14 +53,14 @@
 struct IopDmaTransfer {
     s32 src;    // the EE address
     s32 dest;   // the IOP address
-    void* size;
+    s32 size;
     s32 attr;
 };
 
 // A block of data the decoder hands a stream callback.
 struct MovieDataBlock { u8 pad0[8]; u8* data; s32 size; };
 
-// ApplyContactListAttachments' stack frame: what the attachments give, the transform built
+// What ApplyContactListAttachments works with: what the attachments give, the transform built
 // from them and the object's own transform.
 struct AttachedTransformFrame {
     Vec4 position;          // 0x00: the position attachment's position (the origin without one)
@@ -233,16 +233,13 @@ struct KeyIdOfMovie {
     static s32 Of(KeyId* keyId, IdentityKey* key)
     {
         ClearKeyId(keyId);
-        s32 ok;
         if (!key) {
-            ok = 0;
-        } else {
-            u32 high = key->words[1] ^ key->words[7];
-            keyId->k1 = high;
-            keyId->k0 = key->words[0] ^ key->words[5];
-            ok = high != 0;
+            return 0;
         }
-        return ok;
+        u32 high = key->words[1] ^ key->words[7];
+        keyId->k1 = high;
+        keyId->k0 = key->words[0] ^ key->words[5];
+        return high != 0;
     }
 };
 
@@ -254,16 +251,12 @@ struct ReaderEmpty {
 // Whether every component of a vector is within 0.0001 of zero (too short to face along).
 static inline s32 IsNearlyZeroVector(const Vec4& v)
 {
-    s32 still = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(v))) < 0.0001f
+    return __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(v))) < 0.0001f
         && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(v))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f) {
-        still = 1;
-    }
-    return still;
+        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(v))) < 0.0001f;
 }
 
-ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, 0x6B0 } };
+ObjectLink g_contactListObjectLinks[1] = { { 2, 0x317, offsetof(ContactListObject, animation) } };
 f32 g_movieFrameLookahead = 0.5f;
 // Each movie's title (movie.h), shown by the hideout's movie selector.
 const char* g_movieTitles[MOVIE_COUNT] = {
@@ -308,9 +301,8 @@ void LoadContactListObject(ContactListObject* self, BufferedStream* stream)
 void UnregisterContactListObject(ContactListObject* self)
 {
     UnregisterCollider(self);
-    void* player = self->animationPlayer;
-    if (player != 0) {
-        StopAnimationPlayer((AnimationPlayer*)player);
+    if (self->animationPlayer != 0) {
+        StopAnimationPlayer((AnimationPlayer*)self->animationPlayer);
         self->animationPlayer = 0;
     }
 }
@@ -374,8 +366,6 @@ void ApplyContactListAttachments(ContactListObject* self, void* camera, void* pa
             // The object's transform, then the attachments' transform applied to it.
             BuildPlacedObjectTransform(self, (Quad16*)parentTransform, (ScaledTransform*)&f.objectTransform);
             BuildMatrixFromRotationAndTranslation(&f.position, &f.rotation, &f.attachedTransform);
-            // retail's call passes the frame's own block as the result's place, which an
-            // assignment of the returned matrix does not
             ((void (*)(Mat4A*, Mat4A*, Mat4A*))MultiplyMatrices)(&f.combined, &f.objectTransform, &f.attachedTransform);
             f.objectTransform = f.combined;
             ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)&f.objectTransform);
@@ -521,11 +511,11 @@ void MoveTimedContactListObject(ContactListGlider* self, s32 hold, f32 dt)
             Vec4 upHint;
             Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
             SplitVectorAlongAxis(&accel, &self->rot.r[0], 0, &upHint);
-            u128 minusOne = Vu0::Scalar(-1.0f);
+            u128 upFromGravity = Vu0::Scalar(-1.0f);
             u128 sideways = Vu0::Q(upHint);
             u128 gravity = Vu0::Q(g_currentWorld->gravity);
             u128 bank = Vu0::ScalarAt(self->bankScale);
-            Vu0::Q(upHint) = Vu0::MulXSum(gravity, minusOne, sideways, bank);
+            Vu0::Q(upHint) = Vu0::MulXSum(gravity, upFromGravity, sideways, bank);
             BuildBasisFromXAndZHint(&self->velocity, &upHint, &self->rot);
         }
     }
@@ -577,10 +567,9 @@ void QueueMovieByIndex(s32 movie)
 // for the hideout's movie selector (QueueMovie unlocks the first).
 void QueueMovieWithSuccessor(s32 movie, u32 nextMovie)
 {
-    s32 bit;
-
     QueueMovieByIndex(movie);
     g_moviePlayer.queuedNext = (IdentityKey*)g_movieKeys + nextMovie;
+    s32 bit;
     if (nextMovie >= MOVIE_COUNT) {
         bit = 0;
     } else {
@@ -615,19 +604,17 @@ void RunMovieDecodeThread(void)
 void CreateMovieDecodeThread(void)
 {
     ThreadParams params;
-    s32 thread;
 
     g_moviePlayer.frameSemaphore = CreateLockSemaphore(0, 1);
     g_moviePlayer.reader = 0;
-    (void)FillMemory(&params, 0, sizeof(params));
+    FillMemory(&params, 0, sizeof(params));
     params.entry = RunMovieDecodeThread;
     params.stack = g_movieDecodeThreadStack;
     params.gp = g_globalPointer;
     params.stackSize = MOVIE_DECODE_THREAD_STACK_SIZE;
     params.priority = MOVIE_DECODE_THREAD_PRIORITY;
-    thread = MakeThread(&params);
-    g_movieDecodeThread = thread;
-    RunThread(thread, 0);
+    g_movieDecodeThread = MakeThread(&params);
+    RunThread(g_movieDecodeThread, 0);
 }
 
 // Sets the sink's capacity and IOP base address, and resets it.
@@ -653,20 +640,18 @@ void ResetIopRingSink(IopRingSink* self)
 // up to the ring's end. Gives how many bytes it wrote.
 s32 IopRingSink::Put(s32 count, u8* data)
 {
-    s32 requested = count;
     s32 total = 0;
-    s32 left = requested;
-    s32 written;
+    s32 left = count;
 
     // How much: the free space when count is 0 or less or too large, in whole blocks.
-    if (left <= 0 || freeBytes < left) {
+    if (count <= 0 || freeBytes < count) {
         left = freeBytes;
     }
     left &= -MOVIE_IOP_RING_BLOCK;
     // Write up to the ring's end each time, wrapping the write position.
     while (left != 0) {
         s32 toEnd = capacity - writePosition;
-        written = WriteIopRingBlock(this, left < toEnd ? left : toEnd, data + total);
+        s32 written = WriteIopRingBlock(this, left < toEnd ? left : toEnd, data + total);
         if (written == 0) {
             break;
         }
@@ -677,7 +662,7 @@ s32 IopRingSink::Put(s32 count, u8* data)
         usedBytes += written;
         freeBytes -= written;
         totalWritten += written;
-        if (requested <= 0) {
+        if (count <= 0) {
             break;
         }
     }
@@ -689,14 +674,12 @@ s32 IopRingSink::Put(s32 count, u8* data)
 s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data)
 {
     IopDmaTransfer span;
-    void* transfer;
-
     span.src = (s32)data;
     span.dest = sink->iopBase + sink->writePosition;
-    span.size = (void*)size;
+    span.size = size;
     span.attr = 0;
     SyncDataCache(0);
-    transfer = StartIopDma(&span, 1);
+    void* transfer = StartIopDma(&span, 1);
     while (GetIopDmaStatus(transfer) >= 0) {
     }
     return size;
@@ -706,7 +689,6 @@ s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data)
 // MOVIE_IOP_RING_SPARE spare), used bytes and read position, all modulo the capacity.
 void UpdateIopRingSink(IopRingSink* self)
 {
-    // (one step per statement, as retail's code runs them: the sum in one expression differs)
     s32 iopPosition = GetIopRingPosition();
     s32 freeBytes = (iopPosition & 0xFFFFFF) - self->iopBase;   // the IOP address's 24 bits
     freeBytes = freeBytes - self->writePosition;
@@ -734,7 +716,6 @@ s32 IpuDmaSink::Put(s32 size, u8* data)
 {
     s32 bytes = size & 0xFFFFFFF0;
     if (bytes > MOVIE_IPU_CHUNK) bytes = MOVIE_IPU_CHUNK;
-    // (retail reads the enable back from the write register itself)
     u32 savedEnable = EE_REGISTER(DMA_ENABLEW);
     EE_REGISTER(DMA_ENABLEW) = DMA_ENABLE_SUSPEND;
     EE_REGISTER(DMA_TO_IPU_QWC) = (u32)bytes >> 4;
@@ -755,14 +736,7 @@ s32 IpuDmaSink::Idle()
 // IOP and the disc to settle, saves and sets the two channel volumes, then opens the IOP ring
 // and sets up the header and data rings and the sink; the stream stays closed when the ring
 // cannot be opened.
-// Declared to return a value it never sets. Retail's code sets no result: v0 is 1 on the failed
-// path (the delay slot's store value of the other branch) and InitIopRingSink's result on the
-// other. Its one caller, InitMoviePlayback, ignores the result, but only a
-// declaration with one matches it: the call is then a call_value setting v0, and declared void
-// the next call (InitMpegLibrary) gets output dependences on the earlier calls instead, which
-// changes the priorities of the second scheduling pass and swaps `sw v0,0x58(s1)` and
-// `lui a1,0x3` before InitRingBuffer (cc1plus -dR -dS dumps, 2026-11-21). Falling off the end
-// of a non-void function is undefined in C++: a port must make this void or return a value.
+// Declared to return a value it never sets; its one caller, InitMoviePlayback, ignores it.
 s32 StartMovieStream(MovieStream* self)
 {
     s32 ringBase;
@@ -828,8 +802,6 @@ s32 FeedMovieStream(MovieStream* self, s32 size, u8* data)
         taken = FillRingBufferFromMemory(&self->headerRing, size, data);
         size -= taken;
         data += taken;
-        // (a goto to the shared `return 1`, as retail's branch goes there: a return of its
-        // own here, or a result variable, makes the code longer)
         if (self->headerRing.space > 0) {
             goto accepted;
         }
@@ -892,8 +864,7 @@ s32 FlushMovieToIpu(void* decoder, void* message, MoviePlayer* self)
         if (FeedMovieDecoder(self, 1) == 0) {
             u8 zero[MOVIE_IPU_PADDING];
             FillMemory(zero, 0, MOVIE_IPU_PADDING);
-            s32 filled = self->videoRing.filled;
-            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (filled % 32), zero);
+            FillRingBufferFromMemory(&self->videoRing, MOVIE_IPU_PADDING - (self->videoRing.filled % 32), zero);
             break;
         }
     }
@@ -1095,8 +1066,7 @@ void InitMoviePlayback(MoviePlayer* self, void* reader)
     g_moviePlayer.cur = (u8*)MOVIE_CHECKSUM_START;
     g_moviePlayer.remain = (s32)g_moviePlayerChecksumEnd;
     g_moviePlayer.crc = CRC32_INITIAL;
-    // Each entry: its index shifted through the polynomial bit by bit. (retail takes the entry's
-    // byte offset and the next index before the shifts: a for loop or table[i] reorders them)
+    // Each entry: its index shifted through the polynomial bit by bit.
     u8* table = g_movieCrcTable;
     s32 i = 0;
     s32 next;
@@ -1125,8 +1095,6 @@ void AdvanceCodeChecksum(MoviePlayer* self)
         u32 crc0 = self->crc;
         u32 crc1, crc2, crc3;
 
-        // (the stores to the player between the steps are retail's order; the last step is
-        // split around the cur store as retail does it: Crc32AddByte after the store differs)
         crc1 = Crc32AddByte(table, crc0, bytes[0]);
         self->crc = crc1;
         crc2 = Crc32AddByte(table, crc1, bytes[1]);
@@ -1150,10 +1118,9 @@ void AdvanceCodeChecksum(MoviePlayer* self)
 // code checksum; finally hands the picture to the thread and tops up the audio stream.
 void StepMovieFrame(MoviePlayer* self)
 {
-    MovieStream* stream;
     if (self->threadStep == MOVIE_THREAD_UPLOADING) {
         do {
-            (void)FeedMovieDecoder(self, 0);
+            FeedMovieDecoder(self, 0);
         } while (self->threadStep == MOVIE_THREAD_UPLOADING);
     }
     if (DecodeMpegPicture((MpegHandle*)&self->decoder, self->picture, MOVIE_MAX_MACROBLOCKS) < 0) {
@@ -1164,15 +1131,14 @@ void StepMovieFrame(MoviePlayer* self)
         DrawMovieFrame(self->drawPacket, self->decoder.width, self->decoder.height);
         SyncDataCache(0);
     }
-    stream = &self->stream;
     if (self->threadStep != MOVIE_THREAD_IDLE) {
         do {
-            (void)FeedMovieDecoder(self, 0);
+            FeedMovieDecoder(self, 0);
             AdvanceCodeChecksum(self);
         } while (self->threadStep != MOVIE_THREAD_IDLE);
     }
     PostSemaphore(self->frameSemaphore);
-    UpdateMovieStream(stream);
+    UpdateMovieStream(&self->stream);
 }
 
 // Ends a movie (PlayMovie): stops and resets the stream and the MPEG decoder, waits for the
@@ -1186,7 +1152,7 @@ void FinishMovie(MoviePlayer* self)
     ResetMovieStream(&self->stream);
     StopMovieStream(&self->stream);
     ResetMpegDecoder((MpegHandle*)&self->decoder);
-    (void)DeleteMpegDecoder((MpegHandle*)&self->decoder);
+    DeleteMpegDecoder((MpegHandle*)&self->decoder);
     if (self->threadStep != MOVIE_THREAD_IDLE) {
         do {
         } while (self->threadStep != MOVIE_THREAD_IDLE);

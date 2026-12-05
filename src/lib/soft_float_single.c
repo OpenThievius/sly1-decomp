@@ -145,10 +145,9 @@ LINKER_REMNANT(func_001FD770);
 /* Converts a float to an unsigned 32-bit integer (CancelPauseMenuPage calls it). */
 u32 ConvertFloatToU32(f32 value)
 {
-    f32 bits = value;
     Packed parts;
 
-    UnpackFloat((u32*)&bits, &parts);
+    UnpackFloat((u32*)&value, &parts);
     /* Zero, NaN and negative values give 0, infinity and values from 2^32 on the largest value. */
     if (IS_ZERO(&parts)) {
         return 0;

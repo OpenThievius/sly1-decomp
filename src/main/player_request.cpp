@@ -61,8 +61,8 @@ void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, con
 
 s32 g_playerBlendDeltaIdsA[2] = {286, 287};
 s32 g_playerBlendDeltaIdsB[2] = {288, 289};
-s32 D_00274FB0[2] = {2, 2};
-s32 D_00274FB8[2] = {48, 64};
+s32 g_sixBlendKeyCounts[2] = {2, 2};
+s32 g_sixBlendKeyOffsets[2] = {offsetof(PlayerBlendItem, timeAtFirstKey), offsetof(PlayerBlendItem, timeAtSecondKey)};
 
 // The player's ring anchors, by object id, each reaching 30 (60 for 0x50), and an unused zero
 // entry: ResolvePlayerTableObjects copies the first PLAYER_RING_ANCHOR_COUNT and finds each object.
@@ -76,7 +76,7 @@ f32 g_requestTurnAwayRamp[4] = { 3.5f, 0.0f, 0.5f, 0.0f };
 f32 g_requestDropVelocity[4] = { 0.0f, 0.0f, -1000.0f, 0.0f };
 f32 g_requestLandingVolumeCurve[4] = { -0.5f, -0.0025f, 0.0f, 0.0f };
 f32 g_requestLandingVolumeRange[2] = { 0.0f, 0.7f };
-f32 D_00275068[1] = { 0 };
+f32 g_hurtLandingSoundPitch = 0.0f;
 float g_hullAngleStep = 0.25f;
 float g_ringSevenPoints[14] = {0.0f, 1.0f, 0.781831503f, 0.623489797f, 0.974927902f, -0.222520933f, 0.433883727f, -0.90096885f, -0.433883727f, -0.90096885f, -0.974927902f, -0.222520933f, -0.781831503f, 0.623489797f};
 float g_ringSeventeenPoints[34] = {1.0f, 0.0f, 0.932472229f, 0.361241668f, 0.739008904f, 0.673695624f, 0.445738345f, 0.895163298f, 0.0922683626f, 0.995734155f, -0.273662984f, 0.961825669f, -0.602634609f, 0.798017204f, -0.850217164f, 0.526432157f, -0.982973099f, 0.183749512f, -0.982973099f, -0.183749512f, -0.850217164f, -0.526432157f, -0.602634609f, -0.798017204f, -0.273662984f, -0.961825669f, 0.0922683626f, -0.995734155f, 0.445738345f, -0.895163298f, 0.739008904f, -0.673695624f, 0.932472229f, -0.361241668f};
@@ -136,33 +136,32 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, RuntimeA
         return;
     }
     items[0].weight = 1.0f;
-    ComputeWrappedDeltas(sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, (s32)&((PlayerBlendItem*)0)->timeAtFirstKey, 2, g_playerBlendDeltaIdsA);
-    ComputeWrappedDeltas(sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, (s32)&((PlayerBlendItem*)0)->timeAtSecondKey, 2, g_playerBlendDeltaIdsB);
+    ComputeWrappedDeltas(sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, offsetof(PlayerBlendItem, timeAtFirstKey), 2, g_playerBlendDeltaIdsA);
+    ComputeWrappedDeltas(sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, offsetof(PlayerBlendItem, timeAtSecondKey), 2, g_playerBlendDeltaIdsB);
     // Each item's motion over its animation, as a velocity, and the midpoint of its two link
     // parts' key positions
     for (i = 0; i < SIX_BLEND_ITEMS; i++) {
         PlayerBlendItem* item = &items[i];
         BlendSlotObject* slotObject = item->anim;
         if (slotObject != 0) {
-            f32 one = 1.0f;
             SlotMover* mover = slotObject->holder->mover;
-            (*mover->vtbl)((PoseSource*)mover, self, 0.0f, one, 0, &startPos, 0);
+            (*mover->vtbl)((PoseSource*)mover, self, 0.0f, 1.0f, 0, &startPos, 0);
             mover = slotObject->holder->mover;
-            (*mover->vtbl)((PoseSource*)mover, self, slotObject->duration, one, 0, &endPos, 0);
+            (*mover->vtbl)((PoseSource*)mover, self, slotObject->duration, 1.0f, 0, &endPos, 0);
             *(Vu0::Vec*)&item->velocity = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->duration));
             Vec4 firstKeyPos;
             mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, (BaseObject*)self->linkPartA)->mover;
-            (*mover->vtbl)((PoseSource*)mover, self->linkPartA, item->timeAtFirstKey, one, 0, &firstKeyPos, 0);
+            (*mover->vtbl)((PoseSource*)mover, self->linkPartA, item->timeAtFirstKey, 1.0f, 0, &firstKeyPos, 0);
             Vec4 secondKeyPos;
             mover = (SlotMover*)FindEntryByObjectId((Animation*)item->anim, (BaseObject*)self->linkPartB)->mover;
-            (*mover->vtbl)((PoseSource*)mover, self->linkPartB, item->timeAtSecondKey, one, 0, &secondKeyPos, 0);
+            (*mover->vtbl)((PoseSource*)mover, self->linkPartB, item->timeAtSecondKey, 1.0f, 0, &secondKeyPos, 0);
             Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
             *(Vu0::Vec*)&item->keyMidpoint = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half);
         }
     }
     // Build the blend: the sources keyed 0x37 to 0x39 keep their curves, 0x3A to 0x3C take the
     // blend's second sequence, all others none
-    BuildCombinedBlendAnimation((TurningCollider*)self, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, 2, D_00274FB8, D_00274FB0, &blend);
+    BuildCombinedBlendAnimation((TurningCollider*)self, sizeof(PlayerBlendItem), SIX_BLEND_ITEMS, (u8*)items, 2, g_sixBlendKeyOffsets, g_sixBlendKeyCounts, &blend);
     for (s32 j = 0; j < blend->trackCount; j++) {
         BlendSourceEntry* entry = &((BlendSourceEntry*)blend->tracks)[j];
         s32 key = entry->key;
@@ -286,7 +285,7 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, R
     Vec4 middleRowPos;
     Vec4 firstRowPos;
     Vec4 lastRowPos;
-    Vec4 hitRatio;
+    f32 hitRatio;
     // Across the columns: where the heading speed lies between the first two items' speeds
     if (items[1].anim == 0) {
         columnWeight = 0.0f;
@@ -325,13 +324,13 @@ void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, R
         lastRowWeight = (secondFraction <? firstFraction);
         InterpolateBlendEntryPosition(self, items, lastRowWeight, columnWeight, 2, 3, &middleRowPos);
         InterpolateBlendEntryPosition(self, items, lastRowWeight, columnWeight, 0, 1, &firstRowPos);
-        if (FindObjectAlongSegment(self, &middleRowPos, &firstRowPos, (f32*)&hitRatio)) {
+        if (FindObjectAlongSegment(self, &middleRowPos, &firstRowPos, &hitRatio)) {
             lastRowWeight = 0.0f;
-            middleRowWeight = 1.0f - hitRatio.x;
+            middleRowWeight = 1.0f - hitRatio;
         } else if (items[4].anim != 0) {
             InterpolateBlendEntryPosition(self, items, lastRowWeight, columnWeight, 4, 5, &lastRowPos);
-            if (FindObjectAlongSegment(self, &firstRowPos, &lastRowPos, (f32*)&hitRatio)) {
-                lastRowWeight = hitRatio.x;
+            if (FindObjectAlongSegment(self, &firstRowPos, &lastRowPos, &hitRatio)) {
+                lastRowWeight = hitRatio;
                 middleRowWeight = 0.0f;
             } else {
                 lastRowWeight = 1.0f;
@@ -362,9 +361,8 @@ void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, Playe
         items[0].weight = 1.0f;
         items[1].weight = 0.0f;
     } else {
-        f32 one = 1.0f;
         items[1].weight = amount;
-        items[0].weight = one - amount;
+        items[0].weight = 1.0f - amount;
     }
     items[2].weight = 0.0f;
     items[4].weight = 0.0f;
@@ -399,8 +397,7 @@ void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, RuntimeAnima
             Vu0::Q(scale) = Vu0::FromFloat(-1.0f / slotObject->duration);
             Vu0::Q(slot->velocity) = Vu0::MulX(Vu0::Q(delta), Vu0::Q(scale));
         } else {
-            // A switch on the slot, not a test of its low bit: retail indexes a jump table
-            // (the `i & 1` form tests the bit instead).
+            // The even slots follow link part A, the odd ones part B
             switch (i) {
             case 0:
             case 2:
@@ -583,12 +580,11 @@ void StepPlayerHurt(Player* self)
         Vu0::Q(negate) = Vu0::FromFloat(-1.0f);
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(negate));
         AddColliderForce(self, &force);
-        f32 zero = 0.0f;
         aim = g_zeroVector;
-        if (self->headingVelocity.z != zero)
+        if (self->headingVelocity.z != 0.0f)
             aim.z = self->velocity.z;
         SteerColliderTowardPosition(self, 0, 0, &aim, g_requestSteerProfile, g_gameClock.dt);
-        if (self->headingVelocity.z != zero) {
+        if (self->headingVelocity.z != 0.0f) {
             force = g_zeroVector;
             force.z = (-self->headingVelocity.z - aim.z) / g_gameClock.dt;
             AddColliderForce(self, &force);
@@ -755,10 +751,10 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     case HIT_KIND_BURN: {
         s32 id;
         if (self->state == PLAYER_STATE_ROLL) {
-            (*(Quad16*)&self->savedVelocity) = (*(Quad16*)&self->savedSpin) = *(const Quad16*)&g_zeroVector;
+            self->savedVelocity = self->savedSpin = g_zeroVector;
         } else {
-            (*(Quad16*)&self->savedVelocity) = (*(Quad16*)&self->velocity);
-            (*(Quad16*)&self->savedSpin) = (*(Quad16*)&self->angularVelocity);
+            self->savedVelocity = self->velocity;
+            self->savedSpin = self->angularVelocity;
         }
         self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
         self->desc02()->setSpin(self, (Vec4*)&g_zeroVector);
@@ -850,8 +846,7 @@ void ContinueAfterPlayerKnockback(Player* self)
         } else if (loudest < volume) {
             volume = loudest;
         }
-        f32 zero = 0.0f;
-        StartSoundEffect(HURT_SOUND_LAND, 0, 0, 0, zero, zero, volume, D_00275068[0], zero, 0, 0);
+        StartSoundEffect(HURT_SOUND_LAND, 0, 0, 0, 0.0f, 0.0f, volume, g_hurtLandingSoundPitch, 0.0f, 0, 0);
     }
 }
 
@@ -925,18 +920,13 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
             return 0;
         case PLAYER_STATE_AIR:
             // The automatic leaps (PLAYER_SUBSTATE_LEAP_TO_TARGET up to the context sub-states);
-            // the other air sub-states as below. Nested tests: the && form reorders them.
+            // the other air sub-states as below
             if (self->subState < PLAYER_SUBSTATE_CONTEXT_IDLE) {
                 if (!(self->subState < PLAYER_SUBSTATE_LEAP_TO_TARGET)) return 1;
             }
         case PLAYER_STATE_WALK_EIGHT_WAY:
         default: {
-            // A result variable, not two returns: it keeps retail's saved register (s0).
-            s32 result = 0;
-            if (self->state == PLAYER_STATE_SCRIPTED || IsPadSelectFlagHeld((World*)self->world) != 0) {
-                result = 1;
-            }
-            return result;
+            return self->state == PLAYER_STATE_SCRIPTED || IsPadSelectFlagHeld((World*)self->world) != 0;
         }
         case PLAYER_STATE_SWING:
         case PLAYER_STATE_CLIMB:
@@ -977,12 +967,6 @@ s32 CompareSortedTargets(RingEntry* a, RingEntry* b) { if (a->angle < b->angle) 
 // sorted by angle about it, the hull (a Graham scan against the z axis), the points where the
 // hull crosses the centre's x, the angles about the centre, the gaps filled every g_hullAngleStep
 // radians, then the strip drawn once per texture with two rows of the three.
-// `count - 1` is written at each use and never kept in a variable: the first sort's count and the
-// gap loop's start are then two redundant occurrences of one expression, PRE gives them one
-// reaching register, and its second life (beside count << 5 in s2) is what puts the first in s3.
-// `base` is declared apart from its value: two more insns before GCSE, whose table then has
-// retail's 323 buckets and numbers the four hoisted addresses in retail's spill-slot order
-// (docs/toolchain/gcse.md, "One reaching register for every occurrence").
 void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, RingAnchor* anchors, RingParams* params, DeferredRequest* request)
 {
     RingEntry entries[256];
@@ -1162,8 +1146,8 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
                 *(Vu0::Vec*)&point = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::ScalarAtValue(params->rows[row].lift));
                 UnprojectCameraPoint(g_camera, (f32*)&point, &point);
                 SetVertexTexCoord(&batch, (U64P*)texCoord);
-                Rgba4 edgeNormal = *(Rgba4*)&params->rows[row].color;
-                SetVertexColor(&batch, &edgeNormal);
+                Rgba4 color = *(Rgba4*)&params->rows[row].color;
+                SetVertexColor(&batch, &color);
                 SetVertexPosition(&batch, (Vec3*)&point);
                 AddVertex(&batch, 0);
             }

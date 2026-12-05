@@ -11,8 +11,6 @@
 // Tests what the current step still waits for; see the US definition.
 s32 TestStepWaitConditions(StepSequence* self)
 {
-    // The masks are unsigned (~(u32)): retail clears the bits with a 32-bit mask built by
-    // lui/ori, which a signed ~ (li -3) does not give.
     s32 flags = self->waitFlags;
     if (flags & STEP_WAIT_LEFT_PORTRAIT) {
         SequenceStep* nextStep = NextStep(self);
@@ -69,10 +67,8 @@ s32 TestStepWaitConditions(StepSequence* self)
             break;
         case STEP_KEY_VAULT_OPENED:
         {
-            // The vault bit read through a local of its own, unsigned: read in place, or signed,
-            // GCC builds the test differently.
-            LevelRecord* level = g_currentLevel;
-            u32 vaultBit = level->bits & LEVEL_FLAG_VAULT;
+            // Whether the level's vault has been opened.
+            u32 vaultBit = g_currentLevel->bits & LEVEL_FLAG_VAULT;
             done = vaultBit != 0;
         }
             break;

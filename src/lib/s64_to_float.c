@@ -4,9 +4,6 @@
  * (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's code. */
 #include "common.h"
 
-typedef long long s64_t;
-typedef unsigned long long u64_t;
-
 /* The magnitudes a double holds exactly: below 2^53. */
 #define S64_EXACT_IN_DOUBLE 0x1FFFFFFFFFFFFFLL
 /* The 11 low bits a double drops from a larger value, and the sticky bit just above them. */
@@ -17,11 +14,11 @@ typedef unsigned long long u64_t;
  * its 11 low bits in the double, so when any of them is set it first sets the sticky bit above
  * them, keeping the double step and the final narrowing from rounding twice. The double is
  * built from the high word times 2^32 (two steps of 65536) plus the unsigned low word. */
-f32 ConvertS64ToFloat(s64_t value)
+f32 ConvertS64ToFloat(s64 value)
 {
     double result;
 
-    if ((u64_t)(value + S64_EXACT_IN_DOUBLE) > (u64_t)(2 * S64_EXACT_IN_DOUBLE)) {
+    if ((u64)(value + S64_EXACT_IN_DOUBLE) > (u64)(2 * S64_EXACT_IN_DOUBLE)) {
         if ((s32)value & S64_DROPPED_BITS)
             value |= S64_STICKY_BIT;
     }

@@ -3,28 +3,25 @@
 // PAL: the arc's fields and the Binocucom screen's state 0x310 further on, and the screen 234.3 rows
 // high where US has 246.4 (the unprojection's vertical scale).
 
-#define PAL_ARC_PIXEL_Y_SCALE 0.00426793983f    // 2 / 468.6
+#define PAL_SCREEN_TO_PROJECTION_Y 0.00426794f  // 2 / 468.6
 
-// US ArcDrawRequest and ArcQueueRequest, holding PAL's arc.
+// US ArcDrawRequest, holding PAL's arc.
 struct PalArcDrawRequest {
-    u8 pad00[0x60];
-    PalHeldItemSparkle* arc;    // 0x60
-};
-
-struct PalArcQueueRequest {
-    void (*fn)(PalArcDrawRequest* request); // 0x00
-    s32 f04;                // 0x04
-    s32 count;              // 0x08
+    void (*draw)(PalArcDrawRequest* request); // 0x00
+    f32 depth;              // 0x04: 0, the arc's packets are not sorted
+    s32 group;              // 0x08
     u8 pad0C[0x60 - 0x0C];
     PalHeldItemSparkle* arc; // 0x60
     u8 pad64[0x80 - 0x64];
 };
 
+typedef char check_PalArcDrawRequest[sizeof(PalArcDrawRequest) == 0x80 ? 1 : -1];
+
 void DrawArcOutlinePacket(PalArcDrawRequest* request);
 void DrawArcTickPacket(PalArcDrawRequest* request);
 
-// Clears a queue request, through an inline as in US.
-static inline void ClearArcQueueRequest(PalArcQueueRequest* request)
+// Clears a request before it is filled in.
+static inline void ClearArcDrawRequest(PalArcDrawRequest* request)
 {
     FillMemory(request, 0, sizeof(*request));
 }
@@ -72,10 +69,10 @@ void QueueArcDraw(PalHeldItemSparkle* self)
     // The held object's place in the arc's box, unprojected at its depth
     {
         ArcHeld* held = (ArcHeld*)self->current;
-        f32 screenX = ((1.0f - held->u) * self->x + held->u * (self->x + self->w)) * ARC_PIXEL_X_SCALE - 1.0f;
-        f32 screenY = 1.0f - ((1.0f - held->v) * self->y + held->v * (self->y + self->h)) * PAL_ARC_PIXEL_Y_SCALE;
+        f32 screenX = ((1.0f - held->u) * self->x + held->u * (self->x + self->w)) * SCREEN_TO_PROJECTION_X - 1.0f;
+        f32 screenY = 1.0f - ((1.0f - held->v) * self->y + held->v * (self->y + self->h)) * PAL_SCREEN_TO_PROJECTION_Y;
         Vu0::Q(screen) = Vu0::FromFloats(screenX, screenY, held->depth);
-        UnprojectCameraPoint(g_camera, (f32*)&screen, &world);
+        UnprojectCameraPoint(g_camera, &screen.x, &world);
     }
     // Turn it toward a point beside the camera (moved by the arc's stick in a conversation, by the
     // square of the stick for a fine touch near the centre), or place it in the special object's frame
@@ -105,15 +102,15 @@ void QueueArcDraw(PalHeldItemSparkle* self)
             BuildMatrixFromRotationAndTranslation(&world, &basis, (Mat4A*)&place);
             // Its sprite at the aim point plus the held object's offset turned into the camera's frame
             Vec4 pos;
-            Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(*(Mat3*)&g_camera->rotation, Vu0::Q(((ArcHeld*)self->current)->offset)));
+            Vu0::Q(pos) = Vu0::Add(Vu0::Q(aim), Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(((ArcHeld*)self->current)->offset)));
             ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
             break;
         }
         case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
             PlacedObject* special = (PlacedObject*)self->special;
             Vec4 pos;
-            // No special object: nothing to place it by, so nothing is drawn. The goto joins the
-            // zoom restore retail re-tests (a return here drops that test)
+            // No special object: nothing to place it by, so nothing is drawn (the camera's zoom
+            // still goes back)
             if (special == 0) {
                 goto done;
             }
@@ -127,10 +124,10 @@ void QueueArcDraw(PalHeldItemSparkle* self)
     // Queue the outline packet, draw the held object (its flag lifted for the draw), then queue
     // the tick packet
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        PalArcQueueRequest request;
-        ClearArcQueueRequest(&request);
-        request.count = 2;
-        request.fn = DrawArcOutlinePacket;
+        PalArcDrawRequest request;
+        ClearArcDrawRequest(&request);
+        request.group = ARC_DRAW_GROUP;
+        request.draw = DrawArcOutlinePacket;
         request.arc = self;
         QueueDeferredRequest((DeferredRequest*)&request);
     }
@@ -139,10 +136,10 @@ void QueueArcDraw(PalHeldItemSparkle* self)
     ((ArcHeld*)self->current)->desc02()->applyTransform((ArcHeld*)self->current, g_camera, &place);
     ((ArcHeld*)self->current)->flags |= PLACED_FLAG_HIDDEN;
     if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        PalArcQueueRequest request;
-        ClearArcQueueRequest(&request);
-        request.count = 2;
-        request.fn = DrawArcTickPacket;
+        PalArcDrawRequest request;
+        ClearArcDrawRequest(&request);
+        request.group = ARC_DRAW_GROUP;
+        request.draw = DrawArcTickPacket;
         request.arc = self;
         QueueDeferredRequest((DeferredRequest*)&request);
     }

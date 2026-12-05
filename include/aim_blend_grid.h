@@ -21,9 +21,13 @@ struct SlotObject;
 typedef void (*SlotObjectFn)(SlotObject* n);
 struct SlotObject { SlotObjectFn* vtbl; };
 
-struct AimPlaneNode { u8* a; u8* b; u8* c; };
-struct AimPlaneEdge { u8* a; u8* b; };
-struct GridRecord { s32 id; u8 pos[96]; };
+// A node of the grid's plane tree: the mesh face whose plane splits space, and the child nodes
+// behind and in front of it (0 where that side ends in a leaf cell, AimPlaneEdge).
+struct AimPlaneNode { u8* face; AimPlaneNode* behind; AimPlaneNode* front; };
+// The leaf cells a node's two sides end in, when they have no child node.
+struct AimPlaneEdge { u8* behindCell; u8* frontCell; };
+// A grid point's record: its id and its 24 slot weights (ComputeGridBlendWeights).
+struct GridRecord { s32 id; f32 weights[24]; };
 
 // A track of an animation (Animation::tracks, 0x1C bytes each, trackCount of them) as
 // FindEntryByObjectId gives it: the target's id, the position curve, whose first method moves a
@@ -62,11 +66,11 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
 #define AIM_BLEND_SLOT_COUNT 24
 
 struct GridBlendSlot {
-    u8 pad0[4];
+    f32 weight;                 // 0x00: the slot's blend weight
     SlotObject* object;         // 0x04: the object named by the id
     u8 pad8[4];
     s32 id;                 // 0x0C: the id read from the stream
-    u8 pad10[0x10];
+    u8 timePairs[0x10];     // 0x10: the slot clip's marker time pairs (ComputeWrappedDeltas)
 };
 
 struct AimBlendGrid : BaseObject {
@@ -77,7 +81,7 @@ struct AimBlendGrid : BaseObject {
     u8 pad44[0x48 - 0x44];
     s32 resolution;         // 0x48: grid size, read from the stream
     u8 pad4C[0x50 - 0x4C];
-    s32 f50;                // 0x50
+    s32 started;            // 0x50: 1 once StartAimBlendGrid has run
     f32 blendX;             // 0x54
     f32 blendY;             // 0x58
     f32 blendZ;             // 0x5C
@@ -90,11 +94,11 @@ struct AimBlendGrid : BaseObject {
     f32 secondBlendZ;       // 0x8C
     Quad16 originPoint;     // 0x90
     CollisionMesh mesh;     // 0xA0: the grid's points (vertCount, verts at 0xA8) and faces (0xB0), as read by ReadMeshFromStream
-    GridRecord* pointRecords; // 0xC4: fA4 records of 100 bytes
+    GridRecord* pointRecords; // 0xC4: one per mesh point
     s32 cellCount;          // 0xC8
-    u8* cells;              // 0xCC: fC8 records of 16 bytes
+    u8* cells;              // 0xCC: cellCount records of 16 bytes
     s32 nodeCount;          // 0xD0
-    s32 fD4;                // 0xD4
+    s32 loadedNodeCount;    // 0xD4: nodeCount as loaded
     AimPlaneNode* nodes;    // 0xD8
     AimPlaneEdge* leaves;   // 0xDC
     f32 fE0;                // 0xE0

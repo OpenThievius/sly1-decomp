@@ -11,7 +11,7 @@
 
 #include "base_object.h"
 
-struct Stream8E;  // the level stream (ReadBufferedU16, ReadBufferedFloat)
+struct BufferedStream;
 
 // A point: x and the negated y from the stream, w 1.
 struct TrianglePoint { f32 x; f32 y; f32 z; f32 w; };
@@ -49,6 +49,6 @@ typedef char check_TriangleList[sizeof(TriangleList) == 0x0C ? 1 : -1];
 
 // The methods (config/us/classes.tsv); a slot's function takes its class's object.
 void InitColoredTriangles(ColoredTriangleSet* self);                       // 0x8E slot 0
-void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* stream);     // 0x8E slot 10
+void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* stream); // 0x8E slot 10
 
 #endif

@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
+// The child group (class 0x3B): an object that, once hit, touched or told to, waits for its blast
+// time and blows: it pushes away or knocks back the colliders around it, sets off the other groups
+// it reaches, announces the blast with its sound and scatters its member debris.
 #include "common.h"
 #include "game_clock.h"
 #include "hit_kind.h"
@@ -80,20 +83,18 @@ enum ChildGroupPoseMode {
 #define CHILD_GROUP_DEFAULT_SOUND_INNER 300.0f
 #define CHILD_GROUP_DEFAULT_SOUND_VOLUME 1.0f
 
-// The file's .data, in retail's order: class 0x3B's set-up values, then the constants of its
-// assembly functions.
-ChildGroupQuad g_childGroupMassRange = { 0x42480000, 0x459C4000, 0, 0 };
-ChildGroupQuad g_childGroupScatterCurve = { 0x43FA0000, 0x3FE66666, 0, 0 };
-ChildGroupQuad g_childGroupSpreadCurve = { 0x3F000000, 0x3E4CCCCD, 0, 0 };
-ChildValueRange g_childGroupScatterRange = { 0x44160000, 0x44AF0000 };
-ChildValueRange g_childGroupSpreadRange = { 0x41A00000, 0x42480000 };
+// The file's .data: class 0x3B's set-up values, then the constants of its blast.
+ValueRange g_childGroupMassRange __attribute__((aligned(16))) = { 50.0f, 5000.0f };
+ChildGroupCurve g_childGroupScatterCurve = { { 500.0f, 1.8f, 0.0f }, 0.0f };
+ChildGroupCurve g_childGroupSpreadCurve = { { 0.5f, 0.2f, 0.0f }, 0.0f };
+ValueRange g_childGroupScatterRange = { 600.0f, 1400.0f };
+ValueRange g_childGroupSpreadRange = { 20.0f, 50.0f };
 f32 g_childGroupKnockbackSpeed = 600.0f;
 f32 g_childGroupKnockbackLift = 800.0f;
-// The two polynomials the knockback evaluates (TimePolynomial), aligned to 16 as the object's own
-// polynomials at 0x5D0 and 0x5F0 are (ChildGroupQuad): retail has the 8 bytes of zeros that alignment
-// leaves after the knockback's upward weight, g_childGroupKnockbackLift.
-f32 g_childGroupApproachCurve[4] __attribute__((aligned(16))) = { 1.0f, -1.0f, 0.0f, 0.0f };
-f32 g_childGroupDistanceCurve[4] __attribute__((aligned(16))) = { 2.0f, -1.5f, 0.0f, 0.0f };
+// The two curves the push evaluates: of an object's speed away from the blast, and of its distance
+// from it.
+ChildGroupCurve g_childGroupApproachCurve = { { 1.0f, -1.0f, 0.0f }, 0.0f };
+ChildGroupCurve g_childGroupDistanceCurve = { { 2.0f, -1.5f, 0.0f }, 0.0f };
 
 // Slot 0, the constructor body of a child group: no blast due, blast radius 200 for both other
 // objects and the player, any contact sets it off, push strength 800, objects up to 5000 heavy
@@ -106,13 +107,13 @@ void InitChildGroupObject(ChildGroupObject* self)
     self->blastRadius = 200.0f;
     self->playerBlastRadius = 200.0f;
     self->contactMode = CHILD_GROUP_CONTACT_ANY;
-    self->massRange = *(ChildValueRange*)&g_childGroupMassRange;
+    self->massRange = g_childGroupMassRange;
     self->pushStrength = 800.0f;
     self->maxMass = 5000.0f;
-    self->speedCurve = *(ChildGroupQuad*)&g_childGroupScatterCurve;
-    self->speedRange = *(ChildValueRange*)&g_childGroupScatterRange;
-    self->spinCurve = *(ChildGroupQuad*)&g_childGroupSpreadCurve;
-    self->spinRange = *(ChildValueRange*)&g_childGroupSpreadRange;
+    self->speedCurve = g_childGroupScatterCurve;
+    self->speedRange = g_childGroupScatterRange;
+    self->spinCurve = g_childGroupSpreadCurve;
+    self->spinRange = g_childGroupSpreadRange;
     self->announceBlast = 1;
     self->selectable = 1;
     self->hitKind = HIT_KIND_KNOCKBACK;
@@ -190,8 +191,6 @@ void HandleChildGroupNotification(ChildGroupObject* self, s32 kind, ObjectMessag
 // when it tracks aim spots, records those it passed into.
 void UpdateChildGroupObject(ChildGroupObject* self, f32 dt)
 {
-    // The speed test is stored as a 0 or 1 first: retail computes the flag and then branches on
-    // it (testing the comparison directly branches on the FPU condition).
     s32 slow;
     if (self->blastTime <= g_gameTime || (slow = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) < self->settleSpeed)) {
         ApplyChildGroupRepulsion(self);
@@ -251,7 +250,7 @@ void RefreshChildGroupObjectContacts(ChildGroupObject* self)
         u128 point = Vu0::Q(span.q[0]);
         Vu0::Q(entry->point) = point;
         u128 normal = Vu0::Q(span.q[2]);
-        Vu0::StoreX(*(u32*)&entry->depth, Vu0::Dot(point, normal));
+        Vu0::StoreX(entry->depth, Vu0::Dot(point, normal));
         Vu0::Q(entry->normal) = normal;
         if (self->entryCount >= CHILD_GROUP_MAX_AIM_HITS) {
             return;
@@ -319,7 +318,7 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
     }
     case CHILD_GROUP_CONTACT_ANY:
         if (FindNearestSpanObject(0, &self->previousPos, &self->worldPos, 1, &side->obj, &span) != 0) {
-            pos = *(Vec4*)&span.q[0];
+            Vu0::Q(pos) = Vu0::Q(span.q[0]);
         }
         break;
     default:
@@ -351,9 +350,7 @@ s32 HandleChildGroupObjectEvent(ChildGroupObject* self, ObjectEvent* ev)
     return handled;
 }
 
-// The product of the turn and the object's matrix into the pose at +0x620: the matrix's rows read by
-// index, each result stored to its vector local and to the matrix local, the last in the other
-// order, then the matrix written through the object.
+// The product of the turn and the object's matrix, row by row, into the pose at +0x620.
 static inline void MulPoseRows(ChildGroupObject* self, const Mat3& turn, const Mat3& matrix)
 {
     const u128* rows = (const u128*)&matrix;
@@ -417,10 +414,6 @@ void StartChildGroupDelay(ChildGroupObject* self, f32 delta)
 // 0x3D) group's own velocity instead), by g_childGroupKnockbackSpeed along it and
 // g_childGroupKnockbackLift upward, constrained by the object's parent anchor, through the
 // object's slot 36; Sly is knocked back.
-// The unit vector is stored through a pointer as a structure, and the first weight is read as
-// the float itself: a scalar at a fixed address does not wait for a structure store at a
-// varying one, so sched2 loads the weight in the store's shadow and no argument move takes
-// the slot (docs/toolchain/sched1.md, "A store in each arm leaves the join block to sched2").
 void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other)
 {
     Vec4 away;
@@ -528,10 +521,10 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
             Vu0::Q(offset) = Vu0::Q(dir);
             dir.z += CHILD_GROUP_PUSH_LIFT;
             Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
-            f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange((ValueRange*)&self->massRange, collider->mass) / *(f32*)&self->massRange.a);
-            f32 approachScale = g_unitRange.Limit(((TimePolynomial*)g_childGroupApproachCurve)->Eval(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
+            f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange(&self->massRange, collider->mass) / self->massRange.lo);
+            f32 approachScale = g_unitRange.Limit(g_childGroupApproachCurve.poly.Eval(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
             f32 gap = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset))) - (collider->sphereRadius + self->outerRadius);
-            f32 distanceScale = g_unitRange.Limit(((TimePolynomial*)g_childGroupDistanceCurve)->Eval((gap >? 0.0f) / self->blastRadius));
+            f32 distanceScale = g_unitRange.Limit(g_childGroupDistanceCurve.poly.Eval((gap >? 0.0f) / self->blastRadius));
             f32 impulse = self->pushStrength * massScale * approachScale * distanceScale;
             Vu0::Q(push) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(impulse));
             ConstrainColliderVector(collider, &collider->linearAnchor, &push, &push, 0);
@@ -564,7 +557,7 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     Vec4 at;
     {
         PlacedObject* frame;
-        if (self->linkRecord != 0 && ((u32)self->linkRecord->flags & LINK_FOLLOW_POSITION) != 0)
+        if (self->linkRecord != 0 && (self->linkRecord->flags & LINK_FOLLOW_POSITION) != 0)
             frame = (PlacedObject*)self->linkRecord->followed;
         else
             frame = (PlacedObject*)self->parent;
@@ -597,8 +590,8 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     // timed state 1, and launched from the group at a random speed (mostly forward, in the
     // group's frame) and spin, both set by the blast radius through the group's curves.
     if (self->memberCount > 0) {
-        f32 launchSpeed = ((ValueRange*)&self->speedRange)->Limit(((TimePolynomial*)&self->speedCurve)->Eval(self->blastRadius));
-        f32 launchSpin = ((ValueRange*)&self->spinRange)->Limit(((TimePolynomial*)&self->spinCurve)->Eval(self->blastRadius));
+        f32 launchSpeed = self->speedRange.Limit(self->speedCurve.poly.Eval(self->blastRadius));
+        f32 launchSpin = self->spinRange.Limit(self->spinCurve.poly.Eval(self->blastRadius));
         for (s32 j = 0; j < self->memberCount; j++) {
             Collider* member = self->members[j];
             if (IsObjectAttached(member))

@@ -116,7 +116,7 @@ f32 g_upwardBoostCurve[4] = { 682.0f, 0.5f, 0.0f, 0.0f };
 f32 g_upwardBoostRange[4] = { -F32_MAX, 682.0f, 0.0f, 0.0f };
 f32 g_upwardBoostUnitSlopeCurve[4] = { 682.0f, 1.0f, 0.0f, 0.0f };
 f32 g_upwardBoostUnitSlopeRange[2] = { -F32_MAX, 682.0f };
-// size: list head of three words, link offset at +8 (0x50)
+// The point objects ControlPlayerInAir searches for leap targets, linked through TargetFindingPoint::link.
 ObjectList g_pointObjects = {0};
 
 // The markers of the Dive Collection animation (Player::markerAnim) that StepPlayerInAir and
@@ -321,7 +321,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
         Vec4 bestAim;
         Vec4 land;
         Vec4 bestLand;
-        ListFrame frame;                // the list walks' frame: retail leaves its 16 bytes at 0x50 untouched
+        ListFrame frame;
         ListedCollisionPart* bestPart = 0;
         TargetFindingPoint* bestPoint = 0;
         f32 bestCost = LEAP_MAX_COST;
@@ -340,8 +340,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
                 continue;
             }
             // Keep it only when Sly's motion relative to the part over the look-ahead passes within
-            // 100 of it (25 while still rising). The closest-approach test is repeated for the point
-            // objects below: a shared inline helper (own locals or the caller's) moves the frame.
+            // 100 of it (25 while still rising).
             Vec4 relPos;
             Vec4 relVel;
             Vec4 relEnd;
@@ -367,7 +366,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             Vec4 vel;
             Vec4 relPos;
             Vec4 relVel;
-            Vec4 unusedDir;                 // a local the original declared and never used: retail leaves its 16-byte slot at 0xA0 untouched
+            Vec4 unusedDir;
             Vec4 relEnd;
             f32 segmentParam;
             f32 distance;
@@ -479,7 +478,7 @@ s32 ComputeLedgeEdgeOffset(void* unused, Collider* collider, MeshEdgePair* edge,
     return 1;
 }
 
-// The stack frame of TestProbeSegmentsAgainstColliders: the probe's frame and one segment's spans.
+// The scratch space of TestProbeSegmentsAgainstColliders: the probe's frame and one segment's spans.
 struct ProbeScratch {
     Quad16 direction;   // 0x00: the probe's forward axis, then its two perpendiculars
     Vec4 side[2];       // 0x10
@@ -543,7 +542,7 @@ struct EdgeGroup {
 
 #define LEDGE_VERTEX_EDGE_MAX 0x40  // the most edges gathered around a contact's vertex
 
-// The stack frame of ComputeLedgeOffsetForContact: the edges around a vertex, or one edge's ledge
+// The scratch space of ComputeLedgeOffsetForContact: the edges around a vertex, or one edge's ledge
 // offset and the span its test gives.
 union LedgeScratch {
     MeshEdgePair* vertexEdges[LEDGE_VERTEX_EDGE_MAX];
@@ -747,10 +746,7 @@ template <class T> struct NextInList {
     }
 };
 
-// vec made unit length, or fallback when vec is shorter than 0.0001, over vector values (as
-// effect_spawner.cpp's): this function's search loop leaves cse2 a jump to change, so jump.c runs
-// again after it and would turn the u128 NormalizeOr's arms into a preset of the fallback
-// (docs/toolchain/conditional-moves.md); the copies of the vector values keep the arms.
+// vec made unit length, or fallback when vec is shorter than 0.0001, over vector values.
 static inline Vu0::Vec NormalizedOr(Vu0::Vec vec, Vu0::Vec fallback)
 {
     u128 len = Vu0::Length(vec.q);
@@ -790,8 +786,6 @@ void SendDiveLandingEvents(Player* self)
     band[0] = self->groundContactPoint.z + g_diveLandingHeightBand[0];
     band[1] = self->groundContactPoint.z + g_diveLandingHeightBand[1];
     // Aim spots in range (a wider one for coins) within the height band of the landing.
-    // Each skip jumps to the step at the loop's end: a for loop with continue, a break out of the
-    // ancestor walk tested after it, and nested ifs all give retail's code 8 bytes longer.
     BeginListWalkFromFrame::Of(&frame, &g_aimSpotList.list);
     spot = NextInList<AimSpot>::Of(&frame);
     while (spot != 0) {
@@ -899,10 +893,6 @@ static inline Vu0::Vec ContactNormalFrom(Player* body, BodyContact* contact)
 // least-squares push of the contact normals against straight down (the Gram matrix of the normals,
 // the dots with down, the bounded solve), summed from down; true when the contacts cancel most of
 // the pull down (the sum's z above -0.1). He is then tossed to a safe place.
-// Each dot is stored with Vu0::StoreX: the qmfc2 is then a reload, in v0, and reload hands its
-// registers out in turn (allocate_reload_reg starts after the last one it gave), so the copy of
-// the spilled down vector after the solve takes v1 (docs/toolchain/reloads-and-stores.md,
-// "A reload where ours had a pseudo").
 s32 IsPlayerStuckInAir(Player* self)
 {
     Vec4 push;
@@ -991,10 +981,7 @@ static inline void RetargetPlayerLeap(Player* player, const Vec4& targetPos, con
 
 // The update of PLAYER_STATE_AIR: the facing, the stick's tap-or-hold phases that decide whether
 // the air steering keeps its direction, a ledge to grab, being stuck, and each sub-state's landing
-// or arrival at its leap target (each frame, after StepPlayerInAir). Each leap state reads the game
-// clock through a pointer of its own, formed before the leap record is loaded, as retail's order
-// shows; LAUNCHED's test is written with named values so that cross-jumping merges it into
-// JUMP_ATTACK's compare.
+// or arrival at its leap target (each frame, after StepPlayerInAir).
 void UpdatePlayerInAir(Player* self)
 {
     Vec4 ledgeOffset;
@@ -1279,10 +1266,7 @@ static inline f32 MaxF(f32 first, f32 second) { return first >? second; }
 
 // The jump's launch velocity: the current one with an upward speed by the jump kind (fixed
 // speeds scaled by gravity, or the speed that reaches the apex height above the ground), never
-// below the current one. The state test with two equal arms is retail's: its dead `li v1,3` and
-// `lw v0,0x2220` are what reorg leaves of a compare with 3 once the arms' repeated stores are
-// deleted, and its join is why velocity->z is read again from memory for the max
-// (docs/TOOLCHAIN.md, CSE).
+// below the current one.
 void ComputePlayerJumpVelocity(Player* self, Vec4* velocity)
 {
     f32 speedZ;
@@ -1351,7 +1335,7 @@ void ComputeUpwardBoostVelocityUnitSlope(PlacedObject* self, Vec4* velocity)
 // Sets the link offset of the global point object list (TargetFindingPoint::link).
 void SetPointObjectListLinkOffset(void)
 {
-    SetListLinkOffset(&g_pointObjects, 0x50);  // TargetFindingPoint::link (the toolchain headers have no offsetof)
+    SetListLinkOffset(&g_pointObjects, offsetof(TargetFindingPoint, link));
 }
 
 // Empties the global point object list.

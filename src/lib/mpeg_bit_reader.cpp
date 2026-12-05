@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // The MPEG library's bit reader over a ring buffer, from 0x2115C0 to 0x2117D0, built whole
-// (config/us/files.tsv): its set-up (InitBitReader), the peek at the next bits
-// (PeekBits), the advance that refills the 64-bit window a byte at a time, wrapping at the
-// buffer's end (AdvanceBits), the read of n bits and of one bit (ReadBits,
-// ReadBit), the skip of whole bytes (SkipBytes) and the position a number of bits
-// ahead (GetPositionAhead). The demultiplexer (src/lib/mpeg_demultiplexer.cpp) is its only user; it reads
-// no IPU register and has no data. Both edges are chosen: the MPEG library's DMA code before it
-// never calls it and the IPU library's transfers after it start at 0x2117D0, but no data or
-// padding decides either edge. Written for this project from
-// retail's code.
+// (config/us/files.tsv): its set-up (InitBitReader), the peek at the next bits (PeekBits), the
+// advance that refills the 64-bit window a byte at a time, wrapping at the buffer's end
+// (AdvanceBits), the read of n bits and of one bit (ReadBits, ReadBit), the skip of whole bytes
+// (SkipBytes) and the position a number of bits ahead (GetPositionAhead). The demultiplexer
+// (src/lib/mpeg_demultiplexer.cpp) is its only user; it reads no IPU register and has no data.
+// Both edges are chosen: the MPEG library's DMA code before it never calls it and the IPU
+// library's transfers after it start at 0x2117D0, but no data or padding decides either edge.
+// Written for this project from retail's code.
 #include "common.h"
 #include "mpeg_bit_reader.h"
 
@@ -33,11 +32,8 @@ s32 PeekBits(BitReader* self, s32 bitCount)
     return self->window >> (64 - bitCount);
 }
 
-// Consumes bitCount bits and refills the window; returns the new count of consumed bits
-// (retail leaves it in $v0; no caller reads it). The loop tests a local copy of the loaded count, and the byte is read into its own local: with
-// the return, these are insns gcse still sees and later passes delete, and they give its
-// expression table the 21 buckets whose order gives bitCount's widening its register before the
-// consumed count's (docs/TOOLCHAIN.md, "Sony's compiler: the same bucket order").
+// Consumes bitCount bits and refills the window; returns the new count of consumed bits (no
+// caller reads it).
 u64 AdvanceBits(BitReader* self, s32 bitCount)
 {
     // Drop the consumed bits, then load whole bytes below the loaded ones while a byte still fits

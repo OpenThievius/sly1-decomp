@@ -54,9 +54,8 @@ static inline s32 TrianglePrim(s32 prim, u8 gsAlpha)
     return (s8)gsAlpha >= 0 ? prim | GS_PRIM_BLEND : prim | GS_PRIM_ANTIALIAS;
 }
 
-// Built at startup: the compiler's initialiser and constructor for this file are ConstructTriangleGroupColors
-// and ConstructTriangleGroupColorsAtStartup (config/us/generated.tsv).
-// The colour of a group of triangles, made by the file's static initialiser.
+// The colour of a group of triangles; the file's static initialiser (ConstructTriangleGroupColors,
+// ConstructTriangleGroupColorsAtStartup) builds the two below.
 struct TriangleGroupColor {
     u8 r, g, b, a;
     TriangleGroupColor(u8 r_, u8 g_, u8 b_, u8 a_) : r(r_), g(g_), b(b_), a(a_) {}
@@ -93,7 +92,7 @@ void InitColoredTriangles(ColoredTriangleSet* self)
 // Reads a coloured triangle set from a stream: its property records, its points (x, negated y, w =
 // 1), the bounds, and five lists of triangles as point indexes, each list's colour taken from the
 // animated record 0x48E plus the list number (halved), or grey when there is none.
-void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* reader)
+void LoadColoredTriangles(ColoredTriangleSet* self, BufferedStream* reader)
 {
     s32 i;
     s32 listIndex;
@@ -102,18 +101,18 @@ void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* reader)
 
     ReadPropertyRecords(self, reader);
     // The points, flipped to screen y, and the bounds.
-    self->pointCount = ReadBufferedU16((BufferedStream*)reader);
+    self->pointCount = ReadBufferedU16(reader);
     self->points = (TrianglePoint*)AllocateZeroedFrontMemory(self->pointCount * sizeof(TrianglePoint));
     for (i = 0; i < self->pointCount; i++) {
-        self->points[i].x = ReadBufferedFloat((BufferedStream*)reader);
-        self->points[i].y = -ReadBufferedFloat((BufferedStream*)reader);
+        self->points[i].x = ReadBufferedFloat(reader);
+        self->points[i].y = -ReadBufferedFloat(reader);
         self->points[i].w = 1.0f;
     }
-    self->minX = ReadBufferedFloat((BufferedStream*)reader);
-    self->minY = ReadBufferedFloat((BufferedStream*)reader);
+    self->minX = ReadBufferedFloat(reader);
+    self->minY = ReadBufferedFloat(reader);
     self->minW = 1.0f;
-    self->maxX = ReadBufferedFloat((BufferedStream*)reader);
-    self->maxY = ReadBufferedFloat((BufferedStream*)reader);
+    self->maxX = ReadBufferedFloat(reader);
+    self->maxY = ReadBufferedFloat(reader);
     self->width = self->maxX - self->minX;
     self->maxW = 1.0f;
     // Five lists of triangles, each with its colour from the animated record (halved to GS
@@ -131,13 +130,13 @@ void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* reader)
             *(u32*)&grey = TRIANGLE_COLOR_GREY;
             list->col = grey;
         }
-        list->count = ReadBufferedU16((BufferedStream*)reader);
+        list->count = ReadBufferedU16(reader);
         list->triangles = (TriangleIndices*)AllocateFrontMemory(list->count * sizeof(TriangleIndices));
         for (j = 0; j < list->count; j++) {
             TriangleIndices* triangle = &list->triangles[j];
-            triangle->a = ReadBufferedU16((BufferedStream*)reader);
-            triangle->b = ReadBufferedU16((BufferedStream*)reader);
-            triangle->c = ReadBufferedU16((BufferedStream*)reader);
+            triangle->a = ReadBufferedU16(reader);
+            triangle->b = ReadBufferedU16(reader);
+            triangle->c = ReadBufferedU16(reader);
         }
     }
 }
@@ -148,8 +147,6 @@ void LoadColoredTriangles(ColoredTriangleSet* self, Stream8E* reader)
 void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 scale, f32 alpha)
 {
     f32 matrix[16];
-    TriangleColor color;
-    Quad128Floats point, projected;
     s32 group;
     BuildUniformScaleAboutPoint(0, matrix, scale);
     matrix[12] = screenX;
@@ -161,21 +158,21 @@ void DrawTriangleGroups(ColoredTriangleSet* self, f32 screenX, f32 screenY, f32 
     for (group = 4; group > 0; group--) {
         TriangleList* list = &self->lists[group];
         if (list->count > 0) {
+            TriangleColor color;
+            s32 i;
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
-            color = *(TriangleColor*)((u32)(group - 3) < 2 ? &g_triangleGroupGrey : &g_triangleGroupBlue);
+            color = *(TriangleColor*)(group == 3 || group == 4 ? &g_triangleGroupGrey : &g_triangleGroupBlue);
             color.c[3] = (u8)(s32)((f32)color.c[3] * alpha);
             AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)&color);
             BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, color.c[3]), 1, GIF_REG_XYZF2);
-            {
-                s32 i;
-                for (i = 0; i < list->count; i++) {
-                    u32* corner = (u32*)((u8*)list->triangles + i * sizeof(TriangleIndices));
-                    s32 j;
-                    for (j = 2; j >= 0; j--) {
-                        point.v = *(Quad128*)&self->points[*corner++];
-                        projected.v = TransformVector4(matrix, point.v);
-                        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.f[0]), ScreenToGs::Y(projected.f[1]), 0, 0);
-                    }
+            for (i = 0; i < list->count; i++) {
+                u32* corner = (u32*)&list->triangles[i];
+                s32 j;
+                for (j = 2; j >= 0; j--) {
+                    Quad128Floats point, projected;
+                    point.v = *(Quad128*)&self->points[*corner++];
+                    projected.v = TransformVector4(matrix, point.v);
+                    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.f[0]), ScreenToGs::Y(projected.f[1]), 0, 0);
                 }
             }
         }

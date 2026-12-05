@@ -1,9 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The checked natural logarithm of a float: the kernel's result, or a singularity at zero or a
- * domain error below it reported through the error hook. One of the math library's files, each
- * its own object in retail (config/us/files.tsv). C, built by the Linux cc1 of 2.9-ee-991111-01
- * (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's code. */
+ * domain error below it reported through the error hook. One of the math library's files. */
 #include "libm.h"
+#include "math_constants.h"
 
 f32 LogarithmKernel(f32 x);
 
@@ -22,9 +21,9 @@ f32 Logarithm(f32 x)
     /* Mode 0 answers the largest negative float, the others -infinity */
     error.errorCode = 0;
     error.function = "logf";
-    error.firstArg = error.secondArg = (double)x;
+    error.firstArg = error.secondArg = x;
     if (g_mathErrorMode == 0) {
-        error.result = -3.40282346638528859812e+38; /* -FLT_MAX */
+        error.result = -F32_MAX;
     } else {
         error.result = -g_mathInfinity;
     }

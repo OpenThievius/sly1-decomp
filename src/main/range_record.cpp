@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
+// Range records (include/range_record.h): a slab of space between an inner and an outer distance
+// along a direction, drawn with the range microprogram over the parts of the colliders it crosses;
+// its bounds, its owner slots on draw parts and its VIF packet. The file ends with two methods of
+// the path-curve object.
 #include "common.h"
 #include "asm_functions.h"
 #include "fpu.h"
@@ -87,7 +91,7 @@ static inline s32 IsRangeLinkInCameraArea(u32 linkMask, u32 areaMask)
     return visible;
 }
 
-// The file's .data, in retail's order.
+// The depth the range microprogram clips at, this far in front of the slab's near depth.
 f32 g_rangeRecordClipMargin = 50.0f;
 
 ASM_FUNC(func_001B1AC8);
@@ -198,9 +202,7 @@ void StoreRangeRecordFar(RangeRecord* self, f32 range)
     InvalidateRangeRecordPacket(self);
 }
 
-// Two floats within 1e-4 of each other, as an inline function of its own: retail sets the
-// tolerance again before each of a vector's three tests, where the constant written at each call
-// is shared by CSE in one saved register (SetRangeRecordPosition, SetRangeRecordDirection).
+// Two floats within RANGE_RECORD_EPSILON of each other (one component of a position or direction).
 static inline s32 IsNearlyEqual(f32 a, f32 b)
 {
     return AreFloatsNearlyEqual(a, b, RANGE_RECORD_EPSILON);
@@ -333,7 +335,7 @@ void UpdateRangeRecord(RangeRecord* self, f32 dt)
                             slot->count = 0;
                         }
                         if ((u32)slot->count >= RANGE_SLOT_MAX_OWNERS) {
-                            goto done; // a full slot ends the update: a return or an inline helper that returns 0 adds code
+                            goto done; // a full slot ends the update
                         }
                         slot->owners[slot->count] = self;
                         slot->count++;
@@ -388,12 +390,11 @@ void BuildRangeRecordPacket(RangeRecord* self)
                 // The box: x and y scaled by the range into 0..1 around the centre, every depth
                 eye = self->origin;
                 InitIdentityMatrix((Mat4*)&projection);
-                f32 half = 0.5f;
-                f32 scale = half / self->nearRange;
+                f32 scale = 0.5f / self->nearRange;
                 projection.m[0][0] = scale;
                 projection.m[1][1] = scale;
-                projection.m[3][0] = half;
-                projection.m[3][1] = half;
+                projection.m[3][0] = 0.5f;
+                projection.m[3][1] = 0.5f;
                 uniforms->nearZ = -F32_MAX;
                 uniforms->farZ = F32_MAX;
                 uniforms->clipZ = self->innerDistance - g_rangeRecordClipMargin;
@@ -437,11 +438,8 @@ void QueueRangeRecordPacket(RangeRecord* self)
                 }
             }
             // A DMA REFS tag: the packet's quadwords, read from the record's block.
-            PacketWriter* vif = &g_vifPacketWriter;
-            u64 address = (u64)(u32)self->packetBlock << 32;
-            u64 tag = (u64)(s64)(self->packetQuads | DMA_TAG_REFS) | address;
-            *(u64*)vif->cur = tag;
-            vif->cur = vif->cur + 0x10;
+            *(u64*)g_vifPacketWriter.cur = (u64)(s64)(self->packetQuads | DMA_TAG_REFS) | (u64)(u32)self->packetBlock << 32;
+            g_vifPacketWriter.cur += 16;
         }
     }
 }
@@ -452,7 +450,7 @@ ASM_FUNC(func_001B26F8);
 // center of the given radius; *outCount gets how many.
 void CollectRangeRecordsInReach(World* self, void* center, s32 max, s32* outCount, RangeRecord** out, f32 radius)
 {
-    ListFrame frame; // unused, but retail's stack frame has room for it
+    ListFrame frame;
     s32 count = 0;
     RangeRecord* node;
     for (node = (RangeRecord*)self->rangeRecords.head; node != 0; node = node->next) {

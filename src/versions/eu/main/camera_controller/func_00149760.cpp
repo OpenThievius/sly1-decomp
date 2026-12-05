@@ -83,31 +83,31 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         }
         if ((D_00270518 != 1 && (mustZoomOut || (zoom < self->zoomFraction && (self->zoomSpeed < 0.0f || 0.025f < self->zoomFraction - zoom))))
             || (self->zoomFraction < zoom && (0.0f < self->zoomSpeed || 0.035f < zoom - self->zoomFraction))) {
-            void* profile;
+            RampProfile* profile;
             RampProfile scaled;
             if (!mustZoomOut) {
                 // Up to four times faster the further off the zoom is.
                 f32 gap = __builtin_fabsf(zoom - self->zoomFraction);
                 f32 speedUp[2] = { 1.0f, 4.0f };
                 f32 rampScale = (1.0f - gap) * speedUp[0] + gap * speedUp[1];
-                scaled = *(RampProfile*)g_cameraZoomRampFar;
+                scaled = g_cameraZoomRampFar;
                 scaled.maxAccel *= rampScale;
                 scaled.maxSpeed *= rampScale;
                 scaled.endSpeed *= rampScale;
                 profile = &scaled;
             } else {
-                profile = g_cameraZoomRampNear;
+                profile = &g_cameraZoomRampNear;
             }
             self->zoomFraction = ApproachValueClampingVelocity(self->zoomFraction, self->zoomSpeed, zoom, dt, profile, &self->zoomSpeed);
         } else {
-            self->zoomSpeed = ApproachValueWithRamp(self->zoomSpeed, 0.0f, dt, (RampProfile*)g_cameraZoomSpeedDecayRamp, 0);
+            self->zoomSpeed = ApproachValueWithRamp(self->zoomSpeed, 0.0f, dt, &g_cameraZoomSpeedDecayRamp, 0);
             self->zoomFraction = ClampFloat(self->zoomFraction + self->zoomSpeed * dt, 0.0f, 1.0f);
         }
         break;
     }
-    // Mode 3: ease toward the fixed zoom fraction D_002704F8.
+    // Mode 3: ease toward the fixed zoom fraction g_cameraLookAtZoomFraction.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, D_002704F8, dt, (RampProfile*)g_cameraZoomFractionRamp, 0), 0.0f, 1.0f);
+        f32 fraction = ClampFloat(ApproachValueWithRamp(self->zoomFraction, g_cameraLookAtZoomFraction, dt, &g_cameraZoomFractionRamp, 0), 0.0f, 1.0f);
         f32 previous = self->zoomFraction;
         self->zoomFraction = fraction;
         self->zoomSpeed = (fraction - previous) / dt;
@@ -168,12 +168,11 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             || (mode == TARGET_CAMERA_MODE_KEEP_IN_VIEW && (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) == 0)) {
             pitchPush = -pitchPush;
         }
-        f32 zero = 0.0f;
-        if (pitchPush * self->pitchSpeed <= zero) {
-            self->pitchSpeed = zero;
+        if (pitchPush * self->pitchSpeed <= 0.0f) {
+            self->pitchSpeed = 0.0f;
         }
-        self->yawSpeed = ApproachValueWithRamp(self->yawSpeed, zero, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, 0);
-        self->pitchSpeed = ApproachValueWithRamp(self->pitchSpeed, zero, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, 0);
+        self->yawSpeed = ApproachValueWithRamp(self->yawSpeed, 0.0f, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, 0);
+        self->pitchSpeed = ApproachValueWithRamp(self->pitchSpeed, 0.0f, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, 0);
         self->yawSpeed = ClampToMagnitude(self->yawSpeed + yawPush * dt, speedCap * 0.9f);
         self->pitchSpeed = ClampToMagnitude(self->pitchSpeed + pitchPush * dt, speedCap * 0.8f);
         self->yaw = WrapAngle(self->yaw + self->yawSpeed * dt);
@@ -243,9 +242,9 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         eye = GetTargetCameraControllerEyePoint(self);
         break;
     }
-    // Mode 3: look at the object D_002704F4 from the far side of the target.
+    // Mode 3: look at g_cameraLookAtObject from the far side of the target.
     case TARGET_CAMERA_MODE_LOOK_AT: {
-        PlacedObject* obj = (PlacedObject*)D_002704F4;
+        PlacedObject* obj = g_cameraLookAtObject;
         if (obj != 0) {
             Vec4 toObject;
             Vu0::Q(toObject) = Normalized(Vu0::Sub(Vu0::Vec::Of(obj->worldPos), Vu0::Vec::Of(target))).q;
@@ -269,7 +268,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         } else {
             s = (((PalHeldItemSparkle*)&g_rightArcElement)->fade == 1) ? (PalHeldItemSparkle*)&g_rightArcElement : 0;
         }
-        PlacedObject* obj = (PlacedObject*)D_002704F4;
+        PlacedObject* obj = g_cameraLookAtObject;
         if (obj == 0 && s != 0) {
             obj = (PlacedObject*)s->special;
         }
@@ -277,8 +276,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             return;
         }
         Quad16 pos = *(Quad16*)&obj->worldPos;
-        // the arc's target, a caption speaker: class 0x66 by its colour at 0x2D0 and walker at
-        // 0x334 (pooled_object.cpp's CaptionSpeaker) [inference]
+        // The arc's target is a caption speaker (pooled_object.cpp's CaptionSpeaker)
         f32 sy = ((IdLinkedObject*)s->target)->closeUpScreenY * 2.0f - 1.0f;
         f32 sx = ((IdLinkedObject*)s->target)->closeUpScreenX * 2.0f - 1.0f;
         f32 reach = ((IdLinkedObject*)s->target)->closeUpDistance * 0.22222222f;
@@ -313,7 +311,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         Mat3 rot;
         Mat3 yawPitch;
         MulRotationThenCopy(&yawPitch, yawMatrix, pitchMatrix);
-        MulRotationThenCopyVia((Mat3*)cam->rotation, rot, yawPitch, rollMatrix);
+        MulRotationThenCopyVia(&cam->rotationMatrix, rot, yawPitch, rollMatrix);
         UpdateCameraMatrices(cam);
         *(Quad16*)cam->lookFocus = pos;
         return;

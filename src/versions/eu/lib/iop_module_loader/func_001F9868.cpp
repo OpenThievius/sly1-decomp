@@ -12,11 +12,10 @@ s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* out
         return MODULE_LOADER_ERROR_VERSION;
     }
     // The name (cut to 0xFB characters) and the arguments (the first 0xFC bytes when larger),
-    // in the shared request buffer. Retail addresses the buffer from the name field back by its
-    // 8-byte header; writing every store through &g_moduleLoaderBuffer gives other registers.
+    // in the shared request buffer.
     ModuleBlob* nameField = &g_moduleLoaderBuffer.name;
     CopyStringBounded((char*)nameField, (const char*)name, MODULE_LOADER_BLOB_SIZE);
-    ModuleLoadBuffer* request = (ModuleLoadBuffer*)((u8*)nameField - 8);
+    ModuleLoadBuffer* request = (ModuleLoadBuffer*)((u8*)nameField - offsetof(ModuleLoadBuffer, name));
     request->name.b[MODULE_LOADER_BLOB_SIZE - 1] = 0;
     if (args != 0) {
         if (size > MODULE_LOADER_BLOB_SIZE) {

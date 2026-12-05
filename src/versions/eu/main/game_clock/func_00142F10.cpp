@@ -37,12 +37,9 @@ void AdvanceGameClock(GameClock* self)
         self->step = gameStep;
     }
     // Advance the game time and the elapsed time, keeping the previous step.
-    f32 newTime = self->time + gameStep;
-    f32 previousDt = self->dt;
-    f32 newElapsed = self->elapsed + self->step;
-    self->time = newTime;
-    self->previousDt = previousDt;
+    self->time += gameStep;
+    self->previousDt = self->dt;
     self->dt = gameStep;
-    self->elapsed = newElapsed;
+    self->elapsed += self->step;
     self->lastTick = now;
 }

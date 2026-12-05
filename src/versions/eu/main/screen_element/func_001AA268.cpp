@@ -5,10 +5,9 @@
 extern Font* D_eu_0026358C;
 void SetupScreenElementText(PalScreenElement* self)
 {
-    Font* defaultFont = D_eu_0026358C;
-    u32 noTint = TEXT_COLOR_NO_TINT;
-    self->font = defaultFont;
+    u32 color = TEXT_COLOR_NO_TINT;
+    self->font = D_eu_0026358C;
     self->scale = 1.0f;
-    self->color = noTint;
+    self->color = color;
     self->text[0] = 0;
 }

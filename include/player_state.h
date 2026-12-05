@@ -49,7 +49,7 @@ enum PlayerSubState {
     PLAYER_SUBSTATE_CONTEXT_IDLE = 16,
     PLAYER_SUBSTATE_CONTEXT_SNEAK = 17,     // moving along a curve or around a point
     PLAYER_SUBSTATE_CONTEXT_SNEAK_18 = 18,  // 18 and 19: pushing at an open end of a target curve, by the end and the sneak's
-    PLAYER_SUBSTATE_CONTEXT_SNEAK_19 = 19,  // way (ControlPlayerOnTarget); SetPlayerState gives each a sneak clip (Player::fB28/fC38, fB2C/fC3C)
+    PLAYER_SUBSTATE_CONTEXT_SNEAK_19 = 19,  // way (ControlPlayerOnTarget); SetPlayerState gives each a sneak clip (Player::sneakAnim18, sneakAnim19 and the reversed pair)
     PLAYER_SUBSTATE_CONTEXT_MOVE = 20,      // moving in a barrel, invisible or on a rail
     PLAYER_SUBSTATE_CONTEXT_ENTER = 21,     // turning into place
     // PLAYER_STATE_CLIMB

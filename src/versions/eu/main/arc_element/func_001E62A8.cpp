@@ -35,7 +35,6 @@ void WriteArcOutlineVertices(PalHeldItemSparkle* self, PacketWriter* packet, s32
             for (i = range[0]; i < range[1]; i++) {
                 SparklePoint* point = &self->pts[i];
                 pointX = centerX + point->nextX * PAL_ARC_RADIUS;
-                // the edge converted again for each row: reusing gsEdgeX changes retail's code
                 s32 rowEdgeX = PalScreenToGs::X(edgeX);
                 gsY = PalScreenToGs::Y(centerY + point->nextY * PAL_ARC_RADIUS);
                 AddGifXyzfEntry(packet, rowEdgeX, gsY, depth, 0);

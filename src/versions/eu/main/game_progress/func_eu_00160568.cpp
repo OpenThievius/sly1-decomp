@@ -14,7 +14,7 @@ extern s32 D_eu_00263710;
 void SelectLanguageFromSystem(s32 key)
 {
     PalSystemLanguageCodes t = D_eu_0024CB00;
-    for (u32 i = 0; i < 5; i++) {
+    for (u32 i = 0; i < PAL_LANGUAGE_COUNT; i++) {
         if (key == t.codes[D_eu_002636D8[i]]) {
             D_eu_00263710 = i;
             break;

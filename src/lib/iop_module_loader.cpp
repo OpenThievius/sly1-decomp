@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
 // An object of the kernel library from 0x1F9690 to 0x1F9AD8, built whole (config/us/files.tsv):
 // a client of an IOP service over the command channel (0x80000006). BindModuleLoader binds the
-// client g_moduleLoaderClient once (g_moduleLoaderBound, -1 until then) and keeps the service's version word in
-// g_moduleLoaderVersion; IsModuleLoaderMismatched tells whether that word, the library's own ("2430", the end of
-// D_00276970) and the string "...." D_002771D0 points to differ; ForgetModuleLoader forgets the
-// binding. SendModuleLoadRequest sends a request: a name of up to 0xFB characters and up to 0xFC bytes
-// of data in the buffer g_moduleLoaderBuffer, and returns the reply's size and its word; LoadIopModuleFile
-// sends one with the command 0.
+// client g_moduleLoaderClient once (g_moduleLoaderBound, -1 until then) and keeps the service's
+// version word in g_moduleLoaderVersion; IsModuleLoaderMismatched tells whether that word, the
+// library's own ("2430", the end of g_kernelLibraryId) and the string "...."
+// g_moduleLoaderAnyVersion points to differ; ForgetModuleLoader forgets the binding.
+// SendModuleLoadRequest sends a request: a name of up to 0xFB characters and up to 0xFC bytes of
+// data in the buffer g_moduleLoaderBuffer, and returns the reply's size and its word;
+// LoadIopModuleFile sends one with the command 0.
 #include "common.h"
 #include "asm_functions.h"
 #include "remote_call_client.h"
@@ -29,13 +30,13 @@ struct __attribute__((packed)) UnalignedWord { u32 v; };
 #define MODULE_LOADER_ERROR_CALL -0x10001
 #define MODULE_LOADER_ERROR_VERSION -0x10004
 
-extern char D_00276970[16];
+extern char g_kernelLibraryId[16];
 
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 s32 g_moduleLoaderBound = -1;
-const char* D_002771D0 = "....";
+const char* g_moduleLoaderAnyVersion = "....";
 // A string no code reads.
 extern const char D_0024EB88[] = "all";
 
@@ -48,15 +49,13 @@ static s32 g_moduleLoaderVersion;
 s32 BindModuleLoader(void)
 {
     s32 delay;
-    RemoteCallClient* client;
 
     if (g_moduleLoaderBound < 0) {
         for (;;) {
-            client = &g_moduleLoaderClient;
-            if (BindRemoteService(client, MODULE_LOADER_SERVICE_ID, 0) < 0) {
+            if (BindRemoteService(&g_moduleLoaderClient, MODULE_LOADER_SERVICE_ID, 0) < 0) {
                 return -1;
             }
-            if (client->server != 0) {
+            if (g_moduleLoaderClient.server != 0) {
                 g_moduleLoaderBound = 0;
                 // Ask for the service's version word.
                 if (CallRemoteService(&g_moduleLoaderClient, MODULE_LOADER_CMD_VERSION, 0, 0, 0, &g_moduleLoaderBuffer, 4, 0, 0) < 0) {
@@ -73,14 +72,14 @@ s32 BindModuleLoader(void)
 }
 
 // Tells whether g_moduleLoaderVersion, the library's own version (the end of its identification
-// string D_00276970) and the string D_002771D0 points to all differ.
+// string g_kernelLibraryId) and the string g_moduleLoaderAnyVersion points to all differ.
 s32 IsModuleLoaderMismatched(void)
 {
     s32 result = 0;
-    void* libraryVersion = &D_00276970[12];
+    void* libraryVersion = &g_kernelLibraryId[12];
     if (CompareMemory(&g_moduleLoaderVersion, libraryVersion, 4) != 0) {
-        if (CompareMemory(&g_moduleLoaderVersion, D_002771D0, 4) != 0) {
-            result = CompareMemory(libraryVersion, D_002771D0, 4) != 0;
+        if (CompareMemory(&g_moduleLoaderVersion, g_moduleLoaderAnyVersion, 4) != 0) {
+            result = CompareMemory(libraryVersion, g_moduleLoaderAnyVersion, 4) != 0;
         }
     }
     return result;
@@ -107,11 +106,10 @@ s32 SendModuleLoadRequest(ModuleBlob* name, s32 size, ModuleBlob* args, s32* out
         return MODULE_LOADER_ERROR_VERSION;
     }
     // The name (cut to 0xFB characters) and the arguments (the first 0xFC bytes when larger),
-    // in the shared request buffer. Retail addresses the buffer from the name field back by its
-    // 8-byte header; writing every store through &g_moduleLoaderBuffer gives other registers.
+    // in the shared request buffer.
     ModuleBlob* nameField = &g_moduleLoaderBuffer.name;
     CopyStringBounded((char*)nameField, (const char*)name, MODULE_LOADER_BLOB_SIZE);
-    ModuleLoadBuffer* request = (ModuleLoadBuffer*)((u8*)nameField - 8);
+    ModuleLoadBuffer* request = (ModuleLoadBuffer*)((u8*)nameField - offsetof(ModuleLoadBuffer, name));
     request->name.b[MODULE_LOADER_BLOB_SIZE - 1] = 0;
     if (args != 0) {
         if (size > MODULE_LOADER_BLOB_SIZE) {

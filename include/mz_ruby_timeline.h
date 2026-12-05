@@ -17,16 +17,18 @@ struct TimelineEntry {
     s32 value;              // 0x0C: a MzRubyNote for a note, the event's value for a script event
 };
 
+struct MzRubyBoss;
+
 // 0x90: InitMzRubyTimeline allocates its 0xC00-byte table of entries, StartMzRubyTimeline finds
 // Mz. Ruby (class 0x13) in the level.
 struct MzRubyTimeline : BaseObject {
     s32 entryCount;         // 0x34
-    void* entries;          // 0x38: entryCount TimelineEntry records (0xC00 bytes)
+    TimelineEntry* entries; // 0x38: entryCount entries (0xC00 bytes)
     s32 nextEntry;          // 0x3C: the next entry due (RunDueMzRubyTimelineEntries)
-    PlacedObject* boss;     // 0x40: Mz. Ruby
+    MzRubyBoss* boss;       // 0x40: Mz. Ruby
     s32 barOffset;          // 0x44: her bar when the timeline (re)started, added to an entry's bar
 
-    TimelineEntry* Cur() { return &((TimelineEntry*)entries)[nextEntry]; }
+    TimelineEntry* Cur() { return &entries[nextEntry]; }
 };
 
 typedef char check_MzRubyTimeline[sizeof(MzRubyTimeline) == 0x48 ? 1 : -1];

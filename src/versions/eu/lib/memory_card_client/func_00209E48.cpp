@@ -2,8 +2,7 @@
 // PAL copies the name with its own copy of CopyStringBounded (func_001F7738, the same bytes), placed elsewhere
 s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 openFlags, s32 entryCount, void* entries)
 {
-    s32 status = TrySemaphore(g_cardSemaphore);
-    if (status < 0) {
+    if (TrySemaphore(g_cardSemaphore) < 0) {
         return CARD_ERROR_BUSY;
     }
     RemoteCallClient* client = &g_cardClient;

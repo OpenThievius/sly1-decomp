@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// PAL's copy of LoadWorld (US LoadWorld, src/main/world.cpp): it also reads the text table
-// (LoadTextTable) after SkipBufferedBlocks and the 14 entries of D_eu_0027EEA0 after the staged
-// bank, and finds the map screen's current page at 0x570 (US 0x260).
+#include "pal_screen_element.h"
+// PAL's LoadWorld (US LoadWorld, src/main/world.cpp): it also reads the text table
+// (LoadTextTable) after SkipBufferedBlocks and the 14 key records of D_eu_0027EEA0 after the
+// staged bank, and finds the map screen's current page in PAL's layout (PalWarpPageList).
 extern const char* D_eu_0027EEA0[];
-void LoadTextTable(void* a0);
-struct MapScreen_eu { u8 pad0[0x570]; WarpPage* current; };
+void LoadTextTable(void* stream);
 
 void LoadWorld(World* self, BufferedStream* stream)
 {
     Rgba4 clearColor;
-    ListFrame unusedFrame;   // retail reserves the stack room of a second list frame
+    ListFrame unusedFrame;
     ListFrame frame;
     s32 i;
     // 1. Script state and the stream's header
@@ -69,8 +69,7 @@ void LoadWorld(World* self, BufferedStream* stream)
         }
     }
     RunQueuedCalls(self);
-    // Start every object, walking under a list frame so that the list may change meanwhile (the
-    // frame is written out: a ColliderListWalker in its own scope gives other code)
+    // Start every object, walking under a list frame so that the list may change meanwhile
     ObjectList* list = &self->rootObjects;
     frame.list = list;
     frame.offset = list->offset;
@@ -90,7 +89,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     // 7. and 8. The assist level, the element stack, the camera and the world's sounds
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
-    if (((MapScreen_eu*)&g_mapScreenList)->current == 0 && g_saveData->episodeIndex != 0) {
+    if (((PalWarpPageList*)&g_mapScreenList)->current == 0 && g_saveData->episodeIndex != 0) {
         AllocateZeroedFrontMemory(0x80000);  // 512 KiB, zeroed, for the level's use [inference]
     }
     UpdateCameraLocation(g_camera);

@@ -17,9 +17,9 @@
 struct Quad4;           // a quadword (shapes.h)
 
 struct RenderFrame {
-    u8 pad00[0x04];
+    u32 gsPacketSize;       // 0x00: the GS packet's quadwords (SubmitRenderFrame, CloseDrawBuffer)
     u8* bufA;               // 0x04: render_frame.cpp (g_renderFrames), InitRenderFrames, RunRenderThread
-    u8 pad08[0x0C - 0x08];
+    u32 vifPacketSize;      // 0x08: the VIF packet's quadwords (SubmitRenderFrame, WriteGsFinishPacket)
     u8* bufB;               // 0x0C: render_frame.cpp, InitRenderFrames, RunRenderThread
     union {
         u8* frameData;      // 0x10: render_frame.cpp, InitRenderFrames

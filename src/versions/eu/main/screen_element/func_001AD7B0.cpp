@@ -5,7 +5,6 @@
 // (func_eu_001374E0).
 extern f32 D_eu_00262B68;
 extern char D_eu_0024E350[];
-extern u8 D_eu_00263590[];
 void DrawScreenElementText(PalScreenElement* self);
 f32 WrapAngle(f32 x);
 extern "C" f32 Cosine(f32 x);
@@ -37,6 +36,6 @@ void DrawHintGlyphElement(PalHintGlyphElement* self)
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
     SetTextLayoutVerticalPlacement(&layout, 0);
-    DrawFontString(font, D_eu_0024E350, &layout, 0, (PacketWriter*)D_eu_00263590);
+    DrawFontString(font, D_eu_0024E350, &layout, 0, &g_gsPacketWriter);
     PopFontScale(font);
 }

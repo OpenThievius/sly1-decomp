@@ -7,13 +7,14 @@
 #define PAIRED_OBJECT_H
 
 #include "collider.h"
+#include "sound_state_object.h"
 
-struct SoundStateObject;  // the attachment (sound_state_object.h)
+struct PairController;  // pair_controller.h
 
 struct PairedObject : Collider {
     s32 state;      // 0x550: -1 at set-up (InitPairedObject); SetPairedState sets it
     f32 stateTime;  // 0x554: the time of the last state change (SetPairedState)
-    void* controller; // 0x558: the object SetPairedState hands to the state's functions
+    PairController* controller; // 0x558: the pair controller it belongs to; SetPairedState hands it to the state's functions
     void* partner;  // 0x55C: an object (HandlePairedHit tells its slot 31 when it is hit)
     SoundStateObject* attachment; // 0x560
     f32 maxSpeed;   // 0x564: the fastest it steers (SteerPairedObjectWithinArea)
@@ -38,7 +39,7 @@ struct PairedObject : Collider {
                             //        is the object HandlePairedHit sends a message to
     union {
         PairedObject* nextActive;  // 0x5B0: the link of the controller's active list
-        u8 blob5B0[8];             // 0x5B0: kept across slot 9 (CopyPairedObject)
+        PackedWord8 keptBytes;     // 0x5B0: kept across slot 9 (CopyPairedObject)
     };
     u8 pad5B8[0x5C0 - 0x5B8];
 };

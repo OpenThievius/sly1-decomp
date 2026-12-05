@@ -12,10 +12,10 @@ PalTextReader* InitTextReaderFromTextTable(PalTextReader* self, s32 id, Font* fo
     self->start = (u8*)GetTextTableEntry(id);
     self->defaultFont = font;
     self->plain = plain;
-    *(u32*)&self->inlineFontColor = 0xFF808080;
-    *(u32*)&self->defaultColor = 0xFF808080;
-    *(u32*)&self->baseColor = 0xFF808080;
-    *(u32*)&self->color = 0xFF808080;
+    *(u32*)&self->inlineFontColor = TEXT_READER_START_COLOR;
+    *(u32*)&self->defaultColor = TEXT_READER_START_COLOR;
+    *(u32*)&self->baseColor = TEXT_READER_START_COLOR;
+    *(u32*)&self->color = TEXT_READER_START_COLOR;
     RewindTextReader(self);
     return self;
 }

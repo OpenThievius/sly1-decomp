@@ -50,17 +50,17 @@ void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
     // the previous one's next
     f32 step = 1.0f / PAL_ARC_POINT_COUNT;
     s32 i = 0;
-    u32 dim = 0x30000000;
-    s32 special = SCREEN_ELEMENT_LEFT_ARC;
+    u32 darkColor = 0x30000000;
+    s32 leftArc = SCREEN_ELEMENT_LEFT_ARC;
     ArcPointStep* view;
     for (view = (ArcPointStep*)(self->pts - 1); i < PAL_ARC_POINT_COUNT; i++) {
         f32 t = (f32)i * step;
         f32 y = t + t - 1.0f;
         view->y = y;
         view->x = sign * Fpu::Sqrt(1.0f - y * y);
-        view->colorA = view->colorB = (i & 1) ? dim : 0x30808080;
+        view->colorA = view->colorB = (i & 1) ? darkColor : 0x30808080;
         view->level = view->target = 0.0f;
-        if (self->index == special) {
+        if (self->index == leftArc) {
             view->rateA = RandomFloatInRange(0.6f, 0.8f);
             view->rateB = RandomFloatInRange(0.4f, 0.6f);
             view->rateC = RandomFloatInRange(0.05f, 0.2f);
@@ -73,7 +73,7 @@ void InitArcPoints(PalHeldItemSparkle* self, s32 kind)
             view->previousNextY = view->y;
             view->previousNextX = view->x;
         }
-        // address arithmetic: one SparklePoint on, as US does
+        // On to the next point
         view = (ArcPointStep*)((u8*)view + sizeof(SparklePoint));
     }
     // The last point leads to the bottom of the circle

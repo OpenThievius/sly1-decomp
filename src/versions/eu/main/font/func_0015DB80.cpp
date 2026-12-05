@@ -10,8 +10,7 @@ void RewindTextReader(PalTextReader* self)
         self->cur = self->start;
     }
     self->font = self->defaultFont;
-    // the packed word copies, as in US
-    *(U32P*)&self->baseColor = *(U32P*)&self->defaultColor;
-    *(U32P*)&self->color = *(U32P*)&self->baseColor;
+    self->baseColor = self->defaultColor;
+    self->color = self->baseColor;
     self->fontChanged = 0;
 }

@@ -14,34 +14,34 @@ f32 RoundDown(f32 x)
     s32 bits, exponent, fractionMask;
 
     FLOAT_TO_BITS(bits, x);
-    exponent = ((bits >> 23) & 0xff) - 0x7f;
+    exponent = ((bits >> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_FIELD_MAX) - FLOAT_EXPONENT_BIAS;
 
-    if (exponent < 0x17) {
+    if (exponent < FLOAT_MANTISSA_BITS) {
         /* |x| under 1: 0 for a positive x, -1 for a negative one (the addition raises inexact) */
         if (exponent < 0) {
             if (g_tenTo30 + x > 0.0f) {
                 if (bits >= 0) {
                     bits = 0;
-                } else if ((bits & 0x7fffffff) != 0) {
-                    bits = 0xbf800000;
+                } else if ((bits & FLOAT_ABS_MASK) != 0) {
+                    bits = FLOAT_MINUS_ONE_BITS;
                 }
             }
         } else {
             /* Clear the fraction bits, after stepping a negative value one unit away from zero */
-            fractionMask = 0x7fffff >> exponent;
+            fractionMask = FLOAT_MANTISSA_MASK >> exponent;
             if ((bits & fractionMask) == 0) {
                 return x;
             }
             if (g_tenTo30 + x > 0.0f) {
                 if (bits < 0) {
-                    bits += 0x800000 >> exponent;
+                    bits += FLOAT_MIN_NORMAL_BITS >> exponent;
                 }
                 bits &= ~fractionMask;
             }
         }
     } else {
         /* No fraction bits: unchanged, a NaN or infinity as x + x */
-        if (exponent == 0x80) {
+        if (exponent == FLOAT_EXPONENT_FIELD_MAX - FLOAT_EXPONENT_BIAS) {
             return x + x;
         }
         return x;

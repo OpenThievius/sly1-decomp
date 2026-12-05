@@ -4,8 +4,7 @@
 // captions are larger, so the coin counter's rate, onDone and doneArg are at 0x57C, 0x584 and
 // 0x588 (US 0x26C, 0x274, 0x278).
 
-// The rate as a byte-packed field: the first store to it is unaligned in retail, as in US
-// (CaptionBoxView).
+// The rate as a byte-packed field, as US's CaptionBoxView.
 struct __attribute__((packed)) PalCounterCaptionPacked {
     u8 pad0[0x57C];
     f32 rate;               // 0x57C

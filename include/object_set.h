@@ -15,7 +15,7 @@
 struct ObjectSet : Collider {
     f32 reachBonus;         // 0x550: added to the active collider's reach (UpdateObjectSet)
     s32 activated;          // 0x554: slot 0 (InitObjectSet) sets 1; GetObjectSetActivationState (slot 72) tests it
-    s32 f558;               // 0x558: StartObjectSet (slot 16) sets 1 when a kept object answers
+    s32 hasScreenFadeMember; // 0x558: StartObjectSet (slot 16) sets 1 when a member's animation has a screen fade
     s32 keyCount;           // 0x55C: how many ids follow; AddObjectSetKey appends at keys[keyCount++]
     s32 keys[4];            // 0x560: the ids PostLoadObjectSet (slot 15) looks up in the world
     s32 foundCount;         // 0x570: how many objects were found
@@ -23,8 +23,8 @@ struct ObjectSet : Collider {
                             //        a message's key with each)
     void* memberGroup;      // 0x584: the fifth found object (slot 74 sends it a message); its
                             //        address is the record LoadObjectSet loads (FindOrBuildMemberGroup)
-    s32 marks588[4];        // 0x588: HandleObjectSetNotification (slot 13) marks the found objects it was told of
-    s32 done598;            // 0x598: set with it
+    s32 memberAnimationEnded[4]; // 0x588: HandleObjectSetNotification (slot 13) marks the members whose animation ended
+    s32 playerAnimationEnded; // 0x598: set when the player's state animation player ended
     s32 contactLatched;     // 0x59C: LatchObjectSetContact (slot 60)
 };
 

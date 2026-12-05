@@ -4,9 +4,9 @@
 // update and drawing of the 37 screen elements (InstallScreenElements ... InitScreenElement), whose objects
 // it defines. Its .rodata is the FLT_MAX literal of InitObjectPool (0x24CBC4); its .data
 // (0x26C3E0 to 0x274398) is the per-element placement table g_elementPlaces, then the 37 screen
-// objects, uninitialised (zero, filled at run time by InstallScreenElements), which GCC puts at the end
-// of the file's .data in definition order. Its name is ours, after its first and largest family,
-// the object pool.
+// objects, uninitialised (zero, filled at run time by InstallScreenElements), at the end of the
+// file's .data in definition order. Its name is ours, after its first and largest family, the
+// object pool.
 #include "common.h"
 #include "class_id.h"
 #include "player_state.h"
@@ -70,50 +70,46 @@
 #define OBJECT_POOL_MAX_REACH 20000.0f      // the default upper clamp of a shot's reach
 #define OBJECT_POOL_DEFAULT_LIFETIME 5.0f   // seconds a launched child group lives by default
 #define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX    // FLT_MAX: no upper clamp on the lead time
-#define OBJECT_POOL_SHARE_LINK_OFFSET 0x18  // the link of a share record in its owner's list of sharers
 #define PANDA_KING_MESSAGE_HIT 6            // SlotMessage::kind of the hit message (where, which way) [inference]
 
 struct ReleasedObject;
 
-// An entry of a table of functions defined at the end of this file.
-typedef void (*Fn_Table)();
-
 extern ElementPlaceTable g_elementPlaces;
 extern ScreenElement* const g_screenElements[];   // the 37 elements by ScreenElementIndex
-extern const Fn_Table g_livesCaptionMethods[];
-extern const Fn_Table g_clueBottleCaptionMethods[];
-extern const Fn_Table g_keyCountCaptionMethods[];
-extern const Fn_Table g_coinCountCaptionMethods[];
-extern const Fn_Table g_pairControllerCountCaptionMethods[];
-extern const Fn_Table g_minigameCountCaptionMethods[];
-extern const Fn_Table g_nitroCountCaptionMethods[];
-extern const Fn_Table g_racePlaceCaptionMethods[];
-extern const Fn_Table g_raceLapCaptionMethods[];
-extern const Fn_Table g_hitCountCaptionAMethods[];
-extern const Fn_Table g_hitCountCaptionBMethods[];
-extern const Fn_Table g_swampSkiffFuelCaptionMethods[];
-extern const Fn_Table g_completionPercentCaptionMethods[];
-extern const Fn_Table g_firstTallyCaptionMethods[];
-extern const Fn_Table g_secondTallyCaptionMethods[];
-extern const Fn_Table g_gaugeBarElementMethods[];
-extern const Fn_Table g_pointerTextCaptionMethods[];
-extern const Fn_Table g_copiedTextCaptionMethods[];
-extern const Fn_Table g_hintGlyphElementMethods[];
-extern const Fn_Table g_titleElementMethods[];
-extern const Fn_Table g_promptElementMethods[];
-extern const Fn_Table g_timerElementMethods[];
-extern const Fn_Table g_letterboxElementMethods[];
-extern const Fn_Table g_letterGlyphElementMethods[];
-extern const Fn_Table g_cyclingGlyphElementMethods[];
-extern const Fn_Table g_pauseMenuElementMethods[];
-extern const Fn_Table g_stackedCaptionGroupMethods[];
-extern const Fn_Table g_arcElementMethods[];
-extern const Fn_Table g_binocucomScreenMethods[];
-extern const Fn_Table g_spinningSpriteElementMethods[];
-extern const Fn_Table g_mapScreenListMethods[];
-extern const Fn_Table g_selectionCaptionMethods[];
-extern const Fn_Table g_movieSelectorMethods[];
-extern const Fn_Table g_timerCaptionMethods[];
+extern const ScreenElementMethods g_livesCaptionMethods;
+extern const ScreenElementMethods g_clueBottleCaptionMethods;
+extern const ScreenElementMethods g_keyCountCaptionMethods;
+extern const ScreenElementMethods g_coinCountCaptionMethods;
+extern const ScreenElementMethods g_pairControllerCountCaptionMethods;
+extern const ScreenElementMethods g_minigameCountCaptionMethods;
+extern const ScreenElementMethods g_nitroCountCaptionMethods;
+extern const ScreenElementMethods g_racePlaceCaptionMethods;
+extern const ScreenElementMethods g_raceLapCaptionMethods;
+extern const ScreenElementMethods g_hitCountCaptionAMethods;
+extern const ScreenElementMethods g_hitCountCaptionBMethods;
+extern const ScreenElementMethods g_swampSkiffFuelCaptionMethods;
+extern const ScreenElementMethods g_completionPercentCaptionMethods;
+extern const ScreenElementMethods g_firstTallyCaptionMethods;
+extern const ScreenElementMethods g_secondTallyCaptionMethods;
+extern const ScreenElementMethods g_gaugeBarElementMethods;
+extern const ScreenElementMethods g_pointerTextCaptionMethods;
+extern const ScreenElementMethods g_copiedTextCaptionMethods;
+extern const ScreenElementMethods g_hintGlyphElementMethods;
+extern const ScreenElementMethods g_titleElementMethods;
+extern const ScreenElementMethods g_promptElementMethods;
+extern const ScreenElementMethods g_timerElementMethods;
+extern const ScreenElementMethods g_letterboxElementMethods;
+extern const ScreenElementMethods g_letterGlyphElementMethods;
+extern const ScreenElementMethods g_cyclingGlyphElementMethods;
+extern const ScreenElementMethods g_pauseMenuElementMethods;
+extern const ScreenElementMethods g_stackedCaptionGroupMethods;
+extern const ScreenElementMethods g_arcElementMethods;
+extern const ScreenElementMethods g_binocucomScreenMethods;
+extern const ScreenElementMethods g_spinningSpriteElementMethods;
+extern const ScreenElementMethods g_mapScreenListMethods;
+extern const ScreenElementMethods g_selectionCaptionMethods;
+extern const ScreenElementMethods g_movieSelectorMethods;
+extern const ScreenElementMethods g_timerCaptionMethods;
 
 void ClearObjectPoolChoice(ObjectPool* self);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
@@ -228,9 +224,9 @@ void InitObjectPool(ObjectPool* self)
     self->targetId = -1;
     self->headingSourceId = -1;
     self->frameId = -1;
-    (void)FillMemory(launch, 0, sizeof(ObjectPoolLaunch));
+    FillMemory(launch, 0, sizeof(ObjectPoolLaunch));
     launch->rot = g_identityMatrix;
-    (void)FillMemory(&self->target, 0, sizeof(ObjectPoolTarget));
+    FillMemory(&self->target, 0, sizeof(ObjectPoolTarget));
     // The reach is the distance itself (0 + 1 d + 0 d^2), clamped to 0..20000
     TimePolynomial* reach = &self->target.reachPolynomial;
     reach->x = 0.0f;
@@ -238,11 +234,10 @@ void InitObjectPool(ObjectPool* self)
     reach->z = 0.0f;
     self->target.reachRange.lo = 0.0f;
     self->target.reachRange.hi = OBJECT_POOL_MAX_REACH;
-    (void)FillMemory(&self->heading, 0, sizeof(ObjectPoolHeading));
-    f32 unbounded = OBJECT_POOL_NO_LEAD_LIMIT;
+    FillMemory(&self->heading, 0, sizeof(ObjectPoolHeading));
     self->launch.lifetime = OBJECT_POOL_DEFAULT_LIFETIME;
     self->idsResolved = 0;
-    self->target.leadTime.hi = unbounded;
+    self->target.leadTime.hi = OBJECT_POOL_NO_LEAD_LIMIT;
     AppendQueuedCall(self->world, (void*)SpawnObjectPoolCopies, self, 0, 0);
 }
 
@@ -284,7 +279,7 @@ void AddObjectPoolEntry(ObjectPool* self, s32 id, s32 count, s32 keepsObjects, s
 static inline void BecomeObjectPoolShareOwner(ObjectPool* pool)
 {
     pool->share->role = OBJECT_POOL_SHARE_ROLE_OWNER;
-    SetListLinkOffset(&pool->share->sharers, OBJECT_POOL_SHARE_LINK_OFFSET);
+    SetListLinkOffset(&pool->share->sharers, offsetof(ObjectPoolShare, link));
 }
 
 // Takes a freshly made (or the original) pool object out of play until the pool releases it: its
@@ -561,9 +556,8 @@ void AdvanceObjectPoolEntry(ObjectPool* self)
     if (self->entryCount == 0) {
         return;
     }
-    // Try each other entry once, from the one after the current; the search of an entry's
-    // objects leaves both loops at once (a bool helper or a second "found" test both cost
-    // instructions)
+    // Try each other entry once, from the one after the current; finding a free object in an
+    // entry ends the search
     s32 entryIndex = (self->entryIndex + 1) % self->entryCount;
     for (tried = 1; tried < self->entryCount; tried++) {
         ObjectPoolEntry* entry = &self->entries[entryIndex];
@@ -1031,12 +1025,9 @@ void EnterPandaKingBossState(PandaKingBoss* self, s32 evt, Animation* anim)
 void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt)
 {
     UpdateAgent(self, dt);
-    AnimationPlayer* hitPlayer = self->hitPlayer;
-    if (hitPlayer != 0) {
-        if (hitPlayer->speed == 0.0f) {
-            StopAnimationPlayer(hitPlayer);
-            self->hitPlayer = 0;
-        }
+    if (self->hitPlayer != 0 && self->hitPlayer->speed == 0.0f) {
+        StopAnimationPlayer(self->hitPlayer);
+        self->hitPlayer = 0;
     }
 }
 
@@ -1059,15 +1050,14 @@ void ShowPandaKingBossBar(void)
 s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
 {
     if (self->hitAnimation != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) != 0) {
-        self->hitCount = self->hitCount + 1;
+        self->hitCount++;
         DecrementGaugeCount(&g_gaugeBarElement);
         if (self->memberGroup != 0) {
             SlotMessage msg;
             msg.kind = PANDA_KING_MESSAGE_HIT;
             msg.vb = ev->pos;
             Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
-            BaseObject* group = self->memberGroup;
-            group->desc->receiveMessage(group, &msg);
+            self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
         }
         // The reaction: by the cane's attack mode, the jump attack's, or the default
         Animation* hitAnimation;
@@ -1084,7 +1074,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* ev)
         ReplaceAnimationPlayer(hitAnimation, self, 1, &self->hitPlayer, 0.0f, 1.0f);
         ev->eventFlags &= ~OBJECT_EVENT_FLAG_DAMAGE;
     }
-    return HandleAgentObjectEvent(self, (ObjectEvent*)ev);
+    return HandleAgentObjectEvent(self, ev);
 }
 
 // Sets the Panda King's three hit animations (a script host function).
@@ -1100,43 +1090,43 @@ void SetPandaKingBossValues(PandaKingBoss* self, Animation* hit, Animation* altH
 // screen fade. Runs once at start-up.
 void InstallScreenElements()
 {
-    g_livesCaption.vt = (const ScreenElementMethods*)g_livesCaptionMethods;
-    g_clueBottleCaption.vt = (const ScreenElementMethods*)g_clueBottleCaptionMethods;
-    g_keyCountCaption.vt = (const ScreenElementMethods*)g_keyCountCaptionMethods;
-    g_coinCountCaption.vt = (const ScreenElementMethods*)g_coinCountCaptionMethods;
-    g_pairControllerCountCaption.vt = (const ScreenElementMethods*)g_pairControllerCountCaptionMethods;
-    g_minigameCountCaption.vt = (const ScreenElementMethods*)g_minigameCountCaptionMethods;
-    g_raceLapCaption.vt = (const ScreenElementMethods*)g_raceLapCaptionMethods;
-    g_nitroCountCaption.vt = (const ScreenElementMethods*)g_nitroCountCaptionMethods;
-    g_racePlaceCaption.vt = (const ScreenElementMethods*)g_racePlaceCaptionMethods;
-    g_hitCountCaptionA.vt = (const ScreenElementMethods*)g_hitCountCaptionAMethods;
-    g_hitCountCaptionB.vt = (const ScreenElementMethods*)g_hitCountCaptionBMethods;
-    g_gaugeBarElement.vt = (const ScreenElementMethods*)g_gaugeBarElementMethods;
-    g_swampSkiffFuelCaption.vt = (const ScreenElementMethods*)g_swampSkiffFuelCaptionMethods;
-    g_timerElement.vt = (const ScreenElementMethods*)g_timerElementMethods;
-    g_timerCaption.vt = (const ScreenElementMethods*)g_timerCaptionMethods;
+    g_livesCaption.vt = &g_livesCaptionMethods;
+    g_clueBottleCaption.vt = &g_clueBottleCaptionMethods;
+    g_keyCountCaption.vt = &g_keyCountCaptionMethods;
+    g_coinCountCaption.vt = &g_coinCountCaptionMethods;
+    g_pairControllerCountCaption.vt = &g_pairControllerCountCaptionMethods;
+    g_minigameCountCaption.vt = &g_minigameCountCaptionMethods;
+    g_raceLapCaption.vt = &g_raceLapCaptionMethods;
+    g_nitroCountCaption.vt = &g_nitroCountCaptionMethods;
+    g_racePlaceCaption.vt = &g_racePlaceCaptionMethods;
+    g_hitCountCaptionA.vt = &g_hitCountCaptionAMethods;
+    g_hitCountCaptionB.vt = &g_hitCountCaptionBMethods;
+    g_gaugeBarElement.vt = &g_gaugeBarElementMethods;
+    g_swampSkiffFuelCaption.vt = &g_swampSkiffFuelCaptionMethods;
+    g_timerElement.vt = &g_timerElementMethods;
+    g_timerCaption.vt = &g_timerCaptionMethods;
     g_buttonHintElement.vt = &g_buttonHintElementMethods;
-    g_pointerTextCaption.vt = (const ScreenElementMethods*)g_pointerTextCaptionMethods;
-    g_copiedTextCaption.vt = (const ScreenElementMethods*)g_copiedTextCaptionMethods;
-    g_hintGlyphElement.vt = (const ScreenElementMethods*)g_hintGlyphElementMethods;
-    g_mapScreenList.vt = (const ScreenElementMethods*)g_mapScreenListMethods;
-    g_selectionCaption.vt = (const ScreenElementMethods*)g_selectionCaptionMethods;
-    g_movieSelector.vt = (const ScreenElementMethods*)g_movieSelectorMethods;
-    g_pauseMenuElement.vt = (const ScreenElementMethods*)g_pauseMenuElementMethods;
-    g_binocucomScreen.vt = (const ScreenElementMethods*)g_binocucomScreenMethods;
-    g_spinningSpriteElement.vt = (const ScreenElementMethods*)g_spinningSpriteElementMethods;
-    g_leftArcElement.vt = (const ScreenElementMethods*)g_arcElementMethods;
-    g_rightArcElement.vt = (const ScreenElementMethods*)g_arcElementMethods;
-    g_firstTallyCaption.vt = (const ScreenElementMethods*)g_firstTallyCaptionMethods;
-    g_secondTallyCaption.vt = (const ScreenElementMethods*)g_secondTallyCaptionMethods;
-    g_titleElement.vt = (const ScreenElementMethods*)g_titleElementMethods;
-    g_promptElement.vt = (const ScreenElementMethods*)g_promptElementMethods;
-    g_letterboxElement.vt = (const ScreenElementMethods*)g_letterboxElementMethods;
-    g_stackedCaptionGroup.vt = (const ScreenElementMethods*)g_stackedCaptionGroupMethods;
-    g_mzRubyCallGlyphElement.vt = (const ScreenElementMethods*)g_letterGlyphElementMethods;
-    g_mzRubyResponseGlyphElement.vt = (const ScreenElementMethods*)g_letterGlyphElementMethods;
-    g_cyclingGlyphElement.vt = (const ScreenElementMethods*)g_cyclingGlyphElementMethods;
-    g_completionPercentCaption.vt = (const ScreenElementMethods*)g_completionPercentCaptionMethods;
+    g_pointerTextCaption.vt = &g_pointerTextCaptionMethods;
+    g_copiedTextCaption.vt = &g_copiedTextCaptionMethods;
+    g_hintGlyphElement.vt = &g_hintGlyphElementMethods;
+    g_mapScreenList.vt = &g_mapScreenListMethods;
+    g_selectionCaption.vt = &g_selectionCaptionMethods;
+    g_movieSelector.vt = &g_movieSelectorMethods;
+    g_pauseMenuElement.vt = &g_pauseMenuElementMethods;
+    g_binocucomScreen.vt = &g_binocucomScreenMethods;
+    g_spinningSpriteElement.vt = &g_spinningSpriteElementMethods;
+    g_leftArcElement.vt = &g_arcElementMethods;
+    g_rightArcElement.vt = &g_arcElementMethods;
+    g_firstTallyCaption.vt = &g_firstTallyCaptionMethods;
+    g_secondTallyCaption.vt = &g_secondTallyCaptionMethods;
+    g_titleElement.vt = &g_titleElementMethods;
+    g_promptElement.vt = &g_promptElementMethods;
+    g_letterboxElement.vt = &g_letterboxElementMethods;
+    g_stackedCaptionGroup.vt = &g_stackedCaptionGroupMethods;
+    g_mzRubyCallGlyphElement.vt = &g_letterGlyphElementMethods;
+    g_mzRubyResponseGlyphElement.vt = &g_letterGlyphElementMethods;
+    g_cyclingGlyphElement.vt = &g_cyclingGlyphElementMethods;
+    g_completionPercentCaption.vt = &g_completionPercentCaptionMethods;
     // Then each element's set-up (slot 0) with its index, last to first
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
         g_screenElements[i]->vt->init(g_screenElements[i], i);
@@ -1160,7 +1150,6 @@ void UpdateScreenElements(void)
         ScreenElement* element = g_screenElements[i];
         element->vt->updateSlide(element);
     }
-    // The fade's address is taken before the pad is picked (taken at the call, it is loaded later)
     ScreenFade* fade = &g_screenFade;
     PadRecord* pad;
     if (g_padRouting & PAD_ROUTING_CONTROLS) {
@@ -1176,7 +1165,7 @@ void HideScreenElements(void)
 {
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
         ScreenElement* element = g_screenElements[i];
-        element->vt->setMode(element, 0);
+        element->vt->setMode(element, SCREEN_ELEMENT_MODE_HIDDEN);
     }
 }
 

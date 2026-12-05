@@ -7,6 +7,9 @@
 
 f32 LogarithmBase10Kernel(f32 x);
 
+/* The largest finite float, as a double. */
+#define MATH_LARGEST_FLOAT 3.40282346638528859812e+38
+
 /* Checked base-10 logarithm: runs LogarithmBase10Kernel, and for x <= 0 reports an error "log10f"
  * through the error hook (kind 2 for 0, kind 1 for a negative) and sets the error number (0x22 or
  * 0x21) unless the error mode is -1. */
@@ -24,8 +27,8 @@ f32 LogarithmBase10(f32 x)
         error.errorCode = 0;
         error.function = "log10f";
         error.firstArg = error.secondArg = (double)x;
-        if (g_mathErrorMode == 0) {
-            error.result = -3.40282346638528859812e+38; /* -FLT_MAX */
+        if (g_mathErrorMode == MATH_ERROR_MODE_FINITE) {
+            error.result = -MATH_LARGEST_FLOAT;
         } else {
             error.result = -g_mathInfinity;
         }

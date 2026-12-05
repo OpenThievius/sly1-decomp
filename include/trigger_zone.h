@@ -55,10 +55,11 @@ struct __attribute__((aligned(16))) TriggerZoneQuad {
     s32 a, b, c, d;
 };
 
-// A 0x30-byte entry the second kind of hit uses (FindLargestEntryIndex measures it).
+// A rotation a turning zone moves between (FindLargestEntryIndex measures it).
 struct ZoneRotationEntry {
-    u8 pad0[0x30];
+    Mat3 rot;
 };
+typedef char check_ZoneRotationEntry[sizeof(ZoneRotationEntry) == 0x30 ? 1 : -1];
 
 struct TriggerZone : Collider {
     s32 state;              // 0x550: 0 and 1 test the hit, 2 and 4 end it, 3 waits (UpdateTriggerZone)

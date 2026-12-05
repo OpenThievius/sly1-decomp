@@ -2,7 +2,7 @@
 #include "object_finder.h"
 #include "pal_screen_element.h"
 // PAL: the hint glyph's owner is at 0x570 (US 0x260) and the Binocucom screen's sequence at 0x5B0 (US 0x324).
-// The child stored through a packed view, as US's BinocucomScreenPacked does.
+// The Binocucom screen seen as its sequence word alone, stored unaligned (as US's BinocucomScreenPacked).
 struct __attribute__((packed)) PalBinocucomScreenPacked { u8 pad0[0x5B0]; void* sequence; };
 
 void SetStepSequenceState(StepSequence* self, s32 next)
@@ -21,27 +21,26 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     case SEQUENCE_STATE_WAITING:
         // Give Sly his control back.
         if (self->mode != SEQUENCE_MODE_FREE) {
-            g_controlBlockingElementCount = g_controlBlockingElementCount - 1;
+            g_controlBlockingElementCount--;
         }
         break;
     case SEQUENCE_STATE_RUNNING:
         // Record it as played, stop the voice, tell the script (event 0x15) and give back the
         // camera, the pad's select flag, the clip and the volume.
-        *(s32*)self->playedSlot = 1;
+        *self->playedSlot = 1;
         StopStreamVoice();
         TriggerScriptEvent(self, SCRIPT_EVENT_SEQUENCE_ENDED, 0, 0);
         if (self->mode == SEQUENCE_MODE_BINOCUCOM) {
             RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, 0, 0);
             ReleasePadSelectFlag(g_currentWorld);
         }
-        (void)PopStackValue(&g_camera->targetController);
+        PopStackValue(&g_camera->targetController);
         if ((self->waitFlags & STEP_WAIT_CLIP) != 0 && self->animationPlayer != 0) {
             StopAnimationPlayer(self->animationPlayer);
         }
         if (self->mode == SEQUENCE_MODE_BINOCUCOM && self->dimsVolume != 0) {
-            f32 factor = 1.0f;
-            SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 0, factor);
-            SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 1, factor);
+            SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 0, 1.0f);
+            SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 1, 1.0f);
         }
         break;
     case SEQUENCE_STATE_CLOSING:
@@ -62,7 +61,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
     case SEQUENCE_STATE_WAITING:
         // Hold Sly's control.
         if (self->mode != SEQUENCE_MODE_FREE) {
-            g_controlBlockingElementCount = g_controlBlockingElementCount + 1;
+            g_controlBlockingElementCount++;
         }
         self->state = next;
         break;
@@ -78,9 +77,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             AcquirePadSelectFlag(g_currentWorld);
             SetBinocucomSubject(&g_binocucomScreen, 0);
             if (self->dimsVolume != 0) {
-                f32 factor = SEQUENCE_DIMMED_VOLUME;
-                SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 0, factor);
-                SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 1, factor);
+                SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 0, SEQUENCE_DIMMED_VOLUME);
+                SetVolumeChannelFactor(SEQUENCE_DIMMED_VOLUME_ROW, 1, SEQUENCE_DIMMED_VOLUME);
             }
         } else {
             PushStackValue(&g_camera->targetController, 3);

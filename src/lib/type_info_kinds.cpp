@@ -74,7 +74,7 @@ bool type_info::before(const type_info& other) const
 }
 
 // Whether a conversion from qualifiers `from` to `to` (__attr_type_info's CONST and VOLATILE bits)
-// drops const or volatile, or adds one. (Macros: as inline functions they compile differently.)
+// drops const or volatile, or adds one.
 #define QUALIFIERS_DROPPED(from, to) \
     (((from) & __attr_type_info::CONST) > ((to) & __attr_type_info::CONST) \
      || ((from) & __attr_type_info::VOLATILE) > ((to) & __attr_type_info::VOLATILE))
@@ -140,10 +140,8 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
                                 subTo = &pointerTo->type;
                                 subFrom = &pointerFrom->type;
                                 // Each further level: qualifiers only added, and only where
-                                // every level above is const (the qualification rules). A
-                                // mismatch leaves found 0: goto, as break compiles 12 bytes longer;
-                                // the qualifier strips stay spelled out, as an inline helper for
-                                // them compiles longer too.
+                                // every level above is const (the qualification rules); a
+                                // mismatch leaves found 0.
                                 for (;;) {
                                     at = dynamic_cast<const __attr_type_info*>(subFrom);
                                     if (at != 0) {

@@ -6,9 +6,8 @@
  * installs. Its .data begins with the identification string, then the library's state words and
  * the buffers it sends and receives (on 64 bytes); its .bss holds the callback, the thread's
  * status and the other clients. Its .rodata holds the messages of its functions, after those of
- * functions the linker stripped (their remnants are here too). C, built by the cc1 of
- * 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). Written for this project from retail's
- * code. */
+ * functions the linker stripped (their remnants are here too). Written for this project from
+ * retail's code. */
 #include "common.h"
 #include "remote_call_client.h"
 #include "semaphore_params.h"
@@ -143,11 +142,11 @@ s32 g_discSSemaphore = -1;
 volatile s32 g_discNCommandBusy = 0;
 volatile u32 g_discReadFlags = 0;
 s32 g_discNBindState = -1;
-s32 D_0027943C = -1;
+s32 g_discCallbackHandlerState = -1;
 s32 D_00279440 = -1;
 s32 g_discModeBindState = -1;
 s32 g_discSBindState = -1;
-s32 D_0027944C = -1;
+s32 g_discInitBindState = -1;
 u32 g_discInitCount = 0;
 volatile s32 g_discCommandResult = 0;
 volatile s32 g_discLastCommandResult = 0;
@@ -268,11 +267,8 @@ void CreateDiscSemaphores(void)
 void DeleteDiscSemaphores(void)
 {
     if (D_00279414) {
-        /* A bare do/while(0), allowed for this function alone by the project's decision: retail
-         * stores -1 here before loading g_discCallbackSemaphore, and only this keeps the compiler from moving
-         * the load first. */
-        do { g_discCommandResult = -1; } while (0);
-        PostSemaphore(g_discCallbackSemaphore);
+        g_discCommandResult = -1;
+        PostSemaphore(*(volatile s32*)&g_discCallbackSemaphore);
     }
     FreeSemaphore(g_discNSemaphore);
     FreeSemaphore(g_discSSemaphore);
@@ -302,7 +298,7 @@ s32 InstallDiscCallbackHandler(void)
     SetCommandHandler(DISC_CALLBACK_COMMAND, (CommandHandler)RunDiscCallback, 0);
     EnableInterrupts();
     g_discCallbackSuppressed = 0;
-    D_0027943C = 1;
+    g_discCallbackHandlerState = 1;
     return 1;
 }
 
@@ -317,8 +313,7 @@ const char D_0024F5D0[] = "search size %d\n";
 const char D_0024F5E0[] = "search loc lbn %d\n";
 
 /* Takes the semaphore of the first client's commands for `command` and binds the client once,
- * retrying after a busy wait (cc1 pads the one-instruction wait loop with four nops, for the
- * R5900's short-loop erratum). The semaphore word is read as volatile, as the end callback
+ * retrying after a busy wait. The semaphore word is read as volatile, as the end callback
  * releases it. */
 s32 BeginDiscNCommand(s32 command)
 {
@@ -476,8 +471,8 @@ s32 InitDiscLibrary(s32 mode)
     g_discNBindState = -1;
     g_discSBindState = -1;
     g_discModeBindState = -1;
-    D_0027944C = -1;
-    D_0027943C = -1;
+    g_discInitBindState = -1;
+    g_discCallbackHandlerState = -1;
     g_discReadFlags = 0;
     g_discInitCount++;
     /* Bind the init client and send it the mode, spinning until the server answers */
@@ -492,7 +487,7 @@ s32 InitDiscLibrary(s32 mode)
         }
         if (g_discInitClient.server != 0) {
             g_discInitModeBuffer[0] = mode;
-            D_0027944C = 0;
+            g_discInitBindState = 0;
             WriteBackDataCacheRange(g_discInitModeBuffer, 4);
             recv = (u32)g_discReceiveBuffer;
             if (CallRemoteService(&g_discInitClient, 0, 0, g_discInitModeBuffer, 4, (void*)recv, 0x10, 0, 0) < 0) {
@@ -538,8 +533,7 @@ s32 InitDiscLibrary(s32 mode)
     return result;
 }
 
-/* Waits until the drive is ready: binds the first client's ready service once (the flag set
- * inside the retry loop, which is written as an endless do-while), sends it the mode and returns
+/* Waits until the drive is ready: binds the ready service once, sends it the mode and returns
  * the reply's word, read uncached; 6 (or -1 for mode 8) when the semaphore is taken or a call
  * fails. */
 s32 WaitDiscReady(s32 mode)

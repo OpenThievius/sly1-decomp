@@ -7,13 +7,11 @@ s32 WriteIopRingBlockByKind(IopRingSink* self, s32 size, u8* data);
 
 s32 PutIopRingSinkByKind(IopRingSink* self, s32 count, u8* data)
 {
-    s32 requested = count;
     s32 total = 0;
-    s32 left = requested;
-    s32 written;
+    s32 left = count;
 
     // How much: whole blocks (a block per column for a column sink) of the free space.
-    if (left <= 0 || self->freeBytes < left) {
+    if (count <= 0 || self->freeBytes < count) {
         left = self->freeBytes;
     }
     if (self->kind == IOP_RING_KIND_COLUMNS) {
@@ -43,7 +41,7 @@ s32 PutIopRingSinkByKind(IopRingSink* self, s32 count, u8* data)
                 block[0x3F1] = slot;
             }
         }
-        written = WriteIopRingBlockByKind(self, chunk, block);
+        s32 written = WriteIopRingBlockByKind(self, chunk, block);
         if (written == 0) {
             break;
         }
@@ -54,7 +52,7 @@ s32 PutIopRingSinkByKind(IopRingSink* self, s32 count, u8* data)
         self->usedBytes += written;
         self->freeBytes -= written;
         self->totalWritten += written;
-        if (requested <= 0) {
+        if (count <= 0) {
             break;
         }
     }

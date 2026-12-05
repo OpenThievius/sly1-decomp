@@ -113,17 +113,32 @@ float g_nitroGripRange[4] = {1.0f, 1.5f, 0.0f, 0.0f};
 float g_maxAccelCurve[4] = {9000.0f, 0.0f, -9000.0f, 0.0f};
 float g_maxAccelRange[4] = {0.0f, 9000.0f, 0.0f, 0.0f};
 float g_nitroEffectFadeCurve[4] = {1.0f, -1.0f, 0.0f, 0.0f};
-f32 D_00275250[16] = {
+f32 g_pathFollowerDefaultBlendEnds[16] = {
     1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f,
     1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f
 };
-f32 g_pathFollowerInitV620[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+f32 g_pathFollowerDefaultPaceBlendCurve[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
 ObjectLink g_pathFollowerLinks[20] = {
-    { 4, 0x416, 0x6B0 }, { 4, 0x417, 0x710 }, { 4, 0x418, 0x770 }, { 4, 0x419, 0x7D0 },
-    { 0, 0x41A, 0x6B8 }, { 0, 0x41B, 0x718 }, { 0, 0x41C, 0x778 }, { 0, 0x41D, 0x7D8 },
-    { 6, 0x41E, 0x6B4 }, { 6, 0x41F, 0x714 }, { 6, 0x420, 0x774 }, { 6, 0x421, 0x7D4 },
-    { 0, 0x422, 0x690 }, { 2, 0x428, 0xB28 }, { 2, 0x429, 0xB2C }, { 2, 0x42A, 0xB44 },
-    { 2, 0x42B, 0xB4C }, { 0x22, 0x423, 0xB14 }, { 0x20, 0x424, 0xB18 }, { 0x20, 0x425, 0xB1C }
+    { 4, 0x416, offsetof(PathFollower, wheels[0].obj) },
+    { 4, 0x417, offsetof(PathFollower, wheels[1].obj) },
+    { 4, 0x418, offsetof(PathFollower, wheels[2].obj) },
+    { 4, 0x419, offsetof(PathFollower, wheels[3].obj) },
+    { 0, 0x41A, offsetof(PathFollower, wheels[0].startPoint) },
+    { 0, 0x41B, offsetof(PathFollower, wheels[1].startPoint) },
+    { 0, 0x41C, offsetof(PathFollower, wheels[2].startPoint) },
+    { 0, 0x41D, offsetof(PathFollower, wheels[3].startPoint) },
+    { 6, 0x41E, offsetof(PathFollower, wheels[0].obj2) },
+    { 6, 0x41F, offsetof(PathFollower, wheels[1].obj2) },
+    { 6, 0x420, offsetof(PathFollower, wheels[2].obj2) },
+    { 6, 0x421, offsetof(PathFollower, wheels[3].obj2) },
+    { 0, 0x422, offsetof(PathFollower, bodyObject) },
+    { 2, 0x428, offsetof(PathFollower, frontBeam) },
+    { 2, 0x429, offsetof(PathFollower, rearBeam) },
+    { 2, 0x42A, offsetof(PathFollower, walkerGraph) },
+    { 2, 0x42B, offsetof(PathFollower, contactMesh) },
+    { 0x22, 0x423, offsetof(PathFollower, nitroEffect) },
+    { 0x20, 0x424, offsetof(PathFollower, firstEmitter) },
+    { 0x20, 0x425, offsetof(PathFollower, secondEmitter) }
 };
 float g_uprightSteerDelay = 1.0f;
 f32 g_uprightRampTime = 2.0f;
@@ -191,7 +206,7 @@ void QueuePlayerEffectRingDraw(Player* self, RingSource* view, void* unused)
     s32 state = self->subState;
     if (state >= PLAYER_SUBSTATE_HURT_SHOCKED && (state <= PLAYER_SUBSTATE_HURT_BURNED || (state == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL) != 0))) {
         DeferredRequest draw;
-        (void)FillMemory(&draw, 0, sizeof(draw));
+        FillMemory(&draw, 0, sizeof(draw));
         draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(view->viewPos)), Vu0::Q(view->viewAxis)));
         draw.group = 0xD;
         draw.arg = self;
@@ -286,7 +301,7 @@ struct HitMessage {
     u8 pad3C[0x50 - 0x3C];
 };
 
-// For the player standing on an object (f2438): tests whether the player's feet are inside its
+// For the player standing in an attached set (containingCollider): tests whether the player's feet are inside its
 // plane tree (following any oscillator), sends the object a message when the player lands, and
 // calls the hit method of each recent hit object whose height range contains the contact point,
 // at most every 0.05 s per object.
@@ -305,11 +320,9 @@ void NotifyPlayerGroundObject(Player* self)
         // Take the set's wave motion back out of the point: feet - (moved - feet)
         if (self->containingCollider->oscillatorPart != 0) {
             ComputeOscillatorDisplacement(self->containingCollider->oscillatorPart->owner, 50.0f, &feet, 0, &moved, 0, 0);
-            u128 two = Vu0::Scalar(2.0f);
-            u128 minusOne = Vu0::Scalar(-1.0f);
-            Vu0::Q(feet) = Vu0::MulXSum(Vu0::Q(feet), two, Vu0::Q(moved), minusOne);
+            Vu0::Q(feet) = Vu0::MulXSum(Vu0::Q(feet), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
-        inWater = FindPlaneTreeNodeForPoint((Vec4*)&feet, self->containingCollider->tree.nodes) != 0;
+        inWater = FindPlaneTreeNodeForPoint(&feet, self->containingCollider->tree.nodes) != 0;
     } else {
         inWater = 0;
     }
@@ -318,7 +331,7 @@ void NotifyPlayerGroundObject(Player* self)
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_WATER, self->containingCollider);
         if (((PrepareHitFn)self->containingCollider->desc03()->prepareHit)(self->containingCollider, 0, &hit) != 0) {
-            self->desc05()->applyHit(self, (void*)&hit);
+            self->desc05()->applyHit(self, &hit);
         }
     }
     Vec4 surface;
@@ -341,7 +354,7 @@ void NotifyPlayerGroundObject(Player* self)
         MemberObject* members[8];
         s32 count;
         if (IsObjectOfKind(struck, CLASS_GROUP_MEMBERS) != 0) {
-            CopyMemory(members, (u8*)((MemberGroup*)struck)->members, sizeof(members));
+            CopyMemory(members, ((MemberGroup*)struck)->members, sizeof(members));
             count = ((MemberGroup*)struck)->count;
         } else {
             members[0] = struck;
@@ -491,14 +504,14 @@ s32 TestStandInMayContact(StandIn* self, Collider* value)
 }
 
 // scale times the vector at source, into dst (the quadword helpers' product).
-static inline void StoreScaledQuadword(Vec4* dst, f32 scale, u8* source)
+static inline void StoreScaledQuadword(Vec4* dst, f32 scale, f32* source)
 {
     Quadword scaleQuad;
     StoreFloatAsQuadword((u128*)&scaleQuad, scale);
-    Quadword scaleCopy = scaleQuad;
+    Quadword scaleArg = scaleQuad;
     Quadword vector;
     CopyQuadword((u128*)&vector, source);
-    StoreQuadword((u128*)dst, ScaleQuadword(scaleCopy, vector));
+    StoreQuadword((u128*)dst, ScaleQuadword(scaleArg, vector));
 }
 
 // Per-frame update of the stand-in object (a collider that takes the player's place): steers it
@@ -517,8 +530,8 @@ void StepStandIn(StandIn* self, f32 dt)
     f32 age = g_unitRange.Limit(g_standInAgeCurve[0] + since * (g_standInAgeCurve[1] + since * g_standInAgeCurve[2]));
     // Turn toward upright, spinning about its up axis while running
     RotateMatrixUpright(&self->rot, 0, &upright);
-    StoreScaledQuadword(&rotationPull, age, (u8*)g_standInRotationPull);
-    StoreScaledQuadword(&turnGains, age, (u8*)g_standInRotationTurn);
+    StoreScaledQuadword(&rotationPull, age, g_standInRotationPull);
+    StoreScaledQuadword(&turnGains, age, g_standInRotationTurn);
     if (self->running != 0) {
         Vu0::Q(spin) = Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::ScalarAt(g_standInSpinRate));
     } else {
@@ -532,7 +545,7 @@ void StepStandIn(StandIn* self, f32 dt)
     } else {
         push = g_zeroVector;
     }
-    StoreScaledQuadword(&turnGains, age, (u8*)g_standInPositionTurn);
+    StoreScaledQuadword(&turnGains, age, g_standInPositionTurn);
     SteerColliderTowardPosition(self, 0, 0, &push, (f32*)&turnGains, dt);
 }
 
@@ -592,8 +605,8 @@ s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
     s32 length = size;
     s32 done = 0;
 
-    // Into target memory: only what still fits (retail subtracts the room left where clamping to
-    // it was meant).
+    // Into target memory: only what still fits. (A bug: the room left is subtracted from the
+    // length where clamping the length to it was meant.)
     if (self->target != 0 && self->capacity != 0 && length != 0) {
         s32 room = self->capacity - self->used;
         if (room < length) {
@@ -674,8 +687,8 @@ void InitPathFollower(PathFollower* self)
     self->sideLimit = 1300.0f;
     self->grip = 2.0f;
     self->lapCount = 3;
-    (*(Quad16*)&self->paceBlendCurve) = *(Quad16*)g_pathFollowerInitV620;
-    CopyMemory(self->blendEnds, D_00275250, sizeof(D_00275250));
+    (*(Quad16*)&self->paceBlendCurve) = *(Quad16*)g_pathFollowerDefaultPaceBlendCurve;
+    CopyMemory(self->blendEnds, g_pathFollowerDefaultBlendEnds, sizeof(g_pathFollowerDefaultBlendEnds));
     ResetPathFollower(self);
 }
 
@@ -699,8 +712,7 @@ void StartPathFollower(PathFollower* self)
         SetStateWalkerTarget(walker, self->kind == 1 ? 0x484 : 0x384);
     }
     // The engine and slide loops of the level's sound bank (the first engine's by `enabled`),
-    // each at a slightly different pitch. The shared tail is a goto target: a flag tested after
-    // the switch, and the start calls in an inline helper per case, both compile differently.
+    // each at a slightly different pitch; the banks share the code that starts them.
     switch (g_currentWorld->soundBank) {
     case 3:
         engineBSound = self->enabled ? 0x1D2 : 0x1AD;
@@ -722,7 +734,7 @@ void StartPathFollower(PathFollower* self)
         StartSoundEffect(slideSound, (PlayingSound**)self->slideSound, self, 0, 6000.0f, 1000.0f, 1.0f, 0.0f, 0.5f, 0, 0);
         {
             f32 pitchOffset = RandomFloatInRange(-0.1f, 0.1f);
-            self->slidePitchOffset = self->engineBPitchOffset = self->engineAPitchOffset = self->fB98 = pitchOffset;
+            self->slidePitchOffset = self->engineBPitchOffset = self->engineAPitchOffset = self->spareSoundPitchOffset = pitchOffset;
         }
         break;
     default:
@@ -816,9 +828,6 @@ void StepPathFollower(PathFollower* self, f32 dt)
         // How far along the strut the contact is, 0 to 1
         f32 compressionRaw = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir))) / strutLength;
         f32 compression = ClampFloat(compressionRaw, 0.0f, 1.0f);
-        // The push's two curves are indexed in place: each address is then formed right before
-        // its loads, a life of 3 that loop.c's first pass leaves and its second moves, after the
-        // copy of &spin (docs/toolchain/loops.md, "Three invariants ranked by their place").
         f32 push = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactVelocity), Vu0::Q(motion)), Vu0::Q(dir)))
                        * (g_suspensionDampingCurve[0] + compression * (g_suspensionDampingCurve[1] + compression * g_suspensionDampingCurve[2])) * g_suspensionDampingGain
                  + Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir)))
@@ -831,7 +840,7 @@ void StepPathFollower(PathFollower* self, f32 dt)
         push *= mass;
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(push));
         Vu0::Q(torque) = Vu0::Cross(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(self->worldPos)), Vu0::Q(force));
-        *(u128*)&accel = Vu0::DivX(Vu0::Q(force), Vu0::Scalar(mass));
+        Vu0::Set(accel, Vu0::DivX(Vu0::Q(force), Vu0::Scalar(mass)));
         ApplyColliderInverseInertia(self, &torque, &spin);
         AddColliderForce(self, &accel);
         AddColliderTorque(self, &spin);
@@ -842,12 +851,11 @@ void StepPathFollower(PathFollower* self, f32 dt)
         f32 airTime = (g_gameClock.time - self->pushedTime) / g_uprightRampTime;
         f32 airSteer = g_unitRange.Clamp(((QuadraticCurve*)g_airSteerCurve)->Eval(airTime));
         Vec4 turn;
-        StoreScaledQuadword(&turn, airSteer, (u8*)g_airSteerTurn);
+        StoreScaledQuadword(&turn, airSteer, g_airSteerTurn);
         SteerColliderTowardRotation(self, 0, 0, (Vec4*)&g_zeroVector, (f32*)&turn, dt);
     }
     // The drive: the support force as a fraction of full load
-    f32 drive = ClampFloat(supportForce / (self->mass * g_driveForceFull), 0.0f, 1.0f);
-    self->drive = drive;
+    self->drive = ClampFloat(supportForce / (self->mass * g_driveForceFull), 0.0f, 1.0f);
     f32 grip = self->activeZone != 0 ? self->activeZone->grip : self->grip;
     // For g_nitroBoostTime after a nitro the traction limit is raised (and the lean below follows
     // the same progress).
@@ -944,7 +952,7 @@ f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
         return x;
     }
     // Inside a span: the closest span end that no other span covers.
-    f32 bestDistance = F32_MAX; // FLT_MAX
+    f32 bestDistance = F32_MAX;
     f32 best = bestDistance;
     for (s32 i = 0; i < count; i++) {
         ValueRange* span = &spans[i];
@@ -975,12 +983,9 @@ void UpdatePathFollowerPace(PathFollower* self)
             // Progress: a tenth per marker passed, three markers a lap, 0 to 1
             s32 markersPassed = 3 * (self->lap - 1) + self->currentMarker->index;
             f32 progress = ClampFloat((f32)markersPassed * 0.1f, 0.0f, 1.0f);
-            f32 pace = ClampFloat(((QuadraticCurve*)&self->paceCurveA)->Eval(progress), self->paceMin, self->paceMax);
-            self->paceTarget = pace;
-            f32 jitter = RandomFloatInRange(-0.05f, 0.05f);
-            self->paceTarget = self->paceTarget + jitter;
-            f32 interval = RandomFloatInRange(g_paceChangeInterval[0], g_paceChangeInterval[1]);
-            self->paceChangeTime = g_gameClock.time + interval;
+            self->paceTarget = ClampFloat(((QuadraticCurve*)&self->paceCurveA)->Eval(progress), self->paceMin, self->paceMax);
+            self->paceTarget += RandomFloatInRange(-0.05f, 0.05f);
+            self->paceChangeTime = g_gameClock.time + RandomFloatInRange(g_paceChangeInterval[0], g_paceChangeInterval[1]);
         }
     }
 }
@@ -1007,8 +1012,7 @@ s32 IsPathFollowerAhead(PathFollower* self, PathFollower* other)
     lead = self->currentMarker->index - other->currentMarker->index;
     if (lead > 0) return 1;
     if (lead < 0) return 0;
-    f32 distanceLead = GetWrappedDifference(self->pathLength, self->pathDistance, other->pathDistance);
-    return 0.0f < distanceLead;
+    return 0.0f < GetWrappedDifference(self->pathLength, self->pathDistance, other->pathDistance);
 }
 
 // Chooses the side offset the follower aims for on its path: collects the lateral spans occupied
@@ -1080,7 +1084,6 @@ void AdvancePathFollowerAlongPath(PathFollower* self, s32* nearby)
         f32 current = self->sideOffset;
         ValueRange* blocker = spans;
         s32 left = spanCount;
-        // A counted do-while: an indexed `for` over the spans compiles differently
         do {
             if (current < best && current < blocker->lo && blocker->lo < best) {
                 best = blocker->lo;
@@ -1150,7 +1153,7 @@ void SteerPathFollower(PathFollower* self)
     f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     f32 headingError = WrapAngle(self->targetHeading - heading);
     f32 wantedAngle = ClampToMagnitude(g_steerAngleGain * headingError, g_steerAngleLimit);
-    self->steerAngle = ApproachAngleWithRamp(self->steerAngle, wantedAngle, g_frameDt, (u8*)g_steerAngleRamp, 0);
+    self->steerAngle = ApproachAngleWithRamp(self->steerAngle, wantedAngle, g_frameDt, g_steerAngleRamp, 0);
     for (u32 i = 0; i < 4; i++) {
         FollowerObjectSlot* wheel = &self->wheels[i];
         if ((s32)i < 2) {

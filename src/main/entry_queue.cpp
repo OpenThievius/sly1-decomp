@@ -67,7 +67,7 @@ f32 g_queueDoubleJumpLeapDelay = 0.5f;
 void InitEntryQueue(EntryQueue* self)
 {
     InitObject(self);
-    self->buffer = AllocateFrontMemory(ENTRY_QUEUE_CAPACITY * sizeof(QueueEntry));
+    self->buffer = (QueueEntry*)AllocateFrontMemory(ENTRY_QUEUE_CAPACITY * sizeof(QueueEntry));
     self->takesPadSelect = 1;
 }
 
@@ -78,10 +78,7 @@ void InitEntryQueue(EntryQueue* self)
 void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* outAnchor, f32* outHeading)
 {
     Vec4 anchor;
-    Vec4 local;
-    Vec4 tangent;
-    Vec4 worldTangent;
-    Player* player = (Player*)self->player;
+    Player* player = self->player;
     f32 heading;
 
     // A point: its world position, the player's heading.
@@ -93,21 +90,22 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* outAnchor
     // A frame: its position and the heading of its x axis.
     else if (node != 0 && IsObjectOfKind(node, CLASS_TRANSFORM_OBJECT))
     {
+        Mat3 rotation;
         GetObjectWorldPosition(node, &anchor);
-        GetObjectWorldRotation(node, (Mat3*)&local);
-        heading = ArctangentOfRatio(local.y, local.x);
+        GetObjectWorldRotation(node, &rotation);
+        heading = ArctangentOfRatio(rotation.r[0].y, rotation.r[0].x);
     }
     // A path curve: the point nearest the player and the heading along the curve there.
     else if (node != 0 && IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT))
     {
+        Vec4 local;
+        Vec4 tangent;
+        Vec4 worldTangent;
         TransformPointBetweenFrames(0, (PlacedObject*)node->parent, &player->pos, &local);
+        PathCurve* curve = ((PathCurveObject*)node)->curve;
+        if (curve->vt->findNearestPoint)
         {
-            PathCurve* curve = ((PathCurveObject*)node)->curve;
-            void (*findNearestPoint)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestPoint;
-            if (findNearestPoint)
-            {
-                findNearestPoint(curve, &local, 0, &local, &tangent, 0, 0);
-            }
+            curve->vt->findNearestPoint(curve, &local, 0, &local, &tangent, 0, 0);
         }
         TransformPointBetweenFrames((PlacedObject*)node->parent, 0, &local, &anchor);
         TransformDirectionBetweenFrames((PlacedObject*)node->parent, 0, &tangent, &worldTangent);
@@ -140,7 +138,7 @@ void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* outAnchor
 // node's anchor, QUEUE_FOCUS_HEIGHT above it.
 void SetEntryQueueTargetNode(EntryQueue* self, BaseObject* target)
 {
-    Player* player = (Player*)self->player;
+    Player* player = self->player;
     if (self->aimTarget != 0) {
         Vu0::Q(player->poseOffset) = Vu0::Sub(Vu0::Q(player->focusPoint), Vu0::Q(player->pos));
         player->holdFocus = 0;
@@ -192,8 +190,8 @@ void StartNextQueueEntry(EntryQueue* self)
     if (index >= self->entryCount) {
         return;
     }
-    QueueEntry* entry = &((QueueEntry*)self->buffer)[index];
-    Player* player = (Player*)self->player;
+    QueueEntry* entry = &self->buffer[index];
+    Player* player = self->player;
     BaseObject* node = (BaseObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
     switch (entry->kind) {
     case QUEUE_ENTRY_FIND_OBJECT:
@@ -351,11 +349,11 @@ void StartNextQueueEntry(EntryQueue* self)
     }
     // Play the node's animation, waited for unless the entry runs on.
     case QUEUE_ENTRY_PLAY_ANIMATION: {
-        void* animationPlayer;
+        AnimationPlayer* animationPlayer;
         if (node == 0 || !IsObjectOfKind(node, CLASS_ANIMATION)) {
             break;
         }
-        CreateAnimationPlayerWithoutPresetTargets((Animation*)node, 0, 0.0f, 1.0f, 0, (AnimationPlayer**)&animationPlayer);
+        CreateAnimationPlayerWithoutPresetTargets((Animation*)node, 0, 0.0f, 1.0f, 0, &animationPlayer);
         if (entry->noWait == 0) {
             self->animationPlayer = animationPlayer;
         }
@@ -400,7 +398,7 @@ void StartNextQueueEntry(EntryQueue* self)
 s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* entry)
 {
     s32 done;
-    Player* player = (Player*)self->player;
+    Player* player = self->player;
     void* node = FindFirstObjectById(player->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, self->lastFoundObject);
     switch (entry->kind) {
     default:
@@ -432,7 +430,7 @@ s32 CheckQueueEntryDone(EntryQueue* self, QueueEntry* entry)
         break;
     // An animation: it has stopped (and is let go).
     case QUEUE_ENTRY_PLAY_ANIMATION: {
-        AnimationPlayer* animationPlayer = (AnimationPlayer*)self->animationPlayer;
+        AnimationPlayer* animationPlayer = self->animationPlayer;
         done = animationPlayer == 0 || animationPlayer->speed == 0.0f;
         if (done && animationPlayer != 0) {
             StopAnimationPlayer(animationPlayer);
@@ -480,12 +478,12 @@ void AdvanceEntryQueue(EntryQueue* self)
     if (self->entryIndex < 0 && self->entryCount > 0)
         StartNextQueueEntry(self);
     while (self->entryIndex < self->entryCount) {
-        QueueEntry* entry = &((QueueEntry*)self->buffer)[self->entryIndex];
+        QueueEntry* entry = &self->buffer[self->entryIndex];
         if (entry->noWait == 0 && !CheckQueueEntryDone(self, entry))
             break;
         StartNextQueueEntry(self);
     }
-    if (self->pendingEntry && CheckQueueEntryDone(self, (QueueEntry*)self->pendingEntry))
+    if (self->pendingEntry && CheckQueueEntryDone(self, self->pendingEntry))
         self->pendingEntry = 0;
 }
 
@@ -501,8 +499,8 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
     Vec4 worldDir;
     Vec4 screenDir;
     f32 heading;
-    QueueEntry* entry = (QueueEntry*)self->pendingEntry;
-    Player* player = (Player*)self->player;
+    QueueEntry* entry = self->pendingEntry;
+    Player* player = self->player;
     // No entry running: no stick, but keep holding Circle in a context move.
     if (entry == 0) {
         player->stickLevel = 0.0f;
@@ -560,8 +558,7 @@ void DrivePlayerFromEntryQueue(EntryQueue* self, PadRecord* pad)
                     Vu0::Set(worldDir, Vu0::NormalizeOr(Vu0::Q(worldDir), Vu0::Q(g_unitXVector)));
                     player->stickHeading = ArctangentOfRatio(worldDir.y, worldDir.x);
                     // Turn back when the target place is behind (on a closed rail, when the way
-                    // back is shorter). Written out here and below: an inline helper for the test
-                    // (with a flag, or returning the comparisons) takes other registers.
+                    // back is shorter).
                     s32 turnBack = 0;
                     curve = player->targetTrack->curve;
                     if (curve->wrap != 0) {
@@ -690,14 +687,14 @@ void UnbindEntryQueue(EntryQueue* self)
         ReplaceQueueOnOffObject(self, 0);
         SetEntryQueueTargetNode(self, 0);
         if (self->animationPlayer != 0) {
-            StopAnimationPlayer((AnimationPlayer*)self->animationPlayer);
+            StopAnimationPlayer(self->animationPlayer);
             self->animationPlayer = 0;
         }
         SetGameClockScale(1.0f);
         self->entryIndex = self->entryCount;
         self->lastFoundObject = 0;
         self->pendingEntry = 0;
-        ((Player*)self->player)->entryQueue = 0;
+        self->player->entryQueue = 0;
         self->player = 0;
         TriggerScriptEvent(self, SCRIPT_EVENT_QUEUE_UNBOUND, 0, 0);
         if (self->takesPadSelect != 0) {
@@ -718,7 +715,7 @@ void* AddQueueEntry(EntryQueue* queue, s32 kind, s32 id, s32 noWait)
         return &g_queueOverflowEntry;
     }
     s32 index = queue->entryCount;
-    QueueEntry* entry = &((QueueEntry*)queue->buffer)[index];
+    QueueEntry* entry = &queue->buffer[index];
     queue->entryCount = index + 1;
     FillMemory(entry, 0, sizeof(QueueEntry));
     entry->kind = kind;

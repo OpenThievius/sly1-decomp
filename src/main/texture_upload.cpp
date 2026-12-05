@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 // The texture upload, 0x168D00 to 0x169C58 (its .data from 0x2626D0): the mesh queue and its
 // bump allocator, the image and palette records' GS registers and transfers, the masked image
-// packets, the mesh queue's entries and the texture render target. Its edges are not proved by
-// retail, only by the change of role: the display before it (display.cpp) and the target lists
-// after it (target_lists.cpp). Its .data (the mesh queue's count and the allocator) lies
-// between theirs in the same order as the code, and none of the three reads another's, so the
-// cut before could lie from 0x168B68 to 0x168D00 and the one after from 0x169B18 to 0x169C58.
+// packets, the mesh queue's entries and the texture render target. Its edges follow the change of
+// role: the display before it (display.cpp) and the target lists after it (target_lists.cpp). Its
+// .data (the mesh queue's count and the allocator) lies between theirs in the same order as the
+// code, and none of the three reads another's, so the cut before could lie anywhere from 0x168B68
+// to 0x168D00 and the one after from 0x169B18 to 0x169C58.
 // The name is ours, after its role.
 #include "common.h"
 #include "asm_func.h"
@@ -103,8 +103,8 @@ void InitBumpAllocator(BumpAllocator* self, s32 start, s32 limit)
 // Puts the cursor back at the start.
 void ResetBumpAllocator(BumpAllocator* self) { self->next = self->start; }
 
-// Returns the allocator's cursor and moves it on by size. (It takes the allocator's words: every
-// caller passes a BumpAllocator cast to s32*, the type that keeps the function's symbol.)
+// Returns the allocator's cursor and moves it on by size. It takes the allocator as its words
+// (callers pass a BumpAllocator).
 s32 AllocateBump(s32* self, s32 size)
 {
     BumpAllocator* allocator = (BumpAllocator*)self;
@@ -278,14 +278,8 @@ void SubmitMeshQueueEntry(FrameTarget* self)
     s32 flag = self->flag;
     if (flag != 0) {
         QueuedGifTags* tags = self->dst;
-        s32 firstTag = tags->firstTag;
-        s32 secondTag = tags->secondTag;
-        // One statement per OR, the flag after the EOP bit: one expression orders the code differently.
-        firstTag |= GIF_TAG_EOP;
-        firstTag |= flag;
-        secondTag |= GIF_TAG_EOP;
-        tags->firstTag = firstTag;
-        tags->secondTag = secondTag;
+        tags->firstTag |= GIF_TAG_EOP | flag;
+        tags->secondTag |= GIF_TAG_EOP;
     }
 }
 
@@ -311,11 +305,7 @@ void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size,
         link = (queued < MESH_QUEUE_CAPACITY) ? link : 0;
         entry = &localEntry;
     } else {
-        // The count read again (not queued) and stepped in place: retail's loads and order.
-        s32 slot = g_meshQueueCount;
-        entry = &g_meshQueueEntries[slot];
-        slot++;
-        g_meshQueueCount = slot;
+        entry = &g_meshQueueEntries[g_meshQueueCount++];
     }
     // The data of the cursor's frame (the first frame without a cursor), stride quadwords apart.
     entry->count = size;
@@ -323,13 +313,12 @@ void QueueMeshStrip(StripMesh* mesh, FrameSource* source, u8* dstAddr, s32 size,
     if (cursor != 0) {
         frame = cursor->frame;
     }
-    // The source read before the two stores, as retail orders them.
     s32 stride = source->stride;
     s32 base = source->base;
-    s32 offset = frame * stride;
+    s32 offset = frame * stride * 16;
     entry->dstAddr = dstAddr;
     entry->flag = flag;
-    entry->value = base + (offset << 4);
+    entry->value = base + offset;
     SubmitMeshQueueEntry(entry);
     if (link != 0) {
         FrameLink* frameLink = (FrameLink*)AllocateZeroedFrontMemory(FRAME_LINK_SIZE);

@@ -19,7 +19,7 @@ enum ActiveSetItemKind {
 };
 
 // The offset of an item's list link (ActiveSetItem::next).
-#define ACTIVE_SET_ITEM_LINK 0x4C
+#define ACTIVE_SET_ITEM_LINK offsetof(ActiveSetItem, next)
 
 // An item (0x60 bytes) of the solver: an unknown x in [0, limit] (no upper bound unless
 // `bounded`), its residual and the rate that changes it, its row of the matrix, and the link

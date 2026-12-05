@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x15F678 to 0x162890 (its .rodata from 0x24A2D0, its .data from 0x2623C0): the
 // level names, the game progress pointers and the code around them, the GIF packet writer with
-// its GCC vtable g_gifPacketMethods, and the vertex batch. Its .rodata ends with that vtable at 0x24A710:
-// GCC 2.95 writes a file's vtables after all of its functions' literals and jump tables, so the
+// its method table g_gifPacketMethods, and the vertex batch. Its .rodata ends with that table at
+// 0x24A710 (a file's vtables follow all of its functions' literals and jump tables), so the
 // FLT_MAX after it starts the next file (placed_object_model.cpp, which says why its start in
 // the code is a choice). One file between two edges otherwise; it could be several. Its name is
 // ours, after its largest family, the game progress (the level entries, the completion and the
 // saved counts); the object groups, the GIF packet writer and the vertex batch share it.
 #include "common.h"
+#include "world_load_request.h"
 #include "class_id.h"
 #include "flag_table.h"
 #include "assist_controller.h"
@@ -158,8 +159,8 @@ struct LitVertexBatch
     LitVertex verts[1];
 };
 
-extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays: retail's two labels
-extern U32P D_00269984;
+extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arrays
+extern U32P g_showSaveAndQuit;
 extern s32 g_screenFadeMode;
 extern u8 g_hideoutLevelKey[];
 extern u8 g_flushBatchProgram[];
@@ -279,7 +280,7 @@ struct NextInLinkList {
     }
 };
 
-// the key keeps the file's comparison (IdentityKey has no method of its own: the forms differ per file)
+// A level key compared by its words 2 and 6 (the same pointer, or the same pair of words).
 struct SessionKey : IdentityKey {
     // static: a key can be null, which a method on this must not be called with
     static s32 Same(SessionKey* k, SessionKey* o)
@@ -334,11 +335,11 @@ struct PercentClampS32 {
     }
 };
 
-// The file's .data, in retail's order. It begins with the game progress pointers
+// The file's .data, in order. It begins with the game progress pointers
 // (game_progress.h), which this file's functions read and render_frame.cpp's do not.
 GameProgress* g_saveData = &g_saveDataBlock;
-EpisodeRecord* g_currentEpisode = D_0027C230;
-LevelRecord* g_currentLevel = D_0027C230[0].levels;
+EpisodeRecord* g_currentEpisode = g_saveEpisodes;
+LevelRecord* g_currentLevel = g_saveEpisodes[0].levels;
 s32 g_previousEpisodeIndex = -1;
 char g_missingLevelName[8] = "<none>";
 u8 D_002623D8[4] = { 0 };
@@ -400,9 +401,7 @@ void QueueObjectForRegroup(World* world, PlacedObject* obj)
     if (!(flags & PLACED_FLAG_REGROUP_QUEUED))
     {
         obj->flags = flags | PLACED_FLAG_REGROUP_QUEUED;
-        s32 count = world->regroupCount;
-        world->regroupObjects[count] = obj;
-        world->regroupCount = count + 1;
+        world->regroupObjects[world->regroupCount++] = obj;
     }
 }
 
@@ -479,7 +478,6 @@ void RegisterObjectGroup(World* world, FoundList* group)
 void RemoveValueFromArray(CountedArray* list, void** entries, void* value)
 {
     s32 i = list->count;
-    // One past the last entry, written as a byte sum: entries + i and &entries[i] swap the add's operands.
     void** entry = (void**)(i * sizeof(void*) + (uptr)entries);
     for (i--; ; i--) {
         if (i < 0) {
@@ -490,7 +488,7 @@ void RemoveValueFromArray(CountedArray* list, void** entries, void* value)
             break;
         }
     }
-    (void)MoveMemory(entries, entries + 1, (list->count - i) * sizeof(void*) - sizeof(void*));
+    MoveMemory(entries, entries + 1, (list->count - i) * sizeof(void*) - sizeof(void*));
     list->count--;
 }
 
@@ -615,8 +613,6 @@ void UpdateGroupsNearCamera(World* world)
         }
         // The group is active as soon as one member is forced on or seen by the camera within its
         // fade distance; a member forced off makes the whole group inactive.
-        // Written with gotos: break and a flag both make GCC keep the mode constants in saved
-        // registers and grow the frame.
         PlacedObject* member = (PlacedObject*)root->linkList.head;
         PlacedObject* first = member;
         s32 active;
@@ -688,9 +684,7 @@ void ResolveLookupIds(IdLookupObject* self)
     for (s32 i = 0; i < self->idCount; i++) {
         BaseObject* obj = FindFirstObjectByIdMode1(world, self->ids[i], self->parent);
         if (obj != 0) {
-            s32 count = found->count;
-            found->items[count] = obj;
-            found->count = count + 1;
+            found->items[found->count++] = obj;
         }
     }
     RegisterObjectGroup(world, &self->found);
@@ -709,7 +703,7 @@ LINKER_REMNANT(func_00160090);
 LevelInfo* FindLevelInfoByKey(LevelInfo* worldKey)
 {
     LevelInfo* level = (LevelInfo*)g_levelInfos;
-    LevelInfo* end = (LevelInfo*)(g_levelInfos + 46);
+    LevelInfo* end = (LevelInfo*)(g_levelInfos + LEVEL_INFO_COUNT);
     s32 same;
 
     do {
@@ -733,7 +727,7 @@ LevelInfo* FindLevelInfoByKey(LevelInfo* worldKey)
 void* FindLevelInfo(s32 id)
 {
     LevelInfo* level = (LevelInfo*)g_levelInfos;
-    const LevelInfo* end = g_levelInfos + 46;
+    const LevelInfo* end = g_levelInfos + LEVEL_INFO_COUNT;
     for (;;) {
         if (id != level->id) {
             level++;
@@ -767,11 +761,8 @@ void* LookupLevelInfo(s32 id)
 // The id of the level whose world has this key, or -1.
 s32 GetLevelIdByKey(LevelInfo* worldKey)
 {
-    s32 id;
     LevelInfo* level = FindLevelInfoByKey(worldKey);
-    id = -1;
-    if (level != 0) id = level->id;
-    return id;
+    return level != 0 ? level->id : -1;
 }
 
 LINKER_REMNANT(func_001601D0);
@@ -780,11 +771,7 @@ LINKER_REMNANT(func_001601D0);
 u32 GetLevelFlags(s32 id)
 {
     LevelInfo* level = (LevelInfo*)FindLevelInfo(id);
-    s32 flags = 0;
-    if (level != 0) {
-        flags = level->flags;
-    }
-    return flags;
+    return level != 0 ? level->flags : 0;
 }
 
 // Counts the levels of an episode that have a treasure key, a vault and a Master Thief Sprint.
@@ -797,7 +784,7 @@ void CountEpisodeLevelFlags(s32 episode, s32* keys, s32* vaults, s32* sprints)
     *vaults = 0;
     level = (LevelInfo*)g_levelInfos;
     *keys = 0;
-    end = (LevelInfo*)(g_levelInfos + 46);
+    end = (LevelInfo*)(g_levelInfos + LEVEL_INFO_COUNT);
     do {
         if ((level->id >> 8) == episode) {
             if (level->signedFlags & LEVEL_FLAG_KEY) {
@@ -821,7 +808,7 @@ s32 ComputeCompletedGoals(void)
 {
     u32 goals = LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT;
     LevelInfo* level = (LevelInfo*)g_levelInfos;
-    LevelInfo* end = (LevelInfo*)(g_levelInfos + 46);
+    LevelInfo* end = (LevelInfo*)(g_levelInfos + LEVEL_INFO_COUNT);
     do {
         LevelRecord* record = GetLevelRecord(level->id);
         goals &= ~level->flags | record->bits;
@@ -829,7 +816,7 @@ s32 ComputeCompletedGoals(void)
     } while (level < end);
     s32 notStory = ~LEVEL_FLAG_KEY;
     s32 n = 4;
-    // Walks episodes[1..5].flags by address: a field access here changes retail's code.
+    // The flags of episodes 1 to 5 (the five with a boss), one record apart.
     u8* episodeFlags = (u8*)&g_saveData->episodes[1].flags;
     do {
         u32 beaten = *(u32*)episodeFlags & EPISODE_FLAG_BOSS_BEATEN;
@@ -921,6 +908,9 @@ void FadeOutToGoalMovie(s32 goal)
     }
 }
 
+// The lives Sly has at the start of a game and after a game over.
+#define SLY_STARTING_LIVES 5
+
 // Starts a new saved game: all zeros, then its type (0x12) and size, five lives, no last hint mode,
 // and level 0x003 (Paris, France) as the one to play, then applies the pad pattern setting.
 void ResetGameProgress(GameProgress* self)
@@ -931,7 +921,7 @@ void ResetGameProgress(GameProgress* self)
     self->vaultRewards = 0;
     self->size = sizeof(GameProgress);
     self->levelIndex = 3;
-    self->lives = 5;
+    self->lives = SLY_STARTING_LIVES;
     self->lastPowerUp = -1;
     ApplyPadPatternSetting(self);
 }
@@ -958,8 +948,7 @@ void EnterLevel(LevelInfo* worldKey, s32 flags)
     s32 episodeIndex = (id != -1) ? (id >> 8) : 0;
     s32 levelIndex = (id != -1) ? (id & 0xFF) : 0;
     EpisodeRecord* episode = &g_saveData->episodes[episodeIndex];
-    GameProgress* save = g_saveData;
-    s32 lives = save->lives;
+    s32 lives = g_saveData->lives;
     g_currentEpisode = episode;
     g_currentLevel = &episode->levels[levelIndex];
     if (lives < 0 || (flags & WORLD_LOAD_FLAG_RESET_LIVES) != 0) {
@@ -971,7 +960,7 @@ void EnterLevel(LevelInfo* worldKey, s32 flags)
     } else {
         ResetFlagTable(&g_flagTable);
     }
-    save = g_saveData;
+    GameProgress* save = g_saveData;
     g_previousEpisodeIndex = save->episodeIndex;
     save->episodeIndex = episodeIndex;
     save->levelIndex = levelIndex;
@@ -997,11 +986,7 @@ LevelRecord* GetLevelRecord(s32 id)
 s32 GetLevelRecordFlags(s32 id)
 {
     LevelRecord* level = GetLevelRecord(id);
-    s32 flags = 0;
-    if (level) {
-        flags = level->flags;
-    }
-    return flags;
+    return level != 0 ? level->flags : 0;
 }
 
 // Resets the whole game session: clears the save record, a couple of globals and the assist
@@ -1009,24 +994,20 @@ s32 GetLevelRecordFlags(s32 id)
 void ResetGameSession(void)
 {
     ResetGameProgress(g_saveData);
-    D_00269984.v = 0;
-    ClearTwoWords(D_002623D8);
+    g_showSaveAndQuit.v = 0;
+    ClearTwoWords(g_activeStateTriggerCounter);
     ClearAssistController(&g_assistController);
     g_buttonCodeFlags = 0;
     g_previousEpisodeIndex = -1;
     ResetLivesAndCharms();
 }
 
-// The lives Sly has at the start of a game and after a game over.
-#define SLY_STARTING_LIVES 5
-
 // Gives Sly the five lives he starts with and no lucky charms, and clears the level's flag table:
 // a new game, or a level entered after a game over.
 void ResetLivesAndCharms(void)
 {
-    GameProgress* save = g_saveData;
-    save->lives = SLY_STARTING_LIVES;
-    save->luckyCharms = 0;
+    g_saveData->lives = SLY_STARTING_LIVES;
+    g_saveData->luckyCharms = 0;
     ResetFlagTable(&g_flagTable);
 }
 
@@ -1053,7 +1034,7 @@ void ResumeAtSavedLevel(void)
     if (key == 0) {
         key = (SessionKey*)&g_titleLevelKey;
     }
-    ClearTwoWords(D_002623D8);
+    ClearTwoWords(g_activeStateTriggerCounter);
     if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f || !SessionKey::Same(key, (SessionKey*)&g_loadedLevelKey)) {
         StartLevelFade(key, -1, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
@@ -1075,8 +1056,7 @@ void ResumeAtSavedLevel(void)
     }
 }
 
-// The levels in g_levelInfos and the bosses (one per episode 1 to 5) the percentage counts.
-#define COMPLETION_LEVEL_COUNT 0x2E
+// The bosses (one per episode 1 to 5) the percentage counts.
 #define COMPLETION_BOSS_COUNT 5
 
 // The completion percentage shown on the pause screen. Every level outside episode 0 (Paris and
@@ -1085,13 +1065,12 @@ void ResumeAtSavedLevel(void)
 // or everything is done.
 s32 ComputeCompletionPercent(GameProgress* progress)
 {
-    u8* save = (u8*)progress;
     s32 total = 0;
     s32 done = 0;
     u32 levelIndex;
     s32 boss;
     // A point per level outside episode 0 for its visit, and one per goal it has that is done.
-    for (levelIndex = 0; levelIndex < COMPLETION_LEVEL_COUNT; levelIndex++) {
+    for (levelIndex = 0; levelIndex < LEVEL_INFO_COUNT; levelIndex++) {
         LevelInfo* level = (LevelInfo*)g_levelInfos + levelIndex;
         u32 id = level->id;
         s32 episode = (s32)id >> 8;
@@ -1112,9 +1091,7 @@ s32 ComputeCompletionPercent(GameProgress* progress)
     // A point per boss beaten.
     for (boss = 0; boss < COMPLETION_BOSS_COUNT; boss++) {
         total++;
-        // episodes[boss + 1].flags by address: the field access (and indexing a pointer to
-        // episodes[1]) add instructions
-        if (*(u32*)(save + 0x8A4 + boss * 0x44C) & EPISODE_FLAG_BOSS_BEATEN) done++;
+        if (*(u32*)((u8*)&progress->episodes[1].flags + boss * sizeof(EpisodeRecord)) & EPISODE_FLAG_BOSS_BEATEN) done++;
     }
     if (done == 0) return 0;
     if (done == total) return 100;
@@ -1131,25 +1108,23 @@ void SetLuckyCharms(s32 charms)
 // or the Infinite Lucky Charms debug code is on.
 s32 HasLuckyCharm()
 {
-    s32 result = 0;
-    if (g_saveData->luckyCharms > 0 || (g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS)) result = 1;
-    return result;
+    return g_saveData->luckyCharms > 0 || (g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS);
 }
 
 LINKER_REMNANT(func_00160C90);
 
 // The script-visible ids GetIndexedTargetSlot maps onto a table of 12 words, and where that table
-// sits relative to the object.
+// sits in the object.
 #define TARGET_SLOT_FIRST_ID 0x33B
 #define TARGET_SLOT_COUNT 12
+#define TARGET_SLOT_TABLE_OFFSET 0x14
 
-// Gives the address of the word for id in a table of 12 words at self - 0xCD8 + 0x33B * 4 (ids
-// 0x33B to 0x346), or 0 outside it.
+// Gives the address of the word for id (0x33B to 0x346) in the object's table of 12 words, or 0
+// outside it.
 void* GetIndexedTargetSlot(void* self, s32 id)
 {
     if ((u32)(id - TARGET_SLOT_FIRST_ID) >= TARGET_SLOT_COUNT) return 0;
-    // address arithmetic over a variable index
-    else return (u8*)self + (id * 4 - 0xCD8);
+    return &((s32*)((u8*)self + TARGET_SLOT_TABLE_OFFSET))[id - TARGET_SLOT_FIRST_ID];
 }
 
 // Zeroes 8 bytes.
@@ -1225,13 +1200,11 @@ void LoseLife(void)
     if (g_saveData->levelIndex == LEVEL_INDEX_HUB) {
         FadeRequest reload;
         reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-        // g_loadedLevelKey is g_worldLoadRequest.current, the key of the level loaded last. Retail reads
-        // the request's arrival keys (+0x8, +0xC) back from that address; WorldLoadRequest is
-        // only declared in on_off_object.cpp.
+        // The level loaded last, at the arrival point of the world load request it is part of.
         reload.key = &g_loadedLevelKey;
-        u8* request = (u8*)reload.key - 0x14;
-        reload.arrivalKeyA = *(s32*)(request + 0x8);
-        reload.arrivalKeyB = *(s32*)(request + 0xC);
+        WorldLoadRequest* request = (WorldLoadRequest*)((u8*)reload.key - offsetof(WorldLoadRequest, current));
+        reload.arrivalKeyA = request->arrivalKeyA;
+        reload.arrivalKeyB = request->arrivalKeyB;
         reload.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
         StartScreenFade(&g_screenFade, &reload, SCREEN_FADE_STYLE_SLOW);
     } else if (g_saveData->lives >= 0) {
@@ -1275,7 +1248,6 @@ void CopyMeshTransformed(CollisionMesh* src, s32 matrix, CollisionMesh* dst)
         for (s32 i = 0; i < dst->faceCount; i++) {
             MeshFace* face = &((MeshFace*)dst->faces)[i];
             TransformByMatrixWithW((const Quad16*)matrix, &face->normal, 0.0f, &face->normal);
-            // verts + ref by address: &verts[ref] adds the operands the other way round
             Vec4* vertex = (Vec4*)((face->ref << 4) + (uptr)dst->verts);
             *(u32*)&face->dist = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(*vertex)));
             Vec4* point = &((Vec4*)dst->points)[i];
@@ -1309,8 +1281,6 @@ s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 ma
             if (edge == 0) {
                 continue;
             }
-            // out + found by address: retail adds the scaled index first (&out[found] and
-            // found + out swap the operands)
             KeyedEdge** slot = (KeyedEdge**)(found * sizeof(KeyedEdge*) + (uptr)out);
             while (edge != 0) {
                 if (key == edge->k0 || key == edge->k1) {
@@ -1340,7 +1310,7 @@ extern const Fn_Table g_gifPacketMethods[6] = { 0, 0, 0, (Fn_Table)(void (*)(Pac
 // no tag open.
 PacketWriter* InitGifPacket(PacketWriter* self)
 {
-    (void)InitPacketBuffer(self);
+    InitPacketBuffer(self);
     self->closesThroughTable = 1;
     self->vt = (const PacketWriterVt*)g_gifPacketMethods;
     self->openTag = 0;
@@ -1353,7 +1323,6 @@ PacketWriter* InitGifPacket(PacketWriter* self)
 // register A+D tag so the packet still ends properly.
 void EndGifPacket(PacketWriter* self)
 {
-    // Close in both branches: one Close after an if (no else) schedules the calls differently
     if (self->openTag != 0) {
         self->Close(1);
     } else {
@@ -1375,7 +1344,6 @@ void CloseGifTag(PacketWriter* writer, s32 endPacket)
         *(u64*)cursor = 0;
     }
     u32* tag = writer->openTag;
-    // the load in both branches: one load before the if changes the code
     u32 word;
     if (endPacket) {
         word = *tag;
@@ -1403,19 +1371,18 @@ void CountGifEntry(PacketWriter* self, s32 format, s32 reg) { ++self->entryCount
 // room reserved for the data, which it then skips.
 void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 loopCount, s32 registerCount, u64 registers, u8** out)
 {
-    PacketWriter* writer = self;
     self->Close(0);
 
-    u8* tagStart = writer->cur;
+    u8* tagStart = self->cur;
     u64 tag = (prim << GIF_TAG_PRIM_SHIFT) | (1ULL << GIF_TAG_PRE_SHIFT) | (u64)loopCount | ((u64)registerCount << GIF_TAG_NREG_SHIFT);
-    writer->cur = tagStart + 16;
+    self->cur = tagStart + 16;
     // the tag's two doublewords: packet data, not an object
     *(u64*)(tagStart + 8) = registers;
     *(u64*)tagStart = tag;
     if (out != 0) {
-        *out = writer->cur;
+        *out = self->cur;
     }
-    writer->cur = writer->cur + loopCount * registerCount * 16;
+    self->cur += loopCount * registerCount * 16;
 }
 
 // Closes any open GIF tag and starts a new PACKED one at the writer's cursor (the prim word, the
@@ -1591,10 +1558,9 @@ void AddGifImageTag(PacketWriter* self, s32 count)
 // fog terms) and resets it with ResetVertexBatch.
 u8* InitVertexBatch(VertexBatch* batch)
 {
-    // An empty count-down over 0x94 steps, kept as retail has it [inference: what is left of a
-    // constructor loop over the batch's records]
-    s32 i;
-    for (i = 0x93; i != -1; i--) {
+    // An empty count-down over the batch's 0x94 vertex records [inference: what is left of a
+    // constructor loop over them].
+    for (s32 i = 0x93; i != -1; i--) {
     }
     FillMemory(&batch->x, 0, 0x28);
     FillMemory(batch, 0, 0xB0);
@@ -1658,10 +1624,9 @@ void ResetVertexBatch(VertexBatch* batch)
 // white.
 void SetVertexBatchMode(VertexBatch* batch, u8* value)
 {
-    u32 white;
     FlushVertexBatch(batch);
     batch->mode = value;
-    white = 0xFFFFFFFF;
+    u32 white = 0xFFFFFFFF;
     SetVertexColor(batch, &white);
 }
 

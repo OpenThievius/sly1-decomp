@@ -123,7 +123,7 @@ void AdvanceButtonCodes(PadRecord* self, s32 previousButtons);
 // The pad and button-code file: the pad records g_padRecord and g_blankPadRecord, their connection
 // state machine and input polling, the repeating step readers, and the cheat-code list with its
 // nine slots. Its .rodata is the password message (0x24A848); its .data runs from 0x262A30 to
-// 0x262E10, in retail's order: the stick-response floats ReadAnalogStick reads, the button masks,
+// 0x262E10, in this order: the stick-response floats ReadAnalogStick reads, the button masks,
 // the code sequences with their slots, the flags, the two records, the list head and the timer.
 
 extern const char g_passwordMessageFormat[24] = "The password is: %s";
@@ -444,8 +444,8 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     }
     // -1 to 1, y up.
     if (*active != 0) {
-        stickX = ((f32)(s32)rawX + (f32)(s32)rawX) * (1.0f / 255.0f) + -1.0f;
-        stickY = 1.0f - ((f32)(s32)rawY + (f32)(s32)rawY) * (1.0f / 255.0f);
+        stickX = ((f32)rawX + (f32)rawX) * (1.0f / 255.0f) + -1.0f;
+        stickY = 1.0f - ((f32)rawY + (f32)rawY) * (1.0f / 255.0f);
     } else {
         stickX = 0.0f;
         stickY = 0.0f;
@@ -493,13 +493,12 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
 s32 PollPadInput(PadRecord* self)
 {
     u8 report[PAD_REPORT_SIZE];
-    s32 result;
+    u8* reportBytes = report;
     u16 previous;
     u16 current;
 
-    u8* reportBytes = report;
     FillMemory(reportBytes, 0, PAD_REPORT_SIZE);
-    result = 1;
+    s32 result = 1;
     if (ReadPadFrame(self->port, self->slot, reportBytes) > 0) {
         // The buttons read active-low; a change of controller type reports a failed read.
         previous = self->buttons;
@@ -558,8 +557,8 @@ s32 PollPadInput(PadRecord* self)
 // takes them this frame.
 void ClearPadPressedBits(PadRecord* self, u32 buttons)
 {
-    u16 cleared = (u16)buttons;
-    self->flags &= (u16)~cleared;
+    u16 mask = buttons;
+    self->flags &= ~mask;
 }
 
 // Starts the vibration pattern of the given duration on the pad, when vibration is on and the pad
@@ -600,9 +599,7 @@ static inline u16 AxisPositiveButton(s32 vertical) { return vertical ? PAD_BUTTO
 // fully (STEP_START_REACH) and mostly along the axis steps at once, and the next step waits
 // STEP_FIRST_DELAY. Stepping, it carries on while held the same way (the stick needing only
 // STEP_HOLD_REACH), each repeat coming after two thirds of the delay before, down to
-// STEP_MIN_DELAY; between repeats it gives 0. The stick's direction tests stay written out in
-// place: as helpers returning a flag they compile to a set-and-test, and the two exits jump to
-// done because early returns let the result fold to a constant where retail reloads it.
+// STEP_MIN_DELAY; between repeats it gives 0.
 static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
 {
     f32 delay;
@@ -663,13 +660,13 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
         }
         // Held: the next repeat, when its time has come, two thirds of the last delay later.
         if (AxisNextStepTime(self, vertical) <= g_gameClock.elapsed) {
-            f32 lo = STEP_MIN_DELAY;
-            f32 hi = STEP_FIRST_DELAY;
             f32 shorter = (AxisStepDelay(self, vertical) + AxisStepDelay(self, vertical)) * (1.0f / 3.0f);
-            if (shorter < lo) {
-                delay = lo;
-            } else if (hi < shorter) {
-                delay = hi;
+            f32 shortest = STEP_MIN_DELAY;
+            f32 longest = STEP_FIRST_DELAY;
+            if (shorter < shortest) {
+                delay = shortest;
+            } else if (longest < shorter) {
+                delay = longest;
             } else {
                 delay = shorter;
             }
@@ -754,8 +751,7 @@ void ResetButtonCodes(void)
 }
 
 // Steps each button code from code on: one whose next button is the combination now held moves
-// on, any other starts over. (Written straight into AdvanceButtonCodes the loop is scheduled
-// differently from retail.)
+// on, any other starts over.
 static inline void StepButtonCodes(ButtonCode* code)
 {
     do {
@@ -856,12 +852,12 @@ void ShowPasswordMessage(void)
         if ((ComputeCompletedGoals() & PASSWORD_GOALS) == PASSWORD_GOALS) {
             if (g_saveData->coins == PASSWORD_COINS && g_saveData->lives == PASSWORD_LIVES) {
                 char* letter = password;
-                CopyString(letter, (const char*)g_scrambledPassword);
+                CopyString(letter, g_scrambledPassword);
                 while (*letter != 0) {
                     *letter ^= PASSWORD_SCRAMBLE;
                     letter++;
                 }
-                FormatToString(text, (const char*)g_passwordMessageFormat, password);
+                FormatToString(text, g_passwordMessageFormat, password);
                 g_buttonHintElement.vt->setText(&g_buttonHintElement, text);
                 SetScreenElementHoldTime(&g_buttonHintElement, PASSWORD_MESSAGE_TIME);
                 g_buttonHintElement.vt->show(&g_buttonHintElement);

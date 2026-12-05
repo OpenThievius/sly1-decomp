@@ -50,7 +50,7 @@ void ResetPathFollower(PathFollower* self);
 void InitWorldHashLists(World* self);
 void InitWorldPools(World* self);
 void ResetWorldSubsystems(World* world);
-void ReadBufferedBlockHeader(s32 wanted, BufferedStream* self);
+void ReadBufferedBlockHeader(s32 load, BufferedStream* self);
 void ReadBufferedBlockBody(BufferedStream* self);
 void SetWorldGravityZ(World* self, f32 z);
 void SetCachedVoiceParamBuiltin(void* self, s32 index, s32 value);

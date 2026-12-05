@@ -71,7 +71,6 @@ enum MpegMotionType {
 // 1 to 3), computes its motion vectors and prediction and waits for the DMA channel to the
 // scratchpad before starting the next block chain there; then records the macroblock's kind and
 // where its decoded pixels go.
-// (A local pointer to the current macroblock was tried and changes the code.)
 s32 PrepareMacroblockPrediction(MpegDecoder* self, s32 index, s32 mode, s32 flags, s32 motionType, MpegMotionVector* vec,
                                 s32* sel, s32* base)
 {
@@ -129,15 +128,13 @@ void ComputeMotionVectors(MpegDecoder* self, s32 x, s32 y, s32 flags, s32 type, 
     s32 dual[4];
     MpegPicture* refs[2][2];  // [older or newer reference slot][top or bottom field]
     s32 bottom;
-    // Two roles, as in retail's one register (passing a literal 1 for the first was tried and
-    // changes the code): in frame pictures 1 means field rows (PredictMacroblock's half); in field
+    // Two roles: in frame pictures 1 means field rows (PredictMacroblock's half); in field
     // pictures 1 takes the newer slot, which holds the frame's own first field.
     s32 fieldSelect = 1;
     s32 average = 0;
-    s32 forward;
+    s32 forward = flags & MPEG_MB_MOTION_FORWARD;
 
     self->macroblock[self->currentMacroblock].count = 0;
-    forward = flags & MPEG_MB_MOTION_FORWARD;
     // Forward prediction; a P picture's macroblock without a forward vector predicts from the
     // same place in the reference.
     if (forward || self->pictureType == MPEG_PICTURE_P) {
@@ -348,7 +345,6 @@ void PredictMacroblock(MpegDecoder* self, MpegPicture* src, s32 srcField, s32 ds
 // scratchpad destination, then writes it to its place in the picture through the hand-written
 // routines: an intra macroblock's decoded output clamped alone, a skipped one's prediction
 // clamped alone, any other's prediction plus decoded residual, clamped.
-// (A local pointer to the macroblock was tried and changes the code.)
 void AddMacroblockResiduals(MpegDecoder* self, s32 index)
 {
     s32 i;

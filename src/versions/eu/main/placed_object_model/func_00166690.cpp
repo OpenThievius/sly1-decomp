@@ -90,7 +90,7 @@ void DrawModelPart(PartDrawRequest* self)
     batchCount = 0;
 
     // 4. The fast path: the header, then a call of the cached packet built for this VU1 buffer.
-    if (cache != 0 && cache->f18 != 0 && (header.mode == -1 || header.mode == 0)
+    if (cache != 0 && cache->chainQwc != 0 && (header.mode == -1 || header.mode == 0)
         && (useCache || rangeRecordCount == 0) && !(skin->flags & 3)) {
         if (useCache) {
             for (i = 0; i < part->nstrips; i++) {

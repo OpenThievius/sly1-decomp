@@ -127,7 +127,7 @@ void BuildPauseMenuPage(PalPauseMenu* self)
     self->cursor = 0;
     switch (page) {
     case PAUSE_MENU_PAGE_NEW_GAME:
-        for (self->cursor = 0; self->cursor < 3 && ((CardSlot*)g_memoryCard.slots)[self->cursor].totalTime != 0.0f;
+        for (self->cursor = 0; self->cursor < (s32)ARRAY_COUNT(g_memoryCard.slots) && ((CardSlot*)g_memoryCard.slots)[self->cursor].totalTime != 0.0f;
              self->cursor++) {
         }
         break;
@@ -151,8 +151,8 @@ void BuildPauseMenuPage(PalPauseMenu* self)
     // Size the box: the title wrapped into the element's lines over the item rows, as wide as the
     // widest label or the row of labels with their gaps.
     f32 width = 0.0f;
-    f32 itemsWidth = width;
-    f32 height = width;
+    f32 itemsWidth = 0.0f;
+    f32 height = 0.0f;
     PalTextReader reader;
     if (row->title != -1) {
         PushFontScale(self->font, row->titleScale, row->titleScale);

@@ -12,6 +12,7 @@
 #include "placed_object.h"
 #include "shapes.h"
 struct AnimationPlayer;
+struct Camera;
 
 // The page's entries: 0 to 8 are the episode's levels by level index, then two special ones.
 enum WarpEntryIndex {
@@ -71,8 +72,8 @@ struct WarpPage : PlacedObject {
     WarpEntry entries[WARP_ENTRY_COUNT]; // 0x2F8
     s32 selected;           // 0x534: the selected entry (-1 for none, SetWarpPageSelectedEntry)
     u8 pad538[0x540 - 0x538];
-    Quad16 smoothPoint;     // 0x540: q550 copied whole by SetWarpPageMode
-    Quad16 targetPoint;     // 0x550
+    Vec4 smoothPoint;       // 0x540: the marker's point, eased towards targetPoint
+    Vec4 targetPoint;       // 0x550: the selected entry's first anchor in the page's frame
     s32 warpChosen;         // 0x560: set once the player has confirmed a warp
     void* sound;            // 0x564: the page's sound (StartSoundEffect, StopSoundRecord)
     u8 pad568[0x570 - 0x568];
@@ -87,6 +88,6 @@ extern WarpPage* g_currentWarpPage;
 void HandleWarpPageNotification(WarpPage* self, s32 kind, void* msg);  // 0x67 slot 13
 void PostLoadWarpPage(WarpPage* self);                                 // 0x67 slot 15
 void StartWarpPage(WarpPage* self);                                    // 0x67 slot 16
-void ApplyWarpPageTransform(WarpPage* self, u8* s, void* c);           // 0x67 slot 36
+void ApplyWarpPageTransform(WarpPage* self, Camera* cam, void* xf);    // 0x67 slot 36
 
 #endif

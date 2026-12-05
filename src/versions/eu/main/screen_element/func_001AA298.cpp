@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 // PAL: the screen element's fields lie 0x310 later. The slide-in's clamp is written with ifs and
-// the slide-out's as a ternary, as retail's two forms differ.
+// the slide-out's as a ternary.
 extern Quadratic16 D_eu_0027DAF0;   // PAL's g_slideEaseOutCoefficients
 void PlaceAnchoredScreenElements(void* self);
 

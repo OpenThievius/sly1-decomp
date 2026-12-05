@@ -3,6 +3,7 @@
 #include "asm_functions.h"
 #include "entry_pool.h"
 #include "script_value.h"
+#include "script_builtin.h"
 #include "buffered_stream.h"
 #include "shapes.h"
 #include "functions/heap.h"
@@ -10,18 +11,21 @@
 #include "functions/buffered_stream.h"
 #include "functions/value_pools.h"
 
-// The payloads of tags 0x19 and 0x1A as CloneScriptValue copies them (ldl/ldr for the first two
-// words: the pool does not align them).
+// The payloads of tags 0x19 and 0x1A as CloneScriptValue copies them (the pool does not align
+// them, so their first two words are copied as one unaligned doubleword).
 struct PairPayload { U64P xy; };
 struct TriplePayload { U64P xy; s32 z; };
 
-extern u8 g_markStacks[];
+extern MarkStacks g_markStacks;
 extern u32 g_scriptStreamExtras;
 
 // The tag byte of each node in a stored script value chain (ReadScriptValueChain).
 #define SCRIPT_STREAM_END 0xFF       // no node: the chain is empty
 #define SCRIPT_STREAM_HAS_NEXT 0x80  // another node follows this one
 #define SCRIPT_STREAM_TAG_MASK 0x7F  // the node's ScriptValueTag
+
+// The size of a property ref entry (three words).
+#define SCRIPT_PROPERTY_REF_SIZE 12
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
@@ -38,7 +42,7 @@ EntryPool g_propertyRefPool;
 void* TakeZeroedPoolEntry(void)
 {
     void* entry = TakePoolEntry(&g_propertyRefPool);
-    FillMemory(entry, 0, 12);
+    FillMemory(entry, 0, SCRIPT_PROPERTY_REF_SIZE);
     return entry;
 }
 
@@ -140,35 +144,19 @@ s32 AreScriptValuesEqual(const ScriptValue* a, const ScriptValue* b)
     case SCRIPT_TAG_FLOAT:
         return a->f == b->f;
     // A bool: both zero or both not.
-    case SCRIPT_TAG_BOOL: {
-        s32 equal = 0;
-        if ((a->p == 0 && b->p == 0) || (a->p != 0 && b->p != 0))
-            equal = 1;
-        return equal;
-    }
+    case SCRIPT_TAG_BOOL:
+        return (a->p == 0 && b->p == 0) || (a->p != 0 && b->p != 0);
     // A matrix: its 16 floats.
     case SCRIPT_TAG_MATRIX:
         return CompareMemory(a->p, b->p, sizeof(Mat4A)) == 0;
     // A pair.
-    case SCRIPT_TAG_FLOAT_PAIR: {
-        f32* floatsA = a->v;
-        f32* floatsB = b->v;
-        s32 equal = 0;
-        if (floatsA[0] == floatsB[0] && floatsA[1] == floatsB[1])
-            equal = 1;
-        return equal;
-    }
+    case SCRIPT_TAG_FLOAT_PAIR:
+        return a->v[0] == b->v[0] && a->v[1] == b->v[1];
     // Vector A, vector B or a triple: three floats.
     case SCRIPT_TAG_VECTOR:
     case SCRIPT_TAG_VECTOR4:
-    case SCRIPT_TAG_FLOAT_TRIPLE: {
-        f32* floatsA = a->v;
-        f32* floatsB = b->v;
-        s32 equal = 0;
-        if (floatsA[0] == floatsB[0] && floatsA[1] == floatsB[1] && floatsA[2] == floatsB[2])
-            equal = 1;
-        return equal;
-    }
+    case SCRIPT_TAG_FLOAT_TRIPLE:
+        return a->v[0] == b->v[0] && a->v[1] == b->v[1] && a->v[2] == b->v[2];
     // Ints, pointers, lists, functions and the other word-sized kinds.
     case SCRIPT_TAG_INT:
     case SCRIPT_TAG_POINTER:
@@ -200,35 +188,35 @@ void CloneScriptValue(const ScriptValue* src, ScriptValue* dst, s32 first)
     case SCRIPT_TAG_VECTOR: {
         Quad16* p = (Quad16*)AcquireVectorAPayload();
         *p = *(Quad16*)src->p;
-        (void)AddRefVectorAPayload(p);
+        AddRefVectorAPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_MATRIX: {
         Mat4A* p = (Mat4A*)AcquireMatrixPayload();
         *p = *(Mat4A*)src->p;
-        (void)AddRefMatrixPayload(p);
+        AddRefMatrixPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_VECTOR4: {
         Quad16* p = (Quad16*)AcquireVectorBPayload();
         *p = *(Quad16*)src->p;
-        (void)AddRefVectorBPayload(p);
+        AddRefVectorBPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_FLOAT_PAIR: {
         PairPayload* p = (PairPayload*)AcquirePairPayload();
         *p = *(PairPayload*)src->p;
-        (void)AddRefPairPayload(p);
+        AddRefPairPayload(p);
         dst->p = p;
         break;
     }
     case SCRIPT_TAG_FLOAT_TRIPLE: {
         TriplePayload* p = (TriplePayload*)AcquireTriplePayload();
         *p = *(TriplePayload*)src->p;
-        (void)AddRefTriplePayload(p);
+        AddRefTriplePayload(p);
         dst->p = p;
         break;
     }
@@ -352,7 +340,7 @@ void SetScriptValueVectorA(ScriptValue* self, f32* v)
 // Makes the value a matrix (tag 0x17) pointing at the pooled payload v, taking a reference on it.
 void SetScriptValueMatrix(ScriptValue* self, f32* v)
 {
-    (void)AddRefMatrixPayload(v);
+    AddRefMatrixPayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
     self->tag = SCRIPT_TAG_MATRIX;
@@ -362,7 +350,7 @@ void SetScriptValueMatrix(ScriptValue* self, f32* v)
 // it.
 void SetScriptValueVectorB(ScriptValue* self, f32* v)
 {
-    (void)AddRefVectorBPayload(v);
+    AddRefVectorBPayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
     self->tag = SCRIPT_TAG_VECTOR4;
@@ -371,7 +359,7 @@ void SetScriptValueVectorB(ScriptValue* self, f32* v)
 // Makes the value a pair (tag 0x19) pointing at the pooled payload v, taking a reference on it.
 void SetScriptValuePair(ScriptValue* self, f32* v)
 {
-    (void)AddRefPairPayload(v);
+    AddRefPairPayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
     self->tag = SCRIPT_TAG_FLOAT_PAIR;
@@ -380,7 +368,7 @@ void SetScriptValuePair(ScriptValue* self, f32* v)
 // Makes the value a triple (tag 0x1A) pointing at the pooled payload v, taking a reference on it.
 void SetScriptValueTriple(ScriptValue* self, f32* v)
 {
-    (void)AddRefTriplePayload(v);
+    AddRefTriplePayload(v);
     ReleaseScriptValuePayload(self);
     self->v = v;
     self->tag = SCRIPT_TAG_FLOAT_TRIPLE;
@@ -447,8 +435,7 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* stream)
     s32 hasNext = tagByte & SCRIPT_STREAM_HAS_NEXT;
     ScriptValueNode* node = NewScriptValueNode();
     node->tag = tagByte & SCRIPT_STREAM_TAG_MASK;
-    // A stream with extras carries five more 16-bit fields per node, skipped (five calls: a
-    // counted loop stays a loop and shifts the saved registers).
+    // A stream with extras carries five more 16-bit fields per node, skipped.
     if (g_scriptStreamExtras) {
         ReadBufferedU16(stream);
         ReadBufferedU16(stream);
@@ -565,7 +552,7 @@ ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key
     InitScriptValue(&result);
     KeyedScriptValue* node = NewKeyedValue();
     node->key = key;
-    (void)AssignScriptValue(&node->value, value);
+    AssignScriptValue(&node->value, value);
     node->next = list->head;
     list->head = node;
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -578,14 +565,12 @@ ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key
 // a value with tag 0x22 in out.
 ScriptValue* UpdateKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
-    // Both paths end in a shared `done` label: an early return (one shared or two scoped results)
-    // lets GCC merge the two tails and swap the saved registers.
     ScriptValue result;
     KeyedScriptValue* node = list->head;
     while (node != 0) {
         if (node->key == key) {
             InitScriptValue(&result);
-            (void)AssignScriptValue(&node->value, value);
+            AssignScriptValue(&node->value, value);
             SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
             CopyConstructScriptValue(out, &result);
             DestroyScriptValue(&result, 2);
@@ -640,16 +625,16 @@ KeyedScriptValueList* NewKeyedList(void)
 // an entry the collector frees), and the payload pools.
 void InitScriptValuePools(void)
 {
-    ResetMarkRoots((MarkStacks*)g_markStacks);
-    InitEntryPool(&g_valueNodePool, 0xC, 0x2000);
+    ResetMarkRoots(&g_markStacks);
+    InitEntryPool(&g_valueNodePool, sizeof(ScriptValueNode), 0x2000);
     g_valueNodePool.removeCallback = (PoolRemoveFn)DestroyScriptValueNode;
-    InitEntryPool(&g_scopePool, 0x1C, 0x190);
+    InitEntryPool(&g_scopePool, sizeof(ScriptScope), 0x190);
     g_scopePool.removeCallback = (PoolRemoveFn)ReleaseScriptScope;
-    InitEntryPool(&g_keyedValuePool, 0x10, 0x800);
+    InitEntryPool(&g_keyedValuePool, sizeof(KeyedScriptValue), 0x800);
     g_keyedValuePool.removeCallback = (PoolRemoveFn)DestroyKeyedValue;
-    InitEntryPool(&g_payloadPool, 0x14, 0x800);
+    InitEntryPool(&g_payloadPool, sizeof(ScriptValueRecord), 0x800);
     InitPayloadPools();
-    InitEntryPool(&g_propertyRefPool, 0xC, 0x80);
+    InitEntryPool(&g_propertyRefPool, SCRIPT_PROPERTY_REF_SIZE, 0x80);
 }
 
 // Shuts down the pools InitScriptValuePools set up, in the same order, and the mark roots.
@@ -661,5 +646,5 @@ void ShutDownScriptValuePools(void)
     ShutDownEntryPool(&g_payloadPool);
     ShutDownPayloadPools();
     ShutDownEntryPool(&g_propertyRefPool);
-    ShutDownMarkRoots((MarkStacks*)g_markStacks);
+    ShutDownMarkRoots(&g_markStacks);
 }

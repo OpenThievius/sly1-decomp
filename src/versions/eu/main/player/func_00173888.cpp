@@ -54,33 +54,33 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     // While the entry queue walks Sly through a scripted entrance, the pad is cleared and the
     // queue drives him; Start (0x800) skips to the level the queue leads to.
     if (self->state != PLAYER_STATE_HURT) {
-    if (self->entryQueue != 0 && IsEntryQueueRunning(self->entryQueue)) {
-        EntryQueue* queue = self->entryQueue;
-        if ((g_padRecord.flags & PAD_BUTTON_START) && g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
-            s32 start = queue->entryIndex;
-            if (start >= 0) {
-                for (s32 i = start; i < queue->entryCount; i++) {
-                    QueueEntry* entry = &((QueueEntry*)queue->buffer)[i];
-                    if (entry->kind == 1) {
-                        BaseObject* object = FindFirstObjectById(queue->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, (void*)queue->lastFoundObject);
-                        if (object != 0 && IsObjectOfKind(object, CLASS_ARRIVAL_POINT)) {
-                            StartLevelFade(&g_loadedLevelKey, object->id, SCREEN_FADE_STYLE_SLOW);
-                            ClearPadPressedBits(&g_padRecord, PAD_BUTTON_START);
-                            break;
+        if (self->entryQueue != 0 && IsEntryQueueRunning(self->entryQueue)) {
+            EntryQueue* queue = self->entryQueue;
+            if ((g_padRecord.flags & PAD_BUTTON_START) && g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
+                s32 start = queue->entryIndex;
+                if (start >= 0) {
+                    for (s32 i = start; i < queue->entryCount; i++) {
+                        QueueEntry* entry = &((QueueEntry*)queue->buffer)[i];
+                        if (entry->kind == 1) {
+                            BaseObject* object = FindFirstObjectById(queue->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, entry->id, (void*)queue->lastFoundObject);
+                            if (object != 0 && IsObjectOfKind(object, CLASS_ARRIVAL_POINT)) {
+                                StartLevelFade(&g_loadedLevelKey, object->id, SCREEN_FADE_STYLE_SLOW);
+                                ClearPadPressedBits(&g_padRecord, PAD_BUTTON_START);
+                                break;
+                            }
                         }
                     }
                 }
             }
+            FillMemory(&blank, 0, sizeof(blank));
+            pad = &blank;
+            DrivePlayerFromEntryQueue(self->entryQueue, &blank);
+        } else {
+            if (self->entryQueue != 0) {
+                UnbindEntryQueue(self->entryQueue);
+            }
+            ReadTurningColliderStickHeading(self, pad);
         }
-        FillMemory(&blank, 0, sizeof(blank));
-        pad = &blank;
-        DrivePlayerFromEntryQueue(self->entryQueue, &blank);
-    } else {
-        if (self->entryQueue != 0) {
-            UnbindEntryQueue(self->entryQueue);
-        }
-        ReadTurningColliderStickHeading(self, pad);
-    }
     } else {
         ReadTurningColliderStickHeading(self, pad);
     }
@@ -116,7 +116,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
             }
             break;
         case PLAYER_STATE_HURT:
-            goto held; // break with a test before the jumpPressTime stamp, or an if around the switch, change the code
+            goto held; // hurt: no jump and no press remembered
         case PLAYER_STATE_WALK_EIGHT_WAY:
         default: {
             Vec4 probe;
@@ -172,7 +172,7 @@ held:
     if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
         PadRecord* routedPad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = (StepSequence*)((BinocucomScreen_eu*)&g_binocucomScreen)->sequence;
-        if (seq != 0 && seq->state == 3 && seq->buttonSkipBlocked == 0 && (routedPad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *(s32*)seq->playedSlot != 0) {
+        if (seq != 0 && seq->state == 3 && seq->buttonSkipBlocked == 0 && (routedPad->flags & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *seq->playedSlot != 0) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 self->pendingCaption = 0;
                 skipStep = 1;
@@ -217,7 +217,6 @@ held:
                 sub = self->subState;
             }
             break;
-        // (Stand, run and eight-way walk as one case, or their shared tests as an inline helper, change the code.)
         // Stand: jump, fall, dive, a Circle target, the Binocucom, or run when the stick moves.
         case PLAYER_STATE_STAND:
             if ((self->caneMode == PLAYER_CANE_MODE_RECOIL_A || self->caneMode == PLAYER_CANE_MODE_RECOIL_B) && self->nextAttackAllowed == 0) {

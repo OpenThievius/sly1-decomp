@@ -73,11 +73,17 @@
 #include "clamped_quadratic.h"
 #include "math_constants.h"
 
-// The three floats of ApproachAngleWithRamp's ramp (g_walkerControlRamp: the top speed, the end
-// speed and the ramp time), copied as a doubleword and a word.
+// The three floats of ApproachAngleWithRamp's ramp: the top speed, the end speed and the ramp time.
 struct RampParams {
-    s64 speeds __attribute__((packed)); // 0x00: the top and end speeds
-    s32 rampTime;                       // 0x08
+    f32 maxSpeed;   // 0x00
+    f32 endSpeed;   // 0x04: the speed at the target
+    f32 rampTime;   // 0x08
+};
+
+// g_walkerControlRamp: the ramp and an unused fourth float (RampProfile's maxAccel slot).
+struct PaddedRampParams {
+    RampParams ramp;    // 0x00
+    f32 unused;         // 0x0C
 };
 
 // The walker collider's states (WalkerCollider::state; ChooseWalkerColliderState).
@@ -177,9 +183,6 @@ struct HeadingFrame {
     RampParams ramp;   // 0x30
 };
 
-// Eight bytes kept across a copy, at any alignment.
-struct Bytes8 { u8 b[8]; };
-
 // A step of a pad pattern: the two bytes the actuators get, and how long they keep them.
 struct PadStep {
     u8 bytes[2];            // 0x00
@@ -229,8 +232,8 @@ union ContactPoints {
     };
 };
 
-extern EffectQuad g_unitXQuad;
-extern const f32 g_walkerControlRamp[4];
+extern AlignedQuad g_unitXQuad;
+extern const PaddedRampParams g_walkerControlRamp;
 extern const PairPose g_pairControllerPoseTable;
 extern f32 g_frameStep;
 
@@ -365,7 +368,7 @@ void StartWalkerCollider(WalkerCollider* self)
     }
 }
 
-extern const f32 g_walkerControlRamp[4] = { 30.0f, 0.0f, 0.2f, 0.0f };
+extern const PaddedRampParams g_walkerControlRamp = { { 30.0f, 0.0f, 0.2f }, 0.0f };
 
 // Pad control of the walker collider, each frame the player drives it: drops the state animation
 // player once it has finished, reads both sticks, sets the move offset along the heading (the
@@ -382,13 +385,12 @@ void ControlWalkerCollider(WalkerCollider* self, PadRecord* src, f32 dt)
     ReadWalkerColliderInput(self, src);
     ComputePolarOffset((Vec3*)&self->moveOffset, self->heading, self->stickLength * self->speedScale, 0.0f);
     // The aimed part's current yaw (its x axis), ramped toward the aim heading
-    frame.ramp = *(RampParams*)g_walkerControlRamp;
+    frame.ramp = g_walkerControlRamp.ramp;
     f32 yaw = ArctangentOfRatio(self->aimedPart->worldRot.r[0].y, self->aimedPart->worldRot.r[0].x);
     yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_frameDt, &frame.ramp, 0);
     BuildYawPitchMatrix(yaw, 0.0f, &frame.rot);
     TransformRotationBetweenFrames(0, self, &frame.rot, &frame.rot);
-    PlacedObject* aimedPart = (PlacedObject*)self->aimedPart;
-    aimedPart->desc02()->setRotation(aimedPart, &frame.rot);
+    self->aimedPart->desc02()->setRotation(self->aimedPart, &frame.rot);
 }
 
 // Vu0::NormalizeOr that also gives the length it found.
@@ -429,10 +431,10 @@ void UpdateWalkerCollider(WalkerCollider* self, f32 dt)
             // The attachment's speed toward it raises the ramp's speeds; the rest of its velocity
             // is kept as is
             f32 along = SplitVectorAlongAxis(&vel, &dir, 0, &sideVel);
-            f32* rampLimits = (f32*)self->positionRamp;
-            ramp.maxSpeed = rampLimits[0] + along;
-            ramp.endSpeed = rampLimits[1] + along;
-            ramp.rampTime = rampLimits[2];
+            RampProfile* limits = (RampProfile*)self->positionRamp;
+            ramp.maxSpeed = limits->maxSpeed + along;
+            ramp.endSpeed = limits->endSpeed + along;
+            ramp.rampTime = limits->rampTime;
             f32 covered = ApproachValueWithRamp(0.0f, distance, g_frameDt, &ramp, &rampSpeed);
             u128 coveredQ = Vu0::Scalar(covered);
             Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(dir), coveredQ);
@@ -526,8 +528,8 @@ void SetWalkerColliderState(WalkerCollider* self, s32 state)
         break;
     }
     for (s32 i = 0; i < self->spawnerCount; i++) {
-        if (stopSpawners) StopEffectSpawner(((EffectSpawner**)self->spawners)[i]);
-        else ResumeEffectSpawner(((EffectSpawner**)self->spawners)[i]);
+        if (stopSpawners) StopEffectSpawner(self->spawners[i]);
+        else ResumeEffectSpawner(self->spawners[i]);
     }
     if (self->stateWalker) {
         if (old == -1) TeleportStateWalker((StateWalker*)self->stateWalker, walkerKey);
@@ -597,7 +599,7 @@ void SetWalkerColliderSubState(WalkerCollider* self, s32 state)
         }
     }
     if (self->subStateSound != 0) {
-        if (sound == *(s32*)self->subStateSound) {
+        if (sound == *self->subStateSound) {
             return;
         }
         StopSoundRecord((PlayingSound*)self->subStateSound, 0);
@@ -727,13 +729,13 @@ void InitPairController(PairController* self)
     PairPose poseTable;
 
     InitPlacedObject(self);
-    SetListLinkOffset((ObjectList*)self->pairedFirsts, 0x5A0);
-    SetListLinkOffset((ObjectList*)self->waitingFirsts, 0x5A0);
-    SetListLinkOffset((ObjectList*)self->spareFirsts, 0x5A0);
-    SetListLinkOffset((ObjectList*)self->activeSeconds, 0x5B0);
-    SetListLinkOffset((ObjectList*)self->spareSeconds, 0x5B0);
-    SetListLinkOffset((ObjectList*)self->freeAttachments, 0x568);
-    SetListLinkOffset((ObjectList*)self->usedAttachments, 0x568);
+    SetListLinkOffset((ObjectList*)self->pairedFirsts, offsetof(PairedObject, nextFree));
+    SetListLinkOffset((ObjectList*)self->waitingFirsts, offsetof(PairedObject, nextFree));
+    SetListLinkOffset((ObjectList*)self->spareFirsts, offsetof(PairedObject, nextFree));
+    SetListLinkOffset((ObjectList*)self->activeSeconds, offsetof(PairedObject, nextActive));
+    SetListLinkOffset((ObjectList*)self->spareSeconds, offsetof(PairedObject, nextActive));
+    SetListLinkOffset((ObjectList*)self->freeAttachments, offsetof(SoundStateObject, listNext));
+    SetListLinkOffset((ObjectList*)self->usedAttachments, offsetof(SoundStateObject, listNext));
     self->firstTemplateId = -1;
     self->secondTemplateId = -1;
     self->watchedObjectId = -1;
@@ -744,17 +746,12 @@ void InitPairController(PairController* self)
     poseTable = g_pairControllerPoseTable;
     CopyMemory(self->poseA, &poseTable, sizeof(PairPose));
     CopyMemory(self->poseB, &poseTable, sizeof(PairPose));
-    self->kinQuad = *(AlignedQuad*)&g_unitXQuad;
-    // The spawn area (the constants loaded in this order, then stored)
-    f32 offsetRadius = 2300.0f;
-    f32 spawnRadius = 1500.0f;
-    f32 yScale = 1.46f;
-    f32 spawnHeight = 3000.0f;
-    self->spawnHeight = spawnHeight;
-    self->offsetRadius = offsetRadius;
-    self->spawnRadius = spawnRadius;
-    self->yScale = yScale;
-    self->innerRadiusBits = 0;
+    self->kinQuad = g_unitXQuad;
+    self->innerRadius = 0.0f;
+    self->offsetRadius = 2300.0f;
+    self->spawnRadius = 1500.0f;
+    self->yScale = 1.46f;
+    self->spawnHeight = 3000.0f;
 }
 
 // Sets the id of the first paired object's template.
@@ -770,9 +767,9 @@ void SetPairControllerSecondTemplateId(PairController* self, s32 id)
 }
 
 // Sets the id of the watched object (the walker collider).
-void SetPairControllerHostId(u8* self, s32 id)
+void SetPairControllerHostId(PairController* self, s32 id)
 {
-    ((PairController*)self)->watchedObjectId = id;
+    self->watchedObjectId = id;
 }
 
 // Sets the id of the optional target (the object creator).
@@ -801,8 +798,7 @@ s32 GetCurrentEntryVariant(void)
     return 2;
 }
 
-// The larger of two floats (max.s; through an inline function, b >? a reads a first and gives
-// the result b's register, as retail's pose counts are).
+// The larger of two floats.
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
 // After loading, only for the entry variant it belongs to: finds the objects it controls by id (a
@@ -824,7 +820,7 @@ void ResolvePairControllerLinks(PairController* self)
         secondTemplate->controller = self;
         if (self->targetId != -1) {
             self->target = (ObjectCreator*)FindFirstObjectByIdMode4(g_currentWorld, self->targetId, self);
-            ((HitTarget*)self->target)->controller = self;
+            self->target->controller = self;
         }
         // Enough copies of each template (the template itself first) for the larger of the two
         // poses' counts
@@ -1017,7 +1013,7 @@ static inline void ShowPairSequence(PairController* self, s32 sequenceId)
 void SetPairControllerState(PairController* self, s32 state)
 {
     PairedObject* paired;
-    ListFrame frame;  // never used: retail's frame has room for it
+    ListFrame frame;
     if (self->state == state) return;
     self->state = state;
     self->stateStartTime = g_gameClock.time;
@@ -1035,8 +1031,7 @@ void SetPairControllerState(PairController* self, s32 state)
                 }
             }
         }
-        // Stored through a packed view (an unaligned swl/swr store, as retail's code has it; the
-        // plain store is a sw)
+        // The screen's sequence field is written as an unaligned pointer (PtrP)
         void* sequence = self->link;
         if (sequence) {
             BinocucomScreen* screen = &g_binocucomScreen;
@@ -1079,16 +1074,14 @@ void SetPairControllerState(PairController* self, s32 state)
 static inline s32 IsNearSpot(const Vec4& spot, PairedObject* near, PairedObject* spawning)
 {
     u128 offset = Vu0::Sub(Vu0::Q(spot), Vu0::Q(near->worldPos));
-    s32 isNear = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < spawning->outerRadius + near->outerRadius;
-    return isNear;
+    return Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < spawning->outerRadius + near->outerRadius;
 }
 
-// The same test with the radii added in the other order, as the active list's walk has it.
+// The same test with the radii added in the other order (the active list's walk).
 static inline s32 IsNearSpotOf(const Vec4& spot, PairedObject* near, PairedObject* spawning)
 {
     u128 offset = Vu0::Sub(Vu0::Q(spot), Vu0::Q(near->worldPos));
-    s32 isNear = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < near->outerRadius + spawning->outerRadius;
-    return isNear;
+    return Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < near->outerRadius + spawning->outerRadius;
 }
 
 // Brings the first spare paired object (spareFirsts) into play, unless as many are out as the
@@ -1111,7 +1104,7 @@ void SpawnPairedObject(PairController* self)
         self->nextStartTime = TIME_NEVER;
         return;
     }
-    spawning = *(PairedObject**)self->spareFirsts;
+    spawning = self->spareFirstsHead;
     for (i = 0; i < 8; i++) {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(self->innerRadius + spawning->outerRadius, self->spawnRadius);
@@ -1179,15 +1172,14 @@ void StartPairedObjects(PairController* self)
     if (self->attachCount >= self->attachLimit) {
         self->nextAttachTime = TIME_NEVER;
     } else {
-        PairedObject* paired = *(PairedObject**)(self->spareSeconds);
+        PairedObject* paired = self->spareSecondsHead;
         s32 count = CountListItems((ObjectList*)self->freeAttachments);
         if (count != 0) {
             // The pick-th free attachment, at random
             ListWalk walk((ObjectList*)self->freeAttachments);
             SoundStateObject* attachment;
             s32 pick = RandomIntInRange(0, count - 1);
-            s32 left = pick;
-            while (left-- >= 0) {
+            while (pick-- >= 0) {
                 attachment = (SoundStateObject*)walk.Next();
             }
             RemoveFromList((ObjectList*)self->freeAttachments, attachment);
@@ -1195,7 +1187,7 @@ void StartPairedObjects(PairController* self)
             RemoveFromList((ObjectList*)self->spareSeconds, paired);
             AppendToList((ObjectList*)self->activeSeconds, paired);
             paired->attachment = attachment;
-            (self->attachCount)++;
+            self->attachCount++;
             paired->desc->addToParent(paired);
             paired->desc02()->setPosition(paired, &attachment->worldPos);
             paired->desc02()->setRotation(paired, &attachment->worldRot);
@@ -1203,7 +1195,7 @@ void StartPairedObjects(PairController* self)
             SetSoundStateObjectState(paired->attachment, ATTACHMENT_ACTIVE);
             paired->maxSpeed = self->blendedSpeed;
             paired->maxTurn = self->blendedTurn;
-            // The delay range read through a pointer: naming attachDelayMax directly changes retail's code
+            // The attach delay range, as a pair of floats
             f32* attachDelay = &self->attachDelayMin;
             self->nextAttachTime = g_gameClock.time + RandomFloatInRange(self->attachDelayMin, attachDelay[1]);
             StartSoundEffect(-1, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
@@ -1266,10 +1258,8 @@ void UpdatePairControllerTuning(PairController* self, f32 dt)
 // the world and, if the out limit had been reached, schedules the next start.
 void RemoveFinishedHitTarget(PairController* self, HitTarget* target)
 {
-    s32 finished = self->finishedCount + 1;
-    f32 limit = (f32)self->spawnLimit;
-    self->finishedCount = finished;
-    UpdatePairControllerTuning(self, (f32)finished / limit);
+    self->finishedCount++;
+    UpdatePairControllerTuning(self, (f32)self->finishedCount / (f32)self->spawnLimit);
     if (target->partner != 0) {
         RemoveFromList((ObjectList*)self->pairedFirsts, target);
     } else {
@@ -1287,10 +1277,9 @@ void RemoveFinishedHitTarget(PairController* self, HitTarget* target)
     target->partner = 0;
     target->desc->removeFromParent(target);
     if (self->outCount == self->outLimit) {
-        f32 delay = RandomFloatInRange(self->startDelayMin, self->startDelayMax);
-        self->nextStartTime = g_gameClock.time + delay;
+        self->nextStartTime = g_gameClock.time + RandomFloatInRange(self->startDelayMin, self->startDelayMax);
     }
-    self->outCount = self->outCount - 1;
+    self->outCount--;
 }
 
 // Returns the paired object's attachment from the used list to the free list, idle, and forgets it.
@@ -1368,8 +1357,6 @@ void AttachPairedPartner(void* controller, void* paired)
 void DetachPairedPartner(PairController* controller, PairedObject* paired)
 {
     Collider* partner = (Collider*)paired->partner;
-
-    (void)controller;
     partner->desc->reparent(partner, 0);
     partner->desc02()->setVelocity(partner, (Vec4*)&g_zeroVector);
     partner->desc02()->setSpin(partner, (Vec4*)&g_zeroVector);
@@ -1390,7 +1377,7 @@ void ActivatePairedAttachment(void* controller, PairedObject* paired)
 // delivery sound.
 void FinishPairedObjectTransition(PairController* self, PairedObject* obj)
 {
-    self->transitionCount = self->transitionCount + 1;
+    self->transitionCount++;
     RemoveFromList((ObjectList*)self->pairedFirsts, obj->partner);
     AppendToList((ObjectList*)self->spareFirsts, obj->partner);
     RemoveFromList((ObjectList*)self->activeSeconds, obj);
@@ -1405,15 +1392,13 @@ void FinishPairedObjectTransition(PairController* self, PairedObject* obj)
     ((PairedObject*)obj->partner)->partner = 0;
     obj->partner = 0;
     if (self->outCount == self->outLimit) {
-        f32 delay = RandomFloatInRange(self->startDelayMin, self->startDelayMax);
-        self->nextStartTime = g_gameClock.time + delay;
+        self->nextStartTime = g_gameClock.time + RandomFloatInRange(self->startDelayMin, self->startDelayMax);
     }
-    self->outCount = self->outCount - 1;
+    self->outCount--;
     if (self->attachCount == self->attachLimit) {
-        f32 delay = RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
-        self->nextAttachTime = g_gameClock.time + delay;
+        self->nextAttachTime = g_gameClock.time + RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
     }
-    self->attachCount = self->attachCount - 1;
+    self->attachCount--;
     PlayPairSound(SOUND_PARTNER_DELIVERED, 0, 3000.0f, 300.0f);
 }
 
@@ -1445,10 +1430,9 @@ void RemovePairedObject(PairController* self, PairedObject* obj)
     obj->partner = 0;
     obj->desc->removeFromParent(obj);
     if (self->attachCount == self->attachLimit) {
-        f32 delay = RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
-        self->nextAttachTime = g_gameClock.time + delay;
+        self->nextAttachTime = g_gameClock.time + RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
     }
-    self->attachCount = self->attachCount - 1;
+    self->attachCount--;
 }
 
 // The distance from b to a on the ground (their x and y).
@@ -1585,7 +1569,7 @@ void RandomizePairedObjectOffset(PairController* self, PairedObject* obj)
 void* GetPairControllerPose(void* self)
 {
     PairController* controller = (PairController*)self;
-    return (u8*)self + (controller->poseIndex * 0xC0 + 0x3E0);
+    return &controller->poseA[controller->poseIndex * 48];
 }
 
 // Slot 0 of the paired object: collider set-up, no state yet (-1), a new roaming point every 1 to
@@ -1608,12 +1592,12 @@ void LoadPairedObject(PairedObject* self, BufferedStream* stream)
     FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 
-// Slot 9 of the paired object: copies as a collider but keeps its own 8-byte field at +0x5B0.
+// Slot 9 of the paired object: copies as a collider but keeps its own 8 bytes at +0x5B0.
 void CopyPairedObject(PairedObject* self, PairedObject* src)
 {
-    Bytes8 kept = *(Bytes8*)&self->blob5B0;
+    PackedWord8 kept = self->keptBytes;
     CopyCollider(self, src);
-    *(Bytes8*)&self->blob5B0 = kept;
+    self->keptBytes = kept;
 }
 
 // Slot 16 of the paired object: starts the placed object, parks it and takes it out of the world
@@ -1647,7 +1631,7 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
     // Unpaired: wander between random points, a new one on reaching it (50 units) or when its time is up
     case PAIRED_WANDERING: {
         if (self->nextOffsetTime < g_gameClock.time || GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(self->steerTarget)) < 50.0f) {
-            RandomizePairedObjectOffset((PairController*)self->controller, self);
+            RandomizePairedObjectOffset(self->controller, self);
             self->nextOffsetTime = g_gameClock.time + RandomFloatInRange(self->offsetWaitMin, self->offsetWaitMax);
         }
         SteerPairedObjectWithinArea(self, &self->steerTarget, 0);
@@ -1684,8 +1668,11 @@ static inline u128 Normalized(Vec4 v)
     return Vu0::DivX(Vu0::Q(v), Vu0::Length(Vu0::Q(v)));
 }
 
-// The smaller of two floats (min.s; through an inline function the result takes b's register).
+// The smaller of two floats.
 static inline f32 MinF(f32 a, f32 b) { return a <? b; }
+
+// How far off its goal (3 degrees, in radians) a paired object may face and still drive at it.
+#define PAIRED_FACING_TOLERANCE 0.05235988f
 
 // Steers the object toward goal in the horizontal plane around the controller's inner circle (a
 // path that would cross it goes instead to 1.5 inner radii from the centre, on the side it
@@ -1700,16 +1687,16 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
     from.z = 0.0f;
     to = *goal;
     to.z = 0.0f;
-    PairController* area = (PairController*)self->controller;
+    PairController* area = self->controller;
     if (0.0001f < area->innerRadius) {
         ColliderSpan span;
         if (CollectBoundsSpans(&area->spawnCentre, &from, &to, area->innerRadius, 1, &span)) {
             Vec4 mid;
             Vec4 dir;
             Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(span.q[0]), Vu0::Scalar(0.5f), Vu0::Q(span.q[1]), Vu0::Scalar(0.5f));
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(mid), Vu0::Q(((PairController*)self->controller)->spawnCentre));
+            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(mid), Vu0::Q(self->controller->spawnCentre));
             Vu0::Q(dir) = Normalized(dir);
-            Vu0::Q(to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(((PairController*)self->controller)->innerRadius * 1.5f));
+            Vu0::Q(to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(self->controller->innerRadius * 1.5f));
         }
     }
     // Turn in place until facing the goal, then drive at it
@@ -1720,7 +1707,7 @@ void SteerPairedObjectWithinArea(PairedObject* self, Vec4* goal, s32 backwards)
         heading = WrapAngle(heading + PI);
     }
     f32 turn = WrapAngle(bearing - heading);
-    if (0.05235988f < __builtin_fabsf(turn)) {
+    if (PAIRED_FACING_TOLERANCE < __builtin_fabsf(turn)) {
         self->desc02()->setVelocity(self, (Vec4*)&g_zeroVector);
     } else {
         f32 speed = MinF(Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(delta))) / g_gameClock.dt, self->maxSpeed);
@@ -1755,7 +1742,7 @@ s32 ChoosePairedObjectState(PairedObject* self)
     case PAIRED_LEAVING: {
         void* target = FindHitTargetChild(self);
         if (target != 0) {
-            LinkPairedObjects((PairController*)self->controller, self, (PairedObject*)target);
+            LinkPairedObjects(self->controller, self, (PairedObject*)target);
             next = PAIRED_GRABBING;
             break;
         }
@@ -1772,7 +1759,7 @@ s32 ChoosePairedObjectState(PairedObject* self)
     case PAIRED_CHASING: {
         void* target = FindHitTargetChild(self);
         if (target != 0) {
-            LinkPairedObjects((PairController*)self->controller, self, (PairedObject*)target);
+            LinkPairedObjects(self->controller, self, (PairedObject*)target);
             next = PAIRED_GRABBING;
         }
         break;
@@ -1783,7 +1770,7 @@ s32 ChoosePairedObjectState(PairedObject* self)
             next = PAIRED_GRABBING;
             break;
         }
-        if (AssignNearestListedObjectToPair((PairController*)self->controller, self) != 0) {
+        if (AssignNearestListedObjectToPair(self->controller, self) != 0) {
             next = PAIRED_RETURNING;
         } else {
             next = PAIRED_WANDERING;
@@ -1836,16 +1823,16 @@ void SetPairedState(PairedObject* self, s32 mode)
     }
     switch (self->state) {
     case PAIRED_LEAVING:
-        ReleasePairedAttachment((PairController*)self->controller, self);
+        ReleasePairedAttachment(self->controller, self);
         break;
     case PAIRED_RETURNING:
         if (mode == PAIRED_DOCKING) ActivatePairedAttachment(self->controller, self);
         break;
     case PAIRED_DOCKING:
-        if (mode == PAIRED_PARKED) FinishPairedObjectTransition((PairController*)self->controller, self);
+        if (mode == PAIRED_PARKED) FinishPairedObjectTransition(self->controller, self);
         break;
     case PAIRED_HIT:
-        RemovePairedObject((PairController*)self->controller, self);
+        RemovePairedObject(self->controller, self);
         break;
     default:
         break;
@@ -1958,12 +1945,12 @@ void LoadHitTarget(HitTarget* self, BufferedStream* stream)
     FindOrBuildMemberGroup(&self->notifyRecord, self);
 }
 
-// Slot 9 of the hit target: copies as a collider but keeps its own 8-byte field at +0x5A0.
+// Slot 9 of the hit target: copies as a collider but keeps its own 8 bytes at +0x5A0.
 void CopyHitTarget(HitTarget* self, HitTarget* src)
 {
-    Bytes8 kept = *(Bytes8*)&self->blob5A0;
+    PackedWord8 kept = self->keptBytes;
     CopyCollider(self, src);
-    *(Bytes8*)&self->blob5A0 = kept;
+    self->keptBytes = kept;
 }
 
 // Slot 16 of the hit target: starts the placed object, resolves its link, keeps its effect
@@ -1995,7 +1982,7 @@ void UpdateHitTarget(HitTarget* self, f32 dt)
     }
     if (self->scaledObject != 0) {
         f32 fallSpeed = -self->velocity.z;
-        if (9.99999975e-05f < fallSpeed) {
+        if (0.0001f < fallSpeed) {
             ResumeEffectSpawner(self->scaledObject);
             TimePolynomial* poly = &self->scalePoly;
             f32 scale = poly->x + fallSpeed * (poly->y + fallSpeed * poly->z);
@@ -2053,11 +2040,10 @@ s32 ApplyHitTargetHit(HitTarget* self, ObjectEvent* ev)
                 void* listener = self->notifyRecord;
                 if (listener != 0) {
                     SlotMessage message;
-                    message.va = ev->velocity;
-                    f32 liftedZ = message.va.z + 1000.0f;
                     message.kind = MESSAGE_KIND_HIT;
+                    message.va = ev->velocity;
                     message.vb = ev->pos;
-                    message.va.z = liftedZ;
+                    message.va.z += 1000.0f;
                     ((BaseObject*)listener)->desc->receiveMessage((BaseObject*)listener, &message);
                 }
                 PlayPairSound(SOUND_HIT_TARGET_BROKEN, &ev->pos, 12000.0f, 8000.0f);
@@ -2074,8 +2060,6 @@ s32 ApplyHitTargetHit(HitTarget* self, ObjectEvent* ev)
 // a broken target is set up again untouched (the controller has taken it back by then).
 s32 ChooseHitTargetState(HitTarget* self)
 {
-    // Kept with gotos: the nested if/else forms (with or without early returns, the broken case
-    // tested first or last, one goto to a trailing label) all lay the blocks out differently.
     s32 hits = self->state;
     if (hits > 0) {
         if (hits >= HIT_TARGET_BROKEN) {
@@ -2107,7 +2091,7 @@ void SetHitTargetState(HitTarget* self, s32 value)
         return;
     }
     if (old == HIT_TARGET_BROKEN) {
-        RemoveFinishedHitTarget((PairController*)self->controller, self);
+        RemoveFinishedHitTarget(self->controller, self);
     }
     self->state = value;
     self->stateTime = g_gameClock.time;
@@ -2142,8 +2126,7 @@ void LoadSoundStateObject(SoundStateObject* self, BufferedStream* stream)
 // Slot 9 of the sound-state object: copies as a collider but keeps its own 8 bytes of kept data.
 void CopySoundStateObject(SoundStateObject* self, SoundStateObject* src)
 {
-    PackedWord8 kept;
-    kept = self->keptBytes;
+    PackedWord8 kept = self->keptBytes;
     CopyCollider(self, src);
     self->keptBytes = kept;
 }
@@ -2190,8 +2173,7 @@ void SetSoundStateObjectState(SoundStateObject* self, s32 state)
     if (old == state) return;
     self->state = state;
     void* walker = self->soundHandle;
-    f32 now = g_gameClock.time;
-    self->stateTime = now;
+    self->stateTime = g_gameClock.time;
     if (walker == 0) return;
     s32 sound = g_soundStateSoundIds[state];
     if (old == -1) TeleportStateWalker((StateWalker*)walker, sound);
@@ -2220,7 +2202,7 @@ void LoadObjectCreator(ObjectCreator* self, BufferedStream* stream)
 void StartObjectCreator(ObjectCreator* self)
 {
     StartPlacedObject(self);
-    if (self->createsObject == 0) {
+    if (self->controller == 0) {
         self->desc->removeFromParent(self);
         return;
     }
@@ -2253,17 +2235,16 @@ void UpdateObjectCreator(ObjectCreator* self, f32 dt)
         SetObjectCreatorState(self, v);
     }
     if (v == CREATOR_FLYING) {
-        PairController* controller = (PairController*)self->createsObject;
-        SetDirectionOr(dir, Vu0::Sub(Vu0::Q(((PlacedObject*)controller->watchedObject)->worldPos), Vu0::Q(((PlacedObject*)self->created)->worldPos)), g_unitXVector);
-        f32 currentSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(((PlacedObject*)self->created)->velocity)));
+        PairController* controller = self->controller;
+        SetDirectionOr(dir, Vu0::Sub(Vu0::Q(((PlacedObject*)controller->watchedObject)->worldPos), Vu0::Q(self->created->worldPos)), g_unitXVector);
+        f32 currentSpeed = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(self->created->velocity)));
         ramp.Set(3000.0f, 0.0f, 0.2f);
         f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_frameDt, &ramp, 0);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));
-        PlacedObject* key = (PlacedObject*)self->created;
-        key->desc02()->setVelocity(key, &vel);
+        self->created->desc02()->setVelocity(self->created, &vel);
         Mat3 basis;
         BuildBasisFromX(&dir, &basis);
-        ((PlacedObject*)self->created)->desc02()->setRotation((PlacedObject*)self->created, &basis);
+        self->created->desc02()->setRotation(self->created, &basis);
     }
 }
 
@@ -2287,17 +2268,15 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
             if (notifyRecord != 0) {
                 SlotMessage message;
                 message.kind = MESSAGE_KIND_POSITION;
-                message.qb = *(Quad16*)&self->worldPos;
+                message.vb = self->worldPos;
                 ((BaseObject*)notifyRecord)->desc->receiveMessage((BaseObject*)notifyRecord, &message);
             }
             break;
         }
         case CREATOR_FLYING: {
             // The reparent may change the link, so the key is read again
-            PlacedObject* key = (PlacedObject*)self->created;
-            key->desc->reparent(key, 0);
-            key = (PlacedObject*)self->created;
-            key->desc02()->setState(key, 1);
+            self->created->desc->reparent(self->created, 0);
+            self->created->desc02()->setState(self->created, 1);
             break;
         }
         }
@@ -2399,9 +2378,8 @@ void StartPadPattern(PadPatternPlayer* self, PadPattern* pattern, f32 duration)
             self->timeLeft = duration;
             self->pattern = pattern;
             self->step = 0;
-            f32 firstDelay = pattern->steps[0].delay;
+            self->stepTime = pattern->steps[0].delay;
             self->state = -1;
-            self->stepTime = firstDelay;
             SetPadPatternState(self, PAD_PATTERN_PLAYING);
         }
     }
@@ -2477,7 +2455,7 @@ s32 IsPadPatternEnabled(GameProgress* progress)
     case PAD_SETTING_OFF:
         return 0;
     }
-    return ((progress->optionFlags >> 5) ^ 1) & 1;
+    return (progress->optionFlags & OPTION_FLAG_VIBRATION_OFF) == 0;
 }
 
 // The vibration option was toggled: following the option flag flips it, a forced setting writes
@@ -2486,9 +2464,9 @@ s32 IsPadPatternEnabled(GameProgress* progress)
 void TogglePadPatternSetting(GameProgress* self)
 {
     switch (g_padPatternSetting) {
-    case PAD_SETTING_FOLLOW_OPTION: self->optionFlags = self->optionFlags ^ OPTION_FLAG_VIBRATION_OFF; break;
-    case PAD_SETTING_ON: self->optionFlags = self->optionFlags | OPTION_FLAG_VIBRATION_OFF; break;
-    case PAD_SETTING_OFF: self->optionFlags = self->optionFlags & ~(u32)OPTION_FLAG_VIBRATION_OFF; break;
+    case PAD_SETTING_FOLLOW_OPTION: self->optionFlags ^= OPTION_FLAG_VIBRATION_OFF; break;
+    case PAD_SETTING_ON: self->optionFlags |= OPTION_FLAG_VIBRATION_OFF; break;
+    case PAD_SETTING_OFF: self->optionFlags &= ~(u32)OPTION_FLAG_VIBRATION_OFF; break;
     }
     if (self->optionFlags & OPTION_FLAG_VIBRATION_OFF) {
         g_padPatternSetting = PAD_SETTING_OFF;

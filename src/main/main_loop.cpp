@@ -2,6 +2,8 @@
 // The file from 0x184D78 to 0x185C18: an object sort, the aim helpers, the main loop with the
 // IOP modules it loads and the startup initializers it runs. Its name is ours, after the loop.
 #include "common.h"
+#include "world_load_request.h"
+#include "dma_channel.h"
 #include "render_frame.h"
 #include "screen_element.h"
 #include "asm_func.h"
@@ -113,12 +115,6 @@ struct LightObject : SortKeyedObject {
 // the kind that picks the VU0 test.
 struct LightGroup { void** lights; s32 count; s32 flags; u16 kind; s16 firstSlot; };
 
-// The first word of a DMA channel's register block (CHCR), which g_vif0Channel and g_vif1Channel
-// point to.
-struct DmaChannelFlags {
-    s32 flags;
-};
-
 // RunStartupInitializers's locals: the load progress record and the four colours InitLoadProgress
 // takes, each in a quadword of the frame.
 struct ProgressColorSlot { u32 rgb; u8 pad04[0x10 - 0x04]; };
@@ -133,16 +129,12 @@ struct ProgressFrame {
 typedef char check_ProgressFrame[sizeof(ProgressFrame) == 0x70 ? 1 : -1];
 typedef void (*StartupFn)(void);
 
-// An entry of a table of functions defined at the end of this file.
-typedef void (*Fn_Table)();
-
 typedef s32 (*SortCompareFn)(void* a, void* b);
 
 extern DmaChannel* g_vif0Channel;
 extern DmaChannel* g_vif1Channel;
 extern u8 g_vu0ProgramChain[];
 extern u8 g_vu1ProgramChain[];
-extern s32 g_worldLoadRequest;
 
 extern "C" void SyncDataCache(s32 a);
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
@@ -179,7 +171,14 @@ const char* g_iopModuleNames[IOP_MODULE_COUNT] = {
     "sio2man.irx", "padman.irx", "mcman.irx",
     "mcserv.irx", "libsd.irx", "989snd.irx",
 };
-Fn_Table g_startupInitializers[STARTUP_INITIALIZER_COUNT] = { (Fn_Table)InitPlacedObjectModule, (Fn_Table)InitHeap, (Fn_Table)InitDmaChannels, (Fn_Table)CreateRenderThread, (Fn_Table)InitDisplay, (Fn_Table)LoadIopModules, (Fn_Table)InitDiscAccessModule, (Fn_Table)ResetDiscSectorCheck, (Fn_Table)InitPadSystem, (Fn_Table)RegisterButtonCodes, (Fn_Table)InitRenderFrames, (Fn_Table)ClearDefaultFont, (Fn_Table)InitObjectBuiltinTable, (Fn_Table)InitCameraModule, (Fn_Table)InitSoundSystem, (Fn_Table)InstallScreenElements, (Fn_Table)InitGlobalElementStack, (Fn_Table)InitAimSpotList, (Fn_Table)SetPointObjectListLinkOffset, (Fn_Table)SetTargetVectorListLinkOffset, (Fn_Table)SetObjectListLinkOffsets, (Fn_Table)SendVif0StartupPacket, (Fn_Table)SendVif1StartupPacket, (Fn_Table)InitAlphaStatePackets, (Fn_Table)InitGroupMarkers, (Fn_Table)ResetGameClockTick, (Fn_Table)InitMemoryCardSystem, (Fn_Table)RunResetGameSession, (Fn_Table)CreateMovieDecodeThread };
+StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
+    InitPlacedObjectModule, InitHeap, InitDmaChannels, CreateRenderThread, InitDisplay, LoadIopModules,
+    InitDiscAccessModule, ResetDiscSectorCheck, InitPadSystem, RegisterButtonCodes, InitRenderFrames,
+    ClearDefaultFont, InitObjectBuiltinTable, InitCameraModule, InitSoundSystem, InstallScreenElements,
+    InitGlobalElementStack, InitAimSpotList, SetPointObjectListLinkOffset, SetTargetVectorListLinkOffset,
+    SetObjectListLinkOffsets, SendVif0StartupPacket, SendVif1StartupPacket, InitAlphaStatePackets,
+    InitGroupMarkers, ResetGameClockTick, InitMemoryCardSystem, RunResetGameSession, CreateMovieDecodeThread,
+};
 s32 g_mainArgumentCount;
 s32 g_mainArguments;
 
@@ -211,7 +210,7 @@ s32 CompareObjectsForSort(SortKeyedObject** a, SortKeyedObject** b)
 // direction or volume to VU0 memory in one unpack.
 void UploadLightVolumes(World* world)
 {
-    ListFrame frame;        // the list walk's frame: retail's 16 unused bytes under the writer
+    ListFrame frame;
     PacketWriter writer;
     LightVector direction;
     s32 unpackSize;
@@ -225,7 +224,7 @@ void UploadLightVolumes(World* world)
          light != 0 && count < sizeof(g_sortedLights) / sizeof(g_sortedLights[0]); light = light->next) {
         g_sortedLights[count++] = light;
     }
-    HeapSortRecords(g_sortedLights, count, 4, (s32 (*)(void*, void*))CompareObjectsForSort);
+    HeapSortRecords(g_sortedLights, count, sizeof(g_sortedLights[0]), (SortCompareFn)CompareObjectsForSort);
     g_lightGroupCount = 0;
     g_lightCount = 0;
     s32 i;
@@ -374,9 +373,9 @@ void InitAim(AimAttachment* self, PlacedObject* owner)
     InitPoseSource(self, owner);
     self->targetId = -1;
     self->aimRange = 800.0f;
-    self->yawCurve = *(Vec4*)&g_defaultAimYawCurve;
+    self->yawCurve = g_defaultAimYawCurve;
     self->yawLimits = *(U64P*)&g_defaultAimYawLimits;
-    self->pitchCurve = *(Vec4*)&g_defaultAimPitchCurve;
+    self->pitchCurve = g_defaultAimPitchCurve;
     self->pitchLimits = *(U64P*)&g_defaultAimPitchLimits;
     self->nearKey = 1;
     self->farKey = -1;
@@ -447,9 +446,7 @@ typedef char check_AimAxis[sizeof(AimAxis) == 0x20 ? 1 : -1];
 
 // The aim's rotation: the owner's own while the aim is held, its initial rotation when the target
 // is beyond the aim range, else a yaw and pitch toward the target, each through its axis's
-// quadratic and clamp (AimAxis). toTarget's stores are written to its address (`*(u128*)&toTarget`):
-// through Q(toTarget) the inline's address of toTarget stays in a pseudo the later &d reuses (a0 set before the range
-// test instead of in the branch's delay slot).
+// quadratic and clamp (AimAxis).
 void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
 {
     Vec4 pos;
@@ -495,9 +492,9 @@ extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
             DrainRenderFrames(1);
             PlayQueuedMovies(&g_moviePlayer);
         }
-        if (g_worldLoadRequest != 0) {
+        if (g_worldLoadRequest.state != 0) {
             DrainRenderFrames(1);
-            RunPendingWorldLoad((WorldLoadRequest*)&g_worldLoadRequest);
+            RunPendingWorldLoad(&g_worldLoadRequest);
         }
         if (g_moviePlayer.queued != 0 && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
             DrainRenderFrames(1);
@@ -571,21 +568,21 @@ void LoadIopModules()
 // it to finish.
 void SendVif0StartupPacket(void)
 {
-    ((DmaChannelFlags*)g_vif0Channel)->flags |= DMA_CHCR_TTE;
+    g_vif0Channel->chcr |= DMA_CHCR_TTE;
     SyncDataCache(0);
     StartDmaChain(g_vif0Channel, g_vu0ProgramChain);
     WaitDmaChannel(g_vif0Channel, 0, 0);
-    ((DmaChannelFlags*)g_vif0Channel)->flags &= ~DMA_CHCR_TTE;
+    g_vif0Channel->chcr &= ~DMA_CHCR_TTE;
 }
 
 // A startup initialiser: the same for the VU1 program chain on the VIF1 DMA channel.
 void SendVif1StartupPacket()
 {
-    ((DmaChannelFlags*)g_vif1Channel)->flags |= DMA_CHCR_TTE;
+    g_vif1Channel->chcr |= DMA_CHCR_TTE;
     SyncDataCache(0);
     StartDmaChain(g_vif1Channel, g_vu1ProgramChain);
     WaitDmaChannel(g_vif1Channel, 0, 0);
-    ((DmaChannelFlags*)g_vif1Channel)->flags &= ~DMA_CHCR_TTE;
+    g_vif1Channel->chcr &= ~DMA_CHCR_TTE;
 }
 
 // Runs the table of 29 startup initialisers in order behind a load-progress bar: from the fourth one
@@ -596,7 +593,6 @@ void RunStartupInitializers(void)
     ProgressFrame frame;
     u32 i;
     s32 stepsLeft;
-    StartupFn* initializers;
 
     // The progress bar's colours (red lowest): the part done blue, the rest grey, then yellow
     // and red as updates stall.
@@ -604,18 +600,17 @@ void RunStartupInitializers(void)
     frame.color0.rgb = 0x3F3F3F;
     frame.color1.rgb = 0x3F3F;
     frame.color2.rgb = 0x3F;
-    (void)InitLoadProgress(&frame.progress, (U32P*)&frame.barColor, (U32P*)&frame.color0, (U32P*)&frame.color1, (U32P*)&frame.color2);
+    InitLoadProgress(&frame.progress, (U32P*)&frame.barColor, (U32P*)&frame.color0, (U32P*)&frame.color1, (U32P*)&frame.color2);
     stepsLeft = STARTUP_INITIALIZER_COUNT - STARTUP_FIRST_SHOWN;
     SetScreenOwner(SCREEN_OWNER_STARTUP);
     BeginLoadProgress(&frame.progress);
     // Run each initialiser, the progress bar counting down from the fourth one on.
-    initializers = (StartupFn*)g_startupInitializers;
     i = 0;
     do {
         if ((s32)i >= STARTUP_FIRST_SHOWN) {
             UpdateLoadProgress(&frame.progress, stepsLeft);
         }
-        initializers[i]();
+        g_startupInitializers[i]();
         i++;
         stepsLeft--;
     } while (i < STARTUP_INITIALIZER_COUNT);

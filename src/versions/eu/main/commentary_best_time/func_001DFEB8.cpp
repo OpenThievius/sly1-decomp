@@ -29,7 +29,7 @@ void InitCommentaryPromptElement(PalSprintCaption* self)
         self->frame->font = GetFontById(CAPTION_FRAME_FONT);
     }
     SetScreenElementScale(self, 0.6f);
-    *(s32*)&self->color = (s32)CAPTION_COLOR;
+    *&self->color = CAPTION_COLOR;
     // The sprint is on offer once unlocked; a level whose sprint is beaten prompts for its
     // commentary while some is left.
     if (IsSprintUnlocked(g_currentWorld, CurrentLevelKey())) {

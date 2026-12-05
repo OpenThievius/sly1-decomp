@@ -67,9 +67,8 @@ s32 SetUpTlbForMemory(void)
 }
 
 // Reports the three ranges, writes the kernel and default entries and wires them, then the
-// extended ones, and maps every entry left with an empty page from TLB_UNUSED_BASE. The index
-// is a register variable in $t9 (retail keeps it there across the calls, which only such a
-// declaration gives); its return is the entry count.
+// extended ones, and maps every entry left with an empty page from TLB_UNUSED_BASE. Returns the
+// entry count.
 s32 SetUpTlbEntries(void)
 {
     register s32 index __asm__("$25");
@@ -82,8 +81,7 @@ s32 SetUpTlbEntries(void)
                       g_tlbSetup.kernelCount + g_tlbSetup.defaultCount + g_tlbSetup.extendedCount - 1);
     SetTlbWired(0);
     // The kernel's entries, then the defaults, which are wired; a group that would pass the 48
-    // entries stops the program (the check is written out each time: as an inline helper it is
-    // not inlined here and becomes a call)
+    // entries stops the program
     index = 0;
     end = g_tlbSetup.kernelCount;
     if (end > TLB_ENTRY_COUNT) {

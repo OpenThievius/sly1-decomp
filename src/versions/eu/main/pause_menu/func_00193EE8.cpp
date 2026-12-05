@@ -33,12 +33,10 @@ void ChangePauseMenuPage(PalPauseMenu* self, s32 from, s32 to)
     switch (to) {
     case PAUSE_MENU_PAGE_SAVE_GAME:
     case PAUSE_MENU_PAGE_NEW_GAME:
-    case PAUSE_MENU_PAGE_LOAD_GAME: {
-        ButtonHintElement* hint = &g_buttonHintElement;
-        SetScreenElementHoldTime(hint, 0.0f);
-        SetScreenElementScale(hint, 0.6f);
+    case PAUSE_MENU_PAGE_LOAD_GAME:
+        SetScreenElementHoldTime(&g_buttonHintElement, 0.0f);
+        SetScreenElementScale(&g_buttonHintElement, 0.6f);
         break;
-    }
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE:
         if (HasStreamVoice() != 0) {
             return;
@@ -48,8 +46,8 @@ void ChangePauseMenuPage(PalPauseMenu* self, s32 from, s32 to)
         break;
     case PAUSE_MENU_PAGE_SCREEN_POSITION: {
         // The picture's position now (DISPLAY's DX and DY), to move from and to go back to.
-        D_eu_0026BB30 = D_eu_0026BB38 = (f32)(u32)((DisplayRegRead*)&g_displayRegisters)->position.x;
-        D_eu_0026BB34 = D_eu_0026BB3C = (f32)((u32)(((DisplayRegRead*)&g_displayRegisters)->word >> 12) & 0x7FF);
+        D_eu_0026BB30 = D_eu_0026BB38 = (f32)g_displayRegisters.displayRegA.x;
+        D_eu_0026BB34 = D_eu_0026BB3C = (f32)g_displayRegisters.displayRegA.y;
         break;
     }
     case PAUSE_MENU_PAGE_NONE:

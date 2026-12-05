@@ -8,12 +8,15 @@
 
 #include "collider.h"
 #include "effect_spawner.h"
+#include "sound_state_object.h"
 #include "time_polynomial.h"
+
+struct PairController;  // pair_controller.h
 
 struct HitTarget : Collider {
     s32 state;      // 0x550: -1 at set-up (InitHitTarget); SetHitTargetState sets it
     f32 stateTime;  // 0x554: the time of the last state change
-    void* controller; // 0x558: told when the state leaves 9 (SetHitTargetState)
+    PairController* controller; // 0x558: told when the state leaves 9 (SetHitTargetState)
     void* partner;  // 0x55C
     void* soundId;  // 0x560: the sound's id (slot 16 starts it with CreateStateWalker)
     void* soundHandle; // 0x564: its handle; SetHitTargetState changes the sound by state
@@ -33,7 +36,7 @@ struct HitTarget : Collider {
     u8 pad584[0x590 - 0x584];
     TimePolynomial scalePoly;  // 0x590: 1, 0, 0 at set-up
     u8 pad59C[0x5A0 - 0x59C];
-    u8 blob5A0[8];  // 0x5A0: kept across slot 9 (CopyHitTarget)
+    PackedWord8 keptBytes;  // 0x5A0: kept across slot 9 (CopyHitTarget)
     u8 pad5A8[0x5B0 - 0x5A8];
 };
 

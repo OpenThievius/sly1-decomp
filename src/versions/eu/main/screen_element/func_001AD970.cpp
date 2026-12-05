@@ -3,10 +3,9 @@
 // PAL's SetElementModeFollowingFade: the mode change follows the screen fade (D_eu_0027F700,
 // PAL's g_screenFade; D_eu_0027F270, g_worldLoadFlags; D_eu_00276448, g_activeStepSequence), and
 // on a fade in announces the level through the copied caption (D_eu_00273978) with the entry of
-// PAL's g_saveData (D_eu_002636F0); the cycling glyph element is D_eu_0027CFE8.
+// g_saveData; the cycling glyph element is D_eu_0027CFE8.
 extern s32 D_eu_0027F700[];
 extern s32 D_eu_0027F270;
-extern GameProgress* D_eu_002636F0;
 extern s32 D_eu_00276448;
 extern PalCopiedTextCaption D_eu_00273978;
 extern PalCyclingGlyphElement D_eu_0027CFE8;
@@ -29,11 +28,11 @@ void SetElementModeFollowingFade(PalScreenElement* self, s32 mode)
                 mode = SCREEN_ELEMENT_MODE_HIDDEN;
                 if ((D_eu_0027F270 & WORLD_LOAD_FLAG_SAME_LEVEL) == 0) {
                     mode = SCREEN_ELEMENT_MODE_SHOWN;
-                    if (D_eu_002636F0->episodeIndex != 0 && D_eu_00276448 == 0) {
+                    if (g_saveData->episodeIndex != 0 && D_eu_00276448 == 0) {
                         PalCopiedTextCaption* caption = &D_eu_00273978;
                         caption->pending = 0;
                         caption->vt->setMode((ScreenElement*)caption, SCREEN_ELEMENT_MODE_HIDDEN);
-                        SetElementWideTextFromEntry(caption, D_eu_002636F0->episodeIndex, D_eu_002636F0->levelIndex);
+                        SetElementWideTextFromEntry(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
                         caption->announce = 1;
                         SetScreenElementHoldTime(caption, 0.0f);
                         caption->vt->setMode((ScreenElement*)caption, SCREEN_ELEMENT_MODE_SHOWN);

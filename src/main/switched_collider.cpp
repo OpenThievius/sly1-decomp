@@ -99,11 +99,10 @@ struct ClampInt {
 f32 g_followZRamp[3] = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeSwitchedCollider = -1;
 EffectSpawnParams g_switchedEffectParams = { 0x18, -1, 0, 0, 1.0f, 2.0f, 0, 0, 1.0f, 2.0f, 0, 0, 0, 1, 0, 0 };
-// Built by the file's static initialiser (ConstructSwitchedColliderDefaults, which the compiler makes from these two
-// brace initialisers): a vector member copied from a global makes an initialiser run at run
-// time, into a temporary that is then copied whole. Both stay where retail has them: the static
-// in .bss, the global with the uninitialised ones at the end of .data.
-// The default one is a SwitchedColliderData built through its first member, an EffectSpawnData.
+// Built by the file's static initialiser (ConstructSwitchedColliderDefaults, which the compiler
+// makes from these two brace initialisers, as each copies a vector from a global): the static in
+// .bss, the global at the end of .data with the uninitialised ones. The default one is a
+// SwitchedColliderData built through its first member, an EffectSpawnData.
 static SwitchedColliderData g_defaultSwitchedColliderData = { { {
     { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { { 0, 0, 0, 0 } }, 0.0f, 0.0f, 0.0f, 0,
     { 0.0f, 0.0f, 0.0f }, *(Quad16*)&g_zeroVector, { 0.0f, 0.0f, 0.0f }
@@ -113,7 +112,7 @@ EffectSpawnData g_switchedEffectBlock = {
     { 0.5f, 2.0f, 0.0f }, { { 0, 0, 0, 0 } }, { 1.0f, -1.0f, 0.0f }
 };
 s32 g_switchedColliderCount;
-void* g_switchedColliders[SWITCHED_COLLIDER_LIST_MAX];
+SwitchedCollider* g_switchedColliders[SWITCHED_COLLIDER_LIST_MAX];
 
 // Initialises the collider, points pickupReachObject at itself, sets pickupReachActive to 1 and enables it.
 void InitSwitchedCollider(SwitchedCollider* self)
@@ -181,14 +180,13 @@ void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 dt)
     ColliderPose* pose = (ColliderPose*)out;
     CaptureColliderPose(self, pose);
     if (self->holdFocus != 0) {
-        *(Quad16*)&pose->position = *(Quad16*)&self->focusPoint;
+        pose->position = self->focusPoint;
         return;
     }
-    Camera* camera = g_camera;
-    if (camera->snapping == 0) {
+    if (g_camera->snapping == 0) {
         pose->position.z = ApproachValueWithRamp(self->focusPoint.z, self->worldPos.z, dt, (RampProfile*)g_followZRamp, 0);
     }
-    *(Quad16*)&self->focusPoint = *(Quad16*)&pose->position;
+    self->focusPoint = pose->position;
 }
 
 // Always 1: the base collider does not hold the camera.
@@ -243,11 +241,9 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
             self->data.effects[0] = effect;
             self->data.effectCount = 1;
             if (effect != 0) {
-                void (*init)(Effect* self, void* pos, f32 scale, s32 flags) = effect->vt->init;
-                init(effect, (u8*)&other->worldPos, 1.0f, 0);
+                effect->vt->init(effect, &other->worldPos, 1.0f, 0);
                 AddEffectListener(effect, self);
-                f32 life = GetAnimationMarkerTime((Animation*)self->data.keyAnimation, SWITCHED_KEY_EFFECT_MARKER);
-                effect->life = life;
+                effect->life = GetAnimationMarkerTime((Animation*)self->data.keyAnimation, SWITCHED_KEY_EFFECT_MARKER);
                 effect->objectBits = (s32)self->data.trailSources[0];
                 effect->acceleration = other->world->gravity;
                 effect->source = other;
@@ -276,12 +272,8 @@ void* GetActiveSwitchedCollider()
 void* GetCurrentSwitchedCollider(void)
 {
     void* current = GetActiveSwitchedCollider();
-    if (current == 0) {
-        Player* player = g_player;
-        if (player != 0) {
-            s32 enabled = player->enabled;
-            if (enabled != 0) current = player;
-        }
+    if (current == 0 && g_player != 0 && g_player->enabled != 0) {
+        current = g_player;
     }
     if (current == 0 && g_switchedColliderCount != 0) {
         current = g_switchedColliders[0];
@@ -327,7 +319,7 @@ void RemoveFromSwitchedColliderList(SwitchedCollider* self)
     if (index < 0) return;
     if (index == g_activeSwitchedCollider) ActivateSwitchedColliderIndex(-1);
     s32 count = g_switchedColliderCount;
-    MoveMemory(&g_switchedColliders[index], &g_switchedColliders[index + 1], (count - index) * sizeof(void*) - sizeof(void*));
+    MoveMemory(&g_switchedColliders[index], &g_switchedColliders[index + 1], (count - index) * sizeof(g_switchedColliders[0]) - sizeof(g_switchedColliders[0]));
     if (index < g_activeSwitchedCollider) g_activeSwitchedCollider--;
     g_switchedColliderCount--;
 }
@@ -354,21 +346,21 @@ void ActivateSwitchedColliderIndex(s32 index)
     typedef void (*ActivationHook)(SwitchedCollider* self, s32 mode, SwitchedCollider* other);
     if (index == g_activeSwitchedCollider)
         return;
-    // Each call reads the list slot again (the flag store may have changed it), as retail does.
+    // Each call reads the list slot again, as the flag store goes through it.
     if (g_activeSwitchedCollider >= 0) {
-        SwitchedCollider** slot = (SwitchedCollider**)&g_switchedColliders[g_activeSwitchedCollider];
+        SwitchedCollider** slot = &g_switchedColliders[g_activeSwitchedCollider];
         (*slot)->colliderFlags &= ~COLLIDER_FLAG_ACTIVE_SWITCHED;
         const SwitchedColliderDescriptor* desc = (*slot)->desc05();
-        SwitchedCollider* next = index >= 0 ? (SwitchedCollider*)g_switchedColliders[index] : 0;
+        SwitchedCollider* next = index >= 0 ? g_switchedColliders[index] : 0;
         ((ActivationHook)desc->handleActivation)(*slot, 0, next);
     }
     s32 old = g_activeSwitchedCollider;
     g_activeSwitchedCollider = index;
     if (index >= 0) {
-        SwitchedCollider** slot = (SwitchedCollider**)&g_switchedColliders[index];
+        SwitchedCollider** slot = &g_switchedColliders[index];
         (*slot)->colliderFlags |= COLLIDER_FLAG_ACTIVE_SWITCHED;
         const SwitchedColliderDescriptor* desc = (*slot)->desc05();
-        SwitchedCollider* prev = old >= 0 ? (SwitchedCollider*)g_switchedColliders[old] : 0;
+        SwitchedCollider* prev = old >= 0 ? g_switchedColliders[old] : 0;
         ((ActivationHook)desc->handleActivation)(*slot, 1, prev);
     }
 }
@@ -410,7 +402,7 @@ void GetSwitchedColliderInteractFlags(void*, void*, InteractFlags* out)
 // the screen on the element stack.
 void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value)
 {
-    // Retail stores the pointer unaligned (swl/swr): PtrP is a packed pointer; a plain field store is one sw.
+    // The screen's sequence pointer is stored unaligned.
     BinocucomScreen* screen = &g_binocucomScreen;
     ((PtrP*)&screen->sequence)->v = value;
     PushStackElement(&g_elementStack, &g_binocucomScreen);
@@ -427,7 +419,7 @@ void HandleStepSequenceSkipButtons(void* self, PadRecord* pad)
     PadRecord* routedPad = (g_padRouting & PAD_ROUTING_CONTROLS) ? &g_padRecord : &g_blankPadRecord;
     StepSequence* sequence = g_activeStepSequence;
     if (sequence != 0 && sequence->state == SEQUENCE_STATE_RUNNING && sequence->buttonSkipBlocked == 0
-        && (routedPad->flags & STEP_SKIP_BUTTONS) != 0 && *(s32*)sequence->playedSlot != 0) {
+        && (routedPad->flags & STEP_SKIP_BUTTONS) != 0 && *sequence->playedSlot != 0) {
         SkipRemainingSteps(sequence);
     } else if ((pad->flags & STEP_SKIP_BUTTONS) != 0 && g_playerStepSequence != 0) {
         SetStepSequenceState(g_playerStepSequence, SEQUENCE_STATE_WAITING);
@@ -443,8 +435,7 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 {
     UpdateCollider(self, dt);
 
-    s32 charms = g_saveData->luckyCharms;
-    s32 shown = ClampInt::Of(charms, 0, 2);
+    s32 shown = ClampInt::Of(g_saveData->luckyCharms, 0, 2);
 
     for (s32 i = 0; i < 3; i++) {
         BaseObject* display = self->data.charmDisplays[i];
@@ -470,8 +461,7 @@ void UpdateSwitchedCollider(SwitchedCollider* self, f32 dt)
 // anchor carrying the second charm display.
 void FinishSwitchedCollider(SwitchedCollider* self)
 {
-    // Lose a lucky charm. The floor compares with the flag test's zero (retail's `slt` against
-    // the andi result); `charms > 0 ? charms : 0` loads a fresh 0 and changes the code.
+    // Lose a lucky charm.
     s32 infinite = g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS;
     if (infinite == 0) {
         s32 charms = g_saveData->luckyCharms - 1;
@@ -512,10 +502,7 @@ struct TrailNode {
 };
 
 // Sends the world's trail sink a message for each point along the segments to the attached trail
-// source (or along the laid trail nodes), one every TRAIL_POINT_SPACING units. The segment loop's size decides what loop.c moves out: with
-// the vectors as Vu0::Vec values and the walk a `for` from step to 1.0, pass 1 sees 82 insns and
-// moves only the guard's 1.0 (jump.c's copy, life 2), pass 2 sees 79 and moves 0.0001; 5.0
-// stays, as retail's (docs/TOOLCHAIN.md, "Loops").
+// source (or along the laid trail nodes), one every TRAIL_POINT_SPACING units.
 void EmitSwitchedColliderTrailPoints(SwitchedCollider* self)
 {
     Vec4 from[9];

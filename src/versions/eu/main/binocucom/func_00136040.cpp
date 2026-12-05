@@ -16,14 +16,7 @@ void HandleBinocucomPad(PalBinocucomScreen* self, PadRecord* pad)
         AimRamp activeRamp = g_binocucomAimActiveRamp;
         AimRamp idleRamp = g_binocucomAimIdleRamp;
         f32 sideways = ClampHelper::Of(pad->stickX + pad->secondStickX, -1.0f, 1.0f);
-        f32 vertical = pad->stickY;
-        f32 lo = -1.0f;
-        f32 hi = 1.0f;
-        if (vertical < lo) {
-            vertical = lo;
-        } else if (hi < vertical) {
-            vertical = hi;
-        }
+        f32 vertical = ClampHelper::Of(pad->stickY, -1.0f, 1.0f);
         if (g_saveData->optionBits & OPTION_INVERT_AIM) {
             vertical = -vertical;
         }
@@ -34,8 +27,8 @@ void HandleBinocucomPad(PalBinocucomScreen* self, PadRecord* pad)
         target.x = sideways * AIM_REACH;
         target.y = vertical * AIM_REACH;
         target.z = 0;
-        *(u128*)&eased = ApproachPointWithRamp(*(u128*)&aim, *(u128*)&target, g_gameClock.dt,
-                                               (RampProfile*)((0.0001f < pad->stickMagnitude + pad->secondStickMagnitude) ? &activeRamp : &idleRamp), 0);
+        Vu0::Q(eased) = ApproachPointWithRamp(Vu0::Q(aim), Vu0::Q(target), g_gameClock.dt,
+                                       (RampProfile*)((0.0001f < pad->stickMagnitude + pad->secondStickMagnitude) ? &activeRamp : &idleRamp), 0);
         // The compass turns with the sideways push.
         self->compassScroll += sideways * -0.08f;
         self->aimX = eased.x;

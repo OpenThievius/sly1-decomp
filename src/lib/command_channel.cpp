@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
-// The kernel library's code from 0x1FA068 to 0x1FA890, built whole as one file between two exact
-// edges (config/us/files.tsv); it could be several objects (the leftovers of stripped functions
-// between its groups are no evidence either way). It holds the small calls SetUpTlb to
-// SignalProcess (TerminateProgram runs the TLB set-up SetUpTlbForMemory through SetUpTlb, then the
-// system call stub 4, ExitProgramSyscall) and the request PrintToDebugConsole, then the command channel to
+// The kernel library's code from 0x1FA068 to 0x1FA890 (config/us/files.tsv). It holds the small
+// calls SetUpTlb to SignalProcess (TerminateProgram runs the TLB set-up SetUpTlbForMemory through
+// SetUpTlb, then the system call stub 4, ExitProgramSyscall) and the request PrintToDebugConsole,
+// then the command channel to
 // the IOP: InitCommandChannel sets it up once (the flag g_commandChannelReady: the control record g_commandChannel,
 // the table of 32 handler slots g_commandSystemSlots and the 32 words g_commandChannelWords, the receive buffers
 // g_commandReceiveBuffer and g_commandReceiveBuffer2, the interrupt handler HandleCommandInterrupt), SetCommandHandler and
@@ -174,8 +173,7 @@ LINKER_REMNANT(func_001FA108);
 // by address); BufferOutputChar calls it when a line is complete.
 void PrintToDebugConsole(const u8* text)
 {
-    const u8* textRef = text;
-    CallDebugService(DEBUG_SERVICE_PRINT, &textRef);
+    CallDebugService(DEBUG_SERVICE_PRINT, &text);
 }
 
 LINKER_REMNANT(func_001FA168);
@@ -191,9 +189,7 @@ void StoreChannelWord(CommandPacket* packet, CommandChannel* channel)
 // word) in the channel record, where SendCommandPacket takes its DMA destination from.
 s32 StoreIopChannelAddress(CommandPacket* packet, CommandChannel* channel)
 {
-    s32 value = packet->index;
-    channel->iop = value;
-    return value;
+    return channel->iop = packet->index;
 }
 
 // The command channel's word at an index (0 to 31), as the IOP last stored it with command 1;
@@ -275,16 +271,15 @@ void InitCommandChannel(void)
 // ready flag so InitCommandChannel can run again.
 void ShutDownCommandChannel(void)
 {
-    (void)DisableDmaInterrupt(DMA_CHANNEL_FROM_SIF0);
-    (void)RemoveDmaHandler(DMA_CHANNEL_FROM_SIF0, g_commandDmaHandlerId);
+    DisableDmaInterrupt(DMA_CHANNEL_FROM_SIF0);
+    RemoveDmaHandler(DMA_CHANNEL_FROM_SIF0, g_commandDmaHandlerId);
     g_commandChannelReady[0] = 0;
 }
 
 // Stores a handler and its argument for a command number: a number with the top bit set
 // (COMMAND_SYSTEM | N) picks slot N of the system table, any other the user table. The top bit
-// falls out of the slot's byte offset (N * 8 in 32 bits). The command's variable then holds the
-// table's address: retail adds the two in the argument's register, which `table[cmd]` and a
-// separate table pointer (u8* or u32 offset sums) do not give.
+// falls out of the slot's byte offset (N * 8 in 32 bits), so the slot is the table's address plus
+// the shifted command.
 extern "C" void SetCommandHandler(s32 cmd, CommandHandler handler, void* arg)
 {
     s32 slotOffset = cmd << 3;
@@ -322,7 +317,6 @@ s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* header, s32 size, void* 
 {
     DmaTransfer transfers[2];
     s32 transferCount;
-    s32 result;
 
     if ((u32)(size - COMMAND_PACKET_MIN_SIZE) > COMMAND_PACKET_MAX_SIZE - COMMAND_PACKET_MIN_SIZE) {
         return 0;
@@ -355,11 +349,9 @@ s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* header, s32 size, void* 
     WriteBackDataCacheRange(header, size);
     transferCount++;
     if (flags & SEND_FROM_INTERRUPT) {
-        result = StartIopDmaFromInterrupt(transfers, transferCount);
-    } else {
-        result = StartIopDma(transfers, transferCount);
+        return StartIopDmaFromInterrupt(transfers, transferCount);
     }
-    return result;
+    return StartIopDma(transfers, transferCount);
 }
 
 // Sends a command packet from normal code, without data being flagged for write-back
@@ -380,17 +372,9 @@ s32 SendCommandFromInterrupt(u32 cmd, void* packet, s32 size, void* data, s32 ad
 // packet from the receive buffer (the low byte of its first word is its size; zero when none
 // came), frees the buffer, re-arms the DMA chain and runs the handler of the packet's command,
 // a system command (the top bit set) or a user one, then ends the handler.
-// The receive buffer is written by the DMA channel, so its quadwords are volatile, and the
-// stack copy is declared with the same volatile quadword type: retail loads the copy's command
-// word again at each use (three `lw 8(sp)`) and leaves the branch's delay slot empty, which
-// only a volatile read gives (docs/toolchain/alias-classes.md, "A stack word loaded at each
-// use beside an empty branch slot is a volatile read"). The maintainer accepted this placement
-// on 2026-11-12: the qualifier belongs to the type of DMA-written data. One
-// int holds the size in bytes, then in quadwords, then the command's index, and one pointer
-// the handler of either table: each is a variable set several times, which is global-alloc's
-// ($a1 and $a2 throughout). As the index it lives beside the table's count in $a0, so the
-// quadword count cannot take $a0 and the loop's counter is a copy of it
-// (docs/toolchain/alias-classes.md, "One int for a size, a count and an index").
+// The receive buffer is written by the DMA channel, so its quadwords, and the copy taken of them,
+// are volatile. sizeOrIndex holds the packet's size in bytes, then in quadwords, then its
+// command's index.
 s32 HandleCommandInterrupt(s32 cause)
 {
     volatile Quadword copy[7];

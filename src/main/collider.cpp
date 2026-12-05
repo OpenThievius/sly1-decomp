@@ -72,9 +72,6 @@
 #include "script_list.h"
 #include "math_constants.h"
 
-// A quadword passed by value in one register (TransformMeshToWorld's position).
-typedef u64 Qword128 __attribute__((mode(TI)));
-
 // The modes of a collider's anchors (linearAnchorMode, angularAnchorMode; ConstrainVectorByAnchor):
 // how a motion vector is limited against the anchor's axis.
 enum AnchorMode {
@@ -90,7 +87,7 @@ struct AnchorPreset { const Vec4* quad; s32 value; };
 // The comparison HeapSortRecords's heap sort orders its records by.
 typedef s32 (*SortCompareFn)(void* a, void* b);
 
-// The two counts CollectConnectedColliders fills, in one local (retail's frame keeps them together).
+// The two counts CollectConnectedColliders fills, kept together.
 struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
 
 // What the update pass calls through slot 27 (BaseObjectDescriptor::move) of a collider's class (ProcessColliderGroups).
@@ -116,9 +113,9 @@ extern "C" f32 Arccosine(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
 extern "C" void SyncDataCache(s32 a);
-void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, Qword128 q, Mat3* c);
+void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, u128 position, Mat3* c);
 
-// The file's .data, in retail's order.
+// The file's .data.
 f32 g_colliderPositionGains[4] = { 0.0f, 3.0f, 0.0f, 0.0f };
 f32 g_colliderRotationGains[4] = { 0.0f, 0.75f, 0.0f, 0.0f };
 AnchorPreset g_anchorPresets[8] = {
@@ -132,8 +129,7 @@ AnchorPreset g_anchorPresets[8] = {
     { &g_unitXVector, 1 },
 };
 
-// Whether each of v's x, y and z is smaller than eps in size. The other functions that make
-// this test spell it out: an inline call's frame slot would grow their frames (docs/toolchain/stack-slots.md).
+// Whether each of v's x, y and z is smaller than eps in size.
 static inline s32 IsVectorNegligible(u128 v, f32 eps)
 {
     s32 small = 0;
@@ -154,7 +150,7 @@ void InitCollider(Collider* self)
     ScriptValue found;
     s32 defined;
     InitScriptValue(&found);
-    SetListLinkOffset(&self->parts, 0x2E4); // the parts link through partLink (0x2E4)
+    SetListLinkOffset(&self->parts, (s32)&((Collider*)0)->partLink);
     InitPlacedObject(self);
     ClearRecordBody(&self->mesh);
     self->meshCopy = self->mesh;
@@ -251,16 +247,8 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
     Mat3 turn;
     Mat3 turned;
     s32 moved = quiet;
-    // The tests set a "still" flag rather than guard the blocks directly: the direct form
-    // and IsVectorNegligible both change the frame.
-    s32 still = 0;
     // The queued move, unless it is negligible in every axis.
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->pendingLinear))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->pendingLinear))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->pendingLinear))) < 0.0001f) {
-        still = 1;
-    }
-    if (!still) {
+    if (!IsVectorNegligible(Vu0::Q(self->pendingLinear), 0.0001f)) {
         Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(self->pendingLinear));
         if (self->positionAttachment != 0) {
             SettlePoseSourceModes(self->positionAttachment);
@@ -268,14 +256,8 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
         Vu0::Q(self->pendingLinear) = Vu0::Zero();
         moved = 1;
     }
-    still = 0;
     // The queued spin: a turn about its axis by its length.
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->pendingAngular))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->pendingAngular))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->pendingAngular))) < 0.0001f) {
-        still = 1;
-    }
-    if (!still) {
+    if (!IsVectorNegligible(Vu0::Q(self->pendingAngular), 0.0001f)) {
         BuildRotationFromVector(&self->pendingAngular, &turn);
         MulRotationRowsIndexed(&turned, turn, self->rot);
         self->rot = turned;
@@ -338,15 +320,9 @@ void ApplyColliderPendingImpulse(Collider* self, s32 moved)
 // 18 when something moved and flag is 0.
 void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
 {
-    s32 still = 0;
     s32 moved = flag;
     // Queued move: into the velocity, and half a frame of it into the position.
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->pendingLinear))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->pendingLinear))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->pendingLinear))) < 0.0001f) {
-        still = 1;
-    }
-    if (!still) {
+    if (!IsVectorNegligible(Vu0::Q(self->pendingLinear), 0.0001f)) {
         Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(self->pendingLinear));
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->pendingLinear), Vu0::Scalar(g_gameClock.dt * 0.5f));
         if (self->positionAttachment != 0) {
@@ -355,17 +331,11 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
         Vu0::Q(self->pendingLinear) = Vu0::Zero();
         moved = 1;
     }
-    s32 spinStill = 0;
     // Queued spin: into the angular velocity, and half a frame of it into the rotation.
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->pendingAngular))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->pendingAngular))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->pendingAngular))) < 0.0001f) {
-        spinStill = 1;
-    }
-    if (!spinStill) {
+    if (!IsVectorNegligible(Vu0::Q(self->pendingAngular), 0.0001f)) {
         Vec4 delta;
         Mat3 turn;
-        *(Vu0::Vec*)&self->angularVelocity = Vu0::Add(Vu0::Vec::Of(self->angularVelocity), Vu0::Vec::Of(self->pendingAngular));
+        Vu0::Q(self->angularVelocity) = Vu0::Add(Vu0::Vec::Of(self->angularVelocity), Vu0::Vec::Of(self->pendingAngular)).q;
         Vu0::Q(delta) = Vu0::MulX(Vu0::Q(self->pendingAngular), Vu0::Scalar(g_gameClock.dt * 0.5f));
         BuildRotationFromVector(&delta, &turn);
         MulRotationIntoRot(self, turn, self->rot);
@@ -384,12 +354,8 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
             ((Collider*)c)->desc03()->applyPendingImpulseHalfStep((Collider*)c, moved);
         }
     }
-    if (moved != 0) {
-        if (flag == 0) {
-            if (self->desc->recomputeFrame != 0) {
-                self->desc->recomputeFrame(self);
-            }
-        }
+    if (moved != 0 && flag == 0 && self->desc->recomputeFrame != 0) {
+        self->desc->recomputeFrame(self);
     }
     ListWalkSteps::End(&it);
 }
@@ -405,8 +371,8 @@ ASM_FUNC(func_001B8820);
 void ComputeColliderWorldFrame(Collider* self)
 {
     ComputePlacedObjectWorldFrame(self);
-    TransformMeshToWorld(&self->mesh, &self->meshCopy, *(Qword128*)&self->worldPos, &self->worldRot);
-    TransformMeshToWorld(&self->mesh2, &self->mesh2Copy, *(Qword128*)&self->worldPos, &self->worldRot);
+    TransformMeshToWorld(&self->mesh, &self->meshCopy, Vu0::Q(self->worldPos), &self->worldRot);
+    TransformMeshToWorld(&self->mesh2, &self->mesh2Copy, Vu0::Q(self->worldPos), &self->worldRot);
 }
 
 // Recomputes the placed object's frame, calls the root's method 0x32, clears its state bits and
@@ -439,8 +405,7 @@ void NotifyContactHandlers(Collider* self)
         while (contact != 0) {
             if (0.0001f < contact->timer) {
                 for (s32 end = 0; end < 2; end++) {
-                    // 0x114: where handleContact lies in the class descriptor.
-                    Collider* handler = FindHandlerForSlot(contact->end[end].part, 0x114);
+                    Collider* handler = FindHandlerForSlot(contact->end[end].part, (s32)&((ColliderDescriptor*)0)->handleContact);
                     if (handler != 0) {
                         void (*handle)(Collider*, BodyContact*, s32) = handler->desc03()->handleContact;
                         if (handle != 0) {
@@ -669,20 +634,15 @@ void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* rotationGain
 void StepCollider(Collider* self, f32 dt)
 {
     Vec4U force;
-    ColliderAttachment* node;
     if (self->parent == 0) {
         if ((self->colliderFlags & COLLIDER_FLAG_GRAVITY_OFF) == 0) {
             ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, 0);
             AddColliderForce(self, (Vec4*)&force);
         }
     }
-    node = self->attached;
-    if (node != 0) {
-        do {
-            Collider* owner = node->owner;
-            owner->desc03()->stepAttached(owner, node, dt);
-            node = node->next;
-        } while (node != 0);
+    for (ColliderAttachment* node = self->attached; node != 0; node = node->next) {
+        Collider* owner = node->owner;
+        owner->desc03()->stepAttached(owner, node, dt);
     }
 }
 
@@ -698,7 +658,7 @@ void UpdateCollider(Collider* self, f32 dt)
     UpdatePlacedObject(self, dt);
 }
 
-// Sets the mass to v and scales the inertia by the same ratio.
+// Sets the mass and scales the inertia by the same ratio.
 void SetColliderMass(Collider* self, f32 mass)
 {
     f32 oldMass = self->mass;
@@ -715,7 +675,6 @@ void ComputeColliderInverseInertia(Collider* self, f32 scale)
     Vec4 factor;
     Mat3 scaled;
     Vu0::Q(factor) = Vu0::FromFloat(scale);
-    // Unrolled: a loop over the rows compiles to a counted loop retail does not have.
     Vu0::Q(scaled.r[0]) = Vu0::MulX(Vu0::Q(self->inertia.r[0]), Vu0::Q(factor));
     Vu0::Q(scaled.r[1]) = Vu0::MulX(Vu0::Q(self->inertia.r[1]), Vu0::Q(factor));
     Vu0::Q(scaled.r[2]) = Vu0::MulX(Vu0::Q(self->inertia.r[2]), Vu0::Q(factor));
@@ -786,9 +745,8 @@ void SaveColliderPreviousPosition(Collider* self)
     self->previousPos = self->worldPos;
 }
 
-// The record a collider's position change hands to its event method (event 3). Its frame slot
-// is 0x30 bytes where placed_object.cpp's MoveNotice, the same event's record there, is 0x20:
-// SetColliderPosition writes only who and before, and leaves the third quadword as it is.
+// The record a collider's position change hands to its event method (event 3): the collider and
+// its position before the move. SetColliderPosition leaves the third quadword unset.
 struct ColliderMoveNote {
     Collider* who;
     u8 pad04[0xC];
@@ -853,8 +811,6 @@ void SetColliderRotation(Collider* self, Mat3* src)
 // is deeper than 2 units.
 void PlaceColliderClearOfContacts(Collider* self, Vec4* start, Vec4* step)
 {
-    // Kept with a goto out of the contact walk: a "deep" flag and an inline HasDeepContact test
-    // both compile to a different frame and block order.
     Vec4 pos = *start;
     s32 triesLeft = 9;
     do {
@@ -882,13 +838,7 @@ void SetColliderVelocity(Collider* self, Vec4* velocity)
     SetPlacedObjectVelocity(self, velocity);
     Vec4 change;
     Vu0::Q(change) = Vu0::Sub(Vu0::Q(*velocity), Vu0::Q(self->velocity));
-    s32 slight = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(change))) < 2.0f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(change))) < 2.0f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(change))) < 2.0f) {
-        slight = 1;
-    }
-    if (!slight) {
+    if (!IsVectorNegligible(Vu0::Q(change), 2.0f)) {
         ClearRootObjectStateBits(self->world, self, 2);
     }
 }
@@ -900,13 +850,7 @@ void SetColliderSpin(Collider* self, Vec4* spin)
     SetPlacedObjectSpin(self, spin);
     Vec4 change;
     Vu0::Q(change) = Vu0::Sub(Vu0::Q(*spin), Vu0::Q(self->angularVelocity));
-    s32 slight = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(change))) < 0.02f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(change))) < 0.02f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(change))) < 0.02f) {
-        slight = 1;
-    }
-    if (!slight) {
+    if (!IsVectorNegligible(Vu0::Q(change), 0.02f)) {
         ClearRootObjectStateBits(self->world, self, 2);
     }
 }
@@ -1222,8 +1166,6 @@ void AddColliderAttachment(Collider* self, ColliderAttachment* node)
 // tries.
 void RemoveColliderAttachment(Collider* self, ColliderAttachment* node)
 {
-    // Kept with gotos: the forms without them that were tried (a pointer-to-link walk, nested
-    // ifs over the head and the rest, a found flag) lay the blocks out differently.
     ColliderAttachment** link = &self->attached;
     if (*link == 0) {
         goto done;
@@ -1250,8 +1192,8 @@ done:
     ClearRootTries(self);
 }
 
-// The rows of m, each turned by r, returned by value (g++'s named return value): each row goes
-// to the result as soon as it is made.
+// The rows of m, each turned by r, returned by value in the named result out: each row goes to
+// the result as soon as it is made.
 static inline Mat3 RotateRowsBy(const Mat3& r, const Mat3& m) return out
 {
     Mat3 t;
@@ -1377,8 +1319,7 @@ void LoadCollider(Collider* self, BufferedStream* in)
 {
     s32 i;
     s32 j;
-    s32 nodeGroupCount;
-    CollisionRefPair* e;
+    CollisionRefPair* pair;
     // The first mesh and its face tree, used as loaded when the stream says it needs no copy.
     u8 shared = ReadBufferedU8(in) & 1;
     self->flags = (self->flags & ~PLACED_FLAG_MESH_SHARED) | ((u64)shared << PLACED_FLAG_MESH_SHARED_BIT);
@@ -1391,43 +1332,40 @@ void LoadCollider(Collider* self, BufferedStream* in)
         CopyMeshTransformed(&self->mesh, 0, &self->meshCopy);
     }
     ReadFaceTree(in, &self->meshCopy, &self->tree);
-    i = 0;
     // Mass properties.
     self->mass = ReadBufferedFloat(in);
     ReadBufferedRotation3(in, &self->inertia);
     ReadBufferedVector3(in, &self->offset);
     ComputeColliderInverseInertia(self, 1.0f);
     // The groups, the node groups, the face references and, with references, where each face's
-    // references start. The pairs are filled through e = base; e += i++ (indexing them directly
-    // or with &base[i++] reorders the loop; tried both).
+    // references start.
+    i = 0;
     self->groupCount = ReadBufferedU16(in);
-    self->groups = (CollisionRefPair*)AllocateFrontMemory(self->groupCount << 3);
+    self->groups = (CollisionRefPair*)AllocateFrontMemory(self->groupCount * sizeof(CollisionRefPair));
     if (self->groupCount > 0) {
         do {
-            e = self->groups;
-            e += i++;
-            e->a = ReadBufferedS16(in);
-            e->b = ReadBufferedU16(in);
+            pair = self->groups;
+            pair += i++;
+            pair->a = ReadBufferedS16(in);
+            pair->b = ReadBufferedU16(in);
         } while (i < self->groupCount);
     }
-    nodeGroupCount = ReadBufferedU32(in);
-    j = 0;
-    self->nodeGroups = (s32*)AllocateFrontMemory(nodeGroupCount << 2);
+    s32 nodeGroupCount = ReadBufferedU32(in);
+    self->nodeGroups = (s32*)AllocateFrontMemory(nodeGroupCount * sizeof(s32));
     for (j = 0; j < nodeGroupCount; j++) {
         self->nodeGroups[j] = ReadBufferedS16(in);
     }
     self->refCount = ReadBufferedU32(in);
     i = 0;
-    self->refs = (CollisionRefPair*)AllocateFrontMemory(self->refCount << 3);
+    self->refs = (CollisionRefPair*)AllocateFrontMemory(self->refCount * sizeof(CollisionRefPair));
     while (i < self->refCount) {
-        e = self->refs;
-        e += i++;
-        e->a = ReadBufferedS16(in);
-        e->b = ReadBufferedS16(in);
+        pair = self->refs;
+        pair += i++;
+        pair->a = ReadBufferedS16(in);
+        pair->b = ReadBufferedS16(in);
     }
     if (self->refCount > 0) {
-        j = 0;
-        self->faceStarts = (s32*)AllocateFrontMemory((self->meshCopy.faceCount + 1) << 2);
+        self->faceStarts = (s32*)AllocateFrontMemory((self->meshCopy.faceCount + 1) * sizeof(s32));
         for (j = 0; j <= self->meshCopy.faceCount; j++) {
             self->faceStarts[j] = ReadBufferedS16(in);
         }
@@ -1553,7 +1491,7 @@ void* FindColliderFloorContact(void* self, s32 key, s32* ownEnd)
     while (row) {
         ContactRow* nextRow = row->next;
         for (BodyContact* contact = row->head; contact; contact = contact->next) {
-            s32 end = (u32)contact->end[0].body != (u32)self;
+            s32 end = contact->end[0].body != self;
             if (key != 0) {
                 if ((s32)contact->end[end].part != key) {
                     continue;
@@ -1694,7 +1632,7 @@ s32 CollectContactingPartsToScriptList(Collider* self, void* list)
     Collider* body = self->root03();
     for (ContactRow* row = body->contacts->head; row != 0; row = row->next) {
         for (BodyContact* contact = row->head; contact != 0; contact = contact->next) {
-            s32 ownEnd = ((u32)contact->end[0].body ^ (u32)body) != 0;
+            s32 ownEnd = contact->end[0].body != body;
             if (contact->end[ownEnd].part == self) {
                 void* other = contact->end[1 - ownEnd].part;
                 if (ScriptListContainsValue((ScriptValueFilter*)list, &other) == 0) {
@@ -1722,7 +1660,7 @@ s32 CollectContactingParts(Collider* obj, s32* outCount, void*** outArr)
                 count++;
         }
     }
-    void** parts = (void**)AllocateBackMemory(count << 2);
+    void** parts = (void**)AllocateBackMemory(count * sizeof(void*));
     void** end = parts;
     // ...then fill it with the parts at their far ends, each once.
     for (row = body->contacts->head; row; row = row->next) {
@@ -1915,13 +1853,9 @@ void AdvanceColliderMeshMotion(Collider* self, f32 dt)
         MeshFace* face = &faces[i];
         Vu0::Q(edge1) = Vu0::Sub(Vu0::Q(verts[tri[i].i[1]]), Vu0::Q(verts[tri[i].i[0]]));
         Vu0::Q(edge2) = Vu0::Sub(Vu0::Q(verts[tri[i].i[2]]), Vu0::Q(verts[tri[i].i[0]]));
-        // Stored, normalised from memory and stored again, the distance through its bits: retail's
-        // round trips (normalising the cross product in registers, or storing the distance as a
-        // float, changes the code).
-        u128 n = Vu0::Cross(Vu0::Q(edge1), Vu0::Q(edge2));
-        Vu0::Q(face->normal) = n;
-        n = Vu0::DivX(Vu0::Q(face->normal), Vu0::Sqrt(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(face->normal))));
-        Vu0::Q(face->normal) = n;
+        // The normal is stored, then normalised in place.
+        Vu0::Q(face->normal) = Vu0::Cross(Vu0::Q(edge1), Vu0::Q(edge2));
+        Vu0::Q(face->normal) = Vu0::DivX(Vu0::Q(face->normal), Vu0::Sqrt(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(face->normal))));
         *(u32*)&face->dist = Vu0::ToBits(Vu0::Dot(Vu0::Q(face->normal), Vu0::Q(verts[face->ref])));
     }
 }
@@ -2043,7 +1977,7 @@ void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extra)
     }
     self->sphereRadius = Fpu::Sqrt(farthestSq);
     mesh = src->mesh;
-    mesh.vertCount = mesh.vertCount + extra;
+    mesh.vertCount += extra;
     CopyMeshTransformed(&mesh, (s32)frame, &self->mesh);
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, (Mat4A*)frame);
     CopyMeshTransformed(&self->mesh, (s32)frame, &self->meshCopy);
@@ -2256,12 +2190,12 @@ static inline ActiveSetItem* ContactSolverItem(ActiveSetSolver* solver, s32 i)
     return (ActiveSetItem*)solver->items + i;
 }
 
-// Hands a contact's solver item to the contact handler of each end that limits items (slot 62 at
-// 0x108, ColliderDescriptor::clampContactLimit), with the pass's flags.
+// Hands a contact's solver item to the contact handler of each end that limits items (slot 62,
+// ColliderDescriptor::clampContactLimit), with the pass's flags.
 static inline void LimitContactItemByHandlers(GroupSolveContact* c, ActiveSetItem* item, s32 passFlags, f32 dt)
 {
     for (s32 e = 0; e < 2; e++) {
-        Collider* handler = FindHandlerForSlot(c->end[e].part, 0x108);
+        Collider* handler = FindHandlerForSlot(c->end[e].part, (s32)&((ColliderDescriptor*)0)->clampContactLimit);
         if (handler != 0 && handler->desc03()->clampContactLimit != 0) {
             handler->desc03()->clampContactLimit(handler, passFlags, item, e, dt);
         }
@@ -2304,7 +2238,6 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
                 flags &= ~SOLVE_DEPTH;
             }
         }
-        // (the do-while is retail's: a for loop like the one above changes the code)
         if (flags & SOLVE_VELOCITY) {
             i = 0;
             if (i < n) {
@@ -2331,7 +2264,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
     // Number the parts of each body and the contacts, and make a solver item per contact along
     // its normal.
     PushBackMemoryMark();
-    void** lists = (void**)AllocateBackMemory(nParts * sizeof(s32));
+    void** lists = (void**)AllocateBackMemory(nParts * sizeof(void*));
     s32* counts = (s32*)AllocateBackMemory(nParts * sizeof(s32));
     FillMemory(counts, 0, nParts * sizeof(s32));
     for (s32 k = 0; k < nParts; k++) {
@@ -2369,7 +2302,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         for (s32 j = 0; j < n; j++) {
             ActiveSetItem* item = ContactSolverItem(&solver, j);
             GroupSolveContact* c = contacts[j];
-            if (item->kind == 2) {
+            if (item->kind == ACTIVE_SET_KIND_EQUALITY) {
                 item->val = c->depth;
             } else {
                 item->val = c->depth + 1.0f;
@@ -2381,8 +2314,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
         for (s32 j = 0; j < nParts; j++) {
             parts[j]->desc03()->applyPendingMove(parts[j], 0);
         }
-        // A depth pass alone skips to the end (the goto is retail's: wrapping the other passes in
-        // if (flags != SOLVE_DEPTH), with the reset before or inside it, adds code).
+        // A depth pass alone ends here.
         if (flags == SOLVE_DEPTH) {
             goto done;
         }
@@ -2409,8 +2341,7 @@ void SolveColliderGroupContacts(World* world, s32 nParts, Collider** parts, s32 
             LimitContactItemByHandlers(c, item, SOLVE_VELOCITY | SOLVE_ITEM_NORMAL, dt);
         }
     }
-    // Solve with friction and queue the result on the parts (the same call in both branches is
-    // retail's: one call changes the code).
+    // Solve with friction and queue the result on the parts.
     AddFrictionItemsAndSolve(&solver, flags & ~SOLVE_DEPTH, n, (BodyContact**)contacts, counts, lists, dt);
     if (flags & SOLVE_HALF_STEP) {
         ApplySolvedImpulsesToParts(&solver, nParts, counts, (Collider***)lists, 5000.0f, 50.0f);
@@ -2431,8 +2362,7 @@ done:
             ((Collider**)lists[i])[j]->index = -1;
         }
     }
-    // Keep each contact's result for its handlers (indexing the items here, not through
-    // ContactSolverItem, keeps retail's order of the address's operands).
+    // Keep each contact's result for its handlers.
     if (flags & SOLVE_HALF_STEP) {
         for (i = 0; i < n; i++) {
             contacts[i]->push = ((ActiveSetItem*)solver.items)[i].x;
@@ -2469,8 +2399,7 @@ s32 CollectGroupItems(s32 count, Collider** bodies, s32 cap, BodyContact** out)
         }
     }
 full:
-    // Unmark the bodies (a counted pointer walk: an indexed or pointer-bounded for loop changes
-    // the code).
+    // Unmark the bodies.
     {
         Collider** at = bodies;
         if (count > 0) {
@@ -2531,8 +2460,6 @@ void CollectConnectedColliders(Collider* self, s32* outQueued, Collider** queue,
 // COLLIDER_FLAG_TREE_LOCKED set), keeping the old modes and flags; cleared, restores them.
 void SetColliderForcedState(Collider* self, s32 locked)
 {
-    // Each branch keeps retail's order of reads and single-bit steps: one combined expression for
-    // the saved bits or the flags (tried for both branches) changes the code.
     if (locked) {
         u64 flags = self->colliderFlags;
         u64 saved = self->savedAnchorFlags;
@@ -2601,8 +2528,7 @@ void SortCollidersByContactCount(s32 n, Collider** bodies)
             starts[count + 1]++;
         }
     }
-    // Sum them into each count's first place, then place each body at its count's next one (the
-    // unsigned do-while is retail's: a plain for loop changes the code).
+    // Sum them into each count's first place, then place each body at its count's next one.
     i = 1;
     do {
         starts[i] += starts[i - 1];
@@ -2624,10 +2550,9 @@ void SortCollidersByContactCount(s32 n, Collider** bodies)
 // Locks (or unlocks) every part of a body for a solve (SetColliderForcedState).
 static inline void SetBodyPartsLocked(ListFrame* it, Collider* body, s32 locked)
 {
-    u8* part;
     ListWalkSteps::Begin(it, &body->parts);
-    for (part = ListWalkSteps::Next(it); part; part = ListWalkSteps::Next(it)) {
-        SetColliderForcedState((Collider*)part, locked);
+    for (Collider* part = (Collider*)ListWalkSteps::Next(it); part; part = (Collider*)ListWalkSteps::Next(it)) {
+        SetColliderForcedState(part, locked);
     }
     ListWalkSteps::End(it);
 }
@@ -2686,11 +2611,9 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
     locked = (Collider**)AllocateBackMemory(self->bodyCount * sizeof(Collider*));
     counts.flaggedCount = 0;
     SyncDataCache(0);
-    if (flags & 1) {
-        u8* at;
+    if (flags & SOLVE_HALF_STEP) {
         ListWalkSteps::Begin(&fr, (ObjectList*)&self->pendingStarts);
-        for (at = ListWalkSteps::Next(&fr); at; at = ListWalkSteps::Next(&fr)) {
-            Collider* node = (Collider*)at;
+        for (Collider* node = (Collider*)ListWalkSteps::Next(&fr); node; node = (Collider*)ListWalkSteps::Next(&fr)) {
             if (!(node->desc->flags & CLASS_FLAG_COLLIDER) || (node->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
                 if (node->tries < 2) {
                     ((ColliderStepFn)node->desc->move)(node, 0, g_gameClock.dt);
@@ -2703,7 +2626,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 dt)
         if (body->colliderFlags & COLLIDER_FLAG_SEEN) continue;
         if (body->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) continue;
         CollectConnectedColliders(body, &counts.queuedCount, queue, &counts.flaggedCount, locked);
-        if (flags & 1) {
+        if (flags & SOLVE_HALF_STEP) {
             // Skip a group whose bodies have all settled (tried twice); step the others.
             for (i = 0; i < counts.queuedCount; i++) {
                 if (queue[i]->tries < 2) break;
@@ -2766,9 +2689,7 @@ void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp)
             SwapSortRecords(base, size, last, 0);
             if (last-- < 2) return;
         }
-        // Sift down from start: swap with the greater child while it is greater. (The child's
-        // index as child + (child + 1) and the swap inside the if, then continue, are retail's:
-        // 2 * child + 1 or an early break changes the code.)
+        // Sift down from start: swap with the greater child while it is greater.
         s32 parent = start;
         s32 child = 2 * parent + 1;
         if (last < child) continue;

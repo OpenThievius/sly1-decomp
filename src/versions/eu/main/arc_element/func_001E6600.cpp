@@ -56,7 +56,7 @@ void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf)
             // Each over the box between the edge, the point and its next one
             f32 pointX = centerX + point->x * PAL_ARC_RADIUS;
             f32 nextX = centerX + point->nextX * PAL_ARC_RADIUS;
-            // GNU minimum and maximum: the ternaries alone, or in another order, change retail's code
+            // The span's left and right: the least and greatest of the edge, the point and its next
             f32 left = nextX <? (edgeX < pointX ? edgeX : pointX);
             f32 right = nextX >? (pointX < edgeX ? edgeX : pointX);
             f32 pointY = centerY + point->y * PAL_ARC_RADIUS;

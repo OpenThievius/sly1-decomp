@@ -6,7 +6,7 @@
 // (DemultiplexPacks, and DemultiplexBuffer over a whole buffer), and the parsers of a pack header
 // (ParsePackHeader), a system header (ParseSystemHeader) and a packet header (ParsePacketHeader). Its
 // .rodata is the packet header's table of field lengths and its one message, its .data the stream
-// table. Written for this project from retail's code.
+// table.
 #include "common.h"
 #include "asm_func.h"
 #include "mpeg_bit_reader.h"
@@ -96,7 +96,7 @@ u64 GetStreamId(u32 kind, s32 number)
     u64 id = 0;
     s32 shift = 0;
     if (kind < MPEG_STREAM_ID_KINDS) {
-        StreamIdMask unused; // never used, but removing it changes the code
+        StreamIdMask entry;
         switch (g_streamIds[kind].mask) {
         case MPEG_STREAM_MASK_WHOLE:
             shift = 0;
@@ -135,7 +135,7 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
     MpegStreamEvent kind;
     s32 i;
 
-    // The catch-all handler: the one registered for MPEG_STREAM_ID_CATCH_ALL
+    // The catch-all handler: the one registered for MPEG_STREAM_ID_CATCH_ALL.
     record = &rec;
     decoder = ctx->decoder;
     catchAll = 0;
@@ -160,13 +160,12 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ri
         kind = MPEG_STREAM_PACKET;
         while (PeekBits(reader, 24) == MPEG_START_CODE_PREFIX && PeekBits(reader, 32) != MPEG_PACK_START_CODE &&
                PeekBits(reader, 32) != MPEG_PROGRAM_END_CODE && reader->consumed < count * 8 && keepGoing != 0) {
-            (void)ParsePacketHeader(decoder, reader, &record->packet);
+            ParsePacketHeader(decoder, reader, &record->packet);
             if (reader->consumed > count * 8) {
                 continue;
             }
             // Hand the packet to the first stream whose masked id it carries, else to the
-            // catch-all; a handler's 0 stops the walk. The packet's description is filled out in
-            // both places: an inline helper filling it (or also calling the handler) changes the code
+            // catch-all; a handler's 0 stops the walk.
             for (i = 0; i < decoder->streamCount; i++) {
                 MpegStreamEntry* entry = &table[i];
                 if (entry->id == (record->packet.id & entry->mask)) {
@@ -257,8 +256,7 @@ s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info)
     u32 i; u32 stuffing; u32 clockTop; u32 clockMiddle; u32 clockBottom;
     // The start code and the '01' of MPEG-2, then the 33-bit system clock in three pieces
     // between marker bits, and its extension
-    i = 0;
-    (void)ReadBits(reader, 32 + 2);
+    ReadBits(reader, 32 + 2);
     clockTop = ReadBits(reader, 3);
     ReadBit(reader);
     clockMiddle = ReadBits(reader, 15);
@@ -267,13 +265,13 @@ s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info)
     ReadBit(reader);
     info->clockExtension = ReadBits(reader, 9);
     // A marker, the 22-bit multiplex rate, two markers and 5 reserved bits; the stuffing length
-    (void)ReadBits(reader, 1 + 22 + 2 + 5);
+    ReadBits(reader, 1 + 22 + 2 + 5);
     stuffing = ReadBits(reader, 3);
     info->clockHigh = (clockTop >> 2) & 1;
     info->clockLow = (clockTop << 30) | (clockMiddle << 15) | clockBottom;
     // Skip the stuffing bytes; a system header may follow
     for (i = 0; i < stuffing; i++) {
-        (void)ReadBits(reader, 8);
+        ReadBits(reader, 8);
     }
     if (PeekBits(reader, 32) == MPEG_SYSTEM_HEADER_START_CODE) {
         info->hasSystemHeader = 1;

@@ -75,9 +75,18 @@
 #define SOUND_EFFECT_MENU_REFUSE 0x7B           // a locked entry is picked (as movie_player.cpp's)
 // The movie selector's grid: 4 by 4 cells, one per movie.
 #define MOVIE_GRID_SIDE 4
+#define MOVIE_CELL_SCALE 1.3f                   // font 4's scale for the grid's letters
+#define MOVIE_SELECTOR_MARGIN_WIDTH 90.0f       // the box's room around the grid
+#define MOVIE_SELECTOR_MARGIN_HEIGHT 60.0f
+#define MOVIE_GRID_COLUMN_GAP 18.0f             // between the grid's cells
+#define MOVIE_GRID_ROW_GAP 12.0f
 
-// The state-walker keys of each choice (g_choiceKeys): the one walked to, the one targeted.
-struct ChoiceKeys { s32 walkerKey; s32 targetKey; };
+// The state-walker keys of each choice (g_choiceKeys): the one walked to, the one targeted,
+// indexed by keyIndex.
+union ChoiceKeys {
+    struct { s32 walkerKey; s32 targetKey; };
+    s32 keys[2];
+};
 
 extern s32 g_previousEpisodeIndex;
 extern s32 g_currentPlacedObject;
@@ -162,8 +171,7 @@ void CallFlaggedParts(PartHolderObject* self)
 // pushes the selection caption.
 void SetupCurrentObjectChoices(CurrentPlacedObject* self)
 {
-    // The walkers of the slots that have a state graph (written out: a loop passing i == 3 builds
-    // a different frame).
+    // The walkers of the slots that have a state graph
     if (self->walkers[0].graph) self->walkers[0].walker = CreateStateWalker((StateGraph*)self->walkers[0].graph, 0, -1, 0);
     if (self->walkers[1].graph) self->walkers[1].walker = CreateStateWalker((StateGraph*)self->walkers[1].graph, 0, -1, 0);
     if (self->walkers[2].graph) self->walkers[2].walker = CreateStateWalker((StateGraph*)self->walkers[2].graph, 0, -1, 0);
@@ -185,8 +193,7 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
         if (levelObject && (g_saveData->episodes[i].flags & EPISODE_FLAG_VISITED)) levelObject->desc->addToParent(levelObject);
     }
     // The first step sequence still to play whose condition holds: sequence 0 always, 1 to 3 by
-    // bit i of the completed goals. The cases share one `& 1` through a label: `(goals >> i) & 1`
-    // or an `& 1` in each case compiles differently.
+    // bit i of the completed goals.
     self->pendingSequence = 0;
     for (s32 i = 0; i < 4; i++) {
         ChoiceSequence* sequence = self->sequences[i];
@@ -234,9 +241,8 @@ void SetupCurrentObjectChoices(CurrentPlacedObject* self)
         if (startChoice != CHOICE_LAST_EPISODE) {
             self->walkerChoice = startChoice;
         } else {
-            GameProgress* progress = g_saveData;
-            if (progress->episodes[4].flags & EPISODE_FLAG_BOSS_BEATEN) self->walkerChoice = CHOICE_MOVIES;
-            else if (progress->episodes[5].flags & EPISODE_FLAG_VISITED) self->walkerChoice = CHOICE_MOVIES;
+            if (g_saveData->episodes[4].flags & EPISODE_FLAG_BOSS_BEATEN) self->walkerChoice = CHOICE_MOVIES;
+            else if (g_saveData->episodes[5].flags & EPISODE_FLAG_VISITED) self->walkerChoice = CHOICE_MOVIES;
             else self->walkerChoice = startChoice;
         }
         if (self->walkers[2].walker) TeleportStateWalker(self->walkers[2].walker, g_choiceKeys[self->walkerChoice].walkerKey);
@@ -305,8 +311,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
 void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad)
 {
     s32 choice = self->choice;
-    s32 step = GetPadHorizontalStep(pad);
-    f32 direction = (f32)step;
+    f32 direction = (f32)GetPadHorizontalStep(pad);
     s32 last = self->lastChoice;
     s32 wraps = (last == CHOICE_LAST_EPISODE);
 
@@ -389,9 +394,8 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
     if (choice != self->walkerChoice && choice > 0) {
         KeyRecord* line = 0;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
-            s32 optionFlags = g_saveData->optionFlags;
-            if (!(optionFlags & 2)) {
-                g_saveData->optionFlags = optionFlags | 2;
+            if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
+                g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
                 line = &g_defaultChoiceSound;
             }
         } else {
@@ -415,9 +419,7 @@ void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 choice, s32 keyIndex)
                 SetStateWalkerTarget(self->walkers[0].walker, g_choiceKeys[choice].walkerKey);
             }
         } else {
-            // Word keyIndex of the choice's keys, as byte arithmetic: indexing (&walkerKey)[keyIndex]
-            // or ((s32*)g_choiceKeys)[choice * 2 + keyIndex] orders the address sum differently.
-            SetStateWalkerTarget(walker, *(s32*)((u8*)g_choiceKeys + (choice * 8 + keyIndex * 4)));
+            SetStateWalkerTarget(walker, g_choiceKeys[choice].keys[keyIndex]);
         }
     }
     self->choice = choice;
@@ -588,7 +590,6 @@ void DrawSelectionCaption(ObjectScreenCaption* self)
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             color = *(S32P*)&frame->color;
-            // Written out: FadeColorAlpha on the frame's colour in memory compiles 4 bytes longer.
             ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
             CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = color;
@@ -616,17 +617,15 @@ void InitMovieSelector(MovieSelector* self)
         self->frame = &g_movieSelectorFrame;
         self->frame->font = GetFontById(2);
     }
-    Font* font = self->font;
-    f32 height = 60.0f;
-    f32 width = 90.0f;
-    Font* titleFont = font->Clone(1.0f, 1.0f);
+    f32 height = MOVIE_SELECTOR_MARGIN_HEIGHT;
+    f32 width = MOVIE_SELECTOR_MARGIN_WIDTH;
+    Font* titleFont = self->font->Clone(1.0f, 1.0f);
     self->font = titleFont;
     self->color = SELECTION_TEXT_COLOR;
     height = (f32)titleFont->height * titleFont->sy + height;
     Font* cellFont = GetFontById(4);
-    PushFontScale(cellFont, 1.3f, 1.3f);
-    f32 cellWidth = cellFont->Width('_');
-    width = cellWidth * MOVIE_GRID_SIDE + width;
+    PushFontScale(cellFont, MOVIE_CELL_SCALE, MOVIE_CELL_SCALE);
+    width = cellFont->Width('_') * MOVIE_GRID_SIDE + width;
     height = height + (f32)cellFont->height * cellFont->sy * MOVIE_GRID_SIDE;
     PopFontScale(cellFont);
     SetScreenElementSize(self, width, height);
@@ -713,9 +712,8 @@ void SetMovieSelectorOpen(MovieSelector* self, s32 open)
         // movie's unlock test (its bit, or 0): so the cursor lands on the last movie when it is
         // unlocked, and on movie 0 otherwise.
         s32 mask = IsMovieUnlocked(MOVIE_COUNT - 1);
-        GameProgress* progress = g_saveData;
         for (; movie > 0; movie--) {
-            if (progress->unlockedMovies & mask) {
+            if (g_saveData->unlockedMovies & mask) {
                 break;
             }
             mask >>= 1;
@@ -728,8 +726,7 @@ void SetMovieSelectorOpen(MovieSelector* self, s32 open)
     self->open = open;
 }
 
-// One scale for both axes: the argument goes straight into $f12 and $f13 (an inline's unmodified
-// parameter is its constant), so no pseudo of the push's 1.3 is left for the loop's 1.3 to copy.
+// Pushes one scale for both axes.
 inline void PushUniformFontScale(Font* font, f32 s) { PushFontScale(font, s, s); }
 
 // Slot of the movie selector's drawing, every frame: the box and frame (their colours faded by the
@@ -750,9 +747,7 @@ void DrawMovieSelector(MovieSelector* self)
     layout.Pos(self->x, self->y);
     layout.Size(width, height);
     {
-        // The colour word's slot, reused below for the frame's own colour; its address is named
-        // (retail computes it into a register in this block, which gcse then reuses for the
-        // string and the line's colour at the same offset).
+        // The colour word, reused below for the frame's own colour.
         S32P slot;
         slot.v = boxColorBits;
         s32* color = &slot.v;
@@ -763,7 +758,6 @@ void DrawMovieSelector(MovieSelector* self)
         FrameStyle* frame = self->frame;
         if (frame != 0) {
             slot = *(S32P*)&frame->color;
-            // Written out: FadeColorAlpha on the frame's colour in memory compiles differently.
             ((u8*)&frame->color)[3] = (u8)((f32)((u8*)&frame->color)[3] * self->blend);
             CaptionDrawer::Draw(self->frame, &layout, &g_gsPacketWriter);
             *(S32P*)&self->frame->color = slot;
@@ -778,10 +772,10 @@ void DrawMovieSelector(MovieSelector* self)
     DrawFontString(self->font, title, textLayout, 0, &g_gsPacketWriter);
     // The grid: cells of one underscore's width and one line's height, 18 apart across and 12
     // down, starting under the title; each letter is centred on its cell.
-    f32 columnGap = 18.0f;
-    f32 rowGap = 12.0f;
+    f32 columnGap = MOVIE_GRID_COLUMN_GAP;
+    f32 rowGap = MOVIE_GRID_ROW_GAP;
     Font* cellFont = GetFontById(4);
-    PushUniformFontScale(cellFont, 1.3f);
+    PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);
     f32 cellWidth = cellFont->Width('_');
     f32 cellHeight = (f32)cellFont->height * cellFont->sy;
     f32 firstRowY = self->y + (f32)self->font->height * self->font->sy + rowGap + cellHeight * half;
@@ -804,7 +798,7 @@ void DrawMovieSelector(MovieSelector* self)
             f32 factor = 1.0f;
             if (movie == self->cursor)
                 factor = (factor - (Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f)) * 0.1f + factor;
-            f32 scale = self->blend * (factor * 1.3f);
+            f32 scale = self->blend * (factor * MOVIE_CELL_SCALE);
             PushFontScale(cellFont, scale, scale);
             DrawFontString(cellFont, letter, &layout, 0, &g_gsPacketWriter);
             PopFontScale(cellFont);
@@ -817,8 +811,8 @@ void DrawMovieSelector(MovieSelector* self)
     DrawLineSegment(ScreenToGs::X(self->x), lineY, 0, ScreenToGs::X(self->x + self->w), lineY, 0, &lineColor, 0);
 }
 
-// The file's .data, in retail's order from 0x262718. The two styles are built by the static
-// initialiser GCC writes for them (ConstructBoxStyles); their bytes are zero until then.
+// The file's .data, from 0x262718. The two styles are built by the file's static initialiser
+// (ConstructBoxStyles); their bytes are zero until then.
 // The rodata from 0x24A7A0 is ShowCurrentObjectCaptions's strings ("" to the mission prompt) and
 // DrawMovieSelector's "???", all literals.
 PartHolderLinks g_partHolderLinks = {
@@ -856,8 +850,8 @@ f32 D_00262980 = 0.1f;
 f32 D_00262984 = 0.0f;
 BuiltFrameStyle g_selectionCaptionFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);
 f32 D_002629A4 = 0.5f;
-BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);  // D_002629C0, which DrawMovieSelector reads, is its colour
+BuiltFrameStyle g_movieSelectorFrame(FRAME_LINE_SINGLE, 2, 1, 0.3f);  // DrawMovieSelector draws the line under the title in its colour
 
-// The static initialiser above (ConstructBoxStyles) is followed in retail by 12 bytes the linker left
+// The static initialiser above (ConstructBoxStyles) is followed by 12 bytes the linker left
 // of a setter this file wrote out, then the file's _GLOBAL_$I$ (ConstructBoxStylesAtStartup).
 LINKER_REMNANT_AFTER_INIT(func_0016C440);

@@ -28,6 +28,7 @@ enum LevelFlag {
 // The options page's settings in GameProgress::optionFlags (pause_menu.cpp's labels show them).
 // The three control bits flip the default up/down: clear, Up looks, aims or flies down.
 enum GameOptionFlag {
+    GAME_OPTION_CHOICE_LINE_PLAYED = 0x2,       // the hideout's one-time line for an entered episode (SetCurrentObjectChoice)
     GAME_OPTION_SPEAKERS_MONO = 0x40,
     GAME_OPTION_MUSIC_OFF = 0x80,
     GAME_OPTION_AUTOSAVE_NOTICE_SEEN = 0x100,   // StartMemoryCardSave shows the autosave notice until set
@@ -142,10 +143,10 @@ typedef char check_LevelRecord[sizeof(LevelRecord) == 0x78 ? 1 : -1];
 typedef char check_EpisodeRecord[sizeof(EpisodeRecord) == 0x44C ? 1 : -1];
 typedef char check_GameProgress[sizeof(GameProgress) == 0x1A00 ? 1 : -1];
 
-extern GameProgress g_saveDataBlock;      // .bss: the head (label g_saveDataBlock, 0x10) and D_0027C230 (0x19F0)
-extern EpisodeRecord D_0027C230[];        // .bss: g_saveDataBlock.episodes, the label the two record pointers name
+extern GameProgress g_saveDataBlock;      // .bss: the head (label g_saveDataBlock, 0x10) and g_saveEpisodes (0x19F0)
+extern EpisodeRecord g_saveEpisodes[];     // .bss: g_saveDataBlock.episodes, the label the two record pointers name
 extern GameProgress* g_saveData;          // game_progress.cpp: = g_saveDataBlock
-extern EpisodeRecord* g_currentEpisode;   // game_progress.cpp: = D_0027C230
-extern LevelRecord* g_currentLevel;       // game_progress.cpp: = D_0027C230
+extern EpisodeRecord* g_currentEpisode;   // game_progress.cpp: = g_saveEpisodes
+extern LevelRecord* g_currentLevel;       // game_progress.cpp: = g_saveEpisodes
 
 #endif

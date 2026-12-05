@@ -5,7 +5,7 @@
 
 void SetPlayerState(Player* self, s32 state, s32 sub)
 {
-    void* walkerGraph;
+    void* walkerGraph = 0;
     s32 entrySound = -1;
     f32 animStart = 0.0f;
     void* stateAnim = 0;
@@ -14,7 +14,6 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
     s32 partLayers = 0;
     s32 walkerEntry = -1;
     s32 keepPlaying = 0;
-    walkerGraph = 0;
 
     if (self->state == state && self->subState == sub) {
         return;
@@ -88,7 +87,6 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             if (self->linkSystem != 0) {
                 ColliderAttachment* link = (ColliderAttachment*)self->linkSystem;
                 RemoveColliderAttachment(link->target, link);
-                // Read again: retail reloads it after the call.
                 ReleaseAttachRecords(self->world, (ColliderAttachment*)self->linkSystem);
                 self->linkSystem = 0;
             }
@@ -214,7 +212,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Binocucom down: give the camera back and close the screen if it is open.
         case PLAYER_STATE_BINOCUCOM:
             RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, self, 0);
-            if (D_00270454 != 0) {
+            if (((PalBinocucomScreen*)&g_binocucomScreen)->open != 0) {
                 PopStackElement(&g_elementStack);
             }
             break;
@@ -336,7 +334,6 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
                 break;
             }
-            u128 zero = Vu0::Zero();
             entrySound = self->boundObject->grabSound;
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_HOOK);
             for (Collider* collider = (Collider*)self->boundObject->parent; collider != 0; collider = (Collider*)collider->parent) {
@@ -352,7 +349,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     }
                 }
             }
-            Vu0::Q(self->headingVelocity) = zero;
+            Vu0::Q(self->headingVelocity) = Vu0::Zero();
             PlacePlayerOnLinkedObject(self);
             break;
         }
@@ -384,7 +381,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &pathPoint, &pathPoint);
                 TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &refPoint, &refPoint);
                 Vec4 dir;
-                *(u128*)&dir = NormalizeOrFallback(Vu0::Sub(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(refPoint)), Vu0::Vec::Of(g_unitZVector)).q;
+                Vu0::Set(dir, NormalizeOrFallback(Vu0::Sub(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(refPoint)), Vu0::Vec::Of(g_unitZVector)).q);
                 self->pathFlipped = dir.z < -g_steepSlopeThreshold;
                 break;
             }
@@ -430,10 +427,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Hurt: the tail chains hang under the hurt gravity, motion stops, the cane goes away, no pickups.
         case PLAYER_STATE_HURT:
             if (self->tailChain != 0) {
-                self->tailChain->gravity = *(Vec4*)g_hurtChainGravity;
+                self->tailChain->gravity = g_hurtChainGravity;
             }
             if (self->secondChain != 0) {
-                self->secondChain->gravity = *(Vec4*)g_hurtChainGravity;
+                self->secondChain->gravity = g_hurtChainGravity;
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
@@ -470,11 +467,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 TransformDirectionBetweenFrames((PlacedObject*)track->parent, 0, &tan, &dir);
                 dir.z = 0.0f;
                 AsStoredVec(dir) = NormalizeOrFallback(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
-                s32 back = 1;
-                if (!(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->worldRot.r[0]))) < g_railReverseFacingDot)) {
-                    back = 0;
-                }
-                self->trackReversed = back;
+                self->trackReversed = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->worldRot.r[0]))) < g_railReverseFacingDot;
                 break;
             }
             case PLAYER_CONTEXT_MODE_VAULT:
@@ -560,18 +553,12 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             self->headingVelocity = g_zeroVector;
             break;
         case PLAYER_STATE_DECOY: {
-            BaseObject* object = self->decoy;
-            if (IsObjectAttached(object)) {
+            if (IsObjectAttached(self->decoy)) {
                 TakeCountedColliderTouch(self->decoy, self, 1);
             }
-            // The decoy is read from its field before each call, as retail does: one local read
-            // once drops the reloads.
-            object = self->decoy;
-            object->desc->addToParent(object);
-            object = self->decoy;
-            object->desc->reparent(object, self);
-            object = self->decoy;
-            object->desc->removeFromParent(object);
+            self->decoy->desc->addToParent(self->decoy);
+            self->decoy->desc->reparent(self->decoy, self);
+            self->decoy->desc->removeFromParent(self->decoy);
             stateAnim = self->decoyAnim;
             self->headingVelocity = g_zeroVector;
             break;
@@ -670,9 +657,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         // Binocucom look over: the world's sounds back to full.
         case PLAYER_SUBSTATE_BINOCUCOM_LOOK: {
-            f32 full = 1.0f;
-            SetVolumeChannelFactor(5, 0, full);
-            SetVolumeChannelFactor(5, 1, full);
+            SetVolumeChannelFactor(5, 0, 1.0f);
+            SetVolumeChannelFactor(5, 1, 1.0f);
             break;
         }
         // Out of water: the tail hangs normally again.
@@ -785,9 +771,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         // Leaping to a target: carried by the leap, the target's part told he is coming.
         case PLAYER_SUBSTATE_LEAP_TO_TARGET: {
             SetSelfPoseMode(self, 4);
-            // The same if/else as case 4's: here stateAnim is set again below, so the else is dead and
-            // flow deletes it, but it keeps jump.c from turning a lone `keepPlaying = 1` into a
-            // conditional move, as retail's branch shows (docs/TOOLCHAIN.md, "Conditional moves").
+            // As in case 4: a leap from the air keeps the clip playing.
             if (self->state == PLAYER_STATE_AIR) {
                 keepPlaying = 1;
             } else {
@@ -961,15 +945,10 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                         }
                     }
                     if (self->forcedOnOffObject == self->ownOnOffObject) {
-                        const Vec4* zero = &g_zeroVector;
-                        OnOffObject* onOff = self->forcedOnOffObject;
-                        onOff->desc02()->setPosition(onOff, (Vec4*)zero);
-                        onOff = self->forcedOnOffObject;
-                        onOff->desc02()->setRotation(onOff, (Mat3*)&g_identityMatrix);
-                        onOff = self->forcedOnOffObject;
-                        onOff->desc02()->setVelocity(onOff, (Vec4*)zero);
-                        onOff = self->forcedOnOffObject;
-                        onOff->desc02()->setSpin(onOff, (Vec4*)zero);
+                        self->forcedOnOffObject->desc02()->setPosition(self->forcedOnOffObject, (Vec4*)&g_zeroVector);
+                        self->forcedOnOffObject->desc02()->setRotation(self->forcedOnOffObject, (Mat3*)&g_identityMatrix);
+                        self->forcedOnOffObject->desc02()->setVelocity(self->forcedOnOffObject, (Vec4*)&g_zeroVector);
+                        self->forcedOnOffObject->desc02()->setSpin(self->forcedOnOffObject, (Vec4*)&g_zeroVector);
                     }
                     if (self->forcedOnOffObject != 0) {
                         self->forcedOnOffObject->switchedCollider = self;
@@ -1000,24 +979,24 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 break;
             }
             break;
-        // Sub-states nothing sets: one clip each for the two sneaks.
+        // Pushing at an open end of the curve: one clip each for the two sneaks.
         case PLAYER_SUBSTATE_CONTEXT_SNEAK_19:
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_SNEAK:
-                stateAnim = self->fB2C;
+                stateAnim = self->sneakAnim19;
                 break;
             case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
-                stateAnim = self->fC3C;
+                stateAnim = self->sneakReversedAnim19;
                 break;
             }
             break;
         case PLAYER_SUBSTATE_CONTEXT_SNEAK_18:
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_SNEAK:
-                stateAnim = self->fB28;
+                stateAnim = self->sneakAnim18;
                 break;
             case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
-                stateAnim = self->fC38;
+                stateAnim = self->sneakReversedAnim18;
                 break;
             }
             break;
@@ -1077,9 +1056,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             break;
         // Looking through the Binocucom: the world quieter, the camera's sounds, the screen with any caption.
         case PLAYER_SUBSTATE_BINOCUCOM_LOOK: {
-            f32 dim = 0.6f;
-            SetVolumeChannelFactor(5, 0, dim);
-            SetVolumeChannelFactor(5, 1, dim);
+            SetVolumeChannelFactor(5, 0, 0.6f);
+            SetVolumeChannelFactor(5, 1, 0.6f);
             StartCameraSounds(&g_camera->targetController);
             RequestCameraSnap(g_camera, 0);
             ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = self->pendingCaption;
@@ -1127,7 +1105,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             stateAnim = self->subStateAnims[sub];
             if (sub == PLAYER_SUBSTATE_DEATH_DROWN || sub == PLAYER_SUBSTATE_WATER_SURVIVE) {
                 if (self->tailChain != 0) {
-                    self->tailChain->gravity = *(Vec4*)g_waterChainGravity;
+                    self->tailChain->gravity = g_waterChainGravity;
                 }
             }
             if (sub == PLAYER_SUBSTATE_DEATH_DROWN) {

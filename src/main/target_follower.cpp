@@ -86,7 +86,6 @@ enum EntryPickMode {
 };
 
 #define ENTRY_TABLE_CAPACITY 16         // EntryTableObject::entries
-#define FOLLOWER_LIST_LINK_OFFSET 0x7B0 // FollowableObject's link in TargetFollower::followables
 
 // The target follower (class 0x47), the entry-table object (0x64) and the followable object
 // (0x2A). Its .data runs from 0x2629C8 to 0x262A30: the current follower, the two link tables of
@@ -106,11 +105,11 @@ void InitTargetFollower(TargetFollower* self)
     self->mode = -1;
     self->soundFarRange = 3000.0f;
     self->soundNearRange = 1000.0f;
-    SetListLinkOffset(&self->followables, FOLLOWER_LIST_LINK_OFFSET);
+    SetListLinkOffset(&self->followables, offsetof(FollowableObject, link7B0));
     FollowerTuning* tuning = &self->tuning;
-    tuning->a = 25.0f;
-    tuning->c = 0.25f;
-    tuning->b = 0;
+    tuning->maxSpin = 25.0f;
+    tuning->spinUpTime = 0.25f;
+    tuning->startSpin = 0.0f;
     g_currentTargetFollower = 0;
 }
 
@@ -118,15 +117,13 @@ void InitTargetFollower(TargetFollower* self)
 // transition from the turn key to the leap key.
 void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream)
 {
-    s32 fromKey = FOLLOWER_KEY_TURN;
-    s32 toKey = FOLLOWER_KEY_LEAP;
     s32 i;
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 5, (ObjectLink*)g_targetFollowerLoadLinks);
     // Find the turn-to-leap edge
     for (i = 0; i < self->stateGraph->count; i++) {
         FollowerStateEdge* edge = &self->stateGraph->items[i];
-        if (GetStateEntryKey((StateGraph*)self->stateGraph, edge->a) == fromKey && GetStateEntryKey((StateGraph*)self->stateGraph, edge->b) == toKey) {
+        if (GetStateEntryKey((StateGraph*)self->stateGraph, edge->a) == FOLLOWER_KEY_TURN && GetStateEntryKey((StateGraph*)self->stateGraph, edge->b) == FOLLOWER_KEY_LEAP) {
             break;
         }
     }
@@ -184,7 +181,7 @@ void StepTargetFollower(TargetFollower* self, f32 dt)
         return;
     }
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, (Mat3*)&facing);
-    TurnColliderTowardRotation((Collider*)self, dt, (Mat3*)&facing, (f32*)self->tuningBytes);
+    TurnColliderTowardRotation((Collider*)self, dt, (Mat3*)&facing, &self->tuning.maxSpin);
 }
 
 // Per-frame update: updates the collider and any pending sound; only the current target follower
@@ -530,9 +527,8 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         ConvertPositionToWorld((BaseObject*)self->followedObject->anchor, &anchorPos);
         Vu0::Q(toAnchor) = Vu0::Sub(Vu0::Q(anchorPos), Vu0::Q(self->worldPos));
         self->heading = ArctangentOfRatio(toAnchor.y, toAnchor.x);
-        f32 never = F32_MAX;
-        self->arrivalTime = never;
-        self->phaseOneEndTime = never;
+        self->arrivalTime = F32_MAX;
+        self->phaseOneEndTime = F32_MAX;
         break;
     }
     // Launching: every few launches (the trail countdown) aim at a trail object put where the
@@ -546,8 +542,6 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
             self->lookTarget = self->trailObject;
             TransformObject* trail = (TransformObject*)self->trailObject;
             trail->pos = g_player->worldPos;
-            // Retail reads trailObject again here (a whole-matrix copy or rows through the same
-            // pointer both change the code)
             trail = (TransformObject*)self->trailObject;
             trail->rot.r[0] = g_identityMatrix.r[0];
             trail->rot.r[1] = g_identityMatrix.r[1];

@@ -46,10 +46,10 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
             color.a = alpha;
             brightColor = color;
         } else {
-            BinocucomColor color = (*(BinocucomColor*)&g_binocucomDarkBlue);
+            BinocucomColor color = g_binocucomDarkBlue;
             color.a = alpha;
             darkColor = color;
-            color = (*(BinocucomColor*)&g_binocucomBlue);
+            color = g_binocucomBlue;
             color.a = alpha;
             brightColor = color;
         }
@@ -120,9 +120,7 @@ void DrawBinocucomReticle(PalBinocucomScreen* self, PacketWriter* gs)
         AddGifRgbaEntry(gs, *(u32*)&innerColor);
         AddGifXyzfEntry(gs, PalScreenToGs::X(right), PalScreenToGs::Y(centerY + scale * -4.0f), 0, 0);
 
-        // The lower bracket, the upper one mirrored below the centre. (The two brackets are
-        // written out: one inline helper would hold the packet's and the edge's addresses in
-        // registers of its own, which retail's code does not, as SetupBinocucomScreen's bands.)
+        // The lower bracket, the upper one mirrored below the centre.
         AddGifRgbaEntry(gs, *(u32*)&outerColor);
         AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(left), PalScreenToGs::Y(centerY - scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&innerColor);

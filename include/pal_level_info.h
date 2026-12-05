@@ -6,9 +6,13 @@
 #define PAL_LEVEL_INFO_H
 
 #include "identity_key.h"
+#include "level_info.h"
+
+// The languages PAL plays in: a level has a world key for each.
+#define PAL_LANGUAGE_COUNT 5
 
 struct PalLevelInfo {
-    IdentityKey keys[5];    // 0x00: five keys of the level's world, any of which finds it
+    IdentityKey keys[PAL_LANGUAGE_COUNT];    // 0x00: five keys of the level's world, any of which finds it
                             // (FindLevelInfoByAnyKey); one per language [inference]
     s32 id;                 // 0xA0: (episode << 8) | level
     s32 nameId;             // 0xA4: the level's name, as a text id (GetLevelName)
@@ -17,6 +21,6 @@ struct PalLevelInfo {
 
 typedef char check_PalLevelInfo[sizeof(PalLevelInfo) == 0xAC ? 1 : -1];
 
-extern PalLevelInfo D_eu_002490F0[46];  // PAL's level table
+extern PalLevelInfo D_eu_002490F0[LEVEL_INFO_COUNT];  // PAL's level table
 
 #endif

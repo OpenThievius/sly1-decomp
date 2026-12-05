@@ -20,12 +20,11 @@ void DrawWarpMenu(PalWarpPageList* self)
     if (self->current == 0) {
         return;
     }
-    f32 one = 1.0f;
     // Draw with the camera zoom at 1, as the page itself is (ApplyWarpPageTransform).
     Camera* camera = g_camera;
     f32 savedZoom = camera->zoom;
     f32 savedZoomGoal = camera->zoomGoal;
-    SnapCameraZoom(camera, one);
+    SnapCameraZoom(camera, 1.0f);
     // The marker: a dark spinning shadow ring under the pulsing triangle set, at the smoothed point.
     if (g_coloredTriangleSet != 0) {
         Vec4 v;
@@ -50,7 +49,7 @@ void DrawWarpMenu(PalWarpPageList* self)
         outer.a = 0;
         DrawColoredCircle(out[0], out[1], 40.0f, WrapAngle(g_gameClock.elapsed), 12, (s32*)&inner, (s32*)&outer, 2);
         f32 pulse = Sine(g_gameClock.elapsed * 10.0f);
-        DrawTriangleGroups(g_coloredTriangleSet, out[0], out[1], pulse * 0.2f + one, fade);
+        DrawTriangleGroups(g_coloredTriangleSet, out[0], out[1], pulse * 0.2f + 1.0f, fade);
     }
     // Each reachable entry: two counter-spinning rings and, on a level with flag 2, its glyph.
     for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {

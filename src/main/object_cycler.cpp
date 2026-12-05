@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The object cycler (class 0x40), 0x15AAE0 to 0x15C178 (its .rodata from 0x24A190, its .data
 // from 0x262180): its set-up, load, copy, start, step, update, draw, events, states and the
-// ground and support tests. Its edges are not proved by retail, only by the change of role:
-// effect_spawner.cpp's scaling volume (class 0x60) before it and the fonts (font.cpp) after it.
-// Its .rodata (four jump tables, a double and FLT_MAX) and .data (its ranges, link tables and
-// vectors) sit between theirs in code order, read by its functions only, and fall on the
-// alignment its own objects ask for, so the cut before could lie from 0x15AA50 to 0x15AAE0 and
-// the one after from 0x15C0A0 to 0x15C178. The name is ours, after its role.
+// ground and support tests, between effect_spawner.cpp's scaling volume (class 0x60) and the
+// fonts (font.cpp). Its .rodata (four jump tables, a double and FLT_MAX) and .data (its ranges,
+// link tables and vectors) are read by its functions only. The name is ours, after its role.
 #include "common.h"
 #include "assist_controller.h"
 #include "game_clock.h"
@@ -197,8 +194,7 @@ void LoadObjectCycler(ObjectCycler* self, void* stream)
 // its loop sound in loop mode or, in other modes, leaves the world's list of cyclers.
 void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src)
 {
-    PackedFloatPair savedPair;
-    savedPair = self->f5DC;
+    PackedFloatPair savedPair = self->f5DC;
     CopyCollider(self, src);
     self->f5DC = savedPair;
     if (self->mode == OBJECT_CYCLER_MODE_LOOP) {
@@ -229,10 +225,8 @@ void StartObjectCycler(ObjectCycler* self)
 {
     ResolveObjectLinks(self, 2, g_objectCyclerStartLinks);
     if (self->mode == OBJECT_CYCLER_MODE_PERCH) {
-        f32 delay = RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
-        self->nextCheckTime = g_gameClock.time + delay;
-        delay = RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
-        self->nextMessageTime = g_gameClock.time + delay;
+        self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
+        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
     }
     SetObjectCyclerState(self, self->startState);
     StartPlacedObject(self);
@@ -241,9 +235,7 @@ void StartObjectCycler(ObjectCycler* self)
 
 // The cycler's forces each step: flying (FLY, APPEAR, LAND) it follows a Hermite arc to its
 // target, banking into the turn; struck it falls and is steered to a stop; perched it takes the
-// plain collider step. spin, the ramp's output, is read and written at its own address
-// (*(u128*)&spin): through Vu0::Q its address stays in a saved register, where retail forms it
-// again for each call.
+// plain collider step.
 void StepObjectCycler(ObjectCycler* self, f32 dt)
 {
     switch (self->state) {
@@ -319,8 +311,7 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
     case OBJECT_CYCLER_STATE_FLY:
     case OBJECT_CYCLER_STATE_APPEAR:
     case OBJECT_CYCLER_STATE_LAND: {
-        s32 mode = self->mode;
-        switch (mode) {
+        switch (self->mode) {
         case OBJECT_CYCLER_MODE_LOOP:
             if (self->handle == 0) {
                 StartObjectCyclerLoopSound(self);
@@ -358,8 +349,7 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
             }
             break;
         }
-        // Touching anything ends the flight (the rows walked here and in
-        // ChooseObjectCyclerNextState: a shared helper compiles to other code in both)
+        // Touching anything ends the flight
         if (CYCLER_CONTACT_GRACE < g_gameClock.time - self->stateStart) {
             ContactRow* row = self->contacts->head;
             if (row != 0) {
@@ -405,10 +395,7 @@ void UpdateObjectCycler(ObjectCycler* self, f32 dt)
 // scale DrawObjectCycler shrinks or grows the drawn object by.
 static inline f32 EvaluateObjectCyclerStateCurve(ObjectCycler* self, const f32* curve)
 {
-    f32 base = self->stateStart;
-    f32 num = g_gameTime - base;
-    f32 den = self->stateEnd - base;
-    f32 fraction = num / den;
+    f32 fraction = (g_gameTime - self->stateStart) / (self->stateEnd - self->stateStart);
     f32 scale = curve[0] + fraction * (curve[1] + fraction * curve[2]);
     f32 lo = g_unitRange.lo;
     f32 hi = g_unitRange.hi;
@@ -509,8 +496,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
     case OBJECT_CYCLER_STATE_LAND: {
         self->surfaceKind = CYCLER_SURFACE_KIND_FLYING;
         // The target, and the velocity there: a random point about its home and a random
-        // velocity, each any heading with a radius and height from their ranges (written out
-        // twice: as an inline helper the frame grows and the registers change)
+        // velocity, each any heading with a radius and height from their ranges
         if (state != OBJECT_CYCLER_STATE_LAND) {
             f32 angle = RandomFloatInRange(-PI, PI);
             f32 radius = RandomFloatInRange(self->targetRadiusRange.a, self->targetRadiusRange.b);
@@ -576,7 +562,7 @@ void SetObjectCyclerState(ObjectCycler* self, s32 state)
     self->stateStart = g_gameClock.time;
 }
 
-extern const f32 D_0024A218[2] = {F32_MAX, 0.0f};
+extern const f32 g_cyclerNoLandingDistance[2] = {F32_MAX, 0.0f};
 
 // In perch mode while flying: when it has a receiver and the next message is due, tells it a
 // point (messageSource's world position, or its own) and a direction (its velocity reversed and
@@ -608,15 +594,12 @@ struct ListedFrameItem {
 
 // Finds a landing place: the nearest point on the world's listed perch objects (each asked
 // through its class's slot 10, in its own frame), then the ground within 500 below it; gives 1
-// and the point, or 0. nearest is read at its own address (*(u128*)&nearest): through Vu0::Q the
-// address stays in a pseudo that CSE keeps in a saved register across the walk, where retail
-// forms it again. Left with an integer: the collider list is an s32 that GatherCollidersInSphere
-// fills.
+// and the point, or 0.
 s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint)
 {
     ListFrame frame;
     Vec4 hit;
-    f32 best = D_0024A218[0];
+    f32 best = g_cyclerNoLandingDistance[0];
     for (ListedFrameItem* entry = (ListedFrameItem*)self->world->listedKeepObjects.head; entry != 0; entry = entry->next) {
         Vec4 from;
         Vec4 nearest;
@@ -631,7 +614,7 @@ s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint)
             TransformPointBetweenFrames((PlacedObject*)entry->frame, 0, &nearest, &hit);
         }
     }
-    if (best < D_0024A218[0]) {
+    if (best < g_cyclerNoLandingDistance[0]) {
         ColliderSpan span;
         Vec4 below;
         s32 count;
@@ -657,8 +640,6 @@ s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint)
 // the landing starts afresh).
 s32 ChooseObjectCyclerNextState(ObjectCycler* self)
 {
-    // Written out here and in UpdateObjectCycler: a helper that returns from inside the walk
-    // compiles to other code in both
     s32 touching = 0;
     for (ContactRow* row = self->contacts->head; row != 0; row = row->next) {
         if (row->head != 0) {
@@ -679,19 +660,14 @@ s32 ChooseObjectCyclerNextState(ObjectCycler* self)
     return next;
 }
 
-// The squared length of vec. ToFloatMoved: the qmfc2 is the compiler's and the mtc1 the helper's
-// (one cycle each, where the compiler's mtc1 costs two), so in sched2 the difference's load has
-// triggerDistance's priority, not one more, and its load and square come before it, as in retail.
+// The squared length of vec.
 static inline f32 LengthSquared(u128 vec)
 {
     return Vu0::ToFloatMoved(Vu0::Dot(vec, vec));
 }
 
 // Whether the active collider (the player) will soon be near: its point half a second ahead (its
-// position plus half its velocity) is within triggerDistance of the cycler. The position is named
-// first: its load is expanded before the weight's slot store and passes it in both schedules,
-// while the velocity, read inside the sum after the Scalar, waits for the store, as retail's lqc2
-// order shows.
+// position plus half its velocity) is within triggerDistance of the cycler.
 s32 IsActiveColliderNearObjectCycler(ObjectCycler* self)
 {
     Vec4 point;
@@ -699,8 +675,8 @@ s32 IsActiveColliderNearObjectCycler(ObjectCycler* self)
     if (active != 0) {
         Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);
         Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(CYCLER_APPROACH_LOOKAHEAD));
-        s32 inside = LengthSquared(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))) < self->triggerDistance * self->triggerDistance;
-        if (inside) {
+        s32 near = LengthSquared(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))) < self->triggerDistance * self->triggerDistance;
+        if (near) {
             return 1;
         }
     }
@@ -712,8 +688,8 @@ s32 IsActiveColliderNearObjectCycler(ObjectCycler* self)
 s32 IsCyclerGroundCandidate(GroundFilterContext* context, GroundCandidate* candidate)
 {
     if ((candidate->flags & CYCLER_NOT_GROUND_FLAG) || candidate->root == context->root) return 0;
-    u64 high = candidate->flagsHigh;
-    return ((s32)high ^ 1) & 1;
+    u64 highFlags = candidate->flagsHigh;
+    return ((s32)highFlags ^ 1) & 1;
 }
 
 // True when nothing solid lies below the perched cycler: it gathers colliders within searchRadius
@@ -721,8 +697,7 @@ s32 IsCyclerGroundCandidate(GroundFilterContext* context, GroundCandidate* candi
 // between runs it gives 0 (supported).
 s32 IsObjectCyclerUnsupported(ObjectCycler* self)
 {
-    GameClock* clock = &g_gameClock;
-    if (clock->time - self->lastLookTime < CYCLER_SUPPORT_LOOK_INTERVAL) {
+    if (g_gameClock.time - self->lastLookTime < CYCLER_SUPPORT_LOOK_INTERVAL) {
         return 0;
     }
     PushBackMemoryMark();
@@ -732,11 +707,11 @@ s32 IsObjectCyclerUnsupported(ObjectCycler* self)
     probe.below.z = probe.below.z - self->searchRadius;
     Collider* ground = FindNearestSpanObject(0, &self->worldPos, &probe.below, probe.count, probe.list, 0);
     PopBackMemoryMark();
-    self->lastLookTime = clock->time;
+    self->lastLookTime = g_gameClock.time;
     return ground == 0;
 }
 
-// The file's .data, 0x262180 to 0x262250, in retail's order.
+// The file's .data.
 PackedFloatPair g_cyclerTargetRadiusRange = { 0x4348000043480000ULL };
 PackedFloatPair g_cyclerTargetHeightRange = { 0x42C8000042C80000ULL };
 PackedFloatPair g_cyclerTangentRadiusRange = { 0x4448000043FA0000ULL };

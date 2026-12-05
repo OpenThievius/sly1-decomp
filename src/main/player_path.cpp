@@ -65,8 +65,8 @@ extern f32 g_pathFlipDirectionLimit;
 void BlendRotationsWithSpin(f32 dur, f32 t, f32 e, Mat3* a, const Vec4* wa, Mat3* b, const Vec4* wb, Mat3* out, Vec4* outW,
                             s32 unused6);
 
-// The file's .data, in retail's order. g_pathFlipDirectionLimit holds two floats (0.3, 10) under one label, which
-// GCC would align to 8 as one object: it stays included, and ControlPlayerOnPath reads its first.
+// The file's .data. g_pathFlipDirectionLimit holds two floats (0.3, 10) under one label; it stays
+// included, and ControlPlayerOnPath reads its first.
 float g_pathFinishMargin = 35.0f;
 float g_pathStartMargin = 100.0f;
 float g_steepSlopeThreshold = 0.5f;
@@ -98,9 +98,7 @@ void CreatePlayerTwoEntryBlend(Player* self)
     self->climbHandPoint.x = midX;
 }
 
-// v made unit length, or fallback when shorter than 0.0001, as an if with the fallback in its
-// first arm: retail's bc1f to the divide, with the fallback's qmtc2 in the slot of the branch
-// over it (Vu0::NormalizeOr's early return lays the arms out the other way).
+// v made unit length, or fallback when shorter than 0.0001.
 static inline Vu0::Vec NormalizeOrElse(Vu0::Vec v, Vu0::Vec fallback)
 {
     u128 len = Vu0::Length(v.q);
@@ -180,7 +178,7 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
     Mat3 frame;
     u128 forward = Vu0::NormalizeOr(Vu0::Q(firstDir), Vu0::Q(g_unitZVector));
     Vu0::Q(frame.r[2]) = forward;
-    // NormalizeOrElse, written out: through the inline its operands are allocated differently.
+    // The up axis: across the path, or straight up when the side axis runs along it.
     u128 across = Vu0::Cross(forward, Vu0::Q(ahead));
     u128 fallbackUp = Vu0::Q(g_unitYVector);
     u128 acrossLength = Vu0::Length(across);
@@ -193,8 +191,7 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
     Vu0::Q(frame.r[0]) = Vu0::Cross(up.q, Vu0::Q(frame.r[2]));
     Vu0::Q(frame.r[1]) = up.q;
     if (self->pathFlipped != 0) {
-        // The -1 vector is stored to a local of its own after the two products (retail's sqc2
-        // to the frame before the rows' stores, scheduled after both vmulx).
+        // Turned about: the up and forward rows reversed, the -1 scale kept in flip.
         Vec4 flip;
         Vu0::Vec minusOne;
         minusOne.q = Vu0::FromFloat(-1.0f);
@@ -300,8 +297,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
     TransformPointBetweenFrames((PlacedObject*)path->parent, 0, &behindPoint, &behindPoint);
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(aheadPoint), Vu0::Q(behindPoint)), Vu0::Q(g_unitZVector)));
     // Under the stick's control: a steep stretch going the wrong way for the player's facing, or a
-    // fast enough reversal, turns the player round. (One if joining the three tests with || or a
-    // ?: compiles longer than retail's separate returns.)
+    // fast enough reversal, turns the player round.
     if (self->padSelectMode == PATH_MOVE_STICK) {
         if (g_steepSlopeThreshold < __builtin_fabsf(dir.z)) {
             if (0.0f < dir.z) {
@@ -341,7 +337,7 @@ void ControlPlayerOnPath(Player* self, PathPad* pad)
         if (guide->vt->sampleAtLength) {
             guide->vt->sampleAtLength(guide, guideLength + g_pathProbeDistance, &guidePoint, 0);
         }
-        // Retail projects the guide's point as it is, in the guide's frame; the world point is
+        // The guide's point is projected as it is, in the guide's frame; the world point is
         // computed and left unused, both times.
         TransformPointBetweenFrames((PlacedObject*)frame, 0, &guidePoint, &worldPoint);
         ProjectPointToCamera(g_camera, &guidePoint, (f32*)&aheadOnScreen);
@@ -480,9 +476,7 @@ static inline void PinAlongAxis(Player* self, TargetVector* path, Vec4* point, V
 // CONTACT_KIND_PATH_PIN at the player's hand point, along the two directions across the path and
 // along it, each as deep as the hand point (plus the pose offset) is off the path's point there.
 // They go to the player's contact row with the path's collider, or to its own list extraContacts
-// when the path is not on a collider. The depth is the fifth
-// parameter of CreatePooledContact, where every caller's code has its $f12 move among the integer
-// moves (docs/TOOLCHAIN.md, "local-alloc").
+// when the path is not on a collider.
 void PinPlayerToPath(Player* self)
 {
     Vec4 pos;
@@ -513,7 +507,7 @@ void PinPlayerToPath(Player* self)
     }
     TransformPointBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &pos, &pos);
     TransformDirectionBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &dir, &dir);
-    Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(dir), *(const u128*)&g_unitZVector));
+    Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(dir), Vu0::Q(g_unitZVector)));
     BuildPerpendicularPair(&dir, perp, &g_unitXVector, &g_unitZVector);
     TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &handPoint);
     Vu0::Q(delta) = Vu0::Sub(Vu0::Add(Vu0::Q(handPoint), Vu0::Q(self->pathPoseOffset)), Vu0::Q(pos));

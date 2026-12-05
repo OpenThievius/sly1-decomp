@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BufferedStream;
+struct BumpAllocator;
 struct Font;
 struct FontGlyph;
 struct FrameStyle;
@@ -33,21 +34,21 @@ Font* CloneFont(Font* font, f32 scaleX, f32 scaleY);
 void CopyFont(Font* self, Font* dst);
 s32 HasFontGlyph(Font* self, s32 key);
 f32 GetFontCharWidth(Font* self, s8 key);
-s32 AddFontImagesToFrame(Font* self, void* writer);
-void BeginFontDraw(Font* self, Vec4U* clip, void* writer);
-void BeginFontGlyphPacket(Font* self, void* writer);
+s32 AddFontImagesToFrame(Font* self, PacketWriter* writer);
+void BeginFontDraw(Font* self, Vec4U* clip, PacketWriter* writer);
+void BeginFontGlyphPacket(Font* self, PacketWriter* writer);
 f32 DrawFontGlyph(f32 x, f32 y, Font* self, s8 key, u32 color, PacketWriter* writer);
 void DrawFontGlyphTurned(Font* self, s8 key, u32 color, PacketWriter* writer, f32 x, f32 y);
 void DrawFontQuad(Font* self, u32 color, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32 v0, f32 u1, f32 v1, PacketWriter* writer);
 void DrawFontFrame(Font* self, FrameStyle* style, TextBoxLayout* layout, PacketWriter* writer);
 void LoadFont(Font* font, BufferedStream* stream);
-void UploadFontImages(Font* self, void* vramCursor);
+void UploadFontImages(Font* self, BumpAllocator* vram);
 FontGlyph* FindFontGlyph(Font* self, u8 key);
 TextReader* InitTextReader(TextReader* self, char* text, Font* font);
 void RewindTextReader(TextReader* self);
 void SetTextDefaultColor(TextReader* self, LayoutRgba* color);
 s32 ReadTextChar(TextReader* self);
-s32 CountTextChars(void* self);
+s32 CountTextChars(TextReader* self);
 void SeekTextReader(TextReader* self, s32 count);
 f32 SumTextWidth(TextReader* self);
 s32 WrapTextLines(TextReader* self, f32 limit);
