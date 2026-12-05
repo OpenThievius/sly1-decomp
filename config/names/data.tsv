@@ -161,7 +161,7 @@ D_0021A220	g_recordMemberClass	class descriptor of RecordMember (class_descripto
 D_0021A2A0	g_holdingMemberClass	class descriptor of HoldingMember (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named HoldingMember methods and its parent chain is read from the descriptor)
 D_0021A320	g_objectGroupClass	class descriptor of ObjectGroup (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named ObjectGroup methods and its parent chain is read from the descriptor)
 D_0021A3F0	g_arcElementMethods	screen-element table (InitArcPoints, CreateArcSprite, UpdateArc, DrawArc, QueueArcDraw), used by two elements
-D_0021A440	g_typedTextCaptionBoxMethods	screen-element table (InitTextPanel, SetTextPanelOpen, UpdatePanelStick) object_pool.cpp stores in g_typedTextCaptionBox
+D_0021A440	g_binocucomScreenMethods	the Binocucom screen's ScreenElementMethods (InitBinocucomScreen, SetupBinocucomScreen, SetBinocucomScreenOpen, HandleBinocucomPad, StartBinocucomScreen, DrawBinocucomScreen ...) object_pool.cpp stores in g_binocucomScreen
 D_0021A490	g_stepSequenceClass	class descriptor of StepSequence (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named StepSequence methods and its parent chain is read from the descriptor)
 D_0021A560	g_targetCurveClass	class descriptor of TargetCurve (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TargetCurve methods and its parent chain is read from the descriptor)
 D_0021A5E0	g_targetPointClass	class descriptor of TargetPoint (class_descriptors.cpp defines it; the class's own methods in config/us/classes.tsv are named TargetPoint methods and its parent chain is read from the descriptor)
@@ -510,11 +510,11 @@ D_002495A0	g_bankLoadCdBusyMessage	"snd_BankLoadByLoc: CD BUSY!" printed by Load
 D_002495C0	g_bankLoadFailureMessages	the failure texts (RPC call failed, load in progress, CD busy) LoadSoundBankAtLocation prints in one string
 D_002497D8	g_iopBufferFullMessage	"BUFFER %d FULL(%d)! Sound stalled..." printed by QueueIopCommand with the buffer index and its first word
 D_00249838	g_iopContinueMessage	"continueing (%d)." printed by QueueIopCommand with the loop counter
-D_00249CE0	g_characterFormat	"%c" format DrawTextPanel's hint code prints characters 0x28 and 0x29 with (FormatToString, text_panel.cpp 739 and 754)
-D_00249CE8	g_moveLabel	the text "Move" the panel hint row draws left of the centre at 320 - D_00261090[0]
-D_00249CF0	g_zoomLabel	the text "Zoom" the panel hint row draws right of the centre at 320 + D_00261090[0]
-D_00249D00	g_panelStickActiveRamp	RampProfile UpdatePanelStick (state 1) passes to ApproachPointWithRamp when the sticks' magnitudes sum above 0.0001 (80, 50, 0.5)
-D_00249D10	g_panelStickIdleRamp	RampProfile UpdatePanelStick passes to ApproachPointWithRamp when the sticks are at rest (250, 200, 0.1)
+D_00249CE0	g_characterFormat	"%c" format DrawBinocucomZoomGaugeAndLabels prints the stick glyphs 0x28 and 0x29 with (FormatToString)
+D_00249CE8	g_moveLabel	the text "Move" DrawBinocucomZoomGaugeAndLabels draws in state 1 left of the centre, at 320 - g_binocucomStickLabelOffset[0], beside the left stick's glyph (the left stick pans the Binocucom)
+D_00249CF0	g_zoomLabel	the text "Zoom" DrawBinocucomZoomGaugeAndLabels draws in state 1 right of the centre, at 320 + g_binocucomStickLabelOffset[0], beside the right stick's glyph (the right stick zooms)
+D_00249D00	g_binocucomAimActiveRamp	RampProfile (80, 50, 0.5) HandleBinocucomPad (state 1) eases the reticle's aim with toward the sticks while their magnitudes sum above 0.0001 (ApproachPointWithRamp)
+D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomPad eases the reticle's aim back with while the sticks are at rest
 D_00249D80	g_baseReaderMethods	the GCC vtable of the memory reader's base class, its entry 1 being ReadNothing; nothing builds that class, the memory reader's own table is g_memoryReaderMethods
 D_00249D98	g_memoryReaderMethods	method table installed in the MemoryReader FillRingBufferFromMemory builds; slot 1 is ReadMemoryReader
 D_00249E20	g_discPathRootPrefix	the u16 0x005C (a backslash and a NUL) FormatDiscPath copies to the start of its buffer before appending the name
@@ -701,44 +701,44 @@ D_00260EF0	g_steeringHeadingLimits	the range (0, 400) ComputeObjectSteeringHeadi
 D_00260F00	g_colorPresets	the 64-byte colour records SetColorPreset copies over an object's colour record by index
 D_00261000	g_defaultColorRecord	the 64-byte colour record EnsureColorRecord copies into a new record
 D_00261080	g_checksumMismatch	written with 1 by UpdateCodeChecksum when the finished sum is nonzero; no other reader in src
-D_00261090	g_hintLabelOffset	x distance from the screen centre (320) of the Move and Zoom labels (first word, 75)
-D_002610A0	g_panelEdgeCurvePointsA	span points InitCurveSpan gets for D_00261280 (the panel's upper edge, 24 steps), evaluated by EvalCurveSpan while the panel outline is drawn
-D_002610B0	g_panelEdgeCurvePointsB	span points InitCurveSpan gets for D_002612B0 (the panel's lower edge, 24 steps)
-D_002610C0	g_panelEdgeCurvePointsC	span points InitCurveSpan gets for D_002612E0, evaluated for the panel's side strip
-D_002610D0	g_panelBackdropColor	black translucent colour (alpha 0x80, then 0x60) the panel's first GIF rgba entry takes
-D_002610D8	g_arcTickColorFrom	colour WriteArcTickVertices blends from (weight 1 - t) toward g_arcTickColorTo while the arc's fade runs
-D_002610E0	g_arcTickColorTo	colour WriteArcTickVertices blends toward as the fade weight t goes to 1
-D_002610E8	g_panelPalette2ColorB	orange the second gradient end takes for palette 2
-D_002610F0	g_panelPalette2ColorA	dark red the first gradient end takes for palette 2
-D_002610F8	g_panelPalette1ColorB	bright yellow the second gradient end takes for palette 1
-D_00261100	g_panelPalette1ColorA	dark yellow the first gradient end takes for palette 1
-D_00261108	g_panelPalette0ActiveColorB	white colour the second gradient end takes for palette 0 in state 5
-D_00261110	g_panelPalette0ActiveColorA	colour with 0xE6 grey the first panel gradient end takes for palette 0 while state is 5 (alpha set from the camera)
-D_00261120	g_panelBankReleaseMasks	per-bank masks SetTextPanelOpen ANDs with GetUsableVaultRewards before ReleasePanelEntries for self->savedBank
-D_00261128	g_compassDirectionNames	the eight compass labels N NW W SW S SE E NE the compass strip prints and measures (indexed by the camera heading divided by pi/4)
-D_00261148	g_panelFrameStyle	the frame style (FrameStyle, '-', padding 2) a panel stores as its frame (self->frame)
-D_00261168	g_objectLabelStyle	PanelStyle(32, 16) the object labels copy into their local style before drawing
-D_00261184	g_nearestLabelScale	scale 1.0 the label of the nearest object approaches (f58); others approach D_00261188
-D_00261188	g_otherLabelScale	scale 0.5 the labels of objects other than the nearest approach
-D_00261190	g_panelFocusPoint	screen point (0, 0.3) subtracted from each projected object's screen position; the object nearest to it by length is the panel's nearest (text_panel.cpp, 1129)
-D_002611A0	g_labelAlphaCoefficients	quadratic coefficients (1.5, -1.5) applied to the screen distance of the label point to get its alpha
-D_002611B0	g_labelAlphaRamp	RampProfile the label's alpha (f54) approaches its target with
-D_002611BC	g_otherLabelAlphaFactor	0.5 the alpha is multiplied by for labels that are not the nearest object
-D_002611C0	g_labelScaleRamp	RampProfile the label's scale (f58) approaches its target with
-D_002611CC	g_labelBaseWidth	label text width at scale 1 (250), also the height-measuring width
-D_002611D0	g_labelOffsetX	x offset of the label from its projected point at scale 1 (40)
-D_002611D4	g_labelOffsetY	y offset of the label from its projected point at scale 1 (-20, above the point)
-D_002611D8	g_labelPointerOffsetX	x offset of the label's pointer vertex (-15) from its box
-D_002611DC	g_labelPointerOffsetY	y offset of the label's pointer vertex (1) from its box
-D_002611E0	g_panelBlockCornersX	x of the four corners of each of the four blocks the panel pulses (added to 320 and converted to GS units)
-D_00261220	g_panelBlockCornersY	y of the four corners of each of the four blocks the panel pulses
-D_00261260	g_panelBlockPulseRate	pulse rate (8) its first word multiplies the clock by inside the block colour cosine
-D_00261268	g_panelBlockFadeRamp	RampProfile blockB[i] approaches 1 or 0 with, depending on blockA[i]
-D_00261274	g_panelStartCooldown	0.25: seconds that must pass since the panel's last start (countA) before a new entry may start (mayStart)
-D_00261280	g_panelEdgeCurveA	curve span set up from D_002610A0 and evaluated at 24 steps along the panel's upper edge
-D_002612B0	g_panelEdgeCurveB	curve span set up from D_002610B0 and evaluated at 24 steps along the panel's lower edge
-D_002612E0	g_panelEdgeCurveC	curve span set up from D_002610C0 and evaluated at 24 steps along the panel's side strip
-D_00261310	g_compassLabelWidth	widest of the eight compass labels, measured once with the small font; the strip's scroll width is it plus 4
+D_00261090	g_binocucomStickLabelOffset	x distance from the screen centre (320) of the Binocucom's Move and Zoom labels (first word, 75; DrawBinocucomZoomGaugeAndLabels)
+D_002610A0	g_binocucomTopEdgeParabola	the parabola (80, -288, 288) InitNotchedEdge gets for g_binocucomTopEdge: the Binocucom's top edge, 8 at the middle and 80 at the screen's sides
+D_002610B0	g_binocucomBottomEdgeParabola	the parabola (280.8, 376, -376) InitNotchedEdge gets for g_binocucomBottomEdge: the Binocucom's bottom edge (PAL 256.6)
+D_002610C0	g_binocucomReticleParabola	the parabola (-8, -40, 40) InitNotchedEdge gets for g_binocucomReticleEdge: the reticle's brackets, scaled with the zoom
+D_002610D0	g_binocucomMaskColor	black (alpha 0x80; 0x60 in the packet) the darkened bands above and below the Binocucom's eyepieces are drawn in (SetupBinocucomScreen)
+D_002610D8	g_binocucomBlue	the Binocucom's blue (0x00, 0x52, 0x7E): the rim's and the reticle's light end (DrawBinocucomRim, DrawBinocucomReticle palette 0), the compass's side labels, the zoom gauge's lit bands, and the colour WriteArcTickVertices blends the portrait windows' ticks from toward g_binocucomDarkBlue
+D_002610E0	g_binocucomDarkBlue	the Binocucom's dark blue (0x19, 0x1E, 0x6E): the rim's and the reticle's dark end, the compass's ticks, the zoom gauge's unlit bands, and the colour WriteArcTickVertices blends toward as the fade weight goes to 1
+D_002610E8	g_binocucomReticleOrange	orange, the light end of the reticle's palette 2 (DrawBinocucomReticle), set when the sight aims at an object of kind 0xE or 7
+D_002610F0	g_binocucomReticleDarkRed	dark red, the dark end of the reticle's palette 2
+D_002610F8	g_binocucomReticleYellow	bright yellow, the light end of the reticle's palette 1 (an object of kind 8, or one the collider is linked to)
+D_00261100	g_binocucomReticleDarkYellow	dark yellow, the dark end of the reticle's palette 1
+D_00261108	g_binocucomReticleWhite	white, the light end of the reticle's palette 0 in state 5 (the turret sight)
+D_00261110	g_binocucomReticleLightGrey	light grey (0xE6), the dark end of the reticle's palette 0 in state 5 (alpha set from the zoom)
+D_00261120	g_binocucomMarkerRewardMasks	the vault-reward masks SetBinocucomScreenOpen tests, by savedMarkersOn, with GetUsableVaultRewards before bringing the markers back (ReleaseBinocucomMarkers)
+D_00261128	g_binocucomCompassPoints	the eight compass points N NW W SW S SE E NE the Binocucom's compass prints and measures (indexed by the camera heading divided by pi/4)
+D_00261148	g_binocucomTextFrameStyle	the frame style (FrameStyle, '-', padding 2) the Binocucom screen keeps as its frame and draws around its text box in state 3
+D_00261168	g_binocucomPointLabelStyle	the frame style (32, 16) each text point's label copies before drawing (DrawBinocucomPointLabels)
+D_00261184	g_pointLabelNearestScale	scale 1.0 the label of the text point nearest the focus point approaches (DrawBinocucomPointLabels)
+D_00261188	g_pointLabelOtherScale	scale 0.5 the other text points' labels approach
+D_00261190	g_pointLabelFocusPoint	screen point (0, 0.3) DrawBinocucomPointLabels measures each projected text point from; the nearest is the main label
+D_002611A0	g_pointLabelAlphaParabola	the parabola (1.5, -1.5) of a text point's screen distance from the centre that gives its label's alpha, limited to 0..1
+D_002611B0	g_pointLabelAlphaRamp	RampProfile a label's alpha approaches its target with
+D_002611BC	g_pointLabelOtherAlpha	0.5 the alpha is multiplied by for the labels other than the main one
+D_002611C0	g_pointLabelScaleRamp	RampProfile a label's scale approaches its target with
+D_002611CC	g_pointLabelWidth	a label's text width at scale 1 (250), also the width its height is measured at
+D_002611D0	g_pointLabelOffsetX	x offset of a label from its projected point at scale 1 (40)
+D_002611D4	g_pointLabelOffsetY	y offset of a label from its projected point at scale 1 (-20, above the point)
+D_002611D8	g_pointLabelLeaderOffsetX	x offset (-15) from the label's box of the leader line's end
+D_002611DC	g_pointLabelLeaderOffsetY	y offset (1) from the label's box of the leader line's end
+D_002611E0	g_binocucomArrowCornersX	x of the four corners of each of the four arrows (left, right, up, down) DrawBinocucomRewardOverlays draws, around x 320
+D_00261220	g_binocucomArrowCornersY	y of the four corners of each of the four arrows, around y 415.8
+D_00261260	g_binocucomArrowPulseRate	the rate (8) the clock is multiplied by in the cosine the arrows' colour pulses with
+D_00261268	g_binocucomArrowGlowRamp	RampProfile each arrow's glow (arrowGlow) approaches 1 or 0 with, by arrowWanted
+D_00261274	g_binocucomMarkerInterval	0.25: the seconds that must pass since the last marker started (lastMarkerTime) before another may start (UpdateBinocucomMarkersOfKind)
+D_00261280	g_binocucomTopEdge	the NotchedEdge of the Binocucom's top edge, set up from g_binocucomTopEdgeParabola and evaluated at 24 steps across the screen (the darkened band, the rim)
+D_002612B0	g_binocucomBottomEdge	the NotchedEdge of the Binocucom's bottom edge, set up from g_binocucomBottomEdgeParabola
+D_002612E0	g_binocucomReticleEdge	the NotchedEdge of the reticle's brackets, set up from g_binocucomReticleParabola (DrawBinocucomReticle)
+D_00261310	g_binocucomCompassLabelWidth	the widest of the eight compass points, measured once with the compass font; a compass slot is it plus 4 wide
 D_00261314	g_alphaStatePacket1	the packet InitAlphaStatePackets builds with BuildAlphaStatePacket for index 1
 D_00261318	g_alphaStatePacket2	the packet InitAlphaStatePackets builds with BuildAlphaStatePacket for index 2
 D_00261320	g_childGroupMassRange	range (50, 5000) the group's mass clamp: ApplyChildGroupRepulsion divides the clamped mass of a pushed collider by the first element and takes the square root for its push factor (InitChildGroupObject copies it to f56C)
@@ -840,7 +840,7 @@ D_00261CD4	g_launchHorizontalSpeed	500.0: LaunchObjectFromPooledObject multiplie
 D_00261CD8	g_launchLiftSpeed	800.0: LaunchObjectFromPooledObject adds this much along z to that launch velocity
 D_00261CE0	g_takerLinks	three-entry link table StartTaker (class 0x23) resolves through func_00124DF8
 D_00261D08	g_stepWaitButtonMasks	16 pad flag masks TestStepWaitConditions ANDs with the pad record's flags (default case, indexed by the wait kind k): 0x40, 0x40, 0x80, 0x20, 0x10, 4, 1, 8, 2 and zeros
-D_00261D28	g_stepWaitButtonGlyphs	16 character codes TestStepWaitConditions stores into the typed-text caption box (f2F8) while the wait of kind k is not met, one per kind (0x58, 0x58, 0x53, 0x4F, 0x54, ...)
+D_00261D28	g_stepWaitButtonGlyphs	16 character codes TestStepWaitConditions stores as the Binocucom screen's buttonGlyph while the wait of kind k is not met, one per kind (0x58, 0x58, 0x53, 0x4F, 0x54, ...)
 D_00261D38	g_controlBlockingElementCount	incremented when a screen element enters state 1 and decremented when it leaves it (pooled_object.cpp); ControlPlayer treats a count above 0 like an activation queued and gives the player a blank pad
 D_00261D40	g_extraLifeIntervals	the drops between two extra lives by the extra-life meter: from 0.8 2 to 5, from 0.4 6 to 10, from 0.2 15 to 25, else 50 to 100; four ThresholdRange entries that func_00151A88 scans for the first whose threshold is <= the value, then draws a count from low..high
 D_00261D70	g_assistTuningNormal	two AssistTunings ResetAssistForLevel selects when the save is past the early game and the current entry's flag 2 is clear
@@ -1388,12 +1388,12 @@ D_0026FCF0	g_currentPlacedObject	BecomeCurrentObject (slot 16 of class 0x69) sto
 D_0026FCF4	g_streamVoiceActive	set from HasStreamVoice() in selection_menus.cpp
 D_0026FD00	g_movieSelector	screen element whose table is g_movieSelectorMethods; the selection menus push it on the element stack
 D_0026FF68	g_pauseMenuElement	the screen element t217d.h documents as the pause menu (three layers ask for a screen); tested by AreMenusAndFadeClear and func_001E9A68 through open, mode and page
-D_002701F8	g_typedTextCaptionBox	the screen element t217d.h documents as the caption box of the dialogue and tutorial screens that types its text out
+D_002701F8	g_binocucomScreen	the Binocucom's screen element (BinocucomScreen, g_binocucomScreenMethods): the view Sly raises with L1/R1 and the text box of the step sequences' conversations
 D_00270458	g_displayMode	first word of a 0x9C-byte zeroed object; ArcElement SetArcMode/WriteArcOutlineVertices/ApplyArcTarget size the arc 640x360 when it is 4 (160x125.4 otherwise); menus and ColorFade refuse to run for 1, 2 or 4
 D_0027051C	g_activeStepSequence	pointer to the step sequence object that currently owns the sequence text: pooled_object tests it against self and reads it in state 1, object_gatherer reads whether it is zero before moving on, warp_menu pops its element when its +0x2D0 is not 2
 D_00270650	g_spinningSpriteElement	screen element whose table is g_spinningSpriteElementMethods (object_pool.cpp)
 D_002708C0	g_modeWalkerScreenPoint	the screen point the mode walker unprojects to place its look target
-D_002708E0	g_leftArcElement	arc screen element: SetArcTarget/SetArcSpecialObject/SetArcFade set it for caption speaker slot 1 (left arc, stored in p2F0), text_panel and camera controller read its target, blend and fade
+D_002708E0	g_leftArcElement	arc screen element: SetArcTarget/SetArcSpecialObject/SetArcFade set it for caption speaker slot 1 (left arc, stored in p2F0), the Binocucom screen and camera controller read its target, blend and fade
 D_00271558	g_rightArcElement	the same for slot 2 (right arc, stored in p2F4)
 D_002721D0	g_letterboxElement	screen element whose table is g_letterboxElementMethods; SetScreenElementHoldTime(0.5 or 2.0) then vt->m16(2) in the warp code
 D_0027240C	g_letterboxBlend	a label inside g_letterboxElement at its blend (+0x23C); the message element, the cycling glyph and the best-time caption move up by (1 - it) or it times 66.4 while the letterbox shows

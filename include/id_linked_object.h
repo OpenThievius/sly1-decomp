@@ -18,7 +18,7 @@ struct IdLinkedObject : PlacedObject {
     union {
         u32 color;          // 0x2D0: 0x80808080 at set-up (InitIdLinkedObject)
         Rgba4 colorBytes;   // 0x2D0: the same colour by channel, as a caption step copies it to the
-                            //       caption box's highlight when the object speaks (HandleStepSequenceMessage)
+                            //       Binocucom screen's text colour when the object speaks (HandleStepSequenceMessage)
     };
     f32 f2D4;               // 0x2D4: 0.5 at set-up
     f32 closeUpDistance;    // 0x2D8: 400.0 at set-up; 4/9 of it is how far the camera stands from

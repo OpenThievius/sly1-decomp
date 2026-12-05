@@ -6,7 +6,7 @@
 #define PAL_GS_Y(y) ((s32)(((y) * 0.5462963f + 1920.0f) * 16.0f))
 
 // Writes the GIF vertex data for the arc's tick marks: the colour is blended from
-// g_arcTickColorFrom to g_arcTickColorTo by a fade value that moves over 0.2 s (fade 0 up, fade 1
+// g_binocucomBlue to g_binocucomDarkBlue by a fade value that moves over 0.2 s (fade 0 up, fade 1
 // down) since fadeSince, then each visible tick's vertices are added.
 void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
 {
@@ -23,8 +23,8 @@ void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf)
     }
     BeginGifTag(buf, 0, 1, 1);
     {
-        Rgba4 a = g_arcTickColorFrom;
-        Rgba4 b = g_arcTickColorTo;
+        Rgba4 a = g_binocucomBlue;
+        Rgba4 b = g_binocucomDarkBlue;
         Rgba4 r;
         r.r = ColorLerp::Of(a.r, b.r, t);
         r.g = ColorLerp::Of(a.g, b.g, t);

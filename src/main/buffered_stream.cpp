@@ -2,7 +2,7 @@
 // The buffered stream reader, 0x137290 to 0x1385A0 (no .rodata, .data or .bss of its own): the
 // stream's set-up, refills from sectors or a file, its LZ-style unpacking and the typed readers
 // (bytes, words, floats, vectors, matrices, meshes, face trees, strings, blocks). Its start is
-// text_panel.cpp's proved end; its end is not proved by retail, only by the change of role to
+// binocucom.cpp's proved end; its end is not proved by retail, only by the change of role to
 // the world's contact pairs (world_contacts.cpp): no function on either side reads .rodata or
 // .data of its own, so the cut could lie from 0x138550 to 0x1385A0. The name is ours, after its
 // role.

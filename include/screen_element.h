@@ -272,55 +272,76 @@ struct HeldItemSparkle : ScreenElement {
     f32 size;                   // 0xC70: 0 to 1, how much of the outline is drawn (GetArcVisibleRange)
 };
 
-// A marker the caption box keeps for an object CollectPanelEntriesOfClass found:
-// the object and the effect drawn at it (the handle of the slot after it below).
-struct CaptionMarker {
-    void* obj;                  // 0x00
-    void* effect;               // 0x04
+// A marker the Binocucom keeps for an object UpdateBinocucomMarkersOfKind found in view: the object
+// and the effect (kind 0x12) drawn at it.
+struct BinocucomMarker {
+    void* target;               // 0x00: the clue bottle or breakable the marker shows
+    void* effect;               // 0x04: its Effect
 };
 
-// A slot of the glyph bank g_typedTextCaptionBoxMethods keeps at its end: a handle and one more word.
-struct GlyphBankSlot {
-    void* handle;               // 0x00: what RemoveEffect / SetEffectPhase take
-    s32 extra;                  // 0x04
+// The same markers read four bytes on (BinocucomScreen::effectView): a marker's effect, then the
+// next marker's object. ReleaseBinocucomMarkers walks them this way.
+struct BinocucomMarkerEffect {
+    void* effect;               // 0x00: what RemoveEffect / SetEffectPhase take
+    s32 nextTarget;             // 0x04: the next marker's target
 };
 
-// The caption box of the dialogue and tutorial screens (g_typedTextCaptionBoxMethods, g_typedTextCaptionBox): it types its text
-// out, keeps a state of its own (0 off ... 5), and follows a game object (`child`).
-struct CaptionBox : ScreenElement {
-    s32 state;                  // 0x260: 0 off, 1 .. 4 the kinds of box, 5 (SetTextPanelState sets it, SetTextPanelText tests 4)
+// What the Binocucom screen shows (BinocucomScreen::state). States 1 and 2 are the Binocucom's
+// view itself; 3 and 4 use only its text box, for conversations held without it; 5 only its
+// reticle.
+enum BinocucomState {
+    BINOCUCOM_STATE_OFF = 0,                // not shown (SetupBinocucomScreen, EndBinocucomScreen without a sequence, a sequence's end)
+    BINOCUCOM_STATE_LOOK = 1,               // Sly looks through the Binocucom (StartBinocucomScreen without a sequence: the player's Binocucom state pushes it): the whole view, the stick labels, the vault rewards' markers and labels; the aim follows the sticks
+    BINOCUCOM_STATE_CONVERSATION = 2,       // a step sequence of mode 0 plays in the whole view (a briefing seen through the Binocucom, which the player's Binocucom state opens); the portrait windows turn with the sticks (QueueArcDraw)
+    BINOCUCOM_STATE_FRAMED_CAPTION = 3,     // a sequence of mode 1 (shown at once, ReceivePlayerNode): no view, the text box in its frame, the portraits beside it
+    BINOCUCOM_STATE_CUTSCENE_CAPTION = 4,   // a sequence of mode 2, which takes the camera (SetStepSequenceState): no view, two wider lines lower down at 0.8 scale, the portraits at their speakers' points in the world
+    BINOCUCOM_STATE_TURRET_SIGHT = 5,       // HandlePlayerLinkedColliderActivation, the player-linked collider that aims a launcher: the reticle alone, held 50 below the centre, its colours by what it aims at [inference: the blasting stations]
+};
+
+// The Binocucom's screen element (g_binocucomScreenMethods, g_binocucomScreen), pushed on
+// g_elementStack when Sly raises the Binocucom (SetPlayerState, PLAYER_SUBSTATE_BINOCUCOM_LOOK)
+// and when a step sequence shows its text (ShowStepSequenceText, ReceivePlayerNode). Its
+// `state` (BinocucomState) says what it draws. The view (states 1 and 2): the screen darkened
+// above and below the two fused eyepieces (the bands SetupBinocucomScreen builds along the top and
+// bottom notched edges), the coloured rim along those edges, the reticle, the compass, the zoom
+// gauge and, while Sly looks, the stick labels, the arrows toward off-screen clue bottles and
+// breakables and the text points' labels (the episode's blueprints and the Computer Hacking
+// reward). Every state but 0 types the sequence's message text out in the text box at the bottom;
+// g_leftArcElement and g_rightArcElement are the speakers' portrait windows beside it.
+struct BinocucomScreen : ScreenElement {
+    s32 state;                  // 0x260: a BinocucomState (SetBinocucomState), -1 before SetupBinocucomScreen
     f32 stateSince;             // 0x264: the clock when `state` was set
-    f32 textSince;              // 0x268: the clock when the text was set (SetTextPanelText; the typing starts here)
+    f32 textSince;              // 0x268: the clock when the text was set (SetBinocucomText; the typing starts here)
     s32 lineCount;              // 0x26C: line breaks found in the text
     s32 lineBreaks[16];         // 0x270: the character index of each
     u8 pad2B0[0x2F0 - 0x2B0];
-    f32 charsPerSecond;     // 0x2F0: 15.0 (InitTextPanel), the typing speed (IsTextPanelTextTyped)
-    u32 highlight;          // 0x2F4: 0x80FFFFFF (InitTextPanel)
-    char buttonGlyph;       // 0x2F8: the button glyph drawn beside the text (0 none)
+    f32 charsPerSecond;     // 0x2F0: the typing speed: 15.0 (InitBinocucomScreen), or the message's length over its time (HandleStepSequenceMessage)
+    u32 textColor;          // 0x2F4: the text's colour: 0x80FFFFFF (InitBinocucomScreen), the speaker's (HandleStepSequenceMessage)
+    char buttonGlyph;       // 0x2F8: the glyph of the button a step waits for, drawn pulsing beside the text (0 none)
     u8 pad2F9[0x2FC - 0x2F9];
-    BaseObject* subject;        // 0x2FC: the subject, set by SetTextPanelSubject
-    f32 value;                  // 0x300: 0 to 1 (SetTextPanelValuePercent: a percent / 100)
-    f32 stickX;                 // 0x304: the smoothed pad direction (UpdatePanelStick)
-    f32 stickY;                 // 0x308
-    f32 spin;                   // 0x30C: moves by the pad's stick (DrawTextPanelCenterFrame)
-    Font* smallFont;            // 0x310: a copy of the font at 0.7 by 0.8 (SetupTextPanel)
-    f32 tickScroll;             // 0x314: the scroll of the tick marks
-    s32 bandsQwc;               // 0x318: the quadword count of the GS packet of the bands behind the panel (SetupTextPanel)
-    void* bandsPacket;          // 0x31C: where the packet's copy in front memory starts
-    s32 palette;                // 0x320: 0 .. 2, the colour pair DrawTextPanelCenterFrame picks
-    void* child;                // 0x324: the game object the box follows (its kind at +0x2D0, its state at +0x2D4)
-    s32 bankState;              // 0x328: which glyph bank is loaded (ReleasePanelEntries), 1 lists the two counters (RefreshPanelEntries)
-    s32 savedBank;              // 0x32C: the bank to come back to (SetTextPanelOpen)
-    s32 blockA[4];              // 0x330: ReleasePanelEntries clears 0x10 bytes here and at 0x340
-    f32 blockB[4];              // 0x340
-    s32 countA;                 // 0x350
-    s32 count;                  // 0x354: the entries below
+    BaseObject* subject;        // 0x2FC: the object a message names as its subject (SetBinocucomSubject; no reader in C)
+    f32 targetZoom;             // 0x300: 0 to 1, the zoom a step waits for the camera to reach (SetBinocucomTargetZoomPercent)
+    f32 aimX;                   // 0x304: the reticle's offset from the screen's centre, eased toward the sticks (HandleBinocucomPad)
+    f32 aimY;                   // 0x308
+    f32 colorPhase;             // 0x30C: the angle the rim's and reticle's colour wave has turned, faster with the right stick (DrawBinocucomReticle)
+    Font* compassFont;          // 0x310: a copy of the font at 0.7 by 0.8, for the compass (SetupBinocucomScreen)
+    f32 compassScroll;          // 0x314: 0 to 1, how far the compass's ticks have scrolled with the aim (HandleBinocucomPad)
+    s32 lensMaskQwc;            // 0x318: the quadword count of the GS packet of the darkened bands (SetupBinocucomScreen)
+    void* lensMaskPacket;       // 0x31C: where the packet's copy in front memory starts
+    s32 reticlePalette;         // 0x320: 0 .. 2, the reticle's colour pair: 0 blue, 1 yellow, 2 red (ChoosePlayerLinkedColliderTarget, by what the sight aims at)
+    void* sequence;             // 0x324: the StepSequence (or interact target) whose text it shows, 0 when Sly only looks
+    s32 markersOn;              // 0x328: 1 while the blueprints' markers are kept (UpdateBinocucomMarkers), 0 once ReleaseBinocucomMarkers ended them
+    s32 savedMarkersOn;         // 0x32C: markersOn when the screen was last closed (SetBinocucomScreenOpen)
+    s32 arrowWanted[4];         // 0x330: 1 for each side (left, right, up, down) a wanted object lies off screen (UpdateBinocucomMarkersOfKind)
+    f32 arrowGlow[4];           // 0x340: each side's arrow brightness, ramped toward arrowWanted (DrawBinocucomRewardOverlays)
+    s32 lastMarkerTime;         // 0x350: the clock (a float's bits) when the last marker started
+    s32 markerCount;            // 0x354: the markers below
     union {
         struct {
             u8 pad358[0x35C - 0x358];
-            GlyphBankSlot entries[31]; // 0x35C: `count` of them; 31 fill the object to g_spinningSpriteElement (0x458 bytes)
-        } bank;                 // named: Sony's compiler, which builds the libraries, rejects an anonymous struct
-        CaptionMarker markers[31]; // 0x358: the same `count`, read as each object and its effect (CollectPanelEntriesOfClass)
+            BinocucomMarkerEffect slots[31]; // 0x35C: `markerCount` of them; 31 fill the object to g_spinningSpriteElement (0x458 bytes)
+        } effectView;           // named: Sony's compiler, which builds the libraries, rejects an anonymous struct
+        BinocucomMarker markers[31]; // 0x358: `markerCount` of them, each object and its effect (UpdateBinocucomMarkersOfKind)
     };
 };
 
@@ -443,7 +464,7 @@ extern WarpPageList g_mapScreenList;         // g_mapScreenListMethods
 extern ObjectScreenCaption g_selectionCaption; // g_selectionCaptionMethods
 extern MovieSelector g_movieSelector;        // g_movieSelector
 extern PauseMenu g_pauseMenuElement;         // g_pauseMenuElementMethods
-extern CaptionBox g_typedTextCaptionBox;     // g_typedTextCaptionBoxMethods
+extern BinocucomScreen g_binocucomScreen;     // g_binocucomScreenMethods
 extern AimReticle g_spinningSpriteElement;   // g_spinningSpriteElementMethods
 extern HeldItemSparkle g_leftArcElement;     // g_arcElementMethods
 extern HeldItemSparkle g_rightArcElement;    // g_arcElementMethods

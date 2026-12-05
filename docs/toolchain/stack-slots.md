@@ -258,19 +258,19 @@ the `-dr -ds` dumps of UpdateObjectCreator (src/main/pair_controller.cpp, 2026-1
 
 ### One layout helper for three layouts, and what each difference was (func_001366A0)
 
-DrawTextPanel (src/main/text_panel.cpp, matched 2026-11-10) was a near miss 72 bytes too long,
+DrawBinocucomScreen (src/main/binocucom.cpp, matched 2026-11-10) was a near miss 72 bytes too long,
 with its registers off in every block. Each difference had its own cause, found from the bytes
 and the `-dr -ds -dG -dl -dg` dumps:
 
 - **The size: an inline layout helper.** Retail rebuilds the layout's address (`addiu a0,sp,N`)
   before each of the five setter calls and passes the colour buffer from a fresh `addiu a1`.
   Written out at each layout, our `&box` stayed in a saved register (18 insns more over three
-  layouts). One inline helper, `PanelLayout::Set(l, x, y, w, h, color)` (Pos, Size, the colour
+  layouts). One inline helper, `PlacedLayout::Set(l, x, y, w, h, color)` (Pos, Size, the colour
   through a four-word buffer, the two words cleared; as PAL func_001316E8's ScreenLayout::Reset),
   substitutes the unchanged pointer parameter at each use ("Integration: an inline function's
   parameters and results"). The glyph's layout, whose two words are then set to 1 through the
   pointer retail keeps in v0 (`addiu v0,sp,80; sw v1,24(v0)`), takes the helper's result:
-  `TextBoxLayout* l = PanelLayout::Set(&at, ...)`.
+  `TextBoxLayout* l = PlacedLayout::Set(&at, ...)`.
 - **A constant colour defeats the substitution.** The glyph's call passed `0xFF808080` as a
   literal; the colour store `col.w[0] = color` cannot take that immediate, so try_constants's
   group fails for the insn and the inline frame's base pseudo stays its address; CSE then makes
@@ -303,7 +303,7 @@ and the `-dr -ds -dG -dl -dg` dumps:
 - **Constants the near miss had wrong.** The glyph's x in state 4 is 532.0 (`lui at,0x4405`), not
   533, and the cursor's string (D_00249D58) is `"&.~ffffff|"` with six f's: read both from the
   bytes (the `.word`s of a string are little-endian). The glyph's byte is a `char` (`lb` for the
-  test), CaptionBox::f2F8 in include/screen_element.h.
+  test), BinocucomScreen::f2F8 in include/screen_element.h.
 
 ### Reading a frame's slots back to the declarations (func_0019B378)
 

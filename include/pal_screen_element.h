@@ -14,7 +14,7 @@
 #include "pal_text_reader.h"
 
 // A point of PAL's 640 by 468.6 screen in the GS's fixed-point coordinates: x from 1728, y from
-// 1920 and scaled to the 256 lines of a field (US's CenterFrameMath::ScreenX and ScreenY).
+// 1920 and scaled to the 256 lines of a field (US's ScreenMath::ScreenX and ScreenY).
 struct PalScreenToGs {
     static s32 X(f32 x)
     {
@@ -171,39 +171,39 @@ struct PalSprintCaption : PalScreenElement {
     s32 f270;                   // 0x580: US's f270
 };
 
-// US CaptionBox: its line breaks are the base's record, so its fields from charsPerSecond on sit
+// US BinocucomScreen: its line breaks are the base's record, so its fields from charsPerSecond on sit
 // 0x28C later than in US.
-struct PalCaptionBox : PalScreenElement {
+struct PalBinocucomScreen : PalScreenElement {
     s32 state;                  // 0x570
     f32 stateSince;             // 0x574
     f32 textSince;              // 0x578
     f32 charsPerSecond;         // 0x57C
-    u32 highlight;              // 0x580
+    u32 textColor;              // 0x580
     u8 buttonGlyph;             // 0x584
     u8 pad585[0x588 - 0x585];
     BaseObject* subject;        // 0x588
-    f32 value;                  // 0x58C
-    f32 stickX;                 // 0x590
-    f32 stickY;                 // 0x594
-    f32 spin;                   // 0x598
-    Font* smallFont;            // 0x59C
-    f32 tickScroll;             // 0x5A0
-    s32 bandsQwc;               // 0x5A4
-    void* bandsPacket;          // 0x5A8
-    s32 palette;                // 0x5AC
-    void* child;                // 0x5B0
-    s32 bankState;              // 0x5B4
-    s32 savedBank;              // 0x5B8
-    s32 blockA[4];              // 0x5BC
-    f32 blockB[4];              // 0x5CC
-    s32 countA;                 // 0x5DC
-    s32 count;                  // 0x5E0
+    f32 targetZoom;             // 0x58C
+    f32 aimX;                   // 0x590
+    f32 aimY;                   // 0x594
+    f32 colorPhase;             // 0x598
+    Font* compassFont;          // 0x59C
+    f32 compassScroll;          // 0x5A0
+    s32 lensMaskQwc;            // 0x5A4
+    void* lensMaskPacket;       // 0x5A8
+    s32 reticlePalette;         // 0x5AC
+    void* sequence;             // 0x5B0
+    s32 markersOn;              // 0x5B4
+    s32 savedMarkersOn;         // 0x5B8
+    s32 arrowWanted[4];         // 0x5BC
+    f32 arrowGlow[4];           // 0x5CC
+    s32 lastMarkerTime;         // 0x5DC
+    s32 markerCount;            // 0x5E0
     union {
         struct {
             u8 pad5E4[0x5E8 - 0x5E4];
-            GlyphBankSlot entries[31];  // 0x5E8
-        } bank;
-        CaptionMarker markers[31];      // 0x5E4
+            BinocucomMarkerEffect slots[31];  // 0x5E8
+        } effectView;
+        BinocucomMarker markers[31];      // 0x5E4
     };
 };
 

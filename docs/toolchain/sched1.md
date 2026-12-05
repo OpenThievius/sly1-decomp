@@ -254,7 +254,7 @@ From haifa-sched.c of GCC 2.95.3 (sched_analyze, sched_analyze_insn) and the `-d
   reload has since changed: a stale link still counts as a dependent in rank_for_schedule.
 - **What that decides: two argument loads of one call.** After reload, rank_for_schedule has no
   register weight; at equal priority the class of dependence on the last insn, then the number
-  of dependents, then insn order decide. In CollectPanelEntriesOfClass the first
+  of dependents, then insn order decide. In UpdateBinocucomMarkersOfKind the first
   `ArctangentOfRatio(d.y, d.x)` loads $f12 and $f13 at the same priority, and the next call's
   arguments (`d.z`, `ToFloat(Sqrt(DotXY(v, v)))`) set the same two registers again. With
   ToFloat, combine had put the asm's output straight into $f13 (`(set $f13 (asm_operands
@@ -263,7 +263,7 @@ From haifa-sched.c of GCC 2.95.3 (sched_analyze, sched_analyze_insn) and the `-d
   the $f12 load (7 to 6), issued first, and the $f12 load went to the call's delay slot, the
   reverse of retail's. With ToFloatMoved (`mtc1` alone, the qmfc2 the compiler's into a pseudo),
   only the mtc1 depends on the $f13 load, the two loads tie at 6, and sched1's order ($f12
-  first) stands: retail's (PAL's too, with the caption box's fields at PAL's offsets). ToFloatMoved
+  first) stands: retail's (PAL's too, with the Binocucom screen's fields at PAL's offsets). ToFloatMoved
   is the helper already used wherever retail's qmfc2 is the compiler's own copy (agent.cpp's
   distances, the length tests above); nothing else changes. The forward-dependence table of `-dS -fsched-verbose-6`'s `.sched2`
   dump lists each insn's dependents; a link in the RTL whose register no longer matches is a

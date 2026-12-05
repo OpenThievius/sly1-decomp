@@ -70,7 +70,7 @@
 #include "functions/switched_collider.h"
 #include "functions/target_follower.h"
 #include "functions/target_lists.h"
-#include "functions/text_panel.h"
+#include "functions/binocucom.h"
 #include "functions/timed_object.h"
 #include "functions/tint_blend_collider.h"
 #include "functions/turning_collider.h"
@@ -286,7 +286,7 @@ extern const ClassDescriptor<124> g_switchedColliderClass = { &g_colliderClass, 
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)InitScreenElement, (Fn_Table)SetupScreenElementText, (Fn_Table)UpdateScreenElementSlide, 0,
     0, (Fn_Table)ResetScreenElement, 0, 0,
     (Fn_Table)SetScreenElementText, (Fn_Table)DrawScreenElementText, 0, (Fn_Table)GetScreenElementSlideInTime,
@@ -807,7 +807,7 @@ extern const ClassDescriptor<48> g_objectGroupClass = { &g_placedObjectClass, 0x
     (Fn_Table)UpdateLinkConstraint, (Fn_Table)HasObjectEventFlags, 0, 0,
 } };
 extern const ScreenElementMethods g_arcElementMethods = { (ElementIntFn)InitArcPoints, (ElementFn)CreateArcSprite, (ElementFn)UpdateArc, 0, 0, (ElementFn)ResetArc, 0, 0, (ElementTextFn)SetScreenElementText, (ElementFn)DrawArc, (ElementFn)QueueArcDraw, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetArcMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
-extern const ScreenElementMethods g_typedTextCaptionBoxMethods = { (ElementIntFn)InitTextPanel, (ElementFn)SetupTextPanel, (ElementFn)UpdateScreenElementSlide, (ElementIntFn)SetTextPanelOpen, (ElementPadFn)UpdatePanelStick, (ElementFn)ResetTextPanel, (ElementFn)ChooseTextPanelState, (ElementFn)EndTextPanelState, (ElementTextFn)SetTextPanelText, (ElementFn)DrawTextPanel, 0, (ElementTimeFn)GetTextPanelSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetTextPanelSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetTextPanelMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
+extern const ScreenElementMethods g_binocucomScreenMethods = { (ElementIntFn)InitBinocucomScreen, (ElementFn)SetupBinocucomScreen, (ElementFn)UpdateScreenElementSlide, (ElementIntFn)SetBinocucomScreenOpen, (ElementPadFn)HandleBinocucomPad, (ElementFn)ResetBinocucomScreen, (ElementFn)StartBinocucomScreen, (ElementFn)EndBinocucomScreen, (ElementTextFn)SetBinocucomText, (ElementFn)DrawBinocucomScreen, 0, (ElementTimeFn)GetBinocucomSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetBinocucomSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetBinocucomScreenMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
 extern const ClassDescriptor<48> g_stepSequenceClass = { &g_placedObjectClass, 0x65, 0x1, 0x340, {
     (Fn_Table)InitStepSequence, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
     (Fn_Table)AttachPlacedObject, (Fn_Table)DetachPlacedObject, (Fn_Table)RegisterPlacedObject, (Fn_Table)UnregisterPlacedObject,
@@ -895,7 +895,7 @@ extern const ClassDescriptor<88> g_turningColliderClass = { &g_switchedColliderC
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, 0,
 } };
 extern const AttachmentMethods g_childSumPoseSourceMethods = {
@@ -1225,7 +1225,7 @@ extern const ClassDescriptor<100> g_agentClass = { &g_turningColliderClass, 0x8,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanAgentSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterAgentState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdateAgentGoal, (Fn_Table)BuildAgentPath,
@@ -1252,7 +1252,7 @@ extern const ClassDescriptor<100> g_coneAgentClass = { &g_agentClass, 0xA, 0xB, 
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanConeGuardSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterAgentState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdateAgentGoal, (Fn_Table)BuildAgentPath,
@@ -1279,7 +1279,7 @@ extern const ClassDescriptor<100> g_flashlightAgentClass = { &g_agentClass, 0x9,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanFlashlightGuardSeeTarget,
     (Fn_Table)AnswerFlashlightGuardSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterFlashlightGuardState, (Fn_Table)CanFlashlightGuardAttackTarget, (Fn_Table)UpdateAgentGoal, (Fn_Table)BuildAgentPath,
@@ -1607,7 +1607,7 @@ extern const ClassDescriptor<84> g_vaultClass = { &g_switchedColliderClass, 0x17
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleVaultActivation, (Fn_Table)ControlVaultDials, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ClassDescriptor<28> g_gatherTargetClass = { &g_flagShapeObjectClass, 0x7C, 0x0, 0xA0, {
     (Fn_Table)InitTransformObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1673,7 +1673,7 @@ extern const ClassDescriptor<84> g_walkerColliderClass = { &g_switchedColliderCl
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleSwitchedColliderActivation, (Fn_Table)ControlWalkerCollider, (Fn_Table)IsWalkerColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ClassDescriptor<72> g_pairedObjectClass = { &g_colliderClass, 0x42, 0x3, 0x5C0, {
     (Fn_Table)InitPairedObject, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -1964,7 +1964,7 @@ extern const ClassDescriptor<100> g_raleighBossClass = { &g_coneAgentClass, 0xB,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanRaleighBossSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseRaleighBossState, (Fn_Table)UpdateRaleighBossState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterRaleighBossState, (Fn_Table)CanRaleighBossAttackTarget, (Fn_Table)UpdateRaleighBossGoal, (Fn_Table)BuildAgentPath,
@@ -1991,7 +1991,7 @@ extern const ClassDescriptor<100> g_muggshotBossClass = { &g_agentClass, 0xC, 0x
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanMuggshotBossSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseMuggshotBossState, (Fn_Table)UpdateMuggshotBossState, (Fn_Table)LeaveMuggshotBossState,
     (Fn_Table)EnterMuggshotBossState, (Fn_Table)HasMuggshotBossClearLine, (Fn_Table)UpdateMuggshotBossGoal, (Fn_Table)BuildAgentPath,
@@ -2018,7 +2018,7 @@ extern const ClassDescriptor<100> g_pandaKingBossClass = { &g_agentClass, 0xD, 0
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanPandaKingBossSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdatePandaKingBossState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterPandaKingBossState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdatePandaKingBossGoal, (Fn_Table)BuildAgentPath,
@@ -2045,7 +2045,7 @@ extern const ClassDescriptor<84> g_mzRubyDodgeColliderClass = { &g_switchedColli
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleMzRubyDodgeColliderActivation, (Fn_Table)JudgeMzRubyDodgeInput, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsMzRubyDodgeColliderImmuneToHit,
     (Fn_Table)ApplyHitToMzRubyDodgeCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ClassDescriptor<100> g_mzRubyBossClass = { &g_agentClass, 0x13, 0xB, 0xCA0, {
     (Fn_Table)InitMzRubyBoss, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2068,7 +2068,7 @@ extern const ClassDescriptor<100> g_mzRubyBossClass = { &g_agentClass, 0x13, 0xB
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanMzRubyBossSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateMzRubyBossState, (Fn_Table)LeaveMzRubyBossState,
     (Fn_Table)EnterMzRubyBossState, (Fn_Table)CanMzRubyBossAttackTarget, (Fn_Table)UpdateMzRubyBossGoal, (Fn_Table)BuildAgentPath,
@@ -2194,7 +2194,7 @@ extern const ClassDescriptor<88> g_tintBlendColliderClass = { &g_turningCollider
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)SetTintBlendColliderTracked, (Fn_Table)ControlTintBlendCollider, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsTintBlendColliderImmuneToHit,
     (Fn_Table)ApplyHitToTintBlendCollider, (Fn_Table)GetTintBlendColliderRequestPhase, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishTintBlendColliderRequest, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishTintBlendColliderRequest, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, 0,
 } };
 extern const ClassDescriptor<84> g_playerLinkedColliderClass = { &g_switchedColliderClass, 0x16, 0xB, 0x660, {
@@ -2218,7 +2218,7 @@ extern const ClassDescriptor<84> g_playerLinkedColliderClass = { &g_switchedColl
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandlePlayerLinkedColliderActivation, (Fn_Table)ControlPlayerLinkedCollider, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartPlayerLinkedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetPlayerLinkedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetPlayerLinkedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetPlayerLinkedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetPlayerLinkedColliderTarget,
 } };
 extern const ClassDescriptor<100> g_seekingAgentClass = { &g_agentClass, 0xE, 0xB, 0xC50, {
     (Fn_Table)InitSeekingAgent, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2241,7 +2241,7 @@ extern const ClassDescriptor<100> g_seekingAgentClass = { &g_agentClass, 0xE, 0x
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSeekingAgentImmuneToHit,
     (Fn_Table)ApplyHitToSeekingAgent, (Fn_Table)GetSeekingAgentStateKind, (Fn_Table)StartSeekingAgentEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)HasAttachedSeekingTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateSeekingAgentState, (Fn_Table)LeaveSeekingAgentState,
     (Fn_Table)EnterSeekingAgentState, (Fn_Table)CanSeekingAgentAttackTarget, (Fn_Table)UpdateSeekingAgentGoal, (Fn_Table)BuildAgentPath,
@@ -2268,7 +2268,7 @@ extern const ClassDescriptor<84> g_swampSkiffClass = { &g_switchedColliderClass,
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplySwampSkiffAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleSwampSkiffActivation, (Fn_Table)ControlSwampSkiff, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ClassDescriptor<100> g_piranhaAgentClass = { &g_agentClass, 0xF, 0xB, 0xC20, {
     (Fn_Table)InitAgent, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2291,7 +2291,7 @@ extern const ClassDescriptor<100> g_piranhaAgentClass = { &g_agentClass, 0xF, 0x
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanPiranhaSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChoosePiranhaState, (Fn_Table)UpdatePiranhaState, (Fn_Table)LeavePiranhaState,
     (Fn_Table)EnterPiranhaState, (Fn_Table)CanPiranhaAttackTarget, (Fn_Table)UpdatePiranhaGoal, (Fn_Table)BuildAgentPath,
@@ -2358,7 +2358,7 @@ extern const ClassDescriptor<100> g_worldListedAgentClass = { &g_agentClass, 0x1
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanAgentSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterAgentState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdateAgentGoal, (Fn_Table)BuildAgentPath,
@@ -2385,7 +2385,7 @@ extern const ClassDescriptor<100> g_chickenAgentClass = { &g_worldListedAgentCla
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanChickenSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseAgentState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterChickenState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdateChickenFleeGoal, (Fn_Table)BuildAgentPath,
@@ -2412,7 +2412,7 @@ extern const ClassDescriptor<100> g_bombRoosterAgentClass = { &g_worldListedAgen
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareAgentHit,
     (Fn_Table)HandleSwitchedColliderActivation, 0, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsAgentImmuneToHit,
     (Fn_Table)ApplyHitToAgent, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
     (Fn_Table)BuildTurningColliderHeadingMatrix, (Fn_Table)GetTurningColliderContactMode, (Fn_Table)IsTurningColliderGroundContact, (Fn_Table)CanBombRoosterSeeTarget,
     (Fn_Table)AnswerAgentSearchPoll, (Fn_Table)ChooseBombRoosterState, (Fn_Table)UpdateAgentState, (Fn_Table)LeaveAgentState,
     (Fn_Table)EnterBombRoosterState, (Fn_Table)CanAgentAttackTarget, (Fn_Table)UpdateAgentGoal, (Fn_Table)BuildAgentPath,
@@ -2453,7 +2453,7 @@ extern const ClassDescriptor<84> g_pathFollowerClass = { &g_switchedColliderClas
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CapturePathFollowerPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandlePathFollowerActivation, (Fn_Table)ControlPathFollower, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsSwitchedColliderImmuneToHit,
     (Fn_Table)ApplyHitToSwitchedCollider, (Fn_Table)HasSwitchedColliderAcceptedRequest, (Fn_Table)StartPathFollowerEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishSwitchedCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ClassDescriptor<84> g_jetpackClass = { &g_switchedColliderClass, 0x1B, 0xB, 0x710, {
     (Fn_Table)InitJetpack, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2476,7 +2476,7 @@ extern const ClassDescriptor<84> g_jetpackClass = { &g_switchedColliderClass, 0x
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleJetpackActivation, (Fn_Table)ControlJetpack, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsJetpackImmuneToHit,
     (Fn_Table)ApplyHitToJetpack, (Fn_Table)HasJetpackAcceptedHit, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishJetpackHit, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishJetpackHit, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ClassDescriptor<72> g_clockwerkBossClass = { &g_colliderClass, 0x4A, 0x3, 0x620, {
     (Fn_Table)InitClockwerkBoss, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,
@@ -2560,7 +2560,7 @@ extern const ClassDescriptor<84> g_modeWalkerObjectClass = { &g_pathFollowerClas
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureModeWalkerTarget, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleModeWalkerActivation, (Fn_Table)ControlModeWalker, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsModeWalkerImmuneToHit,
     (Fn_Table)ApplyHitToModeWalker, (Fn_Table)HasModeWalkerAcceptedRequest, (Fn_Table)StartPathFollowerEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishModeWalker, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishModeWalker, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ScreenElementMethods g_spinningSpriteElementMethods = { (ElementIntFn)InitScreenElement, (ElementFn)SetupScreenElementText, (ElementFn)UpdateScreenElementSlide, 0, 0, (ElementFn)ResetScreenElement, 0, 0, (ElementTextFn)SetScreenElementText, (ElementFn)DrawSpinningSpriteElement, 0, (ElementTimeFn)GetScreenElementSlideInTime, (ElementTimeFn)GetScreenElementHoldTime, (ElementTimeFn)GetScreenElementSlideOutTime, (ElementFn)ShowScreenElement, (ElementFn)HideScreenElement, (ElementIntFn)SetScreenElementMode, (ElementClockFn)SetScreenElementClock, (ElementPairFn)AreScreenElementsTogether, 0 };
 extern const ClassDescriptor<28> g_colorFadeClass = { &g_objectClass, 0x91, 0x0, 0x60, {
@@ -2593,7 +2593,7 @@ extern const ClassDescriptor<84> g_hitCountColliderClass = { &g_switchedCollider
     (Fn_Table)SaveColliderPreviousPosition, (Fn_Table)CaptureSwitchedColliderPose, (Fn_Table)ApplyColliderAttachedSetContact, (Fn_Table)PrepareColliderHit,
     (Fn_Table)HandleSwitchedColliderActivation, (Fn_Table)ControlHitCountCollider, (Fn_Table)IsSwitchedColliderCameraFree, (Fn_Table)IsHitCountColliderImmuneToHit,
     (Fn_Table)ApplyHitToHitCountCollider, (Fn_Table)HasHitCountColliderAcceptedRequest, (Fn_Table)StartSwitchedColliderEffect, (Fn_Table)SetSwitchedColliderMode,
-    (Fn_Table)FinishHitCountCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowTypedTextCaptionBox, (Fn_Table)GetSwitchedColliderTarget,
+    (Fn_Table)FinishHitCountCollider, (Fn_Table)GetSwitchedColliderInteractFlags, (Fn_Table)ShowSequenceOnBinocucomScreen, (Fn_Table)GetSwitchedColliderTarget,
 } };
 extern const ClassDescriptor<72> g_modelPartColliderClass = { &g_colliderClass, 0x4, 0x3, 0x550, {
     (Fn_Table)InitCollider, (Fn_Table)ApplyObjectClassDefaults, (Fn_Table)AddObjectToParentList, (Fn_Table)RemoveObjectFromParentList,

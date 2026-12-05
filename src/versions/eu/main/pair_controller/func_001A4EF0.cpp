@@ -5,10 +5,10 @@
 #define P(o, off) (*(void**)((u8*)(o) + (off)))
 #define O(o, off) (*(PairController**)((u8*)(o) + (off)))
 #include "pal_screen_element.h"
-// PAL: the caption box's child is at 0x5B0 (not 0x324) and the count caption's target and limit
+// PAL: the Binocucom screen's sequence is at 0x5B0 (not 0x324) and the count caption's target and limit
 // at 0x574 and 0x578 (not 0x264 and 0x268).
 // The child stored through a packed view in state 1, as US stores it through PtrP.
-struct __attribute__((packed)) PalCaptionBoxPacked { u8 pad0[0x5B0]; s32 child; };
+struct __attribute__((packed)) PalBinocucomScreenPacked { u8 pad0[0x5B0]; s32 sequence; };
 
 // Switches the controller's state: 1 shows a caption from object 0x33B (some entry variants); 2
 // points the count caption at the finished and limit counts and becomes the world's active
@@ -39,8 +39,8 @@ void SetPairControllerState(PairController* self, s32 state)
         }
         s32 w = W(self, 0x658);
         if (w) {
-            ((PalCaptionBoxPacked*)&g_typedTextCaptionBox)->child = w;
-            PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+            ((PalBinocucomScreenPacked*)&g_binocucomScreen)->sequence = w;
+            PushStackElement(&g_elementStack, &g_binocucomScreen);
         }
         break;
     }
@@ -54,8 +54,8 @@ void SetPairControllerState(PairController* self, s32 state)
         v = FindFirstObjectById(self->world, 0x105, 0x33D, 0);
         P(self, 0x658) = v;
         if (v) {
-            ((PalCaptionBox*)&g_typedTextCaptionBox)->child = v;
-            PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+            ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = v;
+            PushStackElement(&g_elementStack, &g_binocucomScreen);
         }
         for (o = O(self, 0x384); o; o = O(o, 0x5B0)) SetPairedState((PairedObject*)o, 8);
         ResetAssist(&g_assistController);
@@ -64,8 +64,8 @@ void SetPairControllerState(PairController* self, s32 state)
         v = FindFirstObjectById(self->world, 0x105, 0x33E, 0);
         P(self, 0x658) = v;
         if (v) {
-            ((PalCaptionBox*)&g_typedTextCaptionBox)->child = v;
-            PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+            ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = v;
+            PushStackElement(&g_elementStack, &g_binocucomScreen);
         }
         for (o = O(self, 0x384); o; o = O(o, 0x5B0)) {
             BaseObject* l = (BaseObject*)P(o, 0x55C);

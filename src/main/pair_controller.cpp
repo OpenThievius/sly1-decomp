@@ -923,8 +923,8 @@ void SetPairControllerState(PairController* self, s32 state)
         }
         void* w = self->link;
         if (w) {
-            CaptionBox* box = &g_typedTextCaptionBox;
-            ((PtrP*)&box->child)->v = w;
+            BinocucomScreen* box = &g_binocucomScreen;
+            ((PtrP*)&box->sequence)->v = w;
             PushStackElement(&g_elementStack, box);
         }
         break;
@@ -939,8 +939,8 @@ void SetPairControllerState(PairController* self, s32 state)
         v = FindFirstObjectById(self->world, 0x105, 0x33D, 0);
         self->link = (StepSequence*)v;
         if (v) {
-            g_typedTextCaptionBox.child = (void*)v;
-            PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+            g_binocucomScreen.sequence = (void*)v;
+            PushStackElement(&g_elementStack, &g_binocucomScreen);
         }
         for (o = self->activeSecondsHead; o; o = o->nextActive) SetPairedState(o, 8);
         ResetAssist(&g_assistController);
@@ -949,8 +949,8 @@ void SetPairControllerState(PairController* self, s32 state)
         v = FindFirstObjectById(self->world, 0x105, 0x33E, 0);
         self->link = (StepSequence*)v;
         if (v) {
-            g_typedTextCaptionBox.child = (void*)v;
-            PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+            g_binocucomScreen.sequence = (void*)v;
+            PushStackElement(&g_elementStack, &g_binocucomScreen);
         }
         for (o = self->activeSecondsHead; o; o = o->nextActive) {
             BaseObject* l = (BaseObject*)o->partner;

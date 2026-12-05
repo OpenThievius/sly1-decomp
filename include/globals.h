@@ -6,7 +6,7 @@
 // One declaration each; a global defined in C stays defined where it is (the file named), and
 // takes this type there. The records that have a type of their own are declared with it, in
 // its header (game_progress.h, pad_record.h, memory_card.h, screen_fade.h, ...). g_activeListFrames is list_iter.h's and
-// the ScreenElement objects (g_gaugeBarElement, g_typedTextCaptionBox, ...) are screen_element.h's.
+// the ScreenElement objects (g_gaugeBarElement, g_binocucomScreen, ...) are screen_element.h's.
 #ifndef GLOBALS_H
 #define GLOBALS_H
 

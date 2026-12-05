@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the caption box g_typedTextCaptionBox keeps its palette at 0x5AC (US 0x320), and the screen is 234.3
+// PAL: the Binocucom screen g_binocucomScreen keeps its reticle palette at 0x5AC (US 0x320), and the screen is 234.3
 // rows high where US has 246.4 (the unprojection's vertical scale).
 
 // Chooses which collider the player-linked object points at: when its pool has a choice, takes the
-// caption box's centre, unprojects it through the camera to a segment (distances 10 to 80000),
+// Binocucom reticle's centre, unprojects it through the camera to a segment (distances 10 to 80000),
 // gathers the colliders along it and keeps the best one for the object.
 void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
@@ -22,8 +22,8 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         Collider** list;
         s32 n;
 
-        // The ray through the crosshair (the caption box's centre), from depth 10 to 80000
-        GetTextPanelCenter(&g_typedTextCaptionBox, &cx, &cy);
+        // The ray through the crosshair (the Binocucom reticle's centre), from depth 10 to 80000
+        GetBinocucomReticleCenter(&g_binocucomScreen, &cx, &cy);
         Vu0::Set(a, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.00426794f, 10.0f));
         Vu0::Set(b, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.00426794f, 80000.0f));
         UnprojectCameraPoint(g_camera, (f32*)&a, &lo);
@@ -40,9 +40,9 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
             TransformPointBetweenFrames(0, found, &hit.point, &pool->target.point);
             pos = hit.point;
             if (IsObjectOfKind(found->root, 0xE) != 0 || IsObjectOfKind(found->root, 7) != 0) {
-                ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 2;
+                ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = 2;
             } else if (IsObjectOfKind(found->root, 8) != 0) {
-                ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 1;
+                ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = 1;
             } else {
                 u8* c = (u8*)found;
                 while (c != 0) {
@@ -58,16 +58,16 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
                     c = (u8*)((BaseObject*)c)->parent;
                 }
                 if (c != 0) {
-                    ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 1;
+                    ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = 1;
                 } else {
-                    ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 0;
+                    ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = 0;
                 }
             }
         } else {
             // Nothing hit: aim at the ray's far end
             target->frameObject = 0;
             target->point = hi;
-            ((PalCaptionBox*)&g_typedTextCaptionBox)->palette = 0;
+            ((PalBinocucomScreen*)&g_binocucomScreen)->reticlePalette = 0;
             pos = hi;
         }
         PopBackMemoryMark();

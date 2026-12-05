@@ -39,7 +39,7 @@ func_001EA4B8	ApproachValueWithRamp	moves a value toward a target within a time 
 func_001EA620	ApproachValueClampingVelocity	runs ApproachValueWithRamp, then when the object's +0xC limit is positive keeps the new speed within the old speed +- limit times the step
 func_001EA728	ApproachAngleWithRamp	wraps the angle difference with WrapAngle, runs ApproachValueWithRamp on it and wraps the sum with the start angle
 func_001EA798	ApproachAngleClampingVelocity	wraps the angle difference, runs ApproachValueClampingVelocity on it and wraps the sum with the start angle
-func_001EA818	ApproachPointWithRamp	original assembly: moves a point toward a target along the line between them by ApproachValueWithRamp of the distance, writing the new point and, when asked, the velocity; UpdatePlayer, UpdatePanelStick and the player's path and target controls call it
+func_001EA818	ApproachPointWithRamp	original assembly: moves a point toward a target along the line between them by ApproachValueWithRamp of the distance, writing the new point and, when asked, the velocity; UpdatePlayer, HandleBinocucomPad and the player's path and target controls call it
 func_001EA918	ApproachRotationWithRamp	original assembly: turns a rotation toward a target rotation: the axis and angle between them (MultiplyMatrices3x3, MatrixToAxisAngle), ApproachValueWithRamp on the angle and the rotation about the axis (BuildAxisAngleMatrix); ControlJetpack, ControlModeWalker and UpdatePlayerLinkPose call it
 func_001EAA70	RandomIntInRange	returns a + (random value mod b - a + 1) for a != b, using func_001F6708
 func_001EAAE0	RandomFloatInRange	returns a when a == b, else a + (b - a) times a random 31-bit integer from func_001F6708 scaled by 2^-31

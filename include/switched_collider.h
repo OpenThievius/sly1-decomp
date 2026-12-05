@@ -229,7 +229,7 @@ struct SwitchedColliderDescriptor : ColliderDescriptor {
     void (*setMode)(SwitchedCollider* self, s32 state);          // 0x14C: slot 79, the mode at +0x600 (SetSwitchedColliderMode)
     void (*finishHit)(SwitchedCollider* self);                   // 0x150: slot 80, recover from a hit (FinishSwitchedCollider, RecoverPlayerFromHit, FinishJetpackHit, ...)
     void (*getInteractFlags)(SwitchedCollider* self, void* other, s32* flags); // 0x154: slot 81, fill two flags: what it allows the other object (GetSwitchedColliderInteractFlags, GetPlayerInteractFlags; UpdateStepSequence asks the active collider)
-    void (*receiveNode)(SwitchedCollider* self, void* node);     // 0x158: slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowTypedTextCaptionBox) [inference]; ShowStepSequenceText hands it a step sequence's text
+    void (*receiveNode)(SwitchedCollider* self, void* node);     // 0x158: slot 82, take a node (ReceivePlayerNode; 0x05's method is code shared with ShowSequenceOnBinocucomScreen) [inference]; ShowStepSequenceText hands it a step sequence's text
     SwitchedCollider* (*getTarget)(SwitchedCollider* self);      // 0x15C: slot 83, the collider it stands for, or 0 (GetSwitchedColliderTarget, GetPlayerLinkedColliderTarget)
 };
 

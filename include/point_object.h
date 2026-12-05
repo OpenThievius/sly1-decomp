@@ -70,10 +70,10 @@ struct ListedPointObject : PointObject {
 struct TextPointObject : PointObject {
     u8* text;               // 0x50
     f32 labelAlpha;         // 0x54: the label's alpha, ramped each frame toward the camera-distance
-                            // alpha (lower for all but the nearest point) by DrawTextPanelMarkers; 0.5 when
-                            // the text panel gathers the object (ResetTextPointToHalf, SetTextPanelOpen)
+                            // alpha (lower for all but the nearest point) by DrawBinocucomPointLabels; 0.5 when
+                            // the Binocucom screen gathers the object (ResetTextPointToHalf, SetBinocucomScreenOpen)
     f32 labelScale;         // 0x58: the label's font scale, ramped toward the nearest or the other
-                            // label scale by DrawTextPanelMarkers, which scales the label's width, offsets
+                            // label scale by DrawBinocucomPointLabels, which scales the label's width, offsets
                             // and padding by it; 0.5 at the same time as labelAlpha
     u8 pad5C[0x60 - 0x5C];
 };

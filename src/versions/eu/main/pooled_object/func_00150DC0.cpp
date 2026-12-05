@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 #include "pal_screen_element.h"
-// PAL: the name is a 16-bit string (measured by func_eu_001E3018), and the caption box's typing
+// PAL: the name is a 16-bit string (measured by func_eu_001E3018), and the Binocucom screen's typing
 // speed and highlight sit at 0x57C/0x580.
 
 u32 GetWideStringLength(u16* a);
-void SetTextPanelValuePercent(PalCaptionBox* a, f32 b);
-void SetTextPanelSubject(PalCaptionBox* a, BaseObject* b);
+void SetBinocucomTargetZoomPercent(PalBinocucomScreen* a, f32 b);
+void SetBinocucomSubject(PalBinocucomScreen* a, BaseObject* b);
 
 void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
 {
@@ -88,11 +88,11 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         caption = (u16*)msg->text;
         if (caption && *caption) {
-            (*(PalCaptionBox*)&g_typedTextCaptionBox).vt->setText((ScreenElement*)&(*(PalCaptionBox*)&g_typedTextCaptionBox), (const char*)caption);
+            (*(PalBinocucomScreen*)&g_binocucomScreen).vt->setText((ScreenElement*)&(*(PalBinocucomScreen*)&g_binocucomScreen), (const char*)caption);
             if (speaker) {
-                *(Rgba4*)&(*(PalCaptionBox*)&g_typedTextCaptionBox).highlight = speaker->colorBytes;
+                *(Rgba4*)&(*(PalBinocucomScreen*)&g_binocucomScreen).textColor = speaker->colorBytes;
             } else {
-                (*(PalCaptionBox*)&g_typedTextCaptionBox).highlight = 0x80808080;
+                (*(PalBinocucomScreen*)&g_binocucomScreen).textColor = 0x80808080;
             }
             if (self->animationPlayer) {
                 if (msg->animationId == -1) {
@@ -104,15 +104,15 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
                 duration = msg->f8.f;
             }
             if (0.0f < duration) {
-                (*(PalCaptionBox*)&g_typedTextCaptionBox).charsPerSecond = (f32)(GetWideStringLength((u16*)msg->text) + 10) / duration;
+                (*(PalBinocucomScreen*)&g_binocucomScreen).charsPerSecond = (f32)(GetWideStringLength((u16*)msg->text) + 10) / duration;
             } else {
-                PalCaptionBox* captionBox = &(*(PalCaptionBox*)&g_typedTextCaptionBox);
+                PalBinocucomScreen* captionBox = &(*(PalBinocucomScreen*)&g_binocucomScreen);
                 captionBox->charsPerSecond = 15.0f;
             }
             self->waitFlags |= 0x20;
         }
         if (msg->f4.f >= 0.0f) {
-            SetTextPanelValuePercent(&(*(PalCaptionBox*)&g_typedTextCaptionBox), msg->f4.f + 1.0f);
+            SetBinocucomTargetZoomPercent(&(*(PalBinocucomScreen*)&g_binocucomScreen), msg->f4.f + 1.0f);
             self->waitFlags |= 0x40;
         }
         if (msg->f8.f >= 0.0f) {
@@ -121,7 +121,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         if (msg->subjectId != -1) {
             BaseObject* subject = FindFirstObjectById(self->world, 0x104, msg->subjectId, self->root ? self->root : self);
-            SetTextPanelSubject(&(*(PalCaptionBox*)&g_typedTextCaptionBox), subject);
+            SetBinocucomSubject(&(*(PalBinocucomScreen*)&g_binocucomScreen), subject);
         }
         if (msg->anchorId != -1) {
             g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, msg->anchorId, 0);

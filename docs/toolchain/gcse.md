@@ -1061,7 +1061,7 @@ from one source fact (w40-fc, 2026-11-12, `-dG -dl -dg` dumps and jump.c):
 
 ### A frame address computed after a block move (PAL func_001366A0, matched 2026-11-13)
 
-PAL's DrawTextPanel copies the panel's line record (0x110 bytes, at 0x408) into a local and cuts
+PAL's DrawBinocucomScreen copies the panel's line record (0x110 bytes, at 0x408) into a local and cuts
 the copy at the line being typed, walking `&p->lines[1].start` with p the copy's address.
 Retail's p is `move s5,a2` in the delay slot of the block move's alignment test, a2 being the
 move's destination (`addiu a2,sp,0x520`); written `TextLines* p = &lines; *p = self->lines;` the

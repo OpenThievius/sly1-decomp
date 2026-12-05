@@ -37,7 +37,7 @@ D_0025C288	role not shown	a field at +0x18 inside one of the entry pools of valu
 D_0025C2A8	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
 D_0025C2C8	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
 D_0025C2E8	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
-D_00261118	no reader	a PanelColor 0x2F,0x72,0x3E,0x80 only defined)
+D_00261118	no reader	a BinocucomColor 0x2F,0x72,0x3E,0x80 only defined)
 D_00261BE4	value only	1.0 passed as one argument of StartSoundEffect)
 D_00261BF0	value only	0.0, the initial pitch)
 D_00261F70	no reader	defined or declared, never read in C)

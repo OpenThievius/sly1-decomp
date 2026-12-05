@@ -2584,21 +2584,21 @@ held:
     // close the Binocucom.
     if (!IsTopCameraController((CameraController*)((u8*)&g_camera->baseController))) {
         PadRecord* routedPad = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
-        StepSequence* seq = (StepSequence*)g_typedTextCaptionBox.child;
+        StepSequence* seq = (StepSequence*)g_binocucomScreen.sequence;
         if (seq != 0 && seq->state == 3 && seq->buttonSkipBlocked == 0 && (routedPad->flags & 0xC) && *(s32*)seq->playedSlot != 0) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 self->pendingCaption = 0;
                 skipStep = 1;
             }
-            SkipRemainingSteps((StepSequence*)g_typedTextCaptionBox.child);
+            SkipRemainingSteps((StepSequence*)g_binocucomScreen.sequence);
             ClearPadPressedBits(routedPad, 0xC);
         } else if (self->f2BD4 != 0 || (pad->flags & 0xC)) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
-                if (g_typedTextCaptionBox.child == 0) {
+                if (g_binocucomScreen.sequence == 0) {
                     self->pendingCaption = 0;
                     skipStep = 1;
                 }
-            } else if (g_typedTextCaptionBox.child == 0) {
+            } else if (g_binocucomScreen.sequence == 0) {
                 if ((pad->flags & 4) && g_playerStepSequence != 0 && (self->f2BD4 == 0 || g_playerStepSequence->mode == 1)) {
                     SetStepSequenceState(g_playerStepSequence, 1);
                 } else if (self->f2BD4 == 0) {
@@ -2840,8 +2840,8 @@ held:
                     break;
                 }
             } else if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
-                CaptionBox* box = &g_typedTextCaptionBox;
-                if (box->state == 0 || (box->state == 2 && box->child != 0 && ((StepSequence*)box->child)->state == 4)) {
+                BinocucomScreen* box = &g_binocucomScreen;
+                if (box->state == BINOCUCOM_STATE_OFF || (box->state == BINOCUCOM_STATE_CONVERSATION && box->sequence != 0 && ((StepSequence*)box->sequence)->state == 4)) {
                     sub = 0x23;
                     break;
                 }
@@ -4371,9 +4371,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetVolumeChannelFactor(5, 1, dim);
             StartCameraSounds((CameraSoundOwner*)&g_camera->targetController);
             RequestCameraSnap(g_camera, 0);
-            g_typedTextCaptionBox.child = self->pendingCaption;
+            g_binocucomScreen.sequence = self->pendingCaption;
             self->pendingCaption = 0;
-            PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+            PushStackElement(&g_elementStack, &g_binocucomScreen);
             break;
         }
         case PLAYER_SUBSTATE_BINOCUCOM_LOWER:
@@ -4805,13 +4805,13 @@ void GetPlayerInteractFlags(Player* self, InteractTarget* other, s32* out)
         out[0] = 0;
 }
 
-// For an interact target of mode 1 or 2 shows it in the typed-text caption box. Otherwise, unless
+// For an interact target of mode 1 or 2 shows it in the Binocucom screen. Otherwise, unless
 // in state 0xC, requests state 0xC (sub-state 0x21) with the target as its caption.
 void ReceivePlayerNode(Player* self, InteractTarget* node)
 {
     if ((u32)(node->mode - 1) < 2) {
-        g_typedTextCaptionBox.child = node;
-        PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+        g_binocucomScreen.sequence = node;
+        PushStackElement(&g_elementStack, &g_binocucomScreen);
         return;
     }
     if (self->state != PLAYER_STATE_BINOCUCOM) {

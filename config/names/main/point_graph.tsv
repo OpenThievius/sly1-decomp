@@ -51,4 +51,4 @@ func_001920B0	ConvertPositionToWorld	converts the vector at +0x40 out of the obj
 func_001920E0	ReparentPointObject	class 0x7E at table offset 0x64: converts the position (&pos) against the parent and the new value with func_00128018, then calls ReparentObject
 func_00192128	ConvertPointObjectPosition	slot 22 of class 0x7E: converts the position (&pos) into the other object's frame in place with func_00128018
 func_00192150	LoadTextPointObject	loads the point through func_00192068, then reads a string from the stream into text via func_001384A0; slot 10
-func_00192190	ResetTextPointToHalf	stores 0.5 in the label alpha and label scale (+0x54, +0x58) of a text point object (class 0x82); SetTextPanelOpen and func_00134B48 call it
+func_00192190	ResetTextPointToHalf	stores 0.5 in the label alpha and label scale (+0x54, +0x58) of a text point object (class 0x82); SetBinocucomScreenOpen and func_00134B48 call it

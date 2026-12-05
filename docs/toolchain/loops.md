@@ -939,7 +939,7 @@ when D0's and E0's `lo_sum` are left by the first pass and moved by the second
 
 ### Named constants that lose their registers: five loads reload forms again in the loop (func_00131F60)
 
-Matched on 2026-11-12 (w38-f6). The gauge loop of DrawTextPanelControlLabels loads 1/9, 1/15, 55,
+Matched on 2026-11-12 (w38-f6). The gauge loop of DrawBinocucomZoomGaugeAndLabels loads 1/9, 1/15, 55,
 0.5 and 372.8 inside the loop (`lui at; mtc1`) and keeps 1.0, 9, 60, 320, 1728, 16, 0.4545 and
 1936 in $f27, $f31, $f30, $f26, $f25, $f23, $f29 and $f28. The near miss read the five loads as
 the loop's own: two scratch floats set more than once (`d` = 1/15, then a product, then 372.8;
@@ -1300,7 +1300,7 @@ near misses that reach retail or come closest at some N (marked *), by address:
 
 A lower edge of 8 or 9 is where the file stops compiling (VU0 helpers that need more vector
 registers than N leaves), not a threshold. Every range is one interval: no function matches
-at two N with a gap between. Of the other near misses, func_00134B48 (text_panel.cpp) is best at
+at two N with a gap between. Of the other near misses, func_00134B48 (binocucom.cpp) is best at
 15-16 (11 lines; 140 or more above), func_0013A618 (world_listed_object.cpp) is 30 lines off at
 15, 20 at 26-28 and 159 at 29-30, func_0013A940 (same file) 205 or 207 throughout, and the
 other 32 do not change.

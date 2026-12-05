@@ -2653,7 +2653,7 @@ value (retail's merge in $f0).
 
 ### A call's result register ends a use's dependences in sched2 (func_00131198)
 
-SetupTextPanel (2026-11-09, `-dS -fsched-verbose-6`, haifa-sched.c's sched_analyze):
+SetupBinocucomScreen (2026-11-09, `-dS -fsched-verbose-6`, haifa-sched.c's sched_analyze):
 
 - **A call clobbers, it does not set.** sched_analyze makes a CALL_INSN depend on the last
   uses and sets of every call-used hard register, but it does not clear `reg_last_uses`: a
@@ -2663,7 +2663,7 @@ SetupTextPanel (2026-11-09, `-dS -fsched-verbose-6`, haifa-sched.c's sched_analy
   up to the next call that returns a value, and rank_for_schedule counts them.
 - **What it decided.** InitGifPacket (func_001611B8) ends `daddu v0,s0,zero`: it returns its
   object, as a constructor does, and other files already declare it `void*`. Declared
-  `void`, the store had six dependents (the SetTextPanelState, PushBackMemoryMark,
+  `void`, the store had six dependents (the SetBinocucomState, PushBackMemoryMark,
   InitGifPacket and AllocateBackMemory calls, the `li s1,1`, the block end), tied with
   `move a1,zero`'s six and beat `move a0,s1`'s five, issued in cycle 2 and freed the memory
   unit a cycle early: every float constant sched moves up the block (0.171875, 1/24, 640,
@@ -2676,14 +2676,14 @@ SetupTextPanel (2026-11-09, `-dS -fsched-verbose-6`, haifa-sched.c's sched_analy
   end, a constructor returning `this`).
 - **Two more ties in the same function.** `for (t = step, i = 1; ...)` puts the copy of
   `step` before the counter's `li` in insn order (they tie on everything else) and gives
-  retail's `mov.s` after the UsePacketBufferMemory call; and InitCurveSpan is
+  retail's `mov.s` after the UsePacketBufferMemory call; and InitNotchedEdge is
   `(span, src, f32 x, f32 y, s32 n)`: with `n` before the floats, `li a2,24` won the LUID tie
   with `mov.s $f12,$f20` at the first call (the prototype rule above). Its definition matches
   with either order.
 
 ### Integration: an inline function's parameters and results (func_001316E8)
 
-PAL's DrawCompassStrip (2026-11-09, `-dr -ds -dF -dG`, integrate.c, cse.c, gcse.c, local-alloc.c
+PAL's DrawBinocucomCompass (2026-11-09, `-dr -ds -dF -dG`, integrate.c, cse.c, gcse.c, local-alloc.c
 and reload1.c of GCC 2.95.3). Retail forms the layout's address again (`addiu a0, sp, 0x240`)
 for each of the six setter calls, passes the colour buffer's address from a spill slot (`lw
 a1, 0x2B4(sp)`) and the layout's address to the three draw calls from another (`lw a1,
@@ -2709,7 +2709,7 @@ one register each (95.5%).
 - **The form.** The six setter calls in an inline helper taking the layout and the colour
   (`Reset(TextBoxLayout* l, s32 color)`), the colour written into the helper's own Quad4 and
   passed as `l->Color(Words(col))`, `Words` an inline returning `q.w`: EXACT. The helper's
-  frame (the Quad4 at 0x260) is the block temporary the later SpanHead reuses, as retail's.
+  frame (the Quad4 at 0x260) is the block temporary the later Parabola reuses, as retail's.
   `l->Color(col.w)` in the helper gives `addiu a1, sp, 0x260`; the buffer as the caller's local
   passed in (`Reset(&L, col.w)`, also with `&col.w[0]`, `(s32*)&col` or a `void*` parameter) is
   substituted the same way; the colour as a parameter whose address the helper takes (`s32
@@ -2817,7 +2817,7 @@ near miss's notes had stopped.
 
 ### The colour of a band: const pointers that only lend their `%hi` (func_00131F60)
 
-DrawTextPanelControlLabels (US, 2026-11-10, `-dj -dG -dL -dS -dg`, jump.c, gcse.c, loop.c of
+DrawBinocucomZoomGaugeAndLabels (US, 2026-11-10, `-dj -dG -dL -dS -dg`, jump.c, gcse.c, loop.c of
 GCC 2.95.3; near miss at 95.7%). Retail's gauge loop picks a colour per band with `bc1t join`,
 `addiu v0, s4, %lo(D_002610D8)` in the delay slot, `addiu v0, s3, %lo(D_002610E0)` on the
 fall-through, and keeps both `%hi`'s (and g_camera's, s5) from the prologue on.
@@ -2831,7 +2831,7 @@ fall-through, and keeps both `%hi`'s (and g_camera's, s5) from the prologue on.
   anticipated (PRE hoists them), but the arms become plain copies, which jump.c's first pass
   hoists before the branch, and sched1 then issues that copy first (the ALU is free at cycle
   2): retail's delay slot never appears.
-- **The form.** `const PanelColor* const lit = &D_002610D8;` (and `dim`) at the top of the loop
+- **The form.** `const BinocucomColor* const lit = &D_002610D8;` (and `dim`) at the top of the loop
   body. g++ substitutes a const pointer's constant initialiser at each use, so the arms are
   the direct addresses (two insns each, REG_EQUAL notes: no hoist before reload), while the
   declarations still emit their own `%hi`/`%lo` at the top. Those make each `%hi` anticipated:

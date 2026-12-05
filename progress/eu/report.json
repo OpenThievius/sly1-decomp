@@ -9799,7 +9799,7 @@
    }
   },
   {
-   "name": "game/text_panel",
+   "name": "game/binocucom",
    "measures": {
     "fuzzy_match_percent": 100.0,
     "total_code": "25668",
@@ -9826,7 +9826,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1249400",
-      "demangled_name": "InitCurveSpan"
+      "demangled_name": "InitNotchedEdge"
      }
     },
     {
@@ -9836,7 +9836,7 @@
      "address": "184",
      "metadata": {
       "virtual_address": "1249584",
-      "demangled_name": "EvalCurveSpan"
+      "demangled_name": "EvaluateNotchedEdge"
      }
     },
     {
@@ -9846,7 +9846,7 @@
      "address": "424",
      "metadata": {
       "virtual_address": "1249824",
-      "demangled_name": "InitTextPanel"
+      "demangled_name": "InitBinocucomScreen"
      }
     },
     {
@@ -9856,7 +9856,7 @@
      "address": "504",
      "metadata": {
       "virtual_address": "1249904",
-      "demangled_name": "ClearTextPanel"
+      "demangled_name": "ClearBinocucomScreen"
      }
     },
     {
@@ -9866,7 +9866,7 @@
      "address": "592",
      "metadata": {
       "virtual_address": "1249992",
-      "demangled_name": "SetupTextPanel"
+      "demangled_name": "SetupBinocucomScreen"
      }
     },
     {
@@ -9876,7 +9876,7 @@
      "address": "1960",
      "metadata": {
       "virtual_address": "1251360",
-      "demangled_name": "DrawCompassStrip"
+      "demangled_name": "DrawBinocucomCompass"
      }
     },
     {
@@ -9886,7 +9886,7 @@
      "address": "4184",
      "metadata": {
       "virtual_address": "1253584",
-      "demangled_name": "DrawTextPanelControlLabels"
+      "demangled_name": "DrawBinocucomZoomGaugeAndLabels"
      }
     },
     {
@@ -9896,7 +9896,7 @@
      "address": "5664",
      "metadata": {
       "virtual_address": "1255064",
-      "demangled_name": "DrawTextPanelCenterFrame"
+      "demangled_name": "DrawBinocucomReticle"
      }
     },
     {
@@ -9906,7 +9906,7 @@
      "address": "11384",
      "metadata": {
       "virtual_address": "1260784",
-      "demangled_name": "DrawTextPanelBorders"
+      "demangled_name": "DrawBinocucomRim"
      }
     },
     {
@@ -9916,7 +9916,7 @@
      "address": "15296",
      "metadata": {
       "virtual_address": "1264696",
-      "demangled_name": "CompareEntriesFarthestFirst"
+      "demangled_name": "CompareObjectsFarthestFirst"
      }
     },
     {
@@ -9926,7 +9926,7 @@
      "address": "15464",
      "metadata": {
       "virtual_address": "1264864",
-      "demangled_name": "DrawTextPanelMarkers"
+      "demangled_name": "DrawBinocucomPointLabels"
      }
     },
     {
@@ -9936,7 +9936,7 @@
      "address": "17168",
      "metadata": {
       "virtual_address": "1266568",
-      "demangled_name": "DrawTextPanelBlocks"
+      "demangled_name": "DrawBinocucomRewardOverlays"
      }
     },
     {
@@ -9946,7 +9946,7 @@
      "address": "17976",
      "metadata": {
       "virtual_address": "1267376",
-      "demangled_name": "SetTextPanelMode"
+      "demangled_name": "SetBinocucomScreenMode"
      }
     },
     {
@@ -9956,7 +9956,7 @@
      "address": "18344",
      "metadata": {
       "virtual_address": "1267744",
-      "demangled_name": "SetTextPanelState"
+      "demangled_name": "SetBinocucomState"
      }
     },
     {
@@ -9966,7 +9966,7 @@
      "address": "18648",
      "metadata": {
       "virtual_address": "1268048",
-      "demangled_name": "CompareEntriesByAttachedKey"
+      "demangled_name": "CompareMarkerCandidates"
      }
     },
     {
@@ -9976,7 +9976,7 @@
      "address": "18752",
      "metadata": {
       "virtual_address": "1268152",
-      "demangled_name": "CompareEntriesFlaggedLast"
+      "demangled_name": "CompareClueBottleCandidates"
      }
     },
     {
@@ -9986,7 +9986,7 @@
      "address": "18872",
      "metadata": {
       "virtual_address": "1268272",
-      "demangled_name": "CollectPanelEntriesOfClass"
+      "demangled_name": "UpdateBinocucomMarkersOfKind"
      }
     },
     {
@@ -10005,7 +10005,7 @@
      "address": "20248",
      "metadata": {
       "virtual_address": "1269648",
-      "demangled_name": "ReadPanelEntryPosition"
+      "demangled_name": "ReadMarkerTargetPosition"
      }
     },
     {
@@ -10024,7 +10024,7 @@
      "address": "20272",
      "metadata": {
       "virtual_address": "1269672",
-      "demangled_name": "ReadAdjustedPanelEntryPosition"
+      "demangled_name": "ReadMarkerEffectPoint"
      }
     },
     {
@@ -10043,7 +10043,7 @@
      "address": "20320",
      "metadata": {
       "virtual_address": "1269720",
-      "demangled_name": "ReleasePanelEntries"
+      "demangled_name": "ReleaseBinocucomMarkers"
      }
     },
     {
@@ -10053,7 +10053,7 @@
      "address": "20528",
      "metadata": {
       "virtual_address": "1269928",
-      "demangled_name": "RefreshPanelEntries"
+      "demangled_name": "UpdateBinocucomMarkers"
      }
     },
     {
@@ -10063,7 +10063,7 @@
      "address": "20776",
      "metadata": {
       "virtual_address": "1270176",
-      "demangled_name": "UpdatePanelStick"
+      "demangled_name": "HandleBinocucomPad"
      }
     },
     {
@@ -10073,7 +10073,7 @@
      "address": "21280",
      "metadata": {
       "virtual_address": "1270680",
-      "demangled_name": "SetTextPanelOpen"
+      "demangled_name": "SetBinocucomScreenOpen"
      }
     },
     {
@@ -10083,7 +10083,7 @@
      "address": "21688",
      "metadata": {
       "virtual_address": "1271088",
-      "demangled_name": "ResetTextPanel"
+      "demangled_name": "ResetBinocucomScreen"
      }
     },
     {
@@ -10093,7 +10093,7 @@
      "address": "21744",
      "metadata": {
       "virtual_address": "1271144",
-      "demangled_name": "SetTextPanelText"
+      "demangled_name": "SetBinocucomText"
      }
     },
     {
@@ -10103,7 +10103,7 @@
      "address": "21960",
      "metadata": {
       "virtual_address": "1271360",
-      "demangled_name": "IsTextPanelTextTyped"
+      "demangled_name": "IsBinocucomTextTyped"
      }
     },
     {
@@ -10113,7 +10113,7 @@
      "address": "22080",
      "metadata": {
       "virtual_address": "1271480",
-      "demangled_name": "SetTextPanelSubject"
+      "demangled_name": "SetBinocucomSubject"
      }
     },
     {
@@ -10123,7 +10123,7 @@
      "address": "22088",
      "metadata": {
       "virtual_address": "1271488",
-      "demangled_name": "SetTextPanelValuePercent"
+      "demangled_name": "SetBinocucomTargetZoomPercent"
      }
     },
     {
@@ -10133,7 +10133,7 @@
      "address": "22160",
      "metadata": {
       "virtual_address": "1271560",
-      "demangled_name": "GetTextPanelSlideInTime"
+      "demangled_name": "GetBinocucomSlideInTime"
      }
     },
     {
@@ -10143,7 +10143,7 @@
      "address": "22248",
      "metadata": {
       "virtual_address": "1271648",
-      "demangled_name": "GetTextPanelSlideOutTime"
+      "demangled_name": "GetBinocucomSlideOutTime"
      }
     },
     {
@@ -10153,7 +10153,7 @@
      "address": "22336",
      "metadata": {
       "virtual_address": "1271736",
-      "demangled_name": "DrawTextPanel"
+      "demangled_name": "DrawBinocucomScreen"
      }
     },
     {
@@ -10163,7 +10163,7 @@
      "address": "24768",
      "metadata": {
       "virtual_address": "1274168",
-      "demangled_name": "GetTextPanelCenter"
+      "demangled_name": "GetBinocucomReticleCenter"
      }
     },
     {
@@ -10173,7 +10173,7 @@
      "address": "24816",
      "metadata": {
       "virtual_address": "1274216",
-      "demangled_name": "ChooseTextPanelState"
+      "demangled_name": "StartBinocucomScreen"
      }
     },
     {
@@ -10183,7 +10183,7 @@
      "address": "24992",
      "metadata": {
       "virtual_address": "1274392",
-      "demangled_name": "EndTextPanelState"
+      "demangled_name": "EndBinocucomScreen"
      }
     },
     {
@@ -10193,7 +10193,7 @@
      "address": "25056",
      "metadata": {
       "virtual_address": "1274456",
-      "demangled_name": "ConstructTextPanelStatics"
+      "demangled_name": "ConstructBinocucomStatics"
      }
     },
     {
@@ -10262,7 +10262,7 @@
      "address": "25712",
      "metadata": {
       "virtual_address": "1275112",
-      "demangled_name": "ConstructTextPanelStaticsAtStartup"
+      "demangled_name": "ConstructBinocucomStaticsAtStartup"
      }
     }
    ],
@@ -10271,7 +10271,7 @@
     "progress_categories": [
      "game"
     ],
-    "source_path": "src/main/text_panel.cpp"
+    "source_path": "src/main/binocucom.cpp"
    }
   },
   {
@@ -27129,7 +27129,7 @@
      "address": "2192",
      "metadata": {
       "virtual_address": "1652160",
-      "demangled_name": "ShowTypedTextCaptionBox"
+      "demangled_name": "ShowSequenceOnBinocucomScreen"
      }
     },
     {

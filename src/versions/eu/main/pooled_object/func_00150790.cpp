@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 #include "pal_screen_element.h"
-// PAL: the hint glyph's owner is at 0x570 (US 0x260) and the caption box's child at 0x5B0 (US 0x324).
-// The child stored through a packed view, as US's CaptionBoxPacked does.
-struct __attribute__((packed)) PalCaptionBoxPacked { u8 pad0[0x5B0]; void* child; };
+// PAL: the hint glyph's owner is at 0x570 (US 0x260) and the Binocucom screen's sequence at 0x5B0 (US 0x324).
+// The child stored through a packed view, as US's BinocucomScreenPacked does.
+struct __attribute__((packed)) PalBinocucomScreenPacked { u8 pad0[0x5B0]; void* sequence; };
 
 void SetStepSequenceState(StepSequence* self, s32 next)
 {
@@ -42,8 +42,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         }
         break;
     case 4:
-        ((PalCaptionBoxPacked*)&g_typedTextCaptionBox)->child = 0;
-        SetTextPanelState(&g_typedTextCaptionBox, 0);
+        ((PalBinocucomScreenPacked*)&g_binocucomScreen)->sequence = 0;
+        SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_OFF);
         break;
     }
     // Set up the new one.
@@ -68,7 +68,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             PushStackValue(&g_camera->targetController, 4);
             PushCameraController(g_camera, 6, &g_camera->targetController, 0, 0);
             AcquirePadSelectFlag(g_currentWorld);
-            SetTextPanelSubject(&g_typedTextCaptionBox, 0);
+            SetBinocucomSubject(&g_binocucomScreen, 0);
             if (self->dimsVolume != 0) {
                 f32 factor = 0.6f;
                 SetVolumeChannelFactor(9, 0, factor);

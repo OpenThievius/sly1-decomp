@@ -14,8 +14,8 @@ func_001BE860	ApplySoundRecordVolumePan	passes the record's voice func_0011D798 
 func_001BE8F8	PlaySoundAndApplyVolumePan	starts a sound with StartSoundEffect, applies the record's volume/pan, and clears the handle again when the caller passed no handle slot
 func_001BE980	HasStreamVoice	returns whether D_0027472C is nonzero
 func_001BE998	StopStreamVoice	does nothing when locked or without a voice; otherwise stops D_0027472C with func_0011D600, spins while func_0011D708 says it is busy, then clears D_0027472C and D_00274730
-func_001BEA28	PauseStreamVoice	sends g_streamVoice IOP command 0x13 (func_0011D640) when there is one; PushStackElement and SetTextPanelOpen call it when a screen opens
-func_001BEA50	ResumeStreamVoice	sends g_streamVoice IOP command 0x14 (func_0011D670) when there is one; PopStackElement and SetTextPanelOpen call it when a screen closes
+func_001BEA28	PauseStreamVoice	sends g_streamVoice IOP command 0x13 (func_0011D640) when there is one; PushStackElement and SetBinocucomScreenOpen call it when a screen opens
+func_001BEA50	ResumeStreamVoice	sends g_streamVoice IOP command 0x14 (func_0011D670) when there is one; PopStackElement and SetBinocucomScreenOpen call it when a screen closes
 func_001BEA78	StopStagedBankVoice	in state 3 stops the voice D_00274728 with func_0011D600, clears it and goes back to state 2
 func_001BEAC8	StoreStagedBankHandle	load callback: stores the bank handle in D_0027473C and sets state D_00274720 to 2 (loaded), or clears the record and state to 0 when the handle is 0
 func_001BEB10	RequestStagedBank	decodes the record's key and, unless it is the same record as D_00274724 and already staged, unloads the old bank (func_001BE1E8) and starts an asynchronous bank load with func_0011D2A8 whose callback is func_001BEAC8; state D_00274720 becomes 1

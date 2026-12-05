@@ -38,7 +38,7 @@
 #include "functions/screen_element.h"
 #include "functions/state_walker.h"
 #include "functions/switched_collider.h"
-#include "functions/text_panel.h"
+#include "functions/binocucom.h"
 #include "functions/warp_menu.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
@@ -121,8 +121,8 @@ extern s32 g_displayMode;
 extern s32 D_00270448;
 extern u8 g_arcGreyColor[8];
 extern f32 g_arcSpriteRange[2];
-extern Rgba4 g_arcTickColorFrom;
-extern Rgba4 g_arcTickColorTo;
+extern Rgba4 g_binocucomBlue;
+extern Rgba4 g_binocucomDarkBlue;
 extern u8 g_coneVolumeColor[];
 extern f32 g_coneVolumeFirstAngle;
 extern f32 g_coneVolumeSecondLevel;
@@ -273,7 +273,7 @@ void ControlPlayerLinkedCollider(PlayerLinkedCollider* self, void* obj, f32 t)
     }
 }
 
-// Called when the collider is switched on (p non-zero) or off: on, pushes the caption box and a
+// Called when the collider is switched on (p non-zero) or off: on, pushes the Binocucom screen (its turret sight) and a
 // camera controller (anchored on its object, using its own orientation if set) and sets the state
 // walker's target 0x359; off, pops the box and removes the controller.
 void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* p)
@@ -281,8 +281,8 @@ void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* p)
     HandleSwitchedColliderActivation(self, p);
     if (p != 0) {
         g_camera->targetController.zoomDivisor = 100.0f;
-        PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
-        SetTextPanelState(&g_typedTextCaptionBox, 5);
+        PushStackElement(&g_elementStack, &g_binocucomScreen);
+        SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_TURRET_SIGHT);
         g_camera->targetController.anchorObject = (void*)self->cameraAnchor;
         if (self->useOwnRotation != 0) {
             *(Quad16*)g_camera->rotation = *(Quad16*)&self->worldRot.r[0];
@@ -327,7 +327,7 @@ s32 IsPlayerLinkedColliderCandidate(PlayerLinkedCollider* self, Collider* node)
 }
 
 // Chooses which collider the player-linked object points at: when its pool has a choice, takes the
-// caption box's centre, unprojects it through the camera to a segment (distances 10 to 80000),
+// Binocucom reticle's centre, unprojects it through the camera to a segment (distances 10 to 80000),
 // gathers the colliders along it and keeps the best one for the object.
 void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
 {
@@ -345,8 +345,8 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
         Collider** list;
         s32 n;
 
-        // The ray through the crosshair (the caption box's centre), from depth 10 to 80000
-        GetTextPanelCenter(&g_typedTextCaptionBox, &cx, &cy);
+        // The ray through the crosshair (the Binocucom reticle's centre), from depth 10 to 80000
+        GetBinocucomReticleCenter(&g_binocucomScreen, &cx, &cy);
         Vu0::Set(a, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.0040584416f, 10.0f));
         Vu0::Set(b, Vu0::FromFloats(cx * 0.003125f - 1.0f, 1.0f - cy * 0.0040584416f, 80000.0f));
         UnprojectCameraPoint(g_camera, (f32*)&a, &lo);
@@ -363,9 +363,9 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
             TransformPointBetweenFrames(0, found, &hit.point, &pool->target.point);
             pos = hit.point;
             if (IsObjectOfKind(found->root, 0xE) != 0 || IsObjectOfKind(found->root, 7) != 0) {
-                g_typedTextCaptionBox.palette = 2;
+                g_binocucomScreen.reticlePalette = 2;
             } else if (IsObjectOfKind(found->root, 8) != 0) {
-                g_typedTextCaptionBox.palette = 1;
+                g_binocucomScreen.reticlePalette = 1;
             } else {
                 u8* c = (u8*)found;
                 while (c != 0) {
@@ -381,16 +381,16 @@ void ChoosePlayerLinkedColliderTarget(PlayerLinkedCollider* self)
                     c = (u8*)((BaseObject*)c)->parent;
                 }
                 if (c != 0) {
-                    g_typedTextCaptionBox.palette = 1;
+                    g_binocucomScreen.reticlePalette = 1;
                 } else {
-                    g_typedTextCaptionBox.palette = 0;
+                    g_binocucomScreen.reticlePalette = 0;
                 }
             }
         } else {
             // Nothing hit: aim at the ray's far end
             target->frameObject = 0;
             target->point = hi;
-            g_typedTextCaptionBox.palette = 0;
+            g_binocucomScreen.reticlePalette = 0;
             pos = hi;
         }
         PopBackMemoryMark();
@@ -697,7 +697,7 @@ struct FadeClamp {
 };
 
 // Writes the GIF vertex data for the arc's tick marks: the colour is blended from
-// g_arcTickColorFrom to g_arcTickColorTo by a fade value that moves over 0.2 s (fade 0 up, fade 1
+// g_binocucomBlue to g_binocucomDarkBlue by a fade value that moves over 0.2 s (fade 0 up, fade 1
 // down) since fadeSince, then each visible tick's vertices are added.
 void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
 {
@@ -714,8 +714,8 @@ void WriteArcTickVertices(HeldItemSparkle* self, PacketWriter* buf)
     }
     BeginGifTag(buf, 0, 1, 1);
     {
-        Rgba4 a = g_arcTickColorFrom;
-        Rgba4 b = g_arcTickColorTo;
+        Rgba4 a = g_binocucomBlue;
+        Rgba4 b = g_binocucomDarkBlue;
         Rgba4 r;
         r.r = ColorLerp::Of(a.r, b.r, t);
         r.g = ColorLerp::Of(a.g, b.g, t);
@@ -1014,7 +1014,7 @@ static inline void ClearArcQueueRequest(ArcQueueRequest* request)
     FillMemory(request, 0, sizeof(*request));
 }
 
-// The arc's frame: while the caption box is open (state 4) only a fully grown arc that is fading
+// The arc's frame: while the Binocucom screen shows a cutscene caption (state 4) only a fully grown arc that is fading
 // out; otherwise once the menus are closed. Its held object goes where the arc's box shows it,
 // unprojected at its depth, then (state 2 and 3) 20 above and 150 out from the camera, moved by
 // the stick in state 2, or (state 4) at the special object's point; it is placed there and the
@@ -1032,7 +1032,7 @@ void QueueArcDraw(HeldItemSparkle* self)
     f32 zoom;
     f32 zoomY;
 
-    if (g_typedTextCaptionBox.state == 4) {
+    if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         if (self->fade != 1) {
             return;
         }
@@ -1047,7 +1047,7 @@ void QueueArcDraw(HeldItemSparkle* self)
         return;
     }
     // Draw the held object at its own zoom
-    if (g_typedTextCaptionBox.state != 4) {
+    if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         zoom = g_camera->zoom;
         zoomY = g_camera->zoomGoal;
         SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
@@ -1065,8 +1065,8 @@ void QueueArcDraw(HeldItemSparkle* self)
     {
         f32 dist = 150.0f;
         f32 height = 20.0f;
-        switch (g_typedTextCaptionBox.state) {
-        case 2:
+        switch (g_binocucomScreen.state) {
+        case BINOCUCOM_STATE_CONVERSATION:
             if (self->index == 0x1A) {
                 dist = __builtin_fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + dist;
                 height = __builtin_fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
@@ -1074,7 +1074,7 @@ void QueueArcDraw(HeldItemSparkle* self)
                 dist = __builtin_fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + dist;
                 height = __builtin_fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
             }
-        case 3: {
+        case BINOCUCOM_STATE_FRAMED_CAPTION: {
             Camera* cam;
             if (self->index == 0x1A) {
                 dist = -dist;
@@ -1090,7 +1090,7 @@ void QueueArcDraw(HeldItemSparkle* self)
             ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
             break;
         }
-        case 4: {
+        case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
             PlacedObject* special = (PlacedObject*)self->special;
             Vec4 pos;
             if (special == 0) {
@@ -1104,7 +1104,7 @@ void QueueArcDraw(HeldItemSparkle* self)
         }
     }
     // Queue the outline packet, draw the held object, then queue the closing packet
-    if (g_typedTextCaptionBox.state != 4) {
+    if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ArcQueueRequest request;
         ClearArcQueueRequest(&request);
         request.count = 2;
@@ -1116,7 +1116,7 @@ void QueueArcDraw(HeldItemSparkle* self)
     place.scaleX = place.scaleY = 1.0f;
     ((ArcHeld*)self->current)->desc02()->applyTransform((ArcHeld*)self->current, g_camera, &place);
     ((ArcHeld*)self->current)->flags |= (u64)0x8000 << 17;
-    if (g_typedTextCaptionBox.state != 4) {
+    if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ArcQueueRequest request;
         ClearArcQueueRequest(&request);
         request.count = 2;
@@ -1125,7 +1125,7 @@ void QueueArcDraw(HeldItemSparkle* self)
         QueueDeferredRequest((DeferredRequest*)&request);
     }
 done:
-    if (g_typedTextCaptionBox.state != 4) {
+    if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         SnapCameraZoom(g_camera, zoom);
         g_camera->zoomGoal = zoomY;
     }
@@ -1242,17 +1242,17 @@ void DrawArcTickPacket(ArcDrawRequest* request)
     PopBackMemoryMark();
 }
 
-// Sets the object the arc points at. When the caption box is in state 4 the arc is retargeted at
+// Sets the object the arc points at. When the Binocucom screen shows a cutscene caption (state 4) the arc is retargeted at
 // once: with a target it goes to phase 1 and fades up, without one it goes to phase 3 and clears
 // its special object.
 void SetArcTarget(HeldItemSparkle* self, void* value)
 {
     if (value == self->target) return;
     if (self->target == 0) {
-        g_typedTextCaptionBox.vt->setText(&g_typedTextCaptionBox, 0);
+        g_binocucomScreen.vt->setText(&g_binocucomScreen, 0);
     }
     self->target = value;
-    if (g_typedTextCaptionBox.state == 4) {
+    if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         ApplyArcTarget(self);
         if (self->target != 0) {
             self->vt->setMode(self, 2);

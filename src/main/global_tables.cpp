@@ -625,7 +625,7 @@ extern const IdentityKey g_movieKeys[16] = {
 };
 extern void* const g_screenElements[38] = {
     (void*)&g_letterboxElement,
-    (void*)&g_typedTextCaptionBox,
+    (void*)&g_binocucomScreen,
     (void*)&g_spinningSpriteElement,
     (void*)&g_livesCaption,
     (void*)&g_clueBottleCaption,

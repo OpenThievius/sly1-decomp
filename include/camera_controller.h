@@ -69,7 +69,7 @@ struct TargetCameraController : CameraController {
     union {
         s32 zoomFractionBits; // 0x18: the same, cleared as an integer at activation
         f32 zoomFraction;   // 0x18 as a float: TestStepWaitConditions compares it with the typed caption's
-                            // value, DrawTextPanelCenterFrame scales text by it (the camera's +0x478)
+                            // value, DrawBinocucomReticle scales text by it (the camera's +0x478)
     };
     union {
         s32 zoomSpeedBits;  // 0x1C: the same, cleared as an integer at activation

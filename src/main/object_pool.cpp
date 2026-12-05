@@ -54,7 +54,7 @@
 #include "functions/screen_element.h"
 #include "functions/selection_menus.h"
 #include "functions/text_format.h"
-#include "functions/text_panel.h"
+#include "functions/binocucom.h"
 #include "functions/warp_menu.h"
 #include "functions/sound_system.h"
 #include "functions/world.h"
@@ -99,7 +99,7 @@ extern const Fn_Table g_cyclingGlyphElementMethods[];
 extern const Fn_Table g_pauseMenuElementMethods[];
 extern const Fn_Table g_stackedCaptionGroupMethods[];
 extern const Fn_Table g_arcElementMethods[];
-extern const Fn_Table g_typedTextCaptionBoxMethods[];
+extern const Fn_Table g_binocucomScreenMethods[];
 extern const Fn_Table g_spinningSpriteElementMethods[];
 extern const Fn_Table g_mapScreenListMethods[];
 extern const Fn_Table g_selectionCaptionMethods[];
@@ -192,7 +192,7 @@ WarpPageList g_mapScreenList;
 ObjectScreenCaption g_selectionCaption;
 MovieSelector g_movieSelector;
 PauseMenu g_pauseMenuElement;
-CaptionBox g_typedTextCaptionBox;
+BinocucomScreen g_binocucomScreen;
 AimReticle g_spinningSpriteElement;
 HeldItemSparkle g_leftArcElement;
 HeldItemSparkle g_rightArcElement;
@@ -1101,7 +1101,7 @@ void InstallScreenElements()
     g_selectionCaption.vt = (const ScreenElementMethods*)g_selectionCaptionMethods;
     g_movieSelector.vt = (const ScreenElementMethods*)g_movieSelectorMethods;
     g_pauseMenuElement.vt = (const ScreenElementMethods*)g_pauseMenuElementMethods;
-    g_typedTextCaptionBox.vt = (const ScreenElementMethods*)g_typedTextCaptionBoxMethods;
+    g_binocucomScreen.vt = (const ScreenElementMethods*)g_binocucomScreenMethods;
     g_spinningSpriteElement.vt = (const ScreenElementMethods*)g_spinningSpriteElementMethods;
     g_leftArcElement.vt = (const ScreenElementMethods*)g_arcElementMethods;
     g_rightArcElement.vt = (const ScreenElementMethods*)g_arcElementMethods;

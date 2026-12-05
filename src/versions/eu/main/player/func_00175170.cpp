@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the caption box's child sits at 0x5B0 (not 0x324).
+// PAL: the Binocucom screen's sequence sits at 0x5B0 (not 0x324).
 // The player's words by offset, as player.cpp wrote them before its fields were named.
 #define PS(T, o) (*(T*)((u8*)self + (o)))
 
@@ -1067,9 +1067,9 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetVolumeChannelFactor(5, 1, dim);
             StartCameraSounds((CameraSoundOwner*)((u8*)g_camera + 0x460));
             RequestCameraSnap(g_camera, 0);
-            ((PalCaptionBox*)&g_typedTextCaptionBox)->child = self->pendingCaption;
+            ((PalBinocucomScreen*)&g_binocucomScreen)->sequence = self->pendingCaption;
             self->pendingCaption = 0;
-            PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+            PushStackElement(&g_elementStack, &g_binocucomScreen);
             break;
         }
         case PLAYER_SUBSTATE_BINOCUCOM_LOWER:

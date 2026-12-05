@@ -68,7 +68,7 @@ struct PadRecord {
     };
     ValueRange stickRanges[4]; // 0x54: InitPadRecord, ReadAnalogStick (from PollPadInput)
     f32 secondStickX;       // 0x74: PollPadInput
-    f32 secondStickY;       // 0x78: DrawTextPanelCenterFrame, PollPadInput
+    f32 secondStickY;       // 0x78: DrawBinocucomReticle, PollPadInput
     f32 secondStickMagnitude; // 0x7C: TestStepWaitConditions, PollPadInput
     u8 secondStickPrevRawX; // 0x80: PollPadInput
     u8 secondStickPrevRawY; // 0x81

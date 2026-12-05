@@ -14,7 +14,7 @@ func_0011D520	QueueIopCommandD	queues IOP command 0xD with two words (8 bytes); 
 func_0011D558	QueueIopChannelConfig	queues IOP command 0x4E with three words (a channel index and two values); the sound system's start-up sends it for channels 0 to 3 with 0x2F and 0 or 0x18
 func_0011D598	StartSoundVoice	sends command 0x11 with six words (bank handle, sound index and parameters) and returns the voice handle that StopSoundVoice, IsVoiceBusy and RequestVoiceCallback later take
 func_0011D600	StopSoundVoice	sends command 0x15 with a voice handle; callers use it to stop the voice (or to cut it at once when the fade time is 0)
-func_0011D640	PauseIopVoice	queues IOP command 0x13 with a voice handle; the text panel, the pause and warp menus (through func_001BEA28, func_001BED48) and the camera's sounds call it on opening, and ResumeIopVoice on closing
+func_0011D640	PauseIopVoice	queues IOP command 0x13 with a voice handle; the Binocucom screen, the pause and warp menus (through func_001BEA28, func_001BED48) and the camera's sounds call it on opening, and ResumeIopVoice on closing
 func_0011D670	ResumeIopVoice	queues IOP command 0x14 with a voice handle: the counterpart of PauseIopVoice, called by the same panels and menus (func_001BEA50, func_001BED70) when they close
 func_0011D6A8	SuspendIopVoices	queues command 0x16 with a voice mask; func_0018E940 passes 0xFFFFFFFF before it saves the volume channels and syncs the disc, and func_0018EAA0 undoes it with ResumeIopVoices
 func_0011D6D8	ResumeIopVoices	queues command 0x17 with a voice mask; func_0018EAA0 passes 0xFFFFFFFF last, after restoring the volume channels SuspendIopVoices' caller saved

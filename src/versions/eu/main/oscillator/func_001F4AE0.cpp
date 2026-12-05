@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the caption box keeps its state at 0x570 (US 0x260) and its text is wide, so the first
+// PAL: the Binocucom screen keeps its state at 0x570 (US 0x260) and its text is wide, so the first
 // character is a halfword (US a byte); the copied text caption's announcement flag is at 0x974
 // (US 0x464).
 void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
@@ -24,8 +24,8 @@ void UpdateObjectSubGroup(ObjectSubGroup* self, f32 dt)
     // 4, announcing: show the destination's caption unless a text box is in the way.
     case 4:
         if (D_0026FA64 == 0) {
-            if (D_002701C4 != 0 || ((PalCaptionBox*)&g_typedTextCaptionBox)->state == 1 || ((PalCaptionBox*)&g_typedTextCaptionBox)->state == 2
-                || (((PalCaptionBox*)&g_typedTextCaptionBox)->state == 3 && ((PalCaptionBox*)&g_typedTextCaptionBox)->text[0] != 0)) {
+            if (D_002701C4 != 0 || ((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_LOOK || ((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CONVERSATION
+                || (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_FRAMED_CAPTION && ((PalBinocucomScreen*)&g_binocucomScreen)->text[0] != 0)) {
                 g_copiedTextCaption.vt->hide(&g_copiedTextCaption);
             } else {
                 SetScreenElementHoldTime(&g_copiedTextCaption, 0.0f);

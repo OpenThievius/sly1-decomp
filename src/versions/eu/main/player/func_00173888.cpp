@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
-// PAL: the caption box's state and child sit at 0x570 and 0x5B0 (not 0x260 and 0x324).
-struct CaptionBox_eu {
+// PAL: the Binocucom screen's state and sequence sit at 0x570 and 0x5B0 (not 0x260 and 0x324).
+struct BinocucomScreen_eu {
     u8 pad000[0x570];
     s32 state;              // 0x570
     u8 pad574[0x5B0 - 0x574];
-    void* child;            // 0x5B0
+    void* sequence;         // 0x5B0
 };
 
 void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
@@ -171,21 +171,21 @@ held:
     UpdatePowerUps(self, pad);
     if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
         PadRecord* routedPad = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
-        StepSequence* seq = (StepSequence*)((CaptionBox_eu*)&g_typedTextCaptionBox)->child;
+        StepSequence* seq = (StepSequence*)((BinocucomScreen_eu*)&g_binocucomScreen)->sequence;
         if (seq != 0 && seq->state == 3 && seq->buttonSkipBlocked == 0 && (routedPad->flags & 0xC) && *(s32*)seq->playedSlot != 0) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 self->pendingCaption = 0;
                 skipStep = 1;
             }
-            SkipRemainingSteps((StepSequence*)((CaptionBox_eu*)&g_typedTextCaptionBox)->child);
+            SkipRemainingSteps((StepSequence*)((BinocucomScreen_eu*)&g_binocucomScreen)->sequence);
             ClearPadPressedBits(routedPad, 0xC);
         } else if (self->f2BD4 != 0 || (pad->flags & 0xC)) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
-                if (((CaptionBox_eu*)&g_typedTextCaptionBox)->child == 0) {
+                if (((BinocucomScreen_eu*)&g_binocucomScreen)->sequence == 0) {
                     self->pendingCaption = 0;
                     skipStep = 1;
                 }
-            } else if (((CaptionBox_eu*)&g_typedTextCaptionBox)->child == 0) {
+            } else if (((BinocucomScreen_eu*)&g_binocucomScreen)->sequence == 0) {
                 if ((pad->flags & 4) && g_playerStepSequence != 0 && (self->f2BD4 == 0 || g_playerStepSequence->mode == 1)) {
                     SetStepSequenceState(g_playerStepSequence, 1);
                 } else if (self->f2BD4 == 0) {
@@ -428,8 +428,8 @@ held:
                     break;
                 }
             } else if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
-                CaptionBox_eu* box = (CaptionBox_eu*)&g_typedTextCaptionBox;
-                if (box->state == 0 || (box->state == 2 && box->child != 0 && ((StepSequence*)box->child)->state == 4)) {
+                BinocucomScreen_eu* box = (BinocucomScreen_eu*)&g_binocucomScreen;
+                if (box->state == BINOCUCOM_STATE_OFF || (box->state == BINOCUCOM_STATE_CONVERSATION && box->sequence != 0 && ((StepSequence*)box->sequence)->state == 4)) {
                     sub = 0x23;
                     break;
                 }

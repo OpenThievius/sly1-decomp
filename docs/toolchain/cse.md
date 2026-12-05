@@ -335,7 +335,7 @@ differed (37.4%).
 
 ### A break with a body: the copied exit test enters the loop from outside (PAL func_001366A0, matched 2026-11-13)
 
-PAL's DrawTextPanel cuts a copied lines record at the line being typed:
+PAL's DrawBinocucomScreen cuts a copied lines record at the line being typed:
 `for (i = 1; i < lines.count; i++) if (at < lines.lines[i].start) { lines.count = i; lines.height
 = i * h; break; }`. stmt.c rolls the `if` with its body into the exit test, jump.c copies the
 test before NOTE_INSN_LOOP_BEG (retail's peeled `i = 1`, its height stored unmultiplied), and the

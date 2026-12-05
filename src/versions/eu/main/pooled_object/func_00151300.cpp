@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the arcs' phase and target at 0x578 and 0x580 (US 0x268, 0x270); the caption box's button
+// PAL: the arcs' phase and target at 0x578 and 0x580 (US 0x268, 0x270); the Binocucom screen's button
 // glyph and value at 0x584 and 0x58C (US 0x2F8, 0x300).
 
 s32 TestStepWaitConditions(StepSequence* self)
@@ -28,15 +28,15 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (self->animationPlayer == 0) flags &= 0xFFFFFFEF;
     }
     if (flags & 0x20) {
-        if (IsTextPanelTextTyped(&g_typedTextCaptionBox) != 0) flags &= 0xFFFFFFDF;
+        if (IsBinocucomTextTyped(&g_binocucomScreen) != 0) flags &= 0xFFFFFFDF;
     }
     if (flags & 0x40) {
-        if (g_camera->targetController.zoomFraction == ((PalCaptionBox*)&g_typedTextCaptionBox)->value) flags &= 0xFFFFFFBF;
+        if (g_camera->targetController.zoomFraction == ((PalBinocucomScreen*)&g_binocucomScreen)->targetZoom) flags &= 0xFFFFFFBF;
     }
     if (flags & 0x80) {
         if (self->waitDeadline <= g_gameClock.time) flags &= 0xFFFFFF7F;
     }
-    ((PalCaptionBox*)&g_typedTextCaptionBox)->buttonGlyph = 0;
+    ((PalBinocucomScreen*)&g_binocucomScreen)->buttonGlyph = 0;
     if (flags == 0x100) {
         s32 met;
         PadRecord* pad = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
@@ -72,7 +72,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (met != 0) {
             flags = 0;
         } else {
-            ((PalCaptionBox*)&g_typedTextCaptionBox)->buttonGlyph = g_stepWaitButtonGlyphs[k];
+            ((PalBinocucomScreen*)&g_binocucomScreen)->buttonGlyph = g_stepWaitButtonGlyphs[k];
         }
     }
     self->waitFlags = flags;

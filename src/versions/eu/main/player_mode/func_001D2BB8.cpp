@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the caption box's mode and state are at 0x560 and 0x570 (US 0x250 and 0x260).
+// PAL: the Binocucom screen's mode and state are at 0x560 and 0x570 (US 0x250 and 0x260).
 
 void UpdatePowerUps(Player* self, PadRecord* pad)
 {
@@ -61,7 +61,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
         ok = 0;
     }
-    if (((PalCaptionBox*)&g_typedTextCaptionBox)->mode != 0) {
+    if (((PalBinocucomScreen*)&g_binocucomScreen)->mode != 0) {
         ok = 0;
     }
     // L2 and R2 step to the next usable power-up
@@ -74,7 +74,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     switch (g_selectedPowerUp) {
     // Held Triangle runs the game fast; let go, the speed eases back to normal
     case POWER_UP_FAST:
-        if (((PalCaptionBox*)&g_typedTextCaptionBox)->state == 3) {
+        if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->speedUpAmount = 0.0f;
         } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             self->speedUpAmount = 1.0f;
@@ -88,7 +88,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     case POWER_UP_SLOW:
         if (g_padSelectFlags & 3) {
             self->slowDownHeld = 0;
-        } else if (((PalCaptionBox*)&g_typedTextCaptionBox)->state == 3) {
+        } else if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->slowDownHeld = 0;
         } else if (self->state == PLAYER_STATE_AIR) {
             if (pad->flags & PAD_BUTTON_TRIANGLE) {

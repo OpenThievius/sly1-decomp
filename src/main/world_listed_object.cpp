@@ -66,7 +66,7 @@ extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 s32 ComputeCameraDistanceFade(Camera* self, u128 d, f32* fade, f32 radius, f32 x);
 
 // The file's .data: the two words InitAlphaStatePackets registers with BuildAlphaStatePacket (4-aligned, so
-// the .data starts right after text_panel.cpp's; 0x26131C is padding before class 0x3B's).
+// the .data starts right after binocucom.cpp's; 0x26131C is padding before class 0x3B's).
 s32 g_alphaStatePacket1 = 0;
 s32 g_alphaStatePacket2 = 0;
 

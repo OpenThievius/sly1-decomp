@@ -1656,8 +1656,8 @@ void HideElementOrDropCopiedText(CopiedTextCaption* self)
 }
 
 // Draws a message element: its text, faded by the element's blend, with a translucent black bar
-// behind it at the bottom of the screen when it is not an announcement; hidden while the typed-
-// text caption box is on screen.
+// behind it at the bottom of the screen when it is not an announcement; hidden while the Binocucom's
+// view is on screen.
 void DrawMessageElement(CopiedTextCaption* self)
 {
     S32P packed;
@@ -1669,13 +1669,13 @@ void DrawMessageElement(CopiedTextCaption* self)
     f32 px;
     f32 py;
     s32 held;
-    CaptionBox* g;
+    BinocucomScreen* g;
 
     if (self->text[0] == 0) {
         return;
     }
-    // Hidden under an open typed-text caption box
-    g = &g_typedTextCaptionBox;
+    // Hidden under the Binocucom's view (states 1 and 2)
+    g = &g_binocucomScreen;
     if (g->mode != 0 && (u32)(g->state - 1) < 2) {
         return;
     }

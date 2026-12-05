@@ -125,7 +125,7 @@ struct PairController : PlacedObject {
     s32 entryVariant; // 0x64C: -1 for none; the state BlendPairControllerPose compares
     s32 state;      // 0x650: -1 for none; the state machine's state
     f32 stateStartTime; // 0x654
-    // 0x658: the step sequence state 1, 3 or 5 shows in the typed-text caption box (found by id
+    // 0x658: the step sequence state 1, 3 or 5 shows in the Binocucom screen (found by id
     // 0x33B, 0x33E or 0x33D, as the box's child, which other code reads as one); state 5 starts the
     // target only while it is not playing (state 3) [inference: its class is not checked]
     StepSequence* link; // 0x658

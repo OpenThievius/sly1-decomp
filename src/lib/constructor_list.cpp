@@ -16,7 +16,7 @@ extern u8 g_frameInfoObject0[], g_frameInfoObject1[], g_frameInfoObject2[], g_fr
 
 extern "C" void ConstructScriptMachineStaticsAtStartup();
 extern "C" void ConstructValuePoolsAtStartup();
-extern "C" void ConstructTextPanelStaticsAtStartup();
+extern "C" void ConstructBinocucomStaticsAtStartup();
 extern "C" void ConstructCameraStaticColorAtStartup();
 extern "C" void ConstructDefaultRgbaColorAtStartup();
 extern "C" void ConstructBoxStylesAtStartup();
@@ -32,7 +32,7 @@ extern "C" void DestroyScriptMachineStaticsAtExit();
 extern "C" void DestroyValuePoolsAtExit();
 
 void* g_constructorList[26] = {
-    (void*)0x12, (void*)ConstructScriptMachineStaticsAtStartup, (void*)ConstructValuePoolsAtStartup, (void*)ConstructTextPanelStaticsAtStartup,
+    (void*)0x12, (void*)ConstructScriptMachineStaticsAtStartup, (void*)ConstructValuePoolsAtStartup, (void*)ConstructBinocucomStaticsAtStartup,
     (void*)ConstructCameraStaticColorAtStartup, (void*)ResetPacketWriters, (void*)ConstructDefaultRgbaColorAtStartup, (void*)ConstructBoxStylesAtStartup,
     (void*)ConstructTriangleGroupColorsAtStartup, (void*)ConstructMovieRingSinkAtStartup, (void*)ConstructSwitchedColliderDefaultsAtStartup, (void*)ConstructMenuBoxStyleAtStartup,
     (void*)ConstructScreenTextStylesAtStartup, (void*)ConstructScratchpadTransfersAtStartup, (void*)ConstructBestTimeTextStyleAtStartup, (void*)ConstructWorldLoadRequestGlobalAtStartup,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
-// PAL: the arc's fields and the caption box's state 0x310 further on, and the screen 234.3 rows
+// PAL: the arc's fields and the Binocucom screen's state 0x310 further on, and the screen 234.3 rows
 // high where US has 246.4 (the unprojection's vertical scale).
 
 // US ArcDrawRequest and ArcQueueRequest, holding PAL's arc.
@@ -27,7 +27,7 @@ static inline void ClearArcQueueRequest(PalArcQueueRequest* request)
     FillMemory(request, 0, sizeof(*request));
 }
 
-// The arc's frame: while the caption box is open (state 4) only a fully grown arc that is fading
+// The arc's frame: while the Binocucom screen shows a cutscene caption (state 4) only a fully grown arc that is fading
 // out; otherwise once the menus are closed. Its held object goes where the arc's box shows it,
 // unprojected at its depth, then (state 2 and 3) 20 above and 150 out from the camera, moved by
 // the stick in state 2, or (state 4) at the special object's point; it is placed there and the
@@ -45,7 +45,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
     f32 zoom;
     f32 zoomY;
 
-    if (((PalCaptionBox*)&g_typedTextCaptionBox)->state == 4) {
+    if (((PalBinocucomScreen*)&g_binocucomScreen)->state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         if (self->fade != 1) {
             return;
         }
@@ -60,7 +60,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
         return;
     }
     // Draw the held object at its own zoom
-    if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
+    if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         zoom = g_camera->zoom;
         zoomY = g_camera->zoomGoal;
         SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
@@ -78,8 +78,8 @@ void QueueArcDraw(PalHeldItemSparkle* self)
     {
         f32 dist = 150.0f;
         f32 height = 20.0f;
-        switch (((PalCaptionBox*)&g_typedTextCaptionBox)->state) {
-        case 2:
+        switch (((PalBinocucomScreen*)&g_binocucomScreen)->state) {
+        case BINOCUCOM_STATE_CONVERSATION:
             if (self->index == 0x1A) {
                 dist = __builtin_fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + dist;
                 height = __builtin_fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
@@ -87,7 +87,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
                 dist = __builtin_fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + dist;
                 height = __builtin_fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
             }
-        case 3: {
+        case BINOCUCOM_STATE_FRAMED_CAPTION: {
             Camera* cam;
             if (self->index == 0x1A) {
                 dist = -dist;
@@ -103,7 +103,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
             ((PlacedObject*)self->sprite)->desc02()->setPosition((PlacedObject*)self->sprite, &pos);
             break;
         }
-        case 4: {
+        case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
             PlacedObject* special = (PlacedObject*)self->special;
             Vec4 pos;
             if (special == 0) {
@@ -117,7 +117,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
         }
     }
     // Queue the outline packet, draw the held object, then queue the closing packet
-    if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
+    if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         PalArcQueueRequest request;
         ClearArcQueueRequest(&request);
         request.count = 2;
@@ -129,7 +129,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
     place.scaleX = place.scaleY = 1.0f;
     ((ArcHeld*)self->current)->desc02()->applyTransform((ArcHeld*)self->current, g_camera, &place);
     ((ArcHeld*)self->current)->flags |= (u64)0x8000 << 17;
-    if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
+    if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         PalArcQueueRequest request;
         ClearArcQueueRequest(&request);
         request.count = 2;
@@ -138,7 +138,7 @@ void QueueArcDraw(PalHeldItemSparkle* self)
         QueueDeferredRequest((DeferredRequest*)&request);
     }
 done:
-    if (((PalCaptionBox*)&g_typedTextCaptionBox)->state != 4) {
+    if (((PalBinocucomScreen*)&g_binocucomScreen)->state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         SnapCameraZoom(g_camera, zoom);
         g_camera->zoomGoal = zoomY;
     }

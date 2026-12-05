@@ -2,7 +2,7 @@
 #include "pal_screen_element.h"
 // PAL's DrawMessageElement: the copied caption's text with a slide-in offset while it announces
 // (0x974); when it does not, a translucent backdrop box first. D_eu_00275E98 is PAL's
-// g_typedTextCaptionBox, D_eu_00274868 its g_mapScreenList and D_eu_0027939C its D_0027240C; the
+// g_binocucomScreen, D_eu_00274868 its g_mapScreenList and D_eu_0027939C its D_0027240C; the
 // screen is PAL's 512 lines high and the layout has a fourth word (func_eu_001374E0).
 struct PalMessageLayout;
 void SetTextLayoutVerticalPlacement(PalMessageLayout* out, s32 v);
@@ -10,7 +10,7 @@ void SetTextLayoutVerticalPlacement(PalMessageLayout* out, s32 v);
 struct PalMessageLayout : PalLayoutBuilder {
     void SetVerticalPlacement(s32 v) { SetTextLayoutVerticalPlacement(this, v); }
 };
-extern PalCaptionBox D_eu_00275E98;
+extern PalBinocucomScreen D_eu_00275E98;
 extern PalWarpPageList D_eu_00274868;
 extern f32 D_eu_0027939C;
 extern u8 D_eu_00263590[];
@@ -29,7 +29,7 @@ void DrawMessageElement(PalCopiedTextCaption* self)
     if (self->text[0] == 0) {
         return;
     }
-    // Hidden under an open typed-text caption box
+    // Hidden under the Binocucom's view (states 1 and 2)
     if (D_eu_00275E98.mode != 0) {
         if ((u32)(D_eu_00275E98.state - 1) < 2) {
             return;

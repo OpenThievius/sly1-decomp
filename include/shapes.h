@@ -62,7 +62,7 @@ struct __attribute__((packed)) U64P {
     u64 v;                  // 0x00
 };
 
-// A colour, one byte per channel (g_defaultModelColor, g_arcTickColorFrom, g_arcTickColorTo and the views of them).
+// A colour, one byte per channel (g_defaultModelColor, g_binocucomBlue, g_binocucomDarkBlue and the views of them).
 struct Rgba4 {
     u8 r;                   // 0x00
     u8 g;                   // 0x01

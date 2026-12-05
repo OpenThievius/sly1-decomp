@@ -81,7 +81,7 @@
 #include "functions/pickup.h"
 #include "functions/state_walker.h"
 #include "functions/symmetric_solve.h"
-#include "functions/text_panel.h"
+#include "functions/binocucom.h"
 #include "functions/texture_upload.h"
 #include "functions/zone_collider.h"
 #include "functions/switched_collider.h"
@@ -104,9 +104,9 @@ typedef void (*Fn_Table)();
 typedef void (*ObjFn)(void* self);
 typedef void (*ObjPtrFn)(void* self, void* value);
 
-// The caption box as SetStepSequenceState clears its child (CaptionBox::child, +0x324): an unaligned
+// The Binocucom screen as SetStepSequenceState clears its sequence (BinocucomScreen::sequence, +0x324): an unaligned
 // store (swl/swr), so a packed view.
-struct __attribute__((packed)) CaptionBoxPacked { u8 pad0[0x324]; void* child; };
+struct __attribute__((packed)) BinocucomScreenPacked { u8 pad0[0x324]; void* sequence; };
 
 // An item's link in a list (ObjectList::offset bytes into it): the next and the previous item.
 struct ListLink { void* next; void* prev; };
@@ -124,7 +124,7 @@ struct SequenceMessage {
     s8* text;
     s32 speakerId;          // 0x18: type 3: the id of the stored speaker that talks
     s32 animationId;        // 0x1C: type 3: an animation (type 2) to play on the speaker, -1 for its own
-    s32 subjectId;          // 0x20: type 3: the text panel's subject, -1 for none
+    s32 subjectId;          // 0x20: type 3: the Binocucom screen's subject, -1 for none
     s32 anchorId;           // 0x24: type 3: the camera's anchor object, -1 for the sequence's default
 };
 
@@ -983,8 +983,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         break;
     // 4: closing its caption.
     case 4:
-        ((CaptionBoxPacked*)&g_typedTextCaptionBox)->child = 0;
-        SetTextPanelState(&g_typedTextCaptionBox, 0);
+        ((BinocucomScreenPacked*)&g_binocucomScreen)->sequence = 0;
+        SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_OFF);
         break;
     }
     // Set up the new one.
@@ -1009,7 +1009,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             PushStackValue(&g_camera->targetController, 4);
             PushCameraController(g_camera, 6, &g_camera->targetController, 0, 0);
             AcquirePadSelectFlag(g_currentWorld);
-            SetTextPanelSubject(&g_typedTextCaptionBox, 0);
+            SetBinocucomSubject(&g_binocucomScreen, 0);
             if (self->dimsVolume != 0) {
                 f32 factor = 0.6f;
                 SetVolumeChannelFactor(9, 0, factor);
@@ -1157,7 +1157,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
 //  3: a caption step. Picks which stored speaker the id in the message names and fades that
 //     speaker's arc in and the other out; finds an animation (type 2 by id, wait 0x10, or else
 //     type 1 id 0x54A of the speaker) and starts it on the speaker as a player (animationPlayer) with a
-//     record callback; if the message has text, sets it in the typed-text caption box, coloured
+//     record callback; if the message has text, sets it in the Binocucom screen, coloured
 //     with the speaker's colour (grey 0x80808080 if none), with a typing speed of (length + 10)
 //     over the duration (the animation's length or the message's time; 15 chars/s if no duration)
 //     (wait 0x20); sets the panel's value percent if given (wait 0x40); sets a time deadline
@@ -1245,11 +1245,11 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         caption = msg->text;
         if (caption && *caption) {
-            g_typedTextCaptionBox.vt->setText(&g_typedTextCaptionBox, (const char*)caption);
+            g_binocucomScreen.vt->setText(&g_binocucomScreen, (const char*)caption);
             if (speaker) {
-                *(Rgba4*)&g_typedTextCaptionBox.highlight = speaker->colorBytes;
+                *(Rgba4*)&g_binocucomScreen.textColor = speaker->colorBytes;
             } else {
-                g_typedTextCaptionBox.highlight = 0x80808080;
+                g_binocucomScreen.textColor = 0x80808080;
             }
             if (self->animationPlayer) {
                 if (msg->animationId == -1) {
@@ -1261,16 +1261,16 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
                 duration = msg->f8.f;
             }
             if (0.0f < duration) {
-                CaptionBox* captionBox = &g_typedTextCaptionBox;
+                BinocucomScreen* captionBox = &g_binocucomScreen;
                 captionBox->charsPerSecond = (f32)(GetStringLength((const char*)msg->text) + 10) / duration;
             } else {
-                CaptionBox* captionBox = &g_typedTextCaptionBox;
+                BinocucomScreen* captionBox = &g_binocucomScreen;
                 captionBox->charsPerSecond = 15.0f;
             }
             self->waitFlags |= 0x20;
         }
         if (msg->f4.f >= 0.0f) {
-            SetTextPanelValuePercent(&g_typedTextCaptionBox, msg->f4.f + 1.0f);
+            SetBinocucomTargetZoomPercent(&g_binocucomScreen, msg->f4.f + 1.0f);
             self->waitFlags |= 0x40;
         }
         if (msg->f8.f >= 0.0f) {
@@ -1279,7 +1279,7 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         }
         if (msg->subjectId != -1) {
             BaseObject* subject = FindFirstObjectById(self->world, 0x104, msg->subjectId, self->root ? self->root : self);
-            SetTextPanelSubject(&g_typedTextCaptionBox, subject);
+            SetBinocucomSubject(&g_binocucomScreen, subject);
         }
         if (msg->anchorId != -1) {
             g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, msg->anchorId, 0);
@@ -1349,15 +1349,15 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (self->animationPlayer == 0) flags &= 0xFFFFFFEF;
     }
     if (flags & 0x20) {
-        if (IsTextPanelTextTyped(&g_typedTextCaptionBox) != 0) flags &= 0xFFFFFFDF;
+        if (IsBinocucomTextTyped(&g_binocucomScreen) != 0) flags &= 0xFFFFFFDF;
     }
     if (flags & 0x40) {
-        if (g_camera->targetController.zoomFraction == g_typedTextCaptionBox.value) flags &= 0xFFFFFFBF;
+        if (g_camera->targetController.zoomFraction == g_binocucomScreen.targetZoom) flags &= 0xFFFFFFBF;
     }
     if (flags & 0x80) {
         if (self->waitDeadline <= g_gameClock.time) flags &= 0xFFFFFF7F;
     }
-    g_typedTextCaptionBox.buttonGlyph = 0;
+    g_binocucomScreen.buttonGlyph = 0;
     if (flags == 0x100) {
         s32 met;
         PadRecord* pad = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
@@ -1393,7 +1393,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         if (met != 0) {
             flags = 0;
         } else {
-            g_typedTextCaptionBox.buttonGlyph = g_stepWaitButtonGlyphs[k];
+            g_binocucomScreen.buttonGlyph = g_stepWaitButtonGlyphs[k];
         }
     }
     self->waitFlags = flags;
@@ -1458,14 +1458,14 @@ void RunStepSequence(StepSequence* self)
 }
 
 // Shows the text step: through the given host's method if there is one, else by pushing the
-// typed-text caption box on the element stack.
+// Binocucom screen on the element stack.
 void ShowStepSequenceText(StepSequence* sequence, SwitchedCollider* host)
 {
     if (host != 0) {
         host->desc05()->receiveNode(host, sequence);
     } else {
-        g_typedTextCaptionBox.child = sequence;
-        PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+        g_binocucomScreen.sequence = sequence;
+        PushStackElement(&g_elementStack, &g_binocucomScreen);
     }
 }
 

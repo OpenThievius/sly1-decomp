@@ -81,7 +81,7 @@
 #include "functions/screen_element.h"
 #include "functions/sound_system.h"
 #include "functions/state_walker.h"
-#include "functions/text_panel.h"
+#include "functions/binocucom.h"
 #include "functions/warp_menu.h"
 #include "functions/world_contacts.h"
 #include "functions/zone_collider.h"

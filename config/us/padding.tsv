@@ -2,7 +2,7 @@ address	size	align	before
 002492E4	12	16	src/main/value.cpp .rodata
 00249424	4	8	src/main/iop_commands.cpp .rodata
 002499E4	12	16	src/main/placed_object.cpp .rodata
-00249C94	12	16	src/main/text_panel.cpp .rodata
+00249C94	12	16	src/main/binocucom.cpp .rodata
 00249D63	1	4	src/main/world_listed_object.cpp .rodata
 00249D7C	4	8	src/main/ring_buffer.cpp .rodata
 00249E14	4	8	src/main/disc_access.cpp .rodata

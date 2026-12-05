@@ -177,7 +177,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     if (g_player != 0 && g_player->state == PLAYER_STATE_HURT) {
         ok = 0;
     }
-    if (g_typedTextCaptionBox.mode != 0) {
+    if (g_binocucomScreen.mode != 0) {
         ok = 0;
     }
     // L2 and R2 step to the next usable power-up
@@ -189,7 +189,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     switch (g_selectedPowerUp) {
     // Held Triangle runs the game fast; let go, the speed eases back to normal
     case POWER_UP_FAST:
-        if (g_typedTextCaptionBox.state == 3) {
+        if (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->speedUpAmount = 0.0f;
         } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
             self->speedUpAmount = 1.0f;
@@ -203,7 +203,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     case POWER_UP_SLOW:
         if (g_padSelectFlags & 3) {
             self->slowDownHeld = 0;
-        } else if (g_typedTextCaptionBox.state == 3) {
+        } else if (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->slowDownHeld = 0;
         } else if (self->state == PLAYER_STATE_AIR) {
             if (pad->flags & PAD_BUTTON_TRIANGLE) {

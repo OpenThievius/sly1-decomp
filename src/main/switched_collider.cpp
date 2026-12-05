@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The file from 0x1921A8 to 0x193210 (its .data from 0x269BC0, its .bss from 0x604700): the
 // switched collider (class 0x05), the list of up to 16 of
-// them and the active one, the typed caption box and step skipping it drives, and the static
+// them and the active one, showing a step sequence on the Binocucom screen, the step skipping it drives, and the static
 // initialiser (ConstructSwitchedColliderDefaults, its _GLOBAL_$I$ ConstructSwitchedColliderDefaultsAtStartup in retail's constructor list). Its
 // .data provably starts at 0x269BC0: the global before it, g_targetVectors, is a
 // list head of 0xC bytes like every other (include/globals.h), so g_followZRamp (f32[3], aligned to
@@ -388,12 +388,13 @@ void GetSwitchedColliderInteractFlags(void*, void*, InteractFlags* out)
     out->keepRunning = 1;
 }
 
-// Stores value in the typed-text caption box and pushes the box on the element stack.
-void ShowTypedTextCaptionBox(SwitchedCollider* self, void* value)
+// Shows a step sequence on the Binocucom screen: stores it as the screen's sequence and pushes
+// the screen on the element stack.
+void ShowSequenceOnBinocucomScreen(SwitchedCollider* self, void* value)
 {
-    CaptionBox* block = &g_typedTextCaptionBox;
-    ((PtrP*)&block->child)->v = value;
-    PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
+    BinocucomScreen* block = &g_binocucomScreen;
+    ((PtrP*)&block->sequence)->v = value;
+    PushStackElement(&g_elementStack, &g_binocucomScreen);
 }
 
 // Skip handling for step sequences: unless a camera controller is on top, a press of the buttons
