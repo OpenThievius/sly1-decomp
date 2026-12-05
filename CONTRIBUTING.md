@@ -20,6 +20,7 @@ people and agents equally, and [LEGAL.md](LEGAL.md).
 | Nothing proprietary | Game data, SDK files and toolchain files stay out of the repository, issues, pull requests and chats. That includes what a tool produced from your own disc. Use words to describe what you see. `tests/check_repository.py` has to pass. |
 | CC0 1.0 | Contributing dedicates your work to the public domain under CC0 1.0 ([LICENSE](LICENSE)). Each new source file begins with `SPDX-License-Identifier: CC0-1.0`. |
 | Plain, short docs | Use plain English and short sentences, with lists and tables where useful. If you cut a doc down, every number, path, command, decision and link must remain. |
+| American spelling | Docs, comments, commit messages, tool output and readable names use American English: color, center, gray, initializer, normalize, behavior, license, canceled, labeled. The game's own text and quoted legal text stay as they are. |
 
 ## Commits
 

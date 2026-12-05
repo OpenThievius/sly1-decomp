@@ -109,6 +109,10 @@ No name takes a Hungarian prefix: no `p` for a pointer, `a` for an array, `c` fo
 for flags, `f` for a flag. The original developers wrote their identifiers that way, so a
 Hungarian name here would look like theirs. `tools/names.py check` rejects a prefix of that kind.
 
+Names use American spelling, like the rest of the repository: `Color`, `Center`, `Gray`,
+`Initializer`, `Normalize`, `Neighbor`, `Quantizer`, not `Colour`, `Centre`, `Grey`,
+`Initialiser`, `Normalise`, `Neighbour`, `Quantiser`.
+
 ## Where a name comes from
 
 A name says what the code is seen to do: what a function changes, what a type holds, how a field

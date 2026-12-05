@@ -322,7 +322,10 @@ function linked, prints `MATCH`.
   from `tests/check_repository.py` and in CI). Never weaken it to let a file through.
 - **License.** The whole repository is CC0 1.0 Universal (LICENSE). Every source file carries
   `SPDX-License-Identifier: CC0-1.0` at its top, and the check enforces it.
-- **English** for everything that lands here.
+- **English, in American spelling,** for everything that lands here: docs, comments, commit
+  messages, tool output and readable names (`color`, `center`, `gray`, `initializer`, `normalize`,
+  `behavior`, `license`, `canceled`, `labeled`; docs/NAMING.md). The game's own text and quoted
+  legal text stay as they are.
 - **Do not delete what you did not create**, and do not touch other people's uncommitted work.
 - **The branch is `master`.** Never rewrite its history and never force-push to it.
 
