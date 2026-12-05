@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A face of a collision mesh as the level stream's reader builds it (buffered_stream.cpp: each
 // face's edges, linked by next and link) and as the mesh's plane offsets are written (game_progress.cpp).
 #ifndef MESH_FACE03_H

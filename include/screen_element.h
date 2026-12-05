@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Kind t217d: the static screen elements of the game's on-screen interface (a message line, a
 // timer, a gauge, a caption): 37 objects in .data (D_0026C6C8 ... D_00274118, listed by
 // D_002486B0), each with a 20-slot table of functions (D_00217E30 ... D_00221380).

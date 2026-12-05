@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's DrawPromptElement (US func_001AE220): the element's fields 0x310 further on for its wide
 // text, the layout linked to the record at +0x408 with the alignments one setter later and the
 // extra func_eu_001374E0 call, and the text drawn through PAL's func_eu_0015DCB8 and

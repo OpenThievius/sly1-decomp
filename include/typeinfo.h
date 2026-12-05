@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The C++ runtime's type information, its classes named as retail's type-name strings spell them
 // (docs/NAMING.md). The one file that says `#pragma implementation "typeinfo.h"`
 // (src/lib/type_info.cpp) writes out their inline members, vtables and type information.

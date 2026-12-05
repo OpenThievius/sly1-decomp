@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x7E (descriptor D_002177C0, 0x50 bytes), an object with a point of its own, and the
 // four classes under it: 0x7F (0x80), 0x80 (0x70), 0x81 (0x60) and 0x82 (0x60). Written for
 // this project from what retail's code does (config/us/classes.tsv).

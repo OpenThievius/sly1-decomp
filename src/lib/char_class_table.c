@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The C library's character class table (0x24E878 to 0x24E979): one byte of class bits for the
  * end-of-file value and each of the 256 characters, read from +1 (g_charClassFlags, D_0024E879)
  * by the game's text code (UppercaseString, the text formatter, number parsing). A file with no

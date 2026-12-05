@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x2C (descriptor D_0021CC78, 0x5A0 bytes), an object with collision that looks up a few
 // objects of its world when it is loaded and keeps them (func_00198A88 finds them by id,
 // func_00198B28 lets go of them), and its two subclasses 0x2D (0x5B0) and 0x2E (0x5C0), whose

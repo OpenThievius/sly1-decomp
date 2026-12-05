@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the two arcs' fields are 0x310 later (their screen element is longer), fade at 0x570, the
 // target at 0x580 and the special object at 0x588 (US 0x260, 0x270, 0x278).
 struct Arc_149760_eu {

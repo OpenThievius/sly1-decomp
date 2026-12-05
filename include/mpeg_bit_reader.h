@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The MPEG library's bit reader over a ring buffer (src/lib/mpeg_bit_reader.cpp), which the
 // demultiplexer (src/lib/mpeg_demultiplexer.cpp) reads its streams with. Written for this project
 // from what retail's code does.

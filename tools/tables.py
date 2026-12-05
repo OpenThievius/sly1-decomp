@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Every table of function pointers in a version's data, who installs it, and who uses it.
 
     python3 tools/tables.py            # writes config/us/tables.tsv, members.tsv, installers.tsv, dispatch.tsv

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the caption box D_002701F8 keeps its state at 0x570 (US 0x260) and its text is wide, so the
 // first character is a halfword (US a byte); the announcement flag of D_0026F138 is at 0x974
 // (US 0x464).

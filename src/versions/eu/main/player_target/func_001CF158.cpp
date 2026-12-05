@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: after a failed code checksum the choice is given up when RandomIntInRange(0, 100) is
 // over 20, where US waits for the game clock to pass a random time (RandomFloatInRange).
 s32 RandomIntInRange(s32 lo, s32 hi);

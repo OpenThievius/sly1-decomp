@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x46 (descriptor D_0021DBD8, 0x590 bytes): a collision object with a state of its own
 // (func_0014F110 sets it; slot 17, func_0014F058, runs it), kept in the world's list at +0x1C78.
 // Written for this project from what retail's code does (config/us/classes.tsv).

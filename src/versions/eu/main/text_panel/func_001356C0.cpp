@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: state and timer are at 0x570 and 0x574 (US 0x260), and the packed tail word at 0x974 (US 0x464).
 struct __attribute__((packed)) Tail_1356C0_eu { u8 pad0[0x974]; s32 v; };
 struct Obj_1356C0_eu { u8 pad0[0x570]; s32 state; f32 timer; };

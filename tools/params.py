@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Find declarations whose parameters disagree with the function's C definition.
 
     python3 tools/params.py                         # every function whose declarations disagree

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Copies four words of the source record into self, picks two sets of arguments by the source kind to call func_0011E428 (PAL), and on success calls ResetIopRingSink.
 struct Src_eu_0018ED38 {
     u8 pad00[8];

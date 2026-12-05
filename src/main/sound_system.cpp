@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x1BE1E8 to 0x1C1190 (its .rodata from 0x24D2A8, its .data from 0x274720): the
 // sound system (the staged sound banks and stream voices, the sound levels, the sound records and
 // their listener, attenuation and Doppler, the volume channels, the world's sound entries and the

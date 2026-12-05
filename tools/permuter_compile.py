@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """decomp-permuter's compiler: build one candidate as FUNC's own src/ file would be built.
 
     python3 tools/permuter_compile.py FUNC IN.c -o OUT.o

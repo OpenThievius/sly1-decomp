@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A part of a placed object's model (drawParts, 0x70 bytes each) and its state (partStates, 0x28
 // bytes each), which the object's draw (placed_object.cpp) and the point graph's batch of them
 // (point_graph.cpp) read.

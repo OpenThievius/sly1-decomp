@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: pulls data from the ring buffer into the decoder and reports 0 (wait), 1 (more) or 2 (done).
 struct Buffer_18F890_eu { u8 pad00[0x18]; s32 head; s32 base; s32 tail; s32 fEnd; };
 struct Object_18F890_eu {

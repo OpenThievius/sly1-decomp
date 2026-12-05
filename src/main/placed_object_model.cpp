@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The placed objects' models, 0x162890 to 0x167D68 (its .rodata from 0x24A710, its .data from
 // 0x2623E0): ReadPlacedObjectModel reads a model from the level stream, the strip-mesh and
 // morph-target packet builders, the attachments (start, bind, copy, update, their DMA chain),

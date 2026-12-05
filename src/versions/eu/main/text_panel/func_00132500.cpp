@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Draws the striped banner with its waving colour fringes (PAL).
 struct Obj_eu_132500 {
     u8 pad0[0x570];

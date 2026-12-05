@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Draws a word-wrapped string aligned inside a box, one character at a time through the font's virtual calls.
 struct Entry_eu_15E7E0 { s32 start; f32 width; };
 struct Table_eu_15E7E0 { u8 pad0[0xC]; s32 count; Entry_eu_15E7E0 entries[1]; };

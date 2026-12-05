@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Returns the field at 0xA8 of the object FindEntryById gives, or 0 when it gives none.
 s32 GetEntryFlags(s32 id)
 {

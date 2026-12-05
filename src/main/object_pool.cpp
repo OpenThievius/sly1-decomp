@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The source file from 0x1A7FE8 to 0x1AA268, built whole (config/us/files.tsv): the object pool
 // (class 0x8C, from its init method func_001A7FE8), the agent of class 0x0D, and the set-up,
 // update and drawing of the 37 screen elements (func_001A9C68 ... func_001AA1F0), whose objects

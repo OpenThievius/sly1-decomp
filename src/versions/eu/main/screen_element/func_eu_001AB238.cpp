@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Sets the text of an object: a string that is set is passed to the inner object, otherwise its id is cleared; then the virtual at slot 8 is called.
 extern "C" s32 GetStringLength(const char* s);
 void CopyStringToWide(void* inner, const char* s);

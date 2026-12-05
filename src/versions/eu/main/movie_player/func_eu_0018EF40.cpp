@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: writes up to count bytes of buf into the IOP's ring, block by block; for kind 0x10 it first rearranges the columns and marks the slot of each block in the data.
 struct Obj_eu_18EF40 {
     u8 pad0[4];

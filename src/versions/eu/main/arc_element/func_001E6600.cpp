@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's object has its position at 0x52C, its 69 points at 0x590 and its edges at 0x116C; the
 // radius is 63.152542 and the screen's y maps by 0.5462963 and 1920.
 struct ArcPoints_1E6600_eu {

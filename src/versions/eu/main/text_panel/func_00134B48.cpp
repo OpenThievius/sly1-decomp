@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 #include "object_finder.h"
 // PAL's own definition: a label's name is read into a text reader (0xC0 bytes, func_eu_0015DCB8)
 // and laid out into the panel's line record at 0x408 (func_eu_0015E4A8), whose height (0x410)

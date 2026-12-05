@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: toggles a screen's mode (offsets 0x56C/0x570 in PAL).
 struct Obj_1940E8_eu {
     void** vtbl;

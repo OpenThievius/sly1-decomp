@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A 32-byte key: eight words, of which two (the third and the seventh) identify it. Two keys
 // are the same when they are one, or when both exist and (w[2] ^ w[6]) of each agree: the test
 // func_001600A0 runs over D_00247AF0 and that Key_18F198::Same, Key_1F00F0::Same and

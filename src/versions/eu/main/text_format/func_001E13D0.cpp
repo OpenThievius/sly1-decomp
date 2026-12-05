@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL reads the table byte unsigned (lbu).
 u8 GetDecimalDigit(double self0, s32 a, s32 b)
 {

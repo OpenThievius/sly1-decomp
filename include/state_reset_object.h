@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Role: an object with a three-state value (0, 1, 2) that returns to 0 on a message for its id or when state 2 times out (UpdateItemTimeouts), and keeps its keyed entries while in state 2.
 // Class 0x62 (descriptor D_0021E658, 0x330 bytes), a placed object that watches for one object
 // id. Written for this project from what retail's code does (config/us/classes.tsv).

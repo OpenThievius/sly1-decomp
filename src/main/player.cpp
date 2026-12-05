@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x16F608 to 0x1793C0: the player, class 0x07 (struct Player in
 // include/switched_collider.h), its methods, its state changes and its target choice. Its name
 // is ours, after the class.

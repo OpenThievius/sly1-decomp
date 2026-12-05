@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the same pick as US's, reading the table's byte unsigned.
 Letter_1AEA08 GetCyclingGlyph(void)
 {

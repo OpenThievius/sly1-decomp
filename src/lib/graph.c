@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The graphics library, one object in retail from 0x2018E0 to 0x202768: the reset of the paths
  * to the GS and their wait (assembly: they drive VU0 and VIF1 with macro instructions), the
  * reset of the GS and its parameters, the display and drawing environments and their transfer

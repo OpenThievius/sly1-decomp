@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A property descriptor: one 0x20-byte record of D_002505D8, which func_00109488 fills at
 // startup (src/main/object_host_functions.cpp). ApplyPropertyRecord (func_0011E680) reads a
 // value of the record's type from a stream and stores it in the object at the record's offset,

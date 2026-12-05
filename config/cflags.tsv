@@ -3,9 +3,8 @@
 # builds the game. Flags are one row per file, never per function; `default`
 # applies to every file without a row of its own. A file's row may name its own
 # compiler in a third column: Sony's libraries were built with Sony's
-# 2.9-ee-991111, as OpenRAC builds its SDK objects, and the math library with its
-# Linux build 2.9-ee-991111-01, as OpenRAC's rac1-decomp builds those objects
-# (docs/TOOLCHAIN.md).
+# 2.9-ee-991111, and the math library, the compiler's runtime and the C
+# library's C files with its Linux build 2.9-ee-991111-01 (docs/TOOLCHAIN.md).
 compiler	2.95.3
 default	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/main/world_listed_object.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30

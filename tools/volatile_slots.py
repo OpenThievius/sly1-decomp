@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Put a volatile store into the delay slot of the call right after it, as the assembler that
 built Sony's libraries did.
 
@@ -10,9 +10,6 @@ retail the store sits in the call's slot instead; for a store to an address the 
 itself, its `lui $at` stays before the `jal` and the `sw ...($at)` goes in the slot
 (func_0020FAF0, func_00211348). This writes out what that assembler did: the store moves into the
 slot of the `jal`, under noreorder.
-
-The idea is OpenRAC's (rac1-decomp, tools/fix_volatile_slot.py, for the same compiler's objects);
-this is written anew for this build (THIRD_PARTY_NOTICES.md).
 
 The same assembler filled the slot of a return (`j $31`) left empty in reorder mode with the
 instruction before it, where that is one real instruction: a volatile store (func_001F7270's

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x67 (descriptor D_00221020, 0x570 bytes), a placed object: a warp page, a screen of
 // eleven entries with a cursor moved between them (MoveWarpCursor) and a mode that opens,
 // shows and closes it (SetWarpPageMode). Written for this project from what retail's code does

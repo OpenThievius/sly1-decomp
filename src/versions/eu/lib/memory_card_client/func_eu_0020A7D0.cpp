@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: starts the library on first use, then tells whether the byte after the first is 'T'.
 extern char D_eu_00284650[];
 char* ReadRomVersion(void);

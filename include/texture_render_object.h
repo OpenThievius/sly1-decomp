@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Role: renders its model parts into a texture: BuildTexturePackets makes the DMA packets that set the texture as the render target and the ones that draw its edge quads, and QueuePlacedObjectDraw sends the parts between them.
 // Class 0x61 (descriptor D_0021E588, 0x2F0 bytes), a placed object (under 0x02) that keeps one
 // pointer after the common block; its slot 0 (func_00152E28) only runs the common

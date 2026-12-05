@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: each entry of the table is 0xAC bytes, not 0x2C, with its two fields 0x80 further on.
 
 s32 ComputeCompletionPercent(GameProgress* progress)

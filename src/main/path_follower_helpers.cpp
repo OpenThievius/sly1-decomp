@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // From 0x1D8E40 to 0x1D9AC8: five of class 0x19's helpers (the wheels' particles, the laps, the
 // entry markers and the sound), called from UpdatePathFollower and ControlPathFollower in
 // world.cpp but func_001D9338, which func_001D9488 and func_00195958 call. Built at

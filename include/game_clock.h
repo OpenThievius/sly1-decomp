@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The game clock at D_00261858 (.data): 59 declarations read it as a float array. Written for
 // this project from what retail's code does (globals.tsv): func_00142F10 runs it (the tick
 // count at 0x18, the accumulators), func_00143030 and func_001430B8 read parts of it, and the

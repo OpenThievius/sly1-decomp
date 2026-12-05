@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x88 (descriptor D_00219868, 0x54 bytes), a direct child of the root class 0x01 and
 // no class under it: a graph of states (docs/DISC.md). Written for this project from what
 // retail's code does (config/us/classes.tsv). Its own methods are func_001B5F50 (slot 10,

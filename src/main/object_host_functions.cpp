@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // 0x1000C8 to 0x112698 (.rodata from 0x248D80, .data from 0x2505D8): the script host functions
 // on objects (each a tag 0x21 function taking its object, the argument count and the arguments)
 // and FillObjectPropertyTable (func_00109488), which fills the property records of D_002505D8,

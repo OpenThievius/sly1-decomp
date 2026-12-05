@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // BYTES 265/300 (88.3%), checked 2026-11-01
 // NEAR (only in PAL): python3 tools/check.py nonmatching/eu/DrawScreenElementText.cpp DrawScreenElementText --unit src/main/object_pool.cpp
 // Still differs: Rect record from owner fields, virtual call, font scale, buffer builders; matches except self/record-pointer s1/s2 swap (retail self in s2) and load order of f544/f548 vs lui.

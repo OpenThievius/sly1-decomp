@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A sound playing in the world (PlayingSound), as the sound system, the colliders and the
 // surface-contact effects share it.
 #ifndef PLAYING_SOUND_H

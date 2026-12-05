@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: draws a menu box with its title (laid out into the owner's line table), its items and a separator line.
 // PAL's layout record is 0x20 bytes (its setters differ): its own type, not TextBoxLayout.
 struct Out_eu_194F80 { u8 b[0x20]; };

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The kernel library's request thread, its own object from 0x1F7020 to 0x1F7270, built whole
 // (config/us/files.tsv): the thread func_001F7020, which waits on the semaphore D_00625B70 and
 // carries out the requests of the ring D_00625B78 (the system calls 0x33, 0x2B and 0x37 on

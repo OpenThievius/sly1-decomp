@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: count is at 0x570 and the slots start at 0x574, 0x570 apart (US 0x260, 0x264, 0x260).
 typedef void (*VFn1_14AD70)(void* self);
 void UpdateScreenElementSlide(void* self);

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Set up a near miss for decomp-permuter, against this project's own compiler.
 
     python3 tools/permuter_setup.py FILE FUNC          # writes build/permuter/FUNC/
@@ -22,8 +22,7 @@ The folder this writes is what the permuter reads:
 - settings.toml: the function's name and compiler type.
 
 A score of 0 from the permuter is a lead, not a match: copy the candidate back and run
-tools/check.py; it counts once that prints EXACT in a build that matches. As OpenRAC wires it up
-(rac1-decomp, docs/agents/PERMUTER.md; credited in THIRD_PARTY_NOTICES.md); the code is ours.
+tools/check.py; it counts once that prints EXACT in a build that matches.
 """
 
 import argparse

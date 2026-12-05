@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // What a message carries to class 0x05's slot 13 (func_00192230, c05.h) and its overrides
 // (func_0017AB58, func_00181D28, func_001DFB08, func_001E5CE8): three words, built on the
 // senders' stacks. Written for this project from what retail's code does (g2027).

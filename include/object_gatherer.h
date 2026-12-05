@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x41 (descriptor D_0021D3B8, 0x670 bytes), an object with collision that gathers the
 // objects of ids 0x269..0x287 around it when it is loaded (func_0019B0A0) and keeps a record
 // for one of them (func_00159478) at 0x5F8. Written for this project from what retail's code

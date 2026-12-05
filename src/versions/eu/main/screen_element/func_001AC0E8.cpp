@@ -1,6 +1,6 @@
 
 struct PacketWriter;
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: draws a gauge box (dark frame, a bar fading from red to grey), then one glyph over it that shakes while the timer runs.
 
 struct Rgba_eu_1ACEE0 { u8 c[4]; };

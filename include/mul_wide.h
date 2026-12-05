@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* A 32 by 32 bit unsigned multiply giving both halves of the product, as the toolchain's
  * runtime computed it: one multu, its halves read from lo and hi. Written for this project.
  * The runtime's 64-bit divide helpers (__divdi3 and its kind, compiled from C) multiply with an

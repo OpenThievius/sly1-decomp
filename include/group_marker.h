@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The 18 rows of 0x80 bytes at D_0026AC30 (group_marker.cpp defines them): a function, a word
 // and the rest, which func_0019D4B0 and func_0019DF48 fill and call.
 // Written for this project from what retail's code does (globals.tsv). The label runs 0x900

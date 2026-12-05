@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the object's fields are at 0x518 to 0x570 (US 0x208 to 0x260); the alignment flags are
 // (0, 1) and PAL's third flag (func_eu_001374E0) is cleared; the layout's alignment words are at
 // +0x18 and +0x1C (CaptionLayout's VERSION_EU word); the default title is text 0xAC

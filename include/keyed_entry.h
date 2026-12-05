@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // An entry of the table D_00247AF0 (global_tables.cpp defines its 46 entries): a key, an id, a name
 // and flags. func_001600A0 returns the entry whose key is the same as its argument's (stride
 // 0x2C, 46 entries: it stops at D_00247AF0 + 0x7E8), func_00160110 the one with an id,

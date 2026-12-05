@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the caption box's child sits at 0x5B0 (not 0x324).
 // The player's words by offset, as player.cpp wrote them before its fields were named.
 #define PS(T, o) (*(T*)((u8*)self + (o)))

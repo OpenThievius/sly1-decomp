@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: with a state 0 at 0x560 it calls func_eu_001AB2B0; with a state 0 to 3 it runs func_eu_001E3100 and, if that holds, sets 0x570 and calls slot 16 of the object.
 typedef void (*Method_eu_1AD668)(void* self, s32 c);
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the four global pointer slots are 0x310 further in (0x574, 0x578 instead of 0x264, 0x268).
 void HandlePathFollowerActivation(PathFollower* self, void* v)
 {

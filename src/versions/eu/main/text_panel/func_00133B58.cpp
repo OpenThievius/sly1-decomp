@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: phase at 0x598, and the 512-line screen: other y scale and offset, other line positions.
 struct Self_133B58_eu
 {

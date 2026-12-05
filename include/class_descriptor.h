@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A class descriptor (tools/classes.py, config/us/classes.tsv): the parent's descriptor, the class
 // id, its flags, the size of its objects, then its N method slots, each its own method, one it
 // inherits, or zero. The descriptors are in src/main/class_descriptors.cpp; D_00247448

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x182C18 to 0x184D78: the methods of class 0x01, the root of every object class
 // (include/base_object.h), with its callbacks, properties and script events, then the cone
 // volume and its fitting helpers. Its name is ours, after the class.

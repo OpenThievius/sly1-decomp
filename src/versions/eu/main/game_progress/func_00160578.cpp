@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL picks the object from a table of 32-byte entries indexed by a global, not a fixed one.
 extern u8 D_eu_00249050[];
 extern s32 D_eu_00263710;

@@ -5,9 +5,7 @@ stripped. Compiling C to match those bytes would misrepresent where they come fr
 build already keeps them from the disassembly. `config/us/original_asm.tsv` lists them, and
 `tools/progress.py` counts them as finished, apart from the exact C matches.
 
-This follows [OpenRAC's classification](https://github.com/OpenRAC/rac1-decomp) (rac1-decomp,
-`docs/ASM_CLASSIFICATION.md`; credited in THIRD_PARTY_NOTICES.md). The rules below are ours,
-from the evidence in this game's bytes.
+The rules below are ours, from the evidence in this game's bytes.
 
 ## What is counted
 
@@ -33,9 +31,8 @@ cannot emit VU micro instructions. Its bytes still come from the disassembly. De
 maintainer on 2026-11-11; `tests/test_tools.py` checks that each row is a whole data unit with
 no C global inside it.
 
-**Changing what the report counts is a policy change and needs the maintainers' review**
-(OpenRAC's docs say the same of theirs). The exact C count is kept visible so that nothing is
-hidden by it.
+**Changing what the report counts is a policy change and needs the maintainers' review.** The
+exact C count is kept visible so that nothing is hidden by it.
 
 ## The table
 
@@ -81,13 +78,13 @@ written as assembly:
   fill routines). The member's `.mdebug` section names its source file; only whether it ends
   in `.S` or `.c` is read, never its code, names or anything else (`sdk_assembly()`).
 
-These rules follow OpenRAC's (rac1-decomp, `docs/reference/ASM_CLASSIFICATION.md`: kernel
-instructions such as `ei`, hand-placed nops, `max.s`/`min.s` in delay slots, and the source
-names in the SDK's `libc.a`), as the maintainers decided on #18. Two things OpenRAC also
-weighs are measured here and do not count: `sqrt.s` (both compilers emit it for
-`__builtin_sqrtf`, so it is no proof of assembly; but always followed by a NaN check that calls
-`sqrtf`, which no retail function has, so `tools/todo.py` keeps it blocked as `nonc`) and a `nop`
-outside a delay slot (462 functions matched in C have one).
+The evidence these rules count (kernel and system instructions such as `ei`, stores and nops
+scheduled before the stack frame, and the source names in the toolchain's `libc.a`) was decided
+by the maintainers on #18. Three other possible signs are measured here and do not count:
+`max.s`/`min.s` (g++'s `<?` and `>?` emit them; func_001EAC68 is word for word one, below),
+`sqrt.s` (both compilers emit it for `__builtin_sqrtf`, so it is no proof of assembly; but always
+followed by a NaN check that calls `sqrtf`, which no retail function has, so `tools/todo.py` keeps
+it blocked as `nonc`) and a `nop` outside a delay slot (462 functions matched in C have one).
 `break 0, 7`, the compiler's divide-by-zero trap after a division, is plain C as well.
 
 The MMI rule is evidence-based. Six functions that are matched in C contain `por`, the

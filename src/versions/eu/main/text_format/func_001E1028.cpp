@@ -1,6 +1,6 @@
 
 struct FormatSpec;
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL reads the format character as an unsigned byte (lbu where US has lb)
 struct Fmt_1E1028_eu {
     s32 f0;

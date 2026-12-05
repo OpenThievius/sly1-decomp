@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Kind t219c: the records of class 0x1E's list (EffectOwner::list558) -- the effects a part with
 // collision shows: a spark, a flash, a ring that follows a body. Written for this project from
 // what retail's code does (config/us/tables.tsv, src/main/class_descriptors.cpp, effect.cpp).

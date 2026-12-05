@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Records of the placed-object model code (attachments, framed objects, strips, quad helpers).
 #ifndef PLACED_MODEL_PARTS_H
 #define PLACED_MODEL_PARTS_H

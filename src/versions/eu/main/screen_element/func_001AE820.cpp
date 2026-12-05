@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 extern f32 D_eu_0027939C;
 // PAL lays the object out 0x310 bytes later from f208 on, calls one more setter
 // (func_eu_001374E0), reads a PAL-only float, has a 0xC0 buffer, passes a fourth argument to func_0015DB28 and uses its own func_eu_0015E7E0.

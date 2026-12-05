@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's gate: true when nothing blocks the action (other field offsets than US).
 struct Obj_eu_1E9970 {
     u8 pad[0x560];

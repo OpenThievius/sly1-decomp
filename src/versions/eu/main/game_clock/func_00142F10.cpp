@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL runs at 50 Hz: the frame step is clamped to 1/50 to 1/25 of a second.
 void AdvanceGameClock(GameClock* self)
 {

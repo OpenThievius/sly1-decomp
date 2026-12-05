@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* SPDX-License-Identifier: CC0-1.0 */
 /* The two system calls the C library's signals make for a state record, its own object in
  * retail after the signals: send a signal to a process, keeping the error number the call
  * left in the record, and the process's id. C, built by the Linux cc1 of 2.9-ee-991111

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The 0x20-byte slots func_001BE728 (sound_system.cpp) takes as the first parameter: the six at
 // D_00262890, the one at D_00262950 (selection_menus.cpp, func_0016B300) and the one at D_0026A118.
 // Written for this project from what retail's code does (build/swarm/st3/groups.tsv, g1915). The

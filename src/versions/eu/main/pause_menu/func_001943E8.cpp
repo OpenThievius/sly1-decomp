@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: self/hud fields 0x310 further on, camera clamps 438..874 and 15..129 at PAL-only floats, per-language text ids (157..161) through func_eu_001DDAB0, and a text-scan in menu 20
 struct Self_1943E8_eu {
     u8 pad0[0x560];

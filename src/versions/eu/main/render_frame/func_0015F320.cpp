@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the blit covers a 256-line field where US's covers 224: the two SCISSOR heights, the
 // sprite's Y coordinates and its texture's V differ.
 

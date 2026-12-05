@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Calls PAL-only SetupScreenElementText, replaces f4 with the result of the callback at +0xC of the object at f4 + 0x4C (given f4 + f8 and 0.9, 0.9), sets f518, and when func_0015C188(2) is set stores func_0015C1C0(2) through the pointer at f520 (= D_002743F0).
 void SetupScreenElementText(void* self);
 s32 IsFontLoaded(s32 k);

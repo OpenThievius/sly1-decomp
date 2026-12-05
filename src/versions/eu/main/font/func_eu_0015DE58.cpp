@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Dispatches on the mode field: 0 and 1 call one of two functions with the object, otherwise 0.
 struct Mode_eu_15DE58 { s32 mode; void* obj; };
 extern "C" s32 GetStringLength(const char* s);

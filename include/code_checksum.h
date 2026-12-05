@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x6B (descriptor D_002213D0, 0x6E0 bytes), an object that checks the game's own code
 // with a CRC-32: func_0012B6B8 builds the table and sets the range to check, func_0012B760
 // folds up to 64 words of the range into the sum each time it runs. Written for this project

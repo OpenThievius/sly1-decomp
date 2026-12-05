@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: shifts a block of values in its object (mode-dependent copy, then the tail words move down by one word).
 struct __attribute__((packed)) W_eu_15DDA0 { s32 v; };
 struct Obj_eu_15DDA0 {

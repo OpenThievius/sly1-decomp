@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Sets up an object's fields from four arguments, points its vtable at D_eu_0024CA50, runs RewindTextReader and returns the object.
 extern u8 D_eu_0024CA50[];
 void RewindTextReader(TextReader* self);

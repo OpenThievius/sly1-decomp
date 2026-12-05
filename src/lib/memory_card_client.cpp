@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The memory card library's client, the whole object, 0x2093F0-0x20A190 (config/us/files.tsv):
 // the binding to the IOP's memory card server and its version checks (func_002093F0), the calls
 // that each send one request to the server through the SIF remote call (func_001F8290) and record

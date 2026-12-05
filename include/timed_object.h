@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x30 (descriptor D_0021AC38, 0x5D0 bytes), a collidable object with a small state machine
 // (a state at +0x558, the time it was entered at +0x55C, a descriptor hook that picks the next
 // state), and the three classes under it: 0x31 (D_0021AD80, 0xB10 bytes: a group of child

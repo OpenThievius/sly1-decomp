@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the caption box D_002701F8 keeps its palette at 0x5AC (US 0x320), and the screen is 234.3
 // rows high where US has 246.4 (the unprojection's vertical scale).
 struct Cap_eu_1E5938 { u8 pad[0x5AC]; s32 palette; };

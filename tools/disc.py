@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Read files out of a PlayStation 2 disc image, with the standard library only.
 
 Handles plain ISO 9660 images (2048-byte sectors) and raw CD images

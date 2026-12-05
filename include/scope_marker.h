@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // An object of a class whose destructor emits no code. Written for this project.
 // Some of retail's frames hold one unread slot of 1 to 4 bytes right after the function's
 // aggregate locals and before its address-taken scalars and spills. An object of a class with a

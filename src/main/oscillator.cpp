@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The source file from 0x1F2758 to 0x1F59C4, built whole (config/us/files.tsv): it starts where
 // warp_menu.cpp's _GLOBAL_$I$ ends and ends where the libraries begin (config/us/layout.tsv).
 // Its .rodata is the two jump tables of its assembly at 0x24E840 and 0x24E860; it has no .data

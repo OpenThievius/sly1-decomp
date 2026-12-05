@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Explain where a near miss's registers differ from retail's, from the compiler's own dumps.
 
     python3 tools/regalloc.py FILE.cpp FUNC [--version eu] [--keep DIR]

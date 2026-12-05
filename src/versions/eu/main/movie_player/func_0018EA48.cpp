@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: sets a second field to -1, blocks at 0x30/0x50 and ResetIopRingSink at 0x70
 struct Obj_18EA48_eu { s32 flag; s32 f4; u8 pad0[0x30 - 8]; };
 void ResetIopRingSink(void* self);

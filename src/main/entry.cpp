@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The first object of the game's code, from 0x100000 to 0x1000C8, built whole
 // (config/us/files.tsv): the program's entry (func_00100008: it clears .bss from D_0027B300,
 // sets up the main thread and the heap through two system calls, runs func_001F9EA8 and

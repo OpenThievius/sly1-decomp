@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Runs the sub-object's update with 1.25 twice, stores the result in the object, and sets the pointer at 0x520 when the test passes.
 extern u8 D_eu_0027DB20[];
 

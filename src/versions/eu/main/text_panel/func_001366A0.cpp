@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's own definition: the panel's fields sit later (state 0x570, frame 0x520, colour 0x580, glyph
 // 0x584, bands 0x5A4); its text is 16-bit (a reader of 0xC0 bytes, func_eu_0015DCB8, and PAL's copy
 // and append, func_eu_001E3050, func_eu_001E3178); the line breaks are a record of their own (0x408,

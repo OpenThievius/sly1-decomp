@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A client of a service on the IOP, reached through the remote calls of src/lib/remote_call.cpp:
 // BindRemoteService binds it to a service id and CallRemoteService sends its requests. Each
 // library keeps one for every service it uses (the disc, pad, memory card, file and module

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: same flow with a stop flag after the device test
 void PlayMovie(MoviePlayer* self, IdentityKey* key)
 {

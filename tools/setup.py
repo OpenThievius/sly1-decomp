@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """Find your disc images and put each version's boot executable in baserom/.
 
     python3 tools/setup.py                    # every image in baserom/

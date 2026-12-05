@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A float's bits as an integer, a double's two words, and back, for the math library
 // (src/libm/). Written for this project. Retail's math library did this through macros of
 // this do/while(0) form: GCC 2.9-ee takes each one for a loop, which puts the next label on

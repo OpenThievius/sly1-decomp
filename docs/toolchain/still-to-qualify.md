@@ -23,9 +23,7 @@
    well (the other two sit among `sd`-saving functions and were rewritten).
    config/cflags.tsv names 2.9-ee-991111 in the third column of every
    `src/lib` file's row, and tools/compile.py runs that release's
-   `cc1plus.exe`. This is how OpenRAC builds its SDK objects (rac1-decomp,
-   `docs/reference/TOOLCHAIN.md`: Sony's 2.9-ee for the `ee29` objects).
-   Unlike OpenRAC, which builds libgcc from GCC's own sources, nothing here
+   `cc1plus.exe`. Nothing here
    comes from GCC's sources: the runtime's functions (the double-precision
    float support among them) are decompiled from retail like the rest
    (LEGAL.md).
@@ -55,7 +53,7 @@
    2.95.2, 2.9-ee-991111) with any of its assemblers (`ee/bin/as.exe`,
    `bin/ee-as.exe`, `ee/bin/ps2eeas.exe`) gives that, whatever the scheduling
    flags. Sony's own build `2.9-ee-991111-01` does: its compiler writes
-   `nop; nop; div.s` itself. It comes in the archive OpenRAC uses for its
+   `nop; nop; div.s` itself. It comes in the archive of the
    DTL-S13010 assembler (decompme/compilers `ee-gcc2.9-991111-01-dtls13010.tar.gz`,
    SHA-256 `3ab52a7ea962100f2a7df3e04d3e7a758aad669eb365251682e769b755d9d586`;
    kept in the toolchain folder, never committed), as 32-bit Linux programs
@@ -65,9 +63,7 @@
    against 1,016 bytes with 2.9-ee-991111; `-O2` is the right level
    (`-O1` or no scheduling is far worse).
 
-   **The math library builds with it** (2026-11-02), as OpenRAC's
-   rac1-decomp builds the objects Sony built with 2.9-ee-991111-01 (its
-   `Makefile.sn` and `config/core_text.objects`). The library is
+   **The math library builds with it** (2026-11-02). The library is
    0x204F68–0x2093F0 (PAL 0x2062A8–0x20A8B8): from the first function that
    pads `div.s` to the last one only the library calls, func_002093C0;
    func_002093F0 after it is called from game code. config/us/layout.tsv
@@ -83,7 +79,7 @@
    leaves `src/libm/` out and takes the library from the disassembly: the
    image still matches, with fewer functions from C, and it says so.
    `tools/check.py` falls back to the Windows 2.9-ee-991111 for these files,
-   as rac1-decomp does, which cannot match a `div.s` function.
+   which cannot match a `div.s` function.
    `python3 tools/toolchain.py` reports which is found. The three math functions matched before this
    (func_00205318, func_00205578, func_00208FE8) are EXACT with both builds,
    in US and PAL. The first pass with it (2026-11-02) matched six more,
@@ -152,7 +148,7 @@ adds a NaN check and a call to `sqrtf` that retail never has. `-ffast-math` give
 it, where retail never does either: retail's `sqrt.s` behaves as an inline-assembly helper,
 fixed in place, with an early-clobbered result. include/fpu.h is that helper, `Fpu::Sqrt`, the
 one inline assembly AGENTS.md allows; with it, under the files' own flags, the functions match
-(func_001EDDB0 first). OpenRAC's RAC3 keeps a `sqrt.s` helper for the same reason.
+(func_001EDDB0 first).
 
 **The toolchain's runtime is C (2026-11-06).** Retail's 64-bit divide and remainder helpers
 (func_001FAE38, func_001FB790, func_001FBE00, func_001FC3D0) are word for word the members of

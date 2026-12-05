@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's own definition: draws a rectangle outline, or the visible rows of a list, with PAL's object layout.
 void GetArcVisibleRange(void* self, s32* first, s32* second);
 struct Elem_1E62A8 { f32 f0; f32 f4; f32 f8; f32 fC; u8 pad10[0x1C]; };

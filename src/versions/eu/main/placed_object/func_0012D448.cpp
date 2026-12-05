@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL reads the state byte unsigned (lbu).
 struct Obj_12D448_eu {
     u8 pad0[0x24];

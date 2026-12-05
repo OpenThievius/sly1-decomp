@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The flag table at D_00261420 (.data, 0x430 bytes over two labels, g_flagTable): flags objects
 // take an index of (TakeFlagTableIndex) and set, clear and test (SetFlagTableBit,
 // ClearFlagTableBit, TestFlagTableBit), with a snapshot SaveFlagTableSnapshot takes and

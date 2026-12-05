@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The consumer's view of a StreamReader (stream_reader.h), the first parameter of PumpStreamReader
 // (func_00130070) and ConsumeStreamBytes (func_001300D8, placed_object.cpp): its source kind and the three
 // fields that say which bytes are ready. func_0018F890 (movie_player.cpp) reads one. Written for this project

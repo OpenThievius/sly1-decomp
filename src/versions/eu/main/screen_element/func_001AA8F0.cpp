@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: state, f254 and p258 sit 784 (0x310) bytes further on than in US.
 typedef void (*VFn_1AA8F0)(void* self, s32 flag);
 

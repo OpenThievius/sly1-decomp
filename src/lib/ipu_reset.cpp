@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The IPU library's initialisation, from 0x211B40 to 0x211DE0, built whole (config/us/files.tsv):
 // the start of the transfer to the IPU (func_00211B40, a copy of src/lib/ipu_transfer.cpp's
 // func_00211838 for channel 4, so a helper each file has of its own) and the reset of the IPU

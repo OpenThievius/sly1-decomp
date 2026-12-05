@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The item column, 0x14ABD0 to 0x14B0C0 (no .rodata, .data or .bss of its own): a screen
 // element (its method table D_00218720) that stacks four items, their set-up, update, slide,
 // draw, resize and clear, and PostItemColumnEntry. Its edges are not proved by retail, only by

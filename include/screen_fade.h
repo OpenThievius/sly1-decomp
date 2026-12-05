@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The 0x40-byte record at D_00275F80 (.data) and the 0x14-byte request it holds twice.
 // Written for this project from what retail's code does (build/swarm/st3/groups.tsv, g3602
 // and g3641).

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the bank's fields are 0x28C later (state at 0x5B4, count at 0x5E0, entries at 0x5E8).
 struct SlotBank_135E78_eu {
     u8 pad0[0x5B4];

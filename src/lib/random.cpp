@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The C library's pseudo-random numbers, their own object from 0x1F66F8 to 0x1F6738
 // (config/us/files.tsv): the seed setter and the generator, word for word a member of the
 // toolchain's libc.a built from a .c source. The seed lives at +0x58 of the record

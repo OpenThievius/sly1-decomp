@@ -1,7 +1,7 @@
 # How matching work runs
 
 The whole procedure, for people and AI agents alike. AGENTS.md has the rules; this page has the
-steps. It follows rac2-decomp's (OpenRAC), the sister project of the same maintainers.
+steps.
 
 ## The parts
 
@@ -57,7 +57,7 @@ function:
 2. Write a C++ file with the declarations it needs and the function, named as in the disassembly:
 
    ```cpp
-   // SPDX-License-Identifier: AGPL-3.0-or-later
+   // SPDX-License-Identifier: CC0-1.0
    #include "common.h"
 
    struct IntList { s32 count; s32 items[1]; };

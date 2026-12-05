@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The text reader func_0015DB28(reader, text, font) sets up (font.cpp): the text, the
 // cursor in it, the current font and the default one, an inline font (Font, font.h) the
 // text's font codes change, and four colours (0xFF808080 at set-up). func_0015DBE0 reads

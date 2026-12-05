@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Upper-cases a zero-terminated string in place, for the characters the table flags with bit 2.
 extern u8 D_eu_0024FB49[];
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // A file of data only, after src/main/class_descriptors.cpp in the link (.rodata 0x2215A0 to
 // 0x244F40): the property registry. For each class, by class id, the list of its properties
 // (id, then the descriptor of D_002505D8 that FillObjectPropertyTable, func_00109488, fills at

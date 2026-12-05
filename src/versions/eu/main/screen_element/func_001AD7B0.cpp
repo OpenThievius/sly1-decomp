@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Draws a pulsing centred text label (scale follows a sine of the clock) at an offset from the owner's position.
 struct Font_eu_1AE500 { u8 pad0[8]; s32 units; u8 pad1[0x3C]; f32 scale; };
 struct Obj_eu_1AE500 { u8 pad0[0x52C]; f32 f52C; f32 f530; u8 pad1[0x544 - 0x534]; f32 f544; f32 f548; };

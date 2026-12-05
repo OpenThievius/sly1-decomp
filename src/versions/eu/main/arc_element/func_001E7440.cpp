@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the two fields are at 0x570 and 0x574 (US 0x260, 0x264).
 struct Obj_E7440_eu { u8 pad[0x570]; s32 f570; f32 f574; };
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the object's font and scroll position sit 0x28C later (0x59C, 0x5A0); each compass point is
 // a text id, read into a text reader (0xC0 bytes, func_eu_0015DD18) that is measured
 // (SumTextWidth) and drawn (func_eu_0015E7E0); the layout has a fourth word to clear

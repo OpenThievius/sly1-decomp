@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The query func_00177838 (player.cpp) takes as its first parameter: what it holds, a result
 // and a kind. Its callers build it on their stacks (func_00198760 within a 0x40-byte local).
 // Written for this project from what retail's code does (build/swarm/st3/groups.tsv, g2011).

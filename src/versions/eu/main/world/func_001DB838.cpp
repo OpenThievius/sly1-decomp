@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's reset of the game state when the flag is set.
 void ResetWorldSubsystems(s32 a0)
 {

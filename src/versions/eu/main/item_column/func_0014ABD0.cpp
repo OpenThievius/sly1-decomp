@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: PalItemEntry is the column and its entries in one, as the US layout's two types differ in size; the first entry is 0x574 in and the entries are 0x570 apart (US 0x264 and 0x260).
 struct PalItemEntry {
     void* link;

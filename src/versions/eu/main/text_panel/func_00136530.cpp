@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: 16-bit flag, fields at 0x578/0x57C, a 0xC0-byte buffer and a fourth argument (0) to the setup call.
 struct Obj_136530_eu {
     u8 pad0[4];

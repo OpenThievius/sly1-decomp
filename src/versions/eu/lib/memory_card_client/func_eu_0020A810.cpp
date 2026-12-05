@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: a field of the system configuration word, or for a console whose ROM version is a tool's the byte D_eu_0028464C.
 extern u8 D_eu_0028464C;
 s32 IsRomVersionRegionT(void);

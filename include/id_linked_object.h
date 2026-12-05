@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x66 (descriptor D_00220F50, 0x340 bytes), a placed object (class 0x02) that follows
 // another object it names by id. Written for this project from what retail's code does
 // (config/us/classes.tsv).

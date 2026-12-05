@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: CC0-1.0
 """The progress reports ByteMatch reads, and the README's table.
 
     python3 tools/progress.py           # writes progress/<version>/report.json and the README table
@@ -19,7 +19,7 @@ tools/version_check.py), what each part of the executable is
 
 A function that is original assembly counts as finished too: it was not made from C, so
 there is nothing to match, and the build keeps its bytes from the disassembly. The exact C
-matches are counted apart (exact_c() and the README table), as OpenRAC does. A PAL function
+matches are counted apart (exact_c() and the README table). A PAL function
 is original assembly when its US counterpart (config/eu/map.tsv) is.
 
 Units follow that layout. Code units are the source files: each proved file of

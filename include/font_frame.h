@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The font upload frame, glyph and string layout records.
 #ifndef FONT_FRAME_H
 #define FONT_FRAME_H

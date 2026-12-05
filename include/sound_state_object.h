@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x44 (descriptor D_0021D978, 0x570 bytes), a direct child of class 0x03: a state
 // (0x550) with a sound (0x560). Written for this project from what retail's code does
 // (config/us/classes.tsv); one struct. Its descriptor

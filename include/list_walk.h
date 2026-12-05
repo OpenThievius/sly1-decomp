@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The helpers that begin, step and scope a list walk (list_iter.h's frame), as the game's files
 // write them: a walk's first step, its next element, and the walk as an object whose
 // constructor pushes the frame and whose destructor pops it.

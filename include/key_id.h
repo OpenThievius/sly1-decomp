@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Two words func_0018D410 clears (func_001F5C0C, 8 bytes), and which func_0012FD78 and
 // func_001373B0 take as their second parameter: the identity of an IdentityKey (identity_key.h),
 // words 0 ^ 5 and 1 ^ 7 of it (Pair_18CC20::Set and Pair_18F198::Set inline the filling).

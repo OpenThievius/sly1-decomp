@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The world-listed objects, 0x139B70 to 0x13B4C0 (its .rodata from 0x249D64, its .data from
 // 0x261314): the two alpha state packets (BuildAlphaStatePacket, InitAlphaStatePackets), the
 // owned records and the class 0x4D objects on the world's lists, their look, particles and

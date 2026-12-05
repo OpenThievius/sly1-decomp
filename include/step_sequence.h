@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x65 (descriptor D_0021A490, 0x340 bytes), a placed object (under 0x02) that runs a
 // list of steps (docs/DISC.md, "Events"): func_00150528 loads the common block, then the step
 // list (func_00150570 reads the count and the steps into 0x2DC and 0x2E0). A small state

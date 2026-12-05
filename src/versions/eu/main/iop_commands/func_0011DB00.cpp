@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the three debug messages are only printed while a global (US 0x25C3B8) is zero
 extern s32 D_0025C3B8;
 

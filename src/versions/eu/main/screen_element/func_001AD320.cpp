@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Only in PAL: when the flag is 0, clears the state at 0x570 (or 0x974 when that is already clear), then runs func_001AA998.
 struct Obj_eu_1AE068 {
     u8 pad0[0x570];

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // The file from 0x18B580 to 0x18D410: the background job (include/background_job.h) and the
 // memory card (include/memory_card.h): its states, its save files and the calls to the card.
 // Its name is ours, after the card.

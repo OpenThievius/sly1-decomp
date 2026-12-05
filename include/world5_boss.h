@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Class 0x4A (descriptor D_002206F8, 0x620 bytes), a gauge mode object: an object with collision
 // that switches between modes (SetWorld5BossMode sets the mode, takes or gives up the
 // world's gauge object and starts the handle it keeps for modes 0 and 1), shows or hides the

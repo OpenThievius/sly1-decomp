@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // Appends the second zero-terminated u16 string to the first (strcat) and returns the first.
 s32 GetWideStringLength(u16* p);
 void CopyMemory(void* dst, void* src, u32 size);

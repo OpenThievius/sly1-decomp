@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // BYTES 318/352 (90.3%), checked 2026-11-01
 // Still differs: Lays out the object with float constants inlined as literals and u32 for the 0x80000000 arg; only the prologue ordering of li a1,6 / li a2,7 against the float spills differs (10 lines).
 // Lays out the eight-part object at D_eu_00263590 from the scaled field at 0x54C, through the func_00161xxx helpers.

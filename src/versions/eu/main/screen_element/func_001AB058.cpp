@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL's per-frame step of a sliding UI object: moves the position toward its target, fires the callback on arrival, refreshes the text and its placement.
 extern f32 D_eu_00262B60;
 

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: CC0-1.0
 // PAL: the panel's open flag and state sit 0x310 later (0x56C, 0x570); the gauge's top and the
 // label row are 24.19 less and the screen is PAL's 512 lines high (the screen y scale); the layout
 // has a fourth word (0x1C, func_eu_001374E0), and the words US writes at 0x14 and 0x18 are at 0x18
