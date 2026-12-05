@@ -72,11 +72,11 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 struct CountedNotice;
 struct PathFollower;
 
-typedef void (*LaunchFn)(void* unused, void* obj);
+typedef void (*LaunchFn)(void* walker, void* player);
 
 struct HitRequest;
 
-void LaunchPlayerFromModeWalker(void* unused, void* obj_);
+void LaunchPlayerFromModeWalker(void* walker, void* player);
 
 struct AnimRecord;
 
@@ -147,8 +147,8 @@ void StartModeWalkerObject(ModeWalker* self)
     ResolveObjectLinks(self, 0xA, g_modeWalkerLinks);
     self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 0);
     AddMatrixAttachment(self->followPart, 5, (Attachment**)&self->followAttachment);
-    self->followAttachment->mode0 = 9;
-    self->followAttachment->mode1 = 9;
+    self->followAttachment->positionMode = 9;
+    self->followAttachment->rotationMode = 9;
     self->followPart->desc02()->chooseActiveAttachments(self->followPart);
     TransformPointBetweenFrames(0, self->aimPart, &self->followPart->worldPos, &self->followOffset);
     SetModeWalkerMode(self, 1);
@@ -404,35 +404,35 @@ void FinishModeWalker(ModeWalker* self)
     SetModeWalkerMode(self, 1);
 }
 
-// Throws the player (obj) from the walker's frame: works out a jump velocity from a fixed point
+// Throws the player from the walker's frame: works out a jump velocity from a fixed point
 // and gives it to the player, turns the player's heading to face against that velocity, and sets
 // the player to state 4 with argument 0x2B.
-void LaunchPlayerFromModeWalker(void* unused, void* obj_)
+void LaunchPlayerFromModeWalker(void* walker, void* playerObject)
 {
-    Player* obj = (Player*)obj_;
-    Vec4 first;
-    Vec4 second;
+    Player* player = (Player*)playerObject;
+    Vec4 launchPoint;
+    Vec4 velocity;
 
-    TransformPointBetweenFrames((PlacedObject*)unused, 0, &g_modeWalkerLaunchPoint, &first);
-    ComputeColliderJumpVelocity(obj, (f32*)&first, (f32*)&second, g_modeWalkerLaunchApexHeight);
-    obj->desc02()->setVelocity(obj, &second);
-    f32 r = ArctangentOfRatio(second.y, second.x);
-    obj->heading = WrapAngle(r + 3.1415927f);
-    TurnColliderTowardHeading(obj);
-    SetPlayerState(obj, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
+    TransformPointBetweenFrames((PlacedObject*)walker, 0, &g_modeWalkerLaunchPoint, &launchPoint);
+    ComputeColliderJumpVelocity(player, (f32*)&launchPoint, (f32*)&velocity, g_modeWalkerLaunchApexHeight);
+    player->desc02()->setVelocity(player, &velocity);
+    f32 r = ArctangentOfRatio(velocity.y, velocity.x);
+    player->heading = WrapAngle(r + 3.1415927f);
+    TurnColliderTowardHeading(player);
+    SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 
 // The walker is hit (slot 76): refused when its slot 75 says so; starts the colour pulse while
 // Sly has a lucky charm (HasLuckyCharm) and records the time. Without a charm it hands the player a
 // knockback whose callback launches him from the walker; then it tells its listeners of the hit.
-s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* arg)
+s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* request)
 {
     HitRequestOrNotice loc;
     s32 r;
-    Player* g;
-    Player* gp;
+    Player* player;
+    Player* receiver;
 
-    if (self->desc05()->isImmuneToHit(self, arg->kind)) {
+    if (self->desc05()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
     if (HasLuckyCharm()) {
@@ -441,8 +441,8 @@ s32 ApplyHitToModeWalker(ModeWalker* self, HitRequest* arg)
     self->pulseStartTime = g_gameTime;
     r = HasLuckyCharm();
     if (r == 0) {
-        g = g_player;
-        if (g != 0) {
+        player = g_player;
+        if (player != 0) {
             goto then_block;
         }
     }
@@ -457,13 +457,13 @@ then_block:
     ActivateSwitchedCollider((void*)g_player);
     SetModeWalkerMode(self, 3);
     InitHitRequest(&loc.request, HIT_KIND_KNOCKBACK, self);
-    gp = g_player;
-    gp = g_player;
+    receiver = g_player;
+    receiver = g_player;
     loc.request.onHit = (void (*)(void*, void*))LaunchPlayerFromModeWalker;
-    (void)gp->desc05()->applyHit(gp, &loc.request);
+    (void)receiver->desc05()->applyHit(receiver, &loc.request);
 tail:
     loc.notice.receiver = self;
-    loc.notice.source = arg->source;
+    loc.notice.source = request->source;
     self->desc->sendNotification(self, 0x17, &loc.notice);
     return 1;
 }

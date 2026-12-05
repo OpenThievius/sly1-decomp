@@ -4,7 +4,7 @@
 // PAL: the caption box's fields are later (state at 0x570, blockA at 0x5BC, countA at 0x5DC,
 // count at 0x5E0, the markers at 0x5E4); the code is US's.
 
-void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* a2, void* a3, s32 limit, s32 a5, f32 range)
+void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* readPosition, void* effectParams, s32 limit, s32 effectObject, f32 range)
 {
     PanelEntry entries[0x80];
     void* objs[0x80];
@@ -16,7 +16,7 @@ void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* a2, void* a
     for (; i < n; i++) {
         e = &entries[i];
         e->obj = objs[i];
-        ((void (*)(void*, PanelEntryPosition*, f32*))a2)(e->obj, &e->v, &e->radius);
+        ((void (*)(void*, PanelEntryPosition*, f32*))readPosition)(e->obj, &e->v, &e->radius);
         e->key = Vu0::Distance(e->v, *(PanelEntryPosition*)g_camera->position) - e->radius;
     }
     HeapSortRecords(entries, n, 0x20, (s32 (*)(void*, void*))(kind == 0x2E ? CompareEntriesFlaggedLast : CompareEntriesByAttachedKey));
@@ -42,8 +42,8 @@ void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* a2, void* a
             f32 yaw = ArctangentOfRatio(d.y, d.x);
             u128 v = Vu0::Q(d);
             f32 rise = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(v, v))));
-            yaw = WrapAngle(yaw - g_camera->ctl460.g08);
-            f32 pitch = WrapAngle(rise - g_camera->ctl460.pitch);
+            yaw = WrapAngle(yaw - g_camera->targetController.yaw);
+            f32 pitch = WrapAngle(rise - g_camera->targetController.pitch);
             if (g_camera->zoom * (g_camera->aspectScale * 0.45f) < yaw) {
                 self->blockA[0] = 1;
             } else if (yaw < g_camera->zoom * (g_camera->aspectScale * -0.45f)) {
@@ -74,8 +74,8 @@ void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* a2, void* a
             if (fx != 0) {
                 mayStart = 0;
                 (*(void (**)(void*, PanelEntryPosition*, s32, f32))*(void**)fx)(fx, &e->v, 0, 1.0f);
-                *(s32*)((u8*)fx + 0x20) = a5;
-                *(void**)((u8*)fx + 0x130) = a3;
+                *(s32*)((u8*)fx + 0x20) = effectObject;
+                *(void**)((u8*)fx + 0x130) = effectParams;
                 *(void**)((u8*)fx + 0x134) = e->obj;
                 SetEffectPhase((Effect*)fx, 0);
                 *(f32*)&self->countA = g_gameClock.time;

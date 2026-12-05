@@ -49,31 +49,31 @@ void WaitForBackgroundJob(BackgroundJob* job);
 s32 IsBackgroundJobRunning(BackgroundJob* p);
 s32 ClassifyMemoryCardCallResult(s32 value);
 s32 ClassifyMemoryCardSyncResult(s32 value);
-s32 MapMemoryCardErrorCode(s32 a, s32 b);
+s32 MapMemoryCardErrorCode(s32 call, s32 result);
 s32 SyncMemoryCardResult(s32 noWait, s32 call, s32* out);
 s32 FinishMemoryCardCall(s32 value, s32 call, s32* out);
-void InitMemoryCard(MemoryCard* self, s32 a, s32 b);
+void InitMemoryCard(MemoryCard* self, s32 port, s32 slot);
 s32 CompareMemoryCardEntryTimes(void* lhs, void* rhs);
 void SetMemoryCardState(MemoryCard* self, s32 value);
 void SetMemoryCardDisplayMode(MemoryCard* self, s32 value);
 s32 LoadMemoryCardSaveSlots(void* self);
 s32 SaveGameToMemoryCardSlot(MemoryCard* self);
-s32 ListMemoryCardDirectory(void* a, u8* b, s32 c, u8* d, s32* e);
-s32 CheckMemoryCardFileExists(void* a0, void* a1, void* a2);
-s32 WriteMemoryCardSaveHeader(void* owner, void* a1, void* a2);
+s32 ListMemoryCardDirectory(void* owner, u8* path, s32 maxCount, u8* infos, s32* count);
+s32 CheckMemoryCardFileExists(void* owner, void* path, void* infoOut);
+s32 WriteMemoryCardSaveHeader(void* owner, void* path, void* infoOut);
 s32 WriteMemoryCardIcon(void* self, const char* dir);
 s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* key, const char* name);
-s32 ReadMemoryCardSlotFile(void* a0, void* a1, GameProgress* out, void* info);
+s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* info);
 s32 WriteMemoryCardSlotFile(void* owner, void* name, void* state);
-s32 WriteMemoryCardSlot(void* a0, void* a1, void* a2, void* a3);
+s32 WriteMemoryCardSlot(void* owner, void* path, void* infoOut, void* a3);
 s32 PollMemoryCard(MemoryCard* o);
-s32 GetMemoryCardFreeBytes(void* a0, s32* a1);
+s32 GetMemoryCardFreeBytes(void* owner, s32* path);
 s32 FormatMemoryCard(void* p);
 s32 CreateMemoryCardDirectory(void* p, void* value);
 s32 OpenMemoryCardFile(void* p, const char* name, s32 mode, s32* fd);
-s32 CloseMemoryCardFile(void* unused, s32 fd);
-s32 ReadMemoryCardFile(void* unused, s32 fd, void* buf, s32 size, s32* got);
-s32 WriteMemoryCardFile(void* unused, s32 fd, const void* data, s32 n, s32* got);
+s32 CloseMemoryCardFile(void* owner, s32 fd);
+s32 ReadMemoryCardFile(void* owner, s32 fd, void* buf, s32 size, s32* got);
+s32 WriteMemoryCardFile(void* owner, s32 fd, const void* data, s32 n, s32* got);
 s32 CreateMemoryCardFile(void* self, void* code, void* data, s32 version);
 
 // Starts the card client, the background job and the global memory card object (port 0, slot 0).
@@ -152,19 +152,19 @@ s32 IsBackgroundJobRunning(BackgroundJob* p)
 // and the name at 0x20 (ListMemoryCardDirectory reads 0x480 bytes of them).
 struct CardDirEntry {
     u8 pad0[1];
-    u8 b1;
-    u8 b2;
-    u8 b3;
-    u8 b4;
-    u8 b5;
-    u16 h6;
+    u8 createdSecond;
+    u8 createdMinute;
+    u8 createdHour;
+    u8 createdDay;
+    u8 createdMonth;
+    u16 createdYear;
     u8 pad3[1];
-    u8 b9;
-    u8 bA;
-    u8 bB;
-    u8 bC;
-    u8 bD;
-    u16 hE;
+    u8 modifiedSecond;
+    u8 modifiedMinute;
+    u8 modifiedHour;
+    u8 modifiedDay;
+    u8 modifiedMonth;
+    u16 modifiedYear;
     s32 size;
     u16 attributes;
     u8 pad2[0x20 - 0x16];
@@ -199,47 +199,47 @@ struct CardFileInfo {
 
 // Converts a card directory entry into the game's file info record: the name and size, the
 // attribute bits moved to the game's flag bits, and the creation and modification times.
-void ConvertMemoryCardDirEntry(CardDirEntry* s, CardFileInfo* d)
+void ConvertMemoryCardDirEntry(CardDirEntry* entry, CardFileInfo* info)
 {
-    FillMemory(d, 0, 0x5C);
-    CopyString(d, (const char*)s->sub20);
-    d->size = s->size;
-    if (s->attributes & 0x1) {
-        d->flags |= 0x1;
+    FillMemory(info, 0, 0x5C);
+    CopyString(info, (const char*)entry->sub20);
+    info->size = entry->size;
+    if (entry->attributes & 0x1) {
+        info->flags |= 0x1;
     }
-    if (s->attributes & 0x2) {
-        d->flags |= 0x2;
+    if (entry->attributes & 0x2) {
+        info->flags |= 0x2;
     }
-    if (s->attributes & 0x4) {
-        d->flags |= 0x4;
+    if (entry->attributes & 0x4) {
+        info->flags |= 0x4;
     }
-    if (s->attributes & 0x8) {
-        d->flags |= 0x8;
+    if (entry->attributes & 0x8) {
+        info->flags |= 0x8;
     }
-    if (s->attributes & 0x20) {
-        d->flags |= 0x10;
+    if (entry->attributes & 0x20) {
+        info->flags |= 0x10;
     }
-    if (s->attributes & 0x80) {
-        d->flags |= 0x20;
+    if (entry->attributes & 0x80) {
+        info->flags |= 0x20;
     }
-    if (s->attributes & 0x800) {
-        d->flags |= 0x40;
+    if (entry->attributes & 0x800) {
+        info->flags |= 0x40;
     }
-    if (s->attributes & 0x1000) {
-        d->flags |= 0x80;
+    if (entry->attributes & 0x1000) {
+        info->flags |= 0x80;
     }
-    d->createdMonth = s->b5;
-    d->createdDay = s->b4;
-    d->createdYear = s->h6;
-    d->createdHour = s->b3;
-    d->createdMinute = s->b2;
-    d->createdSecond = s->b1;
-    d->modifiedMonth = s->bD;
-    d->modifiedDay = s->bC;
-    d->modifiedYear = s->hE;
-    d->modifiedHour = s->bB;
-    d->modifiedMinute = s->bA;
-    d->modifiedSecond = s->b9;
+    info->createdMonth = entry->createdMonth;
+    info->createdDay = entry->createdDay;
+    info->createdYear = entry->createdYear;
+    info->createdHour = entry->createdHour;
+    info->createdMinute = entry->createdMinute;
+    info->createdSecond = entry->createdSecond;
+    info->modifiedMonth = entry->modifiedMonth;
+    info->modifiedDay = entry->modifiedDay;
+    info->modifiedYear = entry->modifiedYear;
+    info->modifiedHour = entry->modifiedHour;
+    info->modifiedMinute = entry->modifiedMinute;
+    info->modifiedSecond = entry->modifiedSecond;
 }
 
 // Maps a card call's immediate result to a code: 0 to 29 (pending, to be waited for), positive to
@@ -251,8 +251,9 @@ s32 ClassifyMemoryCardCallResult(s32 value)
     return 31;
 }
 
-// Two words a card call gives back (SyncCardRequest's command and result, a handle and a count).
-struct CardCallResult { s32 a; s32 b; };
+// Two words a card call gives back: SyncCardRequest's command and result, or a file's handle and
+// the count written (CreateMemoryCardFile).
+struct CardCallResult { s32 id; s32 value; };
 
 // Maps a sync call's raw result to a code: 0 to 32, 1 to 33, -1 to 34, anything else 31.
 s32 ClassifyMemoryCardSyncResult(s32 value)
@@ -267,148 +268,148 @@ s32 ClassifyMemoryCardSyncResult(s32 value)
 
 struct ErrorCodeTail
 {
-    static s32 Get(s32 b, s32 v, s32 lim)
+    static s32 Get(s32 result, s32 code, s32 limit)
     {
-        s32 r = v;
-        if (b >= lim) r = 31;
+        s32 r = code;
+        if (result >= limit) r = 31;
         return r;
     }
 };
 
-// Turns the result b of a memory card library call into the game's own error code, by which call a
+// Turns the result of a memory card library call into the game's own error code, by which call
 // it was (1 to 21): 0 or a non-negative result is success (0), a few results (-2, -3, -4, -5 and
 // others) have codes of their own per call, and the remaining negative ones go through
 // ErrorCodeTail. Unknown calls give 31.
-s32 MapMemoryCardErrorCode(s32 a, s32 b)
+s32 MapMemoryCardErrorCode(s32 call, s32 result)
 {
     s32 r;
-    switch (a) {
+    switch (call) {
     case 1:
-        switch (b) {
+        switch (result) {
         case 0: return 0;
         case -1: return 9;
         case -2: return 10;
         case -5: return 11;
         }
-        return ErrorCodeTail::Get(b, 11, -9);
+        return ErrorCodeTail::Get(result, 11, -9);
     case 2:
-        switch (b) {
+        switch (result) {
         case -2: return 12;
         case -3: return 1;
         case -4: return 13;
         case -5: return 6;
         case -7: return 25;
         }
-        if (b >= 0) return 0;
-        return ErrorCodeTail::Get(b, 11, -9);
+        if (result >= 0) return 0;
+        return ErrorCodeTail::Get(result, 11, -9);
     case 3:
-        switch (b) {
+        switch (result) {
         case 0: return 0;
         case -2: return 12;
         case -4: return 16;
         }
-        return ErrorCodeTail::Get(b, 11, -9);
+        return ErrorCodeTail::Get(result, 11, -9);
     case 4:
-        switch (b) {
+        switch (result) {
         case -2: return 12;
         case -4: return 16;
         }
-        if (b >= 0) return 0;
-        return ErrorCodeTail::Get(b, 11, -9);
+        if (result >= 0) return 0;
+        return ErrorCodeTail::Get(result, 11, -9);
     case 5:
-        switch (b) {
+        switch (result) {
         case -2: return 12;
         case -4: return 16;
         case -5: return 17;
         }
-        if (b >= 0) return 0;
-        return ErrorCodeTail::Get(b, 11, -9);
+        if (result >= 0) return 0;
+        return ErrorCodeTail::Get(result, 11, -9);
     case 6:
-        switch (b) {
+        switch (result) {
         case -2: return 12;
         case -3: return 1;
         case -4: return 16;
         case -5: return 18;
         case -8: return 26;
         }
-        if (b >= 0) return 0;
-        return ErrorCodeTail::Get(b, 11, -9);
+        if (result >= 0) return 0;
+        return ErrorCodeTail::Get(result, 11, -9);
     case 10:
-        switch (b) {
+        switch (result) {
         case 0: return 0;
         case -2: return 12;
         case -4: return 16;
         }
-        return ErrorCodeTail::Get(b, 11, -9);
+        return ErrorCodeTail::Get(result, 11, -9);
     case 11:
-        switch (b) {
+        switch (result) {
         case 0: return 0;
         case -2: return 12;
         case -3: return 1;
         case -4: return 24;
         }
-        return ErrorCodeTail::Get(b, 11, -9);
+        return ErrorCodeTail::Get(result, 11, -9);
     case 12:
-        switch (b) {
+        switch (result) {
         case 0: return 0;
         case -2: return 12;
         case -4: return 21;
         }
-        return ErrorCodeTail::Get(b, 11, -9);
+        return ErrorCodeTail::Get(result, 11, -9);
     case 13:
-        switch (b) {
+        switch (result) {
         case -2: return 12;
         case -4: return 21;
         }
-        if (b >= 0) return 0;
-        return ErrorCodeTail::Get(b, 11, -9);
+        if (result >= 0) return 0;
+        return ErrorCodeTail::Get(result, 11, -9);
     case 14:
-        switch (b) {
+        switch (result) {
         case 0: return 0;
         case -2: return 12;
         case -4: return 22;
         }
-        return ErrorCodeTail::Get(b, 11, -9);
+        return ErrorCodeTail::Get(result, 11, -9);
     case 15:
-        switch (b) {
+        switch (result) {
         case 0: return 0;
         case -2: return 12;
         case -4: return 14;
         case -5: return 19;
         case -6: return 23;
         }
-        return ErrorCodeTail::Get(b, 11, -9);
+        return ErrorCodeTail::Get(result, 11, -9);
     case 16:
         r = 0;
-        if (b != 0) return ErrorCodeTail::Get(b, 4, 0);
+        if (result != 0) return ErrorCodeTail::Get(result, 4, 0);
         break;
     case 17:
         r = 0;
-        if (b != 0) return ErrorCodeTail::Get(b, 5, 0);
+        if (result != 0) return ErrorCodeTail::Get(result, 5, 0);
         break;
     case 18:
-        switch (b) {
+        switch (result) {
         case -2: return 12;
         }
-        if (b >= 0) return 0;
-        return ErrorCodeTail::Get(b, 11, -9);
+        if (result >= 0) return 0;
+        return ErrorCodeTail::Get(result, 11, -9);
     case 19:
-        switch (b) {
+        switch (result) {
         case 0: return 0;
         case -2: return 12;
         case -4: return 22;
         }
-        return ErrorCodeTail::Get(b, 11, -9);
+        return ErrorCodeTail::Get(result, 11, -9);
     case 20:
-        switch (b) {
+        switch (result) {
         case 0: return 0;
         case -403: return 35;
         }
         return 31;
     case 21:
-        if (b >= 0) return 0;
-        if ((u32)(b + 100) < 100) return 31;
-        return ErrorCodeTail::Get(b, 30, -99);
+        if (result >= 0) return 0;
+        if ((u32)(result + 100) < 100) return 31;
+        return ErrorCodeTail::Get(result, 30, -99);
     default:
         r = 31;
         break;
@@ -420,13 +421,13 @@ s32 MapMemoryCardErrorCode(s32 a, s32 b)
 // result 0x21 is mapped to a code by MapMemoryCardErrorCode for the call number.
 s32 SyncMemoryCardResult(s32 noWait, s32 call, s32* out)
 {
-    CardCallResult t;
-    s32 r = ClassifyMemoryCardSyncResult(SyncCardRequest(noWait, &t.a, &t.b));
+    CardCallResult callResult;
+    s32 r = ClassifyMemoryCardSyncResult(SyncCardRequest(noWait, &callResult.id, &callResult.value));
     if (out) {
-        *out = t.b;
+        *out = callResult.value;
     }
     if (r == 0x21) {
-        r = MapMemoryCardErrorCode(call, t.b);
+        r = MapMemoryCardErrorCode(call, callResult.value);
     }
     return r;
 }
@@ -443,16 +444,16 @@ s32 FinishMemoryCardCall(s32 value, s32 call, s32* out)
 
 // Clears a card object (0x4F50 bytes), sets state -1, target state 0, display mode 0 and its port
 // and slot.
-void InitMemoryCard(MemoryCard* self, s32 a, s32 b)
+void InitMemoryCard(MemoryCard* self, s32 port, s32 slot)
 {
     FillMemory(self, 0, 0x4F50);
     self->state = -1;
     self->targetState = 0;
     SetMemoryCardDisplayMode(self, 0);
-    self->port = a;
-    self->slot = b;
-    self->i4F48 = 0;
-    self->i4F44 = 0;
+    self->port = port;
+    self->slot = slot;
+    self->newestSlotBits = 0;
+    self->saveSlotBits = 0;
 }
 
 // The memory card object's per-frame update: while no background job runs it moves to the target
@@ -470,7 +471,7 @@ void UpdateMemoryCard(MemoryCard* self)
     }
     if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
     if (self->displayMode == 1 && g_gameClock.elapsed - self->stateTime >= 0.3f) {
-        if (self->i4F44 != 0) {
+        if (self->saveSlotBits != 0) {
             if (self->state != 5) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_REMOVED);
         } else if (g_pauseMenuElement.open != 0 && g_pauseMenuElement.want[0] == 0x11) {
             if (self->state != 5) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE);
@@ -485,33 +486,33 @@ void UpdateMemoryCard(MemoryCard* self)
     }
 }
 
-// Compares two directory entries by their time stamps: the u16 at 0x54, then the bytes at 0x52,
-// 0x53, 0x56, 0x57 and 0x58 in turn; the first difference is the result.
+// Compares two file info records (CardFileInfo) by their modification times: the year, then the
+// month, day, hour, minute and second in turn; the first difference is the result.
 struct CardEntryTimes {
     u8 pad00[0x52];
-    u8 b52;   // 0x52
-    u8 b53;   // 0x53
-    u16 w54;  // 0x54
-    u8 b56;   // 0x56
-    u8 b57;   // 0x57
-    u8 b58;   // 0x58
+    u8 modifiedMonth;       // 0x52
+    u8 modifiedDay;         // 0x53
+    u16 modifiedYear;       // 0x54
+    u8 modifiedHour;        // 0x56
+    u8 modifiedMinute;      // 0x57
+    u8 modifiedSecond;      // 0x58
 };
 
 s32 CompareMemoryCardEntryTimes(void* lhs, void* rhs)
 {
     CardEntryTimes* l = (CardEntryTimes*)lhs;
     CardEntryTimes* r = (CardEntryTimes*)rhs;
-    s32 difference = l->w54 - r->w54;
+    s32 difference = l->modifiedYear - r->modifiedYear;
     if (difference) return difference;
-    difference = l->b52 - r->b52;
+    difference = l->modifiedMonth - r->modifiedMonth;
     if (difference) return difference;
-    difference = l->b53 - r->b53;
+    difference = l->modifiedDay - r->modifiedDay;
     if (difference) return difference;
-    difference = l->b56 - r->b56;
+    difference = l->modifiedHour - r->modifiedHour;
     if (difference) return difference;
-    difference = l->b57 - r->b57;
+    difference = l->modifiedMinute - r->modifiedMinute;
     if (difference) return difference;
-    return l->b58 - r->b58;
+    return l->modifiedSecond - r->modifiedSecond;
 }
 
 // Changes the memory card object's state (0 to 5): states 0 and 1 start a card poll job, 3 starts
@@ -561,7 +562,7 @@ store:
 void SetMemoryCardDisplayMode(MemoryCard* self, s32 value)
 {
     if (value != self->displayMode) {
-        if (value == 2) self->i4F44 = 0;
+        if (value == 2) self->saveSlotBits = 0;
         self->displayMode = value;
         self->displayModeTime = g_gameClock.elapsed;
     }
@@ -653,25 +654,25 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
 
 // A save file's name ("/%s/%s%d" and the like), built on the stack.
 struct CardFileName {
-    char s[0x50];
+    char path[0x50];
 };
 
 // The background job that reads the save directory and its three slots into the object: with no
 // save directory it asks for state 4 (card full) when under 0xC400 bytes are free and gives 0xE;
 // otherwise it reads each slot file (ReadMemoryCardSlotFile) and raises the target state to 5.
-s32 LoadMemoryCardSaveSlots(void* p)
+s32 LoadMemoryCardSaveSlots(void* card)
 {
-    MemoryCard* self = (MemoryCard*)p;
+    MemoryCard* self = (MemoryCard*)card;
     CardFileName buf;
     s32 r;
     s32 n;
-        s32 local50;
-    s32 local54;
+    s32 entryCount;
+    s32 freeBytes;
 
-    r = FinishMemoryCardCall(ReadCardDirectory(self->port, self->slot, g_saveDirectoryPath, 0, -1, 0), 0xD, &local50);
-    if (local50 <= 0) {
-        GetMemoryCardFreeBytes(self, &local54);
-        if (local54 <= 0xC3FF) {
+    r = FinishMemoryCardCall(ReadCardDirectory(self->port, self->slot, g_saveDirectoryPath, 0, -1, 0), 0xD, &entryCount);
+    if (entryCount <= 0) {
+        GetMemoryCardFreeBytes(self, &freeBytes);
+        if (freeBytes <= 0xC3FF) {
             self->targetState = 4;
         }
         return 0xE;
@@ -722,33 +723,33 @@ s32 SaveGameToMemoryCardSlot(MemoryCard* self)
     return WriteMemoryCardSlotFile(self, &buf, self->saveSlotBytes);
 }
 
-// Writes the save slot whose data i4F4C (pickedSlot) points to: builds the slot's file name from its number (its
+// Writes the save slot whose data pickedSlotBits (pickedSlot) points to: builds the slot's file name from its number (its
 // index in the slot array), then writes it with WriteMemoryCardSlot; 0x2C when no slot is selected.
 s32 WriteSelectedMemoryCardSlot(MemoryCard* self)
 {
     CardFileName buf;
-    s32 f = self->i4F4C;
+    s32 picked = self->pickedSlotBits;
     s32 n;
-    s32 g;
+    s32 slotData;
 
-    if (f == 0) {
+    if (picked == 0) {
         return 0x2C;
     }
-    n = f - 0x30;
+    n = picked - 0x30;
     n = n - (s32)self;
     n = n * 0x26FFD927;
     n = (n >> 2) + 1;
     FormatToString((char*)&buf, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, n);
-    g = self->i4F4C;
-    return WriteMemoryCardSlot(self, &buf, (void*)g, (void*)(g + 0x1A00));
+    slotData = self->pickedSlotBits;
+    return WriteMemoryCardSlot(self, &buf, (void*)slotData, (void*)(slotData + 0x1A00));
 }
 
-// When a save is wanted (i4F44, the save slot), either opens the pause menu's page 0x14 when the save option bit
+// When a save is wanted (saveSlot), either opens the pause menu's page 0x14 when the save option bit
 // 0x100 is not set, or starts SaveGameToMemoryCardSlot as a background job and shows the cycling
 // glyph.
 void StartMemoryCardSave(MemoryCard* self)
 {
-    if (self->i4F44 != 0) {
+    if (self->saveSlotBits != 0) {
         if ((g_saveData->optionFlags & 0x100) == 0) {
             g_pauseMenuElement.stage = -1;
             SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
@@ -761,68 +762,69 @@ void StartMemoryCardSave(MemoryCard* self)
     }
 }
 
-// Lists a card directory: the entries of path b (or, with none, of the previous path, continuing
-// that listing), at most c of them (under 0x13), are converted into d's file info records and their
-// count is stored in *e. Gives 0x25 for too big a count and 0xD for a path over 0x40 characters.
-s32 ListMemoryCardDirectory(void* ctx, u8* b, s32 c, u8* d, s32* e)
+// Lists a card directory: the entries of path (or, with none, of the previous path, continuing
+// that listing), at most maxCount of them (under 0x13), are converted into the file info records at
+// infos and their count is stored in *count. Gives 0x25 for too big a count and 0xD for a path over
+// 0x40 characters.
+s32 ListMemoryCardDirectory(void* owner, u8* path, s32 maxCount, u8* infos, s32* count)
 {
-    MemoryCard* a = (MemoryCard*)ctx;
+    MemoryCard* card = (MemoryCard*)owner;
     s32 flag;
     s32 r;
-    u8* t;
+    u8* info;
     s32 i;
     u8* buf;
-    if (c >= 0x13) {
+    if (maxCount >= 0x13) {
         return 0x25;
     }
-    if (b != 0) {
-        if ((u32)GetStringLength((const char*)b) >= 0x41) {
+    if (path != 0) {
+        if ((u32)GetStringLength((const char*)path) >= 0x41) {
             return 0xD;
         }
-        CopyString(g_cardDirectoryPath, (const char*)b);
+        CopyString(g_cardDirectoryPath, (const char*)path);
         flag = 0;
     } else {
         flag = 1;
-        b = g_cardDirectoryPath;
+        path = g_cardDirectoryPath;
     }
     buf = g_cardDirectoryBuffer;
     FillMemory(buf, 0, 0x480);
-    r = FinishMemoryCardCall(ReadCardDirectory(a->port, a->slot, (const char*)b, flag, c, buf), 0xD, e);
+    r = FinishMemoryCardCall(ReadCardDirectory(card->port, card->slot, (const char*)path, flag, maxCount, buf), 0xD, count);
     if (r != 0) {
         return r;
     }
     i = 0;
-    if (*e > 0) {
-        t = d;
+    if (*count > 0) {
+        info = infos;
         do {
-            ConvertMemoryCardDirEntry((CardDirEntry*)buf, (CardFileInfo*)t);
+            ConvertMemoryCardDirEntry((CardDirEntry*)buf, (CardFileInfo*)info);
             i++;
-            t += 0x5C;
+            info += 0x5C;
             buf += 0x40;
-        } while (i < *e);
+        } while (i < *count);
     }
     return 0;
 }
 
 // Lists the directory for a name: 0 when exactly one entry is found, else 14 (or the listing's
 // error).
-s32 CheckMemoryCardFileExists(void* a0, void* a1, void* a2)
+s32 CheckMemoryCardFileExists(void* owner, void* path, void* infoOut)
 {
-    s32 temp;
-    s32 result = ListMemoryCardDirectory(a0, (u8*)a1, 1, (u8*)a2, &temp);
+    s32 count;
+    s32 result = ListMemoryCardDirectory(owner, (u8*)path, 1, (u8*)infoOut, &count);
     if (result != 0)
         return result;
-    return temp == 1 ? 0 : 14;
+    return count == 1 ? 0 : 14;
 }
 
 LINKER_REMNANT(func_0018C9F8);
 
 struct IconSysMagic {
-    s32 w0;
-    u8 b4;
+    s32 magic;
+    u8 terminator;
 };
 struct IconFileName {
-    u8 b[8];
+    u8 name[8];
 };
 struct IconSysHeader {
     s32 magic;
@@ -889,57 +891,57 @@ extern const char g_iconFileName[8] = "sly.ico";
 extern const char g_pathJoinFormat[8] = "%s/%s";
 extern const char g_iconSysFileName[24] = "icon.sys";
 
-// Writes the save's icon header file (the one named g_iconSysFileName) into directory a1 on the
-// card: a 0x3C4-byte record with the title (a2, converted to character codes, line break at 0x20),
+// Writes the save's icon header file (the one named g_iconSysFileName) into directory dir on the
+// card: a 0x3C4-byte record with the title (title, converted to character codes, line break at 0x20),
 // the background colours, the lights, and the three icon file names.
-s32 WriteMemoryCardSaveHeader(void* owner, void* a1, void* a2)
+s32 WriteMemoryCardSaveHeader(void* owner, void* dir, void* title)
 {
-    IconSysHeader c;
+    IconSysHeader header;
     CardFileName buf;
-    (void)FillMemory(&c, 0, 0x3C4);
-    c.magic = ((IconSysMagic*)&g_iconSysMagic)->w0;
-    c.magicTerminator = ((IconSysMagic*)&g_iconSysMagic)->b4;
-    c.titleBreakOffset = 0x20;
-    c.backgroundAlpha = 0x60;
-    c.backgroundColor0Red = 0;
-    c.backgroundColor0Green = 0x87;
-    c.backgroundColor0Blue = 0xFF;
-    c.backgroundColor1Red = 0;
-    c.backgroundColor1Green = 0x29;
-    c.backgroundColor1Blue = 0x6F;
-    c.backgroundColor2Red = 0;
-    c.backgroundColor2Green = 0x29;
-    c.backgroundColor2Blue = 0x6F;
-    c.backgroundColor3Red = 0;
-    c.backgroundColor3Green = 0x87;
-    c.backgroundColor3Blue = 0xFF;
-    c.lightDir1X = 0;
-    c.lightDir1Y = 0.5f;
-    c.lightDir1Z = -0.5f;
-    c.lightDir2X = 0.5f;
-    c.lightDir2Y = -0.4f;
-    c.lightDir2Z = 0.1f;
-    c.lightDir3X = -0.5f;
-    c.lightDir3Y = 0.5f;
-    c.lightDir3Z = 0.5f;
-    c.lightColor1Red = 0.14f;
-    c.lightColor1Green = 0.03f;
-    c.lightColor1Blue = 0.48f;
-    c.lightColor2Red = 0.33f;
-    c.lightColor2Green = 0;
-    c.lightColor2Blue = 0.33f;
-    c.lightColor3Red = 0.14f;
-    c.lightColor3Green = 0.14f;
-    c.lightColor3Blue = 0.38f;
-    c.ambientRed = 0.5f;
-    c.ambientGreen = 0.5f;
-    c.ambientBlue = 0.5f;
-    ConvertStringToCharCodes((u8*)a2, (u16*)((u8*)&c + 0xC0));
-    c.listIconName = (*(IconFileName*)&g_iconFileName);
-    c.copyIconName = (*(IconFileName*)&g_iconFileName);
-    c.deleteIconName = (*(IconFileName*)&g_iconFileName);
-    FormatToString(buf.s, g_pathJoinFormat, a1, g_iconSysFileName);
-    return CreateMemoryCardFile(owner, &buf, &c, 0x3C4);
+    (void)FillMemory(&header, 0, 0x3C4);
+    header.magic = ((IconSysMagic*)&g_iconSysMagic)->magic;
+    header.magicTerminator = ((IconSysMagic*)&g_iconSysMagic)->terminator;
+    header.titleBreakOffset = 0x20;
+    header.backgroundAlpha = 0x60;
+    header.backgroundColor0Red = 0;
+    header.backgroundColor0Green = 0x87;
+    header.backgroundColor0Blue = 0xFF;
+    header.backgroundColor1Red = 0;
+    header.backgroundColor1Green = 0x29;
+    header.backgroundColor1Blue = 0x6F;
+    header.backgroundColor2Red = 0;
+    header.backgroundColor2Green = 0x29;
+    header.backgroundColor2Blue = 0x6F;
+    header.backgroundColor3Red = 0;
+    header.backgroundColor3Green = 0x87;
+    header.backgroundColor3Blue = 0xFF;
+    header.lightDir1X = 0;
+    header.lightDir1Y = 0.5f;
+    header.lightDir1Z = -0.5f;
+    header.lightDir2X = 0.5f;
+    header.lightDir2Y = -0.4f;
+    header.lightDir2Z = 0.1f;
+    header.lightDir3X = -0.5f;
+    header.lightDir3Y = 0.5f;
+    header.lightDir3Z = 0.5f;
+    header.lightColor1Red = 0.14f;
+    header.lightColor1Green = 0.03f;
+    header.lightColor1Blue = 0.48f;
+    header.lightColor2Red = 0.33f;
+    header.lightColor2Green = 0;
+    header.lightColor2Blue = 0.33f;
+    header.lightColor3Red = 0.14f;
+    header.lightColor3Green = 0.14f;
+    header.lightColor3Blue = 0.38f;
+    header.ambientRed = 0.5f;
+    header.ambientGreen = 0.5f;
+    header.ambientBlue = 0.5f;
+    ConvertStringToCharCodes((u8*)title, (u16*)((u8*)&header + 0xC0));
+    header.listIconName = (*(IconFileName*)&g_iconFileName);
+    header.copyIconName = (*(IconFileName*)&g_iconFileName);
+    header.deleteIconName = (*(IconFileName*)&g_iconFileName);
+    FormatToString(buf.path, g_pathJoinFormat, dir, g_iconSysFileName);
+    return CreateMemoryCardFile(owner, &buf, &header, 0x3C4);
 }
 
 // Writes the icon file into the save directory, with the icon key and file name.
@@ -968,9 +970,9 @@ struct KeyIdFromRecord : KeyId {
 // Copies the file the key record names (read through a buffered stream, 0x1000 bytes at a time)
 // into a new file called name in directory dir on the card. Gives 0 or the card error code (0x27
 // when the key cannot be opened, 7 on a short write).
-s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* k, const char* name)
+s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* keyRecord, const char* name)
 {
-    KeyRecord* key = (KeyRecord*)k;
+    KeyRecord* key = (KeyRecord*)keyRecord;
     char text[0x50];
     BufferedStream obj;
     KeyIdFromRecord pair;
@@ -1013,27 +1015,27 @@ s32 WriteMemoryCardKeyedFile(void* self, const char* dir, void* k, const char* n
 // Reads one save slot file into *out (a game progress record, reset first): the file must exist, be
 // a plain file and be exactly 0x1A00 bytes, and its type must be 18 with matching size and
 // checksum. Gives 0 or a card error code (20 not a save file, 28 wrong size or type, 27 bad
-// checksum, 8 short read); the file's info goes to i when given.
-s32 ReadMemoryCardSlotFile(void* a0, void* a1, GameProgress* out, void* i)
+// checksum, 8 short read); the file's info goes to infoOut when given.
+s32 ReadMemoryCardSlotFile(void* owner, void* path, GameProgress* out, void* infoOut)
 {
-    CardFileInfo* info = (CardFileInfo*)i;
-    CardFileInfo local;
+    CardFileInfo* info = (CardFileInfo*)infoOut;
+    CardFileInfo scratchInfo;
     GameProgress buf;
     s32 handle = -1;
     s32 got;
     s32 r;
     s32 size;
-    if (info == 0) info = &local;
+    if (info == 0) info = &scratchInfo;
     FillMemory(info, 0, 0x5C);
     ResetGameProgress(out);
-    r = CheckMemoryCardFileExists(a0, a1, info);
+    r = CheckMemoryCardFileExists(owner, path, info);
     if (r != 0) return r;
     if ((info->flags & 0xD4) != 4) return 20;
     size = info->size;
     if (size != 0x1A00) return 28;
-    r = OpenMemoryCardFile(a0, (const char*)a1, 1, &handle);
+    r = OpenMemoryCardFile(owner, (const char*)path, 1, &handle);
     if (r != 0) return r;
-    r = ReadMemoryCardFile(a0, handle, &buf, 0x1A00, &got);
+    r = ReadMemoryCardFile(owner, handle, &buf, 0x1A00, &got);
     if (r == 0) {
         r = 8;
         if (got == size) {
@@ -1045,7 +1047,7 @@ s32 ReadMemoryCardSlotFile(void* a0, void* a1, GameProgress* out, void* i)
             }
         }
     }
-    CloseMemoryCardFile(a0, handle);
+    CloseMemoryCardFile(owner, handle);
     return r;
 }
 
@@ -1054,94 +1056,95 @@ struct ProgressHeader { s32 type; s32 size; s32 handle; };
 
 // Marks the progress block as type 18, size 0x1A00, stores its checksum and creates the card file
 // from it.
-s32 WriteMemoryCardSlotFile(void* owner, void* name, void* s)
+s32 WriteMemoryCardSlotFile(void* owner, void* name, void* progress)
 {
-    ProgressHeader* state = (ProgressHeader*)s;
+    ProgressHeader* state = (ProgressHeader*)progress;
     state->type = 18;
     state->size = 0x1A00;
     return CreateMemoryCardFile(owner, name,
         (state->handle = ChecksumGameProgress((GameProgress*)state), state), 0x1A00);
 }
 
-// Resets the game progress at a2, writes the slot file and then checks that it is on the card (into
-// a3, or a scratch entry when a3 is 0); gives back the first error.
-s32 WriteMemoryCardSlot(void* a0, void* a1, void* a2, void* a3)
+// Resets the game progress at progress, writes the slot file and then checks that it is on the card
+// (into infoOut, or a scratch entry when infoOut is 0); gives back the first error.
+s32 WriteMemoryCardSlot(void* owner, void* path, void* progress, void* infoOut)
 {
-    u8 local[0x60];
-    ResetGameProgress((GameProgress*)a2);
-    if (a3 == 0) a3 = local;
-    s32 result = WriteMemoryCardSlotFile(a0, a1, (ProgressHeader*)a2);
+    u8 scratchInfo[0x60];
+    ResetGameProgress((GameProgress*)progress);
+    if (infoOut == 0) infoOut = scratchInfo;
+    s32 result = WriteMemoryCardSlotFile(owner, path, (ProgressHeader*)progress);
     if (result != 0) return result;
-    return CheckMemoryCardFileExists(a0, a1, a3);
+    return CheckMemoryCardFileExists(owner, path, infoOut);
 }
 
 // Asks the card for its info and sets the target state from the answer: 1 for results 9 and 11
 // (reported as 11), 2 for 10, 12 and for a card that has no formatted flag, 3 once the card is
 // formatted. Schedules the next poll 0.3 s later.
-s32 PollMemoryCard(MemoryCard* o)
+s32 PollMemoryCard(MemoryCard* self)
 {
-    s32 r = FinishMemoryCardCall(GetCardInfo(o->port, o->slot, &o->f24, &o->freeBlocks, &o->formatted), 1, 0);
+    s32 r = FinishMemoryCardCall(GetCardInfo(self->port, self->slot, &self->cardType, &self->freeBlocks, &self->formatted), 1, 0);
     switch (r) {
     case 9:
     case 11:
-        o->targetState = 1;
+        self->targetState = 1;
         r = 11;
         break;
     case 10:
     case 12:
-        o->targetState = 2;
+        self->targetState = 2;
         r = 12;
         break;
     case 0:
-        if (o->formatted != 0) {
-            if (o->targetState < 3)
-                o->targetState = 3;
+        if (self->formatted != 0) {
+            if (self->targetState < 3)
+                self->targetState = 3;
             else
                 break;
         } else
-            o->targetState = 2;
+            self->targetState = 2;
         break;
     }
-    o->nextPollTime = g_gameClock.elapsed + 0.3f;
+    self->nextPollTime = g_gameClock.elapsed + 0.3f;
     return r;
 }
 
-// Reads the card info; *a1 gets the free space in bytes (free blocks times 1024), or 0 on an error.
+// Reads the card info; *bytesOut gets the free space in bytes (free blocks times 1024), or 0 on an
+// error.
 // Result 9 counts as success and 10 maps to 12.
-s32 GetMemoryCardFreeBytes(void* p, s32* a1)
+s32 GetMemoryCardFreeBytes(void* owner, s32* bytesOut)
 {
-    MemoryCard* a0 = (MemoryCard*)p;
-    s32 v = FinishMemoryCardCall(GetCardInfo(a0->port, a0->slot, &a0->f24, &a0->freeBlocks, &a0->formatted), 1, 0);
-    switch (v) {
-    case 9: v = 0; break;
-    case 10: v = 12; break;
+    MemoryCard* card = (MemoryCard*)owner;
+    s32 result = FinishMemoryCardCall(GetCardInfo(card->port, card->slot, &card->cardType, &card->freeBlocks, &card->formatted), 1, 0);
+    switch (result) {
+    case 9: result = 0; break;
+    case 10: result = 12; break;
     }
-    if (v == 0) { *a1 = a0->freeBlocks << 10; } else { *a1 = 0; }
-    return v;
+    if (result == 0) { *bytesOut = card->freeBlocks << 10; } else { *bytesOut = 0; }
+    return result;
 }
 
 // Starts a format of the card and waits for it (call 0x10).
-s32 FormatMemoryCard(void* p)
+s32 FormatMemoryCard(void* owner)
 {
-    s32 result = RequestCardFormat(*(s32*)((char*)p + 4), *(s32*)((char*)p + 8));
+    s32 result = RequestCardFormat(*(s32*)((char*)owner + 4), *(s32*)((char*)owner + 8));
     return FinishMemoryCardCall(result, 0x10, 0);
 }
 
 // Makes a directory on the card (call 0xB); an already-exists result (0x18) counts as success.
-s32 CreateMemoryCardDirectory(void* p, void* value)
+s32 CreateMemoryCardDirectory(void* owner, void* path)
 {
-    s32 result = FinishMemoryCardCall(MakeCardDirectory(*(s32*)((char*)p + 4), *(s32*)((char*)p + 8), (const char*)value), 0xB, 0);
+    s32 result = FinishMemoryCardCall(MakeCardDirectory(*(s32*)((char*)owner + 4), *(s32*)((char*)owner + 8), (const char*)path), 0xB, 0);
     return result == 0x18 ? 0 : result;
 }
 
 // Opens a file on the card's port and slot; the file handle goes to *fd. Call number 2.
-s32 OpenMemoryCardFile(void* p, const char* name, s32 mode, s32* fd)
+s32 OpenMemoryCardFile(void* owner, const char* name, s32 mode, s32* fd)
 {
-    return FinishMemoryCardCall(OpenCardFile(*(s32*)((char*)p + 4), *(s32*)((char*)p + 8), name, mode), 2, fd);
+    return FinishMemoryCardCall(OpenCardFile(*(s32*)((char*)owner + 4), *(s32*)((char*)owner + 8), name, mode), 2, fd);
 }
 
 // Closes an open file (call 3).
-s32 CloseMemoryCardFile(void* unused, s32 fd)
+s32 CloseMemoryCardFile(void* owner, s32 fd)
 {
     return FinishMemoryCardCall(CloseCardFile(fd), 3, 0);
 }
@@ -1149,28 +1152,28 @@ s32 CloseMemoryCardFile(void* unused, s32 fd)
 LINKER_REMNANT(func_0018D2E0);
 
 // Reads size bytes from an open file; *got is the count read. Call number 5.
-s32 ReadMemoryCardFile(void* unused, s32 fd, void* buf, s32 size, s32* got)
+s32 ReadMemoryCardFile(void* owner, s32 fd, void* buf, s32 size, s32* got)
 {
     return FinishMemoryCardCall(ReadCardFile(fd, buf, size), 5, got);
 }
 
 // Writes n bytes to an open file; *got is the count written. Call number 6.
-s32 WriteMemoryCardFile(void* unused, s32 fd, const void* data, s32 n, s32* got)
+s32 WriteMemoryCardFile(void* owner, s32 fd, const void* data, s32 n, s32* got)
 {
     return FinishMemoryCardCall(WriteCardFile(fd, data, n), 6, got);
 }
 
-// Creates a file on the card (open with mode 514), writes version bytes of data and closes it;
+// Creates a file on the card (open with mode 514), writes size bytes of data and closes it;
 // gives back the first error, or 7 when fewer bytes than that were written.
-s32 CreateMemoryCardFile(void* self, void* code, void* data, s32 version)
+s32 CreateMemoryCardFile(void* self, void* path, void* data, s32 size)
 {
     CardCallResult result;
-    result.a = -1;
-    s32 status = OpenMemoryCardFile(self, (const char*)code, 514, &result.a);
+    result.id = -1;
+    s32 status = OpenMemoryCardFile(self, (const char*)path, 514, &result.id);
     if (status != 0) return status;
-    status = WriteMemoryCardFile(self, result.a, data, version, &result.b);
-    if (status == 0) status = result.b == version ? 0 : 7;
-    CloseMemoryCardFile(self, result.a);
+    status = WriteMemoryCardFile(self, result.id, data, size, &result.value);
+    if (status == 0) status = result.value == size ? 0 : 7;
+    CloseMemoryCardFile(self, result.id);
     return status;
 }
 

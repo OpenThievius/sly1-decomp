@@ -28,7 +28,7 @@ f32 SquareRootKernel(f32 x);
 f32 ArcsineKernel(f32 x)
 {
     s32 bits, magnitude, rootBits;
-    f32 arg, scratch, num, den, root, ratio, tail;
+    f32 reduced, scratch, num, den, root, ratio, tail;
 
     FLOAT_TO_BITS(bits, x);
     magnitude = bits & 0x7FFFFFFF;
@@ -44,33 +44,33 @@ f32 ArcsineKernel(f32 x)
                 return x;
             }
         } else {
-            arg = x * x;
+            reduced = x * x;
         }
-        num = arg * (g_numT1 + arg * (g_numT2 + arg * (g_numT3 + arg * (g_numT4 + arg * (g_numT5 + arg * g_numT6)))));
-        den = g_one + arg * (g_denT1 + arg * (g_denT2 + arg * (g_denT3 + arg * g_denT4)));
+        num = reduced * (g_numT1 + reduced * (g_numT2 + reduced * (g_numT3 + reduced * (g_numT4 + reduced * (g_numT5 + reduced * g_numT6)))));
+        den = g_one + reduced * (g_denT1 + reduced * (g_denT2 + reduced * (g_denT3 + reduced * g_denT4)));
         scratch = num / den;
         return x + x * scratch;
     }
     scratch = g_one - AbsoluteValue(x);
-    arg = scratch * 0.5f;
-    num = arg * (g_numT1 + arg * (g_numT2 + arg * (g_numT3 + arg * (g_numT4 + arg * (g_numT5 + arg * g_numT6)))));
-    den = g_one + arg * (g_denT1 + arg * (g_denT2 + arg * (g_denT3 + arg * g_denT4)));
-    root = SquareRootKernel(arg);
+    reduced = scratch * 0.5f;
+    num = reduced * (g_numT1 + reduced * (g_numT2 + reduced * (g_numT3 + reduced * (g_numT4 + reduced * (g_numT5 + reduced * g_numT6)))));
+    den = g_one + reduced * (g_denT1 + reduced * (g_denT2 + reduced * (g_denT3 + reduced * g_denT4)));
+    root = SquareRootKernel(reduced);
     if (magnitude >= 0x3F79999A) {
         scratch = num / den;
-        arg = g_halfPiHead - (2.0f * (root + root * scratch) - g_halfPiTail);
+        reduced = g_halfPiHead - (2.0f * (root + root * scratch) - g_halfPiTail);
     } else {
         FLOAT_TO_BITS(rootBits, root);
         rootBits &= 0xFFFFF000;
         BITS_TO_FLOAT(scratch, rootBits);
-        tail = (arg - scratch * scratch) / (root + scratch);
+        tail = (reduced - scratch * scratch) / (root + scratch);
         ratio = num / den;
         num = 2.0f * root * ratio - (g_halfPiTail - 2.0f * tail);
         den = g_quarterPiHead - 2.0f * scratch;
-        arg = g_quarterPiHead - (num - den);
+        reduced = g_quarterPiHead - (num - den);
     }
     if (bits > 0) {
-        return arg;
+        return reduced;
     }
-    return -arg;
+    return -reduced;
 }

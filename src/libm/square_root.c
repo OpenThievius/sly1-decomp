@@ -12,29 +12,29 @@ f32 SquareRootKernel(f32 x);
  * the error mode is -1. */
 f32 SquareRoot(f32 x)
 {
-    MathError e;
+    MathError error;
     f32 value = SquareRootKernel(x);
 
     if (g_mathErrorMode == -1 || IsNotANumber(x)) {
         return value;
     }
     if (x < 0.0f) {
-        e.kind = 1;
-        e.function = "sqrtf";
-        e.errorCode = 0;
-        e.firstArg = e.secondArg = (double)x;
+        error.kind = 1;
+        error.function = "sqrtf";
+        error.errorCode = 0;
+        error.firstArg = error.secondArg = (double)x;
         if (g_mathErrorMode == 0) {
-            e.result = 0.0;
+            error.result = 0.0;
         } else {
-            e.result = 0.0 / 0.0;
+            error.result = 0.0 / 0.0;
         }
-        if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
+        if (g_mathErrorMode == 2 || !HandleMathError(&error)) {
             *GetErrorNumberAddress() = 0x21;
         }
-        if (e.errorCode != 0) {
-            *GetErrorNumberAddress() = e.errorCode;
+        if (error.errorCode != 0) {
+            *GetErrorNumberAddress() = error.errorCode;
         }
-        return (f32)e.result;
+        return (f32)error.result;
     }
     return value;
 }

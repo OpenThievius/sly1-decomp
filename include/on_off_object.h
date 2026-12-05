@@ -45,7 +45,7 @@ struct OnOffObject : PlacedObject {
     void* faceTree;         // 0x2E0: the face tree the active collider is tested against
     PathCurve* curve;       // 0x2E4: the rail curve the stream names (CreatePathCurve), or 0; also the target curve's while the player sneaks along it (SetPlayerState)
     u8 pad2E8[0x2F0 - 0x2E8];
-    OnOffCameraBlock block2F0;       // 0x2F0
+    OnOffCameraBlock cameraBlock;       // 0x2F0
     s32 usesCylindricalFrame; // 0x380: nonzero: the camera frame is tracked as an angle
     s32 updatesInAir;       // 0x384: nonzero: the state is updated while the player is in the air
                             // (PLAYER_STATE_AIR); else it stays as it is then, unless forced or the
@@ -58,17 +58,17 @@ struct OnOffObject : PlacedObject {
     f32 stateChangeTime;    // 0x39C: the game time of the last state change
     union {
         s32 angleBits;      // 0x3A0: the same, cleared as an integer (ResetPlayerOnOffObject)
-        f32 angle3A0;       // 0x3A0: the angle round the object the camera is at (ComputeOnOffCameraHeading)
+        f32 orbitAngle;       // 0x3A0: the angle round the object the camera is at (ComputeOnOffCameraHeading)
     };
     u8 pad3A4[0x3B0 - 0x3A4];
-    Mat3 rot3B0;           // 0x3B0: the fixed camera frame a stream without a list gives
+    Mat3 fixedFrame;           // 0x3B0: the fixed camera frame a stream without a list gives
     Vec4 frameOrigin;       // 0x3E0: and its origin
     f32 lastCurveValue;     // 0x3F0: the list's last value, or 0
     u8 pad3F4[0x400 - 0x3F4];
     Vec4 orbitCentre;       // 0x400: the point the angle is measured from: the centre of the circle
                             // of orbitRadius the rail is when orbitsPoint is set
     f32 orbitRadius;        // 0x410: scales the angle
-    s32 i414;               // 0x414: 7 with a list, 5 without
+    s32 orbitFlags;               // 0x414: 7 with a list, 5 without
     s32 holdEnabled;        // 0x418: passed on as the hold branch flag
     s32 limitEnabled;       // 0x41C: passed on as the limit branch flag
     f32 holdRampTime;       // 0x420: seconds the hold weight takes to reach full
@@ -82,8 +82,8 @@ struct OnOffObject : PlacedObject {
     s32 skipsGeometryPush;  // 0x440: nonzero: the camera is not pushed out of geometry
     PlacedObject* lookAtObject; // 0x444: an object the camera keeps its view toward
     u8 pad448[0x450 - 0x448];
-    OnOffQuad quad450;         // 0x450
-    OnOffPackedPair pack460;         // 0x460
+    OnOffQuad lookOffsetCurve;         // 0x450
+    OnOffPackedPair lookOffsetRange;         // 0x460
     u8 pad468[0x470 - 0x468];
 };
 

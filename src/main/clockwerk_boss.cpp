@@ -195,10 +195,10 @@ extern f32 g_jetpackRotationGain[];
 // Per-frame forces of the jetpack: in modes 0 and 1 the ordinary collider step; in
 // modes 2 and 3 it steers toward the anchor point (taken to the frame of its parent object), in
 // mode 4 toward its own current position, and always turns toward its target rotation.
-void StepJetpack(Jetpack* self, f32 f)
+void StepJetpack(Jetpack* self, f32 dt)
 {
-    Vec4 a;
-    Vec4 b;
+    Vec4 anchor;
+    Vec4 anchorVel;
     s32 mode = self->mode;
     if (mode < JETPACK_MODE_FLY) {
         goto single;
@@ -210,25 +210,25 @@ void StepJetpack(Jetpack* self, f32 f)
         goto path3;
     }
 single:
-    StepCollider(self, f);
+    StepCollider(self, dt);
     return;
 path2:
-    ComputeJetpackAnchor(self, &a, &b);
-    b = g_zeroVector;
-    TransformStateToAncestorFrame((PlacedObject*)self->anchorFrame, 0, &a, 0, &b, 0);
+    ComputeJetpackAnchor(self, &anchor, &anchorVel);
+    anchorVel = g_zeroVector;
+    TransformStateToAncestorFrame((PlacedObject*)self->anchorFrame, 0, &anchor, 0, &anchorVel, 0);
     goto tail;
 path3:
-    a = *(Vec4*)&self->pos;
-    b = g_zeroVector;
+    anchor = *(Vec4*)&self->pos;
+    anchorVel = g_zeroVector;
 tail:
-    SteerColliderTowardPosition(self, &a, g_jetpackAnchorPositionGain, &b, g_jetpackAnchorVelocityGain, f);
-    TurnColliderTowardRotation(self, f, &self->targetRot, g_jetpackRotationGain);
+    SteerColliderTowardPosition(self, &anchor, g_jetpackAnchorPositionGain, &anchorVel, g_jetpackAnchorVelocityGain, dt);
+    TurnColliderTowardRotation(self, dt, &self->targetRot, g_jetpackRotationGain);
 }
 
 // Moves the collider, then calls slot 0x12 of its descriptor if it has one.
-void MoveJetpack(Jetpack* self, f32 t, s32 flag)
+void MoveJetpack(Jetpack* self, f32 dt, s32 flag)
 {
-    MoveCollider(self, t, 0);
+    MoveCollider(self, dt, 0);
     void (*fn)(BaseObject*) = self->desc->recomputeFrame;
     if (fn != 0) fn(self);
 }
@@ -236,15 +236,15 @@ void MoveJetpack(Jetpack* self, f32 t, s32 flag)
 extern AimReticle g_spinningSpriteElement;
 struct HitRequest;
 
-static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
+static inline f32 ClampBetween(f32 value, f32 lo, f32 hi)
 {
-    if (v < lo) {
+    if (value < lo) {
         return lo;
     }
-    if (hi < v) {
+    if (hi < value) {
         return hi;
     }
-    return v;
+    return value;
 }
 
 // Per-frame update of the jetpack: when a release is pending it hands control back
@@ -253,9 +253,9 @@ static inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
 // its five-way blend animation.
 void UpdateJetpack(Jetpack* self, f32 dt)
 {
-    Vec4 a;
-    Vec4 d;
-    Vec4 tmp;
+    Vec4 frameMotion;
+    Vec4 relVel;
+    Vec4 aimLocal;
     f32 wx;
     f32 wy;
     UpdateSwitchedCollider(self, dt);
@@ -268,11 +268,11 @@ void UpdateJetpack(Jetpack* self, f32 dt)
             g_player->desc02()->copyFrameFrom(g_player, (PlacedObject*)self->playerFrameObject);
             g_player->focusPoint = g_player->worldPos;
             ActivateSwitchedCollider(g_player);
-            InitHitRequest((HitRequest*)&a, HIT_KIND_PIT, self);
-            g_player->desc05()->applyHit(g_player, &a);
+            InitHitRequest((HitRequest*)&frameMotion, HIT_KIND_PIT, self);
+            g_player->desc05()->applyHit(g_player, &frameMotion);
         }
         ((BaseObject*)self->playerFrameObject)->desc->removeFromParent((BaseObject*)self->playerFrameObject);
-        self->flags538 = self->flags538 | (0x8000ULL << 27);
+        self->colliderFlags = self->colliderFlags | (0x8000ULL << 27);
         ClearRootObjectStateBits(self->world, self, 7);
     }
     if (self->pulseActive != 0 && self->mode != JETPACK_MODE_CHARM_HIT) {
@@ -285,17 +285,17 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     } else {
         g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, 0);
     }
-    ComputeObjectMotionInFrame((PlacedObject*)self->anchorFrame, 0, &self->pos, &a, 0, 0, 0);
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(a));
-    TransformDirectionBetweenFrames(0, (PlacedObject*)self->anchorFrame, &d, &d);
-    wx = d.y * -0.0016666667f;
-    wy = d.z * -0.0033333334f;
-    f32 k = g_jetpackLeanSmoothing;
-    f32 m = 1.0f - k;
-    wx = k * wx + m * self->steerRateX;
-    wy = k * wy + m * self->steerRateY;
-    TransformPointBetweenFrames(0, (PlacedObject*)self->anchorFrame, &((PlacedObject*)self->aimFrame)->worldPos, &tmp);
-    if (tmp.x < 0.0f) {
+    ComputeObjectMotionInFrame((PlacedObject*)self->anchorFrame, 0, &self->pos, &frameMotion, 0, 0, 0);
+    Vu0::Q(relVel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(frameMotion));
+    TransformDirectionBetweenFrames(0, (PlacedObject*)self->anchorFrame, &relVel, &relVel);
+    wx = relVel.y * -0.0016666667f;
+    wy = relVel.z * -0.0033333334f;
+    f32 smoothing = g_jetpackLeanSmoothing;
+    f32 keep = 1.0f - smoothing;
+    wx = smoothing * wx + keep * self->steerRateX;
+    wy = smoothing * wy + keep * self->steerRateY;
+    TransformPointBetweenFrames(0, (PlacedObject*)self->anchorFrame, &((PlacedObject*)self->aimFrame)->worldPos, &aimLocal);
+    if (aimLocal.x < 0.0f) {
         wx = -wx;
     }
     f32 sum = __builtin_fabsf(wx) + __builtin_fabsf(wy);
@@ -322,19 +322,19 @@ struct RampProfile;
 struct Vec4;
 struct Mat3;
 
-// The product a b of two rotations into out: a's rows loaded once, b's rows each rotated by
-// them, each result row stored to its vector local and then to out's row.
-static inline void RotationProductInto(Mat3* out, const Mat3& a, const Mat3& b)
+// The product outer inner of two rotations into product: outer's rows loaded once, inner's rows
+// each rotated by them, each result row stored to its vector local and then to product's row.
+static inline void RotationProductInto(Mat3* product, const Mat3& outer, const Mat3& inner)
 {
-    Vu0::Vec a0 = Vu0::Vec::Of(a.r[0]);
-    Vu0::Vec a1 = Vu0::Vec::Of(a.r[1]);
-    Vu0::Vec a2 = Vu0::Vec::Of(a.r[2]);
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Vu0::Q(out->r[0]) = Vu0::Q(x) = Vu0::RotateRows(a0.q, a1.q, a2.q, Vu0::Q(b.r[0]));
-    Vu0::Q(out->r[1]) = Vu0::Q(y) = Vu0::RotateRows(a0.q, a1.q, a2.q, Vu0::Q(b.r[1]));
-    Vu0::Q(out->r[2]) = Vu0::Q(z) = Vu0::RotateRows(a0.q, a1.q, a2.q, Vu0::Q(b.r[2]));
+    Vu0::Vec row0 = Vu0::Vec::Of(outer.r[0]);
+    Vu0::Vec row1 = Vu0::Vec::Of(outer.r[1]);
+    Vu0::Vec row2 = Vu0::Vec::Of(outer.r[2]);
+    Vec4 copy0;
+    Vec4 copy1;
+    Vec4 copy2;
+    Vu0::Q(product->r[0]) = Vu0::Q(copy0) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[0]));
+    Vu0::Q(product->r[1]) = Vu0::Q(copy1) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[1]));
+    Vu0::Q(product->r[2]) = Vu0::Q(copy2) = Vu0::RotateRows(row0.q, row1.q, row2.q, Vu0::Q(inner.r[2]));
 }
 
 // Every clamp returns its result (ClampBetween): the sum it is given is then a pseudo set once,
@@ -385,12 +385,12 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vec4 at;
         Vec4 pos;
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &at);
-        f32 u = (at.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
-        f32 v = (at.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
-        ApproachValueWithRamp(self->aimX, u + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
-        ApproachValueWithRamp(self->aimX, u + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loX);
-        ApproachValueWithRamp(self->aimY, v + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiY);
-        ApproachValueWithRamp(self->aimY, v + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loY);
+        f32 mapX = (at.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
+        f32 mapY = (at.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
+        ApproachValueWithRamp(self->aimX, mapX + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
+        ApproachValueWithRamp(self->aimX, mapX + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loX);
+        ApproachValueWithRamp(self->aimY, mapY + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiY);
+        ApproachValueWithRamp(self->aimY, mapY + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loY);
         f32 stickY = pad->stickY;
         if (g_saveData->optionFlags & 0x800) {
             stickY = -stickY;
@@ -406,12 +406,12 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         }
         self->aimRateX = ApproachValueWithRamp(self->aimRateX, tx, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
         self->aimRateY = ApproachValueWithRamp(self->aimRateY, ty, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
-        self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, u + g_jetpackAimMargin[0], u + g_jetpackAimMargin[1]);
-        f32 w = ClampBetween(self->aimY + dt * self->aimRateY, v + g_jetpackAimMargin[0], v + g_jetpackAimMargin[1]);
-        self->aimY = w;
-        f32 h = self->aimX;
-        Vu0::Q(pos) = Vu0::FromFloats(at.x, g_jetpackAimMapY[0] + h * (g_jetpackAimMapY[1] + h * g_jetpackAimMapY[2]),
-                                      g_jetpackAimMapZ[0] + w * (g_jetpackAimMapZ[1] + w * g_jetpackAimMapZ[2]));
+        self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, mapX + g_jetpackAimMargin[0], mapX + g_jetpackAimMargin[1]);
+        f32 clampedY = ClampBetween(self->aimY + dt * self->aimRateY, mapY + g_jetpackAimMargin[0], mapY + g_jetpackAimMargin[1]);
+        self->aimY = clampedY;
+        f32 currentX = self->aimX;
+        Vu0::Q(pos) = Vu0::FromFloats(at.x, g_jetpackAimMapY[0] + currentX * (g_jetpackAimMapY[1] + currentX * g_jetpackAimMapY[2]),
+                                      g_jetpackAimMapZ[0] + clampedY * (g_jetpackAimMapZ[1] + clampedY * g_jetpackAimMapZ[2]));
         TransformPointBetweenFrames((PlacedObject*)self->aimFrame, 0, &pos, &pos);
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &pos, &((PlacedObject*)self->aimMarker)->rot.r[2]);
         ProjectPointToCamera(g_camera, &pos, g_spinningSpriteElement.aim);
@@ -430,13 +430,13 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             tx = loX + (pad->stickX + 1.0f) * ((hiX - loX) * 0.5f);
             ty = loY + (stickY + 1.0f) * ((hiY - loY) * 0.5f);
         } else {
-            f32 k = (g_gameTime - self->modeStartTime) / self->modeAnimPlayer->anim->length;
-            f32 s = g_jetpackSteerProgressCoefficients[0] + k * (g_jetpackSteerProgressCoefficients[1] + k * g_jetpackSteerProgressCoefficients[2]);
+            f32 progress = (g_gameTime - self->modeStartTime) / self->modeAnimPlayer->anim->length;
+            f32 progressScale = g_jetpackSteerProgressCoefficients[0] + progress * (g_jetpackSteerProgressCoefficients[1] + progress * g_jetpackSteerProgressCoefficients[2]);
             tx = (loX + hiX) * 0.5f;
             ty = hiY;
-            s = ClampBetween(s, g_unitRange.lo, g_unitRange.hi);
-            prof.maxSpeed *= s;
-            prof.endSpeed *= s;
+            progressScale = ClampBetween(progressScale, g_unitRange.lo, g_unitRange.hi);
+            prof.maxSpeed *= progressScale;
+            prof.endSpeed *= progressScale;
         }
         self->steerRateX = ApproachValueWithRamp(self->steerRateX, tx, dt, (RampProfile*)&prof, 0);
         self->steerRateY = ApproachValueWithRamp(self->steerRateY, ty, dt, (RampProfile*)&prof, 0);
@@ -462,18 +462,18 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         BuildBasisFromXAndZHint(&to, &g_unitZVector, &face);
         f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
         f32 angle = ClampBetween(g_jetpackTiltCoefficients[0] + speed * (g_jetpackTiltCoefficients[1] + speed * g_jetpackTiltCoefficients[2]), g_jetpackTiltLimits[0], g_jetpackTiltLimits[1]);
-        Vu0::Vec n;
-        n.q = Vu0::FromFloats(-self->velocity.y, self->velocity.x, 0.0f);
-        *(Vu0::Vec*)&axis = n;
+        Vu0::Vec side;
+        side.q = Vu0::FromFloats(-self->velocity.y, self->velocity.x, 0.0f);
+        *(Vu0::Vec*)&axis = side;
         *(Vu0::Vec*)&axis = Vu0::NormalizeOr(Vu0::Vec::Of(axis), Vu0::Vec::Of(g_unitXVector));
         BuildAxisAngleMatrix(&axis, angle, &tilt);
-        Mat3 m3;
-        Mat3 m2;
-        Mat3 m1;
-        RotationProductInto(&m1, tilt, face);
-        RotationProductInto(&m2, m1, yaw);
-        RotationProductInto(&m3, m2, pitch);
-        self->targetRot = m3;
+        Mat3 combined;
+        Mat3 tiltFaceYaw;
+        Mat3 tiltFace;
+        RotationProductInto(&tiltFace, tilt, face);
+        RotationProductInto(&tiltFaceYaw, tiltFace, yaw);
+        RotationProductInto(&combined, tiltFaceYaw, pitch);
+        self->targetRot = combined;
         Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->thirdTurnedPart->worldPos)).q;
         BuildBasisFromXAndZHint(&to, &g_unitZVector, &aim);
         TransformRotationBetweenFrames(0, (PlacedObject*)self->thirdTurnedPart->linkRecord->followed, &aim, &aim);
@@ -528,15 +528,15 @@ extern "C" f32 Cosine(f32 x);
 // Draw-time tint of the jetpack: sets its object-tree colour to the base colour
 // mixed toward a fixed colour by a pulse (a cosine of the time since the pulse started, faded by
 // a curve), then applies the placed object's transform.
-void ApplyJetpackHurtTint(Jetpack* self, void* s, void* out)
+void ApplyJetpackHurtTint(Jetpack* self, void* camera, void* transform)
 {
-    Rgba4 res;
-    f32 t;
-    f32 u;
-    f32 a;
-    f32 b;
-    f32 k;
-    f32 c1;
+    Rgba4 tint;
+    f32 fadeTime;
+    f32 wave;
+    f32 fade;
+    f32 pulse;
+    f32 mix;
+    f32 fadeClamped;
     f32 lo;
     f32 hi;
     u8 col[4];
@@ -545,45 +545,45 @@ void ApplyJetpackHurtTint(Jetpack* self, void* s, void* out)
     *(u32*)col = 0x800000A0;
     if (self->pulseActive != 0) {
         if (self->mode != JETPACK_MODE_CHARM_HIT) {
-            t = (g_gameClock.time - self->pulseFadeStart) * 0.5f;
+            fadeTime = (g_gameClock.time - self->pulseFadeStart) * 0.5f;
         } else {
-            t = 0.0f;
+            fadeTime = 0.0f;
         }
-        u = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
-        a = g_jetpackHurtTintFadeCurve[0] + t * (g_jetpackHurtTintFadeCurve[1] + t * g_jetpackHurtTintFadeCurve[2]);
+        wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
+        fade = g_jetpackHurtTintFadeCurve[0] + fadeTime * (g_jetpackHurtTintFadeCurve[1] + fadeTime * g_jetpackHurtTintFadeCurve[2]);
         hi = g_unitRange.hi;
-        if (a < g_unitRange.lo) {
-            c1 = g_unitRange.lo;
-        } else if (hi < a) {
-            c1 = hi;
+        if (fade < g_unitRange.lo) {
+            fadeClamped = g_unitRange.lo;
+        } else if (hi < fade) {
+            fadeClamped = hi;
         } else {
-            c1 = a;
+            fadeClamped = fade;
         }
-        b = g_jetpackHurtTintPulseCurve[0] + u * (g_jetpackHurtTintPulseCurve[1] + u * g_jetpackHurtTintPulseCurve[2]);
+        pulse = g_jetpackHurtTintPulseCurve[0] + wave * (g_jetpackHurtTintPulseCurve[1] + wave * g_jetpackHurtTintPulseCurve[2]);
         lo = g_unitRange.lo;
         hi = g_unitRange.hi;
-        if (b < lo) {
-            b = lo;
-        } else if (hi < b) {
-            b = hi;
+        if (pulse < lo) {
+            pulse = lo;
+        } else if (hi < pulse) {
+            pulse = hi;
         }
-        k = c1 * b;
-        res.r = (s32)((1.0f - k) * g_defaultModelColor.r + k * col[0]);
-        res.g = (s32)((1.0f - k) * g_defaultModelColor.g + k * col[1]);
-        res.b = (s32)((1.0f - k) * g_defaultModelColor.b + k * col[2]);
-        res.a = g_defaultModelColor.a;
+        mix = fadeClamped * pulse;
+        tint.r = (s32)((1.0f - mix) * g_defaultModelColor.r + mix * col[0]);
+        tint.g = (s32)((1.0f - mix) * g_defaultModelColor.g + mix * col[1]);
+        tint.b = (s32)((1.0f - mix) * g_defaultModelColor.b + mix * col[2]);
+        tint.a = g_defaultModelColor.a;
     } else {
-        res = g_defaultModelColor.color;
+        tint = g_defaultModelColor.color;
     }
-    SetObjectTreeRecordValue(self, *(u32*)&res);
-    ApplyPlacedObjectTransform(self, (Camera*)s, (ScaledTransform*)out);
+    SetObjectTreeRecordValue(self, *(u32*)&tint);
+    ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
 }
 
 // Matches retail's bytes (EXACT us and eu): the call result is tested directly with a goto to the zero return.
 
-s32 IsJetpackImmuneToHit(Jetpack* self, s32 a1)
+s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind)
 {
-    if (a1 == HIT_KIND_PIT) goto one;
+    if (hitKind == HIT_KIND_PIT) goto one;
     if (self->mode == JETPACK_MODE_CHARM_HIT) goto one;
     if (self->mode == 0) goto one;
     if (self->mode == JETPACK_MODE_FALL) goto one;
@@ -600,12 +600,12 @@ void SetJetpackMode(Jetpack* self, s32 mode);
 // The collider's answer to a request message: refuses when its own check (slot 75) says no;
 // otherwise starts the pulse while Sly has a lucky charm, moves toward the anchor, enters mode 3
 // (with a charm) or 4 (without), and sends event 0x17. Gives 1 when accepted.
-s32 ApplyHitToJetpack(Jetpack* self, HitRequest* arg)
+s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
 {
     u8 bufA[16];
     u8 bufB[16];
 
-    if (self->desc05()->isImmuneToHit(self, arg->kind) != 0) {
+    if (self->desc05()->isImmuneToHit(self, request->kind) != 0) {
         return 0;
     }
     if (HasLuckyCharm() != 0) {
@@ -625,9 +625,9 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* arg)
         SetJetpackMode(self, JETPACK_MODE_FALL);
     }
     {
-        HitNotice* m = (HitNotice*)bufA;
-        m->receiver = self;
-        m->source = arg->source;
+        HitNotice* notice = (HitNotice*)bufA;
+        notice->receiver = self;
+        notice->source = request->source;
         self->desc->sendNotification(self, 0x17, bufA);
     }
     return 1;
@@ -719,8 +719,8 @@ void InitClockwerkBoss(ClockwerkBoss* self)
     self->mode = CLOCKWERK_BOSS_MODE_NONE;
 }
 
-void SetClockwerkBossMode(ClockwerkBoss* self, s32 a1);
-void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 a1);
+void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode);
+void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 flag);
 
 // Starts the flying Clockwerk: resolves its links, builds its three combined blend animations (mode
 // 0, mode 1 and a loop) each at weight 1, enters mode 0 and starts the loop animation.
@@ -746,72 +746,72 @@ void StartClockwerkBoss(ClockwerkBoss* self)
     SetClockwerkBossLookEnabled(self, 1);
 }
 
-static inline f32 MaxF(f32 a, f32 b) { return a >? b; }
-static inline f32 MinF(f32 a, f32 b) { return a <? b; }
+static inline f32 MaxF(f32 first, f32 second) { return first >? second; }
+static inline f32 MinF(f32 first, f32 second) { return first <? second; }
 
 // Mode 0 stores its weights unscaled and then scales them by 1 - g_clockwerkFourthBlendWeight in place: the
-// stores before the scaling stay until flow2, so the remainder's product takes k's register.
+// stores before the scaling stay until flow2, so the remainder's product takes flyScale's register.
 void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
 {
-    Vec4 v0;
-    Vec4 local;
+    Vec4 inFrame;
+    Vec4 rotated;
     Vec4 vel;
-    Vec4 local2;
+    Vec4 lookaheadVel;
     Vec4 pos;
     Mat3 rot;
 
     UpdateCollider(self, dt);
     if (self->mode >= CLOCKWERK_BOSS_MODE_FLY) {
     if (self->mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
-        ComputeObjectMotionInFrame(self, 0, &self->worldPos, &v0, 0, 0, 0);
-        Vu0::Q(local) = Vu0::RotateTransposed(self->worldRot, Vu0::Q(v0));
+        ComputeObjectMotionInFrame(self, 0, &self->worldPos, &inFrame, 0, 0, 0);
+        Vu0::Q(rotated) = Vu0::RotateTransposed(self->worldRot, Vu0::Q(inFrame));
         ComputeObjectFrameAtTime(self, 0, g_clockwerkBlendLookaheadTime, &pos, &rot, &vel, 0);
-        Vu0::Q(local2) = Vu0::RotateTransposed(rot, Vu0::Q(vel));
+        Vu0::Q(lookaheadVel) = Vu0::RotateTransposed(rot, Vu0::Q(vel));
         if (self->mode == CLOCKWERK_BOSS_MODE_FLY) {
-            f32 c = ClampBetween(local2.x / g_clockwerkFlyBlendSpeed, -1.0f, 1.0f);
-            f32 a = MaxF(0.0f, c);
-            f32 b = MaxF(0.0f, -c);
-            self->wA[0].w = a;
-            self->wA[1].w = 1.0f - a - b;
-            self->wA[2].w = b;
-            self->wA[3].w = g_clockwerkFourthBlendWeight;
-            f32 k = 1.0f - g_clockwerkFourthBlendWeight;
-            self->wA[0].w *= k;
-            self->wA[2].w *= k;
-            self->wA[1].w *= k;
-            SetBlendItemWeights((BlendAnimationView*)self->flightBlend, 12, 4, self->wA);
+            f32 sideways = ClampBetween(lookaheadVel.x / g_clockwerkFlyBlendSpeed, -1.0f, 1.0f);
+            f32 posWeight = MaxF(0.0f, sideways);
+            f32 negWeight = MaxF(0.0f, -sideways);
+            self->flightWeights[0].w = posWeight;
+            self->flightWeights[1].w = 1.0f - posWeight - negWeight;
+            self->flightWeights[2].w = negWeight;
+            self->flightWeights[3].w = g_clockwerkFourthBlendWeight;
+            f32 flyScale = 1.0f - g_clockwerkFourthBlendWeight;
+            self->flightWeights[0].w *= flyScale;
+            self->flightWeights[2].w *= flyScale;
+            self->flightWeights[1].w *= flyScale;
+            SetBlendItemWeights((BlendAnimationView*)self->flightBlend, 12, 4, self->flightWeights);
         } else {
-            f32 a = ClampBetween(local2.x / g_clockwerkHoverBlendSpeedX, 0.0f, 1.0f);
-            f32 b = ClampBetween(local2.y / g_clockwerkHoverBlendSpeedY, -1.0f, 1.0f);
-            f32 s = 1.0f / MaxF(1.0f, __builtin_fabsf(a) + __builtin_fabsf(b));
-            s = s * (1.0f - g_clockwerkFourthBlendWeight);
-            b *= s;
-            a *= s;
-            self->wB[1].w = a;
-            self->wB[2].w = ClampBetween(b, 0.0f, 1.0f);
-            self->wB[3].w = ClampBetween(-b, 0.0f, 1.0f);
-            self->wB[0].w = 1.0f - a - __builtin_fabsf(b);
-            SetBlendItemWeights((BlendAnimationView*)self->hoverBlend, 12, 4, self->wB);
+            f32 forwardWeight = ClampBetween(lookaheadVel.x / g_clockwerkHoverBlendSpeedX, 0.0f, 1.0f);
+            f32 sideWeight = ClampBetween(lookaheadVel.y / g_clockwerkHoverBlendSpeedY, -1.0f, 1.0f);
+            f32 scale = 1.0f / MaxF(1.0f, __builtin_fabsf(forwardWeight) + __builtin_fabsf(sideWeight));
+            scale = scale * (1.0f - g_clockwerkFourthBlendWeight);
+            sideWeight *= scale;
+            forwardWeight *= scale;
+            self->hoverWeights[1].w = forwardWeight;
+            self->hoverWeights[2].w = ClampBetween(sideWeight, 0.0f, 1.0f);
+            self->hoverWeights[3].w = ClampBetween(-sideWeight, 0.0f, 1.0f);
+            self->hoverWeights[0].w = 1.0f - forwardWeight - __builtin_fabsf(sideWeight);
+            SetBlendItemWeights((BlendAnimationView*)self->hoverBlend, 12, 4, self->hoverWeights);
         }
     }
     }
-    PlacedObject* p = (PlacedObject*)GetActiveSwitchedCollider();
-    if (p != 0) {
-        TransformPointBetweenFrames(0, self, &p->worldPos, &v0);
-        f32 t = ComputeAngleBetweenVectors((Vec4*)&g_unitXVector, &v0, &local);
-        t = MinF(1.0f, t);
-        f32 y = -t * local.y;
-        f32 z = t * local.z;
-        f32 zp = z >? 0.0f;
-        f32 yp = y >? 0.0f;
-        f32 zn = -z >? 0.0f;
-        f32 yn = -y >? 0.0f;
-        self->wC[3].w = zp;
-        self->wC[1].w = yp;
-        self->wC[4].w = zn;
-        self->wC[2].w = yn;
-        self->wC[0].w = 1.0f - yp - yn - zp - zn;
-        SetBlendItemWeights((BlendAnimationView*)self->lookBlend, 12, 5, self->wC);
+    PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
+    if (active != 0) {
+        TransformPointBetweenFrames(0, self, &active->worldPos, &inFrame);
+        f32 angle = ComputeAngleBetweenVectors((Vec4*)&g_unitXVector, &inFrame, &rotated);
+        angle = MinF(1.0f, angle);
+        f32 yawWeight = -angle * rotated.y;
+        f32 pitchWeight = angle * rotated.z;
+        f32 zp = pitchWeight >? 0.0f;
+        f32 yp = yawWeight >? 0.0f;
+        f32 zn = -pitchWeight >? 0.0f;
+        f32 yn = -yawWeight >? 0.0f;
+        self->lookWeights[3].w = zp;
+        self->lookWeights[1].w = yp;
+        self->lookWeights[4].w = zn;
+        self->lookWeights[2].w = yn;
+        self->lookWeights[0].w = 1.0f - yp - yn - zp - zn;
+        SetBlendItemWeights((BlendAnimationView*)self->lookBlend, 12, 5, self->lookWeights);
     }
     AnimationPlayer* hit = self->hitPlayer;
     if (hit != 0) {
@@ -865,17 +865,17 @@ s32 HandleClockwerkBossObjectEvent(ClockwerkBoss* self, ObjectEvent* ev)
 // and release the follower.
 void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
 {
-    void* x;
+    void* animation;
     if (mode == self->mode) {
         goto done;
     }
-    x = 0;
+    animation = 0;
     if (mode != CLOCKWERK_BOSS_MODE_FLY) {
         if (mode == CLOCKWERK_BOSS_MODE_HOVER) {
-            x = self->hoverBlend;
+            animation = self->hoverBlend;
         }
     } else {
-        x = self->flightBlend;
+        animation = self->flightBlend;
     }
     if (mode >= CLOCKWERK_BOSS_MODE_FLY) {
         if (mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
@@ -891,7 +891,7 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
             SetWorldActiveFollower(self->world, 0);
         }
     }
-    (void)ReplaceAnimationPlayer((Animation*)x, self, 1, &self->modePlayer, 0.0f, 1.0f);
+    (void)ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->modePlayer, 0.0f, 1.0f);
     // stored through the field's address, which flags the store neither as a member nor as a
     // scalar: a member store is scheduled after the clock's load (docs/toolchain/alias-classes.md)
     *&self->mode = mode;
@@ -903,11 +903,11 @@ done:
 // Starts the boss's looping animation (or replaces it by none when flag is 0) on the loop player.
 void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 flag)
 {
-    void* p = 0;
+    void* animation = 0;
     if (flag != 0) {
-        p = self->lookBlend;
+        animation = self->lookBlend;
     }
-    ReplaceAnimationPlayer((Animation*)p, self, 1, &self->lookPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->lookPlayer, 0.0f, 1.0f);
 }
 
 // Sets his hit animation: the animation found by id index, or none for -1.
@@ -949,13 +949,13 @@ void SetClockwerkHeadState(ClockwerkHead* self, s32 state);
 // after g_clockwerkHeadEndingDelay seconds.
 void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
 {
-    AnimationPlayer* p;
+    AnimationPlayer* player;
 
     UpdateCollider(self, dt);
-    p = self->hitPlayer;
-    if (p != 0) {
-        if (p->speed == 0.0f) {
-            StopAnimationPlayer(p);
+    player = self->hitPlayer;
+    if (player != 0) {
+        if (player->speed == 0.0f) {
+            StopAnimationPlayer(player);
             self->hitPlayer = 0;
         }
     }
@@ -995,35 +995,35 @@ extern s32 g_clockwerkHeadStateRequest;
 // sends script event 2; then handles the event as an object.
 s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* msg)
 {
-    void* p;
+    void* animation;
     if (msg->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) {
-        s32 n = self->hitsLeft - 1;
-        s32 pos = (0 < n);
-        self->hitsLeft = pos ? n : 0;
+        s32 remaining = self->hitsLeft - 1;
+        s32 positive = (0 < remaining);
+        self->hitsLeft = positive ? remaining : 0;
         DecrementGaugeCount(&g_gaugeBarElement);
         if (self->hitsLeft == 0) {
             g_clockwerkHeadStateRequest = CLOCKWERK_HEAD_STATE_DEFEATED;
-            p = 0;
+            animation = 0;
         } else {
             s32 flags = msg->attackMask;
             if (flags & ATTACK_KIND_CANE) {
                 if (g_player == 0) {
-                    p = self->hitAnimation;
+                    animation = self->hitAnimation;
                 } else {
-                    s32 t = g_player->caneMode;
-                    if (t == PLAYER_CANE_MODE_ATTACK_A || t == PLAYER_CANE_MODE_ATTACK_A_STANDING) {
-                        p = self->hitAnimation;
+                    s32 caneMode = g_player->caneMode;
+                    if (caneMode == PLAYER_CANE_MODE_ATTACK_A || caneMode == PLAYER_CANE_MODE_ATTACK_A_STANDING) {
+                        animation = self->hitAnimation;
                     } else {
-                        p = self->altHitAnimation;
+                        animation = self->altHitAnimation;
                     }
                 }
             } else if (flags & ATTACK_KIND_JUMP_ATTACK) {
-                p = self->thirdHitAnimation;
+                animation = self->thirdHitAnimation;
             } else {
-                p = self->hitAnimation;
+                animation = self->hitAnimation;
             }
         }
-        ReplaceAnimationPlayer((Animation*)p, self, 1, &self->hitPlayer, 0.0f, 1.0f);
+        ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->hitPlayer, 0.0f, 1.0f);
         msg->eventFlags &= ~OBJECT_EVENT_FLAG_DAMAGE;
         TriggerScriptEvent(self, 2, 0, 0);
     }

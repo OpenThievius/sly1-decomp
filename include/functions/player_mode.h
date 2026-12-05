@@ -17,11 +17,11 @@ void UpdatePowerUps(Player* self, PadRecord* pad);
 s32 FindNextUsablePowerUp(PadRecord* self, s32 start, s32 count, s32* table);
 void SetStunActive(Player* self, s32 active);
 void StartCountedCollider(CountedCollider* self);
-void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag);
+void TakeCountedColliderTouch(CountedCollider* self, void* toucher, s32 forced);
 void UpdateCountedCollider(CountedCollider* self, f32 dt);
-void StepCountedCollider(CountedCollider* self, f32 t);
+void StepCountedCollider(CountedCollider* self, f32 dt);
 void CollectCountedColliderContacts(CountedCollider* self);
-s32 HandleCountedColliderEvent(CountedCollider* a0, ObjectEvent* ev);
+s32 HandleCountedColliderEvent(CountedCollider* self, ObjectEvent* ev);
 void ComputeCountedColliderWorldFrame(CountedCollider* self);
 void HandleCountedColliderNotification(CountedCollider* self, s32 kind, ObjectMessage* msg);
 

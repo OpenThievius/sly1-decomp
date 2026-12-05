@@ -11,14 +11,14 @@ void DrawFontString(Font *self, const char *str, TextBoxLayout *par, Vec4U *clip
 
 void DrawMovieSelector(PalMovieSelector* self)
 {
-    S32P tmp;
+    S32P frameColor;
     PalCaptionLayout out;
 
-    tmp = self->colorWord;
-    ((u8*)&tmp)[3] = (u8)((f32)((u8*)&tmp)[3] * self->blend);
+    frameColor = self->colorWord;
+    ((u8*)&frameColor)[3] = (u8)((f32)((u8*)&frameColor)[3] * self->blend);
     f32 p = self->w;
     f32 q = self->h;
-    s32 held = tmp.v;
+    s32 held = frameColor.v;
     out.Pos(self->x, self->y);
     out.Size(p, q);
     {

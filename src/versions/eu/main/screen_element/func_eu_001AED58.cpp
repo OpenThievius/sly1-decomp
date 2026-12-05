@@ -15,13 +15,13 @@ void RebuildPromptWideText(PalPromptElement* self)
 {
     u16 buf[256];
     Rgba4 c;
-    if (self->flagA != 0) {
+    if (self->controllerConnected != 0) {
         c.r = 0x6F;
         c.g = 0x6F;
         c.b = 0x6F;
         c.a = 0xFF;
         *(Rgba4*)&self->rgba = c;
-        CopyWideString(buf, GetTextTableEntry(D_eu_0027DBC8[self->flagB != 0]));
+        CopyWideString(buf, GetTextTableEntry(D_eu_0027DBC8[self->offersResume != 0]));
         AppendStringToWide(buf, D_eu_0024E358);
         AppendWideString(buf, GetTextTableEntry(D_eu_0027DBC8[2]));
         if (D_eu_002636EC >= 2) {

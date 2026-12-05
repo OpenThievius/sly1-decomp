@@ -29,13 +29,13 @@ void DrawTextPanelBorders(PalCaptionBox* self, PacketWriter* gs)
     {
         f32 v = EvalCurveSpan(&g_panelEdgeCurveA, i);
         f32 sx = x * 640.0f;
-        f32 v2 = v + 4.0f;
+        f32 shifted = v + 4.0f;
         AddGifRgbaEntry(gs, *(u32*)&c2);
         s32 px = (s32)((sx + 1728.0f) * 16.0f);
         x += step;
         AddGifXyzfEntry(gs, px, (s32)((v * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&c1);
-        AddGifXyzfEntry(gs, px, (s32)((v2 * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
+        AddGifXyzfEntry(gs, px, (s32)((shifted * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
     }
     AddGifRgbaEntry(gs, *(u32*)&c2);
     AddGifXyzfEntry(gs, 0x9400, 0x7ABB, 0, 0);
@@ -51,13 +51,13 @@ void DrawTextPanelBorders(PalCaptionBox* self, PacketWriter* gs)
     {
         f32 v = EvalCurveSpan(&g_panelEdgeCurveB, i);
         f32 sx = x * 640.0f;
-        f32 v2 = v - 4.0f;
+        f32 shifted = v - 4.0f;
         AddGifRgbaEntry(gs, *(u32*)&c2);
         s32 px = (s32)((sx + 1728.0f) * 16.0f);
         x += step;
         AddGifXyzfEntry(gs, px, (s32)((v * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&c1);
-        AddGifXyzfEntry(gs, px, (s32)((v2 * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
+        AddGifXyzfEntry(gs, px, (s32)((shifted * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
     }
     AddGifRgbaEntry(gs, *(u32*)&c2);
     AddGifXyzfEntry(gs, 0x9400, 0x80C2, 0, 0);
@@ -74,13 +74,13 @@ void DrawTextPanelBorders(PalCaptionBox* self, PacketWriter* gs)
         f32 r = EvalCurveSpan(&g_panelEdgeCurveA, i);
         f32 sx = x * 640.0f;
         f32 v = r + 4.0f;
-        f32 v2 = v + 4.0f;
+        f32 shifted = v + 4.0f;
         AddGifRgbaEntry(gs, *(u32*)&c1);
         s32 px = (s32)((sx + 1728.0f) * 16.0f);
         x += step;
         AddGifXyzfEntry(gs, px, (s32)((v * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&c0);
-        AddGifXyzfEntry(gs, px, (s32)((v2 * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
+        AddGifXyzfEntry(gs, px, (s32)((shifted * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
     }
     AddGifRgbaEntry(gs, *(u32*)&c1);
     AddGifXyzfEntry(gs, 0x9400, 0x7ADE, 0, 0);
@@ -97,13 +97,13 @@ void DrawTextPanelBorders(PalCaptionBox* self, PacketWriter* gs)
         f32 r = EvalCurveSpan(&g_panelEdgeCurveB, i);
         f32 sx = x * 640.0f;
         f32 v = r - 4.0f;
-        f32 v2 = v - 4.0f;
+        f32 shifted = v - 4.0f;
         AddGifRgbaEntry(gs, *(u32*)&c1);
         s32 px = (s32)((sx + 1728.0f) * 16.0f);
         x += step;
         AddGifXyzfEntry(gs, px, (s32)((v * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&c0);
-        AddGifXyzfEntry(gs, px, (s32)((v2 * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
+        AddGifXyzfEntry(gs, px, (s32)((shifted * 0.5462963f + 1920.0f) * 16.0f), 0, 0);
     }
     AddGifRgbaEntry(gs, *(u32*)&c1);
     AddGifXyzfEntry(gs, 0x9400, 0x80A0, 0, 0);

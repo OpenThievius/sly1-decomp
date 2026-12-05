@@ -24,13 +24,13 @@ struct ImageRecord {
     union {
         s32 w0;             // 0x0
         struct {
-            u16 f0;         // 0x0
-            u16 f2;         // 0x2
+            u16 width;         // 0x0
+            u16 height;         // 0x2
         };
     };
-    u32 f4;                 // 0x4
-    u8 f8;                  // 0x8
-    u8 f9;                  // 0x9
+    u32 flags;                 // 0x4
+    u8 pixelFormat;                  // 0x8
+    u8 bufferWidth;                  // 0x9
     u16 bumpSize;       // 0x0A
     u32 bytes;          // 0x0C: its size (ReadImageRecordA)
     union {
@@ -44,8 +44,8 @@ typedef char check_ImageRecord[sizeof(ImageRecord) == 0x20 ? 1 : -1];   // 32-by
 
 // A palette record (g_imageRecordsB holds them; a font points to one at +0x58; same readers).
 struct PaletteRecord {
-    u32 f0;                 // 0x0
-    u16 f4;                 // 0x4
+    u32 flags;                 // 0x0
+    u16 colorCount;                 // 0x4
     u16 bumpSize;       // 0x06
     union {
         s32 dataOffset; // 0x08: as read from the file, an offset

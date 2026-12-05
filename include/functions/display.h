@@ -16,11 +16,11 @@ void FlipDisplayFrame(void);
 void ApplyPendingDisplayFlip(void);
 void ResetDisplayBuffers(void);
 s32 HandleGsFinish(s32 cause);
-void SendGsPacketAndWait(DmaChannel* channel, void* b);
-void FillScreenColor(u8* buffer, Rgba4* color, s32 flag);
+void SendGsPacketAndWait(DmaChannel* channel, void* chain);
+void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest);
 void InitDisplay(void);
 void SendPacketToBothBuffers(void* chain);
 void SendDisplayResetPacket(void);
-void FadeScreenToBlack(f32 t);
+void FadeScreenToBlack(f32 seconds);
 
 #endif

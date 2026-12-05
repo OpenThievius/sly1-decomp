@@ -107,7 +107,7 @@ struct CardReply {
 static CardReply g_cardReplyBuffer __attribute__((aligned(64)));
 
 extern "C" s32 NewSemaphore(SemaphoreParams* r);
-s32 SyncCardRequest(s32 noWait, s32* a1, s32* a2);
+s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult);
 extern "C" s32 AwaitSemaphore(s32 sema);
 extern "C" s32 TrySemaphore(s32 sema);
 extern "C" s32 PostSemaphore(s32 sema);
@@ -166,7 +166,7 @@ LINKER_REMNANT(func_002095A8);
 
 // Sends the card server a request (operation 2) with a port, slot, path and flags and records it in
 // flight (OpenMemoryCardFile calls it).
-s32 OpenCardFile(s32 a0, s32 a1, const char* a2, s32 a3)
+s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags)
 {
     if (TrySemaphore(g_cardSemaphore) < 0) {
         return -200;
@@ -176,18 +176,18 @@ s32 OpenCardFile(s32 a0, s32 a1, const char* a2, s32 a3)
         PostSemaphore(g_cardSemaphore);
         return -100;
     }
-    if (a2 == 0 || *a2 == 0) {
+    if (path == 0 || *path == 0) {
         PostSemaphore(g_cardSemaphore);
         return -210;
     }
     // The name is addressed first and the request through it: the original's pointer was the
     // name's, and the words before it the request's.
     char* name = g_cardPathRequestBuffer.name;
-    CopyStringBounded(name, a2, 0x3FF);
-    ((s32*)name)[-5] = a0;
+    CopyStringBounded(name, path, 0x3FF);
+    ((s32*)name)[-5] = port;
     CardNameRequest* r = (CardNameRequest*)(name - 0x14);
-    r->openFlags = a3;
-    r->slot = a1;
+    r->openFlags = openFlags;
+    r->slot = slot;
     r->name[0x3FF] = 0;
     s32 result = CallRemoteService(pool, 2, 1, r, 0x414, &g_cardReplyBuffer, 4, 0, 0);
     if (result == 0) {
@@ -199,13 +199,13 @@ s32 OpenCardFile(s32 a0, s32 a1, const char* a2, s32 a3)
 }
 
 // OpenCardFile with the directory flag (CreateMemoryCardDirectory calls it).
-s32 MakeCardDirectory(s32 a0, s32 a1, const char* a2)
+s32 MakeCardDirectory(s32 port, s32 slot, const char* path)
 {
-    s32 r = OpenCardFile(a0, a1, a2, 0x40);
-    if (r == 0) {
+    s32 result = OpenCardFile(port, slot, path, 0x40);
+    if (result == 0) {
         g_cardRequestInFlight = 0xB;
     }
-    return r;
+    return result;
 }
 
 // Sends the card server the close request (operation 3) for a handle (CloseMemoryCardFile calls
@@ -247,19 +247,19 @@ struct CardReplyCopy {
 
 // The completion handler that copies the server's results out of uncached memory into the caller's
 // buffers.
-void CopyCardDirectoryReply(CardReplyCopy* p)
+void CopyCardDirectoryReply(CardReplyCopy* reply)
 {
-    CardReplyCopy* q = (CardReplyCopy*)((u32)p | 0x20000000);
-    if (q->n0) {
-        u8* d = q->dst0;
-        for (s32 i = 0; i < q->n0; i++) {
-            *d++ = q->src0[i];
+    CardReplyCopy* uncached = (CardReplyCopy*)((u32)reply | 0x20000000);
+    if (uncached->n0) {
+        u8* d = uncached->dst0;
+        for (s32 i = 0; i < uncached->n0; i++) {
+            *d++ = uncached->src0[i];
         }
     }
-    if (q->n1) {
-        u8* d = q->dst1;
-        for (s32 i = 0; i < q->n1; i++) {
-            *d++ = q->src1[i];
+    if (uncached->n1) {
+        u8* d = uncached->dst1;
+        for (s32 i = 0; i < uncached->n1; i++) {
+            *d++ = uncached->src1[i];
         }
     }
 }
@@ -360,7 +360,7 @@ void WaitCardTicks(u16 id)
 }
 
 // With noWait zero it waits until the request in flight is done; with it set, it only tests.
-s32 SyncCardRequest(s32 noWait, s32* a1, s32* a2)
+s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult)
 {
     s32 ok;
     if (g_cardRequestInFlight == 0) {
@@ -374,13 +374,13 @@ s32 SyncCardRequest(s32 noWait, s32* a1, s32* a2)
         ok = 0;
     }
     ok = (ok == 0);
-    if (a1 != 0) {
-        *a1 = g_cardRequestInFlight;
+    if (outRequest != 0) {
+        *outRequest = g_cardRequestInFlight;
     }
     if (ok != 0) {
         g_cardRequestInFlight = 0;
-        if (a2 != 0) {
-            *a2 = g_cardReplyBuffer.result;
+        if (outResult != 0) {
+            *outResult = g_cardReplyBuffer.result;
         }
         (void)PostSemaphore(g_cardSemaphore);
     }
@@ -399,7 +399,7 @@ void CopyCardInfoReply(u32 base)
 
 // Sends the card server the information request (operation 1) for a port and slot with three
 // pointers for its results (PollMemoryCard and GetMemoryCardFreeBytes call it).
-s32 GetCardInfo(s32 a0, s32 a1, s32* a2, s32* a3, s32* a4)
+s32 GetCardInfo(s32 port, s32 slot, s32* outFirst, s32* outFreeBlocks, s32* outFormatted)
 {
     if (TrySemaphore(g_cardSemaphore) < 0) {
         return -200;
@@ -408,27 +408,27 @@ s32 GetCardInfo(s32 a0, s32 a1, s32* a2, s32* a3, s32* a4)
         PostSemaphore(g_cardSemaphore);
         return -100;
     }
-    g_cardRequestBuffer.info.port = a0;
-    g_cardRequestBuffer.info.slot = a1;
+    g_cardRequestBuffer.info.port = port;
+    g_cardRequestBuffer.info.slot = slot;
     g_cardRequestBuffer.info.table = (s32)g_cardReplyDirectoryBuffer;
-    if (a2) {
+    if (outFirst) {
         g_cardRequestBuffer.info.wantFirst = 1;
     } else {
         g_cardRequestBuffer.info.wantFirst = 0;
     }
-    if (a3) {
+    if (outFreeBlocks) {
         g_cardRequestBuffer.info.wantSecond = 1;
     } else {
         g_cardRequestBuffer.info.wantSecond = 0;
     }
-    if (a4) {
+    if (outFormatted) {
         g_cardRequestBuffer.info.wantThird = 1;
     } else {
         g_cardRequestBuffer.info.wantThird = 0;
     }
-    g_cardInfoOutputA = (u32*)a2;
-    g_cardInfoOutputB = (u32*)a3;
-    g_cardInfoOutputC = (u32*)a4;
+    g_cardInfoOutputA = (u32*)outFirst;
+    g_cardInfoOutputB = (u32*)outFreeBlocks;
+    g_cardInfoOutputC = (u32*)outFormatted;
     WriteBackDataCacheRange(g_cardReplyDirectoryBuffer, 0xC0);
     s32 result = CallRemoteService(&g_cardClient, 1, 1, &g_cardRequestBuffer, 0x30, &g_cardReplyBuffer, 4, (RemoteCallEndFn)CopyCardInfoReply, g_cardReplyDirectoryBuffer);
     if (result == 0) {
@@ -443,7 +443,7 @@ LINKER_REMNANT(func_00209E40);
 
 // Sends the card server the directory request (operation 0xD) for a path into a table of entries
 // (ListMemoryCardDirectory and LoadMemoryCardSaveSlots call it).
-s32 ReadCardDirectory(s32 a0, s32 a1, const char* name, s32 a3, s32 a4, void* a5)
+s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 openFlags, s32 entryCount, void* entries)
 {
     s32 status = TrySemaphore(g_cardSemaphore);
     if (status < 0) {
@@ -459,15 +459,15 @@ s32 ReadCardDirectory(s32 a0, s32 a1, const char* name, s32 a3, s32 a4, void* a5
         return -210;
     }
     CardNameRequest* rec = &g_cardPathRequestBuffer;
-    rec->port = a0;
-    rec->slot = a1;
-    rec->openFlags = a3;
-    rec->entryCount = a4;
-    rec->entries = (s32)a5;
+    rec->port = port;
+    rec->slot = slot;
+    rec->openFlags = openFlags;
+    rec->entryCount = entryCount;
+    rec->entries = (s32)entries;
     CopyStringBounded(rec->name, name, 0x3FF);
     rec->name[0x3FF] = 0;
-    if (a4 >= 0) {
-        WriteBackDataCacheRange(a5, a4 << 6);
+    if (entryCount >= 0) {
+        WriteBackDataCacheRange(entries, entryCount << 6);
     }
     s32 r = CallRemoteService(mgr, 0xD, 1, rec, 0x414, &g_cardReplyBuffer, 4, 0, 0);
     if (r == 0) {
@@ -482,7 +482,7 @@ LINKER_REMNANT(func_00209FA0);
 
 // Sends the card server operation 0x10 with a port and slot after taking its request semaphore,
 // returning -200 when it is busy and -100 when unbound (FormatMemoryCard calls it).
-s32 RequestCardFormat(s32 a, s32 b)
+s32 RequestCardFormat(s32 port, s32 slot)
 {
     s32 r = TrySemaphore(g_cardSemaphore);
     s32 res;
@@ -493,8 +493,8 @@ s32 RequestCardFormat(s32 a, s32 b)
         PostSemaphore(g_cardSemaphore);
         return -100;
     }
-    g_cardRequestBuffer.format.slot = b;
-    g_cardRequestBuffer.format.port = a;
+    g_cardRequestBuffer.format.slot = slot;
+    g_cardRequestBuffer.format.port = port;
     res = CallRemoteService(&g_cardClient, 0x10, 1, &g_cardRequestBuffer, 0x30, &g_cardReplyBuffer, 4, 0, 0);
     if (res == 0) {
         (*(u32*)&g_cardRequestInFlight) = 0x10;
@@ -508,7 +508,7 @@ LINKER_REMNANT(func_0020A070);
 
 // Sends the card server operation 0x12 with a port, slot and a path of up to 0x3FF characters,
 // returning -210 for an empty path (CreateMemoryCardSaveFiles calls it to learn the blocks needed).
-s32 RequestCardSpaceForPath(s32 a0, s32 a1, const char* a2)
+s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)
 {
     RemoteCallClient* reg;
     CardNameRequest* buf;
@@ -522,14 +522,14 @@ s32 RequestCardSpaceForPath(s32 a0, s32 a1, const char* a2)
         PostSemaphore(g_cardSemaphore);
         return -100;
     }
-    if (a2 == 0 || *a2 == 0) {
+    if (path == 0 || *path == 0) {
         PostSemaphore(g_cardSemaphore);
         return -210;
     }
     buf = &g_cardPathRequestBuffer;
-    buf->port = a0;
-    buf->slot = a1;
-    CopyStringBounded(buf->name, a2, 0x3FF);
+    buf->port = port;
+    buf->slot = slot;
+    CopyStringBounded(buf->name, path, 0x3FF);
     buf->name[0x3FF] = 0;
     res = CallRemoteService(reg, 0x12, 1, buf, 0x414, &g_cardReplyBuffer, 4, 0, 0);
     if (res == 0) {

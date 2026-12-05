@@ -52,62 +52,62 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Clears the flag table: no live or saved flags, the index counter at 0, the point set to a
 // huge value and no fade recorded.
-void ResetFlagTable(FlagTable* r)
+void ResetFlagTable(FlagTable* table)
 {
-    r->nextIndex = 0;
-    r->live.count = 0;
-    FillMemory(r->live.bits, 0, sizeof(r->live.bits));
-    r->changed = 0;
-    Vu0::Q(r->point) = Vu0::FromFloats(3.4028235e+38f, 3.4028235e+38f, 3.4028235e+38f);
-    FillMemory(&r->saved, 0, 0x20C);
-    r->hasCheckpointArrival = 0;
-    r->checkpointArrivalKeyA = -1;
-    r->checkpointArrivalKeyB = -1;
+    table->nextIndex = 0;
+    table->live.count = 0;
+    FillMemory(table->live.bits, 0, sizeof(table->live.bits));
+    table->changed = 0;
+    Vu0::Q(table->point) = Vu0::FromFloats(3.4028235e+38f, 3.4028235e+38f, 3.4028235e+38f);
+    FillMemory(&table->saved, 0, 0x20C);
+    table->hasCheckpointArrival = 0;
+    table->checkpointArrivalKeyA = -1;
+    table->checkpointArrivalKeyB = -1;
 }
 
 // Saves a copy of the live flags (clearing the changed mark) together with the two fade values
-// a and b, to be restored later by RestoreFlagTableSnapshot.
-void SaveFlagTableSnapshot(FlagTable* r, s32 a, s32 b)
+// arrivalKeyA and arrivalKeyB, to be restored later by RestoreFlagTableSnapshot.
+void SaveFlagTableSnapshot(FlagTable* table, s32 arrivalKeyA, s32 arrivalKeyB)
 {
-    r->changed = 0;
-    r->saved = r->live;
-    r->checkpointArrivalKeyA = a;
-    r->checkpointArrivalKeyB = b;
-    r->hasCheckpointArrival = 1;
+    table->changed = 0;
+    table->saved = table->live;
+    table->checkpointArrivalKeyA = arrivalKeyA;
+    table->checkpointArrivalKeyB = arrivalKeyB;
+    table->hasCheckpointArrival = 1;
 }
 
 // Starts a screen fade, using the fade values the table saved (flags 0x11) or none (flags
 // 0x10).
-void StartScreenFadeFromFlagTable(FlagTable* r)
+void StartScreenFadeFromFlagTable(FlagTable* table)
 {
-    FadeRequest args;
-    args.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-    args.key = &g_loadedLevelKey;
-    if (r->hasCheckpointArrival != 0) {
-        args.arrivalKeyA = r->checkpointArrivalKeyA;
-        args.arrivalKeyB = r->checkpointArrivalKeyB;
-        args.flags = WORLD_LOAD_FLAG_RESTORE_CHECKPOINT | WORLD_LOAD_FLAG_SHOW_LIVES;
+    FadeRequest request;
+    request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+    request.key = &g_loadedLevelKey;
+    if (table->hasCheckpointArrival != 0) {
+        request.arrivalKeyA = table->checkpointArrivalKeyA;
+        request.arrivalKeyB = table->checkpointArrivalKeyB;
+        request.flags = WORLD_LOAD_FLAG_RESTORE_CHECKPOINT | WORLD_LOAD_FLAG_SHOW_LIVES;
     } else {
-        args.arrivalKeyA = -1;
-        args.arrivalKeyB = -1;
-        args.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
+        request.arrivalKeyA = -1;
+        request.arrivalKeyB = -1;
+        request.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
     }
-    StartScreenFade(&g_screenFade, &args, SCREEN_FADE_STYLE_SLOW);
+    StartScreenFade(&g_screenFade, &request, SCREEN_FADE_STYLE_SLOW);
 }
 
 // Puts the saved flags back as the live ones and clears the changed mark and the index counter.
-void RestoreFlagTableSnapshot(FlagTable* p)
+void RestoreFlagTableSnapshot(FlagTable* table)
 {
-    p->nextIndex = 0;
-    p->live = p->saved;
-    p->changed = 0;
+    table->nextIndex = 0;
+    table->live = table->saved;
+    table->changed = 0;
 }
 
 // Gives the next free flag index of the table (counting from 1).
-s32 TakeFlagTableIndex(FlagTable* c)
+s32 TakeFlagTableIndex(FlagTable* table)
 {
-    c->nextIndex = c->nextIndex + 1;
-    return c->nextIndex;
+    table->nextIndex = table->nextIndex + 1;
+    return table->nextIndex;
 }
 
 // Whether the flag with this index is set in the table's live flags.
@@ -171,11 +171,11 @@ void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream)
 
 // Whether a point lies inside the object's shape: converts it to the object's frame and tests
 // it against the face tree.
-s32 TestPointAgainstObjectShape(ObjectGatherer* self, void* value)
+s32 TestPointAgainstObjectShape(ObjectGatherer* self, void* point)
 {
-    Vec4 local;
-    ConvertPointIntoObjectFrame((TransformObject*)self, (Vec4*)value, &local);
-    return IsPointInsideFaceTree((TreeNode03*)self->f8C, (FacePoint*)&local);
+    Vec4 localPoint;
+    ConvertPointIntoObjectFrame((TransformObject*)self, (Vec4*)point, &localPoint);
+    return IsPointInsideFaceTree((TreeNode03*)self->f8C, (FacePoint*)&localPoint);
 }
 
 // Initialises the collider, gives it a flag-table index and the next ordinal of the world's
@@ -186,10 +186,10 @@ void InitFlaggedObject(FlaggedObject* self)
     self->flagIndex = TakeFlagTableIndex((FlagTable*)g_flagTable);
     self->childId = -1;
     World* in = self->world;
-    s32 n = in->count2304;
+    s32 n = in->flaggedObjectCount;
     self->ordinal = n;
     n = n + 1;
-    in->count2304 = n;
+    in->flaggedObjectCount = n;
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
@@ -236,20 +236,20 @@ void ResolveListIds(FlaggedObject* self)
     PostLoadPlacedObject(self);
     s32 i = 0;
     while (i < self->nIdsA) {
-        void* r = FindFirstObjectByIdMode4(self->world, self->idsA[i], self);
-        if (r != 0) {
+        void* found = FindFirstObjectByIdMode4(self->world, self->idsA[i], self);
+        if (found != 0) {
             s32 k = self->countA;
-            self->objsA[k] = r;
+            self->objsA[k] = found;
             self->countA = k + 1;
         }
         i++;
     }
     i = 0;
     while (i < self->nIdsB) {
-        void* r = FindFirstObjectByIdMode4(self->world, self->idsB[i], self);
-        if (r != 0) {
+        void* found = FindFirstObjectByIdMode4(self->world, self->idsB[i], self);
+        if (found != 0) {
             s32 k = self->countB;
-            self->objsB[k] = r;
+            self->objsB[k] = found;
             self->countB = k + 1;
         }
         i++;
@@ -330,8 +330,8 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
         if (table->changed == 0) {
             return;
         }
-        u128 d = Vu0::Sub(Vu0::Q(table->point), Vu0::Q(player->worldPos));
-        if (Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(d, d))) < 1000.0f) {
+        u128 offset = Vu0::Sub(Vu0::Q(table->point), Vu0::Q(player->worldPos));
+        if (Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(offset, offset))) < 1000.0f) {
             return;
         }
         Vu0::Q(table->point) = Vu0::FromFloats(3.4028235e+38f, 3.4028235e+38f, 3.4028235e+38f);
@@ -351,8 +351,8 @@ void UpdateFlaggedObject(FlaggedObject* self, f32 dt)
 // base handling.
 s32 HandleFlaggedObjectEvent(FlaggedObject* self, ObjectEvent* ev)
 {
-    void* r = GetActiveSwitchedCollider();
-    if (ev->source == r) {
+    void* active = GetActiveSwitchedCollider();
+    if (ev->source == active) {
         if ((ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
             StartPadRecordPattern(&g_padRecord, 2, 0.2f);
         }
@@ -372,17 +372,17 @@ struct FlaggedObject;
 void RaiseObjectFlag(FlaggedObject* self)
 {
     LowerAssistForProgress(&g_assistController, self);
-    s32 sel;
+    s32 stateKey;
     if (self->handle != 0) {
-        sel = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? 0x549 : 0x548;
+        stateKey = TestFlagTableBit((FlagTable*)g_flagTable, self->flagIndex) ? 0x549 : 0x548;
     }
     s32 idx = -1;
     SetFlagTableBit((FlagTable*)g_flagTable, self->flagIndex);
     if (IsObjectDescendantOf((BaseObject*)self->child, self)) {
-        for (BaseObject* n = self; n != 0; n = n->parent) {
-            ObjectAlias* sl = n->alias;
-            if (sl != 0) {
-                idx = sl->id;
+        for (BaseObject* node = self; node != 0; node = node->parent) {
+            ObjectAlias* alias = node->alias;
+            if (alias != 0) {
+                idx = alias->id;
             }
         }
         if (idx == -1) {
@@ -394,14 +394,14 @@ void RaiseObjectFlag(FlaggedObject* self)
         CreateAnimationPlayerWithoutPresetTargets((Animation*)self->objsA[i], 0, 0.0f, 1.0f, 0, 0);
     }
     if (self->handle != 0) {
-        SetStateWalkerTarget(self->handle, sel);
+        SetStateWalkerTarget(self->handle, stateKey);
     }
 }
 
 // Adds an id to the object's second list of ids.
-void AppendFlaggedObjectIdB(FlaggedObject* q, s32 value)
+void AppendFlaggedObjectIdB(FlaggedObject* self, s32 value)
 {
-    q->idsB[q->nIdsB++] = value;
+    self->idsB[self->nIdsB++] = value;
 }
 
 // Adds an id to the object's first list of ids.

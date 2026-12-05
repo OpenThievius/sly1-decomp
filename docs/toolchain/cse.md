@@ -909,12 +909,12 @@ vectors before the slot and does not match.
 
 ### A flags word PRE shares that retail reloads (func_00187F40, unsolved)
 
-Read from the -dG dump (2026-11-10). The contact dispatcher reads `p->flags538` into a local at
-the top of its loop body and tests its bits, then reads `p->flags538` again in the sweep tests
+Read from the -dG dump (2026-11-10). The contact dispatcher reads `p->colliderFlags` into a local at
+the top of its loop body and tests its bits, then reads `p->colliderFlags` again in the sweep tests
 and for the `|=` after a swept call. PRE (gcse.c) finds those reads redundant with the first
 load ("PRE: redundant insn 130 (expression 1)", a copy of the load's register at the end of bb 1
 and loads inserted after each call), so ours keeps the word in a register and is 12 bytes
-short. Retail reloads it at each of those reads, but reuses `other->flags538`, loaded before
+short. Retail reloads it at each of those reads, but reuses `other->colliderFlags`, loaded before
 the bit-47/56 test, at the first sweep's bit-40 test. GCSE does not hash a MEM's alias set
 here (`-fstrict-aliasing` is off), so only a memory set in a block between the two loads
 (mem_set_in_block: a store or a call) or another address expression for the later reads would
@@ -924,7 +924,7 @@ is spilled at 4(sp) with 0(sp) unused, a sign of another frame object in the ori
 
 What a second look ruled out (w15, 2026-11-10, gcse.c and lcm.c of GCC 2.95.3):
 
-- **The reuse is a variable.** `u64 g = other->flags538;` read before the bit-47/56 test (not
+- **The reuse is a variable.** `u64 g = other->colliderFlags;` read before the bit-47/56 test (not
   inside it) and tested at the first sweep's bit-40 test gives retail's `ld a1` in that test's
   delay slot and the reuse (152 lines differ, from 176). Every other read is a reload in retail.
 - **No memory set explains the rest.** 2.95's PRE is lazy code motion over ANTLOC and TRANSP
@@ -933,7 +933,7 @@ What a second look ruled out (w15, 2026-11-10, gcse.c and lcm.c of GCC 2.95.3):
   where that reaches a deleted one. A store or call between the top load and the sweep only
   moves the source: the sweep's own load then feeds the second sweep and the tail (an asm
   memory clobber, as a diagnostic, gives 812 bytes with those reads shared again). Retail needs
-  the reads of p->flags538 after the top, and other's at the second sweep and the tail, to be
+  the reads of p->colliderFlags after the top, and other's at the second sweep and the tail, to be
   separate expressions or not anticipated at all.
 - **The same expression every time.** expr_equiv_p compares the address register, the mode and
   the alias set. A copy of p (CSE's canon_reg keeps the loop variable; gcse's cprop replaces the

@@ -68,17 +68,17 @@ struct BlendAnimationView;
 struct ThreeBlendRecord { s32 weight0; u8 pad0[0xC - 0x4]; s32 weight1; u8 pad1[0x18 - 0x10]; f32 weight2; };
 
 // Builds a combined blend animation of three entries from the record (the last weight starting at
-// 1) and gives it in *a2 if requested.
-void CreateThreeEntryBlend(void* a0, ThreeBlendRecord* a1, void** a2)
+// 1) and gives it in *out if requested.
+void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, void** out)
 {
-    void* tmp;
-    a1->weight0 = 0;
-    a1->weight1 = 0;
-    a1->weight2 = 1.0f;
-    BuildCombinedBlendAnimation((Collider*)a0, 12, 3, (u8*)a1, 0, 0, 0, (BlendAnimation**)&tmp);
-    SetBlendItemWeights((BlendAnimationView*)tmp, 12, 3, a1);
-    if (a2 != 0) {
-        *a2 = tmp;
+    void* blend;
+    record->weight0 = 0;
+    record->weight1 = 0;
+    record->weight2 = 1.0f;
+    BuildCombinedBlendAnimation((Collider*)owner, 12, 3, (u8*)record, 0, 0, 0, (BlendAnimation**)&blend);
+    SetBlendItemWeights((BlendAnimationView*)blend, 12, 3, record);
+    if (out != 0) {
+        *out = blend;
     }
 }
 
@@ -141,9 +141,9 @@ void SolvePlayerLinkSystem(PlacedObject* a, PlacedObject* b, Vec4* point, const 
             ConstrainVectorByParentAnchor((Collider*)o, (VectorConstraint*)&((Collider*)o)->angularAnchor, &torque, &rows[i][j].b, 0);
             ComputeColliderPointVelocity((Collider*)o, point, (ImpulseRow*)&rows[i][j], &vel[i]);
         }
-        Vu0::Vec v0 = Vu0::Vec::Of(vel[0]);
-        Vu0::Vec v1 = Vu0::Vec::Of(vel[1]);
-        Vu0::Q(diff[j]) = Vu0::Sub(v0, v1).q;
+        Vu0::Vec vel0 = Vu0::Vec::Of(vel[0]);
+        Vu0::Vec vel1 = Vu0::Vec::Of(vel[1]);
+        Vu0::Q(diff[j]) = Vu0::Sub(vel0, vel1).q;
     }
     for (j = 0; j < 3; j++) {
         f32* row = m[j];
@@ -157,20 +157,20 @@ void SolvePlayerLinkSystem(PlacedObject* a, PlacedObject* b, Vec4* point, const 
     FactorSymmetricMatrix(3, &m[0][0], &factor[0][0]);
     SolveFactoredSystem(3, &factor[0][0], rhs, sol);
     for (i = 0; i < 2; i++) {
-        Vu0::Vec s0 = Vu0::Vec::ScalarAtValue(sol[0]);
-        Vu0::Vec a0 = Vu0::Vec::Of(rows[i][0].a);
-        Vu0::Vec s1 = Vu0::Vec::ScalarAtValue(sol[1]);
-        Vu0::Vec a1 = Vu0::Vec::Of(rows[i][1].a);
-        Vu0::Vec s2 = Vu0::Vec::ScalarAtValue(sol[2]);
-        Vu0::Vec a2 = Vu0::Vec::Of(rows[i][2].a);
-        Vu0::Q(out[i].a) = Vu0::MulXSum3(a0, s0, a1, s1, a2, s2).q;
-        Vu0::Vec t0 = Vu0::Vec::ScalarAtValue(sol[0]);
-        Vu0::Vec b0 = Vu0::Vec::Of(rows[i][0].b);
-        Vu0::Vec t1 = Vu0::Vec::ScalarAtValue(sol[1]);
-        Vu0::Vec b1 = Vu0::Vec::Of(rows[i][1].b);
-        Vu0::Vec t2 = Vu0::Vec::ScalarAtValue(sol[2]);
-        Vu0::Vec b2 = Vu0::Vec::Of(rows[i][2].b);
-        Vu0::Q(out[i].b) = Vu0::MulXSum3(b0, t0, b1, t1, b2, t2).q;
+        Vu0::Vec linearWeight0 = Vu0::Vec::ScalarAtValue(sol[0]);
+        Vu0::Vec linear0 = Vu0::Vec::Of(rows[i][0].a);
+        Vu0::Vec linearWeight1 = Vu0::Vec::ScalarAtValue(sol[1]);
+        Vu0::Vec linear1 = Vu0::Vec::Of(rows[i][1].a);
+        Vu0::Vec linearWeight2 = Vu0::Vec::ScalarAtValue(sol[2]);
+        Vu0::Vec linear2 = Vu0::Vec::Of(rows[i][2].a);
+        Vu0::Q(out[i].a) = Vu0::MulXSum3(linear0, linearWeight0, linear1, linearWeight1, linear2, linearWeight2).q;
+        Vu0::Vec angularWeight0 = Vu0::Vec::ScalarAtValue(sol[0]);
+        Vu0::Vec angular0 = Vu0::Vec::Of(rows[i][0].b);
+        Vu0::Vec angularWeight1 = Vu0::Vec::ScalarAtValue(sol[1]);
+        Vu0::Vec angular1 = Vu0::Vec::Of(rows[i][1].b);
+        Vu0::Vec angularWeight2 = Vu0::Vec::ScalarAtValue(sol[2]);
+        Vu0::Vec angular2 = Vu0::Vec::Of(rows[i][2].b);
+        Vu0::Q(out[i].b) = Vu0::MulXSum3(angular0, angularWeight0, angular1, angularWeight1, angular2, angularWeight2).q;
         TransformDirectionBetweenFrames(0, (PlacedObject*)objs[i]->parent, &out[i].a, &out[i].a);
         TransformDirectionBetweenFrames(0, (PlacedObject*)objs[i]->parent, &out[i].b, &out[i].b);
     }
@@ -228,18 +228,18 @@ void PlacePlayerOnLinkedObject(Player* self)
     f32 dist = NormalizeInPlace(&dir, g_unitZVector);
     Vu0::Q(rel) = Vu0::Sub(Vu0::Q(self->velocity), Vu0::Q(vel));
     f32 speed = SplitVectorAlongAxis(&rel, &dir, &along, &across);
-    Vu0::Vec a1 = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(dir), Vu0::Vec::Of(across)), Vu0::Vec::Of(g_unitXVector));
-    Vu0::Set(n1, a1.q);
-    Vu0::Set(w1, Vu0::MulX(a1, Vu0::Vec::Scalar(Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(across))) / dist)).q);
+    Vu0::Vec swingAxis = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(dir), Vu0::Vec::Of(across)), Vu0::Vec::Of(g_unitXVector));
+    Vu0::Set(n1, swingAxis.q);
+    Vu0::Set(w1, Vu0::MulX(swingAxis, Vu0::Vec::Scalar(Vu0::ToFloatMoved(Vu0::Length(Vu0::Vec::Of(across))) / dist)).q);
     Vu0::Vec gv = Vu0::Vec::Of(self->gravity);
     Vu0::Vec gp = Vu0::Sub(gv, Vu0::MulX(Vu0::Vec::Of(dir), Vu0::Dot(gv, Vu0::Vec::Of(dir))));
     Vec4 g;
     Vu0::Set(g, gp.q);
-    Vu0::Vec a2 = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(dir), gp), Vu0::Vec::Of(g_unitYVector));
+    Vu0::Vec gravityAxis = Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(dir), gp), Vu0::Vec::Of(g_unitYVector));
     Vec4 n2;
-    Vu0::Set(n2, a2.q);
+    Vu0::Set(n2, gravityAxis.q);
     Vec4 w2;
-    Vu0::Set(w2, Vu0::MulX(a2, Vu0::Vec::Scalar(Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g))) / dist)).q);
+    Vu0::Set(w2, Vu0::MulX(gravityAxis, Vu0::Vec::Scalar(Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g))) / dist)).q);
     f32 gain;
     if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD || self->subState == PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
         gain = g_linkSwingAcrossDrag;
@@ -274,13 +274,13 @@ void PlacePlayerOnLinkedObject(Player* self)
     f32 lo = g_linkLengthMin;
     f32 hi = g_linkLengthMax;
     Vu0::Q(acc) = Vu0::MulX(Vu0::Q(acc), Vu0::Scalar((hi <? dist) / (lo >? r)));
-    Vec4 v2;
+    Vec4 anchorVel;
     Vec4 lin;
     Vec4 ang;
     if (self->linkSystem != 0) {
         PlacedObject* o = ((LinkSystem*)self->linkSystem)->object;
         Attachment* a = o->positionAttachment;
-        if (a != 0 && a->mode0 == 1) {
+        if (a != 0 && a->positionMode == 1) {
             Vec4 p;
             Vec4 v;
             a->vt->getPos(a, 0.0f, &p, &v);
@@ -290,7 +290,7 @@ void PlacePlayerOnLinkedObject(Player* self)
             lin = g_zeroVector;
         }
         a = o->orientationAttachment;
-        if (a != 0 && a->mode1 == 1) {
+        if (a != 0 && a->rotationMode == 1) {
             Mat3 m;
             Vec4 w;
             a->vt->getRot(a, 0.0f, &m, &w);
@@ -300,9 +300,9 @@ void PlacePlayerOnLinkedObject(Player* self)
             ang = g_zeroVector;
         }
         u128 h = Vu0::ScalarAt(ClockDt(&g_gameClock));
-        Vu0::Q(v2) = Vu0::MulAddX2(Vu0::Q(vel), Vu0::Q(lin), h, Vu0::Cross(Vu0::Q(ang), Vu0::Sub(Vu0::Q(pos), Vu0::Q(o->worldPos))), h);
+        Vu0::Q(anchorVel) = Vu0::MulAddX2(Vu0::Q(vel), Vu0::Q(lin), h, Vu0::Cross(Vu0::Q(ang), Vu0::Sub(Vu0::Q(pos), Vu0::Q(o->worldPos))), h);
     } else {
-        v2 = vel;
+        anchorVel = vel;
     }
     Vec4 p;
     Vec4 v;
@@ -314,7 +314,7 @@ void PlacePlayerOnLinkedObject(Player* self)
     // and qmtc2s, and the second Scalar's slot store, which reload deletes, depends on the first
     // (docs/toolchain/sched1.md, "A weight written again in the next statement").
     Vu0::Q(p) = Vu0::Add(Vu0::Q(pos), Vu0::MulX(nd, Vu0::Scalar(r)));
-    Vu0::Q(v) = Vu0::Add(Vu0::Add(Vu0::Q(v2), Vu0::Cross(Vu0::Q(acc), Vu0::MulX(nd, Vu0::Scalar(r)))), Vu0::MulX(nd, Vu0::ScalarAt(rate)));
+    Vu0::Q(v) = Vu0::Add(Vu0::Add(Vu0::Q(anchorVel), Vu0::Cross(Vu0::Q(acc), Vu0::MulX(nd, Vu0::Scalar(r)))), Vu0::MulX(nd, Vu0::ScalarAt(rate)));
     *(u128*)&g = Vu0::Sub(Vu0::DivX(Vu0::Sub(Vu0::Q(v), Vu0::Q(self->velocity)), Vu0::ScalarAt(ClockDt(&g_gameClock))), Vu0::Q(self->gravity));
     Vu0::Q(ang) = nd;
     if (self->linkSystem != 0) {
@@ -591,7 +591,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
         head = (BodyContact**)row;
         last = row->link;
     } else {
-        last = &self->contacts4B4;
+        last = &self->extraContacts;
         head = last;
     }
     if (axis != 0) {

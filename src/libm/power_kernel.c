@@ -46,8 +46,8 @@ f32 ScaleByPowerOfTwo(f32 x, s32 n);
 f32 PowerKernel(f32 x, f32 y)
 {
     f32 value, absX, logHead, logTail, prodHead, prodTail;
-    f32 yHead, log2Head, log2Tail, poly, factor, tmp, partA, partB, corr;
-    f32 factor2, factorHead, factorTail, tmpHead, tmpTail;
+    f32 yHead, log2Head, log2Tail, poly, factor, scratch, partA, partB, corr;
+    f32 factor2, factorHead, factorTail, splitHead, splitTail;
     s32 mag, word, slot, yIntKind, n;
     s32 xBits, yBits, xMag, yMag, chopBits;
 
@@ -125,10 +125,10 @@ f32 PowerKernel(f32 x, f32 y)
         if (xMag > 0x3f800007) {
             return (yBits > 0) ? g_tenTo30 * g_tenTo30 : g_tenToMinus30 * g_tenToMinus30;
         }
-        tmp = x - g_one;
-        corr = (tmp * tmp) * (0.5f - tmp * (0.333333343f - tmp * 0.25f));
-        partA = g_invLn2Head * tmp;
-        partB = tmp * g_invLn2Tail - corr * g_invLn2;
+        scratch = x - g_one;
+        corr = (scratch * scratch) * (0.5f - scratch * (0.333333343f - scratch * 0.25f));
+        partA = g_invLn2Head * scratch;
+        partB = scratch * g_invLn2Tail - corr * g_invLn2;
         log2Head = partA + partB;
         FLOAT_TO_BITS(chopBits, log2Head);
         chopBits &= 0xfffff000;
@@ -163,20 +163,20 @@ f32 PowerKernel(f32 x, f32 y)
         chopBits &= 0xfffff000;
         BITS_TO_FLOAT(factorHead, chopBits);
         chopBits = ((xMag >> 1) | 0x20000000) + 0x40000 + (slot << 21);
-        BITS_TO_FLOAT(tmpHead, chopBits);
-        tmpTail = absX - (tmpHead - g_bases[slot]);
-        factorTail = partB * ((partA - factorHead * tmpHead) - factorHead * tmpTail);
+        BITS_TO_FLOAT(splitHead, chopBits);
+        splitTail = absX - (splitHead - g_bases[slot]);
+        factorTail = partB * ((partA - factorHead * splitHead) - factorHead * splitTail);
         factor2 = factor * factor;
         poly = factor2 * factor2 * (g_logS4 + factor2 * (g_logS6 + factor2 * (g_logS8 + factor2 * (g_logS10 + factor2 * (g_logS12 + factor2 * g_logS14)))));
         poly += factorTail * (factorHead + factor);
         factor2 = factorHead * factorHead;
-        tmpHead = 3.0f + factor2 + poly;
-        FLOAT_TO_BITS(chopBits, tmpHead);
+        splitHead = 3.0f + factor2 + poly;
+        FLOAT_TO_BITS(chopBits, splitHead);
         chopBits &= 0xfffff000;
-        BITS_TO_FLOAT(tmpHead, chopBits);
-        tmpTail = poly - ((tmpHead - 3.0f) - factor2);
-        partA = factorHead * tmpHead;
-        partB = factorTail * tmpHead + tmpTail * factor;
+        BITS_TO_FLOAT(splitHead, chopBits);
+        splitTail = poly - ((splitHead - 3.0f) - factor2);
+        partA = factorHead * splitHead;
+        partB = factorTail * splitHead + splitTail * factor;
         prodHead = partA + partB;
         FLOAT_TO_BITS(chopBits, prodHead);
         chopBits &= 0xfffff000;
@@ -184,12 +184,12 @@ f32 PowerKernel(f32 x, f32 y)
         prodTail = partB - (prodHead - partA);
         logHead = g_twoOver3Ln2Head * prodHead;
         logTail = g_twoOver3Ln2Tail * prodHead + prodTail * g_twoOver3Ln2 + g_log2BaseTail[slot];
-        tmp = (f32)n;
-        log2Head = ((logHead + logTail) + g_log2BaseHead[slot]) + tmp;
+        scratch = (f32)n;
+        log2Head = ((logHead + logTail) + g_log2BaseHead[slot]) + scratch;
         FLOAT_TO_BITS(chopBits, log2Head);
         chopBits &= 0xfffff000;
         BITS_TO_FLOAT(log2Head, chopBits);
-        log2Tail = logTail - (((log2Head - tmp) - g_log2BaseHead[slot]) - logHead);
+        log2Tail = logTail - (((log2Head - scratch) - g_log2BaseHead[slot]) - logHead);
     }
 
     factor = g_one;
@@ -224,23 +224,23 @@ f32 PowerKernel(f32 x, f32 y)
     if (mag > 0x3f000000) {
         n = word + (0x800000 >> (slot + 1));
         slot = ((n & 0x7fffffff) >> 23) - 0x7f;
-        BITS_TO_FLOAT(tmp, n & ~(0x7fffff >> slot));
+        BITS_TO_FLOAT(scratch, n & ~(0x7fffff >> slot));
         n = ((n & 0x7fffff) | 0x800000) >> (23 - slot);
         if (word < 0) {
             n = -n;
         }
-        prodHead -= tmp;
+        prodHead -= scratch;
     }
-    tmp = prodTail + prodHead;
-    FLOAT_TO_BITS(chopBits, tmp);
+    scratch = prodTail + prodHead;
+    FLOAT_TO_BITS(chopBits, scratch);
     chopBits &= 0xfffff000;
-    BITS_TO_FLOAT(tmp, chopBits);
-    partA = tmp * g_ln2Head;
-    partB = (prodTail - (tmp - prodHead)) * g_ln2 + tmp * g_ln2Tail;
+    BITS_TO_FLOAT(scratch, chopBits);
+    partA = scratch * g_ln2Head;
+    partB = (prodTail - (scratch - prodHead)) * g_ln2 + scratch * g_ln2Tail;
     value = partA + partB;
     corr = partB - (value - partA);
-    tmp = value * value;
-    log2Head = value - tmp * (g_expZ2 + tmp * (g_expZ4 + tmp * (g_expZ6 + tmp * (g_expZ8 + tmp * g_expZ10))));
+    scratch = value * value;
+    log2Head = value - scratch * (g_expZ2 + scratch * (g_expZ4 + scratch * (g_expZ6 + scratch * (g_expZ8 + scratch * g_expZ10))));
     poly = (value * log2Head) / (log2Head - g_two) - (corr + value * corr);
     value = g_one - (poly - value);
     FLOAT_TO_BITS(word, value);

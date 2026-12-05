@@ -4,16 +4,16 @@ void SetTreasureKeyState(TreasureKey* self, s32 state)
 {
     if (self->state == state) return;
     if (state == 1) {
-        LevelRecord* fl = g_currentLevel;
-        s32 bits = fl->flags;
+        LevelRecord* level = g_currentLevel;
+        s32 bits = level->flags;
         if ((bits & 2) == 0) {
-            fl->flags = bits | 2;
+            level->flags = bits | 2;
             g_currentEpisode->keysFound++;
         }
         g_keyCountCaption.vt->show(&g_keyCountCaption);
-        SwitchedCollider* r = (SwitchedCollider*)GetActiveSwitchedCollider();
-        if (r != 0) {
-            r->desc05()->startEffect(r, 0, self);
+        SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
+        if (player != 0) {
+            player->desc05()->startEffect(player, 0, self);
         }
         TriggerScriptEvent(self, 2, 0, 0);
         state = 2;

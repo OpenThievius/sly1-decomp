@@ -56,8 +56,8 @@ struct DisplayRegRead {
     union {
         struct {
             u32 x : 12;
-        } a;
-        s64 q18;
+        } position;
+        s64 word;
     };
 };
 
@@ -74,7 +74,7 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 void BuildPauseMenuPage(PauseMenu* self);
 void SetPauseMenuPage(void* self, s32 v);
 
-void ChangePauseMenuPage(void* self, s32 a, s32 b);
+void ChangePauseMenuPage(void* self, s32 from, s32 to);
 void SetPauseMenuPage(void* self, s32 v);
 
 // The two DISPLAY registers at g_displayRegisters (the screen's position: 12 bits of x, 11 of y).
@@ -107,8 +107,8 @@ void StartPauseMenuExitFade(void);
 struct PlayingSound;
 struct BaseObject;
 struct Vec4;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 // The glyph mark FindSubstring finds in a page title: the glyph is its third byte.
 struct GlyphMark {
@@ -125,8 +125,8 @@ extern ScreenAdjustRate g_screenAdjustRateY;
 extern f32 g_screenAdjustX;
 extern f32 g_screenAdjustY;
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 void ActivatePauseMenuSelection(PauseMenu* self);
 void CancelPauseMenuPage(PauseMenu* self);
@@ -139,7 +139,7 @@ enum PadSelectBits {
     PAD_SELECT_NONE = 0
 };
 
-void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b);
+void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to);
 
 // InitTextReader builds a text buffer and returns it (a constructor's `this`).
 
@@ -161,9 +161,9 @@ struct SetupLayout { static void Do(TextBoxLayout* out, f32 x, f32 y, f32 w, f32
 {
     out->Pos(x, y);
     out->Size(w, h);
-    Quad4 tmp;
-    tmp.w[0] = color;
-    out->Color(tmp.w);
+    Quad4 colorWords;
+    colorWords.w[0] = color;
+    out->Color(colorWords.w);
     out->SetHorizontalAlign(horizontalAlign);
     out->SetVerticalAlign(TEXT_ALIGN_START);
 } };
@@ -350,7 +350,7 @@ f32 g_screenAdjustY = 0;
 f32 g_screenAdjustSavedX = 0;
 f32 g_screenAdjustSavedY = 0;
 
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* s1, U32P* s2, U32P* s3, U32P* s4);
+LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2);
 void BeginLoadProgress(LoadProgress* p);
 void UpdateLoadProgress(LoadProgress* self, s32 value);
 void EndLoadProgress(LoadProgress* p);
@@ -358,7 +358,7 @@ void DrawLoadProgressBar(LoadProgress* o);
 void FormatGameSummary(GameProgress* self, char* dst);
 StateWalker* FindRaceStateWalker(void);
 void InitPauseMenu(PauseMenu* self);
-void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b);
+void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to);
 void SetPauseMenuOpen(PauseMenu* self, s32 mode);
 void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle);
 void StartPauseMenuExitFade(void);
@@ -372,12 +372,12 @@ void SetPauseMenuPage(PauseMenu* self, s32 v);
 void ActivatePauseMenuSelection(PauseMenu* self);
 void CancelPauseMenuPage(PauseMenu* self);
 
-LoadProgress* InitLoadProgress(LoadProgress* self, U32P* s1, U32P* s2, U32P* s3, U32P* s4)
+LoadProgress* InitLoadProgress(LoadProgress* self, U32P* barColor, U32P* color0, U32P* color1, U32P* color2)
 {
-    self->barColorWord = *s1;
-    self->color0Word = *s2;
-    self->color1Word = *s3;
-    self->color2Word = *s4;
+    self->barColorWord = *barColor;
+    self->color0Word = *color0;
+    self->color1Word = *color1;
+    self->color2Word = *color2;
     self->active = 0;
     self->stalls = 0;
     self->current = 0;
@@ -718,27 +718,27 @@ void InitPauseMenu(PauseMenu* self)
     self->fade = 1.0f;
 }
 
-void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b)
+void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
 {
-    if (a == b) {
+    if (from == to) {
         return;
     }
     if (self->sound != 0) {
         StopStreamVoice();
         self->sound = 0;
     }
-    if (a == 11) {
+    if (from == 11) {
         goto call;
     }
-    if (a > 10) {
-        if (a < 18) {
-            if (a > 15) {
+    if (from > 10) {
+        if (from < 18) {
+            if (from > 15) {
             call:
                 g_buttonHintElement.vt->hide(&g_buttonHintElement);
             }
         }
     }
-    switch (b) {
+    switch (to) {
     case 11:
     case 16:
     case 17: {
@@ -748,8 +748,8 @@ void ChangePauseMenuPage(PauseMenu* self, s32 a, s32 b)
         break;
     }
     case 24: {
-        g_screenAdjustX = g_screenAdjustSavedX = (f32)(u32)((DisplayRegRead*)&g_displayRegisters)->a.x;
-        g_screenAdjustY = g_screenAdjustSavedY = (f32)((u32)(((DisplayRegRead*)&g_displayRegisters)->q18 >> 12) & 0x7FF);
+        g_screenAdjustX = g_screenAdjustSavedX = (f32)(u32)((DisplayRegRead*)&g_displayRegisters)->position.x;
+        g_screenAdjustY = g_screenAdjustSavedY = (f32)((u32)(((DisplayRegRead*)&g_displayRegisters)->word >> 12) & 0x7FF);
         break;
     }
     case -1:
@@ -1093,43 +1093,43 @@ void UpdatePauseMenu(PauseMenu* self)
 
 void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value)
 {
-    s32 s1;
-    s32 s2;
+    s32 oldPage;
+    s32 newPage;
     u32 i;
     s32* p;
 
-    s2 = value;
-    self->want[idx] = s2;
+    newPage = value;
+    self->want[idx] = newPage;
     p = self->want;
     for (i = 0; i < 3; i++) {
         if (*p != -1) {
-            s2 = *p;
+            newPage = *p;
         }
         p++;
     }
     if (self->queued != 0) {
-        s1 = self->queuedPage;
+        oldPage = self->queuedPage;
     } else {
-        s1 = self->page;
+        oldPage = self->page;
     }
-    ChangePauseMenuPage(self, s1, s2);
-    if (s1 != s2) {
+    ChangePauseMenuPage(self, oldPage, newPage);
+    if (oldPage != newPage) {
         if (self->mode == 0) {
-            SetPauseMenuPage(self, s2);
+            SetPauseMenuPage(self, newPage);
         } else if (self->mode >= 0) {
           if (self->mode < 4) {
-            if (s2 == -1) {
+            if (newPage == -1) {
                 self->queued = 0;
-                self->queuedPage = s2;
+                self->queuedPage = newPage;
             } else {
-                self->queuedPage = s2;
+                self->queuedPage = newPage;
                 self->queued = 1;
                 self->vt->setMode(self, 3);
             }
           }
         }
     }
-    if (s2 == -1) {
+    if (newPage == -1) {
         if (self->open != 0) {
             PopStackElement(&g_elementStack);
         }
@@ -1201,11 +1201,11 @@ void DrawPauseMenu(PauseMenu* self)
         f32 ww = self->w;
         f32 hh = self->h;
         f32 s = self->blend;
-        f32 x0 = self->shownX + ww * 0.5f;
-        f32 y0 = self->shownY + hh * 0.5f;
+        f32 centerX = self->shownX + ww * 0.5f;
+        f32 centerY = self->shownY + hh * 0.5f;
         w = ww * s;
-        cx = self->shownX * s + x0 * (1.0f - s);
-        cy = self->shownY * s + y0 * (1.0f - s);
+        cx = self->shownX * s + centerX * (1.0f - s);
+        cy = self->shownY * s + centerY * (1.0f - s);
         h = hh * s;
     }
     pulse = Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f;
@@ -1222,9 +1222,9 @@ void DrawPauseMenu(PauseMenu* self)
         out.Pos(cx, cy);
         out.Size(w, h);
         {
-            Quad4 tmp;
-            tmp.w[0] = backColor;
-            out.Color(tmp.w);
+            Quad4 colorWords;
+            colorWords.w[0] = backColor;
+            out.Color(colorWords.w);
         }
         out.SetHorizontalAlign(TEXT_ALIGN_START);
         out.SetVerticalAlign(TEXT_ALIGN_START);
@@ -1372,14 +1372,14 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         }
         case 18: {
             s32 v;
-            StateWalker* s2 = FindRaceStateWalker();
-            void* s0 = GetActiveSwitchedCollider();
-            if (s2 != 0 && s0 != 0 && IsObjectOfKind((BaseObject*)s0, 0x19) != 0) {
-                GetStateWalkerCurrentKey(s2, &v);
+            StateWalker* race = FindRaceStateWalker();
+            void* racer = GetActiveSwitchedCollider();
+            if (race != 0 && racer != 0 && IsObjectOfKind((BaseObject*)racer, 0x19) != 0) {
+                GetStateWalkerCurrentKey(race, &v);
                 if (v < 0x431) {
                     if (v >= 0x42F) {
-                        RecordPathFollowerProgress((PathFollower*)s0);
-                        TeleportStateWalker(s2, 0x42E);
+                        RecordPathFollowerProgress((PathFollower*)racer);
+                        TeleportStateWalker(race, 0x42E);
                     }
                 }
             }

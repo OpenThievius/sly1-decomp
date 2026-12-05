@@ -33,12 +33,12 @@ typedef struct DmaSettings {
     u8 mfifo;
     u8 stall;
     u8 stall_drain;
-    u16 e;
-    u16 f;
-    u16 g;
-    u16 h;
-    void* ring;
-    u32 hold;
+    u16 channelEnables;   /* D_PCR's high half: the channels priority control enables */
+    u16 copControl;       /* D_PCR's low half: the channels that drive COP0's condition */
+    u16 skipCount;        /* D_SQWC's skip count */
+    u16 transferCount;    /* D_SQWC's transfer count */
+    void* ring;           /* D_RBOR: the ring buffer's address */
+    u32 ringSize;         /* D_RBSR: the ring buffer's size */
 } DmaSettings;
 
 DmaChannel* g_dmaChannels[10] = {
@@ -56,18 +56,18 @@ DmaSettings g_dmaSettings = { 0 };
 u32 D_002793F0[4] = { 0 };
 
 s32 PrintFormatted(const char* fmt, ...);
-s32 SetDmaSettings(DmaSettings* c);
+s32 SetDmaSettings(DmaSettings* settings);
 
-/* Sets n bytes at p to 0 (a byte loop, not memset); ResetDmaController clears its settings record
+/* Sets n bytes at dst to 0 (a byte loop, not memset); ResetDmaController clears its settings record
  * with it. */
-void ClearBytes(u8* p, s32 n)
+void ClearBytes(u8* dst, s32 n)
 {
     s32 i = n - 1;
     if (n != 0) {
         do {
-            *p = 0;
+            *dst = 0;
             i--;
-            p++;
+            dst++;
         } while (i != -1);
     }
 }
@@ -88,67 +88,67 @@ DmaChannel* GetDmaChannel(u32 index)
 s32 ResetDmaController(s32 mode)
 {
     DmaSettings settings;
-    s32 flag = *(volatile u32*)0x1000E000 & 1;
+    s32 wasEnabled = *(volatile u32*)0x1000E000 & 1;
     s32 i;
-    u32 m;
+    u32 pending;
 
     for (i = 0; i < 10; i++) {
         if (g_dmaChannelsToReset[i] != 0) {
-            DmaChannel* p = g_dmaChannels[i];
-            p->chcr = 0;
-            p->tadr = 0;
-            p->madr = 0;
-            p->asr1 = 0;
-            p->asr0 = 0;
-            p->sadr = 0;
+            DmaChannel* channel = g_dmaChannels[i];
+            channel->chcr = 0;
+            channel->tadr = 0;
+            channel->madr = 0;
+            channel->asr1 = 0;
+            channel->asr0 = 0;
+            channel->sadr = 0;
         }
     }
     *(volatile u32*)0x1000E010 = 0xFF1F;
-    m = *(volatile u32*)0x1000E010 & 0xFF1F0000;
-    *(u32*)0x1000E010 = m;
+    pending = *(volatile u32*)0x1000E010 & 0xFF1F0000;
+    *(u32*)0x1000E010 = pending;
     ClearBytes((u8*)&settings, 0x14);
     SetDmaSettings(&settings);
     if (mode == 1) {
-        volatile u32* p = (volatile u32*)0x1000E000;
-        *p |= 1;
+        volatile u32* ctrl = (volatile u32*)0x1000E000;
+        *ctrl |= 1;
     }
-    return flag;
+    return wasEnabled;
 }
 
 /* Writes the controller's settings (the control word at 0x1000E000 with the release, memory-FIFO,
  * stall-source and stall-drain fields mapped through the g_dma*Bits tables, then the registers at
  * 0x1000E020 to 0x1000E050) and keeps a copy in g_dmaSettings. Returns 0, or -1 to -4 for the
  * first field out of range (nothing is written). */
-s32 SetDmaSettings(DmaSettings* c)
+s32 SetDmaSettings(DmaSettings* settings)
 {
-    u32 r = *(volatile u32*)0x1000E000;
-    u32 w20 = *(volatile u32*)0x1000E020;
-    u32 w30 = *(volatile u32*)0x1000E030;
-    u32 w50 = *(volatile u32*)0x1000E050;
-    u32 w40 = *(volatile u32*)0x1000E040;
-    if (c->release >= 10) return -1;
-    if (c->mfifo >= 10) return -2;
-    if (c->stall >= 10) return -3;
-    if (c->stall_drain >= 7) return -4;
-    r = (r & ~0x30u) | (g_dmaReleaseBits[c->release] << 4);
-    r = (r & ~0xC0u) | (g_dmaMfifoBits[c->mfifo] << 6);
-    r = (r & ~0xCu) | (g_dmaStallBits[c->stall] << 2);
-    if (c->stall_drain) {
-        r |= 2;
-        r = (r & ~0x300u) | ((c->stall_drain - 1) << 8);
+    u32 ctrl = *(volatile u32*)0x1000E000;
+    u32 pcr = *(volatile u32*)0x1000E020;
+    u32 sqwc = *(volatile u32*)0x1000E030;
+    u32 rbor = *(volatile u32*)0x1000E050;
+    u32 rbsr = *(volatile u32*)0x1000E040;
+    if (settings->release >= 10) return -1;
+    if (settings->mfifo >= 10) return -2;
+    if (settings->stall >= 10) return -3;
+    if (settings->stall_drain >= 7) return -4;
+    ctrl = (ctrl & ~0x30u) | (g_dmaReleaseBits[settings->release] << 4);
+    ctrl = (ctrl & ~0xC0u) | (g_dmaMfifoBits[settings->mfifo] << 6);
+    ctrl = (ctrl & ~0xCu) | (g_dmaStallBits[settings->stall] << 2);
+    if (settings->stall_drain) {
+        ctrl |= 2;
+        ctrl = (ctrl & ~0x300u) | ((settings->stall_drain - 1) << 8);
     } else {
-        r &= ~2u;
+        ctrl &= ~2u;
     }
-    w20 = (c->e << 16) | c->f;
-    w30 = (c->h << 16) | c->g;
-    w40 = c->hold;
-    *(volatile u32*)0x1000E000 = r;
-    *(volatile u32*)0x1000E020 = w20;
-    w50 = (u32)c->ring;
-    *(volatile u32*)0x1000E030 = w30;
-    *(volatile u32*)0x1000E050 = w50;
-    *(volatile u32*)0x1000E040 = w40;
-    g_dmaSettings = *c;
+    pcr = (settings->channelEnables << 16) | settings->copControl;
+    sqwc = (settings->transferCount << 16) | settings->skipCount;
+    rbsr = settings->ringSize;
+    *(volatile u32*)0x1000E000 = ctrl;
+    *(volatile u32*)0x1000E020 = pcr;
+    rbor = (u32)settings->ring;
+    *(volatile u32*)0x1000E030 = sqwc;
+    *(volatile u32*)0x1000E050 = rbor;
+    *(volatile u32*)0x1000E040 = rbsr;
+    g_dmaSettings = *settings;
     return 0;
 }
 

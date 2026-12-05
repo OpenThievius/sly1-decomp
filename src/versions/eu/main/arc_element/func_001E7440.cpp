@@ -2,10 +2,10 @@
 #include "pal_screen_element.h"
 // PAL: the fade and its time are at 0x570 and 0x574 (US 0x260, 0x264).
 
-void SetArcFade(PalHeldItemSparkle* a0, s32 a1)
+void SetArcFade(PalHeldItemSparkle* self, s32 fade)
 {
-    if (a1 != a0->fade) {
-        a0->fade = a1;
-        a0->fadeSince = g_elapsedTime;
+    if (fade != self->fade) {
+        self->fade = fade;
+        self->fadeSince = g_elapsedTime;
     }
 }

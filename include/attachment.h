@@ -61,10 +61,10 @@ struct Attachment {
     const AttachmentMethods* vt;     // 0x00
     PlacedObject* owner;             // 0x04: set by slot 0
     AttachmentListLink link;          // 0x08: in PlacedObject::attachments
-    s8 mode0;               // 0x10: -1 unset; how the position is given (2, 3; 7 becomes 3, SettlePoseSourceModes)
-    s8 mode1;               // 0x11: the same for the orientation (0 ends the chain of GetNextPoseSourceValue)
-    s8 mode2;               // 0x12
-    s8 mode3;               // 0x13
+    s8 positionMode;               // 0x10: -1 unset; how the position is given (2, 3; 7 becomes 3, SettlePoseSourceModes)
+    s8 rotationMode;               // 0x11: the same for the orientation (0 ends the chain of GetNextPoseSourceValue)
+    s8 matrixMode;               // 0x12
+    s8 valueMode;               // 0x13
     s32 key;                // 0x14: the list is kept in descending key order (InsertAttachment, SortAttachments)
 };
 
@@ -77,7 +77,7 @@ struct LinkRecord {
         Mat3 m[2];         // 0x00: two matrices (flags 1 and 2), each the identity at first
     };
     union {
-        Quad16 q60[4];      // 0x60: flag 0x80, given by DrawPlacedObject
+        Quad16 quads[4];      // 0x60: flag 0x80, given by DrawPlacedObject
         struct {
             BaseObject* followed; // 0x60: the object followed (flags 4 and 8, 0x10, 0x40): the frame
                                   // flags 4 and 8 place the owner in (ApplyPlacedObjectTransform)
@@ -96,7 +96,7 @@ struct LinkRecord {
         };
     };
     s32 unscaleByParent;    // 0xA0: set, the owner's transform is unscaled by its parent's (ApplyPlacedObjectTransform)
-    s32 hasDrawQuads;       // 0xA4: whether q60 is set (DrawPlacedObject)
+    s32 hasDrawQuads;       // 0xA4: whether quads is set (DrawPlacedObject)
     u8 padA8[0xB0 - 0xA8];  // 0xA8
     s32 flags;              // 0xB0: the flags; bit 0x20 gives the value at +0x8C
 };
@@ -117,16 +117,16 @@ struct AnimationPlayer {
     f32 speed;              // 0x18
     f32 speedScale;         // 0x1C: a scale of the speed (SetAnimationPlayerSpeed, SetAnimationPlayerSpeedScale; CreateAnimationPlayer sets it)
     s32 nextEventIndex;     // 0x20: the next timed entry (RunSeekAnimationEvents, RunAnimationEvent)
-    s8 state24;             // 0x24: SetAnimationPlayerPadSelect
+    s8 padSelect;             // 0x24: SetAnimationPlayerPadSelect
     u8 pad25[0x28 - 0x25]; // 0x25
     Attachment* driven;          // 0x28
     void* positionFalloff;  // 0x2C: RunAnimationEvent
     void* rotationFalloff;  // 0x30: RunAnimationEvent
     AnimationPlayer* next;  // 0x34: the link in World's list at 0x1B64 or 0x1B70 (offset 0x34, QueuePlayerEffectRingDraw)
     u8 pad38[0x3C - 0x38]; // 0x38
-    AnimationPlayer* animNext; // 0x3C: in its animation's list at Animation::props6C (FindAnimationPlayerByScope)
+    AnimationPlayer* animNext; // 0x3C: in its animation's list at Animation::players (FindAnimationPlayerByScope)
     u8 pad40[0x44 - 0x40]; // 0x40
-    ObjectList list44;          // 0x44: the attachments that follow it (offset 0x20)
+    ObjectList followers;          // 0x44: the attachments that follow it (offset 0x20)
     union {
         s32 soundHandle;    // 0x50: its address goes to ClearSoundRecordHandle (StopAnimationPlayer)
         void* sound;        // 0x50: the PlayingSound its sound effect plays as (RunAnimationEvent starts it
@@ -148,12 +148,12 @@ typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];   
 // class and id 0x92, a class head with no methods.
 extern const ClassHead g_animationPlayerMethods;
 
-// Two words read and written as one unaligned doubleword (TrackFollowAttachment's w20).
+// Two words read and written as one unaligned doubleword (TrackFollowAttachment's playerLink).
 struct __attribute__((packed)) S32PairP { s32 lo; s32 hi; };
 
 // g_snapshotPoseSourceMethods: a copy of the owner's position, matrix and values, taken when it is set up.
 struct OwnerSnapshotAttachment : Attachment {
-    f32 time18;             // 0x18: the time of the snapshot (the player compares it with the game clock)
+    f32 time;             // 0x18: the time of the snapshot (the player compares it with the game clock)
     u8 pad1C[0x20 - 0x1C]; // 0x1C
     Vec4 pos;              // 0x20: PlacedObject::initialPos
     Vec4 vec;              // 0x30
@@ -165,8 +165,8 @@ struct OwnerSnapshotAttachment : Attachment {
     f32 slope;              // 0x84: and its slope (GetSnapshotValue)
     u8 pad88[0x90 - 0x88]; // 0x88
     Mat3 matrix;           // 0x90: the identity; the matrix getMatrix gives (GetSnapshotMatrix)
-    s32 countC0;            // 0xC0: PlacedObject::valueCount
-    f32* valuesC4;          // 0xC4: the owner's values (+0x274)
+    s32 valueCount;            // 0xC0: PlacedObject::valueCount
+    f32* values;          // 0xC4: the owner's values (+0x274)
 };
 
 // g_linkedPoseSourceMethods: pointers into the owner's own fields.
@@ -175,7 +175,7 @@ struct OwnerPointerAttachment : Attachment {
     Vec4* pos;             // 0x1C: &PlacedObject::initialPos
     Vec4* vec;             // 0x20: g_zeroVector
     Mat3* rot;             // 0x24: &PlacedObject::initialRot
-    Vec4* vec2;            // 0x28: g_zeroVector
+    Vec4* rotVec;            // 0x28: g_zeroVector
     f32* value;             // 0x2C: the value getValue gives (GetLinkedValue): &LinkRecord::initialAngle,
                             // when its flag is set
     f32* slope;             // 0x30: and its slope: g_zeroVector
@@ -204,7 +204,7 @@ struct TiltValueAttachment : Attachment {
 struct TrackFollowAttachment : Attachment {
     f32 endTime;            // 0x18
     AnimationPlayer* player;     // 0x1C
-    S32PairP w20;           // 0x20: kept by slot 1
+    S32PairP playerLink;           // 0x20: kept by slot 1
     s32 index;              // 0x28: the track
 };
 

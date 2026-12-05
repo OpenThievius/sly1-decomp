@@ -2,7 +2,7 @@
 // PAL reads the state byte unsigned (lbu).
 void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 v)
 {
-    if (v == (u8)self->state24) {
+    if (v == (u8)self->padSelect) {
         return;
     }
     if (v != 0) {
@@ -10,5 +10,5 @@ void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 v)
     } else {
         ReleasePadSelectFlag((World*)(*(void**)&g_currentWorld));
     }
-    self->state24 = (s8)v;
+    self->padSelect = (s8)v;
 }

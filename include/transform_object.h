@@ -80,8 +80,8 @@ struct EffectSpawnerRecord;   // effect_spawner.h
 // 0x79: a member with a shared spawn record and two object ids (-1 for none).
 struct RecordMember : MemberObject {
     EffectSpawnerRecord* rec;   // 0x90: shared with its copies (CopyRecordMember counts them; GetOwnedSpawnRecord makes it its own before a change)
-    s32 id94;               // 0x94
-    s32 id98;               // 0x98
+    s32 targetId;               // 0x94
+    s32 memberTargetId;               // 0x98
     u8 pad9C[0xA0 - 0x9C];
 };
 
@@ -95,8 +95,8 @@ struct HoldingMember : RecordMember {
     s32 idB4;               // 0xB4
     f32 delay;              // 0xB8
     s32 chained;            // 0xBC: set, a spawn message chains the two objects it holds to the effects
-    BaseObject* heldC0;            // 0xC0
-    BaseObject* heldC4;            // 0xC4
+    BaseObject* effectOwner;            // 0xC0
+    BaseObject* particleOwner;            // 0xC4
     u8 padC8[0xD0 - 0xC8];
 };
 

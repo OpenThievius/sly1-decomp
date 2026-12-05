@@ -45,7 +45,7 @@ struct WorldListedObject : PlacedObject {
     u8 curve310[0x10];      // 0x310: remapped from the source's +0x160
     s32 mode;               // 0x320: 2 gives each owned record an extra record (AcquireOwnedRecord); 1 when the source is still
     u8 pad324[0x330 - 0x324];
-    u8 block330[0x50];      // 0x330: zeroed, then filled from the source by FillLookDirectionBlock unless mode is set
+    u8 spin[0x50];      // 0x330: zeroed, then filled from the source by FillLookDirectionBlock unless mode is set
     AnimRecord* flagRecord;           // 0x380: its anim record (AssignAnimRecord); UpdateWorldListedObject and UpdateMatchingListedObjects test its mask
     s32 regCount;           // 0x384: a power of two up to 16 (RebuildAnimRecordEntries)
     u8 pad388[0x390 - 0x388];

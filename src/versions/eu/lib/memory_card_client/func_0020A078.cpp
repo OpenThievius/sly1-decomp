@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL copies the name with its own copy of CopyStringBounded (func_001F7738, the same bytes), placed elsewhere
-s32 RequestCardSpaceForPath(s32 a0, s32 a1, const char* a2)
+s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path)
 {
     RemoteCallClient* reg;
     CardNameRequest* buf;
@@ -14,14 +14,14 @@ s32 RequestCardSpaceForPath(s32 a0, s32 a1, const char* a2)
         PostSemaphore(g_cardSemaphore);
         return -100;
     }
-    if (a2 == 0 || *a2 == 0) {
+    if (path == 0 || *path == 0) {
         PostSemaphore(g_cardSemaphore);
         return -210;
     }
     buf = &g_cardPathRequestBuffer;
-    buf->port = a0;
-    buf->slot = a1;
-    CopyStringBounded(buf->name, a2, 0x3FF);
+    buf->port = port;
+    buf->slot = slot;
+    CopyStringBounded(buf->name, path, 0x3FF);
     buf->name[0x3FF] = 0;
     res = CallRemoteService(reg, 0x12, 1, buf, 0x414, &g_cardReplyBuffer, 4, 0, 0);
     if (res == 0) {

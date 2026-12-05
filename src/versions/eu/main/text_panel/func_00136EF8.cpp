@@ -6,7 +6,7 @@ void SetTextPanelState(PalCaptionBox* self, s32 mode);
 void ChooseTextPanelState(PalCaptionBox* self)
 {
     if (self->child != 0) {
-        switch (((StepSequence*)self->child)->mode2D0) {
+        switch (((StepSequence*)self->child)->mode) {
         case 0:
             SetTextPanelState(self, 2);
             break;

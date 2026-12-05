@@ -10,7 +10,7 @@ extern GameProgress* D_eu_002636F0;
 extern s32 D_eu_00276448;
 extern PalCopiedTextCaption D_eu_00273978;
 extern PalCyclingGlyphElement D_eu_0027CFE8;
-void SetElementWideTextFromEntry(PalScreenElement* self, s32 a1, s32 a2);
+void SetElementWideTextFromEntry(PalScreenElement* self, s32 level, s32 entry);
 void SetScreenElementHoldTime(PalScreenElement* self, f32 v);
 void SetScreenElementMode(PalScreenElement* self, s32 mode);
 

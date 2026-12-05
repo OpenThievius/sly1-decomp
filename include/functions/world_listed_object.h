@@ -15,10 +15,10 @@ struct Vec4;
 struct World;
 struct WorldListedObject;
 
-void BuildAlphaStatePacket(s32 idx, void* arg);
+void BuildAlphaStatePacket(s32 index, void* outPacket);
 void InitAlphaStatePackets(void);
-OwnedRecord* AcquireOwnedRecord(WorldListedObject* o);
-void DetachOwnedRecord(OwnedRecord* o);
+OwnedRecord* AcquireOwnedRecord(WorldListedObject* owner);
+void DetachOwnedRecord(OwnedRecord* record);
 WorldListedObject* ResetFirstListedObject(World* self);
 void InitWorldListedObject(WorldListedObject* self);
 void LeaveWorldLists(WorldListedObject* self);
@@ -31,7 +31,7 @@ void CopyWorldListedObject(WorldListedObject* self, BaseObject* src);
 s32 FilterParticleVerticesVu0(const f32* m, u128 scaleBits, Vec4* pos, Vec4* extra, Vec4* items, s32 count, s32 mode, void* boundA, void* boundB);
 void StepListedObjectParticles(WorldListedObject* self, f32 dt);
 void MoveWorldListedObject(WorldListedObject* self, f32 dt);
-void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* unused, ScaledBlockSource* src);
+void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* camera, ScaledBlockSource* src);
 void WriteListedObjectParticlePacket(void* self);
 void UpdateMatchingListedObjects(s32 mask);
 

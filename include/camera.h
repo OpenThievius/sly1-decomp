@@ -35,12 +35,12 @@ struct Camera : BaseObject {
         struct {
             union {
                 s32 rotation[4];    // 0x80: the camera's rotation rows
-                f32 g80[4];         // 0x80: ComputeCameraRelativeStickHeading reads the first two as floats
+                f32 forward[4];         // 0x80: ComputeCameraRelativeStickHeading reads the first two as floats
             };
             s32 rotationRow1[4];    // 0x90: the camera's second rotation row
             s32 rotationRow2[4];    // 0xA0: the camera's third rotation row
         };
-        Mat3 rot80;        // 0x80: the three rows as a matrix
+        Mat3 rotationMatrix;        // 0x80: the three rows as a matrix
     };
     f32 rangeScale;         // 0xB0: scales a spawner's range (UpdateEffectSpawner)
     u8 padB4[0xC0 - 0xB4];
@@ -67,7 +67,7 @@ struct Camera : BaseObject {
     f32 zoom;               // 0x1C4: the current zoom
     f32 zoomGoal;           // 0x1C8: the zoom UpdateCamera approaches
     union {
-        s32 i1CC;           // 0x1CC
+        s32 zoomSpeedBits;           // 0x1CC
         f32 zoomSpeed;      // 0x1CC: the speed of the zoom approach
     };
     f32 zoomProfile;        // 0x1D0: the ramp profile of the zoom approach
@@ -118,15 +118,15 @@ struct Camera : BaseObject {
     f32 controllerSwitchTime; // 0x364: the game time the first controller last started
     u8 pad368[0x370 - 0x368];
     Mat3 groundFrame;      // 0x370: the forward axis flattened to the ground, the side axis and
-                           //       the up axis (BuildCameraGroundFrame, which also fills rot3A0)
-    Mat3 rot3A0;           // 0x3A0: a rotation DrawPhasedEffect turns each piece of its strip by
+                           //       the up axis (BuildCameraGroundFrame, which also fills negatedGroundFrame)
+    Mat3 negatedGroundFrame;           // 0x3A0: groundFrame's axes negated (BuildCameraGroundFrame); DrawPhasedEffect turns each piece of its strip by it
     s32 stackCount;         // 0x3D0: how many entries are in use
     CameraControllerEntry stack[8];    // 0x3D4: the first is in action
-    CameraController ctl454;           // 0x454: g_cameraControllerMethods
-    TargetCameraController ctl460;       // 0x460: g_targetCameraControllerMethods
-    FrameCameraController ctl4C0;       // 0x4C0: g_frameCameraControllerMethods
-    ValueCameraController ctl510;       // 0x510: g_valueCameraControllerMethods
-    OnOffCameraController ctl520;       // 0x520: g_onOffCameraControllerMethods
+    CameraController baseController;           // 0x454: g_cameraControllerMethods
+    TargetCameraController targetController;       // 0x460: g_targetCameraControllerMethods
+    FrameCameraController frameController;       // 0x4C0: g_frameCameraControllerMethods
+    ValueCameraController valueController;       // 0x510: g_valueCameraControllerMethods
+    OnOffCameraController onOffController;       // 0x520: g_onOffCameraControllerMethods
 };
 
 typedef char check_Camera[sizeof(Camera) == 0x590 ? 1 : -1];

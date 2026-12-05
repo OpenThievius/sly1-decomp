@@ -48,10 +48,10 @@ void FormatCounterCaption(PalCounterCaption* self)
         FormatToStringBounded(buf, 0x200, "%d/%d%c", self->shown, *self->limit, 0x56);
         break;
     case 28:
-        FormatToStringBounded(buf, 0x200, "%d/%d%c", self->shown, D_002751D4, 0x56);
+        FormatToStringBounded(buf, 0x200, "%d/%d%c", self->shown, g_pathFollowerTallyGoal, 0x56);
         break;
     case 29:
-        FormatToStringBounded(buf, 0x200, "%c%d/%d", 0x4E, self->shown, D_002751D4);
+        FormatToStringBounded(buf, 0x200, "%c%d/%d", 0x4E, self->shown, g_pathFollowerTallyGoal);
         break;
     case 12:
         FormatToStringBounded(buf, 0x200, "%d/%d%c", self->shown, *self->limit, 0x64);

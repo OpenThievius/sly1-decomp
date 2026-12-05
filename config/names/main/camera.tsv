@@ -26,7 +26,7 @@ func_001439C8	SetCameraFogFar	stores the value at 0x1FC (default 20000, the far 
 func_001439E8	SetCameraFogStrength	stores the value at 0x200 (default 0.5, how far ComputeCameraFogTerms lowers the far value) and updates the projection
 func_00143A08	SetCameraFogColor	copies the 32-bit colour at 0x204 (default 0x80303030) and updates the projection
 func_00143A38	SetCameraDistanceScale	stores the value at 0x1C0, which UpdateCameraProjection divides by the zoom into the scale at 0xB0 that ComputeCameraDistanceFade multiplies distances by, then updates g_camera's projection
-func_00143A60	ResetCamera	optionally places the camera from D_00261880/D_00261890, then empties the controller stack (count 0x3D0 = 0), pushes controller ctl454 with func_00145088, clears the pending snap and sets 0x218/0x21C
+func_00143A60	ResetCamera	optionally places the camera from D_00261880/D_00261890, then empties the controller stack (count 0x3D0 = 0), pushes controller baseController with func_00145088, clears the pending snap and sets 0x218/0x21C
 func_00143AF0	ClearCameraObjectList	sets the count at 0x340 of the object pointer list at 0x344 to 0
 func_00143AF8	AddCameraObject	appends the item to the pointer list at 0x344 when the count at 0x340 is below 8
 func_00143B20	RemoveCameraObject	finds the value in the list at 0x344, shifts the later entries down with func_0018D800 and decrements the count at 0x340

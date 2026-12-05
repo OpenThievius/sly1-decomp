@@ -35,23 +35,23 @@ struct MeshFace {
 // A 0x70-byte hit CollectTreeNodeSpans fills (CollectEdgeContacts, AddSweptPartMeshContact) and GroupEdgesByKey
 // sorts: four quads, two floats, two words, the edge it came from and a link.
 struct MeshHit {
-    Vec4 r0;               // 0x00
-    Vec4 r1;               // 0x10
-    Vec4 r2;               // 0x20
-    Vec4 r3;               // 0x30
+    Vec4 firstPoint;               // 0x00
+    Vec4 secondPoint;               // 0x10
+    Vec4 firstAxis;               // 0x20
+    Vec4 secondAxis;               // 0x30
     f32 entryTime;          // 0x40
     f32 exitTime;           // 0x44
     u8 pad48[0x50 - 0x48];
     union {
-        s32 i50;            // 0x50
-        MeshFace* face50;   // 0x50: the face crossed at the entry (CollectTreeNodeSpans; AddSweptPartMeshContact pushes along its plane); CreateMeshPairContacts's faces either side of the hit
+        s32 entryWord;            // 0x50
+        MeshFace* entryFace;   // 0x50: the face crossed at the entry (CollectTreeNodeSpans; AddSweptPartMeshContact pushes along its plane); CreateMeshPairContacts's faces either side of the hit
     };
     union {
-        s32 i54;            // 0x54
-        MeshFace* face54;
+        s32 exitWord;            // 0x54
+        MeshFace* exitFace;
     };
     MeshEdge* edge;         // 0x58
-    s32 slot5C;             // 0x5C: which end of the edge is the key (0 or 1)
+    s32 keyEnd;             // 0x5C: which end of the edge is the key (0 or 1)
     MeshHit* next;          // 0x60
 };
 

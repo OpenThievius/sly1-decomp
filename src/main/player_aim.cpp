@@ -77,7 +77,7 @@ void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vec)
     if (n > 0) {
         c = c->link.next;
         while (c != 0) {
-            if ((u8)(c->mode0 + 1) >= 2) {
+            if ((u8)(c->positionMode + 1) >= 2) {
                 if (c->vt != &g_ownerPoseSourceMethods) {
                     c->vt->getPos(c, t, &a, &b);
                     Vu0::Q(d) = Vu0::Sub(Vu0::Q(a), Vu0::Q(owner->initialPos));
@@ -99,14 +99,14 @@ void SumChildPoseOffsets(ChildPoseSource* self, f32 t, Vec4* pos, Vec4* vec)
 static inline Mat3 RotateRowsBy(const Mat3& r, const Mat3& m) return out
 {
     Mat3 t;
-    Vu0::Vec r0 = Vu0::Vec::Of(r.r[0]);
-    Vu0::Vec r1 = Vu0::Vec::Of(r.r[1]);
-    Vu0::Vec r2 = Vu0::Vec::Of(r.r[2]);
-    Vu0::Q(t.r[0]) = Vu0::RotateRowsTied(r0, r1, r2, Vu0::Vec::Of(m.r[0])).q;
+    Vu0::Vec row0 = Vu0::Vec::Of(r.r[0]);
+    Vu0::Vec row1 = Vu0::Vec::Of(r.r[1]);
+    Vu0::Vec row2 = Vu0::Vec::Of(r.r[2]);
+    Vu0::Q(t.r[0]) = Vu0::RotateRowsTied(row0, row1, row2, Vu0::Vec::Of(m.r[0])).q;
     out.r[0] = t.r[0];
-    Vu0::Q(t.r[1]) = Vu0::RotateRowsTied(r0, r1, r2, Vu0::Vec::Of(m.r[1])).q;
+    Vu0::Q(t.r[1]) = Vu0::RotateRowsTied(row0, row1, row2, Vu0::Vec::Of(m.r[1])).q;
     out.r[1] = t.r[1];
-    Vu0::Q(t.r[2]) = Vu0::RotateRowsTied(r0, r1, r2, Vu0::Vec::Of(m.r[2])).q;
+    Vu0::Q(t.r[2]) = Vu0::RotateRowsTied(row0, row1, row2, Vu0::Vec::Of(m.r[2])).q;
     out.r[2] = t.r[2];
 }
 
@@ -117,9 +117,9 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec
 {
     ListFrame frame;
     Mat3 saved;
-    Mat3 tmpRot;
+    Mat3 sourceRot;
     Mat3 m;
-    Vec4 tmpVec;
+    Vec4 sourceVec;
     PlacedObject* owner = self->owner;
     *outRot = owner->initialRot;
     *outVec = g_zeroVector;
@@ -130,13 +130,13 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec
     if (n > 0) {
         c = c->link.next;
         while (c != 0) {
-            if ((u8)(c->mode1 + 1) >= 2) {
+            if ((u8)(c->rotationMode + 1) >= 2) {
                 if (c->vt != &g_ownerPoseSourceMethods) {
-                    c->vt->getRot(c, t, &tmpRot, &tmpVec);
-                    MultiplyMatrices3x3(&saved, &tmpRot, &m);
+                    c->vt->getRot(c, t, &sourceRot, &sourceVec);
+                    MultiplyMatrices3x3(&saved, &sourceRot, &m);
                     *outRot = RotateRowsBy(m, *outRot);
                     Vu0::Q(*outVec) = Vu0::Rotate(m, Vu0::Q(*outVec));
-                    Vu0::Q(*outVec) = Vu0::Add(Vu0::Q(*outVec), Vu0::Q(tmpVec));
+                    Vu0::Q(*outVec) = Vu0::Add(Vu0::Q(*outVec), Vu0::Q(sourceVec));
                 }
                 n--;
             }
@@ -149,8 +149,8 @@ void CombineChildPoseRotations(ChildPoseSource* self, Mat3* outRot, Vec4* outVec
 }
 
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 struct StateGraph;
 struct TwoBlendWeights;
 extern f32 g_attackItemDelay;
@@ -371,18 +371,18 @@ void SetPlayerCaneMode(Player* self, s32 state)
     if (delay != 0.0f) {
         // Delays the end of each attachment the animation drives (its position and orientation
         // modes 3 become 6).
-        TrackFollowAttachment* it = (TrackFollowAttachment*)self->caneAnimPlayer->list44.head;
+        TrackFollowAttachment* it = (TrackFollowAttachment*)self->caneAnimPlayer->followers.head;
         if (it != 0) {
             do {
-                if (it->mode0 == 3) {
-                    it->mode0 = 6;
+                if (it->positionMode == 3) {
+                    it->positionMode = 6;
                     it->endTime = g_gameClock.time + delay;
                 }
-                if (it->mode1 == 3) {
-                    it->mode1 = 6;
+                if (it->rotationMode == 3) {
+                    it->rotationMode = 6;
                     it->endTime = g_gameClock.time + delay;
                 }
-                it = (TrackFollowAttachment*)it->w20.lo;
+                it = (TrackFollowAttachment*)it->playerLink.lo;
             } while (it != 0);
         }
     }

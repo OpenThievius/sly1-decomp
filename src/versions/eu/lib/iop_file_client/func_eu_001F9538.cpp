@@ -4,11 +4,11 @@ FileHandleEntry* ClaimFreeFileHandle(void)
 {
     CreateFileTableLock();
     AwaitSemaphore(g_fileHandleTableSemaphore);
-    for (FileHandleEntry* p = g_fileHandleTable; p < g_fileHandleTable + 32; p++) {
-        if (p->used == 0) {
-            p->used = 0x10000000;
+    for (FileHandleEntry* entry = g_fileHandleTable; entry < g_fileHandleTable + 32; entry++) {
+        if (entry->used == 0) {
+            entry->used = 0x10000000;
             PostSemaphore(g_fileHandleTableSemaphore);
-            return p;
+            return entry;
         }
     }
     PostSemaphore(g_fileHandleTableSemaphore);

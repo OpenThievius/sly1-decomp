@@ -21,7 +21,7 @@ struct SoundStateObject : Collider {
     PairController* controller;  // 0x558: the pair controller that keeps it in its lists (ResolvePairControllerLinks); no reader
     void* soundId;  // 0x55C: the sound's id (slot 16 starts it)
     void* soundHandle;  // 0x560: the sound's handle (CreateStateWalker)
-    BaseObject* child7E;  // 0x564: the first child of kind 0x7E (slot 16)
+    BaseObject* anchorChild;  // 0x564: the first child of kind 0x7E (slot 16)
     union {
         PackedWord8 keptBytes;  // 0x568: kept across slot 9 (CopySoundStateObject)
         SoundStateObject* listNext; // 0x568: the link in the gauge collider's lists (RaiseAssistForSwampSkiffResult)

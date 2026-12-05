@@ -7,134 +7,134 @@
 // Sorts n elements of size bytes each in place with a three-way-partition quicksort:
 // insertion sort below seven elements, a median of three (of nine above forty) as the
 // pivot, elements equal to it gathered at both ends and moved to the middle afterwards.
-typedef s32 (*CompareFn)(const void* x, const void* y);
+typedef s32 (*CompareFn)(const void* first, const void* second);
 
 struct SortHelpers {
-    // Exchanges count bytes at x and y, by 64-bit words when kind allows it.
-    static inline void Exchange(char* x, char* y, s32 count, s32 kind)
+    // Exchanges count bytes at first and second, by 64-bit words when kind allows it.
+    static inline void Exchange(char* first, char* second, s32 count, s32 kind)
     {
         if (kind <= 1) {
             s64 i = count / sizeof(s64);
-            s64* p = (s64*)x;
-            s64* q = (s64*)y;
+            s64* left = (s64*)first;
+            s64* right = (s64*)second;
             do {
-                s64 t = *p;
-                *p++ = *q;
-                *q++ = t;
+                s64 held = *left;
+                *left++ = *right;
+                *right++ = held;
             } while (--i > 0);
         } else {
             s64 i = count / sizeof(char);
-            char* p = x;
-            char* q = y;
+            char* left = first;
+            char* right = second;
             do {
-                char t = *p;
-                *p++ = *q;
-                *q++ = t;
+                char held = *left;
+                *left++ = *right;
+                *right++ = held;
             } while (--i > 0);
         }
     }
 
     // The middle one of three elements.
-    static inline char* Median(char* x, char* y, char* z, CompareFn compare)
+    static inline char* Median(char* first, char* second, char* third, CompareFn compare)
     {
-        return compare(x, y) < 0
-            ? (compare(y, z) < 0 ? y : (compare(x, z) < 0 ? z : x))
-            : (compare(y, z) > 0 ? y : (compare(x, z) < 0 ? x : z));
+        return compare(first, second) < 0
+            ? (compare(second, third) < 0 ? second : (compare(first, third) < 0 ? third : first))
+            : (compare(second, third) > 0 ? second : (compare(first, third) < 0 ? first : third));
     }
 };
 
-#define SWAP_ELEMENTS(x, y) \
+#define SWAP_ELEMENTS(first, second) \
     if (kind == 0) { \
-        s64 t = *(s64*)(x); \
-        *(s64*)(x) = *(s64*)(y); \
-        *(s64*)(y) = t; \
+        s64 held = *(s64*)(first); \
+        *(s64*)(first) = *(s64*)(second); \
+        *(s64*)(second) = held; \
     } else \
-        SortHelpers::Exchange(x, y, size, kind)
+        SortHelpers::Exchange(first, second, size, kind)
 
-#define BLOCK_SWAP(x, y, count) \
-    if ((count) > 0) SortHelpers::Exchange(x, y, count, kind)
+#define BLOCK_SWAP(first, second, count) \
+    if ((count) > 0) SortHelpers::Exchange(first, second, count, kind)
 
 // Sorts n elements of a given size in place with a three-way-partition quicksort and the caller's
 // comparison; GatherAxisCurveTimes and MergeOverlappingSpans sort with it.
 void SortElements(void* base, u32 n, u32 size, CompareFn compare)
 {
-    char *pa, *pb, *pc, *pd, *pl, *pm, *pn;
-    s32 d, r, kind, swapped;
+    char *leftEqualEnd, *left, *right, *rightEqualStart, *lower, *middle, *upper;
+    s32 step, delta, kind, swapped;
 
 again:
     kind = ((u32)base % sizeof(s64)) || size % sizeof(s64) ? 2 : size == sizeof(s64) ? 0 : 1;
     swapped = 0;
     if (n < 7) {
-        for (pm = (char*)base + size; pm < (char*)base + n * size; pm += size) {
-            for (pl = pm; pl > (char*)base && compare(pl - size, pl) > 0; pl -= size) {
-                SWAP_ELEMENTS(pl, pl - size);
+        for (middle = (char*)base + size; middle < (char*)base + n * size; middle += size) {
+            for (lower = middle; lower > (char*)base && compare(lower - size, lower) > 0; lower -= size) {
+                SWAP_ELEMENTS(lower, lower - size);
             }
         }
         return;
     }
-    pm = (char*)base + (n / 2) * size;
+    middle = (char*)base + (n / 2) * size;
     if (n > 7) {
-        pl = (char*)base;
-        pn = (char*)base + (n - 1) * size;
+        lower = (char*)base;
+        upper = (char*)base + (n - 1) * size;
         if (n > 40) {
-            d = (n / 8) * size;
-            pl = SortHelpers::Median(pl, pl + d, pl + 2 * d, compare);
-            pm = SortHelpers::Median(pm - d, pm, pm + d, compare);
-            pn = SortHelpers::Median(pn - 2 * d, pn - d, pn, compare);
+            step = (n / 8) * size;
+            lower = SortHelpers::Median(lower, lower + step, lower + 2 * step, compare);
+            middle = SortHelpers::Median(middle - step, middle, middle + step, compare);
+            upper = SortHelpers::Median(upper - 2 * step, upper - step, upper, compare);
         }
-        pm = SortHelpers::Median(pl, pm, pn, compare);
+        middle = SortHelpers::Median(lower, middle, upper, compare);
     }
-    SWAP_ELEMENTS((char*)base, pm);
-    pa = pb = (char*)base + size;
-    pc = pd = (char*)base + (n - 1) * size;
+    SWAP_ELEMENTS((char*)base, middle);
+    leftEqualEnd = left = (char*)base + size;
+    right = rightEqualStart = (char*)base + (n - 1) * size;
     for (;;) {
-        while (pb <= pc && (r = compare(pb, base)) <= 0) {
-            if (r == 0) {
+        while (left <= right && (delta = compare(left, base)) <= 0) {
+            if (delta == 0) {
                 swapped = 1;
-                SWAP_ELEMENTS(pa, pb);
-                pa += size;
+                SWAP_ELEMENTS(leftEqualEnd, left);
+                leftEqualEnd += size;
             }
-            pb += size;
+            left += size;
         }
-        while (pb <= pc && (r = compare(pc, base)) >= 0) {
-            if (r == 0) {
+        while (left <= right && (delta = compare(right, base)) >= 0) {
+            if (delta == 0) {
                 swapped = 1;
-                SWAP_ELEMENTS(pc, pd);
-                pd -= size;
+                SWAP_ELEMENTS(right, rightEqualStart);
+                rightEqualStart -= size;
             }
-            pc -= size;
+            right -= size;
         }
-        if (pb > pc) {
+        if (left > right) {
             break;
         }
-        SWAP_ELEMENTS(pb, pc);
+        SWAP_ELEMENTS(left, right);
         swapped = 1;
-        pb += size;
-        pc -= size;
+        left += size;
+        right -= size;
     }
     if (swapped == 0) {
-        for (pm = (char*)base + size; pm < (char*)base + n * size; pm += size) {
-            for (pl = pm; pl > (char*)base && compare(pl - size, pl) > 0; pl -= size) {
-                SWAP_ELEMENTS(pl, pl - size);
+        for (middle = (char*)base + size; middle < (char*)base + n * size; middle += size) {
+            for (lower = middle; lower > (char*)base && compare(lower - size, lower) > 0; lower -= size) {
+                SWAP_ELEMENTS(lower, lower - size);
             }
         }
         return;
     }
-    pn = (char*)base + n * size;
-    r = pa - (char*)base < pb - pa ? pa - (char*)base : pb - pa;
-    BLOCK_SWAP((char*)base, pb - r, r);
-    if (pd - pc < pn - pd - (s32)size) {
-        r = pd - pc;
+    upper = (char*)base + n * size;
+    delta = leftEqualEnd - (char*)base < left - leftEqualEnd ? leftEqualEnd - (char*)base : left - leftEqualEnd;
+    BLOCK_SWAP((char*)base, left - delta, delta);
+    if (rightEqualStart - right < upper - rightEqualStart - (s32)size) {
+        delta = rightEqualStart - right;
     } else {
-        r = pn - pd - (s32)size;
+        delta = upper - rightEqualStart - (s32)size;
     }
-    BLOCK_SWAP(pb, pn - r, r);
-    if ((u32)(r = pb - pa) > size) {
-        SortElements(base, r / size, size, compare);
+    BLOCK_SWAP(left, upper - delta, delta);
+    if ((u32)(delta = left - leftEqualEnd) > size) {
+        SortElements(base, delta / size, size, compare);
     }
-    if ((u32)(r = pd - pc) > size) {
-        base = pn - r;
-        n = r / size;
+    if ((u32)(delta = rightEqualStart - right) > size) {
+        base = upper - delta;
+        n = delta / size;
         goto again;
     }
 }

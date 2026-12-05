@@ -4,7 +4,7 @@
 
 void StartMemoryCardSave(MemoryCard* self)
 {
-    if (self->i4F44 != 0) {
+    if (self->saveSlotBits != 0) {
         if ((g_saveData->optionFlags & 0x100) == 0) {
             ((PalPauseMenu*)&g_pauseMenuElement)->stage = -1;
             SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);

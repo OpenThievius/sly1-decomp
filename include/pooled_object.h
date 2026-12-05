@@ -40,7 +40,7 @@ struct PooledObject : Collider {
         f32 holdHeight;     // 0x584: in state 2, its height above the holder (UpdateHeldPooledObject)
     };
     void* taker;          // 0x588: the class 0x23 object that took it (AcquirePooledObject; TestPooledHolderMayContact)
-    void* member58C;        // 0x58C: the group or member FindOrBuildMemberGroup finds (slot 10)
+    void* memberGroup;        // 0x58C: the group or member FindOrBuildMemberGroup finds (slot 10)
 };
 
 typedef char check_PooledObject[sizeof(PooledObject) == 0x590 ? 1 : -1];

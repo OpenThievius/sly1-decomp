@@ -12,7 +12,7 @@
 #include "system.h"
 
 /* A port's slot: the buffer of its two frames, its DMA words and the IOP's address they are
- * sent to (f08, from the open request's reply), whether it is open. */
+ * sent to (iopBuffer, from the open request's reply), whether it is open. */
 typedef struct PadSlot {
     u8* buffer;
     u32* dma;
@@ -64,8 +64,8 @@ typedef struct PadRequest {
     s32 port;
     s32 slot;
     s32 result;
-    u8* arg10;
-    u32* arg14;
+    u8* buffer;     /* the slot's frame buffer, sent with the open request */
+    u32* iopBuffer; /* the IOP's address for it, in the open request's reply */
 } PadRequest;
 
 typedef struct PadActRequest {
@@ -81,8 +81,8 @@ typedef struct PadModeRequest {
     s32 command;
     s32 port;
     s32 slot;
-    s32 arg0C;
-    s32 arg10;
+    s32 firstWord;
+    s32 secondWord;
     s32 result;
 } PadModeRequest;
 
@@ -110,7 +110,7 @@ s32 SendPadDma(s32 port, s32 slot);
 s32 ResetPadModule(s32 mode);
 s32 SetPadRequestMode(s32 port, s32 slot, s32 mode);
 s32 GetPadButtonMask(s32 port, s32 slot);
-s32 SendPadMaskRequest(s32 port, s32 slot, s32 data);
+s32 SendPadMaskRequest(s32 port, s32 slot, s32 mask);
 s32 GetPadModuleVersion(void);
 void RefreshPadFrames(void* start, void* end);
 s32 GetIopDmaStatus(s32 id);
@@ -202,7 +202,7 @@ s32 ResetPadModule(s32 mode)
         g_padSlots[1][i].f14 = 0;
     }
     ((PadRequest*)g_padRequest)->command = 0x10;
-    ((PadRequest*)g_padRequest)->arg10 = 0;
+    ((PadRequest*)g_padRequest)->buffer = 0;
     if (CallRemoteService(g_padClients, 1, 0, g_padRequest, 0x80, g_padRequest, 0x80, 0, 0) < 0)
         return 0;
     return ((PadRequest*)g_padRequest)->result;
@@ -241,12 +241,12 @@ s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
     request->command = 1;
     request->port = port;
     request->slot = slot;
-    request->arg10 = buffer;
+    request->buffer = buffer;
     if (CallRemoteService(g_padClients, 1, 0, request, 0x80, request, 0x80, 0, 0) < 0)
         return 0;
     dma = g_padDmaBuffers[port][slot];
     g_padSlots[port][slot].open = 1;
-    g_padSlots[port][slot].iopBuffer = request->arg14;
+    g_padSlots[port][slot].iopBuffer = request->iopBuffer;
     g_padSlots[port][slot].buffer = buffer;
     g_padSlots[port][slot].dma = dma;
     dma[0] = 0;
@@ -266,14 +266,14 @@ PadFrame* GetNewerPadFrame(s32 port, s32 slot)
 }
 
 /* Copies the newer frame of an open slot into data and returns its size (PollPadInput calls it). */
-s32 ReadPadFrame(s32 port, s32 slot, u8* data)
+s32 ReadPadFrame(s32 port, s32 slot, u8* dst)
 {
     PadFrame* frame;
 
     if (g_padSlots[port][slot].open == 0)
         return 0;
     frame = GetNewerPadFrame(port, slot);
-    CopyBytes(data, frame, frame->size);
+    CopyBytes(dst, frame, frame->size);
     return frame->size;
 }
 
@@ -389,13 +389,13 @@ s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32 index)
 
 /* Sends the pad module command 6 with two words for a slot and marks the request running on
  * success (UpdatePadConnection calls it). */
-s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 a2, s32 a3)
+s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 firstWord, s32 secondWord)
 {
     PadModeRequest* request = (PadModeRequest*)g_padRequest;
     s32 result;
 
-    request->arg0C = a2;
-    request->arg10 = a3;
+    request->firstWord = firstWord;
+    request->secondWord = secondWord;
     request->command = 6;
     request->port = port;
     request->slot = slot;
@@ -474,13 +474,13 @@ s32 GetPadButtonMask(s32 port, s32 slot)
 
 /* Sends the pad module command 10 with a mask for a slot and marks the request running on
  * success. */
-s32 SendPadMaskRequest(s32 port, s32 slot, s32 data)
+s32 SendPadMaskRequest(s32 port, s32 slot, s32 mask)
 {
     PadInfoRequest* request = (PadInfoRequest*)g_padRequest;
     s32 status;
     s32 result;
 
-    request->data = data;
+    request->data = mask;
     request->command = 10;
     request->port = port;
     request->slot = slot;

@@ -63,19 +63,19 @@ extern FlagTable g_flagTable;   // flagged_object.cpp defines it as two byte arr
 // flag-table index and no receiver.
 void InitMaskedCollider(MaskedCollider* self)
 {
-    MaskedCollider* o = self;
+    MaskedCollider* masked = self;
     InitCollider(self);
-    o->scaleMin = 0.8f;
-    o->scaleMax = 1.2f;
-    o->hitLimit = 1;
-    o->impulseScale = 1.0f;
-    o->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING] = OBJECT_EVENT_FLAG_STRIKE;
-    o->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE] = OBJECT_EVENT_FLAG_STRIKE;
-    o->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK] = OBJECT_EVENT_FLAG_STRIKE;
-    o->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE] = OBJECT_EVENT_FLAG_STRIKE;
-    o->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE] = OBJECT_EVENT_FLAG_STRIKE;
-    o->id688 = TakeFlagTableIndex(&g_flagTable);
-    o->receiverKey = -1;
+    masked->scaleMin = 0.8f;
+    masked->scaleMax = 1.2f;
+    masked->hitLimit = 1;
+    masked->impulseScale = 1.0f;
+    masked->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING] = OBJECT_EVENT_FLAG_STRIKE;
+    masked->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE] = OBJECT_EVENT_FLAG_STRIKE;
+    masked->eventFlagsByAttack[ATTACK_EVENT_SLOT_JUMP_ATTACK] = OBJECT_EVENT_FLAG_STRIKE;
+    masked->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE] = OBJECT_EVENT_FLAG_STRIKE;
+    masked->eventFlagsByAttack[ATTACK_EVENT_SLOT_CANE] = OBJECT_EVENT_FLAG_STRIKE;
+    masked->flagIndex = TakeFlagTableIndex(&g_flagTable);
+    masked->receiverKey = -1;
 }
 
 // Loads the collider; resolves its receiver from the receiver key (lookup mode 0x101) and
@@ -87,10 +87,10 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
         FindOrBuildMemberGroup((void**)&self->receiver, self);
         return;
     }
-    BaseObject* v = (BaseObject*)FindFirstObjectById(self->world, 0x101, self->receiverKey, self);
-    self->receiver = v;
-    if (v != 0) {
-        ResolveAndStartObject(v);
+    BaseObject* receiver = (BaseObject*)FindFirstObjectById(self->world, 0x101, self->receiverKey, self);
+    self->receiver = receiver;
+    if (receiver != 0) {
+        ResolveAndStartObject(receiver);
     }
 }
 
@@ -98,9 +98,9 @@ void LoadMaskedCollider(MaskedCollider* self, BufferedStream* stream)
 // copy of the sound parameters.
 void CopyMaskedCollider(MaskedCollider* self, MaskedCollider* other)
 {
-    s32 saved = self->id688;
+    s32 saved = self->flagIndex;
     CopyCollider(self, other);
-    self->id688 = saved;
+    self->flagIndex = saved;
     if (other->soundParams)
         self->soundParams = CopyToFrontMemory(0x24, other->soundParams);
 }
@@ -136,7 +136,7 @@ void StartMaskedCollider(MaskedCollider* self)
 
 // A list walk's frame (ListFrame's words) with one more word after it, the flag
 // GetClueBottleFound reads for each child.
-struct ListFrameWithFlag { s32 list; s32 cursor; s32 link; s32 prev; s32 out; };
+struct ListFrameWithFlag { s32 list; s32 cursor; s32 link; s32 prev; s32 found; };
 struct ClueBottle;
 
 // Registers the children of a masked collider in its slot table: skips the kinds that are not its
@@ -145,37 +145,37 @@ struct ClueBottle;
 // child's method 3.
 void AttachMaskedColliderChildren(MaskedCollider* self)
 {
-    ListFrameWithFlag fr;
-    MaskedCollider* n;
+    ListFrameWithFlag frame;
+    MaskedCollider* child;
     s32 i;
-    MaskedQueueEntry* e;
-    if (TestFlagTableBit(&g_flagTable, self->id688)) self->busy = 1;
-    s32 l = (s32)&self->children;
-    fr.cursor = l;
-    fr.list = l;
+    MaskedQueueEntry* slot;
+    if (TestFlagTableBit(&g_flagTable, self->flagIndex)) self->busy = 1;
+    s32 list = (s32)&self->children;
+    frame.cursor = list;
+    frame.list = list;
     s32 old = *(s32*)&g_activeListFrames;
-    s32 link = ((ObjectList*)l)->offset;
-    *(s32*)&g_activeListFrames = (s32)&fr;
-    fr.prev = old;
-    s32 h = (s32)self->children.head;
-    fr.link = link;
-    fr.cursor = h + link;
-    n = (MaskedCollider*)h;
-    while (n != 0) {
+    s32 link = ((ObjectList*)list)->offset;
+    *(s32*)&g_activeListFrames = (s32)&frame;
+    frame.prev = old;
+    s32 head = (s32)self->children.head;
+    frame.link = link;
+    frame.cursor = head + link;
+    child = (MaskedCollider*)head;
+    while (child != 0) {
         if (self->busy) {
-            if (!IsObjectOfKind(n, 0x2E)) goto next;
-            GetClueBottleFound((ClueBottle*)n, &fr.out);
-            if (fr.out) goto next;
+            if (!IsObjectOfKind(child, 0x2E)) goto next;
+            GetClueBottleFound((ClueBottle*)child, &frame.found);
+            if (frame.found) goto next;
         }
-        if (IsObjectOfKind(n, 0x75)) goto next;
-        if (IsObjectOfKind(n, 0x7A)) goto next;
-        if (IsObjectOfKind(n, 0x53)) goto next;
-        if (IsObjectOfKind(n, 0x27)) n->slots[1].kind = (s32)self;
-        for (i = 0; i < self->count550; i++) {
-            e = &self->slots[i];
-            if (MatchesObjectId(n, e->key)) {
-                e->node = (s32)n;
-                switch (e->kind) {
+        if (IsObjectOfKind(child, 0x75)) goto next;
+        if (IsObjectOfKind(child, 0x7A)) goto next;
+        if (IsObjectOfKind(child, 0x53)) goto next;
+        if (IsObjectOfKind(child, 0x27)) child->slots[1].kind = (s32)self;
+        for (i = 0; i < self->slotCount; i++) {
+            slot = &self->slots[i];
+            if (MatchesObjectId(child, slot->key)) {
+                slot->node = (s32)child;
+                switch (slot->kind) {
                 case 0:
                 case 1:
                 case 3:
@@ -188,19 +188,19 @@ void AttachMaskedColliderChildren(MaskedCollider* self)
                 break;
             }
         }
-        if (i >= self->count550) {
-            e = &self->slots[self->count550];
-            self->count550 = self->count550 + 1;
-            e->kind = 4;
-            e->node = (s32)n;
+        if (i >= self->slotCount) {
+            slot = &self->slots[self->slotCount];
+            self->slotCount = self->slotCount + 1;
+            slot->kind = 4;
+            slot->node = (s32)child;
         }
-        n->desc->removeFromParent(n);
+        child->desc->removeFromParent(child);
     next:
-        s32 nx = *(s32*)fr.cursor;
-        fr.cursor = nx + fr.link;
-        n = (MaskedCollider*)nx;
+        s32 nextChild = *(s32*)frame.cursor;
+        frame.cursor = nextChild + frame.link;
+        child = (MaskedCollider*)nextChild;
     }
-    *(s32*)&g_activeListFrames = fr.prev;
+    *(s32*)&g_activeListFrames = frame.prev;
 }
 
 // Updates the collider; a busy collider is cleared and told through slot 0x48 of its class that
@@ -240,12 +240,12 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
     if ((ev->source->desc->flags & 2) == 0) {
         return 0;
     }
-    for (i = 0; i < self->count668; i++) {
-        if (IsObjectOfKind((MaskedCollider*)ev->source, (s32)self->list66C[i]) != 0) {
+    for (i = 0; i < self->eventKindCount; i++) {
+        if (IsObjectOfKind((MaskedCollider*)ev->source, (s32)self->eventKinds[i]) != 0) {
             break;
         }
     }
-    if (i >= self->count668) {
+    if (i >= self->eventKindCount) {
         if (IsObjectAccepted(self, (PathFollower*)ev->source) == 0) {
             return 0;
         }
@@ -277,7 +277,7 @@ s32 HandleMaskedColliderEvent(MaskedCollider* self, ObjectEvent* ev)
 }
 
 // The larger of two floats, b first in max.s (retail's operand order, as pair_controller.cpp's).
-static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
+static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
 struct AssistController;
 struct PlayingSound;
 
@@ -303,58 +303,58 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
     if (self->hold != 0) {
         return;
     }
-    wasSet = TestFlagTableBit(&g_flagTable, self->id688) != 0;
+    wasSet = TestFlagTableBit(&g_flagTable, self->flagIndex) != 0;
     if (self->quiet == 0) {
-        for (i = 0; i < self->count550; i++) {
-            MaskedQueueEntry* e = &self->slots[i];
+        for (i = 0; i < self->slotCount; i++) {
+            MaskedQueueEntry* slot = &self->slots[i];
             MaskedCollider* node;
             ObjectMessage msg;
-            if (e->kind == 0) {
+            if (slot->kind == 0) {
                 continue;
             }
-            node = (MaskedCollider*)e->node;
+            node = (MaskedCollider*)slot->node;
             if (node == 0) {
                 continue;
             }
-            if (IsWorldBodyLimitReached(self->world, node, MatchesObjectId(node, self->key638)) != 0) {
+            if (IsWorldBodyLimitReached(self->world, node, MatchesObjectId(node, self->matchKey)) != 0) {
                 continue;
             }
-            if ((node->desc->flags & 1) && !((u32)(e->kind - 2) < 2)) {
-                Vec4 v;
-                Vec4 w;
-                f32 x = RandomFloatInRange(-self->spread, self->spread);
-                f32 y = RandomFloatInRange(-self->spread, self->spread);
-                f32 z = RandomFloatInRange(-self->spread, self->spread);
-                u128 push = Vu0::FromFloats(x, y, z);
-                Vu0::Set(v, push);
-                f32 s = RandomFloatInRange(self->scaleMin, self->scaleMax);
-                Vu0::Set(v, Vu0::MulAddX(push, Vu0::Q(node->pos), Vu0::Scalar(s)));
-                node->desc02()->setVelocity(node, &v);
-                x = RandomFloatInRange(-self->spin, self->spin);
-                y = RandomFloatInRange(-self->spin, self->spin);
-                z = RandomFloatInRange(-self->spin, self->spin);
-                Vu0::Q(w) = Vu0::FromFloats(x, y, z);
-                node->desc02()->setSpin(node, &w);
+            if ((node->desc->flags & 1) && !((u32)(slot->kind - 2) < 2)) {
+                Vec4 velocity;
+                Vec4 spinVelocity;
+                f32 randX = RandomFloatInRange(-self->spread, self->spread);
+                f32 randY = RandomFloatInRange(-self->spread, self->spread);
+                f32 randZ = RandomFloatInRange(-self->spread, self->spread);
+                u128 push = Vu0::FromFloats(randX, randY, randZ);
+                Vu0::Set(velocity, push);
+                f32 scale = RandomFloatInRange(self->scaleMin, self->scaleMax);
+                Vu0::Set(velocity, Vu0::MulAddX(push, Vu0::Q(node->pos), Vu0::Scalar(scale)));
+                node->desc02()->setVelocity(node, &velocity);
+                randX = RandomFloatInRange(-self->spin, self->spin);
+                randY = RandomFloatInRange(-self->spin, self->spin);
+                randZ = RandomFloatInRange(-self->spin, self->spin);
+                Vu0::Q(spinVelocity) = Vu0::FromFloats(randX, randY, randZ);
+                node->desc02()->setSpin(node, &spinVelocity);
                 if (node->desc->flags & 2) {
                     SetColliderAnchors(node, 0, 0, 0, 0);
                 }
             }
-            if (e->kind == 4 || e->kind == 2) {
+            if (slot->kind == 4 || slot->kind == 2) {
                 node->desc->addToParent(node);
             }
-            if (!((u32)(e->kind - 2) < 2) && (node->desc->flags & 2)) {
+            if (!((u32)(slot->kind - 2) < 2) && (node->desc->flags & 2)) {
                 node->desc->reparent(node, 0);
             } else {
                 node->desc->reparent(node, self->parent);
             }
             if (node->desc->flags & 1) {
-                if ((u32)(e->kind - 2) < 2) {
+                if ((u32)(slot->kind - 2) < 2) {
                     node->desc02()->setVelocity(node, (Vec4*)&g_zeroVector);
                     node->desc02()->setSpin(node, (Vec4*)&g_zeroVector);
                 } else if (IsObjectOfKind(node, 0x2E) || IsObjectOfKind(node, PICKUP_CLASS_PICKUP)) {
-                    Mat3 m;
-                    RotateMatrixUpright(&node->rot, 0, &m);
-                    node->desc02()->setRotation(node, &m);
+                    Mat3 upright;
+                    RotateMatrixUpright(&node->rot, 0, &upright);
+                    node->desc02()->setRotation(node, &upright);
                     node->desc02()->setSpin(node, (Vec4*)&g_zeroVector);
                     if (IsObjectOfKind(node, 0x2E)) {
                         SetColliderAnchors(node, 0, 0, 3, 0);
@@ -376,23 +376,23 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
             BaseObject* other;
             switch (self->radiusKind) {
             case 0:
-                radius = MaxF(self->f2A4, self->radius3CC);
+                radius = MaxF(self->f2A4, self->sphereRadius);
                 break;
             case 1:
-                radius = MaxF(self->boundRadius, self->radius3D0);
+                radius = MaxF(self->boundRadius, self->outerRadius);
                 break;
             }
             other = self->receiver;
             if (other != 0) {
                 release.kind = 9;
                 release.owner = self;
-                release.scale = self->f620;
+                release.scale = self->releaseScale;
                 release.radius = radius;
                 other->desc->receiveMessage(other, &release);
             } else {
                 SendPointEventToWorldListener((Quad16*)&self->worldPos, radius);
             }
-            TransformPointBetweenFrames(self, 0, &self->point6A0, &point);
+            TransformPointBetweenFrames(self, 0, &self->scatterPoint, &point);
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropKeepsCountdowns);
             ZoneSound* sound = (ZoneSound*)self->soundParams;
             if (sound != 0) {
@@ -406,7 +406,7 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
         }
     }
     self->hold = 1;
-    SetFlagTableBit(&g_flagTable, self->id688);
+    SetFlagTableBit(&g_flagTable, self->flagIndex);
     self->desc->sendNotification(self, 14, self);
     if (wasSet) {
         TriggerScriptEvent(self, 0x16, 0, 0);
@@ -416,53 +416,53 @@ void HandleMaskedColliderActivation(MaskedCollider* self)
 }
 
 // Sets the hold flag and mirrors it in the collider's flag-table bit.
-void SetObjectHold(MaskedCollider* self, s32 v)
+void SetObjectHold(MaskedCollider* self, s32 hold)
 {
-    self->hold = v;
-    if (v != 0) {
-        SetFlagTableBit(&g_flagTable, self->id688);
+    self->hold = hold;
+    if (hold != 0) {
+        SetFlagTableBit(&g_flagTable, self->flagIndex);
     } else {
-        ClearFlagTableBit(&g_flagTable, self->id688);
+        ClearFlagTableBit(&g_flagTable, self->flagIndex);
     }
 }
 
 // Appends a key of kind 0 to the collider's list of 16 key slots (ignored when full).
-void AddMaskedColliderKeyKind0(MaskedCollider* q, s32 value)
+void AddMaskedColliderKeyKind0(MaskedCollider* self, s32 value)
 {
-    if ((u32)q->count550 < 16) {
-        q->slots[q->count550].key = value;
-        q->slots[q->count550].kind = 0;
-        q->count550++;
+    if ((u32)self->slotCount < 16) {
+        self->slots[self->slotCount].key = value;
+        self->slots[self->slotCount].kind = 0;
+        self->slotCount++;
     }
 }
 
 // Appends a key of kind 1 to the collider's list of 16 key slots (ignored when full).
-void AddMaskedColliderKeyKind1(MaskedCollider* q, s32 value)
+void AddMaskedColliderKeyKind1(MaskedCollider* self, s32 value)
 {
-    if ((u32)q->count550 < 16) {
-        q->slots[q->count550].key = value;
-        q->slots[q->count550].kind = 1;
-        q->count550++;
+    if ((u32)self->slotCount < 16) {
+        self->slots[self->slotCount].key = value;
+        self->slots[self->slotCount].kind = 1;
+        self->slotCount++;
     }
 }
 
 // Appends a key of kind 2 to the collider's list of 16 key slots (ignored when full).
 void AddMaskedColliderKeyKind2(MaskedCollider* self, s32 value)
 {
-    if ((u32)self->count550 < 16) {
-        self->slots[self->count550].key = value;
-        self->slots[self->count550].kind = 2;
-        self->count550++;
+    if ((u32)self->slotCount < 16) {
+        self->slots[self->slotCount].key = value;
+        self->slots[self->slotCount].kind = 2;
+        self->slotCount++;
     }
 }
 
 // Appends a key of kind 3 to the collider's list of 16 key slots (ignored when full).
-void AddMaskedColliderKeyKind3(MaskedCollider* q, s32 value)
+void AddMaskedColliderKeyKind3(MaskedCollider* self, s32 value)
 {
-    if ((u32)q->count550 < 16) {
-        q->slots[q->count550].key = value;
-        q->slots[q->count550].kind = 3;
-        q->count550++;
+    if ((u32)self->slotCount < 16) {
+        self->slots[self->slotCount].key = value;
+        self->slots[self->slotCount].kind = 3;
+        self->slotCount++;
     }
 }
 
@@ -478,9 +478,9 @@ void SetAcceptsPlayer(MaskedCollider* self, s32 enabled)
     }
 }
 
-void GetAcceptsPlayer(MaskedCollider* state, s32* result)
+void GetAcceptsPlayer(MaskedCollider* self, s32* result)
 {
-    *result = state->mask & 1;
+    *result = self->mask & 1;
 }
 
 // Turns the flagged-objects bit (4) of the collider's accept mask on or off; the mask becomes 8
@@ -495,29 +495,29 @@ void SetAcceptsFlaggedObjects(MaskedCollider* self, s32 enabled)
     }
 }
 
-void GetAcceptsFlaggedObjects(MaskedCollider* state, s32* result)
+void GetAcceptsFlaggedObjects(MaskedCollider* self, s32* result)
 {
-    *result = (state->mask >> 2) & 1;
+    *result = (self->mask >> 2) & 1;
 }
 
 // Adds an object id to the collider's list of 4 accepted ids and turns on the list bit (2) of
 // its mask.
-void AddAcceptedObjectId(MaskedCollider* obj, s32 value) { if ((u32)obj->count640 < 4) { obj->list644[obj->count640++] = value; obj->mask |= 2; } }
+void AddAcceptedObjectId(MaskedCollider* self, s32 value) { if ((u32)self->acceptedIdCount < 4) { self->acceptedIds[self->acceptedIdCount++] = value; self->mask |= 2; } }
 
 // Adds a kind to the collider's list of 4 accepted kinds and turns on the list bit (2) of its
 // mask.
-void AddAcceptedKind(MaskedCollider* r, s32 value)
+void AddAcceptedKind(MaskedCollider* self, s32 value)
 {
-    s32 n = r->count654;
+    s32 n = self->acceptedKindCount;
     if ((u32)n < 4) {
-        r->list658[n] = value;
-        r->count654 = n + 1;
-        r->mask |= 2;
+        self->acceptedKinds[n] = value;
+        self->acceptedKindCount = n + 1;
+        self->mask |= 2;
     }
 }
 
 // Adds an entry to the collider's list of 3 and turns on the list bit (2) of its mask.
-void AddMaskedColliderListEntry(MaskedCollider* obj, void* value) { if ((u32)obj->count668 < 3) { obj->list66C[obj->count668++] = value; obj->mask |= 2; } }
+void AddMaskedColliderListEntry(MaskedCollider* self, void* value) { if ((u32)self->eventKindCount < 3) { self->eventKinds[self->eventKindCount++] = value; self->mask |= 2; } }
 
 // The collider's sound parameters, created on first use.
 void* GetMaskedColliderSoundParams(MaskedCollider* self)
@@ -529,31 +529,31 @@ void* GetMaskedColliderSoundParams(MaskedCollider* self)
 // Whether a masked collider accepts an object by its mask: no mask accepts everything; bit 0
 // accepts the active switched collider, bit 4 any object of flag 0x20, and bit 2 an object whose id
 // or kind is in the collider's id list or kind list.
-s32 IsObjectAccepted(MaskedCollider* self, BaseObject* msg)
+s32 IsObjectAccepted(MaskedCollider* self, BaseObject* object)
 {
     if (self->mask == 0) {
         return 1;
     }
     if (self->mask & 1) {
-        if (msg == GetActiveSwitchedCollider()) {
+        if (object == GetActiveSwitchedCollider()) {
             return 1;
         }
     }
     if (self->mask & 4) {
-        if (msg->desc->flags & 0x20) {
+        if (object->desc->flags & 0x20) {
             return 1;
         }
     }
     if ((self->mask & 2) == 0) {
         return 0;
     }
-    for (s32 i = 0; i < self->count640; i++) {
-        if (MatchesObjectId(msg, self->list644[i]) != 0) {
+    for (s32 i = 0; i < self->acceptedIdCount; i++) {
+        if (MatchesObjectId(object, self->acceptedIds[i]) != 0) {
             return 1;
         }
     }
-    for (s32 i = 0; i < self->count654; i++) {
-        if (IsObjectOfKind(msg, self->list658[i]) != 0) {
+    for (s32 i = 0; i < self->acceptedKindCount; i++) {
+        if (IsObjectOfKind(object, self->acceptedKinds[i]) != 0) {
             return 1;
         }
     }
@@ -591,15 +591,15 @@ void HandleTimedStateNotification(TimedStateObject* self, s32 kind, ObjectMessag
 
 // Whether the contact counts: no for an object with flag bit 55, yes when it accepts all, and
 // otherwise no for an object of kind 0x27 unless its child allows it.
-s32 TestTimedStateContact(TimedStateObject* node, Collider* src)
+s32 TestTimedStateContact(TimedStateObject* self, Collider* src)
 {
-    s32 r;
-    if (src->flags538 & (1ULL << 55)) return 0;
-    if (node->acceptAll != 0) return 1;
-    TimedStateFilterObject* c = node->child;
-    if (c == 0 || c->f694 == 0) {
-        r = IsObjectOfKind(src, 0x27);
-        if (r != 0) return 0;
+    s32 isKind;
+    if (src->colliderFlags & (1ULL << 55)) return 0;
+    if (self->acceptAll != 0) return 1;
+    TimedStateFilterObject* child = self->child;
+    if (child == 0 || child->f694 == 0) {
+        isKind = IsObjectOfKind(src, 0x27);
+        if (isKind != 0) return 0;
     }
     return 1;
 }
@@ -611,8 +611,8 @@ void SetTimedState(TimedStateObject* self, s32 state)
         // stored through the field's address, which flags the store neither as a member nor as
         // a scalar: a member store changes retail's schedule (docs/toolchain/alias-classes.md)
         *&self->state = state;
-        f32 t = g_gameTime;
-        self->stamp = t;
+        f32 now = g_gameTime;
+        self->stamp = now;
         if (state == 2) {
             (void)FadeOutPlacedObject(self, self->param);
         }
@@ -633,8 +633,8 @@ void InitMassScalingCollider(MassScalingCollider* self)
     InitMaskedCollider(self);
     self->mask = 1;
     self->scale = 1.0f;
-    self->sel6C4 = -1;
-    self->sel6C8 = -1;
+    self->turnAnchorPreset = -1;
+    self->moveAnchorPreset = -1;
 }
 
 // When the collider is not held or busy, takes the other object of a contact pair (by index) if
@@ -642,18 +642,18 @@ void InitMassScalingCollider(MassScalingCollider* self)
 // scales the mass by the scale.
 void LatchContactObject(MassScalingCollider* self, u8* table, s32 index)
 {
-    BaseObject* value;
+    BaseObject* other;
     s32 one;
 
     if (self->hold != 0) return;
     one = 1;
-    value = *(BaseObject**)(table + ((one - index) << 6));
+    other = *(BaseObject**)(table + ((one - index) << 6));
     if (self->busy != 0) return;
-    if (IsObjectAccepted(self, value) == 0) return;
-    if (self->sel6C4 != -1) SetColliderTurnAnchorPreset(self, self->sel6C4);
-    if (self->sel6C8 != -1) SetColliderMoveAnchorPreset(self, self->sel6C8);
+    if (IsObjectAccepted(self, other) == 0) return;
+    if (self->turnAnchorPreset != -1) SetColliderTurnAnchorPreset(self, self->turnAnchorPreset);
+    if (self->moveAnchorPreset != -1) SetColliderMoveAnchorPreset(self, self->moveAnchorPreset);
     self->busy = one;
-    self->cur = value;
+    self->cur = other;
     self->mass = self->mass * self->scale;
 }
 
@@ -661,14 +661,14 @@ void LatchContactObject(MassScalingCollider* self, u8* table, s32 index)
 // switched collider when it is of kind 5 and accepted.
 void LatchAcceptedSwitchedCollider(LatchedSwitchCollider* self, u8* table, s32 index)
 {
-    BaseObject* value;
+    BaseObject* other;
 
     LatchContactObject(self, table, index);
     if (self->hold != 0) return;
-    value = *(BaseObject**)(table + ((1 - index) << 6));
-    if (IsObjectOfKind(value, 5) != 0) {
-        if (IsObjectAccepted(self, value) != 0) {
-            self->sel6D4 = (SwitchedCollider*)value;
+    other = *(BaseObject**)(table + ((1 - index) << 6));
+    if (IsObjectOfKind(other, 5) != 0) {
+        if (IsObjectAccepted(self, other) != 0) {
+            self->latchedCollider = (SwitchedCollider*)other;
         }
     }
 }
@@ -679,40 +679,40 @@ struct HitRequest;
 // message when it is still the active one, then forgets it.
 void UpdateLatchedSwitchCollider(LatchedSwitchCollider* self, f32 dt)
 {
-    s32 local[4];
+    s32 request[4];
     UpdateMaskedCollider(self, dt);
-    if (self->sel6D4 != 0) {
-        if (self->sel6D4 != GetActiveSwitchedCollider()) {
-            self->sel6D4 = 0;
+    if (self->latchedCollider != 0) {
+        if (self->latchedCollider != GetActiveSwitchedCollider()) {
+            self->latchedCollider = 0;
             return;
         }
-        InitHitRequest((HitRequest*)local, self->hitKind, self);
-        SwitchedCollider* p = self->sel6D4;
-        p->desc05()->applyHit(p, local);
-        self->sel6D4 = 0;
+        InitHitRequest((HitRequest*)request, self->hitKind, self);
+        SwitchedCollider* latched = self->latchedCollider;
+        latched->desc05()->applyHit(latched, request);
+        self->latchedCollider = 0;
     }
 }
 
 // A face of a mesh's tree as the walk reads it: its plane.
 struct TreeFace {
     Vec4 normal;           // 0x00
-    f32 d;                  // 0x10
+    f32 offset;             // 0x10
 };
 
-// An entry of the tree walk's stack: the part of the segment from t on, in a subtree.
+// An entry of the tree walk's stack: the part of the segment from start on, in a subtree.
 struct TreeWalkEntry {
     TreeNode03* node;       // 0x00: the subtree still to walk (0: the segment is in a leaf)
-    f32 t;                  // 0x04: where the part starts
+    f32 start;              // 0x04: where the part starts
     TreeNode03* solid;      // 0x08: the node behind whose face the part lies (0: in front)
-    TreeFace* face;         // 0x0C: the face crossed at t
+    TreeFace* face;         // 0x0C: the face crossed at start
 };
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// The spans of the segment a-b behind the faces of the tree at root, at most max of them, into
+// The spans of the segment segStart-segEnd behind the faces of the tree at root, at most max of them, into
 // spans: each run of the segment behind one solid node (of the group groups gives it, when given),
 // from the point it enters to the point it leaves and the faces crossed there.
-s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* a, Vec4* b, s32* groups, s32 max, ColliderSpan* spans)
+s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans)
 {
     TreeWalkEntry cur;
     TreeWalkEntry stack[32];
@@ -720,51 +720,51 @@ s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* a, Vec4* b, s32* groups, s32 ma
     ColliderSpan* span = 0;
     ColliderSpan* next = spans;
     cur.node = root;
-    cur.t = 0.0f;
+    cur.start = 0.0f;
     cur.solid = 0;
     cur.face = 0;
     top->node = 0;
-    top->t = 1.0f;
+    top->start = 1.0f;
     top->solid = 0;
     top->face = 0;
     for (;;) {
         f32 one = 1.0f;
         while (cur.node == 0) {
             if (cur.solid != 0) {
-                if (span != 0 && cur.face == span->face54 &&
+                if (span != 0 && cur.face == span->exitFace &&
                     (groups == 0 || span->group == groups[cur.solid - root])) {
                     {
-                    f32 t = top->t;
-                    Vu0::Q(span->q[1]) = Vu0::MulXSum(Vu0::Vec::Of(*a), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(*b), Vu0::Vec::Scalar(t)).q;
+                    f32 exitAt = top->start;
+                    Vu0::Q(span->q[1]) = Vu0::MulXSum(Vu0::Vec::Of(*segStart), Vu0::Vec::Scalar(1.0f - exitAt), Vu0::Vec::Of(*segEnd), Vu0::Vec::Scalar(exitAt)).q;
                     }
-                    span->face54 = top->face;
+                    span->exitFace = top->face;
                     Quad16* src = (Quad16*)top->face;
                     if (src == 0) {
                         src = (Quad16*)&g_zeroVector;
                     }
                     span->q[3] = *src;
-                    span->time[1] = top->t;
+                    span->time[1] = top->start;
                 } else {
                     if (next - spans >= max) {
                         return max;
                     }
                     span = next++;
                     FillMemory(span, 0, 0x70);
-                    Vu0::Q(span->q[0]) = Vu0::MulXSum(Vu0::Vec::Of(*a), Vu0::Vec::Scalar(1.0f - cur.t), Vu0::Vec::Of(*b), Vu0::Vec::Scalar(cur.t)).q;
+                    Vu0::Q(span->q[0]) = Vu0::MulXSum(Vu0::Vec::Of(*segStart), Vu0::Vec::Scalar(1.0f - cur.start), Vu0::Vec::Of(*segEnd), Vu0::Vec::Scalar(cur.start)).q;
                     {
-                    f32 t = top->t;
-                    Vu0::Q(span->q[1]) = Vu0::MulXSum(Vu0::Vec::Of(*a), Vu0::Vec::Scalar(1.0f - t), Vu0::Vec::Of(*b), Vu0::Vec::Scalar(t)).q;
+                    f32 exitAt = top->start;
+                    Vu0::Q(span->q[1]) = Vu0::MulXSum(Vu0::Vec::Of(*segStart), Vu0::Vec::Scalar(1.0f - exitAt), Vu0::Vec::Of(*segEnd), Vu0::Vec::Scalar(exitAt)).q;
                     }
-                    span->face50 = cur.face;
-                    span->face54 = top->face;
+                    span->entryFace = cur.face;
+                    span->exitFace = top->face;
                     if (cur.face != 0) {
                         span->q[2] = *(Quad16*)cur.face;
                     }
                     if (top->face != 0) {
                         span->q[3] = *(Quad16*)top->face;
                     }
-                    span->time[0] = cur.t;
-                    span->time[1] = top->t;
+                    span->time[0] = cur.start;
+                    span->time[1] = top->start;
                     if (groups != 0) {
                         span->group = groups[cur.solid - root];
                     }
@@ -776,13 +776,13 @@ s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* a, Vec4* b, s32* groups, s32 ma
             cur = *top;
             top--;
         }
-        TreeNode03* n = cur.node;
-        TreeFace* f = (TreeFace*)n->face;
-        f32 da = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(*a), Vu0::Vec::Of(f->normal))) - f->d;
-        f32 db = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*b), Vu0::Vec::Of(f->normal))) - f->d;
+        TreeNode03* node = cur.node;
+        TreeFace* face = (TreeFace*)node->face;
+        f32 da = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->offset;
+        f32 db = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*segEnd), Vu0::Vec::Of(face->normal))) - face->offset;
         if (da <= 0.0f && db <= 0.0f) {
-            cur.solid = n;
-            cur.node = n->back;
+            cur.solid = node;
+            cur.node = node->back;
             continue;
         }
         if (0.0f < da && 0.0f < db) {
@@ -790,12 +790,12 @@ s32 CollectTreeNodeSpans(TreeNode03* root, Vec4* a, Vec4* b, s32* groups, s32 ma
             cur.node = cur.node->front;
             continue;
         }
-        f32 t = da / (da - db);
-        f32 dIn = db * cur.t + (one - cur.t) * da;
-        f32 dOut = db * top->t + (one - top->t) * da;
-        if (cur.t < t && t < top->t) {
+        f32 cross = da / (da - db);
+        f32 dIn = db * cur.start + (one - cur.start) * da;
+        f32 dOut = db * top->start + (one - top->start) * da;
+        if (cur.start < cross && cross < top->start) {
             top++;
-            top->t = t;
+            top->start = cross;
             top->face = (TreeFace*)cur.node->face;
             if (dIn <= 0.0f) {
                 top->solid = 0;
@@ -836,19 +836,19 @@ struct PlaneTreeOutput {
 // a plane, in which case the part of the tree that the point's neighbourhood reaches is copied into
 // out). It follows one side while the point is more than eps from the plane, and both sides when it
 // is within eps.
-s32 QueryPlaneTreePoint(PlaneTreeNode* node, Vec4* p, f32 eps, PlaneTreeOutput* out)
+s32 QueryPlaneTreePoint(PlaneTreeNode* node, Vec4* point, f32 eps, PlaneTreeOutput* output)
 {
-    f32 d;
+    f32 distance;
     s32 result;
     while (node != 0) {
         PlaneTreePlane* pl = node->plane;
-        f32 dot = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*p), Vu0::Q(pl->normal)));
-        d = dot - pl->offset;
-        if (eps < d) {
+        f32 dot = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(*point), Vu0::Q(pl->normal)));
+        distance = dot - pl->offset;
+        if (eps < distance) {
             node = node->above;
             continue;
         }
-        if (d < -eps) {
+        if (distance < -eps) {
             node = node->below;
             continue;
         }
@@ -857,14 +857,14 @@ s32 QueryPlaneTreePoint(PlaneTreeNode* node, Vec4* p, f32 eps, PlaneTreeOutput* 
         PlaneTreeNode* loNode;
         PlaneTreeNode* hiNode;
         if (node->below != 0) {
-            lo = QueryPlaneTreePoint(node->below, p, eps, out);
-            loNode = out->cur - 1;
+            lo = QueryPlaneTreePoint(node->below, point, eps, output);
+            loNode = output->cur - 1;
         } else {
             lo = 0;
         }
         if (node->above != 0) {
-            hi = QueryPlaneTreePoint(node->above, p, eps, out);
-            hiNode = out->cur - 1;
+            hi = QueryPlaneTreePoint(node->above, point, eps, output);
+            hiNode = output->cur - 1;
         } else {
             hi = 1;
         }
@@ -872,34 +872,34 @@ s32 QueryPlaneTreePoint(PlaneTreeNode* node, Vec4* p, f32 eps, PlaneTreeOutput* 
             result = hi;
             goto done;
         }
-        out->cur->plane = node->plane;
+        output->cur->plane = node->plane;
         switch (lo) {
         case 0:
-            out->cur->below = 0;
+            output->cur->below = 0;
             break;
         case 1:
-            out->cur->below = (PlaneTreeNode*)g_planeTreeEmptyBelow;
+            output->cur->below = (PlaneTreeNode*)g_planeTreeEmptyBelow;
             break;
         case 2:
-            out->cur->below = loNode;
+            output->cur->below = loNode;
             break;
         }
         switch (hi) {
         case 0:
-            out->cur->above = (PlaneTreeNode*)g_planeTreeEmptyAbove;
+            output->cur->above = (PlaneTreeNode*)g_planeTreeEmptyAbove;
             break;
         case 1:
-            out->cur->above = 0;
+            output->cur->above = 0;
             break;
         case 2:
-            out->cur->above = hiNode;
+            output->cur->above = hiNode;
             break;
         }
         result = 2;
-        out->cur++;
+        output->cur++;
         goto done;
     }
-    result = eps < d;
+    result = eps < distance;
 done:
     return result;
 }
@@ -917,11 +917,11 @@ void CloneTreeNodes(CollisionMesh* self, MeshTree* src, CollisionMesh* base, Mes
     dst->count2 = src->count2;
     dst->nodes = (TreeNode03*)AllocateFrontMemory(src->count * 12);
     for (s32 i = 0; i < dst->count; i++) {
-        TreeNode03* s = &src->nodes[i];
-        TreeNode03* d = &dst->nodes[i];
-        d->face = (void*)((s32)base->faces + ((s32)s->face - (s32)self->faces));
-        d->back = s->back != 0 ? (TreeNode03*)((s32)dst->nodes + ((s32)s->back - (s32)src->nodes)) : 0;
-        d->front = s->front != 0 ? (TreeNode03*)((s32)dst->nodes + ((s32)s->front - (s32)src->nodes)) : 0;
+        TreeNode03* srcNode = &src->nodes[i];
+        TreeNode03* dstNode = &dst->nodes[i];
+        dstNode->face = (void*)((s32)base->faces + ((s32)srcNode->face - (s32)self->faces));
+        dstNode->back = srcNode->back != 0 ? (TreeNode03*)((s32)dst->nodes + ((s32)srcNode->back - (s32)src->nodes)) : 0;
+        dstNode->front = srcNode->front != 0 ? (TreeNode03*)((s32)dst->nodes + ((s32)srcNode->front - (s32)src->nodes)) : 0;
     }
 }
 
@@ -946,13 +946,13 @@ s32 IsObjectInIdList(IdQueue* set, void* key)
     s32 i = set->count - 1;
     s32* base = set->values;
     if (i >= 0) {
-        s32* p = (s32*)(i * 4 + (s32)base);
+        s32* cursor = (s32*)(i * 4 + (s32)base);
         do {
-            if (MatchesObjectId((BaseObject*)key, *p) != 0) {
+            if (MatchesObjectId((BaseObject*)key, *cursor) != 0) {
                 return 1;
             }
             i--;
-            p--;
+            cursor--;
         } while (i >= 0);
     }
     return 0;
@@ -973,19 +973,19 @@ bool AppendToObjectQueue(IdQueue* queue, s32 value)
 }
 
 // Gives the zone record a flag-table index and no sequence.
-void InitZoneRecord(TriggerZoneRecord* s)
+void InitZoneRecord(TriggerZoneRecord* self)
 {
-    s->id120 = TakeFlagTableIndex(&g_flagTable);
-    s->sequenceId = -1;
+    self->flagIndex = TakeFlagTableIndex(&g_flagTable);
+    self->sequenceId = -1;
 }
 
 // Takes the children of a collider that are of flag 0x40 into the zone record's first queue (and
 // records the collider as its owner), skipping the ones already seen in either of its queues.
-void CollectZoneChildren(TriggerZoneRecord* self, Collider* a1)
+void CollectZoneChildren(TriggerZoneRecord* self, Collider* collider)
 {
     ListFrame it;
-    ListWalkBegin::Of(&it, &a1->children);
-    self->owner = a1;
+    ListWalkBegin::Of(&it, &collider->children);
+    self->owner = collider;
     BaseObject* node;
     while ((node = ListWalkNextBase::Of(&it)) != 0) {
         if (node->desc->flags & 0x40) {
@@ -1016,7 +1016,7 @@ void StartZoneRecord(TriggerZoneRecord* self)
         p++;
     } while (--n >= 0);
     if (self->persistent != 0) {
-        if (TestFlagTableBit(&g_flagTable, self->id120)) {
+        if (TestFlagTableBit(&g_flagTable, self->flagIndex)) {
             AppendQueuedCall((World*)target, (void*)DeferZoneRecordActivation, self, 0, 0);
         }
     }
@@ -1036,43 +1036,43 @@ void DeferZoneRecordActivation(void* selfp, s32 mode)
 
 struct ZoneTargetEntry;
 // Sets a zone target entry (a flag, then id, key and state) in the zone's table of 8.
-void SetZoneEntry(TriggerZoneRecord* self, s32 a, s32 b, s32 c, s32 d)
+void SetZoneEntry(TriggerZoneRecord* self, s32 flag, s32 id, s32 key, s32 state)
 {
-    UpsertKeyedEntry((ZoneTargetEntry*)self->table14C, 8, &self->count148, a, b, c, d);
+    UpsertKeyedEntry((ZoneTargetEntry*)self->targetEntries, 8, &self->targetEntryCount, flag, id, key, state);
 }
 
 // Changes the zone record's mode and stamps the time; going from 0 to 1 activates the record,
 // going to 0 from any mode but -1 deactivates it.
-void SetZoneMode(TriggerZoneRecord* self, s32 b)
+void SetZoneMode(TriggerZoneRecord* self, s32 mode)
 {
     s32 old = self->mode;
-    if (b == old) {
+    if (mode == old) {
         return;
     }
-    s32 s1 = 0;
+    s32 activate = 0;
     if (old == 0) {
-        s1 = (b == 1);
+        activate = (mode == 1);
     }
-    s32 s2 = 0;
+    s32 deactivate = 0;
     if (old != -1) {
-        if (b == 0) {
-            s2 = 1;
+        if (mode == 0) {
+            deactivate = 1;
         }
     }
     // stored through the field's address, which flags the store neither as a member nor as a
     // scalar: a member store changes retail's schedule (docs/toolchain/alias-classes.md)
-    *&self->mode = b;
+    *&self->mode = mode;
     self->stamp = g_gameTime;
     ClearRootTries(self->owner);
-    if (s1 != 0) {
+    if (activate != 0) {
         ActivateZoneRecord(self, 0, 0);
     }
-    if (s2 != 0) {
+    if (deactivate != 0) {
         DeactivateZoneRecord(self, 0);
     }
 }
 
-// An entry of TriggerZoneRecord::table14C (UpsertKeyedEntry adds or updates one, SetGatheredWalkerTargets applies a
+// An entry of TriggerZoneRecord::targetEntries (UpsertKeyedEntry adds or updates one, SetGatheredWalkerTargets applies a
 // list of them): an object's id, a key it answers to (-1 any), and the states to set it to.
 struct ZoneTargetEntry {
     s32 id;                 // 0x00
@@ -1081,35 +1081,35 @@ struct ZoneTargetEntry {
     s32 offState;           // 0x0C: otherwise
 };
 
-// Sets the on-state (flag set) or off-state of the entry with id k1 and key k2 (or any key),
-// adding the entry if there is room (capacity cap); 0 when the table is full.
-s32 UpsertKeyedEntry(ZoneTargetEntry* tab, s32 cap, s32* count, s32 flag, s32 k1, s32 k2, s32 val)
+// Sets the on-state (flag set) or off-state of the entry with the id and the key (or any key),
+// adding the entry if there is room (capacity); 0 when the table is full.
+s32 UpsertKeyedEntry(ZoneTargetEntry* table, s32 capacity, s32* count, s32 flag, s32 id, s32 key, s32 state)
 {
     for (s32 i = 0; i < *count; i++) {
-        ZoneTargetEntry* p = &tab[i];
-        if (p->id == k1 && (p->key == -1 || p->key == k2)) {
+        ZoneTargetEntry* existing = &table[i];
+        if (existing->id == id && (existing->key == -1 || existing->key == key)) {
             if (flag != 0) {
-                p->onState = val;
+                existing->onState = state;
             } else {
-                p->offState = val;
+                existing->offState = state;
             }
             return 1;
         }
     }
     s32 n = *count;
-    if (n + 1 >= cap) {
+    if (n + 1 >= capacity) {
         return 0;
     }
     *count = n + 1;
-    ZoneTargetEntry* e = (ZoneTargetEntry*)((n << 4) + (s32)tab);
-    e->id = k1;
-    e->key = k2;
+    ZoneTargetEntry* added = (ZoneTargetEntry*)((n << 4) + (s32)table);
+    added->id = id;
+    added->key = key;
     if (flag != 0) {
-        e->onState = val;
-        e->offState = -1;
+        added->onState = state;
+        added->offState = -1;
     } else {
-        e->offState = val;
-        e->onState = -1;
+        added->offState = state;
+        added->onState = -1;
     }
     return 1;
 }
@@ -1117,32 +1117,32 @@ s32 UpsertKeyedEntry(ZoneTargetEntry* tab, s32 cap, s32* count, s32 flag, s32 k1
 // For each of n entries, gathers the object with the entry's id, finds the walker handle with the
 // entry's key on it and sets that walker's target to the entry's on-state (flag set) or off-state
 // (flag clear), unless it is -1. Stops at the first entry whose object cannot be found.
-void SetGatheredWalkerTargets(void* self, s32 n, ZoneTargetEntry* ent, void* arg, s32 flag)
+void SetGatheredWalkerTargets(void* self, s32 n, ZoneTargetEntry* entries, void* context, s32 flag)
 {
     s32 count = 0;
-    void* out;
+    void* found;
     if (n > 0) {
-        ZoneTargetEntry* p = ent;
+        ZoneTargetEntry* entry = entries;
         do {
-            if (GatherObjectsByMode((World*)self, 0x304, p->id, arg, 1, &out) != 1) {
+            if (GatherObjectsByMode((World*)self, 0x304, entry->id, context, 1, &found) != 1) {
                 return;
             }
-            void* v = FindObjectHandle((PlacedObject*)out, p->key);
-            if (v == 0) {
+            void* walker = FindObjectHandle((PlacedObject*)found, entry->key);
+            if (walker == 0) {
                 count++;
             } else {
-                s32 k;
+                s32 state;
                 if (flag != 0) {
-                    k = p->onState;
+                    state = entry->onState;
                 } else {
-                    k = p->offState;
+                    state = entry->offState;
                 }
-                if (k != -1) {
-                    SetStateWalkerTarget((StateWalker*)v, k);
+                if (state != -1) {
+                    SetStateWalkerTarget((StateWalker*)walker, state);
                 }
                 count++;
             }
-            p++;
+            entry++;
         } while (count < n);
     }
 }
@@ -1150,92 +1150,92 @@ void SetGatheredWalkerTargets(void* self, s32 n, ZoneTargetEntry* ent, void* arg
 struct StepSequence;
 
 // An object queued in a zone (RunZoneRecordEntries): the id of the object it goes to and a flag.
-struct ZoneQueuedObject { u8 pad[0x40]; s32 key40; s32 flag44; };
+struct ZoneQueuedObject { u8 pad[0x40]; s32 targetId; s32 flag44; };
 
 // Runs a zone record's queued objects for a mode: seeks the animation players of each (forward or
 // backward by the sign of the seek time and the reversed flag), sets the gathered walker targets
 // and, when the record has a step sequence, resets it (mode 1) or has it choose its state (mode 0).
-void RunZoneRecordEntries(TriggerZoneRecord* self, s32 mode, s32 p, s32 q)
+void RunZoneRecordEntries(TriggerZoneRecord* self, s32 mode, s32 restoreSeek, s32 restored)
 {
     s32 n = self->pairs[mode].queued.count;
     {
         BaseObject** list = self->pairs[mode].queued.values;
         s32 i;
         for (i = 0; i < n; i++) {
-            ZoneQueuedObject* obj = (ZoneQueuedObject*)list[i];
+            ZoneQueuedObject* queued = (ZoneQueuedObject*)list[i];
             void* other;
             s32 dir;
-            if (MatchesObjectId(self->owner, obj->key40)) {
+            if (MatchesObjectId(self->owner, queued->targetId)) {
                 other = self->owner;
-            } else if (obj->key40 != -1) {
-                other = FindFirstObjectByIdMode4(self->owner->world, obj->key40, self->owner);
+            } else if (queued->targetId != -1) {
+                other = FindFirstObjectByIdMode4(self->owner->world, queued->targetId, self->owner);
             } else {
                 other = 0;
             }
-            if (p != 0 && obj->flag44 == 0) {
-                f32 t = self->seekTime;
+            if (restoreSeek != 0 && queued->flag44 == 0) {
+                f32 seekTime = self->seekTime;
                 dir = 0;
-                if (t >= 0.0f) {
+                if (seekTime >= 0.0f) {
                     dir = 2;
                 }
-                FindOrCreateSeekedAnimationPlayer(obj, (BaseObject*)other, dir, 0, 0.0f, t);
+                FindOrCreateSeekedAnimationPlayer(queued, (BaseObject*)other, dir, 0, 0.0f, seekTime);
             } else if (self->reversed != 0) {
-                f32 t = self->seekTime;
+                f32 seekTime = self->seekTime;
                 dir = 0;
-                if (t < 0.0f) {
+                if (seekTime < 0.0f) {
                     dir = 2;
                 }
-                FindOrCreateSeekedAnimationPlayer(obj, (BaseObject*)other, dir, 0, 0.0f, t);
+                FindOrCreateSeekedAnimationPlayer(queued, (BaseObject*)other, dir, 0, 0.0f, seekTime);
             } else {
-                FindOrCreateSeekedAnimationPlayer(obj, (BaseObject*)other, 1, 0, 0.0f, self->seekTime);
+                FindOrCreateSeekedAnimationPlayer(queued, (BaseObject*)other, 1, 0, 0.0f, self->seekTime);
             }
         }
     }
-    SetGatheredWalkerTargets(self->owner->world, self->count148, (ZoneTargetEntry*)self->table14C, self->owner, mode == 0);
-    if (self->sequenceId != -1 && q == 0) {
-        void* t = FindFirstObjectByIdMode4(self->owner->world, self->sequenceId, self->owner);
+    SetGatheredWalkerTargets(self->owner->world, self->targetEntryCount, (ZoneTargetEntry*)self->targetEntries, self->owner, mode == 0);
+    if (self->sequenceId != -1 && restored == 0) {
+        void* sequence = FindFirstObjectByIdMode4(self->owner->world, self->sequenceId, self->owner);
         if (mode != 0) {
             if (mode == 1) {
-                ResetStepSequence((StepSequence*)t);
+                ResetStepSequence((StepSequence*)sequence);
             }
             return;
         }
-        ChooseStepSequenceState((StepSequence*)t);
+        ChooseStepSequenceState((StepSequence*)sequence);
     }
 }
 
-// Activates a zone record: raises script event 2 (0x16 when q is set) on its owner, plays its sound
+// Activates a zone record: raises script event 2 (0x16 when restored is set) on its owner, plays its sound
 // unless silent, runs its queued entries, leaves the active mode unless it stays active, sets its
 // saved flag if persistent and sends its owner notification 0xC.
-void ActivateZoneRecord(TriggerZoneRecord* self, s32 p, s32 q)
+void ActivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek, s32 restored)
 {
-    if (q != 0) {
+    if (restored != 0) {
         TriggerScriptEvent(self->owner, 0x16, 0, 0);
     } else {
         TriggerScriptEvent(self->owner, 2, 0, 0);
     }
     if (self->silent == 0) {
-        if (q == 0) {
+        if (restored == 0) {
             StartSoundEffect(2, 0, self->owner, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         }
     }
-    RunZoneRecordEntries(self, 0, p, q);
+    RunZoneRecordEntries(self, 0, restoreSeek, restored);
     if (self->staysActive == 0) {
         SetZoneMode(self, 2);
     }
     if (self->persistent != 0) {
-        SetFlagTableBit(&g_flagTable, self->id120);
+        SetFlagTableBit(&g_flagTable, self->flagIndex);
     }
     self->owner->desc->sendNotification(self->owner, 0xC, self);
 }
 
 // Triggers script event 3, runs the record's off entries and tells the owner (message 13).
-void DeactivateZoneRecord(TriggerZoneRecord* self, s32 p)
+void DeactivateZoneRecord(TriggerZoneRecord* self, s32 restoreSeek)
 {
     TriggerScriptEvent(self->owner, 3, 0, 0);
-    RunZoneRecordEntries(self, 1, p, 0);
-    Collider* o = self->owner;
-    o->desc->sendNotification(o, 13, self);
+    RunZoneRecordEntries(self, 1, restoreSeek, 0);
+    Collider* owner = self->owner;
+    owner->desc->sendNotification(owner, 13, self);
 }
 
 // Initialises the collider and its zone record.
@@ -1254,27 +1254,27 @@ void LoadTriggerZone(TriggerZone* self, BufferedStream* stream)
 
 // Adds a quad to the trigger zone; an object matching id 0x200 puts its quad first (shifting
 // the others up), any other goes last.
-void AddTriggerZoneQuad(TriggerZone* self, void* a1, TriggerZoneQuad* q)
+void AddTriggerZoneQuad(TriggerZone* self, void* object, TriggerZoneQuad* quad)
 {
     s32 n = self->quadCount;
     s32 idx;
-    if (MatchesObjectId((BaseObject*)a1, 0x200)) {
+    if (MatchesObjectId((BaseObject*)object, 0x200)) {
         idx = 0;
         if (n > 0) {
-            u8* p = (u8*)self + n * 16;
-            s32 o = n * 16;
+            u8* end = (u8*)self + n * 16;
+            s32 size = n * 16;
             // address arithmetic over a variable index
-            MoveMemory((u8*)(o + (s32)self) + 0x7C0, &self->quads[0], o);
+            MoveMemory((u8*)(size + (s32)self) + 0x7C0, &self->quads[0], size);
         }
     } else {
         idx = n;
     }
-    self->quads[idx] = *q;
+    self->quads[idx] = *quad;
     self->quadCount++;
 }
 
 // The 0x30-byte entry copied as three quadwords.
-struct __attribute__((aligned(16))) ZoneEntryBlock { u8 b[0x30]; };
+struct __attribute__((aligned(16))) ZoneEntryBlock { u8 bytes[0x30]; };
 
 // n rotations moved by one place: the size is the inline's own product, which retail multiplies
 // again apart from the destination's.
@@ -1282,11 +1282,11 @@ static inline void MoveRotations(void* dst, void* src, s32 n) { MoveMemory(dst, 
 
 // Adds a rotation entry to the trigger zone; an object matching id 0x200 puts its entry first
 // (shifting the others up), any other goes last.
-void AddTriggerZoneRotation(TriggerZone* self, BaseObject* a1, Mat3* e)
+void AddTriggerZoneRotation(TriggerZone* self, BaseObject* object, Mat3* rotation)
 {
-    s32 n = self->count7E0;
+    s32 n = self->rotationCount;
     s32 idx;
-    if (MatchesObjectId(a1, 0x200)) {
+    if (MatchesObjectId(object, 0x200)) {
         idx = 0;
         if (n > 0) {
             MoveRotations(&self->entries[n], &self->entries[0], n);
@@ -1294,30 +1294,30 @@ void AddTriggerZoneRotation(TriggerZone* self, BaseObject* a1, Mat3* e)
     } else {
         idx = n;
     }
-    *(ZoneEntryBlock*)&self->entries[idx] = *(ZoneEntryBlock*)e;
-    self->count7E0++;
+    *(ZoneEntryBlock*)&self->entries[idx] = *(ZoneEntryBlock*)rotation;
+    self->rotationCount++;
 }
 
 struct ZoneListFrame {
     void* list;
     void* cursor;
-    s32 next_off;
+    s32 linkOffset;
     ZoneListFrame* prev;
-    ZoneListFrame(ObjectList* l)
+    ZoneListFrame(ObjectList* source)
     {
-        list = l;
-        cursor = l;
-        ZoneListFrame* p = (ZoneListFrame*)g_activeListFrames;
-        next_off = l->offset;
+        list = source;
+        cursor = source;
+        ZoneListFrame* previous = (ZoneListFrame*)g_activeListFrames;
+        linkOffset = source->offset;
         g_activeListFrames = (ListFrame*)this;
-        prev = p;
+        prev = previous;
     }
     ~ZoneListFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
 
-static inline Vec4* RowOf(Mat3* m, s32 i)
+static inline Vec4* RowOf(Mat3* matrix, s32 i)
 {
-    return &m->r[i];
+    return &matrix->r[i];
 }
 
 // The trigger zone's start method: starts the placed object and its zone record, sets mode 0 and
@@ -1327,30 +1327,30 @@ static inline Vec4* RowOf(Mat3* m, s32 i)
 void StartTriggerZone(TriggerZone* self)
 {
     ZoneListFrame frame(&self->children);
-    Vec4 v;
+    Vec4 work;
     StartPlacedObject(self);
     StartZoneRecord(&self->zone);
     SetTriggerZoneMode(self, 0);
     s32 state = self->state;
     void* head = *(void**)frame.cursor;
-    frame.cursor = (void*)((s32)head + frame.next_off);
+    frame.cursor = (void*)((s32)head + frame.linkOffset);
     PlacedObject* node = (PlacedObject*)head;
     if (node != 0) {
         do {
             if (state == 0 && IsObjectOfKind(node, 0x7E)) {
-                TransformPointBetweenFrames(self, (PlacedObject*)self->parent, (Vec4*)&((TransformObject*)node)->pos, &v);
-                AddTriggerZoneQuad(self, node, (TriggerZoneQuad*)&v);
+                TransformPointBetweenFrames(self, (PlacedObject*)self->parent, (Vec4*)&((TransformObject*)node)->pos, &work);
+                AddTriggerZoneQuad(self, node, (TriggerZoneQuad*)&work);
             } else if (state == 1 && IsObjectOfKind(node, 0x73) && !IsObjectOfKind(node, 0x75)) {
-                Mat3 m;
-                TransformRotationBetweenFrames(self, (PlacedObject*)self->parent, (Mat3*)&((TransformObject*)node)->rot, &m);
-                AddTriggerZoneRotation(self, node, &m);
+                Mat3 rotation;
+                TransformRotationBetweenFrames(self, (PlacedObject*)self->parent, (Mat3*)&((TransformObject*)node)->rot, &rotation);
+                AddTriggerZoneRotation(self, node, &rotation);
                 node->desc->removeFromParent(node);
             }
             if (IsObjectOfKind(node, 0x76)) {
                 self->hook = (HookSpot*)node;
             }
             void* next = *(void**)frame.cursor;
-            frame.cursor = (void*)((s32)next + frame.next_off);
+            frame.cursor = (void*)((s32)next + frame.linkOffset);
             node = (PlacedObject*)next;
         } while (node != 0);
     }
@@ -1358,22 +1358,22 @@ void StartTriggerZone(TriggerZone* self)
     case 0: {
         s32 i;
         for (i = 0; i < self->quadCount; i++) {
-            Vu0::Q(v) = Vu0::Sub(Vu0::Q(self->quads[i]), Vu0::Q(self->pos));
-            ConstrainColliderVector(self, &self->linearAnchor, &v, &v, 0);
-            Vu0::Q(self->quads[i]) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(v));
+            Vu0::Q(work) = Vu0::Sub(Vu0::Q(self->quads[i]), Vu0::Q(self->pos));
+            ConstrainColliderVector(self, &self->linearAnchor, &work, &work, 0);
+            Vu0::Q(self->quads[i]) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(work));
         }
-        u128 d = Vu0::Sub(Vu0::Q(self->quads[self->quadCount - 1]), Vu0::Q(self->quads[0]));
-        Vu0::Q(self->firstLimitNormal) = d;
-        Vu0::Q(self->firstLimitNormal) = Vu0::DivX(d, Vu0::Length(d));
+        u128 span = Vu0::Sub(Vu0::Q(self->quads[self->quadCount - 1]), Vu0::Q(self->quads[0]));
+        Vu0::Q(self->firstLimitNormal) = span;
+        Vu0::Q(self->firstLimitNormal) = Vu0::DivX(span, Vu0::Length(span));
         Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->firstLimitNormal), Vu0::Scalar(-1.0f));
         break;
     }
     case 1: {
         Mat3 rows;
-        Vec4 a;
-        Vec4 b;
+        Vec4 sideTip;
+        Vec4 lastTip;
         Vec4 dir;
-        s32 k = self->count7E0 - 1;
+        s32 lastIndex = self->rotationCount - 1;
         TransformDirectionBetweenFrames((PlacedObject*)self->parent, self, &self->angularAnchor, &dir);
         Vec4* side;
         Vec4* last;
@@ -1382,20 +1382,20 @@ void StartTriggerZone(TriggerZone* self)
             rows.r[0] = ((Mat3*)self->entries)->r[2];
             side = &((Mat3*)self->entries)->r[1];
             up = &g_unitYVector;
-            last = RowOf((Mat3*)&self->entries[k], 1);
-            rows.r[1] = ((Mat3*)&self->entries[k])->r[2];
+            last = RowOf((Mat3*)&self->entries[lastIndex], 1);
+            rows.r[1] = ((Mat3*)&self->entries[lastIndex])->r[2];
         } else if (0.9f < dir.y) {
             rows.r[0] = ((Mat3*)self->entries)->r[0];
             side = &((Mat3*)self->entries)->r[2];
             up = &g_unitZVector;
-            last = RowOf((Mat3*)&self->entries[k], 2);
-            rows.r[1] = ((Mat3*)&self->entries[k])->r[0];
+            last = RowOf((Mat3*)&self->entries[lastIndex], 2);
+            rows.r[1] = ((Mat3*)&self->entries[lastIndex])->r[0];
         } else {
             rows.r[0] = ((Mat3*)self->entries)->r[1];
             side = &((Mat3*)self->entries)->r[0];
             up = &g_unitXVector;
-            last = RowOf((Mat3*)&self->entries[k], 0);
-            rows.r[1] = ((Mat3*)&self->entries[k])->r[1];
+            last = RowOf((Mat3*)&self->entries[lastIndex], 0);
+            rows.r[1] = ((Mat3*)&self->entries[lastIndex])->r[1];
         }
         if (self->parent != 0) {
             rows.r[2] = self->pos;
@@ -1404,11 +1404,11 @@ void StartTriggerZone(TriggerZone* self)
         }
         CopyMemory(&self->firstLimitNormal, &rows, 0x20);
         Vu0::Q(self->testPoint) = Vu0::MulX(Vu0::Q(*up), Vu0::Scalar(100.0f));
-        Vu0::Q(a) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*side), Vu0::Scalar(100.0f));
-        Vu0::Q(b) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*last), Vu0::Scalar(100.0f));
+        Vu0::Q(sideTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*side), Vu0::Scalar(100.0f));
+        Vu0::Q(lastTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*last), Vu0::Scalar(100.0f));
 
-        Vu0::Q(v) = Vu0::Sub(Vu0::Q(b), Vu0::Q(a));
-        if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->secondLimitNormal), Vu0::Q(v)))) {
+        Vu0::Q(work) = Vu0::Sub(Vu0::Q(lastTip), Vu0::Q(sideTip));
+        if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->secondLimitNormal), Vu0::Q(work)))) {
             Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->secondLimitNormal), Vu0::Scalar(-1.0f));
         } else {
             Vu0::Q(self->firstLimitNormal) = Vu0::MulX(Vu0::Q(self->firstLimitNormal), Vu0::Scalar(-1.0f));
@@ -1424,26 +1424,26 @@ void StartTriggerZone(TriggerZone* self)
 // itself.
 void CopyTriggerZone(TriggerZone* self, TriggerZone* src)
 {
-    s32 keep = self->zone.id120;
+    s32 keep = self->zone.flagIndex;
     CopyCollider(self, src);
-    self->zone.id120 = keep;
+    self->zone.flagIndex = keep;
     self->zone.owner = self;
 }
 
-void SetTriggerZoneMode(TriggerZone* state, s32 mode)
+void SetTriggerZoneMode(TriggerZone* self, s32 mode)
 {
-    SetZoneMode(&state->zone, mode);
+    SetZoneMode(&self->zone, mode);
 }
 
 // Whether an object may set a trigger zone off: if the zone lists ids to accept, the object must
 // match one, otherwise it must match none of the ids to refuse; the same then for the lists of
 // kinds. With no lists every object passes.
-s32 PassesTriggerFilters(TriggerZone* self, void* arg)
+s32 PassesTriggerFilters(TriggerZone* self, void* object)
 {
     if (self->countIdsIn > 0) {
         s32 i;
         for (i = 0; i < self->countIdsIn; i++) {
-            if (MatchesObjectId((BaseObject*)arg, self->idsIn[i]) != 0) {
+            if (MatchesObjectId((BaseObject*)object, self->idsIn[i]) != 0) {
                 break;
             }
         }
@@ -1453,7 +1453,7 @@ s32 PassesTriggerFilters(TriggerZone* self, void* arg)
     } else if (self->countIdsOut > 0) {
         s32 i;
         for (i = 0; i < self->countIdsOut; i++) {
-            if (MatchesObjectId((BaseObject*)arg, self->idsOut[i]) != 0) {
+            if (MatchesObjectId((BaseObject*)object, self->idsOut[i]) != 0) {
                 break;
             }
         }
@@ -1464,7 +1464,7 @@ s32 PassesTriggerFilters(TriggerZone* self, void* arg)
     if (self->countKindsIn > 0) {
         s32 i;
         for (i = 0; i < self->countKindsIn; i++) {
-            if (IsObjectOfKind((BaseObject*)arg, self->kindsIn[i]) != 0) {
+            if (IsObjectOfKind((BaseObject*)object, self->kindsIn[i]) != 0) {
                 break;
             }
         }
@@ -1474,7 +1474,7 @@ s32 PassesTriggerFilters(TriggerZone* self, void* arg)
     } else if (self->countKindsOut > 0) {
         s32 i;
         for (i = 0; i < self->countKindsOut; i++) {
-            if (IsObjectOfKind((BaseObject*)arg, self->kindsOut[i]) != 0) {
+            if (IsObjectOfKind((BaseObject*)object, self->kindsOut[i]) != 0) {
                 break;
             }
         }
@@ -1495,27 +1495,27 @@ extern "C" f32 Arccosine(f32 x);
 // Gives the index of the zone's rotation entry closest to the zone's own rotation (the largest
 // rotation cosine of the product), and through out that angle with Arccosine; 0 when there are
 // none.
-s32 FindLargestEntryIndex(TriggerZone* s, f32* out)
+s32 FindLargestEntryIndex(TriggerZone* self, f32* angle)
 {
-    Mat3U loc;
+    Mat3U product;
     f32 best = 0.0f;
     s32 idx;
     s32 i;
 
-    if (s->count7E0 == 0) {
+    if (self->rotationCount == 0) {
         return 0;
     }
-    for (i = s->count7E0 - 1; i >= 0; i--) {
-        ZoneRotationEntry* e = &s->entries[i];
-        MultiplyMatrices3x3(&s->rot, (Mat3*)e, (Mat3*)&loc);
-        f32 t = GetMatrixRotationCosine((f32*)&loc);
-        if (best < t) {
-            best = t;
+    for (i = self->rotationCount - 1; i >= 0; i--) {
+        ZoneRotationEntry* entry = &self->entries[i];
+        MultiplyMatrices3x3(&self->rot, (Mat3*)entry, (Mat3*)&product);
+        f32 cosine = GetMatrixRotationCosine((f32*)&product);
+        if (best < cosine) {
+            best = cosine;
             idx = i;
         }
     }
-    if (out != 0) {
-        *out = Arccosine(best);
+    if (angle != 0) {
+        *angle = Arccosine(best);
     }
     return idx;
 }
@@ -1523,26 +1523,26 @@ s32 FindLargestEntryIndex(TriggerZone* s, f32* out)
 // The trigger zone's per-step motion: the collider's, then, in state 0 or 1, steers the zone toward
 // the stored point (state 0) or rotation (state 1) of its chosen index, or the first one while in
 // mode 4.
-void StepTriggerZone(TriggerZone* self, f32 t)
+void StepTriggerZone(TriggerZone* self, f32 dt)
 {
-    StepCollider(self, t);
+    StepCollider(self, dt);
     switch (self->state) {
     case 0:
         if (self->quadCount != 0) {
-            u8* p = (u8*)self->quads;
+            u8* target = (u8*)self->quads;
             if (self->zone.mode != 4) {
-                p += self->chosenIndex << 4;
+                target += self->chosenIndex << 4;
             }
-            SteerColliderTowardPosition(self, (Vec4*)p, (f32*)self->positionSpring, (Vec4*)&g_zeroVector, (f32*)self->velocitySpring, t);
+            SteerColliderTowardPosition(self, (Vec4*)target, (f32*)self->positionSpring, (Vec4*)&g_zeroVector, (f32*)self->velocitySpring, dt);
         }
         break;
     case 1:
-        if (self->count7E0 != 0) {
-            u8* p = (u8*)self->entries;
+        if (self->rotationCount != 0) {
+            u8* target = (u8*)self->entries;
             if (self->zone.mode != 4) {
-                p += self->chosenIndex * 0x30;
+                target += self->chosenIndex * 0x30;
             }
-            SteerColliderTowardRotation(self, (Mat3*)p, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, t);
+            SteerColliderTowardRotation(self, (Mat3*)target, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
         }
         break;
     }
@@ -1556,9 +1556,9 @@ struct PooledContact;
 // bounce.
 void ReleaseTriggerZoneContacts(TriggerZone* self)
 {
-    Vec4 v[2];
-    Vec4 w[2];
-    Vec4 p;
+    Vec4 wallPoints[2];
+    Vec4 wallNormals[2];
+    Vec4 testPos;
     Vec4* where;
     f32 fa;
     f32 fb;
@@ -1566,42 +1566,42 @@ void ReleaseTriggerZoneContacts(TriggerZone* self)
     f32 gb;
     s32 i;
 
-    if (self->quadCount == 0 && self->count7E0 == 0) {
+    if (self->quadCount == 0 && self->rotationCount == 0) {
         return;
     }
-    if (self->contacts4B4 != 0) {
-        FreePooledContactChain(self->world, self->contacts4B4);
-        self->contacts4B4 = 0;
+    if (self->extraContacts != 0) {
+        FreePooledContactChain(self->world, self->extraContacts);
+        self->extraContacts = 0;
     }
     for (i = 0; i < 2; i++) {
         if (i < self->quadCount) {
-            TransformPointBetweenFrames((PlacedObject*)self->parent, 0, (Vec4*)&self->quads[i], &v[i]);
+            TransformPointBetweenFrames((PlacedObject*)self->parent, 0, (Vec4*)&self->quads[i], &wallPoints[i]);
         }
-        TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &(&self->firstLimitNormal)[i], &w[i]);
+        TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &(&self->firstLimitNormal)[i], &wallNormals[i]);
     }
     if (self->state == 0) {
         where = &self->worldPos;
-        fa = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(w[0])));
-        ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(v[0]), Vu0::Q(w[0])));
-        gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(v[1]), Vu0::Q(w[1])));
+        fa = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(wallNormals[0])));
+        ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(wallPoints[0]), Vu0::Q(wallNormals[0])));
+        gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(wallPoints[1]), Vu0::Q(wallNormals[1])));
         fb = -fa;
     } else {
-        TransformPointBetweenFrames(self, 0, &self->testPoint, &p);
-        where = &p;
-        ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(w[0])));
-        gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(w[1])));
-        fa = Vu0::ToFloat(Vu0::Dot(Vu0::Q(p), Vu0::Q(w[0])));
-        fb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(p), Vu0::Q(w[1])));
+        TransformPointBetweenFrames(self, 0, &self->testPoint, &testPos);
+        where = &testPos;
+        ga = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(wallNormals[0])));
+        gb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->worldPos), Vu0::Q(wallNormals[1])));
+        fa = Vu0::ToFloat(Vu0::Dot(Vu0::Q(testPos), Vu0::Q(wallNormals[0])));
+        fb = Vu0::ToFloat(Vu0::Dot(Vu0::Q(testPos), Vu0::Q(wallNormals[1])));
     }
-    f32 x = fa - ga;
-    if (x < -1e-4f) {
-        BodyContact* c = (BodyContact*)CreatePooledContact(self, 0, where, &w[0], x, 10, 0, 0, &self->contacts4B4);
-        c->bounce = 0.0f;
+    f32 gap = fa - ga;
+    if (gap < -1e-4f) {
+        BodyContact* contact = (BodyContact*)CreatePooledContact(self, 0, where, &wallNormals[0], gap, 10, 0, 0, &self->extraContacts);
+        contact->bounce = 0.0f;
     } else {
-        x = fb - gb;
-        if (x < -1e-4f) {
-            BodyContact* c = (BodyContact*)CreatePooledContact(self, 0, where, &w[1], x, 10, 0, 0, &self->contacts4B4);
-            c->bounce = 0.0f;
+        gap = fb - gb;
+        if (gap < -1e-4f) {
+            BodyContact* contact = (BodyContact*)CreatePooledContact(self, 0, where, &wallNormals[1], gap, 10, 0, 0, &self->extraContacts);
+            contact->bounce = 0.0f;
         }
     }
 }
@@ -1617,87 +1617,87 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
     UpdateCollider(self, dt);
     switch (self->zone.mode) {
     case 2: {
-        Player* g = g_player;
-        f32 t;
-        if (g) {
-            if (g->state == 3 && g->boundObject == self->hook) self->zone.stamp = g_gameTime;
+        Player* player = g_player;
+        f32 duration;
+        if (player) {
+            if (player->state == 3 && player->boundObject == self->hook) self->zone.stamp = g_gameTime;
         }
-        t = self->zone.duration;
-        if (0.0f <= t) {
-            if (t < g_gameTime - self->zone.stamp) SetTriggerZoneMode(self, 4);
+        duration = self->zone.duration;
+        if (0.0f <= duration) {
+            if (duration < g_gameTime - self->zone.stamp) SetTriggerZoneMode(self, 4);
         }
         break;
     }
     case 3:
         break;
     case 4: {
-        s32 r = -1;
+        s32 nextMode = -1;
         switch (self->state) {
-        case 0: if (!FindNearestStoredPoint(self, 0)) r = 1; break;
-        case 1: if (!FindLargestEntryIndex(self, 0)) r = 1; break;
+        case 0: if (!FindNearestStoredPoint(self, 0)) nextMode = 1; break;
+        case 1: if (!FindLargestEntryIndex(self, 0)) nextMode = 1; break;
         case 2:
-        case 4: r = 1; break;
-        case 3: r = 0; break;
+        case 4: nextMode = 1; break;
+        case 3: nextMode = 0; break;
         }
-        if (r != -1) SetTriggerZoneMode(self, r);
+        if (nextMode != -1) SetTriggerZoneMode(self, nextMode);
         break;
     }
     case 0:
     case 1: {
-        s32 r = self->zone.mode;
+        s32 nextMode = self->zone.mode;
         s32 st = self->state;
         switch (st) {
         case 3:
             break;
         case 4: {
-            Player* g = g_player;
-            r = 0;
-            if (g) {
-                if (g->state == 3) r = g->boundObject == self->hook;
+            Player* player = g_player;
+            nextMode = 0;
+            if (player) {
+                if (player->state == 3) nextMode = player->boundObject == self->hook;
             }
             break;
         }
         case 2: {
-            Collider* s4 = self->root03();
-            ContactRow03* l = s4->contacts->head;
-            r = 0;
-            for (; l; l = l->next) {
-                BodyContact* n = l->head;
-                for (; n; n = n->next) {
-                    s32 k = n->end[0].body != s4;
-                    if (((ContactEnd03*)((u8*)n + (k << 6)))->part == self) {
-                        if (PassesTriggerFilters(self, n->end[1 - k].body)) { r = 1; goto done; }
+            Collider* root = self->root03();
+            ContactRow03* row = root->contacts->head;
+            nextMode = 0;
+            for (; row; row = row->next) {
+                BodyContact* contact = row->head;
+                for (; contact; contact = contact->next) {
+                    s32 side = contact->end[0].body != root;
+                    if (((ContactEnd03*)((u8*)contact + (side << 6)))->part == self) {
+                        if (PassesTriggerFilters(self, contact->end[1 - side].body)) { nextMode = 1; goto done; }
                     }
                 }
             }
             break;
         }
         default: {
-            f32 v[2];
-            s32 s0;
-            s32 lt;
+            f32 nearness[2];
+            s32 index;
+            s32 close;
             s32 mode = self->zone.mode;
-            r = mode;
+            nextMode = mode;
             if (st == 0) {
-                s0 = FindNearestStoredPoint(self, &v[0]);
-                lt = v[0] < 2.0f;
+                index = FindNearestStoredPoint(self, &nearness[0]);
+                close = nearness[0] < 2.0f;
             } else {
-                s0 = FindLargestEntryIndex(self, &v[1]);
-                lt = v[1] < 0.1f;
+                index = FindLargestEntryIndex(self, &nearness[1]);
+                close = nearness[1] < 0.1f;
             }
-            if (lt) {
-                if (s0 == 0 && mode == 1) r = 0;
-                else if (s0 == 1 && !mode) r = 1;
+            if (close) {
+                if (index == 0 && mode == 1) nextMode = 0;
+                else if (index == 1 && !mode) nextMode = 1;
             }
-            if (self->chosenIndex != s0) {
+            if (self->chosenIndex != index) {
                 ClearRootTries(self);
-                self->chosenIndex = s0;
+                self->chosenIndex = index;
             }
             break;
         }
         }
     done:
-        SetTriggerZoneMode(self, r);
+        SetTriggerZoneMode(self, nextMode);
         break;
     }
     }
@@ -1705,23 +1705,23 @@ void UpdateTriggerZone(TriggerZone* self, f32 dt)
 
 // After the base event handling, a handled event the zone does not absorb
 // (OBJECT_EVENT_FLAG_ABSORB) sets mode 1 on a zone that is in state 3 and in mode 0.
-s32 HandleTriggerZoneEvent(TriggerZone* a0, ObjectEvent* ev)
+s32 HandleTriggerZoneEvent(TriggerZone* self, ObjectEvent* ev)
 {
-    s32 r = HandleObjectEvent(a0, ev);
-    if (r != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) == 0 && a0->state == 3 && a0->zone.mode == 0) {
-        SetTriggerZoneMode(a0, 1);
+    s32 handled = HandleObjectEvent(self, ev);
+    if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) == 0 && self->state == 3 && self->zone.mode == 0) {
+        SetTriggerZoneMode(self, 1);
     }
-    return r;
+    return handled;
 }
 
 // Initialises the collider and its zone record, sets flag bit 43 and sets both anchors to 3.
 void InitZoneCollider(ZoneCollider* self)
 {
-    u64 m = 0x8000;
+    u64 flagBit = 0x8000;
     InitCollider(self);
     InitZoneRecord(&self->zone);
-    m <<= 28;
-    self->flags538 = self->flags538 | m;
+    flagBit <<= 28;
+    self->colliderFlags = self->colliderFlags | flagBit;
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
@@ -1745,10 +1745,10 @@ void StartZoneCollider(ZoneCollider* self)
     StartZoneRecord(&self->zone);
     SetZoneColliderMode(self, 0);
     for (s32 i = 0; i < self->countIds; i++) {
-        void* p = FindFirstObjectByIdMode4(self->world, self->ids[i], self);
-        if (p != 0) {
+        void* object = FindFirstObjectByIdMode4(self->world, self->ids[i], self);
+        if (object != 0) {
             s32 n = self->countObjs;
-            self->objs[n] = (s32)p;
+            self->objs[n] = (s32)object;
             self->countObjs = n + 1;
         }
     }
@@ -1761,9 +1761,9 @@ void StartZoneCollider(ZoneCollider* self)
 // itself.
 void CopyZoneCollider(ZoneCollider* self, ZoneCollider* src)
 {
-    s32 saved = self->zone.id120;
+    s32 saved = self->zone.flagIndex;
     CopyCollider(self, src);
-    self->zone.id120 = saved;
+    self->zone.flagIndex = saved;
     self->zone.owner = self;
 }
 
@@ -1780,7 +1780,7 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
 {
     PlacedObject* found[8];
     Vec4 pos;
-    PlacedObject* obj;
+    PlacedObject* candidate;
     UpdateCollider(self, dt);
     switch (self->zone.mode) {
     case 2:
@@ -1802,27 +1802,27 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
     s32 n = 0;
     s32 hit = 0;
     if (self->testsActiveCollider != 0) {
-        obj = (PlacedObject*)GetActiveSwitchedCollider();
-        if (obj != 0) {
-            self->objs[0] = (s32)obj;
+        candidate = (PlacedObject*)GetActiveSwitchedCollider();
+        if (candidate != 0) {
+            self->objs[0] = (s32)candidate;
             self->countObjs = 1;
         } else {
             self->countObjs = 0;
         }
     }
     for (s32 i = 0; i < self->countObjs; i++) {
-        obj = (PlacedObject*)self->objs[i];
-        if (obj->desc->flags & 1) {
-            pos = obj->worldPos;
-        } else if (IsObjectOfKind((Collider*)obj, 0x6D)) {
-            pos = ((TransformObject*)obj)->pos;
-        } else if (IsObjectOfKind((Collider*)obj, 0x7E)) {
-            ConvertPositionToWorld((BaseObject*)obj, &pos);
-        } else if (IsObjectOfKind((Collider*)obj, 0x73)) {
-            GetObjectWorldPosition((BaseObject*)obj, &pos);
+        candidate = (PlacedObject*)self->objs[i];
+        if (candidate->desc->flags & 1) {
+            pos = candidate->worldPos;
+        } else if (IsObjectOfKind((Collider*)candidate, 0x6D)) {
+            pos = ((TransformObject*)candidate)->pos;
+        } else if (IsObjectOfKind((Collider*)candidate, 0x7E)) {
+            ConvertPositionToWorld((BaseObject*)candidate, &pos);
+        } else if (IsObjectOfKind((Collider*)candidate, 0x73)) {
+            GetObjectWorldPosition((BaseObject*)candidate, &pos);
         }
         s32 inside = 0;
-        if (((self->flags538 & 0x10000000000ULL) && Vu0::Distance(pos, self->worldPos) < self->radius3CC)
+        if (((self->colliderFlags & 0x10000000000ULL) && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
             || (self->tree.nodes != 0 && FindPlaneTreeNodeForPoint(&pos, self->tree.nodes) != 0)) {
             inside = 1;
         }
@@ -1831,8 +1831,8 @@ void UpdateZoneCollider(ZoneCollider* self, f32 dt)
             if (self->reportInside == 0) {
                 break;
             }
-            if (IsObjectAttached((BaseObject*)obj) != 0) {
-                found[n++] = obj;
+            if (IsObjectAttached((BaseObject*)candidate) != 0) {
+                found[n++] = candidate;
             }
         }
     }
@@ -1871,19 +1871,19 @@ struct ScriptListBuilder;
 
 // Appends each of the collider's listed inside entries to the script list; 0 as soon as one is
 // refused, else 1.
-s32 TestListedEntriesAccepted(ZoneCollider* self, void* arg)
+s32 TestListedEntriesAccepted(ZoneCollider* self, void* builder)
 {
     for (s32 i = 0; i < self->countInside; i++) {
-        if (AppendPropertyToScriptList((ScriptListBuilder*)arg, &self->inside[i]) == 0) {
+        if (AppendPropertyToScriptList((ScriptListBuilder*)builder, &self->inside[i]) == 0) {
             return 0;
         }
     }
     return 1;
 }
 
-void AppendZoneFirstQueue(void* a, void* b, s32 c)
+void AppendZoneFirstQueue(void* record, void* unusedOwner, s32 id)
 {
-    AppendToObjectQueue(&((TriggerZoneRecord*)a)->pairs[0].seen, c);
+    AppendToObjectQueue(&((TriggerZoneRecord*)record)->pairs[0].seen, id);
 }
 
 void AppendTriggerZoneFirstQueue(TriggerZone* self, s32 value)
@@ -1896,9 +1896,9 @@ void AppendZoneColliderFirstQueue(void* self, int value)
     AppendZoneFirstQueue(&((ZoneCollider*)self)->zone, self, value);
 }
 
-void AppendZoneSecondQueue(void* self, void* unused, int value)
+void AppendZoneSecondQueue(void* self, void* unusedOwner, int id)
 {
-    AppendToObjectQueue(&((TriggerZoneRecord*)self)->pairs[1].seen, value);
+    AppendToObjectQueue(&((TriggerZoneRecord*)self)->pairs[1].seen, id);
 }
 
 void AppendTriggerZoneSecondQueue(TriggerZone* self, int value)
@@ -1906,15 +1906,15 @@ void AppendTriggerZoneSecondQueue(TriggerZone* self, int value)
     AppendZoneSecondQueue(&self->zone, self, value);
 }
 
-void AppendZoneColliderSecondQueue(ZoneCollider* self, s32 b)
+void AppendZoneColliderSecondQueue(ZoneCollider* self, s32 id)
 {
-    AppendZoneSecondQueue(&self->zone, self, b);
+    AppendZoneSecondQueue(&self->zone, self, id);
 }
 
 // Adds an object id to the zone's list of ids that count.
-void AddIncludedId(TriggerZone* list, s32 value)
+void AddIncludedId(TriggerZone* self, s32 value)
 {
-    list->idsIn[list->countIdsIn++] = value;
+    self->idsIn[self->countIdsIn++] = value;
 }
 
 // Adds an object id to the zone's list of ids that do not count.
@@ -1951,9 +1951,9 @@ void AddZoneColliderId(ZoneCollider* self, s32 value)
     self->countIds = i + 1;
 }
 
-void SetTriggerZoneEntry(TriggerZone* self, s32 a, s32 b, s32 c, s32 d)
+void SetTriggerZoneEntry(TriggerZone* self, s32 flag, s32 id, s32 key, s32 state)
 {
-    SetZoneEntry(&self->zone, a, b, c, d);
+    SetZoneEntry(&self->zone, flag, id, key, state);
 }
 
-void SetZoneColliderEntry(ZoneCollider* self, s32 a, s32 b, s32 c, s32 d) { SetZoneEntry(&self->zone, a, b, c, d); }
+void SetZoneColliderEntry(ZoneCollider* self, s32 flag, s32 id, s32 key, s32 state) { SetZoneEntry(&self->zone, flag, id, key, state); }

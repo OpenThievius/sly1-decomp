@@ -5,17 +5,17 @@
 void SetScreenElementWideText(PalScreenElement* self, u16* s);
 void SetScreenElementMode(PalScreenElement* self, s32 mode);
 
-void SetElementModeApplyingPendingText(PalPointerTextCaption* self, s32 a1)
+void SetElementModeApplyingPendingText(PalPointerTextCaption* self, s32 mode)
 {
     u16* v;
 
     if (self->pending != 0) {
-        if (a1 == 0) {
+        if (mode == 0) {
             v = self->pendingText;
             self->pending = 0;
             SetScreenElementWideText(self, v);
-            a1 = 1;
+            mode = 1;
         }
     }
-    SetScreenElementMode(self, a1);
+    SetScreenElementMode(self, mode);
 }

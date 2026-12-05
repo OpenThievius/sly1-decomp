@@ -17,10 +17,10 @@ void InitMuggshotBoss(MuggshotBoss* self);
 void LoadMuggshotBoss(MuggshotBoss* self, void* reader);
 void StartMuggshotBoss(MuggshotBoss* self);
 void DrawMuggshotBossMarkerRing(DeferredRequest* request);
-void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* args, void* arg2);
-s32 FindNearestHitObject(s32 a0, void* a1, void* a2, s32 a3, s32* a4, void* a5, f32 f);
+void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* camera, void* transform);
+s32 FindNearestHitObject(s32 flags, void* start, void* end, s32 count, s32* colliders, void* hitOut, f32 range);
 s32 IsMuggshotBossBlocker(void* self, BlockerQuery* rec);
-s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, void* a1, void* a2);
+s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, void* start, void* end);
 s32 HasMuggshotBossClearLine(MuggshotBoss* self);
 s32 CanMuggshotBossSeeTarget(MuggshotBoss* self);
 void EnterMuggshotBossState(MuggshotBoss* self, s32 evt, Animation* arg);
@@ -31,7 +31,7 @@ void ShowMuggshotBossBar(MuggshotBoss* self);
 void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 flag);
 void UpdateMuggshotBossState(MuggshotBoss* self);
 void LeaveMuggshotBossState(MuggshotBoss* self, s32 mode);
-void HandleMuggshotBossNotification(MuggshotBoss* self, s32 a1, MessageBody* key);
-void GetMuggshotBossLevelFactor(MuggshotBoss* a0, f32* a1);
+void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, MessageBody* key);
+void GetMuggshotBossLevelFactor(MuggshotBoss* self, f32* factorOut);
 
 #endif

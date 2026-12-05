@@ -68,11 +68,11 @@ struct ControlPointWeightKey {
     f32 time;               // 0x00
     f32 value;              // 0x04
     s32 c;                  // 0x08
-    f32 d;                  // 0x0C
-    f32 e;                  // 0x10
-    s32 kind;               // 0x14
-    f32 g;                  // 0x18
-    f32 h;                  // 0x1C
+    f32 inHandleTime;                  // 0x0C: the in-handle's time, read from the stream (ReadControlPointWeightCurve); the segment ending at this key passes it as SolveBezierSegment's endHandleTime
+    f32 inHandleValue;                  // 0x10: the in-handle's value: value minus the stream's offset; SolveBezierSegment's endHandleValue
+    s32 kind;               // 0x14: 5 holds the value over the segment it starts (EvaluateControlPointWeightCurve)
+    f32 outHandleTime;                  // 0x18: the out-handle's time; SolveBezierSegment's startHandleTime for the segment this key starts
+    f32 outHandleValue;                  // 0x1C: the out-handle's value: value plus the stream's offset; SolveBezierSegment's startHandleValue
 };
 
 // A key of a kind 2 curve (g_weightCurveKind2Methods): linear (ReadLinearWeightCurve, EvaluateLinearWeightCurve).

@@ -20,9 +20,9 @@ struct SurfacePair;
 struct Vec4;
 struct World;
 
-f32 GetSurfacePairFriction(SurfacePair* p);
-f32 GetSurfacePairBounce(SurfacePair* p);
-PooledContact* CreatePooledContact(void* a0, void* a1, void* a2, void* a3, f32 f, s32 a4, void* a5, void* a6, void* a7);
+f32 GetSurfacePairFriction(SurfacePair* pair);
+f32 GetSurfacePairBounce(SurfacePair* pair);
+PooledContact* CreatePooledContact(void* partA, void* partB, void* point, void* normal, f32 depth, s32 kind, void* vertex, void* face, void* list);
 void RefreshContactEndPoints(World* world, s32 n, BodyContact** list);
 void NotifyContactEnds(World* world, s32 n, BodyContact** list);
 void FreePooledContactChain(World* world, BodyContact* head);
@@ -32,15 +32,15 @@ s32 CollectEdgeContacts(Collider* other, Collider* self, u8* ctx, s32 cap, MeshH
 s32 CollectMeshEdgeHitsFromFaces(Collider* self, Collider* other, s32 n, FaceRef* list, s32 cap, MeshHit* out);
 void GroupEdgesByKey(s32 count, MeshHit* base, s32* outCount, s32* keys, MeshHit** groups, MeshHit** head);
 s32 FindGraphPath(PathVertex* base, s32 key, s32 target, PathEdge* head, PathEdge** out);
-void CreateMeshPairContacts(Collider* self, Collider* other, s32 a2, FaceRef* a3, u8* ctx, PooledContact** list);
+void CreateMeshPairContacts(Collider* self, Collider* other, s32 faceCount, FaceRef* faceList, u8* ctx, PooledContact** list);
 s32 CollectMeshHits(Vec4* center, f32 radius, s32 count, FaceRef* list, FaceRef* cursor, CollisionMesh* mesh, s32 cap, MeshHitEntry* out);
-void AddMeshContacts(Collider* a0, f32 radius, Vec4* a1, Collider* a2, s32 a3, FaceRef* a4, FaceRef* a5, PooledContact** a6);
-void AddSphereSphereContact(Collider* self, Collider* other, void* a2);
-void FindPartSupportPoint(void* a0, void* a1, void* a2, void* a3, f32 f);
-s32 AddSweptPartMeshContact(void* a0, void* a1, s32 a2, void* a3, void* a4, void* a5);
+void AddMeshContacts(Collider* self, f32 radius, Vec4* center, Collider* other, s32 count, FaceRef* list, FaceRef* cursor, PooledContact** contacts);
+void AddSphereSphereContact(Collider* self, Collider* other, void* contacts);
+void FindPartSupportPoint(void* partPtr, void* dirPtr, void* outPtr, void* outDot, f32 margin);
+s32 AddSweptPartMeshContact(void* part, void* other, s32 faceCount, void* faceList, void* tree, void* contacts);
 s32 IntersectSegmentWithSphere(Vec4* a, Vec4* b, Vec4* c, f32* tOut, Vec4* hitOut, Vec4* nOut, f32* dOut, f32 r);
-s32 AddSweptPartSphereContact(void* a0, void* a1, void* a2);
-void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 a3, FaceRef* a4, FaceRef* a5, PooledContact** a6);
-s32 BuildObjectPairContacts(World* world, ColliderPair* pair, s32 arg);
+s32 AddSweptPartSphereContact(void* part, void* sphere, void* contacts);
+void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 faceCount, FaceRef* faceList, FaceRef* cursor, PooledContact** contacts);
+s32 BuildObjectPairContacts(World* world, ColliderPair* pair, s32 sweep);
 
 #endif

@@ -13,7 +13,7 @@ void UpdateMemoryCard(MemoryCard* self)
     }
     if (IsBackgroundJobRunning(&g_backgroundJob) != 0) return;
     if (self->displayMode == 1 && g_gameClock.elapsed - self->stateTime >= 0.3f) {
-        if (self->i4F44 != 0) {
+        if (self->saveSlotBits != 0) {
             if (self->state != 5) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_CARD_REMOVED);
         } else if (((PalPauseMenu*)&g_pauseMenuElement)->open != 0 && ((PalPauseMenu*)&g_pauseMenuElement)->want[0] == 0x11) {
             if (self->state != 5) SetPauseMenuLayerPage(&g_pauseMenuElement, 1, PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE);

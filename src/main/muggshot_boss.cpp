@@ -141,26 +141,27 @@ f32 g_muggshotBossTurnBlendCurve[5] = { 1.3f, -0.2546479f, 0.0f, 0.0f, 0.1f };
 f32 g_muggshotBossShotHeight = 20.0f;
 f32 g_muggshotBossShotRaise = 20.0f;
 
-// The record an agent's draw method is given: the point and the weights it measures against.
+// The camera as an agent's draw method reads it (include/camera.h): its position and the first row
+// of its rotation, along which the depth of a deferred request is measured.
 struct AgentDrawArgs {
     u8 pad00[0x40];
-    Vec4 point;            // 0x40
+    Vec4 position;         // 0x40
     u8 pad50[0x80 - 0x50];
-    Vec4 weights;          // 0x80
+    Vec4 firstRotationRow; // 0x80
 };
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Draws the boss as an agent and, when it draws a ring, queues a deferred request (group 0xD,
-// sorted by its distance along the view weights) for the marker ring.
-void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* args, void* arg2)
+// sorted by its distance along the camera's first rotation row) for the marker ring.
+void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* camera, void* transform)
 {
-    DrawAgent(self, args, arg2);
+    DrawAgent(self, camera, transform);
     if (self->drawsRing) {
         DeferredRequest request;
         FillMemory(&request, 0, 0x80);
         request.group = 0xD;
-        request.depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(args->point)), Vu0::Q(args->weights)));
+        request.depth = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->firstRotationRow)));
         request.arg = self;
         request.callback = (void*)DrawMuggshotBossMarkerRing;
         QueueDeferredRequest(&request);
@@ -170,23 +171,23 @@ void DrawMuggshotBoss(MuggshotBoss* self, AgentDrawArgs* args, void* arg2)
 // A 0x70-byte hit TestColliderSegmentHit gives (collider_contact.cpp's MeshHit): its score at 0x40.
 struct __attribute__((aligned(16))) HitCandidate { u8 pad0[0x40]; f32 score; u8 pad1[0x70 - 0x44]; };
 
-// Tests the segment a1..a2 against each of the a3 colliders in the table a4 and gives back the one
-// hit with the lowest score (0 if none), copying that hit's record to a5 if given. When bit 0 of a0
+// Tests the segment start..end against each of the count colliders in the table colliders and gives back
+// the one hit with the lowest score (0 if none), copying that hit's record to hitOut if given. When bit 0 of flags
 // is set, a first hit with a zero score is skipped in favour of the second.
-s32 FindNearestHitObject(s32 a0, void* a1, void* a2, s32 a3, s32* a4, void* a5, f32 f)
+s32 FindNearestHitObject(s32 flags, void* start, void* end, s32 count, s32* colliders, void* hitOut, f32 range)
 {
     HitCandidate buf[2];
-    s32* table = a4;
+    s32* table = colliders;
     s32 best = 0;
     f32 bestScore = 3.4028234663852886e+38f;
     s32 i;
 
-    for (i = 0; i < a3; i++) {
-        s32 self = table[i];
-        s32 r = TestColliderSegmentHit((Collider*)self, a1, a2, f, 2, (ColliderSpan*)buf);
+    for (i = 0; i < count; i++) {
+        s32 collider = table[i];
+        s32 r = TestColliderSegmentHit((Collider*)collider, start, end, range, 2, (ColliderSpan*)buf);
         s32 k = 0;
         if (r > 0) {
-            if (buf[0].score == 0.0f && (a0 & 1)) {
+            if (buf[0].score == 0.0f && (flags & 1)) {
                 k = 1;
             }
         }
@@ -194,9 +195,9 @@ s32 FindNearestHitObject(s32 a0, void* a1, void* a2, s32 a3, s32* a4, void* a5, 
             HitCandidate* c = &buf[k];
             if (c->score < bestScore) {
                 bestScore = c->score;
-                best = self;
-                if (a5 != 0) {
-                    *(HitCandidate*)a5 = *c;
+                best = collider;
+                if (hitOut != 0) {
+                    *(HitCandidate*)hitOut = *c;
                 }
             }
         }
@@ -236,16 +237,16 @@ s32 IsMuggshotBossBlocker(void* self, BlockerQuery* rec)
     return 1;
 }
 
-// Whether something that IsMuggshotBossBlocker accepts lies between points a1 and a2: gathers the
+// Whether something that IsMuggshotBossBlocker accepts lies between points start and end: gathers the
 // colliders in the box and tests for a nearest hit along the line.
-s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, void* a1, void* a2)
+s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, void* start, void* end)
 {
     u8 buf[0x70];
-    s32 x;
-    s32* y;
+    s32 count;
+    s32* colliders;
     PushBackMemoryMark();
-    GatherCollidersInBox(self->world, 0, (Vec4*)a1, (Vec4*)a2, (s32 (*)(void*, Collider*))IsMuggshotBossBlocker, self, &x, (Collider***)&y);
-    s32 r = FindNearestHitObject(0, a1, a2, x, y, buf, g_bossNearestHitRange);
+    GatherCollidersInBox(self->world, 0, (Vec4*)start, (Vec4*)end, (s32 (*)(void*, Collider*))IsMuggshotBossBlocker, self, &count, (Collider***)&colliders);
+    s32 r = FindNearestHitObject(0, start, end, count, colliders, buf, g_bossNearestHitRange);
     PopBackMemoryMark();
     return r != 0;
 }
@@ -538,9 +539,9 @@ void LeaveMuggshotBossState(MuggshotBoss* self, s32 mode)
 // placing the matching pool object at the launch point (raised or lowered by a constant, by the
 // current attack state) and launching it, and to 0x444 and 0x445 by switching the ring draw flag on
 // and off. Everything else goes to the generic agent handler.
-void HandleMuggshotBossNotification(MuggshotBoss* self, s32 a1, MessageBody* key)
+void HandleMuggshotBossNotification(MuggshotBoss* self, s32 messageKind, MessageBody* key)
 {
-    if (a1 == 0x13 && key->sourceId == (s32)self->statePlayer) {
+    if (messageKind == 0x13 && key->sourceId == (s32)self->statePlayer) {
         switch (key->code) {
         case 0x442:
         case 0x443: {
@@ -574,14 +575,14 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 a1, MessageBody* key
             break;
         }
     }
-    HandleAgentNotification(self, a1, (AgentNotification*)key);
+    HandleAgentNotification(self, messageKind, (AgentNotification*)key);
 }
 
 // Hoisting 1.0f into a local `one` matched the constant scheduling.
-void GetMuggshotBossLevelFactor(MuggshotBoss* a0, f32* a1)
+void GetMuggshotBossLevelFactor(MuggshotBoss* self, f32* factorOut)
 {
     s32 kind;
-    GetStateWalkerCurrentKey((StateWalker*)a0->walker, &kind);
+    GetStateWalkerCurrentKey((StateWalker*)self->walker, &kind);
     switch (kind) {
     case MUGGSHOT_STAGE_FIGHT_1:
         {
@@ -592,7 +593,7 @@ void GetMuggshotBossLevelFactor(MuggshotBoss* a0, f32* a1)
             } else if (one < v) {
                 v = one;
             }
-            *a1 = v;
+            *factorOut = v;
         }
         break;
     case MUGGSHOT_STAGE_FIGHT_2:
@@ -604,11 +605,11 @@ void GetMuggshotBossLevelFactor(MuggshotBoss* a0, f32* a1)
             } else if (one < v) {
                 v = one;
             }
-            *a1 = v;
+            *factorOut = v;
         }
         break;
     default:
-        *a1 = g_currentLevel->assistLevel * g_currentLevel->assistLevel;
+        *factorOut = g_currentLevel->assistLevel * g_currentLevel->assistLevel;
         break;
     }
 }

@@ -49,16 +49,16 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     }
     if (self->state != PLAYER_STATE_HURT) {
     if (self->entryQueue != 0 && IsEntryQueueRunning(self->entryQueue)) {
-        EntryQueue* q = self->entryQueue;
+        EntryQueue* queue = self->entryQueue;
         if ((g_padRecord.flags & 0x800) && g_screenFadeMode == SCREEN_FADE_MODE_IDLE) {
-            s32 start = q->entryIndex;
+            s32 start = queue->entryIndex;
             if (start >= 0) {
-                for (s32 i = start; i < q->entryCount; i++) {
-                    QueueEntry* e = &((QueueEntry*)q->buffer)[i];
-                    if (e->kind == 1) {
-                        BaseObject* o = FindFirstObjectById(q->world, 0x104, e->id, (void*)q->lastFoundObject);
-                        if (o != 0 && IsObjectOfKind(o, 0x74)) {
-                            StartLevelFade(&g_loadedLevelKey, o->id, SCREEN_FADE_STYLE_SLOW);
+                for (s32 i = start; i < queue->entryCount; i++) {
+                    QueueEntry* entry = &((QueueEntry*)queue->buffer)[i];
+                    if (entry->kind == 1) {
+                        BaseObject* object = FindFirstObjectById(queue->world, 0x104, entry->id, (void*)queue->lastFoundObject);
+                        if (object != 0 && IsObjectOfKind(object, 0x74)) {
+                            StartLevelFade(&g_loadedLevelKey, object->id, SCREEN_FADE_STYLE_SLOW);
                             ClearPadPressedBits(&g_padRecord, 0x800);
                             break;
                         }
@@ -98,11 +98,11 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
                 break;
             default:
                 if (self->canDoubleJump != 0) {
-                    Vec4 off;
-                    Vu0::Q(off) = Vu0::MulXSum3(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth),
+                    Vec4 probe;
+                    Vu0::Q(probe) = Vu0::MulXSum3(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth),
                                                 Vu0::Q(self->velocity), Vu0::Scalar(0.1f),
                                                 Vu0::Q(self->gravity), Vu0::Scalar(0.5f * 0.1f * 0.1f));
-                    falling = HasFloorAtPlayerOffset(self, &off) == 0;
+                    falling = HasFloorAtPlayerOffset(self, &probe) == 0;
                 }
                 break;
             }
@@ -111,9 +111,9 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
             goto held;
         case PLAYER_STATE_WALK_EIGHT_WAY:
         default: {
-            Vec4 off;
-            *(u128*)&off = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
-            if (g_gameClock.time - self->groundContactTime < 0.1f || HasFloorAtPlayerOffset(self, &off)) {
+            Vec4 probe;
+            *(u128*)&probe = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
+            if (g_gameClock.time - self->groundContactTime < 0.1f || HasFloorAtPlayerOffset(self, &probe)) {
                 jump = 1;
             }
             break;
@@ -140,13 +140,13 @@ held:
     case PLAYER_STATE_STUN:
     case PLAYER_STATE_MINE:
         if (g_gameClock.time - self->groundContactTime > 0.1f) {
-            Vec4 off;
+            Vec4 probe;
             if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
-                Vu0::Q(off) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 200.0f));
+                Vu0::Q(probe) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 200.0f));
             } else {
-                Vu0::Q(off) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
+                Vu0::Q(probe) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-self->probeDepth - 60.0f));
             }
-            noFloor = !HasFloorAtPlayerOffset(self, &off);
+            noFloor = !HasFloorAtPlayerOffset(self, &probe);
         }
         break;
     default:
@@ -160,16 +160,16 @@ held:
         modeKey = g_selectedPowerUp == POWER_UP_DIVE;
     }
     UpdatePowerUps(self, pad);
-    if (!IsTopCameraController((CameraController*)&g_camera->ctl454)) {
-        PadRecord* rec = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
+    if (!IsTopCameraController((CameraController*)&g_camera->baseController)) {
+        PadRecord* routedPad = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
         StepSequence* seq = (StepSequence*)((CaptionBox_eu*)&g_typedTextCaptionBox)->child;
-        if (seq != 0 && seq->state2D4 == 3 && seq->buttonSkipBlocked == 0 && (rec->flags & 0xC) && *(s32*)seq->target304 != 0) {
+        if (seq != 0 && seq->state == 3 && seq->buttonSkipBlocked == 0 && (routedPad->flags & 0xC) && *(s32*)seq->playedSlot != 0) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 self->pendingCaption = 0;
                 skipStep = 1;
             }
             SkipRemainingSteps((StepSequence*)((CaptionBox_eu*)&g_typedTextCaptionBox)->child);
-            ClearPadPressedBits(rec, 0xC);
+            ClearPadPressedBits(routedPad, 0xC);
         } else if (self->f2BD4 != 0 || (pad->flags & 0xC)) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 if (((CaptionBox_eu*)&g_typedTextCaptionBox)->child == 0) {
@@ -177,7 +177,7 @@ held:
                     skipStep = 1;
                 }
             } else if (((CaptionBox_eu*)&g_typedTextCaptionBox)->child == 0) {
-                if ((pad->flags & 4) && g_playerStepSequence != 0 && (self->f2BD4 == 0 || g_playerStepSequence->mode2D0 == 1)) {
+                if ((pad->flags & 4) && g_playerStepSequence != 0 && (self->f2BD4 == 0 || g_playerStepSequence->mode == 1)) {
                     SetStepSequenceState(g_playerStepSequence, 1);
                 } else if (self->f2BD4 == 0) {
                     self->pendingCaption = 0;
@@ -408,7 +408,7 @@ held:
                 }
             } else if (self->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
                 CaptionBox_eu* box = (CaptionBox_eu*)&g_typedTextCaptionBox;
-                if (box->state == 0 || (box->state == 2 && box->child != 0 && ((StepSequence*)box->child)->state2D4 == 4)) {
+                if (box->state == 0 || (box->state == 2 && box->child != 0 && ((StepSequence*)box->child)->state == 4)) {
                     sub = 0x23;
                     break;
                 }
@@ -457,15 +457,15 @@ held:
     case PLAYER_STATE_HURT:
     case PLAYER_STATE_DIVE: {
         self->headingVelocity = g_zeroVector;
-        PlayerNoticePlayer* src = (PlayerNoticePlayer*)self->stateAnimPlayer;
-        if (src != 0) {
-            AnimationTrack* track = src->anim->movedTrack;
+        PlayerNoticePlayer* animPlayer = (PlayerNoticePlayer*)self->stateAnimPlayer;
+        if (animPlayer != 0) {
+            AnimationTrack* track = animPlayer->anim->movedTrack;
             if (track != 0) {
-                PositionCurve* c = track->pos;
-                if (c != 0) {
-                    Vec4 v;
-                    c->vt->eval(c, self, src->time, src->speed, 0, 0, &v);
-                    Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(v), Vu0::Scalar(-1.0f));
+                PositionCurve* curve = track->pos;
+                if (curve != 0) {
+                    Vec4 velocity;
+                    curve->vt->eval(curve, self, animPlayer->time, animPlayer->speed, 0, 0, &velocity);
+                    Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(velocity), Vu0::Scalar(-1.0f));
                 }
             }
         }

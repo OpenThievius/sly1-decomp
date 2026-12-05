@@ -49,13 +49,13 @@ L02E0:
 L0300:
     {
         s32 v = GetLevelIdByKey((LevelInfo*)self->active.key);
-        s32 a3 = v >> 8;
-        s32 a2 = v & 0xFF;
+        s32 episode = v >> 8;
+        s32 level = v & 0xFF;
         if (g_currentWarpPage == 0) goto L034C;
         if (v == -1) goto L034C;
-        s32 a1 = 10;
-        if (a3 != 0) a1 = a2;
-        SetWarpCursor(g_currentWarpPage, a1, 3);
+        s32 cursor = 10;
+        if (episode != 0) cursor = level;
+        SetWarpCursor(g_currentWarpPage, cursor, 3);
         ShowCountedScreenElement(g_currentWorld);
         goto L0364;
     }

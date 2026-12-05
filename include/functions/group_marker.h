@@ -13,7 +13,7 @@ struct World;
 void QueueDeferredRequest(DeferredRequest* src);
 int CompareEntriesByValueDescending(DeferredRequest** a, DeferredRequest** b);
 s32 BucketDeferredRequests(s32 n, DeferredRequest* items, void** out);
-void RunWorldFrameLists(World* self, void* arg);
+void RunWorldFrameLists(World* self, void* camera);
 void UploadProjectionConstants(void);
 void UploadCameraOncePerFrame(void);
 void UploadGroupConstants(void);

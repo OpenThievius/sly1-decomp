@@ -18,7 +18,7 @@ extern "C" void InitRemoteCalls(s32 mode);
 void ShutDownRemoteCalls(void);
 RemoteCallPacket* TakeRequestPacket(RemoteCallState* self);
 void FreeRequestPacket(RemoteCallPacket* packet);
-IopCallPacket* NextReplyPacket(RemoteCallState* r);
+IopCallPacket* NextReplyPacket(RemoteCallState* state);
 void HandleRemoteCallReply(RemoteCallPacket* reply);
 void AnswerIopCall(IopCallPacket* src, RemoteCallState* pools);
 ServiceRecord* FindRemoteService(u32 key, RemoteCallState* pools);

@@ -7,7 +7,7 @@ void HandlePathFollowerNotification(PathFollower* self, s32 code, CountedNotice*
     HandleSwitchedColliderNotification(self, code, rec);
     if (code == 0xE && rec->kind == 0x426) {
         PalCounterCaption* a = (PalCounterCaption*)&g_firstTallyCaption;
-        s32 lim = D_002751D4;
+        s32 lim = g_pathFollowerTallyGoal;
         if (a->own < lim) {
             PalCounterCaption* b = (PalCounterCaption*)&g_secondTallyCaption;
             if (b->own < lim) {

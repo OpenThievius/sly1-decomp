@@ -12,81 +12,81 @@ u8* AdvanceTextReader(PalTextReader* self, s32 n);
 s32 ReadTextCharAnyWidth(PalTextReader* self);
 s32 IsWideCharSpace(s32 ch);
 
-void BreakTextIntoLines(PalTextReader* self, PalTextLines* t, f32 limit)
+void BreakTextIntoLines(PalTextReader* self, PalTextLines* layout, f32 limit)
 {
     f32 width = 0.0f;
     f32 trail = width;
-    FillMemory(t, 0, sizeof(PalTextLines));
-    PalTextLine* e = t->lines;
-    PalTextLine* end = t->lines + 32;
+    FillMemory(layout, 0, sizeof(PalTextLines));
+    PalTextLine* line = layout->lines;
+    PalTextLine* end = layout->lines + 32;
     RewindTextReader(self);
     s32 c;
     while ((c = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
-        Font* f = self->font;
-        f32 w = f->vt->width((Font*)((u8*)f + f->vt->adj3), c);
+        Font* font = self->font;
+        f32 charWidth = font->vt->width((Font*)((u8*)font + font->vt->adj3), c);
         if (IsWideCharSpace(c) != 0) {
             if (c == '\n') {
             newline:
-                if (e >= end) {
+                if (line >= end) {
                     break;
                 }
                 if (width != 0.0f && trail != 0.0f) {
                     width -= trail;
                     trail = 0.0f;
                 }
-                e->width = width;
-                e++;
-                t->width = width >? t->width;
+                line->width = width;
+                line++;
+                layout->width = width >? layout->width;
                 width = 0.0f;
-                if (e < end) {
-                    e->start = pos + 1;
+                if (line < end) {
+                    line->start = pos + 1;
                 }
                 continue;
             }
-            trail += w;
+            trail += charWidth;
             if (width != 0.0f) {
-                width += w;
+                width += charWidth;
             }
         } else {
-            width += w;
+            width += charWidth;
             trail = 0.0f;
         }
         if (limit == 0.0f || !(limit < width)) {
             continue;
         }
-        if ((u32)t->count >= 32) {
+        if ((u32)layout->count >= 32) {
             break;
         }
         {
-            w = width - w;
-            f32 before = w;
-            s32 k = -1;
+            charWidth = width - charWidth;
+            f32 before = charWidth;
+            s32 back = -1;
             for (;;) {
-                if (pos + k < e->start) {
+                if (pos + back < line->start) {
                     break;
                 }
-                s32 ch = PeekTextReaderChar(self, k - 1);
+                s32 ch = PeekTextReaderChar(self, back - 1);
                 if (ch == '\n') {
                     break;
                 }
                 if (IsWideCharSpace(ch) != 0 || ch == '-') {
-                    width = w;
+                    width = charWidth;
                     if (IsWideCharSpace(ch) != 0) {
-                        Font* s = self->font;
-                        trail = (f32)s->advance * s->sx;
+                        Font* spaceFont = self->font;
+                        trail = (f32)spaceFont->advance * spaceFont->sx;
                     } else {
                         trail = 0.0f;
                     }
-                    AdvanceTextReader(self, k);
+                    AdvanceTextReader(self, back);
                     pos = GetTextReaderOffset(self);
                     goto newline;
                 }
-                k--;
-                Font* g = self->font;
-                w -= g->vt->width((Font*)((u8*)g + g->vt->adj3), ch);
+                back--;
+                Font* prevFont = self->font;
+                charWidth -= prevFont->vt->width((Font*)((u8*)prevFont + prevFont->vt->adj3), ch);
             }
-            if (!(0.0f < w)) {
+            if (!(0.0f < charWidth)) {
                 continue;
             }
             AdvanceTextReader(self, -1);
@@ -95,17 +95,17 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* t, f32 limit)
             goto newline;
         }
     }
-    if (e < end) {
+    if (line < end) {
         if (width != 0.0f && trail != 0.0f) {
             width -= trail;
         }
-        e->width = width;
-        e++;
-        t->width = width >? t->width;
+        line->width = width;
+        line++;
+        layout->width = width >? layout->width;
     }
-    t->limit = limit;
-    s32 n = e - t->lines;
-    t->count = n;
-    Font* d = self->defaultFont;
-    t->height = (f32)n * ((f32)d->height * d->sy);
+    layout->limit = limit;
+    s32 count = line - layout->lines;
+    layout->count = count;
+    Font* base = self->defaultFont;
+    layout->height = (f32)count * ((f32)base->height * base->sy);
 }

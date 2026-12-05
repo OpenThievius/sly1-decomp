@@ -92,10 +92,10 @@ void CopyVec3(Vec3* dst, Vec3* src)
     dst->z = src->z;
 }
 
-void CopyVec2(Point2* a0, Point2* a1)
+void CopyVec2(Point2* dst, Point2* src)
 {
-    a0->x = a1->x;
-    a0->y = a1->y;
+    dst->x = src->x;
+    dst->y = src->y;
 }
 
 struct RampProfile;
@@ -212,8 +212,8 @@ void UpdateTriangleAnimatorCursor(TriangleAnimator* self, PlacedObject* obj, voi
     Vec3 ramp = { 1.0f, 0.1f, 0.1f };
     f32 iu = 1.0f - u;
     f32 iv = 1.0f - v;
-    f32 cu = ClampBetween(iu - self->u0, self->uMin, self->uMax);
-    f32 cv = ClampBetween(iv - self->v0, self->vMin, self->vMax);
+    f32 cu = ClampBetween(iu - self->uOffset, self->uMin, self->uMax);
+    f32 cv = ClampBetween(iv - self->vOffset, self->vMin, self->vMax);
     ApproachValueWithRamp(self->cursor.u, cu, g_gameClock.dt, (RampProfile*)&ramp, 0);
     ApproachValueWithRamp(self->cursor.v, cv, g_gameClock.dt, (RampProfile*)&ramp, 0);
     SetCursorCoords(&self->cursor, cu, cv);
@@ -442,22 +442,22 @@ void SpawnInitialStateWalker(StateGraph* self)
 }
 
 // Creates a walker on a state graph for an object, takes it from the world's pool and lists it,
-// optionally places it at the state with key a2 (notifying the change), picks its first edge
+// optionally places it at the state with key startKey (notifying the change), picks its first edge
 // (StartNextStateWalkerEdge) and sends script event 0x11.
-StateWalker* CreateStateWalker(StateGraph* self, void* a1, s32 a2, s32 a3)
+StateWalker* CreateStateWalker(StateGraph* self, void* object, s32 startKey, s32 playerFlags)
 {
     StateWalker* obj = (StateWalker*)PopZeroedFreeSlot(&self->world->walkerHandlePool);
-    obj->object = a1;
+    obj->object = object;
     obj->vt = (void*)&g_stateWalkerMethods;
-    obj->playerFlags = a3;
+    obj->playerFlags = playerFlags;
     obj->speed = 1.0f;
     obj->owner = self;
     obj->nextEntry = -1;
     AppendToList(&self->world->walkerHandles, obj);
 
     AppendToList(&self->walkers, obj);
-    if (a2 != -1) {
-        s32 v = FindStateEntryIndexOrZero(self, a2);
+    if (startKey != -1) {
+        s32 v = FindStateEntryIndexOrZero(self, startKey);
         obj->currentEntry = v;
         obj->index = v;
         NotifyStateWalkerChange(obj, -1, v);
@@ -510,10 +510,10 @@ s32 FindStateEntryIndexOrZero(void* self, s32 key)
 }
 
 // The key of state number n of the graph (states are 8 bytes each).
-u32 GetStateEntryKey(StateGraph* a0, s32 a1)
+u32 GetStateEntryKey(StateGraph* self, s32 index)
 {
-    a1 = (a1 << 3) + (u32)a0->states;
-    return *(u32*)a1;
+    index = (index << 3) + (u32)self->states;
+    return *(u32*)index;
 }
 
 // Tears a walker down: stops its animation player, releases its call records, takes it out of
@@ -560,12 +560,12 @@ void SetStateWalkerTarget(StateWalker* self, s32 key)
 }
 
 // Gives through *out the key of the state the walker is heading for, or -1.
-void GetStateWalkerTargetKey(StateWalker* a0, s32* out)
+void GetStateWalkerTargetKey(StateWalker* self, s32* out)
 {
-    s32 idx = a0->index;
+    s32 idx = self->index;
     s32 v;
     if (idx >= 0) {
-        v = ((StateGraph*)a0->owner)->states[idx].key;
+        v = ((StateGraph*)self->owner)->states[idx].key;
     } else {
         v = -1;
     }
@@ -573,12 +573,12 @@ void GetStateWalkerTargetKey(StateWalker* a0, s32* out)
 }
 
 // Gives through *out the key of the state the walker is in, or -1.
-void GetStateWalkerCurrentKey(StateWalker* a0, s32* out)
+void GetStateWalkerCurrentKey(StateWalker* self, s32* out)
 {
-    s32 idx = a0->currentEntry;
+    s32 idx = self->currentEntry;
     s32 v;
     if (idx >= 0) {
-        v = ((StateGraph*)a0->owner)->states[idx].key;
+        v = ((StateGraph*)self->owner)->states[idx].key;
     } else {
         v = -1;
     }
@@ -611,16 +611,16 @@ void SetStateWalkerSpeed(StateWalker* self, f32 v)
 // next edge; nothing happens when it is already there.
 void TeleportStateWalker(StateWalker* self, s32 key)
 {
-    s32 s1 = FindStateEntryIndexOrZero(self->owner, key);
-    if (self->currentEntry == s1) {
+    s32 entry = FindStateEntryIndexOrZero(self->owner, key);
+    if (self->currentEntry == entry) {
         s32 v = self->index;
-        if (v == s1 || v == -1) {
+        if (v == entry || v == -1) {
             return;
         }
     }
-    NotifyStateWalkerChange(self, self->currentEntry, s1);
-    self->index = s1;
-    self->currentEntry = s1;
+    NotifyStateWalkerChange(self, self->currentEntry, entry);
+    self->index = entry;
+    self->currentEntry = entry;
     self->nextEntry = -1;
     StartNextStateWalkerEdge(self);
 }
@@ -862,12 +862,12 @@ void AdvanceStateWalkerTime(StateWalker* self, f32 t)
     }
 }
 
-// Sends a message (a, b) to the walker's object and to each queued call on the walker's list.
-void CallStateWalkerListeners(StateWalker* self, s32 a, void* b)
+// Sends a message (kind, payload) to the walker's object and to each queued call on the walker's list.
+void CallStateWalkerListeners(StateWalker* self, s32 kind, void* payload)
 {
-    BaseObject* o = (BaseObject*)self->object;
-    if (o != 0) {
-        o->desc->sendNotification(o, a, b);
+    BaseObject* object = (BaseObject*)self->object;
+    if (object != 0) {
+        object->desc->sendNotification(object, kind, payload);
     }
     QueuedCall* link = self->calls;
     if (link != 0) {
@@ -875,7 +875,7 @@ void CallStateWalkerListeners(StateWalker* self, s32 a, void* b)
             void* obj = link->arg;
             void (*fn)(void* arg, s32 kind, void* payload) = link->notify;
             link = link->next;
-            fn(obj, a, b);
+            fn(obj, kind, payload);
         } while (link != 0);
     }
 }
@@ -888,24 +888,24 @@ void AddStateWalkerListener(StateWalker* self, PlacedObject** p)
 
 // Triggers script event 0xE on the graph with the walker and the keys of the two states (-1 for
 // none) it is moving between.
-void NotifyStateWalkerChange(StateWalker* self, s32 idx1, s32 idx2)
+void NotifyStateWalkerChange(StateWalker* self, s32 from, s32 to)
 {
     void* args[3];
-    s32 v1;
-    s32 v2;
-    if (idx1 >= 0) {
-        v1 = self->owner->states[idx1].key;
+    s32 fromKey;
+    s32 toKey;
+    if (from >= 0) {
+        fromKey = self->owner->states[from].key;
     } else {
-        v1 = -1;
+        fromKey = -1;
     }
-    if (idx2 >= 0) {
-        v2 = self->owner->states[idx2].key;
+    if (to >= 0) {
+        toKey = self->owner->states[to].key;
     } else {
-        v2 = -1;
+        toKey = -1;
     }
     args[0] = &self;
-    args[1] = &v1;
-    args[2] = &v2;
+    args[1] = &fromKey;
+    args[2] = &toKey;
     TriggerScriptEvent(self->owner, 0xE, 3, args);
 }
 
@@ -969,7 +969,7 @@ void ResolveFlashlightGuardObjects(FlashlightGuard* self)
     PopBackMemoryMark();
     if (self->beam != 0) {
         self->beamAim = CreatePoseSource(self->world, (PlacedObject*)self->beam, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
-        ((AimAttachment*)self->beamAim)->mode1 = 2;
+        ((AimAttachment*)self->beamAim)->rotationMode = 2;
         ((AimAttachment*)self->beamAim)->hasTarget = 1;
         ((AimAttachment*)self->beamAim)->f84 = ((AimAttachment*)self->beamAim)->f80 = 0;
         InsertAttachment((PlacedObject*)self->beam, (Attachment*)self->beamAim);
@@ -1020,7 +1020,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
 // objects.
 s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* ent)
 {
-    if (ent->flags538 & (1ULL << 43)) {
+    if (ent->colliderFlags & (1ULL << 43)) {
         return 0;
     }
     if (IsObjectOfKind(ent->root, 5) != 0) {

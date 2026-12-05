@@ -5,9 +5,9 @@
 void HandleWarpMenuInput(PalWarpPageList* self, PadRecord* t)
 {
     s32 loc[2];
-    s32 s3;
-    s32 s2;
-    s32 v1;
+    s32 available;
+    s32 stepX;
+    s32 stepY;
 
     if (self->current == 0) return;
     if (self->current->mode != 2) return;
@@ -19,24 +19,24 @@ void HandleWarpMenuInput(PalWarpPageList* self, PadRecord* t)
     }
     if (self->mode != self->current->mode) return;
 
-    s3 = IsWarpEntryAvailable(self->current, self->current->cursor, &loc[0], &loc[1]);
-    s2 = GetPadHorizontalStep(t);
-    v1 = GetPadVerticalStep(t);
+    available = IsWarpEntryAvailable(self->current, self->current->cursor, &loc[0], &loc[1]);
+    stepX = GetPadHorizontalStep(t);
+    stepY = GetPadVerticalStep(t);
     t->nextStepTimeX = g_gameClock.elapsed + t->stepDelayX;
     t->nextStepTimeY = g_gameClock.elapsed + t->stepDelayY;
 
-    if (v1 < 0) {
+    if (stepY < 0) {
         MoveWarpCursor(self->current, 0);
-    } else if (v1 > 0) {
+    } else if (stepY > 0) {
         MoveWarpCursor(self->current, 1);
-    } else if (s2 < 0) {
+    } else if (stepX < 0) {
         MoveWarpCursor(self->current, 2);
-    } else if (s2 > 0) {
+    } else if (stepX > 0) {
         MoveWarpCursor(self->current, 3);
     } else if ((t->flags & 0x40) != 0) {
         ClearPadPressedBits(&g_padRecord, 0x40);
         if (self->current->cursor != GetCurrentWarpEntry()) {
-            if (s3 != 0) {
+            if (available != 0) {
                 IdentityKey* v = (IdentityKey*)LookupLevelInfo((loc[0] << 8) | loc[1]);
                 self->current->warpChosen = 1;
                 PopStackElement(&g_elementStack);
@@ -49,7 +49,7 @@ void HandleWarpMenuInput(PalWarpPageList* self, PadRecord* t)
         }
     }
 
-    if (s3 != 0) {
+    if (available != 0) {
         self->scaleTarget = 1.0f;
     } else {
         self->scaleTarget = g_scaleTargetSmall;

@@ -7,7 +7,7 @@ func_00198BD8	UpdateObjectSet	slot 0x54 (update) of class 0x2C: UpdateCollider, 
 func_00198DA8	CollectObjectSet	slot 73 of class 0x2C: unregisters itself (slot 7), runs func_0012C8F8 on each object of its found list at 0x574 from the last, calls slot 78 and triggers script event 2
 func_00198E58	NotifyObjectSetTarget	slot 74 of class 0x2C: sends a message of kind 1 naming itself to the object at 0x584 through that object's slot 31
 func_00198E98	GetObjectSetActivationState	slot 72 of class 0x2C: returns 0 while it is not attached, else 1 when the word at 0x554 is set and 2 when not
-func_00198ED8	AddObjectSetKey	stores item at keys560[n55C] and increments the count at 0x55C, the key list PostLoadObjectSet resolves
+func_00198ED8	AddObjectSetKey	stores item at keys[keyCount] and increments the count at 0x55C, the key list PostLoadObjectSet resolves
 func_00198EF8	HandleObjectSetNotification	slot 13 of the 0x2C class: runs HandlePlacedObjectNotification, and for kind 5 marks the entry of marks588 whose object matches the message key
 func_00198FB0	TestObjectSetMayContact	slot 56 of class 0x2C: returns 1 for objects of kind 8 or 0x3B, else 0
 func_00199000	LatchObjectSetContact	slot 0x100 of class 0x2C (as LatchContactObject): sets +0x59C when the other object of the contact descends from the object at +0x18 of the active switched collider's data block

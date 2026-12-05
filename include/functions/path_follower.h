@@ -32,7 +32,7 @@ void HandleStandInNotification(StandIn* self, s32 kind, ObjectMessage* ref);
 void InitHitRequest(HitRequest* self, s32 kind, void* source);
 OutputBuffer* InitOutputBuffer(OutputBuffer* self, s32 handle);
 OutputBuffer* InitStringOutputBuffer(OutputBuffer* self, u8* target, s32 capacity);
-void DestroyOutputBuffer(OutputBuffer* a0, s32 a1);
+void DestroyOutputBuffer(OutputBuffer* self, s32 flags);
 s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size);
 void FlushOutputBuffer(OutputBuffer* self);
 void InitPathFollower(PathFollower* self);

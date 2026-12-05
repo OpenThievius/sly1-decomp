@@ -1,13 +1,13 @@
 symbol	name	evidence
 func_0013CCF8	InitMaskedCollider	slot 0 of class 0x20: runs InitCollider, sets the floats 1.0, 0.8, 1.2 at 0x624..0x62C, f68C = 1, the four tint bytes and 0x2B4 to 16, takes a table id into 0x688 and sets 0x614 to -1
 func_0013CD80	LoadMaskedCollider	slot 10 of class 0x20: runs LoadCollider, then resolves the key at 0x614 (func_0015A418, or func_00159478 when it is -1) into 0x618
-func_0013CDE8	CopyMaskedCollider	slot 9 of class 0x20: keeps id688 across the base copy and duplicates the 0x24-byte block at 0x6B4 with func_0018D568
+func_0013CDE8	CopyMaskedCollider	slot 9 of class 0x20: keeps flagIndex across the base copy and duplicates the 0x24-byte block at 0x6B4 with func_0018D568
 func_0013CE40	StartMaskedCollider	slot 16 of class 0x20: runs StartPlacedObject and queues func_0013CE80 on the world with AppendQueuedCall
 func_0013CE80	AttachMaskedColliderChildren	the call StartMaskedCollider queues (AppendQueuedCall): walks the children at 0x50 (skipping kinds 0x75, 0x7A, 0x53, and when 0x678 is set every child but unflagged 0x2E items), links each to its slot of the queue at 0x554 or appends it as kind 4, and calls each child's slot 3
 func_0013D068	UpdateMaskedCollider	slot 17 of class 0x20: runs UpdateCollider, then when the flag at 0x678 is set clears it and calls the object's slot at 0x48 of its table
 func_0013D0B0	HandleMaskedColliderEvent	class 0x20's slot at 0xC4 (inherited by six classes), the slot whose other classes' versions handle an object's events
 func_0013D278	HandleMaskedColliderActivation	class 0x20's slot at 0x130 (inherited by four classes), the activation slot; ReleaseCountedObject and ReleasePooledHolder reach it
-func_0013D820	SetObjectHold	stores its argument in hold (0x680) and raises (non-zero) or clears the bit id688 of the table D_00261420 with func_00141040 / func_001410A0
+func_0013D820	SetObjectHold	stores its argument in hold (0x680) and raises (non-zero) or clears the bit flagIndex of the table D_00261420 with func_00141040 / func_001410A0
 func_0013D868	AddMaskedColliderKeyKind0	appends (key, kind 0) to the at most 16 slots of a masked collider counted at +0x550
 func_0013D8B0	AddMaskedColliderKeyKind1	appends (key, kind 1) to the at most 16 slots of a masked collider counted at +0x550
 func_0013D900	AddMaskedColliderKeyKind2	appends (key, kind 2) to the at most 16 slots of a masked collider counted at +0x550
@@ -38,7 +38,7 @@ func_0013E7C0	ResolveZoneObjects	for each id of a counted list finds the object 
 func_0013E868	IsObjectInIdList	walks a counted list of ids from the end and returns 1 when func_001833F0 says the object has one of them
 func_0013E8D8	AppendToQueuedObjects	appends a value to the 16-entry queue at +0x44 of a zone pair and returns whether room remains
 func_0013E8F8	AppendToObjectQueue	appends a value to a counted 16-entry queue (count, values) and returns whether room remains
-func_0013E918	InitZoneRecord	takes a table id into id120 with func_00140FF8 and sets 0x140 to -1
+func_0013E918	InitZoneRecord	takes a table id into flagIndex with func_00140FF8 and sets 0x140 to -1
 func_0013E950	CollectZoneChildren	walks the owner's children, sets the zone's owner and queues each whose class flag 0x40 is set and that is in neither pair list
 func_0013EA38	StartZoneRecord	the zone record's start (called by StartZoneCollider): sets mode -1, resolves both pairs' objects with ResolveZoneObjects and, when its flag-table bit is set, schedules func_0013EAE0
 func_0013EAE0	DeferZoneRecordActivation	called with mode 0 it queues itself on the owner's world (AppendQueuedCall, kind 0xC); called back it runs ActivateZoneRecord on the zone record
@@ -54,7 +54,7 @@ func_0013F110	LoadTriggerZone	slot 10 of class 0x28: runs LoadCollider then Coll
 func_0013F140	AddTriggerZoneQuad	appends a 16-byte quad to the trigger zone's list at 0x7C0 (count 0x7B4), or puts it first, moving the others up, when the object matches id 0x200; StartTriggerZone calls it
 func_0013F1D8	AddTriggerZoneRotation	AddTriggerZoneQuad's counterpart for the 0x30-byte entries at 0x7F0 (count 0x7E0): appends a copy of the argument, or puts it first and moves the others up (MoveMemory) when the object matches id 0x200 (MatchesObjectId); StartTriggerZone calls it after AddTriggerZoneQuad, and FindLargestEntryIndex reads the entries
 func_0013F290	StartTriggerZone	class 0x28's slot at 0x50, the start slot of the other classes (StartZoneCollider, StartMaskedCollider)
-func_0013F6C0	CopyTriggerZone	slot 9 of class 0x28: keeps id120 across the base copy and sets the zone's owner to itself
+func_0013F6C0	CopyTriggerZone	slot 9 of class 0x28: keeps flagIndex across the base copy and sets the zone's owner to itself
 func_0013F6F8	SetTriggerZoneMode	calls SetZoneMode on the zone record at 0x554
 func_0013F718	PassesTriggerFilters	returns 1 when the object is in the required id list (or not in the excluded one) and has a required kind (or not an excluded one), by the four counted lists at 0x720..0x790
 func_0013F8A0	FindNearestStoredPoint	original assembly: scans the object's list of points (count at +0x7B4, 16-byte points from +0x7C0) for the one nearest the position at +0x100, returns its index and writes the distance through the pointer, 0 when the list is empty
@@ -63,10 +63,10 @@ func_0013FA10	StepTriggerZone	slot 28 of class 0x28: runs StepCollider then, by 
 func_0013FAE8	ReleaseTriggerZoneContacts	class 0x28's slot at 0x110, the slot ReleasePlayerContacts fills for the player
 func_0013FD20	UpdateTriggerZone	slot 17 of class 0x28: runs the base update then switches on the zone mode and state to pick the next mode and sets it with SetTriggerZoneMode
 func_00140028	HandleTriggerZoneEvent	the 0xC4 slot of class 0x28: runs HandleObjectEvent and, when it returned non-zero, the event's flags have no bit 4, state is 3 and the zone mode is 0, calls func_0013F6F8 with 1
-func_001400A8	InitZoneCollider	slot 0 of class 0x29: runs InitCollider, initialises the embedded zone record with func_0013E918, sets bit 0x8000<<28 in flags538 and clears two ranges with func_001B9AE0
+func_001400A8	InitZoneCollider	slot 0 of class 0x29: runs InitCollider, initialises the embedded zone record with func_0013E918, sets bit 0x8000<<28 in colliderFlags and clears two ranges with func_001B9AE0
 func_00140100	LoadZoneCollider	slot 10 of class 0x29: runs LoadCollider, loads the embedded zone record with func_0013E950 and sets zone.f13C when f790 is non-zero
 func_00140140	StartZoneCollider	slot 16 of class 0x29: runs the base start, starts the zone record (func_0013EA38), looks each loaded id up in the world with func_0015A448 into objs, and sets f5BC when there are no ids
-func_00140200	CopyZoneCollider	slot 9 of class 0x29: keeps zone.id120 across the collider copy func_001BA130 and points zone.owner back at itself
+func_00140200	CopyZoneCollider	slot 9 of class 0x29: keeps zone.flagIndex across the collider copy func_001BA130 and points zone.owner back at itself
 func_00140238	SetZoneColliderMode	passes its zone record (+0x5C0) and the mode on to SetZoneMode; StartZoneCollider calls it with 0
 func_00140258	UpdateZoneCollider	class 0x29's slot at 0x54 (inherited by one class), the update slot of the other classes
 func_00140550	TestListedEntriesAccepted	returns 0 as soon as func_001C1A28 refuses one of the f598 entries at 0x59C, else 1

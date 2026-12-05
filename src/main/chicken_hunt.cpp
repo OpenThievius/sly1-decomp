@@ -67,7 +67,7 @@ struct Vec4;
 
 // An agent of the world's list at +0x1CCC (linked at +0xC10), seen as its table of slots:
 // slot 0x50 takes a hit request (ChooseBombRoosterState, HandleBombRoosterObjectEvent).
-typedef void (*AgentMessageFn)(void* self, void* arg);
+typedef void (*AgentMessageFn)(void* self, void* request);
 
 struct ListedAgentView {
     AgentMessageFn* vtbl;
@@ -100,7 +100,7 @@ struct StateGraph;
 
 void ComputeChickenHuntRates(ChickenHuntManager* self);
 
-void CountWhackedChicken(ChickenHuntManager* self, Chicken* arg);
+void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken);
 typedef s32 (*ColliderQueryFn)(void* self);
 
 struct ColliderQuerySlots { ColliderQueryFn* vtbl; };
@@ -237,7 +237,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                     Vec4 onB;
                     f32 d;
                     FindClosestPointsOnSegments(&self->worldPos, &probe, &tgt->worldPos, &other, (f32*)&onA, &d, &onB);
-                    f32 q = d / ((tgt->radius3D0 + self->radius3D0) * 5.0f);
+                    f32 q = d / ((tgt->outerRadius + self->outerRadius) * 5.0f);
                     f32 hi = 1.0f;
                     if (q < 0.0f) {
                         q = 0.0f;
@@ -261,7 +261,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                     Vec4 onB;
                     f32 d;
                     FindClosestPointsOnSegments(&self->worldPos, &probe, &o->worldPos, &other, (f32*)&onA, &d, &onB);
-                    f32 q = d / ((o->radius3D0 + self->radius3D0) + (o->radius3D0 + self->radius3D0));
+                    f32 q = d / ((o->outerRadius + self->outerRadius) + (o->outerRadius + self->outerRadius));
                     f32 hi = 1.0f;
                     if (q < 0.0f) {
                         q = 0.0f;
@@ -717,8 +717,8 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
 {
     ChickenHuntSpawn* list[16];
-    f32 v0[4];
-    f32 v1[12];
+    f32 position[4];
+    f32 rotation[12];
     if (self->chickensOut >= self->maxChickens) {
         self->nextChickenTime = 3.4028235e+38f;
         return;
@@ -736,10 +736,10 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     Chicken* c = (Chicken*)h->chosenObject;
     ChickenHuntSpawn* s = list[idx];
     (void)LaunchChosenPoolObject(h, 0);
-    GetObjectWorldPosition((BaseObject*)s->anchor, (Vec4*)v0);
-    GetObjectWorldRotation((BaseObject*)s->anchor, (Mat3*)v1);
-    c->desc02()->setPosition(c, (Vec4*)v0);
-    c->desc02()->setRotation(c, (Mat3*)v1);
+    GetObjectWorldPosition((BaseObject*)s->anchor, (Vec4*)position);
+    GetObjectWorldRotation((BaseObject*)s->anchor, (Mat3*)rotation);
+    c->desc02()->setPosition(c, (Vec4*)position);
+    c->desc02()->setRotation(c, (Mat3*)rotation);
     c->desc02()->setVelocity(c, (Vec4*)&g_zeroVector);
     c->desc02()->setSpin(c, (Vec4*)&g_zeroVector);
     CreateAnimationPlayerWithoutPresetTargets((Animation*)s->animation, (BaseObject*)s->obj, 0.0f, 1.0f, 0, (AnimationPlayer**)&s->key);
@@ -764,10 +764,10 @@ void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent)
 // Adds an agent's value to the count (kept between 0 and the maximum); at the maximum it
 // sends the state walker to CHICKEN_HUNT_STAGE_WON and puts every agent of kind 0x12 into state 0xB, and stops
 // the timer. Recomputes the outputs and gives back one slot.
-void CountWhackedChicken(ChickenHuntManager* self, Chicken* arg)
+void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
 {
     s32 hi = self->chickenGoal;
-    s32 v = self->chickenCount + arg->gaugeValue;
+    s32 v = self->chickenCount + chicken->gaugeValue;
     if (v < 0) {
         v = 0;
     } else {
@@ -777,20 +777,20 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* arg)
     }
     self->chickenCount = v;
     if (!(v < self->chickenGoal)) {
-        s32 arr[32];
-        s32 t1;
-        s32 t2;
-        GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &t1);
-        GetStateWalkerTargetKey((StateWalker*)self->stageWalker, &t2);
+        s32 agents[32];
+        s32 currentKey;
+        s32 targetKey;
+        GetStateWalkerCurrentKey((StateWalker*)self->stageWalker, &currentKey);
+        GetStateWalkerTargetKey((StateWalker*)self->stageWalker, &targetKey);
         void* p = GetActiveSwitchedCollider();
         ColliderQuerySlots* o = (ColliderQuerySlots*)p;
         s32 r = o->vtbl[81](p);
-        if (t1 != CHICKEN_HUNT_STAGE_TIMED_OUT && t2 != CHICKEN_HUNT_STAGE_TIMED_OUT && r != 2) {
+        if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && r != 2) {
             SetStateWalkerTarget((StateWalker*)self->stageWalker, CHICKEN_HUNT_STAGE_WON);
-            s32 n = GatherObjectsById(self->world, 5, 0x12, 0, 0x20, arr);
+            s32 n = GatherObjectsById(self->world, 5, 0x12, 0, 0x20, agents);
             if (n > 0) {
                 s32 cnt = n;
-                s32* q = arr;
+                s32* q = agents;
                 do {
                     ChangeAgentState((Agent*)*q, 0xB, 0);
                     q++;

@@ -7,7 +7,7 @@ void UpdateItemColumnSlide(PalStackedCaptionGroup* self)
 {
     UpdateScreenElementSlide(self);
     for (s32 i = 0; i < self->count; i++) {
-        PalButtonHintElement* s = &self->items[i];
-        s->vt->updateSlide((ScreenElement*)s);
+        PalButtonHintElement* item = &self->items[i];
+        item->vt->updateSlide((ScreenElement*)item);
     }
 }

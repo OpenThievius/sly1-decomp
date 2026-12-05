@@ -57,12 +57,12 @@ s32 g_countedColliderLinkIds[4] = { 0x22, 0x152, 0x558, 0 };
 
 struct CountedTouchMessage {
     void* self;
-    void* v;
+    void* toucher;
 };
 
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 struct PooledContact;
 
@@ -268,9 +268,9 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->mine != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             if (IsObjectAttached(self->mine)) {
-                Vec4 d;
-                Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
-                self->heading = ArctangentOfRatio(d.y, d.x);
+                Vec4 offset;
+                Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
+                self->heading = ArctangentOfRatio(offset.y, offset.x);
                 TurnColliderTowardHeading(self);
                 SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);
             } else {
@@ -340,14 +340,14 @@ void StartCountedCollider(CountedCollider* self)
     self->desc->removeFromParent(self);
 }
 
-// Counts a touch: unless forced (flag set) it sends message 0x17 and counts one off, returning
+// Counts a touch: unless forced it sends message 0x17 and counts one off, returning
 // while touches are left; otherwise it notifies its target, plays sound 0x67, raises script event 2
 // and calls its slot 3.
-void TakeCountedColliderTouch(CountedCollider* self, void* v, s32 flag)
+void TakeCountedColliderTouch(CountedCollider* self, void* toucher, s32 forced)
 {
-    if (flag == 0) {
+    if (forced == 0) {
         CountedTouchMessage msg;
-        msg.v = v;
+        msg.toucher = toucher;
         msg.self = self;
         self->desc->sendNotification(self, 0x17, &msg);
         self->touchesLeft = self->touchesLeft - 1;
@@ -370,10 +370,10 @@ void UpdateCountedCollider(CountedCollider* self, f32 dt)
     if (g_player != 0 && 2000.0f < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(g_player->worldPos))))) {
         TakeCountedColliderTouch(self, g_player, 1);
     } else if (self->parent == 0) {
-        BodyContact* c = (BodyContact*)self->contacts;
-        if (c != 0) {
-            s32 i = self->root == c->end[0].body;
-            TakeCountedColliderTouch(self, c->end[i].part, 0);
+        BodyContact* contact = (BodyContact*)self->contacts;
+        if (contact != 0) {
+            s32 i = self->root == contact->end[0].body;
+            TakeCountedColliderTouch(self, contact->end[i].part, 0);
         }
     }
     FreePooledContactChain(self->world, self->contacts);
@@ -382,14 +382,14 @@ void UpdateCountedCollider(CountedCollider* self, f32 dt)
 
 // Slot 28 of the counted collider: steps the collider and, without a parent, steers it toward its
 // upright rotation.
-void StepCountedCollider(CountedCollider* self, f32 t)
+void StepCountedCollider(CountedCollider* self, f32 dt)
 {
-    u8 buf[0x30];
+    u8 upright[0x30];
 
-    StepCollider(self, t);
+    StepCollider(self, dt);
     if (self->parent == 0) {
-        RotateMatrixUpright(&self->rot, 0, (Mat3*)buf);
-        SteerColliderTowardRotation(self, (Mat3*)buf, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, t);
+        RotateMatrixUpright(&self->rot, 0, (Mat3*)upright);
+        SteerColliderTowardRotation(self, (Mat3*)upright, (f32*)self->rotationSpring, (Vec4*)&g_zeroVector, (f32*)self->spinSpring, dt);
     }
 }
 
@@ -401,29 +401,29 @@ void CollectCountedColliderContacts(CountedCollider* self)
 // Slot 45 of the counted collider: handles the object event and, when it does damage
 // (OBJECT_EVENT_FLAG_DAMAGE), takes a touch from its source (forced when the source's root is the
 // player) and frees its contact chain.
-s32 HandleCountedColliderEvent(CountedCollider* a0, ObjectEvent* ev)
+s32 HandleCountedColliderEvent(CountedCollider* self, ObjectEvent* ev)
 {
-    s32 r = HandleObjectEvent(a0, ev);
-    if (r != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE)) {
-        PlacedObject* a2 = ev->source;
+    s32 handled = HandleObjectEvent(self, ev);
+    if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE)) {
+        PlacedObject* source = ev->source;
         PlacedObject* root;
-        if (a2->desc->flags & 1) {
-            root = a2->root;
+        if (source->desc->flags & 1) {
+            root = source->root;
         } else {
-            root = ((PlacedObject*)a2->parent)->root;
+            root = ((PlacedObject*)source->parent)->root;
         }
-        TakeCountedColliderTouch(a0, ev->source, root == g_player);
-        FreePooledContactChain(a0->world, a0->contacts);
-        a0->contacts = 0;
+        TakeCountedColliderTouch(self, ev->source, root == g_player);
+        FreePooledContactChain(self->world, self->contacts);
+        self->contacts = 0;
     }
-    return r;
+    return handled;
 }
 
 struct FrameDescHolder;
 struct FrameSourceDesc { u8 pad00[0x1C]; void (*getFrame)(FrameDescHolder* self, Mat3* out); };
 struct FrameDescHolder { FrameSourceDesc* desc; };
 typedef u64 Qword128 __attribute__((mode(TI)));
-void TransformMeshToWorld(CollisionMesh* a, CollisionMesh* b, Qword128 q, Mat3* c);
+void TransformMeshToWorld(CollisionMesh* mesh, CollisionMesh* out, Qword128 position, Mat3* rotation);
 
 // Slot 19 of the counted collider: with a matrix attachment, rotates the attached frame by its own
 // and transforms its mesh into world space; without one, the plain collider frame.
@@ -437,18 +437,18 @@ void ComputeCountedColliderWorldFrame(CountedCollider* self)
         ComputePlacedObjectWorldFrame(self);
         FrameDescHolder* src = (FrameDescHolder*)self->matrixAttachment;
         src->desc->getFrame(src, &frame);
-        u128 r0 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[0]));
-        u128 r1 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[1]));
-        u128 r2 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[2]));
-        Vu0::Q(copyB.r[0]) = r0;
-        Vu0::Q(copyA.r[0]) = r0;
-        Vu0::Q(copyB.r[1]) = r1;
-        Vu0::Q(copyA.r[1]) = r1;
-        Vu0::Q(copyB.r[2]) = r2;
-        Vu0::Q(copyA.r[2]) = r2;
-        Vu0::Q(world.r[0]) = r0;
-        Vu0::Q(world.r[1]) = r1;
-        Vu0::Q(world.r[2]) = r2;
+        u128 row0 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[0]));
+        u128 row1 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[1]));
+        u128 row2 = Vu0::RotateUntied(self->worldRot, Vu0::Q(frame.r[2]));
+        Vu0::Q(copyB.r[0]) = row0;
+        Vu0::Q(copyA.r[0]) = row0;
+        Vu0::Q(copyB.r[1]) = row1;
+        Vu0::Q(copyA.r[1]) = row1;
+        Vu0::Q(copyB.r[2]) = row2;
+        Vu0::Q(copyA.r[2]) = row2;
+        Vu0::Q(world.r[0]) = row0;
+        Vu0::Q(world.r[1]) = row1;
+        Vu0::Q(world.r[2]) = row2;
         TransformMeshToWorld(&self->mesh, &self->meshCopy, *(Qword128*)&self->worldPos, &world);
     } else {
         ComputeColliderWorldFrame(self);

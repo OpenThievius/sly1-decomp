@@ -13,20 +13,20 @@ struct LevelEntryText {
 };
 
 void* CopyWideString(void* out, const void* v);
-void FormatFlagGlyphs(void* a, u8* rec, s32 c);
+void FormatFlagGlyphs(void* dest, u8* rec, s32 c);
 extern "C" s32 GetStringLength(const char* s);
-void AppendStringToWide(void* a, const void* b);
+void AppendStringToWide(void* dest, const void* src);
 
-void SetElementWideTextFromEntry(PalScreenElement* self, s32 a1, s32 a2)
+void SetElementWideTextFromEntry(PalScreenElement* self, s32 level, s32 entry)
 {
     LevelEntryText f;
-    s32 key = (a1 << 8) | a2;
-    u8* rec = ((u8*)D_eu_002636F0 + (a1 * 0x44C + 0x10)) + a2 * 0x78;
-    s32 s2 = GetLevelFlags(key);
+    s32 key = (level << 8) | entry;
+    u8* rec = ((u8*)D_eu_002636F0 + (level * 0x44C + 0x10)) + entry * 0x78;
+    s32 flags = GetLevelFlags(key);
     char* name = GetLevelName(key);
     CopyWideString(f.name, name);
     u8* text = f.glyphs;
-    FormatFlagGlyphs(text, rec, s2);
+    FormatFlagGlyphs(text, rec, flags);
     if (GetStringLength((const char*)text) != 0) {
         AppendStringToWide(f.name, D_eu_0024E2E0);
         AppendStringToWide(f.name, text);

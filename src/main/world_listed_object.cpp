@@ -67,8 +67,8 @@ struct ContactRowSource;
 #include "contact_parts.h"
 
 // Builds a small GIF packet that sets the GS TEST_1 register to 0x7180B and ALPHA_1 from the index,
-// and hands its buffer over through arg.
-void BuildAlphaStatePacket(s32 idx, void* arg)
+// and hands its buffer over through outPacket.
+void BuildAlphaStatePacket(s32 index, void* outPacket)
 {
     PacketWriter f;
 
@@ -76,10 +76,10 @@ void BuildAlphaStatePacket(s32 idx, void* arg)
     AllocatePacketBuffer(&f, 4);
     BeginGifTag(&f, 0, 1, 0xE);
     AddGifRegisterWrite(&f, 0x47, 0x7180B);
-    AddGifRegisterWrite(&f, 0x42, ((u64)(s64)idx << 2) | 0x40);
+    AddGifRegisterWrite(&f, 0x42, ((u64)(s64)index << 2) | 0x40);
     ReserveGifPackedData(&f, 0x54, 0, 0xA, 0x424242412EULL, 0);
     CloseDmaTag(&f);
-    DetachPacketBuffer((PacketWriter*)&f, 0, (u8**)arg);
+    DetachPacketBuffer((PacketWriter*)&f, 0, (u8**)outPacket);
 }
 
 // Startup entry: builds the two alpha state packets (indices 1 and 2).
@@ -93,51 +93,51 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Takes a cleared 0x10C0-byte record from the world's pool for the object (plus a 0x580-byte extra
 // record when its mode is 2) and links it into the object's member list; 0 when a pool is empty.
-OwnedRecord* AcquireOwnedRecord(WorldListedObject* o)
+OwnedRecord* AcquireOwnedRecord(WorldListedObject* owner)
 {
-    OwnedRecord* s = (OwnedRecord*)PopFreeSlot(&o->world->listedRecordPool);
-    if (!s) {
+    OwnedRecord* record = (OwnedRecord*)PopFreeSlot(&owner->world->listedRecordPool);
+    if (!record) {
         return 0;
     }
-    FillMemory(s, 0, 0x10C0);
-    if (o->mode != 2) {
-        s->owner = o;
+    FillMemory(record, 0, 0x10C0);
+    if (owner->mode != 2) {
+        record->owner = owner;
     } else {
-        void* r = PopFreeSlot(&o->world->renderSlotPool);
-        s->extraRecord = r;
-        if (r) {
-            FillMemory(r, 0, 0x580);
-            s->owner = o;
+        void* slot = PopFreeSlot(&owner->world->renderSlotPool);
+        record->extraRecord = slot;
+        if (slot) {
+            FillMemory(slot, 0, 0x580);
+            record->owner = owner;
         } else {
-            PushFreeSlot(&o->world->listedRecordPool, s);
+            PushFreeSlot(&owner->world->listedRecordPool, record);
             return 0;
         }
     }
-    AppendToList((ObjectList*)&o->members, s);
-    return s;
+    AppendToList((ObjectList*)&owner->members, record);
+    return record;
 }
 
 // Takes a record out of its owner's member list and puts it on the deferred release list.
-void DetachOwnedRecord(OwnedRecord* o)
+void DetachOwnedRecord(OwnedRecord* record)
 {
-    RemoveFromList((ObjectList*)(&((WorldListedObject*)o->owner)->members), o);
-    AppendToList(&g_deferredReleaseListB, o);
+    RemoveFromList((ObjectList*)(&((WorldListedObject*)record->owner)->members), record);
+    AppendToList(&g_deferredReleaseListB, record);
 }
 
 // Resets the world's first listed object: flag bits, source and particle count cleared, the far
 // fade distance set to 1e10, and calls its slot 2.
 WorldListedObject* ResetFirstListedObject(World* self)
 {
-    WorldListedObject* s0 = (WorldListedObject*)self->unregisteredListedObjects.head;
-    if (s0 != 0) {
-        u64 b = ((s0->flags & 0xFFFFFFFFF3FFFFFFull) | 0x08000000ull) & 0xFFFFFFFFCFFFFFFFull | 0x20000000ull;
-        s0->source = 0;
-        s0->fadeDistanceFar = 1e10f;
-        s0->flags = b;
-        s0->particleCount = 0;
-        s0->desc->addToParent(s0);
+    WorldListedObject* object = (WorldListedObject*)self->unregisteredListedObjects.head;
+    if (object != 0) {
+        u64 flags = ((object->flags & 0xFFFFFFFFF3FFFFFFull) | 0x08000000ull) & 0xFFFFFFFFCFFFFFFFull | 0x20000000ull;
+        object->source = 0;
+        object->fadeDistanceFar = 1e10f;
+        object->flags = flags;
+        object->particleCount = 0;
+        object->desc->addToParent(object);
     }
-    return s0;
+    return object;
 }
 
 // Slot 0 of the world-listed object: adds itself to the world's list, sets up its member list and
@@ -169,9 +169,9 @@ void LeaveWorldLists(WorldListedObject* self)
 // active list to the deferred release list and unregisters it.
 void ReleaseWorldListedObject(WorldListedObject* self)
 {
-    WorldListedObject* obj = self;
+    WorldListedObject* object = self;
     WordListFrame fr;
-    sptr e = (sptr)&obj->members.head;
+    sptr e = (sptr)&object->members.head;
     fr.list = e;
     fr.link = e;
     sptr old = *(sptr*)&g_activeListFrames;
@@ -179,7 +179,7 @@ void ReleaseWorldListedObject(WorldListedObject* self)
     fr.prev = old;
     fr.offset = link;
     *(sptr*)&g_activeListFrames = (sptr)&fr;
-    sptr head = obj->members.head;
+    sptr head = object->members.head;
     fr.link = head + fr.offset;
     sptr node = head;
     while (node != 0) {
@@ -188,7 +188,7 @@ void ReleaseWorldListedObject(WorldListedObject* self)
         fr.link = nx + fr.offset;
         node = nx;
     }
-    RemoveFromList(&obj->world->registeredListedObjects, self);
+    RemoveFromList(&object->world->registeredListedObjects, self);
     AppendToList(&g_deferredReleaseListA, self);
 
     UnregisterPlacedObject(self);
@@ -226,31 +226,31 @@ struct PooledContact;
 void RebuildAnimRecordEntries(WorldListedObject* self)
 {
     TextureTable* blk = self->flagRecord->elems;
-    s32 a = 1;
-    s32 s4 = 0;
-    s32 t = blk->entryCount >> 1;
-    s32 b;
+    s32 count = 1;
+    s32 duplicates = 0;
+    s32 bits = blk->entryCount >> 1;
+    s32 entryCount;
     s32 i;
     TextureRegWrite* e;
 
-    while (t != 0) {
-        t >>= 1;
-        a <<= 1;
+    while (bits != 0) {
+        bits >>= 1;
+        count <<= 1;
     }
-    a = a << (a < blk->entryCount);
-    while (a >= 0x20) {
-        a >>= 1;
+    count = count << (count < blk->entryCount);
+    while (count >= 0x20) {
+        count >>= 1;
     }
-    b = blk->entryCount;
-    if (b < a) {
-        s4 = a - blk->entryCount;
+    entryCount = blk->entryCount;
+    if (entryCount < count) {
+        duplicates = count - blk->entryCount;
     }
-    self->regCount = a;
+    self->regCount = count;
     e = self->regs;
-    for (i = 0; i < b; i++) {
+    for (i = 0; i < entryCount; i++) {
         e->value = GetTextureRegisterBits(blk, i, 0);
         e->reg = 6;
-        if (i < s4) {
+        if (i < duplicates) {
             e[1] = *e;
             e++;
         }
@@ -348,9 +348,9 @@ void ApplyLookSourceToListedObject(WorldListedObject* self, LookSource* src)
     if (still) {
         self->mode = 1;
     }
-    FillMemory(self->block330, 0, 0x50);
+    FillMemory(self->spin, 0, 0x50);
     if (self->mode == 0) {
-        FillLookDirectionBlock(self->block330, src);
+        FillLookDirectionBlock(self->spin, src);
     }
 }
 
@@ -461,7 +461,7 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
     fr.prev = old;
     fr.offset = link;
     *(sptr*)&g_activeListFrames = (sptr)&fr;
-    TurnMatrixBySpin((EffectSpinRecord*)self->block330, dt, (f32*)mat);
+    TurnMatrixBySpin((EffectSpinRecord*)self->spin, dt, (f32*)mat);
     sptr head = *(sptr*)fr.link;
     fr.link = head + fr.offset;
     OwnedRecord* node = (OwnedRecord*)head;
@@ -479,10 +479,10 @@ void StepListedObjectParticles(WorldListedObject* self, f32 dt)
             p = next->points[next->bank];
             StartToSprChain(next->count * 16, p, next->count * 16, p + 0x2C, next->count * 16, p + 0x58, 0, 0);
         }
-        u128 w = Vu0::ScalarInGpr(dt);
+        u128 dtScalar = Vu0::ScalarInGpr(dt);
         s32 mode;
         GetParticleMode(self, &mode);
-        s32 used = FilterParticleVerticesVu0((const f32*)mat, w, (Vec4*)SprBlock::Of(0), (Vec4*)SprBlock::Of(1), (Vec4*)SprBlock::Of(2),
+        s32 used = FilterParticleVerticesVu0((const f32*)mat, dtScalar, (Vec4*)SprBlock::Of(0), (Vec4*)SprBlock::Of(1), (Vec4*)SprBlock::Of(2),
                                              node->count, mode, &lo, &hi);
         s32 nb = (node->bank + 1) & 1;
         p = node->points[nb];
@@ -618,7 +618,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
 // Slot 37 of the world-listed object: queues a deferred draw request (the particle packet writer,
 // radius from the source or 1.0) for it.
-void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* unused, ScaledBlockSource* src)
+void SubmitWorldListedObjectBlock(WorldListedObject* owner, void* camera, ScaledBlockSource* src)
 {
     DeferredRadiusRequest blk;
     FillMemory(&blk, 0, (u32)0x80);
@@ -685,11 +685,11 @@ void WriteListedObjectParticlePacket(void* self)
     ViewedFrame* frames;
     s32 count;
     PushBackMemoryMark();
-    WorldListedObject* obj = (WorldListedObject*)req->owner;
-    if (obj->source != 0 && IsListEmpty((ObjectList*)(((EffectSpawner*)obj->source)->list314)) == 0) {
+    WorldListedObject* owner = (WorldListedObject*)req->owner;
+    if (owner->source != 0 && IsListEmpty((ObjectList*)(((EffectSpawner*)owner->source)->list314)) == 0) {
         count = 0;
-        ViewListWalk walk(((EffectSpawner*)obj->source)->list314);
-        frames = (ViewedFrame*)AllocateBackMemory(CountListItems((ObjectList*)(((EffectSpawner*)obj->source)->list314)) * sizeof(ViewedFrame));
+        ViewListWalk walk(((EffectSpawner*)owner->source)->list314);
+        frames = (ViewedFrame*)AllocateBackMemory(CountListItems((ObjectList*)(((EffectSpawner*)owner->source)->list314)) * sizeof(ViewedFrame));
         ViewedFrame* cur = frames;
         ViewedPart* e;
         while ((e = (ViewedPart*)walk.Next()) != 0) {
@@ -706,9 +706,9 @@ void WriteListedObjectParticlePacket(void* self)
                     else
                         rot = g_identityMatrix;
                 }
-                f32 radius = obj->boundRadius;
+                f32 radius = owner->boundRadius;
                 Camera* cam = g_camera;
-                u128 d = Vu0::Sub(Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(obj->pos)), Vu0::Vec::Of(pos)), Vu0::Vec::Of(cam->position)).q;
+                u128 d = Vu0::Sub(Vu0::Add(Vu0::Rotate(rot, Vu0::Vec::Of(owner->pos)), Vu0::Vec::Of(pos)), Vu0::Vec::Of(cam->position)).q;
                 u128 ones = Vu0::Ones();
                 if ((Vu0::PlaneSigns(Vu0::Q(cam->planes[0]), Vu0::Q(cam->planes[1]), Vu0::Q(cam->planes[2]), d, ones, Vu0::Scalar(radius)) ^ 0xF0) == 0) {
                     if (ComputeCameraDistanceFade(cam, d, &cur->fade, radius, e->fadeDistanceFar) != 0) {
@@ -731,33 +731,33 @@ void WriteListedObjectParticlePacket(void* self)
     }
     s32 sent = 0;
     BeginDmaTag(&g_vifPacketWriter);
-    ViewListWalk walk(&obj->members);
+    ViewListWalk walk(&owner->members);
     ListedMesh* mesh;
     while ((mesh = (ListedMesh*)walk.Next()) != 0) {
         FlipVifBaseOffset();
         if (sent++ < 2) {
-            f32* p;
-            s32* q;
-            ReserveVifUnpack(&g_vifPacketWriter, 0xC, 1, 5, 0, (u8**)&p);
+            f32* viewParams;
+            s32* drawParams;
+            ReserveVifUnpack(&g_vifPacketWriter, 0xC, 1, 5, 0, (u8**)&viewParams);
             Camera* cam = g_camera;
-            p[0] = cam->projection.m[0][0];
-            p[1] = cam->projection.m[1][1];
-            p[2] = obj->f61C;
-            p[3] = g_gameClock.time;
-            ReserveVifUnpack(&g_vifPacketWriter, 0xC, 1, 6, 0, (u8**)&q);
-            q[0] = 0;
-            if (obj->pairedColors != 0)
-                q[0] |= 1;
-            q[1] = obj->colorCount;
-            q[2] = obj->regCount;
-            *(f32*)&q[3] = g_gameClock.step;
-            CopyWordsToWriter(&g_vifPacketWriter, 0xE, obj->colorCount, (u32*)obj->color, 0x30 - obj->colorCount);
-            CopyWordsToWriter(&g_vifPacketWriter, 8, 1, (u32*)obj->curve2F0, 1);
-            CopyWordsToWriter(&g_vifPacketWriter, 8, 1, (u32*)obj->curve2E0, 2);
-            CopyWordsToWriter(&g_vifPacketWriter, 8, 1, (u32*)&obj->q300, 3);
-            CopyWordsToWriter(&g_vifPacketWriter, 8, 1, (u32*)obj->curve310, 4);
-            CopyWordsToWriter(&g_vifPacketWriter, 0xC, 4, (u32*)((void*)((obj->flagRecord->flags & 1) != 0 ? g_alphaStatePacket2 : g_alphaStatePacket1)), 0x30);
-            WriteVifUnpack(&g_vifPacketWriter, 0xC, obj->regCount, obj->regs, 0xF, 0);
+            viewParams[0] = cam->projection.m[0][0];
+            viewParams[1] = cam->projection.m[1][1];
+            viewParams[2] = owner->f61C;
+            viewParams[3] = g_gameClock.time;
+            ReserveVifUnpack(&g_vifPacketWriter, 0xC, 1, 6, 0, (u8**)&drawParams);
+            drawParams[0] = 0;
+            if (owner->pairedColors != 0)
+                drawParams[0] |= 1;
+            drawParams[1] = owner->colorCount;
+            drawParams[2] = owner->regCount;
+            *(f32*)&drawParams[3] = g_gameClock.step;
+            CopyWordsToWriter(&g_vifPacketWriter, 0xE, owner->colorCount, (u32*)owner->color, 0x30 - owner->colorCount);
+            CopyWordsToWriter(&g_vifPacketWriter, 8, 1, (u32*)owner->curve2F0, 1);
+            CopyWordsToWriter(&g_vifPacketWriter, 8, 1, (u32*)owner->curve2E0, 2);
+            CopyWordsToWriter(&g_vifPacketWriter, 8, 1, (u32*)&owner->q300, 3);
+            CopyWordsToWriter(&g_vifPacketWriter, 8, 1, (u32*)owner->curve310, 4);
+            CopyWordsToWriter(&g_vifPacketWriter, 0xC, 4, (u32*)((void*)((owner->flagRecord->flags & 1) != 0 ? g_alphaStatePacket2 : g_alphaStatePacket1)), 0x30);
+            WriteVifUnpack(&g_vifPacketWriter, 0xC, owner->regCount, owner->regs, 0xF, 0);
         }
         u8* bank = mesh->bank[mesh->current];
         u16 hdr[3];
@@ -772,12 +772,12 @@ void WriteListedObjectParticlePacket(void* self)
             fade.x = f->fade;
             CopyWordsToWriter(&g_vifPacketWriter, 0xC, 1, (u32*)&fade, 0xB);
             WriteVifStcycl(&g_vifPacketWriter, 1, 10);
-            if (obj->particleMode == 1)
+            if (owner->particleMode == 1)
                 WriteVifUnpack(&g_vifPacketWriter, 0xC, mesh->count, bank + 0x2C0, hdr[0] + 1, 0);
             WriteVifUnpack(&g_vifPacketWriter, 0xC, mesh->count, bank + 0x580, hdr[0] + 2, 0);
             WriteVifUnpack(&g_vifPacketWriter, 0xC, mesh->count, bank, hdr[0] + 3, 0);
             WriteVifStcycl(&g_vifPacketWriter, 1, 1);
-            switch (obj->particleMode) {
+            switch (owner->particleMode) {
             case 0:
                 WriteVifMscal(&g_vifPacketWriter, g_listedParticleProgram0);
                 break;

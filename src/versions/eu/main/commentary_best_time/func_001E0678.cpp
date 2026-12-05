@@ -19,7 +19,7 @@ void DrawWrappedAlignedText(PalTextReader* reader, PalFrameLayout* out, s32 c, P
 
 void DrawFramedText(PalSprintCaption* self)
 {
-    S32P tmp;
+    S32P color;
     PalFrameLayout out;
     S32P slot;
     PalTextReader loc;
@@ -27,11 +27,11 @@ void DrawFramedText(PalSprintCaption* self)
     if (self->text[0] != 0) {
         PalTextLines* lines = &self->lines;
         PushFontScale(self->font, self->scale, self->scale);
-        tmp = self->colorWord;
-        ((u8*)&tmp)[3] = (u8)((f32)((u8*)&tmp)[3] * self->blend);
+        color = self->colorWord;
+        ((u8*)&color)[3] = (u8)((f32)((u8*)&color)[3] * self->blend);
         f32 p = self->w;
         f32 q = self->h;
-        s32 held = tmp.v;
+        s32 held = color.v;
         out.Pos(self->shownX, self->shownY - D_eu_0027939C * 54.305084228515625f);
         out.Size(p, q);
         slot.v = held;

@@ -99,9 +99,10 @@ typedef unsigned char u8;
 // The comparison HeapSortRecords's heap sort orders its records by.
 typedef s32 (*SortCompareFn)(void* a, void* b);
 // The counts CollectConnectedColliders fills for ProcessColliderGroups (its two lists of connected colliders).
-struct ConnectedCounts { s32 pad; s32 n1; s32 n2; };
+// The two counts CollectConnectedColliders fills, in one local (retail's frame keeps them together).
+struct ConnectedCounts { s32 pad; s32 queuedCount; s32 flaggedCount; };
 // What the update pass calls through slot 27 (BaseObjectDescriptor::move) of a collider's class (ProcessColliderGroups).
-typedef void (*ColliderStepFn)(Collider* self, s32 a, f32 dt);
+typedef void (*ColliderStepFn)(Collider* self, s32 flag, f32 dt);
 // The list walk of list_iter.h over a ObjectList: push the frame, take each element, pop the frame.
 struct PooledContact;
 
@@ -131,9 +132,9 @@ AnchorPreset g_anchorPresets[8] = {
 // 63 when its script scope defines variables 6 or 7, and takes the world's gravity.
 void InitCollider(Collider* self)
 {
-    ScriptValue local;
-    s32 s0;
-    InitScriptValue(&local);
+    ScriptValue found;
+    s32 defined;
+    InitScriptValue(&found);
     SetListLinkOffset(&self->parts, 0x2E4);
     InitPlacedObject(self);
     ClearRecordBody(&self->mesh);
@@ -144,15 +145,15 @@ void InitCollider(Collider* self)
     self->solverIndex = -1;
     self->index = -1;
     if (self->scriptScope != 0) {
-        s0 = LookupScriptVariable((ScriptScope*)self->scriptScope, 6, 1, &local);
-        s0 |= LookupScriptVariable((ScriptScope*)self->scriptScope, 7, 1, &local);
-        if (s0 != 0) {
-            self->flags538 |= (u64)0x8000 << 48;
+        defined = LookupScriptVariable((ScriptScope*)self->scriptScope, 6, 1, &found);
+        defined |= LookupScriptVariable((ScriptScope*)self->scriptScope, 7, 1, &found);
+        if (defined != 0) {
+            self->colliderFlags |= (u64)0x8000 << 48;
         }
     }
     self->gravity = self->world->gravity;
     ResolveContactHandler(self);
-    DestroyScriptValue(&local, 2);
+    DestroyScriptValue(&found, 2);
 }
 
 // Adds a collider to its world: counts it, and for a body (no parent) adds it to the sweep axes,
@@ -172,7 +173,7 @@ void RegisterCollider(Collider* self)
     RegisterPlacedObject(self);
     SetColliderPartListed(self, 1);
     self->desc03()->savePreviousPosition(self);
-    if (!(self->flags538 & (1ULL << 54))) {
+    if (!(self->colliderFlags & (1ULL << 54))) {
         UpdateAnchorModeFlags(self->root03());
     } else {
         UpdateAnchorModeFlags(self);
@@ -197,7 +198,7 @@ void UnregisterCollider(Collider* self)
         RemoveFromList(&owner->bodies, self);
     }
     FreeTouchNodes(owner, self->touching);
-    u64 flags = self->flags538;
+    u64 flags = self->colliderFlags;
     self->touching = 0;
     if (!(flags & (1ULL << 54)) && old50 != self) {
         UpdateAnchorModeFlags(old50);
@@ -208,7 +209,7 @@ void UnregisterCollider(Collider* self)
 // bits and calls the root's method 0x32 when the flag changes.
 void SetColliderPartListed(Collider* self, s32 flag)
 {
-    if (flag == ((self->flags538 >> 50) & 1)) {
+    if (flag == ((self->colliderFlags >> 50) & 1)) {
         return;
     }
     if (flag != 0) {
@@ -216,13 +217,13 @@ void SetColliderPartListed(Collider* self, s32 flag)
     } else {
         RemoveFromList(&self->root03()->parts, self);
     }
-    self->flags538 = (self->flags538 & ~(1ULL << 50)) | ((u64)(flag & 1) << 50);
+    self->colliderFlags = (self->colliderFlags & ~(1ULL << 50)) | ((u64)(flag & 1) << 50);
     ClearRootObjectStateBits(self->world, self, 7);
     Collider* sub = self->root03();
     sub->desc03()->updateBounds(sub);
 }
 
-// Applies the move and the spin queued in pendingLinear and spin4A0 to the position and rotation (rotating
+// Applies the move and the spin queued in pendingLinear and pendingAngular to the position and rotation (rotating
 // by the axis-times-angle vector), clears them, settles the attachments and tells each child.
 // Calls the class's slot 18 when anything moved and quiet is 0.
 void ApplyColliderPendingMove(Collider* self, s32 quiet)
@@ -245,19 +246,19 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
         moved = 1;
     }
     still = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->spin4A0))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->spin4A0))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->spin4A0))) < 0.0001f) {
+    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->pendingAngular))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->pendingAngular))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->pendingAngular))) < 0.0001f) {
         still = 1;
     }
     if (!still) {
-        BuildRotationFromVector(&self->spin4A0, &rot);
+        BuildRotationFromVector(&self->pendingAngular, &rot);
         MulRotationRowsIndexed(&m, rot, self->rot);
         self->rot = m;
         if (self->orientationAttachment != 0) {
             SettlePoseSourceModes(self->orientationAttachment);
         }
-        Vu0::Q(self->spin4A0) = Vu0::Zero();
+        Vu0::Q(self->pendingAngular) = Vu0::Zero();
         moved = 1;
     }
     ListFrame it;
@@ -273,7 +274,7 @@ void ApplyColliderPendingMove(Collider* self, s32 quiet)
     ListWalkSteps::End(&it);
 }
 
-// Folds the queued pendingLinear and spin4A0 into velocity and angularVelocity instead of the
+// Folds the queued pendingLinear and pendingAngular into velocity and angularVelocity instead of the
 // position and rotation, clears them, settles the attachments and passes whether anything changed
 // to each child.
 void ApplyColliderPendingImpulse(Collider* self, s32 moved)
@@ -293,17 +294,17 @@ void ApplyColliderPendingImpulse(Collider* self, s32 moved)
         moved = 1;
     }
     still = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->spin4A0))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->spin4A0))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->spin4A0))) < 0.0001f) {
+    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->pendingAngular))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->pendingAngular))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->pendingAngular))) < 0.0001f) {
         still = 1;
     }
     if (!still) {
-        Vu0::Q(self->angularVelocity) = Vu0::Add(Vu0::Q(self->angularVelocity), Vu0::Q(self->spin4A0));
+        Vu0::Q(self->angularVelocity) = Vu0::Add(Vu0::Q(self->angularVelocity), Vu0::Q(self->pendingAngular));
         if (self->orientationAttachment != 0) {
             SettlePoseSourceModes(self->orientationAttachment);
         }
-        Vu0::Q(self->spin4A0) = Vu0::Zero();
+        Vu0::Q(self->pendingAngular) = Vu0::Zero();
         moved = 1;
     }
     ListFrame it;
@@ -338,22 +339,22 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 flag)
         moved = 1;
     }
     s32 spinStill = 0;
-    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->spin4A0))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->spin4A0))) < 0.0001f
-        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->spin4A0))) < 0.0001f) {
+    if (__builtin_fabsf(Vu0::ToFloatMoved(Vu0::Q(self->pendingAngular))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatY(Vu0::Q(self->pendingAngular))) < 0.0001f
+        && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Q(self->pendingAngular))) < 0.0001f) {
         spinStill = 1;
     }
     if (!spinStill) {
         Vec4 delta;
         Mat3 turn;
-        *(Vu0::Vec*)&self->angularVelocity = Vu0::Add(Vu0::Vec::Of(self->angularVelocity), Vu0::Vec::Of(self->spin4A0));
-        Vu0::Q(delta) = Vu0::MulX(Vu0::Q(self->spin4A0), Vu0::Scalar(g_gameClock.dt * 0.5f));
+        *(Vu0::Vec*)&self->angularVelocity = Vu0::Add(Vu0::Vec::Of(self->angularVelocity), Vu0::Vec::Of(self->pendingAngular));
+        Vu0::Q(delta) = Vu0::MulX(Vu0::Q(self->pendingAngular), Vu0::Scalar(g_gameClock.dt * 0.5f));
         BuildRotationFromVector(&delta, &turn);
         MulRotationIntoRot(self, turn, self->rot);
         if (self->orientationAttachment != 0) {
             SettlePoseSourceModes(self->orientationAttachment);
         }
-        Vu0::Q(self->spin4A0) = Vu0::Zero();
+        Vu0::Q(self->pendingAngular) = Vu0::Zero();
         moved = 1;
     }
     ListFrame it;
@@ -405,8 +406,8 @@ s32 TestCollidersMayContact(Collider* a, Collider* b)
     u64 m1 = 0x8080;
     s32 r = 0;
     m1 <<= 40;
-    if ((a->flags538 & m1) != 0) {
-        u64 bf = b->flags538;
+    if ((a->colliderFlags & m1) != 0) {
+        u64 bf = b->colliderFlags;
         u64 m2 = 0x8000;
         m2 <<= 40;
         if ((bf & m2) != 0) {
@@ -445,13 +446,13 @@ void NotifyContactHandlers(Collider* self)
     }
 }
 
-// Where the point p projects onto the line a to b, as a fraction of its length (0 at a, 1 at b).
-f32 ComputeSegmentParameter(const Vec4* a, const Vec4* b, const Vec4* p)
+// Where the point p projects onto the line start to end, as a fraction of its length (0 at start, 1 at end).
+f32 ComputeSegmentParameter(const Vec4* start, const Vec4* end, const Vec4* p)
 {
     Vec4 ap;
     Vec4 ab;
-    Vu0::Q(ap) = Vu0::Sub(Vu0::Q(*p), Vu0::Q(*a));
-    Vu0::Q(ab) = Vu0::Sub(Vu0::Q(*b), Vu0::Q(*a));
+    Vu0::Q(ap) = Vu0::Sub(Vu0::Q(*p), Vu0::Q(*start));
+    Vu0::Q(ab) = Vu0::Sub(Vu0::Q(*end), Vu0::Q(*start));
     return Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ap), Vu0::Q(ab))) / Vu0::ToFloat(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
 }
 
@@ -664,14 +665,14 @@ void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* pull, Vec4* 
 // the time step.
 void StepCollider(Collider* self, f32 t)
 {
-    Vec4U local;
+    Vec4U force;
     ColliderAttachment* node;
     u64 m = 0x8000;
     m <<= 36;
     if (self->parent == 0) {
-        if ((self->flags538 & m) == 0) {
-            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &local, 0);
-            AddColliderForce(self, (Vec4*)&local);
+        if ((self->colliderFlags & m) == 0) {
+            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, 0);
+            AddColliderForce(self, (Vec4*)&force);
         }
     }
     node = self->attached;
@@ -684,9 +685,9 @@ void StepCollider(Collider* self, f32 t)
     }
 }
 
-void DrawCollider(Collider* self, void* a, void* m)
+void DrawCollider(Collider* self, void* camera, void* transform)
 {
-    DrawPlacedObject(self, a, m);
+    DrawPlacedObject(self, camera, transform);
 }
 
 void UpdateCollider(Collider* self, f32 dt)
@@ -798,7 +799,7 @@ void SetColliderPosition(Collider* self, Vec4* pos)
     ColliderMoveNote note;
     note.who = self;
     note.before = self->worldPos;
-    if ((self->flags538 & ((u64)1 << 45)) != 0) {
+    if ((self->colliderFlags & ((u64)1 << 45)) != 0) {
         if (10.0f < Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*pos))))) {
             Camera* cam = g_camera;
             cam->currentTarget = 0;
@@ -817,7 +818,7 @@ void SetColliderPosition(Collider* self, Vec4* pos)
             if (self == root || self == part || IsObjectDescendantOf(part, self) != 0) {
                 ((ColliderDescriptor*)part->desc)->savePreviousPosition(part);
             }
-            part = (Collider*)part->link2E4.next;
+            part = (Collider*)part->partLink.next;
         }
     }
     self->desc->sendNotification(self, 3, &note);
@@ -908,24 +909,24 @@ ASM_FUNC(func_001B9AC8);
 
 // Sets the two anchors (mode and vector each, the vector left alone when null) and refreshes the
 // root's anchor flags if flag 54 no longer says whether both modes are 3.
-void SetColliderAnchors(Collider* self, s32 a1, Vec4* a2, s32 a3, Vec4* a4)
+void SetColliderAnchors(Collider* self, s32 linearMode, Vec4* linearAnchor, s32 angularMode, Vec4* angularAnchor)
 {
-    self->mode450 = a1;
-    u64 flag = (self->flags538 >> 54) & 1;
-    if (a2 != 0) {
-        self->linearAnchor = *a2;
+    self->linearAnchorMode = linearMode;
+    u64 flag = (self->colliderFlags >> 54) & 1;
+    if (linearAnchor != 0) {
+        self->linearAnchor = *linearAnchor;
     }
-    self->mode470 = a3;
-    if (a4 != 0) {
-        self->angularAnchor = *a4;
+    self->angularAnchorMode = angularMode;
+    if (angularAnchor != 0) {
+        self->angularAnchor = *angularAnchor;
     }
     Collider* sub = self->root03();
     if (sub != 0) {
-        s32 f2 = 0;
-        if (a1 == 3) {
-            f2 = (a3 == 3);
+        s32 bothFree = 0;
+        if (linearMode == 3) {
+            bothFree = (angularMode == 3);
         }
-        if (flag != f2) {
+        if (flag != bothFree) {
             UpdateAnchorModeFlags(sub);
         }
     }
@@ -934,25 +935,25 @@ void SetColliderAnchors(Collider* self, s32 a1, Vec4* a2, s32 a3, Vec4* a4)
 // Gives the collider a new parent while keeping its anchor vectors: they are taken to the world
 // frame and back into the new parent's. Updates the anchor flags of the old and new bodies and
 // resolves the contact handler.
-void ReparentCollider(Collider* self, BaseObject* p)
+void ReparentCollider(Collider* self, BaseObject* parent)
 {
-    Vec4 local0;
-    Vec4 local1;
-    if (self->parent == p) {
+    Vec4 linearWorld;
+    Vec4 angularWorld;
+    if (self->parent == parent) {
         return;
     }
-    Collider* s5 = self->root03();
-    TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &self->linearAnchor, &local0);
-    TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &self->angularAnchor, &local1);
-    ReparentPlacedObject(self, p);
-    TransformDirectionBetweenFrames(0, (PlacedObject*)p, &local0, &self->linearAnchor);
-    TransformDirectionBetweenFrames(0, (PlacedObject*)p, &local1, &self->angularAnchor);
+    Collider* oldRoot = self->root03();
+    TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &self->linearAnchor, &linearWorld);
+    TransformDirectionBetweenFrames((PlacedObject*)self->parent, 0, &self->angularAnchor, &angularWorld);
+    ReparentPlacedObject(self, parent);
+    TransformDirectionBetweenFrames(0, (PlacedObject*)parent, &linearWorld, &self->linearAnchor);
+    TransformDirectionBetweenFrames(0, (PlacedObject*)parent, &angularWorld, &self->angularAnchor);
     if (self->root != 0) {
-        if ((self->flags538 & (1ULL << 54)) != 0 && s5 != 0) {
-            UpdateAnchorModeFlags(s5);
+        if ((self->colliderFlags & (1ULL << 54)) != 0 && oldRoot != 0) {
+            UpdateAnchorModeFlags(oldRoot);
         }
         Collider* f = self->root03();
-        if ((f->flags538 & (1ULL << 55)) != 0) {
+        if ((f->colliderFlags & (1ULL << 55)) != 0) {
             UpdateAnchorModeFlags(f);
         } else {
             UpdateAnchorModeFlags(self);
@@ -970,7 +971,7 @@ void ReframeColliderAnchors(Collider* self, PlacedObject* frame)
     ReframePlacedObject(self, frame);
     Vu0::Q(a) = Vu0::Rotate(frame->rot, Vu0::Q(self->linearAnchor));
     Vu0::Q(b) = Vu0::Rotate(frame->rot, Vu0::Q(self->angularAnchor));
-    SetColliderAnchors(self, self->mode450, &a, self->mode470, &b);
+    SetColliderAnchors(self, self->linearAnchorMode, &a, self->angularAnchorMode, &b);
 }
 
 LINKER_REMNANT(func_001B9D08);
@@ -1021,11 +1022,11 @@ LINKER_REMNANT(func_001B9F28);
 // matrix, 100.0 and the game time).
 void CaptureColliderPose(Collider* self, ColliderPose* out)
 {
-    Vec4 tmp[3];
+    Vec4 upright[3];
     out->position = self->worldPos;
     out->dir = self->velocity;
-    RotateMatrixUpright(&self->worldRot, 0, (Mat3*)&tmp[0]);
-    out->heading = ArctangentOfRatio(-tmp[0].y, -tmp[0].x);
+    RotateMatrixUpright(&self->worldRot, 0, (Mat3*)&upright[0]);
+    out->heading = ArctangentOfRatio(-upright[0].y, -upright[0].x);
     out->weight = 100.0f;
     out->flags = 0;
     out->stampTime = g_gameClock.time;
@@ -1036,13 +1037,13 @@ void CaptureColliderPose(Collider* self, ColliderPose* out)
 s32 IsContactBetweenParts(Collider* self, void* other)
 {
     PlacedObject* key;
-    BodyContact* n;
-    for (n = (BodyContact*)GetContactRowHead(self, (Collider*)other), key = self->root; n != 0; n = n->next) {
-        s32 s1 = key != n->end[0].body;
-        s32 o0 = s1 * 64;
-        if (IsObjectDescendantOf((BaseObject*)(*(void**)((u8*)n + o0 + 4)), self) != 0) {
-            s32 o1 = (1 - s1) * 64;
-            if (IsObjectDescendantOf((BaseObject*)(*(void**)((u8*)n + o1 + 4)), (BaseObject*)other) != 0) {
+    BodyContact* contact;
+    for (contact = (BodyContact*)GetContactRowHead(self, (Collider*)other), key = self->root; contact != 0; contact = contact->next) {
+        s32 rootEnd = key != contact->end[0].body;
+        s32 rootEndOffset = rootEnd * 64;
+        if (IsObjectDescendantOf((BaseObject*)(*(void**)((u8*)contact + rootEndOffset + 4)), self) != 0) {
+            s32 otherEndOffset = (1 - rootEnd) * 64;
+            if (IsObjectDescendantOf((BaseObject*)(*(void**)((u8*)contact + otherEndOffset + 4)), (BaseObject*)other) != 0) {
                 return 1;
             }
         }
@@ -1054,16 +1055,16 @@ s32 IsContactBetweenParts(Collider* self, void* other)
 // whose near end is the collider or one of its descendants; 0 if none.
 void* FindContactingPart(Collider* self)
 {
-    Collider* s3 = self->root03();
-    ContactRow03* s2 = s3->contacts->head;
-    for (; s2 != 0; s2 = s2->next) {
-        BodyContact* s0 = s2->head;
-        while (s0 != 0) {
-            s32 s1 = ((u32)s3 ^ (u32)s0->end[0].body) != 0;
-            if (IsObjectDescendantOf((BaseObject*)(*(void**)((u8*)(s0) + (s1 << 6) + 4)), self) != 0) {
-                return *(void**)((u8*)(s0) + ((1 - s1) << 6) + 4);
+    Collider* root = self->root03();
+    ContactRow03* row = root->contacts->head;
+    for (; row != 0; row = row->next) {
+        BodyContact* contact = row->head;
+        while (contact != 0) {
+            s32 rootEnd = ((u32)root ^ (u32)contact->end[0].body) != 0;
+            if (IsObjectDescendantOf((BaseObject*)(*(void**)((u8*)(contact) + (rootEnd << 6) + 4)), self) != 0) {
+                return *(void**)((u8*)(contact) + ((1 - rootEnd) << 6) + 4);
             }
-            s0 = s0->next;
+            contact = contact->next;
         }
     }
     return 0;
@@ -1074,32 +1075,32 @@ void* FindContactingPart(Collider* self)
 // the part.
 void CopyCollider(Collider* self, Collider* other)
 {
-    u64 bit = (self->flags538 >> 50) & 1;
+    u64 bit = (self->colliderFlags >> 50) & 1;
     ObjectListLink a, c, d;
     ObjectList b;
-    a = self->link2D0;
+    a = self->bodyLink;
     b = self->parts;
-    c = self->link2E4;
+    c = self->partLink;
     BodyContactTable* s480 = self->contacts;
     Collider* s4E4 = self->handler;
-    d = self->link414;
+    d = self->updatedLink;
     CopyPlacedObject(self, other);
     self->contacts = s480;
-    self->link2D0 = a;
+    self->bodyLink = a;
     self->parts = b;
-    self->link2E4 = c;
-    self->link414 = d;
+    self->partLink = c;
+    self->updatedLink = d;
     self->handler = s4E4;
     self->attached = 0;
     self->stateBits = 0;
-    self->flags538 = (self->flags538 & 0xFFFBFFFFFFFFFFFFULL) | (bit << 50);
+    self->colliderFlags = (self->colliderFlags & 0xFFFBFFFFFFFFFFFFULL) | (bit << 50);
     SetColliderPartListed(self, 1);
     if (self->meshCopy.vertCount) CopyMeshTransformed(&other->meshCopy, 0, &self->meshCopy);
     if (self->tree.nodes) CloneTreeNodes(&other->meshCopy, &other->tree, &self->meshCopy, &self->tree);
     if (self->mesh2Copy.vertCount) CopyMeshTransformed(&other->mesh2Copy, 0, &self->mesh2Copy);
-    if ((s32)self->flags538) CloneTreeNodes(&other->mesh2Copy, &other->tree2, &self->mesh2Copy, &self->tree2);
+    if ((s32)self->colliderFlags) CloneTreeNodes(&other->mesh2Copy, &other->tree2, &self->mesh2Copy, &self->tree2);
     self->touching = 0;
-    self->flags538 |= 0x20000000000ULL;
+    self->colliderFlags |= 0x20000000000ULL;
 }
 
 // Restricts a vector by an anchor constraint (kind 0 none, 1 removes the part along the axis, 2
@@ -1108,9 +1109,9 @@ void CopyCollider(Collider* self, Collider* other)
 void ConstrainVectorByParentAnchor(Collider* self, VectorConstraint* c, Vec4* in, Vec4* out, Vec4* rem)
 {
     Vec4 axis;
-    Vec4 tmp;
+    Vec4 scratch;
     if (out == 0) {
-        out = &tmp;
+        out = &scratch;
     }
     switch (c->kind) {
     case 0:
@@ -1156,9 +1157,9 @@ void ConstrainVectorByParentAnchor(Collider* self, VectorConstraint* c, Vec4* in
 // removed in rem if given.
 void ConstrainVectorByAnchor(VectorConstraint* c, Vec4* in, Vec4* out, Vec4* rem)
 {
-    Vec4 tmp;
+    Vec4 scratch;
     if (out == 0) {
-        out = &tmp;
+        out = &scratch;
     }
     switch (c->kind) {
     case 0:
@@ -1183,9 +1184,9 @@ void ConstrainVectorByAnchor(VectorConstraint* c, Vec4* in, Vec4* out, Vec4* rem
 
 // Calls ConstrainVectorByAnchor with the arguments passed as untyped pointers (rem as a number),
 // for the class tables.
-void ConstrainColliderVector(void* self, void* a, void* b, void* c, s32 d)
+void ConstrainColliderVector(void* self, void* constraint, void* in, void* out, s32 rem)
 {
-    ConstrainVectorByAnchor((VectorConstraint*)a, (Vec4*)b, (Vec4*)c, (Vec4*)(s32)d);
+    ConstrainVectorByAnchor((VectorConstraint*)constraint, (Vec4*)in, (Vec4*)out, (Vec4*)(s32)rem);
 }
 
 // Puts the node at the head of the collider's attached list and resets the root's tries.
@@ -1267,7 +1268,7 @@ void ApplyColliderAttachedSetContact(Collider* self, AttachedSet* other, f32 dt)
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(axes[0]), Vu0::Q(axes[1])), Vu0::Q(g_unitZVector)));
     }
     f32 push;
-    if ((self->flags538 & (0x8000ULL << 36)) == 0) {
+    if ((self->colliderFlags & (0x8000ULL << 36)) == 0) {
         push = self->pushFactor * other->pushFactor;
     } else {
         push = 0.0f;
@@ -1354,8 +1355,8 @@ void LoadCollider(Collider* self, BufferedStream* in)
     u8 flag = ReadBufferedU8(in) & 1;
     self->flags = (self->flags & ~(1ULL << 33)) | ((u64)flag << 33);
     ReadMeshFromStream(in, &self->mesh);
-    self->radius3D0 = self->mesh.radius;
-    self->radius3CC = self->mesh.radius;
+    self->outerRadius = self->mesh.radius;
+    self->sphereRadius = self->mesh.radius;
     if (self->flags & (1ULL << 33)) {
         self->meshCopy = self->mesh;
     } else {
@@ -1426,8 +1427,8 @@ void LoadCollider(Collider* self, BufferedStream* in)
 // Sets the bounding radius and flag 0x8000<<25 which makes it count.
 void SetColliderOverrideRadius(Collider* self, f32 v)
 {
-    self->flags538 |= (u64)0x8000 << 25;
-    self->radius3CC = v;
+    self->colliderFlags |= (u64)0x8000 << 25;
+    self->sphereRadius = v;
 }
 
 // Gives both anchors mode 3 and leaves their vectors.
@@ -1448,11 +1449,11 @@ void GetAnchorPreset(s32 index, s32* out, Vec4* dst)
 void SetColliderTurnAnchorPreset(Collider* self, s32 index)
 {
     Vec4 v;
-    Vec4 local;
+    Vec4 presetVector;
     s32 mode;
-    GetAnchorPreset(index, &mode, &local);
-    Vu0::Q(v) = Vu0::Rotate(self->rot, Vu0::Q(local));
-    SetColliderAnchors(self, mode, &v, self->mode470, &self->angularAnchor);
+    GetAnchorPreset(index, &mode, &presetVector);
+    Vu0::Q(v) = Vu0::Rotate(self->rot, Vu0::Q(presetVector));
+    SetColliderAnchors(self, mode, &v, self->angularAnchorMode, &self->angularAnchor);
 }
 
 // Takes preset index for the move anchor (the second one): its mode and its vector rotated by the
@@ -1460,31 +1461,31 @@ void SetColliderTurnAnchorPreset(Collider* self, s32 index)
 void SetColliderMoveAnchorPreset(Collider* self, s32 index)
 {
     Vec4 v;
-    Vec4 local;
+    Vec4 presetVector;
     s32 mode;
-    GetAnchorPreset(index, &mode, &local);
-    Vu0::Q(v) = Vu0::Rotate(self->rot, Vu0::Q(local));
-    SetColliderAnchors(self, self->mode450, &self->linearAnchor, mode, &v);
+    GetAnchorPreset(index, &mode, &presetVector);
+    Vu0::Q(v) = Vu0::Rotate(self->rot, Vu0::Q(presetVector));
+    SetColliderAnchors(self, self->linearAnchorMode, &self->linearAnchor, mode, &v);
 }
 
-void SetColliderFlagNibble32(Collider* self, u32 value) { self->flags538 = (self->flags538 & ~(0xFULL << 32)) | ((u64)(value & 0xF) << 32); }
+void SetColliderFlagNibble32(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~(0xFULL << 32)) | ((u64)(value & 0xF) << 32); }
 
-void SetColliderFlagBit47(Collider* self, u32 value) { self->flags538 = (self->flags538 & ~(1ULL << 47)) | ((u64)(value & 1) << 47); }
+void SetColliderFlagBit47(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~(1ULL << 47)) | ((u64)(value & 1) << 47); }
 
 void SetColliderFlagBit48(Collider* self, s32 flag)
 {
-    self->flags538 = (self->flags538 & 0xFFFEFFFFFFFFFFFFULL) | ((u64)(flag & 1) << 48);
+    self->colliderFlags = (self->colliderFlags & 0xFFFEFFFFFFFFFFFFULL) | ((u64)(flag & 1) << 48);
 }
 
 void SetColliderSurfaceKind(Collider* self, u8 value) { self->surfaceKind = value; }
 
-void SetColliderFlagNibble36(Collider* self, u32 value) { self->flags538 = (self->flags538 & ~(0xFULL << 36)) | ((u64)(value & 0xF) << 36); }
+void SetColliderFlagNibble36(Collider* self, u32 value) { self->colliderFlags = (self->colliderFlags & ~(0xFULL << 36)) | ((u64)(value & 0xF) << 36); }
 
 // Sends the notification to the collider and then to the notification method of every other
 // object attached to it.
-void SendColliderNotification(Collider* self, s32 kind, void* arg)
+void SendColliderNotification(Collider* self, s32 kind, void* data)
 {
-    SendObjectNotification(self, kind, arg);
+    SendObjectNotification(self, kind, data);
     ColliderAttachment* n = self->attached;
     if (n != 0) {
         do {
@@ -1493,7 +1494,7 @@ void SendColliderNotification(Collider* self, s32 kind, void* arg)
             if (obj != self) {
                 void (*fn)(BaseObject*, s32, void*) = obj->desc->handleNotification;
                 if (fn != 0) {
-                    fn(obj, kind, arg);
+                    fn(obj, kind, data);
                 }
             }
             n = next;
@@ -1519,13 +1520,13 @@ void* FindColliderFloorContact(void* self, s32 key, s32* out)
                     continue;
                 }
             }
-            f32 f0 = it->normal.z;
-            if (!(sel == 0 ? 0.7f < f0 : f0 < -0.7f)) {
+            f32 z = it->normal.z;
+            if (!(sel == 0 ? 0.7f < z : z < -0.7f)) {
                 continue;
             }
-            f0 = it->end[sel].point.z;
-            if (f0 < bestF) {
-                bestF = f0;
+            z = it->end[sel].point.z;
+            if (z < bestF) {
+                bestF = z;
                 bestSel = sel;
                 bestIt = it;
             }
@@ -1540,14 +1541,14 @@ void* FindColliderFloorContact(void* self, s32 key, s32* out)
 
 void SetColliderGravityDisabled(Collider* self, s32 flag)
 {
-    self->flags538 = (self->flags538 & ~(1ULL << 51)) | ((u64)(flag & 1) << 51);
+    self->colliderFlags = (self->colliderFlags & ~(1ULL << 51)) | ((u64)(flag & 1) << 51);
 }
 
 // Sets flag 42 and drops the contacts of the object and its descendants (mode 1) when set.
 void SetColliderTreeContactsDropped(Collider* self, s32 value)
 {
     u64 bit = (u64)(value & 1) << 42;
-    self->flags538 = (self->flags538 & ~(1ULL << 42)) | bit;
+    self->colliderFlags = (self->colliderFlags & ~(1ULL << 42)) | bit;
     DropColliderContacts(self, value != 0);
 }
 
@@ -1555,7 +1556,7 @@ void SetColliderTreeContactsDropped(Collider* self, s32 value)
 void SetColliderContactsDropped(Collider* self, s32 value)
 {
     u64 bit = (u64)(value & 1) << 43;
-    self->flags538 = (self->flags538 & ~(1ULL << 43)) | bit;
+    self->colliderFlags = (self->colliderFlags & ~(1ULL << 43)) | bit;
     DropColliderContacts(self, value != 0 ? 2 : 0);
 }
 
@@ -1563,7 +1564,7 @@ void SetColliderContactsDropped(Collider* self, s32 value)
 void SetColliderKindContactsDropped(Collider* self, s32 value)
 {
     u64 bit = (u64)(value & 1) << 44;
-    self->flags538 = (self->flags538 & ~(1ULL << 44)) | bit;
+    self->colliderFlags = (self->colliderFlags & ~(1ULL << 44)) | bit;
     DropColliderContacts(self, value != 0 ? 3 : 0);
 }
 
@@ -1612,27 +1613,27 @@ void UpdateAnchorModeFlags(Collider* self)
 {
     ListFrame frame;
     s32 flag = 0;
-    if (self->mode450 == 3) {
-        flag = (self->mode470 == 3);
+    if (self->linearAnchorMode == 3) {
+        flag = (self->angularAnchorMode == 3);
     }
-    self->flags538 = (self->flags538 & ~(1ULL << 54)) | ((u64)flag << 54);
-    s32 s2 = flag & 1;
-    s32 a0 = 0;
-    if (self->flags538 & (1ULL << 54)) {
-        if (self->parent == 0 || (((Collider*)self->parent)->flags538 & (1ULL << 56)) != 0) a0 = 1;
+    self->colliderFlags = (self->colliderFlags & ~(1ULL << 54)) | ((u64)flag << 54);
+    s32 allFree = flag & 1;
+    s32 freeToBody = 0;
+    if (self->colliderFlags & (1ULL << 54)) {
+        if (self->parent == 0 || (((Collider*)self->parent)->colliderFlags & (1ULL << 56)) != 0) freeToBody = 1;
     }
-    self->flags538 = (self->flags538 & ~(1ULL << 56)) | ((u64)a0 << 56);
+    self->colliderFlags = (self->colliderFlags & ~(1ULL << 56)) | ((u64)freeToBody << 56);
     Collider* c = (Collider*)self->children.head;
     while (c != 0) {
         if (c->desc->flags & 2) {
             UpdateAnchorModeFlags(c);
-            if ((c->flags538 & (1ULL << 55)) == 0) s2 = 0;
+            if ((c->colliderFlags & (1ULL << 55)) == 0) allFree = 0;
         }
         c = (Collider*)c->next;
     }
-    u64 bit = (self->flags538 >> 55) & 1;
-    if (bit != (u64)s2) {
-        self->flags538 = (self->flags538 & ~(1ULL << 55)) | ((u64)(s2 & 1) << 55);
+    u64 bit = (self->colliderFlags >> 55) & 1;
+    if (bit != (u64)allFree) {
+        self->colliderFlags = (self->colliderFlags & ~(1ULL << 55)) | ((u64)(allFree & 1) << 55);
         if (self->parent == 0 && self->root != 0) {
             InitContactPairFlags(self->world, self);
         }
@@ -1651,9 +1652,9 @@ s32 CollectContactingPartsToScriptList(Collider* self, void* value)
             s32 idx = ((u32)e->end[0].body ^ (u32)ctx) != 0;
             ContactEnd03* s = &e->end[idx];
             if (s->part == self) {
-                void* tmp = e->end[1 - idx].part;
-                if (ScriptListContainsValue((ScriptValueFilter*)value, &tmp) == 0) {
-                    if (AppendPropertyToScriptList((ScriptListBuilder*)value, &tmp) == 0) return 0;
+                void* part = e->end[1 - idx].part;
+                if (ScriptListContainsValue((ScriptValueFilter*)value, &part) == 0) {
+                    if (AppendPropertyToScriptList((ScriptListBuilder*)value, &part) == 0) return 0;
                 }
             }
             e = e->next;
@@ -1853,16 +1854,16 @@ void AdvanceColliderMeshMotion(Collider* self, f32 dt)
         u128 t = Vu0::Scalar(dt * (dt * 0.5f));
         u128 c = Vu0::Q(acc[i]);
         Vu0::Q(pts[i]) = Vu0::MulAddX2(p, v, s, c, t);
-        u128 v2 = Vu0::Q(vel[i]);
-        u128 s2 = Vu0::Scalar(dt);
+        u128 velocity = Vu0::Q(vel[i]);
+        u128 step = Vu0::Scalar(dt);
         u128 c2 = Vu0::Q(acc[i]);
-        Vu0::Q(vel[i]) = Vu0::MulAddX(v2, c2, s2);
+        Vu0::Q(vel[i]) = Vu0::MulAddX(velocity, c2, step);
         f32 len = Vu0::ToFloat(Vu0::Dot(Vu0::Q(pts[i]), Vu0::Q(pts[i])));
         if (big < len) {
             big = len;
         }
     }
-    self->radius3CC = Fpu::Sqrt(big);
+    self->sphereRadius = Fpu::Sqrt(big);
     MeshFace* face = (MeshFace*)self->mesh.faces;
     MeshMotion::Tri* tri = ((MeshMotion*)self->hook)->tris;
     for (s32 i = 0; i < self->mesh.faceCount; i++) {
@@ -1889,11 +1890,11 @@ void MoveCollider(Collider* self, f32 x, s32 flag)
 // Applies an impulse event to the collider: builds a contact at origin pushing along the
 // direction from the object's velocity toward target, solves it for the collider's body
 // (SolveColliderGroupContacts) and frees it.
-void ApplyColliderImpulseEvent(void* a0, f32 value, void* a1, void* a2)
+void ApplyColliderImpulseEvent(void* object, f32 value, void* originVector, void* targetVector)
 {
-    Collider* self = (Collider*)a0;
-    Vec4* origin = (Vec4*)a1;
-    Vec4* target = (Vec4*)a2;
+    Collider* self = (Collider*)object;
+    Vec4* origin = (Vec4*)originVector;
+    Vec4* target = (Vec4*)targetVector;
     Vec4 vel;
     Vec4 dir;
     BodyContact* contact;
@@ -1913,21 +1914,21 @@ void ApplyColliderImpulseEvent(void* a0, f32 value, void* a1, void* a2)
     FreePooledContactChain(self->world, contact);
 }
 
-// Works out the velocity that takes the collider from where it is to the point p, rising a above
+// Works out the velocity that takes the collider from where it is to point, rising rise above
 // the higher of the two heights under its own gravity: z from the height to climb, x and y from
 // the horizontal distance over the flight time.
-void ComputeColliderJumpVelocity(Collider* self, f32* p, f32* out, f32 a)
+void ComputeColliderJumpVelocity(Collider* self, f32* point, f32* out, f32 rise)
 {
     f32 roots[4];
-    f32 m = p[2] >? self->worldPos.z;
-    out[2] = Fpu::Sqrt(self->gravity.z * ((m + a - self->worldPos.z) * -2.0f));
-    SolveQuadratic(self->gravity.z * 0.5f, out[2], self->worldPos.z - p[2], roots);
-    f32 dx = p[0] - self->worldPos.x;
-    f32 r0 = roots[0];
-    f32 r1 = roots[1];
-    f32 t = r1 >? r0;
+    f32 m = point[2] >? self->worldPos.z;
+    out[2] = Fpu::Sqrt(self->gravity.z * ((m + rise - self->worldPos.z) * -2.0f));
+    SolveQuadratic(self->gravity.z * 0.5f, out[2], self->worldPos.z - point[2], roots);
+    f32 dx = point[0] - self->worldPos.x;
+    f32 firstRoot = roots[0];
+    f32 secondRoot = roots[1];
+    f32 t = secondRoot >? firstRoot;
     out[0] = dx / t;
-    out[1] = (p[1] - self->worldPos.y) / t;
+    out[1] = (point[1] - self->worldPos.y) / t;
 }
 
 // Applies an impulse of the event's strength at its position from its velocity when it knocks
@@ -1945,7 +1946,7 @@ s32 HandleObjectEvent(Collider* self, ObjectEvent* ev)
 void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extra)
 {
     Vec4 m[4];
-    CollisionMesh tmp;
+    CollisionMesh mesh;
     BuildMatrixFromRotationAndTranslation(&src->pos, &src->rot, (Mat4A*)m);
     f32 maxDist = 0.0f;
     for (s32 i = 0; i < src->mesh.vertCount; i++) {
@@ -1954,10 +1955,10 @@ void CopyColliderMeshesInFrame(Collider* self, Collider* src, s32 extra)
             maxDist = d;
         }
     }
-    self->radius3CC = Fpu::Sqrt(maxDist);
-    tmp = src->mesh;
-    tmp.vertCount = tmp.vertCount + extra;
-    CopyMeshTransformed(&tmp, (s32)m, &self->mesh);
+    self->sphereRadius = Fpu::Sqrt(maxDist);
+    mesh = src->mesh;
+    mesh.vertCount = mesh.vertCount + extra;
+    CopyMeshTransformed(&mesh, (s32)m, &self->mesh);
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, (Mat4A*)m);
     CopyMeshTransformed(&self->mesh, (s32)m, &self->meshCopy);
     self->stateBits = 0;
@@ -2018,8 +2019,8 @@ struct TreeNode03;
 // set, or inside its plane tree.
 s32 IsPointInsideCollider(Collider* self, Vec4* p)
 {
-    if ((self->flags538 & ((u64)0x8000 << 25)) != 0) {
-        s32 inside = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*p), Vu0::Q(self->worldPos)))) < self->radius3CC;
+    if ((self->colliderFlags & ((u64)0x8000 << 25)) != 0) {
+        s32 inside = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*p), Vu0::Q(self->worldPos)))) < self->sphereRadius;
         if (inside) {
             return 1;
         }
@@ -2032,12 +2033,12 @@ s32 IsPointInsideCollider(Collider* self, Vec4* p)
 
 void SetColliderFlagBit52(Collider* self, u32 flag)
 {
-    self->flags538 = (self->flags538 & 0xFFEFFFFFFFFFFFFFULL) | ((u64)(flag & 1) << 52);
+    self->colliderFlags = (self->colliderFlags & 0xFFEFFFFFFFFFFFFFULL) | ((u64)(flag & 1) << 52);
 }
 
 void GetColliderFlagBit52(Collider* self, u32* out)
 {
-    u32 bit = (u32)(self->flags538 >> 52) & 1;
+    u32 bit = (u32)(self->colliderFlags >> 52) & 1;
     *out = bit;
 }
 
@@ -2066,7 +2067,7 @@ struct ImpulseRow {
 // For one end of a contact, fills the rows (indexed by part) with the change of velocity and spin
 // the unit impulse along the contact makes on that part and each of its ancestors, up to a rigid
 // one, honouring each part's anchor constraints.
-void ComputeColliderImpulseResponse(void* self, s32 a1, BodyContact* c, s32 idx, ContactEnd03* hit, ImpulseRow* rows)
+void ComputeColliderImpulseResponse(void* self, s32 mode, BodyContact* c, s32 idx, ContactEnd03* hit, ImpulseRow* rows)
 {
     Vec4 dir;
     Vec4 v;
@@ -2080,8 +2081,8 @@ void ComputeColliderImpulseResponse(void* self, s32 a1, BodyContact* c, s32 idx,
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(hit->point), Vu0::Q(v));
     }
     for (Collider* b = c->end[idx].part; b != 0; b = (Collider*)b->parent) {
-        if (b->flags538 & (1ULL << 54)) {
-            if (b->flags538 & (1ULL << 56)) {
+        if (b->colliderFlags & (1ULL << 54)) {
+            if (b->colliderFlags & (1ULL << 56)) {
                 break;
             }
             continue;
@@ -2114,14 +2115,14 @@ void AddParentVelocityToChildRows(void* unusedA, void* unusedB, s32 n, Collider*
         ImpulseRow* mine = &rows[o->index];
         ImpulseRow* par = &rows[parent->index];
         ComputeColliderPointVelocity(parent, &o->worldPos, par, &vel);
-        if (o->flags538 & (1ULL << 54)) {
+        if (o->colliderFlags & (1ULL << 54)) {
             Vu0::Q(mine->linear) = Vu0::Add(Vu0::Vec::Of(mine->linear), Vu0::Vec::Of(vel)).q;
             Vu0::Q(mine->angular) = Vu0::Add(Vu0::Vec::Of(mine->angular), Vu0::Vec::Of(par->angular)).q;
             continue;
         }
         ConstrainVectorByParentAnchor(o, (VectorConstraint*)&o->linearAnchor, &vel, 0, &vel);
         ConstrainVectorByParentAnchor(o, (VectorConstraint*)&o->angularAnchor, &par->angular, 0, &ang);
-        if (o->mode470 != 3) {
+        if (o->angularAnchorMode != 3) {
             s32 still = __builtin_fabsf(Vu0::ToFloatMoved(Vu0::Vec::Of(o->offset))) < 0.0001f
                 && __builtin_fabsf(Vu0::ToFloatY(Vu0::Vec::Of(o->offset))) < 0.0001f
                 && __builtin_fabsf(Vu0::ToFloatZ(Vu0::Vec::Of(o->offset))) < 0.0001f;
@@ -2355,14 +2356,14 @@ s32 CollectGroupItems(s32 count, Collider** roots, s32 cap, BodyContact** out)
     Collider* root;
     for (i = 0; i < count; i++) {
         root = roots[i];
-        root->flags538 |= ((u64)1 << 58);
-        for (BodyContact* item = root->contacts4B4; item; item = item->next) {
+        root->colliderFlags |= ((u64)1 << 58);
+        for (BodyContact* item = root->extraContacts; item; item = item->next) {
             if (n >= cap) goto done;
             out[n++] = item;
         }
         BodyContactTable* gh = root->contacts;
         for (ContactRow03* g = gh->head; g; g = g->next) {
-            if (g->other->flags538 & ((u64)1 << 58)) continue;
+            if (g->other->colliderFlags & ((u64)1 << 58)) continue;
             for (BodyContact* item = g->head; item; item = item->next) {
                 if (n >= cap) goto done;
                 out[n++] = item;
@@ -2378,7 +2379,7 @@ done:
                 root = *r;
                 i--;
                 r++;
-                root->flags538 &= ~((u64)1 << 58);
+                root->colliderFlags &= ~((u64)1 << 58);
             } while (i != 0);
         }
     }
@@ -2392,22 +2393,22 @@ void CollectConnectedColliders(Collider* self, s32* outQueued, Collider** queue,
     s32 nq = 1;
     s32 nl = 0;
     queue[0] = self;
-    self->flags538 |= (u64)1 << 57;
+    self->colliderFlags |= (u64)1 << 57;
     s32 qi;
     for (qi = 0; qi < nq; qi++) {
         Collider* x = queue[qi];
         ContactRow03* node = x->contacts->head;
         while (node != 0) {
             Collider* y = node->other;
-            if ((y->flags538 & ((u64)1 << 57)) == 0 && node->head != 0) {
-                if (y->flags538 & ((u64)1 << 55)) {
+            if ((y->colliderFlags & ((u64)1 << 57)) == 0 && node->head != 0) {
+                if (y->colliderFlags & ((u64)1 << 55)) {
                     list[nl] = y;
                     nl++;
                 } else {
                     queue[nq] = y;
                     nq++;
                 }
-                y->flags538 |= (u64)1 << 57;
+                y->colliderFlags |= (u64)1 << 57;
             }
             node = node->next;
         }
@@ -2418,7 +2419,7 @@ void CollectConnectedColliders(Collider* self, s32* outQueued, Collider** queue,
         do {
             Collider* z = *p;
             p++;
-            z->flags538 &= ~((u64)1 << 57);
+            z->colliderFlags &= ~((u64)1 << 57);
         } while (--qi != 0);
     }
     *outQueued = nq;
@@ -2427,34 +2428,34 @@ void CollectConnectedColliders(Collider* self, s32* outQueued, Collider** queue,
 
 // Mode 1 makes the collider look rigid for a solve (anchor modes forced to 3, flags 54 and 55
 // set), saving the old values; mode 0 restores them.
-void SetColliderForcedState(Collider* obj, s32 mode)
+void SetColliderForcedState(Collider* self, s32 mode)
 {
     if (mode) {
-        u64 f = obj->flags538;
-        u64 sv = obj->savedC0;
+        u64 f = self->colliderFlags;
+        u64 sv = self->savedAnchorFlags;
         sv &= ~(u64)1;
         sv |= (f >> 54) & 1;
         sv &= ~(u64)2;
-        u64 b55 = (f >> 55) & 1;
+        u64 allFree = (f >> 55) & 1;
         f |= (u64)1 << 54;
-        s32 a = obj->mode450;
-        s32 b = obj->mode470;
+        s32 a = self->linearAnchorMode;
+        s32 b = self->angularAnchorMode;
         f |= (u64)1 << 55;
-        sv |= b55 << 1;
-        obj->save90 = a;
-        obj->save94 = b;
-        obj->savedC0 = sv;
-        obj->mode450 = 3;
-        obj->mode470 = 3;
-        obj->flags538 = f;
+        sv |= allFree << 1;
+        self->savedLinearAnchorMode = a;
+        self->savedAngularAnchorMode = b;
+        self->savedAnchorFlags = sv;
+        self->linearAnchorMode = 3;
+        self->angularAnchorMode = 3;
+        self->colliderFlags = f;
     } else {
-        u64 bit0 = (s32)obj->savedC0 & 1;
-        u64 bit1 = (u64)((s32)(obj->savedC0 >> 1) & 1);
-        s32 a = obj->save90;
-        s32 b = obj->save94;
-        obj->mode450 = a;
-        obj->mode470 = b;
-        obj->flags538 = ((obj->flags538 & ~((u64)1 << 54)) | (bit0 << 54)) & ~((u64)1 << 55) | (bit1 << 55);
+        u64 bit0 = (s32)self->savedAnchorFlags & 1;
+        u64 bit1 = (u64)((s32)(self->savedAnchorFlags >> 1) & 1);
+        s32 a = self->savedLinearAnchorMode;
+        s32 b = self->savedAngularAnchorMode;
+        self->linearAnchorMode = a;
+        self->angularAnchorMode = b;
+        self->colliderFlags = ((self->colliderFlags & ~((u64)1 << 54)) | (bit0 << 54)) & ~((u64)1 << 55) | (bit1 << 55);
     }
 }
 
@@ -2462,7 +2463,7 @@ void SetColliderForcedState(Collider* obj, s32 mode)
 // counting sort, stable, in place.
 void SortCollidersByContactCount(s32 n, Collider** objs)
 {
-    s32 local[5];
+    s32 starts[5];
     Collider** sorted;
     s32* counts;
     s32 i;
@@ -2474,13 +2475,13 @@ void SortCollidersByContactCount(s32 n, Collider** objs)
     sorted = (Collider**)AllocateBackMemory(n * 4);
     counts = (s32*)AllocateBackMemory(n * 4);
     FillMemory(counts, 0, n * 4);
-    FillMemory(local, 0, 20);
+    FillMemory(starts, 0, 20);
     for (i = 0; i < n; i++) {
         Collider* o = objs[i];
         u32 cnt = 0;
         ContactRow03* p = o->contacts->head;
         while (p != 0) {
-            if (p->head != 0 && (o->flags538 & 0x0080000000000000ULL) != 0) {
+            if (p->head != 0 && (o->colliderFlags & 0x0080000000000000ULL) != 0) {
                 cnt++;
                 if (cnt >= 4) {
                     break;
@@ -2490,19 +2491,19 @@ void SortCollidersByContactCount(s32 n, Collider** objs)
         }
         counts[i] = cnt;
         if (cnt < 4) {
-            local[cnt + 1]++;
+            starts[cnt + 1]++;
         }
     }
     i = 1;
     do {
-        local[i] += local[i - 1];
+        starts[i] += starts[i - 1];
         i++;
     } while ((u32)i < 5);
     for (i = 0; i < n; i++) {
         s32 cnt = counts[i];
-        s32 idx = local[cnt];
+        s32 idx = starts[cnt];
         sorted[idx] = objs[i];
-        local[cnt] = idx + 1;
+        starts[cnt] = idx + 1;
     }
     CopyMemory(objs, sorted, n * 4);
     PopBackMemoryMark();
@@ -2511,36 +2512,36 @@ void SortCollidersByContactCount(s32 n, Collider** objs)
 // Solves one connected group. When it has fewer than 64 contacts (or fewer than 2 bodies) it is
 // solved directly; otherwise the group is sorted, split in halves, the second half solved with
 // the first marked and then the first with the second forced rigid.
-void ProcessColliderGroup(World* ctx, s32 n, Collider** arr, f32 f, s32 ex)
+void ProcessColliderGroup(World* world, s32 count, Collider** colliders, f32 dt, s32 flags)
 {
     BodyContact* buf[0x40];
     ListFrame it;
-    s32 v = CollectGroupItems(n, arr, 0x40, buf);
-    if (v < 0x40 || n < 2) {
-        SolveColliderGroupContacts(ctx, n, arr, v, buf, f, ex);
+    s32 v = CollectGroupItems(count, colliders, 0x40, buf);
+    if (v < 0x40 || count < 2) {
+        SolveColliderGroupContacts(world, count, colliders, v, buf, dt, flags);
         return;
     }
-    SortCollidersByContactCount(n, arr);
-    s32 half = n / 2;
+    SortCollidersByContactCount(count, colliders);
+    s32 half = count / 2;
     s32 i;
     u8* p;
     for (i = 0; i < half; i++) {
-        arr[i]->flags538 |= 1ULL << 58;
+        colliders[i]->colliderFlags |= 1ULL << 58;
     }
-    ProcessColliderGroup(ctx, n - half, arr + half, f, ex);
+    ProcessColliderGroup(world, count - half, colliders + half, dt, flags);
     for (i = 0; i < half; i++) {
-        arr[i]->flags538 &= ~(1ULL << 58);
+        colliders[i]->colliderFlags &= ~(1ULL << 58);
     }
-    for (i = half; i < n; i++) {
-        ListWalkSteps::Begin(&it, &arr[i]->parts);
+    for (i = half; i < count; i++) {
+        ListWalkSteps::Begin(&it, &colliders[i]->parts);
         for (p = ListWalkSteps::Next(&it); p; p = ListWalkSteps::Next(&it)) {
             SetColliderForcedState((Collider*)p, 1);
         }
         ListWalkSteps::End(&it);
     }
-    ProcessColliderGroup(ctx, half, arr, f, ex);
-    for (i = half; i < n; i++) {
-        ListWalkSteps::Begin(&it, &arr[i]->parts);
+    ProcessColliderGroup(world, half, colliders, dt, flags);
+    for (i = half; i < count; i++) {
+        ListWalkSteps::Begin(&it, &colliders[i]->parts);
         for (p = ListWalkSteps::Next(&it); p; p = ListWalkSteps::Next(&it)) {
             SetColliderForcedState((Collider*)p, 0);
         }
@@ -2551,20 +2552,20 @@ void ProcessColliderGroup(World* ctx, s32 n, Collider** arr, f32 f, s32 ex)
 // Per frame, for each group of connected colliders in the world: when flags has bit 0, steps
 // (slot 27) the colliders that have not settled, then solves the group (ProcessColliderGroup) and
 // clears the retry count of those not at rest.
-void ProcessColliderGroups(World* self, s32 flags, f32 f)
+void ProcessColliderGroups(World* self, s32 flags, f32 dt)
 {
     ListFrame fr;
-    ConnectedCounts c;
-    Collider** arr1;
-    Collider** arr2;
+    ConnectedCounts counts;
+    Collider** queue;
+    Collider** flagged;
     s32 j;
     s32 i;
     Collider* s;
     PushBackMemoryMark();
-    arr1 = (Collider**)AllocateBackMemory(self->bodyCount * 4);
-    c.n1 = 0;
-    arr2 = (Collider**)AllocateBackMemory(self->bodyCount * 4);
-    c.n2 = 0;
+    queue = (Collider**)AllocateBackMemory(self->bodyCount * 4);
+    counts.queuedCount = 0;
+    flagged = (Collider**)AllocateBackMemory(self->bodyCount * 4);
+    counts.flaggedCount = 0;
     SyncDataCache(0);
     if (flags & 1) {
         s32 e = (s32)&self->pendingStarts;
@@ -2580,7 +2581,7 @@ void ProcessColliderGroups(World* self, s32 flags, f32 f)
         s32 p = h;
         while (p != 0) {
             Collider* node = (Collider*)p;
-            if (!(node->desc->flags & 2) || (node->flags538 & (1ULL << 55))) {
+            if (!(node->desc->flags & 2) || (node->colliderFlags & (1ULL << 55))) {
                 if (node->tries < 2) {
                     ((ColliderStepFn)node->desc->move)(node, 0, g_gameClock.dt);
                 }
@@ -2591,33 +2592,33 @@ void ProcessColliderGroups(World* self, s32 flags, f32 f)
         }
         g_activeListFrames = fr.prev;
     }
-    for (s = (Collider*)self->updatedObjects.head; s != 0; s = (Collider*)s->link414.next) {
-        if (s->flags538 & (1ULL << 57)) continue;
-        if (s->flags538 & (1ULL << 55)) continue;
-        CollectConnectedColliders(s, &c.n1, arr1, &c.n2, arr2);
+    for (s = (Collider*)self->updatedObjects.head; s != 0; s = (Collider*)s->updatedLink.next) {
+        if (s->colliderFlags & (1ULL << 57)) continue;
+        if (s->colliderFlags & (1ULL << 55)) continue;
+        CollectConnectedColliders(s, &counts.queuedCount, queue, &counts.flaggedCount, flagged);
         if (flags & 1) {
-            for (i = 0; i < c.n1; i++) {
-                if (arr1[i]->tries < 2) break;
+            for (i = 0; i < counts.queuedCount; i++) {
+                if (queue[i]->tries < 2) break;
             }
-            if (i >= c.n1) {
-                for (j = 0; j < c.n2; j++) {
-                    if (arr2[j]->tries < 2) break;
+            if (i >= counts.queuedCount) {
+                for (j = 0; j < counts.flaggedCount; j++) {
+                    if (flagged[j]->tries < 2) break;
                 }
-                if (j >= c.n2) continue;
+                if (j >= counts.flaggedCount) continue;
             }
-            for (i = 0; i < c.n1; i++) {
-                ((ColliderStepFn)arr1[i]->desc->move)(arr1[i], 0, g_gameClock.dt);
+            for (i = 0; i < counts.queuedCount; i++) {
+                ((ColliderStepFn)queue[i]->desc->move)(queue[i], 0, g_gameClock.dt);
             }
         }
-        ProcessColliderGroup(self, c.n1, arr1, f, flags);
-        for (i = 0; i < c.n1; i++) {
-            if (!IsObjectTreeAtRest((UpdatedObject*)arr1[i])) {
-                ClearRootTries(arr1[i]);
+        ProcessColliderGroup(self, counts.queuedCount, queue, dt, flags);
+        for (i = 0; i < counts.queuedCount; i++) {
+            if (!IsObjectTreeAtRest((UpdatedObject*)queue[i])) {
+                ClearRootTries(queue[i]);
             }
         }
     }
-    for (s = (Collider*)self->bodies.head; s != 0; s = (Collider*)s->link2D0.next) {
-        s->flags538 &= ~(1ULL << 57);
+    for (s = (Collider*)self->bodies.head; s != 0; s = (Collider*)s->bodyLink.next) {
+        s->colliderFlags &= ~(1ULL << 57);
     }
     PopBackMemoryMark();
 }
@@ -2660,8 +2661,8 @@ void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn cmp)
         if (end < c) continue;
         for (;;) {
             if (c < end) {
-                s32 s0 = c + 1;
-                if (cmp(base + c * size, base + s0 * size) < 0) c = s0;
+                s32 right = c + 1;
+                if (cmp(base + c * size, base + right * size) < 0) c = right;
             }
             if (cmp(base + i * size, base + c * size) < 0) {
                 SwapSortRecords(base, size, i, c);

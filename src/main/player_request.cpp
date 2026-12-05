@@ -83,7 +83,7 @@ struct BlendSlotObject {
 
 struct BlendAnimation;
 struct Collider;
-struct PlayerBlendCurve { u8 pad00[0x10]; void* f10; };
+struct PlayerBlendCurve { u8 pad00[0x10]; void* sequence; };
 
 // Builds the combined animation blend of the six items (a 3 by 2 grid, see
 // FillOuterProductTable): for each item it reads the animation's motion over its duration (a
@@ -91,8 +91,8 @@ struct PlayerBlendCurve { u8 pad00[0x10]; void* f10; };
 // fields of its entries and sets the item weights. Gives the blend in *out.
 void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAnimationView** out)
 {
-    Vec4 a0;
-    Vec4 a10;
+    Vec4 startPos;
+    Vec4 endPos;
     BlendAnimationView* blend;
     s32 i;
 
@@ -104,48 +104,48 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
     ComputeWrappedDeltas(0x50, 6, (u8*)items, 0x30, 2, g_playerBlendDeltaIdsA);
     ComputeWrappedDeltas(0x50, 6, (u8*)items, 0x40, 2, g_playerBlendDeltaIdsB);
     for (i = 0; i < 6; i++) {
-        PlayerBlendItem* it = &items[i];
-        BlendSlotObject* o = it->anim;
-        if (o != 0) {
+        PlayerBlendItem* item = &items[i];
+        BlendSlotObject* slotObject = item->anim;
+        if (slotObject != 0) {
             f32 one = 1.0f;
-            SlotMover* m = o->holder->mover;
-            (*m->vtbl)((PoseSource*)m, self, 0.0f, one, 0, &a0, 0);
-            m = o->holder->mover;
-            (*m->vtbl)((PoseSource*)m, self, o->duration, one, 0, &a10, 0);
-            *(Vu0::Vec*)&it->velocity = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(a0), Vu0::Vec::Of(a10)), Vu0::Vec::ScalarAt(o->duration));
-            Vec4 a20;
-            m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)it->anim, (BaseObject*)self->linkPartA)->mover;
-            (*m->vtbl)((PoseSource*)m, self->linkPartA, it->timeAtFirstKey, one, 0, &a20, 0);
-            Vec4 a30;
-            m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)it->anim, (BaseObject*)self->linkPartB)->mover;
-            (*m->vtbl)((PoseSource*)m, self->linkPartB, it->timeAtSecondKey, one, 0, &a30, 0);
-            Vu0::Vec h = Vu0::Vec::Scalar(0.5f);
-            *(Vu0::Vec*)&it->keyMidpoint = Vu0::MulXSum(Vu0::Vec::Of(a20), h, Vu0::Vec::Of(a30), h);
+            SlotMover* mover = slotObject->holder->mover;
+            (*mover->vtbl)((PoseSource*)mover, self, 0.0f, one, 0, &startPos, 0);
+            mover = slotObject->holder->mover;
+            (*mover->vtbl)((PoseSource*)mover, self, slotObject->duration, one, 0, &endPos, 0);
+            *(Vu0::Vec*)&item->velocity = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(startPos), Vu0::Vec::Of(endPos)), Vu0::Vec::ScalarAt(slotObject->duration));
+            Vec4 firstKeyPos;
+            mover = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)item->anim, (BaseObject*)self->linkPartA)->mover;
+            (*mover->vtbl)((PoseSource*)mover, self->linkPartA, item->timeAtFirstKey, one, 0, &firstKeyPos, 0);
+            Vec4 secondKeyPos;
+            mover = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)item->anim, (BaseObject*)self->linkPartB)->mover;
+            (*mover->vtbl)((PoseSource*)mover, self->linkPartB, item->timeAtSecondKey, one, 0, &secondKeyPos, 0);
+            Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
+            *(Vu0::Vec*)&item->keyMidpoint = Vu0::MulXSum(Vu0::Vec::Of(firstKeyPos), half, Vu0::Vec::Of(secondKeyPos), half);
         }
     }
     BuildCombinedBlendAnimation((TurningCollider*)self, 0x50, 6, (u8*)items, 2, D_00274FB8, D_00274FB0, (BlendAnimation**)&blend);
     for (s32 j = 0; j < blend->sourceCount; j++) {
-        BlendSourceEntry* e = (BlendSourceEntry*)(blend->sourceTable + j * 0x1C);
-        s32 k = e->key;
-        if (k >= 0x37) {
-            if (k < 0x3A) {
+        BlendSourceEntry* entry = (BlendSourceEntry*)(blend->sourceTable + j * 0x1C);
+        s32 key = entry->key;
+        if (key >= 0x37) {
+            if (key < 0x3A) {
                 continue;
             }
-            if (k < 0x3D) {
-                if (e->mover != 0) {
-                    ((PlayerBlendCurve*)e->mover)->f10 = blend->sequences + 1;
+            if (key < 0x3D) {
+                if (entry->mover != 0) {
+                    ((PlayerBlendCurve*)entry->mover)->sequence = blend->sequences + 1;
                 }
-                if (e->sub != 0) {
-                    ((PlayerBlendCurve*)e->sub)->f10 = blend->sequences + 1;
+                if (entry->sub != 0) {
+                    ((PlayerBlendCurve*)entry->sub)->sequence = blend->sequences + 1;
                 }
                 continue;
             }
         }
-        if (e->mover != 0) {
-            ((PlayerBlendCurve*)e->mover)->f10 = 0;
+        if (entry->mover != 0) {
+            ((PlayerBlendCurve*)entry->mover)->sequence = 0;
         }
-        if (e->sub != 0) {
-            ((PlayerBlendCurve*)e->sub)->f10 = 0;
+        if (entry->sub != 0) {
+            ((PlayerBlendCurve*)entry->sub)->sequence = 0;
         }
     }
     SetBlendItemWeights(blend, 0x50, 6, items);
@@ -158,13 +158,13 @@ void CreateSixEntryBlend(TurningCollider* self, PlayerBlendItem* items, BlendAni
 // key span divided by scale[1].
 void SumBlendEntryVectors(s32 n, PlayerBlendItem* items, f32* scale, Vec4* out)
 {
-    Vec4 k;
+    Vec4 splat;
     Vu0::Q(*out) = Vu0::Zero();
     if (n > 0) {
         do {
-            f32 t = items->weight * (items->firstKeySpan / scale[1]);
-            Vu0::Q(k) = Vu0::FromFloat(t);
-            Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*out), Vu0::Q(items->velocity), Vu0::Q(k));
+            f32 weight = items->weight * (items->firstKeySpan / scale[1]);
+            Vu0::Q(splat) = Vu0::FromFloat(weight);
+            Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*out), Vu0::Q(items->velocity), Vu0::Q(splat));
             items++;
         } while (--n);
     }
@@ -175,17 +175,17 @@ ASM_FUNC(func_001D3A38);
 // and the fraction of the way to the nearest hit in *ratio (1.0 when it hits nothing).
 s32 FindObjectAlongSegment(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio)
 {
-    Vec4 a;
-    Vec4 b;
+    Vec4 start;
+    Vec4 end;
     ColliderSpan hit;
     s32 count;
     Collider** list;
-    a = *from;
-    b = *to;
+    start = *from;
+    end = *to;
     PushBackMemoryMark();
-    GatherCollidersInBox(self->world, (Collider*)self, &a, &b, 0, 0, &count, &list);
-    Collider* found = FindNearestSpanObject(0, &a, &b, count, list, &hit);
-    *ratio = found != 0 ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(a)))) / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)))) : 1.0f;
+    GatherCollidersInBox(self->world, (Collider*)self, &start, &end, 0, 0, &count, &list);
+    Collider* found = FindNearestSpanObject(0, &start, &end, count, list, &hit);
+    *ratio = found != 0 ? Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(hit.q[0]), Vu0::Q(start)))) / Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(start), Vu0::Q(end)))) : 1.0f;
     PopBackMemoryMark();
     return found != 0;
 }
@@ -217,16 +217,16 @@ s32 FillOuterProductTable(s32 stride, s32 n, s32 m, char* out, ...)
         sum += cols[j];
     }
     cols[0] = 1.0f - sum;
-    char* p = out;
+    char* cell = out;
     changed = 0;
     for (i = 0; i < n; i++) {
         for (j = 0; j < m; j++) {
             sum = rows[i] * cols[j];
-            if (sum != *(f32*)p) {
-                *(f32*)p = sum;
+            if (sum != *(f32*)cell) {
+                *(f32*)cell = sum;
                 changed = 1;
             }
-            p += stride;
+            cell += stride;
         }
     }
     return changed;
@@ -234,16 +234,16 @@ s32 FillOuterProductTable(s32 stride, s32 n, s32 m, char* out, ...)
 
 extern "C" double ConvertFloatToDouble(f32 x);
 
-struct BlendSpan { f32 t; u8 pad4[8]; f32 len; };
-struct BlendSpans { u8 pad0[8]; BlendSpan* a; u8 padC[8]; BlendSpan* b; };
+struct BlendSpan { f32 time; u8 pad4[8]; f32 length; };
+struct BlendSpans { u8 pad0[8]; BlendSpan* first; u8 padC[8]; BlendSpan* second; };
 
-void InterpolateBlendEntryPosition(void* p, void* e, f32 a, f32 b, s32 i, s32 j, void* out);
+void InterpolateBlendEntryPosition(void* collider, void* items, f32 a, f32 b, s32 i, s32 j, void* out);
 
 // Per-frame weights for the six-entry blend: works out two blend factors from where the player
 // stands against the entries' positions and whether the segments between them hit a collider
 // (FindObjectAlongSegment), turns them into the weights of a 3 by 2 grid (FillOuterProductTable)
 // and, when any weight changed, sets them and the player's heading velocity.
-void UpdateSixEntryBlendWeights(TurningCollider* p, PlayerBlendItem* items, BlendAnimationView* g, void* a3)
+void UpdateSixEntryBlendWeights(TurningCollider* self, PlayerBlendItem* items, BlendAnimationView* blend, void* player)
 {
     f32 t;
     f32 lo;
@@ -257,10 +257,10 @@ void UpdateSixEntryBlendWeights(TurningCollider* p, PlayerBlendItem* items, Blen
     } else {
         f32 zero = 0.0f;
         f32 one = 1.0f;
-        f32 d0 = p->headingVelocity.x - items[0].velocity.x;
-        f32 d1 = p->headingVelocity.x - items[1].velocity.x;
-        f32 n = items[0].firstKeySpan * d0;
-        t = n / (n - items[1].firstKeySpan * d1);
+        f32 firstGap = self->headingVelocity.x - items[0].velocity.x;
+        f32 secondGap = self->headingVelocity.x - items[1].velocity.x;
+        f32 firstSpan = items[0].firstKeySpan * firstGap;
+        t = firstSpan / (firstSpan - items[1].firstKeySpan * secondGap);
         if (t < zero) {
             t = zero;
         } else if (one < t) {
@@ -271,28 +271,28 @@ void UpdateSixEntryBlendWeights(TurningCollider* p, PlayerBlendItem* items, Blen
         lo = 0.0f;
         hi = lo;
     } else {
-        BlendSpans* sp = (BlendSpans*)g->sequences;
-        f32 now = ((AnimationPlayer*)a3)->time;
-        f32 x = sp->a->t - now;
-        if (x <= 0.0f) {
-            x += g->blendedDuration;
+        BlendSpans* spans = (BlendSpans*)blend->sequences;
+        f32 now = ((AnimationPlayer*)player)->time;
+        f32 untilFirst = spans->first->time - now;
+        if (untilFirst <= 0.0f) {
+            untilFirst += blend->blendedDuration;
         }
-        f32 q = x / sp->a->len;
-        f32 y = sp->b->t - now;
-        if (y <= 0.0f) {
-            y += g->blendedDuration;
+        f32 firstFraction = untilFirst / spans->first->length;
+        f32 untilSecond = spans->second->time - now;
+        if (untilSecond <= 0.0f) {
+            untilSecond += blend->blendedDuration;
         }
-        f32 r = y / sp->a->len;
-        hi = q;
-        lo = (r <? q);
-        InterpolateBlendEntryPosition(p, items, lo, t, 2, 3, &va);
-        InterpolateBlendEntryPosition(p, items, lo, t, 0, 1, &vb);
-        if (FindObjectAlongSegment(p, &va, &vb, (f32*)&vc)) {
+        f32 secondFraction = untilSecond / spans->first->length;
+        hi = firstFraction;
+        lo = (secondFraction <? firstFraction);
+        InterpolateBlendEntryPosition(self, items, lo, t, 2, 3, &va);
+        InterpolateBlendEntryPosition(self, items, lo, t, 0, 1, &vb);
+        if (FindObjectAlongSegment(self, &va, &vb, (f32*)&vc)) {
             lo = 0.0f;
             hi = 1.0f - vc.x;
         } else if (items[4].anim != 0) {
-            InterpolateBlendEntryPosition(p, items, lo, t, 4, 5, &vd);
-            if (FindObjectAlongSegment(p, &vb, &vd, (f32*)&vc)) {
+            InterpolateBlendEntryPosition(self, items, lo, t, 4, 5, &vd);
+            if (FindObjectAlongSegment(self, &vb, &vd, (f32*)&vc)) {
                 lo = vc.x;
                 hi = 0.0f;
             } else {
@@ -308,8 +308,8 @@ void UpdateSixEntryBlendWeights(TurningCollider* p, PlayerBlendItem* items, Blen
     double lv = ConvertFloatToDouble(lo);
     double tv = ConvertFloatToDouble(t);
     if (FillOuterProductTable(0x50, 3, 2, (char*)items, hv, lv, tv)) {
-        SetBlendItemWeights(g, 0x50, 6, items);
-        SumBlendEntryVectors(6, items, (f32*)g->sequences->p8, &p->headingVelocity);
+        SetBlendItemWeights(blend, 0x50, 6, items);
+        SumBlendEntryVectors(6, items, (f32*)blend->sequences->p8, &self->headingVelocity);
     }
 }
 
@@ -340,80 +340,80 @@ void SetPlayerBlendWeights(f32 heading, f32 amount, TurningCollider* self, Playe
 
 // Builds the combined animation blend of the eight entries: for each it works out the entry's
 // velocity vector (from the animation's motion over its duration or from the key object) and then
-// sets the weights, with slot 6 starting at 1.0. Gives the blend in *gr.
-void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimationView** gr)
+// sets the weights, with slot 6 starting at 1.0. Gives the blend in *out.
+void CreateEightEntryBlend(TurningCollider* self, BlendSlot* slots, BlendAnimationView** out)
 {
     Vec4 here;
     Vec4 there;
     Vec4 delta;
-    Vec4 k;
+    Vec4 scale;
     s32 i;
     slots[6].weight = 1.0f;
     for (i = 0; i < 8; i++) {
-        BlendSlot* e = &slots[i];
-        BlendSlotObject* o = e->anim;
-        if (o->holder && o->holder->mover) {
-            SlotMover* m = o->holder->mover;
-            (*m->vtbl)((PoseSource*)m, self, 0.0f, 1.0f, 0, &here, 0);
-            m = o->holder->mover;
-            (*m->vtbl)((PoseSource*)m, self, o->duration, 1.0f, 0, &there, 0);
+        BlendSlot* slot = &slots[i];
+        BlendSlotObject* slotObject = slot->anim;
+        if (slotObject->holder && slotObject->holder->mover) {
+            SlotMover* mover = slotObject->holder->mover;
+            (*mover->vtbl)((PoseSource*)mover, self, 0.0f, 1.0f, 0, &here, 0);
+            mover = slotObject->holder->mover;
+            (*mover->vtbl)((PoseSource*)mover, self, slotObject->duration, 1.0f, 0, &there, 0);
             Vu0::Q(delta) = Vu0::Sub(Vu0::Q(there), Vu0::Q(here));
-            Vu0::Q(k) = Vu0::FromFloat(-1.0f / o->duration);
-            Vu0::Q(e->velocity) = Vu0::MulX(Vu0::Q(delta), Vu0::Q(k));
+            Vu0::Q(scale) = Vu0::FromFloat(-1.0f / slotObject->duration);
+            Vu0::Q(slot->velocity) = Vu0::MulX(Vu0::Q(delta), Vu0::Q(scale));
         } else {
             switch (i) {
             case 0:
             case 2:
             case 4:
             case 6: {
-                SlotMover* m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)e->anim, (BaseObject*)self->linkPartA)->mover;
-                (*m->vtbl)((PoseSource*)m, self->linkPartA, 0.0f, 1.0f, 0, 0, &e->velocity);
+                SlotMover* mover = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)slot->anim, (BaseObject*)self->linkPartA)->mover;
+                (*mover->vtbl)((PoseSource*)mover, self->linkPartA, 0.0f, 1.0f, 0, 0, &slot->velocity);
                 break;
             }
             case 1:
             case 3:
             case 5:
             case 7: {
-                SlotMover* m = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)e->anim, (BaseObject*)self->linkPartB)->mover;
-                (*m->vtbl)((PoseSource*)m, self->linkPartB, 0.0f, 1.0f, 0, 0, &e->velocity);
+                SlotMover* mover = (SlotMover*)FindEntryByObjectId((BlendAnimationView*)slot->anim, (BaseObject*)self->linkPartB)->mover;
+                (*mover->vtbl)((PoseSource*)mover, self->linkPartB, 0.0f, 1.0f, 0, 0, &slot->velocity);
                 break;
             }
             }
         }
     }
-    BuildCombinedBlendAnimation(self, 0x20, 8, (u8*)slots, 0, 0, 0, (BlendAnimation**)gr);
-    SetBlendItemWeights(*gr, 0x20, 8, slots);
+    BuildCombinedBlendAnimation(self, 0x20, 8, (u8*)slots, 0, 0, 0, (BlendAnimation**)out);
+    SetBlendItemWeights(*out, 0x20, 8, slots);
 }
-// The three weights of the slots base[0], base[2] and base[4] that follow self->v640: each is
-// the part of v640 along the slot's vector over the squared length, scaled by `scale` and at
+// The three weights of the slots slots[half], slots[half + 2] and slots[half + 4] that follow
+// self->headingVelocity: each is its part along the slot's vector over the squared length, scaled by `scale` and at
 // least zero. They are made to add up to at most one; what is left goes to base[6].
-static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 o, f32 scale)
+static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 half, f32 scale)
 {
     f32 zero;
-    u128 v = Vu0::Q(slots[o + 0].velocity);
+    u128 v = Vu0::Q(slots[half + 0].velocity);
     f32 length = scale * Vu0::ToFloatMoved(Vu0::Dot(v, v));
     f32 along = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(self->headingVelocity), v));
     f32 first = along / length;
     zero = 0.0f;
-    u128 v2 = Vu0::Q(slots[o + 2].velocity);
+    u128 v2 = Vu0::Q(slots[half + 2].velocity);
     f32 length2 = scale * Vu0::ToFloatMoved(Vu0::Dot(v2, v2));
-    u128 v4 = Vu0::Q(slots[o + 4].velocity);
+    u128 v4 = Vu0::Q(slots[half + 4].velocity);
     f32 length4 = scale * Vu0::ToFloatMoved(Vu0::Dot(v4, v4));
     f32 w0 = first >? zero;
-    slots[o + 0].weight = w0;
+    slots[half + 0].weight = w0;
     f32 second = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), v2)) / length2;
     f32 w2 = second >? zero;
-    slots[o + 2].weight = w2;
-    f32 w4 = (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[o + 4].velocity))) / length4) >? zero;
-    slots[o + 4].weight = w4;
+    slots[half + 2].weight = w2;
+    f32 w4 = (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->headingVelocity), Vu0::Q(slots[half + 4].velocity))) / length4) >? zero;
+    slots[half + 4].weight = w4;
     f32 sum = w0 + w2 + w4;
     if (sum < 1.0f) {
-        slots[o + 6].weight = 1.0f - sum;
+        slots[half + 6].weight = 1.0f - sum;
     } else {
-        slots[o + 0].weight = w0 / sum;
-        slots[o + 2].weight = w2 / sum;
-        slots[o + 4].weight = w4 / sum;
-        slots[o + 6].weight = zero;
+        slots[half + 0].weight = w0 / sum;
+        slots[half + 2].weight = w2 / sum;
+        slots[half + 4].weight = w4 / sum;
+        slots[half + 6].weight = zero;
     }
 }
 
@@ -421,7 +421,7 @@ static inline void SetSlotWeights(Player* self, BlendSlot* slots, s32 o, f32 sca
 // heading velocity): picks the half (forward or back) from the sign of the velocity against the
 // first slot's direction, sets the weights for it, and sets the heading velocity to the blend of
 // the slots' vectors scaled by the animation's rate.
-void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimationView* gr)
+void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimationView* blend)
 {
     Vec4 acc;
     f32 scale = ((AnimationPlayer*)self->stateAnimPlayer)->speed;
@@ -445,13 +445,13 @@ void UpdateEightEntryBlendWeights(Player* self, BlendSlot* slots, BlendAnimation
         break;
     }
     Vu0::Q(acc) = Vu0::Zero();
-    BlendSlot* e = slots;
+    BlendSlot* slot = slots;
     for (i = 0; i < 8; i++) {
-        Vu0::Q(acc) = Vu0::MulAddX(Vu0::Q(acc), Vu0::Q(e->velocity), Vu0::ScalarAt(e->weight));
-        e++;
+        Vu0::Q(acc) = Vu0::MulAddX(Vu0::Q(acc), Vu0::Q(slot->velocity), Vu0::ScalarAt(slot->weight));
+        slot++;
     }
     Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(acc), Vu0::Scalar(scale));
-    SetBlendItemWeights(gr, 0x20, 8, slots);
+    SetBlendItemWeights(blend, 0x20, 8, slots);
 }
 static inline f32 MinF(f32 a, f32 b) { return b <? a; }
 static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
@@ -460,38 +460,38 @@ static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 // heading's length ahead, and right or left by its side (x), the set picked by the walk mode.
 void SetPlayerVelocityFromHeading(Player* self, const BlendSlot* slots, BlendAnimationView* blend, f32 heading, f32 speed)
 {
-    Vec4 h;
-    ComputePolarOffset((Vec3*)&h, heading - self->heading, speed, 0.0f);
-    f32 m;
-    if (10.0f < h.y) {
+    Vec4 local;
+    ComputePolarOffset((Vec3*)&local, heading - self->heading, speed, 0.0f);
+    f32 half;
+    if (10.0f < local.y) {
         if (self->eightWayHalf == 0) {
-            h.y = 0.0f;
-            m = 0.0f;
+            local.y = 0.0f;
+            half = 0.0f;
         } else {
-            m = 1.0f;
+            half = 1.0f;
         }
-    } else if (h.y < -10.0f) {
+    } else if (local.y < -10.0f) {
         if (self->eightWayHalf == 1) {
-            h.y = 0.0f;
-            m = 1.0f;
+            local.y = 0.0f;
+            half = 1.0f;
         } else {
-            m = 0.0f;
+            half = 0.0f;
         }
     } else if (self->eightWayHalf == -1) {
-        m = 0.0f;
+        half = 0.0f;
     } else {
-        m = (f32)self->eightWayHalf;
+        half = (f32)self->eightWayHalf;
     }
-    if (m == 1.0f) {
-        u128 s = Vu0::Scalar(h.y);
-        u128 t = Vu0::Scalar(MaxF(h.x, 0.0f));
-        u128 u = Vu0::Scalar(-MinF(h.x, 0.0f));
-        Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(slots[1].velocity), s, Vu0::Q(slots[3].velocity), t, Vu0::Q(slots[5].velocity), u);
+    if (half == 1.0f) {
+        u128 forward = Vu0::Scalar(local.y);
+        u128 right = Vu0::Scalar(MaxF(local.x, 0.0f));
+        u128 left = Vu0::Scalar(-MinF(local.x, 0.0f));
+        Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(slots[1].velocity), forward, Vu0::Q(slots[3].velocity), right, Vu0::Q(slots[5].velocity), left);
     } else {
-        u128 s = Vu0::Scalar(-h.y);
-        u128 t = Vu0::Scalar(MaxF(h.x, 0.0f));
-        u128 u = Vu0::Scalar(-MinF(h.x, 0.0f));
-        Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(slots[0].velocity), s, Vu0::Q(slots[2].velocity), t, Vu0::Q(slots[4].velocity), u);
+        u128 forward = Vu0::Scalar(-local.y);
+        u128 right = Vu0::Scalar(MaxF(local.x, 0.0f));
+        u128 left = Vu0::Scalar(-MinF(local.x, 0.0f));
+        Vu0::Q(self->headingVelocity) = Vu0::MulXSum3(Vu0::Q(slots[0].velocity), forward, Vu0::Q(slots[2].velocity), right, Vu0::Q(slots[4].velocity), left);
     }
     self->headingVelocity.z = 0.0f;
     Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::ScalarAt(((AnimationPlayer*)self->stateAnimPlayer)->speed));
@@ -504,8 +504,8 @@ void ResolvePlayerTableObjects(Player* self)
     self->ringCount = 7;
     self->ringAnchors = CopyToFrontMemory(0x54, g_playerObjectTable);
     for (s32 i = 0; i < self->ringCount; i++) {
-        PlayerTableEntry* it = (PlayerTableEntry*)self->ringAnchors + i;
-        it->object = FindFirstObjectById(self->world, 1, it->id, self);
+        PlayerTableEntry* entry = (PlayerTableEntry*)self->ringAnchors + i;
+        entry->object = FindFirstObjectById(self->world, 1, entry->id, self);
     }
 }
 
@@ -518,9 +518,9 @@ void StepPlayerHurt(Player* self)
     switch (self->subState) {
     case PLAYER_SUBSTATE_HURT_SHOCKED:
     case PLAYER_SUBSTATE_HURT_BURNED: {
-        Vec4 k;
-        Vu0::Q(k) = Vu0::FromFloat(-1.0f);
-        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(k));
+        Vec4 negate;
+        Vu0::Q(negate) = Vu0::FromFloat(-1.0f);
+        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(negate));
         AddColliderForce(self, &force);
         SteerColliderTowardPosition(self, 0, 0, (Vec4*)&g_zeroVector, g_requestSteerProfile, g_gameClock.dt);
         break;
@@ -528,9 +528,9 @@ void StepPlayerHurt(Player* self)
     case PLAYER_SUBSTATE_PIT_SURVIVE:
     case PLAYER_SUBSTATE_DEATH_PIT: {
         Vec4 aim;
-        Vec4 k;
-        Vu0::Q(k) = Vu0::FromFloat(-1.0f);
-        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(k));
+        Vec4 negate;
+        Vu0::Q(negate) = Vu0::FromFloat(-1.0f);
+        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(negate));
         AddColliderForce(self, &force);
         f32 zero = 0.0f;
         aim = g_zeroVector;
@@ -562,30 +562,30 @@ void UpdatePlayerHurt(Player* self)
 {
     switch (self->subState) {
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
-        f32 t = ArctangentOfRatio(self->velocity.y, self->velocity.x);
-        self->heading = ApproachAngleWithRamp(self->heading, t + 3.1415927f, g_gameClock.dt, g_requestTurnAwayRamp, 0);
+        f32 moving = ArctangentOfRatio(self->velocity.y, self->velocity.x);
+        self->heading = ApproachAngleWithRamp(self->heading, moving + 3.1415927f, g_gameClock.dt, g_requestTurnAwayRamp, 0);
         if (0.25f < g_gameClock.time - self->subStateStartTime && self->groundContact != 0) {
             RunPlayerCallback(self);
         }
         break;
     }
     case PLAYER_SUBSTATE_TOSSED_TO_SAFETY: {
-        if (((OwnerSnapshotAttachment*)self->selfPoseSource)->time18 < g_gameClock.time) {
+        if (((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time) {
             RunPlayerCallback(self);
-        } else if (self->touchedObject != 0 && ((OwnerSnapshotAttachment*)self->selfPoseSource)->time18 < g_gameClock.time + 0.25f &&
+        } else if (self->touchedObject != 0 && ((OwnerSnapshotAttachment*)self->selfPoseSource)->time < g_gameClock.time + 0.25f &&
                    (IsObjectOfKind((BaseObject*)self->touchedObject, 0x76) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x70) ||
                     IsObjectOfKind((BaseObject*)self->touchedObject, 0x71) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x81) ||
                     IsObjectOfKind((BaseObject*)self->touchedObject, 0x6F) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x7F))) {
             if (self->pendingCallback != 0) {
                 RunPlayerCallback(self);
             } else {
-                void* o = self->touchedObject;
+                void* touched = self->touchedObject;
                 SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-                s32 r = ChoosePlayerTargetByCost(self, (BaseObject*)o);
-                SetPlayerState(self, PLAYER_STATE_AIR, r);
+                s32 target = ChoosePlayerTargetByCost(self, (BaseObject*)touched);
+                SetPlayerState(self, PLAYER_STATE_AIR, target);
             }
         } else {
-            ComputeTargetArc(self, (TargetArcSource*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time18 - g_gameClock.time, 0, &((OwnerSnapshotAttachment*)self->selfPoseSource)->pos, 0);
+            ComputeTargetArc(self, (TargetArcSource*)&self->touchedObject, ((OwnerSnapshotAttachment*)self->selfPoseSource)->time - g_gameClock.time, 0, &((OwnerSnapshotAttachment*)self->selfPoseSource)->pos, 0);
         }
         break;
     }
@@ -602,13 +602,13 @@ void SetPlayerCallback(Player* self, void (*value)(Player* self))
 // the request state when the sub-state is one of 0x2D-0x31, else enters state 2 sub-state 2.
 void RunPlayerCallback(Player* self)
 {
-    s32 v = self->pendingFlags;
+    s32 flags = self->pendingFlags;
     void (*fn)(Player* self) = self->pendingCallback;
 
-    v &= -0x11;
+    flags &= -0x11;
     self->pendingCallback = 0;
 
-    self->pendingFlags = v;
+    self->pendingFlags = flags;
     if (fn != 0) {
         fn(self);
         return;
@@ -623,8 +623,8 @@ void RunPlayerCallback(Player* self)
 typedef void (*PlayerRequestFn)(void* data, Player* self);
 
 struct PlayingSound;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 // The player is hit (slot 76, a message of kind 0 to 6 from a guard or a hazard): refused when
 // IsPlayerImmuneToHit says so, or it only ends a context move of mode 2 [inference: the barrel];
@@ -638,27 +638,27 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
         return 0;
     }
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
-        HitRequest* tmp = msg;
-        TriggerScriptEvent(self->heldObject, 0x13, 1, &tmp);
+        HitRequest* held = msg;
+        TriggerScriptEvent(self->heldObject, 0x13, 1, &held);
         SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
         return 0;
     }
     self->lastHit = *msg;
     if (self->state != PLAYER_STATE_HURT && self->state != PLAYER_STATE_SCRIPTED && self->pulseActive == 0 && (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) == 0 &&
         IsPadSelectFlagHeld(self->world) == 0) {
-        s32 c;
+        s32 saved;
         switch (self->lastHit.kind) {
         case HIT_KIND_WATER:
-            c = GetUsableVaultRewards() & VAULT_REWARD_WATER_SAFETY;
+            saved = GetUsableVaultRewards() & VAULT_REWARD_WATER_SAFETY;
             break;
         case HIT_KIND_PIT:
-            c = GetUsableVaultRewards() & VAULT_REWARD_DEFY_GRAVITY;
+            saved = GetUsableVaultRewards() & VAULT_REWARD_DEFY_GRAVITY;
             break;
         default:
             self->hitCounted = 1;
             goto check;
         }
-        if (c == 0) {
+        if (saved == 0) {
             self->hitCounted = 1;
         }
     check:
@@ -757,8 +757,8 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* msg)
     return self->hitCounted;
 }
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 // The callback after a kind 0 request has run: when the player touched a target of one of six
 // kinds in state 0x2C, it finishes the switched collider and goes to the state for the chosen
@@ -772,9 +772,9 @@ void ContinueAfterPlayerKnockback(Player* self)
          IsObjectOfKind((BaseObject*)self->touchedObject, 0x7F) || IsObjectOfKind((BaseObject*)self->touchedObject, 0x76))) {
         if (HasLuckyCharm()) {
             FinishSwitchedCollider(self);
-            void* p = self->touchedObject;
+            void* touched = self->touchedObject;
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-            SetPlayerState(self, 2, ChoosePlayerTargetByCost(self, (BaseObject*)p));
+            SetPlayerState(self, 2, ChoosePlayerTargetByCost(self, (BaseObject*)touched));
         } else {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
         }
@@ -787,22 +787,22 @@ void ContinueAfterPlayerKnockback(Player* self)
         }
     }
     if (self->state == PLAYER_STATE_HURT) {
-        f32 t = self->velocity.z;
-        f32 x = g_requestLandingVolumeCurve[0] + t * (g_requestLandingVolumeCurve[1] + t * g_requestLandingVolumeCurve[2]);
+        f32 verticalSpeed = self->velocity.z;
+        f32 volume = g_requestLandingVolumeCurve[0] + verticalSpeed * (g_requestLandingVolumeCurve[1] + verticalSpeed * g_requestLandingVolumeCurve[2]);
         f32 lo = g_requestLandingVolumeRange[0];
         f32 hi = g_requestLandingVolumeRange[1];
-        if (x < lo) {
-            x = lo;
-        } else if (hi < x) {
-            x = hi;
+        if (volume < lo) {
+            volume = lo;
+        } else if (hi < volume) {
+            volume = hi;
         }
-        f32 z = 0.0f;
-        StartSoundEffect(0x49, 0, 0, 0, z, z, x, D_00275068[0], z, 0, 0);
+        f32 zero = 0.0f;
+        StartSoundEffect(0x49, 0, 0, 0, zero, zero, volume, D_00275068[0], zero, 0, 0);
     }
 }
 
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 // After a knockdown's knockback: plays sound 0xA6, puts the player down on the ground
 // (PLAYER_SUBSTATE_KNOCKED_DOWN) and sets RecoverPlayerOrDie as the callback for when that ends.
@@ -839,14 +839,14 @@ void RestorePlayerMotionAfterHold(Player* self)
 
 struct PlayerWorld;
 
-// Whether a hit of kind n cannot touch the player now: for kinds 3 and 5 (water, pit) by his state
+// Whether a hit of kind kind cannot touch the player now: for kinds 3 and 5 (water, pit) by his state
 // and sub-state, for the others while hurt or scripted, while invulnerable after a charm, under the
 // button flag or while the pad select is held.
-s32 IsPlayerImmuneToHit(Player* self, s32 n)
+s32 IsPlayerImmuneToHit(Player* self, s32 kind)
 {
-    s32 v;
-    s32 k;
-    if (n == HIT_KIND_WATER || n == HIT_KIND_PIT) {
+    s32 state;
+    s32 mode;
+    if (kind == HIT_KIND_WATER || kind == HIT_KIND_PIT) {
         switch (self->state) {
         case PLAYER_STATE_HURT:
             switch (self->subState) {
@@ -865,8 +865,8 @@ s32 IsPlayerImmuneToHit(Player* self, s32 n)
                 return 0;
             }
         case PLAYER_STATE_CONTEXT:
-            k = self->contextMode;
-            if (k != 3) { if (k != 6) return 1; }
+            mode = self->contextMode;
+            if (mode != 3) { if (mode != 6) return 1; }
             return 0;
         case PLAYER_STATE_AIR:
             if (self->subState < PLAYER_SUBSTATE_CONTEXT_IDLE) {
@@ -874,13 +874,13 @@ s32 IsPlayerImmuneToHit(Player* self, s32 n)
             }
         case PLAYER_STATE_WALK_EIGHT_WAY:
         default: {
-            s32 r = 0;
+            s32 result = 0;
             if (self->state == PLAYER_STATE_SCRIPTED) goto set;
             if (IsPadSelectFlagHeld((World*)self->world) != 0) {
 set:
-                r = 1;
+                result = 1;
             }
-            return r;
+            return result;
         }
         case PLAYER_STATE_SWING:
         case PLAYER_STATE_CLIMB:
@@ -888,9 +888,9 @@ set:
             goto one;
         }
     }
-    v = self->state;
-    if (v == 4) goto one;
-    if (v == 11) goto one;
+    state = self->state;
+    if (state == 4) goto one;
+    if (state == 11) goto one;
     if (self->pulseActive != 0) goto one;
     if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) != 0) goto one;
     if (IsPadSelectFlagHeld((World*)self->world) != 0) goto one;
@@ -955,9 +955,9 @@ void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, 
             Camera* cam = g_camera;
             base = Vu0::Vec::Of(anchor->obj->worldPos);
             Vu0::Vec sx = Vu0::Vec::Scalar(off->x * s);
-            Vu0::Vec ax = Vu0::Vec::Of(cam->rot80.r[1]);
+            Vu0::Vec ax = Vu0::Vec::Of(cam->rotationMatrix.r[1]);
             Vu0::Vec sy = Vu0::Vec::Scalar(off->y * s);
-            Vu0::Vec ay = Vu0::Vec::Of(cam->rot80.r[2]);
+            Vu0::Vec ay = Vu0::Vec::Of(cam->rotationMatrix.r[2]);
             *(Vu0::Vec*)&pt = Vu0::MulAddX2(base, ax, sx, ay, sy);
             e = &entries[n];
             ProjectPointToCamera(g_camera, &pt, (f32*)e);

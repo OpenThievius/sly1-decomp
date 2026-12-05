@@ -34,7 +34,7 @@ struct MarkerLabelLayout {
     }
 };
 
-void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* q)
+void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* gs)
 {
     TextPointObject* objs[32];
     Vec4 pos;
@@ -46,8 +46,8 @@ void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* q)
     SortElements(objs, count, 4, (s32 (*)(const void*, const void*))CompareEntriesFarthestFirst);
     f32 best = 3.4028235e+38f;
     for (i = 0; i < count; i++) {
-        TextPointObject* obj = objs[i];
-        ConvertPositionToWorld(obj, &pos);
+        TextPointObject* point = objs[i];
+        ConvertPositionToWorld(point, &pos);
         Camera* cam = g_camera;
         Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(cam->position));
         if (4000.0f < Vu0::ToFloat(Vu0::Length(d))) {
@@ -56,21 +56,21 @@ void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* q)
         u128 ones = Vu0::Ones();
         Vu0::Vec r = Vu0::Vec::Scalar(0.0f);
         if ((Vu0::PlaneSigns(Vu0::Vec::Of(cam->planes[0]).q, Vu0::Vec::Of(cam->planes[1]).q, Vu0::Vec::Of(cam->planes[2]).q, d.q, ones, r.q) ^ 0xF0) != 0) {
-            ResetTextPointToHalf(obj);
+            ResetTextPointToHalf(point);
         } else {
-            objs[shown++] = obj;
+            objs[shown++] = point;
             ProjectPointToCamera(g_camera, &pos, (f32*)&screen);
             Vu0::Vec e = Vu0::Sub(Vu0::Vec::Of(screen), Vu0::Vec::Of(g_panelFocusPoint));
             f32 c = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(e, e)));
             if (c < best) {
-                nearest = obj;
+                nearest = point;
                 best = c;
             }
         }
     }
     for (i = 0; i < shown; i++) {
-        TextPointObject* obj = objs[i];
-        ConvertPositionToWorld(obj, &pos);
+        TextPointObject* point = objs[i];
+        ConvertPositionToWorld(point, &pos);
         PalTextBoxLayout layout;
         FrameStyle style;
         PalTextReader reader;
@@ -81,38 +81,38 @@ void DrawTextPanelMarkers(PalCaptionBox* self, PacketWriter* q)
         f32 len = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(e.q, e.q)));
         f32 scale = k[0] + len * (k[1] + len * k[2]);
         f32 alpha = lim->Limit(scale);
-        if (obj != nearest) {
+        if (point != nearest) {
             alpha *= g_otherLabelAlphaFactor;
         }
-        obj->labelAlpha = ApproachValueWithRamp(obj->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
-        obj->labelScale = ApproachValueWithRamp(obj->labelScale, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
-        PushFontScale(self->font, obj->labelScale, obj->labelScale);
+        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
+        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
+        PushFontScale(self->font, point->labelScale, point->labelScale);
         MarkerLabelLayout::Reset(&layout);
-        InitWideTextReader(&reader, obj->text, self->font, 0);
-        BreakTextIntoLines(&reader, &self->lines, g_labelBaseWidth * obj->labelScale);
+        InitWideTextReader(&reader, point->text, self->font, 0);
+        BreakTextIntoLines(&reader, &self->lines, g_labelBaseWidth * point->labelScale);
         f32 h = self->lines.height;
-        f32 x = screen.x * 320.0f + 320.0f + g_labelOffsetX * obj->labelScale;
-        f32 y = screen.y * -234.305084f + 234.305084f + g_labelOffsetY * obj->labelScale - h;
+        f32 x = screen.x * 320.0f + 320.0f + g_labelOffsetX * point->labelScale;
+        f32 y = screen.y * -234.305084f + 234.305084f + g_labelOffsetY * point->labelScale - h;
         layout.x = x;
         layout.y = y;
-        layout.w = g_labelBaseWidth * obj->labelScale;
+        layout.w = g_labelBaseWidth * point->labelScale;
         layout.h = h;
         layout.horizontalAlign = (s32)&self->lines;  // PAL's line record (text_box_layout.h)
         style = g_objectLabelStyle;
         Font* font = GetFontById(2);
         style.font = font;
         ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
-        style.paddingX *= obj->labelScale;
-        style.paddingY *= obj->labelScale;
-        StyleDrawer::Draw(&style, &layout, q);
+        style.paddingX *= point->labelScale;
+        style.paddingY *= point->labelScale;
+        StyleDrawer::Draw(&style, &layout, gs);
         ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
-        DrawWrappedAlignedText(&reader, &layout, 0, q);
-        BeginGifTag(q, 0xC1, 3, 0x441);
-        AddGifRgbaEntry(q, self->frame->color);
-        AddGifXyzfEntry(q, PalScreenToGs::X(x + g_labelPointerOffsetX * obj->labelScale), PalScreenToGs::Y(y + self->lines.height + g_labelPointerOffsetY * obj->labelScale), 0, 0);
+        DrawWrappedAlignedText(&reader, &layout, 0, gs);
+        BeginGifTag(gs, 0xC1, 3, 0x441);
+        AddGifRgbaEntry(gs, self->frame->color);
+        AddGifXyzfEntry(gs, PalScreenToGs::X(x + g_labelPointerOffsetX * point->labelScale), PalScreenToGs::Y(y + self->lines.height + g_labelPointerOffsetY * point->labelScale), 0, 0);
         y = screen.y * -234.305084f + 234.305084f;
         x = screen.x * 320.0f + 320.0f;
-        AddGifXyzfEntry(q, PalScreenToGs::X(x), PalScreenToGs::Y(y), 0, 0);
+        AddGifXyzfEntry(gs, PalScreenToGs::X(x), PalScreenToGs::Y(y), 0, 0);
         PopFontScale(self->font);
     }
 }

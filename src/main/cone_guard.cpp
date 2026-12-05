@@ -81,9 +81,9 @@ void StartConeGuard(ConeGuard* self)
     }
 }
 
-void DrawConeGuard(ConeGuard* self, void* arg1, void* arg2)
+void DrawConeGuard(ConeGuard* self, void* camera, void* matrix)
 {
-    DrawAgent(self, arg1, arg2);
+    DrawAgent(self, camera, matrix);
 }
 
 typedef s32 (*SlotFnRet)(void* self);

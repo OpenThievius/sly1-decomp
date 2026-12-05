@@ -28,10 +28,10 @@ struct ZoneCollider : Collider {
 // The child (0x7C0): two objects it finds in the level, by id (slot 15), and its link in the
 // list the class 0x47 keeps at +0x55C (SetListLinkOffset gives that list the offset 0x7B0).
 struct FollowableObject : ZoneCollider {
-    s32 id7A0;              // 0x7A0: -1 at set-up
+    s32 anchorId;              // 0x7A0: -1 at set-up
     void* anchor;           // 0x7A4: the object of that id, or the first of kind 0x7E (slot 15)
-    s32 id7A8;              // 0x7A8: -1 at set-up
-    EntryTableObject* tuneObject; // 0x7AC: the object of id7A8, whose entries and launch tuning a target follower (class 0x47) uses
+    s32 tuneObjectId;              // 0x7A8: -1 at set-up
+    EntryTableObject* tuneObject; // 0x7AC: the object of tuneObjectId, whose entries and launch tuning a target follower (class 0x47) uses
     ObjectListLink link7B0;         // 0x7B0: the link in class 0x47's list
     u8 pad7B8[0x7C0 - 0x7B8];
 };

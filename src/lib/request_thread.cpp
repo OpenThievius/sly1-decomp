@@ -17,39 +17,39 @@
 
 // One request of the ring: what to do (0 wakes a thread, 1 rotates the ready threads, 2 pauses a
 // thread) and the thread it is for.
-struct RequestEntry { u8 kind; u8 arg; };
+struct RequestEntry { u8 kind; u8 operand; };
 // The ring of requests: the index of the next to carry out, the index of the next free entry.
-struct RequestRing { u32 head; u32 tail; RequestEntry e[0x200]; };
+struct RequestRing { u32 head; u32 tail; RequestEntry entries[0x200]; };
 
 static u8 g_requestThreadStack[0x400];
 static s32 g_requestSemaphore;
 static RequestRing g_requestRing;
 
 extern "C" s32 AwaitSemaphore(s32 sema);
-void RotateReadyThreads(s32 v);
-void WakeThread(s32 v);
-void PauseThread(s32 v);
+void RotateReadyThreads(s32 operand);
+void WakeThread(s32 thread);
+void PauseThread(s32 thread);
 
 extern const char g_requestThreadErrorText[40] = "## internel error in libkernl.a!\n";
 
 // The request thread's loop: waits on g_requestSemaphore, takes the next entry of the ring and runs
 // WakeThread, RotateReadyThreads or PauseThread on its argument, or prints the internal-error
 // message.
-void RunRequestThread(RequestRing* q)
+void RunRequestThread(RequestRing* ring)
 {
     for (;;) {
         AwaitSemaphore(g_requestSemaphore);
-        u32 i = q->head & 0x1FF;
-        q->head = i + 1;
-        switch (q->e[i].kind) {
+        u32 index = ring->head & 0x1FF;
+        ring->head = index + 1;
+        switch (ring->entries[index].kind) {
         case 0:
-            WakeThread(q->e[i].arg);
+            WakeThread(ring->entries[index].operand);
             break;
         case 1:
-            RotateReadyThreads(q->e[i].arg);
+            RotateReadyThreads(ring->entries[index].operand);
             break;
         case 2:
-            PauseThread(q->e[i].arg);
+            PauseThread(ring->entries[index].operand);
             break;
         default:
             PrintToOutputHook(g_requestThreadErrorText);
@@ -66,32 +66,32 @@ struct StartFrame { ThreadParams ctx; u8 pad[0x18]; SemaphoreParams init; };
 s32 g_requestThreadId = 0;
 extern u8 g_globalPointer[];
 
-extern "C" s32 NewSemaphore(SemaphoreParams* p);
-s32 MakeThread(ThreadParams* p);
-extern "C" s32 FreeSemaphore(s32 h);
+extern "C" s32 NewSemaphore(SemaphoreParams* params);
+s32 MakeThread(ThreadParams* params);
+extern "C" s32 FreeSemaphore(s32 sema);
 extern "C" s32 GetCurrentThreadId(void);
-void SetThreadPriority(s32 h, s32 v);
+void SetThreadPriority(s32 thread, s32 priority);
 
 // Once (g_requestThreadId), creates g_requestSemaphore and the thread RunRequestThread on the stack
 // g_requestThreadStack, sets its priority and starts it (InitKernelLibrary calls it).
 s32 StartRequestThread(void)
 {
-    StartFrame f;
+    StartFrame frame;
     if (g_requestThreadId > 0) {
         return -1;
     }
-    f.init.initCount = 0;
-    f.init.maxCount = 0xFF;
-    g_requestSemaphore = NewSemaphore(&f.init);
+    frame.init.initCount = 0;
+    frame.init.maxCount = 0xFF;
+    g_requestSemaphore = NewSemaphore(&frame.init);
     if (g_requestSemaphore < 0) {
         return -1;
     }
-    f.ctx.entry = (void*)RunRequestThread;
-    f.ctx.stack = g_requestThreadStack;
-    f.ctx.stackSize = 0x400;
-    f.ctx.gp = g_globalPointer;
-    f.ctx.priority = 0;
-    g_requestThreadId = MakeThread(&f.ctx);
+    frame.ctx.entry = (void*)RunRequestThread;
+    frame.ctx.stack = g_requestThreadStack;
+    frame.ctx.stackSize = 0x400;
+    frame.ctx.gp = g_globalPointer;
+    frame.ctx.priority = 0;
+    g_requestThreadId = MakeThread(&frame.ctx);
     if (g_requestThreadId < 0) {
         FreeSemaphore(g_requestSemaphore);
         return -1;
@@ -104,7 +104,7 @@ s32 StartRequestThread(void)
 }
 
 s32 WakeThreadFromInterrupt(s32 tid);
-extern "C" s32 PostSemaphoreFromInterrupt(s32 h);
+extern "C" s32 PostSemaphoreFromInterrupt(s32 sema);
 
 // From an interrupt handler: wakes thread tid unless it is the current one; for the current
 // one, queues an empty request carrying its id and signals the request semaphore. Returns the
@@ -118,10 +118,10 @@ s32 QueueThreadRequest(s32 tid)
     if ((u32)self >= 0x100 || g_requestThreadId == 0) {
         return -1;
     }
-    u32 t = g_requestRing.tail & 0x1FF;
-    g_requestRing.tail = t + 1;
-    g_requestRing.e[t].kind = 0;
-    g_requestRing.e[t].arg = self;
+    u32 slot = g_requestRing.tail & 0x1FF;
+    g_requestRing.tail = slot + 1;
+    g_requestRing.entries[slot].kind = 0;
+    g_requestRing.entries[slot].operand = self;
     PostSemaphoreFromInterrupt(g_requestSemaphore);
     return self;
 }

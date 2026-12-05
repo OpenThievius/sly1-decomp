@@ -9,19 +9,19 @@
 struct CardReplyCopy;
 
 s32 InitMemoryCardClient(void);
-s32 OpenCardFile(s32 a0, s32 a1, const char* a2, s32 a3);
-s32 MakeCardDirectory(s32 a0, s32 a1, const char* a2);
+s32 OpenCardFile(s32 port, s32 slot, const char* path, s32 openFlags);
+s32 MakeCardDirectory(s32 port, s32 slot, const char* path);
 s32 CloseCardFile(s32 value);
-void CopyCardDirectoryReply(CardReplyCopy* p);
+void CopyCardDirectoryReply(CardReplyCopy* reply);
 s32 ReadCardFile(s32 fd, void* buf, s32 size);
 s32 WriteCardFile(s32 self, const void* src, s32 n);
 void WakeCardWaiter(s32 id, u16 time, s32 thread);
 void WaitCardTicks(u16 id);
-s32 SyncCardRequest(s32 noWait, s32* a1, s32* a2);
+s32 SyncCardRequest(s32 noWait, s32* outRequest, s32* outResult);
 void CopyCardInfoReply(u32 base);
-s32 GetCardInfo(s32 a0, s32 a1, s32* a2, s32* a3, s32* a4);
-s32 ReadCardDirectory(s32 a0, s32 a1, const char* name, s32 a3, s32 a4, void* a5);
-s32 RequestCardFormat(s32 a, s32 b);
-s32 RequestCardSpaceForPath(s32 a0, s32 a1, const char* a2);
+s32 GetCardInfo(s32 port, s32 slot, s32* outFirst, s32* outFreeBlocks, s32* outFormatted);
+s32 ReadCardDirectory(s32 port, s32 slot, const char* name, s32 openFlags, s32 entryCount, void* entries);
+s32 RequestCardFormat(s32 port, s32 slot);
+s32 RequestCardSpaceForPath(s32 port, s32 slot, const char* path);
 
 #endif

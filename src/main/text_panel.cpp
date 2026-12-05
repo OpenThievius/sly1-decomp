@@ -61,7 +61,7 @@ struct CurveSpan {
     f32 q;
 };
 
-void SetTextPanelSubject(CaptionBox* self, BaseObject* arg);
+void SetTextPanelSubject(CaptionBox* self, BaseObject* value);
 
 struct PanelColor
 {
@@ -70,7 +70,7 @@ struct PanelColor
     u8 b;
     u8 a;
     PanelColor() {}
-    PanelColor(const PanelColor& o) { *this = o; }
+    PanelColor(const PanelColor& other) { *this = other; }
     PanelColor(u8 r_, u8 g_, u8 b_, u8 a_) : r(r_), g(g_), b(b_), a(a_) {}
 };
 
@@ -178,15 +178,15 @@ struct __attribute__((packed)) CaptionAnnounceTail { u8 pad0[0x464]; s32 v; };
 void ClearTextPanel(CaptionBox* self);
 struct PlayingSound;
 struct BaseObject;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 extern u8 func_00135E20[];
 extern u8 func_00135E40[];
 
 // The bit of the current level GetEpisodeBlueprintsReward gives back.
 struct LevelBit { s32 v; };
-void CollectPanelEntriesOfClass(CaptionBox* self, s32 a1, void* a2, void* a3, s32 a4, BaseObject* a5, f32 f);
+void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* readPosition, void* effectParams, s32 limit, BaseObject* effectObject, f32 range);
 
 struct StickLimits { u64 a __attribute__((packed)); u32 b; };
 struct __attribute__((aligned(16))) StickVec4 { f32 x, y, z, w; };
@@ -217,7 +217,7 @@ void ReleasePanelEntries(CaptionBox* self, s32 state, s32 flag);
 
 struct ClampBelow { static s32 Of(s32 a, s32 b) { if (b - 1 < a) return b; return a; } };
 
-void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q);
+void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* gs);
 extern "C" f32 Cosine(f32 x);
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
@@ -277,17 +277,17 @@ f32 g_compassLabelWidth;
 
 void InitCurveSpan(CurveSpan* d, const SpanHead* src, f32 x, f32 y, s32 n);
 f32 EvalCurveSpan(const CurveSpan* s, s32 x);
-void InitTextPanel(CaptionBox* self, s32 a1);
+void InitTextPanel(CaptionBox* self, s32 index);
 void ClearTextPanel(CaptionBox* self);
 void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs);
 void DrawTextPanelBorders(CaptionBox* self, PacketWriter* gs);
-void DrawTextPanelBlocks(CaptionBox* self, PacketWriter* q);
+void DrawTextPanelBlocks(CaptionBox* self, PacketWriter* gs);
 void SetTextPanelMode(CaptionBox* self, s32 value);
 void SetTextPanelState(CaptionBox* self, s32 mode);
 s32 CompareEntriesByAttachedKey(SortEntry* a, SortEntry* b);
 s32 CompareEntriesFlaggedLast(SortEntry* a, SortEntry* b);
 void ReadPanelEntryPosition(PanelEntrySource* self, PanelEntryPosition* out, s32* flag);
-void ReadAdjustedPanelEntryPosition(PanelEntrySource* self, s32 unused, PanelEntryPosition* out);
+void ReadAdjustedPanelEntryPosition(PanelEntrySource* self, s32 ignored, PanelEntryPosition* out);
 void ReleasePanelEntries(CaptionBox* self, s32 state, s32 flag);
 void RefreshPanelEntries(CaptionBox* self, PadRecord* pad);
 void UpdatePanelStick(CaptionBox* self, PadRecord* p);
@@ -353,13 +353,13 @@ f32 EvalCurveSpan(const CurveSpan* s, s32 x)
 
 // Slot 0 of the text panel: full-screen size (640 by 492.8), typing speed 15 characters a second
 // and highlight colour 0x80FFFFFF, then the screen element init.
-void InitTextPanel(CaptionBox* self, s32 a1)
+void InitTextPanel(CaptionBox* self, s32 index)
 {
     self->w = 640.0f;
     self->h = 492.800018f;
     self->charsPerSecond = 15.0f;
     self->highlight = 0x80FFFFFF;
-    InitScreenElement(self, a1);
+    InitScreenElement(self, index);
 }
 
 // Empties the panel: clears its text (slot 8), subject, value and stick offsets and sets the tick
@@ -484,36 +484,36 @@ void DrawCompassStrip(CaptionBox* self, PacketWriter* gs)
 
     for (i = 0; i < 11; i++) {
         f32 x = left + ((f32)i - self->tickScroll) * step * span;
-        s32 x0 = CenterFrameMath::ScreenX(x);
+        s32 tickLeft = CenterFrameMath::ScreenX(x);
         x += tick;
-        AddGifXyzfNoDrawEntry(gs, x0, CenterFrameMath::ScreenY(top), 0, 0);
-        s32 x1 = CenterFrameMath::ScreenX(x);
-        AddGifXyzfNoDrawEntry(gs, x1, CenterFrameMath::ScreenY(top), 0, 0);
+        AddGifXyzfNoDrawEntry(gs, tickLeft, CenterFrameMath::ScreenY(top), 0, 0);
+        s32 tickRight = CenterFrameMath::ScreenX(x);
+        AddGifXyzfNoDrawEntry(gs, tickRight, CenterFrameMath::ScreenY(top), 0, 0);
         s32 y = CenterFrameMath::ScreenY(bottom);
-        AddGifXyzfEntry(gs, x0, y, 0, 0);
-        AddGifXyzfEntry(gs, x1, y, 0, 0);
+        AddGifXyzfEntry(gs, tickLeft, y, 0, 0);
+        AddGifXyzfEntry(gs, tickRight, y, 0, 0);
     }
 
     s32 grey = 0xFF808080;
     f32 half = 0.5f;
     f32 row = 6.0f;
-    f32 a = WrapModulo(g_camera->ctl460.g08 + 0.39269909f, 6.2831855f);
-    f32 w = g_compassLabelWidth + 4.0f;
-    s32 cur = (s32)(a / 0.78539819f);
+    f32 heading = WrapModulo(g_camera->targetController.yaw + 0.39269909f, 6.2831855f);
+    f32 slotWidth = g_compassLabelWidth + 4.0f;
+    s32 cur = (s32)(heading / 0.78539819f);
     s32 prev = (cur + 7) & 7;
     s32 next = (cur + 1) & 7;
-    f32 frac = WrapModulo(a, 0.78539819f) / 0.78539819f;
+    f32 frac = WrapModulo(heading, 0.78539819f) / 0.78539819f;
     Font* font;
     f32 wCur = MeasureFontString(PanelFont::Of(self), g_compassDirectionNames[cur]);
-    f32 off = frac * w;
+    f32 off = frac * slotWidth;
     f32 wPrev = MeasureFontString(PanelFont::Of(self), g_compassDirectionNames[prev]);
     f32 wNext = MeasureFontString(PanelFont::Of(self), g_compassDirectionNames[next]);
-    f32 hPrev = (w - wPrev) * half;
-    f32 hCur = (w - wCur) * half;
-    f32 hNext = (w - wNext) * half;
+    f32 hPrev = (slotWidth - wPrev) * half;
+    f32 hCur = (slotWidth - wCur) * half;
+    f32 hNext = (slotWidth - wNext) * half;
     f32 xCur = 320.0f - (off - hCur);
-    f32 xPrev = (320.0f - w) - (off - hPrev);
-    f32 xNext = (w + 320.0f) - (off - hNext);
+    f32 xPrev = (320.0f - slotWidth) - (off - hPrev);
+    f32 xNext = (slotWidth + 320.0f) - (off - hNext);
 
     L.Pos(0.0f, 0.0f);
     L.Size(640.0f, 492.800018f);
@@ -537,8 +537,8 @@ void DrawCompassStrip(CaptionBox* self, PacketWriter* gs)
     DrawFontString(PanelFont::Of(self), g_compassDirectionNames[next], &L, 0, gs);
 
     {
-        SpanHead q = { 0.0f, 4.0f, -4.0f };
-        f32 t = q.c0 + frac * (q.c1 + frac * q.c2);
+        SpanHead fadeCurve = { 0.0f, 4.0f, -4.0f };
+        f32 t = fadeCurve.c0 + frac * (fadeCurve.c1 + frac * fadeCurve.c2);
         *(PanelColor*)&L.color = BorderColorMix::Mix(g_arcTickColorFrom, PanelColor(0x32, 0x84, 0xB0, 0x80), t);
     }
     L.x = xCur;
@@ -595,7 +595,7 @@ void DrawTextPanelControlLabels(CaptionBox* self, PacketWriter* gs)
     AddGifRegisterWrite(gs, 0x42, 0x44);
     BeginGifTag(gs, 0x84, 5, 0x44441);
     for (s32 i = 0; i < 8; i++) {
-        f32 zoom = g_camera->ctl460.zoomFraction;
+        f32 zoom = g_camera->targetController.zoomFraction;
         const PanelColor* const lit = &g_arcTickColorFrom;
         const PanelColor* const dim = &g_arcTickColorTo;
         f32 step = 1.0f / 15.0f;
@@ -697,7 +697,7 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
     }
     self->spin = WrapAngle(self->spin + g_frameDt * k);
 
-    alpha = (s32)(g_camera->ctl460.zoomFraction * 24.999f) + 0x30;
+    alpha = (s32)(g_camera->targetController.zoomFraction * 24.999f) + 0x30;
     switch (self->palette) {
     case 0:
         if (self->state == 5) {
@@ -737,7 +737,7 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
     }
 
     GetTextPanelCenter(self, &posX, &posY);
-    scale = g_camera->ctl460.zoomFraction + 1.0f;
+    scale = g_camera->targetController.zoomFraction + 1.0f;
 
     {
         f32 step = 1.0f / 24.0f;
@@ -747,20 +747,20 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
         PanelColor colA = CenterFrameMath::Lerp(c0, c1, 0.5f - s * 0.5f);
         s = CenterFrameMath::Wave(-18.0f, period, self->spin);
         PanelColor colB = CenterFrameMath::Lerp(c0, c1, 0.5f - s * 0.5f);
-        f32 x0 = posX - scale * 35.0f;
-        f32 x1 = x0 + scale * 70.0f;
+        f32 left = posX - scale * 35.0f;
+        f32 right = left + scale * 70.0f;
         f32 u;
         s32 i;
 
         BeginGifTag(gs, 0x4C, 2, 0x41);
 
         AddGifRgbaEntry(gs, *(u32*)&colB);
-        AddGifXyzfNoDrawEntry(gs, CenterFrameMath::ScreenX(x0), CenterFrameMath::ScreenY(posY + scale * -8.0f), 0, 0);
+        AddGifXyzfNoDrawEntry(gs, CenterFrameMath::ScreenX(left), CenterFrameMath::ScreenY(posY + scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&colA);
-        AddGifXyzfNoDrawEntry(gs, CenterFrameMath::ScreenX(x0), CenterFrameMath::ScreenY(posY + scale * -3.0f), 0, 0);
+        AddGifXyzfNoDrawEntry(gs, CenterFrameMath::ScreenX(left), CenterFrameMath::ScreenY(posY + scale * -3.0f), 0, 0);
         u = step;
         for (i = 1; i < 24; i++) {
-            f32 x = x0 + scale * u * 70.0f;
+            f32 x = left + scale * u * 70.0f;
             f32 y;
             f32 y2;
             u += step;
@@ -772,17 +772,17 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
             AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(x), CenterFrameMath::ScreenY(y2), 0, 0);
         }
         AddGifRgbaEntry(gs, *(u32*)&colB);
-        AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(x1), CenterFrameMath::ScreenY(posY + scale * -8.0f), 0, 0);
+        AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(right), CenterFrameMath::ScreenY(posY + scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&colA);
-        AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(x1), CenterFrameMath::ScreenY(posY + scale * -4.0f), 0, 0);
+        AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(right), CenterFrameMath::ScreenY(posY + scale * -4.0f), 0, 0);
 
         AddGifRgbaEntry(gs, *(u32*)&colB);
-        AddGifXyzfNoDrawEntry(gs, CenterFrameMath::ScreenX(x0), CenterFrameMath::ScreenY(posY - scale * -8.0f), 0, 0);
+        AddGifXyzfNoDrawEntry(gs, CenterFrameMath::ScreenX(left), CenterFrameMath::ScreenY(posY - scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&colA);
-        AddGifXyzfNoDrawEntry(gs, CenterFrameMath::ScreenX(x0), CenterFrameMath::ScreenY(posY - scale * -3.0f), 0, 0);
+        AddGifXyzfNoDrawEntry(gs, CenterFrameMath::ScreenX(left), CenterFrameMath::ScreenY(posY - scale * -3.0f), 0, 0);
         u = step;
         for (i = 1; i < 24; i++) {
-            f32 x = x0 + scale * u * 70.0f;
+            f32 x = left + scale * u * 70.0f;
             f32 y;
             f32 y2;
             u += step;
@@ -794,9 +794,9 @@ void DrawTextPanelCenterFrame(CaptionBox* self, PacketWriter* gs)
             AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(x), CenterFrameMath::ScreenY(y2), 0, 0);
         }
         AddGifRgbaEntry(gs, *(u32*)&colB);
-        AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(x1), CenterFrameMath::ScreenY(posY - scale * -8.0f), 0, 0);
+        AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(right), CenterFrameMath::ScreenY(posY - scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&colA);
-        AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(x1), CenterFrameMath::ScreenY(posY - scale * -4.0f), 0, 0);
+        AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(right), CenterFrameMath::ScreenY(posY - scale * -4.0f), 0, 0);
 
         if (self->state != 5) {
             s32 n;
@@ -875,13 +875,13 @@ void DrawTextPanelBorders(CaptionBox* self, PacketWriter* gs)
     {
         f32 v = EvalCurveSpan(&g_panelEdgeCurveA, i);
         f32 sx = x * 640.0f;
-        f32 v2 = v + 4.0f;
+        f32 shifted = v + 4.0f;
         AddGifRgbaEntry(gs, *(u32*)&c2);
         s32 px = (s32)((sx + 1728.0f) * 16.0f);
         x += step;
         AddGifXyzfEntry(gs, px, (s32)((v * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&c1);
-        AddGifXyzfEntry(gs, px, (s32)((v2 * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
+        AddGifXyzfEntry(gs, px, (s32)((shifted * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
     }
     AddGifRgbaEntry(gs, *(u32*)&c2);
     AddGifXyzfEntry(gs, 0x9400, 0x7B45, 0, 0);
@@ -897,13 +897,13 @@ void DrawTextPanelBorders(CaptionBox* self, PacketWriter* gs)
     {
         f32 v = EvalCurveSpan(&g_panelEdgeCurveB, i);
         f32 sx = x * 640.0f;
-        f32 v2 = v - 4.0f;
+        f32 shifted = v - 4.0f;
         AddGifRgbaEntry(gs, *(u32*)&c2);
         s32 px = (s32)((sx + 1728.0f) * 16.0f);
         x += step;
         AddGifXyzfEntry(gs, px, (s32)((v * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&c1);
-        AddGifXyzfEntry(gs, px, (s32)((v2 * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
+        AddGifXyzfEntry(gs, px, (s32)((shifted * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
     }
     AddGifRgbaEntry(gs, *(u32*)&c2);
     AddGifXyzfEntry(gs, 0x9400, 0x80FA, 0, 0);
@@ -920,13 +920,13 @@ void DrawTextPanelBorders(CaptionBox* self, PacketWriter* gs)
         f32 r = EvalCurveSpan(&g_panelEdgeCurveA, i);
         f32 sx = x * 640.0f;
         f32 v = r + 4.0f;
-        f32 v2 = v + 4.0f;
+        f32 shifted = v + 4.0f;
         AddGifRgbaEntry(gs, *(u32*)&c1);
         s32 px = (s32)((sx + 1728.0f) * 16.0f);
         x += step;
         AddGifXyzfEntry(gs, px, (s32)((v * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&c0);
-        AddGifXyzfEntry(gs, px, (s32)((v2 * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
+        AddGifXyzfEntry(gs, px, (s32)((shifted * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
     }
     AddGifRgbaEntry(gs, *(u32*)&c1);
     AddGifXyzfEntry(gs, 0x9400, 0x7B62, 0, 0);
@@ -943,13 +943,13 @@ void DrawTextPanelBorders(CaptionBox* self, PacketWriter* gs)
         f32 r = EvalCurveSpan(&g_panelEdgeCurveB, i);
         f32 sx = x * 640.0f;
         f32 v = r - 4.0f;
-        f32 v2 = v - 4.0f;
+        f32 shifted = v - 4.0f;
         AddGifRgbaEntry(gs, *(u32*)&c1);
         s32 px = (s32)((sx + 1728.0f) * 16.0f);
         x += step;
         AddGifXyzfEntry(gs, px, (s32)((v * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&c0);
-        AddGifXyzfEntry(gs, px, (s32)((v2 * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
+        AddGifXyzfEntry(gs, px, (s32)((shifted * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
     }
     AddGifRgbaEntry(gs, *(u32*)&c1);
     AddGifXyzfEntry(gs, 0x9400, 0x80DD, 0, 0);
@@ -991,7 +991,7 @@ void SortElements(void* base, u32 n, u32 size, s32 (*compare)(const void* x, con
 // its life then spans the call, so loop.c moves its address in its first pass, ahead of the
 // screen constants, and the second loop's preheader keeps retail's order
 // (docs/toolchain/sched1.md, "Spill stores between float constants").
-void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
+void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* gs)
 {
     TextPointObject* objs[32];
     Vec4 pos;
@@ -1003,8 +1003,8 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
     SortElements(objs, count, 4, (s32 (*)(const void*, const void*))CompareEntriesFarthestFirst);
     f32 best = 3.4028235e+38f;
     for (i = 0; i < count; i++) {
-        TextPointObject* obj = objs[i];
-        ConvertPositionToWorld(obj, &pos);
+        TextPointObject* point = objs[i];
+        ConvertPositionToWorld(point, &pos);
         Camera* cam = g_camera;
         Vu0::Vec d = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(cam->position));
         if (4000.0f < Vu0::ToFloat(Vu0::Length(d))) {
@@ -1013,24 +1013,24 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
         u128 ones = Vu0::Ones();
         Vu0::Vec r = Vu0::Vec::Scalar(0.0f);
         if ((Vu0::PlaneSigns(Vu0::Vec::Of(cam->planes[0]).q, Vu0::Vec::Of(cam->planes[1]).q, Vu0::Vec::Of(cam->planes[2]).q, d.q, ones, r.q) ^ 0xF0) != 0) {
-            ResetTextPointToHalf(obj);
+            ResetTextPointToHalf(point);
         } else {
-            objs[shown++] = obj;
+            objs[shown++] = point;
             ProjectPointToCamera(g_camera, &pos, (f32*)&screen);
             Vu0::Vec e = Vu0::Sub(Vu0::Vec::Of(screen), Vu0::Vec::Of(g_panelFocusPoint));
             f32 c = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(e, e)));
             if (c < best) {
-                nearest = obj;
+                nearest = point;
                 best = c;
             }
         }
     }
     for (i = 0; i < shown; i++) {
-        TextPointObject* obj = objs[i];
-        ConvertPositionToWorld(obj, &pos);
+        TextPointObject* point = objs[i];
+        ConvertPositionToWorld(point, &pos);
         char buf[0x100];
         TextBoxLayout layout;
-        const char* s = (const char*)obj->text;
+        const char* s = (const char*)point->text;
         char* t = buf;
         for (; *s != 0; s++) {
             if (*s == '_') {
@@ -1051,35 +1051,35 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
         f32 len = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(e.q, e.q)));
         f32 scale = k[0] + len * (k[1] + len * k[2]);
         f32 alpha = lim->Limit(scale);
-        if (obj != nearest) {
+        if (point != nearest) {
             alpha *= g_otherLabelAlphaFactor;
         }
-        obj->labelAlpha = ApproachValueWithRamp(obj->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
-        obj->labelScale = ApproachValueWithRamp(obj->labelScale, obj == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
-        PushFontScale(self->font, obj->labelScale, obj->labelScale);
+        point->labelAlpha = ApproachValueWithRamp(point->labelAlpha, alpha, g_gameClock.step, (RampProfile*)g_labelAlphaRamp, 0);
+        point->labelScale = ApproachValueWithRamp(point->labelScale, point == nearest ? g_nearestLabelScale : g_otherLabelScale, g_gameClock.step, (RampProfile*)g_labelScaleRamp, 0);
+        PushFontScale(self->font, point->labelScale, point->labelScale);
         ScreenLayout::Reset(&layout);
-        f32 h = MeasureFontStringHeight(self->font, (u8*)buf, g_labelBaseWidth * obj->labelScale);
-        f32 x = screen.x * 320.0f + 320.0f + g_labelOffsetX * obj->labelScale;
-        f32 y = screen.y * -246.400009f + 246.400009f + g_labelOffsetY * obj->labelScale - h;
+        f32 h = MeasureFontStringHeight(self->font, (u8*)buf, g_labelBaseWidth * point->labelScale);
+        f32 x = screen.x * 320.0f + 320.0f + g_labelOffsetX * point->labelScale;
+        f32 y = screen.y * -246.400009f + 246.400009f + g_labelOffsetY * point->labelScale - h;
         layout.x = x;
         layout.y = y;
-        layout.w = g_labelBaseWidth * obj->labelScale;
+        layout.w = g_labelBaseWidth * point->labelScale;
         layout.h = h;
         FrameStyle style(g_objectLabelStyle);
         Font* font = GetFontById(2);
         style.font = font;
         ((u8*)&style.color)[3] = (s32)(alpha * (f32)((u8*)&style.color)[3]);
-        style.paddingX *= obj->labelScale;
-        style.paddingY *= obj->labelScale;
-        StyleDrawer::Draw(&style, &layout, q);
+        style.paddingX *= point->labelScale;
+        style.paddingY *= point->labelScale;
+        StyleDrawer::Draw(&style, &layout, gs);
         ((u8*)&layout.color)[3] = (s32)(alpha * (f32)((u8*)&layout.color)[3]);
-        DrawFontString(self->font, buf, &layout, 0, q);
-        BeginGifTag(q, 0xC1, 3, 0x441);
-        AddGifRgbaEntry(q, self->frame->color);
-        AddGifXyzfEntry(q, CenterFrameMath::ScreenX(x + g_labelPointerOffsetX * obj->labelScale), CenterFrameMath::ScreenY(y + h + g_labelPointerOffsetY * obj->labelScale), 0, 0);
+        DrawFontString(self->font, buf, &layout, 0, gs);
+        BeginGifTag(gs, 0xC1, 3, 0x441);
+        AddGifRgbaEntry(gs, self->frame->color);
+        AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(x + g_labelPointerOffsetX * point->labelScale), CenterFrameMath::ScreenY(y + h + g_labelPointerOffsetY * point->labelScale), 0, 0);
         y = screen.y * -246.400009f + 246.400009f;
         x = screen.x * 320.0f + 320.0f;
-        AddGifXyzfEntry(q, CenterFrameMath::ScreenX(x), CenterFrameMath::ScreenY(y), 0, 0);
+        AddGifXyzfEntry(gs, CenterFrameMath::ScreenX(x), CenterFrameMath::ScreenY(y), 0, 0);
         PopFontScale(self->font);
     }
 }
@@ -1088,13 +1088,13 @@ void DrawTextPanelMarkers(CaptionBox* self, PacketWriter* q)
 // world mask (and the markers first when bit 0x800 is): each block's strength is ramped toward 1
 // when something wanted is off screen on that side (set by CollectPanelEntriesOfClass), and its
 // colour pulses between three greys.
-void DrawTextPanelBlocks(CaptionBox* self, PacketWriter* q)
+void DrawTextPanelBlocks(CaptionBox* self, PacketWriter* gs)
 {
     if (self->state == 1)
     {
         if ((u32)GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING)
         {
-            DrawTextPanelMarkers(self, q);
+            DrawTextPanelMarkers(self, gs);
         }
         u32 mask;
         GetEpisodeBlueprintsReward(&mask);
@@ -1117,13 +1117,13 @@ void DrawTextPanelBlocks(CaptionBox* self, PacketWriter* q)
                     out[j] = (s32)((1.0f - r) * (f32)c2[j] + r * t * (f32)c1[j] + r * (1.0f - t) * (f32)c0[j]);
                 }
                 out[3] = (out[3] + 1) >> 1;
-                BeginGifTag(q, 0x4D, 5, 0x44441);
-                AddGifRgbaEntry(q, *(u32*)out);
+                BeginGifTag(gs, 0x4D, 5, 0x44441);
+                AddGifRgbaEntry(gs, *(u32*)out);
                 for (s32 k = 0; k < 4; k++)
                 {
                     s32 xi = (s32)(((g_panelBlockCornersX[i][k] + 320.0f) + 1728.0f) * 16.0f);
                     s32 yi = (s32)(((g_panelBlockCornersY[i][k] + 415.8000183f) * 0.45454547f + 1936.0f) * 16.0f);
-                    AddGifXyzfEntry(q, xi, yi, 0, 0);
+                    AddGifXyzfEntry(gs, xi, yi, 0, 0);
                 }
             }
         }
@@ -1142,9 +1142,9 @@ void SetTextPanelMode(CaptionBox* self, s32 value)
         if (g != 0) {
             ListFrame it;
             ListWalkBegin::Of(&it, &g->list);
-            AnimationPlayer* obj;
-            while ((obj = ListWalkNextPlayer::Of(&it)) != 0) {
-                SetAnimationPlayerSpeed(obj, 0.0f);
+            AnimationPlayer* player;
+            while ((player = ListWalkNextPlayer::Of(&it)) != 0) {
+                SetAnimationPlayerSpeed(player, 0.0f);
             }
             g_activeListFrames = (ListFrame*)it.prev;
         }
@@ -1154,9 +1154,9 @@ void SetTextPanelMode(CaptionBox* self, s32 value)
         if (g != 0) {
             ListFrame it;
             ListWalkBegin::Of(&it, &g->list);
-            AnimationPlayer* obj;
-            while ((obj = ListWalkNextPlayer::Of(&it)) != 0) {
-                SetAnimationPlayerSpeed(obj, 1.0f);
+            AnimationPlayer* player;
+            while ((player = ListWalkNextPlayer::Of(&it)) != 0) {
+                SetAnimationPlayerSpeed(player, 1.0f);
             }
             g_activeListFrames = (ListFrame*)it.prev;
         }
@@ -1247,7 +1247,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 // distance from the camera and, for each wanted one (state 1, among the nearest limit and in range,
 // for class 0x2E with its flag clear), sets the edge block of the side it is off screen on, or
 // starts a marker effect (kind 0x12) if visible. Markers of objects no longer wanted end.
-void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* a2, void* a3, s32 limit, BaseObject* a5, f32 range)
+void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* readPosition, void* effectParams, s32 limit, BaseObject* effectObject, f32 range)
 {
     PanelEntry entries[0x80];
     void* objs[0x80];
@@ -1259,7 +1259,7 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* a2, void* a3, 
     for (; i < n; i++) {
         e = &entries[i];
         e->obj = objs[i];
-        ((void (*)(void*, PanelEntryPosition*, f32*))a2)(e->obj, &e->v, &e->radius);
+        ((void (*)(void*, PanelEntryPosition*, f32*))readPosition)(e->obj, &e->v, &e->radius);
         e->key = Vu0::Distance(e->v, *(PanelEntryPosition*)g_camera->position) - e->radius;
     }
     HeapSortRecords(entries, n, 0x20, (s32 (*)(void*, void*))(kind == 0x2E ? CompareEntriesFlaggedLast : CompareEntriesByAttachedKey));
@@ -1285,8 +1285,8 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* a2, void* a3, 
             f32 yaw = ArctangentOfRatio(d.y, d.x);
             u128 v = Vu0::Q(d);
             f32 rise = ArctangentOfRatio(d.z, Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(v, v))));
-            yaw = WrapAngle(yaw - g_camera->ctl460.g08);
-            f32 pitch = WrapAngle(rise - g_camera->ctl460.pitch);
+            yaw = WrapAngle(yaw - g_camera->targetController.yaw);
+            f32 pitch = WrapAngle(rise - g_camera->targetController.pitch);
             if (g_camera->zoom * (g_camera->aspectScale * 0.45f) < yaw) {
                 self->blockA[0] = 1;
             } else if (yaw < g_camera->zoom * (g_camera->aspectScale * -0.45f)) {
@@ -1317,8 +1317,8 @@ void CollectPanelEntriesOfClass(CaptionBox* self, s32 kind, void* a2, void* a3, 
             if (fx != 0) {
                 mayStart = 0;
                 (*(void (**)(void*, PanelEntryPosition*, s32, f32))*(void**)fx)(fx, &e->v, 0, 1.0f);
-                fx->object = a5;
-                fx->params = (const T219C_Params*)a3;
+                fx->object = effectObject;
+                fx->params = (const T219C_Params*)effectParams;
                 fx->source = e->obj;
                 SetEffectPhase(fx, 0);
                 *(f32*)&self->countA = g_gameClock.time;
@@ -1344,7 +1344,7 @@ LINKER_REMNANT(func_00135E40);
 
 // Position callback for the panel entries: the object's position seen from the camera
 // (ComputeHullSeenFromCamera).
-void ReadAdjustedPanelEntryPosition(PanelEntrySource* self, s32 unused, PanelEntryPosition* out)
+void ReadAdjustedPanelEntryPosition(PanelEntrySource* self, s32 ignored, PanelEntryPosition* out)
 {
     *out = self->v;
     // The record is the one point of the hull: retail's caller leaves out in the third register.
@@ -1414,8 +1414,8 @@ void UpdatePanelStick(CaptionBox* self, PadRecord* p)
         f32 lo = -1.0f;
         f32 hi = 1.0f;
         f32 sum = p->stickX + p->secondStickX;
-        StickLimits t0 = g_panelStickActiveRamp;
-        StickLimits t1 = g_panelStickIdleRamp;
+        StickLimits activeRamp = g_panelStickActiveRamp;
+        StickLimits idleRamp = g_panelStickIdleRamp;
         f32 u = (sum < lo) ? lo : ((hi < sum) ? hi : sum);
         f32 v = p->stickY;
         f32 lo2 = -1.0f;
@@ -1433,7 +1433,7 @@ void UpdatePanelStick(CaptionBox* self, PadRecord* p)
         vb.y = v * 50.0f;
         vb.z = 0;
         GameClock* g = &g_gameClock;
-        *(u128*)&r = ApproachPointWithRamp(*(u128*)&va, *(u128*)&vb, g->dt, (RampProfile*)((0.0001f < p->stickMagnitude + p->secondStickMagnitude) ? &t0 : &t1), 0);
+        *(u128*)&r = ApproachPointWithRamp(*(u128*)&va, *(u128*)&vb, g->dt, (RampProfile*)((0.0001f < p->stickMagnitude + p->secondStickMagnitude) ? &activeRamp : &idleRamp), 0);
         self->tickScroll += u * -0.08f;
         self->stickX = r.x;
         self->stickY = r.y;
@@ -1459,7 +1459,7 @@ void SetTextPanelOpen(CaptionBox* self, s32 on)
     void* arr[0x100];
     s32 n;
     if ((on != 0) != (self->open == 0)) return;
-    if (self->child != 0 && ((StepSequence*)self->child)->state2D4 == 3) {
+    if (self->child != 0 && ((StepSequence*)self->child)->state == 3) {
         if (on != 0) ResumeStreamVoice();
         else PauseStreamVoice();
     }
@@ -1502,7 +1502,7 @@ void ResetTextPanel(CaptionBox* self)
 void SetTextPanelText(CaptionBox* self, const char* name)
 {
     TextScratch buf;
-    s32 s1;
+    s32 counter;
     s32 r;
     s32 idx;
     f32 scale;
@@ -1513,24 +1513,24 @@ void SetTextPanelText(CaptionBox* self, const char* name)
     if (name == 0) goto fail;
     if (GetStringLength(name) == 0) goto fail;
     CopyString(self->text, name);
-    s1 = 4;
+    counter = 4;
     scale = 1.0f;
-    if ((r = self->state) == s1) scale = 0.8f;
+    if ((r = self->state) == counter) scale = 0.8f;
     PushFontScale(self->font, scale, scale);
     InitTextReader((TextReader*)&buf, self->text, self->font);
     lim = 280.0f;
-    if ((r = self->state) == s1) lim = 380.0f;
-    s1 = 0;
+    if ((r = self->state) == counter) lim = 380.0f;
+    counter = 0;
     WrapTextLines((TextReader*)&buf, lim);
     PopFontScale(self->font);
     RewindTextReader((TextReader*)&buf);
     while ((r = ReadTextChar((TextReader*)&buf)) != 0) {
         if (r == 10) {
             idx = self->lineCount;
-            self->lineBreaks[idx] = s1;
+            self->lineBreaks[idx] = counter;
             self->lineCount = idx + 1;
         }
-        s1++;
+        counter++;
     }
     goto tail;
 fail:
@@ -1581,9 +1581,9 @@ f32 GetTextPanelSlideInTime(CaptionBox* self)
 
 // The slide-out twin of GetTextPanelSlideInTime: 0 in states 1, 2 and 5, otherwise the element's
 // usual slide-out time.
-f32 GetTextPanelSlideOutTime(CaptionBox* s)
+f32 GetTextPanelSlideOutTime(CaptionBox* self)
 {
-    switch (s->state) {
+    switch (self->state) {
     case 1:
     case 2:
     case 5:
@@ -1591,7 +1591,7 @@ f32 GetTextPanelSlideOutTime(CaptionBox* s)
     case 3:
     case 4:
     default:
-        return GetScreenElementSlideOutTime(s);
+        return GetScreenElementSlideOutTime(self);
     }
 }
 
@@ -1795,7 +1795,7 @@ void GetTextPanelCenter(CaptionBox* self, f32* x, f32* y)
 void ChooseTextPanelState(CaptionBox* self)
 {
     if (self->child != 0) {
-        switch (((StepSequence*)self->child)->mode2D0) {
+        switch (((StepSequence*)self->child)->mode) {
         case 0:
             SetTextPanelState(self, 2);
             break;

@@ -5,7 +5,7 @@
 void HideScreenElements(void* self);
 s32 GetCurrentWarpEntry(void);
 s32 IsWarpEntryAvailable(WarpPage* self, s32 kind, s32* outA, s32* outB);
-void SetWarpCursor(WarpPage* self, s32 a1, s32 a2);
+void SetWarpCursor(WarpPage* self, s32 cursor, s32 openKind);
 void BeginWarpPageClose(void* self);
 void SetScreenElementSlideInTime(void* self, f32 v);
 void SetScreenElementSlideOutTime(void* self, f32 v);
@@ -16,10 +16,10 @@ void ClearPadSelectFlags(u32 mask);
 void ResetPadStepRepeat(PadRecord* p);
 void SetElementStackState(void* obj, s32 mode);
 
-void SetWarpMenuOpen(PalWarpPageList* self, s32 a1)
+void SetWarpMenuOpen(PalWarpPageList* self, s32 open)
 {
-    if ((a1 != 0) != (self->open == 0)) return;
-    if (a1 != 0) {
+    if ((open != 0) != (self->open == 0)) return;
+    if (open != 0) {
         HideScreenElements(self);
         s32 r = GetCurrentWarpEntry();
         if (r == 10) {
@@ -56,5 +56,5 @@ void SetWarpMenuOpen(PalWarpPageList* self, s32 a1)
             }
         }
     }
-    self->open = a1;
+    self->open = open;
 }

@@ -57,7 +57,7 @@ ScriptValue* BuildScriptListFromPairs(ScriptValue* self, s32 n, s32* keys, sptr*
 
 struct ValueRange;
 
-struct __attribute__((packed)) PairValuePayload { u64 v; };
+struct __attribute__((packed)) PairValuePayload { u64 bits; };
 
 extern u8 g_markStacks[];
 
@@ -70,7 +70,7 @@ struct World;
 
 // The script function RunScriptEventHandler calls (the value of a script variable): the scope it was
 // made in, its parameters, its body.
-struct ScriptParam { s32 a; s32 name; ScriptParam* next; };
+struct ScriptParam { s32 unused00; s32 name; ScriptParam* next; };
 
 struct ScriptParams { s32 pad0; s32 selfName; ScriptParam* head; };
 
@@ -81,7 +81,7 @@ extern s32 g_scriptEventPairs[];
 
 extern "C" f32 Cosine(f32 x);
 
-struct LinePoints { f32 x; f32 y; };
+struct LinePoints { f32 fullAt; f32 zeroAt; };
 
 extern "C" f32 Tangent(f32 x);
 
@@ -253,9 +253,9 @@ s32 IsObjectAttached(BaseObject* self)
 }
 
 // Writes IsObjectAttached into *out (the script-facing form).
-void GetObjectAttached(BaseObject* a0, s32* out)
+void GetObjectAttached(BaseObject* self, s32* attached)
 {
-    *out = IsObjectAttached(a0);
+    *attached = IsObjectAttached(self);
 }
 
 LINKER_REMNANT(func_00183050);
@@ -264,9 +264,9 @@ LINKER_REMNANT(func_00183050);
 // data (method 8).
 BaseObject* CreateObjectCopy(BaseObject* self, World* world, BaseObject* parent)
 {
-    BaseObject* r = (BaseObject*)CreateTypedRecord(self->desc->id, world, parent, self->id, -1);
-    r->desc->cloneFrom(r, self);
-    return r;
+    BaseObject* copy = (BaseObject*)CreateTypedRecord(self->desc->id, world, parent, self->id, -1);
+    copy->desc->cloneFrom(copy, self);
+    return copy;
 }
 
 // Has the object copy the data of src through its class's method 9.
@@ -281,26 +281,26 @@ void CloneObject(BaseObject* self, BaseObject* src)
 void CopyObjectData(BaseObject* self, BaseObject* src)
 {
     if (src->keyedList != 0) {
-        KeyedScriptValueList* p = NewKeyedList();
-        CopyKeyedList((KeyedScriptValueList*)src->keyedList, p);
-        self->keyedList = p;
-        AddMarkRootList((MarkStacks*)g_markStacks, p);
+        KeyedScriptValueList* keyedCopy = NewKeyedList();
+        CopyKeyedList((KeyedScriptValueList*)src->keyedList, keyedCopy);
+        self->keyedList = keyedCopy;
+        AddMarkRootList((MarkStacks*)g_markStacks, keyedCopy);
     }
-    const BaseObjectDescriptor* d = src->desc;
-    World* s0 = self->world;
-    CopyMemory((u8*)self + sizeof(BaseObject), (u8*)src + sizeof(BaseObject), d->size - sizeof(BaseObject));
-    u8* t = GetHashedSlot((u8*)s0, self->id);
-    RemoveFromList((ObjectList*)t, self);
-    t = GetHashedSlot((u8*)s0, src->id);
-    AppendToList((ObjectList*)t, self);
+    const BaseObjectDescriptor* desc = src->desc;
+    World* world = self->world;
+    CopyMemory((u8*)self + sizeof(BaseObject), (u8*)src + sizeof(BaseObject), desc->size - sizeof(BaseObject));
+    u8* slot = GetHashedSlot((u8*)world, self->id);
+    RemoveFromList((ObjectList*)slot, self);
+    slot = GetHashedSlot((u8*)world, src->id);
+    AppendToList((ObjectList*)slot, self);
     self->id = src->id;
     if (src->scriptScope != 0) {
-        u8* s1 = g_markStacks;
-        MarkPoolLiveEnds((MarkStacks*)s1);
-        ScriptScope* p = NewScriptScope();
-        CopyScriptScope((ScriptScope*)src->scriptScope, p);
-        self->scriptScope = p;
-        AddUniqueMarkRoot((MarkStacks*)s1, (MarkEntry*)p);
+        u8* stacks = g_markStacks;
+        MarkPoolLiveEnds((MarkStacks*)stacks);
+        ScriptScope* scopeCopy = NewScriptScope();
+        CopyScriptScope((ScriptScope*)src->scriptScope, scopeCopy);
+        self->scriptScope = scopeCopy;
+        AddUniqueMarkRoot((MarkStacks*)stacks, (MarkEntry*)scopeCopy);
     }
     self->alias = src->alias;
 }
@@ -362,13 +362,13 @@ void RemoveObjectListener(BaseObject* self, BaseObject* src)
 
 // Sends a notification kind to the object: first its own handler (method 0xD), then every
 // callback registered on it with the kind and argument.
-void SendObjectNotification(BaseObject* self, s32 kind, void* arg)
+void SendObjectNotification(BaseObject* self, s32 kind, void* payload)
 {
     if (self->desc->handleNotification != 0) {
-        self->desc->handleNotification(self, kind, arg);
+        self->desc->handleNotification(self, kind, payload);
     }
-    ObjectCallback* n = self->callbacks;
-    while (n) { void* c = n->ctx; void (*f)(void*, s32, void*) = n->fn; n = n->next; f(c, kind, arg); }
+    ObjectCallback* node = self->callbacks;
+    while (node) { void* ctx = node->ctx; void (*fn)(void*, s32, void*) = node->fn; node = node->next; fn(ctx, kind, payload); }
 }
 
 // Reads the object's property records from the stream.
@@ -412,65 +412,65 @@ s32 GetAliasId(BaseObject* self)
 }
 
 // The alias id when the object has an alias, else its own id.
-s32 GetEffectiveObjectId(BaseObject* a)
+s32 GetEffectiveObjectId(BaseObject* self)
 {
-    if (a->alias) return a->alias->id;
-    return a->id;
+    if (self->alias) return self->alias->id;
+    return self->id;
 }
 
 // Writes the object's alias id (or -1) into *out.
-void GetObjectAliasId(BaseObject* self, s32* out)
+void GetObjectAliasId(BaseObject* self, s32* aliasId)
 {
-    *out = GetAliasId(self);
+    *aliasId = GetAliasId(self);
 }
 
 // Runs the script handler stored under key in the object's script scope (nothing if there is
 // none): makes a new scope under the handler's own, defines the handler's self name as this
 // object and its parameters from list, and evaluates its body. Queued by TriggerScriptEvent.
-// The list arrives as QueuedCall's third word (k3, a 32-bit word on the PS2, where RunQueuedCalls
+// The list arrives as QueuedCall's third word (thirdArg, a 32-bit word on the PS2, where RunQueuedCalls
 // passes it on unchanged): TriggerScriptEvent queues the call with the list's address in that word
 // (or 0), so the word is a pointer here. AppendQueuedCall takes its words as s32 because the other
 // queued calls (all but this one) pass plain integers; on a 64-bit build the word is a hazard.
 void RunScriptEventHandler(BaseObject* self, s32 key, ScriptValueNode* list)
 {
-    ScriptValue q0;
-    ScriptValue q1;
-    ScriptValue q2;
-    ScriptValue q3;
-    InitScriptValue(&q0);
-    InitScriptValue(&q1);
-    InitScriptValue(&q2);
+    ScriptValue handler;
+    ScriptValue selfValue;
+    ScriptValue result;
+    ScriptValue scratch;
+    InitScriptValue(&handler);
+    InitScriptValue(&selfValue);
+    InitScriptValue(&result);
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
-    if (LookupScriptVariable((ScriptScope*)self->scriptScope, key, 1, &q0) == 0) {
-        DestroyScriptValue(&q2, 2);
-        DestroyScriptValue(&q1, 2);
-        DestroyScriptValue(&q0, 2);
+    if (LookupScriptVariable((ScriptScope*)self->scriptScope, key, 1, &handler) == 0) {
+        DestroyScriptValue(&result, 2);
+        DestroyScriptValue(&selfValue, 2);
+        DestroyScriptValue(&handler, 2);
         return;
     }
-    ScriptMethod* rec = (ScriptMethod*)q0.p;
+    ScriptMethod* rec = (ScriptMethod*)handler.p;
     ScriptScope* slot = NewScriptScope();
     SetScriptScopeParent(slot, rec->scope);
-    SetScriptValuePointerB(&q1, self);
-    DefineScriptVariable(&q3, slot, rec->params->selfName, &q1);
-    AssignScriptValue(&q2, &q3);
-    DestroyScriptValue(&q3, 2);
+    SetScriptValuePointerB(&selfValue, self);
+    DefineScriptVariable(&scratch, slot, rec->params->selfName, &selfValue);
+    AssignScriptValue(&result, &scratch);
+    DestroyScriptValue(&scratch, 2);
     if (list != 0) {
         ScriptValueNode* it = list;
-        ScriptParam* l = rec->params->head;
+        ScriptParam* param = rec->params->head;
         do {
-            DefineScriptVariable(&q3, slot, l->name, it);
-            AssignScriptValue(&q2, &q3);
-            DestroyScriptValue(&q3, 2);
+            DefineScriptVariable(&scratch, slot, param->name, it);
+            AssignScriptValue(&result, &scratch);
+            DestroyScriptValue(&scratch, 2);
             it = it->next;
-            l = l->next;
+            param = param->next;
         } while (it != 0);
     }
-    EvalScriptBody(&q3, (ScriptValueNode*)rec->body, slot);
-    AssignScriptValue(&q2, &q3);
-    DestroyScriptValue(&q3, 2);
-    DestroyScriptValue(&q2, 2);
-    DestroyScriptValue(&q1, 2);
-    DestroyScriptValue(&q0, 2);
+    EvalScriptBody(&scratch, (ScriptValueNode*)rec->body, slot);
+    AssignScriptValue(&result, &scratch);
+    DestroyScriptValue(&scratch, 2);
+    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&selfValue, 2);
+    DestroyScriptValue(&handler, 2);
 }
 
 // The record a queued script handler carries at +0x0C: the value its event was raised with.
@@ -479,19 +479,19 @@ struct ScriptEventArg { s32 pad0; s32 value; };
 // Whether TriggerScriptEvent should drop an event: a timer still running (1), a handler for the
 // same event already queued (6 and 7 only with the same value), or, for 4 and 5, the opposite
 // event's queued handler, which is taken out of the world's list and released.
-s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* out)
+s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* args)
 {
-    s32** p = (s32**)out;
+    s32** argList = (s32**)args;
     s32 tag = -1;
     switch (key) {
     case 1: {
-        f32 f = ((PlacedObject*)self)->eventTimer;
-        if (f <= 0.0f) return 0;
-        f32 g = f - *(f32*)p[0];
-        s32 r = 1;
-        ((PlacedObject*)self)->eventTimer = g;
-        if (!(0.0f < g)) r = 0;
-        return r;
+        f32 timer = ((PlacedObject*)self)->eventTimer;
+        if (timer <= 0.0f) return 0;
+        f32 remaining = timer - *(f32*)argList[0];
+        s32 running = 1;
+        ((PlacedObject*)self)->eventTimer = remaining;
+        if (!(0.0f < remaining)) running = 0;
+        return running;
     }
     case 4:
         tag = 5;
@@ -508,159 +508,159 @@ s32 SuppressScriptEvent(BaseObject* self, s32 key, s32 flag, void* out)
         return 0;
     }
     QueuedCall* prev = 0;
-    for (QueuedCall* n = self->world->queuedCallHead; n != 0; n = n->next) {
-        if ((void*)n->fn == (void*)RunScriptEventHandler && (BaseObject*)n->arg == self) {
-            if (n->k2 == key) {
+    for (QueuedCall* call = self->world->queuedCallHead; call != 0; call = call->next) {
+        if ((void*)call->fn == (void*)RunScriptEventHandler && (BaseObject*)call->arg == self) {
+            if (call->secondArg == key) {
                 if (key >= 8) return 1;
-                else if (key >= 6) { s32* q = p[0]; return ((ScriptEventArg*)n->eventArg)->value == *q; }
+                else if (key >= 6) { s32* value = argList[0]; return ((ScriptEventArg*)call->eventArg)->value == *value; }
                 else return 1;
                 // Not reached. Retail's code keeps the loop notes of the compiled-out macro
                 // (docs/toolchain/cse.md, "A reload after an if whose body returns").
                 ASSERT(0);
             }
-            if (n->k2 == tag) {
+            if (call->secondArg == tag) {
                 if (prev != 0) {
-                    prev->next = n->next;
-                    if (n->next == 0) self->world->queuedCallTail = prev;
-                } else if (n->next != 0) {
-                    self->world->queuedCallHead = n->next;
+                    prev->next = call->next;
+                    if (call->next == 0) self->world->queuedCallTail = prev;
+                } else if (call->next != 0) {
+                    self->world->queuedCallHead = call->next;
                 } else {
-                    World* c = self->world;
-                    c->queuedCallTail = 0;
-                    c->queuedCallHead = 0;
+                    World* world = self->world;
+                    world->queuedCallTail = 0;
+                    world->queuedCallHead = 0;
                 }
-                n->next = 0;
-                ReleaseCallRecords(self->world, (EffectEndHook*)n);
+                call->next = 0;
+                ReleaseCallRecords(self->world, (EffectEndHook*)call);
                 return 1;
             }
         }
-        prev = n;
+        prev = call;
     }
     return 0;
 }
 
-// Sends a script event to the object: when its scope has a handler under idx (and
-// SuppressScriptEvent allows), packs the flag arguments from out into a script list and queues
+// Sends a script event to the object: when its scope has a handler under event (and
+// SuppressScriptEvent allows), packs the flag arguments from args into a script list and queues
 // RunScriptEventHandler on the world to run it later. Does nothing when there is no handler.
-void TriggerScriptEvent(BaseObject* self, s32 idx, s32 flag, void* out)
+void TriggerScriptEvent(BaseObject* self, s32 event, s32 flag, void* args)
 {
-    ScriptValue r;
-    ScriptValue tmp;
-    s32 a4;
+    ScriptValue handler;
+    ScriptValue list;
+    s32 listWord;
 
-    InitScriptValue(&r);
-    if (self->scriptScope == 0 || LookupScriptVariable((ScriptScope*)self->scriptScope, idx, 1, &r) == 0) {
-        DestroyScriptValue(&r, 2);
+    InitScriptValue(&handler);
+    if (self->scriptScope == 0 || LookupScriptVariable((ScriptScope*)self->scriptScope, event, 1, &handler) == 0) {
+        DestroyScriptValue(&handler, 2);
         goto done;
     }
     MarkPoolLiveEnds((MarkStacks*)g_markStacks);
-    if (SuppressScriptEvent(self, idx, flag, out) == 0) {
+    if (SuppressScriptEvent(self, event, flag, args) == 0) {
         if (flag != 0) {
-            BuildScriptListFromPairs(&tmp, flag, (s32*)g_scriptEventPairs + g_scriptEventOffsets[idx], (sptr*)out);
-            AssignScriptValue(&r, &tmp);
-            DestroyScriptValue(&tmp, 2);
-            a4 = (s32)r.p;
+            BuildScriptListFromPairs(&list, flag, (s32*)g_scriptEventPairs + g_scriptEventOffsets[event], (sptr*)args);
+            AssignScriptValue(&handler, &list);
+            DestroyScriptValue(&list, 2);
+            listWord = (s32)handler.p;
         } else {
-            a4 = 0;
+            listWord = 0;
         }
-        AppendQueuedCall(self->world, (void*)(void (*)(void*, s32, void*))RunScriptEventHandler, self, idx, a4);
+        AppendQueuedCall(self->world, (void*)(void (*)(void*, s32, void*))RunScriptEventHandler, self, event, listWord);
     }
-    DestroyScriptValue(&r, 2);
+    DestroyScriptValue(&handler, 2);
 done:
     ;
 }
 
-// Sets the object's extra property a1 to a bool value.
-void SetExtraObjectPropertyBool(BaseObject* a0, s32 a1, s32 a2)
+// Sets the object's extra property key to a bool value.
+void SetExtraObjectPropertyBool(BaseObject* self, s32 key, s32 flag)
 {
-    ScriptValue a;
-    ScriptValue b;
-    InitScriptValue(&a);
-    SetScriptValueBool(&a, a2);
-    SetExtraObjectProperty(&b, a0, a1, &a);
-    DestroyScriptValue(&b, 2);
-    DestroyScriptValue(&a, 2);
+    ScriptValue value;
+    ScriptValue result;
+    InitScriptValue(&value);
+    SetScriptValueBool(&value, flag);
+    SetExtraObjectProperty(&result, self, key, &value);
+    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&value, 2);
 }
 
-// Sets the object's extra property a1 to an int value.
-void SetExtraObjectPropertyInt(BaseObject* a0, s32 a1, s32 n)
+// Sets the object's extra property key to an int value.
+void SetExtraObjectPropertyInt(BaseObject* self, s32 key, s32 n)
 {
-    ScriptValue a;
-    ScriptValue b;
-    InitScriptValue(&a);
-    SetScriptValueInt(&a, n);
-    SetExtraObjectProperty(&b, a0, a1, &a);
-    DestroyScriptValue(&b, 2);
-    DestroyScriptValue(&a, 2);
+    ScriptValue value;
+    ScriptValue result;
+    InitScriptValue(&value);
+    SetScriptValueInt(&value, n);
+    SetExtraObjectProperty(&result, self, key, &value);
+    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&value, 2);
 }
 
-// Sets the object's extra property a1 to a float value.
-void SetExtraObjectPropertyFloat(BaseObject* a0, s32 a1, f32 x)
+// Sets the object's extra property key to a float value.
+void SetExtraObjectPropertyFloat(BaseObject* self, s32 key, f32 number)
 {
-    ScriptValue a;
-    ScriptValue b;
-    InitScriptValue(&a);
-    SetScriptValueFloat(&a, x);
-    SetExtraObjectProperty(&b, a0, a1, &a);
-    DestroyScriptValue(&b, 2);
-    DestroyScriptValue(&a, 2);
+    ScriptValue value;
+    ScriptValue result;
+    InitScriptValue(&value);
+    SetScriptValueFloat(&value, number);
+    SetExtraObjectProperty(&result, self, key, &value);
+    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&value, 2);
 }
 
-// Sets the object's extra property a1 to a vector B value (a pooled copy of the 16 bytes at a2).
-void SetExtraObjectPropertyVectorB(BaseObject* a0, s32 a1, void* a2)
+// Sets the object's extra property key to a vector B value (a pooled copy of the 16 bytes at src).
+void SetExtraObjectPropertyVectorB(BaseObject* self, s32 key, void* src)
 {
-    ScriptValue a;
-    ScriptValue b;
-    InitScriptValue(&a);
-    f32* p = (f32*)AcquireVectorBPayload();
-    *(Quad16*)p = *(Quad16*)a2;
-    SetScriptValueVectorB(&a, p);
-    SetExtraObjectProperty(&b, a0, a1, &a);
-    DestroyScriptValue(&b, 2);
-    DestroyScriptValue(&a, 2);
+    ScriptValue value;
+    ScriptValue result;
+    InitScriptValue(&value);
+    f32* payload = (f32*)AcquireVectorBPayload();
+    *(Quad16*)payload = *(Quad16*)src;
+    SetScriptValueVectorB(&value, payload);
+    SetExtraObjectProperty(&result, self, key, &value);
+    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&value, 2);
 }
 
-// Sets the object's extra property a1 to a pair value (a pooled copy of the 8 bytes at a2),
+// Sets the object's extra property key to a pair value (a pooled copy of the 8 bytes at src),
 // dropping the old value.
-void SetExtraObjectPropertyPair(BaseObject* a0, s32 a1, void* a2)
+void SetExtraObjectPropertyPair(BaseObject* self, s32 key, void* src)
 {
-    ScriptValue a;
-    ScriptValue b;
-    void* p;
-    InitScriptValue(&a);
-    p = AcquirePairPayload();
-    *(PairValuePayload*)p = *(PairValuePayload*)a2;
-    SetScriptValuePair(&a, (f32*)p);
-    SetExtraObjectProperty(&b, a0, a1, &a);
-    DestroyScriptValue(&b, 2);
-    DestroyScriptValue(&a, 2);
+    ScriptValue value;
+    ScriptValue result;
+    void* payload;
+    InitScriptValue(&value);
+    payload = AcquirePairPayload();
+    *(PairValuePayload*)payload = *(PairValuePayload*)src;
+    SetScriptValuePair(&value, (f32*)payload);
+    SetExtraObjectProperty(&result, self, key, &value);
+    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&value, 2);
 }
 
-// Sets the object's extra property a1 to a word, stored as an int value.
-void SetExtraObjectPropertyWord(BaseObject* a0, s32 a1, s32 n)
+// Sets the object's extra property key to a word, stored as an int value.
+void SetExtraObjectPropertyWord(BaseObject* self, s32 key, s32 n)
 {
-    ScriptValue a;
-    ScriptValue b;
-    InitScriptValue(&a);
-    SetScriptValueInt(&a, n);
-    SetExtraObjectProperty(&b, a0, a1, &a);
-    DestroyScriptValue(&b, 2);
-    DestroyScriptValue(&a, 2);
+    ScriptValue value;
+    ScriptValue result;
+    InitScriptValue(&value);
+    SetScriptValueInt(&value, n);
+    SetExtraObjectProperty(&result, self, key, &value);
+    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&value, 2);
 }
 
-// Sets the object's extra property a1 to a vector A value (a pooled copy of the 16 bytes at a2).
-void SetExtraObjectPropertyVectorA(BaseObject* a0, s32 a1, void* a2)
+// Sets the object's extra property key to a vector A value (a pooled copy of the 16 bytes at src).
+void SetExtraObjectPropertyVectorA(BaseObject* self, s32 key, void* src)
 {
-    ScriptValue a;
-    ScriptValue b;
-    f32* p;
-    InitScriptValue(&a);
-    p = (f32*)AcquireVectorAPayload();
-    *(Quad16*)p = *(Quad16*)a2;
-    SetScriptValueVectorA(&a, p);
-    SetExtraObjectProperty(&b, a0, a1, &a);
-    DestroyScriptValue(&b, 2);
-    DestroyScriptValue(&a, 2);
+    ScriptValue value;
+    ScriptValue result;
+    f32* payload;
+    InitScriptValue(&value);
+    payload = (f32*)AcquireVectorAPayload();
+    *(Quad16*)payload = *(Quad16*)src;
+    SetScriptValueVectorA(&value, payload);
+    SetExtraObjectProperty(&result, self, key, &value);
+    DestroyScriptValue(&result, 2);
+    DestroyScriptValue(&value, 2);
 }
 
 // Sets the cone volume's defaults (mode 0, axis and side vectors, range 200 to 2000, angles 180,
@@ -669,8 +669,8 @@ void InitConeVolume(ConeVolume* self)
 {
     self->flags = (self->flags & ~(0x3ULL << 40)) | ((u64)0x8000 << 25);
     self->mode = 0;
-    self->q320 = *(const Quad16*)&g_unitZVector;
-    self->q340 = *(const Quad16*)&g_unitYVector;
+    self->direction = *(const Quad16*)&g_unitZVector;
+    self->upVector = *(const Quad16*)&g_unitYVector;
     self->rangeMin = 200.0f;
     self->rangeMax = 2000.0f;
     self->secondAngle = 240.0f;
@@ -739,52 +739,52 @@ void CopyConeVolume(ConeVolume* self, ConeVolume* other)
     }
 }
 
-// Fits y = out0 + out1 * x through the points (a, b) and (c, d); when a and c are nearly equal it
-// gives a constant (out1 = 0, out0 = b).
-void FitLineThroughPoints(f32 a, f32 b, f32 c, f32 d, f32* out0, f32* out1)
+// Fits y = intercept + slope * x through the points (x0, y0) and (x1, y1); when x0 and x1 are nearly equal it
+// gives a constant (slope = 0, intercept = y0).
+void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* slope)
 {
-    if (AreFloatsNearlyEqual(a, c, 1e-4f)) {
-        *(s32*)out1 = 0;
-        *out0 = b;
+    if (AreFloatsNearlyEqual(x0, x1, 1e-4f)) {
+        *(s32*)slope = 0;
+        *intercept = y0;
     } else {
-        f32 t = (d - b) / (c - a);
-        *out1 = t;
-        *out0 = b - t * a;
+        f32 fitSlope = (y1 - y0) / (x1 - x0);
+        *slope = fitSlope;
+        *intercept = y0 - fitSlope * x0;
     }
 }
 
-// Fits y = *out + *scale / x through the two points (x, y) and (z, w); when the points coincide
-// or an x is nearly 0 it gives a constant (scale 0, out = y).
-void FitReciprocalThroughPoints(f32* out, f32* scale, f32 x, f32 y, f32 z, f32 w)
+// Fits y = *offset + *scale / x through the two points (x0, y0) and (x1, y1); when the points
+// coincide or an x is nearly 0 it gives a constant (scale 0, offset = y0).
+void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1, f32 y1)
 {
     const f32 eps = 0.0001f;
-    if (AreFloatsNearlyEqual(x, z, eps) || __builtin_fabsf(x) < eps || __builtin_fabsf(z) < eps) {
+    if (AreFloatsNearlyEqual(x0, x1, eps) || __builtin_fabsf(x0) < eps || __builtin_fabsf(x1) < eps) {
         *scale = 0.0f;
-        *out = y;
+        *offset = y0;
         return;
     }
-    f32 t = (x * z) * (w - y) / (x - z);
-    *scale = t;
-    *out = y - t / x;
+    f32 fitScale = (x0 * x1) * (y1 - y0) / (x0 - x1);
+    *scale = fitScale;
+    *offset = y0 - fitScale / x0;
 }
 
-// Fits the line through (x, 1) and (y, 0): a ramp that is 1 at the first point and 0 at the
+// Fits the line through (fullAt, 1) and (zeroAt, 0): a ramp that is 1 at the first point and 0 at the
 // second.
-void FitUnitRampBetweenPair(LinePoints* self, f32* out0, f32* out1)
+void FitUnitRampBetweenPair(LinePoints* self, f32* intercept, f32* slope)
 {
-    FitLineThroughPoints(self->x, 1.0f, self->y, 0.0f, out0, out1);
+    FitLineThroughPoints(self->fullAt, 1.0f, self->zeroAt, 0.0f, intercept, slope);
 }
 
 // Fits the line used for a cone's falloff through two samples: each angle (in degrees) is halved,
 // turned into radians and then into cos + cos^3, each level is scaled from 0..255 to 0..1, and the
 // two points go to FitLineThroughPoints.
-void FitLineThroughAngleSamples(f32 a, f32 b, f32 c, f32 d, f32* out0, f32* out1)
+void FitLineThroughAngleSamples(f32 angle0, f32 level0, f32 angle1, f32 level1, f32* intercept, f32* slope)
 {
-    f32 x = Cosine(a * 0.0087266471f);
-    x = x + x * x * x;
-    f32 y = Cosine(c * 0.0087266471f);
-    y = y + y * y * y;
-    FitLineThroughPoints(x, b * 0.003921569f, y, d * 0.003921569f, out0, out1);
+    f32 sample0 = Cosine(angle0 * 0.0087266471f);
+    sample0 = sample0 + sample0 * sample0 * sample0;
+    f32 sample1 = Cosine(angle1 * 0.0087266471f);
+    sample1 = sample1 + sample1 * sample1 * sample1;
+    FitLineThroughPoints(sample0, level0 * 0.003921569f, sample1, level1 * 0.003921569f, intercept, slope);
 }
 
 // Records the current frame as the last lighting change when the volume's value is 0.
@@ -804,8 +804,8 @@ extern u8 g_coneProgramMode23[];
 // and level samples, the mode's direction or range data and starts the mode's VU program.
 void RefreshConeVolumeShape(ConeVolume* self)
 {
-    PacketWriter w;
-    InitPacketWriter(&w);
+    PacketWriter writer;
+    InitPacketWriter(&writer);
     NoteConeVolumeLightingChange(self);
     if (0.0001f < self->firstAngle && 0.0001f < self->hsv.z) {
         self->shape = 2;
@@ -814,44 +814,44 @@ void RefreshConeVolumeShape(ConeVolume* self)
     } else {
         self->shape = 0;
     }
-    UsePacketBufferMemory(&w, 0x20, self->packet);
-    Vec4 c;
+    UsePacketBufferMemory(&writer, 0x20, self->packet);
+    Vec4 color;
     if (0.0001f < self->hsv.z) {
-        ConvertHsv255ToRgb255((ColorQuad*)&self->hsv, (f32*)&c);
-        Vu0::Q(c) = Vu0::MulX(Vu0::Q(c), Vu0::Scalar(1.0f / self->hsv.z));
+        ConvertHsv255ToRgb255((ColorQuad*)&self->hsv, (f32*)&color);
+        Vu0::Q(color) = Vu0::MulX(Vu0::Q(color), Vu0::Scalar(1.0f / self->hsv.z));
     } else {
-        Vu0::Q(c) = Vu0::Zero();
+        Vu0::Q(color) = Vu0::Zero();
     }
-    CopyWordsToWriter(&w, 0xC, 1, (u32*)&c, 0x16);
+    CopyWordsToWriter(&writer, 0xC, 1, (u32*)&color, 0x16);
     f32 fit[2][4];
     FitLineThroughAngleSamples(self->firstAngle, 0.0f, 0.0f, self->hsv.z, &fit[1][2], &fit[0][2]);
     FitLineThroughAngleSamples(self->secondAngle, 0.0f, 0.0f, self->secondLevel, &fit[1][1], &fit[0][1]);
     FitLineThroughAngleSamples(360.0f - self->thirdAngle, 0.0f, 360.0f, self->thirdLevel, &fit[1][0], &fit[0][0]);
-    CopyWordsToWriter(&w, 0xC, 2, (u32*)fit, 0x17);
+    CopyWordsToWriter(&writer, 0xC, 2, (u32*)fit, 0x17);
     switch (self->mode) {
     case 0: {
-        Vec4 d;
-        TransformDirectionBetweenFrames(self, 0, (Vec4*)&self->q320, &d);
-        CopyWordsToWriter(&w, 8, 1, (u32*)&d, 0x19);
-        WriteVifMscal(&w, g_coneProgramMode0);
+        Vec4 dir;
+        TransformDirectionBetweenFrames(self, 0, (Vec4*)&self->direction, &dir);
+        CopyWordsToWriter(&writer, 8, 1, (u32*)&dir, 0x19);
+        WriteVifMscal(&writer, g_coneProgramMode0);
         break;
     }
     case 1: {
-        f32 r[4];
-        FitReciprocalThroughPoints(&r[0], &r[1], self->rangeMin, 1.0f, self->rangeMax, 0.0f);
-        CopyWordsToWriter(&w, 4, 1, (u32*)r, 0x19);
-        CopyWordsToWriter(&w, 8, 1, (u32*)&self->worldPos, 0x1A);
-        WriteVifMscal(&w, g_coneProgramMode1);
+        f32 reciprocal[4];
+        FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->rangeMin, 1.0f, self->rangeMax, 0.0f);
+        CopyWordsToWriter(&writer, 4, 1, (u32*)reciprocal, 0x19);
+        CopyWordsToWriter(&writer, 8, 1, (u32*)&self->worldPos, 0x1A);
+        WriteVifMscal(&writer, g_coneProgramMode1);
         break;
     }
     case 2:
     case 3: {
-        Vec4 d;
+        Vec4 dir;
         Vec4 up;
-        TransformDirectionBetweenFrames(self, 0, (Vec4*)&self->q320, &d);
-        Vu0::Q(d) = Vu0::MulX(Vu0::Q(d), Vu0::Scalar(-1.0f));
-        TransformDirectionBetweenFrames(self, 0, (Vec4*)&self->q340, &up);
-        BuildBasisFromXAndZHint(&d, &up, &self->basis);
+        TransformDirectionBetweenFrames(self, 0, (Vec4*)&self->direction, &dir);
+        Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(-1.0f));
+        TransformDirectionBetweenFrames(self, 0, (Vec4*)&self->upVector, &up);
+        BuildBasisFromXAndZHint(&dir, &up, &self->basis);
         BuildFrustumSideNormals(&self->basis, self->planes, self->tangentX, self->tangentY);
         Vec4& far = self->planes[4];
         Vec4& near = self->planes[5];
@@ -870,7 +870,7 @@ void RefreshConeVolumeShape(ConeVolume* self)
         near.w = 50.0f - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[5])));
         BuildProjectionMatrix((Mat4*)proj, one / self->tangentX, one / self->tangentY, zero, zero, 50.0f, self->rangeMax);
         BuildViewProjectionMatrix((f32*)&self->worldPos, (f32*)&self->basis, proj, (Quad16*)view);
-        Vu0::Q(d) = Vu0::MulX(Vu0::Q(d), Vu0::ScalarInGpr(-1.0f));
+        Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarInGpr(-1.0f));
         if (self->mode == 2) {
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioX, &ramp[0][0], &ramp[1][0]);
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioY, &ramp[0][1], &ramp[1][1]);
@@ -884,15 +884,15 @@ void RefreshConeVolumeShape(ConeVolume* self)
             FitUnitRampBetweenPair((LinePoints*)&self->innerRatioRoot, &ramp[0][2], &ramp[1][2]);
         }
         FitUnitRampBetweenPair((LinePoints*)&self->rangeMin, &ramp[0][3], &ramp[1][3]);
-        CopyWordsToWriter(&w, 0xC, 2, (u32*)ramp, 0x19);
-        CopyWordsToWriter(&w, 8, 1, (u32*)&d, 0x1B);
-        CopyWordsToWriter(&w, 0xC, 4, (u32*)view, 0x1C);
-        WriteVifMscal(&w, g_coneProgramMode23);
+        CopyWordsToWriter(&writer, 0xC, 2, (u32*)ramp, 0x19);
+        CopyWordsToWriter(&writer, 8, 1, (u32*)&dir, 0x1B);
+        CopyWordsToWriter(&writer, 0xC, 4, (u32*)view, 0x1C);
+        WriteVifMscal(&writer, g_coneProgramMode23);
         break;
     }
     }
-    WriteVifFlushE(&w);
-    DetachPacketBuffer(&w, &self->packetSize, 0);
+    WriteVifFlushE(&writer);
+    DetachPacketBuffer(&writer, &self->packetSize, 0);
 }
 
 // Sets the cone volume's mode; mode 0 sets flag 0x8000<<25 and clears the two bits at 40, other
@@ -917,37 +917,37 @@ void SetConeVolumeColor(ConeVolume* self, Quad16* src)
 }
 
 // Sets the second level and rebuilds the shape.
-void SetConeVolumeSecondLevel(ConeVolume* self, f32 v)
+void SetConeVolumeSecondLevel(ConeVolume* self, f32 level)
 {
-    self->secondLevel = v;
+    self->secondLevel = level;
     RefreshConeVolumeShape(self);
 }
 
 // Sets the third level and rebuilds the shape.
-void SetConeVolumeThirdLevel(ConeVolume* self, f32 v)
+void SetConeVolumeThirdLevel(ConeVolume* self, f32 level)
 {
-    self->thirdLevel = v;
+    self->thirdLevel = level;
     RefreshConeVolumeShape(self);
 }
 
 // Sets the first angle and rebuilds the shape.
-void SetConeVolumeFirstAngle(ConeVolume* self, f32 v)
+void SetConeVolumeFirstAngle(ConeVolume* self, f32 angle)
 {
-    self->firstAngle = v;
+    self->firstAngle = angle;
     RefreshConeVolumeShape(self);
 }
 
 // Sets the second angle and rebuilds the shape.
-void SetConeVolumeSecondAngle(ConeVolume* self, f32 v)
+void SetConeVolumeSecondAngle(ConeVolume* self, f32 angle)
 {
-    self->secondAngle = v;
+    self->secondAngle = angle;
     RefreshConeVolumeShape(self);
 }
 
 // Sets the third angle and rebuilds the shape.
-void SetConeVolumeThirdAngle(ConeVolume* self, f32 v)
+void SetConeVolumeThirdAngle(ConeVolume* self, f32 angle)
 {
-    self->thirdAngle = v;
+    self->thirdAngle = angle;
     RefreshConeVolumeShape(self);
 }
 
@@ -955,25 +955,25 @@ void SetConeVolumeThirdAngle(ConeVolume* self, f32 v)
 // short), then rebuilds the shape and bounds.
 void SetConeVolumeDirection(ConeVolume* self, Quad16* dir)
 {
-    self->q310 = *dir;
-    u128 v = Vu0::Q(*dir);
-    f32 len = Vu0::ToFloat(Vu0::Length(v));
+    self->givenDirection = *dir;
+    u128 dirQ = Vu0::Q(*dir);
+    f32 len = Vu0::ToFloat(Vu0::Length(dirQ));
     if (0.0001f < len) {
-        Vec4 k;
-        Vu0::Q(k) = Vu0::FromFloat(-1.0f / len);
-        Vu0::Q(self->q320) = Vu0::MulX(v, Vu0::Q(k));
+        Vec4 invNegLen;
+        Vu0::Q(invNegLen) = Vu0::FromFloat(-1.0f / len);
+        Vu0::Q(self->direction) = Vu0::MulX(dirQ, Vu0::Q(invNegLen));
     } else {
-        self->q320 = *(const Quad16*)&g_unitZVector;
+        self->direction = *(const Quad16*)&g_unitZVector;
     }
     RefreshConeVolumeShape(self);
     UpdateConeVolumeBounds(self);
 }
 
 // Sets the volume's value and rebuilds the shape when it changed.
-void SetConeVolumeValue(ConeVolume* self, s32 v)
+void SetConeVolumeValue(ConeVolume* self, s32 value)
 {
-    if (v != self->value) {
-        self->value = v;
+    if (value != self->value) {
+        self->value = value;
         RefreshConeVolumeShape(self);
     }
 }
@@ -987,18 +987,18 @@ void SetConeVolumeRange(ConeVolume* self, U64P* src)
 }
 
 // Sets the outer angle and recomputes the tangents, shape and bounds.
-void SetConeVolumeOuterAngle(ConeVolume* self, f32 v)
+void SetConeVolumeOuterAngle(ConeVolume* self, f32 angle)
 {
-    self->outerAngle = v;
+    self->outerAngle = angle;
     UpdateConeVolumeTangents(self);
     RefreshConeVolumeShape(self);
     UpdateConeVolumeBounds(self);
 }
 
 // Sets the inner angle and recomputes the tangents and shape.
-void SetConeVolumeInnerAngle(ConeVolume* self, f32 v)
+void SetConeVolumeInnerAngle(ConeVolume* self, f32 angle)
 {
-    self->innerAngle = v;
+    self->innerAngle = angle;
     UpdateConeVolumeTangents(self);
     RefreshConeVolumeShape(self);
 }
@@ -1006,7 +1006,7 @@ void SetConeVolumeInnerAngle(ConeVolume* self, f32 v)
 void SetConeVolumeVector340(ConeVolume* self, Quad16* src)
 
 {
-    self->q340 = *src;
+    self->upVector = *src;
     RefreshConeVolumeShape(self);
     UpdateConeVolumeBounds(self);
 }
@@ -1015,14 +1015,14 @@ void SetConeVolumeVector340(ConeVolume* self, Quad16* src)
 // the outer; the half-angle tangents, the inner-to-outer ratio and its square root).
 void UpdateConeVolumeTangents(ConeVolume* self)
 {
-    f32 a = ClampHelper::Of(self->outerAngle, 0.0f, 175.0f);
-    f32 b = ClampHelper::Of(self->innerAngle, 0.0f, a);
-    f32 r = Tangent(a * 0.00872664712f);
-    self->tangentY = r;
-    self->tangentX = r;
-    f32 q = Tangent(b * 0.00872664712f);
-    self->innerRatioX = q / self->tangentX;
-    self->innerRatioY = q / self->tangentY;
+    f32 outer = ClampHelper::Of(self->outerAngle, 0.0f, 175.0f);
+    f32 inner = ClampHelper::Of(self->innerAngle, 0.0f, outer);
+    f32 outerTangent = Tangent(outer * 0.00872664712f);
+    self->tangentY = outerTangent;
+    self->tangentX = outerTangent;
+    f32 innerTangent = Tangent(inner * 0.00872664712f);
+    self->innerRatioX = innerTangent / self->tangentX;
+    self->innerRatioY = innerTangent / self->tangentY;
     self->innerRatioYEnd = self->innerRatioXEnd = 1.0f;
     self->innerRatioRoot = Fpu::Sqrt(self->innerRatioX);
     self->innerRatioRootEnd = 1.0f;
@@ -1049,44 +1049,44 @@ void UpdateConeVolumeBounds(ConeVolume* self)
     case 3: {
         Vec4 apex;
         Vec4 rim;
-        Vec4 v;
+        Vec4 offset;
         Vec4 center;
         Vu0::Q(apex) = Vu0::FromFloats(0.0f, 0.0f, self->rangeMax * 0.5f);
-        f32 t = Tangent(self->outerAngle * 0.00872664712f);
-        Vu0::Q(rim) = Vu0::FromFloats(t * self->rangeMax, 0.0f, self->rangeMax);
-        Vu0::Q(v) = Vu0::Sub(Vu0::Q(rim), Vu0::Q(apex));
-        f32 r = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(v)));
-        Vu0::Q(v) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->rangeMax * 0.5f));
-        Vu0::Q(center) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(v));
-        QueryValueListMask((ValueListObject*)self->world->valueListObject, r, (u128*)&center, &self->mask);
+        f32 tangent = Tangent(self->outerAngle * 0.00872664712f);
+        Vu0::Q(rim) = Vu0::FromFloats(tangent * self->rangeMax, 0.0f, self->rangeMax);
+        Vu0::Q(offset) = Vu0::Sub(Vu0::Q(rim), Vu0::Q(apex));
+        f32 radius = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(offset)));
+        Vu0::Q(offset) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->rangeMax * 0.5f));
+        Vu0::Q(center) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(offset));
+        QueryValueListMask((ValueListObject*)self->world->valueListObject, radius, (u128*)&center, &self->mask);
         break;
     }
     }
 }
 
-// Sets both the second and the third level to v.
-void SetConeVolumeOuterLevels(ConeVolume* self, f32 v)
+// Sets both the second and the third level to level.
+void SetConeVolumeOuterLevels(ConeVolume* self, f32 level)
 {
-    SetConeVolumeSecondLevel(self, v);
-    SetConeVolumeThirdLevel(self, v);
+    SetConeVolumeSecondLevel(self, level);
+    SetConeVolumeThirdLevel(self, level);
 }
 
 // Writes the second level into *out.
-void GetConeVolumeSecondLevel(ConeVolume* self, f32* out)
+void GetConeVolumeSecondLevel(ConeVolume* self, f32* level)
 {
-    *out = self->secondLevel;
+    *level = self->secondLevel;
 }
 
 // Takes a colour as RGB (0..255), converts it to HSV and sets it as the cone volume's colour.
-void SetConeVolumeColorRgb(ConeVolume* self, void* a1)
+void SetConeVolumeColorRgb(ConeVolume* self, void* rgb)
 {
-    Quad16 q;
-    ConvertRgb255ToHsv255((ColorQuad*)a1, (f32*)&q);
-    SetConeVolumeColor(self, &q);
+    Quad16 hsv;
+    ConvertRgb255ToHsv255((ColorQuad*)rgb, (f32*)&hsv);
+    SetConeVolumeColor(self, &hsv);
 }
 
 // Writes the cone volume's colour, stored as HSV, into out as RGB (0..255).
-void GetConeVolumeColorRgb(u8* self, f32* out)
+void GetConeVolumeColorRgb(u8* self, f32* rgb)
 {
-    ConvertHsv255ToRgb255((ColorQuad*)&((ConeVolume*)self)->hsv, out);
+    ConvertHsv255ToRgb255((ColorQuad*)&((ConeVolume*)self)->hsv, rgb);
 }

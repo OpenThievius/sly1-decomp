@@ -2,14 +2,14 @@
 #include "pal_screen_element.h"
 // PAL: the special object is at 0x588 (US 0x278).
 
-void SetArcSpecialObject(PalHeldItemSparkle* self, void* a1)
+void SetArcSpecialObject(PalHeldItemSparkle* self, void* special)
 {
     PlacedObject* old = (PlacedObject*)self->special;
     if (old != 0) {
         old->flags &= ~(1ULL << 32);
     }
-    self->special = a1;
-    if (a1 != 0) {
-        ((PlacedObject*)a1)->flags |= (1ULL << 32);
+    self->special = special;
+    if (special != 0) {
+        ((PlacedObject*)special)->flags |= (1ULL << 32);
     }
 }

@@ -13,20 +13,20 @@ struct ObjectCycler;
 struct ObjectEvent;
 
 void InitObjectCycler(ObjectCycler* self);
-void LoadObjectCycler(ObjectCycler* self, void* arg);
+void LoadObjectCycler(ObjectCycler* self, void* stream);
 void CopyObjectCycler(ObjectCycler* self, ObjectCycler* src);
 void SetObjectCyclerHandle(ObjectCycler* self, s32 flag);
 void StartObjectCycler(ObjectCycler* self);
 void StepObjectCycler(ObjectCycler* self, f32 dt);
 void UpdateObjectCycler(ObjectCycler* self, f32 dt);
-void DrawObjectCycler(ObjectCycler* self, void* a1, void* a2);
+void DrawObjectCycler(ObjectCycler* self, void* camera, void* quads);
 s32 HandleObjectCyclerObjectEvent(ObjectCycler* self, ObjectEvent* ev);
 void SetObjectCyclerState(ObjectCycler* self, s32 state);
 void SendObjectCyclerMessage(ObjectCycler* self);
-s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* out);
+s32 FindObjectCyclerGroundPoint(ObjectCycler* self, s128* groundPoint);
 s32 ChooseObjectCyclerNextState(ObjectCycler* self);
 s32 IsActiveColliderNearObjectCycler(ObjectCycler* self);
-s32 IsCyclerGroundCandidate(GroundFilterContext* a0, GroundCandidate* a1);
+s32 IsCyclerGroundCandidate(GroundFilterContext* context, GroundCandidate* candidate);
 s32 IsObjectCyclerUnsupported(ObjectCycler* self);
 
 #endif

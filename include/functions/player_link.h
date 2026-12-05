@@ -16,7 +16,7 @@ struct Player;
 struct ThreeBlendRecord;
 struct Vec4;
 
-void CreateThreeEntryBlend(void* a0, ThreeBlendRecord* a1, void** a2);
+void CreateThreeEntryBlend(void* owner, ThreeBlendRecord* record, void** out);
 void SolvePlayerLinkSystem(PlacedObject* a, PlacedObject* b, Vec4* point, const LinkVector* target, LinkRow* out);
 void PlacePlayerOnLinkedObject(Player* self);
 void TurnPlayerTowardLinkedObject(Player* self);

@@ -32,7 +32,6 @@ D_0024F5C0	no reader	debug string of libcdvd, only defined)
 D_0024F5D0	no reader	debug string of libcdvd, only defined)
 D_0024F5E0	no reader	debug string of libcdvd, only defined)
 D_00250580	no reader	56 zero bytes, defined only)
-D_00259DE8	role not shown	a label inside g_scriptBuiltins, the count word of record 97)
 D_0025C268	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
 D_0025C288	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
 D_0025C2A8	role not shown	a field at +0x18 inside one of the entry pools of value_pools.cpp, only declared; assembly zeroes it)
@@ -45,7 +44,6 @@ D_00261F70	no reader	defined or declared, never read in C)
 D_00261F74	no reader	defined or declared, never read in C)
 D_002623D8	role not shown	tuning value or table used in game_progress.cpp, on_off_object.cpp, placed_object.cpp; the use does not show what it controls)
 D_002623E4	no reader	defined or declared, never read in C)
-D_00262474	role not shown	tuning value or table used in group_marker.cpp, placed_object_model.cpp; the use does not show what it controls)
 D_00262974	no reader	defined or declared, never read in C)
 D_00262978	no reader	defined or declared, never read in C)
 D_0026297C	no reader	defined or declared, never read in C)
@@ -53,8 +51,6 @@ D_00262980	no reader	defined or declared, never read in C)
 D_00262984	no reader	defined or declared, never read in C)
 D_002629A4	no reader	defined or declared, never read in C)
 D_002629C0	role not shown	tuning value or table used in selection_menus.cpp; the use does not show what it controls)
-D_00262A28	role not shown	tuning value or table used in target_follower.cpp; the use does not show what it controls)
-D_00262C84	role not shown	tuning value or table used in screen_element.cpp; the use does not show what it controls)
 D_00262CEC	role not shown	tuning value or table used in pause_menu.cpp; the use does not show what it controls)
 D_00262D18	role not shown	tuning value or table used in pad_input.cpp, player_state2.cpp; the use does not show what it controls)
 D_00263708	no reader	defined or declared, never read in C)
@@ -65,12 +61,9 @@ D_00263C10	no reader	defined or declared, never read in C)
 D_00263E34	role not shown	tuning value or table used in entry_queue.cpp; the use does not show what it controls)
 D_00264248	role not shown	tuning value or table used in path_speed_collider.cpp; the use does not show what it controls)
 D_0026424C	role not shown	tuning value or table used in path_speed_collider.cpp; the use does not show what it controls)
-D_00264834	no reader	defined or declared, never read in C)
-D_00264838	no reader	defined or declared, never read in C)
 D_002649A8	no reader	defined or declared, never read in C)
 D_00264A4C	role not shown	tuning value or table used in pause_menu.cpp; the use does not show what it controls)
 D_00269984	role not shown	tuning value or table used in game_progress.cpp, pause_menu.cpp; the use does not show what it controls)
-D_00269988	role not shown	tuning value or table used in screen_element.cpp; the use does not show what it controls)
 D_0026ABD0	role not shown	tuning value or table used in object_gatherer.cpp; the use does not show what it controls)
 D_0026ABD8	role not shown	tuning value or table used in object_gatherer.cpp; the use does not show what it controls)
 D_0026ABE0	role not shown	tuning value or table used in object_gatherer.cpp; the use does not show what it controls)
@@ -89,9 +82,6 @@ D_00270B30	role not shown	used as a flag, state word or table whose meaning the 
 D_00270B54	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_002717A8	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_002717CC	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_0027240C	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00272420	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_002748EC	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00274A40	no reader	defined or declared, never read in C)
 D_00274A50	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00274A70	role not shown	used as a flag, state word or table whose meaning the callers do not show)
@@ -103,13 +93,10 @@ D_00274E14	value only	a literal constant or table with no role the uses show)
 D_00274FB0	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00274FB8	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00275068	value only	a literal constant or table with no role the uses show)
-D_002751D4	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00275250	value only	a literal constant or table with no role the uses show)
-D_00275618	value only	a literal constant or table with no role the uses show)
 D_00275820	value only	a literal constant or table with no role the uses show)
 D_002758B0	value only	a literal constant or table with no role the uses show)
 D_002758C0	value only	a literal constant or table with no role the uses show)
-D_00275978	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00275BC4	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00275BEC	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00275BF0	role not shown	used as a flag, state word or table whose meaning the callers do not show)
@@ -126,15 +113,10 @@ D_00279300	no reader	defined or declared, never read in C)
 D_00279310	no reader	defined or declared, never read in C)
 D_002793F0	no reader	defined or declared, never read in C)
 D_00279414	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00279434	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00279438	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_0027943C	no reader	defined or declared, never read in C)
 D_00279440	no reader	defined or declared, never read in C)
-D_00279444	role not shown	used as a flag, state word or table whose meaning the callers do not show)
-D_00279448	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_0027944C	no reader	defined or declared, never read in C)
 D_0027AEB4	no reader	defined or declared, never read in C)
-D_0027B068	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_0027B0A8	no reader	defined or declared, never read in C)
 D_0027B180	no reader	only mentioned in comments; the code does not use it or names the object locally)
 D_0027B184	role not shown	used as a flag, state word or table whose meaning the callers do not show)
@@ -142,7 +124,6 @@ D_0027B380	no reader	only mentioned in comments; the code does not use it or nam
 D_0027C230	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_002C2A10	no reader	defined or declared, never read in C)
 D_002C2A24	no reader	defined or declared, never read in C)
-D_00625760	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00626000	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00626800	role not shown	used as a flag, state word or table whose meaning the callers do not show)
 D_00627000	role not shown	used as a flag, state word or table whose meaning the callers do not show)
@@ -193,10 +174,8 @@ include/id_linked_object.h:IdLinkedObject.f2DC	role not shown	a pair with f2E0 s
 include/id_linked_object.h:IdLinkedObject.f2E0	role not shown	pair with f2DC)
 include/id_linked_object.h:IdLinkedObject.v2F0	no reader	(0, 0, 50) at set-up (InitIdLinkedObject), never read
 include/id_linked_object.h:IdLinkedObject.v300	no reader	(100, 80, 50) at set-up (InitIdLinkedObject), never read
-include/masked_collider.h:MaskedCollider.f620	role not shown	copied into a message field f30)
 include/masked_collider.h:MaskedColliderDescriptor.m49	no reader	slot 73: 0 in class 0x20 and every class under it (config/us/classes.tsv), never called through this type
 include/memory_card.h:MemoryCard.f00	no reader	
-include/memory_card.h:MemoryCard.f24	role not shown	first output of GetCardInfo, never read)
 include/model_part.h:ModelLink.f24	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
 include/model_part.h:ModelLink.f28	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
 include/model_part.h:ModelLink.f2C	no reader	read from the stream when the bone is not -1 (ReadPlacedObjectModel), never read in C
@@ -211,7 +190,7 @@ include/object_set.h:ObjectSet.f558	role not shown	set when a found object has a
 include/path_curve.h:PathCurveVt.m13	no reader	slot 13: 0 in both curve tables (config/us/tables.tsv) and never called
 include/placed_model_parts.h:BatchVertexWords.f20	role not shown	a packet word)
 include/placed_model_parts.h:StripUnpack.f12	role not shown	packet word computed from the strip header byte)
-include/placed_object.h:PlacedObject.f2A4	role not shown	a radius set with boundRadius; zone_collider takes the max with radius3CC)
+include/placed_object.h:PlacedObject.f2A4	role not shown	a radius set with boundRadius; zone_collider takes the max with sphereRadius)
 include/placed_object.h:PlacedObject.f8C	role not shown	read as a face tree by TestPointAgainstObjectShape; no writer found)
 include/placed_object.h:PlacedObject.f98	role not shown	
 include/placed_object.h:PlacedObjectElement.f14	role not shown	
@@ -263,6 +242,7 @@ src/lib/graph.c:GsDBuff.f60	no reader	written with half the page count, never re
 src/lib/iop_file_client.cpp:FileControlRequest.f414	no reader	only cleared)
 src/lib/iop_file_client.cpp:FileControlRequest.f418	no reader	only cleared)
 src/lib/iop_file_client.cpp:FileReadRequest.f18	no reader	
+src/lib/memory_card_client.cpp:CardFormatRequest.f0	no reader	never written or read; RequestCardFormat sets only the port and slot after it
 src/lib/memory_card_client.cpp:CardInfoRequest.f00	no reader	
 src/lib/memory_card_client.cpp:CardInfoRequest.f18	no reader	
 src/lib/pad.c:PadFrame.f67	no reader	only cleared)
@@ -310,6 +290,7 @@ src/main/oscillator.cpp:TrackerHit.f84	role not shown	same as f80
 src/main/path_curve.cpp:f13,f14 (4 hits)	value only	the hits are locals and parameters named like registers, not fields)
 src/main/path_follower.cpp:HitMessage.f30	role not shown	a float in the hit message)
 src/main/placed_object_model.cpp:ModelPacket.f08	no reader	never accessed by name
+src/main/placed_object_model.cpp:ModelPose.f0	no reader	a word ReadPlacedObjectModel reads from the stream when the part's flag 2 is set, never read in C
 src/main/placed_object_model.cpp:ModelPose.f10	value only	1.0 set by ReadPlacedObjectModel for a part not copied from another, never read in C
 src/main/placed_object_model.cpp:PartHeaderBatch.f98	role not shown	1, uploaded to VU1 in the header, at VertexBatch.f98's place
 src/main/placed_object_model.cpp:PartHeaderBatch.fAC	role not shown	1.0 or the world's value (World::value), uploaded in the header at VertexBatch.f0AC's place
@@ -320,13 +301,9 @@ src/main/player.cpp:SpinRampParams.f10	no reader	0x16F in g_spinRampParams after
 src/main/player.cpp:SpinRampParams.f14	no reader	0x170, as f10
 src/main/player_request.cpp:PlayerBlendCurve.f10	no reader	only written)
 src/main/pooled_object.cpp:f20	role not shown	not a field (a local variable)
-src/main/screen_element.cpp:PromptFlagSource.f0C	role not shown	a float of the object D_00269988 points to (nothing writes that pointer); nonzero sets the prompt's flagB
 src/main/script_machine.cpp:MarkEntry.f10	no reader	
-src/main/script_machine.cpp:MarkRecord.f8	no reader	
-src/main/script_machine.cpp:MarkRecord.fC	no reader	
 src/main/target_follower.cpp:ChaseObject.f6F0	role not shown	end speed for class 0x3D, flight time for class 0x3E)
 src/main/target_follower.cpp:FollowTune.f334	role not shown	negated into a vector along Z of a class 0x3E item; velocity or acceleration unclear)
-src/main/target_lists.cpp:TargetedObject.f398	role not shown	one word of a partial view)
 src/main/tint_blend_collider.cpp:f20	role not shown	not a field (a local variable)
 src/main/world_listed_object.cpp:LookSource.fC4	role not shown	copied with drag and acceleration into the look block's 0x20 (an effect's 0xD0); the stillness test wants it 0)
 src/main/world_listed_object.cpp:LookSourceTail.f194	role not shown	copied to a field of another class)

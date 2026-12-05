@@ -68,38 +68,38 @@ void DrawCompassStrip(PalCaptionBox* self, PacketWriter* gs)
 
     for (i = 0; i < 11; i++) {
         f32 x = left + ((f32)i - self->tickScroll) * step * span;
-        s32 x0 = PalScreenToGs::X(x);
+        s32 tickLeft = PalScreenToGs::X(x);
         x += tick;
-        AddGifXyzfNoDrawEntry(gs, x0, PalScreenToGs::Y(top), 0, 0);
-        s32 x1 = PalScreenToGs::X(x);
-        AddGifXyzfNoDrawEntry(gs, x1, PalScreenToGs::Y(top), 0, 0);
+        AddGifXyzfNoDrawEntry(gs, tickLeft, PalScreenToGs::Y(top), 0, 0);
+        s32 tickRight = PalScreenToGs::X(x);
+        AddGifXyzfNoDrawEntry(gs, tickRight, PalScreenToGs::Y(top), 0, 0);
         s32 y = PalScreenToGs::Y(bottom);
-        AddGifXyzfEntry(gs, x0, y, 0, 0);
-        AddGifXyzfEntry(gs, x1, y, 0, 0);
+        AddGifXyzfEntry(gs, tickLeft, y, 0, 0);
+        AddGifXyzfEntry(gs, tickRight, y, 0, 0);
     }
 
     s32 grey = 0xFF808080;
     f32 half = 0.5f;
     f32 row = 6.0f;
-    f32 a = WrapModulo(g_camera->ctl460.g08 + 0.39269909f, 6.2831855f);
-    f32 w = g_compassLabelWidth + 4.0f;
-    s32 cur = (s32)(a / 0.78539819f);
+    f32 heading = WrapModulo(g_camera->targetController.yaw + 0.39269909f, 6.2831855f);
+    f32 slotWidth = g_compassLabelWidth + 4.0f;
+    s32 cur = (s32)(heading / 0.78539819f);
     s32 prev = (cur + 7) & 7;
     s32 next = (cur + 1) & 7;
-    f32 frac = WrapModulo(a, 0.78539819f) / 0.78539819f;
+    f32 frac = WrapModulo(heading, 0.78539819f) / 0.78539819f;
     InitTextReaderFromTextTable(&sCur, ((s32*)g_compassDirectionNames)[cur], self->smallFont, 0);
     InitTextReaderFromTextTable(&sPrev, ((s32*)g_compassDirectionNames)[prev], self->smallFont, 0);
     InitTextReaderFromTextTable(&sNext, ((s32*)g_compassDirectionNames)[next], self->smallFont, 0);
     f32 wCur = SumTextWidth(&sCur);
-    f32 off = frac * w;
+    f32 off = frac * slotWidth;
     f32 wPrev = SumTextWidth(&sPrev);
     f32 wNext = SumTextWidth(&sNext);
-    f32 hPrev = (w - wPrev) * half;
-    f32 hCur = (w - wCur) * half;
-    f32 hNext = (w - wNext) * half;
+    f32 hPrev = (slotWidth - wPrev) * half;
+    f32 hCur = (slotWidth - wCur) * half;
+    f32 hNext = (slotWidth - wNext) * half;
     f32 xCur = 320.0f - (off - hCur);
-    f32 xPrev = (320.0f - w) - (off - hPrev);
-    f32 xNext = (w + 320.0f) - (off - hNext);
+    f32 xPrev = (320.0f - slotWidth) - (off - hPrev);
+    f32 xNext = (slotWidth + 320.0f) - (off - hNext);
 
     CompassStripLayout::Reset(&L, grey);
 
@@ -114,8 +114,8 @@ void DrawCompassStrip(PalCaptionBox* self, PacketWriter* gs)
     DrawWrappedAlignedText(&sNext, &L, 0, gs);
 
     {
-        SpanHead q = { 0.0f, 4.0f, -4.0f };
-        f32 t = q.c0 + frac * (q.c1 + frac * q.c2);
+        SpanHead fadeCurve = { 0.0f, 4.0f, -4.0f };
+        f32 t = fadeCurve.c0 + frac * (fadeCurve.c1 + frac * fadeCurve.c2);
         *(PanelColor*)&L.color = BorderColorMix::Mix(g_arcTickColorFrom, PanelColor(0x32, 0x84, 0xB0, 0x80), t);
     }
     L.x = xCur;

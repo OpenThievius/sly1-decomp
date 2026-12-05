@@ -14,14 +14,14 @@
 
 #include "collider.h"
 
-struct Effect;   // the records of list558 (include/effect.h)
+struct Effect;   // the records of effects (include/effect.h)
 
 struct EffectOwner : Collider {
     s32 exclusive;          // 0x550: 0 or 1, as the world hands the object out (AcquireEffectOwner sets it);
                             // CollideEffects only runs for 1
     f32 boundsMargin;       // 0x554: the margin added to its bounds
-    ObjectList list558;         // 0x558: the Effect records of its owners (link offset 0x10, SetListLinkOffset)
-    EffectOwner* saved564;          // 0x564: the next object in the world's unused list (+0x1B38)
+    ObjectList effects;         // 0x558: the Effect records of its owners (link offset 0x10, SetListLinkOffset)
+    EffectOwner* nextFree;          // 0x564: the next object in the world's unused list (+0x1B38)
     u8 pad568[0x570 - 0x568];
 };
 

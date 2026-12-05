@@ -24,7 +24,7 @@ void ResetTintBlendColliderOrientation(TintBlendCollider* self);
 void FinishTintBlendColliderRequest(TintBlendCollider* self);
 void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad);
 void SetTintBlendColliderTracked(TintBlendCollider* self, void* p);
-void ApplyTintBlendColliderTint(TintBlendCollider* self, void* a1, void* a2);
+void ApplyTintBlendColliderTint(TintBlendCollider* self, void* cam, void* xf);
 void ApplyTintBlendColliderPendingImpulse(TintBlendCollider* self, s32 moved);
 s32 IsTintBlendColliderImmuneToHit(TintBlendCollider* self, s32 mode);
 void ContinueTintBlendColliderRequest(TintBlendCollider* self, TintBlendCollider* other);

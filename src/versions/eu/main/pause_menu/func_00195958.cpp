@@ -35,14 +35,14 @@ void ActivatePauseMenuSelection(PalPauseMenu* self)
         }
         case 18: {
             s32 v;
-            StateWalker* s2 = FindRaceStateWalker();
-            void* s0 = GetActiveSwitchedCollider();
-            if (s2 != 0 && s0 != 0 && IsObjectOfKind((BaseObject*)s0, 0x19) != 0) {
-                GetStateWalkerCurrentKey(s2, &v);
+            StateWalker* race = FindRaceStateWalker();
+            void* racer = GetActiveSwitchedCollider();
+            if (race != 0 && racer != 0 && IsObjectOfKind((BaseObject*)racer, 0x19) != 0) {
+                GetStateWalkerCurrentKey(race, &v);
                 if (v < 0x431) {
                     if (v >= 0x42F) {
-                        RecordPathFollowerProgress((PathFollower*)s0);
-                        TeleportStateWalker(s2, 0x42E);
+                        RecordPathFollowerProgress((PathFollower*)racer);
+                        TeleportStateWalker(race, 0x42E);
                     }
                 }
             }

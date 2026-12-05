@@ -58,13 +58,15 @@ struct MarkEntry {
     MarkEntry* keyedChain;  // 0x14
 };
 
-// A tag 0x1F payload as the collector reads it: a scope, a chain of nodes and a third entry.
+// A tag 0x1F payload as the collector reads it: the function record EvalScriptLambda makes, with
+// its defining scope, its chain of parameter nodes, its parameter count, whether it takes the rest
+// of the arguments as a list, and its body.
 struct MarkRecord {
     MarkEntry* scope;       // 0x00
     MarkEntry* nodes;       // 0x04
-    s32 f8;                 // 0x08
-    s32 fC;                 // 0x0C
-    MarkEntry* thirdEntry;  // 0x10
+    s32 paramCount;         // 0x08
+    s32 takesRest;          // 0x0C
+    MarkEntry* body;        // 0x10
 };
 
 // g_markStacks: the collector's roots and its three mark stacks. Each is a count followed by its
@@ -103,10 +105,11 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 struct ValueRange;
 struct PlayingSound;
 
-// The table's records (script_builtin.h): D_00259DE8 is the count word of the last record of the first
-// label (ScheduleScriptCall's, 0x259DE4), the one word ScheduleScriptCall reads.
+// The table's records (script_builtin.h): g_scheduleScriptCallArgCount (0x259DE8) is the count word of
+// the last record of the first label (ScheduleScriptCall's, 0x259DE4), the one word ScheduleScriptCall
+// reads.
 extern ScriptBuiltin g_scriptBuiltins[];
-extern s32 D_00259DE8;
+extern s32 g_scheduleScriptCallArgCount;
 
 // This file's functions. The built-ins (ScriptBuiltinFn) and their helpers:
 ScriptValue* IgnoreScriptArgument(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope);
@@ -1167,14 +1170,14 @@ ScriptValue* CompareScriptValues(ScriptValue* ret, ScriptValue* a, ScriptValue* 
             ScriptValueRecord* q = b->rec;
             if (p == q) {
                 r = 1;
-            } else if (p->w8 != q->w8 || p->wC != q->wC || p->w0 != q->w0) {
+            } else if (p->paramCount != q->paramCount || p->takesRest != q->takesRest || p->scope != q->scope) {
                 r = 0;
             } else {
                 InitScriptValue(&A);
                 InitScriptValue(&B);
                 InitScriptValue(&E);
-                SetScriptValueChain(&A, (ScriptValueNode*)p->w10);
-                SetScriptValueChain(&B, (ScriptValueNode*)q->w10);
+                SetScriptValueChain(&A, (ScriptValueNode*)p->body);
+                SetScriptValueChain(&B, (ScriptValueNode*)q->body);
                 CompareScriptValues(&F, &A, &B);
                 AssignScriptValue(&E, &F);
                 DestroyScriptValue(&F, 2);
@@ -1223,42 +1226,42 @@ ScriptValue* TestScriptEqual(ScriptValue* ret, s32 count, ScriptValue* args, Scr
 // same way and are left without comment.
 ScriptValue* IsScriptBool(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
-    ScriptValue local;
-    InitScriptValue(&local);
-    SetScriptValueBool(&local, args[0].tag == 0x1B);
-    CopyConstructScriptValue(ret, &local);
-    DestroyScriptValue(&local, 2);
+    ScriptValue result;
+    InitScriptValue(&result);
+    SetScriptValueBool(&result, args[0].tag == 0x1B);
+    CopyConstructScriptValue(ret, &result);
+    DestroyScriptValue(&result, 2);
     return ret;
 }
 
 // Script built-in: whether the value is an int or a float (tag 0x14 or 0x15).
 ScriptValue* IsScriptNumber(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
-    ScriptValue local;
-    InitScriptValue(&local);
-    SetScriptValueBool(&local, args[0].tag >= 0x14 && args[0].tag < 0x16);
-    CopyConstructScriptValue(ret, &local);
-    DestroyScriptValue(&local, 2);
+    ScriptValue result;
+    InitScriptValue(&result);
+    SetScriptValueBool(&result, args[0].tag >= 0x14 && args[0].tag < 0x16);
+    CopyConstructScriptValue(ret, &result);
+    DestroyScriptValue(&result, 2);
     return ret;
 }
 
 ScriptValue* IsScriptFloat(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
-    ScriptValue local;
-    InitScriptValue(&local);
-    SetScriptValueBool(&local, args[0].tag == 0x15);
-    CopyConstructScriptValue(ret, &local);
-    DestroyScriptValue(&local, 2);
+    ScriptValue result;
+    InitScriptValue(&result);
+    SetScriptValueBool(&result, args[0].tag == 0x15);
+    CopyConstructScriptValue(ret, &result);
+    DestroyScriptValue(&result, 2);
     return ret;
 }
 
 ScriptValue* IsScriptInt(ScriptValue* ret, s32 count, ScriptValue* args, ScriptScope* scope)
 {
-    ScriptValue local;
-    InitScriptValue(&local);
-    SetScriptValueBool(&local, args[0].tag == 0x14);
-    CopyConstructScriptValue(ret, &local);
-    DestroyScriptValue(&local, 2);
+    ScriptValue result;
+    InitScriptValue(&result);
+    SetScriptValueBool(&result, args[0].tag == 0x14);
+    CopyConstructScriptValue(ret, &result);
+    DestroyScriptValue(&result, 2);
     return ret;
 }
 
@@ -2372,19 +2375,19 @@ ScriptValue* GetScriptBallisticVelocity(ScriptValue* ret, s32 count, ScriptValue
     ScriptValue q;
     ScriptValue v;
     InitScriptValue(&q);
-    f32* p = AcquireVectorAPayload();
-    void* s3;
+    f32* velocity = AcquireVectorAPayload();
+    void* object;
     if (args[3].tag == 0) {
-        s3 = 0;
+        object = 0;
     } else {
-        s3 = args[3].node->p;
+        object = args[3].node->p;
     }
-    void* s1 = args[0].p;
-    void* fc = args[1].p;
+    void* start = args[0].p;
+    void* target = args[1].p;
     ConvertScriptValueToFloat(&v, &args[2]);
-    ComputeBallisticLaunchVelocity(v.f, (Vec4*)s1, (Vec4*)fc, (Vec4*)p, (u8*)s3);
+    ComputeBallisticLaunchVelocity(v.f, (Vec4*)start, (Vec4*)target, (Vec4*)velocity, (u8*)object);
     DestroyScriptValue(&v, 2);
-    SetScriptValueVectorA(&q, p);
+    SetScriptValueVectorA(&q, velocity);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
     return ret;
@@ -2680,9 +2683,9 @@ ScriptValue* TestScriptInsideRange(ScriptValue* ret, s32 count, ScriptValue* arg
     ScriptValue q;
     ScriptValue v;
     InitScriptValue(&q);
-    void* s1 = args[0].p;
+    void* range = args[0].p;
     ConvertScriptValueToFloat(&v, &args[1]);
-    s32 flag = IsInsideRange((ValueRange*)s1, v.f);
+    s32 flag = IsInsideRange((ValueRange*)range, v.f);
     SetScriptValueBool(&q, flag);
     DestroyScriptValue(&v, 2);
     CopyConstructScriptValue(ret, &q);
@@ -2899,7 +2902,7 @@ ScriptValue* ScheduleScriptCall(ScriptValue* ret, s32 count, ScriptValue* args, 
     SetScriptValueTag(e, 0x11);
     e->next = f;
     SetScriptValueRecord(f, args[1].rec);
-    s32 idx = D_00259DE8;
+    s32 idx = g_scheduleScriptCallArgCount;
     if (idx < count) {
         ScriptValueNode* n = args[idx].node;
         if (n) {
@@ -2957,26 +2960,26 @@ ScriptValue* DispatchScriptObjectProperty(ScriptValue* ret, s32 count, ScriptVal
     ScriptValue q2;
 
     InitScriptValue(&q1);
-    BaseObject* x1 = (BaseObject*)args[0].p;
-    s32 x2 = args[1].i;
+    BaseObject* object = (BaseObject*)args[0].p;
+    s32 key = args[1].i;
     switch (kind) {
     case 0x63:
-        AddObjectProperty(&q2, x1, x2, &args[2]);
+        AddObjectProperty(&q2, object, key, &args[2]);
         AssignScriptValue(&q1, &q2);
         DestroyScriptValue(&q2, 2);
         break;
     case 0x64:
-        SetExtraObjectProperty(&q2, x1, x2, &args[2]);
+        SetExtraObjectProperty(&q2, object, key, &args[2]);
         AssignScriptValue(&q1, &q2);
         DestroyScriptValue(&q2, 2);
         break;
     case 0x65:
-        UpdateObjectProperty(&q2, x1, x2, &args[2]);
+        UpdateObjectProperty(&q2, object, key, &args[2]);
         AssignScriptValue(&q1, &q2);
         DestroyScriptValue(&q2, 2);
         break;
     case 0x66:
-        GetObjectProperty(&q2, x1, x2);
+        GetObjectProperty(&q2, object, key);
         AssignScriptValue(&q1, &q2);
         DestroyScriptValue(&q2, 2);
         break;
@@ -3412,9 +3415,9 @@ ScriptValue* SendScriptPointEventToWorldListener(ScriptValue* ret, s32 count, Sc
     ScriptValue t;
     ScriptValue u;
     InitScriptValue(&t);
-    void* s1 = args[0].p;
+    void* point = args[0].p;
     ConvertScriptValueToFloat(&u, args + 1);
-    SendPointEventToWorldListener((Quad16*)s1, u.f);
+    SendPointEventToWorldListener((Quad16*)point, u.f);
     DestroyScriptValue(&u, 2);
     SetScriptValueTag(&t, 0x22);
     CopyConstructScriptValue(ret, &t);
@@ -3788,11 +3791,11 @@ ScriptValue* EvalScriptCase(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
     }
     InitScriptValue(&c);
     SetScriptValueTag(&a, 0x22);
-    ScriptValueNode* s0 = expr->node->next;
-    EvalScriptExpression(&d, s0, scope);
+    ScriptValueNode* first = expr->node->next;
+    EvalScriptExpression(&d, first, scope);
     AssignScriptValue(&b[0], &d);
     DestroyScriptValue(&d, 2);
-    expr = s0->next;
+    expr = first->next;
     if (expr) do {
         ScriptValueNode* e = expr->node;
         s32 found;
@@ -3932,15 +3935,15 @@ ScriptValue* EvalScriptLambda(ScriptValue* ret, ScriptValueNode* expr, ScriptSco
     ScriptValueNode* first = expr->node->next;
     ScriptValueNode* after = first->next;
     ScriptValueRecord* p = NewScriptValueRecord();
-    p->w0 = (s32)scope;
+    p->scope = (s32)scope;
     if (first->tag == 0)
-        p->w4 = 0;
+        p->params = 0;
     else
-        p->w4 = (s32)first->node;
-    p->w10 = (s32)after;
+        p->params = (s32)first->node;
+    p->body = (s32)after;
     s32 found = 0;
     s32 count = 0;
-    ScriptValueNode* n = (ScriptValueNode*)p->w4;
+    ScriptValueNode* n = (ScriptValueNode*)p->params;
     while (n != 0) {
         if (n->tag == 0x13) {
             found = 1;
@@ -3950,8 +3953,8 @@ ScriptValue* EvalScriptLambda(ScriptValue* ret, ScriptValueNode* expr, ScriptSco
             count++;
         }
     }
-    p->w8 = count;
-    p->wC = found;
+    p->paramCount = count;
+    p->takesRest = found;
     SetScriptValueRecord(&q, p);
     CopyConstructScriptValue(ret, &q);
     DestroyScriptValue(&q, 2);
@@ -4037,8 +4040,8 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
         n = host->count;
     } else {
         d = a.rec;
-        n = d->w8;
-        last = d->wC;
+        n = d->paramCount;
+        last = d->takesRest;
     }
     node = first->next;
     total = n + (last != 0);
@@ -4084,8 +4087,8 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
     case 0x1F: {
         d = a.rec;
         ScriptScope* s = NewScriptScope();
-        SetScriptScopeParent(s, (ScriptScope*)d->w0);
-        ScriptValueNode* q = (ScriptValueNode*)d->w4;
+        SetScriptScopeParent(s, (ScriptScope*)d->scope);
+        ScriptValueNode* q = (ScriptValueNode*)d->params;
         for (i = 0; i < total; i++) {
             InitScriptValue(&t);
             if (0x13 == q->tag) {
@@ -4097,7 +4100,7 @@ ScriptValue* EvalScriptCall(ScriptValue* ret, ScriptValueNode* expr, ScriptScope
             q = q->next;
             DestroyScriptValue(&t, 2);
         }
-        EvalScriptBody(&t, (ScriptValueNode*)d->w10, s);
+        EvalScriptBody(&t, (ScriptValueNode*)d->body, s);
         AssignScriptValue(&b, &t);
         DestroyScriptValue(&t, 2);
         break;
@@ -4471,7 +4474,7 @@ void DrainMarkStacks(MarkStacks* self)
                     obj = obj->next;
                 } while (obj);
             }
-            obj = b->thirdEntry;
+            obj = b->body;
             if (IsPoolEntryUnmarked(obj)) {
                 MarkPoolEntryUsed(obj);
                 PushMarkChain(self, obj);

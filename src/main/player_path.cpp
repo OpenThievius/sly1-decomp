@@ -152,11 +152,11 @@ void PlaceOnPathAt(Player* self, TargetVector* path, Mat3* out, f32 length)
         Vec4 flip;
         Vu0::Vec k;
         k.q = Vu0::FromFloat(-1.0f);
-        Vu0::Vec a2 = Vu0::MulX(Vu0::Vec::Of(m.r[2]), k);
-        Vu0::Vec a1 = Vu0::MulX(Vu0::Vec::Of(m.r[1]), k);
+        Vu0::Vec flippedRow2 = Vu0::MulX(Vu0::Vec::Of(m.r[2]), k);
+        Vu0::Vec flippedRow1 = Vu0::MulX(Vu0::Vec::Of(m.r[1]), k);
         *(Vu0::Vec*)&flip = k;
-        *(Vu0::Vec*)&m.r[1] = a1;
-        *(Vu0::Vec*)&m.r[2] = a2;
+        *(Vu0::Vec*)&m.r[1] = flippedRow1;
+        *(Vu0::Vec*)&m.r[2] = flippedRow2;
     }
     if (out != 0) {
         *out = m;
@@ -184,9 +184,9 @@ void StepPlayerOnPath(Player* self)
     Vec4 angle;
     PlaceOnPathAt(self, self->aimCurve, &placed, self->pathPos);
     if (self->subState == PLAYER_SUBSTATE_CLIMB_GRAB || self->subState == PLAYER_SUBSTATE_CLIMB_TURN) {
-        PathWatch* w = (PathWatch*)self->stateAnimPlayer;
+        PathWatch* watch = (PathWatch*)self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
-        f32 t = w->target->length - w->time;
+        f32 t = watch->target->length - watch->time;
         BlendRotationsWithSpin(dt >? t, dt, 1.0f, &self->rot, &self->angularVelocity, &placed, &g_zeroVector, &goal, 0, 0);
     } else {
         goal = placed;
@@ -438,7 +438,7 @@ void PinPlayerToPath(Player* self)
 {
     Vec4 pos;
     Vec4 dir;
-    Vec4 local;
+    Vec4 handPoint;
     Vec4 delta;
     Vec4 perp[2];
     TargetVector* path = self->aimCurve;
@@ -453,7 +453,7 @@ void PinPlayerToPath(Player* self)
         row = r;
         link = row->link;
     } else {
-        link = &self->contacts4B4;
+        link = &self->extraContacts;
         row = (ContactRow03*)link;
     }
     if (self->aimCurve->curve->vt->sampleAtLength != 0) {
@@ -463,27 +463,27 @@ void PinPlayerToPath(Player* self)
     TransformDirectionBetweenFrames((PlacedObject*)self->aimCurve->parent, 0, &dir, &dir);
     Vu0::Set(dir, Vu0::NormalizeOrMoved(Vu0::Q(dir), *(const u128*)&g_unitZVector));
     BuildPerpendicularPair(&dir, perp, &g_unitXVector, &g_unitZVector);
-    TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &local);
-    Vu0::Q(delta) = Vu0::Sub(Vu0::Add(Vu0::Q(local), Vu0::Q(self->pathPoseOffset)), Vu0::Q(pos));
-    CreatePooledContact(self, path->parent, &local, &perp[0], Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(perp[0]))), 0xB, 0, 0, row);
-    CreatePooledContact(self, path->parent, &local, &perp[1], Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(perp[1]))), 0xB, 0, 0, row);
-    CreatePooledContact(self, path->parent, &local, &dir, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(dir))), 0xB, 0, 0, row);
+    TransformPointBetweenFrames(self, 0, &self->climbHandPoint, &handPoint);
+    Vu0::Q(delta) = Vu0::Sub(Vu0::Add(Vu0::Q(handPoint), Vu0::Q(self->pathPoseOffset)), Vu0::Q(pos));
+    CreatePooledContact(self, path->parent, &handPoint, &perp[0], Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(perp[0]))), 0xB, 0, 0, row);
+    CreatePooledContact(self, path->parent, &handPoint, &perp[1], Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(perp[1]))), 0xB, 0, 0, row);
+    CreatePooledContact(self, path->parent, &handPoint, &dir, Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(delta), Vu0::Q(dir))), 0xB, 0, 0, row);
     *link = (BodyContact*)row->head;
 }
 
 // Changes the player's pad select mode; leaving -1 takes a pad-select hold and shows the
 // counted screen element, and going back to -1 releases and hides them.
-void SetPlayerPadSelectMode(Player* a0, s32 a1)
+void SetPlayerPadSelectMode(Player* self, s32 mode)
 {
-    if (a0->padSelectMode != a1) {
-        if (a0->padSelectMode == -1) {
-            AcquirePadSelectFlag(a0->world);
-            ShowCountedScreenElement(a0->world);
+    if (self->padSelectMode != mode) {
+        if (self->padSelectMode == -1) {
+            AcquirePadSelectFlag(self->world);
+            ShowCountedScreenElement(self->world);
         }
-        a0->padSelectMode = a1;
-        if (a1 == -1) {
-            ReleasePadSelectFlag(a0->world);
-            HideCountedScreenElement(a0->world);
+        self->padSelectMode = mode;
+        if (mode == -1) {
+            ReleasePadSelectFlag(self->world);
+            HideCountedScreenElement(self->world);
         }
     }
 }
@@ -496,7 +496,7 @@ void SetPlayerPath(Player* self, TargetVector* path)
 {
     Vec4 pos;
     Mat3 rot;
-    Vec4 local;
+    Vec4 localPoint;
     Vec4 world;
     if (self->aimCurve != path) {
         if (self->state == PLAYER_STATE_CLIMB) {
@@ -518,9 +518,9 @@ void SetPlayerPath(Player* self, TargetVector* path)
     if (path->curve->vt->sampleAtLength != 0) {
         path->curve->vt->sampleAtLength(path->curve, self->aimCurvePos, &pos, 0);
     }
-    TransformPointBetweenFrames((PlacedObject*)path->parent, self, &pos, &local);
-    Vu0::Q(local) = Vu0::Sub(Vu0::Q(local), Vu0::Q(self->climbHandPoint));
-    TransformPointBetweenFrames(self, 0, &local, &world);
+    TransformPointBetweenFrames((PlacedObject*)path->parent, self, &pos, &localPoint);
+    Vu0::Q(localPoint) = Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(self->climbHandPoint));
+    TransformPointBetweenFrames(self, 0, &localPoint, &world);
     self->desc02()->setPosition(self, &world);
     SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
 }

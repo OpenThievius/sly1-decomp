@@ -33,7 +33,7 @@ void AppendChickenHuntSpawn(ChickenHuntManager* self, s32 value);
 void ReleaseBombRoosterPair(ChickenHuntManager* self);
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
 void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
-void CountWhackedChicken(ChickenHuntManager* self, Chicken* arg);
+void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken);
 void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* key);
 
 #endif

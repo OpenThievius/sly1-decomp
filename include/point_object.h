@@ -35,7 +35,7 @@ struct PointObject : BaseObject {
 struct TargetPoint : PointObject {
     PointObjectLink link;   // 0x50: the link in g_targetPointList
     s32 sneakMode;          // 0x58: the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetPoint, ChooseNearbyPlayerTarget)
-    f32 radius5C;           // 0x5C: the radius of the circle round the point
+    f32 circleRadius;           // 0x5C: the radius of the circle round the point
     s32 targetId;           // 0x60: -1 for none (-1 at setup)
     OnOffObject* target;    // 0x64: the object targetId names (its forcedState cleared after loading)
     s32 sneakUsesOnOffObject; // 0x68: 1 at setup: sneaking round it, the player hands his on-off object to target, or to his own orbiting the point (SetPlayerState)

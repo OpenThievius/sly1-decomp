@@ -7,20 +7,20 @@ extern u8 D_eu_0026D810[];
 extern u8 D_eu_00262B68[];
 void SetScreenElementSize(PalScreenElement* self, f32 x, f32 y);
 
-void InitScreenElement(PalScreenElement* self, s32 a1)
+void InitScreenElement(PalScreenElement* self, s32 index)
 {
-    f32 i0;
-    f32 i1;
+    f32 hiddenX;
+    f32 hiddenY;
 
-    f32 q = 0.25f;
-    self->place = (ElementPlace*)(D_eu_0026D810 + a1 * 20);
-    self->outTime = q;
-    self->inTime = q;
+    f32 slideTime = 0.25f;
+    self->place = (ElementPlace*)(D_eu_0026D810 + index * 20);
+    self->outTime = slideTime;
+    self->inTime = slideTime;
     self->clock = (f32*)D_eu_00262B68;
-    self->index = a1;
+    self->index = index;
     SetScreenElementSize(self, self->w, self->h);
-    i0 = self->hiddenX;
-    i1 = self->hiddenY;
-    self->x = i0;
-    self->y = i1;
+    hiddenX = self->hiddenX;
+    hiddenY = self->hiddenY;
+    self->x = hiddenX;
+    self->y = hiddenY;
 }

@@ -14,11 +14,11 @@ struct LinkedItem;
 struct MeshTree;
 struct SectorStreamState;
 
-BufferedStream* InitBufferedStream(BufferedStream* self, s32 a1, u8* a2, s32 a3);
+BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s32 flags);
 void DestroyBufferedStream(BufferedStream* self, s32 flags);
-s32 OpenBufferedSectorStream(BufferedStream* r, s32 a1, s32 a2);
+s32 OpenBufferedSectorStream(BufferedStream* r, s32 sector, s32 size);
 void OpenBufferedMemoryStream(BufferedStream* self, s32 size, u8* data);
-s32 OpenBufferedSectorStreamRange(BufferedStream* a, KeyId* pair);
+s32 OpenBufferedSectorStreamRange(BufferedStream* stream, KeyId* pair);
 void CloseBufferedStream(BufferedStream* self);
 s32 ReduceBufferedStreamBytesLeft(BufferedStream* self, s32 n);
 void RefillBufferedStreamFromSectors(SectorStreamState* self);

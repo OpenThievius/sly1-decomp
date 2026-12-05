@@ -138,9 +138,9 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         if ((u32)self->state < PLAYER_STATE_AIR && (pad->flags & PAD_BUTTON_TRIANGLE) && self->mine != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
             if (IsObjectAttached(self->mine)) {
-                Vec4 d;
-                Vu0::Q(d) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
-                self->heading = ArctangentOfRatio(d.y, d.x);
+                Vec4 offset;
+                Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
+                self->heading = ArctangentOfRatio(offset.y, offset.x);
                 TurnColliderTowardHeading(self);
                 SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);
             } else {

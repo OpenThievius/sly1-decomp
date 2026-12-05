@@ -125,8 +125,8 @@ void ReleaseDeadPoolEntries(EntryPool* self)
             prev = cur;
         }
     }
-    PoolEntryHeader* s2 = prev;
-    cur = s2->next;
+    PoolEntryHeader* lastLive = prev;
+    cur = lastLive->next;
     while (cur != 0) {
         if (cur->state != 0) {
             prev = cur;
@@ -140,7 +140,7 @@ void ReleaseDeadPoolEntries(EntryPool* self)
         }
         cur = prev->next;
     }
-    self->liveMark = s2->next;
+    self->liveMark = lastLive->next;
 }
 
 void* GetPoolEntryPayload(PoolEntryHeader* entry)
@@ -253,14 +253,14 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // The same as AcquireVectorAPayload, for the matrix payload pool.
 f32* AcquireMatrixPayload(void)
 {
-    void* s0 = PopFreeSlot((FreeListPool*)g_matrixPayloadPool);
-    if (s0 != 0) {
-        FillMemory(s0, 0, *(u32*)g_matrixPayloadPool);
+    void* payload = PopFreeSlot((FreeListPool*)g_matrixPayloadPool);
+    if (payload != 0) {
+        FillMemory(payload, 0, *(u32*)g_matrixPayloadPool);
     } else {
         CollectScriptPools((MarkStacks*)g_markStacks);
-        s0 = PopZeroedFreeSlot((FreeListPool*)g_matrixPayloadPool);
+        payload = PopZeroedFreeSlot((FreeListPool*)g_matrixPayloadPool);
     }
-    return (f32*)s0;
+    return (f32*)payload;
 }
 
 extern u8* g_matrixPayloadBase;
@@ -298,14 +298,14 @@ extern u8 g_vectorBPayloadPool[];
 // The same as AcquireVectorAPayload, for the vector B payload pool.
 f32* AcquireVectorBPayload(void)
 {
-    void* s0 = PopFreeSlot((FreeListPool*)g_vectorBPayloadPool);
-    if (s0 != 0) {
-        FillMemory(s0, 0, *(u32*)g_vectorBPayloadPool);
+    void* payload = PopFreeSlot((FreeListPool*)g_vectorBPayloadPool);
+    if (payload != 0) {
+        FillMemory(payload, 0, *(u32*)g_vectorBPayloadPool);
     } else {
         CollectScriptPools((MarkStacks*)g_markStacks);
-        s0 = PopZeroedFreeSlot((FreeListPool*)g_vectorBPayloadPool);
+        payload = PopZeroedFreeSlot((FreeListPool*)g_vectorBPayloadPool);
     }
-    return (f32*)s0;
+    return (f32*)payload;
 }
 
 extern u8* g_vectorBPayloadBase;
@@ -339,14 +339,14 @@ extern u8 g_pairPayloadPool[];
 // The same as AcquireVectorAPayload, for the pair payload pool.
 f32* AcquirePairPayload(void)
 {
-    void* s0 = PopFreeSlot((FreeListPool*)g_pairPayloadPool);
-    if (s0 != 0) {
-        FillMemory(s0, 0, *(u32*)g_pairPayloadPool);
+    void* payload = PopFreeSlot((FreeListPool*)g_pairPayloadPool);
+    if (payload != 0) {
+        FillMemory(payload, 0, *(u32*)g_pairPayloadPool);
     } else {
         CollectScriptPools((MarkStacks*)g_markStacks);
-        s0 = PopZeroedFreeSlot((FreeListPool*)g_pairPayloadPool);
+        payload = PopZeroedFreeSlot((FreeListPool*)g_pairPayloadPool);
     }
-    return (f32*)s0;
+    return (f32*)payload;
 }
 
 extern u8* g_pairPayloadBase;

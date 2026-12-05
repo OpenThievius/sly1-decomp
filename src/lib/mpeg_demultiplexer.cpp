@@ -20,24 +20,24 @@ extern StreamIdMask g_streamIds[10];
 // Turns a stream number into its id through the table g_streamIds (SetStreamCallback calls it).
 u64 GetStreamId(u32 idx, s32 key)
 {
-    u64 r = 0;
-    s32 sh = 0;
+    u64 id = 0;
+    s32 shift = 0;
     if (idx < 10) {
-        StreamIdMask e;
+        StreamIdMask entry;
         switch (g_streamIds[idx].mask) {
         case 0xFFFFFFFFFFULL:
-            sh = 0;
+            shift = 0;
             break;
         case 0xFFFF000000ULL:
-            sh = 24;
+            shift = 24;
             break;
         case 0xFF00000000ULL:
-            sh = 32;
+            shift = 32;
             break;
         }
-        r = g_streamIds[idx].id | ((u64)key << sh);
+        id = g_streamIds[idx].id | ((u64)key << shift);
     }
-    return r;
+    return id;
 }
 
 LINKER_REMNANT(func_0020A218);
@@ -72,81 +72,81 @@ struct DemuxRecord {
     PacketHeader packet;    // 0x18
 };
 
-s32 ParsePackHeader(BitReader* r, PackHeaderInfo* o);
+s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info);
 s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr);
 
 // Walks a buffer of packs and hands each packet to its stream's callback (DemultiplexBuffer calls
 // it).
-s32 DemultiplexPacks(MpegHandle* ctx, s32 a1, s32 count, s32 a3, s32 a4)
+s32 DemultiplexPacks(MpegHandle* ctx, s32 data, s32 count, s32 ringStart, s32 ringSize)
 {
     BitReader bits;
     DemuxRecord rec;
     MpegStreamPacket args;
-    BitReader* s;
-    DemuxRecord* r;
+    BitReader* reader;
+    DemuxRecord* record;
     MpegStreamFn handler;
     void* handlerArg;
     MpegStreamEntry* table;
     s32 result;
-    MpegDecoder* prog;
+    MpegDecoder* decoder;
     s32 ok;
     MpegStreamEvent kind;
     s32 i;
 
-    r = &rec;
-    prog = ctx->decoder;
+    record = &rec;
+    decoder = ctx->decoder;
     handler = 0;
     handlerArg = 0;
     ok = 1;
     i = 0;
-    table = prog->streamTable;
-    InitBitReader(&bits, a1, a3, a4);
-    s = &bits;
+    table = decoder->streamTable;
+    InitBitReader(&bits, data, ringStart, ringSize);
+    reader = &bits;
     result = 0;
-    for (; handler == 0 && i < prog->streamCount; i++) {
+    for (; handler == 0 && i < decoder->streamCount; i++) {
         if (table[i].id == 0xBDFF000000ULL) {
             handler = table[i].handler;
             handlerArg = table[i].arg;
         }
     }
     for (;;) {
-        if (PeekBits(s, 0x20) == 0x1BA) {
-            ParsePackHeader(s, &r->pack);
+        if (PeekBits(reader, 0x20) == 0x1BA) {
+            ParsePackHeader(reader, &record->pack);
         }
         kind = MPEG_STREAM_PACKET;
-        while (PeekBits(s, 0x18) == 1 && PeekBits(s, 0x20) != 0x1BA &&
-               PeekBits(s, 0x20) != 0x1B9 && s->consumed < count * 8 && ok != 0) {
-            (void)ParsePacketHeader(prog, s, &r->packet);
-            if (s->consumed > count * 8) {
+        while (PeekBits(reader, 0x18) == 1 && PeekBits(reader, 0x20) != 0x1BA &&
+               PeekBits(reader, 0x20) != 0x1B9 && reader->consumed < count * 8 && ok != 0) {
+            (void)ParsePacketHeader(decoder, reader, &record->packet);
+            if (reader->consumed > count * 8) {
                 continue;
             }
-            for (i = 0; i < prog->streamCount; i++) {
-                MpegStreamEntry* e = &table[i];
-                if (e->id == (r->packet.id & e->mask)) {
+            for (i = 0; i < decoder->streamCount; i++) {
+                MpegStreamEntry* entry = &table[i];
+                if (entry->id == (record->packet.id & entry->mask)) {
                     args.kind = kind;
-                    args.packet = (u8*)GetPositionAhead(s, r->packet.position);
-                    args.payload = (u8*)GetPositionAhead(s, r->packet.payloadPosition);
-                    args.pts = r->packet.pts;
-                    args.payloadSize = r->packet.payloadSize;
-                    args.dts = r->packet.dts;
-                    ok = e->handler(ctx, &args, e->arg);
+                    args.packet = (u8*)GetPositionAhead(reader, record->packet.position);
+                    args.payload = (u8*)GetPositionAhead(reader, record->packet.payloadPosition);
+                    args.pts = record->packet.pts;
+                    args.payloadSize = record->packet.payloadSize;
+                    args.dts = record->packet.dts;
+                    ok = entry->handler(ctx, &args, entry->arg);
                     break;
                 }
             }
-            if (i == prog->streamCount && handler != 0) {
+            if (i == decoder->streamCount && handler != 0) {
                 args.kind = kind;
-                args.packet = (u8*)GetPositionAhead(s, r->packet.position);
-                args.payload = (u8*)GetPositionAhead(s, r->packet.payloadPosition);
-                args.pts = r->packet.pts;
-                args.payloadSize = r->packet.payloadSize;
-                args.dts = r->packet.dts;
+                args.packet = (u8*)GetPositionAhead(reader, record->packet.position);
+                args.payload = (u8*)GetPositionAhead(reader, record->packet.payloadPosition);
+                args.pts = record->packet.pts;
+                args.payloadSize = record->packet.payloadSize;
+                args.dts = record->packet.dts;
                 ok = handler(ctx, &args, handlerArg);
             }
             if (ok != 0) {
-                result = (s32)(s->consumed >> 3);
+                result = (s32)(reader->consumed >> 3);
             }
         }
-        if (s->consumed > count * 8 || PeekBits(s, 0x20) != 0x1BA) {
+        if (reader->consumed > count * 8 || PeekBits(reader, 0x20) != 0x1BA) {
             break;
         }
     }
@@ -154,9 +154,9 @@ s32 DemultiplexPacks(MpegHandle* ctx, s32 a1, s32 count, s32 a3, s32 a4)
 }
 
 // Runs DemultiplexPacks over a whole buffer (FeedMovieDecoder calls it).
-s32 DemultiplexBuffer(MpegHandle* ctx, s32 a, s32 b)
+s32 DemultiplexBuffer(MpegHandle* ctx, s32 data, s32 size)
 {
-    return DemultiplexPacks(ctx, a, b, 0, -1);
+    return DemultiplexPacks(ctx, data, size, 0, -1);
 }
 
 // The stream ids the demultiplexer knows, each with the mask of its significant bits.
@@ -178,24 +178,24 @@ StreamIdMask g_streamIds[10] = {
 MpegStreamFn SetStreamCallback(MpegHandle* self, s32 idx, s32 key, MpegStreamFn handler, void* arg)
 {
     MpegStreamFn result = 0;
-    MpegDecoder* ctx = self->decoder;
-    MpegStreamEntry* ents = ctx->streamTable;
-    u64 k = GetStreamId(idx, key);
-    s32 count = ctx->streamCount;
+    MpegDecoder* decoder = self->decoder;
+    MpegStreamEntry* entries = decoder->streamTable;
+    u64 id = GetStreamId(idx, key);
+    s32 count = decoder->streamCount;
     s32 i;
     for (i = 0; i < count; i++) {
-        if (k == ents[i].id) {
-            result = ents[i].handler;
+        if (id == entries[i].id) {
+            result = entries[i].handler;
             break;
         }
     }
     if (i < 0x40) {
-        MpegStreamEntry* e = &ents[i];
-        ctx->streamCount = count + 1;
-        e->id = k;
-        e->arg = arg;
-        e->handler = handler;
-        e->mask = g_streamIds[idx].mask;
+        MpegStreamEntry* entry = &entries[i];
+        decoder->streamCount = count + 1;
+        entry->id = id;
+        entry->arg = arg;
+        entry->handler = handler;
+        entry->mask = g_streamIds[idx].mask;
     }
     return result;
 }
@@ -203,30 +203,30 @@ MpegStreamFn SetStreamCallback(MpegHandle* self, s32 idx, s32 key, MpegStreamFn 
 s32 ParseSystemHeader(BitReader* self, PackHeaderInfo* info);
 
 // Parses a pack header with the bit reader (DemultiplexPacks calls it).
-s32 ParsePackHeader(BitReader* r, PackHeaderInfo* o)
+s32 ParsePackHeader(BitReader* reader, PackHeaderInfo* info)
 {
-    u32 i; u32 n; u32 a; u32 b; u32 c;
+    u32 i; u32 stuffing; u32 clockTop; u32 clockMiddle; u32 clockBottom;
     i = 0;
-    (void)ReadBits(r, 0x22);
-    a = ReadBits(r, 3);
-    ReadBit(r);
-    b = ReadBits(r, 0xF);
-    ReadBit(r);
-    c = ReadBits(r, 0xF);
-    ReadBit(r);
-    o->clockExtension = ReadBits(r, 9);
-    (void)ReadBits(r, 0x1E);
-    n = ReadBits(r, 3);
-    o->clockHigh = (a >> 2) & 1;
-    o->clockLow = (a << 30) | (b << 15) | c;
-    for (i = 0; i < n; i++) {
-        (void)ReadBits(r, 8);
+    (void)ReadBits(reader, 0x22);
+    clockTop = ReadBits(reader, 3);
+    ReadBit(reader);
+    clockMiddle = ReadBits(reader, 0xF);
+    ReadBit(reader);
+    clockBottom = ReadBits(reader, 0xF);
+    ReadBit(reader);
+    info->clockExtension = ReadBits(reader, 9);
+    (void)ReadBits(reader, 0x1E);
+    stuffing = ReadBits(reader, 3);
+    info->clockHigh = (clockTop >> 2) & 1;
+    info->clockLow = (clockTop << 30) | (clockMiddle << 15) | clockBottom;
+    for (i = 0; i < stuffing; i++) {
+        (void)ReadBits(reader, 8);
     }
-    if (PeekBits(r, 0x20) == 0x1BB) {
-        o->hasSystemHeader = 1;
-        ParseSystemHeader(r, o);
+    if (PeekBits(reader, 0x20) == 0x1BB) {
+        info->hasSystemHeader = 1;
+        ParseSystemHeader(reader, info);
     } else {
-        o->hasSystemHeader = 0;
+        info->hasSystemHeader = 0;
     }
     return 1;
 }
@@ -261,7 +261,7 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
     s32 ext;
     s32 hdrlen;
     s32 start;
-    s32 n;
+    s32 payload;
     s32 skip;
     s32 rest;
 
@@ -287,29 +287,29 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
         start = bs->consumed;
         if (flags & 2)
         {
-            u32 a, b, c;
+            u32 top, middle, bottom;
             ReadBits(bs, 4);
-            a = ReadBits(bs, 3);
+            top = ReadBits(bs, 3);
             ReadBit(bs);
-            b = ReadBits(bs, 15);
+            middle = ReadBits(bs, 15);
             ReadBit(bs);
-            c = ReadBits(bs, 15);
+            bottom = ReadBits(bs, 15);
             ReadBit(bs);
-            u32 lo = (a << 30) | (b << 15) | c;
-            hdr->pts = ((u64)((a >> 2) & 1) << 32) | lo;
+            u32 lo = (top << 30) | (middle << 15) | bottom;
+            hdr->pts = ((u64)((top >> 2) & 1) << 32) | lo;
         }
         if (flags == 3)
         {
-            u32 a, b, c;
+            u32 top, middle, bottom;
             ReadBits(bs, 4);
-            a = ReadBits(bs, 3);
+            top = ReadBits(bs, 3);
             ReadBit(bs);
-            b = ReadBits(bs, 15);
+            middle = ReadBits(bs, 15);
             ReadBit(bs);
-            c = ReadBits(bs, 15);
+            bottom = ReadBits(bs, 15);
             ReadBit(bs);
-            u32 lo = (a << 30) | (b << 15) | c;
-            hdr->dts = ((u64)((a >> 2) & 1) << 32) | lo;
+            u32 lo = (top << 30) | (middle << 15) | bottom;
+            hdr->dts = ((u64)((top >> 2) & 1) << 32) | lo;
         }
         if (escr == 1)
         {
@@ -365,32 +365,32 @@ s32 ParsePacketHeader(MpegDecoder* decoder, BitReader* bs, PacketHeader* hdr)
             SkipBytes(bs, skip);
         }
         rest = hdr->length - hdrlen;
-        n = rest - 3;
-        hdr->payloadSize = n;
+        payload = rest - 3;
+        hdr->payloadSize = payload;
         hdr->payloadPosition = bs->consumed;
         if (hdr->id == (u64)0xBD << 32)
         {
             hdr->id |= ReadBits(bs, 32);
-            n = rest - 7;
+            payload = rest - 7;
         }
-        if (n != 0)
+        if (payload != 0)
         {
-            SkipBytes(bs, n);
+            SkipBytes(bs, payload);
         }
     } else {
     if (hdr->id == (u64)0xBC << 32 || hdr->id == (u64)0xBF << 32 || hdr->id == (u64)0xF0 << 32
         || hdr->id == (u64)0xF1 << 32 || hdr->id == (u64)0xFF << 32 || hdr->id == (u64)0xF2 << 32
         || hdr->id == (u64)0xF8 << 32)
     {
-        s32 m = hdr->length;
+        s32 remaining = hdr->length;
         if (hdr->id == (u64)0xBF << 32)
         {
             hdr->id |= ReadBits(bs, 32);
-            m -= 4;
+            remaining -= 4;
         }
-        if (m != 0)
+        if (remaining != 0)
         {
-            SkipBytes(bs, m);
+            SkipBytes(bs, remaining);
         }
     }
     else if (hdr->id == (u64)0xBE << 32)

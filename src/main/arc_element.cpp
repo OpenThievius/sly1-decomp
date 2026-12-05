@@ -80,37 +80,37 @@ void AddPlayerLinkedColliderId(PlayerLinkedCollider* self, void* value)
 // with ids 0x160 and 0x161... that it uses.
 void StartPlayerLinkedCollider(PlayerLinkedCollider* self)
 {
-    void* r2;
+    void* linked;
     s32 i;
     s32 n;
-    void* r;
+    void* agent;
 
     StartPlacedObject(self);
     ResolveObjectLinks(self, 3, g_playerLinkedColliderLinks);
     self->stateWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
-    r = FindFirstObjectByIdMode4(g_currentWorld, 7, self);
-    if (r != 0) {
-        self->target = r;
-        self->agent = r;
-        ((SeekingAgent*)r)->partner = self;
-        self->data.pickupReachObject = (PlacedObject*)r;
-        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, 1, 0x160, r);
+    agent = FindFirstObjectByIdMode4(g_currentWorld, 7, self);
+    if (agent != 0) {
+        self->target = agent;
+        self->agent = agent;
+        ((SeekingAgent*)agent)->partner = self;
+        self->data.pickupReachObject = (PlacedObject*)agent;
+        self->data.charmAnchor = (PlacedObject*)FindFirstObjectById(self->world, 1, 0x160, agent);
         i = 0;
         do {
-            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, 1, i + 0x161, r);
+            self->data.charmDisplays[i] = (PlacedObject*)FindFirstObjectById(self->world, 1, i + 0x161, agent);
             i++;
         } while (i < 3);
         self->data.pickupReachRadius = 300.0f;
-        ((SeekingAgent*)r)->desc->addListener((SeekingAgent*)r, self);
+        ((SeekingAgent*)agent)->desc->addListener((SeekingAgent*)agent, self);
     } else {
         self->target = g_player;
     }
 
     n = 0;
     while (n < self->linkedCount) {
-        r2 = FindFirstObjectByIdMode4(self->world, ((s32*)self->linkedIds)[n], self);
-        if (r2 != 0) {
-            ((void**)self->linkedObjects)[n] = r2;
+        linked = FindFirstObjectByIdMode4(self->world, ((s32*)self->linkedIds)[n], self);
+        if (linked != 0) {
+            ((void**)self->linkedObjects)[n] = linked;
             n++;
         }
     }
@@ -191,23 +191,23 @@ void HandlePlayerLinkedColliderActivation(PlayerLinkedCollider* self, u8* p)
 {
     HandleSwitchedColliderActivation(self, p);
     if (p != 0) {
-        g_camera->ctl460.zoomDivisor = 100.0f;
+        g_camera->targetController.zoomDivisor = 100.0f;
         PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         SetTextPanelState(&g_typedTextCaptionBox, 5);
-        g_camera->ctl460.anchorObject = (void*)self->cameraAnchor;
+        g_camera->targetController.anchorObject = (void*)self->cameraAnchor;
         if (self->useOwnRotation != 0) {
             *(Quad16*)g_camera->rotation = *(Quad16*)&self->worldRot.r[0];
             *(Quad16*)g_camera->rotationRow1 = *(Quad16*)&self->worldRot.r[1];
             *(Quad16*)g_camera->rotationRow2 = *(Quad16*)&self->worldRot.r[2];
         }
-        PushCameraController(g_camera, 6, &g_camera->ctl460, self, 0);
-        PushStackValue(&g_camera->ctl460, self->cameraMode);
+        PushCameraController(g_camera, 6, &g_camera->targetController, self, 0);
+        PushStackValue(&g_camera->targetController, self->cameraMode);
         SetStateWalkerTarget(self->stateWalker, 0x359);
     } else {
-        g_camera->ctl460.zoomDivisor = 10.0f;
+        g_camera->targetController.zoomDivisor = 10.0f;
         PopStackElement(&g_elementStack);
-        RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->ctl460, self, 0);
-        PopStackValue(&g_camera->ctl460);
+        RemoveCameraControllers(g_camera, 0xF, 6, &g_camera->targetController, self, 0);
+        PopStackValue(&g_camera->targetController);
         SetStateWalkerTarget(self->stateWalker, 0x358);
     }
 }
@@ -220,7 +220,7 @@ s32 IsPlayerLinkedColliderCandidate(PlayerLinkedCollider* self, Collider* node)
     Collider* a;
     Collider* b;
 
-    if (node->flags538 & (1ULL << 43)) {
+    if (node->colliderFlags & (1ULL << 43)) {
         return 0;
     }
     if ((void*)node->root == (void*)self) {
@@ -359,15 +359,15 @@ void HandlePlayerLinkedColliderNotification(PlayerLinkedCollider* self, s32 kind
     }
 }
 
-// A collider may contact arg when the ordinary collider test allows it or arg is in the collider's
+// A collider may contact other when the ordinary collider test allows it or other is in the collider's
 // pool.
-s32 TestPlayerLinkedColliderMayContact(PlayerLinkedCollider* self, void* arg)
+s32 TestPlayerLinkedColliderMayContact(PlayerLinkedCollider* self, void* other)
 {
-    if (TestCollidersMayContact(self, (Collider*)arg)) {
+    if (TestCollidersMayContact(self, (Collider*)other)) {
         return 1;
     }
     if (self->pool != 0) {
-        s32 r = IsObjectInPool(self->pool, (BaseObject*)arg);
+        s32 r = IsObjectInPool(self->pool, (BaseObject*)other);
         if (r != 0) {
             return 1;
         }
@@ -389,7 +389,7 @@ void StartPlayerLinkedColliderEffect(PlayerLinkedCollider* self, s32 mode, Place
 struct ZeroPair { s32 lo; s32 hi; };
 
 // Gives back zero interact flags: this collider never interacts.
-void GetPlayerLinkedColliderInteractFlags(PlayerLinkedCollider* a0, void* a1, ZeroPair* out)
+void GetPlayerLinkedColliderInteractFlags(PlayerLinkedCollider* self, void* other, ZeroPair* out)
 {
     out->lo = 0;
     out->hi = 0;
@@ -730,11 +730,11 @@ void DrawArc(HeldItemSparkle* self)
 }
 
 // Sets the arc's fade state and notes the elapsed time it changed at.
-void SetArcFade(HeldItemSparkle* a0, s32 a1)
+void SetArcFade(HeldItemSparkle* self, s32 fade)
 {
-    if (a1 != a0->fade) {
-        a0->fade = a1;
-        a0->fadeSince = g_elapsedTime;
+    if (fade != self->fade) {
+        self->fade = fade;
+        self->fadeSince = g_elapsedTime;
     }
 }
 
@@ -1140,11 +1140,11 @@ void DrawArcOutlinePacket(ArcDrawRequest* request)
     if (g_displayMode != 4) {
         if (AreFloatsNearlyEqual(g_camera->zoom, ((ArcHeld*)self->current)->zoom, 1e-4f) == 0) {
             f32 zoom = g_camera->zoom;
-            f32 f1C8 = g_camera->zoomGoal;
+            f32 zoomGoal = g_camera->zoomGoal;
             SnapCameraZoom(g_camera, ((ArcHeld*)self->current)->zoom);
             WriteCameraMatricesPacket(g_camera);
             SnapCameraZoom(g_camera, zoom);
-            g_camera->zoomGoal = f1C8;
+            g_camera->zoomGoal = zoomGoal;
         }
     }
     PushBackMemoryMark();
@@ -1233,7 +1233,7 @@ void DrawArcTickPacket(ArcDrawRequest* request)
     PopBackMemoryMark();
 }
 
-void SetArcSpecialObject(HeldItemSparkle* self, void* a1);
+void SetArcSpecialObject(HeldItemSparkle* self, void* special);
 
 // Sets the object the arc points at. When the caption box is in state 4 the arc is retargeted at
 // once: with a target it goes to phase 1 and fades up, without one it goes to phase 3 and clears
@@ -1267,15 +1267,15 @@ void SetArcTarget(HeldItemSparkle* self, void* value)
 
 // Replaces the arc's special object, clearing flag bit 32 on the old one and setting it on the new
 // one.
-void SetArcSpecialObject(HeldItemSparkle* self, void* a1)
+void SetArcSpecialObject(HeldItemSparkle* self, void* special)
 {
     PlacedObject* old = (PlacedObject*)self->special;
     if (old != 0) {
         old->flags &= ~(1ULL << 32);
     }
-    self->special = a1;
-    if (a1 != 0) {
-        ((PlacedObject*)a1)->flags |= (1ULL << 32);
+    self->special = special;
+    if (special != 0) {
+        ((PlacedObject*)special)->flags |= (1ULL << 32);
     }
 }
 

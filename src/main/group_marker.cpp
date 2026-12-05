@@ -44,7 +44,7 @@ void PrepareStandardGroup(void);
 void PrepareAlternateBlockGroup(void);
 void PrepareUnzoomedGroup(void);
 struct ColorFade;
-typedef void (*DrawHook)(ColorFade* self, void* arg, s32 z);
+typedef void (*DrawHook)(ColorFade* self, void* camera, s32 transform);
 extern u8 g_projectionConstantsUploaded[];
 extern s32 g_groupConstantsUploaded;
 extern s32 g_groupConstantsCurrent;
@@ -136,65 +136,65 @@ s32 BucketDeferredRequests(s32 n, DeferredRequest* items, void** out)
 
 // Per-frame walk of the world's three lists: calls the draw hook of each object in the first two
 // (resetting the deferred request cursor first) and updates each colour fade of the third.
-void RunWorldFrameLists(World* self, void* arg)
+void RunWorldFrameLists(World* self, void* camera)
 {
-    ListFrame f1;
-    ListFrame f2;
-    ListFrame f3;
+    ListFrame startFrame;
+    ListFrame stepFrame;
+    ListFrame fadeFrame;
     s32 e = (s32)&self->pendingStarts;
-    f1.link = (u8*)e;
-    f1.list = (void*)e;
+    startFrame.link = (u8*)e;
+    startFrame.list = (void*)e;
     s32 old = (s32)g_activeListFrames;
     s32 link = ((ObjectList*)e)->offset;
     *(s32*)g_nextDeferredRequest = (s32)g_deferredRequests;
-    g_activeListFrames = &f1;
-    f1.prev = (ListFrame*)old;
-    f1.offset = link;
+    g_activeListFrames = &startFrame;
+    startFrame.prev = (ListFrame*)old;
+    startFrame.offset = link;
     s32 h = *(s32*)e;
-    f1.link = (u8*)(h + link);
+    startFrame.link = (u8*)(h + link);
     s32 n = h;
     while (n != 0) {
         ColorFade* node = (ColorFade*)n;
-        ((DrawHook*)node->obj)[40](node, arg, 0);
-        s32 nx = *(s32*)f1.link;
-        f1.link = (u8*)(nx + f1.offset);
+        ((DrawHook*)node->obj)[40](node, camera, 0);
+        s32 nx = *(s32*)startFrame.link;
+        startFrame.link = (u8*)(nx + startFrame.offset);
         n = nx;
     }
     s32 e2 = (s32)&self->steppedRootObjects;
     s32 old2 = (s32)g_activeListFrames;
-    f2.link = (u8*)e2;
-    f2.list = (void*)e2;
+    stepFrame.link = (u8*)e2;
+    stepFrame.list = (void*)e2;
     s32 link2 = *(s32*)(e2 + 8);
-    g_activeListFrames = &f2;
-    f2.prev = (ListFrame*)old2;
+    g_activeListFrames = &stepFrame;
+    stepFrame.prev = (ListFrame*)old2;
     s32 h2 = *(s32*)&self->steppedRootObjects;
-    f2.offset = link2;
-    f2.link = (u8*)(h2 + link2);
+    stepFrame.offset = link2;
+    stepFrame.link = (u8*)(h2 + link2);
     n = h2;
     while (n != 0) {
         ColorFade* node = (ColorFade*)n;
-        ((DrawHook*)node->obj)[40](node, arg, 0);
-        s32 nx = *(s32*)f2.link;
-        f2.link = (u8*)(nx + f2.offset);
+        ((DrawHook*)node->obj)[40](node, camera, 0);
+        s32 nx = *(s32*)stepFrame.link;
+        stepFrame.link = (u8*)(nx + stepFrame.offset);
         n = nx;
     }
     s32 e3 = (s32)&self->runningColorFades;
     s32 old3 = (s32)g_activeListFrames;
     s32 link3 = *(s32*)(e3 + 8);
-    f3.prev = (ListFrame*)old3;
-    g_activeListFrames = &f3;
-    f3.list = (void*)e3;
+    fadeFrame.prev = (ListFrame*)old3;
+    g_activeListFrames = &fadeFrame;
+    fadeFrame.list = (void*)e3;
     s32 h3 = *(s32*)&self->runningColorFades;
-    f3.offset = link3;
-    f3.link = (u8*)(h3 + link3);
+    fadeFrame.offset = link3;
+    fadeFrame.link = (u8*)(h3 + link3);
     n = h3;
     while (n != 0) {
         UpdateColorFade((ColorFade*)n);
-        s32 nx = *(s32*)f3.link;
-        f3.link = (u8*)(nx + f3.offset);
+        s32 nx = *(s32*)fadeFrame.link;
+        fadeFrame.link = (u8*)(nx + fadeFrame.offset);
         n = nx;
     }
-    g_activeListFrames = f1.prev;
+    g_activeListFrames = startFrame.prev;
 }
 
 // Once per run of the flag, sends the projection constants (scale, offset, extra constants and a
@@ -326,7 +326,7 @@ void PrepareUnzoomedGroup(void)
     }
 }
 
-extern s32 D_00262474;
+extern s32 g_vu1BufferBase;
 
 // The caller passes the camera too, unused here; the world goes on to UploadLightVolumes. The
 // four words at g_groupConstantsUploaded are cleared in address order.
@@ -339,7 +339,7 @@ void SubmitDeferredRequests(World* world, void* camera)
     g_groupConstantsCurrent = 0;
     g_cameraUploadedThisFrame = 0;
     *(u32*)g_projectionConstantsUploaded = 0;
-    D_00262474 = 0x214;
+    g_vu1BufferBase = 0x214;
     s32 count = BucketDeferredRequests(n, g_deferredRequests, (void**)list);
     g_vifPacketWriter.registerCount = 1;
     CloseDmaTag(&g_vifPacketWriter);

@@ -12,30 +12,30 @@ f32 FloatRemainderKernel(f32 x, f32 y);
  * the error number (0x21) unless the error mode is -1. */
 f32 FloatRemainder(f32 x, f32 y)
 {
-    MathError e;
+    MathError error;
     f32 value = FloatRemainderKernel(x, y);
 
     if (g_mathErrorMode == -1 || IsNotANumber(y) || IsNotANumber(x)) {
         return value;
     }
     if (y == 0.0f) {
-        e.kind = 1;
-        e.function = "fmodf";
-        e.errorCode = 0;
-        e.firstArg = (double)x;
-        e.secondArg = (double)y;
+        error.kind = 1;
+        error.function = "fmodf";
+        error.errorCode = 0;
+        error.firstArg = (double)x;
+        error.secondArg = (double)y;
         if (g_mathErrorMode == 0) {
-            e.result = (double)x;
+            error.result = (double)x;
         } else {
-            e.result = 0.0 / 0.0;
+            error.result = 0.0 / 0.0;
         }
-        if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
+        if (g_mathErrorMode == 2 || !HandleMathError(&error)) {
             *GetErrorNumberAddress() = 0x21;
         }
-        if (e.errorCode != 0) {
-            *GetErrorNumberAddress() = e.errorCode;
+        if (error.errorCode != 0) {
+            *GetErrorNumberAddress() = error.errorCode;
         }
-        return (f32)e.result;
+        return (f32)error.result;
     }
     return value;
 }

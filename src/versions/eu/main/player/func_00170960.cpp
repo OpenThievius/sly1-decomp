@@ -71,29 +71,29 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
         }
         break;
     case 0x13: {
-        PlayerNoticePlayer* src = (PlayerNoticePlayer*)msg->source;
-        if (src != (void*)self->stateAnimPlayer && src != (void*)self->caneAnimPlayer) {
-            void* other = self->stateWalker;
-            if (other == 0 || src != (void*)((StateWalker*)other)->player) {
+        PlayerNoticePlayer* animPlayer = (PlayerNoticePlayer*)msg->source;
+        if (animPlayer != (void*)self->stateAnimPlayer && animPlayer != (void*)self->caneAnimPlayer) {
+            void* walker = self->stateWalker;
+            if (walker == 0 || animPlayer != (void*)((StateWalker*)walker)->player) {
                 break;
             }
         }
         switch (msg->code) {
         case 0x138: {
-            Vec4 v;
-            AnimationTrack* track = src->anim->movedTrack;
+            Vec4 velocity;
+            AnimationTrack* track = animPlayer->anim->movedTrack;
             if (track == 0) {
                 break;
             }
-            PositionCurve* c = track->pos;
-            c->vt->eval(c, self, src->time, src->speed, 0, 0, &v);
-            Vu0::Q(v) = Vu0::Rotate(self->headingMatrix, Vu0::Q(v));
-            self->desc02()->setVelocity(self, &v);
-            if (src == (void*)self->stateAnimPlayer) {
-                Vec4 w;
-                u128 s = Vu0::FromFloat(-1.0f);
-                Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(v), s);
-                Vu0::Q(w) = s;
+            PositionCurve* curve = track->pos;
+            curve->vt->eval(curve, self, animPlayer->time, animPlayer->speed, 0, 0, &velocity);
+            Vu0::Q(velocity) = Vu0::Rotate(self->headingMatrix, Vu0::Q(velocity));
+            self->desc02()->setVelocity(self, &velocity);
+            if (animPlayer == (void*)self->stateAnimPlayer) {
+                Vec4 negOneVec;
+                u128 negOne = Vu0::FromFloat(-1.0f);
+                Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(velocity), negOne);
+                Vu0::Q(negOneVec) = negOne;
             }
             break;
         }
@@ -120,20 +120,20 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
-            s32 n = MinOfCounts(count, most);
-            for (s32 i = 0; i < n; i++) {
-                WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
+            s32 keyCount = MinOfCounts(count, most);
+            for (s32 i = 0; i < keyCount; i++) {
+                WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
                 Effect* fx = CreateEffect(0x1A, 0);
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
                     fx->vt->init(fx, (u8*)&self->data.trailSources[0]->worldPos, g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
-                    PlacedObject* to = (PlacedObject*)h->keyTarget;
-                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
+                    PlacedObject* to = (PlacedObject*)host->keyTarget;
+                    f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(to->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
                     fx->object = to;
-                    d = nearest >? d;
-                    fx->life = left <? (d * 0.00055555557f);
+                    distance = nearest >? distance;
+                    fx->life = left <? (distance * 0.00055555557f);
                     fx->acceleration = g_currentWorld->gravity;
                     fx->source = self->data.trailSources[0];
                 }
@@ -144,15 +144,15 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             s32 i;
             s32 all = !(g_currentEpisode->keysFound < ((WalkerHost*)self->walkerHost)->count) && D_eu_0027F3A4 == 0;
             for (i = 0; i < ((WalkerHost*)self->walkerHost)->count; i++) {
-                WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
+                WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
                 if (i < g_currentEpisode->keysFound) {
                     if (all) {
-                        SetStateWalkerTarget((StateWalker*)h->walker, 0x22F);
+                        SetStateWalkerTarget((StateWalker*)host->walker, 0x22F);
                     } else {
-                        SetStateWalkerTarget((StateWalker*)h->walker, 0x230);
+                        SetStateWalkerTarget((StateWalker*)host->walker, 0x230);
                     }
                 } else {
-                    SetStateWalkerTarget((StateWalker*)h->walker, 0x231);
+                    SetStateWalkerTarget((StateWalker*)host->walker, 0x231);
                 }
             }
             if (all) {
@@ -161,30 +161,30 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
             } else {
                 SetStateWalkerTarget((StateWalker*)(((WalkerHost*)self->walkerHost)->groupWalker), 0x230);
             }
-            f32* e = (f32*)FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x13F);
-            if (e == 0) {
+            f32* marker = (f32*)FindAnimationMarkerEvent(((PlayerNoticePlayer*)self->stateAnimPlayer)->anim, 0x13F);
+            if (marker == 0) {
                 break;
             }
-            f32 left = e[0] - ((PlayerNoticePlayer*)self->stateAnimPlayer)->time;
+            f32 left = marker[0] - ((PlayerNoticePlayer*)self->stateAnimPlayer)->time;
             self->data.effectCount = 0;
             s32 most = g_currentEpisode->keysFound;
             s32 count = ((WalkerHost*)self->walkerHost)->count;
-            s32 n = MinOfCounts(count, most);
-            for (i = 0; i < n; i++) {
-                WalkerHost* h = ((WalkerHost*)self->walkerHost)->list[i];
+            s32 keyCount = MinOfCounts(count, most);
+            for (i = 0; i < keyCount; i++) {
+                WalkerHost* host = ((WalkerHost*)self->walkerHost)->list[i];
                 Effect* fx = CreateEffect(0x1A, 0);
                 self->data.effects[self->data.effectCount++] = fx;
                 if (fx != 0) {
                     f32 nearest = 300.0f;
-                    fx->vt->init(fx, (u8*)&((PlacedObject*)h->keyTarget)->worldPos, 1.0f / g_keyEffectScale, 0);
+                    fx->vt->init(fx, (u8*)&((PlacedObject*)host->keyTarget)->worldPos, 1.0f / g_keyEffectScale, 0);
                     AddEffectListener(fx, self);
-                    f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)h->keyTarget)->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
+                    f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(((PlacedObject*)host->keyTarget)->worldPos), Vu0::Q(self->data.trailSources[0]->worldPos))));
                     fx->object = self->data.trailSources[0];
-                    d = nearest >? d;
-                    f32 life = left <? (d * 0.0016666667f);
+                    distance = nearest >? distance;
+                    f32 life = left <? (distance * 0.0016666667f);
                     fx->life = life;
                     fx->acceleration = g_currentWorld->gravity;
-                    fx->source = h->keyTarget;
+                    fx->source = host->keyTarget;
                     fx->start = g_gameClock.time + (left - life);
                 }
             }
@@ -208,8 +208,8 @@ void HandlePlayerNotification(Player* self, s32 kind, PlayerNotification* msg)
     case 0xA:
         if (msg->obj == self) {
             self->containingCollider = (Collider*)msg->source;
-            for (u32 k = 0; k < 8; k++) {
-                self->hitStamps[k].time = 0;
+            for (u32 slot = 0; slot < 8; slot++) {
+                self->hitStamps[slot].time = 0;
             }
         }
         break;

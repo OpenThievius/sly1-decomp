@@ -158,7 +158,7 @@ void InitPadRecord(PadRecord* self, s32 a, s32 b)
 
 extern "C" s32 GetPadSlotState(s32 port, s32 slot);
 extern "C" s32 GetPadReplyListValue(s32 port, s32 slot, s32 kind, s32 index);
-extern "C" s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 a2, s32 a3);
+extern "C" s32 SendPadTwoWordRequest(s32 port, s32 slot, s32 word0, s32 word1);
 extern "C" s32 GetPadReplyTableByte(s32 port, s32 slot, s32 index, s32 kind);
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 SendPadSixByteRequest(s32 port, s32 slot, u8* src);
@@ -458,7 +458,7 @@ s32 PollPadInput(PadRecord* self)
         } else {
             self->secondStickX = self->secondStickY = self->secondStickMagnitude = self->stickX = self->stickY = self->stickMagnitude = 0.0f;
         }
-        if (g_camera == 0 || g_camera->stackCount == 0 || g_camera->stack[0].ctl != &g_camera->ctl454) {
+        if (g_camera == 0 || g_camera->stackCount == 0 || g_camera->stack[0].ctl != &g_camera->baseController) {
             if ((self->buttons & 0xF000) != 0) {
                 self->stickX = self->stickY = self->stickMagnitude = 0.0f;
                 if ((self->buttons & 0x8000) != 0) {
@@ -547,29 +547,29 @@ s32 GetPadHorizontalStep(PadRecord* self)
         self->stepDelayX = c;
         base = g_gameClock.elapsed;
     } else {
-        s32 v1 = 0;
+        s32 held = 0;
         if (self->stepX < 0) {
             if (self->buttons & 0x8000) {
-                v1 = 1;
+                held = 1;
             } else if (0.25f <= self->stickMagnitude) {
-                f32 a = fabsf(self->stickX);
-                f32 b = fabsf(self->stickY);
-                if (b < a) {
-                    if (self->stickX < 0.0f) v1 = 1;
+                f32 absX = fabsf(self->stickX);
+                f32 absY = fabsf(self->stickY);
+                if (absY < absX) {
+                    if (self->stickX < 0.0f) held = 1;
                 }
             }
         } else {
             if (self->buttons & 0x2000) {
-                v1 = 1;
+                held = 1;
             } else if (0.25f <= self->stickMagnitude) {
-                f32 a = fabsf(self->stickX);
-                f32 b = fabsf(self->stickY);
-                if (b < a) {
-                    if (0.0f < self->stickX) v1 = 1;
+                f32 absX = fabsf(self->stickX);
+                f32 absY = fabsf(self->stickY);
+                if (absY < absX) {
+                    if (0.0f < self->stickX) held = 1;
                 }
             }
         }
-        if (v1 == 0) {
+        if (held == 0) {
             self->stepX = 0;
             goto done;
         }
@@ -629,29 +629,29 @@ s32 GetPadVerticalStep(PadRecord* self)
         self->stepDelayY = c;
         base = g_gameClock.elapsed;
     } else {
-        s32 v1 = 0;
+        s32 held = 0;
         if (self->stepY < 0) {
             if (self->buttons & 0x1000) {
-                v1 = 1;
+                held = 1;
             } else if (0.25f <= self->stickMagnitude) {
-                f32 a = fabsf(self->stickY);
-                f32 b = fabsf(self->stickX);
-                if (b < a) {
-                    if (0.0f < self->stickY) v1 = 1;
+                f32 absY = fabsf(self->stickY);
+                f32 absX = fabsf(self->stickX);
+                if (absX < absY) {
+                    if (0.0f < self->stickY) held = 1;
                 }
             }
         } else {
             if (self->buttons & 0x4000) {
-                v1 = 1;
+                held = 1;
             } else if (0.25f <= self->stickMagnitude) {
-                f32 a = fabsf(self->stickY);
-                f32 b = fabsf(self->stickX);
-                if (b < a) {
-                    if (self->stickY < 0.0f) v1 = 1;
+                f32 absY = fabsf(self->stickY);
+                f32 absX = fabsf(self->stickX);
+                if (absX < absY) {
+                    if (self->stickY < 0.0f) held = 1;
                 }
             }
         }
-        if (v1 == 0) {
+        if (held == 0) {
             self->stepY = 0;
             goto done;
         }

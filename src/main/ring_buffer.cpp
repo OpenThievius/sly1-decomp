@@ -15,10 +15,10 @@ extern const Fn_Table g_baseReaderMethods[6] = { 0, 0, 0, (Fn_Table)ReadNothing,
 extern const Fn_Table g_memoryReaderMethods[6] = { 0, 0, 0, (Fn_Table)ReadMemoryReader, 0, 0 };
 
 // Sets the ring's size and buffer and resets it.
-void InitRingBuffer(RingBuffer* ring, s32 size, u8* buf)
+void InitRingBuffer(RingBuffer* ring, s32 size, u8* buffer)
 {
     ring->size = size;
-    ring->buf = buf;
+    ring->buf = buffer;
     ResetRingBuffer(ring);
 }
 
@@ -47,17 +47,17 @@ s32 FillRingBuffer(RingBuffer* self, s32 n, MemoryReader* port)
     while (rem != 0) {
         s32 avail = self->size - self->writePos;
         s32 cnt = rem < avail ? rem : avail;
-        s32 r = port->methods->read((MemoryReader*)((u8*)port + port->methods->adj1), cnt, self->buf + self->writePos);
-        if (r == 0) {
+        s32 got = port->methods->read((MemoryReader*)((u8*)port + port->methods->adj1), cnt, self->buf + self->writePos);
+        if (got == 0) {
             break;
         }
-        total += r;
-        rem -= r;
-        self->writePos += r;
+        total += got;
+        rem -= got;
+        self->writePos += got;
         self->writePos %= self->size;
-        self->filled += r;
-        self->space -= r;
-        self->written += r;
+        self->filled += got;
+        self->space -= got;
+        self->written += got;
         if (n <= 0) {
             break;
         }
@@ -66,10 +66,10 @@ s32 FillRingBuffer(RingBuffer* self, s32 n, MemoryReader* port)
 }
 
 // Moves up to n bytes (all of the filled bytes where n is not positive or exceeds them) from the
-// ring buffer into the sink o, one contiguous run at a time up to the wrap point. Advances readPos
+// ring buffer into the sink, one contiguous run at a time up to the wrap point. Advances readPos
 // and updates the held/space counters by whether the sink reports itself idle; gives back the bytes
 // moved. A non-positive n makes it do a single pass.
-s32 DrainRingBuffer(RingBuffer* self, s32 n, TransferSink* o)
+s32 DrainRingBuffer(RingBuffer* self, s32 n, TransferSink* sink)
 {
     s32 total = 0;
     s32 rem = n;
@@ -81,17 +81,17 @@ s32 DrainRingBuffer(RingBuffer* self, s32 n, TransferSink* o)
         s32 chunk = self->size - self->readPos;
         if (rem < chunk)
             chunk = rem;
-        s32 s0 = o->Put(chunk, self->buf + self->readPos);
-        if (s0 == 0)
+        s32 moved = sink->Put(chunk, self->buf + self->readPos);
+        if (moved == 0)
             break;
-        self->readPos = (self->readPos += s0) % self->size;
-        self->filled -= s0;
-        if (o->Idle() != 0)
-            self->held += s0;
+        self->readPos = (self->readPos += moved) % self->size;
+        self->filled -= moved;
+        if (sink->Idle() != 0)
+            self->held += moved;
         else
-            self->space += s0;
-        rem -= s0;
-        total += s0;
+            self->space += moved;
+        rem -= moved;
+        total += moved;
         if (n <= 0)
             break;
     }
@@ -103,28 +103,28 @@ s32 DrainRingBuffer(RingBuffer* self, s32 n, TransferSink* o)
 s32 FillRingBufferFromMemory(RingBuffer* self, s32 count, void* src)
 {
     if (count != 0) {
-        MemoryReader arg;
-        arg.methods = (const MemoryReaderMethods*)g_memoryReaderMethods;
-        arg.base = (u8*)src;
-        arg.remain = count;
-        arg.size = count;
-        arg.pos = 0;
-        return FillRingBuffer(self, count, &arg);
+        MemoryReader reader;
+        reader.methods = (const MemoryReaderMethods*)g_memoryReaderMethods;
+        reader.base = (u8*)src;
+        reader.remain = count;
+        reader.size = count;
+        reader.pos = 0;
+        return FillRingBuffer(self, count, &reader);
     }
     return 0;
 }
 
 // Releases n held bytes (all of them for 0) back as free space.
-void ConsumeSpan(RingBuffer* p, s32 n)
+void ConsumeSpan(RingBuffer* ring, s32 n)
 {
     if (n == 0) {
-        n = p->held;
+        n = ring->held;
         if (n == 0) {
             return;
         }
     }
-    p->space += n;
-    p->held -= n;
+    ring->space += n;
+    ring->held -= n;
 }
 
 extern "C" void* CopyBytes(void* dst, const void* src, s32 n);

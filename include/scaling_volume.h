@@ -13,10 +13,10 @@
 struct ScalingVolume;
 
 struct ScalingVolume : PlacedObject {
-    s32 out2D0;             // 0x2D0: written by ReadMeshTables (slot 10): the point count,
-    void* out2D4;           // 0x2D4: the points,
-    s32 out2D8;             // 0x2D8: the link count
-    void* out2DC;           // 0x2DC: and the links (the face tree IsPointInsideFaceTree walks)
+    s32 pointCount;             // 0x2D0: written by ReadMeshTables (slot 10): the point count,
+    void* points;           // 0x2D4: the points,
+    s32 linkCount;             // 0x2D8: the link count
+    void* links;           // 0x2DC: and the links (the face tree IsPointInsideFaceTree walks)
     f32 v[3];               // 0x2E0: 1.0, 0.2, 0.1 at setup
     f32 currentScale;       // 0x2EC: 1.0 at setup; read by slots 17 and 37
     f32 targetScale;        // 0x2F0: 1.0 at setup; read by slot 17

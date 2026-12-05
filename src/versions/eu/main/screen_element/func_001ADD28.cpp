@@ -21,9 +21,9 @@ void DrawTitleElement(PalTitleElement* self)
         AddGifRegisterWrite(ctx, 8, 5);
         tmp.w[0] = (s32)0x80808080;
         AddGifRgbaEntry(ctx, tmp.w[0]);
-        AddGifUvEntry(ctx, 0, r->f2 << 4);
+        AddGifUvEntry(ctx, 0, r->height << 4);
         AddGifXyzfEntry(ctx, PalScreenToGs::X(self->x), PalScreenToGs::Y(self->y), 0, 0);
-        AddGifUvEntry(ctx, r->f0 << 4, 0);
+        AddGifUvEntry(ctx, r->width << 4, 0);
         AddGifXyzfEntry(ctx, PalScreenToGs::X(self->x + self->w), PalScreenToGs::Y(self->y + self->h), 0, 0);
     } else {
         DrawScreenElementText(self);

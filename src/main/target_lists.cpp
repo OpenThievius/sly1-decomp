@@ -67,8 +67,8 @@ struct StateResetGroup;
 
 extern "C" void ResetGs(s16 mode, s16 x, s16 y, s16 flag);
 struct GsOffset;
-extern "C" void SetFieldDrawOffset(GsOffset* self, s16 a1, s16 a2, s16 a3);
-extern "C" void SyncDataCache(s32 a0);
+extern "C" void SetFieldDrawOffset(GsOffset* self, s16 centreX, s16 centreY, s16 oddField);
+extern "C" void SyncDataCache(s32 mode);
 extern "C" s32 SwapDoubleBuffer(void* self, s32 flag);
 
 #include "dma_chain_block.h"
@@ -87,8 +87,8 @@ extern u8 g_screenClearPacketC[];
 extern u8 g_screenClearPacketB[];
 
 struct GsDBuff;
-extern "C" void SetUpDoubleBuffer(GsDBuff* self, s16 a1, s16 w, s16 h, s16 a4, s16 a5, s16 flag);
-void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
+extern "C" void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear);
+void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
 
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
@@ -98,7 +98,7 @@ struct DmaChannel;
 extern "C" void StartDmaChain(DmaChannel* ch, void* tadr);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
-s32 WaitGsPaths(s32 a0, s32 a1);
+s32 WaitGsPaths(s32, s32);
 
 extern s32 g_imageSlotsB;
 extern s32 g_imageSlotsA;
@@ -276,8 +276,8 @@ void PlaceOnTargetCurve(TargetCurve* self, Vec4* out, f32* angleOut, f32 t)
 
 // Finds the length along a target curve nearest the active switched collider (the player), kept 30
 // units from the ends of an open curve, and puts the place and angle at that length
-// (PlaceOnTargetCurve) in a2 and a3. The length is stored in *out.
-void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* out, void* a2, void* a3)
+// (PlaceOnTargetCurve) in posOut and angleOut. The length is stored in *lengthOut.
+void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* lengthOut, void* posOut, void* angleOut)
 {
     CurveProbe f;
     PlacedObject* node = (PlacedObject*)GetActiveSwitchedCollider();
@@ -299,8 +299,8 @@ void FindTargetCurveLengthNearCollider(TargetCurve* self, f32* out, void* a2, vo
         }
         f.length = r;
     }
-    PlaceOnTargetCurve(self, (Vec4*)a2, (f32*)a3, f.length);
-    *out = f.length;
+    PlaceOnTargetCurve(self, (Vec4*)posOut, (f32*)angleOut, f.length);
+    *lengthOut = f.length;
 }
 
 // Initialiser of the target point (class 0x7F): no target id (-1), sneakUsesOnOffObject set and no height limit
@@ -355,9 +355,9 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 void PlaceOnTargetPoint(TargetPoint* self, Vec4* out, f32* angleOut, f32 t)
 {
     Vec4 offset;
-    f32 angle = t / self->radius5C;
+    f32 angle = t / self->circleRadius;
     if (out) {
-        f32 radius = self->radius5C;
+        f32 radius = self->circleRadius;
         switch (self->sneakMode) {
         case 0:
             radius += 20.0f;
@@ -386,7 +386,7 @@ void PlaceTargetPointNearCollider(TargetPoint* self, Vec4* out, f32* angleOut)
     PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
     ConvertPositionToWorld(self, &here);
     Vu0::Q(d) = Vu0::Sub(Vu0::Q(active->worldPos), Vu0::Q(here));
-    PlaceOnTargetPoint(self, out, angleOut, ArctangentOfRatio(d.y, d.x) * self->radius5C);
+    PlaceOnTargetPoint(self, out, angleOut, ArctangentOfRatio(d.y, d.x) * self->circleRadius);
 }
 
 // Initialiser of class 0x3A: a collider with springs and ramps set to scale 3 (2 for the
@@ -440,19 +440,19 @@ void RemoveFromPartList(ListedCollisionPart* self)
 // Copy of a listed collision part that keeps its own list link, so it stays on its own list.
 void CopyKeepingListLink(ListedCollisionPart* self, ListedCollisionPart* src)
 {
-    ObjectListLink tmp = self->listLink;
+    ObjectListLink link = self->listLink;
     CopyCollider(self, src);
-    self->listLink = tmp;
+    self->listLink = link;
 }
 
 // Contact filter of a listed collision part: always allowed against the player that is holding
 // it, otherwise the common test.
-s32 TestListedCollisionPartMayContact(Collider* a0, Collider* a1)
+s32 TestListedCollisionPartMayContact(Collider* self, Collider* other)
 {
-    if ((void*)a1 == g_player && (void*)a0 == ((Player*)a1)->heldObject) {
+    if ((void*)other == g_player && (void*)self == ((Player*)other)->heldObject) {
         return 1;
     }
-    return TestCollidersMayContact(a0, a1);
+    return TestCollidersMayContact(self, other);
 }
 
 // Per-frame step of a listed collision part: the collider's, then, unless the player holds it,

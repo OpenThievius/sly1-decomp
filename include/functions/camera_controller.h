@@ -30,11 +30,11 @@ void InitTargetCameraController(TargetCameraController* self, Camera* owner);
 void ActivateTargetCameraController(TargetCameraController* self);
 void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt);
 void DeactivateTargetCameraController(TargetCameraController* self);
-void InitFrameCameraController(FrameCameraController* self, Camera* a1);
+void InitFrameCameraController(FrameCameraController* self, Camera* owner);
 void ActivateFrameCameraController(FrameCameraController* self);
 void UpdateFrameCameraController(FrameCameraController* self, f32 dt);
-void ActivateValueCameraController(ValueCameraController* obj, void* target);
-void DeactivateValueCameraController(ValueCameraController* obj);
+void ActivateValueCameraController(ValueCameraController* self, void* target);
+void DeactivateValueCameraController(ValueCameraController* self);
 void UpdateValueCameraController(ValueCameraController* ctl);
 
 #endif

@@ -19,9 +19,9 @@ void UpdateMovieStream(MovieStream* self)
         self->state = 3;
         break;
     case 3: {
-        IopRingSink* s0 = &self->sink;
-        UpdateIopRingSinkByKind(s0);
-        DrainRingBuffer(&self->dataRing, self->sink.freeBytes, s0);
+        IopRingSink* sink = &self->sink;
+        UpdateIopRingSinkByKind(sink);
+        DrainRingBuffer(&self->dataRing, self->sink.freeBytes, sink);
         break;
     }
     }

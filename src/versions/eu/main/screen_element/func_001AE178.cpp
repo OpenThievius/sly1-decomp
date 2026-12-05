@@ -5,7 +5,7 @@
 // D_eu_0026ABE8 holds), rebuilds its 16-bit text (func_eu_001AED58); then updates the slide.
 extern s32 D_eu_0027F360;
 extern s32 D_eu_00263EEC;
-extern PromptFlagSource* D_eu_0026ABE8[];
+extern ResumePromptSource* D_eu_0026ABE8[];
 void RebuildPromptWideText(PalPromptElement* self);
 void UpdateScreenElementSlide(PalScreenElement* self);
 
@@ -18,13 +18,13 @@ void UpdatePromptElement(PalPromptElement* self)
         a0 = (D_eu_00263EEC == 3);
         a1 = 0;
         if (D_eu_0026ABE8[0] != 0) {
-            if (D_eu_0026ABE8[0]->f0C != 0.0f) {
+            if (D_eu_0026ABE8[0]->offersResume != 0.0f) {
                 a1 = 1;
             }
         }
-        if (((a0 == 0) != (self->flagA == 0)) || ((a1 == 0) != (self->flagB == 0))) {
-            self->flagA = a0;
-            self->flagB = a1;
+        if (((a0 == 0) != (self->controllerConnected == 0)) || ((a1 == 0) != (self->offersResume == 0))) {
+            self->controllerConnected = a0;
+            self->offersResume = a1;
             RebuildPromptWideText(self);
         }
     }

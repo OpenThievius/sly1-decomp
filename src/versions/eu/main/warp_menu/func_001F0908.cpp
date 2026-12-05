@@ -26,7 +26,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
         for (s32 i = 0; i < self->closeAnimation->startCount; i++) {
             AnimEvent* en = &self->closeAnimation->startList[i];
             if (en->kind == 10) {
-                BaseObject* n = FindFirstObjectById(self->world, 0x104, en->a8.i, self);
+                BaseObject* n = FindFirstObjectById(self->world, 0x104, en->firstArg.i, self);
                 if (n != 0) n->desc->addToParent(n);
             }
         }

@@ -11,10 +11,10 @@ struct C52;
 struct PlacedObject;
 struct TransformObject;
 
-void InitHookSpot(void* a0);
+void InitHookSpot(void* object);
 void LoadHookSpot(TransformObject* self, void* stream);
-void DrawC35Collider(C35* self, void* arg1, void* arg2);
-void DrawC52Object(C52* self, void* arg1, void* arg2);
+void DrawC35Collider(C35* self, void* camera, void* quads);
+void DrawC52Object(C52* self, void* camera, void* quads);
 void ApplyLinkConstraint(PlacedObject* self);
 
 #endif

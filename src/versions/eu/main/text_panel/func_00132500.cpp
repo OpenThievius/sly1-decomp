@@ -31,7 +31,7 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
     }
     self->spin = WrapAngle(self->spin + g_frameDt * k);
 
-    alpha = (s32)(g_camera->ctl460.zoomFraction * 24.999f) + 0x30;
+    alpha = (s32)(g_camera->targetController.zoomFraction * 24.999f) + 0x30;
     switch (self->palette) {
     case 0:
         if (self->state == 5) {
@@ -71,7 +71,7 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
     }
 
     GetTextPanelCenter(self, &posX, &posY);
-    scale = g_camera->ctl460.zoomFraction + 1.0f;
+    scale = g_camera->targetController.zoomFraction + 1.0f;
 
     {
         f32 step = 1.0f / 24.0f;
@@ -81,20 +81,20 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
         PanelColor colA = CenterFrameMath::Lerp(c0, c1, 0.5f - s * 0.5f);
         s = CenterFrameMath::Wave(-18.0f, period, self->spin);
         PanelColor colB = CenterFrameMath::Lerp(c0, c1, 0.5f - s * 0.5f);
-        f32 x0 = posX - scale * 35.0f;
-        f32 x1 = x0 + scale * 70.0f;
+        f32 left = posX - scale * 35.0f;
+        f32 right = left + scale * 70.0f;
         f32 u;
         s32 i;
 
         BeginGifTag(gs, 0x4C, 2, 0x41);
 
         AddGifRgbaEntry(gs, *(u32*)&colB);
-        AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(x0), PalScreenToGs::Y(posY + scale * -8.0f), 0, 0);
+        AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(left), PalScreenToGs::Y(posY + scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&colA);
-        AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(x0), PalScreenToGs::Y(posY + scale * -3.0f), 0, 0);
+        AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(left), PalScreenToGs::Y(posY + scale * -3.0f), 0, 0);
         u = step;
         for (i = 1; i < 24; i++) {
-            f32 x = x0 + scale * u * 70.0f;
+            f32 x = left + scale * u * 70.0f;
             f32 y;
             f32 y2;
             u += step;
@@ -106,17 +106,17 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
             AddGifXyzfEntry(gs, PalScreenToGs::X(x), PalScreenToGs::Y(y2), 0, 0);
         }
         AddGifRgbaEntry(gs, *(u32*)&colB);
-        AddGifXyzfEntry(gs, PalScreenToGs::X(x1), PalScreenToGs::Y(posY + scale * -8.0f), 0, 0);
+        AddGifXyzfEntry(gs, PalScreenToGs::X(right), PalScreenToGs::Y(posY + scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&colA);
-        AddGifXyzfEntry(gs, PalScreenToGs::X(x1), PalScreenToGs::Y(posY + scale * -4.0f), 0, 0);
+        AddGifXyzfEntry(gs, PalScreenToGs::X(right), PalScreenToGs::Y(posY + scale * -4.0f), 0, 0);
 
         AddGifRgbaEntry(gs, *(u32*)&colB);
-        AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(x0), PalScreenToGs::Y(posY - scale * -8.0f), 0, 0);
+        AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(left), PalScreenToGs::Y(posY - scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&colA);
-        AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(x0), PalScreenToGs::Y(posY - scale * -3.0f), 0, 0);
+        AddGifXyzfNoDrawEntry(gs, PalScreenToGs::X(left), PalScreenToGs::Y(posY - scale * -3.0f), 0, 0);
         u = step;
         for (i = 1; i < 24; i++) {
-            f32 x = x0 + scale * u * 70.0f;
+            f32 x = left + scale * u * 70.0f;
             f32 y;
             f32 y2;
             u += step;
@@ -128,9 +128,9 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs)
             AddGifXyzfEntry(gs, PalScreenToGs::X(x), PalScreenToGs::Y(y2), 0, 0);
         }
         AddGifRgbaEntry(gs, *(u32*)&colB);
-        AddGifXyzfEntry(gs, PalScreenToGs::X(x1), PalScreenToGs::Y(posY - scale * -8.0f), 0, 0);
+        AddGifXyzfEntry(gs, PalScreenToGs::X(right), PalScreenToGs::Y(posY - scale * -8.0f), 0, 0);
         AddGifRgbaEntry(gs, *(u32*)&colA);
-        AddGifXyzfEntry(gs, PalScreenToGs::X(x1), PalScreenToGs::Y(posY - scale * -4.0f), 0, 0);
+        AddGifXyzfEntry(gs, PalScreenToGs::X(right), PalScreenToGs::Y(posY - scale * -4.0f), 0, 0);
 
         if (self->state != 5) {
             s32 n;

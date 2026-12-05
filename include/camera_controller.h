@@ -42,7 +42,7 @@ struct CameraController {
     Camera* owner;             // 0x04: SetCameraControllerOwner sets it; IsTopCameraController asks whether it is the top
     union {
         s32 value;          // 0x08: SetCameraControllerValue, ActivateValueCameraController set it, DeactivateValueCameraController clears it
-        f32 g08;            // 0x08 as a float: a TargetCameraController's yaw (UpdateTargetCameraController
+        f32 yaw;            // 0x08 as a float: a TargetCameraController's yaw (UpdateTargetCameraController
                             // stores it as a member: the alias rule, docs/TOOLCHAIN.md)
         void* ptr;          // 0x08: g_onOffCameraControllerMethods's target (DeactivateOnOffCameraController clears it)
     };
@@ -103,7 +103,7 @@ struct FrameCameraController : CameraController {
     u8 pad0C[0x10 - 0x0C];  // 0x0C
     Vec4 targetOffset;      // 0x10: rotated by the target's frame and added to the eye and the
                             //       point looked at (UpdateFrameCameraController); no code writes it
-    CameraFrameBlock frame20;        // 0x20
+    CameraFrameBlock frame;        // 0x20
 };
 
 // g_onOffCameraControllerMethods's, 0x70 bytes (up to the end of class 0x6D): +0x08 is a pointer (CameraController::ptr).
@@ -111,7 +111,7 @@ struct OnOffCameraController : CameraController {
     u8 pad0C[0x20 - 0x0C];  // 0x0C
     s32 mode;               // 0x20: the view's mode (OnOffCameraView, on_off_object.cpp): 0 at start, 1
                             // or 2 the orbit side, 4 free; set to 4 when no free span is found
-    s32 active24;           // 0x24: ActivateOnOffCameraController sets it to 1
+    s32 active;           // 0x24: ActivateOnOffCameraController sets it to 1
     u8 pad28[0x60 - 0x28];  // 0x28
     f32 lastMoveTime;       // 0x60: the game time the camera last moved or was held
     u8 pad64[0x70 - 0x64];  // 0x64

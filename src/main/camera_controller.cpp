@@ -228,21 +228,21 @@ void InitTargetCameraController(TargetCameraController* self, Camera* owner)
 // and sets the near distance to 49 (the old one is kept).
 void ActivateTargetCameraController(TargetCameraController* self)
 {
-    Camera* eng = (Camera*)self->owner;
-    VectorToAngles((Vec3*)eng->g80, &self->g08, &self->pitch);
-    f32 d = self->zoomDivisor;
+    Camera* cam = (Camera*)self->owner;
+    VectorToAngles((Vec3*)cam->forward, &self->yaw, &self->pitch);
+    f32 divisor = self->zoomDivisor;
     self->pitch = D_00261BF0;
     self->yawSpeedBits = 0;
     self->pitchSpeedBits = 0;
     self->zoomFractionBits = 0;
     self->zoomSpeedBits = 0;
-    f32 a = eng->zoomGoal;
-    self->zoomMax = a;
-    self->zoomMin = a / d;
-    Quad16 tmp = GetCameraControllerTargetPoint(self);
-    SetCameraLookAnchor(eng, &tmp);
-    self->savedNearDistance = eng->nearDistance;
-    SetCameraNearDistance(eng, 49.0f);
+    f32 zoom = cam->zoomGoal;
+    self->zoomMax = zoom;
+    self->zoomMin = zoom / divisor;
+    Quad16 targetPoint = GetCameraControllerTargetPoint(self);
+    SetCameraLookAnchor(cam, &targetPoint);
+    self->savedNearDistance = cam->nearDistance;
+    SetCameraNearDistance(cam, 49.0f);
 }
 
 // v limited to [lo, hi].
@@ -314,8 +314,8 @@ extern f32 D_002704F8;
 extern s32 D_00270518;
 extern "C" f32 Arctangent(f32 x);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 e, f32 gain, f32 damp,
-                   f32 unused, f32 yawOffset, f32 pitchOffset, f32 dt);
+void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 unusedWord, f32 gain, f32 damp,
+                   f32 unusedFloat, f32 yawOffset, f32 pitchOffset, f32 dt);
 
 // Per-frame update of the target camera controller. Its mode (from a value stack) picks how the
 // zoom fraction moves (stick, fit to a kept object, fixed, none) and drives the zoom sound; the
@@ -470,7 +470,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         self->pitchSpeed = ApproachValueWithRamp(self->pitchSpeed, zero, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, 0);
         self->yawSpeed = ClampToMagnitude(self->yawSpeed + yaw * dt, limit * 0.9f);
         self->pitchSpeed = ClampToMagnitude(self->pitchSpeed + pitch * dt, limit * 0.8f);
-        self->g08 = WrapAngle(self->g08 + self->yawSpeed * dt);
+        self->yaw = WrapAngle(self->yaw + self->yawSpeed * dt);
         self->pitch = ClampFloat(self->pitch + self->pitchSpeed * dt, g_cameraPitchMin, g_cameraPitchMax);
         eye = GetTargetCameraControllerEyePoint(self);
         f32 since = (g_gameClock.time - cam->controllerSwitchTime) * 2.0f;
@@ -502,11 +502,11 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             Vec4 world;
             Vec4 push;
             const u128* rows = (const u128*)cam->rotation;
-            Vu0::Vec r0, r1, r2;
-            r0.q = rows[0];
-            r1.q = rows[1];
-            r2.q = rows[2];
-            Vu0::Q(ahead) = Vu0::Add(Vu0::Vec::Of(pt), Vu0::RotateRowsTied(r0, r1, r2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
+            Vu0::Vec row0, row1, row2;
+            row0.q = rows[0];
+            row1.q = rows[1];
+            row2.q = rows[2];
+            Vu0::Q(ahead) = Vu0::Add(Vu0::Vec::Of(pt), Vu0::RotateRowsTied(row0, row1, row2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
             ProjectPointToCamera(g_camera, &ahead, (f32*)&screen);
             push.x = pad->stickX;
             if (g_saveData->optionFlags & 0x400) {
@@ -529,7 +529,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         blend = 0.0f;
         f32 dy = ClampToRange((ValueRange*)&coll->yawMin, WrapAngle(yaw - coll->baseYaw));
         f32 dp = ClampToRange((ValueRange*)&coll->pitchMin, WrapAngle(pitch - coll->basePitch));
-        self->g08 = WrapAngle(coll->baseYaw + dy);
+        self->yaw = WrapAngle(coll->baseYaw + dy);
         self->pitch = WrapAngle(coll->basePitch + dp);
         eye = GetTargetCameraControllerEyePoint(self);
         break;
@@ -539,7 +539,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         if (obj != 0) {
             Vec4 n;
             Vu0::Q(n) = Normalized(Vu0::Sub(Vu0::Vec::Of(((PlacedObject*)obj)->worldPos), Vu0::Vec::Of(target))).q;
-            self->g08 = ArctangentOfRatio(n.y, n.x);
+            self->yaw = ArctangentOfRatio(n.y, n.x);
             Vu0::Q(eye) = Vu0::Add(Vu0::Vec::Of(target), Vu0::MulX(Vu0::Vec::Of(n), Vu0::Vec::Scalar(-Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g_cameraEyeOffsetSubState22)))))).q;
         } else {
             eye = GetTargetCameraControllerEyePoint(self);
@@ -631,10 +631,10 @@ void DeactivateTargetCameraController(TargetCameraController* self)
 }
 
 // Sets the owner and puts the identity matrix in the frame block.
-void InitFrameCameraController(FrameCameraController* self, Camera* a1)
+void InitFrameCameraController(FrameCameraController* self, Camera* owner)
 {
-    SetCameraControllerOwner(self, a1);
-    CameraFrameBlock* dst = &self->frame20;
+    SetCameraControllerOwner(self, owner);
+    CameraFrameBlock* dst = &self->frame;
     *dst = *(CameraFrameBlock*)&g_identityMatrix;
 }
 
@@ -645,8 +645,8 @@ void ActivateFrameCameraController(FrameCameraController* self)
     SetCameraLookAnchor(parent, (Quad16*)&((Collider*)parent->stack[0].target)->previousPos);
 }
 
-void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 e, f32 gain, f32 damp,
-                   f32 unused, f32 yawOffset, f32 pitchOffset, f32 dt);
+void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* target, const Vec4* focus, s32 unusedWord, f32 gain, f32 damp,
+                   f32 unusedFloat, f32 yawOffset, f32 pitchOffset, f32 dt);
 
 // Places the camera relative to the placed object at the top of its stack: the eye sits 10 units
 // along the object's frame rotated by the controller's frame, the target is offset by a rotated
@@ -660,7 +660,7 @@ void UpdateFrameCameraController(FrameCameraController* self, f32 dt)
     Vec4 rv;
     Vec4 eye;
     Vec4 target;
-    MulRotationCopied(&basis, frame->worldRot, *(Mat3*)&self->frame20);
+    MulRotationCopied(&basis, frame->worldRot, *(Mat3*)&self->frame);
     Vu0::Q(eye) = Vu0::MulAddX(Vu0::Vec::Of(frame->worldPos), Vu0::Vec::Of(basis.r[0]), Vu0::Vec::Scalar(10.0f)).q;
     Vu0::Q(rv) = Vu0::Rotate(frame->worldRot, Vu0::Q(self->targetOffset));
     Vu0::Q(target) = Vu0::Add(Vu0::Q(frame->worldPos), Vu0::Q(rv));
@@ -679,9 +679,9 @@ void UpdateFrameCameraController(FrameCameraController* self, f32 dt)
     UpdateOrbitCameraPlacement(cam, 1, &target, &eye, 0, t * 100.0f + u * 20.0f, t * -15.0f + u * -7.0f, t * 0.25f + u, 0.0f, 0.0f, dt);
 }
 
-void ActivateValueCameraController(ValueCameraController* obj, void* target) { obj->ptr = target; }
+void ActivateValueCameraController(ValueCameraController* self, void* target) { self->ptr = target; }
 
-void DeactivateValueCameraController(ValueCameraController* obj) { obj->value = 0; }
+void DeactivateValueCameraController(ValueCameraController* self) { self->value = 0; }
 
 // Sets the camera's position and orientation from the lookup object (class 0x4E) that pushed the
 // controller: the position comes from a point in the object's frame, and the basis looks at the
@@ -691,35 +691,35 @@ void UpdateValueCameraController(ValueCameraController* ctl)
 {
     Vec4 pos;
     Mat3 basis;
-    Vec4 v40;
-    Vec4 v50;
-    Mat3 t1;
-    Mat3 t2;
-    LookupObject* o = (LookupObject*)ctl->ptr;
+    Vec4 lookVector;
+    Vec4 lookDirection;
+    Mat3 rotatedCopy;
+    Mat3 rotatedSecondCopy;
+    LookupObject* lookup = (LookupObject*)ctl->ptr;
     Camera* cam = ctl->owner;
-    TransformPointBetweenFrames(o, 0, &o->anchor, &pos);
-    if (o->lookObject != 0) {
-        Vu0::Q(v40) = Vu0::Sub(Vu0::Q(o->lookObject->worldPos), Vu0::Q(pos));
-        BuildBasisFromX(&v40, &basis);
-    } else if (o->lookPoint != 0) {
-        ConvertPositionToWorld(o->lookPoint, &v40);
-        Vu0::Q(v50) = Vu0::Sub(Vu0::Q(v40), Vu0::Q(pos));
-        BuildBasisFromX(&v50, &basis);
+    TransformPointBetweenFrames(lookup, 0, &lookup->anchor, &pos);
+    if (lookup->lookObject != 0) {
+        Vu0::Q(lookVector) = Vu0::Sub(Vu0::Q(lookup->lookObject->worldPos), Vu0::Q(pos));
+        BuildBasisFromX(&lookVector, &basis);
+    } else if (lookup->lookPoint != 0) {
+        ConvertPositionToWorld(lookup->lookPoint, &lookVector);
+        Vu0::Q(lookDirection) = Vu0::Sub(Vu0::Q(lookVector), Vu0::Q(pos));
+        BuildBasisFromX(&lookDirection, &basis);
     } else {
-        BuildBasisFromXAndZHint(&o->forwardHint, &o->upHint, &basis);
-        const Mat3& m = o->worldRot;
-        u128 r0 = Vu0::RotateUntied(m, Vu0::Q(basis.r[0]));
-        u128 r1 = Vu0::RotateUntied(m, Vu0::Q(basis.r[1]));
-        u128 r2 = Vu0::RotateUntied(m, Vu0::Q(basis.r[2]));
-        Vu0::Q(t2.r[0]) = r0;
-        Vu0::Q(t1.r[0]) = r0;
-        Vu0::Q(t2.r[1]) = r1;
-        Vu0::Q(t1.r[1]) = r1;
-        Vu0::Q(t2.r[2]) = r2;
-        Vu0::Q(t1.r[2]) = r2;
-        Vu0::Q(basis.r[0]) = r0;
-        Vu0::Q(basis.r[1]) = r1;
-        Vu0::Q(basis.r[2]) = r2;
+        BuildBasisFromXAndZHint(&lookup->forwardHint, &lookup->upHint, &basis);
+        const Mat3& m = lookup->worldRot;
+        u128 row0 = Vu0::RotateUntied(m, Vu0::Q(basis.r[0]));
+        u128 row1 = Vu0::RotateUntied(m, Vu0::Q(basis.r[1]));
+        u128 row2 = Vu0::RotateUntied(m, Vu0::Q(basis.r[2]));
+        Vu0::Q(rotatedSecondCopy.r[0]) = row0;
+        Vu0::Q(rotatedCopy.r[0]) = row0;
+        Vu0::Q(rotatedSecondCopy.r[1]) = row1;
+        Vu0::Q(rotatedCopy.r[1]) = row1;
+        Vu0::Q(rotatedSecondCopy.r[2]) = row2;
+        Vu0::Q(rotatedCopy.r[2]) = row2;
+        Vu0::Q(basis.r[0]) = row0;
+        Vu0::Q(basis.r[1]) = row1;
+        Vu0::Q(basis.r[2]) = row2;
     }
-    SetCameraPlacement(cam, (Quad16*)&o->worldPos, (Quad16*)&basis);
+    SetCameraPlacement(cam, (Quad16*)&lookup->worldPos, (Quad16*)&basis);
 }

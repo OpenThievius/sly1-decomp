@@ -4,8 +4,8 @@
 
 void ChooseStepSequenceState(StepSequence* self)
 {
-    PalSprintCaption* g = (PalSprintCaption*)&g_timerCaption;
-    if (g->state >= 2 || g->pressed != 0)
+    PalSprintCaption* timer = (PalSprintCaption*)&g_timerCaption;
+    if (timer->state >= 2 || timer->pressed != 0)
         return;
     if (IsStreamVoiceLocked() != 0)
         return;
@@ -14,8 +14,8 @@ void ChooseStepSequenceState(StepSequence* self)
     if (self == g_activeStepSequence)
         return;
     s32 mode = 1;
-    if (*(s32*)self->target304 != 0) {
-        mode = (self->mode2D0 == 2) ? self->state2D4 : 5;
+    if (*(s32*)self->playedSlot != 0) {
+        mode = (self->mode == 2) ? self->state : 5;
     } else {
         s32 n = self->extraTargetCount;
         if (n > 0) {

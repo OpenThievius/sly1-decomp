@@ -30,10 +30,10 @@ u8 g_trailEdgeTexCoord[8] = { 0, 0, 0, 0, 0, 0, 0x80, 0x3F };
 u8 g_trailZeroTexCoord[16] = { 0 };
 
 // Empties the trail's ring buffer (both ends back to 0).
-void ResetTrailRing(TrailRing* o)
+void ResetTrailRing(TrailRing* self)
 {
-    o->next = 0;
-    o->oldest = 0;
+    self->next = 0;
+    self->oldest = 0;
 }
 
 // A point's frame as AddTrailPoint steps it from the last placement to the new one.
@@ -112,9 +112,9 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f
             Vu0::Q(frame.pos) = Vu0::Q(self->lastPos);
             f32 ninv = -1.0f / fn;
             f32 inv = 1.0f / fn;
-            u128 w = Vu0::Scalar(inv);
+            u128 invScalar = Vu0::Scalar(inv);
             u128 end = Vu0::Q(*pos);
-            Vu0::Q(dp) = Vu0::MulXSum(end, w, Vu0::Q(frame.pos), Vu0::Scalar(ninv));
+            Vu0::Q(dp) = Vu0::MulXSum(end, invScalar, Vu0::Q(frame.pos), Vu0::Scalar(ninv));
             for (k = 0; k < n; k++) {
                 Mat3 a;
                 Mat3 b;
@@ -211,12 +211,12 @@ void DrawTrailRibbon(TrailOwner* self)
             TrailPoint* e = (TrailPoint*)((u8*)r->elems + idx * size);
             f32 t = g_gameClock.time - e->time;
             f32 v = g_unitRange.Clamp(r->ageAlpha.Eval(t));
-            f32 w = self->alphaScale * e->alpha * v;
-            if (zero < w) {
-                w = w * full;
+            f32 alpha = self->alphaScale * e->alpha * v;
+            if (zero < alpha) {
+                alpha = alpha * full;
                 if (best <= none)
                     best = idx;
-                c.a = (s32)w;
+                c.a = (s32)alpha;
             } else {
                 c.a = 0;
             }

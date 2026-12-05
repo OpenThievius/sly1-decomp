@@ -11,10 +11,10 @@ FontGlyph* FindFontGlyph(Font* self, u16 key)
         base = self->glyphs;
         do {
             s32 mid = (hi + lo) / 2;
-            FontGlyph* e = (FontGlyph*)(mid * 8 + (s32)base);
-            s32 diff = k - e->key;
+            FontGlyph* glyph = (FontGlyph*)(mid * 8 + (s32)base);
+            s32 diff = k - glyph->key;
             if (diff == 0) {
-                return e;
+                return glyph;
             }
             if (diff > 0) {
                 lo = mid + 1;

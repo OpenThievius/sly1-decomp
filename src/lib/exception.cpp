@@ -149,9 +149,9 @@ extern "C" void* MatchThrownType(const type_info* want, const type_info* have, v
 // Exception record callback: with -1 returns the type match already found; otherwise gets the
 // thrown type from the given function, matches it with MatchThrownType against the record's type
 // and object and remembers a hit.
-void* MatchPendingThrowType(ThrownException* self, void* fn, ThrowMatchHeader* a2)
+void* MatchPendingThrowType(ThrownException* self, void* fn, ThrowMatchHeader* header)
 {
-    if (a2 != 0 && a2->kind != 4) {
+    if (header != 0 && header->kind != 4) {
         return 0;
     }
     if (fn == (void*)-1) {
@@ -167,13 +167,13 @@ void* MatchPendingThrowType(ThrownException* self, void* fn, ThrowMatchHeader* a
 // Allocates a 0x30-byte exception record holding the thrown object, its type and its destructor,
 // sets MatchPendingThrowType as its callback and links it at the head of the active chain; the
 // compiler's throw calls it.
-void PushThrownException(void* a0, const type_info* a1, void* a2)
+void PushThrownException(void* object, const type_info* type, void* destructor)
 {
     ThrownException* obj = (ThrownException*)AllocateRuntimeBlockOrTerminate(0x30);
-    obj->type = a1;
-    obj->cleanup = (void (*)(void*, s32))a2;
-    obj->object = a0;
-    obj->value = a0;
+    obj->type = type;
+    obj->cleanup = (void (*)(void*, s32))destructor;
+    obj->object = object;
+    obj->value = object;
     obj->refs = 0;
     obj->state = 0;
     obj->matchFn = (void*)MatchPendingThrowType;

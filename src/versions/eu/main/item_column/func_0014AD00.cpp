@@ -5,9 +5,9 @@ void SetScreenElementClock(PalScreenElement* self, f32* clock);
 void UpdateItemColumn(PalStackedCaptionGroup* self, f32* clock)
 {
     SetScreenElementClock(self, clock);
-    PalButtonHintElement* e = self->items;
+    PalButtonHintElement* item = self->items;
     for (u32 i = 0; i < 4; i++) {
-        e->vt->setClock((ScreenElement*)e, clock);
-        e++;
+        item->vt->setClock((ScreenElement*)item, clock);
+        item++;
     }
 }

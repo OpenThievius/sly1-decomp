@@ -4,43 +4,43 @@
 
 void SetPauseMenuLayerPage(PalPauseMenu* self, s32 idx, s32 value)
 {
-    s32 s1;
-    s32 s2;
+    s32 oldPage;
+    s32 newPage;
     u32 i;
     s32* p;
 
-    s2 = value;
-    self->want[idx] = s2;
+    newPage = value;
+    self->want[idx] = newPage;
     p = self->want;
     for (i = 0; i < 3; i++) {
         if (*p != -1) {
-            s2 = *p;
+            newPage = *p;
         }
         p++;
     }
     if (self->queued != 0) {
-        s1 = self->queuedPage;
+        oldPage = self->queuedPage;
     } else {
-        s1 = self->page;
+        oldPage = self->page;
     }
-    ChangePauseMenuPage(self, s1, s2);
-    if (s1 != s2) {
+    ChangePauseMenuPage(self, oldPage, newPage);
+    if (oldPage != newPage) {
         if (self->mode == 0) {
-            SetPauseMenuPage(self, s2);
+            SetPauseMenuPage(self, newPage);
         } else if (self->mode >= 0) {
           if (self->mode < 4) {
-            if (s2 == -1) {
+            if (newPage == -1) {
                 self->queued = 0;
-                self->queuedPage = s2;
+                self->queuedPage = newPage;
             } else {
-                self->queuedPage = s2;
+                self->queuedPage = newPage;
                 self->queued = 1;
                 self->vt->setMode((ScreenElement*)self, 3);
             }
           }
         }
     }
-    if (s2 == -1) {
+    if (newPage == -1) {
         if (self->open != 0) {
             PopStackElement(&g_elementStack);
         }

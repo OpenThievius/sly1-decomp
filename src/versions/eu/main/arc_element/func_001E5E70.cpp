@@ -9,14 +9,14 @@ void GetArcVisibleRange(PalHeldItemSparkle* self, s32* first, s32* second);
 void WriteArcOutlineVertices(PalHeldItemSparkle* self, PacketWriter* c, s32 k);
 void WriteArcPointVertices(PalHeldItemSparkle* self, PacketWriter* buf);
 void WriteArcTickVertices(PalHeldItemSparkle* self, PacketWriter* buf);
-void SetArcFade(PalHeldItemSparkle* a0, s32 a1);
+void SetArcFade(PalHeldItemSparkle* self, s32 fade);
 void ApplyArcTarget(PalHeldItemSparkle* self);
 void SetArcPhase(PalHeldItemSparkle* self, s32 mode);
 void SetArcMode(PalHeldItemSparkle* self, s32 value);
 void UpdateArc(PalHeldItemSparkle* self);
 void QueueArcDraw(PalHeldItemSparkle* self);
 void SetArcTarget(PalHeldItemSparkle* self, void* value);
-void SetArcSpecialObject(PalHeldItemSparkle* self, void* a1);
+void SetArcSpecialObject(PalHeldItemSparkle* self, void* special);
 void ResetArc(PalHeldItemSparkle* self);
 
 void InitArcPoints(PalHeldItemSparkle* self, s32 kind)

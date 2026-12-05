@@ -109,9 +109,9 @@ void CopyTransposedMatrix(Quad16* src, Quad16* dst)
     f32 (*m)[4] = (f32 (*)[4])dst;
     for (s32 i = 0; i < 3; i++) {
         for (s32 j = i + 1; j < 4; j++) {
-            f32 tmp = m[i][j];
+            f32 swapped = m[i][j];
             m[i][j] = *((f32*)((i * 4) + (u32)dst + j * 16));
-            *((f32*)((i * 4) + (u32)dst + j * 16)) = tmp;
+            *((f32*)((i * 4) + (u32)dst + j * 16)) = swapped;
         }
     }
 }
@@ -349,22 +349,22 @@ void MultiplyMatrices3x3(Mat3* a, Mat3* b, Mat3* out)
     *out = t;
 }
 
-// Multiplies the matrix arg by the inverse of the object's rigid transform and writes the result to
+// Multiplies matrix by the inverse of the object's rigid transform and writes the result to
 // out.
-void TransformMatrixByObject(u8* self, void* arg, Quad16* out)
+void TransformMatrixByObject(u8* self, void* matrix, Quad16* out)
 {
-    Quad16 tmp[4];
+    Quad16 inverse[4];
 
-    InvertRigidTransform(self + 0x30, self, tmp);
-    *(Mat4A*)out = MultiplyMatrices(*(Mat4A*)arg, *(Mat4A*)tmp);
+    InvertRigidTransform(self + 0x30, self, inverse);
+    *(Mat4A*)out = MultiplyMatrices(*(Mat4A*)matrix, *(Mat4A*)inverse);
 }
 
 // The angle of a vector in the xy plane and its elevation, in radians, written through the two out
 // pointers.
-void VectorToAngles(Vec3* v, f32* a1, f32* a2)
+void VectorToAngles(Vec3* v, f32* heading, f32* elevation)
 {
-    *a1 = ArctangentOfRatio(v->y, v->x);
-    *a2 = ArctangentOfRatio(v->z, Fpu::Sqrt(v->x * v->x + v->y * v->y));
+    *heading = ArctangentOfRatio(v->y, v->x);
+    *elevation = ArctangentOfRatio(v->z, Fpu::Sqrt(v->x * v->x + v->y * v->y));
 }
 
 // The product a b of two rotations into out: b's rows each rotated by a.
@@ -403,24 +403,24 @@ void BuildBasisFromX(Vec4* x, Mat3* out)
 // given, and writes the matrix rotated by it to out when given.
 void RotateMatrixUpright(Mat3* self, Mat3* scratch, Mat3* out)
 {
-    Mat3 local;
+    Mat3 rotation;
     Mat3 m;
     Mat3 t;
-    Mat3* z = scratch ? scratch : &local;
-    BuildShortestArcRotation(&self->r[2], &g_unitZVector, z);
+    Mat3* upright = scratch ? scratch : &rotation;
+    BuildShortestArcRotation(&self->r[2], &g_unitZVector, upright);
     if (out) {
-        u128 x0 = Vu0::RotateUntied(*z, Vu0::Q(self->r[0]));
-        u128 x1 = Vu0::RotateUntied(*z, Vu0::Q(self->r[1]));
-        u128 x2 = Vu0::RotateUntied(*z, Vu0::Q(self->r[2]));
-        Vu0::Q(t.r[0]) = x0;
-        Vu0::Q(m.r[0]) = x0;
-        Vu0::Q(t.r[1]) = x1;
-        Vu0::Q(m.r[1]) = x1;
-        Vu0::Q(t.r[2]) = x2;
-        Vu0::Q(m.r[2]) = x2;
-        Vu0::Q(out->r[0]) = x0;
-        Vu0::Q(out->r[1]) = x1;
-        Vu0::Q(out->r[2]) = x2;
+        u128 row0 = Vu0::RotateUntied(*upright, Vu0::Q(self->r[0]));
+        u128 row1 = Vu0::RotateUntied(*upright, Vu0::Q(self->r[1]));
+        u128 row2 = Vu0::RotateUntied(*upright, Vu0::Q(self->r[2]));
+        Vu0::Q(t.r[0]) = row0;
+        Vu0::Q(m.r[0]) = row0;
+        Vu0::Q(t.r[1]) = row1;
+        Vu0::Q(m.r[1]) = row1;
+        Vu0::Q(t.r[2]) = row2;
+        Vu0::Q(m.r[2]) = row2;
+        Vu0::Q(out->r[0]) = row0;
+        Vu0::Q(out->r[1]) = row1;
+        Vu0::Q(out->r[2]) = row2;
     }
 }
 
@@ -556,9 +556,9 @@ done:
 }
 
 // Inverts a 4x4 matrix (InvertSquareMatrix with size 4).
-s32 InvertMatrix4x4(void* a0, void* a1)
+s32 InvertMatrix4x4(void* src, void* dst)
 {
-    return InvertSquareMatrix(4, (f32*)a0, (f32*)a1);
+    return InvertSquareMatrix(4, (f32*)src, (f32*)dst);
 }
 
 // Builds a rotation basis whose x row is the direction x (normalised) and whose z row is
@@ -630,17 +630,17 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
 }
 
 // Fills a projection matrix from six floats: x and y scales, x and y offsets, and the depth terms
-// from the near and far values e and f.
-void BuildProjectionMatrix(Mat4* self, f32 a, f32 b, f32 c, f32 d, f32 e, f32 f)
+// from the near and far values nearValue and farValue.
+void BuildProjectionMatrix(Mat4* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 offsetY, f32 nearValue, f32 farValue)
 {
     FillMemory(self, 0, 0x40);
-    f32 value = (e + f) / (e - f);
-    self->m[0][0] = a;
-    self->m[2][0] = c;
-    self->m[1][1] = b;
-    self->m[2][1] = d;
+    f32 value = (nearValue + farValue) / (nearValue - farValue);
+    self->m[0][0] = scaleX;
+    self->m[2][0] = offsetX;
+    self->m[1][1] = scaleY;
+    self->m[2][1] = offsetY;
     self->m[2][2] = value;
-    self->m[3][2] = e * (1.0f - value);
+    self->m[3][2] = nearValue * (1.0f - value);
     self->m[2][3] = 1.0f;
 }
 

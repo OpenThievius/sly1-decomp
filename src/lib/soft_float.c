@@ -132,7 +132,7 @@ void UnpackDouble(u64* in, Unpacked* out)
 
 /* Adds two unpacked doubles, aligning their exponents and handling the special kinds (the double
  * add and subtract call it). */
-Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* tmp)
+Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* result)
 {
     s32 ae, be;
     u64 af, bf;
@@ -148,9 +148,9 @@ Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* tmp)
     if (IS_INF(b)) return b;
     if (IS_ZERO(b)) {
         if (IS_ZERO(a)) {
-            *tmp = *a;
-            tmp->sign = a->sign & b->sign;
-            return tmp;
+            *result = *a;
+            result->sign = a->sign & b->sign;
+            return result;
         }
         return a;
     }
@@ -183,29 +183,29 @@ Unpacked* AddUnpackedDoubles(Unpacked* a, Unpacked* b, Unpacked* tmp)
         if (a->sign) tf = -af + bf;
         else tf = af - bf;
         if (tf >= 0) {
-            tmp->sign = 0;
-            tmp->exponent = ae;
-            tmp->fraction.ll = tf;
+            result->sign = 0;
+            result->exponent = ae;
+            result->fraction.ll = tf;
         } else {
-            tmp->sign = 1;
-            tmp->exponent = ae;
-            tmp->fraction.ll = -tf;
+            result->sign = 1;
+            result->exponent = ae;
+            result->fraction.ll = -tf;
         }
-        while (tmp->fraction.ll < 0x1000000000000000ULL && tmp->fraction.ll) {
-            tmp->fraction.ll <<= 1;
-            tmp->exponent--;
+        while (result->fraction.ll < 0x1000000000000000ULL && result->fraction.ll) {
+            result->fraction.ll <<= 1;
+            result->exponent--;
         }
     } else {
-        tmp->sign = a->sign;
-        tmp->exponent = ae;
-        tmp->fraction.ll = af + bf;
+        result->sign = a->sign;
+        result->exponent = ae;
+        result->fraction.ll = af + bf;
     }
-    tmp->kind = 3;
-    if (tmp->fraction.ll >= 0x2000000000000000ULL) {
-        tmp->fraction.ll = (tmp->fraction.ll & 1) | (tmp->fraction.ll >> 1);
-        tmp->exponent++;
+    result->kind = 3;
+    if (result->fraction.ll >= 0x2000000000000000ULL) {
+        result->fraction.ll = (result->fraction.ll & 1) | (result->fraction.ll >> 1);
+        result->exponent++;
     }
-    return tmp;
+    return result;
 }
 
 /* Unpacks two doubles, adds them with AddUnpackedDoubles and packs the sum; the compiler calls it
@@ -240,12 +240,12 @@ u64 MultiplySigned64(s64 u, s64 v);
  * first (infinity times zero gives the NaN record g_invalidOperationNan), then the 64-bit fractions through
  * four 32-bit partial products, the exponents added and the result renormalised and rounded to
  * nearest even. */
-static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* tmp)
+static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* result)
 {
     u64 high;
     u64 low;
     u64 alo, ahi, blo, bhi;
-    u64 p0, p1, p2, p3;
+    u64 prodLoLo, prodHiLo, prodLoHi, prodHiHi;
     u64 mid, hi, lo;
 
     if (IS_NAN(a)) {
@@ -282,27 +282,27 @@ static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* tmp)
     ahi = a->fraction.ll >> 32;
     blo = b->fraction.ll & 0xFFFFFFFF;
     bhi = b->fraction.ll >> 32;
-    p0 = MultiplySigned64(blo, alo);
-    p1 = MultiplySigned64(bhi, alo);
-    p2 = MultiplySigned64(blo, ahi);
-    p3 = MultiplySigned64(bhi, ahi);
-    mid = p1 + p2;
+    prodLoLo = MultiplySigned64(blo, alo);
+    prodHiLo = MultiplySigned64(bhi, alo);
+    prodLoHi = MultiplySigned64(blo, ahi);
+    prodHiHi = MultiplySigned64(bhi, ahi);
+    mid = prodHiLo + prodLoHi;
     hi = 0;
-    if (mid < p1) {
+    if (mid < prodHiLo) {
         hi += (u64)1 << 32;
     }
-    lo = p0 + (mid << 32);
-    if (lo < p0) {
+    lo = prodLoLo + (mid << 32);
+    if (lo < prodLoLo) {
         hi++;
     }
-    hi += ((mid >> 32) & 0xFFFFFFFF) + p3;
+    hi += ((mid >> 32) & 0xFFFFFFFF) + prodHiHi;
     high = hi;
     low = lo;
-    tmp->exponent = a->exponent + b->exponent;
-    tmp->sign = a->sign != b->sign;
-    tmp->exponent += 4;
+    result->exponent = a->exponent + b->exponent;
+    result->sign = a->sign != b->sign;
+    result->exponent += 4;
     while (high > (~(u64)0 >> 3)) {
-        tmp->exponent++;
+        result->exponent++;
         if (high & 1) {
             low >>= 1;
             low |= 0x8000000000000000ull;
@@ -310,7 +310,7 @@ static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* tmp)
         high >>= 1;
     }
     while (high <= (~(u64)0 >> 4)) {
-        tmp->exponent--;
+        result->exponent--;
         high <<= 1;
         if (low & 0x8000000000000000ull) {
             high |= 1;
@@ -324,9 +324,9 @@ static inline Unpacked* Multiply(Unpacked* a, Unpacked* b, Unpacked* tmp)
             high += 0x80;
         }
     }
-    tmp->fraction.ll = high;
-    tmp->kind = 3;
-    return tmp;
+    result->fraction.ll = high;
+    result->kind = 3;
+    return result;
 }
 
 /* Unpacks two doubles, multiplies the fractions through four 32-bit products, adds the exponents
@@ -335,7 +335,7 @@ u64 MultiplyDoubles(u64 x, u64 y)
 {
     Unpacked a;
     Unpacked b;
-    Unpacked tmp;
+    Unpacked product;
     u64 xa;
     u64 xb;
 
@@ -343,7 +343,7 @@ u64 MultiplyDoubles(u64 x, u64 y)
     xb = y;
     UnpackDouble(&xa, &a);
     UnpackDouble(&xb, &b);
-    return PackDouble((Unpacked*)Multiply(&a, &b, &tmp));
+    return PackDouble((Unpacked*)Multiply(&a, &b, &product));
 }
 
 /* Divides one unpacked double by another (the soft-float divide core): NaN, infinity and zero
@@ -584,18 +584,18 @@ u32 ConvertDoubleToU32(u64 value)
 
 /* Packs a double from a kind, sign, exponent and fraction passed as loose arguments (fptodp,
  * ConvertFloatToDouble, calls it). */
-u64 PackDoubleFromParts(s32 a0, s32 a1, s32 a2, u64 a3)
+u64 PackDoubleFromParts(s32 kind, s32 sign, s32 exponent, u64 fraction)
 {
     Unpacked args;
 
-    args.kind = a0;
-    args.sign = a1;
-    args.exponent = a2;
-    args.fraction.ll = a3;
+    args.kind = kind;
+    args.sign = sign;
+    args.exponent = exponent;
+    args.fraction.ll = fraction;
     return PackDouble(&args);
 }
 
-f32 PackFloatFromParts(s32 a0, s32 a1, s32 a2, s32 a3);
+f32 PackFloatFromParts(s32 kind, s32 sign, s32 exponent, s32 fraction);
 
 /* Unpacks a double, narrows its fraction to 32 bits with a sticky low bit and packs it as a float
  * with PackFloatFromParts. */

@@ -33,13 +33,13 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
     union {
         struct {
             union {
-                PathCurve* curve20;     // 0x20: the key-frame curve found by index (LoadEffectSpawner)
-                s32 value20;        // 0x20: a value taken from another object (ResolveEffectSpawnerLinks)
+                PathCurve* keyCurve;     // 0x20: the key-frame curve found by index (LoadEffectSpawner)
+                s32 linkCount;        // 0x20: a value taken from another object (ResolveEffectSpawnerLinks)
             };
             void* links;            // 0x24: the kind 3 link records
             u8 pad28[0x40 - 0x28];
         };
-        Vec4 point20;      // 0x20: a point (PlaceEffectAtSource)
+        Vec4 sourcePoint;      // 0x20: a point (PlaceEffectAtSource)
         f32 box20[8];       // 0x20: kind 1's box: two corners (WrapSpawnerParticlesIntoBox)
     };
     u8 pad40[0x78 - 0x40];
@@ -58,7 +58,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
             u8 pad17C[0x188 - 0x17C];
             s32 memberId;           // 0x188: the id of the member object (0x18C) ResolveSpawnRecordTargets looks up while effectMode is 0; -1 for none
         };
-        CappedWordList words130;    // 0x130: the ids the record reads from the stream
+        CappedWordList streamIds;    // 0x130: the ids the record reads from the stream
     };
     RecordMember* member;   // 0x18C: the member object the record belongs to (its rec at 0x90 is this record)
     u8 pad190[0x198 - 0x190];
@@ -82,7 +82,7 @@ struct __attribute__((aligned(16))) EffectSpawnerRecord {
         s32 targetId;       // 0x1F0: kind 27: the id of the object it sends messages to (ResolveEffectTarget); -1 by default
     };
     union {
-        s32 i1F4;           // 0x1F4: kind 23: the effect's i120 (PlaceEffectAtSource)
+        s32 placedMode;           // 0x1F4: kind 23: the effect's mode (PlaceEffectAtSource)
         f32 bounce;         // 0x1F4: kind 24's bounce, the effect's own (RandomizeEffectSpin); 0.8 by default
         f32 messageRate;    // 0x1F4: kind 27's messages per unit of time, the effect's own (ResolveEffectTarget); 10 by default
     };
@@ -109,7 +109,7 @@ struct EffectSpawner : PlacedObject {
     f32 targetCount;        // 0x2F4
     union {
         s64 key2F8;         // 0x2F8: the two ids, tested together against -1
-        s32 id2F8[2];       // 0x2F8, 0x2FC
+        s32 linkIds[2];       // 0x2F8, 0x2FC
     };
     s32 id300;              // 0x300
     s32 id304;              // 0x304
@@ -125,8 +125,8 @@ struct EffectSpawner : PlacedObject {
     f32 margin;             // 0x338: half the side of the box around the target its points wrap in (WrapSpawnerParticlesIntoBox)
     f32 spawnRemainder;     // 0x33C: the fraction of a spawn carried to the next frame (UpdateEffectSpawner)
     f32 activeUntil;        // 0x340: -1.0 at setup
-    BaseObject* held344;           // 0x344: objects it must let go of when told (slot 13)
-    BaseObject* held348;           // 0x348
+    BaseObject* effectOwner;           // 0x344: objects it must let go of when told (slot 13)
+    BaseObject* particleOwner;           // 0x348
     s32 changed;            // 0x34C
 };
 

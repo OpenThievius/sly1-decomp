@@ -10,10 +10,10 @@ typedef long long s64_t;
  * roundings at most. */
 double ConvertS64ToDouble(s64_t x)
 {
-    double d = (s32)(x >> 32);
+    double result = (s32)(x >> 32);
 
-    d *= 65536.0;
-    d *= 65536.0;
-    d += (u32)(x & 0xFFFFFFFFLL);
-    return d;
+    result *= 65536.0;
+    result *= 65536.0;
+    result += (u32)(x & 0xFFFFFFFFLL);
+    return result;
 }

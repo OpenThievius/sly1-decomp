@@ -9,27 +9,27 @@ s32 HasStreamVoice(void);
 void OpenKeyRecord(KeyRecord* self);
 void* GetLoadedKeyRecord(s32 n);
 
-void ChangePauseMenuPage(PalPauseMenu* self, s32 a, s32 b)
+void ChangePauseMenuPage(PalPauseMenu* self, s32 from, s32 to)
 {
-    if (a == b) {
+    if (from == to) {
         return;
     }
     if (self->sound != 0) {
         StopStreamVoice();
         self->sound = 0;
     }
-    if (a == 11) {
+    if (from == 11) {
         goto call;
     }
-    if (a > 10) {
-        if (a < 18) {
-            if (a > 15) {
+    if (from > 10) {
+        if (from < 18) {
+            if (from > 15) {
             call:
                 g_buttonHintElement.vt->hide(&g_buttonHintElement);
             }
         }
     }
-    switch (b) {
+    switch (to) {
     case 11:
     case 16:
     case 17: {
@@ -46,8 +46,8 @@ void ChangePauseMenuPage(PalPauseMenu* self, s32 a, s32 b)
         self->sound = HasStreamVoice();
         break;
     case 24: {
-        D_eu_0026BB30 = D_eu_0026BB38 = (f32)(u32)((DisplayRegRead*)&g_displayRegisters)->a.x;
-        D_eu_0026BB34 = D_eu_0026BB3C = (f32)((u32)(((DisplayRegRead*)&g_displayRegisters)->q18 >> 12) & 0x7FF);
+        D_eu_0026BB30 = D_eu_0026BB38 = (f32)(u32)((DisplayRegRead*)&g_displayRegisters)->position.x;
+        D_eu_0026BB34 = D_eu_0026BB3C = (f32)((u32)(((DisplayRegRead*)&g_displayRegisters)->word >> 12) & 0x7FF);
         break;
     }
     case -1:

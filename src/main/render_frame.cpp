@@ -97,9 +97,9 @@ extern VifWriterState g_vifPacketWriter;
 template <class T> struct NextInList {
     static T* Of(ListFrame* it)
     {
-        T* obj = *(T**)it->link;
-        it->link = (u8*)obj + it->offset;
-        return obj;
+        T* item = *(T**)it->link;
+        it->link = (u8*)item + it->offset;
+        return item;
     }
 };
 
@@ -113,14 +113,14 @@ struct DmaChannel;
 extern DmaChannel* g_vif1Channel;
 extern DmaChannel* g_gifChannel;
 
-void ActivateRenderFrame(void* a, s32 b);
+void ActivateRenderFrame(void* frame, s32 unused);
 
 void ConstructPacketWriters(s32 flag, s32 code);
 
 extern void* g_lastDmaRefStart;
 
-void WriteGsFinishPacket(void* self, void* p, u8** n);
-void CloseDrawBuffer(void* obj, void* a, u8** b);
+void WriteGsFinishPacket(void* self, void* outCount, u8** outBegin);
+void CloseDrawBuffer(void* writer, void* outCount, u8** outBegin);
 extern "C" s32 PostSemaphore(s32 sema);
 
 extern ObjectList g_deferredReleaseListA;
@@ -152,7 +152,7 @@ void ReleaseFrameNodes(RenderFrame* self);
 extern u8 g_vifPacketMemory[], g_renderFrameDataMemory[];
 extern s32 g_frameReadySemaphore;
 extern s32 g_frameDoneSemaphore;
-void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
+void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
 void func_0015E678(void);
 
 extern s32 g_frameReadySemaphore;
@@ -165,7 +165,7 @@ extern s32 g_fieldOffsetMode;
 
 void VerifyCodeChecksum(void);
 extern "C" s32 AwaitSemaphore(s32 sema);
-void ActivateRenderFrame(RenderFrame* f);
+void ActivateRenderFrame(RenderFrame* self);
 void BlitFrameToDisplay(void);
 extern "C" s32 WaitDmaChannel(DmaChannel* ch, s32 mode, s32 timeout);
 
@@ -189,16 +189,16 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 // and +0x20 hold colours as four words, a run of colour quadwords, and where the packed colours go.
 struct FrameColorEntry {
     u8 pad00[0x10];
-    Quad16 c10;             // 0x10
-    Quad16 c20;             // 0x20
+    Quad16 firstColor;             // 0x10
+    Quad16 secondColor;             // 0x20
     u8 pad30[0x40 - 0x30];
 };
 
 struct FrameColorOutput {
     u8 pad00[0x08];
-    u32* out08;             // 0x08: the packed c10 of each entry
+    u32* firstPacked;             // 0x08: the packed firstColor of each entry
     u8 pad0C[0x14 - 0x0C];
-    u32* out14;             // 0x14: the packed c20, then two words on, the packed run
+    u32* secondPacked;             // 0x14: the packed secondColor, then two words on, the packed run
 };
 
 struct FrameColorRecord {
@@ -209,34 +209,34 @@ struct FrameColorRecord {
 };
 
 // A colour as four words, packed into one: each word a byte, the first lowest.
-static inline u32 PackColor(Quad16 c)
+static inline u32 PackColor(Quad16 color)
 {
-    return c.w[0] | c.w[1] << 8 | c.w[2] << 16 | c.w[3] << 24;
+    return color.w[0] | color.w[1] << 8 | color.w[2] << 16 | color.w[3] << 24;
 }
 
 // The interrupt handler that packs the colours of the frame's record (g_drawFrameData) and moves
 // on to the next record, then lets the VIF1 go on (FBRST's STC) and ends the handler.
 s32 PackFrameColors(s32 cause)
 {
-    FrameColorRecord* r = (FrameColorRecord*)g_drawFrameData;
-    FrameColorEntry* begin = r->begin;
-    FrameColorEntry* end = r->end;
-    FrameColorOutput* o = r->out;
-    FrameColorEntry* e;
-    u32* out = o->out08;
-    for (e = begin; e < end; e++) {
-        *out++ = PackColor(e->c10);
+    FrameColorRecord* record = (FrameColorRecord*)g_drawFrameData;
+    FrameColorEntry* begin = record->begin;
+    FrameColorEntry* end = record->end;
+    FrameColorOutput* output = record->out;
+    FrameColorEntry* entry;
+    u32* dst = output->firstPacked;
+    for (entry = begin; entry < end; entry++) {
+        *dst++ = PackColor(entry->firstColor);
     }
-    out = o->out14;
-    for (e = begin; e < end; e++) {
-        *out++ = PackColor(e->c20);
+    dst = output->secondPacked;
+    for (entry = begin; entry < end; entry++) {
+        *dst++ = PackColor(entry->secondColor);
     }
     s32 n = end - begin;
-    out += 2;
+    dst += 2;
     Quad16* run = ((FrameColorRecord*)g_drawFrameData)->run;
     Quad16* qend = run + n;
-    for (Quad16* q = run; q < qend; q++) {
-        *out++ = PackColor(*q);
+    for (Quad16* quad = run; quad < qend; quad++) {
+        *dst++ = PackColor(*quad);
     }
     g_drawFrameData += 0x10;
     *(volatile u32*)0x10003C10 = 8;
@@ -251,13 +251,13 @@ s32 PackFrameColors(s32 cause)
 void InitRenderFrames(void)
 {
     for (u32 i = 0; i < 2; i++) {
-        RenderFrame* r = &g_renderFrames[i];
-        r->bufA = g_packetBufferMemory + i * 0x80000;
-        r->bufB = g_vifPacketMemory + i * 0x100000;
-        r->frameData = g_renderFrameDataMemory + i * 0x10600;
-        SetListLinkOffset(&r->releasedObjects, 0x630);
-        SetListLinkOffset(&r->detachedRecords, 0x1090);
-        SetListLinkOffset(&r->deferredReleases, 0xB8);
+        RenderFrame* frame = &g_renderFrames[i];
+        frame->bufA = g_packetBufferMemory + i * 0x80000;
+        frame->bufB = g_vifPacketMemory + i * 0x100000;
+        frame->frameData = g_renderFrameDataMemory + i * 0x10600;
+        SetListLinkOffset(&frame->releasedObjects, 0x630);
+        SetListLinkOffset(&frame->detachedRecords, 0x1090);
+        SetListLinkOffset(&frame->deferredReleases, 0xB8);
     }
     SetListLinkOffset(&g_deferredReleaseListA, 0x630);
     SetListLinkOffset(&g_deferredReleaseListB, 0x1090);
@@ -267,16 +267,16 @@ void InitRenderFrames(void)
     EnableInterruptCause(5);
     g_frameReadySemaphore = CreateLockSemaphore(0, 2);
     g_frameDoneSemaphore = CreateLockSemaphore(2, 2);
-    u32* tab = (u32*)g_packetBufferMemory;
+    u32* table = (u32*)g_packetBufferMemory;
     s32 n = 0;
     do {
-        u32 c = n;
-        s32 off = n * 4;
+        u32 crc = n;
+        s32 offset = n * 4;
         for (s32 k = 7; k >= 0; k--) {
-            if (c & 1) c = (c >> 1) ^ 0xEDB88320;
-            else c >>= 1;
+            if (crc & 1) crc = (crc >> 1) ^ 0xEDB88320;
+            else crc >>= 1;
         }
-        *(u32*)((u8*)tab + off) = c;
+        *(u32*)((u8*)table + offset) = crc;
         n++;
     } while (n < 256);
     RunThread(g_mainAndRenderThreads.render, 0);
@@ -300,9 +300,9 @@ void BeginRenderFrame(void)
     ReleaseFrameNodes(g_buildFrame);
     {
         RenderFrame* slot = g_buildFrame;
-        s32 v = g_camera->areaMask;
+        s32 areaMask = g_camera->areaMask;
         slot->flags = 0;
-        slot->imageMask = v;
+        slot->imageMask = areaMask;
         slot->hasMaskedImages = 0;
         UsePacketBufferMemory((PacketWriter*)&g_gsPacketWriter, 0x8000, slot->bufA);
     }
@@ -326,32 +326,32 @@ void AddDmaRefTagIfChanged(void* list, void* value, void* end)
 // Builds a small GIF packet that writes register 0x61 (FINISH), puts it in the VIF stream after
 // a flush, adds the group microprogram's DMA reference when it changed and an end tag, then
 // detaches the packet buffer.
-void WriteGsFinishPacket(void* self, void* p, u8** n)
+void WriteGsFinishPacket(void* self, void* outCount, u8** outBegin)
 {
     UQuadword128 mem[8];
     PacketWriter gif;
-    void* buf = &gif;
-    InitGifPacket((PacketWriter*)buf);
-    UsePacketBufferMemory((PacketWriter*)buf, 8, mem);
-    BeginGifTag((PacketWriter*)buf, 0, 1, 0xE);
-    AddGifRegisterWrite((PacketWriter*)buf, 0x61, 0);
-    EndGifPacket((PacketWriter*)buf);
+    void* gifWriter = &gif;
+    InitGifPacket((PacketWriter*)gifWriter);
+    UsePacketBufferMemory((PacketWriter*)gifWriter, 8, mem);
+    BeginGifTag((PacketWriter*)gifWriter, 0, 1, 0xE);
+    AddGifRegisterWrite((PacketWriter*)gifWriter, 0x61, 0);
+    EndGifPacket((PacketWriter*)gifWriter);
     WriteVifFlush((PacketWriter*)self);
-    WriteVifDirectFromWriter((PacketWriter*)self, (PacketWriter*)buf);
+    WriteVifDirectFromWriter((PacketWriter*)self, (PacketWriter*)gifWriter);
     AddDmaRefTagIfChanged(self, g_groupMicroprogram, g_groupMicroprogramEnd);
     AddDmaEndTag((PacketWriter*)self);
-    DetachPacketBuffer((PacketWriter*)self, (u32*)p, n);
+    DetachPacketBuffer((PacketWriter*)self, (u32*)outCount, outBegin);
 }
 
 // Ends a draw packet: a one-register tag writing register 0x61 (FINISH), the packet end, a DMA
 // end tag, and detaches the buffer.
-void CloseDrawBuffer(void* obj, void* a, u8** b)
+void CloseDrawBuffer(void* writer, void* outCount, u8** outBegin)
 {
-    BeginGifTag((PacketWriter*)obj, 0, 1, 0xE);
-    AddGifRegisterWrite((PacketWriter*)obj, 0x61, 0);
-    EndGifPacket((PacketWriter*)obj);
-    AddDmaEndTag((PacketWriter*)obj);
-    DetachPacketBuffer((PacketWriter*)obj, (u32*)a, b);
+    BeginGifTag((PacketWriter*)writer, 0, 1, 0xE);
+    AddGifRegisterWrite((PacketWriter*)writer, 0x61, 0);
+    EndGifPacket((PacketWriter*)writer);
+    AddDmaEndTag((PacketWriter*)writer);
+    DetachPacketBuffer((PacketWriter*)writer, (u32*)outCount, outBegin);
 }
 
 // Finishes the frame being built: closes the GS and VIF packets, moves the objects released
@@ -392,16 +392,16 @@ void VerifyCodeChecksum(void)
     const u8* table = g_packetBufferMemory;
     s32 n = (s32)g_codeChecksumSize;
     u32 crc = 0xFFFFFFFF;
-    u32* p = (u32*)0x00100000;
+    u32* cursor = (u32*)0x00100000;
     if (n > 0) {
         do {
-            u32 w = *p;
+            u32 word = *cursor;
             n -= 4;
-            p++;
-            crc = *(u32*)(table + (((crc ^ w) & 0xFF) << 2)) ^ (crc >> 8);
-            crc = *(u32*)(table + (((crc ^ (w >> 8)) & 0xFF) << 2)) ^ (crc >> 8);
-            crc = *(u32*)(table + (((crc ^ (w >> 16)) & 0xFF) << 2)) ^ (crc >> 8);
-            crc = *(u32*)(table + (((crc ^ (w >> 24)) & 0xFF) << 2)) ^ (crc >> 8);
+            cursor++;
+            crc = *(u32*)(table + (((crc ^ word) & 0xFF) << 2)) ^ (crc >> 8);
+            crc = *(u32*)(table + (((crc ^ (word >> 8)) & 0xFF) << 2)) ^ (crc >> 8);
+            crc = *(u32*)(table + (((crc ^ (word >> 16)) & 0xFF) << 2)) ^ (crc >> 8);
+            crc = *(u32*)(table + (((crc ^ (word >> 24)) & 0xFF) << 2)) ^ (crc >> 8);
         } while (n > 0);
     }
     if (crc != 0) {
@@ -455,33 +455,33 @@ void SendRenderFrameToDma(RenderFrame* self, s32 flag)
 void ReleaseFrameNodes(RenderFrame* self)
 {
     ListFrame it;
-    FrameNode* n;
+    FrameNode* node;
     if (IsListEmpty(&self->releasedObjects) == 0) {
         BeginListWalk::Of(&it, &self->releasedObjects);
-        while ((n = NextInList<FrameNode>::Of(&it)) != 0) {
-            RemoveFromList(&self->releasedObjects, n);
-            AppendToList(&n->owner->unregisteredListedObjects, n);
+        while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
+            RemoveFromList(&self->releasedObjects, node);
+            AppendToList(&node->owner->unregisteredListedObjects, node);
         }
         ClearList(&self->releasedObjects);
         g_activeListFrames = it.prev;
     }
     if (IsListEmpty(&self->detachedRecords) == 0) {
         BeginListWalk::Of(&it, &self->detachedRecords);
-        while ((n = NextInList<FrameNode>::Of(&it)) != 0) {
-            if (n->pooledSlot != 0) {
-                PushFreeSlot(&g_currentWorld->renderSlotPool, n->pooledSlot);
+        while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
+            if (node->pooledSlot != 0) {
+                PushFreeSlot(&g_currentWorld->renderSlotPool, node->pooledSlot);
             }
-            RemoveFromList(&self->detachedRecords, n);
-            PushFreeSlot(&g_currentWorld->listedRecordPool, n);
+            RemoveFromList(&self->detachedRecords, node);
+            PushFreeSlot(&g_currentWorld->listedRecordPool, node);
         }
         ClearList(&self->detachedRecords);
         g_activeListFrames = it.prev;
     }
     if (IsListEmpty(&self->deferredReleases) == 0) {
         BeginListWalk::Of(&it, &self->deferredReleases);
-        while ((n = NextInList<FrameNode>::Of(&it)) != 0) {
-            RemoveFromList(&self->deferredReleases, n);
-            PushFreeSlot(&g_currentWorld->rangeRecordPool, n);
+        while ((node = NextInList<FrameNode>::Of(&it)) != 0) {
+            RemoveFromList(&self->deferredReleases, node);
+            PushFreeSlot(&g_currentWorld->rangeRecordPool, node);
         }
         g_activeListFrames = it.prev;
     }
@@ -509,12 +509,12 @@ void DrainRenderFrames(s32 flag)
         } while (--n >= 0);
         g_fieldOffsetMode = 3;
     }
-    RenderFrame* p = g_renderFrames;
-    RenderFrame* end = p + 2;
+    RenderFrame* frame = g_renderFrames;
+    RenderFrame* end = frame + 2;
     do {
-        ReleaseFrameNodes(p);
-        p++;
-    } while (p < end);
+        ReleaseFrameNodes(frame);
+        frame++;
+    } while (frame < end);
     ClearScreenOwner(3);
     g_drawingFrame = 0;
 }
@@ -529,9 +529,9 @@ extern s32 g_displayFrameCounter;
 extern s32 g_displayFieldParity;
 
 // A FRAME word's buffer base and the low bits of its pixel format, without width or mask.
-static inline u64 FrameBits(const u64& f)
+static inline u64 FrameBits(const u64& frameReg)
 {
-    return (f & 0x1FF) | (((f >> 24) & 0xF) << 24);
+    return (frameReg & 0x1FF) | (((frameReg >> 24) & 0xF) << 24);
 }
 
 // Writes a GS packet that copies the finished frame buffer to the display with a strip of
@@ -539,40 +539,40 @@ static inline u64 FrameBits(const u64& f)
 // DMA to send it.
 void BlitFrameToDisplay(void)
 {
-    PacketWriter w;
-    Quad16 buf[100];
-    InitGifPacket(&w);
-    UsePacketBufferMemory(&w, 100, buf);
-    BeginDmaTag(&w);
-    BeginGifTag(&w, 0, 1, 0xE);
+    PacketWriter writer;
+    Quad16 packet[100];
+    InitGifPacket(&writer);
+    UsePacketBufferMemory(&writer, 100, packet);
+    BeginDmaTag(&writer);
+    BeginGifTag(&writer, 0, 1, 0xE);
     u64 frame = *(u64*)((g_displayFrameCounter & 1) ? g_drawEnvBlockOdd : g_drawEnvBlockEven);
-    AddGifRegisterWrite(&w, 0x3F, (u64)0);
-    AddGifRegisterWrite(&w, 0x4E, FrameBits(frame) | ((u64)1 << 32));
+    AddGifRegisterWrite(&writer, 0x3F, (u64)0);
+    AddGifRegisterWrite(&writer, 0x4E, FrameBits(frame) | ((u64)1 << 32));
     u64 disp = *(u64*)((g_displayFrameCounter & 1) ? g_fieldOffsetPacket0 : g_fieldOffsetPacket1);
-    AddGifRegisterWrite(&w, 6, ((disp & 0x1FF) << 5) | (((disp >> 16) & 0x3F) << 14) | (((disp >> 24) & 0x3F) << 20) | 0x2A8000000ULL);
-    AddGifRegisterWrite(&w, 0x14, (u64)0x61);
-    AddGifRegisterWrite(&w, 8, (u64)5);
-    AddGifRegisterWrite(&w, 0x47, (u64)0x30002);
-    AddGifRegisterWrite(&w, 0x42, 0x3000000064ULL);
-    AddGifRegisterWrite(&w, 1, 0x3F80000080808080ULL);
-    AddGifRegisterWrite(&w, 0x40, 0xDE0001027F0000ULL);
-    BeginGifTag(&w, 0x156, 2, 0x43);
-    s32 v = (g_displayFieldParity & 1) ? 0 : 8;
-    for (s32 x = 0; x < 0x280; x += 0x20) {
-        AddGifUvEntry(&w, x << 4, v);
-        AddGifXyzfEntry(&w, (x + 0x6C0) << 4, 0x7900, 0, 0);
-        AddGifUvEntry(&w, (x + 0x20) << 4, v + 0xE00);
-        AddGifXyzfEntry(&w, (x + 0x6E0) << 4, 0x8700, 0, 0);
+    AddGifRegisterWrite(&writer, 6, ((disp & 0x1FF) << 5) | (((disp >> 16) & 0x3F) << 14) | (((disp >> 24) & 0x3F) << 20) | 0x2A8000000ULL);
+    AddGifRegisterWrite(&writer, 0x14, (u64)0x61);
+    AddGifRegisterWrite(&writer, 8, (u64)5);
+    AddGifRegisterWrite(&writer, 0x47, (u64)0x30002);
+    AddGifRegisterWrite(&writer, 0x42, 0x3000000064ULL);
+    AddGifRegisterWrite(&writer, 1, 0x3F80000080808080ULL);
+    AddGifRegisterWrite(&writer, 0x40, 0xDE0001027F0000ULL);
+    BeginGifTag(&writer, 0x156, 2, 0x43);
+    s32 fieldV = (g_displayFieldParity & 1) ? 0 : 8;
+    for (s32 column = 0; column < 0x280; column += 0x20) {
+        AddGifUvEntry(&writer, column << 4, fieldV);
+        AddGifXyzfEntry(&writer, (column + 0x6C0) << 4, 0x7900, 0, 0);
+        AddGifUvEntry(&writer, (column + 0x20) << 4, fieldV + 0xE00);
+        AddGifXyzfEntry(&writer, (column + 0x6E0) << 4, 0x8700, 0, 0);
     }
-    BeginGifTag(&w, 0, 1, 0xE);
-    AddGifRegisterWrite(&w, 0x4E, FrameBits(frame));
-    AddGifRegisterWrite(&w, 0x40, 0xDF0000027F0000ULL);
-    BeginGifTag(&w, 0, 1, 0xE);
-    AddGifRegisterWrite(&w, 0x61, (u64)0);
-    EndGifPacket(&w);
-    AddDmaEndTag(&w);
-    CloseDmaTag(&w);
-    SendGsPacketAndWait(g_gifChannel, buf);
+    BeginGifTag(&writer, 0, 1, 0xE);
+    AddGifRegisterWrite(&writer, 0x4E, FrameBits(frame));
+    AddGifRegisterWrite(&writer, 0x40, 0xDF0000027F0000ULL);
+    BeginGifTag(&writer, 0, 1, 0xE);
+    AddGifRegisterWrite(&writer, 0x61, (u64)0);
+    EndGifPacket(&writer);
+    AddDmaEndTag(&writer);
+    CloseDmaTag(&writer);
+    SendGsPacketAndWait(g_gifChannel, packet);
 }
 
 // Constructs the GS packet writer and the VIF packet writer when called with flag set and code

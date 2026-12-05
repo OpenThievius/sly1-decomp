@@ -86,20 +86,20 @@ void UpdateRangeRecordBounds(RangeRecord* self)
         t = self->innerDistance + half;
         self->halfLength = half;
     } else {
-        f32 a = self->innerDistance;
-        f32 q = self->farRange;
-        f32 b = self->outerDistance;
-        f32 p = self->nearRange;
-        f32 m = (a * q - b * p) / (p - q);
-        f32 d = b - a;
-        f32 a2 = a + m;
-        f32 b2 = b + m;
-        f32 s = Fpu::Sqrt(d * d + q * q);
-        f32 u = a2 * s / d;
+        f32 inner = self->innerDistance;
+        f32 farRange = self->farRange;
+        f32 outer = self->outerDistance;
+        f32 nearRange = self->nearRange;
+        f32 apexOffset = (inner * farRange - outer * nearRange) / (nearRange - farRange);
+        f32 span = outer - inner;
+        f32 innerFromApex = inner + apexOffset;
+        f32 outerFromApex = outer + apexOffset;
+        f32 s = Fpu::Sqrt(span * span + farRange * farRange);
+        f32 u = innerFromApex * s / span;
         f32 w = u + s * 0.5f;
-        f32 r = u * w / a2;
-        half = Fpu::Sqrt((b2 - r) * (b2 - r) + q * q);
-        t = r - m;
+        f32 r = u * w / innerFromApex;
+        half = Fpu::Sqrt((outerFromApex - r) * (outerFromApex - r) + farRange * farRange);
+        t = r - apexOffset;
         self->halfLength = half;
     }
     Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(self->direction), Vu0::Scalar(t));
@@ -242,11 +242,11 @@ s32 RangeRecordMatchesKinds(RangeRecord* self, u32 bits)
 }
 
 // Collider filter: accepts a collider without flag bit 43 that has face starts.
-s32 IsRangeRecordBodyCandidate(void* unused, Collider* o)
+s32 IsRangeRecordBodyCandidate(void* context, Collider* collider)
 {
     s32 r = 0;
-    if ((o->flags538 & (1UL << 43)) == 0) {
-        r = o->faceStarts != 0;
+    if ((collider->colliderFlags & (1UL << 43)) == 0) {
+        r = collider->faceStarts != 0;
     }
     return r;
 }
@@ -257,7 +257,7 @@ struct RangeSlot {
     s32 count;
     RangeRecord* owners[4];
 };
-struct RangePartState { s32 w0; RangeSlot* slots; u8 pad08[0x28 - 8]; };
+struct RangePartState { s32 mask; RangeSlot* slots; u8 pad08[0x28 - 8]; };
 struct RangeFacePair { s32 part; s32 slot; };
 typedef s32 (*RangeBodyFilter)(void*, Collider*);
 
@@ -267,22 +267,22 @@ typedef s32 (*RangeBodyFilter)(void*, Collider*);
 // match. Slots are reset when their stamp differs from the clock time.
 void UpdateRangeRecord(RangeRecord* self, f32 dt)
 {
-    Vec4 a;
-    Vec4 b;
+    Vec4 innerPoint;
+    Vec4 outerPoint;
     s32 count;
     Collider** list;
     PushBackMemoryMark();
     GatherCollidersInSphere(g_currentWorld, 0, self->halfLength, &self->boundsCenter, (s32 (*)(void*, Collider*))IsRangeRecordBodyCandidate, 0, &count, &list);
     if (count != 0) {
-        *(Vu0::Vec*)&a = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->innerDistance));
-        *(Vu0::Vec*)&b = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->outerDistance));
+        *(Vu0::Vec*)&innerPoint = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->innerDistance));
+        *(Vu0::Vec*)&outerPoint = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction), Vu0::Vec::ScalarAt(self->outerDistance));
     }
     MeshHit hit;
     for (s32 i = 0; i < count; i++) {
         Collider* obj = list[i];
-        if (CollectTreeNodeSpans(obj->tree.nodes, &a, &b, 0, 1, (ColliderSpan*)&hit) != 0) {
-            if (hit.face50 != 0) {
-                s32 face = ((u8*)hit.face50 - (u8*)obj->meshCopy.faces) >> 5;
+        if (CollectTreeNodeSpans(obj->tree.nodes, &innerPoint, &outerPoint, 0, 1, (ColliderSpan*)&hit) != 0) {
+            if (hit.entryFace != 0) {
+                s32 face = ((u8*)hit.entryFace - (u8*)obj->meshCopy.faces) >> 5;
                 s32 end = obj->faceStarts[face + 1];
                 for (s32 j = obj->faceStarts[face]; j < end; j++) {
                     RangeFacePair* pair = (RangeFacePair*)obj->refs + j;
@@ -399,13 +399,13 @@ void BuildRangeRecordPacket(RangeRecord* self)
 // Draws a range record if its link's mask passes the camera's (bit 0x10000000 or all of the
 // camera's bits): builds its packet when it has none and appends a reference to it to the VIF
 // packet.
-void QueueRangeRecordPacket(RangeRecord* o)
+void QueueRangeRecordPacket(RangeRecord* self)
 {
-    if (o->link != 0) {
+    if (self->link != 0) {
         Camera* c = g_camera;
-        s32 bits = o->link->maskC;
+        s32 bits = self->link->maskC;
         s32 need = c->areaMask;
-        s32 a2 = 0;
+        s32 drawn = 0;
         if ((bits & 0x10000000) != 0) {
             goto set;
         }
@@ -413,18 +413,18 @@ void QueueRangeRecordPacket(RangeRecord* o)
             goto skip;
         }
     set:
-        a2 = 1;
+        drawn = 1;
     skip:
-        if (a2 != 0) {
-            if (o->packetValid == 0) {
-                BuildRangeRecordPacket(o);
-                if (o->packetValid == 0) {
+        if (drawn != 0) {
+            if (self->packetValid == 0) {
+                BuildRangeRecordPacket(self);
+                if (self->packetValid == 0) {
                     goto done;
                 }
             }
             PacketWriter* g = &g_vifPacketWriter;
-            u64 hi = (u64)(u32)o->packetBlock << 32;
-            u64 v = (u64)(s64)(o->packetValid | 0x40000000) | hi;
+            u64 hi = (u64)(u32)self->packetBlock << 32;
+            u64 v = (u64)(s64)(self->packetValid | 0x40000000) | hi;
             *(u64*)g->cur = v;
             g->cur = g->cur + 0x10;
         }
@@ -436,14 +436,14 @@ done:
 ASM_FUNC(func_001B26F8);
 
 // Collects into out, up to max, the range records of the world's list 0x1C00 whose range reaches
-// the sphere (a1, radius f); *outCount gets how many.
-void CollectRangeRecordsInReach(World* self, void* a1, s32 max, s32* outCount, RangeRecord** out, f32 f)
+// the sphere at center of the given radius; *outCount gets how many.
+void CollectRangeRecordsInReach(World* self, void* center, s32 max, s32* outCount, RangeRecord** out, f32 radius)
 {
     ListFrame frame;
     s32 count = 0;
     RangeRecord* node;
     for (node = (RangeRecord*)self->rangeRecords.head; node != 0; node = node->next) {
-        if (RangeRecordReachesSphere(node, a1, f) == 0) {
+        if (RangeRecordReachesSphere(node, center, radius) == 0) {
             continue;
         }
         if (count < max) {

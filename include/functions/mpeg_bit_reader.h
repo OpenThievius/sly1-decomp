@@ -8,7 +8,7 @@
 
 struct BitReader;
 
-void InitBitReader(BitReader* self, u32 buf, u32 a, u32 b);
+void InitBitReader(BitReader* self, u32 data, u32 ringStart, u32 ringSize);
 s32 PeekBits(BitReader* self, s32 n);
 u64 AdvanceBits(BitReader* self, s32 n);
 u32 ReadBits(BitReader* self, s32 n);

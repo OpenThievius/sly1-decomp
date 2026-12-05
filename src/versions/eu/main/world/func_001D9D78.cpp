@@ -85,9 +85,9 @@ void ControlPathFollower(PathFollower* self, PadRecord* pad, f32 dt)
                 GetStateWalkerCurrentKey((StateWalker*)dev, &code);
             }
             if (code == 0x42F) {
-                if (((PalCounterCaption*)&g_firstTallyCaption)->own >= D_002751D4) {
+                if (((PalCounterCaption*)&g_firstTallyCaption)->own >= g_pathFollowerTallyGoal) {
                     SetStateWalkerTarget((StateWalker*)dev, 0x432);
-                } else if (((PalCounterCaption*)&g_secondTallyCaption)->own >= D_002751D4) {
+                } else if (((PalCounterCaption*)&g_secondTallyCaption)->own >= g_pathFollowerTallyGoal) {
                     SetStateWalkerTarget((StateWalker*)dev, 0x431);
                     RaiseAssistForFailure(&g_assistController, 1.0f);
                 }

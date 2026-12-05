@@ -159,7 +159,7 @@ void ResetGameProgress(void* self);
 void ClearTwoWords(void* self);
 void ResetLivesAndCharms(void);
 
-void BeginGifTag(void* self, s32 a, s32 b, u64 c);
+void BeginGifTag(void* self, s32 prim, s32 registerCount, u64 registers);
 
 void ResetGameSessionAndFade();
 
@@ -276,10 +276,10 @@ extern u8 g_morphTargetTailProgram[];
 extern u8 g_morphTargetEndProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void BeginGifTag(PacketWriter* f, s32 a, s32 b, u64 c);
-void AddGifRegisterWrite(PacketWriter* f, s32 a, u64 b);
-void CloseGifTag(PacketWriter* f, s32 n);
-void AddGifXyzfEntry(PacketWriter* f, s32 a1, s32 a2, s32 a3, s32 a4);
+void BeginGifTag(PacketWriter* self, s32 prim, s32 registerCount, u64 registers);
+void AddGifRegisterWrite(PacketWriter* self, s32 reg, u64 data);
+void CloseGifTag(PacketWriter* writer, s32 endPacket);
+void AddGifXyzfEntry(PacketWriter* self, s32 x, s32 y, s32 z, s32 fog);
 
 struct PercentClampS32 {
     static s32 Of(s32 v, s32 lo, s32 hi)
@@ -428,7 +428,7 @@ void RegisterObjectGroup(World* self, FoundList* group);
 void RemoveValueFromArray(CountedArray* list, void** arr, void* value);
 void UnregisterObjectGroup(World* self, FoundList* s);
 void RegroupQueuedObjects(World* self);
-void VisitObjectTree(VisitNode* self, void* arg);
+void VisitObjectTree(VisitNode* self, void* context);
 s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out);
 void SetPlacedObjectFrozen(PlacedObject* self, s32 flag);
 void UpdateWorldObjectLists(World* self);
@@ -472,23 +472,23 @@ void ClearRecordBody(CollisionMesh* self);
 s32 CollectEntriesForKey(KeyedPointSet* dst, KeyedPointSet* src, s32 key, s32 maxOut, KeyedEdge** out);
 PacketWriter* InitGifPacket(PacketWriter* self);
 void EndGifPacket(PacketWriter* self);
-void CloseGifTag(PacketWriter* f, s32 n);
-void CountGifEntry(PacketWriter* obj, s32 unused1, s32 unused2);
+void CloseGifTag(PacketWriter* writer, s32 endPacket);
+void CountGifEntry(PacketWriter* self, s32 packed, s32 reg);
 void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 nloop, s32 nreg, u64 data, u8** out);
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3);
+void BeginGifTag(PacketWriter* self, s32 prim, s32 registerCount, u64 registers);
 void AddGifRgbaEntry(PacketWriter* self, u32 value);
-void AddGifUvEntry(PacketWriter* self,s32 a,s32 b);
-void AddGifStEntry(PacketWriter* self,f32 a,f32 b,f32 c);
-void AddGifXyzEntry(PacketWriter* self, s32 a1, s32 a2, u64 a3);
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-void AddGifXyzfNoDrawEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4);
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2);
-void BeginGifRegListTag(PacketWriter* self, u32 a1, u64 a2);
+void AddGifUvEntry(PacketWriter* self,s32 u,s32 v);
+void AddGifStEntry(PacketWriter* self,f32 s,f32 t,f32 q);
+void AddGifXyzEntry(PacketWriter* self, s32 x, s32 y, u64 z);
+void AddGifXyzfEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog);
+void AddGifXyzfNoDrawEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog);
+void AddGifRegisterWrite(PacketWriter* self, u64 reg, u64 data);
+void BeginGifRegListTag(PacketWriter* self, u32 registerCount, u64 registers);
 void AddGifRegListFloat(PacketWriter* self, s32 tag, f32 value);
-void AddGifUvRegListEntry(PacketWriter* self, s32 a1, s32 a2);
-void AddGifXyzfRegListEntry(PacketWriter* self, s32 a1, s32 a2, u32 a3, u32 a4);
+void AddGifUvRegListEntry(PacketWriter* self, s32 u, s32 v);
+void AddGifXyzfRegListEntry(PacketWriter* self, s32 x, s32 y, u32 z, u32 fog);
 void DestroyVertexBatch(VertexBatch* self, s32 flag);
-void SetVertexBatchTransform(VertexBatch* batch, void* a1, void* a2);
+void SetVertexBatchTransform(VertexBatch* batch, void* pos, void* rot);
 void ResetVertexBatch(VertexBatch* batch);
 void SetVertexBatchMode(VertexBatch* batch, u8* value);
 void BuildUnlitVertexPacket(VertexBatch* batch);
@@ -707,18 +707,18 @@ void RegroupQueuedObjects(World* self)
 
 // Calls the class's visit method on a node, then recurses into each child whose class has flag
 // 1.
-void VisitObjectTree(VisitNode* self, void* arg)
+void VisitObjectTree(VisitNode* self, void* context)
 {
     ListFrame frame;
     if (self->cls->visit != 0)
-        self->cls->visit(self, arg);
+        self->cls->visit(self, context);
     VisitNode* node = self->child;
     if (node != 0)
     {
         do
         {
             if (node->cls->flags & 1)
-                VisitObjectTree(node, arg);
+                VisitObjectTree(node, context);
             node = node->next;
         } while (node != 0);
     }
@@ -762,8 +762,8 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 flag)
 void SetColliderFrozen(Collider* self, s32 flag)
 {
     if (flag != 0) {
-        self->save90 = self->mode450;
-        self->save94 = self->mode470;
+        self->savedLinearAnchorMode = self->linearAnchorMode;
+        self->savedAngularAnchorMode = self->angularAnchorMode;
         SetColliderAnchors(self, 3, 0, 3, 0);
         u128 zero = Vu0::Zero();
         Vu0::Q(self->acceleration) = zero;
@@ -773,7 +773,7 @@ void SetColliderFrozen(Collider* self, s32 flag)
         SetPlacedObjectFrozen(self, 1);
     } else {
         SetPlacedObjectFrozen(self, 0);
-        SetColliderAnchors(self, self->save90, 0, self->save94, 0);
+        SetColliderAnchors(self, self->savedLinearAnchorMode, 0, self->savedAngularAnchorMode, 0);
     }
 }
 
@@ -1208,8 +1208,8 @@ void ResumeAtSavedLevel(void)
             ApplySoundOptionFlag(g_saveData->optionFlags & 0x40);
             Animation* r = (Animation*)FindFirstObjectById(g_currentWorld, 0x105, 0x494, 0);
             if (r != 0) {
-                PlayerListWalk frame((AnimationPlayerList*)r->props6C);
-                void* head = *(void**)r->props6C;
+                PlayerListWalk frame((AnimationPlayerList*)r->players);
+                void* head = *(void**)r->players;
                 frame.cursor = (u8*)head + frame.next_off;
                 void* node = head;
                 if (node != 0) {
@@ -1496,31 +1496,32 @@ void EndGifPacket(PacketWriter* self)
 
 // Closes the open GIF tag: pads the data to a quadword, then stores into the tag the loop count
 // (entries / registers) and, if n is set, the 0x8000 end-of-packet bit.
-void CloseGifTag(PacketWriter* f, s32 n)
+void CloseGifTag(PacketWriter* writer, s32 endPacket)
 {
-    if (f->openTag == 0)
+    if (writer->openTag == 0)
         return;
-    u32 q = f->entryCount / f->registerCount;
-    u32 a2 = f->curU;
-    if (a2 & 0xF) {
-        f->curU = a2 + 8;
-        *(u64*)a2 = 0;
+    u32 loops = writer->entryCount / writer->registerCount;
+    u32 cursor = writer->curU;
+    if (cursor & 0xF) {
+        writer->curU = cursor + 8;
+        *(u64*)cursor = 0;
     }
-    u32* p = f->openTag;
-    u32 w;
-    if (n) {
-        w = *p;
-        w |= 0x8000;
+    u32* tag = writer->openTag;
+    u32 word;
+    if (endPacket) {
+        word = *tag;
+        word |= 0x8000;
     } else {
-        w = *p;
+        word = *tag;
     }
-    w |= q;
-    *p = w;
-    f->openTag = 0;
+    word |= loops;
+    *tag = word;
+    writer->openTag = 0;
 }
 
-// Counts one entry on the open tag (its two other arguments are unused).
-void CountGifEntry(PacketWriter* obj, s32 unused1, s32 unused2) { ++obj->entryCount; }
+// Counts one entry on the open tag; the format (1 PACKED, 0 REGLIST) and the register the entry
+// writes are not read.
+void CountGifEntry(PacketWriter* self, s32 packed, s32 reg) { ++self->entryCount; }
 
 // Writes a PACKED GIF tag with EOP set for nloop loops of nreg registers (prim, register
 // descriptor word data) after closing any open tag, and gives back through out the start of the
@@ -1544,23 +1545,23 @@ void ReserveGifPackedData(PacketWriter* self, u64 prim, s32 nloop, s32 nreg, u64
     w->cur = w->cur + nloop * nreg * 16;
 }
 
-// Closes any open GIF tag and starts a new one at the writer's cursor with EOP set (a1 is the
-// prim word, a2 the register count, a3 the register descriptor); the entry count is reset.
-void BeginGifTag(PacketWriter* self, s32 a1, s32 a2, u64 a3)
+// Closes any open GIF tag and starts a new one at the writer's cursor with EOP set (the prim word,
+// the register count and the register descriptor); the entry count is reset.
+void BeginGifTag(PacketWriter* self, s32 prim, s32 registerCount, u64 registers)
 {
-    const PacketWriterVt* d = self->vt;
+    const PacketWriterVt* vt = self->vt;
     // the class's this-adjustment from its vtable, not a field
-    d->close((PacketWriter*)((u8*)self + d->adj1), 0);
+    vt->close((PacketWriter*)((u8*)self + vt->adj1), 0);
     u8* blk = self->cur;
-    s64 lo = ((s64)a2 << 60) | ((s64)1 << 46);
-    s64 hdr = ((s64)a1 << 47) | lo;
+    s64 lo = ((s64)registerCount << 60) | ((s64)1 << 46);
+    s64 hdr = ((s64)prim << 47) | lo;
     // packet record, not an object
     self->cur = blk + 0x10;
     *(s64*)blk = hdr;
     // packet record, not an object
-    *(u64*)(blk + 8) = a3;
+    *(u64*)(blk + 8) = registers;
     self->block = blk;
-    self->registerCount = a2;
+    self->registerCount = registerCount;
     self->entryCount = 0;
 }
 
@@ -1578,88 +1579,88 @@ void AddGifRgbaEntry(PacketWriter* self, u32 value)
 }
 
 // Appends one UV entry (two words) to the open tag.
-void AddGifUvEntry(PacketWriter* self,s32 a,s32 b)
+void AddGifUvEntry(PacketWriter* self,s32 u,s32 v)
 {
     CountGifEntry(self,1,3);
     s32* p=(s32*)self->cur;
     self->cur+=16;
-    p[0]=a;
-    p[1]=b;
+    p[0]=u;
+    p[1]=v;
 }
 
 // Appends one ST entry (s, t, q floats) to the open tag.
-void AddGifStEntry(PacketWriter* self,f32 a,f32 b,f32 c)
+void AddGifStEntry(PacketWriter* self,f32 s,f32 t,f32 q)
 {
     CountGifEntry(self,1,2);
     f32* p=(f32*)self->cur;
     self->cur+=16;
-    p[0]=a;
-    p[1]=b;
-    p[2]=c;
+    p[0]=s;
+    p[1]=t;
+    p[2]=q;
 }
 
 // Appends one XYZ entry to the open tag: two words and a 64-bit value.
-void AddGifXyzEntry(PacketWriter* self, s32 a1, s32 a2, u64 a3)
+void AddGifXyzEntry(PacketWriter* self, s32 x, s32 y, u64 z)
 {
     CountGifEntry(self, 1, 5);
     u8* p = self->cur;
     // packet record, not an object
     self->cur = p + 0x10;
-    *(s32*)(p + 0x0) = a1;
-    *(s32*)(p + 0x4) = a2;
-    *(u64*)(p + 0x8) = a3;
+    *(s32*)(p + 0x0) = x;
+    *(s32*)(p + 0x4) = y;
+    *(u64*)(p + 0x8) = z;
 }
 
 // Appends one XYZF entry (x, y, z, then the 8-bit fog value shifted left 4) to the open tag as
 // one quadword.
-void AddGifXyzfEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4)
+void AddGifXyzfEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, 1, 4);
     u32* p = (u32*)self->cur;
     self->cur = (u8*)(p + 4);
-    p[0] = a1;
-    p[1] = a2;
-    p[2] = a3;
-    p[3] = (a4 & 0xFF) << 4;
+    p[0] = x;
+    p[1] = y;
+    p[2] = z;
+    p[3] = (fog & 0xFF) << 4;
 }
 
 // Appends one XYZF entry to the open tag; like AddGifXyzfEntry but with the 0x8000 (no-draw)
 // bit set in the last word.
-void AddGifXyzfNoDrawEntry(PacketWriter* self, u32 a1, u32 a2, u32 a3, u32 a4)
+void AddGifXyzfNoDrawEntry(PacketWriter* self, u32 x, u32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, 1, 4);
     u32* p = (u32*)self->cur;
     self->cur = (u8*)(p + 4);
-    p[0] = a1;
-    p[1] = a2;
-    p[2] = (a3 & 0xFFFFFF) << 4;
-    p[3] = ((a4 & 0xFF) << 4) | 0x8000;
+    p[0] = x;
+    p[1] = y;
+    p[2] = (z & 0xFFFFFF) << 4;
+    p[3] = ((fog & 0xFF) << 4) | 0x8000;
 }
 
-// Appends an A+D (register 0xE) entry: a1 is the register address and a2 the data.
-void AddGifRegisterWrite(PacketWriter* self, u64 a1, u64 a2)
+// Appends an A+D (register 0xE) entry: the register address and the data.
+void AddGifRegisterWrite(PacketWriter* self, u64 reg, u64 data)
 {
     CountGifEntry(self, 1, 14);
-    u64* p = self->cur64;
-    self->cur64 = p + 2;
-    p[0] = a2;
-    p[1] = a1;
+    u64* p = self->curDwords;
+    self->curDwords = p + 2;
+    p[0] = data;
+    p[1] = reg;
 }
 
 LINKER_REMNANT(func_00161760);
 
-// Closes any open tag and starts a REGLIST-format GIF tag with a1 registers (a2 is its register
-// descriptor word); the entry count is reset.
-void BeginGifRegListTag(PacketWriter* self, u32 a1, u64 a2)
+// Closes any open tag and starts a REGLIST-format GIF tag with registerCount registers (registers is
+// its register descriptor word); the entry count is reset.
+void BeginGifRegListTag(PacketWriter* self, u32 registerCount, u64 registers)
 {
     const PacketWriterVt* sub = self->vt;
     // the class's this-adjustment from its vtable, not a field
     sub->close((PacketWriter*)((u8*)self + sub->adj1), 0);
-    u64* p = self->cur64;
-    self->cur64 = p + 2;
-    p[1] = a2;
-    p[0] = ((u64)a1 << 60) | ((u64)0x8000 << 43);
-    self->registerCount = a1;
+    u64* p = self->curDwords;
+    self->curDwords = p + 2;
+    p[1] = registers;
+    p[0] = ((u64)registerCount << 60) | ((u64)0x8000 << 43);
+    self->registerCount = registerCount;
     self->last = p;
     self->entryCount = 0;
 }
@@ -1680,25 +1681,25 @@ LINKER_REMNANT(func_00161858);
 
 // Appends one UV entry in a REGLIST tag, packed into one 64-bit word (u in the low half, v from
 // bit 16).
-void AddGifUvRegListEntry(PacketWriter* self, s32 a1, s32 a2)
+void AddGifUvRegListEntry(PacketWriter* self, s32 u, s32 v)
 {
     CountGifEntry(self, 0, 3);
-    u64 v = (u64)a1 | (u64)(a2 << 16);
-    u64* p = self->cur64;
-    self->cur64 = p + 1;
-    *p = v;
+    u64 packed = (u64)u | (u64)(v << 16);
+    u64* p = self->curDwords;
+    self->curDwords = p + 1;
+    *p = packed;
 }
 
 // Appends one XYZF entry in a REGLIST tag, packed into a single 64-bit word (x, y, a 24-bit z,
-// then a4 in the top byte).
-void AddGifXyzfRegListEntry(PacketWriter* self, s32 a1, s32 a2, u32 a3, u32 a4)
+// then fog in the top byte).
+void AddGifXyzfRegListEntry(PacketWriter* self, s32 x, s32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, 0, 4);
-    u64 lo = (u64)a1 | (u64)(a2 << 16);
-    u64 mid = a3 & 0xFFFFFF;
-    u64* p = self->cur64;
-    self->cur64 = p + 1;
-    *p = (lo | (mid << 32)) | ((u64)a4 << 56);
+    u64 lo = (u64)x | (u64)(y << 16);
+    u64 mid = z & 0xFFFFFF;
+    u64* p = self->curDwords;
+    self->curDwords = p + 1;
+    *p = (lo | (mid << 32)) | ((u64)fog << 56);
 }
 
 LINKER_REMNANT(func_00161950);
@@ -1707,8 +1708,8 @@ LINKER_REMNANT(func_00161950);
 void AddGifImageTag(PacketWriter* self, s32 count)
 {
     self->Close(0);
-    u64* p = self->cur64;
-    self->cur64 = p + 2;
+    u64* p = self->curDwords;
+    self->curDwords = p + 2;
     p[0] = (u64)count | ((u64)2 << 58);
     p[1] = 0;
 }
@@ -1725,7 +1726,7 @@ u8* InitVertexBatch(VertexBatch* batch)
     Camera* camera = g_camera;
     batch->f98 = 1;
     batch->scale = 1.0f;
-    batch->camera080 = *(CameraBlock16*)camera->fogTerms;
+    batch->fogTerms = *(CameraBlock16*)camera->fogTerms;
     batch->flaggedLightCount = 0;
     batch->lightCount = 0;
     batch->f94 = -1;
@@ -1742,13 +1743,13 @@ void DestroyVertexBatch(VertexBatch* self, s32 flag)
     }
 }
 
-// Flushes the batch, then sets its transform from a rotation and translation (a1, a2) and
+// Flushes the batch, then sets its transform from a position and rotation and
 // stores the rigid inverse at +0x40.
-void SetVertexBatchTransform(VertexBatch* batch, void* a1, void* a2)
+void SetVertexBatchTransform(VertexBatch* batch, void* pos, void* rot)
 {
     FlushVertexBatch(batch);
-    BuildMatrixFromRotationAndTranslation((const Vec4*)a1, (const Mat3*)a2, (Mat4A*)batch);
-    InvertRigidTransform(a1, a2, (Quad16*)batch->inverse040);
+    BuildMatrixFromRotationAndTranslation((const Vec4*)pos, (const Mat3*)rot, (Mat4A*)batch);
+    InvertRigidTransform(pos, rot, (Quad16*)batch->rigidInverse);
 }
 
 // The lights a batch is lit by: CollectLightsForSphere (main_loop.cpp) takes the world, the
@@ -1796,11 +1797,11 @@ void ResetVertexBatch(VertexBatch* batch)
 void SetVertexBatchMode(VertexBatch* batch, u8* value)
 {
     ColoredVertexBatch* self = (ColoredVertexBatch*)batch;
-    u32 local;
+    u32 white;
     FlushVertexBatch(batch);
     self->mode = value;
-    local = 0xFFFFFFFF;
-    SetVertexColor(batch, &local);
+    white = 0xFFFFFFFF;
+    SetVertexColor(batch, &white);
 }
 
 // Turns an unlit vertex batch into a VIF unpack packet in the VIF writer: the unpack header, then
@@ -1876,10 +1877,10 @@ void BuildLitVertexPacket(VertexBatch* batch)
 {
     LitVertexBatch* self = (LitVertexBatch*)batch;
     LitUnpackHeader* hdr;
-    VifPoint* p4;
-    Mat4* p8;
-    u8* pC;
-    Vec3* p10;
+    VifPoint* points;
+    Mat4* normals;
+    u8* colors;
+    Vec3* texCoords;
     s32 size;
     u32* dst;
     s32 off = 0x24;
@@ -1897,21 +1898,21 @@ void BuildLitVertexPacket(VertexBatch* batch)
     hdr->fE = off;
     off += self->n;
     WriteVifStcycl(&g_vifPacketWriter, 1, 4);
-    ReserveVifUnpack(&g_vifPacketWriter, 0xC, self->n, hdr->arrayOffset + 3, 0, (u8**)&p4);
+    ReserveVifUnpack(&g_vifPacketWriter, 0xC, self->n, hdr->arrayOffset + 3, 0, (u8**)&points);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     for (i = 0; i < self->n; i++)
     {
         v = &self->verts[i];
-        p4->v = v->pos;
+        points->v = v->pos;
         if (v->flag != 0)
-            p4->w = self->base + 32768.0f;
+            points->w = self->base + 32768.0f;
         else
-            p4->w = self->base + 28672.0f;
-        p4++;
+            points->w = self->base + 28672.0f;
+        points++;
     }
     WriteVifStcycl(&g_vifPacketWriter, 1, 4);
-    ReserveVifUnpack(&g_vifPacketWriter, 0xC, (self->n + 3) & ~3, hdr->arrayOffset, 0, (u8**)&p8);
-    ReserveVifUnpack(&g_vifPacketWriter, 0xE, self->n, hdr->arrayOffset + 1, 0, &pC);
+    ReserveVifUnpack(&g_vifPacketWriter, 0xC, (self->n + 3) & ~3, hdr->arrayOffset, 0, (u8**)&normals);
+    ReserveVifUnpack(&g_vifPacketWriter, 0xE, self->n, hdr->arrayOffset + 1, 0, &colors);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     WriteVifMscal(&g_vifPacketWriter, g_litBatchProgram);
     for (i = 0; i < self->n; i += 4)
@@ -1920,24 +1921,24 @@ void BuildLitVertexPacket(VertexBatch* batch)
         {
             if (i + j < self->n)
             {
-                p8->m[0][j] = self->verts[i + j].nx;
-                p8->m[1][j] = self->verts[i + j].ny;
-                p8->m[2][j] = self->verts[i + j].nz;
+                normals->m[0][j] = self->verts[i + j].nx;
+                normals->m[1][j] = self->verts[i + j].ny;
+                normals->m[2][j] = self->verts[i + j].nz;
             }
             else
             {
-                p8->m[0][j] = p8->m[1][j] = p8->m[2][j] = 0.0f;
+                normals->m[0][j] = normals->m[1][j] = normals->m[2][j] = 0.0f;
             }
         }
-        FillMemory((ByteSpan*)p8->m[3], 0, 0x10);
-        p8++;
+        FillMemory((ByteSpan*)normals->m[3], 0, 0x10);
+        normals++;
     }
     for (i = 0; i < self->n; i++)
     {
         v = &self->verts[i];
         for (s32 m = 0; m < 4; m++)
-            pC[m] = (self->mesh->col[m] * v->col[m] + 0x100) / 0x1FE;
-        pC += 4;
+            colors[m] = (self->mesh->col[m] * v->col[m] + 0x100) / 0x1FE;
+        colors += 4;
     }
     CloseDmaTag(&g_vifPacketWriter);
     for (s32 t = 0; t < self->texCount; t++)
@@ -1946,16 +1947,16 @@ void BuildLitVertexPacket(VertexBatch* batch)
     WriteVifMscal(&g_vifPacketWriter, g_litBatchSecondProgram);
     WriteVifFlushE(&g_vifPacketWriter);
     WriteVifStcycl(&g_vifPacketWriter, 1, 4);
-    ReserveVifUnpack(&g_vifPacketWriter, 8, self->n, hdr->arrayOffset, 0, (u8**)&p10);
+    ReserveVifUnpack(&g_vifPacketWriter, 8, self->n, hdr->arrayOffset, 0, (u8**)&texCoords);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
     WriteVifMscal(&g_vifPacketWriter, g_litBatchThirdProgram);
     for (i = 0; i < self->n; i++)
     {
         v = &self->verts[i];
-        p10->x = v->u;
-        p10->y = v->v;
-        p10->z = 1.0f;
-        p10++;
+        texCoords->x = v->u;
+        texCoords->y = v->v;
+        texCoords->z = 1.0f;
+        texCoords++;
     }
     s32 k = 0;
     for (s32 t = 0; t < self->mesh->count; t++)
@@ -2045,12 +2046,12 @@ void AddVertex(VertexBatch* batch, s32 value)
     n++;
     self->count = n;
     if (n == max) {
-        BatchVertexWords tmp[2];
-        u8* p = self->mode;
-        CopyMemory(tmp, &self->recs[self->count - 2], sizeof(tmp));
+        BatchVertexWords lastTwo[2];
+        u8* mode = self->mode;
+        CopyMemory(lastTwo, &self->recs[self->count - 2], sizeof(lastTwo));
         FlushVertexBatch(batch);
-        SetVertexBatchMode(batch, p);
-        CopyMemory(self->recs, tmp, sizeof(tmp));
+        SetVertexBatchMode(batch, mode);
+        CopyMemory(self->recs, lastTwo, sizeof(lastTwo));
         self->count = 2;
     }
 }

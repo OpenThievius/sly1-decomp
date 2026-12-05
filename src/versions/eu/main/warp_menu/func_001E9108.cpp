@@ -7,15 +7,15 @@ extern void SetMemoryCardDisplayMode(MemoryCard* g, s32 a);
 void UpdateElementStack(ElementStack* obj)
 {
     f32 d = g_gameClock.elapsed - obj->stateTime;
-    s32 s1 = obj->state;
-    PadRecord* s2;
-    s32 s5;
+    s32 nextState = obj->state;
+    PadRecord* pad;
+    s32 resumeWhenEmpty;
     if (g_padRouting & 4) {
-        s2 = &g_padRecord;
+        pad = &g_padRecord;
     } else {
-        s2 = &g_blankPadRecord;
+        pad = &g_blankPadRecord;
     }
-    s5 = 0;
+    resumeWhenEmpty = 0;
     if (g_padSelectFlags & 0x80) {
         if (0.1f < g_gameClock.time) {
             ClearPadSelectFlags(0x80);
@@ -23,25 +23,25 @@ void UpdateElementStack(ElementStack* obj)
     }
     switch (obj->state) {
     case 0: {
-        s32 a2 = 0;
+        s32 cardDialogShown = 0;
         if (D_002701B8 == 0) {
             s32 m = g_memoryCard.displayMode;
             if (m == 2 || (m == 1 && g_memoryCard.state == 5)) {
-                a2 = 1;
+                cardDialogShown = 1;
             }
         }
-        if (a2) {
+        if (cardDialogShown) {
             StartObjectSubGroupFinish((ObjectSubGroup*)FindActiveObjectSubGroup());
         }
         break;
     }
     case 1: {
-        u32 v = s2->flags;
+        u32 v = pad->flags;
         if (v & 0x800) {
             s32 t;
-            ClearPadPressedBits(s2, 0x800);
-            t = g_memoryCard.i4F48;
-            g_memoryCard.i4F44 = t;
+            ClearPadPressedBits(pad, 0x800);
+            t = g_memoryCard.newestSlotBits;
+            g_memoryCard.saveSlotBits = t;
             if (t) {
                 SetMemoryCardDisplayMode(&g_memoryCard, 1);
                 ApplyMemoryCardImage(&g_memoryCard);
@@ -49,15 +49,15 @@ void UpdateElementStack(ElementStack* obj)
                 ResetGameProgress(g_saveData);
             }
             ResumeAtSavedLevel();
-            s1 = obj->state;
+            nextState = obj->state;
         } else if (v & 0x100) {
-            ClearPadPressedBits(s2, 0x100);
+            ClearPadPressedBits(pad, 0x100);
             SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
-            s1 = obj->state;
+            nextState = obj->state;
         } else if (D_eu_002636EC >= 2 && (v & 0x10)) {
-            ClearPadPressedBits(s2, 0x10);
+            ClearPadPressedBits(pad, 0x10);
             SetPauseMenuLayerPage(&g_pauseMenuElement, 0, 0x21);    // a page only PAL has; its title is on the disc
-            s1 = obj->state;
+            nextState = obj->state;
         }
         break;
     }
@@ -65,19 +65,19 @@ void UpdateElementStack(ElementStack* obj)
         if (g_padSelectFlags & 2) break;
         if (g_screenFade.mode) break;
         {
-            u32 v = s2->flags;
-            if ((v & 0x800) || (s2->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
+            u32 v = pad->flags;
+            if ((v & 0x800) || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
                 SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_PAUSED);
-                s1 = obj->state;
-                ClearPadPressedBits(s2, 0x800);
-            } else if ((v = s2->flags) & 0x100) {
+                nextState = obj->state;
+                ClearPadPressedBits(pad, 0x800);
+            } else if ((v = pad->flags) & 0x100) {
                 PalWarpPageList* g2 = (PalWarpPageList*)&g_mapScreenList;
                 WarpPage* x = g2->current;
                 if (x == 0) break;
                 if (x->mode) break;
                 PushStackElement(obj, (ScreenElement*)g2);
-                s1 = obj->state;
-                ClearPadPressedBits(s2, 0x100);
+                nextState = obj->state;
+                ClearPadPressedBits(pad, 0x100);
             }
         }
         break;
@@ -86,33 +86,33 @@ void UpdateElementStack(ElementStack* obj)
         if (d <= 0.2f) {
             ApplyStackTimeScale(obj, (0.2f - d) * 5.0f);
         } else {
-            s1 = 5;
+            nextState = 5;
         }
         break;
     case 6:
         if (d <= 0.5f) {
             ApplyStackTimeScale(obj, d + d);
         } else {
-            s1 = 3;
+            nextState = 3;
         }
         break;
     case 2:
     case 5:
     case 7:
-        s5 = 1;
+        resumeWhenEmpty = 1;
         break;
     case 8:
     default:
         break;
     }
-    SetElementStackState(obj, s1);
+    SetElementStackState(obj, nextState);
     {
         ScreenElement* e = obj->items[obj->count - 1];
         if (e) {
             if (e->vt->handlePad) {
-                e->vt->handlePad(e, s2);
+                e->vt->handlePad(e, pad);
             }
-        } else if (s5) {
+        } else if (resumeWhenEmpty) {
             SetElementStackState(obj, 3);
         }
     }

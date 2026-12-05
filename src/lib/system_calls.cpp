@@ -148,75 +148,75 @@ ASM_FUNC(func_001F6D30);
 
 extern "C" s32 DisableInterrupts(void);
 extern "C" s32 EnableInterrupts(void);
-s32 DisableInterruptCauseSyscall(s32 n);
-s32 EnableInterruptCauseSyscall(s32 n);
-s32 DisableDmaInterruptSyscall(s32 n);
-s32 EnableDmaInterruptSyscall(s32 n);
+s32 DisableInterruptCauseSyscall(s32 cause);
+s32 EnableInterruptCauseSyscall(s32 cause);
+s32 DisableDmaInterruptSyscall(s32 channel);
+s32 EnableDmaInterruptSyscall(s32 channel);
 
-extern "C" s32 DisableInterruptCause(s32 n)
+extern "C" s32 DisableInterruptCause(s32 cause)
 {
     u32 enabled = ReadCop0Status();
     enabled &= 0x10000;
     if (enabled) {
         DisableInterrupts();
     }
-    s32 r = DisableInterruptCauseSyscall(n);
+    s32 result = DisableInterruptCauseSyscall(cause);
     Sync();
     if (enabled) {
         EnableInterrupts();
     }
-    return r;
+    return result;
 }
 
 // Runs EnableInterruptCauseSyscall (0x14) on a cause the same way; InitDisplay and InitRenderFrames
 // call it after AddInterruptHandler.
-s32 EnableInterruptCause(s32 n)
+s32 EnableInterruptCause(s32 cause)
 {
     u32 enabled = ReadCop0Status();
     enabled &= 0x10000;
     if (enabled) {
         DisableInterrupts();
     }
-    s32 r = EnableInterruptCauseSyscall(n);
+    s32 result = EnableInterruptCauseSyscall(cause);
     Sync();
     if (enabled) {
         EnableInterrupts();
     }
-    return r;
+    return result;
 }
 
 // Runs DisableDmaInterruptSyscall (0x17) on a channel the same way; ShutDownCommandChannel and the
 // colour conversion's set-ups call it.
-s32 DisableDmaInterrupt(s32 n)
+s32 DisableDmaInterrupt(s32 channel)
 {
     u32 enabled = ReadCop0Status();
     enabled &= 0x10000;
     if (enabled) {
         DisableInterrupts();
     }
-    s32 r = DisableDmaInterruptSyscall(n);
+    s32 result = DisableDmaInterruptSyscall(channel);
     Sync();
     if (enabled) {
         EnableInterrupts();
     }
-    return r;
+    return result;
 }
 
 // Runs EnableDmaInterruptSyscall (0x16) on a channel the same way; InitCommandChannel and the
 // colour conversion's set-ups call it.
-s32 EnableDmaInterrupt(s32 n)
+s32 EnableDmaInterrupt(s32 channel)
 {
     u32 enabled = ReadCop0Status();
     enabled &= 0x10000;
     if (enabled) {
         DisableInterrupts();
     }
-    s32 r = EnableDmaInterruptSyscall(n);
+    s32 result = EnableDmaInterruptSyscall(channel);
     Sync();
     if (enabled) {
         EnableInterrupts();
     }
-    return r;
+    return result;
 }
 
 char D_00276970[16] = { 'P', 's', 'I', 'I', 'l', 'i', 'b', 'k', 'e', 'r', 'n', 'l', '2', '4', '3', '0' };

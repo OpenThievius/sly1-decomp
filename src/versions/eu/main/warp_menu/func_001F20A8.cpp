@@ -96,9 +96,9 @@ void DrawWarpMenu(PalWarpPageList* self)
                 s32 held = *(s32*)&b;
                 L.Pos(x, y);
                 L.Size(0.0f, 0.0f);
-                S32P tmp;
-                tmp.v = held;
-                L.Color(&tmp.v);
+                S32P colorWord;
+                colorWord.v = held;
+                L.Color(&colorWord.v);
                 L.SetHorizontalAlign(0);
                 L.SetVerticalAlign(1);
                 L.SetVerticalPlacement(1);

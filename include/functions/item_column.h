@@ -13,7 +13,7 @@ void SetupItemColumn(StackedCaptionGroup* self);
 void UpdateItemColumn(StackedCaptionGroup* self, f32* clock);
 void UpdateItemColumnSlide(StackedCaptionGroup* self);
 void DrawItemColumn(StackedCaptionGroup* self);
-void ResizeItemColumn(StackedCaptionGroup* self, s32 n, f32 x, f32 y);
+void ResizeItemColumn(StackedCaptionGroup* self, s32 itemCount, f32 x, f32 y);
 void ClearItemColumn(StackedCaptionGroup* self);
 void PostItemColumnEntry(StackedCaptionGroup* self, s32 index, char* text, f32 hold);
 

@@ -90,9 +90,12 @@ void AppendVector4ToBuffer(VectorList4* buf, f32 x, f32 y, f32 z, f32 w);
 
 struct BufferedStream;
 
+// A model part as AttachNodeToOwner reads it (ModelPart, model_part.h): its link record, which the
+// oscillator takes as its part, and its strips (ModelStrip) with their pointers into the packets
+// (StripExtra) that are set to the oscillator's frames.
 struct SlotPointers { u8 pad0[4]; void* listA[4]; void* listB[1]; };
-struct AttachmentElement { u8 pad0[0x20]; SlotPointers* sub20; u8 pad1[0x2C]; };
-struct NodeAttachment { u8 pad0[0x54]; OscPart* node54; s32 count58; AttachmentElement* elems5C; };
+struct AttachmentElement { u8 pad0[0x20]; SlotPointers* extra; u8 pad1[0x2C]; };
+struct NodeAttachment { u8 pad0[0x54]; OscPart* link; s32 stripCount; AttachmentElement* strips; };
 
 struct BufferedStream;
 
@@ -102,16 +105,16 @@ struct OscillatorAxisEntry {
     s32 kind;
     s32 frame;
     u8 pad8[0x8];
-    Quad16 q10;
+    Quad16 waveAxis;
     u8 pad20[0x40];
     s32 row;
 };
 
 struct OscillatorPlaneEntry {
-    s32 a;
+    s32 kind;
     u8 pad0[0x0C];
-    Quad16 q10;
-    Quad16 q20;
+    Quad16 turnAxis;
+    Quad16 tiltAxis;
     u8 pad1[0x08];
     f32 secondBlendScale;
     u8 pad2[0x4C];
@@ -135,7 +138,7 @@ struct Mat3;
 struct Vec4;
 
 struct ContactTrackerRecord;
-void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* a1, HitRequest* out);
+void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* source, HitRequest* out);
 struct TimedValue { u8 pad[0x98]; s32 state; f32 value; };
 
 struct ZoneTargetEntry;
@@ -147,7 +150,6 @@ void PlaceAtArrivalPoint(TransformSet* self);
 extern u8 g_hideoutLevelKey[];
 
 // What StartLevelFade fades: the entry LookupLevelInfo gives for a level.
-struct LevelFadeEntry { s32 unused; };
 void StartObjectSubGroupFinish(ObjectSubGroup* self);
 
 struct TrackedTargetChoice {
@@ -211,15 +213,15 @@ void InitOscillator(Oscillator* self)
 
 // Links a part into the oscillator's part list and points each element's slot pointers (two
 // lists) at the oscillator's matching frames.
-void AttachNodeToOwner(Oscillator* self, void* unused, NodeAttachment* ctx)
+void AttachNodeToOwner(Oscillator* self, void* object, NodeAttachment* ctx)
 {
-    OscPart* node = ctx->node54;
+    OscPart* node = ctx->link;
     node->next = self->partList;
     self->partList = node;
     node->owner = self;
-    for (s32 i = 0; i < ctx->count58; i++) {
-        AttachmentElement* elem = ctx->elems5C + i;
-        SlotPointers* sub = elem->sub20;
+    for (s32 i = 0; i < ctx->stripCount; i++) {
+        AttachmentElement* elem = ctx->strips + i;
+        SlotPointers* sub = elem->extra;
         for (s32 j = 0; j < self->nextId; j++) {
             if (sub->listA[j]) {
                 *(void**)sub->listA[j] = &self->framesA[j];
@@ -481,9 +483,9 @@ void ComputeOscillatorMaxDisplacement(Oscillator* self, Vec4* out)
 }
 
 // A pseudo-random float in [0, 1) from an integer, by a fixed integer hash.
-f32 HashToUnitFloat(s32 a0)
+f32 HashToUnitFloat(s32 seed)
 {
-    s32 n = a0;
+    s32 n = seed;
     n ^= n << 13;
     n = n * (n * n * 0x3D73 + 0xC0AE5) + 0x5208DD0D & 0x7FFFFFFF;
     return (f32)n * 4.656612873077393e-10f;
@@ -556,7 +558,7 @@ struct OscillatorEntry {
     f32 frequency;          // 0x68: how fast the phase advances with the game clock
     f32 phaseOffset;        // 0x6C: the phase added to the clock term
     u8 pad70[0x80 - 0x70];
-    u8 blend80[0xD0 - 0x80]; // 0x80: kind 1: a NoiseBlend (the first angle)
+    u8 tiltNoise[0xD0 - 0x80]; // 0x80: kind 1: a NoiseBlend (the first angle)
 };
 
 void RefreshOscillatorFrames(Oscillator* self);
@@ -609,7 +611,7 @@ void EvaluateOscillator(Oscillator* self)
             Mat3 m;
             Mat3 turn;
             Vec4 axis;
-            f32 tilt = EvaluateNoiseBlend((NoiseBlend*)e->blend80);
+            f32 tilt = EvaluateNoiseBlend((NoiseBlend*)e->tiltNoise);
             BuildAxisAngleMatrix(&e->tiltAxis, tilt, &turn);
             Vu0::Set(axis, Vu0::Rotate(turn, Vu0::Vec::Of(e->turnAxis)).q);
             BuildAxisAngleMatrix(&axis, angle, &m);
@@ -644,7 +646,7 @@ void AddOscillatorXEntry(Oscillator* o)
     // address arithmetic over a variable index
     node = (OscillatorAxisEntry*)((u8*)o + off);
     node->kind = 0;
-    node->q10 = *(Quad16*)&g_unitXVector;
+    node->waveAxis = *(Quad16*)&g_unitXVector;
     if (o->pendingId >= 0) {
         node->frame = o->pendingId;
         o->pendingId = -1;
@@ -670,9 +672,9 @@ void AddOscillatorYZEntry(Oscillator* self)
     idx = idx + 1;
     self->entryCount = idx;
     self->currentEntry = n6;
-    e->a = 1;
-    e->q10 = *(Quad16*)&g_unitYVector;
-    e->q20 = *(Quad16*)&g_unitZVector;
+    e->kind = 1;
+    e->turnAxis = *(Quad16*)&g_unitYVector;
+    e->tiltAxis = *(Quad16*)&g_unitZVector;
     e->secondBlendScale = 0.5f;
     e->firstBlendScale = 0.5f;
     self->nextId = self->nextId + 1;
@@ -838,7 +840,7 @@ HoldingMember* FindArrivalPoint(s32 id, s32 parent)
                 found = e;
                 break;
             }
-            if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE && g_screenFade.style == SCREEN_FADE_STYLE_MAP && e->id94 != 0) {
+            if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE && g_screenFade.style == SCREEN_FADE_STYLE_MAP && e->targetId != 0) {
                 other = e;
             }
             if (e->rec != 0) {
@@ -916,7 +918,7 @@ struct ArrivingObject {
     };
     const Vt* vt;
     u8 pad04[0x538 - 4];
-    u64 flags538;
+    u64 colliderFlags;      // 0x538: Collider::colliderFlags
 };
 struct ArrivalWatcher {
     struct Vt { u8 pad0[0x1C]; void (*start)(ArrivalWatcher* self); };
@@ -970,7 +972,7 @@ void PlaceAtArrivalPoint(TransformSet* self)
             SetObjectSubGroupState((ObjectSubGroup*)found[n], 0);
         }
     }
-    if (who->flags538 & (0x8000ULL << 30)) {
+    if (who->colliderFlags & (0x8000ULL << 30)) {
         if (self->hasHeading != 0) {
             angle = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
             RequestCameraSnap(g_camera, &angle);
@@ -982,14 +984,14 @@ void PlaceAtArrivalPoint(TransformSet* self)
 }
 
 // Adds or updates one of the object's four keyed values (UpsertKeyedEntry).
-s32 SetTransformObjectKeyedValue(TransformObject* self, s32 flag, s32 k1, s32 k2, s32 val) { return UpsertKeyedEntry((ZoneTargetEntry*)((TransformSet*)self)->keyed, 4, &((TransformSet*)self)->keyedCount, flag, k1, k2, val); }
+s32 SetTransformObjectKeyedValue(TransformObject* self, s32 isOn, s32 id, s32 key, s32 state) { return UpsertKeyedEntry((ZoneTargetEntry*)((TransformSet*)self)->keyed, 4, &((TransformSet*)self)->keyedCount, isOn, id, key, state); }
 
 // Stores value and marks it as set (state 1).
 void StoreValueAndMarkSet(TimedValue* self, f32 value) { self->value = value; self->state = 1; }
 
 // Places the player at the arrival point (a, b) if there is one; otherwise, when no switched
 // collider is active, activates the current one.
-void FindOrActivateSwitchedCollider(World* unused, s32 a, s32 b)
+void FindOrActivateSwitchedCollider(World* world, s32 a, s32 b)
 {
     void* r = FindArrivalPoint(a, b);
     if (r != 0) {
@@ -1030,7 +1032,7 @@ void BeginLevelExit(s32 flag, s32 fadeStyle)
     GameProgress* ctx = g_saveData;
     LevelRecord* hub;
     ObjectSubGroup* v;
-    LevelFadeEntry* k;
+    IdentityKey* levelKey;
     FadeRequest args;
     if (ctx->episodeIndex == 5) {
         goto lm1;
@@ -1046,8 +1048,8 @@ lm1:
     StartLevelFade((IdentityKey*)g_hideoutLevelKey, -1, fadeStyle);
     return;
 l4470:
-    k = (LevelFadeEntry*)LookupLevelInfo((ctx->episodeIndex << 8) | 1);
-    StartLevelFade((IdentityKey*)k, 0x1BD, fadeStyle);
+    levelKey = (IdentityKey*)LookupLevelInfo((ctx->episodeIndex << 8) | 1);
+    StartLevelFade(levelKey, 0x1BD, fadeStyle);
     return;
 l4490:
     v = (ObjectSubGroup*)FindActiveObjectSubGroup();
@@ -1071,30 +1073,30 @@ larg:
 // Reads an object sub group from a stream: its entries and keys, rotation, position, mesh tables
 // and property records, then creates and loads each of its child objects (with slot 3 called on
 // each).
-void LoadObjectSubGroup(ObjectSubGroup* self, void* s3)
+void LoadObjectSubGroup(ObjectSubGroup* self, void* stream)
 {
-    ReadOptionalBufferedBlock((BufferedStream*)s3, (u8**)&self->levelEntry);
-    ReadOptionalBufferedBlock((BufferedStream*)s3, (u8**)&self->flaggedFadeText);
-    ReadBufferedRotation3((BufferedStream*)s3, &self->rot);
-    ReadBufferedVector3((BufferedStream*)s3, &self->pos);
+    ReadOptionalBufferedBlock((BufferedStream*)stream, (u8**)&self->levelEntry);
+    ReadOptionalBufferedBlock((BufferedStream*)stream, (u8**)&self->flaggedFadeText);
+    ReadBufferedRotation3((BufferedStream*)stream, &self->rot);
+    ReadBufferedVector3((BufferedStream*)stream, &self->pos);
     void (*f)(BaseObject* self) = self->desc->recomputeFrame;
     if (f != 0) {
         f(self);
     }
     self->state = 0;
-    ReadMeshTables(s3, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
+    ReadMeshTables(stream, &self->meshPointCount, &self->meshPoints, &self->meshLinkCount, &self->faceTree);
     s32 i = 0;
-    ReadPropertyRecords(self, s3);
-    s32 n = ReadBufferedS16((BufferedStream*)s3);
+    ReadPropertyRecords(self, stream);
+    s32 n = ReadBufferedS16((BufferedStream*)stream);
     self->count = n;
     self->items = (BaseObject**)AllocateFrontMemory(n * 4);
     while (i < self->count) {
-        s32 a = ReadBufferedS16((BufferedStream*)s3);
-        s32 b = ReadBufferedS16((BufferedStream*)s3);
-        s32 c = ReadBufferedS16((BufferedStream*)s3);
+        s32 a = ReadBufferedS16((BufferedStream*)stream);
+        s32 b = ReadBufferedS16((BufferedStream*)stream);
+        s32 c = ReadBufferedS16((BufferedStream*)stream);
         BaseObject* o = (BaseObject*)CreateTypedRecord(a, self->world, self->parent, b, c);
         self->items[i++] = o;
-        o->desc->load(o, s3);
+        o->desc->load(o, stream);
         o->desc->removeFromParent(o);
     }
 }
@@ -1172,7 +1174,7 @@ void StartObjectSubGroupFinish(ObjectSubGroup* self)
         return;
     }
     if (key == 0 || IsObjectOfKind(key, 0x16) == 0) {
-        RemoveCameraControllers(g_camera, 2, 0, &g_camera->ctl460, 0, 0);
+        RemoveCameraControllers(g_camera, 2, 0, &g_camera->targetController, 0, 0);
     }
     SetObjectSubGroupState(self, 5);
     for (i = 0; i < self->count; i++) {
@@ -1343,10 +1345,10 @@ void StartLookupObject(LookupObject* self)
 
 // Pushes camera controller 7 (the value controller, which places the camera from the object) for
 // the lookup object if it has not pushed one yet.
-void PushObjectCameraController(LookupObject* self) { if (!self->cameraPushed) { PushCameraController(g_camera, 7, &g_camera->ctl510, 0, self); self->cameraPushed = 1; } }
+void PushObjectCameraController(LookupObject* self) { if (!self->cameraPushed) { PushCameraController(g_camera, 7, &g_camera->valueController, 0, self); self->cameraPushed = 1; } }
 
 // Removes the camera controller that PushObjectCameraController pushed, if it did.
-void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, 0xB, 7, &g_camera->ctl510, 0, self); self->cameraPushed = 0; } }
+void RemoveObjectCameraController(LookupObject* self) { if (self->cameraPushed) { RemoveCameraControllers(g_camera, 0xB, 7, &g_camera->valueController, 0, self); self->cameraPushed = 0; } }
 
 void InitTrackedNodes(ContactTrackerRecord* a, ContactTracker* b);
 
@@ -1357,7 +1359,7 @@ void InitContactTracker(ContactTracker* self)
     InitCollider(self);
     InitTrackedNodes(&self->rec, self);
     self->partMode = 1;
-    self->flags538 = (self->flags538 & ~0xF000000000ULL) | 0x2000000000ULL;
+    self->colliderFlags = (self->colliderFlags & ~0xF000000000ULL) | 0x2000000000ULL;
 }
 
 // Fills the tracker's list of nodes (at most 32): the owner's children of class 0x7E or 0x6E,
@@ -1417,15 +1419,15 @@ void ClearTrackedNodes(ContactTracker* self) { self->rec.found = 0; }
 void InitOverlapTracker(OverlapTracker* o)
 {
     InitContactTracker(o);
-    o->flags538 |= ((u64)0x8000 << 28);
+    o->colliderFlags |= ((u64)0x8000 << 28);
     SetColliderAnchors(o, 3, 0, 3, 0);
 }
 
 struct TrackerHit {
     u8 pad00[0x30];
-    u8 span[0x50];
-    s32 f80;
-    s32 f84;
+    u8 span[0x50];          // 0x30: a ColliderSpan's first 0x50 bytes (CollectTreeNodeSpans)
+    s32 spanEntryFace;      // 0x80: the span's entry face, 0 when the edge starts inside
+    s32 spanExitFace;       // 0x84: the span's exit face, 0 when the edge ends inside
     u8 pad88[0x18];
 };
 
@@ -1436,7 +1438,7 @@ struct CollisionMesh;
 struct MeshHitEntry;
 struct PooledContact;
 struct HitRequest;
-void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* a1, HitRequest* out);
+void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* source, HitRequest* out);
 struct TreeNode03;
 
 // Per-frame update of a collider that reacts to the active switched collider overlapping it (part
@@ -1459,8 +1461,8 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
         return;
     }
     s32 far = 1;
-    f32 r = self->radius3CC;
-    f32 sum = r + target->radius3CC;
+    f32 r = self->sphereRadius;
+    f32 sum = r + target->sphereRadius;
     Vec4* pos = &target->worldPos;
     u128 mine = Vu0::Q(self->worldPos);
     u128 gap = Vu0::Sub(mine, Vu0::Q(target->worldPos));
@@ -1478,8 +1480,8 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
         if (FindPlaneTreeNodeForPoint((Vec4*)pos, self->tree.nodes) == 0) {
             return;
         }
-        if ((target->flags538 & ((u64)0x8000 << 25)) != 0) {
-            if (CollectMeshHits(pos, target->radius3CC, (s32)self->tree.count2, (FaceRef*)self->tree.nodes, 0, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
+        if ((target->colliderFlags & ((u64)0x8000 << 25)) != 0) {
+            if (CollectMeshHits(pos, target->sphereRadius, (s32)self->tree.count2, (FaceRef*)self->tree.nodes, 0, &self->meshCopy, 1, (MeshHitEntry*)&hit) > 0) {
                 return;
             }
         } else {
@@ -1490,17 +1492,17 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
                 if (CollectTreeNodeSpans(self->tree.nodes, (Vec4*)&verts[edge[0]], (Vec4*)&verts[edge[1]], 0, 1, (ColliderSpan*)hit.span) == 0) {
                     return;
                 }
-                if (hit.f80 != 0) {
+                if (hit.spanEntryFace != 0) {
                     return;
                 }
-                if (hit.f84 != 0) {
+                if (hit.spanExitFace != 0) {
                     return;
                 }
             }
         }
     } else {
         s32 inside;
-        if ((self->flags538 & ((u64)0x8000 << 25)) != 0) {
+        if ((self->colliderFlags & ((u64)0x8000 << 25)) != 0) {
             u128 d = Vu0::Sub(Vu0::Q(target->worldPos), mine);
             inside = 1;
             if (!(Vu0::ToFloat(Vu0::Length(d)) < r)) {
@@ -1510,14 +1512,14 @@ void UpdateOverlapTracker(OverlapTracker* self, f32 dt)
             inside = FindPlaneTreeNodeForPoint((Vec4*)pos, self->tree.nodes);
         }
         if (inside == 0) {
-            if ((target->flags538 & ((u64)0x8000 << 25)) != 0) {
-                if ((self->flags538 & ((u64)0x8000 << 25)) != 0) {
+            if ((target->colliderFlags & ((u64)0x8000 << 25)) != 0) {
+                if ((self->colliderFlags & ((u64)0x8000 << 25)) != 0) {
                     AddSphereSphereContact(target, self, &result);
                 } else {
-                    AddMeshContacts(target, target->radius3CC, pos, self, self->tree.count2, (FaceRef*)self->tree.nodes, 0, &result);
+                    AddMeshContacts(target, target->sphereRadius, pos, self, self->tree.count2, (FaceRef*)self->tree.nodes, 0, &result);
                 }
-            } else if ((self->flags538 & ((u64)0x8000 << 25)) != 0) {
-                AddMeshContacts(self, self->radius3CC, &self->worldPos, target, target->tree.count2, (FaceRef*)target->tree.nodes, 0, &result);
+            } else if ((self->colliderFlags & ((u64)0x8000 << 25)) != 0) {
+                AddMeshContacts(self, self->sphereRadius, &self->worldPos, target, target->tree.count2, (FaceRef*)target->tree.nodes, 0, &result);
             } else {
                 FaceRef* nodes = (FaceRef*)self->tree.nodes;
                 if (nodes != 0) {
@@ -1587,7 +1589,7 @@ void ReturnPlayerToTrackedNode(TrackedTargetChoice* ctx, Player* self)
 
 // Fills in a tracker's hit (slot 71): its own kind, the tracker as the callback's context and
 // ReturnPlayerToTrackedNode as the callback; sends the owner script event 2.
-void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* a1, HitRequest* out)
+void PrepareTrackedNodeHit(ContactTrackerRecord* self, void* source, HitRequest* out)
 {
     GetActiveSwitchedCollider();
     s32 v = self->hitKind;

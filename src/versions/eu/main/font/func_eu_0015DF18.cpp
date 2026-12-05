@@ -4,14 +4,14 @@
 // other kind returns 1.
 u8* AdvanceTextReader(PalTextReader* self, s32 n)
 {
-    u8* r = (u8*)1;
+    u8* cursor = (u8*)1;
     switch (self->kind) {
     case 0:
-        r = self->cur += n;
+        cursor = self->cur += n;
         break;
     case 1:
-        r = self->cur += n * 2;
+        cursor = self->cur += n * 2;
         break;
     }
-    return r;
+    return cursor;
 }

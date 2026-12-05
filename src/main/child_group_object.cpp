@@ -84,7 +84,7 @@ void InitChildGroupObject(ChildGroupObject* self)
 void LoadChildGroupObject(ChildGroupObject* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
-    FindOrBuildMemberGroup(&self->member5BC, self);
+    FindOrBuildMemberGroup(&self->memberGroup, self);
 }
 
 // Copies the collider and, if the source has a slot record (0x24 bytes), makes a copy of it in
@@ -98,13 +98,13 @@ void CopyChildGroupObject(ChildGroupObject* self, ChildGroupObject* other)
 struct ChildListFrame;
 struct ChildListFrame {
     void* base; void* cur; s32 off; ChildListFrame* prev;
-    ChildListFrame(ObjectList* l) {
-        cur = l;
-        base = l;
-        ChildListFrame* p = (ChildListFrame*)g_activeListFrames;
-        off = l->offset;
+    ChildListFrame(ObjectList* list) {
+        cur = list;
+        base = list;
+        ChildListFrame* previous = (ChildListFrame*)g_activeListFrames;
+        off = list->offset;
         g_activeListFrames = (ListFrame*)this;
-        prev = p;
+        prev = previous;
     }
     ~ChildListFrame() { g_activeListFrames = (ListFrame*)prev; }
 };
@@ -114,24 +114,24 @@ struct ChildListFrame {
 void StartChildGroupObject(ChildGroupObject* self)
 {
     StartPlacedObject(self);
-    ChildListFrame f(&self->children);
-    void* n;
-    void* t = *(void**)f.base;
-    f.cur = (u8*)t + f.off;
-    n = t;
-    if (n != 0) {
+    ChildListFrame frame(&self->children);
+    void* item;
+    void* first = *(void**)frame.base;
+    frame.cur = (u8*)first + frame.off;
+    item = first;
+    if (item != 0) {
         do {
-            if (IsObjectOfKind((BaseObject*)n, 0x27)) {
-                s32 c = self->count;
-                if ((u32)c < 16) {
-                    self->arr[c] = (s32)n;
-                    self->count = c + 1;
-                    ResolveAndStartObject((BaseObject*)n);
+            if (IsObjectOfKind((BaseObject*)item, 0x27)) {
+                s32 count = self->count;
+                if ((u32)count < 16) {
+                    self->arr[count] = (s32)item;
+                    self->count = count + 1;
+                    ResolveAndStartObject((BaseObject*)item);
                 }
             }
-            void* c = f.cur; s32 o = f.off; void* a = *(void**)c;
-            f.cur = (u8*)a + o; n = a;
-        } while (n != 0);
+            void* link = frame.cur; s32 offset = frame.off; void* next = *(void**)link;
+            frame.cur = (u8*)next + offset; item = next;
+        } while (item != 0);
     }
     if (self->active != 0) {
         self->entries = (ChildHitRecord*)AllocateFrontMemory(0xC0);
@@ -174,45 +174,45 @@ void UpdateChildGroupObject(ChildGroupObject* self, f32 dt)
 void RefreshChildGroupObjectContacts(ChildGroupObject* self)
 {
     ListFrame frame;
-    Vec4 tmp;
+    Vec4 spotPos;
     ColliderSpan span;
 
     for (s32 i = 0; i < self->entryCount; i++) {
-        PlacedObject* o = (PlacedObject*)self->entries[i].key;
-        if (o->root != 0) {
-            SetContactPairFlags(self->world, self->contacts, ((Collider*)o->root)->contacts, 0, 0x40);
+        PlacedObject* hitObject = (PlacedObject*)self->entries[i].key;
+        if (hitObject->root != 0) {
+            SetContactPairFlags(self->world, self->contacts, ((Collider*)hitObject->root)->contacts, 0, 0x40);
         }
     }
     self->entryCount = 0;
-    for (AimSpot* n = (AimSpot*)g_aimSpotList.list.head; n != 0; n = *(AimSpot**)&n->link) {
-        if (n->enabled == 0) {
+    for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot != 0; spot = *(AimSpot**)&spot->link) {
+        if (spot->enabled == 0) {
             continue;
         }
-        if ((n->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
+        if ((spot->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
             continue;
         }
-        PlacedObject* a = (PlacedObject*)n;
-        while (a != 0 && (a->desc->flags & 2) == 0) {
-            a = (PlacedObject*)a->parent;
+        PlacedObject* owner = (PlacedObject*)spot;
+        while (owner != 0 && (owner->desc->flags & 2) == 0) {
+            owner = (PlacedObject*)owner->parent;
         }
-        if (a == 0) {
+        if (owner == 0) {
             continue;
         }
-        if (IsObjectAttached(a) == 0) {
+        if (IsObjectAttached(owner) == 0) {
             continue;
         }
-        GetObjectWorldPosition(n, &tmp);
-        if (CollectBoundsSpans(&tmp, &self->previousPos, &self->worldPos, n->radius, 1, &span) == 0) {
+        GetObjectWorldPosition(spot, &spotPos);
+        if (CollectBoundsSpans(&spotPos, &self->previousPos, &self->worldPos, spot->radius, 1, &span) == 0) {
             continue;
         }
-        SetContactPairFlags(self->world, self->contacts, ((Collider*)a->root)->contacts, 0x40, 0);
-        ChildHitRecord* e = &self->entries[self->entryCount++];
-        e->key = a;
+        SetContactPairFlags(self->world, self->contacts, ((Collider*)owner->root)->contacts, 0x40, 0);
+        ChildHitRecord* entry = &self->entries[self->entryCount++];
+        entry->key = owner;
         u128 point = Vu0::Q(span.q[0]);
-        Vu0::Q(e->v[0]) = point;
+        Vu0::Q(entry->v[0]) = point;
         u128 dir = Vu0::Q(span.q[2]);
-        Vu0::StoreX(*(u32*)&e->value, Vu0::Dot(point, dir));
-        Vu0::Q(e->v[1]) = dir;
+        Vu0::StoreX(*(u32*)&entry->value, Vu0::Dot(point, dir));
+        Vu0::Q(entry->v[1]) = dir;
         if (self->entryCount >= 4) {
             return;
         }
@@ -224,7 +224,7 @@ struct PooledContact;
 // Looks up the entry with the given key among the object's entries and, if found and the object
 // is active, creates a pooled contact for it (kind 9) carrying that entry's data and value; this
 // is the slot the class tables share with the other colliders.
-void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* a2, void* a3, void* a4, void* arg5)
+void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* unusedCount, void* unusedNodes, void* unusedLast, void* result)
 {
     s32 i;
     if (self->active) {
@@ -232,8 +232,8 @@ void RunKeyedChildGroupEntry(ChildGroupObject* self, void* key, void* a2, void* 
             if (self->entries[i].key == key) break;
         }
         if (i < self->entryCount) {
-            ChildHitRecord* e = &self->entries[i];
-            CreatePooledContact(self, key, e, &e->data, e->value, 9, 0, 0, arg5);
+            ChildHitRecord* entry = &self->entries[i];
+            CreatePooledContact(self, key, entry, &entry->data, entry->value, 9, 0, 0, result);
         }
     }
 }
@@ -259,14 +259,14 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
     Vec4 pos;
     ColliderSpan span;
     Vec4 dir;
-    Vec4 k;
+    Vec4 negOne;
 
-    if (self->flag60C != 0) {
+    if (self->poseRecorded != 0) {
         return;
     }
     pos = self->worldPos;
     ContactSide* side = &pair->side[1 - which];
-    Collider* obj = side->obj;
+    Collider* hitter = side->obj;
     switch (self->contactMode) {
     case 1:
         return;
@@ -275,7 +275,7 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
         if (other == 0) {
             return;
         }
-        if (IsObjectDescendantOf(obj, other) != 0) {
+        if (IsObjectDescendantOf(hitter, other) != 0) {
             break;
         }
         return;
@@ -288,15 +288,15 @@ void HandleChildGroupObjectContact(ChildGroupObject* self, ContactPair* pair, s3
     default:
         return;
     }
-    u128 r;
+    u128 normal;
     if (which == 0) {
-        r = Vu0::Q(pair->normal);
+        normal = Vu0::Q(pair->normal);
     } else {
-        Vu0::Q(k) = Vu0::FromFloat(-1.0f);
-        r = Vu0::MulX(Vu0::Q(pair->normal), Vu0::Q(k));
+        Vu0::Q(negOne) = Vu0::FromFloat(-1.0f);
+        normal = Vu0::MulX(Vu0::Q(pair->normal), Vu0::Q(negOne));
     }
-    Vu0::Q(dir) = r;
-    RecordChildGroupPose(self, obj, &pos, &dir);
+    Vu0::Q(dir) = normal;
+    RecordChildGroupPose(self, hitter, &pos, &dir);
     StartChildGroupDelay(self, 0.0f);
 }
 
@@ -315,34 +315,34 @@ s32 HandleChildGroupObjectEvent(ChildGroupObject* self, ObjectEvent* ev)
     return handled;
 }
 
-// The product of the turn a and the object's matrix b into the pose at +0x620: b's rows read by
+// The product of the turn and the object's matrix into the pose at +0x620: the matrix's rows read by
 // index, each result stored to its vector local and to the matrix local, the last in the other
 // order, then the matrix written through the object.
-static inline void MulPoseRows(ChildGroupObject* o, const Mat3& a, const Mat3& b)
+static inline void MulPoseRows(ChildGroupObject* self, const Mat3& turn, const Mat3& matrix)
 {
-    const u128* q = (const u128*)&b;
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Mat3 m;
-    Vu0::Q(m.r[0]) = Vu0::Q(x) = Vu0::RotateUntied(a, q[0]);
-    Vu0::Q(m.r[1]) = Vu0::Q(y) = Vu0::RotateUntied(a, q[1]);
-    Vu0::Q(z) = Vu0::Q(m.r[2]) = Vu0::RotateUntied(a, q[2]);
-    o->hitRot = m;
+    const u128* rows = (const u128*)&matrix;
+    Vec4 row0;
+    Vec4 row1;
+    Vec4 row2;
+    Mat3 pose;
+    Vu0::Q(pose.r[0]) = Vu0::Q(row0) = Vu0::RotateUntied(turn, rows[0]);
+    Vu0::Q(pose.r[1]) = Vu0::Q(row1) = Vu0::RotateUntied(turn, rows[1]);
+    Vu0::Q(row2) = Vu0::Q(pose.r[2]) = Vu0::RotateUntied(turn, rows[2]);
+    self->hitRot = pose;
 }
 
 // Records the group's pose at the moment it is hit (once: it does nothing when already recorded):
 // the object that hit it, the hit position (or its own), its velocity and spin, and the hit
-// direction z, which is stored as the group's frame.
-void RecordChildGroupPose(ChildGroupObject* self, Collider* obj, Vec4* pos, Vec4* z)
+// direction, which is stored as the group's frame.
+void RecordChildGroupPose(ChildGroupObject* self, Collider* hitter, Vec4* pos, Vec4* direction)
 {
-    Mat3 a;
+    Mat3 turn;
 
-    if ((self->flag60C) != 0) {
+    if ((self->poseRecorded) != 0) {
         return;
     }
-    (self->obj670) = obj;
-    (self->flag60C) = 1;
+    (self->hitter) = hitter;
+    (self->poseRecorded) = 1;
     if (pos != 0) {
         (self->hitPos) = *pos;
     } else {
@@ -350,10 +350,10 @@ void RecordChildGroupPose(ChildGroupObject* self, Collider* obj, Vec4* pos, Vec4
     }
     (self->hitVelocity) = self->velocity;
     (self->hitAngularVelocity) = self->angularVelocity;
-    switch ((self->mode608)) {
+    switch ((self->poseMode)) {
     case 0: {
-        BuildShortestArcRotation(&self->worldRot.r[2], z ? z : (Vec4*)&g_unitZVector, &a);
-        MulPoseRows(self, a, self->worldRot);
+        BuildShortestArcRotation(&self->worldRot.r[2], direction ? direction : (Vec4*)&g_unitZVector, &turn);
+        MulPoseRows(self, turn, self->worldRot);
         LinkRecord* rec = self->linkRecord;
         void* frame;
         if (rec != 0) {
@@ -397,19 +397,19 @@ struct VectorConstraint;
 // the slot (docs/toolchain/sched1.md, "A store in each arm leaves the join block to sched2").
 void ApplyChildGroupKnockback(ChildGroupObject* self, Collider* other)
 {
-    Vec4 d;
-    Vec4 r;
+    Vec4 away;
+    Vec4 push;
     if (IsObjectOfKind(self, 0x3D) != 0) {
-        d = ((ContactListGlider*)self)->goalVelocity;
+        away = ((ContactListGlider*)self)->goalVelocity;
     } else {
-        Vu0::Q(d) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
+        Vu0::Q(away) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
     }
-    d.z = 0.0f;
-    Vec4* p = &d;
-    *(Vu0::Vec*)p = Vu0::NormalizeOr(Vu0::Vec::Of(d), Vu0::Vec::Of(g_unitXVector));
-    Vu0::Q(r) = Vu0::MulXSum(Vu0::Q(d), Vu0::ScalarAtValue(g_childGroupKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_childGroupKnockbackLift));
-    ConstrainVectorByParentAnchor(other, (VectorConstraint*)&other->linearAnchor, &r, &r, 0);
-    other->desc02()->setVelocity(other, &r);
+    away.z = 0.0f;
+    Vec4* awayPtr = &away;
+    *(Vu0::Vec*)awayPtr = Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector));
+    Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::ScalarAtValue(g_childGroupKnockbackSpeed), Vu0::Q(g_unitZVector), Vu0::ScalarAtValue(g_childGroupKnockbackLift));
+    ConstrainVectorByParentAnchor(other, (VectorConstraint*)&other->linearAnchor, &push, &push, 0);
+    other->desc02()->setVelocity(other, &push);
     if (IsObjectOfKind(other, 7) != 0) {
         SetPlayerState((Player*)other, 4, 0x2B);
     }
@@ -425,13 +425,13 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 struct PlayingSound;
 struct TimedStateObject;
 
-static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
+static inline f32 MaxF(f32 first, f32 second) { return second >? first; }
 
 // The message a ChildGroupObject's member gets (kind 9): the object, then the blast's strength
 // (0x30, blastStrength) and radius (0x34, blastRadius).
 struct BlastMessage { s32 kind; ChildGroupObject* from; u8 pad08[0x30 - 0x08]; f32 strength; f32 radius; };
 // The sound slot at +0x680.
-struct BlastSound { s32 id; f32 a; f32 b; f32 c; };
+struct BlastSound { s32 id; f32 outerRange; f32 innerRange; f32 baseVolume; };
 
 // Applies the group's blast: from the pose recorded when it was hit, it takes the colliders
 // touching the group (or those within the larger of its blast and player blast radius) and pushes
@@ -450,15 +450,15 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     PushBackMemoryMark();
     if (self->contactBlast != 0) {
         CollectContactingParts(self, &count, (void***)&list);
-        if (self->obj670 != 0) {
+        if (self->hitter != 0) {
             s32 i;
             for (i = 0; i < count; i++) {
-                if (self->obj670 == list[i])
+                if (self->hitter == list[i])
                     break;
             }
             if (i >= count) {
                 Collider** nl = (Collider**)AllocateBackMemory((count + 1) * 4);
-                nl[0] = self->obj670;
+                nl[0] = self->hitter;
                 CopyMemory(nl + 1, list, count * 4);
                 list = nl;
             }
@@ -471,62 +471,62 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     vel = &self->hitVelocity;
     spin = &self->hitAngularVelocity;
     for (s32 i = 0; i < count; i++) {
-        Collider* c = list[i];
-        if (c->root == self->root)
+        Collider* collider = list[i];
+        if (collider->root == self->root)
             continue;
-        if (c->id == 1)
+        if (collider->id == 1)
             continue;
-        if ((c->desc->flags & 0x20) != 0 && ((ChildGroupObject*)c)->contactMode != 1) {
-            StartChildGroupDelay((ChildGroupObject*)c, 0.1f);
+        if ((collider->desc->flags & 0x20) != 0 && ((ChildGroupObject*)collider)->contactMode != 1) {
+            StartChildGroupDelay((ChildGroupObject*)collider, 0.1f);
             continue;
         }
-        if (self->contactBlast == 0 && c->tree.nodes != 0) {
+        if (self->contactBlast == 0 && collider->tree.nodes != 0) {
             u8 hits[0x30];
-            if (!CollectMeshHits(pos, c->root == player ? self->playerBlastRadius : self->blastRadius, c->tree.count2, (FaceRef*)c->tree.nodes, 0, &c->meshCopy, 1, (MeshHitEntry*)hits))
+            if (!CollectMeshHits(pos, collider->root == player ? self->playerBlastRadius : self->blastRadius, collider->tree.count2, (FaceRef*)collider->tree.nodes, 0, &collider->meshCopy, 1, (MeshHitEntry*)hits))
                 continue;
         }
-        if (IsObjectOfKind(c, 5)) {
+        if (IsObjectOfKind(collider, 5)) {
             HitRequest msg;
             InitHitRequest(&msg, self->hitKind, self);
             msg.callback = (void (*)())ApplyChildGroupKnockback;
-            ((const SwitchedColliderDescriptor*)c->desc)->applyHit((SwitchedCollider*)c, &msg);
+            ((const SwitchedColliderDescriptor*)collider->desc)->applyHit((SwitchedCollider*)collider, &msg);
             continue;
         }
-        if (c->mass < self->maxMass && c->parent == 0) {
+        if (collider->mass < self->maxMass && collider->parent == 0) {
             Vec4 dir;
             Vec4 imp;
-            Vec4 nv;
-            Vec4 sp;
-            Vec4 ns;
+            Vec4 newVelocity;
+            Vec4 spinKick;
+            Vec4 newSpin;
             Vec4 off;
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(c->worldPos), Vu0::Q(self->hitPos));
+            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(collider->worldPos), Vu0::Q(self->hitPos));
             Vu0::Q(off) = Vu0::Q(dir);
             dir.z += 200.0f;
             Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
-            f32 m = 1.0f / Fpu::Sqrt(ClampToRange((ValueRange*)&self->massRange, c->mass) / *(f32*)&self->massRange.a);
-            f32 sv = g_unitRange.Limit(((TimePolynomial*)g_childGroupApproachCurve)->Eval(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(c->velocity), Vu0::Q(dir))) / self->pushStrength));
-            f32 d = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(off))) - (c->radius3CC + self->radius3D0);
-            f32 sd = g_unitRange.Limit(((TimePolynomial*)g_childGroupDistanceCurve)->Eval((d >? 0.0f) / self->blastRadius));
-            f32 k = self->pushStrength * m * sv * sd;
-            Vu0::Q(imp) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(k));
-            ConstrainColliderVector(c, &c->linearAnchor, &imp, &imp, 0);
-            Vu0::Q(nv) = Vu0::Add(Vu0::Q(c->velocity), Vu0::Q(imp));
-            ((const PlacedObjectDescriptor*)c->desc)->setVelocity(c, &nv);
-            if (0.0001f < k) {
-                f32 r = k * 0.01f;
-                f32 nr = -r;
-                f32 x = RandomFloatInRange(nr, r);
-                f32 y = RandomFloatInRange(nr, r);
-                f32 z = RandomFloatInRange(nr, r);
-                Vu0::Q(sp) = Vu0::FromFloats(x, y, z);
-                ConstrainColliderVector(c, &c->angularAnchor, &sp, &sp, 0);
-                Vu0::Q(ns) = Vu0::Add(Vu0::Q(c->angularVelocity), Vu0::Q(sp));
-                ((const PlacedObjectDescriptor*)c->desc)->setSpin(c, &ns);
+            f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange((ValueRange*)&self->massRange, collider->mass) / *(f32*)&self->massRange.a);
+            f32 sv = g_unitRange.Limit(((TimePolynomial*)g_childGroupApproachCurve)->Eval(Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
+            f32 gap = Vu0::ToFloatMoved(Vu0::Length(Vu0::Q(off))) - (collider->sphereRadius + self->outerRadius);
+            f32 sd = g_unitRange.Limit(((TimePolynomial*)g_childGroupDistanceCurve)->Eval((gap >? 0.0f) / self->blastRadius));
+            f32 impulse = self->pushStrength * massScale * sv * sd;
+            Vu0::Q(imp) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(impulse));
+            ConstrainColliderVector(collider, &collider->linearAnchor, &imp, &imp, 0);
+            Vu0::Q(newVelocity) = Vu0::Add(Vu0::Q(collider->velocity), Vu0::Q(imp));
+            ((const PlacedObjectDescriptor*)collider->desc)->setVelocity(collider, &newVelocity);
+            if (0.0001f < impulse) {
+                f32 jitter = impulse * 0.01f;
+                f32 negJitter = -jitter;
+                f32 spinX = RandomFloatInRange(negJitter, jitter);
+                f32 spinY = RandomFloatInRange(negJitter, jitter);
+                f32 spinZ = RandomFloatInRange(negJitter, jitter);
+                Vu0::Q(spinKick) = Vu0::FromFloats(spinX, spinY, spinZ);
+                ConstrainColliderVector(collider, &collider->angularAnchor, &spinKick, &spinKick, 0);
+                Vu0::Q(newSpin) = Vu0::Add(Vu0::Q(collider->angularVelocity), Vu0::Q(spinKick));
+                ((const PlacedObjectDescriptor*)collider->desc)->setSpin(collider, &newSpin);
             }
         }
         ObjectEvent ev;
         FillMemory(&ev, 0, sizeof(ev));
-        ev.target = c;
+        ev.target = collider;
         Vu0::Q(ev.pos) = Vu0::Q(self->hitPos);
         Vu0::Q(ev.velocity) = Vu0::Q(self->velocity);
         ev.attackMask = ATTACK_KIND_PROJECTILE;
@@ -549,13 +549,13 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
     ((const PlacedObjectDescriptor*)self->desc)->setSpin(self, spin);
     if (self->announceBlast != 0) {
         Vec4* at;
-        if (self->member5BC != 0) {
+        if (self->memberGroup != 0) {
             BlastMessage msg;
             msg.kind = 9;
             msg.strength = self->blastStrength;
             msg.radius = self->blastRadius;
             msg.from = self;
-            ((BaseObject*)self->member5BC)->desc->receiveMessage((BaseObject*)self->member5BC, &msg);
+            ((BaseObject*)self->memberGroup)->desc->receiveMessage((BaseObject*)self->memberGroup, &msg);
             at = &self->worldPos;
         } else {
             SendPointEventToWorldListener((Quad16*)&self->worldPos, self->blastRadius);
@@ -563,43 +563,43 @@ void ApplyChildGroupRepulsion(ChildGroupObject* self)
         }
         BlastSound* snd = (BlastSound*)self->slot;
         if (snd != 0)
-            StartSoundEffect(snd->id, 0, 0, at, snd->a, snd->b, snd->c, 0.0f, 0.0f, 0, 0);
+            StartSoundEffect(snd->id, 0, 0, at, snd->outerRange, snd->innerRange, snd->baseVolume, 0.0f, 0.0f, 0, 0);
         else
             StartSoundEffect(0x35, 0, 0, at, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
     }
     if (self->count > 0) {
-        f32 sa = ((ValueRange*)&self->speedRange)->Limit(((TimePolynomial*)&self->speedCurve)->Eval(self->blastRadius));
-        f32 sb = ((ValueRange*)&self->spinRange)->Limit(((TimePolynomial*)&self->spinCurve)->Eval(self->blastRadius));
+        f32 launchSpeed = ((ValueRange*)&self->speedRange)->Limit(((TimePolynomial*)&self->speedCurve)->Eval(self->blastRadius));
+        f32 launchSpin = ((ValueRange*)&self->spinRange)->Limit(((TimePolynomial*)&self->spinCurve)->Eval(self->blastRadius));
         for (s32 j = 0; j < self->count; j++) {
-            Collider* o = (Collider*)self->arr[j];
-            if (IsObjectAttached(o))
+            Collider* member = (Collider*)self->arr[j];
+            if (IsObjectAttached(member))
                 continue;
-            f32 x, y, z;
-            f32 na = -sa;
-            f32 nb = -sb;
-            Vec4 v;
-            Vec4 w;
-            Vec4 rv;
-            o->desc->addToParent(o);
-            o->desc->reparent(o, 0);
-            SetTimedState((TimedStateObject*)o, 1);
-            ((const PlacedObjectDescriptor*)o->desc)->setPosition(o, &self->worldPos);
-            x = RandomFloatInRange(0.0f, sa * 2.5f);
-            y = RandomFloatInRange(na, sa);
-            z = RandomFloatInRange(na, sa);
-            Vu0::Q(v) = Vu0::FromFloats(x, y, z);
-            Vu0::Q(rv) = Vu0::Rotate(self->worldRot, Vu0::Q(v));
-            ((const PlacedObjectDescriptor*)o->desc)->setVelocity(o, &rv);
-            f32 sx = RandomFloatInRange(nb, sb);
-            f32 sy = RandomFloatInRange(nb, sb);
-            f32 sz = RandomFloatInRange(nb, sb);
-            Vu0::Q(w) = Vu0::FromFloats(sx, sy, sz);
-            ((const PlacedObjectDescriptor*)o->desc)->setSpin(o, &w);
+            f32 velX, velY, velZ;
+            f32 negSpeed = -launchSpeed;
+            f32 negSpin = -launchSpin;
+            Vec4 launch;
+            Vec4 memberSpin;
+            Vec4 rotatedLaunch;
+            member->desc->addToParent(member);
+            member->desc->reparent(member, 0);
+            SetTimedState((TimedStateObject*)member, 1);
+            ((const PlacedObjectDescriptor*)member->desc)->setPosition(member, &self->worldPos);
+            velX = RandomFloatInRange(0.0f, launchSpeed * 2.5f);
+            velY = RandomFloatInRange(negSpeed, launchSpeed);
+            velZ = RandomFloatInRange(negSpeed, launchSpeed);
+            Vu0::Q(launch) = Vu0::FromFloats(velX, velY, velZ);
+            Vu0::Q(rotatedLaunch) = Vu0::Rotate(self->worldRot, Vu0::Q(launch));
+            ((const PlacedObjectDescriptor*)member->desc)->setVelocity(member, &rotatedLaunch);
+            f32 sx = RandomFloatInRange(negSpin, launchSpin);
+            f32 sy = RandomFloatInRange(negSpin, launchSpin);
+            f32 sz = RandomFloatInRange(negSpin, launchSpin);
+            Vu0::Q(memberSpin) = Vu0::FromFloats(sx, sy, sz);
+            ((const PlacedObjectDescriptor*)member->desc)->setSpin(member, &memberSpin);
         }
     }
     self->desc->removeFromParent(self);
     TriggerScriptEvent(self, 2, 0, 0);
-    self->flag60C = 0;
+    self->poseRecorded = 0;
     self->blastTime = 3.4028235e+38f;
 }
 

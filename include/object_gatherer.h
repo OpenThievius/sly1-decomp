@@ -27,9 +27,9 @@ struct ObjectGatherer : Collider {
     void* lowObjects[16];         // 0x568: the found objects of ids 0x269..0x278
     s32 highCount;               // 0x5A8: how many of highObjects are filled
     void* highObjects[16];         // 0x5AC: those of ids 0x279..0x287
-    void* base5EC;          // 0x5EC: the object of id 0x268 (g_objectGathererLoadLinks)
-    f32 near5F0;            // 0x5F0: how far the point moves before the ring advances in state 1
-    f32 near5F4;            // 0x5F4: the same in state 2
+    void* lodObject;          // 0x5EC: the object of id 0x268 (g_objectGathererLoadLinks)
+    f32 ringStepInStateOne;            // 0x5F0: how far the point moves before the ring advances in state 1
+    f32 ringStepInStateTwo;            // 0x5F4: the same in state 2
     void* group;             // 0x5F8: the record FindOrBuildMemberGroup sets up (slot 10); its first word is the
                             //        object HandleObjectGathererObjectEvent sends a message to
     void* companionObject;  // 0x5FC: the object turned on and off with the gatherer
@@ -46,7 +46,7 @@ struct ObjectGatherer : Collider {
     Vec4 heading;          // 0x630: the direction it heads in
     Vec4 wanderPoint;      // 0x640: the point mode 1 picks, within wanderRadius of initialPos
     Vec4 ringAdvancePos;   // 0x650: worldPos when the ring last advanced (slot 16 copies it first): once
-                            //        it moves near5F0 (state 1) or near5F4 (state 2) from it, the ring advances
+                            //        it moves ringStepInStateOne (state 1) or ringStepInStateTwo (state 2) from it, the ring advances
     void* candidate;        // 0x660: the candidate object chosen in mode 2
     s32 coinDropCount;      // 0x664: the coins it drops (CoinDropCount), COIN_DROP_ASSISTED at set-up
     s32 coinDropKeepsCountdowns; // 0x668: set, its drop does not advance the assist controller's countdowns

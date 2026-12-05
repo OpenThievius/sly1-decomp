@@ -21,7 +21,7 @@ void DrawTextPanelCenterFrame(PalCaptionBox* self, PacketWriter* gs);
 void DrawCompassStrip(PalCaptionBox* self, PacketWriter* gs);
 void DrawTextPanelControlLabels(PalCaptionBox* self, PacketWriter* gs);
 void DrawTextPanelBorders(PalCaptionBox* self, PacketWriter* gs);
-void DrawTextPanelBlocks(PalCaptionBox* self, PacketWriter* q);
+void DrawTextPanelBlocks(PalCaptionBox* self, PacketWriter* gs);
 void* InitWideTextReader(void* buf, void* name, Font* v, s32 zero);  // returns buf
 s32 CopyWideString(void* dst, const char* src);
 void SeekTextReader(TextReader* self, s32 n);

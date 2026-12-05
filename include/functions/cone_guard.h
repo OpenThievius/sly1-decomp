@@ -10,7 +10,7 @@ struct ConeGuard;
 
 void InitConeGuard(ConeGuard* self);
 void StartConeGuard(ConeGuard* self);
-void DrawConeGuard(ConeGuard* self, void* arg1, void* arg2);
+void DrawConeGuard(ConeGuard* self, void* camera, void* matrix);
 s32 CanConeGuardSeeTarget(ConeGuard* self);
 
 #endif

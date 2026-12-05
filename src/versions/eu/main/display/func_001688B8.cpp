@@ -3,30 +3,30 @@
 
 void InitDisplay(void)
 {
-    Rgba4 k;
-    Rgba4 t;
+    Rgba4 black;
+    Rgba4 color;
 
     ResetGs(0, 1, 3, 1);
-    u8* s0 = g_displayRegisters;
-    SetUpDoubleBuffer((GsDBuff*)s0, 0, 0x280, 0x100, 3, 0x30, 0);
-    u8* p = s0;
-    s32 end = (s32)s0 + 0x50;
+    u8* registers = g_displayRegisters;
+    SetUpDoubleBuffer((GsDBuff*)registers, 0, 0x280, 0x100, 3, 0x30, 0);
+    u8* display = registers;
+    s32 end = (s32)registers + 0x50;
     do {
-        *(s32*)p &= -2;
-        p[1] = 0x80;
-        *(s32*)p |= 0x20;
-        p += 0x28;
-    } while ((s32)p < end);
-    k.r = 0;
-    k.g = 0;
-    k.b = 0;
-    k.a = 0x80;
-    t = k;
-    FillScreenColor(g_screenClearPacketA, &t, 0);
-    t = k;
-    FillScreenColor(g_screenClearPacketC, &t, 0);
-    t = k;
-    FillScreenColor(g_screenClearPacketB, &t, 1);
+        *(s32*)display &= -2;
+        display[1] = 0x80;
+        *(s32*)display |= 0x20;
+        display += 0x28;
+    } while ((s32)display < end);
+    black.r = 0;
+    black.g = 0;
+    black.b = 0;
+    black.a = 0x80;
+    color = black;
+    FillScreenColor(g_screenClearPacketA, &color, 0);
+    color = black;
+    FillScreenColor(g_screenClearPacketC, &color, 0);
+    color = black;
+    FillScreenColor(g_screenClearPacketB, &color, 1);
     g_vblankSemaphore = CreateLockSemaphore(0, 1);
     g_gsFinishSemaphore = CreateLockSemaphore(0, 1);
     AddInterruptHandler(2, (void (*)(void))HandleVblankStart, 0);

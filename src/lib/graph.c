@@ -53,22 +53,24 @@ typedef struct Low9 {
 
 typedef int V128 __attribute__((mode(TI)));
 
-/* The double buffer of display and drawing environments. */
+/* The double buffer of display and drawing environments: display 0 at 0, display 1 at 0x28,
+ * drawing environment 0 at 0x60 behind its tag, drawing environment 1 at 0x150 behind its tag. */
 typedef struct GsDBuff {
     u8 pad0[0x38];
-    Low9 f38;
+    Low9 display1Base;    /* display 1's DISPFB: its frame buffer's base page */
     u8 pad40[0x50 - 0x40];
     GifTag tag50;
-    Low9 f60;
+    Low9 draw0Base;       /* drawing environment 0's FRAME: its frame buffer's base page */
     u8 pad68[0x140 - 0x68];
     GifTag tag140;
 } GsDBuff;
 
+/* The words of a drawing environment SetFieldDrawOffset reads and writes. */
 typedef struct GsOffset {
     u8 pad0[0x20];
-    u64 out;
+    u64 xyoffset;
     u8 pad1[0x8];
-    u64 in;
+    u64 scissor;
 } GsOffset;
 
 s32 PrintFormatted(const char* fmt, ...);
@@ -80,7 +82,8 @@ s32 DisableInterruptCause(s32 cause);
 GsParam* GetGsParams(void);
 void DefineDisplayEnvironment(GsDispEnv* env, s16 psm, s16 w, s16 h, s16 dx, s16 dy);
 s32 DefineDrawEnvironment(void* env, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm);
-s32 DefineClearPacket(void* env, s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, s32 g, s32 h, s32 i, s32 j);
+s32 DefineClearPacket(void* env, s32 ztest, s32 x, s32 y, s32 w, s32 h, s32 red, s32 green, s32 blue, s32 alpha,
+                      s32 depth);
 s32 CountFrameBufferPages(s16 psm, s16 w, s16 h);
 
 LINKER_REMNANT(func_002018E0);
@@ -90,39 +93,39 @@ ASM_FUNC(func_00201988);
 /* In mode 0 resets the GS, records the interlacing, video mode, field mode and GS version in
  * g_gsParams, removes its handler and sets the video mode; mode 1 only resets, mode 5 only
  * records and sets (InitDisplay calls it). */
-void ResetGs(s16 mode, s16 x, s16 y, s16 flag)
+void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode)
 {
-    GsParam* p;
+    GsParam* params;
     u16 ext;
 
     switch (mode) {
     case 0:
-        p = GetGsParams();
+        params = GetGsParams();
         *(volatile u64*)0x12001000 = 0x200;
-        p->interlace = x;
+        params->interlace = interlace;
         ext = (u16)((*(volatile u64*)0x12001000 >> 16) & 0xFF);
-        p->mode = y;
-        p->version = ext;
+        params->mode = videoMode;
+        params->version = ext;
         WriteGsInterruptMask(0xFF00);
-        p->field = (flag != 0);
-        if (p->handler != 0) {
+        params->field = (fieldMode != 0);
+        if (params->handler != 0) {
             DisableInterruptCause(2);
-            RemoveInterruptHandler(2, p->handler_id);
-            p->handler = 0;
-            p->handler_id = 0;
+            RemoveInterruptHandler(2, params->handler_id);
+            params->handler = 0;
+            params->handler_id = 0;
         }
-        SetVideoModeSyscall(x & 1, (u8)y, flag & 1);
+        SetVideoModeSyscall(interlace & 1, (u8)videoMode, fieldMode & 1);
         return;
     case 1:
         *(volatile u64*)0x12001000 = 0x100;
         return;
     case 5:
-        p = GetGsParams();
-        p->field = (flag != 0);
-        p->interlace = x;
-        p->mode = y;
-        p->version = (u16)((*(volatile u64*)0x12001000 >> 16) & 0xFF);
-        SetVideoModeSyscall(x & 1, (u8)y, flag & 1);
+        params = GetGsParams();
+        params->field = (fieldMode != 0);
+        params->interlace = interlace;
+        params->mode = videoMode;
+        params->version = (u16)((*(volatile u64*)0x12001000 >> 16) & 0xFF);
+        SetVideoModeSyscall(interlace & 1, (u8)videoMode, fieldMode & 1);
         return;
     default:
         return;
@@ -178,88 +181,88 @@ s32 SendDrawEnvironment(void* self)
 
 /* Defines the two display and drawing environments of a double buffer for a pixel format, width
  * and height, with an optional clear (InitDisplay calls it). */
-void SetUpDoubleBuffer(GsDBuff* self, s16 a1, s16 w, s16 h, s16 a4, s16 a5, s16 flag)
+void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear)
 {
     u8* base = (u8*)self;
     u64* mode = (u64*)GetGsParams();
-    s32 r;
+    s32 pages;
 
-    DefineDisplayEnvironment((GsDispEnv*)self, a1, w, h, 0, 0);
-    DefineDisplayEnvironment((GsDispEnv*)(base + 0x28), a1, w, h, 0, 0);
-    DefineDrawEnvironment(base + 0x60, a1, w, h, a4, a5);
-    DefineDrawEnvironment(base + 0x150, a1, w, h, a4, a5);
-    if (flag) {
-        s32 y = 0x800 - (w >> 1);
-        s32 z = 0x800 - (h >> 1);
-        DefineClearPacket(base + 0xE0, a4, y, z, w, h, 0, 0, 0, 0, 0);
-        DefineClearPacket(base + 0x1D0, a4, y, z, w, h, 0, 0, 0, 0, 0);
+    DefineDisplayEnvironment((GsDispEnv*)self, psm, w, h, 0, 0);
+    DefineDisplayEnvironment((GsDispEnv*)(base + 0x28), psm, w, h, 0, 0);
+    DefineDrawEnvironment(base + 0x60, psm, w, h, ztest, zpsm);
+    DefineDrawEnvironment(base + 0x150, psm, w, h, ztest, zpsm);
+    if (clear) {
+        s32 left = 0x800 - (w >> 1);
+        s32 top = 0x800 - (h >> 1);
+        DefineClearPacket(base + 0xE0, ztest, left, top, w, h, 0, 0, 0, 0, 0);
+        DefineClearPacket(base + 0x1D0, ztest, left, top, w, h, 0, 0, 0, 0, 0);
     }
     *(V128*)&self->tag50 = 0;
     *(V128*)&self->tag140 = 0;
-    self->tag50.count = flag ? 14 : 8;
+    self->tag50.count = clear ? 14 : 8;
     self->tag50.last = 1;
     self->tag50.words = 1;
     self->tag50.kind = 14;
-    self->tag140.count = flag ? 14 : 8;
+    self->tag140.count = clear ? 14 : 8;
     self->tag140.last = 1;
     self->tag140.words = 1;
     self->tag140.kind = 14;
-    r = CountFrameBufferPages(a1, w, h);
+    pages = CountFrameBufferPages(psm, w, h);
     if ((*mode & 0xFFFF0000FFFFULL) == 0x100000001ULL || *(s16*)mode == 0) {
-        s16 half = r >> 1;
-        self->f38.value = half;
-        self->f60.value = r >> 1;
+        s16 half = pages >> 1;
+        self->display1Base.value = half;
+        self->draw0Base.value = pages >> 1;
     }
 }
 
 /* Writes the display registers of one half of a double buffer and sends the other half's drawing
  * environment (FlipDisplayFrame calls it). */
-s32 SwapDoubleBuffer(void* self, s32 flag)
+s32 SwapDoubleBuffer(void* self, s32 field)
 {
     u8* base = (u8*)self;
-    s32 idx = flag & 1;
-    s32 r;
+    s32 idx = field & 1;
+    s32 result;
 
     WriteDisplayRegisters(base + idx * 0x28);
     if (idx != 0) {
-        r = SendDrawEnvironment(base + 0x140);
+        result = SendDrawEnvironment(base + 0x140);
     } else {
-        r = SendDrawEnvironment(base + 0x50);
+        result = SendDrawEnvironment(base + 0x50);
     }
-    return r;
+    return result;
 }
 
 /* Reads the GS interrupt mask, writes a new one and returns the old. */
 s32 SwapGsInterruptMask(s32 mask)
 {
-    s32 r = ReadGsInterruptMask();
+    s32 old = ReadGsInterruptMask();
     WriteGsInterruptMask(mask);
-    return r;
+    return old;
 }
 
 /* Sets a drawing environment's offset from its centre, half a line lower on the odd field
  * (FlipDisplayFrame calls it). */
-void SetFieldDrawOffset(GsOffset* self, s16 a1, s16 a2, s16 a3)
+void SetFieldDrawOffset(GsOffset* self, s16 centreX, s16 centreY, s16 oddField)
 {
-    u64 v = self->in;
-    s64 y = (u64)((s32)((v >> 48) & 0x7FF) + 1) >> 1;
-    s64 b2 = a2;
-    s64 b1 = a1;
-    s64 x = (u64)((s32)((v >> 16) & 0x7FF) + 1) >> 1;
-    s64 t;
+    u64 scissor = self->scissor;
+    s64 halfHeight = (u64)((s32)((scissor >> 48) & 0x7FF) + 1) >> 1;
+    s64 top = centreY;
+    s64 left = centreX;
+    s64 halfWidth = (u64)((s32)((scissor >> 16) & 0x7FF) + 1) >> 1;
+    s64 topFixed;
     u64 lo;
     u64 hi;
 
-    b2 -= y;
-    b1 -= x;
-    t = b2 << 4;
-    lo = b1 << 4;
-    if (a3 != 0) {
-        hi = (u64)(t + 8) << 32;
+    top -= halfHeight;
+    left -= halfWidth;
+    topFixed = top << 4;
+    lo = left << 4;
+    if (oddField != 0) {
+        hi = (u64)(topFixed + 8) << 32;
     } else {
-        hi = (u64)t << 32;
+        hi = (u64)topFixed << 32;
     }
-    self->out = lo | hi;
+    self->xyoffset = lo | hi;
 }
 
 /* Returns the GS interrupt mask (ReadGsInterruptMask). */
@@ -282,11 +285,11 @@ s32 GetGsInterruptMask(void)
  * unsupported display mode (SetUpDoubleBuffer calls it). */
 void DefineDisplayEnvironment(GsDispEnv* env, s16 psm, s16 w, s16 h, s16 dx, s16 dy)
 {
-    GsParam* p = GetGsParams();
+    GsParam* params = GetGsParams();
 
     env->pmode = 0x66;
-    if (p->interlace != 0) {
-        if (p->field != 0)
+    if (params->interlace != 0) {
+        if (params->field != 0)
             env->smode2 = 3;
         else
             env->smode2 = 1;
@@ -294,44 +297,44 @@ void DefineDisplayEnvironment(GsDispEnv* env, s16 psm, s16 w, s16 h, s16 dx, s16
         env->smode2 = 2;
     }
     env->dispfb = ((u64)(psm & 0xF) << 15) | ((u64)(((w + 63) >> 6) & 0x3F) << 9);
-    if (p->mode == 2) {
-        if (p->interlace == 1) {
+    if (params->mode == 2) {
+        if (params->interlace == 1) {
             env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + 0x27C) & 0xFFF, (dy + 0x32) & 0xFFF, MAGH(w) - 1,
-                                      MAGH(w) * w - 1, p->field != 0 ? h * 2 - 1 : h - 1);
+                                      MAGH(w) * w - 1, params->field != 0 ? h * 2 - 1 : h - 1);
         } else {
             env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + 0x27C) & 0xFFF, (dy + 0x19) & 0xFFF, MAGH(w) - 1,
                                       MAGH(w) * w - 1, h - 1);
         }
-    } else if (p->mode == 3) {
-        if (p->interlace == 1) {
+    } else if (params->mode == 3) {
+        if (params->interlace == 1) {
             env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + 0x290) & 0xFFF, (dy + 0x48) & 0xFFF, MAGH(w) - 1,
-                                      MAGH(w) * w - 1, p->field != 0 ? h * 2 - 1 : h - 1);
+                                      MAGH(w) * w - 1, params->field != 0 ? h * 2 - 1 : h - 1);
         } else {
             env->display = GS_DISPLAY(((u64)(dx * MAGH(w)) + 0x290) & 0xFFF, (dy + 0x24) & 0xFFF, MAGH(w) - 1,
                                       MAGH(w) * w - 1, h - 1);
         }
     } else {
-        PrintFormatted("sceGsDefDispEnv:Not support displaymode for %d!!\n", p->mode);
+        PrintFormatted("sceGsDefDispEnv:Not support displaymode for %d!!\n", params->mode);
     }
     env->bgcolor = 0;
 }
 
 /* Returns the GS pages a frame buffer of a pixel format and size takes, doubled when g_gsParams
  * says interlaced frame mode. */
-s32 CountFrameBufferPages(s16 px, s16 py, s16 pz)
+s32 CountFrameBufferPages(s16 psm, s16 w, s16 h)
 {
     u64* bits = (u64*)GetGsParams();
-    s32 yS = (py + 63) / 64;
-    s32 c;
-    if (px & 2) {
-        c = (pz + 63) / 64;
+    s32 columns = (w + 63) / 64;
+    s32 rows;
+    if (psm & 2) {
+        rows = (h + 63) / 64;
     } else {
-        c = (pz + 31) / 32;
+        rows = (h + 31) / 32;
     }
     if ((*bits & 0x0000FFFF0000FFFFULL) == 1) {
-        return ((yS * c) << 16) >> 16;
+        return ((columns * rows) << 16) >> 16;
     }
-    return ((yS * c) << 17) >> 16;
+    return ((columns * rows) << 17) >> 16;
 }
 
 /* A GS register of one bit at bit 0 (PRMODECONT's AC, COLCLAMP's CLAMP, DTHE's DTHE). */
@@ -363,9 +366,9 @@ typedef struct GsDrawEnv {
 /* The drawing environment of a w by h frame buffer of format psm with a z buffer of format zpsm
  * (none written when ztest is 0), centred at the GS's 2048, 2048: the registers' values and
  * addresses (FRAME_1 to TEST_1); returns the count of registers, 8. */
-s32 DefineDrawEnvironment(void* p, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm)
+s32 DefineDrawEnvironment(void* packet, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm)
 {
-    GsDrawEnv* env = (GsDrawEnv*)p;
+    GsDrawEnv* env = (GsDrawEnv*)packet;
     env->frameAddr = 0x4C;
     env->frame = ((u64)(((w + 63) >> 6) & 0x3F) << 16) | ((u64)(psm & 0xF) << 24);
     env->zbufAddr = 0x4E;

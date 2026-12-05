@@ -57,10 +57,10 @@ void RemoveFromSwitchedColliderList(SwitchedCollider* value);
 void AddToSwitchedColliderList(SwitchedCollider* self);
 void RemoveFromSwitchedColliderList(SwitchedCollider* self);
 void* GetActiveSwitchedCollider();
-// The two interaction flags GetSwitchedColliderInteractFlags gives.
+// The two interaction flags GetSwitchedColliderInteractFlags gives, as UpdateStepSequence reads them.
 struct InteractFlags {
-    s32 a;
-    s32 b;
+    s32 keepRunning;        // 0x00: clear, a running step sequence in state 5 goes to state 6
+    s32 allowStart;         // 0x04: set, a pending step sequence may start
 };
 // Descriptor slot 72 as ActivateSwitchedColliderIndex calls it, with the collider switched from or to.
 typedef void (*ActivationHook)(void* self, s32 mode, void* other);
@@ -74,8 +74,9 @@ void ActivateSwitchedCollider(void* value);
 struct RampProfile;
 // The definition's parameters in the order the call below writes them: retail's caller
 // evaluates its float arguments there, and only their place in the list decides that.
-// The parameters SpawnEffectsAt is given (word 0x28 set by the caller).
-struct EffectSpawnParams { s32 f0, f4, f8, fC; f32 f10, f14; s32 f18, f1C; f32 f20, f24; s32 f28, f2C, f30, f34, f38, f3C; };
+// The parameters SpawnEffectsAt is given (found0, word 0x28, set by the caller): the spawn record's tail from
+// its effect kind on (0x1B0, effect_spawner.cpp's SpawnEffectParams).
+struct EffectSpawnParams { s32 effectKind, trailKind, f8, fC; f32 curve0, curve1; s32 curve2, f1C; f32 scaleMin, scaleMax; s32 found0, found1, found2, ownerFlag, f38, f3C; };
 struct SpawnTail;
 struct SpawnBlock;
 void* GetActiveSwitchedCollider(void);
@@ -163,7 +164,7 @@ void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator)
 {
     if (activator != 0) {
         self->focusPoint = self->worldPos;
-        PushCameraController(g_camera, 1, &g_camera->ctl520, self, 0);
+        PushCameraController(g_camera, 1, &g_camera->onOffController, self, 0);
         return;
     }
     for (s32 i = 1; i < 7; i++) {
@@ -174,7 +175,7 @@ void HandleSwitchedColliderActivation(SwitchedCollider* self, void* activator)
 // Captures the collider's pose for the camera; unless it holds its focus, eases the focus point's z
 // toward the collider's z while the camera is not snapping, and stores the pose's focus back at
 // 0x560.
-void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 a)
+void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 dt)
 {
     CaptureColliderPose(self, (ColliderPose*)out);
     if (self->holdFocus != 0) {
@@ -183,7 +184,7 @@ void CaptureSwitchedColliderPose(SwitchedCollider* self, u8* out, f32 a)
     }
     Camera* base = g_camera;
     if (base->snapping == 0) {
-        *(f32*)(out + 0x18) = ApproachValueWithRamp(self->focusPoint.z, self->worldPos.z, a, (RampProfile*)g_followZRamp, 0);
+        *(f32*)(out + 0x18) = ApproachValueWithRamp(self->focusPoint.z, self->worldPos.z, dt, (RampProfile*)g_followZRamp, 0);
     }
     *(Quad16*)&self->focusPoint = *(Quad16*)(out + 0x10);
 }
@@ -244,7 +245,7 @@ void StartSwitchedColliderEffect(SwitchedCollider* self, s32 mode, PlacedObject*
                 AddEffectListener(n, self);
                 f32 r = GetAnimationMarkerTime((Animation*)self->data.keyAnimation, 0x13F);
                 n->life = r;
-                n->i20 = (s32)self->data.trailSources[0];
+                n->objectBits = (s32)self->data.trailSources[0];
                 n->acceleration = other->world->gravity;
                 n->source = other;
             }
@@ -354,7 +355,7 @@ void ActivateSwitchedColliderIndex(s32 index)
         mask = (mask << 16) | 0xFFFF;
         mask = (mask << 16) | 0xFFFF;
         SwitchedCollider** slot = (SwitchedCollider**)&g_switchedColliders[g_activeSwitchedCollider];
-        (*slot)->flags538 &= mask;
+        (*slot)->colliderFlags &= mask;
         ActivationHook* vt = (ActivationHook*)(*slot)->desc;
         SwitchedCollider* next = index >= 0 ? (SwitchedCollider*)g_switchedColliders[index] : 0;
         vt[0x130 / 4]((*slot), 0, next);
@@ -363,7 +364,7 @@ void ActivateSwitchedColliderIndex(s32 index)
     g_activeSwitchedCollider = index;
     if (index >= 0) {
         SwitchedCollider** slot = (SwitchedCollider**)&g_switchedColliders[index];
-        (*slot)->flags538 |= 1ULL << 45;
+        (*slot)->colliderFlags |= 1ULL << 45;
         ActivationHook* vt = (ActivationHook*)(*slot)->desc;
         SwitchedCollider* prev = old >= 0 ? (SwitchedCollider*)g_switchedColliders[old] : 0;
         vt[0x130 / 4]((*slot), 1, prev);
@@ -396,11 +397,11 @@ SwitchedColliderData* GetActiveSwitchedColliderData()
     return &g_defaultSwitchedColliderData;
 }
 
-// Gives back interact flags a and b both set to 1.
+// Gives back both interact flags set to 1.
 void GetSwitchedColliderInteractFlags(void*, void*, InteractFlags* out)
 {
-    out->b = 1;
-    out->a = 1;
+    out->allowStart = 1;
+    out->keepRunning = 1;
 }
 
 // Stores value in the typed-text caption box and pushes the box on the element stack.
@@ -416,13 +417,13 @@ void ShowTypedTextCaptionBox(SwitchedCollider* self, void* value)
 // steps; otherwise the player's own sequence goes to state 1. The pressed bits are then cleared.
 void HandleStepSequenceSkipButtons(void* self, PadRecord* rec)
 {
-    if (IsTopCameraController(&g_camera->ctl454) != 0)
+    if (IsTopCameraController(&g_camera->baseController) != 0)
         return;
-    PadRecord* a1 = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
-    StepSequence* ctx = g_activeStepSequence;
-    if (ctx != 0 && ctx->state2D4 == 3 && ctx->buttonSkipBlocked == 0 && (a1->flags & 0xC) != 0
-        && *(s32*)ctx->target304 != 0) {
-        SkipRemainingSteps(ctx);
+    PadRecord* routedPad = (g_padRouting & 4) ? &g_padRecord : &g_blankPadRecord;
+    StepSequence* sequence = g_activeStepSequence;
+    if (sequence != 0 && sequence->state == 3 && sequence->buttonSkipBlocked == 0 && (routedPad->flags & 0xC) != 0
+        && *(s32*)sequence->playedSlot != 0) {
+        SkipRemainingSteps(sequence);
     } else if ((rec->flags & 0xC) != 0 && g_playerStepSequence != 0) {
         SetStepSequenceState(g_playerStepSequence, 1);
     }
@@ -469,26 +470,26 @@ void FinishSwitchedCollider(SwitchedCollider* self)
         g_saveData->luckyCharms = flags < n ? n : 0;
     }
 
-    PlacedObject* s1 = self->charmLossObject;
-    if (s1 != 0) {
-        Mat3 tmp;
-        s1->desc->addToParent(s1);
-        s1->desc->reparent(s1, 0);
-        RotateMatrixUpright(&self->data.charmAnchor->worldRot, 0, &tmp);
-        s1->desc02()->setPosition(s1, &self->data.charmAnchor->worldPos);
-        s1->desc02()->setRotation(s1, &tmp);
-        s1->desc02()->setVelocity(s1, (Vec4*)&g_zeroVector);
-        s1->desc02()->setSpin(s1, (Vec4*)&g_zeroVector);
-        void* r = (void*)FindFirstObjectById(self->world, 1, 0x18C, s1);
-        if (r != 0) {
-            CreateAnimationPlayerWithoutPresetTargets((Animation*)r, s1, 0.0f, 1.0f, 0, 0);
+    PlacedObject* lossObject = self->charmLossObject;
+    if (lossObject != 0) {
+        Mat3 upright;
+        lossObject->desc->addToParent(lossObject);
+        lossObject->desc->reparent(lossObject, 0);
+        RotateMatrixUpright(&self->data.charmAnchor->worldRot, 0, &upright);
+        lossObject->desc02()->setPosition(lossObject, &self->data.charmAnchor->worldPos);
+        lossObject->desc02()->setRotation(lossObject, &upright);
+        lossObject->desc02()->setVelocity(lossObject, (Vec4*)&g_zeroVector);
+        lossObject->desc02()->setSpin(lossObject, (Vec4*)&g_zeroVector);
+        void* animation = (void*)FindFirstObjectById(self->world, 1, 0x18C, lossObject);
+        if (animation != 0) {
+            CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, lossObject, 0.0f, 1.0f, 0, 0);
         }
     } else {
-        s32 v = (s32)self->data.charmDisplays[1];
-        if (v != 0) {
-            u8* g = (u8*)&g_switchedEffectParams;
-            *(s32*)(g + 0x28) = v;
-            SpawnEffectsAt((Quad16*)&self->data.charmAnchor->worldPos, (Quad16*)&g_unitZVector, 1, (SpawnTail*)g, (SpawnBlock*)&g_switchedEffectBlock, 0, 0);
+        s32 charmDisplay = (s32)self->data.charmDisplays[1];
+        if (charmDisplay != 0) {
+            u8* params = (u8*)&g_switchedEffectParams;
+            *(s32*)(params + 0x28) = charmDisplay;
+            SpawnEffectsAt((Quad16*)&self->data.charmAnchor->worldPos, (Quad16*)&g_unitZVector, 1, (SpawnTail*)params, (SpawnBlock*)&g_switchedEffectBlock, 0, 0);
         }
     }
 }

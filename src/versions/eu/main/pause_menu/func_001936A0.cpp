@@ -18,7 +18,7 @@ void SetScreenElementSize(PalPauseMenu* self, f32 w, f32 h);
 // PAL's own definitions of the directory, on its layout.
 void BuildPauseMenuPage(PalPauseMenu* self);
 void InitPauseMenu(PalPauseMenu* self);
-void ChangePauseMenuPage(PalPauseMenu* self, s32 a, s32 b);
+void ChangePauseMenuPage(PalPauseMenu* self, s32 from, s32 to);
 void SetPauseMenuOpen(PalPauseMenu* self, s32 mode);
 void UpdatePauseMenu(PalPauseMenu* self);
 void SetPauseMenuLayerPage(PalPauseMenu* self, s32 idx, s32 value);

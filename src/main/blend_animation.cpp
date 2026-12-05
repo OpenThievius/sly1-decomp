@@ -219,10 +219,10 @@ void BuildCombinedBlendAnimation(Collider* ctx, s32 stride, s32 count, u8* items
     PopBackMemoryMark();
 }
 
-// For each blend item that has a clip, reads the times of the markers in vals (count2 of them) into
+// For each blend item that has a clip, reads the times of the markers in keys (keyCount of them) into
 // the item's key pairs at off and sets each pair's length to the time to the next marker, wrapping
 // round the end of the clip (adding its length) for the last one.
-void ComputeWrappedDeltas(s32 stride, s32 count, u8* base, s32 off, s32 count2, s32* vals)
+void ComputeWrappedDeltas(s32 stride, s32 count, u8* base, s32 off, s32 keyCount, s32* keys)
 {
     s32 i;
     for (i = 0; i < count; i++) {
@@ -230,33 +230,33 @@ void ComputeWrappedDeltas(s32 stride, s32 count, u8* base, s32 off, s32 count2, 
         if (e->sub == 0) {
             continue;
         }
-        BlendTimeScale* s1 = (BlendTimeScale*)((u8*)e + off);
-        BlendTimeScale* s5 = s1;
+        BlendTimeScale* cursor = (BlendTimeScale*)((u8*)e + off);
+        BlendTimeScale* first = cursor;
         s32 n;
-        s32 bytes = count2 * 8;
-        if (count2 > 0) {
-            s32* v = vals;
-            n = count2;
+        s32 bytes = keyCount * 8;
+        if (keyCount > 0) {
+            s32* v = keys;
+            n = keyCount;
             do {
                 n--;
-                s1->a = GetAnimationMarkerTime((Animation*)e->sub, *v);
+                cursor->a = GetAnimationMarkerTime((Animation*)e->sub, *v);
                 v++;
-                s1++;
+                cursor++;
             } while (n != 0);
         }
-        s1 = s5;
-        BlendTimeScale* prev = (BlendTimeScale*)((u8*)s1 + (bytes - 8));
-        if (count2 > 0) {
-            n = count2;
+        cursor = first;
+        BlendTimeScale* prev = (BlendTimeScale*)((u8*)cursor + (bytes - 8));
+        if (keyCount > 0) {
+            n = keyCount;
             do {
-                f32 d = s1->a - prev->a;
+                f32 d = cursor->a - prev->a;
                 prev->b = d;
                 if (d < 0.0f) {
                     prev->b = d + e->sub->length;
                 }
-                prev = s1;
+                prev = cursor;
                 n--;
-                s1++;
+                cursor++;
             } while (n != 0);
         }
     }
@@ -360,10 +360,10 @@ LINKER_REMNANT(func_001399F0);
 
 #include "list_iter.h"
 
-// Sets the weights of a blend animation's items (a2 items a1 bytes apart at a3): copies them into
+// Sets the weights of a blend animation's items (itemCount items stride bytes apart at items): copies them into
 // the blend, recomputes its duration for each key sequence (ComputeBlendedDuration) and rescales
 // the playing animation players' times so they stay at the same phase of the new duration.
-void SetBlendItemWeights(BlendAnimationView* self, s32 a1, s32 a2, void* a3)
+void SetBlendItemWeights(BlendAnimationView* self, s32 stride, s32 itemCount, void* items)
 {
     AnimationPlayer* node = (AnimationPlayer*)self->playerList;
     s32 i;
@@ -377,14 +377,14 @@ void SetBlendItemWeights(BlendAnimationView* self, s32 a1, s32 a2, void* a3)
             node = node->animNext;
         } while (node != 0);
     }
-    CopyMemory(self->itemWeights, a3, a2 * a1);
+    CopyMemory(self->itemWeights, items, itemCount * stride);
     count = self->sequenceCount;
     if (count == 0) {
-        ComputeBlendedDuration(a1, a2, a3, 0, 0, 0, &self->blendedDuration);
+        ComputeBlendedDuration(stride, itemCount, items, 0, 0, 0, &self->blendedDuration);
     } else {
         for (i = 0; i < count; i++) {
             ent = (BlendSequence*)((u8*)self->sequences + i * 12);
-            ComputeBlendedDuration(a1, a2, a3, ent->stride, ent->count, ent->pairs, &self->blendedDuration);
+            ComputeBlendedDuration(stride, itemCount, items, ent->stride, ent->count, ent->pairs, &self->blendedDuration);
         }
     }
     node = (AnimationPlayer*)self->playerList;
@@ -400,10 +400,10 @@ void SetBlendItemWeights(BlendAnimationView* self, s32 a1, s32 a2, void* a3)
 // Sets flag 1 of the sub-record of the blend entry for this object id, if it has one.
 void SetBlendEntryRecordFlag(BlendAnimationView* blend, void* key)
 {
-    BlendSourceEntry* o = (BlendSourceEntry*)FindEntryByObjectId(blend, (BaseObject*)key);
-    if (o) {
-        if (o->sub) {
-            o->sub->flag = 1;
+    BlendSourceEntry* entry = (BlendSourceEntry*)FindEntryByObjectId(blend, (BaseObject*)key);
+    if (entry) {
+        if (entry->sub) {
+            entry->sub->flag = 1;
         }
     }
 }

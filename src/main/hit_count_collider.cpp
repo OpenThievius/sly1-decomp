@@ -86,7 +86,7 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state);
 void StartHitCountCollider(HitCountCollider* self)
 {
     StartPlacedObject(self);
-    self->baseRadius = self->radius3CC;
+    self->baseRadius = self->sphereRadius;
     ResolveObjectLinks(self, 0xC, (ObjectLink*)g_hitCountColliderLinks);
     self->walker = CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
@@ -112,7 +112,7 @@ extern s32 D_0026E228[8];
 struct Vec4;
 struct RampProfile;
 struct Mat3;
-void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value);
+void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester);
 extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 extern "C" f32 Cosine(f32 x);
 
@@ -165,8 +165,8 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
         u = 0.0f;
     }
     f32 w = u * g_hitCountHitRadius + (1.0f - u) * self->baseRadius;
-    self->radius3D0 = w;
-    self->radius3CC = w;
+    self->outerRadius = w;
+    self->sphereRadius = w;
     if (self->acceptedMark) {
         if (g_gameClock.time - self->markStartTime > 2.0f) self->acceptedMark = 0;
     }
@@ -181,10 +181,10 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
         if (self->state != 2) q = (g_gameClock.time - self->stateTime) * 0.5f;
         else q = 0.0f;
         f32 z = Cosine((g_gameClock.time - self->acceptedTime) * 10.0f);
-        f32 x0 = D_00274A70.c[0] + q * (D_00274A70.c[1] + q * D_00274A70.c[2]);
+        f32 curve = D_00274A70.c[0] + q * (D_00274A70.c[1] + q * D_00274A70.c[2]);
         f32 lo = g_unitRange.lo;
         f32 hi = g_unitRange.hi;
-        f32 x = x0 < lo ? lo : (hi < x0 ? hi : x0);
+        f32 x = curve < lo ? lo : (hi < curve ? hi : curve);
         f32 y = D_00274A80.c[0] + z * (D_00274A80.c[1] + z * D_00274A80.c[2]);
         f32 lo2 = g_unitRange.lo;
         f32 hi2 = g_unitRange.hi;
@@ -192,12 +192,12 @@ void UpdateHitCountCollider(HitCountCollider* self, f32 t)
         else if (hi2 < y) y = hi2;
         f32 m = x * y;
         f32 n = 1.0f - m;
-        f32 r0 = n * ((u8*)ca)[0] + m * ((u8*)cb)[0];
-        f32 r1 = n * ((u8*)ca)[1] + m * ((u8*)cb)[1];
-        f32 r2 = n * ((u8*)ca)[2] + m * ((u8*)cb)[2];
-        ((u8*)ca)[0] = (s32)r0;
-        ((u8*)ca)[2] = (s32)r2;
-        ((u8*)ca)[1] = (s32)r1;
+        f32 red = n * ((u8*)ca)[0] + m * ((u8*)cb)[0];
+        f32 green = n * ((u8*)ca)[1] + m * ((u8*)cb)[1];
+        f32 blue = n * ((u8*)ca)[2] + m * ((u8*)cb)[2];
+        ((u8*)ca)[0] = (s32)red;
+        ((u8*)ca)[2] = (s32)blue;
+        ((u8*)ca)[1] = (s32)green;
     }
     SetObjectTreeRecordValue(self, ca[0]);
     ((IdLinkedObject*)self->drivenObject)->f2DC = self->stickGain * self->drivenBaseX;
@@ -320,13 +320,13 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state);
 // Handles a request to take over the collider: refused when isImmuneToHit (slot 75) says so, replies to a mode 0
 // request, and when it is in state 2 to 4 or has a mark it just reports it accepted; otherwise,
 // while Sly has a lucky charm (HasLuckyCharm), it goes to state 2 and sets the accepted mark.
-s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* arg)
+s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* request)
 {
-    HitNotice local;
+    HitNotice notice;
     s32 m;
-    if (self->desc05()->isImmuneToHit(self, arg->kind)) return 0;
-    if (arg->kind == HIT_KIND_KNOCKBACK) {
-        if (arg->onHit != 0) arg->onHit(arg->context, self);
+    if (self->desc05()->isImmuneToHit(self, request->kind)) return 0;
+    if (request->kind == HIT_KIND_KNOCKBACK) {
+        if (request->onHit != 0) request->onHit(request->context, self);
     }
     m = self->state;
     if (m < 5) {
@@ -340,9 +340,9 @@ s32 ApplyHitToHitCountCollider(HitCountCollider* self, HitRequest* arg)
     } else {
         SetHitCountColliderState(self, 3);
     }
-    local.receiver = self;
-    local.source = arg->source;
-    self->desc->sendNotification(self, 0x17, &local);
+    notice.receiver = self;
+    notice.source = request->source;
+    self->desc->sendNotification(self, 0x17, &notice);
     return 1;
 }
 
@@ -374,15 +374,15 @@ void PushRequesterAwayFromSender(void* c, void* receiver)
     to->desc02()->setVelocity(to, &v);
 }
 
-// Sends the collider a request message from value, with PushRequesterAwayFromSender as its reply,
+// Sends the collider a request message from requester, with PushRequesterAwayFromSender as its reply,
 // through the collider's method 0x4C.
-void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* value)
+void SendHitCountColliderRequest(HitCountCollider* self, BaseObject* requester)
 {
-    HitRequest local;
-    InitHitRequest(&local, HIT_KIND_KNOCKBACK, value);
-    local.context = value;
-    local.onHit = PushRequesterAwayFromSender;
-    self->desc05()->applyHit(self, (void*)&local);
+    HitRequest request;
+    InitHitRequest(&request, HIT_KIND_KNOCKBACK, requester);
+    request.context = requester;
+    request.onHit = PushRequesterAwayFromSender;
+    self->desc05()->applyHit(self, (void*)&request);
 }
 
 extern s32 D_0026E228[8];
@@ -396,8 +396,8 @@ void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
 // state sets the state walker's target and its own values.
 void SetHitCountColliderState(HitCountCollider* self, s32 state)
 {
-    Animation* s2;
-    f32 f12;
+    Animation* anim;
+    f32 startTime;
     if (state == self->state) return;
     if (self->state == 2) {
         f32 t = g_gameClock.time;
@@ -419,19 +419,19 @@ void SetHitCountColliderState(HitCountCollider* self, s32 state)
         D_0026E228[0] = -1;
         if (state == 3) RaiseAssistForFailure(&g_assistController, 1.0f);
     }
-    f12 = 0.0f;
+    startTime = 0.0f;
     switch (state) {
-    case 0: s2 = self->stateAnims[0]; break;
-    case 1: s2 = self->stateAnims[1]; break;
-    case 2: s2 = self->stateAnims[2]; self->markStartTime = 3.4028235e+38f; break;
-    case 3: s2 = self->stateAnims[3]; break;
+    case 0: anim = self->stateAnims[0]; break;
+    case 1: anim = self->stateAnims[1]; break;
+    case 2: anim = self->stateAnims[2]; self->markStartTime = 3.4028235e+38f; break;
+    case 3: anim = self->stateAnims[3]; break;
     case 4:
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_TRY_AGAIN_2);
-        s2 = self->stateAnims[3];
-        f12 = s2->length;
+        anim = self->stateAnims[3];
+        startTime = anim->length;
         break;
     }
-    ReplaceAnimationPlayer(s2, self, 1, &self->animPlayer, f12, 1.0f);
+    ReplaceAnimationPlayer(anim, self, 1, &self->animPlayer, startTime, 1.0f);
     self->state = state;
     self->stateTime = g_gameClock.time;
 }

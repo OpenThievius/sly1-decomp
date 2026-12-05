@@ -214,8 +214,8 @@ struct TitleElement : ScreenElement {
 
 // g_promptElementMethods.
 struct PromptElement : ScreenElement {
-    s32 flagA;                  // 0x260
-    s32 flagB;                  // 0x264
+    s32 controllerConnected;                  // 0x260: g_padConnectionMode == 3 (the pad record's connection mode); RebuildPromptText picks the no-controller text without it
+    s32 offersResume;                  // 0x264: g_resumePromptSource->offersResume is nonzero; RebuildPromptText then offers Resume Game rather than New Game
     s32 pending;                // 0x268
 };
 

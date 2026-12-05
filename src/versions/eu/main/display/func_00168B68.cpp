@@ -1,31 +1,31 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL runs at 50 Hz (50.0f) and uses a 468.61017f screen height.
-void FadeScreenToBlack(f32 t)
+void FadeScreenToBlack(f32 seconds)
 {
-    FadePacket f;
+    FadePacket packet;
     s32 i = 0;
-    s32 n;
+    s32 steps;
 
-    InitGifPacket(&f);
-    n = (s32)(t * 50.0f);
+    InitGifPacket(&packet);
+    steps = (s32)(seconds * 50.0f);
     SignalDisplaySync();
     g_fieldOffsetMode = 0;
-    if (n > 0) {
+    if (steps > 0) {
         do {
-            f32 x = ((f32)i + 1.0f) / (f32)n;
-            f32 y = x * 255.0f;
-            s32 v = (s32)(x * y);
+            f32 fraction = ((f32)i + 1.0f) / (f32)steps;
+            f32 scaled = fraction * 255.0f;
+            s32 alpha = (s32)(fraction * scaled);
             i++;
-            UsePacketBufferMemory(&f, 0x40, &f.value);
-            BeginDmaTag(&f);
-            WriteColoredSpritePacket(0, 0, 0, v, 0.0f, 0.0f, 640.0f, 468.61017f, &f);
-            BeginGifTag(&f, 0, 1, 0xE);
-            AddGifRegisterWrite(&f, 0x61, 0);
-            EndGifPacket(&f);
-            AddDmaEndTag(&f);
-            DetachPacketBuffer(&f, 0, 0);
-            SendGsPacketAndWait(g_gifChannel, &f.value);
+            UsePacketBufferMemory(&packet, 0x40, &packet.value);
+            BeginDmaTag(&packet);
+            WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, 640.0f, 468.61017f, &packet);
+            BeginGifTag(&packet, 0, 1, 0xE);
+            AddGifRegisterWrite(&packet, 0x61, 0);
+            EndGifPacket(&packet);
+            AddDmaEndTag(&packet);
+            DetachPacketBuffer(&packet, 0, 0);
+            SendGsPacketAndWait(g_gifChannel, &packet.value);
             FlipDisplayFrame();
-        } while (i < n);
+        } while (i < steps);
     }
 }

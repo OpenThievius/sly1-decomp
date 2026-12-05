@@ -9,10 +9,10 @@ f32 SumTextWidth(PalTextReader* self)
 {
     f32 total = 0.0f;
     RewindTextReader(self);
-    s32 r;
-    while ((r = ReadTextCharAnyWidth(self)) != 0) {
-        Font* n = self->font;
-        total += n->vt->width((Font*)((u8*)n + n->vt->adj3), r);
+    s32 ch;
+    while ((ch = ReadTextCharAnyWidth(self)) != 0) {
+        Font* font = self->font;
+        total += font->vt->width((Font*)((u8*)font + font->vt->adj3), ch);
     }
     return total;
 }

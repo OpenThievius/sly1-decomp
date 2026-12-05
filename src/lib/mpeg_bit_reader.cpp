@@ -13,16 +13,16 @@
 #include "mpeg_bit_reader.h"
 
 // Sets the bit reader up over a ring buffer (DemultiplexPacks calls it).
-void InitBitReader(BitReader* self, u32 buf, u32 a, u32 b)
+void InitBitReader(BitReader* self, u32 data, u32 ringStart, u32 ringSize)
 {
-    self->origin = buf;
-    self->next = buf;
+    self->origin = data;
+    self->next = data;
     self->window = 0;
     self->loaded = 0;
     self->consumed = 0;
-    self->bufStart = a;
-    self->bufEnd = a + b;
-    self->bufSize = b;
+    self->bufStart = ringStart;
+    self->bufEnd = ringStart + ringSize;
+    self->bufSize = ringSize;
     AdvanceBits(self, 0);
 }
 

@@ -8,10 +8,10 @@ void SetScreenElementWideText(PalScreenElement* self, u16* s);
 s32 CompareWideStrings(u16* a, u16* b);
 u16* CopyWideString(u16* dst, u16* src);
 
-void SetElementTextCopiedAfterSlideOut(PalCopiedTextCaption* self, u16* a1)
+void SetElementTextCopiedAfterSlideOut(PalCopiedTextCaption* self, u16* text)
 {
     if (self->mode == 0) {
-        SetScreenElementWideText(self, a1);
+        SetScreenElementWideText(self, text);
         return;
     }
     if (self->mode < 0) {
@@ -21,13 +21,13 @@ void SetElementTextCopiedAfterSlideOut(PalCopiedTextCaption* self, u16* a1)
         return;
     }
     if (self->pending == 0) {
-        if (CompareWideStrings(self->text, a1) == 0) {
+        if (CompareWideStrings(self->text, text) == 0) {
             return;
         }
     }
     self->pending = 1;
-    if (a1 != 0) {
-        CopyWideString(self->pendingText, a1);
+    if (text != 0) {
+        CopyWideString(self->pendingText, text);
     } else {
         self->pendingText[0] = 0;
     }

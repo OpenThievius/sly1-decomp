@@ -6,9 +6,9 @@
 
 #include "common.h"
 
-s32 SendIopReset(char* text, void* q);
+s32 SendIopReset(char* text, void* option);
 s32 IsIopResetDone(void);
-s32 ResetIop(char* arg);
+s32 ResetIop(char* argument);
 void CreateLibrarySemaphores(void);
 s32* FindKernelWord(s32 value);
 s32 InstallKernelWordSearch(void);

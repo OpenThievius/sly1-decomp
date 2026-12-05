@@ -327,18 +327,18 @@ struct Vec4U;
 // and the text aligned in it.
 void DrawFramedText(SprintCaption* self)
 {
-    S32P tmp;
+    S32P color;
     LayoutBuilder out;
     S32P slot;
     u8 loc[0xB0];
 
     if (self->text[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
-        tmp = self->colorWord;
-        ((u8*)&tmp)[3] = (u8)((f32)((u8*)&tmp)[3] * self->blend);
+        color = self->colorWord;
+        ((u8*)&color)[3] = (u8)((f32)((u8*)&color)[3] * self->blend);
         f32 p = self->w;
         f32 q = self->h;
-        s32 held = tmp.v;
+        s32 held = color.v;
         out.Pos(self->shownX, self->shownY - D_0027240C * 66.40000915527344f);
         out.Size(p, q);
         slot.v = held;

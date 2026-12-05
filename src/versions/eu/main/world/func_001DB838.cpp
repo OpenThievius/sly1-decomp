@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL's reset of the game state when the flag is set.
-void ResetWorldSubsystems(s32 a0)
+void ResetWorldSubsystems(s32 world)
 {
-    if (a0 != 0) {
+    if (world != 0) {
         ActivateSwitchedColliderIndex(-1);
         g_switchedColliderCount = 0;
         g_player = 0;
@@ -18,15 +18,15 @@ void ResetWorldSubsystems(s32 a0)
         ShutDownScriptValuePools();
         ResetElementStack(&g_elementStack);
         ResetFrontMemory();
-        u8* c = (u8*)&g_coinCountCaption;
-        u8* e = (u8*)&g_timerElement;
+        u8* coinCaption = (u8*)&g_coinCountCaption;
+        u8* timer = (u8*)&g_timerElement;
         g_camera = 0;
         g_coloredTriangleSet = 0;
         g_stepScale = 1.0f;
-        ((PackedWord*)(c + 0x584))->v = 0;
-        ((PackedWord*)(e + 0x590))->v = 0;
+        ((PackedWord*)(coinCaption + 0x584))->v = 0;
+        ((PackedWord*)(timer + 0x590))->v = 0;
         g_controlBlockingElementCount = 0;
-        *(s32*)(c + 0x588) = 0;
-        *(s32*)(e + 0x59C) = 0;
+        *(s32*)(coinCaption + 0x588) = 0;
+        *(s32*)(timer + 0x59C) = 0;
     }
 }

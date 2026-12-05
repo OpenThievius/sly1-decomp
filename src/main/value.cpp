@@ -75,13 +75,13 @@ void DestroyScriptValueNode(ScriptValueNode* self)
 void CopyScriptValueRecord(ScriptValueRecord* src, ScriptValueRecord* dst, s32 first)
 {
     if (first == 0) {
-        first = src->w0;
+        first = src->scope;
     }
-    dst->w0 = first;
-    dst->w4 = src->w4;
-    dst->w8 = src->w8;
-    dst->wC = src->wC;
-    dst->w10 = src->w10;
+    dst->scope = first;
+    dst->params = src->params;
+    dst->paramCount = src->paramCount;
+    dst->takesRest = src->takesRest;
+    dst->body = src->body;
 }
 
 // Takes a record from the payload pool and clears its 0x14 bytes.
@@ -408,11 +408,11 @@ ScriptValue* ConvertScriptValueToInt(ScriptValue* out, const ScriptValue* in)
     if (in->tag == 0x14) {
         CopyConstructScriptValue(out, in);
     } else {
-        ScriptValue tmp;
-        InitScriptValue(&tmp);
-        SetScriptValueInt(&tmp, (s32)in->f);
-        CopyConstructScriptValue(out, &tmp);
-        DestroyScriptValue(&tmp, 2);
+        ScriptValue converted;
+        InitScriptValue(&converted);
+        SetScriptValueInt(&converted, (s32)in->f);
+        CopyConstructScriptValue(out, &converted);
+        DestroyScriptValue(&converted, 2);
     }
     return out;
 }
@@ -424,11 +424,11 @@ ScriptValue* ConvertScriptValueToFloat(ScriptValue* out, const ScriptValue* in)
     if (in->tag == 0x15) {
         CopyConstructScriptValue(out, in);
     } else {
-        ScriptValue tmp;
-        InitScriptValue(&tmp);
-        SetScriptValueFloat(&tmp, (f32)in->i);
-        CopyConstructScriptValue(out, &tmp);
-        DestroyScriptValue(&tmp, 2);
+        ScriptValue converted;
+        InitScriptValue(&converted);
+        SetScriptValueFloat(&converted, (f32)in->i);
+        CopyConstructScriptValue(out, &converted);
+        DestroyScriptValue(&converted, 2);
     }
     return out;
 }
@@ -564,16 +564,16 @@ ScriptValueNode* ReadScriptValueChain(BufferedStream* rd)
 // value with tag 0x22 in out.
 ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
-    ScriptValue tmp;
-    InitScriptValue(&tmp);
+    ScriptValue result;
+    InitScriptValue(&result);
     KeyedScriptValue* node = NewKeyedValue();
     node->key = key;
     (void)AssignScriptValue(&node->value, value);
     node->next = list->head;
     list->head = node;
-    SetScriptValueTag(&tmp, 0x22);
-    CopyConstructScriptValue(out, &tmp);
-    DestroyScriptValue(&tmp, 2);
+    SetScriptValueTag(&result, 0x22);
+    CopyConstructScriptValue(out, &result);
+    DestroyScriptValue(&result, 2);
     return out;
 }
 
@@ -581,23 +581,23 @@ ScriptValue* AddKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key
 // a value with tag 0x22 in out.
 ScriptValue* UpdateKeyedValue(ScriptValue* out, KeyedScriptValueList* list, s32 key, const ScriptValue* value)
 {
-    ScriptValue tmp;
+    ScriptValue result;
     KeyedScriptValue* node = list->head;
     while (node != 0) {
         if (node->key == key) {
-            InitScriptValue(&tmp);
+            InitScriptValue(&result);
             (void)AssignScriptValue(&node->value, value);
-            SetScriptValueTag(&tmp, 0x22);
-            CopyConstructScriptValue(out, &tmp);
-            DestroyScriptValue(&tmp, 2);
+            SetScriptValueTag(&result, 0x22);
+            CopyConstructScriptValue(out, &result);
+            DestroyScriptValue(&result, 2);
             goto done;
         }
         node = node->next;
     }
-    InitScriptValue(&tmp);
-    SetScriptValueTag(&tmp, 0x22);
-    CopyConstructScriptValue(out, &tmp);
-    DestroyScriptValue(&tmp, 2);
+    InitScriptValue(&result);
+    SetScriptValueTag(&result, 0x22);
+    CopyConstructScriptValue(out, &result);
+    DestroyScriptValue(&result, 2);
 done:
     return out;
 }

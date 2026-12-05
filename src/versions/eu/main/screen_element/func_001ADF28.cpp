@@ -9,7 +9,7 @@ extern f32 D_eu_0027DBC0;
 extern s32 D_eu_00263EEC;
 // Read as an aggregate's first word (its neighbours at 0x26ABE4 and 0x26ABEC are written through a base), so the
 // load waits behind the stores to self, as retail's does.
-extern PromptFlagSource* D_eu_0026ABE8[];
+extern ResumePromptSource* D_eu_0026ABE8[];
 void SetupScreenElementText(PalScreenElement* self);
 void RebuildPromptWideText(PalPromptElement* self);
 
@@ -24,14 +24,14 @@ void InitPromptElement(PalPromptElement* self)
         self->frame = &g_promptStyle;
         self->frame->font = GetFontById(2);
     }
-    self->flagA = D_eu_00263EEC == 3;
-    self->flagB = 0;
+    self->controllerConnected = D_eu_00263EEC == 3;
+    self->offersResume = 0;
     s32 flag = 0;
     if (D_eu_0026ABE8[0] != 0) {
-        if (D_eu_0026ABE8[0]->f0C != 0.0f) {
+        if (D_eu_0026ABE8[0]->offersResume != 0.0f) {
             flag = 1;
         }
     }
-    self->flagB = flag;
+    self->offersResume = flag;
     RebuildPromptWideText(self);
 }

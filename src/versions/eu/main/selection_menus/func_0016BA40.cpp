@@ -10,22 +10,22 @@ void InitMovieSelector(PalMovieSelector* self)
         self->frame = &g_movieSelectorFrame;
         self->frame->font = GetFontById(2);
     }
-    Font* a1 = self->font;
-    f32 f20 = 60.0f;
-    f32 f21 = 90.0f;
-    const FontVt* vt = a1->vt;
+    Font* font = self->font;
+    f32 height = 60.0f;
+    f32 width = 90.0f;
+    const FontVt* vt = font->vt;
     // the class's this-adjustment from its vtable, not a field
-    Font* n = vt->clone((Font*)((u8*)a1 + vt->adj1), 1.0f, 1.0f);
+    Font* n = vt->clone((Font*)((u8*)font + vt->adj1), 1.0f, 1.0f);
     self->font = n;
     self->color = 0xDF7F7F7F;
-    f20 = (f32)n->height * n->sy + f20;
-    Font* s0 = GetFontById(4);
-    PushFontScale(s0, 1.3f, 1.3f);
-    const FontVt* v = s0->vt;
+    height = (f32)n->height * n->sy + height;
+    Font* cellFont = GetFontById(4);
+    PushFontScale(cellFont, 1.3f, 1.3f);
+    const FontVt* v = cellFont->vt;
     // the class's this-adjustment from its vtable, not a field
-    f32 r = v->width((Font*)((u8*)s0 + v->adj3), 0x5F);
-    f21 = r * 4.0f + f21;
-    f20 = f20 + (f32)s0->height * s0->sy * 4.0f;
-    PopFontScale(s0);
-    SetScreenElementSize((ScreenElement*)self, f21, f20);
+    f32 r = v->width((Font*)((u8*)cellFont + v->adj3), 0x5F);
+    width = r * 4.0f + width;
+    height = height + (f32)cellFont->height * cellFont->sy * 4.0f;
+    PopFontScale(cellFont);
+    SetScreenElementSize((ScreenElement*)self, width, height);
 }

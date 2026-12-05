@@ -4,16 +4,16 @@ struct WidePackedCommandArgs { s32 w0; s32 w1; s32 w2; s32 w3; s32 w4; s32 w5; s
 
 s32 SendIopCommandAndWait(s32 id, s32 size, void* data);
 
-s32 StartStreamedVoice(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9)
+s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 word2High, s32 word3High, s32 word4, s32 word5, s32 word6, s32 word7)
 {
     WidePackedCommandArgs buf;
-    buf.w0 = a0;
-    buf.w1 = a1;
-    buf.w2 = (a4 << 16) | (a2 & 0xFFFF);
-    buf.w3 = (a5 << 16) | (a3 & 0xFFFF);
-    buf.w4 = a6;
-    buf.w5 = a7;
-    buf.w6 = a8;
-    buf.w7 = a9;
+    buf.w0 = location;
+    buf.w1 = word1;
+    buf.w2 = (word2High << 16) | (word2Low & 0xFFFF);
+    buf.w3 = (word3High << 16) | (word3Low & 0xFFFF);
+    buf.w4 = word4;
+    buf.w5 = word5;
+    buf.w6 = word6;
+    buf.w7 = word7;
     return SendIopCommandAndWait(0x2C, 0x20, &buf);
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // Class 0x49 (descriptor g_contactlessColliderClass, 0x570 bytes), a collider that takes no contacts: its only
-// own method, slot 0 (InitContactlessCollider), sets bit 43 of Collider's flags538, the flag
+// own method, slot 0 (InitContactlessCollider), sets bit 43 of Collider's colliderFlags, the flag
 // SetColliderContactsDropped sets, which span collection, part contacts and notifier targeting
 // skip; class 0x37 and the player's body parts set it the same way. It adds nothing of its own
 // that the matched code reads. Written for this project from what retail's code does

@@ -20,7 +20,7 @@ typedef struct Packed {
 #define IS_ZERO(p) (((p)->kind ^ 2) == 0)
 #define IS_INF(p) (((p)->kind ^ 4) == 0)
 
-u64 PackDoubleFromParts(s32 a0, s32 a1, s32 a2, u64 a3);
+u64 PackDoubleFromParts(s32 kind, s32 sign, s32 exponent, u64 fraction);
 
 /* Packs a float taken apart (kind, sign, exponent, fraction) back into its 32 bits. */
 f32 PackFloat(Packed* p)
@@ -148,14 +148,14 @@ u32 ConvertFloatToU32(f32 value)
 
 /* Packs a float from a kind, sign, exponent and fraction passed as loose arguments (the double to
  * float conversion calls it). */
-f32 PackFloatFromParts(s32 a0, s32 a1, s32 a2, s32 a3)
+f32 PackFloatFromParts(s32 kind, s32 sign, s32 exponent, s32 fraction)
 {
     Packed args;
 
-    args.kind = a0;
-    args.sign = a1;
-    args.exp = a2;
-    args.mant = a3;
+    args.kind = kind;
+    args.sign = sign;
+    args.exp = exponent;
+    args.mant = fraction;
     return PackFloat(&args);
 }
 

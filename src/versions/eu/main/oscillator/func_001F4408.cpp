@@ -6,7 +6,7 @@ void BeginLevelExit(s32 flag, s32 fadeStyle)
     GameProgress* ctx = g_saveData;
     LevelRecord* hub;
     ObjectSubGroup* v;
-    LevelFadeEntry* k;
+    IdentityKey* levelKey;
     FadeRequest args;
     if (ctx->episodeIndex == 5) {
         goto lm1;
@@ -22,8 +22,8 @@ lm1:
     StartLevelFade((IdentityKey*)(g_hideoutLevelKey + 0x80 + D_eu_00263710 * 32), -1, fadeStyle);
     return;
 l4470:
-    k = (LevelFadeEntry*)LookupLevelInfo((ctx->episodeIndex << 8) | 1);
-    StartLevelFade((IdentityKey*)k, 0x1BD, fadeStyle);
+    levelKey = (IdentityKey*)LookupLevelInfo((ctx->episodeIndex << 8) | 1);
+    StartLevelFade(levelKey, 0x1BD, fadeStyle);
     return;
 l4490:
     v = (ObjectSubGroup*)FindActiveObjectSubGroup();

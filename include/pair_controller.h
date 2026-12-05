@@ -54,55 +54,55 @@ struct TuningBlends {
 // 0x5F: InitPairController sets it up (the lists, the ids, the tuning values and two copies of the
 // pose table); BlendPairControllerPose blends the pose at 0x3E0 with the one at 0x4A0 into 0x560.
 struct PairController : PlacedObject {
-    s32 id2D0;  // 0x2D0: -1 for none
-    s32 id2D4;  // 0x2D4
-    s32 id2D8;  // 0x2D8
-    s32 id2DC;  // 0x2DC
+    s32 firstTemplateId;  // 0x2D0: -1 for none
+    s32 secondTemplateId;  // 0x2D4
+    s32 watchedObjectId;  // 0x2D8
+    s32 targetId;  // 0x2DC
     s32 idCount;  // 0x2E0
     s32 ids[1];  // 0x2E4
     u8 pad2E8[0x330 - 0x2E8];
     Vec4 spawnCentre; // 0x330: the centre new objects start around
     union {
-        s32 mode340;  // 0x340
+        s32 innerRadiusBits;  // 0x340
         // 0x340: the radius of the circle around spawnCentre: a new object starts beyond it (plus
         // its own radius at 0x3D0), and SteerPairedObjectWithinArea turns a paired object's path
         // that crosses it to 1.5 radii out
         f32 innerRadius;  // 0x340
     };
-    f32 tune344;  // 0x344
-    f32 tune348;  // 0x348
-    f32 tune34C;  // 0x34C
-    f32 tune350;  // 0x350
+    f32 spawnRadius;  // 0x344
+    f32 offsetRadius;  // 0x348
+    f32 yScale;  // 0x34C
+    f32 spawnHeight;  // 0x350
     void* watchedObject; // 0x354
     ObjectCreator* target;  // 0x358
     union {
-        PairedObject* head35C;
-        u8 list35C[0x368 - 0x35C];  // lists (SetListLinkOffset sets their element size)
+        PairedObject* pairedFirstsHead;
+        u8 pairedFirsts[0x368 - 0x35C];  // lists (SetListLinkOffset sets their element size)
     };
     union {
-        PairedObject* head368;
-        u8 list368[0x374 - 0x368];
+        PairedObject* waitingFirstsHead;
+        u8 waitingFirsts[0x374 - 0x368];
     };
-    u8 list374[0x380 - 0x374];
-    s32 count380;  // 0x380: paired objects out; at limit624 a removal schedules the next start (f62C to f630 later, at f634)
+    u8 spareFirsts[0x380 - 0x374];
+    s32 outCount;  // 0x380: paired objects out; at outLimit a removal schedules the next start (f62C to f630 later, at f634)
     union {
-        PairedObject* head384;
-        u8 list384[0x390 - 0x384];
+        PairedObject* activeSecondsHead;
+        u8 activeSeconds[0x390 - 0x384];
     };
-    u8 list390[0x39C - 0x390];
-    s32 count39C;  // 0x39C: attachments out; at f628 a removal schedules the next (f638 to f63C later, at f640)
+    u8 spareSeconds[0x39C - 0x390];
+    s32 attachCount;  // 0x39C: attachments out; at f628 a removal schedules the next (f638 to f63C later, at f640)
     union {
-        SoundStateObject* head3A0;
-        u8 list3A0[0x3AC - 0x3A0];
+        SoundStateObject* freeAttachmentsHead;
+        u8 freeAttachments[0x3AC - 0x3A0];
     };
-    u8 list3AC[0x3B8 - 0x3AC];
-    s32 limit3B8;  // 0x3B8: 0x28 after setup
-    s32 count3BC;  // 0x3BC
+    u8 usedAttachments[0x3B8 - 0x3AC];
+    s32 spawnLimit;  // 0x3B8: 0x28 after setup
+    s32 spawnedCount;  // 0x3BC
     s32 transitionCount; // 0x3C0
     s32 finishedCount; // 0x3C4
     u8 pad3C8[0x3D0 - 0x3C8];
     union {
-        AlignedQuad q3D0;  // 0x3D0: set from g_unitXQuad
+        AlignedQuad kinQuad;  // 0x3D0: set from g_unitXQuad
         BlendMotion kin;  // 0x3D0: the blend's weight, speed and acceleration
     };
     f32 poseA[48];  // 0x3E0
@@ -112,7 +112,7 @@ struct PairController : PlacedObject {
         TuningBlends blend;  // 0x560: the same bytes, read as the tuning blends
     };
     s32 poseIndex;  // 0x620
-    s32 limit624;  // 0x624: the most paired objects out at once
+    s32 outLimit;  // 0x624: the most paired objects out at once
     s32 attachLimit; // 0x628
     f32 startDelayMin; // 0x62C: the shortest wait before the next start
     f32 startDelayMax; // 0x630: the longest
@@ -122,7 +122,7 @@ struct PairController : PlacedObject {
     f32 nextAttachTime; // 0x640
     f32 blendedSpeed; // 0x644: the speed blended from the two blend values
     f32 blendedTurn; // 0x648: the turn rate blended from the two blend values
-    s32 id64C;  // 0x64C: -1 for none; the state BlendPairControllerPose compares
+    s32 entryVariant;  // 0x64C: -1 for none; the state BlendPairControllerPose compares
     s32 state;  // 0x650: -1 for none; the state machine's state
     f32 stateStartTime; // 0x654
     // 0x658: the step sequence state 1, 3 or 5 shows in the typed-text caption box (found by id

@@ -152,7 +152,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         self->pitchSpeed = ApproachValueWithRamp(self->pitchSpeed, zero, dt, (RampProfile*)g_cameraTurnSpeedDecayRamp, 0);
         self->yawSpeed = ClampToMagnitude(self->yawSpeed + yaw * dt, limit * 0.9f);
         self->pitchSpeed = ClampToMagnitude(self->pitchSpeed + pitch * dt, limit * 0.8f);
-        self->g08 = WrapAngle(self->g08 + self->yawSpeed * dt);
+        self->yaw = WrapAngle(self->yaw + self->yawSpeed * dt);
         self->pitch = ClampFloat(self->pitch + self->pitchSpeed * dt, g_cameraPitchMin, g_cameraPitchMax);
         eye = GetTargetCameraControllerEyePoint(self);
         f32 since = (g_gameClock.time - cam->controllerSwitchTime) * 2.0f;
@@ -184,11 +184,11 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
             Vec4 world;
             Vec4 push;
             const u128* rows = (const u128*)cam->rotation;
-            Vu0::Vec r0, r1, r2;
-            r0.q = rows[0];
-            r1.q = rows[1];
-            r2.q = rows[2];
-            Vu0::Q(ahead) = Vu0::Add(Vu0::Vec::Of(pt), Vu0::RotateRowsTied(r0, r1, r2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
+            Vu0::Vec row0, row1, row2;
+            row0.q = rows[0];
+            row1.q = rows[1];
+            row2.q = rows[2];
+            Vu0::Q(ahead) = Vu0::Add(Vu0::Vec::Of(pt), Vu0::RotateRowsTied(row0, row1, row2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
             ProjectPointToCamera(g_camera, &ahead, (f32*)&screen);
             push.x = pad->stickX;
             if (g_saveData->optionFlags & 0x400) {
@@ -211,7 +211,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         blend = 0.0f;
         f32 dy = ClampToRange((ValueRange*)(coll + 0x658), WrapAngle(yaw - *(f32*)(coll + 0x648)));
         f32 dp = ClampToRange((ValueRange*)(coll + 0x650), WrapAngle(pitch - *(f32*)(coll + 0x64C)));
-        self->g08 = WrapAngle(*(f32*)(coll + 0x648) + dy);
+        self->yaw = WrapAngle(*(f32*)(coll + 0x648) + dy);
         self->pitch = WrapAngle(*(f32*)(coll + 0x64C) + dp);
         eye = GetTargetCameraControllerEyePoint(self);
         break;
@@ -221,7 +221,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraPlacement*
         if (obj != 0) {
             Vec4 n;
             Vu0::Q(n) = Normalized(Vu0::Sub(Vu0::Vec::Of(*(Vec4*)(obj + 0x140)), Vu0::Vec::Of(target))).q;
-            self->g08 = ArctangentOfRatio(n.y, n.x);
+            self->yaw = ArctangentOfRatio(n.y, n.x);
             Vu0::Q(eye) = Vu0::Add(Vu0::Vec::Of(target), Vu0::MulX(Vu0::Vec::Of(n), Vu0::Vec::Scalar(-Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(g_cameraEyeOffsetSubState22)))))).q;
         } else {
             eye = GetTargetCameraControllerEyePoint(self);

@@ -87,8 +87,8 @@ struct __attribute__((aligned(16))) ColorRecord {
         struct {
             s32 preset;     // 0x00: the preset's index, -1 when none (SetColorPreset)
             u8 pad04[0x10 - 0x04];
-            Vec4 c10;      // 0x10: a colour (SetColorRecordFirstColor)
-            Vec4 c20;      // 0x20: a second one (SetColorRecordSecondColor)
+            Vec4 firstColor;      // 0x10: a colour (SetColorRecordFirstColor)
+            Vec4 secondColor;      // 0x20: a second one (SetColorRecordSecondColor)
             f32 factor;     // 0x30: 2.0 in the presets (SetColorRecordFactor)
         };
     };
@@ -146,14 +146,14 @@ struct PlacedObject : BaseObject {
     f32 fadeDistanceNear;   // 0x84: FLT_MAX at set-up
     s32 visibilityMask;     // 0x88: 0x0FFFFFFF at set-up
     void* f8C;              // 0x8C: no reader that is a placed object (config/unnamed.tsv)
-    s32 save90;             // 0x90: Collider::mode450 kept by SetColliderForcedState
-    s32 save94;             // 0x94: Collider::mode470 kept by SetColliderForcedState
+    s32 savedLinearAnchorMode;             // 0x90: Collider::linearAnchorMode kept by SetColliderForcedState
+    s32 savedAngularAnchorMode;             // 0x94: Collider::angularAnchorMode kept by SetColliderForcedState
     s32 f98[1];             // 0x98
     u8 pad9C[0xA0 - 0x9C];
     Vec4 frozenVelocity;   // 0xA0: velocity kept while frozen (SetPlacedObjectFrozen, slot 20), given back to
                             // slot 32 when unfrozen
     Vec4 frozenAngularVelocity; // 0xB0: angularVelocity kept while frozen, given back to slot 33
-    u64 savedC0;            // 0xC0: bits 0, 1: Collider::flags538 bits 54, 55 kept by SetColliderForcedState
+    u64 savedAnchorFlags;            // 0xC0: bits 0, 1: Collider::colliderFlags bits 54, 55 kept by SetColliderForcedState
     u8 padC8[0xD0 - 0xC8];
     Mat3 rot;              // 0xD0: the placement matrix (the common block), in the parent's frame
     Vec4 pos;              // 0x100: the position (the common block; slot 29), in the parent's frame
@@ -228,7 +228,7 @@ struct PlacedObject : BaseObject {
                             // the script builtin SetScriptObjectEventTimer sets it
     };
     AnimationStart* animationStart; // 0x2A0
-    f32 f2A4;               // 0x2A4: a radius (MoveEffectsAndBounds sets it with radius3CC, radius3D0 and boundRadius)
+    f32 f2A4;               // 0x2A4: a radius (MoveEffectsAndBounds sets it with sphereRadius, outerRadius and boundRadius)
     f32 boundRadius;        // 0x2A8: the radius for culling and ranges
     SoundRecord* soundRecord;   // 0x2AC: a 0x24-byte record
     u8 eventFlagsByAttack[5]; // 0x2B0: the ObjectEventFlag bits an event of each kind of attack gets here, by AttackEventSlot (DeliverObjectEvent)
@@ -243,9 +243,9 @@ struct PlacedObject : BaseObject {
             u8 surfaceKind; // 0x2C8: the kind of surface a contact with it reports (SetColliderSurfaceKind;
                             // collider_contact.cpp reads it signed)
             s8 defaultPositionMode; // 0x2C9: -1 at set-up; SetDefaultPositionMode; given to a new position
-                            // attachment's mode0 when not -1
+                            // attachment's positionMode when not -1
             s8 defaultOrientationMode; // 0x2CA: -1 at set-up; SetDefaultOrientationMode; given to a new
-                            // orientation attachment's mode1 when not -1
+                            // orientation attachment's rotationMode when not -1
             u32 visibilityMaskMode : 2; // the first of the common block's three culling modes; set-up: 1 with a
                             // parent, 2 without; at 2 ComputePlacedObjectWorldFrame asks the world's value
                             // list for visibilityMask (an int field: it reads it as ld, then dsll 8, dsra32
@@ -265,7 +265,7 @@ struct PlacedObject : BaseObject {
         };
         struct {
             u64 : 35;
-            u64 onSet : 1;  // bit 35: Collider::flags538 bit 60, copied when it changes (UpdateAttachedSet)
+            u64 onSet : 1;  // bit 35: Collider::colliderFlags bit 60, copied when it changes (UpdateAttachedSet)
         };
         struct {
             u32 flagsLo;    // 0x2C8

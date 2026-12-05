@@ -63,11 +63,11 @@ struct PlayingSound;
 struct AnimCursor;
 
 // Initialiser of the timed object: a collider that does not repeat, with no state yet (-1).
-void InitTimedObject(TimedObject* a0)
+void InitTimedObject(TimedObject* self)
 {
-    InitCollider(a0);
-    a0->repeating = 0;
-    a0->state = -1;
+    InitCollider(self);
+    self->repeating = 0;
+    self->state = -1;
 }
 
 void SetTimedObjectTarget(TimedObject* self, void* value)
@@ -101,13 +101,13 @@ s32 IsObjectInAcceptLists(TimedObject* self, void* value)
     if (IsObjectExcluded(self, value) != 0) {
         return 0;
     }
-    for (s32 i = 0; i < self->ids564.count; i++) {
-        if (MatchesObjectId((BaseObject*)value, self->ids564.items[i]) != 0) {
+    for (s32 i = 0; i < self->acceptedObjectIds.count; i++) {
+        if (MatchesObjectId((BaseObject*)value, self->acceptedObjectIds.items[i]) != 0) {
             return 1;
         }
     }
-    for (s32 i = 0; i < self->ids58C.count; i++) {
-        if (IsObjectOfKind((BaseObject*)value, self->ids58C.items[i]) != 0) {
+    for (s32 i = 0; i < self->acceptedClassIds.count; i++) {
+        if (IsObjectOfKind((BaseObject*)value, self->acceptedClassIds.items[i]) != 0) {
             return 1;
         }
     }
@@ -117,25 +117,25 @@ s32 IsObjectInAcceptLists(TimedObject* self, void* value)
 // Whether key matches one of the timed object's excluded ids or excluded classes.
 s32 IsObjectExcluded(TimedObject* self, void* key)
 {
-    for (s32 i = 0; i < self->ids578.count; i++) {
-        if (MatchesObjectId((BaseObject*)key, self->ids578.items[i]) != 0) {
+    for (s32 i = 0; i < self->excludedObjectIds.count; i++) {
+        if (MatchesObjectId((BaseObject*)key, self->excludedObjectIds.items[i]) != 0) {
             return 1;
         }
     }
-    for (s32 i = 0; i < self->ids5A0.count; i++) {
-        if (IsObjectOfKind((BaseObject*)key, self->ids5A0.items[i]) != 0) {
+    for (s32 i = 0; i < self->excludedClassIds.count; i++) {
+        if (IsObjectOfKind((BaseObject*)key, self->excludedClassIds.items[i]) != 0) {
             return 1;
         }
     }
     return 0;
 }
 
-// Whether p is the only thing the timed object accepts: exactly one accepted id, no accepted
-// classes, no accept-all, and p matches it.
-s32 IsSoleAcceptedObject(TimedObject* o, void* p)
+// Whether object is the only thing the timed object accepts: exactly one accepted id, no accepted
+// classes, no accept-all, and object matches it.
+s32 IsSoleAcceptedObject(TimedObject* self, void* object)
 {
-    if (p == 0) return 0;
-    if (o->acceptsAll == 0 && o->ids564.count == 1 && o->ids58C.count == 0 && MatchesObjectId((BaseObject*)p, o->ids564.items[0]) != 0) return 1;
+    if (object == 0) return 0;
+    if (self->acceptsAll == 0 && self->acceptedObjectIds.count == 1 && self->acceptedClassIds.count == 0 && MatchesObjectId((BaseObject*)object, self->acceptedObjectIds.items[0]) != 0) return 1;
     return 0;
 }
 
@@ -173,40 +173,40 @@ void UpdateTimedObject(TimedObject* self, f32 dt)
 // Adds an id to the list of four accepted object ids (ignored when full).
 void AddTimedObjectAcceptedObjectId(TimedObject* self, s32 value)
 {
-    u32 n = self->ids564.count;
+    u32 n = self->acceptedObjectIds.count;
     if (n < 4) {
-        self->ids564.items[n] = value;
-        self->ids564.count = n + 1;
+        self->acceptedObjectIds.items[n] = value;
+        self->acceptedObjectIds.count = n + 1;
     }
 }
 
 // Adds an id to the list of four excluded object ids (ignored when full).
 void AddTimedObjectExcludedObjectId(TimedObject* self, s32 item)
 {
-    s32 n = self->ids578.count;
+    s32 n = self->excludedObjectIds.count;
     if ((u32)n < 4) {
-        self->ids578.items[n] = item;
-        self->ids578.count = n + 1;
+        self->excludedObjectIds.items[n] = item;
+        self->excludedObjectIds.count = n + 1;
     }
 }
 
 // Adds a class to the list of four accepted classes (ignored when full).
 void AddTimedObjectAcceptedClassId(TimedObject* self, s32 item)
 {
-    s32 n = self->ids58C.count;
+    s32 n = self->acceptedClassIds.count;
     if ((u32)n < 4) {
-        self->ids58C.items[n] = item;
-        self->ids58C.count = n + 1;
+        self->acceptedClassIds.items[n] = item;
+        self->acceptedClassIds.count = n + 1;
     }
 }
 
 // Adds a class to the list of four excluded classes (ignored when full).
-void AddTimedObjectExcludedClassId(TimedObject* q, u32 value)
+void AddTimedObjectExcludedClassId(TimedObject* self, u32 value)
 {
-    u32 n = q->ids5A0.count;
+    u32 n = self->excludedClassIds.count;
     if (n < 4) {
-        q->ids5A0.items[n] = value;
-        q->ids5A0.count = n + 1;
+        self->excludedClassIds.items[n] = value;
+        self->excludedClassIds.count = n + 1;
     }
 }
 
@@ -447,17 +447,17 @@ void UpdateTimedGroup(TimedGroup* self, f32 amount)
 
 // Freezes or unfreezes a timed group's collider and keeps it on the world's list of staggered
 // groups (off the list while frozen); the stagger is recomputed next time.
-void SetStaggeredColliderFrozen(TimedGroup* self, s32 p)
+void SetStaggeredColliderFrozen(TimedGroup* self, s32 frozen)
 {
-    SetColliderFrozen(self, p);
-    if (p != 0) {
-        if (self->flagAF8 != 0) {
+    SetColliderFrozen(self, frozen);
+    if (frozen != 0) {
+        if (self->inList != 0) {
             RemoveFromList(&self->world->timedGroups, self);
-            self->flagAF8 = 0;
+            self->inList = 0;
         }
     } else {
         AppendToList(&self->world->timedGroups, self);
-        self->flagAF8 = 1;
+        self->inList = 1;
     }
     g_groupStaggerDirty = 1;
 }
@@ -474,34 +474,34 @@ struct DrawPoints {
 // records the drawn length in fallScale for the states that use it. The beam object comes from one
 // of two fields by state, or the world's default.
 
-void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
+void DrawTimedGroup(TimedGroup* self, void* camera, void* transform)
 {
-    DrawCollider(self, a1, a2);
+    DrawCollider(self, camera, transform);
     s32 st = self->state;
     if (st == 8 || st < 0) return;
-    PlacedObject* fp;
+    PlacedObject* beamObject;
     if (st < 4) {
-        fp = self->firstBeamObject;
+        beamObject = self->firstBeamObject;
     } else if (st < 8) {
-        fp = self->secondBeamObject;
+        beamObject = self->secondBeamObject;
     } else {
         return;
     }
-    if (fp == 0) {
-        fp = (PlacedObject*)self->world->keyedObjects[11];
-        if (fp == 0) return;
+    if (beamObject == 0) {
+        beamObject = (PlacedObject*)self->world->keyedObjects[11];
+        if (beamObject == 0) return;
     }
     s32 i = 0;
     PushBackMemoryMark();
     Vec4* buf = (Vec4*)AllocateBackMemory(self->widestCurveCount << 4);
     while (i < self->groupCount) {
-        TimedGroupChild* g = &self->groups[i];
+        TimedGroupChild* group = &self->groups[i];
         f32 acc = 0.0f;
-        DrawPoints* src = (DrawPoints*)((GroupCurveObject*)g->child)->curve;
+        DrawPoints* src = (DrawPoints*)((GroupCurveObject*)group->child)->curve;
         s32 n = src->count;
-        f32 total = ComputeTimedGroupRamp(self, g);
-        if (g->fC != 0) {
-            s32 lim = g->hitSegment + 2;
+        f32 total = ComputeTimedGroupRamp(self, group);
+        if (group->fC != 0) {
+            s32 lim = group->hitSegment + 2;
             if (lim < n) n = lim;
         }
         s32 next = i + 1;
@@ -509,8 +509,8 @@ void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
         for (k = 0; k < n; k++) {
             TransformPointBetweenFrames(self, 0, &src->points[k], &buf[k]);
         }
-        if (g->fC != 0) {
-            buf[g->hitSegment + 1] = g->hitPoint;
+        if (group->fC != 0) {
+            buf[group->hitSegment + 1] = group->hitPoint;
         }
         for (k = 0; k < n - 1; k++) {
             u128 d = Vu0::Sub(Vu0::Q(buf[k]), Vu0::Q(buf[k + 1]));
@@ -524,7 +524,7 @@ void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
                 u128 p1 = Vu0::Q(buf[k + 1]);
                 Vu0::Q(buf[k + 1]) = Vu0::MulXSum(p0, ws, p1, wt);
             }
-            DrawBeamBetweenPoints(fp, (PlacedObject*)a1, &buf[k], &buf[k + 1], 1.0f, a2 != 0 ? ((ScaledTransform*)a2)->outerFade : 1.0f);
+            DrawBeamBetweenPoints(beamObject, (PlacedObject*)camera, &buf[k], &buf[k + 1], 1.0f, transform != 0 ? ((ScaledTransform*)transform)->outerFade : 1.0f);
             acc += len;
             if (total < acc) break;
         }
@@ -535,7 +535,7 @@ void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
         case 4:
         case 5:
         case 6:
-            g->fallScale = acc;
+            group->fallScale = acc;
             break;
         }
         i = next;
@@ -546,19 +546,19 @@ void DrawTimedGroup(TimedGroup* self, void* a1, void* a2)
 // Whether a collider may be taken by a timed group: not one with bit 43 set, the group's own
 // root or an excluded object, and not the player while it is in state 6 and target mode 3 with
 // certain save world bits set (0x12000); the last test is the collider's own flag being clear.
-s32 IsTimedGroupCandidate(TimedObject* a0, Collider* a1)
+s32 IsTimedGroupCandidate(TimedObject* self, Collider* collider)
 {
     u64 m = 0x8000;
     m <<= 28;
-    if ((a1->flags538 & m) != 0 || a1->root == a0->root || IsObjectExcluded(a0, a1) != 0) {
+    if ((collider->colliderFlags & m) != 0 || collider->root == self->root || IsObjectExcluded(self, collider) != 0) {
         return 0;
     }
-    if ((void*)a1 == (void*)g_player && ((Player*)a1)->state == PLAYER_STATE_CONTEXT && ((Player*)a1)->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
+    if ((void*)collider == (void*)g_player && ((Player*)collider)->state == PLAYER_STATE_CONTEXT && ((Player*)collider)->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE) {
         if ((GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) != 0) {
             return 0;
         }
     }
-    s64 t = (s64)a1->flagsHi;
+    s64 t = (s64)collider->flagsHi;
     return ((s32)t ^ 1) & 1;
 }
 
@@ -665,7 +665,7 @@ void ChooseTimedGroupState(TimedGroup* self, s32* state)
             Collider* h;
             u64 m = 0x8000;
             m <<= 41;
-            if (active && (h = g->hit) != 0 && ((h->flags538 & m) != 0 || e->value == 0)) {
+            if (active && (h = g->hit) != 0 && ((h->colliderFlags & m) != 0 || e->value == 0)) {
                 Quad16* rec = (Quad16*)GetOwnSpawnRecord((EffectSpawner*)e->obj, 1);
                 rec[6] = span.q[2];
                 TransformPointBetweenFrames(0, self, (Vec4*)&span.q[0], &p0);
@@ -753,27 +753,27 @@ void EnterTimedGroupState(TimedGroup* self, s32 s)
 // (or fallScale in the ending states 3 and 7) times a fraction by state: rising with time over
 // beginDuration in states 0 and 4, the group's fade in 1, 2, 5 and 6, falling over the end duration
 // in 3 and 7, and 0 in 8.
-f32 ComputeTimedGroupRamp(TimedGroup* o, TimedGroupChild* c)
+f32 ComputeTimedGroupRamp(TimedGroup* self, TimedGroupChild* child)
 {
-    f32 s = c->riseScale;
-    f32 r;
+    f32 scale = child->riseScale;
+    f32 fraction;
     f32 m;
     f32 t;
-    switch (o->state) {
+    switch (self->state) {
     case 0:
     case 4: {
-        f32 t0 = o->beginDuration;
+        f32 t0 = self->beginDuration;
         if (t0 == 0.0f) {
-            r = o->fade;
+            fraction = self->fade;
         } else {
-            f32 q = (g_gameClock.time - o->stateStartTime) / t0;
-            m = o->fade;
+            f32 q = (g_gameClock.time - self->stateStartTime) / t0;
+            m = self->fade;
             if (q < 0.0f)
-                r = 0.0f;
+                fraction = 0.0f;
             else if (m < q)
-                r = m;
+                fraction = m;
             else
-                r = q;
+                fraction = q;
         }
         break;
     }
@@ -781,28 +781,28 @@ f32 ComputeTimedGroupRamp(TimedGroup* o, TimedGroupChild* c)
     case 2:
     case 5:
     case 6:
-        r = o->fade;
+        fraction = self->fade;
         break;
     case 3:
     case 7:
-        t = o->repeating == 0 ? o->endDuration : o->repeatEndDuration;
+        t = self->repeating == 0 ? self->endDuration : self->repeatEndDuration;
         if (t == 0.0f) {
-            r = 0.0f;
+            fraction = 0.0f;
         } else {
-            f32 m = o->fade;
-            r = 1.0f - (g_gameClock.time - o->stateStartTime) / t;
-            if (r < 0.0f)
-                r = 0.0f;
-            else if (m < r)
-                r = m;
+            f32 m = self->fade;
+            fraction = 1.0f - (g_gameClock.time - self->stateStartTime) / t;
+            if (fraction < 0.0f)
+                fraction = 0.0f;
+            else if (m < fraction)
+                fraction = m;
         }
-        s = c->fallScale;
+        scale = child->fallScale;
         break;
     case 8:
-        r = 0.0f;
+        fraction = 0.0f;
         break;
     }
-    return s * r;
+    return scale * fraction;
 }
 
 // Sets the fade rate so that the group fades out in x seconds.
@@ -812,13 +812,13 @@ void SetTimedGroupFadeOutTime(TimedGroup* self, f32 x)
 }
 
 // Sets the fade rate so that the group fades in in x seconds.
-void SetTimedGroupFadeInTime(TimedGroup* p, f32 x) { p->fadeRate = 1.0f / x; }
+void SetTimedGroupFadeInTime(TimedGroup* self, f32 x) { self->fadeRate = 1.0f / x; }
 
 // Initialiser of the sequenced object: the timed object's, with its second state unset (-1).
-void InitSequencedObject(SequencedObject* o)
+void InitSequencedObject(SequencedObject* self)
 {
-    InitTimedObject(o);
-    o->state5D8 = -1;
+    InitTimedObject(self);
+    self->substate = -1;
 }
 
 // Start of a sequenced object: resolves its links, defaults its phase object to itself and its
@@ -838,7 +838,7 @@ void SetupSequencedObject(SequencedObject* self)
     }
     u64 m = 0x8000;
     m <<= 28;
-    self->flags538 |= m;
+    self->colliderFlags |= m;
     SetColliderAnchors(self, 3, 0, 3, 0);
     self->desc30()->enterState(self, self->initialState);
 }
@@ -850,7 +850,7 @@ void SetupSequencedObject(SequencedObject* self)
 void UpdateSequencedObject(SequencedObject* self, f32 dt)
 {
     s32 st;
-    s32 s1;
+    s32 substate;
     UpdateTimedObject(self, dt);
     st = self->state;
     switch (self->state) {
@@ -873,35 +873,35 @@ void UpdateSequencedObject(SequencedObject* self, f32 dt)
         }
         goto tail;
     case 6:
-        s1 = self->state5D8;
-        switch (s1) {
+        substate = self->substate;
+        switch (substate) {
         case 0:
             if (g_player && g_player->desc06()->isImmuneToHit(g_player, HIT_KIND_BURN)) {
-                s1 = 2;
+                substate = 2;
             } else if (self->substate0Duration < g_gameClock.time - self->substateStartTime) {
                 if (g_player) {
                     u8 buf[16];
                     InitHitRequest((HitRequest*)buf, HIT_KIND_BURN, self);
                     if (g_player->desc06()->applyHit(g_player, buf)) {
-                        s1 = 1;
+                        substate = 1;
                         StopTrackPlayer(self);
                     }
                 } else {
-                    s1 = 1;
+                    substate = 1;
                 }
             }
             break;
         case 1:
-            if (self->substate1Duration < g_gameClock.time - self->substateStartTime) s1 = 2;
+            if (self->substate1Duration < g_gameClock.time - self->substateStartTime) substate = 2;
             break;
         case 2:
             if (self->substate2Duration < g_gameClock.time - self->substateStartTime) {
-                s1 = -1;
+                substate = -1;
                 st = 5;
             }
             break;
         }
-        EnterSequencedSubstate(self, s1);
+        EnterSequencedSubstate(self, substate);
         goto tail;
     case 7:
         if (self->endDuration < g_gameClock.time - self->stateStartTime) st = 8;
@@ -941,13 +941,13 @@ static inline f32 ClampRange(f32 v, f32 lo, f32 hi)
 // to 1 over beginDuration in 0 and 4, shrinking over endDuration in 3 and 7, 1 in 1, 2 and 5, and
 // in 6 by its substate (ramp down to 0.1, a beam to the player, growth back to 1). States 0 to 3
 // draw the object, 4 to 7 its phase object.
-void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
+void DrawSequencedObject(SequencedObject* self, void* camera, Quad16* transform)
 {
     Vec4 scale;
-    SequencedTransform tmp;
+    SequencedTransform drawTransform;
     Collider* tgt;
     if (self->state != 8) {
-        BuildPlacedObjectTransform(self, a2, (ScaledTransform*)&tmp);
+        BuildPlacedObjectTransform(self, transform, (ScaledTransform*)&drawTransform);
         switch (self->state) {
         case 0:
         case 4: {
@@ -983,7 +983,7 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
         case 6: {
             f32 r;
             scale.x = 1.0f;
-            switch (self->state5D8) {
+            switch (self->substate) {
             case 0:
                 if (self->substate0Duration == 0.0f) {
                     r = 0.1f;
@@ -1008,7 +1008,7 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
                     }
                     Vec4 blend;
                     Vu0::Q(blend) = Vu0::MulXSum(Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - w), Vu0::Q(((Collider*)g_player)->worldPos), Vu0::Scalar(w));
-                    DrawBeamBetweenPoints(self->beamObject, (PlacedObject*)a1, &blend, &(g_player)->worldPos, 10.0f, tmp.outerFade);
+                    DrawBeamBetweenPoints(self->beamObject, (PlacedObject*)camera, &blend, &(g_player)->worldPos, 10.0f, drawTransform.outerFade);
                 }
                 r = 0.1f;
                 scale.z = scale.y = r;
@@ -1033,8 +1033,8 @@ void DrawSequencedObject(SequencedObject* self, void* a1, Quad16* a2)
                 tgt = self->phaseObject;
             }
         }
-        BuildScaledTransformMatrix((f32*)&self->worldPos, (f32 (*)[4])&self->worldRot, (f32*)&scale, (f32 (*)[4])&tmp);
-        tgt->desc02()->queueModelParts(tgt, a1, &tmp);
+        BuildScaledTransformMatrix((f32*)&self->worldPos, (f32 (*)[4])&self->worldRot, (f32*)&scale, (f32 (*)[4])&drawTransform);
+        tgt->desc02()->queueModelParts(tgt, camera, &drawTransform);
     }
 }
 
@@ -1044,7 +1044,7 @@ s32 TestSequencedObjectMayContact() { return 1; }
 // switched collider, the object's own root or an excluded object (and its own flag clear).
 s32 IsSequencedObjectCandidate(TimedObject* self, Collider* other)
 {
-    if ((other->flags538 & (1UL << 43)) != 0 || (void*)other->root == GetActiveSwitchedCollider() || other->root == self->root || IsObjectExcluded(self, other) != 0) {
+    if ((other->colliderFlags & (1UL << 43)) != 0 || (void*)other->root == GetActiveSwitchedCollider() || other->root == self->root || IsObjectExcluded(self, other) != 0) {
         return 0;
     }
     s64 t = (s64)other->flagsHi;
@@ -1130,12 +1130,12 @@ void RequestSequencedObjectEnd(SequencedObject* self)
 }
 
 // Marks a sequenced object as repeating and sends it to state 3, unless it is in state 8.
-void FinishSequencedObject(SequencedObject* o)
+void FinishSequencedObject(SequencedObject* self)
 {
-    if (o->repeating == 0) {
-        o->repeating = 1;
-        if (o->state != 8) {
-            o->desc30()->enterState(o, 3);
+    if (self->repeating == 0) {
+        self->repeating = 1;
+        if (self->state != 8) {
+            self->desc30()->enterState(self, 3);
         }
     }
 }
@@ -1169,10 +1169,10 @@ void EnterSequencedObjectState(SequencedObject* self, s32 s)
 // Switches the sequenced object's substate (state 6's parts: 0 waiting, 1 the beam, 2 the end):
 // leaving 1 stops its sound; entering 0 or 2 sets the aim attachment's mode to 4 or 0, entering 1
 // starts sound 0x1B; records the time.
-void EnterSequencedSubstate(SequencedObject* self, s32 arg)
+void EnterSequencedSubstate(SequencedObject* self, s32 substate)
 {
-    if (self->state5D8 == arg) return;
-    switch (self->state5D8) {
+    if (self->substate == substate) return;
+    switch (self->substate) {
     case -1:
         break;
     case 0:
@@ -1183,7 +1183,7 @@ void EnterSequencedSubstate(SequencedObject* self, s32 arg)
     case 2:
         break;
     }
-    switch (arg) {
+    switch (substate) {
     case -1:
         break;
     case 0:
@@ -1200,7 +1200,7 @@ void EnterSequencedSubstate(SequencedObject* self, s32 arg)
         }
         break;
     }
-    self->state5D8 = arg;
+    self->substate = substate;
     self->substateStartTime = g_gameClock.time;
 }
 
@@ -1309,13 +1309,13 @@ void UpdateBlinkObject(BlinkObject* self, f32 dt)
 // source, the toucher as target at its position, and the unit z as velocity. The pointer is
 // `const` so that the frame address goes straight into FillMemory's argument register
 // (docs/toolchain/gcse.md, "A clear and a send of one event record").
-inline void InitTouchEvent(ObjectEvent* const ev, BlinkObject* s, Collider* o, const Vec4* k)
+inline void InitTouchEvent(ObjectEvent* const ev, BlinkObject* blinker, Collider* toucher, const Vec4* velocity)
 {
     FillMemory(ev, 0, 0x40);
-    ev->target = o;
-    ev->source = s;
-    ev->pos = o->worldPos;
-    ev->velocity = *k;
+    ev->target = toucher;
+    ev->source = blinker;
+    ev->pos = toucher->worldPos;
+    ev->velocity = *velocity;
 }
 
 // Looks through the owner's contacts for those whose part is this object and whose other body is

@@ -59,7 +59,7 @@ struct DmaTransfer { s32 src; s32 dst; s32 size; s32 mode; };
 // goes with it above), the data's address, and the command.
 struct PacketHeader { s32 sizeCount; s32 addr; s32 cmd; };
 
-struct ImageEndRecord { s32 a; void* b; };
+struct ImageEndRecord { s32 word; void* imageEnd; };
 extern u8 g_imageEndMarker[];
 
 static ImageEndRecord g_imageEndRecord = { 0, g_imageEndMarker };
@@ -108,7 +108,7 @@ extern "C" void TerminateProgram(s32 status)
 // reset.
 void ClearImageEndRecordWord(void)
 {
-    g_imageEndRecord.a = 0;
+    g_imageEndRecord.word = 0;
 }
 
 LINKER_REMNANT(func_001FA0B0);
@@ -132,8 +132,8 @@ LINKER_REMNANT(func_001FA108);
 // address); BufferOutputChar calls it when a line is complete.
 void PrintToDebugConsole(const u8* text)
 {
-    const u8* local = text;
-    CallDebugService(0x10, &local);
+    const u8* textRef = text;
+    CallDebugService(0x10, &textRef);
 }
 
 LINKER_REMNANT(func_001FA168);
@@ -269,44 +269,44 @@ extern "C" void ClearCommandHandler(s32 cmd)
 // to the IOP address addr (written back from the cache first when flags has bit 2), and starts both
 // transfers in one chain, from an interrupt handler when flags has bit 0. Returns what the DMA
 // start returns.
-s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* obj, s32 size, void* data, s32 addr, s32 count)
+s32 SendCommandPacket(u32 cmd, s32 flags, PacketHeader* header, s32 size, void* data, s32 addr, s32 count)
 {
-    DmaTransfer recs[2];
-    s32 n;
+    DmaTransfer transfers[2];
+    s32 transferCount;
     s32 result;
 
     if ((u32)(size - 0x10) >= 0x61u) {
         return 0;
     }
-    n = 0;
+    transferCount = 0;
     if (count > 0) {
-        u8 lo = ((u8*)obj)[0];
-        n = 1;
-        recs[0].src = (s32)data;
-        recs[0].dst = addr;
-        obj->addr = addr;
-        obj->sizeCount = lo | (count << 8);
-        recs[0].size = count;
-        recs[0].mode = 0;
+        u8 sizeByte = ((u8*)header)[0];
+        transferCount = 1;
+        transfers[0].src = (s32)data;
+        transfers[0].dst = addr;
+        header->addr = addr;
+        header->sizeCount = sizeByte | (count << 8);
+        transfers[0].size = count;
+        transfers[0].mode = 0;
         if (flags & 4) {
             WriteBackDataCacheRange(data, count);
         }
     } else {
-        obj->addr = 0;
-        obj->sizeCount = ((u8*)obj)[0];
+        header->addr = 0;
+        header->sizeCount = ((u8*)header)[0];
     }
-    recs[n].src = (s32)obj;
-    recs[n].dst = g_commandChannel.iop;
-    recs[n].size = size;
-    obj->cmd = cmd;
-    ((u8*)obj)[0] = (u8)size;
-    recs[n].mode = 0x44;
-    WriteBackDataCacheRange(obj, size);
-    n++;
+    transfers[transferCount].src = (s32)header;
+    transfers[transferCount].dst = g_commandChannel.iop;
+    transfers[transferCount].size = size;
+    header->cmd = cmd;
+    ((u8*)header)[0] = (u8)size;
+    transfers[transferCount].mode = 0x44;
+    WriteBackDataCacheRange(header, size);
+    transferCount++;
     if (flags & 1) {
-        result = StartIopDmaFromInterrupt(recs, n);
+        result = StartIopDmaFromInterrupt(transfers, transferCount);
     } else {
-        result = StartIopDma(recs, n);
+        result = StartIopDma(transfers, transferCount);
     }
     return result;
 }
@@ -347,8 +347,8 @@ typedef unsigned int Quadword __attribute__((mode(TI)));
 // (docs/toolchain/alias-classes.md, "One int for a size, a count and an index").
 s32 HandleCommandInterrupt(s32 cause)
 {
-    volatile Quadword local[7];
-    CommandChannel* ch;
+    volatile Quadword copy[7];
+    CommandChannel* channel;
     volatile u8* buffer;
     volatile CommandPacket* packet;
     volatile Quadword* src;
@@ -357,8 +357,8 @@ s32 HandleCommandInterrupt(s32 cause)
     s32 i;
 
     EnableInterrupts();
-    ch = &g_commandChannel;
-    buffer = (volatile u8*)ch->buffer;
+    channel = &g_commandChannel;
+    buffer = (volatile u8*)channel->buffer;
     n = buffer[0];
     if (n == 0) {
         return 0;
@@ -367,24 +367,24 @@ s32 HandleCommandInterrupt(s32 cause)
     buffer[0] = 0;
     src = (volatile Quadword*)buffer;
     for (i = 0; i < n; i++) {
-        local[i] = *src++;
+        copy[i] = *src++;
     }
     ArmIopDmaChainFromInterrupt();
-    packet = (volatile CommandPacket*)local;
+    packet = (volatile CommandPacket*)copy;
     if (packet->head[2] < 0) {
         n = packet->head[2] & 0x7FFFFFFF;
-        if (n < ch->systemCount) {
-            handler = ch->system[n].handler;
+        if (n < channel->systemCount) {
+            handler = channel->system[n].handler;
             if (handler != 0) {
-                handler((CommandPacket*)packet, (CommandChannel*)ch->system[n].arg);
+                handler((CommandPacket*)packet, (CommandChannel*)channel->system[n].arg);
             }
         }
     } else {
         n = packet->head[2];
-        if (n < ch->userCount) {
-            handler = ch->user[n].handler;
+        if (n < channel->userCount) {
+            handler = channel->user[n].handler;
             if (handler != 0) {
-                handler((CommandPacket*)packet, (CommandChannel*)ch->user[n].arg);
+                handler((CommandPacket*)packet, (CommandChannel*)channel->user[n].arg);
             }
         }
     }

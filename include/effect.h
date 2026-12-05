@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// Kind t219c: the records of class 0x1E's list (EffectOwner::list558) -- the effects a part with
+// Kind t219c: the records of class 0x1E's list (EffectOwner::effects) -- the effects a part with
 // collision shows: a spark, a flash, a ring that follows a body. Written for this project from
 // what retail's code does (config/us/tables.tsv, src/main/class_descriptors.cpp, effect.cpp).
 //
@@ -78,41 +78,41 @@ struct Effect {
     s32 kind;               // 0x04
     s32 uses;               // 0x08: CountEffectUse counts one, ReleaseEffect ends at 0
     EffectOwner* owner;             // 0x0C: the 0x1E object whose list holds it
-    Effect* next;            // 0x10: the link in EffectOwner::list558
+    Effect* next;            // 0x10: the link in EffectOwner::effects
     Effect* prev;            // 0x14
     f32 start;              // 0x18: the time it began (g_gameTime)
     f32 life;               // 0x1C: how long it lasts (UpdateEffect)
     union {
-        s32 i20;            // 0x20: the same object, stored from the world's keyed objects (g_currentWorld + 0x1CEC ..)
+        s32 objectBits;            // 0x20: the same object, stored from the world's keyed objects (g_currentWorld + 0x1CEC ..)
         void* object;       // 0x20: the object it shows: drawn at its place (DrawEffectAt, DrawStreakEffect), its bound radius and mesh used at a contact (HandleEffectContact)
     };
     Collider* target;            // 0x24: the body it follows (UpdateEffect, EndEffectWithImpact)
     u8 pad28[0x30 - 0x28];  // 0x28
     union {
-        EffectQuad q30;       // 0x30
+        EffectQuad scaleCurveQuad;       // 0x30
         f32 scaleCurve[3];  // 0x30: its scale, a quadratic of the fraction of its life gone (DrawEffectAt, HandleEffectContact, SplitTrailSegment)
     };
-    EffectQuad q40;           // 0x40
+    EffectQuad alphaCurve;           // 0x40
     Vec4 rotation[3];      // 0x50: the placement (DrawEffect reads it with the one at +0x80)
     EffectQuad pos;           // 0x80: the effect's current point
     EffectQuad prevPos;       // 0x90: the point it was at last frame
     union {
-        EffectQuad qA0;       // 0xA0
+        EffectQuad velocity;       // 0xA0
         u8 padA0[0xB0 - 0xA0];  // 0xA0
     };
     union {
         f32 drag;           // 0xB0: its velocity's drag, per second (MoveTrailSegment, MoveTumblingEffect); with acceleration, the block TurnMatrixBySpin reads (MoveEffect)
-        s32 iB0;            // 0xB0
+        s32 dragBits;            // 0xB0
     };
     u8 padB4[0xC0 - 0xB4];  // 0xB4
     union {
-        EffectQuad qC0;       // 0xC0
+        EffectQuad accelerationQuad;       // 0xC0
         Vec4 acceleration;  // 0xC0: added to the velocity each second (MoveTrailSegment, IsAccelerationNegligible); the world's gravity for kinds 3, 7 and 26
     };
     u8 padD0[0x100 - 0xD0]; // 0xD0
     Vec4 spin;             // 0x100: a spin the effect turns by (MoveEffect)
     union {
-        s32 i110;           // 0x110
+        s32 spinDragBits;           // 0x110
         f32 spinDrag;       // 0x110: its drag, per second (MoveEffect)
     };
     Oscillator* oscillator; // 0x114: the oscillator of the object it hit (OscPart::owner), which moves it
@@ -123,7 +123,7 @@ struct Effect {
         f32 tailTime;       // 0x120: kinds 8 and 17: the longest time back along its velocity its streak starts (0.05, 0.15; DrawStreakEffect)
         f32 cameraPoint;    // 0x120: kind 16: its point in the camera's frame, four floats to 0x12C (InitCameraSpaceEffect, MoveCameraSpaceEffect)
         f32 turnAxis;       // 0x120: kind 26: the axis it turns about, four floats to 0x12C, by turnAngle over its life (TakeDelayedEffectSourcePose, MoveDelayedEffect)
-        s32 i120;           // 0x120
+        s32 mode;           // 0x120
         void* host;         // 0x120: the object it is tied to: kinds 15, 20 and 25 sit in its frame (DrawEmitterEffect, DrawHitMarkEffect, DrawFacingEffect), kind 27 sends it messages (SendEffectMessagesAtRate); UpdateEffectUntilDetached ends it when the object is detached
     };
     union {
@@ -136,10 +136,10 @@ struct Effect {
     union {
         f32 friction;       // 0x128: kind 24's friction at a contact (HandleEffectContact; 0.8 for the others)
         f32 messageCarry;   // 0x128: kind 27's fraction of a message carried to the next update (SendEffectMessagesAtRate)
-        s32 i128;           // 0x128
+        s32 pieceCount;           // 0x128
         Effect* anchorObject; // 0x128: a trail segment's anchor of kind 2: the placed object its far end follows (SetTrailSegmentAnchor), held under the effect's type as SplitTrailSegment passes either anchor on
     };
-    s32 i12C;               // 0x12C: kind 18's point the strip starts at (DrawPhasedEffect)
+    s32 startPointId;               // 0x12C: kind 18's point the strip starts at (DrawPhasedEffect)
     union {
         const T219C_Params* params; // 0x130: kind 16's block
         s32 (*points)(void* src, s32 max, void* out); // 0x130: kind 18's points, from source (DrawPhasedEffect)
@@ -147,7 +147,7 @@ struct Effect {
     };
     union {
         void* source;       // 0x134: the object it comes from: kind 16's owner its block's function gets at the end (RunEffectEndCallback), kind 18's source of points (DrawPhasedEffect), kind 26's object whose pose it takes and then removes (TakeDelayedEffectSourcePose)
-        s32 i134;           // 0x134
+        s32 sourceBits;           // 0x134
     };
     u8 pad138[0x140 - 0x138];   // 0x138
 };

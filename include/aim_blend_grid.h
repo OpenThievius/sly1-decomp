@@ -88,8 +88,8 @@ struct GridBlendSlot {
 };
 
 struct AimBlendGrid : BaseObject {
-    s32 first34;            // 0x34: -1 at construction
-    s32 second38;           // 0x38: -1 at construction
+    s32 rootObjectId;            // 0x34: -1 at construction
+    s32 sampledObjectId;           // 0x38: -1 at construction
     void* rootObject;       // 0x3C
     void* sampledObject;    // 0x40
     u8 pad44[0x48 - 0x44];

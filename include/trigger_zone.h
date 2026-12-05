@@ -37,7 +37,7 @@ struct TriggerZoneRecord {
     ZoneSideRecord pairs[2];        // 0x08, 0x90
     f32 seekTime;           // 0x118: the time handed to FindOrCreateSeekedAnimationPlayer (RunZoneRecordEntries)
     s32 persistent;         // 0x11C
-    s32 id120;              // 0x120: an index of the table at g_flagTable (TakeFlagTableIndex)
+    s32 flagIndex;              // 0x120: an index of the table at g_flagTable (TakeFlagTableIndex)
     f32 stamp;              // 0x124: the clock when the mode changed (g_gameTime)
     f32 duration;           // 0x128
     s32 mode;               // 0x12C: SetZoneMode changes it
@@ -47,8 +47,8 @@ struct TriggerZoneRecord {
     s32 staysActive;        // 0x13C
     s32 sequenceId;         // 0x140: -1 at set-up
     u8 pad144[4];
-    s32 count148;           // 0x148: the entries of table14C (UpsertKeyedEntry)
-    u8 table14C[0x80];      // 0x14C
+    s32 targetEntryCount;           // 0x148: the entries of targetEntries (UpsertKeyedEntry)
+    u8 targetEntries[0x80];      // 0x14C
 };
 
 struct __attribute__((aligned(16))) TriggerZoneQuad {
@@ -78,7 +78,7 @@ struct TriggerZone : Collider {
         TriggerZoneQuad quads[8];    // 0x7C0: state 0's records (AddTriggerZoneQuad inserts)
         struct {
             u8 pad7C0[0x7E0 - 0x7C0];
-            s32 count7E0;   // 0x7E0: state 1's entries
+            s32 rotationCount;   // 0x7E0: state 1's entries
             u8 pad7E4[0x7F0 - 0x7E4];
             ZoneRotationEntry entries[2];     // 0x7F0: rotations (StartTriggerZone reads the last one's rows)
         };

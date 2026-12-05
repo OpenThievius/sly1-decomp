@@ -112,8 +112,8 @@ struct ModuleBlob;
 s32 CompareObjectsForSort(SortKeyedObject** a, SortKeyedObject** b);
 void InitAim(AimAttachment* self, PlacedObject* owner);
 void AssignAimTarget(AimAttachment* self, void* obj, Vec4* src);
-void* ResolveAimTarget(AimAttachment* a0);
-extern "C" void RunMainLoop(s32 a, s32 b);
+void* ResolveAimTarget(AimAttachment* self);
+extern "C" void RunMainLoop(s32 argumentCount, s32 arguments);
 void LoadIopModules();
 void SendVif0StartupPacket(void);
 void SendVif1StartupPacket();
@@ -138,8 +138,8 @@ const char* g_iopModuleNames[6] = {
     "mcserv.irx", "libsd.irx", "989snd.irx",
 };
 Fn_Table g_startupInitializers[29] = { (Fn_Table)InitPlacedObjectModule, (Fn_Table)InitHeap, (Fn_Table)InitDmaChannels, (Fn_Table)CreateRenderThread, (Fn_Table)InitDisplay, (Fn_Table)LoadIopModules, (Fn_Table)InitDiscAccessModule, (Fn_Table)ResetDiscSectorCheck, (Fn_Table)InitPadSystem, (Fn_Table)RegisterButtonCodes, (Fn_Table)InitRenderFrames, (Fn_Table)ClearDefaultFont, (Fn_Table)InitObjectBuiltinTable, (Fn_Table)InitCameraModule, (Fn_Table)InitSoundSystem, (Fn_Table)InstallScreenElements, (Fn_Table)InitGlobalElementStack, (Fn_Table)InitAimSpotList, (Fn_Table)SetPointObjectListLinkOffset, (Fn_Table)SetTargetVectorListLinkOffset, (Fn_Table)SetObjectListLinkOffsets, (Fn_Table)SendVif0StartupPacket, (Fn_Table)SendVif1StartupPacket, (Fn_Table)InitAlphaStatePackets, (Fn_Table)InitGroupMarkers, (Fn_Table)ResetGameClockTick, (Fn_Table)InitMemoryCardSystem, (Fn_Table)RunResetGameSession, (Fn_Table)CreateMovieDecodeThread };
-s32 D_00264834;
-s32 D_00264838;
+s32 g_mainArgumentCount;
+s32 g_mainArguments;
 
 // Comparison for sorting objects: by dynamic flag, then f308, then bit 38 of the flags, then kind.
 s32 CompareObjectsForSort(SortKeyedObject** a, SortKeyedObject** b)
@@ -364,12 +364,12 @@ void AssignAimTarget(AimAttachment* self, void* obj, Vec4* src)
 }
 
 // Gives the aim target, or the active switched collider when none was assigned.
-void* ResolveAimTarget(AimAttachment* a0)
+void* ResolveAimTarget(AimAttachment* self)
 {
-    if (a0->hasTarget == 0) {
+    if (self->hasTarget == 0) {
         return GetActiveSwitchedCollider();
     }
-    return a0->target;
+    return self->target;
 }
 
 // The aim attachment's key from the owner's distance to the target: the far key beyond the
@@ -447,11 +447,11 @@ void GetAimRotation(AimAttachment* self, f32 dt, Mat3* rot, Vec4* vec)
 // frame it plays queued movies, runs a pending world load, updates pad, memory card and element
 // stack and, while a world exists, advances the clock, updates the camera, runs the world's frame
 // lists and deferred requests, draws the screen elements and submits the frame.
-extern "C" void RunMainLoop(s32 a, s32 b)
+extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
 {
     RunConstructorsOnce();
-    D_00264834 = a;
-    D_00264838 = b;
+    g_mainArgumentCount = argumentCount;
+    g_mainArguments = arguments;
     RunStartupInitializers();
     while (1) {
         if (g_moviePlayer.queued != 0 && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {

@@ -88,7 +88,7 @@ extern u8 g_morphTargetTailProgram[];
 extern u8 g_morphTargetEndProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void WriteMorphTargetMscal(s32 mode, void* obj);
+void WriteMorphTargetMscal(s32 mode, void* writer);
 
 extern u8 g_flushBatchProgram[];
 
@@ -122,7 +122,7 @@ extern u8 g_extraStreamFirstProgram[];
 extern u8 g_unlitExtraStreamSecondProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void WriteStripMeshMscal(s32 mode, void* obj);
+void WriteStripMeshMscal(s32 mode, void* writer);
 
 void BuildAttachmentDmaChain(void* self, void* entry, void* sub, void* ctx);
 
@@ -131,7 +131,7 @@ void BuildAttachmentDmaChain(void* self, void* entry, void* sub, void* ctx);
 extern u8 g_litBatchFinishProgram[];
 extern u8 g_litBatchSecondFinishProgram[];
 
-void CopyAttachmentPart(AttachmentCopy* o, void* a, void* b);
+void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp);
 Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 // Index written (i << 4) * 9: a plain &items[i] gives a mult that loop.c does not strength-reduce (no s4 offset giv).
@@ -150,20 +150,20 @@ extern u8 g_extraStreamFirstProgram[];
 extern u8 g_litExtraStreamSecondProgram[];
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-void WriteStripMeshMscal(s32 mode, void* obj);
-void WriteStripMeshMscal(s32 mode, void* obj);
-void WriteMorphTargetMscal(s32 mode, void* obj);
+void WriteStripMeshMscal(s32 mode, void* writer);
+void WriteStripMeshMscal(s32 mode, void* writer);
+void WriteMorphTargetMscal(s32 mode, void* writer);
 void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32 n, Vec3* vecs, s32 extra,
                    void* extraData, WeightIndices* ents, Vec3* verts, void* data, PacketWriter* pkt);
-void BuildStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 mode, ModelStrip* hdr, StripMesh* mesh,
+void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh,
                    Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 n, VertexRefs* recs,
                    WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, PacketWriter* pkt,
                    s32** outs);
-void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, s32 mode, ModelStrip* hdr,
+void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr,
                    StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
                    s32 n, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
                    f32* weights, PacketSlot* pkt, s32** outs);
-void BuildPartVifPackets(ModelPart* a, ModelStrip* b, PartPackets* c);
+void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, PartPackets* packets);
 void StartAttachments(AttachmentBlock* self, PlacedObject* ctx);
 void BindAttachmentTargets(AttachmentTargets* self, PlacedObject* ctx);
 void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src);
@@ -312,12 +312,12 @@ s32 D_00262474 = 0x28;
 void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
 {
     s32 i;
-    s32 a;
-    s32 b;
+    s32 defaultSkinned;
+    s32 headerByte;
 
     self->nanimators = 0;
-    a = ReadBufferedU8((BufferedStream*)stream);
-    b = ReadBufferedU8((BufferedStream*)stream);
+    defaultSkinned = ReadBufferedU8((BufferedStream*)stream);
+    headerByte = ReadBufferedU8((BufferedStream*)stream);
     self->nids = ReadBufferedU8((BufferedStream*)stream);
     self->links = AllocateZeroedFrontMemory(self->nids * 0x90);
     self->ids = (s32*)AllocateZeroedFrontMemory(self->nids * 4);
@@ -349,7 +349,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
             part->dist = 3.402823466e+38f;
             part->fogStrength = 1.0f;
             part->radiusScale = 1.0f;
-            part->skinned = a;
+            part->skinned = defaultSkinned;
             pose->f10 = 1.0f;
         }
         s32 copied = flags & 1;
@@ -487,7 +487,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
                 weights = (f32*)AllocateBackMemory(size);
                 ReadBufferedStreamBytes((BufferedStream*)stream, size, weights);
                 if (self->nweights != 0) {
-                    s32 w;
+                    s32 weight;
                     s32 nverts = ReadBufferedU16((BufferedStream*)stream);
                     verts = (Vec3*)AllocateBackMemory(nverts * 12);
                     ReadBufferedStreamBytes((BufferedStream*)stream, nverts * 12, verts);
@@ -495,11 +495,11 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
                     vnrms = (Vec3*)AllocateBackMemory(nvnrms * 12);
                     ReadBufferedStreamBytes((BufferedStream*)stream, nvnrms * 12, vnrms);
                     ents = (WeightIndices*)AllocateBackMemory(self->nweights * 8);
-                    for (w = 0; w < self->nweights; w++) {
-                        ents[w].pos = (u16*)AllocateBackMemory(nrefs * 2);
-                        ReadBufferedStreamBytes((BufferedStream*)stream, nrefs * 2, ents[w].pos);
-                        ents[w].nrm = (u16*)AllocateBackMemory(nrefs * 2);
-                        ReadBufferedStreamBytes((BufferedStream*)stream, nrefs * 2, ents[w].nrm);
+                    for (weight = 0; weight < self->nweights; weight++) {
+                        ents[weight].pos = (u16*)AllocateBackMemory(nrefs * 2);
+                        ReadBufferedStreamBytes((BufferedStream*)stream, nrefs * 2, ents[weight].pos);
+                        ents[weight].nrm = (u16*)AllocateBackMemory(nrefs * 2);
+                        ReadBufferedStreamBytes((BufferedStream*)stream, nrefs * 2, ents[weight].nrm);
                     }
                 }
                 StripPacket pw[3];
@@ -526,7 +526,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
                                          (PacketWriter*)pw, outs.p);
                     break;
                 case 0:
-                    BuildLitStripMeshPacket((MeshBuildState*)self, part, b, k++, strip,
+                    BuildLitStripMeshPacket((MeshBuildState*)self, part, headerByte, k++, strip,
                                             mesh, vecs, nrms, tints, uvs, nrefs, refs, ents, verts, vnrms, weights,
                                             (PacketSlot*)pw, outs.p);
                     break;
@@ -549,7 +549,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
                         }
                     }
                 }
-                // address arithmetic over a variable index
+                // address arithmetic over defaultSkinned variable index
                 strip->unpack = (StripUnpack*)((u8*)strip->unpack + (s32)(strip->addr[0] - starts[0]));
                 BuildPartVifPackets(part, strip, (PartPackets*)pp);
                 PopBackMemoryMark();
@@ -581,15 +581,15 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
                 weights = (f32*)AllocateBackMemory(size);
                 ReadBufferedStreamBytes((BufferedStream*)stream, size, weights);
                 if (self->nweights != 0) {
-                    s32 w;
+                    s32 weight;
                     s32 nverts = ReadBufferedU16((BufferedStream*)stream);
                     verts = (Vec3*)AllocateBackMemory(nverts * 12);
                     ReadBufferedStreamBytes((BufferedStream*)stream, nverts * 12, verts);
                     ents = (WeightIndices*)AllocateBackMemory(self->nweights * 8);
-                    for (w = 0; w < self->nweights; w++) {
-                        ents[w].pos = (u16*)AllocateBackMemory(nvecs * 2);
-                        ReadBufferedStreamBytes((BufferedStream*)stream, nvecs * 2, ents[w].pos);
-                        ents[w].nrm = 0;
+                    for (weight = 0; weight < self->nweights; weight++) {
+                        ents[weight].pos = (u16*)AllocateBackMemory(nvecs * 2);
+                        ReadBufferedStreamBytes((BufferedStream*)stream, nvecs * 2, ents[weight].pos);
+                        ents[weight].nrm = 0;
                     }
                 }
                 ModelPacket pw;
@@ -600,7 +600,7 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
                 u8* start;
                 DetachPacketBufferCopy((PacketWriter*)&pw, &m->qwc, &start, (void**)&m->addr, 0x13);
                 RemapMeshQueueValues(queued, m->qwc * 16, start, m->addr);
-                // address arithmetic over a variable index
+                // address arithmetic over defaultSkinned variable index
                 m->unpack = (u16*)((u8*)m->unpack + (s32)(m->addr - start));
                 PopBackMemoryMark();
             }
@@ -611,28 +611,28 @@ void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner)
 
 // Writes the VIF MSCAL that starts a strip-mesh microprogram for a drawn part: mode 0 starts one
 // program, mode 1 another; any other mode writes nothing.
-void WriteStripMeshMscal(s32 mode, void* obj)
+void WriteStripMeshMscal(s32 mode, void* writer)
 {
     switch (mode) {
     case 0:
-        WriteVifMscal((PacketWriter*)obj, g_flushBatchProgram);
+        WriteVifMscal((PacketWriter*)writer, g_flushBatchProgram);
         break;
     case 1:
-        WriteVifMscal((PacketWriter*)obj, g_stripMeshMode1Program);
+        WriteVifMscal((PacketWriter*)writer, g_stripMeshMode1Program);
         break;
     }
 }
 
 // Writes the VIF MSCAL that starts a morph-target microprogram for a drawn part: mode 0 and mode 1
 // start different programs; any other mode writes nothing.
-void WriteMorphTargetMscal(s32 mode, void* obj)
+void WriteMorphTargetMscal(s32 mode, void* writer)
 {
     switch (mode) {
     case 0:
-        WriteVifMscal((PacketWriter*)obj, g_morphTargetMode0Program);
+        WriteVifMscal((PacketWriter*)writer, g_morphTargetMode0Program);
         break;
     case 1:
-        WriteVifMscal((PacketWriter*)obj, g_morphTargetMode1Program);
+        WriteVifMscal((PacketWriter*)writer, g_morphTargetMode1Program);
         break;
     }
 }
@@ -724,7 +724,7 @@ void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32
 // Builds the VIF packets of an unlit strip mesh (the lit one is BuildLitStripMeshPacket): the
 // unpack header, then the vertex positions, colours and UVs, with weights and deltas when skinned,
 // per the mesh's kind.
-void BuildStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 mode, ModelStrip* hdr, StripMesh* mesh,
+void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh,
                    Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 n, VertexRefs* recs,
                    WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, PacketWriter* pkt,
                    s32** outs)
@@ -749,7 +749,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 mode, ModelS
     s32 i;
     VertexRefs* r;
 
-    if (obj->link != 0) {
+    if (part->link != 0) {
         BeginDmaTag(pkt);
     }
     ReserveVifUnpack(pkt, 0xD, 3, 0xB, 0, (u8**)&hdr->unpack);
@@ -801,7 +801,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 mode, ModelS
     if (outs[2] != 0) {
         *outs[2] = (s32)uvOut;
     }
-    if (obj->link != 0) {
+    if (part->link != 0) {
         StripExtra* e = (StripExtra*)AllocateZeroedFrontMemory(0x34);
         hdr->extra = e;
         e->positions = (s32)posOut;
@@ -820,15 +820,15 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 mode, ModelS
         }
         *(Vec3*)posOut = vecs[recs[i].pos];
         if (recs[i].flags >> 7) {
-            posOut[3] = obj->fogTerms[0] + 32768.0f;
+            posOut[3] = part->fogTerms[0] + 32768.0f;
         } else {
-            posOut[3] = obj->fogTerms[0] + 28672.0f;
+            posOut[3] = part->fogTerms[0] + 28672.0f;
         }
         posOut += 4;
     }
     node = 0;
-    if (obj->animator != 0) {
-        node = obj->animator->methods->findCursor(obj->animator, (const AnimRecord*)mesh);
+    if (part->animator != 0) {
+        node = part->animator->methods->findCursor(part->animator, (const AnimRecord*)mesh);
     }
     if (node == 0 && mesh->hook != 0) {
         node = ((CursorHook*)mesh->hook)->vt[5]((CursorHook*)mesh->hook, mesh);
@@ -880,14 +880,14 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 mode, ModelS
     }
     if (hdr->extra != 0) {
         StripExtra* e = hdr->extra;
-        for (s32 i = 0; i < obj->link->extraCount; i++) {
+        for (s32 i = 0; i < part->link->extraCount; i++) {
             ReserveVifUnpack(pkt, 0xC, n, off, 0, (u8**)&e->a24[i]);
-            if (obj->link->firstStream != 0) {
+            if (part->link->firstStream != 0) {
                 WriteVifUnpack(pkt, 0xC, 4, 0, 0x16, &e->a14[i]);
                 WriteVifMscal(pkt, g_extraStreamFirstProgram);
                 WriteVifFlushE(pkt);
             }
-            if (obj->link->secondStream != 0) {
+            if (part->link->secondStream != 0) {
                 WriteVifUnpack(pkt, 0xC, 4, 0, 0x16, &e->a4[i]);
                 WriteVifMscal(pkt, g_unlitExtraStreamSecondProgram);
                 WriteVifFlushE(pkt);
@@ -924,7 +924,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 mode, ModelS
         off += s->stride;
     }
     WriteVifMscalf(pkt, head);
-    if (obj->link != 0) {
+    if (part->link != 0) {
         CloseDmaTag(pkt);
         AddDmaReturnTag(pkt);
     }
@@ -933,7 +933,7 @@ void BuildStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 mode, ModelS
 // Builds the VIF packets of a lit strip mesh: the unpack header, then the vertex positions,
 // normals, colours and UVs of the strip (with the skin weights and their deltas when the mesh is
 // skinned or morphs), marking the owner lit.
-void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, s32 mode, ModelStrip* hdr,
+void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr,
                    StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs,
                    s32 n, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms,
                    f32* weights, PacketSlot* pkt, s32** outs)
@@ -957,10 +957,10 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, 
     s32 i;
     VertexRefs* r;
 
-    if (obj->link != 0) {
+    if (part->link != 0) {
         BeginDmaTag((PacketWriter*)&pkt[2]);
     }
-    obj->lit = 1;
+    part->lit = 1;
     ReserveVifUnpack((PacketWriter*)&pkt[0], 0xD, 3, 0xB, 0, (u8**)&hdr->unpack);
     off = 0x24;
     FillMemory(hdr->unpack, 0, 0x18);
@@ -970,9 +970,9 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, 
     off = n * 4 + 0x24;
     hdr->unpack->off[1] = off;
     if (hdr->nbones != 0 || self->nweights != 0) {
-        obj->skinned = 1;
+        part->skinned = 1;
     }
-    if (obj->skinned != 0) {
+    if (part->skinned != 0) {
         off += (((n + 3) & ~3) - n) * 4;
     }
     hdr->unpack->strip[3] = off;
@@ -986,7 +986,7 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, 
     if (outs[1] != 0) {
         *outs[1] = (s32)posOut;
     }
-    if (obj->link != 0) {
+    if (part->link != 0) {
         StripExtra* e = (StripExtra*)AllocateZeroedFrontMemory(0x34);
         hdr->extra = e;
         e->positions = (s32)posOut;
@@ -995,9 +995,9 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, 
         r = &recs[i];
         *(Vec3*)posOut = vecs[r->pos];
         if (r->flags >> 7) {
-            posOut[3] = obj->fogTerms[0] + 32768.0f;
+            posOut[3] = part->fogTerms[0] + 32768.0f;
         } else {
-            posOut[3] = obj->fogTerms[0] + 28672.0f;
+            posOut[3] = part->fogTerms[0] + 28672.0f;
         }
         posOut += 4;
     }
@@ -1039,7 +1039,7 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, 
         }
     }
     WriteVifStcycl((PacketWriter*)&pkt[1], 1, 4);
-    if (obj->skinned != 0 && hdr->nbones == 0 && self->nweights == 0) {
+    if (part->skinned != 0 && hdr->nbones == 0 && self->nweights == 0) {
         ReserveVifUnpack((PacketWriter*)&pkt[1], 0xC, (n + 3) & ~3, hdr->unpack->off[0], 0, (u8**)&quads);
         nOut = 0;
     } else {
@@ -1126,8 +1126,8 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, 
         uvOut += 3;
     }
     node = 0;
-    if (obj->animator != 0) {
-        node = obj->animator->methods->findCursor(obj->animator, (const AnimRecord*)mesh);
+    if (part->animator != 0) {
+        node = part->animator->methods->findCursor(part->animator, (const AnimRecord*)mesh);
     }
     if (node == 0 && mesh->hook != 0) {
         node = ((CursorHook*)mesh->hook)->vt[5]((CursorHook*)mesh->hook, mesh);
@@ -1139,14 +1139,14 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, 
     }
     if (hdr->extra != 0) {
         StripExtra* e = hdr->extra;
-        for (s32 i = 0; i < obj->link->extraCount; i++) {
+        for (s32 i = 0; i < part->link->extraCount; i++) {
             ReserveVifUnpack((PacketWriter*)&pkt[2], 0xC, n, off, 0, (u8**)&e->a24[i]);
-            if (obj->link->firstStream != 0) {
+            if (part->link->firstStream != 0) {
                 WriteVifUnpack((PacketWriter*)&pkt[2], 0xC, 4, 0, 0x16, &e->a14[i]);
                 WriteVifMscal((PacketWriter*)&pkt[2], g_extraStreamFirstProgram);
                 WriteVifFlushE((PacketWriter*)&pkt[2]);
             }
-            if (obj->link->secondStream != 0) {
+            if (part->link->secondStream != 0) {
                 WriteVifUnpack((PacketWriter*)&pkt[2], 0xC, 4, 0, 0x16, &e->a4[i]);
                 WriteVifMscal((PacketWriter*)&pkt[2], g_litExtraStreamSecondProgram);
                 WriteVifFlushE((PacketWriter*)&pkt[2]);
@@ -1164,7 +1164,7 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, 
         hdr->unpack->strip[slot++] = off;
         off += s->stride;
     }
-    if (obj->link != 0) {
+    if (part->link != 0) {
         CloseDmaTag((PacketWriter*)&pkt[2]);
         AddDmaReturnTag((PacketWriter*)&pkt[2]);
     }
@@ -1172,56 +1172,56 @@ void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, 
 
 // Builds the VIF packets of a part that is not skinned: a STCYCL, an unpack of the part's data (its
 // range divided by 4) and a MSCAL that starts the lit batch microprogram.
-void BuildPartVifPackets(ModelPart* a, ModelStrip* b, PartPackets* c)
+void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, PartPackets* packets)
 {
     u8 buf[0x30];
-    s32 s0;
+    s32 wordCount;
 
-    if (b->mesh->kind != 0) return;
-    if (a->skinned != 0) return;
+    if (strip->mesh->kind != 0) return;
+    if (part->skinned != 0) return;
     InitPacketWriter((PacketWriter*)buf);
-    s0 = (b->unpack->off[1] - b->unpack->off[0]) / 4;
-    AllocateQuadwordBuffer((PacketWriter*)buf, (u32)((s0 + 7) / 4), 0x1A);
+    wordCount = (strip->unpack->off[1] - strip->unpack->off[0]) / 4;
+    AllocateQuadwordBuffer((PacketWriter*)buf, (u32)((wordCount + 7) / 4), 0x1A);
     WriteVifStcycl((PacketWriter*)buf, 1, 4);
-    ReserveVifUnpack((PacketWriter*)buf, 0xE, s0, b->unpack->off[0] + 1, 0, (u8**)&c->firstUnpackCursor);
+    ReserveVifUnpack((PacketWriter*)buf, 0xE, wordCount, strip->unpack->off[0] + 1, 0, (u8**)&packets->firstUnpackCursor);
     WriteVifStcycl((PacketWriter*)buf, 1, 1);
     WriteVifMscal((PacketWriter*)buf, g_litBatchFinishProgram);
-    DetachPacketBuffer((PacketWriter*)buf, (u32*)&c->firstQwc, (u8**)&c->firstBuffer);
-    AllocateQuadwordBuffer((PacketWriter*)buf, (u32)((s0 + 4) / 2), 0x1A);
+    DetachPacketBuffer((PacketWriter*)buf, (u32*)&packets->firstQwc, (u8**)&packets->firstBuffer);
+    AllocateQuadwordBuffer((PacketWriter*)buf, (u32)((wordCount + 4) / 2), 0x1A);
     WriteVifStcycl((PacketWriter*)buf, 1, 4);
-    ReserveVifUnpack((PacketWriter*)buf, 0xE, s0, b->unpack->off[0] + 2, 0, (u8**)&c->secondUnpackCursor);
+    ReserveVifUnpack((PacketWriter*)buf, 0xE, wordCount, strip->unpack->off[0] + 2, 0, (u8**)&packets->secondUnpackCursor);
     WriteVifStcycl((PacketWriter*)buf, 1, 1);
-    ReserveVifUnpack((PacketWriter*)buf, 0xE, s0, b->unpack->off[1], 0, 0);
+    ReserveVifUnpack((PacketWriter*)buf, 0xE, wordCount, strip->unpack->off[1], 0, 0);
     WriteVifMscal((PacketWriter*)buf, g_litBatchSecondFinishProgram);
-    DetachPacketBuffer((PacketWriter*)buf, (u32*)&c->secondQwc, (u8**)&c->secondBuffer);
+    DetachPacketBuffer((PacketWriter*)buf, (u32*)&packets->secondQwc, (u8**)&packets->secondBuffer);
 }
 
 // Starts the object's attachments: each part's animator is bound and the part's DMA chain is
 // built, then the link records' oscillators (found by id) are attached to the object.
 void StartAttachments(AttachmentBlock* self, PlacedObject* ctx)
 {
-    for (s32 i = 0; i < self->count0C; i++)
+    for (s32 i = 0; i < self->partCount; i++)
     {
-        ModelPart* e = self->parts + i;
-        CursorAnimator* o = e->animator;
-        if (o != 0)
+        ModelPart* part = self->parts + i;
+        CursorAnimator* animator = part->animator;
+        if (animator != 0)
         {
-            o->methods->bind(o);
+            animator->methods->bind(animator);
         }
-        BuildAttachmentDmaChain(self, e, self->chainData + i * 0x28, ctx);
+        BuildAttachmentDmaChain(self, part, self->chainData + i * 0x28, ctx);
     }
-    ModelLink* n = self->links;
-    if (n != 0)
+    ModelLink* link = self->links;
+    if (link != 0)
     {
         do
         {
-            void* v = FindFirstObjectById(ctx->world, 0x104, n->id, ctx);
-            if (v != 0)
+            void* oscillator = FindFirstObjectById(ctx->world, 0x104, link->id, ctx);
+            if (oscillator != 0)
             {
-                AttachNodeToOwner((Oscillator*)v, ctx, (NodeAttachment*)n->part);
+                AttachNodeToOwner((Oscillator*)oscillator, ctx, (NodeAttachment*)link->part);
             }
-            n = n->next;
-        } while (n != 0);
+            link = link->next;
+        } while (link != 0);
     }
 }
 
@@ -1236,10 +1236,10 @@ void BindAttachmentTargets(AttachmentTargets* self, PlacedObject* ctx)
     for (i = 0; i < self->count; i++) {
         AttachmentTarget* e = &self->elems[i];
         TargetObject* r = (TargetObject*)FindFirstObjectByIdMode4(ctx->world, self->keys[i], ctx);
-        e->p0 = r;
+        e->target = r;
         if (r != 0) {
             BuildMatrixFromRotationAndTranslation(&ctx->worldPos, &ctx->worldRot, (Mat4A*)&a);
-            InvertRigidTransform(&e->p0->sub140, &e->p0->sub110, (Quad16*)&b);
+            InvertRigidTransform(&e->target->worldPos, &e->target->worldRot, (Quad16*)&b);
             *(Mat4A*)&e->m = MultiplyMatrices(*(Mat4A*)&b, *(Mat4A*)&a);
         }
     }
@@ -1254,8 +1254,8 @@ void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src)
     ModelLink** link;
     CopyMemory(self, src, 0x58);
     self->animatorCount = 0;
-    self->p4 = AllocateZeroedFrontMemory(self->n0 * 0x90);
-    self->weights = CopyToFrontMemory(self->n40 << 2, self->weights);
+    self->targets = AllocateZeroedFrontMemory(self->targetCount * 0x90);
+    self->weights = CopyToFrontMemory(self->weightCount << 2, self->weights);
     self->poses = CopyToFrontMemory(self->count * 0x28, self->poses);
     ModelPart* old = self->parts;
     for (; i < self->count; i++) {
@@ -1367,8 +1367,8 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp)
                         if (!((u8*)t->dstAddr < old) && (u8*)t->dstAddr < end) {
                             s32 again = 0;
                             for (s32 m = first; m < g_meshQueueCount; m++) {
-                                FrameTarget* q = &g_meshQueueEntries[m];
-                                if (q->dstAddr == t->dstAddr) {
+                                FrameTarget* queued = &g_meshQueueEntries[m];
+                                if (queued->dstAddr == t->dstAddr) {
                                     again = 1;
                                     break;
                                 }
@@ -1405,7 +1405,7 @@ void CopyAttachmentPart(AttachmentCopy* owner, void* partp, void* recp)
 }
 
 // Per-frame update of an animator's steps: calls slot 2 of every element the step claims (with the
-// frame time f), then evaluates the oscillator of each entry of the owner's list at head4C.
+// frame time f), then evaluates the oscillator of each entry of the owner's list at firstStep.
 void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 f)
 {
     AnimatorStep* e;
@@ -1420,7 +1420,7 @@ void UpdateAttachments(AnimatorOwner* self, PlacedObject* sub, f32 f)
             }
         }
     }
-    for (e = self->head4C; e != 0; e = e->next80) {
+    for (e = self->firstStep; e != 0; e = e->nextStep) {
         EvaluateOscillator((Oscillator*)e->oscillator);
     }
 }
@@ -1458,21 +1458,21 @@ void UpdateAttachmentFrames(PlacedObject* self, ParentFrame* par)
                 el->obj->vt->f(el->obj);
                 LinkRecord* t = el->obj->link;
                 if (t != 0 && (t->flags & 0x80) && t->hasDrawQuads != 0) {
-                    c = *(QuadMatrix*)t->q60;
+                    c = *(QuadMatrix*)t->quads;
                     *(Mat4A*)&e = MultiplyMatrices(*(Mat4A*)&b, *(Mat4A*)&c);
                 } else {
-                    BuildMatrixFromRotationAndTranslation((const Vec4*)el->obj->sub140, (const Mat3*)el->obj->sub110, (Mat4A*)&c);
+                    BuildMatrixFromRotationAndTranslation((const Vec4*)el->obj->worldPos, (const Mat3*)el->obj->worldRot, (Mat4A*)&c);
                     *(Mat4A*)&e = MultiplyMatrices(*(Mat4A*)&a, *(Mat4A*)&c);
                 }
-                *(Mat4A*)&el->ownerSpaceMatrix = MultiplyMatrices(*(Mat4A*)&e, *(Mat4A*)&el->q10);
+                *(Mat4A*)&el->ownerSpaceMatrix = MultiplyMatrices(*(Mat4A*)&e, *(Mat4A*)&el->offsetMatrix);
             }
         }
     }
 }
 
 struct LocalPacketWriter { u8 pad[0x30]; };
-struct ModelDmaQuadword { u64 a; u64 b; };
-struct DmaPacketRow { s32 f0; u8* f4; s32 f8; s32 fC; u8* secondBuffer; u8 pad14[0x30 - 0x14]; };
+struct ModelDmaQuadword { u64 data; u64 address; };
+struct DmaPacketRow { s32 firstQwc; u8* firstBuffer; s32 firstUnpackCursor; s32 secondQwc; u8* secondBuffer; u8 pad14[0x30 - 0x14]; };
 struct AttachmentDmaResult { u8 pad0[4]; DmaPacketRow* packets; u8 pad8[0x18 - 8]; s32 qwc[2]; u8* addr[2]; };
 struct WeightedModelPart { u8 pad[0x40]; s32 nweights; };
 
@@ -1485,7 +1485,7 @@ void BuildAttachmentDmaChain(void* selfArg, void* partArg, void* outArg, void* c
     ModelPart* cfg = (ModelPart*)partArg;
     AttachmentDmaResult* out = (AttachmentDmaResult*)outArg;
     LocalPacketWriter buf;
-    ModelDmaQuadword q;
+    ModelDmaQuadword colorWrite;
     s32 pass;
     s32 i, k;
     s32 n;
@@ -1533,8 +1533,8 @@ void BuildAttachmentDmaChain(void* selfArg, void* partArg, void* outArg, void* c
                 } else {
                     AddDmaRefTag((PacketWriter*)&buf, c->qwc[2], c->addr[2]);
                 }
-                AddDmaRefTag((PacketWriter*)&buf, r->f0, r->f4);
-                AddDmaRefTag((PacketWriter*)&buf, r->fC, r->secondBuffer);
+                AddDmaRefTag((PacketWriter*)&buf, r->firstQwc, r->firstBuffer);
+                AddDmaRefTag((PacketWriter*)&buf, r->secondQwc, r->secondBuffer);
                 break;
             case 1:
             case 4: case 5: case 6: case 7: case 8: case 9: case 10:
@@ -1553,9 +1553,9 @@ void BuildAttachmentDmaChain(void* selfArg, void* partArg, void* outArg, void* c
             sz = total - sz;
             BeginDmaTag((PacketWriter*)&buf);
             if (n++ > 0) WriteVifBaseOffset((PacketWriter*)&buf, sz, 0);
-            q.b = 1;
-            q.a = (u64)g_defaultModelColor.r | ((u64)g_defaultModelColor.g << 8) | ((u64)g_defaultModelColor.b << 16) | ((u64)g_defaultModelColor.a << 24) | ((u64)1 << 32);
-            CopyWordsToWriter((PacketWriter*)&buf, 0xC, 1, (u32*)&q, 0x1A);
+            colorWrite.address = 1;
+            colorWrite.data = (u64)g_defaultModelColor.r | ((u64)g_defaultModelColor.g << 8) | ((u64)g_defaultModelColor.b << 16) | ((u64)g_defaultModelColor.a << 24) | ((u64)1 << 32);
+            CopyWordsToWriter((PacketWriter*)&buf, 0xC, 1, (u32*)&colorWrite, 0x1A);
             CloseDmaTag((PacketWriter*)&buf);
             AddDmaRefTag((PacketWriter*)&buf, s->qwc, s->addr);
         }
@@ -1574,9 +1574,9 @@ void BuildAttachmentDmaChain(void* selfArg, void* partArg, void* outArg, void* c
 // writes the new base offset into the VIF packet.
 void FlipVifBaseOffset(void)
 {
-    s32 v = 0x23C - D_00262474;
-    D_00262474 = v;
-    WriteVifBaseOffset(&g_vifPacketWriter, v, 0);
+    s32 offset = 0x23C - D_00262474;
+    D_00262474 = offset;
+    WriteVifBaseOffset(&g_vifPacketWriter, offset, 0);
 }
 
 // The part drawer DrawPlacedObjectParts runs for each 0x70-byte part of a placed object (ModelPart): it
@@ -1750,10 +1750,10 @@ static inline u64 PackRgbaq(u8 a, u8 r, u8 g, u8 b)
 // Packet data is either called (shared in front memory when part->link) or sent by reference.
 void DrawModelPart(PartDrawRequest* self)
 {
-    PartHeaderBatch b;
+    PartHeaderBatch header;
     void* lights[128];
     void* nodes[16];
-    ModelVifQuadword q;
+    ModelVifQuadword vifWord;
     s32 n300;
     s32 n304;
     s32 n308;
@@ -1767,12 +1767,12 @@ void DrawModelPart(PartDrawRequest* self)
     s32 t;
     u32* tag;
     ModelStrip* e;
-    MeshRangeCache* c;
+    MeshRangeCache* rangeCache;
     f32 r;
 
-    b.m = self->m;
-    InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&b.inverse);
-    b.fog = part->fog;
+    header.m = self->m;
+    InvertRigidTransform(&self->m.m[3], &self->m, (Quad16*)&header.inverse);
+    header.fog = part->fog;
     n300 = 0;
     n304 = 0;
     if (part->lit != 0) {
@@ -1780,42 +1780,42 @@ void DrawModelPart(PartDrawRequest* self)
             n304 = 1;
             n300 = 1;
             lights[0] = part->sparkle->sprite;
-            b.center = self->center;
-            b.mode = 4;
-            b.lightCount = 2;
+            header.center = self->center;
+            header.mode = 4;
+            header.lightCount = 2;
         } else if (part->skinned != 0) {
-            b.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 1, 0x80, &n300, &n304, (LightObject**)lights);
-            b.center = self->center;
-            b.mode = 4;
+            header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 1, 0x80, &n300, &n304, (LightObject**)lights);
+            header.center = self->center;
+            header.mode = 4;
         } else if (cache == 0) {
-            b.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 3, 0x80, &n300, &n304, (LightObject**)lights);
-            b.mode = 2;
+            header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 3, 0x80, &n300, &n304, (LightObject**)lights);
+            header.mode = 2;
         } else if (cache->lightFrame >= g_lightingChangeFrame) {
             if (g_lightCount != 0) {
-                b.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 2, 0x80, 0, &n304, (LightObject**)lights);
+                header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 2, 0x80, 0, &n304, (LightObject**)lights);
             }
             if (n304 != 0) {
-                b.mode = 1;
-                if (b.lightCount < cache->lightCount) {
-                    b.lightCount = cache->lightCount;
+                header.mode = 1;
+                if (header.lightCount < cache->lightCount) {
+                    header.lightCount = cache->lightCount;
                 }
             } else {
-                b.mode = 0;
-                b.lightCount = cache->lightCount;
+                header.mode = 0;
+                header.lightCount = cache->lightCount;
             }
         } else {
-            b.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 7, 0x80, &n300, &n304, (LightObject**)lights);
+            header.lightCount = CollectLightsForSphere(g_currentWorld, (const Vec4*)&self->center, part->radius, 7, 0x80, &n300, &n304, (LightObject**)lights);
             if (n300 == 0 && n304 > 0) {
-                b.mode = 2;
+                header.mode = 2;
             } else {
-                b.mode = 3;
+                header.mode = 3;
                 cache->lightFrame = g_frameCount;
             }
-            cache->lightCount = b.lightCount;
+            cache->lightCount = header.lightCount;
         }
     } else {
-        b.mode = -1;
-        b.lightCount = 2;
+        header.mode = -1;
+        header.lightCount = 2;
     }
 
     useCache = cache != 0 && (owner->cls->flags & 2) && owner->f410 != 0;
@@ -1823,16 +1823,16 @@ void DrawModelPart(PartDrawRequest* self)
     if (!useCache && (part->flags & 3)) {
         CollectRangeRecordsInReach(g_currentWorld, &self->center, 0x10, &n308, (RangeRecord**)nodes, part->radius);
     }
-    b.scale = self->scale;
-    b.f98 = 1;
+    header.scale = self->scale;
+    header.f98 = 1;
     if (part->flags & 4) {
-        b.w.fAC = 1.0f;
+        header.w.fAC = 1.0f;
     } else {
-        b.w.fAC = g_currentWorld->value;
+        header.w.fAC = g_currentWorld->value;
     }
     count = 0;
 
-    if (cache != 0 && cache->f18 != 0 && (b.mode == -1 || b.mode == 0)
+    if (cache != 0 && cache->f18 != 0 && (header.mode == -1 || header.mode == 0)
         && (useCache || n308 == 0) && !(skin->flags & 3)) {
         if (useCache) {
             for (i = 0; i < part->nstrips; i++) {
@@ -1848,7 +1848,7 @@ void DrawModelPart(PartDrawRequest* self)
             tag = VifPacketWriter::Open(&g_vifPacketWriter);
             VifPacketWriter::Word(&g_vifPacketWriter, D_00262474 | 0x03000000);
             VifPacketWriter::Word(&g_vifPacketWriter, 0x02000000);
-            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &b, 0xB, 0);
+            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, 0xB, 0);
             VifPacketWriter::Pad(&g_vifPacketWriter);
             VifPacketWriter::Close(&g_vifPacketWriter, tag);
             VifPacketWriter::Call(&g_vifPacketWriter, cache->refs[half]);
@@ -1866,9 +1866,9 @@ slow:
         s32 n;
         e = &part->strips[i];
         if (cache != 0) {
-            c = &cache->items[i];
+            rangeCache = &cache->items[i];
         } else {
-            c = 0;
+            rangeCache = 0;
         }
         D_00262474 = 0x23C - D_00262474;
         tag = VifPacketWriter::Open(&g_vifPacketWriter);
@@ -1876,7 +1876,7 @@ slow:
         VifPacketWriter::Word(&g_vifPacketWriter, D_00262474 | 0x03000000);
         VifPacketWriter::Word(&g_vifPacketWriter, 0x02000000);
         if (count == 1) {
-            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &b, 0xB, 0);
+            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, 0xB, 0);
         }
         if (e->nbones > 0) {
             u32 addr = e->unpack->off[2];
@@ -1895,18 +1895,18 @@ slow:
         switch (e->mesh->kind) {
         case 0:
             VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[0], e->addr[0]);
-            switch (b.mode) {
+            switch (header.mode) {
             case 0:
                 if (part->link) {
                     VifPacketWriter::Call(&g_vifPacketWriter, e->addr[2]);
                 } else {
                     VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[2], e->addr[2]);
                 }
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->firstQwc, c->firstPacket);
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->secondQwc, c->secondPacket);
+                VifPacketWriter::Refs(&g_vifPacketWriter, rangeCache->firstQwc, rangeCache->firstPacket);
+                VifPacketWriter::Refs(&g_vifPacketWriter, rangeCache->secondQwc, rangeCache->secondPacket);
                 break;
             case 1:
-                VifPacketWriter::Refs(&g_vifPacketWriter, c->secondQwc, c->secondPacket);
+                VifPacketWriter::Refs(&g_vifPacketWriter, rangeCache->secondQwc, rangeCache->secondPacket);
                 VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
                 for (k = 0; k < n304; k++) {
                     ConeVolume* l = (ConeVolume*)lights[k];
@@ -1968,7 +1968,7 @@ slow:
                     p[0] = ((base + e->unpack->off[0]) << 4) + 0x1100C000;
                     p[1] = ((base + e->unpack->off[1]) << 4) + 0x1100C000;
                     p[2] = ((base + e->unpack->strip[3]) << 4) + 0x1100C000;
-                    p[3] = (u32)c;
+                    p[3] = (u32)rangeCache;
                 }
                 if (k < n304) {
                     VifPacketWriter::Refs(&g_vifPacketWriter, e->qwc[1], e->addr[1]);
@@ -2027,27 +2027,27 @@ slow:
         }
 
         if (useCache) {
-            if (c->lastTime == g_gameTime) {
-                n308 = c->count;
+            if (rangeCache->lastTime == g_gameTime) {
+                n308 = rangeCache->count;
             } else {
                 n308 = 0;
             }
         }
         if (n308 != 0) {
-            TransformByMatrixWithW((const Quad16*)&b, &e->pos, 1.0f, (Vec4*)&q);
+            TransformByMatrixWithW((const Quad16*)&header, &e->pos, 1.0f, (Vec4*)&vifWord);
             r = e->radius * part->radiusScale;
         }
         for (j = 0; j < n308; j++) {
             void* node;
             if (useCache) {
-                node = c->nodes[j];
+                node = rangeCache->nodes[j];
             } else {
                 node = nodes[j];
                 if (RangeRecordMatchesKinds((RangeRecord*)node, part->flags) == 0) {
                     continue;
                 }
             }
-            if (RangeRecordReachesSphere((RangeRecord*)node, &q, r) != 0) {
+            if (RangeRecordReachesSphere((RangeRecord*)node, &vifWord, r) != 0) {
                 QueueRangeRecordPacket((RangeRecord*)node);
             }
         }
@@ -2064,11 +2064,11 @@ slow:
         s32 n;
         if (skin != 0 && (skin->flags & 2)) {
             u8 a = LimitModelAlpha((s32)(skin->a * self->alpha));
-            q.hi = 1;
-            q.lo = PackRgbaq(a, skin->r, skin->g, skin->b);
+            vifWord.hi = 1;
+            vifWord.lo = PackRgbaq(a, skin->r, skin->g, skin->b);
         } else {
-            q.lo = PackRgbaq(LimitModelAlpha((s32)(g_defaultModelColor.a * self->alpha)), g_defaultModelColor.r, g_defaultModelColor.g, g_defaultModelColor.b);
-            q.hi = 1;
+            vifWord.lo = PackRgbaq(LimitModelAlpha((s32)(g_defaultModelColor.a * self->alpha)), g_defaultModelColor.r, g_defaultModelColor.g, g_defaultModelColor.b);
+            vifWord.hi = 1;
         }
         D_00262474 = 0x23C - D_00262474;
         tag = VifPacketWriter::Open(&g_vifPacketWriter);
@@ -2076,7 +2076,7 @@ slow:
         VifPacketWriter::Word(&g_vifPacketWriter, D_00262474 | 0x03000000);
         VifPacketWriter::Word(&g_vifPacketWriter, 0x02000000);
         if (count == 1) {
-            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &b, 0xB, 0);
+            VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, 0xB, 0);
         }
         if (s->nbones > 0) {
             u32 addr = s->unpack[4];
@@ -2090,7 +2090,7 @@ slow:
         if (n > 0) {
             VifPacketWriter::UnpackAt(&g_vifPacketWriter, skin->words, n << 2, (n << 16) | 0x6000C000, s->unpack[5]);
         }
-        VifPacketWriter::UnpackV4(&g_vifPacketWriter, &q, 1, 0x1A);
+        VifPacketWriter::UnpackV4(&g_vifPacketWriter, &vifWord, 1, 0x1A);
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);
         VifPacketWriter::Refs(&g_vifPacketWriter, s->qwc, s->addr);

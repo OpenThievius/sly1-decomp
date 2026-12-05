@@ -49,10 +49,10 @@ struct FollowerTuning {
 };
 
 struct TargetFollower : Collider {
-    FollowerStateGraph* list550;        // 0x550: loaded (table g_targetFollowerLoadLinks, id 0x2EE)
-    void* stateWalker;      // 0x554: CreateStateWalker(list550, self, -1, 1)
+    FollowerStateGraph* stateGraph;        // 0x550: loaded (table g_targetFollowerLoadLinks, id 0x2EE)
+    void* stateWalker;      // 0x554: CreateStateWalker(stateGraph, self, -1, 1)
     FollowableObject* followedObject;    // 0x558: the class 0x2A object it follows (SetFollowedObject)
-    ObjectList list55C;         // 0x55C: the 0x2A objects, linked at their +0x7B0 (slot 0, HandleFollowableObjectNotification)
+    ObjectList followables;         // 0x55C: the 0x2A objects, linked at their +0x7B0 (slot 0, HandleFollowableObjectNotification)
     void* heightObject;     // 0x568: loaded (id 0x2F7)
     f32 heightOffset;       // 0x56C: the object's z less that of f568
     ObjectPool* launchPool;      // 0x570: the object pool (class 0x8C) it launches from (slot 16)
@@ -72,9 +72,9 @@ struct TargetFollower : Collider {
     f32 phaseOneEndTime;    // 0x5A8: FLT_MAX in mode 0
     f32 arrivalTime;        // 0x5AC
     union {
-        u8 sub5B0[0x28];    // 0x5B0: handed whole to TurnColliderTowardRotation by slot 28
+        u8 tuningBytes[0x28];    // 0x5B0: handed whole to TurnColliderTowardRotation by slot 28
         struct {
-            FollowerTuning tune5B0; // 0x5B0
+            FollowerTuning tuning; // 0x5B0
             SoundLevelEntry* soundLevel; // 0x5BC
             s32 voiceEnabled; // 0x5C0
             f32 soundFarRange; // 0x5C4: 3000.0 at set-up; the far range of its pending sound (PlaySoundAndApplyVolumePan, PlayingSound::farRange)

@@ -3,14 +3,14 @@
 FontGlyph* FindFontGlyph(Font* self, u16 key);
 f32 GetFontCharWidth(Font* self, s32 key)
 {
-    FontGlyph* e = FindFontGlyph(self, (u16)key);
+    FontGlyph* glyph = FindFontGlyph(self, (u16)key);
     f32 x;
     f32 y;
-    if (e == 0) {
+    if (glyph == 0) {
         x = self->sx;
         y = (f32)self->advance;
     } else {
-        x = (f32)(e->w + 1);
+        x = (f32)(glyph->w + 1);
         y = self->sx;
     }
     return x * y;

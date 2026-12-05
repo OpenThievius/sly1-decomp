@@ -87,8 +87,8 @@ struct ColliderSpan {
     s32 group;              // 0x4C: the collider's group the span is in, negative for none (FadeCameraObstructingParts)
     union {
         struct {
-            void* face50;   // 0x50: the face crossed at the entry (CollectTreeNodeSpans)
-            void* face54;   // 0x54: and at the exit, which a following span must share to extend it
+            void* entryFace;   // 0x50: the face crossed at the entry (CollectTreeNodeSpans)
+            void* exitFace;   // 0x54: and at the exit, which a following span must share to extend it
         };
         f32 param[2];       // 0x50: the entry and exit along the second segment of a span between two (IntersectSegmentWithCapsule)
     };
@@ -211,9 +211,9 @@ struct ColliderDescriptor : PlacedObjectDescriptor {
 };
 
 struct Collider : PlacedObject {
-    ObjectListLink link2D0;         // 0x2D0: kept by slot 9
-    ObjectList parts;           // 0x2D8: (a body) its parts, linked at link2E4 (SetColliderPartListed)
-    ObjectListLink link2E4;         // 0x2E4: the link in the body's parts
+    ObjectListLink bodyLink;         // 0x2D0: kept by slot 9
+    ObjectList parts;           // 0x2D8: (a body) its parts, linked at partLink (SetColliderPartListed)
+    ObjectListLink partLink;         // 0x2E4: the link in the body's parts
     u8 pad2EC[0x2F0 - 0x2EC];
     Mat3 inertia;          // 0x2F0: the inertia tensor (the prefix; ComputeColliderInverseInertia scales it)
     Mat3 invInertia;       // 0x320: its inverse (ComputeColliderInverseInertia)
@@ -227,11 +227,11 @@ struct Collider : PlacedObject {
     CollisionMesh mesh;            // 0x380: the collision mesh as loaded
     CollisionMesh meshCopy;        // 0x3A4: the object's own (the same, or a copy of mesh)
     void* hook;             // 0x3C8: slot 27 calls AdvanceColliderMeshMotion while it is set
-    f32 radius3CC;          // 0x3CC: mesh.radius at load
-    f32 radius3D0;          // 0x3D0: mesh.radius at load
-    f32 radius3D4;          // 0x3D4: grown with radius3D0 by an attached set's swing (UpdateAttachedSetBounds)
+    f32 sphereRadius;          // 0x3CC: mesh.radius at load
+    f32 outerRadius;          // 0x3D0: mesh.radius at load
+    f32 boundsRadius;          // 0x3D4: grown with outerRadius by an attached set's swing (UpdateAttachedSetBounds)
     u8 pad3D8[0x3E0 - 0x3D8];
-    Vec4 boundsCenter;     // 0x3E0: the centre of the bounding sphere of radius radius3D4
+    Vec4 boundsCenter;     // 0x3E0: the centre of the bounding sphere of radius boundsRadius
                             // (ExpandColliderBoundsBySphere); the sweep's plane-tree
                             // query is made at it (BuildObjectPairContacts)
     MeshTree tree;            // 0x3F0: meshCopy's tree
@@ -241,20 +241,20 @@ struct Collider : PlacedObject {
     s32 refCount;           // 0x408
     CollisionRefPair* refs;           // 0x40C: the face references
     s32* faceStarts;        // 0x410: meshCopy.faceCount + 1 of them, with refs
-    ObjectListLink link414;         // 0x414: kept by slot 9
+    ObjectListLink updatedLink;         // 0x414: kept by slot 9
     u8 pad41C[0x420 - 0x41C];
     Vec4 boundsMin;        // 0x420: the low corner of its box on the sweep axes, tested against a query's (AddColliderToSweepAxes, GatherCollidersInBox)
     Vec4 boundsMax;        // 0x430: the high corner
-    Vec4 linearAnchor;     // 0x440: the axis of the constraint, with mode450, on the linear vectors
+    Vec4 linearAnchor;     // 0x440: the axis of the constraint, with linearAnchorMode, on the linear vectors
                             // (velocity, force, gravity: ConstrainColliderVector), in the parent's
                             // frame (slot 21 carries it over); set by SetColliderAnchors
     union {
-        s32 mode450;        // 0x450: a body sums up 3 and 3 in flag bit 54 (SetColliderAnchors)
-        Vec4 q450;         // 0x450: class 0x15's ComputeWalkerColliderImpulseResponse keeps it as one quad
+        s32 linearAnchorMode;        // 0x450: a body sums up 3 and 3 in flag bit 54 (SetColliderAnchors)
+        Vec4 linearAnchorModeQuad;         // 0x450: class 0x15's ComputeWalkerColliderImpulseResponse keeps it as one quad
     };
-    Vec4 angularAnchor;    // 0x460: the same with mode470 on the angular ones (angular velocity,
+    Vec4 angularAnchor;    // 0x460: the same with angularAnchorMode on the angular ones (angular velocity,
                             // torque); in the parent's frame; set by SetColliderAnchors
-    s32 mode470;            // 0x470
+    s32 angularAnchorMode;            // 0x470
     u8 pad474[0x480 - 0x474];
     BodyContactTable* contacts;   // 0x480: a body's contact table (slots 6, 7)
     u8 pad484[0x490 - 0x484];
@@ -262,10 +262,10 @@ struct Collider : PlacedObject {
                             // ApplyColliderPendingMove adds it to the position,
                             // ApplyColliderPendingImpulse to the velocity; taken into the attached
                             // effect's frame by ApplyTintBlendColliderPendingImpulse
-    Vec4 spin4A0;          // 0x4A0: a rotation (axis times angle) ApplyColliderPendingMove applies
+    Vec4 pendingAngular;          // 0x4A0: a rotation (axis times angle) ApplyColliderPendingMove applies
 
     ColliderAttachment* attached;     // 0x4B0
-    BodyContact* contacts4B4; // 0x4B4: a body's contacts outside its table's rows (CollectGroupItems)
+    BodyContact* extraContacts; // 0x4B4: a body's contacts outside its table's rows (CollectGroupItems)
     s32 stateBits;          // 0x4B8: cleared by DropColliderContacts (on the body) and slot 9
     s32 solverIndex;        // 0x4BC: -1 at set-up
     s32 index;              // 0x4C0: -1 at set-up; the part's number (slot 53)
@@ -282,7 +282,7 @@ struct Collider : PlacedObject {
             // 0x538: flags from bit 32 up (retail reaches them as one doubleword, whose low
             // word is tree2.nodes): 32-35, 36-39, 40, 41, 42, 43, 44, 47, 48, 50 (in the
             // body's parts), 51, 52, 54 (the body: linearAnchor and angularAnchor in mode 3), 55, 56, 63
-            u64 flags538;
+            u64 colliderFlags;
         };
     };
     TouchedObjectLink* touching;      // 0x540: the objects it touched (UpdateTouchingParts)

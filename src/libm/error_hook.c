@@ -5,12 +5,12 @@
 #include "libm.h"
 /* The math library's error hook, which the checked functions call with a MathError record; the
  * library has no handler, so it always returns 0 (the caller then sets the error number itself). */
-s32 HandleMathError(MathError* e)
+s32 HandleMathError(MathError* error)
 {
-    s32 n = 0;
+    s32 result = 0;
 
-    if (e->firstArg != e->firstArg) {
+    if (error->firstArg != error->firstArg) {
         return 0;
     }
-    return n;
+    return result;
 }

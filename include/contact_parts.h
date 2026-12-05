@@ -21,14 +21,14 @@ struct ContactPart
 };
 struct ContactSlot
 {
-    BodyContact* f0;
+    BodyContact* contacts;
 };
 struct ContactNode
 {
-    BodyContact* f0;
-    ContactNode* f4;
-    ContactSlot* f8;
-    ContactBody* fC;
+    BodyContact* contacts;
+    ContactNode* nextNode;
+    ContactSlot* slot;
+    ContactBody* body;
 };
 struct ContactNodeList
 {
@@ -47,7 +47,7 @@ struct ContactBody
     u8 pad4[0x4B8 - 0x484];
     s32 kind;
     u8 pad5[0x538 - 0x4BC];
-    u64 bits538;
+    u64 colliderFlags;
 };
 
 #endif

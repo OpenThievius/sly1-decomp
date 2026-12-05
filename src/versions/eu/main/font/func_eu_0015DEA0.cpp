@@ -2,13 +2,13 @@
 #include "pal_text_reader.h"
 // The character i places from the reader's cursor: a byte for kind 0, a halfword for kind 1, 0
 // otherwise.
-s32 PeekTextReaderChar(PalTextReader* t, s32 i)
+s32 PeekTextReaderChar(PalTextReader* self, s32 i)
 {
-    switch (t->kind) {
+    switch (self->kind) {
     case 0:
-        return t->cur[i];
+        return self->cur[i];
     case 1:
-        return ((u16*)t->cur)[i];
+        return ((u16*)self->cur)[i];
     }
     return 0;
 }

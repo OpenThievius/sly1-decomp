@@ -7,16 +7,16 @@ void DrawItemColumn(PalStackedCaptionGroup* self)
         f32 acc = self->y;
         s32 i;
         for (i = 0; i < self->count; i++) {
-            PalButtonHintElement* e = &self->items[i];
-            f32 saved = e->blend;
+            PalButtonHintElement* item = &self->items[i];
+            f32 saved = item->blend;
             f32 base = self->x;
             f32 scaled = saved * g_timeScale;
-            e->y = acc;
-            e->x = base;
-            e->blend = scaled;
-            e->vt->draw((ScreenElement*)e);
-            e->blend = saved;
-            acc += e->h;
+            item->y = acc;
+            item->x = base;
+            item->blend = scaled;
+            item->vt->draw((ScreenElement*)item);
+            item->blend = saved;
+            acc += item->h;
         }
     }
 }

@@ -19,7 +19,7 @@ struct QueueEntry {
         s32 value;          // 0x0C: kinds 2, 5, 8
         f32 valueF;         // 0x0C: kinds 4, 6, 7, 11
     };
-    s32 value10;            // 0x10: kind 5
+    s32 landHard;            // 0x10: kind 5
 };
 
 typedef char check_QueueEntry[sizeof(QueueEntry) == 0x14 ? 1 : -1];

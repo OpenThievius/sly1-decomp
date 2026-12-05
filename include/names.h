@@ -655,6 +655,7 @@
 #define g_cardSlots                                       D_002542D8
 #define g_scriptMathFunctions                             D_00259938
 #define g_scriptBuiltins                                  D_00259958
+#define g_scheduleScriptCallArgCount                      D_00259DE8
 #define g_markStacks                                      D_00259F38
 #define g_valueNodePool                                   D_0025C250
 #define g_scopePool                                       D_0025C270
@@ -918,6 +919,7 @@
 #define g_stripUnpackAddresses                            D_00262430
 #define g_litStripStmasks                                 D_00262448
 #define g_litStripUnpackAddresses                         D_00262460
+#define g_vu1BufferBase                                   D_00262474
 #define g_displayFieldReload                              D_00262480
 #define g_displayFieldCountdown                           D_00262484
 #define g_displayRegisters                                D_00262490
@@ -947,6 +949,7 @@
 #define g_currentTargetFollower                           D_002629C8
 #define g_targetFollowerLoadLinks                         D_002629D0
 #define g_targetFollowerResolveLinks                      D_00262A10
+#define g_followerLaunchLifetimeScale                     D_00262A28
 #define g_stickDirectionAxes                              D_00262A30
 #define g_padButtonMasks                                  D_00262A50
 #define g_reloadButtonSequence                            D_00262A68
@@ -971,6 +974,7 @@
 #define g_padRouting                                      D_00262C68
 #define g_padSelectFlags                                  D_00262C6C
 #define g_padRecord                                       D_00262C70
+#define g_padConnectionMode                               D_00262C84
 #define g_blankPadRecord                                  D_00262D38
 #define g_buttonCodes                                     D_00262DFC
 #define g_buttonCodeTimer                                 D_00262E00
@@ -1171,6 +1175,8 @@
 #define g_defaultAimPitchLimits                           D_002647A0
 #define g_iopModuleNames                                  D_002647A8
 #define g_startupInitializers                             D_002647C0
+#define g_mainArgumentCount                               D_00264834
+#define g_mainArguments                                   D_00264838
 #define g_surfaceFriction                                 D_00264840
 #define g_surfaceBounce                                   D_002648A8
 #define g_muggshotBossLoadLinks                           D_00264910
@@ -1189,6 +1195,7 @@
 #define g_muggshotBossShotHeight                          D_00264A34
 #define g_muggshotBossShotRaise                           D_00264A38
 #define g_memoryCard                                      D_00264A40
+#define g_resumePromptSource                              D_00269988
 #define g_cardSlotInAction                                D_0026998C
 #define g_backgroundJob                                   D_00269990
 #define g_heapStart                                       D_002699A4
@@ -1398,6 +1405,8 @@
 #define g_leftArcElement                                  D_002708E0
 #define g_rightArcElement                                 D_00271558
 #define g_letterboxElement                                D_002721D0
+#define g_letterboxBlend                                  D_0027240C
+#define g_letterboxMode                                   D_00272420
 #define g_firstTallyCaption                               D_00272430
 #define g_secondTallyCaption                              D_002726B0
 #define g_titleElement                                    D_00272930
@@ -1482,6 +1491,7 @@
 #define g_randomWalkPosition                              D_00274830
 #define g_volumeChannelFactors                            D_00274838
 #define g_worldSoundHandle                                D_002748E8
+#define g_soundLevelBelowZero                             D_002748EC
 #define g_sprTransfers                                    D_002748F0
 #define g_sprTransferIndex                                D_00274990
 #define g_trailEdgeTexCoord                               D_00274998
@@ -1638,6 +1648,7 @@
 #define g_standInPositionTurn                             D_002751B0
 #define g_standInAgeCurve                                 D_002751C0
 #define g_pathLookAhead                                   D_002751D0
+#define g_pathFollowerTallyGoal                           D_002751D4
 #define g_nitroBoostTime                                  D_002751D8
 #define g_nitroCooldown                                   D_002751DC
 #define g_leanCurve                                       D_002751E0
@@ -1707,6 +1718,7 @@
 #define g_pushVelocity                                    D_00275600
 #define g_pushVelocityShare                               D_00275610
 #define g_pushSpinScale                                   D_00275614
+#define g_pathFollowerGripMinSpeed                        D_00275618
 #define g_wheelAttachRamp                                 D_00275620
 #define g_coneVolumeMask                                  D_00275630
 #define g_coneVolumeColor                                 D_00275640
@@ -1762,6 +1774,7 @@
 #define g_movieDecodeThread                               D_00275964
 #define g_onOffCameraMoveCooldown                         D_00275970
 #define g_onOffCameraRetryDelay                           D_00275974
+#define g_onOffCameraPushDisabled                         D_00275978
 #define g_onOffObjectBlockDefaults                        D_00275980
 #define g_onOffCameraOrbitLimits                          D_002759C0
 #define g_onOffObjectQuad450Default                       D_00275A10
@@ -1899,6 +1912,10 @@
 #define g_discNSemaphore                                  D_00279428
 #define g_discSSemaphore                                  D_0027942C
 #define g_discNCommandBusy                                D_00279430
+#define g_discReadFlags                                   D_00279434
+#define g_discNBindState                                  D_00279438
+#define g_discModeBindState                               D_00279444
+#define g_discSBindState                                  D_00279448
 #define g_discInitCount                                   D_00279450
 #define g_discCommandResult                               D_00279454
 #define g_discLastCommandResult                           D_00279458
@@ -1925,6 +1942,7 @@
 #define g_lumaBlockFunctions                              D_0027B000
 #define g_chromaBlockFunctions                            D_0027B020
 #define g_ipuCommandWindowInvalid                         D_0027B040
+#define g_displayFieldCounts                              D_0027B068
 #define g_ipuLibraryVersion                               D_0027B0B0
 #define g_ipuQuantiserMatrices                            D_0027B0C0
 #define g_ipuColourTable                                  D_0027B110
@@ -1994,6 +2012,7 @@
 #define g_memoryChecksumCursor                            D_006256D0
 #define g_memoryChecksumRemaining                         D_006256D4
 #define g_memoryChecksumValue                             D_006256D8
+#define g_mzRubySpareTimelineEntry                        D_00625760
 #define g_requestThreadStack                              D_00625770
 #define g_requestSemaphore                                D_00625B70
 #define g_requestRing                                     D_00625B78

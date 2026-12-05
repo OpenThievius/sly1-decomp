@@ -71,7 +71,7 @@ extern Font* g_defaultFont;
 extern AnimCursor* g_lastPendingCursor;
 extern AnimCursor* g_pendingCursors;
 struct FacingXY { f32 x; f32 y; };
-struct PartFacingSource { u8 pad0[0x34]; s32 i34; };
+struct PartFacingSource { u8 pad0[0x34]; s32 cameraFacing; };
 // A queued draw whose function is DrawModelPart, as its facing is read: PartDrawRequest's layout
 // (placed_object_model.cpp), its matrix's first row at 0x10 and its part at 0x78.
 struct DrawnPart {
@@ -110,23 +110,23 @@ s32 g_cursorAnimatorCount = 0;
 CursorAnimator** g_cursorAnimators = 0;
 AnimCursor* g_lastPendingCursor = 0;
 
-// ORs the image's texture word with the palette cell's bits (if there is one) for entry i and cell
-// j; the cell table has three cells per entry for records of kind 0.
-u64 GetTextureRegisterBits(TextureTable* t, s32 i, s32 j)
+// ORs the image's texture word with the palette cell's bits (if there is one) for an entry and a
+// cell; the cell table has three cells per entry for records of kind 0.
+u64 GetTextureRegisterBits(TextureTable* t, s32 entry, s32 cell)
 {
-    ImageRecord* e = ((ImageRecord**)t->entries)[i];
+    ImageRecord* e = ((ImageRecord**)t->entries)[entry];
     s32 stride = 1;
     if (t->record->kind == 0) stride = 3;
-    PaletteRecord* c = ((PaletteRecord**)t->cells)[i * stride + j];
+    PaletteRecord* c = ((PaletteRecord**)t->cells)[entry * stride + cell];
     u64 r = e->texWord;
     if (c != 0) r |= c->texWordBits;
     return r;
 }
 
 // Adds to a GIF packet the three texture register writes (the TEX0 and TEX1 pair and the CLAMP one,
-// each for context 1 or 2 by the record's kind) of a texture table's frame p1 and layer p2, with
+// each for context 1 or 2 by the record's kind) of a texture table's image entry and palette cell, with
 // the clamp bits from the table's two flags.
-void SendTextureRegisters(TextureTable* obj, s32 p1, s32 p2, s32 flag, void* ctx)
+void SendTextureRegisters(TextureTable* obj, s32 entry, s32 cell, s32 flag, void* ctx)
 {
     GifWord a;
     GifWord b;
@@ -142,7 +142,7 @@ void SendTextureRegisters(TextureTable* obj, s32 p1, s32 p2, s32 flag, void* ctx
     FillMemory(&d, 0, 8);
     FillMemory(&e, 0, 8);
 
-    a.bits = GetTextureRegisterBits(obj, p1, p2);
+    a.bits = GetTextureRegisterBits(obj, entry, cell);
     s32 kindA = 7;
     if (sel != 0) {
         kindA = 6;
@@ -171,11 +171,11 @@ void SendTextureRegisters(TextureTable* obj, s32 p1, s32 p2, s32 flag, void* ctx
 
 // Reads a 12-byte palette record, makes its data an address from the image base and computes its
 // size in 16-byte blocks.
-void ReadImageRecordB(void* a0, PaletteRecord* a1)
+void ReadImageRecordB(void* stream, PaletteRecord* record)
 {
-    ReadBufferedStreamBytes((BufferedStream*)a0, 12, a1);
-    a1->data = g_bufferedBlockData + a1->dataOffset;
-    a1->blockCount = (u32)((a1->f4 << 2) + 15) >> 4;
+    ReadBufferedStreamBytes((BufferedStream*)stream, 12, record);
+    record->data = g_bufferedBlockData + record->dataOffset;
+    record->blockCount = (u32)((record->colorCount << 2) + 15) >> 4;
 }
 
 // Reads the table of B image records (0x18 bytes each, the palettes) from a stream and works out
@@ -190,7 +190,7 @@ void LoadImageRecordsB(void* self)
     g_imageSlotsB = 0;
     for (i = 0; i < g_imageRecordCountB; i++) {
         ReadImageRecordB(self, &g_imageRecordsB[i]);
-        if (g_imageRecordsB[i].f0 & 0x10000000) {
+        if (g_imageRecordsB[i].flags & 0x10000000) {
             g_imageSlotsB++;
         }
     }
@@ -227,7 +227,7 @@ void LoadImageRecordsA(void* self)
     g_imageSlotsA = 0;
     for (i = 0; i < g_imageRecordCountA; i++) {
         ReadImageRecordA(self, &g_imageRecordsA[i]);
-        if (g_imageRecordsA[i].f4 & 0x10000000) {
+        if (g_imageRecordsA[i].flags & 0x10000000) {
             g_imageSlotsA++;
         }
     }
@@ -732,10 +732,10 @@ void ConvertHsvToRgb(ColorQuad* hsv, ColorQuad* rgb)
 // 255).
 void ConvertHsv255ToRgb255(ColorQuad* src, f32* dst)
 {
-    ColorQuad tmp = *src;
-    tmp.v[1] = tmp.v[1] * 0.003921569f;
-    tmp.v[2] = tmp.v[2] * 0.003921569f;
-    ConvertHsvToRgb(&tmp, (ColorQuad*)dst);
+    ColorQuad scaled = *src;
+    scaled.v[1] = scaled.v[1] * 0.003921569f;
+    scaled.v[2] = scaled.v[2] * 0.003921569f;
+    ConvertHsvToRgb(&scaled, (ColorQuad*)dst);
     dst[0] = dst[0] * 255.0f;
     dst[1] = dst[1] * 255.0f;
     dst[2] = dst[2] * 255.0f;
@@ -747,11 +747,11 @@ void ConvertRgbToHsv(ColorQuad* p, f32* dst);
 // scaled to 0 to 255.
 void ConvertRgb255ToHsv255(ColorQuad* src, f32* dst)
 {
-    ColorQuad tmp;
+    ColorQuad scaled;
     ColorQuad k;
     Vu0::Q(k) = Vu0::FromFloat(0.003921569f);
-    Vu0::Q(tmp) = Vu0::MulX(Vu0::Q(*src), Vu0::Q(k));
-    ConvertRgbToHsv(&tmp, dst);
+    Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(*src), Vu0::Q(k));
+    ConvertRgbToHsv(&scaled, dst);
     dst[1] = dst[1] * 255.0f;
     dst[2] = dst[2] * 255.0f;
 }
@@ -780,25 +780,25 @@ AnimRecord* FindAnimRecord(s32 key)
 
 // Moves the cursor to a frame (clamped to its record) and, if it changed, queues it for the next
 // flush.
-void SetCursorFrame(AnimCursor* a0, s32 a1)
+void SetCursorFrame(AnimCursor* cursor, s32 frame)
 {
-    if (a0->record != 0) {
-        s32 hi = a0->record->count - 1;
-        if (a1 < 0) {
-            a1 = 0;
+    if (cursor->record != 0) {
+        s32 hi = cursor->record->count - 1;
+        if (frame < 0) {
+            frame = 0;
         } else {
-            a1 = (hi < a1) ? hi : a1;
+            frame = (hi < frame) ? hi : frame;
         }
-        if (a0->frame != a1) {
-            AnimCursor* n = a0->next;
-            a0->frame = a1;
+        if (cursor->frame != frame) {
+            AnimCursor* n = cursor->next;
+            cursor->frame = frame;
             if (n == 0) {
-                if (a0 != g_lastPendingCursor) {
+                if (cursor != g_lastPendingCursor) {
                     if (g_lastPendingCursor == 0) {
-                        g_lastPendingCursor = a0;
+                        g_lastPendingCursor = cursor;
                     }
-                    a0->next = g_pendingCursors;
-                    g_pendingCursors = a0;
+                    cursor->next = g_pendingCursors;
+                    g_pendingCursors = cursor;
                 }
             }
         }
@@ -806,18 +806,18 @@ void SetCursorFrame(AnimCursor* a0, s32 a1)
 }
 
 // Moves the cursor's texture coordinates and, if they changed, queues it for the next flush.
-void SetCursorCoords(AnimCursor* a0, f32 a, f32 b)
+void SetCursorCoords(AnimCursor* cursor, f32 u, f32 v)
 {
-    if (a0->record == 0) return;
-    if (a0->u == a && a0->v == b) return;
-    a0->u = a;
-    AnimCursor* v = a0->next;
-    a0->v = b;
-    if (v != 0) return;
-    if (a0 == g_lastPendingCursor) return;
-    if (g_lastPendingCursor == 0) g_lastPendingCursor = a0;
-    a0->next = g_pendingCursors;
-    g_pendingCursors = a0;
+    if (cursor->record == 0) return;
+    if (cursor->u == u && cursor->v == v) return;
+    cursor->u = u;
+    AnimCursor* next = cursor->next;
+    cursor->v = v;
+    if (next != 0) return;
+    if (cursor == g_lastPendingCursor) return;
+    if (g_lastPendingCursor == 0) g_lastPendingCursor = cursor;
+    cursor->next = g_pendingCursors;
+    g_pendingCursors = cursor;
 }
 
 // Applies every cursor changed since the last flush: for each link of a cursor with flag 1 the
@@ -896,9 +896,9 @@ void* GetAnimatorMethods(s32 n)
 
 // Reads an animator type from the stream (0 means none), allocates the animator of that size, sets
 // its method table and has it load its 0x1C bytes of parameters.
-CursorAnimator* ReadAnimator(void* a0)
+CursorAnimator* ReadAnimator(void* stream)
 {
-    s32 type = ReadBufferedU16((BufferedStream*)a0);
+    s32 type = ReadBufferedU16((BufferedStream*)stream);
     CursorAnimator* result = 0;
     if (type != 0) {
         CursorAnimator* o = (CursorAnimator*)AllocateZeroedFrontMemory(GetAnimatorSize(type));
@@ -906,7 +906,7 @@ CursorAnimator* ReadAnimator(void* a0)
         o->type = type;
         o->methods = (const CursorAnimatorMethods*)vt;
         u32 buf[8];
-        ReadBufferedStreamBytes((BufferedStream*)a0, 0x1C, buf);
+        ReadBufferedStreamBytes((BufferedStream*)stream, 0x1C, buf);
         o->methods->load(o, (AnimatorParams*)buf);
         result = o;
     }
@@ -933,10 +933,10 @@ void BindAnimatorRecord(CursorAnimator* self)
 }
 
 // True the first time it is called in a game tick, so an animator is stepped only once per tick.
-s32 ClaimAnimatorStep(CursorAnimator* a0)
+s32 ClaimAnimatorStep(CursorAnimator* animator)
 {
-    if (a0->stamp != g_gameTime) {
-        a0->stamp = g_gameTime;
+    if (animator->stamp != g_gameTime) {
+        animator->stamp = g_gameTime;
         return 1;
     }
     return 0;
@@ -977,7 +977,7 @@ void BindFrameRunAnimator(FrameRunAnimator* p)
         f32 a = RandomFloatInRange(p->durMin, p->durMax);
         p->rate = (f32)p->cursor.record->count / a;
         f32 b = RandomFloatInRange(p->waitMin, p->waitMax);
-        p->wait0 = b;
+        p->chosenWait = b;
         p->wait = b;
     }
 }
@@ -1002,7 +1002,7 @@ void StepFrameRunAnimator(FrameRunAnimator* p, f32 dt)
         f32 a = RandomFloatInRange(p->durMin, p->durMax);
         p->rate = (f32)p->cursor.record->count / a;
         f32 b = RandomFloatInRange(p->waitMin, p->waitMax);
-        p->wait0 = b;
+        p->chosenWait = b;
         p->wait = b;
     }
     f32 t = WrapModulo(p->pos, (f32)p->cursor.record->count);
@@ -1013,7 +1013,7 @@ void StepFrameRunAnimator(FrameRunAnimator* p, f32 dt)
 // How far through a play and its wait the animator is, 0 to 1.
 f32 GetFrameRunProgress(FrameRunAnimator* p)
 {
-    return (p->pos / p->rate) / ((f32)p->cursor.record->count / p->rate + p->wait0);
+    return (p->pos / p->rate) / ((f32)p->cursor.record->count / p->rate + p->chosenWait);
 }
 
 // Loads the base, then the play length and wait ranges and the starting position.
@@ -1036,7 +1036,7 @@ void BindFramePingPongAnimator(FramePingPongAnimator* p)
         f32 a = RandomFloatInRange(p->durMin, p->durMax);
         p->rate = (f32)(p->cursor.record->count * 2) / a;
         f32 b = RandomFloatInRange(p->waitMin, p->waitMax);
-        p->wait0 = b;
+        p->chosenWait = b;
         p->wait = b;
     }
 }
@@ -1066,7 +1066,7 @@ void StepFramePingPongAnimator(FramePingPongAnimator* p, f32 dt)
         f32 a = RandomFloatInRange(p->durMin, p->durMax);
         p->rate = (f32)(p->cursor.record->count * 2) / a;
         f32 b = RandomFloatInRange(p->waitMin, p->waitMax);
-        p->wait0 = b;
+        p->chosenWait = b;
         p->wait = b;
     }
     SetCursorFrame(&p->cursor, (s32)p->pos);
@@ -1084,7 +1084,7 @@ f32 GetFramePingPongProgress(FramePingPongAnimator* p)
     } else {
         a = p->pos;
     }
-    return (a / x) / ((f32)(p->cursor.record->count << 1) / x + p->wait0);
+    return (a / x) / ((f32)(p->cursor.record->count << 1) / x + p->chosenWait);
 }
 
 // Loads the base and the shortest and longest wait.
@@ -1144,7 +1144,7 @@ void BindAngleFrameAnimator(AngleFrameAnimator* p)
 // For a part drawn with the model draw function, turns the angle of its facing (or the camera's
 // when the part has no own facing) into the frame of the cursor: the angle taken from the start
 // phase, wrapped to one sector, then divided by the step.
-void FollowObjectAngle(AngleFrameAnimator* p, void* unused, DrawnPart* q)
+void FollowObjectAngle(AngleFrameAnimator* p, void* object, DrawnPart* q)
 {
     if (p->cursor.record == 0) {
         return;
@@ -1156,10 +1156,10 @@ void FollowObjectAngle(AngleFrameAnimator* p, void* unused, DrawnPart* q)
         return;
     }
     FacingXY* vv;
-    if (q->part->i34 != 0) {
+    if (q->part->cameraFacing != 0) {
         vv = &q->vec;
     } else {
-        vv = (FacingXY*)g_camera->g80;
+        vv = (FacingXY*)g_camera->forward;
     }
     f32 t = ArctangentOfRatio(vv->y, vv->x);
     f32 r = WrapModulo(p->phase - t, p->sector);
@@ -1185,9 +1185,9 @@ void LoadScrollAnimator(ScrollAnimator* p, AnimatorParams* s)
 void StepScrollAnimator(ScrollAnimator* p, f32 t)
 {
     if (p->cursor.record != 0) {
-        f32 r1 = FloatRemainder(p->cursor.u + p->velU * p->mulU * t, p->wrapU);
-        f32 r2 = FloatRemainder(p->cursor.v + p->velV * p->mulV * t, p->wrapV);
-        SetCursorCoords(&p->cursor, r1, r2);
+        f32 u = FloatRemainder(p->cursor.u + p->velU * p->mulU * t, p->wrapU);
+        f32 v = FloatRemainder(p->cursor.v + p->velV * p->mulV * t, p->wrapV);
+        SetCursorCoords(&p->cursor, u, v);
     }
 }
 
@@ -1236,8 +1236,8 @@ void LoadTriangleAnimator(TriangleAnimator* self, AnimatorParams* src)
 {
     LoadAnimatorBase(self, src);
     s32 fl = self->cursor.flags;
-    self->u0 = src->f4;
-    self->v0 = src->f8;
+    self->uOffset = src->f4;
+    self->vOffset = src->f8;
     self->uMin = src->fC - src->f4;
     self->uMax = src->f10 - src->f4;
     self->vMin = src->vLow - src->f8;

@@ -28,12 +28,12 @@ struct VertexRefs;
 struct WeightIndices;
 
 void ReadPlacedObjectModel(ModelRecord* self, void* stream, PlacedObject* owner);
-void WriteStripMeshMscal(s32 mode, void* obj);
-void WriteMorphTargetMscal(s32 mode, void* obj);
+void WriteStripMeshMscal(s32 mode, void* writer);
+void WriteMorphTargetMscal(s32 mode, void* writer);
 void BuildMorphTargetPacket(MeshBuildState* self, s32 mode, ModelMorph* hdr, s32 n, Vec3* vecs, s32 extra, void* extraData, WeightIndices* ents, Vec3* verts, void* data, PacketWriter* pkt);
-void BuildStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 mode, ModelStrip* hdr, StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 n, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, PacketWriter* pkt, s32** outs);
-void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* obj, s32 unused2, s32 mode, ModelStrip* hdr, StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 n, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, PacketSlot* pkt, s32** outs);
-void BuildPartVifPackets(ModelPart* a, ModelStrip* b, PartPackets* c);
+void BuildStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 mode, ModelStrip* hdr, StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 n, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, PacketWriter* pkt, s32** outs);
+void BuildLitStripMeshPacket(MeshBuildState* self, ModelPart* part, s32 headerByte, s32 mode, ModelStrip* hdr, StripMesh* mesh, Vec3* vecs, Vec3* nrms, u8 (*tints)[4], MeshUv* uvs, s32 n, VertexRefs* recs, WeightIndices* ents, Vec3* verts, Vec3* vnrms, f32* weights, PacketSlot* pkt, s32** outs);
+void BuildPartVifPackets(ModelPart* part, ModelStrip* strip, PartPackets* packets);
 void StartAttachments(AttachmentBlock* self, PlacedObject* ctx);
 void BindAttachmentTargets(AttachmentTargets* self, PlacedObject* ctx);
 void CopyAttachmentBlock(AttachmentCopy* self, PlacedObject* owner, void* src);

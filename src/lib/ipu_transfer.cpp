@@ -39,8 +39,8 @@ void StartIpuInputTransfer(u32 value)
 void SaveIpuDmaChannels(IpuDmaState* out)
 {
     StartIpuInputTransfer(1);
-    volatile u32* a = (volatile u32*)0x1000B410;
-    out->inAddress = *a;
+    volatile u32* inAddressRegister = (volatile u32*)0x1000B410;
+    out->inAddress = *inAddressRegister;
     out->inTagAddress = *(volatile u32*)0x1000B430;
     out->inCount = *(volatile u32*)0x1000B420;
     out->inControl = *(volatile u32*)0x1000B400;
@@ -56,42 +56,42 @@ void SaveIpuDmaChannels(IpuDmaState* out)
 
 // Restores the state of the IPU's two DMA channels and restarts them (RestoreMpegDmaState calls
 // it).
-void RestoreIpuDmaChannels(IpuDmaState* s0)
+void RestoreIpuDmaChannels(IpuDmaState* state)
 {
-    u32 v = (u32)s0->bitPosition;
-    u32 s3 = v & 0x7Fu;
-    u32 t = ((v >> 16) & 3u) + ((v >> 8) & 0xFu);
-    s32 s1 = s0->inAddress - (s32)(t << 4);
-    s32 s2 = s0->inCount + (s32)t;
+    u32 bitPosition = (u32)state->bitPosition;
+    u32 bitOffset = bitPosition & 0x7Fu;
+    u32 queued = ((bitPosition >> 16) & 3u) + ((bitPosition >> 8) & 0xFu);
+    s32 inAddress = state->inAddress - (s32)(queued << 4);
+    s32 inCount = state->inCount + (s32)queued;
 
-    if (s0->outAddress != 0) {
-        if (s0->outCount != 0) {
-            *(volatile u32*)0x1000B010 = s0->outAddress;
-            *(volatile u32*)0x1000B020 = s0->outCount;
-            StartIpuOutputTransfer(s0->outControl | 0x100);
+    if (state->outAddress != 0) {
+        if (state->outCount != 0) {
+            *(volatile u32*)0x1000B010 = state->outAddress;
+            *(volatile u32*)0x1000B020 = state->outCount;
+            StartIpuOutputTransfer(state->outControl | 0x100);
         }
     }
     while (*(volatile s32*)0x10002010 < 0) {
         ;
     }
-    *(volatile u32*)0x10002000 = s3;
+    *(volatile u32*)0x10002000 = bitOffset;
     while (*(volatile s32*)0x10002010 < 0) {
         ;
     }
-    if (s1 == 0) {
+    if (inAddress == 0) {
         return;
     }
-    if (s2 == 0) {
+    if (inCount == 0) {
         return;
     }
-    *(volatile u32*)0x1000B410 = s1;
-    *(volatile u32*)0x1000B430 = s0->inTagAddress;
-    *(volatile u32*)0x1000B420 = s2;
-    StartIpuInputTransfer(s0->inControl | 0x100);
+    *(volatile u32*)0x1000B410 = inAddress;
+    *(volatile u32*)0x1000B430 = state->inTagAddress;
+    *(volatile u32*)0x1000B420 = inCount;
+    StartIpuInputTransfer(state->inControl | 0x100);
 }
 
 // Waits while the IPU is busy (mode 0) or tells whether it is (mode 1).
-u32 SyncIpu(s32 mode, s32 unused1)
+u32 SyncIpu(s32 mode, s32 unused)
 {
     u32 result = 0;
     switch (mode) {

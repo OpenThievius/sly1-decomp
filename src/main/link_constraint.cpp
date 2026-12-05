@@ -26,10 +26,10 @@
 
 // Initialiser of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
 // its grab and release sounds and no height limit.
-void InitHookSpot(void* a0)
+void InitHookSpot(void* object)
 {
-    HookSpot* self = (HookSpot*)a0;
-    InitAimSpot(a0);
+    HookSpot* self = (HookSpot*)object;
+    InitAimSpot(object);
     self->attackMask = ATTACK_KIND_HOOK;
     self->grabSound = 8;
     self->releaseSound = 9;
@@ -51,99 +51,99 @@ void LoadHookSpot(TransformObject* self, void* stream)
 
 LINKER_REMNANT(func_0016C4D8);
 
-void DrawC35Collider(C35* self, void* arg1, void* arg2)
+void DrawC35Collider(C35* self, void* camera, void* quads)
 {
-    DrawCollider(self, arg1, arg2);
+    DrawCollider(self, camera, quads);
 }
 
-void DrawC52Object(C52* self, void* arg1, void* arg2)
+void DrawC52Object(C52* self, void* camera, void* quads)
 {
-    DrawPlacedObject(self, arg1, arg2);
+    DrawPlacedObject(self, camera, quads);
 }
 
 extern "C" f32 Arccosine(f32 x);
 
-// v made unit length, or fallback when shorter than 0.0001.
-static inline void NormalizeVector(Vec4& v, const Vec4& fallback)
+// vec made unit length, or fallback when shorter than 0.0001.
+static inline void NormalizeVector(Vec4& vec, const Vec4& fallback)
 {
-    u128 len = Vu0::Length(Vu0::Q(v));
+    u128 len = Vu0::Length(Vu0::Q(vec));
     if (Vu0::ToFloatMoved(len) < 0.0001f) {
-        v = fallback;
+        vec = fallback;
     } else {
-        *(Vu0::Vec*)&v = Vu0::DivX(Vu0::Vec::Of(v), Vu0::Vec::Of(len));
+        *(Vu0::Vec*)&vec = Vu0::DivX(Vu0::Vec::Of(vec), Vu0::Vec::Of(len));
     }
 }
 
-// The product a b of two rotations, returned: b's rows each rotated by a.
-static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
+// The product outer inner of two rotations, returned: inner's rows each rotated by outer.
+static inline Mat3 MulRotationValue(const Mat3& outer, const Mat3& inner) return product
 {
-    const u128* p = (const u128*)&a;
-    u128 a0 = p[0];
-    u128 a1 = p[1];
-    u128 a2 = p[2];
-    const u128* q = (const u128*)&b;
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Vu0::Q(x) = *(u128*)&r.r[0] = Vu0::RotateRows(a0, a1, a2, q[0]);
-    Vu0::Q(y) = *(u128*)&r.r[1] = Vu0::RotateRows(a0, a1, a2, q[1]);
-    Vu0::Q(z) = *(u128*)&r.r[2] = Vu0::RotateRows(a0, a1, a2, q[2]);
+    const u128* outerRows = (const u128*)&outer;
+    u128 row0 = outerRows[0];
+    u128 row1 = outerRows[1];
+    u128 row2 = outerRows[2];
+    const u128* innerRows = (const u128*)&inner;
+    Vec4 copy0;
+    Vec4 copy1;
+    Vec4 copy2;
+    Vu0::Q(copy0) = *(u128*)&product.r[0] = Vu0::RotateRows(row0, row1, row2, innerRows[0]);
+    Vu0::Q(copy1) = *(u128*)&product.r[1] = Vu0::RotateRows(row0, row1, row2, innerRows[1]);
+    Vu0::Q(copy2) = *(u128*)&product.r[2] = Vu0::RotateRows(row0, row1, row2, innerRows[2]);
 }
 
-// The same with b's rows read through Vu0::Q, which CSE folds into frame offsets.
-static inline Mat3 MulRotationQ(const Mat3& a, const Mat3& b)
+// The same with inner's rows read through Vu0::Q, which CSE folds into frame offsets.
+static inline Mat3 MulRotationQ(const Mat3& outer, const Mat3& inner)
 {
-    const u128* p = (const u128*)&a;
-    u128 a0 = p[0];
-    u128 a1 = p[1];
-    u128 a2 = p[2];
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Mat3 r;
-    Vu0::Q(x) = *(u128*)&r.r[0] = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[0]));
-    Vu0::Q(y) = *(u128*)&r.r[1] = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[1]));
-    Vu0::Q(z) = *(u128*)&r.r[2] = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[2]));
-    return r;
+    const u128* outerRows = (const u128*)&outer;
+    u128 row0 = outerRows[0];
+    u128 row1 = outerRows[1];
+    u128 row2 = outerRows[2];
+    Vec4 copy0;
+    Vec4 copy1;
+    Vec4 copy2;
+    Mat3 product;
+    Vu0::Q(copy0) = *(u128*)&product.r[0] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[0]));
+    Vu0::Q(copy1) = *(u128*)&product.r[1] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[1]));
+    Vu0::Q(copy2) = *(u128*)&product.r[2] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[2]));
+    return product;
 }
 
 // MulRotationQ with g++'s named return value.
-static inline Mat3 MulRotationQNamed(const Mat3& a, const Mat3& b) return r
+static inline Mat3 MulRotationQNamed(const Mat3& outer, const Mat3& inner) return product
 {
-    const u128* p = (const u128*)&a;
-    u128 a0 = p[0];
-    u128 a1 = p[1];
-    u128 a2 = p[2];
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Vu0::Q(x) = *(u128*)&r.r[0] = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[0]));
-    Vu0::Q(y) = *(u128*)&r.r[1] = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[1]));
-    Vu0::Q(z) = *(u128*)&r.r[2] = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[2]));
+    const u128* outerRows = (const u128*)&outer;
+    u128 row0 = outerRows[0];
+    u128 row1 = outerRows[1];
+    u128 row2 = outerRows[2];
+    Vec4 copy0;
+    Vec4 copy1;
+    Vec4 copy2;
+    Vu0::Q(copy0) = *(u128*)&product.r[0] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[0]));
+    Vu0::Q(copy1) = *(u128*)&product.r[1] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[1]));
+    Vu0::Q(copy2) = *(u128*)&product.r[2] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[2]));
 }
 
-// The product a b of two rotations into out: b's rows each rotated by a's rows, loaded once,
+// The product outer inner of two rotations into out: inner's rows each rotated by outer's rows, loaded once,
 // each result row stored to the matrix local and then to its vector local, then the matrix
 // copied out (mul_rotation.h's MulRotationRowsX, the locals written by address rather than
 // through Vu0::Q, whose reference pseudo CSE would share with a later use of the same frame
 // address).
-static inline void MulRotationInto(Mat3* out, const Mat3& a, const Mat3& b)
+static inline void MulRotationInto(Mat3* out, const Mat3& outer, const Mat3& inner)
 {
-    const u128* p = (const u128*)&a;
-    u128 a0 = p[0];
-    u128 a1 = p[1];
-    u128 a2 = p[2];
-    Vec4 x;
-    Vec4 y;
-    Vec4 z;
-    Mat3 r;
-    *(u128*)&x = *(u128*)&r.r[0] = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[0]));
-    *(u128*)&y = *(u128*)&r.r[1] = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[1]));
-    *(u128*)&z = *(u128*)&r.r[2] = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[2]));
-    *out = r;
+    const u128* outerRows = (const u128*)&outer;
+    u128 row0 = outerRows[0];
+    u128 row1 = outerRows[1];
+    u128 row2 = outerRows[2];
+    Vec4 copy0;
+    Vec4 copy1;
+    Vec4 copy2;
+    Mat3 product;
+    *(u128*)&copy0 = *(u128*)&product.r[0] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[0]));
+    *(u128*)&copy1 = *(u128*)&product.r[1] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[1]));
+    *(u128*)&copy2 = *(u128*)&product.r[2] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[2]));
+    *out = product;
 }
 
-// Poses a two-segment chain (a above b, under top) so its end reaches the target stored in the
+// Poses a two-segment chain (upperBone above lowerBone, under top) so its end reaches the target stored in the
 // link record: two-bone inverse kinematics, the bend from the law of cosines on the segment
 // lengths, then a swing toward the target and a twist about it. Flag 2 first pulls self in when
 // out of reach; flag 1 also sets the spins from the target's velocity.
@@ -152,127 +152,127 @@ void ApplyLinkConstraint(PlacedObject* self)
     typedef Vu0::Vec Vec;
     LinkRecord* rec = self->linkRecord;
     s32 flags = rec->linkFlags;
-    PlacedObject* a = (PlacedObject*)rec->linkParent;
-    PlacedObject* b = (PlacedObject*)rec->chainEnd;
+    PlacedObject* upperBone = (PlacedObject*)rec->linkParent;
+    PlacedObject* lowerBone = (PlacedObject*)rec->chainEnd;
     PlacedObject* top = (PlacedObject*)rec->chainTop;
     if (flags & 2) {
-        f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(b->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(rec->q60[1])));
+        f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(rec->quads[1])));
         Vec4 to;
         Vec4 diff;
-        *(Vec*)&diff = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(a->worldPos));
-        f32 d = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(diff)));
-        if (reach < d) {
-            *(Vec*)&diff = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / d));
+        *(Vec*)&diff = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(upperBone->worldPos));
+        f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(diff)));
+        if (reach < distance) {
+            *(Vec*)&diff = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance));
             *(Vec*)&to = Vu0::Add(Vec::Of(((PlacedObject*)rec->linkParent)->worldPos), Vec::Of(diff));
             SetPlacedObjectVelocity(self, (Vec4*)&g_zeroVector);
             TransformPointBetweenFrames(0, (PlacedObject*)self->parent, &to, &to);
             self->desc02()->setPosition(self, &to);
         }
     }
-    a->rot = MulRotationValue(a->linkRecord->m[1], a->linkRecord->m[0]);
-    LinkRecord* rb = b->linkRecord;
+    upperBone->rot = MulRotationValue(upperBone->linkRecord->m[1], upperBone->linkRecord->m[0]);
+    LinkRecord* rb = lowerBone->linkRecord;
     if (rb != 0 && (rb->flags & 3)) {
-        b->rot = MulRotationValue(rb->m[1], rb->m[0]);
+        lowerBone->rot = MulRotationValue(rb->m[1], rb->m[0]);
     } else {
-        Mat3* m = &b->rot;
-        *m = g_identityMatrix;
+        Mat3* lowerRot = &lowerBone->rot;
+        *lowerRot = g_identityMatrix;
     }
-    if (a->desc->recomputeFrame != 0) {
-        a->desc->recomputeFrame(a);
+    if (upperBone->desc->recomputeFrame != 0) {
+        upperBone->desc->recomputeFrame(upperBone);
     }
-    Vec4 target = *(Vec4*)&rec->q60[0];
+    Vec4 target = *(Vec4*)&rec->quads[0];
     Vec4 vel = g_zeroVector;
     TransformStateToAncestorFrame(self, top, &target, 0, &vel, 0);
     Vec4 pos[4];
     Mat3 rot[4];
     Vec4 vels[4];
     Vec4 spins[4];
-    AccumulateFrameChain(b, top, 3, &pos[1], &rot[1], &vels[1], &spins[1]);
-    *(Vec*)&pos[0] = Vu0::Rotate(rot[1], Vec::Of(rec->q60[1]));
+    AccumulateFrameChain(lowerBone, top, 3, &pos[1], &rot[1], &vels[1], &spins[1]);
+    *(Vec*)&pos[0] = Vu0::Rotate(rot[1], Vec::Of(rec->quads[1]));
     *(Vec*)&pos[0] = Vu0::Add(Vec::Of(pos[0]), Vec::Of(pos[1]));
-    Vec4 u;
-    Vec4 w;
-    Vec4 t;
-    *(Vec*)&u = Vu0::Sub(Vec::Of(pos[1]), Vec::Of(pos[2]));
-    *(Vec*)&w = Vu0::Sub(Vec::Of(pos[0]), Vec::Of(pos[1]));
-    *(Vec*)&t = Vu0::Sub(Vec::Of(target), Vec::Of(pos[2]));
-    f32 lu = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(u)));
-    f32 lw = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(w)));
-    f32 lt = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(t)));
+    Vec4 upperSeg;
+    Vec4 lowerSeg;
+    Vec4 toTarget;
+    *(Vec*)&upperSeg = Vu0::Sub(Vec::Of(pos[1]), Vec::Of(pos[2]));
+    *(Vec*)&lowerSeg = Vu0::Sub(Vec::Of(pos[0]), Vec::Of(pos[1]));
+    *(Vec*)&toTarget = Vu0::Sub(Vec::Of(target), Vec::Of(pos[2]));
+    f32 upperLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(upperSeg)));
+    f32 lowerLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerSeg)));
+    f32 targetLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(toTarget)));
     Vec4 axis;
-    f32 angle = ComputeAngleBetweenVectors(&u, &w, &axis);
-    f32 c = (lt * lt - lu * lu - lw * lw) / (2.0f * lu * lw);
-    if (1.0f < c) {
-        c = 1.0f;
-    } else if (c < -1.0f) {
-        c = -1.0f;
+    f32 angle = ComputeAngleBetweenVectors(&upperSeg, &lowerSeg, &axis);
+    f32 cosine = (targetLen * targetLen - upperLen * upperLen - lowerLen * lowerLen) / (2.0f * upperLen * lowerLen);
+    if (1.0f < cosine) {
+        cosine = 1.0f;
+    } else if (cosine < -1.0f) {
+        cosine = -1.0f;
     }
     Mat3 bend;
-    f32 turn = Arccosine(c) - angle;
+    f32 turn = Arccosine(cosine) - angle;
     BuildAxisAngleMatrix(&axis, turn, &bend);
     Vec4 bent;
-    Vec4 reachv;
-    *(Vec*)&w = *(Vec*)&bent = Vu0::Rotate(bend, Vec::Of(w));
-    *(Vec*)&reachv = Vu0::Add(Vec::Of(u), Vec::Of(bent));
+    Vec4 reachVec;
+    *(Vec*)&lowerSeg = *(Vec*)&bent = Vu0::Rotate(bend, Vec::Of(lowerSeg));
+    *(Vec*)&reachVec = Vu0::Add(Vec::Of(upperSeg), Vec::Of(bent));
     Mat3 swing;
-    BuildRotationBetweenVectors(&reachv, &t, (f32*)&swing);
+    BuildRotationBetweenVectors(&reachVec, &toTarget, (f32*)&swing);
     Mat3 twist;
     Vec4 dir;
-    dir = t;
-    *(Vec*)&dir = Vu0::DivX(Vec::Of(t), Vu0::Length(Vec::Of(t)));
+    dir = toTarget;
+    *(Vec*)&dir = Vu0::DivX(Vec::Of(toTarget), Vu0::Length(Vec::Of(toTarget)));
     BuildAxisAngleMatrix(&dir, self->linkRecord->angle, &twist);
-    Mat3 R;
-    MulRotationInto(&R, twist, swing);
-    swing = R;
+    Mat3 twistSwing;
+    MulRotationInto(&twistSwing, twist, swing);
+    swing = twistSwing;
     Mat3 upper;
     Mat3 lower;
     MulRotationInto(&lower, bend, rot[1]);
-    b->rot = MultiplyByTransposedMatrix3x3(rot[2], lower);
+    lowerBone->rot = MultiplyByTransposedMatrix3x3(rot[2], lower);
     MulRotationInto(&upper, swing, rot[2]);
-    a->rot = MultiplyByTransposedMatrix3x3(rot[3], upper);
-    if (a->desc->recomputeFrame != 0) {
-        a->desc->recomputeFrame(a);
+    upperBone->rot = MultiplyByTransposedMatrix3x3(rot[3], upper);
+    if (upperBone->desc->recomputeFrame != 0) {
+        upperBone->desc->recomputeFrame(upperBone);
     }
     if (flags & 1) {
-        Vec4 dv;
+        Vec4 relVel;
         Vec4 spin;
-        Vec4 v;
+        Vec4 work;
         Vec4 sweep;
         Vec4 rest;
-        Vec4 n;
+        Vec4 swingAxis;
         Vec4 swingSpin;
         Vec4 total;
         Vec4 twistSpin;
         Vec4 bendSpin;
         Vec4 rel;
-        *(Vec*)&dv = Vu0::Sub(Vec::Of(vel), Vec::Of(vels[2]));
+        *(Vec*)&relVel = Vu0::Sub(Vec::Of(vel), Vec::Of(vels[2]));
         f32 rate;
-        if (AreFloatsNearlyEqual(__builtin_fabsf(c), 1.0f, 1e-4f)) {
+        if (AreFloatsNearlyEqual(__builtin_fabsf(cosine), 1.0f, 1e-4f)) {
             rate = 0.0f;
         } else {
-            f32 k = lt / (lw * lu);
-            f32 d = Vu0::ToFloat(Vu0::Dot(Vec::Of(dv), Vec::Of(dir)));
-            rate = -1.0f / Fpu::Sqrt(1.0f - c * c) * k * d;
+            f32 scale = targetLen / (lowerLen * upperLen);
+            f32 closingSpeed = Vu0::ToFloat(Vu0::Dot(Vec::Of(relVel), Vec::Of(dir)));
+            rate = -1.0f / Fpu::Sqrt(1.0f - cosine * cosine) * scale * closingSpeed;
         }
-        *(Vec*)&v = Vec::FromFloat(rate);
-        *(Vec*)&spin = Vu0::MulX(Vec::Of(axis), Vec::Of(v));
-        *(Vec*)&v = Vu0::Rotate(swing, Vec::Of(w));
+        *(Vec*)&work = Vec::FromFloat(rate);
+        *(Vec*)&spin = Vu0::MulX(Vec::Of(axis), Vec::Of(work));
+        *(Vec*)&work = Vu0::Rotate(swing, Vec::Of(lowerSeg));
         *(Vec*)&bendSpin = Vu0::RotateUntied(swing, Vec::Of(spin));
-        *(Vec*)&sweep = Vu0::Cross(Vec::Of(bendSpin), Vec::Of(v));
-        *(Vec*)&rest = Vu0::Sub(Vec::Of(dv), Vec::Of(sweep));
-        f32 lr = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(rest)));
-        *(Vec*)&n = Vu0::Cross(Vec::Of(t), Vec::Of(rest));
-        NormalizeVector(n, g_unitXVector);
-        *(Vec*)&swingSpin = Vu0::MulX(Vec::Of(n), Vec::Scalar(lr / lt));
+        *(Vec*)&sweep = Vu0::Cross(Vec::Of(bendSpin), Vec::Of(work));
+        *(Vec*)&rest = Vu0::Sub(Vec::Of(relVel), Vec::Of(sweep));
+        f32 restLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(rest)));
+        *(Vec*)&swingAxis = Vu0::Cross(Vec::Of(toTarget), Vec::Of(rest));
+        NormalizeVector(swingAxis, g_unitXVector);
+        *(Vec*)&swingSpin = Vu0::MulX(Vec::Of(swingAxis), Vec::Scalar(restLen / targetLen));
         *(Vec*)&twistSpin = Vu0::MulX(Vec::Of(dir), Vec::ScalarAtValue(self->linkRecord->angleSlope));
         *(Vec*)&total = Vu0::Add(Vec::Of(twistSpin), Vec::Of(swingSpin));
         *(Vec*)&rel = Vu0::Sub(Vec::Of(total), Vec::Of(spins[3]));
-        *(Vec*)&b->angularVelocity = Vu0::RotateTransposed(rot[2], Vec::Of(spin));
-        *(Vec*)&a->angularVelocity = Vu0::RotateTransposed(rot[3], Vec::Of(rel));
+        *(Vec*)&lowerBone->angularVelocity = Vu0::RotateTransposed(rot[2], Vec::Of(spin));
+        *(Vec*)&upperBone->angularVelocity = Vu0::RotateTransposed(rot[3], Vec::Of(rel));
     } else {
-        b->angularVelocity = g_zeroVector;
-        a->angularVelocity = g_zeroVector;
+        lowerBone->angularVelocity = g_zeroVector;
+        upperBone->angularVelocity = g_zeroVector;
     }
-    b->linkRecord->second = 0;
-    a->linkRecord->second = 0;
+    lowerBone->linkRecord->second = 0;
+    upperBone->linkRecord->second = 0;
 }

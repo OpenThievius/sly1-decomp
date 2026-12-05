@@ -46,22 +46,22 @@ struct ChildGroupObject : Collider {
     f32 maxMass;            // 0x574: 5000.0
     s32 count;              // 0x578: the objects of arr (at most 16)
     s32 arr[16];            // 0x57C: children of kind 0x27 that slot 16 found
-    void* member5BC;        // 0x5BC: FindOrBuildMemberGroup finds it (slot 10)
-    f32 blastStrength;      // 0x5C0: sent with the blast message to member5BC
+    void* memberGroup;        // 0x5BC: FindOrBuildMemberGroup finds it (slot 10)
+    f32 blastStrength;      // 0x5C0: sent with the blast message to memberGroup
     u8 pad5C4[0x5D0 - 0x5C4];
     ChildGroupQuad speedCurve;      // 0x5D0
     ChildValueRange speedRange;      // 0x5E0
     u8 pad5E8[0x5F0 - 0x5E8];
     ChildGroupQuad spinCurve;       // 0x5F0
     ChildValueRange spinRange;       // 0x600
-    s32 mode608;            // 0x608: 0, 1 or 2: how RecordChildGroupPose takes the pose
-    s32 flag60C;            // 0x60C: set by it (HandleChildGroupObjectContact and RecordChildGroupPose do nothing while it is set)
+    s32 poseMode;            // 0x608: 0, 1 or 2: how RecordChildGroupPose takes the pose
+    s32 poseRecorded;            // 0x60C: set by it (HandleChildGroupObjectContact and RecordChildGroupPose do nothing while it is set)
     Vec4 hitPos;           // 0x610: the position it was given when hit, or the object's own
                             // (RecordChildGroupPose); the centre of its repulsion (ApplyChildGroupRepulsion)
     Mat3 hitRot;           // 0x620: the orientation it records then
     Vec4 hitVelocity;      // 0x650: the object's velocity then
     Vec4 hitAngularVelocity; // 0x660: the object's angularVelocity then
-    Collider* obj670;       // 0x670: the object it was given
+    Collider* hitter;       // 0x670: the object it was given
     s32 announceBlast;      // 0x674: 1 at set-up
     s32 selectable;         // 0x678: 1 at set-up
     s32 hitKind;            // 0x67C: the HitKind of its blast, HIT_KIND_KNOCKBACK at set-up
@@ -81,21 +81,21 @@ struct ContactListObject : ChildGroupObject {
     Animation* animation;   // 0x6B0: the animation slot 0x130 starts into f6B4
     void* animationPlayer;  // 0x6B4: given back by slot 7 (StopAnimationPlayer)
     s32 ready;              // 0x6B8: 1 at set-up (slot 0); slot 27 tests it
-    s32 count6BC;           // 0x6BC: the objects of items6C0
-    s32 items6C0[4];        // 0x6C0: their ids
-    s32 count6D0;           // 0x6D0: the ids of items6D4
-    s32 items6D4[4];        // 0x6D4: object kinds (AddContactListKind)
+    s32 acceptedIdCount;           // 0x6BC: the objects of acceptedIds
+    s32 acceptedIds[4];        // 0x6C0: their ids
+    s32 acceptedKindCount;           // 0x6D0: the ids of acceptedKinds
+    s32 acceptedKinds[4];        // 0x6D4: object kinds (AddContactListKind)
     void* allowedContact;   // 0x6E4: an object it may always touch (TestContactListMayContact); a pool launching it sets the launcher's root (LaunchChosenPoolObject)
     u8 pad6E8[0x6F0 - 0x6E8];
 };
 
 // Class 0x3D, a contact-list object without gravity that keeps a velocity of its own.
 struct ContactListGlider : ContactListObject {
-    f32 speed6F0;           // 0x6F0: the speed of the velocity it keeps (LaunchContactListObjectWithoutGravity)
-    f32 rate6F4;            // 0x6F4: how fast it turns to that velocity (StepContactListObjectWithoutGravity)
+    f32 glideSpeed;           // 0x6F0: the speed of the velocity it keeps (LaunchContactListObjectWithoutGravity)
+    f32 turnRate;            // 0x6F4: how fast it turns to that velocity (StepContactListObjectWithoutGravity)
     f32 bankScale;          // 0x6F8: the weight of the sideways acceleration in the up hint its rotation is
                             // built from (with the world's gravity negated; MoveTimedContactListObject)
-    f32 time6FC;
+    f32 arrivalTime;
     Vec4 goalVelocity;     // 0x700: the velocity it keeps (the end velocity of its Hermite move)
 };
 

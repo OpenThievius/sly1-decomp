@@ -16,10 +16,10 @@ struct ObjectSet : Collider {
     f32 reachBonus;         // 0x550: added to the active collider's reach (UpdateObjectSet)
     s32 activated;          // 0x554: slot 0 (InitObjectSet) sets 1; GetObjectSetActivationState (slot 72) tests it
     s32 f558;               // 0x558: StartObjectSet (slot 16) sets 1 when a kept object answers
-    s32 n55C;               // 0x55C: how many ids follow; AddObjectSetKey appends at keys560[n55C++]
-    s32 keys560[4];         // 0x560: the ids PostLoadObjectSet (slot 15) looks up in the world
-    s32 count570;           // 0x570: how many objects were found
-    void* found574[4];      // 0x574: the found objects (slots 15, 16, 73, 13: HandleObjectSetNotification compares
+    s32 keyCount;               // 0x55C: how many ids follow; AddObjectSetKey appends at keys[keyCount++]
+    s32 keys[4];         // 0x560: the ids PostLoadObjectSet (slot 15) looks up in the world
+    s32 foundCount;           // 0x570: how many objects were found
+    void* found[4];      // 0x574: the found objects (slots 15, 16, 73, 13: HandleObjectSetNotification compares
                             //        a message's key with each)
     void* memberGroup;      // 0x584: the fifth found object (slot 74 sends it a message); its
                             //        address is the record LoadObjectSet loads (FindOrBuildMemberGroup)

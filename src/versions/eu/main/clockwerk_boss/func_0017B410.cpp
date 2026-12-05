@@ -4,17 +4,17 @@
 
 void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
 {
-    void* x;
+    void* animation;
     if (mode == self->mode) {
         goto done;
     }
-    x = 0;
+    animation = 0;
     if (mode != CLOCKWERK_BOSS_MODE_FLY) {
         if (mode == CLOCKWERK_BOSS_MODE_HOVER) {
-            x = self->hoverBlend;
+            animation = self->hoverBlend;
         }
     } else {
-        x = self->flightBlend;
+        animation = self->flightBlend;
     }
     if (mode >= CLOCKWERK_BOSS_MODE_FLY) {
         if (mode < CLOCKWERK_BOSS_MODE_HOVER + 1) {
@@ -30,7 +30,7 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
             SetWorldActiveFollower(self->world, 0);
         }
     }
-    (void)ReplaceAnimationPlayer((Animation*)x, self, 1, &self->modePlayer, 0.0f, 1.0f);
+    (void)ReplaceAnimationPlayer((Animation*)animation, self, 1, &self->modePlayer, 0.0f, 1.0f);
     // through the field's address, as in US (docs/toolchain/alias-classes.md)
     *&self->mode = mode;
     self->modeTime = g_gameTime;

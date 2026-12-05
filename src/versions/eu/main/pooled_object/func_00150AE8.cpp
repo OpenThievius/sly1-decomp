@@ -4,13 +4,13 @@
 
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
-    s32 q[2];
-    s32 s1;
-    StepSequenceHost* s2;
+    s32 interact[2];
+    s32 nextState;
+    StepSequenceHost* host;
 
     UpdatePlacedObject(self, dt);
     if (!(((PalSprintCaption*)&g_timerCaption)->state < 2 && ((PalSprintCaption*)&g_timerCaption)->pressed == 0 && IsStreamVoiceLocked() == 0 && g_screenFadeMode != SCREEN_FADE_MODE_FADING_OUT)) {
-        s32 st = self->state2D4;
+        s32 st = self->state;
         switch (st) {
         case 1:
         case 5:
@@ -19,71 +19,71 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             return;
         }
     }
-    FillMemory(q, 0, 8);
-    s2 = (StepSequenceHost*)GetActiveSwitchedCollider();
-    if (IsTopCameraController(&(g_camera)->ctl454) != 0) {
-        q[1] = 0;
-        q[0] = 0;
-    } else if (s2 != 0) {
-        s2->vt->getInteractFlags(s2, self, q);
+    FillMemory(interact, 0, 8);
+    host = (StepSequenceHost*)GetActiveSwitchedCollider();
+    if (IsTopCameraController(&(g_camera)->baseController) != 0) {
+        interact[1] = 0;
+        interact[0] = 0;
+    } else if (host != 0) {
+        host->vt->getInteractFlags(host, self, interact);
     } else {
-        q[1] = 1;
+        interact[1] = 1;
     }
-    s1 = self->state2D4;
-    switch (s1) {
+    nextState = self->state;
+    switch (nextState) {
     case 0:
         if (self->startPending != 0) {
-            if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE && q[1] != 0) {
+            if (g_screenFadeMode == SCREEN_FADE_MODE_IDLE && interact[1] != 0) {
                 self->startPending = 0;
                 ChooseStepSequenceState(self);
-                s1 = self->state2D4;
+                nextState = self->state;
             }
         }
         break;
     case 5:
-        if (q[0] == 0) {
-            s1 = 6;
+        if (interact[0] == 0) {
+            nextState = 6;
             break;
         }
         goto timer;
     case 6:
-        if (q[0] != 0) {
-            s1 = 5;
+        if (interact[0] != 0) {
+            nextState = 5;
             break;
         }
         goto timer;
     case 1:
-        if (q[1] != 0) {
-            StepSequence* o = g_activeStepSequence;
-            if (o == 0) {
-                ShowStepSequenceText(self, s2);
-                s1 = self->state2D4;
-            } else if (o != self) {
-                if (o->otherSkipBlocked == 0 && o->state2D4 == 3) {
-                    SkipRemainingSteps(o);
+        if (interact[1] != 0) {
+            StepSequence* active = g_activeStepSequence;
+            if (active == 0) {
+                ShowStepSequenceText(self, host);
+                nextState = self->state;
+            } else if (active != self) {
+                if (active->otherSkipBlocked == 0 && active->state == 3) {
+                    SkipRemainingSteps(active);
                 }
             }
             break;
         }
     timer:
-        if (g_gameClock.time - self->time2D8 >= 5.0f) s1 = 0;
+        if (g_gameClock.time - self->stateTime >= 5.0f) nextState = 0;
         break;
     case 3:
-        if (self->mode2D0 != 2) {
-            if (!(self->step2E4 < self->count2DC) || g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT) {
+        if (self->mode != 2) {
+            if (!(self->stepIndex < self->stepCount) || g_screenFadeMode == SCREEN_FADE_MODE_FADING_OUT) {
                 PopStackElement(&g_elementStack);
-                s1 = self->state2D4;
+                nextState = self->state;
             }
         }
         break;
     case 4:
         if (D_00270B30 == 0) {
-            if (D_002717A8 == 0) s1 = 0;
+            if (D_002717A8 == 0) nextState = 0;
         }
         break;
     }
-    SetStepSequenceState(self, s1);
-    switch (self->state2D4) {
+    SetStepSequenceState(self, nextState);
+    switch (self->state) {
     case 0:
     case 1:
     case 2:

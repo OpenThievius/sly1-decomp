@@ -36,7 +36,7 @@ void SampleCurvePoints(f32 dur, const Vec4* p0, const Vec4* m0, const Vec4* p1, 
 // delta. First it inverts the time polynomial by 16 bisection steps to find the curve parameter,
 // then writes the value to outF and the slope (value derivative times scale over the time
 // derivative) to outI; either may be null.
-void SolveBezierSegment(f32 delta, f32 diff, f32 scale, f32 p4, f32 p18, f32 p1C, f32 p24, f32 p2C, f32 p30, f32* outF, f32* outI, s32 zero)
+void SolveBezierSegment(f32 delta, f32 diff, f32 scale, f32 startValue, f32 startHandleTime, f32 startHandleValue, f32 endValue, f32 endHandleTime, f32 endHandleValue, f32* outF, f32* outI, s32 zero)
 {
     f32 c[4];
     if (diff < 0.0001f) {
@@ -44,8 +44,8 @@ void SolveBezierSegment(f32 delta, f32 diff, f32 scale, f32 p4, f32 p18, f32 p1C
     } else if (delta - diff < 0.0001f) {
         diff = 1.0f;
     } else {
-        f32 d3 = (delta - p2C) * 3.0f;
-        f32 g3 = p18 * 3.0f;
+        f32 d3 = (delta - endHandleTime) * 3.0f;
+        f32 g3 = startHandleTime * 3.0f;
         f32 lo = 0.0f;
         f32 hi = 1.0f;
         s32 k = 0;
@@ -71,21 +71,21 @@ void SolveBezierSegment(f32 delta, f32 diff, f32 scale, f32 p4, f32 p18, f32 p1C
         diff = (lo + hi) * 0.5f;
     }
     if (outF != 0) {
-        f32 a3 = p1C * 3.0f;
-        f32 b3 = p30 * 3.0f;
-        c[3] = p4;
-        c[0] = a3 - p4 - b3 + p24;
-        c[1] = p4 * 3.0f - p1C * 6.0f + b3;
-        c[2] = p4 * -3.0f + a3;
-        *outF = diff * (diff * (diff * c[0] + c[1]) + c[2]) + p4;
+        f32 startHandle3 = startHandleValue * 3.0f;
+        f32 endHandle3 = endHandleValue * 3.0f;
+        c[3] = startValue;
+        c[0] = startHandle3 - startValue - endHandle3 + endValue;
+        c[1] = startValue * 3.0f - startHandleValue * 6.0f + endHandle3;
+        c[2] = startValue * -3.0f + startHandle3;
+        *outF = diff * (diff * (diff * c[0] + c[1]) + c[2]) + startValue;
     }
     if (outI != 0) {
-        c[0] = p4 * -3.0f + p1C * 9.0f - p30 * 9.0f + p24 * 3.0f;
-        c[1] = p4 * 6.0f - p1C * 12.0f + p30 * 6.0f;
-        c[2] = p4 * -3.0f + p1C * 3.0f;
+        c[0] = startValue * -3.0f + startHandleValue * 9.0f - endHandleValue * 9.0f + endValue * 3.0f;
+        c[1] = startValue * 6.0f - startHandleValue * 12.0f + endHandleValue * 6.0f;
+        c[2] = startValue * -3.0f + startHandleValue * 3.0f;
         f32 num = diff * (diff * c[0] + c[1]) + c[2];
-        f32 d3 = (delta - p2C) * 3.0f;
-        f32 g3 = p18 * 3.0f;
+        f32 d3 = (delta - endHandleTime) * 3.0f;
+        f32 g3 = startHandleTime * 3.0f;
         c[2] = g3;
         c[0] = g3 * 3.0f - d3 * 3.0f + delta * 3.0f;
         c[1] = g3 * -4.0f + (d3 + d3);
@@ -95,49 +95,49 @@ void SolveBezierSegment(f32 delta, f32 diff, f32 scale, f32 p4, f32 p18, f32 p1C
 }
 
 // Evaluates one cubic Hermite segment of a scalar curve at time t of a segment of length dur,
-// between values a and c with slopes b and dd. Writes the value to p0, the first derivative (times
-// e) to p1 and the second derivative (times e squared) to p2; each may be null.
-void EvaluateHermiteSegment(f32 dur, f32 t, f32 e, f32 a, f32 b, f32 c, f32 dd, f32* p0, f32* p1, f32* p2)
+// between values a and c with slopes b and dd. Writes the value to outValue, the first derivative
+// (times e) to outVel and the second derivative (times e squared) to outAccel; each may be null.
+void EvaluateHermiteSegment(f32 dur, f32 t, f32 e, f32 a, f32 b, f32 c, f32 dd, f32* outValue, f32* outVel, f32* outAccel)
 {
     f32 u = t / dur;
     f32 v = 1.0f - u;
     f32 span = c - a;
-    if (p0 != 0) {
+    if (outValue != 0) {
         f32 uv = u * v;
         f32 vv = v * v;
         f32 uu = u * u;
         f32 uvv = uv * v;
         f32 vvv = vv * v;
         f32 uuv = uu * v;
-        f32 t5 = uvv * 3.0f;
+        f32 uvv3 = uvv * 3.0f;
         f32 uvd = uvv * dur;
-        f32 t4 = uuv * 3.0f;
-        f32 t0 = vvv + t5;
+        f32 uuv3 = uuv * 3.0f;
+        f32 startWeight = vvv + uvv3;
         f32 uuu = uu * u;
         f32 p2b = uvd * b;
-        f32 p1a = t0 * a;
+        f32 p1a = startWeight * a;
         f32 q = uuv * dur;
-        f32 t3 = uuu + t4;
+        f32 endWeight = uuu + uuv3;
         f32 s = p1a + p2b;
         f32 qd = q * dd;
-        f32 t3c = t3 * c;
+        f32 endPart = endWeight * c;
         f32 r = s - qd;
-        *p0 = r + t3c;
+        *outValue = r + endPart;
     }
-    if (p1 != 0) {
-        f32 t1 = (u * (6.0f * v)) / dur * span;
-        f32 t2 = (1.0f - (u * (4.0f - 3.0f * u))) * b;
+    if (outVel != 0) {
+        f32 spanTerm = (u * (6.0f * v)) / dur * span;
+        f32 startTerm = (1.0f - (u * (4.0f - 3.0f * u))) * b;
         f32 w2 = 3.0f * u + -2.0f;
-        f32 t3 = (u * w2) * dd;
-        *p1 = ((t1 + t2) + t3) * e;
+        f32 endTerm = (u * w2) * dd;
+        *outVel = ((spanTerm + startTerm) + endTerm) * e;
     }
-    if (p2 != 0) {
+    if (outAccel != 0) {
         f32 dd2 = dur * dur;
         f32 ee = e * e;
-        f32 s1 = (6.0f - 12.0f * u) / dd2 * span;
-        f32 s2 = (6.0f * u - 4.0f) / dur * b;
-        f32 s3 = (6.0f * u - 2.0f) / dur * dd;
-        *p2 = ((s1 + s2) + s3) * ee;
+        f32 spanTerm = (6.0f - 12.0f * u) / dd2 * span;
+        f32 startTerm = (6.0f * u - 4.0f) / dur * b;
+        f32 endTerm = (6.0f * u - 2.0f) / dur * dd;
+        *outAccel = ((spanTerm + startTerm) + endTerm) * ee;
     }
 }
 

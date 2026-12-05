@@ -12,38 +12,38 @@ f32 LogarithmBase10Kernel(f32 x);
  * 0x21) unless the error mode is -1. */
 f32 LogarithmBase10(f32 x)
 {
-    MathError e;
+    MathError error;
     f32 value = LogarithmBase10Kernel(x);
 
     if (g_mathErrorMode == -1 || IsNotANumber(x)) {
         return value;
     }
     if (x <= 0.0f) {
-        e.errorCode = 0;
-        e.function = "log10f";
-        e.firstArg = e.secondArg = (double)x;
+        error.errorCode = 0;
+        error.function = "log10f";
+        error.firstArg = error.secondArg = (double)x;
         if (g_mathErrorMode == 0) {
-            e.result = -3.40282346638528859812e+38;
+            error.result = -3.40282346638528859812e+38;
         } else {
-            e.result = -g_mathInfinity;
+            error.result = -g_mathInfinity;
         }
         if (x == 0.0f) {
-            e.kind = 2;
+            error.kind = 2;
             if (g_mathErrorMode == 2) {
                 *GetErrorNumberAddress() = 0x22;
-            } else if (!HandleMathError(&e)) {
+            } else if (!HandleMathError(&error)) {
                 *GetErrorNumberAddress() = 0x21;
             }
         } else {
-            e.kind = 1;
-            if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
+            error.kind = 1;
+            if (g_mathErrorMode == 2 || !HandleMathError(&error)) {
                 *GetErrorNumberAddress() = 0x21;
             }
         }
-        if (e.errorCode != 0) {
-            *GetErrorNumberAddress() = e.errorCode;
+        if (error.errorCode != 0) {
+            *GetErrorNumberAddress() = error.errorCode;
         }
-        return (f32)e.result;
+        return (f32)error.result;
     }
     return value;
 }

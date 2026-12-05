@@ -10,9 +10,9 @@ extern u8 D_eu_0027CFE8[];
 void DrawScreenElements(void)
 {
     for (s32 i = 0; i < 37; i++) {
-        PalScreenElement* o = D_eu_0024B2F0[i];
-        if (o->mode != 0) {
-            o->vt->draw((ScreenElement*)o);
+        PalScreenElement* element = D_eu_0024B2F0[i];
+        if (element->mode != 0) {
+            element->vt->draw((ScreenElement*)element);
         }
     }
     DrawScreenFade((ScreenFade*)D_eu_0027F700);

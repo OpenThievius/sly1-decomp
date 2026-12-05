@@ -147,7 +147,7 @@ int IsPadPatternEnabled(GameProgress* ctx);
 
 void SetSoundStateObjectState(SoundStateObject* self, s32 idx);
 
-void DetachPairedPartner(void* self, void* obj);
+void DetachPairedPartner(void* controller, void* paired);
 
 s32 PairWithNearestWaitingObject(void* self, void* child);
 
@@ -228,13 +228,13 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 idx, s32 value);
 
 void ReleasePairedAttachment(PairController* self, PairedObject* obj);
 
-void ActivatePairedAttachment(void* p, PairedObject* o);
+void ActivatePairedAttachment(void* controller, PairedObject* paired);
 
 void FinishPairedObjectTransition(PairController* self, PairedObject* obj);
 
 void RemovePairedObject(PairController* self, PairedObject* obj);
 
-void AttachPairedPartner(void* a0, void* a1);
+void AttachPairedPartner(void* controller, void* paired);
 
 // A quadratic evaluated at t and clamped to a range (UpdatePairControllerTuning).
 #include "clamped_quadratic.h"
@@ -538,40 +538,40 @@ void SetWalkerColliderSubState(WalkerCollider* self, s32 state)
         return;
     }
     self->subState = state;
-    s32 a2;
-    s32 s1;
+    s32 stateKey;
+    s32 sound;
     switch (state) {
     case 0:
-        a2 = 0x293;
-        s1 = -1;
+        stateKey = 0x293;
+        sound = -1;
         break;
     case 1:
-        a2 = 0x294;
-        s1 = 0x150;
+        stateKey = 0x294;
+        sound = 0x150;
         break;
     }
     if (self->subStateWalker != 0) {
         if (old == -1) {
-            TeleportStateWalker((StateWalker*)self->subStateWalker, a2);
+            TeleportStateWalker((StateWalker*)self->subStateWalker, stateKey);
         } else {
-            SetStateWalkerTarget((StateWalker*)self->subStateWalker, a2);
+            SetStateWalkerTarget((StateWalker*)self->subStateWalker, stateKey);
         }
     }
     s32 cur = -1;
     if (self->subStateSound != 0) {
         cur = *(s32*)self->subStateSound;
-        if (s1 == cur) {
+        if (sound == cur) {
             return;
         }
         StopSoundRecord((PlayingSound*)self->subStateSound, 0);
         self->subStateSound = 0;
         cur = -1;
     }
-    if (s1 == cur) {
+    if (sound == cur) {
         return;
     }
     f32 zero = 0.0f;
-    StartSoundEffect(s1, (PlayingSound**)&self->subStateSound, self, 0, 10000.0f, 6000.0f, 1.0f, zero, zero, 0, 0);
+    StartSoundEffect(sound, (PlayingSound**)&self->subStateSound, self, 0, 10000.0f, 6000.0f, 1.0f, zero, zero, 0, 0);
 }
 
 // Handles notifications after the base handler: code 5 from the state animation player marks it as
@@ -666,22 +666,22 @@ void ComputeWalkerColliderContactValue(WalkerCollider* ctx, BodyContact* obj)
 // Computes the collision response as the collider's does, but when the other object of the contact
 // is of kind 0x43 or 0x42 it first sets the mode at +0x450 to 1 and the up vector to the z axis for
 // that call, then restores both.
-void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 a1, BodyContact* a2, s32 a3, ContactEnd03* a4, ImpulseRow* a5)
+void ComputeWalkerColliderImpulseResponse(WalkerCollider* self, s32 mode, BodyContact* contact, s32 side, ContactEnd03* end, ImpulseRow* row)
 {
-    Vec4 s0;
-    Vec4 s1;
-    Collider* n = a2->end[1 - a3].body;
-    s0 = self->linearAnchor;
-    s1 = self->q450;
-    if (n != 0) {
-        if (IsObjectOfKind((BaseObject*)n, 0x43) || IsObjectOfKind((BaseObject*)n, 0x42)) {
-            self->mode450 = 1;
+    Vec4 savedAnchor;
+    Vec4 savedAnchorMode;
+    Collider* other = contact->end[1 - side].body;
+    savedAnchor = self->linearAnchor;
+    savedAnchorMode = self->linearAnchorModeQuad;
+    if (other != 0) {
+        if (IsObjectOfKind((BaseObject*)other, 0x43) || IsObjectOfKind((BaseObject*)other, 0x42)) {
+            self->linearAnchorMode = 1;
             self->linearAnchor = g_unitZVector;
         }
     }
-    ComputeColliderImpulseResponse(self, a1, a2, a3, a4, a5);
-    self->linearAnchor = s0;
-    self->q450 = s1;
+    ComputeColliderImpulseResponse(self, mode, contact, side, end, row);
+    self->linearAnchor = savedAnchor;
+    self->linearAnchorModeQuad = savedAnchorMode;
 }
 
 // Slot 0x138 of the walker collider: always 0.
@@ -710,46 +710,46 @@ extern const PairPose g_pairControllerPoseTable = { {
 // and the tuning values (1500, 2300, 1.46 and 3000) are set.
 void InitPairController(PairController* self)
 {
-    PairPose tmp;
+    PairPose poseTable;
 
     InitPlacedObject(self);
-    SetListLinkOffset((ObjectList*)self->list35C, 0x5A0);
-    SetListLinkOffset((ObjectList*)self->list368, 0x5A0);
-    SetListLinkOffset((ObjectList*)self->list374, 0x5A0);
-    SetListLinkOffset((ObjectList*)self->list384, 0x5B0);
-    SetListLinkOffset((ObjectList*)self->list390, 0x5B0);
-    SetListLinkOffset((ObjectList*)self->list3A0, 0x568);
-    SetListLinkOffset((ObjectList*)self->list3AC, 0x568);
-    self->id2D0 = -1;
-    self->id2D4 = -1;
-    self->id2D8 = -1;
-    self->id2DC = -1;
-    self->id64C = -1;
+    SetListLinkOffset((ObjectList*)self->pairedFirsts, 0x5A0);
+    SetListLinkOffset((ObjectList*)self->waitingFirsts, 0x5A0);
+    SetListLinkOffset((ObjectList*)self->spareFirsts, 0x5A0);
+    SetListLinkOffset((ObjectList*)self->activeSeconds, 0x5B0);
+    SetListLinkOffset((ObjectList*)self->spareSeconds, 0x5B0);
+    SetListLinkOffset((ObjectList*)self->freeAttachments, 0x568);
+    SetListLinkOffset((ObjectList*)self->usedAttachments, 0x568);
+    self->firstTemplateId = -1;
+    self->secondTemplateId = -1;
+    self->watchedObjectId = -1;
+    self->targetId = -1;
+    self->entryVariant = -1;
     self->state = -1;
-    self->limit3B8 = 0x28;
-    tmp = g_pairControllerPoseTable;
-    CopyMemory(self->poseA, &tmp, 0xC0);
-    CopyMemory(self->poseB, &tmp, 0xC0);
-    self->q3D0 = *(AlignedQuad*)&g_unitXQuad;
+    self->spawnLimit = 0x28;
+    poseTable = g_pairControllerPoseTable;
+    CopyMemory(self->poseA, &poseTable, 0xC0);
+    CopyMemory(self->poseB, &poseTable, 0xC0);
+    self->kinQuad = *(AlignedQuad*)&g_unitXQuad;
     f32 k2300 = 2300.0f;
     f32 k1500 = 1500.0f;
     f32 k146 = 1.46f;
     f32 k3000 = 3000.0f;
-    self->tune350 = k3000;
-    self->tune348 = k2300;
-    self->tune344 = k1500;
-    self->tune34C = k146;
-    self->mode340 = 0;
+    self->spawnHeight = k3000;
+    self->offsetRadius = k2300;
+    self->spawnRadius = k1500;
+    self->yScale = k146;
+    self->innerRadiusBits = 0;
 }
 
 void SetPairControllerFirstTemplateId(PairController* obj, s32 value)
 {
-    obj->id2D0 = value;
+    obj->firstTemplateId = value;
 }
 
 void SetPairControllerSecondTemplateId(PairController* obj, s32 value)
 {
-    obj->id2D4 = value;
+    obj->secondTemplateId = value;
 }
 
 void SetPairControllerHostId(u8* self, s32 value)
@@ -759,7 +759,7 @@ void SetPairControllerHostId(u8* self, s32 value)
 
 void SetPairControllerExtraId(PairController* obj, s32 value)
 {
-    obj->id2DC = value;
+    obj->targetId = value;
 }
 
 // Appends an id to the controller's list of ids.
@@ -788,21 +788,21 @@ static inline f32 MaxF(f32 a, f32 b) { return b >? a; }
 
 // After loading, only for the entry variant it belongs to: finds the objects it controls by id (a
 // watched object, two kinds of paired object, an optional target) and tells each its controller;
-// makes copies of the two paired objects (enough for the larger pose count) onto list374 and
-// list390, and finds for each of its ids a kind-0x44 object for list3A0.
+// makes copies of the two paired objects (enough for the larger pose count) onto spareFirsts and
+// spareSeconds, and finds for each of its ids a kind-0x44 object for freeAttachments.
 void ResolvePairControllerLinks(PairController* self)
 {
     PostLoadPlacedObject(self);
-    if (self->id64C == GetCurrentEntryVariant()) {
-        void* first = FindFirstObjectByIdMode4(g_currentWorld, self->id2D8, self);
+    if (self->entryVariant == GetCurrentEntryVariant()) {
+        void* first = FindFirstObjectByIdMode4(g_currentWorld, self->watchedObjectId, self);
         self->watchedObject = first;
         ((WalkerCollider*)first)->controller = self;
-        PairedObject* a = (PairedObject*)FindFirstObjectByIdMode4(g_currentWorld, self->id2D0, self);
+        PairedObject* a = (PairedObject*)FindFirstObjectByIdMode4(g_currentWorld, self->firstTemplateId, self);
         a->controller = self;
-        PairedObject* b = (PairedObject*)FindFirstObjectByIdMode4(g_currentWorld, self->id2D4, self);
+        PairedObject* b = (PairedObject*)FindFirstObjectByIdMode4(g_currentWorld, self->secondTemplateId, self);
         b->controller = self;
-        if (self->id2DC != -1) {
-            self->target = (ObjectCreator*)FindFirstObjectByIdMode4(g_currentWorld, self->id2DC, self);
+        if (self->targetId != -1) {
+            self->target = (ObjectCreator*)FindFirstObjectByIdMode4(g_currentWorld, self->targetId, self);
             ((HitTarget*)self->target)->controller = self;
         }
         s32 i;
@@ -813,7 +813,7 @@ void ResolvePairControllerLinks(PairController* self)
             } else {
                 o = CreateObjectCopy(a, g_currentWorld, a->parent);
             }
-            AppendToList((ObjectList*)self->list374, o);
+            AppendToList((ObjectList*)self->spareFirsts, o);
         }
         for (i = 0; (f32)i < MaxF(self->poseA[9], self->poseB[9]); i++) {
             void* o;
@@ -822,7 +822,7 @@ void ResolvePairControllerLinks(PairController* self)
             } else {
                 o = CreateObjectCopy(b, g_currentWorld, b->parent);
             }
-            AppendToList((ObjectList*)self->list390, o);
+            AppendToList((ObjectList*)self->spareSeconds, o);
         }
         for (i = 0; i < self->idCount; i++) {
             void* found[4];
@@ -835,7 +835,7 @@ void ResolvePairControllerLinks(PairController* self)
                 }
             }
             ((SoundStateObject*)hit)->controller = self;
-            AppendToList((ObjectList*)self->list3A0, hit);
+            AppendToList((ObjectList*)self->freeAttachments, hit);
         }
     }
 }
@@ -847,7 +847,7 @@ void ResolvePairControllerLinks(PairController* self)
 void BlendPairControllerPose(PairController* self)
 {
     StartPlacedObject(self);
-    if (self->id64C != GetCurrentEntryVariant()) {
+    if (self->entryVariant != GetCurrentEntryVariant()) {
         self->desc->removeFromParent(self);
     } else {
         BlendMotion* k = &self->kin;
@@ -895,7 +895,7 @@ void UpdatePairController(PairController* self, f32 dt)
     case 6:
         break;
     case 2:
-        if (self->count3BC < self->limit3B8) {
+        if (self->spawnedCount < self->spawnLimit) {
             if (self->nextStartTime < g_gameClock.time) {
                 SpawnPairedObject(self);
             }
@@ -909,7 +909,7 @@ void UpdatePairController(PairController* self, f32 dt)
         if (t) {
             if (t->state == 0) {
                 StepSequence* s = self->link;
-                if (s == 0 || s->state2D4 != 3) {
+                if (s == 0 || s->state != 3) {
                     SetObjectCreatorState(t, 1);
                 }
             }
@@ -947,20 +947,20 @@ s32 ChoosePairControllerState(PairController* self)
         if (((WalkerCollider*)self->watchedObject)->state <= one) s = one; }
         break;
     case 1:
-        if (!self->link || self->link->state2D4 != 3) s = 2;
+        if (!self->link || self->link->state != 3) s = 2;
         break;
     case 2:
         if (self->transitionCount) { s = 3; break; }
-        if (self->finishedCount == self->limit3B8) s = 5;
+        if (self->finishedCount == self->spawnLimit) s = 5;
         break;
     case 3:
-        if (self->link->state2D4 != 3) s = 4;
+        if (self->link->state != 3) s = 4;
         break;
     case 5:
         if (self->target) {
             if (self->target->state == 3 && self->target->stateTime + 3.0f < g_gameClock.time) s = 6;
         } else if (self->stateStartTime + 5.0f < g_gameClock.time) {
-            if (!self->link || self->link->state2D4 != 3) s = 6;
+            if (!self->link || self->link->state != 3) s = 6;
         }
         break;
     case 4:
@@ -987,8 +987,8 @@ void SetPairControllerState(PairController* self, s32 state)
     case 0:
         break;
     case 1: {
-        if (self->id64C < 3) {
-            if (self->id64C >= 0) {
+        if (self->entryVariant < 3) {
+            if (self->entryVariant >= 0) {
                 if (g_currentLevel->f14) {
                     self->link = 0;
                 } else {
@@ -1006,7 +1006,7 @@ void SetPairControllerState(PairController* self, s32 state)
     }
     case 2: {
         g_pairControllerCountCaption.target = &self->finishedCount;
-        g_pairControllerCountCaption.limit = &self->limit3B8;
+        g_pairControllerCountCaption.limit = &self->spawnLimit;
         SetWorldActiveFollower(self->world, self);
         break;
     }
@@ -1017,7 +1017,7 @@ void SetPairControllerState(PairController* self, s32 state)
             g_typedTextCaptionBox.child = (void*)v;
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         }
-        for (o = self->head384; o; o = o->nextActive) SetPairedState(o, 8);
+        for (o = self->activeSecondsHead; o; o = o->nextActive) SetPairedState(o, 8);
         ResetAssist(&g_assistController);
         break;
     case 3:
@@ -1027,7 +1027,7 @@ void SetPairControllerState(PairController* self, s32 state)
             g_typedTextCaptionBox.child = (void*)v;
             PushStackElement(&g_elementStack, &g_typedTextCaptionBox);
         }
-        for (o = self->head384; o; o = o->nextActive) {
+        for (o = self->activeSecondsHead; o; o = o->nextActive) {
             BaseObject* l = (BaseObject*)o->partner;
             if (l == 0 || l->parent != o) SetPairedState(o, 7);
         }
@@ -1046,17 +1046,17 @@ void SetPairControllerState(PairController* self, s32 state)
 // Whether the spot is within reach of n: the xy distance to its position is less than the two radii.
 static inline s32 IsNearSpot(const Vec4& pos, PairedObject* n, PairedObject* o)
 {
-    s32 near = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos)), Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos))))) < o->radius3D0 + n->radius3D0;
+    s32 near = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos)), Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos))))) < o->outerRadius + n->outerRadius;
     return near;
 }
 
 static inline s32 IsNearSpotOf(const Vec4& pos, PairedObject* n, PairedObject* o)
 {
-    s32 near = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos)), Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos))))) < n->radius3D0 + o->radius3D0;
+    s32 near = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos)), Vu0::Sub(Vu0::Q(pos), Vu0::Q(n->worldPos))))) < n->outerRadius + o->outerRadius;
     return near;
 }
 
-// Brings one object of the free list (list374) into play unless the limit is reached. It tries up
+// Brings one object of the free list (spareFirsts) into play unless the limit is reached. It tries up
 // to eight random points around the controller and takes the first not near the active collider or
 // any object of the active lists; the object is turned on there with a random heading, moved to the
 // active list, paired with the nearest waiting object, and the next start is scheduled.
@@ -1071,22 +1071,22 @@ void SpawnPairedObject(PairController* self)
     PairedObject* other;
     s32 i;
 
-    if (self->count380 >= self->limit624) {
+    if (self->outCount >= self->outLimit) {
         self->nextStartTime = 3.4028235e+38f;
         return;
     }
-    o = *(PairedObject**)self->list374;
+    o = *(PairedObject**)self->spareFirsts;
     for (i = 0; i < 8; i++) {
         f32 angle = RandomFloatInRange(0.0f, 6.2831855f);
-        f32 radius = RandomFloatInRange(self->innerRadius + o->radius3D0, self->tune344);
+        f32 radius = RandomFloatInRange(self->innerRadius + o->outerRadius, self->spawnRadius);
         other = (PairedObject*)GetActiveSwitchedCollider();
         ComputePolarOffset((Vec3*)&pos, angle, radius, 0.0f);
-        pos.y = pos.y * self->tune34C;
+        pos.y = pos.y * self->yScale;
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(self->spawnCentre), Vu0::Q(pos));
         if (other != 0 && IsNearSpot(pos, other, o)) {
             continue;
         }
-        for (n = self->head384; n != 0; n = n->nextActive) {
+        for (n = self->activeSecondsHead; n != 0; n = n->nextActive) {
             if (IsNearSpotOf(pos, n, o)) {
                 break;
             }
@@ -1094,7 +1094,7 @@ void SpawnPairedObject(PairController* self)
         if (n != 0) {
             continue;
         }
-        for (m = self->head35C; m != 0; m = m->nextFree) {
+        for (m = self->pairedFirstsHead; m != 0; m = m->nextFree) {
             if (m->parent == 0 && IsNearSpot(pos, m, o)) {
                 break;
             }
@@ -1102,7 +1102,7 @@ void SpawnPairedObject(PairController* self)
         if (m != 0) {
             continue;
         }
-        for (m = self->head368; m != 0; m = m->nextFree) {
+        for (m = self->waitingFirstsHead; m != 0; m = m->nextFree) {
             if (m != o && IsNearSpot(pos, m, o)) {
                 break;
             }
@@ -1112,10 +1112,10 @@ void SpawnPairedObject(PairController* self)
         }
     }
     if (i < 8) {
-        self->count3BC++;
-        self->count380++;
+        self->spawnedCount++;
+        self->outCount++;
         o->desc->addToParent(o);
-        pos.z = self->tune350;
+        pos.z = self->spawnHeight;
         o->desc02()->setPosition(o, &pos);
         f32 spin = RandomFloatInRange(0.0f, 6.2831855f);
         BuildAxisAngleMatrix(&g_unitZVector, spin, &turn);
@@ -1124,26 +1124,26 @@ void SpawnPairedObject(PairController* self)
         o->desc02()->setSpin(o, (Vec4*)&g_zeroVector);
         SetColliderAnchors(o, 2, (Vec4*)&g_unitZVector, 3, 0);
         SetHitTargetState((HitTarget*)o, 0);
-        RemoveFromList((ObjectList*)self->list374, o);
-        AppendToList((ObjectList*)self->list368, o);
+        RemoveFromList((ObjectList*)self->spareFirsts, o);
+        AppendToList((ObjectList*)self->waitingFirsts, o);
         PairWithNearestWaitingObject(self, o);
         self->nextStartTime = g_gameTime + RandomFloatInRange(self->startDelayMin, self->startDelayMax);
     }
 }
 
-// Attaches one object of list390 to a random node of list3A0 (both move to their active lists)
+// Attaches one object of spareSeconds to a random node of freeAttachments (both move to their active lists)
 // unless the attach limit is reached (then the next attach time is the largest float). The object
 // is turned on at the node's position and orientation in state 1 with the controller's speed and
 // turn limits, sounds start and the next attach time is scheduled.
 void StartPairedObjects(PairController* self)
 {
-    if (self->count39C >= self->attachLimit) {
+    if (self->attachCount >= self->attachLimit) {
         self->nextAttachTime = 3.4028234663852886e+38f;
     } else {
-        PairedObject* owner = *(PairedObject**)(self->list390);
-        s32 count = CountListItems((ObjectList*)self->list3A0);
+        PairedObject* owner = *(PairedObject**)(self->spareSeconds);
+        s32 count = CountListItems((ObjectList*)self->freeAttachments);
         if (count != 0) {
-            ListWalk w((ObjectList*)self->list3A0);
+            ListWalk w((ObjectList*)self->freeAttachments);
             u8* node;
             s32 r = RandomIntInRange(0, count - 1);
             s32 j = r;
@@ -1153,12 +1153,12 @@ void StartPairedObjects(PairController* self)
                     node = (u8*)w.Next();
                 } while (j-- >= 0);
             }
-            RemoveFromList((ObjectList*)self->list3A0, node);
-            AppendToList((ObjectList*)self->list3AC, node);
-            RemoveFromList((ObjectList*)self->list390, owner);
-            AppendToList((ObjectList*)self->list384, owner);
+            RemoveFromList((ObjectList*)self->freeAttachments, node);
+            AppendToList((ObjectList*)self->usedAttachments, node);
+            RemoveFromList((ObjectList*)self->spareSeconds, owner);
+            AppendToList((ObjectList*)self->activeSeconds, owner);
             owner->attachment = (SoundStateObject*)node;
-            (self->count39C)++;
+            (self->attachCount)++;
             owner->desc->addToParent(owner);
             owner->desc02()->setPosition(owner, (Vec4*)(node + 0x140));
             owner->desc02()->setRotation(owner, (Mat3*)(node + 0x110));
@@ -1201,15 +1201,15 @@ void UpdatePairControllerTuning(PairController* self, f32 dt)
     f32 t4;
     ClampedQuadratic::Get(t4, &self->blend.limit.q, dt);
     s32 n = (s32)((1.0f - t4) * self->blend.limit.value[0] + t4 * self->blend.limit.value[1]);
-    if (self->limit624 < n && self->count380 == self->limit624) {
+    if (self->outLimit < n && self->outCount == self->outLimit) {
         self->nextStartTime = g_gameClock.time + RandomFloatInRange(self->startDelayMin, self->startDelayMax);
     }
-    self->limit624 = n;
+    self->outLimit = n;
 
     f32 t5;
     ClampedQuadratic::Get(t5, &self->blend.attachLimit.q, dt);
     n = (s32)((1.0f - t5) * self->blend.attachLimit.value[0] + t5 * self->blend.attachLimit.value[1]);
-    if (self->attachLimit < n && self->count39C == self->attachLimit) {
+    if (self->attachLimit < n && self->attachCount == self->attachLimit) {
         self->nextAttachTime = g_gameClock.time + RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
     }
     self->attachLimit = n;
@@ -1222,15 +1222,15 @@ void UpdatePairControllerTuning(PairController* self, f32 dt)
 void RemoveFinishedHitTarget(PairController* self, HitTarget* obj)
 {
     s32 n = self->finishedCount + 1;
-    f32 x = (f32)self->limit3B8;
+    f32 x = (f32)self->spawnLimit;
     self->finishedCount = n;
     UpdatePairControllerTuning(self, (f32)n / x);
     if (obj->partner != 0) {
-        RemoveFromList((ObjectList*)self->list35C, obj);
+        RemoveFromList((ObjectList*)self->pairedFirsts, obj);
     } else {
-        RemoveFromList((ObjectList*)self->list368, obj);
+        RemoveFromList((ObjectList*)self->waitingFirsts, obj);
     }
-    AppendToList((ObjectList*)self->list374, obj);
+    AppendToList((ObjectList*)self->spareFirsts, obj);
     if (obj->partner != 0) {
         if (PairWithNearestFreeObject(self, obj->partner) != 0) {
             SetPairedState((PairedObject*)obj->partner, 3);
@@ -1241,70 +1241,70 @@ void RemoveFinishedHitTarget(PairController* self, HitTarget* obj)
     }
     obj->partner = 0;
     obj->desc->removeFromParent(obj);
-    if (self->count380 == self->limit624) {
+    if (self->outCount == self->outLimit) {
         f32 t = RandomFloatInRange(self->startDelayMin, self->startDelayMax);
         self->nextStartTime = g_gameClock.time + t;
     }
-    self->count380 = self->count380 - 1;
+    self->outCount = self->outCount - 1;
 }
 
 // Moves the paired object's attachment back from the used list to the free list, sets its state to
 // 0 and clears the field.
 void ReleasePairedAttachment(PairController* self, PairedObject* obj)
 {
-    RemoveFromList((ObjectList*)self->list3AC, obj->attachment);
-    AppendToList((ObjectList*)self->list3A0, obj->attachment);
+    RemoveFromList((ObjectList*)self->usedAttachments, obj->attachment);
+    AppendToList((ObjectList*)self->freeAttachments, obj->attachment);
     SetSoundStateObjectState(obj->attachment, 0);
     obj->attachment = 0;
 }
 
 // Makes the paired object the parent of its partner, stops the partner's velocity and spin, fixes
 // its anchors and plays sound 0x151.
-void AttachPairedPartner(void* a0, void* a1)
+void AttachPairedPartner(void* controller, void* paired)
 {
-    PairedObject* s = (PairedObject*)a1;
-    ((Collider*)s->partner)->desc->reparent((Collider*)s->partner, (BaseObject*)a1);
-    s = (PairedObject*)a1;
-    ((Collider*)s->partner)->desc02()->setVelocity((Collider*)s->partner, (Vec4*)&g_zeroVector);
-    s = (PairedObject*)a1;
-    ((Collider*)s->partner)->desc02()->setSpin((Collider*)s->partner, (Vec4*)&g_zeroVector);
-    SetColliderAnchors((Collider*)((PairedObject*)a1)->partner, 3, 0, 3, 0);
+    PairedObject* pairedObject = (PairedObject*)paired;
+    ((Collider*)pairedObject->partner)->desc->reparent((Collider*)pairedObject->partner, (BaseObject*)paired);
+    pairedObject = (PairedObject*)paired;
+    ((Collider*)pairedObject->partner)->desc02()->setVelocity((Collider*)pairedObject->partner, (Vec4*)&g_zeroVector);
+    pairedObject = (PairedObject*)paired;
+    ((Collider*)pairedObject->partner)->desc02()->setSpin((Collider*)pairedObject->partner, (Vec4*)&g_zeroVector);
+    SetColliderAnchors((Collider*)((PairedObject*)paired)->partner, 3, 0, 3, 0);
     StartSoundEffect(0x151, (PlayingSound**)0, 0, (Vec4*)0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }
 
 // Releases the partner from its parent, stops its velocity and spin and lets it move only along z
 // again.
-void DetachPairedPartner(PairController* unused, PairedObject* h)
+void DetachPairedPartner(PairController* controller, PairedObject* paired)
 {
-    Collider* o = (Collider*)h->partner;
+    Collider* partner = (Collider*)paired->partner;
 
-    (void)unused;
-    o->desc->reparent(o, 0);
-    o->desc02()->setVelocity(o, (Vec4*)&g_zeroVector);
-    o->desc02()->setSpin(o, (Vec4*)&g_zeroVector);
-    SetColliderAnchors(o, 2, (Vec4*)&g_unitZVector, 3, 0);
+    (void)controller;
+    partner->desc->reparent(partner, 0);
+    partner->desc02()->setVelocity(partner, (Vec4*)&g_zeroVector);
+    partner->desc02()->setSpin(partner, (Vec4*)&g_zeroVector);
+    SetColliderAnchors(partner, 2, (Vec4*)&g_unitZVector, 3, 0);
 }
 
 // Sets the paired object's attachment to state 1; SetPairedState calls it on the transition from
 // state 5 to 6.
-void ActivatePairedAttachment(void* unused, PairedObject* obj)
+void ActivatePairedAttachment(void* controller, PairedObject* paired)
 {
-    SetSoundStateObjectState(obj->attachment, 1);
+    SetSoundStateObjectState(paired->attachment, 1);
 }
 
-// Ends a pairing: counts the transition, returns the partner to its free list (list374), the object
-// to list390 and the attachment node to list3A0 (and turns the node's state to 0), turns both
+// Ends a pairing: counts the transition, returns the partner to its free list (spareFirsts), the object
+// to spareSeconds and the attachment node to freeAttachments (and turns the node's state to 0), turns both
 // objects off, clears the links and, where a limit had been reached, schedules the next start and
 // attach times. Plays sound 0x51.
 void FinishPairedObjectTransition(PairController* self, PairedObject* obj)
 {
     self->transitionCount = self->transitionCount + 1;
-    RemoveFromList((ObjectList*)self->list35C, obj->partner);
-    AppendToList((ObjectList*)self->list374, obj->partner);
-    RemoveFromList((ObjectList*)self->list384, obj);
-    AppendToList((ObjectList*)self->list390, obj);
-    RemoveFromList((ObjectList*)self->list3AC, obj->attachment);
-    AppendToList((ObjectList*)self->list3A0, obj->attachment);
+    RemoveFromList((ObjectList*)self->pairedFirsts, obj->partner);
+    AppendToList((ObjectList*)self->spareFirsts, obj->partner);
+    RemoveFromList((ObjectList*)self->activeSeconds, obj);
+    AppendToList((ObjectList*)self->spareSeconds, obj);
+    RemoveFromList((ObjectList*)self->usedAttachments, obj->attachment);
+    AppendToList((ObjectList*)self->freeAttachments, obj->attachment);
     {
         PairedObject* p = (PairedObject*)obj->partner;
         p->desc->reparent(p, 0);
@@ -1318,30 +1318,30 @@ void FinishPairedObjectTransition(PairController* self, PairedObject* obj)
     obj->attachment = 0;
     ((PairedObject*)obj->partner)->partner = 0;
     obj->partner = 0;
-    if (self->count380 == self->limit624) {
+    if (self->outCount == self->outLimit) {
         f32 t = RandomFloatInRange(self->startDelayMin, self->startDelayMax);
         self->nextStartTime = g_gameClock.time + t;
     }
-    self->count380 = self->count380 - 1;
-    if (self->count39C == self->attachLimit) {
+    self->outCount = self->outCount - 1;
+    if (self->attachCount == self->attachLimit) {
         f32 t2 = RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
         self->nextAttachTime = g_gameClock.time + t2;
     }
-    self->count39C = self->count39C - 1;
+    self->attachCount = self->attachCount - 1;
     StartSoundEffect(0x51, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }
 
-// Takes a paired object out of play: back to the list390 (and its attachment node to list3A0 and
+// Takes a paired object out of play: back to the spareSeconds (and its attachment node to freeAttachments and
 // state 0), its partner detached and returned to the free list (re-paired with the nearest waiting
 // object if there is one), the links cleared, the object turned off, and, where the attach limit
 // had been reached, the next attach time scheduled.
 void RemovePairedObject(PairController* self, PairedObject* obj)
 {
-    RemoveFromList((ObjectList*)self->list384, obj);
-    AppendToList((ObjectList*)self->list390, obj);
+    RemoveFromList((ObjectList*)self->activeSeconds, obj);
+    AppendToList((ObjectList*)self->spareSeconds, obj);
     if (obj->attachment != 0) {
-        RemoveFromList((ObjectList*)self->list3AC, obj->attachment);
-        AppendToList((ObjectList*)self->list3A0, obj->attachment);
+        RemoveFromList((ObjectList*)self->usedAttachments, obj->attachment);
+        AppendToList((ObjectList*)self->freeAttachments, obj->attachment);
         SetSoundStateObjectState(obj->attachment, 0);
     }
     PairedObject* child = (PairedObject*)obj->partner;
@@ -1349,8 +1349,8 @@ void RemovePairedObject(PairController* self, PairedObject* obj)
         if (child->parent == obj) {
             DetachPairedPartner(self, obj);
         }
-        RemoveFromList((ObjectList*)self->list35C, child);
-        AppendToList((ObjectList*)self->list368, child);
+        RemoveFromList((ObjectList*)self->pairedFirsts, child);
+        AppendToList((ObjectList*)self->waitingFirsts, child);
         if (PairWithNearestWaitingObject(self, child) == 0) {
             child->partner = 0;
         }
@@ -1358,26 +1358,26 @@ void RemovePairedObject(PairController* self, PairedObject* obj)
     obj->attachment = 0;
     obj->partner = 0;
     obj->desc->removeFromParent(obj);
-    if (self->count39C == self->attachLimit) {
+    if (self->attachCount == self->attachLimit) {
         f32 r = RandomFloatInRange(self->attachDelayMin, self->attachDelayMax);
         self->nextAttachTime = g_gameClock.time + r;
     }
-    self->count39C = self->count39C - 1;
+    self->attachCount = self->attachCount - 1;
 }
 
-// Pairs the object with the nearest (in xy) object of the free list list368: both become partners
-// and the found one moves to list35C. Gives 1, or 0 if the list is empty.
+// Pairs the object with the nearest (in xy) object of the free list waitingFirsts: both become partners
+// and the found one moves to pairedFirsts. Gives 1, or 0 if the list is empty.
 s32 PairWithNearestFreeObject(void* self, void* child)
 {
     ListFrame frame;
     PairController* c = (PairController*)self;
     PairedObject* o = (PairedObject*)child;
-    if (IsListEmpty((ObjectList*)c->list368) != 0) {
+    if (IsListEmpty((ObjectList*)c->waitingFirsts) != 0) {
         return 0;
     }
     f32 best = 3.4028234663852886e+38f;
     PairedObject* found;
-    for (PairedObject* p = c->head368; p != 0; p = p->nextFree) {
+    for (PairedObject* p = c->waitingFirstsHead; p != 0; p = p->nextFree) {
         u128 d = Vu0::Sub(Vu0::Q(p->worldPos), Vu0::Q(o->worldPos));
         f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
         if (dist < best) {
@@ -1387,8 +1387,8 @@ s32 PairWithNearestFreeObject(void* self, void* child)
     }
     o->partner = found;
     found->partner = o;
-    RemoveFromList((ObjectList*)c->list368, found);
-    AppendToList((ObjectList*)c->list35C, found);
+    RemoveFromList((ObjectList*)c->waitingFirsts, found);
+    AppendToList((ObjectList*)c->pairedFirsts, found);
     return 1;
 }
 
@@ -1401,10 +1401,10 @@ void LinkPairedObjects(u8* self, PairedObject* obj, PairedObject* node)
     if (cur != 0 && cur == node) {
         return;
     }
-    PairedObject* s2 = (PairedObject*)node->partner;
+    PairedObject* previous = (PairedObject*)node->partner;
     obj->partner = node;
     node->partner = obj;
-    if (s2 == 0) {
+    if (previous == 0) {
         RemoveFromList((ObjectList*)(self + 0x368), node);
         AppendToList((ObjectList*)(self + 0x35C), node);
     }
@@ -1414,17 +1414,17 @@ void LinkPairedObjects(u8* self, PairedObject* obj, PairedObject* node)
         cur->partner = 0;
         PairWithNearestWaitingObject(self, cur);
     }
-    if (s2 != 0) {
-        s2->partner = 0;
-        SetPairedState(s2, 2);
-        if (PairWithNearestFreeObject(self, s2) != 0) {
-            SetPairedState(s2, 3);
+    if (previous != 0) {
+        previous->partner = 0;
+        SetPairedState(previous, 2);
+        if (PairWithNearestFreeObject(self, previous) != 0) {
+            SetPairedState(previous, 3);
         }
     }
 }
 
 // Pairs the object with the nearest (in xy) attached object that has no partner and is in state 2:
-// both become partners, the object moves to list35C, and the other is put in state 3. Gives 1, or 0
+// both become partners, the object moves to pairedFirsts, and the other is put in state 3. Gives 1, or 0
 // if there is none.
 s32 PairWithNearestWaitingObject(void* self, void* child)
 {
@@ -1433,7 +1433,7 @@ s32 PairWithNearestWaitingObject(void* self, void* child)
     PairedObject* o = (PairedObject*)child;
     f32 best = 3.4028234663852886e+38f;
     PairedObject* found = 0;
-    for (PairedObject* p = c->head384; p != 0; p = p->nextActive) {
+    for (PairedObject* p = c->activeSecondsHead; p != 0; p = p->nextActive) {
         if (p->partner == 0 && p->state == 2) {
             u128 d = Vu0::Sub(Vu0::Q(o->worldPos), Vu0::Q(p->worldPos));
             f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
@@ -1448,8 +1448,8 @@ s32 PairWithNearestWaitingObject(void* self, void* child)
     }
     o->partner = found;
     found->partner = o;
-    RemoveFromList((ObjectList*)c->list368, o);
-    AppendToList((ObjectList*)c->list35C, o);
+    RemoveFromList((ObjectList*)c->waitingFirsts, o);
+    AppendToList((ObjectList*)c->pairedFirsts, o);
     SetPairedState(found, 3);
     return 1;
 }
@@ -1460,12 +1460,12 @@ s32 PairWithNearestWaitingObject(void* self, void* child)
 s32 AssignNearestListedObjectToPair(PairController* self, PairedObject* obj)
 {
     ListFrame frame;
-    if (IsListEmpty((ObjectList*)self->list3A0) != 0) {
+    if (IsListEmpty((ObjectList*)self->freeAttachments) != 0) {
         return 0;
     }
     f32 best = 3.4028234663852886e+38f;
     SoundStateObject* found = 0;
-    for (SoundStateObject* p = self->head3A0; p != 0; p = p->listNext) {
+    for (SoundStateObject* p = self->freeAttachmentsHead; p != 0; p = p->listNext) {
         u128 d = Vu0::Sub(Vu0::Q(p->worldPos), Vu0::Q(obj->worldPos));
         f32 dist = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(d, d)));
         if (dist < best) {
@@ -1473,8 +1473,8 @@ s32 AssignNearestListedObjectToPair(PairController* self, PairedObject* obj)
             found = p;
         }
     }
-    RemoveFromList((ObjectList*)self->list3A0, found);
-    AppendToList((ObjectList*)self->list3AC, found);
+    RemoveFromList((ObjectList*)self->freeAttachments, found);
+    AppendToList((ObjectList*)self->usedAttachments, found);
     obj->attachment = found;
     return 1;
 }
@@ -1484,9 +1484,9 @@ s32 AssignNearestListedObjectToPair(PairController* self, PairedObject* obj)
 void RandomizePairedObjectOffset(PairController* self, PairedObject* b)
 {
     f32 r0 = RandomFloatInRange(0.0f, 6.2831855f);
-    f32 r1 = RandomFloatInRange(0.0f, self->tune348);
-    ComputePolarOffset((Vec3*)&b->offset570, r0, r1, 0.0f);
-    b->offset570.y = b->offset570.y * self->tune34C;
+    f32 r1 = RandomFloatInRange(0.0f, self->offsetRadius);
+    ComputePolarOffset((Vec3*)&b->steerTarget, r0, r1, 0.0f);
+    b->steerTarget.y = b->steerTarget.y * self->yScale;
 }
 
 // Address of the controller's current pose record (0xC0 bytes each, from +0x3E0).
@@ -1519,9 +1519,9 @@ void LoadPairedObject(PairedObject* self, BufferedStream* stream)
 // Slot 9 of the paired object: copies as a collider but keeps its own 8-byte field at +0x5B0.
 void CopyPairedObject(PairedObject* self, PairedObject* src)
 {
-    Bytes8 tmp = *(Bytes8*)&self->blob5B0;
+    Bytes8 kept = *(Bytes8*)&self->blob5B0;
     CopyCollider(self, src);
-    *(Bytes8*)&self->blob5B0 = tmp;
+    *(Bytes8*)&self->blob5B0 = kept;
 }
 
 // Slot 16 of the paired object: starts the placed object, sets state 0 and calls its slot 3.
@@ -1557,22 +1557,22 @@ void UpdatePairedObject(PairedObject* self, f32 dt)
     }
     switch (s) {
     case 1:
-        ConvertPositionToWorld((BaseObject*)self->attachment->child7E, &v);
+        ConvertPositionToWorld((BaseObject*)self->attachment->anchorChild, &v);
         SteerPairedObjectWithinArea(self, &v, 0);
         break;
     case 2: {
-        if (self->nextOffsetTime < g_gameClock.time || GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(self->offset570)) < 50.0f) {
+        if (self->nextOffsetTime < g_gameClock.time || GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(self->steerTarget)) < 50.0f) {
             RandomizePairedObjectOffset((PairController*)self->controller, self);
             self->nextOffsetTime = g_gameClock.time + RandomFloatInRange(self->offsetWaitMin, self->offsetWaitMax);
         }
-        SteerPairedObjectWithinArea(self, &self->offset570, 0);
+        SteerPairedObjectWithinArea(self, &self->steerTarget, 0);
         break;
     }
     case 3:
         SteerPairedObjectWithinArea(self, &((PlacedObject*)self->partner)->worldPos, 0);
         break;
     case 5:
-        ConvertPositionToWorld((BaseObject*)self->attachment->child7E, &v);
+        ConvertPositionToWorld((BaseObject*)self->attachment->anchorChild, &v);
         SteerPairedObjectWithinArea(self, &v, 1);
         break;
     case 6:
@@ -1669,7 +1669,7 @@ s32 ChoosePairedObjectState(PairedObject* self)
             s = 4;
             break;
         }
-        ConvertPositionToWorld((BaseObject*)self->attachment->child7E, &v);
+        ConvertPositionToWorld((BaseObject*)self->attachment->anchorChild, &v);
         if (GroundDistance(Vu0::Q(v), Vu0::Q(self->worldPos)) < 10.0f) {
             s = 2;
             if (PairWithNearestFreeObject(self->controller, self) != 0) {
@@ -1701,7 +1701,7 @@ s32 ChoosePairedObjectState(PairedObject* self)
         break;
     }
     case 5:
-        ConvertPositionToWorld((BaseObject*)self->attachment->child7E, &v);
+        ConvertPositionToWorld((BaseObject*)self->attachment->anchorChild, &v);
         if (GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(v)) < 10.0f) {
             s = 6;
         }
@@ -1730,9 +1730,9 @@ s32 ChoosePairedObjectState(PairedObject* self)
 void SetPairedState(PairedObject* self, s32 mode)
 {
     TargetBinding buf[2];
-    TargetBinding* w;
-    void* h;
-    void* s3;
+    TargetBinding* binding;
+    void* animation;
+    void* stateGraph;
 
     if (self->state == mode) return;
     if (self->activeHandle) {
@@ -1760,37 +1760,37 @@ void SetPairedState(PairedObject* self, s32 mode)
         break;
     }
     self->state = mode;
-    h = 0;
-    s3 = 0;
+    animation = 0;
+    stateGraph = 0;
     self->stateTime = g_gameClock.time;
-    w = buf;
+    binding = buf;
     switch (mode) {
     case 0: case 10:
         break;
     case 1: case 2: case 3:
-        h = self->roamAnimation;
+        animation = self->roamAnimation;
         break;
     case 4:
         AttachPairedPartner(self->controller, self);
-        w->key = 0x2A0; w->object = self->partner; w++;
-        h = self->attachAnimation;
+        binding->key = 0x2A0; binding->object = self->partner; binding++;
+        animation = self->attachAnimation;
         break;
     case 5: case 6:
-        w->key = 0x2A0; w->object = self->partner; w++;
-        h = self->pairedAnimation;
+        binding->key = 0x2A0; binding->object = self->partner; binding++;
+        animation = self->pairedAnimation;
         break;
     case 7:
-        s3 = self->graphState7;
+        stateGraph = self->graphState7;
         break;
     case 8:
-        s3 = self->graphState8;
+        stateGraph = self->graphState8;
         break;
     case 9:
-        h = self->removeAnimation;
+        animation = self->removeAnimation;
         break;
     }
-    if (h) CreateAnimationPlayer((Animation*)h, self, w - buf, buf, 1, (AnimationPlayer**)&self->activeHandle, 0.0f, 1.0f);
-    if (s3) self->soundHandle = CreateStateWalker((StateGraph*)s3, self, -1, 1);
+    if (animation) CreateAnimationPlayer((Animation*)animation, self, binding - buf, buf, 1, (AnimationPlayer**)&self->activeHandle, 0.0f, 1.0f);
+    if (stateGraph) self->soundHandle = CreateStateWalker((StateGraph*)stateGraph, self, -1, 1);
 }
 
 // Handles a hit event (flag 0x20) on a paired object: from most states it goes to state 9
@@ -1870,9 +1870,9 @@ void LoadHitTarget(HitTarget* self, BufferedStream* stream)
 // Slot 9 of the hit target: copies as a collider but keeps its own 8-byte field at +0x5A0.
 void CopyHitTarget(HitTarget* self, HitTarget* src)
 {
-    Bytes8 tmp = *(Bytes8*)&self->blob5A0;
+    Bytes8 kept = *(Bytes8*)&self->blob5A0;
     CopyCollider(self, src);
-    *(Bytes8*)&self->blob5A0 = tmp;
+    *(Bytes8*)&self->blob5A0 = kept;
 }
 
 // Slot 16 of the hit target: starts the placed object, resolves its link, copies the pair of values
@@ -2029,13 +2029,13 @@ void SetHitTargetState(HitTarget* self, s32 value)
     }
     self->state = value;
     self->stateTime = g_gameClock.time;
-    void* a2 = self->soundHandle;
-    if (a2 != 0) {
-        s32 item = g_hitTargetStateIds[value];
+    void* walker = self->soundHandle;
+    if (walker != 0) {
+        s32 stateKey = g_hitTargetStateIds[value];
         if (old == -1) {
-            TeleportStateWalker((StateWalker*)a2, item);
+            TeleportStateWalker((StateWalker*)walker, stateKey);
         } else {
-            SetStateWalkerTarget((StateWalker*)a2, item);
+            SetStateWalkerTarget((StateWalker*)walker, stateKey);
         }
     }
 }
@@ -2057,10 +2057,10 @@ void LoadSoundStateObject(SoundStateObject* self, BufferedStream* stream)
 // Slot 9 of the sound-state object: copies as a collider but keeps its own 8 bytes of kept data.
 void CopySoundStateObject(SoundStateObject* self, SoundStateObject* src)
 {
-    PackedWord8 tmp;
-    tmp = self->keptBytes;
+    PackedWord8 kept;
+    kept = self->keptBytes;
     CopyCollider(self, src);
-    self->keptBytes = tmp;
+    self->keptBytes = kept;
 }
 
 // Slot 16 of the sound-state object: starts the placed object, creates its sound walker, finds its
@@ -2075,7 +2075,7 @@ void StartSoundStateObject(SoundStateObject* self)
     BaseObject* n = (BaseObject*)self->children.head;
     while (n != 0) {
         if (IsObjectOfKind(n, 0x7E) != 0) {
-            self->child7E = n;
+            self->anchorChild = n;
             break;
         }
         n = n->next;
@@ -2195,29 +2195,29 @@ void SetObjectCreatorState(ObjectCreator* self, s32 idx)
             self->activeHandle = 0;
         }
         self->state = idx;
-        void* s2 = 0;
+        void* animation = 0;
         self->stateTime = g_gameClock.time;
         switch (idx) {
         case 1: {
-            void* a2 = self->notifyRecord;
-            s2 = self->startAnimation;
-            if (a2 != 0) {
+            void* notifyRecord = self->notifyRecord;
+            animation = self->startAnimation;
+            if (notifyRecord != 0) {
                 SlotMessage buf;
                 buf.kind = 4;
                 buf.qb = *(Quad16*)&self->worldPos;
-                ((BaseObject*)a2)->desc->receiveMessage((BaseObject*)a2, &buf);
+                ((BaseObject*)notifyRecord)->desc->receiveMessage((BaseObject*)notifyRecord, &buf);
             }
             break;
         }
         case 2: {
-            void* a = self->created;
-            ((PlacedObject*)a)->desc->reparent((PlacedObject*)a, 0);
-            a = self->created;
-            ((PlacedObject*)a)->desc02()->setState((PlacedObject*)a, 1);
+            void* created = self->created;
+            ((PlacedObject*)created)->desc->reparent((PlacedObject*)created, 0);
+            created = self->created;
+            ((PlacedObject*)created)->desc02()->setState((PlacedObject*)created, 1);
             break;
         }
         }
-        if (s2 != 0) CreateAnimationPlayerWithoutPresetTargets((Animation*)s2, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->activeHandle);
+        if (animation != 0) CreateAnimationPlayerWithoutPresetTargets((Animation*)animation, self, 0.0f, 1.0f, 0, (AnimationPlayer**)&self->activeHandle);
     }
 }
 
@@ -2259,15 +2259,15 @@ out:
 }
 
 // Selects the pad port and slot to play on; goes to state 1 when idle and to state 3 otherwise.
-void RequestPadPattern(PadPatternPlayer* self, s32 a1, s32 a2)
+void RequestPadPattern(PadPatternPlayer* self, s32 port, s32 slot)
 {
     if (self->state == 0) {
         SetPadPatternState(self, 1);
     } else {
         SetPadPatternState(self, 3);
     }
-    self->port = a1;
-    self->slot = a2;
+    self->port = port;
+    self->slot = slot;
 }
 
 // Steps the vibration pattern player once per frame: in state 2 it counts down the step and total

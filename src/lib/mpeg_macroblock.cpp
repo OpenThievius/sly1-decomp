@@ -42,10 +42,10 @@ s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 
                                 s32* base)
 {
     s32 dir = flags & 1;
-    s32 q = n / d->mbWidth;
-    s32 r = n % d->mbWidth;
-    s32 rx = r << 4;
-    s32 qx = q << 4;
+    s32 row = n / d->mbWidth;
+    s32 column = n % d->mbWidth;
+    s32 pixelX = column << 4;
+    s32 pixelY = row << 4;
 
     if (dir) {
         while ((*(volatile u32*)0x1000D400 >> 8) & 1) {
@@ -57,7 +57,7 @@ s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 
             d->errored = 1;
             return 0;
         }
-        ComputeMotionVectors(d, rx, qx, flags, code, vec, sel, base);
+        ComputeMotionVectors(d, pixelX, pixelY, flags, code, vec, sel, base);
         while ((*(volatile u32*)0x1000D400 >> 8) & 1) {
         }
         StartBlockChainToScratchpad(d);
@@ -71,10 +71,10 @@ s32 PrepareMacroblockPrediction(MpegDecoder* d, s32 n, s32 mode, s32 flags, s32 
     d->macroblock[d->currentMacroblock].intra = dir;
     if (d->pictureStructure == 3) {
         MpegPicture* b3 = d->pictures[2];
-        d->macroblock[d->currentMacroblock].destination = b3->address + (r * b3->mbHeight + q) * 0x180;
+        d->macroblock[d->currentMacroblock].destination = b3->address + (column * b3->mbHeight + row) * 0x180;
     } else {
         MpegPicture* b = d->pictureStructure == 2 ? d->pictures[10] : d->pictures[6];
-        d->macroblock[d->currentMacroblock].destination = b->address + (r * b->mbHeight + q) * 0x180;
+        d->macroblock[d->currentMacroblock].destination = b->address + (column * b->mbHeight + row) * 0x180;
     }
     return 1;
 }

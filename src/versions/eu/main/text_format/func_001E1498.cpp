@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the trailing '0' and '.' are read as unsigned bytes.
 
-s32 FormatFloatDigits(char* buf, s32 unused, FormatSpec* sp, double v)
+s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* sp, double v)
 {
     DoubleBits bits;
     bits.d = v;

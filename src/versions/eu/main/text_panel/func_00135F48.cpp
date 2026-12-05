@@ -4,7 +4,7 @@
 extern const f32 D_00249CFC;  // the FLT_MAX US writes as a literal, at its PAL address
 
 void ReleasePanelEntries(PalCaptionBox* self, s32 state, s32 flag);
-void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 a1, void* a2, void* a3, s32 a4, s32 a5, f32 f);
+void CollectPanelEntriesOfClass(PalCaptionBox* self, s32 kind, void* readPosition, void* effectParams, s32 limit, s32 effectObject, f32 range);
 
 void RefreshPanelEntries(PalCaptionBox* self, PadRecord* pad)
 {

@@ -117,7 +117,7 @@ void UpdatePathSpeedCollider(PathSpeedCollider* self, f32 dt)
         if (hold) {
             InitHitRequest((HitRequest*)msg, ((g_saveData->episodeIndex << 8) | g_saveData->levelIndex) == 0x505 ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             target->desc05()->applyHit(target, msg);
-            SendEmptyMessage((MemberObject*)self->x6EC);
+            SendEmptyMessage((MemberObject*)self->messageTarget);
             self->desc->removeFromParent(self);
             TriggerScriptEvent(self, 2, 0, 0);
             return;
@@ -133,8 +133,8 @@ typedef void (*WeightCurveFn)(void* curve, void* owner, s32 a2, f32* out0, f32* 
 
 // Moves the path-speed object to the point and velocity its curve table gives for the current
 // level, turns it toward the velocity (with the acceleration relative to gravity as its up hint)
-// through a rotation ramp, steps its children, and calls slot 18 unless a1 is set.
-void MovePathSpeedCollider(PathSpeedCollider* self, s32 a1, f32 dt)
+// through a rotation ramp, steps its children, and calls slot 18 unless skipRecompute is set.
+void MovePathSpeedCollider(PathSpeedCollider* self, s32 skipRecompute, f32 dt)
 {
     if (self->curveTable != 0) {
         Vec4 pos;
@@ -173,7 +173,7 @@ void MovePathSpeedCollider(PathSpeedCollider* self, s32 a1, f32 dt)
         frame.cursor = (void*)((s32)next + frame.next_off);
         n = (BaseObject*)next;
     }
-    if (a1 == 0) {
+    if (skipRecompute == 0) {
         void (*fn)(BaseObject*) = self->desc->recomputeFrame;
         if (fn != 0) {
             fn(self);
@@ -196,8 +196,8 @@ struct CurveEntry {
 // takes the level range 0 to the given speed (levelLimit). Restarts the level at 0.
 void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 speed)
 {
-    Vec4 p0;
-    Vec4 p1;
+    Vec4 before;
+    Vec4 after;
     f32 out;
     s32 i;
     PushBackMemoryMark();
@@ -211,12 +211,12 @@ void BuildPathSpeedProfile(PathSpeedCollider* self, PathCurveObject* path, f32 s
     f32* lens = (f32*)AllocateBackMemory(n << 2);
     for (i = 0; i < n; i++) {
         if (curve->vt->sampleAtLength != 0) {
-            curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, 0, &p0);
+            curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, 0, &before);
             if (curve->vt->sampleAtLength != 0) {
-                curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, 0, &p1);
+                curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, 0, &after);
             }
         }
-        f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(p0), Vu0::Q(p1))));
+        f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(before), Vu0::Q(after))));
         lens[i] = Fpu::Sqrt(self->rampMaxAccel / len);
         ApproachValueWithRamp(curve->lengths[i], total + 100.0f, 0.0f, (RampProfile*)&self->rampMaxSpeed, &out);
         lens[i] = out <? lens[i];

@@ -18,8 +18,8 @@ void ResumeAtSavedLevel(void)
             ApplySoundOptionFlag(g_saveData->optionFlags & 0x40);
             Animation* r = (Animation*)FindFirstObjectById(g_currentWorld, 0x105, 0x494, 0);
             if (r != 0) {
-                PlayerListWalk frame((AnimationPlayerList*)r->props6C);
-                void* head = *(void**)r->props6C;
+                PlayerListWalk frame((AnimationPlayerList*)r->players);
+                void* head = *(void**)r->players;
                 frame.cursor = (u8*)head + frame.next_off;
                 void* node = head;
                 if (node != 0) {

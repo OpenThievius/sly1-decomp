@@ -27,7 +27,7 @@ extern u8 g_discCheckSectorBuffer[];
 extern u32 g_crc32Table[];
 
 struct ReadMode;
-s32 StartDiscRead(s32 a0, s32 a1, void* a2, ReadMode* a3);
+s32 StartDiscRead(s32 sector, s32 count, void* buffer, ReadMode* mode);
 extern "C" s32 CheckDiscChanged(s32 value, s32* out);
 extern "C" u32 SendDiscSCommand22(u32 value);
 extern "C" s32 ReadDiscSectors(s32 lsn, s32 sectors, void* buffer, ReadMode* mode);
@@ -150,12 +150,12 @@ void InitDiscAccessModule(void) {}
 // value (a mismatch goes back to state 1, a match clears the message and returns to state 3).
 void StepDiscSectorCheck(void)
 {
-    s32 tmp[1];
-    s32 s1;
+    s32 changed[1];
+    s32 driveState;
     switch (g_discSectorCheckState) {
     case 3:
-        if (CheckDiscChanged(2, tmp) != 0) {
-            if (tmp[0] != 0) {
+        if (CheckDiscChanged(2, changed) != 0) {
+            if (changed[0] != 0) {
                 if (RefreshDiscStatus() == 0) {
                     SetPauseMenuLayerPage(&g_pauseMenuElement, 2, PAUSE_MENU_PAGE_DISC_REMOVED);
                     g_discSectorCheckState = 1;
@@ -164,24 +164,24 @@ void StepDiscSectorCheck(void)
         }
         break;
     case 1:
-        s1 = *(s32*)D_002701B8;
-        if (s1 == 2) {
+        driveState = *(s32*)D_002701B8;
+        if (driveState == 2) {
             if (RefreshDiscStatus() != 0) {
                 if (StartDiscRead((s32)g_discCheckSector, 1, g_discCheckSectorBuffer, (ReadMode*)&g_discCheckReadMode) == 1) {
-                    g_discSectorCheckState = s1;
+                    g_discSectorCheckState = driveState;
                 }
             }
         }
         break;
     case 2:
         if (TestDiscReadDone(0) != 0) {
-            u8* p = g_discCheckSectorBuffer;
+            u8* byte = g_discCheckSectorBuffer;
             u32* tbl = g_crc32Table;
             u32 crc = 0xFFFFFFFF;
             s32 n = 0x7FF;
             do {
-                crc = *(u32*)((u8*)tbl + (((crc ^ *p) & 0xFF) << 2)) ^ (crc >> 8);
-                p++;
+                crc = *(u32*)((u8*)tbl + (((crc ^ *byte) & 0xFF) << 2)) ^ (crc >> 8);
+                byte++;
                 n--;
             } while (n != -1);
             if ((s32)crc != (s32)g_discCheckExpectedCrc[0]) {
@@ -202,19 +202,19 @@ extern const char g_discDevicePrefix[8] = "cdrom0:";
 extern const char g_emptyPathPrefix[4] = "";
 
 // Builds the full disc path of a file name into self: normalised, with backslash separators, behind
-// the "cdrom0:" device prefix when flag is set.
-void FormatDiscPath(void* self, const char* name, s32 flag)
+// the "cdrom0:" device prefix when withDevice is set.
+void FormatDiscPath(void* self, const char* name, s32 withDevice)
 {
     char buf[256];
     *(u16*)buf = g_discPathRootPrefix[0];
     AppendString((s8*)buf, name);
-    s32 n = NormalizeDiscPath((s8*)buf);
-    char* p = buf;
-    for (s32 i = 1; i < n; i++) {
-        p[GetStringLength((const char*)p)] = 0x5C;
+    s32 parts = NormalizeDiscPath((s8*)buf);
+    char* path = buf;
+    for (s32 i = 1; i < parts; i++) {
+        path[GetStringLength((const char*)path)] = 0x5C;
     }
     FormatToString((char*)self, g_discPathFormat,
-                  flag ? (void*)g_discDevicePrefix : (void*)g_emptyPathPrefix, buf);
+                  withDevice ? (void*)g_discDevicePrefix : (void*)g_emptyPathPrefix, buf);
 }
 
 // Starts a read of count sectors at a sector, retrying until the drive accepts it; after each

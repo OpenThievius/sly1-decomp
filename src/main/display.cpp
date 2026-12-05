@@ -30,11 +30,11 @@
 
 void SendDisplayResetPacket(void);
 void SignalDisplaySync(void);
-extern "C" void ResetGs(s16 mode, s16 x, s16 y, s16 flag);
+extern "C" void ResetGs(s16 mode, s16 interlace, s16 videoMode, s16 fieldMode);
 struct GsOffset;
-extern "C" void SetFieldDrawOffset(GsOffset* self, s16 a1, s16 a2, s16 a3);
-extern "C" void SyncDataCache(s32 a0);
-extern "C" s32 SwapDoubleBuffer(void* self, s32 flag);
+extern "C" void SetFieldDrawOffset(GsOffset* self, s16 centreX, s16 centreY, s16 oddField);
+extern "C" void SyncDataCache(s32 mode);
+extern "C" s32 SwapDoubleBuffer(void* self, s32 field);
 
 #include "dma_chain_block.h"
 #include "functions/game_progress.h"
@@ -45,16 +45,16 @@ void SendPacketToBothBuffers(void* chain);
 struct DmaChannel;
 extern DmaChannel* g_gifChannel;
 
-void SendGsPacketAndWait(DmaChannel* channel, void* b);
+void SendGsPacketAndWait(DmaChannel* channel, void* chain);
 
 extern u8 g_screenClearPacketA[];
 extern u8 g_screenClearPacketC[];
 extern u8 g_screenClearPacketB[];
 
 struct GsDBuff;
-extern "C" void SetUpDoubleBuffer(GsDBuff* self, s16 a1, s16 w, s16 h, s16 a4, s16 a5, s16 flag);
-void FillScreenColor(u8* buffer, Rgba4* color, s32 flag);
-void AddInterruptHandler(s32 a0, void (*fn)(void), s32 a2);
+extern "C" void SetUpDoubleBuffer(GsDBuff* self, s16 psm, s16 w, s16 h, s16 ztest, s16 zpsm, s16 clear);
+void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest);
+void AddInterruptHandler(s32 cause, void (*fn)(void), s32 next);
 void ResetDisplayBuffers(void);
 s32 HandleVblankStart(s32 cause);
 s32 HandleGsFinish(s32 cause);
@@ -104,7 +104,7 @@ void FlipDisplayFrame(void);
 
 extern "C" s32 GetGsInterruptMask(void);
 extern "C" s32 SwapGsInterruptMask(s32 mask);
-extern "C" void SyncDataCache(s32 a);
+extern "C" void SyncDataCache(s32 mode);
 extern "C" s32 AwaitSemaphore(s32 sema);
 
 // Used when the field being shown is not the one the draw field parity expects: writes to the GS
@@ -113,20 +113,20 @@ extern "C" s32 AwaitSemaphore(s32 sema);
 // circuit, so interlaced output stays aligned. Otherwise it just rewrites PMODE unchanged.
 void ApplyFieldDisplayOffset(void)
 {
-    s32 i = g_displayFrameCounter & 1;
+    s32 buffer = g_displayFrameCounter & 1;
     s32 field = g_displayFieldParity;
-    GsPmode pm = ((DisplayRegs*)&g_displayRegisters)[i].pmode;
+    GsPmode pm = ((DisplayRegs*)&g_displayRegisters)[buffer].pmode;
 
     if (field != (s32)((((GsPrivRegs*)0x12000000)->csr >> 13) & 1)) {
-        GsDisplay d = ((DisplayRegs*)&g_displayRegisters)[i].display;
-        GsDispFb fb = ((DisplayRegs*)&g_displayRegisters)[i].dispfb;
-        d.dh = d.dh - 1;
+        GsDisplay display = ((DisplayRegs*)&g_displayRegisters)[buffer].display;
+        GsDispFb fb = ((DisplayRegs*)&g_displayRegisters)[buffer].dispfb;
+        display.dh = display.dh - 1;
         if (field != 0) {
-            d.dy = d.dy + 1;
+            display.dy = display.dy + 1;
         } else {
             fb.dby = fb.dby + 1;
         }
-        ((GsPrivRegs*)0x12000000)->display2 = d;
+        ((GsPrivRegs*)0x12000000)->display2 = display;
         ((GsPrivRegs*)0x12000000)->dispfb2 = fb;
         pm.en1 = 1;
     }
@@ -157,10 +157,10 @@ s32 HandleVblankStart(s32 cause)
         }
         break;
     case 3: {
-        s32 n = g_displayFrameCounter + 1;
+        s32 frame = g_displayFrameCounter + 1;
         g_displayFlipPending = 1;
-        g_displayFrameCounter = n;
-        WriteDisplayRegisters(g_displayRegisters + (n & 1) * 0x28);
+        g_displayFrameCounter = frame;
+        WriteDisplayRegisters(g_displayRegisters + (frame & 1) * 0x28);
         break;
     }
     }
@@ -184,25 +184,25 @@ void FlipDisplayFrame(void)
 {
     g_displayFlipBusy = 1;
     SignalDisplaySync();
-    s32 a0 = g_drawFieldParity;
-    s32 a1 = g_displayFieldCountdown;
-    g_displayFieldParity = a0;
+    s32 parity = g_drawFieldParity;
+    s32 countdown = g_displayFieldCountdown;
+    g_displayFieldParity = parity;
     g_displayFlipBusy = 0;
-    if (a1 > 0) {
+    if (countdown > 0) {
         g_drawFieldParity = 0;
-        g_displayFieldCountdown = a1 - 1;
+        g_displayFieldCountdown = countdown - 1;
     } else {
-        u32 flag = (*(u32*)0x12001000 >> 13) & 1;
-        g_drawFieldParity = (flag == 0);
+        u32 field = (*(u32*)0x12001000 >> 13) & 1;
+        g_drawFieldParity = (field == 0);
     }
-    u8* ptr;
+    u8* packet;
     if (g_displayFrameCounter & 1) {
-        ptr = g_fieldOffsetPacket0;
+        packet = g_fieldOffsetPacket0;
     } else {
-        ptr = g_fieldOffsetPacket1;
+        packet = g_fieldOffsetPacket1;
     }
-    s16 half = *(s16*)&g_drawFieldParity;
-    SetFieldDrawOffset((GsOffset*)ptr, 0x800, 0x800, half);
+    s16 oddField = *(s16*)&g_drawFieldParity;
+    SetFieldDrawOffset((GsOffset*)packet, 0x800, 0x800, oddField);
     SyncDataCache(0);
     g_displayFrameCounter = g_displayFrameCounter + 1;
     SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
@@ -221,26 +221,26 @@ void ApplyPendingDisplayFlip(void)
         g_fieldOffsetMode = 2;
     }
     if (g_displayFlipPending != 0) {
-        u32 flag = (*(u32*)0x12001000 >> 13) & 1;
-        s32 cnt = g_displayFrameCounter;
+        u32 field = (*(u32*)0x12001000 >> 13) & 1;
+        s32 frame = g_displayFrameCounter;
         g_displayFlipPending = 0;
-        g_drawFieldParity = (flag == 0);
-        u8* ptr;
-        if (cnt & 1) {
-            ptr = g_fieldOffsetPacket1;
+        g_drawFieldParity = (field == 0);
+        u8* packet;
+        if (frame & 1) {
+            packet = g_fieldOffsetPacket1;
         } else {
-            ptr = g_fieldOffsetPacket0;
+            packet = g_fieldOffsetPacket0;
         }
-        s16 half = *(s16*)&g_drawFieldParity;
-        SetFieldDrawOffset((GsOffset*)ptr, 0x800, 0x800, half);
+        s16 oddField = *(s16*)&g_drawFieldParity;
+        SetFieldDrawOffset((GsOffset*)packet, 0x800, 0x800, oddField);
         SyncDataCache(0);
-        u8* ptr2;
+        u8* drawEnv;
         if (g_displayFrameCounter & 1) {
-            ptr2 = g_drawEnvPacket1;
+            drawEnv = g_drawEnvPacket1;
         } else {
-            ptr2 = g_drawEnvPacket0;
+            drawEnv = g_drawEnvPacket0;
         }
-        SendDrawEnvironment(ptr2);
+        SendDrawEnvironment(drawEnv);
     }
 }
 
@@ -254,20 +254,20 @@ void ResetDisplayBuffers(void)
     SignalDisplaySync();
     g_displayFlipBusy = 0;
     ResetGs(0, 1, 2, 1);
-    u32 flag = (*(u32*)0x12001000 >> 13) & 1;
-    s32 cnt = g_displayFrameCounter;
+    u32 field = (*(u32*)0x12001000 >> 13) & 1;
+    s32 frame = g_displayFrameCounter;
     g_fieldOffsetMode = 0;
     g_displayFieldCountdown = 0;
-    g_displayFieldParity = flag;
-    g_drawFieldParity = (flag == 0);
-    u8* ptr;
-    if (cnt & 1) {
-        ptr = g_fieldOffsetPacket0;
+    g_displayFieldParity = field;
+    g_drawFieldParity = (field == 0);
+    u8* packet;
+    if (frame & 1) {
+        packet = g_fieldOffsetPacket0;
     } else {
-        ptr = g_fieldOffsetPacket1;
+        packet = g_fieldOffsetPacket1;
     }
-    s16 half = *(s16*)&g_drawFieldParity;
-    SetFieldDrawOffset((GsOffset*)ptr, 0x800, 0x800, half);
+    s16 oddField = *(s16*)&g_drawFieldParity;
+    SetFieldDrawOffset((GsOffset*)packet, 0x800, 0x800, oddField);
     SyncDataCache(0);
     g_displayFrameCounter = g_displayFrameCounter + 1;
     SwapDoubleBuffer(g_displayRegisters, g_displayFrameCounter);
@@ -289,37 +289,37 @@ s32 HandleGsFinish(s32 cause)
 
 // Starts a DMA chain on the given channel and sleeps on the GS FINISH semaphore; HandleGsFinish
 // posts it once the GS reports FINISH (CSR bit 1).
-void SendGsPacketAndWait(DmaChannel* channel, void* b)
+void SendGsPacketAndWait(DmaChannel* channel, void* chain)
 {
     g_gsFinishWaiting = 1;
     *(volatile u64*)0x12001000 |= 2;
-    s32 r = GetGsInterruptMask();
-    SwapGsInterruptMask(r & -0x201);
+    s32 mask = GetGsInterruptMask();
+    SwapGsInterruptMask(mask & -0x201);
     SyncDataCache(0);
-    StartDmaChain(channel, b);
+    StartDmaChain(channel, chain);
     AwaitSemaphore(g_gsFinishSemaphore);
 }
 
 // Builds a GIF packet in buffer that clears the screen to the colour (r, g, b, a): it writes the
 // fill colour, then a column of sprites 32 pixels wide across the 640-pixel width, and finishes
-// with a register write. flag picks one of two values of the second register (0x32001 or 0x32000),
+// with a register write. alphaTest picks one of two values of the second register (0x32001 or 0x32000),
 // and the alpha's top bit picks the first GIF tag's flags.
-void FillScreenColor(u8* buffer, Rgba4* color, s32 flag)
+void FillScreenColor(u8* buffer, Rgba4* color, s32 alphaTest)
 {
-    PacketWriter f;
+    PacketWriter packet;
     s32 x;
 
-    InitGifPacket(&f);
-    UsePacketBufferMemory(&f, 0x2C, buffer);
-    BeginGifTag(&f, (s8)color->a >= 0 ? 0x46 : 6, 1, 0xE);
-    AddGifRegisterWrite(&f, 1, (u64)color->r | ((u64)color->g << 8) | ((u64)color->b << 16) | ((u64)color->a << 24));
-    AddGifRegisterWrite(&f, 0x47, flag != 0 ? 0x32001 : 0x32000);
+    InitGifPacket(&packet);
+    UsePacketBufferMemory(&packet, 0x2C, buffer);
+    BeginGifTag(&packet, (s8)color->a >= 0 ? 0x46 : 6, 1, 0xE);
+    AddGifRegisterWrite(&packet, 1, (u64)color->r | ((u64)color->g << 8) | ((u64)color->b << 16) | ((u64)color->a << 24));
+    AddGifRegisterWrite(&packet, 0x47, alphaTest != 0 ? 0x32001 : 0x32000);
     for (x = 0; x < 0x280; x += 0x20) {
-        AddGifRegisterWrite(&f, 5, (u64)((0x6C0 + x) << 4) | ((u64)(0x790 << 4) << 16));
-        AddGifRegisterWrite(&f, 5, (u64)((0x6E0 + x) << 4) | ((u64)(0x870 << 4) << 16));
+        AddGifRegisterWrite(&packet, 5, (u64)((0x6C0 + x) << 4) | ((u64)(0x790 << 4) << 16));
+        AddGifRegisterWrite(&packet, 5, (u64)((0x6E0 + x) << 4) | ((u64)(0x870 << 4) << 16));
     }
-    AddGifRegisterWrite(&f, 0x47, 0x70000);
-    EndGifPacket(&f);
+    AddGifRegisterWrite(&packet, 0x47, 0x70000);
+    EndGifPacket(&packet);
 }
 
 // Resets the GS and sets up a 640x224 double buffer, prepares three screen-clear packets (black,
@@ -328,30 +328,30 @@ void FillScreenColor(u8* buffer, Rgba4* color, s32 flag)
 // buffers.
 void InitDisplay(void)
 {
-    Rgba4 k;
-    Rgba4 t;
+    Rgba4 black;
+    Rgba4 color;
 
     ResetGs(0, 1, 2, 1);
-    u8* s0 = g_displayRegisters;
-    SetUpDoubleBuffer((GsDBuff*)s0, 0, 0x280, 0xE0, 3, 0x30, 0);
-    u8* p = s0;
-    s32 end = (s32)s0 + 0x50;
+    u8* registers = g_displayRegisters;
+    SetUpDoubleBuffer((GsDBuff*)registers, 0, 0x280, 0xE0, 3, 0x30, 0);
+    u8* display = registers;
+    s32 end = (s32)registers + 0x50;
     do {
-        *(s32*)p &= -2;
-        p[1] = 0x80;
-        *(s32*)p |= 0x20;
-        p += 0x28;
-    } while ((s32)p < end);
-    k.r = 0;
-    k.g = 0;
-    k.b = 0;
-    k.a = 0x80;
-    t = k;
-    FillScreenColor(g_screenClearPacketA, &t, 0);
-    t = k;
-    FillScreenColor(g_screenClearPacketC, &t, 0);
-    t = k;
-    FillScreenColor(g_screenClearPacketB, &t, 1);
+        *(s32*)display &= -2;
+        display[1] = 0x80;
+        *(s32*)display |= 0x20;
+        display += 0x28;
+    } while ((s32)display < end);
+    black.r = 0;
+    black.g = 0;
+    black.b = 0;
+    black.a = 0x80;
+    color = black;
+    FillScreenColor(g_screenClearPacketA, &color, 0);
+    color = black;
+    FillScreenColor(g_screenClearPacketC, &color, 0);
+    color = black;
+    FillScreenColor(g_screenClearPacketB, &color, 1);
     g_vblankSemaphore = CreateLockSemaphore(0, 1);
     g_gsFinishSemaphore = CreateLockSemaphore(0, 1);
     AddInterruptHandler(2, (void (*)(void))HandleVblankStart, 0);
@@ -369,13 +369,13 @@ void SendPacketToBothBuffers(void* chain)
     s32 i = 0;
     SyncDataCache(0);
     do {
-        void* p;
+        void* drawEnv;
         if (((i + g_displayFrameCounter) & 1) != 0) {
-            p = g_drawEnvPacket0;
+            drawEnv = g_drawEnvPacket0;
         } else {
-            p = g_drawEnvPacket1;
+            drawEnv = g_drawEnvPacket1;
         }
-        SendDrawEnvironment(p);
+        SendDrawEnvironment(drawEnv);
         i++;
         StartDmaChain(g_gifChannel, chain);
     } while (i < 2);
@@ -386,46 +386,46 @@ void SendPacketToBothBuffers(void* chain)
 // frame buffers.
 void SendDisplayResetPacket(void)
 {
-    DmaChainBlock a;
-    DmaChainBlock b;
+    DmaChainBlock writer;
+    DmaChainBlock chain;
 
-    InitPacketBuffer((PacketWriter*)&a);
-    UsePacketBufferMemory((PacketWriter*)&a, 2, &b);
-    AddDmaRefTag((PacketWriter*)&a, 0x2C, g_screenClearPacketC);
-    AddDmaEndTag((PacketWriter*)&a);
-    DetachPacketBuffer((PacketWriter*)&a, 0, 0);
-    SendPacketToBothBuffers(&b);
+    InitPacketBuffer((PacketWriter*)&writer);
+    UsePacketBufferMemory((PacketWriter*)&writer, 2, &chain);
+    AddDmaRefTag((PacketWriter*)&writer, 0x2C, g_screenClearPacketC);
+    AddDmaEndTag((PacketWriter*)&writer);
+    DetachPacketBuffer((PacketWriter*)&writer, 0, 0);
+    SendPacketToBothBuffers(&chain);
 }
 
 // Fades the screen to black over t seconds (about 60 steps per second) by drawing, in each step, a
 // black full-screen sprite whose alpha grows with the square of the step's fraction (up to 255) and
 // flipping the display; it blocks until done. Clears the field-offset mode g_fieldOffsetMode first.
-void FadeScreenToBlack(f32 t)
+void FadeScreenToBlack(f32 seconds)
 {
-    FadePacket f;
+    FadePacket packet;
     s32 i = 0;
-    s32 n;
+    s32 steps;
 
-    InitGifPacket(&f);
-    n = (s32)(t * 59.999996f);
+    InitGifPacket(&packet);
+    steps = (s32)(seconds * 59.999996f);
     SignalDisplaySync();
     g_fieldOffsetMode = 0;
-    if (n > 0) {
+    if (steps > 0) {
         do {
-            f32 x = ((f32)i + 1.0f) / (f32)n;
-            f32 y = x * 255.0f;
-            s32 v = (s32)(x * y);
+            f32 fraction = ((f32)i + 1.0f) / (f32)steps;
+            f32 scaled = fraction * 255.0f;
+            s32 alpha = (s32)(fraction * scaled);
             i++;
-            UsePacketBufferMemory(&f, 0x40, &f.value);
-            BeginDmaTag(&f);
-            WriteColoredSpritePacket(0, 0, 0, v, 0.0f, 0.0f, 640.0f, 492.80002f, &f);
-            BeginGifTag(&f, 0, 1, 0xE);
-            AddGifRegisterWrite(&f, 0x61, 0);
-            EndGifPacket(&f);
-            AddDmaEndTag(&f);
-            DetachPacketBuffer(&f, 0, 0);
-            SendGsPacketAndWait(g_gifChannel, &f.value);
+            UsePacketBufferMemory(&packet, 0x40, &packet.value);
+            BeginDmaTag(&packet);
+            WriteColoredSpritePacket(0, 0, 0, alpha, 0.0f, 0.0f, 640.0f, 492.80002f, &packet);
+            BeginGifTag(&packet, 0, 1, 0xE);
+            AddGifRegisterWrite(&packet, 0x61, 0);
+            EndGifPacket(&packet);
+            AddDmaEndTag(&packet);
+            DetachPacketBuffer(&packet, 0, 0);
+            SendGsPacketAndWait(g_gifChannel, &packet.value);
             FlipDisplayFrame();
-        } while (i < n);
+        } while (i < steps);
     }
 }

@@ -31,7 +31,7 @@ struct PacketWriter {
     s32* openHeader;        // 0x08: the open packet's header word (CloseDmaTag)
     union {
         u8* cur;            // 0x0C: where the next word goes
-        u64* cur64;
+        u64* curDwords;
         u32 curU;           // (CloseGifTag pads it as an address)
         s32 curS;           // (CloseDmaTag)
     };

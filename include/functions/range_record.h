@@ -29,11 +29,11 @@ void StoreRangeRecordOuter(RangeRecord* o, f32 v);
 void ScaleRangeRecordByAngle(RangeRecord* o, f32 s);
 void StoreRangeRecordVector(RangeRecord* self, Quad16* src);
 s32 RangeRecordMatchesKinds(RangeRecord* self, u32 bits);
-s32 IsRangeRecordBodyCandidate(void* unused, Collider* o);
+s32 IsRangeRecordBodyCandidate(void* context, Collider* collider);
 void UpdateRangeRecord(RangeRecord* self, f32 dt);
 void BuildRangeRecordPacket(RangeRecord* self);
-void QueueRangeRecordPacket(RangeRecord* o);
-void CollectRangeRecordsInReach(World* self, void* a1, s32 max, s32* outCount, RangeRecord** out, f32 f);
+void QueueRangeRecordPacket(RangeRecord* self);
+void CollectRangeRecordsInReach(World* self, void* center, s32 max, s32* outCount, RangeRecord** out, f32 radius);
 void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream);
 void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other);
 

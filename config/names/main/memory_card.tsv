@@ -22,7 +22,7 @@ func_0018C250	CreateMemoryCardSaveFiles	checks the free blocks against the neede
 func_0018C420	LoadMemoryCardSaveSlots	lists the save directory and reads the three slots "saveN" with func_0018CDD8, then raises the target state to 5
 func_0018C568	ApplyMemoryCardImage	copies the card object's image into the live game state D_002623C0 and refreshes it with func_001A7E90; returns 0x2C when there is no image
 func_0018C638	SaveGameToMemoryCardSlot	copies the live game state into the slot record, derives its number from its address within the card object (stride 0x1A5C) and writes "/dir/saveN" with func_0018CFC0
-func_0018C770	WriteSelectedMemoryCardSlot	same file name as func_0018C638, derived from the slot pointer at i4F4C, written with func_0018D028
+func_0018C770	WriteSelectedMemoryCardSlot	same file name as func_0018C638, derived from the slot pointer at pickedSlot, written with func_0018D028
 func_0018C7F8	StartMemoryCardSave	when the save flag allows, starts the background job SaveGameToMemoryCardSlot, otherwise shows the pause-menu page; called when a level is marked done
 func_0018C888	ListMemoryCardDirectory	rejects counts above 0x12 and names longer than 0x40, calls the card directory read (operation 0xD) into a 0x480-byte buffer and converts every entry (0x40 each) into a 0x5C record with func_0018B780
 func_0018C9C0	CheckMemoryCardFileExists	lists the directory entries matching a name with func_0018C888 (at most 1) and returns 0 when exactly one is found, else 14

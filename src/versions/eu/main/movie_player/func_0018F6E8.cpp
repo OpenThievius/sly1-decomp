@@ -2,7 +2,7 @@
 // PAL: the player's fields after the stream sit 0x14 later (thread step at 0x148, semaphore at 0x144).
 void StepMovieFrame(MoviePlayer* self)
 {
-    MovieStream* s1;
+    MovieStream* stream;
     if (self->threadStep == 1) {
         do {
             (void)FeedMovieDecoder(self, 0);
@@ -16,7 +16,7 @@ void StepMovieFrame(MoviePlayer* self)
         DrawMovieFrame(self->drawPacket, self->decoder.width, self->decoder.height);
         SyncDataCache(0);
     }
-    s1 = &self->stream;
+    stream = &self->stream;
     if (self->threadStep != 0) {
         do {
             (void)FeedMovieDecoder(self, 0);
@@ -24,5 +24,5 @@ void StepMovieFrame(MoviePlayer* self)
         } while (self->threadStep != 0);
     }
     PostSemaphore(self->frameSemaphore);
-    UpdateMovieStream(s1);
+    UpdateMovieStream(stream);
 }

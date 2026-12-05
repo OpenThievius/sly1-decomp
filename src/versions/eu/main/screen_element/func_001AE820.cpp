@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 #include "pal_screen_element.h"
 extern f32 D_eu_0027939C;
+extern s32 g_letterboxMode;
 // PAL lays the object out 0x310 bytes later from color on, calls one more setter
 // (func_eu_001374E0), reads a PAL-only float, has a 0xC0 buffer, passes a fourth argument to InitTextReader and uses its own func_eu_0015E7E0.
 void SetTextLayoutVerticalPlacement(void* out, s32 flag);
@@ -27,7 +28,7 @@ void DrawCyclingGlyphElement(PalCyclingGlyphElement* self)
     }
     d = g_elapsedTime - self->since;
     if (self->mode == 2) {
-        if (D_00272420 == self->mode) {
+        if (g_letterboxMode == self->mode) {
             self->flag = d < 2.0f;
         }
     }

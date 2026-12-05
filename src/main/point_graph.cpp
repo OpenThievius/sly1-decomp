@@ -90,7 +90,7 @@ struct RampProfile;
 struct BufferedStream;
 void MeasurePointGraphEdges(PointGraph* m);
 
-s32 IsPointPathShortcutBlocked(void* self, Vec4* a, Vec4* b);
+s32 IsPointPathShortcutBlocked(void* tree, Vec4* from, Vec4* to);
 // Up to d spans between two points of the graph (0xE0 bytes for d = 2: two ColliderSpans).
 s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, ColliderSpan* spans);
 
@@ -104,7 +104,7 @@ TargetVectorList g_targetVectors = { 0 };
 void InitContactlessCollider(ContactlessCollider* self)
 {
     InitCollider(self);
-    self->flags538 |= (u64)0x8000 << 28;
+    self->colliderFlags |= (u64)0x8000 << 28;
     SetColliderAnchors(self, 3, 0, 3, 0);
 }
 
@@ -280,10 +280,10 @@ void StartSeekingAgent(SeekingAgent* self)
 
 // Called when the agent moves to a new state: sets up what the state needs (state 4 clears the
 // target and object count, state 0x10 picks the hurt clip by the request kind, and so on) and then
-// starts the animation clip a2.
-void EnterSeekingAgentState(SeekingAgent* self, s32 a1, Animation* a2)
+// starts the animation clip (clipOverride, unless the state picks its own).
+void EnterSeekingAgentState(SeekingAgent* self, s32 evt, Animation* clipOverride)
 {
-    Animation* a2v = a2;
+    Animation* clip = clipOverride;
     switch (self->state) {
     case 4:
         self->stateTarget = 0;
@@ -291,23 +291,23 @@ void EnterSeekingAgentState(SeekingAgent* self, s32 a1, Animation* a2)
         break;
     case 0x10:
         if (self->requestKind == 4) {
-            a2v = self->hurtClipAlt;
+            clip = self->hurtClipAlt;
         } else {
-            a2v = self->hurtClip;
+            clip = self->hurtClip;
         }
         break;
     case 0xB:
         if (self->requestKind == 4) {
-            a2v = self->removeClipAlt;
+            clip = self->removeClipAlt;
         } else {
-            a2v = self->removeClip;
+            clip = self->removeClip;
         }
         if (self->squad != 0) {
             RemoveGuardSquadMember((GuardSquad*)self->squad, self);
         }
         break;
     }
-    EnterAgentState(self, a1, a2v);
+    EnterAgentState(self, evt, clip);
     s32 kind = self->state;
     if (kind == 0xB || kind == 0x10) {
         self->contactsDisabled = 0;
@@ -338,7 +338,7 @@ void LeaveSeekingAgentState(SeekingAgent* self, s32 mode)
 // position of the first attached object of its list; the other states choose it in their own way.
 void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
 {
-    s32 tmp[4];
+    s32 goal[4];
 
     switch (self->state) {
     case 7:
@@ -357,8 +357,8 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
     case 4:
         if (self->mainClip == 0) {
             if (self->walkTarget != 0) {
-                GetObjectWorldPosition((BaseObject*)self->walkTarget, (Vec4*)tmp);
-                SetAgentGoalPoint(self, (Vec4*)tmp);
+                GetObjectWorldPosition((BaseObject*)self->walkTarget, (Vec4*)goal);
+                SetAgentGoalPoint(self, (Vec4*)goal);
             } else {
                 SetAgentGoalPoint(self, &self->worldPos);
             }
@@ -369,8 +369,8 @@ void UpdateSeekingAgentGoal(SeekingAgent* self, s32 flag)
     case 12:
     case 13:
         if (self->stateTarget != 0) {
-            GetObjectWorldPosition((BaseObject*)self->stateTarget, (Vec4*)tmp);
-            SetAgentGoalPoint(self, (Vec4*)tmp);
+            GetObjectWorldPosition((BaseObject*)self->stateTarget, (Vec4*)goal);
+            SetAgentGoalPoint(self, (Vec4*)goal);
         }
         break;
     default:
@@ -386,7 +386,7 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 // their own checks and moves.
 void UpdateSeekingAgentState(SeekingAgent* self)
 {
-    Vec4 tmp;
+    Vec4 heading;
     Vec4 second;
     Vec4 third;
     f32 a;
@@ -401,16 +401,16 @@ void UpdateSeekingAgentState(SeekingAgent* self)
             break;
         }
         if (self->walkTarget != 0) {
-            GetObjectWorldRotation((BaseObject*)self->walkTarget, (Mat3*)&tmp);
-            a = ArctangentOfRatio(tmp.y, tmp.x);
+            GetObjectWorldRotation((BaseObject*)self->walkTarget, (Mat3*)&heading);
+            a = ArctangentOfRatio(heading.y, heading.x);
             SetAgentFacingAngles(self, a, 0.0f);
         } else {
             SwitchedCollider* other = (SwitchedCollider*)GetActiveSwitchedCollider();
             if (other == 0 || other == self) {
                 break;
             }
-            Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
-            a = ArctangentOfRatio(tmp.y, tmp.x);
+            Vu0::Q(heading) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
+            a = ArctangentOfRatio(heading.y, heading.x);
             SetAgentFacingAngles(self, a, 0.0f);
         }
         break;
@@ -418,16 +418,16 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         if (self->stateTarget == 0) {
             break;
         }
-        GetObjectWorldRotation((BaseObject*)self->stateTarget, (Mat3*)&tmp);
-        a = ArctangentOfRatio(tmp.y, tmp.x);
+        GetObjectWorldRotation((BaseObject*)self->stateTarget, (Mat3*)&heading);
+        a = ArctangentOfRatio(heading.y, heading.x);
         SetAgentFacingAngles(self, a, 0.0f);
         break;
     case 8:
         if (*(void**)((u8*)self->statePlayer + 8) != self->data.keyAnimation) {
             break;
         }
-        Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(*(Vec4*)g_camera->position), Vu0::Q(self->worldPos));
-        a = ArctangentOfRatio(tmp.y, tmp.x);
+        Vu0::Q(heading) = Vu0::Sub(Vu0::Q(*(Vec4*)g_camera->position), Vu0::Q(self->worldPos));
+        a = ArctangentOfRatio(heading.y, heading.x);
         SetAgentFacingAngles(self, a, 0.0f);
         break;
     case 11:
@@ -435,8 +435,8 @@ void UpdateSeekingAgentState(SeekingAgent* self)
         if (self->requestInPool == 0) {
             break;
         }
-        Vu0::Q(tmp) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(((PlacedObject*)self->partner)->worldPos));
-        a = ArctangentOfRatio(tmp.y, tmp.x);
+        Vu0::Q(heading) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(((PlacedObject*)self->partner)->worldPos));
+        a = ArctangentOfRatio(heading.y, heading.x);
         if (self->state == 0x10) {
             a = WrapAngle(a + 4.0f);
         } else {
@@ -452,32 +452,32 @@ void UpdateSeekingAgentState(SeekingAgent* self)
 
 // Blocked while BUTTON_CODE_FLAG_BLOCK_REQUESTS is set or the pad-select flag is held, else as the agent's
 // own test decides.
-s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 a1)
+s32 IsSeekingAgentImmuneToHit(SeekingAgent* self, s32 kind)
 {
     if (g_buttonCodeFlags & BUTTON_CODE_FLAG_BLOCK_REQUESTS) {
         return 1;
     }
     if (IsPadSelectFlagHeld(self->world) == 0) {
-        return IsAgentImmuneToHit(self, a1);
+        return IsAgentImmuneToHit(self, kind);
     }
     return 1;
 }
 
 // Refuses a request that method 0x4B blocks; otherwise records its kind and whether the requester
 // (for kind 0) is in the partner's object pool, then lets the agent accept it.
-s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* arg)
+s32 ApplyHitToSeekingAgent(SeekingAgent* self, HitRequest* request)
 {
-    if (self->desc05()->isImmuneToHit(self, arg->kind)) {
+    if (self->desc05()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
     self->requestInPool = 0;
-    self->requestKind = arg->kind;
-    if (arg->kind == HIT_KIND_KNOCKBACK && arg->source != 0) {
-        if (IsObjectInPool((ObjectPool*)((SeekPartner*)self->partner)->pool, (BaseObject*)arg->source)) {
+    self->requestKind = request->kind;
+    if (request->kind == HIT_KIND_KNOCKBACK && request->source != 0) {
+        if (IsObjectInPool((ObjectPool*)((SeekPartner*)self->partner)->pool, (BaseObject*)request->source)) {
             self->requestInPool = 1;
         }
     }
-    return ApplyHitToAgent(self, arg);
+    return ApplyHitToAgent(self, request);
 }
 
 // Sets hitsLeft to 1 when Sly has a lucky charm (HasLuckyCharm) and the request was not from the pool, else 0; runs
@@ -798,12 +798,12 @@ s32 CollectSegmentSpansInPlaneTree(PlaneNode* root, Vec4* a, Vec4* b, s32 max, C
     }
 }
 
-// A straight path from b to c is free (0) only when it crosses the plane tree as one span running
+// A straight path between the two points is free (0) only when it crosses the plane tree as one span running
 // the whole segment (times 0 to 1); any other result blocks it (1).
-s32 IsPointPathShortcutBlocked(void* a, Vec4* b, Vec4* c)
+s32 IsPointPathShortcutBlocked(void* tree, Vec4* from, Vec4* to)
 {
     ColliderSpan out[2];
-    switch (CollectSegmentSpansInPlaneTree((PlaneNode*)a, b, c, 2, out)) {
+    switch (CollectSegmentSpansInPlaneTree((PlaneNode*)tree, from, to, 2, out)) {
     case 0:
         return 1;
     case 1:
@@ -912,8 +912,8 @@ void SearchPointGraph(PointGraph* graph, GraphPoint* from, GraphPoint* goal, s32
 
 // Shortens a path of point indexes in place: keeps the first and last points and each point after
 // which the straight shortcut from the last kept point is blocked (IsPointPathShortcutBlocked),
-// repeating while it still shortens. *a1 is the count.
-void SimplifyPointPath(void* a0, s32* a1, Vec4** a2)
+// repeating while it still shortens. *pathLength is the count.
+void SimplifyPointPath(void* tree, s32* pathLength, Vec4** path)
 {
     s32 count;
     Vec4** out;
@@ -923,26 +923,26 @@ void SimplifyPointPath(void* a0, s32* a1, Vec4** a2)
     Vec4** q;
     Vec4** p;
     s32 n;
-    Vec4* val;
+    Vec4* kept;
 
-    last = a2;
-    base = a2;
+    last = path;
+    base = path;
     p = base + 1;
     q = base + 2;
     PushBackMemoryMark();
-    n = *a1;
+    n = *pathLength;
     out = (Vec4**)AllocateBackMemory(n << 2);
     end = base + n;
     out[0] = base[0];
     count = 1;
     if (q < end) {
         do {
-            if (IsPointPathShortcutBlocked(a0, *last, *q) != 0) {
-                val = *p;
+            if (IsPointPathShortcutBlocked(tree, *last, *q) != 0) {
+                kept = *p;
                 last = p;
                 p = q;
                 q++;
-                out[count] = val;
+                out[count] = kept;
                 count++;
             } else {
                 p = q;
@@ -954,11 +954,11 @@ void SimplifyPointPath(void* a0, s32* a1, Vec4** a2)
     count++;
     if (count < n) {
         if (count >= 3) {
-            SimplifyPointPath(a0, &count, out);
+            SimplifyPointPath(tree, &count, out);
         }
     }
     CopyMemory(base, out, count * 4);
-    *a1 = count;
+    *pathLength = count;
     PopBackMemoryMark();
 }
 
@@ -1355,10 +1355,10 @@ void StartTargetVector(TargetVector* self)
 // Copies the object's data from src but keeps the list link of self.
 void CopyTargetVector(TargetVector* self, TargetVector* src)
 {
-    PathCurveObjectLink tmp;
-    tmp = self->link;
+    PathCurveObjectLink link;
+    link = self->link;
     CopyObjectData(self, src);
-    self->link = tmp;
+    self->link = link;
 }
 
 // Reads the point's position (3 floats) from the stream and then its property records.

@@ -58,14 +58,14 @@ struct PathCurve {
 };
 
 // Kind 1 (0x1D0 bytes, table g_pathCurveKind1Methods): a spline. SampleSplineSegment samples one segment (the
-// one in idx1C0, -1 after loading) into pts30 and its arc lengths into len170.
+// one in sampledSegment, -1 after loading) into samples and its arc lengths into sampleLengths.
 struct SplinePathCurve : PathCurve {
     void* inTan;            // 0x1C: count tangents of 16 bytes
     void* outTan;           // 0x20
     u8 pad24[0x30 - 0x24];
-    f32 pts30[20][4];       // 0x30: 20 samples of one segment
-    f32 len170[20];         // 0x170: their arc lengths
-    s32 idx1C0;             // 0x1C0: the segment sampled, or -1
+    f32 samples[20][4];       // 0x30: 20 samples of one segment
+    f32 sampleLengths[20];         // 0x170: their arc lengths
+    s32 sampledSegment;             // 0x1C0: the segment sampled, or -1
     u8 pad1C4[0x1D0 - 0x1C4];
 };
 

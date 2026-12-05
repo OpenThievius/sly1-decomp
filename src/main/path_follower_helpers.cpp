@@ -215,27 +215,27 @@ void RecordPathFollowerProgress(PathFollower* self)
     } else if (hi < f) {
         f = hi;
     }
-    s32 s0 = self->placeCount - self->place;
+    s32 mark = self->placeCount - self->place;
     s32 t = 0;
-    if (s0 >= 3) {
-        s32 mk = 1 << (s0 & 7);
-        t = g_currentLevel->progressMarks[s0 / 8] & mk;
+    if (mark >= 3) {
+        s32 mk = 1 << (mark & 7);
+        t = g_currentLevel->progressMarks[mark / 8] & mk;
     }
-    if (s0 < 3 || t) {
+    if (mark < 3 || t) {
         RaiseAssistForFailure(&g_assistController, f);
     }
-    if (s0 >= 0) {
+    if (mark >= 0) {
         do {
             LevelRecord* g = g_currentLevel;
             u8* bb = g->progressMarks;
-            u8* byte = bb + s0 / 8;
-            s32 mask = 1 << (s0 & 7);
+            u8* byte = bb + mark / 8;
+            s32 mask = 1 << (mark & 7);
             if ((*byte & mask) == 0) {
                 *byte = (u8)(*byte | mask);
                 g->progressMarkCount++;
             }
-            s0--;
-        } while (s0 >= 0);
+            mark--;
+        } while (mark >= 0);
     }
 }
 

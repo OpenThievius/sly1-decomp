@@ -10,10 +10,10 @@ void ReceivePlayerNode(Player* self, InteractTarget* node)
         return;
     }
     if (self->state != PLAYER_STATE_BINOCUCOM) {
-        s32 f = self->pendingFlags;
+        s32 flags = self->pendingFlags;
         self->pendingSubState = 0x21;
         self->pendingCaption = node;
         self->pendingState = 0xC;
-        self->pendingFlags = f | 1;
+        self->pendingFlags = flags | 1;
     }
 }

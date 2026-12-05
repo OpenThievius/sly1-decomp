@@ -15,127 +15,127 @@ f32 PowerKernel(f32 x, f32 y);
 f32 Power(f32 x, f32 y)
 {
     f32 value = PowerKernel(x, y);
-    MathError e;
+    MathError report;
 
     if (g_mathErrorMode == -1 || IsNotANumber(y)) {
         return value;
     }
     if (IsNotANumber(x)) {
         if (y == 0.0f) {
-            e.kind = 1;
-            e.function = "powf";
-            e.errorCode = 0;
-            e.firstArg = (double)x;
-            e.secondArg = (double)y;
-            e.result = (double)x;
+            report.kind = 1;
+            report.function = "powf";
+            report.errorCode = 0;
+            report.firstArg = (double)x;
+            report.secondArg = (double)y;
+            report.result = (double)x;
             if (g_mathErrorMode == 2) {
-                e.result = 1.0;
-            } else if (!HandleMathError(&e)) {
+                report.result = 1.0;
+            } else if (!HandleMathError(&report)) {
                 *GetErrorNumberAddress() = 0x21;
             }
-            if (e.errorCode != 0) {
-                *GetErrorNumberAddress() = e.errorCode;
+            if (report.errorCode != 0) {
+                *GetErrorNumberAddress() = report.errorCode;
             }
-            return (f32)e.result;
+            return (f32)report.result;
         }
         return value;
     }
     if (x == 0.0f) {
         if (y == 0.0f) {
-            e.kind = 1;
-            e.function = "powf";
-            e.errorCode = 0;
-            e.firstArg = (double)x;
-            e.secondArg = (double)y;
-            e.result = 0.0;
+            report.kind = 1;
+            report.function = "powf";
+            report.errorCode = 0;
+            report.firstArg = (double)x;
+            report.secondArg = (double)y;
+            report.result = 0.0;
             if (g_mathErrorMode != 0) {
-                e.result = 1.0;
-            } else if (!HandleMathError(&e)) {
+                report.result = 1.0;
+            } else if (!HandleMathError(&report)) {
                 *GetErrorNumberAddress() = 0x21;
             }
-            if (e.errorCode != 0) {
-                *GetErrorNumberAddress() = e.errorCode;
+            if (report.errorCode != 0) {
+                *GetErrorNumberAddress() = report.errorCode;
             }
-            return (f32)e.result;
+            return (f32)report.result;
         }
         if (IsFinite(y) && y < 0.0f) {
-            e.kind = 1;
-            e.function = "powf";
-            e.errorCode = 0;
-            e.firstArg = (double)x;
-            e.secondArg = (double)y;
+            report.kind = 1;
+            report.function = "powf";
+            report.errorCode = 0;
+            report.firstArg = (double)x;
+            report.secondArg = (double)y;
             if (g_mathErrorMode == 0) {
-                e.result = 0.0;
+                report.result = 0.0;
             } else {
-                e.result = -g_mathInfinity;
+                report.result = -g_mathInfinity;
             }
-            if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
+            if (g_mathErrorMode == 2 || !HandleMathError(&report)) {
                 *GetErrorNumberAddress() = 0x21;
             }
-            if (e.errorCode != 0) {
-                *GetErrorNumberAddress() = e.errorCode;
+            if (report.errorCode != 0) {
+                *GetErrorNumberAddress() = report.errorCode;
             }
-            return (f32)e.result;
+            return (f32)report.result;
         }
         return value;
     }
     if (!IsFinite(value) && IsFinite(x) && IsFinite(y)) {
         if (IsNotANumber(value)) {
-            e.kind = 1;
-            e.function = "powf";
-            e.errorCode = 0;
-            e.firstArg = (double)x;
-            e.secondArg = (double)y;
+            report.kind = 1;
+            report.function = "powf";
+            report.errorCode = 0;
+            report.firstArg = (double)x;
+            report.secondArg = (double)y;
             if (g_mathErrorMode == 0) {
-                e.result = 0.0;
+                report.result = 0.0;
             } else {
-                e.result = 0.0 / 0.0;
+                report.result = 0.0 / 0.0;
             }
-            if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
+            if (g_mathErrorMode == 2 || !HandleMathError(&report)) {
                 *GetErrorNumberAddress() = 0x21;
             }
         } else {
-            e.kind = 3;
-            e.function = "powf";
-            e.errorCode = 0;
-            e.firstArg = (double)x;
-            e.secondArg = (double)y;
+            report.kind = 3;
+            report.function = "powf";
+            report.errorCode = 0;
+            report.firstArg = (double)x;
+            report.secondArg = (double)y;
             if (g_mathErrorMode == 0) {
-                e.result = 3.40282346638528859812e+38;
+                report.result = 3.40282346638528859812e+38;
                 y *= 0.5;
                 if ((double)x < 0.0 && RoundToInteger((double)y) != (double)y) {
-                    e.result = -3.40282346638528859812e+38;
+                    report.result = -3.40282346638528859812e+38;
                 }
             } else {
-                e.result = g_mathInfinity;
+                report.result = g_mathInfinity;
                 y *= 0.5;
                 if ((double)x < 0.0 && RoundToInteger((double)y) != (double)y) {
-                    e.result = -g_mathInfinity;
+                    report.result = -g_mathInfinity;
                 }
             }
-            if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
+            if (g_mathErrorMode == 2 || !HandleMathError(&report)) {
                 *GetErrorNumberAddress() = 0x22;
             }
         }
-        if (e.errorCode != 0) {
-            *GetErrorNumberAddress() = e.errorCode;
+        if (report.errorCode != 0) {
+            *GetErrorNumberAddress() = report.errorCode;
         }
-        return (f32)e.result;
+        return (f32)report.result;
     }
     if (value == 0.0f && IsFinite(x) && IsFinite(y)) {
-        e.kind = 4;
-        e.function = "powf";
-        e.errorCode = 0;
-        e.firstArg = (double)x;
-        e.secondArg = (double)y;
-        e.result = 0.0;
-        if (g_mathErrorMode == 2 || !HandleMathError(&e)) {
+        report.kind = 4;
+        report.function = "powf";
+        report.errorCode = 0;
+        report.firstArg = (double)x;
+        report.secondArg = (double)y;
+        report.result = 0.0;
+        if (g_mathErrorMode == 2 || !HandleMathError(&report)) {
             *GetErrorNumberAddress() = 0x22;
         }
-        if (e.errorCode != 0) {
-            *GetErrorNumberAddress() = e.errorCode;
+        if (report.errorCode != 0) {
+            *GetErrorNumberAddress() = report.errorCode;
         }
-        return (f32)e.result;
+        return (f32)report.result;
     }
     return value;
 }

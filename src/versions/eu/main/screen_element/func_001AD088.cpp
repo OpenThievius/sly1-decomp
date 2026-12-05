@@ -4,12 +4,12 @@
 // entry split into its level (the high part) and its low byte to func_eu_001ADE38.
 extern u8 D_eu_0024E2D0[];
 void SetScreenElementByteText(PalScreenElement* self, const char* s);
-void SetElementWideTextFromEntry(PalScreenElement* self, s32 a1, s32 a2);
-void SetElementTextFromPackedEntry(PalScreenElement* a0, s32 a1)
+void SetElementWideTextFromEntry(PalScreenElement* self, s32 level, s32 entry);
+void SetElementTextFromPackedEntry(PalScreenElement* self, s32 packed)
 {
-    if (a1 != -1) {
-        SetElementWideTextFromEntry(a0, a1 >> 8, (u8)a1);
+    if (packed != -1) {
+        SetElementWideTextFromEntry(self, packed >> 8, (u8)packed);
         return;
     }
-    SetScreenElementByteText(a0, (const char*)D_eu_0024E2D0);
+    SetScreenElementByteText(self, (const char*)D_eu_0024E2D0);
 }

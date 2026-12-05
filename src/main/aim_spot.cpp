@@ -27,10 +27,10 @@ void ClearAimSpotList()
 // hook and the landing, with a radius of 25.
 void InitAimSpot(void* self)
 {
-    AimSpot* o = (AimSpot*)self;
+    AimSpot* spot = (AimSpot*)self;
     InitTransformObject((TransformObject*)self);
-    o->attackMask = ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE | ATTACK_KIND_PROJECTILE;
-    o->radius = 25.0f;
+    spot->attackMask = ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE | ATTACK_KIND_PROJECTILE;
+    spot->radius = 25.0f;
 }
 
 // Slot 6 of class 0x75: registers the object and appends it to the class's list.
@@ -50,8 +50,8 @@ void UnregisterAimSpot(void* self)
 // Slot 9 of class 0x75: copies the object data but keeps its own list link.
 void CopyAimSpotData(AimSpot* self, AimSpot* src)
 {
-    AimSpotLink tmp;
-    tmp = self->link;
+    AimSpotLink savedLink;
+    savedLink = self->link;
     CopyObjectData(self, src);
-    self->link = tmp;
+    self->link = savedLink;
 }

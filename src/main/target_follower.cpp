@@ -47,7 +47,7 @@ struct ObjectLink;
 TargetFollower* g_currentTargetFollower = 0;
 s32 g_targetFollowerLoadLinks[16] = { 0x0, 0x2EE, 0x550, 0x0, 0x2F8, 0x57C, 0x0, 0x2F9, 0x580, 0x0, 0x2FB, 0x588, 0x0, 0x2FC, 0x58C, 0x0 };
 s32 g_targetFollowerResolveLinks[6] = { 0x0, 0x2FA, 0x584, 0x0, 0x2F7, 0x568 };
-f32 D_00262A28[2] = { 1.25f, 1.5f };
+f32 g_followerLaunchLifetimeScale[2] = { 1.25f, 1.5f };
 
 struct StateGraph;
 
@@ -62,11 +62,11 @@ void InitTargetFollower(TargetFollower* self)
     self->mode = -1;
     self->soundFarRange = 3000.0f;
     self->soundNearRange = 1000.0f;
-    SetListLinkOffset(&self->list55C, 0x7B0);
-    FollowerTuning* q = &self->tune5B0;
-    q->a = 25.0f;
-    q->c = 0.25f;
-    q->b = 0;
+    SetListLinkOffset(&self->followables, 0x7B0);
+    FollowerTuning* tuning = &self->tuning;
+    tuning->a = 25.0f;
+    tuning->c = 0.25f;
+    tuning->b = 0;
     g_currentTargetFollower = 0;
 }
 
@@ -81,20 +81,20 @@ void LoadTargetFollowerRecords(TargetFollower* self, BufferedStream* stream)
     LoadCollider(self, stream);
     ResolveObjectLinks(self, 5, (ObjectLink*)g_targetFollowerLoadLinks);
     for (;;) {
-        if (i >= self->list550->count) {
+        if (i >= self->stateGraph->count) {
             return;
         }
         // address arithmetic over a variable index
-        FollowerStateEdge* e = (FollowerStateEdge*)((u8*)self->list550->items + off);
-        if (GetStateEntryKey((StateGraph*)self->list550, e->a) == k1 && GetStateEntryKey((StateGraph*)self->list550, e->b) == k2) {
+        FollowerStateEdge* e = (FollowerStateEdge*)((u8*)self->stateGraph->items + off);
+        if (GetStateEntryKey((StateGraph*)self->stateGraph, e->a) == k1 && GetStateEntryKey((StateGraph*)self->stateGraph, e->b) == k2) {
             break;
         }
         off += 0x14;
         i++;
     }
-    if (i < self->list550->count) {
+    if (i < self->stateGraph->count) {
         // address arithmetic over a variable index
-        FollowerStateEdge* p = (FollowerStateEdge*)((u8*)(i * 0x14) + (s32)self->list550->items);
+        FollowerStateEdge* p = (FollowerStateEdge*)((u8*)(i * 0x14) + (s32)self->stateGraph->items);
         self->leadTime = p->ref->leadTime;
     }
 }
@@ -110,7 +110,7 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
 
     StartPlacedObject(self);
     ResolveObjectLinks(self, 2, (ObjectLink*)g_targetFollowerResolveLinks);
-    self->stateWalker = CreateStateWalker((StateGraph*)self->list550, self, -1, 1);
+    self->stateWalker = CreateStateWalker((StateGraph*)self->stateGraph, self, -1, 1);
     self->launchPool = (ObjectPool*)FindFirstObjectByIdGathered(self->world, 1, 0x8C, self);
     ConvertPositionToWorld((BaseObject*)self->heightObject, (Vec4*)scratch);
     self->heightOffset = self->worldPos.z - scratch[2];
@@ -121,7 +121,7 @@ void ResolveTargetFollowerLinks(TargetFollower* self)
     u64 m = 0x8000;
     s32 sh = 27;
     m <<= sh;
-    self->flags538 |= m;
+    self->colliderFlags |= m;
     self->trailObject = CreateTypedRecord(0x73, g_currentWorld, 0, 0x302, -1);
 }
 
@@ -159,7 +159,7 @@ void StepTargetFollower(TargetFollower* self, f32 t)
         return;
     }
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, (Mat3*)&buf);
-    TurnColliderTowardRotation((Collider*)self, t, (Mat3*)&buf, (f32*)self->sub5B0);
+    TurnColliderTowardRotation((Collider*)self, t, (Mat3*)&buf, (f32*)self->tuningBytes);
 }
 
 void PlayPendingFollowerSound(TargetFollower* self);
@@ -212,7 +212,7 @@ s32 ChooseTargetFollowerMode(TargetFollower* self)
     switch (mode) {
     case 2:
     case 4: {
-        next = (FollowableObject*)self->list55C.tail;
+        next = (FollowableObject*)self->followables.tail;
         if (next != self->followedObject) {
             if (next == 0) {
                 mode = 4;
@@ -301,7 +301,7 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* x)
     }
     self->followedObject = x;
     if (v != 0) {
-        self->launchPool->entryIndex = x->tuneObject->mode318;
+        self->launchPool->entryIndex = x->tuneObject->followerMode;
         ChooseObjectPoolItem(self->launchPool);
         if (self->soundLevel != 0) {
             return;
@@ -320,23 +320,23 @@ void SetFollowedObject(TargetFollower* self, FollowableObject* x)
 // velocity from the follower's tuning toward the look target's position and gives it to the item.
 void LaunchPoolItemAtTarget(TargetFollower* self)
 {
-    Vec4 a;
-    Vec4 b;
-    Mat3 c;
-    GetObjectWorldPosition((BaseObject*)self->lookTarget, &a);
-    ObjectPool* obj = self->launchPool;
-    ContactListGlider* t = (ContactListGlider*)obj->chosenObject;
-    ObjectPoolLaunch* sa = &obj->launch;
-    ObjectPoolTarget* sb = &obj->target;
-    if (t == 0) {
+    Vec4 targetPos;
+    Vec4 launchPos;
+    Mat3 launchRot;
+    GetObjectWorldPosition((BaseObject*)self->lookTarget, &targetPos);
+    ObjectPool* pool = self->launchPool;
+    ContactListGlider* item = (ContactListGlider*)pool->chosenObject;
+    ObjectPoolLaunch* launch = &pool->launch;
+    ObjectPoolTarget* poolTarget = &pool->target;
+    if (item == 0) {
         return;
     }
-    GetObjectPoolLaunchTransform((ObjectPoolLaunch*)sa, &b, c.r, 0);
+    GetObjectPoolLaunchTransform((ObjectPoolLaunch*)launch, &launchPos, launchRot.r, 0);
     EntryTableObject* tune = self->followedObject->tuneObject;
-    if (IsObjectOfKind((BaseObject*)t, 0x3D) != 0) {
+    if (IsObjectOfKind((BaseObject*)item, 0x3D) != 0) {
         Vec4 dir;
         const Vec4* fb = &g_unitXVector;
-        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(a), Vu0::Q(b));
+        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(launchPos));
         u128 len = Vu0::Length(Vu0::Q(dir));
         if (Vu0::ToFloat(len) < 0.0001f) {
             dir = *fb;
@@ -345,37 +345,37 @@ void LaunchPoolItemAtTarget(TargetFollower* self)
         }
         f32 e = tune->endSpeedRatio;
         f32 l = Vu0::ToFloat(len);
-        f32 f5 = tune->speedChangeFraction;
+        f32 speedChange = tune->speedChangeFraction;
         if (e == 1.0f) {
-            f32 q = l / tune->flightTime;
-            t->rate6F4 = 0.0f;
-            t->speed6F0 = q;
-            t->initialSpeed = q;
+            f32 speed = l / tune->flightTime;
+            item->turnRate = 0.0f;
+            item->glideSpeed = speed;
+            item->initialSpeed = speed;
         } else {
-            f32 q = (l + l) / ((f5 - e * f5 + (e + e)) * tune->flightTime);
-            t->initialSpeed = q;
-            t->speed6F0 = q * e;
-            t->rate6F4 = (t->speed6F0 - q) / (f5 * tune->flightTime);
+            f32 speed = (l + l) / ((speedChange - e * speedChange + (e + e)) * tune->flightTime);
+            item->initialSpeed = speed;
+            item->glideSpeed = speed * e;
+            item->turnRate = (item->glideSpeed - speed) / (speedChange * tune->flightTime);
         }
-        Vu0::Q(sa->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(t->initialSpeed));
-    } else if (IsObjectOfKind((BaseObject*)t, 0x3E) != 0) {
-        Vu0::Q(obj->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
-        Vu0::Q(t->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
-        t->speed6F0 = tune->flightTime;
+        Vu0::Q(launch->velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarAt(item->initialSpeed));
+    } else if (IsObjectOfKind((BaseObject*)item, 0x3E) != 0) {
+        Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::ScalarAt(tune->launchSpeed));
+        Vu0::Q(item->goalVelocity) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-tune->dropSpeed));
+        item->glideSpeed = tune->flightTime;
     } else {
         Vec4 dir;
-        if (ComputeBallisticLaunchVelocity(tune->launchAngle, &b, &a, &dir, 0) == 0) {
+        if (ComputeBallisticLaunchVelocity(tune->launchAngle, &launchPos, &targetPos, &dir, 0) == 0) {
             return;
         }
-        u128 d1 = Vu0::Sub(Vu0::Q(b), Vu0::Q(a));
+        u128 d1 = Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(targetPos));
         f32 l1 = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(d1, d1)));
         f32 l2 = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(dir), Vu0::Q(dir))));
         f32 u = l1 / l2 / tune->flightTime;
-        Vu0::Q(t->gravity) = Vu0::MulX(Vu0::Q(self->world->gravity), Vu0::Scalar(u * u));
-        Vu0::Q(obj->launch.velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(u));
+        Vu0::Q(item->gravity) = Vu0::MulX(Vu0::Q(self->world->gravity), Vu0::Scalar(u * u));
+        Vu0::Q(pool->launch.velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(u));
     }
-    sa->lifetime = tune->flightTime * D_00262A28[0];
-    sb->point = a;
+    launch->lifetime = tune->flightTime * g_followerLaunchLifetimeScale[0];
+    poolTarget->point = targetPos;
     if (LaunchChosenPoolObject(self->launchPool, 0) != 0) {
         self->nextLaunchTime = g_gameTime + self->followedObject->tuneObject->launchInterval;
     }
@@ -545,7 +545,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
             self->lookTarget = ChooseEntryTableObject(table);
             self->trailCountdown--;
         }
-        switch (table->mode318) {
+        switch (table->followerMode) {
         case 0:
             key = 0x2F1;
             break;
@@ -566,7 +566,7 @@ void SetTargetFollowerMode(TargetFollower* self, s32 mode)
         key = 0x2F0;
         break;
     case 2: {
-        switch (self->followedObject->tuneObject->mode318) {
+        switch (self->followedObject->tuneObject->followerMode) {
         default:
             key = 0x2F4;
             break;
@@ -642,8 +642,8 @@ void StartEntryTableObject(EntryTableObject* self)
 void* ChooseEntryTableObject(EntryTableObject* self)
 {
     if (self->entryCount > 0) {
-        if (self->mode314 != 0) {
-            if (self->mode314 != 1) {
+        if (self->pickMode != 0) {
+            if (self->pickMode != 1) {
                 return 0;
             }
             s32 r = RandomIntInRange(0, self->entryCount - 1);
@@ -655,14 +655,14 @@ void* ChooseEntryTableObject(EntryTableObject* self)
         void* found = 0;
         Collider* player = (Collider*)GetActiveSwitchedCollider();
         for (s32 i = 0; i < self->entryCount; i++) {
-            void* obj = ((void**)self->entries)[i];
+            void* candidate = ((void**)self->entries)[i];
             Vec4 pos;
-            GetObjectWorldPosition((BaseObject*)obj, &pos);
+            GetObjectWorldPosition((BaseObject*)candidate, &pos);
             u128 d = Vu0::Sub(Vu0::Q(pos), Vu0::Q(player->worldPos));
             f32 dist = Vu0::ToFloat(Vu0::Dot(d, d));
             if (dist < best) {
                 best = dist;
-                found = obj;
+                found = candidate;
             }
         }
         return found;
@@ -676,8 +676,8 @@ void InitFollowableObject(FollowableObject* self)
 {
     InitZoneCollider(self);
     self->zone.duration = 0;
-    self->id7A0 = -1;
-    self->id7A8 = -1;
+    self->anchorId = -1;
+    self->tuneObjectId = -1;
 }
 
 // Finishes loading the placed object and finds its anchor (by its own id, or the first gathered
@@ -685,12 +685,12 @@ void InitFollowableObject(FollowableObject* self)
 void ResolveFollowableObjectLinks(FollowableObject* self)
 {
     PostLoadPlacedObject(self);
-    if (self->id7A0 != -1) {
-        self->anchor = (void*)FindFirstObjectById(self->world, 4, self->id7A0, self);
+    if (self->anchorId != -1) {
+        self->anchor = (void*)FindFirstObjectById(self->world, 4, self->anchorId, self);
     } else {
         self->anchor = (void*)FindFirstObjectByIdGathered(self->world, 2, 0x7E, self);
     }
-    self->tuneObject = (EntryTableObject*)FindFirstObjectById(self->world, 4, self->id7A8, self);
+    self->tuneObject = (EntryTableObject*)FindFirstObjectById(self->world, 4, self->tuneObjectId, self);
 }
 
 extern TargetFollower* g_currentTargetFollower;
@@ -706,22 +706,22 @@ void HandleFollowableObjectNotification(FollowableObject* self, s32 kind, void* 
     case 2:
         if (g_currentTargetFollower != 0)
         {
-            if (IsInList(&g_currentTargetFollower->list55C, self) != 0)
+            if (IsInList(&g_currentTargetFollower->followables, self) != 0)
             {
-                RemoveFromList(&g_currentTargetFollower->list55C, self);
+                RemoveFromList(&g_currentTargetFollower->followables, self);
             }
         }
         break;
     case 0xC:
         if (g_currentTargetFollower != 0)
         {
-            AppendToList(&g_currentTargetFollower->list55C, self);
+            AppendToList(&g_currentTargetFollower->followables, self);
         }
         break;
     case 0xD:
         if (g_currentTargetFollower != 0)
         {
-            RemoveFromList(&g_currentTargetFollower->list55C, self);
+            RemoveFromList(&g_currentTargetFollower->followables, self);
         }
         break;
     }

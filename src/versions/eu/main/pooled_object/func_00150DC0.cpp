@@ -10,12 +10,12 @@ void SetTextPanelSubject(PalCaptionBox* a, BaseObject* b);
 
 void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
 {
-    IdLinkedObject* s2;
-    IdLinkedObject* s4;
-    s32 a2;
-    BaseObject* a0;
-    f32 f20;
-    u16* nm;
+    IdLinkedObject* speaker;
+    IdLinkedObject* partner;
+    s32 animId;
+    BaseObject* anim;
+    f32 duration;
+    u16* caption;
     switch (msg->type) {
     case 0:
         OpenKeyRecord(msg->f4.key);
@@ -24,32 +24,32 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
     case 1:
     case 2:
         if (msg->f4.i != -1) {
-            s2 = (IdLinkedObject*)FindFirstObjectById(self->world, 0x104, msg->f4.i, self->root ? self->root : self);
+            speaker = (IdLinkedObject*)FindFirstObjectById(self->world, 0x104, msg->f4.i, self->root ? self->root : self);
         } else {
-            s2 = 0;
+            speaker = 0;
         }
         if (msg->f8.i != -1) {
-            s4 = (IdLinkedObject*)FindFirstObjectById(self->world, 0x104, msg->f8.i, self->root ? self->root : self);
+            partner = (IdLinkedObject*)FindFirstObjectById(self->world, 0x104, msg->f8.i, self->root ? self->root : self);
         } else {
-            s4 = 0;
+            partner = 0;
         }
-        if (s2 && s2->link) {
-            SetStateWalkerTarget(s2->link, 0x34C);
+        if (speaker && speaker->link) {
+            SetStateWalkerTarget(speaker->link, 0x34C);
         }
         switch (msg->type) {
         case 1:
-            SetArcTarget(&g_leftArcElement, s2);
-            SetArcSpecialObject(&g_leftArcElement, s4);
-            self->leftSpeaker = s2;
-            if (s2) {
+            SetArcTarget(&g_leftArcElement, speaker);
+            SetArcSpecialObject(&g_leftArcElement, partner);
+            self->leftSpeaker = speaker;
+            if (speaker) {
                 self->waitFlags |= 2;
             }
             break;
         case 2:
-            SetArcTarget(&g_rightArcElement, s2);
-            SetArcSpecialObject(&g_rightArcElement, s4);
-            self->rightSpeaker = s2;
-            if (s2) {
+            SetArcTarget(&g_rightArcElement, speaker);
+            SetArcSpecialObject(&g_rightArcElement, partner);
+            self->rightSpeaker = speaker;
+            if (speaker) {
                 self->waitFlags |= 4;
             }
             break;
@@ -59,52 +59,52 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         break;
     case 3:
         if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, msg->speakerId)) {
-            s2 = self->leftSpeaker;
+            speaker = self->leftSpeaker;
             SetArcFade(&g_leftArcElement, 1);
             SetArcFade(&g_rightArcElement, 0);
         } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, msg->speakerId)) {
-            s2 = self->rightSpeaker;
+            speaker = self->rightSpeaker;
             SetArcFade(&g_rightArcElement, 1);
             SetArcFade(&g_leftArcElement, 0);
         } else {
-            s2 = 0;
+            speaker = 0;
         }
-        a2 = msg->animationId;
-        a0 = 0;
-        if (a2 != -1) {
-            a0 = FindFirstObjectById(self->world, 2, a2, self);
+        animId = msg->animationId;
+        anim = 0;
+        if (animId != -1) {
+            anim = FindFirstObjectById(self->world, 2, animId, self);
             self->waitFlags |= 0x10;
         } else {
-            if (s2) {
-                a0 = FindFirstObjectById(self->world, 1, 0x54A, s2);
+            if (speaker) {
+                anim = FindFirstObjectById(self->world, 1, 0x54A, speaker);
             }
         }
-        if (a0) {
-            CreateAnimationPlayerWithoutPresetTargets((Animation*)a0, (BaseObject*)s2, 0.0f, 1.0f, 1, &self->player2F8);
-            AddAnimationPlayerRecordCallback(self->player2F8, (PlacedObject**)self);
+        if (anim) {
+            CreateAnimationPlayerWithoutPresetTargets((Animation*)anim, (BaseObject*)speaker, 0.0f, 1.0f, 1, &self->animationPlayer);
+            AddAnimationPlayerRecordCallback(self->animationPlayer, (PlacedObject**)self);
         }
-        nm = (u16*)msg->text;
-        if (nm && *nm) {
-            (*(PalCaptionBox*)&g_typedTextCaptionBox).vt->setText((ScreenElement*)&(*(PalCaptionBox*)&g_typedTextCaptionBox), (const char*)nm);
-            if (s2) {
-                *(Rgba4*)&(*(PalCaptionBox*)&g_typedTextCaptionBox).highlight = s2->colorBytes;
+        caption = (u16*)msg->text;
+        if (caption && *caption) {
+            (*(PalCaptionBox*)&g_typedTextCaptionBox).vt->setText((ScreenElement*)&(*(PalCaptionBox*)&g_typedTextCaptionBox), (const char*)caption);
+            if (speaker) {
+                *(Rgba4*)&(*(PalCaptionBox*)&g_typedTextCaptionBox).highlight = speaker->colorBytes;
             } else {
                 (*(PalCaptionBox*)&g_typedTextCaptionBox).highlight = 0x80808080;
             }
-            if (self->player2F8) {
+            if (self->animationPlayer) {
                 if (msg->animationId == -1) {
-                    f20 = msg->f8.f;
+                    duration = msg->f8.f;
                 } else {
-                    f20 = self->player2F8->anim->length;
+                    duration = self->animationPlayer->anim->length;
                 }
             } else {
-                f20 = msg->f8.f;
+                duration = msg->f8.f;
             }
-            if (0.0f < f20) {
-                (*(PalCaptionBox*)&g_typedTextCaptionBox).charsPerSecond = (f32)(GetWideStringLength((u16*)msg->text) + 10) / f20;
+            if (0.0f < duration) {
+                (*(PalCaptionBox*)&g_typedTextCaptionBox).charsPerSecond = (f32)(GetWideStringLength((u16*)msg->text) + 10) / duration;
             } else {
-                PalCaptionBox* h3 = &(*(PalCaptionBox*)&g_typedTextCaptionBox);
-                h3->charsPerSecond = 15.0f;
+                PalCaptionBox* captionBox = &(*(PalCaptionBox*)&g_typedTextCaptionBox);
+                captionBox->charsPerSecond = 15.0f;
             }
             self->waitFlags |= 0x20;
         }
@@ -117,15 +117,15 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
             self->waitDeadline = g_gameClock.time + msg->f8.f;
         }
         if (msg->subjectId != -1) {
-            BaseObject* r = FindFirstObjectById(self->world, 0x104, msg->subjectId, self->root ? self->root : self);
-            SetTextPanelSubject(&(*(PalCaptionBox*)&g_typedTextCaptionBox), r);
+            BaseObject* subject = FindFirstObjectById(self->world, 0x104, msg->subjectId, self->root ? self->root : self);
+            SetTextPanelSubject(&(*(PalCaptionBox*)&g_typedTextCaptionBox), subject);
         }
         if (msg->anchorId != -1) {
-            g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, msg->anchorId, 0);
-        } else if (self->second300 != -1) {
-            g_camera->ctl460.anchorObject = FindFirstObjectByIdMode4(self->world, self->second300, 0);
+            g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, msg->anchorId, 0);
+        } else if (self->cameraAnchorId != -1) {
+            g_camera->targetController.anchorObject = FindFirstObjectByIdMode4(self->world, self->cameraAnchorId, 0);
         } else {
-            g_camera->ctl460.anchorObject = 0;
+            g_camera->targetController.anchorObject = 0;
         }
         if (msg->waitsForKey) {
             self->waitFlags |= 0x100;
@@ -134,8 +134,8 @@ void HandleStepSequenceMessage(StepSequence* self, SequenceMessage* msg)
         self->waitFlags |= 8;
         break;
     case 4: {
-        void* tmp = &msg->f4;
-        TriggerScriptEvent(self, 0x10, 1, &tmp);
+        void* payload = &msg->f4;
+        TriggerScriptEvent(self, 0x10, 1, &payload);
         break;
     }
     case 5:

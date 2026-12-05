@@ -6,11 +6,11 @@
 s32 CompareWideStrings(u16* a, u16* b);
 void SetScreenElementWideText(PalScreenElement* self, u16* s);
 
-void SetElementTextAfterSlideOut(PalPointerTextCaption* self, u16* arg)
+void SetElementTextAfterSlideOut(PalPointerTextCaption* self, u16* text)
 {
     s32 st = self->mode;
     if (st == 0) {
-        SetScreenElementWideText(self, arg);
+        SetScreenElementWideText(self, text);
         return;
     }
     if (st < 0) {
@@ -19,10 +19,10 @@ void SetElementTextAfterSlideOut(PalPointerTextCaption* self, u16* arg)
     if (st >= 4) {
         return;
     }
-    if (CompareWideStrings(self->text, arg) == 0) {
+    if (CompareWideStrings(self->text, text) == 0) {
         return;
     }
-    self->pendingText = arg;
+    self->pendingText = text;
     self->pending = 1;
     self->vt->setMode((ScreenElement*)self, 3);
 }

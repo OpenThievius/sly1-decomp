@@ -14,9 +14,9 @@ void SetTextPanelMode(PalCaptionBox* self, s32 value)
         if (g != 0) {
             ListFrame it;
             ListWalkBegin::Of(&it, &g->list);
-            AnimationPlayer* obj;
-            while ((obj = ListWalkNextPlayer::Of(&it)) != 0) {
-                SetAnimationPlayerSpeed(obj, 0.0f);
+            AnimationPlayer* player;
+            while ((player = ListWalkNextPlayer::Of(&it)) != 0) {
+                SetAnimationPlayerSpeed(player, 0.0f);
             }
             g_activeListFrames = (ListFrame*)it.prev;
         }
@@ -26,9 +26,9 @@ void SetTextPanelMode(PalCaptionBox* self, s32 value)
         if (g != 0) {
             ListFrame it;
             ListWalkBegin::Of(&it, &g->list);
-            AnimationPlayer* obj;
-            while ((obj = ListWalkNextPlayer::Of(&it)) != 0) {
-                SetAnimationPlayerSpeed(obj, 1.0f);
+            AnimationPlayer* player;
+            while ((player = ListWalkNextPlayer::Of(&it)) != 0) {
+                SetAnimationPlayerSpeed(player, 1.0f);
             }
             g_activeListFrames = (ListFrame*)it.prev;
         }

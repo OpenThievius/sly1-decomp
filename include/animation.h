@@ -41,7 +41,7 @@ struct AnimEvent {
     union {
         f32 f;              // 0x00: the time, in seconds
         s32 i;
-    } a0;
+    } time;
     s32 kind;               // 0x04
     union {
         s32 i;
@@ -51,7 +51,7 @@ struct AnimEvent {
             s16 lo;
             s16 hi;
         } h;
-    } a8;                   // 0x08
+    } firstArg;                   // 0x08
     union {
         s32 i;
         f32 f;
@@ -59,7 +59,7 @@ struct AnimEvent {
             s16 lo;
             s16 hi;
         } h;
-    } aC;                   // 0x0C
+    } secondArg;                   // 0x0C
 };
 
 // 0x83: an animation. LoadAnimation reads it: the object id, the length in seconds, the target
@@ -79,7 +79,7 @@ struct Animation : BaseObject {
     AnimEvent* timedList;   // 0x60
     s32 endCount;           // 0x64: the list that runs when it ends
     AnimEvent* endList;     // 0x68
-    u8 props6C[0x78 - 0x6C]; // 0x6C: the property list (SetListLinkOffset sets its element size 0x3C)
+    u8 players[0x78 - 0x6C]; // 0x6C: the list of its animation players, linked at their +0x3C (InitAnimation sets the offset; CreateAnimationPlayer appends, StopAnimationPlayer removes, FindAnimationPlayerByScope walks it)
     s32 key;                // 0x78: the key a player's track attachments are given (CreateAnimationPlayer)
     f32 speedScale;         // 0x7C: handed to the player as its speed scale
     MotionState kin;              // 0x80

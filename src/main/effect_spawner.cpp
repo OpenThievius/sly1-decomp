@@ -118,7 +118,7 @@ struct SpawnSetup {
     u8 tail[0x18];
 };
 
-void GenerateSpawnArrays(s32 n, void* b, sptr* out);
+void GenerateSpawnArrays(s32 n, void* record, sptr* out);
 
 struct BufferedStream;
 
@@ -126,7 +126,7 @@ void InitSpawnRecord(void* mem);
 void ReadSpawnMesh(void* p, void* other);
 EffectSpawnerRecord* GetOwnSpawnRecord(EffectSpawner* self, s32 mode);
 struct CappedWordList;
-void ReadCappedWordList(CappedWordList* self, s32 count, void* unused, void* src);
+void ReadCappedWordList(CappedWordList* self, s32 count, void* owner, void* src);
 
 struct SpawnerLinkedObject { u8 pad00[0x18]; void* target; u8 pad1C[0x18]; s32 value; };
 
@@ -136,7 +136,7 @@ void ResolveSpawnRecordTargets(SpawnTargetRecord* rec, SpawnTargetOwner* owner);
 s32 IsEffectSpawnerActive(EffectSpawner* self);
 
 struct RangeEmitter;
-void AddRangeEntry(RangeEmitter* self, s32 a1, s32 a2, f32 f12, f32 f13, f32 f14, f32 f15, void* owner);
+void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
 
 struct LookSource;
 struct WorldListedObject;
@@ -173,24 +173,28 @@ struct BroadcastMessage {
 struct __attribute__((aligned(16))) SpawnBlock { Quad16 q[8]; };
 struct __attribute__((aligned(16))) SpawnTail { Quad16 q[4]; };
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
-struct SpawnFlags { s32 z; s32 b; s32 c; SpawnFlags() { FillMemory(this, 0, sizeof(*this)); } };
-struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 self_copy; u8 pad1[0x30]; Quad16 a1_copy; u8 pad2[0x30]; SpawnBlock blk; s32 effectMode; u8 pad3[0x8C]; SpawnTail tail; u8 pad4[0x10]; };
+// An EffectOwnerSlot held as words and cleared when made: the caches and argument a spawn hands on.
+struct SpawnOwnerSlot { s32 particleOwnerCache; s32 effectOwnerCache; s32 ownerArgument; SpawnOwnerSlot() { FillMemory(this, 0, sizeof(*this)); } };
+// An EffectSpawnerRecord as SpawnEffectsAt fills it: the shape's point (0x20) and direction (0x60), the
+// placement block (0xA0), the effect mode and the tail from the effect kind on (0x1B0).
+struct __attribute__((aligned(16))) SpawnRecord { u8 pad0[0x20]; Quad16 point; u8 pad1[0x30]; Quad16 direction; u8 pad2[0x30]; SpawnBlock block; s32 effectMode; u8 pad3[0x8C]; SpawnTail tail; u8 pad4[0x10]; };
 
 void InitSpawnRecord(void* mem);
-void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* flags);
+void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot);
 
 typedef void (*EffectStartFn)(Effect* self, void* a, s32 z, f32 f);
 
 struct EmptyMessage { u8 data[0x50]; };
 
+// A slot 27 message every word of which the sender gives: SlotMessage's layout (object_message.h).
 struct TwoVectorMessage {
-    s32 a;
-    s32 b;
+    s32 kind;               // 0x00
+    s32 owner;              // 0x04
     u8 pad0[8];
-    Quad16 q1;
-    Quad16 q2;
-    f32 x;
-    f32 y;
+    Quad16 firstVector;     // 0x10
+    Quad16 secondVector;    // 0x20
+    f32 scale;              // 0x30
+    f32 radius;             // 0x34
     u8 pad1[0x50 - 0x38];
 };
 
@@ -242,7 +246,7 @@ Mat4A MultiplyMatrices(const Mat4A& a, const Mat4A& b);
 
 struct ScreenFillPacket { u8 buf[0x2C0]; s32 value; };
 
-void AddRangeEntry(RangeEmitter* self, s32 a1, s32 a2, f32 f12, f32 f13, f32 f14, f32 f15, void* owner);
+void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner);
 
 struct __attribute__((aligned(16))) GroupForwardMessage {
     s32 f0;
@@ -260,15 +264,17 @@ struct __attribute__((aligned(4))) FadeColor { u8 c[4]; };
 struct FadeEffectRequest { void* fn; f32 f; s32 mode; u8 pad[0x54]; FadeColor col; u8 pad2[0x1C]; };
 
 extern s32 g_displayMode;
-void DrawScreenFill(u8* a0);
+void DrawScreenFill(u8* request);
 
+// A link of a kind 3 spawn record as AddRangeEntry writes it (SpawnLink and SpawnSegment read it): the
+// ids of its two end objects, the widths and radii at those ends (ChooseSpawnPosition).
 struct RangeEntry {
-    s32 a;
-    s32 b;
-    f32 c;
-    f32 d;
-    f32 e;
-    f32 f;
+    s32 fromId;             // 0x00
+    s32 toId;               // 0x04
+    f32 widthStart;         // 0x08
+    f32 widthEnd;           // 0x0C
+    f32 radiusStart;        // 0x10
+    f32 radiusEnd;          // 0x14
     u8 pad0[0x10];
 };
 
@@ -453,8 +459,8 @@ void InitEffectSpawner(EffectSpawner* self)
     InitPlacedObject(self);
     self->remaining=-1;
     self->delayMax=10.0f;
-    self->id2F8[0]=-1;
-    self->id2F8[1]=-1;
+    self->linkIds[0]=-1;
+    self->linkIds[1]=-1;
     self->id304=-1;
     self->id300=-1;
     self->id30C=-1;
@@ -521,7 +527,7 @@ void ReadSpawnMesh(void* p, void* other)
 }
 
 // Reads a source byte and count words from the stream, keeping the first 32 at most.
-void ReadCappedWordList(CappedWordList* self, s32 count, void* unused, void* src)
+void ReadCappedWordList(CappedWordList* self, s32 count, void* owner, void* src)
 {
     s32 limit = 31;
     s32 cap = (limit < count) ? 32 : count;
@@ -529,37 +535,37 @@ void ReadCappedWordList(CappedWordList* self, s32 count, void* unused, void* src
     self->items = (U32P*)AllocateFrontMemory(cap * 4);
     self->source = ReadBufferedU8((BufferedStream*)src);
     for (s32 i = 0; i < count; i++) {
-        u32 tmp = ReadBufferedU32((BufferedStream*)src);
+        u32 word = ReadBufferedU32((BufferedStream*)src);
         if (i < self->cap) {
-            self->items[i] = *(U32P*)&tmp;
+            self->items[i] = *(U32P*)&word;
         }
     }
 }
 
 // Loads an effect spawner from the stream: its record, the placed object's data, an optional path
 // curve (index byte, -1 for none), a mesh for kind 4 and the capped word list.
-void LoadEffectSpawner(EffectSpawner* self, BufferedStream* count)
+void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
 {
     void* mem = AllocateFrontMemory(0x200);
     self->rec = (EffectSpawnerRecord*)mem;
     InitSpawnRecord(mem);
-    LoadPlacedObject(self, count);
-    s32 index = ReadBufferedS8(count);
+    LoadPlacedObject(self, stream);
+    s32 index = ReadBufferedS8(stream);
     if (index != -1) {
         PathCurve* obj = CreatePathCurve(index);
-        self->rec->curve20 = obj;
+        self->rec->keyCurve = obj;
         void (*fn)(PathCurve* self, BufferedStream* stream) = obj->vt->read;
         if (fn != 0) {
-            fn(obj, count);
+            fn(obj, stream);
         }
     }
     if (self->rec->kind == 4) {
-        ReadSpawnMesh(&self->rec->curve20, count);
+        ReadSpawnMesh(&self->rec->keyCurve, stream);
     }
-    s32 n = ReadBufferedU16(count);
+    s32 n = ReadBufferedU16(stream);
     if (n != 0) {
         EffectSpawnerRecord* b = GetOwnSpawnRecord(self, 1);
-        ReadCappedWordList(&b->words130, n, self, count);
+        ReadCappedWordList(&b->streamIds, n, self, stream);
     }
 }
 
@@ -581,33 +587,33 @@ void ReparentEffectSpawnerToSource(EffectSpawner* self)
 // has a source object. Does nothing for a spawner with no ids.
 void ResolveEffectSpawnerLinks(EffectSpawner* self)
 {
-    EffectSpawnerRecord* s2;
+    EffectSpawnerRecord* own;
 
     PostLoadPlacedObject(self);
     if (self->key2F8 == -1 && self->id304 == -1 && self->id30C == -1 && self->id300 == -1) {
-        EffectSpawnerRecord* p = self->rec;
-        if (p->kind != 3 && (p->effectMode != 0 || p->memberId == -1)) goto tail;
+        EffectSpawnerRecord* shared = self->rec;
+        if (shared->kind != 3 && (shared->effectMode != 0 || shared->memberId == -1)) goto tail;
     }
-    s2 = GetOwnSpawnRecord(self, 1);
-    if (self->id2F8[0] != -1) {
-        SpawnerLinkedObject* r = (SpawnerLinkedObject*)FindFirstObjectById(self->world, 0x104, self->id2F8[0], self);
-        s2->target = r;
+    own = GetOwnSpawnRecord(self, 1);
+    if (self->linkIds[0] != -1) {
+        SpawnerLinkedObject* r = (SpawnerLinkedObject*)FindFirstObjectById(self->world, 0x104, self->linkIds[0], self);
+        own->target = r;
         if (r != 0) AppendQueuedCall(self->world, (void*)ReparentEffectSpawnerToSource, self, 0, 0);
     }
-    if (self->id2F8[1] != -1) {
-        s2->found[0] = FindFirstObjectById(self->world, 0x104, self->id2F8[1], self);
+    if (self->linkIds[1] != -1) {
+        own->found[0] = FindFirstObjectById(self->world, 0x104, self->linkIds[1], self);
     }
     if (self->id304 != -1) {
-        s2->found[1] = FindFirstObjectById(self->world, 0x104, self->id304, self);
+        own->found[1] = FindFirstObjectById(self->world, 0x104, self->id304, self);
     }
     if (self->id300 != -1) {
         SpawnerLinkedObject* s1 = (SpawnerLinkedObject*)FindFirstObjectById(self->world, 0x104, self->id300, self);
-        if (IsObjectOfKind((BaseObject*)s1, 3) != 0) s2->found[2] = s1;
+        if (IsObjectOfKind((BaseObject*)s1, 3) != 0) own->found[2] = s1;
     }
     if (self->id30C != -1) {
         SpawnerLinkedObject* r = (SpawnerLinkedObject*)FindFirstObjectById(self->world, 0x104, self->id30C, self);
-        s2->value20 = r->value;
-        s2->target = r->target;
+        own->linkCount = r->value;
+        own->target = r->target;
     }
 tail:
     ResolveSpawnRecordTargets((SpawnTargetRecord*)self->rec, (SpawnTargetOwner*)self);
@@ -660,7 +666,7 @@ void StartEffectSpawner(EffectSpawner* self)
     EffectSpawnerRecord* rec = self->rec;
     if (rec->kind == 1) {
         f32* box = rec->box20;
-        if (self->id2F8[0] != -1) {
+        if (self->linkIds[0] != -1) {
             f32 dx = __builtin_fabsf(box[4] - box[0]);
             f32 dy = __builtin_fabsf(box[5] - box[1]);
             f32 dz = __builtin_fabsf(box[6] - box[2]);
@@ -704,12 +710,12 @@ void StartEffectSpawner(EffectSpawner* self)
 void ReleaseEffectSpawnerHeld(EffectSpawner* self, s32 mode, BaseObject* p)
 {
     if (mode == 2) {
-        if (p == self->held344) {
+        if (p == self->effectOwner) {
             p->desc->removeListener(p, self);
-            self->held344 = 0;
-        } else if (p == self->held348) {
+            self->effectOwner = 0;
+        } else if (p == self->particleOwner) {
             p->desc->removeListener(p, self);
-            self->held348 = 0;
+            self->particleOwner = 0;
         }
     }
 }
@@ -722,7 +728,7 @@ EffectSpawnerRecord* CloneSharedSpawnRecord(EffectSpawnerRecord* self)
     if (self->uses < 2) return self;
     n = (EffectSpawnerRecord*)CopyToFrontMemory(0x200, self);
     if (self->kind == 3 && self->links != 0) {
-        n->links = CopyToFrontMemory(0x28 * self->value20, self->links);
+        n->links = CopyToFrontMemory(0x28 * self->linkCount, self->links);
     }
     n->uses = 1;
     self->uses -= 1;
@@ -750,11 +756,11 @@ EffectSpawner* MarkEffectSpawnerChanged(EffectSpawner* self, s32 value)
 }
 
 // Adds a range entry to the spawner's own (copied if shared) spawn record.
-void AddSpawnRangeEntry(EffectSpawner* self, s32 a, s32 b, f32 x, f32 y, f32 z, f32 w)
+void AddSpawnRangeEntry(EffectSpawner* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd)
 {
     // the range emitter is a local view at 0x10 of the spawn record
-    u8* p=(u8*)GetOwnSpawnRecord(self,1);
-    AddRangeEntry((RangeEmitter*)(p+16),a,b,x,y,z,w,self);
+    u8* rec=(u8*)GetOwnSpawnRecord(self,1);
+    AddRangeEntry((RangeEmitter*)(rec+16),fromId,toId,radiusStart,widthStart,radiusEnd,widthEnd,self);
 }
 
 // Wraps the spawner's particles into a box of half-side `margin` around its target (or around
@@ -786,7 +792,7 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
     if (self->rec->effectMode != 0) {
         return;
     }
-    WorldListedObject* w = (WorldListedObject*)self->held348;
+    WorldListedObject* w = (WorldListedObject*)self->particleOwner;
     if (w == 0) {
         return;
     }
@@ -938,11 +944,11 @@ spawn:
         s32 have;
         BaseObject* held;
         if (self->rec->effectMode == 0) {
-            held = self->held348;
+            held = self->particleOwner;
             have = held != 0 ? ((WorldListedObject*)held)->particleCount : 0;
         } else {
-            held = self->held344;
-            have = held != 0 ? CountListItems(&((EffectOwner*)held)->list558) : 0;
+            held = self->effectOwner;
+            have = held != 0 ? CountListItems(&((EffectOwner*)held)->effects) : 0;
         }
         s32 left = n - have;
         n = 0; if (left > n) { n = left; }
@@ -950,15 +956,15 @@ spawn:
     }
     }
     if (n != 0) {
-        SpawnFlags p;
-        p.z = (s32)&self->held348;
-        p.b = (s32)&self->held344;
-        p.c = (s32)self;
+        SpawnOwnerSlot slot;
+        slot.particleOwnerCache = (s32)&self->particleOwner;
+        slot.effectOwnerCache = (s32)&self->effectOwner;
+        slot.ownerArgument = (s32)self;
         void* prev = self->rec->target;
-        if (self->id2F8[0] == -1) {
+        if (self->linkIds[0] == -1) {
             self->rec->target = self;
         }
-        SpawnEffectsFromRecord(n, self->rec, &p);
+        SpawnEffectsFromRecord(n, self->rec, &slot);
         self->rec->target = prev;
     }
 timer:
@@ -1023,9 +1029,9 @@ s32 IsEffectSpawnerActive(EffectSpawner* self)
 }
 
 // Turns the spawner off for a non-zero argument and on forever for zero.
-void SetEffectSpawnerDisabled(EffectSpawner* self, s32 a1)
+void SetEffectSpawnerDisabled(EffectSpawner* self, s32 disabled)
 {
-    if (a1 != 0) {
+    if (disabled != 0) {
         SetEffectSpawnerInactive(self);
     } else {
         SetEffectSpawnerActiveForever(self);
@@ -1050,8 +1056,8 @@ void GetEffectSpawnerActive(void* self,s32* out)
 void RandomizeEffectSpawnerDelay(EffectSpawner* self)
 {
     self->changed=0;
-    if (self->held348) ApplyLookSourceToListedObject((WorldListedObject*)self->held348,(LookSource*)self->rec);
-    if (self->held344) CopyEffectOwnerMargin((EffectOwner*)self->held344,self->rec);
+    if (self->particleOwner) ApplyLookSourceToListedObject((WorldListedObject*)self->particleOwner,(LookSource*)self->rec);
+    if (self->effectOwner) CopyEffectOwnerMargin((EffectOwner*)self->effectOwner,self->rec);
     f32 value;
     if (self->mode==3) value=RandomFloatInRange(self->delayMin,self->delayMax)*60.0f;
     else value=RandomFloatInRange(self->delayMin,self->delayMax);
@@ -1060,28 +1066,28 @@ void RandomizeEffectSpawnerDelay(EffectSpawner* self)
 
 // Sets how many more spawns are allowed. In mode -1 that is the counter; in mode 0, 0 means active
 // forever and -1 inactive. Marks the spawner changed.
-void SetEffectSpawnerLimit(EffectSpawner* self, s32 a1)
+void SetEffectSpawnerLimit(EffectSpawner* self, s32 limit)
 {
     if (self->mode == -1) {
-        self->remaining = a1;
+        self->remaining = limit;
     } else if (self->mode == 0) {
-        if (a1 == 0) {
+        if (limit == 0) {
             // retail's call leaves self where it already is in a0 and does not set it again
             ((void (*)())SetEffectSpawnerActiveForever)();
-        } else if (a1 == -1) {
+        } else if (limit == -1) {
             SetEffectSpawnerInactive(self);
         } else {
-            self->remaining = a1;
+            self->remaining = limit;
         }
     }
     self->changed = 1;
 }
 
 // Sets the spawner's continuous flag and marks it changed.
-void SetEffectSpawnerContinuous(EffectSpawner* a0, s32 a1)
+void SetEffectSpawnerContinuous(EffectSpawner* self, s32 continuous)
 {
-    a0->continuous = a1;
-    a0->changed = 1;
+    self->continuous = continuous;
+    self->changed = 1;
 }
 
 // Stores the effect kind in the record and resets its three kind parameters: kind 24 gets 25, 0.8,
@@ -1103,17 +1109,17 @@ void SetSpawnRecordKind(EffectSpawnerRecord* self,s32 kind)
 }
 
 // Sets the effect kind on the spawner's own spawn record.
-void SetEffectSpawnerKind(void* a0, s32 a1)
+void SetEffectSpawnerKind(void* self, s32 kind)
 {
-    void* r = GetOwnSpawnRecord((EffectSpawner*)a0, 1);
-    SetSpawnRecordKind((EffectSpawnerRecord*)r, a1);
+    void* r = GetOwnSpawnRecord((EffectSpawner*)self, 1);
+    SetSpawnRecordKind((EffectSpawnerRecord*)r, kind);
 }
 
 // Sets the effect kind on the member's own spawn record.
-void SetOwnedSpawnRecordKind(void* a0, s32 a1)
+void SetOwnedSpawnRecordKind(void* self, s32 kind)
 {
-    void* r = GetOwnedSpawnRecord((RecordMember*)a0, 1);
-    SetSpawnRecordKind((EffectSpawnerRecord*)r, a1);
+    void* r = GetOwnedSpawnRecord((RecordMember*)self, 1);
+    SetSpawnRecordKind((EffectSpawnerRecord*)r, kind);
 }
 
 // The splash of an object on a surface: its sound by distance, the effect, and from 500 on a
@@ -1122,32 +1128,33 @@ void SetOwnedSpawnRecordKind(void* a0, s32 a1)
 // tail's two float groups each start with a union's member, and the block is the spawn block
 // (EffectSpawnData), built in a temporary and copied because two of its vectors are copied from memory;
 // the position is a local of its own, which takes the temporary's slot.
+// The tail is the spawn record from its effect kind on (0x1B0, SpawnEffectParams' fields).
 struct __attribute__((aligned(16))) SplashTail {
-    s32 f00;                // 0x00
-    s32 f04;                // 0x04
+    s32 effectKind;         // 0x00 (0x1B0)
+    s32 trailKind;          // 0x04 (0x1B4)
     s32 f08;                // 0x08
     s32 f0C;                // 0x0C
     union {
-        f32 f10;            // 0x10
-        u32 f10Bits;
+        f32 curve0;         // 0x10 (0x1C0): the quadratic put in each effect
+        u32 curve0Bits;
     };
-    f32 f14;                // 0x14
-    s32 f18;                // 0x18
+    f32 curve1;             // 0x14 (0x1C4)
+    s32 curve2;             // 0x18 (0x1C8)
     s32 f1C;                // 0x1C
     union {
-        f32 f20;            // 0x20
-        u32 f20Bits;
+        f32 scaleMin;       // 0x20 (0x1D0): the range each effect's scale is drawn from
+        u32 scaleMinBits;
     };
-    f32 f24;                // 0x24
-    s32 f28;                // 0x28
-    s32 f2C;                // 0x2C
-    void* f30;              // 0x30
-    s32 f34;                // 0x34
+    f32 scaleMax;           // 0x24 (0x1D4)
+    s32 found0;             // 0x28 (0x1D8)
+    s32 found1;             // 0x2C (0x1DC)
+    void* found2;           // 0x30 (0x1E0): the splash's surface set (cfg)
+    s32 ownerFlag;          // 0x34 (0x1E4)
     s32 f38;                // 0x38
     s32 f3C;                // 0x3C
 };
 extern s32 g_surfaceContactSounds[74];
-void SpawnEffectsAt(Quad16* self, Quad16* a1, s32 a2, SpawnTail* a3, SpawnBlock* a4, s32 a5, s32 a6);
+void SpawnEffectsAt(Quad16* self, Quad16* direction, s32 count, SpawnTail* tail, SpawnBlock* block, s32 effectOwnerCache, s32 ownerArgument);
 
 // A playing sound, as far as the surface-contact effects reach into it.
 
@@ -1226,16 +1233,16 @@ void SpawnSurfaceContactEffects(BaseObject* self, u8* cfg, Quad16* p, f32 chance
 }
 
 // Sends a point event (kind 12, the point and a value) to the world's listener in slot 9 if any.
-void SendPointEventToWorldListener(Quad16* a0, f32 f)
+void SendPointEventToWorldListener(Quad16* point, f32 value)
 {
     BaseObject* obj = g_currentWorld->keyedObjects[9];
     if (obj != 0) {
-        PointEventMessage m;
-        m.kind = 12;
-        m.q = *a0;
-        m.f = f;
-        m.zero = 0;
-        obj->desc->receiveMessage(obj, &m);
+        PointEventMessage message;
+        message.kind = 12;
+        message.q = *point;
+        message.f = value;
+        message.zero = 0;
+        obj->desc->receiveMessage(obj, &message);
     }
 }
 
@@ -1255,8 +1262,8 @@ struct SpawnSegment {
     u8 pad00[8];
     f32 widthStart;         // 0x08: the width at the segment's first end
     f32 widthEnd;           // 0x0C: the width at the segment's second end
-    f32 r0;                 // 0x10
-    f32 r1;                 // 0x14
+    f32 radiusStart;        // 0x10: the radius points are placed at around the first end
+    f32 radiusEnd;          // 0x14: and around the second
     PlacedObject* from;     // 0x18
     PlacedObject* to;       // 0x1C
     f32 distance;           // 0x20: the distance between the two end objects
@@ -1402,7 +1409,7 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
             roots[0] = d / seg->widthStart;
         }
         f32 u = roots[0] / seg->distance;
-        ComputePolarOffset((Vec3*)&offset, RandomFloatInRange(-3.14159265f, 3.14159265f), (1.0f - u) * seg->r0 + u * seg->r1,
+        ComputePolarOffset((Vec3*)&offset, RandomFloatInRange(-3.14159265f, 3.14159265f), (1.0f - u) * seg->radiusStart + u * seg->radiusEnd,
                            roots[0]);
         Vu0::Set(at, Vu0::Add(Vu0::Vec::Of(seg->from->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
         TransformPointBetweenFrames(0, (PlacedObject*)shape->anchor, &at, pos);
@@ -1462,9 +1469,9 @@ void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec
     case 4:
         if (shape->anchor != 0) {
             Vu0::Set(*axis, Vu0::RotateTransposed(((PlacedObject*)shape->anchor)->worldRot,
-                                                  Vu0::Rotate(g_camera->rot80, Vu0::Vec::Of(shape->dir))).q);
+                                                  Vu0::Rotate(g_camera->rotationMatrix, Vu0::Vec::Of(shape->dir))).q);
         } else {
-            Vu0::Set(*axis, Vu0::Rotate(g_camera->rot80, Vu0::Vec::Of(shape->dir)).q);
+            Vu0::Set(*axis, Vu0::Rotate(g_camera->rotationMatrix, Vu0::Vec::Of(shape->dir)).q);
         }
         break;
     default:
@@ -1548,17 +1555,17 @@ struct SpawnPlacement {
 // Picks a direction, start time and end time for particle index: the direction from the ring, a
 // start time randomly before now, the end time start plus life, and a random push of the position
 // along the direction.
-void ChooseSpawnDirectionAndLifetime(SpawnPlacement* self, SpawnRing* ring, s32 unused, s32 index, Vec4* pos, Vec4* axis,
+void ChooseSpawnDirectionAndLifetime(SpawnPlacement* self, SpawnRing* ring, s32 shape, s32 index, Vec4* pos, Vec4* axis,
                    Vec4* dir, f32* start, f32* end)
 {
-    Vec4 k;
+    Vec4 push;
     ComputeSpawnRingDirection(ring, &self->range, axis, index, dir, self->jitter, self->flatten);
     *start = g_gameClock.time - RandomFloatInRange(self->lo60, self->hi64);
     *end = *start + self->life;
     f32 along = RandomFloatInRange(self->lo58, self->hi5C);
     if (along != 0.0f) {
-        Vu0::Q(k) = Vu0::FromFloat(along);
-        Vu0::Q(*pos) = Vu0::MulAddX(Vu0::Q(*pos), Vu0::Q(*dir), Vu0::Q(k));
+        Vu0::Q(push) = Vu0::FromFloat(along);
+        Vu0::Q(*pos) = Vu0::MulAddX(Vu0::Q(*pos), Vu0::Q(*dir), Vu0::Q(push));
     }
 }
 
@@ -1579,60 +1586,60 @@ struct SpawnEffectParams {
     s32 ownerFlag;          // 0x1E4: the flag AcquireEffectOwner is asked with
 };
 
-// Spawns effects for a spawn record in its owner mode: finds (or acquires and caches in the slot h)
+// Spawns effects for a spawn record in its owner mode: finds (or acquires and caches in slot)
 // the effect owner for the record, copies the record's margin into it, and gives it n entries with
 // positions pos and the other arrays.
-void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Quad16* pos, Quad16* q2, f32* v5, f32* v6)
+void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, Quad16* pos, Quad16* dirs, f32* starts, f32* ends)
 {
-    PlacedObject* s7 = (PlacedObject*)self->target;
+    PlacedObject* followed = (PlacedObject*)self->target;
     EffectOwner* node = 0;
     // a field access here changes retail's code: the part of the record from 0x120 is held in a register
-    SpawnEffectParams* c = (SpawnEffectParams*)((u8*)self + 0x120);
+    SpawnEffectParams* params = (SpawnEffectParams*)((u8*)self + 0x120);
     s32 i;
-    if (h) {
-        if (h->effectOwnerCache) node = (EffectOwner*)*h->effectOwnerCache;
+    if (slot) {
+        if (slot->effectOwnerCache) node = (EffectOwner*)*slot->effectOwnerCache;
     }
     if (!node) {
-        node = AcquireEffectOwner(g_currentWorld, c->ownerFlag);
+        node = AcquireEffectOwner(g_currentWorld, params->ownerFlag);
         if (!node) return;
-        if (h) {
-            if (h->effectOwnerCache) *h->effectOwnerCache = (s32)node;
+        if (slot) {
+            if (slot->effectOwnerCache) *slot->effectOwnerCache = (s32)node;
         }
         CopyEffectOwnerMargin(node, self);
-        if (h) {
-            if (h->ownerArgument) {
+        if (slot) {
+            if (slot->ownerArgument) {
                 typedef void (*F)(EffectOwner*, void*);
-                ((F)node->desc->addListener)(node, h->ownerArgument);
+                ((F)node->desc->addListener)(node, slot->ownerArgument);
             }
         }
     }
     if (node) {
     for (i = 0; i < n; i++) {
-        Effect* it = CreateEffect(c->effectKind, (EffectOwner*)node);
+        Effect* it = CreateEffect(params->effectKind, (EffectOwner*)node);
         if (!it) break;
-        Quad16* s1 = pos + i;
+        Quad16* at = pos + i;
         u8* cls = (u8*)it->vt;
-        f32 f = RandomFloatInRange(c->scaleMin, c->scaleMax);
+        f32 scale = RandomFloatInRange(params->scaleMin, params->scaleMax);
         typedef void (*F0)(Effect*, Quad16*, s32, f32);
-        (*(F0*)cls)(it, s1, c->found2, f);
-        f32 f1 = c->poly1;
-        if (f1 != 0.0f || c->poly2 != 0.0f) {
-            it->scaleCurve[1] = f1;
-            it->scaleCurve[2] = c->poly2;
+        (*(F0*)cls)(it, at, params->found2, scale);
+        f32 curve1 = params->poly1;
+        if (curve1 != 0.0f || params->poly2 != 0.0f) {
+            it->scaleCurve[1] = curve1;
+            it->scaleCurve[2] = params->poly2;
         }
-        *(Quad16*)&it->qA0 = q2[i];
-        it->start = v5[i];
-        it->life = v6[i] - v5[i];
-        *(Quad16*)&it->q40 = self->q110;
+        *(Quad16*)&it->velocity = dirs[i];
+        it->start = starts[i];
+        it->life = ends[i] - starts[i];
+        *(Quad16*)&it->alphaCurve = self->q110;
         FillLookDirectionBlock(&it->drag, (LookSource*)self);
-        if (c->found0) it->i20 = c->found0;
-        if (s7) {
-            it->rotation[0] = s7->worldRot.r[0];
-            it->rotation[1] = s7->worldRot.r[1];
-            it->rotation[2] = s7->worldRot.r[2];
+        if (params->found0) it->objectBits = params->found0;
+        if (followed) {
+            it->rotation[0] = followed->worldRot.r[0];
+            it->rotation[1] = followed->worldRot.r[1];
+            it->rotation[2] = followed->worldRot.r[2];
         }
-        if (c->trailKind != -1) {
-            EffectOwner* o = (EffectOwner*)CreateEffect(c->trailKind, 0);
+        if (params->trailKind != -1) {
+            EffectOwner* o = (EffectOwner*)CreateEffect(params->trailKind, 0);
             if (!o) break;
             typedef void (*F1)(f32, EffectOwner*, void*, s32);
             F1 fn = (F1)((Effect*)o)->vt->init;
@@ -1643,7 +1650,7 @@ void SpawnRecordEffects(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qu
             if (it->vt->applySpawnerRecord) ((void (*)(Effect*, EffectSpawnerRecord*))it->vt->applySpawnerRecord)(it, self);
         }
     }
-    if (IsListEmpty(&node->list558)) {
+    if (IsListEmpty(&node->effects)) {
         typedef void (*F2)(EffectOwner*);
         node->desc->removeFromParent(node);
     }
@@ -1678,13 +1685,13 @@ struct ParticleChunk {
 // position and velocity, random frame numbers and spin, and the copy for the frame before.
 // Each array is written through its own pointer, the copy through the chunk's previous state:
 // loop.c then reduces the record's address and the copy's as two registers (docs/TOOLCHAIN.md).
-void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Quad16* pos, Quad16* vel, f32* size, f32* spin, Quad16* e, Quad16* g)
+void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* slot, s32 n, Quad16* pos, Quad16* vel, f32* size, f32* spin, Quad16* secondPos, Quad16* secondVel)
 {
     WorldListedObject* set = 0;
     s32 i;
     ParticleChunk* chunk;
-    if (h) {
-        if (h->particleOwnerCache) set = (WorldListedObject*)*h->particleOwnerCache;
+    if (slot) {
+        if (slot->particleOwnerCache) set = (WorldListedObject*)*slot->particleOwnerCache;
     }
     if (!set) {
         World* world = g_currentWorld;
@@ -1694,14 +1701,14 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qua
         }
         set = ResetFirstListedObject(world);
         if (!set) return;
-        if (h) {
-            if (h->particleOwnerCache) *h->particleOwnerCache = (s32)set;
+        if (slot) {
+            if (slot->particleOwnerCache) *slot->particleOwnerCache = (s32)set;
         }
         ApplyLookSourceToListedObject(set, (LookSource*)self);
-        if (h) {
-            if (h->ownerArgument) {
+        if (slot) {
+            if (slot->ownerArgument) {
                 typedef void (*F)(WorldListedObject*, void*);
-                ((F)set->desc->addListener)(set, h->ownerArgument);
+                ((F)set->desc->addListener)(set, slot->ownerArgument);
             }
         }
         if (!set) return;
@@ -1728,14 +1735,14 @@ void EmitParticleChunk(EffectSpawnerRecord* self, EffectOwnerSlot* h, s32 n, Qua
                 f32 f = RandomInRange(self->range19C);
                 *(f32*)&rec->w[2] = f;
                 if (self->skipCameraFacing == 0) {
-                    if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_camera->rot80.r[1]), Vu0::Q(*v)))) *(f32*)&rec->w[2] = -f;
+                    if (0.0f < Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_camera->rotationMatrix.r[1]), Vu0::Q(*v)))) *(f32*)&rec->w[2] = -f;
                 }
                 if (self->randomTurn != 0) *(f32*)&rec->w[3] = RandomFloatInRange(-3.14159274f, 3.14159274f);
             }
             if (set->mode == 2) {
                 ParticleExtra* x = &chunk->extra[k];
-                x->a = e[i];
-                x->b = g[i];
+                x->a = secondPos[i];
+                x->b = secondVel[i];
             }
             last->pos[k] = *p;
             last->vel[k] = *v;
@@ -1761,9 +1768,9 @@ struct SpawnFrame {
 
 // Makes the count points of a spawn record, their directions and times, in the four arrays out
 // holds (positions, directions, starts, ends), moved to the followed object's frame.
-void GenerateSpawnArrays(s32 n, void* b, sptr* out)
+void GenerateSpawnArrays(s32 n, void* record, sptr* out)
 {
-    u8* rec = (u8*)b;
+    u8* rec = (u8*)record;
     // the record is viewed through local types at fixed offsets (ring 0xE4, shape 0x10, placement 0xA0):
     // no one type of ours covers them
     SpawnRing ring;
@@ -1777,14 +1784,14 @@ void GenerateSpawnArrays(s32 n, void* b, sptr* out)
         ChooseSpawnPosition((SpawnShape*)(rec + 0x10), i, n, (Vec4*)out[0] + i, &axis);
         ChooseSpawnDirectionAndLifetime((SpawnPlacement*)(rec + 0xA0), &ring, (s32)(rec + 0x10), i, (Vec4*)out[0] + i, &axis,
                       (Vec4*)out[1] + i, (f32*)out[2] + i, (f32*)out[3] + i);
-        SpawnFrame* o = (SpawnFrame*)((EffectSpawnerRecord*)b)->frame;
-        if (o != 0) {
+        SpawnFrame* frame = (SpawnFrame*)((EffectSpawnerRecord*)record)->frame;
+        if (frame != 0) {
             Vec4* pos = (Vec4*)(i * 16 + out[0]);
-            Vu0::Q(*pos) = Vu0::Add(Vu0::Rotate(o->rot, Vu0::Q(*pos)), Vu0::Q(o->pos));
+            Vu0::Q(*pos) = Vu0::Add(Vu0::Rotate(frame->rot, Vu0::Q(*pos)), Vu0::Q(frame->pos));
             Vec4* vel = (Vec4*)(i * 16 + out[1]);
-            u128 rel = Vu0::Sub(Vu0::Q(*(Vec4*)(i * 16 + out[0])), Vu0::Q(o->pos));
-            u128 spun = Vu0::Cross(Vu0::Q(o->spin), rel);
-            u128 moved = Vu0::Add(Vu0::Rotate(o->rot, Vu0::Q(*vel)), Vu0::Q(o->vel));
+            u128 rel = Vu0::Sub(Vu0::Q(*(Vec4*)(i * 16 + out[0])), Vu0::Q(frame->pos));
+            u128 spun = Vu0::Cross(Vu0::Q(frame->spin), rel);
+            u128 moved = Vu0::Add(Vu0::Rotate(frame->rot, Vu0::Q(*vel)), Vu0::Q(frame->vel));
             Vu0::Q(*vel) = Vu0::Add(moved, spun);
         }
         if (out[4] != 0) {
@@ -1801,96 +1808,96 @@ void ComputeChainedWorldFrame(void* a, void* frame, void* out);
 void GenerateSpawnSetupPair(s32 n, void* owner, SpawnSetup* first, SpawnSetup* second)
 {
     SpawnFrame frame;
-    Vec4 P;
-    Vec4 V;
-    Vec4 W;
-    Mat3 M;
-    Vec4 tmp;
-    RecordMember* r = ((EffectSpawnerRecord*)owner)->member;
-    EffectSpawnerRecord* sub = (EffectSpawnerRecord*)r->rec;
+    Vec4 position;
+    Vec4 velocity;
+    Vec4 spinRate;
+    Mat3 rotation;
+    Vec4 rotated;
+    RecordMember* member = ((EffectSpawnerRecord*)owner)->member;
+    EffectSpawnerRecord* sub = (EffectSpawnerRecord*)member->rec;
     void* saved = sub->target;
-    if (r->id94 == -1) {
-        sub->target = r->parent;
+    if (member->targetId == -1) {
+        sub->target = member->parent;
     }
-    if (((EffectSpawnerRecord*)r->rec)->target == r->parent) {
-        ComputeChainedWorldFrame(r, &frame.pos, &frame.rot);
-        ((EffectSpawnerRecord*)r->rec)->frame = &frame;
+    if (((EffectSpawnerRecord*)member->rec)->target == member->parent) {
+        ComputeChainedWorldFrame(member, &frame.pos, &frame.rot);
+        ((EffectSpawnerRecord*)member->rec)->frame = &frame;
     }
     second->flag = 0;
-    GenerateSpawnArrays(n, (EffectSpawnerRecord*)r->rec, second->out);
-    ((EffectSpawnerRecord*)r->rec)->frame = 0;
+    GenerateSpawnArrays(n, (EffectSpawnerRecord*)member->rec, second->out);
+    ((EffectSpawnerRecord*)member->rec)->frame = 0;
     f32 last = 3.40282347e+38f;
     for (s32 i = 0; i < n; i++) {
-        if (((EffectSpawnerRecord*)r->rec)->target != 0) {
+        if (((EffectSpawnerRecord*)member->rec)->target != 0) {
             f32 t = ((f32*)first->out[3])[i] - g_gameClock.time;
             if (!AreFloatsNearlyEqual(t, last, 0.0001f)) {
                 last = t;
-                ComputeObjectFrameAtTime((PlacedObject*)(((EffectSpawnerRecord*)r->rec)->target), 0, last, &P, &M, &V, &W);
+                ComputeObjectFrameAtTime((PlacedObject*)(((EffectSpawnerRecord*)member->rec)->target), 0, last, &position, &rotation, &velocity, &spinRate);
             }
             Vec4* p = (Vec4*)(i * 16 + second->out[0]);
-            Vu0::Set(tmp, Vu0::Rotate(M, Vu0::Q(*p)));
-            Vu0::Q(*p) = Vu0::Add(Vu0::Q(P), *(u128*)&tmp);
-            s32 kind = ((EffectSpawnerRecord*)r->rec)->secondVelocityMode;
+            Vu0::Set(rotated, Vu0::Rotate(rotation, Vu0::Q(*p)));
+            Vu0::Q(*p) = Vu0::Add(Vu0::Q(position), *(u128*)&rotated);
+            s32 kind = ((EffectSpawnerRecord*)member->rec)->secondVelocityMode;
             if (kind != 3) {
                 Vec4* v = (Vec4*)(i * 16 + second->out[1]);
-                Vu0::Q(*v) = Vu0::Rotate(M, Vu0::Q(*v));
+                Vu0::Q(*v) = Vu0::Rotate(rotation, Vu0::Q(*v));
                 if (kind != 2) {
-                    u128 moved = Vu0::Add(Vu0::Q(*(Vec4*)(i * 16 + second->out[1])), Vu0::Q(V));
-                    u128 spin = Vu0::Q(W);
+                    u128 moved = Vu0::Add(Vu0::Q(*(Vec4*)(i * 16 + second->out[1])), Vu0::Q(velocity));
+                    u128 spin = Vu0::Q(spinRate);
                     Vu0::Q(*(Vec4*)(i * 16 + second->out[1])) = Vu0::Add(moved,
-                        Vu0::Cross(spin, Vu0::Q(kind == 1 ? *(Vec4*)(second->out[0] + i * 16) : tmp)));
+                        Vu0::Cross(spin, Vu0::Q(kind == 1 ? *(Vec4*)(second->out[0] + i * 16) : rotated)));
                 }
             }
         }
         Vu0::Vec neg = Vu0::Vec::FromFloat(-1.0f);
-        u128 r = Vu0::MulX(Vu0::Q(*(Vec4*)(i * 16 + second->out[1])), neg.q);
-        *(Vu0::Vec*)&tmp = neg;
-        Vu0::Q(*(Vec4*)(i * 16 + second->out[1])) = r;
+        u128 negated = Vu0::MulX(Vu0::Q(*(Vec4*)(i * 16 + second->out[1])), neg.q);
+        *(Vu0::Vec*)&rotated = neg;
+        Vu0::Q(*(Vec4*)(i * 16 + second->out[1])) = negated;
     }
-    ((EffectSpawnerRecord*)r->rec)->target = saved;
+    ((EffectSpawnerRecord*)member->rec)->target = saved;
 }
 
-// Generates the arrays for a spawn of "a" effects from record b, then spawns them as effect owners
+// Generates the arrays for a spawn of count effects from rec, then spawns them as effect owners
 // (record kind 1) or as particle chunks (otherwise, with a second setup pair for kind 2). Memory
 // for the arrays is taken from the back-memory mark.
-void SpawnEffectsFromRecord(s32 a, EffectSpawnerRecord* b, void* c)
+void SpawnEffectsFromRecord(s32 count, EffectSpawnerRecord* rec, void* slot)
 {
-    SpawnSetup f;
-    if (a == 0) {
+    SpawnSetup setup;
+    if (count == 0) {
         return;
     }
     PushBackMemoryMark();
-    f.flag = 1;
-    GenerateSpawnArrays(a, b, f.out);
-    if (b->effectMode == 1) {
-        SpawnRecordEffects(b, (EffectOwnerSlot*)c, a, (Quad16*)f.out[0], (Quad16*)f.out[1], (f32*)f.out[2], (f32*)f.out[3]);
+    setup.flag = 1;
+    GenerateSpawnArrays(count, rec, setup.out);
+    if (rec->effectMode == 1) {
+        SpawnRecordEffects(rec, (EffectOwnerSlot*)slot, count, (Quad16*)setup.out[0], (Quad16*)setup.out[1], (f32*)setup.out[2], (f32*)setup.out[3]);
     } else {
-        if (b->motionMode == 2) {
-            GenerateSpawnSetupPair(a, b, &f, (SpawnSetup*)f.pair);
+        if (rec->motionMode == 2) {
+            GenerateSpawnSetupPair(count, rec, &setup, (SpawnSetup*)setup.pair);
         } else {
-            f.pair[0] = 0;
-            f.pair[1] = 0;
+            setup.pair[0] = 0;
+            setup.pair[1] = 0;
         }
-        EmitParticleChunk(b, (EffectOwnerSlot*)c, a, (Quad16*)f.out[0], (Quad16*)f.out[1], (f32*)f.out[2], (f32*)f.out[3], (Quad16*)f.pair[0], (Quad16*)f.pair[1]);
+        EmitParticleChunk(rec, (EffectOwnerSlot*)slot, count, (Quad16*)setup.out[0], (Quad16*)setup.out[1], (f32*)setup.out[2], (f32*)setup.out[3], (Quad16*)setup.pair[0], (Quad16*)setup.pair[1]);
     }
     PopBackMemoryMark();
 }
 
-// Spawns "a2" effects at a point without a spawner: builds a temporary spawn record from the given
+// Spawns count effects at the point self without a spawner: builds a temporary spawn record from the given
 // positions, block and tail (kind 1) and calls SpawnEffectsFromRecord with it.
-void SpawnEffectsAt(Quad16* self, Quad16* a1, s32 a2, SpawnTail* a3, SpawnBlock* a4, s32 a5, s32 a6)
+void SpawnEffectsAt(Quad16* self, Quad16* direction, s32 count, SpawnTail* tail, SpawnBlock* block, s32 effectOwnerCache, s32 ownerArgument)
 {
-    SpawnRecord f;
-    InitSpawnRecord(&f);
-    SpawnFlags p;
-    f.self_copy = *self;
-    f.a1_copy = *a1;
-    f.blk = *a4;
-    p.b = a5;
-    p.c = a6;
-    f.effectMode = 1;
-    f.tail = *a3;
-    SpawnEffectsFromRecord(a2, (EffectSpawnerRecord*)&f, &p);
+    SpawnRecord record;
+    InitSpawnRecord(&record);
+    SpawnOwnerSlot slot;
+    record.point = *self;
+    record.direction = *direction;
+    record.block = *block;
+    slot.effectOwnerCache = effectOwnerCache;
+    slot.ownerArgument = ownerArgument;
+    record.effectMode = 1;
+    record.tail = *tail;
+    SpawnEffectsFromRecord(count, (EffectSpawnerRecord*)&record, &slot);
 }
 
 LINKER_REMNANT(func_00157FF0);
@@ -1926,21 +1933,21 @@ void BroadcastPointEvent(void* self, void* obj, f32 x)
 
 // Creates effect type 4 at the given place and starts it with the given strength. It lives 0.75 and
 // follows the source's oscillator if it has one.
-void SpawnBriefEffectAt(void* a0, PlacedObject* a1, f32 f)
+void SpawnBriefEffectAt(void* pos, PlacedObject* source, f32 strength)
 {
-    Effect* o = (Effect*)CreateEffect(4, 0);
-    if (o != 0) {
-        ((EffectStartFn)o->vt->init)(o, a0, 0, f);
-        o->life = 0.75f;
-        if (a1->oscillatorPart != 0) {
-            o->oscillator = a1->oscillatorPart->owner;
+    Effect* effect = (Effect*)CreateEffect(4, 0);
+    if (effect != 0) {
+        ((EffectStartFn)effect->vt->init)(effect, pos, 0, strength);
+        effect->life = 0.75f;
+        if (source->oscillatorPart != 0) {
+            effect->oscillator = source->oscillatorPart->owner;
         }
     }
 }
 
 // Adds an entry to the range emitter (at most 0x20, allocating the 0x500-byte table on first use):
 // the two ids, and the five floats, where a negative optional value takes the value of another (c).
-void AddRangeEntry(RangeEmitter* self, s32 a1, s32 a2, f32 f12, f32 f13, f32 f14, f32 f15, void* owner)
+void AddRangeEntry(RangeEmitter* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd, void* owner)
 {
     self->kind = 3;
     if (self->entries == 0) {
@@ -1950,19 +1957,19 @@ void AddRangeEntry(RangeEmitter* self, s32 a1, s32 a2, f32 f12, f32 f13, f32 f14
         s32 n = self->count;
         RangeEntry* e = self->entries + n;
         self->count = n + 1;
-        e->a = a1;
-        e->b = a2;
-        e->c = f13;
-        if (0.0f <= f15) {
-            e->d = f15;
+        e->fromId = fromId;
+        e->toId = toId;
+        e->widthStart = widthStart;
+        if (0.0f <= widthEnd) {
+            e->widthEnd = widthEnd;
         } else {
-            e->d = f13;
+            e->widthEnd = widthStart;
         }
-        e->e = f12;
-        if (0.0f <= f14) {
-            e->f = f14;
+        e->radiusStart = radiusStart;
+        if (0.0f <= radiusEnd) {
+            e->radiusEnd = radiusEnd;
         } else {
-            e->f = f12;
+            e->radiusEnd = radiusStart;
         }
     }
 }
@@ -2074,24 +2081,24 @@ void StartMemberObject(MemberObject* self)
 ASM_FUNC(func_00158630);
 
 // Sends a zeroed 0x50-byte message through slot 27.
-void SendEmptyMessage(MemberObject* a0)
+void SendEmptyMessage(MemberObject* self)
 {
-    EmptyMessage b;
-    FillMemory(&b, 0, 0x50);
-    a0->desc->receiveMessage(a0, &b);
+    EmptyMessage message;
+    FillMemory(&message, 0, 0x50);
+    self->desc->receiveMessage(self, &message);
 }
 
-// Sends a message carrying two ids, two vectors and two floats through slot 27.
-void SendTwoVectorMessage(MemberObject* a0, s32 a1, s32 a2, Quad16* a3, Quad16* a4, f32 x, f32 y)
+// Sends a message carrying two words, two vectors and two floats through slot 27.
+void SendTwoVectorMessage(MemberObject* self, s32 kind, s32 owner, Quad16* firstVector, Quad16* secondVector, f32 scale, f32 radius)
 {
-    TwoVectorMessage m;
-    m.a = a1;
-    m.b = a2;
-    m.q1 = *a3;
-    m.q2 = *a4;
-    m.x = x;
-    m.y = y;
-    a0->desc->receiveMessage(a0, &m);
+    TwoVectorMessage message;
+    message.kind = kind;
+    message.owner = owner;
+    message.firstVector = *firstVector;
+    message.secondVector = *secondVector;
+    message.scale = scale;
+    message.radius = radius;
+    self->desc->receiveMessage(self, &message);
 }
 
 void SendMemberObjectMessage()
@@ -2109,10 +2116,10 @@ void LoadGroupMembers(MemberGroup* self, void* src)
     ReadTransformObject(self, src);
     total = ReadBufferedS16((BufferedStream*)src);
     for (i = 0; i < total; i++) {
-        s32 r1 = ReadBufferedS16((BufferedStream*)src);
-        s32 r2 = ReadBufferedS16((BufferedStream*)src);
-        s32 r3 = ReadBufferedS16((BufferedStream*)src);
-        BaseObject* obj = (BaseObject*)CreateTypedRecord(r1, self->world, self->parent, r2, r3);
+        s32 kind = ReadBufferedS16((BufferedStream*)src);
+        s32 id = ReadBufferedS16((BufferedStream*)src);
+        s32 scriptEntry = ReadBufferedS16((BufferedStream*)src);
+        BaseObject* obj = (BaseObject*)CreateTypedRecord(kind, self->world, self->parent, id, scriptEntry);
         s32 n;
         obj->desc->load(obj, src);
         if (obj->desc->flags & 0x100) {
@@ -2188,8 +2195,8 @@ void BroadcastMessageToMembers(MemberGroup* self, void* message)
 void InitRecordMember(RecordMember* self)
 {
     InitTransformObject(self);
-    self->id94 = -1;
-    self->id98 = -1;
+    self->targetId = -1;
+    self->memberTargetId = -1;
 }
 
 // Loads a record member object: allocates and initialises its spawn record, reads the transform, an
@@ -2204,19 +2211,19 @@ void LoadRecordMember(RecordMember* self, void* stream)
     s32 idx = ReadBufferedS8((BufferedStream*)stream);
     if (idx != -1) {
         EffectSpawnerRecord* n = GetOwnedSpawnRecord(self, 1);
-        n->curve20 = CreatePathCurve(idx);
-        if (n->curve20->vt->read != 0) {
-            n->curve20->vt->read(n->curve20, (BufferedStream*)stream);
+        n->keyCurve = CreatePathCurve(idx);
+        if (n->keyCurve->vt->read != 0) {
+            n->keyCurve->vt->read(n->keyCurve, (BufferedStream*)stream);
         }
     }
     EffectSpawnerRecord* q = self->rec;
     if (q->kind == 4) {
-        ReadSpawnMesh(&q->curve20, stream);
+        ReadSpawnMesh(&q->keyCurve, stream);
     }
     s32 t = ReadBufferedU16((BufferedStream*)stream);
     if (t != 0) {
         EffectSpawnerRecord* m = GetOwnedSpawnRecord(self, 1);
-        ReadCappedWordList(&m->words130, t, self, stream);
+        ReadCappedWordList(&m->streamIds, t, self, stream);
     }
 }
 
@@ -2235,7 +2242,7 @@ void ResolveRecordMemberTargets(RecordMember* self)
     EffectSpawnerRecord* r;
     EffectSpawnerRecord* c;
 
-    if (self->id94 == -1 && self->id98 == -1) {
+    if (self->targetId == -1 && self->memberTargetId == -1) {
         c = self->rec;
         if (c->kind != 3) {
             if (c->effectMode != 0) goto tail_c;
@@ -2247,12 +2254,12 @@ void ResolveRecordMemberTargets(RecordMember* self)
         s32 none = -1;
 
         r = GetOwnedSpawnRecord(self, 1);
-        if (self->id94 != none) {
-            r->target = FindFirstObjectById(self->world, 260, self->id94, self);
+        if (self->targetId != none) {
+            r->target = FindFirstObjectById(self->world, 260, self->targetId, self);
         }
-        if (self->id98 != none) {
-            MemberTargetObject* q = (MemberTargetObject*)FindFirstObjectById(self->world, 260, self->id98, self);
-            r->value20 = q->value;
+        if (self->memberTargetId != none) {
+            MemberTargetObject* q = (MemberTargetObject*)FindFirstObjectById(self->world, 260, self->memberTargetId, self);
+            r->linkCount = q->value;
             r->target = q->target;
         }
     }
@@ -2268,11 +2275,11 @@ void SendRecordMemberMessage(void)
 }
 
 // Adds a range entry to the member's own (copied if shared) spawn record.
-void AddRecordMemberRangeEntry(RecordMember* self, s32 a, s32 b, f32 x, f32 y, f32 z, f32 w)
+void AddRecordMemberRangeEntry(RecordMember* self, s32 fromId, s32 toId, f32 radiusStart, f32 widthStart, f32 radiusEnd, f32 widthEnd)
 {
     // the range emitter is a local view at 0x10 of the spawn record
-    u8* p = (u8*)GetOwnedSpawnRecord(self, 1);
-    AddRangeEntry((RangeEmitter*)(p+16),a,b,x,y,z,w,self);
+    u8* rec = (u8*)GetOwnedSpawnRecord(self, 1);
+    AddRangeEntry((RangeEmitter*)(rec+16),fromId,toId,radiusStart,widthStart,radiusEnd,widthEnd,self);
 }
 
 // Gives the member's spawn record; with own 1 it first makes it the member's own copy.
@@ -2323,12 +2330,12 @@ void ResolveHoldingMemberTargets(HoldingMember* self)
 void ReleaseHeldObject(HoldingMember* self, s32 kind, BaseObject* other)
 {
     if (kind == 2) {
-        if (other == self->heldC0) {
+        if (other == self->effectOwner) {
             other->desc->removeListener(other, self);
-            self->heldC0 = 0;
-        } else if (other == self->heldC4) {
+            self->effectOwner = 0;
+        } else if (other == self->particleOwner) {
             other->desc->removeListener(other, self);
-            self->heldC4 = 0;
+            self->particleOwner = 0;
         }
     }
 }
@@ -2503,8 +2510,8 @@ void HandleSpawnMessage(void* self, void* body)
     }
     void* cp;
     if (((HoldingMember*)self)->chained != 0) {
-        chain[0] = &((HoldingMember*)self)->heldC4;
-        chain[1] = &((HoldingMember*)self)->heldC0;
+        chain[0] = &((HoldingMember*)self)->particleOwner;
+        chain[1] = &((HoldingMember*)self)->effectOwner;
         chain[2] = self;
         cp = chain;
     } else {
@@ -2680,7 +2687,7 @@ store:
     s->mode = mode;
 
 tail:
-    s->stamp2 = g_gameTime;
+    s->modeChangeTime = g_gameTime;
 }
 
 // Per-frame step of a crossfade animator (count of 2 or more): its mode 0 waits level seconds, 1
@@ -2701,7 +2708,7 @@ void StepCrossfadeAnimator(CrossfadeAnimator* s, f32 dt)
     goto call;
 
 m0:
-    if (s->level <= g_gameTime - s->stamp2) mode = 1;
+    if (s->level <= g_gameTime - s->modeChangeTime) mode = 1;
     goto call;
 
 m1:
@@ -2736,17 +2743,17 @@ call:
 
 // Sets the crossfade ratio; at 1 or more the animator goes to mode 2, otherwise back to mode 0.
 // Both cursors are put on the current frame.
-void SetCrossfadeRatio(CrossfadeAnimator* a0, f32 f12)
+void SetCrossfadeRatio(CrossfadeAnimator* self, f32 ratio)
 {
-    a0->ratio = f12;
-    if (1.0f <= f12) {
-        SetCrossfadeMode(a0, 2);
+    self->ratio = ratio;
+    if (1.0f <= ratio) {
+        SetCrossfadeMode(self, 2);
     } else {
-        a0->mode = -1;
-        SetCrossfadeMode(a0, 0);
+        self->mode = -1;
+        SetCrossfadeMode(self, 0);
     }
-    SetCursorFrame(&a0->cursor, (s32)a0->pos);
-    SetCursorFrame(&a0->cursor2, (s32)a0->pos);
+    SetCursorFrame(&self->cursor, (s32)self->pos);
+    SetCursorFrame(&self->cursor2, (s32)self->pos);
 }
 
 // Finds the cursor for a record in the base animator, else the second cursor if the key matches the
@@ -2816,15 +2823,15 @@ void RemoveObjectNodeFromWorld(WorldObjectNode* node)
 
 // Draws a full-screen colour fill: builds the packet from the colour at 0x60 and sends it to the
 // VIF as a direct packet.
-void DrawScreenFill(u8* a0)
+void DrawScreenFill(u8* request)
 {
-    ScreenFillPacket f;
-    f.value = *(s32*)&((DeferredRequest*)a0)->col;
-    FillScreenColor(f.buf, (Rgba4*)&f.value, 0);
-    PacketWriter* s = &g_vifPacketWriter;
-    BeginDmaTag(s);
-    WriteVifDirect(s, 0x2C, &f, 0);
-    CloseDmaTag(s);
+    ScreenFillPacket packet;
+    packet.value = *(s32*)&((DeferredRequest*)request)->col;
+    FillScreenColor(packet.buf, (Rgba4*)&packet.value, 0);
+    PacketWriter* writer = &g_vifPacketWriter;
+    BeginDmaTag(writer);
+    WriteVifDirect(writer, 0x2C, &packet, 0);
+    CloseDmaTag(writer);
 }
 
 // Per-frame step of a timed colour fade: the colour goes from the start colour to the hold colour
@@ -2876,12 +2883,12 @@ void UpdateColorFade(ColorFade* self)
 
 // Starts the fade if it is not running: stamps the game time and appends it to the world's list of
 // fades.
-void StartColorFade(ColorFade* a0)
+void StartColorFade(ColorFade* self)
 {
-    if (a0->running == 0) {
-        a0->running = 1;
-        a0->startTime = g_gameTime;
-        AppendToList(&g_currentWorld->runningColorFades, a0);
+    if (self->running == 0) {
+        self->running = 1;
+        self->startTime = g_gameTime;
+        AppendToList(&g_currentWorld->runningColorFades, self);
     }
 }
 
@@ -2895,29 +2902,29 @@ u8* GetHashedSlot(u8* base, s32 n)
 // appends it to arr (up to cap) and counts it. Mode 2 takes children of the root, 1 and 4 walk up
 // the ancestors with their marks (4 picks the nearest group level), 3 takes objects flagged in bits
 // 30..45, 5 takes all.
-void CollectObjectByMode(PlacedObject* self, s32 mode, s32 a2, s32 a3, PlacedObject* a4, s32 cap,
-                   s32* count, PlacedObject** arr, s32* lvlp)
+void CollectObjectByMode(PlacedObject* self, s32 mode, s32 takeUnattached, s32 fromGroup, PlacedObject* root, s32 cap,
+                   s32* count, PlacedObject** arr, s32* nearestLevel)
 {
-    PlacedObject* a0;
+    PlacedObject* up;
     PlacedObject* prev;
     switch (mode) {
     case 2:
-        if (self->alias != 0 && a3 == 0) return;
-        if (self->parent == a4) goto add;
+        if (self->alias != 0 && fromGroup == 0) return;
+        if (self->parent == root) goto add;
         return;
     case 1:
-        if (self->alias != 0 && a3 == 0) return;
-        a0 = (PlacedObject*)self->parent;
-        if (a0 == 0) return;
+        if (self->alias != 0 && fromGroup == 0) return;
+        up = (PlacedObject*)self->parent;
+        if (up == 0) return;
         do {
-            u64 lvl = a0->mark;
+            u64 lvl = up->mark;
             if (lvl != 0) {
                 if (lvl == 1) goto add;
                 return;
             }
-            if (a0->alias != 0) return;
-            a0 = (PlacedObject*)a0->parent;
-        } while (a0 != 0);
+            if (up->alias != 0) return;
+            up = (PlacedObject*)up->parent;
+        } while (up != 0);
         return;
     case 3:
         if (self->desc->flags & 1) {
@@ -2926,39 +2933,39 @@ void CollectObjectByMode(PlacedObject* self, s32 mode, s32 a2, s32 a3, PlacedObj
         return;
     case 4:
         prev = 0;
-        a0 = self;
-        if ((self->desc->flags & 1) == 0) a0 = (PlacedObject*)self->parent;
-        while (a0 != 0) {
-            u64 f = a0->flags;
+        up = self;
+        if ((self->desc->flags & 1) == 0) up = (PlacedObject*)self->parent;
+        while (up != 0) {
+            u64 f = up->flags;
             if (f & ((u64)0xF000 << 30)) {
-                s32 lvl = (s32)(a0->flags >> 42) & 0xF;
-                u32 cur = *lvlp;
+                s32 lvl = (s32)(up->flags >> 42) & 0xF;
+                u32 cur = *nearestLevel;
                 if (!(cur < lvl)) {
                     if (!(lvl < cur)) goto add;
-                    *lvlp = lvl;
+                    *nearestLevel = lvl;
                     *count = 0;
                     *arr = 0;
                     goto add;
                 }
             }
-            if (a0 == prev) return;
-            if (a0->alias != 0 && (a0 != self || a3 == 0)) {
+            if (up == prev) return;
+            if (up->alias != 0 && (up != self || fromGroup == 0)) {
                 s32 want = -1;
-                if (a4 != 0) {
-                    for (PlacedObject* v = a4; v; v = (PlacedObject*)v->parent) {
+                if (root != 0) {
+                    for (PlacedObject* v = root; v; v = (PlacedObject*)v->parent) {
                         if (v->alias != 0) { want = v->alias->id; break; }
                     }
                 }
-                if (a0->alias->id != want) return;
-                prev = (PlacedObject*)a0->parent;
+                if (up->alias->id != want) return;
+                prev = (PlacedObject*)up->parent;
             }
-            a0 = (PlacedObject*)a0->parent;
+            up = (PlacedObject*)up->parent;
         }
-        if (*lvlp != 0x7FFFFFFF) return;
+        if (*nearestLevel != 0x7FFFFFFF) return;
         goto add;
     case 5:
     add:
-        if (a2 == 0 && IsObjectAttached(self) == 0) return;
+        if (takeUnattached == 0 && IsObjectAttached(self) == 0) return;
         if (*count < cap) arr[*count] = self;
         (*count)++;
         return;
@@ -2991,7 +2998,7 @@ struct HashedObject {
 // through its members) and lie in the scope that flags' low byte names, up to max, and returns the
 // count. Marks the scope's ancestor chain for the duration so CollectObjectByMode can test it;
 // 0x100 takes unattached objects, 0x200 returns the true count.
-s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* rootp, s32 max, void* foundp)
+s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* root, s32 max, void* found)
 {
     s32 count;
     s32 min;
@@ -3007,7 +3014,7 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* rootp, s32 max, vo
     case 1:
     case 3:
     case 4: {
-        mark = (PlacedObject*)rootp;
+        mark = (PlacedObject*)root;
         if (mark != 0 && !(mark->desc->flags & 1)) {
             mark = (PlacedObject*)mark->parent;
         }
@@ -3019,7 +3026,7 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* rootp, s32 max, vo
             p = (PlacedObject*)p->parent;
         }
         min = 0x7FFFFFFF;
-        if (rootp == 0) {
+        if (root == 0) {
             if (kind == 3) {
                 return 0;
             }
@@ -3038,10 +3045,10 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* rootp, s32 max, vo
         }
         if (obj->desc->flags & 0x100) {
             for (GroupMemberLink* l = obj->members; l != 0; l = l->next) {
-                CollectObjectByMode(l->obj, kind, flags & 0x100, 1, (PlacedObject*)rootp, max, &count, (PlacedObject**)foundp, &min);
+                CollectObjectByMode(l->obj, kind, flags & 0x100, 1, (PlacedObject*)root, max, &count, (PlacedObject**)found, &min);
             }
         } else if (obj->alias == 0 || obj->alias->id != obj->id) {
-            CollectObjectByMode((PlacedObject*)obj, kind, flags & 0x100, 0, (PlacedObject*)rootp, max, &count, (PlacedObject**)foundp, &min);
+            CollectObjectByMode((PlacedObject*)obj, kind, flags & 0x100, 0, (PlacedObject*)root, max, &count, (PlacedObject**)found, &min);
         }
     }
     for (p = mark; p != 0; p = (PlacedObject*)p->parent) {
@@ -3053,27 +3060,27 @@ s32 GatherObjectsByMode(World* host, s32 flags, s32 id, void* rootp, s32 max, vo
     return count;
 }
 
-// Gathers the first object that matches kind and arg with the given flags and 0x200; null if none.
-BaseObject* FindFirstObjectById(World* self,s32 flags,s32 kind,void* arg)
+// Gathers the first object with the id in root's scope, with the given flags and 0x200; null if none.
+BaseObject* FindFirstObjectById(World* self,s32 flags,s32 id,void* root)
 {
     BaseObject* out=0;
-    GatherObjectsByMode(self,flags|0x200,kind,arg,1,&out);
+    GatherObjectsByMode(self,flags|0x200,id,root,1,&out);
     return out;
 }
 
-// Gathers the first object that matches kind and arg with mode 0x204; null if none.
-BaseObject* FindFirstObjectByIdMode4(World* self,s32 kind,void* arg)
+// Gathers the first object with the id in root's scope, with mode 0x204; null if none.
+BaseObject* FindFirstObjectByIdMode4(World* self,s32 id,void* root)
 {
     BaseObject* out=0;
-    GatherObjectsByMode(self,0x204,kind,arg,1,&out);
+    GatherObjectsByMode(self,0x204,id,root,1,&out);
     return out;
 }
 
-// Gathers the first object that matches kind and arg with mode 0x201; null if none.
-BaseObject* FindFirstObjectByIdMode1(World* self,s32 kind,void* arg)
+// Gathers the first object with the id in root's scope, with mode 0x201; null if none.
+BaseObject* FindFirstObjectByIdMode1(World* self,s32 id,void* root)
 {
     BaseObject* out=0;
-    GatherObjectsByMode(self,0x201,kind,arg,1,&out);
+    GatherObjectsByMode(self,0x201,id,root,1,&out);
     return out;
 }
 
@@ -3181,10 +3188,10 @@ s32 GatherObjectsById(World* world, u32 flags, s32 id, void* scope, s32 max, voi
 }
 
 // The same as FindFirstObjectById, through the id-based gather.
-PlacedObject* FindFirstObjectByIdGathered(World* self,s32 flags,s32 kind,void* arg)
+PlacedObject* FindFirstObjectByIdGathered(World* self,s32 flags,s32 id,void* root)
 {
     PlacedObject* out=0;
-    GatherObjectsById(self,flags|0x200,kind,arg,1,&out);
+    GatherObjectsById(self,flags|0x200,id,root,1,&out);
     return out;
 }
 
@@ -3219,7 +3226,7 @@ void InitScalingVolume(ScalingVolume* self)
 void LoadScalingVolume(ScalingVolume* self,void* other)
 {
     LoadPlacedObject(self,other);
-    ReadMeshTables(other,&self->out2D0,&self->out2D4,&self->out2D8,&self->out2DC);
+    ReadMeshTables(other,&self->pointCount,&self->points,&self->linkCount,&self->links);
 }
 
 // Updates the placed object and eases the scale toward its target with the ramp profile.
@@ -3230,19 +3237,19 @@ void UpdateScalingVolume(ScalingVolume* self, f32 dt)
 }
 
 // Draws the placed object with its transform scaled uniformly by its current scale (at 0x2EC).
-void DrawScalingVolume(ScalingVolume* self, void* arg1, void* arg2)
+void DrawScalingVolume(ScalingVolume* self, void* camera, void* transform)
 {
-    ScaledDrawFrame f;
-    BuildUniformScaleAboutPoint(0, &f.q0, self->currentScale);
-    BuildPlacedObjectTransform(self, (Quad16*)arg2, (ScaledTransform*)f.transform);
+    ScaledDrawFrame frame;
+    BuildUniformScaleAboutPoint(0, &frame.q0, self->currentScale);
+    BuildPlacedObjectTransform(self, (Quad16*)transform, (ScaledTransform*)frame.transform);
     // retail's call passes the frame's own rows as the result's place, which an assignment of the
     // returned matrix does not
-    ((void (*)(Quad16*, Quad16*, Quad16*))MultiplyMatrices)(f.product, f.transform, &f.q0);
-    f.transform[0] = f.product[0];
-    f.transform[1] = f.product[1];
-    f.transform[2] = f.product[2];
-    f.transform[3] = f.product[3];
-    DrawPlacedObject(self, arg1, f.transform);
+    ((void (*)(Quad16*, Quad16*, Quad16*))MultiplyMatrices)(frame.product, frame.transform, &frame.q0);
+    frame.transform[0] = frame.product[0];
+    frame.transform[1] = frame.product[1];
+    frame.transform[2] = frame.product[2];
+    frame.transform[3] = frame.product[3];
+    DrawPlacedObject(self, camera, frame.transform);
 }
 
 struct TreeNode03;
@@ -3252,14 +3259,14 @@ struct FacePoint;
 // and divided by its scale; false if the scale is almost zero.
 s32 IsPointInsideObjectFaces(ScalingVolume* self, void* point)
 {
-    Vec4 local;
-    Vec4 k;
+    Vec4 localPoint;
+    Vec4 inverseScale;
     if (self->currentScale < 0.0001f)
         return 0;
-    TransformPointBetweenFrames(0, self, (Vec4*)point, &local);
-    Vu0::Q(k) = Vu0::FromFloat(1.0f / self->currentScale);
-    Vu0::Q(local) = Vu0::MulX(Vu0::Q(local), Vu0::Q(k));
-    return IsPointInsideFaceTree((TreeNode03*)self->out2DC, (FacePoint*)&local);
+    TransformPointBetweenFrames(0, self, (Vec4*)point, &localPoint);
+    Vu0::Q(inverseScale) = Vu0::FromFloat(1.0f / self->currentScale);
+    Vu0::Q(localPoint) = Vu0::MulX(Vu0::Q(localPoint), Vu0::Q(inverseScale));
+    return IsPointInsideFaceTree((TreeNode03*)self->links, (FacePoint*)&localPoint);
 }
 
 extern f32 g_cyclerRotationRamp[6];

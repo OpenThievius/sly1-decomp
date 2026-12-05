@@ -130,7 +130,7 @@ float g_standInRotationTurn[4] = {0.0f, 2.5f, 0.0f, 0.0f};
 float g_standInPositionTurn[4] = {0.0f, 7.5f, 0.0f, 0.0f};
 float g_standInAgeCurve[4] = {0.0f, 4.0f, 0.0f, 0.0f};
 float g_pathLookAhead = 850.0f;
-s32 D_002751D4 = 60;
+s32 g_pathFollowerTallyGoal = 60;
 float g_nitroBoostTime = 1.25f;
 float g_nitroCooldown = 0.75f;
 float g_leanCurve[4] = {1.35000002f, 0.0f, -0.349999994f, 0.0f};
@@ -337,9 +337,9 @@ void NotifyPlayerGroundObject(Player* self)
         }
         if (self->containingCollider->oscillatorPart != 0) {
             ComputeOscillatorDisplacement(self->containingCollider->oscillatorPart->owner, 50.0f, &p, 0, &moved, 0, 0);
-            u128 s2 = Vu0::Scalar(2.0f);
-            u128 s1 = Vu0::Scalar(-1.0f);
-            Vu0::Q(p) = Vu0::MulXSum(Vu0::Q(p), s2, Vu0::Q(moved), s1);
+            u128 two = Vu0::Scalar(2.0f);
+            u128 minusOne = Vu0::Scalar(-1.0f);
+            Vu0::Q(p) = Vu0::MulXSum(Vu0::Q(p), two, Vu0::Q(moved), minusOne);
         }
         i = FindPlaneTreeNodeForPoint((Vec4*)&p, self->containingCollider->tree.nodes) != 0;
     } else {
@@ -480,25 +480,25 @@ void SwapInPlayerStandIn(Player* self)
 {
     StandIn* obj = self->mine;
     if (obj != 0) {
-        BaseObject* s0 = 0;
+        BaseObject* target = 0;
         u32 i = 0;
         while (i < 4) {
-            s0 = self->mineSwapTargets[i];
-            if (s0 != 0 && IsObjectAttached(s0) != 0) {
+            target = self->mineSwapTargets[i];
+            if (target != 0 && IsObjectAttached(target) != 0) {
                 break;
             }
             i++;
         }
         if (i >= 4) {
-            s0 = self->mineSwapFallback;
+            target = self->mineSwapFallback;
         }
         obj->desc->addToParent(obj);
         ((VFnB)((void**)obj->desc)[25])(obj, 0);
-        ((VFnB)((void**)obj->desc)[35])(obj, s0);
+        ((VFnB)((void**)obj->desc)[35])(obj, target);
         obj->startTime = g_gameClock.time;
         obj->running = 1;
-        if (s0 != self->mineSwapFallback) {
-            s0->desc->removeFromParent(s0);
+        if (target != self->mineSwapFallback) {
+            target->desc->removeFromParent(target);
         }
     }
 }
@@ -596,10 +596,10 @@ OutputBuffer* InitStringOutputBuffer(OutputBuffer* self, u8* target, s32 capacit
 
 // Flushes the buffer, and frees its memory when bit 0 of the flags is set (the delete form of the
 // destructor).
-void DestroyOutputBuffer(OutputBuffer* a0, s32 a1)
+void DestroyOutputBuffer(OutputBuffer* self, s32 flags)
 {
-    FlushOutputBuffer(a0);
-    if (a1 & 1) FreeObjectMemory(a0);
+    FlushOutputBuffer(self);
+    if (flags & 1) FreeObjectMemory(self);
 }
 
 // Appends size bytes to an output buffer: straight into its target memory when it has one (up to
@@ -927,13 +927,13 @@ void StepPathFollower(PathFollower* self, f32 dt)
     }
     r *= g_unitRange.Clamp(((QuadraticCurve*)g_steerSpeedCurve)->Eval(local.x / self->maxSpeed));
     f32 yaw = (local.x <? g_steerSpeedCap) * self->steerAngle;
-    f32 r2 = r * self->steerAngle;
+    f32 steerRate = r * self->steerAngle;
     Vec4 spinL;
     Vu0::Q(spinL) = Vu0::RotateTransposed(self->rot, Vu0::Q(self->angularVelocity));
     f32 inertia = self->mass * __builtin_fabsf(self->wheels[0].obj->initialPos.x) / self->inertia.r[2].z;
     Vec4 c;
     c.x = c.y = 0.0f;
-    f32 tq = ClampToMagnitude((yaw / span + r2 * g_steerRateGain - spinL.z) / dt, inertia * limit);
+    f32 tq = ClampToMagnitude((yaw / span + steerRate * g_steerRateGain - spinL.z) / dt, inertia * limit);
     c.z = tq;
     inertia = tq / inertia;
     Vec4 torque2;
@@ -1041,19 +1041,19 @@ void UpdatePathFollowerPace(PathFollower* self)
             } else {
                 w = t;
             }
-            f32 val = ((QuadraticCurve*)&self->paceCurveA)->Eval(w);
+            f32 pace = ((QuadraticCurve*)&self->paceCurveA)->Eval(w);
             f32 lo = self->paceMin;
             f32 hi = self->paceMax;
-            if (val < lo) {
-                val = lo;
-            } else if (hi < val) {
-                val = hi;
+            if (pace < lo) {
+                pace = lo;
+            } else if (hi < pace) {
+                pace = hi;
             }
-            self->paceTarget = val;
-            f32 r = RandomFloatInRange(-0.05f, 0.05f);
-            self->paceTarget = self->paceTarget + r;
-            f32 r2 = RandomFloatInRange(g_paceChangeInterval[0], g_paceChangeInterval[1]);
-            self->paceChangeTime = g_gameClock.time + r2;
+            self->paceTarget = pace;
+            f32 jitter = RandomFloatInRange(-0.05f, 0.05f);
+            self->paceTarget = self->paceTarget + jitter;
+            f32 interval = RandomFloatInRange(g_paceChangeInterval[0], g_paceChangeInterval[1]);
+            self->paceChangeTime = g_gameClock.time + interval;
         }
     }
 }
@@ -1185,9 +1185,9 @@ void ComputePathFollowerHeadingTarget(PathFollower* self)
         u128 k = Vu0::FromFloatAt(self->sideTarget);
         Vu0::Q(side) = Vu0::DivX(c, Vu0::Length(c));
         Vu0::Set(ahead, k);
-        u128 p2 = Vu0::MulAddX(base, Vu0::Q(side), k);
-        Vu0::Q(w) = Vu0::Sub(p2, Vu0::Q(self->pos));
-        Vu0::Q(pos) = p2;
+        u128 sidePoint = Vu0::MulAddX(base, Vu0::Q(side), k);
+        Vu0::Q(w) = Vu0::Sub(sidePoint, Vu0::Q(self->pos));
+        Vu0::Q(pos) = sidePoint;
         self->targetHeading = ArctangentOfRatio(w.y, w.x);
         o = self->path->curve;
         if (o->vt->sampleAtLength != 0) {

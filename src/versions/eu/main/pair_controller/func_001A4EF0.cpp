@@ -41,7 +41,7 @@ void SetPairControllerState(PairController* self, s32 state)
     }
     case 2: {
         ((PalCounterCaption*)&g_pairControllerCountCaption)->target = &self->finishedCount;
-        ((PalCounterCaption*)&g_pairControllerCountCaption)->limit = &self->limit3B8;
+        ((PalCounterCaption*)&g_pairControllerCountCaption)->limit = &self->spawnLimit;
         SetWorldActiveFollower(self->world, self);
         break;
     }

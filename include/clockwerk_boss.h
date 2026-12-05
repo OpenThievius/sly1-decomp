@@ -31,7 +31,7 @@ struct ClockwerkBoss : Collider {
             f32 fA;         // 0x580: 1.0
             u8 pad584[0x58C - 0x584];
         };
-        BlendWeight3 wA[4]; // 0x55C: its four weights (UpdateClockwerkBoss)
+        BlendWeight3 flightWeights[4]; // 0x55C: its four weights (UpdateClockwerkBoss)
     };
     void* flightBlend;      // 0x58C: the blend mode 0 plays
     union {
@@ -39,7 +39,7 @@ struct ClockwerkBoss : Collider {
             f32 fB;         // 0x590: 1.0, the second group
             u8 padB[0x5C0 - 0x594];
         };
-        BlendWeight3 wB[4]; // 0x590: its four weights
+        BlendWeight3 hoverWeights[4]; // 0x590: its four weights
     };
     void* hoverBlend;       // 0x5C0: the blend mode 1 plays
     union {
@@ -47,7 +47,7 @@ struct ClockwerkBoss : Collider {
             f32 fC;         // 0x5C4: 1.0, the third group
             u8 padC[0x600 - 0x5C8];
         };
-        BlendWeight3 wC[5]; // 0x5C4: its five weights
+        BlendWeight3 lookWeights[5]; // 0x5C4: its five weights
     };
     void* lookBlend;        // 0x600: the five-way blend that turns his head to the jetpack (SetClockwerkBossLookEnabled)
     AnimationPlayer* lookPlayer; // 0x604: its player (ReplaceAnimationPlayer)

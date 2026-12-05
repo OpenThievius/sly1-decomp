@@ -84,7 +84,7 @@ void CallFlaggedParts(PartHolderObject* self)
 
     if ((u32)(self->id - 0x515) < 5) {
         s32 t = self->id - 0x514;
-        s32 s4 = t << 8;
+        s32 episodeBase = t << 8;
 
         for (s32 i = 0; i < 9; i++) {
             if (self->parts[i] == 0) {
@@ -94,7 +94,7 @@ void CallFlaggedParts(PartHolderObject* self)
             if (i == 8) {
                 flag = g_saveData->episodes[t].flags & EPISODE_FLAG_BOSS_BEATEN;
             } else {
-                s32 id = s4 | i;
+                s32 id = episodeBase | i;
                 u32 has = GetLevelFlags(id);
                 LevelRecord* level = GetLevelRecord(id);
                 if ((has & LEVEL_FLAG_KEY) != 0) {
@@ -209,10 +209,10 @@ void BecomeCurrentObject(CurrentPlacedObject* self)
 // second shows "Press X to Start Mission!" when the choice is not yet done, or is hidden.
 void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
 {
-    s32 s1 = 0;
-    StateWalker* p = self->walkers[0].walker;
+    s32 canStart = 0;
+    StateWalker* walker = self->walkers[0].walker;
 
-    if (p->currentEntry != p->index) {
+    if (walker->currentEntry != walker->index) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "");
     } else if (self->choice == 0) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Bentley");
@@ -223,7 +223,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
         } else if (self->choice == self->walkerChoice) {
             g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "Murray");
         } else {
-            s1 = 1;
+            canStart = 1;
             g_copiedTextCaption.vt->setText(&g_copiedTextCaption, "");
         }
     }
@@ -232,7 +232,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     g_copiedTextCaption.announce = 0;
     g_copiedTextCaption.vt->show(&g_copiedTextCaption);
 
-    if (s1 != 0) {
+    if (canStart != 0) {
         g_selectionCaption.vt->setText(&g_selectionCaption, "Press &2X&. to Start Mission!");
         g_selectionCaption.vt->show(&g_selectionCaption);
     } else {
@@ -243,10 +243,10 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
 // Moves the choice one step left or right with the pad's horizontal step; at an end it wraps only
 // when lastChoice is 5, otherwise it stays.
-void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* a1)
+void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad)
 {
     s32 n = self->choice;
-    s32 r = GetPadHorizontalStep((PadRecord*)a1);
+    s32 r = GetPadHorizontalStep((PadRecord*)pad);
     f32 f = (f32)r;
     s32 v = self->lastChoice;
     s32 k = (v == 5);
@@ -280,7 +280,7 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
     if (idx != 0) {
         if ((g_saveData->episodes[idx].flags & 1) == 0) {
         if (idx != self->walkerChoice) {
-            s32 s2 = 1;
+            s32 popElement = 1;
             void* elt;
             // address arithmetic over a variable index
             u8* table = (u8*)self->choiceAnimations;
@@ -302,11 +302,11 @@ void ConfirmCurrentObjectChoice(CurrentPlacedObject* self)
                 if (flag) {
                     StartLevelFade(&a->key, -1, SCREEN_FADE_STYLE_SLOW);
                 } else {
-                    s2 = 0;
+                    popElement = 0;
                 }
             }
         tail:
-            if (s2) {
+            if (popElement) {
                 PopStackElement(&g_elementStack);
             }
         } else {
@@ -404,12 +404,12 @@ void UpdateSelectionCaption(ObjectScreenCaption* self)
 void ShowCurrentObjectCaptions(CurrentPlacedObject* o);
 void SetPauseMenuLayerPage(PauseMenu* a, s32 b, s32 c);
 void ConfirmCurrentObjectChoice(CurrentPlacedObject* o);
-void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* a1);
+void MoveCurrentObjectChoice(CurrentPlacedObject* self, PadRecord* pad);
 // Input of the selection caption: (with no step sequence running) starts a pending sequence (saving
 // the memory card for the first) and refreshes captions. With key index 1 and the walker arrived
 // (or 0.3 s) it pushes the grid selector or the map screen list. Once arrived, 0x800 (or no pad for
 // 5 s) opens pause page 0x17, 0x140 confirms, else it moves the choice.
-void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* arg)
+void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* pad)
 {
     if (self->node == 0) {
         return;
@@ -459,17 +459,17 @@ void HandleSelectionCaptionInput(ObjectScreenCaption* self, PadRecord* arg)
     if (p->currentEntry != p->index) {
         return;
     }
-    if ((arg->flags & 0x800) || (arg->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
-        ClearPadPressedBits(arg, 0x800);
+    if ((pad->flags & 0x800) || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
+        ClearPadPressedBits(pad, 0x800);
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
-    if ((arg->flags & 0x140) != 0) {
-        ClearPadPressedBits(arg, 0x140);
+    if ((pad->flags & 0x140) != 0) {
+        ClearPadPressedBits(pad, 0x140);
         ConfirmCurrentObjectChoice(o);
         return;
     }
-    MoveCurrentObjectChoice(o, arg);
+    MoveCurrentObjectChoice(o, pad);
 }
 
 void SetCurrentObjectChoice(CurrentPlacedObject* self, s32 a, s32 b);
@@ -507,17 +507,17 @@ struct TextReader;
 // text, scaled by a pulse (between 0.9 and 1) driven by the elapsed time.
 void DrawSelectionCaption(ObjectScreenCaption* self)
 {
-    S32P tmp;
+    S32P frameColor;
     LayoutBuilder out;
     S32P slot;
     u8 loc[0xB0];
 
     if (self->node != 0 && self->text[0] != 0) {
-        tmp = self->colorWord;
-        ((u8*)&tmp)[3] = (u8)((f32)((u8*)&tmp)[3] * self->blend);
+        frameColor = self->colorWord;
+        ((u8*)&frameColor)[3] = (u8)((f32)((u8*)&frameColor)[3] * self->blend);
         f32 p = self->w;
         f32 q = self->h;
-        s32 held = tmp.v;
+        s32 held = frameColor.v;
         out.Pos(self->x, self->y);
         out.Size(p, q);
         slot.v = held;
@@ -553,24 +553,24 @@ void InitMovieSelector(MovieSelector* self)
         self->frame = &g_movieSelectorFrame;
         self->frame->font = GetFontById(2);
     }
-    Font* a1 = self->font;
-    f32 f20 = 60.0f;
-    f32 f21 = 90.0f;
-    const FontVt* vt = a1->vt;
+    Font* font = self->font;
+    f32 height = 60.0f;
+    f32 width = 90.0f;
+    const FontVt* vt = font->vt;
     // the class's this-adjustment from its vtable, not a field
-    Font* n = vt->clone((Font*)((u8*)a1 + vt->adj1), 1.0f, 1.0f);
+    Font* n = vt->clone((Font*)((u8*)font + vt->adj1), 1.0f, 1.0f);
     self->font = n;
     self->color = 0xDF7F7F7F;
-    f20 = (f32)n->height * n->sy + f20;
-    Font* s0 = GetFontById(4);
-    PushFontScale(s0, 1.3f, 1.3f);
-    const FontVt* v = s0->vt;
+    height = (f32)n->height * n->sy + height;
+    Font* cellFont = GetFontById(4);
+    PushFontScale(cellFont, 1.3f, 1.3f);
+    const FontVt* v = cellFont->vt;
     // the class's this-adjustment from its vtable, not a field
-    f32 r = v->width((Font*)((u8*)s0 + v->adj3), 0x5F);
-    f21 = r * 4.0f + f21;
-    f20 = f20 + (f32)s0->height * s0->sy * 4.0f;
-    PopFontScale(s0);
-    SetScreenElementSize(self, f21, f20);
+    f32 r = v->width((Font*)((u8*)cellFont + v->adj3), 0x5F);
+    width = r * 4.0f + width;
+    height = height + (f32)cellFont->height * cellFont->sy * 4.0f;
+    PopFontScale(cellFont);
+    SetScreenElementSize(self, width, height);
 }
 
 // Whether the hideout's movie selector may play a movie (Movie); 0 for one out of range.
@@ -590,46 +590,46 @@ struct PlayingSound;
 // cursor's movie if it is unlocked, else plays sound 0x7B; the d-pad or stick steps move the
 // cursor around the 4x4 grid with wrap-around (a horizontal step off an edge also moves a row),
 // playing sound 0x79.
-void HandleMovieSelectorInput(MovieSelector* ctx, PadRecord* o)
+void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
 {
-    s32 s1;
-    s32 r2;
+    s32 stepX;
+    s32 stepY;
 
-    if ((o->flags & 0x9B0) != 0 || (o->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
-        ClearPadPressedBits(o, 0x9B0);
+    if ((pad->flags & 0x9B0) != 0 || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
+        ClearPadPressedBits(pad, 0x9B0);
         PopStackElement(&g_elementStack);
         return;
     }
-    if ((o->flags & PAD_BUTTON_CROSS) != 0) {
-        ClearPadPressedBits(o, PAD_BUTTON_CROSS);
-        if (IsMovieUnlocked(ctx->cursor) != 0) {
-            QueueMovieByIndex(ctx->cursor);
+    if ((pad->flags & PAD_BUTTON_CROSS) != 0) {
+        ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
+        if (IsMovieUnlocked(self->cursor) != 0) {
+            QueueMovieByIndex(self->cursor);
             return;
         }
         StartSoundEffect(0x7B, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
         return;
     }
-    s1 = GetPadHorizontalStep(o);
-    r2 = GetPadVerticalStep(o);
-    if (s1 == 0 && r2 == 0) {
+    stepX = GetPadHorizontalStep(pad);
+    stepY = GetPadVerticalStep(pad);
+    if (stepX == 0 && stepY == 0) {
         return;
     }
-    o->nextStepTimeX = g_gameClock.elapsed + o->stepDelayX;
-    o->nextStepTimeY = g_gameClock.elapsed + o->stepDelayY;
+    pad->nextStepTimeX = g_gameClock.elapsed + pad->stepDelayX;
+    pad->nextStepTimeY = g_gameClock.elapsed + pad->stepDelayY;
 
     {
-        s32 n = ctx->cursor;
+        s32 n = self->cursor;
         s32 q = n / 4;
         s32 r = n % 4;
-        if (s1 < 0 && r == 0)
-            r2 = -1;
-        if (s1 > 0 && r == 3)
-            r2 = 1;
-        s32 dy = r2 + 4;
-        s32 dx = s1 + 4;
+        if (stepX < 0 && r == 0)
+            stepY = -1;
+        if (stepX > 0 && r == 3)
+            stepY = 1;
+        s32 dy = stepY + 4;
+        s32 dx = stepX + 4;
         q = (q + dy) % 4;
         r = (r + dx) % 4;
-        ctx->cursor = q * 4 + r;
+        self->cursor = q * 4 + r;
     }
     StartSoundEffect(0x79, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 }
@@ -675,14 +675,14 @@ struct Vec4U;
 // title.
 void DrawMovieSelector(MovieSelector* self)
 {
-    S32P tmp;
+    S32P frameColor;
     LayoutBuilder out;
 
-    tmp = self->colorWord;
-    ((u8*)&tmp)[3] = (u8)((f32)((u8*)&tmp)[3] * self->blend);
+    frameColor = self->colorWord;
+    ((u8*)&frameColor)[3] = (u8)((f32)((u8*)&frameColor)[3] * self->blend);
     f32 p = self->w;
     f32 q = self->h;
-    s32 held = tmp.v;
+    s32 held = frameColor.v;
     out.Pos(self->x, self->y);
     out.Size(p, q);
     {

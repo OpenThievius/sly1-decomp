@@ -14,8 +14,8 @@ void UpdatePanelStick(PalCaptionBox* self, PadRecord* p)
         f32 lo = -1.0f;
         f32 hi = 1.0f;
         f32 sum = p->stickX + p->secondStickX;
-        StickLimits t0 = g_panelStickActiveRamp;
-        StickLimits t1 = g_panelStickIdleRamp;
+        StickLimits activeRamp = g_panelStickActiveRamp;
+        StickLimits idleRamp = g_panelStickIdleRamp;
         f32 u = (sum < lo) ? lo : ((hi < sum) ? hi : sum);
         f32 v = p->stickY;
         f32 lo2 = -1.0f;
@@ -33,7 +33,7 @@ void UpdatePanelStick(PalCaptionBox* self, PadRecord* p)
         vb.y = v * 50.0f;
         vb.z = 0;
         GameClock* g = &g_gameClock;
-        *(u128*)&r = ApproachPointWithRamp(*(u128*)&va, *(u128*)&vb, g->dt, (RampProfile*)((0.0001f < p->stickMagnitude + p->secondStickMagnitude) ? &t0 : &t1), 0);
+        *(u128*)&r = ApproachPointWithRamp(*(u128*)&va, *(u128*)&vb, g->dt, (RampProfile*)((0.0001f < p->stickMagnitude + p->secondStickMagnitude) ? &activeRamp : &idleRamp), 0);
         self->tickScroll += u * -0.08f;
         self->stickX = r.x;
         self->stickY = r.y;

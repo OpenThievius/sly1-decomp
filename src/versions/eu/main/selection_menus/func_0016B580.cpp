@@ -3,7 +3,7 @@
 // PAL: the caption's mode, object and sound sit 0x310 further on than in US (PalObjectScreenCaption),
 // as do the movie selector's and the map screen list's; the object's own fields do not move.
 
-void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* arg)
+void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* pad)
 {
     if (self->node == 0) {
         return;
@@ -54,15 +54,15 @@ void HandleSelectionCaptionInput(PalObjectScreenCaption* self, PadRecord* arg)
     if (p->currentEntry != p->index) {
         return;
     }
-    if ((arg->flags & 0x800) || (arg->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
-        ClearPadPressedBits(arg, 0x800);
+    if ((pad->flags & 0x800) || (pad->connectionMode == 1 && 5.0f <= g_gameClock.time)) {
+        ClearPadPressedBits(pad, 0x800);
         SetPauseMenuLayerPage(&g_pauseMenuElement, 0, PAUSE_MENU_PAGE_OPTIONS);
         return;
     }
-    if ((arg->flags & 0x140) != 0) {
-        ClearPadPressedBits(arg, 0x140);
+    if ((pad->flags & 0x140) != 0) {
+        ClearPadPressedBits(pad, 0x140);
         ConfirmCurrentObjectChoice(o);
         return;
     }
-    MoveCurrentObjectChoice(o, arg);
+    MoveCurrentObjectChoice(o, pad);
 }

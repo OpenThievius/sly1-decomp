@@ -5,13 +5,13 @@ void UpdateCameraMatrices(Camera* self)
     Vec4 pos;
     Vec4 dir;
     Mat3 rotation;
-    f32 f6 = g_gameTime - self->swingStartTime;
-    if (g_cameraSwingDuration < f6) {
+    f32 elapsed = g_gameTime - self->swingStartTime;
+    if (g_cameraSwingDuration < elapsed) {
         BuildViewProjectionMatrix((f32*)self->position, (f32*)self->rotation, &self->projection, (Quad16*)&self->viewProjection);
     } else {
-        f32 t = f6 / g_cameraSwingDuration;
+        f32 t = elapsed / g_cameraSwingDuration;
         f32 amount = g_unitRange.Limit(g_cameraSwingFalloffCurve[0] + t * (g_cameraSwingFalloffCurve[1] + t * g_cameraSwingFalloffCurve[2]));
-        f32 swing = Sine(f6 * g_cameraSwingRate) * amount;
+        f32 swing = Sine(elapsed * g_cameraSwingRate) * amount;
         u128 turn = Vu0::Rotate(*(Mat3*)self->rotation, Vu0::Q(*(Vec4*)g_cameraSwingOffset));
         Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(*(Vec4*)self->position), turn, Vu0::Scalar(swing));
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(*(Vec4*)g_cameraSwingTurn), Vu0::Scalar(swing));

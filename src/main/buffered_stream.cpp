@@ -54,13 +54,13 @@
 // Types other files define, named by the parameters of their functions declared here.
 struct LoadProgress;
 
-// Initialises a stream over a buffer (a2, a1 bytes) rounded up to a 0x40 boundary, with no
-// mode, no data and the flags a3.
-BufferedStream* InitBufferedStream(BufferedStream* self, s32 a1, u8* a2, s32 a3)
+// Initialises a stream over a buffer of size bytes rounded up to a 0x40 boundary, with no
+// mode, no data and the given flags.
+BufferedStream* InitBufferedStream(BufferedStream* self, s32 size, u8* buffer, s32 flags)
 {
-    sptr align = ((sptr)a2 + 0x3F) & -0x40;
+    sptr align = ((sptr)buffer + 0x3F) & -0x40;
     self->mode = -1;
-    self->flags = a3;
+    self->flags = flags;
     self->nextPtr = 0;
     self->ptr = 0;
     self->nextCount = 0;
@@ -69,7 +69,7 @@ BufferedStream* InitBufferedStream(BufferedStream* self, s32 a1, u8* a2, s32 a3)
     self->unpackFlags = 0;
     self->unpackCarry = 0;
     self->end = align;
-    self->start = a1 - (align - (sptr)a2);
+    self->bufferSize = size - (align - (sptr)buffer);
     return self;
 }
 
@@ -85,20 +85,20 @@ void DestroyBufferedStream(BufferedStream* self, s32 flags)
     if (flags & 1) FreeObjectMemory(self);
 }
 
-// Sets the stream up to read size bytes (a2) from disc sector a1: mode 1, nothing read yet, and
+// Sets the stream up to read size bytes from a disc sector: mode 1, nothing read yet, and
 // a chunk count of at least 2 (buffer size in MiB).
-s32 OpenBufferedSectorStream(BufferedStream* r, s32 a1, s32 a2)
+s32 OpenBufferedSectorStream(BufferedStream* r, s32 sector, s32 size)
 {
     r->mode = 1;
-    r->sector = a1;
-    r->totalSize = a2;
-    r->bytesToRead = a2;
-    r->bytesLeft = a2;
+    r->sector = sector;
+    r->totalSize = size;
+    r->bytesToRead = size;
+    r->bytesLeft = size;
     r->nextPtr = r->end;
     r->f38 = 0;
     r->f44 = 0;
     r->discOpen = 0;
-    s32 count = r->start / 0x100000;
+    s32 count = r->bufferSize / 0x100000;
     s32 m = 2;
     if (m < count) m = count;
     r->f50 = 0;
@@ -119,12 +119,12 @@ struct TextPointObject;
 
 struct Effect;
 
-s32 OpenBufferedSectorStream(BufferedStream* r, s32 a1, s32 a2);
+s32 OpenBufferedSectorStream(BufferedStream* r, s32 sector, s32 size);
 
 // Opens a sector stream from a (sector, size) pair.
-s32 OpenBufferedSectorStreamRange(BufferedStream* a, KeyId* pair)
+s32 OpenBufferedSectorStreamRange(BufferedStream* stream, KeyId* pair)
 {
-    return OpenBufferedSectorStream(a, pair->first, pair->second);
+    return OpenBufferedSectorStream(stream, pair->first, pair->second);
 }
 
 struct TextReader;
@@ -284,12 +284,12 @@ void RefillBufferedStreamFromSectors(SectorStreamState* self)
     } while (self->rem == 0 && self->left > 0);
 }
 
-struct FileStreamState { u8 pad0[8]; void* buffer; s32 fC; u8 pad10[4]; s32 fileLeft; u8 pad18[8]; void* fillPtr; s32 fillCount; u8 pad28[0xC]; s32 fileHandle; };
+struct FileStreamState { u8 pad0[8]; void* buffer; s32 bufferSize; u8 pad10[4]; s32 fileLeft; u8 pad18[8]; void* fillPtr; s32 fillCount; u8 pad28[0xC]; s32 fileHandle; };
 // Reads the next piece of the file (at most 0x8000 bytes, and no more than is left) into the
 // stream's buffer.
 void RefillBufferedStreamFromFile(FileStreamState* self)
 {
-    s32 size = self->fC;
+    s32 size = self->bufferSize;
     s32 limit = self->fileLeft;
     self->fillPtr = self->buffer;
     size = (size > 0x8000) ? MinOf::Of(0x8000, limit) : MinOf::Of(size, limit);
@@ -383,8 +383,8 @@ void UnpackBufferedStream(BufferedStream* d)
 struct BaseObject;
 struct PlayingSound;
 struct Vec4;
-void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* p2, Vec4* p3,
-                   f32 fa, f32 fb, f32 fc, f32 fd, f32 fe, f32* p4, U64P* p5);
+void StartSoundEffect(s32 id, PlayingSound** out, BaseObject* object, Vec4* position,
+                   f32 farRange, f32 nearRange, f32 volume, f32 pitch, f32 dopplerScale, f32* interval, U64P* ambientDistance);
 
 extern u8 func_00135E20[];
 extern u8 func_00135E40[];
@@ -533,9 +533,9 @@ s32 ReadBufferedS16(BufferedStream* self)
         self->remaining -= 2;
         return lo | ((s16)(hi << 8));
     }
-    s16 tmp;
-    ReadBufferedStreamBytes(self, 2, &tmp);
-    return tmp;
+    s16 value;
+    ReadBufferedStreamBytes(self, 2, &value);
+    return value;
 }
 
 // Reads a little-endian 32-bit signed value from the stream.
@@ -569,9 +569,9 @@ f32 ReadBufferedFloat(BufferedStream* r)
         r->remaining = left - 4;
         return *(f32*)&v;
     }
-    f32 tmp;
-    ReadBufferedStreamBytes(r, 4, &tmp);
-    return tmp;
+    f32 value;
+    ReadBufferedStreamBytes(r, 4, &value);
+    return value;
 }
 
 void ReadBufferedStreamBytes(BufferedStream* self, s32 remaining, void* out);

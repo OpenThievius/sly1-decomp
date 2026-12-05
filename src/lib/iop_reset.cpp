@@ -34,12 +34,12 @@ struct IopTransfer {
 struct IopResetCommand {
     union {
         u64 hdr;
-        s32 w[2];
+        s32 words[2];
     };
     s32 cmd;      // 0x08
     s32 padC;
     s32 len;      // 0x10: the argument's length
-    void* q;      // 0x14: the second argument
+    void* option; // 0x14: the second argument
     u8 text[0x50];
     u8 rest[0x418];
 };
@@ -67,26 +67,26 @@ s32 g_librarySemaphore1;
 
 static IopResetCommand g_iopResetPacket __attribute__((aligned(64)));
 
-void StopIopDma(char* text, void* q);
-s32 ReadIopRegister(u32 a0);
+void StopIopDma(char* text, void* option);
+s32 ReadIopRegister(u32 reg);
 u32 WriteIopRegister(u32 reg, u32 value);
 extern "C" s32 StartIopDma(IopTransfer* span, s32 n);
-extern "C" s32 NewSemaphore(SemaphoreParams* q);
+extern "C" s32 NewSemaphore(SemaphoreParams* params);
 void SetSystemCallHandlerForWordSearch(s32 num, s32* (*handler)(s32 value));
 s32 RunKernelWordSearchSyscall(s32* (*handler)(s32 value));
-extern "C" void WriteBackDataCacheRange(IopResetCommand* a0, s32 a1);
+extern "C" void WriteBackDataCacheRange(IopResetCommand* start, s32 size);
 
 // Sends the IOP the reset command 0x80000003 with its argument in a packet by DMA and waits for the
 // IOP to come back.
-s32 SendIopReset(char* text, void* q)
+s32 SendIopReset(char* text, void* option)
 {
     IopTransfer span;
     s32 len;
-    s32 w;
+    s32 iopBuffer;
 
-    StopIopDma(text, q);
-    w = ReadIopRegister(0x80000000);
-    g_iopResetPacket.q = q;
+    StopIopDma(text, option);
+    iopBuffer = ReadIopRegister(0x80000000);
+    g_iopResetPacket.option = option;
     len = 0;
     if (text[0] != 0) {
         do {
@@ -94,13 +94,13 @@ s32 SendIopReset(char* text, void* q)
             len++;
         } while (text[len] != 0);
     }
-    g_iopResetPacket.w[1] = 0;
+    g_iopResetPacket.words[1] = 0;
     g_iopResetPacket.len = len;
     g_iopResetPacket.cmd = (s32)0x80000003;
     g_iopResetPacket.hdr = g_iopResetPacket.hdr & 0xFFFFFFFF000000FFULL;
     *(u8*)&g_iopResetPacket = 0x68;
     span.src = &g_iopResetPacket;
-    span.dst = w;
+    span.dst = iopBuffer;
     span.size = 0x68;
     span.mode = 0x44;
     WriteBackDataCacheRange(&g_iopResetPacket, 0x68);
@@ -128,32 +128,32 @@ s32 IsIopResetDone(void)
 
 // Resets the IOP with "rom0:UDNL " followed by an argument of up to 69 characters after shutting
 // the remote calls down (LoadIopModules resets it with the IOP image).
-s32 ResetIop(char* arg)
+s32 ResetIop(char* argument)
 {
     char buf[80];
-    char* e = arg;
+    char* end = argument;
     const char* pre = "rom0:UDNL ";
-    char* d;
+    char* dst;
     char* base;
 
-    while (*e != 0) {
-        e++;
+    while (*end != 0) {
+        end++;
     }
-    base = arg - 11;
-    if ((u32)(e - base) > 80) {
-        PrintBuffered("too long parameter '%s'\n", arg);
+    base = argument - 11;
+    if ((u32)(end - base) > 80) {
+        PrintBuffered("too long parameter '%s'\n", argument);
         return 0;
     }
     InitRemoteCalls(0);
     ShutDownRemoteCalls();
-    d = buf;
+    dst = buf;
     while (*pre != 0) {
-        *d++ = *pre++;
+        *dst++ = *pre++;
     }
-    while (*arg != 0) {
-        *d++ = *arg++;
+    while (*argument != 0) {
+        *dst++ = *argument++;
     }
-    *d = 0;
+    *dst = 0;
     return SendIopReset(buf, 0);
 }
 
@@ -171,22 +171,22 @@ ASM_FUNC(func_001F9DA8);
 // it first).
 void CreateLibrarySemaphores(void)
 {
-    SemaphoreParamsPair f;
-    f.first.maxCount = 1;
-    f.first.initCount = 1;
-    f.second.maxCount = 1;
-    f.second.initCount = 1;
-    g_librarySemaphore0 = NewSemaphore(&f.first);
-    g_librarySemaphore1 = NewSemaphore(&f.second);
+    SemaphoreParamsPair params;
+    params.first.maxCount = 1;
+    params.first.initCount = 1;
+    params.second.maxCount = 1;
+    params.second.initCount = 1;
+    g_librarySemaphore0 = NewSemaphore(&params.first);
+    g_librarySemaphore1 = NewSemaphore(&params.second);
 }
 
 // Returns the address of the first word equal to a value from 0x80000000 on.
 s32* FindKernelWord(s32 value)
 {
-    s32* p = (s32*)0x80000000;
-    while (*p != value)
-        p++;
-    return p;
+    s32* word = (s32*)0x80000000;
+    while (*word != value)
+        word++;
+    return word;
 }
 
 ASM_FUNC(func_001F9E40);
@@ -195,8 +195,8 @@ ASM_FUNC(func_001F9E40);
 s32 InstallKernelWordSearch(void)
 {
     SetSystemCallHandlerForWordSearch(g_kernelWordSearchCall.num, g_kernelWordSearchCall.handler);
-    s32 r = RunKernelWordSearchSyscall(FindKernelWord);
-    return r - 0x20C;
+    s32 found = RunKernelWordSearchSyscall(FindKernelWord);
+    return found - 0x20C;
 }
 
 ASM_FUNC(func_001F9E90);

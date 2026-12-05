@@ -5,7 +5,7 @@ extern s32 D_eu_0025D6B8;
 s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
 {
     s32 i;
-    s32 r;
+    s32 result;
     for (i = 0; i < size; i++)
         g_iopCommandArgs[i] = ((u8*)data)[i];
     while ((s32)g_iopReplyBuffer) {
@@ -25,8 +25,8 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data)
         CallRemoteService(&g_iopCommandRpc, id, 1, 0, 0, &g_iopCommandReply, 0xC, 0, 0);
     while (!IsIopReplyReady()) {
     }
-    r = g_iopCommandReply.result;
+    result = g_iopCommandReply.result;
     if (*g_iopCommandBuffers[g_iopBufferIndex] != 0 && g_iopFlushDeferred == 0)
         FlushIopCommandBuffer();
-    return r;
+    return result;
 }

@@ -74,64 +74,64 @@ extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
 // Gives the world position and heading of a node object of a queue entry: for kinds 0x7E, 0x73,
 // 0x6E (a point on a path curve nearest the player) and 2 from the object, otherwise (or with no
 // object) the player's own position 75 units down and its heading. Either output may be 0.
-void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* n, Vec4* out, f32* outf)
+void GetNodeAnchorAndHeading(EntryQueue* self, BaseObject* node, Vec4* out, f32* heading)
 {
     Vec4 v;
     Vec4 a;
     Vec4 b;
     Vec4 c;
-    Player* s1 = (Player*)self->player;
-    f32 r;
+    Player* player = (Player*)self->player;
+    f32 angle;
 
-    if (n == 0)
+    if (node == 0)
     {
         goto tail;
     }
-    if (IsObjectOfKind(n, 0x7E))
+    if (IsObjectOfKind(node, 0x7E))
     {
-        ConvertPositionToWorld(n, &v);
-        r = s1->heading;
+        ConvertPositionToWorld(node, &v);
+        angle = player->heading;
     }
-    else if (IsObjectOfKind(n, 0x73))
+    else if (IsObjectOfKind(node, 0x73))
     {
-        GetObjectWorldPosition(n, &v);
-        GetObjectWorldRotation(n, (Mat3*)&a);
-        r = ArctangentOfRatio(a.y, a.x);
+        GetObjectWorldPosition(node, &v);
+        GetObjectWorldRotation(node, (Mat3*)&a);
+        angle = ArctangentOfRatio(a.y, a.x);
     }
-    else if (IsObjectOfKind(n, 0x6E))
+    else if (IsObjectOfKind(node, 0x6E))
     {
-        TransformPointBetweenFrames(0, (PlacedObject*)n->parent, &s1->pos, &a);
+        TransformPointBetweenFrames(0, (PlacedObject*)node->parent, &player->pos, &a);
         {
-            PathCurve* curve = ((PathCurveObject*)n)->curve;
+            PathCurve* curve = ((PathCurveObject*)node)->curve;
             void (*fn)(PathCurve*, Vec4*, VectorConstraint*, Vec4*, Vec4*, f32*, f32*) = curve->vt->findNearestPoint;
             if (fn)
             {
                 fn(curve, &a, 0, &a, &b, 0, 0);
             }
         }
-        TransformPointBetweenFrames((PlacedObject*)n->parent, 0, &a, &v);
-        TransformDirectionBetweenFrames((PlacedObject*)n->parent, 0, &b, &c);
-        r = ArctangentOfRatio(c.y, c.x);
+        TransformPointBetweenFrames((PlacedObject*)node->parent, 0, &a, &v);
+        TransformDirectionBetweenFrames((PlacedObject*)node->parent, 0, &b, &c);
+        angle = ArctangentOfRatio(c.y, c.x);
     }
-    else if (IsObjectOfKind(n, 2))
+    else if (IsObjectOfKind(node, 2))
     {
-        v = ((PlacedObject*)n)->worldPos;
-        r = ArctangentOfRatio(((f32*)n)[0x114 / 4], ((f32*)n)[0x110 / 4]);
+        v = ((PlacedObject*)node)->worldPos;
+        angle = ArctangentOfRatio(((f32*)node)[0x114 / 4], ((f32*)node)[0x110 / 4]);
     }
     else
     {
     tail:
-        v = s1->pos;
+        v = player->pos;
         v.z -= 75.0f;
-        r = s1->heading;
+        angle = player->heading;
     }
     if (out)
     {
         *out = v;
     }
-    if (outf)
+    if (heading)
     {
-        *outf = r;
+        *heading = angle;
     }
 }
 
@@ -333,7 +333,7 @@ void StartNextQueueEntry(EntryQueue* self)
             p->heading = h;
             p->stickHeading = h;
         }
-        p->landHard = e->value10;
+        p->landHard = e->landHard;
         break;
     }
     case 9: {
@@ -365,8 +365,8 @@ void StartNextQueueEntry(EntryQueue* self)
         }
         goto done;
     case 2: {
-        s32* arg = &e->value;
-        TriggerScriptEvent(self, 0x18, 1, &arg);
+        s32* eventArg = &e->value;
+        TriggerScriptEvent(self, 0x18, 1, &eventArg);
         goto done;
     }
     case 3:
@@ -681,9 +681,9 @@ void UnbindEntryQueue(EntryQueue* self)
 static u8 g_queueOverflowEntry[0x14];
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 
-// Adds an entry (0x14 bytes, cleared, with the three fields given) at the end of the queue's
+// Adds an entry (0x14 bytes, cleared, with the kind, the object id and noWait) at the end of the queue's
 // buffer and gives it back; once the 0x80 entries are used it hands out a spare entry instead.
-void* AddQueueEntry(EntryQueue* pool, s32 a, s32 b, s32 c)
+void* AddQueueEntry(EntryQueue* pool, s32 kind, s32 id, s32 noWait)
 {
     if (pool->entryCount >= 0x80) {
         return g_queueOverflowEntry;
@@ -693,29 +693,29 @@ void* AddQueueEntry(EntryQueue* pool, s32 a, s32 b, s32 c)
     pool->entryCount = n + 1;
     FillMemory(e, 0, 0x14);
     s32* f = (s32*)e;
-    f[0] = a;
-    f[1] = b;
-    f[2] = c;
+    f[0] = kind;
+    f[1] = id;
+    f[2] = noWait;
     return e;
 }
 
-// Adds a kind 0 entry, which remembers the object b; gives the entry back.
-void* AddQueueEntryKind0(void* self, s32 b)
+// Adds a kind 0 entry, which remembers the object with the id; gives the entry back.
+void* AddQueueEntryKind0(void* self, s32 id)
 {
-    return AddQueueEntry((EntryQueue*)self, 0, b, 1);
+    return AddQueueEntry((EntryQueue*)self, 0, id, 1);
 }
 
-// Adds a kind 1 entry, which puts the player at the arrival point or node b; gives the entry
+// Adds a kind 1 entry, which puts the player at the arrival point or node with the id; gives the entry
 // back.
-void* AddQueueEntryKind1(void* self, s32 b)
+void* AddQueueEntryKind1(void* self, s32 id)
 {
-    return AddQueueEntry((EntryQueue*)self, 1, b, 1);
+    return AddQueueEntry((EntryQueue*)self, 1, id, 1);
 }
 
-// Adds a kind 10 entry, which aims the player at the node b; gives the entry back.
-void* AddQueueEntryKind10(void* self, s32 b)
+// Adds a kind 10 entry, which aims the player at the node with the id; gives the entry back.
+void* AddQueueEntryKind10(void* self, s32 id)
 {
-    return AddQueueEntry((EntryQueue*)self, 10, b, 1);
+    return AddQueueEntry((EntryQueue*)self, 10, id, 1);
 }
 
 // Adds a kind 2 entry, which sends script event 0x18 with the given value when it starts.
@@ -726,52 +726,54 @@ void AddQueueEntryKind2(void* self, s32 value)
 }
 
 // Adds a kind 3 entry, which forces the on/off object given on or off; gives the entry back.
-void* AddQueueEntryKind3(void* self, s32 value)
+void* AddQueueEntryKind3(void* self, s32 id)
 {
-    return AddQueueEntry((EntryQueue*)self, 3, value, 1);
+    return AddQueueEntry((EntryQueue*)self, 3, id, 1);
 }
 
 // Adds a kind 4 entry, a wait whose time is the given float.
-void AddQueueEntryKind4(void* self, s32 a, f32 value)
+void AddQueueEntryKind4(void* self, s32 id, f32 time)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry((EntryQueue*)self, 4, a, 0);
-    o->valueF = value;
+    QueueEntry* o = (QueueEntry*)AddQueueEntry((EntryQueue*)self, 4, id, 0);
+    o->valueF = time;
 }
 
 // Adds a kind 9 entry, which plays the animation of the given object; gives the entry back.
-void* AddQueueEntryKind9(EntryQueue* self, s32 value, s32 c)
+void* AddQueueEntryKind9(EntryQueue* self, s32 id, s32 noWait)
 {
-    return AddQueueEntry(self, 9, value, c);
+    return AddQueueEntry(self, 9, id, noWait);
 }
 
-// Adds a kind 5 entry (a jump) with the two values c and d.
-void AddQueueEntryKind5(EntryQueue* self, s32 b, s32 c, s32 d, s32 e)
+// Adds a kind 5 entry (a jump): how its velocity is taken (0 the player's, 1 a jump's, 2 a boosted
+// jump's) and the player's landHard. With noWait set the queue does not wait for an entry to end
+// (AdvanceEntryQueue).
+void AddQueueEntryKind5(EntryQueue* self, s32 id, s32 velocityMode, s32 landHard, s32 noWait)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry(self, 5, b, e);
-    o->value = c;
-    o->value10 = d;
+    QueueEntry* o = (QueueEntry*)AddQueueEntry(self, 5, id, noWait);
+    o->value = velocityMode;
+    o->landHard = landHard;
 }
 
 // Adds a kind 6 entry (walk toward a node) with a float value.
-void AddQueueEntryKind6(EntryQueue* self, s32 a, s32 b, f32 value)
+void AddQueueEntryKind6(EntryQueue* self, s32 id, s32 noWait, f32 value)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry(self, 6, a, b);
+    QueueEntry* o = (QueueEntry*)AddQueueEntry(self, 6, id, noWait);
     o->valueF = value;
 }
 
 // Adds a kind 7 entry (walk along a path curve) with a float value.
-void AddQueueEntryKind7(EntryQueue* self, s32 b, s32 c, f32 value)
+void AddQueueEntryKind7(EntryQueue* self, s32 id, s32 noWait, f32 value)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry(self, 7, b, c);
+    QueueEntry* o = (QueueEntry*)AddQueueEntry(self, 7, id, noWait);
     o->valueF = value;
 }
 
-// Adds a kind 8 entry, an action on the player chosen by value c (2 aim mode 3, 4 state 2/7, 8
+// Adds a kind 8 entry, an action on the player chosen by action (2 aim mode 3, 4 state 2/7, 8
 // state 0xA/0x1F).
-void AddQueueEntryKind8(void* self, s32 b, s32 c, s32 d)
+void AddQueueEntryKind8(void* self, s32 id, s32 action, s32 noWait)
 {
-    QueueEntry* o = (QueueEntry*)AddQueueEntry((EntryQueue*)self, 8, b, d);
-    o->value = c;
+    QueueEntry* o = (QueueEntry*)AddQueueEntry((EntryQueue*)self, 8, id, noWait);
+    o->value = action;
 }
 
 // Adds a kind 11 entry, which sets the game clock scale to the given float.

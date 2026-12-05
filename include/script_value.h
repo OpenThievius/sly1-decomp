@@ -91,14 +91,15 @@ struct KeyedScriptValueList {
 
 typedef char check_KeyedScriptValueList[sizeof(KeyedScriptValueList) == 4 ? 1 : -1];
 
-// The tag 0x1F payload: the 0x14-byte entries of g_payloadPool, made by NewScriptValueRecord (cleared),
-// copied by CopyScriptValueRecord (its first word given, or kept when 0).
+// The tag 0x1F payload, a function value: the 0x14-byte entries of g_payloadPool, made by NewScriptValueRecord
+// (cleared) and filled by EvalScriptLambda, copied by CopyScriptValueRecord (its first word given, or kept when 0).
+// EvalScriptBody and CallScriptFunction run it; CompareScriptValues compares paramCount, takesRest, scope and body.
 struct ScriptValueRecord {
-    s32 w0;                     // 0x00: CopyScriptValueRecord
-    s32 w4;                     // 0x04: CopyScriptValueRecord
-    s32 w8;                     // 0x08: CopyScriptValueRecord
-    s32 wC;                     // 0x0C: CopyScriptValueRecord
-    s32 w10;                    // 0x10: CopyScriptValueRecord
+    s32 scope;                     // 0x00: the scope it was defined in (EvalScriptLambda)
+    s32 params;                     // 0x04: the chain of its parameter nodes
+    s32 paramCount;                     // 0x08: how many parameters
+    s32 takesRest;                     // 0x0C: 1 when a tag-0x13 marker makes it take the rest of the arguments
+    s32 body;                    // 0x10: its body (EvalScriptBody, CallScriptFunction)
 };
 
 typedef char check_ScriptValueRecord[sizeof(ScriptValueRecord) == 0x14 ? 1 : -1];

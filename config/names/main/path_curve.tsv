@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_0014D0A8	AccumulateSegmentLengths	asm; FillPathCurveLengths calls it with (count, points, lengths) and SampleSplineSegment with (20, pts30, len170), each time to fill a running length array from a point array
+func_0014D0A8	AccumulateSegmentLengths	asm; FillPathCurveLengths calls it with (count, points, lengths) and SampleSplineSegment with (20, samples, sampleLengths), each time to fill a running length array from a point array
 func_0014D138	WrapCurveTime	returns x unchanged when wrap is 0, else adds or subtracts the span (last key minus first key) until x lies between the first and last key times
 func_0014D1A0	FindPathCurveSegment	wraps x with WrapCurveTime, scans the key array for the first key above it, and returns the segment index with the offset into the segment and the segment length through lo and hi
 func_0014D280	InterpolatePathCurvePoint	finds the segment of a parameter in a key array (FindPathCurveSegment) and writes the point blended between the segment's two points and, when asked, the segment's unit direction (the unit x vector for a zero-length one); SamplePathCurveAtTime and SamplePathCurveAtLength call it

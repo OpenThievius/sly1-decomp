@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL: the two AddGifXyzfEntry calls pass 0x7800 and 0x8800 where US passes 0x7900 and 0x8700.
-void DrawMovieFrame(void* self, s32 a1, s32 a2)
+void DrawMovieFrame(void* self, s32 width, s32 height)
 {
     PacketWriter buf;
     InitGifPacket(&buf);
@@ -15,7 +15,7 @@ void DrawMovieFrame(void* self, s32 a1, s32 a2)
     BeginGifTag(&buf, 0x116, 5, 0xE4343);
     AddGifUvEntry(&buf, 8, 8);
     AddGifXyzfEntry(&buf, 0x6C00, 0x7800, 0, 0);
-    AddGifUvEntry(&buf, (a1 << 4) | 8, (a2 << 4) | 8);
+    AddGifUvEntry(&buf, (width << 4) | 8, (height << 4) | 8);
     AddGifXyzfEntry(&buf, 0x9400, 0x8800, 0, 0);
     AddGifRegisterWrite(&buf, 0x61, 0);
     EndGifPacket(&buf);

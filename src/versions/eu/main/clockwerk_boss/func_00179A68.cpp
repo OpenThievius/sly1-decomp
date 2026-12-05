@@ -44,12 +44,12 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         Vec4 at;
         Vec4 pos;
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &self->aimTargetObject->worldPos, &at);
-        f32 u = (at.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
-        f32 v = (at.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
-        ApproachValueWithRamp(self->aimX, u + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
-        ApproachValueWithRamp(self->aimX, u + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loX);
-        ApproachValueWithRamp(self->aimY, v + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiY);
-        ApproachValueWithRamp(self->aimY, v + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loY);
+        f32 mapX = (at.y - g_jetpackAimMapY[0]) / g_jetpackAimMapY[1];
+        f32 mapY = (at.z - g_jetpackAimMapZ[0]) / g_jetpackAimMapZ[1];
+        ApproachValueWithRamp(self->aimX, mapX + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiX);
+        ApproachValueWithRamp(self->aimX, mapX + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loX);
+        ApproachValueWithRamp(self->aimY, mapY + g_jetpackAimMargin[1], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &hiY);
+        ApproachValueWithRamp(self->aimY, mapY + g_jetpackAimMargin[0], 0.0f, (RampProfile*)g_jetpackAimBoundsRamp, &loY);
         f32 stickY = pad->stickY;
         if (g_saveData->optionFlags & 0x800) {
             stickY = -stickY;
@@ -65,12 +65,12 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         }
         self->aimRateX = ApproachValueWithRamp(self->aimRateX, tx, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
         self->aimRateY = ApproachValueWithRamp(self->aimRateY, ty, dt, (RampProfile*)g_jetpackAimSpeedRamp, 0);
-        self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, u + g_jetpackAimMargin[0], u + g_jetpackAimMargin[1]);
-        f32 w = ClampBetween(self->aimY + dt * self->aimRateY, v + g_jetpackAimMargin[0], v + g_jetpackAimMargin[1]);
-        self->aimY = w;
-        f32 h = self->aimX;
-        Vu0::Q(pos) = Vu0::FromFloats(at.x, g_jetpackAimMapY[0] + h * (g_jetpackAimMapY[1] + h * g_jetpackAimMapY[2]),
-                                      g_jetpackAimMapZ[0] + w * (g_jetpackAimMapZ[1] + w * g_jetpackAimMapZ[2]));
+        self->aimX = ClampBetween(self->aimX + dt * self->aimRateX, mapX + g_jetpackAimMargin[0], mapX + g_jetpackAimMargin[1]);
+        f32 clampedY = ClampBetween(self->aimY + dt * self->aimRateY, mapY + g_jetpackAimMargin[0], mapY + g_jetpackAimMargin[1]);
+        self->aimY = clampedY;
+        f32 currentX = self->aimX;
+        Vu0::Q(pos) = Vu0::FromFloats(at.x, g_jetpackAimMapY[0] + currentX * (g_jetpackAimMapY[1] + currentX * g_jetpackAimMapY[2]),
+                                      g_jetpackAimMapZ[0] + clampedY * (g_jetpackAimMapZ[1] + clampedY * g_jetpackAimMapZ[2]));
         TransformPointBetweenFrames((PlacedObject*)self->aimFrame, 0, &pos, &pos);
         TransformPointBetweenFrames(0, (PlacedObject*)self->aimFrame, &pos, (Vec4*)((u8*)self->aimMarker + 0xF0));
         ProjectPointToCamera(g_camera, &pos, (f32*)((u8*)&g_spinningSpriteElement + 0x580));
@@ -89,13 +89,13 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             tx = loX + (pad->stickX + 1.0f) * ((hiX - loX) * 0.5f);
             ty = loY + (stickY + 1.0f) * ((hiY - loY) * 0.5f);
         } else {
-            f32 k = (g_gameTime - self->modeStartTime) / self->modeAnimPlayer->anim->length;
-            f32 s = g_jetpackSteerProgressCoefficients[0] + k * (g_jetpackSteerProgressCoefficients[1] + k * g_jetpackSteerProgressCoefficients[2]);
+            f32 progress = (g_gameTime - self->modeStartTime) / self->modeAnimPlayer->anim->length;
+            f32 progressScale = g_jetpackSteerProgressCoefficients[0] + progress * (g_jetpackSteerProgressCoefficients[1] + progress * g_jetpackSteerProgressCoefficients[2]);
             tx = (loX + hiX) * 0.5f;
             ty = hiY;
-            s = ClampBetween(s, g_unitRange.lo, g_unitRange.hi);
-            prof.maxSpeed *= s;
-            prof.endSpeed *= s;
+            progressScale = ClampBetween(progressScale, g_unitRange.lo, g_unitRange.hi);
+            prof.maxSpeed *= progressScale;
+            prof.endSpeed *= progressScale;
         }
         self->steerRateX = ApproachValueWithRamp(self->steerRateX, tx, dt, (RampProfile*)&prof, 0);
         self->steerRateY = ApproachValueWithRamp(self->steerRateY, ty, dt, (RampProfile*)&prof, 0);
@@ -121,18 +121,18 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         BuildBasisFromXAndZHint(&to, &g_unitZVector, &face);
         f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))));
         f32 angle = ClampBetween(g_jetpackTiltCoefficients[0] + speed * (g_jetpackTiltCoefficients[1] + speed * g_jetpackTiltCoefficients[2]), g_jetpackTiltLimits[0], g_jetpackTiltLimits[1]);
-        Vu0::Vec n;
-        n.q = Vu0::FromFloats(-self->velocity.y, self->velocity.x, 0.0f);
-        *(Vu0::Vec*)&axis = n;
+        Vu0::Vec side;
+        side.q = Vu0::FromFloats(-self->velocity.y, self->velocity.x, 0.0f);
+        *(Vu0::Vec*)&axis = side;
         *(Vu0::Vec*)&axis = Vu0::NormalizeOr(Vu0::Vec::Of(axis), Vu0::Vec::Of(g_unitXVector));
         BuildAxisAngleMatrix(&axis, angle, &tilt);
-        Mat3 m3;
-        Mat3 m2;
-        Mat3 m1;
-        RotationProductInto(&m1, tilt, face);
-        RotationProductInto(&m2, m1, yaw);
-        RotationProductInto(&m3, m2, pitch);
-        self->targetRot = m3;
+        Mat3 combined;
+        Mat3 tiltFaceYaw;
+        Mat3 tiltFace;
+        RotationProductInto(&tiltFace, tilt, face);
+        RotationProductInto(&tiltFaceYaw, tiltFace, yaw);
+        RotationProductInto(&combined, tiltFaceYaw, pitch);
+        self->targetRot = combined;
         Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->thirdTurnedPart->worldPos)).q;
         BuildBasisFromXAndZHint(&to, &g_unitZVector, &aim);
         TransformRotationBetweenFrames(0, (PlacedObject*)self->thirdTurnedPart->linkRecord->followed, &aim, &aim);

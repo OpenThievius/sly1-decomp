@@ -2,37 +2,37 @@
 // PAL: case 3 calls func_eu_001387C8 (a 16-bit string reader) instead of ReadBufferedString.
 void ReadBufferedWideString(BufferedStream* r, void* out);
 
-void ReadSequenceSteps(void* unused, BufferedStream* rd, s32* outCount, SequenceStep** outArr)
+void ReadSequenceSteps(void* unused, BufferedStream* stream, s32* outCount, SequenceStep** outArr)
 {
     s32 i = 0;
-    *outCount = ReadBufferedS8(rd);
+    *outCount = ReadBufferedS8(stream);
     *outArr = (SequenceStep*)AllocateZeroedFrontMemory(*outCount * 0x28);
     for (i = 0; i < *outCount; i++) {
-        SequenceStep* e = (SequenceStep*)((u8*)*outArr + i * 0x28);
-        e->type = ReadBufferedS8(rd);
-        switch (e->type) {
+        SequenceStep* step = (SequenceStep*)((u8*)*outArr + i * 0x28);
+        step->type = ReadBufferedS8(stream);
+        switch (step->type) {
         case 0:
         case 7:
-            ReadOptionalBufferedBlock(rd, (u8**)&e->w4);
+            ReadOptionalBufferedBlock(stream, (u8**)&step->w4);
             break;
         case 1:
         case 2:
-            e->w4 = ReadBufferedS16(rd);
-            e->w8 = ReadBufferedS16(rd);
+            step->w4 = ReadBufferedS16(stream);
+            step->w8 = ReadBufferedS16(stream);
             break;
         case 3:
-            *(f32*)&e->w4 = ReadBufferedFloat(rd);
-            *(f32*)&e->w8 = ReadBufferedFloat(rd);
-            e->wC = ReadBufferedU8(rd);
-            e->w10 = ReadBufferedU8(rd);
-            e->w18 = ReadBufferedS16(rd);
-            e->w1C = ReadBufferedS16(rd);
-            e->w20 = ReadBufferedS16(rd);
-            e->w24 = ReadBufferedS16(rd);
-            ReadBufferedWideString(rd, e->w14);
+            *(f32*)&step->w4 = ReadBufferedFloat(stream);
+            *(f32*)&step->w8 = ReadBufferedFloat(stream);
+            step->wC = ReadBufferedU8(stream);
+            step->w10 = ReadBufferedU8(stream);
+            step->w18 = ReadBufferedS16(stream);
+            step->w1C = ReadBufferedS16(stream);
+            step->w20 = ReadBufferedS16(stream);
+            step->w24 = ReadBufferedS16(stream);
+            ReadBufferedWideString(stream, step->w14);
             break;
         case 4:
-            e->w4 = ReadBufferedS16(rd);
+            step->w4 = ReadBufferedS16(stream);
             break;
         }
     }

@@ -17,7 +17,7 @@ void SetTextPanelOpen(PalCaptionBox* self, s32 on)
     void* arr[0x100];
     s32 n;
     if ((on != 0) != (self->open == 0)) return;
-    if (self->child != 0 && ((StepSequence*)self->child)->state2D4 == 3) {
+    if (self->child != 0 && ((StepSequence*)self->child)->state == 3) {
         if (on != 0) ResumeStreamVoice();
         else PauseStreamVoice();
     }

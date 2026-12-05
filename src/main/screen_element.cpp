@@ -75,7 +75,7 @@ extern u8 g_charClassFlags[];
 void DrawCyclingGlyphElement(u8* a);
 extern Quadratic16 g_slideEaseOutCoefficients;
 
-extern s32 D_002751D4;
+extern s32 g_pathFollowerTallyGoal;
 
 struct PlayingSound;
 
@@ -142,9 +142,12 @@ extern "C" s32 CompareStrings(const char* a, const char* b);
 
 extern FrameStyle g_copiedCaptionStyle;
 
-struct PromptFlagSource { u8 pad0[0xC]; f32 f0C; };
-extern s32 D_00262C84;
-extern PromptFlagSource* D_00269988;
+// What g_resumePromptSource points to: a float at 0x0C whose being nonzero makes the prompt offer
+// to resume the game rather than start a new one (InitPromptElement, UpdatePromptElement); retail
+// never sets the pointer.
+struct ResumePromptSource { u8 pad0[0xC]; f32 offersResume; };
+extern s32 g_padConnectionMode;
+extern ResumePromptSource* g_resumePromptSource;
 
 extern f32 g_cyclingGlyphElementScale;
 // The letter GetCyclingGlyph picks: PAL reads the table's bytes unsigned (docs/VERSIONS.md).
@@ -161,8 +164,7 @@ extern f32 g_promptFontScaleX;
 extern f32 g_promptFontScaleY[2];
 extern FrameStyle g_promptStyle;
 
-extern f32 D_0027240C;
-extern s32 D_00272420;
+extern LetterboxElement g_letterboxElement;
 
 void SetElementTextFromEntry(ScreenElement* self, s32 hi, s32 lo);
 
@@ -321,10 +323,10 @@ void UpdateScreenElementSlide(ScreenElement* self)
 
 // Copies the text into the element (or clears it) and sizes the element to the text measured at
 // its scale.
-void SetScreenElementText(ScreenElement* self, const char* arg)
+void SetScreenElementText(ScreenElement* self, const char* text)
 {
-    if (arg && GetStringLength(arg)) {
-        CopyString(self->text, arg);
+    if (text && GetStringLength(text)) {
+        CopyString(self->text, text);
     } else {
         self->text[0] = 0;
     }
@@ -838,10 +840,10 @@ void FormatCounterCaption(CounterCaption* self)
         FormatToStringBounded(self->text, 0x200, "%d/%d%c", self->shown, *self->limit, 0x56);
         break;
     case 28:
-        FormatToStringBounded(self->text, 0x200, "%d/%d%c", self->shown, D_002751D4, 0x56);
+        FormatToStringBounded(self->text, 0x200, "%d/%d%c", self->shown, g_pathFollowerTallyGoal, 0x56);
         break;
     case 29:
-        FormatToStringBounded(self->text, 0x200, "%c%d/%d", 0x4E, self->shown, D_002751D4);
+        FormatToStringBounded(self->text, 0x200, "%c%d/%d", 0x4E, self->shown, g_pathFollowerTallyGoal);
         break;
     case 12:
         FormatToStringBounded(self->text, 0x200, "%d/%d%c", self->shown, *self->limit, 0x64);
@@ -912,12 +914,12 @@ void DrawTimerElement(TimerElement* self)
     Quad4 tag;
     S32P warn;
     if (self->text[0] != 0) {
-        f32 f234 = self->w;
-        f32 f238 = self->h;
-        s32 s0v = self->color;
+        f32 width = self->w;
+        f32 height = self->h;
+        s32 color = self->color;
         L.Pos(self->x, self->y);
-        L.Size(f234, f238);
-        tag.w[0] = s0v;
+        L.Size(width, height);
+        tag.w[0] = color;
         L.Color(&tag.w[0]);
         L.SetHorizontalAlign(TEXT_ALIGN_START);
         L.SetVerticalAlign(TEXT_ALIGN_START);
@@ -1383,21 +1385,21 @@ void InitPointerTextCaption(PointerTextCaption* self)
 
 // Like SetElementTextCopiedAfterSlideOut but remembers only the pointer of the new text: sets
 // it at once when hidden, and in modes 1 to 3 with a different text slides out first (m16, 3).
-void SetElementTextAfterSlideOut(PointerTextCaption* self, const char* v)
+void SetElementTextAfterSlideOut(PointerTextCaption* self, const char* text)
 {
-    s32 k = self->mode;
-    if (k == 0) {
-        SetScreenElementText(self, v);
+    s32 mode = self->mode;
+    if (mode == 0) {
+        SetScreenElementText(self, text);
         goto done;
     }
-    if (k < 0) {
+    if (mode < 0) {
         goto done;
     }
-    if (k >= 4) {
+    if (mode >= 4) {
         goto done;
     }
-    if (CompareStrings(self->text, v) != 0) {
-        self->pendingText = v;
+    if (CompareStrings(self->text, text) != 0) {
+        self->pendingText = text;
         self->pending = 1;
         self->vt->setMode(self, 3);
     }
@@ -1407,15 +1409,15 @@ done:
 
 // Sets the element's mode; a pending text is applied first when the mode is 0, which makes the
 // mode 1 instead.
-void SetElementModeApplyingPendingText(PointerTextCaption* self, s32 v)
+void SetElementModeApplyingPendingText(PointerTextCaption* self, s32 mode)
 {
-    if (self->pending != 0 && v == 0) {
-        const char* x = self->pendingText;
+    if (self->pending != 0 && mode == 0) {
+        const char* pending = self->pendingText;
         self->pending = 0;
-        SetScreenElementText(self, x);
-        v = 1;
+        SetScreenElementText(self, pending);
+        mode = 1;
     }
-    SetScreenElementMode(self, v);
+    SetScreenElementMode(self, mode);
 }
 
 // Whether the two elements are together or this one has a text waiting.
@@ -1531,27 +1533,27 @@ void InitCopiedTextCaption(CopiedTextCaption* self)
 // Sets the element's text at once when it is hidden (mode 0); in modes 1 to 3 and when the text
 // differs it copies the new text aside and slides the element out (m16, 3), so the text is
 // applied after the slide-out.
-void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* v)
+void SetElementTextCopiedAfterSlideOut(CopiedTextCaption* self, const char* text)
 {
-    s32 k = self->mode;
-    if (k == 0) {
-        SetScreenElementText(self, v);
+    s32 mode = self->mode;
+    if (mode == 0) {
+        SetScreenElementText(self, text);
         return;
     }
-    if (k < 0) {
+    if (mode < 0) {
         return;
     }
-    if (k >= 4) {
+    if (mode >= 4) {
         return;
     }
     if (self->pending == 0) {
-        if (CompareStrings(self->text, v) == 0) {
+        if (CompareStrings(self->text, text) == 0) {
             return;
         }
     }
     self->pending = 1;
-    if (v != 0) {
-        CopyString(self->pendingText, v);
+    if (text != 0) {
+        CopyString(self->pendingText, text);
     } else {
         self->pendingText[0] = 0;
     }
@@ -1598,18 +1600,17 @@ void FormatFlagGlyphs(char* buf, ProgressEntry* info, u32 mask)
 
 // Sets the text from a packed entry (level in the bits above 8, entry in the low byte), or
 // "<unknown>" for -1.
-void SetElementTextFromPackedEntry(ScreenElement* self, s32 value)
+void SetElementTextFromPackedEntry(ScreenElement* self, s32 packed)
 {
-    if (value != -1) {
-        SetElementTextFromEntry(self, value >> 8, (u8)value);
+    if (packed != -1) {
+        SetElementTextFromEntry(self, packed >> 8, (u8)packed);
     } else {
         self->vt->setText(self, "<unknown>");
     }
 }
 
-// Sets the element's text to the name of a level entry (level a1, entry a2) followed by its flag
-// glyphs.
-void SetElementTextFromEntry(ScreenElement* self, s32 a1, s32 a2)
+// Sets the element's text to the name of an entry of a level followed by its flag glyphs.
+void SetElementTextFromEntry(ScreenElement* self, s32 level, s32 entry)
 {
     char buf[64];
     char str[64];
@@ -1618,9 +1619,9 @@ void SetElementTextFromEntry(ScreenElement* self, s32 a1, s32 a2)
 
     p = *(u8**)((u8*)&g_saveData);
     // address arithmetic over a variable index
-    p += a1 * 0x44C + 0x10;
-    p += a2 * 0x78;
-    packed = (a1 << 8) | a2;
+    p += level * 0x44C + 0x10;
+    p += entry * 0x78;
+    packed = (level << 8) | entry;
     FormatFlagGlyphs(buf, (ProgressEntry*)p, GetLevelFlags(packed));
     if (GetStringLength(buf)) {
         FormatToString(str, (const char*)"%s%s%s", GetLevelName(packed),
@@ -1710,7 +1711,7 @@ void DrawMessageElement(CopiedTextCaption* self)
     }
     if (self->announce != 0) {
         scale = 1.0f;
-        off = (1.0f - ((f32*)&D_0027240C)[0]) * 66.40001f;
+        off = (1.0f - g_letterboxElement.blend) * 66.40001f;
     } else {
         scale = self->blend;
         off = 0.0f;
@@ -1925,9 +1926,9 @@ void DrawTitleElement(TitleElement* self)
         AddGifRegisterWrite(&g_gsPacketWriter, 8, 5);
         *(u32*)rgba = 0x80808080;
         AddGifRgbaEntry(&g_gsPacketWriter, *(u32*)rgba);
-        AddGifUvEntry(&g_gsPacketWriter, 0, pr->f2 << 4);
+        AddGifUvEntry(&g_gsPacketWriter, 0, pr->height << 4);
         AddGifXyzfEntry(&g_gsPacketWriter, (s32)((self->x + 1728.0f) * 16.0f), (s32)((self->y * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
-        AddGifUvEntry(&g_gsPacketWriter, pr->f0 << 4, 0);
+        AddGifUvEntry(&g_gsPacketWriter, pr->width << 4, 0);
         AddGifXyzfEntry(&g_gsPacketWriter, (s32)((self->x + self->w + 1728.0f) * 16.0f), (s32)(((self->y + self->h) * 0.45454547f + 1936.0f) * 16.0f), 0, 0);
     } else {
         DrawScreenElementText(self);
@@ -1941,8 +1942,8 @@ const char* g_noControllerText = "No Controller";
 FrameStyle g_promptStyle = {0};
 
 // Sets up the prompt element with a scaled copy of its font and the frame font, reads its two
-// display flags (one from a global equal to 3, one from a nonzero field of another object) and
-// builds its text.
+// display flags (the controller connected, g_padConnectionMode 3, and a resumable game,
+// g_resumePromptSource) and builds its text.
 void InitPromptElement(PromptElement* self)
 {
     const FontVt* vt;
@@ -1955,14 +1956,14 @@ void InitPromptElement(PromptElement* self)
         self->frame = &g_promptStyle;
         self->frame->font = GetFontById(2);
     }
-    s32 a1 = 0;
-    self->flagB = 0; *(s32*)&self->flagA = (D_00262C84 == 3);
-    if (D_00269988 != 0) {
-        if (D_00269988->f0C != 0.0f) {
-            a1 = 1;
+    s32 flag = 0;
+    self->offersResume = 0; *(s32*)&self->controllerConnected = (g_padConnectionMode == 3);
+    if (g_resumePromptSource != 0) {
+        if (g_resumePromptSource->offersResume != 0.0f) {
+            flag = 1;
         }
     }
-    self->flagB = a1;
+    self->offersResume = flag;
     RebuildPromptText(self);
 }
 
@@ -1973,14 +1974,14 @@ void RebuildPromptText(PromptElement *self)
     ColoredText loc;
     f32 y;
 
-    if (self->flagA != 0) {
+    if (self->controllerConnected != 0) {
         loc.col.c[0] = 0x6F;
         loc.col.c[1] = 0x6F;
         loc.col.c[2] = 0x6F;
         loc.col.c[3] = 0xFF;
         self->rgba = loc.col;
         u8 *tbl = (u8*)g_promptTexts;
-        s32 off = self->flagB ? 4 : 0;
+        s32 off = self->offersResume ? 4 : 0;
         FormatToString(self->text, (const char *)"%s
 %s", *(s32 *)(tbl + off), *(s32 *)(tbl + 8));
     } else {
@@ -2019,13 +2020,13 @@ void UpdatePromptElement(PromptElement* self)
 {
     if (g_elementStack.resumeState == 1) {
         s32 b = 0;
-        s32 a = D_00262C84 == 3;
-        if (D_00269988 != 0 && D_00269988->f0C != 0.0f) {
+        s32 a = g_padConnectionMode == 3;
+        if (g_resumePromptSource != 0 && g_resumePromptSource->offersResume != 0.0f) {
             b = 1;
         }
-        if ((a == 0) != (self->flagA == 0) || (b == 0) != (self->flagB == 0)) {
-            self->flagA = a;
-            self->flagB = b;
+        if ((a == 0) != (self->controllerConnected == 0) || (b == 0) != (self->offersResume == 0)) {
+            self->controllerConnected = a;
+            self->offersResume = b;
             RebuildPromptText(self);
         }
     }
@@ -2066,10 +2067,10 @@ void DrawPromptElement(PromptElement* self)
     PopFontScale(self->font);
 }
 
-// Draws one line between two points (a0 to a2 and a3 to a5 are the x, y and z of the ends in GS
+// Draws one line between two points (x0 to z0 and x1 to z1 are the x, y and z of the ends in GS
 // units) in the RGBA colour given, with alpha blending when the alpha is below 255; flag selects
 // another register value.
-void DrawLineSegment(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, void* color, s32 flag)
+void DrawLineSegment(s32 x0, s32 y0, s32 z0, s32 x1, s32 y1, s32 z1, void* color, s32 flag)
 {
     u8* rgba = (u8*)color;
     BeginGifTag(&g_gsPacketWriter, rgba[3] < 0xFF ? 0x41 : 1, 4, 0x441E);
@@ -2077,8 +2078,8 @@ void DrawLineSegment(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, void* color
     AddGifRegisterWrite(&g_gsPacketWriter, 0x47, (u64)(flag ? 0x11001 : 0x11000) | (flag ? 0x60000 : 0x20000));
 
     AddGifRgbaEntry(&g_gsPacketWriter, ((u32)((rgba[3] + 1) & 0x1FE) << 23) | (rgba[2] << 16) | (rgba[1] << 8) | rgba[0]);
-    AddGifXyzfEntry(&g_gsPacketWriter, a0, a1, a2, 0);
-    AddGifXyzfEntry(&g_gsPacketWriter, a3, a4, a5, 0);
+    AddGifXyzfEntry(&g_gsPacketWriter, x0, y0, z0, 0);
+    AddGifXyzfEntry(&g_gsPacketWriter, x1, y1, z1, 0);
     CloseGifTag(&g_gsPacketWriter, 0);
 }
 
@@ -2206,12 +2207,12 @@ void DrawCyclingGlyphElement(CyclingGlyphElement* self)
     }
     d = g_elapsedTime - self->since;
     if (self->mode == 2) {
-        if (D_00272420 == self->mode) {
+        if (g_letterboxElement.mode == self->mode) {
             self->flag = d < 2.0f;
         }
     }
     if (self->flag != 0) {
-        adj = (1.0f - D_0027240C) * 66.40000915527344f;
+        adj = (1.0f - g_letterboxElement.blend) * 66.40000915527344f;
     } else {
         adj = 0.0f;
         if (self->mode == 2) {

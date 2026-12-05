@@ -167,16 +167,16 @@ static inline const f32& ClockDt(const GameClock* clock) { return clock->dt; }
 static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
 {
     const u128* p = (const u128*)&a;
-    u128 a0 = p[0];
-    u128 a1 = p[1];
-    u128 a2 = p[2];
+    u128 row0 = p[0];
+    u128 row1 = p[1];
+    u128 row2 = p[2];
     const u128* q = (const u128*)&b;
     Vec4 x;
     Vec4 y;
     Vec4 z;
-    Vu0::Q(x) = *(u128*)&r.r[0] = Vu0::RotateRows(a0, a1, a2, q[0]);
-    Vu0::Q(y) = *(u128*)&r.r[1] = Vu0::RotateRows(a0, a1, a2, q[1]);
-    *(u128*)&r.r[2] = Vu0::Q(z) = Vu0::RotateRows(a0, a1, a2, q[2]);
+    Vu0::Q(x) = *(u128*)&r.r[0] = Vu0::RotateRows(row0, row1, row2, q[0]);
+    Vu0::Q(y) = *(u128*)&r.r[1] = Vu0::RotateRows(row0, row1, row2, q[1]);
+    *(u128*)&r.r[2] = Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, q[2]);
 }
 
 // The same with b's rows read through Vu0::Q, which CSE folds into frame offsets: the R * M
@@ -185,15 +185,15 @@ static inline Mat3 MulRotationValue(const Mat3& a, const Mat3& b) return r
 static inline Mat3 MulRotationValue2(const Mat3& a, const Mat3& b) return r
 {
     const u128* p = (const u128*)&a;
-    u128 a0 = p[0];
-    u128 a1 = p[1];
-    u128 a2 = p[2];
+    u128 row0 = p[0];
+    u128 row1 = p[1];
+    u128 row2 = p[2];
     Vec4 x;
     Vec4 y;
     Vec4 z;
-    *(u128*)&r.r[0] = Vu0::Q(x) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[0]));
-    *(u128*)&r.r[1] = Vu0::Q(y) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[1]));
-    *(u128*)&r.r[2] = Vu0::Q(z) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[2]));
+    *(u128*)&r.r[0] = Vu0::Q(x) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0]));
+    *(u128*)&r.r[1] = Vu0::Q(y) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1]));
+    *(u128*)&r.r[2] = Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2]));
 }
 
 // Steps the chain of links (once per frame): each link after the first is a point with a
@@ -397,7 +397,7 @@ void StartTintBlendCollider(TintBlendCollider* self)
 
 struct TintGlowEffect;
 typedef s32 (*PrepareHitFn)(void* self, void* a1, void* a2);
-typedef void (*OwnerMessageFn)(void* self, void* a1);
+typedef void (*OwnerMessageFn)(void* self, void* message);
 
 // The collider's per-frame update: the turning collider's, resets its orientation when an
 // attachment drives it, sends the contacts it holds to their claiming owners (method 0x47, then
@@ -406,9 +406,9 @@ typedef void (*OwnerMessageFn)(void* self, void* a1);
 void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
 {
     HitRequest loc;
-    f32 f20;
-    BodyContact* s1;
-    Collider* s0;
+    f32 springScale;
+    BodyContact* contact;
+    Collider* owner;
     s32 v;
     s32 idx;
 
@@ -418,28 +418,28 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
     }
     BodyContact* head = ((BodyContact*)self->heldContacts);
     if (head != 0) {
-        s1 = head;
+        contact = head;
         do {
-            idx = (s1->end[0].body != self);
-            s0 = s1->end[1 - idx].part;
-            while (s0 != 0 && s0->partMode == 0) {
-                s0 = (Collider*)s0->parent;
+            idx = (contact->end[0].body != self);
+            owner = contact->end[1 - idx].part;
+            while (owner != 0 && owner->partMode == 0) {
+                owner = (Collider*)owner->parent;
             }
-            if (s0 != 0) {
-                v = s0->partMode;
+            if (owner != 0) {
+                v = owner->partMode;
                 if (v == 1 || v == 4) {
-                    InitHitRequest(&loc, HIT_KIND_KNOCKBACK, s0);
-                    while (s0 != 0) {
-                        if (((PrepareHitFn)s0->desc03()->prepareHit)(s0, s1, &loc)) {
+                    InitHitRequest(&loc, HIT_KIND_KNOCKBACK, owner);
+                    while (owner != 0) {
+                        if (((PrepareHitFn)owner->desc03()->prepareHit)(owner, contact, &loc)) {
                             break;
                         }
-                        s0 = (Collider*)s0->parent;
+                        owner = (Collider*)owner->parent;
                     }
                     ((OwnerMessageFn*)self->desc)[80](self, &loc);
                 }
             }
-            s1 = s1->next;
-        } while (s1 != 0);
+            contact = contact->next;
+        } while (contact != 0);
         FreePooledContactChain(self->world, ((BodyContact*)self->heldContacts));
         self->heldContacts = 0;
     }
@@ -449,15 +449,15 @@ void UpdateTintBlendCollider(TintBlendCollider* self, f32 dt)
         f32 c0 = ((f32*)&g_unitRange)[0];
         f32 c1 = ((f32*)&g_unitRange)[1];
         if (x < c0) {
-            f20 = c0;
+            springScale = c0;
         } else if (c1 < x) {
-            f20 = c1;
+            springScale = c1;
         } else {
-            f20 = x;
+            springScale = x;
         }
     }
-    SetScaledPositionSpring((PlacedObject*)self->primaryPart, f20 * g_tintPositionSpringScale[0]);
-    SetScaledRotationSpring((PlacedObject*)self->primaryPart, f20 * g_tintRotationSpringScale);
+    SetScaledPositionSpring((PlacedObject*)self->primaryPart, springScale * g_tintPositionSpringScale[0]);
+    SetScaledRotationSpring((PlacedObject*)self->primaryPart, springScale * g_tintRotationSpringScale);
     if (self->tinted != 0 && self->state != 2) {
         f32 e = g_gameClock.time - self->tintFadeTime;
         if (2.0f < e) {
@@ -549,7 +549,7 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
         return;
     }
     HandleStepSequenceSkipButtons(self, pad);
-    if (IsTopCameraController(&g_camera->ctl454) == 0 && 0.7f < pad->secondStickMagnitude) {
+    if (IsTopCameraController(&g_camera->baseController) == 0 && 0.7f < pad->secondStickMagnitude) {
         ComputeCameraRelativeStickHeading(g_camera, pad, 1, &self->heading);
         if (__builtin_fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < 0.5f && g_movieChecksumFailed == 0) {
             SetStateWalkerTarget((StateWalker*)self->walker, 0x353);
@@ -567,10 +567,10 @@ void ControlTintBlendCollider(TintBlendCollider* self, f32 dt, PadRecord* pad)
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &turn);
     // Row 0 is stored after rows 1 and 2: the six stores of this block tie in sched1 and go in
     // the order they are written (docs/toolchain/sched1.md, "Argument moves held back").
-    u128 p0 = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[0]));
+    u128 row0 = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[0]));
     Vu0::Q(self->headingMatrix.r[1]) = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[1]));
     Vu0::Q(self->headingMatrix.r[2]) = Vu0::RotateUntied(tilt, Vu0::Q(turn.r[2]));
-    Vu0::Q(self->headingMatrix.r[0]) = p0;
+    Vu0::Q(self->headingMatrix.r[0]) = row0;
     m = self->headingMatrix;
     Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(offset));
     rot = m;
@@ -626,7 +626,7 @@ extern "C" f32 Cosine(f32 x);
 // fixed colour by the product of two curves, one of the time since the tint faded, the other of a
 // cosine that pulses 10 times a second from the time the tint started; untinted it is the base
 // colour. The colour is set on the object's tree record and the placed object's transform applied.
-void ApplyTintBlendColliderTint(TintBlendCollider* self, void* a1, void* a2)
+void ApplyTintBlendColliderTint(TintBlendCollider* self, void* cam, void* xf)
 {
     Rgba4 out;
     Rgba4 col;
@@ -654,7 +654,7 @@ void ApplyTintBlendColliderTint(TintBlendCollider* self, void* a1, void* a2)
             out = g_defaultModelColor.color;
         }
         SetObjectTreeRecordValue(self, *(u32*)&out);
-        ApplyPlacedObjectTransform(self, (Camera*)a1, (ScaledTransform*)a2);
+        ApplyPlacedObjectTransform(self, (Camera*)cam, (ScaledTransform*)xf);
     }
 }
 

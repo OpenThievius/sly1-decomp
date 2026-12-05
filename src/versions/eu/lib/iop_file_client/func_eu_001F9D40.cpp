@@ -9,7 +9,7 @@
 struct FileOpenRequest {
     s32 sema;
     s32 result;
-    s32 result_size;
+    s32 resultSize;
     s32 flags;
     s32 mode;
     char name[0x400];
@@ -20,16 +20,16 @@ s32 IsFileServiceVersionUnknown(void);
 
 s32 OpenFile(const char* name, u32 flags, ...)
 {
-    FileOpenRequest* g = (FileOpenRequest*)&g_fileRequestBuffer;
-    FileHandleEntry* p;
+    FileOpenRequest* request = (FileOpenRequest*)&g_fileRequestBuffer;
+    FileHandleEntry* entry;
     s32 mode;
-    s32 h;
+    s32 sema;
     s32 i;
     s32 result;
     s32 index;
     s32 out;
     s32* reply;
-    SemaphoreParams ctor;
+    SemaphoreParams params;
 
     LockFileRequests(0);
     if (g_fileClientOpen == 0) {
@@ -39,33 +39,33 @@ s32 OpenFile(const char* name, u32 flags, ...)
         UnlockFileRequests();
         return 0xFFFEFFFC;
     }
-    p = ClaimFreeFileHandle();
-    if (p == 0) {
+    entry = ClaimFreeFileHandle();
+    if (entry == 0) {
         UnlockFileRequests();
         return -0x13;
     }
     mode = *(s32*)((char*)__builtin_next_arg(flags) - 48);
     for (i = 0; i < 0x400; i++) {
-        if ((g->name[i] = name[i]) == 0) {
+        if ((request->name[i] = name[i]) == 0) {
             break;
         }
     }
     if (i == 0x400) {
-        g->name[0x3FF] = 0;
+        request->name[0x3FF] = 0;
     }
-    index = ((s32)p - (s32)g_fileHandleTable) >> 4;
-    g->flags = flags & 0x6FFFFFFF;
-    g->mode = mode;
-    g->index = index;
-    ctor.maxCount = 1;
-    ctor.initCount = 0;
-    ctor.option = 0;
-    h = NewSemaphore(&ctor);
-    g->result = (s32)&out;
-    g->sema = h;
-    g->result_size = 4;
+    index = ((s32)entry - (s32)g_fileHandleTable) >> 4;
+    request->flags = flags & 0x6FFFFFFF;
+    request->mode = mode;
+    request->index = index;
+    params.maxCount = 1;
+    params.initCount = 0;
+    params.option = 0;
+    sema = NewSemaphore(&params);
+    request->result = (s32)&out;
+    request->sema = sema;
+    request->resultSize = 4;
     if (CallRemoteService(&g_fileClient, 0, 0, &g_fileRequestBuffer, 0x418, g_fileCallResult, 4, 0, 0) < 0) {
-        FreeSemaphore(h);
+        FreeSemaphore(sema);
         UnlockFileRequests();
         return -0xB;
     }
@@ -73,21 +73,21 @@ s32 OpenFile(const char* name, u32 flags, ...)
     result = *reply;
     UnlockFileRequests();
     if (result == 0) {
-        FreeSemaphore(h);
+        FreeSemaphore(sema);
         return -0xB;
     }
-    AwaitSemaphore(h);
-    FreeSemaphore(h);
+    AwaitSemaphore(sema);
+    FreeSemaphore(sema);
     if (out < 0) {
         AwaitSemaphore(g_fileHandleTableSemaphore);
-        p->used = 0;
+        entry->used = 0;
         PostSemaphore(g_fileHandleTableSemaphore);
         return out;
     }
     result = index;
     AwaitSemaphore(g_fileHandleTableSemaphore);
-    p->id = out;
-    p->used |= flags;
+    entry->id = out;
+    entry->used |= flags;
     PostSemaphore(g_fileHandleTableSemaphore);
     return result;
 }

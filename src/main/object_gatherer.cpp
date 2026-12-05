@@ -172,9 +172,9 @@ void LoadObjectSet(ObjectSet* self, BufferedStream* stream)
     BaseObject* p = (BaseObject*)self->children.head;
     while (p != 0) {
         if (p->desc->flags & 0x40) {
-            s32 i = self->count570;
-            self->found574[i] = p;
-            self->count570 = i + 1;
+            s32 i = self->foundCount;
+            self->found[i] = p;
+            self->foundCount = i + 1;
             ResolveAndStartObject(p);
         }
         s32 nx = *(s32*)fr.cursor;
@@ -190,10 +190,10 @@ void PostLoadObjectSet(ObjectSet* self)
     s32 i;
 
     PostLoadPlacedObject(self);
-    for (i = 0; i < self->n55C; i++) {
-        void* r = FindFirstObjectByIdMode4(self->world, self->keys560[i], self);
+    for (i = 0; i < self->keyCount; i++) {
+        void* r = FindFirstObjectByIdMode4(self->world, self->keys[i], self);
         if (r != 0) {
-            self->found574[self->count570++] = r;
+            self->found[self->foundCount++] = r;
         }
     }
 }
@@ -205,8 +205,8 @@ void StartObjectSet(ObjectSet* self)
     s32 i;
 
     StartPlacedObject(self);
-    for (i = 0; i < self->count570; i++) {
-        void* node = self->found574[i];
+    for (i = 0; i < self->foundCount; i++) {
+        void* node = self->found[i];
         if (HasAnimationEventKind19((Animation*)node)) {
             self->f558 = 1;
         }
@@ -263,10 +263,10 @@ void CollectObjectSet(ObjectSet* self)
 {
     SlotFn fn = ((SlotFn*)self->desc)[7];
     fn(self);
-    s32 i = self->count570;
+    s32 i = self->foundCount;
     i--;
     for (; i >= 0; i--) {
-        (void)FindOrCreateSeekedAnimationPlayer(self->found574[i], 0, 1, 0, 0.0f, 1.0f);
+        (void)FindOrCreateSeekedAnimationPlayer(self->found[i], 0, 1, 0, 0.0f, 1.0f);
     }
     ((SlotFn*)self->desc)[78](self);
     (void)TriggerScriptEvent(self, 2, 0, 0);
@@ -296,7 +296,7 @@ s32 GetObjectSetActivationState(ObjectSet* self)
 // Appends a key to the set's list of keys.
 void AddObjectSetKey(ObjectSet* queue, s32 item)
 {
-    queue->keys560[queue->n55C++] = item;
+    queue->keys[queue->keyCount++] = item;
 }
 
 // Passes the notification on. For kind 5 it marks the found entry the message names, and when the
@@ -305,8 +305,8 @@ void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* m)
 {
     (void)HandlePlacedObjectNotification(self, msg, m);
     if (msg == 5) {
-        for (s32 i = 0; i < self->count570; i++) {
-            if (m->key == (s32)self->found574[i]) {
+        for (s32 i = 0; i < self->foundCount; i++) {
+            if (m->key == (s32)self->found[i]) {
                 self->marks588[i] = 1;
             }
         }
@@ -321,7 +321,7 @@ void HandleObjectSetNotification(ObjectSet* self, s32 msg, ObjectMessage* m)
 }
 
 // Allows contact with objects of kind 8 or 0x3B only.
-s32 TestObjectSetMayContact(ObjectSet* unused, void* obj)
+s32 TestObjectSetMayContact(ObjectSet* self, void* obj)
 {
     if (IsObjectOfKind((BaseObject*)obj, 8) != 0 || IsObjectOfKind((BaseObject*)obj, 0x3B) != 0) {
         return 1;
@@ -417,14 +417,14 @@ void StartStateWalkerGroup(StateWalkerGroup* self)
             }
         }
     }
-    s32 s4 = (g_currentEpisode->flags & self->flagMask) ? 0x22F : 0x22E;
+    s32 startState = (g_currentEpisode->flags & self->flagMask) ? 0x22F : 0x22E;
     for (i = 0; i < self->objectCount; i++) {
         e = (StateWalkerObject*)self->objects[i];
         e->walker = CreateStateWalker((StateGraph*)e->stateGraph, e, -1, 0);
-        SetStateWalkerTarget((StateWalker*)e->walker, s4);
+        SetStateWalkerTarget((StateWalker*)e->walker, startState);
     }
     self->walker = CreateStateWalker((StateGraph*)self->graph, self, -1, 0);
-    SetStateWalkerTarget((StateWalker*)self->walker, s4);
+    SetStateWalkerTarget((StateWalker*)self->walker, startState);
 }
 
 // Sets the group's mask to the single bit number bit + 1.
@@ -587,27 +587,27 @@ void RecordClueBottleFound(ClueBottle* self)
         ctx->clueBottlesFound++;
     }
     s32 count = g_currentLevel->clueBottlesFound;
-    s32 s0 = -1;
-    s32 s1 = 0;
+    s32 sequenceId = -1;
+    s32 optionFlag = 0;
     if (((g_saveData->optionFlags ^ 1) & 1) != 0) {
         if (count > 0) {
-            s0 = 0x348;
-            s1 = 1;
+            sequenceId = 0x348;
+            optionFlag = 1;
         }
     } else if ((g_saveData->optionFlags & 4) == 0) {
         if (count < g_currentWorld->clueBottleCount) {
             goto L980;
         }
-        s0 = 0x34A;
-        s1 = 4;
+        sequenceId = 0x34A;
+        optionFlag = 4;
     }
     if (count < g_currentWorld->clueBottleCount) {
         goto L980;
     }
     StartSoundEffect(0x6A, 0, 0, 0, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, 0, 0);
 L980:
-    g_saveData->optionFlags = g_saveData->optionFlags | s1;
-    StepSequence* r = (StepSequence*)FindFirstObjectById(g_currentWorld, 1, s0, 0);
+    g_saveData->optionFlags = g_saveData->optionFlags | optionFlag;
+    StepSequence* r = (StepSequence*)FindFirstObjectById(g_currentWorld, 1, sequenceId, 0);
     if (r != 0) {
         ChooseStepSequenceState(r);
     }
@@ -631,7 +631,7 @@ void CollectClueBottle(ClueBottle* self)
         n->params = &g_clueBottleEffectParams;
         TransformPointBetweenFrames(self, 0, &((PlacedObject*)self->anchorObject)->pos, (Vec4*)&loc);
         n->vt->init(n, &loc, 1.0f, 0);
-        n->i20 = *(s32*)&self->anchorObject;
+        n->objectBits = *(s32*)&self->anchorObject;
     } else {
         RecordClueBottleFound(self);
     }
@@ -657,10 +657,10 @@ void MarkClueBottleFound(ClueBottle* self)
         m->clueBottleBits[idx] = cur | mask;
         m->clueBottlesFound = m->clueBottlesFound + 1;
     }
-    s32 i = self->count570;
+    s32 i = self->foundCount;
     i--;
     while (i >= 0) {
-        FindOrCreateSeekedAnimationPlayer(self->found574[i], 0, 1, 0, 0.0f, 1.0f);
+        FindOrCreateSeekedAnimationPlayer(self->found[i], 0, 1, 0, 0.0f, 1.0f);
         i--;
     }
     TriggerScriptEvent(self, 2, 0, 0);
@@ -685,14 +685,14 @@ void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved)
 
 // When the event has flag 8 calls slot 25 and resets the collider anchors; handles the event, and
 // with flag 0x10 calls slot 77 (collect).
-s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* a1)
+s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
 {
-    if (a1->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
+    if (event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) {
         ((SlotFnInt)((void**)self->desc)[25])(self, 0);
         SetColliderAnchors(self, 0, 0, 3, 0);
     }
-    HandleObjectEvent(self, a1);
-    if (a1->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
+    HandleObjectEvent(self, event);
+    if (event->eventFlags & OBJECT_EVENT_FLAG_STRIKE) {
         ((SlotFn)((void**)self->desc)[77])(self);
     }
     return 1;
@@ -717,20 +717,20 @@ static inline void MulRotation(Mat3* out, const Mat3& a, const Mat3& b)
     Vec4 y;
     Vec4 z;
     const u128* rows = (const u128*)&a;
-    u128 a0 = rows[0];
-    u128 a1 = rows[1];
-    u128 a2 = rows[2];
-    Vu0::Q(x) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[0]));
+    u128 row0 = rows[0];
+    u128 row1 = rows[1];
+    u128 row2 = rows[2];
+    Vu0::Q(x) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[0]));
     r.r[0] = x;
-    Vu0::Q(y) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[1]));
+    Vu0::Q(y) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[1]));
     r.r[1] = y;
-    Vu0::Q(z) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(b.r[2]));
+    Vu0::Q(z) = Vu0::RotateRows(row0, row1, row2, Vu0::Q(b.r[2]));
     r.r[2] = z;
     *out = r;
 }
 
 // The bottle's transform for the frame: its spin, and its bob between its keyframe objects.
-void SpinClueBottleTransform(ClueBottle* self, void* a1, void* a2)
+void SpinClueBottleTransform(ClueBottle* self, void* cam, void* xf)
 {
     Mat3 axis;
     Mat3 turned;
@@ -745,7 +745,7 @@ void SpinClueBottleTransform(ClueBottle* self, void* a1, void* a2)
     if (self->parent != 0) {
         RotateMatrixUpright(&turned, 0, &turned);
     }
-    BuildPlacedObjectTransform(self, (Quad16*)a2, (ScaledTransform*)&base);
+    BuildPlacedObjectTransform(self, (Quad16*)xf, (ScaledTransform*)&base);
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &turned, (Mat4A*)&base);
     if (self->keyframeCount > 0) {
         SpinFrame4 key;
@@ -763,7 +763,7 @@ void SpinClueBottleTransform(ClueBottle* self, void* a1, void* a2)
         BuildMatrixFromRotationAndTranslation((const Vec4*)k->from, (const Mat3*)k->to, (Mat4A*)&key);
         *(Mat4A*)&base = MultiplyMatrices(*(Mat4A*)&base, *(Mat4A*)&key);
     }
-    ApplyPlacedObjectTransform(self, (Camera*)a1, (ScaledTransform*)&base);
+    ApplyPlacedObjectTransform(self, (Camera*)cam, (ScaledTransform*)&base);
 }
 
 // The code ending in Up ("Collect All Clue Bottles in Current Level"): collects every clue bottle
@@ -1190,7 +1190,7 @@ void HandleVaultNotification(Vault* self, s32 msg, s32* rec)
             }
             if (reaction != VAULT_REACTION_NONE) {
                 VaultReactionGroup* group = &self->reactionGroups[reaction];
-                *(s32*)((StepSequence*)group->list[group->pick])->target304 = 0;
+                *(s32*)((StepSequence*)group->list[group->pick])->playedSlot = 0;
                 ChooseStepSequenceState((StepSequence*)group->list[group->pick]);
                 group->pick = (group->pick + 1) % group->n;
             }
@@ -1312,11 +1312,11 @@ void StartRail(Rail* obj)
 // Copies the rail's data but keeps its own list link.
 void CopyRail(Rail* self, Rail* src)
 {
-    PathCurveObjectLink tmp;
+    PathCurveObjectLink link;
 
-    tmp = self->link;
+    link = self->link;
     CopyObjectData(self, src);
-    self->link = tmp;
+    self->link = link;
 }
 
 // Initialises the collider with idle times 0.5 to 1.0, the next sound time drawn at random around
@@ -1379,10 +1379,10 @@ void RemoveObjectGatherer(ObjectGatherer* obj)
 // Copies the collider but keeps this gatherer's own 64-bit value at 0x600.
 void CopyObjectGatherer(ObjectGatherer* self, ObjectGatherer* src)
 {
-    PackedS64 tmp;
-    tmp = self->q600;
+    PackedS64 kept;
+    kept = self->q600;
     CopyCollider(self, src);
-    self->q600 = tmp;
+    self->q600 = kept;
 }
 
 struct GatherCandidate {
@@ -1588,9 +1588,9 @@ ASM_FUNC(func_0019BB90);
 // low-detail ring in state 1 and one of the high-detail ring in state 2 (the ring index advancing
 // each time it has moved farther than a threshold since the last change); nothing while suspended
 // (state 4) or when flag bit 32 is set.
-void ApplyObjectGathererLodObject(ObjectGatherer* self, void* a1, void* a2)
+void ApplyObjectGathererLodObject(ObjectGatherer* self, void* cam, void* xf)
 {
-    Vec4 tmp[4];
+    Vec4 transform[4];
     ListFrame frame;
     PlacedObject* obj;
     if (self->state == 4) {
@@ -1599,14 +1599,14 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* a1, void* a2)
     if (self->flags & 0x100000000ULL) {
         return;
     }
-    BuildPlacedObjectTransform(self, (Quad16*)a2, (ScaledTransform*)tmp);
+    BuildPlacedObjectTransform(self, (Quad16*)xf, (ScaledTransform*)transform);
     switch (self->state) {
     case 0:
-        obj = (PlacedObject*)self->base5EC;
-        obj->desc02()->applyTransform(obj, a1, tmp);
+        obj = (PlacedObject*)self->lodObject;
+        obj->desc02()->applyTransform(obj, cam, transform);
         break;
     case 1: {
-        f32 r = self->near5F0 * self->near5F0;
+        f32 r = self->ringStepInStateOne * self->ringStepInStateOne;
         u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->ringAdvancePos));
         s32 far = r < Vu0::ToFloatMoved(Vu0::Dot(d, d));
         if (far) {
@@ -1614,11 +1614,11 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* a1, void* a2)
             Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
         }
         obj = (PlacedObject*)self->lowObjects[self->ring];
-        obj->desc02()->applyTransform(obj, a1, tmp);
+        obj->desc02()->applyTransform(obj, cam, transform);
         break;
     }
     case 2: {
-        f32 r = self->near5F4 * self->near5F4;
+        f32 r = self->ringStepInStateTwo * self->ringStepInStateTwo;
         u128 d = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->ringAdvancePos));
         s32 far = r < Vu0::ToFloatMoved(Vu0::Dot(d, d));
         if (far) {
@@ -1626,7 +1626,7 @@ void ApplyObjectGathererLodObject(ObjectGatherer* self, void* a1, void* a2)
             Vu0::Q(self->ringAdvancePos) = Vu0::Q(self->worldPos);
         }
         obj = (PlacedObject*)self->highObjects[self->ring];
-        obj->desc02()->applyTransform(obj, a1, tmp);
+        obj->desc02()->applyTransform(obj, cam, transform);
         break;
     }
     default:
@@ -1692,13 +1692,13 @@ void ChooseObjectGathererCandidate(ObjectGatherer* self)
     g_activeListFrames = frame.prev;
 }
 
-// Suspends the gatherer (a1 non-zero: it leaves the world's list at +0x1C60 and its object is
+// Suspends the gatherer (suspend non-zero: it leaves the world's list at +0x1C60 and its object is
 // turned off) or resumes it (it rejoins the list, its object is turned on and it is placed clear of
 // contacts at the candidate's point). Sets the listed state of its collider and all its parts to
 // match and zeroes its velocities.
-void SetObjectGathererSuspended(ObjectGatherer *self, s32 a1)
+void SetObjectGathererSuspended(ObjectGatherer *self, s32 suspend)
 {
-    if (a1 != 0) {
+    if (suspend != 0) {
         RemoveFromList(&self->world->objectGatherers, self);
         ((BaseObject *)self->companionObject)->desc->removeFromParent((BaseObject *)self->companionObject);
     } else {
@@ -1709,11 +1709,11 @@ void SetObjectGathererSuspended(ObjectGatherer *self, s32 a1)
                       &((GatherCandidate*)self->candidate)->pos, (Vec4*)&buf);
         PlaceColliderClearOfContacts((Collider*)self, (Vec4*)&buf, (Vec4*)&g_unitZVector);
     }
-    SetColliderPartListed(self, a1 == 0);
+    SetColliderPartListed(self, suspend == 0);
     ListWalker it(&self->parts);
     s32 node = it.Next();
     while (node != 0) {
-        SetColliderPartListed((ObjectGatherer *)node, a1 == 0);
+        SetColliderPartListed((ObjectGatherer *)node, suspend == 0);
         node = it.Next();
     }
     self->desc02()->setVelocity(self, (Vec4 *)&g_zeroVector);
@@ -1788,8 +1788,8 @@ void UnregisterGatherTarget(BaseObject* obj)
 void InitAimBlendGrid(AimBlendGrid* obj)
 {
     InitObject(obj);
-    obj->second38 = -1;
-    obj->first34 = -1;
+    obj->sampledObjectId = -1;
+    obj->rootObjectId = -1;
 }
 
 // Loads an aim blend grid from the stream: 24 slot ids, the resolution, the mesh, the per-point
@@ -1869,9 +1869,9 @@ void StartAimBlendGrid(AimBlendGrid* self)
     GridBlendSlot* s;
     s32 i;
     StartObject(self);
-    self->rootObject = FindFirstObjectByIdMode4(self->world, self->first34, self);
+    self->rootObject = FindFirstObjectByIdMode4(self->world, self->rootObjectId, self);
     if (self->rootObject == 0) return;
-    self->sampledObject = FindFirstObjectByIdMode1(self->world, self->second38, self->rootObject);
+    self->sampledObject = FindFirstObjectByIdMode1(self->world, self->sampledObjectId, self->rootObject);
     if (self->sampledObject == 0) return;
     for (i = 0; i < 24; i++) {
         s = &self->slots[i];

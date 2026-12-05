@@ -85,7 +85,7 @@ void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
 
 extern u8 g_swampSkiffFuelCaptionTarget[];
 
-void EndSwampSkiffOnTimeout(s32 unused, s32 flag);
+void EndSwampSkiffOnTimeout(s32 timer, s32 flag);
 
 extern u8 g_aimSwitchPoseSourceMethods[];
 
@@ -173,7 +173,7 @@ void LoadSwampSkiff(SwampSkiff* self, BufferedStream* stream);
 void StartSwampSkiff(SwampSkiff* self);
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self);
 void RaiseAssistForSwampSkiffResult(SwampSkiff* self);
-void EndSwampSkiffOnTimeout(s32 unused, s32 flag);
+void EndSwampSkiffOnTimeout(s32 timer, s32 flag);
 void HandleSwampSkiffActivation(SwampSkiff* a, void* b);
 void ShowSwampSkiffDisplays(SwampSkiff* self);
 void SpawnPiranhaAtRandomNode(SwampSkiff* self);
@@ -182,10 +182,10 @@ void ComputeSwampSkiffContactValue(SwampSkiff* ctx, BodyContact* out);
 void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, void* rec);
 void StartPiranha(Piranha* self);
 s32 ChoosePiranhaState(Piranha* self);
-void LeavePiranhaState(Piranha* self, s32 arg);
+void LeavePiranhaState(Piranha* self, s32 mode);
 void EnterPiranhaState(Piranha* self, s32 evt, Animation* arg);
 void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req);
-void UpdatePiranha(Piranha* s1, f32 f);
+void UpdatePiranha(Piranha* self, f32 dt);
 u32 CanPiranhaAttackTarget(void);
 void StartTikiTorch(TikiTorch* self);
 
@@ -403,7 +403,7 @@ void StartSwampSkiff(SwampSkiff* self)
     self->carryWalker = (StateWalker*)CreateStateWalker((StateGraph*)self->carryGraph, self, -1, 1);
 
     self->poseSource = CreatePoseSource(self->world, (PlacedObject*)self->poseObject, (const AttachmentMethods*)g_aimSwitchPoseSourceMethods);
-    ((Attachment*)self->poseSource)->mode1 = 2;
+    ((Attachment*)self->poseSource)->rotationMode = 2;
     InsertAttachment((PlacedObject*)self->poseObject, (Attachment*)self->poseSource);
     ((AimAttachment*)self->poseSource)->hasTarget = 1;
     ((AimAttachment*)self->poseSource)->target = self->restTarget;
@@ -477,7 +477,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
 // case it must not share the given root.
 s32 AcceptColliderOfOtherRoot(void* root, Collider* self)
 {
-    if (self->flags538 & 0x80000000000ULL) {
+    if (self->colliderFlags & 0x80000000000ULL) {
         if (IsObjectOfKind(self, 0x1F) == 0) return 0;
     }
     return self->root != root;
@@ -624,14 +624,14 @@ void RaiseAssistForSwampSkiffResult(SwampSkiff* self)
 
 // Timer end callback: when flag is 1 and the stage walker is neither at nor heading to SWAMP_SKIFF_STAGE_WON,
 // sets its target to SWAMP_SKIFF_STAGE_TIMED_OUT and applies the delivered ratio to the effect.
-void EndSwampSkiffOnTimeout(s32 unused, s32 flag)
+void EndSwampSkiffOnTimeout(s32 timer, s32 flag)
 {
-    s32 out[4];
+    s32 keys[4];
     if (flag == 1) {
         if (g_swampSkiff->stageWalker != 0) {
-            GetStateWalkerTargetKey((StateWalker*)g_swampSkiff->stageWalker, &out[0]);
-            GetStateWalkerCurrentKey((StateWalker*)g_swampSkiff->stageWalker, &out[1]);
-            if (out[0] != SWAMP_SKIFF_STAGE_WON && out[1] != SWAMP_SKIFF_STAGE_WON) {
+            GetStateWalkerTargetKey((StateWalker*)g_swampSkiff->stageWalker, &keys[0]);
+            GetStateWalkerCurrentKey((StateWalker*)g_swampSkiff->stageWalker, &keys[1]);
+            if (keys[0] != SWAMP_SKIFF_STAGE_WON && keys[1] != SWAMP_SKIFF_STAGE_WON) {
                 SetStateWalkerTarget((StateWalker*)g_swampSkiff->stageWalker, SWAMP_SKIFF_STAGE_TIMED_OUT);
                 RaiseAssistForSwampSkiffResult(g_swampSkiff);
             }
@@ -942,10 +942,10 @@ void StepPiranha(Piranha* self, f32 dt)
         f32 t = g_unitRange.Limit(g_piranhaAccelTurnCurve.x + a * (g_piranhaAccelTurnCurve.y + a * g_piranhaAccelTurnCurve.z));
         ClampVectorLength(&accel, &accel, g_piranhaMaxAcceleration.x * t);
         AddColliderForce(self, &accel);
-        if (self->parent == 0 && (self->flags538 & 0x8000000000000ULL) == 0) {
-            Vec4 local;
-            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &local, 0);
-            AddColliderForce(self, &local);
+        if (self->parent == 0 && (self->colliderFlags & 0x8000000000000ULL) == 0) {
+            Vec4 force;
+            ConstrainColliderVector(self, &self->linearAnchor, &self->gravity, &force, 0);
+            AddColliderForce(self, &force);
         }
         for (ColliderAttachment* n = self->attached; n != 0; n = n->next) {
             n->owner->desc03()->stepAttached(n->owner, n, dt);
@@ -1032,16 +1032,16 @@ void UpdatePiranhaGoal(Piranha* self, s32 pick)
 
 // Leaving state 0x10 releases the agent's node on the active collider and gives the agent its own
 // velocity with z cleared; then the ordinary agent leave.
-void LeavePiranhaState(Piranha* self, s32 arg)
+void LeavePiranhaState(Piranha* self, s32 mode)
 {
     if (self->state == 0x10) {
-        void* h = GetActiveSwitchedCollider();
-        ReleasePiranhaSpawnNode((SwampSkiff*)h, self);
-        Vec4 ctx = self->velocity;
-        ctx.z = 0;
-        self->desc02()->setVelocity(self, &ctx);
+        void* skiff = GetActiveSwitchedCollider();
+        ReleasePiranhaSpawnNode((SwampSkiff*)skiff, self);
+        Vec4 velocity = self->velocity;
+        velocity.z = 0;
+        self->desc02()->setVelocity(self, &velocity);
     }
-    LeaveAgentState(self, arg);
+    LeaveAgentState(self, mode);
 }
 
 // The ordinary agent enter, and then in state 0x10 turns the agent along its path.
@@ -1108,33 +1108,33 @@ void HandlePiranhaNotification(Piranha* self, s32 code, AgentValueNotice* req)
 // attached and the agent is inside that zone and takes a cane event of its own (DeliverObjectEvent), it counts one more waiting
 // agent for that collider (limited by a maximum) and, if no placement is scheduled, schedules one.
 // Then does the base agent's update.
-void UpdatePiranha(Piranha* s1, f32 f)
+void UpdatePiranha(Piranha* self, f32 dt)
 {
-    SwampSkiff* s0 = (SwampSkiff*)GetActiveSwitchedCollider();
+    SwampSkiff* skiff = (SwampSkiff*)GetActiveSwitchedCollider();
 
-    if (IsObjectOfKind(s0, 0x18) != 0) {
-        if (s0->dropZone != 0) {
-            if (IsObjectAttached((BaseObject*)s0->dropZone) != 0) {
-                if (TestPointAgainstObjectShape((ObjectGatherer*)s0->dropZone, &s1->worldPos) != 0) {
+    if (IsObjectOfKind(skiff, 0x18) != 0) {
+        if (skiff->dropZone != 0) {
+            if (IsObjectAttached((BaseObject*)skiff->dropZone) != 0) {
+                if (TestPointAgainstObjectShape((ObjectGatherer*)skiff->dropZone, &self->worldPos) != 0) {
                     ObjectEvent ev;
-                    ev.source = s1;
+                    ev.source = self;
                     ev.attackMask = ATTACK_KIND_CANE;
-                    ev.target = s1;
+                    ev.target = self;
                     if (DeliverObjectEvent(&ev, 0, 0) != 0) {
-                        s32 n = s0->fuelShots + 1;
+                        s32 n = skiff->fuelShots + 1;
                         if (!(n < g_swampSkiffMaxFuelShots)) {
                             n = g_swampSkiffMaxFuelShots;
                         }
-                        s0->fuelShots = n;
-                        if (s0->nextPiranhaSpawnTime == 3.4028235e+38f) {
-                            s0->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
+                        skiff->fuelShots = n;
+                        if (skiff->nextPiranhaSpawnTime == 3.4028235e+38f) {
+                            skiff->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
                         }
                     }
                 }
             }
         }
     }
-    UpdateAgent(s1, f);
+    UpdateAgent(self, dt);
 }
 
 // Always 0: this agent never counts its target as in range.

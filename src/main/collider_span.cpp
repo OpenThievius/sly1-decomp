@@ -17,24 +17,24 @@
 struct SpanQuery;
 struct SpanSet;
 
-// Finds which of the colliders in list the segment a1 to a2 meets first and gives it, with the span
+// Finds which of the colliders in list the segment between from and to meets first and gives it, with the span
 // in *out when out is given; null when none. With flags bit 0 a segment that starts inside an
 // object counts its second span (where it leaves).
-Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collider** list, ColliderSpan* out)
+Collider* FindNearestSpanObject(s32 flags, Vec4* from, Vec4* to, s32 count, Collider** list, ColliderSpan* out)
 {
     f32 bestKey = 3.4028235e+38f;
     Collider* best = 0;
     ColliderSpan buf[2];
     for (s32 i = 0; i < count; i++) {
-        Collider* obj = list[i];
-        s32 n = CollectColliderSpans(obj, a1, a2, 2, buf);
+        Collider* candidate = list[i];
+        s32 n = CollectColliderSpans(candidate, from, to, 2, buf);
         s32 idx = 0;
         if (n > 0 && buf[0].time[0] == 0.0f) {
             if (flags & 1) idx = 1;
         }
         if (idx < n && buf[idx].time[0] < bestKey) {
             bestKey = buf[idx].time[0];
-            best = obj;
+            best = candidate;
             if (out != 0) {
                 *out = buf[idx];
             }
@@ -43,10 +43,10 @@ Collider* FindNearestSpanObject(s32 flags, Vec4* a1, Vec4* a2, s32 count, Collid
     return best;
 }
 
-// Collects the spans of the segment a0 to a1 against every collider of the list that is not flagged
-// to be skipped (flags538 bits 42 and 43), merging the overlapping ones, at most a4 in all, into
-// a5. Gives how many there are.
-s32 CollectSpansFromList(void* a0, void* a1, s32 count, Collider** list, s32 a4, ColliderSpan* a5)
+// Collects the spans of the segment between from and to against every collider of the list that is not flagged
+// to be skipped (colliderFlags bits 42 and 43), merging the overlapping ones, at most max in all, into
+// out. Gives how many there are.
+s32 CollectSpansFromList(void* from, void* to, s32 count, Collider** list, s32 max, ColliderSpan* out)
 {
     s32 result = 0;
     if (count > 0) {
@@ -55,11 +55,11 @@ s32 CollectSpansFromList(void* a0, void* a1, s32 count, Collider** list, s32 a4,
         s32 n = count;
         do {
             Collider* e = *p;
-            if ((e->flags538 & mask) == 0) {
-                s32 r = CollectColliderSpans(e, (Vec4*)a0, (Vec4*)a1, a4 - result, a5 + result);
+            if ((e->colliderFlags & mask) == 0) {
+                s32 r = CollectColliderSpans(e, (Vec4*)from, (Vec4*)to, max - result, out + result);
                 if (r != 0) {
                     if (result != 0) {
-                        r = MergeOverlappingSpans(result + r, a5);
+                        r = MergeOverlappingSpans(result + r, out);
                     }
                     result = r;
                 }
@@ -71,44 +71,44 @@ s32 CollectSpansFromList(void* a0, void* a1, s32 count, Collider** list, s32 a4,
     return result;
 }
 
-// Collects the spans along the segment a1 to a2 through the collider's own tree (up to a3 into
-// a4), or through its bounding shape when it has no tree and flag 0x8000<<25 is set; gives back
+// Collects the spans along the segment between from and to through the collider's own tree (up to max into
+// out), or through its bounding shape when it has no tree and flag 0x8000<<25 is set; gives back
 // the count, 0 if neither.
-s32 CollectColliderSpans(Collider* self, Vec4* a1, Vec4* a2, s32 a3, ColliderSpan* a4)
+s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
     if (self->tree.nodes != 0) {
-        return CollectTreeNodeSpans((TreeNode03*)self->tree.nodes, (Vec4*)a1, (Vec4*)a2, 0, a3, (ColliderSpan*)a4);
+        return CollectTreeNodeSpans((TreeNode03*)self->tree.nodes, (Vec4*)from, (Vec4*)to, 0, max, (ColliderSpan*)out);
     }
-    if (self->flags538 & ((u64)0x8000 << 25)) {
-        return CollectBoundsSpans(&self->worldPos, a1, a2, self->radius3CC, a3, a4);
+    if (self->colliderFlags & ((u64)0x8000 << 25)) {
+        return CollectBoundsSpans(&self->worldPos, from, to, self->sphereRadius, max, out);
     }
     return 0;
 }
 
-// Like CollectColliderSpans but for a given tree node a1 instead of the collider's own tree:
-// collects the spans the segment a2 to a3 covers into a5 (up to a4), or tests the bounding shape
-// when a1 is null; 0 if there is no shape either.
-s32 CollectColliderSpansInTree(Collider* self, void* a1, void* a2, void* a3, s32 a4, ColliderSpan* a5)
+// Like CollectColliderSpans but for a given tree node instead of the collider's own tree:
+// collects the spans the segment between from and to covers into out (up to max), or tests the bounding shape
+// when node is null; 0 if there is no shape either.
+s32 CollectColliderSpansInTree(Collider* self, void* node, void* from, void* to, s32 max, ColliderSpan* out)
 {
-    if (a1 != 0) {
-        return CollectTreeNodeSpans((TreeNode03*)a1, (Vec4*)a2, (Vec4*)a3, 0, a4, (ColliderSpan*)a5);
+    if (node != 0) {
+        return CollectTreeNodeSpans((TreeNode03*)node, (Vec4*)from, (Vec4*)to, 0, max, (ColliderSpan*)out);
     }
-    if (self->flags538 & ((u64)0x8000 << 25)) {
-        return CollectBoundsSpans(&self->worldPos, (Vec4*)a2, (Vec4*)a3, self->radius3CC, a4, a5);
+    if (self->colliderFlags & ((u64)0x8000 << 25)) {
+        return CollectBoundsSpans(&self->worldPos, (Vec4*)from, (Vec4*)to, self->sphereRadius, max, out);
     }
     return 0;
 }
 
-// Tests the segment p1 to p2 (swept with radius x) against the collider's tree if it has one, or
+// Tests the segment between from and to (swept with radius) against the collider's tree if it has one, or
 // else its bounding shape when flag 0x8000<<25 is set, and gives back how many hits it wrote to
-// p4 (up to p3); 0 when it has neither.
-s32 TestColliderSegmentHit(Collider* self, void* p1, void* p2, f32 x, s32 p3, ColliderSpan* p4)
+// out (up to max); 0 when it has neither.
+s32 TestColliderSegmentHit(Collider* self, void* from, void* to, f32 radius, s32 max, ColliderSpan* out)
 {
     if (self->tree.nodes != 0) {
-        return TestTreeSegmentHit((SpanQuery*)&self->tree, (SpanSet*)&self->meshCopy, (Vec4*)p1, (Vec4*)p2, p3, p4, x);
+        return TestTreeSegmentHit((SpanQuery*)&self->tree, (SpanSet*)&self->meshCopy, (Vec4*)from, (Vec4*)to, max, out, radius);
     }
-    if (self->flags538 & ((u64)0x8000 << 25)) {
-        return TestBoundsSegmentHit((u8*)&self->worldPos, p1, p2, p3, p4, self->radius3CC, x);
+    if (self->colliderFlags & ((u64)0x8000 << 25)) {
+        return TestBoundsSegmentHit((u8*)&self->worldPos, from, to, max, out, self->sphereRadius, radius);
     }
     return 0;
 }
@@ -179,14 +179,14 @@ s32 CollectBoundsSpans(Vec4* p, Vec4* a, Vec4* b, f32 radius, s32 count, Collide
     }
     disc = Fpu::Sqrt(disc);
     f32 twoA = ha + ha;
-    f32 r0 = (-twoB - disc) / twoA;
-    f32 r1 = (-twoB + disc) / twoA;
-    roots[0] = r0;
-    roots[1] = r1;
-    if (r0 < 0.0f && r1 < 0.0f) {
+    f32 firstRoot = (-twoB - disc) / twoA;
+    f32 secondRoot = (-twoB + disc) / twoA;
+    roots[0] = firstRoot;
+    roots[1] = secondRoot;
+    if (firstRoot < 0.0f && secondRoot < 0.0f) {
         return 0;
     }
-    if (1.0f < r0 && 1.0f < r1) {
+    if (1.0f < firstRoot && 1.0f < secondRoot) {
         return 0;
     }
     roots[0] = MaxF(0.0f, roots[0]);
@@ -203,23 +203,23 @@ s32 CollectBoundsSpans(Vec4* p, Vec4* a, Vec4* b, f32 radius, s32 count, Collide
     return 1;
 }
 
-// Whether the segment a-b, moved toward p's bounds by the offset from its nearest point to p
-// (at most fb long), hits them (CollectBoundsSpans).
-s32 TestBoundsSegmentHit(void* p, void* a, void* b, s32 d, ColliderSpan* e, f32 fa, f32 fb)
+// Whether the segment from-to, moved toward the bounds around center by the offset from its
+// nearest point to center (at most reach long), hits them (CollectBoundsSpans).
+s32 TestBoundsSegmentHit(void* center, void* from, void* to, s32 max, ColliderSpan* out, f32 radius, f32 reach)
 {
     Vec4 nearest;
     Vec4 off;
-    Vec4 a2;
-    Vec4 b2;
+    Vec4 movedFrom;
+    Vec4 movedTo;
     f32 t;
     f32 dist;
-    MeasurePointToSegment((Vec4*)p, (Vec4*)a, (Vec4*)b, &t, &dist);
-    Vu0::Q(nearest) = Vu0::MulXSum(Vu0::Q(*(Vec4*)a), Vu0::Scalar(1.0f - t), Vu0::Q(*(Vec4*)b), Vu0::Scalar(t));
-    Vu0::Q(off) = Vu0::Sub(Vu0::Q(*(Vec4*)p), Vu0::Q(nearest));
-    ClampVectorLength(&off, &off, fb);
-    Vu0::Q(a2) = Vu0::Add(Vu0::Q(*(Vec4*)a), Vu0::Q(off));
-    Vu0::Q(b2) = Vu0::Add(Vu0::Q(*(Vec4*)b), Vu0::Q(off));
-    return CollectBoundsSpans((Vec4*)p, &a2, &b2, fa, d, e);
+    MeasurePointToSegment((Vec4*)center, (Vec4*)from, (Vec4*)to, &t, &dist);
+    Vu0::Q(nearest) = Vu0::MulXSum(Vu0::Q(*(Vec4*)from), Vu0::Scalar(1.0f - t), Vu0::Q(*(Vec4*)to), Vu0::Scalar(t));
+    Vu0::Q(off) = Vu0::Sub(Vu0::Q(*(Vec4*)center), Vu0::Q(nearest));
+    ClampVectorLength(&off, &off, reach);
+    Vu0::Q(movedFrom) = Vu0::Add(Vu0::Q(*(Vec4*)from), Vu0::Q(off));
+    Vu0::Q(movedTo) = Vu0::Add(Vu0::Q(*(Vec4*)to), Vu0::Q(off));
+    return CollectBoundsSpans((Vec4*)center, &movedFrom, &movedTo, radius, max, out);
 }
 
 static inline u128 NormalizeOfCopy(u128 v, u128 vc, u128 fallback)
@@ -272,22 +272,22 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
         Vu0::Q(m) = pc;
         Vu0::Set(m, NormalizeOfCopy(p, pc, Vu0::Q(g_unitYVector)));
     }
-    f32 w = Fpu::Sqrt(radius * radius - h * h) / Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cd), Vu0::Q(m)));
+    f32 halfSpan = Fpu::Sqrt(radius * radius - h * h) / Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cd), Vu0::Q(m)));
     f32 k = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(cd), Vu0::Q(ab)));
     f32 kk = Vu0::ToFloatMoved(Vu0::Dot(Vu0::Q(ab), Vu0::Q(ab)));
-    out->time[0] = s - w;
-    out->time[1] = s + w;
-    w = w * k;
-    w = w / kk;
-    out->param[0] = u - w;
-    out->param[1] = u + w;
+    out->time[0] = s - halfSpan;
+    out->time[1] = s + halfSpan;
+    halfSpan = halfSpan * k;
+    halfSpan = halfSpan / kk;
+    out->param[0] = u - halfSpan;
+    out->param[1] = u + halfSpan;
     if (out->param[1] < out->param[0]) {
-        f32 tmp = out->time[0];
+        f32 swap = out->time[0];
         out->time[0] = out->time[1];
-        out->time[1] = tmp;
-        tmp = out->param[0];
+        out->time[1] = swap;
+        swap = out->param[0];
         out->param[0] = out->param[1];
-        out->param[1] = tmp;
+        out->param[1] = swap;
     }
     if (out->param[1] < 0.0f)
         return 0;
@@ -306,14 +306,14 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
         }
     }
     if (out->time[0] > out->time[1]) {
-        f32 a1 = out->time[1];
-        f32 a0 = out->time[0];
-        f32 b0 = out->param[0];
-        f32 b1 = out->param[1];
-        out->time[0] = a1;
-        out->time[1] = a0;
-        out->param[0] = b1;
-        out->param[1] = b0;
+        f32 time1 = out->time[1];
+        f32 time0 = out->time[0];
+        f32 param0 = out->param[0];
+        f32 param1 = out->param[1];
+        out->time[0] = time1;
+        out->time[1] = time0;
+        out->param[0] = param1;
+        out->param[1] = param0;
     }
     if (out->time[1] < 0.0f)
         return 0;
@@ -356,8 +356,8 @@ struct SpanEvent {
     f32 time;
     s32 end;
     u8 pad0[8];
-    Quad16 q10;
-    Quad16 q20;
+    Quad16 point;
+    Quad16 normal;
 };
 
 // Sort comparison for span events: orders by time, treating times within 0.0001 as equal, then by
@@ -394,8 +394,8 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
         for (j = 0; j < 2; j++) {
             rec->end = j;
             rec->time = spans[i].time[j];
-            rec->q10 = spans[i].q[j];
-            rec->q20 = spans[i].q[j + 2];
+            rec->point = spans[i].q[j];
+            rec->normal = spans[i].q[j + 2];
             rec++;
         }
     }
@@ -411,16 +411,16 @@ s32 MergeOverlappingSpans(s32 count, ColliderSpan* spans)
             depth++;
             if (depth == 1) {
                 dst->time[0] = rec->time;
-                dst->q[0] = rec->q10;
-                dst->q[2] = rec->q20;
+                dst->q[0] = rec->point;
+                dst->q[2] = rec->normal;
                 dst->spanKind = 4;
             }
         } else {
             depth--;
             if (depth == 0) {
                 dst->time[1] = rec->time;
-                dst->q[1] = rec->q10;
-                dst->q[3] = rec->q20;
+                dst->q[1] = rec->point;
+                dst->q[3] = rec->normal;
                 dst++;
             }
         }
@@ -472,7 +472,7 @@ extern "C" void* FillMemory(void* p, s32 value, s32 size);
 // segment wholly inside the tree it is one span; otherwise the tree's spans plus those of the edge
 // capsules (IntersectSegmentWithCapsule) of the tree's marked nodes, merged
 // (MergeOverlappingSpans). Gives how many were written, at most max.
-s32 TestTreeSegmentHit(SpanQuery* query, SpanSet* set, Vec4* p, Vec4* q, s32 max, ColliderSpan* out, f32 radius)
+s32 TestTreeSegmentHit(SpanQuery* query, SpanSet* set, Vec4* from, Vec4* to, s32 max, ColliderSpan* out, f32 radius)
 {
     Vec4 mid;
     SpanRecord* end;
@@ -486,8 +486,8 @@ s32 TestTreeSegmentHit(SpanQuery* query, SpanSet* set, Vec4* p, Vec4* q, s32 max
     PushBackMemoryMark();
     f32 h = 0.5f;
     u128 half = Vu0::Scalar(h);
-    Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(*p), half, Vu0::Q(*q), half);
-    f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*p), Vu0::Q(*q))));
+    Vu0::Q(mid) = Vu0::MulXSum(Vu0::Q(*from), half, Vu0::Q(*to), half);
+    f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*from), Vu0::Q(*to))));
     end = (SpanRecord*)AllocateBackMemory(query->count * 12);
     recs = end;
     f32 halfLen = len * h;
@@ -499,26 +499,26 @@ s32 TestTreeSegmentHit(SpanQuery* query, SpanSet* set, Vec4* p, Vec4* q, s32 max
     case 0:
         FillMemory(out, 0, 0x70);
         total = 1;
-        *(Vec4*)&out->q[0] = *p;
-        *(Vec4*)&out->q[1] = *q;
+        *(Vec4*)&out->q[0] = *from;
+        *(Vec4*)&out->q[1] = *to;
         out->time[1] = 1.0f;
         break;
     case 2:
     default:
         n = end - recs;
-        total = CollectTreeNodeSpans((TreeNode03*)((void*)(end - 1)), p, q, 0, max, out);
+        total = CollectTreeNodeSpans((TreeNode03*)((void*)(end - 1)), from, to, 0, max, out);
         for (i = 0; i < n; i++) {
             recs[i].obj->flags |= 0x100;
         }
         for (i = 0; i < n; i++) {
-            SpanObject* o = recs[i].obj;
-            if ((o->flags & 0x200) == 0) {
-                o->flags |= 0x200;
-                for (SpanLink* l = o->links; l != 0; l = l->next) {
+            SpanObject* spanObject = recs[i].obj;
+            if ((spanObject->flags & 0x200) == 0) {
+                spanObject->flags |= 0x200;
+                for (SpanLink* l = spanObject->links; l != 0; l = l->next) {
                     SpanOther* other = &set->others[l->other];
                     if ((other->flags & 0x100) != 0) {
                         ColliderSpan* seg = out + total;
-                        s32 got = IntersectSegmentWithCapsule(p, q, (Vec4*)(set->verts + l->vertA * 16), (Vec4*)(set->verts + l->vertB * 16), radius, max - total, seg);
+                        s32 got = IntersectSegmentWithCapsule(from, to, (Vec4*)(set->verts + l->vertA * 16), (Vec4*)(set->verts + l->vertB * 16), radius, max - total, seg);
                         if (got > 0) {
                             ColliderSpan* sp = seg;
                             ColliderSpan* segEnd = sp + got;

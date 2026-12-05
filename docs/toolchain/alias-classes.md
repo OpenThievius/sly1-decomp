@@ -35,7 +35,7 @@ order (2026-11-08, func_00175170):
 - **The conversion's own priority.** ToFloat's qmfc2 is an asm statement with a cost of 1 and its
   mtc1 a second insn, so its chain to a division is one insn longer than a field's lwc1 and
   sched2 issues it first; ToFloatMoved's mtc1 alone leaves the qmfc2 to the compiler and the load
-  goes first, as in sub-state 55 (`ToFloatMoved(len) / self->radius3CC`).
+  goes first, as in sub-state 55 (`ToFloatMoved(len) / self->sphereRadius`).
 - **A spill store follows its set; the set's place is sched1's.** Reload puts a spilled local's
   store right after the insn that sets it, and sched2 breaks ties by that order, so the prologue's
   order of a spilled int's store and a float's constant is sched1's order of their sets. sched1
@@ -210,7 +210,7 @@ points, a Splat scale and a draw call) matched on 2026-11-09 from 85.4%, with `-
   starts at 79 in a loop with a call (the `-dL` dumps bound it: loop 2's pos - rest, life 1,
   moves at 79 insns) and drops by 3 per register moved. At 77 insns pos - rest moves (79 >= 77),
   and the axis's `%hi` (life 1), next in the list, does not (76 < 77): it moves in the rerun,
-  after cam->rot3A0's and draw's addresses, which gives retail's preheader order (`addiu s2;
+  after cam->negatedGroundFrame's and draw's addresses, which gives retail's preheader order (`addiu s2;
   addiu s1; lui s7`), as loop 2's (79 insns) already did. With u128 weights the loop is 68 insns
   and the `%hi` moves in the first pass, first; with every operand a Vec it is 91 and the 1.0 is
   not hoisted at all.
@@ -547,7 +547,7 @@ reference.
   first's statement. func_0014F168 is now retail's size with only the call's `addiu a1, sp, 16`
   early.
 - **A receiver loaded early (func_0015BC78).** Its `Q(k) = FromFloat(-1.0f)` into a Vec4 local
-  held the virtual call's receiver load (`self->receiver678`, a member through a pointer) behind
+  held the virtual call's receiver load (`self->messageReceiver`, a member through a pointer) behind
   the weight's and the message's stores, so local-alloc tied it to a0. With `Scalar(-1.0f)`
   passed to MulX the load rises above the vmulx into a2 and the call's delay slot takes
   `move a0, a2`, as retail. Spot it: retail's receiver in a2 (or another free argument
@@ -584,9 +584,9 @@ Retail loads the speed (`lw v0, 0x6F0(s0)`) right after the velocity's lqc2, mov
 vf4 after the dot's vmaddz and stores the weight's slot (`sqc2 vf4, 0(sp)`) in the branch's
 delay slot. The near miss's own `Vec4 k; Q(k) = FromFloatAt(speed)` (an aggregate written
 through Q: no alias flag) left the load after the square root and the store folded into the
-result's address; `Vu0::ScalarAt(self->speed6F0)` written inside the MulX call is expanded after
+result's address; `Vu0::ScalarAt(self->glideSpeed)` written inside the MulX call is expanded after
 the NormalizeOrMoved (the inline call's nested arguments, right to left), so its lw comes after
-the branch. Named first, `u128 speed = Vu0::ScalarAt(self->speed6F0);` before the statement,
+the branch. Named first, `u128 speed = Vu0::ScalarAt(self->glideSpeed);` before the statement,
 its lw and qmtc2 get the earliest LUIDs, and the slot is the expand-time MEM_SCALAR_P copy of
 "The weight slot is a cast's copy": byte for byte retail's (2026-11-09). The same body with
 Vu0::Vec::ScalarAt (a Vec value) is 4 bytes longer (a movti copy). The function also takes the
@@ -2429,7 +2429,7 @@ match retail except the spill slot of its count pointer (retail 0x24, ours 0x20)
     before purge decides, and a scalar that does go to the stack keeps its stores.
   - Not a temporary of the descriptor method calls (`desc03()->testMayContact(a, b)` twice):
     InitContactPairFlags (func_00138F28) makes the same two calls with no local slot at all.
-  - Not a `const f32&` temporary (`Square(radius + c->radius3D0)`): it changes the code and
+  - Not a `const f32&` temporary (`Square(radius + c->outerRadius)`): it changes the code and
     adds no slot.
   - What is left is a declaration expand_decl puts in memory with no access: a variable
     TREE_ADDRESSABLE before its RTL is made, that is of a class with a non-trivial destructor,
@@ -2903,7 +2903,7 @@ vf1), ours vf1 for all three.
   move's pseudo does not die there (weight 1), so the mtc1 wins either way and nothing changes.
 - **reorg steals the else arm's first insn.** Retail sets the list head (`addiu s7,s0,1204`) in
   the delay slot of the first branch to the else arm, and both branches go to the insn after
-  it. That is the assignment made only in the else arm (`} else { link = &self->contacts4B4;
+  it. That is the assignment made only in the else arm (`} else { link = &self->extraContacts;
   ...`): fill_slots_from_thread copies the target's first insn into the slot (s7 is dead on
   the fall-through, which sets it before use) and redirects the branch past it. Initialised at
   its declaration the add is in the entry block, where its anti-dependence on `sq s7` gives the

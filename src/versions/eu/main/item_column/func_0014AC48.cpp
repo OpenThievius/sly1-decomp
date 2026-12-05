@@ -10,18 +10,18 @@ void SetScreenElementHoldTime(PalScreenElement* self, f32 v);
 
 void SetupItemColumn(PalStackedCaptionGroup* self)
 {
-    PalButtonHintElement* e;
+    PalButtonHintElement* item;
     u32 i;
 
     SetupScreenElementText(self);
-    e = self->items;
+    item = self->items;
     for (i = 0; i < 4; i++) {
-        e->vt->setUp((ScreenElement*)e);
-        e->frame = 0;
-        SetScreenElementScale(e, 0.5f);
-        SetScreenElementSlideInTime(e, 1.0f);
-        SetScreenElementSlideOutTime(e, 1.0f);
-        SetScreenElementHoldTime(e, 0.0f);
-        e++;
+        item->vt->setUp((ScreenElement*)item);
+        item->frame = 0;
+        SetScreenElementScale(item, 0.5f);
+        SetScreenElementSlideInTime(item, 1.0f);
+        SetScreenElementSlideOutTime(item, 1.0f);
+        SetScreenElementHoldTime(item, 0.0f);
+        item++;
     }
 }

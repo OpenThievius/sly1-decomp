@@ -147,7 +147,7 @@ struct FrameRunAnimator : CursorAnimator {
     f32 waitMax;            // 0x38
     f32 rate;               // 0x3C: frames per second
     f32 pos;                // 0x40: the frame, as a float
-    f32 wait0;              // 0x44: the wait chosen at binding
+    f32 chosenWait;              // 0x44: the wait chosen at binding
     f32 wait;               // 0x48: what is left of it
 };
 
@@ -159,7 +159,7 @@ struct FramePingPongAnimator : CursorAnimator {
     f32 waitMax;            // 0x38
     f32 rate;               // 0x3C
     f32 pos;                // 0x40
-    f32 wait0;              // 0x44
+    f32 chosenWait;              // 0x44
     f32 wait;               // 0x48
 };
 
@@ -209,8 +209,8 @@ struct StripCoord {
 // Type 8 (g_triangleAnimatorMethods, 0x50): the coordinates of the point where a segment between two objects
 // crosses a triangle strip (slot 4, UpdateTriangleAnimatorCursor), offset and clamped.
 struct TriangleAnimator : CursorAnimator {
-    f32 u0;                 // 0x2C: subtracted from 1 - u
-    f32 v0;                 // 0x30
+    f32 uOffset;                 // 0x2C: subtracted from 1 - u
+    f32 vOffset;                 // 0x30
     f32 uMin;               // 0x34
     f32 uMax;               // 0x38
     f32 vMin;               // 0x3C
@@ -230,7 +230,7 @@ struct CrossfadeAnimator : CursorAnimator {
     AnimCursor cursor2;     // 0x40
     s32 count;              // 0x5C: the larger of the two records' frames
     s32 mode;               // 0x60: -1 at binding, 0 to 3 (SetCrossfadeMode)
-    f32 stamp2;             // 0x64: g_gameTime when the mode last changed
+    f32 modeChangeTime;             // 0x64: g_gameTime when the mode last changed
     f32 level;              // 0x68
     f32 step;               // 0x6C
     f32 pos;                // 0x70

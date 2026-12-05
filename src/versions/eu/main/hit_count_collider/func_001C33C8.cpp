@@ -3,7 +3,7 @@
 void StartHitCountCollider(HitCountCollider* self)
 {
     StartPlacedObject(self);
-    self->baseRadius = self->radius3CC;
+    self->baseRadius = self->sphereRadius;
     ResolveObjectLinks(self, 0xC, (ObjectLink*)g_hitCountColliderLinks);
     self->walker = CreateStateWalker((StateGraph*)self->walkerGraph, self, -1, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);

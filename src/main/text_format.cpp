@@ -38,7 +38,7 @@
 struct FormatSpec;
 struct PaddedOutput;
 
-s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* a2);
+s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args);
 
 extern "C" void* FillMemory(void* p, s32 value, s32 size);
 extern "C" s32 NewSemaphore(void* self);
@@ -49,13 +49,13 @@ s32 PrintFormattedVa(const char* fmt, void* ap);
 // 0x400 bytes AppendToOutputBuffer fills before it flushes.
 struct OutputBufferStorage { u8 bytes[0x420]; };
 
-s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* a2);
+s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args);
 
 s32 FormatToStringVa(char* dst, const char* fmt, void* ap);
 
 s32 FormatToStringBoundedVa(char* dst, s32 cap, const char* a, void* b);
 
-s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* a2);
+s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args);
 
 extern "C" s32 GetStringLength(const char* s);
 
@@ -132,7 +132,7 @@ extern "C" s32 GetStringLength(const char* s);
 void FormatStringArg(FormatSpec* self, PaddedOutput* ctx, const char* str);
 void FormatIntegerArg(FormatSpec* sp, OutputBuffer* c, u64 v);
 void FormatFloatArg(FormatSpec* sp, OutputBuffer* c, double value);
-s32 FormatFloatDigits(char* buf, s32 n, FormatSpec* sp, double value);
+s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* sp, double value);
 void UppercaseString(char* p);
 extern "C" double ConvertFloatToDouble(f32 x);
 
@@ -648,7 +648,7 @@ s8 GetDecimalDigit(double self0, s32 a, s32 b)
 // unit of the last digit, and returns the length. Gives "(nan)" or "(inf)" for those values. For g
 // it picks exponent form when the exponent is below -4 or at least the precision and strips
 // trailing zeros.
-s32 FormatFloatDigits(char* buf, s32 unused, FormatSpec* sp, double v)
+s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* sp, double v)
 {
     DoubleBits bits;
     bits.d = v;
@@ -815,37 +815,37 @@ void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* f
         return;
     case 'e': case 'f': case 'g':
         if (sp->vectorCount != 0) {
-            const char* s4 = "
+            const char* newline = "
 ";
             u8* a = *va;
-            const char* s8 = ",
+            const char* rowSeparator = ",
 ";
-            const char* s7 = "{ ";
+            const char* rowOpen = "{ ";
             *va = a + 8;
-            const char* s5 = ", ";
-            const char* s6 = " }";
+            const char* separator = ", ";
+            const char* rowClose = " }";
             f32* fp = *(f32**)a;
             if (sp->matrixRows >= 2) {
-                AppendToOutputBuffer(c, (void*)s4, GetStringLength(s4));
+                AppendToOutputBuffer(c, (void*)newline, GetStringLength(newline));
             }
             for (s32 i = 0; i < sp->matrixRows; ) {
                 s32 next;
                 if (i != 0) {
-                    AppendToOutputBuffer(c, (void*)s8, GetStringLength(s8));
+                    AppendToOutputBuffer(c, (void*)rowSeparator, GetStringLength(rowSeparator));
                 }
                 next = i + 1;
-                AppendToOutputBuffer(c, (void*)s7, GetStringLength(s7));
+                AppendToOutputBuffer(c, (void*)rowOpen, GetStringLength(rowOpen));
                 for (s32 j = 0; j < sp->vectorCount; j++) {
                     if (j != 0) {
-                        AppendToOutputBuffer(c, (void*)s5, GetStringLength(s5));
+                        AppendToOutputBuffer(c, (void*)separator, GetStringLength(separator));
                     }
                     FormatFloatArg(sp, c, ConvertFloatToDouble(*fp++));
                 }
-                AppendToOutputBuffer(c, (void*)s6, GetStringLength(s6));
+                AppendToOutputBuffer(c, (void*)rowClose, GetStringLength(rowClose));
                 i = next;
             }
             if (sp->matrixRows >= 2) {
-                AppendToOutputBuffer(c, (void*)s4, GetStringLength(s4));
+                AppendToOutputBuffer(c, (void*)newline, GetStringLength(newline));
             }
         } else {
             u8* p = *va;
@@ -869,32 +869,32 @@ void FormatConversionArg(FormatSpec* sp, OutputBuffer* c, u8** va, const char* f
 // The core of the formatted output: copies the plain text between conversions to the sink and
 // handles each '%' conversion with ParseFormatSpec and FormatConversionArg, stopping if the sink
 // fills; then flushes the sink and gives back the character count.
-s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* a2)
+s32 FormatToOutputBuffer(OutputBuffer* ctx, const char* fmt, void* args)
 {
     FormatFrame loc;
-    const char* s1 = fmt;
+    const char* cursor = fmt;
 
-    loc.va = a2;
-    if (*s1 != 0) {
+    loc.va = args;
+    if (*cursor != 0) {
         do {
-            char* s2 = FindCharInString(s1, '%');
-            s32 n = (s32)s2 - (s32)s1;
-            if (s2 == 0) {
-                n = GetStringLength(s1);
-                s2 = (char*)((s32)s1 + n);
+            char* percent = FindCharInString(cursor, '%');
+            s32 n = (s32)percent - (s32)cursor;
+            if (percent == 0) {
+                n = GetStringLength(cursor);
+                percent = (char*)((s32)cursor + n);
             }
             if (n != 0) {
-                if (AppendToOutputBuffer(ctx, (void*)s1, n) < n) {
+                if (AppendToOutputBuffer(ctx, (void*)cursor, n) < n) {
                     break;
                 }
-                s1 = s2;
+                cursor = percent;
             }
-            if (*s1 == '%') {
-                s32 n2 = ParseFormatSpec((s8*)s1, &loc.spec, (s32**)&loc.va);
-                FormatConversionArg(&loc.spec, ctx, (u8**)&loc.va, s1, n2);
-                s1 = s1 + n2;
+            if (*cursor == '%') {
+                s32 specLength = ParseFormatSpec((s8*)cursor, &loc.spec, (s32**)&loc.va);
+                FormatConversionArg(&loc.spec, ctx, (u8**)&loc.va, cursor, specLength);
+                cursor = cursor + specLength;
             }
-        } while (*s1 != 0);
+        } while (*cursor != 0);
     }
     FlushOutputBuffer(ctx);
     return ctx->count;
@@ -1020,12 +1020,12 @@ void UppercaseString(char* p)
 // Creates a system semaphore with the given initial and maximum counts and gives its id.
 s32 CreateLockSemaphore(s32 initCount, s32 maxCount)
 {
-    SemaphoreParams tmp;
+    SemaphoreParams params;
 
-    FillMemory(&tmp, 0, 0x18);
-    tmp.initCount = initCount;
-    tmp.maxCount = maxCount;
-    return NewSemaphore(&tmp);
+    FillMemory(&params, 0, 0x18);
+    params.initCount = initCount;
+    params.maxCount = maxCount;
+    return NewSemaphore(&params);
 }
 
 LINKER_REMNANT(func_001E22B8);

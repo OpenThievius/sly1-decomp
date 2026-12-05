@@ -5,14 +5,14 @@ f32 MeasureFontString(Font* self, const u8* s)
     if (s == 0) {
         return 0.0f;
     }
-    const u8* p = s;
+    const u8* cur = s;
     f32 total = 0.0f;
-    if (*p != 0) {
+    if (*cur != 0) {
         do {
-            f32 r = self->vt->width((Font*)((u8*)self + self->vt->adj3), *p);
-            p++;
+            f32 r = self->vt->width((Font*)((u8*)self + self->vt->adj3), *cur);
+            cur++;
             total += r;
-        } while (*p != 0);
+        } while (*cur != 0);
     }
     return total;
 }

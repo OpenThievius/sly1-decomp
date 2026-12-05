@@ -275,8 +275,8 @@ struct PalTitleElement : PalScreenElement {
 
 // US PromptElement.
 struct PalPromptElement : PalScreenElement {
-    s32 flagA;                  // 0x570
-    s32 flagB;                  // 0x574
+    s32 controllerConnected;                  // 0x570: US PromptElement::controllerConnected
+    s32 offersResume;                  // 0x574: US PromptElement::offersResume
     s32 pending;                // 0x578
 };
 

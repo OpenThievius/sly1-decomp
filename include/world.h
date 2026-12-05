@@ -72,7 +72,7 @@ struct CloneBatch { s32 count; PlacedObject** values; };
 struct World : BaseObject {
     s32 colliderCount;      // 0x34: the 0x03 objects in the world (RegisterCollider, UnregisterCollider)
     s32 bodyCount;          // 0x38: the bodies among them (0x03 objects without a parent)
-    ObjectList bodies;          // 0x3C: the bodies, linked at Collider::link2D0 (offset 0x2D0)
+    ObjectList bodies;          // 0x3C: the bodies, linked at Collider::bodyLink (offset 0x2D0)
     ObjectList rootObjects;     // 0x48: the objects without a parent (AddObjectToParentList)
     ObjectList rootPlacedObjects; // 0x54: the placed objects without a parent (RegisterPlacedObject)
     UpdatedObjectList pendingStarts; // 0x60: the objects IsObjectTreeAtRest tries to start
@@ -92,7 +92,7 @@ struct World : BaseObject {
     FreeListPool queuedCallPool;  // 0x1B14: the 0x14-byte QueuedCall entries (TakeCallRecord, ReleaseCallRecords)
     FreeListPool attachmentPool;  // 0x1B20: the Attachment records (CreatePoseSource takes one, ReleasePoseSource gives it back)
     FreeListPool effectPool;      // 0x1B2C: the 0x140-byte Effect records (CreateEffect), 0x180 of them
-    EffectOwner* freeEffectOwners;  // 0x1B38: the unused effect owners, linked through saved564
+    EffectOwner* freeEffectOwners;  // 0x1B38: the unused effect owners, linked through nextFree
     EffectOwner* sharedEffectOwner; // 0x1B3C: the owner handed to every flag 0 request
     FreeListPool listedRecordPool; // 0x1B40: the 0x10C0-byte records world-listed objects own (AcquireOwnedRecord)
     FreeListPool renderSlotPool;  // 0x1B4C: the pooled slots a render node holds (PushFreeSlot in render_frame)
@@ -164,7 +164,7 @@ struct World : BaseObject {
     CloneBatch cloneBatches[8]; // 0x1F00: the batches of clones PushCloneBatch makes, popped by PopSpawnedClone
     u8 pad1F40[0x2300 - 0x1F40];
     s32 clueBottleCount;    // 0x2300: the level's clue bottles (InitClueBottle numbers them)
-    s32 count2304;          // 0x2304: numbers class 0x38's objects (InitFlaggedObject)
+    s32 flaggedObjectCount;          // 0x2304: numbers class 0x38's objects (InitFlaggedObject)
     f32 deadlineTime;       // 0x2308: the game time the timer notifier waits for
     f32 timerDuration;      // 0x230C
     void* commentaryRecord; // 0x2310

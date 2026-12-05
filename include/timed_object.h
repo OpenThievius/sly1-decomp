@@ -45,10 +45,10 @@ struct TimedObject : Collider {
     s32 state;              // 0x558: -1 at set-up
     f32 stateStartTime;     // 0x55C: the time the state was entered
     s32 initialState;       // 0x560: the state slot 77 is called with when the object is set up
-    ObjectIdList ids564;           // 0x564: object ids (AddTimedObjectAcceptedObjectId)
-    ObjectIdList ids578;           // 0x578: object ids (AddTimedObjectExcludedObjectId)
-    ObjectIdList ids58C;           // 0x58C: class ids (AddTimedObjectAcceptedClassId)
-    ObjectIdList ids5A0;           // 0x5A0: class ids (AddTimedObjectExcludedClassId)
+    ObjectIdList acceptedObjectIds;           // 0x564: object ids (AddTimedObjectAcceptedObjectId)
+    ObjectIdList excludedObjectIds;           // 0x578: object ids (AddTimedObjectExcludedObjectId)
+    ObjectIdList acceptedClassIds;           // 0x58C: class ids (AddTimedObjectAcceptedClassId)
+    ObjectIdList excludedClassIds;           // 0x5A0: class ids (AddTimedObjectExcludedClassId)
     s32 acceptsAll;         // 0x5B4: when set, every object is accepted (IsObjectInAcceptLists)
     f32 beginDuration;      // 0x5B8
     f32 endDuration;        // 0x5BC
@@ -93,7 +93,7 @@ struct TimedGroup : TimedObject {
     f32 repeatEndDuration;  // 0xAEC
     TimedGroup* listNext;          // 0xAF0: the link in the world's list at +0x1CA8
     u8 padAF4[0xAF8 - 0xAF4];
-    s32 flagAF8;            // 0xAF8: 1 while it is in the list
+    s32 inList;            // 0xAF8: 1 while it is in the list
     f32 nextStepTime;       // 0xAFC
     s32 playerAccepted;     // 0xB00
     f32 fade;               // 0xB04: 1.0 at set-up
@@ -106,7 +106,7 @@ struct TimedGroup : TimedObject {
 struct SequencedObject : TimedObject {
     Collider* phaseObject;       // 0x5D0
     PlacedObject* beamObject; // 0x5D4: the object the beam to the player is drawn with (DrawBeamBetweenPoints); the world's keyed object 11 by default
-    s32 state5D8;           // 0x5D8: -1 at set-up
+    s32 substate;           // 0x5D8: -1 at set-up
     f32 substateStartTime;  // 0x5DC: the time it was entered
     f32 substate0Duration;  // 0x5E0
     f32 substate1Duration;  // 0x5E4

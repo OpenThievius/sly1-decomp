@@ -8,10 +8,10 @@ extern char D_eu_0024CC20[];
 
 void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
 {
-    s32 s1 = 0;
-    StateWalker* p = self->walkers[0].walker;
+    s32 canStart = 0;
+    StateWalker* walker = self->walkers[0].walker;
 
-    if (p->currentEntry != p->index) {
+    if (walker->currentEntry != walker->index) {
         SetScreenElementByteText((&g_copiedTextCaption), D_eu_0024CC20);
     } else if (self->choice == 0) {
         g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(0x16));
@@ -22,7 +22,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
         } else if (self->choice == self->walkerChoice) {
             g_copiedTextCaption.vt->setText(&g_copiedTextCaption, GetTextTableEntry(0x18));
         } else {
-            s1 = 1;
+            canStart = 1;
             SetScreenElementByteText((&g_copiedTextCaption), D_eu_0024CC20);
         }
     }
@@ -31,7 +31,7 @@ void ShowCurrentObjectCaptions(CurrentPlacedObject* self)
     ((PalCopiedTextCaption*)&g_copiedTextCaption)->announce = 0;
     g_copiedTextCaption.vt->show(&g_copiedTextCaption);
 
-    if (s1 != 0) {
+    if (canStart != 0) {
         g_selectionCaption.vt->setText(&g_selectionCaption, GetTextTableEntry(0x17));
         g_selectionCaption.vt->show(&g_selectionCaption);
     } else {

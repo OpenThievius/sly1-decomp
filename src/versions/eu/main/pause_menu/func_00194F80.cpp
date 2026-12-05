@@ -50,11 +50,11 @@ void DrawPauseMenu(PalPauseMenu* self)
         f32 ww = self->w;
         f32 hh = self->h;
         f32 s = self->blend;
-        f32 x0 = self->shownX + ww * 0.5f;
-        f32 y0 = self->shownY + hh * 0.5f;
+        f32 centerX = self->shownX + ww * 0.5f;
+        f32 centerY = self->shownY + hh * 0.5f;
         w = ww * s;
-        cx = self->shownX * s + x0 * (1.0f - s);
-        cy = self->shownY * s + y0 * (1.0f - s);
+        cx = self->shownX * s + centerX * (1.0f - s);
+        cy = self->shownY * s + centerY * (1.0f - s);
         h = hh * s;
     }
     pulse = Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f;
@@ -72,9 +72,9 @@ void DrawPauseMenu(PalPauseMenu* self)
         out.Pos(cx, cy);
         out.Size(w, h);
         {
-            LayoutRgba tmp;
-            tmp.value = backColor;
-            out.Color((s32*)&tmp);
+            LayoutRgba colorWords;
+            colorWords.value = backColor;
+            out.Color((s32*)&colorWords);
         }
         out.SetHorizontalAlign(0);
         out.SetVerticalAlign(0);

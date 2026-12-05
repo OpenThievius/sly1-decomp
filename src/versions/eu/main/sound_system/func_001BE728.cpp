@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // PAL's StartStreamedVoice takes one more argument (a 0 before the final 1).
-s32 StartStreamedVoice(s32 a0, s32 a1, s32 a2, s32 a3, s32 a4, s32 a5, s32 a6, s32 a7, s32 a8, s32 a9);
+s32 StartStreamedVoice(s32 location, s32 word1, s32 word2Low, s32 word3Low, s32 word2High, s32 word3High, s32 word4, s32 word5, s32 word6, s32 word7);
 
 void OpenKeyRecord(KeyRecord* self)
 {

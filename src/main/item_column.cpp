@@ -37,15 +37,15 @@ extern f32 g_timeScale;
 // table (g_buttonHintElementMethods), each initialised.
 void InitItemColumn(StackedCaptionGroup* self)
 {
-    u32 n;
+    u32 i;
 
     InitScreenElement(self, 0x20);
-    ButtonHintElement* e = self->items;
-    for (n = 0; n < 4; n++) {
-        e->vt = &g_buttonHintElementMethods;
+    ButtonHintElement* item = self->items;
+    for (i = 0; i < 4; i++) {
+        item->vt = &g_buttonHintElementMethods;
         // Read through a non-const view: retail loads the slot again after each store.
-        ((ScreenElementMethods*)&g_buttonHintElementMethods)->init(e, 0x12);
-        e++;
+        ((ScreenElementMethods*)&g_buttonHintElementMethods)->init(item, 0x12);
+        item++;
     }
 }
 
@@ -53,21 +53,21 @@ void InitItemColumn(StackedCaptionGroup* self)
 // in and out, no hold time).
 void SetupItemColumn(StackedCaptionGroup* self)
 {
-    ButtonHintElement* e;
+    ButtonHintElement* item;
     u32 i;
 
-    e = (ButtonHintElement*)self;
-    SetupScreenElementText(e);
-    e = self->items;
+    item = (ButtonHintElement*)self;
+    SetupScreenElementText(item);
+    item = self->items;
     for (i = 0; i < 4; i++) {
-        e->vt->setUp(e);
-        e->frame = 0;
-        e->font->sx = 0.8f;
-        e->font->sy = 0.8f;
-        SetScreenElementSlideInTime(e, 1.0f);
-        SetScreenElementSlideOutTime(e, 1.0f);
-        SetScreenElementHoldTime(e, 0.0f);
-        e++;
+        item->vt->setUp(item);
+        item->frame = 0;
+        item->font->sx = 0.8f;
+        item->font->sy = 0.8f;
+        SetScreenElementSlideInTime(item, 1.0f);
+        SetScreenElementSlideOutTime(item, 1.0f);
+        SetScreenElementHoldTime(item, 0.0f);
+        item++;
     }
 }
 
@@ -75,10 +75,10 @@ void SetupItemColumn(StackedCaptionGroup* self)
 void UpdateItemColumn(StackedCaptionGroup* self, f32* clock)
 {
     SetScreenElementClock(self, clock);
-    ButtonHintElement* e = self->items;
+    ButtonHintElement* item = self->items;
     for (u32 i = 0; i < 4; i++) {
-        e->vt->setClock(e, clock);
-        e++;
+        item->vt->setClock(item, clock);
+        item++;
     }
 }
 
@@ -87,8 +87,8 @@ void UpdateItemColumnSlide(StackedCaptionGroup* self)
 {
     UpdateScreenElementSlide(self);
     for (s32 i = 0; i < self->count; i++) {
-        ButtonHintElement* s = &self->items[i];
-        s->vt->updateSlide(s);
+        ButtonHintElement* item = &self->items[i];
+        item->vt->updateSlide(item);
     }
 }
 
@@ -100,29 +100,29 @@ void DrawItemColumn(StackedCaptionGroup* self)
         f32 acc = self->y;
         s32 i;
         for (i = 0; i < self->count; i++) {
-            ButtonHintElement* e = &self->items[i];
-            f32 saved = e->blend;
+            ButtonHintElement* item = &self->items[i];
+            f32 saved = item->blend;
             f32 base = self->x;
             f32 scaled = saved * g_timeScale;
-            e->y = acc;
-            e->x = base;
-            e->blend = scaled;
-            e->vt->draw(e);
-            e->blend = saved;
-            acc += e->h;
+            item->y = acc;
+            item->x = base;
+            item->blend = scaled;
+            item->vt->draw(item);
+            item->blend = saved;
+            acc += item->h;
         }
     }
 }
 
-// Sets the column to show n items, with the place offset (x, y), and resizes it to n lines of the
-// font's height.
-void ResizeItemColumn(StackedCaptionGroup* self, s32 n, f32 x, f32 y)
+// Sets the column to show itemCount items, with the place offset (x, y), and resizes it to
+// itemCount lines of the font's height.
+void ResizeItemColumn(StackedCaptionGroup* self, s32 itemCount, f32 x, f32 y)
 {
     self->place->dx = x;
     self->place->dy = y;
-    self->count = n;
-    Font* q = self->font;
-    SetScreenElementSize(self, self->w, (f32)q->height * q->sy * (f32)n);
+    self->count = itemCount;
+    Font* font = self->font;
+    SetScreenElementSize(self, self->w, (f32)font->height * font->sy * (f32)itemCount);
     self->vt->setMode(self, 2);
 }
 
@@ -139,9 +139,9 @@ void ClearItemColumn(StackedCaptionGroup* self)
 void PostItemColumnEntry(StackedCaptionGroup* self, s32 index, char* text, f32 hold)
 {
     ButtonHintElement* item = &self->items[index];
-    for (char* p = text; *p != 0; p++) {
-        if (*p == '_') {
-            *p = ' ';
+    for (char* cursor = text; *cursor != 0; cursor++) {
+        if (*cursor == '_') {
+            *cursor = ' ';
         }
     }
     item->vt->setText(item, text);
@@ -149,8 +149,8 @@ void PostItemColumnEntry(StackedCaptionGroup* self, s32 index, char* text, f32 h
     for (s32 i = 0; i < self->count; i++) {
         width = self->items[i].w >? width;
     }
-    Font* q = self->font;
-    SetScreenElementSize(self, width, (f32)q->height * q->sy * (f32)self->count);
+    Font* font = self->font;
+    SetScreenElementSize(self, width, (f32)font->height * font->sy * (f32)self->count);
     if (hold != 0.0f) {
         item = &self->items[index];
         f32 span = item->vt->slideInTime(item);

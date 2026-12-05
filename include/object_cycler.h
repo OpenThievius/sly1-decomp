@@ -41,7 +41,7 @@ struct ObjectCycler : Collider {
     PlacedObject* altObjects[8];        // 0x5B0: mode 1 only: found by kind 0x24D + i
     PlacedObject* obj5D0;            // 0x5D0
     MemberObject* group;             // 0x5D4: a 0x77 or 0x78 found by FindOrBuildMemberGroup (kept by slot 10)
-    PlacedObject* obj5D8;   // 0x5D8: an object whose visibility mask it sets
+    PlacedObject* maskedObject;   // 0x5D8: an object whose visibility mask it sets
     PackedFloatPair f5DC;              // 0x5DC: kept across the copy by slot 9
     void* handle;           // 0x5E4: made by StartSoundEffect in mode 0, given back with StopSoundRecord
     u8 pad5E8[0x5F0 - 0x5E8];
@@ -57,16 +57,16 @@ struct ObjectCycler : Collider {
     FloatRange checkDelay;            // 0x63C: g_cyclerCheckDelayRange; the range RandomFloatInRange picks the delay between checks from
     f32 stepInterval;               // 0x644: seconds between steps of the index (mode 1)
     f32 nextStepTime;               // 0x648: the clock value at which the index steps next
-    f32 searchRadius;       // 0x64C: twice radius3CC
+    f32 searchRadius;       // 0x64C: twice sphereRadius
     FloatRange holdExtraRange;      // 0x650: g_cyclerHoldExtraRange: added to stateEnd on entering state 6
     FloatRange advanceDelayRange;   // 0x658: g_cyclerAdvanceDelayRange: the delay to the next advance in state 6
     FloatRange wrapDelayRange;      // 0x660: g_cyclerWrapDelayRange: the same when the index wrapped to 0
     f32 nextAdvanceTime;               // 0x668: state 6: the clock value at which the index advances next
     f32 lastLookTime;       // 0x66C: the clock when IsObjectCyclerUnsupported last looked
     FloatRange messageIntervalRange; // 0x670: g_cyclerMessageIntervalRange: the interval to the next message
-    BaseObject* receiver678; // 0x678: told (message 6) when the clock passes nextMessageTime
-    BaseObject* source67C;  // 0x67C: whose point the message gives, when set
-    f32 nextMessageTime;    // 0x680: the clock when receiver678 is told next
+    BaseObject* messageReceiver; // 0x678: told (message 6) when the clock passes nextMessageTime
+    BaseObject* messageSource;  // 0x67C: whose point the message gives, when set
+    f32 nextMessageTime;    // 0x680: the clock when messageReceiver is told next
     f32 triggerDistance;    // 0x684: a distance (IsActiveColliderNearObjectCycler compares the active collider's point with it)
     f32 nextCheckTime;               // 0x688: mode 1: the clock value of the next FindObjectCyclerGroundPoint check
     s32 indexStep;               // 0x68C: 1 at set-up, then 1 or -1: how far each step moves the index

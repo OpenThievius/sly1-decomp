@@ -11,7 +11,7 @@ struct TrailOwner;
 struct TrailRing;
 struct Vec4;
 
-void ResetTrailRing(TrailRing* o);
+void ResetTrailRing(TrailRing* self);
 void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* mat, s32 flag, f32 scale, f32 dt);
 void QueueTrailRibbonDraw(TrailRing* self, u8* cam);
 void DrawTrailRibbon(TrailOwner* self);

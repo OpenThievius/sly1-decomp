@@ -22,7 +22,7 @@ struct StripExtra {
     s32 a24[4];
 };
 
-struct AttachmentBlock { u8 pad0[0xC]; s32 count0C; ModelPart* parts; u8* chainData; u8 pad1[0x4C - 0x18]; ModelLink* links; };
+struct AttachmentBlock { u8 pad0[0xC]; s32 partCount; ModelPart* parts; u8* chainData; u8 pad1[0x4C - 0x18]; ModelLink* links; };
 
 typedef void (*AnimatorStepFn)(void* self, f32 f);
 struct AnimatorStep {
@@ -30,7 +30,7 @@ struct AnimatorStep {
     u8 pad4[0x8];
     void* oscillator;
     u8 pad10[0x70];
-    AnimatorStep* next80;
+    AnimatorStep* nextStep;
 };
 
 struct PartPackets { void* firstQwc; void* firstBuffer; void* firstUnpackCursor; void* secondQwc; void* secondBuffer; void* secondUnpackCursor; };
